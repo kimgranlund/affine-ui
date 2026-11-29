@@ -1,5 +1,5 @@
 {
-  "next": 92,
+  "next": 93,
   "green": 37,
   "layers": [
     {
@@ -2582,6 +2582,44 @@
       "after": [],
       "state": "queued",
       "asked": "2026-11-28T21:20:02Z"
+    },
+    {
+      "id": "L-092",
+      "slug": "the-batch-s-fixes-58-fail-lines-over-l-0",
+      "title": "The batch's fixes: 58 FAIL lines over L-078 to L-089, in six groups",
+      "files": [
+        "kit/blocks/dialog",
+        "kit/blocks/command",
+        "kit/components/input",
+        "kit/components/field",
+        "kit/components/text-field",
+        "kit/blocks/jig",
+        "jig/jig.src.html",
+        "kit/components/checkbox-group",
+        "kit/components/checkbox",
+        "kit/components/combobox",
+        "kit/components/option",
+        "kit/components/text",
+        "kit/core/media.js",
+        "kit/components/image",
+        "kit/patterns/video",
+        "kit/patterns/audio",
+        "kit/test",
+        "site",
+        "demo",
+        "scripts/site-check.mjs"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-11-29T01:35:59Z",
+      "base": "f2e9bd7",
+      "started": "2026-11-29T01:35:59Z",
+      "before": [
+        ".env.example"
+      ],
+      "finished": "2026-11-29T02:52:09Z",
+      "checked": "static",
+      "commit": "4842d60"
     }
   ]
 }

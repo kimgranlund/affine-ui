@@ -46,7 +46,7 @@ const click = async (el) => { await drive([{ down: mid(el) }, { up: mid(el) }]);
 const ICON = (n) => `<ui-icon name="${n}"></ui-icon>`;
 const FILTERS = '<ui-toggle-group data-part="filters" aria-label="Show" value="all"><ui-button value="all" variant="quiet">All</ui-button><ui-button value="files" variant="quiet">Files</ui-button><ui-button value="view" variant="quiet">View</ui-button></ui-toggle-group>';
 const FOOTER = '<div data-part="footer"><span><kbd class="kbd">↵</kbd> Run</span><span><kbd class="kbd">Esc</kbd> Close</span></div>';
-const CLOSE = '<ui-button data-part="close" variant="quiet" aria-label="Close" id="close">X</ui-button>';
+const CLOSE = '<ui-button data-part="close" variant="quiet" aria-label="Close" id="close"><ui-icon name="x"></ui-icon></ui-button>';
 const FULL = CLOSE + FILTERS + FOOTER;
 /** The commands with icons, filters on their groups, and end parts. */
 const RICH = `<div role="group" aria-label="File" data-filter="files"><ui-option value="new">${ICON('plus')}<span data-part="label">New file</span><span data-part="end"><kbd class="kbd">Ctrl</kbd> <kbd class="kbd">N</kbd></span></ui-option><ui-option value="open">${ICON('file')}<span data-part="label">Open file</span><span data-part="end">Recent</span></ui-option></div>`
@@ -899,7 +899,7 @@ await test('block-command: a row with an end part has its own label ellipsis and
       eq(l.right <= e.left + 0.02, true, `${F}px ${value}: the end part never covers the label`);
       near(r.right - px(row, 'paddingRight') - e.right, 0, `${F}px ${value}: the end part sits at the row's end edge`);
       eq(end.scrollWidth <= end.clientWidth, true, `${F}px ${value}: the end part is whole`);
-      if (ends) near(e.left - l.right, gap, `${F}px ${value}: one gap between the label's cut and the end part`);
+      if (ends) near(e.left + px(end, 'paddingLeft') - l.right, gap, `${F}px ${value}: one gap between the label's cut and the end part's content (the end cell's own margin, which the row's flex gap does not add to)`);
       eq(row.label, ends ? long : 'Short', `${F}px ${value}: the label property leaves the end part out`);
     }
     f.bc.close();

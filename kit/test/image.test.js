@@ -63,6 +63,8 @@ await test('ui-image: a URL the check keeps is the picture\'s src, trimmed; a re
 await test('ui-image: a refused URL is never requested', async () => {
   // Two of the guide's forms that the browser resolves to this very server (a 404 there is still a request, and a resource entry), so a check left out would show.
   const n = Date.now();
+  // The resource timing buffer holds 250 entries by default and the suite's earlier tests fill it, so the kept request would not be listed.
+  performance.clearResourceTimings(); performance.setResourceTimingBufferSize(2000);
   const el = await mount(`<ui-image src="//${location.host}/kit/test/refused-a-${n}.png" alt="x"></ui-image><ui-image src="/&#9;/${location.host}/kit/test/refused-b-${n}.png" alt="x"></ui-image><ui-image src="/kit/test/kept-${n}.png" alt="x"></ui-image>`);
   const all = [...el.parentElement.children];
   await Promise.all(all.map((e) => e.settled));

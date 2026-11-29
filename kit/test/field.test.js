@@ -151,7 +151,7 @@ await test('ui-field inline: labels sit beside controls, which line up whatever 
   eq([a.height, a.left - host.left, b.left === a.left, acts.left === a.left, a.width, label.height, label.top === a.top], [30, 120, true, true, 280, 30, true], 'the label column is 4H, the control fills the rest');
   const shown = getComputedStyle(f.querySelector('#a [data-part="label"]'));
   eq([shown.fontWeight, shown.color === color('var(--color-muted)')], ['400', true], 'an inline label is regular weight and muted');
-  eq([shown.paddingInlineStart, shown.paddingInlineEnd], ['0px', '10px'], 'an inline label starts at the field edge, under the group title, and keeps the text edge before the control');
+  eq([shown.paddingInlineStart, shown.paddingInlineEnd], ['0px', '15px'], 'an inline label starts at the field edge, under the group title, and keeps half a control height before the control');
   eq([longHost.height > 30, b.top === longHost.top], [true, true], 'a long label wraps and the control stays at the top');
   const field = f.querySelector('#a'), text = field.querySelector('[data-part="label"]');
   field.label = 'Supercalifragilisticexpialidocious'; field.help = 'Help';
@@ -167,4 +167,16 @@ await test('ui-field: settled does not wait for an element that is never defined
   const f = await mount('<ui-field label="L"><x-settled-never></x-settled-never></ui-field>');
   eq(customElements.get('x-settled-never'), undefined, 'first: the element is not defined');
   eq(await raceTimer(f.settled), 'settled', 'settled beats a 200 ms timer');
+});
+
+// L-092, D86: an input's empty start is H / 2, so its text starts H / 2 in; the field's label and help start there too, at every size.
+await test('ui-field: the label and the help start where the input\'s text starts, H / 2 in, at 10, 14 and 22px', async () => {
+  for (const F of [10, 14, 22]) {
+    const H = 4 * F - 26;
+    const root = await mount(`<div class="scope" style="font-size:${F}px;width:400px"><ui-field label="Website" help="We check that the site is reachable."><ui-input value="example.com"></ui-input></ui-field></div>`);
+    await soon();
+    const field = root.firstElementChild, input = field.querySelector('ui-input'), text = input.querySelector('[data-part="text"]');
+    const start = (e) => e.getBoundingClientRect().left + parseFloat(getComputedStyle(e).paddingLeft) - input.getBoundingClientRect().left;
+    eq([start(text), start(field.querySelector('[data-part="label"]')), start(field.querySelector('[data-part="help"]'))], [H / 2, H / 2, H / 2], `${F}px: the text, the label and the help start H / 2 from the input's outer edge`);
+  }
 });

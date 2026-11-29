@@ -457,13 +457,15 @@ function jig(block, homes, again) {
     { id: "P4", text: "No gutter exceeds the padding of its surface, from 10px to 22px", fails: function (v) {
         var L = lines(v), bad = [LO, HI].filter(function (n) { return val(L.groupGap, n) > val(L.card, n) + 1e-9; });
         return bad.length && "at " + bad[0] + "px the group gap is " + round(val(L.groupGap, bad[0])) + " inside a card padded " + round(val(L.card, bad[0])); } },
-    { id: "P5", text: "Leading text in an input sits at the text edge, and help text lines up under it", fails: function (v, d) {
+    /* D85, D86: a text affix's content sits one margin from the outer edge; an empty start is half the height, so an input's own text starts
+       H / 2 in, and the field's help starts there too, under the text of a field whose input has nothing before it. */
+    { id: "P5", text: "Leading text in an input sits at its end's edge (a prefix one margin in), and help text lines up with an input's text, half a control height in", fails: function (v, d) {
         var box = $("f-url-box"), field = $("nest-field"); if (!box || !field) return "";
         var affix = box.querySelector(".affix"), help = field.querySelector(':scope > [data-part="help"]'); if (!help) return "";
         var a = affix.getBoundingClientRect().left + parseFloat(getComputedStyle(affix).paddingLeft) - box.getBoundingClientRect().left;
         var h = help.getBoundingClientRect().left + parseFloat(getComputedStyle(help).paddingLeft) - box.getBoundingClientRect().left;
-        if (Math.abs(a - d["--text-edge"]) > 0.05) return "the prefix starts " + round(a) + "px in, and the text edge is " + d["--text-edge"];
-        return Math.abs(h - a) > 0.05 && "the help text starts " + round(h - a) + "px away from the prefix"; } },
+        if (Math.abs(a - d["--margin"]) > 0.05) return "the prefix starts " + round(a) + "px in, and the margin is " + d["--margin"];
+        return Math.abs(h - d["--control-height"] / 2) > 0.05 && "the help text starts " + round(h) + "px in, and half a control height is " + round(d["--control-height"] / 2); } },
     { id: "P7", text: "A mark never outgrows the slot, from 10px to 22px", fails: function (v) {
         var L = lines(v), bad = [LO, HI].filter(function (n) { return val(L.md, n) > val(L.S, n) + 1e-9; });
         return bad.length && "at " + bad[0] + "px the medium mark (icon md) is " + round(val(L.md, bad[0])) + " and the slot is " + round(val(L.S, bad[0])); } },

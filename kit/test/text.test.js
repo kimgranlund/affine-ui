@@ -34,10 +34,11 @@ await test('ui-text: the caption is muted, the others take the page\'s colour; t
 await test('ui-text: the text stays as written, no Markdown, no role, no tab stop; a property changes a variant', async () => {
   const el = await mount(`<ui-text>**bold** and <a href="#x">a link</a></ui-text>`);
   eq([el.textContent, el.children.length, el.firstElementChild === null, el.getAttribute('role'), el.hasAttribute('tabindex')], ['**bold** and a link', 1, false, null, false], 'text and its own link, untouched; no role, no stop');
-  const sized = await mount(`<ui-text variant="heading" style="--text-heading-size:40px">Big</ui-text>`);
-  eq(getComputedStyle(sized).fontSize, '40px', 'a page sets a variant\'s size by its property');
   el.setAttribute('variant', 'display');
   eq(getComputedStyle(el).fontWeight, '600', 'a change of variant is drawn at once');
   el.hidden = true;
   eq(getComputedStyle(el).display, 'none', 'hidden is hidden');
+  // mount() replaces the stage, so the page's own property is read on a fresh mount, after the element above is done with.
+  const sized = await mount(`<ui-text variant="heading" style="--text-heading-size:40px">Big</ui-text>`);
+  eq(getComputedStyle(sized).fontSize, '40px', 'a page sets a variant\'s size by its property');
 });

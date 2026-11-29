@@ -66,7 +66,7 @@ await test('ui-checkbox-group: disabled takes no press; a disabled box is left o
   eq([entries(f), checks(g)], [['a'], [true, false, false]], 'reset');
   g.disabled = true; await settled();
   g.querySelector('ui-checkbox[value="b"]').click(); await settled();
-  eq([entries(f), g.matches(':state(disabled)')], [['a'], true], 'a disabled group takes no press');
+  eq([[...g.values], g.matches(':state(disabled)')], [['a'], true], 'a disabled group takes no press (its entries are not submitted, as a disabled control'+"'s are not"+')');
   eq(g.setValues(['b']), false, 'and no action');
 });
 

@@ -94,6 +94,16 @@ await test('conformance: what is inert is not shown to the gate: a nameless elem
   eq(faults('<div inert><div role="tab" aria-label="T">T</div></div>'), ['<div> (tab) is not owned by tablist'], 'an inert tab outside a tablist is still reported for its owner');
 });
 
+await test('conformance: what an open modal dialog hides is not shown to the gate: a nameless element outside it is not reported, one inside it is (L-092)', async () => {
+  const host = hostIn();
+  host.innerHTML = '<t-conf id="behind"></t-conf><dialog id="m"><t-conf id="within"></t-conf></dialog>';
+  host.querySelector('#m').showModal();
+  eq(roles(host), ['<t-conf> (button) has no name'], 'only the nameless button inside the modal is reported; the one behind it is out of the tree');
+  host.querySelector('#m').close();
+  eq(roles(host).length, 1, 'closed: the button outside is reported, the one in the closed dialog is not drawn');
+  host.remove();
+});
+
 await test('conformance: tab stops are counted, and focus that draws nothing is found', async () => {
   const host = hostIn();
   host.innerHTML = '<t-conf>A</t-conf><t-conf>B</t-conf>';

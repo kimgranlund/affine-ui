@@ -54,7 +54,7 @@ export const MATERIAL_SETTINGS = {
 /** The component that shows each relief (RELIEFS in tokens/manifest.ts) in the Materials tab's matrix, by id, with any attribute its example needs to be drawn in that relief: one plain part of each (a card, a text box, a slider's track, a card at the dialog level: the card for lifted, since the button's first example is primary, whose accent ground no material repaints), each of which check holds to reading its relief's roles (its manifest's tokens). */
 export const RELIEF_SPECIMENS = {
   lifted: { component: 'card' },
-  flush: { component: 'input' },
+  flush: { component: 'input', attrs: { placeholder: 'Email' } }, // the strip's cell is narrow: the example's "Work email" ran 2px past the text box in WebKit
   recessed: { component: 'slider' },
   floating: { component: 'card', attrs: { level: 'dialog' } },
 };

@@ -54,6 +54,6 @@ await test('media: a data: URL megabytes long is not read past its scheme', asyn
   const each = (performance.now() - t0) / 200;
   eq(mediaUrl(big) === big, true, 'kept, the same string (not a copy)');
   eq(each < 0.5, true, `each check is far under a scan of 4 MB (${each.toFixed(3)} ms)`);
-  eq(mediaUrl(' ' + big) === big, false, 'trimmed, it is a new string');
+  eq(mediaUrl(' ' + big) === big, true, 'trimmed, the same text (=== compares strings by content; that it is a copy is the header\'s claim, not observable)');
   eq(mediaUrl(' ' + big)?.length, big.length, 'of the same length');
 });

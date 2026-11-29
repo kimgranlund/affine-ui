@@ -41,6 +41,8 @@ export class BlockDialog extends UIElement {
   #enterDown = false;
   /** An Enter opened or closed it and has not been released: its repeats are cancelled. */
   #enterHeld = false;
+  /** Focus was last inside the dialog: a close moves it to the body in some engines before the block sees the close. */
+  #inside = false;
 
   get #dialog() { return /** @type {HTMLDialogElement | null} */ (this.querySelector(':scope > dialog')); }
   get #trigger() { return /** @type {HTMLElement | null} */ (this.querySelector(':scope > [data-part="trigger"]')); }
@@ -79,7 +81,9 @@ export class BlockDialog extends UIElement {
     if (this.#enterDown && !dialog?.open) this.#enterHeld = true;
     if (!this.#opened) {
       // Opened by the author's open attribute, not by open(): nothing was remembered, but focus must not stay in a closed dialog.
-      if (dialog && !dialog.open && now && dialog.contains(now)) { const trigger = this.#trigger; if (trigger) trigger.focus(); else /** @type {HTMLElement} */ (now).blur(); }
+      const lost = !now || now === doc.body, was = this.#inside;
+      this.#inside = false;
+      if (dialog && !dialog.open && (now ? dialog.contains(now) || (lost && was) : was)) { const trigger = this.#trigger; if (trigger) trigger.focus(); else /** @type {HTMLElement | null} */ (now)?.blur(); }
       this.#sync();
       return;
     }
@@ -120,6 +124,7 @@ export class BlockDialog extends UIElement {
     }, { capture: true });
 
     const doc = this.ownerDocument;
+    this.listen(this, 'focusin', (/** @type {FocusEvent} */ event) => { this.#inside = !!this.#dialog?.contains(/** @type {Node} */ (event.target)); });
     // Enter: its down and up are seen first (the document's capture), so open() and close() know an Enter caused them, and the repeats after are cancelled.
     this.listen(doc, 'keydown', (/** @type {KeyboardEvent} */ event) => {
       if (event.key !== 'Enter') return;

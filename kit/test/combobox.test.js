@@ -811,7 +811,9 @@ await test('ui-combobox: multiple, geometry at 10, 14 and 22px: one line is H wi
     await settle(el);
     eq(el.values.length, CITIES.length, `${F}px: all five chosen`);
     const nb = el.getBoundingClientRect();
-    const tops = [...new Set([...chipsOf(el), part].map((x) => Math.round((x === part ? x.getBoundingClientRect().top + (x.getBoundingClientRect().height - S) / 2 : x.getBoundingClientRect().top) * 100) / 100))].sort((a, z) => a - z);
+    // The chevron is a flex item too: where the text's least width (2H) leaves it no room after the last chip, it wraps to a line of its own (at 22px, 9em is 198px), so it counts as a line.
+    const chevron = el.querySelector(':scope > [data-part="chevron"]');
+    const tops = [...new Set([...chipsOf(el), part, chevron].map((x) => Math.round((x === part || x === chevron ? x.getBoundingClientRect().top + (x.getBoundingClientRect().height - S) / 2 : x.getBoundingClientRect().top) * 100) / 100))].sort((a, z) => a - z);
     if (tops.length < 2) throw new Error(`${F}px: the chips did not wrap (${tops.length} line)`);
     tops.forEach((t, i) => near(t - nb.top, M + i * (S + M), `${F}px: line ${i + 1} starts M + ${i}(S + M) below the top`));
     near(nb.height, H + (tops.length - 1) * (S + M), `${F}px: ${tops.length} lines: the box is H + ${tops.length - 1}(S + M)`);

@@ -21,6 +21,9 @@ export default definePattern({
   ],
   a11y: { role: null, name: "The native audio element has no role of its own: give it aria-label. The browser's controls name and operate play, seek and volume.", keys: [] },
   example: "<audio class=\"audio\" controls preload=\"none\" aria-label=\"Interview\"></audio>",
+  examples: [
+    { title: "A player with keyboard focus", markup: "<audio class=\"audio\" controls preload=\"none\" aria-label=\"Interview\"></audio>", state: "focus-visible" },
+  ],
   notes: [
     "The pattern runs no script and sets no src. A renderer validates the URL with mediaUrl from kit/core/media.js (the shared media URL check of ui-image) and writes src only when it returns a string.",
     "A2UI AudioPlayer: url is src; the width is the container's; its height is the browser's.",

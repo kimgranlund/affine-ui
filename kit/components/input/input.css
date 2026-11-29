@@ -72,16 +72,15 @@
   ui-input > ui-button[size="sm"]:state(icon-start):state(icon-end) { align-self: stretch; height: auto; width: calc(var(--_input-button-cell-width) + var(--_input-border-width)); min-width: 0; margin-inline: 0; padding-inline: 0; border-radius: 0; }
   ui-input > ui-button[size="sm"]:state(icon-start):state(icon-end):last-child { width: var(--_input-button-cell-width);
     border-start-end-radius: var(--_input-button-radius); border-end-end-radius: var(--_input-button-radius); }
-  /* A switch or a check box (after the text): its own box and a margin on each side; a check box's mark, narrower than a slot, is centred in a
-     square cell, and a switch keeps its end one slot centring in from the margin, as a mark in a slot. */
-  ui-input > [data-part="text"] ~ :is(ui-switch, ui-checkbox) { flex: none; min-height: 0; }
-  ui-input > [data-part="text"] ~ ui-switch { margin-inline-start: var(--_input-affix-padding-inline); }
-  ui-input > [data-part="text"] ~ ui-switch:not([size="sm"], [size="lg"]) { margin-inline-end: calc(var(--_input-affix-padding-inline) - var(--_input-border-width) + var(--_input-switch-margin)); }
-  ui-input > [data-part="text"] ~ ui-switch[size="sm"] { margin-inline-end: calc(var(--_input-affix-padding-inline) - var(--_input-border-width) + var(--_input-switch-sm-margin)); }
-  ui-input > [data-part="text"] ~ ui-checkbox:not([size="sm"], [size="lg"]) { margin-inline: calc(var(--_input-affix-padding-inline) + var(--_input-switch-margin)); }
-  ui-input > [data-part="text"] ~ ui-checkbox[size="sm"] { margin-inline: calc(var(--_input-affix-padding-inline) + var(--_input-switch-sm-margin)); }
-  ui-input > [data-part="text"] ~ ui-checkbox:not([size="lg"]):last-child { margin-inline-end: calc(var(--_input-affix-padding-inline) - var(--_input-border-width) + var(--_input-switch-margin)); }
-  ui-input > [data-part="text"] ~ ui-checkbox[size="sm"]:last-child { margin-inline-end: calc(var(--_input-affix-padding-inline) - var(--_input-border-width) + var(--_input-switch-sm-margin)); }
+  /* A switch or a check box (after the text): its own box and a margin on each side, one border less at the outer edge. A check box's box is a
+     slot with its mark centred in it, so with its margins it is a cell, H square; a switch keeps its end one slot centring in from the margin, as
+     a mark in a slot (none at lg, whose track is the slot's height). */
+  ui-input > [data-part="text"] ~ :is(ui-switch, ui-checkbox) { flex: none; min-height: 0; margin-inline: var(--_input-affix-padding-inline); }
+  ui-input > [data-part="text"] ~ :is(ui-switch, ui-checkbox):last-child { margin-inline-end: calc(var(--_input-affix-padding-inline) - var(--_input-border-width)); }
+  ui-input > [data-part="text"] ~ ui-switch:not([size="sm"], [size="lg"]) { margin-inline-end: calc(var(--_input-affix-padding-inline) + var(--_input-switch-margin)); }
+  ui-input > [data-part="text"] ~ ui-switch[size="sm"] { margin-inline-end: calc(var(--_input-affix-padding-inline) + var(--_input-switch-sm-margin)); }
+  ui-input > [data-part="text"] ~ ui-switch:not([size="sm"], [size="lg"]):last-child { margin-inline-end: calc(var(--_input-affix-padding-inline) - var(--_input-border-width) + var(--_input-switch-margin)); }
+  ui-input > [data-part="text"] ~ ui-switch[size="sm"]:last-child { margin-inline-end: calc(var(--_input-affix-padding-inline) - var(--_input-border-width) + var(--_input-switch-sm-margin)); }
   ui-input:focus-within { outline: var(--_input-focus-ring); outline-offset: var(--_input-focus-offset); }
   /* Under the pointer, where one can hover: the scale's hovered border; a disabled or invalid box keeps its own. */
   @media (hover: hover) { ui-input:not(:state(disabled), :state(user-invalid)):hover { border-color: var(--_input-hover-border-color); } }

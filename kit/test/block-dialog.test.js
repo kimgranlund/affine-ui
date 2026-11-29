@@ -11,7 +11,7 @@ for (const href of ['../components/button/button.css', '../components/icon/icon.
   await new Promise((resolve) => { link.onload = link.onerror = resolve; });
 }
 
-const CLOSE = '<ui-button data-part="close" variant="quiet" aria-label="Close" id="close">X</ui-button>';
+const CLOSE = '<ui-button data-part="close" variant="quiet" aria-label="Close" id="close"><ui-icon name="x"></ui-icon></ui-button>';
 const ACTIONS = '<form method="dialog" data-part="actions"><ui-button type="submit" value="cancel" id="cancel">Cancel</ui-button><ui-button type="submit" variant="primary" value="ok" id="ok">OK</ui-button></form>';
 const BODY = (close = CLOSE, actions = ACTIONS) => `<div data-part="head"><h2 data-part="heading" id="bd-h">Share this page</h2><p data-part="description">Anyone with the link can view it.</p></div><p>The link opens the page as it is now.</p>${actions}${close}`;
 const TRIGGER = '<ui-button data-part="trigger" id="trg">Share</ui-button>';
@@ -20,7 +20,8 @@ const fixture = async ({ trigger = TRIGGER, size = 14, close = CLOSE, actions = 
   const outer = actions ? 'div' : 'form';
   const w = await mount(`<div class="scope" style="font-size:${size}px;${style}"><${outer} id="f"><button type="button" id="before">Before</button><block-dialog id="bd">${trigger}<dialog data-part="dialog" class="dialog"${open} aria-labelledby="bd-h">${BODY(close, actions)}</dialog></block-dialog><button type="button" id="after">After</button></${outer}></div>`);
   const f = { w, form: w.querySelector('#f'), bd: w.querySelector('#bd'), submits: [] };
-  f.form.addEventListener('submit', (e) => { e.preventDefault(); f.submits.push(1); });
+  // A form method="dialog" is the dialog's own: cancelling its submit would stop it closing. Any other submit is logged and stopped.
+  f.form.addEventListener('submit', (e) => { if (e.target.getAttribute('method') === 'dialog') return; e.preventDefault(); f.submits.push(1); });
   f.dlg = f.bd.querySelector('dialog');
   f.trg = f.bd.querySelector('[data-part="trigger"]');
   f.close = f.dlg.querySelector('[data-part="close"]');

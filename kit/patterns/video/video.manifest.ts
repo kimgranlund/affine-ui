@@ -24,6 +24,9 @@ export default definePattern({
   ],
   a11y: { role: null, name: "The native video element has no role of its own: give it aria-label or a figcaption, and a track element for captions. The browser's controls name and operate play, seek and volume.", keys: [] },
   example: "<video class=\"video\" controls preload=\"none\" aria-label=\"Product tour\"></video>",
+  examples: [
+    { title: "A player with keyboard focus", markup: "<video class=\"video\" controls preload=\"none\" aria-label=\"Product tour\"></video>", state: "focus-visible" },
+  ],
   notes: [
     "The pattern runs no script and sets no src. A renderer validates the URL with mediaUrl from kit/core/media.js (the shared media URL check of ui-image) and writes src only when it returns a string.",
     "Write the poster as the poster attribute; the same check applies to it.",

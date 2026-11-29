@@ -65,6 +65,8 @@ const NEEDS_INTERACTION = new Set(['focus-visible', 'user-invalid', 'open', 'act
 const EXTRA = {
   // A nested switch at the default size, md (--input-switch-margin), and one at sm (--input-switch-sm-margin).
   input: [{ name: 'extra · affix, kbd and switch', html: '<ui-input name="k" aria-label="Site"><span>https://</span><span data-part="text"></span><kbd>K</kbd><ui-switch aria-label="Exact"></ui-switch></ui-input>' },
+    // L-092: a nested button with text and an icon button, so --input-button-margin-inline, -cell-width and -radius have a case that draws them.
+    { name: 'extra · a nested button with text and an icon button', html: '<ui-input name="k" aria-label="Site"><span data-part="text"></span><ui-button size="sm">Go</ui-button><ui-button size="sm" aria-label="Clear"><ui-icon name="x" size="sm"></ui-icon></ui-button></ui-input>' },
     { name: 'extra · a small switch', html: '<ui-input name="k" aria-label="Site"><span data-part="text"></span><ui-switch size="sm" aria-label="Exact"></ui-switch></ui-input>' }],
   number: [{ name: 'extra · icon', html: '<ui-number name="n" value="1" aria-label="Slope"><ui-icon name="plus"></ui-icon></ui-number>' }],
   radio: [{ name: 'extra · chosen, focus-visible', state: 'focus-visible', html: '<ui-radio-group value="team" aria-label="Plan"><ui-radio value="team">Team</ui-radio></ui-radio-group>' }],

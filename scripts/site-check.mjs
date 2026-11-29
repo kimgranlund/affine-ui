@@ -109,7 +109,7 @@ export const numbersTwin = (layer) => { const lens = [...layer.replace(/light-da
 /** The Casts rows of a group (L-064): each shadow's name, its far drop at 10, 14 and 22px as a null cell the browser probes, its count of layers and its use (CAST_USE in site/copy.mjs). */
 const castsTwin = (g) => g.derived.filter((d) => shadowsIn(g).has(d.name)).map((d) => [d.name, null, null, null, `${layersTwin(d.formula).length}`, CAST_USE[d.name.slice('--elevation-'.length)] ?? '']);
 /** The markup with one attribute more on its root, after the others (`style` unless `name` says), escaped as an attribute is. */
-const styled = (markup, value, name = 'style') => markup.replace(/^(<[^>]*?)>/, `$1 ${name}="${String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')}">`);
+const styled = (markup, value, name = 'style') => markup.replace(/^(<[^>]*?)>/, (all, head) => `${name === 'style' ? head : head.replace(new RegExp(`\\s${name}(?:="[^"]*")?(?=[\\s/]|$)`), '')} ${name}="${String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')}">`);
 
 /** The routes and tables the manifests call for, derived here a second time: `{ path: { page, tables: { id: rows } } }`. A `null` cell is a figure the browser line probes against the live tokens.
  *  It never reads `data.index` (L-020): every index row's name, summary, status, layer and path, and each head's summary, come from the manifests and registries. It does read `data.catalog`, which is built from the index's `m`; `check` holds each item's `m` to the registry's own (L-022). */
@@ -1590,7 +1590,7 @@ export async function siteBrowser({ context, base, name, check, beat = () => {} 
   const paths = routes.map((r) => r.path);
   // a page may ask for its own document and the answered icon and font hosts, nothing else: a link into site/ is a request the single file must not make
   // since the trigger (L11) not even an icon: the site registers each one it draws (site/site.js) and turns the CDN source off; fonts.css's Google Fonts are the one host left
-  const allowedFor = (own) => (u) => u.split('#')[0] === own || /^https?:\/\/fonts\.(googleapis|gstatic)\.com\//.test(u) || u.startsWith('data:') || u === 'about:srcdoc';
+  const allowedFor = (own) => (u) => u.split('#')[0] === own || /^https?:\/\/fonts\.(googleapis|gstatic)\.com\//.test(u) || u.startsWith('data:') || u.startsWith('blob:') /* in memory, never the network: WebKit draws a video's native controls from blob: images (/patterns/video) */ || u === 'about:srcdoc';
   const open = async (url) => {
     const page = await context.newPage();
     const errors = [], requests = [];

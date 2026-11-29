@@ -12,6 +12,8 @@
  *                                    on the group, not on the box. A refusal leaves the list and the box as they were;
  *   setValues(list)                  the action a script or an agent calls: reason `imperative`, no event. It leaves out disabled and
  *                                    unknown boxes. A script's `box.setChecked()` is taken over the same way, with its reason;
+ *   (a box's `setChecked()` by a script or an agent goes through: the group takes the list, then the box writes its own `checked`, and its
+ *   input and change stop at the group.)
  *   a check past `max`, or any press while the group or the box is disabled   nothing: no beforechange, no event.
  * A property write (`values`, `value`), the `value` attribute and a form reset fire nothing. The `value` attribute is the values written
  * as words, separated by whitespace (so a value with a space cannot be written there, only by property). It sets the list until the
@@ -140,13 +142,19 @@ export class UICheckboxGroup extends UIFormElement {
       const box = /** @type {HTMLElement} */ (event.target);
       if (box === this || box.localName !== 'ui-checkbox' || box.closest('ui-checkbox-group') !== this) return;
       event.stopPropagation();
-      event.preventDefault();
       const { value: checked, reason, event: cause } = event.detail;
-      if (this.isDisabled || this.#off(box)) return;
       const now = this.values, v = this.#valueOf(box);
-      if (checked && self.max > 0 && now.length >= self.max) return;
-      this.#propose(checked ? [...now, v] : now.filter((x) => x !== v), reason === 'press' ? 'item-press' : reason, cause);
+      const refuse = this.isDisabled || this.#off(box) || (checked && self.max > 0 && now.length >= self.max);
+      const done = !refuse && this.#propose(checked ? [...now, v] : now.filter((x) => x !== v), reason === 'press' ? 'item-press' : reason, cause);
+      // A press is taken over: the box's own change is cancelled, and the group's list sets the box. A script's or an agent's
+      // `setChecked` (reason imperative) is let through once the group has taken the new list, so the caller sees it done, not refused.
+      if (reason !== 'imperative' || !done) event.preventDefault();
     }, { capture: true });
+    // The box's own input and change (an imperative change that went through) are not heard past the box: the group fired them.
+    for (const type of ['input', 'change']) this.listen(this, type, (/** @type {Event} */ event) => {
+      const box = /** @type {HTMLElement} */ (event.target);
+      if (box !== this && box.localName === 'ui-checkbox' && box.closest('ui-checkbox-group') === this) event.stopPropagation();
+    });
     // The boxes follow the list, and a box that arrives, is defined or changes its value is read again.
     this.#observer = new MutationObserver(() => { this.#tick.value++; });
     this.#observer.observe(this, { childList: true, subtree: true, attributes: true, attributeFilter: ['value', 'disabled'] });
