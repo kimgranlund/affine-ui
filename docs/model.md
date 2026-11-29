@@ -25,7 +25,7 @@ One input: the font size **F** of a scope, in px. Every length is a line in F, `
 | 22 | 62 | 36 | 12 | 1 |
 
 - **Range:** 10px to 22px text. 10px is the zero point, where I = 0. Below it M is held at B and the scale goes flat.
-- **Edges:** a form control's ends are cells (below, D85); elsewhere (a table cell, a pagination item, a field's label) text sits 2M from an edge, the text edge, and an icon box M.
+- **Edges:** a form control's ends are cells (below, D85); elsewhere (a table cell, a pagination item, a tab) text sits 2M from an edge, the text edge, and an icon box M.
 - **Icons:** sm = F, md = F + ½(S − F), lg = S.
 - **Marks:** a checkbox's box, a radio's ring and a switch's track are an icon's drawing, `size` sm, md or lg: F, 1.5F − 4, 2F − 8. md, a button's md icon, is the default since L-039 (D69); lg, the slot, fills the icon wrapper; sm and md are centred in a row that stays one slot tall. A switch is 2 marks − 4B wide with a thumb of mark − 4B; a checkbox's corner is ¼ of its mark. lg is whole at every F. md, the default, is a half pixel at an odd F (12.5 at 11px, 15.5 at 13px), and its centring margin, (S − md) / 2 = (F − 8) / 4, is whole only where F is a multiple of 4 (1.5 at 14px).
 - **Range (rule N):** a slider's handle is half the mark of its size tall (0.5F, 0.75F − 2, F − 4) and as wide as the inset, never under 2B; its track is (mark − 8) / 3, never under B: (2F − 16) / 3 at the default, whole only where F − 8 is a multiple of 3 (4 at 14px, 5.33 at 16). The slider stays H tall.

@@ -1,5 +1,5 @@
 {
-  "next": 95,
+  "next": 96,
   "green": 40,
   "layers": [
     {
@@ -2703,6 +2703,31 @@
       "checked": "static",
       "commit": "e539f90",
       "green": "green-40"
+    },
+    {
+      "id": "L-095",
+      "slug": "the-review-of-l-093-and-l-094-a-badge-in",
+      "title": "The review of L-093 and L-094: a badge in a button, a joined button's ring, the multiple combobox's chevron with chips, and its notes",
+      "files": [
+        "kit/components/button",
+        "kit/components/combobox",
+        "kit/components/text-field",
+        "kit/test",
+        "docs/model.md",
+        "docs/loops/stack/L-093-the-review-of-l-074-to-l-092-four-blocki",
+        "kit/CLAUDE.md"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-11-29T09:16:55Z",
+      "base": "28d6369",
+      "started": "2026-11-29T09:16:55Z",
+      "before": [
+        ".env.example"
+      ],
+      "finished": "2026-11-29T12:02:04Z",
+      "checked": "static",
+      "commit": "0e08afd"
     }
   ]
 }

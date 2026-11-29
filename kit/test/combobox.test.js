@@ -818,15 +818,53 @@ await test('ui-combobox: multiple, geometry at 10, 14 and 22px: one line is H wi
   }
 });
 
-await test('ui-combobox: multiple, at any width down to its least the chevron stays at the end of the first line and an empty box is H (fails on the CSS before L-093, where under 3H + S the chevron wrapped to a second line)', async () => {
+// L-095: the chevron sits out of the wrapping flow, on the first line at the end edge; a leading icon first in the flow; the chips and the text
+// wrap before the chevron. Fails on the CSS of L-093 (one chip at 14px, 154 to 173px wide, put the chevron alone on line two; five chips, on the last).
+await test('ui-combobox: multiple, 0, 1, 2 or 5 chips, with or without a leading icon, ltr and rtl, at every width from its least: the chevron stays on the first line at the end, never on a line of its own, with nothing under it; the icon on the first line at the start; the box is H plus S + M a line; a hidden chevron leaves no room', async () => {
+  const ORDER = ['Bern', 'Amsterdam', 'Berlin', 'Brussels', 'Copenhagen'];
+  const hit = (a, z) => a.left < z.right - 0.02 && z.left < a.right - 0.02 && a.top < z.bottom - 0.02 && z.top < a.bottom - 0.02;
   for (const F of [10, 14, 22]) {
-    const S = 2 * F - 8, H = 4 * F - 26;
-    for (const w of ['9em', `${3 * H + S - 1}px`, `${3 * H + S}px`, `${2 * H + S}px`]) {
-      const root = await mount(`<div class="scope" style="font-size:${F}px; width: 40em">${box(` multiple style="width: ${w}"`)}</div>`);
-      const el = root.firstElementChild, b = el.getBoundingClientRect(), ch = el.querySelector(':scope > [data-part="chevron"]').getBoundingClientRect();
-      near(b.height, H, `${F}px, ${w}: empty, the box is H`);
-      near(ch.top + ch.height / 2 - b.top, H / 2, `${F}px, ${w}: the chevron is on the first line`);
-      near(b.right - ch.right, H / 2, `${F}px, ${w}: and half the height from the end edge`);
+    const S = 2 * F - 8, H = 4 * F - 26, M = (H - S) / 2, E = H / 2, step = S / 4;
+    for (const dir of ['ltr', 'rtl']) for (const icon of [false, true]) {
+      const root = await mount(`<div class="scope" dir="${dir}" style="font-size:${F}px; width: 60em"><ui-combobox aria-label="City" multiple>${icon ? '<ui-icon name="magnifying-glass"></ui-icon>' : ''}<div data-part="list">${opts(CITIES)}</div></ui-combobox></div>`);
+      const el = root.firstElementChild, part = textOf(el), rtl = dir === 'rtl';
+      const least = 2 * H + S;
+      const fromStart = (r, b) => (rtl ? b.right - r.right : r.left - b.left), fromEnd = (r, b) => (rtl ? r.left - b.left : b.right - r.right);
+      for (const n of [0, 1, 2, 5]) {
+        el.values = ORDER.slice(0, n);
+        await settle(el);
+        eq(chipsOf(el).length, n, `${F}px ${dir}${icon ? ' icon' : ''}: ${n} chips`);
+        for (let w = least; w <= 14 * F + 3 * H; w += step) {
+          el.style.width = `${w}px`;
+          const what = `${F}px ${dir}${icon ? ' icon' : ''}, ${n} chips, ${w}px`;
+          const b = el.getBoundingClientRect(), ch = el.querySelector(':scope > [data-part="chevron"]').getBoundingClientRect(), t = part.getBoundingClientRect();
+          near(ch.top + ch.height / 2 - b.top, H / 2, `${what}: the chevron is on the first line`);
+          near(fromEnd(ch, b), E, `${what}: half the height from the end edge`);
+          const flow = [...chipsOf(el).map((c) => c.getBoundingClientRect()), t];
+          if (icon) {
+            const i = el.querySelector(':scope > ui-icon').getBoundingClientRect();
+            near(i.top + i.height / 2 - b.top, H / 2, `${what}: the icon is on the first line`);
+            near(fromStart(i, b), E, `${what}: half the height from the start edge`);
+            flow.push(i);
+          }
+          for (const r of flow) if (hit(r, ch)) throw new Error(`${what}: a chip, the icon or the text runs under the chevron`);
+          const lines = new Set(flow.map((r) => Math.round((r.top + r.height / 2 - b.top - H / 2) / (S + M)))).size;
+          if (n === 0) eq(lines, 1, `${what}: empty, one line`);
+          near(b.height, H + (lines - 1) * (S + M), `${what}: ${lines} lines, the box is H + ${lines - 1}(S + M)`);
+          // A line runs from half the height to half the height and a slot from the end edge; on the icon's line the icon and a chip gap come first.
+          const line = w - E - (E + S), room = icon && n === 0 ? line - S - M : line;
+          if (!(t.width >= Math.min(2 * H, room) - 0.02)) throw new Error(`${what}: the text is ${t.width} wide, under its least, min(2H, ${room})`);
+        }
+      }
+      // A page that hides the chevron: no :state(affix-end), so the lines end half the height from the end edge, with no slot kept for it.
+      el.values = [];
+      el.style.width = `${10 * H}px`;
+      el.querySelector(':scope > [data-part="chevron"]').hidden = true;
+      await settle(el);
+      await new Promise((r) => requestAnimationFrame(r));
+      const b = el.getBoundingClientRect();
+      near(fromEnd(part.getBoundingClientRect(), b), E, `${F}px ${dir}${icon ? ' icon' : ''}: the chevron hidden, the text ends half the height from the end edge`);
+      el.remove();
     }
   }
 });

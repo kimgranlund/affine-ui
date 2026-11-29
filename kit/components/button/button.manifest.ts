@@ -89,7 +89,7 @@ export default defineComponent({
     { name: "--button-sm-icon-box-size", default: "var(--nested-height, calc(24em / 14))" },
     { name: "--button-sm-icon-glyph-size", default: "var(--text-label, 1em)" },
     { name: "--button-font-weight", default: "500" },
-    { name: "--button-line-height", default: "1" },
+    { name: "--button-line-height", default: "1", note: "The label text's own line height. At size md the line is the content box, H less two borders, held by the two ends as struts, so the text and a badge, a key or a spinner in the label sit centred on H / 2 (a badge or a key is moved half the line down and half its height up, which moves no other box)." },
     { name: "--button-letter-spacing", default: "0px", note: "The label's tracking (an uppercase label, say). The button sets it as letter-spacing and as the label's text-indent, since the spacing also follows the last letter: the letters stay centred between the ends. Set this, not letter-spacing on the tag, which leaves the label off centre by one spacing." },
     { name: "--button-focus-offset", default: "0px" },
     { name: "--button-disabled-opacity", default: "0.45", note: "While disabled." },
@@ -110,7 +110,8 @@ export default defineComponent({
   ],
   behaviour: [
     "A toggle button: set aria-pressed on the element.",
-    "Size md lays out its two ends with the label between them (D85, D86). An end that holds an icon is a cell H square from the outer edge, the label at H; an end that holds nothing is half the height, so the label starts at H / 2 on every corner: at 14px text a text-only button's label is 15px in. It has no padding or gap of its own. The label is one line of inline content, as in a paragraph: text and inline elements (b, em, kbd, a badge) mixed in any order, the spaces between them kept and white space beside an end not drawn; with a set width it is centred between the ends, and a label wider than the button overflows at its end edge.",
+    "Size md lays out its two ends with the label between them (D85, D86). An end that holds an icon is a cell H square from the outer edge, the label at H; an end that holds nothing is half the height, so the label starts at H / 2 on every corner: at 14px text a text-only button's label is 15px in. It has no padding or gap of its own. The label is one line of inline content, as in a paragraph: text and inline elements (b, em, kbd, a badge) mixed in any order, the spaces between them kept and white space beside an end not drawn; with a set width a text-only label and one icon alone are centred; with one icon end the label sits beside its icon and the free space goes to the far side; a label wider than the button overflows at its end edge, under an end icon's cell.",
+    "A focused button beside one that holds an end icon is raised over it, so its focus ring is drawn whole, in a join or a row.",
     "The cells assume its icons are ui-icon elements written directly inside it: the element marks a side whose first or last child in its row is one, when its children change and a frame after it or one of its element children is resized or a child leaves or enters its box (a style that hides a child, or makes it a visually hidden box, does that; one that places a child out of flow at its own size, in a button whose width is set, resizes nothing and is not seen until the next change), so nothing tells the edges apart before its script runs.",
   ],
 });

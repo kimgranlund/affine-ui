@@ -799,3 +799,23 @@ await test('ui-input, ui-number, ui-combobox, ui-date-picker: a press in the emp
   await soon();
   eq([document.activeElement === textPart(n), caretIn(textPart(n))], [true, 0], 'a press on a number\'s unit, before the text, puts the caret at the start');
 });
+
+// L-095: the review's mutation of `part.scrollLeft = 0` in caretFromPress left every test green: none scrolled the text before the press.
+await test('ui-input: a text wider than its box, scrolled to its end by typing, scrolls back to its start when a press in the empty start puts the caret there, ltr and rtl', async () => {
+  for (const dir of ['ltr', 'rtl']) {
+    const root = await mount(`<div class="scope" dir="${dir}" style="font-size:14px;width:320px;padding:20px"><ui-input aria-label="x" style="width:160px"></ui-input></div>`);
+    await soon(); await new Promise((r) => requestAnimationFrame(r));
+    const el = root.firstElementChild, part = textPart(el), b = el.getBoundingClientRect(), rtl = dir === 'rtl';
+    part.focus();
+    // Typed, not a script's selection or End (Firefox on macOS does not move the caret for End): the engine scrolls the caret into view itself.
+    // Under rtl in Hebrew, so the text's own start is the box's start (a Latin run in an rtl box shows its end at the start edge).
+    await drive([{ type: (rtl ? 'שלום ' : 'word ').repeat(12).trim() }]);
+    for (let n = 0; n < 60 && part.scrollLeft === 0; n++) await new Promise((r) => requestAnimationFrame(r));
+    eq([document.activeElement === part, caretIn(part), part.scrollLeft !== 0], [true, part.textContent.length, true], `${dir}: first: focused, the caret at the end, the text scrolled`);
+    await drive([{ click: [rtl ? b.right - 4 : b.left + 4, b.top + b.height / 2] }]);
+    await soon();
+    for (let n = 0; n < 3; n++) await new Promise((r) => requestAnimationFrame(r));
+    eq([document.activeElement === part, caretIn(part), part.scrollLeft], [true, 0, 0], `${dir}: a press in the empty start puts the caret at the start, and the text scrolls back to its start`);
+    el.remove();
+  }
+});

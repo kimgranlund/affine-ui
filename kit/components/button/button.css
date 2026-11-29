@@ -3,8 +3,8 @@
 
 /* The label is the author's children as they are, in normal inline flow (L-093): text and inline elements mixed in any order on one line,
    the spaces between them kept, as in a paragraph. A grid or a flex box would make each text run and each element an item of its own and drop
-   the spaces beside them, so the button is a block container: the line is centred in the inline axis by text-align and in the block axis by
-   align-content. An end that holds nothing is an empty inline pseudo-element padded half the height less the border, on every corner (pill,
+   the spaces beside them, so the button is a block container: the line is centred in the inline axis by text-align, and in the block axis it
+   is the content box, H less two borders tall (L-095). An end that holds nothing is an empty inline pseudo-element padded half the height less the border, on every corner (pill,
    rounded or square): the label starts at H / 2; white space beside it is at the line's edge and not drawn. It is isolated so that bidi
    reordering keeps it at its own end in a right-to-left line. An end that holds an icon (the class marks it, :state(icon-start) and
    :state(icon-end), since CSS cannot see a text node) puts that icon in a cell at its end, H less the border wide, inside it (a start icon
@@ -68,11 +68,19 @@
     letter-spacing: var(--_button-letter-spacing); text-indent: var(--_button-letter-spacing); cursor: pointer;
     -webkit-user-select: none; user-select: none; flex-shrink: 0; box-shadow: var(--_button-shadow); backdrop-filter: var(--_button-filter); }
   ui-button[hidden], ui-button > [data-part="submit"] { display: none !important; }
-  ui-button:not([size="sm"])::before, ui-button:not([size="sm"])::after { unicode-bidi: isolate; }
+  ui-button:not([size="sm"])::before, ui-button:not([size="sm"])::after { unicode-bidi: isolate; line-height: calc(var(--_button-height) - 2 * var(--_button-border-width)); }
   ui-button:not([size="sm"])::before { content: ""; padding-inline-start: var(--_button-end-width); }
   ui-button:not([size="sm"])::after { content: ""; padding-inline-end: var(--_button-end-width); }
-  ui-button:not([size="sm"]):state(icon-start)::before, ui-button:not([size="sm"]):state(icon-end)::after { content: none; }
-  ui-button:not([size="sm"]) > ui-icon { height: 1lh; vertical-align: top; }
+  ui-button:not([size="sm"]):state(icon-start)::before, ui-button:not([size="sm"]):state(icon-end)::after { padding-inline: 0; }
+  /* The line is the content box, H less two borders (L-095): the two ends' pseudo-elements, there on every md button (an end that holds an
+     icon keeps its pseudo-element at no width), are struts that tall, and the text, in its own line height, is centred on them by their
+     half-leading; so an inline box in the label that is taller than the text (a badge, a key) does not grow the line under it and lift the
+     text. An icon and a spinner are as tall as the line, their drawing centred in the box; a badge and a key, whose own margins make them one body line, are centred on the line by moving
+     them half the line down and half their own height up, which moves no other box (each is an inline flex box, as its pattern makes it, so
+     that one whose pattern stylesheet is missing is moved whole and not half a line down as an inline span would be). */
+  ui-button:not([size="sm"]) > :is(ui-icon, ui-spinner) { height: calc(var(--_button-height) - 2 * var(--_button-border-width)); vertical-align: top; }
+  ui-button:not([size="sm"]) > :is(span.badge, kbd.kbd) { display: inline-flex; vertical-align: top; margin-block: 0; position: relative; top: 50%; translate: 0 -50%; }
+  ui-button > :is(span.badge, kbd.kbd)[hidden] { display: none !important; }
   ui-button:not([size="sm"]):state(icon-start) > ui-icon:first-of-type { float: inline-start; width: var(--_button-cell-width); }
   /* The end icon is pinned to its cell, not floated (L-094): a float after the line's content has no room beside a label wider than a set
      width and drops below the line. The button keeps the cell as its own end padding, so the label stops at H; a label too wide runs on
@@ -83,7 +91,7 @@
      H / 2 before one), as a row's does, and the free space goes to the far side. A text-only label, and one icon alone, stay centred. */
   ui-button:not([size="sm"]):is(:state(icon-start):not(:state(icon-end)), :state(icon-end):not(:state(icon-start))) { text-align: start; }
   ui-button:not([size="sm"]):state(icon-start):state(icon-end):has(> ui-icon:only-of-type) { padding-inline-end: 0; }
-  ui-button:not([size="sm"]):state(icon-start):state(icon-end) > ui-icon:only-of-type { float: none; position: static; height: 1lh; width: calc(var(--_button-cell-width) - var(--_button-border-width)); padding-inline: 0; }
+  ui-button:not([size="sm"]):state(icon-start):state(icon-end) > ui-icon:only-of-type { float: none; position: static; height: calc(var(--_button-height) - 2 * var(--_button-border-width)); width: calc(var(--_button-cell-width) - var(--_button-border-width)); padding-inline: 0; }
   ui-button[variant="primary"] { background: var(--_button-primary-bg); border-color: var(--_button-primary-border-color); color: var(--_button-primary-fg); }
   ui-button[variant="quiet"] { background: var(--_button-quiet-bg); border-color: var(--_button-quiet-border-color); box-shadow: none; backdrop-filter: none; }
   /* Under the pointer (only where a pointer can hover, so a touch leaves nothing behind) and while held: the scale's hover and press steps.
@@ -105,5 +113,9 @@
   ui-button[size="sm"] > ui-icon { width: var(--_button-sm-icon-box-size); height: var(--_button-sm-icon-box-size); }
   ui-button[size="sm"] > ui-icon > svg { width: var(--_button-sm-icon-glyph-size); height: var(--_button-sm-icon-glyph-size); }
   ui-button:focus-visible { outline: var(--_button-focus-ring); outline-offset: var(--_button-focus-offset); }
+  /* A focused button beside one that holds an end icon (positioned since L-094, so it paints over an unpositioned neighbour) is raised over
+     it, so its ring is drawn whole in a join or a row (L-095). Only there: raised everywhere, a focused button would also paint over a sticky
+     bar or a panel at the same level earlier in the page. Relative with no offset: its box does not move. */
+  ui-button:focus-visible:is(:has(+ ui-button:not([size="sm"]):state(icon-end)), ui-button:not([size="sm"]):state(icon-end) + *) { position: relative; z-index: 1; }
   ui-button:state(disabled) { opacity: var(--_button-disabled-opacity); cursor: default; }
 }

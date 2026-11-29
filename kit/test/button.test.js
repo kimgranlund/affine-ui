@@ -1,5 +1,5 @@
 import { settled } from '../core/signals.js';
-import { stage, eq, test, mount, form, data, key, color, drive } from './harness.js';
+import { stage, eq, test, mount, form, data, key, color, drive, ringOf, ringOverlaps } from './harness.js';
 
 await test('ui-button: the element is the button; it submits and resets its form, and a disabled one is silent', async () => {
   const f = await form('<ui-input name="q" value="x"></ui-input><ui-button type="submit" variant="primary">Go</ui-button><ui-button type="reset">Clear</ui-button>');
@@ -189,6 +189,90 @@ await test('ui-button: geometry at 10, 14 and 22px: an end icon stays in its cel
       want.push([i, dir, true, H, B, H - B, H / 2]);
     });
     eq(got, want, `${F}px: the end icon is marked, the button H tall, the icon's cell H − B wide at its end inside the border, its glyph on H / 2`);
+  }
+});
+
+// L-095: a real kit badge, key or spinner in the label (the patterns' own stylesheets linked in the mounted markup, so the test sees what a page
+// sees; the suite page links none, and a bare span.badge is plain text) keeps the text and each icon's glyph on H / 2. Red on L-094: each is a
+// box taller than a line-height 1 line, so the line grew below the text and the text and a start icon rode high (3.5px at 14px, 7px at 22px).
+// The pieces keep the spaces between them (as wide as the same markup in a span), and a plain text label sits where it did on L-094.
+await test('ui-button: geometry at 10, 14 and 22px: a badge, a key or a spinner in the label keeps the text, each glyph and itself on H / 2', async () => {
+  await import('../components/spinner/spinner.define.js');
+  const sheets = ['badge', 'kbd'].map((p) => `<link rel="stylesheet" href="../patterns/${p}/${p}.css">`).join('');
+  const I = '<ui-icon name="plus"></ui-icon>';
+  const labels = ['Inbox <span class="badge">3</span>', 'Save <kbd class="kbd">S</kbd>', `${I}New <span class="badge" data-tone="accent">3</span>`,
+    `Save <kbd class="kbd">S</kbd>${I}`, `${I}Save <kbd class="kbd">S</kbd>${I}`, '<ui-spinner></ui-spinner> Saving', '<span class="badge">3</span> left', 'Save'];
+  const r1 = (v) => Math.round(v * 10) / 10, mid = (r) => (r.top + r.bottom) / 2;
+  for (const F of [10, 14, 22]) {
+    const H = 4 * F - 26;
+    const el = await mount(`<div class="scope" style="font-size:${F}px;display:flex;flex-direction:column;align-items:flex-start">${sheets}${labels.map((m, i) => `<div><ui-button id="k${i}">${m}</ui-button></div><div><span id="s${i}" style="white-space:nowrap;font-weight:500">${m.replace(/<ui-icon[^>]*><\/ui-icon>/g, '')}</span></div>`).join('')}<div><ui-button id="old" style="line-height:1">Save</ui-button></div><div><ui-button id="hid">Inbox <span class="badge" hidden>3</span><kbd class="kbd" hidden>S</kbd></ui-button></div></div>`);
+    await Promise.all([...el.querySelectorAll('link')].map((l) => (l.sheet ? null : new Promise((r) => { l.onload = r; l.onerror = r; }))));
+    await frames(2);
+    const badge = el.querySelector('#k0 > .badge'), kbd = el.querySelector('#k1 > .kbd');
+    eq([getComputedStyle(badge).display, getComputedStyle(kbd).display], ['inline-flex', 'inline-flex'], `${F}px: the badge and kbd patterns' stylesheets apply`);
+    eq([...el.querySelectorAll('#hid > [hidden]')].map((n) => getComputedStyle(n).display), ['none', 'none'], `${F}px: a hidden badge or key in the label is not displayed`);
+    const got = [], want = [];
+    labels.forEach((m, i) => {
+      const b = el.querySelector(`#k${i}`), bb = b.getBoundingClientRect(), ref = el.querySelector(`#s${i}`).getBoundingClientRect();
+      const nodes = [...b.childNodes].filter((n) => (n.nodeType === 3 ? /[^ \t\n\r\f]/.test(n.data) : n.dataset.part !== 'submit'));
+      const pieces = nodes.filter((n) => n.localName !== 'ui-icon');
+      const range = document.createRange(); range.setStartBefore(pieces[0]); range.setEndAfter(pieces.at(-1));
+      // Each text run's line, each glyph and each badge, key or spinner box, from the button's centre: none more than half a pixel off.
+      const off = nodes.map((n) => { let q; if (n.nodeType === 3) { const r = document.createRange(); r.selectNodeContents(n); q = r.getBoundingClientRect(); } else q = (n.querySelector('svg') ?? n).getBoundingClientRect(); return Math.abs(mid(q) - bb.top - H / 2) <= 0.5; });
+      got.push([m, r1(bb.height), r1(range.getBoundingClientRect().width - ref.width), off]);
+      want.push([m, H, 0, off.map(() => true)]);
+    });
+    eq(got, want, `${F}px: H tall, the pieces as wide as in a span (their spaces kept), each text run, glyph and box centred on H / 2 within half a pixel`);
+    const text = (b) => { const r = document.createRange(); r.selectNodeContents(b.firstChild); const q = r.getBoundingClientRect(), bb = b.getBoundingClientRect(); return [q.left - bb.left, q.top - bb.top, q.width, q.height, bb.width, bb.height]; };
+    eq(text(el.querySelector(`#k${labels.length - 1}`)).map(r1), text(el.querySelector('#old')).map(r1), `${F}px: a plain text label sits exactly where it did in L-094's line-height 1 line`);
+  }
+});
+
+// L-095: a focused button's ring is drawn over a neighbour that holds an end icon. Red on L-094: such a button is position: relative while it
+// holds the icon, so it painted over the ring of a focused, unpositioned neighbour. The paint is read by the engine's own hit test, since the
+// harness has no pixel read: a probe over the ring's band is a child of the focused button, fixed at z-index -1, so it paints above a neighbour
+// only when the focused button is a stacking context raised over its neighbours, and under any neighbour otherwise (an unpositioned float
+// would model the ring's own layer better, but Chromium and Firefox do not hit-test a float outside its block). Only a positioned neighbour is
+// read: an unpositioned one does not cover the ring, which is drawn after it. Raised only beside a button with an end icon, so that a sticky
+// bar is not painted over.
+await test('ui-button: a focused button\'s ring is drawn over a neighbour with an end icon, in a join and a flex row, in ltr and rtl', async () => {
+  const I = '<ui-icon name="plus"></ui-icon>';
+  const both = `<ui-button>Next${I}</ui-button><ui-button id="f">Save</ui-button><ui-button>Next${I}</ui-button>`;
+  const rows = [['join', 'ltr', both], ['join', 'rtl', both], ['div style="display:flex"', 'ltr', both],
+    ['join', 'ltr', `<ui-button>Next${I}</ui-button><ui-button id="f">Save</ui-button><ui-button>Save</ui-button>`],
+    ['join', 'ltr', `<ui-button>Save</ui-button><ui-button id="f">Save</ui-button><ui-button>Next${I}</ui-button>`],
+    ['join', 'rtl', `<ui-button>Next${I}</ui-button><ui-button id="f">Save</ui-button><ui-button>Save</ui-button>`],
+    ['join', 'ltr', `<ui-button>${I}Prev</ui-button><ui-button id="f">Save</ui-button><ui-button>${I}Prev</ui-button>`],
+    ['join', 'ltr', `<ui-button>Save</ui-button><ui-button id="f">Next${I}</ui-button><ui-button>Save</ui-button>`]];
+  await import('../components/join/join.define.js');
+  for (const F of [14, 22]) for (const [tag, dir, inner] of rows) {
+    const outer = tag === 'join' ? 'ui-join' : tag;
+    const el = await mount(`<div class="scope" style="font-size:${F}px;padding:8px" dir="${dir}"><${outer}>${inner}</${outer.split(' ')[0]}></div>`);
+    await frames(2);
+    const f = el.querySelector('#f'), before = f.getBoundingClientRect();
+    f.previousElementSibling.focus();
+    await drive([{ press: 'Tab' }]);
+    const box = f.getBoundingClientRect(), ring = ringOf(f);
+    const what = `${F}px, ${outer} ${dir}, ${inner.replace(/<ui-icon[^>]*><\/ui-icon>/g, '+')}`;
+    eq([document.activeElement === f, f.matches(':focus-visible'), ring !== null, [box.left, box.top, box.width, box.height].map((v, i) => Math.abs(v - [before.left, before.top, before.width, before.height][i]) < 0.01)],
+      [true, true, true, [true, true, true, true]], `${what}: focused by Tab, the ring drawn, the box where it was`);
+    const hits = [];
+    for (const nb of [f.previousElementSibling, f.nextElementSibling]) {
+      const nr = nb.getBoundingClientRect();
+      if (!ringOverlaps(ring, nr)) { hits.push('apart'); continue; }
+      if (getComputedStyle(nb).position === 'static') { hits.push('unpositioned'); continue; }
+      const side = nr.left < box.left ? 'left' : 'right';
+      const x = side === 'left' ? (ring.left + box.left) / 2 : (ring.right + box.right) / 2, y = (box.top + box.bottom) / 2;
+      const probe = f.appendChild(document.createElement('i'));
+      probe.style.cssText = `position:fixed;z-index:-1;display:block;left:${side === 'left' ? ring.left : box.right}px;top:${ring.top}px;width:${side === 'left' ? box.left - ring.left : ring.right - box.right}px;height:${ring.bottom - ring.top}px`;
+      const hit = document.elementFromPoint(x, y);
+      probe.remove();
+      hits.push(hit === probe ? `${side}: the ring` : `${side}: ${hit?.closest('ui-button') === nb ? 'the neighbour' : hit?.localName}`);
+    }
+    const read = hits.filter((h) => h !== 'apart' && h !== 'unpositioned');
+    eq([read.length > 0 === /Next\+.*id="f">Save|id="f">Save.*Next\+/.test(what.replace(/<ui-icon[^>]*><\/ui-icon>/g, '+')), read.every((h) => / the ring$/.test(h))], [true, true], `${what}: the ring's band over each positioned neighbour paints above it (${hits.join(', ')})`);
+    f.blur();
+    await settled();
   }
 });
 

@@ -74,16 +74,23 @@
   /* Multiple: the box grows by lines. Each line is one nested height (a chip, the slot-square icon and chevron, the text on a line that tall)
      one inset inside the border, so a box of one line is H (S + 2M) and each more line adds S and the row gap. The chips part draws no box
      of its own: its chips are the box's flex items, each one chip gap before the next item, and the text keeps a least width before it wraps.
-     A wrapped line cannot start in a cell, so here every line starts and ends at half the height, padded by it, and the icon and the
-     chevron are slot boxes on their line, not cells; the icon one chip gap before what follows. */
-  ui-combobox[multiple] { height: auto; min-height: var(--_combobox-height); flex-wrap: wrap; row-gap: var(--_combobox-multiple-row-gap); padding-block: var(--_combobox-multiple-padding-block);
+     A wrapped line cannot start in a cell, so the icon and the chevron are slot boxes, not cells. The chevron is out of the wrapping flow
+     (L-095): placed on the first line half the height from the end edge, by the box's own :dir(), while the box's end padding keeps its column
+     clear on every line, so the chips and the text wrap before it and it never takes a line of its own. Every line starts half the height from
+     the start edge and ends there too, or half the height and a slot from it while the chevron is drawn (:state(affix-end)). The icon stays
+     in the flow, first, one chip gap before what follows. */
+  ui-combobox[multiple] { position: relative; height: auto; min-height: var(--_combobox-height); flex-wrap: wrap; row-gap: var(--_combobox-multiple-row-gap); padding-block: var(--_combobox-multiple-padding-block);
     padding-inline: var(--_combobox-end-width); }
+  ui-combobox[multiple]:state(affix-end) { padding-inline-end: calc(var(--_combobox-end-width) + var(--_combobox-chevron-size)); }
   ui-combobox[multiple] > :is(ui-icon, [data-part="chevron"]) { align-self: center; width: var(--_combobox-chevron-size); height: var(--_combobox-chevron-size); padding-inline: 0; }
   ui-combobox[multiple] > ui-icon { margin-inline-end: var(--_combobox-chip-gap); }
-  /* The text's least width gives way where the box is narrower than it plus the chevron (and the icon), so the end cells stay on the first line
-     and an empty box is one line at any width; the chips and the text wrap between them. */
-  ui-combobox[multiple] > [data-part="text"] { flex: 1 1 min(var(--_combobox-multiple-text-min-width), calc(100% - var(--_combobox-chevron-size) - var(--_combobox-chip-gap))); min-width: 0; line-height: var(--_combobox-chip-height); }
-  ui-combobox[multiple]:has(> ui-icon) > [data-part="text"] { flex-basis: min(var(--_combobox-multiple-text-min-width), calc(100% - 2 * var(--_combobox-chevron-size) - 2 * var(--_combobox-chip-gap))); }
+  ui-combobox[multiple] > [data-part="chevron"] { position: absolute; top: calc(var(--_combobox-multiple-padding-block) + (var(--_combobox-chip-height) - var(--_combobox-chevron-size)) / 2); }
+  ui-combobox[multiple]:dir(ltr) > [data-part="chevron"] { right: var(--_combobox-end-width); }
+  ui-combobox[multiple]:dir(rtl) > [data-part="chevron"] { left: var(--_combobox-end-width); }
+  /* The text keeps its least width on a line with chips, else it wraps to a line of its own, where it shrinks to the line (its min-width is
+     text-field.css's 0); after an icon its least gives way to the room beside the icon, so an empty box is one line at any width. */
+  ui-combobox[multiple] > [data-part="text"] { flex: 1 1 var(--_combobox-multiple-text-min-width); line-height: var(--_combobox-chip-height); }
+  ui-combobox[multiple]:has(> ui-icon) > [data-part="text"] { flex-basis: min(var(--_combobox-multiple-text-min-width), calc(100% - var(--_combobox-chevron-size) - var(--_combobox-chip-gap))); }
   ui-combobox > [data-part="chips"] { display: contents; }
   ui-combobox > [data-part="chips"] > [role="button"] { box-sizing: border-box; display: inline-flex; align-items: center; gap: var(--_combobox-chip-glyph-gap); flex: none; min-width: 0; max-width: 100%;
     height: var(--_combobox-chip-height); padding-inline: var(--_combobox-chip-padding-inline); margin-inline-end: var(--_combobox-chip-gap); border-radius: var(--_combobox-chip-radius);
