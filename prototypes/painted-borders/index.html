@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painted borders · a prototype of Affine UI</title>
+<link rel="stylesheet" href="../../tokens/tokens.geometry.css">
+<link rel="stylesheet" href="../../tokens/tokens.color.css">
+<link rel="stylesheet" href="../../tokens/tokens.motion.css">
+<link rel="stylesheet" href="../../tokens/reset.css">
+<link rel="stylesheet" href="../../kit/components/icon/icon.css">
+<link rel="stylesheet" href="../../kit/components/button/button.css">
+<link rel="stylesheet" href="../../kit/components/card/card.css">
+<link rel="stylesheet" href="painted.css">
+<script type="module" src="page.js"></script>
+</head>
+<body>
+<main class="page">
+  <header>
+    <h1>Painted borders</h1>
+    <p>Could the kit paint a surface's border with <code>background-clip: border-area</code> instead of drawing a clear border and lighting a ring one border width inside it with an inset shadow? Three columns on the same ground. <strong>A</strong>: the kit as it is. <strong>B</strong> (round 1): <code>border-color: transparent</code> and one 135deg gradient, corner to corner, bright at the top left and weaker at the bottom right. <strong>D</strong> (round 2): the same, but lit per edge, the whole top and left edges lit and the bottom and right edges shaded, the corners blending. B and D draw no inset ring, only the soft falloff and the cast. Page CSS only (<code>painted.css</code>); no kit file is touched. C, below, is the sweeping focus edge of round 1.</p>
+    <div class="scope bar" style="font-size: 14px">
+      <div class="group"><span>Material</span>
+        <ui-button data-ctl="material" data-v="physical">Physical</ui-button><ui-button data-ctl="material" data-v="frosted-glass">Frosted</ui-button><ui-button data-ctl="material" data-v="liquid-glass">Liquid Glass</ui-button><ui-button data-ctl="material" data-v="flat">Flat</ui-button></div>
+      <div class="group"><span>Scheme</span><ui-button data-ctl="scheme" data-v="light">Light</ui-button><ui-button data-ctl="scheme" data-v="dark">Dark</ui-button></div>
+      <div class="group"><span>Text</span><ui-button data-ctl="size" data-v="10">10</ui-button><ui-button data-ctl="size" data-v="14">14</ui-button><ui-button data-ctl="size" data-v="22">22</ui-button></div>
+      <div class="group"><span>Border</span><ui-button data-ctl="bw" data-v="1">1px</ui-button><ui-button data-ctl="bw" data-v="2">2px</ui-button></div>
+    </div>
+    <p class="note" id="support"></p>
+  </header>
+  <div class="stage" id="stage"></div>
+  <div class="stage cstage" id="cstage"></div>
+  <section class="findings">
+    <h2>What it found</h2>
+    <div id="findings"><p>Round 2. Read in screenshots (<code>shots/</code>, <code>&lt;engine&gt;-&lt;material&gt;-&lt;scheme&gt;-&lt;text&gt;-&lt;border&gt;.png</code> at 2x, and <code>zoom-…-a|b|d.png</code>, one column each) in Chromium, WebKit and Firefox at 14px, light and dark, Physical and Liquid Glass, at 1px and 2px, plus Frosted, Flat, 10px and 22px at 1px. The kit's falloff and blur are the new ones (specular 0.25/0.06, counter 0.125/0.025, blur 0.3 M); the numbers below were measured on them.</p>
+<ul>
+<li><strong>What D is, and why.</strong> One layer: <code>linear-gradient(to bottom right, lit calc(50% - k), shade calc(50% + k))</code> clipped to <code>border-area</code>, <code>k</code> a third of the surface's radius. A corner keyword puts the 50% line through the top-right and bottom-left corners at any aspect ratio, so every point of the top and left edges is before it (lit) and every point of the bottom and right edges after it (shaded); the blend is centred on those two corners. Considered, not drawn: a top/bottom pair and a left/right pair of gradients (alpha adds where they cross, so the bottom-right corner would be doubled shade, and the two mixed corners grey) and a conic (its stops need the box's aspect ratio, so script or container units). One layer has no seams and no doubling, at 1px and 2px, rounded and pill radii.</li>
+<li><strong>How it was measured (replaces round 1's table).</strong> Painted pixels, not stops: a flat backdrop (<code>?flat=</code>, oklch lightness 0.9 and 0.55 in light, 0.35 and 0.2 in dark, for glass; Physical is opaque), 3x screenshots, each edge's midpoint (mean of five points along it) and the 45 degree point of each corner, the pixel in the middle of the stroke against the pixel 1.8px inside the stroke, relative luminance Y, signed. Layout edges snapped to device pixels; A's lit line is one border width inside its clear stroke, so it is read there. The values below are the absolute change in Y times 1000, <em>lit side</em> (the weaker of top and left) / <em>shade side</em> (the stronger of bottom and right), Chromium, 14px, card, on the middle backdrop (the other backdrop and WebKit move the figures a little, never the order).</li>
+</ul>
+<table>
+<tr><th>material, scheme</th><th>A (kit)</th><th>B</th><th>D</th><th>D 2px</th><th>D button</th><th>D primary button</th></tr>
+<tr><td>Physical, light</td><td>0 / 242</td><td>54 / 95</td><td>153 / 83</td><td>150 / 80</td><td>150 / 78</td><td>332 / 146</td></tr>
+<tr><td>Physical, dark</td><td>1 / 15</td><td>61 / 67</td><td>83 / 15</td><td>82 / 15</td><td>82 / 15</td><td>322 / 147</td></tr>
+<tr><td>Frosted, light</td><td>53 / 191</td><td>12 / 104</td><td>353 / 144</td><td>354 / 142</td><td>347 / 144</td><td>271 / 166</td></tr>
+<tr><td>Frosted, dark</td><td>8 / 33</td><td>4 / 16</td><td>127 / 22</td><td>127 / 22</td><td>124 / 23</td><td>321 / 148</td></tr>
+<tr><td>Liquid Glass, light</td><td>664 / 320</td><td>12 / 137</td><td>617 / 211</td><td>617 / 211</td><td>606 / 218</td><td>270 / 182</td></tr>
+<tr><td>Liquid Glass, dark</td><td>210 / 54</td><td>5 / 26</td><td>184 / 36</td><td>184 / 36</td><td>182 / 37</td><td>321 / 148</td></tr>
+</table>
+<ul>
+<li><strong>The user's rule: the shade never reads stronger than the lit side.</strong> D keeps it in all 72 rows of the probe in Chromium, WebKit and Firefox (card, default button and primary button, three materials, both schemes, both backdrops, 1px and 2px; Firefox is its translucent fallback). B breaks it in 72 of 72 in Chromium and WebKit and in 16 of 72 in Firefox: its top edge is the middle stop, almost no light (Liquid Glass 12 on the top, 137 on the right). A breaks it too on Physical light (the kit's shade, black 0.16, reads 242 against a lit 152, and A has no lit left edge in Physical), on Frosted light (191 against 53 on the left) and wherever its left edge has no line. D's lit stops are the kit's (white 0.9 and 0.95), and the shade is lowered only where it was stronger: Physical light, the middle stop 20% line and the shade black 0.05 (round 1's pick; the kit's 0.16 was the fault). Physical dark keeps the kit's black 0.6, which reads 15 on a dark ground whatever its alpha.</li>
+<li><strong>A against B against D, honestly.</strong> On Liquid Glass and Frosted, D reads as a lit rim: bright along the whole top and left, a visibly weaker bottom and right, one unbroken stroke at the true outer edge with a continuous corner. B is a bright top-left corner and then nearly nothing along a long top edge, so a wide card looks lit from the left only, and a button slightly tinted. A is two straight lit lines one border width inside a clear stroke, strongest of the three on glass but with a visible join at the top-right and bottom-left corners (those read 40 to 100 in A against 90 to 290 in D, a smoother change). D is closer to A in strength than B is. Physical light: all three look the same at 14px (white on a near-white ground); the cast carries it. Physical dark: D's line is clean and thin, brighter at the top left; A's reads as a soft inner band; B is in between. Primary buttons: D reads as a light top-left edge and a dark bottom-right one, a bevel, stronger (332 / 146) than any card edge, as in A.</li>
+<li><strong>Where D still fails.</strong> (1) <em>Firefox</em> (fallback, <code>border-color: lit shade shade lit</code>, translucent): the edge is no longer an opaque line round clear glass and the order is right, but two translucent colours meet in a hard mitre at the top-right and bottom-left corners of every card and button (seen at 5x on the dialog and its buttons). The border cannot blend them. (2) The blend is not symmetric: along the long top edge it spans about 3 radii before the top-right corner, along the right edge about 1; at the bottom-left the rounded arc cuts inside the box corner, so that arc reads lit (Liquid Glass light card: BL 529 against TL 591) while the top-right arc reads half (289). It reads as light from the top left, but a bottom-left as bright as the top-left may surprise. (3) The pill's left cap point read low in the probe (a cap's tangent point is under a pixel wide at 1px); the crops show it lit and the 45 degree points agree (150 against 113), so it is a measurement fault, not a rim fault. (4) Painted pixels were read on flat backdrops only; on the stripes the lens and blur move the ground under the stroke. (5) Light grounds: white cannot out-contrast a light ground by much (Physical light lit 153 is a dY of 0.15), so there D is a highlight, not a visible border.</li>
+<li><strong>The Firefox fallback, B and D.</strong> B: the mean of the lit stop and the middle stop on top and left, of the shade and the middle on bottom and right. D: the lit stop top and left, the shade stop bottom and right. Both keep the soft falloff and the cast and draw no ring. D's reads like a lit bevel, B's like a faint tint.</li>
+<li><strong>What adoption would take (unchanged from round 1).</strong> A relief role per relief for the edge paint (an image, not a colour), the ground becoming a layer so <code>background-clip: border-area</code> does not clip it (every <code>background</code> shorthand in a hover, press, pressed or primary rule would set the ground layer only), the inset-ring shadows going. With D the role carries a lit stop, a shade stop and <code>k</code>, not a gradient string. C, the sweeping edge, is round 1's and was not revisited.</li>
+<li><strong>Not done:</strong> hover and press (B and D ignore them here: the page rules beat the layered kit), forced colours, the 10px shots were taken and not read, Firefox beyond the glass pages and the crops, a real P3 display, the lens (it runs on this page and bends the backdrop under all columns alike).</li>
+</ul>
+</div>
+  </section>
+</main>
+</body>
+</html>

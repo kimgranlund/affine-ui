@@ -1,0 +1,98 @@
+/* Painted borders: trial CSS. A is the kit as it is. B (.b) paints the border by a corner-to-corner gradient (background-clip: border-area), D (.d) by a gradient lit along the top and left edges; neither draws an inset ring.
+   Only public properties and the kit's own selectors are overridden; no kit file is edited. */
+@property --angle { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+
+body { margin: 0; }
+.page { padding: var(--page-margin, 2rem); max-width: 90rem; margin-inline: auto; display: grid; gap: 1.5rem; font-family: system-ui, sans-serif; }
+.page > header p, .findings p, .findings li { max-width: 70ch; line-height: 1.5; }
+.bar { display: flex; flex-wrap: wrap; gap: 1.5rem; align-items: center; }
+.bar .group { display: flex; gap: 4px; align-items: center; }
+.bar .group > span { font-size: 12px; color: var(--color-muted); margin-inline-end: 6px; }
+.note { font-size: 13px; color: var(--color-muted); }
+.note.warn { color: var(--color-critical, crimson); }
+
+/* The ground behind the glass: stripes and colour blobs, so a clear edge has something to show against. */
+.stage { display: grid; gap: 2rem; }
+.col.scope { padding: 1.5rem; border-radius: 12px;
+  background:
+    radial-gradient(circle at 15% 20%, oklch(0.75 0.17 25) 0 12%, transparent 13%),
+    radial-gradient(circle at 80% 70%, oklch(0.7 0.16 250) 0 16%, transparent 17%),
+    radial-gradient(circle at 50% 45%, oklch(0.82 0.15 140) 0 10%, transparent 11%),
+    repeating-linear-gradient(45deg, oklch(0.9 0.04 90) 0 14px, oklch(0.55 0.1 280) 14px 28px); }
+html[data-theme="dark"] .col.scope { background:
+    radial-gradient(circle at 15% 20%, oklch(0.5 0.17 25) 0 12%, transparent 13%),
+    radial-gradient(circle at 80% 70%, oklch(0.5 0.16 250) 0 16%, transparent 17%),
+    radial-gradient(circle at 50% 45%, oklch(0.55 0.15 140) 0 10%, transparent 11%),
+    repeating-linear-gradient(45deg, oklch(0.35 0.04 90) 0 14px, oklch(0.2 0.06 280) 14px 28px); }
+.cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; }
+.col { display: grid; gap: 1.25rem; align-content: start; justify-items: start; }
+.col.scope { --border: var(--bw, 1px); }
+.col > h3 { margin: 0; font: 600 12px/1 system-ui; letter-spacing: .08em; text-transform: uppercase; background: var(--color-over-2); color: var(--color-ink); padding: 4px 8px; border-radius: 4px; }
+.col ui-card { width: min(100%, 26em); }
+.row { display: flex; gap: .75rem; flex-wrap: wrap; align-items: center; }
+
+
+/* The paint of each material: top light (bright, top left), the middle of the edge, and the counter-light (weaker, bottom right). */
+.stage { --pb-top: var(--color-edge); --pb-mid: var(--color-edge); --pb-bot: var(--color-edge); --pb-soft: 0 0 transparent; --pb-cast-lifted: 0 0 transparent; --pb-cast-floating: 0 0 transparent;
+  --q: calc(var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)); }
+.stage[data-material="physical"] { --pb-top: var(--paint-bevel-top);
+  /* light: white cannot out-contrast a light ground by much (0.9 white over neutral 2 is dY 0.15), so the middle and the shade are lowered under it: line 20%, shade 0.05 (the kit: line 70% here, shade 0.16, which was stronger than the lit side) */
+  --pb-mid: light-dark(color-mix(in oklab, var(--color-line) 20%, transparent), color-mix(in oklab, var(--color-line) 70%, transparent));
+  --pb-bot: light-dark(rgb(27 28 32 / 0.05), var(--paint-bevel-bottom));
+  --pb-soft: inset 0 var(--q) calc(2 * var(--q)) calc(-1 * var(--q)) var(--paint-bevel-sheen); --pb-cast-lifted: var(--elevation-h2); --pb-cast-floating: var(--elevation-h4); }
+.stage[data-material="frosted-glass"] { --pb-top: var(--paint-rim-frosted-top); --pb-mid: color-mix(in oklab, var(--paint-rim-frosted-bottom) 45%, transparent); --pb-bot: var(--paint-rim-frosted-bottom);
+  --pb-soft: inset 0 var(--q) calc(2 * var(--q)) calc(-1 * var(--q)) var(--paint-specular-frosted), inset 0 0 var(--q) 0 var(--paint-rim-frosted-glow); --pb-cast-lifted: var(--elevation-h2); --pb-cast-floating: var(--elevation-h4); }
+.stage[data-material="liquid-glass"] { --pb-top: var(--paint-rim-clear-top); --pb-mid: color-mix(in oklab, var(--paint-rim-clear-bottom) 40%, transparent); --pb-bot: var(--paint-rim-clear-bottom);
+  --pb-soft: inset var(--q) var(--q) calc(2 * var(--q)) calc(-1 * var(--q)) var(--paint-specular-clear), inset calc(-1 * var(--q)) calc(-1 * var(--q)) calc(2 * var(--q)) calc(-1 * var(--q)) var(--paint-specular-clear-counter), inset 0 0 var(--q) 0 var(--paint-rim-clear-glow);
+  --pb-cast-lifted: var(--elevation-h2); --pb-cast-floating: var(--elevation-h4); }
+
+/* B and D: no inset ring, only the soft falloff and the cast. */
+.b ui-card, .b ui-button, .d ui-card, .d ui-button { box-shadow: var(--pb-soft), var(--pb-cast-lifted); }
+.b ui-card[level="dialog"], .d ui-card[level="dialog"] { box-shadow: var(--pb-soft), var(--pb-cast-floating); }
+.b ui-button[variant="primary"], .d ui-button[variant="primary"] { --pb-top: rgb(255 255 255 / 0.6); --pb-mid: transparent; --pb-bot: rgb(0 0 0 / 0.3); }
+.b ui-card, .d ui-card { --pd-r: var(--card-radius, var(--surface-radius, 1.0625em)); }
+.b ui-card[level="dialog"], .d ui-card[level="dialog"] { --pd-r: var(--card-dialog-radius, var(--dialog-radius, 1.5em)); }
+.b ui-button, .d ui-button { --pd-r: min(var(--button-radius, var(--control-radius, 0.625em)), calc(var(--control-height, 2.14em) / 2)); }
+
+@supports (background-clip: border-area) {
+  .b ui-card, .b ui-button, .d ui-card, .d ui-button {
+    --g: var(--relief-lifted-ground, var(--color-over-1));
+    border-color: transparent;
+    background-origin: border-box; background-repeat: no-repeat; background-color: transparent;
+  }
+  .b ui-card[level="dialog"], .d ui-card[level="dialog"] { --g: var(--relief-floating-ground, var(--color-over-2)); }
+  .b ui-button[variant="primary"], .d ui-button[variant="primary"] { --g: var(--color-accent); }
+  /* B: one 135deg gradient, corner to corner (round 1). */
+  .b ui-card, .b ui-button {
+    background-image: linear-gradient(135deg, var(--pb-top) 0%, var(--pb-mid) 36%, var(--pb-mid) 64%, var(--pb-bot) 100%), linear-gradient(var(--g), var(--g));
+    background-clip: border-area, border-box;
+  }
+  /* D: light per edge, one gradient. "to bottom right" makes the 50% line run through the other two corners (top right, bottom left) at any aspect ratio, so every point of the top and left edges is before 50% (lit) and every point of the bottom and right edges after it (shaded); the two stops sit k either side of 50%, k a third of the surface's radius, so the lit-to-shade blend is centred on those two corners. One layer, so no alpha adds where edges cross. */
+  .d ui-card, .d ui-button {
+    --pd-k: calc(var(--pd-r) / 3);
+    background-image: linear-gradient(to bottom right, var(--pb-top) calc(50% - var(--pd-k)), var(--pb-bot) calc(50% + var(--pd-k))), linear-gradient(var(--g), var(--g));
+    background-clip: border-area, border-box;
+  }
+}
+/* Firefox (no border-area): a translucent edge, two tones, drawn by the border itself over the kit's own ground. B: the mean of the lit and the middle stop top and left, the middle and the shade bottom and right; D: the lit stop top and left, the shade bottom and right. */
+@supports not (background-clip: border-area) {
+  .b ui-card, .b ui-button { border-color: color-mix(in oklab, var(--pb-top) 50%, var(--pb-mid)) color-mix(in oklab, var(--pb-bot) 50%, var(--pb-mid)) color-mix(in oklab, var(--pb-bot) 50%, var(--pb-mid)) color-mix(in oklab, var(--pb-top) 50%, var(--pb-mid)); }
+  .d ui-card, .d ui-button { border-color: var(--pb-top) var(--pb-bot) var(--pb-bot) var(--pb-top); }
+}
+
+/* C: a sweeping conic edge on the focused button. A real focus shows it; data-lit shows it without a focus. The kit's focus ring stays. */
+@keyframes spin { to { --angle: 360deg; } }
+@supports (background-clip: border-area) {
+  .c ui-button { --g: var(--relief-lifted-ground, var(--color-over-1)); }
+  .c ui-button[variant="primary"] { --g: var(--color-accent); }
+  .c ui-button:is(:focus-visible, [data-lit]) {
+    border-color: transparent;
+    --sweep: conic-gradient(from var(--angle), var(--color-accent-hover, royalblue) 0deg, transparent 70deg, var(--paint-rim-clear-top, white) 140deg, transparent 200deg, var(--color-accent-hover, royalblue) 360deg);
+    background-image: var(--sweep), linear-gradient(var(--g), var(--g));
+    background-clip: border-area, border-box; background-origin: border-box; background-repeat: no-repeat; background-color: transparent;
+    animation: spin 4s linear infinite; }
+  .c ui-button[data-lit] { outline: none; }
+  @media (prefers-reduced-motion: reduce) { .c ui-button:is(:focus-visible, [data-lit]) { animation: none; --angle: 0deg; } }
+}
+.findings h2, .findings h3 { margin-block: 1rem .25rem; }
+.findings code { font-size: 12.5px; }
