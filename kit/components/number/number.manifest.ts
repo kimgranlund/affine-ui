@@ -53,7 +53,7 @@ export default defineComponent({
   ],
   provides: [],
   consumes: [],
-  tokens: ["--border", "--control-height", "--control-radius", "--margin", "--text-label", "--relief-flush-ground", "--relief-flush-edge", "--relief-flush-shadow"],
+  tokens: ["--border", "--control-height", "--control-radius", "--corner-style", "--margin", "--text-label", "--relief-flush-ground", "--relief-flush-edge", "--relief-flush-shadow"],
   colors: ["--color-critical", "--color-edge", "--color-edge-hover", "--color-ink", "--color-muted", "--color-mid"],
   properties: [
     { name: "--number-height", default: "var(--control-height, 2.375em)" },
@@ -65,6 +65,7 @@ export default defineComponent({
     { name: "--number-border-color", default: "var(--relief-flush-edge, var(--color-edge, lightgray))" },
     { name: "--number-hover-border-color", default: "var(--color-edge-hover, darkgray)", note: "The border under the pointer, where a pointer can hover (`@media (hover: hover)`), the scale's hovered border step; not while disabled or invalid after a submit." },
     { name: "--number-radius", default: "var(--control-radius, 0.625em)", note: "In a ui-join every corner reads --radius-start or --radius-end instead, so this has no effect there." },
+    { name: "--number-corner-shape", default: "var(--corner-style, round)", note: "round or squircle (D87); an engine without corner-shape draws round" },
     { name: "--number-bg", default: "var(--relief-flush-ground, var(--color-mid, whitesmoke))" },
     { name: "--number-fg", default: "var(--color-ink, black)" },
     { name: "--number-focus-ring", default: "var(--focus-ring, 2px solid steelblue)" },

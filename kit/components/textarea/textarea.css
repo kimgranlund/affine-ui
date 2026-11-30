@@ -16,6 +16,7 @@
     --_textarea-border-color: var(--textarea-border-color, var(--relief-flush-edge, var(--color-edge, lightgray)));
     --_textarea-hover-border-color: var(--textarea-hover-border-color, var(--color-edge-hover, darkgray));
     --_textarea-radius: var(--textarea-radius, var(--control-radius, 0.625em));
+    --_textarea-corner-shape: var(--textarea-corner-shape, var(--corner-style, round));
     --_textarea-bg: var(--textarea-bg, var(--relief-flush-ground, var(--color-mid, whitesmoke)));
     --_textarea-fg: var(--textarea-fg, var(--color-ink, black));
     --_textarea-focus-ring: var(--textarea-focus-ring, var(--focus-ring, 2px solid steelblue));
@@ -34,7 +35,7 @@
   }
   ui-textarea { box-sizing: border-box; display: flex; flex-direction: column; min-width: 0; overflow: auto; resize: vertical;
     min-height: var(--_textarea-min-height);
-    border: var(--_textarea-border-width) solid var(--_textarea-border-color); border-radius: var(--_textarea-radius);
+    border: var(--_textarea-border-width) solid var(--_textarea-border-color); border-radius: var(--_textarea-radius); corner-shape: var(--_textarea-corner-shape);
     background: var(--_textarea-bg); color: var(--_textarea-fg); line-height: var(--_textarea-line-height); cursor: text; box-shadow: var(--_textarea-shadow); }
   ui-textarea > [data-part="text"] { padding: var(--_textarea-text-padding); }
   ui-textarea[hidden] { display: none !important; }

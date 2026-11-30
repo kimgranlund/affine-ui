@@ -4035,7 +4035,7 @@ const exposeDrive = async (page) => {
 /** The longest the page of the reach lines may take to load, and the longest one component's measuring may take, in ms. There is no bound on the whole part: a new component adds time, not a limit. */
 const REACH_BOUND_MS = 20000;
 /** What a reach case sets on a name, chosen by the name's suffix, first match wins. A radius takes 7px, not 3px: the nested radius is 3px at every size, so 3px would change nothing. */
-const sentinel = (n) => (/-radius$/.test(n) ? '7px' : /-focus-ring$/.test(n) ? '3px dotted rgb(1, 2, 3)' : /-(bg|fg|color|fill)$/.test(n) ? 'rgb(1, 2, 3)' : /-opacity$/.test(n) ? '0.5' : /-font-weight$/.test(n) ? '900' : /-text-transform$/.test(n) ? 'lowercase' : /-duration$/.test(n) ? '0.5s' : /-easing$/.test(n) ? 'linear' : /-font$/.test(n) ? 'serif' : /-shadow$/.test(n) ? '0px 0px 0px 3px rgb(1, 2, 3)' : /-filter$/.test(n) ? 'blur(3px)' : '3px');
+const sentinel = (n) => (/-radius$/.test(n) ? '7px' : /-corner-shape$/.test(n) ? 'bevel' : /-focus-ring$/.test(n) ? '3px dotted rgb(1, 2, 3)' : /-(bg|fg|color|fill)$/.test(n) ? 'rgb(1, 2, 3)' : /-opacity$/.test(n) ? '0.5' : /-font-weight$/.test(n) ? '900' : /-text-transform$/.test(n) ? 'lowercase' : /-duration$/.test(n) ? '0.5s' : /-easing$/.test(n) ? 'linear' : /-font$/.test(n) ? 'serif' : /-shadow$/.test(n) ? '0px 0px 0px 3px rgb(1, 2, 3)' : /-filter$/.test(n) ? 'blur(3px)' : '3px');
 /** Closes a browser in at most 10s. A close that does not return is left behind: the check ends with process.exit, and Playwright ends the browsers it launched then. */
 const closeBrowser = async (browser) => {
   let timer;
@@ -5217,6 +5217,8 @@ if (!process.argv.includes('--static')) {
                 let steady = true;
                 for (const [mode, el] of [['inline', root], ['wrap', wrap]]) {
                   const t = now();
+                  // A corner shape (L-091) draws nothing in an engine without corner-shape: it counts as reached there, since no style could show it.
+                  if (!CSS.supports('corner-shape', 'bevel')) for (const p of c.names) if (/-corner-shape$/.test(p.name)) found[mode].add(p.name);
                   const left = c.names.filter((p) => !out[mode][p.name]);
                   const set = (list) => list.forEach((p) => el.style.setProperty(p.name, p.value));
                   const unset = (list) => list.forEach((p) => el.style.removeProperty(p.name));

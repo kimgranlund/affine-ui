@@ -16,6 +16,7 @@
     --_number-border-color: var(--number-border-color, var(--relief-flush-edge, var(--color-edge, lightgray)));
     --_number-hover-border-color: var(--number-hover-border-color, var(--color-edge-hover, darkgray));
     --_number-radius: var(--number-radius, var(--control-radius, 0.625em));
+    --_number-corner-shape: var(--number-corner-shape, var(--corner-style, round));
     --_number-bg: var(--number-bg, var(--relief-flush-ground, var(--color-mid, whitesmoke)));
     --_number-fg: var(--number-fg, var(--color-ink, black));
     --_number-focus-ring: var(--number-focus-ring, var(--focus-ring, 2px solid steelblue));
@@ -31,7 +32,7 @@
   }
   ui-number { box-sizing: border-box; display: flex; align-items: center; gap: 0; min-width: 0; height: var(--_number-height); padding-inline: 0;
     border: var(--_number-border-width) solid var(--_number-border-color); background: var(--_number-bg);
-    border-radius: var(--radius-start, var(--_number-radius)) var(--radius-end, var(--_number-radius)) var(--radius-end, var(--_number-radius)) var(--radius-start, var(--_number-radius)); color: var(--_number-fg); cursor: text; box-shadow: var(--_number-shadow); }
+    border-radius: var(--radius-start, var(--_number-radius)) var(--radius-end, var(--_number-radius)) var(--radius-end, var(--_number-radius)) var(--radius-start, var(--_number-radius)); corner-shape: var(--_number-corner-shape); color: var(--_number-fg); cursor: text; box-shadow: var(--_number-shadow); }
   ui-number[hidden], ui-number > [hidden] { display: none !important; }
   /* An end that holds nothing (no unit, no icon; always the end): half the height. The element marks the ends (../text-field/text-field.js). */
   ui-number:not(:state(affix-start))::before, ui-number:not(:state(affix-end))::after { content: ""; flex: none; width: var(--_number-end-width); }

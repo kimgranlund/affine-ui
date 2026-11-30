@@ -22,6 +22,7 @@
     --_button-cell-width: var(--button-cell-width, calc(var(--_button-height) - var(--_button-border-width)));
     --_button-end-width: var(--button-end-width, calc(var(--_button-height) / 2 - var(--_button-border-width)));
     --_button-radius: var(--button-radius, var(--control-radius, 0.625em));
+    --_button-corner-shape: var(--button-corner-shape, var(--corner-style, round));
     --_button-border-width: var(--button-border-width, var(--border, 1px));
     --_button-border-color: var(--button-border-color, var(--relief-lifted-edge, var(--color-edge, lightgray)));
     --_button-bg: var(--button-bg, var(--relief-lifted-ground, var(--color-over-1, white)));
@@ -63,7 +64,7 @@
   }
   ui-button { box-sizing: border-box; display: inline-block; align-content: center; text-align: center; vertical-align: middle; height: var(--_button-height); padding-inline: 0;
     border: var(--_button-border-width) solid var(--_button-border-color);
-    border-radius: var(--radius-start, var(--_button-radius)) var(--radius-end, var(--_button-radius)) var(--radius-end, var(--_button-radius)) var(--radius-start, var(--_button-radius));
+    border-radius: var(--radius-start, var(--_button-radius)) var(--radius-end, var(--_button-radius)) var(--radius-end, var(--_button-radius)) var(--radius-start, var(--_button-radius)); corner-shape: var(--_button-corner-shape);
     background: var(--_button-bg); color: var(--_button-fg); font-weight: var(--_button-font-weight); line-height: var(--_button-line-height); white-space: nowrap;
     letter-spacing: var(--_button-letter-spacing); text-indent: var(--_button-letter-spacing); cursor: pointer;
     -webkit-user-select: none; user-select: none; flex-shrink: 0; box-shadow: var(--_button-shadow); backdrop-filter: var(--_button-filter); }

@@ -12,6 +12,7 @@
     --_select-border-width: var(--select-border-width, var(--border, 1px));
     --_select-border-color: var(--select-border-color, var(--relief-flush-edge, var(--color-edge, lightgray)));
     --_select-radius: var(--select-radius, var(--control-radius, 0.625em));
+    --_select-corner-shape: var(--select-corner-shape, var(--corner-style, round));
     --_select-bg: var(--select-bg, var(--relief-flush-ground, var(--color-mid, whitesmoke)));
     --_select-hover-border-color: var(--select-hover-border-color, var(--color-edge-hover, darkgray));
     --_select-press-bg: var(--select-press-bg, var(--color-press, silver));
@@ -42,7 +43,7 @@
   ui-select {
     box-sizing: border-box; display: grid; grid-template-columns: minmax(var(--_select-end-width), auto) minmax(0, 1fr) minmax(var(--_select-end-width), auto); align-items: center; min-width: 0; height: var(--_select-height);
     border: var(--_select-border-width) solid var(--_select-border-color); background: var(--_select-bg);
-    border-radius: var(--radius-start, var(--_select-radius)) var(--radius-end, var(--_select-radius)) var(--radius-end, var(--_select-radius)) var(--radius-start, var(--_select-radius)); color: var(--_select-fg); cursor: pointer; -webkit-user-select: none; user-select: none; box-shadow: var(--_select-shadow); }
+    border-radius: var(--radius-start, var(--_select-radius)) var(--radius-end, var(--_select-radius)) var(--radius-end, var(--_select-radius)) var(--radius-start, var(--_select-radius)); corner-shape: var(--_select-corner-shape); color: var(--_select-fg); cursor: pointer; -webkit-user-select: none; user-select: none; box-shadow: var(--_select-shadow); }
   ui-select[hidden], ui-select > [hidden] { display: none !important; }
   ui-select > [data-part="value"] { box-sizing: border-box; grid-column: 2; grid-row: 1; align-self: center; display: block; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
     padding-inline: 0; }

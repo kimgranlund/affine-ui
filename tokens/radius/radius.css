@@ -4,6 +4,7 @@
   --radius-slope: 1;
   --radius-offset: -6px;  /* radius = slope * F + offset, capped at a pill */
   --corner-factor: 1;  /* x M: the radius added per level out. Nested r - M, control r, card r + M, dialog r + 2M */
+  --corner-style: round;  /* the controls' corner shape: round, or squircle where the engine has corner-shape (Chromium), else round (the user, D87) */
 }
 
 :root, .scope, ui-tier {

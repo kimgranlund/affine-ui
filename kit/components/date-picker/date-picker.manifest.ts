@@ -68,7 +68,7 @@ export default defineComponent({
   ],
   provides: [],
   consumes: [],
-  tokens: ["--border", "--control-height", "--control-radius", "--inset", "--margin", "--relief-flush-ground", "--relief-flush-edge", "--relief-flush-shadow", "--relief-floating-ground", "--relief-floating-edge", "--relief-floating-shadow", "--relief-floating-filter"],
+  tokens: ["--border", "--control-height", "--control-radius", "--corner-style", "--inset", "--margin", "--relief-flush-ground", "--relief-flush-edge", "--relief-flush-shadow", "--relief-floating-ground", "--relief-floating-edge", "--relief-floating-shadow", "--relief-floating-filter"],
   colors: ["--color-critical", "--color-edge", "--color-edge-hover", "--color-ink", "--color-muted", "--color-mid", "--color-over-2", "--color-over-1"],
   properties: [
     { name: "--date-picker-height", default: "var(--control-height, 2.375em)" },
@@ -77,6 +77,7 @@ export default defineComponent({
     { name: "--date-picker-border-color", default: "var(--relief-flush-edge, var(--color-edge, lightgray))", note: "The default state; user-invalid has --date-picker-user-invalid-border-color." },
     { name: "--date-picker-hover-border-color", default: "var(--color-edge-hover, darkgray)", note: "The border under the pointer, where a pointer can hover (`@media (hover: hover)`), the scale's hovered border step; not while disabled or invalid after a submit." },
     { name: "--date-picker-radius", default: "var(--control-radius, 0.625em)" },
+    { name: "--date-picker-corner-shape", default: "var(--corner-style, round)", note: "round or squircle (D87); an engine without corner-shape draws round" },
     { name: "--date-picker-bg", default: "var(--relief-flush-ground, var(--color-mid, whitesmoke))" },
     { name: "--date-picker-fg", default: "var(--color-ink, black)" },
     { name: "--date-picker-focus-ring", default: "var(--focus-ring, 2px solid steelblue)", note: "Drawn by the box while the text has focus; the text part draws none." },

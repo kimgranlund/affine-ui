@@ -31,7 +31,7 @@ export const FILES = [
   'hover-press',
   'materials',
   'materials-sheen',
-  'lens',
+  'lens', 'corner-shape',
 ];
 const only = new URLSearchParams(location.search).get('only');
 const wanted = only === null ? FILES : FILES.filter((f) => only.split(',').includes(f));

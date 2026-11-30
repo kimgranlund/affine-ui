@@ -61,8 +61,8 @@ export type TokenLayer = {
   readBy: ('tokens' | 'components' | 'pages')[];
 };
 
-/** The token kind: what sort of token it is. Colour: a scale step (primitive), an alias (a page remaps it), a role (components read it), the focus ring, a face stack, a fill (a surface's own rung and the rungs one up and one down, which a surface sets on itself and no kit part reads, kept for a page's own use, D80, D84). Type: an input, a helper line, a size, a line height. Geometry and motion: a length, a factor, a time or an easing. Elevation: a shadow, a whole `box-shadow` value generated from the group's constants, the one length that may be fractional (D82). */
-export const TOKEN_KINDS = ['scale-step', 'alias', 'role', 'ring', 'face', 'fill', 'input', 'helper', 'size', 'line-height', 'length', 'factor', 'time', 'easing', 'shadow'] as const;
+/** The token kind: what sort of token it is. Colour: a scale step (primitive), an alias (a page remaps it), a role (components read it), the focus ring, a face stack, a fill (a surface's own rung and the rungs one up and one down, which a surface sets on itself and no kit part reads, kept for a page's own use, D80, D84). Type: an input, a helper line, a size, a line height. Geometry and motion: a length, a factor, a keyword (a corner shape, D87), a time or an easing. Elevation: a shadow, a whole `box-shadow` value generated from the group's constants, the one length that may be fractional (D82). */
+export const TOKEN_KINDS = ['scale-step', 'alias', 'role', 'ring', 'face', 'fill', 'input', 'helper', 'size', 'line-height', 'length', 'factor', 'keyword', 'time', 'easing', 'shadow'] as const;
 export type TokenKind = (typeof TOKEN_KINDS)[number];
 
 /*

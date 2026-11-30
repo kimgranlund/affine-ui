@@ -20,6 +20,7 @@
     --_input-border-color: var(--input-border-color, var(--relief-flush-edge, var(--color-edge, lightgray)));
     --_input-hover-border-color: var(--input-hover-border-color, var(--color-edge-hover, darkgray));
     --_input-radius: var(--input-radius, var(--control-radius, 0.625em));
+    --_input-corner-shape: var(--input-corner-shape, var(--corner-style, round));
     --_input-bg: var(--input-bg, var(--relief-flush-ground, var(--color-mid, whitesmoke)));
     --_input-fg: var(--input-fg, var(--color-ink, black));
     --_input-focus-ring: var(--input-focus-ring, var(--focus-ring, 2px solid steelblue));
@@ -47,7 +48,7 @@
   }
   ui-input { box-sizing: border-box; display: flex; align-items: center; gap: 0; min-width: 0; height: var(--_input-height); padding-inline: 0;
     border: var(--_input-border-width) solid var(--_input-border-color); background: var(--_input-bg); color: var(--_input-fg); cursor: text;
-    border-radius: var(--radius-start, var(--_input-radius)) var(--radius-end, var(--_input-radius)) var(--radius-end, var(--_input-radius)) var(--radius-start, var(--_input-radius)); box-shadow: var(--_input-shadow); }
+    border-radius: var(--radius-start, var(--_input-radius)) var(--radius-end, var(--_input-radius)) var(--radius-end, var(--_input-radius)) var(--radius-start, var(--_input-radius)); corner-shape: var(--_input-corner-shape); box-shadow: var(--_input-shadow); }
   ui-input[hidden] { display: none !important; }
   /* An end that holds nothing: half the height. */
   ui-input:not(:state(affix-start))::before, ui-input:not(:state(affix-end))::after { content: ""; flex: none; width: var(--_input-end-width); }
