@@ -11,7 +11,7 @@ export default defineTheme({
     accent: { light: 'cyan', dark: 'cyan', reason: "not one of the bright scales (sky, mint, lime, yellow, amber), so its step 9 carries the white contrast text; cyan is clear water (Radix's scale guide)" },
   },
   material: 'liquid-glass',
-  materialReason: 'a translucent face, a lit rim and a blur of what is behind: the lens where the engine draws it',
+  materialReason: 'a translucent face, a lit rim that is the border itself (D90) and a blur of what is behind: the lens where the engine draws it',
   elevation: {
     '--elevation-blur': { value: '3', reason: 'each layer blurs three times its drop, not two: a cast that diffuses as light through glass' },
     '--elevation-ratio': { value: '3', reason: 'each key layer drops three times the one nearer: a longer cast' },

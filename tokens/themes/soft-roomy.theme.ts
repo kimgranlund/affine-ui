@@ -4,18 +4,18 @@ import { defineTheme } from './theme.ts';
 export default defineTheme({
   id: 'soft-roomy',
   name: 'Soft and Roomy',
-  sentence: 'Pushes curvature and padding up: pill controls with squircle corners, a card and a dialog rounder by two margins a level, one margin more around every control and half as much space again in every surface, dialog and page, in warm sand and orange, lifted by Physical.',
+  sentence: 'Pushes curvature and padding up: pill controls with squircle corners, a dialog two margins rounder than its card (H / 2, D89), one margin more around every control and half as much space again in every surface, dialog and page, in warm sand and orange, lifted by Physical.',
   status: 'experimental',
   colour: {
     neutral: { light: 'sand', dark: 'sand', reason: 'Radix pairs sand with the warm hues: a grey that leans toward the orange accent' },
     accent: { light: 'orange', dark: 'orange', reason: "not one of the bright scales (sky, mint, lime, yellow, amber), so its step 9 carries the white contrast text every scale takes (Radix's scale guide)" },
   },
   material: 'physical',
-  materialReason: 'soft shapes read as objects: Physical lifts a card with a bevel and a cast, which a pill and a squircle take well',
+  materialReason: 'soft shapes read as objects: Physical lifts a card with a lit rim, which is its border (D90), and a cast, which a pill and a squircle take well',
   constants: {
     '--radius-slope': { value: '2', reason: 'radius = 2F + offset, far above H / 2 at every size, so the clamp makes every control a pill (the cap the radius group names)' },
     '--radius-offset': { value: '0px', reason: 'with the slope 2 the line is 2F; the offset is zero, so no size escapes the cap' },
-    '--corner-factor': { value: '2', reason: 'each level out adds two margins of corner, so a card and a dialog are rounder than the pill they hold, and a pill\'s nested corner stays round' },
+    '--corner-factor': { value: '2', reason: 'the dialog adds two margins to the card\'s H / 2 (D89), where Affine adds one, so it reads rounder than the pill controls it holds; the card\'s H / 2 is not an input' },
     '--corner-style': { value: 'squircle', reason: 'the squircle corner (D87) on the seven controls, Chromium; other engines draw round, which the pill already is' },
     '--margin-offset': { value: '1px', reason: 'M = F − 7, two pixels over Affine\'s F − 9: every control and gap takes more room' },
     '--field-gap-factor': { value: '2', reason: 'label to control and control to help sit two margins apart, not one' },
