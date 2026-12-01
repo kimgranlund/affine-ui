@@ -47,6 +47,11 @@
     height: var(--_upload-button-height); padding-inline: var(--_upload-button-padding-inline); border: var(--_upload-border-width) solid var(--_upload-button-border-color); border-radius: var(--_upload-button-radius);
     background: var(--_upload-button-bg); color: var(--_upload-button-fg); font-size: var(--_upload-button-font-size); font-weight: var(--_upload-button-font-weight); line-height: var(--_upload-button-line-height);
     cursor: pointer; -webkit-user-select: none; user-select: none; }
+  /* Before the script: the words the created button will have, in its box, and the hint the list will draw, in the list's. No ground, border or shadow: the border's width is padding. */
+  ui-upload:not(:defined, :has(> [data-part="button"]))::before { content: "Choose file" / ""; box-sizing: border-box; display: flex; align-items: center; flex: none; height: var(--_upload-button-height);
+    padding-inline: calc(var(--_upload-button-padding-inline) + var(--_upload-border-width)); color: var(--_upload-button-fg); font-size: var(--_upload-button-font-size); font-weight: var(--_upload-button-font-weight); line-height: var(--_upload-button-line-height); }
+  ui-upload[multiple]:not(:defined, :has(> [data-part="button"]))::before { content: "Choose files" / ""; }
+  ui-upload:not(:defined, :has(> [data-part="list"]))::after { content: attr(placeholder) / ""; flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; padding-inline-end: var(--_upload-list-padding-inline-end); color: var(--_upload-placeholder-fg); }
   /* The button and the clear button under the pointer, where one can hover, and while held: the scale's hover and press steps; not while disabled. */
   @media (hover: hover) { ui-upload:not(:state(disabled)) > :is([data-part="button"], [data-part="clear"]):hover { background: var(--_upload-button-hover-bg); } }
   ui-upload:not(:state(disabled)) > :is([data-part="button"], [data-part="clear"]):active { background: var(--_upload-button-press-bg); }

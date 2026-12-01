@@ -22,7 +22,7 @@
   ui-treegrid > table > * > tr > :is(td, th):focus-visible, ui-treegrid > table > tbody > tr:focus-visible { outline: var(--_treegrid-focus-ring); outline-offset: var(--_treegrid-focus-offset); }
   ui-treegrid > table > tbody > tr[data-folded] { display: none; }
   /* Before the script: with no key in `expanded`, a row under a level 1 row is folded, and not drawn where scripting is on (D91); a page without scripting shows every row.
-     Which rows some keys unfold is a comparison no selector makes, so with any key every row is drawn. A row's indent is its aria-level's (below). */
+     Which rows some keys unfold is a comparison no selector makes, so with any key every row is drawn. A row's indent is its aria-level's (below), an aria-level over 7 being level 8's. */
   @media (scripting: enabled) { ui-treegrid:not(:defined, [expanded]:not([expanded=""])) > table > tbody > tr:is(:not([aria-level]), [aria-level="1"]) ~ tr[aria-level]:not([aria-level="1"]) { display: none; } }
   ui-treegrid > table > tbody > tr > :first-child::before { content: ""; display: inline-block; vertical-align: middle;
     width: var(--_treegrid-caret-size); height: 0; /* a box of no height on the line's middle: the caret never makes the line, so the row, taller; it is drawn by its outline (below) */
@@ -33,7 +33,7 @@
   ui-treegrid > table > tbody > tr[data-level="5"] > :first-child::before, ui-treegrid:not(:defined) > table > tbody > tr[aria-level="5"] > :first-child::before { margin-inline-start: calc(var(--_treegrid-indent) * 4 + var(--_treegrid-caret-inset)); }
   ui-treegrid > table > tbody > tr[data-level="6"] > :first-child::before, ui-treegrid:not(:defined) > table > tbody > tr[aria-level="6"] > :first-child::before { margin-inline-start: calc(var(--_treegrid-indent) * 5 + var(--_treegrid-caret-inset)); }
   ui-treegrid > table > tbody > tr[data-level="7"] > :first-child::before, ui-treegrid:not(:defined) > table > tbody > tr[aria-level="7"] > :first-child::before { margin-inline-start: calc(var(--_treegrid-indent) * 6 + var(--_treegrid-caret-inset)); }
-  ui-treegrid > table > tbody > tr[data-level="8"] > :first-child::before, ui-treegrid:not(:defined) > table > tbody > tr[aria-level="8"] > :first-child::before { margin-inline-start: calc(var(--_treegrid-indent) * 7 + var(--_treegrid-caret-inset)); }
+  ui-treegrid > table > tbody > tr[data-level="8"] > :first-child::before, ui-treegrid:not(:defined) > table > tbody > tr[aria-level]:not([aria-level=""], [aria-level="0"], [aria-level="1"], [aria-level="2"], [aria-level="3"], [aria-level="4"], [aria-level="5"], [aria-level="6"], [aria-level="7"]) > :first-child::before { margin-inline-start: calc(var(--_treegrid-indent) * 7 + var(--_treegrid-caret-inset)); }
   /* The caret is a caret-size square centred on the box's middle: the outline, half a caret wide, paints it, and the clip leaves the triangle. */
   ui-treegrid > table > tbody > tr[aria-expanded] > :first-child::before { outline: calc(var(--_treegrid-caret-size) / 2) solid var(--_treegrid-caret-color);
     clip-path: polygon(37.5% calc(var(--_treegrid-caret-size) / -4), 68.75% 0, 37.5% calc(var(--_treegrid-caret-size) / 4)); }

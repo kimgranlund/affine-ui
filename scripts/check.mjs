@@ -1327,8 +1327,10 @@ const RELIEF_SURFACES = [
   /** The var() a private name's block line reads first behind its public name: `--_x: var(--x, var(--relief-y, …))` gives --relief-y. */
   const firstIn = (text, priv) => new RegExp(`${priv}\\s*:\\s*var\\(\\s*--[\\w-]+\\s*,\\s*var\\(\\s*(--[\\w-]+)`).exec(text)?.[1] ?? null;
   const lineOf = (text, priv) => new RegExp(`${priv}\\s*:\\s*([^;]+);`).exec(text)?.[1].trim() ?? null;
+  let rims = new Set(); // the rims the last reading found sound
   const reliefProblems = (textOf) => {
     const out = [];
+    rims = new Set();
     for (const sf of RELIEF_SURFACES) {
       const raw = textOf(sf.file);
       if (raw == null) { out.push(`${sf.file} does not exist`); continue; }
@@ -1369,10 +1371,23 @@ const RELIEF_SURFACES = [
       const mine = (sel) => self !== null && sel.startsWith(self) && /^[[:]/.test(sel.slice(self.length)) && !/[\s>+~]/.test(outer(sel.slice(self.length)));
       for (const r of rules) if (r.selector && split(r.selector).some(mine)) for (const [k, v] of r.decls) if (k === 'background' && v !== 'none' && !/var\(--_[\w-]+-rim,\)/.test(v) && !/var\(--_button-quiet-/.test(v)) out.push(`${sf.file}: \`${r.selector}\` sets background: ${v}, which drops the rim: a state sets background-color`);
     }
+    // Every rim the kit declares, a surface's or a variant's (L-128): its two stops blend by its relief's -blend over one length. It is the one role the two-tone block of materials.css unsets, so in an engine
+    // without border-area a rim that does not read it stays a layer the engine cannot parse, the whole background is invalid and the surface loses its ground. No other name paints in border-area.
+    for (const [f] of texts) {
+      const raw = f.endsWith('.css') ? textOf(f) : null;
+      if (raw == null) continue;
+      for (const r of cssRules(stripComments(raw))) for (const [k, v] of r.decls) {
+        if (/^--_[\w-]+-rim$/.test(k)) {
+          const m = /^var\(\s*--[\w-]+-rim\s*,\s*linear-gradient\(\s*to bottom right\s*,\s*var\(--relief-([a-z]+)-((?:solid-)?)lit\) calc\(50% - var\(--relief-([a-z]+)-blend\) \* ([\s\S]+?)\), var\(--relief-([a-z]+)-((?:solid-)?)shade\) calc\(50% \+ var\(--relief-([a-z]+)-blend\) \* ([\s\S]+?)\)\) border-box border-area no-repeat,\)$/.exec(squash(v));
+          if (!m || new Set([m[1], m[3], m[5], m[7]]).size !== 1 || m[2] !== m[6] || m[4] !== m[8]) out.push(`${f}: ${k} does not blend its light and its shade by its relief's blend: it is ${squash(v).slice(0, 160)}; where border-area is missing that role is unset and takes the layer away, else the ground goes with it`);
+          else rims.add(`${f} ${k}`);
+        } else if (/border-area/i.test(v)) out.push(`${f}: \`${r.selector}\` paints in border-area by ${k}: a rim is a private name --_…-rim that reads its relief's roles`);
+      }
+    }
     for (const [f] of texts) { const t = textOf(f); if (t != null && /data-material/i.test(f.endsWith('.css') ? stripComments(t) : t)) out.push(`${f} names a material (data-material): a component reads its relief's roles, and the page picks the material`); }
     return out;
   };
-  const real = reliefProblems((f) => (texts.has(f) ? texts.get(f) : null));
+  const real = reliefProblems((f) => (texts.has(f) ? texts.get(f) : null)), rimCount = rims.size;
   const swap = (file, from, to) => (f) => (f === file ? (texts.get(f) ?? '').replace(from, to) : (texts.has(f) ? texts.get(f) : null));
   const cases = [
     ['a button that reads the floating ground', swap('kit/components/button/button.css', 'var(--relief-lifted-ground', 'var(--relief-floating-ground'), '--_button-bg reads --relief-floating-ground'],
@@ -1385,11 +1400,16 @@ const RELIEF_SURFACES = [
     ['a hover that drops the rim', swap('kit/components/button/button.css', ':hover { background-color: var(--_button-hover-bg)', ':hover { background: var(--_button-hover-bg)'), 'drops the rim'],
     ['a popover lit by another relief', swap('kit/components/popover/popover.css', 'var(--relief-floating-lit)', 'var(--relief-lifted-lit)'), '--_popover-rim is'],
     ['a rim over the whole ground', swap('kit/patterns/dialog/dialog.css', 'border-box border-area no-repeat', 'border-box no-repeat'), '--_pattern-dialog-rim is'],
+    ['a rim with hard stops, no blend', swap('kit/patterns/drawer/drawer.css', /(--relief-floating-(?:lit|shade)\)) calc\(50% [-+] var\(--relief-floating-blend\) \* 0px\)/g, '$1 50%'), 'drawer.css: --_pattern-drawer-rim does not blend'],
+    ['a rim whose shade alone has no blend', swap('kit/shells/app/components/sidebar/sidebar.css', /(--relief-lifted-shade\)) calc\(50% \+ var\(--relief-lifted-blend\) \* 0px\)/, '$1 50%'), 'sidebar.css: --_shell-app-sidebar-rim does not blend'],
+    ['a variant\'s rim that blends by another relief', swap('kit/components/button/button.css', /(--_button-sm-primary-rim: [^;]*?)--relief-lifted-blend/, '$1--relief-floating-blend'), 'button.css: --_button-sm-primary-rim does not blend'],
+    ['a blend only in a comment', swap('kit/components/card/card.css', /(--_card-dialog-rim: [^;]*?)calc\(50% - (var\(--relief-floating-blend\) \* var\(--_card-dialog-radius\))\)/, '$1 50% /* $2 */'), 'card.css: --_card-dialog-rim does not blend'],
+    ['a gradient in border-area with no rim of its own', swap('kit/components/card/card.css', 'background: var(--_card-rim,)', 'background: linear-gradient(red, red) border-box border-area,'), 'paints in border-area by background'],
     ['a component that names a material', swap('kit/components/button/button.css', '@layer kit {', '@layer kit {\n  [data-material="outline"] ui-button { color: red; }'), 'button.css names a material'],
     ['a component script that names one', (f) => (f === 'kit/components/card/card.js' ? `${texts.get(f)}\n// this.closest('[DATA-MATERIAL]')` : (texts.has(f) ? texts.get(f) : null)), 'card.js names a material'],
   ];
   const missed = cases.filter(([, textOf, want]) => !reliefProblems(textOf).some((x) => x.includes(want))).map(([what, textOf]) => `${what}: ${reliefProblems(textOf).slice(0, 2).join('; ') || 'nothing'}`);
-  check(!real.length && !missed.length, `kit: each of the ${RELIEF_SURFACES.length} surfaces reads its relief's roles (${schema.RELIEFS.map((r) => `${r} ${RELIEF_SURFACES.filter((x) => x.relief === r).length}`).join(', ')}) behind its own ground and edge, draws its own shadow (and, lifted or floating, backdrop filter) defaulting to the relief's, and no kit stylesheet or script names a material; the rule bites (${cases.length} fixtures)`, [...real, ...missed].slice(0, 6).join(' | '));
+  check(!real.length && !missed.length, `kit: each of the ${RELIEF_SURFACES.length} surfaces reads its relief's roles (${schema.RELIEFS.map((r) => `${r} ${RELIEF_SURFACES.filter((x) => x.relief === r).length}`).join(', ')}) behind its own ground and edge, draws its own shadow (and, lifted or floating, backdrop filter) defaulting to the relief's, each of the kit's ${rimCount} rims blends by its relief's blend (the role an engine without border-area unsets), and no kit stylesheet or script names a material; the rule bites (${cases.length} fixtures)`, [...real, ...missed].slice(0, 6).join(' | '));
 }
 
 // Focus rings at no offset (D66): every `outline-offset` a kit stylesheet declares is 0 by default, read through the item's own private name, whose
@@ -4136,6 +4156,17 @@ const closeBrowser = async (browser) => {
   clearTimeout(timer);
 };
 
+/** The kit rules that paint a rim: those whose background layers a `--_…-rim` over a ground. { file, selector, plain, drops }: `plain` the selector with no pseudo-element or state a resting element lacks, `drops` the same sheet's selectors that set a background with no rim. */
+const RIM_RULES = [];
+for (const dir of ['components', 'patterns', 'blocks', 'shells']) for (const e of (await readdir(at(`kit/${dir}`), { recursive: true })).filter((f) => f.endsWith('.css')).sort()) {
+  const file = `kit/${dir}/${e.split('\\').join('/')}`, rules = cssRules((await read(file)).replace(/\/\*[\s\S]*?\*\//g, '')).filter((r) => r.selector);
+  const grounds = rules.flatMap((r) => r.decls.filter(([k]) => k === 'background').map(([, v]) => ({ selector: r.selector, rim: /var\(\s*--_[\w-]+-rim\s*,\s*\)/.test(v) })));
+  const drops = grounds.filter((g) => !g.rim && !/::/.test(g.selector)).map((g) => g.selector);
+  for (const g of grounds) if (g.rim) RIM_RULES.push({ file, selector: g.selector, plain: g.selector.replace(/\[open\]|:popover-open/g, ''), drops });
+}
+/** Markup for the rim rules no example reaches. */
+const RIM_MARKUP = [...['', ' size="sm"'].flatMap((s) => ['', ' variant="primary"'].map((v) => `<ui-button${s}${v}>A</ui-button>`)), '<ui-card level="dialog"></ui-card>'];
+
 const partial = !!onlyArg;
 let only = null, onlyFiles = [];
 if (partial) {
@@ -4704,6 +4735,35 @@ if (!process.argv.includes('--static')) {
         if (forced && name !== 'webkit') check(!forced.length, `${name}: materials: under forced colours a lit part draws a real border`, JSON.stringify(forced));
         else console.log(`note  ${name}: forced colours cannot be emulated here, so the lit parts' border under forced colours is not tested`);
       } finally { await rp3.close().catch(() => {}); }
+      // L-128: a surface that paints a rim has a ground. The list is every kit rule whose background layers a `--_…-rim` over a ground (RIM_RULES, read from the stylesheets); each must have an element on the page, made by
+      // its item's examples, its private components' and RIM_MARKUP, and under each lit material, light and dark, its computed background colour must not be clear: a rim layer an engine cannot parse takes the ground with it (Firefox, the
+      // drawer and the sidebar). An element that a rule of the same sheet gives a ground with no rim (a quiet button) is passed over. The fixture makes the drawer's and the sidebar's rim a layer no engine parses.
+      const rp4 = await context.newPage();
+      try {
+        const owners = [...layerEls, ...layerPatterns].filter((x) => RIM_RULES.some((r) => x.css.includes(r.file)));
+        await rp4.route(`${base}/kit/test/suite.js`, (r) => r.fulfill({ contentType: 'text/javascript', body: `${list.map((m) => `import '/kit/components/${m.id}/${m.id}.define.js';`).join('\n')}\nwindow.rimReady = true;\n` }));
+        await rp4.goto(`${base}/kit/test/`); await rp4.waitForFunction(() => window.rimReady);
+        const markup = [...owners.flatMap((x) => [x.m.example, ...(x.m.examples ?? []).map((e) => e.markup)]), ...RIM_MARKUP].filter(Boolean);
+        const read = await rp4.evaluate(async ({ css, defines, markup, rules, materials }) => {
+          for (const f of css) if (![...document.querySelectorAll('link[rel="stylesheet"]')].some((l) => l.href === new URL(`/${f}`, location.href).href)) await new Promise((r) => document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: `/${f}`, onload: r, onerror: r })));
+          for (const d of defines) await import(`/${d}`);
+          const host = document.body.appendChild(Object.assign(document.createElement('div'), { className: 'scope' })), out = { missing: [], bare: [], fixture: [] };
+          host.style.fontSize = '14px';
+          host.innerHTML = markup.map((m) => `<form>${m}</form>`).join('');
+          await Promise.all([...host.querySelectorAll('*')].map((e) => e.settled));
+          const held = rules.map((r) => ({ ...r, els: [...document.querySelectorAll(r.plain)].filter((e) => !r.drops.some((d) => e.matches(d))) }));
+          for (const r of held) if (!r.els.length) out.missing.push(`${r.file}: no element is \`${r.selector}\``);
+          const clear = (c) => /^transparent$|^rgba\(.*,\s*0\)$|\/\s*0\)$/.test(c);
+          const sweep = () => { const bad = []; for (const m of materials) for (const scheme of ['light', 'dark']) { host.dataset.material = m; host.style.colorScheme = scheme; for (const r of held) for (const e of r.els) { const c = getComputedStyle(e).backgroundColor; if (clear(c)) { bad.push(`${r.file} \`${r.selector}\`: ${c} under ${m}, ${scheme}`); break; } } } return bad; };
+          out.bare = sweep();
+          const st = document.head.appendChild(document.createElement('style'));
+          st.textContent = 'dialog.drawer { --_pattern-drawer-rim: linear-gradient(red, red) border-box no-such-box,; } shell-app-sidebar { --_shell-app-sidebar-rim: linear-gradient(red, red) border-box no-such-box,; }';
+          out.fixture = sweep(); st.remove(); host.remove();
+          return out;
+        }, { css: [...new Set(owners.flatMap((x) => x.css))], defines: layerEls.filter((x) => x.layer !== 'components').map((x) => x.define), markup, rules: RIM_RULES, materials: ['physical', 'frosted-glass', 'liquid-glass'] });
+        const fixture = ['drawer.css', 'sidebar.css'].filter((f) => !['physical', 'frosted-glass', 'liquid-glass'].every((m) => read.fixture.some((x) => x.includes(f) && x.includes(m))));
+        check(RIM_RULES.length > 0 && !read.missing.length && !read.bare.length && !fixture.length, `${name}: materials: every surface that paints a rim has a ground, opaque or translucent, under each lit material, light and dark (${RIM_RULES.length} rules of the components, patterns, blocks and shells; a fixture's lost ground is caught)`, [...read.missing, ...read.bare, ...fixture.map((f) => `the fixture's ${f} is not caught`)].slice(0, 8).join('; '));
+      } finally { await rp4.close().catch(() => {}); }
     }
     if (named({ layer: 'components', id: 'progress' })) {
       // An indeterminate bar marches (the user's word: "An animated indeterminate bar"): one running animation on the fill, of the busy cycle, slower under reduced motion. The march is

@@ -8,6 +8,4 @@ export const EXTRA = [
 export const MOVES = [
   { title: 'One parent open and one closed', shape: 'block', reason: 'ui-treegrid: which rows the keys in expanded unfold is a comparison no selector makes: with any key every row is drawn until the script runs' },
   { title: 'One parent open and one closed', shape: 'hug', reason: 'ui-treegrid: which rows the keys in expanded unfold is a comparison no selector makes: with any key every row is drawn until the script runs' },
-  { title: 'A row deeper than level 8', shape: 'block', reason: "ui-treegrid: a row deeper than level 8 takes level 8's indent by data-level, which the script writes; before it, level 1's" },
-  { title: 'A row deeper than level 8', shape: 'hug', reason: "ui-treegrid: a row deeper than level 8 takes level 8's indent by data-level, which the script writes; before it, level 1's" },
 ];

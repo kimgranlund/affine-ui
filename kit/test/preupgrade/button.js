@@ -16,6 +16,7 @@ export const EXTRA = [
   { title: "Small: an icon, then a label element", markup: "<ui-button size=\"sm\"><ui-icon name=\"plus\"></ui-icon> <span>Add <b>one</b></span></ui-button>" },
   { title: "Small: a label element, then an icon", markup: "<ui-button size=\"sm\"><span>Sort by</span> <ui-icon name=\"caret-down\"></ui-icon></ui-button>" },
   { title: "Small: an icon before a label element, in a set width", markup: "<ui-button size=\"sm\" style=\"width: 12em\"><ui-icon name=\"plus\"></ui-icon><span>Add</span></ui-button>" },
+  { title: "Small: an icon between two words", markup: "<ui-button size=\"sm\">From <ui-icon name=\"plus\"></ui-icon> to</ui-button>" },
   { title: "Small: an icon button, named by aria-labelledby", markup: "<ui-button size=\"sm\" aria-labelledby=\"pre-name\"><ui-icon name=\"plus\"></ui-icon></ui-button>" },
 ];
 const SIDE = "ui-button: which side of its one icon the text is on no selector sees: the icon and the text are centred in the box they will have until the script runs";
@@ -31,6 +32,8 @@ export const MOVES = [
   { title: "An icon and text, spaced", shape: 'hug', inside: 'ui-button', reason: SIDE },
   { title: "A tracked label and an icon", shape: 'block', inside: 'ui-button', reason: SIDE },
   { title: "A tracked label and an icon", shape: 'hug', inside: 'ui-button', reason: SIDE },
+  { title: "Small: an icon between two words", shape: 'block', reason: MID },
+  { title: "Small: an icon between two words", shape: 'hug', reason: MID },
   { title: "Small: text, then an icon", shape: 'block', inside: 'ui-button', reason: SIDE },
   { title: "Small: text, then an icon", shape: 'hug', inside: 'ui-button', reason: SIDE },
   { title: "Small: an icon and text, spaced", shape: 'block', inside: 'ui-button', reason: SIDE },

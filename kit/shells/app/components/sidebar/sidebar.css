@@ -1,4 +1,4 @@
-/* <shell-app-sidebar>: a region whose parts pad themselves one region padding from its edges (the end side less the border) and sit one gap apart, a line on its end edge.
+/* <shell-app-sidebar>: a region whose parts pad themselves one region padding from its edges (the end side less the border) and sit one gap apart, a line on its end edge; its rim's blend, over a radius of 0, is the role that takes the rim away where border-area is missing.
    It is as wide as the shell's first column (the docked width or the rail), as tall as the shell, and sticks to the top of the page.
    It is an inline-size container: in the rail, narrower than 8em, a descendant marked data-rail="hide" is hidden visually and keeps its place in the accessible name. Contract: sidebar.manifest.ts. Private to <shell-app>. */
 
@@ -13,7 +13,7 @@
     --_shell-app-sidebar-max-height: var(--shell-app-sidebar-max-height, 100dvh);
     --_shell-app-sidebar-shadow: var(--shell-app-sidebar-shadow, var(--relief-lifted-shadow, none));
     --_shell-app-sidebar-filter: var(--shell-app-sidebar-filter, var(--relief-lifted-filter, none));
-    --_shell-app-sidebar-rim: var(--shell-app-sidebar-rim, linear-gradient(to bottom right, var(--relief-lifted-lit) 50%, var(--relief-lifted-shade) 50%) border-box border-area no-repeat,);
+    --_shell-app-sidebar-rim: var(--shell-app-sidebar-rim, linear-gradient(to bottom right, var(--relief-lifted-lit) calc(50% - var(--relief-lifted-blend) * 0px), var(--relief-lifted-shade) calc(50% + var(--relief-lifted-blend) * 0px)) border-box border-area no-repeat,);
   }
   /* Its fills, for what sits on it (D80): the region level's rung, over-1, and the rungs one up and one down. */
   shell-app-sidebar { --fill: var(--color-over-1); --fill-up: var(--color-over-2); --fill-down: var(--color-mid); }
