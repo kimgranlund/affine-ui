@@ -3025,7 +3025,7 @@
         "kit/test/pattern-badge.test.js"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-11-30T15:57:12Z",
       "base": "2c68ced",
       "started": "2026-11-30T15:57:12Z",
@@ -3052,7 +3052,10 @@
         "kit/test/block-jig.test.js",
         "site/site.css",
         ".env.example"
-      ]
+      ],
+      "finished": "2026-12-01T00:28:33Z",
+      "checked": "static, pattern-badge",
+      "commit": "a5e03cc"
     },
     {
       "id": "L-105",

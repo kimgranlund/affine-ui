@@ -16,7 +16,7 @@ const role = (at, name) => { const i = document.createElement('i'); i.style.colo
 const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 
 for (const f of [10, 14, 22]) {
-  await test(`pattern badge at ${f}px: --nested-height tall, --margin at each side, --nested-radius, --text-label, a --border edge; a count is as tall as a word`, async () => {
+  await test(`pattern badge at ${f}px: --nested-height tall, --margin at each side, the control radius at most half its height, --text-label, a --border edge; a count is as tall as a word`, async () => {
     await mount(markup(f));
     const w = $('w');
     for (const id of ['n', 'a', 'x', 'wn', 'sc', 'in', 'c']) {
@@ -24,7 +24,7 @@ for (const f of [10, 14, 22]) {
       near(el.getBoundingClientRect().height, token(w, '--nested-height'), `${id} height`);
       near(parseFloat(s.paddingLeft), token(w, '--margin'), `${id} padding left`);
       near(parseFloat(s.paddingRight), token(w, '--margin'), `${id} padding right`);
-      near(parseFloat(s.borderTopLeftRadius), token(w, '--nested-radius'), `${id} radius`);
+      near(parseFloat(s.borderTopLeftRadius), Math.min(token(w, '--control-radius'), token(w, '--nested-height') / 2), `${id} radius: a control's, at most half the height`);
       near(parseFloat(s.fontSize), token(w, '--text-label'), `${id} font size`);
       near(parseFloat(s.borderTopWidth), token(w, '--border'), `${id} border`);
     }

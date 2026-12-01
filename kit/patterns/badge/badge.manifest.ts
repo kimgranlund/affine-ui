@@ -17,12 +17,12 @@ export default definePattern({
   children: [
     { part: "", by: "author", what: "Short text or a number. No interactive content." },
   ],
-  tokens: ["--border", "--line-body", "--margin", "--nested-height", "--nested-radius", "--text-label"],
+  tokens: ["--border", "--line-body", "--margin", "--control-radius", "--nested-height", "--text-label"],
   colors: ["--color-accent", "--color-over-1", "--color-critical", "--color-information", "--color-ink", "--color-line", "--color-success", "--color-tint", "--color-track", "--color-warning"],
   properties: [
     { name: "--pattern-badge-height", default: "var(--nested-height, calc(24em / 14))" },
     { name: "--pattern-badge-padding-inline", default: "var(--margin, 0.5em)" },
-    { name: "--pattern-badge-radius", default: "var(--nested-radius, calc(3em / 14))" },
+    { name: "--pattern-badge-radius", default: "min(var(--control-radius, calc(10em / 14)), var(--_pattern-badge-height) / 2)", note: "A control's corner, at most half the badge's height, so it reads with the same curvature as a button beside it (L-104, the user's word, 2026-11-30). 4, 8, 16px at 10, 14, 22px." },
     { name: "--pattern-badge-font-size", default: "var(--text-label, 0.875em)" },
     { name: "--pattern-badge-font-weight", default: "500" },
     { name: "--pattern-badge-line-height", default: "1" },

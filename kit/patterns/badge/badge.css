@@ -7,7 +7,7 @@
   span.badge {
     --_pattern-badge-height: var(--pattern-badge-height, var(--nested-height, calc(24em / 14)));
     --_pattern-badge-padding-inline: var(--pattern-badge-padding-inline, var(--margin, 0.5em));
-    --_pattern-badge-radius: var(--pattern-badge-radius, var(--nested-radius, calc(3em / 14)));
+    --_pattern-badge-radius: var(--pattern-badge-radius, min(var(--control-radius, calc(10em / 14)), var(--_pattern-badge-height) / 2));
     --_pattern-badge-font-size: var(--pattern-badge-font-size, var(--text-label, 0.875em));
     --_pattern-badge-font-weight: var(--pattern-badge-font-weight, 500);
     --_pattern-badge-line-height: var(--pattern-badge-line-height, 1);
