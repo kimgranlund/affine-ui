@@ -4441,8 +4441,13 @@
         "docs"
       ],
       "after": [],
-      "state": "queued",
-      "asked": "2026-12-01T22:26:31Z"
+      "state": "done",
+      "asked": "2026-12-01T22:26:31Z",
+      "commit": "12a9a0c",
+      "started": "2026-12-01T22:26:31Z",
+      "finished": "2026-12-01T23:30:00Z",
+      "checked": "full check on its branch",
+      "base": "4f0941f"
     }
   ]
 }
