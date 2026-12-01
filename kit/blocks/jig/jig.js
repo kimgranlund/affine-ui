@@ -672,12 +672,13 @@ function jig(block, homes, again) {
     taken.push(right); return taken.length - 1;
   }
   function draw(d) {
-    var Z = ctx.zoom, n = ctx.fontSize, B = values["/border-width"], slot = d["--slot"], inset = d["--inset"], height = d["--control-height"], gap = d["--gutter"], radius = Math.min(d["--control-radius"], height / 2);
+    var Z = ctx.zoom, n = ctx.fontSize, B = values["/border-width"], slot = d["--slot"], inset = d["--inset"], height = d["--control-height"], radius = Math.min(d["--control-radius"], height / 2);
     if (showBase) B = base["/border-width"];
     var sizes = { sm: d["--icon-sm"], md: d["--icon-md"], lg: d["--icon-lg"] };
     var labelW = textWidth(ctx.label, n);
-    var parts = [{ name: "border", w: B }, { name: "inset", w: inset }, { name: "slot", w: slot }, { name: "gutter", w: gap }, { name: "label", w: labelW },
-                 { name: "gutter", w: gap }, { name: "slot", w: slot }, { name: "inset", w: inset }, { name: "border", w: B }];
+    /* The end-cell box model (D85, D86): no padding. An end is a square cell inside the border, H - 2B wide, its glyph centred; the label starts at H - B. */
+    var cell = height - 2 * B;
+    var parts = [{ name: "border", w: B }, { name: "cell", w: cell }, { name: "label", w: labelW }, { name: "cell", w: cell }, { name: "border", w: B }];
     var W = parts.reduce(function (a, p) { return a + p.w; }, 0);
     var mL = 104, mR = 118, mT = 78, mB = 78, bw = W * Z, bh = height * Z, x0 = mL, y0 = mT, o = [];
     var ix = x0 + B * Z, iy = y0 + B * Z, iw = bw - 2 * B * Z, ih = bh - 2 * B * Z, ir = Math.max(0, radius - B) * Z;
@@ -691,11 +692,11 @@ function jig(block, homes, again) {
     var x = x0, ys = y0 + (B + inset) * Z, tops = [], marks = [x0];
     parts.forEach(function (p, i) {
       var w = p.w * Z;
-      if (p.name === "slot") {
-        var lead = (i === 2), pick = (lead ? ctx.leading : ctx.trailing), size = sizes[pick], off = (slot - size) / 2 * Z;
-        o.push('<rect class="guide" x="' + round(x) + '" y="' + round(ys) + '" width="' + round(w) + '" height="' + round(slot * Z) + '"/>');
-        o.push('<svg class="glyph" x="' + round(x + off) + '" y="' + round(ys + off) + '" width="' + round(size * Z) + '" height="' + round(size * Z) + '" viewBox="0 0 256 256"><path d="' + (lead ? BELL : PLUS) + '"/></svg>');
-        tops.push({ a: x + off, b: x + off + size * Z, text: "icon-" + pick + " " + round(size) });
+      if (p.name === "cell") {
+        var lead = (i === 1), pick = (lead ? ctx.leading : ctx.trailing), size = sizes[pick], offx = (cell - size) / 2 * Z, offy = (height - 2 * B - size) / 2 * Z;
+        o.push('<rect class="guide" x="' + round(x) + '" y="' + round(iy) + '" width="' + round(w) + '" height="' + round(ih) + '"/>');
+        o.push('<svg class="glyph" x="' + round(x + offx) + '" y="' + round(iy + offy) + '" width="' + round(size * Z) + '" height="' + round(size * Z) + '" viewBox="0 0 256 256"><path d="' + (lead ? BELL : PLUS) + '"/></svg>');
+        tops.push({ a: x + offx, b: x + offx + size * Z, text: "icon-" + pick + " " + round(size) });
       }
       if (p.name === "label") {
         var cy = y0 + bh / 2;

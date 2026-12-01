@@ -15,8 +15,7 @@
 
 <style id="host-components">
 /* Every distance is measured from the outer edge, so padding is the distance minus the border. */
-/* Text at the end of a button sits at the text edge (two margins), even when the other end holds an icon box. */
-/* Composite input: the same anatomy as a button. An icon box sits one margin from the edge; text sits two. */
+/* Ends are cells (D85, D86): an affix is a square cell H - 2B wide inside the border, an empty end is H / 2 from the outer edge, a row's too. */
 /* A key hint sits in the slot; its corner is concentric with the control's. */
 .host .row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--row-gap); }
 /* Surfaces: the corner factor sets how far the corner opens beyond the control radius. */
@@ -214,10 +213,10 @@ details.tune > .kgroup:first-of-type { border-top: 0; margin-top: 0; }
 .summary { font-weight: 500; }
 .status { font-size: var(--text-label); color: var(--color-muted); min-height: 1.5em; }
 .menu-wrap { position: relative; }
-/* The menu is a surface (level 3): card padding, card radius. Its rows are controls. */
+/* The menu is a surface (level 3): card padding, card radius. Its rows are controls, each end H / 2. */
 .menu { position: absolute; left: 0; bottom: calc(100% + var(--field-gap)); z-index: 5; min-width: calc(8 * var(--control-height)); padding: calc(var(--surface-padding) - var(--border)); border: var(--border) solid var(--color-line); border-radius: var(--surface-radius); background: var(--color-over-1); display: flex; flex-direction: column; }
 .menu[hidden] { display: none; }
-.menu button { text-align: left; font: 1em var(--body); height: var(--control-height); padding: 0 var(--text-edge); border: 0; border-radius: var(--control-radius); background: none; color: var(--color-ink); cursor: pointer; }
+.menu button { text-align: left; font: 1em var(--body); height: var(--control-height); padding: 0 calc(var(--control-height) / 2); border: 0; border-radius: var(--control-radius); background: none; color: var(--color-ink); cursor: pointer; }  /* a row has no border: an empty end is H / 2 (D85) */
 .menu button:hover, .menu button:focus-visible { background: var(--color-tint); }
 .imp { display: flex; flex-direction: column; gap: var(--field-gap); }
 .imp[hidden] { display: none; }
