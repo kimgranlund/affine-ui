@@ -2499,7 +2499,7 @@ const PARSER_FORMS = [
     const le = (id, tag, o = {}) => ({ id, tag, class: 'X', base: 'UIElement', file: `${id}.js`, css: `${id}.css`, level: 'region', summary: id, use: id, status: 'experimental', props: o.props ?? [], children: (o.children ?? []).map((c) => ({ part: c, by: 'author', what: c || 'content' })), events: [], states: [], provides: [], consumes: [], tokens: [], colors: [], properties: [], a11y: { role: null, name: '', keys: [] }, example: `<${tag}></${tag}>`, examples: [], notes: [], rules: (o.rules ?? []).map((r) => ({ id: r, text: r })), counterExamples: o.counterExamples ?? [], ...(o.layer ? { regions: [], uses: { components: [], patterns: [] }, private: o.private ?? [] } : {}) });
     const cx = { title: 'A heading out of its head', markup: '<dialog class="dialog" aria-label="d"><h2 data-part="heading">x</h2></dialog>', breaks: 'head-holds-title', fix: '<dialog class="dialog" aria-label="d"><div data-part="head"><h2 data-part="heading">x</h2></div></dialog>' };
     const lcat = catalogFrom({ components: fixtureComponents, choices: kitChoices, kinds: KINDS, version: '0.0.0', css: (m) => fixtureCss[m.id] ?? '',
-      patterns: [lp('dialog', 'dialog.dialog', ['head', 'heading', 'description', '', 'actions'], ['head-holds-title', 'needs-name'], [cx]), lp('empty', 'div.empty', ['head', 'heading', 'description'], ['head-holds-title']), lp('story', 'section.story', ['pair', 'side', 'code'])],
+      patterns: [lp('dialog', 'dialog.dialog', ['head', 'heading', 'description', '', 'actions'], ['head-holds-title', 'needs-name'], [cx]), lp('empty', 'div.empty', ['head', 'heading', 'description'], ['head-holds-title']), lp('story', 'section.story', ['pair', 'side', 'code']), lp('table', 'table.table', [''], ['sortable-heading-holds-button'])],
       blocks: [le('x', 'block-x', { layer: true, props: [str('label'), en('place', ['end', 'start'])], children: ['handle', 'dialog', ''], rules: ['needs-name'], private: ['handle'] })],
       shells: [le('y', 'shell-y', { layer: true })],
       private: [{ layer: 'blocks', owner: 'x', list: [le('handle', 'block-x-handle', { children: ['glyph'] })] }] });
@@ -2512,6 +2512,13 @@ const PARSER_FORMS = [
       ['head-holds-title on a pattern, its class among others', '<div class="wide empty"><h3 data-part="heading">x</h3></div>', {}, ['head-holds-title'], []],
       ['head-holds-title on a pattern: a description directly in it', '<dialog class="dialog" aria-label="x"><div data-part="head"><h2 data-part="heading">x</h2></div><p data-part="description">d</p></dialog>', {}, ['head-holds-title'], []],
       ['head-holds-title: a pattern that does not list the rule', '<section class="story" aria-label="s"><h2 data-part="heading">x</h2></section>', {}, ['unknown-part'], []],
+      // sortable-heading-holds-button (L-123)
+      ['sortable-heading-holds-button: a bare heading', '<table class="table"><thead><tr><th aria-sort="none">N</th></tr></thead></table>', {}, ['sortable-heading-holds-button'], []],
+      ['sortable-heading-holds-button: text beside the button', '<table class="table"><thead><tr><th aria-sort="none">N <button type="button">N</button></th></tr></thead></table>', {}, ['sortable-heading-holds-button'], []],
+      ['sortable-heading-holds-button: a second element beside the button', '<table class="table"><thead><tr><th aria-sort="none"><button type="button">N</button><span>x</span></th></tr></thead></table>', {}, ['sortable-heading-holds-button'], []],
+      ['sortable-heading-holds-button: a link is no button', '<table class="table"><thead><tr><th aria-sort="none"><a href="#">N</a></th></tr></thead></table>', {}, ['sortable-heading-holds-button'], []],
+      ['sortable-heading-holds-button: green with the button, a plain heading and a grab-only one', '<table class="table"><thead><tr><th aria-sort="ascending"><button type="button">N</button></th><th>P</th><th data-grab>G</th></tr></thead></table>', {}, [], []],
+      ['sortable-heading-holds-button: not the table pattern', '<table class="index"><thead><tr><th aria-sort="none">N</th></tr></thead></table>', {}, [], []],
       ['needs-name on a pattern, as a document', '<dialog class="dialog"><div data-part="head"><h2 data-part="heading">x</h2></div></dialog>', {}, ['needs-name'], []],
       ['needs-name on a pattern, as a fragment', '<dialog class="dialog"><div data-part="head"><h2 data-part="heading">x</h2></div></dialog>', { fragment: true }, [], []],
       ['parts through parts, at any depth', '<section class="story"><div data-part="pair"><div data-part="side"><pre data-part="code">x</pre></div></div></section>', {}, [], []],
@@ -2648,7 +2655,7 @@ const PARSER_FORMS = [
   // The real catalog's own proofs: every named rule is used by a manifest, the user's three cases, and each pattern's examples as documents.
   const faults = [];
   const unusedRules = (manifests) => RULES.filter((id) => !manifests.some((m) => (m.rules ?? []).some((r) => r.id === id)));
-  for (const id of unusedRules(list)) faults.push(`the rule ${id} is implemented in scripts/validate.mjs and no manifest lists it: a rule nothing uses is dead code, so list it in a manifest's rules or delete it`);
+  for (const id of unusedRules([...list, ...layerData.patterns])) faults.push(`the rule ${id} is implemented in scripts/validate.mjs and no manifest lists it: a rule nothing uses is dead code, so list it in a manifest's rules or delete it`);
   const cases = [
     ['a button inside a button is an error', '<ui-button><ui-button>Inner</ui-button>Outer</ui-button>', ['accepts'], []],
     ['a card inside a field is advice', '<ui-field label="Email"><ui-card heading="x"></ui-card><ui-input name="e"></ui-input></ui-field>', [], ['accepts']],
@@ -4556,7 +4563,7 @@ if (!process.argv.includes('--static')) {
         await tp.emulateMedia({ colorScheme: scheme, forcedColors: forced ? 'active' : null }).catch(() => {});
         const html = ['tokens/tokens.geometry.css', 'tokens/tokens.color.css', 'tokens/tokens.motion.css', 'tokens/reset.css', 'kit/patterns/badge/badge.css', 'kit/patterns/table/table.css'].map((p) => '<link rel="stylesheet" href="' + base + '/' + p + '">').join('')
           + '<style>html { color-scheme: ' + scheme + '; } body { margin: 0; padding: 24px; background: Canvas; }</style>'
-          + '<div class="scope" style="font-size:22px;width:880px"><table class="table"><caption>Settings</caption><thead><tr><th scope="col" data-grab aria-sort="ascending" id="a">Name</th><th scope="col" aria-sort="none" id="n">Status</th><th scope="col" data-figure aria-sort="descending" id="d">Default</th></tr></thead><tbody><tr><td>size</td><td>New</td><td data-figure>14</td></tr></tbody></table></div>';
+          + '<div class="scope" style="font-size:22px;width:880px"><table class="table"><caption>Settings</caption><thead><tr><th scope="col" data-grab aria-sort="ascending" id="a"><button type="button">Name</button></th><th scope="col" aria-sort="none" id="n"><button type="button">Status</button></th><th scope="col" data-figure aria-sort="descending" id="d"><button type="button">Default</button></th></tr></thead><tbody><tr><td>size</td><td>New</td><td data-figure>14</td></tr></tbody></table></div>';
         await tp.setContent(html, { waitUntil: 'load' });
         await tp.evaluate(() => document.fonts.ready);
         const marks = await tp.evaluate(() => [['a', '::before'], ['a', '::after'], ['n', '::after'], ['d', '::after']].map(([id, ps]) => {
@@ -5191,7 +5198,7 @@ if (!process.argv.includes('--static')) {
         await frames(page);
         imported = await view();
         await page.locator('#tabbtn-sizes').click({ timeout: 3000 });
-        const rowButton = page.locator('#matrix tr[data-n="12"] button.go');
+        const rowButton = page.locator('#matrix tr[data-n="12"] ui-button.go');
         await rowButton.scrollIntoViewIfNeeded({ timeout: 3000 });
         await rowButton.click({ timeout: 3000 });
         await frames(page);

@@ -316,7 +316,7 @@ function jig(block, homes, again) {
     '<p class="lede">Every font size as a real button, with H, S and I measured from the page. Select a row to make it the view.</p>' +
     '<div class="scroll"><table><thead><tr><th>F</th><th>Rendering</th><th>H</th><th>S</th><th>I</th><th>B</th></tr></thead><tbody id="matrix">' +
       SIZES.map(function (n) {
-        return '<tr data-n="' + n + '"><th scope="row"><button class="go" type="button" aria-label="View ' + n + ' pixel text">' + n + "</button></th>" +
+        return '<tr data-n="' + n + '"><th scope="row"><ui-button class="go" variant="quiet" aria-label="View ' + n + ' pixel text">' + n + "</ui-button></th>" +
                '<td><div class="scope" style="font-size:' + n + 'px"><ui-button>' + ico(BELL, "md") + "Alerts" + ico(PLUS, "sm") + "</ui-button></div></td>" +
                '<td class="num" data-k="H"></td><td class="num" data-k="S"></td><td class="num" data-k="I"></td><td class="num" data-k="B"></td></tr>';
       }).join("") + "</tbody></table></div></section>" +
@@ -365,7 +365,7 @@ function jig(block, homes, again) {
   function rowsMeasured(B) {
     var out = {};
     Array.prototype.forEach.call(document.querySelectorAll("#matrix tr"), function (tr) {
-      var btn = tr.querySelector("ui-button").getBoundingClientRect(), box = tr.querySelector("ui-icon").getBoundingClientRect();
+      var btn = tr.querySelector("td ui-button").getBoundingClientRect(), box = tr.querySelector("ui-icon").getBoundingClientRect();
       out[tr.getAttribute("data-n")] = { H: round(btn.height), S: round(box.height), I: round(box.left - btn.left - B) };
     });
     return out;

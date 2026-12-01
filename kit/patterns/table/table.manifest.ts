@@ -15,7 +15,7 @@ export default definePattern({
   script: null,
   exports: [],
   children: [
-    { part: "", by: "author", what: "A native table's own parts: an optional caption first, a thead of th cells (scope=\"col\"), a tbody. Mark a numeric column's cells data-figure (th and td). Mark a sortable heading aria-sort=\"ascending\", \"descending\" or \"none\" (the pattern draws the caret, up, down, or up and down for none; the page does the sorting). Mark a heading data-grab to show a grabber at its start (a look only: the page supplies the drag, and with it a keyboard way to move a column, WCAG 2.5.7). A cell may hold a span.badge." },
+    { part: "", by: "author", what: "A native table's own parts: an optional caption first, a thead of th cells (scope=\"col\"), a tbody. Mark a numeric column's cells data-figure (th and td). Mark a sortable heading aria-sort=\"ascending\", \"descending\" or \"none\" and put one native button in it, holding the heading's label (the pattern draws the caret beside the button, up, down, or up and down for none; the page does the sorting, on the button's click). Mark a heading data-grab to show a grabber at its start (a look only: the page supplies the drag, and with it a keyboard way to move a column, WCAG 2.5.7). A cell may hold a span.badge." },
   ],
   tokens: ["--border", "--gutter", "--icon-sm", "--line-body", "--margin", "--row-gap", "--text-edge"],
   colors: ["--color-faint", "--color-ink", "--color-line", "--color-quiet"],
@@ -35,14 +35,26 @@ export default definePattern({
     { name: "--pattern-table-caret-gap", default: "var(--gutter, 0.4375em)", note: "Between the heading's text and its caret." },
     { name: "--pattern-table-grab-fg", default: "var(--color-quiet, gray)", note: "The grabber of a heading marked data-grab." },
     { name: "--pattern-table-grab-gap", default: "var(--gutter, 0.4375em)", note: "Between the grabber and the heading's text." },
+    { name: "--pattern-table-focus-ring", default: "var(--focus-ring, 2px solid steelblue)", note: "The ring of a sortable heading's button while it has keyboard focus." },
+    { name: "--pattern-table-focus-offset", default: "0px" },
     { name: "--pattern-table-caption-fg", default: "var(--color-quiet, gray)" },
     { name: "--pattern-table-caption-gap", default: "var(--row-gap, 0.875em)", note: "Between the caption and the table." },
     { name: "--pattern-table-figure-font", default: "var(--font-mono, ui-monospace, Menlo, monospace)", note: "--font-mono is set by tokens/fonts.css; without it the system mono face." },
   ],
   a11y: { role: "table", name: "From the caption, or aria-label.", keys: [] },
-  example: "<table class=\"table\"><caption>Settings</caption><thead><tr><th scope=\"col\" data-grab aria-sort=\"ascending\">Name</th><th scope=\"col\" aria-sort=\"none\">Status</th><th scope=\"col\" data-figure aria-sort=\"descending\">Default</th></tr></thead><tbody><tr><td>size</td><td><span class=\"badge\" data-tone=\"accent\">New</span></td><td data-figure>14</td></tr><tr><td>density</td><td><span class=\"badge\">Stable</span></td><td data-figure>1.5</td></tr></tbody></table>",
+  example: "<table class=\"table\"><caption>Settings</caption><thead><tr><th scope=\"col\" data-grab aria-sort=\"ascending\"><button type=\"button\">Name</button></th><th scope=\"col\" aria-sort=\"none\"><button type=\"button\">Status</button></th><th scope=\"col\" data-figure aria-sort=\"descending\"><button type=\"button\">Default</button></th></tr></thead><tbody><tr><td>size</td><td><span class=\"badge\" data-tone=\"accent\">New</span></td><td data-figure>14</td></tr><tr><td>density</td><td><span class=\"badge\">Stable</span></td><td data-figure>1.5</td></tr></tbody></table>",
+  examples: [
+    { title: "A sortable heading with keyboard focus", state: "focus-visible", markup: "<table class=\"table\"><caption>Settings</caption><thead><tr><th scope=\"col\" aria-sort=\"ascending\"><button type=\"button\">Name</button></th><th scope=\"col\" data-figure>Default</th></tr></thead><tbody><tr><td>size</td><td data-figure>14</td></tr></tbody></table>" },
+  ],
+  rules: [
+    { id: "sortable-heading-holds-button", text: "A heading marked aria-sort holds one button and nothing else: the button's text is the heading's name, the caret is drawn beside it by the pattern, and the button is the heading's one Tab stop, pressed by Enter and Space (the APG sortable table). A heading with a caret and no button cannot be reached or pressed from the keyboard." },
+  ],
+  counterExamples: [
+    { title: "A sortable heading with no button", markup: "<table class=\"table\"><caption>Settings</caption><thead><tr><th scope=\"col\" aria-sort=\"ascending\">Name</th></tr></thead><tbody><tr><td>size</td></tr></tbody></table>", breaks: "sortable-heading-holds-button", fix: "<table class=\"table\"><caption>Settings</caption><thead><tr><th scope=\"col\" aria-sort=\"ascending\"><button type=\"button\">Name</button></th></tr></thead><tbody><tr><td>size</td></tr></tbody></table>" },
+  ],
   notes: [
     "The rule under a cell is the whole structure: no box, no shadow, no zebra. The header row has the same rule.",
+    "A sortable heading's button is a native button reset to the heading's own text (no box, no ground, its font, colour and line), so a heading's box and the row's height are the same with or without it; the caret and the grabber stay on the th, either side of the button, and are not in its name. The pattern uses a native button, as the toast does, and not ui-button: a ui-button is a control H tall with end cells, which would grow the head row.",
     "A caret is a CSS mask of Phosphor's bold path, not a character, so it is not in the heading's name. A heading with no aria-sort shows none. The pattern sorts nothing and moves nothing.",
     "data-grab is the name of the look: the grabber and a grab cursor on the heading. The pattern does not move a column; the page supplies the drag and a keyboard way to do the same (WCAG 2.5.7).",
     "A cell with a vertical mark only (a badge) is as tall as its padding and the badge: no row height is set.",

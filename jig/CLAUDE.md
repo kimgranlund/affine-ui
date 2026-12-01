@@ -50,4 +50,4 @@ The contract the page must keep (a checker depends on it):
 - `window.jig.importSet(text)` returns refusal reasons, and applies nothing when it refuses.
 - `data-jig-constant` sits on each constant's `ui-number` element: focusing it focuses its spinbutton, and its `value` is the number.
 
-Still native or plain markup: the sidebar's nav rows and type specimens; the menu, tab, "View N pixel text" and Solve Apply buttons; the `<output>` read-outs; `<label for>`; and two `<details>` ("Current change set", "Fine tuning"). The kit has `ui-menu` and `ui-disclosure` now, which the jig does not use yet, and no tabs.
+Still native or plain markup: the sidebar's nav rows and type specimens; the menu, tab and Solve Apply buttons; the `<output>` read-outs; `<label for>`; and two `<details>` ("Current change set", "Fine tuning"). The kit has `ui-menu` and `ui-disclosure` now, which the jig does not use yet, and no tabs.

@@ -1,6 +1,6 @@
 // Tests of the table pattern (kit/patterns/table). Lane L8, recipes-pages, of docs/loops/parity/plan.md.
 // A test loads its own CSS: kit/test/index.html links components only. Every expected length is a probe of its token, not a literal.
-import { stage, eq, test, mount } from './harness.js';
+import { stage, eq, test, mount, press } from './harness.js';
 
 await new Promise((resolve, reject) => {
   const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL('../patterns/badge/badge.css', import.meta.url).href });
@@ -11,8 +11,8 @@ await new Promise((resolve, reject) => {
 });
 
 const $ = (id) => document.getElementById(id);
-const markup = (f, extra = '') => `<div class="scope" id="w" style="font-size:${f}px;${extra}"><table class="table" id="t"><caption id="cap">Settings</caption>`
-  + '<thead><tr><th id="hn" scope="col" aria-sort="ascending">Name</th><th id="hs" scope="col" aria-sort="descending">Status</th><th id="hp" scope="col">Plain</th><th id="hz" scope="col" aria-sort="none">Idle</th><th id="hg" scope="col" data-grab>Grab</th><th id="hf" scope="col" data-figure>Default</th></tr></thead>'
+const markup = (f, extra = '') => `<button type="button" id="before">before</button><div class="scope" id="w" style="font-size:${f}px;${extra}"><table class="table" id="t"><caption id="cap">Settings</caption>`
+  + '<thead><tr><th id="hn" scope="col" aria-sort="ascending"><button type="button" id="bn">Name</button></th><th id="hs" scope="col" aria-sort="descending"><button type="button" id="bs">Status</button></th><th id="hp" scope="col">Plain</th><th id="hz" scope="col" aria-sort="none"><button type="button" id="bz">Idle</button></th><th id="hg" scope="col" data-grab>Grab</th><th id="hf" scope="col" data-figure>Default</th></tr></thead>'
   + '<tbody><tr><td id="c1">size</td><td id="c2"><span class="badge" id="b">New</span></td><td id="c3">x</td><td>q</td><td>r</td><td id="f1" data-figure>1,234.50</td></tr>'
   + '<tr><td>density</td><td>y</td><td>z</td><td>q</td><td>r</td><td id="f2" data-figure>1.5</td></tr></tbody></table></div>';
 const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
@@ -124,6 +124,55 @@ await test('pattern table: each heading draws its own mark: ascending caret-up, 
 await test('pattern table: a sortable heading with a caret stays on one line and its text is its name', async () => {
   await mount(markup(14));
   for (const id of ['hn', 'hs', 'hz', 'hg']) { const h = $(id), r = document.createRange(); r.selectNodeContents(h); eq(r.getClientRects().length >= 1 && h.getBoundingClientRect().height < 3 * parseFloat(getComputedStyle(h).lineHeight), true, `${id} one line`); eq(h.innerText.trim(), h.textContent, `${id} text`); }
+});
+
+// A sortable heading holds a button (the APG sortable table, L-123): the th keeps aria-sort and has no Tab stop of its own, the button is the one stop, drawn as the heading's own text.
+for (const f of [10, 14, 22]) {
+  await test(`pattern table at ${f}px: a heading's button is the heading's own text: no box of its own, the same head row height and text start as a heading without one`, async () => {
+    await mount(markup(f));
+    const w = $('w');
+    near($('hn').getBoundingClientRect().height, $('hp').getBoundingClientRect().height, 'a heading with a button is as tall as one without');
+    // the same table with each heading's button unwrapped to its text: the head row and every heading keep their box and their text's place
+    const edge = token(w, '--text-edge'), text = (el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect(); };
+    const boxes = () => ['hn', 'hs', 'hz'].map((id) => { const b = $(id).getBoundingClientRect(), t = text($(id)); return [b.width, b.height, t.left, t.width]; });
+    const row = () => $('hn').closest('tr').getBoundingClientRect().height, withButtons = [row(), boxes()];
+    for (const b of document.querySelectorAll('#t th > button')) b.replaceWith(b.textContent);
+    const [r0, b0] = [row(), boxes()];
+    near(withButtons[0], r0, 'the head row is as tall with the buttons as without');
+    withButtons[1].forEach((m, i) => m.forEach((v, j) => near(v, b0[i][j], `heading ${i} measure ${j}, with and without its button`)));
+    await mount(markup(f));
+    const b = getComputedStyle($('bn')), h = getComputedStyle($('hn'));
+    eq([b.paddingTop, b.paddingLeft, b.borderTopWidth, b.borderLeftWidth, b.backgroundColor, b.backgroundImage], ['0px', '0px', '0px', '0px', 'rgba(0, 0, 0, 0)', 'none'], 'no padding, border or ground');
+    eq([b.color, b.fontFamily, b.fontSize, b.fontWeight, b.lineHeight, b.textAlign], [h.color, h.fontFamily, h.fontSize, h.fontWeight, h.lineHeight, h.textAlign], 'the heading\'s own text');
+    near(text($('bn')).left - $('hn').getBoundingClientRect().left, edge, 'button text from the start edge');
+    near($('bn').getBoundingClientRect().height, parseFloat(h.lineHeight), 'the button is one line');
+    eq($('hn').hasAttribute('tabindex'), false, 'the th is no Tab stop of its own');
+  });
+}
+
+await test('pattern table: Tab stops once on each sortable heading, the th keeps aria-sort, Enter and Space press the button, and the ring is the focus ring at no offset', async () => {
+  await mount(markup(14));
+  const clicks = []; for (const id of ['bn', 'bs', 'bz']) $(id).addEventListener('click', () => clicks.push(id));
+  $('before').focus();
+  const stops = [], tab = /AppleWebKit/.test(navigator.userAgent) && !/Chrome|Chromium|Firefox/.test(navigator.userAgent) ? 'Alt+Tab' : 'Tab'; // Safari's default: plain Tab skips buttons, Option+Tab reaches them
+  for (let i = 0; i < 5; i++) { await press(tab); stops.push(document.activeElement?.id || document.activeElement?.localName); }
+  eq(stops.slice(0, 3), ['bn', 'bs', 'bz'], 'one Tab stop per sortable heading, none on the plain, the grab-only or the figure heading');
+  eq(document.activeElement.closest('table'), null, 'after the last stop focus has left the table');
+  eq(['hn', 'hs', 'hp', 'hz', 'hg', 'hf'].map((id) => $(id).getAttribute('aria-sort')), ['ascending', 'descending', null, 'none', null, null], 'aria-sort stays on the th');
+  $('bz').focus(); await press('Enter'); await press(' ');
+  eq(clicks, ['bz', 'bz'], 'Enter and Space each press it once');
+  $('bn').focus(); await press(tab, tab.replace('Tab', 'Shift+Tab'));
+  eq(document.activeElement, $('bn'), 'back on the first');
+  const ring = getComputedStyle($('bn')), want = getComputedStyle(Object.assign(stage.appendChild(document.createElement('i')), { style: 'outline: var(--focus-ring)' }));
+  eq([ring.outlineStyle, ring.outlineWidth, ring.outlineColor, ring.outlineOffset], [want.outlineStyle, want.outlineWidth, want.outlineColor, '0px'], 'the focus ring at no offset');
+});
+
+await test('pattern table: the name of a sortable heading is its label alone, and its button is named by that text', async () => {
+  await mount(markup(14));
+  for (const [h, b, label] of [['hn', 'bn', 'Name'], ['hs', 'bs', 'Status'], ['hz', 'bz', 'Idle']]) {
+    eq([$(h).textContent.trim(), $(b).textContent, $(h).children.length, $(b).type], [label, label, 1, 'button'], `${h}`);
+    eq($(h).hasAttribute('aria-label'), false, `${h} takes no aria-label of its own`);
+  }
 });
 
 stage.replaceChildren();
