@@ -33,7 +33,7 @@ One input: the font size **F** of a scope, in px. Every length is a line in F, `
 
 ## End cells
 
-A form control (button md, input, number, select, combo box, date picker; an option and a menu item at their own height) lays out its ends as cells and has no padding (D85). B is the border.
+A form control (button md and sm, input, number, select, combo box, date picker; an option and a menu item at their own height) lays out its ends as cells and has no padding (D85). B is the border.
 
 | End holds | Width from the outer edge | Inside the border | At 10, 14, 22px |
 |---|---|---|---|
@@ -41,8 +41,8 @@ A form control (button md, input, number, select, combo box, date picker; an opt
 | text wider than a square (a unit, a kbd, a text affix, a nested text button) | max(H − B, content + 2M) | content and M on each side, M − B at the edge | at least 13, 29, 61 |
 | nothing | H / 2, on every corner | `--<id>-end-width` = H / 2 − B | 7, 15, 31 |
 
-- **The label** starts at H / 2 or at H and has no padding: today's 2M = 2F − 18 becomes H / 2 = 2F − 13, 5px further in at every size, on a pill, a rounded box and a square alike (the user, 2026-11-28: "square would still use 1/2 height as margin").
-- **The border:** a cell sits inside it (the user's pick), so the label beside it is exactly at H and the glyph is centred half a border past H / 2 (15.5 at 14px). One icon alone sits inline, H − 2B wide, its glyph exactly on H / 2; the label is in inline flow, so bare text and inline elements share one line (L-093).
+- **The label** starts at H / 2 or at H − B and has no padding: today's 2M = 2F − 18 becomes H / 2 = 2F − 13, 5px further in at every size, on a pill, a rounded box and a square alike (the user, 2026-11-28: "square would still use 1/2 height as margin").
+- **The border:** a cell sits inside it (the user's pick), so the label beside it is at H − B and the glyph is exactly on H / 2 (15 at 14px; L-100). One icon alone sits inline, H − 2B wide, its glyph exactly on H / 2; the label is in inline flow, so bare text and inline elements share one line (L-093).
 - **Rows** have no border: an empty end is H / 2 ("1/2 height margin"), a cell H. With the list's border and inset (M) a row's text sits M + H / 2 from the list's edge, one margin past the box's text.
 - **Shape and height:** a cell is H square whatever the corner (pill, square, a `corner-shape` a page sets), since no end reads the radius; a taller control (`--<id>-height` over H at the same text size) widens its cells and its empty ends to its height while the glyph keeps its icon size.
 - **Tracking:** `--button-letter-spacing` sets the label's letter-spacing and the same text-indent, so the space after the last letter is balanced and the letters stay centred.

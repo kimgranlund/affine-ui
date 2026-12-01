@@ -1,4 +1,4 @@
-# L-109: Liquid Glass blurs less: 0.4 M
+# L-109: Liquid Glass blurs less: 0.3 M
 
 Status: record.
 

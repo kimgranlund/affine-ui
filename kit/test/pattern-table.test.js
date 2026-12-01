@@ -126,7 +126,7 @@ await test('pattern table: a sortable heading with a caret stays on one line and
   for (const id of ['hn', 'hs', 'hz', 'hg']) { const h = $(id), r = document.createRange(); r.selectNodeContents(h); eq(r.getClientRects().length >= 1 && h.getBoundingClientRect().height < 3 * parseFloat(getComputedStyle(h).lineHeight), true, `${id} one line`); eq(h.innerText.trim(), h.textContent, `${id} text`); }
 });
 
-// A sortable heading holds a button (the APG sortable table, L-123): the th keeps aria-sort and has no Tab stop of its own, the button is the one stop, drawn as the heading's own text.
+// A sortable heading holds a button (the APG sortable table, L-126): the th keeps aria-sort and has no Tab stop of its own, the button is the one stop, drawn as the heading's own text.
 for (const f of [10, 14, 22]) {
   await test(`pattern table at ${f}px: a heading's button is the heading's own text: no box of its own, the same head row height and text start as a heading without one`, async () => {
     await mount(markup(f));

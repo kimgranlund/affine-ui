@@ -32,7 +32,7 @@ export default defineComponent({
   tokens: ["--icon-lg", "--icon-md", "--icon-sm", "--slot"],
   colors: [],
   properties: [
-    { name: "--icon-box-size", default: "var(--slot, 1.5em)", note: "The side of the box. Inside a small ui-button none of the four has an effect: the button sizes its icons' box and glyph itself (--button-sm-icon-glyph-size, its cell)." },
+    { name: "--icon-box-size", default: "var(--slot, 1.5em)", note: "The side of the box. Inside a small ui-button none of the four has an effect: the button sizes its icons' box and glyph itself (--button-sm-cell-width, --button-sm-icon-glyph-size)." },
     { name: "--icon-glyph-size", default: "var(--icon-md, 1.25em)", note: "The side of the glyph at size md." },
     { name: "--icon-sm-glyph-size", default: "var(--icon-sm, 1em)", note: "The side of the glyph at size sm." },
     { name: "--icon-lg-glyph-size", default: "var(--icon-lg, 1.5em)", note: "The side of the glyph at size lg." },

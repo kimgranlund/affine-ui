@@ -2660,7 +2660,7 @@ const PARSER_FORMS = [
       ['head-holds-title on a pattern, its class among others', '<div class="wide empty"><h3 data-part="heading">x</h3></div>', {}, ['head-holds-title'], []],
       ['head-holds-title on a pattern: a description directly in it', '<dialog class="dialog" aria-label="x"><div data-part="head"><h2 data-part="heading">x</h2></div><p data-part="description">d</p></dialog>', {}, ['head-holds-title'], []],
       ['head-holds-title: a pattern that does not list the rule', '<section class="story" aria-label="s"><h2 data-part="heading">x</h2></section>', {}, ['unknown-part'], []],
-      // sortable-heading-holds-button (L-123)
+      // sortable-heading-holds-button (L-126)
       ['sortable-heading-holds-button: a bare heading', '<table class="table"><thead><tr><th aria-sort="none">N</th></tr></thead></table>', {}, ['sortable-heading-holds-button'], []],
       ['sortable-heading-holds-button: text beside the button', '<table class="table"><thead><tr><th aria-sort="none">N <button type="button">N</button></th></tr></thead></table>', {}, ['sortable-heading-holds-button'], []],
       ['sortable-heading-holds-button: a second element beside the button', '<table class="table"><thead><tr><th aria-sort="none"><button type="button">N</button><span>x</span></th></tr></thead></table>', {}, ['sortable-heading-holds-button'], []],

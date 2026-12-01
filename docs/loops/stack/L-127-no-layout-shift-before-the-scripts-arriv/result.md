@@ -12,7 +12,7 @@ Built: late scripts move no box but for 38 listed cases (`kit/test/preupgrade/`)
 
 ## Left
 
-- an icon between two words moves 13px (it did not before step 5).
+- an icon between two words moves 13.4px at md and 17.6px at sm (it did not before step 5).
 - if the script fails to load, closed panels stay hidden.
 - a splitter value off its step, engines without typed `attr()`.
 - the measurement that opened this (0.17) was a fault in the bench page: valid markup measured 0.0007.
