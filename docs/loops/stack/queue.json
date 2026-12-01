@@ -3838,7 +3838,7 @@
         "tokens/themes/square-dense.theme.ts"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-11-30T19:13:37Z",
       "base": "45a0b87",
       "started": "2026-11-30T19:13:58Z",
@@ -3966,7 +3966,10 @@
         "prototypes/painted-borders/shots/zoom-webkit-physical-light-b.png",
         "prototypes/painted-borders/shots/zoom-webkit-physical-light-d.png",
         "site/stories/nesting.mjs"
-      ]
+      ],
+      "finished": "2026-12-01T08:19:27Z",
+      "checked": "static, site",
+      "commit": "d957dd3"
     },
     {
       "id": "L-117",

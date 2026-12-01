@@ -738,7 +738,7 @@ export function themeBuiltProblems(theme, css, src, faceCss = null) {
       const rule = `${want}{${norm(m[2])}}`, flat = norm(text);
       const k = flat.indexOf(norm(rule));
       if (k < 0) { out.push(`${file} lacks its faces' rule ${head.slice(0, 40)} under ${sel}: a face rule applies under its theme only`); continue; }
-      const cut = new RegExp(`${want.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s*').replace(/,/g, '\\s*,\\s*')}\\s*\\{[^{}]*\\}`);
+      const cut = new RegExp(`${want.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s*').replace(/,/g, '\\s*,\\s*')}\\s*\\{[^{}]*\\}`, 'g'); // every block of the selector: a theme's own overrides may come before its :root face rule
       text = text.replace(cut, (x) => (norm(x) === norm(rule) ? '' : x)); // the face rule read, the rest of the file is held below as before
     }
   } else if (imports.length) out.push(`${file} imports ${imports[0][1].slice(0, 60)}, but ${theme.id} has no faces`);

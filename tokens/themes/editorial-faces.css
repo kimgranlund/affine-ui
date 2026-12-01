@@ -1,0 +1,5 @@
+/* Editorial's faces: a serif for the display roles, the mono kicker, each named directly (only tokens/fonts.css sets --font-mono or reads --font-display). Used as a theme's `faces`: the build copies it into tokens.theme-editorial.css, each rule under the theme's root. */
+@import url("https://fonts.googleapis.com/css2?family=Newsreader:wght@500;700&family=IBM+Plex+Mono:wght@400;500&display=swap");
+.t-display, .t-heading, .t-subheading { font-family: "Newsreader", "Iowan Old Style", Georgia, serif; }
+.t-display { font-weight: 700; }
+.t-kicker { font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace; }
