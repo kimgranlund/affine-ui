@@ -1,6 +1,4 @@
 // <ui-date-picker> before and after its script (kit/test/preupgrade.js says what each list holds).
-export const MOVES = [
-  { title: 'example', shape: 'hug', reason: 'ui-date-picker: its text part and chevron are created' },
-  { title: 'A date and time', shape: 'hug', reason: 'ui-date-picker: its text part and chevron are created' },
-  { title: 'Named by a ui-field, weeks starting on Sunday', shape: 'hug', reason: 'ui-date-picker: its text part and chevron are created' },
+export const EXTRA = [
+  { title: "A value", markup: '<ui-date-picker aria-label="Day" value="2026-01-02" placeholder="yyyy-mm-dd"></ui-date-picker>' },
 ];

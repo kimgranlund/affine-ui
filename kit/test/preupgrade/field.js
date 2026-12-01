@@ -8,6 +8,3 @@ export const EXTRA = [
   { title: 'Its own label and help parts', markup: '<ui-field label="Email" help="Yours."><label data-part="label">Email</label><span>kim</span><div data-part="help">Yours.</div></ui-field>' },
   { title: 'Its own label and help parts, inline', markup: '<ui-field layout="inline" label="Email" help="Yours."><label data-part="label">Email</label><span>kim</span><div data-part="help">Yours.</div></ui-field>' },
 ];
-export const MOVES = [
-  { title: 'A hidden label: the placeholder says what goes in, the label still names the control', shape: 'hug', reason: 'ui-input: its text part is created, and what an end holds is a state' },
-];

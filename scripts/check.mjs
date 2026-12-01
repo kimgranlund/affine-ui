@@ -719,7 +719,10 @@ const lookProps = new Set(['color', 'background', 'background-color', 'border-co
 /** An em length in a value: any sign, case or exponent (`-1em`, `1EM`, `5e-1em`, `.5em`), not a name that holds the letters (`--gap-1em`) and not rem. */
 const emIn = (value) => /(?<![\w.-])[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?em(?![\w-])/i.test(value);
 /** The channels a styling rule may declare, by stylesheet: join.css sets the two radii its members read, the slider's own rule its three. */
-const CHANNEL_HOMES = 'only the token block declares one; a styling rule may declare a channel only where it is set: --radius-start and --radius-end in join.css, --tw, --th and --at on ui-slider itself, --row-radius on the tag of a list (menu, listbox, select, combobox)';
+const CHANNEL_HOMES = 'only the token block declares one; a styling rule may declare a channel only where it is set: --radius-start and --radius-end in join.css, --tw, --th and --at on ui-slider itself, --row-radius on the tag of a list (menu, listbox, select, combobox), and before the script, under :not(:defined) alone, --rows in textarea.css and --pn in splitter.css';
+/** The channel a component's script writes, which its stylesheet reads from an attribute while the script is late: only where every selector of the rule holds :not(:defined …) on the tag. */
+const CHANNEL_BEFORE = { textarea: '--rows', splitter: '--pn' };
+const channelBefore = (c, selector, name) => CHANNEL_BEFORE[c.id] === name && selector.split(/,(?![^(]*\))/).every((s) => s.trim().startsWith(c.tag) && /^[^\s>+~]*:not\(:defined[,)][^\s>+~]*$/.test(s.trim()));
 /**
  * The problems of one component whose own stylesheet holds the marker. `own` and `base` are `{ file, raw }` (raw: comments kept); `all` is every component stylesheet in the same shape; `ids` every component id.
  * Rule letters are the plan's (docs/loops/token-blocks/plan.md, S2): first (a), one per line (b), public names (c), private names (d), what rules read (e) and declare (f), defaults (g), look literals (h), base files (i), manifest (j).
@@ -768,7 +771,7 @@ function blockProblems({ c, ids, own, base, all, tokenNames = allTokens }) {
       continue;
     }
     if (name.startsWith('--')) {
-      const channel = (join && ['--radius-start', '--radius-end'].includes(name)) || (c.id === 'slider' && r.selector === c.tag && ['--tw', '--th', '--at'].includes(name)) || (['menu', 'listbox', 'select', 'combobox'].includes(c.id) && r.selector === c.tag && name === '--row-radius');
+      const channel = (join && ['--radius-start', '--radius-end'].includes(name)) || (c.id === 'slider' && r.selector === c.tag && ['--tw', '--th', '--at'].includes(name)) || (['menu', 'listbox', 'select', 'combobox'].includes(c.id) && r.selector === c.tag && name === '--row-radius') || channelBefore(c, r.selector, name);
       if (publics.has(name)) problems.push(`${at} declares the public name ${name}: the kit never declares one, only the block reads it`);
       else if (name.startsWith(priv)) problems.push(`${at} declares ${name} outside the block`);
       else if (!channel || r.property) problems.push(`${at} declares a custom property: ${CHANNEL_HOMES}`);
@@ -1633,7 +1636,8 @@ for (const c of list) {
     ['another stylesheet declares its private name', { all: [sibling, { file: 'x/x.css', raw: '@layer kit { ui-x { --_box-extra: 1px; } }' }] }, 'a private name of ui-box'],
     ['another stylesheet declares its public name', { all: [sibling, { file: 'x/x.css', raw: '@layer kit { ui-x { --box-gap: 1px; } }' }] }, 'declares the public name --box-gap of ui-box'],
     ['a fill declared off a surface (L-065)', { edit: swap('ui-box[hidden]', 'ui-box:hover { --fill: var(--color-over-2); }\n  ui-box[hidden]') }, 'declares --fill: a fill is declared only on a surface\'s own rule'],
-    ['a channel declared in a styling rule', { edit: swap('ui-box[hidden]', 'ui-box:hover { --tw: 1px; }\n  ui-box[hidden]') }, 'declares a custom property: only the token block declares one; a styling rule may declare a channel only where it is set: --radius-start and --radius-end in join.css, --tw, --th and --at on ui-slider itself, --row-radius on the tag of a list (menu, listbox, select, combobox)'],
+    ['a channel declared in a styling rule', { edit: swap('ui-box[hidden]', 'ui-box:hover { --tw: 1px; }\n  ui-box[hidden]') }, 'declares a custom property: only the token block declares one; a styling rule may declare a channel only where it is set: --radius-start and --radius-end in join.css, --tw, --th and --at on ui-slider itself, --row-radius on the tag of a list (menu, listbox, select, combobox), and before the script'],
+    ['a channel of the textarea, before the script, in another component', { edit: swap('ui-box[hidden]', 'ui-box:not(:defined) { --rows: 1; }\n  ui-box[hidden]') }, 'declares a custom property: only the token block declares one'],
     ['the manifest out of order', { properties: [props[1], props[0], ...props.slice(2)] }, 'in a different order'],
     ['the manifest with a wrong default', { properties: props.map((p) => (p.name === '--box-weight' ? { ...p, default: '600' } : p)) }, '--box-weight falls back to 500'],
     ['the manifest with an extra name', { properties: [...props, { name: '--box-extra', default: '1' }] }, 'only in the second: --box-extra'],
@@ -1664,6 +1668,13 @@ for (const c of list) {
     const got = blockProblems(make(m));
     if (!got.some((p) => p.includes(want))) faults.push(`${what}: expected "${want}", got ${got.length ? got.join(' | ') : 'no problem'}`);
   }
+  // a channel read from an attribute before the script: in its own component, under :not(:defined), in an @supports or not; nowhere else
+  const channelIn = (id, rule) => blockProblems({ c: { id, tag: `ui-${id}`, properties: props.map((p) => ({ name: p.name.replace('box', id), default: p.default.replaceAll('box', id) })) }, ids: [id], base: [], all: [], own: [{ file: `${id}/${id}.css`, raw: css.replaceAll('box', id).replace(`ui-${id}[hidden]`, `${rule}\n  ui-${id}[hidden]`) }] });
+  for (const [id, rule, want] of [
+    ['textarea', 'ui-textarea[rows]:not(:defined) { --rows: attr(rows type(<number>), 2); }', false], ['splitter', '@supports (width: attr(x type(<length>))) { ui-splitter:not(:defined) { --pn: 0.5; } }', false],
+    ['textarea', 'ui-textarea[rows] { --rows: 3; }', true], ['textarea', '@supports (width: attr(x type(<length>))) { ui-textarea[rows] { --rows: 3; } }', true], ['textarea', 'ui-textarea:not(:defined) { --pn: 0.5; }', true], ['textarea', 'ui-textarea:not(:defined), ui-textarea { --rows: 3; }', true],
+    ['textarea', 'ui-textarea:not(:defined) > span { --rows: 3; }', true], ['splitter', 'ui-splitter > :not(:defined) { --pn: 0.5; }', true], ['splitter', '/* :not(:defined) */ ui-splitter { --pn: 0.5; }', true], ['splitter', 'ui-splitter:not(:defined) { --rows: 2; }', true], ['splitter', 'ui-splitter:not([value]):hover { --pn: 0.5; }', true],
+  ]) { const got = channelIn(id, rule); if (want ? !got.some((p) => p.includes('declares a custom property')) : got.length) faults.push(`${rule}: expected ${want ? 'a fault' : 'none'}, got ${got.join(' | ') || 'no problem'}`); }
   check(!faults.length, 'kit: the token-block rules catch each fault in their fixtures', faults.join('; '));
 }
 // kit/test/suite.js runs the files it lists, in its order; a test file on disk it does not list runs nowhere. Its FILES are read by running the module itself (bundled by esbuild with

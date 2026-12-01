@@ -47,12 +47,17 @@
     border: var(--_select-border-width) solid var(--_select-border-color); background: var(--_select-bg);
     border-radius: var(--radius-start, var(--_select-radius)) var(--radius-end, var(--_select-radius)) var(--radius-end, var(--_select-radius)) var(--radius-start, var(--_select-radius)); corner-shape: var(--_select-corner-shape); color: var(--_select-fg); cursor: pointer; -webkit-user-select: none; user-select: none; box-shadow: var(--_select-shadow); }
   ui-select[hidden], ui-select > [hidden] { display: none !important; }
-  ui-select > [data-part="value"] { box-sizing: border-box; grid-column: 2; grid-row: 1; align-self: center; display: block; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  ui-select > [data-part="value"],
+  ui-select:not(:defined, :has(> [data-part="value"]))::before { box-sizing: border-box; grid-column: 2; grid-row: 1; align-self: center; display: block; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
     padding-inline: 0; }
   ui-select > ui-icon { grid-column: 1; grid-row: 1; width: var(--_select-cell-width); color: var(--_select-icon-fg); }
   ui-select > [data-part="chevron"] { box-sizing: border-box; grid-column: 3; grid-row: 1; align-self: stretch; display: grid; place-items: center; width: var(--_select-cell-width);
     color: var(--_select-chevron-fg); pointer-events: none; }
   ui-select > [data-part="chevron"] > svg { width: var(--_select-chevron-glyph-size); height: var(--_select-chevron-glyph-size); fill: currentColor; }
+  /* Before the script: the room of the chevron it makes, nothing drawn, and the placeholder where the value part will be. A chosen option's text only the
+     script finds. */
+  ui-select:not(:defined, :has(> [data-part="value"]))::before { content: attr(placeholder) "\200b" / ""; color: var(--_select-placeholder-fg); }
+  ui-select:not(:defined, :has(> [data-part="chevron"]))::after { content: ""; grid-column: 3; grid-row: 1; width: var(--_select-cell-width); }
   ui-select:state(placeholder) > [data-part="value"] { color: var(--_select-placeholder-fg); }
   ui-select:focus-visible { outline: var(--_select-focus-ring); outline-offset: var(--_select-focus-offset); }
   /* Under the pointer, where one can hover: the scale's hovered border; held, the press step on its ground. A disabled box draws neither; an invalid one keeps its border. */
