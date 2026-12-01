@@ -17,6 +17,8 @@
 //   node scripts/stack.mjs batch                      the full check on a clean snapshot of HEAD (the check builds first); green tags it `green-<n>` and keeps its built pages
 //                                                     in .green/green-<n>/ with the hashes the stale line compares; red lists the stack layers since the last tag
 //   node scripts/stack.mjs status
+// A locked screen: `done` and `test` pass --webkit-owed to check.mjs, so WebKit not run is a `skip` line and the stack layer is committed with `webkitOwed: true` (log, queue, `status`;
+// "WebKit owed to the batch"). `batch` never passes it, refuses on a locked screen, prints the owed stack layers, and a green batch clears their mark. Commits end with COAUTHOR.
 // Publish only a green tag's kept pages, .green/green-<n>/. Exit 1: refused, and why.
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, appendFileSync, writeFileSync, readFileSync, symlinkSync, rmSync, cpSync } from 'node:fs';
@@ -28,6 +30,10 @@ const root = process.env.STACK_ROOT || join(dirname(fileURLToPath(import.meta.ur
 const dir = join(root, 'docs/loops/stack');
 const queueFile = join(dir, 'queue.json');
 // The generated paths (GENERATED in lib.mjs) are ignored; one still in the index is removed by `git rm --cached`, which stages its deletion: `done` commits that and never adds one.
+/** The co-author line of every commit this script makes. */
+const COAUTHOR = 'Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>';
+/** `done` and `test` pass --webkit-owed to check.mjs: on a locked screen (and only then) WebKit is a `skip` line saying it is owed, not a FAIL. `batch` never passes it. */
+const OWED_FLAG = '--webkit-owed', OWED_LINE = /^skip {2}webkit: WEBKIT OWED/m;
 const GENERATED = [/^tokens\/tokens\.[a-z]+\.css$/, /^kit\/catalog\.(json|md)$/, /^(jig|demo|site)\/dist\//];
 const [cmd, ...rest] = process.argv.slice(2);
 const now = () => new Date().toISOString().replace(/\.\d+Z$/, 'Z');
@@ -148,12 +154,13 @@ if (cmd === 'add') {
   for (const a of todo) for (const b of todo) if (a.id < b.id && overlap(a.files, b.files)) die(`${a.id} and ${b.id} have scopes that overlap: finish them one at a time`);
   const tag = todo.map((l) => l.id).join('+');
   // A name `check --only` does not know is refused now, before the build and the static check, with the nearest valid names.
+  let webkitOwed = false;
   const union = [...spec.union];
   const only = union.join(',');
   if (only) { const names = run('node', ['scripts/check.mjs', '--only', only, '--names-only']); if (names.status !== 0) { process.stderr.write(names.stdout + names.stderr); die(`--only ${only} names something check does not know`); } }
   const build = run('npm', ['run', 'build']); if (build.status !== 0) { process.stderr.write(build.stdout + build.stderr); die('the build failed'); }
   const stat = run('node', ['scripts/check.mjs', '--static']); if (stat.status !== 0) { console.error(failing(stat, `${tag}-static`)); die('the static check is red'); }
-  if (only) { const part = run('node', ['scripts/check.mjs', '--only', only]); if (part.status !== 0) { console.error(failing(part, `${tag}-only`)); die(`the tests of ${only} are red`); } }
+  if (only) { const part = run('node', ['scripts/check.mjs', '--only', only, OWED_FLAG]); if (part.status !== 0) { console.error(failing(part, `${tag}-only`)); die(`the tests of ${only} are red`); } webkitOwed = OWED_LINE.test(part.stdout); }
   // The paths of the tree that was tested and are in no commit below: another active stack layer's, or changed before these started. Anything else outside every scope is refused.
   const others = q.layers.filter((o) => o.state === 'active' && !todo.some((t) => t.id === o.id));
   const present = [], stray = [];
@@ -172,7 +179,7 @@ if (cmd === 'add') {
   for (const [i, l] of todo.entries()) {
     const names = [...new Set([...spec.all, ...(spec.per.get(l.id) ?? [])])].join(',');
     // One stack layer's state at a time, so each commit's queue shows the later ones still active.
-    l.state = 'done'; l.finished = now(); l.checked = names ? `static, ${names}` : 'static'; write(q); log(l, `done: ${l.checked}`);
+    l.state = 'done'; l.finished = now(); l.checked = names ? `static, ${names}` : 'static'; if (webkitOwed && names) { l.webkitOwed = true; l.checked += ', WebKit owed'; } else delete l.webkitOwed; write(q); log(l, `done: ${l.checked}`);
     const own = `docs/loops/stack/${l.id}-${l.slug}`;
     const mine = [], seen = new Set(), unstaged = new Set(status().filter((e) => e.y !== ' ').flatMap((e) => [e.path, e.orig ?? e.path]));
     const take = (path) => { if (!seen.has(path)) { seen.add(path); mine.push(path); } };
@@ -183,13 +190,13 @@ if (cmd === 'add') {
     }
     const added = git(['add', '-A', '--', ...mine.filter((m) => unstaged.has(m))]); // a path staged by an earlier, interrupted run needs no add if (added.status !== 0) { l.state = 'active'; write(q); die(`git add failed for ${l.id}, nothing of it was committed${finished.length ? ` (committed: ${finished.map((f) => f.id).join(', ')}; run the same command again)` : ''}: ${added.stderr.trim()}`); }
     // Only these paths: whatever else is staged stays staged and out of the commit.
-    const commit = git(['commit', '-m', `${l.id}: ${l.title}\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>`, '--', ...mine]);
+    const commit = git(['commit', '-m', `${l.id}: ${l.title}\n\n${COAUTHOR}`, '--', ...mine]);
     if (commit.status !== 0) { process.stderr.write(commit.stdout + commit.stderr); l.state = 'active'; write(q); die(`nothing of ${l.id} was committed${finished.length ? ` (committed: ${finished.map((f) => f.id).join(', ')}; run the same command again)` : ''}`); }
     l.commit = git(['rev-parse', '--short', 'HEAD']).stdout.trim(); write(q);
     git(['add', '--', queuePath]); git(['commit', '--amend', '--no-edit', '--only', '--', queuePath]);
     l.commit = git(['rev-parse', '--short', 'HEAD']).stdout.trim();
     finished.push({ id: l.id, files: mine.length });
-    console.log(`${l.id} done at ${l.commit}: ${mine.length} files, ${l.checked}; not yet in a green batch`);
+    console.log(`${l.id} done at ${l.commit}: ${mine.length} files, ${l.checked}; not yet in a green batch${l.webkitOwed ? '; WebKit owed to the batch' : ''}`);
   }
 } else if (cmd === 'snapshot' || cmd === 'test') {
   const l = find(read(), words()[0] ?? die(`${cmd} <id>: which stack layer`));
@@ -197,15 +204,15 @@ if (cmd === 'add') {
   if (cmd === 'snapshot') { console.log(snap.at); console.error(`HEAD plus ${l.id}'s ${snap.carried.length} paths: ${snap.carried.join(', ') || 'none'}; remove it with: git worktree remove --force ${snap.at}`); }
   else {
     // The check runs in the copy and the copy is removed after, red or green; nothing is committed and the queue is not read again or written.
-    const only = flag('only'), started = Date.now(); let red = '';
+    const only = flag('only'), started = Date.now(); let red = '', owed = false;
     try {
-      const sh = (args) => run('node', ['scripts/check.mjs', ...args], snap.at);
+      const sh = (args) => { const r = run('node', ['scripts/check.mjs', ...args, ...(args.includes('--static') || args.includes('--names-only') ? [] : [OWED_FLAG])], snap.at); if (OWED_LINE.test(r.stdout)) owed = true; return r; };
       if (only) { const names = sh(['--only', only, '--names-only']); if (names.status !== 0) red = names.stdout + names.stderr; }
       if (!red && (flag('static') !== null || !only)) { const r = sh(flag('static') !== null ? ['--static'] : []); if (r.status !== 0) red = failing(r, `${l.id}-test-static`); else console.log(`${(r.stdout.match(/^pass/gm) ?? []).length} passes${flag('static') !== null ? ', static' : ', the whole check'}`); }
       if (!red && only) { const r = sh(['--only', only]); if (r.status !== 0) red = failing(r, `${l.id}-test-only`); else console.log(`${(r.stdout.match(/^pass/gm) ?? []).length} passes, --only ${only}`); }
     } finally { dropSnapshot(snap.base); }
     if (red) { console.error(red); die(`${l.id} alone is red (${Math.round((Date.now() - started) / 1000)} s)`); }
-    console.log(`${l.id} alone is green: ${snap.carried.length} paths carried over, ${Math.round((Date.now() - started) / 1000)} s; nothing was committed`);
+    console.log(`${l.id} alone is green: ${snap.carried.length} paths carried over, ${Math.round((Date.now() - started) / 1000)} s; nothing was committed${owed ? '; WebKit owed to the batch' : ''}`);
   }
 } else if (cmd === 'redo' || cmd === 'drop') {
   const q = read(); const l = find(q, rest[0]); const why = rest[1] ?? die('say why');
@@ -215,11 +222,13 @@ if (cmd === 'add') {
   if (l.state !== 'done' || !l.commit) die(`${l.id} has no commit to undo`);
   const found = git(['log', '--format=%h', `--grep=^${l.id}: `, '-n', '1']).stdout.trim();
   const r = git(['revert', '--no-edit', found || l.commit]); if (r.status) { git(['revert', '--abort']); die(`the revert of ${l.id} does not apply cleanly: a later stack layer changed the same lines`); }
-  const q2 = read(); const l2 = find(q2, l.id); l2.state = 'queued'; l2.note = 'undone'; write(q2); log(l2, 'undone'); git(['add', '--', 'docs/loops/stack']); git(['commit', '-m', `${l.id}: undone, back in the queue\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>`]);
+  const q2 = read(); const l2 = find(q2, l.id); l2.state = 'queued'; l2.note = 'undone'; write(q2); log(l2, 'undone'); git(['add', '--', 'docs/loops/stack']); git(['commit', '-m', `${l.id}: undone, back in the queue\n\n${COAUTHOR}`]);
   console.log(`${l.id} undone and queued`);
 } else if (cmd === 'batch') {
   const q = read(); const head = git(['rev-parse', '--short', 'HEAD']).stdout.trim();
   const at = join(root, '.claude/worktrees', 'batch');
+  const owedIds = q.layers.filter((l) => l.webkitOwed && l.state === 'done').map((l) => l.id);
+  if (owedIds.length) console.log(`WebKit owed by ${owedIds.join(', ')}: this batch runs it, and refuses on a locked screen`);
   snapshotAt(at);
   // The snapshot has no generated file (D63): the check builds them first, and the pages it checked are the ones kept below.
   const started = Date.now(); const check = run('npm', ['run', 'check'], at); const out = check.stdout + check.stderr;
@@ -234,12 +243,12 @@ if (cmd === 'add') {
   try { kept = await keep(at, tag); } catch (error) { git(['worktree', 'remove', '--force', at]); die(`the batch at ${head} is green, but its pages could not be kept: ${error.message}. Nothing was tagged`); }
   git(['worktree', 'remove', '--force', at]);
   const tagged2 = git(['tag', tag, head]); if (tagged2.status) die(`the batch at ${head} is green, but the tag ${tag} could not be made: ${tagged2.stderr.trim()}`);
-  for (const l of fresh.layers) if (since.includes(l.id)) { l.green = tag; log(l, `in ${tag}`); }
-  write(fresh); git(['add', '--', 'docs/loops/stack']); git(['commit', '-m', `${tag}: the full check at ${head}, ${passes} passes\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>`]);
+  for (const l of fresh.layers) if (since.includes(l.id) || (l.webkitOwed && l.state === 'done' && owedIds.includes(l.id))) { l.green = tag; if (l.webkitOwed) { delete l.webkitOwed; log(l, `in ${tag}: WebKit ran, no longer owed`); } else log(l, `in ${tag}`); }
+  write(fresh); git(['add', '--', 'docs/loops/stack']); git(['commit', '-m', `${tag}: the full check at ${head}, ${passes} passes\n\n${COAUTHOR}`]);
   console.log(`${tag} at ${head}: ${passes} passes, 0 FAIL, ${Math.round((Date.now() - started) / 1000)} s; stack layers ${since.join(', ') || 'none'}`);
   console.log(`the pages to publish from ${tag}, with the hash to write as published in docs/registry.ts:\n${kept.map((k) => `  ${k.file}  ${k.hash}  ${k.title}`).join('\n')}`);
 } else if (cmd === 'status') {
   const q = read();
-  for (const l of q.layers) if (l.state !== 'dropped') console.log(`${l.id}  ${l.state.padEnd(7)} ${(l.green ?? (l.commit ? 'not green' : '')).padEnd(10)} ${l.title}${l.note ? `  (${l.note})` : ''}`);
+  for (const l of q.layers) if (l.state !== 'dropped') console.log(`${l.id}  ${l.state.padEnd(7)} ${(l.green ?? (l.commit ? 'not green' : '')).padEnd(10)} ${l.webkitOwed ? '[WebKit owed] ' : ''}${l.title}${l.note ? `  (${l.note})` : ''}`);
   if (!q.layers.length) console.log('the stack is empty');
 } else if (cmd) die(`no command ${cmd}`);
