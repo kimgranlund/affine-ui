@@ -41,7 +41,7 @@ export default defineComponent({
     { name: "--option-end-width", default: "calc(var(--_option-height) / 2)", note: "An end that holds nothing: half the row's height (the user, 2026-11-28: \"1/2 height margin\" for menu and list rows), as the row's padding (a block row keeps its ellipsis)." },
     { name: "--option-end-padding-inline", default: "var(--margin, 0.4375em)", note: "On each side of the end part's content: the end cell is its content and this on each side, at least H." },
     { name: "--option-end-gap", default: "calc(var(--margin, 0.4375em) / 2)", note: "Between the items of an end part (the key caps of a shortcut), which are centred on the row's middle." },
-    { name: "--option-radius", default: "var(--nested-radius, 0.1875em)" },
+    { name: "--option-radius", default: "var(--row-radius, var(--nested-radius, 0.1875em))" },
     { name: "--option-fg", default: "var(--color-ink, black)" },
     { name: "--option-active-bg", default: "var(--color-tint, paleturquoise)" },
     { name: "--option-disabled-fg", default: "var(--color-muted, dimgray)" },

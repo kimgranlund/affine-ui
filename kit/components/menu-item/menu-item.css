@@ -11,7 +11,7 @@
     --_menu-item-height: var(--menu-item-height, var(--control-height, 2.375em));
     --_menu-item-cell-width: var(--menu-item-cell-width, var(--_menu-item-height));
     --_menu-item-end-width: var(--menu-item-end-width, calc(var(--_menu-item-height) / 2));
-    --_menu-item-radius: var(--menu-item-radius, var(--nested-radius, 0.1875em));
+    --_menu-item-radius: var(--menu-item-radius, var(--row-radius, var(--nested-radius, 0.1875em)));
     --_menu-item-fg: var(--menu-item-fg, var(--color-ink, black));
     --_menu-item-active-bg: var(--menu-item-active-bg, var(--color-tint, paleturquoise));
     --_menu-item-disabled-fg: var(--menu-item-disabled-fg, var(--color-muted, dimgray));

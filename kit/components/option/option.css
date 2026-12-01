@@ -9,7 +9,7 @@
     --_option-end-width: var(--option-end-width, calc(var(--_option-height) / 2));
     --_option-end-padding-inline: var(--option-end-padding-inline, var(--margin, 0.4375em));
     --_option-end-gap: var(--option-end-gap, calc(var(--margin, 0.4375em) / 2));
-    --_option-radius: var(--option-radius, var(--nested-radius, 0.1875em));
+    --_option-radius: var(--option-radius, var(--row-radius, var(--nested-radius, 0.1875em)));
     --_option-fg: var(--option-fg, var(--color-ink, black));
     --_option-active-bg: var(--option-active-bg, var(--color-tint, paleturquoise));
     --_option-disabled-fg: var(--option-disabled-fg, var(--color-muted, dimgray));

@@ -25,7 +25,7 @@
   ui-listbox {
     box-sizing: border-box; display: block; width: max-content; min-width: 0; max-width: 100%; max-height: var(--_listbox-max-height); margin: 0; padding: var(--_listbox-padding);
     overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scroll-padding-block: var(--_listbox-padding);
-    border: var(--_listbox-border-width) solid var(--_listbox-border-color); border-radius: var(--_listbox-radius); background: var(--_listbox-bg); color: var(--_listbox-fg);
+    border: var(--_listbox-border-width) solid var(--_listbox-border-color); border-radius: var(--_listbox-radius); --row-radius: max(0px, calc(var(--_listbox-radius) - var(--_listbox-padding) - var(--_listbox-border-width))); background: var(--_listbox-bg); color: var(--_listbox-fg);
     cursor: default; -webkit-user-select: none; user-select: none; box-shadow: var(--_listbox-shadow); }
   ui-listbox[hidden] { display: none !important; }
   ui-listbox:focus-visible { outline: var(--_listbox-focus-ring); outline-offset: var(--_listbox-focus-offset); }

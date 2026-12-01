@@ -4,8 +4,8 @@ Status: record.
 
 ## Built
 
-- A list declares the channel `--row-radius` in its styling rule on its own tag (the token block holds only tokens): its radius less its padding and less its border, floored at 0 (`ui-menu`, `ui-select`, `ui-listbox`, `ui-combobox`; context menu and menubar use `ui-menu`). `ui-option` and `ui-menu-item` draw `border-radius: var(--row-radius, var(--_…-radius))`, so outside a list they keep the nested radius; manifests unchanged.
-- `--row-radius` is added to the channels list and to `CHANNEL_HOMES` in `scripts/check.mjs` (declared only on the tag of menu, listbox, select, combobox). The row's own `--option-radius` no longer beats a list's corner: a page sets the list's radius or a row rule.
+- A list declares the channel `--row-radius` in its styling rule on its own tag (the token block holds only tokens): its radius less its padding and less its border, floored at 0 (`ui-menu`, `ui-select`, `ui-listbox`, `ui-combobox`; context menu and menubar use `ui-menu`). `ui-option` and `ui-menu-item` read it under their own property (`--_option-radius: var(--option-radius, var(--row-radius, …))`), so outside a list they keep the nested radius; manifests unchanged.
+- `--row-radius` is added to the channels list and to `CHANNEL_HOMES` in `scripts/check.mjs` (declared only on the tag of menu, listbox, select, combobox). The row's own `--option-radius` or `--menu-item-radius` still wins over the list's corner (the orchestrator's fix: the first `done` was red on the reach lines, since the row's property reached nothing inside a list).
 - Test: `kit/test/menu.test.js` holds a row's corner at 10, 14 and 22px, a page-set `--menu-radius`, and the floor at 0.
 - `kit/CLAUDE.md` and `docs/model.md` say it.
 

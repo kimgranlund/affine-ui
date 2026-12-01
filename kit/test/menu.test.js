@@ -33,6 +33,7 @@ for (const f of [10, 14, 22]) {
     near(parseFloat(st.borderTopWidth), token(w, '--border'), 'border');
     near(parseFloat(st.borderTopLeftRadius), token(w, '--control-radius'), 'radius');
     near(r($('cut')).height, token(w, '--control-height'), 'a row is one control tall');
+    near(parseFloat(getComputedStyle($('cut')).borderTopLeftRadius), Math.max(0, token(w, '--control-radius') - token(w, '--inset') - token(w, '--border')), 'a row\'s corner is the list\'s less its padding and border');
     near(r($('cut')).top, r(m).top + token(w, '--border') + token(w, '--inset'), 'the first row sits inside the border and the padding');
     $('send').click();
     await settle(w);
@@ -44,6 +45,20 @@ for (const f of [10, 14, 22]) {
     await settle(w);
   });
 }
+
+await test('ui-menu: a page that sets the menu\'s radius sets its rows\' corner with it (the radius less the padding and the border), and a menu with no room for one leaves square rows', async () => {
+  const w = await mount(menu(14, ' style="--menu-radius: 20px"'));
+  const m = $('m');
+  m.open = true;
+  await settle(w);
+  await frames();
+  near(parseFloat(getComputedStyle($('cut')).borderTopLeftRadius), 20 - token(w, '--inset') - token(w, '--border'), 'rows follow the list');
+  m.style.setProperty('--menu-radius', '2px');
+  await frames();
+  near(parseFloat(getComputedStyle($('cut')).borderTopLeftRadius), 0, 'never negative');
+  m.open = false;
+  await settle(w);
+});
 
 await test('ui-menu: the trigger and the menu before and after opening: aria-haspopup, aria-controls, aria-expanded, aria-labelledby, popover auto', async () => {
   const w = await mount(menu());

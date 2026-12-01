@@ -54,7 +54,8 @@
     --_combobox-chip-fg: var(--combobox-chip-fg, var(--color-ink, black));
     --_combobox-chip-hover-bg: var(--combobox-chip-hover-bg, var(--color-press, silver));
   }
-  ui-combobox { box-sizing: border-box; display: flex; align-items: center; min-width: 0; height: var(--_combobox-height); padding-inline: 0;
+  ui-combobox { --row-radius: max(0px, calc(var(--_combobox-list-radius) - var(--_combobox-list-padding) - var(--_combobox-border-width)));
+    box-sizing: border-box; display: flex; align-items: center; min-width: 0; height: var(--_combobox-height); padding-inline: 0;
     border: var(--_combobox-border-width) solid var(--_combobox-border-color); border-radius: var(--_combobox-radius); corner-shape: var(--_combobox-corner-shape); background: var(--_combobox-bg); color: var(--_combobox-fg); cursor: text; box-shadow: var(--_combobox-shadow); }
   ui-combobox[hidden], ui-combobox > [hidden] { display: none !important; }
   /* An end that holds nothing: half the height. */

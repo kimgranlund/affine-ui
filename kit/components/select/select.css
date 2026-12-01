@@ -41,6 +41,7 @@
     --_select-list-filter: var(--select-list-filter, var(--relief-floating-filter, none));
   }
   ui-select {
+    --row-radius: max(0px, calc(var(--_select-list-radius) - var(--_select-list-padding) - var(--_select-border-width)));
     box-sizing: border-box; display: grid; grid-template-columns: minmax(var(--_select-end-width), auto) minmax(0, 1fr) minmax(var(--_select-end-width), auto); align-items: center; min-width: 0; height: var(--_select-height);
     border: var(--_select-border-width) solid var(--_select-border-color); background: var(--_select-bg);
     border-radius: var(--radius-start, var(--_select-radius)) var(--radius-end, var(--_select-radius)) var(--radius-end, var(--_select-radius)) var(--radius-start, var(--_select-radius)); corner-shape: var(--_select-corner-shape); color: var(--_select-fg); cursor: pointer; -webkit-user-select: none; user-select: none; box-shadow: var(--_select-shadow); }

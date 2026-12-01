@@ -50,7 +50,9 @@ A form control (button md, input, number, select, combo box, date picker; an opt
 ## Radius
 
 Control radius r = F − 6, capped at a pill. Each level out adds one margin, each level in removes one:
-nested r − M (3px, constant) · control r · card r + M · dialog r + 2M. At 14px: 3, 8, 13, 18.
+nested r − M (3px, constant) · control r · card H / 2 · dialog H / 2 + M (D89). At 14px: 3, 8, 15, 20.
+
+A row in a list (menu, select, listbox, combo box) takes its list's radius less the list's padding and border, never below 0: the channel `--row-radius` (L-108). At the defaults the padding and border make one M, so a row's corner is the nested r − M, and a list a page rounds rounds its rows with it.
 
 ## Levels
 
@@ -131,8 +133,8 @@ A component reads each token through its own property with a fallback: `--radio-
 | icon-md, mark-md, switch-thumb | 20 | `1.25em` |
 | control-radius | 10 | `0.625em` |
 | nested-radius | 3 | `0.1875em` |
-| surface-radius | 17 | `1.0625em` |
-| dialog-radius | 24 | `1.5em` |
+| surface-radius | 19 | `1.1875em` |
+| dialog-radius | 26 | `1.625em` |
 | line-label | 22 | `1.375em` |
 | line-title | 26 | `1.625em` |
 | text-title | 18 | `1.125em` |

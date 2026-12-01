@@ -28,7 +28,7 @@
   ui-menu {
     position: fixed; position-try-fallbacks: flip-block; inset: 0; margin: 0; margin-top: var(--_menu-offset);
     box-sizing: border-box; display: block; width: min(round(up, var(--popup-content, 0px), var(--_menu-step)), var(--_menu-cap)); max-width: var(--_menu-max-width); max-height: var(--_menu-max-height); overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
-    padding: var(--_menu-padding); border: var(--_menu-border-width) solid var(--_menu-border-color); border-radius: var(--_menu-radius);
+    padding: var(--_menu-padding); border: var(--_menu-border-width) solid var(--_menu-border-color); border-radius: var(--_menu-radius); --row-radius: max(0px, calc(var(--_menu-radius) - var(--_menu-padding) - var(--_menu-border-width)));
     background: var(--_menu-bg); color: var(--_menu-fg); cursor: default; -webkit-user-select: none; user-select: none; box-shadow: var(--_menu-shadow); backdrop-filter: var(--_menu-filter); }
   /* A submenu sits to the right of its item (to the left under rtl), one padding and border off it, and its first item level with it: its top is one padding
      and border above the item's. An offset from the anchor's edges by anchor() insets, not a margin: only a menu that is not a submenu has a position-area, and only
