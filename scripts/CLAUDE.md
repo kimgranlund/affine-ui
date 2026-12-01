@@ -1,13 +1,13 @@
 # scripts/
 
 ```
-build.mjs       writes every generated file (the table below, `outputs()` in lib.mjs), only those whose bytes change; none is in git (D63)
+build.mjs       writes every generated file (the table below, `outputs()` in lib.mjs), only those whose bytes change; none is in git (D63). `fix-manifests.mjs` (`npm run fix:manifests`, `-- --dry` lists) rewrites a manifest's property defaults to its stylesheet's token block, adding and removing none
 check.mjs       says whether the repo is sound; site-check.mjs holds the site's lines, token-schema.mjs the token schema's, the role pairing's and the vocabulary's rules, rename-counts.mjs the rename counts `check` recounts for a rename in use (none since L-009)
 lib.mjs         how the generated files are made, and the index (`indexFrom`, `index()`: every registry entry once, in cascade order, a function and no file), from which the catalog (schema 2, D54) takes its components, patterns, blocks and shells; build and check share it, so they cannot disagree
 validate.mjs    checks markup against kit/catalog.json (npm run validate), for check and by hand: components by tag, patterns by element and class, and inside blocks and shells (D55); a `<template>`'s content as a fragment of its own, so `check` runs it on the built site, demo, shell and jig whole (errors fail, advice counted)
 serve.mjs       a static server for the demo, the tests and the jig, whose root `/` is the site generated from the source at each request (as a command it builds first and makes the built demo and jig live too); it builds kit/test/kit.iife.js (every define file, in memory, once per server, on the first request) for kit/test/parse.html and sandboxed frames
 loop.mjs        the build-loop's bookkeeping (.claude/CLAUDE.md); its header lists the commands
-stack.mjs       the work stack: small sequential stack layers in the one tree the dev server serves, a queue and a folder per stack layer in docs/loops/stack/; its header lists the commands
+stack.mjs       the work stack: small sequential stack layers in the one tree the dev server serves, a queue and a folder per stack layer in docs/loops/stack/; `done` gates several at once, `test` and `snapshot` run one alone; its header lists the commands
 board.mjs       the run board's rows derived from the records (lane logs, the stack's queue, the register), never git or the clock; `diff --out <dir>` writes the rows behind `docs/loops/board.synced.json`, `synced` records them as written
 ```
 

@@ -780,7 +780,7 @@ function blockProblems({ c, ids, own, base, all, tokenNames = allTokens }) {
   const names = pub.map((p) => p.name), listed = (c.properties ?? []).map((p) => p.name);
   if (!same(names, listed)) problems.push(`properties: ${diff(names, listed)} (first: the block; second: the manifest)`);
   else if (names.join() !== listed.join()) problems.push(`properties are in a different order from the block: ${names.join(', ')} (the block's order is the manifest's)`);
-  for (const p of c.properties ?? []) { const line = pub.find((q) => q.name === p.name); if (line && line.fallback !== squash(p.default)) problems.push(`${p.name} falls back to ${line.fallback} in the block, the manifest default is ${p.default}`); }
+  for (const p of c.properties ?? []) { const line = pub.find((q) => q.name === p.name); if (line && line.fallback !== squash(p.default)) problems.push(`${p.name} falls back to ${line.fallback} in the block, the manifest default is ${p.default} (npm run fix:manifests rewrites the manifest to the block)`); }
   return [...new Set(problems)];
 }
 
