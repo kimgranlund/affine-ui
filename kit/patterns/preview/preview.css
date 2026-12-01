@@ -27,14 +27,15 @@
     --_pattern-preview-caption-note-line-height: var(--pattern-preview-caption-note-line-height, var(--line-label, calc(22em / 14)));
     --_pattern-preview-shadow: var(--pattern-preview-shadow, var(--relief-floating-shadow, none));
     --_pattern-preview-filter: var(--pattern-preview-filter, var(--relief-floating-filter, none));
+    --_pattern-preview-rim: var(--pattern-preview-rim, linear-gradient(to bottom right, var(--relief-floating-lit) calc(50% - var(--relief-floating-blend) * var(--_pattern-preview-radius)), var(--relief-floating-shade) calc(50% + var(--relief-floating-blend) * var(--_pattern-preview-radius))) border-box border-area no-repeat,);
   }
   /* Its fills, for what sits on it (D80): the dialog level's rung, over-2, and the rungs one up and one down. */
   div.preview { --fill: var(--color-over-2); --fill-up: var(--color-over-2); --fill-down: var(--color-over-1); }
   /* In flow it stands one gap under what it belongs to, and scrolls inside itself past its cap, as the popover does. */
   div.preview { box-sizing: border-box; width: var(--_pattern-preview-width); max-width: var(--_pattern-preview-max-width);
     margin: var(--_pattern-preview-gap) 0 0; max-height: var(--_pattern-preview-max-height); overflow: auto;
-    padding: var(--_pattern-preview-padding); border: var(--_pattern-preview-border-width) solid var(--_pattern-preview-border-color);
-    border-radius: var(--_pattern-preview-radius); background: var(--_pattern-preview-bg); color: var(--_pattern-preview-fg); box-shadow: var(--_pattern-preview-shadow); backdrop-filter: var(--_pattern-preview-filter); }
+    padding: var(--_pattern-preview-padding); border: var(--_pattern-preview-border-width) solid; border-color: var(--_pattern-preview-border-color);
+    border-radius: var(--_pattern-preview-radius); background: var(--_pattern-preview-rim,) var(--_pattern-preview-bg); color: var(--_pattern-preview-fg); box-shadow: var(--_pattern-preview-shadow); backdrop-filter: var(--_pattern-preview-filter); }
   /* With a caption or a card part (block-index's stage fills it so) the preview is a bare group: the caption over the card, one gap apart, and the card takes
      the look (the edge, the radius, the ground, the padding). The caption adds nothing to the group's width (contain: inline-size): the group is as wide as
      the card's content wants, and the caption wraps inside it. Its first line (a row's sentence) is muted at the text's size, the others (a status, a value) muted at the label size. */
@@ -42,8 +43,8 @@
   div.preview > [data-part="caption"] { contain: inline-size; min-width: 0; color: var(--_pattern-preview-caption-fg); }
   div.preview > [data-part="caption"] > * { margin: 0; }
   div.preview > [data-part="caption"] > * + * { color: var(--_pattern-preview-caption-note-fg); font-size: var(--_pattern-preview-caption-note-font-size); line-height: var(--_pattern-preview-caption-note-line-height); }
-  div.preview > [data-part="card"] { box-sizing: border-box; min-width: 0; padding: var(--_pattern-preview-padding); border: var(--_pattern-preview-border-width) solid var(--_pattern-preview-border-color);
-    border-radius: var(--_pattern-preview-radius); background: var(--_pattern-preview-bg); color: var(--_pattern-preview-fg); }
+  div.preview > [data-part="card"] { box-sizing: border-box; min-width: 0; padding: var(--_pattern-preview-padding); border: var(--_pattern-preview-border-width) solid; border-color: var(--_pattern-preview-border-color);
+    border-radius: var(--_pattern-preview-radius); background: var(--_pattern-preview-rim,) var(--_pattern-preview-bg); color: var(--_pattern-preview-fg); }
   /* A popover: closed, not drawn; open, beside its anchor, else under or over it. Placed by anchor() insets alone, never position-area: an area reaches as far
      as its anchor, past the viewport where a table scrolls sideways, and WebKit misplaces a fallback that sets position-area to none. No inset or margin is auto. */
   div.preview[popover]:not(:popover-open) { display: none !important; }

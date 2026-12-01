@@ -21,7 +21,7 @@ export default definePattern({
     { part: "description", by: "author", what: "Inside the content: a p marked data-part=\"description\", under the title. Optional." },
     { part: "actions", by: "author", what: "A div marked data-part=\"actions\", last, holding ui-button elements in a row. Optional." },
   ],
-  tokens: ["--margin", "--border", "--text-edge", "--gutter", "--control-radius", "--text-label", "--line-label", "--row-gap", "--line-body", "--relief-lifted-ground", "--relief-lifted-edge", "--relief-lifted-shadow", "--relief-lifted-filter"],
+  tokens: ["--margin", "--border", "--text-edge", "--gutter", "--control-radius", "--text-label", "--line-label", "--row-gap", "--line-body", "--relief-lifted-ground", "--relief-lifted-edge", "--relief-lifted-shadow", "--relief-lifted-filter", "--relief-lifted-lit", "--relief-lifted-blend", "--relief-lifted-shade"],
   colors: ["--color-line", "--color-over-1", "--color-ink", "--color-muted", "--color-over-2", "--color-mid"],
   properties: [
     { name: "--pattern-item-padding-block", default: "calc(var(--margin, 0.4375em) - var(--border, 1px))" },
@@ -40,6 +40,7 @@ export default definePattern({
     { name: "--pattern-item-actions-gap", default: "var(--row-gap, 0.875em)" },
     { name: "--pattern-item-shadow", default: "var(--relief-lifted-shadow, none)", note: "Its shadow: the lifted relief's under a material (Physical and the glass materials draw one), none under Flat." },
     { name: "--pattern-item-filter", default: "var(--relief-lifted-filter, none)", note: "Its backdrop filter: the lifted relief's under a glass material, none otherwise." },
+    { name: "--pattern-item-rim", default: "linear-gradient(to bottom right, var(--relief-lifted-lit) calc(50% - var(--relief-lifted-blend) * var(--_pattern-item-radius)), var(--relief-lifted-shade) calc(50% + var(--relief-lifted-blend) * var(--_pattern-item-radius))) border-box border-area no-repeat,", note: "The rim, a background layer with its comma, over the ground: its whole border painted as one layer under a lit material, lit along the top and left and shaded along the bottom and right (background-clip: border-area, D90); none under Flat and Outline. Where an engine has no border-area, the border's own two tones." },
   ],
   a11y: { role: null, name: "None. Put it in a list (ul or ol with li) when there are several.", keys: [] },
   example: "<div class=\"item\"><ui-icon data-part=\"media\" name=\"file\"></ui-icon><div data-part=\"content\"><span data-part=\"title\">Report.pdf</span><p data-part=\"description\">2 pages, edited today</p></div><div data-part=\"actions\"><ui-button aria-label=\"Download report\"><ui-icon name=\"download\"></ui-icon></ui-button></div></div>",

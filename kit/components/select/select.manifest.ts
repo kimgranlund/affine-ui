@@ -53,7 +53,7 @@ export default defineComponent({
   ],
   provides: ["SelectContext"],
   consumes: [],
-  tokens: ["--border", "--control-height", "--control-radius", "--corner-style", "--icon-sm", "--inset", "--margin", "--popup-cap", "--popup-step", "--relief-flush-ground", "--relief-flush-edge", "--relief-flush-shadow", "--relief-floating-ground", "--relief-floating-edge", "--relief-floating-shadow", "--relief-floating-filter"],
+  tokens: ["--border", "--control-height", "--control-radius", "--corner-style", "--icon-sm", "--inset", "--margin", "--popup-cap", "--popup-step", "--relief-flush-ground", "--relief-flush-edge", "--relief-flush-shadow", "--relief-floating-ground", "--relief-floating-edge", "--relief-floating-shadow", "--relief-floating-filter", "--relief-floating-lit", "--relief-floating-blend", "--relief-floating-shade"],
   colors: ["--color-critical", "--color-edge", "--color-edge-hover", "--color-ink", "--color-muted", "--color-mid", "--color-press", "--color-over-2", "--color-over-1"],
   properties: [
     { name: "--select-height", default: "var(--control-height, 2.375em)", note: "The box's height." },
@@ -87,6 +87,7 @@ export default defineComponent({
     { name: "--select-shadow", default: "var(--relief-flush-shadow, none)", note: "Its shadow: the flush relief's under a material (Physical and the glass materials draw one), none under Flat." },
     { name: "--select-list-shadow", default: "var(--relief-floating-shadow, none)", note: "Its shadow: the floating relief's under a material (Physical and the glass materials draw one), none under Flat." },
     { name: "--select-list-filter", default: "var(--relief-floating-filter, none)", note: "Its backdrop filter: the floating relief's under a glass material, none otherwise." },
+    { name: "--select-list-rim", default: "linear-gradient(to bottom right, var(--relief-floating-lit) calc(50% - var(--relief-floating-blend) * var(--_select-list-radius)), var(--relief-floating-shade) calc(50% + var(--relief-floating-blend) * var(--_select-list-radius))) border-box border-area no-repeat,", note: "The rim, a background layer with its comma, over the ground: its whole border painted as one layer under a lit material, lit along the top and left and shaded along the bottom and right (background-clip: border-area, D90); none under Flat and Outline. Where an engine has no border-area, the border's own two tones." },
   ],
   a11y: { role: "combobox (on the element, with a tab stop, aria-haspopup, aria-expanded, aria-controls, aria-required and aria-activedescendant); the list is a listbox named from the select's own name", name: "A ui-field around it, a label for its id, or aria-label on the element.", keys: KEYS,
     apgPattern: { name: "Select-only combobox", url: "https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-select-only/" },

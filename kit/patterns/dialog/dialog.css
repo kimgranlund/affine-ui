@@ -20,13 +20,14 @@
     --_pattern-dialog-inset: var(--pattern-dialog-inset, var(--page-margin, 2.375em));
     --_pattern-dialog-shadow: var(--pattern-dialog-shadow, var(--relief-floating-shadow, none));
     --_pattern-dialog-filter: var(--pattern-dialog-filter, var(--relief-floating-filter, none));
+    --_pattern-dialog-rim: var(--pattern-dialog-rim, linear-gradient(to bottom right, var(--relief-floating-lit) calc(50% - var(--relief-floating-blend) * var(--_pattern-dialog-radius)), var(--relief-floating-shade) calc(50% + var(--relief-floating-blend) * var(--_pattern-dialog-radius))) border-box border-area no-repeat,);
   }
   /* Its fills, for what sits on it (D80): the dialog level's rung, over-2, and the rungs one up and one down. */
   dialog.dialog { --fill: var(--color-over-2); --fill-up: var(--color-over-2); --fill-down: var(--color-over-1); }
   dialog.dialog { box-sizing: border-box; min-width: 0; overflow: auto;
     max-width: calc(100% - 2 * var(--_pattern-dialog-inset)); max-height: calc(100% - 2 * var(--_pattern-dialog-inset));
-    padding: var(--_pattern-dialog-padding); border: var(--_pattern-dialog-border-width) solid var(--_pattern-dialog-border-color);
-    border-radius: var(--_pattern-dialog-radius); background: var(--_pattern-dialog-bg); color: var(--_pattern-dialog-fg); box-shadow: var(--_pattern-dialog-shadow); backdrop-filter: var(--_pattern-dialog-filter); }
+    padding: var(--_pattern-dialog-padding); border: var(--_pattern-dialog-border-width) solid; border-color: var(--_pattern-dialog-border-color);
+    border-radius: var(--_pattern-dialog-radius); background: var(--_pattern-dialog-rim,) var(--_pattern-dialog-bg); color: var(--_pattern-dialog-fg); box-shadow: var(--_pattern-dialog-shadow); backdrop-filter: var(--_pattern-dialog-filter); }
   dialog.dialog[open] { display: flex; flex-direction: column; gap: var(--_pattern-dialog-gap); }
   dialog.dialog[hidden], dialog.dialog > [hidden], dialog.dialog > [data-part="head"] > [hidden],
   dialog.dialog > [data-part="head"]:has(> [hidden]):not(:has(> :not([hidden]))) { display: none !important; }

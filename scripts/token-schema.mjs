@@ -599,18 +599,20 @@ export function elevationProblems({ raw, built, casts }) {
 }
 
 /** The aspects a relief role names, in the order a manifest lists them. */
-export const RELIEF_ASPECTS = ['ground', 'edge', 'shadow', 'filter'];
+export const RELIEF_ASPECTS = ['ground', 'face', 'face-dark', 'edge', 'lit', 'shade', 'blend', 'solid-edge', 'solid-lit', 'solid-shade', 'solid-shadow', 'shadow', 'filter'];
 /**
  * Materials (L-062, D77, D80): `css` is tokens/materials/materials.css, `group` its manifest, `schema` { RELIEFS, MATERIALS } from tokens/manifest.ts.
  * Every relief role is `--relief-<relief>-<aspect>`, a relief of RELIEFS and an aspect of RELIEF_ASPECTS, `initial` on the root (unset: a surface's own value). After the `/* rules *\/` comment
  * each material of MATERIALS has exactly one block `@scope ([data-material="<id>"]) to ([data-material])` holding one rule on `:scope, .scope, ui-tier`, which sets every relief role once and
- * nothing else (no rung, no fill, no length, no property a box is laid out by), and Flat sets each to initial. Nothing else follows the comment. Returns problems.
+ * nothing else (no rung, no fill, no length, no property a box is laid out by), and Flat sets each to initial. Then one block for an engine with no border-area (L-118, D90): the lit materials'
+ * edges in two tones, lit shade shade lit, and no blend. A material sets a relief's lit, shade and blend or none of them; with them its edge is transparent and no shadow of it (nor the well of a
+ * flush part) is a line inside the edge, an inset layer with no blur: the rim is the one stroke. Nothing else follows the comment. Returns problems.
  */
 export function materialProblems(css, group, { RELIEFS, MATERIALS }) {
   const out = [];
   const roles = group.constants.filter((c) => c.name.startsWith('--relief-'));
   for (const c of roles) {
-    const m = /^--relief-([a-z]+)-([a-z]+)$/.exec(c.name);
+    const m = /^--relief-([a-z]+)-([a-z]+(?:-[a-z]+)?)$/.exec(c.name);
     if (!m || !RELIEFS.includes(m[1]) || !RELIEF_ASPECTS.includes(m[2])) out.push(`${c.name}: a relief role is --relief-<relief>-<aspect>, a relief of ${RELIEFS.join(', ')} and an aspect of ${RELIEF_ASPECTS.join(', ')}`);
     if (c.default !== 'initial') out.push(`${c.name} is ${c.default} on the root: a relief role is initial there, so a surface keeps its own value with no material (Flat)`);
   }
@@ -618,7 +620,16 @@ export function materialProblems(css, group, { RELIEFS, MATERIALS }) {
   const at = css.indexOf('\n/* rules */\n');
   if (at < 0) return [...out, 'materials.css has no `/* rules */` comment before its material scopes'];
   let rest = stripComments(css.slice(at + 13));
-  const seen = [];
+  const seen = [], lit = new Map();
+  // The two-tone block, for an engine with no border-area, taken out before the materials' own scopes are read.
+  const two = [...rest.matchAll(/@supports\s+not\s+\(\s*background-clip\s*:\s*border-area\s*\)\s*\{\s*@scope\s*\(([^)]*)\)\s*to\s*\(([^)]*)\)\s*\{\s*([^{}]*?)\s*\{([^{}]*)\}\s*\}\s*\}/g)];
+  for (const t of two) rest = rest.replace(t[0], '');
+  /** A shadow's layers that draw a line: inset, with no blur. */
+  const linesIn = (v) => {
+    const out2 = []; let depth = 0, cur = '';
+    for (const ch of `${v},`) { if (ch === '(') depth++; if (ch === ')') depth--; if (ch === ',' && !depth) { out2.push(cur.trim()); cur = ''; } else cur += ch; }
+    return out2.filter((l) => { if (!/^inset\s/.test(l)) return false; const parts = []; let d = 0, c = ''; for (const ch of `${l} `) { if (ch === '(') d++; if (ch === ')') d--; if (/\s/.test(ch) && !d) { if (c) parts.push(c); c = ''; } else c += ch; } const lengths = parts.slice(1).filter((x) => /^(-?[\d.]|calc\(|var\(--(border|margin)\b)/.test(x)); return !lengths[2] || lengths[2] === '0'; });
+  };
   const re = /@scope\s*\(([^)]*)\)\s*to\s*\(([^)]*)\)\s*\{\s*([^{}]*?)\s*\{([^{}]*)\}\s*\}/g;
   let m;
   while ((m = re.exec(rest))) {
@@ -634,11 +645,30 @@ export function materialProblems(css, group, { RELIEFS, MATERIALS }) {
       if (!roles.some((r) => r.name === p)) out.push(`${id} sets ${p}: a material sets relief roles only, never a rung, a fill, a length or a property a box is laid out by (D80)`);
       else if (id === 'flat' && v !== 'initial') out.push(`flat sets ${p} to ${v}: Flat leaves every relief role unset (initial), so each surface draws its own`);
     }
+    const d = Object.fromEntries(decls), on = (x) => d[x] !== undefined && d[x] !== 'initial';
+    for (const rel of RELIEFS) for (const s of ['', 'solid-']) {
+      const names = [`--relief-${rel}-${s}lit`, `--relief-${rel}-${s}shade`, `--relief-${rel}-blend`];
+      if (!roles.some((r) => r.name === names[0])) continue;
+      const set = names.filter(on).length;
+      if (set && set !== 3) out.push(`${id} sets ${names.filter(on).join(', ')} and not the rest of ${names.join(', ')}: a rim needs all three`);
+      if (set === 3) { lit.set(id, [...(lit.get(id) ?? []), `--relief-${rel}-${s}`]); if (d[`--relief-${rel}-${s}edge`] !== 'transparent') out.push(`${id}: --relief-${rel}-${s}edge is ${d[`--relief-${rel}-${s}edge`]}, not transparent: its rim is the border`); }
+    }
+    if (lit.has(id)) for (const rel of ['lifted', 'flush', 'floating']) for (const n of [`--relief-${rel}-shadow`, `--relief-${rel}-solid-shadow`]) for (const l of linesIn(d[n] ?? '')) out.push(`${id}: ${n} draws a line inside the edge (${l.slice(0, 80)}): the border is the one stroke (D90)`);
     for (const r of roles) { const n = decls.filter(([p]) => p === r.name).length; if (n !== 1) out.push(`${id} sets ${r.name} ${n} times, not once: each material sets every relief role, a value or initial, so a nested region does not inherit its host's`); }
     rest = rest.slice(0, m.index) + ' '.repeat(m[0].length) + rest.slice(m.index + m[0].length);
     re.lastIndex = m.index + m[0].length;
   }
   for (const id of MATERIALS) if (!seen.includes(id)) out.push(`${id} has no scope in materials.css`);
+  if (lit.size && two.length !== 1) out.push(`materials.css holds ${two.length} blocks \`@supports not (background-clip: border-area)\`, not one: an engine without border-area draws each rim as a two-tone border`);
+  for (const t of two) {
+    const ids = [...t[1].matchAll(/\[data-material="([^"]+)"\]/g)].map((x) => x[1]);
+    if (ids.join() !== [...lit.keys()].join()) out.push(`the two-tone block is on ${ids.join(', ')}, not on the materials with a rim, ${[...lit.keys()].join(', ')}`);
+    if (t[2].trim() !== '[data-material]' || t[3].replace(/\s+/g, ' ').trim() !== ':scope, .scope, ui-tier') out.push('the two-tone block is not a scope that ends at ([data-material]) on `:scope, .scope, ui-tier`, as a material is');
+    const got = Object.fromEntries([...t[4].matchAll(/([^:;\s][^:;]*?)\s*:\s*([^;]+);?/g)].map((x) => [x[1].trim(), x[2].trim()]));
+    const want = {};
+    for (const stems of lit.values()) for (const s of stems) { want[`${s}edge`] = `var(${s}lit) var(${s}shade) var(${s}shade) var(${s}lit)`; want[`${s.replace('-solid-', '-')}blend`] = 'initial'; }
+    for (const k of new Set([...Object.keys(want), ...Object.keys(got)])) if (got[k] !== want[k]) out.push(`the two-tone block: ${k} is ${got[k] ?? 'unset'}, not ${want[k] ?? 'for this block to set'}`);
+  }
   if (rest.trim()) out.push(`materials.css holds something after its rules comment that is not a material scope: ${rest.trim().slice(0, 60)}`);
   return out;
 }

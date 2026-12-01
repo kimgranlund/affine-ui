@@ -26,12 +26,13 @@
     --_pattern-alert-information-fg: var(--pattern-alert-information-fg, var(--color-information, steelblue));
     --_pattern-alert-shadow: var(--pattern-alert-shadow, var(--relief-lifted-shadow, none));
     --_pattern-alert-filter: var(--pattern-alert-filter, var(--relief-lifted-filter, none));
+    --_pattern-alert-rim: var(--pattern-alert-rim, linear-gradient(to bottom right, var(--relief-lifted-lit) calc(50% - var(--relief-lifted-blend) * var(--_pattern-alert-radius)), var(--relief-lifted-shade) calc(50% + var(--relief-lifted-blend) * var(--_pattern-alert-radius))) border-box border-area no-repeat,);
   }
   /* Its fills, for what sits on it (D80): the surface level's rung, over-1, and the rungs one up and one down. */
   div.alert { --fill: var(--color-over-1); --fill-up: var(--color-over-2); --fill-down: var(--color-mid); }
   div.alert { box-sizing: border-box; display: flex; align-items: flex-start; column-gap: var(--_pattern-alert-gap); min-width: 0;
-    padding: var(--_pattern-alert-padding); border: var(--_pattern-alert-border-width) solid var(--_pattern-alert-border-color);
-    border-radius: var(--_pattern-alert-radius); background: var(--_pattern-alert-bg); color: var(--_pattern-alert-fg); box-shadow: var(--_pattern-alert-shadow); backdrop-filter: var(--_pattern-alert-filter); }
+    padding: var(--_pattern-alert-padding); border: var(--_pattern-alert-border-width) solid; border-color: var(--_pattern-alert-border-color);
+    border-radius: var(--_pattern-alert-radius); background: var(--_pattern-alert-rim,) var(--_pattern-alert-bg); color: var(--_pattern-alert-fg); box-shadow: var(--_pattern-alert-shadow); backdrop-filter: var(--_pattern-alert-filter); }
   div.alert[hidden] { display: none !important; }
   /* The icon is twice the small icon (2F: 1.5 to 2 times the md icon from 10px to 22px text), its glyph filling its box, and stands off the body by the alert's own padding (the user, 2026-11-29). */
   div.alert > [data-part="icon"] { flex: none; width: var(--_pattern-alert-icon-size); height: var(--_pattern-alert-icon-size); }

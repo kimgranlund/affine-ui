@@ -357,3 +357,23 @@ await test('ui-button: Enter in a field of the far form submits it with the outs
   eq(log['l027-nat'], want, 'native: the outside button is the default button, the submitter, its name and value in the data');
   eq([log['l027-kit'], log['l027-ui']], [want, want], 'kit: the outside ui-button\'s part is the submitter, by Enter in a native field and in a ui-input, as the native one');
 });
+
+await test('ui-button: a filled button has no visible border under Flat and with no material: the edge takes the ground, at rest, under the pointer, held, pressed and disabled, and when a page sets the ground (L-119)', async () => {
+  for (const region of ['', ' data-material="flat"']) {
+    await mount(`<div${region} style="display:flex;gap:10px"><ui-button id="p" variant="primary">Go</ui-button><ui-button id="s" variant="primary" size="sm">Go</ui-button><ui-button id="x" variant="primary" disabled>Go</ui-button><ui-button id="own" variant="primary" style="--button-primary-bg: rgb(1, 2, 3); --button-primary-hover-bg: rgb(4, 5, 6); --button-primary-press-bg: rgb(7, 8, 9)">Go</ui-button>`
+      + '<ui-button id="t" aria-pressed="true">Go</ui-button><ui-button id="pt" variant="primary" aria-pressed="true">Go</ui-button><ui-button id="q" variant="quiet" aria-pressed="true">Go</ui-button><ui-button id="d">Go</ui-button></div>');
+    const $ = (id) => stage.querySelector(`#${id}`), look = (id) => { const st = getComputedStyle($(id)); return [st.backgroundColor, st.borderTopColor, st.borderRightColor, st.borderBottomColor, st.borderLeftColor, st.borderTopWidth]; };
+    const same = (id, what) => { const [ground, ...edge] = look(id); eq(edge, [ground, ground, ground, ground, '1px'], `${region || 'no material'}: ${what}: the edge is the ground, one border wide`); };
+    for (const id of ['p', 's', 'x', 'own', 't', 'pt']) same(id, `#${id}`);
+    eq(look('own')[0], 'rgb(1, 2, 3)', 'a page\'s ground is the edge\'s too');
+    eq([look('q')[1], look('d')[1]], [color('var(--color-ink)'), color('var(--color-edge)')], 'a quiet toggle that is on keeps its ink edge and a default button its own: neither is filled');
+    for (const [id, hover, press] of [['p', color('var(--color-accent-hover)'), color('var(--color-accent-hover)')], ['own', 'rgb(4, 5, 6)', 'rgb(7, 8, 9)']]) {
+      const b = $(id).getBoundingClientRect(), c = [b.left + b.width / 2, b.top + b.height / 2];
+      await window.drive([{ move: c }]);
+      eq([$(id).matches(':hover'), look(id)[0]], [true, hover], `#${id} under the pointer`); same(id, `#${id} under the pointer`);
+      await window.drive([{ down: c }]);
+      eq([$(id).matches(':active'), look(id)[0]], [true, press], `#${id} held`); same(id, `#${id} held`);
+      await window.drive([{ up: c }, { move: [0, 0] }]);
+    }
+  }
+});

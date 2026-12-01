@@ -42,8 +42,9 @@ export const prototypes: Prototype[] = [
     id: 'painted-borders',
     name: 'Painted borders',
     summary: 'A surface\'s border painted by a gradient through background-clip: border-area, lit from the top left, instead of a clear border with an inset ring, beside today\'s kit under each material.',
-    status: 'trial',
-    date: '2026-11-30',
+    status: 'promoted',
+    became: 'kit/components/button',
+    date: '2026-12-01',
   },
 ];
 

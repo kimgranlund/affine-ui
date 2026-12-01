@@ -14,7 +14,7 @@ export default {
       { formula: 'nested r − M · control r · surface H / 2 · dialog H / 2 + M' },
       { p: 'Tier. It multiplies the space around content and steps the text size up. It acts in full at the page and between sections, at half strength inside a surface, and not at all inside a group or a control. The Three tiers story shows it.' },
       { p: 'Relief and material. Relief says how a surface sits: lifted, flush, recessed or floating. A material, set by `data-material` on a root or a scope, says what each relief is made of; the nearest one wins. A material changes paint only, never a rung or a length.' },
-      { figure: 'A part keeps its own rung wherever it sits. A control in a card looks as it does on the page.' },
+      { figure: 'A part keeps its own rung wherever it sits. Under Physical and glass, a default button takes the rung above what it sits on.' },
     ] },
     { id: 'groups', label: 'Five groups', blocks: [
       { lede: 'The kit\'s elements fall into five groups by what they do in a page. The groups are this story\'s. A manifest names `kinds` and says what each of its parts accepts.' },

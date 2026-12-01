@@ -198,12 +198,19 @@ for (const g of groups) {
     ['a material that moves a fill', materialProblems(add('outline', '--fill: var(--color-over-2);'), mg, schema), 'outline sets --fill'],
     ['a material that repaints a rung', materialProblems(add('frosted-glass', '--color-over-1: white;'), mg, schema), 'frosted-glass sets --color-over-1'],
     ['flat with a value', materialProblems(raw.replace(head('flat') + '    --relief-lifted-ground: initial;', head('flat') + '    --relief-lifted-ground: red;'), mg, schema), 'flat sets --relief-lifted-ground to red'],
-    ['a material that leaves a role to its host', materialProblems(raw.replace(/    --relief-floating-filter: initial;\n  \}\n\}\s*$/, '  }\n}\n'), mg, schema), 'outline sets --relief-floating-filter 0 times'],
+    ['a material that leaves a role to its host', materialProblems(raw.replace(/    --relief-floating-filter: initial;\n(  \}\n\}\n\/\* Where an engine)/, '$1'), mg, schema), 'outline sets --relief-floating-filter 0 times'],
     ['a scope that does not stop at a nested material', materialProblems(raw.replace('[data-material="frosted-glass"]) to ([data-material])', '[data-material="frosted-glass"]) to (.x)'), mg, schema), 'frosted-glass: its scope ends at .x'],
     ['a scope on its region only', materialProblems(raw.replace(head('liquid-glass'), head('liquid-glass', ':scope')), mg, schema), 'liquid-glass: its rule is on :scope'],
-    ['a material gone', materialProblems(raw.replace(/@scope \(\[data-material="outline"\][\s\S]*$/, ''), mg, schema), 'outline has no scope'],
-    ['a material commented out', materialProblems(raw.replace(/(@scope \(\[data-material="outline"\][\s\S]*)$/, '/* $1 */'), mg, schema), 'outline has no scope'],
+    ['a material gone', materialProblems(raw.replace(/@scope \(\[data-material="outline"\][\s\S]*?(?=\/\* Where an engine)/, ''), mg, schema), 'outline has no scope'],
+    ['a material commented out', materialProblems(raw.replace(/(@scope \(\[data-material="outline"\][\s\S]*?)(?=\/\* Where an engine)/, '/* $1 */'), mg, schema), 'outline has no scope'],
     ['a material named off the list', materialProblems(raw.replace('[data-material="liquid-glass"]', '[data-material="glass"]'), mg, schema), 'names one of'],
+    ['a line inside a lit material\'s edge', materialProblems(raw.replace(/(\[data-material="physical"\][\s\S]*?--relief-lifted-shadow: )/, '$1inset 0 var(--border, 1px) 0 var(--paint-bevel-top), '), mg, schema), 'physical: --relief-lifted-shadow draws a line'],
+    ['a ring inside a flush edge', materialProblems(raw.replace(/(\[data-material="liquid-glass"\][\s\S]*?--relief-flush-shadow: )/, '$1inset 0 0 0 calc(var(--border, 1px) / 2) var(--paint-recess-ring), '), mg, schema), 'liquid-glass: --relief-flush-shadow draws a line'],
+    ['a rim under an edge that is drawn', materialProblems(raw.replace(/(\[data-material="frosted-glass"\][\s\S]*?--relief-floating-edge: )transparent/, '$1var(--color-edge)'), mg, schema), 'frosted-glass: --relief-floating-edge is'],
+    ['a rim with no shade', materialProblems(raw.replace(/(\[data-material="physical"\][\s\S]*?--relief-lifted-shade: )[^;]+/, '$1initial'), mg, schema), 'a rim needs all three'],
+    ['no two-tone border', materialProblems(raw.replace(/@supports not [\s\S]*$/, ''), mg, schema), 'holds 0 blocks'],
+    ['a two-tone border the wrong way round', materialProblems(raw.replace('--relief-floating-edge: var(--relief-floating-lit) var(--relief-floating-shade) var(--relief-floating-shade) var(--relief-floating-lit)', '--relief-floating-edge: var(--relief-floating-shade) var(--relief-floating-lit) var(--relief-floating-lit) var(--relief-floating-shade)'), mg, schema), 'the two-tone block: --relief-floating-edge'],
+    ['a two-tone border on fewer materials', materialProblems(raw.replace('@scope ([data-material="physical"], ', '@scope ('), mg, schema), 'the two-tone block is on'],
     ['a relief off the list', materialProblems(raw, withRole('--relief-raised-ground', 'initial'), schema), '--relief-raised-ground: a relief role is'],
     ['a relief role set on the root', materialProblems(raw, { ...mg, constants: mg.constants.map((c) => (c.name === '--relief-lifted-shadow' ? { ...c, default: 'none' } : c)) }, schema), '--relief-lifted-shadow is none on the root'],
   ];
@@ -665,9 +672,13 @@ const constantDefault = new Map(groups.flatMap((g) => g.constants.map((c) => [c.
 const isTokenRead = (name) => allTokens.has(name) || name === '--font-mono';
 /** What is wrong with the fallback of one token read, or null: a colour's is its note in the colour manifest, the focus ring's its default with named colours, a constant's its manifest default. */
 function fallbackProblem(v) {
+  // a rim's stops (L-118) and a lifted part's face (L-110): read bare, so that with no material the rim's private name is unset and the surface has no such layer
+  if (v.fallback === null && /^--relief-[a-z]+-((solid-)?(lit|shade|blend)|face(-dark)?)$/.test(v.name)) return null;
   if (v.fallback === null) return `${v.text} has no fallback`;
   if (v.name.startsWith('--color-')) return v.fallback !== fallbackOf[v.name] ? `${v.name} falls back to ${v.fallback}, the colour manifest's note says ${fallbackOf[v.name]}` : null;
   if (v.name === '--focus-ring') return v.fallback !== fallbackOf[v.name] ? `--focus-ring falls back to ${v.fallback}, the colour manifest's note says ${fallbackOf[v.name]}` : null;
+  // a fill (L-110) falls back to its page's role, itself with its named colour: var(--color-over-1, white), so it draws with no token file too
+  if (FILLS.includes(v.name)) { const role = /^var\((--color-[\w-]+)\)$/.exec(squash(constantDefault.get(v.name) ?? ''))?.[1]; const want = `var(${role}, ${fallbackOf[role]})`; return v.fallback === want ? null : `${v.name} falls back to ${v.fallback}, not ${want}`; }
   // a relief role (tokens/materials, L-062) is unset on the root (`initial`): a surface's fallback behind it is the surface's own value, not the token's
   if (constantDefault.has(v.name) && !v.name.startsWith('--font-') && constantDefault.get(v.name) !== 'initial' && v.fallback !== squash(constantDefault.get(v.name))) return `${v.name} falls back to ${v.fallback}, the manifest default is ${constantDefault.get(v.name)}`;
   return null;
@@ -1225,7 +1236,7 @@ async function linkPages(fs) {
       const decls = new Map(rule.flatMap((r) => r.decls));
       if (!rule.length) { out.push(`${sf.file}: no rule \`${sf.selector}\`: the surface's own rule paints it and sets its fills`); continue; }
       const ground = decls.get('background') ?? decls.get('background-color');
-      if (ground !== `var(${sf.bg})`) out.push(`${sf.selector}: its ground is ${ground ?? 'unset'}, not var(${sf.bg})`);
+      if (ground !== `var(${sf.bg})` && ground !== `var(${sf.bg.replace(/-bg$/, '-rim')},) var(${sf.bg})`) out.push(`${sf.selector}: its ground is ${ground ?? 'unset'}, not var(${sf.bg}), alone or under its rim`);
       const rung = roleOf(text, sf.bg);
       if (rung !== `--color-${tie.rung}`) out.push(`${sf.selector}: ${sf.bg} defaults to ${rung ?? 'no role'}; the ${sf.level} level paints --color-${tie.rung}`);
       if (sf.edge) {
@@ -1247,7 +1258,7 @@ async function linkPages(fs) {
     ['a dialog bordered by a line', swap('kit/patterns/dialog/dialog.css', 'var(--pattern-dialog-border-color, var(--relief-floating-edge, var(--color-edge, lightgray)))', 'var(--pattern-dialog-border-color, var(--relief-floating-edge, var(--color-line, gainsboro)))'), 'dialog.dialog: --_pattern-dialog-border-color defaults to --color-line; the dialog level\'s edge is --color-edge'],
     ['a menu without its fills', swap('kit/components/menu/menu.css', /--fill-up:[^;]+;/, ''), 'ui-menu: --fill-up is unset'],
     ['a card whose fill-down is the page\'s', swap('kit/components/card/card.css', '--fill-down: var(--color-mid);', '--fill-down: var(--color-under-1);'), 'ui-card: --fill-down is var(--color-under-1), the surface level\'s is var(--color-mid)'],
-    ['the sidebar painting a literal', swap('kit/shells/app/components/sidebar/sidebar.css', 'background: var(--_shell-app-sidebar-bg)', 'background: white'), 'shell-app-sidebar: its ground is white'],
+    ['the sidebar painting a literal', swap('kit/shells/app/components/sidebar/sidebar.css', 'background: var(--_shell-app-sidebar-rim,) var(--_shell-app-sidebar-bg)', 'background: white'), 'shell-app-sidebar: its ground is white'],
     ['a surface whose rule is gone', swap('kit/patterns/item/item.css', /div\.item \{/g, 'div.items {'), 'no rule `div.item`'],
   ];
   const missed = cases.filter(([, textOf, want]) => !tieProblems(textOf).some((x) => x.includes(want))).map(([what, textOf]) => `${what}: ${tieProblems(textOf).slice(0, 2).join('; ') || 'nothing'}`);
@@ -1321,7 +1332,13 @@ const RELIEF_SURFACES = [
       const text = stripComments(raw);
       if (!schema.RELIEFS.includes(sf.relief)) { out.push(`${sf.bg}: relief ${sf.relief} is not one of ${schema.RELIEFS.join(', ')}`); continue; }
       for (const [priv, aspect] of [[sf.bg, 'ground'], ...(sf.edge ? [[sf.edge, 'edge']] : [])]) {
-        const got = firstIn(text, priv);
+        let got = firstIn(text, priv);
+        // A lifted part that is no surface takes the rung above its host first (L-110): its up ground over --fill-up, then the relief's ground.
+        if (aspect === 'ground' && got === priv.replace(/-bg$/, '-up-bg')) {
+          const up = lineOf(text, got) ?? '';
+          if (SURFACES.some((x) => x.bg === priv) || sf.relief !== 'lifted' || !/color-mix\(in oklab, var\(--fill-up, .*\) var\(--relief-lifted-face\), transparent\), color-mix\(in oklab, var\(--fill-up, .*\) var\(--relief-lifted-face-dark\), transparent\)/.test(up)) out.push(`${sf.file}: ${got} is not a lifted part's share of its host's --fill-up, in light and in dark`);
+          got = new RegExp(`${priv}\\s*:\\s*var\\(\\s*--[\\w-]+\\s*,\\s*var\\(\\s*${got}\\s*,\\s*var\\(\\s*(--[\\w-]+)`).exec(text)?.[1] ?? null;
+        }
         if (got !== `--relief-${sf.relief}-${aspect}`) out.push(`${sf.file}: ${priv} reads ${got ?? 'nothing'} behind its public name, not --relief-${sf.relief}-${aspect}, then its own value`);
       }
       const own = [['shadow', 'box-shadow'], ...(['lifted', 'floating'].includes(sf.relief) ? [['filter', 'backdrop-filter']] : [])];
@@ -1334,6 +1351,21 @@ const RELIEF_SURFACES = [
         if (!rule.decls.some(([k, v]) => k === prop && v === `var(${priv})`)) out.push(`${sf.file}: \`${rule.selector}\` paints the ground and draws no ${prop}: var(${priv})`);
       }
     }
+    // The rim (L-118, D90): a lifted or floating surface with a border has one, its relief's stops in the border's area over the ground, and no rule of the surface's own state or variant drops it with a shorthand.
+    for (const sf of RELIEF_SURFACES) {
+      const raw = textOf(sf.file);
+      if (raw == null || !sf.edge || !['lifted', 'floating'].includes(sf.relief)) continue;
+      const text = stripComments(raw), rim = sf.bg.replace(/-bg$/, '-rim'), line = lineOf(text, rim) ?? 'not declared', R = `--relief-${sf.relief}`;
+      if (!line.startsWith(`var(${rim.replace(/^--_/, '--')}, linear-gradient(to bottom right, var(${R}-lit) `) || !line.includes(`, var(${R}-shade) `) || !line.endsWith(') border-box border-area no-repeat,)')) out.push(`${sf.file}: ${rim} is ${line.slice(0, 120)}, not a layer of var(${R}-lit) and var(${R}-shade) in border-area`);
+      const rules = cssRules(text), own = rules.find((r) => r.decls.some(([k, v]) => /^background(-color)?$/.test(k) && v.includes(`var(${sf.bg})`)));
+      if (own && !own.decls.some(([k, v]) => k === 'background' && v === `var(${rim},) var(${sf.bg})`)) out.push(`${sf.file}: \`${own.selector}\` paints its ground with no rim, not background: var(${rim},) var(${sf.bg})`);
+      // the surface's own selector with a state or a variant on it and no combinator after, read past nested parentheses
+      const outer = (sel) => { let d = 0, out2 = ''; for (const ch of sel) { if (ch === ')' || ch === ']') d--; if (!d) out2 += ch; if (ch === '(' || ch === '[') d++; } return out2; };
+      const split = (sel) => { const out2 = []; let d = 0, cur = ''; for (const ch of sel) { if (ch === '(') d++; if (ch === ')') d--; if (ch === ',' && !d) { out2.push(cur); cur = ''; } else cur += ch; } return [...out2, cur].map(squash); };
+      const self = own ? squash(own.selector) : null;
+      const mine = (sel) => self !== null && sel.startsWith(self) && /^[[:]/.test(sel.slice(self.length)) && !/[\s>+~]/.test(outer(sel.slice(self.length)));
+      for (const r of rules) if (r.selector && split(r.selector).some(mine)) for (const [k, v] of r.decls) if (k === 'background' && v !== 'none' && !/var\(--_[\w-]+-rim,\)/.test(v) && !/var\(--_button-quiet-/.test(v)) out.push(`${sf.file}: \`${r.selector}\` sets background: ${v}, which drops the rim: a state sets background-color`);
+    }
     for (const [f] of texts) { const t = textOf(f); if (t != null && /data-material/i.test(f.endsWith('.css') ? stripComments(t) : t)) out.push(`${f} names a material (data-material): a component reads its relief's roles, and the page picks the material`); }
     return out;
   };
@@ -1345,6 +1377,11 @@ const RELIEF_SURFACES = [
     ['a popover that draws no shadow', swap('kit/components/popover/popover.css', ' box-shadow: var(--_popover-shadow);', ''), 'draws no box-shadow: var(--_popover-shadow)'],
     ['a dialog whose filter is not the relief\'s', swap('kit/patterns/dialog/dialog.css', 'var(--relief-floating-filter, none)', 'none'), '--_pattern-dialog-filter is var(--pattern-dialog-filter, none)'],
     ['a text box whose edge reads no relief', swap('kit/components/input/input.css', 'var(--relief-flush-edge, ', 'var(--relief-flush-x, '), '--_input-border-color reads --relief-flush-x'],
+    ['a button that stands on its own rung', swap('kit/components/button/button.css', /var\(--fill-up, var\(--color-over-1, white\)\)/g, 'var(--color-over-1, white)'), '--_button-up-bg is not a lifted part'],
+    ['a card with no rim', swap('kit/components/card/card.css', 'background: var(--_card-rim,) var(--_card-bg)', 'background: var(--_card-bg)'), 'paints its ground with no rim'],
+    ['a hover that drops the rim', swap('kit/components/button/button.css', ':hover { background-color: var(--_button-hover-bg)', ':hover { background: var(--_button-hover-bg)'), 'drops the rim'],
+    ['a popover lit by another relief', swap('kit/components/popover/popover.css', 'var(--relief-floating-lit)', 'var(--relief-lifted-lit)'), '--_popover-rim is'],
+    ['a rim over the whole ground', swap('kit/patterns/dialog/dialog.css', 'border-box border-area no-repeat', 'border-box no-repeat'), '--_pattern-dialog-rim is'],
     ['a component that names a material', swap('kit/components/button/button.css', '@layer kit {', '@layer kit {\n  [data-material="outline"] ui-button { color: red; }'), 'button.css names a material'],
     ['a component script that names one', (f) => (f === 'kit/components/card/card.js' ? `${texts.get(f)}\n// this.closest('[DATA-MATERIAL]')` : (texts.has(f) ? texts.get(f) : null)), 'card.js names a material'],
   ];
@@ -4073,7 +4110,7 @@ const exposeDrive = async (page) => {
 /** The longest the page of the reach lines may take to load, and the longest one component's measuring may take, in ms. There is no bound on the whole part: a new component adds time, not a limit. */
 const REACH_BOUND_MS = 20000;
 /** What a reach case sets on a name, chosen by the name's suffix, first match wins. A radius takes 7px, not 3px: the nested radius is 3px at every size, so 3px would change nothing. */
-const sentinel = (n) => (/-radius$/.test(n) ? '7px' : /-corner-shape$/.test(n) ? 'bevel' : /-focus-ring$/.test(n) ? '3px dotted rgb(1, 2, 3)' : /-(bg|fg|color|fill)$/.test(n) ? 'rgb(1, 2, 3)' : /-opacity$/.test(n) ? '0.5' : /-font-weight$/.test(n) ? '900' : /-text-transform$/.test(n) ? 'lowercase' : /-duration$/.test(n) ? '0.5s' : /-easing$/.test(n) ? 'linear' : /-font$/.test(n) ? 'serif' : /-shadow$/.test(n) ? '0px 0px 0px 3px rgb(1, 2, 3)' : /-filter$/.test(n) ? 'blur(3px)' : '3px');
+const sentinel = (n) => (/-radius$/.test(n) ? '7px' : /-corner-shape$/.test(n) ? 'bevel' : /-focus-ring$/.test(n) ? '3px dotted rgb(1, 2, 3)' : /-(bg|fg|color|fill)$/.test(n) ? 'rgb(1, 2, 3)' : /-opacity$/.test(n) ? '0.5' : /-font-weight$/.test(n) ? '900' : /-text-transform$/.test(n) ? 'lowercase' : /-duration$/.test(n) ? '0.5s' : /-easing$/.test(n) ? 'linear' : /-font$/.test(n) ? 'serif' : /-shadow$/.test(n) ? '0px 0px 0px 3px rgb(1, 2, 3)' : /-filter$/.test(n) ? 'blur(3px)' : /-rim$/.test(n) ? 'linear-gradient(rgb(1, 2, 3), rgb(1, 2, 3)) border-box,' : '3px');
 /** Closes a browser in at most 10s. A close that does not return is left behind: the check ends with process.exit, and Playwright ends the browsers it launched then. */
 /** The routes every context of the check shares: Google Fonts' stylesheet is answered empty and noted (tokens/fonts.css), its font files refused, and the icon CDN answered with one glyph, so the check stays off the network. */
 const routeOffline = async (context, fontsAsked, iconAsked) => {
@@ -4599,6 +4636,63 @@ if (!process.argv.includes('--static')) {
         if (forced) check(!rows.length, name + ': pattern-table: under forced colours each mark still paints' + (name === 'webkit' ? ' (WebKit does not emulate forced colours: it draws as normal, so this line cannot fail there)' : ''), rows.join('; ') + '. The @media (forced-colors: active) rule in kit/patterns/table/table.css must give each mark forced-color-adjust: none and background-color: currentcolor, or the mask is blanked');
         else console.log('note  ' + name + ': forced colours cannot be emulated here (WebKit has no emulation), so the table marks under forced colours are not tested');
       } finally { await tp.close().catch(() => {}); }
+    }
+    if (!only || only.has('materials')) {
+      // L-118 (D90): the rim is the border, one stroke. Read from painted pixels at 3x, each edge's midpoint (mean of five points along it) at half a border width of depth, then at 1.5 to 4.5: under each
+      // lit material, in both schemes, a card, a default button and a primary button are brighter in the middle of the top and left stroke than just inside it; an input's stroke is its own edge colour; and on no edge
+      // is there a second line within three border widths inside the stroke (a depth brighter, or darker, than the depths on both sides of it, or a bright one beside the stroke that ends at once where a falloff fades). The fixture draws the look before L-118 (a clear edge, an inset lit line inside it).
+      const rp3 = await browser.newPage({ deviceScaleFactor: 3, viewport: { width: 640, height: 200 } });
+      const rimShot = async (material, scheme, old) => {
+        await rp3.evaluate(async ({ material, scheme, old }) => {
+          document.documentElement.style.colorScheme = scheme;
+          document.body.innerHTML = `<div id="rim" class="scope" data-material="${material}" style="position:fixed;inset:0;font-size:14px;background:var(--color-mid)">
+            <ui-card id="card" style="position:absolute;left:20px;top:20px;width:120px;height:120px"></ui-card><ui-button id="button" style="position:absolute;left:180px;top:20px;width:120px">A</ui-button>
+            <ui-button id="primary" variant="primary" style="position:absolute;left:180px;top:80px;width:120px">A</ui-button><ui-input id="input" aria-label="x" style="position:absolute;left:340px;top:20px;width:120px"></ui-input>
+            <i id="edge" style="position:absolute;left:500px;top:20px;width:40px;height:40px;background:var(--color-edge)"></i></div>`
+            + (old ? '<style>#rim > :is(ui-card, ui-button) { border-color: transparent; box-shadow: inset 1px 1px 0 var(--o), inset -1px -1px 0 var(--o2); --o: rgb(255 255 255 / 0.9); --o2: rgb(0 0 0 / 0.3); } #rim > ui-card { background: var(--color-over-1); } #rim > ui-button { background: var(--color-over-1); } #rim > ui-button[variant="primary"] { background: var(--color-accent); } #rim > ui-input { box-shadow: inset 0 0 0 1px var(--color-mid), inset 0 0 0 2px light-dark(red, white); }</style>' : '');
+          await Promise.all([...document.querySelectorAll('#rim > *')].map((e) => e.settled));
+          await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        }, { material, scheme, old });
+        const png = (await rp3.screenshot()).toString('base64');
+        return rp3.evaluate(async ({ png }) => {
+          const bmp = await createImageBitmap(await (await fetch('data:image/png;base64,' + png)).blob());
+          const cv = new OffscreenCanvas(bmp.width, bmp.height), cx = cv.getContext('2d'); cx.drawImage(bmp, 0, 0);
+          const at = (x, y) => [...cx.getImageData(Math.floor(x * 3), Math.floor(y * 3), 1, 1).data].slice(0, 3);
+          const lin = (v) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+          const Y = ([r, g, b]) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+          const swatch = at(520, 40), out = [];
+          for (const id of ['card', 'button', 'primary', 'input']) {
+            const el = document.getElementById(id), b = el.getBoundingClientRect(), B = parseFloat(getComputedStyle(el).borderTopWidth), mx = b.left + b.width / 2, my = b.top + b.height / 2;
+            const sides = { top: (d, o) => [mx + o, b.top + d], left: (d, o) => [b.left + d, my + o], bottom: (d, o) => [mx + o, b.bottom - d], right: (d, o) => [b.right - d, my + o] };
+            for (const [side, pos] of Object.entries(sides)) {
+              const depth = (k) => [-2, -1, 0, 1, 2].reduce((s, o) => s + Y(at(...pos((k + 0.5) * B, o))), 0) / 5;
+              const p = [0, 1, 2, 3, 4].map(depth);
+              if (id === 'input') { const c = at(...pos(0.5 * B, 0)); if (c.some((v, n) => Math.abs(v - swatch[n]) > 4)) out.push(`${id} ${side}: the stroke is rgb(${c}), not its edge rgb(${swatch})`); }
+              else if (['top', 'left'].includes(side) && !(p[0] > p[1] + 0.008)) out.push(`${id} ${side}: the stroke is not the lit line (${p[0].toFixed(3)}, just inside it ${p[1].toFixed(3)})`);
+              for (let k = 1; k <= 3; k++) { const u = p[k] - p[k - 1], v = p[k] - p[k + 1]; if (Math.min(Math.abs(u), Math.abs(v)) > 0.012 && u * v > 0) out.push(`${id} ${side}: a second line ${k} border width${k > 1 ? 's' : ''} inside the stroke (${p.map((x) => x.toFixed(3)).join(' ')})`); }
+              if (p[1] - p[2] > 0.02 + 3 * Math.abs(p[2] - p[3])) out.push(`${id} ${side}: a line beside the stroke, which ends in one border width where a falloff fades (${p.map((x) => x.toFixed(3)).join(' ')})`);
+            }
+          }
+          return out;
+        }, { png });
+      };
+      try {
+        await rp3.route(`${base}/kit/test/suite.js`, (r) => r.fulfill({ contentType: 'text/javascript', body: `${['card', 'button', 'input'].map((id) => `import '/kit/components/${id}/${id}.define.js';`).join('\n')}\nwindow.rimReady = true;\n` }));
+        await rp3.goto(`${base}/kit/test/`); await rp3.waitForFunction(() => window.rimReady);
+        const bad = [], blind = [];
+        for (const material of ['physical', 'frosted-glass', 'liquid-glass']) for (const scheme of ['light', 'dark']) {
+          for (const x of await rimShot(material, scheme, false)) bad.push(`${material}, ${scheme}: ${x}`);
+          const seen = await rimShot(material, scheme, true);
+          for (const id of ['card', 'button', 'primary', 'input']) if (!seen.some((x) => x.startsWith(`${id} `))) blind.push(`${material}, ${scheme}: the fixture's ${id} is not caught`);
+        }
+        check(!bad.length && !blind.length, `${name}: materials: the rim is the border, one stroke: the top and left stroke of a card, a default and a primary button is the lit line, an input's is its edge, and no second line is painted within three border widths inside, under each lit material, light and dark (24 parts, their old look caught)`, [...bad, ...blind].slice(0, 6).join('; '));
+        // Forced colours: a clear border is drawn in a system colour, and no gradient is painted (WebKit has no emulation).
+        await rp3.emulateMedia({ forcedColors: 'active' }).catch(() => {});
+        await rimShot('physical', 'light', false);
+        const forced = await rp3.evaluate(() => (!matchMedia('(forced-colors: active)').matches ? null : ['card', 'button', 'primary', 'input'].map((id) => { const c = getComputedStyle(document.getElementById(id)); return [id, c.borderTopColor, c.borderTopWidth, c.borderTopStyle]; }).filter(([, c, w, s]) => /rgba\(.*, 0\)|transparent/.test(c) || w !== '1px' || s !== 'solid')));
+        if (forced && name !== 'webkit') check(!forced.length, `${name}: materials: under forced colours a lit part draws a real border`, JSON.stringify(forced));
+        else console.log(`note  ${name}: forced colours cannot be emulated here, so the lit parts' border under forced colours is not tested`);
+      } finally { await rp3.close().catch(() => {}); }
     }
     if (named({ layer: 'components', id: 'progress' })) {
       // An indeterminate bar marches (the user's word: "An animated indeterminate bar"): one running animation on the fill, of the busy cycle, slower under reduced motion. The march is

@@ -31,6 +31,7 @@
     --_date-picker-shadow: var(--date-picker-shadow, var(--relief-flush-shadow, none));
     --_date-picker-popup-shadow: var(--date-picker-popup-shadow, var(--relief-floating-shadow, none));
     --_date-picker-popup-filter: var(--date-picker-popup-filter, var(--relief-floating-filter, none));
+    --_date-picker-popup-rim: var(--date-picker-popup-rim, linear-gradient(to bottom right, var(--relief-floating-lit) calc(50% - var(--relief-floating-blend) * var(--_date-picker-popup-radius)), var(--relief-floating-shade) calc(50% + var(--relief-floating-blend) * var(--_date-picker-popup-radius))) border-box border-area no-repeat,);
   }
   ui-date-picker { box-sizing: border-box; display: flex; align-items: center; min-width: 0; height: var(--_date-picker-height); padding-inline: 0;
     border: var(--_date-picker-border-width) solid var(--_date-picker-border-color); border-radius: var(--_date-picker-radius); corner-shape: var(--_date-picker-corner-shape); background: var(--_date-picker-bg); color: var(--_date-picker-fg); cursor: text; box-shadow: var(--_date-picker-shadow); }
@@ -48,8 +49,8 @@
   ui-date-picker > [data-part="calendar"]:not(:popover-open) { display: none; }
   ui-date-picker > [data-part="calendar"] { box-sizing: border-box; position: fixed;
     inset: 0; margin: 0; margin-top: var(--_date-picker-popup-offset); width: max-content; height: max-content; max-width: 100vw;
-    padding: var(--_date-picker-popup-padding); border: var(--_date-picker-border-width) solid var(--_date-picker-popup-border-color); border-radius: var(--_date-picker-popup-radius);
-    background: var(--_date-picker-popup-bg); color: var(--_date-picker-popup-fg); cursor: default; box-shadow: var(--_date-picker-popup-shadow); backdrop-filter: var(--_date-picker-popup-filter); }
+    padding: var(--_date-picker-popup-padding); border: var(--_date-picker-border-width) solid; border-color: var(--_date-picker-popup-border-color); border-radius: var(--_date-picker-popup-radius);
+    background: var(--_date-picker-popup-rim,) var(--_date-picker-popup-bg); color: var(--_date-picker-popup-fg); cursor: default; box-shadow: var(--_date-picker-popup-shadow); backdrop-filter: var(--_date-picker-popup-filter); }
   /* Its fills, for what sits on it (D80): the dialog level's rung, over-2, and the rungs one up and one down. */
   ui-date-picker > [data-part="calendar"] { --fill: var(--color-over-2); --fill-up: var(--color-over-2); --fill-down: var(--color-over-1); }
   /* Left to right by an area; right to left by one anchor() inset per axis, mirrored (popup.js: under rtl Firefox misplaces an area): from the box's

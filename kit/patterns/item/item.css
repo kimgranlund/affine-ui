@@ -20,12 +20,13 @@
     --_pattern-item-actions-gap: var(--pattern-item-actions-gap, var(--row-gap, 0.875em));
     --_pattern-item-shadow: var(--pattern-item-shadow, var(--relief-lifted-shadow, none));
     --_pattern-item-filter: var(--pattern-item-filter, var(--relief-lifted-filter, none));
+    --_pattern-item-rim: var(--pattern-item-rim, linear-gradient(to bottom right, var(--relief-lifted-lit) calc(50% - var(--relief-lifted-blend) * var(--_pattern-item-radius)), var(--relief-lifted-shade) calc(50% + var(--relief-lifted-blend) * var(--_pattern-item-radius))) border-box border-area no-repeat,);
   }
   /* Its fills, for what sits on it (D80): the surface level's rung, over-1, and the rungs one up and one down. */
   div.item { --fill: var(--color-over-1); --fill-up: var(--color-over-2); --fill-down: var(--color-mid); }
   div.item { box-sizing: border-box; display: flex; align-items: center; column-gap: var(--_pattern-item-gap); min-width: 0;
-    padding: var(--_pattern-item-padding-block) var(--_pattern-item-padding-inline); border: var(--_pattern-item-border-width) solid var(--_pattern-item-border-color);
-    border-radius: var(--_pattern-item-radius); background: var(--_pattern-item-bg); color: var(--_pattern-item-fg); box-shadow: var(--_pattern-item-shadow); backdrop-filter: var(--_pattern-item-filter); }
+    padding: var(--_pattern-item-padding-block) var(--_pattern-item-padding-inline); border: var(--_pattern-item-border-width) solid; border-color: var(--_pattern-item-border-color);
+    border-radius: var(--_pattern-item-radius); background: var(--_pattern-item-rim,) var(--_pattern-item-bg); color: var(--_pattern-item-fg); box-shadow: var(--_pattern-item-shadow); backdrop-filter: var(--_pattern-item-filter); }
   div.item[hidden] { display: none !important; }
   div.item > [data-part="media"] { flex: none; }
   div.item > [data-part="content"] { flex: 1; min-width: 0; }

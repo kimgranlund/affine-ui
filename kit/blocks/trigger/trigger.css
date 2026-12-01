@@ -19,6 +19,7 @@
     --_block-trigger-panel-fg: var(--block-trigger-panel-fg, var(--color-ink, black));
     --_block-trigger-panel-shadow: var(--block-trigger-panel-shadow, var(--relief-floating-shadow, none));
     --_block-trigger-panel-filter: var(--block-trigger-panel-filter, var(--relief-floating-filter, none));
+    --_block-trigger-panel-rim: var(--block-trigger-panel-rim, linear-gradient(to bottom right, var(--relief-floating-lit) calc(50% - var(--relief-floating-blend) * var(--_block-trigger-panel-radius)), var(--relief-floating-shade) calc(50% + var(--relief-floating-blend) * var(--_block-trigger-panel-radius))) border-box border-area no-repeat,);
   }
   /* The browser's popover look is undone: no inset, margin, border, padding, ground or scroll box of its own. */
   block-trigger { position: fixed; inset: auto; margin: 0; padding: 0; border: 0; background: none; color: inherit; overflow: visible; box-shadow: none;
@@ -40,8 +41,8 @@
   /* The panel. No inset or margin is auto (popup.js). Its area runs from the handle to the viewport's far edges, and its caps keep one inset
      from them, so it always fits on its side: it has no fallback, and never covers the handle. */
   block-trigger > [data-part="panel"] { box-sizing: border-box; position: fixed; inset: 0; margin: 0; width: max-content; height: max-content;
-    overflow: auto; padding: var(--_block-trigger-panel-padding); border: var(--_block-trigger-panel-border-width) solid var(--_block-trigger-panel-border-color);
-    border-radius: var(--_block-trigger-panel-radius); background: var(--_block-trigger-panel-bg); color: var(--_block-trigger-panel-fg); box-shadow: var(--_block-trigger-panel-shadow); backdrop-filter: var(--_block-trigger-panel-filter); }
+    overflow: auto; padding: var(--_block-trigger-panel-padding); border: var(--_block-trigger-panel-border-width) solid; border-color: var(--_block-trigger-panel-border-color);
+    border-radius: var(--_block-trigger-panel-radius); background: var(--_block-trigger-panel-rim,) var(--_block-trigger-panel-bg); color: var(--_block-trigger-panel-fg); box-shadow: var(--_block-trigger-panel-shadow); backdrop-filter: var(--_block-trigger-panel-filter); }
   /* Its fills, for what sits on it (D80): the dialog level's rung, over-2, and the rungs one up and one down. */
   block-trigger > [data-part="panel"] { --fill: var(--color-over-2); --fill-up: var(--color-over-2); --fill-down: var(--color-over-1); }
   /* Left to right. At the top, below the handle; at the bottom, above it; at the left or right middle, beside it, running down. */

@@ -61,7 +61,7 @@ export type TokenLayer = {
   readBy: ('tokens' | 'components' | 'pages')[];
 };
 
-/** The token kind: what sort of token it is. Colour: a scale step (primitive), an alias (a page remaps it), a role (components read it), the focus ring, a face stack, a fill (a surface's own rung and the rungs one up and one down, which a surface sets on itself and no kit part reads, kept for a page's own use, D80, D84). Type: an input, a helper line, a size, a line height. Geometry and motion: a length, a factor, a keyword (a corner shape, D87), a time or an easing. Elevation: a shadow, a whole `box-shadow` value generated from the group's constants, the one length that may be fractional (D82). */
+/** The token kind: what sort of token it is. Colour: a scale step (primitive), an alias (a page remaps it), a role (components read it), the focus ring, a face stack, a fill (a surface's own rung and the rungs one up and one down, which a surface sets on itself, read by a lifted part under a lit material and for a page's own use, D80, D84, L-110). Type: an input, a helper line, a size, a line height. Geometry and motion: a length, a factor, a keyword (a corner shape, D87), a time or an easing. Elevation: a shadow, a whole `box-shadow` value generated from the group's constants, the one length that may be fractional (D82). */
 export const TOKEN_KINDS = ['scale-step', 'alias', 'role', 'ring', 'face', 'fill', 'input', 'helper', 'size', 'line-height', 'length', 'factor', 'keyword', 'time', 'easing', 'shadow'] as const;
 export type TokenKind = (typeof TOKEN_KINDS)[number];
 
@@ -92,7 +92,7 @@ export type ContainerTie = {
   note: string;
 };
 
-/** How a part sits on its host (the materials group's relief roles, L-062; the step is said of a surface on the page and no check holds it; a part keeps its own rung wherever it sits, D84): lifted one step up, flush on the host's own fill, recessed one step down, floating on a rung of its own. Not `ground` or `field`, which other axes use. */
+/** How a part sits on its host (the materials group's relief roles, L-062; the step is said of a surface on the page; a lifted part that is no surface takes the rung above its host under a lit material, L-110, and any other part keeps its own, D84): lifted one step up, flush on the host's own fill, recessed one step down, floating on a rung of its own. Not `ground` or `field`, which other axes use. */
 export const RELIEFS = ['lifted', 'flush', 'recessed', 'floating'] as const;
 export type Relief = (typeof RELIEFS)[number];
 

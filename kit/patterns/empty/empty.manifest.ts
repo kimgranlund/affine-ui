@@ -21,7 +21,7 @@ export default definePattern({
     { part: "description", by: "author", what: "Inside the head, right under the heading: a p marked data-part=\"description\". Optional." },
     { part: "actions", by: "author", what: "A div marked data-part=\"actions\", last, holding ui-button elements in a row. Optional." },
   ],
-  tokens: ["--dialog-padding", "--border", "--surface-padding", "--surface-radius", "--text-title", "--line-title", "--row-gap", "--relief-lifted-ground", "--relief-lifted-edge", "--relief-lifted-shadow", "--relief-lifted-filter", "--control-height"],
+  tokens: ["--dialog-padding", "--border", "--surface-padding", "--surface-radius", "--text-title", "--line-title", "--row-gap", "--relief-lifted-ground", "--relief-lifted-edge", "--relief-lifted-shadow", "--relief-lifted-filter", "--control-height", "--relief-lifted-lit", "--relief-lifted-blend", "--relief-lifted-shade"],
   colors: ["--color-line", "--color-over-1", "--color-ink", "--color-muted", "--color-over-2", "--color-mid"],
   properties: [
     { name: "--pattern-empty-padding", default: "calc(var(--dialog-padding, 2.375em) - var(--border, 1px))" },
@@ -38,6 +38,7 @@ export default definePattern({
     { name: "--pattern-empty-actions-gap", default: "var(--row-gap, 0.875em)" },
     { name: "--pattern-empty-shadow", default: "var(--relief-lifted-shadow, none)", note: "Its shadow: the lifted relief's under a material (Physical and the glass materials draw one), none under Flat." },
     { name: "--pattern-empty-filter", default: "var(--relief-lifted-filter, none)", note: "Its backdrop filter: the lifted relief's under a glass material, none otherwise." },
+    { name: "--pattern-empty-rim", default: "linear-gradient(to bottom right, var(--relief-lifted-lit) calc(50% - var(--relief-lifted-blend) * var(--_pattern-empty-radius)), var(--relief-lifted-shade) calc(50% + var(--relief-lifted-blend) * var(--_pattern-empty-radius))) border-box border-area no-repeat,", note: "The rim, a background layer with its comma, over the ground: its whole border painted as one layer under a lit material, lit along the top and left and shaded along the bottom and right (background-clip: border-area, D90); none under Flat and Outline. Where an engine has no border-area, the border's own two tones." },
     { name: "--pattern-empty-media-size", default: "calc(2 * var(--control-height, 2.375em))", note: "The media icon's box and glyph, two control heights (2H: 60px at 14px text): a display icon that marks the empty place, where an icon's own default is a row's 1.25em. The user's word of 2026-11-27: \"Icons are way too small\"." },
     { name: "--pattern-empty-media-fg", default: "var(--color-muted, dimgray)", note: "The media icon's colour, quieter than the heading." },
   ],

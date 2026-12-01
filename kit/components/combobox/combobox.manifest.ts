@@ -75,7 +75,7 @@ export default defineComponent({
   ],
   provides: ["SelectContext"],
   consumes: [],
-  tokens: ["--border", "--control-height", "--control-radius", "--corner-style", "--gutter", "--icon-sm", "--nested-height", "--nested-radius", "--inset", "--margin", "--popup-cap", "--popup-step", "--slot", "--relief-flush-ground", "--relief-flush-edge", "--relief-flush-shadow", "--relief-floating-ground", "--relief-floating-edge", "--relief-floating-shadow", "--relief-floating-filter"],
+  tokens: ["--border", "--control-height", "--control-radius", "--corner-style", "--gutter", "--icon-sm", "--nested-height", "--nested-radius", "--inset", "--margin", "--popup-cap", "--popup-step", "--slot", "--relief-flush-ground", "--relief-flush-edge", "--relief-flush-shadow", "--relief-floating-ground", "--relief-floating-edge", "--relief-floating-shadow", "--relief-floating-filter", "--relief-floating-lit", "--relief-floating-blend", "--relief-floating-shade"],
   colors: ["--color-critical", "--color-edge", "--color-edge-hover", "--color-ink", "--color-muted", "--color-mid", "--color-over-2", "--color-over-1", "--color-track", "--color-press"],
   properties: [
     { name: "--combobox-height", default: "var(--control-height, 2.375em)" },
@@ -109,6 +109,7 @@ export default defineComponent({
     { name: "--combobox-shadow", default: "var(--relief-flush-shadow, none)", note: "Its shadow: the flush relief's under a material (Physical and the glass materials draw one), none under Flat." },
     { name: "--combobox-list-shadow", default: "var(--relief-floating-shadow, none)", note: "Its shadow: the floating relief's under a material (Physical and the glass materials draw one), none under Flat." },
     { name: "--combobox-list-filter", default: "var(--relief-floating-filter, none)", note: "Its backdrop filter: the floating relief's under a glass material, none otherwise." },
+    { name: "--combobox-list-rim", default: "linear-gradient(to bottom right, var(--relief-floating-lit) calc(50% - var(--relief-floating-blend) * var(--_combobox-list-radius)), var(--relief-floating-shade) calc(50% + var(--relief-floating-blend) * var(--_combobox-list-radius))) border-box border-area no-repeat,", note: "The rim, a background layer with its comma, over the ground: its whole border painted as one layer under a lit material, lit along the top and left and shaded along the bottom and right (background-clip: border-area, D90); none under Flat and Outline. Where an engine has no border-area, the border's own two tones." },
     { name: "--combobox-multiple-padding-block", default: "var(--inset, 0.375em)", note: "With multiple, the box grows by lines: this padding above and below, inside the border, so one line is H." },
     { name: "--combobox-multiple-row-gap", default: "var(--gutter, 0.4375em)", note: "With multiple, between two lines of chips." },
     { name: "--combobox-multiple-text-min-width", default: "calc(2 * var(--control-height, 2.375em))", note: "With multiple, the least width the text keeps on a line beside chips before it wraps under them; on a line of its own, or beside an icon alone, it shrinks to the room left." },
