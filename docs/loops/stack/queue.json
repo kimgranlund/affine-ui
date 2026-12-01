@@ -3680,7 +3680,7 @@
         "kit/test/block-jig.test.js"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-11-30T18:57:16Z",
       "base": "315b365",
       "started": "2026-12-01T09:33:38Z",
@@ -3713,7 +3713,10 @@
         "tokens/radius/radius.css",
         "tokens/radius/radius.manifest.ts",
         ".env.example"
-      ]
+      ],
+      "finished": "2026-12-01T19:01:52Z",
+      "checked": "static, block-jig,pages",
+      "commit": "6cd8ba9"
     },
     {
       "id": "L-113",

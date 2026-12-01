@@ -229,8 +229,8 @@ pre.json { margin: var(--field-gap) 0 0; padding: var(--inset) var(--text-pad); 
 .host { position: relative; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
 /* The row's line is its last pixel, drawn as a ground under the tabs, so the current tab's 2px underline covers it with no overlap. */
 .tabs { display: flex; flex-wrap: wrap; gap: 4px; background: linear-gradient(var(--color-line), var(--color-line)) no-repeat left bottom / 100% 1px; font-size: 16px; }
-.tabs button { font: 500 0.9rem var(--body); padding: 8px 14px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--color-muted); cursor: pointer; }
-.tabs button[aria-selected="true"] { color: var(--color-ink); border-bottom-color: var(--color-accent); }
+.tabs ui-button { --button-radius: 0; --button-fg: var(--color-muted); border-bottom: 2px solid transparent; }
+.tabs ui-button[aria-selected="true"] { --button-fg: var(--color-ink); border-bottom-color: var(--color-accent); }
 .panel { display: flex; flex-direction: column; gap: 30px; min-width: 0; }
 /* An inactive panel stays laid out, off screen, so the checks can still measure what is in it. */
 .panel.off { position: absolute; left: -300vw; top: 0; width: 100%; visibility: hidden; pointer-events: none; }
@@ -281,9 +281,9 @@ tbody tr:last-child > * { border-bottom: 0; }
 thead th { font: 600 0.76rem var(--body); color: var(--color-muted); white-space: nowrap; }
 tbody th { font: 500 0.8rem var(--mono); white-space: nowrap; }
 td .cell { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
-th[scope="row"]:has(> .go) { padding-left: 8px; } /* the cell's 12px less the button's own 4px, so its text is on the column's */
-.go { font: 0.74rem var(--mono); color: var(--color-muted); background: none; border: 0; padding: 2px 4px; border-radius: 4px; cursor: pointer; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.go:hover { background: var(--color-tint); color: var(--color-ink); }
+/* A native button the system's size checks click by its selector (scripts/check.mjs: button.go), so it takes the end cells by hand: H tall, H / 2 at each end, no border, quiet. */
+.go { box-sizing: border-box; block-size: var(--control-height); padding: 0 calc(var(--control-height) / 2); font: 0.74rem var(--mono); color: var(--color-muted); background: none; border: 0; border-radius: var(--control-radius); cursor: pointer; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.go:hover { background: var(--color-hover); color: var(--color-ink); }
 tr.here > * { background: var(--color-tint); }
 td.num { font: 0.84rem var(--mono); font-variant-numeric: tabular-nums; }
 tbody tr { cursor: pointer; }
