@@ -19,5 +19,8 @@ Built, each with a check that failed first:
 ## Left
 
 - the md button with an icon between two words (13.4px) is the user's to decide.
-- one line of `scripts/loop.mjs` `gate` wants Firefox's passes equal to WebKit's; Firefox has one more since L-118, so a lane's gate reads as red.
+- `scripts/loop.mjs` `gate` wants Firefox's passes equal to WebKit's; Firefox has one more since L-118, so a lane's gate reads as red.
 - `docs/model.md`'s "Shape and height" still says a cell is H square.
+- the tree grid's rule before the script gives level 8's indent to an `aria-level` that is not a plain number over 0 ("abc", "-1"), which the script reads as level 1.
+- that the last line is told which engines did not run (`notRun` in `scripts/check.mjs`) is held by no line; a whole run on a stand-in locked screen ended "NOT THE GATE", exit 0.
+- before its script a disabled `ui-upload` is not dimmed (its box and words are in place, read in three engines).
