@@ -5186,7 +5186,7 @@ if (!process.argv.includes('--static')) {
         await frames(page);
         imported = await view();
         await page.locator('#tabbtn-sizes').click({ timeout: 3000 });
-        const rowButton = page.locator('#matrix tr[data-n="12"] button.go');
+        const rowButton = page.locator('#matrix tr[data-n="12"] ui-button.go');
         await rowButton.scrollIntoViewIfNeeded({ timeout: 3000 });
         await rowButton.click({ timeout: 3000 });
         await frames(page);
