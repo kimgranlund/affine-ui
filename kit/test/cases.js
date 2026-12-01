@@ -63,6 +63,8 @@ const NEEDS_INTERACTION = new Set(['focus-visible', 'user-invalid', 'open', 'act
 
 /** Fixed markup the crossed cases do not reach, by component id: a part the example lacks, an unchecked box, a radio chosen and focused (which only its group makes). `state` as in STATES. */
 const EXTRA = {
+  // No value, so the month shown is this one and today is drawn in it: the examples show November 2026, which today left on 2026-12-01.
+  calendar: [{ name: 'extra · today', html: '<ui-calendar aria-label="Departure"></ui-calendar>' }],
   // A nested switch at the default size, md (--input-switch-margin), and one at sm (--input-switch-sm-margin).
   input: [{ name: 'extra · affix, kbd and switch', html: '<ui-input name="k" aria-label="Site"><span>https://</span><span data-part="text"></span><kbd>K</kbd><ui-switch aria-label="Exact"></ui-switch></ui-input>' },
     // L-092: a nested button with text and an icon button, so --input-button-margin-inline, -cell-width and -radius have a case that draws them.
