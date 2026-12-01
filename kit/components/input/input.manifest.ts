@@ -60,7 +60,7 @@ export default defineComponent({
   colors: ["--color-over-1", "--color-critical", "--color-edge", "--color-edge-hover", "--color-ink", "--color-line", "--color-muted", "--color-mid"],
   properties: [
     { name: "--input-height", default: "var(--control-height, 2.375em)" },
-    { name: "--input-cell-width", default: "calc(var(--_input-height) - var(--_input-border-width))", note: "An end cell, H less the border, inside it, so the cell is H square from the outer edge: a leading icon's box, and the least width of a text affix at the edge. The text beside it starts exactly at H; the glyph is centred in the cell, half a border past H / 2 (D85, the user's pick of 2026-11-28)." },
+    { name: "--input-cell-width", default: "calc(var(--_input-height) - 2 * var(--_input-border-width))", note: "An end cell, H less two borders, a square inside the border (L-100, the user's pick of 2026-11-30): a leading icon's box, and the least width of a text affix at the edge. The text beside it starts at H − B; the glyph sits exactly on H / 2 (D85, D89)." },
     { name: "--input-end-width", default: "calc(var(--_input-height) / 2 - var(--_input-border-width))", note: "An end that holds nothing: half the height less the border, on every corner (pill, rounded or square), so the text starts H / 2 from the outer edge (D85; the user, 2026-11-28: \"square would still use 1/2 height as margin\")." },
     { name: "--input-border-width", default: "var(--border, 1px)" },
     { name: "--input-border-color", default: "var(--relief-flush-edge, var(--color-edge, lightgray))" },
@@ -84,7 +84,7 @@ export default defineComponent({
     { name: "--input-kbd-font-size", default: "var(--text-label, 0.875em)" },
     { name: "--input-kbd-margin-inline", default: "var(--margin, 0.5em)", note: "On each side of a kbd (one border less at the outer edge). Over 14: the kbd's own size is the label's." },
     { name: "--input-button-margin-inline", default: "var(--margin, 0.5em)", note: "On each side of a nested ui-button with text (one border less at the outer edge). Over 14, the button's own size." },
-    { name: "--input-button-cell-width", default: "calc(var(--control-height, calc(38em / 14)) - var(--border, 1px))", note: "A nested icon button's width at the outer edge, filling its cell (H − B), its press area; one more border away from the edge. It reads the token, not --input-height, since it resolves on the button, which is the label's size." },
+    { name: "--input-button-cell-width", default: "calc(var(--control-height, calc(38em / 14)) - 2 * var(--border, 1px))", note: "A nested icon button's width at the outer edge, filling its cell (H − 2B, a square inside the border), its press area; H when it is not at the edge. It reads the token, not --input-height, since it resolves on the button, which is the label's size." },
     { name: "--input-button-radius", default: "calc(var(--control-radius, calc(10em / 14)) - var(--border, 1px))", note: "A nested icon button's two end corners at the outer edge: the box's inner curve, r − B." },
     { name: "--input-user-invalid-border-color", default: "var(--color-critical, indianred)", note: "While the control is user-invalid: its border." },
     { name: "--input-affix-font-weight", default: "500", note: "A text affix or kbd written beside the text part." },

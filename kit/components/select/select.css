@@ -1,8 +1,8 @@
 /* <ui-select>: the element is the select. A box with an optional icon, the chosen text and a chevron, and a list the author wrote that opens under it.
    Source of this component's look. Contract: select.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
 
-/* Three columns on one row (D85, docs/model.md "End cells"): a start cell, the value, an end cell. The chevron's end is a cell H square from
-   the outer edge (the column H less the border, inside it, the glyph centred in it); so is the start when an
+/* Three columns on one row (D85, docs/model.md "End cells"): a start cell, the value, an end cell. The chevron's end is a square cell inside
+   the border (the column H less two borders, the glyph centred in it, L-100); so is the start when an
    icon is written. A start with nothing is half the height less the border: each end column is at least that and grows to a
    cell when one is placed in it, so no state is needed. The value has no padding and keeps its ellipsis. */
 @layer kit {
@@ -18,7 +18,7 @@
     --_select-press-bg: var(--select-press-bg, var(--color-press, silver));
     --_select-fg: var(--select-fg, var(--color-ink, black));
     --_select-focus-ring: var(--select-focus-ring, var(--focus-ring, 2px solid steelblue));
-    --_select-cell-width: var(--select-cell-width, calc(var(--_select-height) - var(--_select-border-width)));
+    --_select-cell-width: var(--select-cell-width, calc(var(--_select-height) - 2 * var(--_select-border-width)));
     --_select-end-width: var(--select-end-width, calc(var(--_select-height) / 2 - var(--_select-border-width)));
     --_select-placeholder-fg: var(--select-placeholder-fg, var(--color-muted, dimgray));
     --_select-icon-fg: var(--select-icon-fg, var(--color-muted, dimgray));

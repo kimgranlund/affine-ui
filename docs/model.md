@@ -37,8 +37,8 @@ A form control (button md, input, number, select, combo box, date picker; an opt
 
 | End holds | Width from the outer edge | Inside the border | At 10, 14, 22px |
 |---|---|---|---|
-| an affix (icon, chevron, mark, icon button) | H, the affix filling it, glyph centred | `--<id>-cell-width` = H − B | 14, 30, 62 |
-| text wider than a square (a unit, a kbd, a text affix, a nested text button) | max(H, content + 2M) | content and M on each side, M − B at the edge | at least 14, 30, 62 |
+| an affix (icon, chevron, mark, icon button) | H − B, a square inside the border, the affix filling it, glyph exactly on H / 2 (L-100) | `--<id>-cell-width` = H − 2B | 13, 29, 61 |
+| text wider than a square (a unit, a kbd, a text affix, a nested text button) | max(H − B, content + 2M) | content and M on each side, M − B at the edge | at least 13, 29, 61 |
 | nothing | H / 2, on every corner | `--<id>-end-width` = H / 2 − B | 7, 15, 31 |
 
 - **The label** starts at H / 2 or at H and has no padding: today's 2M = 2F − 18 becomes H / 2 = 2F − 13, 5px further in at every size, on a pill, a rounded box and a square alike (the user, 2026-11-28: "square would still use 1/2 height as margin").

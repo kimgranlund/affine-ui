@@ -5,28 +5,28 @@ import { TierContext } from '../components/tier/tier.js';
 import { eq, test, mount, px, data } from './harness.js';
 
 // ---- geometry: the components land on the system's numbers ----
-await test('geometry: at 14px a control is 30 tall with an 8px corner; an empty end is half the height (text 15 from the edge), an icon end an H cell inside the border (glyph on 15.5, text at 30)', async () => {
+await test('geometry: at 14px a control is 30 tall with an 8px corner; an empty end is half the height (text 15 from the edge), an icon end a square cell inside the border (glyph on 15, text at 29)', async () => {
   const row = await mount('<div class="scope" style="font-size:14px"><ui-button id="t">Save</ui-button><ui-button id="i"><ui-icon name="plus"></ui-icon>New</ui-button><ui-button id="e">Next<ui-icon name="plus"></ui-icon></ui-button><ui-button id="o" aria-label="Add"><ui-icon name="plus"></ui-icon></ui-button><ui-input id="n" placeholder="x"><ui-icon name="user"></ui-icon></ui-input><ui-input id="p" placeholder="x"></ui-input><ui-checkbox id="c">c</ui-checkbox><ui-card id="k" heading="h">body</ui-card></div>');
   await settled(); await new Promise((r) => requestAnimationFrame(r));
   const edge = (host, inner) => Math.round((inner.getBoundingClientRect().left - host.getBoundingClientRect().left) * 100) / 100;
   const endEdge = (host, inner) => Math.round((host.getBoundingClientRect().right - inner.getBoundingClientRect().right) * 100) / 100;
   const textEdge = (host) => { const r = document.createRange(); r.selectNodeContents([...host.childNodes].filter((n) => n.nodeType === 3).at(-1)); return Math.round((r.getBoundingClientRect().left - host.getBoundingClientRect().left) * 100) / 100; };
   // The centre of an icon's content box (its glyph's), from the host's start edge. The cell sits inside the border (D85, the user's pick): the text
-  // starts exactly at H and the glyph is half a border past H / 2.
+  // starts at H − B and the glyph sits exactly on H / 2 (L-100).
   const glyphX = (host, icon) => { const r = icon.getBoundingClientRect(); return Math.round((r.left + px(icon, 'paddingLeft') + (r.width - px(icon, 'paddingLeft') - px(icon, 'paddingRight')) / 2 - host.getBoundingClientRect().left) * 100) / 100; };
   const glyphFromEnd = (host, icon) => Math.round((host.getBoundingClientRect().width - glyphX(host, icon)) * 100) / 100;
   const q = (id) => row.querySelector(id);
   const t = q('#t'), i = q('#i'), e = q('#e'), o = q('#o'), n = q('#n'), p = q('#p'), c = q('#c'), k = q('#k');
   eq([t.getBoundingClientRect().height, px(t, 'borderTopLeftRadius'), textEdge(t), px(t, 'paddingLeft')], [30, 8, 15, 0], 'text button: no padding; each empty end half the height, on any corner');
-  eq([edge(i, i.querySelector('ui-icon')), i.querySelector('ui-icon').getBoundingClientRect().width, glyphX(i, i.querySelector('ui-icon')), textEdge(i)], [1, 29, 15.5, 30], 'icon button: the cell inside the border, H − B, its glyph centred in it (H / 2 + B / 2), the text at H');
-  eq([textEdge(e), glyphFromEnd(e, e.querySelector('ui-icon'))], [15, 15.5], 'a trailing icon: the text at H / 2, the glyph centred in the end cell');
+  eq([edge(i, i.querySelector('ui-icon')), i.querySelector('ui-icon').getBoundingClientRect().width, glyphX(i, i.querySelector('ui-icon')), textEdge(i)], [1, 28, 15, 29], 'icon button: the square cell inside the border, H − 2B, its glyph centred in it (H / 2), the text at H − B');
+  eq([textEdge(e), glyphFromEnd(e, e.querySelector('ui-icon'))], [15, 15], 'a trailing icon: the text at H / 2, the glyph centred in the end cell, on H / 2');
   eq([o.getBoundingClientRect().width, edge(o, o.querySelector('ui-icon')), o.querySelector('ui-icon').getBoundingClientRect().width, glyphX(o, o.querySelector('ui-icon'))], [30, 1, 28, 15], 'an icon alone makes a square: H − 2B across the three columns');
-  eq([n.getBoundingClientRect().height, glyphX(n, n.querySelector('ui-icon')), edge(n, n.querySelector('[data-part="text"]'))], [30, 15.5, 30], 'input with a leading icon: the glyph centred in the cell, the text at H');
+  eq([n.getBoundingClientRect().height, glyphX(n, n.querySelector('ui-icon')), edge(n, n.querySelector('[data-part="text"]'))], [30, 15, 29], 'input with a leading icon: the glyph centred in the cell, on H / 2, the text at H − B');
   const pt = p.querySelector('[data-part="text"]');
   eq([edge(p, pt), px(pt, 'paddingLeft'), endEdge(p, pt)], [15, 0, 15], 'input text, no padding, sits half the height from each edge');
   const mark = c.querySelector('[data-part="mark"]');
   eq([mark.getBoundingClientRect().width, mark.getBoundingClientRect().width + 2 * px(mark, 'marginLeft'), c.getBoundingClientRect().height], [17, 20, 20], 'the default mark is icon md (1.5F − 4 = 17, L-039), centred in a slot-wide box, so its label starts where an icon\'s text does');
-  eq([px(k, 'paddingTop') + px(k, 'borderTopWidth'), px(k, 'borderTopLeftRadius'), k.firstElementChild.getAttribute('data-part'), k.firstElementChild.firstElementChild?.getAttribute('data-part')], [20, 13, 'head', 'heading'], 'card: padding S, radius r + M; its heading created in its head, first');
+  eq([px(k, 'paddingTop') + px(k, 'borderTopWidth'), px(k, 'borderTopLeftRadius'), k.firstElementChild.getAttribute('data-part'), k.firstElementChild.firstElementChild?.getAttribute('data-part')], [20, 15, 'head', 'heading'], 'card: padding S, radius H / 2; its heading created in its head, first');
   eq([...row.querySelectorAll('*')].filter((el) => el.shadowRoot).length, 0, 'nothing has a shadow root');
   k.insertAdjacentHTML('beforeend', '<div data-part="actions" hidden><ui-button>x</ui-button></div>');
   k.heading = ''; t.hidden = true; t.style.display = ''; n.hidden = true;

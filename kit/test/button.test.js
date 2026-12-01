@@ -52,7 +52,7 @@ await test('ui-button: icon-start and icon-end follow the children in its row, t
   eq(states(), [true, false], 'an icon then a label, with the submit part last: the start holds an icon, the end does not');
   // L-093: the label is inline content now, not a grid column, so the two ends are read from boxes: the icon's cell and the end pseudo-element.
   const iconSide = b.querySelector('ui-icon').getBoundingClientRect().width, textSide = parseFloat(getComputedStyle(b, '::after').paddingInlineEnd);
-  eq([iconSide, textSide, parseFloat(getComputedStyle(b).paddingLeft)], [29, 14, 0], 'at 14px the icon end is a cell, H − B (29), the text end half the height less the border (14); no padding');
+  eq([iconSide, textSide, parseFloat(getComputedStyle(b).paddingLeft)], [28, 14, 0], 'at 14px the icon end is a square cell, H − 2B (28), the text end half the height less the border (14); no padding');
   const loops = [], onError = (event) => { if (/ResizeObserver/.test(event.message)) loops.push(event.message); };
   window.addEventListener('error', onError);
   const width = b.getBoundingClientRect().width;
@@ -118,10 +118,11 @@ await test('ui-button: a hug-width button whose label an ancestor\'s class place
 });
 
 // L-093: the label is inline content between the end cells. Text and inline elements share one line with the spaces between them, as the
-// same markup in a plain span does; the first piece starts at H / 2 (H after an icon) and the last ends H / 2 (H before an icon) from its
+// same markup in a plain span does; the first piece starts at H / 2 (H − B after an icon) and the last ends H / 2 (H − B before an icon) from its
 // edge, in ltr and rtl. White space beside an end, an icon's included, is not drawn. Red on L-087's grid: each inline element took a column
 // of its own past the end cell, and the spaces beside it were dropped.
 await test('ui-button: geometry at 10, 14 and 22px: a label that mixes text and inline elements is one line in flow, its spaces kept, between the end cells', async () => {
+  const B = 1;
   const labels = [
     ['<b>Save</b> draft'], ['Agree to <em>all</em> terms'], ['Inbox <span class="badge">3</span>'], ['Save <kbd>S</kbd>'], ['\n  Save\n'],
     ['<ui-icon name="plus"></ui-icon>\n New <span class="badge">3</span>', 'icon-start'], ['Next <ui-icon name="plus"></ui-icon>\n', 'icon-end'],
@@ -141,12 +142,12 @@ await test('ui-button: geometry at 10, 14 and 22px: a label that mixes text and 
       const [start, end] = dir === 'rtl' ? [bb.right - lr.right, lr.left - bb.left] : [lr.left - bb.left, bb.right - lr.right];
       const tops = pieces.map((n) => { const r = document.createRange(); r.selectNodeContents(n); return r.getBoundingClientRect(); });
       got.push([m, dir, r1(bb.height), r1(lr.width - rr.width), r1(start), r1(end), tops.every((r) => r.top >= bb.top && r.bottom <= bb.bottom && Math.abs((r.top + r.bottom) / 2 - (lr.top + lr.bottom) / 2) < 1.5)]);
-      want.push([m, dir, H, 0, icon === 'icon-start' ? H : H / 2, icon === 'icon-end' ? H : H / 2, true]);
+      want.push([m, dir, H, 0, icon === 'icon-start' ? H - B : H / 2, icon === 'icon-end' ? H - B : H / 2, true]);
     });
-    eq(got, want, `${F}px: each label as wide as the same markup in a span, one line, H tall, starting at H / 2 (H after an icon) and ending H / 2 (H before one) from its edge`);
+    eq(got, want, `${F}px: each label as wide as the same markup in a span, one line, H tall, starting at H / 2 (H − B after an icon) and ending H / 2 (H − B before one) from its edge`);
     // The line in the block axis, and a set width in the inline axis: a text label's line and a glyph centred on H / 2 (a line's content box
     // is the font's, so its centre reads up to half a pixel off); at 12em a text-only label centred, one icon in its cell at its edge and the
-    // label beside it (H after a start icon, H / 2 before an end icon), one icon alone centred.
+    // label beside it (H − B after a start icon, H / 2 before an end icon), one icon alone centred.
     const set = await mount(`<div class="scope" style="font-size:${F}px;display:flex;flex-direction:column;align-items:flex-start">${['Save', '<ui-icon name="plus"></ui-icon>New', 'Next<ui-icon name="plus"></ui-icon>', '<ui-icon name="plus"></ui-icon>'].map((m, i) => { const name = i === 3 ? ' aria-label="Add"' : ''; return `<ui-button id="h${i}"${name}>${m}</ui-button><ui-button id="w${i}" style="width:12em"${name}>${m}</ui-button>`; }).join('')}</div>`);
     await frames(2);
     const axis = [], axisWant = [];
@@ -159,12 +160,14 @@ await test('ui-button: geometry at 10, 14 and 22px: a label that mixes text and 
       if (svg) { const g = svg.getBoundingClientRect(); row.push(r1((g.top + g.bottom) / 2 - bb.top)); rowWant.push(H / 2); }
       if (w === 'w') {
         if (kind === 'text') { row.push(r1((tr.left - bb.left) - (bb.right - tr.right))); rowWant.push(0); }
-        if (kind === 'start') { const g = svg.getBoundingClientRect(); row.push(r1(tr.left - bb.left), r1((g.left + g.right) / 2 - bb.left)); rowWant.push(H, H / 2 + 0.5); }
+        if (kind === 'start') { const g = svg.getBoundingClientRect(); row.push(r1(tr.left - bb.left), r1((g.left + g.right) / 2 - bb.left)); rowWant.push(H - B, H / 2); }
         if (kind === 'end') { row.push(r1(tr.left - bb.left)); rowWant.push(H / 2); }
         if (kind === 'alone') { const ib = b.querySelector('ui-icon').getBoundingClientRect(); row.push(r1((ib.left + ib.right) / 2 - (bb.left + bb.right) / 2)); rowWant.push(0); }
       }
       axis.push(row); axisWant.push(rowWant);
     }
+    const startIcon = set.querySelector('#h1 > ui-icon').getBoundingClientRect(), wideIcon = set.querySelector('#w1 > ui-icon').getBoundingClientRect();
+    eq([r1(startIcon.width - startIcon.height), r1(wideIcon.width - wideIcon.height), r1(startIcon.width)], [0, 0, H - 2 * B], `${F}px: the start icon's box is square (width equals height), H − 2B`);
     eq(axis, axisWant, `${F}px: the label's line and each glyph centred on H / 2; at a set width a text label centred, one icon end at its edge with the label beside it, one icon alone centred`);
   }
 });
@@ -186,9 +189,9 @@ await test('ui-button: geometry at 10, 14 and 22px: an end icon stays in its cel
       const g = icons[icons.length - 1].querySelector('svg').getBoundingClientRect();
       const edge = dir === 'rtl' ? ib.left - bb.left : bb.right - ib.right;
       got.push([i, dir, b.matches(':state(icon-end)'), r1(bb.height), r1(edge), r1(ib.right - ib.left), r1((g.top + g.bottom) / 2 - bb.top)]);
-      want.push([i, dir, true, H, B, H - B, H / 2]);
+      want.push([i, dir, true, H, B, H - 2 * B, H / 2]);
     });
-    eq(got, want, `${F}px: the end icon is marked, the button H tall, the icon's cell H − B wide at its end inside the border, its glyph on H / 2`);
+    eq(got, want, `${F}px: the end icon is marked, the button H tall, the icon's cell H − 2B wide, a square, at its end inside the border, its glyph on H / 2`);
   }
 });
 

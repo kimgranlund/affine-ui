@@ -39,10 +39,10 @@ await test('ui-combobox: geometry at 10, 14 and 22px: the box is H tall with its
     near(b.height, H, `${F}px: the box is H`);
     near(part.getBoundingClientRect().left + parseFloat(getComputedStyle(part).paddingLeft) - b.left, E, `${F}px: the text starts half the height from the outer edge`);
     const ch = el.querySelector(':scope > [data-part="chevron"]'), c = ch.getBoundingClientRect(), pad = parseFloat(getComputedStyle(ch).paddingLeft);
-    near(c.width, H - B, `${F}px: the chevron fills its cell, H − B wide inside the border`);
+    near(c.width, H - 2 * B, `${F}px: the chevron fills its cell, H − 2B wide, a square inside the border`);
     near(c.height, H - 2 * B, `${F}px: and the box's height inside the border`);
     near(b.right - c.right, B, `${F}px: the cell meets the border`);
-    near(b.right - (c.left + pad + (c.width - pad) / 2), (H + B) / 2, `${F}px: its glyph is centred in the cell, inside the border: H / 2 + B / 2 from the end edge`);
+    near(b.right - (c.left + pad + (c.width - pad) / 2), H / 2, `${F}px: its glyph is centred in the square cell, exactly H / 2 from the end edge`);
     near(c.left - part.getBoundingClientRect().right, 0, `${F}px: the text ends where the chevron starts`);
     el.focus();
     await keys('ArrowDown');
@@ -691,7 +691,7 @@ await test('ui-combobox: embedded (a property), the list has no popover and is d
   eq(el.value, 'b', 'Escape on a closed list does nothing');
 });
 
-await test('ui-combobox: embedded set after the element upgraded takes off the popover it wrote; taken off, the list is a popup again; a leading icon fills the start cell, the text at H', async () => {
+await test('ui-combobox: embedded set after the element upgraded takes off the popover it wrote; taken off, the list is a popup again; a leading icon fills the start cell, the text at H − B', async () => {
   const F = 14, H = 4 * F - 26, M = (H - (2 * F - 8)) / 2, S = 2 * F - 8;
   const root = await mount(`<div class="scope" style="font-size:${F}px; width: 30em"><ui-combobox aria-label="City" style="width: 20em"><ui-icon name="magnifying-glass"></ui-icon><div data-part="list">${opts(CITIES)}</div></ui-combobox></div>`);
   const el = root.querySelector('ui-combobox'), list = listOf(el), part = textOf(el);
@@ -713,8 +713,8 @@ await test('ui-combobox: embedded set after the element upgraded takes off the p
   el.open = false;
   const b = el.getBoundingClientRect(), i = el.querySelector('ui-icon').getBoundingClientRect();
   near(i.left - b.left, 1, 'the icon\'s cell starts inside the border');
-  near(i.width, H - 1, 'H − B wide, so the cell is H from the outer edge');
-  near(part.getBoundingClientRect().left - b.left, H, 'the text starts at H');
+  near(i.width, H - 2, 'H − 2B wide, a square inside the border');
+  near(part.getBoundingClientRect().left - b.left, H - 1, 'the text starts at H − B');
 });
 
 await test('ui-combobox: an option\'s end part is not matched by the filter or listed as its label by items()', async () => {

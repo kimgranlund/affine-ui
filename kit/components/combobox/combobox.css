@@ -10,7 +10,7 @@
   /* tokens */
   ui-combobox {
     --_combobox-height: var(--combobox-height, var(--control-height, 2.375em));
-    --_combobox-cell-width: var(--combobox-cell-width, calc(var(--_combobox-height) - var(--_combobox-border-width)));
+    --_combobox-cell-width: var(--combobox-cell-width, calc(var(--_combobox-height) - 2 * var(--_combobox-border-width)));
     --_combobox-end-width: var(--combobox-end-width, calc(var(--_combobox-height) / 2 - var(--_combobox-border-width)));
     --_combobox-border-width: var(--combobox-border-width, var(--border, 1px));
     --_combobox-border-color: var(--combobox-border-color, var(--relief-flush-edge, var(--color-edge, lightgray)));

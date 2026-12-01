@@ -1236,16 +1236,16 @@ await test('geometry: ui-select at 14px and 22px: a control\'s box, its ends cel
   const q = (sel) => stage.querySelector(sel);
   const n = q('#n'), s = q('#s'), w = q('#w'), big = q('#big');
   eq([rect(s).height, px(s, 'borderTopLeftRadius') === px(n, 'borderTopLeftRadius'), px(s, 'borderTopLeftRadius')], [30, true, 8], '14px: a control tall, with a control\'s corner');
-  eq([startOf(s), endOf(s), px(val(s), 'paddingLeft'), px(val(s), 'paddingRight')], [15, 30, 0, 0], 'text half the height from the start, no padding; it stops at H, the chevron\'s cell, from the end');
+  eq([startOf(s), endOf(s), px(val(s), 'paddingLeft'), px(val(s), 'paddingRight')], [15, 29, 0, 0], 'text half the height from the start, no padding; it stops at H − B, the chevron\'s cell and the border, from the end');
   const chevron = s.querySelector('[data-part="chevron"]');
   const glyphFromEnd = (box, el) => r2(rect(box).right - (rect(el.querySelector('svg')).left + rect(el.querySelector('svg')).width / 2));
-  eq([rect(chevron).width, fromEnd(s, chevron), rect(chevron.querySelector('svg')).width, glyphFromEnd(s, chevron), getComputedStyle(chevron).pointerEvents], [29, 1, 17, 15.5, 'none'], 'the chevron: a cell H − B inside the border, an md glyph centred in it (H / 2 + B / 2)');
+  eq([rect(chevron).width, fromEnd(s, chevron), rect(chevron.querySelector('svg')).width, glyphFromEnd(s, chevron), getComputedStyle(chevron).pointerEvents], [28, 1, 17, 15, 'none'], 'the chevron: a square cell H − 2B inside the border, an md glyph centred in it, on H / 2');
   const icon = w.querySelector('ui-icon');
-  eq([r2(rect(icon).left - rect(w).left), rect(icon).width, startOf(w)], [1, 29, 30], 'with an icon: its cell inside the border, H − B, text at H');
+  eq([r2(rect(icon).left - rect(w).left), rect(icon).width, startOf(w)], [1, 28, 29], 'with an icon: its square cell inside the border, H − 2B, text at H − B');
   const a = q('#a ui-select'), b = q('#b ui-input');
   eq([rect(a).left === rect(b).left, rect(a).width === rect(b).width, rect(a).height === rect(b).height], [true, true, true], 'in an inline group a select and an input line up');
   const bigChevron = big.querySelector('[data-part="chevron"]');
-  eq([rect(big).height, startOf(big), rect(bigChevron).width, fromEnd(big, bigChevron), rect(bigChevron.querySelector('svg')).width, glyphFromEnd(big, bigChevron)], [62, 31, 61, 1, 29, 31.5], '22px: text at H / 2 = 31, the chevron a 61 cell, its glyph on 31.5');
+  eq([rect(big).height, startOf(big), rect(bigChevron).width, fromEnd(big, bigChevron), rect(bigChevron.querySelector('svg')).width, glyphFromEnd(big, bigChevron)], [62, 31, 60, 1, 29, 31], '22px: text at H / 2 = 31, the chevron a 60 cell (H − 2B), its glyph on 31 = H / 2');
   // A trusted press on the chevron, then on the icon, then on the text opens the list; a press on the open box closes it.
   const list = listOf(s), wlist = listOf(w);
   s.scrollIntoView(); await settled();

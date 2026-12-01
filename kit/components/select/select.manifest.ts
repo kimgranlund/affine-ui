@@ -66,7 +66,7 @@ export default defineComponent({
     { name: "--select-press-bg", default: "var(--color-press, silver)", note: "The box's ground while a pointer holds it (`:active`); not while disabled." },
     { name: "--select-fg", default: "var(--color-ink, black)" },
     { name: "--select-focus-ring", default: "var(--focus-ring, 2px solid steelblue)" },
-    { name: "--select-cell-width", default: "calc(var(--_select-height) - var(--_select-border-width))", note: "An end cell, H less the border, inside it, so the cell is H square from the outer edge: the chevron's, and the start's when an icon is written. The text beside it starts exactly at H; the glyph is centred in the cell, half a border past H / 2 (D85, the user's pick of 2026-11-28)." },
+    { name: "--select-cell-width", default: "calc(var(--_select-height) - 2 * var(--_select-border-width))", note: "An end cell, H less two borders, a square inside the border (L-100, the user's pick of 2026-11-30): the chevron's, and the start's when an icon is written. The text beside it starts at H − B; the glyph sits exactly on H / 2 (D85, D89)." },
     { name: "--select-end-width", default: "calc(var(--_select-height) / 2 - var(--_select-border-width))", note: "The least width of an end column. An end that holds nothing: half the height less the border, on every corner (pill, rounded or square), so the value starts H / 2 from the outer edge (D85; the user, 2026-11-28: \"square would still use 1/2 height as margin\")." },
     { name: "--select-placeholder-fg", default: "var(--color-muted, dimgray)" },
     { name: "--select-icon-fg", default: "var(--color-muted, dimgray)" },

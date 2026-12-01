@@ -2,8 +2,8 @@
    Source of this component's look. Contract: input.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
 
 /* What is written before the text part is at the start, what is written after it at the end; the box has no padding and no gap. Each affix
-   is a cell: an icon's box is H square from the outer edge (H less the border at the edge: the cell sits inside the border, so the text starts
-   exactly at H and the glyph is half a border past H / 2); a nested icon button fills its cell, its press area; a text affix, a key hint, a switch
+   is a cell: an icon's box is H less two borders at the edge, a square inside the border (L-100), so the text
+   starts at H − B and the glyph sits exactly on H / 2; a nested icon button fills its cell, its press area; a text affix, a key hint, a switch
    or a check box is its own box and one margin on each side, at least a square. An end that holds nothing is an empty box half the height less
    the border, on every corner, so the text starts at H / 2. The element marks which ends hold an affix (:state(affix-start),
    :state(affix-end), ../text-field/text-field.js); a row of flex items, not three grid columns, since an end may hold more than one affix.
@@ -14,7 +14,7 @@
   /* tokens */
   ui-input {
     --_input-height: var(--input-height, var(--control-height, 2.375em));
-    --_input-cell-width: var(--input-cell-width, calc(var(--_input-height) - var(--_input-border-width)));
+    --_input-cell-width: var(--input-cell-width, calc(var(--_input-height) - 2 * var(--_input-border-width)));
     --_input-end-width: var(--input-end-width, calc(var(--_input-height) / 2 - var(--_input-border-width)));
     --_input-border-width: var(--input-border-width, var(--border, 1px));
     --_input-border-color: var(--input-border-color, var(--relief-flush-edge, var(--color-edge, lightgray)));
@@ -38,7 +38,7 @@
     --_input-kbd-font-size: var(--input-kbd-font-size, var(--text-label, 0.875em));
     --_input-kbd-margin-inline: var(--input-kbd-margin-inline, var(--margin, 0.5em));
     --_input-button-margin-inline: var(--input-button-margin-inline, var(--margin, 0.5em));
-    --_input-button-cell-width: var(--input-button-cell-width, calc(var(--control-height, calc(38em / 14)) - var(--border, 1px)));
+    --_input-button-cell-width: var(--input-button-cell-width, calc(var(--control-height, calc(38em / 14)) - 2 * var(--border, 1px)));
     --_input-button-radius: var(--input-button-radius, calc(var(--control-radius, calc(10em / 14)) - var(--border, 1px)));
     --_input-user-invalid-border-color: var(--input-user-invalid-border-color, var(--color-critical, indianred));
     --_input-affix-font-weight: var(--input-affix-font-weight, 500);
@@ -53,7 +53,7 @@
   /* An end that holds nothing: half the height. */
   ui-input:not(:state(affix-start))::before, ui-input:not(:state(affix-end))::after { content: ""; flex: none; width: var(--_input-end-width); }
   ui-input:state(empty) > [data-part="text"]::before { color: var(--_input-placeholder-fg); }
-  /* An icon, before the text or after it: a cell, H square; at the outer edge, either one, H less the border, inside it. */
+  /* An icon, before the text or after it: a cell, H square; at the outer edge, either one, H less two borders, a square inside the border. */
   ui-input > ui-icon { flex: none; width: var(--_input-height); color: var(--_input-icon-fg); }
   ui-input > ui-icon:is(:first-child, :last-child) { width: var(--_input-cell-width); }
   /* A text affix or a key hint: its content and one margin on each side, at least a square; the margin at the outer edge is one border less. */
@@ -70,7 +70,7 @@
      lengths have names of their own: the button's text is the label's size, so a fallback in em is over 14 (docs/model.md). */
   ui-input > ui-button[size="sm"] { flex: none; margin-inline: var(--_input-button-margin-inline); }
   ui-input > ui-button[size="sm"]:last-child { margin-inline-end: calc(var(--_input-button-margin-inline) - var(--_input-border-width)); }
-  ui-input > ui-button[size="sm"]:state(icon-start):state(icon-end) { align-self: stretch; height: auto; width: calc(var(--_input-button-cell-width) + var(--_input-border-width)); min-width: 0; margin-inline: 0; padding-inline: 0; border-radius: 0; }
+  ui-input > ui-button[size="sm"]:state(icon-start):state(icon-end) { align-self: stretch; height: auto; width: calc(var(--_input-button-cell-width) + 2 * var(--_input-border-width)); min-width: 0; margin-inline: 0; padding-inline: 0; border-radius: 0; }
   ui-input > ui-button[size="sm"]:state(icon-start):state(icon-end):last-child { width: var(--_input-button-cell-width);
     border-start-end-radius: var(--_input-button-radius); border-end-end-radius: var(--_input-button-radius); }
   /* A switch or a check box (after the text): its own box and a margin on each side, one border less at the outer edge. A check box's box is a

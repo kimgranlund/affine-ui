@@ -57,9 +57,9 @@ export default defineComponent({
   colors: ["--color-critical", "--color-edge", "--color-edge-hover", "--color-ink", "--color-muted", "--color-mid"],
   properties: [
     { name: "--number-height", default: "var(--control-height, 2.375em)" },
-    { name: "--number-cell-width", default: "calc(var(--_number-height) - var(--_number-border-width))", note: "An end cell, H less the border, inside it, so the cell is H square from the outer edge: the icon's box. The text beside it starts exactly at H; the glyph is centred in the cell, half a border past H / 2 (D85, the user's pick of 2026-11-28)." },
+    { name: "--number-cell-width", default: "calc(var(--_number-height) - 2 * var(--_number-border-width))", note: "An end cell, H less two borders, a square inside the border (L-100, the user's pick of 2026-11-30): the icon's box. The text beside it starts at H − B; the glyph sits exactly on H / 2 (D85, D89)." },
     { name: "--number-end-width", default: "calc(var(--_number-height) / 2 - var(--_number-border-width))", note: "An end that holds nothing: half the height less the border, on every corner (pill, rounded or square), so the number ends (and, with no unit or icon, starts) H / 2 from the outer edge (D85; the user, 2026-11-28: \"square would still use 1/2 height as margin\")." },
-    { name: "--number-unit-min-width", default: "calc(var(--control-height, calc(38em / 14)) - var(--border, 1px))", note: "The unit's least width, the start cell (H − B), so a short unit is centred in an H square. Over 14, the unit's own size; it reads the token, not --number-height." },
+    { name: "--number-unit-min-width", default: "calc(var(--control-height, calc(38em / 14)) - 2 * var(--border, 1px))", note: "The unit's least width, the start cell (H − 2B, a square inside the border), so a short unit is centred in it. Over 14, the unit's own size; it reads the token, not --number-height." },
     { name: "--number-unit-padding-inline", default: "var(--margin, 0.5em)", note: "The space on each side of the unit (one border less at the outer edge): its cell is the unit and this on each side, at least a square. Over 14, the unit's own size." },
     { name: "--number-border-width", default: "var(--border, 1px)" },
     { name: "--number-border-color", default: "var(--relief-flush-edge, var(--color-edge, lightgray))" },
