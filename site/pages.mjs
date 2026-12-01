@@ -8,7 +8,7 @@
 // A row is an array of cell texts; the HTML holds each as the text of its cell, so a cell's textContent (white space collapsed) equals the model.
 
 import { formatMarkup, isMarkup } from './format.mjs';
-import { LEDE, LAYERS, TABS, FRAMED, PROTOTYPES_NOTE, MATERIAL_SETTINGS, RELIEF_SPECIMENS, CAST_USE, TEARDOWN, BENTO, THEME_META, MATERIALS_COPY } from './copy.mjs';
+import { LEDE, LAYERS, TABS, FRAMED, PROTOTYPES_NOTE, MATERIAL_SETTINGS, RELIEF_SPECIMENS, CAST_USE, TEARDOWN, BENTO, THEME_META, MATERIALS_COPY, operableSpecimens } from './copy.mjs';
 
 const esc = (s) => String(s ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 /** A line as printed: a true minus between terms. */
@@ -247,13 +247,13 @@ export function stepOf(group, name, mode) {
 export function swatchStyle(group, name, ground = null) {
   const list = group.contrast ?? [];
   const TEXT_KINDS = ['body', 'text', 'large'];
-  const draw = (p) => (p.kind === 'focus' ? `--pattern-badge-bg: var(${p.ground}); --pattern-badge-fg: var(--color-ink); --pattern-badge-border-color: var(--color-line)` : p.kind === 'border'
+  const draw = (p) => (p.kind === 'focus' ? `--pattern-badge-bg: var(${p.ground}); --pattern-badge-fg: var(--color-ink); --pattern-badge-border-color: var(${p.ground})` : p.kind === 'border'
     ? `--pattern-badge-bg: var(${p.ground}); --pattern-badge-fg: var(--color-ink); --pattern-badge-border-color: var(${p.fg})`
-    : `--pattern-badge-bg: var(${p.ground}); --pattern-badge-fg: var(${p.fg}); --pattern-badge-border-color: var(--color-line)`);
+    : `--pattern-badge-bg: var(${p.ground}); --pattern-badge-fg: var(${p.fg}); --pattern-badge-border-color: var(${p.ground})`);
   if (ground) { const p = list.find((x) => x.fg === name && x.ground === ground); return p ? draw(p) : null; }
   const alias = (group.guidance ?? []).find((x) => x.tokens.includes(name))?.aliasOf; // an old name has no pairs: it is drawn as the role it names, by its own token
   if (alias) return swatchStyle(group, alias)?.replace(`var(${alias})`, `var(${name})`) ?? null;
-  if (list.some((x) => x.ground === name)) { const on = list.find((x) => x.ground === name && TEXT_KINDS.includes(x.kind)); return `--pattern-badge-bg: var(${name}); --pattern-badge-fg: var(${on?.fg ?? '--color-ink'}); --pattern-badge-border-color: var(--color-edge)`; }
+  if (list.some((x) => x.ground === name)) { const on = list.find((x) => x.ground === name && TEXT_KINDS.includes(x.kind)); return `--pattern-badge-bg: var(${name}); --pattern-badge-fg: var(${on?.fg ?? '--color-ink'}); --pattern-badge-border-color: var(${name})`; }
   const p = list.find((x) => x.fg === name);
   return p ? draw(p) : null;
 }
@@ -425,7 +425,7 @@ export function stateMatrix(components) {
 }
 
 // ---- markup ----
-const ATTRS = ['id', 'for', 'aria-labelledby', 'aria-describedby', 'aria-controls', 'list', 'form'];
+const ATTRS = ['id', 'for', 'aria-labelledby', 'aria-describedby', 'aria-controls', 'list', 'form', 'data-opens'];
 /** An example's ids, and every for, aria-labelledby, aria-describedby, aria-controls, list and form that names one of them, with a suffix, so three specimens of it on one page hold no id twice. */
 export function suffixIds(markup, suffix) {
   const re = new RegExp(`(?<=\\s)(${ATTRS.join('|')})="([^"]*)"`, 'g');
@@ -636,12 +636,14 @@ export function sitePagesFrom({ index: registryIndex, catalog, components, patte
     const sheet = tables('pattern', r, { seen });
     const tbs = sheet.tables;
     const all = [{ title: 'Example', markup: r.example }, ...(r.examples ?? [])];
-    // A pattern on a native dialog is shown as code: its example is written open, and an open dialog sits over the page.
-    const asCode = r.element === 'dialog';
-    const live = asCode ? null : specimens(atSizes(r.example, 's')), more = !asCode && all.length > 1 ? specimens(others(all.slice(1))) : null;
-    const shown = asCode ? part('example', 'Example', codes(`${r.selector}, the example`, all.map((e) => ({ markup: e.markup, title: `${e.title}, markup` })))) : part('specimens', 'Specimens', live.html + codes(`${r.selector}, the example`, [{ markup: r.example, title: 'Example, markup' }])) + (more ? part('examples', 'Examples', more.html) : '');
+    // A dialog, a drawer and a toast are shown operable (L-105, operableSpecimens in site/copy.mjs): a trigger and the pattern's own example, closed. Any other pattern on a native dialog is shown as code: its example is written open, and an open dialog sits over the page.
+    const op = operableSpecimens(r);
+    const asCode = r.element === 'dialog' && !op;
+    const live = op ? specimens(op.first) : asCode ? null : specimens(atSizes(r.example, 's')), more = op ? (op.more.length ? specimens(op.more) : null) : !asCode && all.length > 1 ? specimens(others(all.slice(1))) : null;
+    const samples = r.element === 'dialog' ? all.map((e) => ({ markup: e.markup, title: `${e.title}, markup` })) : [{ markup: r.example, title: 'Example, markup' }];
+    const shown = asCode ? part('example', 'Example', codes(`${r.selector}, the example`, samples)) : part('specimens', 'Specimens', live.html + codes(`${r.selector}, the example`, samples)) + (more ? part('examples', 'Examples', more.html) : '');
     const body = head(r.selector, r.summary) + shown + tablesHtml(sheet) + notesPart((r.notes ?? []).map((t) => seen.take('notes', t)).filter((t) => t.trim()));
-    routes.push(page(`/patterns/${r.id}`, r.selector, 'pattern', r.id, body, tbs, asCode ? [] : [...live.markup, ...(more?.markup ?? [])], asCode ? all.map((e) => e.markup) : [r.example]));
+    routes.push(page(`/patterns/${r.id}`, r.selector, 'pattern', r.id, body, tbs, asCode ? [] : [...live.markup, ...(more?.markup ?? [])], r.element === 'dialog' ? all.map((e) => e.markup) : [r.example]));
     removedAll.push(...seen.removed.map((x) => ({ route: `/patterns/${r.id}`, ...x })));
   });
   for (const [kind, list, folder] of [['block', blocks, 'blocks'], ['shell', shells, 'shells']]) {

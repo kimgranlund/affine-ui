@@ -83,3 +83,23 @@ export const MATERIALS_COPY = {
   casts: 'Every cast is a contact layer and key layers whose drop and blur double as their alpha halves, generated from the elevation constants, its lengths in M; the figures are each far layer\'s drop in px.',
   teardown: 'The {cast} cast, one layer a specimen and then the sum, which is the shadow drawn; the figures are px at 14px text and each alpha in light and dark.',
 };
+
+/** The patterns whose sheet shows them operable (L-105, the user's "actual functional examples"): an overlay drawn in a specimen is fixed to the viewport (a toast) or sits over the page (a dialog, a drawer), so a specimen is a trigger button and the pattern's own example, and site/site.js wires the button to the pattern's script (openDialog, toast()).
+ *  The manifests' examples stay as they are: the headless and reach lines mount each one, and a dialog there is `open`, a toast region filled. The trigger markup is the site's, not the pattern's: `data-opens` names the dialog by id, `data-toast` carries the content, with `data-toast-action` and `data-toast-tone` (site/site.js reads them; no kit file does).
+ *  A dialog or drawer: the example closed, with an id and a trigger before it, at 10, 14 and 22px (a dialog in the top layer takes the text size of its scope), and each other example at 14px. A toast: the region is the page's one, in the page's text size, so one size, each example's content, action and tone as a trigger, the examples that differ only by a state (hover, focus) dropped. */
+export const operableMarkup = (r, markup) => {
+  if (r.element === 'dialog') {
+    const id = `${r.id}-live`;
+    return `<ui-button data-opens="${id}">Open the ${r.id}</ui-button>${markup.replace(/(<dialog\b[^>]*?) open(?=[\s>])/, '$1').replace('<dialog ', `<dialog id="${id}" `)}`;
+  }
+  const content = /data-part="content">([^<]*)</.exec(markup)?.[1] ?? '', action = /data-part="action">([^<]*)</.exec(markup)?.[1], tone = /data-tone="([a-z]+)"/.exec(markup)?.[1];
+  return `<ui-button data-toast="${content}"${action ? ` data-toast-action="${action}"` : ''}${tone ? ` data-toast-tone="${tone}"` : ''}>Show ${tone ? `${tone === 'information' ? 'an' : 'a'} ${tone}` : 'a'} toast</ui-button>`;
+};
+/** The specimens of an operable pattern, `{ first, more }` as `{ markup, size, caption, suffix }` lists (the specimens part and the examples part), or null for a pattern that shows its example as it is. */
+export function operableSpecimens(r) {
+  if (r.element !== 'dialog' && r.id !== 'toast') return null;
+  const all = [{ title: 'Example', markup: r.example }, ...(r.examples ?? [])].map((e) => ({ title: e.title, markup: operableMarkup(r, e.markup) }));
+  if (r.element === 'dialog') return { first: [10, 14, 22].map((size) => ({ markup: all[0].markup, size, caption: `${size}px`, suffix: `s${size}` })), more: all.slice(1).map((e, i) => ({ markup: e.markup, size: 14, caption: `${e.title}, 14px`, suffix: `e${i + 1}` })) };
+  const unique = all.filter((e, i) => all.findIndex((x) => x.markup === e.markup) === i);
+  return { first: [{ markup: unique[0].markup, size: 14, caption: '14px', suffix: 's14' }], more: unique.slice(1).map((e, i) => ({ markup: e.markup, size: 14, caption: `${e.title}, 14px`, suffix: `e${i + 1}` })) };
+}

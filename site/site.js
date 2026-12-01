@@ -8,6 +8,7 @@ import { registerIcons, setIconSource } from 'affine-ui/components/icon/icon.js'
 import { openDialog } from 'affine-ui/core/dialog.js';
 import { fitSpecimens } from 'affine-ui/core/specimens.js';
 import { announce } from 'affine-ui/core/live.js';
+import { toast } from 'affine-ui/core/toast.js';
 import { startLens } from 'affine-ui/core/lens.js';
 
 /** Every icon the site draws (the specimens' names, and the bar's gear and the samples' copy, L-053), Phosphor (MIT licence), @phosphor-icons/core 2.1.1, the path data of each file as ui-icon keeps it, in the three weights the sizes draw in (ui-icon's WEIGHTS: bold for sm, regular for md, light for lg): a published page may not reach the CDN.
@@ -161,6 +162,7 @@ function route(ring = null, first = false) {
   fitting?.();
   fitting = fitSpecimens(main);
   frames(main);
+  operable(main);
   current(tpl.dataset.route ?? '/');
   document.title = tpl.dataset.title ?? document.title;
   window.scrollTo(0, 0);
@@ -188,6 +190,73 @@ main.addEventListener('change', (e) => {
     if (v === null) frame.removeAttribute(`data-frame-${name}`); else frame.setAttribute(`data-frame-${name}`, v);
     try { const d = frame.contentDocument?.documentElement; if (d) { if (v === null) d.removeAttribute(`data-${name}`); else d.setAttribute(`data-${name}`, v); } } catch { /* not readable */ }
   }
+});
+
+// ---- the pattern sheets' specimens operate as the pattern does on a page (L-105; site/copy.mjs, operableSpecimens, for the markup) ----
+// Each handler works on a specimen only (inside [data-specimen]) and uses the pattern's own script: openDialog for a dialog and a drawer, toast() for a toast. A page that wants the same writes these few lines itself.
+/** @param {Event} e @param {string} selector @returns {HTMLElement | null} the element the event came from, when it is inside a specimen */
+const inSpecimen = (e, selector) => { const t = e.target instanceof Element ? e.target.closest(selector) : null; return t instanceof HTMLElement && t.closest('[data-specimen]') ? t : null; };
+/** A one-second tone (A 440 Hz, 8-bit mono, 8 kHz) as a data: URI, so the audio pattern's specimen has something to play with no file and no request. */
+const tone = () => {
+  const rate = 8000, n = rate, bytes = new Uint8Array(44 + n), v = new DataView(bytes.buffer);
+  const text = (at, s) => { for (let i = 0; i < s.length; i++) bytes[at + i] = s.charCodeAt(i); };
+  text(0, 'RIFF'); v.setUint32(4, 36 + n, true); text(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, rate, true); v.setUint32(28, rate, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); text(36, 'data'); v.setUint32(40, n, true);
+  for (let i = 0; i < n; i++) bytes[44 + i] = 128 + Math.round(60 * Math.sin((2 * Math.PI * 440 * i) / rate) * Math.min(1, i / 400, (n - i) / 400));
+  let bin = ''; for (const b of bytes) bin += String.fromCharCode(b);
+  return `data:audio/wav;base64,${btoa(bin)}`;
+};
+/** What a page shown needs once it is in the document: a sortable heading is a Tab stop, the audio specimen has a source. @param {Element} root */
+function operable(root) {
+  for (const th of root.querySelectorAll('[data-specimen] table.table th[aria-sort]')) th.setAttribute('tabindex', '0');
+  const src = root.querySelector('[data-specimen] audio.audio:not([src])') ? tone() : '';
+  for (const a of root.querySelectorAll('[data-specimen] audio.audio:not([src])')) a.setAttribute('src', src);
+}
+/** The pagination's move: the page link takes aria-current, and Previous and Next follow it, disabled at the ends. @param {HTMLElement} nav @param {HTMLElement} link */
+function paginate(nav, link) {
+  const links = /** @type {HTMLAnchorElement[]} */ ([...nav.querySelectorAll('a')]);
+  const prev = links.find((a) => a.getAttribute('aria-label') === 'Previous page'), next = links.find((a) => a.getAttribute('aria-label') === 'Next page');
+  const pages = links.filter((a) => a !== prev && a !== next);
+  const at = Math.max(0, pages.findIndex((a) => a.hasAttribute('aria-current')));
+  const to = link === prev ? pages[at - 1] : link === next ? pages[at + 1] : link;
+  if (!to || !pages.includes(to)) return;
+  for (const a of pages) { if (a === to) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }
+  const i = pages.indexOf(to);
+  for (const [a, other] of [[prev, pages[i - 1]], [next, pages[i + 1]]]) { if (!a) continue; if (other) { a.removeAttribute('aria-disabled'); a.setAttribute('href', other.getAttribute('href') ?? '#'); } else a.setAttribute('aria-disabled', 'true'); }
+}
+/** The table's sort, by the pattern's own marks: the pressed heading's column ascending, or descending when it is ascending; every other sortable heading none. Figures sort as numbers. @param {HTMLElement} th */
+function sortBy(th) {
+  const table = /** @type {HTMLTableElement} */ (th.closest('table')), column = /** @type {HTMLTableCellElement} */ (th).cellIndex, body = table.tBodies[0];
+  const down = th.getAttribute('aria-sort') === 'ascending';
+  for (const h of table.querySelectorAll('th[aria-sort]')) h.setAttribute('aria-sort', h === th ? (down ? 'descending' : 'ascending') : 'none');
+  const key = (/** @type {HTMLTableRowElement} */ r) => (r.cells[column]?.textContent ?? '').trim();
+  const figure = th.hasAttribute('data-figure');
+  const rows = [...body.rows].sort((a, b) => (figure ? Number.parseFloat(key(a)) - Number.parseFloat(key(b)) : key(a).localeCompare(key(b))) * (down ? -1 : 1));
+  body.append(...rows);
+}
+/** Messages of the specimens that act with no page behind them: an empty state's action, an item's action. */
+const ACTED = [['.empty [data-part="actions"] ui-button', () => 'Build started.'], ['.item [data-part="actions"] ui-button', (/** @type {HTMLElement} */ b) => `Downloading ${b.closest('.item')?.querySelector('[data-part="title"]')?.textContent ?? 'the file'}.`]];
+main.addEventListener('click', (e) => {
+  const opener = inSpecimen(e, '[data-opens]');
+  if (opener) { const d = opener.closest('[data-specimen]')?.querySelector(`#${CSS.escape(opener.getAttribute('data-opens') ?? '')}`); if (d instanceof HTMLDialogElement) openDialog(d).catch(() => {}); return; }
+  const trigger = inSpecimen(e, '[data-toast]');
+  if (trigger) { toast(trigger.getAttribute('data-toast') ?? '', { timeout: 8000, ...(trigger.hasAttribute('data-toast-action') ? { action: trigger.getAttribute('data-toast-action') ?? '' } : {}), ...(trigger.hasAttribute('data-toast-tone') ? { tone: /** @type {any} */ (trigger.getAttribute('data-toast-tone')) } : {}) }).catch(() => {}); return; }
+  const link = inSpecimen(e, 'nav.pagination a');
+  if (link) { e.preventDefault(); if (link.getAttribute('aria-disabled') !== 'true') paginate(/** @type {HTMLElement} */ (link.closest('nav')), link); return; }
+  const th = inSpecimen(e, 'table.table th[aria-sort]');
+  if (th) { sortBy(th); return; }
+  for (const [selector, say] of ACTED) { const b = inSpecimen(e, selector); if (b) { toast(say(b), { timeout: 5000 }).catch(() => {}); return; } }
+});
+main.addEventListener('keydown', (e) => {
+  const th = inSpecimen(e, 'table.table th[aria-sort]');
+  if (th && th === e.target && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); sortBy(th); }
+});
+// A form specimen validates as the browser does and, valid, shows what it would send instead of leaving the page.
+main.addEventListener('submit', (e) => {
+  const form = inSpecimen(e, 'form.form');
+  if (!form) return;
+  e.preventDefault();
+  const sent = [...new FormData(/** @type {HTMLFormElement} */ (form))].map(([k, v]) => `${k}: ${v}`).join(', ');
+  toast(`Submitted ${sent}.`, { timeout: 6000, tone: 'success' }).catch(() => {});
 });
 
 addEventListener('hashchange', () => route(cause()));
