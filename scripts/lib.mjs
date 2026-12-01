@@ -861,6 +861,17 @@ export async function siteFrames() {
   out.themes = forAttr(await themesFrame(els));
   return out;
 }
+/** The path data site/site.js registers for these icon names, by weight: the one home of the site's icons, read from its registerIcons calls. @param {string[]} names @returns {Promise<Record<string, Record<string, string>>>} */
+export async function siteIcons(names) {
+  const out = {};
+  const src = await read('site/site.js');
+  for (const [, set, weight] of src.matchAll(/^registerIcons\((\{\n[\s\S]*?\n\}), '(\w+)'\);$/gm)) {
+    const all = new Function(`return ${set}`)();
+    out[weight] = Object.fromEntries([...new Set(names)].map((n) => { if (!all[n]) throw new Error(`site/site.js registers no ${weight} "${n}", which a frame draws`); return [n, all[n]]; }));
+  }
+  if (Object.keys(out).length !== 3) throw new Error('site/site.js does not register three weights');
+  return out;
+}
 /**
  * The Themes tab's document (L-064): the bento of BENTO (site/copy.mjs), each first example in a cell of site/frame.css's grid, with the token files, every theme's file (themeSheets), reset.css,
  * the stylesheets of every element and pattern the bento holds and their define files bundled; nothing linked. A theme applies on a root only (L-063), so site/site.js gives each frame this document with its theme's attributes on the root.
@@ -882,7 +893,13 @@ export async function themesFrame(els) {
   const used = els.filter((e) => tags.has(e.tag));
   const classes = new Set([...body.matchAll(/class="([^"]*)"/g)].flatMap((x) => x[1].split(/\s+/)));
   const patKeys = pats.filter((r) => classes.has(/\.([\w-]+)$/.exec(r.m.selector ?? '')?.[1])).map((r) => r.key);
-  const result = await es.build({ stdin: { contents: used.map((e) => `import './${e.define}';`).join('\n'), resolveDir: root, sourcefile: 'themes-frame.js' }, bundle: true, format: 'esm', minify: true, target: 'es2022', write: false, logLevel: 'silent' });
+  // The icons come first, before a define file upgrades an element: a frame in a published page may fetch nothing, so it draws only what is registered (D71).
+  const icons = await siteIcons([...body.matchAll(/<ui-icon\b[^>]*\bname="([^"]+)"/g)].map((x) => x[1]));
+  const first = { name: 'frame-icons', setup: (b) => {
+    b.onResolve({ filter: /^frame-icons$/ }, () => ({ path: 'frame-icons', namespace: 'frame-icons' }));
+    b.onLoad({ filter: /.*/, namespace: 'frame-icons' }, () => ({ resolveDir: root, contents: `import { registerIcons, setIconSource } from './kit/components/icon/icon.js';\n${Object.entries(icons).map(([w, set]) => `registerIcons(${JSON.stringify(set)}, '${w}');`).join('\n')}\nsetIconSource(null);` }));
+  } };
+  const result = await es.build({ plugins: [first], stdin: { contents: ["import 'frame-icons';", ...used.map((e) => `import './${e.define}';`)].join('\n'), resolveDir: root, sourcefile: 'themes-frame.js' }, bundle: true, format: 'esm', minify: true, target: 'es2022', write: false, logLevel: 'silent' });
   const script = result.outputFiles[0].text.trim();
   const css = [await tokenFile('geometry'), await tokenFile('color'), await tokenFile('motion'), ...(await themeSheets()).map(([, c]) => c), await read('tokens/reset.css'), await kitCss([...used.map((e) => e.key), ...patKeys]), await read('site/frame.css')];
   if (script.includes('</script') || css.some((c) => c.includes('</style'))) throw new Error('the themes frame cannot be inlined');
