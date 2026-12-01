@@ -23,6 +23,9 @@
     --_calendar-disabled-opacity: var(--calendar-disabled-opacity, 0.45);
   }
   ui-calendar { box-sizing: border-box; display: inline-grid; grid-template-columns: var(--_calendar-cell-size) minmax(0, 1fr) var(--_calendar-cell-size); width: calc(7 * var(--_calendar-cell-size)); align-items: center; color: var(--_calendar-fg); }
+  /* Before the script: the room of what it makes, nothing drawn: the header row, the weekdays and six weeks, and a box that ends where the previous control's glyph does, the calendar's baseline. */
+  ui-calendar:not(:defined, :has(> [data-part="grid"])) { height: calc(8 * var(--_calendar-cell-size)); }
+  ui-calendar:not(:defined, :has(> [data-part="grid"]))::before { content: ""; grid-row: 1; grid-column: 1; align-self: start; height: calc((var(--_calendar-cell-size) + var(--_calendar-glyph-size)) / 2); }
   ui-calendar[hidden] { display: none !important; }
   ui-calendar > [data-part="title"] { grid-row: 1; grid-column: 2; contain: inline-size; min-width: 0; line-height: var(--_calendar-cell-size); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; font-weight: var(--_calendar-title-font-weight); }
   ui-calendar > [data-part="prev"], ui-calendar > [data-part="next"] { box-sizing: border-box; grid-row: 1; display: grid; place-items: center; width: var(--_calendar-cell-size); height: var(--_calendar-cell-size);

@@ -1,7 +1,4 @@
 // <ui-tree-item> before and after its script (kit/test/preupgrade.js says what each list holds).
-export const MOVES = [
-  { title: 'example', shape: 'block', reason: 'ui-tree-item: its toggle is created, and its group is shown by a state' },
-  { title: 'example', shape: 'hug', reason: 'ui-tree-item: its toggle is created, and its group is shown by a state' },
-  { title: 'An open parent, with a disabled child', shape: 'block', reason: 'ui-tree-item: its toggle is created, and its group is shown by a state' },
-  { title: 'An open parent, with a disabled child', shape: 'hug', reason: 'ui-tree-item: its toggle is created, and its group is shown by a state' },
+export const EXTRA = [
+  { title: 'A group the author hides', markup: '<ui-tree aria-label="Files"><ui-tree-item value="a" expanded>Docs<div data-part="group" hidden><ui-tree-item value="b">Guide</ui-tree-item></div></ui-tree-item></ui-tree>' },
 ];

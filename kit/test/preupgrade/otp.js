@@ -1,7 +1,5 @@
 // <ui-otp> before and after its script (kit/test/preupgrade.js says what each list holds).
-export const MOVES = [
-  { title: 'example', shape: 'block', reason: 'ui-otp: its cells are created' },
-  { title: 'example', shape: 'hug', reason: 'ui-otp: its cells are created' },
-  { title: 'Four slots, with a placeholder, named by a ui-field', shape: 'block', reason: 'ui-otp: its cells are created' },
-  { title: 'Four slots, with a placeholder, named by a ui-field', shape: 'hug', reason: 'ui-otp: its cells are created' },
+export const EXTRA = [
+  { title: 'Alone in a row of text', markup: 'Code <ui-otp aria-label="Code"></ui-otp>' },
+  { title: 'Four slots', markup: '<ui-otp length="4" aria-label="Code"></ui-otp>' },
 ];

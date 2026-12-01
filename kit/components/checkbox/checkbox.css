@@ -51,6 +51,10 @@
   ui-checkbox[size="lg"] { min-height: var(--_checkbox-lg-min-height); }
   ui-checkbox[size="lg"] > [data-part="mark"] { width: var(--_checkbox-lg-mark-size); height: var(--_checkbox-lg-mark-size); margin: var(--_checkbox-lg-mark-margin); border-radius: var(--_checkbox-lg-mark-radius); }
   ui-checkbox[size="lg"] > [data-part="mark"] > svg { width: var(--_checkbox-lg-glyph-size); height: var(--_checkbox-lg-glyph-size); }
+  /* Before the script: the room of the mark it makes, nothing drawn. Its box ends where the mark's glyph does, the rest is its margin, so the row's baseline is the same. */
+  ui-checkbox:not(:defined, :has(> [data-part="mark"]))::before { content: ""; box-sizing: border-box; flex: none; width: var(--_checkbox-mark-size); height: calc((var(--_checkbox-mark-size) + var(--_checkbox-glyph-size)) / 2); margin: var(--_checkbox-mark-margin); margin-block-end: calc(var(--_checkbox-mark-margin) + (var(--_checkbox-mark-size) - var(--_checkbox-glyph-size)) / 2); }
+  ui-checkbox[size="sm"]:not(:defined, :has(> [data-part="mark"]))::before { width: var(--_checkbox-sm-mark-size); height: calc((var(--_checkbox-sm-mark-size) + var(--_checkbox-sm-glyph-size)) / 2); margin: var(--_checkbox-sm-mark-margin); margin-block-end: calc(var(--_checkbox-sm-mark-margin) + (var(--_checkbox-sm-mark-size) - var(--_checkbox-sm-glyph-size)) / 2); }
+  ui-checkbox[size="lg"]:not(:defined, :has(> [data-part="mark"]))::before { width: var(--_checkbox-lg-mark-size); height: calc((var(--_checkbox-lg-mark-size) + var(--_checkbox-lg-glyph-size)) / 2); margin: var(--_checkbox-lg-mark-margin); margin-block-end: calc(var(--_checkbox-lg-mark-margin) + (var(--_checkbox-lg-mark-size) - var(--_checkbox-lg-glyph-size)) / 2); }
   ui-checkbox:state(checked) > [data-part="mark"] { background: var(--_checkbox-checked-mark-bg); border-color: var(--_checkbox-checked-mark-border-color); color: var(--_checkbox-checked-fg); }
   /* Under the pointer, where one can hover, and while held: the mark takes the scale's hover and press steps, a checked one the accent's hover step
      (the scale names no pressed solid). A disabled one draws neither. */
