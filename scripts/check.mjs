@@ -9,7 +9,7 @@ import { rmSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { join, posix } from 'node:path';
-import { isDeepStrictEqual } from 'node:util';
+import { isDeepStrictEqual, inspect } from 'node:util';
 import { at, read, root, tokenGroups, components, manifestFolders, sections, paletteFile, colorSource, colorSourcePath, colorDefaults, cssFiles, jigBundle, esbuild, patterns, blocks, shells, privateComponents, elementsFrom, patternItemsFrom, registryLacksDefault } from './lib.mjs';
 import { serve, LIVE } from './serve.mjs';
 import { catalog, catalogFrom, catalogJson, catalogText, readsRadiusStart, cssReads, index, indexFrom, readItems } from './lib.mjs';
@@ -36,7 +36,8 @@ if (onlyArg || process.argv.includes('--names-only')) {
   if (process.argv.includes('--names-only')) { console.log(`--only ${onlyArg.join(',')}: every name is valid`); process.exit(0); }
 }
 const section = (name) => console.log(`\n${name}`);
-const check = (ok, what, detail = '') => { console.log(`${ok ? 'pass' : 'FAIL'}  ${what}${ok || !detail ? '' : '\n        ' + detail}`); if (!ok) fails.push(what); };
+const checkLine = (ok, what, detail = '') => `${ok ? 'pass' : 'FAIL'}  ${what}${ok || !detail ? '' : '\n        ' + detail}`;
+const check = (ok, what, detail = '') => { console.log(checkLine(ok, what, detail)); if (!ok) fails.push(what); };
 const same = (a, b) => JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
 const diff = (a, b) => `only in the first: ${[...a].filter((x) => !b.includes(x)).join(', ') || 'none'}; only in the second: ${[...b].filter((x) => !a.includes(x)).join(', ') || 'none'}`;
 
@@ -4105,14 +4106,19 @@ if (!process.argv.includes('--static')) {
     'browser: the locked-screen reading tells a locked session from an unlocked one and from another true key (fixtures)', 'screenLocked() in scripts/check.mjs misreads its fixtures');
   const locked = process.platform === 'darwin' && screenLocked(spawnSync('ioreg', ['-n', 'Root', '-d1', '-a'], { encoding: 'utf8' }).stdout ?? '');
   let ran = 0;
-  const report = check;
-  for (const name of ['chromium', 'firefox', 'webkit']) {
-    if (name === 'webkit' && locked) { report(false, 'webkit: the screen is unlocked, so its test mouse lands where it is sent', 'the macOS session is locked (CGSSessionScreenIsLocked): WebKit was not run. Unlock the screen and run the check again'); continue; }
+  // The three engines run at once (each in its own browser and context, one server): what an engine prints is held and printed together, in engine order, when all have ended, so no two engines' lines mix.
+  // An engine's own `console` and `report` below shadow the global ones; `fails` is shared.
+  const sink = (lines) => ({ log: (...a) => lines.push(a.map((x) => (typeof x === 'string' ? x : inspect(x))).join(' ')) });
+  const outputs = {};
+  const runEngine = async (name) => {
+    const lines = outputs[name] = [], console = sink(lines), report = (ok, what, detail = '') => { console.log(checkLine(ok, what, detail)); if (!ok) fails.push(what); };
+    const engineStart = Date.now();
+    if (name === 'webkit' && locked) { report(false, 'webkit: the screen is unlocked, so its test mouse lands where it is sent', 'the macOS session is locked (CGSSessionScreenIsLocked): WebKit was not run. Unlock the screen and run the check again'); return; }
     // A part that timed out is left running on a closed browser: once it is abandoned its late lines are dropped, so they cannot read as failures of their own.
     let abandoned = false;
     const check = (...args) => { if (!abandoned) report(...args); };
     let browser;
-    try { browser = await engines[name].launch(); } catch { console.log(`skip  ${name} (not installed)`); continue; }
+    try { browser = await engines[name].launch(); } catch { console.log(`skip  ${name} (not installed)`); return; }
     ran++;
     const context = await browser.newContext();
     // Google Fonts: the stylesheet request is answered empty and noted (tokens/fonts.css), the font files are refused.
@@ -4603,7 +4609,7 @@ if (!process.argv.includes('--static')) {
       abandoned = true;
       report(false, `${name}: kit suite failed: ${first(kitEnd.error)}`, `a call on the suite page /kit/test/ threw before the suite and its checks finished. The ${name} browser was closed and the other engines ran. ${errors.join(' | ')}`);
       await closeBrowser(browser);
-      continue;
+      return;
     }
     if (kitEnd === TIMED_OUT) {
       abandoned = true;
@@ -4614,7 +4620,7 @@ if (!process.argv.includes('--static')) {
       const loaded = loads > 1 ? ` The page loaded ${loads} times: a test navigated it (a form that was submitted, for instance), and the suite started over.` : '';
       report(false, `${name}: kit suite timed out: ${why}`, `the suite page /kit/test/ stopped: a test or a component hangs, usually a loop that never ends or a wait that is never met (a slow suite does not trip this: the bound is ${SUITE_STALL_MS / 1000}s without a test starting, ${SUITE_BOUND_MS / 1000}s for the checks after the suite, ${SUITE_CAP_MS / 1000}s in all). ${where}${loaded} The ${name} browser was closed and the other engines ran. ${errors.join(' | ')}`);
       await closeBrowser(browser);
-      continue;
+      return;
     }
     console.log(`time  ${name}: the kit suite page finished in ${(suiteMs / 1000).toFixed(1)}s and its checks ${((Date.now() - kitStart - suiteMs) / 1000).toFixed(1)}s after${loads > 1 ? `; the page loaded ${loads} times` : ''}`);
 
@@ -5400,7 +5406,15 @@ if (!process.argv.includes('--static')) {
       else if (siteEnd === TIMED_OUT) { abandoned = true; report(false, `${name}: the site timed out: ${siteWhy}`, `/site/dist/site.html or the heavy fixture stopped: a page hangs, or a settled never resolves (a slow part is not a hang: the bound is ${SITE_STALL_MS / 1000}s with no line or walk beat, ${SITE_CAP_MS / 1000}s in all). Open the page in a browser and look at the console. The ${name} browser was closed and the other engines ran.`); }
     }
     await closeBrowser(browser);
-  }
+    console.log(`done  ${name}: ${((Date.now() - engineStart) / 1000).toFixed(1)}s`);
+  };
+  const names = ['chromium', 'firefox', 'webkit'];
+  const guarded = (name) => runEngine(name).catch((error) => { (outputs[name] ??= []).push(checkLine(false, `${name}: the engine's run threw: ${first(error)}`, String(error?.stack ?? error).slice(0, 600))); fails.push(`${name}: the engine's run threw`); });
+  const browserStart = Date.now();
+  // CHECK_SERIAL=1 runs them one after another, as before (to measure, or to rule concurrency out of a failure).
+  if (process.env.CHECK_SERIAL) for (const name of names) await guarded(name); else await Promise.all(names.map(guarded));
+  console.log(`time  the engines ran ${process.env.CHECK_SERIAL ? 'one after another' : 'at once'} in ${((Date.now() - browserStart) / 1000).toFixed(1)}s`);
+  for (const name of names) for (const line of outputs[name] ?? []) console.log(line);
   server.close();
   if (!ran) { console.log('cannot run the browser checks: no browser is installed (npx playwright install)'); process.exit(fails.length ? 1 : 2); }
 }
