@@ -30,6 +30,7 @@ export default {
       { p: 'The outer card is level dialog. It reads `--dialog-padding` and `--dialog-radius`. The card in it is a surface and reads `--surface-padding` and `--surface-radius`.' },
       { p: 'The field sets its label, control and help one `--field-gap` apart. The input is a control: `--control-height` tall, `--control-radius` at its corners.' },
       { p: 'The button in the input is small. It is `--nested-height` tall and takes `--nested-radius`, which is r − M and so is the same at every F. The badge is `--nested-height` tall too, and takes the control radius, at most half its height.' },
+      { link: { to: '/components/card', text: 'ui-card', then: 'has the surface and the dialog level in its sheet.' } },
       { figure: 'Each box reads the tokens of its own scope and nothing of the box around it. This is the builder\'s reading of the stylesheets.' },
     ] },
     { id: 'tiers', label: 'The same example in each tier', blocks: [

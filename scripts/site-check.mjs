@@ -252,7 +252,7 @@ export function expected({ catalog, components, patterns, blocks, shells, tokens
       if (b.unshown) tbs.unshown = matrix.flatMap((c) => c.unshown.map(([state, reach]) => [c.tag, state, reach]));
     }
     const specimens = inOrder.flatMap((b) => [...(b.matrix ? b.matrix.rows.flatMap(([state, markup, operate]) => atSizes(markup).map((x) => ({ ...x, caption: state ? `${state}, ${x.size}px` : `${x.size}px`, operate: operate ?? null }))) : []), ...(b.specimens ?? []).map((x) => ({ size: x.size, markup: x.markup })), ...(b.tiers ? tierIds.map((id) => ({ size: b.tiers.size, markup: b.tiers.markup.split('{tier}').join(id) })) : [])]);
-    out[`/stories/${st.slug}`] = { page: info(st.title, st.title, st.summary, { specimens, codes: blocks.flatMap((b) => (b.code ? [b.code.text] : b.pair ? [b.pair.dont.text, b.pair.do.text] : [])) }), tables: keep(tbs) };
+    out[`/stories/${st.slug}`] = { page: info(st.title, st.title, st.summary, { storyLinks: blocks.filter((b) => b.link).map((b) => [b.link.text, `#${b.link.to}`]), specimens, codes: blocks.flatMap((b) => (b.code ? [b.code.text] : b.pair ? [b.pair.dont.text, b.pair.do.text] : [])) }), tables: keep(tbs) };
   });
   out['/stories'] = { page: info('Stories', 'Stories', LAYERS.stories), tables: { stories: stories.map((st) => [st.title, sentence(st.summary)]) } };
   // prototypes (D60): the registry's entries, each name a link to its own page, the folder's address derived here a second time from PROTOTYPES (scripts/lib.mjs) and the id, never read from the generator's href
@@ -504,6 +504,11 @@ function pageProblems(r, w, out, routePaths, version) {
   if (w.links) {
     const rows = els.filter((n) => n.tag === 'table' && attr(n, 'data-part') === 'table').flatMap((t) => elementsIn(t.children).filter((n) => n.tag === 'tr')).map((tr) => elementsIn(tr.children).find((c) => c.tag === 'a')).filter(Boolean).map((a) => [text(a), attr(a, 'href')]);
     if (JSON.stringify(rows) !== JSON.stringify(w.links.map(([n, p]) => [n, `#${p}`]))) say(`index links ${JSON.stringify(rows).slice(0, 140)}, expected ${JSON.stringify(w.links.map(([n, p]) => [n, `#${p}`])).slice(0, 140)}`);
+  }
+  if (w.storyLinks) {
+    // L-113: a story's link blocks are the page's only site links, each its words and its address in order
+    const got = els.filter((n) => n.tag === 'a' && (attr(n, 'href') ?? '').startsWith('#/')).map((a) => [text(a), attr(a, 'href')]);
+    if (JSON.stringify(got) !== JSON.stringify(w.storyLinks)) say(`story links ${JSON.stringify(got).slice(0, 140)}, expected ${JSON.stringify(w.storyLinks).slice(0, 140)}`);
   }
   if (w.hrefs) {
     // a list whose rows link outside the site (the prototypes): each row's first link, its name and its address as written
@@ -805,6 +810,7 @@ export async function siteStatic({ check }) {
   // The stories: each is held to the validator and to the tree. A code sample of kind html with `validate` passes as a fragment; one with `files` names only files that exist; a live block's markup and every specimen pass too.
   // every name a css sample may read: each token group's constants and derived, and every component's, pattern's, block's and shell's properties
   const declared = new Set([...data.tokens.flatMap((g) => [...g.constants, ...g.derived].map((x) => x.name)), ...[...data.components, ...data.patterns, ...data.blocks, ...data.shells].flatMap((m) => (m.properties ?? []).map((x) => x.name))]);
+  const routes = new Set(Object.keys(expected(data)));
   const storyProblems = async (list) => {
     const out = [];
     const slugs = list.map((st) => st.slug);
@@ -816,6 +822,8 @@ export async function siteStatic({ check }) {
         if (b.code?.validate === 'fragment') checkMarkup(b.code.text, `code "${b.code.title}"`);
         if (b.code?.files) for (const m of b.code.text.matchAll(/(?:href|src)="([^"]+)"/g)) { try { await read(m[1]); } catch { out.push(`${st.slug} code "${b.code.title}" names ${m[1]}, which is not in the tree`); } }
         for (const x of b.specimens ?? []) checkMarkup(x.markup, 'a specimen');
+        if (b.link && !routes.has(b.link.to)) out.push(`${st.slug} links to ${b.link.to}, which is no page of the site`);
+        if (b.link && !b.link.text) out.push(`${st.slug} has a link to ${b.link.to} with no words`);
         if (b.live) checkMarkup(st.live.markup, 'the live block');
         if (b.table && !data.components.some((c) => c.id === b.table.component)) out.push(`${st.slug} prints the table of ${b.table.component}, which is no component`);
         if (b.tiers) for (const id of data.components.find((c) => c.id === 'tier')?.props.find((x) => x.name === 'tier')?.values ?? []) checkMarkup(b.tiers.markup.split('{tier}').join(id), `the ${id} tier's specimen`);
@@ -835,6 +843,8 @@ export async function siteStatic({ check }) {
   const sp = await storyProblems(data.stories);
   check(!sp.length, `site: every story's code, specimens and live markup pass the validator and name files that exist (${data.stories.length} stories)`, `${sp.slice(0, 4).join('; ')}. The stories are site/stories/*.mjs`);
   const badSample = [{ slug: 'x', title: 'x', summary: 'x', parts: [{ blocks: [{ code: { kind: 'html', validate: 'fragment', title: 't', text: '<ui-button variant="huge">x</ui-button>' } }, { code: { kind: 'html', files: true, title: 'f', text: '<link rel="stylesheet" href="kit/nowhere.css">' } }] }] }];
+  const badLink = await storyProblems([{ slug: 'z', title: 'z', summary: 'z', parts: [{ blocks: [{ link: { to: '/components/nothing', text: 'x' } }, { link: { to: '/components/button', text: '' } }] }] }]);
+  check(badLink.length === 2 && badLink[0].includes('no page of the site') && badLink[1].includes('no words'), 'site: the story rules catch, in a fixture, a link to a page that is not a route and a link with no words', `got ${badLink.length} problems: ${badLink.join('; ')}`);
   const badGot = await storyProblems(badSample);
   check(badGot.length === 2, 'site: the story rules catch an invalid sample and a file that is not there in a fixture', `got ${badGot.length} problems: ${badGot.join('; ')}`);
   const badCss = [{ slug: 'y', title: 'y', summary: 'y', parts: [{ blocks: [{ pair: { lede: 'y', dont: { kind: 'css', title: 'a', text: 'a { color: var(--accnet-9); }' }, do: { kind: 'css', title: 'b', from: 'kit/components/button/button.css', text: '--_button-primary-bg: var(--button-primary-bg, var(--color-accent, white));' } } }, { tiers: { size: 14, markup: '<ui-tier tier="{tier}"><ui-button variant="huge">x</ui-button></ui-tier>', tokens: [] } }] }] }];
@@ -867,6 +877,7 @@ export async function siteStatic({ check }) {
     ['an invalid example', swapIn('/components/button', (h) => h.replace(/(data-specimen>)/, '$1<ui-button variant="huge">x</ui-button>')), data, 'specimens', 'enum-value'],
     ['the head summary replaced by the use text', swapIn('/components/button', (h) => h.replace(/(<p data-part="summary"[^>]*>)[^<]*/, '$1Use it for an action.')), data, 'parts', '/components/button: head summary'],
     ['the Use part dropped', swapIn('/components/button', (h) => h.replace(cut('use'), '')), data, 'parts', '/components/button: no Use part'],
+    ['a story link to another page', swapIn('/stories/nesting', (h) => h.replace('href="#/components/card"', 'href="#/components/badge"')), data, 'parts', '/stories/nesting: story links'],
     ['a specimen showing another example', swapIn('/components/button', (h) => h.replace(/(data-specimen>)[\s\S]*?(<!--\/specimen--><\/div><\/figure>)/, '$1<ui-badge>x</ui-badge>$2')), data, 'parts', '/components/button: specimen 1 shows'],
     ['an index link to #/nowhere', built.replace('href="#/components/button"', 'href="#/nowhere/button"'), data, 'parts', 'a link to #/nowhere/button'],
     ['a kicker back in the head', swapIn('/components/button', (h) => h.replace('<h1 ', '<p class="ty t-label t-kicker">Component · Action</p><h1 ')), data, 'parts', '/components/button: the head holds a paragraph besides the summary'],
