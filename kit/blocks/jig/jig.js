@@ -211,7 +211,7 @@ function jig(block, homes, again) {
 
   host.innerHTML =
     '<div class="tabs" role="tablist" aria-label="Showcases" id="tabs">' + TABS.map(function (t) {
-      return '<button type="button" role="tab" id="tabbtn-' + t[0] + '" aria-controls="tab-' + t[0] + '" data-tab="' + t[0] + '">' + t[1] + "</button>"; }).join("") + "</div>" +
+      return '<ui-button variant="quiet" role="tab" id="tabbtn-' + t[0] + '" aria-controls="tab-' + t[0] + '" data-tab="' + t[0] + '">' + t[1] + "</ui-button>"; }).join("") + "</div>" +
 
     /* ---- Control ---- */
     '<div class="panel" role="tabpanel" id="tab-control" aria-labelledby="tabbtn-control">' +
@@ -905,7 +905,7 @@ function jig(block, homes, again) {
     ctx.tab = id;
   }
   function gotoTab(id) { showTab(id); try { if (location.hash !== "#" + ctx.tab) location.hash = ctx.tab; } catch (e) {} refreshJson(); }
-  listen($("tabs"), "click", function (e) { var b = e.target.closest("button[data-tab]"); if (b) gotoTab(b.getAttribute("data-tab")); });
+  listen($("tabs"), "click", function (e) { var b = e.target.closest("ui-button[data-tab]"); if (b) gotoTab(b.getAttribute("data-tab")); });
   listen($("tabs"), "keydown", function (e) {
     if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
     var i = TABS.map(function (t) { return t[0]; }).indexOf(ctx.tab), n = (i + (e.key === "ArrowRight" ? 1 : TABS.length - 1)) % TABS.length;
