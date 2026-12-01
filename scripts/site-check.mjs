@@ -1631,7 +1631,7 @@ export async function siteBrowser({ context, base, name, check, beat = () => {} 
     const o = await open(`${base}/site/dist/site.html#/themes`);
     const ready = () => o.page.waitForFunction(() => { const f = document.querySelector('#page iframe[data-frame="themes"]'); return f?.contentDocument?.readyState === 'complete' && f.contentWindow?.customElements.get('ui-card') && f.contentDocument.querySelector('ui-button[variant="primary"]'); }, null, { timeout: 15000 }).catch(() => {});
     await ready();
-    const read = () => o.page.evaluate(() => { const d = document.querySelector('#page iframe[data-frame="themes"]')?.contentDocument, cs = (sel, prop) => { const e = d?.querySelector(sel); return e ? getComputedStyle(e)[prop] : null; }; return { id: d?.documentElement.getAttribute('data-affine-theme') ?? null, button: cs('ui-button[variant="primary"]', 'backgroundColor'), card: cs('ui-card', 'backgroundColor') }; });
+    const read = () => o.page.evaluate(() => { const d = document.querySelector('#page iframe[data-frame="themes"]')?.contentDocument, cs = (sel, prop) => { const e = d?.querySelector(sel); return e ? getComputedStyle(e)[prop] : null; }; return { id: d?.documentElement.getAttribute('data-affine-theme') ?? null, button: cs('ui-button[variant="primary"]', 'backgroundColor'), card: cs('ui-card', 'backgroundColor'), icons: d?.querySelectorAll('ui-icon').length ?? 0, blank: [...d?.querySelectorAll('ui-icon') ?? []].filter((i) => !i.querySelector('svg path[d]')).map((i) => i.getAttribute('name')) }; });
     const bad = [], got = [];
     const first = await read();
     if (first.id !== themeList[0].id) bad.push(`on load the frame's root carries ${first.id}, expected ${themeList[0].id}`);
@@ -1640,6 +1640,7 @@ export async function siteBrowser({ context, base, name, check, beat = () => {} 
       await o.page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
       got.push(await read());
     }
+    if (!first.icons || first.blank.length) bad.push(`of the bento's ${first.icons} icons these are blank: ${first.blank.join(', ') || 'there are none'} (siteIcons in scripts/lib.mjs registers them)`);
     const base0 = got[0];
     themeList.forEach((t, i) => {
       const g = got[i], swaps = Object.keys(t.colour ?? {});
