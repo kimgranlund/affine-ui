@@ -52,7 +52,7 @@ export default defineBlock({
   properties: [
     { name: "--block-dialog-sheet-below", default: "var(--shell-measure, 44em)", note: "The width under which the dialog is a bottom sheet: the content measure, 44F (616px at 14px text). Compared with the viewport's width (100vw) by a clamp, with no media query, since a media query does not see F. A pick." },
     { name: "--block-dialog-inset", default: "var(--page-margin, 2.375em)", note: "What the centred dialog keeps from each edge of the viewport, as the dialog pattern does; the sheet keeps it at its top only." },
-    { name: "--block-dialog-radius", default: "var(--dialog-radius, 1.5em)", note: "The dialog's corners, the pattern's; the sheet's bottom corners are square." },
+    { name: "--block-dialog-radius", default: "var(--dialog-radius, 1.625em)", note: "The dialog's corners, the pattern's; the sheet's bottom corners are square." },
     { name: "--block-dialog-border-width", default: "var(--border, 1px)", note: "The dialog's border, the pattern's; the sheet draws it at its top only." },
     { name: "--block-dialog-close-top", default: "calc(var(--dialog-padding, 2.375em) - var(--border, 1px) + (var(--line-title, 1.625em) - var(--control-height, 2.375em)) / 2)", note: "The close part's distance from the dialog's top and end edges, inside the border: the pattern's padding, less half of what the control is taller than the heading's line, so it is centred on that line." },
     { name: "--block-dialog-close-room", default: "calc((var(--line-title, 1.625em) + var(--control-height, 2.375em)) / 2 + var(--margin, 0.4375em))", note: "The head's padding at its end while a close part is drawn: (L + H) / 2, as far as the close button reaches past the content's end edge, and a margin." },

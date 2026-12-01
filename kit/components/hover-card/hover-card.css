@@ -9,7 +9,7 @@
     --_hover-card-padding: var(--hover-card-padding, calc(var(--surface-padding, 1.5em) - var(--border, 1px)));
     --_hover-card-border-width: var(--hover-card-border-width, var(--border, 1px));
     --_hover-card-border-color: var(--hover-card-border-color, var(--relief-floating-edge, var(--color-edge, lightgray)));
-    --_hover-card-radius: var(--hover-card-radius, var(--surface-radius, 1.0625em));
+    --_hover-card-radius: var(--hover-card-radius, var(--surface-radius, 1.1875em));
     --_hover-card-bg: var(--hover-card-bg, var(--relief-floating-ground, var(--color-over-2, white)));
     --_hover-card-fg: var(--hover-card-fg, var(--color-ink, black));
     --_hover-card-offset: var(--hover-card-offset, var(--margin, 0.4375em));

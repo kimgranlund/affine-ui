@@ -18,7 +18,7 @@
     --_pattern-preview-padding: var(--pattern-preview-padding, calc(var(--grid-inset, 0.4375em) - var(--border, 1px)));
     --_pattern-preview-border-width: var(--pattern-preview-border-width, var(--border, 1px));
     --_pattern-preview-border-color: var(--pattern-preview-border-color, var(--relief-floating-edge, var(--color-edge, lightgray)));
-    --_pattern-preview-radius: var(--pattern-preview-radius, var(--surface-radius, 1.0625em));
+    --_pattern-preview-radius: var(--pattern-preview-radius, var(--surface-radius, 1.1875em));
     --_pattern-preview-bg: var(--pattern-preview-bg, var(--relief-floating-ground, var(--color-over-2, white)));
     --_pattern-preview-fg: var(--pattern-preview-fg, var(--color-ink, black));
     --_pattern-preview-caption-fg: var(--pattern-preview-caption-fg, var(--color-muted, dimgray));

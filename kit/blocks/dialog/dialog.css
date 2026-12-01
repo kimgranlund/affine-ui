@@ -16,7 +16,7 @@
   block-dialog {
     --_block-dialog-sheet-below: var(--block-dialog-sheet-below, var(--shell-measure, 44em));
     --_block-dialog-inset: var(--block-dialog-inset, var(--page-margin, 2.375em));
-    --_block-dialog-radius: var(--block-dialog-radius, var(--dialog-radius, 1.5em));
+    --_block-dialog-radius: var(--block-dialog-radius, var(--dialog-radius, 1.625em));
     --_block-dialog-border-width: var(--block-dialog-border-width, var(--border, 1px));
     --_block-dialog-close-top: var(--block-dialog-close-top, calc(var(--dialog-padding, 2.375em) - var(--border, 1px) + (var(--line-title, 1.625em) - var(--control-height, 2.375em)) / 2));
     --_block-dialog-close-room: var(--block-dialog-close-room, calc((var(--line-title, 1.625em) + var(--control-height, 2.375em)) / 2 + var(--margin, 0.4375em)));

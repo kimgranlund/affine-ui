@@ -24,7 +24,7 @@ export default definePattern({
   colors: ["--color-line", "--color-over-1", "--color-ink", "--color-muted", "--color-critical", "--color-warning", "--color-success", "--color-information", "--color-over-2", "--color-mid"],
   properties: [
     { name: "--pattern-alert-padding", default: "calc(var(--surface-padding, 1.5em) - var(--border, 1px))" },
-    { name: "--pattern-alert-radius", default: "var(--surface-radius, 1.0625em)" },
+    { name: "--pattern-alert-radius", default: "var(--surface-radius, 1.1875em)" },
     { name: "--pattern-alert-gap", default: "calc(var(--surface-padding, 1.5em) - var(--border, 1px))", note: "Between the icon and the body: the alert's own padding." },
     { name: "--pattern-alert-icon-size", default: "calc(2 * var(--icon-sm, 1em))", note: "The icon's box, its glyph filling it: 2F, twice the small icon." },
     { name: "--pattern-alert-border-width", default: "var(--border, 1px)" },

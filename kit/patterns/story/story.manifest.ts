@@ -38,7 +38,7 @@ export default definePattern({
     { name: "--pattern-story-code-font", default: "var(--font-mono, ui-monospace, Menlo, monospace)" },
     { name: "--pattern-story-code-font-size", default: "var(--text-label, 0.875em)" },
     { name: "--pattern-story-code-padding", default: "var(--surface-padding, calc(24em / 14))" },
-    { name: "--pattern-story-code-radius", default: "var(--surface-radius, calc(17em / 14))" },
+    { name: "--pattern-story-code-radius", default: "var(--surface-radius, calc(19em / 14))" },
     { name: "--pattern-story-code-border-width", default: "var(--border, 1px)" },
     { name: "--pattern-story-code-border-color", default: "var(--color-edge, lightgray)" },
     { name: "--pattern-story-code-bg", default: "var(--color-over-1, white)" },

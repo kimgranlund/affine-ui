@@ -26,7 +26,7 @@ export default definePattern({
   properties: [
     { name: "--pattern-empty-padding", default: "calc(var(--dialog-padding, 2.375em) - var(--border, 1px))" },
     { name: "--pattern-empty-gap", default: "var(--surface-padding, 1.5em)", note: "The one gap between the drawn children, bare text and a display: contents wrapper's children included. The heading and its description sit together in the head part, with none between them." },
-    { name: "--pattern-empty-radius", default: "var(--surface-radius, 1.0625em)" },
+    { name: "--pattern-empty-radius", default: "var(--surface-radius, 1.1875em)" },
     { name: "--pattern-empty-border-width", default: "var(--border, 1px)" },
     { name: "--pattern-empty-border-color", default: "var(--relief-lifted-edge, var(--color-line, gainsboro))" },
     { name: "--pattern-empty-bg", default: "var(--relief-lifted-ground, var(--color-over-1, white))" },

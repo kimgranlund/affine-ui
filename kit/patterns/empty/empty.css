@@ -6,7 +6,7 @@
   div.empty {
     --_pattern-empty-padding: var(--pattern-empty-padding, calc(var(--dialog-padding, 2.375em) - var(--border, 1px)));
     --_pattern-empty-gap: var(--pattern-empty-gap, var(--surface-padding, 1.5em));
-    --_pattern-empty-radius: var(--pattern-empty-radius, var(--surface-radius, 1.0625em));
+    --_pattern-empty-radius: var(--pattern-empty-radius, var(--surface-radius, 1.1875em));
     --_pattern-empty-border-width: var(--pattern-empty-border-width, var(--border, 1px));
     --_pattern-empty-border-color: var(--pattern-empty-border-color, var(--relief-lifted-edge, var(--color-line, gainsboro)));
     --_pattern-empty-bg: var(--pattern-empty-bg, var(--relief-lifted-ground, var(--color-over-1, white)));

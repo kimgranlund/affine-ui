@@ -8,7 +8,7 @@
     --_popover-padding: var(--popover-padding, calc(var(--surface-padding, 1.5em) - var(--border, 1px)));
     --_popover-border-width: var(--popover-border-width, var(--border, 1px));
     --_popover-border-color: var(--popover-border-color, var(--relief-floating-edge, var(--color-edge, lightgray)));
-    --_popover-radius: var(--popover-radius, var(--surface-radius, 1.0625em));
+    --_popover-radius: var(--popover-radius, var(--surface-radius, 1.1875em));
     --_popover-bg: var(--popover-bg, var(--relief-floating-ground, var(--color-over-2, white)));
     --_popover-fg: var(--popover-fg, var(--color-ink, black));
     --_popover-offset: var(--popover-offset, var(--margin, 0.4375em));

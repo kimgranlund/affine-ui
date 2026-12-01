@@ -5,7 +5,7 @@
   /* tokens */
   video.video {
     --_pattern-video-bg: var(--pattern-video-bg, var(--color-track, gainsboro));
-    --_pattern-video-radius: var(--pattern-video-radius, var(--surface-radius, 1.0625em));
+    --_pattern-video-radius: var(--pattern-video-radius, var(--surface-radius, 1.1875em));
     --_pattern-video-aspect-ratio: var(--pattern-video-aspect-ratio, 16 / 9);
     --_pattern-video-fit: var(--pattern-video-fit, contain);
     --_pattern-video-focus-ring: var(--pattern-video-focus-ring, var(--focus-ring, 2px solid steelblue));

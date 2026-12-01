@@ -29,7 +29,7 @@ export default definePattern({
     { name: "--pattern-preview-padding", default: "calc(var(--grid-inset, 0.4375em) - var(--border, 1px))", note: "The grid inset less the border, which is inside it: the content starts one inset inside the box, as everything placed on the grid pads itself." },
     { name: "--pattern-preview-border-width", default: "var(--border, 1px)" },
     { name: "--pattern-preview-border-color", default: "var(--relief-floating-edge, var(--color-edge, lightgray))" },
-    { name: "--pattern-preview-radius", default: "var(--surface-radius, 1.0625em)" },
+    { name: "--pattern-preview-radius", default: "var(--surface-radius, 1.1875em)" },
     { name: "--pattern-preview-bg", default: "var(--relief-floating-ground, var(--color-over-2, white))" },
     { name: "--pattern-preview-fg", default: "var(--color-ink, black)" },
     { name: "--pattern-preview-caption-fg", default: "var(--color-muted, dimgray)", note: "The caption's first line, a sentence that is read: muted." },

@@ -44,7 +44,7 @@ export default defineComponent({
     { name: "--popover-padding", default: "calc(var(--surface-padding, 1.5em) - var(--border, 1px))", note: "The border is inside the padding, as on a card." },
     { name: "--popover-border-width", default: "var(--border, 1px)" },
     { name: "--popover-border-color", default: "var(--relief-floating-edge, var(--color-edge, lightgray))" },
-    { name: "--popover-radius", default: "var(--surface-radius, 1.0625em)" },
+    { name: "--popover-radius", default: "var(--surface-radius, 1.1875em)" },
     { name: "--popover-bg", default: "var(--relief-floating-ground, var(--color-over-2, white))" },
     { name: "--popover-fg", default: "var(--color-ink, black)" },
     { name: "--popover-offset", default: "var(--margin, 0.4375em)", note: "The space between the trigger and the popover, on the side it opens." },

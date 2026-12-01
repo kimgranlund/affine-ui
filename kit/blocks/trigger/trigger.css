@@ -14,7 +14,7 @@
     --_block-trigger-panel-padding: var(--block-trigger-panel-padding, calc(var(--surface-padding, 1.5em) - var(--border, 1px)));
     --_block-trigger-panel-border-width: var(--block-trigger-panel-border-width, var(--border, 1px));
     --_block-trigger-panel-border-color: var(--block-trigger-panel-border-color, var(--relief-floating-edge, var(--color-edge, lightgray)));
-    --_block-trigger-panel-radius: var(--block-trigger-panel-radius, var(--surface-radius, 1.0625em));
+    --_block-trigger-panel-radius: var(--block-trigger-panel-radius, var(--surface-radius, 1.1875em));
     --_block-trigger-panel-bg: var(--block-trigger-panel-bg, var(--relief-floating-ground, var(--color-over-2, white)));
     --_block-trigger-panel-fg: var(--block-trigger-panel-fg, var(--color-ink, black));
     --_block-trigger-panel-shadow: var(--block-trigger-panel-shadow, var(--relief-floating-shadow, none));

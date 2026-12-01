@@ -17,7 +17,7 @@ export default definePattern({
   colors: ["--color-track"],
   properties: [
     { name: "--pattern-video-bg", default: "var(--color-track, gainsboro)", note: "Shows until the poster or the first frame is drawn." },
-    { name: "--pattern-video-radius", default: "var(--surface-radius, 1.0625em)" },
+    { name: "--pattern-video-radius", default: "var(--surface-radius, 1.1875em)" },
     { name: "--pattern-video-aspect-ratio", default: "16 / 9", note: "A ratio of two numbers, not a length." },
     { name: "--pattern-video-fit", default: "contain", note: "The object-fit of the picture inside the box." },
     { name: "--pattern-video-focus-ring", default: "var(--focus-ring, 2px solid steelblue)", note: "Drawn at no offset." },

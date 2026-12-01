@@ -5,7 +5,7 @@
   /* tokens */
   div.alert {
     --_pattern-alert-padding: var(--pattern-alert-padding, calc(var(--surface-padding, 1.5em) - var(--border, 1px)));
-    --_pattern-alert-radius: var(--pattern-alert-radius, var(--surface-radius, 1.0625em));
+    --_pattern-alert-radius: var(--pattern-alert-radius, var(--surface-radius, 1.1875em));
     --_pattern-alert-gap: var(--pattern-alert-gap, calc(var(--surface-padding, 1.5em) - var(--border, 1px)));
     --_pattern-alert-icon-size: var(--pattern-alert-icon-size, calc(2 * var(--icon-sm, 1em)));
     --_pattern-alert-border-width: var(--pattern-alert-border-width, var(--border, 1px));

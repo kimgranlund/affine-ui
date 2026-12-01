@@ -48,7 +48,7 @@ export default defineComponent({
     { name: "--hover-card-padding", default: "calc(var(--surface-padding, 1.5em) - var(--border, 1px))", note: "The border is inside the padding, as on a card." },
     { name: "--hover-card-border-width", default: "var(--border, 1px)" },
     { name: "--hover-card-border-color", default: "var(--relief-floating-edge, var(--color-edge, lightgray))" },
-    { name: "--hover-card-radius", default: "var(--surface-radius, 1.0625em)" },
+    { name: "--hover-card-radius", default: "var(--surface-radius, 1.1875em)" },
     { name: "--hover-card-bg", default: "var(--relief-floating-ground, var(--color-over-2, white))" },
     { name: "--hover-card-fg", default: "var(--color-ink, black)" },
     { name: "--hover-card-offset", default: "var(--margin, 0.4375em)", note: "The space between the trigger and the card, on the side it opens; the hover bridge is as wide." },

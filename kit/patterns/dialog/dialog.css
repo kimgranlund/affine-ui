@@ -6,7 +6,7 @@
   /* tokens */
   dialog.dialog {
     --_pattern-dialog-padding: var(--pattern-dialog-padding, calc(var(--dialog-padding, 2.375em) - var(--border, 1px)));
-    --_pattern-dialog-radius: var(--pattern-dialog-radius, var(--dialog-radius, 1.5em));
+    --_pattern-dialog-radius: var(--pattern-dialog-radius, var(--dialog-radius, 1.625em));
     --_pattern-dialog-gap: var(--pattern-dialog-gap, var(--surface-padding, 1.5em));
     --_pattern-dialog-border-width: var(--pattern-dialog-border-width, var(--border, 1px));
     --_pattern-dialog-border-color: var(--pattern-dialog-border-color, var(--relief-floating-edge, var(--color-edge, lightgray)));

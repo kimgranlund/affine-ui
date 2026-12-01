@@ -31,7 +31,7 @@ export default definePattern({
   colors: ["--color-over-1", "--color-edge", "--color-ink", "--color-muted", "--color-over-2"],
   properties: [
     { name: "--pattern-dialog-padding", default: "calc(var(--dialog-padding, 2.375em) - var(--border, 1px))", note: "Inside the border: the content sits --dialog-padding from the outer edge." },
-    { name: "--pattern-dialog-radius", default: "var(--dialog-radius, 1.5em)" },
+    { name: "--pattern-dialog-radius", default: "var(--dialog-radius, 1.625em)" },
     { name: "--pattern-dialog-gap", default: "var(--surface-padding, 1.5em)", note: "The one gap between the drawn children, bare text and a display: contents wrapper's children included. The heading and its description sit together in the head part, with none between them." },
     { name: "--pattern-dialog-border-width", default: "var(--border, 1px)" },
     { name: "--pattern-dialog-border-color", default: "var(--relief-floating-edge, var(--color-edge, lightgray))" },

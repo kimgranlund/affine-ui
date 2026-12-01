@@ -9,14 +9,14 @@
     --_card-padding: var(--card-padding, calc(var(--surface-padding, 1.5em) - var(--border, 1px)));
     --_card-border-width: var(--card-border-width, var(--border, 1px));
     --_card-border-color: var(--card-border-color, var(--relief-lifted-edge, var(--color-line, gainsboro)));
-    --_card-radius: var(--card-radius, var(--surface-radius, 1.0625em));
+    --_card-radius: var(--card-radius, var(--surface-radius, 1.1875em));
     --_card-bg: var(--card-bg, var(--relief-lifted-ground, var(--color-over-1, white)));
     --_card-heading-font-size: var(--card-heading-font-size, var(--text-title, 1.125em));
     --_card-heading-line-height: var(--card-heading-line-height, var(--line-title, calc(26em / 18)));
     --_card-description-fg: var(--card-description-fg, var(--color-muted, dimgray));
     --_card-actions-gap: var(--card-actions-gap, var(--row-gap, 0.875em));
     --_card-dialog-padding: var(--card-dialog-padding, calc(var(--dialog-padding, 2.375em) - var(--border, 1px)));
-    --_card-dialog-radius: var(--card-dialog-radius, var(--dialog-radius, 1.5em));
+    --_card-dialog-radius: var(--card-dialog-radius, var(--dialog-radius, 1.625em));
     --_card-dialog-border-color: var(--card-dialog-border-color, var(--relief-floating-edge, var(--color-edge, lightgray)));
     --_card-dialog-bg: var(--card-dialog-bg, var(--relief-floating-ground, var(--color-over-2, white)));
     --_card-heading-font-weight: var(--card-heading-font-weight, 600);

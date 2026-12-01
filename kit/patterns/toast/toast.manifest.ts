@@ -34,7 +34,7 @@ export default definePattern({
     { name: "--pattern-toast-content-padding", default: "var(--margin, 0.4375em)", note: "On the content's inline sides: its text sits --text-edge from the toast's outer edge." },
     { name: "--pattern-toast-border-width", default: "var(--border, 1px)", note: "The toast's and its buttons'." },
     { name: "--pattern-toast-border-color", default: "var(--relief-floating-edge, var(--color-edge, lightgray))" },
-    { name: "--pattern-toast-radius", default: "var(--surface-radius, 1.0625em)" },
+    { name: "--pattern-toast-radius", default: "var(--surface-radius, 1.1875em)" },
     { name: "--pattern-toast-bg", default: "var(--relief-floating-ground, var(--color-over-2, white))" },
     { name: "--pattern-toast-fg", default: "var(--color-ink, black)" },
     { name: "--pattern-toast-critical-border-color", default: "var(--color-critical, indianred)", note: "data-tone=\"critical\": the toast's edge." },
