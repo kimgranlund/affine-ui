@@ -56,6 +56,7 @@ import '../kit/components/list/list.define.js';
 import '../kit/components/text/text.define.js';
 import '../kit/components/image/image.define.js';
 import '../kit/blocks/command/command.define.js';
+import '../kit/blocks/composer/composer.define.js';
 import '../kit/blocks/nav-menu/nav-menu.define.js';
 import '../kit/blocks/dialog/dialog.define.js';
 import { toast } from '../kit/core/toast.js';
@@ -163,6 +164,10 @@ document.querySelector('#open-drawer').addEventListener('click', async () => {
 /* Pickers, dates: the tree and the calendar report what they hold. */
 document.querySelector('#files').addEventListener('change', (e) => { if (e.target.localName === 'ui-tree') document.querySelector('#tree-out').textContent = `Selected: ${e.target.value}`; });
 document.querySelector('#cal').addEventListener('change', (e) => { document.querySelector('#cal-out').textContent = `Chosen: ${e.target.value}`; });
+
+/* The composer: what it fires is written under it. */
+const composerOut = document.querySelector('#composer-out');
+for (const type of ['submit', 'tool', 'dictate', 'voice']) document.querySelector('#composer-demo').addEventListener(type, (e) => { composerOut.textContent = `${type}: ${JSON.stringify(e.detail ?? {})}`; });
 
 /* The command palette: Ctrl+K or Cmd+K opens it, and `command` says which was run. */
 const palette = document.querySelector('#palette');

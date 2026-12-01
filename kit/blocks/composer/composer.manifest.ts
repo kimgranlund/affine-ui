@@ -1,0 +1,152 @@
+import { defineBlock } from '../../manifest.ts';
+
+const TOOL = (value: string, icon: string, label: string, note: string) => `<ui-menu-item value="${value}"><ui-icon name="${icon}"></ui-icon>${label}<span>${note}</span></ui-menu-item>`;
+const MODEL = (value: string, label: string, note: string) => `<ui-menu-item type="radio" value="${value}">${label}<span>${note}</span></ui-menu-item>`;
+/** A caret is written at the small size; the other icons of a small button take the button's. */
+const ICON = (name: string) => `<ui-icon name="${name}"${name.startsWith("caret") ? " size=\"sm\"" : ""}></ui-icon>`;
+const COMPOSER = (attrs = ' model="opus" effort="1" efforts="Low,Medium,High"') => `<block-composer${attrs}>`
+  + `<ui-textarea data-part="input" aria-label="Message" placeholder="Ask anything" rows="1"></ui-textarea>`
+  + `<div data-part="bar">`
+  + `<ui-button data-part="add" variant="quiet" size="sm" aria-label="Add">${ICON('plus')}</ui-button>`
+  + `<ui-menu data-part="tools" aria-label="Tools">${TOOL('files', 'paperclip', 'Add files', 'Upload from your computer')}${TOOL('search', 'globe', 'Web search', 'Find current information')}${TOOL('image', 'image', 'Create image', 'Describe what you want')}${TOOL('sketch', 'pencil-simple', 'Sketch', 'Draw an idea')}</ui-menu>`
+  + `<ui-button data-part="model" variant="quiet" size="sm">Claude Opus 5.5${ICON('caret-down')}</ui-button>`
+  + `<ui-menu data-part="models" aria-label="Model"><div role="group" aria-label="Select model">${MODEL('opus', 'Claude Opus 5.5', 'Most capable')}${MODEL('sonnet', 'Claude Sonnet 5.5', 'Everyday work')}${MODEL('haiku', 'Claude Haiku 5.5', 'Fastest')}${MODEL('fable', 'Claude Fable 5.2', 'Long form')}</div></ui-menu>`
+  + `<ui-button data-part="effort" variant="quiet" size="sm">Medium</ui-button>`
+  + `<ui-popover data-part="effort-panel" for="" aria-label="Effort"><div><span data-part="effort-name"></span><ui-button data-part="effort-reset" variant="quiet" size="sm">Reset</ui-button><ui-slider data-part="effort-slider" min="0" max="2" step="1" value="1" aria-label="Effort"></ui-slider></div></ui-popover>`
+  + `<ui-button data-part="dictate" variant="quiet" size="sm" aria-label="Dictate" aria-pressed="false">${ICON('microphone')}</ui-button>`
+  + `<ui-button data-part="voice" variant="primary" size="sm" aria-label="Voice">${ICON('waveform')}</ui-button>`
+  + `<ui-button data-part="send" variant="primary" size="sm" aria-label="Send" hidden>${ICON('arrow-up')}</ui-button>`
+  + `</div></block-composer>`;
+const BARE = `<block-composer><ui-textarea data-part="input" aria-label="Message" placeholder="Ask anything" rows="1"></ui-textarea><div data-part="bar"><ui-button data-part="send" variant="primary" size="sm" aria-label="Send" hidden>${ICON('arrow-up')}</ui-button></div></block-composer>`;
+
+const KEYS = [
+  "Enter in the text sends it when there is text: `submit` fires and, unless it was cancelled, the text is cleared and focus stays on the text; with no text it does nothing. Shift+Enter, like any Enter during a composition, is a line break or the composition's own, and a held Enter sends once",
+  "Shift+Enter starts a new line in the text, and the box grows with it",
+  "Enter or Space on the add button, the model button or the effort button opens its menu or panel, with focus on its first item or control; Escape closes it and focus goes back to the button",
+  "Within an open menu the arrow keys, Home and End move between its items and Enter or Space picks one: a tool fires `tool`, a model becomes the chosen one (the menu's keys)",
+  "In the effort panel the slider's own keys set the stop (arrows by one, Home and End to the first and the last); Reset returns to the stop the composer started at",
+];
+const TEXT = "ui-textarea > [data-part=\"text\"]";
+const ADD = "ui-button[data-part=\"add\"]";
+const MODELB = "ui-button[data-part=\"model\"]";
+const EFFORT = "ui-button[data-part=\"effort\"]";
+
+export default defineBlock({
+  id: "composer",
+  tag: "block-composer",
+  class: "BlockComposer",
+  base: "UIElement",
+  file: "composer.js",
+  css: "composer.css",
+  level: "region",
+  summary: "A chat composer: a box holding a text area that grows with its text over one row of small buttons: an add button opening a menu of tools, the model button opening a list of models, the effort button opening a panel with a stepped slider, a dictate toggle, and a round primary button that is a voice button while the text is empty and a send button once there is text. The page hears `submit`, `tool`, `dictate` and `voice`.",
+  use: "For the box in which a person writes a prompt to an assistant and picks the tools, the model and the effort it works with.",
+  avoid: [
+    { when: "A short note or message in a form with a submit button", instead: "ui-textarea", why: "A text area is a form field; the composer is one box with its own send button and no name or value in a form." },
+    { when: "A button opens a few actions to pick from", instead: "ui-menu", why: "A menu shows the actions and nothing else: the composer's add button already opens one." },
+  ],
+  status: "experimental",
+  props: [
+    { name: "model", type: "string", default: "", note: "The value of the chosen item of the models menu. Empty: the item written `checked`, else the first. Writing it checks that item and shows its label on the model button. The page's value, never written back to an attribute by the block, but the block writes it when a model is picked.", purpose: "value" },
+    { name: "effort", type: "number", default: 0, note: "The index of the chosen stop, from 0, clamped to the stops `efforts` names. The effort button and the panel's name show the stop's name; the slider is set to it.", purpose: "value" },
+    { name: "efforts", type: "string", default: "Low,Medium,High", note: "The names of the stops, in order, separated by commas. The slider's `max` is the last stop, written by the author (`max=\"2\"` for three).", purpose: "config" },
+  ],
+  children: [
+    { part: "input", by: "author", what: "The ui-textarea the text is typed in, with an aria-label and a placeholder. It grows with its text and has no border, ground or ring of its own: the box draws them. Required." },
+    { part: "bar", by: "author", what: "A div, after the text, holding the row's buttons and their popups in this order: add, tools, model, models, effort, effort-panel, dictate, voice, send." },
+    { part: "add", by: "author", what: "Optional: an icon-only quiet small ui-button with an aria-label that opens the tools menu." },
+    { part: "tools", by: "author", what: "Optional: a ui-menu with an aria-label of ui-menu-item rows (value, an icon, a label and, after it, a plain span of one quiet description). A click on an item fires `tool`." },
+    { part: "model", by: "author", what: "Optional: a quiet small ui-button that opens the models menu. The block writes its first text, the chosen model's label; write an icon after it (a ui-icon caret-down, size sm)." },
+    { part: "models", by: "author", what: "Optional: a ui-menu with an aria-label holding one div[role=group] named \"Select model\" of ui-menu-item type=\"radio\" rows, each with a value, its label and a plain span of one description." },
+    { part: "effort", by: "author", what: "Optional: a quiet small ui-button that opens the effort panel. The block writes its first text, the name of the chosen stop, in the muted text colour." },
+    { part: "effort-panel", by: "author", what: "Optional: a ui-popover with an aria-label and an empty for (for=\"\", which the block fills with the button's id), holding one plain div that holds, in order, the effort-name span, the effort-reset button and the effort-slider." },
+    { part: "effort-name", by: "author", what: "In the panel: an empty span; the block writes the chosen stop's name." },
+    { part: "effort-reset", by: "author", what: "In the panel: a ui-button, quiet and small, that returns to the stop the composer started at." },
+    { part: "effort-slider", by: "author", what: "In the panel: a ui-slider with an aria-label, min 0, max the last stop, step 1." },
+    { part: "dictate", by: "author", what: "Optional: an icon-only quiet small ui-button with an aria-label and aria-pressed=\"false\"; a press toggles aria-pressed and fires `dictate`." },
+    { part: "voice", by: "author", what: "Optional: an icon-only primary small ui-button with an aria-label, drawn round, shown while the text is empty; a press fires `voice`." },
+    { part: "send", by: "author", what: "An icon-only primary small ui-button with an aria-label, drawn round, written `hidden`: the block shows it, and hides the voice button, while there is text; a press sends." },
+  ],
+  regions: [
+    { part: "input", required: true, what: "The ui-textarea of the text, first." },
+    { part: "bar", required: false, what: "The row of buttons under it; its parts are the ones below." },
+    { part: "add", required: false, what: "The button of the tools menu." },
+    { part: "tools", required: false, what: "The tools menu." },
+    { part: "model", required: false, what: "The model button." },
+    { part: "models", required: false, what: "The models menu." },
+    { part: "effort", required: false, what: "The effort button." },
+    { part: "effort-panel", required: false, what: "The popover of the effort." },
+    { part: "effort-name", required: false, what: "The panel's name of the stop." },
+    { part: "effort-reset", required: false, what: "The panel's reset button." },
+    { part: "effort-slider", required: false, what: "The panel's stepped slider." },
+    { part: "dictate", required: false, what: "The dictation toggle." },
+    { part: "voice", required: false, what: "The voice button." },
+    { part: "send", required: true, what: "The send button." },
+  ],
+  uses: { components: ["textarea", "button", "icon", "menu", "menu-item", "popover", "slider"], patterns: [] },
+  private: [],
+  events: [
+    { name: "submit", when: "Enter in the text, or the send button, with text typed. Does not bubble (a form around the block hears no submit), cancelable: cancelled, the text stays. `detail: { text, model, effort }`: the text, the chosen model's value and the chosen stop's name. Unless cancelled the text is then cleared and focus is on the text." },
+    { name: "tool", when: "An enabled item of the tools menu was chosen. Bubbles, is not cancelable. `detail: { value }`: the item's value." },
+    { name: "dictate", when: "The dictate button was pressed; aria-pressed has already been toggled. Bubbles. `detail: { active }`." },
+    { name: "voice", when: "The voice button was pressed. Bubbles; no detail." },
+  ],
+  states: [
+    { name: "empty", means: "There is no text (or only white space): the voice button is shown and the send button hidden.", reach: "typing, then deleting the text" },
+    { name: "multiline", means: "The text holds a line break.", reach: "Shift+Enter in the text", drive: { keys: ["h", "Shift+Enter", "i"], start: "ui-textarea > [data-part=\"text\"]" } },
+    { name: "dictating", means: "The dictate button is pressed (aria-pressed=\"true\").", reach: "a press on the dictate button", drive: { keys: ["Enter"], start: "ui-button[data-part=\"dictate\"]" } },
+    { name: "open", means: "The tools menu, the models menu or the effort panel is open.", reach: "Enter on the add, model or effort button", drive: { keys: ["Enter"], start: "ui-button[data-part=\"add\"]" } },
+  ],
+  provides: [],
+  consumes: [],
+  tokens: ["--border", "--inset", "--margin", "--relief-flush-edge", "--relief-flush-ground", "--relief-flush-shadow", "--surface-radius"],
+  colors: ["--color-edge", "--color-ink", "--color-mid", "--color-muted"],
+  properties: [
+    { name: "--block-composer-radius", default: "var(--surface-radius, 1.1875em)", note: "The box's corner, the surface radius: the nested controls' corner (the control radius less a margin) is concentric inside it." },
+    { name: "--block-composer-padding", default: "var(--inset, 0.375em)", note: "The box's padding inside its border: one inset, so the row's controls sit one margin from the outer edge." },
+    { name: "--block-composer-border-width", default: "var(--border, 1px)" },
+    { name: "--block-composer-border-color", default: "var(--relief-flush-edge, var(--color-edge, lightgray))", note: "The edge, as a text control's." },
+    { name: "--block-composer-bg", default: "var(--relief-flush-ground, var(--color-mid, whitesmoke))", note: "The ground, as a text control's." },
+    { name: "--block-composer-fg", default: "var(--color-ink, black)" },
+    { name: "--block-composer-shadow", default: "var(--relief-flush-shadow, none)" },
+    { name: "--block-composer-focus-ring", default: "var(--focus-ring, 2px solid steelblue)", note: "Drawn around the whole box while the text has focus." },
+    { name: "--block-composer-focus-offset", default: "0px", note: "The ring's distance from the box: none, as every ring of the kit." },
+    { name: "--block-composer-round-radius", default: "50%", note: "The corner of the send and voice buttons: half, so the square button is a circle." },
+    { name: "--block-composer-bar-gap", default: "var(--margin, 0.4375em)", note: "Between the row's buttons." },
+    { name: "--block-composer-effort-fg", default: "var(--color-muted, dimgray)", note: "The effort button's text: muted, beside the model's." },
+    { name: "--block-composer-description-gap", default: "var(--margin, 0.4375em)", note: "Between a menu item's label and its description." },
+    { name: "--block-composer-description-fg", default: "var(--color-muted, dimgray)", note: "A menu item's description: quiet beside the label." },
+    { name: "--block-composer-panel-gap", default: "var(--margin, 0.4375em)", note: "Between the effort panel's name, reset button and slider." },
+  ],
+  a11y: {
+    role: null,
+    name: "None of its own: the text area is named by its aria-label, each button by its own (the model and effort buttons by their text), the menus and the panel by their aria-label.",
+    keys: KEYS,
+    keymap: [
+      { says: KEYS[0], start: TEXT, before: ["h", "i"], keys: ["Enter"], expect: { focus: TEXT, states: { empty: true } } },
+      { says: KEYS[1], start: TEXT, before: ["h"], keys: ["Shift+Enter"], expect: { focus: TEXT, states: { multiline: true } } },
+      { says: KEYS[2], start: ADD, keys: ["Enter"], expect: { states: { "ui-menu[data-part=\"tools\"]:popover-open": true, open: true } } },
+      { says: KEYS[2], start: ADD, before: ["Enter"], keys: ["Escape"], expect: { focus: ADD, states: { "ui-menu[data-part=\"tools\"]:popover-open": false, open: false } } },
+      { says: KEYS[2], start: MODELB, keys: ["Enter"], expect: { states: { "ui-menu[data-part=\"models\"]:popover-open": true } } },
+      { says: KEYS[2], start: MODELB, before: ["Enter"], keys: ["Escape"], expect: { focus: MODELB, states: { "ui-menu[data-part=\"models\"]:popover-open": false } } },
+      { says: KEYS[2], start: EFFORT, keys: ["Enter"], expect: { states: { "ui-popover[data-part=\"effort-panel\"]:popover-open": true } } },
+      { says: KEYS[2], start: EFFORT, before: ["Enter"], keys: ["Escape"], expect: { focus: EFFORT, states: { "ui-popover[data-part=\"effort-panel\"]:popover-open": false } } },
+      { says: KEYS[3], start: MODELB, before: ["Enter", "ArrowDown"], keys: ["Enter"], expect: { states: { "ui-menu[data-part=\"models\"]:popover-open": false, "ui-menu-item[value=\"sonnet\"]:state(checked)": true } } },
+    ],
+  },
+  example: COMPOSER(),
+  examples: [
+    { title: "A composer with every part: the text, the add menu of tools, the model list, the effort panel, the dictate toggle and the voice button, which the send button replaces once there is text", markup: COMPOSER() },
+    { title: "The least it takes: the text and the send button, shown once there is text", markup: BARE },
+  ],
+  counterExamples: [],
+  notes: [
+    "The author writes every part and the block writes no element of its own: it wires them, gives each part button an id and each menu or panel with no `for` its button's, shows the send button in place of the voice button while there is text, and keeps the model and effort labels. A page without a model, tools or effort part leaves those buttons out; with no voice part nothing is shown while the text is empty; the send button is required, since a press is the other way to send.",
+    "The box is a text control's (the flush ground and edge, the surface radius) with a padding of one inset, so its buttons sit one margin from the outer edge and nest in its corners. The text area is the kit's ui-textarea with its border, ground, ring and resize handle taken off; it grows with its content, so the box does, and takes no cap (a capped text area takes two Tab stops in Firefox). Focus in the text draws the ring around the whole box.",
+    "Enter sends and Shift+Enter breaks the line, as in the chat boxes this follows; Enter with Ctrl, Alt or Meta held does neither. Enter is ignored during a composition (an input method's confirm) and sends once when held. `submit` does not bubble, so a composer inside a form does not trigger the form's own submit listeners, and it is cancelable: a page that sends the text asynchronously and wants it kept calls preventDefault().",
+    "The model menu's items are radio items (the menu's single choice, drawn with a dot, not a tick). Picking one writes `model`, so the page reads `model` or the next `submit`'s detail. The model and the effort are two buttons side by side, since a popover is anchored to the one button its `for` names and a second popup on the model button would open with the menu; the effort button shows the stop's name in the muted role, beside the model's.",
+    "The panel's slider has a `value` the block sets from `effort`; a press on a slider stop, or its keys, writes `effort` as the nearest whole stop. The author writes the slider's `max` as the last stop's index: the block does not write the slider's attributes.",
+    "A menu item's description is a plain span after its label (a data-part on it would be refused by ui-menu-item's manifest); it sits on the label's line, muted, and the item's row, one line tall, cuts what does not fit with an ellipsis.",
+    "Dictation and voice are the page's: the block toggles aria-pressed on the dictate button and fires `dictate` with the new state, and fires `voice` on the voice button; it records and plays nothing. No `disabled` prop yet: a page disables the text area and the buttons itself.",
+  ],
+});

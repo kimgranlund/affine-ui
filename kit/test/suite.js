@@ -20,7 +20,7 @@ export const FILES = [
   'disclosure',
   'menu', 'menu-item', 'context-menu', 'menubar',
   'accordion', 'tabs', 'tab', 'tab-panel',
-  'pattern-preview', 'block-index', 'block-command', 'block-nav-menu', 'block-dialog',
+  'pattern-preview', 'block-index', 'block-command', 'block-composer', 'block-nav-menu', 'block-dialog',
   'carousel',
   'avatar', 'progress', 'splitter',
   'spinner',
