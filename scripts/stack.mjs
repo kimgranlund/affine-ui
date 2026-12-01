@@ -5,7 +5,7 @@
 // Two stack layers are active together only when their scopes do not overlap. Generated files are not in git (D63): `done` builds them for its checks and commits none.
 //   node scripts/stack.mjs add "<title>" --files a,b [--after L-001,L-002] [--say "<the words it was asked in>"]
 //   node scripts/stack.mjs start <id>                 refuses when an active stack layer's scope overlaps, or one it comes after is not done
-//   node scripts/stack.mjs done <id> [--only a,b]     build, static check, the tests named; commits the stack layer's own paths
+//   node scripts/stack.mjs done <id> [--only a,b]     build, static check, the tests named (a red one prints each FAIL with its detail); commits the stack layer's own paths
 //   node scripts/stack.mjs redo <id> "<why>"          a done stack layer whose base moved: back to queued, its commit kept
 //   node scripts/stack.mjs undo <id>                  revert a done stack layer's commit; it goes back to queued
 //   node scripts/stack.mjs drop <id> "<why>"
@@ -16,6 +16,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, appendFileSync, writeFileSync, readFileSync, symlinkSync, rmSync } from 'node:fs';
 import { join, dirname } from 'node:path';
+import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 const root = process.env.STACK_ROOT || join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -27,6 +28,18 @@ const [cmd, ...rest] = process.argv.slice(2);
 const now = () => new Date().toISOString().replace(/\.\d+Z$/, 'Z');
 const run = (c, args, cwd = root) => spawnSync(c, args, { cwd, encoding: 'utf8', maxBuffer: 1 << 28 });
 const git = (args, cwd = root) => run('git', args, cwd);
+/** Every FAIL line of a check's output with its detail lines (those indented under it, as check.mjs prints them), up to 12 of them; the whole output goes to a file under the temp folder, whose path is printed. */
+const failing = (r, what) => {
+  const out = r.stdout + r.stderr, lines = out.split('\n'), shown = []; let fails = 0;
+  for (let i = 0; i < lines.length; i++) {
+    if (!/^FAIL/.test(lines[i])) continue;
+    if (++fails > 12) continue;
+    const block = [lines[i]]; while (/^\s+\S/.test(lines[i + 1] ?? '')) block.push(lines[++i]);
+    shown.push(block.join('\n'));
+  }
+  const file = join(tmpdir(), `affine-check-${what}-${Date.now()}.log`); writeFileSync(file, out);
+  return `${shown.join('\n')}${fails > 12 ? `\n... and ${fails - 12} more FAIL lines` : ''}\nThe whole output: ${file}`;
+};
 const die = (why) => { console.error(`refused: ${why}`); process.exit(1); };
 const flag = (name) => { const i = rest.indexOf(`--${name}`); return i < 0 ? null : rest[i + 1] ?? ''; };
 const words = () => { const out = []; for (let i = 0; i < rest.length; i++) { if (rest[i].startsWith('--')) i++; else out.push(rest[i]); } return out; };
@@ -77,10 +90,10 @@ if (cmd === 'add') {
   const q = read(); const l = find(q, rest[0]);
   if (l.state !== 'active') die(`${l.id} is ${l.state}, not active`);
   const build = run('npm', ['run', 'build']); if (build.status) { process.stderr.write(build.stdout + build.stderr); die('the build failed'); }
-  const still = (r) => (r.stdout + r.stderr).split('\n').filter((line) => /^FAIL/.test(line)).slice(0, 12).join('\n');
-  const stat = run('node', ['scripts/check.mjs', '--static']); if (stat.status) { console.error(still(stat)); die('the static check is red'); }
+  const still = (r, what) => failing(r, `${l.id}-${what}`);
+  const stat = run('node', ['scripts/check.mjs', '--static']); if (stat.status) { console.error(still(stat, 'static')); die('the static check is red'); }
   const only = flag('only');
-  if (only) { const part = run('node', ['scripts/check.mjs', '--only', only]); if (part.status) { console.error(still(part)); die(`the tests of ${only} are red`); } }
+  if (only) { const part = run('node', ['scripts/check.mjs', '--only', only]); if (part.status) { console.error(still(part, 'only')); die(`the tests of ${only} are red`); } }
   const others = q.layers.filter((o) => o.state === 'active' && o.id !== l.id);
   const mine = [], stray = [];
   for (const path of changed()) {
@@ -120,7 +133,7 @@ if (cmd === 'add') {
   const started = Date.now(); const check = run('npm', ['run', 'check'], at); const out = check.stdout + check.stderr;
   const passes = (out.match(/^pass/gm) ?? []).length, fails = out.split('\n').filter((line) => /^FAIL/.test(line));
   const since = q.layers.filter((l) => l.state === 'done' && !l.green).map((l) => l.id);
-  if (check.status || fails.length) { git(['worktree', 'remove', '--force', at]); console.error(fails.slice(0, 20).join('\n')); die(`the batch at ${head} is red: ${fails.length} FAIL, ${passes} passes, ${Math.round((Date.now() - started) / 1000)} s. Stack layers since the last green: ${since.join(', ') || 'none'}`); }
+  if (check.status || fails.length) { git(['worktree', 'remove', '--force', at]); console.error(failing(check, head)); die(`the batch at ${head} is red: ${fails.length} FAIL, ${passes} passes, ${Math.round((Date.now() - started) / 1000)} s. Stack layers since the last green: ${since.join(', ') || 'none'}`); }
   // The check takes minutes and the queue may have moved meanwhile (a stack layer started): read it again, and mark only the stack layers that were done when the snapshot was taken.
   // The number comes from the tags as well as the counter: a write from another command that read the queue before this batch ended can roll the counter back (green-35 was first printed as green-34).
   const tagged = git(['tag', '--list', 'green-*']).stdout.split('\n').map((t) => Number(t.slice(6))).filter(Number.isFinite);
