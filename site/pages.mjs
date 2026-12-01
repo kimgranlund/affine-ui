@@ -534,6 +534,7 @@ function storyBody(story, ctx) {
       if (b.lede) return `<p data-part="lede">${rich(b.lede)}</p>`;
       if (b.p) return `<p>${rich(b.p)}</p>`;
       if (b.figure) return `<p data-part="figure">${rich(b.figure)}</p>`;
+      if (b.link) return `<p><a href="#${esc(b.link.to)}">${esc(b.link.text)}</a>${b.link.then ? ` ${rich(b.link.then)}` : ''}</p>`;
       if (b.formula) return `<p data-part="formula">${esc(b.formula)}</p>`;
       if (b.code) { codeList.push(b.code.text); return code(b.code.text, b.code.title); }
       if (b.specimens) { const s = specimens(b.specimens.map((x, i) => ({ ...x, suffix: x.suffix ?? `${story.slug}${i}` }))); spec.push(...s.markup); return s.html; }
