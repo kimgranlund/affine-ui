@@ -17,14 +17,14 @@ export default definePattern({
   children: [
     { part: "", by: "author", what: "The key's name: \"Esc\", \"⌘\", \"K\". For a chord write one kbd per key." },
   ],
-  tokens: ["--border", "--line-body", "--margin", "--nested-height", "--nested-radius", "--text-label"],
+  tokens: ["--border", "--line-body", "--margin", "--control-radius", "--nested-height", "--text-label"],
   colors: ["--color-over-1", "--color-line", "--color-muted"],
   properties: [
     { name: "--pattern-kbd-height", default: "var(--nested-height, calc(24em / 14))" },
     { name: "--pattern-kbd-padding-inline", default: "var(--margin, 0.5em)" },
     { name: "--pattern-kbd-border-width", default: "var(--border, 1px)" },
     { name: "--pattern-kbd-border-color", default: "var(--color-line, gainsboro)" },
-    { name: "--pattern-kbd-radius", default: "var(--nested-radius, calc(3em / 14))" },
+    { name: "--pattern-kbd-radius", default: "min(var(--control-radius, calc(10em / 14)), var(--_pattern-kbd-height) / 2)", note: "A control's corner, at most half the height of the kbd, so it reads with the same curvature as a button beside it (L-111, the user's word, 2026-11-30). 4, 8, 16px at 10, 14, 22px." },
     { name: "--pattern-kbd-bg", default: "var(--color-over-1, white)" },
     { name: "--pattern-kbd-fg", default: "var(--color-muted, dimgray)" },
     { name: "--pattern-kbd-font-size", default: "var(--text-label, 0.875em)" },

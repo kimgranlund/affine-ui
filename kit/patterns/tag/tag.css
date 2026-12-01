@@ -7,7 +7,7 @@
   span.tag {
     --_pattern-tag-height: var(--pattern-tag-height, var(--nested-height, calc(24em / 14)));
     --_pattern-tag-padding-inline: var(--pattern-tag-padding-inline, var(--margin, 0.5em));
-    --_pattern-tag-radius: var(--pattern-tag-radius, var(--nested-radius, calc(3em / 14)));
+    --_pattern-tag-radius: var(--pattern-tag-radius, min(var(--control-radius, calc(10em / 14)), var(--_pattern-tag-height) / 2));
     --_pattern-tag-font-size: var(--pattern-tag-font-size, var(--text-label, 0.875em));
     --_pattern-tag-font: var(--pattern-tag-font, var(--font-mono, ui-monospace, Menlo, monospace));
     --_pattern-tag-line-height: var(--pattern-tag-line-height, 1);

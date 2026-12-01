@@ -15,7 +15,7 @@ const role = (at, name) => { const i = document.createElement('i'); i.style.colo
 const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 
 for (const f of [10, 14, 22]) {
-  await test(`pattern tag at ${f}px: --nested-height tall, --margin at each side, --nested-radius, --text-label in the mono face, a --border edge`, async () => {
+  await test(`pattern tag at ${f}px: --nested-height tall, --margin at each side, the control radius at most half its height, --text-label in the mono face, a --border edge`, async () => {
     await mount(markup(f));
     const w = $('w'), probe = document.createElement('i'); probe.style.fontFamily = 'var(--font-mono, ui-monospace, Menlo, monospace)'; w.append(probe);
     const mono = getComputedStyle(probe).fontFamily; probe.remove();
@@ -24,7 +24,7 @@ for (const f of [10, 14, 22]) {
       near(el.getBoundingClientRect().height, token(w, '--nested-height'), `${id} height`);
       near(parseFloat(s.paddingLeft), token(w, '--margin'), `${id} padding left`);
       near(parseFloat(s.paddingRight), token(w, '--margin'), `${id} padding right`);
-      near(parseFloat(s.borderTopLeftRadius), token(w, '--nested-radius'), `${id} radius`);
+      near(parseFloat(s.borderTopLeftRadius), Math.min(token(w, '--control-radius'), token(w, '--nested-height') / 2), `${id} radius: a control's, at most half the height`);
       near(parseFloat(s.fontSize), token(w, '--text-label'), `${id} font size`);
       near(parseFloat(s.borderTopWidth), token(w, '--border'), `${id} border`);
       eq([s.borderTopStyle, s.fontFamily, s.boxShadow], ['solid', mono, 'none'], `${id} style, face and shadow`);

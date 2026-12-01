@@ -18,12 +18,12 @@ export default definePattern({
   children: [
     { part: "", by: "author", what: "Short text: a name, a path, a version. No interactive content." },
   ],
-  tokens: ["--border", "--line-body", "--margin", "--nested-height", "--nested-radius", "--text-label"],
+  tokens: ["--border", "--line-body", "--margin", "--control-radius", "--nested-height", "--text-label"],
   colors: ["--color-edge", "--color-ink"],
   properties: [
     { name: "--pattern-tag-height", default: "var(--nested-height, calc(24em / 14))" },
     { name: "--pattern-tag-padding-inline", default: "var(--margin, 0.5em)" },
-    { name: "--pattern-tag-radius", default: "var(--nested-radius, calc(3em / 14))" },
+    { name: "--pattern-tag-radius", default: "min(var(--control-radius, calc(10em / 14)), var(--_pattern-tag-height) / 2)", note: "A control's corner, at most half the height of the tag, so it reads with the same curvature as a button beside it (L-111, the user's word, 2026-11-30). 4, 8, 16px at 10, 14, 22px." },
     { name: "--pattern-tag-font-size", default: "var(--text-label, 0.875em)" },
     { name: "--pattern-tag-font", default: "var(--font-mono, ui-monospace, Menlo, monospace)" },
     { name: "--pattern-tag-line-height", default: "1" },

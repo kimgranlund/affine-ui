@@ -3476,7 +3476,7 @@
         "kit/test/pattern-tag.test.js"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-11-30T18:57:16Z",
       "base": "e8e593a",
       "started": "2026-11-30T20:25:35Z",
@@ -3621,7 +3621,10 @@
         "tokens/themes/glass.theme.ts",
         "tokens/themes/soft-roomy.theme.ts",
         "tokens/themes/square-dense.theme.ts"
-      ]
+      ],
+      "finished": "2026-12-01T05:32:40Z",
+      "checked": "static, pattern-kbd,pattern-tag",
+      "commit": "aee6be6"
     },
     {
       "id": "L-112",

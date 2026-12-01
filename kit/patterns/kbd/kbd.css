@@ -9,7 +9,7 @@
     --_pattern-kbd-padding-inline: var(--pattern-kbd-padding-inline, var(--margin, 0.5em));
     --_pattern-kbd-border-width: var(--pattern-kbd-border-width, var(--border, 1px));
     --_pattern-kbd-border-color: var(--pattern-kbd-border-color, var(--color-line, gainsboro));
-    --_pattern-kbd-radius: var(--pattern-kbd-radius, var(--nested-radius, calc(3em / 14)));
+    --_pattern-kbd-radius: var(--pattern-kbd-radius, min(var(--control-radius, calc(10em / 14)), var(--_pattern-kbd-height) / 2));
     --_pattern-kbd-bg: var(--pattern-kbd-bg, var(--color-over-1, white));
     --_pattern-kbd-fg: var(--pattern-kbd-fg, var(--color-muted, dimgray));
     --_pattern-kbd-font-size: var(--pattern-kbd-font-size, var(--text-label, 0.875em));
