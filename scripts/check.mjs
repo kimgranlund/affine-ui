@@ -1,6 +1,7 @@
 // One command that says whether the repo is sound. Exit 0: every check passed. Exit 1: a check failed. Exit 2: it could not run.
 // node scripts/check.mjs            everything
 // node scripts/check.mjs --static   skip the browser (no Playwright needed)
+// node scripts/check.mjs --webkit-owed   a locked screen makes WebKit a `skip` line saying it is owed, not a FAIL (stack.mjs done; never the batch)
 // node scripts/check.mjs --only a,b a PARTIAL run for a lane that builds: the static sections, then per engine only kit/test/<a>.test.js and <b>.test.js and the
 //                                   headless, props, examples and reach lines of a and b, and the parser-form line (a component id, a block's, shell's or private component's tag, or pattern-<id>);
 //                                   `pages` adds the demo pages and the jig. Its last line says it was partial; it is never the gate.
@@ -4105,6 +4106,8 @@ if (!process.argv.includes('--static')) {
   check(screenLocked('<key>CGSSessionScreenIsLocked</key>\n\t\t\t<true/>') && !screenLocked('<key>CGSSessionScreenIsLocked</key>\n\t\t\t<false/>') && !screenLocked('<key>CGSSessionOnConsoleKey</key>\n\t\t\t<true/>'),
     'browser: the locked-screen reading tells a locked session from an unlocked one and from another true key (fixtures)', 'screenLocked() in scripts/check.mjs misreads its fixtures');
   const locked = process.platform === 'darwin' && screenLocked(spawnSync('ioreg', ['-n', 'Root', '-d1', '-a'], { encoding: 'utf8' }).stdout ?? '');
+  // `--webkit-owed` (stack.mjs done and test pass it): only while the session is read as locked is WebKit a `skip` line, and the other engines decide the exit; unlocked, the flag changes nothing.
+  const webkitOwed = process.argv.includes('--webkit-owed');
   let ran = 0;
   // The three engines run at once (each in its own browser and context, one server): what an engine prints is held and printed together, in engine order, when all have ended, so no two engines' lines mix.
   // An engine's own `console` and `report` below shadow the global ones; `fails` is shared.
@@ -4113,6 +4116,7 @@ if (!process.argv.includes('--static')) {
   const runEngine = async (name) => {
     const lines = outputs[name] = [], console = sink(lines), report = (ok, what, detail = '') => { console.log(checkLine(ok, what, detail)); if (!ok) fails.push(what); };
     const engineStart = Date.now();
+    if (name === 'webkit' && locked && webkitOwed) { console.log('skip  webkit: WEBKIT OWED, the macOS session is locked (CGSSessionScreenIsLocked) and --webkit-owed was given: WebKit was not run; the batch must run it'); return; }
     if (name === 'webkit' && locked) { report(false, 'webkit: the screen is unlocked, so its test mouse lands where it is sent', 'the macOS session is locked (CGSSessionScreenIsLocked): WebKit was not run. Unlock the screen and run the check again'); return; }
     // A part that timed out is left running on a closed browser: once it is abandoned its late lines are dropped, so they cannot read as failures of their own.
     let abandoned = false;
