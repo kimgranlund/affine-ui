@@ -687,7 +687,6 @@ const SURFACES = [
   ['kit/blocks/nav-menu/nav-menu.css', 'block-nav-menu ui-disclosure > [data-part="panel"]', 'dialog', '--_block-nav-menu-panel-bg', '--_block-nav-menu-panel-border-color'],
   ['kit/blocks/trigger/trigger.css', 'block-trigger > [data-part="panel"]', 'dialog', '--_block-trigger-panel-bg', '--_block-trigger-panel-border-color'],
   ['kit/blocks/index/index.css', 'block-index > [data-part="stage"]', 'region', '--_block-index-stage-bg', null],
-  ['kit/blocks/index/index.css', 'block-index > [data-part="stage"] > .preview:not([popover]) > [data-part="card"]', 'dialog', '--_block-index-card-bg', null],
   ['kit/shells/app/app.css', 'shell-app', 'page', '--_shell-app-bg', null],
   ['kit/shells/app/components/sidebar/sidebar.css', 'shell-app-sidebar', 'region', '--_shell-app-sidebar-bg', '--_shell-app-sidebar-border-color'],
 ].map(([file, selector, level, bg, edge]) => ({ file, selector, level, bg, edge }));
@@ -1291,7 +1290,6 @@ const RELIEF_SURFACES = [
   ['kit/patterns/preview/preview.css', 'floating', '--_pattern-preview-bg', '--_pattern-preview-border-color'],
   ['kit/blocks/nav-menu/nav-menu.css', 'floating', '--_block-nav-menu-panel-bg', '--_block-nav-menu-panel-border-color'],
   ['kit/blocks/trigger/trigger.css', 'floating', '--_block-trigger-panel-bg', '--_block-trigger-panel-border-color'],
-  ['kit/blocks/index/index.css', 'floating', '--_block-index-card-bg', null],
 ].map(([file, relief, bg, edge]) => ({ file, relief, bg, edge }));
 {
   const schema = await import(at('tokens/manifest.ts'));

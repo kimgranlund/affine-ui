@@ -377,7 +377,7 @@ const shownLive = (n) => [true, true, `bi-r-${n}`, `The ${n}, live.`];
 const role = (at, name) => { const i = document.createElement('i'); i.style.color = `var(${name})`; at.append(i); const c = getComputedStyle(i).color; i.remove(); return c; };
 const centre = (b) => [b.left + b.width / 2, b.top + b.height / 2];
 
-await test('block-index on a stage (1000px at 14px: the rest past a sidebar holds 9H): hover shows the row\'s preview in the stage, centred, not tied to its row; the row is filled; leaving keeps it; grounds; no shadow', async () => {
+await test('block-index on a stage (1000px at 14px: the rest past a sidebar holds 9H): hover shows the row\'s preview in the stage at its top start, not tied to its row; the row is filled; leaving keeps it; grounds; no shadow', async () => {
   const f = await fixture({ delay: 60 }, STAGED, 1000);
   await frames();
   const st = box(f.stage), t = box(f.bi.querySelector('table'));
@@ -393,8 +393,12 @@ await test('block-index on a stage (1000px at 14px: the rest past a sidebar hold
     await wait(150);
     eq([open(f), f.pv.hasAttribute('popover'), f.pv.parentElement === f.stage, f.pv.querySelector(':scope > [data-part="caption"]')?.textContent], [shownLive(n), false, true, String(n.length)], `${n}: on the stage, in flow, its other cell as the caption`);
     const p = box(f.pv), s2 = box(f.stage);
-    near(centre(p)[0], centre(s2)[0], `${n}: centred across the stage`);
-    near(centre(p)[1], centre(s2)[1], `${n}: centred down the stage`);
+    const pad = token(f.w, '--margin');
+    near(p.left, s2.left + pad, `${n}: at the stage's start, one stage padding in`);
+    near(p.top, s2.top + pad, `${n}: at the stage's top, one stage padding in`);
+    const cap = f.pv.querySelector(':scope > [data-part="caption"]'), cs = getComputedStyle(cardOf(f.pv));
+    near(box(cap).left, p.left, `${n}: the caption on the start line`);
+    eq([cs.backgroundColor, cs.borderTopWidth, cs.borderTopLeftRadius, cs.paddingTop, cs.boxShadow, cs.backdropFilter === 'none' || cs.backdropFilter === ''], ['rgba(0, 0, 0, 0)', '0px', '0px', '0px', 'none', true], `${n}: the specimen has no box of its own`);
     places.push([p.left, p.top]);
     eq(getComputedStyle(f.tr(n).cells[0]).backgroundColor, role(f.w, '--color-tint'), `${n}: its row is filled with the tint`);
   }
@@ -403,7 +407,7 @@ await test('block-index on a stage (1000px at 14px: the rest past a sidebar hold
   await drive([{ move: away() }]);
   await wait(200);
   eq(open(f), shownLive('slider'), 'the pointer left the rows: the stage keeps the last row shown');
-  eq([getComputedStyle(f.stage).backgroundColor, getComputedStyle(cardOf(f.pv)).backgroundColor], [role(f.w, '--color-over-1'), role(f.w, '--color-over-2')], 'the stage on over-1 (the region level), the card one rung up, on over-2');
+  eq(getComputedStyle(f.stage).backgroundColor, role(f.w, '--color-over-1'), 'the stage on over-1 (the region level); the specimen has no ground of its own');
   eq([getComputedStyle(f.pv).boxShadow, getComputedStyle(f.stage).boxShadow, getComputedStyle(f.bi).boxShadow], ['none', 'none', 'none'], 'no shadow');
   const sw = f.pv.querySelector('#bi-sw-slider');
   await drive([{ click: mid(sw) }]);
@@ -416,23 +420,30 @@ await test('block-index on a stage (1000px at 14px: the rest past a sidebar hold
   eq(open(f), shownLive('slider'), 'and the next hover shows it again');
 });
 
-await test('block-index on a stage low in its scroller, and at the list\'s end: the card stays inside the view, one stage padding from its edge, and inside the stage', async () => {
+await test('block-index on a stage low in its scroller, and at the list\'s end: the caption at the stage\'s top start, the card centred in the rest of the stage, inside it', async () => {
   const names = Array.from({ length: 30 }, (_, i) => `r${i}`);
   const w = await mount(`<div class="scope" style="font-size:14px"><div id="bi-low" style="width:1000px;height:400px;overflow:auto"><div style="height:300px"></div>${block(names.map((n) => row(n)).join(''), { search: false, delay: 60 })}</div></div>`);
   const sc = w.querySelector('#bi-low'), bi = w.querySelector('#bi'), pv = bi.querySelector(':scope > [data-part="stage"] > [data-part="preview"]'), st = bi.querySelector(':scope > [data-part="stage"]');
   const pad = token(w, '--margin');
   await frames();
   eq(bi.matches(':state(staged)'), true, 'staged');
-  const inside = (what) => { const v = box(sc), p = box(pv), s2 = box(st); eq([p.top >= v.top + pad - 0.5, p.bottom <= v.bottom - pad + 0.5, p.top >= s2.top - 0.5, p.bottom <= s2.bottom + 0.5], [true, true, true, true], `${what}: card ${[p.top, p.bottom].map(Math.round)}, view ${[v.top, v.bottom].map(Math.round)}, stage ${[s2.top, s2.bottom].map(Math.round)}`); };
+  const placed = (what) => {
+    const s2 = box(st), p = box(pv), c = box(cardOf(pv)), cap = pv.querySelector(':scope > [data-part="caption"]');
+    near(p.left, s2.left + pad, `${what}: the group one padding from the stage's start`);
+    near(p.right, s2.right - pad, `${what}: and from its end`);
+    if (cap) near(box(cap).left, p.left, `${what}: the caption at the start`);
+    near((c.left + c.right) / 2, (p.left + p.right) / 2, `${what}: the card centred across the stage`);
+    eq([c.top >= s2.top - 0.5, c.bottom <= s2.bottom + 0.5], [true, true], `${what}: the card inside the stage`);
+  };
   await drive([{ move: away() }, { move: mid(bi.querySelector('a[href="#bi-r0"]')) }]);
   await until(() => bi.previewRow?.id === 'bi-r-r0', 1000);
   await frames();
   eq(box(st).top > box(sc).top + box(sc).height / 2, true, 'the fixture: the stage starts in the view\'s lower half');
-  inside('the list low in the view');
+  placed('the list low in the view');
   sc.scrollTop = sc.scrollHeight;
   await frames();
   eq(bi.previewRow?.id, 'bi-r-r0', 'a scroll keeps the stage');
-  inside('at the list\'s end');
+  placed('at the list\'s end');
 });
 
 await test('block-index on a stage: keys and Tab as floating; a scroll does not close it; a resize to no stage floats it, and back', async () => {
@@ -518,18 +529,19 @@ await test('block-index on a stage: the current row shows its other cells as a c
   eq([f.bi.previewRow?.id, f.pv.matches(':popover-open'), f.pv.querySelector('[data-part="caption"]'), f.pv.textContent.trim()], ['bi-r-alpha', true, null, 'Alpha, live.'], 'floating, alpha holds its template alone');
 });
 
-await test('block-index on a stage: the card is as wide as its specimen wants, at least 9H, at most the stage less its padding, centred; the caption adds no width', async () => {
+await test('block-index on a stage: the group fills the stage less its padding, the caption at its top start, the card as wide as its specimen (at most the group) and centred in the rest, across and down', async () => {
   for (const [tpl, what] of [['<p style="margin:0">x</p>', 'short'], ['<div style="width:400px">wide</div>', 'wide'], ['<div style="width:2000px">wider than the stage</div>', 'wider']]) {
     const f = named(await NAMED(1000, tpl));
     await frames();
     f.link('alpha').focus();
     await frames();
-    const at = f.w.firstElementChild, p = box(f.pv), s2 = box(f.stage), c = box(cardOf(f.pv));
-    const cs = getComputedStyle(cardOf(f.pv)), edge = parseFloat(cs.borderLeftWidth) + parseFloat(cs.paddingLeft);
-    near(c.width, p.width, `${what}: the card fills the group`);
-    near(centre(p)[0], centre(s2)[0], `${what}: centred across the stage`);
-    const want = what === 'short' ? 9 * token(at, '--control-height') : what === 'wide' ? 400 + 2 * edge : s2.width - 2 * token(at, '--margin');
-    near(p.width, want, `${what}: ${what === 'short' ? '9H' : what === 'wide' ? 'the specimen and the card\'s edge and padding' : 'the stage less its padding'}`);
+    const at = f.w.firstElementChild, p = box(f.pv), s2 = box(f.stage), c = box(cardOf(f.pv)), cap = box(f.pv.querySelector('[data-part="caption"]')), M = token(at, '--margin');
+    near(p.width, s2.width - 2 * M, `${what}: the group is the stage less its padding`);
+    near(p.left, s2.left + M, `${what}: one padding in`);
+    near(cap.left, p.left, `${what}: the caption at the start`);
+    near(c.width, what === 'wider' ? p.width : what === 'wide' ? 400 : c.width, `${what}: the card is its specimen's width, at most the group's`);
+    near((c.left + c.right) / 2, (p.left + p.right) / 2, `${what}: centred across`);
+    { const gap = parseFloat(getComputedStyle(f.pv).rowGap) || 0; if (Math.abs((c.top + c.bottom) / 2 - (cap.bottom + gap + p.bottom) / 2) > 0.5) throw new Error(`${what}: not centred in the height under the caption`); }
   }
 });
 

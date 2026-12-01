@@ -158,7 +158,7 @@ export class BlockIndex extends UIElement {
     });
     this.use(roving, { items, orientation: 'vertical' });
     this.#syncStage();
-    this.effect(() => { if (typeof ResizeObserver !== 'function') return undefined; let raf = 0; const ro = new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => this.#syncStage()); }); ro.observe(this); const st = this.#stage; if (st) ro.observe(st); return () => { cancelAnimationFrame(raf); ro.disconnect(); }; });
+    this.effect(() => { if (typeof ResizeObserver !== 'function') return undefined; let raf = 0; const ro = new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { this.#syncStage(); this.#fit(); }); }); ro.observe(this); const st = this.#stage; if (st) ro.observe(st); return () => { cancelAnimationFrame(raf); ro.disconnect(); }; });
 
     this.listen(this, 'input', (/** @type {Event} */ e) => { const s = this.#search; if (s && s.contains(/** @type {Node} */ (e.target))) this.#filter(String(s.value ?? ''), true); });
     this.#filter(String(this.#search?.value ?? ''), false);
@@ -182,6 +182,8 @@ export class BlockIndex extends UIElement {
     });
     // A scroll anywhere (capture: scroll does not bubble) that takes a floating preview's row out of view closes it. A stage keeps its row's.
     this.listen(this.ownerDocument, 'scroll', () => { if (this.#row && !this.#staged && !inView(this.#row)) this.#close(null); }, { capture: true, passive: true });
+    // A stage's group follows the part of the stage in the window: refit at each scroll, once a frame.
+    this.effect(() => { let raf = 0; const on = () => { if (!this.#staged || raf) return; raf = requestAnimationFrame(() => { raf = 0; this.#fit(); }); }; const win = this.ownerDocument.defaultView; win?.addEventListener('scroll', on, { capture: true, passive: true }); win?.addEventListener('resize', on, { passive: true }); return () => { cancelAnimationFrame(raf); win?.removeEventListener('scroll', on, { capture: true }); win?.removeEventListener('resize', on); }; });
     this.listen(this.ownerDocument, 'pointermove', (/** @type {PointerEvent} */ e) => { this.#at = `${e.clientX},${e.clientY}`; }, { capture: true });
     // Escape in the bubble phase of the document, not dismiss.js's capture: a layer open inside the preview (a ui-select's list) takes
     // its Escape first and stops it. preventDefault keeps a modal dialog around the block open; its next Escape is the dialog's.
@@ -233,6 +235,27 @@ export class BlockIndex extends UIElement {
       clearTimeout(this.#openTimer);
       this.#leave();
     });
+  }
+
+  /** On the stage, the group (caption and specimen) fills the part of the stage that is in the window, less one stage padding each side, so the
+   *  specimen is centred in what shows even where the stage is not stuck (a low stage on Home, the list's end). A stuck stage is the window.
+   *  The group is sticky inside the stage, so its start follows the window's top. Written as an inline block size, since it is a length of the
+   *  moment; the stylesheet's block size is the answer while nothing is measured. */
+  #fit() {
+    const st = this.#stage, pv = this.#preview(false);
+    if (!st || !pv || !this.#staged || pv.hasAttribute('popover')) return;
+    const win = this.ownerDocument.defaultView, r = st.getBoundingClientRect();
+    if (!win) return;
+    const pad = parseFloat(win.getComputedStyle(pv).marginBlockStart) || 0;
+    // What clips the stage: the window and each scrolling ancestor (the site's modal index scrolls inside its dialog).
+    let top = Math.max(0, r.top), bottom = Math.min(win.innerHeight, r.bottom);
+    for (let a = st.parentElement; a && a !== this.ownerDocument.documentElement; a = a.parentElement) {
+      if (win.getComputedStyle(a).overflowY === 'visible') continue;
+      const c = a.getBoundingClientRect(); top = Math.max(top, c.top + a.clientTop); bottom = Math.min(bottom, c.top + a.clientTop + a.clientHeight);
+    }
+    const seen = Math.max(0, bottom - top);
+    const size = `${Math.max(0, seen - 2 * pad)}px`;
+    if (pv.style.blockSize !== size) pv.style.blockSize = size;
   }
 
   /** Whether the block has a stage now (state `staged`); an open preview moves to where the stylesheet now puts it. */
@@ -331,6 +354,7 @@ export class BlockIndex extends UIElement {
     this.#by = by;
     this.#staged = staged;
     row.setAttribute('data-previewed', '');
+    this.#fit();
     this.#undismiss = dismissable(preview, { escape: false, anchor: row, onDismiss: (reason) => { this.#undismiss = null; this.#close(reason); } });
     this.state('previewing', true);
   }
@@ -350,6 +374,7 @@ export class BlockIndex extends UIElement {
     if (preview) {
       try { if (preview.matches(':popover-open')) preview.hidePopover(); } catch { /* not a popover */ }
       preview.replaceChildren();
+      preview.style.removeProperty('block-size');
       // At rest the part is as the author wrote it: an empty manual popover.
       if (preview.getAttribute('popover') !== 'manual') preview.setAttribute('popover', 'manual');
     }

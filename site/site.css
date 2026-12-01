@@ -63,9 +63,9 @@
   dialog.site-everything > :last-child { margin-block-end: var(--margin); }
   dialog.site-everything > block-index { flex: 1 1 0; min-block-size: 0; overflow: auto; padding: var(--margin); margin-inline: 0; }
   /* The modal is as tall as the dialog pattern lets it be, and the index takes what its head and Close leave: a size container, so its stage is as tall as the box it scrolls in (100cqb), as the page's is the window's.
-     Its ground is the dialog's (over-2), so the stage takes mid and the card over-1, each a ground other than the list's. */
+     Its ground is the dialog's (over-2), so the stage takes mid, a ground other than the list's. */
   dialog.site-everything[open] { block-size: 100%; }
-  dialog.site-everything > block-index { container-type: size; --block-index-stage-block-size: 100cqb; --block-index-stage-bg: var(--color-mid); --block-index-card-bg: var(--color-over-1); }
+  dialog.site-everything > block-index { container-type: size; --block-index-stage-block-size: 100cqb; --block-index-stage-bg: var(--color-mid); }
   /* The bar and its rule sit on the sheet's edges: the shell's header keeps no padding and no rule of its own, the bar has the page margin each side, pads its row by the grid inset, and has an ink rule between (its full width), as the sheet's parts have the line colour between theirs. */
   /* The page's padding is the grid's two steps (tokens/grid), the same on all four sides of main: the slot where a sheet's label sits beside its body, one gutter below that. The switch is the sheet's fold: a container query at 72 text sizes (the sheet's own is on its part, sheet.css), on the page, whose em is the root's. No tier reaches it: both tokens are read on the body, which no tier scopes. The two queries differ by the page's own padding (6F - 34, 50px at 14px text): a sheet folds a little above where the page goes compact, and the limit is the sheet's (it follows only while the label's least width and span are at their defaults).
      The rules sit on the body, not the root, since a container query styles what is inside the container. */

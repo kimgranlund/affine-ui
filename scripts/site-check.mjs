@@ -4,7 +4,7 @@
 // `siteProblems` is the rule set: check runs it on the real site and on fixtures (a missing route, a dropped row, a swapped cell, a stale cell, a duplicate id, an invalid example, and seven faults of the generator's own), each of which must fail with its own problem. `assetProblems` holds that every registered stylesheet and define file is in the file.
 import { read, siteData, sitePages, siteHtml, siteAssets, catalogFrom, elements, patternItems, PROTOTYPES, ICONS_REGISTERED } from './lib.mjs';
 import { parse, validate } from './validate.mjs';
-import { LEDE, LAYERS, TABS, FRAMED, WIDTHS, MATERIAL_SETTINGS, RELIEF_SPECIMENS, CAST_USE, TEARDOWN, BENTO, THEME_META } from '../site/copy.mjs';
+import { LEDE, LAYERS, TABS, FRAMED, WIDTHS, MATERIAL_SETTINGS, RELIEF_SPECIMENS, CAST_USE, TEARDOWN, BENTO, THEME_META, operableSpecimens } from '../site/copy.mjs';
 import { formatMarkup, isMarkup } from '../site/format.mjs';
 import { tree } from './validate.mjs';
 
@@ -165,7 +165,8 @@ export function expected({ catalog, components, patterns, blocks, shells, tokens
     const dialog = r.element === 'dialog';
     once = printOnce(); once('head', r.summary);
     const exportRows = (r.exports || []).map((e) => [e.name, e.signature, e.what || '']), k = a11y(r.a11y), partRows = parts(r.children), propRows = props(r.properties);
-    const shown = dialog ? [] : [...atSizes(r.example), ...others(r.examples ?? [])];
+    const op = operableSpecimens(r); // L-105: a dialog, a drawer and a toast are specimens of a trigger and the example (site/copy.mjs)
+    const shown = op ? [...op.first, ...op.more].map(({ size, markup, caption }) => ({ size, markup, caption })) : dialog ? [] : [...atSizes(r.example), ...others(r.examples ?? [])];
     const page = info(r.selector, r.selector, r.summary, { notes: list(r.notes ?? []), a11y: { lines: k.lines, list: k.list }, rules: [], specimens: shown, codes: dialog ? [r.example, ...(r.examples ?? []).map((e) => e.markup)] : [r.example] });
     out[`/patterns/${r.id}`] = { page, tables: keep({ exports: exportRows, ...keyed(k), parts: partRows, properties: propRows }) };
     index.push({ name: r.selector, summary: r.summary, kind: 'pattern', status: r.status || '', path: `/patterns/${r.id}`, layer: 'patterns', preview: dialog ? null : r.example });
@@ -2093,7 +2094,7 @@ async function siteWiring({ open, base, name, check }) {
       const others = row ? [...row.cells].slice(1).map((c) => c.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean) : [];
       const drawnAfter = [...bi.querySelectorAll('table > thead > tr, table > tbody > tr:not([hidden])')].flatMap((tr) => [...tr.children].slice(1)).filter((c) => c.getClientRects().length).length;
       const tint = (() => { const i = document.createElement('i'); i.style.color = 'var(--color-tint)'; bi.append(i); const c = getComputedStyle(i).color; i.remove(); return c; })();
-      return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, stage: [s.left, s.top, s.right, s.bottom], table: t.right, sheetLeft: sheet?.left, sheetRight: sheet?.right, popover: pv.hasAttribute('popover'), staged: bi.matches(':state(staged)'), row: row?.querySelector('a[href]')?.getAttribute('href'), filled: !!row && getComputedStyle(row.cells[0]).backgroundColor === tint, view: innerHeight, side: document.documentElement.scrollWidth - document.documentElement.clientWidth, tableLeft: t.left, content, caption, others, drawnAfter, card: !!pv.querySelector(':scope > [data-part="card"]') };
+      return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, stage: [s.left, s.top, s.right, s.bottom], table: t.right, sheetLeft: sheet?.left, sheetRight: sheet?.right, popover: pv.hasAttribute('popover'), staged: bi.matches(':state(staged)'), row: row?.querySelector('a[href]')?.getAttribute('href'), filled: !!row && getComputedStyle(row.cells[0]).backgroundColor === tint, view: innerHeight, side: document.documentElement.scrollWidth - document.documentElement.clientWidth, tableLeft: t.left, content, caption, others, drawnAfter, card: !!pv.querySelector(':scope > [data-part="card"]'), pad: parseFloat(getComputedStyle(pv).marginBlockStart), gap: parseFloat(getComputedStyle(pv).rowGap) || 0, cap: (() => { const c = pv.querySelector(':scope > [data-part="caption"]')?.getBoundingClientRect(); return c && [c.left, c.top, c.right, c.bottom]; })(), cardBox: (() => { const c = pv.querySelector(':scope > [data-part="card"]')?.getBoundingClientRect(); return c && [c.left, c.top, c.right, c.bottom]; })() };
     }, scope);
     const at = (selector) => o.page.evaluate((s) => { const a = document.querySelector(s); a.scrollIntoView({ block: 'center' }); const r = a.getBoundingClientRect(); return { x: r.left + 4, y: r.top + r.height / 2 }; }, selector);
     const rest = async (selector) => { // a trusted mouse: from far away onto the row's text, two moves, then still
@@ -2102,6 +2103,21 @@ async function siteWiring({ open, base, name, check }) {
     };
     const pick = (scope) => o.page.evaluate((sc) => { const as = [...document.querySelectorAll(`${sc} block-index tbody > tr`)].filter((tr) => !tr.hidden && tr.querySelector(':scope > td template[data-part="preview"]') && tr.getClientRects().length).map((tr) => tr.querySelector('a[href]').getAttribute('href')); return [as[0], as[Math.floor(as.length / 2)], as[as.length - 1]]; }, scope);
     const covers = (pv, rows) => rows.filter((r) => pv.left < r.right - 0.5 && pv.right > r.left + 0.5 && pv.top < r.bottom - 0.5 && pv.bottom > r.top + 0.5);
+    // the group fills the part of the stage in the window (the modal's: its own scroller, so the sides only), less one stage padding: the caption at its top start, the specimen centred across it and down in the height under the caption
+    const fits = (pv, here, scope) => {
+      if (pv.top < -0.5 || pv.bottom > pv.view + 0.5) bad.push(`${here}: the preview runs ${Math.round(pv.top)}..${Math.round(pv.bottom)}, outside the window (0..${pv.view})`);
+      if (Math.abs(pv.left - (pv.stage[0] + pv.pad)) > 1 || Math.abs(pv.right - (pv.stage[2] - pv.pad)) > 1) bad.push(`${here}: the preview ${Math.round(pv.left)}..${Math.round(pv.right)} does not fill the stage ${Math.round(pv.stage[0])}..${Math.round(pv.stage[2])} less its padding ${pv.pad}`);
+      if (scope === '#page') {
+        const seenTop = Math.max(0, pv.stage[1]), seenBottom = Math.min(pv.view, pv.stage[3]);
+        if (Math.abs(pv.top - (seenTop + pv.pad)) > 1 || Math.abs(pv.bottom - (seenBottom - pv.pad)) > 1) bad.push(`${here}: the preview ${Math.round(pv.top)}..${Math.round(pv.bottom)} does not fill the part of the stage in the window ${Math.round(seenTop)}..${Math.round(seenBottom)} less its padding ${pv.pad}`);
+      }
+      if (pv.cap && (Math.abs(pv.cap[0] - pv.left) > 1 || Math.abs(pv.cap[1] - pv.top) > 1)) bad.push(`${here}: the caption starts at ${pv.cap.slice(0, 2).map(Math.round)}, not at the preview's top start (${Math.round(pv.left)},${Math.round(pv.top)})`);
+      if (pv.cardBox && pv.cap) {
+        const cx = (pv.cardBox[0] + pv.cardBox[2]) / 2, cy = (pv.cardBox[1] + pv.cardBox[3]) / 2, under = (pv.cap[3] + pv.gap + pv.bottom) / 2;
+        if (Math.abs(cx - (pv.left + pv.right) / 2) > 1) bad.push(`${here}: the specimen is not centred across the preview (${cx} against ${(pv.left + pv.right) / 2})`);
+        if (Math.abs(cy - under) > 1) bad.push(`${here}: the specimen is not centred in the height under the caption (${cy} against ${under})`);
+      }
+    };
     const staged = async (scope, path, width, columns) => {
       const hrefs = await pick(scope);
       const where = `${scope === '#page' ? path : 'the modal'} at ${width}px`;
@@ -2112,9 +2128,7 @@ async function siteWiring({ open, base, name, check }) {
         if (!pv.staged || pv.popover) bad.push(`${here}: the preview ${pv.popover ? 'floats' : 'is in flow'} with the block ${pv.staged ? '' : 'not '}staged; expected it on a stage`);
         if (pv.row !== href || !pv.filled) bad.push(`${here}: the stage shows ${pv.row}, its row ${pv.filled ? '' : 'not '}filled with the tint`);
         if (pv.left < pv.stage[0] - 0.5 || pv.right > pv.stage[2] + 0.5 || pv.top < pv.stage[1] - 0.5 || pv.bottom > pv.stage[3] + 0.5) bad.push(`${here}: the preview ${[pv.left, pv.top, pv.right, pv.bottom].map(Math.round)} is not inside the stage ${pv.stage.map(Math.round)}`);
-        if (Math.abs((pv.left + pv.right) / 2 - (pv.stage[0] + pv.stage[2]) / 2) > 1) bad.push(`${here}: the preview is not centred across the stage`);
-        if (pv.top < -0.5 || pv.bottom > pv.view + 0.5) bad.push(`${here}: the preview runs ${Math.round(pv.top)}..${Math.round(pv.bottom)}, outside the window (0..${pv.view})`);
-        if (pv.stage[1] <= 0.5 && pv.stage[3] >= pv.view - 0.5 && Math.abs((pv.top + pv.bottom) / 2 - (pv.stage[1] + pv.stage[3]) / 2) > 1) bad.push(`${here}: the stage fills the window but the preview is not centred in it`);
+        fits(pv, here, scope);
         if (Math.abs(pv.stage[0] - pv.table) > 1 / 16) bad.push(`${here}: the stage starts at ${pv.stage[0]}, the list ends at ${pv.table}`);
         const hit = covers(pv, rows);
         if (hit.length) bad.push(`${here}: the preview covers ${hit.length} row(s), from ${hit[0].href}`);
@@ -2126,6 +2140,13 @@ async function siteWiring({ open, base, name, check }) {
         if (Math.abs(pv.stage[2] - (columns === 12 ? pv.sheetRight : pv.content[1])) > 1 / 16) bad.push(`${here}: the stage ends at ${pv.stage[2]}, not at the ${columns === 12 ? "sheet's" : "index's"} end (${columns === 12 ? pv.sheetRight : pv.content[1]})`);
         if (pv.drawnAfter) bad.push(`${here}: the list draws ${pv.drawnAfter} cell(s) after the names`);
         if (JSON.stringify(pv.caption) !== JSON.stringify(pv.others) || !pv.card) bad.push(`${here}: the stage's caption is ${JSON.stringify(pv.caption)}${pv.card ? '' : ' with no card'}; the row's other cells say ${JSON.stringify(pv.others)}`);
+        if (scope === '#page') { // the group follows the part of the stage in the window as the page scrolls
+          for (const dy of [300, -150]) {
+            await o.page.evaluate((d) => scrollBy(0, d), dy); await o.page.waitForTimeout(150); await settle(o.page);
+            const again = await shown(scope);
+            if (!again) bad.push(`${here}: the preview is gone after scrolling ${dy}px`); else if (again.row === href) fits(again, `${here}, scrolled ${dy}px`, scope);
+          }
+        }
       }
       // the pointer leaves the rows: the stage keeps the last row's
       const last = (await shown(scope))?.row;
@@ -2434,6 +2455,94 @@ async function siteWiring({ open, base, name, check }) {
     }
     await done(o, bad);
     check(!bad.length && count > 0, `${name}: site: on Size by state each of the ${count} specimens of a hover, press or focus row takes its state by a trusted pointer move, press or ${tab} from the state before it, under the pointer, its box unchanged, and draws something at rest it did not (a ground, a border, a line or a ring; L-058)`, `${bad.slice(0, 6).join(' | ')}. The rows are OPERATE in site/pages.mjs (stateMatrix); a specimen marked data-operate must be a live control nothing covers`);
+  });
+
+  // L-105: a pattern sheet's overlay specimens operate as the pattern does on a page: a trigger button opens the dialog or the drawer through openDialog (modal), Escape, the backdrop and a button of its own close it, and focus goes back to the trigger; the toast's button fires toast() into the site's one region, and Dismiss removes it
+  for (const id of ['dialog', 'drawer']) {
+    await line(`the ${id} sheet's specimen opens and closes`, async () => {
+      const o = await fresh(`#/patterns/${id}`); const bad = [];
+      await o.page.setViewportSize({ width: 1280, height: 900 });
+      const state = () => o.page.evaluate((k) => { const t = document.querySelectorAll('#page ui-button[data-opens]')[1]; const d = document.getElementById(t?.getAttribute('data-opens') ?? ''); return { dialogs: document.querySelectorAll(`#page dialog.${k}`).length, triggers: document.querySelectorAll('#page ui-button[data-opens]').length, open: !!d?.open, modal: !!d?.matches(':modal'), focusOnTrigger: document.activeElement === t, returned: d?.returnValue ?? null }; }, id);
+      const first = await state();
+      if (!first.triggers) bad.push(`no ui-button[data-opens] on the ${id} sheet`);
+      else {
+        if (first.open) bad.push('the dialog is open before anything is pressed');
+        const trigger = o.page.locator('#page ui-button[data-opens]').nth(1);
+        const open = async (how) => { await trigger.click({ timeout: 5000 }); await settle(o.page); const s = await state(); if (!s.open || !s.modal) bad.push(`${how}: a click on the trigger left the dialog ${s.open ? 'open but not modal' : 'closed'}`); };
+        await open('Escape'); await o.page.keyboard.press('Escape'); await settle(o.page);
+        let s = await state(); if (s.open) bad.push('Escape left it open'); if (!s.focusOnTrigger) bad.push('after Escape focus is not on the trigger');
+        await open('backdrop'); await o.page.mouse.click(4, 4); await settle(o.page);
+        s = await state(); if (s.open) bad.push('a click on the backdrop left it open');
+        await open('button'); await o.page.locator(`#page dialog.${id}[open] ui-button[value="cancel"]`).click({ timeout: 5000 }); await settle(o.page);
+        s = await state(); if (s.open) bad.push('Cancel left it open'); if (s.returned !== 'cancel') bad.push(`Cancel gave returnValue ${JSON.stringify(s.returned)}, expected "cancel"`);
+      }
+      await done(o, bad);
+      check(!bad.length, `${name}: site: on the ${id} sheet a specimen's trigger opens a modal dialog, and Escape, a click on the backdrop and Cancel each close it with focus back on the trigger`, `${bad.join(' | ')}. The trigger is ui-button[data-opens] (operableSpecimens in site/copy.mjs); site/site.js opens it with openDialog`);
+    });
+  }
+  await line('the toast sheet fires a toast', async () => {
+    const o = await fresh('#/patterns/toast'); const bad = [];
+    await o.page.setViewportSize({ width: 1280, height: 900 });
+    const read = () => o.page.evaluate(() => { const r = document.querySelector('section.toasts'); return { regions: document.querySelectorAll('section.toasts').length, toasts: [...(r?.querySelectorAll('[data-part="toast"]') ?? [])].map((t) => t.querySelector('[data-part="content"]')?.textContent), shown: !!r?.matches(':popover-open'), tone: r?.querySelector('[data-part="toast"]')?.getAttribute('data-tone') ?? null }; });
+    const triggers = await o.page.locator('#page ui-button[data-toast]').count();
+    if (!triggers) bad.push('no ui-button[data-toast] on the toast sheet');
+    else {
+      const before = await read(); if (before.toasts.length) bad.push(`${before.toasts.length} toasts before a press`);
+      await o.page.locator('#page ui-button[data-toast]').first().click({ timeout: 5000 }); await settle(o.page);
+      let s = await read();
+      if (s.toasts.length !== 1 || !s.shown) bad.push(`after a click: toasts ${JSON.stringify(s.toasts)}, region shown ${s.shown}; expected one toast in a shown region`);
+      await o.page.locator('#page ui-button[data-toast][data-toast-tone="critical"]').first().click({ timeout: 5000 }).catch(() => bad.push('no critical trigger')); await settle(o.page);
+      s = await read(); if (s.toasts.length !== 2) bad.push(`after the critical trigger: ${s.toasts.length} toasts, expected 2`);
+      await o.page.locator('section.toasts [data-part="dismiss"]').first().click({ timeout: 5000 }); await settle(o.page);
+      s = await read(); if (s.toasts.length !== 1) bad.push(`after Dismiss: ${s.toasts.length} toasts, expected 1`);
+    }
+    await done(o, bad);
+    check(!bad.length, `${name}: site: on the toast sheet a button fires toast() into the site's region (a neutral one and a critical one), and Dismiss removes a toast`, `${bad.join(' | ')}. The trigger is ui-button[data-toast]; the region is section.toasts in site/index.html`);
+  });
+
+  // L-105: the other sheets' specimens act as their pattern does on a page: the form validates (a required email left empty sends nothing) and, valid, shows what it would send without leaving the page; Next and a page link move the pagination's current page; a sortable heading sorts its table by a click and by Enter; an empty state's action and an item's action answer with a toast; the audio specimen has a source
+  const operate = async (id, claim, fn) => line(`the ${id} sheet operates`, async () => {
+    const o = await fresh(`#/patterns/${id}`); const bad = [];
+    await o.page.setViewportSize({ width: 1280, height: 900 });
+    const toasts = () => o.page.evaluate(() => [...document.querySelectorAll('section.toasts [data-part="content"]')].map((c) => c.textContent));
+    await fn(o.page, bad, toasts);
+    for (let i = o.errors.length - 1; i >= 0; i--) if (/invalid form control .* is not focusable/.test(o.errors[i])) o.errors.splice(i, 1); // Firefox logs it on a failed submit of a kit text control (docs/STATE.md, Known gaps); the form line makes one on purpose
+    await done(o, bad);
+    check(!bad.length, `${name}: site: ${claim}`, `${bad.join(' | ')}. The wiring is in site/site.js (the click and submit handlers on #page), the markup the manifest's example`);
+  });
+  await operate('form', 'on the form sheet a required email left empty sends nothing, and a valid one shows what it would send on the same page', async (page, bad, toasts) => {
+    await page.locator('#page form.form ui-button[type="submit"]').first().click({ timeout: 5000 }); await settle(page);
+    if ((await toasts()).length) bad.push(`an empty required email sent anyway (${JSON.stringify(await toasts())})`);
+    await page.locator('#page form.form ui-input').first().click(); await page.keyboard.type('me@example.com'); await page.keyboard.press('Enter'); await settle(page);
+    const sent = await toasts(); if (sent.length !== 1 || !/me@example\.com/.test(sent[0] ?? '')) bad.push(`a valid submit showed ${JSON.stringify(sent)}, expected one toast naming the email`);
+    if (!(await page.evaluate(() => location.hash === '#/patterns/form'))) bad.push('the submit left the page');
+  });
+  await operate('pagination', 'on the pagination sheet Next and a page link move aria-current, and Previous and Next are disabled at the ends', async (page, bad) => {
+    const read = () => page.evaluate(() => [...document.querySelector('#page nav.pagination').querySelectorAll('a')].map((a) => `${a.getAttribute('aria-label') ?? a.textContent}${a.hasAttribute('aria-current') ? '*' : ''}${a.getAttribute('aria-disabled') === 'true' ? '!' : ''}`).join(' '));
+    const start = await read(); if (start !== 'Previous page! 1* 2 9 Next page') bad.push(`at first: ${start}`);
+    await page.locator('#page nav.pagination a[aria-label="Next page"]').first().click({ timeout: 5000 });
+    const next = await read(); if (next !== 'Previous page 1 2* 9 Next page') bad.push(`after Next: ${next}`);
+    await page.locator('#page nav.pagination a', { hasText: '9' }).first().click({ timeout: 5000 });
+    const last = await read(); if (last !== 'Previous page 1 2 9* Next page!') bad.push(`after the last page: ${last}`);
+  });
+  await operate('table', 'on the table sheet a sortable heading sorts its rows and moves aria-sort by a click and by Enter', async (page, bad) => {
+    const read = () => page.evaluate(() => `${[...document.querySelector('#page table.table').querySelectorAll('th')].map((t) => t.getAttribute('aria-sort')).join(',')} ${[...document.querySelector('#page table.table tbody').rows].map((r) => r.cells[0].textContent).join(',')}`);
+    const start = await read(); if (start !== 'ascending,none,descending size,density') bad.push(`at first: ${start}`);
+    await page.locator('#page table.table th').nth(1).click({ timeout: 5000 });
+    const status = await read(); if (!status.startsWith('none,ascending,none')) bad.push(`after a click on Status: ${status}`);
+    await page.locator('#page table.table th').nth(2).focus(); await page.keyboard.press('Enter');
+    const figure = await read(); if (figure !== 'none,none,ascending density,size') bad.push(`after Enter on Default (figures as numbers): ${figure}`);
+  });
+  await operate('empty', "on the empty sheet the action answers with a toast", async (page, bad, toasts) => {
+    await page.locator('#page .empty ui-button').first().click({ timeout: 5000 }); await settle(page);
+    if (!(await toasts()).length) bad.push('the action showed no toast');
+  });
+  await operate('item', "on the item sheet the action answers with a toast naming the file", async (page, bad, toasts) => {
+    await page.locator('#page .item ui-button').first().click({ timeout: 5000 }); await settle(page);
+    const t = await toasts(); if (t.length !== 1 || !/Report\.pdf/.test(t[0] ?? '')) bad.push(`the action showed ${JSON.stringify(t)}`);
+  });
+  await operate('audio', 'on the audio sheet the player has a source', async (page, bad) => {
+    const src = await page.evaluate(() => document.querySelector('#page audio.audio')?.getAttribute('src') ?? ''); if (!src.startsWith('data:audio/')) bad.push(`its src is ${JSON.stringify(src.slice(0, 40))}, expected a data: URI`);
   });
 
 }
