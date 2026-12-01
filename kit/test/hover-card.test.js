@@ -2,7 +2,7 @@
 // A test loads its own CSS and define file. Every expected length is a probe of its token, not a literal. Input is trusted (drive).
 import '../components/hover-card/hover-card.define.js';
 import '../components/popover/popover.define.js';
-import { stage, eq, test, mount, drive, mid, press, until, wait, mirrored, MIRROR_CASES } from './harness.js';
+import { stage, eq, test, mount as mountAs, drive, mid, press, until, wait, mirrored, MIRROR_CASES } from './harness.js';
 
 for (const href of ['../components/hover-card/hover-card.css', '../components/popover/popover.css']) {
   await new Promise((resolve, reject) => {
@@ -12,6 +12,10 @@ for (const href of ['../components/hover-card/hover-card.css', '../components/po
     document.head.append(link);
   });
 }
+
+/** Mounts with a short `delay` on every ui-hover-card, so a test that only needs the card open does not wait out the default; `mountAs` keeps the default for the test that reads it. */
+const QUICK = 100;
+const mount = async (markup) => { const root = await mountAs(markup); for (const p of stage.querySelectorAll('ui-hover-card')) p.delay = QUICK; return root; };
 
 const $ = (id) => document.getElementById(id);
 const r = (el) => el.getBoundingClientRect();
@@ -379,7 +383,7 @@ await test('ui-hover-card: content taller than the viewport is capped at the vie
 });
 
 await test('ui-hover-card: a resting pointer opens it after its delay, not before; a pointer that leaves first opens nothing; focus from a key opens at once', async () => {
-  await mount(ada(14));
+  await mountAs(ada(14));
   const p = $('p'), t = $('t');
   eq(p.delay > 0, true, `a delay (${p.delay} ms)`);
   await away();

@@ -156,8 +156,10 @@ const refused = async (row) => {
 
 for (const family of families) {
   for (const row of family.default) {
-    if (row.only !== 'refused') await test(`beforechange: ${row.name}, allowed`, () => allowed(row));
-    if (row.changes.length) await test(`beforechange: ${row.name}, refused`, () => refused(row));
+    // A family may wrap each row (`around(fn)`): the carousel's rows ask for reduced motion, so a scroll is at once and no row waits out a glide.
+    const around = family.around ?? ((fn) => fn());
+    if (row.only !== 'refused') await test(`beforechange: ${row.name}, allowed`, () => around(() => allowed(row)));
+    if (row.changes.length) await test(`beforechange: ${row.name}, refused`, () => around(() => refused(row)));
   }
   for (const [tag, expected] of Object.entries(family.agents)) {
     await test(`beforechange: ${tag}'s static agent, and an agent row for each of its actions`, async () => {

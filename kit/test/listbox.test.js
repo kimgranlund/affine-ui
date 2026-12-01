@@ -2,7 +2,7 @@
 // Keys are trusted, through drive(). Each group asserts the opposite state first, so a driver that does nothing fails.
 import '../components/listbox/listbox.define.js';
 import { BEFORECHANGE } from '../core/change.js';
-import { eq, test, mount, drive, mid, wait, form, ringCuts } from './harness.js';
+import { eq, test, mount, drive, mid, wait, form, ringCuts, fastTypeahead, typeaheadExpired } from './harness.js';
 
 const opts = (list) => list.map(([v, t, extra = '']) => `<ui-option value="${v}"${extra}>${t}</ui-option>`).join('');
 const REGIONS = [['eu', 'Europe'], ['us', 'United States'], ['ca', 'Canada'], ['cl', 'Chile']];
@@ -117,18 +117,19 @@ await test('ui-listbox: Page Down and Page Up move ten, clamped, and select in s
 });
 
 await test('ui-listbox: typeahead moves to a match, and the same letter steps on; a letter then Space toggles nothing', async () => {
+  fastTypeahead();
   const el = await mount(`<ui-listbox aria-label="R" value="eu">${opts(REGIONS)}</ui-listbox>`);
   el.focus();
   await keys('c');
   eq([active(el), el.value], ['ca', 'ca'], 'c: Canada, selected');
   await keys('c');
   eq([active(el), el.value], ['cl', 'cl'], 'c again steps to Chile');
-  await wait(600);
+  await typeaheadExpired();
   const m = await mount(`<ui-listbox aria-label="T" multiple>${opts([['a', 'Anchovies'], ['b', 'Basil'], ['c', 'Bay']])}</ui-listbox>`);
   m.focus();
   await keys('b', 'Space');
   eq([active(m), selected(m)], ['b', []], 'multiple: b moves without selecting, and Space joins the live string');
-  await wait(600);
+  await typeaheadExpired();
   await keys('Space');
   eq(selected(m), ['b'], 'Space once the string is gone toggles');
 });
@@ -381,14 +382,15 @@ await test('ui-listbox: the active option\'s ring, at no offset, is whole inside
 });
 
 await test('ui-listbox: an option\'s end part is not its label: typeahead matches the label alone, items() and setValue read the label', async () => {
+  fastTypeahead();
   const el = await mount('<ui-listbox aria-label="Command"><ui-option value="new"><span data-part="label">New file</span><span data-part="end">Ctrl N</span></ui-option><ui-option value="open"><span data-part="label">Open</span><span data-part="end">Ctrl O</span></ui-option><ui-option value="save"><span data-part="label">Save</span><span data-part="end">Zed</span></ui-option></ui-listbox>');
   el.focus();
   await keys('z');
   eq(active(el), 'new', 'z, an end part\'s first letter, matches nothing: the active option stays');
-  await wait(600);
+  await typeaheadExpired();
   await keys('o');
   eq(active(el), 'open', 'o matches the label Open');
-  await wait(600);
+  await typeaheadExpired();
   await keys('c');
   eq(active(el), 'open', 'c, the first letter of two end parts, matches nothing');
   eq(el.items().map((i) => i.label), ['New file', 'Open', 'Save'], 'items() names the labels');

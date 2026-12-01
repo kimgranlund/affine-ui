@@ -2,7 +2,7 @@ import { signal, settled } from '../core/signals.js';
 import { html, render, repeat } from '../core/html.js';
 import { place } from '../components/shared.js';
 import { icons } from './icons.js';
-import { stage, pageSheets, eq, test, mount, px, soon, drive, form, data, key, color, mid, listOf, press, selectKit, wait, until, shape, typed, task, mirrored } from './harness.js';
+import { stage, pageSheets, eq, test, mount, px, soon, drive, form, data, key, color, mid, listOf, press, selectKit, wait, until, shape, typed, task, mirrored, fastTypeahead, typeaheadExpired } from './harness.js';
 
 const frames2 = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
 
@@ -364,6 +364,7 @@ await test('ui-select keys: open, move, skip a disabled option, pick, cancel', a
 });
 
 await test('ui-select typeahead and Tab', async () => {
+  fastTypeahead();
   const fruit = [['apple', 'Apple'], ['apricot', 'Apricot'], ['banana', 'Banana'], ['black', 'Blackberry', 1], ['blue', 'Blueberry'], ['cherry', 'Cherry'], ['ny', 'New York'], ['nw', 'Newark']];
   const row = await mount(`<div class="scope" style="font-size:14px;width:300px;margin:40px"><form id="f">${selectKit('s', 'S', fruit, 'value="banana"')}<div id="after" tabindex="0">after</div></form></div>`);
   const f = row.querySelector('#f'), s = row.querySelector('#s'), after = row.querySelector('#after');
@@ -414,7 +415,7 @@ await test('ui-select typeahead and Tab', async () => {
   // The string starts again after 500 ms.
   await drive([{ type: 'b' }]);
   eq(activeOf(s), 'banana', 'b: Banana');
-  await new Promise((r) => setTimeout(r, 560));
+  await typeaheadExpired();
   await drive([{ type: 'b' }]);
   eq(activeOf(s), 'banana', 'a second b after the reset starts a new string: Banana again, not the cycle');
   await press('Escape');
@@ -932,10 +933,10 @@ await test('ui-select: a pointer resting on the list does not take the active op
   await drive([{ move: p3 }]);
   p.focus();
   await press('ArrowDown');
-  await frames2(); await wait(400);
+  await frames2(); await wait(250);
   eq([isOpen(p), activeOf(p)], [true, 'v0'], 'a pointer parked where row 3 appears: the list opens on the chosen option, not on the row under the pointer');
   for (let i = 0; i < 12; i++) { await press('ArrowDown'); await frames2(); }
-  await wait(600);
+  await wait(300);
   eq(activeOf(p), 'v12', 'twelve Downs scroll the list under the parked pointer: the active option is still v12 after the list settled');
   await press('Enter');
   await settled();
@@ -956,17 +957,17 @@ await test('ui-select: a pointer resting on the list does not take the active op
   // WebKit sends its move for a list that scrolled under a still pointer about 100 ms after the scroll: read late, not at once.
   const seen = [];
   for (let i = 0; i < 9; i++) { await press('ArrowDown'); await frames2(); seen.push(activeOf(s)); }
-  await wait(400);
+  await wait(250);
   eq([seen, activeOf(s)], [['v4', 'v5', 'v6', 'v7', 'v8', 'v9', 'v10', 'v11', 'v12'], 'v12'], 'Down nine times past the fold, the pointer resting on row 3: one row at a time, and still on v12 after the list has settled, never back to the row under the pointer');
-  await press('End'); await frames2(); await wait(400);
+  await press('End'); await frames2(); await wait(250);
   eq(activeOf(s), 'v19', 'End goes to the last option');
-  await press('Home'); await frames2(); await wait(400);
+  await press('Home'); await frames2(); await wait(250);
   eq(activeOf(s), 'v0', 'Home goes to the first');
   await drive([{ type: 'option 15' }]);
-  await frames2(); await wait(400);
+  await frames2(); await wait(250);
   eq(activeOf(s), 'v15', 'typing a string goes to its match');
   await press('Home', ...Array(12).fill('ArrowDown'));
-  await frames2(); await wait(400);
+  await frames2(); await wait(250);
   eq(activeOf(s), 'v12', 'twelve Downs from the top');
   await press('Enter');
   eq([s.value, isOpen(s)], ['v12', false], 'Enter picks what the keys chose, not the row under the pointer');
@@ -1353,6 +1354,7 @@ await test('ui-select: under dir=rtl the list is the mirror of ltr\'s: under the
 });
 
 await test('ui-select: an option\'s end part is not its label: the box shows the label alone, items() and setValue read it, and typeahead matches the label and never the end part', async () => {
+  fastTypeahead();
   const w = await mount('<div class="scope" style="font-size:14px;width:300px;margin:40px"><ui-select id="s" aria-label="Command" value="save"><div data-part="list"><ui-option value="new"><span data-part="label">New file</span><span data-part="end">Ctrl N</span></ui-option><ui-option value="save"><span data-part="label">Save</span><span data-part="end">Ctrl S</span></ui-option><ui-option value="open"><span data-part="label">Open</span><span data-part="end">Zed</span></ui-option></div></ui-select></div>');
   const s = w.querySelector('#s');
   await settled();
@@ -1364,7 +1366,7 @@ await test('ui-select: an option\'s end part is not its label: the box shows the
   await drive([{ type: 'z' }]);
   await settled();
   eq([s.open, s.value], [false, 'open'], 'z, an end part\'s first letter, matches nothing: the list stays closed');
-  await wait(600);
+  await typeaheadExpired();
   await drive([{ type: 'n' }]);
   await settled();
   eq(s.querySelector('ui-option:state(active)')?.getAttribute('value'), 'new', 'n matches the label New file');

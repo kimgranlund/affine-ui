@@ -48,7 +48,7 @@ await test('ui-button: icon-start and icon-end follow the children in its row, t
   const states = () => [b.matches(':state(icon-start)'), b.matches(':state(icon-end)')];
   await settled();
   await frames(2);
-  await pause(400);
+  await pause(120);
   eq(states(), [true, false], 'an icon then a label, with the submit part last: the start holds an icon, the end does not');
   // L-093: the label is inline content now, not a grid column, so the two ends are read from boxes: the icon's cell and the end pseudo-element.
   const iconSide = b.querySelector('ui-icon').getBoundingClientRect().width, textSide = parseFloat(getComputedStyle(b, '::after').paddingInlineEnd);
@@ -64,14 +64,14 @@ await test('ui-button: icon-start and icon-end follow the children in its row, t
   w.classList.remove('out');
   await frames(3);
   eq(states(), [true, false], 'back in flow: the end holds text again');
-  await pause(400);
+  await pause(120);
   w.classList.add('gone');
   await frames(3);
   eq(states(), [true, true], 'the label not displayed by an ancestor\'s class: the icon is at both edges');
   w.classList.remove('gone');
   await frames(3);
   eq(states(), [true, false], 'displayed again: the end holds text');
-  await pause(400);
+  await pause(120);
   b.setAttribute('aria-busy', 'true');
   await frames(3);
   eq(states(), [true, true], 'aria-busy hides the label by a rule on the button: the icon is at both edges');
@@ -93,7 +93,7 @@ await test('ui-button: icon-start and icon-end follow the children in its row, t
   b.append(Object.assign(document.createElement('span'), { id: 'm', textContent: 'More' }));
   await settled();
   eq(states(), [true, false], 'a label appended after mount: the end holds text');
-  await pause(400);
+  await pause(120);
   w.classList.add('lone');
   await frames(3);
   eq(states(), [true, true], 'the appended label not displayed by an ancestor\'s class: watched since it was added, the icon is at both edges');
@@ -108,7 +108,7 @@ await test('ui-button: a hug-width button whose label an ancestor\'s class place
   const states = () => [b.matches(':state(icon-start)'), b.matches(':state(icon-end)')];
   await settled();
   await frames(2);
-  await pause(400);
+  await pause(120);
   eq(states(), [true, false], 'an icon then a label: the start holds an icon, the end does not');
   const [bw, lw] = [b.getBoundingClientRect().width, l.getBoundingClientRect().width];
   w.classList.add('abs');
