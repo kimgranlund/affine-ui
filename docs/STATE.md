@@ -2,7 +2,7 @@
 
 Status: maintained.
 
-Last updated 2026-11-30. Update this file at the end of a session: move finished items out, add what you found. Why a thing is as it is lives in `docs/decisions.md` (D1 to D90); how a lane built it, its picks and its proof, in its `docs/loops/<slug>/result.md`.
+Last updated 2026-12-01. Update this file at the end of a session: move finished items out, add what you found. Why a thing is as it is lives in `docs/decisions.md` (D1 to D91); how a lane built it, its picks and its proof, in its `docs/loops/<slug>/result.md`.
 
 ## Works, and is checked
 
@@ -67,7 +67,9 @@ Last updated 2026-11-30. Update this file at the end of a session: move finished
 A question is open only here: every other file refers to one by its id, and `npm run check` fails on a reference, in a `CLAUDE.md`, an agent, the skill or a registered document, to an id this list does not hold. Each entry gives the date it was asked and what it blocks. It is answered, or marked "deferred until …", before the goal it blocks starts; an answered one is deleted and its answer recorded where it applies.
 
 
-None is open. The fills question (asked 2026-11-27) was answered in D84. The theme question (what a theme is, asked 2026-11-26) was answered in D75, D76, D77 and D81; the draft is `docs/loops/q29-theme/draft.md`.
+- **Q30** (asked 2026-12-01; blocks the corners of Square and Dense and Editorial): may a theme set the card's corner? It is H / 2 in every theme since D89, so square and 3px controls sit in 15px-round cards there.
+
+The fills question (asked 2026-11-27) was answered in D84. The theme question (what a theme is, asked 2026-11-26) was answered in D75, D76, D77 and D81; the draft is `docs/loops/q29-theme/draft.md`.
 
 On 2026-11-24 the user answered every entry: the decisions page (D49 to D67), the picks review (D69 to D71; `docs/loops/picks-review/result.md` holds each pick with their words) and the questions asked in chat. What is decided and not yet built is under "Next". The one pick the user marked unsure is measured (L-039, three engines): a medium or large mark is never bigger than its slot from 8px text up, so the row does not grow to fit the mark; at 8px the row is 9px tall because the label's 9px line sets it. The table is in L-039's `result.md`, to show the user.
 
@@ -87,6 +89,17 @@ Decided by the user on 2026-11-23 ("confirm the lengths, build the modal index, 
 Decided by the user on 2026-11-22, through the register: the edge of a control stays at Radix step 7 ("Keep step 7"), at Lc 24 in light and 10 in dark, accepted under the Lc 30 set for a border (the check marks it "accepted under, D26"); the manifest schema for generative UI is built as the proposal of the day said (D30) ("Build the proposal as written"), and a field the user dislikes is changed after.
 
 Confirmed by the user on 2026-11-22 and no longer open: control radius is F − 6; Display line height stays size + one leading; Content display stays 57px; errors use the Radix Red scale; the starting vocabulary of kinds for the manifest schema is accepted (D30), and the planner asks before adding one; the inline label column is 4H by default and is a property of `ui-field` only, not a token and not a dial in the jig; a tier has one space per tier, with no sm, md and lg; `ui-field-group`'s rule, gaps and kicker title stand as built; `ui-number`'s `step` event still fires at a limit while `input` and `change` do not; a page's own native control is allowed inside `ui-field` only, which `check` does not yet enforce (see "Next", item 9). From the headless-kit loop, confirmed the same day: the named colour per token as the headless fallback, tint on `gainsboro` included ("confirm for now": the Radix colour goal revisits every fallback); these property names, which were put to the user by name: `--field-stack-gap`, `--switch-track-width`, `--switch-thumb-size`, `--icon-glyph-size`, `--icon-box-size`, `--textarea-line-height`, `--<id>-<state>-<role>` for a role that exists only in a state, `--textarea-mono-font`, `--textarea-mono-font-size`, each component's root four (`--<id>-gap`, `--<id>-min-height`, `--<id>-radius`, `--<id>-focus-ring`) and the radio's mark names after the checkbox's (every other property name is the plan's own, which the user was not asked about name by name); `--field-label-column` on the field alone, with `--field-label-width` dropped; a mark's margin and the switch's travel derive from the component's own properties; the row follows an oversized mark; the fonts URL, the kicker in mono only with `fonts.css`, the role wiring living there, and the reset's `system-ui` fallback; `hold()` and `scheduled()` as names; the test-kit path; `kit/test/` as a page and `components/` as a block's private folder; `tokens/` as the lowest layer; the built demo's request rule; the mono textarea's radius and the kbd's border width; `--font-mono` declared only in `fonts.css`.
+
+## The work of 2026-11-30 and 12-01 (L-100 to L-127)
+
+Each layer's `result.md` holds its picks (not confirmed unless D89 to D91 say so) and what it left.
+
+- **Geometry:** the square end cell inside the border on all five bordered controls (L-100, D89) and the small button on it (L-114); a card's radius H / 2, a dialog's H / 2 + M (L-107); a list's rows take its corner less its padding and border (`--row-radius`; the row's own property wins; L-108); badge, kbd and tag at a control's curvature (L-104, L-111); small carets (L-117).
+- **Materials:** the rim is the border (L-118, D90), a solid button without an edge under Flat (L-119), the default button one rung up (L-110, D89), Liquid Glass less blurred (L-109). Themes that push geometry (L-116), their sentences (L-120); a check line that asked a theme to repaint a family it keeps is right since L-122.
+- **Site, blocks, patterns:** the index stage (L-101), the jig's end cells, tabs and Go buttons (L-102, L-112, L-125), the palette's insets (L-103), operable pattern sheets (L-105), the nesting story and links in stories (L-106, L-113), the composer (L-115, L-121), the sign-in form (L-124), buttons in sortable headings (L-126).
+- **Loading:** late scripts move no box but for 38 listed cases (L-127; `kit/test/preupgrade/`).
+- **The gate (L-123):** static check 22 s, full check 5 min 53 s, `done` of several layers, `fix:manifests`, `snapshot` and `test`, WebKit owed on a locked screen.
+- **For the next version's news (breaking):** the four `--button-sm-*` lengths gone (L-114); a page's `--button-shadow` no longer reaches a primary button under a lit material (L-118); a sortable heading without a button is an error (L-126); the carets' default sizes (L-117); `--row-radius` from a list (L-108).
 
 ## Known gaps
 

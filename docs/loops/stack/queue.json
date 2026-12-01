@@ -1,5 +1,5 @@
 {
-  "next": 123,
+  "next": 128,
   "green": 43,
   "layers": [
     {
@@ -3506,8 +3506,13 @@
         "scripts/check.mjs"
       ],
       "after": [],
-      "state": "queued",
-      "asked": "2026-11-30T17:53:15Z"
+      "state": "done",
+      "asked": "2026-11-30T17:53:15Z",
+      "commit": "5244cba",
+      "finished": "2026-12-01T21:40:00Z",
+      "checked": "full check on the merged tree",
+      "base": "812f424",
+      "started": "2026-11-30T17:53:15Z"
     },
     {
       "id": "L-111",
@@ -4139,8 +4144,13 @@
         "kit/test/pattern-table.test.js"
       ],
       "after": [],
-      "state": "queued",
-      "asked": "2026-11-30T19:15:53Z"
+      "state": "done",
+      "asked": "2026-11-30T19:15:53Z",
+      "commit": "6962b39",
+      "finished": "2026-12-01T21:40:00Z",
+      "checked": "full check on the merged tree",
+      "base": "812f424",
+      "started": "2026-11-30T19:15:53Z"
     },
     {
       "id": "L-118",
@@ -4157,8 +4167,13 @@
         "prototypes/registry.ts"
       ],
       "after": [],
-      "state": "queued",
-      "asked": "2026-11-30T19:24:49Z"
+      "state": "done",
+      "asked": "2026-11-30T19:24:49Z",
+      "commit": "32ed819",
+      "finished": "2026-12-01T21:40:00Z",
+      "checked": "full check on the merged tree",
+      "base": "812f424",
+      "started": "2026-11-30T19:24:49Z"
     },
     {
       "id": "L-119",
@@ -4171,8 +4186,13 @@
         "kit/components/upload"
       ],
       "after": [],
-      "state": "queued",
-      "asked": "2026-11-30T19:25:25Z"
+      "state": "done",
+      "asked": "2026-11-30T19:25:25Z",
+      "commit": "81b8e0e",
+      "finished": "2026-12-01T21:40:00Z",
+      "checked": "full check on the merged tree",
+      "base": "812f424",
+      "started": "2026-11-30T19:25:25Z"
     },
     {
       "id": "L-120",
@@ -4187,8 +4207,13 @@
         "L-118",
         "L-119"
       ],
-      "state": "queued",
-      "asked": "2026-11-30T21:10:16Z"
+      "state": "done",
+      "asked": "2026-11-30T21:10:16Z",
+      "commit": "170a060",
+      "finished": "2026-12-01T21:40:00Z",
+      "checked": "full check on the merged tree",
+      "base": "812f424",
+      "started": "2026-11-30T21:10:16Z"
     },
     {
       "id": "L-121",
@@ -4282,6 +4307,99 @@
       "finished": "2026-12-01T18:30:28Z",
       "checked": "static, pages",
       "commit": "c6cf483"
+    },
+    {
+      "id": "L-123",
+      "slug": "operational-improvements-ten-changes-tha",
+      "title": "Operational improvements: ten changes that make the gate fast",
+      "files": [
+        "scripts",
+        "kit/test",
+        ".claude/CLAUDE.md",
+        "package.json"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-01T21:42:47Z",
+      "commit": "cdce14b",
+      "finished": "2026-12-01T21:40:00Z",
+      "checked": "full check on the merged tree",
+      "base": "812f424",
+      "started": "2026-12-01T21:42:47Z"
+    },
+    {
+      "id": "L-124",
+      "slug": "the-sign-in-form-takes-an-icon-and-a-pla",
+      "title": "The sign-in form takes an icon and a placeholder in the box",
+      "files": [
+        "kit/patterns/form",
+        "scripts/lib.mjs",
+        "scripts/site-check.mjs"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-01T21:42:47Z",
+      "commit": "fe1f4d6",
+      "finished": "2026-12-01T21:40:00Z",
+      "checked": "full check on the merged tree",
+      "base": "812f424",
+      "started": "2026-12-01T21:42:47Z"
+    },
+    {
+      "id": "L-125",
+      "slug": "the-jig-s-go-buttons-are-the-kit-s-butto",
+      "title": "The jig's Go buttons are the kit's button",
+      "files": [
+        "jig",
+        "kit/blocks/jig",
+        "scripts/check.mjs"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-01T21:42:47Z",
+      "commit": "4fec1b6",
+      "finished": "2026-12-01T21:40:00Z",
+      "checked": "full check on the merged tree",
+      "base": "812f424",
+      "started": "2026-12-01T21:42:47Z"
+    },
+    {
+      "id": "L-126",
+      "slug": "sortable-table-headings-hold-a-button",
+      "title": "Sortable table headings hold a button",
+      "files": [
+        "kit/patterns/table",
+        "kit/test",
+        "scripts",
+        "site"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-01T21:42:47Z",
+      "commit": "718bafc",
+      "finished": "2026-12-01T21:40:00Z",
+      "checked": "full check on the merged tree",
+      "base": "812f424",
+      "started": "2026-12-01T21:42:47Z"
+    },
+    {
+      "id": "L-127",
+      "slug": "no-layout-shift-before-the-scripts-arriv",
+      "title": "No layout shift before the scripts arrive",
+      "files": [
+        "kit/components",
+        "kit/test",
+        "kit/CLAUDE.md",
+        "scripts"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-01T21:42:47Z",
+      "commit": "18da8c3",
+      "finished": "2026-12-01T21:40:00Z",
+      "checked": "full check on the merged tree",
+      "base": "812f424",
+      "started": "2026-12-01T21:42:47Z"
     }
   ]
 }
