@@ -172,6 +172,37 @@ await test('ui-button: geometry at 10, 14 and 22px: a label that mixes text and 
   }
 });
 
+// L-114: size sm is the same layout at its own height, one slot S = 2F − 8: a cell S − 2B, an empty end S / 2 − B (label at S / 2, or S − B beside an icon),
+// no padding. Red on the padded layout, where a text-only label started one margin (M) in and an icon end was a box with no cell.
+await test('ui-button: geometry at 10, 14 and 22px: size sm lays out its ends as cells of one slot, in ltr and rtl', async () => {
+  const B = 1, r1 = (v) => Math.round(v * 10) / 10;
+  const cases = [['Go', 'ltr'], ['Go', 'rtl'], ['<ui-icon name="plus"></ui-icon>Go', 'ltr'], ['Go<ui-icon name="plus"></ui-icon>', 'ltr'], ['Go<ui-icon name="plus"></ui-icon>', 'rtl'], ['<ui-icon name="plus"></ui-icon>', 'ltr']];
+  for (const F of [10, 14, 22]) {
+    const S = 2 * F - 8;
+    const el = await mount(`<div class="scope" style="font-size:${F}px;display:flex;flex-direction:column;align-items:flex-start">${cases.map(([m, dir], i) => `<div dir="${dir}"><ui-button size="sm" id="s${i}"${i === 5 ? ' aria-label="Add"' : ''}>${m}</ui-button></div>`).join('')}</div>`);
+    await frames(2);
+    const got = [], want = [];
+    cases.forEach(([m, dir], i) => {
+      const b = el.querySelector(`#s${i}`), bb = b.getBoundingClientRect(), icon = b.querySelector('ui-icon'), ib = icon?.getBoundingClientRect();
+      const text = [...b.childNodes].find((n) => n.nodeType === 3 && /\S/.test(n.data)), range = text && document.createRange();
+      if (range) range.selectNodeContents(text);
+      const tr = range?.getBoundingClientRect();
+      const row = [i, r1(bb.height)], rowWant = [i, S];
+      if (tr) { const a = dir === 'rtl' ? bb.right - tr.right : tr.left - bb.left, z = dir === 'rtl' ? tr.left - bb.left : bb.right - tr.right;
+        row.push(r1(a), r1(z), Math.abs((tr.top + tr.bottom) / 2 - bb.top - S / 2) <= 0.6);
+        const afterIcon = b.matches(':state(icon-start)'), beforeIcon = b.matches(':state(icon-end)');
+        rowWant.push(afterIcon ? S - B : S / 2, beforeIcon ? S - B : S / 2, true); }
+      if (icon) { const g = icon.querySelector('svg').getBoundingClientRect();
+        row.push(r1(ib.width), r1(ib.height), r1((g.top + g.bottom) / 2 - bb.top), r1((g.left + g.right) / 2 - bb.left));
+        const alone = i === 5, left = (b.matches(':state(icon-start)') && dir === 'ltr') || (b.matches(':state(icon-end)') && dir === 'rtl'), center = alone ? bb.width / 2 : (left ? S / 2 : bb.width - S / 2);
+        rowWant.push(S - 2 * B, S - 2 * B, S / 2, r1(center)); }
+      if (i === 0 || i === 1) { row.push(r1(bb.width)); rowWant.push(r1(text ? tr.width + S : 0)); }
+      got.push(row); want.push(rowWant);
+    });
+    eq(got, want, `${F}px: sm is one slot tall, its label S / 2 from an empty end and S − B from an end icon, its icon a cell S − 2B square with its glyph on S / 2, a text-only button the label and one slot wide`);
+  }
+});
+
 // L-094: an end icon stays in its cell on the label's line when the label is wider than a set width. Red on L-093's float: a float after
 // the line's content had no room beside it and dropped below the line. The label overflows toward the end, under the icon's cell, and the
 // icon keeps its state (the element still counts it in the row).

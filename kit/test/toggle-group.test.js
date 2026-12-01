@@ -16,6 +16,23 @@ const changes = (el) => { const log = []; el.addEventListener('change', (e) => {
 const stops = (el) => [...el.querySelectorAll('ui-button')].filter((b) => b.tabIndex === 0).map((b) => b.getAttribute('value'));
 const settle = async (el) => { await el.settled; await wait(0); await el.settled; };
 
+await test('ui-toggle-group: geometry at 10, 14 and 22px: a group of size sm buttons has each one slot tall, its label S / 2 in from each end, one row gap apart (L-114)', async () => {
+  for (const F of [10, 14, 22]) {
+    const S = 2 * F - 8, H = 4 * F - 26, M = (H - S) / 2, gap = Math.max(2 * M, 4);
+    const root = await mount(`<div class="scope" style="font-size:${F}px">${group(' value="c"').replace(/<ui-button /g, '<ui-button size="sm" ')}</div>`);
+    await wait(30);
+    const bs = [...root.querySelectorAll('ui-button')], rects = bs.map((x) => x.getBoundingClientRect());
+    const near = (x, y, what) => { if (!(Math.abs(x - y) <= 0.02)) throw new Error(`${F}px: ${what}: expected ${y}, got ${x}`); };
+    bs.forEach((b, i) => {
+      const range = document.createRange(); range.selectNodeContents(b.firstChild); const tr = range.getBoundingClientRect();
+      near(rects[i].height, S, 'a button is one slot');
+      near(tr.left - rects[i].left, S / 2, 'the label starts S / 2 in');
+      near(rects[i].right - tr.right, S / 2, 'the label ends S / 2 from the edge');
+      if (i) near(rects[i].left - rects[i - 1].right, gap, 'the gap');
+    });
+  }
+});
+
 await test('ui-toggle-group: geometry at 10, 14 and 22px: the buttons sit one row gap (2M, at least 4px) apart, each H tall', async () => {
   for (const F of [10, 14, 22]) {
     // From the formula (CLAUDE.md): S = 2F − 8, H = 4F − 26, M = (H − S) / 2, the row gap max(2M, 4); nothing is read from the element.

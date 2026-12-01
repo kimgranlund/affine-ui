@@ -74,6 +74,8 @@ await test('ui-input: a trailing kbd and a nested button sit after an author-wri
   eq([shown(a).content.startsWith('"Search"'), shown(a).content.endsWith('/ ""'), shown(a).color === color('var(--color-muted)'), shown(b).content], [true, true, true, 'none'], 'the placeholder is drawn, muted, while empty, and not once there is a value');
   const n = q('#n');
   eq([rect(n).height, r2(rect(n).top - rect(b).top), r2(rect(b).bottom - rect(n).bottom), r2(rect(b).right - rect(n).right), r2(rect(part(b)).left - rect(b).left + px(part(b), 'paddingLeft'))], [20, 5, 5, 5, 15], 'a nested button with text is one margin from top, bottom and end; the empty start is half the height, so the text starts at H / 2 (D85)');
+  { const range = document.createRange(); range.selectNodeContents([...n.childNodes].find((x) => x.nodeType === 3)); const tr = range.getBoundingClientRect();
+    eq([r2(tr.left - rect(n).left), r2(rect(n).right - tr.right), r2(rect(n).width - tr.width)], [10, 10, 20], 'the nested button is cells too (L-114): its label starts and ends half its height (S / 2) from its edge, with no padding'); }
   eq([rect(part(c)).left >= rect(q('#aff')).right && rect(q('#aff')).left > rect(c).left, r2(rect(q('#aff')).left - rect(c).left + px(q('#aff'), 'paddingLeft')), part(c).getAttribute('role')], [true, 5, 'textbox'], 'a leading text affix is a cell, its text one margin in (D85: content and a margin each side, wider than a square here), and the created part follows it');
 });
 
