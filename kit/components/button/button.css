@@ -11,8 +11,7 @@
    floats; an end icon is pinned, since a float after a too-wide label drops below the line, L-094), so the label starts at H − B and the
    glyph sits exactly on H / 2 (L-100); the icon is out of the line, so white space beside it is not drawn
    either. One icon alone is a square, H less two borders, centred, its glyph exactly on H / 2. An icon's box is one line
-   tall and sits at the line's top, so its glyph is centred on the label's line. The button has no padding and no gap of its own. Size sm, a
-   nested control, keeps its padding: it is not a cell layout.
+   tall and sits at the line's top, so its glyph is centred on the label's line. The button has no padding and no gap of its own. Size sm, a nested control, is the same layout at its own height (L-114).
    A tracked label (--button-letter-spacing) adds the spacing after its last letter too, so the label starts indented by the same spacing
    (text-indent), and its letters sit centred; never a negative margin (D42). */
 @layer kit {
@@ -48,11 +47,9 @@
     --_button-quiet-hover-bg: var(--button-quiet-hover-bg, var(--color-hover, gainsboro));
     --_button-quiet-press-bg: var(--button-quiet-press-bg, var(--color-press, silver));
     --_button-sm-height: var(--button-sm-height, var(--nested-height, calc(24em / 14)));
-    --_button-sm-padding-inline: var(--button-sm-padding-inline, var(--margin, 0.5em));
-    --_button-sm-gap: var(--button-sm-gap, calc(var(--gutter, 0.5em) / 2));
+    --_button-sm-cell-width: var(--button-sm-cell-width, calc(var(--_button-sm-height) - 2 * var(--_button-border-width)));
+    --_button-sm-end-width: var(--button-sm-end-width, calc(var(--_button-sm-height) / 2 - var(--_button-border-width)));
     --_button-sm-radius: var(--button-sm-radius, var(--nested-radius, calc(3em / 14)));
-    --_button-sm-icon-padding-inline: var(--button-sm-icon-padding-inline, calc(var(--_button-sm-padding-inline) - var(--margin, 0.5em)));
-    --_button-sm-icon-box-size: var(--button-sm-icon-box-size, var(--nested-height, calc(24em / 14)));
     --_button-sm-icon-glyph-size: var(--button-sm-icon-glyph-size, var(--text-label, 1em));
     --_button-font-weight: var(--button-font-weight, 500);
     --_button-line-height: var(--button-line-height, 1);
@@ -107,16 +104,26 @@
   ui-button[variant="quiet"]:not(:state(disabled), [aria-pressed="true"]):active { background: var(--_button-quiet-press-bg); }
   ui-button[aria-pressed="true"] { background: var(--_button-pressed-bg); border-color: var(--_button-pressed-border-color); }
   ui-button[variant="quiet"][aria-pressed="true"] { background: var(--_button-quiet-pressed-bg); color: var(--_button-quiet-pressed-fg); }
-  ui-button[size="sm"] { display: inline-flex; align-items: center; justify-content: center; height: var(--_button-sm-height); padding-inline: var(--_button-sm-padding-inline); gap: var(--_button-sm-gap);
-    min-width: var(--_button-sm-min-width); font-size: var(--_button-sm-font-size); border-radius: var(--_button-sm-radius); }
-  ui-button[size="sm"]:state(icon-start) { padding-inline-start: var(--_button-sm-icon-padding-inline); }
-  ui-button[size="sm"]:state(icon-end) { padding-inline-end: var(--_button-sm-icon-padding-inline); }
-  ui-button[size="sm"] > ui-icon { width: var(--_button-sm-icon-box-size); height: var(--_button-sm-icon-box-size); }
+  /* Size sm is the same layout at its own height, --nested-height (L-114): the cell is that height less two borders, an empty end half of it
+     less the border, no padding and no gap. Its text is the label's size, so these lengths are over that height and not the button's. */
+  ui-button[size="sm"] { height: var(--_button-sm-height); min-width: var(--_button-sm-min-width); font-size: var(--_button-sm-font-size); border-radius: var(--_button-sm-radius); }
+  ui-button[size="sm"]::before, ui-button[size="sm"]::after { unicode-bidi: isolate; line-height: calc(var(--_button-sm-height) - 2 * var(--_button-border-width)); }
+  ui-button[size="sm"]::before { content: ""; padding-inline-start: var(--_button-sm-end-width); }
+  ui-button[size="sm"]::after { content: ""; padding-inline-end: var(--_button-sm-end-width); }
+  ui-button[size="sm"]:state(icon-start)::before, ui-button[size="sm"]:state(icon-end)::after { padding-inline: 0; }
+  ui-button[size="sm"] > :is(ui-icon, ui-spinner) { height: calc(var(--_button-sm-height) - 2 * var(--_button-border-width)); vertical-align: top; }
+  ui-button[size="sm"] > :is(span.badge, kbd.kbd, ui-avatar) { display: inline-flex; vertical-align: top; margin-block: 0; position: relative; top: 50%; translate: 0 -50%; }
+  ui-button[size="sm"]:state(icon-start) > ui-icon:first-of-type { float: inline-start; width: var(--_button-sm-cell-width); }
+  ui-button[size="sm"]:state(icon-end) { position: relative; padding-inline-end: var(--_button-sm-cell-width); }
+  ui-button[size="sm"]:state(icon-end) > ui-icon:last-of-type { position: absolute; inset-block: 0; inset-inline-end: 0; width: var(--_button-sm-cell-width); height: auto; }
+  ui-button[size="sm"]:is(:state(icon-start):not(:state(icon-end)), :state(icon-end):not(:state(icon-start))) { text-align: start; }
+  ui-button[size="sm"]:state(icon-start):state(icon-end):has(> ui-icon:only-of-type) { padding-inline-end: 0; }
+  ui-button[size="sm"]:state(icon-start):state(icon-end) > ui-icon:only-of-type { float: none; position: static; height: calc(var(--_button-sm-height) - 2 * var(--_button-border-width)); width: var(--_button-sm-cell-width); padding-inline: 0; }
   ui-button[size="sm"] > ui-icon > svg { width: var(--_button-sm-icon-glyph-size); height: var(--_button-sm-icon-glyph-size); }
   ui-button:focus-visible { outline: var(--_button-focus-ring); outline-offset: var(--_button-focus-offset); }
   /* A focused button beside one that holds an end icon (positioned since L-094, so it paints over an unpositioned neighbour) is raised over
      it, so its ring is drawn whole in a join or a row (L-095). Only there: raised everywhere, a focused button would also paint over a sticky
      bar or a panel at the same level earlier in the page. Relative with no offset: its box does not move. */
-  ui-button:focus-visible:is(:has(+ ui-button:not([size="sm"]):state(icon-end)), ui-button:not([size="sm"]):state(icon-end) + *) { position: relative; z-index: 1; }
+  ui-button:focus-visible:is(:has(+ ui-button:state(icon-end)), ui-button:state(icon-end) + *) { position: relative; z-index: 1; }
   ui-button:state(disabled) { opacity: var(--_button-disabled-opacity); cursor: default; }
 }
