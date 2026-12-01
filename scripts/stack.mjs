@@ -9,6 +9,8 @@
 //                                                     one or several active stack layers: names validated first, one build, one static check, one run of every name given (a red one prints each FAIL
 //                                                     with its detail, and commits nothing), then one commit per stack layer in order, only its own paths. A name with `<id>:` belongs to that stack layer's record.
 //                                                     Paths in the tested tree that no commit holds (another active stack layer's, or there before) are printed. After a crash, run the same command again.
+//   node scripts/stack.mjs snapshot <id>              a throwaway worktree of HEAD with only that stack layer's changed, new and deleted paths laid over it; prints its path; commits nothing, touches no queue state
+//   node scripts/stack.mjs test <id> [--only a,b] [--static]   the check in such a copy (the whole check when neither flag is given), then removes the copy: a builder tests its own stack layer, not the tree
 //   node scripts/stack.mjs redo <id> "<why>"          a done stack layer whose base moved: back to queued, its commit kept
 //   node scripts/stack.mjs undo <id>                  revert a done stack layer's commit; it goes back to queued
 //   node scripts/stack.mjs drop <id> "<why>"
@@ -17,7 +19,7 @@
 //   node scripts/stack.mjs status
 // Publish only a green tag's kept pages, .green/green-<n>/. Exit 1: refused, and why.
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, appendFileSync, writeFileSync, readFileSync, symlinkSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, appendFileSync, writeFileSync, readFileSync, symlinkSync, rmSync, cpSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -80,6 +82,29 @@ const onlyOf = (ids) => {
     per.set(m[1], new Set([...(per.get(m[1]) ?? []), ...list(m[2])]));
   }
   return { all, per, union: new Set([...all, ...[...per.values()].flatMap((x) => [...x])]) };
+};
+
+/** A clean worktree of HEAD at `at` (one already there is removed first), with the checkout's node_modules linked; the one snapshot `batch`, `snapshot` and `test` share. */
+const snapshotAt = (at) => {
+  if (existsSync(at)) git(['worktree', 'remove', '--force', at]);
+  const add = git(['worktree', 'add', '--detach', at, 'HEAD']); if (add.status !== 0) die(add.stderr.trim());
+  try { symlinkSync(join(root, 'node_modules'), join(at, 'node_modules')); } catch { /* there already */ }
+};
+const dropSnapshot = (base) => { git(['worktree', 'remove', '--force', join(base, 'tree')]); rmSync(base, { recursive: true, force: true }); git(['worktree', 'prune']); };
+/** A throwaway snapshot of HEAD in its own temp folder, overlaid with one stack layer's changed, new and deleted paths from the working tree (those in its scope, a rename's old path as a deletion). Touches no queue state. */
+const layerSnapshot = (l) => {
+  const base = mkdtempSync(join(tmpdir(), `affine-snap-${l.id}-`)), at = join(base, 'tree');
+  try { snapshotAt(at); } catch (error) { rmSync(base, { recursive: true, force: true }); throw error; }
+  const carried = [];
+  for (const e of status()) {
+    if (GENERATED.some((g) => g.test(e.path))) continue;
+    if (!inScope(e.path, l.files) && !(e.orig && inScope(e.orig, l.files))) continue;
+    for (const path of [e.path, e.orig].filter(Boolean)) {
+      const from = join(root, path), to = join(at, path);
+      if (existsSync(from)) { mkdirSync(dirname(to), { recursive: true }); cpSync(from, to); carried.push(path); } else { rmSync(to, { force: true, recursive: true }); carried.push(`${path} (deleted)`); }
+    }
+  }
+  return { base, at, carried };
 };
 
 if (cmd === 'add') {
@@ -166,6 +191,22 @@ if (cmd === 'add') {
     finished.push({ id: l.id, files: mine.length });
     console.log(`${l.id} done at ${l.commit}: ${mine.length} files, ${l.checked}; not yet in a green batch`);
   }
+} else if (cmd === 'snapshot' || cmd === 'test') {
+  const l = find(read(), words()[0] ?? die(`${cmd} <id>: which stack layer`));
+  const snap = layerSnapshot(l);
+  if (cmd === 'snapshot') { console.log(snap.at); console.error(`HEAD plus ${l.id}'s ${snap.carried.length} paths: ${snap.carried.join(', ') || 'none'}; remove it with: git worktree remove --force ${snap.at}`); }
+  else {
+    // The check runs in the copy and the copy is removed after, red or green; nothing is committed and the queue is not read again or written.
+    const only = flag('only'), started = Date.now(); let red = '';
+    try {
+      const sh = (args) => run('node', ['scripts/check.mjs', ...args], snap.at);
+      if (only) { const names = sh(['--only', only, '--names-only']); if (names.status !== 0) red = names.stdout + names.stderr; }
+      if (!red && (flag('static') !== null || !only)) { const r = sh(flag('static') !== null ? ['--static'] : []); if (r.status !== 0) red = failing(r, `${l.id}-test-static`); else console.log(`${(r.stdout.match(/^pass/gm) ?? []).length} passes${flag('static') !== null ? ', static' : ', the whole check'}`); }
+      if (!red && only) { const r = sh(['--only', only]); if (r.status !== 0) red = failing(r, `${l.id}-test-only`); else console.log(`${(r.stdout.match(/^pass/gm) ?? []).length} passes, --only ${only}`); }
+    } finally { dropSnapshot(snap.base); }
+    if (red) { console.error(red); die(`${l.id} alone is red (${Math.round((Date.now() - started) / 1000)} s)`); }
+    console.log(`${l.id} alone is green: ${snap.carried.length} paths carried over, ${Math.round((Date.now() - started) / 1000)} s; nothing was committed`);
+  }
 } else if (cmd === 'redo' || cmd === 'drop') {
   const q = read(); const l = find(q, rest[0]); const why = rest[1] ?? die('say why');
   l.state = cmd === 'redo' ? 'queued' : 'dropped'; l.note = why; write(q); log(l, `${cmd}: ${why}`); console.log(`${l.id} ${l.state}`);
@@ -179,9 +220,7 @@ if (cmd === 'add') {
 } else if (cmd === 'batch') {
   const q = read(); const head = git(['rev-parse', '--short', 'HEAD']).stdout.trim();
   const at = join(root, '.claude/worktrees', 'batch');
-  if (existsSync(at)) git(['worktree', 'remove', '--force', at]);
-  const add = git(['worktree', 'add', '--detach', at, 'HEAD']); if (add.status) die(add.stderr.trim());
-  try { symlinkSync(join(root, 'node_modules'), join(at, 'node_modules')); } catch { /* there already */ }
+  snapshotAt(at);
   // The snapshot has no generated file (D63): the check builds them first, and the pages it checked are the ones kept below.
   const started = Date.now(); const check = run('npm', ['run', 'check'], at); const out = check.stdout + check.stderr;
   const passes = (out.match(/^pass/gm) ?? []).length, fails = out.split('\n').filter((line) => /^FAIL/.test(line));
