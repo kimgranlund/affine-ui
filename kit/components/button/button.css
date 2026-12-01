@@ -79,7 +79,8 @@
   ui-button:not([size="sm"])::before, ui-button:not([size="sm"])::after { unicode-bidi: isolate; line-height: calc(var(--_button-height) - 2 * var(--_button-border-width)); }
   ui-button:not([size="sm"])::before { content: ""; padding-inline-start: var(--_button-end-width); }
   ui-button:not([size="sm"])::after { content: ""; padding-inline-end: var(--_button-end-width); }
-  ui-button:not([size="sm"]):state(icon-start)::before, ui-button:not([size="sm"]):state(icon-end)::after { padding-inline: 0; }
+  ui-button:not([size="sm"]):state(icon-start)::before, ui-button:not([size="sm"]):state(icon-end)::after,
+  ui-button:not(:defined, [size="sm"]):has(> ui-icon:first-child:not(:only-child))::before, ui-button:not(:defined, [size="sm"]):has(> ui-icon:last-child:not(:only-child))::after { padding-inline: 0; }
   /* The line is the content box, H less two borders (L-095): the two ends' pseudo-elements, there on every md button (an end that holds an
      icon keeps its pseudo-element at no width), are struts that tall, and the text, in its own line height, is centred on them by their
      half-leading; so an inline box in the label that is taller than the text (a badge, a key) does not grow the line under it and lift the
@@ -89,15 +90,16 @@
   ui-button:not([size="sm"]) > :is(ui-icon, ui-spinner) { height: calc(var(--_button-height) - 2 * var(--_button-border-width)); vertical-align: top; }
   ui-button:not([size="sm"]) > :is(span.badge, kbd.kbd, ui-avatar) { display: inline-flex; vertical-align: top; margin-block: 0; position: relative; top: 50%; translate: 0 -50%; }
   ui-button > :is(span.badge, kbd.kbd, ui-avatar)[hidden] { display: none !important; }
-  ui-button:not([size="sm"]):state(icon-start) > ui-icon:first-of-type { float: inline-start; width: var(--_button-cell-width); }
+  ui-button:not([size="sm"]):state(icon-start) > ui-icon:first-of-type, ui-button:not(:defined, [size="sm"]) > ui-icon:first-child:not(:only-child) { float: inline-start; width: var(--_button-cell-width); }
   /* The end icon is pinned to its cell, not floated (L-094): a float after the line's content has no room beside a label wider than a set
      width and drops below the line. The button keeps the cell as its own end padding, so the label stops at H; a label too wide runs on
      under the cell. The element's marking still counts this icon in the row (button.js). */
-  ui-button:not([size="sm"]):state(icon-end) { position: relative; padding-inline-end: var(--_button-cell-width); }
-  ui-button:not([size="sm"]):state(icon-end) > ui-icon:last-of-type { position: absolute; inset-block: 0; inset-inline-end: 0; width: var(--_button-cell-width); height: auto; }
+  ui-button:not([size="sm"]):state(icon-end), ui-button:not(:defined, [size="sm"]):has(> ui-icon:last-child:not(:only-child)) { position: relative; padding-inline-end: var(--_button-cell-width); }
+  ui-button:not([size="sm"]):state(icon-end) > ui-icon:last-of-type, ui-button:not(:defined, [size="sm"]) > ui-icon:last-child:not(:only-child) { position: absolute; inset-block: 0; inset-inline-end: 0; width: var(--_button-cell-width); height: auto; }
   /* An icon pinned in its end cell takes the label beside it: with one icon end and a set width the label starts at its edge (H after the icon,
      H / 2 before one), as a row's does, and the free space goes to the far side. A text-only label, and one icon alone, stay centred. */
-  ui-button:not([size="sm"]):is(:state(icon-start):not(:state(icon-end)), :state(icon-end):not(:state(icon-start))) { text-align: start; }
+  ui-button:not([size="sm"]):is(:state(icon-start):not(:state(icon-end)), :state(icon-end):not(:state(icon-start))),
+  ui-button:not(:defined, [size="sm"]):is(:has(> ui-icon:first-child:not(:only-child)), :has(> ui-icon:last-child:not(:only-child))):not(:has(> ui-icon:first-child ~ ui-icon:last-child)) { text-align: start; }
   ui-button:not([size="sm"]):state(icon-start):state(icon-end):has(> ui-icon:only-of-type) { padding-inline-end: 0; }
   ui-button:not([size="sm"]):state(icon-start):state(icon-end) > ui-icon:only-of-type { float: none; position: static; height: calc(var(--_button-height) - 2 * var(--_button-border-width)); width: var(--_button-cell-width); padding-inline: 0; }
   ui-button[variant="primary"] { background: var(--_button-primary-rim,) var(--_button-primary-bg); border-color: var(--_button-primary-border-color); color: var(--_button-primary-fg); box-shadow: var(--_button-primary-shadow); }
@@ -121,16 +123,32 @@
   ui-button[size="sm"]::before, ui-button[size="sm"]::after { unicode-bidi: isolate; line-height: calc(var(--_button-sm-height) - 2 * var(--_button-border-width)); }
   ui-button[size="sm"]::before { content: ""; padding-inline-start: var(--_button-sm-end-width); }
   ui-button[size="sm"]::after { content: ""; padding-inline-end: var(--_button-sm-end-width); }
-  ui-button[size="sm"]:state(icon-start)::before, ui-button[size="sm"]:state(icon-end)::after { padding-inline: 0; }
+  ui-button[size="sm"]:state(icon-start)::before, ui-button[size="sm"]:state(icon-end)::after,
+  ui-button[size="sm"]:not(:defined):has(> ui-icon:first-child:not(:only-child))::before, ui-button[size="sm"]:not(:defined):has(> ui-icon:last-child:not(:only-child))::after { padding-inline: 0; }
   ui-button[size="sm"] > :is(ui-icon, ui-spinner) { height: calc(var(--_button-sm-height) - 2 * var(--_button-border-width)); vertical-align: top; }
   ui-button[size="sm"] > :is(span.badge, kbd.kbd, ui-avatar) { display: inline-flex; vertical-align: top; margin-block: 0; position: relative; top: 50%; translate: 0 -50%; }
-  ui-button[size="sm"]:state(icon-start) > ui-icon:first-of-type { float: inline-start; width: var(--_button-sm-cell-width); }
-  ui-button[size="sm"]:state(icon-end) { position: relative; padding-inline-end: var(--_button-sm-cell-width); }
-  ui-button[size="sm"]:state(icon-end) > ui-icon:last-of-type { position: absolute; inset-block: 0; inset-inline-end: 0; width: var(--_button-sm-cell-width); height: auto; }
-  ui-button[size="sm"]:is(:state(icon-start):not(:state(icon-end)), :state(icon-end):not(:state(icon-start))) { text-align: start; }
+  ui-button[size="sm"]:state(icon-start) > ui-icon:first-of-type, ui-button[size="sm"]:not(:defined) > ui-icon:first-child:not(:only-child) { float: inline-start; width: var(--_button-sm-cell-width); }
+  ui-button[size="sm"]:state(icon-end), ui-button[size="sm"]:not(:defined):has(> ui-icon:last-child:not(:only-child)) { position: relative; padding-inline-end: var(--_button-sm-cell-width); }
+  ui-button[size="sm"]:state(icon-end) > ui-icon:last-of-type, ui-button[size="sm"]:not(:defined) > ui-icon:last-child:not(:only-child) { position: absolute; inset-block: 0; inset-inline-end: 0; width: var(--_button-sm-cell-width); height: auto; }
+  ui-button[size="sm"]:is(:state(icon-start):not(:state(icon-end)), :state(icon-end):not(:state(icon-start))),
+  ui-button[size="sm"]:not(:defined):is(:has(> ui-icon:first-child:not(:only-child)), :has(> ui-icon:last-child:not(:only-child))):not(:has(> ui-icon:first-child ~ ui-icon:last-child)) { text-align: start; }
   ui-button[size="sm"]:state(icon-start):state(icon-end):has(> ui-icon:only-of-type) { padding-inline-end: 0; }
   ui-button[size="sm"]:state(icon-start):state(icon-end) > ui-icon:only-of-type { float: none; position: static; height: calc(var(--_button-sm-height) - 2 * var(--_button-border-width)); width: var(--_button-sm-cell-width); padding-inline: 0; }
   ui-button[size="sm"] > ui-icon > svg { width: var(--_button-sm-icon-glyph-size); height: var(--_button-sm-icon-glyph-size); }
+  /* Before the script: which end an icon holds, a selector tells from the elements alone: an icon beside another element is at the end it is written at (the rules above).
+     An icon that is the one element stands in its cell and is centred with the text around it, a half of the empty end on each side, since no selector sees on which side
+     the text is: the box is the size it will be. The row is a flex box, so white space beside the icon is not drawn, and its start is the strut. Named by an
+     attribute, the icon is taken to be alone: a square. */
+  ui-button:not(:defined):has(> ui-icon:only-child:not([hidden])) { display: inline-flex; justify-content: center; align-items: baseline; }
+  ui-button:not(:defined):has(> ui-icon:only-child:not([hidden]))::before { content: "\200b" / ""; flex: none; text-indent: 0; letter-spacing: 0; }
+  ui-button:not(:defined) > ui-icon:only-child:not([hidden]) { align-self: center; }
+  ui-button:not(:defined, [size="sm"]):has(> ui-icon:only-child:not([hidden]))::before { padding-inline-start: calc(var(--_button-end-width) / 2); }
+  ui-button:not(:defined, [size="sm"]):has(> ui-icon:only-child:not([hidden]))::after { padding-inline-end: calc(var(--_button-end-width) / 2); }
+  ui-button:not(:defined, [size="sm"]) > ui-icon:only-child:not([hidden]) { width: var(--_button-cell-width); }
+  ui-button[size="sm"]:not(:defined):has(> ui-icon:only-child:not([hidden]))::before { padding-inline-start: calc(var(--_button-sm-end-width) / 2); }
+  ui-button[size="sm"]:not(:defined):has(> ui-icon:only-child:not([hidden]))::after { padding-inline-end: calc(var(--_button-sm-end-width) / 2); }
+  ui-button[size="sm"]:not(:defined) > ui-icon:only-child:not([hidden]) { width: var(--_button-sm-cell-width); }
+  ui-button:is([aria-label], [aria-labelledby]):not(:defined):has(> ui-icon:only-child:not([hidden]))::before, ui-button:is([aria-label], [aria-labelledby]):not(:defined):has(> ui-icon:only-child:not([hidden]))::after { padding-inline: 0; }
   ui-button:focus-visible { outline: var(--_button-focus-ring); outline-offset: var(--_button-focus-offset); }
   /* A focused button beside one that holds an end icon (positioned since L-094, so it paints over an unpositioned neighbour) is raised over
      it, so its ring is drawn whole in a join or a row (L-095). Only there: raised everywhere, a focused button would also paint over a sticky

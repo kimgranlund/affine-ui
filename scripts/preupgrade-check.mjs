@@ -98,7 +98,7 @@ export async function preupgradeStatic(check, read) {
   const stray = [...Object.keys(lists).filter((id) => !ids.has(id)).map((id) => `kit/test/preupgrade/${id}.js: no component ${id}`),
     ...(await casesOf(lists)).flatMap(({ m, cases, MOVES }) => [...cases.map(keyOf).filter((k, i, all) => all.indexOf(k) !== i).map((k) => `${k}: two cases of one title`), ...movesProblems(m.id, cases, MOVES, new Map(), 'no engine')])];
   check(!stray.length, 'kit: each list in kit/test/preupgrade names a component, its examples, a shape and a reason', stray.join('; '));
-  const c = ['block', 'hug'].map((shape) => ({ id: 'x', title: 'example', shape })), moves = (list, moving, engine = 'chromium') => movesProblems('x', c, list, new Map(moving.map((s) => [`x | example | ${s}`, 'ui-x 0 to 1'])), engine);
+  const c = ['block', 'hug'].map((shape) => ({ id: 'x', title: 'example', shape })), told = (shapes) => new Map(shapes.map((s) => [`x | example | ${s}`, 'ui-x 0 to 1'])), moves = (list, moving, engine = 'chromium', out = moving) => movesProblems('x', c, list, told(moving), engine, told(out));
   const entry = { title: 'example', shape: 'hug', reason: 'because' };
   const lists2 = [
     ['nothing moves, nothing listed', moves([], []), null],
@@ -112,6 +112,9 @@ export async function preupgradeStatic(check, read) {
     ['an entry with no reason', moves([{ ...entry, reason: ' ' }], ['hug']), 'an entry is {'],
     ['an entry with another shape', moves([{ ...entry, shape: 'row' }], []), 'an entry is {'],
     ['an entry with another engine', moves([{ ...entry, engines: ['chrome'] }], []), 'an entry is {'],
+    ['an entry whose inside alone moves', moves([{ ...entry, inside: 'ui-x' }], ['hug'], 'chromium', []), null],
+    ['an entry whose box moves and not its inside alone', moves([{ ...entry, inside: 'ui-x' }], ['hug']), 'more than what is inside ui-x moves'],
+    ['an entry whose inside is no tag', moves([{ ...entry, inside: '*' }], ['hug'], 'chromium', []), 'an entry is {'],
     ['a case listed twice', moves([entry, entry], ['hug']), 'listed twice'],
   ];
   const missed2 = lists2.filter(([, got, want]) => (want === null ? got.length : !got.some((p) => p.includes(want)))).map(([what, got]) => `${what}: ${got.join(', ') || 'nothing'}`);
@@ -121,7 +124,7 @@ export async function preupgradeStatic(check, read) {
 async function casesOf(lists) {
   return (await components()).map((m) => {
     const titled = [['example', m.example], ...(m.examples ?? []).map((x) => [x.title, x.markup]), ...(lists[m.id]?.EXTRA ?? []).map((x) => [x.title, x.markup])];
-    return { m, MOVES: lists[m.id]?.MOVES ?? [], cases: titled.flatMap(([title, markup]) => ['block', 'hug'].map((shape) => ({ id: m.id, title, markup, shape }))) };
+    return { m, MOVES: lists[m.id]?.MOVES ?? [], cases: titled.flatMap(([title, markup]) => ['block', 'hug'].map((shape) => ({ id: m.id, title, markup, shape, inside: lists[m.id]?.MOVES?.find((x) => x.title === title && x.shape === shape)?.inside }))) };
   });
 }
 
@@ -138,7 +141,7 @@ export async function preupgradeBrowser({ context, base, name, check, named, log
   const all = await casesOf(await preupgradeLists()), items = all.filter(({ m }) => named(m));
   if (!items.length) return null;
   const start = Date.now(), defines = all.map(({ m }) => `/kit/components/${m.id}/${m.id}.define.js`);
-  const movedNow = new Map(), needs = new Map(), fixture = [];
+  const movedNow = new Map(), outside = new Map(), needs = new Map(), fixture = [], counts = [];
   /** One document of these cases: { moved, dead }, or { stopped }, why. `drop` takes one selector out of its stylesheet for the whole of it; `ids` asks which selectors each case needs. */
   const measure = async (doc, cases, { ids = null, drop = null } = {}) => {
     const at = `${doc.size}px ${doc.dir}${doc.reverse ? ', defined in reverse' : ''}`;
@@ -166,23 +169,25 @@ export async function preupgradeBrowser({ context, base, name, check, named, log
   for (const doc of DOCS) {
     const first = doc === DOCS[0], r = await measure(doc, items.flatMap((x) => x.cases), { ids: first ? items.map((x) => x.m.id) : null });
     if (r.stopped) return r.stopped;
-    for (const m of r.moved) if (!movedNow.has(m.key)) movedNow.set(m.key, `${m.what} (${r.at})`);
+    for (const m of r.moved) { if (!movedNow.has(m.key)) movedNow.set(m.key, `${m.what} (${r.at})`); if (m.out && !outside.has(m.key)) outside.set(m.key, `${m.out} (${r.at})`); }
+    const left = items.flatMap((x) => x.cases.filter((c) => !r.moved.some((m) => m.key === keyOf(c))));
+    counts.push(`${left.length} at ${r.at}`);
     if (first) for (const d of r.dead) needs.set(`${d.id} ${d.selector}`, d);
     fixture.push([r.at, r.moved.filter((m) => m.key.startsWith('prefixture-')).map((m) => m.key).sort().join('; ')]);
   }
   for (const { m, cases, MOVES } of items) {
-    const bad = movesProblems(m.id, cases, MOVES, movedNow, name);
+    const bad = movesProblems(m.id, cases, MOVES, movedNow, name, outside);
     check(!bad.length, `${name}: <${m.tag}> examples keep their boxes before and after the script`, `${bad.slice(0, 6).join('; ')}${bad.length > 6 ? `; and ${bad.length - 6} more` : ''}. Give the element a stand-in under :not(:defined) in its stylesheet, or list the case with its reason in kit/test/preupgrade/${m.id}.js`);
   }
   // Each selector with :defined, taken out alone through the CSSOM, makes a case move that no list names: else no case would miss it, and the component would not be reported.
   // One that another stands in for until some define file has run (tabs.css and tab-panel.css) is taken out of a whole document, in either order.
   const own = [...needs.values()].filter((d) => !d.id.startsWith('prefixture-')), idle = [];
-  for (const d of own.filter((x) => !x.needs.some((k) => !movedNow.has(k)))) {
+  for (const d of own.filter((x) => !x.needs.some((k) => !outside.has(k)))) {
     let found = false;
     for (const doc of DOCS.slice(0, 2)) {
       const r = await measure(doc, items.find((x) => x.m.id === d.id).cases, { drop: { id: d.id, selector: d.selector } });
       if (r.stopped) return r.stopped;
-      if ((found ||= r.moved.some((m) => !m.key.startsWith('prefixture-') && !movedNow.has(m.key)))) break;
+      if ((found ||= r.moved.some((m) => !m.key.startsWith('prefixture-') && m.out && !outside.has(m.key)))) break;
     }
     if (!found) idle.push(d);
   }
@@ -205,6 +210,6 @@ export async function preupgradeBrowser({ context, base, name, check, named, log
     const bad = [...(r.ran || r.scripting ? ['a script ran, or the engine says scripting is enabled: the line proves nothing'] : []), ...(r.of ? [] : ['it found no panel or row']), ...r.hidden, ...(f.hidden.some((h) => h.startsWith('ui-disclosure')) ? [] : ['fixture: a panel hidden with no media query is not found'])];
     check(!bad.length, `${name}: with JavaScript off every panel, tab panel and tree-grid row is drawn (${r.of} of them; a fixture)`, bad.slice(0, 6).join('; '));
   } finally { await off.close(); }
-  log(`time  ${name}: ${items.reduce((n, x) => n + x.cases.length, 0)} cases before and after the script, in ${DOCS.length} documents, ${items.reduce((n, x) => n + x.cases.filter((c) => !movedNow.has(keyOf(c))).length, 0)} unmoved, took ${((Date.now() - start) / 1000).toFixed(1)}s`);
+  log(`time  ${name}: ${items.reduce((n, x) => n + x.cases.length, 0)} cases before and after the script, in ${DOCS.length} documents, ${items.reduce((n, x) => n + x.cases.filter((c) => !movedNow.has(keyOf(c))).length, 0)} unmoved (${counts.join(', ')}), took ${((Date.now() - start) / 1000).toFixed(1)}s`);
   return null;
 }
