@@ -21,6 +21,7 @@ import { build, buildDiffers, GENERATED, pageHash, keepPages, ICONS_REGISTERED }
 import { parse as parseMarkup, tree as markupTree, validate, report as markupReport, layoutOnly, RULES, ADVICE_RULES, BUILT_IN } from './validate.mjs';
 import { countRenames, QUERIES } from './rename-counts.mjs';
 import { registerIds, derive as deriveBoard, behind as boardBehind, snapshotOf as boardSnapshot, diskFs as boardFs, readSnapshot as boardSynced, SYNCED as BOARD_SYNCED } from './board.mjs'; // the run board's rows and the register's ids
+import { preupgradeStatic, preupgradeBrowser } from './preupgrade-check.mjs'; // boxes before the scripts arrive (kit/test/preupgrade.js)
 import { siteStatic, siteBrowser, materialWalk, MATERIAL_WALK_FIXTURE } from './site-check.mjs'; // site: the site's lines (site/CLAUDE.md)
 import { colourSourceProblems, tokenSchemaProblems, colourPairProblems, rolePairProblems, typeRoleProblems, aliasReads, taxonomyProblems, fillsFor, wordRuleProblems, bareLayerProblems, scriptWords, vocabularyProblems, vocabularyClosure, renameProblems, renameDrift, wholeProblems, elevationProblems, topLevel, materialProblems, themeProblems, themeBuiltProblems } from './token-schema.mjs'; // the token schema and the vocabulary
 
@@ -2940,6 +2941,10 @@ function layerSchemaProblems(m, layer) {
   check(!miss.length, `schema: the layer-avoid rule passes an option's use and a kit tag and catches an instead that names nothing and one that names itself (${faults.length + 2} fixtures)`, miss.join('; '));
 }
 
+// ---- before the script: what the kit draws while its scripts are late (scripts/preupgrade-check.mjs; docs/decisions.md D91) ----
+section('before the script');
+await preupgradeStatic(check, read);
+
 // ---- conformance, the static lines (docs/loops/parity/plan.md, L2): what a component outside the frozen 18 must have beside its keymap, and the anchor floor ----
 section('conformance');
 /** The geometry test, the beforechange rows file and the anchor floor, read through a file source, so the disk and a fixture go through the same code. */
@@ -5387,6 +5392,11 @@ if (!process.argv.includes('--static')) {
       console.log(`time  ${name}: the conformance lines ran ${items.reduce((n, { m }) => n + m.a11y.keymap.length, 0)} rows of ${items.length} components, blocks, shells and private components in ${((Date.now() - confStart) / 1000).toFixed(1)}s`);
       if (ccdp) await ccdp.detach();
       await cp.close();
+    }
+    // Before and after the scripts (scripts/preupgrade-check.mjs): each component's examples keep their boxes while its define file is late. Its own pages and its own stall bound.
+    if (!abandoned) {
+      const stopped = await preupgradeBrowser({ context, base, name, check, named: (m) => named({ layer: 'components', id: m.id }), log: console.log }).catch((error) => first(error));
+      if (stopped) { abandoned = true; report(false, `${name}: the lines on boxes before the script stopped`, `${stopped} The ${name} browser was closed, the site's lines did not run and the other engines ran.`); await closeBrowser(browser); }
     }
     // site: every page of site/dist/site.html and the heavy fixture (scripts/site-check.mjs), bounded on its own
     if (!abandoned && (!partial || only.has('site'))) {
