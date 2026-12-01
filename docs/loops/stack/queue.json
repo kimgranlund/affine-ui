@@ -1,5 +1,5 @@
 {
-  "next": 122,
+  "next": 123,
   "green": 43,
   "layers": [
     {
@@ -4241,6 +4241,38 @@
       "finished": "2026-12-01T06:31:38Z",
       "checked": "static, site",
       "commit": "ba6882d"
+    },
+    {
+      "id": "L-122",
+      "slug": "the-theme-walk-a-scale-a-theme-keeps-in-",
+      "title": "The theme walk: a scale a theme keeps in one scheme is no swap there",
+      "files": [
+        "scripts/check.mjs"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-01T18:00:42Z",
+      "base": "c0e57c2",
+      "started": "2026-12-01T18:00:47Z",
+      "before": [
+        "jig/jig.src.html",
+        "kit/blocks/jig/jig.js",
+        "kit/components/button/button.css",
+        "kit/components/button/button.js",
+        "kit/components/button/button.manifest.ts",
+        "kit/test/button.test.js",
+        "kit/test/input.test.js",
+        "kit/test/toggle-group.test.js",
+        "scripts/site-check.mjs",
+        "site/CLAUDE.md",
+        "site/pages.mjs",
+        "site/stories/every-length.mjs",
+        "site/stories/nesting.mjs",
+        ".env.example"
+      ],
+      "finished": "2026-12-01T18:30:28Z",
+      "checked": "static, pages",
+      "commit": "c6cf483"
     }
   ]
 }

@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { join, posix } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
-import { at, read, root, tokenGroups, components, manifestFolders, sections, paletteFile, colorSource, colorSourcePath, colorDefaults, cssFiles, jigBundle, esbuild, patterns, blocks, shells, privateComponents, elementsFrom, patternItemsFrom, registryLacksDefault } from './lib.mjs';
+import { at, read, root, tokenGroups, components, manifestFolders, sections, paletteFile, colorSource, colorSourcePath, colorDefaults, colorScales, cssFiles, jigBundle, esbuild, patterns, blocks, shells, privateComponents, elementsFrom, patternItemsFrom, registryLacksDefault } from './lib.mjs';
 import { serve, LIVE } from './serve.mjs';
 import { catalog, catalogFrom, catalogJson, catalogText, readsRadiusStart, cssReads, index, indexFrom, readItems } from './lib.mjs';
 import { PROTOTYPES } from './lib.mjs'; // the prototypes folder's one name (D60)
@@ -4839,7 +4839,7 @@ if (!process.argv.includes('--static')) {
         const expect = Object.entries(t.colour ?? {}).map(([scale, f]) => {
           const role = roles.find((c) => new RegExp(`^var\\(--${scale}-\\d+\\)$`).test(c.default));
           const n = Number(/-(\d+)\)$/.exec(role?.default ?? '')?.[1]);
-          return { scale, role: role?.name, light: src[f.light]?.steps?.[n]?.light?.css, dark: src[f.dark]?.steps?.[n]?.dark?.css };
+          return { scale, role: role?.name, light: src[f.light]?.steps?.[n]?.light?.css, dark: src[f.dark]?.steps?.[n]?.dark?.css, kept: { light: f.light === colorScales[scale]?.[0], dark: f.dark === colorScales[scale]?.[1] } };
         });
         return { id: t.id, css: await read(`tokens/tokens.theme-${t.id}.css`).catch(() => ''), colourOnly, expect };
       }));
@@ -4866,7 +4866,7 @@ if (!process.argv.includes('--static')) {
               for (const e of t.expect) {
                 const now = paint(`var(${e.role})`), want = paint(e[scheme]);
                 if (now !== want) colours.push(`${t.id} ${scheme}: ${e.role} paints ${now}, ${e.scale}'s family paints ${want}`);
-                else if (now === before[e.role]) colours.push(`${t.id} ${scheme}: ${e.role} paints ${now}, as with no theme`);
+                else if (now === before[e.role] && !e.kept[scheme]) colours.push(`${t.id} ${scheme}: ${e.role} paints ${now}, as with no theme`);
               }
             }
           }
