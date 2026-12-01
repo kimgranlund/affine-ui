@@ -37,7 +37,7 @@ if (cmd === 'land') {
   // Untracked files on main are left alone: a fast-forward refuses by itself if it would overwrite one.
   if (git(['status', '--porcelain', '--untracked-files=no']).stdout.trim()) die('main has uncommitted changes to tracked files (another session\'s, or yours): land when it is clean. The queue goes on in loop/next meanwhile');
   if (git(['status', '--porcelain'], next).stdout.split('\n').some((l) => l && !l.endsWith('node_modules'))) die('loop/next has uncommitted changes');
-  if (git(['merge-base', '--is-ancestor', 'main', 'loop/next']).status) { const m = git(['merge', '--no-ff', 'main', '-m', 'Merge main into loop/next\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>'], next); if (m.status) die(`main and loop/next conflict: resolve in ${next}, commit, and land again.\n${m.stdout}`); const s0 = run('npm', ['run', 'check:static'], next, true); if (s0.status) die('after taking main in, the static check is red in loop/next: run the full check there'); }
+  if (git(['merge-base', '--is-ancestor', 'main', 'loop/next']).status) { const m = git(['merge', '--no-ff', 'main', '-m', 'Merge main into loop/next\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>'], next); if (m.status) die(`main and loop/next conflict: resolve in ${next}, commit, and land again.\n${m.stdout}`); const s0 = run('npm', ['run', 'check:static'], next, true); if (s0.status) die('after taking main in, the static check is red in loop/next: run the full check there'); }
   const undo = git(['rev-parse', '--short', 'main']).stdout.trim();
   const f = git(['merge', '--ff-only', 'loop/next']); if (f.status) die(f.stderr);
   console.log(`main is at ${git(['rev-parse', '--short', 'main']).stdout.trim()}; undo point ${undo} (git reset --hard ${undo})`);
@@ -72,7 +72,7 @@ if (cmd === 'start') {
   if (files.length) {
     // Everything the gate just judged goes into the commit: `add -A` reads renames and deletions itself (a path list built from porcelain output misreads a rename).
     const a = git(['add', '-A', '--', '.', ':(exclude)node_modules'], lane); if (a.status) die(a.stderr);
-    const k = git(['commit', '-m', `${message}\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>`], lane); if (k.status) die(k.stdout + k.stderr);
+    const k = git(['commit', '-m', `${message}\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`], lane); if (k.status) die(k.stdout + k.stderr);
     const left = git(['status', '--porcelain'], lane).stdout.split('\n').filter((l) => l && !l.endsWith('node_modules'));
     if (left.length) die(`the commit left ${left.length} paths out (${left.slice(0, 5).join('; ')}): the gate's verdict is for the working tree, not for this commit`);
   }
@@ -82,7 +82,7 @@ if (cmd === 'start') {
   // Take loop/next into the lane. A conflict in the test lists keeps both sides; any other conflict is left for a person.
   if (!existsSync(lane)) die(`no lane ${slug}`);
   if (git(['status', '--porcelain'], lane).stdout.split('\n').some((l) => l && !l.endsWith('node_modules') && !l.endsWith(`docs/loops/${slug}/log.md`))) die('the lane has uncommitted changes: gate or checkpoint it first');
-  const msg = `Merge loop/next into loop/${slug}\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>`;
+  const msg = `Merge loop/next into loop/${slug}\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`;
   const m = git(['merge', 'loop/next', '-m', msg], lane);
   if (m.status) {
     const bad = git(['diff', '--name-only', '--diff-filter=U'], lane).stdout.trim().split('\n').filter(Boolean);
@@ -116,7 +116,7 @@ if (cmd === 'start') {
   const files = git(['status', '--porcelain', '-z'], lane).stdout.split('\0').filter(Boolean).map((l) => l.slice(3)).filter((f) => f !== 'node_modules');
   if (!files.length) die('nothing to commit');
   log(lane, ['checkpoint', 'committed without a gate']);
-  git(['add', '-A', '--', '.', ':(exclude)node_modules'], lane); const k = git(['commit', '-m', `${message} (checkpoint, not gated)\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>`], lane); if (k.status) die(k.stdout + k.stderr);
+  git(['add', '-A', '--', '.', ':(exclude)node_modules'], lane); const k = git(['commit', '-m', `${message} (checkpoint, not gated)\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`], lane); if (k.status) die(k.stdout + k.stderr);
   console.log(`checkpoint at ${git(['rev-parse', '--short', 'HEAD'], lane).stdout.trim()}: ${files.length} files, NOT gated`);
 } else if (cmd === 'review') {
   if (existsSync(reviewAt)) die(`${reviewAt} exists`);
@@ -140,9 +140,9 @@ if (cmd === 'start') {
   if (git(['merge-base', '--is-ancestor', 'loop/next', `loop/${slug}`]).status) die('loop/next has moved since this lane last took it in: sync, then gate, then finish');
   log(lane, ['finish', 'merged into loop/next']);
   const files = git(['status', '--porcelain', '-z'], lane).stdout.split('\0').filter(Boolean).map((l) => l.slice(3)).filter((f) => f !== 'node_modules');
-  git(['add', '--', ...files], lane); git(['commit', '-m', `Loop ${slug}: the log\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>`], lane);
+  git(['add', '--', ...files], lane); git(['commit', '-m', `Loop ${slug}: the log\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`], lane);
   const undo = git(['rev-parse', '--short', 'loop/next']).stdout.trim();
-  const m = git(['merge', '--no-ff', `loop/${slug}`, '-m', `Merge loop/${slug}${message ? `: ${message}` : ''}\n\nBefore it, loop/next was at ${undo}.\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>`], next);
+  const m = git(['merge', '--no-ff', `loop/${slug}`, '-m', `Merge loop/${slug}${message ? `: ${message}` : ''}\n\nBefore it, loop/next was at ${undo}.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`], next);
   if (m.status) { const c = git(['diff', '--name-only', '--diff-filter=U'], next).stdout.trim(); git(['merge', '--abort'], next); die(`the merge conflicts in: ${c}. loop/next is untouched: merge loop/next into the lane, resolve there, gate, and finish again`); }
   const s = run('npm', ['run', 'check:static'], next, true); // it builds first, into ignored files: nothing to commit after a merge
   rmSync(join(lane, 'node_modules'), { force: true }); git(['worktree', 'remove', '--force', lane]); git(['branch', '-d', `loop/${slug}`]);
