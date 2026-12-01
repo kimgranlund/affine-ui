@@ -3,6 +3,13 @@
 import '../../components/carousel/carousel.define.js';
 import { drive, mid, wait } from '../harness.js';
 
+/** Each row runs with prefers-reduced-motion on, so the carousel scrolls at once: these rows are about which events fire, and the smooth glide is held by kit/test/carousel.test.js. */
+export const around = async (fn) => {
+  const real = window.matchMedia;
+  window.matchMedia = (q) => (/prefers-reduced-motion/.test(q) ? { matches: true, media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} } : real.call(window, q));
+  try { await fn(); } finally { window.matchMedia = real; }
+};
+
 /** What `static agent` must hold on each tag of this file. */
 export const agents = {
   'ui-carousel': { component: 'carousel', key: 'value', state: ['disabled'], actions: ['setValue', 'select'], items: 'items' },

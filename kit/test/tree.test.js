@@ -3,7 +3,7 @@
 // The beforechange rows are ./beforechange/tree.js and tree-item.js, run by beforechange.test.js.
 import '../components/tree/tree.define.js';
 import '../components/tree-item/tree-item.define.js';
-import { stage, eq, test, mount, drive, mid, ringOf, ringCuts, ringOverlaps, groundOf } from './harness.js';
+import { stage, eq, test, mount, drive, mid, ringOf, ringCuts, ringOverlaps, groundOf, fastTypeahead, typeaheadExpired } from './harness.js';
 import { BEFORECHANGE } from '../core/change.js';
 
 const FILES = '<ui-tree aria-label="Files" value="docs" id="t"><ui-tree-item value="docs">Docs<div data-part="group"><ui-tree-item value="guide">Guide<div data-part="group"><ui-tree-item value="deep">Deep</ui-tree-item></div></ui-tree-item><ui-tree-item value="api">API</ui-tree-item></div></ui-tree-item><ui-tree-item value="readme">Readme</ui-tree-item><ui-tree-item value="license">License</ui-tree-item></ui-tree>';
@@ -96,20 +96,21 @@ await test('ui-tree: Enter and Space select the active item; the arrows do not',
 });
 
 await test('ui-tree: typeahead reaches a visible item by its own label', async () => {
+  fastTypeahead();
   // Docs, open, holds Guide: its text is "DocsGuide…", its own label "Docs". Only the own label lets "docsg" reach Docsguard.
   await mount(around(FILES.replace('value="docs">', 'value="docs" expanded>').replace('<ui-tree-item value="readme">', '<ui-tree-item value="docsguard">Docsguard</ui-tree-item><ui-tree-item value="readme">')));
   await into();
   await keys('l');
   eq(active(), at('license'), 'l reaches License');
-  await new Promise((r) => setTimeout(r, 600));
+  await typeaheadExpired();
   await keys('d', 'o', 'c', 's', 'g');
   eq(active(), at('docsguard'), '"docsg" reaches Docsguard: Docs\' own label does not hold its children\'s text');
-  await new Promise((r) => setTimeout(r, 600));
+  await typeaheadExpired();
   await keys('Home', 'ArrowLeft');
-  await new Promise((r) => setTimeout(r, 600));
+  await typeaheadExpired();
   await keys('g');
   eq(active(), at('docs'), 'with Docs closed, g reaches nothing: Guide is under a closed item');
-  await new Promise((r) => setTimeout(r, 600));
+  await typeaheadExpired();
   await keys('d', 'd');
   eq(active(), at('docsguard'), 'd twice steps from Docs to the next item starting with d, passing over closed Deep');
 });

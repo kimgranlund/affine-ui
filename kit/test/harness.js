@@ -51,6 +51,19 @@ const show = (v) => JSON.stringify(v, (key, x) => {
 });
 export const eq = (a, b, what) => { if (show(a) !== show(b)) throw new Error(`${what}: expected ${show(b)}, got ${show(a)}`); };
 
+// A test-only clock: `fastTypeahead()` makes the 500 ms typeahead string (`timeout` of typeahead.js, `TYPEAHEAD` of select.js: every setTimeout of exactly 500 ms) last TYPEAHEAD_FAST instead,
+// until the end of the test, which puts the real setTimeout back whatever happened. `typeaheadExpired()` waits until a string that long has been forgotten.
+// Keys inside one string are a round trip apart (a few ms), so the shortened string still holds them; a test of the default itself (typeahead.test.js) does not call it.
+let undoClock = null;
+export const TYPEAHEAD_FAST = 150;
+export const fastTypeahead = () => {
+  if (undoClock) return;
+  const real = window.setTimeout;
+  window.setTimeout = (fn, ms, ...rest) => real.call(window, fn, ms === 500 ? TYPEAHEAD_FAST : ms, ...rest);
+  undoClock = () => { window.setTimeout = real; };
+};
+export const typeaheadExpired = () => new Promise((r) => setTimeout(r, TYPEAHEAD_FAST + 50));
+
 export const test = async (name, fn) => {
   // What `check` names when the suite's bound fires: the test that was running and how many had finished.
   window.running = name; window.ran = results.length; window.suiteBeat?.();
@@ -59,6 +72,7 @@ export const test = async (name, fn) => {
   stage.replaceChildren();
   const began = performance.now();
   try { await fn(); results.push({ name, ok: true }); } catch (error) { results.push({ name, ok: false, error: String(error.message ?? error) }); }
+  finally { undoClock?.(); undoClock = null; }
   results.at(-1).ms = Math.round(performance.now() - began);
 };
 

@@ -2,7 +2,7 @@
 // A test loads its own CSS and define file. Every expected length is a probe of its token, not a literal. Input is trusted (drive).
 import '../components/tooltip/tooltip.define.js';
 import '../components/popover/popover.define.js';
-import { stage, eq, test, mount, drive, mid, press, until, wait, mirrored, MIRROR_CASES } from './harness.js';
+import { stage, eq, test, mount as mountAs, drive, mid, press, until, wait, mirrored, MIRROR_CASES } from './harness.js';
 
 for (const href of ['../components/tooltip/tooltip.css', '../components/popover/popover.css']) {
   await new Promise((resolve, reject) => {
@@ -12,6 +12,10 @@ for (const href of ['../components/tooltip/tooltip.css', '../components/popover/
     document.head.append(link);
   });
 }
+
+/** Mounts with a short `delay` on every ui-tooltip, so a test that only needs the card open does not wait out the default; `mountAs` keeps the default for the test that reads it. */
+const QUICK = 100;
+const mount = async (markup) => { const root = await mountAs(markup); for (const p of stage.querySelectorAll('ui-tooltip')) p.delay = QUICK; return root; };
 
 const $ = (id) => document.getElementById(id);
 const r = (el) => el.getBoundingClientRect();
@@ -364,7 +368,7 @@ await test('ui-tooltip: a tooltip whose trigger leaves the document while it is 
 });
 
 await test('ui-tooltip: a resting pointer opens it after its delay, not before; a pointer that leaves first opens nothing; focus from a key opens at once; the focus a press gives waits', async () => {
-  await mount(`<ui-button id="b0" style="position:fixed;top:300px;left:40px">Before</ui-button>${save(14, 'top:200px')}`);
+  await mountAs(`<ui-button id="b0" style="position:fixed;top:300px;left:40px">Before</ui-button>${save(14, 'top:200px')}`);
   const p = $('p'), t = $('t');
   eq(p.delay > 0, true, `a delay (${p.delay} ms)`);
   await away();

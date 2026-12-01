@@ -48,7 +48,18 @@ const many = (n) => LET.slice(0, n).map((v) => [v, `Slide ${v}`]);
 /** n slides, each w wide (so the last ones cannot reach the inline-start edge). */
 const wide = (n, w, attrs = ' value="a"', width = '30em') => carousel(attrs, { items: many(n), width, extra: Object.fromEntries(many(n).map(([v]) => [v, ` style="width:${w}"`])) });
 /** Past the settle, and past the scrollend a frame or more behind it. */
-const quiet = async (el, ms = 200) => { await settle(el); await wait(ms); await settle(el); };
+// Not a fixed wait: the slides part must be idle for min(ms, IDLE) ms, so a scroll or scrollend that arrives late (a smooth glide, a frame behind) puts it off again.
+// IDLE is the element's own quiet (120 ms, `QUIET` in carousel.js) and a margin; `ms` stays the bound a call may ask for less than.
+const IDLE = 150;
+const quiet = async (el, ms = 200) => {
+  await settle(el);
+  const slides = part(el, 'slides'), idle = Math.min(ms, IDLE);
+  let last = performance.now();
+  const bump = () => { last = performance.now(); };
+  slides.addEventListener('scroll', bump); slides.addEventListener('scrollend', bump);
+  try { while (performance.now() - last < idle) await wait(10); } finally { slides.removeEventListener('scroll', bump); slides.removeEventListener('scrollend', bump); }
+  await settle(el);
+};
 /** The beforechange events as [value, reason]. */
 const bc = (l) => l.filter((x) => x[0] === BEFORECHANGE).map((x) => x.slice(1));
 const changes = (l) => l.filter((x) => x[0] === 'change').length;
