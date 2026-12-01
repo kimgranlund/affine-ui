@@ -5395,7 +5395,7 @@ if (!process.argv.includes('--static')) {
     }
     // Before and after the scripts (scripts/preupgrade-check.mjs): each component's examples keep their boxes while its define file is late. Its own pages and its own stall bound.
     if (!abandoned) {
-      const stopped = await preupgradeBrowser({ context, base, name, check, named: (m) => named({ layer: 'components', id: m.id }), log: console.log }).catch((error) => first(error));
+      const stopped = await preupgradeBrowser({ context, base, name, check, named: (m) => named({ layer: 'components', id: m.id }), log: console.log, newContext: (o) => browser.newContext(o) }).catch((error) => first(error));
       if (stopped) { abandoned = true; report(false, `${name}: the lines on boxes before the script stopped`, `${stopped} The ${name} browser was closed, the site's lines did not run and the other engines ran.`); await closeBrowser(browser); }
     }
     // site: every page of site/dist/site.html and the heavy fixture (scripts/site-check.mjs), bounded on its own

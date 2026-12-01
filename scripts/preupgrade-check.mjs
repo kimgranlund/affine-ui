@@ -1,5 +1,5 @@
 // The lines that hold the kit's boxes still while its scripts are late (kit/test/preupgrade.js): the static line's rule and the browser part. check.mjs calls both.
-import { readdir } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { at, components } from './lib.mjs';
 import { FIXTURE, movesProblems, keyOf } from '../kit/test/preupgrade.js';
@@ -130,14 +130,17 @@ const DOCS = [{ size: 14, dir: 'ltr' }, { size: 14, dir: 'ltr', reverse: true },
 /** The longest one document may take without finishing a step, in ms (a whole one takes 1 to 3s). */
 const STALL_MS = 20000;
 
+/** The parts of a closed view (D91): a page without scripting draws each, whatever its state. */
+const CLOSED = 'ui-disclosure > [data-part="panel"], ui-tabs > ui-tab-panel, ui-treegrid > table > tbody > tr';
+
 /** The browser part, for the components `named` takes. Returns null, or why it stopped (the caller then closes the browser). */
-export async function preupgradeBrowser({ context, base, name, check, named, log }) {
+export async function preupgradeBrowser({ context, base, name, check, named, log, newContext }) {
   const all = await casesOf(await preupgradeLists()), items = all.filter(({ m }) => named(m));
   if (!items.length) return null;
   const start = Date.now(), defines = all.map(({ m }) => `/kit/components/${m.id}/${m.id}.define.js`);
-  const movedNow = new Map(), needs = new Map();
-  let fixture = [];
-  for (const doc of DOCS) {
+  const movedNow = new Map(), needs = new Map(), fixture = [];
+  /** One document of these cases: { moved, dead }, or { stopped }, why. `drop` takes one selector out of its stylesheet for the whole of it; `ids` asks which selectors each case needs. */
+  const measure = async (doc, cases, { ids = null, drop = null } = {}) => {
     const at = `${doc.size}px ${doc.dir}${doc.reverse ? ', defined in reverse' : ''}`;
     const page = await context.newPage();
     const errors = [];
@@ -149,31 +152,59 @@ export async function preupgradeBrowser({ context, base, name, check, named, log
       await page.route(`${base}/kit/test/suite.js`, (r) => r.fulfill({ contentType: 'text/javascript', body: 'window.preupgradeReady = true;' }));
       await page.goto(`${base}/kit/test/`, { timeout: 0 });
       const call = async (what, fn, arg) => { where = what; const r = await page.evaluate(fn, arg); beat = Date.now(); return r; };
-      await call('mounting', async ({ cases, doc, ids, first }) => { const p = await import('/kit/test/preupgrade.js'); p.mount(cases, doc); await p.ready(); if (first) p.stands(ids); },
-        { cases: [...items.flatMap((x) => x.cases), ...FIXTURE.cases], doc, ids: items.map((x) => x.m.id), first: doc === DOCS[0] });
+      await call('mounting', async ({ cases, doc, ids, drop }) => { const p = await import('/kit/test/preupgrade.js'); p.mount(cases, doc); if (drop) p.drop(drop); await p.ready(); if (ids) p.stands(ids); }, { cases: [...cases, ...FIXTURE.cases], doc, ids, drop });
       for (const url of doc.reverse ? [...defines].reverse() : defines) await call(url, async (u) => (await import('/kit/test/preupgrade.js')).step(u), url);
       await call('the fixture', async () => (await import('/kit/test/preupgrade.js')).fixture());
       return call('settling', async () => { const p = await import('/kit/test/preupgrade.js'); await p.settle(); return { moved: p.moved(), dead: p.dead() }; });
     };
     const r = await Promise.race([run().catch((e) => ({ error: String(e?.message ?? e).split('\n')[0] })), stalled]);
     clearInterval(watch);
-    if (r === 'stalled' || r.error) return `${at}, ${where}: ${r.error ?? `no step finished in ${STALL_MS / 1000}s`}. ${errors.join(' | ')}`;
-    for (const m of r.moved) if (!movedNow.has(m.key)) movedNow.set(m.key, `${m.what} (${at})`);
-    if (doc === DOCS[0]) { for (const d of r.dead) needs.set(`${d.id} ${d.selector}`, d); }
-    fixture.push([at, r.moved.filter((m) => m.key.startsWith('prefixture-')).map((m) => m.key).sort().join('; ')]);
+    if (r === 'stalled' || r.error) return { stopped: `${at}, ${where}: ${r.error ?? `no step finished in ${STALL_MS / 1000}s`}. ${errors.join(' | ')}` };
     await page.close();
+    return { ...r, at };
+  };
+  for (const doc of DOCS) {
+    const first = doc === DOCS[0], r = await measure(doc, items.flatMap((x) => x.cases), { ids: first ? items.map((x) => x.m.id) : null });
+    if (r.stopped) return r.stopped;
+    for (const m of r.moved) if (!movedNow.has(m.key)) movedNow.set(m.key, `${m.what} (${r.at})`);
+    if (first) for (const d of r.dead) needs.set(`${d.id} ${d.selector}`, d);
+    fixture.push([r.at, r.moved.filter((m) => m.key.startsWith('prefixture-')).map((m) => m.key).sort().join('; ')]);
   }
   for (const { m, cases, MOVES } of items) {
     const bad = movesProblems(m.id, cases, MOVES, movedNow, name);
     check(!bad.length, `${name}: <${m.tag}> examples keep their boxes before and after the script`, `${bad.slice(0, 6).join('; ')}${bad.length > 6 ? `; and ${bad.length - 6} more` : ''}. Give the element a stand-in under :not(:defined) in its stylesheet, or list the case with its reason in kit/test/preupgrade/${m.id}.js`);
   }
   // Each selector with :defined, taken out alone through the CSSOM, makes a case move that no list names: else no case would miss it, and the component would not be reported.
-  const own = [...needs.values()].filter((d) => !d.id.startsWith('prefixture-')), idle = own.filter((d) => !d.needs.some((k) => !movedNow.has(k)));
+  // One that another stands in for until some define file has run (tabs.css and tab-panel.css) is taken out of a whole document, in either order.
+  const own = [...needs.values()].filter((d) => !d.id.startsWith('prefixture-')), idle = [];
+  for (const d of own.filter((x) => !x.needs.some((k) => !movedNow.has(k)))) {
+    let found = false;
+    for (const doc of DOCS.slice(0, 2)) {
+      const r = await measure(doc, items.find((x) => x.m.id === d.id).cases, { drop: { id: d.id, selector: d.selector } });
+      if (r.stopped) return r.stopped;
+      if ((found ||= r.moved.some((m) => !m.key.startsWith('prefixture-') && !movedNow.has(m.key)))) break;
+    }
+    if (!found) idle.push(d);
+  }
   check(!idle.length, `${name}: with any one rule for an element before its script deleted, its component's boxes move (${own.length} selectors)`, `${idle.slice(0, 6).map((d) => `kit/components/${d.id}/${d.id}.css \`${d.selector}\``).join('; ')}${idle.length > 6 ? `; and ${idle.length - 6} more` : ''}: no case that holds its boxes needs it: add one to EXTRA in kit/test/preupgrade, or delete the rule`);
   const wants = ['bare', 'dead'].flatMap((n) => ['block', 'hug'].map((s) => `prefixture-${n} | example | ${s}`)).join('; ');
   const fixDead = [...needs.values()].filter((d) => d.id.startsWith('prefixture-')).map((d) => `${d.id} ${d.needs.length ? 'needed' : 'dead'}`).sort().join('; ');
   const wrong = [...fixture.filter(([, got]) => got !== wants).map(([at, got]) => `${at}: moved ${got || 'nothing'}`), ...(fixDead === 'prefixture-dead dead; prefixture-kept needed' ? [] : [`the rules read ${fixDead || 'nothing'}`])];
   check(!wrong.length, `${name}: an element that creates a part with no stand-in moves, one with it does not, and a stand-in that does nothing is found (fixtures)`, wrong.join('; '));
+  // No script at all: a context with JavaScript off, the same stylesheets and cases. Every panel and row is drawn; the same selector outside its media query hides one (the fixture).
+  const off = await newContext({ javaScriptEnabled: false });
+  try {
+    const page = await off.newPage(), links = (await readFile(at('kit/test/index.html'), 'utf8')).match(/<link[^>]*>/g).join('');
+    await page.route(`${base}/kit/test/preupgrade-off.html`, (r) => r.fulfill({ contentType: 'text/html', body: `<!doctype html>${links}<body>${items.flatMap((x) => x.cases.filter((c) => c.shape === 'block').map((c) => `<form class="scope">${c.markup}</form>`)).join('')}${FIXTURE.closed}<script>document.title = 'ran'</script>` }));
+    await page.goto(`${base}/kit/test/preupgrade-off.html`, { timeout: STALL_MS });
+    const read = () => page.evaluate((sel) => ({ ran: document.title === 'ran', scripting: matchMedia('(scripting: enabled)').matches, of: document.querySelectorAll(sel).length,
+      hidden: [...document.querySelectorAll(sel)].filter((e) => !e.closest('[hidden]') && !(e.checkVisibility() && e.getBoundingClientRect().height > 0)).map((e) => `${e.parentElement.closest('ui-disclosure, ui-tabs, ui-treegrid').localName}: ${e.textContent.trim().slice(0, 30)}`) }), CLOSED);
+    const r = await read();
+    await page.evaluate(() => { const s = document.createElement('style'); s.textContent = '@layer kit { ui-disclosure:not(:defined, [open]) > [data-part="panel"] { display: none; } }'; document.head.append(s); });
+    const f = await read();
+    const bad = [...(r.ran || r.scripting ? ['a script ran, or the engine says scripting is enabled: the line proves nothing'] : []), ...(r.of ? [] : ['it found no panel or row']), ...r.hidden, ...(f.hidden.some((h) => h.startsWith('ui-disclosure')) ? [] : ['fixture: a panel hidden with no media query is not found'])];
+    check(!bad.length, `${name}: with JavaScript off every panel, tab panel and tree-grid row is drawn (${r.of} of them; a fixture)`, bad.slice(0, 6).join('; '));
+  } finally { await off.close(); }
   log(`time  ${name}: ${items.reduce((n, x) => n + x.cases.length, 0)} cases before and after the script, in ${DOCS.length} documents, ${items.reduce((n, x) => n + x.cases.filter((c) => !movedNow.has(keyOf(c))).length, 0)} unmoved, took ${((Date.now() - start) / 1000).toFixed(1)}s`);
   return null;
 }

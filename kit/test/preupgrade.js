@@ -1,16 +1,18 @@
-// What moves when the kit's scripts arrive late, as a page module and as the fixtures of the line that asks it (scripts/preupgrade-check.mjs). It imports nothing.
+// What moves when the kit's scripts arrive late, as a page module and as the fixtures of the line that asks it (scripts/preupgrade-check.mjs). It imports
+// nothing at its top, so Node loads it too; ready() imports the icon's class.
 // The page holds the kit's stylesheets and defines no tag. Every case (a manifest's example, an EXTRA) is mounted twice, in a 500px block and hugging its content in a
 // baseline row, each in its own form at the same place, so no case moves another; what follows it is measured too. It is read before, after each define file, and settled.
 //
 //   kit/test/preupgrade/<id>.js   one component's: EXTRA [{ title, markup }], cases its manifest lacks, and MOVES [{ title, shape, engines, reason }], the cases that still
-//                                 move ("*" for every title; shape "block" or "hug"; engines, all three when left out). No file: no extra case, and nothing moves.
+//                                 move (shape "block" or "hug"; engines, all three when left out). No file: no extra case, and nothing moves.
 //   mount(cases, opts)            mounts them; opts { size, dir }. Each case is { id, title, markup, shape }.
 //   read()                        every tracked node's box, relative to its case: what was in the markup, the sibling after a hugging case, the block after it.
 //   ready()                       registers the cases' icons, waits for the fonts and the pictures, and takes the first read.
 //   step(url), settle()           imports a define file; waits for every `settled`, the pictures and three frames. Each ends with a read, and notes what left its first box.
-//   moved(), final()              [{ key, what }] of the cases that moved in any read since mount(); the last read.
+//   moved(), final()              [{ key, what }] of the cases that moved in any read since mount(); the last read's boxes.
 //   stands(ids)                   before any definition: takes each selector with :defined in these components' sheets out through the CSSOM, alone, and reads that component's
-//                                 cases; dead(), settled, says for each selector which cases hold their boxes only by it ({ id, selector, needs }): none, and it is dead.
+//                                 cases; dead(), settled, says for each selector which cases hold their boxes only by it ({ id, selector, needs }): none, and it is dead,
+//                                 unless another stands in for it until some define file has run; drop({ id, selector }) takes one out for a whole document.
 //   FIXTURE                       three tags that each create a part: ui-prefixture-bare with no stand-in, -kept with one, -dead with one that does nothing.
 
 /** Boxes further apart than this, in px, have moved. */
@@ -27,6 +29,8 @@ export const FIXTURE = {
   ui-prefixture-dead:not(:defined)::before { content: none; }
 }`,
   cases: ['bare', 'kept', 'dead'].flatMap((n) => SHAPES.map((shape) => ({ id: `prefixture-${n}`, title: 'example', shape, markup: `<ui-prefixture-${n}>Text</ui-prefixture-${n}>` }))),
+  /** One closed panel, for the line with JavaScript off: whatever else is named, its fixture has a panel to hide. */
+  closed: '<ui-disclosure><span data-part="summary">More</span><div data-part="panel">A closed panel</div></ui-disclosure>',
   define() {
     for (const n of ['bare', 'kept', 'dead']) customElements.define(`ui-prefixture-${n}`, class extends HTMLElement {
       connectedCallback() { const p = document.createElement('span'); p.dataset.part = 'box'; this.prepend(p); }
@@ -117,24 +121,30 @@ const listOf = (sel) => { const out = []; let d = 0, q = '', s = ''; for (const 
 /** Every style rule of a sheet this engine applies: an @supports it does not support is passed over, and so is a page's own media. */
 function* rulesIn(list) { for (const r of list) { if (typeof CSSSupportsRule !== 'undefined' && r instanceof CSSSupportsRule && !CSS.supports(r.conditionText)) continue; if (r instanceof CSSStyleRule) yield r; else if (r.cssRules) yield* rulesIn(r.cssRules); } }
 
-/** For each selector with :defined of these components, the boxes of that component's cases without it. Taken before any definition, compared by dead(). */
-export function stands(ids) {
-  before = [];
+/** Every selector with :defined of these components' sheets and the fixture's: { id, sel, rule, without }, `without` the rule's selector text less this one. */
+function* selectorsOf(ids) {
   for (const sheet of document.styleSheets) {
     const id = sheet.href ? /\/components\/([\w-]+)\/[\w-]+\.css$/.exec(new URL(sheet.href).pathname)?.[1] : null;
     if (!(id && ids.includes(id)) && !sheet.ownerNode?.dataset?.pre) continue;
     for (const rule of rulesIn(sheet.cssRules)) {
       const all = listOf(rule.selectorText);
-      for (const sel of all) {
-        if (!/:defined/i.test(sel)) continue;
-        const of = id ?? FIXTURE.ids.find((f) => sel.startsWith(`ui-${f}`)), text = rule.selectorText;
-        rule.selectorText = all.filter((s) => s !== sel).join(', ') || 'ui-prefixture-none';
-        before.push({ id: of, selector: sel, boxes: cases.filter((x) => x.c.id === of).map((x) => ({ x, boxes: boxesOf(x) })) });
-        rule.selectorText = text;
-      }
+      for (const sel of all) if (/:defined/i.test(sel)) yield { id: id ?? FIXTURE.ids.find((f) => sel.startsWith(`ui-${f}`)), sel, rule, without: all.filter((s) => s !== sel).join(', ') || 'ui-prefixture-none' };
     }
   }
-  return before.length;
+}
+/** For each selector with :defined of these components, the boxes of that component's cases without it. Taken before any definition, compared by dead(). */
+export function stands(ids) {
+  before = [];
+  for (const { id, sel, rule, without } of [...selectorsOf(ids)]) {
+    const text = rule.selectorText;
+    rule.selectorText = without;
+    before.push({ id, selector: sel, boxes: cases.filter((x) => x.c.id === id).map((x) => ({ x, boxes: boxesOf(x) })) });
+    rule.selectorText = text;
+  }
+}
+/** Takes one selector out of a component's sheet, for the rest of the document. */
+export function drop({ id, selector }) {
+  for (const s of [...selectorsOf([id])]) if (s.id === id && s.sel === selector) s.rule.selectorText = s.without;
 }
 /** Each selector of stands(), with the cases of its component that held their boxes through every read and would not without it. */
 export const dead = () => before.map((b) => ({ id: b.id, selector: b.selector, needs: b.boxes.filter(({ x, boxes }) => !x.moved && boxes.some((v, k) => !sameBox(v, x.last[k]))).map(({ x }) => keyOf(x.c)) }));

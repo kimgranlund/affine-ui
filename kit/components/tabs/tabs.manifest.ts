@@ -98,6 +98,7 @@ export default defineComponent({
     "Tabs and panels added, removed, hidden, disabled or given another value after connect move the selection by the same rule when the element's settled resolves; the tab stop follows. When the selected tab is the one that went, another is selected and input then change fire, as for a pick; where the value named the tab that went it now names the new one, so that tab coming back does not take the selection again. A tab added, and a value that names no tab (it waits until one has it), move the selection silently.",
     "Every way the selected tab changes (a key, a click, an action, a property write, a tab removed) scrolls it into view inside the list, by the least that shows it and room for its focus ring; the element itself never scrolls the page (a key move's focus() may, as the browser does for any focus). A pointer press focuses the tab without the browser's scroll.",
     "The list scrolls sideways when the tabs do not fit; the focus ring sits just inside the tab, so the scroll does not cut it.",
+    "Where scripting is on, only the first panel is drawn before the script runs, whatever value says; a page without scripting shows every panel.",
     "The APG pattern's optional Delete, and manual activation, are not built.",
   ],
 });

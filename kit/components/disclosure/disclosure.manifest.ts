@@ -97,6 +97,6 @@ export default defineComponent({
     "The summary is found as a direct child or inside a heading child; a nested disclosure's summary in the panel is never this one's.",
     "A span summary gets role button, a tab stop and press (Enter at key down, Space at key up become a click); a native button keeps its own. The click is the one place a person toggles it.",
     "The element creates nothing when the summary or the panel is missing, and then does nothing.",
-    "The panel's hidden attribute follows open; nothing hides it before the script runs.",
+    "The panel's hidden attribute follows open. Where scripting is on, a closed panel is not drawn before the script runs; a page without scripting shows it.",
   ],
 });

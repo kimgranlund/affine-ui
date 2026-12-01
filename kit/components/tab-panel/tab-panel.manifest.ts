@@ -51,5 +51,6 @@ export default defineComponent({
   behaviour: [
     "The tabs element writes its hidden attribute: a page does not hide or show a panel itself.",
     "It is a tab stop (tabindex 0, unless the author wrote one), as the APG pattern asks of a panel whose first content does not take focus.",
+    "Where scripting is on, only the first panel is drawn before the script runs; a page without scripting shows every panel.",
   ],
 });

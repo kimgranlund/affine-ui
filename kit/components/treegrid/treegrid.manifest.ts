@@ -106,6 +106,7 @@ export default defineComponent({
     "A row under a closed parent is marked data-folded and not drawn, and is never focused, even where a page's own CSS draws it; when a parent closes by a key, a click, an action or a property write while focus is on a row under it or in one of its cells, focus moves to the parent row (the nearest row above that is still shown). aria-setsize and aria-posinset count folded rows, not rows the author hid.",
     "A pointer's click in a parent's caret box (the start of its first cell) opens or closes it; elsewhere a click only focuses the cell. A script's click() opens nothing.",
     "The first cell of each body row starts with a caret box (a ::before) a slot wide and a gutter from the text; each level moves it in by a slot and a gutter, up to level 8; a row deeper than 8 keeps level 8's indent (by data-level, which the element writes).",
+    "Where scripting is on, a row under a closed parent is not drawn before the script runs when expanded names no key; a page without scripting shows every row. With a key, every row is drawn until the script runs.",
     "An agent's expand, collapse and toggle take a row's key or its first cell's text; items lists the parent rows.",
   ],
 });
