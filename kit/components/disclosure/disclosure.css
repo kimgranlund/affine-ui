@@ -19,7 +19,7 @@
     --_disclosure-caret-size: var(--disclosure-caret-size, var(--slot, 1.5em));
     --_disclosure-caret-margin-inline: var(--disclosure-caret-margin-inline, var(--margin, 0.4375em));
     --_disclosure-caret-margin-block: var(--disclosure-caret-margin-block, calc((var(--_disclosure-summary-min-height) - var(--_disclosure-caret-size)) / 2));
-    --_disclosure-caret-glyph-size: var(--disclosure-caret-glyph-size, var(--icon-md, 1.25em));
+    --_disclosure-caret-glyph-size: var(--disclosure-caret-glyph-size, var(--icon-sm, 1em));
     --_disclosure-caret-fg: var(--disclosure-caret-fg, var(--color-muted, dimgray));
     --_disclosure-caret-rotate: var(--disclosure-caret-rotate, -90deg);
     --_disclosure-open-caret-rotate: var(--disclosure-open-caret-rotate, 0deg);

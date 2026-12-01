@@ -48,6 +48,7 @@
         <li><strong>The clear button.</strong> The nested sm quiet button, stretched to the cell, is a full-height hit target with a square corner against the input's round one; its glyph is 0.5px off the left of today's (15.5 against 16 from the right edge). Its hover ground (not seen here) would fill the cell edge to edge.</li>
         <li><strong>Seen.</strong> Pill (H/2 radius) buttons look right in both: the half cell is the cap. A text-only chip is 10px wider than today. In dark the outlines read as tinted bars on each end; the select and input chevron/clear cells line up with their icon-start counterparts. Not checked: Firefox and WebKit, hover, focus ring, disabled, RTL, a real popup list.</li>
       </ul>
+      <p><strong>Fixed 2026-12-01 (L-117).</strong> On the cells side an icon button's label wrapped under its icon, and a text-chip with an icon did the same: the kit's own <code>::before</code> and <code>::after</code> on a button (a strut at each end of its line) were left to auto-placement when an icon held that end, so one of them took the label's cell and squeezed it to nothing. The page now places both always. The button chevrons are now the small icon size too. Measured at 10, 14 and 22px in Chromium, Firefox and WebKit, light and dark: every label's centre is its control's centre, and no control is taller than H. The cells became the kit's ends (D85, L-087 and after), so this prototype is promoted.</p>
     </div>
   </section>
 </main>

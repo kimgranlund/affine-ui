@@ -34,8 +34,9 @@ export const prototypes: Prototype[] = [
     id: 'end-cells',
     name: 'End cells',
     summary: 'Controls as three columns, start cell, label and end cell, with a full H cell for an end that holds an affix and an H/2 cell for one that does not, shown beside today\'s kit at 10, 14 and 22px.',
-    status: 'trial',
-    date: '2026-11-28',
+    status: 'promoted',
+    date: '2026-12-01',
+    became: 'kit/components/button',
   },
   {
     id: 'painted-borders',

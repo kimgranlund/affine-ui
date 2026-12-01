@@ -30,7 +30,20 @@ await test('ui-disclosure geometry at 10, 14 and 22px: the summary is H tall, th
     near(text.left - rs.left, M + S + G, `${f}px: text after the caret`);
     near(content.left - rs.left, M + S + G, `${f}px: panel content under the text`);
     near(parseFloat(getComputedStyle(p).paddingBottom), M, `${f}px: panel's end padding`);
-    near(parseFloat(getComputedStyle(caret.firstElementChild).width), token(wrap, '--icon-md'), `${f}px: caret glyph`);
+    near(parseFloat(getComputedStyle(caret.firstElementChild).width), token(wrap, '--icon-sm'), `${f}px: caret glyph`);
+  }
+});
+
+// L-117: a caret is the small icon size (F), a square, centred on the summary's line and in the caret's slot box. Fails on the md glyph (md: 11, 17 and 29 at 10, 14, 22px).
+await test('ui-disclosure carets at the small icon size at 10, 14 and 22px: the glyph is F square, centred in its slot and on the summary row, closed and open', async () => {
+  for (const f of [10, 14, 22]) for (const open of ['', ' open']) {
+    const wrap = await mount(`<div class="scope" style="font-size:${f}px;width:30em"><ui-disclosure${open}>${body}</ui-disclosure></div>`);
+    const el = wrap.firstElementChild, s = summaryOf(el), caret = el.querySelector(':scope > [data-part="caret"]'), svg = caret.querySelector('svg');
+    const F = token(wrap, '--icon-sm'), rs = s.getBoundingClientRect(), g = svg.getBoundingClientRect(), c = caret.getBoundingClientRect();
+    near(F, f, `${f}px: the small icon is F`);
+    near(g.width, F, `${f}px${open}: glyph width is the small icon`); near(g.height, F, `${f}px${open}: glyph height is the small icon`);
+    near(g.left + g.width / 2, c.left + c.width / 2, `${f}px${open}: glyph centred in its slot, across`); near(g.top + g.height / 2, c.top + c.height / 2, `${f}px${open}: glyph centred in its slot, down`);
+    near(g.top + g.height / 2, rs.top + rs.height / 2, `${f}px${open}: glyph centred on the summary row`);
   }
 });
 

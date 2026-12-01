@@ -210,6 +210,7 @@ await test('ui-tree: geometry at 10, 14 and 22px: a control-height row, the togg
     for (const v of ['docs', 'guide', 'deep', 'readme']) {
       near(tog(v).height + 2 * M, H, `${f}px: ${v}'s row is the control height`);
       near(tog(v).width, S, `${f}px: ${v}'s toggle is a slot wide`);
+      near(parseFloat(getComputedStyle(item(v).querySelector(':scope > [data-part="toggle"]'), '::before').width), token(w, '--icon-sm'), `${f}px: ${v}'s caret is the small icon size (L-117)`);
       near(tog(v).left - box(item(v)).left, M, `${f}px: ${v}'s toggle is one margin from its start edge`);
       near(textLeft(item(v)) - box(item(v)).left, M + S + G, `${f}px: ${v}'s label sits a gutter after the toggle`);
       const inset = parseFloat(getComputedStyle(item(v)).getPropertyValue('--_tree-item-ground-inset'));

@@ -1240,13 +1240,13 @@ await test('geometry: ui-select at 14px and 22px: a control\'s box, its ends cel
   eq([startOf(s), endOf(s), px(val(s), 'paddingLeft'), px(val(s), 'paddingRight')], [15, 29, 0, 0], 'text half the height from the start, no padding; it stops at H − B, the chevron\'s cell and the border, from the end');
   const chevron = s.querySelector('[data-part="chevron"]');
   const glyphFromEnd = (box, el) => r2(rect(box).right - (rect(el.querySelector('svg')).left + rect(el.querySelector('svg')).width / 2));
-  eq([rect(chevron).width, fromEnd(s, chevron), rect(chevron.querySelector('svg')).width, glyphFromEnd(s, chevron), getComputedStyle(chevron).pointerEvents], [28, 1, 17, 15, 'none'], 'the chevron: a square cell H − 2B inside the border, an md glyph centred in it, on H / 2');
+  eq([rect(chevron).width, fromEnd(s, chevron), rect(chevron.querySelector('svg')).width, glyphFromEnd(s, chevron), getComputedStyle(chevron).pointerEvents], [28, 1, 14, 15, 'none'], 'the chevron: a square cell H − 2B inside the border, an sm glyph (F, L-117) centred in it, on H / 2');
   const icon = w.querySelector('ui-icon');
   eq([r2(rect(icon).left - rect(w).left), rect(icon).width, startOf(w)], [1, 28, 29], 'with an icon: its square cell inside the border, H − 2B, text at H − B');
   const a = q('#a ui-select'), b = q('#b ui-input');
   eq([rect(a).left === rect(b).left, rect(a).width === rect(b).width, rect(a).height === rect(b).height], [true, true, true], 'in an inline group a select and an input line up');
   const bigChevron = big.querySelector('[data-part="chevron"]');
-  eq([rect(big).height, startOf(big), rect(bigChevron).width, fromEnd(big, bigChevron), rect(bigChevron.querySelector('svg')).width, glyphFromEnd(big, bigChevron)], [62, 31, 60, 1, 29, 31], '22px: text at H / 2 = 31, the chevron a 60 cell (H − 2B), its glyph on 31 = H / 2');
+  eq([rect(big).height, startOf(big), rect(bigChevron).width, fromEnd(big, bigChevron), rect(bigChevron.querySelector('svg')).width, glyphFromEnd(big, bigChevron)], [62, 31, 60, 1, 22, 31], '22px: text at H / 2 = 31, the chevron a 60 cell (H − 2B), its glyph on 31 = H / 2');
   // A trusted press on the chevron, then on the icon, then on the text opens the list; a press on the open box closes it.
   const list = listOf(s), wlist = listOf(w);
   s.scrollIntoView(); await settled();
@@ -1370,4 +1370,20 @@ await test('ui-select: an option\'s end part is not its label: the box shows the
   await drive([{ type: 'n' }]);
   await settled();
   eq(s.querySelector('ui-option:state(active)')?.getAttribute('value'), 'new', 'n matches the label New file');
+});
+
+// L-117: the chevron is the small icon size (F), a square, centred in its cell both ways. Fails on the md glyph (the small icon F, 10, 14 and 22px, against md: 11 at 10, 17 at 14, 29 at 22).
+await test('ui-select: the chevron at the small icon size, 10, 14 and 22px: the glyph is F square and centred in its cell and on the box\'s line', async () => {
+  for (const F of [10, 14, 22]) {
+    const w = await mount(`<div class="scope" style="font-size:${F}px;width:400px"><ui-select aria-label="s"><div data-part="list"><ui-option value="a">Alpha</ui-option></div></ui-select><ui-select aria-label="w"><ui-icon name="house"></ui-icon><div data-part="list"><ui-option value="a">Alpha</ui-option></div></ui-select></div>`);
+    await settled(); await frames2();
+    const probe = document.createElement('i'); probe.style.cssText = 'position:absolute;width:var(--icon-sm)'; w.append(probe); const sm = probe.getBoundingClientRect().width; probe.remove();
+    for (const s of w.querySelectorAll('ui-select')) {
+      const ch = s.querySelector(':scope > [data-part="chevron"]'), c = ch.getBoundingClientRect(), g = ch.querySelector('svg').getBoundingClientRect(), b = s.getBoundingClientRect();
+      const near = (a, e, what) => { if (!(Math.abs(a - e) <= 0.02)) throw new Error(`${F}px: ${what}: expected ${e}, got ${a}`); };
+      near(sm, F, 'the small icon is F'); near(g.width, sm, 'glyph width'); near(g.height, sm, 'glyph height');
+      near(g.left + g.width / 2, c.left + c.width / 2, 'centred in its cell, across'); near(g.top + g.height / 2, c.top + c.height / 2, 'centred in its cell, down');
+      near(g.top + g.height / 2, b.top + b.height / 2, 'centred on the box\'s line');
+    }
+  }
 });

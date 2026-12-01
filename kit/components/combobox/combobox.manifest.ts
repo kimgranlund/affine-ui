@@ -75,7 +75,7 @@ export default defineComponent({
   ],
   provides: ["SelectContext"],
   consumes: [],
-  tokens: ["--border", "--control-height", "--control-radius", "--corner-style", "--gutter", "--icon-md", "--icon-sm", "--nested-height", "--nested-radius", "--inset", "--margin", "--popup-cap", "--popup-step", "--slot", "--relief-flush-ground", "--relief-flush-edge", "--relief-flush-shadow", "--relief-floating-ground", "--relief-floating-edge", "--relief-floating-shadow", "--relief-floating-filter"],
+  tokens: ["--border", "--control-height", "--control-radius", "--corner-style", "--gutter", "--icon-sm", "--nested-height", "--nested-radius", "--inset", "--margin", "--popup-cap", "--popup-step", "--slot", "--relief-flush-ground", "--relief-flush-edge", "--relief-flush-shadow", "--relief-floating-ground", "--relief-floating-edge", "--relief-floating-shadow", "--relief-floating-filter"],
   colors: ["--color-critical", "--color-edge", "--color-edge-hover", "--color-ink", "--color-muted", "--color-mid", "--color-over-2", "--color-over-1", "--color-track", "--color-press"],
   properties: [
     { name: "--combobox-height", default: "var(--control-height, 2.375em)" },
@@ -105,7 +105,7 @@ export default defineComponent({
     { name: "--combobox-icon-fg", default: "var(--color-muted, dimgray)", note: "A leading ui-icon's colour." },
     { name: "--combobox-chevron-size", default: "var(--slot, 1.5em)", note: "With multiple only: the square box of the chevron and of a leading icon (a wrapped line has no cells); the chevron sits out of the wrapping flow on the first line, and every line keeps its column clear." },
     { name: "--combobox-chevron-fg", default: "var(--color-muted, dimgray)" },
-    { name: "--combobox-chevron-glyph-size", default: "var(--icon-md, 1.25em)", note: "The glyph inside the chevron's box: a button's md icon, as the select's." },
+    { name: "--combobox-chevron-glyph-size", default: "var(--icon-sm, 1em)", note: "The glyph inside the chevron's box: the small icon size (sm, L-117), as the select's." },
     { name: "--combobox-shadow", default: "var(--relief-flush-shadow, none)", note: "Its shadow: the flush relief's under a material (Physical and the glass materials draw one), none under Flat." },
     { name: "--combobox-list-shadow", default: "var(--relief-floating-shadow, none)", note: "Its shadow: the floating relief's under a material (Physical and the glass materials draw one), none under Flat." },
     { name: "--combobox-list-filter", default: "var(--relief-floating-filter, none)", note: "Its backdrop filter: the floating relief's under a glass material, none otherwise." },
