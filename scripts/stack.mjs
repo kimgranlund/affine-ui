@@ -5,7 +5,12 @@
 // Two stack layers are active together only when their scopes do not overlap. Generated files are not in git (D63): `done` builds them for its checks and commits none.
 //   node scripts/stack.mjs add "<title>" --files a,b [--after L-001,L-002] [--say "<the words it was asked in>"]
 //   node scripts/stack.mjs start <id>                 refuses when an active stack layer's scope overlaps, or one it comes after is not done
-//   node scripts/stack.mjs done <id> [--only a,b]     build, static check, the tests named; commits the stack layer's own paths
+//   node scripts/stack.mjs done <id>... [--only a,b] [--only <id>:c]
+//                                                     one or several active stack layers: names validated first, one build, one static check, one run of every name given (a red one prints each FAIL
+//                                                     with its detail, and commits nothing), then one commit per stack layer in order, only its own paths. A name with `<id>:` belongs to that stack layer's record.
+//                                                     Paths in the tested tree that no commit holds (another active stack layer's, or there before) are printed. After a crash, run the same command again.
+//   node scripts/stack.mjs snapshot <id>              a throwaway worktree of HEAD with only that stack layer's changed, new and deleted paths laid over it; prints its path; commits nothing, touches no queue state
+//   node scripts/stack.mjs test <id> [--only a,b] [--static]   the check in such a copy (the whole check when neither flag is given), then removes the copy: a builder tests its own stack layer, not the tree
 //   node scripts/stack.mjs redo <id> "<why>"          a done stack layer whose base moved: back to queued, its commit kept
 //   node scripts/stack.mjs undo <id>                  revert a done stack layer's commit; it goes back to queued
 //   node scripts/stack.mjs drop <id> "<why>"
@@ -14,8 +19,9 @@
 //   node scripts/stack.mjs status
 // Publish only a green tag's kept pages, .green/green-<n>/. Exit 1: refused, and why.
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, appendFileSync, writeFileSync, readFileSync, symlinkSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, appendFileSync, writeFileSync, readFileSync, symlinkSync, rmSync, cpSync } from 'node:fs';
 import { join, dirname } from 'node:path';
+import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 const root = process.env.STACK_ROOT || join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -27,9 +33,23 @@ const [cmd, ...rest] = process.argv.slice(2);
 const now = () => new Date().toISOString().replace(/\.\d+Z$/, 'Z');
 const run = (c, args, cwd = root) => spawnSync(c, args, { cwd, encoding: 'utf8', maxBuffer: 1 << 28 });
 const git = (args, cwd = root) => run('git', args, cwd);
+/** Every FAIL line of a check's output with its detail lines (those indented under it, as check.mjs prints them), up to 12 of them; the whole output goes to a file under the temp folder, whose path is printed. */
+const failing = (r, what) => {
+  const out = r.stdout + r.stderr, lines = out.split('\n'), shown = []; let fails = 0;
+  for (let i = 0; i < lines.length; i++) {
+    if (!/^FAIL/.test(lines[i])) continue;
+    if (++fails > 12) continue;
+    const block = [lines[i]]; while (/^\s+\S/.test(lines[i + 1] ?? '')) block.push(lines[++i]);
+    shown.push(block.join('\n'));
+  }
+  const file = join(tmpdir(), `affine-check-${what}-${Date.now()}.log`); writeFileSync(file, out);
+  return `${shown.join('\n')}${fails > 12 ? `\n... and ${fails - 12} more FAIL lines` : ''}\nThe whole output: ${file}`;
+};
 const die = (why) => { console.error(`refused: ${why}`); process.exit(1); };
-const flag = (name) => { const i = rest.indexOf(`--${name}`); return i < 0 ? null : rest[i + 1] ?? ''; };
-const words = () => { const out = []; for (let i = 0; i < rest.length; i++) { if (rest[i].startsWith('--')) i++; else out.push(rest[i]); } return out; };
+const BOOLEAN = new Set(['static']); // flags that take no value
+const flag = (name) => { const i = rest.indexOf(`--${name}`); return i < 0 ? null : BOOLEAN.has(name) ? '' : rest[i + 1] ?? ''; };
+const flagAll = (name) => rest.flatMap((w, i) => (w === `--${name}` ? [rest[i + 1] ?? ''] : []));
+const words = () => { const out = []; for (let i = 0; i < rest.length; i++) { if (rest[i].startsWith('--')) { if (!BOOLEAN.has(rest[i].slice(2))) i++; } else out.push(rest[i]); } return out; };
 const list = (text) => (text ?? '').split(',').map((s) => s.trim()).filter(Boolean);
 
 const read = () => (existsSync(queueFile) ? JSON.parse(readFileSync(queueFile, 'utf8')) : { next: 1, green: 0, layers: [] });
@@ -47,7 +67,45 @@ export async function keep(from, tag, to = join(root, '.green', tag)) {
   const rows = (await import(join(from, 'docs/registry.ts'))).default.pages;
   return keepPages(from, to, rows);
 }
-const changed = () => git(['status', '--porcelain', '-uall']).stdout.split('\n').filter(Boolean).map((line) => line.slice(3).replace(/^.* -> /, ''));
+/** The tree's changes, one per path: index and work-tree status letters, the path, and for a rename the old path. */
+const status = () => git(['status', '--porcelain', '-uall']).stdout.split('\n').filter(Boolean).map((line) => { const p = line.slice(3), at = p.indexOf(' -> '); return { x: line[0], y: line[1], path: at < 0 ? p : p.slice(at + 4), orig: at < 0 ? null : p.slice(0, at) }; });
+const changed = () => status().map((e) => e.path);
+/** The commit of a stack layer since it started (its subject begins with its id), or ''. The queue's own `commit` is the hash before the amend, so the log decides. */
+const committedAs = (l) => (l.base ? git(['log', `${l.base}..HEAD`, '--format=%h', `--grep=^${l.id}: `, '-n', '1']).stdout.trim() : '');
+/** `--only a,b` names for every stack layer given, `--only <id>:a,b` for one; `all` is the first kind, `per` the second, `union` every name once. */
+const onlyOf = (ids) => {
+  const all = new Set(), per = new Map();
+  for (const v of flagAll('only')) {
+    const m = /^(L-\d+):(.*)$/.exec(v);
+    if (!m) { for (const n of list(v)) all.add(n); continue; }
+    if (!ids.includes(m[1])) die(`--only ${v} names ${m[1]}, which is not one of ${ids.join(', ')}`);
+    per.set(m[1], new Set([...(per.get(m[1]) ?? []), ...list(m[2])]));
+  }
+  return { all, per, union: new Set([...all, ...[...per.values()].flatMap((x) => [...x])]) };
+};
+
+/** A clean worktree of HEAD at `at` (one already there is removed first), with the checkout's node_modules linked; the one snapshot `batch`, `snapshot` and `test` share. */
+const snapshotAt = (at) => {
+  if (existsSync(at)) git(['worktree', 'remove', '--force', at]);
+  const add = git(['worktree', 'add', '--detach', at, 'HEAD']); if (add.status !== 0) die(add.stderr.trim());
+  try { symlinkSync(join(root, 'node_modules'), join(at, 'node_modules')); } catch { /* there already */ }
+};
+const dropSnapshot = (base) => { git(['worktree', 'remove', '--force', join(base, 'tree')]); rmSync(base, { recursive: true, force: true }); git(['worktree', 'prune']); };
+/** A throwaway snapshot of HEAD in its own temp folder, overlaid with one stack layer's changed, new and deleted paths from the working tree (those in its scope, a rename's old path as a deletion). Touches no queue state. */
+const layerSnapshot = (l) => {
+  const base = mkdtempSync(join(tmpdir(), `affine-snap-${l.id}-`)), at = join(base, 'tree');
+  try { snapshotAt(at); } catch (error) { rmSync(base, { recursive: true, force: true }); throw error; }
+  const carried = [];
+  for (const e of status()) {
+    if (GENERATED.some((g) => g.test(e.path))) continue;
+    if (!inScope(e.path, l.files) && !(e.orig && inScope(e.orig, l.files))) continue;
+    for (const path of [e.path, e.orig].filter(Boolean)) {
+      const from = join(root, path), to = join(at, path);
+      if (existsSync(from)) { mkdirSync(dirname(to), { recursive: true }); cpSync(from, to); carried.push(path); } else { rmSync(to, { force: true, recursive: true }); carried.push(`${path} (deleted)`); }
+    }
+  }
+  return { base, at, carried };
+};
 
 if (cmd === 'add') {
   const [title] = words(); const files = list(flag('files'));
@@ -74,32 +132,81 @@ if (cmd === 'add') {
   l.state = 'active'; l.base = git(['rev-parse', '--short', 'HEAD']).stdout.trim(); l.started = now(); l.before = changed().filter((path) => !under(path, 'docs/loops/stack')); write(q); log(l, `started at ${l.base}`);
   console.log(`${l.id} active; it may touch ${l.files.join(', ')}`);
 } else if (cmd === 'done') {
-  const q = read(); const l = find(q, rest[0]);
-  if (l.state !== 'active') die(`${l.id} is ${l.state}, not active`);
-  const build = run('npm', ['run', 'build']); if (build.status) { process.stderr.write(build.stdout + build.stderr); die('the build failed'); }
-  const still = (r) => (r.stdout + r.stderr).split('\n').filter((line) => /^FAIL/.test(line)).slice(0, 12).join('\n');
-  const stat = run('node', ['scripts/check.mjs', '--static']); if (stat.status) { console.error(still(stat)); die('the static check is red'); }
-  const only = flag('only');
-  if (only) { const part = run('node', ['scripts/check.mjs', '--only', only]); if (part.status) { console.error(still(part)); die(`the tests of ${only} are red`); } }
-  const others = q.layers.filter((o) => o.state === 'active' && o.id !== l.id);
-  const mine = [], stray = [];
-  for (const path of changed()) {
-    if ((l.before ?? []).includes(path) && !inScope(path, l.files)) continue;
-    // The stack's own records (the queue, every stack layer's brief and log) go in with whichever stack layer finishes next.
-    if (GENERATED.some((g) => g.test(path))) continue; // ignored: a staged deletion is in the index already, and `git add` of an ignored path fails the whole add
-    if (under(path, 'docs/loops/stack') || inScope(path, l.files)) mine.push(path);
-    else if (others.some((o) => inScope(path, o.files))) continue;
-    else stray.push(path);
+  const ids = [...new Set(words())];
+  if (!ids.length) die('name the stack layers to finish: done <id>... [--only a,b | --only <id>:a,b]');
+  const q = read(); const layers = ids.map((id) => find(q, id));
+  const spec = onlyOf(ids);
+  // A stack layer already committed (a rerun after a crash, or one finished by hand) is skipped when several are named; one that says done and has no commit of its own in the log was never committed: it goes back to active.
+  const skipped = [], todo = [];
+  for (const l of layers) {
+    if (l.state === 'done' && committedAs(l)) { if (ids.length === 1) die(`${l.id} is done, not active`); skipped.push(l); const h = committedAs(l); if (!l.commit) { l.commit = h; write(q); } console.log(`${l.id} is already done at ${h}`); continue; }
+    if (l.state === 'done') { l.state = 'active'; console.log(`${l.id} was marked done and has no commit: finishing it`); }
+    if (l.state !== 'active') die(`${l.id} is ${l.state}, not active`);
+    todo.push(l);
   }
-  if (stray.length) die(`changed outside ${l.id}'s scope: ${stray.slice(0, 8).join(', ')}${stray.length > 8 ? ` and ${stray.length - 8} more` : ''}. Widen the scope with a new stack layer, or put them back`);
-  l.state = 'done'; l.finished = now(); l.checked = only ? `static, ${only}` : 'static'; write(q); log(l, `done: ${l.checked}`);
-  const added = git(['add', '--', ...mine]); if (added.status) { l.state = 'active'; write(q); die(`git add failed, nothing was committed: ${added.stderr.trim()}`); }
-  const commit = git(['commit', '-m', `${l.id}: ${l.title}\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>`]);
-  if (commit.status) { process.stderr.write(commit.stdout + commit.stderr); die('nothing was committed'); }
-  l.commit = git(['rev-parse', '--short', 'HEAD']).stdout.trim(); write(q);
-  git(['add', '--', 'docs/loops/stack/queue.json']); git(['commit', '--amend', '--no-edit']);
-  l.commit = git(['rev-parse', '--short', 'HEAD']).stdout.trim();
-  console.log(`${l.id} done at ${l.commit}: ${mine.length} files, ${l.checked}; not yet in a green batch`);
+  if (!todo.length) process.exit(0);
+  for (const a of todo) for (const b of todo) if (a.id < b.id && overlap(a.files, b.files)) die(`${a.id} and ${b.id} have scopes that overlap: finish them one at a time`);
+  const tag = todo.map((l) => l.id).join('+');
+  // A name `check --only` does not know is refused now, before the build and the static check, with the nearest valid names.
+  const union = [...spec.union];
+  const only = union.join(',');
+  if (only) { const names = run('node', ['scripts/check.mjs', '--only', only, '--names-only']); if (names.status !== 0) { process.stderr.write(names.stdout + names.stderr); die(`--only ${only} names something check does not know`); } }
+  const build = run('npm', ['run', 'build']); if (build.status !== 0) { process.stderr.write(build.stdout + build.stderr); die('the build failed'); }
+  const stat = run('node', ['scripts/check.mjs', '--static']); if (stat.status !== 0) { console.error(failing(stat, `${tag}-static`)); die('the static check is red'); }
+  if (only) { const part = run('node', ['scripts/check.mjs', '--only', only]); if (part.status !== 0) { console.error(failing(part, `${tag}-only`)); die(`the tests of ${only} are red`); } }
+  // The paths of the tree that was tested and are in no commit below: another active stack layer's, or changed before these started. Anything else outside every scope is refused.
+  const others = q.layers.filter((o) => o.state === 'active' && !todo.some((t) => t.id === o.id));
+  const present = [], stray = [];
+  for (const path of changed()) {
+    if (GENERATED.some((g) => g.test(path)) || under(path, 'docs/loops/stack')) continue; // ignored; the stack's own records are committed below
+    if (todo.some((l) => inScope(path, l.files))) continue;
+    if (todo.every((l) => (l.before ?? []).includes(path))) { present.push(`${path} (changed before ${tag} started)`); continue; }
+    const o = others.find((x) => inScope(path, x.files));
+    if (o) { present.push(`${path} (in the scope of ${o.id}, active)`); continue; }
+    stray.push(path);
+  }
+  if (stray.length) die(`changed outside ${todo.map((l) => l.id).join(', ')}'s scope: ${stray.slice(0, 8).join(', ')}${stray.length > 8 ? ` and ${stray.length - 8} more` : ''}. Widen the scope with a new stack layer, or put them back`);
+  if (present.length) console.log(`in the tested tree, in no commit below:\n${present.map((x) => `  ${x}`).join('\n')}`);
+  const queuePath = 'docs/loops/stack/queue.json';
+  const finished = [];
+  for (const [i, l] of todo.entries()) {
+    const names = [...new Set([...spec.all, ...(spec.per.get(l.id) ?? [])])].join(',');
+    // One stack layer's state at a time, so each commit's queue shows the later ones still active.
+    l.state = 'done'; l.finished = now(); l.checked = names ? `static, ${names}` : 'static'; write(q); log(l, `done: ${l.checked}`);
+    const own = `docs/loops/stack/${l.id}-${l.slug}`;
+    const mine = [], seen = new Set(), unstaged = new Set(status().filter((e) => e.y !== ' ').flatMap((e) => [e.path, e.orig ?? e.path]));
+    const take = (path) => { if (!seen.has(path)) { seen.add(path); mine.push(path); } };
+    for (const e of status()) {
+      if (GENERATED.some((g) => g.test(e.path))) { if (i === 0 && e.x === 'D') take(e.path); continue; } // a staged deletion of a generated file goes in with the first
+      const stack = under(e.path, 'docs/loops/stack');
+      if (stack ? (e.path === queuePath || under(e.path, own) || (i === 0 && !todo.some((t) => under(e.path, `docs/loops/stack/${t.id}-${t.slug}`)))) : inScope(e.path, l.files)) { take(e.path); if (e.orig) take(e.orig); }
+    }
+    const added = git(['add', '-A', '--', ...mine.filter((m) => unstaged.has(m))]); // a path staged by an earlier, interrupted run needs no add if (added.status !== 0) { l.state = 'active'; write(q); die(`git add failed for ${l.id}, nothing of it was committed${finished.length ? ` (committed: ${finished.map((f) => f.id).join(', ')}; run the same command again)` : ''}: ${added.stderr.trim()}`); }
+    // Only these paths: whatever else is staged stays staged and out of the commit.
+    const commit = git(['commit', '-m', `${l.id}: ${l.title}\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>`, '--', ...mine]);
+    if (commit.status !== 0) { process.stderr.write(commit.stdout + commit.stderr); l.state = 'active'; write(q); die(`nothing of ${l.id} was committed${finished.length ? ` (committed: ${finished.map((f) => f.id).join(', ')}; run the same command again)` : ''}`); }
+    l.commit = git(['rev-parse', '--short', 'HEAD']).stdout.trim(); write(q);
+    git(['add', '--', queuePath]); git(['commit', '--amend', '--no-edit', '--only', '--', queuePath]);
+    l.commit = git(['rev-parse', '--short', 'HEAD']).stdout.trim();
+    finished.push({ id: l.id, files: mine.length });
+    console.log(`${l.id} done at ${l.commit}: ${mine.length} files, ${l.checked}; not yet in a green batch`);
+  }
+} else if (cmd === 'snapshot' || cmd === 'test') {
+  const l = find(read(), words()[0] ?? die(`${cmd} <id>: which stack layer`));
+  const snap = layerSnapshot(l);
+  if (cmd === 'snapshot') { console.log(snap.at); console.error(`HEAD plus ${l.id}'s ${snap.carried.length} paths: ${snap.carried.join(', ') || 'none'}; remove it with: git worktree remove --force ${snap.at}`); }
+  else {
+    // The check runs in the copy and the copy is removed after, red or green; nothing is committed and the queue is not read again or written.
+    const only = flag('only'), started = Date.now(); let red = '';
+    try {
+      const sh = (args) => run('node', ['scripts/check.mjs', ...args], snap.at);
+      if (only) { const names = sh(['--only', only, '--names-only']); if (names.status !== 0) red = names.stdout + names.stderr; }
+      if (!red && (flag('static') !== null || !only)) { const r = sh(flag('static') !== null ? ['--static'] : []); if (r.status !== 0) red = failing(r, `${l.id}-test-static`); else console.log(`${(r.stdout.match(/^pass/gm) ?? []).length} passes${flag('static') !== null ? ', static' : ', the whole check'}`); }
+      if (!red && only) { const r = sh(['--only', only]); if (r.status !== 0) red = failing(r, `${l.id}-test-only`); else console.log(`${(r.stdout.match(/^pass/gm) ?? []).length} passes, --only ${only}`); }
+    } finally { dropSnapshot(snap.base); }
+    if (red) { console.error(red); die(`${l.id} alone is red (${Math.round((Date.now() - started) / 1000)} s)`); }
+    console.log(`${l.id} alone is green: ${snap.carried.length} paths carried over, ${Math.round((Date.now() - started) / 1000)} s; nothing was committed`);
+  }
 } else if (cmd === 'redo' || cmd === 'drop') {
   const q = read(); const l = find(q, rest[0]); const why = rest[1] ?? die('say why');
   l.state = cmd === 'redo' ? 'queued' : 'dropped'; l.note = why; write(q); log(l, `${cmd}: ${why}`); console.log(`${l.id} ${l.state}`);
@@ -113,14 +220,12 @@ if (cmd === 'add') {
 } else if (cmd === 'batch') {
   const q = read(); const head = git(['rev-parse', '--short', 'HEAD']).stdout.trim();
   const at = join(root, '.claude/worktrees', 'batch');
-  if (existsSync(at)) git(['worktree', 'remove', '--force', at]);
-  const add = git(['worktree', 'add', '--detach', at, 'HEAD']); if (add.status) die(add.stderr.trim());
-  try { symlinkSync(join(root, 'node_modules'), join(at, 'node_modules')); } catch { /* there already */ }
+  snapshotAt(at);
   // The snapshot has no generated file (D63): the check builds them first, and the pages it checked are the ones kept below.
   const started = Date.now(); const check = run('npm', ['run', 'check'], at); const out = check.stdout + check.stderr;
   const passes = (out.match(/^pass/gm) ?? []).length, fails = out.split('\n').filter((line) => /^FAIL/.test(line));
   const since = q.layers.filter((l) => l.state === 'done' && !l.green).map((l) => l.id);
-  if (check.status || fails.length) { git(['worktree', 'remove', '--force', at]); console.error(fails.slice(0, 20).join('\n')); die(`the batch at ${head} is red: ${fails.length} FAIL, ${passes} passes, ${Math.round((Date.now() - started) / 1000)} s. Stack layers since the last green: ${since.join(', ') || 'none'}`); }
+  if (check.status || fails.length) { git(['worktree', 'remove', '--force', at]); console.error(failing(check, head)); die(`the batch at ${head} is red: ${fails.length} FAIL, ${passes} passes, ${Math.round((Date.now() - started) / 1000)} s. Stack layers since the last green: ${since.join(', ') || 'none'}`); }
   // The check takes minutes and the queue may have moved meanwhile (a stack layer started): read it again, and mark only the stack layers that were done when the snapshot was taken.
   // The number comes from the tags as well as the counter: a write from another command that read the queue before this batch ended can roll the counter back (green-35 was first printed as green-34).
   const tagged = git(['tag', '--list', 'green-*']).stdout.split('\n').map((t) => Number(t.slice(6))).filter(Number.isFinite);
