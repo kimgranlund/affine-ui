@@ -4167,7 +4167,7 @@ if (!process.argv.includes('--static')) {
     // The suite page, or SUITE_SHARDS of them. The first shard is `page`, which the checks after the suite use; the others have a context each, are closed when the suite ends, and are watched by the stall bound one apiece.
     const shardList = partial ? [null] : shardsOf(await suiteFiles(), SUITE_SHARDS);
     const kitStart = Date.now(); let suiteMs = null, loads = 0, beat = Date.now();
-    const shardMs = [], beats = shardList.map(() => Date.now()), shardDone = shardList.map(() => false), shardPages = [page];
+    const ownBrowsers = [], shardMs = [], beats = shardList.map(() => Date.now()), shardDone = shardList.map(() => false), shardPages = [page];
     await page.exposeFunction('suiteBeat', () => { beats[0] = Date.now(); });
     page.on('load', () => { loads++; });
     const suiteOn = async (pg, query) => { await pg.goto(`${base}/kit/test/${query}`, { timeout: 0 }); const h = await pg.waitForFunction(() => window.results, null, { timeout: 0 }); return h.jsonValue(); };
@@ -4178,7 +4178,10 @@ if (!process.argv.includes('--static')) {
       const runs = shardList.map(async (files, i) => {
         let pg = page;
         if (i > 0) {
-          const ctx = await browser.newContext();
+          // A browser of its own, not a context of the first: pages of one Firefox share a mouse-drag session, and a drag in one loses another's (seen in two of three full runs).
+          const own = await engines[name].launch();
+          ownBrowsers.push(own);
+          const ctx = await own.newContext();
           const asked = [];
           await routeOffline(ctx, asked, () => {});
           pg = await ctx.newPage();
@@ -4203,6 +4206,7 @@ if (!process.argv.includes('--static')) {
         for (const t of await pg.evaluate((list) => list.filter((t) => customElements.get(t)), tags).catch(() => [])) shardTags.add(t);
         await pg.context().close().catch(() => {});
       }
+      for (const b of ownBrowsers) await b.close().catch(() => {});
     }
     if (results && process.env.SUITE_TIMES) { const by = {}; for (const r of results) { const k = r.name.split(/[:,]/)[0]; by[k] = (by[k] ?? 0) + (r.ms ?? 0); } console.log(`time  ${name}: slowest groups: ${Object.entries(by).sort((x, y) => y[1] - x[1]).slice(0, 14).map(([k, v]) => `${k} ${(v / 1000).toFixed(1)}s`).join(', ')}`); console.log(`time  ${name}: slowest tests: ${[...results].sort((x, y) => (y.ms ?? 0) - (x.ms ?? 0)).slice(0, 12).map((r) => `${r.name.slice(0, 60)} ${r.ms}ms`).join(' | ')}`); }
     if (!results) check(false, `${name}: kit suite finished`, errors.join(' | '));
@@ -4666,6 +4670,7 @@ if (!process.argv.includes('--static')) {
     if (kitEnd?.error) {
       abandoned = true;
       report(false, `${name}: kit suite failed: ${first(kitEnd.error)}`, `a call on the suite page /kit/test/ threw before the suite and its checks finished. The ${name} browser was closed and the other engines ran. ${errors.join(' | ')}`);
+      for (const b of ownBrowsers) await closeBrowser(b);
       await closeBrowser(browser);
       return;
     }
@@ -4678,6 +4683,7 @@ if (!process.argv.includes('--static')) {
         : at?.running ? `The suite page had not finished: ${at.ran} tests were done and "${at.running}" was running.` : 'The suite page had not finished and did not answer when asked which test was running.';
       const loaded = loads > 1 ? ` The page loaded ${loads} times: a test navigated it (a form that was submitted, for instance), and the suite started over.` : '';
       report(false, `${name}: kit suite timed out: ${why}`, `the suite page /kit/test/ stopped: a test or a component hangs, usually a loop that never ends or a wait that is never met (a slow suite does not trip this: the bound is ${SUITE_STALL_MS / 1000}s without a test starting, ${SUITE_BOUND_MS / 1000}s for the checks after the suite, ${SUITE_CAP_MS / 1000}s in all). ${where}${loaded} The ${name} browser was closed and the other engines ran. ${errors.join(' | ')}`);
+      for (const b of ownBrowsers) await closeBrowser(b);
       await closeBrowser(browser);
       return;
     }
