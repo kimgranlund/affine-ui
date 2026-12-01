@@ -226,9 +226,8 @@ const tone = () => {
   let bin = ''; for (const b of bytes) bin += String.fromCharCode(b);
   return `data:audio/wav;base64,${btoa(bin)}`;
 };
-/** What a page shown needs once it is in the document: a sortable heading is a Tab stop, the audio specimen has a source. @param {Element} root */
+/** What a page shown needs once it is in the document: the audio specimen has a source. @param {Element} root */
 function operable(root) {
-  for (const th of root.querySelectorAll('[data-specimen] table.table th[aria-sort]')) th.setAttribute('tabindex', '0');
   const src = root.querySelector('[data-specimen] audio.audio:not([src])') ? tone() : '';
   for (const a of root.querySelectorAll('[data-specimen] audio.audio:not([src])')) a.setAttribute('src', src);
 }
@@ -244,7 +243,7 @@ function paginate(nav, link) {
   const i = pages.indexOf(to);
   for (const [a, other] of [[prev, pages[i - 1]], [next, pages[i + 1]]]) { if (!a) continue; if (other) { a.removeAttribute('aria-disabled'); a.setAttribute('href', other.getAttribute('href') ?? '#'); } else a.setAttribute('aria-disabled', 'true'); }
 }
-/** The table's sort, by the pattern's own marks: the pressed heading's column ascending, or descending when it is ascending; every other sortable heading none. Figures sort as numbers. @param {HTMLElement} th */
+/** The table's sort, by the pattern's own marks (the heading's button is native: its Enter and Space arrive here as a click): the pressed heading's column ascending, or descending when it is ascending; every other sortable heading none. Figures sort as numbers. @param {HTMLElement} th */
 function sortBy(th) {
   const table = /** @type {HTMLTableElement} */ (th.closest('table')), column = /** @type {HTMLTableCellElement} */ (th).cellIndex, body = table.tBodies[0];
   const down = th.getAttribute('aria-sort') === 'ascending';
@@ -266,10 +265,6 @@ main.addEventListener('click', (e) => {
   const th = inSpecimen(e, 'table.table th[aria-sort]');
   if (th) { sortBy(th); return; }
   for (const [selector, say] of ACTED) { const b = inSpecimen(e, selector); if (b) { toast(say(b), { timeout: 5000 }).catch(() => {}); return; } }
-});
-main.addEventListener('keydown', (e) => {
-  const th = inSpecimen(e, 'table.table th[aria-sort]');
-  if (th && th === e.target && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); sortBy(th); }
 });
 // A form specimen validates as the browser does and, valid, shows what it would send instead of leaving the page.
 main.addEventListener('submit', (e) => {

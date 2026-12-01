@@ -2537,13 +2537,27 @@ async function siteWiring({ open, base, name, check }) {
     await page.locator('#page nav.pagination a', { hasText: '9' }).first().click({ timeout: 5000 });
     const last = await read(); if (last !== 'Previous page 1 2 9* Next page!') bad.push(`after the last page: ${last}`);
   });
-  await operate('table', 'on the table sheet a sortable heading sorts its rows and moves aria-sort by a click and by Enter', async (page, bad) => {
+  await operate('table', 'on the table sheet a sortable heading holds a button: one Tab stop each, no tabindex on the th, and a click, Enter and Space sort the rows and move aria-sort with focus kept on the button', async (page, bad) => {
     const read = () => page.evaluate(() => `${[...document.querySelector('#page table.table').querySelectorAll('th')].map((t) => t.getAttribute('aria-sort')).join(',')} ${[...document.querySelector('#page table.table tbody').rows].map((r) => r.cells[0].textContent).join(',')}`);
     const start = await read(); if (start !== 'ascending,none,descending size,density') bad.push(`at first: ${start}`);
-    await page.locator('#page table.table th').nth(1).click({ timeout: 5000 });
+    const shape = await page.evaluate(() => [...document.querySelector('#page table.table thead').querySelectorAll('th')].map((t) => `${t.hasAttribute('tabindex') ? 'tabindex ' : ''}${[...t.children].map((c) => c.localName).join('+') || 'no child'}`).join(','));
+    if (shape !== 'button,button,button') bad.push(`the headings hold ${shape}, expected a button each and no tabindex on a th`);
+    const names = await page.evaluate(() => [...document.querySelector('#page table.table thead').querySelectorAll('th')].map((t) => t.textContent.trim()).join(','));
+    if (names !== 'Name,Status,Default') bad.push(`the headings' names are ${names}`);
+    await page.locator('#page table.table th button').nth(1).click({ timeout: 5000 });
     const status = await read(); if (!status.startsWith('none,ascending,none')) bad.push(`after a click on Status: ${status}`);
-    await page.locator('#page table.table th').nth(2).focus(); await page.keyboard.press('Enter');
+    // from the first heading's button, Tab visits each other button once and leaves the table (no stop on a th or its caret)
+    const tab = name === 'webkit' ? 'Alt+Tab' : 'Tab'; // Safari's default: plain Tab skips buttons
+    const where = () => page.evaluate(() => (document.activeElement?.closest('thead') ? `${document.activeElement.textContent}@${[...document.querySelectorAll('#page table.table')].indexOf(document.activeElement.closest('table'))}` : `outside ${document.activeElement?.localName}`));
+    await page.locator('#page table.table th button').nth(0).focus();
+    const stops = [await where()]; for (let i = 0; i < 3; i++) { await page.keyboard.press(tab); stops.push(await where()); }
+    if (stops.slice(0, 3).join(',') !== 'Name@0,Status@0,Default@0' || stops[3].endsWith('@0')) bad.push(`Tab from Name visited ${stops.join(', ')}, expected Name, Status, Default of the first table and then out of it (@n is the table's place on the page)`);
+    await page.locator('#page table.table th button').nth(2).focus(); await page.keyboard.press('Enter');
     const figure = await read(); if (figure !== 'none,none,ascending density,size') bad.push(`after Enter on Default (figures as numbers): ${figure}`);
+    await page.keyboard.press('Space');
+    const again = await read(); if (again !== 'none,none,descending size,density') bad.push(`after Space on Default: ${again}`);
+    const kept = await page.evaluate(() => document.activeElement?.closest('thead') ? document.activeElement.textContent : document.activeElement?.localName);
+    if (kept !== 'Default') bad.push(`focus after the sort is on ${kept}, expected the Default button`);
   });
   await operate('empty', "on the empty sheet the action answers with a toast", async (page, bad, toasts) => {
     await page.locator('#page .empty ui-button').first().click({ timeout: 5000 }); await settle(page);

@@ -24,7 +24,7 @@
 //   neither kit elements nor interactive), count, within, context (not reported where `within` already is), native-control (a native input, select, textarea or button inside a kit
 //   element that is not layout-only; not where `accepts` or `nested-interactive` already is), nested-interactive (interactive content in a native <a> or <button>, at any depth through
 //   elements that are not kit elements), created-part (upgraded mode only: a data-created element whose part its kit parent does not declare by "element"), and the named rules
-//   in RULES, applied to the tags and patterns whose manifest lists them (head-holds-title: a heading or description part directly in the surface, not in its head part; needs-alt: no alt attribute, alt="" being decorative, in a fragment too). Of those, nests-small-controls and icon-only-needs-name look through the same wrappers; needs-text takes aria-label as
+//   in RULES, applied to the tags and patterns whose manifest lists them (head-holds-title: a heading or description part directly in the surface, not in its head part; needs-alt: no alt attribute, alt="" being decorative, in a fragment too; sortable-heading-holds-button: a th with aria-sort holds one native button and nothing else). Of those, nests-small-controls and icon-only-needs-name look through the same wrappers; needs-text takes aria-label as
 //   the name of any tag but one of kind option (ui-option, ui-radio: their text alone); field-needs-label applies to a field that holds a control.
 //   Advice (does not fail): parse (above), content that is not interactive and not accepted (`accepts`), a broken `order`, a data-part under an element that is not a kit element
 //   (`stray-part`; not for a part inside a part of a kit element that declares both, as the card's head holds its description, nor for a layer's part),
@@ -78,7 +78,7 @@ const FORM_GLOBAL = new Set(['form']);
 // Native interactive elements that may not hold interactive content (a label may hold its control; details holds anything).
 const NATIVE_HOLDERS = new Set(['a', 'button']);
 /** The rules a manifest may list by id. */
-export const RULES = ['icon-only-needs-name', 'needs-name', 'needs-text', 'field-needs-label', 'field-one-control', 'nests-small-controls', 'join-needs-joinable', 'head-holds-title', 'option-label-in-part', 'needs-alt'];
+export const RULES = ['icon-only-needs-name', 'needs-name', 'needs-text', 'field-needs-label', 'field-one-control', 'nests-small-controls', 'join-needs-joinable', 'head-holds-title', 'option-label-in-part', 'needs-alt', 'sortable-heading-holds-button'];
 /** The rules of RULES that give advice and never an error (L-077): a counter-example of one draws that advice alone, and no error. */
 export const ADVICE_RULES = ['option-label-in-part'];
 /** The errors every markup is checked for; a manifest's rule may not take one of these ids, a counter-example may break one. */
@@ -430,6 +430,14 @@ export function validate(markup, catalog, { fragment = false, upgraded = false }
     },
     // An image says what it shows in alt, or is marked decorative by alt="" (written, so present): an absent alt is an error, in a fragment too. One hidden from the accessibility tree is read by nobody.
     'needs-alt': (n) => { if (!has(n, 'alt') && attr(n, 'aria-hidden')?.trim() !== 'true') mark('needs-alt', n, `${n.tag} has no alt: write what the picture shows, or alt="" when it is decorative`); },
+    // A sortable heading is operable by a button that holds its label (the APG sortable table): the th keeps aria-sort, the button is its one Tab stop, and its text alone is the name. A caret with no button cannot be reached from the keyboard; text or a second element beside the button would join the name.
+    'sortable-heading-holds-button': (n, c, o = n.tag) => {
+      for (const x of walk(n)) {
+        if (x.tag !== 'th' || !has(x, 'aria-sort')) continue;
+        const kids = x.children.filter((k) => (k.type === 'text' ? k.text.trim() : k.type === 'element'));
+        if (!(kids.length === 1 && kids[0].type === 'element' && kids[0].tag === 'button')) mark('sortable-heading-holds-button', x, `th with aria-sort must hold one <button> and nothing else (the button's text is the heading's name): <th aria-sort="…"><button type="button">Name</button></th>`, o);
+      }
+    },
     'join-needs-joinable': (n) => { for (const x of elementsOf(n)) if (kit(x) && !kit(x).joinable) mark('join-needs-joinable', x, `${x.tag} cannot be joined: its stylesheet does not read --radius-start, so its corners stay round in ${n.tag}`, n.tag); },
     // The title and its sentence sit together in the head part (D51): a heading or a description written directly in the surface stands one gap from the next.
     'head-holds-title': (n, c, o = n.tag) => { for (const x of elementsOf(n)) if (['heading', 'description'].includes(attr(x, 'data-part'))) mark('head-holds-title', x, `data-part="${attr(x, 'data-part')}" sits directly in ${o}: put it inside its <div data-part="head">, where the heading and its description sit with no gap between them`, o); },
