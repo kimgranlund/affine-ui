@@ -671,11 +671,13 @@ const constantDefault = new Map(groups.flatMap((g) => g.constants.map((c) => [c.
 const isTokenRead = (name) => allTokens.has(name) || name === '--font-mono';
 /** What is wrong with the fallback of one token read, or null: a colour's is its note in the colour manifest, the focus ring's its default with named colours, a constant's its manifest default. */
 function fallbackProblem(v) {
-  // a rim's stops (L-118): read bare, so that with no material the rim's private name is unset and the surface has no such layer
-  if (v.fallback === null && /^--relief-[a-z]+-(solid-)?(lit|shade|blend)$/.test(v.name)) return null;
+  // a rim's stops (L-118) and a lifted part's face (L-110): read bare, so that with no material the rim's private name is unset and the surface has no such layer
+  if (v.fallback === null && /^--relief-[a-z]+-((solid-)?(lit|shade|blend)|face(-dark)?)$/.test(v.name)) return null;
   if (v.fallback === null) return `${v.text} has no fallback`;
   if (v.name.startsWith('--color-')) return v.fallback !== fallbackOf[v.name] ? `${v.name} falls back to ${v.fallback}, the colour manifest's note says ${fallbackOf[v.name]}` : null;
   if (v.name === '--focus-ring') return v.fallback !== fallbackOf[v.name] ? `--focus-ring falls back to ${v.fallback}, the colour manifest's note says ${fallbackOf[v.name]}` : null;
+  // a fill (L-110) falls back to its page's role, itself with its named colour: var(--color-over-1, white), so it draws with no token file too
+  if (FILLS.includes(v.name)) { const role = /^var\((--color-[\w-]+)\)$/.exec(squash(constantDefault.get(v.name) ?? ''))?.[1]; const want = `var(${role}, ${fallbackOf[role]})`; return v.fallback === want ? null : `${v.name} falls back to ${v.fallback}, not ${want}`; }
   // a relief role (tokens/materials, L-062) is unset on the root (`initial`): a surface's fallback behind it is the surface's own value, not the token's
   if (constantDefault.has(v.name) && !v.name.startsWith('--font-') && constantDefault.get(v.name) !== 'initial' && v.fallback !== squash(constantDefault.get(v.name))) return `${v.name} falls back to ${v.fallback}, the manifest default is ${constantDefault.get(v.name)}`;
   return null;
@@ -1329,7 +1331,13 @@ const RELIEF_SURFACES = [
       const text = stripComments(raw);
       if (!schema.RELIEFS.includes(sf.relief)) { out.push(`${sf.bg}: relief ${sf.relief} is not one of ${schema.RELIEFS.join(', ')}`); continue; }
       for (const [priv, aspect] of [[sf.bg, 'ground'], ...(sf.edge ? [[sf.edge, 'edge']] : [])]) {
-        const got = firstIn(text, priv);
+        let got = firstIn(text, priv);
+        // A lifted part that is no surface takes the rung above its host first (L-110): its up ground over --fill-up, then the relief's ground.
+        if (aspect === 'ground' && got === priv.replace(/-bg$/, '-up-bg')) {
+          const up = lineOf(text, got) ?? '';
+          if (SURFACES.some((x) => x.bg === priv) || sf.relief !== 'lifted' || !/color-mix\(in oklab, var\(--fill-up, .*\) var\(--relief-lifted-face\), transparent\), color-mix\(in oklab, var\(--fill-up, .*\) var\(--relief-lifted-face-dark\), transparent\)/.test(up)) out.push(`${sf.file}: ${got} is not a lifted part's share of its host's --fill-up, in light and in dark`);
+          got = new RegExp(`${priv}\\s*:\\s*var\\(\\s*--[\\w-]+\\s*,\\s*var\\(\\s*${got}\\s*,\\s*var\\(\\s*(--[\\w-]+)`).exec(text)?.[1] ?? null;
+        }
         if (got !== `--relief-${sf.relief}-${aspect}`) out.push(`${sf.file}: ${priv} reads ${got ?? 'nothing'} behind its public name, not --relief-${sf.relief}-${aspect}, then its own value`);
       }
       const own = [['shadow', 'box-shadow'], ...(['lifted', 'floating'].includes(sf.relief) ? [['filter', 'backdrop-filter']] : [])];
@@ -1368,6 +1376,7 @@ const RELIEF_SURFACES = [
     ['a popover that draws no shadow', swap('kit/components/popover/popover.css', ' box-shadow: var(--_popover-shadow);', ''), 'draws no box-shadow: var(--_popover-shadow)'],
     ['a dialog whose filter is not the relief\'s', swap('kit/patterns/dialog/dialog.css', 'var(--relief-floating-filter, none)', 'none'), '--_pattern-dialog-filter is var(--pattern-dialog-filter, none)'],
     ['a text box whose edge reads no relief', swap('kit/components/input/input.css', 'var(--relief-flush-edge, ', 'var(--relief-flush-x, '), '--_input-border-color reads --relief-flush-x'],
+    ['a button that stands on its own rung', swap('kit/components/button/button.css', /var\(--fill-up, var\(--color-over-1, white\)\)/g, 'var(--color-over-1, white)'), '--_button-up-bg is not a lifted part'],
     ['a card with no rim', swap('kit/components/card/card.css', 'background: var(--_card-rim,) var(--_card-bg)', 'background: var(--_card-bg)'), 'paints its ground with no rim'],
     ['a hover that drops the rim', swap('kit/components/button/button.css', ':hover { background-color: var(--_button-hover-bg)', ':hover { background: var(--_button-hover-bg)'), 'drops the rim'],
     ['a popover lit by another relief', swap('kit/components/popover/popover.css', 'var(--relief-floating-lit)', 'var(--relief-lifted-lit)'), '--_popover-rim is'],

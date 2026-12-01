@@ -24,7 +24,8 @@
     --_button-corner-shape: var(--button-corner-shape, var(--corner-style, round));
     --_button-border-width: var(--button-border-width, var(--border, 1px));
     --_button-border-color: var(--button-border-color, var(--relief-lifted-edge, var(--color-edge, lightgray)));
-    --_button-bg: var(--button-bg, var(--relief-lifted-ground, var(--color-over-1, white)));
+    --_button-up-bg: var(--button-up-bg, light-dark(color-mix(in oklab, var(--fill-up, var(--color-over-1, white)) var(--relief-lifted-face), transparent), color-mix(in oklab, var(--fill-up, var(--color-over-1, white)) var(--relief-lifted-face-dark), transparent)));
+    --_button-bg: var(--button-bg, var(--_button-up-bg, var(--relief-lifted-ground, var(--color-over-1, white))));
     --_button-fg: var(--button-fg, var(--color-ink, black));
     --_button-focus-ring: var(--button-focus-ring, var(--focus-ring, 2px solid steelblue));
     --_button-sm-min-width: var(--button-sm-min-width, var(--nested-height, calc(24em / 14)));

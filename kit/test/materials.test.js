@@ -27,7 +27,7 @@ await test('materials: under each material a lifted button, a flush text box and
     eq([none['ui-button'].shadow, none['ui-card'].shadow, none['ui-button'].filter, none['ui-card'].filter], ['none', 'none', 'none', 'none'], `${at0} with no material nothing casts and nothing is blurred`);
     eq(flat, none, `${at0} Flat paints every surface exactly as no material`);
     // Physical: lit and opaque, the grounds and edges unchanged
-    eq([phys['ui-button'].bg, phys['ui-card'].bg], [none['ui-button'].bg, none['ui-card'].bg], `${at0} Physical keeps every ground`);
+    eq([phys['ui-button'].bg, phys['ui-card'].bg], [at('color-mix(in oklab, var(--color-over-1) 100%, transparent)'), none['ui-card'].bg], `${at0} Physical keeps every ground, opaque: a button on the page is one rung over it`);
     eq([phys['ui-button'].edge, phys['ui-card'].edge], AREA ? [CLEAR, CLEAR] : [at('var(--paint-bevel-top)'), at('var(--paint-bevel-top)')], `${at0} Physical's lifted and floating border is clear under its rim, or the rim's lit tone (D90)`);
     eq([layers(phys['ui-button'].shadow).some((l) => /inset/.test(l)), layers(phys['ui-button'].shadow).length > 4], [true, true], `${at0} Physical lights a lifted button's inside and casts under it (${phys['ui-button'].shadow})`);
     eq([layers(phys['ui-input'].shadow).some((l) => /inset/.test(l)), layers(phys['ui-card'].shadow).length > 4], [true, true], `${at0} Physical sinks a flush text box into a well and casts a floating card`);
@@ -62,7 +62,7 @@ await test('materials: the nearest data-material wins, a region naming flat insi
   const st = (sel) => getComputedStyle(document.querySelector(sel));
   const ref = st('#ref > ui-button');
   eq([st('#a').boxShadow, st('#a').backgroundColor], ['none', ref.backgroundColor], 'flat inside physical: no cast, its own ground');
-  eq([st('#b').backgroundColor, st('#b').borderTopColor, st('#b').boxShadow !== 'none'], [ref.backgroundColor, AREA ? CLEAR : getComputedStyle(Object.assign(document.querySelector('#b').appendChild(document.createElement('i')), { style: 'color: var(--paint-bevel-top)' })).color, true], 'physical inside outline: its own ground, its rim for an edge (D90) and a cast');
+  eq([st('#b').backgroundColor, st('#b').borderTopColor, st('#b').boxShadow !== 'none'], [getComputedStyle(Object.assign(document.querySelector('#b').appendChild(document.createElement('i')), { style: 'color: color-mix(in oklab, var(--color-over-1) 100%, transparent)' })).color, AREA ? CLEAR : getComputedStyle(Object.assign(document.querySelector('#b').appendChild(document.createElement('i')), { style: 'color: var(--paint-bevel-top)' })).color, true], 'physical inside outline: its own ground, its rim for an edge (D90) and a cast');
   eq([st('#c').backdropFilter, st('#c').backgroundColor], ['none', 'rgba(0, 0, 0, 0)'], 'outline inside a scope inside frosted glass: no blur, no ground');
 });
 
@@ -125,4 +125,24 @@ await test('materials: a state never drops or covers the wrong part of the rim: 
     if (AREA) eq(['j1', 'j2'].map((id) => [...st(id).backgroundImage.matchAll(/([\d.]+)px\)/g)].every((x) => Number(x[1]) === 0)), [true, true], `${m}: a joined button's lit top runs to its joint (${st('j1').backgroundImage})`);
   }
   link.remove();
+});
+
+await test('materials: under a lit material a default button stands one rung above what it sits on, through its host\'s --fill-up; under Flat, Outline and no material it keeps its own rung (L-110)', async () => {
+  const button = '<ui-button>Cancel</ui-button>';
+  const hosts = `<div class="page">${button}</div><ui-card class="card"><div data-part="actions">${button}</div></ui-card><ui-card class="dialog" level="dialog"><div data-part="actions">${button}</div></ui-card><div class="own" style="--fill-up: rgb(1, 2, 3)">${button}</div><div class="scoped"><ui-card><div class="scope" style="font-size:22px">${button}</div></ui-card></div>`;
+  const UP = { page: 'var(--color-over-1)', card: 'var(--color-over-2)', dialog: 'var(--color-over-2)', own: 'rgb(1, 2, 3)', scoped: 'var(--color-over-2)' };
+  const FACE = { physical: ['100%', '100%'], 'frosted-glass': ['56%', '56%'], 'liquid-glass': ['18%', '50%'] };
+  for (const scheme of ['light', 'dark']) {
+    await mount(`<div id="w" class="scope" style="font-size:14px;color-scheme:${scheme}"><div data-m="none">${hosts}</div>${MATERIALS.map((m) => `<div data-m="${m}" data-material="${m}">${hosts}</div>`).join('')}</div>`);
+    const at = (value) => { const i = document.createElement('i'); i.style.color = value; document.getElementById('w').append(i); const c = getComputedStyle(i).color; i.remove(); return c; };
+    for (const m of ['none', ...MATERIALS]) for (const [host, rung] of Object.entries(UP)) {
+      const got = getComputedStyle(document.querySelector(`[data-m="${m}"] > .${host} ui-button`)).backgroundColor;
+      const want = FACE[m] ? at(`color-mix(in oklab, ${rung} ${FACE[m][scheme === 'dark' ? 1 : 0]}, transparent)`) : m === 'outline' ? CLEAR : at('var(--color-over-1)');
+      eq(got, want, `${scheme}, ${m}: a button in ${host}`);
+    }
+    // A primary, a quiet and a pressed button keep their own ground.
+    await mount(`<div id="w" class="scope" data-material="physical" style="font-size:14px;color-scheme:${scheme}"><ui-card level="dialog"><div data-part="actions"><ui-button id="p" variant="primary">Go</ui-button><ui-button id="q" variant="quiet">Go</ui-button><ui-button id="t" aria-pressed="true">Go</ui-button></div></ui-card></div>`);
+    const at2 = (value) => { const i = document.createElement('i'); i.style.color = value; document.getElementById('w').append(i); const c = getComputedStyle(i).color; i.remove(); return c; };
+    eq(['p', 'q', 't'].map((id) => getComputedStyle(document.getElementById(id)).backgroundColor), [at2('var(--color-accent)'), CLEAR, at2('var(--color-tint)')], `${scheme}: a primary, a quiet and a pressed button keep their own ground`);
+  }
 });

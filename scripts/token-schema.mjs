@@ -599,7 +599,7 @@ export function elevationProblems({ raw, built, casts }) {
 }
 
 /** The aspects a relief role names, in the order a manifest lists them. */
-export const RELIEF_ASPECTS = ['ground', 'edge', 'lit', 'shade', 'blend', 'solid-edge', 'solid-lit', 'solid-shade', 'solid-shadow', 'shadow', 'filter'];
+export const RELIEF_ASPECTS = ['ground', 'face', 'face-dark', 'edge', 'lit', 'shade', 'blend', 'solid-edge', 'solid-lit', 'solid-shade', 'solid-shadow', 'shadow', 'filter'];
 /**
  * Materials (L-062, D77, D80): `css` is tokens/materials/materials.css, `group` its manifest, `schema` { RELIEFS, MATERIALS } from tokens/manifest.ts.
  * Every relief role is `--relief-<relief>-<aspect>`, a relief of RELIEFS and an aspect of RELIEF_ASPECTS, `initial` on the root (unset: a surface's own value). After the `/* rules *\/` comment

@@ -50,7 +50,7 @@ export default defineComponent({
   ],
   provides: [],
   consumes: [],
-  tokens: ["--border", "--control-height", "--control-radius", "--corner-style", "--nested-height", "--nested-radius", "--text-label", "--relief-lifted-ground", "--relief-lifted-edge", "--relief-lifted-shadow", "--relief-lifted-filter", "--relief-lifted-solid-edge", "--relief-lifted-lit", "--relief-lifted-blend", "--relief-lifted-shade", "--relief-lifted-solid-lit", "--relief-lifted-solid-shade", "--relief-lifted-solid-shadow"],
+  tokens: ["--border", "--control-height", "--control-radius", "--corner-style", "--nested-height", "--nested-radius", "--text-label", "--relief-lifted-ground", "--relief-lifted-edge", "--relief-lifted-shadow", "--relief-lifted-filter", "--fill-up", "--relief-lifted-face", "--relief-lifted-face-dark", "--relief-lifted-solid-edge", "--relief-lifted-lit", "--relief-lifted-blend", "--relief-lifted-shade", "--relief-lifted-solid-lit", "--relief-lifted-solid-shade", "--relief-lifted-solid-shadow"],
   colors: ["--color-accent", "--color-accent-hover", "--color-over-1", "--color-edge", "--color-hover", "--color-ink", "--color-on-accent", "--color-press", "--color-tint"],
   properties: [
     { name: "--button-height", default: "var(--control-height, 2.375em)" },
@@ -60,7 +60,8 @@ export default defineComponent({
     { name: "--button-corner-shape", default: "var(--corner-style, round)", note: "round or squircle (D87); an engine without corner-shape draws round" },
     { name: "--button-border-width", default: "var(--border, 1px)" },
     { name: "--button-border-color", default: "var(--relief-lifted-edge, var(--color-edge, lightgray))" },
-    { name: "--button-bg", default: "var(--relief-lifted-ground, var(--color-over-1, white))" },
+    { name: "--button-up-bg", default: "light-dark(color-mix(in oklab, var(--fill-up, var(--color-over-1, white)) var(--relief-lifted-face), transparent), color-mix(in oklab, var(--fill-up, var(--color-over-1, white)) var(--relief-lifted-face-dark), transparent))", note: "Its ground under a lit material: the rung above what it sits on (the surface's --fill-up, held at the ladder's end), at the material's share; unset under Flat and Outline (L-110)." },
+    { name: "--button-bg", default: "var(--_button-up-bg, var(--relief-lifted-ground, var(--color-over-1, white)))" },
     { name: "--button-fg", default: "var(--color-ink, black)" },
     { name: "--button-focus-ring", default: "var(--focus-ring, 2px solid steelblue)" },
     { name: "--button-sm-min-width", default: "var(--nested-height, calc(24em / 14))", note: "The least width of size sm." },

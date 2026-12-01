@@ -19,8 +19,11 @@
   --paint-rim-clear-glow: light-dark(rgb(255 255 255 / 0.4), rgb(255 255 255 / 0.08));  /* liquid glass: the inner glow */
   --paint-specular-clear: light-dark(rgb(255 255 255 / 0.25), rgb(255 255 255 / 0.06));  /* liquid glass: the light falloff (halved by the user, 2026-11-30, from 0.5 and 0.12, so a solid fill under it reads less as a gradient) inside the lit top and left edges, q deep and fading over 2q: the pane's thickness catching the light (L-097) */
   --paint-specular-clear-counter: light-dark(rgb(255 255 255 / 0.125), rgb(255 255 255 / 0.025));  /* liquid glass: the weaker falloff inside the bottom and right edges, where light that crossed the pane leaves it, half the lit side's (L-097) */
-  --paint-glass-face-frosted: color-mix(in oklab, var(--color-over-2) 56%, transparent);  /* frosted glass: the face lays 56% of the over-2 rung over the blurred backdrop (Massimo) */
-  --paint-glass-face-clear: light-dark(color-mix(in oklab, var(--color-over-2) 18%, transparent), color-mix(in oklab, var(--color-over-2) 50%, transparent));  /* liquid glass: a clearer face than frosted's, 18% of the over-2 rung in light and 50% in dark, where 18% let the page's lines read through a dialog (L-062, L-067) */
+  --materials-frosted-face: 56%;  /* frosted glass: the face lays 56% of its rung over the blurred backdrop (Massimo) */
+  --materials-clear-face: 18%;  /* liquid glass: a clearer face than frosted's, 18% of its rung in the light scheme */
+  --materials-clear-face-dark: 50%;  /* liquid glass in the dark scheme: 50%, where 18% let the page's lines read through a dialog (L-062, L-067) */
+  --paint-glass-face-frosted: color-mix(in oklab, var(--color-over-2) var(--materials-frosted-face), transparent);  /* frosted glass: a surface's face, the over-2 rung at the frosted face's share over the blurred backdrop */
+  --paint-glass-face-clear: light-dark(color-mix(in oklab, var(--color-over-2) var(--materials-clear-face), transparent), color-mix(in oklab, var(--color-over-2) var(--materials-clear-face-dark), transparent));  /* liquid glass: a clearer face than frosted's, 18% of the over-2 rung in light and 50% in dark, where 18% let the page's lines read through a dialog (L-062, L-067) */
   --paint-outline-line: var(--color-muted);  /* outline: the one line every part draws, close to the text (Massimo: the muted text) */
   --materials-frosted-blur: 1.6;  /* x M: frosted glass blurs its backdrop by 1.6 M, Massimo's 8px at 14px text */
   --materials-frosted-saturate: 1.6;  /* frosted glass saturates what it blurs, so colour behind it still reads */
@@ -31,6 +34,8 @@
   --materials-clear-dispersion: 0.1;  /* the lens moves red a tenth further and blue a tenth less than green, the slight colour fringe of real glass at its rim; 0 for none (L-097) */
   --materials-rim-blend: calc(1 / 3);  /* x the surface's radius: the light and the shade of a rim blend over a third of the radius either side of the two corners they meet at, top right and bottom left, so the change stays near the corner (D90) */
   --relief-lifted-ground: initial;  /* unset: the surface's own ground */
+  --relief-lifted-face: initial;  /* unset: a part paints its own rung; how much of the rung above its host a lifted part lays down in the light scheme */
+  --relief-lifted-face-dark: initial;  /* unset: a part paints its own rung; the same in the dark scheme */
   --relief-lifted-edge: initial;  /* unset: the surface's own edge */
   --relief-lifted-lit: initial;  /* unset: no rim; the colour of the rim's top and left */
   --relief-lifted-shade: initial;  /* unset: no rim; the colour of the rim's bottom and right */
@@ -61,6 +66,8 @@
 @scope ([data-material="flat"]) to ([data-material]) {
   :scope, .scope, ui-tier {
     --relief-lifted-ground: initial;
+    --relief-lifted-face: initial;
+    --relief-lifted-face-dark: initial;
     --relief-lifted-edge: initial;
     --relief-lifted-lit: initial;
     --relief-lifted-shade: initial;
@@ -89,6 +96,8 @@
 @scope ([data-material="physical"]) to ([data-material]) {
   :scope, .scope, ui-tier {
     --relief-lifted-ground: initial;
+    --relief-lifted-face: 100%;
+    --relief-lifted-face-dark: 100%;
     --relief-lifted-edge: transparent;
     --relief-lifted-lit: var(--paint-bevel-top);
     --relief-lifted-shade: var(--paint-bevel-bottom);
@@ -118,6 +127,8 @@
 @scope ([data-material="frosted-glass"]) to ([data-material]) {
   :scope, .scope, ui-tier {
     --relief-lifted-ground: var(--paint-glass-face-frosted);
+    --relief-lifted-face: var(--materials-frosted-face);
+    --relief-lifted-face-dark: var(--materials-frosted-face);
     --relief-lifted-edge: transparent;
     --relief-lifted-lit: var(--paint-rim-frosted-top);
     --relief-lifted-shade: var(--paint-rim-frosted-bottom);
@@ -148,6 +159,8 @@
 @scope ([data-material="liquid-glass"]) to ([data-material]) {
   :scope, .scope, ui-tier {
     --relief-lifted-ground: var(--paint-glass-face-clear);
+    --relief-lifted-face: var(--materials-clear-face);
+    --relief-lifted-face-dark: var(--materials-clear-face-dark);
     --relief-lifted-edge: transparent;
     --relief-lifted-lit: var(--paint-rim-clear-top);
     --relief-lifted-shade: var(--paint-rim-clear-bottom);
@@ -177,6 +190,8 @@
 @scope ([data-material="outline"]) to ([data-material]) {
   :scope, .scope, ui-tier {
     --relief-lifted-ground: transparent;
+    --relief-lifted-face: initial;
+    --relief-lifted-face-dark: initial;
     --relief-lifted-edge: var(--paint-outline-line);
     --relief-lifted-lit: initial;
     --relief-lifted-shade: initial;
