@@ -20,5 +20,8 @@
   ui-field-group[hidden], ui-field-group > [hidden] { display: none !important; }
   ui-field-group[heading] { padding-top: var(--_field-group-rule-gap); border-top: var(--_field-group-rule-width) solid var(--_field-group-rule-color); }
   /* The title is set as a kicker: the label size, in capitals, spaced and muted, so it reads as a caption of the rule and not as a heading. */
-  ui-field-group > [data-part="heading"] { display: block; font-size: var(--_field-group-heading-font-size); line-height: var(--_field-group-heading-line-height); font-weight: var(--_field-group-heading-font-weight); letter-spacing: var(--_field-group-heading-tracking); text-transform: var(--_field-group-heading-text-transform); color: var(--_field-group-heading-fg); }
+  ui-field-group > [data-part="heading"],
+  ui-field-group[heading]:not([heading=""], :defined, :has(> [data-part="heading"]))::before { display: block; font-size: var(--_field-group-heading-font-size); line-height: var(--_field-group-heading-line-height); font-weight: var(--_field-group-heading-font-weight); letter-spacing: var(--_field-group-heading-tracking); text-transform: var(--_field-group-heading-text-transform); color: var(--_field-group-heading-fg); }
+  /* Before the script: the title is drawn from its attribute, by the part's own rule. */
+  ui-field-group[heading]:not([heading=""], :defined, :has(> [data-part="heading"]))::before { content: attr(heading); }
 }

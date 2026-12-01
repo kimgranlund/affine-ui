@@ -54,5 +54,10 @@
   ui-disclosure:state(disabled) > [data-part="summary"], ui-disclosure:state(disabled) > :is(h1, h2, h3, h4, h5, h6) > [data-part="summary"], ui-disclosure:state(disabled) > [data-part="caret"] {
     opacity: var(--_disclosure-disabled-opacity); cursor: default; }
   ui-disclosure > [data-part="panel"] { grid-row: 2; grid-column: 1; padding-inline-start: var(--_disclosure-panel-padding-inline-start); padding-block-end: var(--_disclosure-panel-padding-block-end); }
+  /* Before the script: a closed panel is not drawn where scripting is on (D91), since nothing but the script could open it; a page without scripting shows it.
+     And the caret's room, unseen, its box ending where the glyph does: the row's baseline. */
+  @media (scripting: enabled) { ui-disclosure:not(:defined, [open]) > [data-part="panel"] { display: none; } }
+  ui-disclosure:not(:defined, :has(> [data-part="caret"]))::before { content: ""; grid-row: 1; grid-column: 1; align-self: start; justify-self: start; visibility: hidden;
+    height: calc((var(--_disclosure-caret-size) + var(--_disclosure-caret-glyph-size)) / 2); margin-block-start: var(--_disclosure-caret-margin-block); }
   @media (prefers-reduced-motion: reduce) { ui-disclosure > [data-part="caret"] { transition: none; } }
 }

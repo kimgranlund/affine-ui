@@ -67,5 +67,9 @@
   ui-switch[size="lg"] > [data-part="track"] { width: var(--_switch-lg-track-width); height: var(--_switch-lg-track-height); margin-block: var(--_switch-lg-track-margin); border-radius: var(--_switch-lg-track-radius); }
   ui-switch[size="lg"] > [data-part="track"]::before { width: var(--_switch-lg-thumb-size); height: var(--_switch-lg-thumb-size); }
   ui-switch[size="lg"]:state(checked) > [data-part="track"]::before { translate: var(--_switch-lg-checked-shift) 0; }
+  /* Before the script: the room of the track it makes, nothing drawn. Its box ends where the thumb does, the rest is its margin, so the row's baseline is the same. */
+  ui-switch:not(:defined, :has(> [data-part="track"]))::before { content: ""; box-sizing: border-box; flex: none; width: var(--_switch-track-width); height: calc((var(--_switch-track-height) + var(--_switch-thumb-size)) / 2); margin-block: var(--_switch-track-margin) calc(var(--_switch-track-margin) + (var(--_switch-track-height) - var(--_switch-thumb-size)) / 2); }
+  ui-switch[size="sm"]:not(:defined, :has(> [data-part="track"]))::before { width: var(--_switch-sm-track-width); height: calc((var(--_switch-sm-track-height) + var(--_switch-sm-thumb-size)) / 2); margin-block: var(--_switch-sm-track-margin) calc(var(--_switch-sm-track-margin) + (var(--_switch-sm-track-height) - var(--_switch-sm-thumb-size)) / 2); }
+  ui-switch[size="lg"]:not(:defined, :has(> [data-part="track"]))::before { width: var(--_switch-lg-track-width); height: calc((var(--_switch-lg-track-height) + var(--_switch-lg-thumb-size)) / 2); margin-block: var(--_switch-lg-track-margin) calc(var(--_switch-lg-track-margin) + (var(--_switch-lg-track-height) - var(--_switch-lg-thumb-size)) / 2); }
   @media (prefers-reduced-motion: reduce) { ui-switch > [data-part="track"], ui-switch > [data-part="track"]::before { transition: none; } }
 }

@@ -9,6 +9,8 @@
     --_tab-panel-focus-offset: var(--tab-panel-focus-offset, 0px);
   }
   ui-tab-panel { display: block; min-width: 0; border-radius: var(--_tab-panel-radius); outline: none; }
+  /* Before its script, where scripting is on: a panel after another is not drawn (tabs.css says why, and says it for the tabs). */
+  @media (scripting: enabled) { ui-tab-panel:not(:defined) ~ ui-tab-panel:not(:defined) { display: none; } }
   ui-tab-panel[hidden] { display: none !important; }
   ui-tab-panel:focus-visible { outline: var(--_tab-panel-focus-ring); outline-offset: var(--_tab-panel-focus-offset); }
 }

@@ -88,5 +88,6 @@ export default defineComponent({
     "The row's tint and focus ring are drawn on a ::before one --tree-item-ground-inset inside the row, so they never cover the child items and the ring is whole beside a tinted neighbour; the group is indented by one --tree-item-indent per level. Under `direction: rtl` the indent and the closed caret are mirrored.",
     "In Chromium's accessibility tree an open parent's name is its own label, without its child items' text (a reviewer's probe, once); Firefox's and WebKit's trees were not read, and no test reads it.",
     "A label wider than its row stays on one line and is cut with an ellipsis; the whole label is still its text and its name.",
+    "Before the script runs, a group is drawn by the `expanded` attribute, and the toggle's room is kept.",
   ],
 });

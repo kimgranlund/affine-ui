@@ -35,6 +35,11 @@
   ui-otp { box-sizing: border-box; position: relative; display: inline-block; inline-size: max-content; block-size: max-content; contain: paint; color: var(--_otp-fg); font-family: var(--_otp-font); font-size: var(--_otp-font-size); cursor: text; vertical-align: top; }
   ui-otp[hidden] { display: none !important; }
   ui-otp > [data-part="cells"] { display: flex; gap: var(--_otp-gap); }
+  /* Before the script: the room of the slots it makes, nothing drawn: six, length's default, or as many as `length` says where an engine reads a number from an attribute. */
+  ui-otp:not(:defined, :has(> [data-part="cells"]))::before { content: ""; display: block; width: calc(6 * var(--_otp-cell-size) + 5 * var(--_otp-gap)); height: var(--_otp-cell-size); }
+  @supports (width: attr(x type(<length>))) {
+    ui-otp[length]:not(:defined, :has(> [data-part="cells"]))::before { width: calc(attr(length type(<number>), 6) * (var(--_otp-cell-size) + var(--_otp-gap)) - var(--_otp-gap)); }
+  }
   ui-otp > [data-part="cells"] > [data-part="cell"] { box-sizing: border-box; flex: none; display: grid; place-items: center; width: var(--_otp-cell-size); height: var(--_otp-cell-size);
     border: var(--_otp-border-width) solid var(--_otp-border-color); border-radius: var(--_otp-radius); background: var(--_otp-bg); box-shadow: var(--_otp-shadow); }
   ui-otp > [data-part="cells"] > [data-part="cell"][data-placeholder]::before { content: attr(data-placeholder) / ""; color: var(--_otp-placeholder-fg); }

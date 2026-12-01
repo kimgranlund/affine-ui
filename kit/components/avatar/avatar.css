@@ -24,5 +24,7 @@
   /* Unseen, not undrawn: an image with no box is never fetched when it is loading="lazy". */
   ui-avatar:state(fallback) > [data-part="image"] { opacity: 0; }
   ui-avatar:not(:state(fallback)) > [data-part="fallback"] { display: none; }
+  /* Before the script: an avatar with no image shows its fallback, as it will. */
+  ui-avatar:not(:defined, :has(> [data-part="image"])) > [data-part="fallback"] { display: inline; }
   ui-avatar[hidden], ui-avatar > [data-part][hidden] { display: none !important; }
 }

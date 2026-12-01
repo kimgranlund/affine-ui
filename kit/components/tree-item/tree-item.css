@@ -32,9 +32,12 @@
   ui-tree-item[hidden] { display: none !important; }
   ui-tree-item::before { content: ""; position: absolute; z-index: -1; inset-inline: var(--_tree-item-ground-inset); top: var(--_tree-item-ground-inset);
     height: calc(var(--_tree-item-min-height) - 2 * var(--_tree-item-ground-inset)); border-radius: calc(var(--_tree-item-radius) - var(--_tree-item-ground-inset)); }
-  ui-tree-item > [data-part="toggle"] { box-sizing: border-box; display: inline-flex; vertical-align: top; align-items: center; justify-content: center;
+  ui-tree-item > [data-part="toggle"],
+  ui-tree-item:not(:defined, :has(> [data-part="toggle"]))::before { box-sizing: border-box; display: inline-flex; vertical-align: top; align-items: center; justify-content: center;
     width: var(--_tree-item-toggle-size); height: var(--_tree-item-toggle-size); margin-block: var(--_tree-item-toggle-margin);
     margin-inline: 0 calc(var(--_tree-item-label-start) - var(--_tree-item-toggle-margin) - var(--_tree-item-toggle-size)); color: var(--_tree-item-caret-color); }
+  /* Before the script: the ground's box stands for the toggle the script makes, at its place and size, unseen; and a group is drawn by the `expanded` attribute. */
+  ui-tree-item:not(:defined, :has(> [data-part="toggle"]))::before { position: static; visibility: hidden; }
   ui-tree-item > [data-part="toggle"]::before { content: ""; width: var(--_tree-item-caret-size); height: var(--_tree-item-caret-size);
     background: currentColor; clip-path: polygon(37.5% 25%, 68.75% 50%, 37.5% 75%); }
   ui-tree-item:not(:has(> [data-part="group"])) > [data-part="toggle"]::before { visibility: hidden; }
@@ -42,6 +45,7 @@
   ui-tree-item:state(expanded) > [data-part="toggle"]::before { transform: rotate(var(--_tree-item-expanded-caret-rotate)); }
   ui-tree-item > [data-part="group"] { display: block; margin-inline-start: calc(var(--_tree-item-indent) - var(--_tree-item-toggle-margin)); }
   ui-tree-item > [data-part="group"][hidden], ui-tree-item:not(:state(expanded)) > [data-part="group"] { display: none; }
+  ui-tree-item[expanded]:not(:defined) > [data-part="group"]:not([hidden]) { display: block; }
   /* The row under the pointer, where one can hover, and while held: the scale's hover and press steps on its ground, never a parent's row while a child is under the
      pointer. A selected row keeps its tint, a disabled one draws neither. */
   @media (hover: hover) { ui-tree-item:not(:state(selected), :state(disabled), :has(ui-tree-item:hover)):hover::before { background: var(--_tree-item-hover-bg); } }

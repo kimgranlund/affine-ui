@@ -52,6 +52,8 @@
   ui-carousel > [data-part="picker"] > [role="tab"]::before { content: ""; width: var(--_carousel-dot-size); height: var(--_carousel-dot-size); border-radius: var(--_carousel-dot-radius); background: var(--_carousel-dot-bg); }
   ui-carousel > [data-part="picker"] > [role="tab"][aria-selected="true"]::before { background: var(--_carousel-selected-dot-bg); }
   ui-carousel > [data-part="picker"] > [role="tab"][aria-disabled="true"] { opacity: var(--_carousel-disabled-opacity); cursor: default; }
+  /* Before the script: the room of the row of controls it makes, nothing drawn. */
+  ui-carousel:not(:defined, :has(> [data-part="picker"]))::after { content: ""; grid-row: 2; grid-column: 1 / -1; height: var(--_carousel-control-size); }
   /* Under the pointer, where one can hover, and while held: the previous or next control's ground takes the scale's hover and press steps; a dot, which rests on the
      track role (step 4, the hover step), takes the next, the press step. The selected dot keeps its accent; a disabled control or carousel draws neither. */
   @media (hover: hover) {

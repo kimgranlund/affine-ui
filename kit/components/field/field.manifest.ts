@@ -76,5 +76,6 @@ export default defineComponent({
     "The label's for: written only when the label has none, and changed only while it still holds the value the field wrote, so it follows the current control; a for the author wrote is never touched, wherever it points. A control the field gave an aria-labelledby loses it when the field names another.",
     "A field waits once per connection for each element that is not defined yet, so an element whose upgrade failed does not keep it looking again; it names the control that worked. `settled` does not wait for an element that is not defined yet.",
     "It never replaces an aria-label, aria-labelledby or aria-describedby the author wrote.",
+    "Before the script runs, its label and help are drawn from their attributes, at the size the parts take.",
   ],
 });

@@ -72,5 +72,6 @@ export default defineComponent({
     "It is the dialog's box only: no focus trap, no backdrop.",
     "A column with one gap (D51): every drawn child is one gap from the next, and what is not drawn (hidden, a popover, a dialog) takes none. Its direct children's own block margins are zero; a display: contents wrapper's children keep theirs (a p's from the browser adds to the gap).",
     "It never moves a child the author wrote: a description written directly in the card stays there, one gap under the heading; the validator refuses it (head-holds-title).",
+    "Before the script runs, its heading is drawn from its attribute, at the size the part takes; in a head the author wrote, one blank line is kept.",
   ],
 });

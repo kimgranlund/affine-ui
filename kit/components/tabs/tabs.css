@@ -14,6 +14,9 @@
     --_tabs-list-ring-room: var(--tabs-list-ring-room, 2px);
   }
   ui-tabs { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--_tabs-gap); min-width: 0; }
+  /* Before the script: of its panels the first is drawn, the rest are not, where scripting is on (D91); a page without scripting shows them all. tab-panel.css says
+     the same for a panel not yet defined under tabs that are, so no order of the two define files draws a second one. */
+  @media (scripting: enabled) { ui-tabs:not(:defined) > ui-tab-panel ~ ui-tab-panel { display: none; } }
   ui-tabs[hidden], ui-tabs > [data-part="list"][hidden] { display: none !important; }
   ui-tabs > [data-part="list"] {
     display: flex; gap: var(--_tabs-list-gap); min-width: 0; overflow-x: auto; overflow-y: hidden;
