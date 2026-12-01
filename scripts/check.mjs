@@ -6,7 +6,7 @@
 //                                   `pages` adds the demo pages and the jig. Its last line says it was partial; it is never the gate.
 import { readFile, readdir, mkdtemp, realpath } from 'node:fs/promises';
 import { rmSync, existsSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { tmpdir, cpus } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { join, posix } from 'node:path';
 import { isDeepStrictEqual, inspect } from 'node:util';
@@ -4008,6 +4008,23 @@ async function dragAlong(page, selector, from, to) {
 // The kit part's bounds catch a hang, not a slow suite: the suite grows with every component. The page is stalled when no test starts for SUITE_STALL_MS (the slowest test takes about 4s);
 // the checks that follow the suite on that page have SUITE_BOUND_MS; and the whole part has SUITE_CAP_MS, for a page that keeps starting tests and never ends (a test that reloads it).
 const SUITE_BOUND_MS = 60000, SUITE_STALL_MS = 20000, SUITE_CAP_MS = 300000;
+// The kit suite runs in SUITE_SHARDS pages per engine, each its own context, each a contiguous run of kit/test/suite.js's FILES (`?only=`), so the merged results are in the unsplit order. The default is a third of the cores
+// (the three engines run at once), 1 to 3; SUITE_SHARDS=1 runs the one page of before. A --only run is never split.
+const SUITE_SHARDS = Math.max(1, Math.min(8, Number(process.env.SUITE_SHARDS) || Math.min(3, Math.floor(cpus().length / 3))));
+const suiteFiles = async () => { const text = await read('kit/test/suite.js'); return [...text.slice(text.indexOf('export const FILES = ['), text.indexOf('];', text.indexOf('export const FILES = [')) ).matchAll(/'([^']+)'/g)].map((m) => m[1]); };
+/** Seconds the slow test files take (Chromium, on a loaded machine), measured with a stopwatch round each `import` in kit/test/suite.js; the rest of the 100 files average 0.4. The split is only as even as these are: a stale figure costs time, never a result. */
+const FILE_SECONDS = { carousel: 18, 'hover-card': 11, tooltip: 9, beforechange: 8, select: 8, 'block-index': 5, 'hover-press': 5, 'block-command': 4, listbox: 4, 'date-picker': 4, combobox: 4, menu: 3, button: 3, popover: 3 };
+/** `files` in `n` contiguous runs of near equal cost: concatenating the runs' results gives the one page's order. Each cut falls after the file whose running cost is nearest its share of the total. */
+const shardsOf = (files, n) => {
+  const sums = []; files.reduce((run, f) => { sums.push(run + (FILE_SECONDS[f] ?? 0.4)); return sums.at(-1); }, 0);
+  const cuts = [];
+  for (let k = 1; k < Math.min(n, files.length); k++) {
+    const lo = (cuts.at(-1) ?? -1) + 1, hi = files.length - 1 - (Math.min(n, files.length) - k); // the last file of run k: one past the last cut at least, and room for the runs after it
+    let best = lo; for (let j = lo; j <= hi; j++) if (Math.abs(sums[j] - sums.at(-1) * k / n) < Math.abs(sums[best] - sums.at(-1) * k / n)) best = j;
+    cuts.push(best);
+  }
+  return [...cuts, files.length - 1].map((end, i) => files.slice(i ? cuts[i - 1] + 1 : 0, end + 1));
+};
 /** The longest the demo and the jig may take together on one engine, in ms. */
 const PAGES_BOUND_MS = 180000;
 const first = (e) => String(e?.message ?? e).split('\n')[0];
@@ -4045,6 +4062,13 @@ const REACH_BOUND_MS = 20000;
 /** What a reach case sets on a name, chosen by the name's suffix, first match wins. A radius takes 7px, not 3px: the nested radius is 3px at every size, so 3px would change nothing. */
 const sentinel = (n) => (/-radius$/.test(n) ? '7px' : /-corner-shape$/.test(n) ? 'bevel' : /-focus-ring$/.test(n) ? '3px dotted rgb(1, 2, 3)' : /-(bg|fg|color|fill)$/.test(n) ? 'rgb(1, 2, 3)' : /-opacity$/.test(n) ? '0.5' : /-font-weight$/.test(n) ? '900' : /-text-transform$/.test(n) ? 'lowercase' : /-duration$/.test(n) ? '0.5s' : /-easing$/.test(n) ? 'linear' : /-font$/.test(n) ? 'serif' : /-shadow$/.test(n) ? '0px 0px 0px 3px rgb(1, 2, 3)' : /-filter$/.test(n) ? 'blur(3px)' : '3px');
 /** Closes a browser in at most 10s. A close that does not return is left behind: the check ends with process.exit, and Playwright ends the browsers it launched then. */
+/** The routes every context of the check shares: Google Fonts' stylesheet is answered empty and noted (tokens/fonts.css), its font files refused, and the icon CDN answered with one glyph, so the check stays off the network. */
+const routeOffline = async (context, fontsAsked, iconAsked) => {
+  await context.route(/^(?:[a-z][a-z0-9+.-]*:)?\/\/fonts\.googleapis\.com\//i, (r) => { fontsAsked.push(r.request().url()); return r.fulfill({ contentType: 'text/css', body: '' }); });
+  await context.route(/^(?:[a-z][a-z0-9+.-]*:)?\/\/fonts\.gstatic\.com\//i, (r) => r.abort());
+  // ui-icon loads icons from a CDN at run time. The check stays off the network: it answers each such request itself and notes what was asked.
+  await context.route(/^https:\/\/cdn\.jsdelivr\.net\//, (r) => { iconAsked(r.request().url()); return r.fulfill({ contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*' }, body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><path d="M0,0H256V256H0Z"/></svg>' }); });
+};
 const closeBrowser = async (browser) => {
   let timer;
   await Promise.race([browser.close().catch(() => {}), new Promise((r) => { timer = setTimeout(r, 10000); })]);
@@ -4121,13 +4145,9 @@ if (!process.argv.includes('--static')) {
     try { browser = await engines[name].launch(); } catch { console.log(`skip  ${name} (not installed)`); return; }
     ran++;
     const context = await browser.newContext();
-    // Google Fonts: the stylesheet request is answered empty and noted (tokens/fonts.css), the font files are refused.
     const fontsAsked = [];
-    await context.route(/^(?:[a-z][a-z0-9+.-]*:)?\/\/fonts\.googleapis\.com\//i, (r) => { fontsAsked.push(r.request().url()); return r.fulfill({ contentType: 'text/css', body: '' }); });
-    await context.route(/^(?:[a-z][a-z0-9+.-]*:)?\/\/fonts\.gstatic\.com\//i, (r) => r.abort());
-    // ui-icon loads icons from a CDN at run time. The check stays off the network: it answers each such request itself and notes what was asked.
     let iconsAsked = [];
-    await context.route(/^https:\/\/cdn\.jsdelivr\.net\//, (r) => { iconsAsked.push(r.request().url()); return r.fulfill({ contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*' }, body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><path d="M0,0H256V256H0Z"/></svg>' }); });
+    await routeOffline(context, fontsAsked, (u) => iconsAsked.push(u));
 
     // the kit's own suite
     let page = await context.newPage();
@@ -4140,18 +4160,52 @@ if (!process.argv.includes('--static')) {
     // The suite has a hard bound (SUITE_BOUND_MS, scripts/CLAUDE.md). A page that hangs never answers Playwright, so the bound is a timer on this side: when it fires the engine fails, its browser is closed and the next engine runs.
     // Everything on the suite page (goto, the wait, every evaluate) is inside kitPart, which is raced against the bound below. goto has no timeout of its own: a page that hangs before load must be reported as a timeout, not as a finished suite.
     // For the timeout's message and the `time` line: when the suite page finished, and how often it loaded (a second load is a test that navigated it, a form submit for instance, and the suite then starts over).
+    // The suite page, or SUITE_SHARDS of them. The first shard is `page`, which the checks after the suite use; the others have a context each, are closed when the suite ends, and are watched by the stall bound one apiece.
+    const shardList = partial ? [null] : shardsOf(await suiteFiles(), SUITE_SHARDS);
     const kitStart = Date.now(); let suiteMs = null, loads = 0, beat = Date.now();
-    await page.exposeFunction('suiteBeat', () => { beat = Date.now(); });
+    const shardMs = [], beats = shardList.map(() => Date.now()), shardDone = shardList.map(() => false), shardPages = [page];
+    await page.exposeFunction('suiteBeat', () => { beats[0] = Date.now(); });
     page.on('load', () => { loads++; });
+    const suiteOn = async (pg, query) => { await pg.goto(`${base}/kit/test/${query}`, { timeout: 0 }); const h = await pg.waitForFunction(() => window.results, null, { timeout: 0 }); return h.jsonValue(); };
+    const shardTags = new Set(); // the tags a later shard defined, which the first page imports before its manifests are read against the live classes
     const kitPart = (async () => {
-    const results = await (async () => { await page.goto(`${base}/kit/test/${partial ? `?only=${onlyFiles.join(',')}` : ''}`, { timeout: 0 }); const h = await page.waitForFunction(() => window.results, null, { timeout: 0 }); return h.jsonValue(); })().catch(() => null);
+    const results = await (async () => {
+      if (shardList.length === 1) return suiteOn(page, partial ? `?only=${onlyFiles.join(',')}` : '').finally(() => { shardDone[0] = true; });
+      const runs = shardList.map(async (files, i) => {
+        let pg = page;
+        if (i > 0) {
+          const ctx = await browser.newContext();
+          const asked = [];
+          await routeOffline(ctx, asked, () => {});
+          pg = await ctx.newPage();
+          shardPages[i] = pg;
+          pg.on('pageerror', (e) => errors.push(e.message));
+          await pg.exposeFunction('fontsAsked', () => asked.slice());
+          await exposeDrive(pg);
+          await pg.exposeFunction('suiteBeat', () => { beats[i] = Date.now(); });
+        }
+        try { return await suiteOn(pg, `?only=${files.join(',')}`); } finally { shardDone[i] = true; shardMs[i] = Date.now() - kitStart; }
+      });
+      const parts = await Promise.all(runs.map((r) => r.catch(() => null)));
+      // The runs together must be every file the suite page lists: a FILES entry the reader above did not see would run nowhere, and no line would say so.
+      const listed = await page.evaluate(() => window.suiteFiles).catch(() => null);
+      if (listed && JSON.stringify(listed) !== JSON.stringify(shardList.flat())) { errors.push(`the suite was split by scripts/check.mjs over ${shardList.flat().length} files, kit/test/suite.js lists ${listed.length}: its FILES list is read as single-quoted names only (${listed.filter((f) => !shardList.flat().includes(f)).join(', ') || 'none missing'})`); return null; }
+      return parts.some((r) => !r) ? null : parts.flat();
+    })().catch(() => null);
     suiteMs = Date.now() - kitStart; beat = Date.now();
+    if (shardList.length > 1) {
+      const tags = layerEls.filter((e) => e.layer === 'components' && named(e)).map((e) => e.tag);
+      for (const pg of shardPages.slice(1)) {
+        for (const t of await pg.evaluate((list) => list.filter((t) => customElements.get(t)), tags).catch(() => [])) shardTags.add(t);
+        await pg.context().close().catch(() => {});
+      }
+    }
     if (results && process.env.SUITE_TIMES) { const by = {}; for (const r of results) { const k = r.name.split(/[:,]/)[0]; by[k] = (by[k] ?? 0) + (r.ms ?? 0); } console.log(`time  ${name}: slowest groups: ${Object.entries(by).sort((x, y) => y[1] - x[1]).slice(0, 14).map(([k, v]) => `${k} ${(v / 1000).toFixed(1)}s`).join(', ')}`); console.log(`time  ${name}: slowest tests: ${[...results].sort((x, y) => (y.ms ?? 0) - (x.ms ?? 0)).slice(0, 12).map((r) => `${r.name.slice(0, 60)} ${r.ms}ms`).join(' | ')}`); }
     if (!results) check(false, `${name}: kit suite finished`, errors.join(' | '));
     else for (const r of results) check(r.ok, `${name}: ${r.name}`, r.error);
 
     // every manifest against its live class: components, private components, blocks and shells. The suite defines the components; the other layers' define files are imported here.
-    const extra = layerEls.filter((e) => e.layer !== 'components' && named(e)).map((e) => `/${e.define}`);
+    const extra = layerEls.filter((e) => (e.layer !== 'components' && named(e)) || (e.layer === 'components' && shardTags.has(e.tag))).map((e) => `/${e.define}`);
     const importFailed = await page.evaluate(async (urls) => { const bad = []; for (const u of urls) await import(u).catch((e) => bad.push(`${u}: ${e.message}`)); return bad; }, extra);
     if (importFailed.length) check(false, `${name}: the define files of the layers above components import on the suite page`, importFailed.join(' | '));
     const live = await page.evaluate((list) => list.map((c) => {
@@ -4598,7 +4652,7 @@ if (!process.argv.includes('--static')) {
     let why = '';
     const kitEnd = await new Promise((done) => {
       const timer = setInterval(() => {
-        const quiet = Date.now() - beat;
+        const quiet = Date.now() - (suiteMs === null ? Math.min(...beats.filter((_, i) => !shardDone[i])) : beat);
         why = suiteMs === null && quiet > SUITE_STALL_MS ? `no test started for ${SUITE_STALL_MS / 1000}s` : suiteMs !== null && quiet > SUITE_BOUND_MS ? `the checks after the suite took more than ${SUITE_BOUND_MS / 1000}s` : Date.now() - kitStart > SUITE_CAP_MS ? `the whole part took more than ${SUITE_CAP_MS / 1000}s` : '';
         if (why) { clearInterval(timer); done(TIMED_OUT); }
       }, 250);
@@ -4614,7 +4668,8 @@ if (!process.argv.includes('--static')) {
     if (kitEnd === TIMED_OUT) {
       abandoned = true;
       // Where it stopped. The page may not answer, so the question has a bound of its own.
-      const at = suiteMs !== null ? null : await Promise.race([page.evaluate(() => ({ running: window.running, ran: window.ran })).catch(() => null), new Promise((r) => setTimeout(() => r(null), 2000))]);
+      const stalled = shardPages[beats.reduce((m, b, i) => (!shardDone[i] && (m < 0 || b < beats[m]) ? i : m), -1)] ?? page; // the page whose last test started longest ago
+      const at = suiteMs !== null ? null : await Promise.race([stalled.evaluate(() => ({ running: window.running, ran: window.ran })).catch(() => null), new Promise((r) => setTimeout(() => r(null), 2000))]);
       const where = suiteMs !== null ? `The suite page finished in ${(suiteMs / 1000).toFixed(1)}s; the checks that follow it on that page did not.`
         : at?.running ? `The suite page had not finished: ${at.ran} tests were done and "${at.running}" was running.` : 'The suite page had not finished and did not answer when asked which test was running.';
       const loaded = loads > 1 ? ` The page loaded ${loads} times: a test navigated it (a form that was submitted, for instance), and the suite started over.` : '';
@@ -4622,6 +4677,7 @@ if (!process.argv.includes('--static')) {
       await closeBrowser(browser);
       return;
     }
+    if (shardList.length > 1) console.log(`time  ${name}: the kit suite ran in ${shardList.length} pages, each ended after ${shardMs.map((ms) => `${(ms / 1000).toFixed(1)}s`).join(', ')}`);
     console.log(`time  ${name}: the kit suite page finished in ${(suiteMs / 1000).toFixed(1)}s and its checks ${((Date.now() - kitStart - suiteMs) / 1000).toFixed(1)}s after${loads > 1 ? `; the page loaded ${loads} times` : ''}`);
 
     // the demo and the jig, bounded together by PAGES_BOUND_MS: a call on a hung page never returns
