@@ -3359,7 +3359,7 @@
         "tokens/materials/materials.manifest.ts"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-11-30T17:15:20Z",
       "base": "2c68ced",
       "started": "2026-11-30T17:15:20Z",
@@ -3435,7 +3435,10 @@
         "prototypes/painted-borders/shots/webkit-physical-dark-14-1.png",
         "prototypes/painted-borders/shots/webkit-physical-light-14-1.png",
         "site/stories/nesting.mjs"
-      ]
+      ],
+      "finished": "2026-12-01T00:55:50Z",
+      "checked": "static, lens",
+      "commit": "d7fb493"
     },
     {
       "id": "L-110",
