@@ -25,6 +25,7 @@ import { existsSync, mkdirSync, mkdtempSync, appendFileSync, writeFileSync, read
 import { join, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
+import { OWED_FLAG, skipsIn } from './gate.mjs'; // the flag, and what a check's skip lines mean
 
 const root = process.env.STACK_ROOT || join(dirname(fileURLToPath(import.meta.url)), '..');
 const dir = join(root, 'docs/loops/stack');
@@ -32,8 +33,8 @@ const queueFile = join(dir, 'queue.json');
 // The generated paths (GENERATED in lib.mjs) are ignored; one still in the index is removed by `git rm --cached`, which stages its deletion: `done` commits that and never adds one.
 /** The co-author line of every commit this script makes. */
 const COAUTHOR = 'Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>';
-/** `done` and `test` pass --webkit-owed to check.mjs: on a locked screen (and only then) WebKit is a `skip` line saying it is owed, not a FAIL. `batch` never passes it. */
-const OWED_FLAG = '--webkit-owed', OWED_LINE = /^skip {2}webkit: WEBKIT OWED/m;
+/** `done` and `test` pass OWED_FLAG to check.mjs: on a locked screen (and only then) WebKit is a `skip` line saying it is owed, not a FAIL. `batch` never passes it. Every other skip line is a check that did not run, and is refused though the check exits 0. */
+const unrun = (out) => { const { refused } = skipsIn(out); return refused.length ? `the check did not run everything: ${refused.join(' | ')}` : null; };
 const GENERATED = [/^tokens\/tokens\.[a-z]+\.css$/, /^kit\/catalog\.(json|md)$/, /^(jig|demo|site)\/dist\//];
 const [cmd, ...rest] = process.argv.slice(2);
 const now = () => new Date().toISOString().replace(/\.\d+Z$/, 'Z');
@@ -160,7 +161,8 @@ if (cmd === 'add') {
   if (only) { const names = run('node', ['scripts/check.mjs', '--only', only, '--names-only']); if (names.status !== 0) { process.stderr.write(names.stdout + names.stderr); die(`--only ${only} names something check does not know`); } }
   const build = run('npm', ['run', 'build']); if (build.status !== 0) { process.stderr.write(build.stdout + build.stderr); die('the build failed'); }
   const stat = run('node', ['scripts/check.mjs', '--static']); if (stat.status !== 0) { console.error(failing(stat, `${tag}-static`)); die('the static check is red'); }
-  if (only) { const part = run('node', ['scripts/check.mjs', '--only', only, OWED_FLAG]); if (part.status !== 0) { console.error(failing(part, `${tag}-only`)); die(`the tests of ${only} are red`); } webkitOwed = OWED_LINE.test(part.stdout); }
+  if (unrun(stat.stdout)) die(unrun(stat.stdout));
+  if (only) { const part = run('node', ['scripts/check.mjs', '--only', only, OWED_FLAG]); if (part.status !== 0) { console.error(failing(part, `${tag}-only`)); die(`the tests of ${only} are red`); } if (unrun(part.stdout)) die(unrun(part.stdout)); webkitOwed = skipsIn(part.stdout).owed; }
   // The paths of the tree that was tested and are in no commit below: another active stack layer's, or changed before these started. Anything else outside every scope is refused.
   const others = q.layers.filter((o) => o.state === 'active' && !todo.some((t) => t.id === o.id));
   const present = [], stray = [];
@@ -188,7 +190,8 @@ if (cmd === 'add') {
       const stack = under(e.path, 'docs/loops/stack');
       if (stack ? (e.path === queuePath || under(e.path, own) || (i === 0 && !todo.some((t) => under(e.path, `docs/loops/stack/${t.id}-${t.slug}`)))) : inScope(e.path, l.files)) { take(e.path); if (e.orig) take(e.orig); }
     }
-    const added = git(['add', '-A', '--', ...mine.filter((m) => unstaged.has(m))]); // a path staged by an earlier, interrupted run needs no add if (added.status !== 0) { l.state = 'active'; write(q); die(`git add failed for ${l.id}, nothing of it was committed${finished.length ? ` (committed: ${finished.map((f) => f.id).join(', ')}; run the same command again)` : ''}: ${added.stderr.trim()}`); }
+    const added = git(['add', '-A', '--', ...mine.filter((m) => unstaged.has(m))]); // a path staged by an earlier, interrupted run needs no add
+    if (added.status !== 0) { l.state = 'active'; write(q); die(`git add failed for ${l.id}, nothing of it was committed${finished.length ? ` (committed: ${finished.map((f) => f.id).join(', ')}; run the same command again)` : ''}: ${added.stderr.trim()}`); }
     // Only these paths: whatever else is staged stays staged and out of the commit.
     const commit = git(['commit', '-m', `${l.id}: ${l.title}\n\n${COAUTHOR}`, '--', ...mine]);
     if (commit.status !== 0) { process.stderr.write(commit.stdout + commit.stderr); l.state = 'active'; write(q); die(`nothing of ${l.id} was committed${finished.length ? ` (committed: ${finished.map((f) => f.id).join(', ')}; run the same command again)` : ''}`); }
@@ -206,7 +209,7 @@ if (cmd === 'add') {
     // The check runs in the copy and the copy is removed after, red or green; nothing is committed and the queue is not read again or written.
     const only = flag('only'), started = Date.now(); let red = '', owed = false;
     try {
-      const sh = (args) => { const r = run('node', ['scripts/check.mjs', ...args, ...(args.includes('--static') || args.includes('--names-only') ? [] : [OWED_FLAG])], snap.at); if (OWED_LINE.test(r.stdout)) owed = true; return r; };
+      const sh = (args) => { const r = run('node', ['scripts/check.mjs', ...args, ...(args.includes('--static') || args.includes('--names-only') ? [] : [OWED_FLAG])], snap.at); if (skipsIn(r.stdout).owed) owed = true; return r.status === 0 && unrun(r.stdout) ? { ...r, status: 1, stdout: `${r.stdout}\nFAIL  ${unrun(r.stdout)}\n` } : r; };
       if (only) { const names = sh(['--only', only, '--names-only']); if (names.status !== 0) red = names.stdout + names.stderr; }
       if (!red && (flag('static') !== null || !only)) { const r = sh(flag('static') !== null ? ['--static'] : []); if (r.status !== 0) red = failing(r, `${l.id}-test-static`); else console.log(`${(r.stdout.match(/^pass/gm) ?? []).length} passes${flag('static') !== null ? ', static' : ', the whole check'}`); }
       if (!red && only) { const r = sh(['--only', only]); if (r.status !== 0) red = failing(r, `${l.id}-test-only`); else console.log(`${(r.stdout.match(/^pass/gm) ?? []).length} passes, --only ${only}`); }
@@ -234,6 +237,8 @@ if (cmd === 'add') {
   const started = Date.now(); const check = run('npm', ['run', 'check'], at); const out = check.stdout + check.stderr;
   const passes = (out.match(/^pass/gm) ?? []).length, fails = out.split('\n').filter((line) => /^FAIL/.test(line));
   const since = q.layers.filter((l) => l.state === 'done' && !l.green).map((l) => l.id);
+  const notRun = skipsIn(out).owed ? 'the check did not run everything: WebKit, which a batch runs' : unrun(out);
+  if (!check.status && !fails.length && notRun) { git(['worktree', 'remove', '--force', at]); die(`the batch at ${head} has no FAIL, and ${notRun}. Nothing was tagged`); }
   if (check.status || fails.length) { git(['worktree', 'remove', '--force', at]); console.error(failing(check, head)); die(`the batch at ${head} is red: ${fails.length} FAIL, ${passes} passes, ${Math.round((Date.now() - started) / 1000)} s. Stack layers since the last green: ${since.join(', ') || 'none'}`); }
   // The check takes minutes and the queue may have moved meanwhile (a stack layer started): read it again, and mark only the stack layers that were done when the snapshot was taken.
   // The number comes from the tags as well as the counter: a write from another command that read the queue before this batch ended can roll the counter back (green-35 was first printed as green-34).

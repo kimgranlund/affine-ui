@@ -36,8 +36,10 @@ export const FILES = [
 const only = new URLSearchParams(location.search).get('only');
 const wanted = only === null ? FILES : FILES.filter((f) => only.split(',').includes(f));
 // One after another: a test file awaits at its top level, and siblings of a static import would run side by side.
-for (const f of wanted) await import(`./${f}.test.js`);
+const ran = [];
+for (const f of wanted) { await import(`./${f}.test.js`); ran.push(f); }
 
 window.suiteFiles = FILES;
+window.suiteRan = ran; // what this page imported: scripts/check.mjs compares it with what it gave the page
 window.results = results;
 document.body.append(Object.assign(document.createElement('pre'), { textContent: results.map((r) => `${r.ok ? 'pass' : 'FAIL'}  ${r.name}${r.ok ? '' : '\n      ' + r.error}`).join('\n') }));

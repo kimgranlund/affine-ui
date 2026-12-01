@@ -19,13 +19,14 @@ import { groupCss, elevationCasts, withGenerated } from './lib.mjs';
 import { THEMES, THEME_ERRORS, loadThemes, themeCss, themeFromChangeSet, themeSource, themeSelector, themeAttributes } from './lib.mjs'; // the themes (L-063) // the elevation group's generated casts (L-061)
 import { build, buildDiffers, GENERATED, pageHash, keepPages, ICONS_REGISTERED } from './lib.mjs'; // the generated files, not in git (D63)
 import { parse as parseMarkup, tree as markupTree, validate, report as markupReport, layoutOnly, RULES, ADVICE_RULES, BUILT_IN } from './validate.mjs';
+import { OWED, OWED_FLAG, owedLine, skipLine, skipsIn, endText, ranProblems } from './gate.mjs'; // what this check's output means to stack.mjs
 import { countRenames, QUERIES } from './rename-counts.mjs';
 import { registerIds, derive as deriveBoard, behind as boardBehind, snapshotOf as boardSnapshot, diskFs as boardFs, readSnapshot as boardSynced, SYNCED as BOARD_SYNCED } from './board.mjs'; // the run board's rows and the register's ids
 import { preupgradeStatic, preupgradeBrowser } from './preupgrade-check.mjs'; // boxes before the scripts arrive (kit/test/preupgrade.js)
 import { siteStatic, siteBrowser, materialWalk, MATERIAL_WALK_FIXTURE } from './site-check.mjs'; // site: the site's lines (site/CLAUDE.md)
-import { colourSourceProblems, tokenSchemaProblems, colourPairProblems, rolePairProblems, typeRoleProblems, aliasReads, taxonomyProblems, fillsFor, wordRuleProblems, bareLayerProblems, scriptWords, vocabularyProblems, vocabularyClosure, renameProblems, renameDrift, wholeProblems, elevationProblems, topLevel, materialProblems, themeProblems, themeBuiltProblems } from './token-schema.mjs'; // the token schema and the vocabulary
+import { colourSourceProblems, tokenSchemaProblems, colourPairProblems, rolePairProblems, typeRoleProblems, aliasReads, taxonomyProblems, fillsFor, wordRuleProblems, bareLayerProblems, scriptWords, vocabularyProblems, vocabularyClosure, renameProblems, renameDrift, wholeProblems, elevationProblems, topLevel, materialProblems, shadeProblems, themeProblems, themeBuiltProblems } from './token-schema.mjs'; // the token schema and the vocabulary
 
-const fails = [];
+const fails = [], notRun = []; // notRun: the engines a skip line stands for
 // --only a,b | --only=a,b: component ids, layer tags, pattern-<id>, kit/test file names (kit/test/<name>.test.js) and `pages`. Anything else is exit 2, so a typo cannot pass for a run.
 const onlyArg = (() => { const i = process.argv.findIndex((a) => a === '--only' || a.startsWith('--only=')); return i < 0 ? null : (process.argv[i].startsWith('--only=') ? process.argv[i].slice(7) : process.argv[i + 1] ?? '').split(',').filter(Boolean); })();
 // Before anything runs: a name this list does not hold is exit 2 at once, with the nearest valid names. `--names-only` stops there (stack.mjs done asks it before it builds).
@@ -216,6 +217,22 @@ for (const g of groups) {
   ];
   const missed = cases.filter(([, ps, w]) => !ps.some((x) => x.includes(w))).map(([what, ps]) => `${what}: ${ps.slice(0, 2).join('; ') || 'nothing'}`);
   check(!real.length && !missed.length, `tokens/materials: each of the ${schema.MATERIALS.length} materials is one scope that stops at the next region naming one and sets every one of the ${mg.constants.filter((c) => c.name.startsWith('--relief-')).length} relief roles and nothing else (no rung, fill or length; Flat unset), each role initial on the root; the rule bites (${cases.length} fixtures)`, [...real, ...missed].slice(0, 6).join(' | '));
+}
+
+// D90: a rim's shade never reads stronger than its light, over the materials' stops (L-128). Fixtures: a stop weakened or strengthened, through the constant, a scheme and a scope.
+{
+  const raw = await read('tokens/materials/materials.css'), color = await read('tokens/color/color.css');
+  const real = shadeProblems(raw, color), swap = (from, to) => { const t = raw.replace(from, to); return t === raw ? { read: 0, problems: ['the fixture changes nothing'] } : shadeProblems(t, color); };
+  const cases = [
+    ['the shade before D90', swap('rgb(27 28 32 / 0.05), rgb(0 0 0 / 0.6)', 'rgb(27 28 32 / 0.16), rgb(0 0 0 / 0.6)'), 'physical, light: --relief-lifted-shade reads stronger'],
+    ['a dark light that is weaker than its shade', swap('--paint-bevel-top: light-dark(rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.25))', '--paint-bevel-top: light-dark(rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.03))'), 'physical, dark: --relief-floating-shade reads stronger'],
+    ['a frosted rim the wrong way round', swap(/(\[data-material="frosted-glass"\][\s\S]*?--relief-lifted-lit: )var\(--paint-rim-frosted-top\)(;\s*--relief-lifted-shade: )var\(--paint-rim-frosted-bottom\)/, '$1var(--paint-rim-frosted-bottom)$2var(--paint-rim-frosted-top)'), 'frosted-glass, light: --relief-lifted-shade reads stronger'],
+    ['a solid part\'s shade', swap('--paint-solid-shade: rgb(0 0 0 / 0.3)', '--paint-solid-shade: rgb(0 0 0 / 0.5)'), 'liquid-glass, dark: --relief-lifted-solid-shade reads stronger'],
+    ['a stop this does not read', swap('--paint-solid-lit: rgb(255 255 255 / 0.6)', '--paint-solid-lit: hsl(0 0% 100%)'), 'is not a colour this reads'],
+    ['a shade in a comment', swap('--paint-solid-shade: rgb(0 0 0 / 0.3);', '--paint-solid-shade: rgb(0 0 0 / 0.3); /* --paint-solid-shade: rgb(0 0 0 / 0.9); */'), null],
+  ];
+  const missed = cases.filter(([, r, want]) => (want === null ? r.problems.length : !r.problems.some((x) => x.includes(want)))).map(([what, r]) => `${what}: ${r.problems.slice(0, 2).join('; ') || 'nothing'}`);
+  check(real.read > 0 && !real.problems.length && !missed.length, `tokens/materials: no rim's shade reads stronger than its light, in lightness over each ground a rim can have (D90; ${real.read} comparisons, ${cases.length} fixtures)`, [...(real.read ? [] : ['nothing was read']), ...real.problems, ...missed].slice(0, 6).join(' | '));
 }
 
 // Themes (L-063, D75, D76, D77, D81): each theme of tokens/themes/registry.ts holds only inputs that exist, with values of their kind and a reason, both schemes, Affine first with none;
@@ -1697,6 +1714,69 @@ for (const c of list) {
   ]) { const got = channelIn(id, rule); if (want ? !got.some((p) => p.includes('declares a custom property')) : got.length) faults.push(`${rule}: expected ${want ? 'a fault' : 'none'}, got ${got.join(' | ') || 'no problem'}`); }
   check(!faults.length, 'kit: the token-block rules catch each fault in their fixtures', faults.join('; '));
 }
+// The gate (scripts/gate.mjs, L-128): what stack.mjs reads from this check's output, and that a test page ran what it was given. `done`, `test` and `batch` are run in a throwaway repo (STACK_ROOT) whose
+// npm and check are stand-ins: a skip line of an engine that did not run is refused, WebKit's owed line is let through by `done` and `test` and marks the stack layer, and a failed git add commits nothing.
+{
+  const bad = [];
+  const said = (what, got, want) => { if (JSON.stringify(got) !== JSON.stringify(want)) bad.push(`${what}: ${JSON.stringify(got)}, want ${JSON.stringify(want)}`); };
+  said('skips: none', skipsIn('pass  a\n  skip in a detail\nskipped'), { owed: false, refused: [] });
+  said('skips: the owed line', skipsIn(`pass  a\n${owedLine()}\n`), { owed: true, refused: [] });
+  said('skips: another engine', skipsIn(`${owedLine()}\n${skipLine('firefox', 'not installed')}`), { owed: true, refused: ['skip  firefox: not installed'] });
+  said('skips: a reworded owed line', skipsIn('skip  webkit: owed').owed, false);
+  said('the last line: passed', endText({}), '\nall checks passed');
+  said('the last line: failed, partial', endText({ fails: ['x'], partial: 'PARTIAL', skipped: ['webkit'] }), '\n1 failed:\n  x\n\nPARTIAL');
+  said('the last line: partial', endText({ partial: 'PARTIAL' }), '\nPARTIAL');
+  if (/all checks passed/.test(endText({ skipped: ['webkit'] })) || !/webkit did not run/.test(endText({ skipped: ['webkit'] }))) bad.push('an engine that did not run: the last line says all checks passed, or does not name it');
+  said('ran: what was given', ranProblems(['a', 'b'], ['a', 'b']), []);
+  said('ran: one skipped', ranProblems(['a', 'b'], ['a']), ['given and not run: b']);
+  said('ran: one more, one twice', ranProblems(['a'], ['a', 'a', 'b']), ['run and not given: b', 'run twice: a']);
+  said('ran: the page says nothing', ranProblems(['a'], undefined).length, 1);
+  // One wording, in gate.mjs: neither reader nor printer holds the mark or the flag as text of its own, comments aside.
+  for (const f of ['scripts/check.mjs', 'scripts/stack.mjs']) { const code = (await esb?.transform(await read(f), { loader: 'js', legalComments: 'none' }))?.code ?? ''; if (!code || code.includes(OWED) || code.includes(`'${OWED_FLAG}'`) || code.includes(`"${OWED_FLAG}"`)) bad.push(`${f} holds ${code ? `"${OWED}" or "${OWED_FLAG}" itself` : 'nothing'}: import it from scripts/gate.mjs`); }
+  const repo = await realpath(await mkdtemp(join(tmpdir(), 'affine-gate-'))), out = join(repo, '..', `${repo.split('/').at(-1)}-out.json`), bin = `${repo}-bin`;
+  try {
+    const env = { ...Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_'))), GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1', GIT_AUTHOR_NAME: 'x', GIT_AUTHOR_EMAIL: 'x@example.com', GIT_COMMITTER_NAME: 'x', GIT_COMMITTER_EMAIL: 'x@example.com', STACK_ROOT: repo, GATE_OUT: out, TMPDIR: bin }; // stack.mjs's own logs and copies go there too
+    const sh = (c, args, more = {}) => spawnSync(c, args, { cwd: repo, encoding: 'utf8', env: { ...env, ...more } });
+    const put = async (p, text, mode) => { const { mkdir, writeFile } = await import('node:fs/promises'); await mkdir(join(p, '..'), { recursive: true }); await writeFile(p, text, mode ? { mode } : undefined); };
+    const realGit = spawnSync('/bin/sh', ['-c', 'command -v git'], { encoding: 'utf8' }).stdout.trim();
+    await put(join(repo, 'scripts/check.mjs'), `import { readFileSync } from 'node:fs'; const o = JSON.parse(readFileSync(process.env.GATE_OUT, 'utf8')); if (process.argv.includes('--names-only') || process.argv.includes('--static')) process.exit(0); console.log(o.out); process.exit(0);\n`);
+    await put(join(repo, 'a/x'), '1\n');
+    const layers = (state) => JSON.stringify({ next: 2, green: 0, layers: [{ id: 'L-001', slug: 'a', title: 'A', files: ['a'], after: [], state, before: [] }] });
+    await put(join(repo, 'docs/loops/stack/queue.json'), layers('active')); await put(join(repo, 'docs/loops/stack/L-001-a/log.md'), '| When | What |\n');
+    await put(`${bin}/npm`, '#!/bin/sh\n[ "$2" = check ] && exec node scripts/check.mjs\nexit 0\n', 0o755);
+    await put(`${bin}/noadd/git`, `#!/bin/sh\n[ "$1" = add ] && { echo "add refused" >&2; exit 1; }\nexec ${realGit} "$@"\n`, 0o755);
+    const PATH = `${bin}:${env.PATH}`;
+    sh('git', ['init', '-q']); sh('git', ['add', '-A']); sh('git', ['commit', '-qm', 'base']);
+    const stack = async (args, output, path = PATH) => {
+      sh('git', ['reset', '-q', '--hard']); sh('git', ['clean', '-fdq']); await put(out, JSON.stringify({ out: output })); await put(join(repo, 'a/x'), `${output}\n`);
+      const before = sh('git', ['rev-parse', 'HEAD']).stdout, r = sh('node', [at('scripts/stack.mjs'), ...args], { PATH: path }), q = JSON.parse(await readFile(join(repo, 'docs/loops/stack/queue.json'), 'utf8')).layers[0];
+      const committed = sh('git', ['rev-parse', 'HEAD']).stdout !== before;
+      if (committed) sh('git', ['reset', '-q', '--hard', before.trim()]);
+      return { exit: r.status, committed, state: q.state, owed: !!q.webkitOwed, text: r.stdout + r.stderr };
+    };
+    const gone = skipLine('firefox', 'not installed'), DONE = ['done', 'L-001', '--only', 'button'], TEST = ['test', 'L-001', '--only', 'button'];
+    const short = ({ exit, committed, state, owed }) => ({ exit, committed, state, owed });
+    const green = await stack(DONE, 'pass  a');
+    said('done, all passed', short(green), { exit: 0, committed: true, state: 'done', owed: false });
+    said('done, WebKit owed', short(await stack(DONE, `pass  a\n${owedLine()}`)), { exit: 0, committed: true, state: 'done', owed: true });
+    for (const [what, text] of [['an engine not installed', `pass  a\n${gone}`], ['an engine not installed beside WebKit owed', `${owedLine()}\n${gone}`], ['a reworded owed line', 'skip  webkit: owed to the batch']]) {
+      const r = await stack(DONE, text);
+      said(`done, ${what}`, short(r), { exit: 1, committed: false, state: 'active', owed: false });
+      if (!/did not run/.test(r.text)) bad.push(`done, ${what}: it does not say what did not run: ${r.text.slice(0, 160)}`);
+    }
+    const noAdd = await stack(DONE, 'pass  a', `${bin}/noadd:${PATH}`);
+    said('done, git add fails', short(noAdd), { exit: 1, committed: false, state: 'active', owed: false });
+    if (!/git add failed/.test(noAdd.text)) bad.push(`done, git add fails: ${noAdd.text.slice(0, 160)}`);
+    said('test, WebKit owed', (await stack(TEST, owedLine())).exit, 0);
+    said('test, an engine not installed', (await stack(TEST, gone)).exit, 1);
+    const batch = await stack(['batch'], gone);
+    if (batch.exit !== 1 || !/did not run/.test(batch.text)) bad.push(`batch, an engine not installed: exit ${batch.exit}, ${batch.text.slice(0, 160)}`);
+    const owedBatch = await stack(['batch'], owedLine());
+    if (owedBatch.exit !== 1 || !/did not run/.test(owedBatch.text)) bad.push(`batch, WebKit owed: exit ${owedBatch.exit}, ${owedBatch.text.slice(0, 160)}`);
+  } catch (error) { bad.push(`the throwaway repo: ${line1(error)}`); }
+  finally { for (const p of [repo, out, bin]) rmSync(p, { recursive: true, force: true }); }
+  check(!bad.length, 'the gate: `done`, `test` and `batch` refuse a check in which an engine did not run, but WebKit owed on a locked screen (never `batch`); a failed git add commits nothing; the last line names an engine that did not run; a test page ran what it was given (fixtures, run in a throwaway repo)', bad.slice(0, 8).join(' | '));
+}
 // kit/test/suite.js runs the files it lists, in its order; a test file on disk it does not list runs nowhere. Its FILES are read by running the module itself (bundled by esbuild with
 // harness.js stubbed and no test file in reach, under ?only= so it imports none), not by matching its text; both ways are compared.
 async function suiteListProblems(text, onDisk) {
@@ -2639,6 +2719,26 @@ const PARSER_FORMS = [
   const need = cat.components.find((c) => c.tag === 'ui-option').needs;
   if (JSON.stringify(need) !== JSON.stringify([{ context: 'SelectContext', from: ['ui-select'] }])) faults.push(`needs of ui-option: ${JSON.stringify(need)}`);
   check(!faults.length, 'schema: the validator catches each fault in its fixtures', faults.join('; '));
+}
+// The line the validator reports (L-128): written out here for one source, and for 300 lines the number of the line itself. A node on the first line, on the line after blank ones, text that starts at a newline
+// (its line is the one that newline ends), CRLF, a fault on the first line and one at the end of the input past the last newline.
+{
+  const src = '<p>\n<b>one</b>\n\ntwo</p>\n</i>\n<ui-x a=1 a=2>\n', got = [];
+  const walk = (list) => { for (const n of list) { got.push(`${n.tag ?? n.type} ${n.line}`); walk(n.children ?? []); } };
+  const r = parseMarkup(src); walk(r.nodes);
+  const want = ['p 1', 'text 1', 'b 2', 'text 2', 'text 2', 'text 4', 'ui-x 6', 'text 6'], faults = [];
+  const eqs = (what, a, b) => { if (JSON.stringify(a) !== JSON.stringify(b)) faults.push(`${what}: ${JSON.stringify(a)}, want ${JSON.stringify(b)}`); };
+  eqs('the nodes', got, want);
+  eqs('the errors', r.errors.map((e) => e.at), ['line 5', 'line 6', 'line 7']);
+  eqs('an error on the first line', parseMarkup('</i>').errors.map((e) => e.at), ['line 1']);
+  eqs('an error after two blank lines', parseMarkup('\n\n</i>').errors.map((e) => e.at), ['line 3']);
+  eqs('a CRLF is one line', parseMarkup('a\r\nb</i>').errors.map((e) => e.at), ['line 2']);
+  // a long page, so that a search which is right on a few lines and wrong on many is found: an element on each of 300 lines, and at each the line counted again
+  const many = Array.from({ length: 300 }, (_, i) => (i % 7 ? `<b>${i}</b>` : '')).join('\n'), wrong = [];
+  const lines = many.split('\n').flatMap((l, i) => (l ? [i + 1] : []));
+  parseMarkup(many).nodes.filter((n) => n.tag === 'b').forEach((n, i) => { if (n.line !== lines[i]) wrong.push(`${lines[i]} read as ${n.line}`); });
+  if (wrong.length) faults.push(`300 lines: ${wrong.slice(0, 3).join(', ')}`);
+  check(!faults.length, 'schema: the validator names the line a node or a fault is on (nodes, text that starts at a newline, CRLF, 300 lines)', `${faults.join('; ')}: lineAt in scripts/validate.mjs`);
 }
 {
   // The kit's own markup through the validator on the real catalog.
@@ -4222,7 +4322,7 @@ if (!process.argv.includes('--static')) {
     'browser: the locked-screen reading tells a locked session from an unlocked one and from another true key (fixtures)', 'screenLocked() in scripts/check.mjs misreads its fixtures');
   const locked = process.platform === 'darwin' && screenLocked(spawnSync('ioreg', ['-n', 'Root', '-d1', '-a'], { encoding: 'utf8' }).stdout ?? '');
   // `--webkit-owed` (stack.mjs done and test pass it): only while the session is read as locked is WebKit a `skip` line, and the other engines decide the exit; unlocked, the flag changes nothing.
-  const webkitOwed = process.argv.includes('--webkit-owed');
+  const webkitOwed = process.argv.includes(OWED_FLAG);
   let ran = 0;
   // The three engines run at once (each in its own browser and context, one server): what an engine prints is held and printed together, in engine order, when all have ended, so no two engines' lines mix.
   // An engine's own `console` and `report` below shadow the global ones; `fails` is shared.
@@ -4231,13 +4331,13 @@ if (!process.argv.includes('--static')) {
   const runEngine = async (name) => {
     const lines = outputs[name] = [], console = sink(lines), report = (ok, what, detail = '') => { console.log(checkLine(ok, what, detail)); if (!ok) fails.push(what); };
     const engineStart = Date.now();
-    if (name === 'webkit' && locked && webkitOwed) { console.log('skip  webkit: WEBKIT OWED, the macOS session is locked (CGSSessionScreenIsLocked) and --webkit-owed was given: WebKit was not run; the batch must run it'); return; }
+    if (name === 'webkit' && locked && webkitOwed) { console.log(owedLine()); notRun.push(name); return; }
     if (name === 'webkit' && locked) { report(false, 'webkit: the screen is unlocked, so its test mouse lands where it is sent', 'the macOS session is locked (CGSSessionScreenIsLocked): WebKit was not run. Unlock the screen and run the check again'); return; }
     // A part that timed out is left running on a closed browser: once it is abandoned its late lines are dropped, so they cannot read as failures of their own.
     let abandoned = false;
     const check = (...args) => { if (!abandoned) report(...args); };
     let browser;
-    try { browser = await engines[name].launch(); } catch { console.log(`skip  ${name} (not installed)`); return; }
+    try { browser = await engines[name].launch(); } catch { console.log(skipLine(name, 'not installed')); notRun.push(name); return; }
     ran++;
     const context = await browser.newContext();
     const fontsAsked = [];
@@ -4261,11 +4361,13 @@ if (!process.argv.includes('--static')) {
     const ownBrowsers = [], shardMs = [], beats = shardList.map(() => Date.now()), shardDone = shardList.map(() => false), shardPages = [page];
     await page.exposeFunction('suiteBeat', () => { beats[0] = Date.now(); });
     page.on('load', () => { loads++; });
-    const suiteOn = async (pg, query) => { await pg.goto(`${base}/kit/test/${query}`, { timeout: 0 }); const h = await pg.waitForFunction(() => window.results, null, { timeout: 0 }); return h.jsonValue(); };
+    // Each page's `given` (the files of its query) against what it says it imported: a file the page passed over is in no result, so no test line of its own could say so.
+    const ranBad = [];
+    const suiteOn = async (pg, query, given) => { await pg.goto(`${base}/kit/test/${query}`, { timeout: 0 }); const h = await pg.waitForFunction(() => window.results, null, { timeout: 0 }); const r = await h.jsonValue(); ranBad.push(...ranProblems(given, await pg.evaluate(() => window.suiteRan))); return r; };
     const shardTags = new Set(); // the tags a later shard defined, which the first page imports before its manifests are read against the live classes
     const kitPart = (async () => {
     const results = await (async () => {
-      if (shardList.length === 1) return suiteOn(page, partial ? `?only=${onlyFiles.join(',')}` : '').finally(() => { shardDone[0] = true; });
+      if (shardList.length === 1) return suiteOn(page, partial ? `?only=${onlyFiles.join(',')}` : '', partial ? onlyFiles : shardList[0]).finally(() => { shardDone[0] = true; });
       const runs = shardList.map(async (files, i) => {
         let pg = page;
         if (i > 0) {
@@ -4282,7 +4384,7 @@ if (!process.argv.includes('--static')) {
           await exposeDrive(pg);
           await pg.exposeFunction('suiteBeat', () => { beats[i] = Date.now(); });
         }
-        try { return await suiteOn(pg, `?only=${files.join(',')}`); } finally { shardDone[i] = true; shardMs[i] = Date.now() - kitStart; }
+        try { return await suiteOn(pg, `?only=${files.join(',')}`, files); } finally { shardDone[i] = true; shardMs[i] = Date.now() - kitStart; }
       });
       const parts = await Promise.all(runs.map((r) => r.catch(() => null)));
       // The runs together must be every file the suite page lists: a FILES entry the reader above did not see would run nowhere, and no line would say so.
@@ -4302,6 +4404,7 @@ if (!process.argv.includes('--static')) {
     if (results && process.env.SUITE_TIMES) { const by = {}; for (const r of results) { const k = r.name.split(/[:,]/)[0]; by[k] = (by[k] ?? 0) + (r.ms ?? 0); } console.log(`time  ${name}: slowest groups: ${Object.entries(by).sort((x, y) => y[1] - x[1]).slice(0, 14).map(([k, v]) => `${k} ${(v / 1000).toFixed(1)}s`).join(', ')}`); console.log(`time  ${name}: slowest tests: ${[...results].sort((x, y) => (y.ms ?? 0) - (x.ms ?? 0)).slice(0, 12).map((r) => `${r.name.slice(0, 60)} ${r.ms}ms`).join(' | ')}`); }
     if (!results) check(false, `${name}: kit suite finished`, errors.join(' | '));
     else for (const r of results) check(r.ok, `${name}: ${r.name}`, r.error);
+    if (results) check(!ranBad.length, `${name}: each kit suite page ran the test files it was given (${shardList.length} page${shardList.length > 1 ? 's' : ''}, ${partial ? onlyFiles.length : shardList.flat().length} files)`, `${ranBad.join('; ')}: kit/test/suite.js imports what ?only= names, every one of FILES without it, and says so in window.suiteRan`);
 
     // every manifest against its live class: components, private components, blocks and shells. The suite defines the components; the other layers' define files are imported here.
     const extra = layerEls.filter((e) => (e.layer !== 'components' && named(e)) || (e.layer === 'components' && shardTags.has(e.tag))).map((e) => `/${e.define}`);
@@ -4728,11 +4831,36 @@ if (!process.argv.includes('--static')) {
           for (const id of ['card', 'button', 'primary', 'input']) if (!seen.some((x) => x.startsWith(`${id} `))) blind.push(`${material}, ${scheme}: the fixture's ${id} is not caught`);
         }
         check(!bad.length && !blind.length, `${name}: materials: the rim is the border, one stroke: the top and left stroke of a card, a default and a primary button is the lit line, an input's is its edge, and no second line is painted within three border widths inside, under each lit material, light and dark (24 parts, their old look caught)`, [...bad, ...blind].slice(0, 6).join('; '));
-        // Forced colours: a clear border is drawn in a system colour, and no gradient is painted (WebKit has no emulation).
+        // Forced colours (Chromium and Firefox; WebKit has no emulation). Read first without them: the border is clear under a gradient in Chromium and two-tone with no gradient in Firefox, so a border that is only
+        // "not clear" proves nothing in Firefox. With them each side of a card, a default, a primary button and an input is the engine's CanvasText, 1px solid, computed and painted, and differs from the ground inside it;
+        // the engine sets a gradient's background-image to none, so Chromium paints no rim over or under it. The fixture keeps the parts' own colours (forced-color-adjust: none).
+        const forcedShot = async (keep) => {
+          await rimShot('physical', 'light', false);
+          if (keep) await rp3.evaluate(() => document.body.append(Object.assign(document.createElement('style'), { textContent: '#rim > * { forced-color-adjust: none; }' })));
+          const png = (await rp3.screenshot()).toString('base64');
+          return rp3.evaluate(async ({ png }) => {
+            const bmp = await createImageBitmap(await (await fetch('data:image/png;base64,' + png)).blob()), cv = new OffscreenCanvas(bmp.width, bmp.height), cx = cv.getContext('2d'); cx.drawImage(bmp, 0, 0);
+            const at = (x, y) => [...cx.getImageData(Math.floor(x * 3), Math.floor(y * 3), 1, 1).data].slice(0, 3);
+            const probe = document.body.appendChild(document.createElement('i')); probe.style.cssText = 'forced-color-adjust: none; color: CanvasText'; const text = getComputedStyle(probe).color; probe.remove();
+            const far = (a, b) => a.some((v, n) => Math.abs(v - b[n]) > 4), want = text.match(/\d+/g).slice(0, 3).map(Number), out = [];
+            for (const id of ['card', 'button', 'primary', 'input']) {
+              const el = document.getElementById(id), c = getComputedStyle(el), b = el.getBoundingClientRect(), x = b.left + b.width / 2 + 20, y = b.top + b.height / 2;
+              if (c.backgroundImage !== 'none') out.push(`${id}: its background-image is ${c.backgroundImage.slice(0, 60)}`);
+              for (const [side, px, inner] of [['Top', [x, b.top + 0.5], [x, b.top + 4.5]], ['Left', [b.left + 0.5, y], [b.left + 4.5, y]], ['Bottom', [x, b.bottom - 0.5], [x, b.bottom - 4.5]], ['Right', [b.right - 0.5, y], [b.right - 4.5, y]]]) {
+                const said = `${c[`border${side}Width`]} ${c[`border${side}Style`]} ${c[`border${side}Color`]}`, p = at(...px), q = at(...inner);
+                if (said !== `1px solid ${text}`) out.push(`${id}: its ${side.toLowerCase()} border is ${said}, not 1px solid ${text}`);
+                if (far(p, want)) out.push(`${id}: its ${side.toLowerCase()} border is painted rgb(${p}), not ${text}`);
+                if (!far(p, q)) out.push(`${id}: its ${side.toLowerCase()} border is painted as the ground inside it, rgb(${q})`);
+              }
+            }
+            return { on: matchMedia('(forced-colors: active)').matches, out };
+          }, { png });
+        };
+        const own = await forcedShot(false);
         await rp3.emulateMedia({ forcedColors: 'active' }).catch(() => {});
-        await rimShot('physical', 'light', false);
-        const forced = await rp3.evaluate(() => (!matchMedia('(forced-colors: active)').matches ? null : ['card', 'button', 'primary', 'input'].map((id) => { const c = getComputedStyle(document.getElementById(id)); return [id, c.borderTopColor, c.borderTopWidth, c.borderTopStyle]; }).filter(([, c, w, s]) => /rgba\(.*, 0\)|transparent/.test(c) || w !== '1px' || s !== 'solid')));
-        if (forced && name !== 'webkit') check(!forced.length, `${name}: materials: under forced colours a lit part draws a real border`, JSON.stringify(forced));
+        const forced = await forcedShot(false), kept = forced.on ? await forcedShot(true) : null;
+        const blindTo = (r) => ['card', 'button', 'primary', 'input'].filter((id) => !r.out.some((x) => x.startsWith(`${id}: its top border is painted`)) || !r.out.some((x) => x.startsWith(`${id}: its bottom border is 1px`)));
+        if (forced.on && name !== 'webkit') check(!own.on && !forced.out.length && !blindTo(own).length && !blindTo(kept).length, `${name}: materials: under forced colours each side of a lit part's border is 1px of the system's text colour, computed and painted, with no gradient (without them, and with forced-color-adjust: none, all four parts are told apart)`, [...forced.out, ...blindTo(own).map((id) => `without forced colours ${id} reads the same`), ...blindTo(kept).map((id) => `with forced-color-adjust: none ${id} reads the same`)].slice(0, 6).join('; '));
         else console.log(`note  ${name}: forced colours cannot be emulated here, so the lit parts' border under forced colours is not tested`);
       } finally { await rp3.close().catch(() => {}); }
       // L-128: a surface that paints a rim has a ground. The list is every kit rule whose background layers a `--_…-rim` over a ground (RIM_RULES, read from the stylesheets); each must have an element on the page, made by
@@ -5667,7 +5795,5 @@ if (!process.argv.includes('--static')) {
   if (!ran) { console.log('cannot run the browser checks: no browser is installed (npx playwright install)'); process.exit(fails.length ? 1 : 2); }
 }
 
-if (fails.length) console.log(`\n${fails.length} failed:\n  ${fails.join('\n  ')}`);
-if (partial) console.log(`\nPARTIAL RUN, NOT THE GATE (--only ${onlyArg.join(',')}): the static sections, ${process.argv.includes('--static') ? 'no browser,' : `test files ${onlyFiles.join(', ') || '(none)'} the parser-form lines and the props, headless, examples and reach lines of the named items${only.has('pages') ? ', and the demo pages and the jig' : ''}; not run: every other test file, the motion and GC lines${only.has('pages') ? '' : ', the demo pages, the jig and the colour-scheme line'}.`} Run npm run check before you finish.`);
-else if (!fails.length) console.log('\nall checks passed');
+console.log(endText({ fails, skipped: notRun, partial: !partial ? null : `PARTIAL RUN, NOT THE GATE (--only ${onlyArg.join(',')}): the static sections, ${process.argv.includes('--static') ? 'no browser,' : `test files ${onlyFiles.join(', ') || '(none)'} the parser-form lines and the props, headless, examples and reach lines of the named items${only.has('pages') ? ', and the demo pages and the jig' : ''}; not run: every other test file, the motion and GC lines${only.has('pages') ? '' : ', the demo pages, the jig and the colour-scheme line'}.`} Run npm run check before you finish.` }));
 process.exit(fails.length ? 1 : 0);

@@ -673,6 +673,51 @@ export function materialProblems(css, group, { RELIEFS, MATERIALS }) {
   return out;
 }
 
+/**
+ * D90: a rim's shade never reads stronger than its light. `materials` and `color` are the groups' stylesheets. For each material scope, scheme and pair of stops (--relief-<relief>-[solid-]lit and -shade),
+ * each stop is laid over each ground a rim can have (mid, over-1 and over-2, a glass face lying between two of them; a solid part's is the accent), and how strongly it reads is how far it moves the ground's
+ * lightness (CIE L*), as painted pixels were read for D90. The grounds are the default palette's (the rule is the materials' stops, D62 judges no pair of roles). Returns { read: the comparisons made, problems }.
+ */
+export function shadeProblems(materials, color) {
+  const problems = [], declared = new Map();
+  for (const text of [color, materials]) for (const m of stripComments(text.split('\n/* rules */\n')[0]).matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)) if (!declared.has(m[1])) declared.set(m[1], m[2].trim());
+  const clamp = (v) => Math.min(1, Math.max(0, v));
+  /** A value in one scheme as [r, g, b, alpha], 0 to 1, gamma encoded; null when it is not a colour this reads. */
+  const colour = (value, scheme, own = new Map(), depth = 0) => {
+    const v = value.trim(); let m;
+    if (depth > 12) return null;
+    if ((m = /^light-dark\((.*)\)$/s.exec(v))) { const two = topLevel(m[1]); return two.length === 2 ? colour(two[scheme === 'light' ? 0 : 1], scheme, own, depth + 1) : null; }
+    if ((m = /^var\(\s*(--[\w-]+)\s*(?:,.*)?\)$/s.exec(v))) { const next = own.get(m[1]) ?? declared.get(m[1]); return next === undefined ? null : colour(next, scheme, own, depth + 1); }
+    if (v === 'transparent') return [0, 0, 0, 0];
+    if ((m = /^rgb\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*(?:\/\s*([\d.]+)\s*)?\)$/.exec(v))) return [m[1] / 255, m[2] / 255, m[3] / 255, m[4] === undefined ? 1 : Number(m[4])];
+    if ((m = /^oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*\)$/.exec(v))) {
+      const L = Number(m[1]), h = (m[3] * Math.PI) / 180, a = m[2] * Math.cos(h), b = m[2] * Math.sin(h);
+      const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3, n = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3, s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
+      const enc = (x) => { const c = clamp(x); return c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055; };
+      return [enc(4.0767416621 * l - 3.3077115913 * n + 0.2309699292 * s), enc(-1.2684380046 * l + 2.6097574011 * n - 0.3413193965 * s), enc(-0.0041960863 * l - 0.7034186147 * n + 1.707614701 * s), 1];
+    }
+    return null;
+  };
+  const over = ([r, g, b, a], f) => [r, g, b].map((v, i) => v * a + f[i] * (1 - a));
+  const lightness = (c) => { const [r, g, b] = c.map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)), y = 0.2126 * r + 0.7152 * g + 0.0722 * b; return y > 0.008856 ? 116 * Math.cbrt(y) - 16 : 903.3 * y; };
+  let read = 0;
+  for (const m of stripComments(materials.slice(Math.max(0, materials.indexOf('\n/* rules */\n')))).matchAll(/@scope\s*\(\s*\[data-material="([^"]+)"\]\s*\)\s*to\s*\([^)]*\)\s*\{\s*[^{}]*\{([^{}]*)\}/g)) {
+    const own = new Map([...m[2].matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map((d) => [d[1], d[2].trim()]));
+    for (const [name, value] of own) {
+      const stem = /^(--relief-[a-z]+-(?:solid-)?)lit$/.exec(name)?.[1];
+      if (!stem || value === 'initial') continue;
+      for (const scheme of ['light', 'dark']) for (const ground of stem.endsWith('solid-') ? ['--color-accent'] : ['--color-mid', '--color-over-1', '--color-over-2']) {
+        const lit = colour(value, scheme, own), shade = colour(own.get(`${stem}shade`) ?? '', scheme, own), face = colour(`var(${ground})`, scheme, own);
+        if (!lit || !shade || !face) { problems.push(`${m[1]}, ${scheme}: ${stem}lit, ${stem}shade or ${ground} is not a colour this reads: ${value}, ${own.get(`${stem}shade`)}, ${declared.get(ground)}`); continue; }
+        const at = lightness(face.slice(0, 3)), [a, b] = [lit, shade].map((c) => Math.abs(lightness(over(c, face)) - at));
+        read++;
+        if (b > a) problems.push(`${m[1]}, ${scheme}: ${stem}shade reads stronger than ${stem}lit on ${ground}: it moves the ground's lightness by ${b.toFixed(1)}, the light by ${a.toFixed(1)} (D90)`);
+      }
+    }
+  }
+  return { read, problems };
+}
+
 /** The kind of a literal input, as a constant's default is written (tokens/manifest.ts): a number, a px length, a time, or another keyword. A theme's value must be of its default's kind. */
 export const inputKind = (v) => { const s = String(v ?? '').trim(); return /^-?(\d+\.?\d*|\.\d+)$/.test(s) ? 'number' : /^-?(\d+\.?\d*|\.\d+)px$/.test(s) ? 'px' : /^-?(\d+\.?\d*|\.\d+)m?s$/.test(s) ? 'time' : /^[a-z][\w-]*(\([^;{}]*\))?$/i.test(s) ? 'keyword' : 'other'; };
 /** The keys a theme may hold (tokens/themes/theme.ts): only inputs (D75). */
