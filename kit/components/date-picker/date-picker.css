@@ -38,6 +38,10 @@
   ui-date-picker[hidden] { display: none !important; }
   ui-date-picker::before, ui-date-picker::after { content: ""; flex: none; width: var(--_date-picker-end-width); }
   ui-date-picker:state(empty) > [data-part="text"]::before { color: var(--_date-picker-placeholder-fg); }
+  /* Before the script: while the text part it makes is not there yet, the end's box stands for it, with the value or the placeholder (a time's value is shown by the
+     locale's clock, which no stylesheet reads: its ISO text stands for it). */
+  ui-date-picker:not(:defined, :has(> [data-part="text"]))::after { content: attr(placeholder) "\200b" / ""; box-sizing: border-box; flex: 1 1 auto; width: auto; min-width: 0; padding-inline-end: var(--_date-picker-end-width); overflow: hidden; white-space: pre; color: var(--_date-picker-placeholder-fg); }
+  ui-date-picker[value]:not([value=""], :defined, :has(> [data-part="text"]))::after { content: attr(value) "\200b" / ""; color: inherit; }
   /* The ring is the text's (the manifest: drawn while the text has focus), not :focus-within: Firefox matches that while a day in the top-layer calendar has focus, Chromium and WebKit do not. */
   ui-date-picker:has(> [data-part="text"]:focus) { outline: var(--_date-picker-focus-ring); outline-offset: var(--_date-picker-focus-offset); }
   /* Under the pointer, where one can hover: the scale's hovered border; a disabled or invalid box keeps its own. */

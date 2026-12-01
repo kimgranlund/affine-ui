@@ -82,6 +82,18 @@
   ui-input > [data-part="text"] ~ ui-switch[size="sm"] { margin-inline-end: calc(var(--_input-affix-padding-inline) + var(--_input-switch-sm-margin)); }
   ui-input > [data-part="text"] ~ ui-switch:not([size="sm"], [size="lg"]):last-child { margin-inline-end: calc(var(--_input-affix-padding-inline) - var(--_input-border-width) + var(--_input-switch-margin)); }
   ui-input > [data-part="text"] ~ ui-switch[size="sm"]:last-child { margin-inline-end: calc(var(--_input-affix-padding-inline) - var(--_input-border-width) + var(--_input-switch-sm-margin)); }
+  /* Before the script: an end is a cell where a child is drawn before the text part, or after the author's own; while the part the script makes is not there yet, the end's
+     box stands for it, with the value or the placeholder, so what precedes it is not the last child it will not be. */
+  ui-input:not(:defined):has(> :not([data-part="text"], [data-part="text"] ~ *, [hidden]))::before, ui-input:not(:defined):has(> [data-part="text"] ~ :not([hidden]))::after { content: none; }
+  ui-input:not(:defined, :has(> [data-part="text"]))::after { content: attr(placeholder) "\200b" / ""; box-sizing: border-box; flex: 1 1 auto; width: auto; min-width: 0; padding-inline-end: var(--_input-end-width); overflow: hidden; white-space: pre; color: var(--_input-placeholder-fg); }
+  ui-input[value]:not([value=""], :defined, :has(> [data-part="text"]))::after { content: attr(value) "\200b" / ""; color: inherit; }
+  ui-input:not(:defined) > [data-part="text"]:empty::before { content: "\200b" / ""; }
+  ui-input:not(:defined, :has(> [data-part="text"])) > ui-icon:last-child:not(:first-child) { width: var(--_input-height); }
+  ui-input:not(:defined, :has(> [data-part="text"])) > span:not([data-part]):last-child { padding-inline-end: var(--_input-affix-padding-inline); }
+  ui-input:not(:defined, :has(> [data-part="text"])) > span:not([data-part]):last-child:not(:first-child) { min-width: var(--_input-height); }
+  ui-input:not(:defined, :has(> [data-part="text"])) > kbd:last-child { margin-inline-end: var(--_input-kbd-margin-inline); }
+  ui-input > ui-button[size="sm"]:is([aria-label], [aria-labelledby]):not(:defined):has(> ui-icon:only-child) { align-self: stretch; height: auto; width: calc(var(--_input-button-cell-width) + 2 * var(--_input-border-width)); min-width: 0; margin-inline: 0; }
+  ui-input > ui-button[size="sm"]:is([aria-label], [aria-labelledby]):not(:defined):has(> ui-icon:only-child):last-child { width: var(--_input-button-cell-width); }
   ui-input:focus-within { outline: var(--_input-focus-ring); outline-offset: var(--_input-focus-offset); }
   /* Under the pointer, where one can hover: the scale's hovered border; a disabled or invalid box keeps its own. */
   @media (hover: hover) { ui-input:not(:state(disabled), :state(user-invalid)):hover { border-color: var(--_input-hover-border-color); } }

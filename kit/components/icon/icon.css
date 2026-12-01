@@ -11,7 +11,12 @@
   }
   ui-icon { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; flex: none; width: var(--_icon-box-size); height: var(--_icon-box-size); }
   ui-icon[hidden] { display: none !important; }
-  ui-icon > svg { display: block; width: var(--_icon-glyph-size); height: var(--_icon-glyph-size); fill: currentColor; }
-  ui-icon[size="sm"] > svg { width: var(--_icon-sm-glyph-size); height: var(--_icon-sm-glyph-size); }
-  ui-icon[size="lg"] > svg { width: var(--_icon-lg-glyph-size); height: var(--_icon-lg-glyph-size); }
+  ui-icon > svg,
+  ui-icon[name]:not(:defined, :has(> svg))::before { display: block; width: var(--_icon-glyph-size); height: var(--_icon-glyph-size); fill: currentColor; }
+  ui-icon[size="sm"] > svg,
+  ui-icon[name][size="sm"]:not(:defined, :has(> svg))::before { width: var(--_icon-sm-glyph-size); height: var(--_icon-sm-glyph-size); }
+  ui-icon[size="lg"] > svg,
+  ui-icon[name][size="lg"]:not(:defined, :has(> svg))::before { width: var(--_icon-lg-glyph-size); height: var(--_icon-lg-glyph-size); }
+  /* Before the script: the room of the drawing, whose lower edge is what an icon stands on in a row of text; nothing drawn. */
+  ui-icon[name]:not(:defined, :has(> svg))::before { content: ""; }
 }

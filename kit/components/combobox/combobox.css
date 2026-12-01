@@ -68,6 +68,13 @@
   /* A leading icon, as ui-input's: the start cell, H square from the outer edge, inside the border; the text starts at H. */
   ui-combobox > ui-icon { flex: none; width: var(--_combobox-cell-width); color: var(--_combobox-icon-fg); }
   ui-combobox:state(empty) > [data-part="text"]::before { color: var(--_combobox-placeholder-fg); }
+  /* Before the script: the start is a cell where an icon is written; while the text part and the chevron the script makes are not there yet, the end's box stands for
+     both, with the value or the placeholder. */
+  ui-combobox:not(:defined, [multiple]):has(> :not([data-part], [data-part="text"] ~ *, [hidden], [popover]))::before { content: none; }
+  ui-combobox:not(:defined, [multiple], :has(> [data-part="chevron"]))::after { width: var(--_combobox-cell-width); }
+  ui-combobox:not(:defined, [multiple], :has(> [data-part="text"]))::after { content: attr(placeholder) "\200b" / ""; box-sizing: border-box; flex: 1 1 auto; width: auto; min-width: 0; padding-inline-end: var(--_combobox-cell-width); overflow: hidden; white-space: pre; color: var(--_combobox-placeholder-fg); }
+  ui-combobox:not(:defined) > [data-part="text"]:empty::before { content: "\200b" / ""; }
+  ui-combobox[value]:not([value=""], :defined, [multiple], :has(> [data-part="text"]))::after { content: attr(value) "\200b" / ""; color: inherit; }
   ui-combobox:focus-within { outline: var(--_combobox-focus-ring); outline-offset: var(--_combobox-focus-offset); }
   /* Under the pointer, where one can hover: the scale's hovered border; a disabled or invalid box keeps its own. */
   @media (hover: hover) { ui-combobox:not(:state(disabled), :state(user-invalid)):hover { border-color: var(--_combobox-hover-border-color); } }
@@ -88,6 +95,8 @@
   ui-combobox[multiple] > :is(ui-icon, [data-part="chevron"]) { align-self: center; width: var(--_combobox-chevron-size); height: var(--_combobox-chevron-size); padding-inline: 0; }
   ui-combobox[multiple] > ui-icon { margin-inline-end: var(--_combobox-chip-gap); }
   ui-combobox[multiple] > [data-part="chevron"] { position: absolute; top: calc(var(--_combobox-multiple-padding-block) + (var(--_combobox-chip-height) - var(--_combobox-chevron-size)) / 2); }
+  ui-combobox[multiple]:not(:defined, :has(> [data-part="chevron"])) { padding-inline-end: calc(var(--_combobox-end-width) + var(--_combobox-chevron-size)); }
+  ui-combobox[multiple]:not(:defined, :has(> [data-part="text"]))::after { content: attr(placeholder) "\200b" / ""; flex: 1 1 var(--_combobox-multiple-text-min-width); min-width: 0; overflow: hidden; white-space: pre; line-height: var(--_combobox-chip-height); color: var(--_combobox-placeholder-fg); }
   ui-combobox[multiple]:dir(ltr) > [data-part="chevron"] { right: var(--_combobox-end-width); }
   ui-combobox[multiple]:dir(rtl) > [data-part="chevron"] { left: var(--_combobox-end-width); }
   /* The text keeps its least width on a line with chips, else it wraps to a line of its own, where it shrinks to the line (its min-width is

@@ -40,10 +40,17 @@
   ui-number > ui-icon { flex: none; width: var(--_number-cell-width); color: var(--_number-icon-fg); }
   /* The unit (first, at the outer edge): its text and one margin on each side, one border less at the edge, at least a square. It is the
      label's size, so its lengths have names of their own, with fallbacks over 14 (docs/model.md). */
-  ui-number > [data-part="unit"] { box-sizing: border-box; flex: none; min-width: var(--_number-unit-min-width); padding-inline: calc(var(--_number-unit-padding-inline) - var(--_number-border-width)) var(--_number-unit-padding-inline);
+  ui-number > [data-part="unit"],
+  ui-number[unit]:not([unit=""], :defined, :has(> [data-part="unit"]))::before { box-sizing: border-box; flex: none; min-width: var(--_number-unit-min-width); padding-inline: calc(var(--_number-unit-padding-inline) - var(--_number-border-width)) var(--_number-unit-padding-inline);
     text-align: center; font-size: var(--_number-unit-font-size); color: var(--_number-unit-fg); white-space: nowrap; }
-  ui-number > [data-part="text"] { font-family: var(--_number-text-font); font-variant-numeric: tabular-nums; text-align: right; }
+  ui-number > [data-part="text"],
+  ui-number:not(:defined, :has(> [data-part="text"]))::after { font-family: var(--_number-text-font); font-variant-numeric: tabular-nums; text-align: right; }
   ui-number:state(empty) > [data-part="text"]::before { color: var(--_number-placeholder-fg); }
+  /* Before the script: the start holds the unit, by its attribute, or the icon's cell; while the text part the script makes is not there yet, the end's box stands for it. */
+  ui-number:not(:defined):has(> :not([data-part="text"], [data-part="text"] ~ *, [hidden]))::before { content: none; }
+  ui-number[unit]:not([unit=""], :defined, :has(> [data-part="unit"]))::before { content: attr(unit) / ""; width: auto; }
+  ui-number:not(:defined, :has(> [data-part="text"]))::after { content: attr(placeholder) "\200b" / ""; box-sizing: border-box; flex: 1 1 auto; width: auto; min-width: 0; padding-inline-end: var(--_number-end-width); overflow: hidden; white-space: pre; color: var(--_number-placeholder-fg); }
+  ui-number[value]:not([value=""], :defined, :has(> [data-part="text"]))::after { content: attr(value) "\200b" / ""; color: inherit; }
   ui-number:focus-within { outline: var(--_number-focus-ring); outline-offset: var(--_number-focus-offset); }
   /* Under the pointer, where one can hover: the scale's hovered border; a disabled or invalid box keeps its own. */
   @media (hover: hover) { ui-number:not(:state(disabled), :state(user-invalid)):hover { border-color: var(--_number-hover-border-color); } }
