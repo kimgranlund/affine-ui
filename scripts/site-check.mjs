@@ -1799,9 +1799,11 @@ export async function siteBrowser({ context, base, name, check, beat = () => {} 
   // the load is on the page, not only in the data: count it in the DOM
   const counted = await h.page.evaluate(async (path) => {
     const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-    location.hash = '#/components'; await frame();
+    // The page follows hashchange, which Firefox may fire after two frames: wait for the page itself, 3s at most, then count whatever is there.
+    const shown = async (sel) => { const until = performance.now() + 3000; await frame(); while (!document.querySelector(sel) && performance.now() < until) await frame(); };
+    location.hash = '#/components'; await shown('#page block-index > table[data-table="index"] > tbody > tr');
     const li = document.querySelectorAll('#page block-index > table[data-table="index"] > tbody > tr').length;
-    location.hash = `#${path}`; await frame();
+    location.hash = `#${path}`; await shown('#page table[data-table="settings"] tbody tr');
     const rows = (id) => document.querySelectorAll(`#page table[data-table="${id}"] tbody tr`).length;
     return { components: li, settings: rows('settings'), properties: rows('properties'), words: document.querySelector('#page [data-part="head"] [data-part="summary"]')?.textContent.trim().split(/\s+/).length ?? 0 };
   }, heavy.heavy);
