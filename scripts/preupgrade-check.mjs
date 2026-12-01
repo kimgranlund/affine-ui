@@ -136,6 +136,9 @@ const STALL_MS = 20000;
 /** The parts of a closed view (D91): a page without scripting draws each, whatever its state. */
 const CLOSED = 'ui-disclosure > [data-part="panel"], ui-tabs > ui-tab-panel, ui-treegrid > table > tbody > tr';
 
+/** The page line's page: three times a labelled input with help, a labelled select and a check box, text between; and the define files it needs. */
+const PAGE = { ids: ['field', 'input', 'select', 'option', 'checkbox'], markup: ['<ui-field label="Name" help="As on your card"><ui-input placeholder="Name"></ui-input></ui-field>', `<ui-field label="Plan"><ui-select><div data-part="list">${[1, 2, 3, 4, 5].map((n) => `<ui-option value="${n}">Option ${n}</ui-option>`).join('')}</div></ui-select></ui-field>`, '<ui-checkbox>Agree</ui-checkbox>'].join('<p>text after</p>').repeat(3) + '<p>end</p>' };
+
 /** The browser part, for the components `named` takes. Returns null, or why it stopped (the caller then closes the browser). */
 export async function preupgradeBrowser({ context, base, name, check, named, log, newContext }) {
   const all = await casesOf(await preupgradeLists()), items = all.filter(({ m }) => named(m));
@@ -196,6 +199,38 @@ export async function preupgradeBrowser({ context, base, name, check, named, log
   const fixDead = [...needs.values()].filter((d) => d.id.startsWith('prefixture-')).map((d) => `${d.id} ${d.needs.length ? 'needed' : 'dead'}`).sort().join('; ');
   const wrong = [...fixture.filter(([, got]) => got !== wants).map(([at, got]) => `${at}: moved ${got || 'nothing'}`), ...(fixDead === 'prefixture-dead dead; prefixture-kept needed' ? [] : [`the rules read ${fixDead || 'nothing'}`])];
   check(!wrong.length, `${name}: an element that creates a part with no stand-in moves, one with it does not, and a stand-in that does nothing is found (fixtures)`, wrong.join('; '));
+  // A whole page: a form of labelled fields, its scripts 0.7s late. Its body's height and every box hold and, where the engine reports layout shifts (Chromium), they sum to 0.
+  // The same page with every rule for an element before its script deleted moves (the fixture).
+  if (items.some(({ m }) => PAGE.ids.includes(m.id))) {
+    const links = (await readFile(at('kit/test/index.html'), 'utf8')).match(/<link[^>]*>/g).join('');
+    const late = async (strip) => {
+      const page = await context.newPage();
+      await page.route(`${base}/kit/test/preupgrade-page.html`, (r) => r.fulfill({ contentType: 'text/html', body: `<!doctype html>${links}<body style="max-width: 500px"><main>${PAGE.markup}</main>` }));
+      await page.goto(`${base}/kit/test/preupgrade-page.html`, { timeout: STALL_MS });
+      const end = await Promise.race([page.evaluate(async ({ urls, strip }) => {
+        const p = await import('/kit/test/preupgrade.js');
+        if (strip) p.strip();
+        p.adopt(document.body, { id: 'page', title: 'example', shape: 'block', markup: '' });
+        await p.ready();
+        const from = performance.now(), height = document.body.scrollHeight;
+        let shift = null;
+        if (PerformanceObserver.supportedEntryTypes.includes('layout-shift')) { shift = 0; new PerformanceObserver((l) => { for (const e of l.getEntries()) if (e.startTime >= from) shift += e.value; }).observe({ type: 'layout-shift', buffered: true }); }
+        await new Promise((r) => setTimeout(r, 700));
+        await Promise.all(urls.map((u) => import(u)));
+        await p.settle();
+        await new Promise((r) => setTimeout(r, 300)); // the observer's entries come a task after the frame
+        return { moved: p.moved()[0]?.what ?? null, height: [height, document.body.scrollHeight], shift, undefined: document.querySelectorAll(':not(:defined)').length };
+      }, { urls: PAGE.ids.map((id) => `/kit/components/${id}/${id}.define.js`), strip }), new Promise((r) => setTimeout(() => r(null), STALL_MS))]);
+      await page.close();
+      return end;
+    };
+    const held = await late(false), bare = await late(true);
+    if (!held || !bare) return `the page line: the page did not settle in ${STALL_MS / 1000}s`;
+    const bad = [...(held.undefined ? [`${held.undefined} elements were never defined: the line proves nothing`] : []), ...(held.moved ? [held.moved] : []), ...(held.height[0] === held.height[1] ? [] : [`the body is ${held.height.join(' then ')}px tall`]), ...(held.shift ? [`its layout shifts sum to ${held.shift.toFixed(4)}`] : []),
+      ...(bare.moved && bare.height[0] !== bare.height[1] && (bare.shift === null || bare.shift > 0.01) ? [] : [`fixture: with the rules deleted it holds still (${JSON.stringify(bare)})`])];
+    check(!bad.length, `${name}: a page of labelled fields, its scripts 0.7s late, keeps its height, its boxes and a layout shift of 0 where the engine reports one (a fixture without the rules)`, bad.join('; '));
+    if (held.shift !== null) log(`time  ${name}: the field page's layout shift ${held.shift.toFixed(4)} (without the rules ${bare.shift.toFixed(4)}), its height ${held.height.join(' to ')} (${bare.height.join(' to ')})`);
+  }
   // No script at all: a context with JavaScript off, the same stylesheets and cases. Every panel and row is drawn; the same selector outside its media query hides one (the fixture).
   const off = await newContext({ javaScriptEnabled: false });
   try {

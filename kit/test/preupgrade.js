@@ -14,6 +14,7 @@
 //   stands(ids)                   before any definition: takes each selector with :defined in these components' sheets out through the CSSOM, alone, and reads that component's
 //                                 cases; dead(), settled, says for each selector which cases hold their boxes only by it ({ id, selector, needs }): none, and it is dead,
 //                                 unless another stands in for it until some define file has run; drop({ id, selector }) takes one out for a whole document.
+//   adopt(host, c), strip()       tracks a whole page as one case; deletes every selector with :defined, for the page line's fixture.
 //   FIXTURE                       three tags that each create a part: ui-prefixture-bare with no stand-in, -kept with one, -dead with one that does nothing.
 
 /** Boxes further apart than this, in px, have moved. */
@@ -65,11 +66,19 @@ export function mount(list, { size = 14, dir = 'ltr' } = {}) {
     const after = form.appendChild(document.createElement('div'));
     after.textContent = 'after'; after.dataset.pre = 'after';
     document.body.append(form);
-    const nodes = [], walk = document.createTreeWalker(form, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
-      acceptNode: (n) => (n.nodeType === 1 && n.localName === 'svg' ? NodeFilter.FILTER_REJECT : n.nodeType === 3 && !/\S/.test(n.data) ? NodeFilter.FILTER_SKIP : NodeFilter.FILTER_ACCEPT) });
-    while (walk.nextNode()) nodes.push(walk.currentNode);
-    cases.push({ host: form, c, nodes, first: [], moved: null, out: null, within: nodes.map((n) => !!c.inside && !!n.parentElement?.closest(c.inside)) });
+    adopt(form, c);
   }
+}
+/** Tracks what a host holds now: a case's form, or a whole page's body. */
+export function adopt(host, c) {
+  const nodes = [], walk = document.createTreeWalker(host, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
+    acceptNode: (n) => (n.nodeType === 1 && n.localName === 'svg' ? NodeFilter.FILTER_REJECT : n.nodeType === 3 && !/\S/.test(n.data) ? NodeFilter.FILTER_SKIP : NodeFilter.FILTER_ACCEPT) });
+  while (walk.nextNode()) nodes.push(walk.currentNode);
+  cases.push({ host, c, nodes, first: [], moved: null, out: null, within: nodes.map((n) => !!c.inside && !!n.parentElement?.closest(c.inside)) });
+}
+/** Deletes every selector with :defined from the kit's sheets: the page as it was without them (a fixture). */
+export function strip() {
+  for (const sheet of document.styleSheets) for (const rule of rulesIn(sheet.cssRules)) if (/:defined/i.test(rule.selectorText)) rule.selectorText = listOf(rule.selectorText).filter((x) => !/:defined/i.test(x)).join(', ') || 'ui-prefixture-none';
 }
 /** A node's box relative to its case, null when it is not drawn; undefined for a text the script replaced, which the box around it stands for. */
 function boxOf(n, o) {
