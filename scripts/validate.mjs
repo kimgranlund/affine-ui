@@ -99,7 +99,14 @@ export function parse(input) {
   const root = { type: 'root', tag: null, ns: 'html', attrs: [], children: [], parent: null };
   const stack = [root];
   const top = () => stack[stack.length - 1];
-  const lineAt = (i) => src.slice(0, i).split('\n').length;
+  // The line of offset i: one more than the newlines before it. The newline offsets are listed once and searched, so a long page costs n log n, not n squared.
+  const breaks = []; for (let n = src.indexOf('\n'); n >= 0; n = src.indexOf('\n', n + 1)) breaks.push(n);
+  const lineAt = (i) => {
+    if (!Number.isInteger(i) || i < 0) return src.slice(0, i).split('\n').length;
+    let lo = 0, hi = breaks.length; // the count of breaks below i
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (breaks[mid] < i) lo = mid + 1; else hi = mid; }
+    return lo + 1;
+  };
   const fail = (i, message, tag = null) => errors.push({ id: 'parse', tag, at: `line ${lineAt(i)}`, message });
   const note = (i, message, tag = null) => notes.push({ id: 'parse', tag, at: `line ${lineAt(i)}`, message });
   const html = (e, set) => e.ns === 'html' && set.has(e.tag);
