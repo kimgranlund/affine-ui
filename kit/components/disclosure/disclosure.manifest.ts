@@ -44,7 +44,7 @@ export default defineComponent({
   ],
   provides: [],
   consumes: [],
-  tokens: ["--control-height", "--control-radius", "--gutter", "--icon-md", "--line-body", "--margin", "--motion-duration", "--motion-easing", "--slot", "--text-body", "--text-edge"],
+  tokens: ["--control-height", "--control-radius", "--gutter", "--icon-sm", "--line-body", "--margin", "--motion-duration", "--motion-easing", "--slot", "--text-body", "--text-edge"],
   colors: ["--color-hover", "--color-ink", "--color-muted", "--color-press"],
   properties: [
     { name: "--disclosure-summary-min-height", default: "var(--control-height, 2.375em)" },
@@ -60,7 +60,7 @@ export default defineComponent({
     { name: "--disclosure-caret-size", default: "var(--slot, 1.5em)" },
     { name: "--disclosure-caret-margin-inline", default: "var(--margin, 0.4375em)", note: "From the start of the row to the caret's slot." },
     { name: "--disclosure-caret-margin-block", default: "calc((var(--_disclosure-summary-min-height) - var(--_disclosure-caret-size)) / 2)", note: "Centres the caret on the row's first line." },
-    { name: "--disclosure-caret-glyph-size", default: "var(--icon-md, 1.25em)" },
+    { name: "--disclosure-caret-glyph-size", default: "var(--icon-sm, 1em)" },
     { name: "--disclosure-caret-fg", default: "var(--color-muted, dimgray)" },
     { name: "--disclosure-caret-rotate", default: "-90deg", note: "Closed: the caret points to the inline end (mirrored in RTL)." },
     { name: "--disclosure-open-caret-rotate", default: "0deg" },

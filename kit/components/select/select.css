@@ -23,7 +23,7 @@
     --_select-placeholder-fg: var(--select-placeholder-fg, var(--color-muted, dimgray));
     --_select-icon-fg: var(--select-icon-fg, var(--color-muted, dimgray));
     --_select-chevron-fg: var(--select-chevron-fg, var(--color-muted, dimgray));
-    --_select-chevron-glyph-size: var(--select-chevron-glyph-size, var(--icon-md, 1.25em));
+    --_select-chevron-glyph-size: var(--select-chevron-glyph-size, var(--icon-sm, 1em));
     --_select-list-offset: var(--select-list-offset, var(--margin, 0.4375em));
     --_select-list-padding: var(--select-list-padding, var(--inset, 0.375em));
     --_select-list-max-height: var(--select-list-max-height, calc(8 * var(--control-height, 2.375em) + 2 * var(--margin, 0.4375em)));

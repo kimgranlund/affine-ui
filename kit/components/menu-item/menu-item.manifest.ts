@@ -58,7 +58,7 @@ export default defineComponent({
   ],
   provides: [],
   consumes: [],
-  tokens: ["--control-height", "--icon-md", "--nested-radius"],
+  tokens: ["--control-height", "--icon-md", "--icon-sm", "--nested-radius"],
   colors: ["--color-ink", "--color-muted", "--color-tint"],
   properties: [
     { name: "--menu-item-height", default: "var(--control-height, 2.375em)" },
@@ -68,7 +68,8 @@ export default defineComponent({
     { name: "--menu-item-fg", default: "var(--color-ink, black)" },
     { name: "--menu-item-active-bg", default: "var(--color-tint, paleturquoise)", note: "The focused row, and the row whose submenu is open." },
     { name: "--menu-item-disabled-fg", default: "var(--color-muted, dimgray)" },
-    { name: "--menu-item-glyph-size", default: "var(--icon-md, 1.25em)", note: "The tick and the caret; the dot is half of it." },
+    { name: "--menu-item-glyph-size", default: "var(--icon-md, 1.25em)", note: "The tick; the dot is half of it." },
+    { name: "--menu-item-chevron-glyph-size", default: "var(--icon-sm, 1em)", note: "The submenu chevron's glyph: the small icon size (sm, L-117), centred in its cell." },
     { name: "--menu-item-chevron-fg", default: "var(--color-muted, dimgray)" },
     { name: "--menu-item-dot-size", default: "calc(var(--icon-md, 1.25em) / 2)", note: "A checked radio item's dot, drawn in CSS as ui-radio's: half the glyph." },
     { name: "--menu-item-dot-radius", default: "50%" },

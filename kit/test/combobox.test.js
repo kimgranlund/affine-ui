@@ -1006,3 +1006,17 @@ await test('ui-combobox: multiple, restore() takes the values the browser kept; 
   await settle(em);
   eq([em.values, em.open, getComputedStyle(listOf(em)).display !== 'none', listOf(em).hasAttribute('popover'), listOf(em).getAttribute('aria-multiselectable'), chipValues(em)], [['Amsterdam', 'Berlin'], true, true, false, 'true', ['Amsterdam', 'Berlin']], 'embedded: two toggled in, the drawn list open, no popover, multiselectable');
 });
+
+// L-117: the chevron's glyph is the small icon size (F), a square, centred in the chevron's box and on the box's first line, single and multiple, ltr and rtl. Fails on the md glyph.
+await test('ui-combobox: the chevron at the small icon size, 10, 14 and 22px, single and multiple: the glyph is F square, centred in its box and on the first line', async () => {
+  for (const F of [10, 14, 22]) for (const attrs of ['', ' multiple', ' multiple dir="rtl"']) {
+    const H = 4 * F - 26;
+    const root = await mount(`<div class="scope" style="font-size:${F}px; width: 30em">${box(attrs + ' style="width: 20em"')}</div>`);
+    const el = root.firstElementChild;
+    if (attrs.includes('multiple')) { el.values = ['Berlin', 'Bern']; await settle(el); }
+    const ch = el.querySelector(':scope > [data-part="chevron"]'), c = ch.getBoundingClientRect(), g = ch.querySelector('svg').getBoundingClientRect(), b = el.getBoundingClientRect();
+    near(g.width, F, `${F}px${attrs}: the glyph is the small icon wide`); near(g.height, F, `${F}px${attrs}: and as tall`);
+    near(g.left + g.width / 2, c.left + c.width / 2, `${F}px${attrs}: centred in its box, across`); near(g.top + g.height / 2, c.top + c.height / 2, `${F}px${attrs}: centred in its box, down`);
+    near(g.top + g.height / 2, b.top + H / 2, `${F}px${attrs}: centred on the first line`);
+  }
+});

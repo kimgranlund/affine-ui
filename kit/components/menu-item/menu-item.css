@@ -1,7 +1,7 @@
 /* <ui-menu-item>: one row of a ui-menu, one control tall, its ends cells, as a ui-option's (D85, docs/model.md "End cells").
    Source of this component's look. Contract: menu-item.manifest.ts. A page links this file, after menu.css; see kit/CLAUDE.md. */
 
-/* A checkbox or radio item shows its mark in a start cell, H square (a row has no border), with an md glyph (a tick) or a dot half the glyph's size
+/* A checkbox or radio item shows its mark in a start cell, H square (a row has no border), with an md glyph (a tick; the chevron is sm, L-117) or a dot half the glyph's size
    (a radio item, as ui-radio draws its dot); a leading icon takes a cell after it, or the first cell on a plain item, which has no mark. An item that
    holds a submenu ends in a chevron cell. An end with nothing is half the row's height (the user's pick, 2026-11-28). The focused row, and the
    row whose submenu is open, take the tint. The element marks :state(icon-start) and :state(submenu). */
@@ -16,6 +16,7 @@
     --_menu-item-active-bg: var(--menu-item-active-bg, var(--color-tint, paleturquoise));
     --_menu-item-disabled-fg: var(--menu-item-disabled-fg, var(--color-muted, dimgray));
     --_menu-item-glyph-size: var(--menu-item-glyph-size, var(--icon-md, 1.25em));
+    --_menu-item-chevron-glyph-size: var(--menu-item-chevron-glyph-size, var(--icon-sm, 1em));
     --_menu-item-chevron-fg: var(--menu-item-chevron-fg, var(--color-muted, dimgray));
     --_menu-item-dot-size: var(--menu-item-dot-size, calc(var(--icon-md, 1.25em) / 2));
     --_menu-item-dot-radius: var(--menu-item-dot-radius, 50%);
@@ -38,7 +39,8 @@
   ui-menu-item:is([type="checkbox"], [type="radio"]) > ui-icon { inset-inline-start: var(--_menu-item-cell-width); }
   ui-menu-item > [data-part="chevron"] { inset-inline-end: 0; }
   ui-menu-item > [data-part="mark"], ui-menu-item > [data-part="chevron"] { display: grid; place-items: center; }
-  ui-menu-item > [data-part="mark"] > svg, ui-menu-item > [data-part="chevron"] > svg { width: var(--_menu-item-glyph-size); height: var(--_menu-item-glyph-size); fill: currentColor; }
+  ui-menu-item > [data-part="mark"] > svg { width: var(--_menu-item-glyph-size); height: var(--_menu-item-glyph-size); fill: currentColor; }
+  ui-menu-item > [data-part="chevron"] > svg { width: var(--_menu-item-chevron-glyph-size); height: var(--_menu-item-chevron-glyph-size); fill: currentColor; }
   ui-menu-item:not([type="checkbox"], [type="radio"]) > [data-part="mark"] { display: none; }
   ui-menu-item:not(:state(checked)) > [data-part="mark"] > svg { visibility: hidden; }
   ui-menu-item[type="radio"] > [data-part="mark"] > svg { display: none; }

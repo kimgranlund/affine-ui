@@ -34,6 +34,10 @@ for (const f of [10, 14, 22]) {
     near(r($('sub')).right - chev.right, 0, 'the chevron\'s cell ends at the row\'s edge');
     near(chev.width, H, 'the chevron\'s cell is H wide');
     near(parseFloat(getComputedStyle($('plain')).borderTopLeftRadius), token(w, '--nested-radius'), 'the nested corner');
+    // L-117: the chevron is the small icon size (F), centred in its cell and on the row's line. Fails on the md glyph.
+    const g = r(part($('sub'), 'chevron').querySelector('svg')), sm = token(w, '--icon-sm'), row = r($('sub'));
+    near(sm, f, 'the small icon is F'); near(g.width, sm, 'the chevron glyph is the small icon wide'); near(g.height, sm, 'and as tall');
+    near(g.left + g.width / 2, chev.left + chev.width / 2, 'the glyph is centred in its cell, across'); near(g.top + g.height / 2, row.top + row.height / 2, 'and on the row\'s line');
     $('m').open = false;
     await settle(w);
   });
