@@ -1,5 +1,5 @@
 {
-  "next": 121,
+  "next": 122,
   "green": 43,
   "layers": [
     {
@@ -4037,6 +4037,67 @@
       ],
       "state": "queued",
       "asked": "2026-11-30T21:10:16Z"
+    },
+    {
+      "id": "L-121",
+      "slug": "the-site-registers-the-composer-s-icons",
+      "title": "The site registers the composer's icons",
+      "files": [
+        "site/site.js"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-01T05:55:37Z",
+      "base": "e00f2ad",
+      "started": "2026-12-01T05:55:37Z",
+      "before": [
+        "kit/blocks/dialog/dialog.css",
+        "kit/blocks/dialog/dialog.manifest.ts",
+        "kit/blocks/index/block-index.js",
+        "kit/blocks/index/index.css",
+        "kit/blocks/index/index.manifest.ts",
+        "kit/blocks/trigger/trigger.css",
+        "kit/blocks/trigger/trigger.manifest.ts",
+        "kit/components/card/card.css",
+        "kit/components/card/card.manifest.ts",
+        "kit/components/hover-card/hover-card.css",
+        "kit/components/hover-card/hover-card.manifest.ts",
+        "kit/components/popover/popover.css",
+        "kit/components/popover/popover.manifest.ts",
+        "kit/patterns/alert/alert.css",
+        "kit/patterns/alert/alert.manifest.ts",
+        "kit/patterns/dialog/dialog.css",
+        "kit/patterns/dialog/dialog.manifest.ts",
+        "kit/patterns/empty/empty.css",
+        "kit/patterns/empty/empty.manifest.ts",
+        "kit/patterns/preview/preview.css",
+        "kit/patterns/preview/preview.manifest.ts",
+        "kit/patterns/story/story.css",
+        "kit/patterns/story/story.manifest.ts",
+        "kit/patterns/toast/toast.css",
+        "kit/patterns/toast/toast.manifest.ts",
+        "kit/patterns/video/video.css",
+        "kit/patterns/video/video.manifest.ts",
+        "kit/test/block-index.test.js",
+        "scripts/check.mjs",
+        "scripts/site-check.mjs",
+        "scripts/token-schema.mjs",
+        "site/site.css",
+        "site/stories/registry.mjs",
+        "tokens/radius/radius.css",
+        "tokens/radius/radius.manifest.ts",
+        "tokens/themes/registry.ts",
+        ".env.example",
+        "site/stories/nesting.mjs",
+        "tokens/themes/editorial-faces.css",
+        "tokens/themes/editorial.theme.ts",
+        "tokens/themes/glass.theme.ts",
+        "tokens/themes/soft-roomy.theme.ts",
+        "tokens/themes/square-dense.theme.ts"
+      ],
+      "finished": "2026-12-01T06:31:38Z",
+      "checked": "static, site",
+      "commit": "ba6882d"
     }
   ]
 }
