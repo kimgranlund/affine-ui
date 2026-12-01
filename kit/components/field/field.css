@@ -24,16 +24,25 @@
   }
   ui-field { display: flex; flex-direction: column; gap: var(--_field-stack-gap); min-width: 0; }
   ui-field[hidden], ui-field > [hidden] { display: none !important; }
-  ui-field > :is([data-part="label"], [data-part="help"]) { padding-inline: var(--_field-label-padding-inline); font-size: var(--_field-label-font-size); line-height: var(--_field-label-line-height); }
+  ui-field > :is([data-part="label"], [data-part="help"]),
+  ui-field[label]:not([label=""], :defined, :has(> [data-part="label"]))::before,
+  ui-field[help]:not([help=""], :defined, :has(> [data-part="help"]))::after { padding-inline: var(--_field-label-padding-inline); font-size: var(--_field-label-font-size); line-height: var(--_field-label-line-height); }
   ui-field > [data-part="label"] { font-weight: var(--_field-label-font-weight); }
   ui-field > [data-part="help"] { color: var(--_field-help-fg); }
+  /* Before the script: the label and the help are drawn from their attributes, as text of the parts' own rules, where the page wrote no part. They name nothing,
+     and go in the task the parts come in. */
+  ui-field[label]:not([label=""], :defined, :has(> [data-part="label"]))::before { content: attr(label); font-weight: var(--_field-label-font-weight); }
+  ui-field[help]:not([help=""], :defined, :has(> [data-part="help"]))::after { content: attr(help); color: var(--_field-help-fg); }
   ui-field:state(invalid) > [data-part="help"] { color: var(--_field-invalid-help-fg); }
 
   :is(ui-field[layout="inline"], ui-field-group[layout="inline"] ui-field:is(:not([layout]), [layout="auto"])) { display: grid; grid-template-columns: var(--_field-label-column) minmax(0, 1fr); column-gap: 0; align-items: start; }
-  :is(ui-field[layout="inline"], ui-field-group[layout="inline"] ui-field:is(:not([layout]), [layout="auto"])) > [data-part="label"] { grid-column: 1; grid-row: 1 / span 2; align-self: start; display: flex; align-items: center;
+  :is(ui-field[layout="inline"], ui-field-group[layout="inline"] ui-field:is(:not([layout]), [layout="auto"])) > [data-part="label"],
+  ui-field[label]:is([layout="inline"], ui-field-group[layout="inline"] :is(:not([layout]), [layout="auto"])):not([label=""], :defined, :has(> [data-part="label"]))::before { grid-column: 1; grid-row: 1 / span 2; align-self: start; display: flex; align-items: center;
     min-height: var(--_field-label-inline-min-height); padding-inline-start: 0; overflow-wrap: anywhere; font-weight: var(--_field-inline-label-font-weight); color: var(--_field-label-inline-fg); }
   :is(ui-field[layout="inline"], ui-field-group[layout="inline"] ui-field:is(:not([layout]), [layout="auto"])) > [data-part="label"][hidden] { display: none !important; }
-  :is(ui-field[layout="inline"], ui-field-group[layout="inline"] ui-field:is(:not([layout]), [layout="auto"])) > :not([data-part="label"]) { grid-column: 2; }
+  :is(ui-field[layout="inline"], ui-field-group[layout="inline"] ui-field:is(:not([layout]), [layout="auto"])) > :not([data-part="label"]),
+  ui-field[help]:is([layout="inline"], ui-field-group[layout="inline"] :is(:not([layout]), [layout="auto"])):not([help=""], :defined, :has(> [data-part="help"]))::after { grid-column: 2; }
 
-  :is(ui-field[layout="hidden"], ui-field-group[layout="hidden"] ui-field:is(:not([layout]), [layout="auto"])) > [data-part="label"] { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  :is(ui-field[layout="hidden"], ui-field-group[layout="hidden"] ui-field:is(:not([layout]), [layout="auto"])) > [data-part="label"],
+  ui-field[label]:is([layout="hidden"], ui-field-group[layout="hidden"] :is(:not([layout]), [layout="auto"])):not([label=""], :defined, :has(> [data-part="label"]))::before { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }

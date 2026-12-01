@@ -59,5 +59,6 @@ export default defineComponent({
     "The gap between two groups belongs to their parent: put them in <ui-stack gap=\"surface\"> or a ui-card.",
     "It is a group by role, not a native fieldset: it does not disable the controls inside. Wrap it in a fieldset for that.",
     "The layout reaches its fields through field.css, by the layout attribute.",
+    "Before the script runs, its heading is drawn from its attribute, at the size the part takes.",
   ],
 });

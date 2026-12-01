@@ -66,15 +66,15 @@ export function mount(list, { size = 14, dir = 'ltr' } = {}) {
     cases.push({ host: form, c, nodes, first: [], moved: null });
   }
 }
-/** A node's box relative to its case, null when it is not drawn. */
+/** A node's box relative to its case, null when it is not drawn; undefined for a text the script replaced, which the box around it stands for. */
 function boxOf(n, o) {
-  if (!n.isConnected) return null;
+  if (!n.isConnected) return n.nodeType === 3 ? undefined : null;
   let r;
   if (n.nodeType === 3) { if (!n.parentElement.checkVisibility()) return null; const g = document.createRange(); g.selectNodeContents(n); r = g.getBoundingClientRect(); }
   else { if (!n.checkVisibility()) return null; r = n.getBoundingClientRect(); }
   return [r.x - o.x, r.y - o.y, r.width, r.height].map((v) => Math.round(v * 100) / 100);
 }
-const sameBox = (a, b) => (!a && !b) || (a && b && a.every((v, k) => Math.abs(v - b[k]) <= TOLERANCE));
+const sameBox = (a, b) => a === undefined || b === undefined || (!a && !b) || (a && b && a.every((v, k) => Math.abs(v - b[k]) <= TOLERANCE));
 const boxesOf = (x) => { const o = x.host.getBoundingClientRect(); return x.nodes.map((n) => boxOf(n, o)); };
 const say = (b) => (b ? b.map((v) => +v.toFixed(1)).join(',') : 'not drawn');
 

@@ -39,7 +39,12 @@
   /* The gap spaces the children: a p's or a heading's own margins would add to it. A popover or a dialog keeps its own, which places it. */
   ui-card > :not([popover], dialog), ui-card > [data-part="head"] > * { margin-block: 0; }
   ui-card > [data-part="head"] { display: block; min-width: 0; }
-  ui-card > [data-part="head"] > [data-part="heading"] { display: block; font-size: var(--_card-heading-font-size); line-height: var(--_card-heading-line-height); font-weight: var(--_card-heading-font-weight); }
+  ui-card > [data-part="head"] > [data-part="heading"],
+  ui-card[heading]:not([heading=""], :defined, :has(> [data-part="head"]))::before,
+  ui-card[heading]:not([heading=""], :defined) > [data-part="head"]:not(:has(> [data-part="heading"]))::before { display: block; font-size: var(--_card-heading-font-size); line-height: var(--_card-heading-line-height); font-weight: var(--_card-heading-font-weight); }
+  /* Before the script: the heading is drawn from its attribute, by the part's own rule; in a head the page wrote, which holds no such attribute, one blank line is kept. */
+  ui-card[heading]:not([heading=""], :defined, :has(> [data-part="head"]))::before { content: attr(heading); }
+  ui-card[heading]:not([heading=""], :defined) > [data-part="head"]:not(:has(> [data-part="heading"]))::before { content: "\200b"; }
   ui-card > [data-part="head"] > [data-part="description"] { color: var(--_card-description-fg); }
   ui-card > [data-part="actions"] { display: flex; flex-wrap: wrap; align-items: center; gap: var(--_card-actions-gap); }
 }
