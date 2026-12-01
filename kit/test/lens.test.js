@@ -25,22 +25,23 @@ async function mapOf(filter) {
   return (x, y) => { const d = ctx.getImageData(Math.min(c.width - 1, Math.floor((x / w) * c.width)), Math.min(c.height - 1, Math.floor((y / h) * c.height)), 1, 1).data; return [d[0], d[1]]; };
 }
 
-await test('materials: liquid glass draws a rim lit from the top left, one border wide, and a weaker counter-light on the bottom and right, on a lifted button and a floating card, in both schemes', async () => {
+await test('materials: liquid glass draws its border as a rim lit along the top and left and weaker along the bottom and right, with a light falloff inside each, on a lifted button and a floating card, in both schemes', async () => {
   for (const scheme of ['light', 'dark']) {
-    await mount(`<div class="scope" data-material="liquid-glass" style="font-size:14px;color-scheme:${scheme}"><ui-button>Go</ui-button><ui-card level="dialog"><p>Card</p></ui-card><i style="display:block;width:var(--border)"></i></div>`
+    await mount(`<div class="scope" data-material="liquid-glass" style="font-size:14px;color-scheme:${scheme}"><ui-button>Go</ui-button><ui-card level="dialog"><p>Card</p></ui-card></div>`
       + `<div class="scope" data-material="frosted-glass" style="font-size:14px;color-scheme:${scheme}"><ui-card level="dialog"><p>Card</p></ui-card></div>`);
-    const B = document.querySelector('i').getBoundingClientRect().width;
     for (const tag of ['ui-button', 'ui-card']) {
       const ls = layers(getComputedStyle(document.querySelector(`[data-material="liquid-glass"] ${tag}`)).boxShadow).filter((l) => /inset/.test(l));
-      const lit = ls.find((l) => { const [x, y, blur, spread] = lengths(l); return Math.abs(x - B) < 0.01 && Math.abs(y - B) < 0.01 && !blur && !spread; });
-      const counter = ls.find((l) => { const [x, y, blur, spread] = lengths(l); return Math.abs(x + B) < 0.01 && Math.abs(y + B) < 0.01 && !blur && !spread; });
-      eq([Boolean(lit), Boolean(counter)], [true, true], `${scheme}: a liquid glass ${tag} has an inset rim offset one border right and down (lit top and left) and one offset left and up (bottom and right) (${ls.join(' | ')})`);
-      eq(alpha(lit ?? '') > alpha(counter ?? ''), true, `${scheme}: its lit top-left rim is brighter than its counter-light`);
+      // The rim is the border (D90): one layer in its area, or the border's two tones; the first stop is the lit one, brighter than the last, and no inset layer is a line.
+      const st = getComputedStyle(document.querySelector(`[data-material="liquid-glass"] ${tag}`)), area = CSS.supports('background-clip', 'border-area');
+      const tones = area ? st.backgroundImage.match(/rgba?\([^)]*\)/g) ?? [] : [st.borderTopColor, st.borderRightColor, st.borderBottomColor, st.borderLeftColor];
+      eq([tones.length, alpha(tones[0] ?? '') > alpha(tones[1] ?? '')], [area ? 2 : 4, true], `${scheme}: a liquid glass ${tag}'s rim is brighter along the top and left than along the bottom and right (${tones.join(' | ')})`);
+      if (!area) eq([tones[3], tones[2]], [tones[0], tones[1]], `${scheme}: its left is lit as its top, its bottom shaded as its right`);
+      eq(ls.filter((l) => !lengths(l)[2]), [], `${scheme}: no inset line inside the rim`);
       const falloff = ls.filter((l) => { const [x, y, blur] = lengths(l); return blur > 0 && Math.sign(x) === Math.sign(y) && x !== 0; }).map((l) => Math.sign(lengths(l)[0]));
       eq([falloff.includes(1), falloff.includes(-1)], [true, true], `${scheme}: a light falloff inside the top-left edges and a weaker one inside the bottom-right`);
     }
     const frost = layers(getComputedStyle(document.querySelector('[data-material="frosted-glass"] ui-card')).boxShadow);
-    eq(frost.every((l) => lengths(l)[0] === 0 || !/inset/.test(l)), true, `${scheme}: frosted glass keeps its rim lit from straight above`);
+    eq(frost.every((l) => lengths(l)[0] === 0 || !/inset/.test(l)), true, `${scheme}: frosted glass keeps its sheen straight above`);
   }
 });
 

@@ -23,7 +23,7 @@ export default definePrivateComponent({
   states: [],
   provides: [],
   consumes: [],
-  tokens: ["--border", "--region-padding", "--relief-lifted-ground", "--relief-lifted-edge", "--relief-lifted-shadow", "--relief-lifted-filter"],
+  tokens: ["--border", "--region-padding", "--relief-lifted-ground", "--relief-lifted-edge", "--relief-lifted-shadow", "--relief-lifted-filter", "--relief-lifted-lit", "--relief-lifted-shade"],
   colors: ["--color-over-1", "--color-line", "--color-over-2", "--color-mid"],
   properties: [
     { name: "--shell-app-sidebar-padding", default: "var(--region-padding, 1.5em)", note: "Inside the border; the end side is less the border width, so every part is this far from the outer edge." },
@@ -34,6 +34,7 @@ export default definePrivateComponent({
     { name: "--shell-app-sidebar-max-height", default: "100dvh", note: "At most the viewport's height; the body scrolls inside it." },
     { name: "--shell-app-sidebar-shadow", default: "var(--relief-lifted-shadow, none)", note: "Its shadow: the lifted relief's under a material (Physical and the glass materials draw one), none under Flat." },
     { name: "--shell-app-sidebar-filter", default: "var(--relief-lifted-filter, none)", note: "Its backdrop filter: the lifted relief's under a glass material, none otherwise." },
+    { name: "--shell-app-sidebar-rim", default: "linear-gradient(to bottom right, var(--relief-lifted-lit) 50%, var(--relief-lifted-shade) 50%) border-box border-area no-repeat,", note: "The rim, a background layer with its comma, over the ground: its one border, painted as one layer under a lit material by the side it is on: lit on the left, shaded on the right (background-clip: border-area, D90); none under Flat and Outline. Where an engine has no border-area, the border's own two tones." },
   ],
   a11y: { role: "complementary (through ElementInternals; an author's own role wins) where the shell is the page's frame; none inside an article, aside, main, nav or section, or an element with their roles, as a native header there is no banner", name: "None by default: one complementary landmark on a page needs none. Give it aria-label when the page has another. Put a named nav in the body for the navigation landmark.", keys: [] },
   example: "<shell-app-sidebar><div data-part=\"head\">Affine</div><nav data-part=\"body\">Home</nav><div data-part=\"foot\">Help</div></shell-app-sidebar>",

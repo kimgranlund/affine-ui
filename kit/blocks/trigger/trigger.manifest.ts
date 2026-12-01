@@ -39,7 +39,7 @@ export default defineBlock({
   states: [...PLACES, "dragging", "open"],
   provides: [],
   consumes: [],
-  tokens: ["--border", "--control-height", "--margin", "--region-padding", "--surface-padding", "--surface-radius", "--relief-floating-ground", "--relief-floating-edge", "--relief-floating-shadow", "--relief-floating-filter"],
+  tokens: ["--border", "--control-height", "--margin", "--region-padding", "--surface-padding", "--surface-radius", "--relief-floating-ground", "--relief-floating-edge", "--relief-floating-shadow", "--relief-floating-filter", "--relief-floating-lit", "--relief-floating-blend", "--relief-floating-shade"],
   colors: ["--color-over-1", "--color-edge", "--color-ink", "--color-over-2"],
   properties: [
     { name: "--block-trigger-inset", default: "var(--region-padding, 1.5em)", note: "From the viewport's edges: S at the Product tier." },
@@ -54,6 +54,7 @@ export default defineBlock({
     { name: "--block-trigger-panel-fg", default: "var(--color-ink, black)" },
     { name: "--block-trigger-panel-shadow", default: "var(--relief-floating-shadow, none)", note: "Its shadow: the floating relief's under a material (Physical and the glass materials draw one), none under Flat." },
     { name: "--block-trigger-panel-filter", default: "var(--relief-floating-filter, none)", note: "Its backdrop filter: the floating relief's under a glass material, none otherwise." },
+    { name: "--block-trigger-panel-rim", default: "linear-gradient(to bottom right, var(--relief-floating-lit) calc(50% - var(--relief-floating-blend) * var(--_block-trigger-panel-radius)), var(--relief-floating-shade) calc(50% + var(--relief-floating-blend) * var(--_block-trigger-panel-radius))) border-box border-area no-repeat,", note: "The rim, a background layer with its comma, over the ground: its whole border painted as one layer under a lit material, lit along the top and left and shaded along the bottom and right (background-clip: border-area, D90); none under Flat and Outline. Where an engine has no border-area, the border's own two tones." },
   ],
   a11y: { role: null, name: "None: the handle is the button, named by its aria-label.", keys: ["Enter, or Space tapped, activates the handle: it opens the panel and focus goes to the first focusable element inside, or closes it", "Escape closes the panel and focus goes back to the handle; a control inside that takes Escape (an open ui-select) keeps the first one", "Space held and an arrow moves one place, over the centre", "Escape while Space is held puts the place back"], keymap: [
     { says: "Enter, or Space tapped, activates the handle: it opens the panel and focus goes to the first focusable element inside, or closes it", markup: PANEL, start: "block-trigger-handle", keys: ["Enter"], expect: { focus: "div[data-part=\"panel\"] ui-button", states: { open: true } } },

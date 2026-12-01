@@ -22,19 +22,21 @@
     --_card-heading-font-weight: var(--card-heading-font-weight, 600);
     --_card-shadow: var(--card-shadow, var(--relief-lifted-shadow, none));
     --_card-filter: var(--card-filter, var(--relief-lifted-filter, none));
+    --_card-rim: var(--card-rim, linear-gradient(to bottom right, var(--relief-lifted-lit) calc(50% - var(--relief-lifted-blend) * var(--_card-radius)), var(--relief-lifted-shade) calc(50% + var(--relief-lifted-blend) * var(--_card-radius))) border-box border-area no-repeat,);
     --_card-dialog-shadow: var(--card-dialog-shadow, var(--relief-floating-shadow, none));
     --_card-dialog-filter: var(--card-dialog-filter, var(--relief-floating-filter, none));
+    --_card-dialog-rim: var(--card-dialog-rim, linear-gradient(to bottom right, var(--relief-floating-lit) calc(50% - var(--relief-floating-blend) * var(--_card-dialog-radius)), var(--relief-floating-shade) calc(50% + var(--relief-floating-blend) * var(--_card-dialog-radius))) border-box border-area no-repeat,);
   }
   /* A column with one gap (D51): every drawn child is one gap from the next, bare text and a display: contents wrapper's children included, and
      what is not drawn (display: none, a popover or a dialog placed by itself, the absolute live region) takes none. The heading and its description
      sit in the head part, with nothing between them. A head that holds no drawn element (its heading hidden, or cleared) is not drawn either. */
   ui-card { box-sizing: border-box; display: flex; flex-direction: column; gap: var(--_card-gap); min-width: 0;
-    padding: var(--_card-padding); border: var(--_card-border-width) solid var(--_card-border-color);
-    border-radius: var(--_card-radius); background: var(--_card-bg);
+    padding: var(--_card-padding); border: var(--_card-border-width) solid; border-color: var(--_card-border-color);
+    border-radius: var(--_card-radius); background: var(--_card-rim,) var(--_card-bg);
     --fill: var(--color-over-1); --fill-up: var(--color-over-2); --fill-down: var(--color-mid); box-shadow: var(--_card-shadow); backdrop-filter: var(--_card-filter); }
   ui-card[hidden], ui-card > [hidden], ui-card > [data-part="head"] > [hidden],
   ui-card > [data-part="head"]:has(> [hidden]):not(:has(> :not([hidden]))) { display: none !important; }
-  ui-card[level="dialog"] { padding: var(--_card-dialog-padding); border-radius: var(--_card-dialog-radius); border-color: var(--_card-dialog-border-color); background: var(--_card-dialog-bg);
+  ui-card[level="dialog"] { padding: var(--_card-dialog-padding); border-radius: var(--_card-dialog-radius); border-color: var(--_card-dialog-border-color); background: var(--_card-dialog-rim,) var(--_card-dialog-bg);
     --fill: var(--color-over-2); --fill-up: var(--color-over-2); --fill-down: var(--color-over-1); box-shadow: var(--_card-dialog-shadow); backdrop-filter: var(--_card-dialog-filter); }
   /* The gap spaces the children: a p's or a heading's own margins would add to it. A popover or a dialog keeps its own, which places it. */
   ui-card > :not([popover], dialog), ui-card > [data-part="head"] > * { margin-block: 0; }

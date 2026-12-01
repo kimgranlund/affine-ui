@@ -13,12 +13,13 @@
     --_shell-app-sidebar-max-height: var(--shell-app-sidebar-max-height, 100dvh);
     --_shell-app-sidebar-shadow: var(--shell-app-sidebar-shadow, var(--relief-lifted-shadow, none));
     --_shell-app-sidebar-filter: var(--shell-app-sidebar-filter, var(--relief-lifted-filter, none));
+    --_shell-app-sidebar-rim: var(--shell-app-sidebar-rim, linear-gradient(to bottom right, var(--relief-lifted-lit) 50%, var(--relief-lifted-shade) 50%) border-box border-area no-repeat,);
   }
   /* Its fills, for what sits on it (D80): the region level's rung, over-1, and the rungs one up and one down. */
   shell-app-sidebar { --fill: var(--color-over-1); --fill-up: var(--color-over-2); --fill-down: var(--color-mid); }
   shell-app-sidebar { box-sizing: border-box; min-width: 0; align-self: stretch; position: sticky; top: 0; display: flex; flex-direction: column;
     container: shell-app-sidebar / inline-size; max-height: var(--_shell-app-sidebar-max-height); padding: 0;
-    border-inline-end: var(--_shell-app-sidebar-border-width) solid var(--_shell-app-sidebar-border-color); background: var(--_shell-app-sidebar-bg); box-shadow: var(--_shell-app-sidebar-shadow); backdrop-filter: var(--_shell-app-sidebar-filter); }
+    border-inline-end: var(--_shell-app-sidebar-border-width) solid; border-color: var(--_shell-app-sidebar-border-color); background: var(--_shell-app-sidebar-rim,) var(--_shell-app-sidebar-bg); box-shadow: var(--_shell-app-sidebar-shadow); backdrop-filter: var(--_shell-app-sidebar-filter); }
   shell-app-sidebar[hidden], shell-app-sidebar > [hidden] { display: none !important; }
   shell-app-sidebar > [data-part="head"], shell-app-sidebar > [data-part="foot"] { flex: none; }
   /* The sidebar pads nothing: each part pads itself, so the body's box can reach the sidebar's edges and the parts beside it.

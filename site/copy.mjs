@@ -42,10 +42,10 @@ export const FRAMED = {
 };
 
 /** What each material (MATERIALS in tokens/manifest.ts, D77) does, on massimo-v4's three settings (packages/ui/src/materials.ts, its table of lighting, transmission and delineation), each the word for what tokens/materials/materials.css draws: no manifest holds them (L-064), so they are written here, and check (scripts/site-check.mjs, materialSettingsFrom) derives each from that file's scopes and holds these to it (L-068).
- *  lighting: none or lit (a bevel or a cast); transmission: opaque (no backdrop filter), frosted (the strongest blur) or clear (a weaker blur, bent at the rim by kit/core/lens.js in Chromium); delineation: fill (a ground) or line (a transparent ground, one line). `what` is the sentence the Materials tab prints. */
+ *  lighting: none or lit (a rim and a cast); transmission: opaque (no backdrop filter), frosted (the strongest blur) or clear (a weaker blur, bent at the rim by kit/core/lens.js in Chromium); delineation: fill (a ground) or line (a transparent ground, one line). `what` is the sentence the Materials tab prints. */
 export const MATERIAL_SETTINGS = {
   flat: { lighting: 'none', transmission: 'opaque', delineation: 'fill', what: 'Colour only: every surface draws its own ground and edge, and nothing casts.' },
-  physical: { lighting: 'lit', transmission: 'opaque', delineation: 'fill', what: 'One light from above: a bevel and a cast on what is lifted or floats, a well under what is flush.' },
+  physical: { lighting: 'lit', transmission: 'opaque', delineation: 'fill', what: 'One light from the top left: a rim, lit along the top and left, and a cast on what is lifted or floats, a well in what is flush.' },
   'liquid-glass': { lighting: 'lit', transmission: 'clear', delineation: 'fill', what: 'A clear pane lit from the top left over a slight, saturated blur on what is lifted or floats, its edge bending what is behind it where the browser draws a lens (Chromium); what holds text stays solid.' },
   'frosted-glass': { lighting: 'lit', transmission: 'frosted', delineation: 'fill', what: 'A frosted pane with a lit rim over a strong blur on what is lifted or floats; what holds text stays solid.' },
   outline: { lighting: 'none', transmission: 'opaque', delineation: 'line', what: 'No ground and no cast: one line round what is lifted or flush, and round what floats on its own ground.' },

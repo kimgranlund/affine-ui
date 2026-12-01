@@ -23,7 +23,7 @@ export default definePattern({
     { part: "", by: "author", what: "The body: anything, each drawn child --pattern-drawer-gap from the next." },
     { part: "actions", by: "author", what: "A form method=\"dialog\" marked data-part=\"actions\", last, holding ui-button type=\"submit\" elements in a row; each one's value becomes the returnValue." },
   ],
-  tokens: ["--dialog-padding", "--border", "--surface-padding", "--text-title", "--line-title", "--row-gap", "--page-margin", "--relief-floating-ground", "--relief-floating-edge", "--relief-floating-shadow", "--relief-floating-filter"],
+  tokens: ["--dialog-padding", "--border", "--surface-padding", "--text-title", "--line-title", "--row-gap", "--page-margin", "--relief-floating-ground", "--relief-floating-edge", "--relief-floating-shadow", "--relief-floating-filter", "--relief-floating-lit", "--relief-floating-shade"],
   colors: ["--color-edge", "--color-over-1", "--color-ink", "--color-muted", "--color-over-2"],
   properties: [
     { name: "--pattern-drawer-padding", default: "var(--dialog-padding, 2.375em)" },
@@ -41,6 +41,7 @@ export default definePattern({
     { name: "--pattern-drawer-inset", default: "var(--page-margin, 2.375em)" },
     { name: "--pattern-drawer-shadow", default: "var(--relief-floating-shadow, none)", note: "Its shadow: the floating relief's under a material (Physical and the glass materials draw one), none under Flat." },
     { name: "--pattern-drawer-filter", default: "var(--relief-floating-filter, none)", note: "Its backdrop filter: the floating relief's under a glass material, none otherwise." },
+    { name: "--pattern-drawer-rim", default: "linear-gradient(to bottom right, var(--relief-floating-lit) 50%, var(--relief-floating-shade) 50%) border-box border-area no-repeat,", note: "The rim, a background layer with its comma, over the ground: its one border, painted as one layer under a lit material by the side it is on: lit on the left, shaded on the right (background-clip: border-area, D90); none under Flat and Outline. Where an engine has no border-area, the border's own two tones." },
   ],
   a11y: { role: "dialog", name: "From aria-labelledby, which names the heading's id.", keys: ["Escape (the browser's: closes a modal dialog, returnValue ''); a click on the backdrop, beside the drawer, does the same","Tab (the browser's: a modal dialog keeps focus inside)"] },
   example: "<dialog class=\"drawer\" open aria-labelledby=\"drawer-h\"><div data-part=\"head\"><h2 data-part=\"heading\" id=\"drawer-h\">Filters</h2><p data-part=\"description\">Narrow the list.</p></div><p>Status, owner and date.</p><form method=\"dialog\" data-part=\"actions\"><ui-button type=\"submit\" value=\"cancel\">Cancel</ui-button><ui-button type=\"submit\" variant=\"primary\" value=\"ok\">Apply</ui-button></form></dialog>",

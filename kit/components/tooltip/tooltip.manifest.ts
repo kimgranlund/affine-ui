@@ -42,7 +42,7 @@ export default defineComponent({
   ],
   provides: [],
   consumes: [],
-  tokens: ["--border", "--control-radius", "--line-label", "--margin", "--page-margin", "--text-edge", "--text-label", "--relief-floating-ground", "--relief-floating-edge", "--relief-floating-shadow", "--relief-floating-filter"],
+  tokens: ["--border", "--control-radius", "--line-label", "--margin", "--page-margin", "--text-edge", "--text-label", "--relief-floating-ground", "--relief-floating-edge", "--relief-floating-shadow", "--relief-floating-filter", "--relief-floating-lit", "--relief-floating-blend", "--relief-floating-shade"],
   colors: ["--color-edge", "--color-ink", "--color-over-2", "--color-over-1"],
   properties: [
     { name: "--tooltip-font-size", default: "var(--text-label, 0.875em)", note: "The label role, one step under the body text around it. The other lengths stay the scope's." },
@@ -58,6 +58,7 @@ export default defineComponent({
     { name: "--tooltip-max-width", default: "calc(100vw - 2 * var(--page-margin, calc(38em / 14)))", note: "Past it the text wraps. An interim cap: the width of a popup is the user's to choose." },
     { name: "--tooltip-shadow", default: "var(--relief-floating-shadow, none)", note: "Its shadow: the floating relief's under a material (Physical and the glass materials draw one), none under Flat." },
     { name: "--tooltip-filter", default: "var(--relief-floating-filter, none)", note: "Its backdrop filter: the floating relief's under a glass material, none otherwise." },
+    { name: "--tooltip-rim", default: "linear-gradient(to bottom right, var(--relief-floating-lit) calc(50% - var(--relief-floating-blend) * var(--_tooltip-radius)), var(--relief-floating-shade) calc(50% + var(--relief-floating-blend) * var(--_tooltip-radius))) border-box border-area no-repeat,", note: "The rim, a background layer with its comma, over the ground: its whole border painted as one layer under a lit material, lit along the top and left and shaded along the bottom and right (background-clip: border-area, D90); none under Flat and Outline. Where an engine has no border-area, the border's own two tones." },
   ],
   a11y: {
     role: "tooltip (on the element); the trigger's aria-describedby gets its id, after any ids the author wrote",

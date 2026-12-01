@@ -27,7 +27,7 @@ export default defineBlock({
   states: ["open"],
   provides: [],
   consumes: [],
-  tokens: ["--border", "--control-height", "--control-radius", "--inset", "--line-body", "--margin", "--text-edge", "--relief-floating-ground", "--relief-floating-edge", "--relief-floating-shadow", "--relief-floating-filter"],
+  tokens: ["--border", "--control-height", "--control-radius", "--inset", "--line-body", "--margin", "--text-edge", "--relief-floating-ground", "--relief-floating-edge", "--relief-floating-shadow", "--relief-floating-filter", "--relief-floating-lit", "--relief-floating-blend", "--relief-floating-shade"],
   colors: ["--color-over-1", "--color-edge", "--color-hover", "--color-ink", "--color-press", "--color-tint", "--color-over-2"],
   properties: [
     { name: "--block-nav-menu-gap", default: "var(--margin, 0.4375em)", note: "Between the top-level items." },
@@ -52,6 +52,7 @@ export default defineBlock({
     { name: "--block-nav-menu-panel-max-width", default: "100vw", note: "A panel of the bar is never wider than this: the viewport, so it can always slide inside it. Long labels wrap." },
     { name: "--block-nav-menu-panel-shadow", default: "var(--relief-floating-shadow, none)", note: "Its shadow: the floating relief's under a material (Physical and the glass materials draw one), none under Flat." },
     { name: "--block-nav-menu-panel-filter", default: "var(--relief-floating-filter, none)", note: "Its backdrop filter: the floating relief's under a glass material, none otherwise." },
+    { name: "--block-nav-menu-panel-rim", default: "linear-gradient(to bottom right, var(--relief-floating-lit) calc(50% - var(--relief-floating-blend) * var(--_block-nav-menu-panel-radius)), var(--relief-floating-shade) calc(50% + var(--relief-floating-blend) * var(--_block-nav-menu-panel-radius))) border-box border-area no-repeat,", note: "The rim, a background layer with its comma, over the ground: its whole border painted as one layer under a lit material, lit along the top and left and shaded along the bottom and right (background-clip: border-area, D90); none under Flat and Outline. Where an engine has no border-area, the border's own two tones." },
   ],
   a11y: {
     role: "navigation",

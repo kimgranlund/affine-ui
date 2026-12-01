@@ -21,6 +21,7 @@
     --_tooltip-max-width: var(--tooltip-max-width, calc(100vw - 2 * var(--page-margin, calc(38em / 14))));
     --_tooltip-shadow: var(--tooltip-shadow, var(--relief-floating-shadow, none));
     --_tooltip-filter: var(--tooltip-filter, var(--relief-floating-filter, none));
+    --_tooltip-rim: var(--tooltip-rim, linear-gradient(to bottom right, var(--relief-floating-lit) calc(50% - var(--relief-floating-blend) * var(--_tooltip-radius)), var(--relief-floating-shade) calc(50% + var(--relief-floating-blend) * var(--_tooltip-radius))) border-box border-area no-repeat,);
   }
   /* Its fills, for what sits on it (D80): the dialog level's rung, over-2, and the rungs one up and one down. */
   ui-tooltip { --fill: var(--color-over-2); --fill-up: var(--color-over-2); --fill-down: var(--color-over-1); }
@@ -32,8 +33,8 @@
   ui-tooltip { box-sizing: border-box; display: block; position: fixed;
     inset: 0; margin: 0; margin-bottom: var(--_tooltip-offset); width: max-content; height: max-content; max-width: var(--_tooltip-max-width);
     font-size: var(--_tooltip-font-size); line-height: var(--_tooltip-line-height);
-    padding: var(--_tooltip-padding-block) var(--_tooltip-padding-inline); border: var(--_tooltip-border-width) solid var(--_tooltip-border-color);
-    border-radius: var(--_tooltip-radius); background: var(--_tooltip-bg); color: var(--_tooltip-fg); box-shadow: var(--_tooltip-shadow); backdrop-filter: var(--_tooltip-filter); }
+    padding: var(--_tooltip-padding-block) var(--_tooltip-padding-inline); border: var(--_tooltip-border-width) solid; border-color: var(--_tooltip-border-color);
+    border-radius: var(--_tooltip-radius); background: var(--_tooltip-rim,) var(--_tooltip-bg); color: var(--_tooltip-fg); box-shadow: var(--_tooltip-shadow); backdrop-filter: var(--_tooltip-filter); }
   ui-tooltip:dir(ltr) { position-area: top span-right; position-try-fallbacks: flip-block; }
   ui-tooltip:dir(ltr)[side="below"] { position-area: bottom span-right; margin-bottom: 0; margin-top: var(--_tooltip-offset); }
   /* start and end are the inline sides: left and right in ltr, right and left in rtl. */

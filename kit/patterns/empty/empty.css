@@ -18,14 +18,15 @@
     --_pattern-empty-actions-gap: var(--pattern-empty-actions-gap, var(--row-gap, 0.875em));
     --_pattern-empty-shadow: var(--pattern-empty-shadow, var(--relief-lifted-shadow, none));
     --_pattern-empty-filter: var(--pattern-empty-filter, var(--relief-lifted-filter, none));
+    --_pattern-empty-rim: var(--pattern-empty-rim, linear-gradient(to bottom right, var(--relief-lifted-lit) calc(50% - var(--relief-lifted-blend) * var(--_pattern-empty-radius)), var(--relief-lifted-shade) calc(50% + var(--relief-lifted-blend) * var(--_pattern-empty-radius))) border-box border-area no-repeat,);
     --_pattern-empty-media-size: var(--pattern-empty-media-size, calc(2 * var(--control-height, 2.375em)));
     --_pattern-empty-media-fg: var(--pattern-empty-media-fg, var(--color-muted, dimgray));
   }
   /* Its fills, for what sits on it (D80): the surface level's rung, over-1, and the rungs one up and one down. */
   div.empty { --fill: var(--color-over-1); --fill-up: var(--color-over-2); --fill-down: var(--color-mid); }
   div.empty { box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: var(--_pattern-empty-gap); min-width: 0; text-align: center;
-    padding: var(--_pattern-empty-padding); border: var(--_pattern-empty-border-width) dashed var(--_pattern-empty-border-color);
-    border-radius: var(--_pattern-empty-radius); background: var(--_pattern-empty-bg); color: var(--_pattern-empty-fg); box-shadow: var(--_pattern-empty-shadow); backdrop-filter: var(--_pattern-empty-filter); }
+    padding: var(--_pattern-empty-padding); border: var(--_pattern-empty-border-width) dashed; border-color: var(--_pattern-empty-border-color);
+    border-radius: var(--_pattern-empty-radius); background: var(--_pattern-empty-rim,) var(--_pattern-empty-bg); color: var(--_pattern-empty-fg); box-shadow: var(--_pattern-empty-shadow); backdrop-filter: var(--_pattern-empty-filter); }
   div.empty[hidden], div.empty > [hidden], div.empty > [data-part="head"] > [hidden],
   div.empty > [data-part="head"]:has(> [hidden]):not(:has(> :not([hidden]))) { display: none !important; }
   /* The gap spaces the children: a p's or a heading's own margins would add to it. A popover or a dialog keeps its own, which places it. */

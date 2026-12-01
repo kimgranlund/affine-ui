@@ -19,7 +19,7 @@ export default definePattern({
     { part: "caption", by: "author", what: "Optional, first: a div of paragraphs about what the card shows; the first is muted at the text's size, the others muted at the label size. With it or a card the preview is a bare group and the card takes the look. block-index makes it on its stage from a row's other cells." },
     { part: "card", by: "author", what: "Optional, after the caption: a div holding the specimen, with the preview's edge, radius, ground and padding. block-index makes it on its stage around a row's template." },
   ],
-  tokens: ["--border", "--control-height", "--margin", "--grid-inset", "--surface-radius", "--text-label", "--line-label", "--relief-floating-ground", "--relief-floating-edge", "--relief-floating-shadow", "--relief-floating-filter"],
+  tokens: ["--border", "--control-height", "--margin", "--grid-inset", "--surface-radius", "--text-label", "--line-label", "--relief-floating-ground", "--relief-floating-edge", "--relief-floating-shadow", "--relief-floating-filter", "--relief-floating-lit", "--relief-floating-blend", "--relief-floating-shade"],
   colors: ["--color-over-1", "--color-edge", "--color-ink", "--color-muted", "--color-over-2"],
   properties: [
     { name: "--pattern-preview-width", default: "calc(9 * var(--control-height, 2.375em))", note: "9H: 126, 270 and 558px at F = 10, 14 and 22. A starting value of the pages plan." },
@@ -38,6 +38,7 @@ export default definePattern({
     { name: "--pattern-preview-caption-note-line-height", default: "var(--line-label, calc(22em / 14))", note: "Over the line's own label size: 22px at 16px." },
     { name: "--pattern-preview-shadow", default: "var(--relief-floating-shadow, none)", note: "Its shadow: the floating relief's under a material (Physical and the glass materials draw one), none under Flat." },
     { name: "--pattern-preview-filter", default: "var(--relief-floating-filter, none)", note: "Its backdrop filter: the floating relief's under a glass material, none otherwise." },
+    { name: "--pattern-preview-rim", default: "linear-gradient(to bottom right, var(--relief-floating-lit) calc(50% - var(--relief-floating-blend) * var(--_pattern-preview-radius)), var(--relief-floating-shade) calc(50% + var(--relief-floating-blend) * var(--_pattern-preview-radius))) border-box border-area no-repeat,", note: "The rim, a background layer with its comma, over the ground: its whole border painted as one layer under a lit material, lit along the top and left and shaded along the bottom and right (background-clip: border-area, D90); none under Flat and Outline. Where an engine has no border-area, the border's own two tones." },
   ],
   a11y: { role: null, name: "None of its own: it is a group of what it holds, reached by Tab from the row before it.", keys: [] },
   example: "<div class=\"preview\"><p>A live specimen of the row, and a line about it.</p></div>",

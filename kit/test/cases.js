@@ -65,6 +65,8 @@ const NEEDS_INTERACTION = new Set(['focus-visible', 'user-invalid', 'open', 'act
 const EXTRA = {
   // No value, so the month shown is this one and today is drawn in it: the examples show November 2026, which today left on 2026-12-01.
   calendar: [{ name: 'extra · today', html: '<ui-calendar aria-label="Departure"></ui-calendar>' }],
+  // L-118: a small button that is not primary (the example is), so --button-sm-rim has a case that draws it.
+  button: [{ name: 'extra · small, default', html: '<ui-button size="sm">Go</ui-button>' }],
   // A nested switch at the default size, md (--input-switch-margin), and one at sm (--input-switch-sm-margin).
   input: [{ name: 'extra · affix, kbd and switch', html: '<ui-input name="k" aria-label="Site"><span>https://</span><span data-part="text"></span><kbd>K</kbd><ui-switch aria-label="Exact"></ui-switch></ui-input>' },
     // L-092: a nested button with text and an icon button, so --input-button-margin-inline, -cell-width and -radius have a case that draws them.

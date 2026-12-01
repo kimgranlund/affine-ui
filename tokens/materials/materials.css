@@ -3,17 +3,19 @@
    Built into tokens/tokens.color.css after the colour group (it is paint, D76, D77). A surface reads the relief roles of its relief through its own properties (D25); a region picks a material with data-material.
    With data-material absent or flat every relief role is unset, so each surface falls back to its own value and draws as it did before materials (L-062). After massimo-v4's materials.ts and nowind's theme.materials.css. */
 :root {
-  --paint-bevel-top: light-dark(rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.25));  /* a lit part's top edge, white: 0.9 in light and 0.25 in dark, up from Massimo's 0.5 and 0.125, which did not read at 14px text (L-064, L-067) */
-  --paint-bevel-bottom: light-dark(rgb(27 28 32 / 0.16), rgb(0 0 0 / 0.6));  /* a lit part's bottom edge, the shade: 0.16 in light and 0.6 in dark, up from Massimo's 0.05 and 0.15, so the bevel reads at 14px text (L-067) */
+  --paint-bevel-top: light-dark(rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.25));  /* the rim of a lit part along its top and left, white: 0.9 in light and 0.25 in dark, up from Massimo's 0.5 and 0.125, which did not read at 14px text (L-064, L-067) */
+  --paint-bevel-bottom: light-dark(rgb(27 28 32 / 0.05), rgb(0 0 0 / 0.6));  /* the rim of a lit part along its bottom and right, the shade: 0.05 in light, where 0.16 read stronger than the light, and 0.6 in dark; the shade never reads stronger than the light (D90) */
   --paint-bevel-sheen: light-dark(transparent, rgb(255 255 255 / 0.1));  /* the sheen under a lit part's top edge in the dark scheme, white at 0.1 fading over q (0.75 M) into the face, on lifted and floating parts under Physical; transparent in light, where the cast reads. Black on the dark rung cannot carry a part off its ground, so light from above does (L-075) */
-  --paint-recess-ring: light-dark(rgb(27 28 32 / 0.05), rgb(0 0 0 / 0.15));  /* the half-pixel shade ring inside a recess */
+  --paint-solid-lit: rgb(255 255 255 / 0.6);  /* the rim of a solid (accent) lit part along its top and left: weaker than Physical's 0.9, since white on the accent reads further than on a neutral (D90) */
+  --paint-solid-shade: rgb(0 0 0 / 0.3);  /* the rim of a solid (accent) lit part along its bottom and right: black at an alpha that reads weaker than its light in both schemes (D90) */
+  --paint-recess-ring: light-dark(rgb(27 28 32 / 0.05), rgb(0 0 0 / 0.15));  /* the half-pixel shade ring inside a recess, which has no border of its own */
   --paint-recess-lip: light-dark(rgb(255 255 255 / 0.45), rgb(255 255 255 / 0.1125));  /* the lit lip under a recess, where the host's face turns down into it */
-  --paint-rim-frosted-top: light-dark(rgb(255 255 255 / 0.8), rgb(255 255 255 / 0.3));  /* frosted glass: the lit top edge of the pane */
-  --paint-rim-frosted-bottom: light-dark(rgb(255 255 255 / 0.35), rgb(255 255 255 / 0.08));  /* frosted glass: the weaker lit edge where light leaves the pane */
+  --paint-rim-frosted-top: light-dark(rgb(255 255 255 / 0.8), rgb(255 255 255 / 0.3));  /* frosted glass: the pane's rim along its top and left */
+  --paint-rim-frosted-bottom: light-dark(rgb(255 255 255 / 0.35), rgb(255 255 255 / 0.08));  /* frosted glass: the weaker rim along its bottom and right, where light leaves the pane */
   --paint-rim-frosted-glow: light-dark(rgb(255 255 255 / 0.3), rgb(255 255 255 / 0.07));  /* frosted glass: the inner glow as deep as the pane is thick */
   --paint-specular-frosted: light-dark(rgb(255 255 255 / 0.3), rgb(255 255 255 / 0.06));  /* frosted glass: the sheen from the light above */
-  --paint-rim-clear-top: light-dark(rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.38));  /* liquid glass: the lit top edge, brighter than frosted's */
-  --paint-rim-clear-bottom: light-dark(rgb(255 255 255 / 0.45), rgb(255 255 255 / 0.12));  /* liquid glass: the lit lower edge */
+  --paint-rim-clear-top: light-dark(rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.38));  /* liquid glass: the pane's rim along its top and left, brighter than frosted's */
+  --paint-rim-clear-bottom: light-dark(rgb(255 255 255 / 0.45), rgb(255 255 255 / 0.12));  /* liquid glass: the weaker rim along its bottom and right */
   --paint-rim-clear-glow: light-dark(rgb(255 255 255 / 0.4), rgb(255 255 255 / 0.08));  /* liquid glass: the inner glow */
   --paint-specular-clear: light-dark(rgb(255 255 255 / 0.25), rgb(255 255 255 / 0.06));  /* liquid glass: the light falloff (halved by the user, 2026-11-30, from 0.5 and 0.12, so a solid fill under it reads less as a gradient) inside the lit top and left edges, q deep and fading over 2q: the pane's thickness catching the light (L-097) */
   --paint-specular-clear-counter: light-dark(rgb(255 255 255 / 0.125), rgb(255 255 255 / 0.025));  /* liquid glass: the weaker falloff inside the bottom and right edges, where light that crossed the pane leaves it, half the lit side's (L-097) */
@@ -27,8 +29,16 @@
   --materials-clear-brightness: 1.05;  /* liquid glass brightens its backdrop a little, as a clear pane gathers light; under 1.1, so a dark page stays dark behind it (L-097) */
   --materials-clear-refraction: 0.5;  /* x the band: the lens (kit/core/lens.js) moves the backdrop near the rim by up to half the band, the surface's largest corner radius (the whole band broke the text behind a dialog into coloured specks at 14px text in the screenshots), so the page behind bends visibly at the edge and not at all in the middle (L-097) */
   --materials-clear-dispersion: 0.1;  /* the lens moves red a tenth further and blue a tenth less than green, the slight colour fringe of real glass at its rim; 0 for none (L-097) */
+  --materials-rim-blend: calc(1 / 3);  /* x the surface's radius: the light and the shade of a rim blend over a third of the radius either side of the two corners they meet at, top right and bottom left, so the change stays near the corner (D90) */
   --relief-lifted-ground: initial;  /* unset: the surface's own ground */
   --relief-lifted-edge: initial;  /* unset: the surface's own edge */
+  --relief-lifted-lit: initial;  /* unset: no rim; the colour of the rim's top and left */
+  --relief-lifted-shade: initial;  /* unset: no rim; the colour of the rim's bottom and right */
+  --relief-lifted-blend: initial;  /* unset: no rim; how far either side of the top-right and bottom-left corners the two blend, x the surface's radius */
+  --relief-lifted-solid-edge: initial;  /* unset: a solid part's own edge */
+  --relief-lifted-solid-lit: initial;  /* unset: no rim; a solid (accent) part's rim, top and left */
+  --relief-lifted-solid-shade: initial;  /* unset: no rim; a solid (accent) part's rim, bottom and right */
+  --relief-lifted-solid-shadow: initial;  /* unset: a solid part's own shadow; with no glow or counter-light, which would draw a pale line inside its shade */
   --relief-lifted-shadow: initial;  /* unset: the surface's own, no cast */
   --relief-lifted-filter: initial;  /* unset: no backdrop filter */
   --relief-flush-ground: initial;  /* unset: the surface's own ground */
@@ -38,6 +48,9 @@
   --relief-recessed-shadow: initial;  /* unset: no shadow */
   --relief-floating-ground: initial;  /* unset: the surface's own ground */
   --relief-floating-edge: initial;  /* unset: the surface's own edge */
+  --relief-floating-lit: initial;  /* unset: no rim; the colour of the rim's top and left */
+  --relief-floating-shade: initial;  /* unset: no rim; the colour of the rim's bottom and right */
+  --relief-floating-blend: initial;  /* unset: no rim; how far either side of the top-right and bottom-left corners the two blend, x the surface's radius */
   --relief-floating-shadow: initial;  /* unset: the surface's own, no cast */
   --relief-floating-filter: initial;  /* unset: no backdrop filter */
 }
@@ -49,6 +62,13 @@
   :scope, .scope, ui-tier {
     --relief-lifted-ground: initial;
     --relief-lifted-edge: initial;
+    --relief-lifted-lit: initial;
+    --relief-lifted-shade: initial;
+    --relief-lifted-blend: initial;
+    --relief-lifted-solid-edge: initial;
+    --relief-lifted-solid-lit: initial;
+    --relief-lifted-solid-shade: initial;
+    --relief-lifted-solid-shadow: initial;
     --relief-lifted-shadow: initial;
     --relief-lifted-filter: initial;
     --relief-flush-ground: initial;
@@ -58,64 +78,97 @@
     --relief-recessed-shadow: initial;
     --relief-floating-ground: initial;
     --relief-floating-edge: initial;
+    --relief-floating-lit: initial;
+    --relief-floating-shade: initial;
+    --relief-floating-blend: initial;
     --relief-floating-shadow: initial;
     --relief-floating-filter: initial;
   }
 }
-/* Physical: lit and opaque. A lifted part takes a bevel and the h2 cast, a floating one a lit top and the h4 cast, each with a sheen under its top edge in dark (L-075); a flush or recessed one sinks into a well (inset 2) with a lit lip. A lifted or floating part's border is clear: the bevel is its one edge, with no ring outside it (L-099). */
+/* Physical: lit and opaque. A lifted part casts h2, a floating one h4, each with a sheen inside its top edge in dark (L-075); a flush one sinks into a well (inset 2) inside its own edge, a recessed one, which has no edge, also with a ring and a lit lip. A lifted or floating part's border is its rim, lit along the top and left and shaded along the bottom and right, and nothing inside it draws a second line (D90). */
 @scope ([data-material="physical"]) to ([data-material]) {
   :scope, .scope, ui-tier {
     --relief-lifted-ground: initial;
     --relief-lifted-edge: transparent;
-    --relief-lifted-shadow: inset 0 var(--border, 1px) 0 var(--paint-bevel-top), inset 0 calc(var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(2 * var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(-1 * var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) var(--paint-bevel-sheen), inset 0 calc(-1 * var(--border, 1px)) 0 var(--paint-bevel-bottom), var(--elevation-h2, 0 0 transparent);
+    --relief-lifted-lit: var(--paint-bevel-top);
+    --relief-lifted-shade: var(--paint-bevel-bottom);
+    --relief-lifted-blend: var(--materials-rim-blend);
+    --relief-lifted-solid-edge: transparent;
+    --relief-lifted-solid-lit: var(--paint-solid-lit);
+    --relief-lifted-solid-shade: var(--paint-solid-shade);
+    --relief-lifted-solid-shadow: inset 0 calc(var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(2 * var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(-1 * var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) var(--paint-bevel-sheen), var(--elevation-h2, 0 0 transparent);
+    --relief-lifted-shadow: inset 0 calc(var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(2 * var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(-1 * var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) var(--paint-bevel-sheen), var(--elevation-h2, 0 0 transparent);
     --relief-lifted-filter: initial;
     --relief-flush-ground: initial;
     --relief-flush-edge: initial;
-    --relief-flush-shadow: var(--elevation-inset-2, 0 0 transparent), inset 0 0 0 calc(var(--border, 1px) / 2) var(--paint-recess-ring), 0 var(--border, 1px) 0 var(--paint-recess-lip);
+    --relief-flush-shadow: var(--elevation-inset-2, 0 0 transparent);
     --relief-recessed-ground: initial;
     --relief-recessed-shadow: var(--elevation-inset-2, 0 0 transparent), inset 0 0 0 calc(var(--border, 1px) / 2) var(--paint-recess-ring), 0 var(--border, 1px) 0 var(--paint-recess-lip);
     --relief-floating-ground: initial;
     --relief-floating-edge: transparent;
-    --relief-floating-shadow: inset 0 var(--border, 1px) 0 var(--paint-bevel-top), inset 0 calc(var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(2 * var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(-1 * var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) var(--paint-bevel-sheen), var(--elevation-h4, 0 0 transparent);
+    --relief-floating-lit: var(--paint-bevel-top);
+    --relief-floating-shade: var(--paint-bevel-bottom);
+    --relief-floating-blend: var(--materials-rim-blend);
+    --relief-floating-shadow: inset 0 calc(var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(2 * var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(-1 * var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) var(--paint-bevel-sheen), var(--elevation-h4, 0 0 transparent);
     --relief-floating-filter: initial;
   }
 }
-/* Frosted glass: a lifted or floating surface is a pane over its host, the frosted face over a blurred backdrop, with a sheen, a lit rim and its cast; its edge is the rim, so its border is clear.
+/* Frosted glass: a lifted or floating surface is a pane over its host, the frosted face over a blurred backdrop, with a sheen, a glow and its cast; its border is its rim (D90).
    What is cut out (flush and recessed) stays solid and sinks, as in Physical. */
 @scope ([data-material="frosted-glass"]) to ([data-material]) {
   :scope, .scope, ui-tier {
     --relief-lifted-ground: var(--paint-glass-face-frosted);
     --relief-lifted-edge: transparent;
-    --relief-lifted-shadow: inset 0 calc(var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(2 * var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(-1 * var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) var(--paint-specular-frosted), inset 0 var(--border, 1px) 0 var(--paint-rim-frosted-top), inset 0 calc(-1 * var(--border, 1px)) 0 var(--paint-rim-frosted-bottom), inset 0 0 calc(var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) 0 var(--paint-rim-frosted-glow), var(--elevation-h2, 0 0 transparent);
+    --relief-lifted-lit: var(--paint-rim-frosted-top);
+    --relief-lifted-shade: var(--paint-rim-frosted-bottom);
+    --relief-lifted-blend: var(--materials-rim-blend);
+    --relief-lifted-solid-edge: transparent;
+    --relief-lifted-solid-lit: var(--paint-solid-lit);
+    --relief-lifted-solid-shade: var(--paint-solid-shade);
+    --relief-lifted-solid-shadow: inset 0 calc(var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(2 * var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(-1 * var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) var(--paint-specular-frosted), var(--elevation-h2, 0 0 transparent);
+    --relief-lifted-shadow: inset 0 calc(var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(2 * var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(-1 * var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) var(--paint-specular-frosted), inset 0 0 calc(var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) 0 var(--paint-rim-frosted-glow), var(--elevation-h2, 0 0 transparent);
     --relief-lifted-filter: blur(calc(var(--materials-frosted-blur) * var(--margin, 0.4375em))) saturate(var(--materials-frosted-saturate));
     --relief-flush-ground: initial;
     --relief-flush-edge: initial;
-    --relief-flush-shadow: var(--elevation-inset-2, 0 0 transparent), inset 0 0 0 calc(var(--border, 1px) / 2) var(--paint-recess-ring), 0 var(--border, 1px) 0 var(--paint-recess-lip);
+    --relief-flush-shadow: var(--elevation-inset-2, 0 0 transparent);
     --relief-recessed-ground: initial;
     --relief-recessed-shadow: var(--elevation-inset-2, 0 0 transparent), inset 0 0 0 calc(var(--border, 1px) / 2) var(--paint-recess-ring), 0 var(--border, 1px) 0 var(--paint-recess-lip);
     --relief-floating-ground: var(--paint-glass-face-frosted);
     --relief-floating-edge: transparent;
-    --relief-floating-shadow: inset 0 calc(var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(2 * var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(-1 * var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) var(--paint-specular-frosted), inset 0 var(--border, 1px) 0 var(--paint-rim-frosted-top), inset 0 calc(-1 * var(--border, 1px)) 0 var(--paint-rim-frosted-bottom), inset 0 0 calc(var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) 0 var(--paint-rim-frosted-glow), var(--elevation-h4, 0 0 transparent);
+    --relief-floating-lit: var(--paint-rim-frosted-top);
+    --relief-floating-shade: var(--paint-rim-frosted-bottom);
+    --relief-floating-blend: var(--materials-rim-blend);
+    --relief-floating-shadow: inset 0 calc(var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(2 * var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(-1 * var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) var(--paint-specular-frosted), inset 0 0 calc(var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) 0 var(--paint-rim-frosted-glow), var(--elevation-h4, 0 0 transparent);
     --relief-floating-filter: blur(calc(var(--materials-frosted-blur) * var(--margin, 0.4375em))) saturate(var(--materials-frosted-saturate));
   }
 }
-/* Liquid glass: a clear pane over a slight blur, saturated and brightened, lit from the top left: a bright rim and a light falloff on its top and left edges, a weaker counter-light on its
-   bottom and right, an inner glow and its cast, with no ring outside the rim (L-099); its edge is the rim, so its border is clear. Every engine draws this. The lens that bends the backdrop at the rim is
+/* Liquid glass: a clear pane over a slight blur, saturated and brightened, lit from the top left: its border is its rim, bright along the top and left and weaker along the
+   bottom and right (D90), with a light falloff inside the first and a weaker one inside the second, an inner glow and its cast. Every engine draws this. The lens that bends the backdrop at the rim is
    kit/core/lens.js, a script a page starts, which only Chromium draws (an SVG filter in backdrop-filter); it reads --materials-clear-refraction and --materials-clear-dispersion. */
 @scope ([data-material="liquid-glass"]) to ([data-material]) {
   :scope, .scope, ui-tier {
     --relief-lifted-ground: var(--paint-glass-face-clear);
     --relief-lifted-edge: transparent;
-    --relief-lifted-shadow: inset calc(var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(2 * var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(-1 * var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) var(--paint-specular-clear), inset calc(-1 * var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(-1 * var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(2 * var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(-1 * var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) var(--paint-specular-clear-counter), inset var(--border, 1px) var(--border, 1px) 0 0 var(--paint-rim-clear-top), inset calc(-1 * var(--border, 1px)) calc(-1 * var(--border, 1px)) 0 0 var(--paint-rim-clear-bottom), inset 0 0 calc(var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) 0 var(--paint-rim-clear-glow), var(--elevation-h2, 0 0 transparent);
+    --relief-lifted-lit: var(--paint-rim-clear-top);
+    --relief-lifted-shade: var(--paint-rim-clear-bottom);
+    --relief-lifted-blend: var(--materials-rim-blend);
+    --relief-lifted-solid-edge: transparent;
+    --relief-lifted-solid-lit: var(--paint-solid-lit);
+    --relief-lifted-solid-shade: var(--paint-solid-shade);
+    --relief-lifted-solid-shadow: inset calc(var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(2 * var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(-1 * var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) var(--paint-specular-clear), var(--elevation-h2, 0 0 transparent);
+    --relief-lifted-shadow: inset calc(var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(2 * var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(-1 * var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) var(--paint-specular-clear), inset calc(-1 * var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(-1 * var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(2 * var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(-1 * var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) var(--paint-specular-clear-counter), inset 0 0 calc(var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) 0 var(--paint-rim-clear-glow), var(--elevation-h2, 0 0 transparent);
     --relief-lifted-filter: blur(calc(var(--materials-clear-blur) * var(--margin, 0.4375em))) saturate(var(--materials-clear-saturate)) brightness(var(--materials-clear-brightness));
     --relief-flush-ground: initial;
     --relief-flush-edge: initial;
-    --relief-flush-shadow: var(--elevation-inset-2, 0 0 transparent), inset 0 0 0 calc(var(--border, 1px) / 2) var(--paint-recess-ring), 0 var(--border, 1px) 0 var(--paint-recess-lip);
+    --relief-flush-shadow: var(--elevation-inset-2, 0 0 transparent);
     --relief-recessed-ground: initial;
     --relief-recessed-shadow: var(--elevation-inset-2, 0 0 transparent), inset 0 0 0 calc(var(--border, 1px) / 2) var(--paint-recess-ring), 0 var(--border, 1px) 0 var(--paint-recess-lip);
     --relief-floating-ground: var(--paint-glass-face-clear);
     --relief-floating-edge: transparent;
-    --relief-floating-shadow: inset calc(var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(2 * var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(-1 * var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) var(--paint-specular-clear), inset calc(-1 * var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(-1 * var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(2 * var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(-1 * var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) var(--paint-specular-clear-counter), inset var(--border, 1px) var(--border, 1px) 0 0 var(--paint-rim-clear-top), inset calc(-1 * var(--border, 1px)) calc(-1 * var(--border, 1px)) 0 0 var(--paint-rim-clear-bottom), inset 0 0 calc(var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) 0 var(--paint-rim-clear-glow), var(--elevation-h4, 0 0 transparent);
+    --relief-floating-lit: var(--paint-rim-clear-top);
+    --relief-floating-shade: var(--paint-rim-clear-bottom);
+    --relief-floating-blend: var(--materials-rim-blend);
+    --relief-floating-shadow: inset calc(var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(2 * var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(-1 * var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) var(--paint-specular-clear), inset calc(-1 * var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(-1 * var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(2 * var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(-1 * var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) var(--paint-specular-clear-counter), inset 0 0 calc(var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) 0 var(--paint-rim-clear-glow), var(--elevation-h4, 0 0 transparent);
     --relief-floating-filter: blur(calc(var(--materials-clear-blur) * var(--margin, 0.4375em))) saturate(var(--materials-clear-saturate)) brightness(var(--materials-clear-brightness));
   }
 }
@@ -125,6 +178,13 @@
   :scope, .scope, ui-tier {
     --relief-lifted-ground: transparent;
     --relief-lifted-edge: var(--paint-outline-line);
+    --relief-lifted-lit: initial;
+    --relief-lifted-shade: initial;
+    --relief-lifted-blend: initial;
+    --relief-lifted-solid-edge: initial;
+    --relief-lifted-solid-lit: initial;
+    --relief-lifted-solid-shade: initial;
+    --relief-lifted-solid-shadow: initial;
     --relief-lifted-shadow: initial;
     --relief-lifted-filter: initial;
     --relief-flush-ground: transparent;
@@ -134,7 +194,22 @@
     --relief-recessed-shadow: initial;
     --relief-floating-ground: initial;
     --relief-floating-edge: var(--paint-outline-line);
+    --relief-floating-lit: initial;
+    --relief-floating-shade: initial;
+    --relief-floating-blend: initial;
     --relief-floating-shadow: initial;
     --relief-floating-filter: initial;
+  }
+}
+/* Where an engine has no background-clip: border-area, the rim is the border in its two tones: lit on the top and left, shaded on the bottom and right (D90); with no blend no surface paints a rim layer. */
+@supports not (background-clip: border-area) {
+  @scope ([data-material="physical"], [data-material="frosted-glass"], [data-material="liquid-glass"]) to ([data-material]) {
+    :scope, .scope, ui-tier {
+      --relief-lifted-edge: var(--relief-lifted-lit) var(--relief-lifted-shade) var(--relief-lifted-shade) var(--relief-lifted-lit);
+      --relief-lifted-blend: initial;
+      --relief-lifted-solid-edge: var(--relief-lifted-solid-lit) var(--relief-lifted-solid-shade) var(--relief-lifted-solid-shade) var(--relief-lifted-solid-lit);
+      --relief-floating-edge: var(--relief-floating-lit) var(--relief-floating-shade) var(--relief-floating-shade) var(--relief-floating-lit);
+      --relief-floating-blend: initial;
+    }
   }
 }
