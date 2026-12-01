@@ -3119,7 +3119,7 @@
         "site/stories/nesting.mjs"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-11-30T15:59:21Z",
       "base": "2c68ced",
       "started": "2026-11-30T15:59:21Z",
@@ -3149,7 +3149,10 @@
         "kit/test/pattern-badge.test.js",
         "site/site.css",
         ".env.example"
-      ]
+      ],
+      "finished": "2026-12-01T07:07:34Z",
+      "checked": "static, site",
+      "commit": "4b13407"
     },
     {
       "id": "L-107",
