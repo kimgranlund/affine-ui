@@ -2994,7 +2994,7 @@
         "kit/test/block-command.test.js"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-11-30T15:55:10Z",
       "base": "2c68ced",
       "started": "2026-11-30T15:55:10Z",
@@ -3013,7 +3013,10 @@
         "kit/components/select/select.css",
         "kit/components/select/select.manifest.ts",
         ".env.example"
-      ]
+      ],
+      "finished": "2026-12-01T01:23:23Z",
+      "checked": "static, block-command",
+      "commit": "cb59afe"
     },
     {
       "id": "L-104",
