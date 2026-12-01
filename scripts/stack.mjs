@@ -5,7 +5,7 @@
 // Two stack layers are active together only when their scopes do not overlap. Generated files are not in git (D63): `done` builds them for its checks and commits none.
 //   node scripts/stack.mjs add "<title>" --files a,b [--after L-001,L-002] [--say "<the words it was asked in>"]
 //   node scripts/stack.mjs start <id>                 refuses when an active stack layer's scope overlaps, or one it comes after is not done
-//   node scripts/stack.mjs done <id> [--only a,b]     build, static check, the tests named (a red one prints each FAIL with its detail); commits the stack layer's own paths
+//   node scripts/stack.mjs done <id> [--only a,b]     names validated first, then build, static check, the tests named (a red one prints each FAIL with its detail); commits the stack layer's own paths
 //   node scripts/stack.mjs redo <id> "<why>"          a done stack layer whose base moved: back to queued, its commit kept
 //   node scripts/stack.mjs undo <id>                  revert a done stack layer's commit; it goes back to queued
 //   node scripts/stack.mjs drop <id> "<why>"
@@ -89,10 +89,12 @@ if (cmd === 'add') {
 } else if (cmd === 'done') {
   const q = read(); const l = find(q, rest[0]);
   if (l.state !== 'active') die(`${l.id} is ${l.state}, not active`);
+  // A name `check --only` does not know is refused now, before the build and the static check, with the nearest valid names.
+  const only = flag('only');
+  if (only) { const names = run('node', ['scripts/check.mjs', '--only', only, '--names-only']); if (names.status) { process.stderr.write(names.stdout + names.stderr); die(`--only ${only} names something check does not know`); } }
   const build = run('npm', ['run', 'build']); if (build.status) { process.stderr.write(build.stdout + build.stderr); die('the build failed'); }
   const still = (r, what) => failing(r, `${l.id}-${what}`);
   const stat = run('node', ['scripts/check.mjs', '--static']); if (stat.status) { console.error(still(stat, 'static')); die('the static check is red'); }
-  const only = flag('only');
   if (only) { const part = run('node', ['scripts/check.mjs', '--only', only]); if (part.status) { console.error(still(part, 'only')); die(`the tests of ${only} are red`); } }
   const others = q.layers.filter((o) => o.state === 'active' && o.id !== l.id);
   const mine = [], stray = [];

@@ -26,6 +26,15 @@ import { colourSourceProblems, tokenSchemaProblems, colourPairProblems, rolePair
 const fails = [];
 // --only a,b | --only=a,b: component ids, layer tags, pattern-<id>, kit/test file names (kit/test/<name>.test.js) and `pages`. Anything else is exit 2, so a typo cannot pass for a run.
 const onlyArg = (() => { const i = process.argv.findIndex((a) => a === '--only' || a.startsWith('--only=')); return i < 0 ? null : (process.argv[i].startsWith('--only=') ? process.argv[i].slice(7) : process.argv[i + 1] ?? '').split(',').filter(Boolean); })();
+// Before anything runs: a name this list does not hold is exit 2 at once, with the nearest valid names. `--names-only` stops there (stack.mjs done asks it before it builds).
+if (onlyArg || process.argv.includes('--names-only')) {
+  const { onlyNames, unknownOnly } = await import('./lib.mjs'); const valid = await onlyNames(); const bad = unknownOnly(onlyArg ?? [], valid.all);
+  if (!onlyArg?.length || bad.length) {
+    console.log(`--only ${(onlyArg ?? []).join(',')}: ${onlyArg?.length ? bad.map((b) => `unknown "${b.name}"${b.suggest.length ? ` (did you mean ${b.suggest.join(', ')}?)` : ''}`).join('; ') : 'names nothing'}. A name is a component id (kit/components/registry.ts), a block's, shell's or private component's tag, pattern-<id>, a file kit/test/<name>.test.js, pages (the demo and the jig), or site.`);
+    process.exit(2);
+  }
+  if (process.argv.includes('--names-only')) { console.log(`--only ${onlyArg.join(',')}: every name is valid`); process.exit(0); }
+}
 const section = (name) => console.log(`\n${name}`);
 const check = (ok, what, detail = '') => { console.log(`${ok ? 'pass' : 'FAIL'}  ${what}${ok || !detail ? '' : '\n        ' + detail}`); if (!ok) fails.push(what); };
 const same = (a, b) => JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
