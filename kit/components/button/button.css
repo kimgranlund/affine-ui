@@ -30,20 +30,21 @@
     --_button-sm-min-width: var(--button-sm-min-width, var(--nested-height, calc(24em / 14)));
     --_button-sm-font-size: var(--button-sm-font-size, var(--text-label, 0.875em));
     --_button-primary-bg: var(--button-primary-bg, var(--color-accent, cornflowerblue));
-    --_button-primary-border-color: var(--button-primary-border-color, var(--relief-lifted-solid-edge, var(--color-accent, cornflowerblue)));
+    --_button-primary-border-color: var(--button-primary-border-color, var(--relief-lifted-solid-edge, var(--_button-primary-bg)));
     --_button-primary-fg: var(--button-primary-fg, var(--color-on-accent, black));
     --_button-quiet-bg: var(--button-quiet-bg, transparent);
     --_button-quiet-border-color: var(--button-quiet-border-color, transparent);
     --_button-pressed-bg: var(--button-pressed-bg, var(--color-tint, paleturquoise));
-    --_button-pressed-border-color: var(--button-pressed-border-color, var(--color-ink, black));
+    --_button-pressed-border-color: var(--button-pressed-border-color, var(--relief-lifted-edge, var(--_button-pressed-bg)));
     --_button-quiet-pressed-bg: var(--button-quiet-pressed-bg, transparent);
     --_button-quiet-pressed-fg: var(--button-quiet-pressed-fg, var(--color-ink, black));
+    --_button-quiet-pressed-border-color: var(--button-quiet-pressed-border-color, var(--color-ink, black));
     --_button-hover-bg: var(--button-hover-bg, var(--color-hover, gainsboro));
     --_button-press-bg: var(--button-press-bg, var(--color-press, silver));
     --_button-primary-hover-bg: var(--button-primary-hover-bg, var(--color-accent-hover, cadetblue));
-    --_button-primary-hover-border-color: var(--button-primary-hover-border-color, var(--relief-lifted-solid-edge, var(--color-accent-hover, cadetblue)));
+    --_button-primary-hover-border-color: var(--button-primary-hover-border-color, var(--relief-lifted-solid-edge, var(--_button-primary-hover-bg)));
     --_button-primary-press-bg: var(--button-primary-press-bg, var(--color-accent-hover, cadetblue));
-    --_button-primary-press-border-color: var(--button-primary-press-border-color, var(--relief-lifted-solid-edge, var(--color-accent-hover, cadetblue)));
+    --_button-primary-press-border-color: var(--button-primary-press-border-color, var(--relief-lifted-solid-edge, var(--_button-primary-press-bg)));
     --_button-quiet-hover-bg: var(--button-quiet-hover-bg, var(--color-hover, gainsboro));
     --_button-quiet-press-bg: var(--button-quiet-press-bg, var(--color-press, silver));
     --_button-sm-height: var(--button-sm-height, var(--nested-height, calc(24em / 14)));
@@ -112,7 +113,7 @@
   ui-button[variant="primary"]:not(:state(disabled), [aria-pressed="true"]):active { background-color: var(--_button-primary-press-bg); border-color: var(--_button-primary-press-border-color); }
   ui-button[variant="quiet"]:not(:state(disabled), [aria-pressed="true"]):active { background: var(--_button-quiet-press-bg); }
   ui-button[aria-pressed="true"] { background-color: var(--_button-pressed-bg); border-color: var(--_button-pressed-border-color); }
-  ui-button[variant="quiet"][aria-pressed="true"] { background: var(--_button-quiet-pressed-bg); color: var(--_button-quiet-pressed-fg); }
+  ui-button[variant="quiet"][aria-pressed="true"] { background: var(--_button-quiet-pressed-bg); border-color: var(--_button-quiet-pressed-border-color); color: var(--_button-quiet-pressed-fg); }
   /* Size sm is the same layout at its own height, --nested-height (L-114): the cell is that height less two borders, an empty end half of it
      less the border, no padding and no gap. Its text is the label's size, so these lengths are over that height and not the button's. */
   ui-button[size="sm"] { height: var(--_button-sm-height); min-width: var(--_button-sm-min-width); font-size: var(--_button-sm-font-size); border-radius: var(--_button-sm-radius); }

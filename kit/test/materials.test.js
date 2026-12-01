@@ -98,7 +98,7 @@ await test('materials: a lit surface\'s rim is one layer in its border\'s area, 
   }
 });
 
-await test('materials: a state never drops or covers the wrong part of the rim: hover and press set the ground under it, a pressed toggle, an invalid field and a toned alert draw their own edge, a quiet button has none, a joined button does not fade along its joint', async () => {
+await test('materials: a state never drops or covers the wrong part of the rim: hover and press set the ground under it, a pressed toggle\'s ground too; an invalid field and a toned alert draw their own edge, a quiet button has none, a joined button does not fade along its joint', async () => {
   const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: '/kit/patterns/alert/alert.css' });
   await new Promise((done) => { link.onload = done; link.onerror = done; document.head.append(link); });
   for (const m of ['physical', 'frosted-glass', 'liquid-glass']) {
@@ -116,8 +116,8 @@ await test('materials: a state never drops or covers the wrong part of the rim: 
       await window.drive([{ up: c }, { move: [0, 0] }]);
     }
     eq([st('q').backgroundImage, st('q').backgroundClip, st('q').borderTopColor], ['none', 'border-box', CLEAR], `${m}: a quiet button has no rim`);
-    eq([st('t').borderTopColor, st('t').borderBottomColor, st('t').backgroundColor], [at('var(--color-ink)'), at('var(--color-ink)'), at('var(--color-tint)')], `${m}: a pressed toggle's edge is ink, over its rim, and its ground the tint`);
-    eq([st('pt').borderTopColor, st('pt').backgroundColor], [at('var(--color-ink)'), at('var(--color-tint)')], `${m}: a small primary toggle that is on takes the tint too`);
+    eq([rimOf('t').join(), st('t').backgroundColor], [rimOf('d').join(), at('var(--color-tint)')], `${m}: a pressed toggle keeps its rim and its ground is the tint (L-119)`);
+    eq([st('pt').backgroundColor], [at('var(--color-tint)')], `${m}: a small primary toggle that is on takes the tint too`);
     eq([rimOf('x').join(), st('x').opacity], [rimOf('p').join(), '0.45'], `${m}: a disabled primary keeps its rim, faded with it`);
     eq([st('a').borderTopColor, st('a').borderLeftColor], [at('var(--color-critical)'), at('var(--color-critical)')], `${m}: a critical alert draws its tone for an edge`);
     $('i').reportValidity(); await $('i').settled;
