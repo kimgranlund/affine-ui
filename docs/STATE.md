@@ -2,7 +2,7 @@
 
 Status: maintained.
 
-Last updated 2026-12-01. Update this file at the end of a session: move finished items out, add what you found. Why a thing is as it is lives in `docs/decisions.md` (D1 to D91); how a lane built it, its picks and its proof, in its `docs/loops/<slug>/result.md`.
+Last updated 2026-12-01. Update this file at the end of a session: move finished items out, add what you found. Why a thing is as it is lives in `docs/decisions.md` (D1 to D92); how a lane built it, its picks and its proof, in its `docs/loops/<slug>/result.md`.
 
 ## Works, and is checked
 
@@ -67,7 +67,7 @@ Last updated 2026-12-01. Update this file at the end of a session: move finished
 A question is open only here: every other file refers to one by its id, and `npm run check` fails on a reference, in a `CLAUDE.md`, an agent, the skill or a registered document, to an id this list does not hold. Each entry gives the date it was asked and what it blocks. It is answered, or marked "deferred until …", before the goal it blocks starts; an answered one is deleted and its answer recorded where it applies.
 
 
-- **Q30** (asked 2026-12-01; blocks the corners of Square and Dense and Editorial): may a theme set the card's corner? It is H / 2 in every theme since D89, so square and 3px controls sit in 15px-round cards there.
+- **Q31** (asked 2026-12-01; blocks Editorial's card corner): a card's corner is a share of H (D92), whole only in steps of 0.5, so Editorial's 3px controls can sit in square cards (0) or 15px ones (0.5, today); a small corner such as r + M (4, 8, 16px) needs a second term in the formula, a second constant.
 
 The fills question (asked 2026-11-27) was answered in D84. The theme question (what a theme is, asked 2026-11-26) was answered in D75, D76, D77 and D81; the draft is `docs/loops/q29-theme/draft.md`.
 
@@ -98,7 +98,7 @@ Each layer's `result.md` holds its picks (not confirmed unless D89 to D91 say so
 - **Materials:** the rim is the border (L-118, D90), a solid button without an edge under Flat (L-119), the default button one rung up (L-110, D89), Liquid Glass less blurred (L-109). Themes that push geometry (L-116), their sentences (L-120); a check line that asked a theme to repaint a family it keeps is right since L-122.
 - **Site, blocks, patterns:** the index stage (L-101), the jig's end cells, tabs and Go buttons (L-102, L-112, L-125), the palette's insets (L-103), operable pattern sheets (L-105), the nesting story and links in stories (L-106, L-113), the composer (L-115, L-121), the sign-in form (L-124), buttons in sortable headings (L-126).
 - **Loading:** late scripts move no box but for 34 listed cases (L-127, L-128; `kit/test/preupgrade/`).
-- **The review of L-100 to L-127 (2026-12-01, at green-44)** passed 26 layers and failed L-118 (a drawer's and the sidebar's ground in Firefox) and L-127 (a button with an icon between two words); 45 mutations, 41 caught. Fixed in L-128, which no reviewer has read. The button's shift is accepted (D91); Q30 is open.
+- **The review of L-100 to L-127 (2026-12-01, at green-44)** passed 26 layers and failed L-118 (a drawer's and the sidebar's ground in Firefox) and L-127 (a button with an icon between two words); 45 mutations, 41 caught. Fixed in L-128, which no reviewer has read. The button's shift is accepted (D91); the card's corner is a theme input since L-129 (D92), and Q31 is open.
 - **The gate (L-123):** static check 22 s, full check 5 min 53 s, `done` of several layers, `fix:manifests`, `snapshot` and `test`, WebKit owed on a locked screen.
 - **For the next version's news (breaking):** the four `--button-sm-*` lengths gone (L-114); a page's `--button-shadow` no longer reaches a primary button under a lit material (L-118); a sortable heading without a button is an error (L-126); the carets' default sizes (L-117); `--row-radius` from a list (L-108).
 
