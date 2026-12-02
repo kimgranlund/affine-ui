@@ -4963,11 +4963,14 @@
         "kit/test/carets-line.test.js"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-02T18:40:04Z",
       "base": "7f1c400c",
       "started": "2026-12-02T18:40:14Z",
-      "before": []
+      "before": [],
+      "finished": "2026-12-02T18:56:15Z",
+      "checked": "static, treegrid,carets-line",
+      "commit": "e7054039"
     },
     {
       "id": "L-149",
