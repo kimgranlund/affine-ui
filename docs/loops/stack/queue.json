@@ -1,5 +1,5 @@
 {
-  "next": 154,
+  "next": 156,
   "green": 56,
   "layers": [
     {
@@ -5070,6 +5070,39 @@
       "finished": "2026-12-02T21:04:39Z",
       "checked": "static",
       "commit": "d3a3c252"
+    },
+    {
+      "id": "L-154",
+      "slug": "the-batch-s-rule-in-scripts-claude-md",
+      "title": "The batch's rule in scripts/CLAUDE.md",
+      "files": [
+        "scripts/CLAUDE.md"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-02T21:05:05Z",
+      "base": "2397c60e",
+      "started": "2026-12-02T21:05:05Z",
+      "before": [],
+      "finished": "2026-12-02T21:06:31Z",
+      "checked": "static",
+      "commit": "f0d254ee"
+    },
+    {
+      "id": "L-155",
+      "slug": "version-0-38-0",
+      "title": "Version 0.38.0",
+      "files": [
+        "package.json",
+        "package-lock.json",
+        "site/news.mjs"
+      ],
+      "after": [],
+      "state": "active",
+      "asked": "2026-12-02T21:05:05Z",
+      "base": "2397c60e",
+      "started": "2026-12-02T21:05:05Z",
+      "before": []
     }
   ],
   "greenCounts": {
