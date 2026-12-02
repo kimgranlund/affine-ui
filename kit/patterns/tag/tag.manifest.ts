@@ -32,6 +32,7 @@ export default definePattern({
     { name: "--pattern-tag-border-color", default: "var(--color-edge, lightgray)" },
     { name: "--pattern-tag-bg", default: "transparent" },
     { name: "--pattern-tag-fg", default: "var(--color-ink, black)" },
+    { name: "--pattern-tag-letter-spacing", default: "normal", note: "Its own, never the tracking of a label it sits in (D97)." },
   ],
   a11y: { role: null, name: "Its text.", keys: [] },
   example: "<span class=\"tag\">ui-button</span>",

@@ -99,8 +99,8 @@ await test('button inputs: Editorial\'s built theme sets a text button in capita
   } finally { root.removeAttribute('data-affine-theme'); }
 });
 
-await test('button inputs: a kbd and a badge inside a button under a label case and tracking keep their own case and spacing (D96)', async () => {
-  await Promise.all(['kbd', 'badge'].map((id) => new Promise((resolve, reject) => {
+await test('button inputs: a kbd, a badge, a tag and a count inside a button under a label case and tracking keep their own case and spacing (D96, D97)', async () => {
+  await Promise.all(['kbd', 'badge', 'tag', 'count'].map((id) => new Promise((resolve, reject) => {
     const href = new URL(`../patterns/${id}/${id}.css`, import.meta.url).href;
     if ([...document.styleSheets].some((sheet) => sheet.href === href)) return resolve();
     const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href });
@@ -108,9 +108,10 @@ await test('button inputs: a kbd and a badge inside a button under a label case 
     document.head.append(link);
   })));
   await mount(SIZES.map((f) => `<div class="scope" style="font-size:${f}px;--label-case:uppercase;--label-tracking:0.12em">`
-    + `<ui-button id="k${f}">Find<kbd class="kbd">Ctrl</kbd></ui-button><ui-button id="b${f}">Inbox<span class="badge">new</span></ui-button></div>`).join(''));
+    + `<ui-button id="k${f}">Find<kbd class="kbd">Ctrl</kbd></ui-button><ui-button id="b${f}">Inbox<span class="badge">new</span></ui-button>`
+    + `<ui-button id="g${f}">Release<span class="tag">v1.2</span></ui-button><ui-button id="c${f}">Inbox<span class="count">3</span></ui-button></div>`).join(''));
   for (const f of SIZES) {
-    for (const [id, sel] of [['k', 'kbd'], ['b', '.badge']]) {
+    for (const [id, sel] of [['k', 'kbd'], ['b', '.badge'], ['g', '.tag'], ['c', '.count']]) {
       const el = document.getElementById(id + f).querySelector(sel), s = getComputedStyle(el);
       eq(getComputedStyle(el.parentElement).textTransform, 'uppercase', `${sel}'s button is capitalised at ${f}px`);
       eq(s.textTransform, 'none', `${sel} case at ${f}px`); eq(sp(s.letterSpacing), 0, `${sel} spacing at ${f}px`); eq(parseFloat(s.textIndent), 0, `${sel} indent at ${f}px`);

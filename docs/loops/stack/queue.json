@@ -1,5 +1,5 @@
 {
-  "next": 150,
+  "next": 151,
   "green": 54,
   "layers": [
     {
@@ -4991,6 +4991,25 @@
       "checked": "static",
       "commit": "eaebfc22",
       "green": "green-54"
+    },
+    {
+      "id": "L-150",
+      "slug": "a-name-tag-and-a-count-keep-their-own-ca",
+      "title": "A name tag and a count keep their own case and spacing inside a capitalised button",
+      "files": [
+        "kit/patterns/tag",
+        "kit/patterns/count",
+        "kit/test/button-theme-inputs.test.js"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-02T19:44:39Z",
+      "base": "813029e5",
+      "started": "2026-12-02T19:44:39Z",
+      "before": [],
+      "finished": "2026-12-02T19:46:31Z",
+      "checked": "static, button-theme-inputs,pattern-tag,pattern-count",
+      "commit": "ad0ea518"
     }
   ]
 }

@@ -15,7 +15,10 @@
     --_pattern-count-border-color: var(--pattern-count-border-color, var(--color-edge, lightgray));
     --_pattern-count-bg: var(--pattern-count-bg, transparent);
     --_pattern-count-fg: var(--pattern-count-fg, var(--color-muted, dimgray));
+    --_pattern-count-letter-spacing: var(--pattern-count-letter-spacing, normal);
   }
+  /* its own case and spacing, never a label's it sits in (a capitalised, tracked button: D96, D97) */
+  span.count { text-transform: none; letter-spacing: var(--_pattern-count-letter-spacing); text-indent: 0; }
   span.count { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; vertical-align: top; white-space: nowrap;
     height: var(--_pattern-count-height); min-width: var(--_pattern-count-height); margin-block: calc((var(--_pattern-count-line-box) - var(--_pattern-count-height)) / 2); padding-inline: var(--_pattern-count-padding-inline);
     border: var(--_pattern-count-border-width) solid var(--_pattern-count-border-color); border-radius: calc(var(--_pattern-count-height) / 2);

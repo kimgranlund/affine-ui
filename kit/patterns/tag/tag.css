@@ -16,7 +16,10 @@
     --_pattern-tag-border-color: var(--pattern-tag-border-color, var(--color-edge, lightgray));
     --_pattern-tag-bg: var(--pattern-tag-bg, transparent);
     --_pattern-tag-fg: var(--pattern-tag-fg, var(--color-ink, black));
+    --_pattern-tag-letter-spacing: var(--pattern-tag-letter-spacing, normal);
   }
+  /* its own case and spacing, never a label's it sits in (a capitalised, tracked button: D96, D97) */
+  span.tag { text-transform: none; letter-spacing: var(--_pattern-tag-letter-spacing); text-indent: 0; }
   span.tag { box-sizing: border-box; display: inline-flex; align-items: center; vertical-align: top; white-space: nowrap;
     height: var(--_pattern-tag-height); margin-block: calc((var(--_pattern-tag-line-box) - var(--_pattern-tag-height)) / 2); padding-inline: var(--_pattern-tag-padding-inline);
     border: var(--_pattern-tag-border-width) solid var(--_pattern-tag-border-color); border-radius: var(--_pattern-tag-radius);
