@@ -29,6 +29,6 @@ export default defineTheme({
     '--surface-factor': { value: '1.5', reason: 'generous card padding, 1.5 slots' },
     '--label-case': { value: 'uppercase', reason: 'a button\'s label in capitals, as a printed page sets its small labels (D94)' },
     '--label-tracking': { value: '0.12em', reason: 'capitals tracked open, under the kicker\'s 0.16em since a label is read at a glance (D94)' },
-    '--end-empty-share': { value: '1', reason: 'an empty end is a whole H, so a text-only button\'s label sits as far in as one beside an icon cell, and a word in capitals has room (D94); the icon cell keeps 1' },
+    '--end-empty-share': { value: '1', reason: 'an empty end is a whole H, a border further in than a label beside an icon cell, so a word in capitals has room (D94); the icon cell keeps 1' },
   },
 });

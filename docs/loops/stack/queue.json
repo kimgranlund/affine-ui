@@ -4909,11 +4909,14 @@
         "kit/CLAUDE.md"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-02T17:13:54Z",
       "base": "5d6c036",
       "started": "2026-12-02T17:14:11Z",
-      "before": []
+      "before": [],
+      "finished": "2026-12-02T17:21:50Z",
+      "checked": "static, button,button-theme-inputs,tokens",
+      "commit": "831d491"
     }
   ]
 }

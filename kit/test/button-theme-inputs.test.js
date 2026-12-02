@@ -58,3 +58,43 @@ await test('button inputs: the button\'s own --button-text-transform and --butto
   await mount(markup('--label-case:uppercase;--label-tracking:0.16em', 'style="--button-text-transform:none;--button-letter-spacing:0px"'));
   for (const f of SIZES) { const s = getComputedStyle(document.getElementById('e' + f)); eq([s.textTransform, sp(s.letterSpacing)], ['none', 0], `at ${f}px`); }
 });
+
+// A tracked label's indent balances the spacing after its last letter; one icon alone has no label, so a tracking must not widen it or move its glyph (L-146).
+const lone = (style) => SIZES.map((f) => `<div class="scope" style="font-size:${f}px;${style}" data-f="${f}"><ui-button id="m${f}" aria-label="Add"><ui-icon name="plus"></ui-icon></ui-button>`
+  + `<ui-button id="n${f}" size="sm" aria-label="Add"><ui-icon name="plus"></ui-icon></ui-button></div>`).join('');
+const loneBoxes = (f) => ['m', 'n'].map((p) => {
+  const b = document.getElementById(p + f), r = b.getBoundingClientRect(), i = b.querySelector('ui-icon').getBoundingClientRect();
+  return { w: r.width, h: r.height, dx: (i.left + i.width / 2) - (r.left + r.width / 2) };
+});
+
+await test('button inputs: an icon-only button, md and sm, is the same square under a label tracking as with none, its glyph exactly on its centre, at 10, 14 and 22px', async () => {
+  await mount(lone(''));
+  const base = SIZES.map(loneBoxes);
+  await mount(lone('--label-case:uppercase;--label-tracking:0.12em'));
+  SIZES.forEach((f, k) => loneBoxes(f).forEach((b, j) => {
+    const w = base[k][j], what = `${j ? 'sm' : 'md'} at ${f}px`;
+    near(b.w, w.w, `width ${what}`); near(b.h, w.h, `height ${what}`); near(b.w, b.h, `square ${what}`); near(b.dx, 0, `glyph off centre ${what}`);
+  }));
+});
+
+await test('button inputs: Editorial\'s built theme sets a text button in capitals, tracked 0.12em, with an empty end of a whole H less the border, and keeps an icon-only button square', async () => {
+  const href = new URL('../../tokens/tokens.theme-editorial.css', import.meta.url).href;
+  if (![...document.styleSheets].some((x) => x.href === href)) await new Promise((resolve, reject) => {
+    const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href });
+    link.addEventListener('load', resolve, { once: true }); link.addEventListener('error', () => reject(new Error('editorial theme did not load')), { once: true });
+    document.head.append(link);
+  });
+  const root = document.documentElement;
+  root.setAttribute('data-affine-theme', 'editorial');
+  try {
+    await mount(markup('') + lone(''));
+    for (const f of SIZES) {
+      const e = document.getElementById('e' + f), s = getComputedStyle(e);
+      eq(s.textTransform, 'uppercase', `case at ${f}px`); near(sp(s.letterSpacing), 0.12 * f, `tracking at ${f}px`);
+      near(read(f).empty, H[f] - 1, `empty end at ${f}px`);
+      const [m, n] = loneBoxes(f);
+      near(m.w, H[f], `lone md width at ${f}px`); near(m.h, H[f], `lone md height at ${f}px`); near(m.dx, 0, `lone md glyph at ${f}px`);
+      near(n.w, n.h, `lone sm square at ${f}px`); near(n.dx, 0, `lone sm glyph at ${f}px`);
+    }
+  } finally { root.removeAttribute('data-affine-theme'); }
+});
