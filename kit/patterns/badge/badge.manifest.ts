@@ -25,6 +25,7 @@ export default definePattern({
     { name: "--pattern-badge-radius", default: "min(var(--control-radius, calc(10em / 14)), var(--_pattern-badge-height) / 2)", note: "A control's corner, at most half the badge's height, so it reads with the same curvature as a button beside it (L-104, the user's word, 2026-11-30). 4, 8, 16px at 10, 14, 22px." },
     { name: "--pattern-badge-font-size", default: "var(--text-label, 0.875em)" },
     { name: "--pattern-badge-font-weight", default: "500" },
+    { name: "--pattern-badge-letter-spacing", default: "normal", note: "Its own, never the tracking of a label it sits in (D96)." },
     { name: "--pattern-badge-line-height", default: "1" },
     { name: "--pattern-badge-line-box", default: "var(--line-body, calc(24em / 14))", note: "The line the badge sits in: its margin makes its box exactly one line, so it never makes a line taller." },
     { name: "--pattern-badge-border-width", default: "var(--border, 1px)" },

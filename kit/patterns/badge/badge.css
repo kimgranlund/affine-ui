@@ -10,6 +10,7 @@
     --_pattern-badge-radius: var(--pattern-badge-radius, min(var(--control-radius, calc(10em / 14)), var(--_pattern-badge-height) / 2));
     --_pattern-badge-font-size: var(--pattern-badge-font-size, var(--text-label, 0.875em));
     --_pattern-badge-font-weight: var(--pattern-badge-font-weight, 500);
+    --_pattern-badge-letter-spacing: var(--pattern-badge-letter-spacing, normal);
     --_pattern-badge-line-height: var(--pattern-badge-line-height, 1);
     --_pattern-badge-line-box: var(--pattern-badge-line-box, var(--line-body, calc(24em / 14)));
     --_pattern-badge-border-width: var(--pattern-badge-border-width, var(--border, 1px));
@@ -32,6 +33,8 @@
     --_pattern-badge-information-bg: var(--pattern-badge-information-bg, var(--color-over-1, white));
     --_pattern-badge-information-fg: var(--pattern-badge-information-fg, var(--color-information, steelblue));
   }
+  /* its own case and spacing, never a label's it sits in (a capitalised, tracked button: D96) */
+  span.badge { text-transform: none; letter-spacing: var(--_pattern-badge-letter-spacing); text-indent: 0; }
   span.badge { box-sizing: border-box; display: inline-flex; align-items: center; vertical-align: top; white-space: nowrap;
     height: var(--_pattern-badge-height); margin-block: calc((var(--_pattern-badge-line-box) - var(--_pattern-badge-height)) / 2); padding-inline: var(--_pattern-badge-padding-inline);
     border: var(--_pattern-badge-border-width) solid var(--_pattern-badge-border-color); border-radius: var(--_pattern-badge-radius);

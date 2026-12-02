@@ -14,8 +14,11 @@
     --_pattern-kbd-fg: var(--pattern-kbd-fg, var(--color-muted, dimgray));
     --_pattern-kbd-font-size: var(--pattern-kbd-font-size, var(--text-label, 0.875em));
     --_pattern-kbd-font-weight: var(--pattern-kbd-font-weight, 500);
+    --_pattern-kbd-letter-spacing: var(--pattern-kbd-letter-spacing, normal);
     --_pattern-kbd-line-box: var(--pattern-kbd-line-box, var(--line-body, calc(24em / 14)));
   }
+  /* its own case and spacing, never a label's it sits in (a capitalised, tracked button: D96) */
+  kbd.kbd { text-transform: none; letter-spacing: var(--_pattern-kbd-letter-spacing); text-indent: 0; }
   kbd.kbd { box-sizing: border-box; display: inline-flex; align-items: center; vertical-align: top; white-space: nowrap;
     height: var(--_pattern-kbd-height); margin-block: calc((var(--_pattern-kbd-line-box) - var(--_pattern-kbd-height)) / 2); padding-inline: var(--_pattern-kbd-padding-inline);
     border: var(--_pattern-kbd-border-width) solid var(--_pattern-kbd-border-color); border-radius: var(--_pattern-kbd-radius);

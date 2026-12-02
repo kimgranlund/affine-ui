@@ -29,6 +29,7 @@ export default definePattern({
     { name: "--pattern-kbd-fg", default: "var(--color-muted, dimgray)" },
     { name: "--pattern-kbd-font-size", default: "var(--text-label, 0.875em)" },
     { name: "--pattern-kbd-font-weight", default: "500" },
+    { name: "--pattern-kbd-letter-spacing", default: "normal", note: "Its own, never the tracking of a label it sits in (D96)." },
     { name: "--pattern-kbd-line-box", default: "var(--line-body, calc(24em / 14))", note: "The line the key sits in: its margin makes its box exactly one line, so it never makes a line taller." },
   ],
   a11y: { role: null, name: "Its text.", keys: [] },

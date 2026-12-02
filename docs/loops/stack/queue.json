@@ -1,5 +1,5 @@
 {
-  "next": 147,
+  "next": 148,
   "green": 52,
   "layers": [
     {
@@ -4931,6 +4931,27 @@
       "checked": "static, button,button-theme-inputs,tokens",
       "commit": "831d491",
       "green": "green-52"
+    },
+    {
+      "id": "L-147",
+      "slug": "a-key-and-a-badge-keep-their-own-case-an",
+      "title": "A key and a badge keep their own case and spacing inside a capitalised button",
+      "files": [
+        "kit/patterns/kbd",
+        "kit/patterns/badge",
+        "kit/test/button-theme-inputs.test.js",
+        "docs/decisions.md",
+        "docs/STATE.md"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-02T17:51:15Z",
+      "base": "9b430de6",
+      "started": "2026-12-02T17:51:22Z",
+      "before": [],
+      "finished": "2026-12-02T17:54:59Z",
+      "checked": "static, button-theme-inputs,pattern-kbd,pattern-badge",
+      "commit": "018206be"
     }
   ]
 }
