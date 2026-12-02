@@ -1,6 +1,6 @@
 {
   "next": 133,
-  "green": 47,
+  "green": 48,
   "layers": [
     {
       "id": "L-001",
@@ -4557,7 +4557,8 @@
       ],
       "finished": "2026-12-02T06:02:39Z",
       "checked": "static, tokens,theme-corners,site",
-      "commit": "8039ddf"
+      "commit": "8039ddf",
+      "green": "green-48"
     }
   ]
 }
