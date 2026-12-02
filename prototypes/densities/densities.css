@@ -1,0 +1,27 @@
+/* The page's own chrome. Nothing here reaches a ui-button's geometry: every length a specimen shows comes from the theme inputs set inline on its scope. */
+body { background: var(--color-mid); color: var(--color-ink); }
+.page { max-inline-size: 1200px; margin: 0 auto; padding: 24px 16px 64px; display: grid; gap: 32px; }
+.page > header { display: grid; gap: 12px; max-inline-size: 72ch; }
+h1 { font: 600 28px/1.2 var(--font-display, system-ui); margin: 0; }
+h2 { font: 600 18px/1.3 var(--font-body, system-ui); margin: 0; }
+p, li { font: 400 15px/1.5 var(--font-body, system-ui); margin: 0; }
+code { font-family: var(--font-mono, ui-monospace, monospace); font-size: 0.9em; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.bar .label { font: 500 13px/1 var(--font-body, system-ui); color: var(--color-muted); margin-inline-end: 4px; }
+.density { display: grid; gap: 12px; padding-block-start: 16px; border-block-start: 1px solid var(--color-line); }
+.density .why { color: var(--color-muted); max-inline-size: 72ch; }
+.stand { background: var(--bench, #202020); padding: 24px; display: grid; grid-template-columns: repeat(3, auto); justify-content: start; align-items: center; gap: 20px 40px; overflow-x: auto; }
+.stand .cell { display: grid; gap: 12px; justify-items: start; }
+.stand .scope { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+table.m { border-collapse: collapse; font: 400 13px/1.4 var(--font-mono, ui-monospace, monospace); }
+table.m th, table.m td { padding: 2px 12px 2px 0; text-align: start; white-space: nowrap; }
+table.m th { font-weight: 500; color: var(--color-muted); }
+.wrap { overflow-x: auto; }
+.findings { display: grid; gap: 12px; max-inline-size: 72ch; }
+.findings ul { display: grid; gap: 8px; padding-inline-start: 20px; margin: 0; }
+/* Caps: a page's own choice, not a theme input (the button has --button-letter-spacing; nothing sets capitals). */
+body.caps ui-button { text-transform: uppercase; --button-letter-spacing: 0.16em; }
+/* Outline: each end's box, to see the cells. */
+body.outline ui-button > ui-icon { outline: 1px dashed currentColor; outline-offset: -1px; }
+/* The specimens: white controls on a dark stand, as the picture asked. */
+.stand ui-button { --button-bg: white; --button-fg: black; --button-border-color: white; }

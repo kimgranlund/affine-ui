@@ -1,5 +1,5 @@
 {
-  "next": 134,
+  "next": 135,
   "green": 49,
   "layers": [
     {
@@ -4582,6 +4582,31 @@
       "checked": "static, site",
       "commit": "3962701",
       "green": "green-49"
+    },
+    {
+      "id": "L-134",
+      "slug": "prototype-densities-a-theme-s-margin-on-",
+      "title": "Prototype: densities, a theme's margin on the button",
+      "files": [
+        "prototypes/densities",
+        "prototypes/registry.ts"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-02T15:06:02Z",
+      "base": "0279469",
+      "started": "2026-12-02T15:06:04Z",
+      "before": [
+        "prototypes/registry.ts",
+        ".env.example",
+        "prototypes/densities/densities.css",
+        "prototypes/densities/icons.js",
+        "prototypes/densities/index.html",
+        "prototypes/densities/page.js"
+      ],
+      "finished": "2026-12-02T15:10:00Z",
+      "checked": "static, site",
+      "commit": "cc9abdc"
     }
   ]
 }

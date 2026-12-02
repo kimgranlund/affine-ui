@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Densities · a prototype of Affine UI</title>
+<link rel="stylesheet" href="../../tokens/tokens.geometry.css">
+<link rel="stylesheet" href="../../tokens/tokens.color.css">
+<link rel="stylesheet" href="../../tokens/tokens.motion.css">
+<link rel="stylesheet" href="../../tokens/reset.css">
+<link rel="stylesheet" href="../../kit/components/icon/icon.css">
+<link rel="stylesheet" href="../../kit/components/button/button.css">
+<link rel="stylesheet" href="densities.css">
+<script type="module" src="page.js"></script>
+</head>
+<body>
+<main class="page">
+  <header>
+    <h1>Densities</h1>
+    <p>Can a theme move a control's padding? In Affine the padding is not its own setting: an end that holds an icon or a chevron is a square cell as tall as the control, an empty end is half that, and the height is the icon slot plus a margin above and below. So a theme that moves the margin moves the height and both ends together. Each section below sets one margin input inline on its scope, as a theme file would, on the kit's own button; nothing else in the kit is touched. The tables are measured as drawn.</p>
+    <div class="scope bar" style="font-size: 14px">
+      <span class="label">Shape</span>
+      <ui-button data-g="shape" data-v="pill" aria-pressed="true">Pill</ui-button>
+      <ui-button data-g="shape" data-v="square" aria-pressed="false">Square</ui-button>
+      <ui-button data-g="shape" data-v="affine" aria-pressed="false">Affine's corner</ui-button>
+    </div>
+    <div class="scope bar" style="font-size: 14px">
+      <span class="label">Label</span>
+      <ui-button data-g="label" data-v="plain" aria-pressed="true">As written</ui-button>
+      <ui-button data-g="label" data-v="caps" aria-pressed="false">Capitals, tracked (the page's, not a theme's)</ui-button>
+    </div>
+    <div class="scope bar" style="font-size: 14px">
+      <span class="label">Ends</span>
+      <ui-button data-g="ends" data-v="kit" aria-pressed="true">The kit's (H and H / 2)</ui-button>
+      <ui-button data-g="ends" data-v="wide" aria-pressed="false">Wider than the height (no theme input today)</ui-button>
+    </div>
+    <div class="scope bar" style="font-size: 14px">
+      <span class="label">Page</span>
+      <ui-button data-g="scheme" data-v="light" aria-pressed="true">Light</ui-button>
+      <ui-button data-g="scheme" data-v="dark" aria-pressed="false">Dark</ui-button>
+      <ui-button id="outline" aria-pressed="false">Outline the icons</ui-button>
+    </div>
+  </header>
+  <div id="densities"></div>
+  <section class="findings">
+    <h2>What it found</h2>
+    <div id="findings">
+      <p>Measured in Chromium at 10, 14 and 22px with the tables above, which are live; screenshots read in the dark pane, pill and square, as written and in capitals, with the kit's ends and with wider ones. Not looked at in Firefox or WebKit, or with focus, hover or disabled.</p>
+      <ul>
+        <li><strong>Yes: a theme can do the picture today.</strong> One margin input moves the height, the icon cell and the empty end together: at 14px text, the border floor gives H 22, an icon cell of 20 and an empty end of 11; Affine 30, 28 and 15; twice the margin 40, 38 and 20. The pill and the square are the radius inputs Soft and Roomy and Square and Dense already ship. Every length is whole at the three sizes.</li>
+        <li><strong>The two inputs scale differently.</strong> <code>--margin-offset</code> moves M by the same pixels at every size (Soft and Roomy: +2px everywhere). <code>--mg</code> multiplies M, so its effect grows with the text: twice the margin adds 1px at 10px, 5px at 14px and 13px at 22px (H 16, 40 and 88). A roomy theme that wants the same feel at every size takes the offset; one that wants big text to breathe more takes the multiplier.</li>
+        <li><strong>At small text the margin is already at its floor.</strong> At 10px Affine's M is 1px, the border, so Tight, Square and Dense's and Affine's buttons are the same there (H 14): a theme can make 10px controls roomier, never tighter.</li>
+        <li><strong>Capitals work as a page's choice.</strong> <code>text-transform: uppercase</code> and <code>--button-letter-spacing: 0.16em</code> on the page draw your LABEL rows on the same cells; the button indents a tracked label by its spacing so it stays centred (the label starts 2.24px later at 14px, the empty end column shows it). No theme input sets either today; one would be a new constant of the type group read by the button.</li>
+        <li><strong>Wider ends need a new input.</strong> With the button's own properties set by the page (empty end H, icon cell 1.5H), the same 30px button is 30px wider: 124 against 94 with an icon, 96 against 66 without. Both shares stay whole, since H is always even. As a theme input it would be a share of H for each end, in steps of 0.5, beside the decision that an end is H and H / 2 (D85, D86), which it would loosen.</li>
+      </ul>
+    </div>
+  </section>
+</main>
+</body>
+</html>
