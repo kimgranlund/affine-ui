@@ -16,3 +16,7 @@ Built: late scripts move no box but for 38 listed cases (`kit/test/preupgrade/`)
 - if the script fails to load, closed panels stay hidden.
 - a splitter value off its step, engines without typed `attr()`.
 - the measurement that opened this (0.17) was a fault in the bench page: valid markup measured 0.0007.
+
+## Settled
+
+- The icon-between-words button's shift is accepted by the user (D91, 2026-12-01).
