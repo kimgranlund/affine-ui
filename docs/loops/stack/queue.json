@@ -1,5 +1,5 @@
 {
-  "next": 140,
+  "next": 141,
   "green": 51,
   "layers": [
     {
@@ -4727,6 +4727,26 @@
       "finished": "2026-12-02T16:39:42Z",
       "checked": "static, site",
       "commit": "cbd0380"
+    },
+    {
+      "id": "L-140",
+      "slug": "two-stale-sentences-the-palette-s-radius",
+      "title": "Two stale sentences: the palette's radius note, the vocabulary's level",
+      "files": [
+        "kit/blocks/command/command.manifest.ts",
+        "docs/vocabulary.json"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-02T16:40:07Z",
+      "base": "5696b62",
+      "started": "2026-12-02T16:40:07Z",
+      "before": [
+        ".env.example"
+      ],
+      "finished": "2026-12-02T16:44:09Z",
+      "checked": "static, block-command,site",
+      "commit": "526896e"
     }
   ]
 }
