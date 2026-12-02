@@ -15,7 +15,7 @@ export default defineTheme({
   constants: {
     '--radius-slope': { value: '2', reason: 'radius = 2F + offset, far above H / 2 at every size, so the clamp makes every control a pill (the cap the radius group names)' },
     '--radius-offset': { value: '0px', reason: 'with the slope 2 the line is 2F; the offset is zero, so no size escapes the cap' },
-    '--corner-factor': { value: '2', reason: 'the dialog adds two margins to the card\'s H / 2 (D89), where Affine adds one, so it reads rounder than the pill controls it holds; the card\'s H / 2 is not an input' },
+    '--corner-factor': { value: '2', reason: 'the dialog adds two margins to the card\'s H / 2 (D89), where Affine adds one, so it reads rounder than the pill controls it holds; the card keeps the default H / 2' },
     '--corner-style': { value: 'squircle', reason: 'the squircle corner (D87) on the seven controls, Chromium; other engines draw round, which the pill already is' },
     '--margin-offset': { value: '1px', reason: 'M = F − 7, two pixels over Affine\'s F − 9: every control and gap takes more room' },
     '--field-gap-factor': { value: '2', reason: 'label to control and control to help sit two margins apart, not one' },

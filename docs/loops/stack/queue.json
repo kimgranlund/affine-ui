@@ -1,5 +1,5 @@
 {
-  "next": 129,
+  "next": 130,
   "green": 45,
   "layers": [
     {
@@ -4449,6 +4449,29 @@
       "checked": "full check on its branch",
       "base": "4f0941f",
       "green": "green-45"
+    },
+    {
+      "id": "L-129",
+      "slug": "a-theme-sets-the-card-s-corner",
+      "title": "A theme sets the card's corner",
+      "files": [
+        "tokens",
+        "kit",
+        "site",
+        "docs/model.md",
+        "scripts"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-02T03:02:15Z",
+      "base": "6acd039",
+      "started": "2026-12-02T03:02:15Z",
+      "before": [
+        ".env.example"
+      ],
+      "finished": "2026-12-02T03:30:45Z",
+      "checked": "static, geometry,card,pattern-dialog,block-jig,pages,site",
+      "commit": "563159d"
     }
   ]
 }

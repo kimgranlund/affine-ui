@@ -1,15 +1,16 @@
-/* Radius: The control corner as its own line in F, capped at a pill. A surface is half the control height; a dialog adds one corner step.
+/* Radius: The control corner as its own line in F, capped at a pill. A surface is a share of the control height, half by default; a dialog adds one corner step.
    Source of truth for this group. Manifest: radius.manifest.ts. Do not edit the generated tokens/tokens.*.css; run `npm run build`. */
 :root {
   --radius-slope: 1;
   --radius-offset: -6px;  /* radius = slope * F + offset, capped at a pill */
-  --corner-factor: 1;  /* x M: the radius a dialog adds to a surface's. Nested r - M, control r, surface H / 2, dialog H / 2 + M (the user, D89) */
+  --surface-radius-factor: 0.5;  /* x H: a surface's corner, half the control height by default (the user, D89); a theme may set it (Q30, L-129); share x H must be whole at every size, which at Affine's H, 4F - 26, means a multiple of 0.5 (H / 4 is F - 6.5) */
+  --corner-factor: 1;  /* x M: the radius a dialog adds to a surface's. Nested r - M, control r, surface H / 2, dialog H / 2 + M at the defaults (the user, D89) */
   --corner-style: round;  /* the controls' corner shape: round, or squircle where the engine has corner-shape (Chromium), else round (the user, D87) */
 }
 
 :root, .scope, ui-tier {
   --control-radius: clamp(0px, calc(var(--radius-slope) * var(--F) + var(--radius-offset)), calc(var(--control-height) / 2));
   --nested-radius: max(0px, calc(var(--control-radius) - var(--margin)));  /* one level in: r - M */
-  --surface-radius: calc(var(--control-height) / 2);  /* one level out: half the control height, H / 2 (D89) */
-  --dialog-radius: calc(var(--surface-radius) + var(--corner-factor) * var(--margin));  /* two levels out: H / 2 + corner * M */
+  --surface-radius: calc(var(--surface-radius-factor) * var(--control-height));  /* one level out: a share of the control height, H / 2 by default (D89) */
+  --dialog-radius: calc(var(--surface-radius) + var(--corner-factor) * var(--margin));  /* two levels out: surface + corner * M */
 }

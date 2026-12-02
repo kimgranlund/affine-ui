@@ -1,10 +1,10 @@
 import { defineTheme } from './theme.ts';
 
-/** Square and Dense: the control corner and the margin pushed to their small ends, in a high-contrast grey, drawn as outlines (D81). Every length is still a line in F, whole at every whole size. A card is H / 2 and a dialog H / 2 + corner step M in every theme (D89), so only the controls, the badge, the kbd and the tag go square here. */
+/** Square and Dense: the control corner and the margin pushed to their small ends, in a high-contrast grey, drawn as outlines (D81). Every length is still a line in F, whole at every whole size. Its surfaces go square too (Q30, L-129): a card's corner is 0 × H and a dialog's adds 0 × M, so every corner on the page is 0. */
 export default defineTheme({
   id: 'square-dense',
   name: 'Square and Dense',
-  sentence: 'Pushes curvature and padding down: square controls (a card keeps its H / 2 corner, D89), two pixels less margin around every control, half the padding of a card, a dialog, a sidebar and the page, drawn as outlines.',
+  sentence: 'Pushes curvature and padding down: square controls, cards and dialogs, two pixels less margin around every control, half the padding of a card, a dialog, a sidebar and the page, drawn as outlines.',
   status: 'experimental',
   colour: {
     neutral: { light: 'gray', dark: 'gray', reason: 'the neutral Radix scale with no hue, the plainest ground for an outline drawing' },
@@ -15,7 +15,8 @@ export default defineTheme({
   constants: {
     '--radius-slope': { value: '0', reason: 'the control radius is a line in F whose slope is 0, so it is the offset alone at every size, not a share of the text' },
     '--radius-offset': { value: '0px', reason: 'no corner on a control, a badge, a kbd or a tag: radius = 0 · F + 0, a whole zero at every size' },
-    '--corner-factor': { value: '0', reason: 'the dialog adds no corner step to the card\'s H / 2 (D89), so a dialog rounds as a card does; the card\'s own H / 2 is not an input, so the surfaces cannot go square' },
+    '--surface-radius-factor': { value: '0', reason: 'a card, a popover, an alert or a toast is square around its square controls: its corner is 0 × H, a whole zero at every size (Q30, L-129)' },
+    '--corner-factor': { value: '0', reason: 'the dialog adds no corner step to the card\'s, so a dialog is square as a card is: 0 + 0 × M' },
     '--margin-offset': { value: '-3px', reason: 'M = F − 11, two pixels under Affine\'s F − 9: the one input that tightens every control, field and gap at once, still never under the border' },
     '--row-gap-factor': { value: '1', reason: 'side-by-side controls sit one margin apart, not two (the 4px floor stays)' },
     '--surface-factor': { value: '0.5', reason: 'card padding and the gap between groups in it are half a slot, F − 4 + ..., half of Affine\'s' },
