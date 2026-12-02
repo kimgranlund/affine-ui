@@ -16,7 +16,7 @@
 //   node scripts/stack.mjs drop <id> "<why>"
 //   node scripts/stack.mjs batch [--fewer "<why>"]    the full check on a clean snapshot of HEAD (the check builds first); green tags it `green-<n>` and keeps its built pages
 //                                                     in .green/green-<n>/ with the hashes the stale line compares and its whole output (check.log); red lists the stack layers since the last tag.
-//                                                     Fewer pass lines than the last green, in all or in one engine, is refused with no FAIL (a line that did not print did not run), unless --fewer says why
+//                                                     Fewer pass lines than the last green, in all or in one engine, is refused with no FAIL (a line that did not print either did not run or was lost when the check exited), unless --fewer says why
 //   node scripts/stack.mjs status
 // A locked screen: `done` and `test` pass --webkit-owed to check.mjs, so WebKit not run is a `skip` line and the stack layer is committed with `webkitOwed: true` (log, queue, `status`;
 // "WebKit owed to the batch"). `batch` never passes it, refuses on a locked screen, prints the owed stack layers, and a green batch clears their mark. Commits end with COAUTHOR.
@@ -26,7 +26,7 @@ import { existsSync, mkdirSync, mkdtempSync, appendFileSync, writeFileSync, read
 import { join, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
-import { OWED_FLAG, skipsIn, passCounts, fewerThan } from './gate.mjs'; // the flag, what a check's skip lines mean, and its pass lines counted
+import { OWED_FLAG, skipsIn, passCounts, fewerThan, endsPassed } from './gate.mjs'; // the flag, what a check's skip lines mean, and its pass lines counted
 
 const root = process.env.STACK_ROOT || join(dirname(fileURLToPath(import.meta.url)), '..');
 const dir = join(root, 'docs/loops/stack');
@@ -239,15 +239,18 @@ if (cmd === 'add') {
   // The whole output is kept whatever the outcome, so a green batch can be read back: a line that did not print did not run.
   mkdirSync(join(root, '.green'), { recursive: true }); const kept1 = join(root, '.green', `check-${head}.log`); writeFileSync(kept1, out);
   const counts = passCounts(out), passes = counts.total, fails = out.split('\n').filter((line) => /^FAIL/.test(line));
-  // The last green's counts: the queue's, else the total in the last green tag's commit subject ("green-<n>: the full check at <hash>, <n> passes").
-  const lastTag = q.green ? `green-${q.green}` : '', lastSubject = lastTag ? git(['log', '-1', '--format=%s', lastTag]).stdout : '';
-  const last = q.greenCounts ?? (/, (\d+) passes$/.test(lastSubject.trim()) ? { total: Number(/, (\d+) passes$/.exec(lastSubject.trim())[1]) } : null);
+  // The last green's counts are the queue's (stored by each green batch); with none stored the compare is skipped, and a refusal for fewer lines says so.
+  const lastTag = q.green ? `green-${q.green}` : '';
+  const last = q.greenCounts ?? null;
   const fewer = flag('fewer'), dropped = fewerThan(counts, last);
   const since = q.layers.filter((l) => l.state === 'done' && !l.green).map((l) => l.id);
   const notRun = skipsIn(out).owed ? 'the check did not run everything: WebKit, which a batch runs' : unrun(out);
-  if (!check.status && !fails.length && notRun) { git(['worktree', 'remove', '--force', at]); die(`the batch at ${head} has no FAIL, and ${notRun}. Nothing was tagged; the whole output is ${kept1}`); }
-  if (check.status || fails.length) { git(['worktree', 'remove', '--force', at]); console.error(failing(check, head)); die(`the batch at ${head} is red: ${fails.length} FAIL, ${passes} passes, ${Math.round((Date.now() - started) / 1000)} s. Stack layers since the last green: ${since.join(', ') || 'none'}`); }
-  if (dropped.length && !fewer) { git(['worktree', 'remove', '--force', at]); die(`the batch at ${head} has no FAIL, but fewer lines passed than at ${lastTag || 'the last green'}: ${dropped.join('; ')}. A line that did not print did not run; the whole output is ${kept1}. Nothing was tagged. If lines were removed on purpose, run batch --fewer "<why>"`); }
+  if (check.status === 0 && !fails.length && notRun) { git(['worktree', 'remove', '--force', at]); die(`the batch at ${head} has no FAIL, and ${notRun}. Nothing was tagged; the whole output is ${kept1}`); }
+  if (check.status !== 0 || fails.length) { git(['worktree', 'remove', '--force', at]); console.error(failing(check, head)); die(`the batch at ${head} is red${check.status === null ? ` (the check was killed by ${check.signal})` : ''}: ${fails.length} FAIL, ${passes} passes, ${Math.round((Date.now() - started) / 1000)} s. Stack layers since the last green: ${since.join(', ') || 'none'}`); }
+  // A check that exited 0 but did not print its end line was cut short (killed, or its tail lost on exit): nothing is tagged on it.
+  if (!endsPassed(out)) { git(['worktree', 'remove', '--force', at]); die(`the batch at ${head} exited 0 with no FAIL, but its output does not end with the end line of a full pass ("all checks passed"): the check ended early or its tail was lost. Nothing was tagged; the whole output is ${kept1}`); }
+  if (!last) console.log(`no counts are stored from a last green: the pass lines were not compared with it`);
+  if (dropped.length && !fewer) { git(['worktree', 'remove', '--force', at]); die(`the batch at ${head} has no FAIL, but fewer lines passed than at ${lastTag || 'the last green'}: ${dropped.join('; ')}. A line that did not print either did not run or was lost when the check exited; the whole output is ${kept1}. Nothing was tagged. If lines were removed on purpose, run batch --fewer "<why>"`); }
   // The check takes minutes and the queue may have moved meanwhile (a stack layer started): read it again, and mark only the stack layers that were done when the snapshot was taken.
   // The number comes from the tags as well as the counter: a write from another command that read the queue before this batch ended can roll the counter back (green-35 was first printed as green-34).
   const tagged = git(['tag', '--list', 'green-*']).stdout.split('\n').map((t) => Number(t.slice(6))).filter(Number.isFinite);
@@ -255,11 +258,12 @@ if (cmd === 'add') {
   let kept;
   try { kept = await keep(at, tag); } catch (error) { git(['worktree', 'remove', '--force', at]); die(`the batch at ${head} is green, but its pages could not be kept: ${error.message}. Nothing was tagged`); }
   git(['worktree', 'remove', '--force', at]);
+  try { cpSync(kept1, join(root, '.green', tag, 'check.log')); } catch (error) { die(`the batch at ${head} is green, but its output could not be kept in .green/${tag}/: ${error.message}. Nothing was tagged`); }
   const tagged2 = git(['tag', tag, head]); if (tagged2.status) die(`the batch at ${head} is green, but the tag ${tag} could not be made: ${tagged2.stderr.trim()}`);
   for (const l of fresh.layers) if (since.includes(l.id) || (l.webkitOwed && l.state === 'done' && owedIds.includes(l.id))) { l.green = tag; if (l.webkitOwed) { delete l.webkitOwed; log(l, `in ${tag}: WebKit ran, no longer owed`); } else log(l, `in ${tag}`); }
   fresh.greenCounts = counts;
   write(fresh); git(['add', '--', 'docs/loops/stack']); git(['commit', '-m', `${tag}: the full check at ${head}, ${passes} passes${dropped.length ? `\n\nFewer than the last green (${dropped.join('; ')}), by --fewer: ${fewer}` : ''}\n\n${COAUTHOR}`]);
-  try { cpSync(kept1, join(root, '.green', tag, 'check.log')); rmSync(kept1); } catch {}
+  rmSync(kept1, { force: true });
   console.log(`${tag} at ${head}: ${passes} passes (chromium ${counts.chromium}, firefox ${counts.firefox}, webkit ${counts.webkit}), 0 FAIL, ${Math.round((Date.now() - started) / 1000)} s; stack layers ${since.join(', ') || 'none'}${dropped.length ? `; fewer than the last green, by --fewer: ${fewer}` : ''}; the whole output is .green/${tag}/check.log`);
   console.log(`the pages to publish from ${tag}, with the hash to write as published in docs/registry.ts:\n${kept.map((k) => `  ${k.file}  ${k.hash}  ${k.title}`).join('\n')}`);
 } else if (cmd === 'status') {

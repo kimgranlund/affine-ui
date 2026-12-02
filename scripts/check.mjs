@@ -8,7 +8,7 @@
 import { readFile, readdir, mkdtemp, realpath } from 'node:fs/promises';
 import { rmSync, existsSync } from 'node:fs';
 import { tmpdir, cpus } from 'node:os';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { join, posix } from 'node:path';
 import { isDeepStrictEqual, inspect } from 'node:util';
 import { at, read, root, tokenGroups, components, manifestFolders, sections, paletteFile, colorSource, colorSourcePath, colorDefaults, colorScales, cssFiles, jigBundle, esbuild, patterns, blocks, shells, privateComponents, elementsFrom, patternItemsFrom, registryLacksDefault } from './lib.mjs';
@@ -19,7 +19,7 @@ import { groupCss, elevationCasts, withGenerated } from './lib.mjs';
 import { THEMES, THEME_ERRORS, loadThemes, themeCss, themeFromChangeSet, themeSource, themeSelector, themeAttributes } from './lib.mjs'; // the themes (L-063) // the elevation group's generated casts (L-061)
 import { build, buildDiffers, GENERATED, pageHash, keepPages, ICONS_REGISTERED } from './lib.mjs'; // the generated files, not in git (D63)
 import { parse as parseMarkup, tree as markupTree, validate, report as markupReport, layoutOnly, RULES, ADVICE_RULES, BUILT_IN } from './validate.mjs';
-import { OWED, OWED_FLAG, owedLine, skipLine, skipsIn, endText, ranProblems, passCounts, fewerThan } from './gate.mjs'; // what this check's output means to stack.mjs
+import { OWED, OWED_FLAG, owedLine, skipLine, skipsIn, endText, ranProblems, passCounts, fewerThan, endsPassed, exitDrained } from './gate.mjs'; // what this check's output means to stack.mjs
 import { countRenames, QUERIES } from './rename-counts.mjs';
 import { registerIds, derive as deriveBoard, behind as boardBehind, snapshotOf as boardSnapshot, diskFs as boardFs, readSnapshot as boardSynced, SYNCED as BOARD_SYNCED } from './board.mjs'; // the run board's rows and the register's ids
 import { preupgradeStatic, preupgradeBrowser } from './preupgrade-check.mjs'; // boxes before the scripts arrive (kit/test/preupgrade.js)
@@ -1745,20 +1745,20 @@ for (const c of list) {
     const sh = (c, args, more = {}) => spawnSync(c, args, { cwd: repo, encoding: 'utf8', env: { ...env, ...more } });
     const put = async (p, text, mode) => { const { mkdir, writeFile } = await import('node:fs/promises'); await mkdir(join(p, '..'), { recursive: true }); await writeFile(p, text, mode ? { mode } : undefined); };
     const realGit = spawnSync('/bin/sh', ['-c', 'command -v git'], { encoding: 'utf8' }).stdout.trim();
-    await put(join(repo, 'scripts/check.mjs'), `import { readFileSync } from 'node:fs'; const o = JSON.parse(readFileSync(process.env.GATE_OUT, 'utf8')); if (process.argv.includes('--names-only') || process.argv.includes('--static')) process.exit(0); console.log(o.out); process.exit(0);\n`);
-    await put(join(repo, 'a/x'), '1\n');
+    await put(join(repo, 'scripts/check.mjs'), `import { readFileSync } from 'node:fs'; const o = JSON.parse(readFileSync(process.env.GATE_OUT, 'utf8')); if (process.argv.includes('--names-only') || process.argv.includes('--static')) process.exit(0); console.log(o.out); if (o.kill) process.kill(process.pid, 'SIGKILL'); process.exit(0);\n`);
+    await put(join(repo, 'a/x'), '1\n'); await put(join(repo, 'docs/registry.ts'), 'export default { pages: [] };\n'); // the file a green batch's keep step reads, with no pages
     const layers = (state) => JSON.stringify({ next: 2, green: 0, greenCounts: { total: 2, chromium: 1, firefox: 0, webkit: 0 }, layers: [{ id: 'L-001', slug: 'a', title: 'A', files: ['a'], after: [], state, before: [] }] });
     await put(join(repo, 'docs/loops/stack/queue.json'), layers('active')); await put(join(repo, 'docs/loops/stack/L-001-a/log.md'), '| When | What |\n');
     await put(`${bin}/npm`, '#!/bin/sh\n[ "$2" = check ] && exec node scripts/check.mjs\nexit 0\n', 0o755);
     await put(`${bin}/noadd/git`, `#!/bin/sh\n[ "$1" = add ] && { echo "add refused" >&2; exit 1; }\nexec ${realGit} "$@"\n`, 0o755);
     const PATH = `${bin}:${env.PATH}`;
     sh('git', ['init', '-q']); sh('git', ['add', '-A']); sh('git', ['commit', '-qm', 'base']);
-    const stack = async (args, output, path = PATH) => {
-      sh('git', ['reset', '-q', '--hard']); sh('git', ['clean', '-fdq']); await put(out, JSON.stringify({ out: output })); await put(join(repo, 'a/x'), `${output}\n`);
-      const before = sh('git', ['rev-parse', 'HEAD']).stdout, r = sh('node', [at('scripts/stack.mjs'), ...args], { PATH: path }), q = JSON.parse(await readFile(join(repo, 'docs/loops/stack/queue.json'), 'utf8')).layers[0];
+    const stack = async (args, output, path = PATH, kill = false) => {
+      sh('git', ['reset', '-q', '--hard']); sh('git', ['clean', '-fdq']); await put(out, JSON.stringify({ out: output, kill })); await put(join(repo, 'a/x'), `${output}\n`);
+      const before = sh('git', ['rev-parse', 'HEAD']).stdout, r = sh('node', [at('scripts/stack.mjs'), ...args], { PATH: path }), queue = JSON.parse(await readFile(join(repo, 'docs/loops/stack/queue.json'), 'utf8')), q = queue.layers[0], tags = sh('git', ['tag', '--list', 'green-*']).stdout.split('\n').filter(Boolean), kept = await readFile(join(repo, '.green', `green-${tags.length}`, 'check.log'), 'utf8').catch(() => null);
       const committed = sh('git', ['rev-parse', 'HEAD']).stdout !== before;
       if (committed) sh('git', ['reset', '-q', '--hard', before.trim()]);
-      return { exit: r.status, committed, state: q.state, owed: !!q.webkitOwed, text: r.stdout + r.stderr };
+      return { exit: r.status, committed, state: q.state, owed: !!q.webkitOwed, text: r.stdout + r.stderr, tags: tags.length, counts: queue.greenCounts, kept };
     };
     const gone = skipLine('firefox', 'not installed'), DONE = ['done', 'L-001', '--only', 'button'], TEST = ['test', 'L-001', '--only', 'button'];
     const short = ({ exit, committed, state, owed }) => ({ exit, committed, state, owed });
@@ -1779,14 +1779,28 @@ for (const c of list) {
     if (batch.exit !== 1 || !/did not run/.test(batch.text)) bad.push(`batch, an engine not installed: exit ${batch.exit}, ${batch.text.slice(0, 160)}`);
     const owedBatch = await stack(['batch'], owedLine());
     if (owedBatch.exit !== 1 || !/did not run/.test(owedBatch.text)) bad.push(`batch, WebKit owed: exit ${owedBatch.exit}, ${owedBatch.text.slice(0, 160)}`);
-    // Fewer pass lines than the last green (the queue's greenCounts: 2 in all, 1 in Chromium) is refused with no FAIL, the whole output kept; --fewer with a reason lets it on (to the kept pages, which this repo has none of).
-    for (const [what, text] of [['fewer in all', 'pass  a'], ['fewer in one engine, the total kept', 'pass  a\npass  b']]) {
-      const r = await stack(['batch'], text);
-      if (r.exit !== 1 || !/fewer lines passed/.test(r.text) || !/\.green\/check-/.test(r.text)) bad.push(`batch, ${what}: exit ${r.exit}, ${r.text.slice(0, 200)}`);
+    // A batch tags only a check that exited 0 and ended with its end line; fewer pass lines than the last green (the queue's greenCounts: 2 in all, 1 in Chromium) is refused with no FAIL, the whole output kept;
+    // a green one tags, keeps its output in .green/green-<n>/check.log and stores its counts; --fewer with a reason lets fewer on. All of these reach the keep step, in a repo with a docs/registry.ts and no pages.
+    const END = endText({}), enough = 'pass  a\npass  chromium: b';
+    for (const [what, args, text, kill, why] of [
+      ['no end line', ['batch'], enough, false, /end line/],
+      ['a check killed by a signal after its lines', ['batch'], `${enough}${END}`, true, /killed by SIGKILL/],
+      ['fewer in all', ['batch'], `pass  a${END}`, false, /fewer lines passed/],
+      ['fewer in one engine, the total kept', ['batch'], `pass  a\npass  b${END}`, false, /fewer lines passed/],
+    ]) {
+      const r = await stack(args, text, PATH, kill);
+      if (r.exit !== 1 || r.tags !== 0 || !why.test(r.text) || !/check-\w+/.test(r.text)) bad.push(`batch, ${what}: exit ${r.exit}, ${r.tags} tags, ${r.text.slice(0, 240)}`);
     }
-    for (const [what, args, text] of [['as many as the last green', ['batch'], 'pass  a\npass  chromium: b'], ['fewer, with --fewer and a reason', ['batch', '--fewer', 'a test file removed'], 'pass  a']]) {
-      const r = await stack(args, text);
-      if (/fewer lines passed/.test(r.text)) bad.push(`batch, ${what}: refused for fewer lines: ${r.text.slice(0, 200)}`);
+    const ok = await stack(['batch'], `${enough}${END}`);
+    if (ok.exit !== 0 || ok.tags !== 1 || !ok.kept?.includes('pass  chromium: b') || !endsPassed(ok.kept) || ok.counts?.total !== 2 || ok.counts?.chromium !== 1) bad.push(`batch, as many as the last green: exit ${ok.exit}, ${ok.tags} tags, log kept ${ok.kept === null ? 'no' : 'yes'}, counts ${JSON.stringify(ok.counts)}, ${ok.text.slice(0, 240)}`);
+    const few = await stack(['batch', '--fewer', 'a test file removed'], `pass  a${END}`);
+    if (few.exit !== 0 || few.tags !== 2 || few.counts?.total !== 1 || !few.kept) bad.push(`batch, fewer with --fewer and a reason: exit ${few.exit}, ${few.tags} tags, counts ${JSON.stringify(few.counts)}, ${few.text.slice(0, 240)}`);
+    // The check's tail reaches a reader that is slow: a child writes a megabyte to a pipe nobody reads for a moment, then ends by exitDrained; on macOS a bare process.exit leaves the end line behind (Linux pipes are synchronous, so only the first holds there).
+    for (const [what, call] of [['exitDrained', 'exitDrained(0, "the end line")']]) {
+      const child = spawn(process.execPath, ['--input-type=module', '-e', `import { exitDrained } from ${JSON.stringify(at('scripts/gate.mjs'))}; process.stdout.write('x'.repeat(1 << 20) + '\\n'); ${call}`], { stdio: ['ignore', 'pipe', 'inherit'] });
+      let got = ''; child.stdout.setEncoding('utf8'); await new Promise((r) => setTimeout(r, 400)); child.stdout.on('data', (d) => { got += d; }); await new Promise((r) => child.on('close', r));
+      const whole = got.trimEnd().endsWith('the end line');
+      if (!whole) bad.push(`${what}: the reader lost the end line of a megabyte it was slow to read (${got.length} bytes)`);
     }
   } catch (error) { bad.push(`the throwaway repo: ${line1(error)}`); }
   finally { for (const p of [repo, out, bin]) rmSync(p, { recursive: true, force: true }); }
@@ -5821,8 +5835,7 @@ if (!process.argv.includes('--static')) {
   console.log(`time  the engines ran ${process.env.CHECK_SERIAL ? 'one after another' : 'at once'} in ${((Date.now() - browserStart) / 1000).toFixed(1)}s`);
   for (const name of names) for (const line of outputs[name] ?? []) console.log(line);
   server.close();
-  if (!ran) { console.log('cannot run the browser checks: no browser is installed (npx playwright install)'); process.exit(fails.length ? 1 : 2); }
+  if (!ran) await exitDrained(fails.length ? 1 : 2, 'cannot run the browser checks: no browser is installed (npx playwright install)');
 }
 
-console.log(endText({ fails, skipped: notRun, partial: !partial ? null : `PARTIAL RUN, NOT THE GATE (--only ${onlyArg.join(',')}): the static sections, ${process.argv.includes('--static') ? 'no browser,' : `test files ${onlyFiles.join(', ') || '(none)'} the parser-form lines and the props, headless, examples and reach lines of the named items${only.has('pages') ? ', and the demo pages and the jig' : ''}; not run: every other test file, the motion and GC lines${only.has('pages') ? '' : ', the demo pages, the jig and the colour-scheme line'}.`} Run npm run check before you finish.` }));
-process.exit(fails.length ? 1 : 0);
+await exitDrained(fails.length ? 1 : 0, endText({ fails, skipped: notRun, partial: !partial ? null : `PARTIAL RUN, NOT THE GATE (--only ${onlyArg.join(',')}): the static sections, ${process.argv.includes('--static') ? 'no browser,' : `test files ${onlyFiles.join(', ') || '(none)'} the parser-form lines and the props, headless, examples and reach lines of the named items${only.has('pages') ? ', and the demo pages and the jig' : ''}; not run: every other test file, the motion and GC lines${only.has('pages') ? '' : ', the demo pages, the jig and the colour-scheme line'}.`} Run npm run check before you finish.` }));
