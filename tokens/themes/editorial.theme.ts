@@ -1,10 +1,10 @@
 import { defineTheme } from './theme.ts';
 
-/** Editorial: the type scale and the space tiers pushed apart, small corners, a serif for the display roles, Flat (D76, D81). */
+/** Editorial: the type scale and the space tiers pushed apart, small corners, square cards, a serif for the display roles, Flat (D76, D81). */
 export default defineTheme({
   id: 'editorial',
   name: 'Editorial',
-  sentence: 'Pushes the type scale and the space tiers: a serif display, a title four pixels over the body and headings six over the slot, three-pixel control corners (a card keeps H / 2, D89: no whole share of H is a small corner), wider content and brand tiers, generous card, field-group and page space, in olive and crimson, Flat.',
+  sentence: 'Pushes the type scale and the space tiers: a serif display, a title four pixels over the body and headings six over the slot, three-pixel control corners, square cards and a dialog one margin round (D92), wider content and brand tiers, generous card, field-group and page space, in olive and crimson, Flat.',
   status: 'experimental',
   colour: {
     neutral: { light: 'olive', dark: 'olive', reason: 'Radix pairs olive with the yellow-green hues: a paper-like grey for long reading' },
@@ -14,7 +14,8 @@ export default defineTheme({
   faces: { stylesheet: 'tokens/themes/editorial-faces.css', reason: 'a serif for display, heading and subheading and a mono kicker, wired as tokens/fonts.css does, under this theme only (D76)' },
   constants: {
     '--radius-slope': { value: '0', reason: 'a small fixed corner: a line in F with slope 0' },
-    '--radius-offset': { value: '3px', reason: 'radius 3px at every size, the small corner of print, on a control, a badge, a kbd and a tag; a card is H / 2 and a dialog H / 2 + M whatever this is, since this theme leaves the surface\'s share of H at its default: no share between 0 and 0.5 is whole at every size (H / 4 is F − 6.5), and the concentric corner r + M, F − 6, is no share of H (L-129)' },
+    '--radius-offset': { value: '3px', reason: 'radius 3px at every size, the small corner of print, on a control, a badge, a kbd and a tag' },
+    '--surface-radius-factor': { value: '0', reason: 'square cards around the 3px controls, the user\'s pick (2026-12-01): no share of H between 0 and 0.5 is whole at every size, and print draws its panels square; a dialog keeps one corner step, M, over it' },
     '--title-step': { value: '4px', reason: 'a card or dialog title is the body size plus 4, a more marked step than Affine\'s 2' },
     '--heading-offset': { value: '6px', reason: 'heading = S + 6: the heading roles stand clear of the title' },
     '--subheading-offset': { value: '2px', reason: 'sub-heading = S + 2, between title and heading' },

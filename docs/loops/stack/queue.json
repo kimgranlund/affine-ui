@@ -1,5 +1,5 @@
 {
-  "next": 130,
+  "next": 131,
   "green": 46,
   "layers": [
     {
@@ -4473,6 +4473,26 @@
       "checked": "static, geometry,card,pattern-dialog,block-jig,pages,site",
       "commit": "563159d",
       "green": "green-46"
+    },
+    {
+      "id": "L-130",
+      "slug": "editorial-s-cards-are-square",
+      "title": "Editorial's cards are square",
+      "files": [
+        "tokens/themes",
+        "docs/model.md"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-02T03:44:00Z",
+      "base": "e0d6fb0",
+      "started": "2026-12-02T03:44:00Z",
+      "before": [
+        ".env.example"
+      ],
+      "finished": "2026-12-02T03:48:16Z",
+      "checked": "static, geometry,card,pages,site",
+      "commit": "88870b3"
     }
   ]
 }
