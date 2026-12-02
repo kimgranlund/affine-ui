@@ -4823,8 +4823,14 @@
       "after": [
         "L-141"
       ],
-      "state": "queued",
-      "asked": "2026-12-02T16:44:25Z"
+      "state": "done",
+      "asked": "2026-12-02T16:44:25Z",
+      "base": "30210da",
+      "started": "2026-12-02T17:21:52Z",
+      "before": [],
+      "finished": "2026-12-02T17:29:47Z",
+      "checked": "static, tree,tree-item,treegrid,calendar,carousel,carets-line",
+      "commit": "1b0a3a2"
     },
     {
       "id": "L-144",

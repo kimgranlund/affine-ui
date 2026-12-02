@@ -59,7 +59,7 @@ export default defineComponent({
   ],
   provides: [],
   consumes: [],
-  tokens: ["--border", "--control-height", "--control-radius", "--icon-md"],
+  tokens: ["--border", "--control-height", "--control-radius", "--icon-sm"],
   colors: ["--color-accent", "--color-edge", "--color-faint", "--color-hover", "--color-ink", "--color-muted", "--color-on-accent", "--color-press"],
   properties: [
     { name: "--calendar-cell-size", default: "var(--control-height, 2.375em)", note: "A day's width and height, a weekday header's, and each month control's." },
@@ -74,7 +74,7 @@ export default defineComponent({
     { name: "--calendar-selected-bg", default: "var(--color-accent, cornflowerblue)", note: "The chosen day's ground." },
     { name: "--calendar-selected-fg", default: "var(--color-on-accent, black)" },
     { name: "--calendar-title-font-weight", default: "600" },
-    { name: "--calendar-glyph-size", default: "var(--icon-md, 1.25em)", note: "The month controls' caret." },
+    { name: "--calendar-glyph-size", default: "var(--icon-sm, 1em)", note: "The month controls' caret." },
     { name: "--calendar-focus-ring", default: "var(--focus-ring, 2px solid steelblue)" },
     { name: "--calendar-focus-offset", default: "0px", note: "On the element's own edge by default (D66); a negative value draws it inside, where a clipping ancestor or a neighbour cannot cover it." },
     { name: "--calendar-disabled-opacity", default: "0.45", note: "A disabled calendar, a day outside min and max, a disabled month control." },

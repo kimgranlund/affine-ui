@@ -81,7 +81,7 @@ await test('ui-carousel geometry at 10, 14 and 22px: the controls H square, a pi
     near(s.width, e.width, `${f}px: the slides span the element`);
     near(slideOf(el, 'b').getBoundingClientRect().width, s.width, `${f}px: a slide is the width of the slides part`);
     near(prev.left, e.left, `${f}px: prev at the start`); near(e.right, next.right, `${f}px: next at the end`);
-    near(part(el, 'prev').querySelector('svg').getBoundingClientRect().width, I, `${f}px: the caret is an md icon`);
+    near(part(el, "prev").querySelector("svg").getBoundingClientRect().width, token(wrap, "--icon-sm"), `${f}px: the caret is a small icon`);
   }
 });
 

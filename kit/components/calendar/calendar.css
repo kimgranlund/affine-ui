@@ -17,7 +17,7 @@
     --_calendar-selected-bg: var(--calendar-selected-bg, var(--color-accent, cornflowerblue));
     --_calendar-selected-fg: var(--calendar-selected-fg, var(--color-on-accent, black));
     --_calendar-title-font-weight: var(--calendar-title-font-weight, 600);
-    --_calendar-glyph-size: var(--calendar-glyph-size, var(--icon-md, 1.25em));
+    --_calendar-glyph-size: var(--calendar-glyph-size, var(--icon-sm, 1em));
     --_calendar-focus-ring: var(--calendar-focus-ring, var(--focus-ring, 2px solid steelblue));
     --_calendar-focus-offset: var(--calendar-focus-offset, 0px);
     --_calendar-disabled-opacity: var(--calendar-disabled-opacity, 0.45);
