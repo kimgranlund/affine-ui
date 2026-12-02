@@ -2,7 +2,7 @@
 
 Status: maintained.
 
-Last updated 2026-12-01. Update this file at the end of a session: move finished items out, add what you found. Why a thing is as it is lives in `docs/decisions.md` (D1 to D93); how a lane built it, its picks and its proof, in its `docs/loops/<slug>/result.md`.
+Last updated 2026-12-01. Update this file at the end of a session: move finished items out, add what you found. Why a thing is as it is lives in `docs/decisions.md` (D1 to D94); how a lane built it, its picks and its proof, in its `docs/loops/<slug>/result.md`.
 
 ## Works, and is checked
 
@@ -101,6 +101,8 @@ Each layer's `result.md` holds its picks (not confirmed unless D89 to D91 say so
 - **The review of L-100 to L-127 (2026-12-01, at green-44)** passed 26 layers and failed L-118 (a drawer's and the sidebar's ground in Firefox) and L-127 (a button with an icon between two words); 45 mutations, 41 caught. Fixed in L-128. **The review of L-128 to L-131 (2026-12-01, at green-47)** passed all four, with nine notes and no blocking finding: the full check in three engines (8,176) and 13 mutations, each caught. Built in L-132: the theme wholeness line now waits for a theme file's `@import`, so it holds Editorial in Firefox and WebKit (before, Chromium only; a mutation is red in three engines); the false sentences (the gate's pass counts in the agents and the skill, the closed question's old id where D92 is meant, "every corner square", Editorial's 0); `result.md` for L-130 and L-131. Not proven by it: a gate fixture's cases may not be independent; `notRun` and `--webkit-owed` without `--only` were read, not run. The button's shift is accepted (D91); the card's corner is a theme input since L-129 (D92); Square and Dense and Editorial draw square cards (L-130).
 - **The gate (L-123):** static check 22 s, full check 5 min 53 s, `done` of several layers, `fix:manifests`, `snapshot` and `test`, WebKit owed on a locked screen.
 - **In the 0.37.0 news (L-133), breaking:** the four `--button-sm-*` lengths gone (L-114); a page's `--button-shadow` no longer reaches a primary button under a lit material (L-118); a sortable heading without a button is an error (L-126); the carets' default sizes (L-117); `--row-radius` from a list (L-108).
+
+- **Theme inputs for a button's ends and label (L-134, L-135, L-137, D94, 2026-12-02).** The prototype `prototypes/densities/` (a trial) showed the user's picture drawn by a theme's margin alone (`--mg`, `--margin-offset`): the height and both ends move together, whole at 10, 14 and 22px; at 10px the margin is already at its floor, so a theme can make small controls roomier, never tighter. Built from it: `--end-cell-share` and `--end-empty-share` (control group, shares of H, steps of 0.5, held by the theme wholeness line with a 0.25 fixture) and `--label-case`, `--label-tracking` (type group), read by `ui-button` at md and sm under its own properties; the jig dials the shares. Defaults change no box. Picks, not confirmed, in L-135's `result.md`: the names, the button alone reading them. Not looked at in Firefox or WebKit on screen.
 
 ## Known gaps
 
