@@ -10,4 +10,4 @@ Built:
 - `scripts/check.mjs`, the gate's line: six pure fixtures (counted per engine, more is not fewer, one engine fewer with the total kept, a key the last lacks, no last), and four batch runs in the throwaway repo (fewer in all and fewer in one engine refused, naming the kept log; as many, and fewer with `--fewer`, not refused). Red with the refusal disabled in `stack.mjs`, and with `fewerThan` comparing the total only; green restored.
 - `scripts/CLAUDE.md`: the batch's output and the rule, in one line under the budget.
 
-Picks, not confirmed: the flag name `--fewer`; the first baseline is green-55's total (7,678), so the first batch after this compares only the total, low.
+Picks, not confirmed: the flag name `--fewer`. The first batch after this (green-56) compared against nothing: the fallback reads the green tag's commit subject, which is the layer's (the review of L-148 to L-151; fixed in L-153).
