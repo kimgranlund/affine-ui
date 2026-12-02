@@ -1,4 +1,4 @@
-// A theme sets the card's corner (L-129, Q30 answered "Yes"): --surface-radius is --surface-radius-factor × H, 0.5 by default (D89), and a dialog's is that plus --corner-factor × M.
+// A theme sets the card's corner (L-129, D92): --surface-radius is --surface-radius-factor × H, 0.5 by default (D89), and a dialog's is that plus --corner-factor × M.
 // Each theme's built file is linked here and applied on the root, as a theme only applies there (L-063); the corners are measured on a card, a card at level dialog and the dialog pattern at 10, 14 and 22px.
 import { test, mount } from './harness.js';
 

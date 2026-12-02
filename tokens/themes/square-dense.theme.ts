@@ -1,6 +1,6 @@
 import { defineTheme } from './theme.ts';
 
-/** Square and Dense: the control corner and the margin pushed to their small ends, in a high-contrast grey, drawn as outlines (D81). Every length is still a line in F, whole at every whole size. Its surfaces go square too (Q30, L-129): a card's corner is 0 × H and a dialog's adds 0 × M, so every corner on the page is 0. */
+/** Square and Dense: the control corner and the margin pushed to their small ends, in a high-contrast grey, drawn as outlines (D81). Every length is still a line in F, whole at every whole size. Its surfaces go square too (D92, L-129): a card's corner is 0 × H and a dialog's adds 0 × M, so every control's, card's and dialog's corner is 0; a radio's mark and a switch's track and thumb stay round. */
 export default defineTheme({
   id: 'square-dense',
   name: 'Square and Dense',
@@ -15,7 +15,7 @@ export default defineTheme({
   constants: {
     '--radius-slope': { value: '0', reason: 'the control radius is a line in F whose slope is 0, so it is the offset alone at every size, not a share of the text' },
     '--radius-offset': { value: '0px', reason: 'no corner on a control, a badge, a kbd or a tag: radius = 0 · F + 0, a whole zero at every size' },
-    '--surface-radius-factor': { value: '0', reason: 'a card, a popover, an alert or a toast is square around its square controls: its corner is 0 × H, a whole zero at every size (Q30, L-129)' },
+    '--surface-radius-factor': { value: '0', reason: 'a card, a popover, an alert or a toast is square around its square controls: its corner is 0 × H, a whole zero at every size (D92, L-129)' },
     '--corner-factor': { value: '0', reason: 'the dialog adds no corner step to the card\'s, so a dialog is square as a card is: 0 + 0 × M' },
     '--margin-offset': { value: '-3px', reason: 'M = F − 11, two pixels under Affine\'s F − 9: the one input that tightens every control, field and gap at once, still never under the border' },
     '--row-gap-factor': { value: '1', reason: 'side-by-side controls sit one margin apart, not two (the 4px floor stays)' },

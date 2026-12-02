@@ -31,7 +31,7 @@ Pick the agent by the work: a `builder` for a repeated change or a mechanical la
 ## The merge queue
 
 1. `node scripts/loop.mjs start <slug>` makes the lane. A lane's agent runs `npm run check:static` and `node scripts/check.mjs --only <id>` while it builds, never the full check: full checks have wall-clock bounds and run one at a time.
-2. When a lane reports, `node scripts/loop.mjs gate <slug> "<message>"`: full check (it builds first), and a commit only if it is green (exit 0, no `skip`, the same passes in Firefox and WebKit, one more in Chromium). A red gate goes back to the lane's agent with the lines.
+2. When a lane reports, `node scripts/loop.mjs gate <slug> "<message>"`: full check (it builds first), and a commit only if it is green (exit 0, no `skip`, one more pass in Firefox than in WebKit, one more in Chromium than in Firefox). A red gate goes back to the lane's agent with the lines.
 3. Fold the result file into `docs/STATE.md` and the registries in the lane, gate again if you changed more than docs, then `node scripts/loop.mjs finish <slug>`: it merges with the undo point, runs the static check and removes the lane. Merge at the user's word; a standing word for the session counts. Never push.
 4. Look, for what a page shows: the demo and the jig in the browser pane, both colour schemes, the console. Say it is one Chromium engine and your own eye.
 5. A lane behind the queue takes `loop/next` in with `node scripts/loop.mjs sync <slug>`, then gates on the merged tree: `finish` refuses a lane that does not hold the current `loop/next`, or whose tip is not its last green gate.

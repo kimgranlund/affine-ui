@@ -3,7 +3,7 @@
 :root {
   --radius-slope: 1;
   --radius-offset: -6px;  /* radius = slope * F + offset, capped at a pill */
-  --surface-radius-factor: 0.5;  /* x H: a surface's corner, half the control height by default (the user, D89); a theme may set it (Q30, L-129); share x H must be whole at every size, which at Affine's H, 4F - 26, means a multiple of 0.5 (H / 4 is F - 6.5) */
+  --surface-radius-factor: 0.5;  /* x H: a surface's corner, half the control height by default (the user, D89); a theme may set it (D92, L-129); share x H must be whole at every size, which at Affine's H, 4F - 26, means a multiple of 0.5 (H / 4 is F - 6.5) */
   --corner-factor: 1;  /* x M: the radius a dialog adds to a surface's. Nested r - M, control r, surface H / 2, dialog H / 2 + M at the defaults (the user, D89) */
   --corner-style: round;  /* the controls' corner shape: round, or squircle where the engine has corner-shape (Chromium), else round (the user, D87) */
 }

@@ -4504,10 +4504,16 @@ if (!process.argv.includes('--static')) {
     // The fixture is a theme whose control radius offset is −6.5px, built by themeCss: its radius is fractional at every size.
     if (!partial || only.has('tokens')) {
       const names = groups.filter((g) => g.system === 'geometry' || g.system === 'type').flatMap((g) => g.derived.map((d) => d.name)).filter((n) => !/^--elevation-/.test(n));
-      const wholeUnder = (list) => page.evaluate(({ list, names }) => {
-        const root = document.documentElement, was = root.getAttribute('data-affine-theme'), styles = [], bad = [], base = new Map();
+      const wholeUnder = (list) => page.evaluate(async ({ list, names }) => {
+        const root = document.documentElement, was = root.getAttribute('data-affine-theme'), styles = [], bad = [], base = new Map(), loads = [];
         let read = 0;
-        for (const t of list) { const s = document.createElement('style'); s.textContent = t.css; document.head.append(s); styles.push(s); }
+        // A theme's file that opens with an @import (its faces) is held back by Firefox and WebKit until the import loads: wait for it, or the theme reads as no theme there (the L-128 review).
+        for (const t of list) {
+          const s = document.createElement('style'); s.textContent = t.css;
+          if (/@import/.test(t.css)) loads.push(new Promise((ok) => { s.addEventListener('load', ok, { once: true }); s.addEventListener('error', ok, { once: true }); setTimeout(ok, 5000); }));
+          document.head.append(s); styles.push(s);
+        }
+        await Promise.all(loads);
         const host = document.createElement('div');
         document.body.append(host);
         try {

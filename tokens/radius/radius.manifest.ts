@@ -9,7 +9,7 @@ export default defineTokens({
   constants: [
     { name: "--radius-slope", default: "1", note: "control radius is F - 6: one pixel per pixel of text (confirmed by the user, 2026-11-22)" },
     { name: "--radius-offset", default: "-6px", note: "radius = slope * F + offset, capped at a pill" },
-    { name: "--surface-radius-factor", default: "0.5", note: "x H: a surface's corner, half the control height by default (the user, D89); a theme may set it (Q30, L-129); share x H must be whole at every size, which at Affine's H, 4F - 26, means a multiple of 0.5 (H / 4 is F - 6.5)" },
+    { name: "--surface-radius-factor", default: "0.5", note: "x H: a surface's corner, half the control height by default (the user, D89); a theme may set it (D92, L-129); share x H must be whole at every size, which at Affine's H, 4F - 26, means a multiple of 0.5 (H / 4 is F - 6.5)" },
     { name: "--corner-factor", default: "1", note: "x M: the radius a dialog adds to a surface's. Nested r - M, control r, surface H / 2, dialog H / 2 + M at the defaults (the user, D89)" },
     { name: "--corner-style", default: "round", note: "the controls' corner shape: round, or squircle where the engine has corner-shape (Chromium), else round (the user, D87)" },
   ],
@@ -37,7 +37,7 @@ export default defineTokens({
       what: "The corner one level in: the control radius less M, 3px at every size.",
       use: "A part inside a control and an item inside a popup: an option, a menu item, a badge, a kbd, a small button, and the row of a check box, a radio or a switch (its mark reads `--mark-radius-sm`, `-md` or `-lg`)." },
     { tokens: ["--surface-radius"], layer: "semantic", kind: "length", scales: "F",
-      what: "The corner one level out: a share of the control height, `--surface-radius-factor` × H, by default half, H / 2 (7, 15, 31px at 10, 14, 22px); 0 in Square and Dense.",
+      what: "The corner one level out: a share of the control height, `--surface-radius-factor` × H, by default half, H / 2 (7, 15, 31px at 10, 14, 22px); 0 in Square and Dense and in Editorial.",
       use: "A card, a popover, a hover card, an alert, a toast." },
     { tokens: ["--dialog-radius"], layer: "semantic", kind: "length", scales: "F",
       what: "The corner two levels out: a surface's plus `--corner-factor` × M, by default H / 2 + M (8, 20, 44px at 10, 14, 22px).",

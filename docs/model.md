@@ -52,7 +52,7 @@ A form control (button md and sm, input, number, select, combo box, date picker;
 Control radius r = F − 6, capped at a pill. Each level out adds one margin, each level in removes one:
 nested r − M (3px, constant) · control r · card H / 2 · dialog H / 2 + M (D89). At 14px: 3, 8, 15, 20.
 
-The card's corner is a share of H, `--surface-radius-factor` (0.5, so H / 2), and the dialog's adds `--corner-factor` × M (1): both inputs a theme may set (D92, L-129). The share times H must be whole at every size; at Affine's H, 4F − 26, that means a multiple of 0.5 (H / 4 is F − 6.5): Square and Dense sets both to 0, every corner square; Editorial sets the card's share to 0 around its 3px controls (the user, D92), its dialog one margin round; a concentric r + M (F − 6) is no share of H.
+The card's corner is a share of H, `--surface-radius-factor` (0.5, so H / 2), and the dialog's adds `--corner-factor` × M (1): both inputs a theme may set (D92, L-129). The share times H must be whole at every size; at Affine's H, 4F − 26, that means a multiple of 0.5 (H / 4 is F − 6.5): Square and Dense sets both to 0, every control, card and dialog square (a radio's mark and a switch stay round); Editorial sets the card's share to 0 around its 3px controls (the user, D92), its dialog one margin round; a concentric r + M (F − 6) is no share of H.
 
 A row in a list (menu, select, listbox, combo box) takes its list's radius less the list's padding and border, never below 0: the channel `--row-radius` (L-108). At the defaults the padding and border make one M, so a row's corner is the nested r − M, and a list a page rounds rounds its rows with it.
 

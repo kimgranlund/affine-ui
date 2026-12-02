@@ -30,7 +30,7 @@ The repo's rules are in the root `CLAUDE.md` and load by themselves. They bind y
 In a batch with other builders (the brief says so) run neither of these: other files are mid-edit and the generated pages are stale on purpose. Run `npm run check:static`, read only the lines for your own files, and report in 150 words; the orchestrator gates the whole batch once.
 
 1. `npm run build`
-2. `npm run check`. Read every line. It must exit 0 with no `skip` line, the same passes in Firefox and WebKit, and one more in Chromium.
+2. `npm run check`. Read every line. It must exit 0 with no `skip` line, one more pass in Firefox than in WebKit, and one more in Chromium than in Firefox.
 
 When a step changes what a page looks like, take screenshots at the widths a person will use, read them before you report, and say in FOUND what you saw, because a check on text and boxes passed twice while the page was plainly wrong.
 Save them in the shots folder beside your record, the brief's SHOTS (`docs/loops/<slug>/shots/`, a layer's under `docs/loops/stack/`), in the main checkout: git ignores it, and it outlives a worktree. It is the one place outside your directory you may write; name each file by page, width and engine.

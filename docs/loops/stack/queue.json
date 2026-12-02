@@ -1,5 +1,5 @@
 {
-  "next": 132,
+  "next": 133,
   "green": 47,
   "layers": [
     {
@@ -4516,6 +4516,48 @@
       "checked": "static, theme-corners",
       "commit": "b27732a",
       "green": "green-47"
+    },
+    {
+      "id": "L-132",
+      "slug": "the-review-of-l-128-to-l-131-its-notes",
+      "title": "The review of L-128 to L-131: its notes",
+      "files": [
+        "scripts/check.mjs",
+        "scripts/CLAUDE.md",
+        ".claude/agents/reviewer.md",
+        ".claude/agents/builder.md",
+        ".claude/skills/build-loop/SKILL.md",
+        "tokens/radius",
+        "tokens/themes/square-dense.theme.ts",
+        "kit/test/theme-corners.test.js",
+        "docs/model.md",
+        "tokens/CLAUDE.md",
+        "docs/loops/stack/L-128-the-review-s-findings-in-l-100-to-l-127/result.md",
+        "docs/loops/stack/L-130-editorial-s-cards-are-square/result.md",
+        "docs/loops/stack/L-131-the-theme-corners-test-follows-editorial/result.md"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-02T05:58:08Z",
+      "base": "ba27824",
+      "started": "2026-12-02T05:58:14Z",
+      "before": [
+        ".claude/agents/builder.md",
+        ".claude/agents/reviewer.md",
+        ".claude/skills/build-loop/SKILL.md",
+        "docs/model.md",
+        "kit/test/theme-corners.test.js",
+        "scripts/CLAUDE.md",
+        "scripts/check.mjs",
+        "tokens/CLAUDE.md",
+        "tokens/radius/radius.css",
+        "tokens/radius/radius.manifest.ts",
+        "tokens/themes/square-dense.theme.ts",
+        ".env.example"
+      ],
+      "finished": "2026-12-02T06:02:39Z",
+      "checked": "static, tokens,theme-corners,site",
+      "commit": "8039ddf"
     }
   ]
 }
