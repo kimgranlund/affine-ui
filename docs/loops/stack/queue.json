@@ -1,5 +1,5 @@
 {
-  "next": 131,
+  "next": 132,
   "green": 46,
   "layers": [
     {
@@ -4493,6 +4493,27 @@
       "finished": "2026-12-02T03:48:16Z",
       "checked": "static, geometry,card,pages,site",
       "commit": "88870b3"
+    },
+    {
+      "id": "L-131",
+      "slug": "the-theme-corners-test-follows-editorial",
+      "title": "The theme-corners test follows Editorial's square cards",
+      "files": [
+        "kit/test/theme-corners.test.js"
+      ],
+      "after": [
+        "L-130"
+      ],
+      "state": "done",
+      "asked": "2026-12-02T03:55:05Z",
+      "base": "0582955",
+      "started": "2026-12-02T03:55:05Z",
+      "before": [
+        ".env.example"
+      ],
+      "finished": "2026-12-02T03:56:04Z",
+      "checked": "static, theme-corners",
+      "commit": "b27732a"
     }
   ]
 }

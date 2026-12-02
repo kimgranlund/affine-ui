@@ -16,7 +16,7 @@ for (const t of THEMES) await load(`../../tokens/tokens.theme-${t}.css`);
 const EXPECT = {
   affine: { card: [7, 15, 31], dialog: [8, 20, 44] },
   'square-dense': { card: [0, 0, 0], dialog: [0, 0, 0] },
-  editorial: { card: [7, 15, 31], dialog: [8, 20, 44] },
+  editorial: { card: [0, 0, 0], dialog: [1, 5, 13] }, // square cards (L-130); the dialog one margin round
   'soft-roomy': { card: [9, 17, 33], dialog: [15, 31, 63] },
 };
 const SIZES = [10, 14, 22];
