@@ -12,7 +12,7 @@ await load('../patterns/dialog/dialog.css');
 const THEMES = ['square-dense', 'editorial', 'soft-roomy'];
 for (const t of THEMES) await load(`../../tokens/tokens.theme-${t}.css`);
 
-/** Each theme's expected corners at 10, 14 and 22px: the card, then the dialog. Affine's are H / 2 and H / 2 + M (D89); Square and Dense's are square (0 × H, then 0 + 0 × M); Editorial keeps Affine's (no share of H between 0 and 0.5 is whole); Soft and Roomy keep H / 2 and add 2M. */
+/** Each theme's expected corners at 10, 14 and 22px: the card, then the dialog. Affine's are H / 2 and H / 2 + M (D89); Square and Dense's are square (0 × H, then 0 + 0 × M); Editorial's cards are square and its dialog one margin round (L-130); Soft and Roomy keep H / 2 and add 2M. */
 const EXPECT = {
   affine: { card: [7, 15, 31], dialog: [8, 20, 44] },
   'square-dense': { card: [0, 0, 0], dialog: [0, 0, 0] },
