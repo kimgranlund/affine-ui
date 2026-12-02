@@ -1,5 +1,5 @@
 {
-  "next": 148,
+  "next": 150,
   "green": 53,
   "layers": [
     {
@@ -4953,6 +4953,39 @@
       "checked": "static, button-theme-inputs,pattern-kbd,pattern-badge",
       "commit": "018206be",
       "green": "green-53"
+    },
+    {
+      "id": "L-148",
+      "slug": "the-review-of-l-143-to-l-147-a-tree-grid",
+      "title": "The review of L-143 to L-147: a tree grid's caret beside a taller first line",
+      "files": [
+        "kit/components/treegrid",
+        "kit/test/carets-line.test.js"
+      ],
+      "after": [],
+      "state": "active",
+      "asked": "2026-12-02T18:40:04Z",
+      "base": "7f1c400c",
+      "started": "2026-12-02T18:40:14Z",
+      "before": []
+    },
+    {
+      "id": "L-149",
+      "slug": "the-review-of-l-143-to-l-147-its-sentenc",
+      "title": "The review of L-143 to L-147: its sentences",
+      "files": [
+        "kit/CLAUDE.md",
+        "prototypes/registry.ts"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-02T18:40:04Z",
+      "base": "7f1c400c",
+      "started": "2026-12-02T18:40:14Z",
+      "before": [],
+      "finished": "2026-12-02T18:40:58Z",
+      "checked": "static",
+      "commit": "eaebfc22"
     }
   ]
 }
