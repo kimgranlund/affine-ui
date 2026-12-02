@@ -1420,7 +1420,7 @@ const RELIEF_SURFACES = [
     ['a rim with hard stops, no blend', swap('kit/patterns/drawer/drawer.css', /(--relief-floating-(?:lit|shade)\)) calc\(50% [-+] var\(--relief-floating-blend\) \* 0px\)/g, '$1 50%'), 'drawer.css: --_pattern-drawer-rim does not blend'],
     ['a rim whose shade alone has no blend', swap('kit/shells/app/components/sidebar/sidebar.css', /(--relief-lifted-shade\)) calc\(50% \+ var\(--relief-lifted-blend\) \* 0px\)/, '$1 50%'), 'sidebar.css: --_shell-app-sidebar-rim does not blend'],
     ['a variant\'s rim that blends by another relief', swap('kit/components/button/button.css', /(--_button-sm-primary-rim: [^;]*?)--relief-lifted-blend/, '$1--relief-floating-blend'), 'button.css: --_button-sm-primary-rim does not blend'],
-    ['a blend only in a comment', swap('kit/components/card/card.css', /(--_card-dialog-rim: [^;]*?)calc\(50% - (var\(--relief-floating-blend\) \* var\(--_card-dialog-radius\))\)/, '$1 50% /* $2 */'), 'card.css: --_card-dialog-rim does not blend'],
+    ['a blend only in a comment', swap('kit/components/card/card.css', /(--_card-dialog-rim: [^;]*?)calc\(50% - (var\(--relief-floating-blend\) \* calc\(var\(--_card-dialog-radius\) \+ var\(--control-height, 2\.375em\) \/ 2 \* \(1 - sign\(var\(--_card-dialog-radius\)\)\)\))\)/, '$1 50% /* $2 */'), 'card.css: --_card-dialog-rim does not blend'],
     ['a gradient in border-area with no rim of its own', swap('kit/components/card/card.css', 'background: var(--_card-rim,)', 'background: linear-gradient(red, red) border-box border-area,'), 'paints in border-area by background'],
     ['a component that names a material', swap('kit/components/button/button.css', '@layer kit {', '@layer kit {\n  [data-material="outline"] ui-button { color: red; }'), 'button.css names a material'],
     ['a component script that names one', (f) => (f === 'kit/components/card/card.js' ? `${texts.get(f)}\n// this.closest('[DATA-MATERIAL]')` : (texts.has(f) ? texts.get(f) : null)), 'card.js names a material'],
@@ -4553,7 +4553,7 @@ if (!process.argv.includes('--static')) {
       const halves = await wholeUnder([{ id: 'fixture-halves', css: themeCss(shareTheme('fixture-halves', '1.5', '1'), { groups, src }) }]).catch((e) => ({ bad: [`threw ${first(e)}`], read: 0 }));
       const quarters = await wholeUnder([{ id: 'fixture-quarters', css: themeCss(shareTheme('fixture-quarters', '0.25', '0.25'), { groups, src }) }]).catch((e) => ({ bad: [`threw ${first(e)}`], read: 0 }));
       check(!halves.bad.length && halves.read > 0, `${name}: tokens/themes: a theme that sets the button's end shares in steps of 0.5 (1.5 and 1) keeps every derived length whole at 10, 14 and 22px`, halves.bad.slice(0, 4).join(' | '));
-      check([10, 14, 22].some((F) => quarters.bad.includes(`fixture-quarters: --end-cell is ${(0.25 * (4 * F - 26))}px at ${F}px`)) && quarters.bad.every((b) => b.startsWith('fixture-quarters: --')), `${name}: tokens/themes: the wholeness line bites on a share of 0.25 (--end-cell and --end-empty are fractional at 14px text, ${quarters.bad.length} lengths in all)`, quarters.bad.slice(0, 4).join(' | ') || 'the fixture passed');
+      check([10, 14, 22].every((F) => ['--end-cell', '--end-empty'].every((n) => quarters.bad.includes(`fixture-quarters: ${n} is ${(0.25 * (4 * F - 26))}px at ${F}px`))) && quarters.bad.every((b) => b.startsWith('fixture-quarters: --')), `${name}: tokens/themes: the wholeness line bites on a share of 0.25 (--end-cell and --end-empty are fractional at 14px text, ${quarters.bad.length} lengths in all)`, quarters.bad.slice(0, 4).join(' | ') || 'the fixture passed');
       // faces (L-067): the test-only theme fixture-faces (tokens/fonts.css as its faces), its built file inlined as the site inlines it, with no other stylesheet of faces on the page:
       // under its attribute the Display role takes Inter Tight and weight 800; under Affine, and with no theme, it keeps the body face. So the faces load inlined and apply under their theme only.
       const facedTheme = { id: 'fixture-faces', name: 'Fixture', sentence: 'x', status: 'experimental', colour: {}, material: 'flat', faces: { stylesheet: 'tokens/fonts.css', reason: 'a fixture' } };
@@ -5777,17 +5777,19 @@ if (!process.argv.includes('--static')) {
       // Like the kit part's, the site's bounds catch a hang, not a slow part: it grows with every page. It is stalled when no line and no beat is reported for SITE_STALL_MS
       // (the walks beat once a page; its longest phase without a beat, the row hovers in Firefox, takes about 20s), and has SITE_CAP_MS in all, for a page that keeps reporting and never ends.
       const SITE_STALL_MS = 120000, SITE_CAP_MS = 600000;
-      let siteBeat = Date.now(), siteLast = 'nothing yet', siteWhere = ''; const siteStart = Date.now();
-      const siteCheck = (ok, what, ...rest) => { siteBeat = Date.now(); siteLast = what; siteWhere = ''; return check(ok, what, ...rest); };
+      let siteProf = Date.now(), siteBeat = Date.now(), siteLast = 'nothing yet', siteWhere = ''; const siteStart = Date.now();
+      const siteCheck = (ok, what, ...rest) => { const t = Date.now(); if (process.env.SITE_PROFILE) console.log(`time  ${name}: site +${((t - siteProf) / 1000).toFixed(1)}s ${what.slice(0, 110)}`); siteProf = t; siteBeat = t; siteLast = what; siteWhere = ''; return check(ok, what, ...rest); };
       // a walk over every page prints one line for all of them, so it beats once a page: a beat counts as a line for the stall and prints nothing (L-026)
       const siteBeatNow = (where) => { siteBeat = Date.now(); siteWhere = where; };
+      // a context of its own for a walk (same browser), or in a browser of its own for a line that drives the mouse (pages of one Firefox share a mouse session); both answer the icon and font hosts as the first does
+      const siteContext = (own) => async () => { const b = own ? await engines[name].launch() : browser; const c = await b.newContext(); await routeOffline(c, [], () => {}); return { context: c, close: () => (own ? closeBrowser(b) : c.close().catch(() => {})) }; };
       let siteWhy = '', siteWatch;
       const siteStalled = new Promise((resolve) => { siteWatch = setInterval(() => {
         const now = Date.now();
         if (now - siteBeat > SITE_STALL_MS) { siteWhy = `no line reported for ${SITE_STALL_MS / 1000}s after "${siteLast}"${siteWhere ? `, the last progress ${siteWhere}` : ''}`; resolve(TIMED_OUT); }
         else if (now - siteStart > SITE_CAP_MS) { siteWhy = `more than ${SITE_CAP_MS / 1000}s in all, the last line "${siteLast}"`; resolve(TIMED_OUT); }
       }, 1000); });
-      const siteEnd = await Promise.race([siteBrowser({ context, base, name, check: siteCheck, beat: siteBeatNow }).then((v) => v, (error) => ({ error })), siteStalled]);
+      const siteEnd = await Promise.race([siteBrowser({ context, base, name, check: siteCheck, beat: siteBeatNow, newContext: siteContext(false), ownContext: siteContext(true) }).then((v) => v, (error) => ({ error })), siteStalled]);
       clearInterval(siteWatch);
       console.log(`time  ${name}: the site's lines ${siteEnd === TIMED_OUT || siteEnd?.error ? 'ended after' : 'finished in'} ${((Date.now() - siteStart) / 1000).toFixed(1)}s`);
       if (siteEnd?.error) { abandoned = true; report(false, `${name}: the site failed: ${first(siteEnd.error)}`, `a call on /site/dist/site.html or the heavy fixture threw (scripts/site-check.mjs). The ${name} browser was closed and the other engines ran.`); }

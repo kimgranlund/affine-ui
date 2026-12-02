@@ -1597,13 +1597,24 @@ export const materialWalk = () => async ({ materials, open = [], extra = '' }) =
 /** The fixture the walk must catch: a rule that pads a button only under Outline. */
 export const MATERIAL_WALK_FIXTURE = '@scope ([data-material="outline"]) to ([data-material]) { ui-button { padding-inline-start: 9px; } }';
 
-export async function siteBrowser({ context, base, name, check, beat = () => {} }) {
+/** How many of the site's walks and wiring shards run at once in one engine (the engines run at once too). */
+export const SITE_PARALLEL = 6;
+/** A queue that runs at most `limit` async functions at once, in the order given; each call resolves with its function's result. */
+export const pool = (limit) => {
+  let active = 0; const waiting = [];
+  const next = () => { while (active < limit && waiting.length) { const { fn, ok, fail } = waiting.shift(); active++; fn().then(ok, fail).finally(() => { active--; next(); }); } };
+  return (fn) => new Promise((ok, fail) => { waiting.push({ fn, ok, fail }); next(); });
+};
+/** The seconds a wiring line takes, measured; a line not listed counts one. The shards share the lines out by these, the same way in each (siteWiring). */
+export const WIRING_COST = { 'row previews on the stage and floating': 31, "the matrix's interaction rows": 11 };
+
+export async function siteBrowser({ context, base, name, check, beat = () => {}, newContext, ownContext }) {
   const { routes } = await sitePages();
   const paths = routes.map((r) => r.path);
   // a page may ask for its own document and the answered icon and font hosts, nothing else: a link into site/ is a request the single file must not make
   // since the trigger (L11) not even an icon: the site registers each one it draws (site/site.js) and turns the CDN source off; fonts.css's Google Fonts are the one host left
   const allowedFor = (own) => (u) => u.split('#')[0] === own || /^https?:\/\/fonts\.(googleapis|gstatic)\.com\//.test(u) || u.startsWith('data:') || u.startsWith('blob:') /* in memory, never the network: WebKit draws a video's native controls from blob: images (/patterns/video) */ || u === 'about:srcdoc';
-  const open = async (url) => {
+  const openIn = (context) => async (url) => {
     const page = await context.newPage();
     const errors = [], requests = [];
     page.on('pageerror', (e) => errors.push(e.message));
@@ -1614,8 +1625,107 @@ export async function siteBrowser({ context, base, name, check, beat = () => {} 
     await page.waitForFunction(() => customElements.get('shell-app'), null, { timeout: 15000 }).catch(() => {});
     return { page, errors, requests };
   };
+  const open = openIn(context);
 
   const done0 = async (o, bad) => { bad.push(...o.errors.map((e) => `error: ${e}`), ...o.requests.map((u) => `requested ${u}`)); await o.page.close(); };
+  // The walks that need nothing from one another run at once, each on a page of its own in a context of its own (its own storage), at most SITE_PARALLEL together, started first so that the long ones
+  // overlap the loading lines below; the wiring lines run in three shards, each in a browser of its own (pages of one Firefox share a mouse session). Their checks are made after, in the order the lines always printed.
+  const siteUrl = `${base}/site/dist/site.html`;
+  const limited = pool(SITE_PARALLEL);
+  const later = (fn, { own = false } = {}) => {
+    const s = limited(async () => { const made = await (own ? ownContext : newContext)(); try { return await fn(openIn(made.context), made.context); } finally { await made.close(); } }).then((v) => ({ v }), (e) => ({ e }));
+    return async () => { const r = await s; if (r.e) throw r.e; return r.v; };
+  };
+  const subset = GRID_PAGES.filter((p) => paths.includes(p));
+  const barPaths = ['/', '/components', '/components/button', '/shells/app', '/prototypes'].filter((p) => paths.includes(p));
+  const wiringT = [0, 1, 2].map((shard) => later((open) => siteWiring({ open, base, name, shard, of: 3, beat }), { own: true }));
+  const fitT = [380, 768, 1280, 2000].map((width) => later(async (open) => {
+    const o = await open(siteUrl); await o.page.setViewportSize({ width, height: 900 });
+    const bad = [], tight = [];
+    for (const p of paths) {
+      for (const r of await o.page.evaluate(fitWalk, { paths: [p] })) { for (const m of r.bad) bad.push(`${r.path} at ${width}px: ${m}`); for (const m of r.tight) tight.push(`${r.path} at ${width}px: ${m}`); }
+      beat(`the specimens' fit, ${p} at ${width}px`);
+    }
+    await o.page.close(); return { bad, tight };
+  }));
+  const gridT = [[1280], [2000], GRID_WIDTHS.filter((w) => w !== 1280 && w !== 2000)].map((widths) => later(async (open) => {
+    const o = await open(siteUrl); const got = [];
+    for (const width of widths) {
+      await o.page.setViewportSize({ width, height: 900 });
+      const r = { n: 0, parts: 0, pages: 0, bad: [] };
+      // one page a call, and a beat after each (L-026): the walk prints one line for all its pages, and the site's stall bound (scripts/check.mjs) counts a beat as a line
+      for (const p of width === 1280 || width === 2000 ? paths : subset) {
+        for (const x of await o.page.evaluate(gridWalk, { paths: [p], twin: SPAN_TWIN, heads: HEADS })) { r.n += x.n; r.parts += x.parts; r.pages++; for (const m of x.bad) r.bad.push(`${x.path} at ${width}px: ${m}`); }
+        beat(`the grid walk, ${p} at ${width}px`);
+      }
+      got.push([width, r]);
+    }
+    await o.page.close(); return got;
+  }));
+  const narrowT = [14, 22].map((size) => later(async (open) => {
+    const o = await open(siteUrl); await o.page.setViewportSize({ width: 380, height: 800 });
+    const bad = [];
+    for (const r of await o.page.evaluate(walk(), { paths, size })) if (!r.rendered) bad.push(`${r.path} at ${size}px: nothing rendered`); else if (r.width > r.client) bad.push(`${r.path} at ${size}px: ${r.width}px wide in ${r.client}${r.wide?.length ? ` (${r.wide.join(', ')})` : ''}`);
+    beat(`the narrow walk at ${size}px`);
+    await o.page.close(); return bad;
+  }));
+  const barRolesT = later(async (open) => {
+    const o = await open(siteUrl); const bar = [], roles = { bad: [], seen: [] };
+    for (const width of [320, 380, 850, 1340]) {
+      await o.page.setViewportSize({ width, height: 900 });
+      for (const r of await o.page.evaluate(barWalk, { paths: barPaths, tabCount: TABS.length })) for (const m of r.bad) bar.push(`${r.path} at ${width}px: ${m}`);
+    }
+    const roleSheets = ['/components/button', '/components/tabs', '/tokens/control'];
+    for (const scheme of ['light', 'dark']) {
+      await o.page.emulateMedia({ colorScheme: scheme });
+      for (const width of [820, 1280, 2000]) {
+        await o.page.setViewportSize({ width, height: 900 });
+        for (const r of await o.page.evaluate(hierarchyWalk, { paths: roleSheets, extent: width >= 1280, colour: COLOUR_IN })) { roles.seen.push(...r.seen); for (const m of r.bad) roles.bad.push(`${r.path} in ${scheme} at ${width}px: ${m}`); }
+      }
+    }
+    beat('the bar and the text roles');
+    await o.page.close(); return { bar, roles };
+  });
+  const widthT = later(async (open) => {
+    const o = await open(siteUrl); const widthBad = [], wtally = { n: 0, pages: 0 };
+  await o.page.setViewportSize({ width: 2000, height: 900 });
+  for (const w of WIDTHS) {
+    await o.page.evaluate((v) => { localStorage.setItem('affine-ui-site', JSON.stringify({ width: v })); }, w);
+    await o.page.reload(); await o.page.waitForFunction(() => customElements.get('shell-app'), null, { timeout: 15000 }).catch(() => {});
+    const got = await o.page.evaluate(() => document.documentElement.getBoundingClientRect().width);
+    if (Math.abs(got - w) > 0.01) { widthBad.push(`${w}px: the root is ${got}px wide after a load with the width stored`); continue; }
+    for (const p of subset) {
+      for (const r of await o.page.evaluate(gridWalk, { paths: [p], twin: SPAN_TWIN, heads: HEADS })) { wtally.n += r.n; wtally.pages++; for (const m of r.bad) widthBad.push(`${r.path} at Width ${w}px: ${m}`); }
+      beat(`the grid walk, ${p} at Width ${w}px`);
+    }
+    for (const r of await o.page.evaluate(barWalk, { paths: ['/', '/components', '/components/button', '/shells/app', '/prototypes'].filter((p) => paths.includes(p)), tabCount: TABS.length })) for (const m of r.bad) widthBad.push(`${r.path} at Width ${w}px: the bar: ${m}`);
+  }
+    await o.page.evaluate(() => localStorage.removeItem('affine-ui-site'));
+    await o.page.close(); return { widthBad, wtally };
+  });
+  const heavyT = later(async (open, context) => {
+  const heavy = await heavySite();
+  await context.route(`${base}/site/heavy.html`, (r) => r.fulfill({ contentType: 'text/html', body: heavy.html }));
+  const h = await open(`${base}/site/heavy.html`);
+  await h.page.setViewportSize({ width: 380, height: 800 });
+  const heavyBad = [];
+  for (const r of await h.page.evaluate(walk(), { paths: heavy.pages.routes.map((x) => x.path), size: 22 })) if (!r.rendered) heavyBad.push(`${r.path}: nothing rendered`); else if (r.width > r.client) heavyBad.push(`${r.path}: ${r.width}px wide in ${r.client}${r.wide?.length ? ` (${r.wide.join(', ')})` : ''}`);
+  // the load is on the page, not only in the data: count it in the DOM
+  const counted = await h.page.evaluate(async (path) => {
+    const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    // The page follows hashchange, which Firefox may fire after two frames: wait for the page itself, 3s at most, then count whatever is there.
+    const shown = async (sel) => { const until = performance.now() + 3000; await frame(); while (!document.querySelector(sel) && performance.now() < until) await frame(); };
+    location.hash = '#/components'; await shown('#page block-index > table[data-table="index"] > tbody > tr');
+    const li = document.querySelectorAll('#page block-index > table[data-table="index"] > tbody > tr').length;
+    location.hash = `#${path}`; await shown('#page table[data-table="settings"] tbody tr');
+    const rows = (id) => document.querySelectorAll(`#page table[data-table="${id}"] tbody tr`).length;
+    return { components: li, settings: rows('settings'), properties: rows('properties'), words: document.querySelector('#page [data-part="head"] [data-part="summary"]')?.textContent.trim().split(/\s+/).length ?? 0 };
+  }, heavy.heavy);
+  if (JSON.stringify(counted) !== JSON.stringify({ components: heavy.counts.components, settings: heavy.counts.settings, properties: heavy.counts.properties, words: heavy.counts.words })) heavyBad.push(`the heavy page holds ${JSON.stringify(counted)}, expected ${heavy.counts.components} component rows, ${heavy.counts.settings} settings rows, ${heavy.counts.properties} property rows and a ${heavy.counts.words}-word summary`);
+  heavyBad.push(...h.errors.map((e) => `error: ${e}`));
+    await h.page.close(); return { heavy, heavyBad };
+  });
+
   // 1. every page loads clean
   const site = await open(`${base}/site/dist/site.html`);
   const walked = await site.page.evaluate(walk(), { paths, probe: true });
@@ -1720,107 +1830,52 @@ export async function siteBrowser({ context, base, name, check, beat = () => {} 
   }
   check(!tableBad.length, `${name}: site tables render as their model, and each derived figure is its token in a .scope at 10, 14 and 22`, `${tableBad.slice(0, 6).join(' | ')}. A figure is computed by tokenValues in site/pages.mjs from the formulas; a table that renders otherwise than the model was changed after the build or by a script`);
 
+  await site.page.close();
   // 3. at 380px nothing scrolls sideways, at 14 and 22px text
-  await site.page.setViewportSize({ width: 380, height: 800 });
   const narrowBad = [];
-  for (const size of [14, 22]) for (const r of await site.page.evaluate(walk(), { paths, size })) if (!r.rendered) narrowBad.push(`${r.path} at ${size}px: nothing rendered`); else if (r.width > r.client) narrowBad.push(`${r.path} at ${size}px: ${r.width}px wide in ${r.client}${r.wide?.length ? ` (${r.wide.join(', ')})` : ''}`);
+  for (const g of await Promise.all(narrowT.map((t) => t()))) narrowBad.push(...g);
   check(!narrowBad.length, `${name}: no site page scrolls sideways at 380px at 14 and 22px text`, `${narrowBad.slice(0, 6).join(' | ')}. Whatever is wider than the page belongs in a sheet part's body, which scrolls inside itself (kit/patterns/sheet)`);
   // 3b. the twelve columns, at every width a person uses: every text-bearing block, cell and figure of a part sits on the column line its layout gives it (gridWalk); every page at 1280 and 2000px, the pages of GRID_PAGES at all of GRID_WIDTHS
   const gridBad = [], tally = { n: 0, parts: 0, pages: 0 };
-  await site.page.evaluate(() => document.documentElement.style.removeProperty('font-size')); // the narrow lines left 22px on the root
-  const subset = GRID_PAGES.filter((p) => paths.includes(p));
   for (const p of GRID_PAGES) if (!paths.includes(p)) gridBad.push(`${p}: a page the grid walk visits is no route`);
-  for (const width of GRID_WIDTHS) {
-    await site.page.setViewportSize({ width, height: 900 });
-    // one page a call, and a beat after each (L-026): the walk prints one line for all its pages, and the site's stall bound (scripts/check.mjs) counts a beat as a line
-    for (const p of width === 1280 || width === 2000 ? paths : subset) {
-      for (const r of await site.page.evaluate(gridWalk, { paths: [p], twin: SPAN_TWIN, heads: HEADS })) { tally.n += r.n; tally.parts += r.parts; tally.pages++; for (const m of r.bad) gridBad.push(`${r.path} at ${width}px: ${m}`); }
-      beat(`the grid walk, ${p} at ${width}px`);
-    }
-  }
+  const gridGot = new Map(); for (const g of await Promise.all(gridT.map((t) => t()))) for (const [width, r] of g) gridGot.set(width, r);
+  for (const width of GRID_WIDTHS) { const r = gridGot.get(width); tally.n += r.n; tally.parts += r.parts; tally.pages += r.pages; gridBad.push(...r.bad); }
   check(!gridBad.length, `${name}: at ${GRID_WIDTHS.join(', ')}px every label, paragraph, list item, code block, table cell and specimen of a part sits on the column line its layout gives it (a label on line 1, a body block on line 3 beside or line 1 folded, a table's columns by their spans in that layout, a figure by its columns), a table or figure box is on two lines, none passes column 12, a table that cannot hold its columns scrolls in its body, and the bar and every part share the sheet's edges (${tally.n} elements in ${tally.parts} parts, ${tally.pages} page views)`, `${gridBad.length} off the grid, first: ${gridBad.slice(0, 6).join(' | ')}. The grid is tokens/grid and the sheet pattern's columns; a table's columns are data-span and data-span-folded on its headings (kit/patterns/index, SPANS in site/pages.mjs)`);
   // 3b2. the bar and the head (L-010, L-053) at 320, 380, 850 and 1340px, on Home, the components page and a component's sheet: the tabs a row where the parts fit, else behind one menu button; one left text edge, the underline on the rule
-  const barBad = [];
-  for (const width of [320, 380, 850, 1340]) {
-    await site.page.setViewportSize({ width, height: 900 });
-    for (const r of await site.page.evaluate(barWalk, { paths: ['/', '/components', '/components/button', '/shells/app', '/prototypes'].filter((p) => paths.includes(p)), tabCount: TABS.length })) for (const m of r.bad) barBad.push(`${r.path} at ${width}px: ${m}`);
-  }
+  const barBad = [], roleBad = [], roleSeen = new Set();
+  const { bar: barGot, roles: roleGot } = await barRolesT();
+  barBad.push(...barGot);
   check(!barBad.length, `${name}: at 320, 380, 850 and 1340px the ${TABS.length} tabs are a row of the bar where its parts fit and fold behind one menu button where they do not (its panel holds them, drawn inside the viewport when it opens), the bar is one line while what it draws fits, Settings is a gear one control tall, nothing scrolls, the wordmark, the head and the first part start on one left text edge, the version ends on the right one, and the current tab's underline sits on the bar's rule`, `${barBad.slice(0, 8).join(' | ')}. The bar is .site-bar in site/site.css; the fold is measured in site/site.js`);
   // 3d. specimens fit their rows at 380, 768, 1280 and 2000px: nothing clipped, an exhibit wider than its span alone on a row, one rule per row of specimens
   const fitBad = [], fitTight = [];
-  for (const width of [380, 768, 1280, 2000]) {
-    await site.page.setViewportSize({ width, height: 900 });
-    for (const p of paths) {
-      for (const r of await site.page.evaluate(fitWalk, { paths: [p] })) { for (const m of r.bad) fitBad.push(`${r.path} at ${width}px: ${m}`); for (const m of r.tight) fitTight.push(`${r.path} at ${width}px: ${m}`); }
-      beat(`the specimens' fit, ${p} at ${width}px`);
-    }
-  }
+  for (const g of await Promise.all(fitT.map((t) => t()))) { fitBad.push(...g.bad); fitTight.push(...g.tight); }
   check(!fitBad.length, `${name}: at 380, 768, 1280 and 2000px no specimen is clipped or scrolls its box, a specimen wider than its span is alone on a row of the whole line, and a row of specimens draws one rule from its first figure to its last (${paths.length} pages)`, `${fitBad.length} wrong, first: ${fitBad.slice(0, 4).join(' | ')}. The script is kit/core/specimens.js, called by site/site.js`);
   const tightWide = fitTight.filter((m) => !/ at (380|768)px: /.test(m));
   check(!tightWide.length, `${name}: from 1280px up no specimen is wider than the whole line (at 380 and 768px ${fitTight.length} exhibits are, the 22px calendar and the app shell among them: nothing can fit them, so the part's body scrolls inside itself)`, `${tightWide.length} too wide for a line of the sheet, first: ${tightWide.slice(0, 6).join(' | ')}`);
   // 3c. the text roles and the rule levels, on three sheets in both schemes, with the label beside the body (1280, 2000) and folded above it (820)
-  const roleBad = [], roleSeen = new Set();
-  const roleSheets = ['/components/button', '/components/tabs', '/tokens/control'];
-  for (const scheme of ['light', 'dark']) {
-    await site.page.emulateMedia({ colorScheme: scheme });
-    for (const width of [820, 1280, 2000]) {
-      await site.page.setViewportSize({ width, height: 900 });
-      for (const r of await site.page.evaluate(hierarchyWalk, { paths: roleSheets, extent: width >= 1280, colour: COLOUR_IN })) { r.seen.forEach((x) => roleSeen.add(x)); for (const m of r.bad) roleBad.push(`${r.path} in ${scheme} at ${width}px: ${m}`); }
-    }
-  }
-  await site.page.emulateMedia({ colorScheme: null });
+  roleBad.push(...roleGot.bad); roleGot.seen.forEach((x) => roleSeen.add(x));
   for (const need of ['a table head', 'a row name', 'prose in a cell', 'a part label', 'a specimen caption', 'a paragraph of a body', 'a link in a part']) if (!roleSeen.has(need)) roleBad.push(`no element of the class "${need}" on any of the three sheets: the line read nothing`);
   check(!roleBad.length, `${name}: on the ui-button, ui-tabs and control sheets in light and dark at 820, 1280 and 2000px each text class is its role (head, label, caption and kicker quiet; names ink; prose muted; a link in a part, underlined, accent 11, and not the bar's wordmark or tabs), the part, head and row rules are the edge, line and track roles, the last row draws none, no two rules sit closer than a row, a part's rule runs the sheet and a row's its table`, `${roleBad.length} wrong, first: ${roleBad.slice(0, 4).join(' | ')}. The roles are the sheet and index patterns' (kit/patterns/sheet/sheet.manifest.ts states the rule)`);
   // 3e. Settings' Width (L-029): in a 2000px window, each width of WIDTHS, restored from storage on load, holds the pages of GRID_PAGES to the same grid walk and the bar to the same bar walk as a window of that width
-  const widthBad = [], wtally = { n: 0, pages: 0 };
-  await site.page.setViewportSize({ width: 2000, height: 900 });
-  for (const w of WIDTHS) {
-    await site.page.evaluate((v) => { localStorage.setItem('affine-ui-site', JSON.stringify({ width: v })); }, w);
-    await site.page.reload(); await site.page.waitForFunction(() => customElements.get('shell-app'), null, { timeout: 15000 }).catch(() => {});
-    const got = await site.page.evaluate(() => document.documentElement.getBoundingClientRect().width);
-    if (Math.abs(got - w) > 0.01) { widthBad.push(`${w}px: the root is ${got}px wide after a load with the width stored`); continue; }
-    for (const p of subset) {
-      for (const r of await site.page.evaluate(gridWalk, { paths: [p], twin: SPAN_TWIN, heads: HEADS })) { wtally.n += r.n; wtally.pages++; for (const m of r.bad) widthBad.push(`${r.path} at Width ${w}px: ${m}`); }
-      beat(`the grid walk, ${p} at Width ${w}px`);
-    }
-    for (const r of await site.page.evaluate(barWalk, { paths: ['/', '/components', '/components/button', '/shells/app', '/prototypes'].filter((p) => paths.includes(p)), tabCount: TABS.length })) for (const m of r.bad) widthBad.push(`${r.path} at Width ${w}px: the bar: ${m}`);
-  }
-  await site.page.evaluate(() => localStorage.removeItem('affine-ui-site'));
+  const { widthBad, wtally } = await widthT();
   check(!widthBad.length, `${name}: with Settings' Width at ${WIDTHS.join(', ')}px in a 2000px window, the root is that wide and every page of GRID_PAGES passes the grid walk and the bar walk as a window of that width does (${wtally.n} elements, ${wtally.pages} page views)`, `${widthBad.length} wrong, first: ${widthBad.slice(0, 6).join(' | ')}. The width is html[data-width] in site/site.css, set by site/site.js; the walks are gridWalk and barWalk`);
-  await site.page.close();
 
   // 4. the heavy fixture, served from memory
-  const heavy = await heavySite();
-  await context.route(`${base}/site/heavy.html`, (r) => r.fulfill({ contentType: 'text/html', body: heavy.html }));
-  const h = await open(`${base}/site/heavy.html`);
-  await h.page.setViewportSize({ width: 380, height: 800 });
-  const heavyBad = [];
-  for (const r of await h.page.evaluate(walk(), { paths: heavy.pages.routes.map((x) => x.path), size: 22 })) if (!r.rendered) heavyBad.push(`${r.path}: nothing rendered`); else if (r.width > r.client) heavyBad.push(`${r.path}: ${r.width}px wide in ${r.client}${r.wide?.length ? ` (${r.wide.join(', ')})` : ''}`);
-  // the load is on the page, not only in the data: count it in the DOM
-  const counted = await h.page.evaluate(async (path) => {
-    const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-    // The page follows hashchange, which Firefox may fire after two frames: wait for the page itself, 3s at most, then count whatever is there.
-    const shown = async (sel) => { const until = performance.now() + 3000; await frame(); while (!document.querySelector(sel) && performance.now() < until) await frame(); };
-    location.hash = '#/components'; await shown('#page block-index > table[data-table="index"] > tbody > tr');
-    const li = document.querySelectorAll('#page block-index > table[data-table="index"] > tbody > tr').length;
-    location.hash = `#${path}`; await shown('#page table[data-table="settings"] tbody tr');
-    const rows = (id) => document.querySelectorAll(`#page table[data-table="${id}"] tbody tr`).length;
-    return { components: li, settings: rows('settings'), properties: rows('properties'), words: document.querySelector('#page [data-part="head"] [data-part="summary"]')?.textContent.trim().split(/\s+/).length ?? 0 };
-  }, heavy.heavy);
-  if (JSON.stringify(counted) !== JSON.stringify({ components: heavy.counts.components, settings: heavy.counts.settings, properties: heavy.counts.properties, words: heavy.counts.words })) heavyBad.push(`the heavy page holds ${JSON.stringify(counted)}, expected ${heavy.counts.components} component rows, ${heavy.counts.settings} settings rows, ${heavy.counts.properties} property rows and a ${heavy.counts.words}-word summary`);
-  heavyBad.push(...h.errors.map((e) => `error: ${e}`));
+  const { heavy, heavyBad } = await heavyT();
   check(!heavyBad.length, `${name}: the heavy fixture site does not scroll sideways at 380px at 22px text (${heavy.counts.components} components, ${heavy.counts.settings} settings rows, a ${heavy.counts.words}-word summary, ${heavy.counts.properties} properties, a very long default)`, `${heavyBad.slice(0, 6).join(' | ')}. heavySite() in scripts/site-check.mjs builds it`);
-  await h.page.close();
-  await context.unroute(`${base}/site/heavy.html`);
 
-  await siteWiring({ open, base, name, check });
+  // the wiring lines ran in shards of their own: their checks are made here, in the order the lines stand
+  for (const w of (await Promise.all(wiringT.map((t) => t()))).flat().sort((a, b) => a.at - b.at)) check(...w.args);
 }
 
 /** The host a published frame wraps the site in (docs/loops/site-wiring): its style is unlayered and comes after the site's. */
 export const HOST_STYLE = ':root{color-scheme:light} body{margin:0;background:#fff;color:#000}';
 
 /** The Settings item, its popover, the two dialogs and the row previews, driven with trusted keys and clicks (docs/loops/pages/plan.md, L11; L-010 moved the trigger into the bar). Each line starts from empty storage. */
-async function siteWiring({ open, base, name, check }) {
+async function siteWiring({ open, base, name, shard = 0, of = 1, beat = () => {} }) {
+  // Every line is independent (each opens its own page from empty storage), so the shards each run the lines it is given, by WIRING_COST, the same split in each; the checks come back tagged with the line's number.
+  const records = []; let at = 0; const load = Array(of).fill(0);
+  const check = (...args) => records.push({ at, args });
   const url = `${base}/site/dist/site.html`;
   const fresh = async (hash = '', { host = false } = {}) => {
     const o = await open(`${url}${hash}`);
@@ -1838,7 +1893,7 @@ async function siteWiring({ open, base, name, check }) {
     return page.evaluate(() => document.querySelector('ui-popover.site-settings')?.matches(':popover-open'));
   };
   // a throw inside one line (a click that times out) is a FAIL of that line, and the next runs
-  const line = async (label, fn) => { try { await fn(); } catch (e) { check(false, `${name}: site: ${label} ran to its end`, `${String(e.message).split('\n').slice(0, 3).join(' / ')}. In siteWiring, scripts/site-check.mjs`); } };
+  const line = async (label, fn) => { at++; const to = load.indexOf(Math.min(...load)); load[to] += WIRING_COST[label] ?? 1; if (to !== shard) return; try { await fn(); } catch (e) { check(false, `${name}: site: ${label} ran to its end`, `${String(e.message).split('\n').slice(0, 3).join(' / ')}. In siteWiring, scripts/site-check.mjs`); } beat(`the wiring line "${label}"`); };
   const done = async (o, bad) => { bad.push(...o.errors.map((e) => `error: ${e}`), ...o.requests.map((u) => `requested ${u}`)); await o.page.close(); };
 
   // a. Settings opens by Enter and by a click, Escape closes it and focus returns to Settings
@@ -2573,4 +2628,5 @@ async function siteWiring({ open, base, name, check }) {
     const src = await page.evaluate(() => document.querySelector('#page audio.audio')?.getAttribute('src') ?? ''); if (!src.startsWith('data:audio/')) bad.push(`its src is ${JSON.stringify(src.slice(0, 40))}, expected a data: URI`);
   });
 
+  return records;
 }
