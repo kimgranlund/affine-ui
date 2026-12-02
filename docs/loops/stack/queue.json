@@ -5086,7 +5086,7 @@
       "before": [],
       "finished": "2026-12-02T21:06:31Z",
       "checked": "static",
-      "commit": "f0d254ee"
+      "commit": "7c769326"
     },
     {
       "id": "L-155",
@@ -5098,11 +5098,15 @@
         "site/news.mjs"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-02T21:05:05Z",
       "base": "2397c60e",
       "started": "2026-12-02T21:05:05Z",
-      "before": []
+      "before": [],
+      "finished": "2026-12-02T21:06:31Z",
+      "checked": "static, site, WebKit owed",
+      "webkitOwed": true,
+      "commit": "7b0c8951"
     }
   ],
   "greenCounts": {
