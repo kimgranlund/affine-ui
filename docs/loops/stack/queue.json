@@ -1,5 +1,5 @@
 {
-  "next": 138,
+  "next": 139,
   "green": 50,
   "layers": [
     {
@@ -4684,6 +4684,27 @@
       "checked": "static, button,tokens,site,button-theme-inputs,block-jig",
       "commit": "ad383a4",
       "green": "green-50"
+    },
+    {
+      "id": "L-138",
+      "slug": "editorial-s-buttons-capitals-tracked-and",
+      "title": "Editorial's buttons: capitals, tracked, and wider empty ends",
+      "files": [
+        "tokens/themes/editorial.theme.ts",
+        "kit/test",
+        "docs/model.md"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-02T16:24:29Z",
+      "base": "48c4653",
+      "started": "2026-12-02T16:24:29Z",
+      "before": [
+        ".env.example"
+      ],
+      "finished": "2026-12-02T16:28:58Z",
+      "checked": "static, tokens,button,theme-corners,button-theme-inputs,site",
+      "commit": "60a6efd"
     }
   ]
 }

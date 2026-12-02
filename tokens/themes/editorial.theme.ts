@@ -4,7 +4,7 @@ import { defineTheme } from './theme.ts';
 export default defineTheme({
   id: 'editorial',
   name: 'Editorial',
-  sentence: 'Pushes the type scale and the space tiers: a serif display, a title four pixels over the body and headings six over the slot, three-pixel control corners, square cards and a dialog one margin round (D92), wider content and brand tiers, generous card, field-group and page space, in olive and crimson, Flat.',
+  sentence: 'Pushes the type scale and the space tiers: a serif display, a title four pixels over the body and headings six over the slot, three-pixel control corners, square cards and a dialog one margin round (D92), buttons in tracked capitals with a whole H at an empty end (D94), wider content and brand tiers, generous card, field-group and page space, in olive and crimson, Flat.',
   status: 'experimental',
   colour: {
     neutral: { light: 'olive', dark: 'olive', reason: 'Radix pairs olive with the yellow-green hues: a paper-like grey for long reading' },
@@ -27,5 +27,8 @@ export default defineTheme({
     '--group-gap-factor': { value: '1', reason: 'a whole H between fields, twice Affine\'s, for the open page of a long form (three quarters would be fractional: H is 4F − 26)' },
     '--page-factor': { value: '1.5', reason: 'the page margin is 1.5 H' },
     '--surface-factor': { value: '1.5', reason: 'generous card padding, 1.5 slots' },
+    '--label-case': { value: 'uppercase', reason: 'a button\'s label in capitals, as a printed page sets its small labels (D94)' },
+    '--label-tracking': { value: '0.12em', reason: 'capitals tracked open, under the kicker\'s 0.16em since a label is read at a glance (D94)' },
+    '--end-empty-share': { value: '1', reason: 'an empty end is a whole H, so a text-only button\'s label sits as far in as one beside an icon cell, and a word in capitals has room (D94); the icon cell keeps 1' },
   },
 });
