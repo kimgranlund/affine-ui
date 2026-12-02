@@ -1,5 +1,5 @@
 {
-  "next": 141,
+  "next": 145,
   "green": 51,
   "layers": [
     {
@@ -4747,6 +4747,128 @@
       "finished": "2026-12-02T16:44:09Z",
       "checked": "static, block-command,site",
       "commit": "526896e"
+    },
+    {
+      "id": "L-141",
+      "slug": "painted-rims-at-radius-0-and-the-ticks-a",
+      "title": "Painted rims at radius 0, and the ticks at a join's joints",
+      "files": [
+        "kit/components/card",
+        "kit/components/tooltip",
+        "kit/components/hover-card",
+        "kit/components/button",
+        "kit/components/join",
+        "kit/components/menu",
+        "kit/components/date-picker",
+        "kit/patterns/dialog",
+        "kit/patterns/drawer",
+        "kit/patterns/toast",
+        "kit/patterns/alert",
+        "kit/patterns/empty",
+        "kit/patterns/item",
+        "kit/patterns/preview",
+        "kit/blocks/trigger",
+        "kit/blocks/nav-menu",
+        "kit/shells/app",
+        "tokens/materials",
+        "kit/test",
+        "docs/model.md"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-02T16:44:24Z",
+      "base": "d21a133",
+      "started": "2026-12-02T16:44:44Z",
+      "before": [
+        ".env.example"
+      ],
+      "finished": "2026-12-02T17:13:43Z",
+      "checked": "static, materials,tokens,button,join,card,site",
+      "commit": "2c74096"
+    },
+    {
+      "id": "L-142",
+      "slug": "the-site-s-check-lines-faster",
+      "title": "The site's check lines, faster",
+      "files": [
+        "scripts/site-check.mjs",
+        "scripts/check.mjs",
+        "scripts/CLAUDE.md",
+        "scripts/lib.mjs"
+      ],
+      "after": [],
+      "state": "active",
+      "asked": "2026-12-02T16:44:24Z",
+      "base": "d21a133",
+      "started": "2026-12-02T16:44:44Z",
+      "before": [
+        ".env.example"
+      ]
+    },
+    {
+      "id": "L-143",
+      "slug": "carets-the-tree-s-and-tree-grid-s-on-the",
+      "title": "Carets: the tree's and tree grid's on their line, the calendar's and carousel's at the small size",
+      "files": [
+        "kit/components/tree-item",
+        "kit/components/treegrid",
+        "kit/components/calendar",
+        "kit/components/carousel",
+        "kit/components/icon",
+        "kit/test"
+      ],
+      "after": [
+        "L-141"
+      ],
+      "state": "queued",
+      "asked": "2026-12-02T16:44:25Z"
+    },
+    {
+      "id": "L-144",
+      "slug": "the-review-of-l-132-to-l-138-its-sentenc",
+      "title": "The review of L-132 to L-138: its sentences",
+      "files": [
+        "docs/vocabulary.json",
+        "prototypes/registry.ts"
+      ],
+      "after": [],
+      "state": "active",
+      "asked": "2026-12-02T17:03:07Z",
+      "base": "4b32a34",
+      "started": "2026-12-02T17:03:07Z",
+      "before": [
+        "kit/blocks/nav-menu/nav-menu.css",
+        "kit/blocks/nav-menu/nav-menu.manifest.ts",
+        "kit/blocks/trigger/trigger.css",
+        "kit/blocks/trigger/trigger.manifest.ts",
+        "kit/components/button/button.css",
+        "kit/components/button/button.manifest.ts",
+        "kit/components/card/card.css",
+        "kit/components/card/card.manifest.ts",
+        "kit/components/date-picker/date-picker.css",
+        "kit/components/date-picker/date-picker.manifest.ts",
+        "kit/components/hover-card/hover-card.css",
+        "kit/components/hover-card/hover-card.manifest.ts",
+        "kit/components/menu/menu.css",
+        "kit/components/menu/menu.manifest.ts",
+        "kit/components/tooltip/tooltip.css",
+        "kit/components/tooltip/tooltip.manifest.ts",
+        "kit/patterns/alert/alert.css",
+        "kit/patterns/alert/alert.manifest.ts",
+        "kit/patterns/dialog/dialog.css",
+        "kit/patterns/dialog/dialog.manifest.ts",
+        "kit/patterns/empty/empty.css",
+        "kit/patterns/empty/empty.manifest.ts",
+        "kit/patterns/item/item.css",
+        "kit/patterns/item/item.manifest.ts",
+        "kit/patterns/preview/preview.css",
+        "kit/patterns/preview/preview.manifest.ts",
+        "kit/patterns/toast/toast.css",
+        "kit/patterns/toast/toast.manifest.ts",
+        "kit/test/materials.test.js",
+        "scripts/check.mjs",
+        "scripts/site-check.mjs"
+      ]
     }
   ]
 }

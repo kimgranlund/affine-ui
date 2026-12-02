@@ -17,7 +17,7 @@
     --_hover-card-max-height: var(--hover-card-max-height, calc(100vh - 2 * var(--page-margin, 2.375em)));
     --_hover-card-shadow: var(--hover-card-shadow, var(--relief-floating-shadow, none));
     --_hover-card-filter: var(--hover-card-filter, var(--relief-floating-filter, none));
-    --_hover-card-rim: var(--hover-card-rim, linear-gradient(to bottom right, var(--relief-floating-lit) calc(50% - var(--relief-floating-blend) * var(--_hover-card-radius)), var(--relief-floating-shade) calc(50% + var(--relief-floating-blend) * var(--_hover-card-radius))) border-box border-area no-repeat,);
+    --_hover-card-rim: var(--hover-card-rim, linear-gradient(to bottom right, var(--relief-floating-lit) calc(50% - var(--relief-floating-blend) * calc(var(--_hover-card-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_hover-card-radius))))), var(--relief-floating-shade) calc(50% + var(--relief-floating-blend) * calc(var(--_hover-card-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_hover-card-radius)))))) border-box border-area no-repeat,);
   }
   /* Its fills, for what sits on it (D80): the dialog level's rung, over-2, and the rungs one up and one down. */
   ui-hover-card { --fill: var(--color-over-2); --fill-up: var(--color-over-2); --fill-down: var(--color-over-1); }

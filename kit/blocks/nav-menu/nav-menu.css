@@ -31,7 +31,7 @@
     --_block-nav-menu-panel-max-width: var(--block-nav-menu-panel-max-width, 100vw);
     --_block-nav-menu-panel-shadow: var(--block-nav-menu-panel-shadow, var(--relief-floating-shadow, none));
     --_block-nav-menu-panel-filter: var(--block-nav-menu-panel-filter, var(--relief-floating-filter, none));
-    --_block-nav-menu-panel-rim: var(--block-nav-menu-panel-rim, linear-gradient(to bottom right, var(--relief-floating-lit) calc(50% - var(--relief-floating-blend) * var(--_block-nav-menu-panel-radius)), var(--relief-floating-shade) calc(50% + var(--relief-floating-blend) * var(--_block-nav-menu-panel-radius))) border-box border-area no-repeat,);
+    --_block-nav-menu-panel-rim: var(--block-nav-menu-panel-rim, linear-gradient(to bottom right, var(--relief-floating-lit) calc(50% - var(--relief-floating-blend) * calc(var(--_block-nav-menu-panel-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_block-nav-menu-panel-radius))))), var(--relief-floating-shade) calc(50% + var(--relief-floating-blend) * calc(var(--_block-nav-menu-panel-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_block-nav-menu-panel-radius)))))) border-box border-area no-repeat,);
   }
   block-nav-menu { display: block; min-width: 0; box-shadow: none; }
   block-nav-menu[hidden] { display: none !important; }

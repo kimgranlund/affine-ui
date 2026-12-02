@@ -20,7 +20,7 @@
     --_pattern-item-actions-gap: var(--pattern-item-actions-gap, var(--row-gap, 0.875em));
     --_pattern-item-shadow: var(--pattern-item-shadow, var(--relief-lifted-shadow, none));
     --_pattern-item-filter: var(--pattern-item-filter, var(--relief-lifted-filter, none));
-    --_pattern-item-rim: var(--pattern-item-rim, linear-gradient(to bottom right, var(--relief-lifted-lit) calc(50% - var(--relief-lifted-blend) * var(--_pattern-item-radius)), var(--relief-lifted-shade) calc(50% + var(--relief-lifted-blend) * var(--_pattern-item-radius))) border-box border-area no-repeat,);
+    --_pattern-item-rim: var(--pattern-item-rim, linear-gradient(to bottom right, var(--relief-lifted-lit) calc(50% - var(--relief-lifted-blend) * calc(var(--_pattern-item-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_pattern-item-radius))))), var(--relief-lifted-shade) calc(50% + var(--relief-lifted-blend) * calc(var(--_pattern-item-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_pattern-item-radius)))))) border-box border-area no-repeat,);
   }
   /* Its fills, for what sits on it (D80): the surface level's rung, over-1, and the rungs one up and one down. */
   div.item { --fill: var(--color-over-1); --fill-up: var(--color-over-2); --fill-down: var(--color-mid); }

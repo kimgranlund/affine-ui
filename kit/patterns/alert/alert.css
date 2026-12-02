@@ -26,7 +26,7 @@
     --_pattern-alert-information-fg: var(--pattern-alert-information-fg, var(--color-information, steelblue));
     --_pattern-alert-shadow: var(--pattern-alert-shadow, var(--relief-lifted-shadow, none));
     --_pattern-alert-filter: var(--pattern-alert-filter, var(--relief-lifted-filter, none));
-    --_pattern-alert-rim: var(--pattern-alert-rim, linear-gradient(to bottom right, var(--relief-lifted-lit) calc(50% - var(--relief-lifted-blend) * var(--_pattern-alert-radius)), var(--relief-lifted-shade) calc(50% + var(--relief-lifted-blend) * var(--_pattern-alert-radius))) border-box border-area no-repeat,);
+    --_pattern-alert-rim: var(--pattern-alert-rim, linear-gradient(to bottom right, var(--relief-lifted-lit) calc(50% - var(--relief-lifted-blend) * calc(var(--_pattern-alert-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_pattern-alert-radius))))), var(--relief-lifted-shade) calc(50% + var(--relief-lifted-blend) * calc(var(--_pattern-alert-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_pattern-alert-radius)))))) border-box border-area no-repeat,);
   }
   /* Its fills, for what sits on it (D80): the surface level's rung, over-1, and the rungs one up and one down. */
   div.alert { --fill: var(--color-over-1); --fill-up: var(--color-over-2); --fill-down: var(--color-mid); }

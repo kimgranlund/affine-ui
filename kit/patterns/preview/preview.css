@@ -27,7 +27,7 @@
     --_pattern-preview-caption-note-line-height: var(--pattern-preview-caption-note-line-height, var(--line-label, calc(22em / 14)));
     --_pattern-preview-shadow: var(--pattern-preview-shadow, var(--relief-floating-shadow, none));
     --_pattern-preview-filter: var(--pattern-preview-filter, var(--relief-floating-filter, none));
-    --_pattern-preview-rim: var(--pattern-preview-rim, linear-gradient(to bottom right, var(--relief-floating-lit) calc(50% - var(--relief-floating-blend) * var(--_pattern-preview-radius)), var(--relief-floating-shade) calc(50% + var(--relief-floating-blend) * var(--_pattern-preview-radius))) border-box border-area no-repeat,);
+    --_pattern-preview-rim: var(--pattern-preview-rim, linear-gradient(to bottom right, var(--relief-floating-lit) calc(50% - var(--relief-floating-blend) * calc(var(--_pattern-preview-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_pattern-preview-radius))))), var(--relief-floating-shade) calc(50% + var(--relief-floating-blend) * calc(var(--_pattern-preview-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_pattern-preview-radius)))))) border-box border-area no-repeat,);
   }
   /* Its fills, for what sits on it (D80): the dialog level's rung, over-2, and the rungs one up and one down. */
   div.preview { --fill: var(--color-over-2); --fill-up: var(--color-over-2); --fill-down: var(--color-over-1); }

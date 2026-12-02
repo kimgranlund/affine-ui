@@ -31,7 +31,7 @@
     --_date-picker-shadow: var(--date-picker-shadow, var(--relief-flush-shadow, none));
     --_date-picker-popup-shadow: var(--date-picker-popup-shadow, var(--relief-floating-shadow, none));
     --_date-picker-popup-filter: var(--date-picker-popup-filter, var(--relief-floating-filter, none));
-    --_date-picker-popup-rim: var(--date-picker-popup-rim, linear-gradient(to bottom right, var(--relief-floating-lit) calc(50% - var(--relief-floating-blend) * var(--_date-picker-popup-radius)), var(--relief-floating-shade) calc(50% + var(--relief-floating-blend) * var(--_date-picker-popup-radius))) border-box border-area no-repeat,);
+    --_date-picker-popup-rim: var(--date-picker-popup-rim, linear-gradient(to bottom right, var(--relief-floating-lit) calc(50% - var(--relief-floating-blend) * calc(var(--_date-picker-popup-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_date-picker-popup-radius))))), var(--relief-floating-shade) calc(50% + var(--relief-floating-blend) * calc(var(--_date-picker-popup-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_date-picker-popup-radius)))))) border-box border-area no-repeat,);
   }
   ui-date-picker { box-sizing: border-box; display: flex; align-items: center; min-width: 0; height: var(--_date-picker-height); padding-inline: 0;
     border: var(--_date-picker-border-width) solid var(--_date-picker-border-color); border-radius: var(--_date-picker-radius); corner-shape: var(--_date-picker-corner-shape); background: var(--_date-picker-bg); color: var(--_date-picker-fg); cursor: text; box-shadow: var(--_date-picker-shadow); }

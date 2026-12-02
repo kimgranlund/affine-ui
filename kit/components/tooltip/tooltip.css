@@ -21,7 +21,7 @@
     --_tooltip-max-width: var(--tooltip-max-width, calc(100vw - 2 * var(--page-margin, calc(38em / 14))));
     --_tooltip-shadow: var(--tooltip-shadow, var(--relief-floating-shadow, none));
     --_tooltip-filter: var(--tooltip-filter, var(--relief-floating-filter, none));
-    --_tooltip-rim: var(--tooltip-rim, linear-gradient(to bottom right, var(--relief-floating-lit) calc(50% - var(--relief-floating-blend) * var(--_tooltip-radius)), var(--relief-floating-shade) calc(50% + var(--relief-floating-blend) * var(--_tooltip-radius))) border-box border-area no-repeat,);
+    --_tooltip-rim: var(--tooltip-rim, linear-gradient(to bottom right, var(--relief-floating-lit) calc(50% - var(--relief-floating-blend) * calc(var(--_tooltip-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_tooltip-radius))))), var(--relief-floating-shade) calc(50% + var(--relief-floating-blend) * calc(var(--_tooltip-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_tooltip-radius)))))) border-box border-area no-repeat,);
   }
   /* Its fills, for what sits on it (D80): the dialog level's rung, over-2, and the rungs one up and one down. */
   ui-tooltip { --fill: var(--color-over-2); --fill-up: var(--color-over-2); --fill-down: var(--color-over-1); }

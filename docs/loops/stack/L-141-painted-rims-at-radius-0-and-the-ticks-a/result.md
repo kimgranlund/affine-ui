@@ -1,0 +1,25 @@
+# L-141: result
+
+Status: record.
+
+## Built
+
+1. **A square rim blends.** Each rim's blend length is the relief's blend times its radius R. R is now `calc(X + var(--control-height, 2.375em) / 2 * (1 - sign(X)))`, X the surface's radius: X when it is above 0 (computed gradients byte-identical to before: 390 surfaces x 3 engines, 0 differences, 10/14/22px, five materials, light and dark), H / 2 when it is 0, so a square rim blends over H / 6 either side (2.3, 4, 6.3px at 10, 14, 22px). Edited in css and manifest of card, tooltip, hover-card, menu, date-picker, dialog, alert, toast, empty, item, preview, trigger and nav-menu panels, and the four button rims (the floor sits inside the `--radius-start`/`--radius-end` fallbacks, so a joined button, whose radius a join sets to 0, is not floored).
+2. **No tick at a joint.** `ui-button:not([size="sm"])` sets `background-size` and `background-position` from `sign(--radius-start)` and `sign(--radius-end)`: a side a join squares off lets the rim layer run past it by `--button-rim-overrun` (new, 12%), the other side's corner fixed, so the diagonal leaves the box there. Outside a join (properties unset) the layer is the box.
+
+Tests (`kit/test/materials.test.js`, two new): radius 0 blend and radius above 0 blend, at 3 sizes and 3 materials; the diagonal's crossing of the top and bottom strips and the outer pivot, ltr and rtl, 3 sizes. Red without the fix (overrun 0%, floor x 0), green with it, Chromium and WebKit; Firefox draws no border-area, so both tests return there.
+
+## Picks (not confirmed)
+
+- Stand-in radius H / 2 (the card's own default corner), a derived line in F, not a new token: written inline, `/ 2`.
+- Overrun 12%: enough while H / border >= 9 (sm excluded). The outer corner's pivot is fixed; the diagonal's angle there turns 2 to 3 degrees on the first and last button, under half a pixel.
+- Small buttons in a join keep their diagonal (they keep their own radius there).
+
+## Left
+
+- `popover.css`, `combobox.css` and `select.css` also declare rims and are outside this scope: their popups stay hard at radius 0. The drawer's and sidebar's (R = 0px, one border) are not touched.
+- A joined button's own square corners under a theme with radius 0 (the join radius is 0) have no floor; only the joint ticks are fixed there.
+- Needed in `scripts/check.mjs` (L-142 owns it): fixture "a blend only in a comment" (line ~1423) no longer matches card.css, so it reads "nothing". Replace its regex with
+  `/(--_card-dialog-rim: [^;]*?)calc\(50% - (var\(--relief-floating-blend\) \* calc\(var\(--_card-dialog-radius\) \+ var\(--control-height, 2\.375em\) \/ 2 \* \(1 - sign\(var\(--_card-dialog-radius\)\)\)\))\)/`
+  (tested to match; replacement unchanged).
+- Screenshots in `shots/` (Chromium, WebKit, Firefox; Square and Dense theme with Physical, Frosted, Liquid; join zooms before and after in Chromium). Read: Chromium and WebKit, the tick gone in the Chromium zoom.

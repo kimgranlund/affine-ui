@@ -34,7 +34,7 @@
     --_pattern-toast-focus-offset: var(--pattern-toast-focus-offset, 0px);
     --_pattern-toast-shadow: var(--pattern-toast-shadow, var(--relief-floating-shadow, none));
     --_pattern-toast-filter: var(--pattern-toast-filter, var(--relief-floating-filter, none));
-    --_pattern-toast-rim: var(--pattern-toast-rim, linear-gradient(to bottom right, var(--relief-floating-lit) calc(50% - var(--relief-floating-blend) * var(--_pattern-toast-radius)), var(--relief-floating-shade) calc(50% + var(--relief-floating-blend) * var(--_pattern-toast-radius))) border-box border-area no-repeat,);
+    --_pattern-toast-rim: var(--pattern-toast-rim, linear-gradient(to bottom right, var(--relief-floating-lit) calc(50% - var(--relief-floating-blend) * calc(var(--_pattern-toast-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_pattern-toast-radius))))), var(--relief-floating-shade) calc(50% + var(--relief-floating-blend) * calc(var(--_pattern-toast-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_pattern-toast-radius)))))) border-box border-area no-repeat,);
   }
   /* The region: in the corner, a popover or not. No inset or margin is auto, and the popover's own ground, border and padding are taken off. */
   section.toasts { box-sizing: border-box; display: flex; flex-direction: column; align-items: flex-end; gap: var(--_pattern-toast-gap);

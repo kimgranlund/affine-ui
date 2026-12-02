@@ -18,7 +18,7 @@
     --_pattern-empty-actions-gap: var(--pattern-empty-actions-gap, var(--row-gap, 0.875em));
     --_pattern-empty-shadow: var(--pattern-empty-shadow, var(--relief-lifted-shadow, none));
     --_pattern-empty-filter: var(--pattern-empty-filter, var(--relief-lifted-filter, none));
-    --_pattern-empty-rim: var(--pattern-empty-rim, linear-gradient(to bottom right, var(--relief-lifted-lit) calc(50% - var(--relief-lifted-blend) * var(--_pattern-empty-radius)), var(--relief-lifted-shade) calc(50% + var(--relief-lifted-blend) * var(--_pattern-empty-radius))) border-box border-area no-repeat,);
+    --_pattern-empty-rim: var(--pattern-empty-rim, linear-gradient(to bottom right, var(--relief-lifted-lit) calc(50% - var(--relief-lifted-blend) * calc(var(--_pattern-empty-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_pattern-empty-radius))))), var(--relief-lifted-shade) calc(50% + var(--relief-lifted-blend) * calc(var(--_pattern-empty-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_pattern-empty-radius)))))) border-box border-area no-repeat,);
     --_pattern-empty-media-size: var(--pattern-empty-media-size, calc(2 * var(--control-height, 2.375em)));
     --_pattern-empty-media-fg: var(--pattern-empty-media-fg, var(--color-muted, dimgray));
   }

@@ -21,7 +21,7 @@
     --_menu-cap: var(--menu-cap, var(--popup-cap, 28.5em));
     --_menu-shadow: var(--menu-shadow, var(--relief-floating-shadow, none));
     --_menu-filter: var(--menu-filter, var(--relief-floating-filter, none));
-    --_menu-rim: var(--menu-rim, linear-gradient(to bottom right, var(--relief-floating-lit) calc(50% - var(--relief-floating-blend) * var(--_menu-radius)), var(--relief-floating-shade) calc(50% + var(--relief-floating-blend) * var(--_menu-radius))) border-box border-area no-repeat,);
+    --_menu-rim: var(--menu-rim, linear-gradient(to bottom right, var(--relief-floating-lit) calc(50% - var(--relief-floating-blend) * calc(var(--_menu-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_menu-radius))))), var(--relief-floating-shade) calc(50% + var(--relief-floating-blend) * calc(var(--_menu-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_menu-radius)))))) border-box border-area no-repeat,);
   }
   /* Its fills, for what sits on it (D80): the dialog level's rung, over-2, and the rungs one up and one down. */
   ui-menu { --fill: var(--color-over-2); --fill-up: var(--color-over-2); --fill-down: var(--color-over-1); }

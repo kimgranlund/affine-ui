@@ -19,7 +19,7 @@
     --_block-trigger-panel-fg: var(--block-trigger-panel-fg, var(--color-ink, black));
     --_block-trigger-panel-shadow: var(--block-trigger-panel-shadow, var(--relief-floating-shadow, none));
     --_block-trigger-panel-filter: var(--block-trigger-panel-filter, var(--relief-floating-filter, none));
-    --_block-trigger-panel-rim: var(--block-trigger-panel-rim, linear-gradient(to bottom right, var(--relief-floating-lit) calc(50% - var(--relief-floating-blend) * var(--_block-trigger-panel-radius)), var(--relief-floating-shade) calc(50% + var(--relief-floating-blend) * var(--_block-trigger-panel-radius))) border-box border-area no-repeat,);
+    --_block-trigger-panel-rim: var(--block-trigger-panel-rim, linear-gradient(to bottom right, var(--relief-floating-lit) calc(50% - var(--relief-floating-blend) * calc(var(--_block-trigger-panel-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_block-trigger-panel-radius))))), var(--relief-floating-shade) calc(50% + var(--relief-floating-blend) * calc(var(--_block-trigger-panel-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_block-trigger-panel-radius)))))) border-box border-area no-repeat,);
   }
   /* The browser's popover look is undone: no inset, margin, border, padding, ground or scroll box of its own. */
   block-trigger { position: fixed; inset: auto; margin: 0; padding: 0; border: 0; background: none; color: inherit; overflow: visible; box-shadow: none;

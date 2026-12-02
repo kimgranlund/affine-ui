@@ -146,3 +146,59 @@ await test('materials: under a lit material a default button stands one rung abo
     eq(['p', 'q', 't'].map((id) => getComputedStyle(document.getElementById(id)).backgroundColor), [at2('var(--color-accent)'), CLEAR, at2('var(--color-tint)')], `${scheme}: a primary, a quiet and a pressed button keep their own ground`);
   }
 });
+
+// L-141: a rim's blend is its relief's blend times the surface's radius (L-128); at radius 0 that is none, and the light and the shade met in two hard halves. A square surface blends as a
+// surface of radius H / 2 would, the card's own corner, so its blend is H / 6 either side; every surface with a radius keeps the blend it had.
+await test('materials: a rim blends at radius 0 over H / 6 either side of its corners, and at a radius above 0 it blends over a third of the radius, as before (L-141)', async () => {
+  if (!AREA) return; // the border takes the two tones itself where the engine has no border-area: no blend to read
+  const SQUARE = '--radius-slope:0;--radius-offset:0px;--surface-radius-factor:0;--corner-factor:0';
+  const blendOf = (el) => { const m = [...getComputedStyle(el).backgroundImage.matchAll(/calc\(50% ([-+]) ([\d.]+)px\)/g)]; return m.length === 2 ? [Number(m[0][2]), Number(m[1][2])] : getComputedStyle(el).backgroundImage; };
+  const near = (a, b) => Math.abs(a - b) < 0.01;
+  for (const size of [10, 14, 22]) for (const m of ['physical', 'frosted-glass', 'liquid-glass']) {
+    const parts = '<ui-button id="b">Go</ui-button><ui-button id="p" variant="primary">Go</ui-button><ui-button id="s" size="sm">Go</ui-button><ui-card id="c"><p>Card</p></ui-card><ui-card id="d" level="dialog"><p>Card</p></ui-card><i id="h" style="display:block;height:var(--control-height)"></i>';
+    await mount(`<div data-material="${m}" class="scope" style="font-size:${size}px"><div id="round" class="scope" style="font-size:${size}px">${parts.replace(/ id="/g, ' id="r')}</div><div id="square" class="scope" style="font-size:${size}px;${SQUARE}">${parts}</div></div>`);
+    const $ = (id) => document.getElementById(id), H = $('h').getBoundingClientRect().height, what = `${m} at ${size}px`;
+    // radius 0: H / 6, the small button's own half height at most
+    const sm = $('s').getBoundingClientRect().height;
+    for (const [id, want] of [['b', H / 6], ['p', H / 6], ['s', Math.min(H / 2, sm / 2) / 3], ['c', H / 6], ['d', H / 6]]) {
+      const got = blendOf($(id));
+      eq([Array.isArray(got) && near(got[0], want), Array.isArray(got) && near(got[1], want), getComputedStyle($(id)).borderTopLeftRadius], [true, true, '0px'], `${what}: #${id} with no corner still blends, over ${want}px either side (${Array.isArray(got) ? got.join(', ') : got})`);
+    }
+    // a radius above 0: a third of the corner, the button's smaller than half its height
+    for (const [id, wantOf] of [['rb', (st, h) => Math.min(parseFloat(st.borderTopLeftRadius), h / 2) / 3], ['rp', (st, h) => Math.min(parseFloat(st.borderTopLeftRadius), h / 2) / 3], ['rc', (st) => parseFloat(st.borderTopLeftRadius) / 3], ['rd', (st) => parseFloat(st.borderTopLeftRadius) / 3]]) {
+      const el = $(id), st = getComputedStyle(el), got = blendOf(el), want = wantOf(st, el.getBoundingClientRect().height);
+      eq([Array.isArray(got) && near(got[0], want), Array.isArray(got) && near(got[1], want), parseFloat(st.borderTopLeftRadius) > 0], [true, true, true], `${what}: #${id} blends over a third of its corner, ${want}px (${Array.isArray(got) ? got.join(', ') : got})`);
+    }
+  }
+});
+
+// L-141: in a join each button's diagonal leaves a tick of the other tone, border by the aspect, at the end of its top or bottom strip where the corner is a joint. A button with a joint side lets
+// its rim layer run past that side by the button's private overrun, the corner of the other side fixed, so the diagonal leaves the box there; the outer corners keep their pivot.
+await test('materials: a joined button\'s rim runs past its joints, so the diagonal meets no strip there, and keeps the pivot of its outer corner; a button outside a join is drawn as before (L-141)', async () => {
+  if (!AREA) return;
+  const num = (v) => parseFloat(v);
+  for (const dir of ['ltr', 'rtl']) for (const size of [10, 14, 22]) {
+    await mount(`<div dir="${dir}" data-material="physical" class="scope" style="font-size:${size}px"><ui-join><ui-button id="a">One</ui-button><ui-button id="m">Two</ui-button><ui-button id="z" variant="primary">Three</ui-button></ui-join><ui-button id="o">Solo</ui-button><ui-join><ui-button id="x" size="sm">Sm</ui-button><ui-button id="y" size="sm">Sm</ui-button></ui-join></div>`);
+    const $ = (id) => document.getElementById(id), what = `${dir}, ${size}px`;
+    // the rim layer's box in the button's own coordinates, from its computed size and position (shares, in every engine)
+    const layer = (el) => {
+      const st = getComputedStyle(el), r = el.getBoundingClientRect(), [sw] = st.backgroundSize.split(' '), px = st.backgroundPositionX;
+      const w = sw.endsWith('%') ? r.width * num(sw) / 100 : num(sw), x0 = px.endsWith('%') ? (r.width - w) * num(px) / 100 : num(px);
+      return { w, x0, W: r.width, h: r.height, b: num(st.borderTopWidth), end: x0 + w };
+    };
+    // the diagonal of the layer: from (x0, h) at its bottom-left to (end, 0) at its top-right. Where it crosses the top strip's inner edge and the bottom strip's:
+    const topX = (L) => L.x0 + L.w * (1 - L.b / L.h), botX = (L) => L.x0 + L.w * (L.b / L.h);
+    // a joint on the right and on the left, as the join's direction puts them: the first drawn child's start is the physical left in ltr
+    const left = (el) => num(getComputedStyle(el).borderTopLeftRadius) === 0, right = (el) => num(getComputedStyle(el).borderTopRightRadius) === 0;
+    for (const id of ['a', 'm', 'z']) {
+      const el = $(id), L = layer(el), tag = `${what}: #${id}`;
+      if (right(el)) eq(topX(L) >= L.W - 0.001, true, `${tag} has a joint on its right, and its diagonal crosses the top strip at ${topX(L)}px, at or past the box's end ${L.W}px`);
+      else eq(Math.abs(L.end - L.W) < 0.001, true, `${tag} has a round corner on its right: its top-right pivot stays at the box's corner (${L.end} of ${L.W}px)`);
+      if (left(el)) eq(botX(L) <= 0.001, true, `${tag} has a joint on its left, and its diagonal crosses the bottom strip at ${botX(L)}px, at or before the box's start`);
+      else eq(Math.abs(L.x0) < 0.001, true, `${tag} has a round corner on its left: its bottom-left pivot stays at the box's corner (${L.x0}px)`);
+    }
+    // a button outside a join, and a small one in it, keep the layer as the box
+    eq([getComputedStyle($('o')).backgroundSize, getComputedStyle($('o')).backgroundPositionX], ['100% 100%', '50%'], `${what}: a button outside a join keeps its layer as its box`);
+    for (const id of ['x', 'y']) eq(getComputedStyle($(id)).backgroundSize.startsWith('auto'), true, `${what}: a small button in a join keeps its own size (${getComputedStyle($(id)).backgroundSize})`);
+  }
+});
