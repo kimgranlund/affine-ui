@@ -50,7 +50,8 @@ export const prototypes: Prototype[] = [
     id: 'densities',
     name: 'Densities',
     summary: 'A theme\'s margin inputs on the kit\'s button, from the border to twice Affine\'s, in a pill and a square at 10, 14 and 22px, with capitals and ends wider than the height beside them as what a theme cannot set today.',
-    status: 'trial',
+    status: 'promoted',
+    became: 'kit/components/button',
     date: '2026-12-02',
   },
 ];

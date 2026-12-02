@@ -4715,8 +4715,18 @@
         "prototypes/registry.ts"
       ],
       "after": [],
-      "state": "queued",
-      "asked": "2026-12-02T16:35:12Z"
+      "state": "done",
+      "asked": "2026-12-02T16:35:12Z",
+      "base": "7895511",
+      "started": "2026-12-02T16:35:19Z",
+      "before": [
+        "docs/decisions.md",
+        "prototypes/registry.ts",
+        ".env.example"
+      ],
+      "finished": "2026-12-02T16:39:42Z",
+      "checked": "static, site",
+      "commit": "cbd0380"
     }
   ]
 }
