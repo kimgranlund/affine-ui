@@ -1,5 +1,5 @@
 {
-  "next": 152,
+  "next": 154,
   "green": 56,
   "layers": [
     {
@@ -5032,6 +5032,41 @@
       "checked": "static",
       "commit": "674ba862",
       "green": "green-56"
+    },
+    {
+      "id": "L-152",
+      "slug": "the-review-of-l-148-to-l-151-the-tree-gr",
+      "title": "The review of L-148 to L-151: the tree grid caret's test reads where the caret is drawn",
+      "files": [
+        "kit/components/treegrid",
+        "kit/test/carets-line.test.js"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-02T20:57:07Z",
+      "base": "bb222aa0",
+      "started": "2026-12-02T20:57:07Z",
+      "before": [],
+      "finished": "2026-12-02T21:04:39Z",
+      "checked": "static, treegrid,carets-line, WebKit owed",
+      "webkitOwed": true,
+      "commit": "0fc33b33"
+    },
+    {
+      "id": "L-153",
+      "slug": "the-review-of-l-148-to-l-151-a-batch-tag",
+      "title": "The review of L-148 to L-151: a batch tags only a check that ended, printed its end line and lost no output",
+      "files": [
+        "scripts/check.mjs",
+        "scripts/stack.mjs",
+        "scripts/gate.mjs"
+      ],
+      "after": [],
+      "state": "active",
+      "asked": "2026-12-02T20:57:07Z",
+      "base": "bb222aa0",
+      "started": "2026-12-02T20:57:08Z",
+      "before": []
     }
   ],
   "greenCounts": {
