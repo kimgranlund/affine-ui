@@ -1,6 +1,6 @@
 {
   "next": 152,
-  "green": 55,
+  "green": 56,
   "layers": [
     {
       "id": "L-001",
@@ -5030,7 +5030,14 @@
       "before": [],
       "finished": "2026-12-02T20:21:06Z",
       "checked": "static",
-      "commit": "674ba862"
+      "commit": "674ba862",
+      "green": "green-56"
     }
-  ]
+  ],
+  "greenCounts": {
+    "total": 8230,
+    "chromium": 2589,
+    "firefox": 2588,
+    "webkit": 2587
+  }
 }
