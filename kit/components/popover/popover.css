@@ -18,7 +18,7 @@
     --_popover-cap: var(--popover-cap, var(--popup-cap, 28.5em));
     --_popover-shadow: var(--popover-shadow, var(--relief-floating-shadow, none));
     --_popover-filter: var(--popover-filter, var(--relief-floating-filter, none));
-    --_popover-rim: var(--popover-rim, linear-gradient(to bottom right, var(--relief-floating-lit) calc(50% - var(--relief-floating-blend) * var(--_popover-radius)), var(--relief-floating-shade) calc(50% + var(--relief-floating-blend) * var(--_popover-radius))) border-box border-area no-repeat,);
+    --_popover-rim: var(--popover-rim, linear-gradient(to bottom right, var(--relief-floating-lit) calc(50% - var(--relief-floating-blend) * calc(var(--_popover-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_popover-radius))))), var(--relief-floating-shade) calc(50% + var(--relief-floating-blend) * calc(var(--_popover-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_popover-radius)))))) border-box border-area no-repeat,);
   }
   /* Its fills, for what sits on it (D80): the dialog level's rung, over-2, and the rungs one up and one down. */
   ui-popover { --fill: var(--color-over-2); --fill-up: var(--color-over-2); --fill-down: var(--color-over-1); }

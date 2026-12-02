@@ -38,7 +38,7 @@ export default defineComponent({
   ],
   provides: [],
   consumes: [],
-  tokens: ["--border", "--margin", "--page-margin", "--popup-cap", "--popup-step", "--surface-padding", "--surface-radius", "--relief-floating-ground", "--relief-floating-edge", "--relief-floating-shadow", "--relief-floating-filter", "--relief-floating-lit", "--relief-floating-blend", "--relief-floating-shade"],
+  tokens: ["--control-height", "--border", "--margin", "--page-margin", "--popup-cap", "--popup-step", "--surface-padding", "--surface-radius", "--relief-floating-ground", "--relief-floating-edge", "--relief-floating-shadow", "--relief-floating-filter", "--relief-floating-lit", "--relief-floating-blend", "--relief-floating-shade"],
   colors: ["--color-edge", "--color-ink", "--color-over-2", "--color-over-1"],
   properties: [
     { name: "--popover-padding", default: "calc(var(--surface-padding, 1.5em) - var(--border, 1px))", note: "The border is inside the padding, as on a card." },
@@ -54,7 +54,7 @@ export default defineComponent({
     { name: "--popover-cap", default: "var(--popup-cap, 28.5em)", note: "The widest step; past it the content wraps." },
     { name: "--popover-shadow", default: "var(--relief-floating-shadow, none)", note: "Its shadow: the floating relief's under a material (Physical and the glass materials draw one), none under Flat." },
     { name: "--popover-filter", default: "var(--relief-floating-filter, none)", note: "Its backdrop filter: the floating relief's under a glass material, none otherwise." },
-    { name: "--popover-rim", default: "linear-gradient(to bottom right, var(--relief-floating-lit) calc(50% - var(--relief-floating-blend) * var(--_popover-radius)), var(--relief-floating-shade) calc(50% + var(--relief-floating-blend) * var(--_popover-radius))) border-box border-area no-repeat,", note: "The rim, a background layer with its comma, over the ground: its whole border painted as one layer under a lit material, lit along the top and left and shaded along the bottom and right (background-clip: border-area, D90); none under Flat and Outline. Where an engine has no border-area, the border's own two tones." },
+    { name: "--popover-rim", default: "linear-gradient(to bottom right, var(--relief-floating-lit) calc(50% - var(--relief-floating-blend) * calc(var(--_popover-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_popover-radius))))), var(--relief-floating-shade) calc(50% + var(--relief-floating-blend) * calc(var(--_popover-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_popover-radius)))))) border-box border-area no-repeat,", note: "The rim, a background layer with its comma, over the ground: its whole border painted as one layer under a lit material, lit along the top and left and shaded along the bottom and right (background-clip: border-area, D90); none under Flat and Outline. Where an engine has no border-area, the border's own two tones." },
   ],
   a11y: {
     role: "dialog (on the element, not modal); the trigger gets aria-expanded, aria-controls and aria-haspopup=\"dialog\"",

@@ -1,5 +1,5 @@
 {
-  "next": 145,
+  "next": 147,
   "green": 51,
   "layers": [
     {
@@ -4875,6 +4875,45 @@
       "finished": "2026-12-02T17:13:43Z",
       "checked": "static, materials,tokens,button,join,card,site",
       "commit": "e7ba013"
+    },
+    {
+      "id": "L-145",
+      "slug": "the-three-popup-rims-at-radius-0-popover",
+      "title": "The three popup rims at radius 0: popover, select, combobox",
+      "files": [
+        "kit/components/popover",
+        "kit/components/select",
+        "kit/components/combobox",
+        "kit/test/materials.test.js",
+        "docs/loops/stack/L-141-painted-rims-at-radius-0-and-the-ticks-a/result.md"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-02T17:13:53Z",
+      "base": "5d6c036",
+      "started": "2026-12-02T17:14:11Z",
+      "before": [],
+      "finished": "2026-12-02T17:20:23Z",
+      "checked": "static, materials,popover,select,combobox",
+      "commit": "d433ff0"
+    },
+    {
+      "id": "L-146",
+      "slug": "the-review-of-l-132-to-l-138-a-tracked-l",
+      "title": "The review of L-132 to L-138: a tracked label moves a lone icon",
+      "files": [
+        "kit/components/button",
+        "kit/test/button-theme-inputs.test.js",
+        "tokens/themes/editorial.theme.ts",
+        "docs/model.md",
+        "kit/CLAUDE.md"
+      ],
+      "after": [],
+      "state": "active",
+      "asked": "2026-12-02T17:13:54Z",
+      "base": "5d6c036",
+      "started": "2026-12-02T17:14:11Z",
+      "before": []
     }
   ]
 }

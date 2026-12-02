@@ -40,7 +40,7 @@
     --_combobox-shadow: var(--combobox-shadow, var(--relief-flush-shadow, none));
     --_combobox-list-shadow: var(--combobox-list-shadow, var(--relief-floating-shadow, none));
     --_combobox-list-filter: var(--combobox-list-filter, var(--relief-floating-filter, none));
-    --_combobox-list-rim: var(--combobox-list-rim, linear-gradient(to bottom right, var(--relief-floating-lit) calc(50% - var(--relief-floating-blend) * var(--_combobox-list-radius)), var(--relief-floating-shade) calc(50% + var(--relief-floating-blend) * var(--_combobox-list-radius))) border-box border-area no-repeat,);
+    --_combobox-list-rim: var(--combobox-list-rim, linear-gradient(to bottom right, var(--relief-floating-lit) calc(50% - var(--relief-floating-blend) * calc(var(--_combobox-list-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_combobox-list-radius))))), var(--relief-floating-shade) calc(50% + var(--relief-floating-blend) * calc(var(--_combobox-list-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_combobox-list-radius)))))) border-box border-area no-repeat,);
     --_combobox-multiple-padding-block: var(--combobox-multiple-padding-block, var(--inset, 0.375em));
     --_combobox-multiple-row-gap: var(--combobox-multiple-row-gap, var(--gutter, 0.4375em));
     --_combobox-multiple-text-min-width: var(--combobox-multiple-text-min-width, calc(2 * var(--control-height, 2.375em)));

@@ -39,7 +39,7 @@
     --_select-shadow: var(--select-shadow, var(--relief-flush-shadow, none));
     --_select-list-shadow: var(--select-list-shadow, var(--relief-floating-shadow, none));
     --_select-list-filter: var(--select-list-filter, var(--relief-floating-filter, none));
-    --_select-list-rim: var(--select-list-rim, linear-gradient(to bottom right, var(--relief-floating-lit) calc(50% - var(--relief-floating-blend) * var(--_select-list-radius)), var(--relief-floating-shade) calc(50% + var(--relief-floating-blend) * var(--_select-list-radius))) border-box border-area no-repeat,);
+    --_select-list-rim: var(--select-list-rim, linear-gradient(to bottom right, var(--relief-floating-lit) calc(50% - var(--relief-floating-blend) * calc(var(--_select-list-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_select-list-radius))))), var(--relief-floating-shade) calc(50% + var(--relief-floating-blend) * calc(var(--_select-list-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_select-list-radius)))))) border-box border-area no-repeat,);
   }
   ui-select {
     --row-radius: max(0px, calc(var(--_select-list-radius) - var(--_select-list-padding) - var(--_select-border-width)));

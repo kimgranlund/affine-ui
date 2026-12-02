@@ -172,6 +172,24 @@ await test('materials: a rim blends at radius 0 over H / 6 either side of its co
   }
 });
 
+// L-145: the three popups' rims blend at radius 0 as the others do (L-141): H / 6 either side; at a radius above 0 a third of it, as before.
+await test('materials: a popover, a select list and a combobox list blend their rim at radius 0 over H / 6 either side, and over a third of the radius above 0 (L-145)', async () => {
+  if (!AREA) return;
+  const blendOf = (el) => { const m = [...getComputedStyle(el).backgroundImage.matchAll(/calc\(50% ([-+]) ([\d.]+)px\)/g)]; return m.length === 2 ? [Number(m[0][2]), Number(m[1][2])] : getComputedStyle(el).backgroundImage; };
+  const near = (a, b) => Math.abs(a - b) < 0.01;
+  for (const size of [10, 14, 22]) for (const m of ['physical', 'frosted-glass', 'liquid-glass']) {
+    const set = (r) => `--popover-radius:${r};--select-list-radius:${r};--combobox-list-radius:${r}`;
+    const hosts = (p) => `<ui-popover id="${p}p"></ui-popover><ui-select id="${p}s" aria-label="s"><div data-part="list"><ui-option value="a">A</ui-option></div></ui-select><ui-combobox id="${p}c" aria-label="c"><div data-part="list"><ui-option value="a">A</ui-option></div></ui-combobox><i id="${p}h" style="display:block;height:var(--control-height)"></i>`;
+    await mount(`<div data-material="${m}" class="scope" style="font-size:${size}px"><div class="scope" style="font-size:${size}px;${set('0px')}">${hosts('z')}</div><div class="scope" style="font-size:${size}px;${set('12px')}">${hosts('r')}</div></div>`);
+    const $ = (id) => document.getElementById(id), H = $('zh').getBoundingClientRect().height, what = `${m} at ${size}px`;
+    const rim = (id) => id.endsWith('p') ? $(id) : $(id).querySelector('[data-part="list"]');
+    for (const [id, want] of [['zp', H / 6], ['zs', H / 6], ['zc', H / 6], ['rp', 4], ['rs', 4], ['rc', 4]]) {
+      const el = rim(id), got = blendOf(el);
+      eq([Array.isArray(got) && near(got[0], want), Array.isArray(got) && near(got[1], want)], [true, true], `${what}: #${id} blends over ${want}px either side (${Array.isArray(got) ? got.join(', ') : got})`);
+    }
+  }
+});
+
 // L-141: in a join each button's diagonal leaves a tick of the other tone, border by the aspect, at the end of its top or bottom strip where the corner is a joint. A button with a joint side lets
 // its rim layer run past that side by the button's private overrun, the corner of the other side fixed, so the diagonal leaves the box there; the outer corners keep their pivot.
 await test('materials: a joined button\'s rim runs past its joints, so the diagonal meets no strip there, and keeps the pivot of its outer corner; a button outside a join is drawn as before (L-141)', async () => {
