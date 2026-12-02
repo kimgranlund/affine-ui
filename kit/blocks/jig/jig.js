@@ -87,6 +87,8 @@ function jig(block, homes, again) {
     { group: "group", path: "/group/gap-factor", prop: "--group-gap-factor", label: "Gap ƒ", hint: "× height", min: 0, max: 2, step: 0.05 },
     { group: "surface", path: "/surface/card-factor", prop: "--surface-factor", label: "Card ƒ", hint: "× slot", min: 0, max: 3, step: 0.05 },
     { group: "surface", path: "/surface/dialog-factor", prop: "--dialog-factor", label: "Dialog ƒ", hint: "× height", min: 0, max: 3, step: 0.05 },
+    { group: "control", path: "/end/cell-share", prop: "--end-cell-share", label: "Button cell ƒ", hint: "× height · a button's icon end; steps of 0.5 keep it whole", min: 0, max: 2, step: 0.5 },
+    { group: "control", path: "/end/empty-share", prop: "--end-empty-share", label: "Button end ƒ", hint: "× height · a button's empty end; steps of 0.5 keep it whole", min: 0, max: 2, step: 0.5 },
     { group: "radius", path: "/surface/radius-factor", prop: "--surface-radius-factor", label: "Card corner ƒ", hint: "× height · 0.5 is H ÷ 2; share × H must be whole", min: 0, max: 1, step: 0.5 },
     { group: "radius", path: "/surface/corner-factor", prop: "--corner-factor", label: "Corner step", hint: "× margin · a dialog's corner over a card's", min: 0, max: 3, step: 0.25 },
     { group: "outer", path: "/region/padding-factor", prop: "--region-factor", label: "Region ƒ", hint: "× slot", min: 0, max: 3, step: 0.25 },

@@ -4634,7 +4634,7 @@
       ],
       "finished": "2026-12-02T15:50:56Z",
       "checked": "static, button,tokens,site,button-theme-inputs,block-jig",
-      "commit": "cf80975"
+      "commit": "e180d87"
     },
     {
       "id": "L-136",
@@ -4658,7 +4658,7 @@
         "kit/blocks/jig/jig.js"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-02T15:46:53Z",
       "base": "ed704d2",
       "started": "2026-12-02T15:46:53Z",
@@ -4677,7 +4677,10 @@
         "tokens/type/type.manifest.ts",
         ".env.example",
         "kit/test/button-theme-inputs.test.js"
-      ]
+      ],
+      "finished": "2026-12-02T15:50:56Z",
+      "checked": "static, button,tokens,site,button-theme-inputs,block-jig",
+      "commit": "ad383a4"
     }
   ]
 }
