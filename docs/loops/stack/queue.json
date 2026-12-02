@@ -1,5 +1,5 @@
 {
-  "next": 133,
+  "next": 134,
   "green": 48,
   "layers": [
     {
@@ -4559,6 +4559,28 @@
       "checked": "static, tokens,theme-corners,site",
       "commit": "8039ddf",
       "green": "green-48"
+    },
+    {
+      "id": "L-133",
+      "slug": "version-0-37-0-and-its-news",
+      "title": "Version 0.37.0 and its news",
+      "files": [
+        "package.json",
+        "package-lock.json",
+        "site/news.mjs",
+        "docs/decisions.md"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-02T06:28:51Z",
+      "base": "970ee53",
+      "started": "2026-12-02T06:28:51Z",
+      "before": [
+        ".env.example"
+      ],
+      "finished": "2026-12-02T06:36:59Z",
+      "checked": "static, site",
+      "commit": "3962701"
     }
   ]
 }
