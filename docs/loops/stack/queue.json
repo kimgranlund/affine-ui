@@ -1,5 +1,5 @@
 {
-  "next": 151,
+  "next": 152,
   "green": 55,
   "layers": [
     {
@@ -5011,6 +5011,26 @@
       "checked": "static, button-theme-inputs,pattern-tag,pattern-count",
       "commit": "ad0ea518",
       "green": "green-55"
+    },
+    {
+      "id": "L-151",
+      "slug": "the-batch-refuses-fewer-passing-lines-th",
+      "title": "The batch refuses fewer passing lines than the last green, and keeps its output",
+      "files": [
+        "scripts/gate.mjs",
+        "scripts/stack.mjs",
+        "scripts/check.mjs",
+        "scripts/CLAUDE.md"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-02T20:14:29Z",
+      "base": "b2f7c5a4",
+      "started": "2026-12-02T20:14:29Z",
+      "before": [],
+      "finished": "2026-12-02T20:21:06Z",
+      "checked": "static",
+      "commit": "674ba862"
     }
   ]
 }

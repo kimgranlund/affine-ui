@@ -29,3 +29,11 @@ export const ranProblems = (given, ran) => {
   if (twice.length) out.push(`run twice: ${twice.join(', ')}`);
   return out;
 };
+/** The pass lines of a check's output: in all (`total`) and per engine, a line that starts `pass  <engine>:`. */
+export const passCounts = (out) => {
+  const c = { total: 0, chromium: 0, firefox: 0, webkit: 0 };
+  for (const l of String(out).split('\n')) { if (!/^pass\b/.test(l)) continue; c.total++; const m = /^pass\s+(chromium|firefox|webkit):/.exec(l); if (m) c[m[1]]++; }
+  return c;
+};
+/** Where `now` has fewer pass lines than `last` (the last green batch's counts; a key it lacks is not compared): one phrase each, none when nothing dropped. */
+export const fewerThan = (now, last) => Object.keys(now).filter((k) => Number.isFinite(last?.[k]) && now[k] < last[k]).map((k) => `${k} ${now[k]} where the last green had ${last[k]}`);

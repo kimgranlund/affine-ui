@@ -19,7 +19,7 @@ import { groupCss, elevationCasts, withGenerated } from './lib.mjs';
 import { THEMES, THEME_ERRORS, loadThemes, themeCss, themeFromChangeSet, themeSource, themeSelector, themeAttributes } from './lib.mjs'; // the themes (L-063) // the elevation group's generated casts (L-061)
 import { build, buildDiffers, GENERATED, pageHash, keepPages, ICONS_REGISTERED } from './lib.mjs'; // the generated files, not in git (D63)
 import { parse as parseMarkup, tree as markupTree, validate, report as markupReport, layoutOnly, RULES, ADVICE_RULES, BUILT_IN } from './validate.mjs';
-import { OWED, OWED_FLAG, owedLine, skipLine, skipsIn, endText, ranProblems } from './gate.mjs'; // what this check's output means to stack.mjs
+import { OWED, OWED_FLAG, owedLine, skipLine, skipsIn, endText, ranProblems, passCounts, fewerThan } from './gate.mjs'; // what this check's output means to stack.mjs
 import { countRenames, QUERIES } from './rename-counts.mjs';
 import { registerIds, derive as deriveBoard, behind as boardBehind, snapshotOf as boardSnapshot, diskFs as boardFs, readSnapshot as boardSynced, SYNCED as BOARD_SYNCED } from './board.mjs'; // the run board's rows and the register's ids
 import { preupgradeStatic, preupgradeBrowser } from './preupgrade-check.mjs'; // boxes before the scripts arrive (kit/test/preupgrade.js)
@@ -1731,6 +1731,12 @@ for (const c of list) {
   said('ran: one skipped', ranProblems(['a', 'b'], ['a']), ['given and not run: b']);
   said('ran: one more, one twice', ranProblems(['a'], ['a', 'a', 'b']), ['run and not given: b', 'run twice: a']);
   said('ran: the page says nothing', ranProblems(['a'], undefined).length, 1);
+  said('passes: counted in all and per engine', passCounts('pass  a\npass  chromium: b\npass  webkit: c\nFAIL  firefox: d\n  pass in a detail'), { total: 3, chromium: 1, firefox: 0, webkit: 1 });
+  said('fewer: none', fewerThan({ total: 3, chromium: 1 }, { total: 3, chromium: 1 }), []);
+  said('fewer: more is not fewer', fewerThan({ total: 4, chromium: 2 }, { total: 3, chromium: 1 }), []);
+  said('fewer: one engine, the total kept', fewerThan({ total: 3, chromium: 0, firefox: 2 }, { total: 3, chromium: 1, firefox: 1 }), ['chromium 0 where the last green had 1']);
+  said('fewer: a key the last green lacks is not compared', fewerThan({ total: 2, webkit: 0 }, { total: 2 }), []);
+  said('fewer: no last green', fewerThan({ total: 1 }, null), []);
   // One wording, in gate.mjs: neither reader nor printer holds the mark or the flag as text of its own, comments aside.
   for (const f of ['scripts/check.mjs', 'scripts/stack.mjs']) { const code = (await esb?.transform(await read(f), { loader: 'js', legalComments: 'none' }))?.code ?? ''; if (!code || code.includes(OWED) || code.includes(`'${OWED_FLAG}'`) || code.includes(`"${OWED_FLAG}"`)) bad.push(`${f} holds ${code ? `"${OWED}" or "${OWED_FLAG}" itself` : 'nothing'}: import it from scripts/gate.mjs`); }
   const repo = await realpath(await mkdtemp(join(tmpdir(), 'affine-gate-'))), out = join(repo, '..', `${repo.split('/').at(-1)}-out.json`), bin = `${repo}-bin`;
@@ -1741,7 +1747,7 @@ for (const c of list) {
     const realGit = spawnSync('/bin/sh', ['-c', 'command -v git'], { encoding: 'utf8' }).stdout.trim();
     await put(join(repo, 'scripts/check.mjs'), `import { readFileSync } from 'node:fs'; const o = JSON.parse(readFileSync(process.env.GATE_OUT, 'utf8')); if (process.argv.includes('--names-only') || process.argv.includes('--static')) process.exit(0); console.log(o.out); process.exit(0);\n`);
     await put(join(repo, 'a/x'), '1\n');
-    const layers = (state) => JSON.stringify({ next: 2, green: 0, layers: [{ id: 'L-001', slug: 'a', title: 'A', files: ['a'], after: [], state, before: [] }] });
+    const layers = (state) => JSON.stringify({ next: 2, green: 0, greenCounts: { total: 2, chromium: 1, firefox: 0, webkit: 0 }, layers: [{ id: 'L-001', slug: 'a', title: 'A', files: ['a'], after: [], state, before: [] }] });
     await put(join(repo, 'docs/loops/stack/queue.json'), layers('active')); await put(join(repo, 'docs/loops/stack/L-001-a/log.md'), '| When | What |\n');
     await put(`${bin}/npm`, '#!/bin/sh\n[ "$2" = check ] && exec node scripts/check.mjs\nexit 0\n', 0o755);
     await put(`${bin}/noadd/git`, `#!/bin/sh\n[ "$1" = add ] && { echo "add refused" >&2; exit 1; }\nexec ${realGit} "$@"\n`, 0o755);
@@ -1773,9 +1779,18 @@ for (const c of list) {
     if (batch.exit !== 1 || !/did not run/.test(batch.text)) bad.push(`batch, an engine not installed: exit ${batch.exit}, ${batch.text.slice(0, 160)}`);
     const owedBatch = await stack(['batch'], owedLine());
     if (owedBatch.exit !== 1 || !/did not run/.test(owedBatch.text)) bad.push(`batch, WebKit owed: exit ${owedBatch.exit}, ${owedBatch.text.slice(0, 160)}`);
+    // Fewer pass lines than the last green (the queue's greenCounts: 2 in all, 1 in Chromium) is refused with no FAIL, the whole output kept; --fewer with a reason lets it on (to the kept pages, which this repo has none of).
+    for (const [what, text] of [['fewer in all', 'pass  a'], ['fewer in one engine, the total kept', 'pass  a\npass  b']]) {
+      const r = await stack(['batch'], text);
+      if (r.exit !== 1 || !/fewer lines passed/.test(r.text) || !/\.green\/check-/.test(r.text)) bad.push(`batch, ${what}: exit ${r.exit}, ${r.text.slice(0, 200)}`);
+    }
+    for (const [what, args, text] of [['as many as the last green', ['batch'], 'pass  a\npass  chromium: b'], ['fewer, with --fewer and a reason', ['batch', '--fewer', 'a test file removed'], 'pass  a']]) {
+      const r = await stack(args, text);
+      if (/fewer lines passed/.test(r.text)) bad.push(`batch, ${what}: refused for fewer lines: ${r.text.slice(0, 200)}`);
+    }
   } catch (error) { bad.push(`the throwaway repo: ${line1(error)}`); }
   finally { for (const p of [repo, out, bin]) rmSync(p, { recursive: true, force: true }); }
-  check(!bad.length, 'the gate: `done`, `test` and `batch` refuse a check in which an engine did not run, but WebKit owed on a locked screen (never `batch`); a failed git add commits nothing; the last line names an engine that did not run; a test page ran what it was given (fixtures, run in a throwaway repo)', bad.slice(0, 8).join(' | '));
+  check(!bad.length, 'the gate: `done`, `test` and `batch` refuse a check in which an engine did not run, but WebKit owed on a locked screen (never `batch`); `batch` refuses fewer pass lines than the last green, in all or in one engine, unless --fewer gives a reason, and keeps its whole output; a failed git add commits nothing; the last line names an engine that did not run; a test page ran what it was given (fixtures, run in a throwaway repo)', bad.slice(0, 8).join(' | '));
 }
 // kit/test/suite.js runs the files it lists, in its order; a test file on disk it does not list runs nowhere. Its FILES are read by running the module itself (bundled by esbuild with
 // harness.js stubbed and no test file in reach, under ?only= so it imports none), not by matching its text; both ways are compared.
