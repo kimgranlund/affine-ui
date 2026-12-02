@@ -8,6 +8,8 @@
   --display-offset: -10px;  /* display = tier * (2 * S + this): the one role a tier multiplies */
   --type-step: 2px;  /* sm is the whole scale at text this much smaller, lg at text this much larger */
   --role-gap: 2px;  /* from title up, a role is never closer than this to the role below (display: twice this) */
+  --label-case: none;  /* none or uppercase: the case of a button's label (L-135); read by the button only */
+  --label-tracking: 0em;  /* the letter spacing of a button's label, in em of its own text (L-135); read by the button only */
   --text-floor: 9px;  /* no text is set smaller than this */
 }
 

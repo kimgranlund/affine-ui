@@ -19,10 +19,11 @@ const SHAPES = {
   square: { '--radius-slope': '0', '--radius-offset': '0px' },  // as Square and Dense
   affine: {},
 };
-// Beyond a theme: ends wider than the height implies. Not a theme input today (D85, D86): a page sets the button's own properties.
-const WIDE = { '--button-end-width': 'calc(var(--control-height) - var(--border))', '--button-cell-width': 'calc(1.5 * var(--control-height) - 2 * var(--border))' };
+// Ends wider than the height implies, and capitals: theme inputs since L-135, set on the scope as a theme file would (shares of H in steps of 0.5; the label's case and tracking).
+const WIDE = { '--end-empty-share': '1', '--end-cell-share': '1.5' };
+const CAPS = { '--label-case': 'uppercase', '--label-tracking': '0.16em' };
 
-const state = { shape: 'pill', wide: false };
+const state = { shape: 'pill', wide: false, caps: false };
 const style = (o) => Object.entries(o).map(([k, v]) => `${k}: ${v}`).join('; ');
 const host = document.getElementById('densities');
 
@@ -32,7 +33,7 @@ function draw() {
       <h2>${d.name}</h2>
       <p class="why">${d.why.replace(/(--[a-z-]+: [^ .]+)/g, '<code>$1</code>')}</p>
       <div class="stand">${SIZES.map((F) => `
-        <div class="cell"><div class="scope" data-f="${F}" style="font-size: ${F}px; ${style({ ...d.inputs, ...SHAPES[state.shape], ...(state.wide ? WIDE : {}) })}">
+        <div class="cell"><div class="scope" data-f="${F}" style="font-size: ${F}px; ${style({ ...d.inputs, ...SHAPES[state.shape], ...(state.wide ? WIDE : {}), ...(state.caps ? CAPS : {}) })}">
           <ui-button data-m="icon"><ui-icon name="dot"></ui-icon>Label<ui-icon name="caret-down" size="sm"></ui-icon></ui-button>
           <ui-button data-m="bare">Label</ui-button>
         </div></div>`).join('')}
@@ -67,7 +68,7 @@ const group = (sel, on) => document.querySelectorAll(sel).forEach((b) => b.addEv
   on(b.dataset.v);
 }));
 group('[data-g="shape"]', (v) => { state.shape = v; draw(); });
-group('[data-g="label"]', (v) => { document.body.classList.toggle('caps', v === 'caps'); requestAnimationFrame(measure); });
+group('[data-g="label"]', (v) => { state.caps = v === 'caps'; draw(); });
 group('[data-g="ends"]', (v) => { state.wide = v === 'wide'; draw(); });
 group('[data-g="scheme"]', (v) => { document.documentElement.style.colorScheme = v; });
 document.getElementById('outline').addEventListener('click', (e) => {

@@ -1,5 +1,5 @@
 {
-  "next": 135,
+  "next": 138,
   "green": 49,
   "layers": [
     {
@@ -4607,6 +4607,77 @@
       "finished": "2026-12-02T15:10:00Z",
       "checked": "static, site",
       "commit": "cc9abdc"
+    },
+    {
+      "id": "L-135",
+      "slug": "two-theme-inputs-a-button-s-end-shares-a",
+      "title": "Two theme inputs: a button's end shares and its label's case and tracking",
+      "files": [
+        "tokens/control",
+        "tokens/type",
+        "tokens/manifest.ts",
+        "kit/components/button",
+        "kit/test",
+        "scripts/check.mjs",
+        "scripts/token-schema.mjs",
+        "prototypes/densities",
+        "jig",
+        "docs/vocabulary.json"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-02T15:28:23Z",
+      "base": "ed704d2",
+      "started": "2026-12-02T15:28:24Z",
+      "before": [
+        ".env.example"
+      ],
+      "finished": "2026-12-02T15:50:56Z",
+      "checked": "static, button,tokens,site,button-theme-inputs,block-jig",
+      "commit": "cf80975"
+    },
+    {
+      "id": "L-136",
+      "slug": "the-jig-s-dials-for-the-end-shares",
+      "title": "The jig's dials for the end shares",
+      "files": [
+        "kit/blocks/jig/jig.js"
+      ],
+      "after": [
+        "L-135"
+      ],
+      "state": "dropped",
+      "asked": "2026-12-02T15:46:47Z",
+      "note": "added with --after by mistake; re-added as L-137"
+    },
+    {
+      "id": "L-137",
+      "slug": "the-jig-s-dials-for-the-end-shares",
+      "title": "The jig's dials for the end shares",
+      "files": [
+        "kit/blocks/jig/jig.js"
+      ],
+      "after": [],
+      "state": "active",
+      "asked": "2026-12-02T15:46:53Z",
+      "base": "ed704d2",
+      "started": "2026-12-02T15:46:53Z",
+      "before": [
+        "kit/blocks/jig/jig.js",
+        "kit/components/button/button.css",
+        "kit/components/button/button.manifest.ts",
+        "kit/test/suite.js",
+        "prototypes/densities/densities.css",
+        "prototypes/densities/index.html",
+        "prototypes/densities/page.js",
+        "scripts/check.mjs",
+        "tokens/control/control.css",
+        "tokens/control/control.manifest.ts",
+        "tokens/type/type.css",
+        "tokens/type/type.manifest.ts",
+        ".env.example",
+        "kit/test/button-theme-inputs.test.js"
+      ]
     }
   ]
 }

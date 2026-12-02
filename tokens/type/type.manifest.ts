@@ -14,6 +14,8 @@ export default defineTokens({
     { name: "--display-offset", default: "-10px", note: "display = tier * (2 * S + this): the one role a tier multiplies" },
     { name: "--type-step", default: "2px", note: "sm is the whole scale at text this much smaller, lg at text this much larger" },
     { name: "--role-gap", default: "2px", note: "from title up, a role is never closer than this to the role below (display: twice this)" },
+    { name: "--label-case", default: "none", note: "none or uppercase: the case of a button's label; a theme may set it (L-135). Read by the button only" },
+    { name: "--label-tracking", default: "0em", note: "the letter spacing of a button's label, in em of its own text, so it scales with the text; a theme may set it (L-135). Read by the button only" },
     { name: "--text-floor", default: "9px", note: "no text is set smaller than this" },
   ],
   derived: [
@@ -59,6 +61,9 @@ export default defineTokens({
     { id: "implementation", name: "Component properties", what: "A component's own text properties (D25), whose defaults read a size here: a field's label size defaults to `var(--text-label, …)`. Described here only; each is in its component's manifest.", setBy: ["kit", "page"], readBy: ["components"] },
   ],
   guidance: [
+    { tokens: ["--label-case", "--label-tracking"], layer: "primitive", kind: "input", scales: "none",
+      what: "The case and the tracking of a button's label: none or uppercase, and a letter spacing in em: inputs, none and 0em by default.",
+      use: "Set in a theme or on a scope for capitals and a tracked label; the button reads them (its own `--button-text-transform` and `--button-letter-spacing` win) and indents a tracked label by its spacing so it stays centred. No other component reads them." },
     { tokens: ["--title-step", "--label-step", "--subheading-offset", "--heading-offset", "--display-offset", "--type-step", "--role-gap", "--text-floor"], layer: "primitive", kind: "input", scales: "fixed",
       what: "The steps and offsets that place each role on the scale; each is an input with its reason in its note.",
       use: "Change one only to retune the whole scale, in `type.css` and this manifest together. Nothing outside this group reads them.",

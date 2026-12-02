@@ -18,8 +18,8 @@
   /* tokens */
   ui-button {
     --_button-height: var(--button-height, var(--control-height, 2.375em));
-    --_button-cell-width: var(--button-cell-width, calc(var(--_button-height) - 2 * var(--_button-border-width)));
-    --_button-end-width: var(--button-end-width, calc(var(--_button-height) / 2 - var(--_button-border-width)));
+    --_button-cell-width: var(--button-cell-width, calc(var(--end-cell-share, 1) * var(--_button-height) - 2 * var(--_button-border-width)));
+    --_button-end-width: var(--button-end-width, calc(var(--end-empty-share, 0.5) * var(--_button-height) - var(--_button-border-width)));
     --_button-radius: var(--button-radius, var(--control-radius, 0.625em));
     --_button-corner-shape: var(--button-corner-shape, var(--corner-style, round));
     --_button-border-width: var(--button-border-width, var(--border, 1px));
@@ -49,13 +49,14 @@
     --_button-quiet-hover-bg: var(--button-quiet-hover-bg, var(--color-hover, gainsboro));
     --_button-quiet-press-bg: var(--button-quiet-press-bg, var(--color-press, silver));
     --_button-sm-height: var(--button-sm-height, var(--nested-height, calc(24em / 14)));
-    --_button-sm-cell-width: var(--button-sm-cell-width, calc(var(--_button-sm-height) - 2 * var(--_button-border-width)));
-    --_button-sm-end-width: var(--button-sm-end-width, calc(var(--_button-sm-height) / 2 - var(--_button-border-width)));
+    --_button-sm-cell-width: var(--button-sm-cell-width, calc(var(--end-cell-share, 1) * var(--_button-sm-height) - 2 * var(--_button-border-width)));
+    --_button-sm-end-width: var(--button-sm-end-width, calc(var(--end-empty-share, 0.5) * var(--_button-sm-height) - var(--_button-border-width)));
     --_button-sm-radius: var(--button-sm-radius, var(--nested-radius, calc(3em / 14)));
     --_button-sm-icon-glyph-size: var(--button-sm-icon-glyph-size, var(--text-label, 1em));
     --_button-font-weight: var(--button-font-weight, 500);
     --_button-line-height: var(--button-line-height, 1);
-    --_button-letter-spacing: var(--button-letter-spacing, 0px);
+    --_button-letter-spacing: var(--button-letter-spacing, var(--label-tracking, 0em));
+    --_button-text-transform: var(--button-text-transform, var(--label-case, none));
     --_button-focus-offset: var(--button-focus-offset, 0px);
     --_button-disabled-opacity: var(--button-disabled-opacity, 0.45);
     --_button-shadow: var(--button-shadow, var(--relief-lifted-shadow, none));
@@ -70,7 +71,7 @@
     border: var(--_button-border-width) solid; border-color: var(--_button-border-color);
     border-radius: var(--radius-start, var(--_button-radius)) var(--radius-end, var(--_button-radius)) var(--radius-end, var(--_button-radius)) var(--radius-start, var(--_button-radius)); corner-shape: var(--_button-corner-shape);
     background: var(--_button-rim,) var(--_button-bg); color: var(--_button-fg); font-weight: var(--_button-font-weight); line-height: var(--_button-line-height); white-space: nowrap;
-    letter-spacing: var(--_button-letter-spacing); text-indent: var(--_button-letter-spacing); cursor: pointer;
+    text-transform: var(--_button-text-transform); letter-spacing: var(--_button-letter-spacing); text-indent: var(--_button-letter-spacing); cursor: pointer;
     -webkit-user-select: none; user-select: none; flex-shrink: 0; box-shadow: var(--_button-shadow); backdrop-filter: var(--_button-filter); }
   /* The rim (D90): under a lit material the border is clear and the rim is a background layer of its own, clipped to the border's area, over the ground; with none (Flat, Outline) its private
      name is unset and the ground is the one layer. So a state sets background-color alone: a shorthand without the rim would wipe it. A quiet button has none. */

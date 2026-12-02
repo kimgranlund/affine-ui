@@ -13,6 +13,8 @@
   --row-gap-factor: 2;  /* x M: the gap between controls that sit side by side */
   --row-gap-floor: 4px;  /* side-by-side controls never sit closer than this */
   --icon-md-blend: 0.5;
+  --end-cell-share: 1;  /* x H: the width of a button's end that holds an icon or a chevron, less two borders (a cell, D85); a multiple of 0.5, since H is always even (L-135) */
+  --end-empty-share: 0.5;  /* x H: the width of a button's empty end, less one border; a multiple of 0.5, since H is always even (L-135) */
 }
 
 :root, .scope, ui-tier {
@@ -27,4 +29,6 @@
   --icon-md: calc(var(--F) + var(--icon-md-blend) * (var(--slot) - var(--F)));
   --icon-lg: var(--slot);
   --text-edge: calc(2 * var(--margin));  /* outer edge to text, where no icon box sits */
+  --end-cell: calc(var(--end-cell-share) * var(--control-height));  /* a button's icon end, a share of H, before its borders */
+  --end-empty: calc(var(--end-empty-share) * var(--control-height));  /* a button's empty end, a share of H, before its border */
 }
