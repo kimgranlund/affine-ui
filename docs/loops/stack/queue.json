@@ -4806,7 +4806,7 @@
       ],
       "finished": "2026-12-02T17:13:43Z",
       "checked": "static, materials,tokens,button,join,card,site",
-      "commit": "108a288"
+      "commit": "18bd149"
     },
     {
       "id": "L-143",
@@ -4835,7 +4835,7 @@
         "prototypes/registry.ts"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-02T17:03:07Z",
       "base": "4b32a34",
       "started": "2026-12-02T17:03:07Z",
@@ -4871,7 +4871,10 @@
         "kit/test/materials.test.js",
         "scripts/check.mjs",
         "scripts/site-check.mjs"
-      ]
+      ],
+      "finished": "2026-12-02T17:13:43Z",
+      "checked": "static, materials,tokens,button,join,card,site",
+      "commit": "e7ba013"
     }
   ]
 }

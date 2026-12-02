@@ -1030,7 +1030,7 @@
         "level"
       ],
       "definition": "How far out from a control a box sits, which sets its padding, its gaps and its corner, and which rung of the surface ladder it paints: part, control, field, group, surface, dialog, region, page.",
-      "scopeNote": "The levels token group spaces them and ties each to a rung and an edge role (`containers`); the radius group gives a control the control radius, a surface a share of H and a dialog that share and a margin (D89, D92), and a list's rows its corner less its padding (L-108); a block's or shell's `level` says which one it is. Surface and dialog are two levels (S and H). Not `aria-level`, and never a shadow's height (that is an elevation).",
+      "scopeNote": "The levels token group spaces them and ties each to a rung and an edge role (`containers`); the radius group gives a control the control radius, a surface a share of H and a dialog that share and a margin (D89, D92), and a list gives its rows its own corner less its padding and border (`--row-radius`, L-108); a block's or shell's `level` says which one it is. Surface and dialog are two levels (S and H). Not `aria-level`, and never a shadow's height (that is an elevation).",
       "related": [
         "aria-level",
         "surface-rung",
