@@ -463,10 +463,8 @@ function jig(block, homes, themes, again) {
     { id: "R2", text: "Icon sizes ascend and icon-lg is the slot", fails: function (v, d) { return (d["--icon-sm"] > d["--icon-md"] || d["--icon-md"] > d["--icon-lg"] || d["--icon-lg"] !== d["--slot"]) && "icons are " + d["--icon-sm"] + ", " + d["--icon-md"] + ", " + d["--icon-lg"] + " with a slot of " + d["--slot"]; } },
     { id: "R3", text: "The slot is never smaller than the text, from 10px to 22px", fails: function (v) {
         var L = lines(v), bad = [LO, HI].filter(function (n) { return val(L.S, n) < n - 1e-9; });
-        return bad.length && "at " + bad[0] + "px text the slot is " + round(val(L.S, bad[0])); } },
-    { id: "R4", text: "The scale starts at 10px: the padding there is zero or more", fails: function (v) {
-        var reach = Math.max(val(lines(v).M, LO), v["/border-width"]);   /* the token floors the margin at the border (--margin) */
-        return reach < v["/border-width"] - 1e-9 && "at 10px text the margin would be " + round(reach) + ", less than the border of " + v["/border-width"]; } }
+        return bad.length && "at " + bad[0] + "px text the slot is " + round(val(L.S, bad[0])); } }
+    /* No rule on the margin at 10px: the token floors it at the border (--margin), so it is never under zero (D102). */
   ];
   var PROPOSED = [
     { id: "P1", text: "The radius line stays at or under a pill, from 10px to 22px", fails: function (v) {

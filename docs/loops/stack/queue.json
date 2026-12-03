@@ -1,5 +1,5 @@
 {
-  "next": 168,
+  "next": 169,
   "green": 62,
   "layers": [
     {
@@ -5346,6 +5346,24 @@
       "finished": "2026-12-03T16:54:27Z",
       "checked": "static",
       "commit": "990cf4ae"
+    },
+    {
+      "id": "L-168",
+      "slug": "the-jig-s-rule-r4-is-dropped-d102",
+      "title": "The jig's rule R4 is dropped (D102)",
+      "files": [
+        "kit/blocks/jig/jig.js",
+        "docs/loops/stack"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-03T19:29:56Z",
+      "base": "59627fcf",
+      "started": "2026-12-03T19:30:00Z",
+      "before": [],
+      "finished": "2026-12-03T19:31:22Z",
+      "checked": "static, block-jig",
+      "commit": "2a7e2368"
     }
   ],
   "greenCounts": {
