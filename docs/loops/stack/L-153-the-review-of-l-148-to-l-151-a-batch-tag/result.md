@@ -9,6 +9,6 @@ Built: a batch tags only a check that ended, printed its end line and lost no ou
 Fixtures (gate section): no end line refused; a check killed by SIGKILL after its lines refused; fewer in all and in one engine refused (no tag); as many as the last green tagged, check.log kept with its lines and end line, counts stored; `--fewer` tagged with counts 1; `exitDrained` delivers a megabyte and its end line to a slow reader.
 
 Mutations, each red on a named line, then restored: drop `greenCounts`, drop the end-line test, `status ||` for `!== 0`, drop the check.log copy, drop the fewer refusal.
-Not proven: the drain fixture. On this machine a bare `process.exit` after the writes lost nothing in a child with a piped stdout (dropping the drain stayed green), so the fixture holds `exitDrained`'s contract and cannot fail without it. The reviewer's loss came under load with a `spawnSync` reader; no deterministic model found.
+Not proven: the drain fixture. On this machine a bare `process.exit` after the writes lost nothing in a child with a piped stdout (dropping the drain stayed green). Corrected by the review of L-152 to L-156: with the drain taken out of `exitDrained` the static check ends at exit 13 on the fixture's unsettled await (`check.mjs`, the drain fixture), with no FAIL line; no line holds that `check.mjs` ends through `exitDrained`. The reviewer's loss came under load with a `spawnSync` reader; no deterministic model found.
 
 Picks: the end line is the last non-blank line; `.green/check-<hash>.log` still names the kept log on a refusal.
