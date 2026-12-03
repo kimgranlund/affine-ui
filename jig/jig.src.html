@@ -230,7 +230,7 @@ pre.json { margin: var(--field-gap) 0 0; padding: var(--inset) var(--text-pad); 
 .host { position: relative; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
 /* The row's line is its last pixel, drawn as a ground under the tabs, so the current tab's 2px underline covers it with no overlap. */
 .tabs { display: flex; flex-wrap: wrap; gap: 4px; background: linear-gradient(var(--color-line), var(--color-line)) no-repeat left bottom / 100% 1px; font-size: 16px; }
-.tabs ui-button { --button-radius: 0; --button-fg: var(--color-muted); border-bottom: 2px solid transparent; }
+.tabs ui-button { --button-text-transform: none; --button-letter-spacing: 0em; --button-radius: 0; --button-fg: var(--color-muted); border-bottom: 2px solid transparent; }
 .tabs ui-button[aria-selected="true"] { --button-fg: var(--color-ink); border-bottom-color: var(--color-accent); }
 .panel { display: flex; flex-direction: column; gap: 30px; min-width: 0; }
 /* An inactive panel stays laid out, off screen, so the checks can still measure what is in it. */
@@ -289,6 +289,8 @@ td.num { font: 0.84rem var(--mono); font-variant-numeric: tabular-nums; }
 tbody tr { cursor: pointer; }
 
 
+/* The four end buttons are about 220px wide: where the panel is narrower than a label column and them, the group takes the row under its label (D101's review, L-167). */
+@media (max-width: 420px) { .ctx .wide.ends { grid-column: 1 / -1; } }
 @media (max-width: 900px) {
   html, body { height: auto; }
   body { display: block; }
@@ -313,11 +315,11 @@ tbody tr { cursor: pointer; }
     <div class="ctx">
       <label for="c-f">Font size</label><ui-slider id="c-f" min="10" max="24" step="1" value="14" aria-label="Font size"></ui-slider><output id="o-f" for="c-f"></output>
       <span class="cl" id="cl-lead">Leading</span>
-      <span class="wide" role="group" aria-labelledby="cl-lead" id="c-lead">
+      <span class="wide ends" role="group" aria-labelledby="cl-lead" id="c-lead">
         <ui-button data-v="sm" title="icon-sm">sm</ui-button><ui-button data-v="md" title="icon-md">md</ui-button><ui-button data-v="lg" title="icon-lg">lg</ui-button>
       </span>
       <span class="cl" id="cl-trail">Trailing</span>
-      <span class="wide" role="group" aria-labelledby="cl-trail" id="c-trail">
+      <span class="wide ends" role="group" aria-labelledby="cl-trail" id="c-trail">
         <ui-button data-v="sm" title="icon-sm">sm</ui-button><ui-button data-v="md" title="icon-md">md</ui-button><ui-button data-v="lg" title="icon-lg">lg</ui-button>
       </span>
       <span class="cl" id="cl-bands">Bands</span>

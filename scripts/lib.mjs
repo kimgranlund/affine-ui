@@ -241,21 +241,29 @@ export function themeFaces(theme, css) {
 /**
  * The jig's change set as a theme (D75: the jig's changes are inputs): `{ id, name, sentence, reason }` and the set (`window.jig.changeSet()`), against `groups` (`tokenGroups()`).
  * Each change becomes a constant override, its value the change's `to` with the unit of the constant's default (`px` or none), its reason the set's `note` or `reason`; a change of an elevation constant goes to `elevation`.
- * Throws on a set with `overrides` (a pinned derived value is not an input), on a change whose `home` names no constant, and on an empty set. Write the result to tokens/themes/<id>.theme.ts with `themeSource`.
+ * A set made under a theme (`context.theme` other than affine, D101) is that theme's file with the changes applied over it, from `themes` (the registry's, a parameter for fixtures): the theme's id, name, sentence, colour, material,
+ * faces and every other constant kept, a moved constant replacing the theme's value or adding one, and one moved back to its default dropping its entry; the first argument's id, name and sentence are not read. A theme with no change is itself.
+ * Throws on a set with `overrides` (a pinned derived value is not an input), on a change whose `home` names no constant, on a theme that is none, and on an empty set made on Affine. Write the result to tokens/themes/<id>.theme.ts with `themeSource`.
  */
-export function themeFromChangeSet(set, { id, name, sentence, reason }, groups) {
+export function themeFromChangeSet(set, { id, name, sentence, reason } = {}, groups, themes = THEMES) {
   if (set?.overrides?.length) throw new Error(`the change set pins ${set.overrides.length} derived values (overrides): a theme holds inputs only (D75); turn each into a constant first`);
-  if (!set?.changes?.length) throw new Error('the change set has no changes: a theme with none is Affine');
+  const under = set?.context?.theme;
+  const named = under !== undefined && under !== 'affine';
+  const base = named ? themes.find((t) => t.id === under) : null;
+  if (named && !base) throw new Error(`the change set was made under the theme ${JSON.stringify(under)}, which is no theme of tokens/themes/registry.ts (${themes.map((t) => t.id).join(', ')})`);
+  if (!set?.changes?.length && !named) throw new Error('the change set has no changes: a theme with none is Affine');
   const why = (set.note ?? '').trim() || reason;
-  if (!why?.trim()) throw new Error('give a reason: the change set has no note');
-  const theme = { id, name, sentence, status: 'experimental', colour: {}, material: 'flat' };
-  for (const ch of set.changes) {
+  if (set?.changes?.length && !why?.trim()) throw new Error('give a reason: the change set has no note');
+  const theme = named ? JSON.parse(JSON.stringify(base)) : { id, name, sentence, status: 'experimental', colour: {}, material: 'flat' };
+  for (const ch of set.changes ?? []) {
     const prop = String(ch.home ?? '').trim().split(/\s+/).at(-1);
     const g = groups.find((x) => x.constants.some((c) => c.name === prop));
     if (!g) throw new Error(`the change ${ch.path ?? ch.label}: its home ${JSON.stringify(ch.home)} names no constant of a token group`);
     const def = g.constants.find((c) => c.name === prop).default;
     const value = typeof ch.to === 'number' ? `${ch.to}${/px$/.test(def) ? 'px' : ''}` : String(ch.to);
-    ((theme[g.id === 'elevation' ? 'elevation' : 'constants'] ??= {}))[prop] = { value, reason: why.trim() };
+    const field = g.id === 'elevation' ? 'elevation' : 'constants';
+    if (named && value === def) { if (theme[field]) delete theme[field][prop]; if (theme[field] && !Object.keys(theme[field]).length) delete theme[field]; continue; }
+    (theme[field] ??= {})[prop] = { value, reason: why.trim() };
   }
   return theme;
 }

@@ -305,6 +305,33 @@ if (!THEME_ERRORS.length) {
     if (themeBuiltProblems(t, themeCss(t, { groups, src }), src).length) jigMissed.push(`its built file: ${themeBuiltProblems(t, themeCss(t, { groups, src }), src).slice(0, 2).join('; ')}`);
   } catch (e) { jigMissed.push(`themeFromChangeSet threw: ${e.message}`); }
   try { themeFromChangeSet({ ...set, overrides: [{ target: '--control-height', to: 31 }] }, { id: 'pin', name: 'Pin', sentence: 'x' }, groups); jigMissed.push('a change set with overrides was accepted'); } catch (e) { if (!/inputs only/.test(e.message)) jigMissed.push(`a change set with overrides: ${e.message}`); }
+  // D101: a set made under a theme is that theme's file with the changes over it, never the changes alone; its from is the theme's value (Editorial's --end-empty-share is 1, Affine's 0.5)
+  {
+    const ed = THEMES.find((t) => t.id === 'editorial'), edBefore = JSON.stringify(ed);
+    const home = (prop) => `tokens/themes/editorial.theme.ts ${prop}`;
+    const under = (changes, theme = 'editorial', extra = {}) => ({ $schema: 'jig.changeset/1', note: 'wider empty ends', context: { theme }, changes, overrides: [], ...extra });
+    const run = (set) => { try { return themeFromChangeSet(set, { id: 'ignored', name: 'Ignored', sentence: 'Ignored.' }, groups); } catch (e) { return e; } };
+    const moved = run(under([{ path: '/end/empty-share', label: 'Empty', from: 1, to: 1.5, home: home('--end-empty-share') }]));
+    const added = run(under([{ path: '/end/cell-share', label: 'Cell', from: 1, to: 1.5, home: home('--end-cell-share') }]));
+    const back = run(under([{ path: '/end/empty-share', label: 'Empty', from: 1, to: 0.5, home: home('--end-empty-share') }]));
+    const none = run(under([]));
+    const elevated = run(under([{ path: '/elevation/ratio', label: 'Ratio', from: 0, to: 3, home: home('--elevation-ratio') }]));
+    const fix = (name, ok) => { if (!ok) jigMissed.push(`a set made under Editorial: ${name}`); };
+    fix('a moved constant replaces the theme\'s value', moved?.constants?.['--end-empty-share']?.value === '1.5' && moved.constants['--end-empty-share'].reason === 'wider empty ends');
+    fix('it is Editorial: id, name, sentence, material, faces, colour and the constants it did not move', moved?.id === 'editorial' && moved.name === 'Editorial' && moved.sentence === ed.sentence && moved.material === ed.material && JSON.stringify(moved.faces) === JSON.stringify(ed.faces) && JSON.stringify(moved.colour) === JSON.stringify(ed.colour) && moved.constants['--radius-offset']?.value === '3px' && moved.constants['--label-case']?.value === 'uppercase');
+    fix('a constant the theme lacks is added beside its own', added?.constants?.['--end-cell-share']?.value === '1.5' && added.constants['--end-empty-share']?.value === '1');
+    fix('a constant moved back to its default drops its entry', back?.constants && !('--end-empty-share' in back.constants) && '--label-case' in back.constants);
+    fix('with no change it is the theme itself', none?.id === 'editorial' && JSON.stringify(none) === edBefore);
+    fix('the result is a theme the registry accepts', !(moved instanceof Error) && !themeProblems(THEMES.map((t) => (t.id === 'editorial' ? moved : t)), ctx).length && !(added instanceof Error) && !themeProblems(THEMES.map((t) => (t.id === 'editorial' ? added : t)), ctx).length && !(back instanceof Error) && !themeProblems(THEMES.map((t) => (t.id === 'editorial' ? back : t)), ctx).length);
+    fix('themeSource is Editorial\'s file with the change: its faces and the moved value', !(moved instanceof Error) && themeSource(moved).includes('editorial-faces.css') && /"--end-empty-share": \{\s*"value": "1.5"/.test(themeSource(moved)) && themeSource(moved).includes('"--label-tracking"'));
+    fix('an elevation constant goes to the elevation field', !(elevated instanceof Error) && elevated.elevation?.['--elevation-ratio']?.value === '3' && !('--elevation-ratio' in (elevated.constants ?? {})));
+    fix('the registry\'s own theme is not changed', JSON.stringify(ed) === edBefore);
+    const unknown = run(under([{ path: '/end/empty-share', from: 1, to: 1.5, home: home('--end-empty-share') }], 'no-such-theme'));
+    fix('a theme that is none is refused, naming it', unknown instanceof Error && /no-such-theme/.test(unknown.message));
+    const aff = run({ $schema: 'jig.changeset/1', note: 'wider empty ends', context: { theme: 'affine' }, changes: [{ path: '/end/empty-share', from: 0.5, to: 1.5, home: 'tokens/control/control.css --end-empty-share' }], overrides: [] });
+    fix('a set made on Affine is as before: a theme of the given id with the changes alone', aff?.id === 'ignored' && Object.keys(aff.constants ?? {}).join() === '--end-empty-share');
+    fix('a set with no change made on Affine is still refused', run({ $schema: 'jig.changeset/1', note: 'x', context: { theme: 'affine' }, changes: [], overrides: [] }) instanceof Error);
+  }
   // the branches no theme uses yet: an elevation override (its casts generated again on the root, its scopes and its tiers), faces (the @import first), a material (by attribute)
   const elev = { ...mv, id: 'fixture-elevation', colour: {}, elevation: { '--elevation-ratio': { value: '3', reason: 'a fixture' } } };
   const elevCss = themeCss(elev, { groups, src }), sel = themeSelector(elev.id);

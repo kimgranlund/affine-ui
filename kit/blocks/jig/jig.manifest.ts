@@ -26,7 +26,7 @@ export default defineBlock({
     { part: "panel", required: true, what: "The panel markup (jig/jig.src.html): data-jig=\"system\", the dials' containers, the Solve ui-select and ui-number, the menu." },
     { part: "stage", required: true, what: "Holds the canvas, <div id=\"host\" data-jig-canvas>; the block writes everything inside it." },
     { part: "homes", required: true, what: "JSON, { \"--prop\": \"tokens/<group>/<file>\" }: the home of each change. Missing or invalid, every home reads tokens/." },
-    { part: "themes", required: false, what: "JSON, [{ id, name, sentence, attrs }]: the themes the picker lists. The page's stylesheet carries each theme's file under .host[data-affine-theme] and the root (the build writes both). Missing or invalid, the picker lists none." },
+    { part: "themes", required: false, what: "JSON, [{ id, name, sentence, attrs }]: the themes the picker lists. The page's stylesheet carries each theme's file under .host[data-affine-theme] and the root (the build writes both). Missing or invalid, the picker lists none. Affine is a theme without it, so the block always accepts its own export. Under another theme a change set names it and applies to its file (D101)." },
   ],
   uses: {
     components: ["button", "card", "checkbox", "field", "icon", "input", "join", "number", "option", "radio", "radio-group", "select", "slider", "stack", "switch", "textarea"],

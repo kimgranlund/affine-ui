@@ -356,6 +356,8 @@ function jig(block, homes, themes, again) {
   /* A theme as a page applies it (tokens/CLAUDE.md): data-affine-theme on the root, which carries its colour to the roles declared there, and on the host, where the built jig declares its constants, so the
      theme's file for the host beats them; its material on the host, the canvas. Affine is no attributes. */
   function themeOf(id) { return themes.filter(function (t) { return t.id === id; })[0]; }
+  /* Affine is no attributes, so it is a theme whether or not the page lists any: the block always accepts its own export. */
+  function knownTheme(id) { return id === "affine" || !!themeOf(id); }
   var THEME_ATTR = "data-affine-theme";
   function applyTheme(id) {
     var t = themeOf(id), root = document.documentElement;
@@ -463,7 +465,7 @@ function jig(block, homes, themes, again) {
         var L = lines(v), bad = [LO, HI].filter(function (n) { return val(L.S, n) < n - 1e-9; });
         return bad.length && "at " + bad[0] + "px text the slot is " + round(val(L.S, bad[0])); } },
     { id: "R4", text: "The scale starts at 10px: the padding there is zero or more", fails: function (v) {
-        var reach = val(lines(v).M, LO);
+        var reach = Math.max(val(lines(v).M, LO), v["/border-width"]);   /* the token floors the margin at the border (--margin) */
         return reach < v["/border-width"] - 1e-9 && "at 10px text the margin would be " + round(reach) + ", less than the border of " + v["/border-width"]; } }
   ];
   var PROPOSED = [
@@ -531,9 +533,12 @@ function jig(block, homes, themes, again) {
   var failures = function (results) { return results.filter(function (r) { return r.failure; }).map(function (r) { return r.id + " " + r.failure; }); };
 
   /* ---- the change set ---- */
+  /* Where a change is applied (D101): under Affine the group stylesheet that declares the constant; under another theme that theme's file. */
+  function themeFile() { return "tokens/themes/" + ctx.theme + ".theme.ts"; }
+  function homeOf(prop) { return (ctx.theme === "affine" ? (TOKEN_HOME[prop] || "tokens/") : themeFile()) + " " + prop; }
   function changesList() {
     return CONSTANTS.filter(function (k) { return values[k.path] !== base[k.path]; }).map(function (k) {
-      return { path: k.path, label: k.label, from: base[k.path], to: values[k.path], home: (TOKEN_HOME[k.prop] || "tokens/") + " " + k.prop };
+      return { path: k.path, label: k.label, from: base[k.path], to: values[k.path], home: homeOf(k.prop) };
     });
   }
   function overridesList(dv) {
@@ -559,9 +564,13 @@ function jig(block, homes, themes, again) {
       note: note.trim() };
   }
   function promptText() {
+    var theme = ctx.theme !== "affine";
+    var edit = theme
+      ? "2. This change set was made under the theme " + ctx.theme + ", so it applies to that theme's file, " + themeFile() + ", and to no group stylesheet or token manifest (D101). For each entry in changes, set the constant named in home in that file's constants (its elevation field for an elevation constant) from the value in from to the value in to, with the note as its reason. The value there is the theme's own entry; where the file has none, the constant is at its default, which is from. If the value there is not from, stop. If the new value is the constant's default, remove the entry instead. If home is null, propose where the constant should live and say that you did."
+      : "2. For each entry in changes, edit the place named in home from the value in from to the value in to, and the default in that group's token manifest with it. If the value there is not from, stop. If home is null, propose where the constant should live and say that you did.";
     return ["Apply this jig change set to the border-aware affine design system.", "",
       "1. base.source names where the constants live. Check base.sha256 or base.version against it. If neither matches, stop and say the base moved. Apply nothing.",
-      "2. For each entry in changes, edit the place named in home from the value in from to the value in to. If the value there is not from, stop. If home is null, propose where the constant should live and say that you did.",
+      edit,
       "3. Run the system's own rules after applying (they are listed at the top of the token file) and report every failure. checks.contract holds how they stood in the jig; a failure there needs a decision before this lands. checks.proposed holds the jig's suggestions.",
       "4. Each entry in overrides pins one derived value at one spot. Treat it as a request: propose the constant change that achieves it, or list it as a named exception. Keep the formula for everything else.",
       "5. effects lists the derived values that should move, at the view in context. Use it to verify the edit, not to edit from. note is the reason.", "",
@@ -574,7 +583,7 @@ function jig(block, homes, themes, again) {
     try { o = JSON.parse(m ? m[1] : String(text)); } catch (e) { return ["Not JSON: " + e.message]; }
     if (!o || o.$schema !== "jig.changeset/1") return ["Not a jig change set: $schema is not jig.changeset/1."];
     var theirs = o.base || {}, c = o.context || {}, themeId = ctx.theme, nb = base;
-    if (c.theme !== undefined) { if (!themeOf(c.theme)) errs.push("context.theme: " + JSON.stringify(c.theme) + " is not a theme here"); else themeId = c.theme; }
+    if (c.theme !== undefined) { if (!knownTheme(c.theme)) errs.push("context.theme: " + JSON.stringify(c.theme) + " is not a theme here"); else themeId = c.theme; }
     if (!errs.length && themeId !== ctx.theme) nb = readBase(themeId);
     if (!["sha256", "version"].some(function (id) { return typeof BASE[id] === "string" && theirs[id] === BASE[id]; })) errs.push("Made against a different base: neither the hash nor the version matches the tokens in this page.");
     (Array.isArray(o.changes) ? o.changes : []).forEach(function (c) {

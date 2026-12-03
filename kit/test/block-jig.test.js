@@ -350,3 +350,167 @@ await test('switching theme keeps a moved dial and the overrides, gives an unmov
     eq([dial('/end/cell-share'), override().length], [1, 0], 'two Undos reach the state before the edits: the history was kept');
   } finally { frame.remove(); }
 });
+
+// L-167 (D101): a change set made under a theme applies to that theme's file, and the notes of the review of L-162 to L-164. Each block is red on its own mutation of jig.js (the record lists them).
+const THEMES_JSON = (doc) => JSON.parse(doc.querySelector('[data-part="themes"]').textContent);
+const pickTheme = async (win, doc, id) => { const p = doc.querySelector('#c-theme'); p.value = id; p.dispatchEvent(new win.Event('change', { bubbles: true })); await wait(100); };
+const dialOf = (doc, p) => parseFloat(doc.querySelector(`[data-jig-constant="${p}"]`).value);
+const importAs = (win, theme, changes, extra = {}) => {
+  const cs = win.jig.changeSet();
+  cs.context.theme = theme;
+  cs.changes = changes;
+  Object.assign(cs, extra);
+  return win.jig.importSet(JSON.stringify(cs));
+};
+/** Starts the block again in the same document, with its themes part as given (null removes it). */
+const reconnect = async (doc, themesText) => {
+  const block = doc.querySelector('block-jig'), parent = block.parentNode, next = block.nextSibling, part = block.querySelector('[data-part="themes"]');
+  if (part && themesText === null) part.remove(); else if (part) part.textContent = themesText;
+  block.remove();
+  await wait(50);
+  parent.insertBefore(block, next);
+  await until(() => doc.querySelector('#sheet svg'), 8000);
+  await wait(200);
+};
+
+await test('an import that names a theme reads from against that theme, makes it the base the dials start from, and starts the history again', async () => {
+  const { frame, win, doc } = await framed(1600);
+  const undo = doc.querySelector('#undo');
+  try {
+    eq(setContext(win, {}, [{ path: '/end/cell-share', from: 1, to: 1.5 }]), [], 'an edit on Affine');
+    await wait(60);
+    eq(undo.disabled, false, 'it is a step of history');
+    // Editorial's empty end is 1, Affine's 0.5.
+    eq(importAs(win, 'editorial', [{ path: '/end/empty-share', from: 0.5, to: 1.5 }]).length > 0, true, 'a from that is Affine\'s value is refused under Editorial');
+    eq(win.jig.changeSet().context.theme, 'affine', 'and the refusal switched nothing');
+    eq(importAs(win, 'editorial', [{ path: '/end/empty-share', from: 1, to: 1.5 }]), [], 'a from that is Editorial\'s value is accepted');
+    await wait(80);
+    eq(win.jig.changeSet().context.theme, 'editorial', 'the set\'s theme is picked');
+    eq([dialOf(doc, '/end/empty-share'), dialOf(doc, '/end/cell-share')], [1.5, 1], 'the moved dial is the set\'s, the other reads Editorial\'s base, not the edits made on Affine');
+    eq(win.jig.changeSet().changes.map((c) => [c.path, c.from, c.to]), [['/end/empty-share', 1, 1.5]], 'the exported from is the theme\'s value');
+    eq(undo.disabled, true, 'a theme is the base: the history before it is gone');
+    // Without a change, the dial reads the theme's own value.
+    eq(importAs(win, 'affine', []), [], 'back to Affine');
+    await wait(80);
+    eq(importAs(win, 'editorial', []), [], 'Editorial with no change');
+    await wait(80);
+    eq([dialOf(doc, '/end/empty-share'), win.jig.changeSet().changes], [1, []], 'an unmoved dial reads Editorial\'s 1 and is no change');
+    // The same theme keeps the history.
+    eq(importAs(win, 'editorial', [{ path: '/end/empty-share', from: 1, to: 1.5 }]), [], 'an import onto the theme already picked');
+    await wait(60);
+    eq(undo.disabled, false, 'is a step');
+  } finally { frame.remove(); }
+});
+
+await test('a refused import that names another theme leaves the dials\' inline styles and the picked theme as they were', async () => {
+  const { frame, win, doc } = await framed(1600);
+  const host = doc.querySelector('#host'), root = doc.documentElement;
+  try {
+    eq(setContext(win, {}, [{ path: '/end/cell-share', from: 1, to: 1.5 }]), [], 'a moved dial on Affine');
+    await wait(60);
+    const inline = () => host.style.getPropertyValue('--end-cell-share');
+    eq(inline() !== '', true, 'the dial is written on the canvas');
+    const was = inline();
+    eq(importAs(win, 'editorial', [{ path: '/no/such/constant', from: 0, to: 1 }]).length > 0, true, 'a set naming Editorial and a constant that is none is refused');
+    eq(inline(), was, 'the moved dial is still written on the canvas');
+    eq([host.hasAttribute('data-affine-theme'), root.hasAttribute('data-affine-theme'), win.jig.changeSet().context.theme], [false, false, 'affine'], 'Affine is still the theme read, on the canvas and the root');
+    await pickTheme(win, doc, 'editorial');
+    eq(importAs(win, 'mauve-violet', [{ path: '/no/such/constant', from: 0, to: 1 }]).length > 0, true, 'a refusal naming a third theme');
+    eq([host.getAttribute('data-affine-theme'), root.getAttribute('data-affine-theme'), win.jig.changeSet().context.theme], ['editorial', 'editorial', 'editorial'], 'Editorial stays on the canvas, the root and in the context');
+    eq(inline() !== '', true, 'the dial\'s inline style survived this one too');
+  } finally { frame.remove(); }
+});
+
+await test('the picker\'s sentence is the picked theme\'s, and a block that starts again starts from Affine\'s base whatever the last start left', async () => {
+  const { frame, win, doc } = await framed(1600);
+  try {
+    const note = doc.querySelector('#theme-note');
+    const themes = THEMES_JSON(doc);
+    eq(themes.length > 1, true, 'themes to pick');
+    for (const t of themes) {
+      await pickTheme(win, doc, t.id);
+      eq([note.textContent, note.textContent.length > 0], [t.sentence, true], `${t.id}: the sentence under the picker`);
+    }
+    // Editorial is on, a dial moved: the block starts again, and its base is Affine's.
+    await pickTheme(win, doc, 'editorial');
+    eq(setContext(win, {}, [{ path: '/end/cell-share', from: 1, to: 1.5 }]), [], 'a moved dial under Editorial');
+    await wait(60);
+    await reconnect(doc, doc.querySelector('[data-part="themes"]').textContent);
+    const host = doc.querySelector('#host');
+    eq([host.hasAttribute('data-affine-theme'), doc.documentElement.hasAttribute('data-affine-theme'), doc.querySelector('#c-theme').value, win.jig.changeSet().context.theme], [false, false, 'affine', 'affine'], 'Affine again');
+    eq([dialOf(doc, '/end/empty-share'), dialOf(doc, '/end/cell-share'), win.jig.changeSet().changes], [0.5, 1, []], 'the base was read as Affine\'s: no theme\'s constants, no moved dial');
+  } finally { frame.remove(); }
+});
+
+await test('the block always accepts its own export: with a themes part that is empty, invalid, removed or whole', async () => {
+  const { frame, win, doc } = await framed(1600);
+  try {
+    const whole = doc.querySelector('[data-part="themes"]').textContent;
+    for (const [what, text] of [['empty', ''], ['an empty list', '[]'], ['not JSON', 'not json'], ['removed', null], ['whole', whole]]) {
+      await reconnect(doc, text);
+      const w = doc.defaultView;
+      const set = w.jig.changeSet();
+      eq(set.context.theme, 'affine', `${what}: the export names Affine`);
+      eq(w.jig.importSet(JSON.stringify(set)), [], `${what}: the block accepts its own export`);
+    }
+  } finally { frame.remove(); }
+});
+
+await test('no shipped theme with no change fails a rule of the contract', async () => {
+  const { frame, win, doc } = await framed(1600);
+  try {
+    for (const t of THEMES_JSON(doc)) {
+      await pickTheme(win, doc, t.id);
+      const cs = win.jig.changeSet();
+      eq([t.id, cs.changes.length, cs.checks.contract.failures], [t.id, 0, []], `${t.id}: no change and no failed rule of the contract`);
+    }
+  } finally { frame.remove(); }
+});
+
+await test('the four end buttons sit on one line at the width of the site\'s Tune at a 400px window (a 278px frame)', async () => {
+  const { frame, doc } = await framed(278);
+  try {
+    const panel = doc.querySelector('aside.jig').getBoundingClientRect();
+    for (const id of ['c-lead', 'c-trail']) {
+      const rects = [...doc.querySelectorAll(`#${id} ui-button`)].map((b) => b.getBoundingClientRect());
+      eq(rects.length, 4, `${id}: four buttons`);
+      eq(Math.max(...rects.map((r) => r.top)) - Math.min(...rects.map((r) => r.top)) <= 1, true, `${id}: one line (tops ${rects.map((r) => Math.round(r.top))})`);
+      eq(Math.max(...rects.map((r) => r.right)) <= panel.right + 0.5, true, `${id}: the last button ends inside the panel (${Math.round(Math.max(...rects.map((r) => r.right)))} of ${Math.round(panel.right)})`);
+    }
+  } finally { frame.remove(); }
+});
+
+await test('the jig\'s own stage tabs keep their case and tracking under a theme that sets them, while the canvas\'s buttons take the theme', async () => {
+  const { frame, win, doc } = await framed(1600);
+  try {
+    await pickTheme(win, doc, 'editorial');
+    const cs = (el) => win.getComputedStyle(el);
+    eq(cs(doc.querySelector('#hero')).textTransform, 'uppercase', 'the canvas\'s button is in capitals');
+    const tabs = [...doc.querySelectorAll('#tabs ui-button[role="tab"]')];
+    eq(tabs.length > 1, true, 'the stage tabs');
+    for (const t of tabs) eq([cs(t).textTransform, parseFloat(cs(t).letterSpacing) || 0], ['none', 0], `the tab ${t.textContent.trim()} is as written`);
+  } finally { frame.remove(); }
+});
+
+await test('Copy as prompt names the group stylesheet under Affine and the theme\'s file under another theme, never both', async () => {
+  const { frame, win, doc } = await framed(1600);
+  try {
+    let got = '';
+    Object.defineProperty(win.navigator, 'clipboard', { configurable: true, value: { writeText: (t) => { got = t; return Promise.resolve(); } } });
+    const prompt = async () => { got = ''; doc.querySelector('#copy-prompt').click(); await wait(60); return got; };
+    const sheets = (text) => text.match(/tokens\/[\w-]+\/[\w.-]+\.css/g) ?? [];
+    eq(setContext(win, {}, [{ path: '/end/cell-share', from: 1, to: 1.5 }]), [], 'a change on Affine');
+    await wait(60);
+    let text = await prompt();
+    eq([sheets(text).length > 0, text.includes('.theme.ts')], [true, false], 'Affine: the group stylesheet in home, and no theme file');
+    eq(text.includes('manifest'), true, 'Affine: the manifest default is named');
+    await pickTheme(win, doc, 'editorial');
+    eq(setContext(win, {}, [{ path: '/end/cell-share', from: 1, to: 1.5 }]), [], 'a change on Editorial');
+    await wait(60);
+    text = await prompt();
+    eq(text.includes('tokens/themes/editorial.theme.ts'), true, 'Editorial: the theme\'s file is named');
+    eq(sheets(text), [], 'Editorial: no group stylesheet is named');
+    eq(JSON.parse(/```json\n([\s\S]*?)```/.exec(text)[1]).changes.map((c) => c.home), ['tokens/themes/editorial.theme.ts --end-cell-share'], 'each change\'s home is the theme\'s file and the property');
+    eq(/If the value there is not from, stop/.test(text), true, 'the guard stays: against the theme\'s value');
+  } finally { frame.remove(); }
+});

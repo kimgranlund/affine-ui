@@ -1,5 +1,5 @@
 {
-  "next": 167,
+  "next": 168,
   "green": 62,
   "layers": [
     {
@@ -5322,6 +5322,30 @@
       "finished": "2026-12-03T16:32:03Z",
       "checked": "static",
       "commit": "98c796ea"
+    },
+    {
+      "id": "L-167",
+      "slug": "a-change-set-made-under-a-theme-applies-",
+      "title": "A change set made under a theme applies to that theme's file (D101), and the review of L-162 to L-164's notes",
+      "files": [
+        "kit/blocks/jig/jig.js",
+        "kit/blocks/jig/jig.css",
+        "kit/blocks/jig/jig.manifest.ts",
+        "jig/jig.src.html",
+        "jig/CLAUDE.md",
+        "scripts/lib.mjs",
+        "scripts/check.mjs",
+        "kit/test/block-jig.test.js"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-03T16:32:42Z",
+      "base": "d46f70bd",
+      "started": "2026-12-03T16:32:42Z",
+      "before": [],
+      "finished": "2026-12-03T16:54:27Z",
+      "checked": "static",
+      "commit": "990cf4ae"
     }
   ],
   "greenCounts": {
