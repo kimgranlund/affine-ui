@@ -1,5 +1,5 @@
 {
-  "next": 159,
+  "next": 160,
   "green": 58,
   "layers": [
     {
@@ -5167,6 +5167,23 @@
       "finished": "2026-12-03T13:42:25Z",
       "checked": "static",
       "commit": "0e59fce4"
+    },
+    {
+      "id": "L-159",
+      "slug": "the-review-of-l-157-and-l-158-the-end-of",
+      "title": "The review of L-157 and L-158: the end-of-check line's message",
+      "files": [
+        "scripts/check.mjs"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-03T13:58:53Z",
+      "base": "3e3fc97e",
+      "started": "2026-12-03T13:58:53Z",
+      "before": [],
+      "finished": "2026-12-03T13:59:18Z",
+      "checked": "static",
+      "commit": "1ce21be6"
     }
   ],
   "greenCounts": {
