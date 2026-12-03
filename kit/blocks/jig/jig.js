@@ -132,7 +132,6 @@ function jig(block, homes, again) {
     { target: "--surface-padding", label: "Card padding", formula: "card ƒ × S", override: true, min: 0, max: 96 }
   ];
   var SIZES = [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22];
-  var FONT = '"IBM Plex Sans", "Segoe UI", system-ui, sans-serif';
   /* Phosphor icons, bold weight (MIT licence), on a 256 grid, drawn at sm and by the schematic: assets/bold/<name>-bold.svg of @phosphor-icons/core 2.1.1 (bell, plus, download-simple, magnifying-glass, user, house, heart, caret-right, caret-down, sidebar-simple, check, x). */
   var BELL = "M225.29,165.93C216.61,151,212,129.57,212,104a84,84,0,0,0-168,0c0,25.58-4.59,47-13.27,61.93A20.08,20.08,0,0,0,30.66,186,19.77,19.77,0,0,0,48,196H84.18a44,44,0,0,0,87.64,0H208a19.77,19.77,0,0,0,17.31-10A20.08,20.08,0,0,0,225.29,165.93ZM128,212a20,20,0,0,1-19.6-16h39.2A20,20,0,0,1,128,212ZM54.66,172C63.51,154,68,131.14,68,104a60,60,0,0,1,120,0c0,27.13,4.48,50,13.33,68Z";
   var PLUS = "M228,128a12,12,0,0,1-12,12H140v76a12,12,0,0,1-24,0V140H40a12,12,0,0,1,0-24h76V40a12,12,0,0,1,24,0v76h76A12,12,0,0,1,228,128Z";
@@ -329,8 +328,8 @@ function jig(block, homes, again) {
     '<div class="bar tool" style="margin-top:15px"><ui-button id="lint-go">Fit lines</ui-button></div>' +
     '<ul class="checks tool" id="lint-out" style="margin-top:15px"></ul></section>' +
     "</div>" +
-    '<div class="jig-probe" id="probe"></div>';
-  var probe = $("probe");
+    '<div class="jig-probe" id="probe"></div><span class="jig-probe" id="probe-text" style="white-space:pre;font-weight:500;line-height:1;text-transform:var(--label-case,none);letter-spacing:var(--label-tracking,0em)"></span>';
+  var probe = $("probe"), probeText = $("probe-text");
   $("lint-in").value = "H  | F  | S  | I | B\n14 | 10 | 12 | 0 | 1\n18 | 11 | 14 | 1 | 1\n22 | 12 | 16 | 2 | 1\n26 | 13 | 18 | 3 | 1\n30 | 14 | 20 | 4 | 1\n34 | 15 | 22 | 5 | 1\n38 | 16 | 24 | 6 | 1";
 
   /* ---- measure, do not re-derive: a probe resolves the host's own calc() ---- */
@@ -571,8 +570,8 @@ function jig(block, homes, again) {
     var c = o.context || {};
     if (typeof c.fontSize === "number" && c.fontSize >= 10 && c.fontSize <= 24) ctx.baseSize = Math.round(c.fontSize);
     if (["product", "content", "brand"].indexOf(c.tier) >= 0) ctx.tier = c.tier;
-    if (["sm", "md", "lg"].indexOf(c.leading) >= 0) ctx.leading = c.leading;
-    if (["sm", "md", "lg"].indexOf(c.trailing) >= 0) ctx.trailing = c.trailing;
+    if (["none", "sm", "md", "lg"].indexOf(c.leading) >= 0) ctx.leading = c.leading;
+    if (["none", "sm", "md", "lg"].indexOf(c.trailing) >= 0) ctx.trailing = c.trailing;
     if (typeof c.label === "string" && c.label) ctx.label = c.label.slice(0, 24);
     if (typeof c.zoom === "number" && c.zoom >= 2 && c.zoom <= 8) ctx.zoom = c.zoom;
     if (typeof c.bands === "boolean") ctx.bands = c.bands;
@@ -668,8 +667,8 @@ function jig(block, homes, again) {
   });
 
   /* ---- the schematic, drawn from measured values ---- */
-  var cv = document.createElement("canvas").getContext("2d");
-  function textWidth(text, size) { cv.font = "500 " + size + "px " + FONT; return cv.measureText(text).width; }
+  /* A length the host resolves from its own tokens, unrounded. */
+  function probeLength(expr) { probe.style.width = expr; return parseFloat(getComputedStyle(probe).width); }
   function rowFor(taken, left, right) {
     for (var i = 0; i < taken.length; i++) { if (left >= taken[i] + 6) { taken[i] = right; return i; } }
     taken.push(right); return taken.length - 1;
@@ -678,12 +677,19 @@ function jig(block, homes, again) {
     var Z = ctx.zoom, n = ctx.fontSize, B = values["/border-width"], slot = d["--slot"], inset = d["--inset"], height = d["--control-height"], radius = Math.min(d["--control-radius"], height / 2);
     if (showBase) B = base["/border-width"];
     var sizes = { sm: d["--icon-sm"], md: d["--icon-md"], lg: d["--icon-lg"] };
-    var labelW = textWidth(ctx.label, n);
-    /* The end-cell box model (D85, D86): no padding. An end is a square cell inside the border, H - 2B wide, its glyph centred; the label starts at H - B. */
-    var cell = height - 2 * B;
-    var parts = [{ name: "border", w: B }, { name: "cell", w: cell }, { name: "label", w: labelW }, { name: "cell", w: cell }, { name: "border", w: B }];
+    /* The label as the button sets it (D94): in the theme's case and tracking, measured from a DOM span that reads the same tokens. A tracked label starts indented by its tracking (the button's text-indent). */
+    var cs = getComputedStyle(probeText), track = parseFloat(cs.letterSpacing) || 0, upper = cs.textTransform === "uppercase";
+    probeText.textContent = ctx.label;
+    var lr = document.createRange(); lr.selectNodeContents(probeText);
+    var labelW = lr.getBoundingClientRect().width + track;
+    /* The end-cell box model (D85, D86, D94): no padding. An end with an icon is a cell, --end-cell-share x H less two borders wide and the inside height tall, its glyph centred both ways;
+       an empty end is --end-empty-share x H less one border. Both widths are probed from the host's own tokens, as the button computes them. */
+    var inside = height - 2 * B;
+    var cellW = Math.max(0, probeLength("calc(var(--end-cell-share) * " + height + "px - " + 2 * B + "px)")), endW = Math.max(0, probeLength("calc(var(--end-empty-share) * " + height + "px - " + B + "px)"));
+    function endPart(pick, dim) { return pick === "none" ? { name: "end", w: endW, dim: dim, kind: "end" } : { name: "cell", w: cellW, dim: dim, kind: "cell", pick: pick }; }
+    var parts = [{ name: "border", w: B }, endPart(ctx.leading, "lead"), { name: "label", w: labelW, dim: "label" }, endPart(ctx.trailing, "trail"), { name: "border", w: B }];
     var W = parts.reduce(function (a, p) { return a + p.w; }, 0);
-    var mL = 104, mR = 118, mT = 78, mB = 78, bw = W * Z, bh = height * Z, x0 = mL, y0 = mT, o = [];
+    var mL = 104, mR = 170, mT = 78, mB = 112, bw = W * Z, bh = height * Z, x0 = mL, y0 = mT, o = [];
     var ix = x0 + B * Z, iy = y0 + B * Z, iw = bw - 2 * B * Z, ih = bh - 2 * B * Z, ir = Math.max(0, radius - B) * Z;
     o.push('<svg xmlns="http://www.w3.org/2000/svg" width="' + round(mL + bw + mR) + '" height="' + round(mT + bh + mB) + '" viewBox="0 0 ' + round(mL + bw + mR) + " " + round(mT + bh + mB) + '" role="img" aria-label="Dimensioned drawing of the button">');
     o.push('<defs><clipPath id="clip"><rect x="' + round(ix) + '" y="' + round(iy) + '" width="' + round(iw) + '" height="' + round(ih) + '" rx="' + round(ir) + '"/></clipPath></defs>');
@@ -691,23 +697,28 @@ function jig(block, homes, again) {
     if (B > 0) o.push('<rect class="edge" x="' + x0 + '" y="' + y0 + '" width="' + round(bw) + '" height="' + round(bh) + '" rx="' + round(radius * Z) + '"/>');
     else o.push('<rect class="guide" x="' + x0 + '" y="' + y0 + '" width="' + round(bw) + '" height="' + round(bh) + '" rx="' + round(radius * Z) + '"/>');
     o.push('<rect class="body" x="' + round(ix) + '" y="' + round(iy) + '" width="' + round(iw) + '" height="' + round(ih) + '" rx="' + round(ir) + '"/>');
-    if (inset > 0) o.push('<g clip-path="url(#clip)"><rect class="band" x="' + round(ix) + '" y="' + round(iy) + '" width="' + round(iw) + '" height="' + round(inset * Z) + '"/><rect class="band" x="' + round(ix) + '" y="' + round(iy + (inset + slot) * Z) + '" width="' + round(iw) + '" height="' + round(inset * Z) + '"/></g>');
-    var x = x0, ys = y0 + (B + inset) * Z, tops = [], marks = [x0];
+    /* Where each part starts: the bands describe the label's line, so they run the label's span and no further. */
+    var xs = [x0]; parts.forEach(function (p) { xs.push(xs[xs.length - 1] + p.w * Z); });
+    var lx = xs[2], lw = labelW * Z;
+    if (inset > 0) o.push('<g clip-path="url(#clip)"><rect class="band" x="' + round(lx) + '" y="' + round(iy) + '" width="' + round(lw) + '" height="' + round(inset * Z) + '"/><rect class="band" x="' + round(lx) + '" y="' + round(iy + (inset + slot) * Z) + '" width="' + round(lw) + '" height="' + round(inset * Z) + '"/></g>');
+    var tops = [], marks = [x0];
     parts.forEach(function (p, i) {
-      var w = p.w * Z;
-      if (p.name === "cell") {
-        var lead = (i === 1), pick = (lead ? ctx.leading : ctx.trailing), size = sizes[pick], offx = (cell - size) / 2 * Z, offy = (height - 2 * B - size) / 2 * Z;
-        o.push('<rect class="guide" x="' + round(x) + '" y="' + round(iy) + '" width="' + round(w) + '" height="' + round(ih) + '"/>');
-        o.push('<svg class="glyph" x="' + round(x + offx) + '" y="' + round(iy + offy) + '" width="' + round(size * Z) + '" height="' + round(size * Z) + '" viewBox="0 0 256 256"><path d="' + (lead ? BELL : PLUS) + '"/></svg>');
-        tops.push({ a: x + offx, b: x + offx + size * Z, text: "icon-" + pick + " " + round(size) });
+      var x = xs[i], w = p.w * Z;
+      if (p.kind === "cell" || p.kind === "end") {
+        o.push('<rect class="guide" data-end="' + p.kind + '" x="' + round(x) + '" y="' + round(iy) + '" width="' + round(w) + '" height="' + round(ih) + '"' + (p.kind === "end" ? ' style="opacity:.55"' : "") + "/>");
       }
-      if (p.name === "label") {
+      if (p.kind === "cell") {
+        var lead = (i === 1), size = sizes[p.pick], offx = (p.w - size) / 2 * Z, offy = (inside - size) / 2 * Z;
+        o.push('<svg class="glyph" x="' + round(x + offx) + '" y="' + round(iy + offy) + '" width="' + round(size * Z) + '" height="' + round(size * Z) + '" viewBox="0 0 256 256"><path d="' + (lead ? BELL : PLUS) + '"/></svg>');
+        tops.push({ a: x + offx, b: x + offx + size * Z, text: "icon-" + p.pick + " " + round(size) });
+      }
+      if (p.dim === "label") {
         var cy = y0 + bh / 2;
         o.push('<rect class="em" x="' + round(x) + '" y="' + round(cy - n * Z / 2) + '" width="' + round(w) + '" height="' + round(n * Z) + '"/>');
-        o.push('<text class="label" x="' + round(x) + '" y="' + round(cy) + '" dominant-baseline="central" style="font-size:' + round(n * Z) + 'px">' + esc(ctx.label) + "</text>");
-        tops.push({ a: x, b: x + w, text: "label · " + n + "px text" });
+        o.push('<text class="label" x="' + round(x + track * Z) + '" y="' + round(cy) + '" dominant-baseline="central" style="font-size:' + round(n * Z) + "px;letter-spacing:" + round(track * Z) + "px" + (upper ? ";text-transform:uppercase" : "") + '">' + esc(ctx.label) + "</text>");
+        tops.push({ a: x, b: x + w, text: "label · " + n + "px text" + (upper || track ? " · " + (upper ? "caps " : "") + round(track) + " tracking" : "") });
       }
-      x += w; marks.push(x);
+      marks.push(x + w);
     });
     var yt = y0 - 14, topRows = [];
     tops.forEach(function (t) {
@@ -724,23 +735,36 @@ function jig(block, homes, again) {
       var a = marks[i], b = marks[i + 1]; if (b - a < 0.5) return;
       var full = p.name + " " + round(p.w), text = (full.length * 6.7 <= b - a - 4) ? full : String(round(p.w));
       var half = text.length * 6.7 / 2, c = (a + b) / 2, r = rowFor(botRows, c - half, c + half);
-      o.push('<text x="' + round(c) + '" y="' + round(yb + 18 + r * 14) + '" text-anchor="middle">' + esc(text) + "</text>");
+      o.push('<text' + (p.dim ? ' data-dim="' + p.dim + '"' + (p.kind ? ' data-kind="' + p.kind + '"' : "") : "") + ' x="' + round(c) + '" y="' + round(yb + 18 + r * 14) + '" text-anchor="middle">' + esc(text) + "</text>");
     });
-    /* Left chain: border, inset, slot, inset, border. Labels keep 13px apart, working out from the slot. */
-    var xl = x0 - 20, stack = [["border", B], ["inset", inset], ["slot", slot], ["inset", inset], ["border", B]], ym = [y0], mids = [];
+    /* The whole button's width, one line under the parts. */
+    var yw = yb + 18 + Math.max(1, botRows.length) * 14 + 8;
+    o.push('<path class="ext" d="M' + x0 + " " + round(yb + 5) + "V" + round(yw + 5) + "M" + round(x0 + bw) + " " + round(yb + 5) + "V" + round(yw + 5) + '"/>');
+    o.push('<path class="dim" d="M' + x0 + " " + round(yw) + "H" + round(x0 + bw) + "M" + x0 + " " + round(yw - 5) + "V" + round(yw + 5) + "M" + round(x0 + bw) + " " + round(yw - 5) + "V" + round(yw + 5) + '"/>');
+    o.push('<text class="strong" data-dim="total" x="' + round(x0 + bw / 2) + '" y="' + round(yw + 18) + '" text-anchor="middle">width ' + round(W) + "</text>");
+    /* Left chain: the cell is the inside height, a square of it, with a border above and below. Labels keep 13px apart. */
+    var cellWord = parts[1].kind === "cell" || parts[3].kind === "cell" ? "cell" : "inside";
+    var xl = x0 - 20, stack = [["border", B], [cellWord, inside], ["border", B]], ym = [y0], mids = [];
     stack.forEach(function (v) { ym.push(ym[ym.length - 1] + v[1] * Z); });
     o.push('<path class="dim" d="M' + xl + " " + y0 + "V" + round(y0 + bh) + '"/>');
     ym.forEach(function (my) { o.push('<path class="dim" d="M' + (xl - 5) + " " + round(my) + "H" + (xl + 5) + '"/>'); });
     stack.forEach(function (v, i) { mids[i] = (ym[i] + ym[i + 1]) / 2; });
-    mids[1] = Math.min(mids[1], mids[2] - 13); mids[0] = Math.min(mids[0], mids[1] - 13);
-    mids[3] = Math.max(mids[3], mids[2] + 13); mids[4] = Math.max(mids[4], mids[3] + 13);
+    mids[0] = Math.min(mids[0], mids[1] - 13); mids[2] = Math.max(mids[2], mids[1] + 13);
     stack.forEach(function (v, i) {
       if (v[1] <= 0) return;
-      o.push('<text x="' + (xl - 10) + '" y="' + round(mids[i]) + '" text-anchor="end" dominant-baseline="central">' + v[0] + " " + round(v[1]) + "</text>");
+      o.push('<text' + (i === 1 ? ' data-dim="inside"' : "") + ' x="' + (xl - 10) + '" y="' + round(mids[i]) + '" text-anchor="end" dominant-baseline="central">' + v[0] + " " + round(v[1]) + "</text>");
     });
-    var xr = x0 + bw + 20;
-    o.push('<path class="dim" d="M' + round(xr) + " " + y0 + "V" + round(y0 + bh) + "M" + round(xr - 5) + " " + y0 + "H" + round(xr + 5) + "M" + round(xr - 5) + " " + round(y0 + bh) + "H" + round(xr + 5) + '"/>');
-    o.push('<text class="strong" x="' + round(xr + 10) + '" y="' + round(y0 + bh / 2) + '" dominant-baseline="central">height ' + round(height) + "</text></svg>");
+    /* Right: where the label's line sits (inset, slot, inset, over the label's span), then the height of the whole box. */
+    var xr = x0 + bw + 20, sb = [["inset", inset], ["slot", slot], ["inset", inset]], yy = [iy], sm = [];
+    sb.forEach(function (v) { yy.push(yy[yy.length - 1] + v[1] * Z); });
+    o.push('<path class="dim" d="M' + round(xr) + " " + round(yy[0]) + "V" + round(yy[3]) + '"/>');
+    yy.forEach(function (my) { o.push('<path class="ext" d="M' + round(lx + lw) + " " + round(my) + "H" + round(xr - 6) + '"/><path class="dim" d="M' + round(xr - 5) + " " + round(my) + "H" + round(xr + 5) + '"/>'); });
+    sb.forEach(function (v, i) { sm[i] = (yy[i] + yy[i + 1]) / 2; });
+    sm[0] = Math.min(sm[0], sm[1] - 13); sm[2] = Math.max(sm[2], sm[1] + 13);
+    sb.forEach(function (v, i) { if (v[1] > 0) o.push('<text x="' + (xr + 10) + '" y="' + round(sm[i]) + '" dominant-baseline="central">' + v[0] + " " + round(v[1]) + "</text>"); });
+    var xh = xr + 76;
+    o.push('<path class="dim" d="M' + round(xh) + " " + y0 + "V" + round(y0 + bh) + "M" + round(xh - 5) + " " + y0 + "H" + round(xh + 5) + "M" + round(xh - 5) + " " + round(y0 + bh) + "H" + round(xh + 5) + '"/>');
+    o.push('<text class="strong" data-dim="H" x="' + round(xh + 10) + '" y="' + round(y0 + bh / 2) + '" dominant-baseline="central">H ' + round(height) + "</text></svg>");
     $("sheet").innerHTML = o.join("");
   }
 
@@ -796,7 +820,7 @@ function jig(block, homes, again) {
 
     /* canvas */
     $("viewing").textContent = "Viewing " + at() + (showBase ? " · showing the base, not your edits" : "");
-    $("hero").innerHTML = ico(BELL, ctx.leading) + esc(ctx.label) + ico(PLUS, ctx.trailing);
+    $("hero").innerHTML = (ctx.leading === "none" ? "" : ico(BELL, ctx.leading)) + esc(ctx.label) + (ctx.trailing === "none" ? "" : ico(PLUS, ctx.trailing));
     var live = {}; DERIVED.forEach(function (d) { live[d.target] = measure(d); });
     draw(live);
     var px = function (t) { return live[t] + " px"; };
@@ -847,6 +871,8 @@ function jig(block, homes, again) {
   listen($("c-label"), "input", function () { ctx.label = $("c-label").value || " "; update(); });
   listen(host, "click", function (e) { var b = e.target.closest("[data-tierpick] ui-button[data-v]"); if (b) { ctx.tier = b.getAttribute("data-v"); update(); } });
   [["c-lead", "leading"], ["c-trail", "trailing"]].forEach(function (g) {
+    /* An end may be empty (D94): the group offers none beside the icon sizes, added here when the panel's markup has no such button. */
+    if (!$(g[0]).querySelector('ui-button[data-v="none"]')) { var nb = document.createElement("ui-button"); nb.setAttribute("data-v", "none"); nb.textContent = "none"; $(g[0]).appendChild(nb); }
     listen($(g[0]), "click", function (e) { var b = e.target.closest("ui-button[data-v]"); if (b) { ctx[g[1]] = b.getAttribute("data-v"); update(); } });
   });
   listen($("matrix"), "click", function (e) {

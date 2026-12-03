@@ -1,5 +1,5 @@
 {
-  "next": 160,
+  "next": 161,
   "green": 59,
   "layers": [
     {
@@ -5187,6 +5187,26 @@
       "checked": "static",
       "commit": "1ce21be6",
       "green": "green-59"
+    },
+    {
+      "id": "L-160",
+      "slug": "the-jig-s-schematic-on-the-end-cell-box-",
+      "title": "The jig's schematic on the end-cell box model",
+      "files": [
+        "kit/blocks/jig/jig.js",
+        "kit/blocks/jig/jig.css",
+        "kit/blocks/jig/jig.manifest.ts",
+        "kit/test/block-jig.test.js"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-03T14:36:33Z",
+      "base": "001eec50",
+      "started": "2026-12-03T14:36:33Z",
+      "before": [],
+      "finished": "2026-12-03T14:51:00Z",
+      "checked": "static",
+      "commit": "fab681e1"
     }
   ],
   "greenCounts": {

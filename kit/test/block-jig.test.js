@@ -78,3 +78,69 @@ await test('the jig draws an icon end as a square cell inside the border and its
     eq([r2(parseFloat(getComputedStyle(row).paddingLeft)), r2(parseFloat(getComputedStyle(row).paddingRight))], [r2(H / 2), r2(H / 2)], 'a menu row, which has no border, has an empty end of H / 2 on each side (the panel is fixed at 14px text)');
   } finally { frame.remove(); }
 });
+
+// L-160: the schematic is drawn on the end-cell box model and measured as the button reads it (D85, D86, D94). Each case mounts a real ui-button in the
+// jig's canvas, where it reads the same tokens, and compares the drawing's dimensions with the button's own boxes.
+await test('the jig schematic equals a real ui-button at 10, 14 and 22px: icon cells, empty ends, label alone, default and Editorial inputs, the share dials', async () => {
+  const frame = Object.assign(document.createElement('iframe'), { src: new URL('../../jig/dist/jig.html', import.meta.url).href });
+  frame.style.cssText = 'position:absolute;inline-size:1600px;block-size:900px;border:0';
+  document.body.append(frame);
+  try {
+    await new Promise((r) => { frame.addEventListener('load', r, { once: true }); });
+    const win = /** @type {any} */ (frame.contentWindow), doc = frame.contentDocument;
+    await until(() => win.jig && doc.querySelector('#sheet svg'), 8000);
+    const host = doc.querySelector('#host');
+    const num = (el, what) => { if (!el) throw new Error(`${what}: the drawing has no such dimension`); return parseFloat(el.textContent.match(/-?[\d.]+$/)[0]); };
+    // A layout box is a multiple of 1/64px, so a measured length is within that of the exact one; the drawing adds its own rounding to 0.01.
+    const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: the drawing says ${a}, the button is ${b}`); };
+    const SHARES = { '/end/cell-share': 1, '/end/empty-share': 0.5 };
+    /** Draws the schematic for these ends, label and constants, and returns the real button's boxes beside the drawing's dimensions. */
+    async function both(F, lead, trail, shares, editorial, what) {
+      host.style.setProperty('--label-case', editorial ? 'uppercase' : 'none');
+      host.style.setProperty('--label-tracking', editorial ? '0.12em' : '0em');
+      const cs = win.jig.changeSet();
+      Object.assign(cs.context, { fontSize: F, leading: lead, trailing: trail, label: 'Alerts' });
+      cs.changes = Object.entries(shares).filter(([p, v]) => v !== SHARES[p]).map(([path, to]) => ({ path, from: SHARES[path], to }));
+      eq(win.jig.importSet(JSON.stringify(cs)), [], `${what}: the jig accepts the set`);
+      await wait(50);
+      const icon = (e, n) => (e === 'none' ? '' : `<ui-icon name="${n}" size="${e}"></ui-icon>`);
+      host.insertAdjacentHTML('beforeend', `<div id="l160w" style="position:absolute;display:flex"><ui-button id="l160">${icon(lead, 'bell')}Alerts${icon(trail, 'plus')}</ui-button></div>`);
+      const btn = doc.querySelector('#l160');
+      await until(() => btn.matches(':defined'));
+      await wait(100);
+      try {
+        const cs2 = win.getComputedStyle(btn), b = btn.getBoundingClientRect(), B = parseFloat(cs2.borderLeftWidth);
+        const text = [...btn.childNodes].find((n) => n.nodeType === 3), range = doc.createRange();
+        range.selectNodeContents(text);
+        const t = range.getBoundingClientRect(), ls = parseFloat(cs2.letterSpacing) || 0, indent = parseFloat(cs2.textIndent) || 0;
+        const real = { lead: t.left - indent - b.left - B, trail: b.right - B - t.right, label: t.width + indent, total: b.width, H: b.height };
+        const svg = doc.querySelector('#sheet svg'), dim = (k) => svg.querySelector(`text[data-dim="${k}"]`);
+        const drawn = { lead: num(dim('lead'), what + ' lead'), trail: num(dim('trail'), what + ' trail'), label: num(dim('label'), what + ' label'), total: num(dim('total'), what + ' total'), H: num(dim('H'), what + ' H') };
+        for (const k of Object.keys(real)) near(drawn[k], real[k], `${what}: ${k}`);
+        eq([dim('lead').getAttribute('data-kind'), dim('trail').getAttribute('data-kind')], [lead === 'none' ? 'end' : 'cell', trail === 'none' ? 'end' : 'cell'], `${what}: each end is named for what it is`);
+        return { real, drawn, svg, ls };
+      } finally { doc.querySelector('#l160w').remove(); }
+    }
+    const ENDS = [['md', 'sm'], ['lg', 'md'], ['none', 'sm'], ['md', 'none'], ['none', 'none']];
+    for (const editorial of [false, true]) {
+      for (const F of [10, 14, 22]) {
+        for (const [lead, trail] of ENDS) {
+          const shares = editorial ? { '/end/empty-share': 1 } : {};
+          await both(F, lead, trail, shares, editorial, `${editorial ? 'Editorial' : 'default'} ${F}px ${lead}/${trail}`);
+        }
+      }
+    }
+    // The dials move the drawing: a wider cell and a wider empty end, each as the button reads it.
+    const a = await both(14, 'md', 'md', {}, false, 'cell share 1');
+    const b = await both(14, 'md', 'md', { '/end/cell-share': 1.5 }, false, 'cell share 1.5');
+    near(b.drawn.lead - a.drawn.lead, 15, 'a cell of 1.5 H is half an H (15px at 14px text) wider');
+    const c = await both(14, 'none', 'none', {}, false, 'end share 0.5');
+    const d = await both(14, 'none', 'none', { '/end/empty-share': 1.5 }, false, 'end share 1.5');
+    near(d.drawn.lead - c.drawn.lead, 30, 'an empty end of 1.5 H against 0.5 H is one H wider');
+    // The inside height is drawn as the cell's height, and the bands stay on the label's span.
+    await both(14, 'md', 'sm', {}, false, 'cell height');
+    const svg = doc.querySelector('#sheet svg');
+    eq(num(svg.querySelector('text[data-dim="inside"]'), 'inside'), 28, 'the cell is the inside height tall: H - 2B at 14px');
+    eq(svg.querySelectorAll('rect.guide[data-end="cell"]').length, 2, 'two end cells are drawn');
+  } finally { frame.remove(); }
+});
