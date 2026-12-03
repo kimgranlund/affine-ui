@@ -1,5 +1,5 @@
 {
-  "next": 156,
+  "next": 157,
   "green": 57,
   "layers": [
     {
@@ -5109,6 +5109,23 @@
       "checked": "static, site, WebKit owed",
       "commit": "7b0c8951",
       "green": "green-57"
+    },
+    {
+      "id": "L-156",
+      "slug": "the-tree-grid-caret-s-limit-in-its-manif",
+      "title": "The tree grid caret's limit in its manifest (D99)",
+      "files": [
+        "kit/components/treegrid/treegrid.manifest.ts"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-03T07:26:31Z",
+      "base": "47a327fa",
+      "started": "2026-12-03T07:26:35Z",
+      "before": [],
+      "finished": "2026-12-03T07:27:05Z",
+      "checked": "static",
+      "commit": "fb6cbec7"
     }
   ],
   "greenCounts": {
