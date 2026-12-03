@@ -1,6 +1,6 @@
 {
   "next": 162,
-  "green": 59,
+  "green": 60,
   "layers": [
     {
       "id": "L-001",
@@ -5206,7 +5206,8 @@
       "before": [],
       "finished": "2026-12-03T14:51:00Z",
       "checked": "static",
-      "commit": "fab681e1"
+      "commit": "fab681e1",
+      "green": "green-60"
     },
     {
       "id": "L-161",
@@ -5223,13 +5224,14 @@
       "before": [],
       "finished": "2026-12-03T14:51:32Z",
       "checked": "static",
-      "commit": "1294abbd"
+      "commit": "1294abbd",
+      "green": "green-60"
     }
   ],
   "greenCounts": {
-    "total": 8233,
-    "chromium": 2590,
-    "firefox": 2589,
-    "webkit": 2588
+    "total": 8236,
+    "chromium": 2591,
+    "firefox": 2590,
+    "webkit": 2589
   }
 }
