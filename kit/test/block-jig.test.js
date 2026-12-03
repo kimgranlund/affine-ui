@@ -351,32 +351,121 @@ await test('switching theme keeps a moved dial and the overrides, gives an unmov
   } finally { frame.remove(); }
 });
 
-// L-169: a dial the user touched keeps its value across a switch there and back, even when the value equals the other theme's base.
-await test('a dial typed to Editorial\'s base value survives Affine, Editorial, Affine, and Reset all or Undo clears it', async () => {
+// L-169, L-170: a dial the user touched keeps its value across a switch there and back, even when the value equals the other theme's base. Each scenario reads the dial where the touched set decides it: on the other theme and back, with Affine's 0.5 and Editorial's 1 for the empty end share. Every line is red on its own mutation of jig.js (the record lists them).
+const EMPTY = '/end/empty-share', CELL = '/end/cell-share';
+/** Runs one scenario in a jig of its own. */
+const scenario = async (fn) => {
   const { frame, win, doc } = await framed(1600);
-  const picker = doc.querySelector('#c-theme'), undo = doc.querySelector('#undo');
-  const dial = (p) => parseFloat(doc.querySelector(`[data-jig-constant="${p}"]`).value);
-  const pick = async (id) => { picker.value = id; picker.dispatchEvent(new win.Event('change', { bubbles: true })); await wait(100); };
-  const changes = () => win.jig.changeSet().changes.map((c) => [c.path, c.from, c.to]);
   try {
-    const num = doc.querySelector('[data-jig-constant="/end/empty-share"]');
-    num.value = '1'; num.dispatchEvent(new win.Event('change', { bubbles: true })); await wait(80);
-    eq([dial('/end/empty-share'), changes()], [1, [['/end/empty-share', 0.5, 1]]], 'typed 1 on Affine (default 0.5)');
-    await pick('editorial');
-    eq([dial('/end/empty-share'), changes()], [1, []], 'on Editorial it is Editorial\'s own value, so no change');
-    await pick('affine');
-    eq([dial('/end/empty-share'), changes()], [1, [['/end/empty-share', 0.5, 1]]], 'back on Affine the touched dial is still 1 and still a change');
-    // An untouched dial is not kept: only the touched one.
-    await pick('editorial'); await pick('affine');
-    eq(dial('/end/empty-share'), 1, 'and again');
-    // Undo of the last two switches, then of the switch before, keeps it too.
-    undo.click(); await wait(80); undo.click(); await wait(80);
-    eq([picker.value, dial('/end/empty-share')], ['affine', 1], 'Undo restores the touched set with the values');
-    doc.querySelector('#reset-all').click(); await wait(80);
-    eq(dial('/end/empty-share'), 0.5, 'Reset all');
-    await pick('editorial'); await pick('affine');
-    eq([dial('/end/empty-share'), changes()], [0.5, []], 'after Reset all the dial is untouched, so it follows the theme and comes back as Affine\'s');
+    const picker = doc.querySelector('#c-theme');
+    await fn({
+      win, doc,
+      dial: (p) => parseFloat(doc.querySelector(`[data-jig-constant="${p}"]`).value),
+      pick: async (id) => { picker.value = id; picker.dispatchEvent(new win.Event('change', { bubbles: true })); await wait(100); },
+      type: async (p, v) => { const n = doc.querySelector(`[data-jig-constant="${p}"]`); n.value = String(v); n.dispatchEvent(new win.Event('change', { bubbles: true })); await wait(80); },
+      click: async (sel) => { doc.querySelector(sel).click(); await wait(100); },
+      changes: () => win.jig.changeSet().changes.map((c) => [c.path, c.from, c.to]),
+    });
   } finally { frame.remove(); }
+};
+
+await test('a dial typed to Editorial\'s base value survives Affine, Editorial, Affine', async () => {
+  await scenario(async ({ dial, pick, type, click, changes }) => {
+    await type(EMPTY, 1);
+    eq([dial(EMPTY), changes()], [1, [[EMPTY, 0.5, 1]]], 'typed 1 on Affine (default 0.5)');
+    await pick('editorial');
+    eq([dial(EMPTY), changes()], [1, []], 'on Editorial it is Editorial\'s own value, so no change');
+    await pick('affine');
+    eq([dial(EMPTY), changes()], [1, [[EMPTY, 0.5, 1]]], 'back on Affine the touched dial is still 1 and still a change');
+    await pick('editorial'); await pick('affine');
+    eq(dial(EMPTY), 1, 'and again');
+    // Undo of the last two switches lands on the state before the first, where the dial is touched: Undo restores the set with the values.
+    await click('#undo'); await click('#undo');
+    eq(dial(EMPTY), 1, 'Undo twice: the dial still reads 1');
+    await pick('editorial'); await pick('affine');
+    eq([dial(EMPTY), changes()], [1, [[EMPTY, 0.5, 1]]], 'after Undo, there and back: the dial is still touched');
+  });
+});
+
+await test('Undo and Redo give back the touched set they stamped, and a dial left untouched follows the theme', async () => {
+  await scenario(async ({ dial, pick, type, click, changes }) => {
+    await type(EMPTY, 0.75); await click('#undo');
+    eq(dial(EMPTY), 0.5, 'edit, Undo: the dial reads Affine\'s');
+    await pick('editorial');
+    eq([dial(EMPTY), changes()], [1, []], 'Undo restored the empty set: the dial follows Editorial');
+    await pick('affine');
+    eq([dial(EMPTY), changes()], [0.5, []], 'and Affine again');
+  });
+  await scenario(async ({ dial, pick, type, click, changes }) => {
+    await type(EMPTY, 1); await click('#undo'); await click('#redo');
+    await pick('editorial'); await pick('affine');
+    eq([dial(EMPTY), changes()], [1, [[EMPTY, 0.5, 1]]], 'edit, Undo, Redo, there and back: Redo restored the touched dial');
+  });
+});
+
+await test('Reset all clears the touched set, and Undo of it gives the set back', async () => {
+  await scenario(async ({ dial, pick, type, click, changes }) => {
+    await type(EMPTY, 0.75); await click('#reset-all');
+    eq(dial(EMPTY), 0.5, 'Reset all: Affine\'s');
+    await pick('editorial');
+    eq([dial(EMPTY), changes()], [1, []], 'after Reset all no dial is touched: the dial reads Editorial\'s 1, not a kept 0.5');
+    await pick('affine');
+    eq([dial(EMPTY), changes()], [0.5, []], 'and Affine\'s on the way back');
+  });
+  await scenario(async ({ dial, pick, type, click, changes }) => {
+    await type(EMPTY, 1); await click('#reset-all'); await click('#undo');
+    eq(dial(EMPTY), 1, 'edit, Reset all, Undo: the dial is back');
+    await pick('editorial'); await pick('affine');
+    eq([dial(EMPTY), changes()], [1, [[EMPTY, 0.5, 1]]], 'and still touched: Undo restored the set');
+  });
+});
+
+await test('a dial typed back to its base is untouched, and an import replaces the touched set with its own changes', async () => {
+  await scenario(async ({ dial, pick, type, changes }) => {
+    await type(EMPTY, 1); await type(EMPTY, 0.5);
+    await pick('editorial');
+    eq([dial(EMPTY), changes()], [1, []], 'typed away and back to the base: untouched, so it reads Editorial\'s 1');
+    await pick('affine');
+    eq([dial(EMPTY), changes()], [0.5, []], 'and Affine\'s on the way back');
+  });
+  await scenario(async ({ win, dial, pick, type, changes }) => {
+    await type(EMPTY, 1);
+    const cs = win.jig.changeSet(); cs.changes = [{ path: CELL, from: 1, to: 1.5 }];
+    eq(win.jig.importSet(JSON.stringify(cs)), [], 'an import with one change');
+    await wait(100);
+    eq([dial(EMPTY), dial(CELL)], [0.5, 1.5], 'the import went onto the base: the typed dial is gone, the imported one is set');
+    await pick('editorial');
+    eq([dial(EMPTY), dial(CELL), changes()], [1, 1.5, [[CELL, 1, 1.5]]], 'the earlier touched dial is cleared (it follows Editorial), the imported one is kept');
+    await pick('affine');
+    eq([dial(EMPTY), dial(CELL), changes()], [0.5, 1.5, [[CELL, 1, 1.5]]], 'and on the way back');
+  });
+});
+
+await test('the export and the prompt name the theme\'s file in their first lines, under Affine and under a theme', async () => {
+  await scenario(async ({ win, pick, click }) => {
+    let got = '';
+    Object.defineProperty(win.navigator, 'clipboard', { configurable: true, value: { writeText: (t) => { got = t; return Promise.resolve(); } } });
+    for (const id of ['affine', 'editorial']) {
+      await pick(id);
+      const source = win.jig.changeSet().base.source;
+      eq([id, source.includes('tokens/themes/'), source.includes('context.theme')], [id, true, true], `${id}: base.source names the theme's file under tokens/themes/ and says when`);
+      got = ''; await click('#copy-prompt');
+      eq([id, got.includes('1. base.source and each change\'s home name where the constants live.')], [id, true], `${id}: the prompt's step 1 reads base.source and each change's home`);
+    }
+  });
+});
+
+await test('a dial\'s own Reset returns it to the theme\'s base whatever the snap stops, Snap on', async () => {
+  await scenario(async ({ win, doc, dial, pick, type, changes }) => {
+    const CARD = '/surface/card-factor';
+    await pick('soft-roomy');
+    const base = dial(CARD);
+    await type(CARD, 1);
+    eq([base !== 1, dial(CARD)], [true, 1], 'Soft and Roomy\'s card factor is off 1 and 1 is typed');
+    doc.querySelector(`[data-jig-constant="${CARD}"]`).closest('.k').querySelector('.was ui-button').click();
+    await wait(100);
+    eq([dial(CARD), changes()], [base, []], 'its Reset returns it to the theme\'s base, not to the nearest snap stop');
+  });
 });
 
 // L-167 (D101): a change set made under a theme applies to that theme's file, and the notes of the review of L-162 to L-164. Each block is red on its own mutation of jig.js (the record lists them).

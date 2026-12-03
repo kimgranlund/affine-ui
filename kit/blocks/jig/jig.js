@@ -680,7 +680,7 @@ function jig(block, homes, themes, again) {
     var r = rows[k.path] = row(groupEl[k.group], "k" + k.path.replace(/\//g, "-"), k, true);
     r.input.setAttribute("data-jig-constant", k.path);
     spin(r, k, function () { return values[k.path]; }, function (v, dir) { setConstant(k.path, v, dir); });
-    listen(r.reset, "click", function () { setConstant(k.path, base[k.path]); r.input.focus(); });
+    listen(r.reset, "click", function () { setConstant(k.path, base[k.path], 0, true); r.input.focus(); });   /* raw: the base is the target, whatever the snap stops */
   });
   DERIVED.forEach(function (d) {
     if (!d.override) {

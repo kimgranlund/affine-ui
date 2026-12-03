@@ -1,5 +1,5 @@
 {
-  "next": 170,
+  "next": 171,
   "green": 64,
   "layers": [
     {
@@ -5388,6 +5388,25 @@
       "checked": "static, block-jig",
       "commit": "b88bcc78",
       "green": "green-64"
+    },
+    {
+      "id": "L-170",
+      "slug": "the-review-of-l-169-the-test-s-undo-and-",
+      "title": "The review of L-169: the test's Undo and Reset all bite, four untested lines, a dial's Reset off the snap stops",
+      "files": [
+        "kit/blocks/jig/jig.js",
+        "kit/test/block-jig.test.js",
+        "docs/loops/stack"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-03T22:55:36Z",
+      "base": "1c9d309e",
+      "started": "2026-12-03T22:55:36Z",
+      "before": [],
+      "finished": "2026-12-03T23:10:10Z",
+      "checked": "static, block-jig",
+      "commit": "a6995da5"
     }
   ],
   "greenCounts": {
