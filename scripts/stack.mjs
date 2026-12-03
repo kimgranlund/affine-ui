@@ -26,7 +26,7 @@ import { existsSync, mkdirSync, mkdtempSync, appendFileSync, writeFileSync, read
 import { join, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
-import { OWED_FLAG, skipsIn, passCounts, fewerThan, endsPassed } from './gate.mjs'; // the flag, what a check's skip lines mean, and its pass lines counted
+import { OWED_FLAG, skipsIn, passCounts, fewerThan, endsPassed, END_PASSED } from './gate.mjs'; // the flag, what a check's skip lines mean, and its pass lines counted
 
 const root = process.env.STACK_ROOT || join(dirname(fileURLToPath(import.meta.url)), '..');
 const dir = join(root, 'docs/loops/stack');
@@ -248,7 +248,7 @@ if (cmd === 'add') {
   if (check.status === 0 && !fails.length && notRun) { git(['worktree', 'remove', '--force', at]); die(`the batch at ${head} has no FAIL, and ${notRun}. Nothing was tagged; the whole output is ${kept1}`); }
   if (check.status !== 0 || fails.length) { git(['worktree', 'remove', '--force', at]); console.error(failing(check, head)); die(`the batch at ${head} is red${check.status === null ? ` (the check was killed by ${check.signal})` : ''}: ${fails.length} FAIL, ${passes} passes, ${Math.round((Date.now() - started) / 1000)} s. Stack layers since the last green: ${since.join(', ') || 'none'}`); }
   // A check that exited 0 but did not print its end line was cut short (killed, or its tail lost on exit): nothing is tagged on it.
-  if (!endsPassed(out)) { git(['worktree', 'remove', '--force', at]); die(`the batch at ${head} exited 0 with no FAIL, but its output does not end with the end line of a full pass ("all checks passed"): the check ended early or its tail was lost. Nothing was tagged; the whole output is ${kept1}`); }
+  if (!endsPassed(out)) { git(['worktree', 'remove', '--force', at]); die(`the batch at ${head} exited 0 with no FAIL, but its output does not end with the end line of a full pass ("${END_PASSED}"): the check ended early or its tail was lost. Nothing was tagged; the whole output is ${kept1}`); }
   if (!last) console.log(`no counts are stored from a last green: the pass lines were not compared with it`);
   if (dropped.length && !fewer) { git(['worktree', 'remove', '--force', at]); die(`the batch at ${head} has no FAIL, but fewer lines passed than at ${lastTag || 'the last green'}: ${dropped.join('; ')}. A line that did not print either did not run or was lost when the check exited; the whole output is ${kept1}. Nothing was tagged. If lines were removed on purpose, run batch --fewer "<why>"`); }
   // The check takes minutes and the queue may have moved meanwhile (a stack layer started): read it again, and mark only the stack layers that were done when the snapshot was taken.
