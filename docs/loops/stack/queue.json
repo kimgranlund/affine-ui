@@ -1,6 +1,6 @@
 {
-  "next": 165,
-  "green": 60,
+  "next": 166,
+  "green": 61,
   "layers": [
     {
       "id": "L-001",
@@ -5242,7 +5242,8 @@
       "before": [],
       "finished": "2026-12-03T15:25:40Z",
       "checked": "static",
-      "commit": "4f0d8898"
+      "commit": "4f0d8898",
+      "green": "green-61"
     },
     {
       "id": "L-163",
@@ -5264,7 +5265,8 @@
       "before": [],
       "finished": "2026-12-03T16:01:41Z",
       "checked": "static",
-      "commit": "17036c7c"
+      "commit": "17036c7c",
+      "green": "green-61"
     },
     {
       "id": "L-164",
@@ -5281,13 +5283,30 @@
       "before": [],
       "finished": "2026-12-03T16:02:16Z",
       "checked": "static",
-      "commit": "ce3f19ee"
+      "commit": "ce3f19ee",
+      "green": "green-61"
+    },
+    {
+      "id": "L-165",
+      "slug": "the-jig-keeps-the-dials-when-switching-t",
+      "title": "The jig keeps the dials when switching themes",
+      "files": [
+        "kit/blocks/jig/jig.js",
+        "kit/blocks/jig/jig.manifest.ts",
+        "kit/test/block-jig.test.js"
+      ],
+      "after": [],
+      "state": "active",
+      "asked": "2026-12-03T16:03:52Z",
+      "base": "77797479",
+      "started": "2026-12-03T16:03:52Z",
+      "before": []
     }
   ],
   "greenCounts": {
-    "total": 8236,
-    "chromium": 2591,
-    "firefox": 2590,
-    "webkit": 2589
+    "total": 8245,
+    "chromium": 2594,
+    "firefox": 2593,
+    "webkit": 2592
   }
 }
