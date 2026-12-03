@@ -315,3 +315,38 @@ await test('the jig offers every theme of the registry, Affine first; a theme re
     equal('Glass');
   } finally { frame.remove(); }
 });
+
+// L-165: a theme is the base the dials start from, so a switch keeps what was done on top of it.
+await test('switching theme keeps a moved dial and the overrides, gives an unmoved dial the new theme\'s value, keeps the history and is one step Undo reverses', async () => {
+  const { frame, win, doc } = await framed(1600);
+  const picker = doc.querySelector('#c-theme'), undo = doc.querySelector('#undo'), redo = doc.querySelector('#redo');
+  const dial = (p) => parseFloat(doc.querySelector(`[data-jig-constant="${p}"]`).value);
+  const pick = async (id) => { picker.value = id; picker.dispatchEvent(new win.Event('change', { bubbles: true })); await wait(100); };
+  const override = () => win.jig.changeSet().overrides.map((o) => [o.target, o.to, o.reason]);
+  try {
+    // On Affine: move the cell share (Editorial's is the same 1) and pin the card padding with a reason.
+    const cs0 = win.jig.changeSet();
+    cs0.changes = [{ path: '/end/cell-share', from: 1, to: 1.5 }];
+    cs0.overrides = [{ target: "--surface-padding", to: 37, at: 'x', reason: 'roomier' }];
+    eq(win.jig.importSet(JSON.stringify(cs0)), [], 'the edits on Affine are accepted');
+    await wait(80);
+    eq([dial('/end/cell-share'), dial('/end/empty-share')], [1.5, 0.5], 'Affine: the moved dial and the unmoved one');
+    const mine = override();
+    await pick('editorial');
+    eq([dial('/end/cell-share'), dial('/end/empty-share')], [1.5, 1], 'the moved dial keeps its value, the unmoved one reads Editorial\'s');
+    eq(override(), mine, 'the override and its reason are kept');
+    eq(win.jig.changeSet().changes.map((c) => [c.path, c.from, c.to]), [['/end/cell-share', 1, 1.5]], 'the exported changes are the dials that differ from Editorial\'s base');
+    eq([undo.disabled, redo.disabled], [false, true], 'Undo is enabled after the switch');
+    undo.click(); await wait(100);
+    eq([picker.value, win.jig.changeSet().context.theme, doc.documentElement.hasAttribute('data-affine-theme')], ['affine', 'affine', false], 'one Undo is back on Affine');
+    eq([dial('/end/cell-share'), dial('/end/empty-share')], [1.5, 0.5], 'with the moved dial still moved and the other Affine\'s');
+    eq(override(), mine, 'and the override');
+    eq(win.jig.changeSet().changes.map((c) => [c.path, c.from, c.to]), [['/end/cell-share', 1, 1.5]], 'Affine\'s changes again');
+    eq(redo.disabled, false, 'Redo is enabled');
+    redo.click(); await wait(100);
+    eq([picker.value, win.jig.changeSet().context.theme, dial('/end/cell-share'), dial('/end/empty-share')], ['editorial', 'editorial', 1.5, 1], 'Redo returns to Editorial');
+    // The history survived the switch: the import's own step is still below it.
+    undo.click(); await wait(80); undo.click(); await wait(100);
+    eq([dial('/end/cell-share'), override().length], [1, 0], 'two Undos reach the state before the edits: the history was kept');
+  } finally { frame.remove(); }
+});

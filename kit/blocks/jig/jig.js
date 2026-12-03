@@ -608,11 +608,14 @@ function jig(block, homes, themes, again) {
   }
 
   /* ---- undo and redo ---- */
-  function remember() { past.push(JSON.stringify({ v: values, o: overrides })); if (past.length > 100) past.shift(); future = []; }
+  function stamp() { return JSON.stringify({ v: values, o: overrides, t: ctx.theme }); }
+  function remember() { past.push(stamp()); if (past.length > 100) past.shift(); future = []; }
   function travel(from, to) {
     if (!from.length) return;
-    to.push(JSON.stringify({ v: values, o: overrides }));
-    var s = JSON.parse(from.pop()); values = s.v; overrides = s.o; update();
+    to.push(stamp());
+    var s = JSON.parse(from.pop()); values = s.v; overrides = s.o;
+    if (s.t !== ctx.theme && themeOf(s.t)) { var tb = readBase(s.t); ctx.theme = s.t; applyTheme(s.t); base = tb; $("c-theme").value = s.t; }   /* a switch of theme is a step too */
+    update();
   }
   function stopsFor(k, v) { var a = lines(v)[k.base].a; if (!(a > 1e-9)) return []; return [1, 2, 4].map(function (g) { return r3(g / a); }).filter(function (x) { return x >= k.min && x <= k.max; }); }
   /* dir is +1 or -1 for an arrow key; raw skips snapping (the solver uses it). */
@@ -985,7 +988,10 @@ function jig(block, homes, themes, again) {
   $("c-theme").value = ctx.theme;
   listen($("c-theme"), "change", function () {
     var id = $("c-theme").value; if (id === ctx.theme || !themeOf(id)) return;
-    var nb = readBase(id); ctx.theme = id; applyTheme(id); base = nb; values = clone(base); overrides = {}; past = []; future = []; update();
+    /* The theme is the base the dials start from: a dial moved off the old base keeps its value, one not moved takes the new base; overrides and history stay, and the switch is one step. */
+    var nb = readBase(id); remember(); ctx.theme = id; applyTheme(id);
+    var kept = {}; CONSTANTS.forEach(function (k) { kept[k.path] = values[k.path] !== base[k.path] ? values[k.path] : nb[k.path]; });
+    base = nb; values = kept; update();
   });
 
   /* ---- solve: each value is linear in each constant, so one step of measurement gives the exact answer ---- */

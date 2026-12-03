@@ -5296,11 +5296,14 @@
         "kit/test/block-jig.test.js"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-03T16:03:52Z",
       "base": "77797479",
       "started": "2026-12-03T16:03:52Z",
-      "before": []
+      "before": [],
+      "finished": "2026-12-03T16:13:06Z",
+      "checked": "static",
+      "commit": "1510c2d1"
     }
   ],
   "greenCounts": {
