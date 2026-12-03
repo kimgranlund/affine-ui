@@ -1,5 +1,5 @@
 {
-  "next": 161,
+  "next": 162,
   "green": 59,
   "layers": [
     {
@@ -5207,6 +5207,23 @@
       "finished": "2026-12-03T14:51:00Z",
       "checked": "static",
       "commit": "fab681e1"
+    },
+    {
+      "id": "L-161",
+      "slug": "the-review-of-l-159-the-end-of-check-lin",
+      "title": "The review of L-159: the end-of-check line's sentences",
+      "files": [
+        "scripts/check.mjs"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-03T14:51:07Z",
+      "base": "08dea7a1",
+      "started": "2026-12-03T14:51:07Z",
+      "before": [],
+      "finished": "2026-12-03T14:51:32Z",
+      "checked": "static",
+      "commit": "1294abbd"
     }
   ],
   "greenCounts": {
