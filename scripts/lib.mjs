@@ -741,6 +741,22 @@ export async function catalogText(cat, groups) {
   return L.join('\n').replace(/\n{3,}/g, '\n\n').trimEnd() + '\n';
 }
 
+/**
+ * The jig's themes (L-163): `list` is every theme of the registry, Affine first, as `{ id, name, sentence, attrs }` (the picker's options, and `themeAttributes()`, the attributes a page puts on its root), and `css` the built theme files without their faces
+ * (a face is a request to a font host, which the jig makes none of beyond its own links), each twice: as its file is, under the root, which carries a theme's colour to the roles declared there,
+ * and under `.host[data-affine-theme]`, which beats the host's own constants (`.host { … }`) that the root's cannot reach. A theme with no override has no rule.
+ */
+export async function jigThemes() {
+  const groups = await tokenGroups(), src = await colorSource(), list = [], css = [];
+  for (const t of THEMES) {
+    list.push({ id: t.id, name: t.name, sentence: t.sentence, attrs: themeAttributes(t) });
+    const root = themeCss({ ...t, faces: undefined }, { groups, src }).replace(/^\/\*[\s\S]*?\*\/\n/, '');
+    if (!root.trim()) continue;
+    css.push(root.trimEnd(), root.split(themeSelector(t.id)).join(`.host[data-affine-theme="${t.id}"]`).trimEnd());
+  }
+  return { list, css: css.join('\n') };
+}
+
 /** jig/dist/jig.html: the source with the tokens, the kit, its stylesheet and the base stamped in. */
 export async function jigHtml() {
   const { text: kit, ids } = await jigBundle();
@@ -751,6 +767,9 @@ export async function jigHtml() {
   const fill = (text, mark, value) => { if (!text.includes(mark)) throw new Error(`jig.src.html has no ${mark}`); return text.split(mark).join(value); };
   let out = fill(src, '/*TOKENS:host*/', host);
   out = fill(out, '/*TOKENS:panel*/', await panelTokens());
+  const themes = await jigThemes();
+  out = fill(out, '/*TOKENS:themes*/', themes.css);
+  out = fill(out, '/*THEMES*/[]', JSON.stringify(themes.list).replaceAll('<', '\\u003c'));
   out = fill(out, '/*TOKENS:color*/', await tokenFile('color')); // the kit's palette (L-056): the jig's colours are its roles, never its own
   out = fill(out, '/*KIT*/', kit);
   out = fill(out, '/*KITCSS*/', await kitCss(ids));

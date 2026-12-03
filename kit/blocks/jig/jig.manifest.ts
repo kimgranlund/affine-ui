@@ -20,11 +20,13 @@ export default defineBlock({
     { part: "panel", by: "author", what: "The panel: an aside with data-jig=\"system\" holding the dials, read-outs, Solve and the change-set menu, by the ids the script looks up." },
     { part: "stage", by: "author", what: "The stage: a main holding <div id=\"host\" data-jig-canvas>, which the block fills with the canvas." },
     { part: "homes", by: "author", what: "A <script type=\"application/json\">: which stylesheet declares each constant, by its custom property." },
+    { part: "themes", by: "author", what: "A <script type=\"application/json\">: the registry's themes, Affine first, each { id, name, sentence, attrs }: the options of the theme picker. The build stamps it." },
   ],
   regions: [
     { part: "panel", required: true, what: "The panel markup (jig/jig.src.html): data-jig=\"system\", the dials' containers, the Solve ui-select and ui-number, the menu." },
     { part: "stage", required: true, what: "Holds the canvas, <div id=\"host\" data-jig-canvas>; the block writes everything inside it." },
     { part: "homes", required: true, what: "JSON, { \"--prop\": \"tokens/<group>/<file>\" }: the home of each change. Missing or invalid, every home reads tokens/." },
+    { part: "themes", required: false, what: "JSON, [{ id, name, sentence, attrs }]: the themes the picker lists. The page's stylesheet carries each theme's file under .host[data-affine-theme] and the root (the build writes both). Missing or invalid, the picker lists none." },
   ],
   uses: {
     components: ["button", "card", "checkbox", "field", "icon", "input", "join", "number", "option", "radio", "radio-group", "select", "slider", "stack", "switch", "textarea"],
@@ -41,6 +43,7 @@ export default defineBlock({
   a11y: { role: null, name: "None: the panel is an aside the page names, the stage a main.", keys: ["Ctrl or Cmd Z, and with Shift, undo and redo a dial, except while typing in a ui-input or ui-textarea; in a number box they undo the dial"] },
   example: "<block-jig sha256=\"…\" version=\"…\"><aside data-part=\"panel\" class=\"jig\" data-jig=\"system\">…</aside><main data-part=\"stage\" class=\"stage\"><div id=\"host\" data-jig-canvas></div></main><script type=\"application/json\" data-part=\"homes\">{}</script></block-jig>",
   notes: [
+    "The theme picker applies a theme as a page would, data-affine-theme on the root and on the canvas (and its material on the canvas): the dials start from that theme's constants, and picking one resets the dials and the history. A change set's context.theme names it; an unknown id is refused. Faces are not applied (no request). The theme's colour reaches the whole page, panel included, since the roles are declared on the root.",
     "It sets window.jig = { changeSet, importSet } on connect; jig/CLAUDE.md states what they return.",
     "With no panel or no stage it does nothing: no icons registered, no window.jig, no listener.",
     "Its look is its page's: jig.css is display: contents, so the regions are the page's grid items; the palette, faces and panel CSS stay in jig/jig.src.html.",

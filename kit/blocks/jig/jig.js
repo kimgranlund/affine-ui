@@ -29,13 +29,15 @@ export class BlockJig extends UIElement {
     if (!part('panel') || !part('stage')) return;
     let homes = {};
     try { homes = JSON.parse(part('homes')?.textContent || '{}'); } catch { homes = {}; }
-    jig(this, homes, this.#started);
+    let themes = [];
+    try { themes = JSON.parse(part('themes')?.textContent || '[]'); } catch { themes = []; }
+    jig(this, homes, Array.isArray(themes) ? themes : [], this.#started);
     this.#started = true;
   }
 }
 
-/** The jig itself. @param {BlockJig} block @param {Record<string, string>} homes @param {boolean} again true on a reconnect */
-function jig(block, homes, again) {
+/** The jig itself. @param {BlockJig} block @param {Record<string, string>} homes @param {{ id: string, name: string, sentence: string, attrs: Record<string, string> }[]} themes the registry's themes, Affine first @param {boolean} again true on a reconnect */
+function jig(block, homes, themes, again) {
   var listen = function (target, type, handler, options) { block.listen(target, type, handler, options); };
 
 
@@ -149,7 +151,7 @@ function jig(block, homes, again) {
   var $ = function (id) { return document.getElementById(id); };
   var host = $("host");
   /* A reconnect starts again from the base: clear what the last start wrote into the panel and on the host. */
-  if (again) { host.removeAttribute("style"); $("constants").textContent = ""; $("derived").textContent = ""; $("s-out").textContent = ""; }
+  if (again) { host.removeAttribute("style"); themes.forEach(function (x) { Object.keys(x.attrs).forEach(function (k) { host.removeAttribute(k); }); }); document.documentElement.removeAttribute("data-affine-theme"); $("constants").textContent = ""; $("derived").textContent = ""; $("s-out").textContent = ""; }
   var clone = function (o) { return JSON.parse(JSON.stringify(o)); };
   var round = function (v) { return Math.round(v * 100) / 100; };
   var r3 = function (v) { return Math.round(v * 1000) / 1000; };
@@ -337,7 +339,7 @@ function jig(block, homes, again) {
 
   /* ---- state ---- */
   var base = {}, values, overrides = {}, note = "", showBase = false;
-  var ctx = { baseSize: 14, tier: "product", fontSize: 14, leading: "md", trailing: "sm", label: "Alerts", zoom: 5, bands: false, snap: true, tab: "control" };
+  var ctx = { baseSize: 14, tier: "product", fontSize: 14, leading: "md", trailing: "sm", label: "Alerts", zoom: 5, bands: false, snap: true, tab: "control", theme: "affine" };
   CONSTANTS.forEach(function (k) { base[k.path] = parseFloat(getComputedStyle(host).getPropertyValue(k.prop)); });
   values = clone(base);
   var past = [], future = [];
@@ -351,7 +353,29 @@ function jig(block, homes, again) {
       if (withOverrides && overrides[d.target]) host.style.setProperty(d.target, overrides[d.target].to + "px"); else host.style.removeProperty(d.target);
     });
   }
+  /* A theme as a page applies it (tokens/CLAUDE.md): data-affine-theme on the root, which carries its colour to the roles declared there, and on the host, where the built jig declares its constants, so the
+     theme's file for the host beats them; its material on the host, the canvas. Affine is no attributes. */
+  function themeOf(id) { return themes.filter(function (t) { return t.id === id; })[0]; }
+  var THEME_ATTR = "data-affine-theme";
+  function applyTheme(id) {
+    var t = themeOf(id), root = document.documentElement;
+    themes.forEach(function (x) { Object.keys(x.attrs).forEach(function (k) { host.removeAttribute(k); }); });
+    root.removeAttribute(THEME_ATTR);
+    if (!t || id === "affine") return;
+    root.setAttribute(THEME_ATTR, id);
+    Object.keys(t.attrs).forEach(function (k) { host.setAttribute(k, t.attrs[k]); });   /* the theme's own attribute and its material, as themeAttributes() gives them */
+  }
+  /* The constants a theme leaves the host with, read without touching the dials (the inline styles are put back). */
+  function readBase(id) {
+    var kept = host.style.cssText, out = {};
+    CONSTANTS.forEach(function (k) { host.style.removeProperty(k.prop); });
+    applyTheme(id);
+    CONSTANTS.forEach(function (k) { out[k.path] = parseFloat(getComputedStyle(host).getPropertyValue(k.prop)); });
+    applyTheme(ctx.theme); host.style.cssText = kept;
+    return out;
+  }
   function applyContext() {
+    applyTheme(ctx.theme);
     ctx.fontSize = ctx.baseSize;
     host.style.fontSize = ctx.fontSize + "px";
     host.className = "host";
@@ -528,7 +552,7 @@ function jig(block, homes, again) {
   function changeSet(snap) {
     var s = snap || snapshot(), contract = failures(run(CONTRACT, s.dv, s.h)), proposed = failures(run(PROPOSED, s.dv, s.h));
     return { $schema: "jig.changeset/1", kind: "system", base: clone(BASE), createdAt: new Date().toISOString(),
-      context: { fontSize: ctx.baseSize, tier: ctx.tier, leading: ctx.leading, trailing: ctx.trailing, label: ctx.label, zoom: ctx.zoom, bands: ctx.bands, snap: ctx.snap, tab: ctx.tab },
+      context: { fontSize: ctx.baseSize, tier: ctx.tier, leading: ctx.leading, trailing: ctx.trailing, label: ctx.label, zoom: ctx.zoom, bands: ctx.bands, snap: ctx.snap, tab: ctx.tab, theme: ctx.theme },
       changes: changesList(), overrides: overridesList(s.dv),
       checks: { contract: { passed: contract.length === 0, failures: contract }, proposed: { passed: proposed.length === 0, failures: proposed, notes: notes(s.h) } },
       effects: DERIVED.filter(function (d) { return s.dv[d.target] !== s.baseDv[d.target]; }).map(function (d) { return { target: d.target, at: at(), from: s.baseDv[d.target], to: s.dv[d.target] }; }),
@@ -549,12 +573,14 @@ function jig(block, homes, again) {
     var m = /```(?:json)?\s*([\s\S]*?)```/.exec(String(text)), o, errs = [], plan = [];
     try { o = JSON.parse(m ? m[1] : String(text)); } catch (e) { return ["Not JSON: " + e.message]; }
     if (!o || o.$schema !== "jig.changeset/1") return ["Not a jig change set: $schema is not jig.changeset/1."];
-    var theirs = o.base || {};
+    var theirs = o.base || {}, c = o.context || {}, themeId = ctx.theme, nb = base;
+    if (c.theme !== undefined) { if (!themeOf(c.theme)) errs.push("context.theme: " + JSON.stringify(c.theme) + " is not a theme here"); else themeId = c.theme; }
+    if (!errs.length && themeId !== ctx.theme) nb = readBase(themeId);
     if (!["sha256", "version"].some(function (id) { return typeof BASE[id] === "string" && theirs[id] === BASE[id]; })) errs.push("Made against a different base: neither the hash nor the version matches the tokens in this page.");
     (Array.isArray(o.changes) ? o.changes : []).forEach(function (c) {
       var k = CONSTANTS.filter(function (x) { return c && x.path === c.path; })[0];
       if (!k) errs.push(String(c && c.path) + ": no such constant here");
-      else if (c.from !== base[k.path]) errs.push(c.path + ": from " + c.from + ", but the base here is " + base[k.path]);
+      else if (c.from !== nb[k.path]) errs.push(c.path + ": from " + c.from + ", but the base here is " + nb[k.path]);
       else if (typeof c.to !== "number" || !isFinite(c.to) || c.to < k.min || c.to > k.max) errs.push(c.path + ": to must be a number from " + k.min + " to " + k.max);
       else plan.push(function () { values[k.path] = c.to; });
     });
@@ -565,9 +591,9 @@ function jig(block, homes, again) {
     });
     if (errs.length) return errs;
     remember();
+    if (themeId !== ctx.theme) { ctx.theme = themeId; applyTheme(themeId); base = nb; past = []; future = []; }   /* a theme is the base: an edit made on another base is not one to step back to */
     values = clone(base); overrides = {};          /* onto the base, not onto the edits in progress */
     plan.forEach(function (fn) { fn(); });
-    var c = o.context || {};
     if (typeof c.fontSize === "number" && c.fontSize >= 10 && c.fontSize <= 24) ctx.baseSize = Math.round(c.fontSize);
     if (["product", "content", "brand"].indexOf(c.tier) >= 0) ctx.tier = c.tier;
     if (["none", "sm", "md", "lg"].indexOf(c.leading) >= 0) ctx.leading = c.leading;
@@ -708,7 +734,7 @@ function jig(block, homes, again) {
         o.push('<rect class="guide" data-end="' + p.kind + '" x="' + round(x) + '" y="' + round(iy) + '" width="' + round(w) + '" height="' + round(ih) + '"' + (p.kind === "end" ? ' style="opacity:.55"' : "") + "/>");
       }
       if (p.kind === "cell") {
-        var lead = (i === 1), size = sizes[p.pick], offx = (p.w - size) / 2 * Z, offy = (inside - size) / 2 * Z;
+        var lead = (i === 1), size = Math.min(sizes[p.pick], p.w), offx = (p.w - size) / 2 * Z, offy = (inside - size) / 2 * Z;
         o.push('<svg class="glyph" x="' + round(x + offx) + '" y="' + round(iy + offy) + '" width="' + round(size * Z) + '" height="' + round(size * Z) + '" viewBox="0 0 256 256"><path d="' + (lead ? BELL : PLUS) + '"/></svg>');
         tops.push({ a: x + offx, b: x + offx + size * Z, text: "icon-" + p.pick + " " + round(size) });
       }
@@ -797,6 +823,8 @@ function jig(block, homes, again) {
     $("c-zoom").value = ctx.zoom; $("o-zoom").textContent = ctx.zoom + "×";
     if ($("c-label").value !== ctx.label && !$("c-label").contains(document.activeElement)) $("c-label").value = ctx.label;
     pressed("c-lead", ctx.leading); pressed("c-trail", ctx.trailing);
+    if ($("c-theme").value !== ctx.theme) $("c-theme").value = ctx.theme;
+    $("theme-note").textContent = themeOf(ctx.theme) ? themeOf(ctx.theme).sentence : "";
     var LL = lines(showBase ? base : values);
     $("show-base").setAttribute("aria-pressed", String(showBase));
     $("snap").setAttribute("aria-pressed", String(ctx.snap));
@@ -951,6 +979,14 @@ function jig(block, homes, again) {
     try { localStorage.setItem("jig-collapsed", off ? "1" : "0"); } catch (e) {}
   }
   listen($("jig-collapse"), "click", function () { setCollapsed(!document.body.classList.contains("jig-off")); update(); });
+
+  /* ---- the theme picker: the registry's themes, Affine first; the choice is the base the dials start from ---- */
+  $("c-theme").querySelector('[data-part="list"]').innerHTML = themes.map(function (t) { return '<ui-option value="' + esc(t.id) + '">' + esc(t.name) + "</ui-option>"; }).join("");
+  $("c-theme").value = ctx.theme;
+  listen($("c-theme"), "change", function () {
+    var id = $("c-theme").value; if (id === ctx.theme || !themeOf(id)) return;
+    var nb = readBase(id); ctx.theme = id; applyTheme(id); base = nb; values = clone(base); overrides = {}; past = []; future = []; update();
+  });
 
   /* ---- solve: each value is linear in each constant, so one step of measurement gives the exact answer ---- */
   var solveTargets = DERIVED.filter(function (d) { return !d.expr; });

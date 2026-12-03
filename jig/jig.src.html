@@ -12,6 +12,7 @@
 <!-- THE PALETTE: the kit's colour roles, tokens/tokens.color.css, inlined by scripts/build.mjs. -->
 <style id="color-tokens">/*TOKENS:color*/</style>
 <style id="host-tokens">/*TOKENS:host*/</style>
+<style id="theme-tokens">/*TOKENS:themes*/</style>
 
 <style id="host-components">
 /* Every distance is measured from the outer edge, so padding is the distance minus the border. */
@@ -313,17 +314,25 @@ tbody tr { cursor: pointer; }
       <label for="c-f">Font size</label><ui-slider id="c-f" min="10" max="24" step="1" value="14" aria-label="Font size"></ui-slider><output id="o-f" for="c-f"></output>
       <span class="cl" id="cl-lead">Leading</span>
       <span class="wide" role="group" aria-labelledby="cl-lead" id="c-lead">
-        <ui-button data-v="sm">icon-sm</ui-button><ui-button data-v="md">icon-md</ui-button><ui-button data-v="lg">icon-lg</ui-button>
+        <ui-button data-v="sm" title="icon-sm">sm</ui-button><ui-button data-v="md" title="icon-md">md</ui-button><ui-button data-v="lg" title="icon-lg">lg</ui-button>
       </span>
       <span class="cl" id="cl-trail">Trailing</span>
       <span class="wide" role="group" aria-labelledby="cl-trail" id="c-trail">
-        <ui-button data-v="sm">icon-sm</ui-button><ui-button data-v="md">icon-md</ui-button><ui-button data-v="lg">icon-lg</ui-button>
+        <ui-button data-v="sm" title="icon-sm">sm</ui-button><ui-button data-v="md" title="icon-md">md</ui-button><ui-button data-v="lg" title="icon-lg">lg</ui-button>
       </span>
       <span class="cl" id="cl-bands">Bands</span>
       <span class="wide"><ui-button id="c-bands" aria-pressed="false">Show margins &amp; gutters</ui-button></span>
       <label for="c-label">Label</label><span class="wide"><ui-input id="c-label" value="Alerts" aria-label="Label"></ui-input></span>
       <label for="c-zoom">Zoom</label><ui-slider id="c-zoom" min="2" max="8" step="0.5" value="5" aria-label="Zoom"></ui-slider><output id="o-zoom" for="c-zoom"></output>
     </div>
+  </div>
+
+  <div class="group">
+    <h2>Theme <span class="mono" style="text-transform:none;letter-spacing:0">(the base the dials start from)</span></h2>
+    <div class="ctx">
+      <span class="cl">Theme</span><span class="wide"><ui-select id="c-theme" aria-label="Theme"><div data-part="list"></div></ui-select></span>
+    </div>
+    <p id="theme-note"></p>
   </div>
 
   <div class="group">
@@ -400,6 +409,7 @@ tbody tr { cursor: pointer; }
   </div>
 </main>
 <script type="application/json" data-part="homes">/*HOMES*/{}</script>
+<script type="application/json" data-part="themes">/*THEMES*/[]</script>
 </block-jig>
 
 <style id="kit-css">/*KITCSS*/</style>

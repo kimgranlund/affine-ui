@@ -144,3 +144,174 @@ await test('the jig schematic equals a real ui-button at 10, 14 and 22px: icon c
     eq(svg.querySelectorAll('rect.guide[data-end="cell"]').length, 2, 'two end cells are drawn');
   } finally { frame.remove(); }
 });
+
+// L-163: what the review of L-160 found held by nothing, and the four end buttons on one line. Each assertion below is red on its own mutation of jig.js (the record lists them).
+const framed = async (width = 1600) => {
+  const frame = Object.assign(document.createElement('iframe'), { src: new URL('../../jig/dist/jig.html', import.meta.url).href });
+  frame.style.cssText = `position:absolute;inline-size:${width}px;block-size:900px;border:0`;
+  document.body.append(frame);
+  await new Promise((r) => { frame.addEventListener('load', r, { once: true }); });
+  const win = /** @type {any} */ (frame.contentWindow), doc = frame.contentDocument;
+  await until(() => win.jig && doc.querySelector('#sheet svg'), 8000);
+  return { frame, win, doc };
+};
+const setContext = (win, context, changes = []) => {
+  const cs = win.jig.changeSet();
+  Object.assign(cs.context, context);
+  cs.changes = changes;
+  return win.jig.importSet(JSON.stringify(cs));
+};
+const attr = (el, a) => parseFloat(el.getAttribute(a));
+const closeTo = (a, b, what, tol = 0.02) => { if (!(Math.abs(a - b) <= tol)) throw new Error(`${what}: ${a}, expected ${b}`); };
+
+await test('the jig panel offers none beside the icon sizes, the four end buttons sit on one line, and an end with none is drawn as the button draws it', async () => {
+  const { frame, win, doc } = await framed(1600);
+  try {
+    for (const width of [1600, 400]) {
+      frame.style.inlineSize = `${width}px`;
+      await wait(100);
+      for (const id of ['c-lead', 'c-trail']) {
+        const buttons = [...doc.querySelectorAll(`#${id} ui-button`)], tops = buttons.map((b) => b.getBoundingClientRect().top);
+        eq(buttons.map((b) => b.getAttribute('data-v')), ['sm', 'md', 'lg', 'none'], `${width}px: the buttons of ${id}`);
+        eq(Math.max(...tops) - Math.min(...tops) <= 1, true, `${width}px: the four buttons of ${id} share one line (tops ${tops.map((t) => Math.round(t))})`);
+      }
+    }
+    // Pressing none draws the button with no icon at that end, and the drawing with the button's empty end.
+    const hero = doc.querySelector('#hero');
+    eq(hero.querySelectorAll('ui-icon').length, 2, 'two icons to start with');
+    doc.querySelector('#c-lead ui-button[data-v="none"]').click();
+    await wait(60);
+    eq([win.jig.changeSet().context.leading, hero.querySelectorAll('ui-icon').length], ['none', 1], 'none at the leading end: the context says so and the real button loses that icon');
+    doc.querySelector('#c-trail ui-button[data-v="none"]').click();
+    await wait(60);
+    eq([win.jig.changeSet().context.trailing, hero.querySelectorAll('ui-icon').length], ['none', 0], 'none at both ends: a label alone');
+    const svg = doc.querySelector('#sheet svg'), ends = [...svg.querySelectorAll(':scope > rect.guide[data-end="end"]')], edge = svg.querySelector(':scope > rect.edge');
+    const Z = attr(edge, 'height') / hero.getBoundingClientRect().height, dim = (k) => parseFloat(svg.querySelector(`text[data-dim="${k}"]`).textContent.match(/[\d.]+$/)[0]);
+    eq(ends.length, 2, 'an empty end is drawn at each end');
+    closeTo(attr(ends[0], 'width') / Z, dim('lead'), 'the leading empty end is as wide as its dimension says');
+    closeTo(attr(ends[1], 'width') / Z, dim('trail'), 'the trailing empty end is as wide as its dimension says');
+    eq(svg.querySelectorAll(':scope > svg.glyph').length, 0, 'no glyph in an empty end');
+  } finally { frame.remove(); }
+});
+
+await test('the jig schematic: the bands run the label, each glyph is the size and place the button draws it at under any cell share, and the label takes the theme\'s case, tracking and indent', async () => {
+  const { frame, win, doc } = await framed(1600);
+  const host = doc.querySelector('#host'), hero = doc.querySelector('#hero');
+  try {
+    const svgOf = () => doc.querySelector('#sheet svg');
+    // The bands describe the label's line, so they run the label's span and no further.
+    eq(setContext(win, { fontSize: 14, leading: 'md', trailing: 'sm', label: 'Alerts', zoom: 5 }), [], 'accepted');
+    await wait(60);
+    const em = svgOf().querySelector(':scope > rect.em'), bands = [...svgOf().querySelectorAll('rect.band')];
+    eq(bands.length, 2, 'two bands');
+    bands.forEach((b, i) => { closeTo(attr(b, 'x'), attr(em, 'x'), `band ${i} starts where the label does`); closeTo(attr(b, 'width'), attr(em, 'width'), `band ${i} is as wide as the label`); });
+    // A glyph is the size the button draws it at (a cell narrower than the icon squeezes it), centred in its cell, and its dimension says that size.
+    for (const share of [0.5, 1, 2]) {
+      for (const F of [10, 14, 22]) {
+        eq(setContext(win, { fontSize: F, leading: 'lg', trailing: 'md', label: 'Alerts', zoom: 5 }, share === 1 ? [] : [{ path: '/end/cell-share', from: 1, to: share }]), [], `share ${share} at ${F}px accepted`);
+        await wait(60);
+        const svg = svgOf(), edge = svg.querySelector(':scope > rect.edge'), Z = attr(edge, 'height') / hero.getBoundingClientRect().height;
+        const cells = [...svg.querySelectorAll(':scope > rect.guide[data-end="cell"]')], glyphs = [...svg.querySelectorAll(':scope > svg.glyph')];
+        const real = [...hero.querySelectorAll('ui-icon')].map((i) => (i.querySelector('svg') ?? i).getBoundingClientRect());
+        const said = [...svg.querySelectorAll('text')].map((t) => t.textContent.match(/^icon-(sm|md|lg) ([\d.]+)$/)).filter(Boolean).map((m) => parseFloat(m[2]));
+        eq([cells.length, glyphs.length, real.length], [2, 2, 2], `share ${share}, ${F}px: two cells, two glyphs`);
+        glyphs.forEach((g, i) => {
+          const c = cells[i], size = Math.min(real[i].width, real[i].height), what = `share ${share}, ${F}px, end ${i}`;
+          closeTo(attr(g, 'width') / Z, size, `${what}: the glyph is the size the button draws it at`, 0.05);
+          closeTo(attr(g, 'height') / Z, size, `${what}: the glyph is square`, 0.05);
+          closeTo(attr(g, 'x') + attr(g, 'width') / 2, attr(c, 'x') + attr(c, 'width') / 2, `${what}: the glyph is centred across its cell`, 0.05);
+          closeTo(attr(g, 'y') + attr(g, 'height') / 2, attr(c, 'y') + attr(c, 'height') / 2, `${what}: the glyph is centred down its cell`, 0.05);
+          closeTo(said[i], size, `${what}: the dimension names the size drawn`, 0.05);
+        });
+      }
+    }
+    // The label as the button sets it: the theme's case and tracking, and the indent the tracking gives.
+    host.style.setProperty('--label-case', 'uppercase');
+    host.style.setProperty('--label-tracking', '0.12em');
+    eq(setContext(win, { fontSize: 14, leading: 'md', trailing: 'sm', label: 'Alerts', zoom: 5 }), [], 'accepted');
+    await wait(60);
+    let label = svgOf().querySelector(':scope > text.label'), cs = win.getComputedStyle(label), e2 = svgOf().querySelector(':scope > rect.em');
+    eq(cs.textTransform, 'uppercase', 'the drawn label is in capitals');
+    closeTo(parseFloat(cs.letterSpacing), 0.12 * 14 * 5, 'the drawn label is tracked 0.12em at the zoom', 0.05);
+    closeTo(attr(label, 'x') - attr(e2, 'x'), 0.12 * 14 * 5, 'the drawn label starts indented by its tracking', 0.05);
+    host.style.setProperty('--label-case', 'none');
+    host.style.setProperty('--label-tracking', '0em');
+    eq(setContext(win, { fontSize: 14, leading: 'md', trailing: 'sm', label: 'Alerts', zoom: 5 }), [], 'accepted');
+    await wait(60);
+    label = svgOf().querySelector(':scope > text.label'); cs = win.getComputedStyle(label); e2 = svgOf().querySelector(':scope > rect.em');
+    eq([cs.textTransform, parseFloat(cs.letterSpacing) || 0, attr(label, 'x') - attr(e2, 'x')], ['none', 0, 0], 'untracked, the label is as written and starts where its box does');
+  } finally { frame.remove(); }
+});
+
+// L-163: the theme picker. A theme applies to the jig's canvas as a page applying it on its root would, and the drawing still equals the button.
+await test('the jig offers every theme of the registry, Affine first; a theme reaches the canvas, the drawing and the dials, and a change set names it', async () => {
+  const { frame, win, doc } = await framed(1600);
+  const host = doc.querySelector('#host'), hero = doc.querySelector('#hero'), picker = doc.querySelector('#c-theme');
+  try {
+    // The registry's themes, read from its source: a file per theme, named by its id.
+    const source = await (await fetch(new URL('../../tokens/themes/registry.ts', import.meta.url).href)).text();
+    const ids = [...source.matchAll(/^import \w+ from '\.\/([\w-]+)\.theme\.ts';/gm)].map((m) => m[1]);
+    eq(ids[0], 'affine', 'the registry starts with Affine');
+    eq([...doc.querySelectorAll('#c-theme ui-option')].map((o) => o.getAttribute('value')), ids, 'the picker lists every theme of the registry in its order');
+    eq([picker.value, host.hasAttribute('data-affine-theme'), doc.documentElement.hasAttribute('data-affine-theme'), win.jig.changeSet().context.theme], ['affine', false, false, 'affine'], 'Affine is the default and puts no attribute on the page');
+    eq(doc.querySelector('#theme-tokens').textContent.includes('@import'), false, 'a theme\'s faces are not fetched: the page carries no @import for a theme');
+    const cs = (el) => win.getComputedStyle(el);
+    const px = (v) => parseFloat(v) || 0;
+    /** The drawing's four lengths and the real button's, from the hero. */
+    const equal = (what) => {
+      const b = hero.getBoundingClientRect(), s = cs(hero), B = px(s.borderLeftWidth), text = [...hero.childNodes].find((n) => n.nodeType === 3), range = doc.createRange();
+      range.selectNodeContents(text);
+      const t = range.getBoundingClientRect(), indent = px(s.textIndent), svg = doc.querySelector('#sheet svg');
+      const dim = (k) => parseFloat(svg.querySelector(`text[data-dim="${k}"]`).textContent.match(/-?[\d.]+$/)[0]);
+      closeTo(dim('lead'), t.left - indent - b.left - B, `${what}: the leading length`);
+      closeTo(dim('trail'), b.right - B - t.right, `${what}: the trailing length`);
+      closeTo(dim('label'), t.width + indent, `${what}: the label`);
+      closeTo(dim('total'), b.width, `${what}: the width`);
+    };
+    equal('Affine');
+    eq([cs(hero).textTransform, px(cs(hero).letterSpacing)], ['none', 0], 'Affine: a label as written');
+    // Pick Editorial through the picker.
+    picker.value = 'editorial';
+    picker.dispatchEvent(new win.Event('change', { bubbles: true }));
+    await wait(100);
+    eq([host.getAttribute('data-affine-theme'), doc.documentElement.getAttribute('data-affine-theme'), win.jig.changeSet().context.theme], ['editorial', 'editorial', 'editorial'], 'Editorial is on the canvas and the root, and in the context');
+    eq(cs(hero).textTransform, 'uppercase', 'Editorial: the button\'s label is in capitals');
+    closeTo(px(cs(hero).letterSpacing), 0.12 * 14, 'Editorial: tracked 0.12em', 0.01);
+    equal('Editorial, both ends icons');
+    const label = doc.querySelector('#sheet svg > text.label');
+    eq(win.getComputedStyle(label).textTransform, 'uppercase', 'Editorial: the drawn label is in capitals too');
+    eq(win.jig.changeSet().changes, [], 'the dials start from the theme: Editorial\'s empty end of a whole H is no change');
+    const row = doc.querySelector('[data-jig-constant="/end/empty-share"]');
+    eq(parseFloat(row.value), 1, 'the empty end dial reads the theme\'s 1');
+    doc.querySelector('#c-lead ui-button[data-v="none"]').click();
+    doc.querySelector('#c-trail ui-button[data-v="none"]').click();
+    await wait(80);
+    equal('Editorial, empty ends');
+    const svg = doc.querySelector('#sheet svg'), H = hero.getBoundingClientRect().height;
+    closeTo(parseFloat(svg.querySelector('text[data-dim="lead"]').textContent.match(/[\d.]+$/)[0]), H - 1, 'Editorial: an empty end is a whole H less a border');
+    // The dials tune on top of the theme: a change names the theme's value as its from.
+    eq(setContext(win, { leading: 'md', trailing: 'sm' }, [{ path: '/end/cell-share', from: 1, to: 1.5 }]), [], 'a change from the theme\'s base is accepted');
+    await wait(80);
+    equal('Editorial, cell share 1.5');
+    eq(win.jig.changeSet().changes.map((c) => [c.path, c.from, c.to]), [['/end/cell-share', 1, 1.5]], 'the change set holds the dial against the theme');
+    eq(setContext(win, {}, [{ path: '/end/empty-share', from: 0.5, to: 1.5 }]).length > 0, true, 'a change from Affine\'s value is refused under Editorial');
+    // An import names a theme; an unknown one is refused and applies nothing.
+    const before = win.jig.changeSet().context.theme;
+    eq(setContext(win, { theme: 'no-such-theme' }).length > 0, true, 'an unknown theme is refused');
+    eq([win.jig.changeSet().context.theme, host.getAttribute('data-affine-theme')], [before, 'editorial'], 'the refusal changed nothing');
+    eq(setContext(win, { theme: 'affine' }), [], 'importing Affine');
+    await wait(80);
+    eq([picker.value, host.hasAttribute('data-affine-theme'), doc.documentElement.hasAttribute('data-affine-theme'), cs(hero).textTransform], ['affine', false, false, 'none'], 'Affine is back: the picker, the attributes and the label');
+    equal('Affine again');
+    // A colour theme reaches the roles; a material theme reaches the canvas.
+    const accent = () => cs(doc.documentElement).getPropertyValue('--accent-9');
+    const was = accent();
+    picker.value = 'mauve-violet'; picker.dispatchEvent(new win.Event('change', { bubbles: true }));
+    await wait(80);
+    eq(accent() !== was, true, 'a colour theme changes the root\'s accent steps');
+    picker.value = 'glass'; picker.dispatchEvent(new win.Event('change', { bubbles: true }));
+    await wait(80);
+    eq(host.getAttribute('data-material') !== null, true, 'a theme with a material puts it on the canvas');
+    equal('Glass');
+  } finally { frame.remove(); }
+});
