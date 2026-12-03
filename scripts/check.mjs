@@ -1739,13 +1739,19 @@ for (const c of list) {
   said('fewer: no last green', fewerThan({ total: 1 }, null), []);
   // One wording, in gate.mjs: neither reader nor printer holds the mark or the flag as text of its own, comments aside.
   for (const f of ['scripts/check.mjs', 'scripts/stack.mjs']) { const code = (await esb?.transform(await read(f), { loader: 'js', legalComments: 'none' }))?.code ?? ''; if (!code || code.includes(OWED) || code.includes(`'${OWED_FLAG}'`) || code.includes(`"${OWED_FLAG}"`)) bad.push(`${f} holds ${code ? `"${OWED}" or "${OWED_FLAG}" itself` : 'nothing'}: import it from scripts/gate.mjs`); }
+  // L-158: the check's last statement is `await exitDrained(`, the one place the end line is written: a bare console.log then process.exit loses the end line on a slow pipe (macOS), and a batch then refuses a sound check or tags a cut one.
+  const tail = (code) => { const at = code.lastIndexOf('await exitDrained('); return at >= 0 && !/process\.exit\(|console\.log\(/.test(code.slice(at)) && code.slice(at).includes('endText('); };
+  const checkCode = (await esb?.transform(await read('scripts/check.mjs'), { loader: 'js', legalComments: 'none' }))?.code ?? '';
+  if (!tail(checkCode)) bad.push('scripts/check.mjs does not end with `await exitDrained(..., endText(...))` as its one write of the end line: a bare process.exit after console.log loses the end line when the reader is slow (gate.mjs exitDrained)');
+  const tailFixtures = [['the end line by console.log and process.exit', 'x();\nconsole.log(endText({}));\nprocess.exit(0);\n', false], ['exitDrained last', 'x();\nawait exitDrained(0, endText({}));\n', true], ['a bare exit after exitDrained', 'x();\nawait exitDrained(0, endText({}));\nprocess.exit(0);\n', false], ['exitDrained without the end text', 'x();\nawait exitDrained(0, "");\n', false]];
+  for (const [what, text, want] of tailFixtures) { const code = (await esb?.transform(text, { loader: 'js' }))?.code ?? ''; if (tail(code) !== want) bad.push(`the end-of-check line, fixture "${what}": expected ${want ? 'accepted' : 'refused'}`); }
   const repo = await realpath(await mkdtemp(join(tmpdir(), 'affine-gate-'))), out = join(repo, '..', `${repo.split('/').at(-1)}-out.json`), bin = `${repo}-bin`;
   try {
     const env = { ...Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_'))), GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1', GIT_AUTHOR_NAME: 'x', GIT_AUTHOR_EMAIL: 'x@example.com', GIT_COMMITTER_NAME: 'x', GIT_COMMITTER_EMAIL: 'x@example.com', STACK_ROOT: repo, GATE_OUT: out, TMPDIR: bin }; // stack.mjs's own logs and copies go there too
     const sh = (c, args, more = {}) => spawnSync(c, args, { cwd: repo, encoding: 'utf8', env: { ...env, ...more } });
     const put = async (p, text, mode) => { const { mkdir, writeFile } = await import('node:fs/promises'); await mkdir(join(p, '..'), { recursive: true }); await writeFile(p, text, mode ? { mode } : undefined); };
     const realGit = spawnSync('/bin/sh', ['-c', 'command -v git'], { encoding: 'utf8' }).stdout.trim();
-    await put(join(repo, 'scripts/check.mjs'), `import { readFileSync } from 'node:fs'; const o = JSON.parse(readFileSync(process.env.GATE_OUT, 'utf8')); if (process.argv.includes('--names-only') || process.argv.includes('--static')) process.exit(0); console.log(o.out); if (o.kill) process.kill(process.pid, 'SIGKILL'); process.exit(0);\n`);
+    await put(join(repo, 'scripts/check.mjs'), `import { readFileSync } from 'node:fs'; const o = JSON.parse(readFileSync(process.env.GATE_OUT, 'utf8')); if (process.argv.includes('--names-only') || process.argv.includes('--static')) process.exit(0); console.log(o.out); if (o.err) console.error(o.err); if (o.blockLog) { const { mkdirSync } = await import('node:fs'); mkdirSync(process.env.STACK_ROOT + '/.green/' + o.blockLog + '/check.log', { recursive: true }); } if (o.kill) process.kill(process.pid, 'SIGKILL'); process.exit(0);\n`);
     await put(join(repo, 'a/x'), '1\n'); await put(join(repo, 'docs/registry.ts'), 'export default { pages: [] };\n'); // the file a green batch's keep step reads, with no pages
     const layers = (state) => JSON.stringify({ next: 2, green: 0, greenCounts: { total: 2, chromium: 1, firefox: 0, webkit: 0 }, layers: [{ id: 'L-001', slug: 'a', title: 'A', files: ['a'], after: [], state, before: [] }] });
     await put(join(repo, 'docs/loops/stack/queue.json'), layers('active')); await put(join(repo, 'docs/loops/stack/L-001-a/log.md'), '| When | What |\n');
@@ -1753,8 +1759,9 @@ for (const c of list) {
     await put(`${bin}/noadd/git`, `#!/bin/sh\n[ "$1" = add ] && { echo "add refused" >&2; exit 1; }\nexec ${realGit} "$@"\n`, 0o755);
     const PATH = `${bin}:${env.PATH}`;
     sh('git', ['init', '-q']); sh('git', ['add', '-A']); sh('git', ['commit', '-qm', 'base']);
-    const stack = async (args, output, path = PATH, kill = false) => {
-      sh('git', ['reset', '-q', '--hard']); sh('git', ['clean', '-fdq']); await put(out, JSON.stringify({ out: output, kill })); await put(join(repo, 'a/x'), `${output}\n`);
+    const stack = async (args, output, path = PATH, kill = false, more = {}) => {
+      sh('git', ['reset', '-q', '--hard']); sh('git', ['clean', '-fdq']); await put(out, JSON.stringify({ out: output, kill, err: more.err, blockLog: more.blockLog })); await put(join(repo, 'a/x'), `${output}\n`);
+      if (more.noCounts) { const qf = join(repo, 'docs/loops/stack/queue.json'), qq = JSON.parse(await readFile(qf, 'utf8')); delete qq.greenCounts; await put(qf, JSON.stringify(qq)); }
       const before = sh('git', ['rev-parse', 'HEAD']).stdout, r = sh('node', [at('scripts/stack.mjs'), ...args], { PATH: path }), queue = JSON.parse(await readFile(join(repo, 'docs/loops/stack/queue.json'), 'utf8')), q = queue.layers[0], tags = sh('git', ['tag', '--list', 'green-*']).stdout.split('\n').filter(Boolean), kept = await readFile(join(repo, '.green', `green-${tags.length}`, 'check.log'), 'utf8').catch(() => null);
       const committed = sh('git', ['rev-parse', 'HEAD']).stdout !== before;
       if (committed) sh('git', ['reset', '-q', '--hard', before.trim()]);
@@ -1795,6 +1802,15 @@ for (const c of list) {
     if (ok.exit !== 0 || ok.tags !== 1 || !ok.kept?.includes('pass  chromium: b') || !endsPassed(ok.kept) || ok.counts?.total !== 2 || ok.counts?.chromium !== 1) bad.push(`batch, as many as the last green: exit ${ok.exit}, ${ok.tags} tags, log kept ${ok.kept === null ? 'no' : 'yes'}, counts ${JSON.stringify(ok.counts)}, ${ok.text.slice(0, 240)}`);
     const few = await stack(['batch', '--fewer', 'a test file removed'], `pass  a${END}`);
     if (few.exit !== 0 || few.tags !== 2 || few.counts?.total !== 1 || !few.kept) bad.push(`batch, fewer with --fewer and a reason: exit ${few.exit}, ${few.tags} tags, counts ${JSON.stringify(few.counts)}, ${few.text.slice(0, 240)}`);
+    // L-158: a warning on stderr after the end line is not a cut (the end line is the last line of stdout), text on stdout after it is; a copy of the log that fails refuses the tag; with no stored counts the batch says it compared nothing.
+    const warned = await stack(['batch'], `${enough}${END}`, PATH, false, { err: 'npm warn something after the end line' });
+    if (warned.exit !== 0 || warned.tags !== few.tags + 1) bad.push(`batch, a warning on stderr after the end line: exit ${warned.exit}, ${warned.tags} tags, ${warned.text.slice(0, 240)}`);
+    const trailing = await stack(['batch'], `${enough}${END}\nnpm notice a line after the end line`);
+    if (trailing.exit !== 1 || trailing.tags !== warned.tags || !/end line/.test(trailing.text)) bad.push(`batch, text on stdout after the end line: exit ${trailing.exit}, ${trailing.tags} tags, ${trailing.text.slice(0, 240)}`);
+    const nolog = await stack(['batch'], `${enough}${END}`, PATH, false, { blockLog: `green-${warned.tags + 1}` });
+    if (nolog.exit !== 1 || nolog.tags !== warned.tags || !/could not be kept/.test(nolog.text)) bad.push(`batch, the copy of the log fails: exit ${nolog.exit}, ${nolog.tags} tags, ${nolog.text.slice(0, 240)}`);
+    const nocounts = await stack(['batch'], `${enough}${END}`, PATH, false, { noCounts: true });
+    if (nocounts.exit !== 0 || nocounts.tags !== warned.tags + 1 || !/no counts are stored/.test(nocounts.text) || nocounts.counts?.total !== 2) bad.push(`batch, no counts stored: exit ${nocounts.exit}, ${nocounts.tags} tags, counts ${JSON.stringify(nocounts.counts)}, ${nocounts.text.slice(0, 240)}`);
     // The check's tail reaches a reader that is slow: a child writes a megabyte to a pipe nobody reads for a moment, then ends by exitDrained; on macOS a bare process.exit leaves the end line behind (Linux pipes are synchronous, so only the first holds there).
     for (const [what, call] of [['exitDrained', 'exitDrained(0, "the end line")']]) {
       const child = spawn(process.execPath, ['--input-type=module', '-e', `import { exitDrained } from ${JSON.stringify(at('scripts/gate.mjs'))}; process.stdout.write('x'.repeat(1 << 20) + '\\n'); ${call}`], { stdio: ['ignore', 'pipe', 'inherit'] });
@@ -4822,6 +4838,34 @@ if (!process.argv.includes('--static')) {
         if (forced) check(!rows.length, name + ': pattern-table: under forced colours each mark still paints' + (name === 'webkit' ? ' (WebKit does not emulate forced colours: it draws as normal, so this line cannot fail there)' : ''), rows.join('; ') + '. The @media (forced-colors: active) rule in kit/patterns/table/table.css must give each mark forced-color-adjust: none and background-color: currentcolor, or the mask is blanked');
         else console.log('note  ' + name + ': forced colours cannot be emulated here (WebKit has no emulation), so the table marks under forced colours are not tested');
       } finally { await tp.close().catch(() => {}); }
+    }
+    if (named({ layer: 'components', id: 'treegrid' })) {
+      // L-158: the tree grid's caret is a clip of an outline, so a box cannot say where it is drawn (a clip moved by 3px or a `top` on the rule leaves every box where it was). Read from a screenshot at 10, 14 and 22px:
+      // the ink between the cell's start and its label is the caret, and its middle (the weight-centred row of its pixels) is the label's middle within half a pixel, on a row of text alone and on a line made taller by an inline-block.
+      const cp = await context.newPage();
+      try {
+        const rows = [];
+        for (const f of [10, 14, 22]) for (const [what, inner] of [['text alone', ''], ['an inline-block two lines tall', ' <span style="display:inline-block;height:2lh;width:2em"></span>']]) {
+          const html = ['tokens/tokens.geometry.css', 'tokens/tokens.color.css', 'tokens/tokens.motion.css', 'tokens/reset.css', 'kit/patterns/index/index.css', 'kit/components/treegrid/treegrid.css'].map((p) => '<link rel="stylesheet" href="' + base + '/' + p + '">').join('')
+            + '<style>html { color-scheme: light; } body { margin: 0; padding: 24px; background: Canvas; }</style>'
+            + '<div class="scope" style="font-size:' + f + 'px;width:50em"><ui-treegrid aria-label="Files"><table class="index"><thead><tr><th>Name</th></tr></thead><tbody><tr id="kit" aria-expanded="false"><td id="c"><span id="lab">kit</span>' + inner + '</td></tr><tr aria-level="2"><td>core</td></tr></tbody></table></ui-treegrid></div>';
+          await cp.setContent(html, { waitUntil: 'load' });
+          await cp.evaluate(() => document.fonts.ready);
+          const g = await cp.evaluate(() => { const c = document.getElementById('c').getBoundingClientRect(), l = document.getElementById('lab').getBoundingClientRect(); return { x0: c.left, x1: l.left, xr: c.right - 3, top: c.top, bottom: c.bottom, mid: l.top + l.height / 2 }; });
+          const png = (await cp.screenshot({ clip: { x: 0, y: 0, width: 1300, height: 300 } })).toString('base64');
+          const got = await cp.evaluate(async ({ png, g }) => {
+            const bmp = await createImageBitmap(await (await fetch('data:image/png;base64,' + png)).blob());
+            const cv = new OffscreenCanvas(bmp.width, bmp.height), cx = cv.getContext('2d'); cx.drawImage(bmp, 0, 0);
+            const bg = cx.getImageData(2, 2, 1, 1).data; let sum = 0, weighted = 0;
+            const far = (y) => { const d = cx.getImageData(Math.floor(g.xr), y, 1, 1).data; return Math.max(Math.abs(d[0] - bg[0]), Math.abs(d[1] - bg[1]), Math.abs(d[2] - bg[2])) > 12; }; // a row ruled across the cell is the line, not the caret
+            for (let y = Math.floor(g.top); y < Math.ceil(g.bottom); y++) if (!far(y)) for (let x = Math.ceil(g.x0 + 1); x < Math.floor(g.x1 - 1); x++) { const d = cx.getImageData(x, y, 1, 1).data, w = Math.max(Math.abs(d[0] - bg[0]), Math.abs(d[1] - bg[1]), Math.abs(d[2] - bg[2])); sum += w; weighted += w * (y + 0.5); }
+            return { sum, y: sum ? weighted / sum : null };
+          }, { png, g });
+          if (!got.sum) rows.push(f + 'px ' + what + ': no caret is drawn before the label');
+          else if (!(Math.abs(got.y - g.mid) <= 0.5)) rows.push(f + 'px ' + what + ': the drawn caret is ' + (got.y - g.mid).toFixed(2) + 'px from its label\'s middle');
+        }
+        check(!rows.length, name + ': ui-treegrid: the caret as drawn (its painted pixels) is within half a pixel of its label\'s middle, at 10, 14 and 22px', rows.join('; ') + '. The caret rule in kit/components/treegrid/treegrid.css moves the paint (a clip, a top, a transform) off the box the layout test reads');
+      } finally { await cp.close().catch(() => {}); }
     }
     if (!only || only.has('materials')) {
       // L-118 (D90): the rim is the border, one stroke. Read from painted pixels at 3x, each edge's midpoint (mean of five points along it) at half a border width of depth, then at 1.5 to 4.5: under each

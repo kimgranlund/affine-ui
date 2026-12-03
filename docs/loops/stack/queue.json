@@ -1,5 +1,5 @@
 {
-  "next": 158,
+  "next": 159,
   "green": 58,
   "layers": [
     {
@@ -5146,6 +5146,27 @@
       "finished": "2026-12-03T07:56:57Z",
       "checked": "static",
       "commit": "5f9d24de"
+    },
+    {
+      "id": "L-158",
+      "slug": "the-review-of-l-152-to-l-156-its-weak-ch",
+      "title": "The review of L-152 to L-156: its weak checks",
+      "files": [
+        "scripts/check.mjs",
+        "scripts/gate.mjs",
+        "scripts/stack.mjs",
+        "kit/test/carets-line.test.js",
+        "kit/test/harness.js"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-03T13:24:17Z",
+      "base": "71644a8d",
+      "started": "2026-12-03T13:24:17Z",
+      "before": [],
+      "finished": "2026-12-03T13:42:25Z",
+      "checked": "static",
+      "commit": "0e59fce4"
     }
   ],
   "greenCounts": {
