@@ -1,5 +1,5 @@
 {
-  "next": 166,
+  "next": 167,
   "green": 62,
   "layers": [
     {
@@ -5305,6 +5305,23 @@
       "checked": "static",
       "commit": "1510c2d1",
       "green": "green-62"
+    },
+    {
+      "id": "L-166",
+      "slug": "the-review-of-l-162-to-l-164-the-jig-gui",
+      "title": "The review of L-162 to L-164: the jig guide's theme row",
+      "files": [
+        "jig/CLAUDE.md"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-03T16:31:38Z",
+      "base": "08510f59",
+      "started": "2026-12-03T16:31:38Z",
+      "before": [],
+      "finished": "2026-12-03T16:32:03Z",
+      "checked": "static",
+      "commit": "98c796ea"
     }
   ],
   "greenCounts": {

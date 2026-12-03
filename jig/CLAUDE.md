@@ -15,7 +15,7 @@ The build (`scripts/build.mjs`) fills these, six rows for ten marks:
 | `/*TOKENS:host*/` | The geometry groups from `tokens/`, scoped to `.host`. The dials write inline styles on `.host`, which override these. |
 | `/*TOKENS:color*/` | `tokens/tokens.color.css`: the page's colours are the kit's roles (`--color-mid`, `--color-ink` …), so it follows the palette and the scheme. |
 | `/*TOKENS:panel*/` | The same tokens scoped to `.jig, .tool`, so the panel is built from the system but the dials never move it. |
-| `/*TOKENS:themes*/`, `/*THEMES*/[]` | Each theme of `tokens/themes/` twice, under the root and under `.host[data-affine-theme=…]` (the host copy beats the host's own constants), and the list the Theme picker offers, each with the attributes it sets (L-163) |
+| `/*TOKENS:themes*/`, `/*THEMES*/[]` | Each theme of `tokens/themes/` that overrides something, twice, under the root and under `.host[data-affine-theme=…]` (the host copy beats the host's own constants), and the list the Theme picker offers, each with the attributes it sets (L-163) |
 | `/*KIT*/`, `/*KITCSS*/` | `jig/kit.js` bundled in memory (`window.AffineUI`), and the stylesheets of the components and the block it imports |
 | `__TOKENS_SHA__`, `__VERSION__`, `/*HOMES*/{}` | The hash of the host tokens and the package version (the block's `sha256` and `version`), and which file declares each constant (its `homes` part) |
 
