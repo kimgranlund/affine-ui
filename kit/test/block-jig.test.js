@@ -137,7 +137,7 @@ await test('the jig schematic equals a real ui-button at 10, 14 and 22px: icon c
     const c = await both(14, 'none', 'none', {}, false, 'end share 0.5');
     const d = await both(14, 'none', 'none', { '/end/empty-share': 1.5 }, false, 'end share 1.5');
     near(d.drawn.lead - c.drawn.lead, 30, 'an empty end of 1.5 H against 0.5 H is one H wider');
-    // The inside height is drawn as the cell's height, and the bands stay on the label's span.
+    // The inside height is drawn as the cell's height, and two end cells are drawn.
     await both(14, 'md', 'sm', {}, false, 'cell height');
     const svg = doc.querySelector('#sheet svg');
     eq(num(svg.querySelector('text[data-dim="inside"]'), 'inside'), 28, 'the cell is the inside height tall: H - 2B at 14px');
