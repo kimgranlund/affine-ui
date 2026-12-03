@@ -1,5 +1,5 @@
 {
-  "next": 164,
+  "next": 165,
   "green": 60,
   "layers": [
     {
@@ -5265,6 +5265,23 @@
       "finished": "2026-12-03T16:01:41Z",
       "checked": "static",
       "commit": "17036c7c"
+    },
+    {
+      "id": "L-164",
+      "slug": "the-jig-guide-s-placeholders-after-the-t",
+      "title": "The jig guide's placeholders after the theme picker",
+      "files": [
+        "jig/CLAUDE.md"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-03T16:01:49Z",
+      "base": "521ea3c8",
+      "started": "2026-12-03T16:01:49Z",
+      "before": [],
+      "finished": "2026-12-03T16:02:16Z",
+      "checked": "static",
+      "commit": "ce3f19ee"
     }
   ],
   "greenCounts": {
