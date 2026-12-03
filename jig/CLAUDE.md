@@ -4,7 +4,7 @@ A live panel that tunes the system's constants against the real components, and 
 
 ```
 kit.js           SOURCE. The block's define file, which brings every ui-* tag the jig uses, and `registerIcons`.
-jig.src.html     SOURCE. The head, palette, faces and panel CSS, and the body: `<block-jig>` with its regions `panel`, `stage` and `homes`. Eight marks the build fills.
+jig.src.html     SOURCE. The head, palette, faces and panel CSS, and the body: `<block-jig>` with its regions `panel`, `stage`, `homes` and `themes`. Ten marks the build fills.
 dist/jig.html    GENERATED single file, not in git (D63; npm run build): a green batch's copy is what gets published. Never edit.
 ```
 
@@ -29,7 +29,7 @@ So the jig has no token values and no component code of its own. If it looks wro
   - **`affine`:** for each change, `home` names the group stylesheet and the property. Follow "Change a constant" in `tokens/CLAUDE.md` (the stylesheet and the manifest default together), put the `note` in `docs/decisions.md`, and bump the version in `package.json`.
   - **Another theme:** `home` names that theme's file, `tokens/themes/<id>.theme.ts`. Set each constant in its `constants` (an elevation constant in `elevation`) from `from` to `to`, the `note` its reason; where the file holds none, the constant is at its default, which must be `from`.
     If the value there is not `from`, stop. A value that is the default removes the entry. Touch no group stylesheet or manifest.
-    `themeFromChangeSet` in `scripts/lib.mjs` does it: the theme's file with the changes over it.
+    `themeFromChangeSet` in `scripts/lib.mjs` builds the result, the theme with the changes over it (write it with `themeSource`); it checks neither `base.version` nor `from`, so check both first.
 
 ## Author
 

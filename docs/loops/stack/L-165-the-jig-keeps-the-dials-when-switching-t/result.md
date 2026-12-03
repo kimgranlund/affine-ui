@@ -19,11 +19,11 @@ New test "switching theme keeps a moved dial and the overrides...": on Affine mo
 
 ## Picks (not confirmed)
 
-- "Moved" means a value different from the old theme's base; a dial moved to exactly the new theme's value reads as unmoved (same result).
+- "Moved" means a value different from the old theme's base; a dial moved to exactly the new theme's value read as unmoved, so switching there and back dropped it. L-169 fixed that: the jig records the dials the user touched (a dial edit, an import's changes), carried in the history, and keeps those across a switch.
 - Import of a change set that names another theme still clears the history, as L-163 built it (the brief named the picker's switch only).
 - A jig reconnect still starts from Affine.
 
 ## Not proven
 
-- Only the picker path is tested across a switch, not a dial moved by typing then switching.
+- A dial moved by typing then switching: proven by the review of L-165 to L-168, and held since L-169 by a test.
 - No screenshot: the change is state, not paint.

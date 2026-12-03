@@ -42,7 +42,7 @@ function jig(block, homes, themes, again) {
 
 
   /* ---- what this jig is bound to ---- */
-  var BASE = { system: "affine-ui", source: "affine-ui tokens/ (the group stylesheets; each change names its file in home)", sha256: block.sha256, version: block.version };
+  var BASE = { system: "affine-ui", source: "affine-ui tokens/ (the group stylesheets, or that theme's file under tokens/themes/ when context.theme is not affine); each change names its file in home", sha256: block.sha256, version: block.version };
   var TOKEN_HOME = homes;
   var GROUPS = [
     { id: "slot", title: "Slot", note: "Moves every size of every component." },
@@ -338,7 +338,7 @@ function jig(block, homes, themes, again) {
   function measure(d) { probe.style.width = d.expr || "var(" + d.target + ")"; return round(parseFloat(getComputedStyle(probe).width)); }
 
   /* ---- state ---- */
-  var base = {}, values, overrides = {}, note = "", showBase = false;
+  var base = {}, values, overrides = {}, touched = {}, note = "", showBase = false;
   var ctx = { baseSize: 14, tier: "product", fontSize: 14, leading: "md", trailing: "sm", label: "Alerts", zoom: 5, bands: false, snap: true, tab: "control", theme: "affine" };
   CONSTANTS.forEach(function (k) { base[k.path] = parseFloat(getComputedStyle(host).getPropertyValue(k.prop)); });
   values = clone(base);
@@ -567,7 +567,7 @@ function jig(block, homes, themes, again) {
       ? "2. This change set was made under the theme " + ctx.theme + ", so it applies to that theme's file, " + themeFile() + ", and to no group stylesheet or token manifest (D101). For each entry in changes, set the constant named in home in that file's constants (its elevation field for an elevation constant) from the value in from to the value in to, with the note as its reason. The value there is the theme's own entry; where the file has none, the constant is at its default, which is from. If the value there is not from, stop. If the new value is the constant's default, remove the entry instead. If home is null, propose where the constant should live and say that you did."
       : "2. For each entry in changes, edit the place named in home from the value in from to the value in to, and the default in that group's token manifest with it. If the value there is not from, stop. If home is null, propose where the constant should live and say that you did.";
     return ["Apply this jig change set to the border-aware affine design system.", "",
-      "1. base.source names where the constants live. Check base.sha256 or base.version against it. If neither matches, stop and say the base moved. Apply nothing.",
+      "1. base.source and each change's home name where the constants live. Check base.sha256 or base.version against it. If neither matches, stop and say the base moved. Apply nothing.",
       edit,
       "3. Run the system's own rules after applying (they are listed at the top of the token file) and report every failure. checks.contract holds how they stood in the jig; a failure there needs a decision before this lands. checks.proposed holds the jig's suggestions.",
       "4. Each entry in overrides pins one derived value at one spot. Treat it as a request: propose the constant change that achieves it, or list it as a named exception. Keep the formula for everything else.",
@@ -589,7 +589,7 @@ function jig(block, homes, themes, again) {
       if (!k) errs.push(String(c && c.path) + ": no such constant here");
       else if (c.from !== nb[k.path]) errs.push(c.path + ": from " + c.from + ", but the base here is " + nb[k.path]);
       else if (typeof c.to !== "number" || !isFinite(c.to) || c.to < k.min || c.to > k.max) errs.push(c.path + ": to must be a number from " + k.min + " to " + k.max);
-      else plan.push(function () { values[k.path] = c.to; });
+      else plan.push(function () { values[k.path] = c.to; touched[k.path] = true; });
     });
     (Array.isArray(o.overrides) ? o.overrides : []).forEach(function (r) {
       var d = DERIVED.filter(function (x) { return r && x.override && x.target === r.target; })[0];
@@ -600,7 +600,7 @@ function jig(block, homes, themes, again) {
     remember();
     if (themeId !== ctx.theme) { ctx.theme = themeId; applyTheme(themeId); base = nb; past = []; future = []; }   /* a theme is the base: an edit made on another base is not one to step back to */
     values = clone(base); overrides = {};          /* onto the base, not onto the edits in progress */
-    plan.forEach(function (fn) { fn(); });
+    touched = {}; plan.forEach(function (fn) { fn(); });   /* an import touches the constants its changes name */
     if (typeof c.fontSize === "number" && c.fontSize >= 10 && c.fontSize <= 24) ctx.baseSize = Math.round(c.fontSize);
     if (["product", "content", "brand"].indexOf(c.tier) >= 0) ctx.tier = c.tier;
     if (["none", "sm", "md", "lg"].indexOf(c.leading) >= 0) ctx.leading = c.leading;
@@ -615,12 +615,12 @@ function jig(block, homes, themes, again) {
   }
 
   /* ---- undo and redo ---- */
-  function stamp() { return JSON.stringify({ v: values, o: overrides, t: ctx.theme }); }
+  function stamp() { return JSON.stringify({ v: values, o: overrides, t: ctx.theme, m: touched }); }
   function remember() { past.push(stamp()); if (past.length > 100) past.shift(); future = []; }
   function travel(from, to) {
     if (!from.length) return;
     to.push(stamp());
-    var s = JSON.parse(from.pop()); values = s.v; overrides = s.o;
+    var s = JSON.parse(from.pop()); values = s.v; overrides = s.o; touched = s.m || {};
     if (s.t !== ctx.theme && themeOf(s.t)) { var tb = readBase(s.t); ctx.theme = s.t; applyTheme(s.t); base = tb; $("c-theme").value = s.t; }   /* a switch of theme is a step too */
     update();
   }
@@ -636,7 +636,7 @@ function jig(block, homes, themes, again) {
       }
     }
     if (values[path] === v) { update(); return; }
-    remember(); values[path] = v; update();
+    remember(); values[path] = v; if (v === base[path]) delete touched[path]; else touched[path] = true; update();
   }
 
   /* ---- rows ---- */
@@ -949,7 +949,7 @@ function jig(block, homes, themes, again) {
   }
   listen($("copy-json"), "click", function () { copy(JSON.stringify(changeSet(), null, 2), "the change set as JSON"); });
   listen($("copy-prompt"), "click", function () { copy(promptText(), "the change set as a prompt"); });
-  listen($("reset-all"), "click", function () { remember(); values = clone(base); overrides = {}; update(); say("Reset every constant and override."); });
+  listen($("reset-all"), "click", function () { remember(); values = clone(base); overrides = {}; touched = {}; update(); say("Reset every constant and override."); });
   function importOpen(open) { $("imp").hidden = !open; $("imp-errs").textContent = ""; if (open) $("imp-text").focus(); }
   listen($("import-open"), "click", function () { importOpen(true); });
   listen($("imp-cancel"), "click", function () { importOpen(false); more.focus(); });
@@ -995,9 +995,9 @@ function jig(block, homes, themes, again) {
   $("c-theme").value = ctx.theme;
   listen($("c-theme"), "change", function () {
     var id = $("c-theme").value; if (id === ctx.theme || !themeOf(id)) return;
-    /* The theme is the base the dials start from: a dial moved off the old base keeps its value, one not moved takes the new base; overrides and history stay, and the switch is one step. */
+    /* The theme is the base the dials start from: a dial the user touched keeps its value (even one equal to the new base), one not touched takes the new base; overrides and history stay, and the switch is one step. */
     var nb = readBase(id); remember(); ctx.theme = id; applyTheme(id);
-    var kept = {}; CONSTANTS.forEach(function (k) { kept[k.path] = values[k.path] !== base[k.path] ? values[k.path] : nb[k.path]; });
+    var kept = {}; CONSTANTS.forEach(function (k) { kept[k.path] = touched[k.path] ? values[k.path] : nb[k.path]; });
     base = nb; values = kept; update();
   });
 

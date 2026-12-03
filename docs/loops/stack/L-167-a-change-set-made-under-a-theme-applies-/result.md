@@ -2,7 +2,7 @@
 
 Status: done.
 
-Built in place, uncommitted. Scope: `kit/blocks/jig/jig.js`, `jig.manifest.ts`, `jig/jig.src.html`, `jig/CLAUDE.md`, `scripts/lib.mjs`, `scripts/check.mjs`, `kit/test/block-jig.test.js`. Screenshot: `shots/tune-400-chromium.png`.
+Built in place; commit 0d34e709. Scope: `kit/blocks/jig/jig.js`, `jig.manifest.ts`, `jig/jig.src.html`, `jig/CLAUDE.md`, `scripts/lib.mjs`, `scripts/check.mjs`, `kit/test/block-jig.test.js`. Screenshot: `shots/tune-400-chromium.png`.
 
 ## Part A (D101)
 
@@ -31,6 +31,6 @@ Built in place, uncommitted. Scope: `kit/blocks/jig/jig.js`, `jig.manifest.ts`, 
 
 ## Not proven
 
-- WebKit: the screen locked during the work. The first `--only block-jig` run (before the mutations) passed every new test in WebKit once unlocked; the mutation runs and later runs report WebKit's "the screen is unlocked" line instead of results. No WebKit mutation result.
+- WebKit: the screen locked during the work. The first `--only block-jig` run (before the mutations) passed every new test in WebKit once unlocked; the mutation runs and later runs report WebKit's "the screen is unlocked" line instead of results. No WebKit mutation result when written; the review of L-165 to L-168 ran each mutation red in three engines.
 - The two mutations `known-affine` and `r4-unfloored` and the home/prompt ones were seen red as tests before the build (above), not re-run as mutations after.
 - The jig page's own browser lines: see the full-check result in the report.

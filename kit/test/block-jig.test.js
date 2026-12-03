@@ -351,6 +351,34 @@ await test('switching theme keeps a moved dial and the overrides, gives an unmov
   } finally { frame.remove(); }
 });
 
+// L-169: a dial the user touched keeps its value across a switch there and back, even when the value equals the other theme's base.
+await test('a dial typed to Editorial\'s base value survives Affine, Editorial, Affine, and Reset all or Undo clears it', async () => {
+  const { frame, win, doc } = await framed(1600);
+  const picker = doc.querySelector('#c-theme'), undo = doc.querySelector('#undo');
+  const dial = (p) => parseFloat(doc.querySelector(`[data-jig-constant="${p}"]`).value);
+  const pick = async (id) => { picker.value = id; picker.dispatchEvent(new win.Event('change', { bubbles: true })); await wait(100); };
+  const changes = () => win.jig.changeSet().changes.map((c) => [c.path, c.from, c.to]);
+  try {
+    const num = doc.querySelector('[data-jig-constant="/end/empty-share"]');
+    num.value = '1'; num.dispatchEvent(new win.Event('change', { bubbles: true })); await wait(80);
+    eq([dial('/end/empty-share'), changes()], [1, [['/end/empty-share', 0.5, 1]]], 'typed 1 on Affine (default 0.5)');
+    await pick('editorial');
+    eq([dial('/end/empty-share'), changes()], [1, []], 'on Editorial it is Editorial\'s own value, so no change');
+    await pick('affine');
+    eq([dial('/end/empty-share'), changes()], [1, [['/end/empty-share', 0.5, 1]]], 'back on Affine the touched dial is still 1 and still a change');
+    // An untouched dial is not kept: only the touched one.
+    await pick('editorial'); await pick('affine');
+    eq(dial('/end/empty-share'), 1, 'and again');
+    // Undo of the last two switches, then of the switch before, keeps it too.
+    undo.click(); await wait(80); undo.click(); await wait(80);
+    eq([picker.value, dial('/end/empty-share')], ['affine', 1], 'Undo restores the touched set with the values');
+    doc.querySelector('#reset-all').click(); await wait(80);
+    eq(dial('/end/empty-share'), 0.5, 'Reset all');
+    await pick('editorial'); await pick('affine');
+    eq([dial('/end/empty-share'), changes()], [0.5, []], 'after Reset all the dial is untouched, so it follows the theme and comes back as Affine\'s');
+  } finally { frame.remove(); }
+});
+
 // L-167 (D101): a change set made under a theme applies to that theme's file, and the notes of the review of L-162 to L-164. Each block is red on its own mutation of jig.js (the record lists them).
 const THEMES_JSON = (doc) => JSON.parse(doc.querySelector('[data-part="themes"]').textContent);
 const pickTheme = async (win, doc, id) => { const p = doc.querySelector('#c-theme'); p.value = id; p.dispatchEvent(new win.Event('change', { bubbles: true })); await wait(100); };
@@ -512,5 +540,6 @@ await test('Copy as prompt names the group stylesheet under Affine and the theme
     eq(sheets(text), [], 'Editorial: no group stylesheet is named');
     eq(JSON.parse(/```json\n([\s\S]*?)```/.exec(text)[1]).changes.map((c) => c.home), ['tokens/themes/editorial.theme.ts --end-cell-share'], 'each change\'s home is the theme\'s file and the property');
     eq(/If the value there is not from, stop/.test(text), true, 'the guard stays: against the theme\'s value');
+    eq([/no group stylesheet or token manifest/.test(text), text.includes('that group\'s token manifest')], [true, false], 'Editorial: the prompt says to edit no group stylesheet or token manifest');
   } finally { frame.remove(); }
 });

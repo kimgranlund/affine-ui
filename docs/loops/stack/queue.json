@@ -1,5 +1,5 @@
 {
-  "next": 169,
+  "next": 170,
   "green": 63,
   "layers": [
     {
@@ -5367,6 +5367,26 @@
       "checked": "static, block-jig",
       "commit": "2a7e2368",
       "green": "green-63"
+    },
+    {
+      "id": "L-169",
+      "slug": "the-review-of-l-165-to-l-168-a-moved-dia",
+      "title": "The review of L-165 to L-168: a moved dial survives a switch there and back, and the notes",
+      "files": [
+        "kit/blocks/jig/jig.js",
+        "kit/test/block-jig.test.js",
+        "jig/CLAUDE.md",
+        "docs/loops/stack"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-03T21:49:41Z",
+      "base": "174fc3f7",
+      "started": "2026-12-03T21:49:41Z",
+      "before": [],
+      "finished": "2026-12-03T21:56:49Z",
+      "checked": "static, block-jig",
+      "commit": "b88bcc78"
     }
   ],
   "greenCounts": {
