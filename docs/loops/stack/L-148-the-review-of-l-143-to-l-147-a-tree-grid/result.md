@@ -3,7 +3,7 @@
 Status: maintained.
 
 ## What changed
-- `kit/components/treegrid/treegrid.css`: the caret box is `content: "\200b"; display: inline-block; vertical-align: baseline; line-height: 0`, still no height, no margin. A line-height 0 line is centred on its font's content area, so the box's point is the middle of the label's first line and the box sits on the line's baseline: whatever else the line holds, for a label in the cell's own font (Q32) (a control, a plain inline-block), the caret follows the label. No tag or selector for content. The row never grows (held by the existing row-height test). Drawn by outline as before.
+- `kit/components/treegrid/treegrid.css`: the caret box is `content: "\200b"; display: inline-block; vertical-align: baseline; line-height: 0`, still no height, no margin. A line-height 0 line is centred on its font's content area, so the box's point is the middle of the label's first line and the box sits on the line's baseline: whatever else the line holds, for a label in the cell's own font (the caret question, answered in D99 (keep the rule, set a size on the cell)) (a control, a plain inline-block), the caret follows the label. No tag or selector for content. The row never grows (held by the existing row-height test). Drawn by outline as before.
 - `kit/test/carets-line.test.js`: L-143's tree grid probe copies the pseudo's text and line height; a new test puts six shapes in a first cell (text, md button, avatar, input, select, an inline-block two lines tall) and holds each caret's offset from its label within 0.02px of a text row's, at 10, 14, 22px.
 
 ## Runs (`node scripts/stack.mjs test L-148 --only treegrid,carets-line`)
