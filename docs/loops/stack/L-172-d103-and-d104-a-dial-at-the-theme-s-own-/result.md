@@ -28,5 +28,5 @@ Without mutations: 565 passes, green.
 
 ## Left
 
-- `themeFromChangeSet` (read only, not run): a change with `from` equal to `to` writes `to` into the theme's constants as any change does, or removes the entry where `to` is the default. Under Affine, such a change would put a constant at its default into a new theme's file: redundant, not wrong. Not changed (out of scope).
-- `tokens/levels/levels.manifest.ts` still holds the sentence "Every level grows by 1, 2 or 4px per px of text" (P6's text); out of scope.
+- `themeFromChangeSet` (read only, not run): a change with `from` equal to `to` writes `to` into the theme's constants as any change does, or removes the entry where `to` is the default. Under Affine, such a change puts a constant at its default into a new theme's file, which `check` refuses ("is its default"); under another theme a set of only such entries needs a note and the note replaces the entry's reason (the review of L-172, Q33). Not changed (out of scope).
+- `tokens/levels/levels.manifest.ts` (lines 29 to 31) still states P3's, P4's and P6's rules as the system's own, and `docs/model.md` P3's (Q34); out of scope.
