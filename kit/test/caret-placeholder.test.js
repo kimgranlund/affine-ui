@@ -3,7 +3,7 @@
 // where the first typed character goes, and reads where layout places it: after an inline ::before it is the placeholder's width past the start.
 // Chromium and WebKit draw the caret there (read from painted pixels, L-176's result.md); Firefox's screenshots draw none, so it is held by this line alone.
 // L-178: the placeholder keeps the place it had in the line (a float as wide as the part's content box, taking the text-align it inherits: a page's centre or end, the number's right) and shows its start when it is
-// wider than its box; the suite has no screenshot, so the place is held as that box and that alignment, and the pictures are in the layer's shots. A textarea part left with a phantom "\n" after Enter then Backspace is emptied.
+// wider than its box; the suite has no screenshot, so the place is held as that box and that alignment, and the pictures are in the layer's shots. A textarea part the user erased keeps what the browser left (a phantom "\n", a lone <br>), so Undo still reaches what came before (L-179), with the caret put before it.
 import { settled } from '../core/signals.js';
 import { eq, test, mount, drive, textPart, r2 } from './harness.js';
 import '../components/input/input.define.js';
@@ -72,14 +72,17 @@ const placeholderBox = (part) => {
 
 for (const [name, markup] of Object.entries(CONTROLS)) {
   const tag = name.split(' ')[0];
-  if (name.includes('wraps') || name.includes('multiple')) continue;
-  await test(`${name}: the placeholder is as wide as the part's content box and takes the text-align it inherits, in a narrow box too`, async () => {
+  if (name.includes('wraps')) continue;
+  await test(`${name}: the placeholder is as wide as the part's content box (a short one too) and takes the text-align it inherits, in a narrow box too`, async () => {
     for (const [dir, align, width] of [['ltr', 'start', '24em'], ['ltr', 'center', '24em'], ['ltr', 'end', '24em'], ['rtl', 'center', '24em'], ['rtl', 'end', '24em'], ['ltr', 'start', '5em'], ['ltr', 'center', '5em'], ['rtl', 'start', '5em']]) {
-      const long = markup.replace(/placeholder="[^"]*"/, 'placeholder="A placeholder far wider than its box can ever show"');
-      const row = await mount(`<div class="scope" dir="${dir}" style="font-size:14px;width:${width};text-align:${align}">${long}</div>`);
-      await settled(); await new Promise((r) => requestAnimationFrame(r));
-      const part = textPart(row.querySelector('#c'));
-      eq(placeholderBox(part), { float: true, width: 0, align: true, shape: true }, `${dir} ${align} ${width}: its box and its alignment`);
+      let part;
+      for (const [kind, text] of [['a placeholder far wider than its box', 'A placeholder far wider than its box can ever show'], ['a short placeholder', 'Hi']]) {
+        // a short one is where `inline-size: auto` would show: the float would shrink to its text and sit at the start, whatever the alignment
+        const row = await mount(`<div class="scope" dir="${dir}" style="font-size:14px;width:${width};text-align:${align}">${markup.replace(/placeholder="[^"]*"/, `placeholder="${text}"`)}</div>`);
+        await settled(); await new Promise((r) => requestAnimationFrame(r));
+        part = textPart(row.querySelector('#c'));
+        eq(placeholderBox(part), { float: true, width: 0, align: true, shape: true }, `${dir} ${align} ${width}, ${kind}: its box and its alignment`);
+      }
       if (tag === 'ui-number') eq(getComputedStyle(part).textAlign, 'right', `${dir} ${align} ${width}: the number's text is right-aligned and so is its placeholder`);
       else eq(getComputedStyle(part).textAlign.replace('left', dir === 'rtl' ? 'end' : 'start').replace('right', dir === 'rtl' ? 'start' : 'end'), align, `${dir} ${align} ${width}: the part takes the page's alignment, which its placeholder then takes`);
     }
@@ -96,11 +99,11 @@ await test('ui-textarea: Enter then Backspace in a part never typed in leaves it
       await drive([{ press: 'Enter' }]); await settled();
       eq(box.value, '\n', `${at}: Enter makes one line break`);
       await drive([{ press: 'Backspace' }]); await settled();
-      eq([box.value, box.matches(':state(empty)'), part.textContent, height()], ['', true, '', empty], `${at}: Backspace empties it: no text left in the part, the box as tall as before`);
+      eq([box.value, box.matches(':state(empty)'), height()], ['', true, empty], `${at}: Backspace empties it, the box as tall as before`);
       eq(caretAt(part, 'ui-textarea'), [0, 0], `${at}: the caret at the start`);
       eq(getSelection().anchorNode === part && getSelection().anchorOffset === 0, true, `${at}: the selection is in the part, at its start (the first character goes on the first line)`);
       await drive([{ type: 'a' }]); await settled();
-      eq([box.value, part.textContent], ['a', 'a'], `${at}: the next character lands on line 1`);
+      eq(box.value, 'a', `${at}: the next character lands on line 1`);
       part.blur();
     }
   }
@@ -113,4 +116,66 @@ await test('ui-textarea: a placeholder that wraps keeps its box tall when the pa
   const before = parseFloat(getComputedStyle(part, '::before').height);
   eq(before > 2 * line, true, 'the placeholder wraps to three lines or more');
   eq(part.getBoundingClientRect().height >= before - 0.01, true, `the part (${r2(part.getBoundingClientRect().height)}px) holds the placeholder's lines (${r2(before)}px)`);
+});
+
+// L-179: erasing a textarea by any path leaves what the browser left in the part (a phantom "\n" in Chromium and WebKit, a <br> in Firefox and WebKit) and the caret before it.
+await test('ui-textarea: after any erase the selection is a caret at the start of the part, on its first line, and the next character is the first', async () => {
+  const PATHS = {
+    'Enter, Backspace': ['Enter', 'Backspace'],
+    'Enter, a, Backspace, Backspace': ['Enter', { type: 'a' }, 'Backspace', 'Backspace'],
+    'ab, Backspace, Backspace': [{ type: 'ab' }, 'Backspace', 'Backspace'],
+    'hello, Enter, Backspace, select all, Delete': [{ type: 'hello' }, 'Enter', 'Backspace', 'ControlOrMeta+A', 'Delete'],
+    'hello, Enter, Backspace, select all, Cut': [{ type: 'hello' }, 'Enter', 'Backspace', 'ControlOrMeta+A', 'ControlOrMeta+X'],
+    'line1, Enter, line2, select all, Backspace': [{ type: 'line1' }, 'Enter', { type: 'line2' }, 'ControlOrMeta+A', 'Backspace'],
+  };
+  for (const dir of ['ltr', 'rtl']) for (const [name, steps] of Object.entries(PATHS)) {
+    const row = await mount(`<div class="scope" dir="${dir}" style="font-size:14px;width:24em"><ui-textarea id="c" placeholder="Reply" aria-label="c" style="width:12em;--textarea-min-height:0px"></ui-textarea></div>`);
+    await settled(); await new Promise((r) => requestAnimationFrame(r));
+    const box = row.querySelector('#c'), part = textPart(box), at = `${dir}, ${name}`, empty = box.getBoundingClientRect().height;
+    box.focus(); await settled();
+    // The browser's painted caret is not readable from a page (a collapsed range has no rect, and WebKit draws it on a second line from a selection that reads as the first): the pictures are in the layer's shots,
+    // and here the part's own fix is held, the selection put again at the start of the part by the input that emptied it (the one that reaches the browser's own caret place).
+    const set = [], addRange = Selection.prototype.addRange;
+    Selection.prototype.addRange = function (range) { set.push([range.startContainer, range.startOffset, range.collapsed]); return addRange.call(this, range); };
+    try {
+      for (const [i, step] of steps.entries()) { if (i === steps.length - 1) set.length = 0; await drive([typeof step === 'string' ? { press: step } : step]); await settled(); }
+    } finally { Selection.prototype.addRange = addRange; }
+    // Firefox puts its own selection after the input, or leaves the part with no child at all (its caret is on the first line): the engines that left a second line are the ones held here.
+    const firefox = navigator.userAgent.includes('Firefox'), sel = getSelection();
+    if (!firefox) eq(set.at(-1), [part, 0, true], `${at}: the input that emptied it put the caret at the start of the part`);
+    eq([box.value, sel.isCollapsed, sel.anchorNode === part, firefox ? 0 : sel.anchorOffset], ['', true, true, 0], `${at}: empty, the caret in the part before what the browser left (the first line)`);
+    eq(r2(box.getBoundingClientRect().height), r2(empty), `${at}: the box is as tall as at rest`);
+    eq(caretAt(part, 'ui-textarea'), [0, 0], `${at}: where the first character goes is the start of the first line`);
+    await drive([{ type: 'x' }]); await settled();
+    eq(box.value, 'x', `${at}: the next character is the first one`);
+    part.blur();
+  }
+});
+
+// Undo and Redo reach what came before an erase (L-179). Playwright's WebKit does not undo an erase (a control, select all and Delete, stays erased), so there the test returns at once and holds nothing.
+await test('ui-textarea: Undo after erasing by Enter then Backspace brings back what the browser would have (Chromium, Firefox)', async () => {
+  const PATHS = [
+    ['hello, Enter, Backspace, select all, Delete', [{ type: 'hello' }, 'Enter', 'Backspace', 'ControlOrMeta+A', 'Delete'], 'hello'],
+    ['hello, Enter, Backspace, select all, Cut', [{ type: 'hello' }, 'Enter', 'Backspace', 'ControlOrMeta+A', 'ControlOrMeta+X'], 'hello'],
+    ['hello, Enter, Backspace, select all, Backspace', [{ type: 'hello' }, 'Enter', 'Backspace', 'ControlOrMeta+A', 'Backspace'], 'hello'],
+    ['ab, Enter, Backspace x3', [{ type: 'ab' }, 'Enter', 'Backspace', 'Backspace', 'Backspace'], 'ab\n'],
+    ['Enter, Backspace', ['Enter', 'Backspace'], '\n'],
+  ];
+  const first = (await mount('<div><ui-textarea id="c" aria-label="c"></ui-textarea></div>')).querySelector('#c');
+  await settled(); first.focus(); await settled();
+  await drive([{ type: 'hello' }, { press: 'ControlOrMeta+A' }, { press: 'Delete' }, { press: 'ControlOrMeta+Z' }]); await settled();
+  if (first.value !== 'hello') return; // this engine undoes nothing under automation: nothing here can be held
+  for (const [name, steps, back] of PATHS) {
+    const row = await mount('<div class="scope" style="font-size:14px;width:24em"><ui-textarea id="c" placeholder="Reply" aria-label="c" style="width:12em"></ui-textarea></div>');
+    await settled(); await new Promise((r) => requestAnimationFrame(r));
+    const box = row.querySelector('#c'), part = textPart(box);
+    box.focus(); await settled();
+    for (const step of steps) { await drive([typeof step === 'string' ? { press: step } : step]); await settled(); }
+    eq(box.value, '', `${name}: erased`);
+    await drive([{ press: 'ControlOrMeta+Z' }]); await settled();
+    eq(box.value, back, `${name}: Undo brings back ${JSON.stringify(back)}`);
+    await drive([{ press: 'ControlOrMeta+Shift+Z' }]); await settled();
+    eq(box.value, '', `${name}: Redo erases again`);
+    part.blur();
+  }
 });

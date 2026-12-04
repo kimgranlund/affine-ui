@@ -1,5 +1,5 @@
 {
-  "next": 179,
+  "next": 180,
   "green": 73,
   "layers": [
     {
@@ -5592,6 +5592,27 @@
       "checked": "static, input,number,textarea,combobox,date-picker,otp,text-field,caret-placeholder",
       "commit": "eab14b2d",
       "green": "green-73"
+    },
+    {
+      "id": "L-179",
+      "slug": "the-review-of-l-178-undo-after-the-texta",
+      "title": "The review of L-178: Undo after the textarea's emptying, WebKit's br caret, the unheld width rules",
+      "files": [
+        "kit/components/text-field",
+        "kit/components/textarea",
+        "kit/components/combobox",
+        "kit/test",
+        "docs/loops/stack"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-04T23:09:23Z",
+      "base": "c96d3d0b",
+      "started": "2026-12-04T23:09:24Z",
+      "before": [],
+      "finished": "2026-12-04T23:28:31Z",
+      "checked": "static, input,number,textarea,combobox,date-picker,otp,text-field,caret-placeholder",
+      "commit": "f8b9f26c"
     }
   ],
   "greenCounts": {

@@ -368,6 +368,7 @@ export class UITextElement extends UIFormElement {
     if (this.#multiline ? this.valueFor(this.#read()) === value : oneLine(part, shown) && this.valueFor(shown) === value) return;
     const text = this.textFor(value);
     part.textContent = text;
+    part.removeAttribute('data-phantom');
     // A value that ends in a line break needs a closing <br>, or the empty last line would not show.
     if (this.#multiline && text.endsWith('\n')) part.append(document.createElement('br'));
     if (document.activeElement === part) caretToEnd(part);
@@ -583,8 +584,19 @@ export class UITextElement extends UIFormElement {
     this.listen(part, 'input', (/** @type {InputEvent} */ event) => {
       event.stopPropagation();
       this.#scripted = false;
-      // A textarea part left holding one phantom "\n" (Enter then Backspace in a part never typed in: Chromium and WebKit) reads "", but it draws a line and puts the caret on a second one: it is emptied (L-178).
-      if (this.#multiline && !event.isComposing && !this.#composing && part.textContent === '\n' && !part.firstElementChild) { part.textContent = ''; caretToEnd(part); }
+      // A textarea part the user erased can hold nothing but a phantom "\n" (Enter then Backspace in a part never typed in, or after text erased: Chromium and WebKit) or a lone <br> (WebKit). Both read "".
+      // The browser puts the caret after it, on a second line, so the caret goes before it, where the first typed character belongs. The part's text is not written: a script write is not on the
+      // browser's undo stack, and Undo would stop reaching what came before (L-179). The "\n" draws a line of its own, so the part's zero-width space line (text-field.css) must not add a second: data-phantom
+      // "line" takes it away; where the stylesheet's white-space: normal on a phantom part holds (WebKit; Chromium keeps pre-wrap for a plaintext-only part) the "\n" collapses, and "collapsed" keeps it,
+      // which also puts WebKit's caret at the start under rtl (before a "\n" it is drawn at the far left).
+      if (this.#multiline && !event.isComposing && !this.#composing) {
+        const lone = part.childNodes.length === 1 ? part.firstChild : null, phantom = lone?.nodeType === Node.TEXT_NODE && lone.nodeValue === '\n';
+        if (phantom) {
+          part.setAttribute('data-phantom', 'line');
+          if (getComputedStyle(part).whiteSpace === 'normal') part.setAttribute('data-phantom', 'collapsed');
+        } else part.removeAttribute('data-phantom');
+        if (phantom || lone?.nodeName === 'BR') { const range = document.createRange(); range.setStart(part, 0); range.collapse(true); getSelection()?.removeAllRanges(); getSelection()?.addRange(range); }
+      }
       const init = { inputType: event.inputType, data: event.data, isComposing: event.isComposing };
       const next = this.valueFor(this.#read());
       if (next === self.value) {

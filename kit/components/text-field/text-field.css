@@ -22,7 +22,8 @@
   ui-input:state(empty) > [data-part="text"]::before, ui-number:state(empty) > [data-part="text"]::before, ui-textarea:state(empty) > [data-part="text"]::before,
   ui-combobox:state(empty) > [data-part="text"]::before, ui-date-picker:state(empty) > [data-part="text"]::before { float: inline-start; inline-size: 100%; shape-outside: inset(100%); }
   /* An empty part with no <br> keeps a line of its own, a zero-width space after the caret's place: with the placeholder out of the line it would have none in Firefox, and with no line the part has
-     no height of its own and no baseline (a box as tall as its lines moves, a baseline row shifts). A <br> is a line already, and a second one after it would be another. */
-  ui-input:state(empty) > [data-part="text"]:not(:has(> br))::after, ui-number:state(empty) > [data-part="text"]:not(:has(> br))::after, ui-textarea:state(empty) > [data-part="text"]:not(:has(> br))::after,
-  ui-combobox:state(empty) > [data-part="text"]:not(:has(> br))::after, ui-date-picker:state(empty) > [data-part="text"]:not(:has(> br))::after { content: "\200b" / ""; }
+     no height of its own and no baseline (a box as tall as its lines moves, a baseline row shifts). A <br> is a line already, and a second one after it would be another; so is a phantom "\n" that draws (data-phantom="line", set by text-field.js). */
+  ui-textarea > [data-part="text"][data-phantom] { white-space: normal; }
+  ui-input:state(empty) > [data-part="text"]:not(:has(> br)):not([data-phantom="line"])::after, ui-number:state(empty) > [data-part="text"]:not(:has(> br)):not([data-phantom="line"])::after, ui-textarea:state(empty) > [data-part="text"]:not(:has(> br)):not([data-phantom="line"])::after,
+  ui-combobox:state(empty) > [data-part="text"]:not(:has(> br)):not([data-phantom="line"])::after, ui-date-picker:state(empty) > [data-part="text"]:not(:has(> br)):not([data-phantom="line"])::after { content: "\200b" / ""; }
 }

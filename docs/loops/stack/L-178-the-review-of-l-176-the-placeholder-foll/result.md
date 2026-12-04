@@ -20,7 +20,7 @@ Status: record.
 ## Picks, not confirmed
 
 - A full-width float, not an absolutely positioned pseudo: the float keeps the text-align inheritance and the wrapped height. The test holds its box and its inherited alignment, not the ink (no screenshot in the suite).
-- The phantom "\n" is removed in the `input` handler; the Firefox part, which holds a `<br>`, is left alone.
+- The phantom "\n" was removed in the `input` handler (superseded by L-179: removing it by script cost Undo in Chromium; the part keeps it and the caret goes before it).
 
 ## Left
 
