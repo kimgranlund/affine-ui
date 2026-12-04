@@ -15,7 +15,7 @@
  *     or changed later are followed. The author's label is never moved or rewritten;
  *   - a textbox part carries aria-multiline ("false", or "true" in a subclass with several lines); a spinbutton does not;
  *   - aria-disabled, aria-readonly, aria-required, aria-invalid and (for a textbox) aria-placeholder follow
- *     the element's state; `data-placeholder` holds the placeholder text for a stylesheet's ::before.
+ *     the element's state; `data-placeholder` holds the placeholder text for a stylesheet's ::before, which text-field.css floats out of the line so the caret of an empty part sits at the start of the text.
  * A subclass starts its own work in connected(): the part exists by then. It must not override setup().
  * The value and the text (the seam, L-089): `textFor(value)` is what the part shows for a value, `valueFor(text)` the value a text in the part
  * gives; both are the identity here, so the value is the text. A subclass may override the two (ui-date-picker shows 9:30 PM for 21:30 in an en

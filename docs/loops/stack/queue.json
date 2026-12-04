@@ -1,5 +1,5 @@
 {
-  "next": 176,
+  "next": 177,
   "green": 70,
   "layers": [
     {
@@ -5520,6 +5520,31 @@
       "checked": "static, block-jig",
       "commit": "d1a87cac",
       "green": "green-70"
+    },
+    {
+      "id": "L-176",
+      "slug": "the-caret-sits-at-the-start-of-an-empty-",
+      "title": "The caret sits at the start of an empty text control, never after its placeholder",
+      "files": [
+        "kit/components/text-field",
+        "kit/components/input",
+        "kit/components/number",
+        "kit/components/textarea",
+        "kit/components/combobox",
+        "kit/components/date-picker",
+        "kit/components/otp",
+        "kit/test",
+        "docs/loops/stack"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-04T17:21:24Z",
+      "base": "4252467b",
+      "started": "2026-12-04T17:21:24Z",
+      "before": [],
+      "finished": "2026-12-04T17:50:15Z",
+      "checked": "static, input,number,textarea,combobox,date-picker,otp,text-field,caret-placeholder",
+      "commit": "ea130791"
     }
   ],
   "greenCounts": {

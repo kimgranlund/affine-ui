@@ -4,7 +4,3 @@ export const EXTRA = [
   { title: "A value of several lines", markup: '<ui-textarea aria-label="Note" value="One&#10;two&#10;three&#10;four"></ui-textarea>' },
   { title: "A monospace value, with a padding of its own", markup: '<ui-textarea mono style="--textarea-mono-text-padding: 1em 2em" aria-label="Note" value="One&#10;two&#10;three&#10;four"></ui-textarea>' },
 ];
-export const MOVES = [
-  { title: "A textarea of five lines, named by aria-label", shape: 'hug', engines: ['firefox'], reason: "ui-textarea: an empty editable part has no line in Firefox, so the box stands on its lower edge, where the text is, the stand-in, has one" },
-  { title: "A monospace textarea", shape: 'hug', engines: ['firefox'], reason: "ui-textarea: an empty editable part has no line in Firefox, so the box stands on its lower edge, where the text is, the stand-in, has one" },
-];

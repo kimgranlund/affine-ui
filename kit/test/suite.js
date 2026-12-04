@@ -26,7 +26,7 @@ export const FILES = [
   'spinner',
   'upload',
   'list',
-  'text',
+  'text', 'caret-placeholder',
   'media', 'image',
   'hover-press',
   'materials',
