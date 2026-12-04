@@ -328,15 +328,15 @@ if (!THEME_ERRORS.length) {
     fix('the registry\'s own theme is not changed', JSON.stringify(ed) === edBefore);
     const unknown = run(under([{ path: '/end/empty-share', from: 1, to: 1.5, home: home('--end-empty-share') }], 'no-such-theme'));
     fix('a theme that is none is refused, naming it', unknown instanceof Error && /no-such-theme/.test(unknown.message));
+    const fixAffine = (name, ok) => { if (!ok) jigMissed.push(`a set made under Affine: ${name}`); };
     const aff = run({ $schema: 'jig.changeset/1', note: 'wider empty ends', context: { theme: 'affine' }, changes: [{ path: '/end/empty-share', from: 0.5, to: 1.5, home: 'tokens/control/control.css --end-empty-share' }], overrides: [] });
-    fix('a set made on Affine is as before: a theme of the given id with the changes alone', aff?.id === 'ignored' && Object.keys(aff.constants ?? {}).join() === '--end-empty-share');
-    fix('a set with no change made on Affine is still refused', run({ $schema: 'jig.changeset/1', note: 'x', context: { theme: 'affine' }, changes: [], overrides: [] }) instanceof Error);
+    fixAffine('a set made on Affine is as before: a theme of the given id with the changes alone', aff?.id === 'ignored' && Object.keys(aff.constants ?? {}).join() === '--end-empty-share');
+    fixAffine('a set with no change made on Affine is still refused', run({ $schema: 'jig.changeset/1', note: 'x', context: { theme: 'affine' }, changes: [], overrides: [] }) instanceof Error);
     // D105: a change whose from equals its to writes nothing, under every theme. The entries are as the jig writes them: ArrowUp then ArrowDown on Affine's empty share ("was 0.5, now 0.5"), and Editorial's empty share typed to its own 1 ("was 1, now 1").
     const same = { path: '/end/empty-share', label: 'Empty end', from: 0.5, to: 0.5, home: 'tokens/control/control.css --end-empty-share' };
     const sameEd = { path: '/end/empty-share', label: 'Empty end', from: 1, to: 1, home: home('--end-empty-share') };
     const mk = (note, theme, changes) => ({ $schema: 'jig.changeset/1', ...(note === undefined ? {} : { note }), context: { theme }, changes, overrides: [] });
     const affMixed = run(mk('rounder', 'affine', [same, { path: '/radius/slope', label: 'Slope', from: 1, to: 2, home: 'tokens/radius/radius.css --radius-slope' }]));
-    const fixAffine = (name, ok) => { if (!ok) jigMissed.push(`a set made under Affine: ${name}`); };
     fixAffine('a change that did not move writes no constant, so the theme passes the registry\'s check', affMixed?.id === 'ignored' && Object.keys(affMixed.constants ?? {}).join() === '--radius-slope' && !themeProblems([...THEMES, affMixed], { ...ctx, files: [...ctx.files, 'ignored.theme.ts'] }).length);
     fixAffine('a set of such changes is refused as a set with no change, not written at its default', run(mk('x', 'affine', [same])) instanceof Error && /no changes/.test(run(mk('x', 'affine', [same])).message));
     const kept = run(mk('a note that must not replace Editorial\'s reason', 'editorial', [sameEd]));

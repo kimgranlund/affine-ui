@@ -528,7 +528,8 @@ await test('the export\'s base.source says a theme\'s constants are in its file 
       eq([id, source.includes('tokens/themes/'), source.includes('context.theme')], [id, true, true], `${id}: base.source says a theme's constants are in its file under tokens/themes/, and when`);
       got = ''; await click('#copy-prompt');
       eq([id, got.includes('1. base.source and each change\'s home name where the constants live.')], [id, true], `${id}: the prompt's step 1 reads base.source and each change's home`);
-      eq([id, got.includes('(skip one whose from equals its to: it moved nothing')], [id, true], `${id}: the prompt's step 2 tells an agent to skip a change whose from equals its to (D105)`);
+      const at2 = got.indexOf('\n2. '), at3 = got.indexOf('\n3. '), step2 = got.slice(at2, at3); // step 2 alone, so a copy of the sentence elsewhere in the prompt cannot hold this
+      eq([id, at2 >= 0 && at3 > at2, step2.includes('(skip one whose from equals its to: it moved nothing')], [id, true, true], `${id}: the prompt's step 2 tells an agent to skip a change whose from equals its to (D105)`);
     }
   });
 });

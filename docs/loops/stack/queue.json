@@ -1,5 +1,5 @@
 {
-  "next": 175,
+  "next": 176,
   "green": 69,
   "layers": [
     {
@@ -5499,6 +5499,26 @@
       "checked": "static, block-jig",
       "commit": "3fcd69fc",
       "green": "green-69"
+    },
+    {
+      "id": "L-175",
+      "slug": "the-review-of-l-174-s-notes-the-older-af",
+      "title": "The review of L-174's notes: the older Affine fixtures' prefix, the prompt assertion read from step 2, the throws list",
+      "files": [
+        "scripts/lib.mjs",
+        "scripts/check.mjs",
+        "kit/test/block-jig.test.js",
+        "docs/loops/stack"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-04T16:02:07Z",
+      "base": "13ff9552",
+      "started": "2026-12-04T16:02:07Z",
+      "before": [],
+      "finished": "2026-12-04T16:05:55Z",
+      "checked": "static, block-jig",
+      "commit": "d1a87cac"
     }
   ],
   "greenCounts": {
