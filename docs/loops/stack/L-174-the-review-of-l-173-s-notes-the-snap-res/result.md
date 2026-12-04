@@ -4,7 +4,7 @@ Built: five notes, no change to `jig.js`.
 
 ## Changed
 - `kit/test/block-jig.test.js`: the Snap Reset test reads the dial between the two Redos (the first is the typed 1, the second the base again). The prompt test (`the export's base.source …`) also asserts, under Affine and Editorial, that step 2 holds "(skip one whose from equals its to: it moved nothing" (D105).
-- `jig/CLAUDE.md`: the `affine` bullet begins "for each change whose `from` differs from its `to` (D105)". 59 of 60 lines.
+- `jig/CLAUDE.md`: the `affine` bullet begins "for each change whose `from` differs from its `to` (D105)". 44 of 60 lines (non-blank).
 - `scripts/lib.mjs`: `themeFromChangeSet`'s comment says "a moved change whose `home` names no constant (a change with no `from` counts as moved)".
 - `scripts/check.mjs`: the two Affine D105 fixtures report through `fixAffine`, prefix "a set made under Affine: ".
 
