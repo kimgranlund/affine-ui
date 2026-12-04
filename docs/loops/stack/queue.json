@@ -1,5 +1,5 @@
 {
-  "next": 174,
+  "next": 175,
   "green": 68,
   "layers": [
     {
@@ -5477,6 +5477,27 @@
       "checked": "static, block-jig",
       "commit": "65aebf27",
       "green": "green-68"
+    },
+    {
+      "id": "L-174",
+      "slug": "the-review-of-l-173-s-notes-the-snap-res",
+      "title": "The review of L-173's notes: the Snap Reset test's Redo, the prompt's skip sentence held, the affine hand step, themeFromChangeSet's comment, the Affine fixtures' messages",
+      "files": [
+        "scripts/lib.mjs",
+        "scripts/check.mjs",
+        "kit/test/block-jig.test.js",
+        "jig/CLAUDE.md",
+        "docs/loops/stack"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-04T07:03:51Z",
+      "base": "d7c159c6",
+      "started": "2026-12-04T07:03:51Z",
+      "before": [],
+      "finished": "2026-12-04T07:12:30Z",
+      "checked": "static, block-jig",
+      "commit": "3fcd69fc"
     }
   ],
   "greenCounts": {

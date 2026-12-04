@@ -528,6 +528,7 @@ await test('the export\'s base.source says a theme\'s constants are in its file 
       eq([id, source.includes('tokens/themes/'), source.includes('context.theme')], [id, true, true], `${id}: base.source says a theme's constants are in its file under tokens/themes/, and when`);
       got = ''; await click('#copy-prompt');
       eq([id, got.includes('1. base.source and each change\'s home name where the constants live.')], [id, true], `${id}: the prompt's step 1 reads base.source and each change's home`);
+      eq([id, got.includes('(skip one whose from equals its to: it moved nothing')], [id, true], `${id}: the prompt's step 2 tells an agent to skip a change whose from equals its to (D105)`);
     }
   });
 });
@@ -548,8 +549,9 @@ await test('a dial\'s own Reset returns it to the theme\'s base whatever the sna
     doc.querySelector('#undo').click(); await wait(100);
     eq(dial(CARD), base, 'a second Undo undoes the typing: the Reset was exactly one step');
     doc.querySelector('#redo').click(); await wait(100);
+    eq(dial(CARD), 1, 'the first Redo is the typing again');
     doc.querySelector('#redo').click(); await wait(100);
-    eq(dial(CARD), base, 'Redo twice is the typing and the Reset again');
+    eq(dial(CARD), base, 'the second Redo is the Reset again');
     // A Reset untouches the dial, so it follows the other theme.
     await pick('affine');
     eq([dial(CARD), changes()], [1, []], 'after the Reset, Affine leaves the dial at its own 1 with no change');

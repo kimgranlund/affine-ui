@@ -336,8 +336,9 @@ if (!THEME_ERRORS.length) {
     const sameEd = { path: '/end/empty-share', label: 'Empty end', from: 1, to: 1, home: home('--end-empty-share') };
     const mk = (note, theme, changes) => ({ $schema: 'jig.changeset/1', ...(note === undefined ? {} : { note }), context: { theme }, changes, overrides: [] });
     const affMixed = run(mk('rounder', 'affine', [same, { path: '/radius/slope', label: 'Slope', from: 1, to: 2, home: 'tokens/radius/radius.css --radius-slope' }]));
-    fix('under Affine a change that did not move writes no constant, so the theme passes the registry\'s check', affMixed?.id === 'ignored' && Object.keys(affMixed.constants ?? {}).join() === '--radius-slope' && !themeProblems([...THEMES, affMixed], { ...ctx, files: [...ctx.files, 'ignored.theme.ts'] }).length);
-    fix('under Affine a set of such changes is refused as a set with no change, not written at its default', run(mk('x', 'affine', [same])) instanceof Error && /no changes/.test(run(mk('x', 'affine', [same])).message));
+    const fixAffine = (name, ok) => { if (!ok) jigMissed.push(`a set made under Affine: ${name}`); };
+    fixAffine('a change that did not move writes no constant, so the theme passes the registry\'s check', affMixed?.id === 'ignored' && Object.keys(affMixed.constants ?? {}).join() === '--radius-slope' && !themeProblems([...THEMES, affMixed], { ...ctx, files: [...ctx.files, 'ignored.theme.ts'] }).length);
+    fixAffine('a set of such changes is refused as a set with no change, not written at its default', run(mk('x', 'affine', [same])) instanceof Error && /no changes/.test(run(mk('x', 'affine', [same])).message));
     const kept = run(mk('a note that must not replace Editorial\'s reason', 'editorial', [sameEd]));
     fix('under Editorial an unmoved change keeps the theme\'s value and its own reason, whatever the note says', JSON.stringify(kept) === edBefore);
     fix('under Editorial a set of unmoved changes needs no note', JSON.stringify(run(mk(undefined, 'editorial', [sameEd]))) === edBefore);

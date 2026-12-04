@@ -243,7 +243,7 @@ export function themeFaces(theme, css) {
  * Each change becomes a constant override, its value the change's `to` with the unit of the constant's default (`px` or none), its reason the set's `note` or `reason`; a change of an elevation constant goes to `elevation`.
  * A set made under a theme (`context.theme` other than affine, D101) is that theme's file with the changes applied over it, from `themes` (the registry's, a parameter for fixtures): the theme's id, name, sentence, colour, material,
  * faces and every other constant kept, a moved constant replacing the theme's value or adding one, and one moved back to its default dropping its entry, and a change whose `from` equals its `to` writing nothing (D105: the theme keeps its own value and reason, a set of such changes needs no note); the first argument's id, name and sentence are not read. A theme with no change is itself.
- * Throws on a set with `overrides` (a pinned derived value is not an input), on a change whose `home` names no constant, on a theme that is none, and on a set made on Affine that moved nothing. Write the result to tokens/themes/<id>.theme.ts with `themeSource`.
+ * Throws on a set with `overrides` (a pinned derived value is not an input), on a moved change whose `home` names no constant (a change with no `from` counts as moved), on a theme that is none, and on a set made on Affine that moved nothing. Write the result to tokens/themes/<id>.theme.ts with `themeSource`.
  */
 export function themeFromChangeSet(set, { id, name, sentence, reason } = {}, groups, themes = THEMES) {
   if (set?.overrides?.length) throw new Error(`the change set pins ${set.overrides.length} derived values (overrides): a theme holds inputs only (D75); turn each into a constant first`);
