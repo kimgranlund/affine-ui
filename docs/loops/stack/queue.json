@@ -1,5 +1,5 @@
 {
-  "next": 177,
+  "next": 178,
   "green": 71,
   "layers": [
     {
@@ -5546,6 +5546,25 @@
       "checked": "static, input,number,textarea,combobox,date-picker,otp,text-field,caret-placeholder",
       "commit": "ea130791",
       "green": "green-71"
+    },
+    {
+      "id": "L-177",
+      "slug": "version-0-39-0-the-news-for-l-156-to-l-1",
+      "title": "Version 0.39.0: the news for L-156 to L-176",
+      "files": [
+        "package.json",
+        "package-lock.json",
+        "site/news.mjs"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-04T17:55:48Z",
+      "base": "d2a31d61",
+      "started": "2026-12-04T17:55:54Z",
+      "before": [],
+      "finished": "2026-12-04T17:57:26Z",
+      "checked": "static, site",
+      "commit": "85da4399"
     }
   ],
   "greenCounts": {
