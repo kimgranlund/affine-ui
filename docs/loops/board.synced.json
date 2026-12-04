@@ -77,7 +77,7 @@
     "runs/recipes-fix": "d97b9a6285f04210",
     "runs/recipes-pages": "ff0cd9a77654a9fe",
     "runs/recipes-rest": "367bc752b833a9da",
-    "runs/register": "90401a743261a7cd",
+    "runs/register": "bf5f01d4bcf1d2c7",
     "runs/roving-fix": "1bddf9dc7cf585a7",
     "runs/schema-fix": "c800fa0449ac0afc",
     "runs/sheet-fix": "f7cf88533ee7c8a9",
@@ -94,7 +94,7 @@
     "runs/site-wiring": "24cfaaf49732f2ed",
     "runs/sizes-fix": "9efbf22f8fbb636c",
     "runs/spinner-fix": "10bd0b7aed91649a",
-    "runs/stack": "e2abe955b4973b40",
+    "runs/stack": "5a9733345b3724a8",
     "runs/structures": "8e692a165ac82ee6",
     "runs/structures-2": "f9fced2d9ff866b9",
     "runs/structures-2-fix": "2e96b4d8ba7153e4",
@@ -282,6 +282,8 @@
     "steps/stack.L-172": "fbf01c12e00340b4",
     "steps/stack.L-173": "f3db0619dd6db454",
     "steps/stack.L-174": "0493ea552fce109b",
-    "steps/stack.L-175": "d04ea5f86980f5c2"
+    "steps/stack.L-175": "d04ea5f86980f5c2",
+    "steps/stack.L-176": "9c543acd9ec2ae4a",
+    "steps/stack.L-177": "3223db43ce07bc06"
   }
 }
