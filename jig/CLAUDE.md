@@ -25,6 +25,7 @@ So the jig has no token values and no component code of its own. If it looks wro
 
 - Open `jig/dist/jig.html` (directly, or through `npm run serve`).
 - Move a dial; **Change set… → Copy as prompt** gives a change set to apply.
+- A dial the user set stays a change, with a row, a Reset and an export entry, even at the picked theme's own value (`from` equal to `to`, D103); only its own Reset or Reset all untouches it. An import that switches theme is one Undo step, the history kept (D104).
 - **Apply a change set to the repo:** check `base.version` against `package.json` first; if it differs, stop and say the base moved. `context.theme` says where it applies (D101).
   - **`affine`:** for each change, `home` names the group stylesheet and the property. Follow "Change a constant" in `tokens/CLAUDE.md` (the stylesheet and the manifest default together), put the `note` in `docs/decisions.md`, and bump the version in `package.json`.
   - **Another theme:** `home` names that theme's file, `tokens/themes/<id>.theme.ts`. Set each constant in its `constants` (an elevation constant in `elevation`) from `from` to `to`, the `note` its reason; where the file holds none, the constant is at its default, which must be `from`.

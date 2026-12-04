@@ -455,8 +455,6 @@ function jig(block, homes, themes, again) {
   var LINE_OF = { "--slot": "S", "--margin": "M", "--inset": "I", "--gutter": "G", "--row-gap": "rowGap", "--control-height": "H", "--icon-sm": "F", "--icon-md": "md", "--icon-lg": "S",
     "--text-edge": "T", "--text-title": "title", "--text-label": "label", "--text-heading": "heading", "--text-subheading": "sub", "--text-display": "display", "--leading": "lead", "--mark-sm": "F", "--mark-md": "md", "--mark-lg": "mark", "--switch-width-lg": "sw", "--nested-height": "S", "--control-radius": "r", "--field-gap": "fieldGap", "--group-gap": "groupGap", "--surface-padding": "card", "--dialog-padding": "dialog",
     "--region-padding": "region", "--page-margin": "page" };
-  var CHAIN = [["fieldGap", "field gap"], ["groupGap", "group gap"], ["card", "card padding"], ["region", "sidebar padding"], ["page", "page margin"]];
-  var LEVELS = CHAIN.concat([["dialog", "dialog padding"]]);
 
   var CONTRACT = [
     { id: "R1", text: "H = S + 2 × I + 2 × B", fails: function (v, d) { var want = round(d["--slot"] + 2 * d["--inset"] + 2 * v["/border-width"]); return Math.abs(d["--control-height"] - want) > 0.02 && "H is " + d["--control-height"] + ", not " + want; } },
@@ -467,22 +465,9 @@ function jig(block, homes, themes, again) {
     /* No rule on the margin at 10px: the token floors it at the border (--margin), so it is never under zero (D102). */
   ];
   var PROPOSED = [
-    { id: "P1", text: "The radius line stays at or under a pill, from 10px to 22px", fails: function (v) {
-        var L = lines(v), bad = [LO, HI].filter(function (n) { return val(L.r, n) > val(L.H, n) / 2 + 1e-9; });
-        return bad.length && "at " + bad[0] + "px the line gives " + round(val(L.r, bad[0])) + " and a pill is " + round(val(L.H, bad[0]) / 2) + ", so the cap takes over"; } },
     { id: "P2", text: "H, S and I are whole pixels at every whole font size", fails: function (v) {
         var L = lines(v), bad = [["H", L.H], ["S", L.S], ["I", L.I]].filter(function (x) { return !whole(x[1].a) || !whole(x[1].b); });
         return bad.length && bad.map(function (x) { return x[0] + " = " + fmtLine(x[1]); }).join(", ") + " has a fractional slope or offset"; } },
-    { id: "P3", text: "Spacing never shrinks going outward, from 10px to 22px", fails: function (v) {
-        var L = lines(v);
-        for (var i = 1; i < CHAIN.length; i++) {
-          var p = L[CHAIN[i - 1][0]], q = L[CHAIN[i][0]], bad = [LO, HI].filter(function (n) { return val(q, n) < val(p, n) - 1e-9; });
-          if (bad.length) { var x = meet(p, q); return "at " + bad[0] + "px the " + CHAIN[i][1] + " (" + round(val(q, bad[0])) + ") is under the " + CHAIN[i - 1][1] + " (" + round(val(p, bad[0])) + ")" + (x !== null && x > LO && x < HI ? "; they cross at " + round(x) + "px" : ""); }
-        }
-        return ""; } },
-    { id: "P4", text: "No gutter exceeds the padding of its surface, from 10px to 22px", fails: function (v) {
-        var L = lines(v), bad = [LO, HI].filter(function (n) { return val(L.groupGap, n) > val(L.card, n) + 1e-9; });
-        return bad.length && "at " + bad[0] + "px the group gap is " + round(val(L.groupGap, bad[0])) + " inside a card padded " + round(val(L.card, bad[0])); } },
     /* D85, D86: a text affix's content sits one margin from the outer edge; an empty start is half the height, so an input's own text starts
        H / 2 in, and the field's help starts there too, under the text of a field whose input has nothing before it. */
     { id: "P5", text: "Leading text in an input sits at its end's edge (a prefix one margin in), and help text lines up with an input's text, half a control height in", fails: function (v, d) {
@@ -506,10 +491,7 @@ function jig(block, homes, themes, again) {
         return ""; } },
     { id: "P10", text: "Tier multipliers are whole or half numbers and ascend from 1", fails: function (v) {
         var c = v["/tier/content"], b = v["/tier/brand"];
-        return (!whole(2 * c) || !whole(2 * b) || !(1 <= c && c <= b)) && "Content is ×" + c + " and Brand is ×" + b; } },
-    { id: "P6", text: "Every level grows by 1, 2 or 4px per px of text", fails: function (v) {
-        var L = lines(v), bad = LEVELS.filter(function (x) { var a = L[x[0]].a; return !(Math.abs(a - 1) < 1e-6 || Math.abs(a - 2) < 1e-6 || Math.abs(a - 4) < 1e-6); });
-        return bad.length && bad.map(function (x) { return "the " + x[1] + " grows " + r3(L[x[0]].a); }).join(", "); } }
+        return (!whole(2 * c) || !whole(2 * b) || !(1 <= c && c <= b)) && "Content is ×" + c + " and Brand is ×" + b; } }
   ];
   /* Sizes where two lines meet. Each is one division, not a search. */
   function crossings(v) {
@@ -534,8 +516,10 @@ function jig(block, homes, themes, again) {
   /* Where a change is applied (D101): under Affine the group stylesheet that declares the constant; under another theme that theme's file. */
   function themeFile() { return "tokens/themes/" + ctx.theme + ".theme.ts"; }
   function homeOf(prop) { return (ctx.theme === "affine" ? (TOKEN_HOME[prop] || "tokens/") : themeFile()) + " " + prop; }
+  /* A dial is a change when it differs from the base or the user set it (D103): one set to the theme's own value is still shown, listed and exported, until its own Reset or Reset all. */
+  function isChange(path) { return values[path] !== base[path] || !!touched[path]; }
   function changesList() {
-    return CONSTANTS.filter(function (k) { return values[k.path] !== base[k.path]; }).map(function (k) {
+    return CONSTANTS.filter(function (k) { return isChange(k.path); }).map(function (k) {
       return { path: k.path, label: k.label, from: base[k.path], to: values[k.path], home: homeOf(k.prop) };
     });
   }
@@ -598,7 +582,7 @@ function jig(block, homes, themes, again) {
     });
     if (errs.length) return errs;
     remember();
-    if (themeId !== ctx.theme) { ctx.theme = themeId; applyTheme(themeId); base = nb; past = []; future = []; }   /* a theme is the base: an edit made on another base is not one to step back to */
+    if (themeId !== ctx.theme) { ctx.theme = themeId; applyTheme(themeId); base = nb; }   /* a theme is the base; the history stays, and remember() above makes the import one step that restores the theme (D104) */
     values = clone(base); overrides = {};          /* onto the base, not onto the edits in progress */
     touched = {}; plan.forEach(function (fn) { fn(); });   /* an import touches the constants its changes name */
     if (typeof c.fontSize === "number" && c.fontSize >= 10 && c.fontSize <= 24) ctx.baseSize = Math.round(c.fontSize);
@@ -625,7 +609,7 @@ function jig(block, homes, themes, again) {
     update();
   }
   function stopsFor(k, v) { var a = lines(v)[k.base].a; if (!(a > 1e-9)) return []; return [1, 2, 4].map(function (g) { return r3(g / a); }).filter(function (x) { return x >= k.min && x <= k.max; }); }
-  /* dir is +1 or -1 for an arrow key; raw skips snapping (the solver and a dial's own Reset use it). */
+  /* dir is +1 or -1 for an arrow key; raw skips snapping (the solver uses it). */
   function setConstant(path, v, dir, raw) {
     var k = CONSTANTS.filter(function (x) { return x.path === path; })[0];
     if (ctx.snap && !raw && k && k.base) {
@@ -636,7 +620,7 @@ function jig(block, homes, themes, again) {
       }
     }
     if (values[path] === v) { update(); return; }
-    remember(); values[path] = v; if (v === base[path]) delete touched[path]; else touched[path] = true; update();
+    remember(); values[path] = v; touched[path] = true; update();   /* typing the base value is a set: only a Reset untouches (D103) */
   }
 
   /* ---- rows ---- */
@@ -680,7 +664,7 @@ function jig(block, homes, themes, again) {
     var r = rows[k.path] = row(groupEl[k.group], "k" + k.path.replace(/\//g, "-"), k, true);
     r.input.setAttribute("data-jig-constant", k.path);
     spin(r, k, function () { return values[k.path]; }, function (v, dir) { setConstant(k.path, v, dir); });
-    listen(r.reset, "click", function () { setConstant(k.path, base[k.path], 0, true); r.input.focus(); });   /* raw: the base is the target, whatever the snap stops */
+    listen(r.reset, "click", function () { remember(); values[k.path] = base[k.path]; delete touched[k.path]; update(); r.input.focus(); });   /* the base is the target, whatever the snap stops; the dial is untouched */
   });
   DERIVED.forEach(function (d) {
     if (!d.override) {
@@ -842,7 +826,7 @@ function jig(block, homes, themes, again) {
     $("undo").disabled = !past.length; $("redo").disabled = !future.length;
 
     CONSTANTS.forEach(function (k) {
-      var r = rows[k.path], changed = values[k.path] !== base[k.path];
+      var r = rows[k.path], changed = isChange(k.path);
       show(r.input, values[k.path]); r.range.value = values[k.path];
       r.was.hidden = !changed; r.text.textContent = "was " + base[k.path] + ", now " + values[k.path];
     });

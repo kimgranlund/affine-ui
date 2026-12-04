@@ -1,5 +1,5 @@
 {
-  "next": 172,
+  "next": 173,
   "green": 66,
   "layers": [
     {
@@ -5428,6 +5428,29 @@
       "checked": "static, block-jig",
       "commit": "17150a5d",
       "green": "green-66"
+    },
+    {
+      "id": "L-172",
+      "slug": "d103-and-d104-a-dial-at-the-theme-s-own-",
+      "title": "D103 and D104: a dial at the theme's own value shows as a change, P1, P3, P4 and P6 dropped, an import keeps history",
+      "files": [
+        "kit/blocks/jig/jig.js",
+        "kit/test/block-jig.test.js",
+        "jig/CLAUDE.md",
+        "jig/jig.src.html",
+        "docs/loops/stack"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-04T04:50:56Z",
+      "base": "bf3171ce",
+      "started": "2026-12-04T04:50:57Z",
+      "before": [
+        "docs/decisions.md"
+      ],
+      "finished": "2026-12-04T05:03:29Z",
+      "checked": "static, block-jig",
+      "commit": "f857c73a"
     }
   ],
   "greenCounts": {
