@@ -1,5 +1,5 @@
 {
-  "next": 171,
+  "next": 172,
   "green": 65,
   "layers": [
     {
@@ -5408,6 +5408,25 @@
       "checked": "static, block-jig",
       "commit": "a6995da5",
       "green": "green-65"
+    },
+    {
+      "id": "L-171",
+      "slug": "the-review-of-l-170-a-dial-s-reset-untou",
+      "title": "The review of L-170: a dial's Reset untouches and is one Undo step, held; the test's sentences",
+      "files": [
+        "kit/blocks/jig/jig.js",
+        "kit/test/block-jig.test.js",
+        "docs/loops/stack"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-04T00:01:11Z",
+      "base": "27489a5e",
+      "started": "2026-12-04T00:01:11Z",
+      "before": [],
+      "finished": "2026-12-04T00:06:18Z",
+      "checked": "static, block-jig",
+      "commit": "17150a5d"
     }
   ],
   "greenCounts": {

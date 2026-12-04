@@ -4,7 +4,7 @@ Status: done.
 
 ## What changed
 
-- `kit/test/block-jig.test.js`: L-169's one test is replaced by six, each in a jig of its own (`scenario()`), each reading the dial where the touched set decides it (Affine's empty share 0.5, Editorial's 1):
+- `kit/test/block-jig.test.js`: L-169's one test is replaced by six, each in a jig of its own (`scenario()`): four read the dial on the other theme and back (Affine's empty share 0.5, Editorial's 1); one reads the export's `base.source` and the prompt's step 1; one a dial's own Reset under Soft and Roomy:
   - typed 1, there and back, and again, then Undo twice and there and back (the old Undo line read the dial with no switch, which cannot fail; its name said Undo clears the set, but Undo restores it);
   - edit, Undo, pick Editorial reads 1 with no change; edit, Undo, Redo, there and back reads 1;
   - edit, Reset all, pick Editorial reads 1 with no change; edit, Reset all, Undo, there and back reads 1;

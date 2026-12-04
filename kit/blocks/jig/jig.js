@@ -625,7 +625,7 @@ function jig(block, homes, themes, again) {
     update();
   }
   function stopsFor(k, v) { var a = lines(v)[k.base].a; if (!(a > 1e-9)) return []; return [1, 2, 4].map(function (g) { return r3(g / a); }).filter(function (x) { return x >= k.min && x <= k.max; }); }
-  /* dir is +1 or -1 for an arrow key; raw skips snapping (the solver uses it). */
+  /* dir is +1 or -1 for an arrow key; raw skips snapping (the solver and a dial's own Reset use it). */
   function setConstant(path, v, dir, raw) {
     var k = CONSTANTS.filter(function (x) { return x.path === path; })[0];
     if (ctx.snap && !raw && k && k.base) {

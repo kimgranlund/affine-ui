@@ -351,7 +351,7 @@ await test('switching theme keeps a moved dial and the overrides, gives an unmov
   } finally { frame.remove(); }
 });
 
-// L-169, L-170: a dial the user touched keeps its value across a switch there and back, even when the value equals the other theme's base. Each scenario reads the dial where the touched set decides it: on the other theme and back, with Affine's 0.5 and Editorial's 1 for the empty end share. Every line is red on its own mutation of jig.js (the record lists them).
+// L-169, L-170: a dial the user touched keeps its value across a switch there and back, even when the value equals the other theme's base. Four tests read the dial where the touched set decides it, on the other theme and back, with Affine's 0.5 and Editorial's 1 for the empty end share; the export test reads text and the Reset test reads Soft and Roomy's card factor. Each mutation the record lists is red on a line here.
 const EMPTY = '/end/empty-share', CELL = '/end/cell-share';
 /** Runs one scenario in a jig of its own. */
 const scenario = async (fn) => {
@@ -441,14 +441,14 @@ await test('a dial typed back to its base is untouched, and an import replaces t
   });
 });
 
-await test('the export and the prompt name the theme\'s file in their first lines, under Affine and under a theme', async () => {
+await test('the export\'s base.source says a theme\'s constants are in its file under tokens/themes/, and the prompt\'s step 1 reads base.source and each change\'s home; the same text under Affine and Editorial', async () => {
   await scenario(async ({ win, pick, click }) => {
     let got = '';
     Object.defineProperty(win.navigator, 'clipboard', { configurable: true, value: { writeText: (t) => { got = t; return Promise.resolve(); } } });
     for (const id of ['affine', 'editorial']) {
       await pick(id);
       const source = win.jig.changeSet().base.source;
-      eq([id, source.includes('tokens/themes/'), source.includes('context.theme')], [id, true, true], `${id}: base.source names the theme's file under tokens/themes/ and says when`);
+      eq([id, source.includes('tokens/themes/'), source.includes('context.theme')], [id, true, true], `${id}: base.source says a theme's constants are in its file under tokens/themes/, and when`);
       got = ''; await click('#copy-prompt');
       eq([id, got.includes('1. base.source and each change\'s home name where the constants live.')], [id, true], `${id}: the prompt's step 1 reads base.source and each change's home`);
     }
@@ -465,6 +465,14 @@ await test('a dial\'s own Reset returns it to the theme\'s base whatever the sna
     doc.querySelector(`[data-jig-constant="${CARD}"]`).closest('.k').querySelector('.was ui-button').click();
     await wait(100);
     eq([dial(CARD), changes()], [base, []], 'its Reset returns it to the theme\'s base, not to the nearest snap stop');
+    // Undo after the Reset undoes the Reset (it is one step), not the typing.
+    doc.querySelector('#undo').click(); await wait(100);
+    eq(dial(CARD), 1, 'Undo after the Reset is back on the typed value');
+    doc.querySelector('#redo').click(); await wait(100);
+    eq(dial(CARD), base, 'Redo is the Reset again');
+    // A raw Reset to the base is untouched, so the dial follows the other theme.
+    await pick('affine');
+    eq([dial(CARD), changes()], [1, []], 'after the Reset, Affine leaves the dial at its own 1 with no change');
   });
 });
 
