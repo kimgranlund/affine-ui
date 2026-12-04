@@ -10,17 +10,17 @@
 @layer kit {
   ui-input > [data-part="text"], ui-number > [data-part="text"], ui-combobox > [data-part="text"], ui-otp > [data-part="text"], ui-date-picker > [data-part="text"] { box-sizing: border-box; flex: 1 1 auto; min-width: 0; margin: 0; border: 0; outline: 0 !important; overflow: hidden; white-space: pre;
     background: transparent; color: inherit; font: inherit; cursor: text; }
-  ui-textarea > [data-part="text"] { box-sizing: border-box; display: flow-root; flex: 1 0 auto; margin: 0; border: 0; outline: 0 !important; white-space: pre-wrap; overflow-wrap: break-word;
+  ui-textarea > [data-part="text"] { box-sizing: border-box; flex: 1 0 auto; margin: 0; border: 0; outline: 0 !important; white-space: pre-wrap; overflow-wrap: break-word;
     background: transparent; color: inherit; font: inherit; cursor: text; }
   ui-input:state(empty) > [data-part="text"]::before, ui-number:state(empty) > [data-part="text"]::before, ui-textarea:state(empty) > [data-part="text"]::before,
   ui-combobox:state(empty) > [data-part="text"]::before, ui-otp:state(empty) > [data-part="text"]::before, ui-date-picker:state(empty) > [data-part="text"]::before { content: attr(data-placeholder) / ""; pointer-events: none; }
-/* The placeholder is out of the line, so the caret of an empty part sits at the start of the text, never after it (L-176). In the line it would take its inline room, and the browser
+/* The placeholder is out of the line, so the caret of an empty part sits where the first typed character goes, never after the placeholder (L-176). In the line it would take its inline room, and the browser
      draws the caret of an empty part after it (always in Chromium after the text was erased, and in the textarea at the end of its last line). A float with an empty shape takes no room from
-     the line, and its height, which the part contains (a block formatting context: the part clips, scrolls or is flow-root), is what the empty part's own line would have been. It is as wide as
-     it was: the float shrinks to its text and wraps in the part, so the textarea's lines and the single line's clip are as before. The number's text is right-aligned, so its placeholder floats right. */
+     the line, and its height, which the part contains (a block formatting context: the single-line parts clip, and the textarea's part is a flex item), is what the empty part's own line would have been. It is as wide as the part's
+     content box, so the text-align it inherits (start, center, end, the number's right) places the placeholder in it as it was placed in the line, it wraps there as before, and one wider than its box
+     overflows at its end side: it shows its start (L-178). */
   ui-input:state(empty) > [data-part="text"]::before, ui-number:state(empty) > [data-part="text"]::before, ui-textarea:state(empty) > [data-part="text"]::before,
-  ui-combobox:state(empty) > [data-part="text"]::before, ui-date-picker:state(empty) > [data-part="text"]::before { float: inline-start; shape-outside: inset(100%); }
-  ui-number:state(empty) > [data-part="text"]::before { float: right; }
+  ui-combobox:state(empty) > [data-part="text"]::before, ui-date-picker:state(empty) > [data-part="text"]::before { float: inline-start; inline-size: 100%; shape-outside: inset(100%); }
   /* An empty part with no <br> keeps a line of its own, a zero-width space after the caret's place: with the placeholder out of the line it would have none in Firefox, and with no line the part has
      no height of its own and no baseline (a box as tall as its lines moves, a baseline row shifts). A <br> is a line already, and a second one after it would be another. */
   ui-input:state(empty) > [data-part="text"]:not(:has(> br))::after, ui-number:state(empty) > [data-part="text"]:not(:has(> br))::after, ui-textarea:state(empty) > [data-part="text"]:not(:has(> br))::after,

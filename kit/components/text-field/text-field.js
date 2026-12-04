@@ -583,6 +583,8 @@ export class UITextElement extends UIFormElement {
     this.listen(part, 'input', (/** @type {InputEvent} */ event) => {
       event.stopPropagation();
       this.#scripted = false;
+      // A textarea part left holding one phantom "\n" (Enter then Backspace in a part never typed in: Chromium and WebKit) reads "", but it draws a line and puts the caret on a second one: it is emptied (L-178).
+      if (this.#multiline && !event.isComposing && !this.#composing && part.textContent === '\n' && !part.firstElementChild) { part.textContent = ''; caretToEnd(part); }
       const init = { inputType: event.inputType, data: event.data, isComposing: event.isComposing };
       const next = this.valueFor(this.#read());
       if (next === self.value) {

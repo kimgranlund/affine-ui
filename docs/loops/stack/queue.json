@@ -1,5 +1,5 @@
 {
-  "next": 178,
+  "next": 179,
   "green": 72,
   "layers": [
     {
@@ -5566,6 +5566,31 @@
       "checked": "static, site",
       "commit": "85da4399",
       "green": "green-72"
+    },
+    {
+      "id": "L-178",
+      "slug": "the-review-of-l-176-the-placeholder-foll",
+      "title": "The review of L-176: the placeholder follows text-align and fits, the textarea after Enter then Backspace",
+      "files": [
+        "kit/components/text-field",
+        "kit/components/input",
+        "kit/components/number",
+        "kit/components/textarea",
+        "kit/components/combobox",
+        "kit/components/date-picker",
+        "kit/test",
+        "kit/CLAUDE.md",
+        "docs/loops/stack"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-04T20:24:00Z",
+      "base": "c315fdc9",
+      "started": "2026-12-04T20:24:02Z",
+      "before": [],
+      "finished": "2026-12-04T20:42:42Z",
+      "checked": "static, input,number,textarea,combobox,date-picker,otp,text-field,caret-placeholder",
+      "commit": "eab14b2d"
     }
   ],
   "greenCounts": {
