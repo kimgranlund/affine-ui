@@ -1,6 +1,6 @@
 {
   "next": 178,
-  "green": 71,
+  "green": 72,
   "layers": [
     {
       "id": "L-001",
@@ -5564,7 +5564,8 @@
       "before": [],
       "finished": "2026-12-04T17:57:26Z",
       "checked": "static, site",
-      "commit": "85da4399"
+      "commit": "85da4399",
+      "green": "green-72"
     }
   ],
   "greenCounts": {
