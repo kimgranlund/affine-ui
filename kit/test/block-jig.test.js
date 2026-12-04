@@ -335,7 +335,7 @@ await test('switching theme keeps a moved dial and the overrides, gives an unmov
     await pick('editorial');
     eq([dial('/end/cell-share'), dial('/end/empty-share')], [1.5, 1], 'the moved dial keeps its value, the unmoved one reads Editorial\'s');
     eq(override(), mine, 'the override and its reason are kept');
-    eq(win.jig.changeSet().changes.map((c) => [c.path, c.from, c.to]), [['/end/cell-share', 1, 1.5]], 'the exported changes are the dials that differ from Editorial\'s base');
+    eq(win.jig.changeSet().changes.map((c) => [c.path, c.from, c.to]), [['/end/cell-share', 1, 1.5]], 'the exported change is the moved dial, read from Editorial\'s base');
     eq([undo.disabled, redo.disabled], [false, true], 'Undo is enabled after the switch');
     undo.click(); await wait(100);
     eq([picker.value, win.jig.changeSet().context.theme, doc.documentElement.hasAttribute('data-affine-theme')], ['affine', 'affine', false], 'one Undo is back on Affine');
@@ -455,8 +455,9 @@ await test('a dial set to the picked theme\'s own value has a row, a Reset and a
   });
 });
 
-await test('a dial\'s own Reset and Reset all untouch a dial at the theme\'s own value, each one Undo step', async () => {
+await test('a dial\'s own Reset and Reset all untouch a dial at the theme\'s own value, and each is exactly one Undo step (a third Undo reaches the step before it)', async () => {
   await scenario(async ({ doc, dial, pick, type, click, changes }) => {
+    const theme = () => doc.querySelector('#c-theme').value;
     await type(EMPTY, 1); await pick('editorial');
     doc.querySelector(`[data-jig-constant="${EMPTY}"]`).closest('.k').querySelector('.was ui-button').click(); await wait(100);
     eq([wasText(doc, EMPTY), changes()], [null, []], 'its Reset takes the row and the entry away');
@@ -464,8 +465,11 @@ await test('a dial\'s own Reset and Reset all untouch a dial at the theme\'s own
     eq(dial(EMPTY), 0.5, 'and the dial follows the theme again');
     await click('#undo'); await click('#undo');
     eq([wasText(doc, EMPTY), changes()], ['was 1, now 1', [[EMPTY, 1, 1]]], 'two Undos (the switch back, the Reset): the touched dial is back');
+    await click('#undo');
+    eq(theme(), 'affine', 'a third Undo undoes the switch to Editorial: the Reset took exactly one step');
   });
   await scenario(async ({ doc, dial, pick, type, click, changes }) => {
+    const theme = () => doc.querySelector('#c-theme').value;
     await type(EMPTY, 1); await pick('editorial'); await click('#reset-all');
     eq([wasText(doc, EMPTY), changes()], [null, []], 'Reset all takes the row away');
     await pick('affine');
@@ -473,6 +477,8 @@ await test('a dial\'s own Reset and Reset all untouch a dial at the theme\'s own
     await click('#undo');
     await click('#undo');
     eq(changes(), [[EMPTY, 1, 1]], 'Undo of the Reset all gives it back');
+    await click('#undo');
+    eq(theme(), 'affine', 'a third Undo undoes the switch to Editorial: Reset all took exactly one step');
   });
 });
 
@@ -536,12 +542,15 @@ await test('a dial\'s own Reset returns it to the theme\'s base whatever the sna
     doc.querySelector(`[data-jig-constant="${CARD}"]`).closest('.k').querySelector('.was ui-button').click();
     await wait(100);
     eq([dial(CARD), changes()], [base, []], 'its Reset returns it to the theme\'s base, not to the nearest snap stop');
-    // Undo after the Reset undoes the Reset (it is one step), not the typing.
+    // Undo after the Reset undoes the Reset and only it; a second Undo undoes the typing.
     doc.querySelector('#undo').click(); await wait(100);
     eq(dial(CARD), 1, 'Undo after the Reset is back on the typed value');
+    doc.querySelector('#undo').click(); await wait(100);
+    eq(dial(CARD), base, 'a second Undo undoes the typing: the Reset was exactly one step');
     doc.querySelector('#redo').click(); await wait(100);
-    eq(dial(CARD), base, 'Redo is the Reset again');
-    // A raw Reset to the base is untouched, so the dial follows the other theme.
+    doc.querySelector('#redo').click(); await wait(100);
+    eq(dial(CARD), base, 'Redo twice is the typing and the Reset again');
+    // A Reset untouches the dial, so it follows the other theme.
     await pick('affine');
     eq([dial(CARD), changes()], [1, []], 'after the Reset, Affine leaves the dial at its own 1 with no change');
   });

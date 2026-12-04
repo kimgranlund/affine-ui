@@ -1,5 +1,5 @@
 {
-  "next": 173,
+  "next": 174,
   "green": 67,
   "layers": [
     {
@@ -5452,6 +5452,30 @@
       "checked": "static, block-jig",
       "commit": "f857c73a",
       "green": "green-67"
+    },
+    {
+      "id": "L-173",
+      "slug": "the-review-of-l-172-d105-a-change-that-d",
+      "title": "The review of L-172: D105 (a change that did not move writes nothing into a theme), D106 (the dropped rules' sentences deleted), the Reset tests hold one step, the false sentences",
+      "files": [
+        "scripts/lib.mjs",
+        "scripts/check.mjs",
+        "kit/blocks/jig/jig.js",
+        "kit/test/block-jig.test.js",
+        "jig/CLAUDE.md",
+        "tokens/levels/levels.manifest.ts",
+        "docs/model.md",
+        "docs/loops/stack"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-04T06:05:12Z",
+      "base": "f9ac4630",
+      "started": "2026-12-04T06:05:14Z",
+      "before": [],
+      "finished": "2026-12-04T06:12:53Z",
+      "checked": "static, block-jig",
+      "commit": "65aebf27"
     }
   ],
   "greenCounts": {

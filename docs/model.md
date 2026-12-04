@@ -71,7 +71,7 @@ The container levels (`CONTAINER_LEVELS` in `tokens/manifest.ts`; "level" means 
 | Region | sidebar, the index's stage | S | S | 20 | over-1 | line |
 | Page | content area | H | H | 30 | mid | none |
 
-An app shell is flush: the sidebar and the content area touch. Spacing never shrinks going outward from control to page; a dialog is its own level, padded by H, not a step of that chain.
+An app shell is flush: the sidebar and the content area touch. A dialog is its own level, padded by H, not a step between control and page.
 
 ## Surface ladder
 

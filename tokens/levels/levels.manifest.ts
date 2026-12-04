@@ -26,9 +26,6 @@ export default defineTokens({
     { name: "--page-margin", formula: "calc(var(--tier) * var(--page-factor) * var(--control-height))", line: "4F - 26" },
   ],
   rules: [
-    "Spacing never shrinks going outward: field <= group <= surface <= region <= page",
-    "Every level grows 1, 2 or 4px per px of text",
-    "No gutter exceeds the padding of the surface it sits in",
     "Each container level names the rung of the surface ladder it paints and the role of its border (`containers`, D80): a surface and a region paint over-1 with a line, a dialog over-2 with an edge, the page mid with none; part, control, field and group paint none and show their host's. `npm run check` holds every surface of the kit to its level's rung, edge and fills",
   ],
   system: "geometry",

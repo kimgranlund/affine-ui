@@ -331,6 +331,18 @@ if (!THEME_ERRORS.length) {
     const aff = run({ $schema: 'jig.changeset/1', note: 'wider empty ends', context: { theme: 'affine' }, changes: [{ path: '/end/empty-share', from: 0.5, to: 1.5, home: 'tokens/control/control.css --end-empty-share' }], overrides: [] });
     fix('a set made on Affine is as before: a theme of the given id with the changes alone', aff?.id === 'ignored' && Object.keys(aff.constants ?? {}).join() === '--end-empty-share');
     fix('a set with no change made on Affine is still refused', run({ $schema: 'jig.changeset/1', note: 'x', context: { theme: 'affine' }, changes: [], overrides: [] }) instanceof Error);
+    // D105: a change whose from equals its to writes nothing, under every theme. The entries are as the jig writes them: ArrowUp then ArrowDown on Affine's empty share ("was 0.5, now 0.5"), and Editorial's empty share typed to its own 1 ("was 1, now 1").
+    const same = { path: '/end/empty-share', label: 'Empty end', from: 0.5, to: 0.5, home: 'tokens/control/control.css --end-empty-share' };
+    const sameEd = { path: '/end/empty-share', label: 'Empty end', from: 1, to: 1, home: home('--end-empty-share') };
+    const mk = (note, theme, changes) => ({ $schema: 'jig.changeset/1', ...(note === undefined ? {} : { note }), context: { theme }, changes, overrides: [] });
+    const affMixed = run(mk('rounder', 'affine', [same, { path: '/radius/slope', label: 'Slope', from: 1, to: 2, home: 'tokens/radius/radius.css --radius-slope' }]));
+    fix('under Affine a change that did not move writes no constant, so the theme passes the registry\'s check', affMixed?.id === 'ignored' && Object.keys(affMixed.constants ?? {}).join() === '--radius-slope' && !themeProblems([...THEMES, affMixed], { ...ctx, files: [...ctx.files, 'ignored.theme.ts'] }).length);
+    fix('under Affine a set of such changes is refused as a set with no change, not written at its default', run(mk('x', 'affine', [same])) instanceof Error && /no changes/.test(run(mk('x', 'affine', [same])).message));
+    const kept = run(mk('a note that must not replace Editorial\'s reason', 'editorial', [sameEd]));
+    fix('under Editorial an unmoved change keeps the theme\'s value and its own reason, whatever the note says', JSON.stringify(kept) === edBefore);
+    fix('under Editorial a set of unmoved changes needs no note', JSON.stringify(run(mk(undefined, 'editorial', [sameEd]))) === edBefore);
+    const mixed = run(mk('wider cells', 'editorial', [sameEd, { path: '/end/cell-share', label: 'Cell', from: 1, to: 1.5, home: home('--end-cell-share') }]));
+    fix('mixed with a real change only the real one is written, with the note', mixed?.constants?.['--end-cell-share']?.reason === 'wider cells' && mixed.constants['--end-empty-share']?.value === ed.constants['--end-empty-share'].value && mixed.constants['--end-empty-share'].reason === ed.constants['--end-empty-share'].reason);
   }
   // the branches no theme uses yet: an elevation override (its casts generated again on the root, its scopes and its tiers), faces (the @import first), a material (by attribute)
   const elev = { ...mv, id: 'fixture-elevation', colour: {}, elevation: { '--elevation-ratio': { value: '3', reason: 'a fixture' } } };
