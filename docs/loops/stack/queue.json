@@ -1,6 +1,6 @@
 {
   "next": 183,
-  "green": 76,
+  "green": 77,
   "layers": [
     {
       "id": "L-001",
@@ -5676,13 +5676,14 @@
       "before": [],
       "finished": "2026-12-05T22:20:44Z",
       "checked": "static, input,number,textarea,combobox,date-picker,otp,text-field,caret-placeholder",
-      "commit": "2d74482d"
+      "commit": "2d74482d",
+      "green": "green-77"
     }
   ],
   "greenCounts": {
-    "total": 8365,
-    "chromium": 2634,
-    "firefox": 2633,
-    "webkit": 2632
+    "total": 8368,
+    "chromium": 2635,
+    "firefox": 2634,
+    "webkit": 2633
   }
 }
