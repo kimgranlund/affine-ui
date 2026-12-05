@@ -584,7 +584,7 @@ export class UITextElement extends UIFormElement {
     this.listen(part, 'input', (/** @type {InputEvent} */ event) => {
       event.stopPropagation();
       this.#scripted = false;
-      // A textarea part the user erased can hold nothing but a phantom "\n" (Enter then Backspace in a part never typed in, or after text erased: Chromium and WebKit) or a lone <br> (WebKit). Both read "".
+      // A textarea part the user erased can hold nothing but a phantom "\n" (Enter then Backspace in a part never typed in, or after text erased: Chromium and WebKit) or a lone <br> (Chromium, Firefox and WebKit). Both read "".
       // The browser puts the caret after it, on a second line, so the caret goes before it, where the first typed character belongs. The part's text is not written: a script write is not on the
       // browser's undo stack, and Undo would stop reaching what came before (L-179). The "\n" draws a line of its own, so the part's zero-width space line (text-field.css) must not add a second: data-phantom
       // "line" takes it away; where the stylesheet's white-space: normal on a phantom part holds (WebKit; Chromium keeps pre-wrap for a plaintext-only part) the "\n" collapses, and "collapsed" keeps it,
@@ -619,6 +619,10 @@ export class UITextElement extends UIFormElement {
     });
 
     this.listen(part, 'beforeinput', (/** @type {InputEvent} */ event) => {
+      // Where the stylesheet collapses the phantom "\n" (WebKit), the next edit would be shaped by it (a pasted "one\ntwo" became "onetwo\n", a space a no-break space, Enter then "x" two lines more). The part is emptied
+      // before the browser applies the edit, so it is applied to an empty part as it was before the phantom was kept (L-180). WebKit has no Undo for an erase under automation, and Chromium never collapses, so
+      // Undo (L-179) is untouched.
+      if (this.#multiline && part.getAttribute('data-phantom') === 'collapsed') { part.removeAttribute('data-phantom'); part.textContent = ''; }
       if (event.inputType === 'insertLineBreak' || event.inputType === 'insertParagraph') {
         // Enter reaches here only if the page left the keydown alone: a cancelled keydown makes no beforeinput.
         if (!this.#multiline) { if (event.isComposing) return; event.preventDefault(); this.#enter(); return; }

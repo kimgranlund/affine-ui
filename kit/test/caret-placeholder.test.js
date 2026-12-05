@@ -118,7 +118,7 @@ await test('ui-textarea: a placeholder that wraps keeps its box tall when the pa
   eq(part.getBoundingClientRect().height >= before - 0.01, true, `the part (${r2(part.getBoundingClientRect().height)}px) holds the placeholder's lines (${r2(before)}px)`);
 });
 
-// L-179: erasing a textarea by any path leaves what the browser left in the part (a phantom "\n" in Chromium and WebKit, a <br> in Firefox and WebKit) and the caret before it.
+// L-179: erasing a textarea by any path leaves what the browser left in the part (a phantom "\n" in Chromium and WebKit, a <br> in all three) and the caret before it.
 await test('ui-textarea: after any erase the selection is a caret at the start of the part, on its first line, and the next character is the first', async () => {
   const PATHS = {
     'Enter, Backspace': ['Enter', 'Backspace'],
@@ -178,4 +178,59 @@ await test('ui-textarea: Undo after erasing by Enter then Backspace brings back 
     eq(box.value, '', `${name}: Redo erases again`);
     part.blur();
   }
+});
+
+// L-180: the first edit after an erase gives the value the same edit gives in a part never erased (WebKit collapsed the phantom "\n" and shaped the edit: "onetwo\n", a no-break space, "\nx\n").
+// The edit is a real paste (copied from a native textarea by a real key), a space then "hi", Enter then "x"; the value and the form's data are read against what an untouched control gives.
+await test('ui-textarea: the first edit after any erase gives the value it gives in a control never erased (value and form data)', async () => {
+  const M = 'ControlOrMeta';
+  const ERASE = {
+    'Enter, Backspace': ['Enter', 'Backspace'],
+    'hello, Enter, Backspace, select all, Delete': [{ type: 'hello' }, 'Enter', 'Backspace', M + '+A', 'Delete'],
+    'Shift+Enter, Backspace': ['Shift+Enter', 'Backspace'],
+    'a, Enter, Backspace, Backspace': [{ type: 'a' }, 'Enter', 'Backspace', 'Backspace'],
+    'Enter, Enter, Backspace, Backspace': ['Enter', 'Enter', 'Backspace', 'Backspace'],
+    'Enter, ArrowUp, Delete': ['Enter', 'ArrowUp', 'Delete'],
+  };
+  const NEXT = {
+    'paste "one\\ntwo"': [M + '+V'],
+    'space, then "hi"': [{ type: ' hi' }],
+    'Enter, then "x"': ['Enter', { type: 'x' }],
+    'x': [{ type: 'x' }],
+  };
+  const WANT = { 'paste "one\\ntwo"': 'one\ntwo', 'space, then "hi"': ' hi', 'Enter, then "x"': '\nx', 'x': 'x' };
+  for (const dir of ['ltr', 'rtl']) for (const [en, erase] of Object.entries(ERASE)) for (const [nn, next] of Object.entries(NEXT)) {
+    const f = await mount(`<form class="scope" dir="${dir}" style="font-size:14px;width:24em"><textarea id="src" style="width:100px;height:40px">one\ntwo</textarea><ui-textarea id="c" name="t" placeholder="Reply" aria-label="c" style="width:12em;--textarea-min-height:0px"></ui-textarea></form>`);
+    await settled(); await new Promise((r) => requestAnimationFrame(r));
+    const box = f.querySelector('#c'), part = textPart(box), src = f.querySelector('#src'), at = `${dir}, ${en}, then ${nn}`;
+    src.focus(); src.select();
+    await drive([{ press: M + '+C' }]);
+    box.focus(); await settled();
+    for (const step of [...erase, ...next]) { await drive([typeof step === 'string' ? { press: step } : step]); await settled(); }
+    eq([box.value, new FormData(f).get('t')], [WANT[nn], WANT[nn]], `${at}: the value and the form data are what the edit gives in a control never erased`);
+    eq(part.hasAttribute('data-phantom'), false, `${at}: no phantom is kept once the user edits again`);
+    part.blur();
+  }
+});
+
+// L-180: the phantom's mark follows the engine's own line: where the stylesheet collapses the "\n" (WebKit) it is "collapsed", where it draws a line (Chromium) "line", and Firefox leaves a <br> and none.
+await test('ui-textarea: after an erase the part marks its phantom "\\n" by what draws it, a typed character or a script write clears the mark, and the part is pre-wrap again', async () => {
+  const ua = navigator.userAgent, engine = ua.includes('Firefox') ? 'firefox' : ua.includes('Chrome') ? 'chromium' : 'webkit';
+  const row = await mount('<div class="scope" style="font-size:14px;width:24em"><ui-textarea id="c" placeholder="Reply" aria-label="c" style="width:12em"></ui-textarea></div>');
+  await settled(); await new Promise((r) => requestAnimationFrame(r));
+  const box = row.querySelector('#c'), part = textPart(box);
+  const erase = async () => { box.focus(); await settled(); await drive([{ press: 'Enter' }, { press: 'Backspace' }]); await settled(); };
+  await erase();
+  const mark = part.getAttribute('data-phantom');
+  eq(mark, { chromium: 'line', webkit: 'collapsed', firefox: null }[engine], `${engine}: the phantom "\\n" is marked by what draws it`);
+  if (engine === 'webkit') eq(getComputedStyle(part).whiteSpace, 'normal', 'webkit: the marked part collapses the "\\n" (its rtl caret is at the start)');
+  // a typed character
+  await drive([{ type: 'x' }]); await settled();
+  eq([part.hasAttribute('data-phantom'), getComputedStyle(part).whiteSpace], [false, 'pre-wrap'], 'a typed character clears the mark and the part is pre-wrap');
+  // a script write after an erase
+  box.value = ''; await settled(); await erase();
+  eq(part.getAttribute('data-phantom'), { chromium: 'line', webkit: 'collapsed', firefox: null }[engine], `${engine}: erased again, the phantom is marked again`);
+  box.value = 'a  b\nc'; await settled();
+  eq([part.hasAttribute('data-phantom'), getComputedStyle(part).whiteSpace, box.value], [false, 'pre-wrap', 'a  b\nc'], 'a script write clears the mark, keeps its spaces and line');
+  part.blur();
 });

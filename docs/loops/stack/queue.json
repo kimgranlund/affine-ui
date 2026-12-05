@@ -1,5 +1,5 @@
 {
-  "next": 180,
+  "next": 181,
   "green": 74,
   "layers": [
     {
@@ -5614,6 +5614,27 @@
       "checked": "static, input,number,textarea,combobox,date-picker,otp,text-field,caret-placeholder",
       "commit": "f8b9f26c",
       "green": "green-74"
+    },
+    {
+      "id": "L-180",
+      "slug": "the-review-of-l-179-webkit-s-first-edit-",
+      "title": "The review of L-179: WebKit's first edit after an erase, the unheld phantom lines",
+      "files": [
+        "kit/components/text-field",
+        "kit/components/textarea",
+        "kit/components/combobox",
+        "kit/test",
+        "docs/loops/stack"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-05T01:20:32Z",
+      "base": "1edc6a43",
+      "started": "2026-12-05T01:20:32Z",
+      "before": [],
+      "finished": "2026-12-05T01:31:49Z",
+      "checked": "static, input,number,textarea,combobox,date-picker,otp,text-field,caret-placeholder",
+      "commit": "b8a78949"
     }
   ],
   "greenCounts": {
