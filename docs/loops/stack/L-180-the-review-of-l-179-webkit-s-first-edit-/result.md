@@ -10,7 +10,7 @@ Status: record.
 
 ## The proof
 
-- Pick, why: clearing at `beforeinput` keeps the rule that fixes the rtl caret and removes it just before the edit it harms; it needs no new way to place a caret, and WebKit has no Undo of an erase under automation, so nothing is lost there. A different caret placement or an edit on the undo stack were not tried.
+- Pick, why: clearing at `beforeinput` keeps the rule that fixes the rtl caret and removes it just before the edit it harms; it needs no new way to place a caret, and Chromium never collapses, so its Undo (L-179) is untouched. Undo after an erase cannot be read in WebKit under automation (a native textarea gives "" too), so what the clear does to Safari's Undo is not known. A different caret placement or an edit on the undo stack were not tried.
 - Test 1 "the first edit after any erase gives the value it gives in a control never erased": six erase paths, four edits (a real paste copied from a native textarea by a real key, a space then "hi", Enter then "x", "x"), ltr and rtl, reading `.value`, the form data and that `data-phantom` is gone. On 82b8881c's `text-field.js`: red in WebKit ("ltr, Enter, Backspace, then paste": expected "one\ntwo", got "onetwo\n"); green in Chromium and Firefox. Green after the fix in all three.
 - Test 2 "the part marks its phantom by what draws it...": the mark is `line` in Chromium, `collapsed` in WebKit (computed `white-space: normal`), none in Firefox; a typed character or a script write clears it and the part is `pre-wrap` again; a script write after a second erase keeps "a  b\nc".
 - Mutations (each run alone, `check.mjs --only caret-placeholder`, then restored):
@@ -24,7 +24,7 @@ Status: record.
 
 ## Picks not confirmed
 
-- The clear runs in `beforeinput` for every input type, a history undo or a refused edit included; a `beforeinput` another listener cancels (maxlength) still leaves the part emptied and unmarked, so the rtl caret there may sit at the far left in WebKit until the next edit. Not measured.
+- The clear runs in `beforeinput` for every input type, a history undo or a refused edit included; a `beforeinput` another listener cancels (maxlength) still empties and unmarks the part; the caret stays at the start, ltr and rtl (measured in the review).
 
 ## Left
 
