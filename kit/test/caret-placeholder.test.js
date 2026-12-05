@@ -230,16 +230,15 @@ await test('ui-textarea: after an erase the part marks its phantom "\\n" by what
   // a script write after an erase
   box.value = ''; await settled(); await erase();
   eq(part.getAttribute('data-phantom'), { chromium: 'line', webkit: 'collapsed', firefox: null }[engine], `${engine}: erased again, the phantom is marked again`);
-  const lines = (text) => { box.value = text; const range = document.createRange(); range.selectNodeContents(part); return r2(range.getBoundingClientRect().height); };
-  const one = lines('x');
-  await settled();
+  box.value = 'x'; await settled();
+  const one = (() => { const r = document.createRange(); r.selectNodeContents(part); return r.getBoundingClientRect().height; })();
   box.value = 'a  b\nc'; await settled();
   const range = document.createRange(); range.selectNodeContents(part);
-  eq([part.hasAttribute('data-phantom'), getComputedStyle(part).whiteSpace, part.textContent, range.getBoundingClientRect().height > one * 1.5], [false, 'pre-wrap', 'a  b\nc', true], 'a script write clears the mark; what is drawn is two lines (the part\'s text is taller than one line and a half)');
+  eq([part.hasAttribute('data-phantom'), getComputedStyle(part).whiteSpace, part.textContent, range.getBoundingClientRect().height > one * 1.5], [false, 'pre-wrap', 'a  b\nc', true], 'a script write clears the mark; what is drawn is two lines (the part\'s text is taller than 1.5 times the height of one line, read after the write settled)');
   part.blur();
 });
 
-// L-181: Undo and Redo are not cleared. Playwright's WebKit undoes no erase, so the collapsed mark is forced in Chromium (the attribute the part sets in WebKit; the clear reads the attribute alone, and Chromium's plaintext-only part stays pre-wrap): Undo then restores "hello" only if the beforeinput clear skips historyUndo (without the skip: ""). Held in Chromium only; Firefox leaves a <br> and no mark; WebKit returns, as above.
+// L-181: Undo is not cleared. Playwright's WebKit undoes no erase, so the collapsed mark is forced in Chromium (the attribute the part sets in WebKit; the clear reads the attribute alone, and Chromium's plaintext-only part stays pre-wrap): Undo then restores "hello" only if the beforeinput clear skips historyUndo (without the skip: ""). Held in Chromium only; Firefox leaves a <br> and no mark; WebKit returns, as above.
 await test('ui-textarea: a collapsed phantom is not cleared by Undo (the mark forced, Chromium)', async () => {
   const ua = navigator.userAgent;
   if (ua.includes('Firefox') || !ua.includes('Chrome')) return;
@@ -267,6 +266,31 @@ await test('ui-textarea: after an erase a first edit cancelled at beforeinput le
     if (how === 'maxlength 0') box.maxlength = 0; else part.addEventListener('beforeinput', (e) => e.preventDefault());
     await drive([{ type: 'x' }]); await settled();
     eq([box.value, r2(box.getBoundingClientRect().height)], ['', r2(rest)], `${at}: the cancelled edit leaves the value empty and the box at rest height`);
+    part.blur();
+  }
+});
+
+// L-182: Redo is cleared like any edit. WebKit's one Redo is two historyRedo steps: the phantom "\n" back (marked collapsed), then the edit, which L-180 made on an emptied part; with the clear skipped for Redo the second step
+// left "\ny" in a box 1.67 lines tall. Where the engine undoes an erase (Chromium, Firefox, a real Safari) the same sequence holds the value; where it undoes none (Playwright's WebKit) the value is read all the same.
+await test('ui-textarea: erase, a first edit, Undo, Redo gives the value and height of the edit alone', async () => {
+  const M = 'ControlOrMeta';
+  const ERASE = { 'Enter, Backspace': ['Enter', 'Backspace'], 'a, Enter, Backspace, Backspace': [{ type: 'a' }, 'Enter', 'Backspace', 'Backspace'] };
+  const EDIT = { '"y"': [{ type: 'y' }], 'paste "one\\ntwo"': [M + '+V'], 'Enter': ['Enter'] };
+  const WANT = { '"y"': 'y', 'paste "one\\ntwo"': 'one\ntwo', 'Enter': '\n' };
+  for (const dir of ['ltr', 'rtl']) for (const [en, erase] of Object.entries(ERASE)) for (const [nn, edit] of Object.entries(EDIT)) {
+    const f = await mount(`<form class="scope" dir="${dir}" style="font-size:14px;width:24em"><textarea id="src" style="width:100px;height:40px">one\ntwo</textarea><ui-textarea id="c" name="t" placeholder="Reply" aria-label="c" style="width:12em;--textarea-min-height:0px"></ui-textarea></form>`);
+    await settled(); await new Promise((r) => requestAnimationFrame(r));
+    const box = f.querySelector('#c'), part = textPart(box), src = f.querySelector('#src'), at = `${dir}, ${en}, then ${nn}`;
+    src.focus(); src.select();
+    await drive([{ press: M + '+C' }]);
+    box.focus(); await settled();
+    for (const step of erase) { await drive([typeof step === 'string' ? { press: step } : step]); await settled(); }
+    for (const step of edit) { await drive([typeof step === 'string' ? { press: step } : step]); await settled(); }
+    const after = r2(box.getBoundingClientRect().height);
+    await drive([{ press: M + '+Z' }]); await settled();
+    await drive([{ press: M + '+Shift+Z' }]); await settled();
+    // Where Undo restored nothing, Redo has nothing to replay and the value is what Undo left; the check is that Redo never adds a phantom line to the edit.
+    if (box.value !== '' ) eq([box.value, new FormData(f).get('t'), r2(box.getBoundingClientRect().height)], [WANT[nn], WANT[nn], after], `${at}: Redo gives the edit alone, its value, its form data and its height`);
     part.blur();
   }
 });

@@ -1,5 +1,5 @@
 {
-  "next": 182,
+  "next": 183,
   "green": 76,
   "layers": [
     {
@@ -5657,6 +5657,26 @@
       "checked": "static, input,number,textarea,combobox,date-picker,otp,text-field,caret-placeholder",
       "commit": "bc648f97",
       "green": "green-76"
+    },
+    {
+      "id": "L-182",
+      "slug": "the-review-of-l-181-redo-cleared-again-a",
+      "title": "The review of L-181: Redo cleared again, a Redo test, the height cell's baseline",
+      "files": [
+        "kit/components/text-field",
+        "kit/components/textarea",
+        "kit/test",
+        "docs/loops/stack"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-05T22:15:27Z",
+      "base": "23501a5c",
+      "started": "2026-12-05T22:15:27Z",
+      "before": [],
+      "finished": "2026-12-05T22:20:44Z",
+      "checked": "static, input,number,textarea,combobox,date-picker,otp,text-field,caret-placeholder",
+      "commit": "2d74482d"
     }
   ],
   "greenCounts": {

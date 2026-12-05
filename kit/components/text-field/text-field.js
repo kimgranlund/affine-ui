@@ -620,9 +620,9 @@ export class UITextElement extends UIFormElement {
 
     this.listen(part, 'beforeinput', (/** @type {InputEvent} */ event) => {
       // Where the stylesheet collapses the phantom "\n" (WebKit), the next edit would be shaped by it (a pasted "one\ntwo" became "onetwo\n", a space a no-break space, Enter then "x" two lines more). The part is emptied
-      // before the browser applies the edit, so it is applied to an empty part as it was before the phantom was kept (L-180). Not for Undo or Redo (L-181): the browser restores what it erased, and emptying the part
-      // first would leave nothing to restore. Chromium never collapses, so its Undo is untouched; Safari's Undo after an erase cannot be read under automation.
-      if (this.#multiline && part.getAttribute('data-phantom') === 'collapsed' && event.inputType !== 'historyUndo' && event.inputType !== 'historyRedo') { part.removeAttribute('data-phantom'); part.textContent = ''; }
+      // before the browser applies the edit, so it is applied to an empty part as it was before the phantom was kept (L-180). Not for Undo (L-181): the browser restores what it erased, and emptying the part
+      // first would leave nothing to restore. A Redo step is cleared like any edit: the step it replays was made on the emptied part (WebKit's one Redo is two steps: the phantom back, then the edit).
+      if (this.#multiline && part.getAttribute('data-phantom') === 'collapsed' && event.inputType !== 'historyUndo') { part.removeAttribute('data-phantom'); part.textContent = ''; }
       if (event.inputType === 'insertLineBreak' || event.inputType === 'insertParagraph') {
         // Enter reaches here only if the page left the keydown alone: a cancelled keydown makes no beforeinput.
         if (!this.#multiline) { if (event.isComposing) return; event.preventDefault(); this.#enter(); return; }
