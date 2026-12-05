@@ -271,8 +271,8 @@ await test('ui-textarea: after an erase a first edit cancelled at beforeinput le
 });
 
 // L-182: Redo is cleared like any edit. WebKit's one Redo is two historyRedo steps: the phantom "\n" back (marked collapsed), then the edit, which L-180 made on an emptied part; with the clear skipped for Redo the second step
-// left "\ny" in a box 1.67 lines tall. Where the engine undoes an erase (Chromium, Firefox, a real Safari) the same sequence holds the value; where it undoes none (Playwright's WebKit) the value is read all the same.
-await test('ui-textarea: erase, a first edit, Undo, Redo gives the value and height of the edit alone', async () => {
+// left "\ny" in a box 1.67 lines tall. The sequence's one Undo takes back the edit, not the erase, in all three engines; Redo replays it. Only WebKit marks the part collapsed, so only there can the clear change what Redo gives.
+await test('ui-textarea: erase, a first edit, Undo, Redo: the edit comes back with its value, form data and height', async () => {
   const M = 'ControlOrMeta';
   const ERASE = { 'Enter, Backspace': ['Enter', 'Backspace'], 'a, Enter, Backspace, Backspace': [{ type: 'a' }, 'Enter', 'Backspace', 'Backspace'] };
   const EDIT = { '"y"': [{ type: 'y' }], 'paste "one\\ntwo"': [M + '+V'], 'Enter': ['Enter'] };
@@ -289,8 +289,7 @@ await test('ui-textarea: erase, a first edit, Undo, Redo gives the value and hei
     const after = r2(box.getBoundingClientRect().height);
     await drive([{ press: M + '+Z' }]); await settled();
     await drive([{ press: M + '+Shift+Z' }]); await settled();
-    // Where Undo restored nothing, Redo has nothing to replay and the value is what Undo left; the check is that Redo never adds a phantom line to the edit.
-    if (box.value !== '' ) eq([box.value, new FormData(f).get('t'), r2(box.getBoundingClientRect().height)], [WANT[nn], WANT[nn], after], `${at}: Redo gives the edit alone, its value, its form data and its height`);
+    eq([box.value, new FormData(f).get('t'), r2(box.getBoundingClientRect().height)], [WANT[nn], WANT[nn], after], `${at}: Redo gives the edit alone, its value, its form data and its height`);
     part.blur();
   }
 });

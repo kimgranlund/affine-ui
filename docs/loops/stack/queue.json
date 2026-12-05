@@ -1,5 +1,5 @@
 {
-  "next": 183,
+  "next": 184,
   "green": 77,
   "layers": [
     {
@@ -5678,6 +5678,24 @@
       "checked": "static, input,number,textarea,combobox,date-picker,otp,text-field,caret-placeholder",
       "commit": "2d74482d",
       "green": "green-77"
+    },
+    {
+      "id": "L-183",
+      "slug": "the-review-of-l-182-the-redo-test-s-guar",
+      "title": "The review of L-182: the Redo test's guard, its comments and name",
+      "files": [
+        "kit/test",
+        "docs/loops/stack"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-05T23:07:45Z",
+      "base": "a52e91a1",
+      "started": "2026-12-05T23:07:45Z",
+      "before": [],
+      "finished": "2026-12-05T23:16:50Z",
+      "checked": "static, input,number,textarea,combobox,date-picker,otp,text-field,caret-placeholder",
+      "commit": "d71f7238"
     }
   ],
   "greenCounts": {
