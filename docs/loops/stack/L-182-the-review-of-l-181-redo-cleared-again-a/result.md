@@ -15,7 +15,7 @@ Status: record.
 
 ## Picks not confirmed
 
-- The new test reads after Redo only where `box.value` is not empty; where Undo left it empty the read is skipped.
+- The new test reads after Redo only where `box.value` is not empty; the read is skipped where the value after Redo is empty; no row is skipped at this commit, and a Redo that loses the edit passes (the review of L-182).
 - The height baseline is still a ratio (1.5 lines), not an exact count.
 
 ## Left
