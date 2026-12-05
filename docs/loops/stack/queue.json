@@ -1,5 +1,5 @@
 {
-  "next": 181,
+  "next": 182,
   "green": 75,
   "layers": [
     {
@@ -5636,6 +5636,26 @@
       "checked": "static, input,number,textarea,combobox,date-picker,otp,text-field,caret-placeholder",
       "commit": "b8a78949",
       "green": "green-75"
+    },
+    {
+      "id": "L-181",
+      "slug": "the-review-of-l-180-no-clear-on-undo-or-",
+      "title": "The review of L-180: no clear on Undo or Redo, the clear's emptying held, a test that reads what it set",
+      "files": [
+        "kit/components/text-field",
+        "kit/components/textarea",
+        "kit/test",
+        "docs/loops/stack"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-05T20:25:48Z",
+      "base": "a7b4e417",
+      "started": "2026-12-05T20:25:48Z",
+      "before": [],
+      "finished": "2026-12-05T21:31:42Z",
+      "checked": "static, input,number,textarea,combobox,date-picker,otp,text-field,caret-placeholder",
+      "commit": "bc648f97"
     }
   ],
   "greenCounts": {

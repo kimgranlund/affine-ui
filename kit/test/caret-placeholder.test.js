@@ -230,7 +230,43 @@ await test('ui-textarea: after an erase the part marks its phantom "\\n" by what
   // a script write after an erase
   box.value = ''; await settled(); await erase();
   eq(part.getAttribute('data-phantom'), { chromium: 'line', webkit: 'collapsed', firefox: null }[engine], `${engine}: erased again, the phantom is marked again`);
+  const lines = (text) => { box.value = text; const range = document.createRange(); range.selectNodeContents(part); return r2(range.getBoundingClientRect().height); };
+  const one = lines('x');
+  await settled();
   box.value = 'a  b\nc'; await settled();
-  eq([part.hasAttribute('data-phantom'), getComputedStyle(part).whiteSpace, box.value], [false, 'pre-wrap', 'a  b\nc'], 'a script write clears the mark, keeps its spaces and line');
+  const range = document.createRange(); range.selectNodeContents(part);
+  eq([part.hasAttribute('data-phantom'), getComputedStyle(part).whiteSpace, part.textContent, range.getBoundingClientRect().height > one * 1.5], [false, 'pre-wrap', 'a  b\nc', true], 'a script write clears the mark; what is drawn is two lines (the part\'s text is taller than one line and a half)');
   part.blur();
+});
+
+// L-181: Undo and Redo are not cleared. Playwright's WebKit undoes no erase, so the collapsed mark is forced in Chromium (the attribute the part sets in WebKit; the clear reads the attribute alone, and Chromium's plaintext-only part stays pre-wrap): Undo then restores "hello" only if the beforeinput clear skips historyUndo (without the skip: ""). Held in Chromium only; Firefox leaves a <br> and no mark; WebKit returns, as above.
+await test('ui-textarea: a collapsed phantom is not cleared by Undo (the mark forced, Chromium)', async () => {
+  const ua = navigator.userAgent;
+  if (ua.includes('Firefox') || !ua.includes('Chrome')) return;
+  const row = await mount('<div class="scope" style="font-size:14px;width:24em"><ui-textarea id="c" aria-label="c" style="width:12em"></ui-textarea></div>');
+  await settled();
+  const box = row.querySelector('#c'), part = textPart(box);
+  box.focus(); await settled();
+  for (const step of [{ type: 'hello' }, { press: 'Enter' }, { press: 'Backspace' }, { press: 'ControlOrMeta+A' }, { press: 'Delete' }]) { await drive([step]); await settled(); }
+  eq([box.value, part.getAttribute('data-phantom')], ['', 'line'], 'erased, the phantom marked');
+  part.setAttribute('data-phantom', 'collapsed');
+  await drive([{ press: 'ControlOrMeta+Z' }]); await settled();
+  eq(box.value, 'hello', 'Undo brings back what was erased');
+  part.blur();
+});
+
+// L-181: the clear's emptying. A first edit cancelled at beforeinput (a page listener, or maxlength 0) after an erase must leave the box as tall as at rest and the value empty. In WebKit, without the part's
+// emptying, the kept "\n" is drawn once the mark is gone (1.67 lines where 1). Chromium and Firefox hold the same figures without needing the clear.
+await test('ui-textarea: after an erase a first edit cancelled at beforeinput leaves the box at its rest height and the value empty', async () => {
+  for (const dir of ['ltr', 'rtl']) for (const how of ['page listener', 'maxlength 0']) {
+    const row = await mount(`<div class="scope" dir="${dir}" style="font-size:14px;width:24em"><ui-textarea id="c" ${how === 'maxlength 0' ? '' : 'maxlength="9"'} placeholder="Reply" aria-label="c" style="width:12em;--textarea-min-height:0px"></ui-textarea></div>`);
+    await settled(); await new Promise((r) => requestAnimationFrame(r));
+    const box = row.querySelector('#c'), part = textPart(box), at = `${dir}, ${how}`, rest = box.getBoundingClientRect().height;
+    box.focus(); await settled();
+    await drive([{ press: 'Enter' }, { press: 'Backspace' }]); await settled();
+    if (how === 'maxlength 0') box.maxlength = 0; else part.addEventListener('beforeinput', (e) => e.preventDefault());
+    await drive([{ type: 'x' }]); await settled();
+    eq([box.value, r2(box.getBoundingClientRect().height)], ['', r2(rest)], `${at}: the cancelled edit leaves the value empty and the box at rest height`);
+    part.blur();
+  }
 });
