@@ -28,3 +28,5 @@ Five text strengths on fixed neutral steps, set in `tokens/color/color.css` and 
 - Do not add the contrast measurement: that is L-193.
 
 Gate: `node scripts/stack.mjs done L-192` with `--only` naming the tests you touched (and `site`). Do not batch, publish, or write `docs/STATE.md`, `docs/decisions.md` or a registry. Never open, read or grep `.env` or `.env.example`. If the change is too large for one layer, stop and say how you would split it.
+
+Scope widened by the orchestrator (2026-12-06), after the builder found quiet's retirement indivisible: also tokens/type, tokens/reset.css, tokens/materials, scripts/site-check.mjs, scripts/lib.mjs, prototypes. One layer, as the builder proposed; headings get their own `--<id>-heading-fg` properties in it.
