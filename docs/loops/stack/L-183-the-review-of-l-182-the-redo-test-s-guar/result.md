@@ -23,5 +23,5 @@ Each mutation was applied to `kit/components/text-field/text-field.js` alone, ru
 
 ## Left
 
-- Chromium is green under L2's `setTimeout` form and under L3, so in Chromium only L1 and the `input`-listener form are caught; Chromium never collapses the part, so the clear is not what Redo depends on there.
+- Chromium is green under L3 because it never collapses the part, so the cancel inside the clear never runs; it is green under the `setTimeout` form because its timer fires about 12 ms after `beforeinput`, after the test's read (the review of L-183). In Chromium only L1 and the `input`-listener form are caught.
 - Playwright's WebKit undoes no erase; a real Safari's Undo and Redo are unread.
