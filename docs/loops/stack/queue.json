@@ -5863,11 +5863,14 @@
         "docs/model.md"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-06T19:27:30Z",
       "base": "12b71bf1",
       "started": "2026-12-06T19:27:30Z",
-      "before": []
+      "before": [],
+      "finished": "2026-12-06T19:41:45Z",
+      "checked": "static, geometry,field,input,number,textarea,select,combobox,date-picker,option,menu,menu-item,listbox,block-jig,caret-placeholder",
+      "commit": "721c64f8"
     }
   ],
   "greenCounts": {

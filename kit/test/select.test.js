@@ -151,7 +151,7 @@ await test('ui-select: the list opens under the box one margin away, with contro
   eq([r2(l.left - box.left), r2(l.width), r2(l.height)], [0, r2(box.width), 100], 'as wide as the box and aligned to it; three rows and the paddings and borders: 90 + 8 + 2');
   eq([rect(o0).height, rect(o1).height, rect(o2).height, r2(rect(o0).top - l.top), r2(rect(o0).left - l.left), r2(l.right - rect(o0).right)], [30, 30, 30, 5, 5, 5], 'rows are a control tall inside the border and one margin of padding');
   eq([cs.borderTopWidth, cs.borderTopStyle, cs.borderTopColor === color('var(--color-edge)'), cs.boxShadow, cs.borderTopLeftRadius, getComputedStyle(o0).borderTopLeftRadius], ['1px', 'solid', true, 'none', '8px', '3px'], 'a border, no shadow, the control\'s corner, rows at the nested radius');
-  eq(r2(textLeft(o0) - textLeft(s.querySelector('[data-part="value"]'))), 12.5, 'option text sits M + H / 2 from the list\'s edge and the box\'s text H / 4 (D111) from the box\'s: 12.5 apart at 14px, no longer one margin');
+  eq(r2(textLeft(o0) - textLeft(s.querySelector('[data-part="value"]'))), 0, 'option text sits on the box\'s text line: 2M from the list\'s edge less its inset and border, the row\'s end one margin (D112)');
   eq([s.getAttribute('aria-activedescendant') === o0.id, o0.matches(':state(active)'), o0.matches(':state(selected)')], [true, true, true], 'the list opens with the chosen option active, and named by aria-activedescendant');
   await drive([{ move: mid(o2) }]);
   await settled();
@@ -1223,7 +1223,7 @@ await test('ui-select: options defined after the select are read as they will be
   frame.remove();
 });
 
-await test('geometry: ui-select at 14px and 22px: a control\'s box, its ends cells (D85): text at half the height, the chevron and an icon in H-square cells inside the border, and the whole box opens the list', async () => {
+await test('geometry: ui-select at 14px and 22px: a control\'s box, its ends cells (D85): text two margins in, the chevron and an icon in H-square cells inside the border, and the whole box opens the list', async () => {
   const opts = '<div data-part="list"><ui-option value="a">Alpha</ui-option><ui-option value="b">Beta</ui-option></div>';
   const row = await mount(`<div class="scope" style="font-size:14px;width:400px"><ui-input id="n"></ui-input><ui-select id="s" aria-label="s">${opts}</ui-select><ui-select id="w" aria-label="w"><ui-icon name="house"></ui-icon>${opts}</ui-select><ui-field-group layout="inline"><ui-field label="One" id="a"><ui-select name="a">${opts}</ui-select></ui-field><ui-field label="Two" id="b"><ui-input name="b"></ui-input></ui-field></ui-field-group></div><div class="scope" style="font-size:22px;width:400px"><ui-select id="big" aria-label="big">${opts}</ui-select></div>`);
   stage.scrollIntoView();
@@ -1237,7 +1237,7 @@ await test('geometry: ui-select at 14px and 22px: a control\'s box, its ends cel
   const q = (sel) => stage.querySelector(sel);
   const n = q('#n'), s = q('#s'), w = q('#w'), big = q('#big');
   eq([rect(s).height, px(s, 'borderTopLeftRadius') === px(n, 'borderTopLeftRadius'), px(s, 'borderTopLeftRadius')], [30, true, 8], '14px: a control tall, with a control\'s corner');
-  eq([startOf(s), endOf(s), px(val(s), 'paddingLeft'), px(val(s), 'paddingRight')], [7.5, 29, 0, 0], 'text a quarter of the height (D111) from the start, no padding; it stops at H − B, the chevron\'s cell and the border, from the end');
+  eq([startOf(s), endOf(s), px(val(s), 'paddingLeft'), px(val(s), 'paddingRight')], [10, 29, 0, 0], 'text two margins (D112) from the start, no padding; it stops at H − B, the chevron\'s cell and the border, from the end');
   const chevron = s.querySelector('[data-part="chevron"]');
   const glyphFromEnd = (box, el) => r2(rect(box).right - (rect(el.querySelector('svg')).left + rect(el.querySelector('svg')).width / 2));
   eq([rect(chevron).width, fromEnd(s, chevron), rect(chevron.querySelector('svg')).width, glyphFromEnd(s, chevron), getComputedStyle(chevron).pointerEvents], [28, 1, 14, 15, 'none'], 'the chevron: a square cell H − 2B inside the border, an sm glyph (F, L-117) centred in it, on H / 2');
@@ -1246,7 +1246,7 @@ await test('geometry: ui-select at 14px and 22px: a control\'s box, its ends cel
   const a = q('#a ui-select'), b = q('#b ui-input');
   eq([rect(a).left === rect(b).left, rect(a).width === rect(b).width, rect(a).height === rect(b).height], [true, true, true], 'in an inline group a select and an input line up');
   const bigChevron = big.querySelector('[data-part="chevron"]');
-  eq([rect(big).height, startOf(big), rect(bigChevron).width, fromEnd(big, bigChevron), rect(bigChevron.querySelector('svg')).width, glyphFromEnd(big, bigChevron)], [62, 15.5, 60, 1, 22, 31], '22px: text at H / 4 = 15.5 (D111), the chevron a 60 cell (H − 2B), its glyph on 31 = H / 2');
+  eq([rect(big).height, startOf(big), rect(bigChevron).width, fromEnd(big, bigChevron), rect(bigChevron.querySelector('svg')).width, glyphFromEnd(big, bigChevron)], [62, 26, 60, 1, 22, 31], '22px: text at 2M = 26 (D112), the chevron a 60 cell (H − 2B), its glyph on 31 = H / 2');
   // A trusted press on the chevron, then on the icon, then on the text opens the list; a press on the open box closes it.
   const list = listOf(s), wlist = listOf(w);
   s.scrollIntoView(); await settled();
@@ -1338,7 +1338,7 @@ for (const f of [10, 14, 22]) {
     ic.open = true; await soon();
     // D85: the icon fills the start cell, H square (a row has no border); the text starts at H after it, and at the row's empty end, its radius
     // (half its height; the user, 2026-11-28), without.
-    const [g, p] = optionsOf(ic), icon = g.querySelector('ui-icon'), h = len('var(--control-height)'), E = h / 2;
+    const [g, p] = optionsOf(ic), icon = g.querySelector('ui-icon'), h = len('var(--control-height)'), E = len('var(--margin)');
     const gr = g.getBoundingClientRect(), ir = icon.getBoundingClientRect();
     if (Math.abs(ir.left - gr.left) > 0.02 || Math.abs(ir.width - h) > 0.02 || Math.abs(ir.height - gr.height) > 0.02) throw new Error(`the icon fills its cell: at ${ir.left - gr.left}, ${ir.width} by ${ir.height}`);
     if (Math.abs(textLeft(g) - gr.left - h) > 0.6 || Math.abs(textLeft(p) - p.getBoundingClientRect().left - E) > 0.6) throw new Error(`text: ${textLeft(g) - gr.left} after an icon, ${textLeft(p) - p.getBoundingClientRect().left} without`);
@@ -1385,5 +1385,21 @@ await test('ui-select: the chevron at the small icon size, 10, 14 and 22px: the 
       near(g.left + g.width / 2, c.left + c.width / 2, 'centred in its cell, across'); near(g.top + g.height / 2, c.top + c.height / 2, 'centred in its cell, down');
       near(g.top + g.height / 2, b.top + b.height / 2, 'centred on the box\'s line');
     }
+  }
+});
+
+// D112 (the user, 2026-12-06, "Option D"): text sits two margins from the outer edge of what it sits in, so an open list's first row's text is on the box's own text line,
+// whatever the size. Red on the old H / 2 row end (text M + H / 2 from the list, 12.5 off the box's at 14px).
+await test('ui-select: an open list\'s first row text is on the box\'s text line, at 10, 14 and 22px', async () => {
+  for (const F of [10, 14, 22]) {
+    const root = await mount(`<div class="scope" style="font-size:${F}px;width:400px"><ui-select id="s" value="a" aria-label="s"><div data-part="list"><ui-option value="a">Alpha</ui-option><ui-option value="b">Beta</ui-option></div></ui-select></div>`);
+    await settled(); await new Promise((r) => requestAnimationFrame(r));
+    const s = root.querySelector('#s');
+    s.scrollIntoView(); await settled();
+    await drive([{ click: mid(s) }]); await settled();
+    const [o0] = optionsOf(s), v = s.querySelector(':scope > [data-part="value"]');
+    const off = textLeft(o0) - textLeft(v);
+    if (Math.abs(off) > 0.5) throw new Error(`${F}px: the first row's text is ${off}px off the box's text line`);
+    s.open = false; await soon();
   }
 });

@@ -3,14 +3,14 @@
 
 /* A checkbox or radio item shows its mark in a start cell, H square (a row has no border), with an md glyph (a tick; the chevron is sm, L-117) or a dot half the glyph's size
    (a radio item, as ui-radio draws its dot); a leading icon takes a cell after it, or the first cell on a plain item, which has no mark. An item that
-   holds a submenu ends in a chevron cell. An end with nothing is half the row's height (the user's pick, 2026-11-28). The focused row, and the
+   holds a submenu ends in a chevron cell. An end with nothing is one margin (D112). The focused row, and the
    row whose submenu is open, take the tint. The element marks :state(icon-start) and :state(submenu). */
 @layer kit {
   /* tokens */
   ui-menu-item {
     --_menu-item-height: var(--menu-item-height, var(--control-height, 2.375em));
     --_menu-item-cell-width: var(--menu-item-cell-width, var(--_menu-item-height));
-    --_menu-item-end-width: var(--menu-item-end-width, calc(var(--_menu-item-height) / 2));
+    --_menu-item-end-width: var(--menu-item-end-width, var(--margin, 0.4375em));
     --_menu-item-radius: var(--menu-item-radius, var(--row-radius, var(--nested-radius, 0.1875em)));
     --_menu-item-fg: var(--menu-item-fg, var(--color-ink, black));
     --_menu-item-active-bg: var(--menu-item-active-bg, var(--color-tint, paleturquoise));

@@ -1,4 +1,4 @@
-/* <ui-number>: a value box: a unit or an icon in a start cell, and a number set right; an end with nothing is a quarter of the height (D111, docs/model.md "End cells").
+/* <ui-number>: a value box: a unit or an icon in a start cell, and a number set right; an end with nothing is two margins (D112, docs/model.md "End cells").
    Source of this component's look. Contract: number.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md.
    The text part's own rules (white-space, the placeholder, scrolling) are in ../text-field/text-field.css.
    The block declares each token as a private name over its public one, with its value at 16px as the fallback (docs/model.md).
@@ -9,7 +9,7 @@
   ui-number {
     --_number-height: var(--number-height, var(--control-height, 2.375em));
     --_number-cell-width: var(--number-cell-width, calc(var(--_number-height) - 2 * var(--_number-border-width)));
-    --_number-end-width: var(--number-end-width, calc(var(--_number-height) / 4 - var(--_number-border-width)));
+    --_number-end-width: var(--number-end-width, calc(var(--text-edge, 0.875em) - var(--_number-border-width)));
     --_number-unit-min-width: var(--number-unit-min-width, calc(var(--control-height, calc(38em / 14)) - 2 * var(--border, 1px)));
     --_number-unit-padding-inline: var(--number-unit-padding-inline, var(--margin, 0.5em));
     --_number-border-width: var(--number-border-width, var(--border, 1px));
@@ -34,7 +34,7 @@
     border: var(--_number-border-width) solid var(--_number-border-color); background: var(--_number-bg);
     border-radius: var(--radius-start, var(--_number-radius)) var(--radius-end, var(--_number-radius)) var(--radius-end, var(--_number-radius)) var(--radius-start, var(--_number-radius)); corner-shape: var(--_number-corner-shape); color: var(--_number-fg); cursor: text; box-shadow: var(--_number-shadow); }
   ui-number[hidden], ui-number > [hidden] { display: none !important; }
-  /* An end that holds nothing (no unit, no icon; always the end): a quarter of the height. The element marks the ends (../text-field/text-field.js). */
+  /* An end that holds nothing (no unit, no icon; always the end): two margins. The element marks the ends (../text-field/text-field.js). */
   ui-number:not(:state(affix-start))::before, ui-number:not(:state(affix-end))::after { content: ""; flex: none; width: var(--_number-end-width); }
   /* The icon, in place of a unit: a cell H square from the outer edge, inside the border, its glyph centred in it. */
   ui-number > ui-icon { flex: none; width: var(--_number-cell-width); color: var(--_number-icon-fg); }

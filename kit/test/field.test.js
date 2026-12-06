@@ -157,7 +157,7 @@ await test('ui-field inline: labels sit beside controls, which line up whatever 
   eq([a.height, a.left - host.left, b.left === a.left, acts.left === a.left, a.width, label.height, label.top === a.top], [30, 120, true, true, 280, 30, true], 'the label column is 4H, the control fills the rest');
   const shown = getComputedStyle(f.querySelector('#a [data-part="label"]'));
   eq([shown.fontWeight, shown.color === color('var(--color-muted)')], ['400', true], 'an inline label is regular weight and muted');
-  eq([shown.paddingInlineStart, shown.paddingInlineEnd], ['0px', '7.5px'], 'an inline label starts at the field edge, under the group title, and keeps a quarter of a control height (D111) before the control');
+  eq([shown.paddingInlineStart, shown.paddingInlineEnd], ['0px', '10px'], 'an inline label starts at the field edge, under the group title, and keeps two margins (D112) before the control');
   eq([longHost.height > 30, b.top === longHost.top], [true, true], 'a long label wraps and the control stays at the top');
   const field = f.querySelector('#a'), text = field.querySelector('[data-part="label"]');
   field.label = 'Supercalifragilisticexpialidocious'; field.help = 'Help';
@@ -175,35 +175,35 @@ await test('ui-field: settled does not wait for an element that is never defined
   eq(await raceTimer(f.settled), 'settled', 'settled beats a 200 ms timer');
 });
 
-// L-092, D86, D111: an input's empty start is H / 4, so its text starts H / 4 in; the field's label and help start there too, at every size.
-await test('ui-field: the label and the help start where the input\'s text starts, H / 4 in, at 10, 14 and 22px', async () => {
+// L-092, D86, D111: an input's empty start is 2M - B, so its text starts 2M in; the field's label and help start there too, at every size.
+await test('ui-field: the label and the help start where the input\'s text starts, 2M in, at 10, 14 and 22px', async () => {
   for (const F of [10, 14, 22]) {
-    const H = 4 * F - 26;
+    const H = 4 * F - 26, E = 2 * (F - 9);
     const root = await mount(`<div class="scope" style="font-size:${F}px;width:400px"><ui-field label="Website" help="We check that the site is reachable."><ui-input value="example.com"></ui-input></ui-field></div>`);
     await soon();
     const field = root.firstElementChild, input = field.querySelector('ui-input'), text = input.querySelector('[data-part="text"]');
     const start = (e) => e.getBoundingClientRect().left + parseFloat(getComputedStyle(e).paddingLeft) - input.getBoundingClientRect().left;
-    eq([start(text), start(field.querySelector('[data-part="label"]')), start(field.querySelector('[data-part="help"]'))], [H / 4, H / 4, H / 4], `${F}px: the text, the label and the help start H / 4 from the input's outer edge`);
+    eq([start(text), start(field.querySelector('[data-part="label"]')), start(field.querySelector('[data-part="help"]'))], [E, E, E], `${F}px: the text, the label and the help start 2M from the input's outer edge`);
   }
 });
 
-// L-093, D86: a textarea's empty end is H / 4 too (D111), so its text lines up with the field's label and help (3.5, 7.5 and 15.5px at 10, 14 and 22px).
-await test('ui-field: the label and the help start where a textarea\'s text starts, H / 4 in, at 10, 14 and 22px', async () => {
+// L-093, D86: a textarea's empty end is 2M - B too (D112), so its text lines up with the field's label and help (2, 10 and 26px at 10, 14 and 22px).
+await test('ui-field: the label and the help start where a textarea\'s text starts, 2M in, at 10, 14 and 22px', async () => {
   for (const F of [10, 14, 22]) {
-    const H = 4 * F - 26;
+    const H = 4 * F - 26, E = 2 * (F - 9);
     for (const mono of ['', ' mono']) {
       const root = await mount(`<div class="scope" style="font-size:${F}px;width:400px"><ui-field label="Notes" help="Plain text, no markup."><ui-textarea${mono} value="Some text"></ui-textarea></ui-field></div>`);
       await soon();
       const field = root.firstElementChild, area = field.querySelector('ui-textarea'), text = area.querySelector('[data-part="text"]');
       const start = (e) => e.getBoundingClientRect().left + parseFloat(getComputedStyle(e).paddingLeft) - area.getBoundingClientRect().left;
-      eq([start(text), start(field.querySelector('[data-part="label"]')), start(field.querySelector('[data-part="help"]'))], [H / 4, H / 4, H / 4], `${F}px${mono}: the text, the label and the help start H / 4 from the textarea's outer edge`);
+      eq([start(text), start(field.querySelector('[data-part="label"]')), start(field.querySelector('[data-part="help"]'))], [E, E, E], `${F}px${mono}: the text, the label and the help start 2M from the textarea's outer edge`);
     }
   }
 });
 
-// D111 (the user, 2026-12-06, "Exactly H / 4"): an empty end of every text control is H / 4 (3.5, 7.5 and 15.5px at 10, 14 and 22px), so its text starts H / 4 from the
-// outer edge, ltr and rtl; the field's label and help start there too. Red on the old H / 2 in three engines.
-await test('ui-field: a text control\'s text, a field\'s label and its help start H / 4 from the outer edge, in input, textarea, select, combo box and date picker, ltr and rtl', async () => {
+// D112 (the user, 2026-12-06, "Option D"): an empty end of every text control is 2M - B (the text 2, 10 and 26px at 10, 14 and 22px), so its text starts 2M from the
+// outer edge, ltr and rtl; the field's label and help start there too. Red on D111's H / 4 in three engines.
+await test('ui-field: a text control\'s text, a field\'s label and its help start 2M from the outer edge, in input, textarea, select, combo box and date picker, ltr and rtl', async () => {
   const shapes = {
     input: '<ui-input value="example.com"></ui-input>',
     textarea: '<ui-textarea value="Some text"></ui-textarea>',
@@ -212,7 +212,7 @@ await test('ui-field: a text control\'s text, a field\'s label and its help star
     'date-picker': '<ui-date-picker value="2026-12-06"></ui-date-picker>',
   };
   for (const F of [10, 14, 22]) {
-    const H = 4 * F - 26;
+    const H = 4 * F - 26, E = 2 * (F - 9);
     for (const dir of ['ltr', 'rtl']) {
       for (const [tag, control] of Object.entries(shapes)) {
         const root = await mount(`<div class="scope" dir="${dir}" style="font-size:${F}px;width:400px"><ui-field label="Website" help="We check that the site is reachable.">${control}</ui-field></div>`);
@@ -223,7 +223,7 @@ await test('ui-field: a text control\'s text, a field\'s label and its help star
         const b = box.getBoundingClientRect();
         // The distance from the box's start edge to where the content starts (its box less the padding), in the writing direction.
         const start = (e) => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return dir === 'ltr' ? r.left + parseFloat(cs.paddingLeft) - b.left : b.right - (r.right - parseFloat(cs.paddingRight)); };
-        eq([start(text), start(field.querySelector('[data-part="label"]')), start(field.querySelector('[data-part="help"]'))], [H / 4, H / 4, H / 4], `${F}px ${dir} ${tag}: the text, the label and the help start H / 4 from the outer edge`);
+        eq([start(text), start(field.querySelector('[data-part="label"]')), start(field.querySelector('[data-part="help"]'))], [E, E, E], `${F}px ${dir} ${tag}: the text, the label and the help start 2M from the outer edge`);
       }
     }
   }

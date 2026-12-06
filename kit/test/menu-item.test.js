@@ -18,11 +18,11 @@ const view = (f = 14) => `<div class="scope" id="w" style="font-size:${f}px;padd
   <ui-menu-item id="sub">More<ui-menu><ui-menu-item value="a">A</ui-menu-item></ui-menu></ui-menu-item></ui-menu></div>`;
 
 for (const f of [10, 14, 22]) {
-  await test(`ui-menu-item: geometry at 10, 14 and 22px (${f}px): one control tall, its ends cells (D85): a plain item's text half the row's height in; a checkable item's mark in an H cell, its text at H; the chevron in an H cell at the end`, async () => {
+  await test(`ui-menu-item: geometry at 10, 14 and 22px (${f}px): one control tall, its ends cells (D85): a plain item's text one margin in; a checkable item's mark in an H cell, its text at H; the chevron in an H cell at the end`, async () => {
     const w = await mount(view(f));
     $('m').open = true;
     await settle(w);
-    const H = token(w, '--control-height'), E = H / 2;
+    const H = token(w, '--control-height'), E = token(w, '--margin');
     for (const id of ['plain', 'grid', 'sub']) near(r($(id)).height, H, `${id} height`);
     near(textLeft($('plain')) - r($('plain')).left, E, 'a plain item\'s text is half the row\'s height in (the user, 2026-11-28)');
     eq(getComputedStyle(part($('plain'), 'mark')).display, 'none', 'a plain item shows no mark');

@@ -6,7 +6,7 @@
   ui-option {
     --_option-height: var(--option-height, var(--control-height, 2.375em));
     --_option-cell-width: var(--option-cell-width, var(--_option-height));
-    --_option-end-width: var(--option-end-width, calc(var(--_option-height) / 2));
+    --_option-end-width: var(--option-end-width, var(--margin, 0.4375em));
     --_option-end-padding-inline: var(--option-end-padding-inline, var(--margin, 0.4375em));
     --_option-end-gap: var(--option-end-gap, calc(var(--margin, 0.4375em) / 2));
     --_option-radius: var(--option-radius, var(--row-radius, var(--nested-radius, 0.1875em)));
@@ -17,7 +17,7 @@
   }
   /* A block, not a flex row or grid columns, so that text longer than the list is cut with an ellipsis (a flex row's bare text is an
      anonymous item that text-overflow never reaches, and the label may not be wrapped): its ends are padding exactly as wide as their cells.
-     An end that holds nothing is half the row's height (the user's pick, 2026-11-28); a leading icon is placed in the start cell, H square
+     An end that holds nothing is one margin (D112); a leading icon is placed in the start cell, H square
      (a row has no border), its glyph centred, so the text starts at H; the end part is a cell of its own. Its one line is the row's height,
      which centres the text as a flex row did. The element marks the ends (:state(icon-start), :state(end)). */
   ui-option {

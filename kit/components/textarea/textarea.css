@@ -1,4 +1,4 @@
-/* <ui-textarea>: a multi-line control with a one-line control's border, radius and empty end: its text starts H / 4 in (D111), inside the border, where a field's label and help start.
+/* <ui-textarea>: a multi-line control with a one-line control's border, radius and empty end: its text starts 2M in (D112), inside the border, where a field's label and help start.
    Source of this component's look. Contract: textarea.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md.
    The text part's own rules (pre-wrap, the placeholder, no outline) are in ../text-field/text-field.css. */
 
@@ -20,14 +20,14 @@
     --_textarea-bg: var(--textarea-bg, var(--relief-flush-ground, var(--color-mid, whitesmoke)));
     --_textarea-fg: var(--textarea-fg, var(--color-ink, black));
     --_textarea-focus-ring: var(--textarea-focus-ring, var(--focus-ring, 2px solid steelblue));
-    --_textarea-text-padding: var(--textarea-text-padding, var(--inset, 0.375em) calc(var(--control-height, 2.375em) / 4 - var(--border, 1px)));
+    --_textarea-text-padding: var(--textarea-text-padding, var(--inset, 0.375em) calc(var(--text-edge, 0.875em) - var(--border, 1px)));
     --_textarea-placeholder-fg: var(--textarea-placeholder-fg, var(--color-muted, dimgray));
     --_textarea-mono-font: var(--textarea-mono-font, var(--font-mono, ui-monospace, Menlo, monospace));
     --_textarea-mono-font-size: var(--textarea-mono-font-size, var(--text-label, 0.875em));
     --_textarea-mono-line-height: var(--textarea-mono-line-height, calc(1.5 * var(--text-label, 1em)));
     --_textarea-mono-min-height: var(--textarea-mono-min-height, max(calc(2 * var(--control-height, calc(38em / 14))), calc(var(--rows, 2) * var(--_textarea-mono-line-height) + 2 * var(--inset, calc(6em / 14)) + 2 * var(--border, 1px))));
     --_textarea-mono-radius: var(--textarea-mono-radius, var(--control-radius, calc(10em / 14)));
-    --_textarea-mono-text-padding: var(--textarea-mono-text-padding, var(--inset, calc(6em / 14)) calc(var(--control-height, calc(38em / 14)) / 4 - var(--border, 1px)));
+    --_textarea-mono-text-padding: var(--textarea-mono-text-padding, var(--inset, calc(6em / 14)) calc(var(--text-edge, 1em) - var(--border, 1px)));
     --_textarea-user-invalid-border-color: var(--textarea-user-invalid-border-color, var(--color-critical, indianred));
     --_textarea-focus-offset: var(--textarea-focus-offset, 0px);
     --_textarea-disabled-opacity: var(--textarea-disabled-opacity, 0.45);

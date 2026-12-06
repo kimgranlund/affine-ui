@@ -3,7 +3,7 @@
 
 /* Three columns on one row (D85, docs/model.md "End cells"): a start cell, the value, an end cell. The chevron's end is a square cell inside
    the border (the column H less two borders, the glyph centred in it, L-100); so is the start when an
-   icon is written. A start with nothing is a quarter of the height less the border: each end column is at least that and grows to a
+   icon is written. A start with nothing is two margins less the border: each end column is at least that and grows to a
    cell when one is placed in it, so no state is needed. The value has no padding and keeps its ellipsis. */
 @layer kit {
   /* tokens */
@@ -19,7 +19,7 @@
     --_select-fg: var(--select-fg, var(--color-ink, black));
     --_select-focus-ring: var(--select-focus-ring, var(--focus-ring, 2px solid steelblue));
     --_select-cell-width: var(--select-cell-width, calc(var(--_select-height) - 2 * var(--_select-border-width)));
-    --_select-end-width: var(--select-end-width, calc(var(--_select-height) / 4 - var(--_select-border-width)));
+    --_select-end-width: var(--select-end-width, calc(var(--text-edge, 0.875em) - var(--_select-border-width)));
     --_select-placeholder-fg: var(--select-placeholder-fg, var(--color-muted, dimgray));
     --_select-icon-fg: var(--select-icon-fg, var(--color-muted, dimgray));
     --_select-chevron-fg: var(--select-chevron-fg, var(--color-muted, dimgray));
@@ -67,7 +67,7 @@
   ui-select:state(disabled) { opacity: var(--_select-disabled-opacity); cursor: default; }
 
   /* The list: a popover placed by script (see place() in shared.js). Rows are one control tall; the padding is one margin
-     inside the border (the inset and the border), so a row's text, half its height in, sits M + H / 2 from the list's edge, one margin past the box's. It holds at most 8 rows, and less where there is less room.
+     inside the border (the inset and the border), so a row's text, one margin in, sits 2M from the list's edge, on the box's text line (D112). It holds at most 8 rows, and less where there is less room.
      The list is a child, so it reads the box's --select-border-width, which the box declares as --_select-border-width. */
   ui-select > [data-part="list"]:not(:popover-open) { display: none; }
   ui-select > [data-part="list"] { position: fixed; inset: auto; inset-inline-start: var(--popup-x); top: var(--popup-y); box-sizing: border-box; margin: 0; margin-block-start: var(--_select-list-offset);

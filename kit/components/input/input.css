@@ -4,8 +4,8 @@
 /* What is written before the text part is at the start, what is written after it at the end; the box has no padding and no gap. Each affix
    is a cell: an icon's box is H less two borders at the edge, a square inside the border (L-100), so the text
    starts at H − B and the glyph sits exactly on H / 2; a nested icon button fills its cell, its press area; a text affix, a key hint, a switch
-   or a check box is its own box and one margin on each side, at least a square. An end that holds nothing is an empty box a quarter of the height less
-   the border, on every corner, so the text starts at H / 4. The element marks which ends hold an affix (:state(affix-start),
+   or a check box is its own box and one margin on each side, at least a square. An end that holds nothing is an empty box two margins less
+   the border, on every corner, so the text starts at 2M. The element marks which ends hold an affix (:state(affix-start),
    :state(affix-end), ../text-field/text-field.js); a row of flex items, not three grid columns, since an end may hold more than one affix.
    The part's own rules (white-space, the placeholder, scrolling) are in ../text-field/text-field.css.
    The block declares each token as a private name over its public one, with its value at 16px as the fallback (docs/model.md);
@@ -15,7 +15,7 @@
   ui-input {
     --_input-height: var(--input-height, var(--control-height, 2.375em));
     --_input-cell-width: var(--input-cell-width, calc(var(--_input-height) - 2 * var(--_input-border-width)));
-    --_input-end-width: var(--input-end-width, calc(var(--_input-height) / 4 - var(--_input-border-width)));
+    --_input-end-width: var(--input-end-width, calc(var(--text-edge, 0.875em) - var(--_input-border-width)));
     --_input-border-width: var(--input-border-width, var(--border, 1px));
     --_input-border-color: var(--input-border-color, var(--relief-flush-edge, var(--color-edge, lightgray)));
     --_input-hover-border-color: var(--input-hover-border-color, var(--color-edge-hover, darkgray));
@@ -50,7 +50,7 @@
     border: var(--_input-border-width) solid var(--_input-border-color); background: var(--_input-bg); color: var(--_input-fg); cursor: text;
     border-radius: var(--radius-start, var(--_input-radius)) var(--radius-end, var(--_input-radius)) var(--radius-end, var(--_input-radius)) var(--radius-start, var(--_input-radius)); corner-shape: var(--_input-corner-shape); box-shadow: var(--_input-shadow); }
   ui-input[hidden] { display: none !important; }
-  /* An end that holds nothing: a quarter of the height (D111). */
+  /* An end that holds nothing: two margins (D112). */
   ui-input:not(:state(affix-start))::before, ui-input:not(:state(affix-end))::after { content: ""; flex: none; width: var(--_input-end-width); }
   ui-input:state(empty) > [data-part="text"]::before { color: var(--_input-placeholder-fg); }
   /* An icon, before the text or after it: a cell, H square; at the outer edge, either one, H less two borders, a square inside the border. */
