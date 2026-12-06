@@ -1,5 +1,5 @@
 {
-  "next": 184,
+  "next": 185,
   "green": 78,
   "layers": [
     {
@@ -5697,6 +5697,24 @@
       "checked": "static, input,number,textarea,combobox,date-picker,otp,text-field,caret-placeholder",
       "commit": "d71f7238",
       "green": "green-78"
+    },
+    {
+      "id": "L-184",
+      "slug": "the-review-of-l-183-the-redo-test-reads-",
+      "title": "The review of L-183: the Redo test reads the value after Undo",
+      "files": [
+        "kit/test",
+        "docs/loops/stack"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-06T00:58:14Z",
+      "base": "346f7e20",
+      "started": "2026-12-06T00:58:14Z",
+      "before": [],
+      "finished": "2026-12-06T01:01:03Z",
+      "checked": "static, input,number,textarea,combobox,date-picker,otp,text-field,caret-placeholder",
+      "commit": "eab9b186"
     }
   ],
   "greenCounts": {
