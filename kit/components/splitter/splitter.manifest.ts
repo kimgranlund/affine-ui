@@ -1,7 +1,19 @@
 import { defineComponent } from '../../manifest.ts';
 
 const panes = "<div data-part=\"start\">Navigation</div><div data-part=\"end\">Content</div>";
-const example = `<ui-splitter aria-label="Sidebar">${panes}</ui-splitter>`;
+const plain = `<ui-splitter aria-label="Sidebar">${panes}</ui-splitter>`;
+// The examples' panes: kit text in a stack, nothing focusable, so the handle stays the one Tab stop.
+const stack = (...lines: string[]) => `<ui-stack gap="field">${lines.join('')}</ui-stack>`;
+const text = (words: string, variant = "") => `<ui-text${variant ? ` variant="${variant}"` : ""}>${words}</ui-text>`;
+const projects = stack(text("Projects", "label"), text("Atlas"), text("Borealis"), text("Cirrus"));
+const project = stack(text("Atlas", "title"), text("Updated today: three reviews open, one build failing."));
+const code = `<pre style="margin:0;white-space:pre-wrap"><code>function total(items) {\n  let sum = 0;\n  for (const item of items)\n    sum += item.price;\n  return sum;\n}</code></pre>`;
+const output = stack(text("Console", "label"), text("build: 42 passed, 1 failed", "caption"), text("total.test.js: expected 30, got 29", "caption"));
+const editor = (style: string) => `<ui-splitter orientation="vertical" value="70" min="30" max="90" aria-label="Editor" style="${style}"><div data-part="start">${code}</div><div data-part="end">${output}</div></ui-splitter>`;
+const files = stack(text("Files", "label"), text("total.js"), text("total.test.js"), text("README.md"));
+const source = `<pre style="margin:0;white-space:pre-wrap"><code># Release notes\n\nThe splitter takes\na min and a max.</code></pre>`;
+const preview = stack(text("Release notes", "heading"), text("The splitter takes a min and a max."));
+const example = `<ui-splitter value="30" min="15" max="60" aria-label="Projects"><div data-part="start">${projects}</div><div data-part="end">${project}</div></ui-splitter>`;
 const handle = '[data-part="handle"]';
 const now = (value: string, changes = 1) => ({ attrs: { [handle]: { "aria-valuenow": value } }, changes });
 const sideways = "Left and Right Arrow move the handle of a horizontal splitter one step, mirrored right to left";
@@ -62,28 +74,29 @@ export default defineComponent({
     apgPattern: { name: "Window Splitter", url: "https://www.w3.org/WAI/ARIA/apg/patterns/windowsplitter/" },
     tabStops: 1,
     keymap: [
-      { says: sideways, start: "tab", keys: ["ArrowRight"], expect: { focus: handle, ...now("51") } },
-      { says: sideways, start: handle, keys: ["ArrowLeft", "ArrowLeft"], expect: now("48", 2) },
+      { says: sideways, markup: plain, start: "tab", keys: ["ArrowRight"], expect: { focus: handle, ...now("51") } },
+      { says: sideways, markup: plain, start: handle, keys: ["ArrowLeft", "ArrowLeft"], expect: now("48", 2) },
       { says: sideways, markup: `<ui-splitter dir="rtl" aria-label="Sidebar">${panes}</ui-splitter>`, start: handle, keys: ["ArrowLeft"], expect: now("51") },
       { says: sideways, markup: `<ui-splitter orientation="vertical" aria-label="List" style="height:12em">${panes}</ui-splitter>`, start: handle, keys: ["ArrowRight", "ArrowDown"], expect: now("51") },
       { says: upDown, markup: `<ui-splitter orientation="vertical" aria-label="List" style="height:12em">${panes}</ui-splitter>`, start: handle, keys: ["ArrowDown"], expect: now("51") },
       { says: upDown, markup: `<ui-splitter orientation="vertical" aria-label="List" style="height:12em">${panes}</ui-splitter>`, start: handle, keys: ["ArrowUp"], expect: now("49") },
-      { says: upDown, start: handle, keys: ["ArrowDown", "ArrowDown", "ArrowRight"], expect: { attrs: { [handle]: { "aria-valuenow": "51", "aria-orientation": "vertical" } }, changes: 1 } },
+      { says: upDown, markup: plain, start: handle, keys: ["ArrowDown", "ArrowDown", "ArrowRight"], expect: { attrs: { [handle]: { "aria-valuenow": "51", "aria-orientation": "vertical" } }, changes: 1 } },
       { says: ends, markup: `<ui-splitter min="20" max="70" aria-label="Sidebar">${panes}</ui-splitter>`, start: handle, keys: ["Home"], expect: now("20") },
       { says: ends, markup: `<ui-splitter min="20" max="70" aria-label="Sidebar">${panes}</ui-splitter>`, start: handle, keys: ["End"], expect: now("70") },
     ],
   },
   example,
   examples: [
-    { title: "A narrower start and limits", markup: `<ui-splitter value="30" min="15" max="60" aria-label="Sidebar">${panes}</ui-splitter>` },
-    { title: "Stacked, with a height", markup: `<ui-splitter orientation="vertical" aria-label="List" style="height:20em">${panes}</ui-splitter>` },
-    { title: "A coarser step", markup: `<ui-splitter step="5" aria-label="Source">${panes}</ui-splitter>` },
+    { title: "An editor over its console: stacked, with a height, the editor kept between 30 and 90", markup: editor("height:14em") },
+    { title: "Nested: a file list beside the editor and its console", markup: `<ui-splitter value="25" min="15" max="40" aria-label="Files" style="height:14em"><div data-part="start">${files}</div><div data-part="end">${editor("height:100%")}</div></ui-splitter>` },
+    { title: "A source beside its preview, in steps of 10 between a third and two thirds", markup: `<ui-splitter step="10" min="30" max="70" aria-label="Source"><div data-part="start">${source}</div><div data-part="end">${preview}</div></ui-splitter>` },
+    { title: "A sidebar that starts closed: value and min 0, its pane clipped, opened by a drag or Right Arrow", markup: `<ui-splitter value="0" min="0" max="40" step="5" aria-label="Projects"><div data-part="start" style="overflow:clip">${projects}</div><div data-part="end">${project}</div></ui-splitter>` },
   ],
   rules: [
     { id: "needs-name", text: "A splitter needs a name: give it aria-label or aria-labelledby naming its start pane; the handle is named by it." },
   ],
   counterExamples: [
-    { title: "A splitter with no name", markup: `<ui-splitter>${panes}</ui-splitter>`, breaks: "needs-name", fix: example },
+    { title: "A splitter with no name", markup: `<ui-splitter>${panes}</ui-splitter>`, breaks: "needs-name", fix: plain },
   ],
   behaviour: [
     "Its `static agent` names key `value`; the state `min`, `max`, `step` and `orientation`; the actions `setValue`, `increment` and `decrement`; and `commits: ['value']`, so an agent reports a drag once, at its change.",

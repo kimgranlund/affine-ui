@@ -1,5 +1,5 @@
 {
-  "next": 185,
+  "next": 187,
   "green": 79,
   "layers": [
     {
@@ -5716,6 +5716,49 @@
       "checked": "static, input,number,textarea,combobox,date-picker,otp,text-field,caret-placeholder",
       "commit": "eab9b186",
       "green": "green-79"
+    },
+    {
+      "id": "L-185",
+      "slug": "richer-examples-for-ui-splitter",
+      "title": "Richer examples for ui-splitter",
+      "files": [
+        "kit/components/splitter/splitter.manifest.ts"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-06T18:58:13Z",
+      "base": "8cac363e",
+      "started": "2026-12-06T18:58:36Z",
+      "before": [],
+      "finished": "2026-12-06T19:03:27Z",
+      "checked": "static, splitter,site",
+      "commit": "fcc3fcaa"
+    },
+    {
+      "id": "L-186",
+      "slug": "d111-a-text-control-s-inset-is-exactly-h",
+      "title": "D111: a text control's inset is exactly H / 4",
+      "files": [
+        "kit/components/input",
+        "kit/components/number",
+        "kit/components/textarea",
+        "kit/components/select",
+        "kit/components/combobox",
+        "kit/components/date-picker",
+        "kit/components/field",
+        "kit/components/text-field",
+        "kit/test",
+        "docs/model.md",
+        "site/news.mjs"
+      ],
+      "after": [],
+      "state": "active",
+      "asked": "2026-12-06T19:00:20Z",
+      "base": "e20dd8f8",
+      "started": "2026-12-06T19:00:22Z",
+      "before": [
+        "kit/components/splitter/splitter.manifest.ts"
+      ]
     }
   ],
   "greenCounts": {
