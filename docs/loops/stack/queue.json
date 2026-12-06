@@ -1,6 +1,6 @@
 {
-  "next": 190,
-  "green": 79,
+  "next": 191,
+  "green": 80,
   "layers": [
     {
       "id": "L-001",
@@ -5732,7 +5732,8 @@
       "before": [],
       "finished": "2026-12-06T19:03:27Z",
       "checked": "static, splitter,site",
-      "commit": "fcc3fcaa"
+      "commit": "fcc3fcaa",
+      "green": "green-80"
     },
     {
       "id": "L-186",
@@ -5761,7 +5762,8 @@
       ],
       "finished": "2026-12-06T19:12:51Z",
       "checked": "static, input,number,textarea,select,combobox,date-picker,field,text-field,caret-placeholder",
-      "commit": "28afab70"
+      "commit": "28afab70",
+      "green": "green-80"
     },
     {
       "id": "L-187",
@@ -5799,7 +5801,8 @@
       ],
       "finished": "2026-12-06T19:06:27Z",
       "checked": "static, splitter,site",
-      "commit": "7d176b0c"
+      "commit": "7d176b0c",
+      "green": "green-80"
     },
     {
       "id": "L-188",
@@ -5817,7 +5820,8 @@
       "before": [],
       "finished": "2026-12-06T19:19:53Z",
       "checked": "static, block-nav-menu",
-      "commit": "c562be84"
+      "commit": "c562be84",
+      "green": "green-80"
     },
     {
       "id": "L-189",
@@ -5835,13 +5839,41 @@
       "before": [],
       "finished": "2026-12-06T19:25:39Z",
       "checked": "static, geometry,block-jig",
-      "commit": "74478a89"
+      "commit": "74478a89",
+      "green": "green-80"
+    },
+    {
+      "id": "L-190",
+      "slug": "d112-text-sits-two-margins-in-rows-one-m",
+      "title": "D112: text sits two margins in, rows one margin",
+      "files": [
+        "kit/components/input",
+        "kit/components/number",
+        "kit/components/textarea",
+        "kit/components/select",
+        "kit/components/combobox",
+        "kit/components/date-picker",
+        "kit/components/field",
+        "kit/components/option",
+        "kit/components/menu-item",
+        "kit/components/listbox",
+        "kit/components/menu",
+        "kit/blocks/jig/jig.js",
+        "kit/test",
+        "docs/model.md"
+      ],
+      "after": [],
+      "state": "active",
+      "asked": "2026-12-06T19:27:30Z",
+      "base": "12b71bf1",
+      "started": "2026-12-06T19:27:30Z",
+      "before": []
     }
   ],
   "greenCounts": {
-    "total": 8368,
-    "chromium": 2635,
-    "firefox": 2634,
-    "webkit": 2633
+    "total": 8374,
+    "chromium": 2637,
+    "firefox": 2636,
+    "webkit": 2635
   }
 }
