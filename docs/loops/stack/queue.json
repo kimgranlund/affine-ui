@@ -1,5 +1,5 @@
 {
-  "next": 188,
+  "next": 189,
   "green": 79,
   "layers": [
     {
@@ -5800,6 +5800,24 @@
       "finished": "2026-12-06T19:06:27Z",
       "checked": "static, splitter,site",
       "commit": "7d176b0c"
+    },
+    {
+      "id": "L-188",
+      "slug": "the-nav-menu-panel-s-links-nest-their-ra",
+      "title": "The nav menu panel's links nest their radius in the panel",
+      "files": [
+        "kit/blocks/nav-menu",
+        "kit/test/block-nav-menu.test.js"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-06T19:10:00Z",
+      "base": "b44fddeb",
+      "started": "2026-12-06T19:13:11Z",
+      "before": [],
+      "finished": "2026-12-06T19:19:53Z",
+      "checked": "static, block-nav-menu",
+      "commit": "c562be84"
     }
   ],
   "greenCounts": {

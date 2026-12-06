@@ -48,6 +48,19 @@ await test('block-nav-menu: geometry at 10, 14 and 22px: links are one control t
   }
 });
 
+await test('block-nav-menu: a link in a panel nests its corner in the panel\'s (radius less padding and border); a bar link keeps the control radius, at 10, 14 and 22px', async () => {
+  for (const F of [10, 14, 22]) {
+    const w = await mount(`<div class="scope" style="font-size:${F}px">${menu({ prod: { open: true } })}</div>`);
+    const nm = w.querySelector('#nm'), panel = nm.querySelector('#d-prod > [data-part="panel"]');
+    const px = (v) => parseFloat(v);
+    const ps = getComputedStyle(panel), cur = getComputedStyle(nm.querySelector('#a-prod-two'));
+    const want = Math.max(0, px(ps.borderTopLeftRadius) - px(ps.paddingTop) - px(ps.borderTopWidth));
+    near(px(cur.borderTopLeftRadius), want, `${F}px: the panel link's corner is the panel's less padding and border`);
+    eq(want < px(ps.borderTopLeftRadius), true, `${F}px: the link's corner is tighter than the panel's`);
+    near(px(getComputedStyle(nm.querySelector('#home')).borderTopLeftRadius), token(w, '--control-radius'), `${F}px: a bar link keeps the control radius`);
+  }
+});
+
 await test('block-nav-menu: a closed panel is not drawn and its links are not Tab stops; Tab visits the links and the buttons', async () => {
   const f = await fixture();
   eq(stops(f), ['home', 's-prod', 's-co', 'last'], 'closed: the links and buttons of the bar only; the hidden item has none');
