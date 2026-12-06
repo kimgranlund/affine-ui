@@ -56,7 +56,7 @@ A manifest is the contract. To choose between elements, read `kit/choices.ts` (a
 - **Manifest, class and stylesheet change together.** `check` compares them: props, defaults, tokens, tag.
 - **One meaning per word** (`docs/vocabulary.json`, D80): "level" is a container level, "tier" a space tier, and "layer" always takes its compound (token, kit, cascade, top, shadow, stack). `check` holds what it can find.
 - **Add to the registry** when you add a component, a pattern, a block, a shell or a token group.
-- **Do not round.** A fractional pixel means a constant is wrong, not that a `round()` is missing. A fallback is an exact ratio, never truncated digits. Three named exceptions: popup widths take whole steps of a token (D75), a shadow, paint that moves no box, may be fractional (D82), and a text control's inset is exactly H / 4 (D111). See `docs/model.md`.
+- **Do not round.** A fractional pixel means a constant is wrong, not that a `round()` is missing. A fallback is an exact ratio, never truncated digits. Two named exceptions: popup widths take whole steps of a token (D75), and a shadow, paint that moves no box, may be fractional (D82). See `docs/model.md`.
 - Plain ES modules with JSDoc types. No TypeScript outside the manifests, no build step for the kit itself.
 - **Record a decision of the user's by committing it.** A change that only records it in `docs/` may be committed without asking: add files by path and say so in the report.
 
