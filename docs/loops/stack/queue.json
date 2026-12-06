@@ -1,5 +1,5 @@
 {
-  "next": 187,
+  "next": 188,
   "green": 79,
   "layers": [
     {
@@ -5759,6 +5759,44 @@
       "before": [
         "kit/components/splitter/splitter.manifest.ts"
       ]
+    },
+    {
+      "id": "L-187",
+      "slug": "the-splitter-source-example-s-caption-na",
+      "title": "The splitter source example's caption names its limits",
+      "files": [
+        "kit/components/splitter/splitter.manifest.ts"
+      ],
+      "after": [
+        "L-185"
+      ],
+      "state": "done",
+      "asked": "2026-12-06T19:04:40Z",
+      "base": "63a0cc26",
+      "started": "2026-12-06T19:04:40Z",
+      "before": [
+        "docs/model.md",
+        "kit/components/combobox/combobox.css",
+        "kit/components/combobox/combobox.manifest.ts",
+        "kit/components/date-picker/date-picker.css",
+        "kit/components/date-picker/date-picker.manifest.ts",
+        "kit/components/field/field.css",
+        "kit/components/field/field.manifest.ts",
+        "kit/components/input/input.css",
+        "kit/components/input/input.manifest.ts",
+        "kit/components/number/number.css",
+        "kit/components/number/number.manifest.ts",
+        "kit/components/select/select.css",
+        "kit/components/select/select.manifest.ts",
+        "kit/components/textarea/textarea.css",
+        "kit/components/textarea/textarea.manifest.ts",
+        "kit/test/field.test.js",
+        "kit/test/input.test.js",
+        "kit/test/select.test.js"
+      ],
+      "finished": "2026-12-06T19:06:27Z",
+      "checked": "static, splitter,site",
+      "commit": "7d176b0c"
     }
   ],
   "greenCounts": {

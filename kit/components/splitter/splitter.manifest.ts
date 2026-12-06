@@ -89,7 +89,7 @@ export default defineComponent({
   examples: [
     { title: "An editor over its console: stacked, with a height, the editor kept between 30 and 90", markup: editor("height:14em") },
     { title: "Nested: a file list beside the editor and its console", markup: `<ui-splitter value="25" min="15" max="40" aria-label="Files" style="height:14em"><div data-part="start">${files}</div><div data-part="end">${editor("height:100%")}</div></ui-splitter>` },
-    { title: "A source beside its preview, in steps of 10 between a third and two thirds", markup: `<ui-splitter step="10" min="30" max="70" aria-label="Source"><div data-part="start">${source}</div><div data-part="end">${preview}</div></ui-splitter>` },
+    { title: "A source beside its preview, in steps of 10 between 30 and 70", markup: `<ui-splitter step="10" min="30" max="70" aria-label="Source"><div data-part="start">${source}</div><div data-part="end">${preview}</div></ui-splitter>` },
     { title: "A sidebar that starts closed: value and min 0, its pane clipped, opened by a drag or Right Arrow", markup: `<ui-splitter value="0" min="0" max="40" step="5" aria-label="Projects"><div data-part="start" style="overflow:clip">${projects}</div><div data-part="end">${project}</div></ui-splitter>` },
   ],
   rules: [
