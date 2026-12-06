@@ -39,11 +39,13 @@ A form control (button md and sm, input, number, select, combo box, date picker;
 |---|---|---|---|
 | an affix (icon, chevron, mark, icon button) | H − B, a square inside the border, the affix filling it, glyph exactly on H / 2 (L-100) | `--<id>-cell-width` = H − 2B | 13, 29, 61 |
 | text wider than a square (a unit, a kbd, a text affix, a nested text button) | max(H − B, content + 2M) | content and M on each side, M − B at the edge | at least 13, 29, 61 |
-| nothing | H / 2, on every corner | `--<id>-end-width` = H / 2 − B | 7, 15, 31 |
+| nothing (a button, an option or a menu item) | H / 2, on every corner | `--<id>-end-width` = H / 2 − B | 7, 15, 31 |
+| nothing (input, number, textarea, select, combo box, date picker) | H / 4, on every corner (D111) | `--<id>-end-width` = H / 4 − B | 3.5, 7.5, 15.5 |
 
+- **A text control (D111, the user, 2026-12-06: "Exactly H / 4"):** the empty end is H / 4 (F − 6.5), a half pixel at every whole size, the third named exception to "Do not round" beside popup widths (D75) and shadows (D82). A field's label and help take the same H / 4, so they stay on the text's line. A button, an option and a menu item keep H / 2.
 - **The label** starts at H / 2 or at H − B and has no padding: today's 2M = 2F − 18 becomes H / 2 = 2F − 13, 5px further in at every size, on a pill, a rounded box and a square alike (the user, 2026-11-28: "square would still use 1/2 height as margin").
 - **The border:** a cell sits inside it (the user's pick), so the label beside it is at H − B and the glyph is exactly on H / 2 (15 at 14px; L-100). One icon alone sits inline, H − 2B wide, its glyph exactly on H / 2; the label is in inline flow, so bare text and inline elements share one line (L-093).
-- **Rows** have no border: an empty end is H / 2 ("1/2 height margin"), a cell H. With the list's border and inset (M) a row's text sits M + H / 2 from the list's edge, one margin past the box's text.
+- **Rows** have no border: an empty end is H / 2 ("1/2 height margin"), a cell H. With the list's border and inset (M) a row's text sits M + H / 2 from the list's edge, one margin past the box's text in a button, and H / 4 past it in a text control since D111.
 - **Shape and height:** a cell is H square whatever the corner (pill, square, a `corner-shape` a page sets), since no end reads the radius; a taller control (`--<id>-height` over H at the same text size) widens its cells and its empty ends to its height while the glyph keeps its icon size.
 - **Tracking:** `--button-letter-spacing` sets the label's letter-spacing and the same text-indent, so the space after the last letter is balanced and the letters stay centred; one icon alone has no label, so its indent is 0 and it is the same square under any tracking (L-146).
 - **What a theme sets (D94):** the end widths are shares of the control's height, `--end-cell-share` (1 by default: a cell is H less two borders) and `--end-empty-share` (0.5: an empty end is H / 2 less the border); `--label-case` (none or uppercase) and `--label-tracking` (0em) are the button's label, read at any text size, tracking in em. A button's own `--button-*` property wins over each.

@@ -1,7 +1,7 @@
 /* <ui-field>: a label, a control and its help, one field gap apart.
    Source of this component's look. Contract: field.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
 
-/* The label and the help start half a control height in, where a text control's text starts after its empty end (D86), so they line up
+/* The label and the help start a quarter of a control height in (D111), where a text control's text starts after its empty end (D86), so they line up
    with it; the fallback is over 14, their own size.
    A field's layout is its own attribute, or with none the layout of the ui-field-group around it.
    Inline: every label takes one column, four control heights wide (--field-label-column, set on the field or any ancestor, overrides it), so
@@ -11,7 +11,7 @@
   /* tokens */
   ui-field {
     --_field-stack-gap: var(--field-stack-gap, var(--field-gap, 0.4375em));
-    --_field-label-padding-inline: var(--field-label-padding-inline, calc(var(--control-height, calc(38em / 14)) / 2));
+    --_field-label-padding-inline: var(--field-label-padding-inline, calc(var(--control-height, calc(38em / 14)) / 4));
     --_field-label-font-size: var(--field-label-font-size, var(--text-label, 0.875em));
     --_field-label-line-height: var(--field-label-line-height, var(--line-label, calc(22em / 14)));
     --_field-help-fg: var(--field-help-fg, var(--color-muted, dimgray));

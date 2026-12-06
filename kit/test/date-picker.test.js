@@ -15,16 +15,16 @@ const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`
 /** Every beforechange, input and change that reaches the document from the element or inside it (bubbling, so a calendar's, stopped at the calendar, is not heard): [type, target is the picker]. */
 const heard = (el, log = []) => { for (const t of ['beforechange', 'input', 'change']) document.addEventListener(t, (e) => { if (el.contains(e.target)) log.push([t, e.target === el]); }, { signal: AbortSignal.timeout(20000) }); return log; };
 
-await test('ui-date-picker: geometry at 10, 14 and 22px: the box is H tall with its text half the height in (D85); the calendar opens M below it at its start edge, the days M in, 8H + 2M tall', async () => {
+await test('ui-date-picker: geometry at 10, 14 and 22px: the box is H tall with its text a quarter of the height in (D85); the calendar opens M below it at its start edge, the days M in, 8H + 2M tall', async () => {
   for (const F of [10, 14, 22]) {
     // From the formula (CLAUDE.md): S = 2F − 8, H = 4F − 26, M = (H − S) / 2; nothing is read from the element to make the expectation.
-    const H = 4 * F - 26, M = (H - (2 * F - 8)) / 2, E = H / 2; // E: an empty end, half the height (D85; the user, 2026-11-28)
+    const H = 4 * F - 26, M = (H - (2 * F - 8)) / 2, E = H / 4; // E: an empty end, a quarter of the height (D111)
     const root = await mount(`<div class="scope" style="font-size:${F}px; width: 30em" lang="en">${picker(' value="2026-11-18" style="width: 20em"')}</div>`);
     const el = root.firstElementChild, part = textOf(el), cal = calOf(el);
     eq(isOpen(el), false, `${F}px: closed at first`);
     const b = el.getBoundingClientRect();
     near(b.height, H, `${F}px: the box is H`);
-    near(part.getBoundingClientRect().left + parseFloat(getComputedStyle(part).paddingLeft) - b.left, E, `${F}px: the text starts half the height from the outer edge`);
+    near(part.getBoundingClientRect().left + parseFloat(getComputedStyle(part).paddingLeft) - b.left, E, `${F}px: the text starts a quarter of the height from the outer edge`);
     near(b.right - part.getBoundingClientRect().right, E, `${F}px: and ends at it`);
     el.focus();
     await keys('ArrowDown');
@@ -473,13 +473,13 @@ await test('ui-date-picker: mode time on the 24-hour clock (lang en-GB): Up and 
   eq(el.value, '10:28', 'readonly steps nothing');
 });
 
-await test('ui-date-picker: mode time: geometry at 10, 14 and 22px is the date box\'s: H tall, the text half the height in', async () => {
+await test('ui-date-picker: mode time: geometry at 10, 14 and 22px is the date box\'s: H tall, the text a quarter of the height in', async () => {
   for (const F of [10, 14, 22]) {
-    const H = 4 * F - 26, M = (H - (2 * F - 8)) / 2, E = H / 2;
+    const H = 4 * F - 26, M = (H - (2 * F - 8)) / 2, E = H / 4;
     const root = await mount(`<div class="scope" style="font-size:${F}px; width: 30em" lang="en">${picker(' mode="time" value="09:30" style="width: 20em"')}</div>`);
     const el = root.firstElementChild, part = textOf(el), b = el.getBoundingClientRect();
     near(b.height, H, `${F}px: H`);
-    near(part.getBoundingClientRect().left + parseFloat(getComputedStyle(part).paddingLeft) - b.left, E, `${F}px: text half the height in`);
+    near(part.getBoundingClientRect().left + parseFloat(getComputedStyle(part).paddingLeft) - b.left, E, `${F}px: text a quarter of the height in`);
   }
 });
 

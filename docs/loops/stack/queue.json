@@ -5752,13 +5752,16 @@
         "site/news.mjs"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-06T19:00:20Z",
       "base": "e20dd8f8",
       "started": "2026-12-06T19:00:22Z",
       "before": [
         "kit/components/splitter/splitter.manifest.ts"
-      ]
+      ],
+      "finished": "2026-12-06T19:12:51Z",
+      "checked": "static, input,number,textarea,select,combobox,date-picker,field,text-field,caret-placeholder",
+      "commit": "28afab70"
     },
     {
       "id": "L-187",

@@ -4,14 +4,14 @@
    (../../core/popup.js states what it must carry): under the box at its start edge, at least as wide, above it when it does not fit below.
    Its padding is one margin inside the border (the inset and the border), so a row, half its height in, has its text M + H / 2 from the
    list's edge, one margin past the box's text. The ends are cells (D85, docs/model.md "End cells"): the chevron part, created after the text, fills an
-   end cell H square from the outer edge (its press area), and so does a leading icon, each inside the border; a start with nothing is half the height. The box has
+   end cell H square from the outer edge (its press area), and so does a leading icon, each inside the border; a start with nothing is a quarter of the height (D111). The box has
    no padding of its own; the element marks which ends hold an affix (:state(affix-start), :state(affix-end), ../text-field/text-field.js). */
 @layer kit {
   /* tokens */
   ui-combobox {
     --_combobox-height: var(--combobox-height, var(--control-height, 2.375em));
     --_combobox-cell-width: var(--combobox-cell-width, calc(var(--_combobox-height) - 2 * var(--_combobox-border-width)));
-    --_combobox-end-width: var(--combobox-end-width, calc(var(--_combobox-height) / 2 - var(--_combobox-border-width)));
+    --_combobox-end-width: var(--combobox-end-width, calc(var(--_combobox-height) / 4 - var(--_combobox-border-width)));
     --_combobox-border-width: var(--combobox-border-width, var(--border, 1px));
     --_combobox-border-color: var(--combobox-border-color, var(--relief-flush-edge, var(--color-edge, lightgray)));
     --_combobox-hover-border-color: var(--combobox-hover-border-color, var(--color-edge-hover, darkgray));
@@ -59,7 +59,7 @@
     box-sizing: border-box; display: flex; align-items: center; min-width: 0; height: var(--_combobox-height); padding-inline: 0;
     border: var(--_combobox-border-width) solid var(--_combobox-border-color); border-radius: var(--_combobox-radius); corner-shape: var(--_combobox-corner-shape); background: var(--_combobox-bg); color: var(--_combobox-fg); cursor: text; box-shadow: var(--_combobox-shadow); }
   ui-combobox[hidden], ui-combobox > [hidden] { display: none !important; }
-  /* An end that holds nothing: half the height. */
+  /* An end that holds nothing: a quarter of the height (D111). */
   ui-combobox:not([multiple], :state(affix-start))::before, ui-combobox:not([multiple], :state(affix-end))::after { content: ""; flex: none; width: var(--_combobox-end-width); }
   /* The chevron: the end cell, H square from the outer edge, filled as its press area, its glyph centred in it. */
   ui-combobox > [data-part="chevron"] { box-sizing: border-box; flex: none; align-self: stretch; display: grid; place-items: center; width: var(--_combobox-cell-width);
@@ -85,9 +85,9 @@
      one inset inside the border, so a box of one line is H (S + 2M) and each more line adds S and the row gap. The chips part draws no box
      of its own: its chips are the box's flex items, each one chip gap before the next item, and the text keeps a least width before it wraps.
      A wrapped line cannot start in a cell, so the icon and the chevron are slot boxes, not cells. The chevron is out of the wrapping flow
-     (L-095): placed on the first line half the height from the end edge, by the box's own :dir(), while the box's end padding keeps its column
-     clear on every line, so the chips and the text wrap before it and it never takes a line of its own. Every line starts half the height from
-     the start edge and ends there too, or half the height and a slot from it while the chevron is drawn (:state(affix-end)). The icon stays
+     (L-095): placed on the first line a quarter of the height from the end edge, by the box's own :dir(), while the box's end padding keeps its column
+     clear on every line, so the chips and the text wrap before it and it never takes a line of its own. Every line starts a quarter of the height from
+     the start edge and ends there too, or a quarter of the height and a slot from it while the chevron is drawn (:state(affix-end)). The icon stays
      in the flow, first, one chip gap before what follows. */
   ui-combobox[multiple] { position: relative; height: auto; min-height: var(--_combobox-height); flex-wrap: wrap; row-gap: var(--_combobox-multiple-row-gap); padding-block: var(--_combobox-multiple-padding-block);
     padding-inline: var(--_combobox-end-width); }

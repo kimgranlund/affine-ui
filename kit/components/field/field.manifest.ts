@@ -43,7 +43,7 @@ export default defineComponent({
   colors: ["--color-critical", "--color-muted"],
   properties: [
     { name: "--field-stack-gap", default: "var(--field-gap, 0.4375em)", note: "The space between label, control and help." },
-    { name: "--field-label-padding-inline", default: "calc(var(--control-height, calc(38em / 14)) / 2)", note: "On the label and the help, whose own size is the label size: half a control height, where a text control's text starts after its empty end (D86), so the label and the help line up with it. Inline, the label keeps it only before the control." },
+    { name: "--field-label-padding-inline", default: "calc(var(--control-height, calc(38em / 14)) / 4)", note: "On the label and the help, whose own size is the label size: a quarter of a control height (D111), where a text control's text starts after its empty end (D86), so the label and the help line up with it. Inline, the label keeps it only before the control." },
     { name: "--field-label-font-size", default: "var(--text-label, 0.875em)" },
     { name: "--field-label-line-height", default: "var(--line-label, calc(22em / 14))" },
     { name: "--field-help-fg", default: "var(--color-muted, dimgray)", note: "The help text. While invalid it takes --field-invalid-help-fg." },

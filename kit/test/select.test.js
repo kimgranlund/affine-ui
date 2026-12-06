@@ -151,7 +151,7 @@ await test('ui-select: the list opens under the box one margin away, with contro
   eq([r2(l.left - box.left), r2(l.width), r2(l.height)], [0, r2(box.width), 100], 'as wide as the box and aligned to it; three rows and the paddings and borders: 90 + 8 + 2');
   eq([rect(o0).height, rect(o1).height, rect(o2).height, r2(rect(o0).top - l.top), r2(rect(o0).left - l.left), r2(l.right - rect(o0).right)], [30, 30, 30, 5, 5, 5], 'rows are a control tall inside the border and one margin of padding');
   eq([cs.borderTopWidth, cs.borderTopStyle, cs.borderTopColor === color('var(--color-edge)'), cs.boxShadow, cs.borderTopLeftRadius, getComputedStyle(o0).borderTopLeftRadius], ['1px', 'solid', true, 'none', '8px', '3px'], 'a border, no shadow, the control\'s corner, rows at the nested radius');
-  eq(r2(textLeft(o0) - textLeft(s.querySelector('[data-part="value"]'))), 5, 'option text sits one margin (the list\'s border and inset) past the box\'s text: both are half a control height into their own box (D85)');
+  eq(r2(textLeft(o0) - textLeft(s.querySelector('[data-part="value"]'))), 12.5, 'option text sits M + H / 2 from the list\'s edge and the box\'s text H / 4 (D111) from the box\'s: 12.5 apart at 14px, no longer one margin');
   eq([s.getAttribute('aria-activedescendant') === o0.id, o0.matches(':state(active)'), o0.matches(':state(selected)')], [true, true, true], 'the list opens with the chosen option active, and named by aria-activedescendant');
   await drive([{ move: mid(o2) }]);
   await settled();
@@ -1237,7 +1237,7 @@ await test('geometry: ui-select at 14px and 22px: a control\'s box, its ends cel
   const q = (sel) => stage.querySelector(sel);
   const n = q('#n'), s = q('#s'), w = q('#w'), big = q('#big');
   eq([rect(s).height, px(s, 'borderTopLeftRadius') === px(n, 'borderTopLeftRadius'), px(s, 'borderTopLeftRadius')], [30, true, 8], '14px: a control tall, with a control\'s corner');
-  eq([startOf(s), endOf(s), px(val(s), 'paddingLeft'), px(val(s), 'paddingRight')], [15, 29, 0, 0], 'text half the height from the start, no padding; it stops at H − B, the chevron\'s cell and the border, from the end');
+  eq([startOf(s), endOf(s), px(val(s), 'paddingLeft'), px(val(s), 'paddingRight')], [7.5, 29, 0, 0], 'text a quarter of the height (D111) from the start, no padding; it stops at H − B, the chevron\'s cell and the border, from the end');
   const chevron = s.querySelector('[data-part="chevron"]');
   const glyphFromEnd = (box, el) => r2(rect(box).right - (rect(el.querySelector('svg')).left + rect(el.querySelector('svg')).width / 2));
   eq([rect(chevron).width, fromEnd(s, chevron), rect(chevron.querySelector('svg')).width, glyphFromEnd(s, chevron), getComputedStyle(chevron).pointerEvents], [28, 1, 14, 15, 'none'], 'the chevron: a square cell H − 2B inside the border, an sm glyph (F, L-117) centred in it, on H / 2');
@@ -1246,7 +1246,7 @@ await test('geometry: ui-select at 14px and 22px: a control\'s box, its ends cel
   const a = q('#a ui-select'), b = q('#b ui-input');
   eq([rect(a).left === rect(b).left, rect(a).width === rect(b).width, rect(a).height === rect(b).height], [true, true, true], 'in an inline group a select and an input line up');
   const bigChevron = big.querySelector('[data-part="chevron"]');
-  eq([rect(big).height, startOf(big), rect(bigChevron).width, fromEnd(big, bigChevron), rect(bigChevron.querySelector('svg')).width, glyphFromEnd(big, bigChevron)], [62, 31, 60, 1, 22, 31], '22px: text at H / 2 = 31, the chevron a 60 cell (H − 2B), its glyph on 31 = H / 2');
+  eq([rect(big).height, startOf(big), rect(bigChevron).width, fromEnd(big, bigChevron), rect(bigChevron.querySelector('svg')).width, glyphFromEnd(big, bigChevron)], [62, 15.5, 60, 1, 22, 31], '22px: text at H / 4 = 15.5 (D111), the chevron a 60 cell (H − 2B), its glyph on 31 = H / 2');
   // A trusted press on the chevron, then on the icon, then on the text opens the list; a press on the open box closes it.
   const list = listOf(s), wlist = listOf(w);
   s.scrollIntoView(); await settled();

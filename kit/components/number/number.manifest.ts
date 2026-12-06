@@ -48,8 +48,8 @@ export default defineComponent({
     { name: "invalid", means: "The value is required and empty, too short or too long, not a number, or outside min and max; or a script set a custom message.", reach: "set by the element from its value, or by a script's setCustomValidity()" },
     { name: "user-invalid", means: "Invalid and the person has been told (after a commit that followed an edit, a failed submit, or a script's checkValidity()): its border takes the critical colour.", reach: "set by the element, not by the page" },
     { name: "empty", means: "The value is empty: the placeholder shows.", reach: "set by the element from its value, not by the page" },
-    { name: "affix-start", means: "The unit is shown or an icon is written: the start is a cell, not half the height (D85).", reach: "the unit attribute, or a ui-icon written inside" },
-    { name: "affix-end", means: "An element is drawn after the text part: never, as the manifest writes it; the end is always half the height.", reach: "an element written after a <span data-part=\"text\">, which the children do not accept" },
+    { name: "affix-start", means: "The unit is shown or an icon is written: the start is a cell, not a quarter of the height (D85).", reach: "the unit attribute, or a ui-icon written inside" },
+    { name: "affix-end", means: "An element is drawn after the text part: never, as the manifest writes it; the end is always a quarter of the height.", reach: "an element written after a <span data-part=\"text\">, which the children do not accept" },
   ],
   provides: [],
   consumes: [],
@@ -58,7 +58,7 @@ export default defineComponent({
   properties: [
     { name: "--number-height", default: "var(--control-height, 2.375em)" },
     { name: "--number-cell-width", default: "calc(var(--_number-height) - 2 * var(--_number-border-width))", note: "An end cell, H less two borders, a square inside the border (L-100, the user's pick of 2026-11-30): the icon's box. The text beside it starts at H − B; the glyph sits exactly on H / 2 (D85, D89)." },
-    { name: "--number-end-width", default: "calc(var(--_number-height) / 2 - var(--_number-border-width))", note: "An end that holds nothing: half the height less the border, on every corner (pill, rounded or square), so the number ends (and, with no unit or icon, starts) H / 2 from the outer edge (D85; the user, 2026-11-28: \"square would still use 1/2 height as margin\")." },
+    { name: "--number-end-width", default: "calc(var(--_number-height) / 4 - var(--_number-border-width))", note: "An end that holds nothing: a quarter of the height less the border, on every corner (pill, rounded or square), so the number ends (and, with no unit or icon, starts) H / 4 from the outer edge (D111, which replaced the H / 2 of D85; the user, 2026-11-28: \"square would still use 1/2 height as margin\")." },
     { name: "--number-unit-min-width", default: "calc(var(--control-height, calc(38em / 14)) - 2 * var(--border, 1px))", note: "The unit's least width, the start cell (H − 2B, a square inside the border), so a short unit is centred in it. Over 14, the unit's own size; it reads the token, not --number-height." },
     { name: "--number-unit-padding-inline", default: "var(--margin, 0.5em)", note: "The space on each side of the unit (one border less at the outer edge): its cell is the unit and this on each side, at least a square. Over 14, the unit's own size." },
     { name: "--number-border-width", default: "var(--border, 1px)" },
@@ -92,7 +92,7 @@ export default defineComponent({
     { title: "A number with no name", markup: "<ui-number name=\"width\" unit=\"px\"></ui-number>", breaks: "needs-name", fix: "<ui-number name=\"width\" unit=\"px\" aria-label=\"Width (px)\"></ui-number>" },
   ],
   behaviour: [
-    "Its ends are cells (D85): the box has no padding. The icon is an H-square cell from the outer edge, inside the border; the unit is its text and one margin each side, at least a square; an end with nothing (always the end) is half the height, so the number ends H / 2 from the edge (15px at 14px text; it was 10).",
+    "Its ends are cells (D85): the box has no padding. The icon is an H-square cell from the outer edge, inside the border; the unit is its text and one margin each side, at least a square; an end with nothing (always the end) is a quarter of the height (D111), so the number ends H / 4 from the edge (7.5px at 14px text; it was 15).",
     "In a ui-join its corners follow --radius-start and --radius-end and it grows to fill the row, as ui-input does.",
     "The element is the form control and has no role of its own; the text part is the spinbutton. aria-label, aria-labelledby, aria-describedby, inputmode, enterkeyhint, autocapitalize, autocorrect and spellcheck written on the element are copied to the part.",
     "A value that is only white space is empty (required fails) and is submitted trimmed; what the user is typing is not rewritten. Something that is not a number is badInput (\"Please enter a number.\"); one outside min and max is rangeUnderflow or rangeOverflow. The form will not submit it.",

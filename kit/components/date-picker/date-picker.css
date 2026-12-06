@@ -4,12 +4,12 @@
    (../../core/popup.js states what it must carry): under the box at its start edge, above it when it does not fit below. Its padding is one
    margin inside the border, so a day's edge sits one margin in from the popup's edge.
    The ends (D85, docs/model.md "End cells"): the box holds no affix, so both ends hold nothing: an empty box each, half the height less the
-   border; the text part has no padding, so it starts and ends at H / 2 from the outer edges. */
+   border; the text part has no padding, so it starts and ends at H / 4 from the outer edges (D111). */
 @layer kit {
   /* tokens */
   ui-date-picker {
     --_date-picker-height: var(--date-picker-height, var(--control-height, 2.375em));
-    --_date-picker-end-width: var(--date-picker-end-width, calc(var(--_date-picker-height) / 2 - var(--_date-picker-border-width)));
+    --_date-picker-end-width: var(--date-picker-end-width, calc(var(--_date-picker-height) / 4 - var(--_date-picker-border-width)));
     --_date-picker-border-width: var(--date-picker-border-width, var(--border, 1px));
     --_date-picker-border-color: var(--date-picker-border-color, var(--relief-flush-edge, var(--color-edge, lightgray)));
     --_date-picker-hover-border-color: var(--date-picker-hover-border-color, var(--color-edge-hover, darkgray));
