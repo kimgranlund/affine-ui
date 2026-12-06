@@ -50,6 +50,7 @@ export class UIMenu extends UIElement {
   static role = 'menu';
   static props = {
     for: String,
+    flush: Boolean,
     side: { type: String, values: ['below', 'end'], default: 'below' },
   };
   /** What an agent sees and may do (AgentDescriptor, ../../core/element.js): `open` is state, not a change key, so there is no `key`. */

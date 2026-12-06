@@ -19,6 +19,7 @@
     --_menu-separator-color: var(--menu-separator-color, var(--color-line, gainsboro));
     --_menu-step: var(--menu-step, var(--popup-step, 2.375em));
     --_menu-cap: var(--menu-cap, var(--popup-cap, 28.5em));
+    --_menu-flush-end-width: var(--menu-flush-end-width, calc(var(--text-edge, 0.875em) - var(--_menu-border-width)));
     --_menu-shadow: var(--menu-shadow, var(--relief-floating-shadow, none));
     --_menu-filter: var(--menu-filter, var(--relief-floating-filter, none));
     --_menu-rim: var(--menu-rim, linear-gradient(to bottom right, var(--relief-floating-lit) calc(50% - var(--relief-floating-blend) * calc(var(--_menu-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_menu-radius))))), var(--relief-floating-shade) calc(50% + var(--relief-floating-blend) * calc(var(--_menu-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_menu-radius)))))) border-box border-area no-repeat,);
@@ -55,6 +56,15 @@
   @position-try --ui-menu-slide { top: auto; bottom: 0; }
   /* At a point: its left edge there, or under rtl its right edge (menu.js writes --popup-x as its left edge in both). */
   ui-menu:state(point) { inset: auto; left: var(--popup-x); top: var(--popup-y); margin: 0; }
+  /* Flush (D115): no padding, square rows from border to border whose empty end is 2M less the border; the menu's corner clips the first and last rows' grounds.
+     A submenu is offset by the border alone, so its first row is still level with its item; a separator has no margin. */
+  ui-menu[flush] { padding: 0; }
+  ui-menu[flush] > ui-menu-item, ui-menu[flush] > [role="group"] > ui-menu-item { border-radius: 0; }
+  ui-menu[flush] > :is(ui-menu-item, [role="group"] > ui-menu-item):not([type="checkbox"], [type="radio"], :state(icon-start)) { padding-inline-start: var(--_menu-flush-end-width); }
+  ui-menu[flush] > :is(ui-menu-item, [role="group"] > ui-menu-item):not(:state(submenu)) { padding-inline-end: var(--_menu-flush-end-width); }
+  ui-menu[flush]:state(end) { left: calc(anchor(right) + var(--_menu-border-width)); top: calc(anchor(top) - var(--_menu-border-width)); }
+  ui-menu[flush]:dir(rtl):state(end) { left: auto; right: calc(anchor(left) + var(--_menu-border-width)); }
+  ui-menu[flush] > hr { margin: 0; }
   ui-menu > hr { box-sizing: border-box; display: block; height: var(--_menu-border-width); margin: var(--_menu-padding) 0; border: 0; background: var(--_menu-separator-color); color: inherit; }
   ui-menu > [role="group"] { display: block; }
 }

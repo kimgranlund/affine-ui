@@ -77,7 +77,7 @@ const same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
 const NONE = Object.freeze(/** @type {string[]} */ ([]));
 
 export class UICombobox extends UITextElement {
-  static props = { embedded: { type: Boolean, attribute: false }, multiple: Boolean };
+  static props = { embedded: { type: Boolean, attribute: false }, multiple: Boolean, flush: Boolean };
   /** Its ends take affixes: the base marks :state(affix-start) and :state(affix-end) (../text-field/text-field.js, D85). */
   static ends = true;
   static parts = {

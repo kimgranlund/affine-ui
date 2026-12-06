@@ -5955,8 +5955,11 @@
         "kit/patterns/specimens"
       ],
       "after": [],
-      "state": "queued",
-      "asked": "2026-12-06T19:54:20Z"
+      "state": "active",
+      "asked": "2026-12-06T19:54:20Z",
+      "base": "b56db422",
+      "started": "2026-12-06T20:22:00Z",
+      "before": []
     },
     {
       "id": "L-195",
@@ -5973,8 +5976,15 @@
         "demo"
       ],
       "after": [],
-      "state": "queued",
-      "asked": "2026-12-06T19:54:20Z"
+      "state": "done",
+      "asked": "2026-12-06T19:54:20Z",
+      "base": "b56db422",
+      "started": "2026-12-06T20:22:07Z",
+      "before": [],
+      "finished": "2026-12-06T20:39:33Z",
+      "checked": "static, listbox,menu,select,combobox,option,menu-item,flush, WebKit owed",
+      "webkitOwed": true,
+      "commit": "8d30662a"
     }
   ],
   "greenCounts": {

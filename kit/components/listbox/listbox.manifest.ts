@@ -38,6 +38,7 @@ export default defineComponent({
     { name: "required", type: "boolean", default: false, note: "An empty value is valueMissing: in single mode nothing selected or the option whose value is '', in multiple mode nothing selected.", purpose: "state" },
     { name: "value", type: "string", default: "", attribute: false, note: "A property only: the first selected value in option order, or '' when none is selected. In multiple mode read `values`, the array of every selected value. Writing it selects the options with that value alone and fires no event.", purpose: "state" },
     { name: "defaultValue", type: "string", default: "", attribute: "value", note: "The value attribute: the one value selected until the first write, again at a form reset and whenever the attribute changes. Without it nothing is selected.", purpose: "config" },
+    { name: "flush", type: "boolean", default: false, note: "No padding (D115): the rows run from border to border, square, with an empty end of 2M less the border, so their text is still 2M from the outer edge as in the default list; the list's own corner clips the first and last rows' grounds, and the active option's ring is drawn inside its row, since the list's edge would cut it. Eight rows tall, border to border.", purpose: "config" },
     { name: "multiple", type: "boolean", default: false, note: "Many options may be selected: the keys move without selecting, Space and a click toggle, Shift extends, Ctrl+A selects all, and the change key is `values`.", purpose: "config" },
   ],
   children: [
@@ -58,7 +59,7 @@ export default defineComponent({
   ],
   provides: ["SelectContext"],
   consumes: [],
-  tokens: ["--border", "--control-height", "--control-radius", "--inset", "--relief-flush-ground", "--relief-flush-edge", "--relief-flush-shadow"],
+  tokens: ["--text-edge", "--border", "--control-height", "--control-radius", "--inset", "--relief-flush-ground", "--relief-flush-edge", "--relief-flush-shadow"],
   colors: ["--color-critical", "--color-edge", "--color-ink", "--color-mid", "--color-tint"],
   properties: [
     { name: "--listbox-border-width", default: "var(--border, 1px)" },
@@ -76,6 +77,9 @@ export default defineComponent({
     { name: "--listbox-active-ring-offset", default: "0px" },
     { name: "--listbox-user-invalid-border-color", default: "var(--color-critical, indianred)" },
     { name: "--listbox-disabled-opacity", default: "0.45", note: "While disabled." },
+    { name: "--listbox-flush-end-width", default: "calc(var(--text-edge, 0.875em) - var(--_listbox-border-width))", note: "A flush list's empty row end (D115): 2M less the border, so a row's text is 2M from the outer edge." },
+    { name: "--listbox-flush-max-height", default: "calc(8 * var(--control-height, 2.375em) + 2 * var(--_listbox-border-width))", note: "A flush list's cap: eight rows and the border, no padding." },
+    { name: "--listbox-flush-active-ring-color", default: "var(--color-ink, black)", note: "A flush list's active option takes an inset line of the ring room's width in this colour instead of the ring, which the list would clip at its sides (rows reach the border)." },
     { name: "--listbox-shadow", default: "var(--relief-flush-shadow, none)", note: "Its shadow: the flush relief's under a material (Physical and the glass materials draw one), none under Flat." },
   ],
   a11y: { role: "listbox (on the element, with a tab stop, aria-activedescendant, aria-multiselectable and aria-required)", name: "A ui-field around it, a label for its id, or aria-label on the element.", keys: KEYS,

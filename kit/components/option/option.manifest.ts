@@ -38,7 +38,7 @@ export default defineComponent({
   properties: [
     { name: "--option-height", default: "var(--control-height, 2.375em)" },
     { name: "--option-cell-width", default: "var(--_option-height)", note: "An end cell, H (a row has no border): a leading icon's box, its glyph centred, so the text starts at H; the least width of the end part (D85)." },
-    { name: "--option-end-width", default: "var(--margin, 0.4375em)", note: "An end that holds nothing: one margin (D112, which replaced the half height of D85), as the row's padding (a block row keeps its ellipsis)." },
+    { name: "--option-end-width", default: "var(--margin, 0.4375em)", note: "An end that holds nothing: one margin (D112, which replaced the half height of D85), as the row's padding (a block row keeps its ellipsis). A flush list (D115) sets its rows' ends itself, to 2M less its border." },
     { name: "--option-end-padding-inline", default: "var(--margin, 0.4375em)", note: "On each side of the end part's content: the end cell is its content and this on each side, at least H." },
     { name: "--option-end-gap", default: "calc(var(--margin, 0.4375em) / 2)", note: "Between the items of an end part (the key caps of a shortcut), which are centred on the row's middle." },
     { name: "--option-radius", default: "var(--row-radius, var(--nested-radius, 0.1875em))" },

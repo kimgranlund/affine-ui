@@ -38,6 +38,8 @@
     --_combobox-chevron-fg: var(--combobox-chevron-fg, var(--color-faint, darkgray));
     --_combobox-chevron-glyph-size: var(--combobox-chevron-glyph-size, var(--icon-sm, 1em));
     --_combobox-shadow: var(--combobox-shadow, var(--relief-flush-shadow, none));
+    --_combobox-list-flush-end-width: var(--combobox-list-flush-end-width, calc(var(--text-edge, 0.875em) - var(--_combobox-border-width)));
+    --_combobox-list-flush-max-height: var(--combobox-list-flush-max-height, calc(8 * var(--control-height, 2.375em) + 2 * var(--_combobox-border-width)));
     --_combobox-list-shadow: var(--combobox-list-shadow, var(--relief-floating-shadow, none));
     --_combobox-list-filter: var(--combobox-list-filter, var(--relief-floating-filter, none));
     --_combobox-list-rim: var(--combobox-list-rim, linear-gradient(to bottom right, var(--relief-floating-lit) calc(50% - var(--relief-floating-blend) * calc(var(--_combobox-list-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_combobox-list-radius))))), var(--relief-floating-shade) calc(50% + var(--relief-floating-blend) * calc(var(--_combobox-list-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_combobox-list-radius)))))) border-box border-area no-repeat,);
@@ -128,6 +130,13 @@
   ui-combobox:state(embedded) > [data-part="list"]:focus { outline: none; }
   ui-combobox:state(embedded):not(:state(open)) > [data-part="list"] { display: none; }
   ui-combobox:state(embedded) > [data-part="list"] { position: absolute; inset: 100% 0 auto; margin-top: var(--_combobox-list-offset); z-index: 1; }
+  /* Flush (D115): the list has no padding, its square rows run from border to border with an empty end of 2M less the border (so their text stays 2M from the
+     list's outer edge), and the list's own corner clips the first and last rows' grounds. The active row's ground is a fill, so no ring is cut. */
+  ui-combobox[flush] > [data-part="list"] { padding: 0; scroll-padding-block: 0; max-height: var(--_combobox-list-flush-max-height); }
+  ui-combobox[flush] > [data-part="list"] ui-option { border-radius: 0; }
+  ui-combobox[flush] > [data-part="list"] ui-option:not(:state(icon-start)) { padding-inline-start: var(--_combobox-list-flush-end-width); }
+  ui-combobox[flush] > [data-part="list"] ui-option:not(:state(end)) { padding-inline-end: var(--_combobox-list-flush-end-width); }
+  ui-combobox[flush] > [data-part="list"] ui-option > [data-part="end"] { padding-inline-end: var(--_combobox-list-flush-end-width); }
   /* Its fills, for what sits on it (D80): the dialog level's rung, over-2, and the rungs one up and one down. */
   ui-combobox > [data-part="list"] { --fill: var(--color-over-2); --fill-up: var(--color-over-2); --fill-down: var(--color-over-1); }
   /* Left to right by an area; right to left by one anchor() inset per axis, mirrored (popup.js: under rtl Firefox misplaces an area): from the box's

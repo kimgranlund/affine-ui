@@ -54,6 +54,7 @@ export class UIListbox extends UIFormElement {
     value: { type: String, attribute: false },
     defaultValue: { type: String, attribute: 'value' },
     multiple: Boolean,
+    flush: Boolean,
   };
   static resets = [];
   /** What an agent sees and may do (AgentDescriptor, ../../core/element.js). In multiple mode the change key is `values`, listed under state. */

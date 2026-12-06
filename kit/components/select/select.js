@@ -67,6 +67,7 @@ export class UISelect extends UIFormElement {
     value: { type: String, attribute: false },
     defaultValue: { type: String, attribute: 'value' },
     placeholder: String,
+    flush: Boolean,
   };
   static resets = [];
   /** What an agent sees and may do (AgentDescriptor, ../../core/element.js). setOpen and close change `open`, which is state, not a change key. */

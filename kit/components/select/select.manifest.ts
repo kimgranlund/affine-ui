@@ -24,6 +24,7 @@ export default defineComponent({
   status: "stable",
   props: [
     { name: "name", type: "string", default: "", note: "The key the value is submitted under.", purpose: "id" },
+    { name: "flush", type: "boolean", default: false, note: "The list has no padding (D115): its rows run from border to border, square, with an empty end of 2M less the border, so their text is still 2M from the list's outer edge; the list's own corner clips the first and last rows' grounds.", purpose: "config" },
     { name: "disabled", type: "boolean", default: false, note: "Also true when a fieldset above is disabled: read isDisabled.", purpose: "state" },
     { name: "required", type: "boolean", default: false, note: "An empty value is valueMissing.", purpose: "state" },
     { name: "value", type: "string", default: "", attribute: false, note: "A property only, never written to the DOM: the value of the one chosen option, or '' when none is chosen. Writing it fires no event. The moments at which the choice is made are in this manifest's behaviour, which the catalog leaves out.", purpose: "state" },
@@ -85,6 +86,8 @@ export default defineComponent({
     { name: "--select-focus-offset", default: "0px" },
     { name: "--select-disabled-opacity", default: "0.45", note: "While disabled." },
     { name: "--select-shadow", default: "var(--relief-flush-shadow, none)", note: "Its shadow: the flush relief's under a material (Physical and the glass materials draw one), none under Flat." },
+    { name: "--select-list-flush-end-width", default: "calc(var(--text-edge, 0.875em) - var(--_select-border-width))", note: "A flush list's empty row end (D115): 2M less the border." },
+    { name: "--select-list-flush-max-height", default: "calc(8 * var(--control-height, 2.375em) + 2 * var(--_select-border-width))", note: "A flush list's cap: eight rows and the border, no padding." },
     { name: "--select-list-shadow", default: "var(--relief-floating-shadow, none)", note: "Its shadow: the floating relief's under a material (Physical and the glass materials draw one), none under Flat." },
     { name: "--select-list-filter", default: "var(--relief-floating-filter, none)", note: "Its backdrop filter: the floating relief's under a glass material, none otherwise." },
     { name: "--select-list-rim", default: "linear-gradient(to bottom right, var(--relief-floating-lit) calc(50% - var(--relief-floating-blend) * calc(var(--_select-list-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_select-list-radius))))), var(--relief-floating-shade) calc(50% + var(--relief-floating-blend) * calc(var(--_select-list-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_select-list-radius)))))) border-box border-area no-repeat,", note: "The rim, a background layer with its comma, over the ground: its whole border painted as one layer under a lit material, lit along the top and left and shaded along the bottom and right (background-clip: border-area, D90); none under Flat and Outline. Where an engine has no border-area, the border's own two tones." },

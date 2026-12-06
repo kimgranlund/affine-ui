@@ -63,7 +63,7 @@ export default defineComponent({
   properties: [
     { name: "--menu-item-height", default: "var(--control-height, 2.375em)" },
     { name: "--menu-item-cell-width", default: "var(--_menu-item-height)", note: "An end cell, H (a row has no border): the mark's, a leading icon's (after the mark on a checkable item) and the chevron's, each glyph centred (D85)." },
-    { name: "--menu-item-end-width", default: "var(--margin, 0.4375em)", note: "An end that holds nothing: one margin (D112, which replaced the half height of D85), as the row's padding (a block row keeps its ellipsis)." },
+    { name: "--menu-item-end-width", default: "var(--margin, 0.4375em)", note: "An end that holds nothing: one margin (D112, which replaced the half height of D85), as the row's padding (a block row keeps its ellipsis). A flush menu (D115) sets its rows' ends itself, to 2M less its border." },
     { name: "--menu-item-radius", default: "var(--row-radius, var(--nested-radius, 0.1875em))" },
     { name: "--menu-item-fg", default: "var(--color-ink, black)" },
     { name: "--menu-item-active-bg", default: "var(--color-tint, paleturquoise)", note: "The focused row, and the row whose submenu is open." },

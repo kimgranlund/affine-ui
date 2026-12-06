@@ -37,6 +37,8 @@
     --_select-focus-offset: var(--select-focus-offset, 0px);
     --_select-disabled-opacity: var(--select-disabled-opacity, 0.45);
     --_select-shadow: var(--select-shadow, var(--relief-flush-shadow, none));
+    --_select-list-flush-end-width: var(--select-list-flush-end-width, calc(var(--text-edge, 0.875em) - var(--_select-border-width)));
+    --_select-list-flush-max-height: var(--select-list-flush-max-height, calc(8 * var(--control-height, 2.375em) + 2 * var(--_select-border-width)));
     --_select-list-shadow: var(--select-list-shadow, var(--relief-floating-shadow, none));
     --_select-list-filter: var(--select-list-filter, var(--relief-floating-filter, none));
     --_select-list-rim: var(--select-list-rim, linear-gradient(to bottom right, var(--relief-floating-lit) calc(50% - var(--relief-floating-blend) * calc(var(--_select-list-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_select-list-radius))))), var(--relief-floating-shade) calc(50% + var(--relief-floating-blend) * calc(var(--_select-list-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_select-list-radius)))))) border-box border-area no-repeat,);
@@ -74,6 +76,13 @@
     padding: var(--_select-list-padding); width: min(round(up, var(--popup-content, 0px), var(--_select-list-step)), var(--_select-list-cap)); min-width: var(--popup-width); max-width: 100vw; max-height: min(var(--_select-list-max-height), var(--popup-space));
     overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scroll-padding-block: var(--_select-list-padding); border: var(--_select-border-width) solid; border-color: var(--_select-list-border-color); border-radius: var(--_select-list-radius);
     background: var(--_select-list-rim,) var(--_select-list-bg); color: var(--_select-list-fg); cursor: default; box-shadow: var(--_select-list-shadow); backdrop-filter: var(--_select-list-filter); }
+  /* Flush (D115): the list has no padding, its square rows run from border to border with an empty end of 2M less the border (so their text stays 2M from the
+     list's outer edge), and the list's own corner clips the first and last rows' grounds. The rows' active ground is a fill, so no ring is cut. */
+  ui-select[flush] > [data-part="list"] { padding: 0; scroll-padding-block: 0; max-height: min(var(--_select-list-flush-max-height), var(--popup-space)); }
+  ui-select[flush] > [data-part="list"] ui-option { border-radius: 0; }
+  ui-select[flush] > [data-part="list"] ui-option:not(:state(icon-start)) { padding-inline-start: var(--_select-list-flush-end-width); }
+  ui-select[flush] > [data-part="list"] ui-option:not(:state(end)) { padding-inline-end: var(--_select-list-flush-end-width); }
+  ui-select[flush] > [data-part="list"] ui-option > [data-part="end"] { padding-inline-end: var(--_select-list-flush-end-width); }
   /* Its fills, for what sits on it (D80): the dialog level's rung, over-2, and the rungs one up and one down. */
   ui-select > [data-part="list"] { --fill: var(--color-over-2); --fill-up: var(--color-over-2); --fill-down: var(--color-over-1); }
 }

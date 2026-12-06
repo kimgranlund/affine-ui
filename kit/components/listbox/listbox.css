@@ -20,6 +20,9 @@
     --_listbox-active-ring-offset: var(--listbox-active-ring-offset, 0px);
     --_listbox-user-invalid-border-color: var(--listbox-user-invalid-border-color, var(--color-critical, indianred));
     --_listbox-disabled-opacity: var(--listbox-disabled-opacity, 0.45);
+    --_listbox-flush-end-width: var(--listbox-flush-end-width, calc(var(--text-edge, 0.875em) - var(--_listbox-border-width)));
+    --_listbox-flush-max-height: var(--listbox-flush-max-height, calc(8 * var(--control-height, 2.375em) + 2 * var(--_listbox-border-width)));
+    --_listbox-flush-active-ring-color: var(--listbox-flush-active-ring-color, var(--color-ink, black));
     --_listbox-shadow: var(--listbox-shadow, var(--relief-flush-shadow, none));
   }
   ui-listbox {
@@ -27,6 +30,14 @@
     overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scroll-padding-block: var(--_listbox-padding);
     border: var(--_listbox-border-width) solid var(--_listbox-border-color); border-radius: var(--_listbox-radius); --row-radius: max(0px, calc(var(--_listbox-radius) - var(--_listbox-padding) - var(--_listbox-border-width))); background: var(--_listbox-bg); color: var(--_listbox-fg);
     cursor: default; -webkit-user-select: none; user-select: none; box-shadow: var(--_listbox-shadow); }
+  /* Flush (D115): no padding, rows from border to border with an empty end of 2M less the border, so their text stays 2M from the outer edge; square rows, and the list's own
+     corner clips the first and last rows' grounds (its overflow is not visible). An outside ring would be cut at the list's sides, so the active row takes an inset line the ring's width. */
+  ui-listbox[flush] { padding: 0; scroll-padding-block: 0; max-height: var(--_listbox-flush-max-height); }
+  ui-listbox[flush] ui-option { border-radius: 0; }
+  ui-listbox[flush] ui-option:not(:state(icon-start)) { padding-inline-start: var(--_listbox-flush-end-width); }
+  ui-listbox[flush] ui-option:not(:state(end)) { padding-inline-end: var(--_listbox-flush-end-width); }
+  ui-listbox[flush] ui-option > [data-part="end"] { padding-inline-end: var(--_listbox-flush-end-width); }
+  ui-listbox[flush] ui-option:state(active) { outline: none; box-shadow: inset 0 0 0 var(--_listbox-ring-room) var(--_listbox-flush-active-ring-color); }
   ui-listbox[hidden] { display: none !important; }
   ui-listbox:focus-visible { outline: var(--_listbox-focus-ring); outline-offset: var(--_listbox-focus-offset); }
   /* An option's own active tint is the select's; here the active option is ringed and a selected one takes the ground. */

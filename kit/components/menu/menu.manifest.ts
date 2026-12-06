@@ -36,6 +36,7 @@ export default defineComponent({
   status: "experimental",
   props: [
     { name: "for", type: "string", default: "", note: "The id of its trigger, looked up in the menu's root node when the menu connects and whenever the attribute is set, even to the id it has: a trigger added or replaced by a script after that is not found (its keys and clicks open nothing) until the page sets `for` again. Leave it out for a submenu (its trigger is the item it sits in) and for a menu opened only by openAt().", purpose: "id" },
+    { name: "flush", type: "boolean", default: false, note: "No padding (D115): the rows run from border to border, square, with an empty end of 2M less the border, so their text is still 2M from the outer edge; the menu's own corner clips the first and last rows' grounds, and a separator has no margin. A submenu is offset by the border alone, its first row level with its item.", purpose: "config" },
     { name: "side", type: "enum", default: "below", values: ["below", "end"], note: "Where it opens from its trigger. Without the attribute, a menu inside a ui-menu-item takes end.", purpose: "config",
       valueNotes: { below: "Under the trigger one margin away, its start edges level; above it when it does not fit. A menu button's menu.", end: "At the end of the trigger, its first row level with it, against the outside of the parent menu's border; at the start side when it does not fit; with too little room below its trigger it slides up to end at the viewport's bottom. A submenu." } },
   ],
@@ -59,7 +60,7 @@ export default defineComponent({
   ],
   provides: [],
   consumes: [],
-  tokens: ["--control-height", "--border", "--control-radius", "--inset", "--margin", "--page-margin", "--popup-cap", "--popup-step", "--relief-floating-ground", "--relief-floating-edge", "--relief-floating-shadow", "--relief-floating-filter", "--relief-floating-lit", "--relief-floating-blend", "--relief-floating-shade"],
+  tokens: ["--text-edge", "--control-height", "--border", "--control-radius", "--inset", "--margin", "--page-margin", "--popup-cap", "--popup-step", "--relief-floating-ground", "--relief-floating-edge", "--relief-floating-shadow", "--relief-floating-filter", "--relief-floating-lit", "--relief-floating-blend", "--relief-floating-shade"],
   colors: ["--color-edge", "--color-ink", "--color-line", "--color-over-2", "--color-over-1"],
   properties: [
     { name: "--menu-offset", default: "var(--margin, 0.4375em)", note: "The space between the trigger and the menu, below." },
@@ -74,6 +75,7 @@ export default defineComponent({
     { name: "--menu-separator-color", default: "var(--color-line, gainsboro)" },
     { name: "--menu-step", default: "var(--popup-step, 2.375em)", note: "The menu is a whole number of these wide (its widest row rounded up to the next step), at least its trigger's width; a submenu or a menu at a point has no trigger to match (D59)." },
     { name: "--menu-cap", default: "var(--popup-cap, 28.5em)", note: "The widest step; an item longer than it is cut with an ellipsis (D67)." },
+    { name: "--menu-flush-end-width", default: "calc(var(--text-edge, 0.875em) - var(--_menu-border-width))", note: "A flush menu's empty row end (D115): 2M less the border." },
     { name: "--menu-shadow", default: "var(--relief-floating-shadow, none)", note: "Its shadow: the floating relief's under a material (Physical and the glass materials draw one), none under Flat." },
     { name: "--menu-filter", default: "var(--relief-floating-filter, none)", note: "Its backdrop filter: the floating relief's under a glass material, none otherwise." },
     { name: "--menu-rim", default: "linear-gradient(to bottom right, var(--relief-floating-lit) calc(50% - var(--relief-floating-blend) * calc(var(--_menu-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_menu-radius))))), var(--relief-floating-shade) calc(50% + var(--relief-floating-blend) * calc(var(--_menu-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_menu-radius)))))) border-box border-area no-repeat,", note: "The rim, a background layer with its comma, over the ground: its whole border painted as one layer under a lit material, lit along the top and left and shaded along the bottom and right (background-clip: border-area, D90); none under Flat and Outline. Where an engine has no border-area, the border's own two tones." },
