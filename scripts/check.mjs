@@ -11,7 +11,7 @@ import { tmpdir, cpus } from 'node:os';
 import { spawn, spawnSync } from 'node:child_process';
 import { join, posix } from 'node:path';
 import { isDeepStrictEqual, inspect } from 'node:util';
-import { at, read, root, tokenGroups, components, manifestFolders, sections, paletteFile, colorSource, colorSourcePath, colorDefaults, colorScales, cssFiles, jigBundle, esbuild, patterns, blocks, shells, privateComponents, elementsFrom, patternItemsFrom, registryLacksDefault } from './lib.mjs';
+import { at, read, root, tokenGroups, components, manifestFolders, sections, paletteFile, colorSource, colorSourcePath, strengthMeasure, colorDefaults, colorScales, cssFiles, jigBundle, esbuild, patterns, blocks, shells, privateComponents, elementsFrom, patternItemsFrom, registryLacksDefault } from './lib.mjs';
 import { serve, LIVE } from './serve.mjs';
 import { catalog, catalogFrom, catalogJson, catalogText, readsRadiusStart, cssReads, index, indexFrom, readItems } from './lib.mjs';
 import { PROTOTYPES } from './lib.mjs'; // the prototypes folder's one name (D60)
@@ -505,6 +505,26 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.color.srg
   const taxLines = taxonomyProblems(groups, schema), oldNames = new Set((colorGroup.guidance ?? []).filter((x) => x.aliasOf).flatMap((x) => x.tokens)), oldLines = aliasReads(compCss, [...oldNames]).filter(([, n]) => oldNames.has(n));
   check(!schemaLines.length, 'tokens: every group declares its layers (every one its tokens need) and a system; guidance names its tokens once, in a layer the group declares, each on a token of the group; type and colour tokens all have guidance, semantic ones what and use, and so do the thirteen of GUIDED_BY_NAME; every geometry, motion and materials token is in an entry with what, use and scales; each avoid, decision and question exists', schemaLines.slice(0, 6).join('; '));
   check(!pairLines.length, 'tokens/color: the roles and the ring are the ones color.css declares, each of the kind its name says; every role\'s pairs are entries of contrast, and every contrast pair is listed by its fg and its ground, both roles (or the ring), each ground in its fg\'s on and each ground of its on in a pair', pairLines.slice(0, 6).join('; '));
+  // D113 (L-193): every text strength measured at its step on every ground the contrast list pairs it with, both schemes; the misses the manifest accepts are named in the detail, and fixtures move a palette value.
+  {
+    const src = await colorSource(), real = strengthMeasure(colorGroup, src);
+    const accepted = real.rows.filter((r) => r.accepted).map((r) => `${r.strength} on ${r.ground} (${r.scheme}) Lc ${r.lc.toFixed(1)}`);
+    check(real.rows.length >= 70 && !real.problems.length, `tokens/color: each of the ${colorGroup.strengths?.length} text strengths meets its APCA target (Lc 0.0.98G, sRGB) on each of its ${real.rows.length} grounds in light and dark, or its ground redefines it, or the manifest accepts the miss (${accepted.length} accepted)`, real.problems.slice(0, 4).join('; ') || `accepted, left for the user: ${accepted.join('; ')}`);
+    const moved = (fam, mode, step, oklch) => { const c = structuredClone(src); c[fam].steps[step][mode].srgb.oklch = oklch; return c; };
+    const mutate = (fn) => { const g = structuredClone(colorGroup); fn(g); return g; };
+    const inkMiss = moved('slate', 'light', '11', [0.75, 0.01, 260]);
+    const tintBad = mutate((g) => { g.constants.find((c) => c.name === '--color-tint').default = 'var(--accent-6)'; g.strengthAccepted = []; });
+    const scoped = mutate((g) => { g.constants.find((c) => c.name === '--color-tint').default = 'var(--accent-6)'; g.strengthAccepted = []; g.strengths = g.strengths.filter((x) => x.role === '--color-muted'); g.strengthScopes = ['--color-muted'].map((strength) => ({ ground: '--color-tint', strength, step: '--neutral-12' })); });
+    const scopedLow = mutate((g) => { g.strengthAccepted = []; g.strengthScopes = [{ ground: '--color-tint', strength: '--color-ink', step: '--neutral-8' }]; });
+    const stale = mutate((g) => { g.strengthAccepted = [...g.strengthAccepted, { strength: '--color-ink', ground: '--color-mid', scheme: 'light', reason: 'x' }]; });
+    const none = mutate((g) => { g.strengthAccepted = []; });
+    const bad = (r, text) => r.problems.some((p) => p.includes(text));
+    check(bad(strengthMeasure(none, inkMiss), '--color-ink on --color-mid (light)') && !bad(strengthMeasure(colorGroup, src), '--color-ink on --color-mid'), 'tokens/color: a palette value moved so ink misses on the mid rung makes the strength line red (fixture), and the real palette does not', strengthMeasure(none, inkMiss).problems.slice(0, 2).join('; '));
+    check(bad(strengthMeasure(tintBad, src), '--color-muted on --color-tint') && bad(strengthMeasure(tintBad, src), 'the ground does not redefine it'), 'tokens/color: a ground moved so a strength misses on it, with no scope, makes the line red and names the ground (fixture)');
+    check(!strengthMeasure(scoped, src).problems.some((p) => p.includes('--color-tint')) && strengthMeasure(scoped, src).rows.some((r) => r.scoped && r.ok), 'tokens/color: the same ground with a scope that redefines each missed strength at a step that meets its target is green (fixture)', strengthMeasure(scoped, src).problems.filter((p) => p.includes('--color-tint')).slice(0, 2).join('; '));
+    check(bad(strengthMeasure(scopedLow, src), 'though the ground\'s scope redefines it as --neutral-8'), 'tokens/color: a scope whose step does not meet the target is still red (fixture)');
+    check(bad(strengthMeasure(stale, src), 'meets its target') && strengthMeasure({ ...colorGroup, strengths: colorGroup.strengths.map((s) => s.role === '--color-disabled' ? { ...s, target: { below: '--color-ink' } } : s) }, src).problems.length === real.problems.length, 'tokens/color: an accepted miss that no longer misses is red, and disabled is held below another strength (fixtures)');
+  }
   check(!typeLines.length, 'tokens/type: the roles and modifiers are the classes of type-roles.css, both ways; sizes (and the token each class reads), lines, line heights, weights, tracking and faces equal type-roles.css, fonts.css, reset.css and the model; each face\'s stack, file, weights and users agree', typeLines.slice(0, 6).join('; '));
   const dirsSeen = ['kit/components/', 'kit/patterns/', 'kit/blocks/', 'kit/shells/'].filter((d) => !compCss.some(([f]) => f.startsWith(d)));
   check(!aliasLines.length && !dirsSeen.length, `kit stylesheets (${compCss.length}: components, patterns, blocks, shells): none reads or sets a colour alias or a scale step, even with a CSS escape in its name (they read roles); demo/ and site/ are pages and may read an alias`, [...aliasLines.map(([f, n, v]) => `${f} ${v} ${n}`), ...dirsSeen.map((d) => `no stylesheet found under ${d}`)].slice(0, 6).join('; '));

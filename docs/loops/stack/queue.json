@@ -5935,8 +5935,15 @@
         "kit"
       ],
       "after": [],
-      "state": "queued",
-      "asked": "2026-12-06T19:50:34Z"
+      "state": "done",
+      "asked": "2026-12-06T19:50:34Z",
+      "base": "c1843643",
+      "started": "2026-12-06T20:15:47Z",
+      "before": [],
+      "finished": "2026-12-06T20:21:47Z",
+      "checked": "static, tokens, WebKit owed",
+      "webkitOwed": true,
+      "commit": "8fd4b169"
     },
     {
       "id": "L-194",

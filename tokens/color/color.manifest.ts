@@ -202,6 +202,23 @@ export default defineTokens({
     "Each surface declares `--fill`, `--fill-up` and `--fill-down` on itself, its rung and the rungs one up and one down, held at the ladder's ends; the root's are the page's. A lifted part that is no surface (the default button) reads `--fill-up` under a lit material, to stand one rung above what it sits on (L-110); every other part keeps its own rung, and the fills are for a page's own use too (D84). Paper and bench, the old names of mid and over-1, are retired (D80, L-066); `check` fails on a source that names either",
     "Every role and the ring name a family (ground, text, line, accent, status, state). `--color-hover` and `--color-track` are both neutral 4 and both stay: hover is the scale's hover step for a component's ground, the track the rail a mark runs on, and a theme may move one without the other",
   ],
+  /** D113: the contrast target of each text strength, APCA Lc 0.0.98G in sRGB, each a named input with its reason. `npm run check` measures each strength on every ground the `contrast` list pairs it with (kind body or text), in both schemes. `target` is a Lc, or `{ below }`: weaker than that strength on the same ground. */
+  strengths: [
+    { role: "--color-strong", target: 75, reason: "headings and strong text read above all other text; the orchestrator's pick over the page's recommendation of 90, which step 12 meets on two grounds only, not confirmed" },
+    { role: "--color-ink", target: 60, reason: "all default text, long reading text included: the page's Lc 60 for body text" },
+    { role: "--color-muted", target: 45, reason: "help, descriptions, captions: text that is read and sits back, the page's Lc 45" },
+    { role: "--color-faint", target: 30, reason: "placeholders and chevrons: still seen, the page's Lc 30" },
+    { role: "--color-disabled", target: { below: "--color-faint" }, reason: "text that cannot be used reads weaker than anything that can: below faint on the same ground, no figure of its own" },
+  ],
+  /** A ground that redefines a strength in its own scope, as a surface sets `--fill`: `{ ground, strength, step }`, the step a scale step (`--neutral-12`). The check measures the strength at that step on that ground. None yet: no kit scope redefines a text role. */
+  strengthScopes: [],
+  /** A miss of a target on today's default palette that is left to the user, each with its reason (L-193): `{ strength, ground, scheme, reason }`. It passes while it misses and fails once the strength meets the target there. */
+  strengthAccepted: [
+    { strength: "--color-strong", ground: "--color-under-2", scheme: "light", reason: "Lc 74.5 against 75: step 12 is the darkest step and the ground is neutral 4; left for the user (the target is a pick, not confirmed)" },
+    { strength: "--color-strong", ground: "--color-hover", scheme: "light", reason: "Lc 74.5 against 75, the same ground step as under-2; left for the user" },
+    { strength: "--color-strong", ground: "--color-press", scheme: "light", reason: "Lc 66.8 against 75: no step darker than neutral 12, so no scope can meet it; the ground (neutral 5) or the target is the user's to change" },
+    { strength: "--color-ink", ground: "--color-press", scheme: "light", reason: "Lc 57.8 against 60: a scope could set neutral 12 on a pressed ground, but no kit scope does, so the miss is named here and not hidden; left for the user" },
+  ],
   contrast: [
     { fg: "--color-strong", ground: "--color-under-2", kind: "body" },
     { fg: "--color-strong", ground: "--color-under-1", kind: "body" },
