@@ -21,7 +21,7 @@
     --_textarea-fg: var(--textarea-fg, var(--color-ink, black));
     --_textarea-focus-ring: var(--textarea-focus-ring, var(--focus-ring, 2px solid steelblue));
     --_textarea-text-padding: var(--textarea-text-padding, var(--inset, 0.375em) calc(var(--text-edge, 0.875em) - var(--border, 1px)));
-    --_textarea-placeholder-fg: var(--textarea-placeholder-fg, var(--color-muted, dimgray));
+    --_textarea-placeholder-fg: var(--textarea-placeholder-fg, var(--color-faint, darkgray));
     --_textarea-mono-font: var(--textarea-mono-font, var(--font-mono, ui-monospace, Menlo, monospace));
     --_textarea-mono-font-size: var(--textarea-mono-font-size, var(--text-label, 0.875em));
     --_textarea-mono-line-height: var(--textarea-mono-line-height, calc(1.5 * var(--text-label, 1em)));

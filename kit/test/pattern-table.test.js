@@ -75,13 +75,13 @@ for (const f of [10, 14, 22]) {
 }
 
 for (const scheme of ['light', 'dark']) {
-  await test(`pattern table in ${scheme}: rules --color-line, text --color-ink, headings and caption --color-quiet, the sorted heading and its caret --color-ink, an unsorted caret --color-faint, a grabber --color-quiet`, async () => {
+  await test(`pattern table in ${scheme}: rules --color-line, text --color-ink, headings and caption --color-muted, the sorted heading and its caret --color-ink, an unsorted caret --color-faint, a grabber --color-muted`, async () => {
     await mount(markup(14, `color-scheme:${scheme}`));
     const w = $('w'), at = (id, p = null) => getComputedStyle($(id), p);
-    eq([at('c1').color, at('hp').color, at('cap').color], [role(w, '--color-ink'), role(w, '--color-quiet'), role(w, '--color-quiet')], 'cell, heading, caption');
+    eq([at('c1').color, at('hp').color, at('cap').color], [role(w, '--color-ink'), role(w, '--color-muted'), role(w, '--color-muted')], 'cell, heading, caption');
     eq([at('c1').borderBottomColor, at('hn').borderBottomColor], [role(w, '--color-line'), role(w, '--color-line')], 'rule');
     eq([at('hn').color, at('hn', '::after').backgroundColor, at('hs', '::after').backgroundColor], [role(w, '--color-ink'), role(w, '--color-ink'), role(w, '--color-ink')], 'sorted heading and its caret');
-    eq([at('hz', '::after').backgroundColor, at('hg', '::before').backgroundColor], [role(w, '--color-faint'), role(w, '--color-quiet')], 'idle caret and grabber');
+    eq([at('hz', '::after').backgroundColor, at('hg', '::before').backgroundColor], [role(w, '--color-faint'), role(w, '--color-muted')], 'idle caret and grabber');
     const own = at('c1').color;
     w.style.colorScheme = scheme === 'dark' ? 'light' : 'dark';
     eq(role(w, '--color-ink') !== own, true, 'the other scheme has another ink, so this one was read in its own scheme');

@@ -25,7 +25,7 @@
     --_otp-text-color: var(--otp-text-color, transparent);
     --_otp-font: var(--otp-font, var(--font-mono, ui-monospace, Menlo, monospace));
     --_otp-font-size: var(--otp-font-size, var(--text-body, 1em));
-    --_otp-placeholder-fg: var(--otp-placeholder-fg, var(--color-muted, dimgray));
+    --_otp-placeholder-fg: var(--otp-placeholder-fg, var(--color-faint, darkgray));
     --_otp-user-invalid-border-color: var(--otp-user-invalid-border-color, var(--color-critical, indianred));
     --_otp-focus-ring: var(--otp-focus-ring, var(--focus-ring, 2px solid steelblue));
     --_otp-focus-offset: var(--otp-focus-offset, 0px);

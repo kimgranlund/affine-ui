@@ -17,8 +17,8 @@
     --_pattern-index-hover-bg: var(--pattern-index-hover-bg, var(--color-hover, gainsboro));
     --_pattern-index-press-bg: var(--pattern-index-press-bg, var(--color-press, silver));
     --_pattern-index-figure-font: var(--pattern-index-figure-font, var(--font-mono, ui-monospace, Menlo, monospace));
-    --_pattern-index-head-fg: var(--pattern-index-head-fg, var(--color-quiet, gray));
-    --_pattern-index-text-fg: var(--pattern-index-text-fg, var(--color-muted, dimgray));
+    --_pattern-index-head-fg: var(--pattern-index-head-fg, var(--color-muted, dimgray));
+    --_pattern-index-text-fg: var(--pattern-index-text-fg, var(--color-ink, black));
     --_pattern-index-faint-fg: var(--pattern-index-faint-fg, var(--color-faint, darkgray));
     --_pattern-index-head-font-size: var(--pattern-index-head-font-size, var(--text-label, 0.875em));
     --_pattern-index-head-font-weight: var(--pattern-index-head-font-weight, 500);
@@ -28,7 +28,7 @@
     --_pattern-index-sorted-fg: var(--pattern-index-sorted-fg, var(--color-ink, black));
     --_pattern-index-sort-mark-fg: var(--pattern-index-sort-mark-fg, var(--color-ink, black));
     --_pattern-index-sort-mark-gap: var(--pattern-index-sort-mark-gap, var(--gutter, 0.5em));
-    --_pattern-index-caption-fg: var(--pattern-index-caption-fg, var(--color-quiet, gray));
+    --_pattern-index-caption-fg: var(--pattern-index-caption-fg, var(--color-muted, dimgray));
     --_pattern-index-caption-font-size: var(--pattern-index-caption-font-size, var(--text-label, 0.875em));
     --_pattern-index-caption-gap: var(--pattern-index-caption-gap, var(--row-gap, 1em));
     --_pattern-index-prose-min-width: var(--pattern-index-prose-min-width, var(--shell-sidebar-width, calc(272em / 14)));

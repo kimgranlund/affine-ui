@@ -20,6 +20,7 @@
     --_card-dialog-border-color: var(--card-dialog-border-color, var(--relief-floating-edge, var(--color-edge, lightgray)));
     --_card-dialog-bg: var(--card-dialog-bg, var(--relief-floating-ground, var(--color-over-2, white)));
     --_card-heading-font-weight: var(--card-heading-font-weight, 600);
+    --_card-heading-fg: var(--card-heading-fg, var(--color-strong, black));
     --_card-shadow: var(--card-shadow, var(--relief-lifted-shadow, none));
     --_card-filter: var(--card-filter, var(--relief-lifted-filter, none));
     --_card-rim: var(--card-rim, linear-gradient(to bottom right, var(--relief-lifted-lit) calc(50% - var(--relief-lifted-blend) * calc(var(--_card-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_card-radius))))), var(--relief-lifted-shade) calc(50% + var(--relief-lifted-blend) * calc(var(--_card-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_card-radius)))))) border-box border-area no-repeat,);
@@ -43,7 +44,7 @@
   ui-card > [data-part="head"] { display: block; min-width: 0; }
   ui-card > [data-part="head"] > [data-part="heading"],
   ui-card[heading]:not([heading=""], :defined, :has(> [data-part="head"]))::before,
-  ui-card[heading]:not([heading=""], :defined) > [data-part="head"]:not(:has(> [data-part="heading"]))::before { display: block; font-size: var(--_card-heading-font-size); line-height: var(--_card-heading-line-height); font-weight: var(--_card-heading-font-weight); }
+  ui-card[heading]:not([heading=""], :defined) > [data-part="head"]:not(:has(> [data-part="heading"]))::before { display: block; font-size: var(--_card-heading-font-size); line-height: var(--_card-heading-line-height); font-weight: var(--_card-heading-font-weight); color: var(--_card-heading-fg); }
   /* Before the script: the heading is drawn from its attribute, by the part's own rule; in a head the page wrote, which holds no such attribute, one blank line is kept. */
   ui-card[heading]:not([heading=""], :defined, :has(> [data-part="head"]))::before { content: attr(heading); }
   ui-card[heading]:not([heading=""], :defined) > [data-part="head"]:not(:has(> [data-part="heading"]))::before { content: "\200b"; }

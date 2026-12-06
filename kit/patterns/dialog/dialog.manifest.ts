@@ -28,7 +28,7 @@ export default definePattern({
     { part: "actions", by: "author", what: "A form method=\"dialog\" marked data-part=\"actions\", last, holding ui-button type=\"submit\" elements in a row; each one's value becomes the dialog's returnValue." },
   ],
   tokens: ["--control-height", "--border", "--dialog-padding", "--dialog-radius", "--line-title", "--page-margin", "--row-gap", "--surface-padding", "--text-title", "--relief-floating-ground", "--relief-floating-edge", "--relief-floating-shadow", "--relief-floating-filter", "--relief-floating-lit", "--relief-floating-blend", "--relief-floating-shade"],
-  colors: ["--color-over-1", "--color-edge", "--color-ink", "--color-muted", "--color-over-2"],
+  colors: ["--color-strong", "--color-over-1", "--color-edge", "--color-ink", "--color-muted", "--color-over-2"],
   properties: [
     { name: "--pattern-dialog-padding", default: "calc(var(--dialog-padding, 2.375em) - var(--border, 1px))", note: "Inside the border: the content sits --dialog-padding from the outer edge." },
     { name: "--pattern-dialog-radius", default: "var(--dialog-radius, 1.625em)" },
@@ -40,6 +40,7 @@ export default definePattern({
     { name: "--pattern-dialog-heading-font-size", default: "var(--text-title, 1.125em)" },
     { name: "--pattern-dialog-heading-line-height", default: "var(--line-title, calc(26em / 18))" },
     { name: "--pattern-dialog-heading-font-weight", default: "600" },
+    { name: "--pattern-dialog-heading-fg", default: "var(--color-strong, black)", note: "The heading's colour: the strong text role (D113). A tone on an alert's heading wins over it." },
     { name: "--pattern-dialog-description-fg", default: "var(--color-muted, dimgray)" },
     { name: "--pattern-dialog-actions-gap", default: "var(--row-gap, 0.875em)" },
     { name: "--pattern-dialog-inset", default: "var(--page-margin, 2.375em)", note: "The least space between a modal dialog and each edge of the viewport (not modal: of its containing block): its max width and height are 100% minus twice this." },

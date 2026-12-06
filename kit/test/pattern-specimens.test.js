@@ -49,7 +49,7 @@ for (const f of [10, 14, 22]) {
   await test(`pattern specimens at ${f}px: the caption is mono, muted, --text-label, and one --field-gap above the specimen's own scope; the scope is not touched`, async () => {
     await mount(markup(f, '2000px'));
     const w = $('w'), s = css('k1');
-    near(parseFloat(s.fontSize), token(w, '--text-label'), 'caption size'); eq([s.fontFamily, s.color], [mono(w), role(w, '--color-quiet')], 'caption face and colour');
+    near(parseFloat(s.fontSize), token(w, '--text-label'), 'caption size'); eq([s.fontFamily, s.color], [mono(w), role(w, '--color-muted')], 'caption face and colour');
     near(box('x1').top - box('k1').bottom, token(w, '--field-gap'), 'caption to specimen');
     near(parseFloat(css('x1').fontSize), 12, 'the specimen keeps its own size');
   });
@@ -99,7 +99,7 @@ for (const scheme of ['light', 'dark']) {
   await test(`pattern specimens in ${scheme}: the rule is --color-line, the caption --color-muted`, async () => {
     await mount(markup(14, '900px', { extra: `color-scheme:${scheme}` }));
     const w = $('w'), own = rule('s1').borderTopColor;
-    eq([rule('s1').borderTopColor, css('k1').color], [role(w, '--color-line'), role(w, '--color-quiet')], 'rule and caption');
+    eq([rule('s1').borderTopColor, css('k1').color], [role(w, '--color-line'), role(w, '--color-muted')], 'rule and caption');
     w.style.colorScheme = scheme === 'dark' ? 'light' : 'dark';
     eq(role(w, '--color-line') !== own, true, 'the other scheme has another line, so this one was read in its own scheme');
   });
@@ -116,7 +116,7 @@ await test('pattern specimens: a caption marked data-part="caption" is the capti
   await mount(markup(14, '900px'));
   $('k1').replaceWith(Object.assign(document.createElement('p'), { id: 'k1', textContent: 'p caption' }));
   $('k1').dataset.part = 'caption';
-  eq([css('k1').fontFamily, css('k1').color], [mono($('w')), role($('w'), '--color-quiet')], 'a data-part caption');
+  eq([css('k1').fontFamily, css('k1').color], [mono($('w')), role($('w'), '--color-muted')], 'a data-part caption');
   for (const id of ['k2', 's2']) {
     $(id).hidden = true;
     eq([css(id).display, box(id).height], ['none', 0], `${id} hidden`);

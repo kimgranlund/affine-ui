@@ -53,7 +53,7 @@ export default defineComponent({
   provides: [],
   consumes: [],
   tokens: ["--border", "--control-height", "--control-radius", "--gutter", "--inset", "--margin", "--nested-height", "--nested-radius", "--text-label"],
-  colors: ["--color-accent", "--color-over-1", "--color-critical", "--color-edge", "--color-hover", "--color-ink", "--color-muted", "--color-mid", "--color-press", "--color-tint"],
+  colors: ["--color-accent", "--color-over-1", "--color-critical", "--color-edge", "--color-hover", "--color-ink", "--color-mid", "--color-press", "--color-tint", "--color-faint"],
   properties: [
     { name: "--upload-height", default: "var(--control-height, 2.375em)", note: "The box: one control tall." },
     { name: "--upload-gap", default: "var(--gutter, 0.4375em)" },
@@ -64,7 +64,7 @@ export default defineComponent({
     { name: "--upload-radius", default: "var(--control-radius, 0.625em)" },
     { name: "--upload-bg", default: "var(--color-mid, whitesmoke)" },
     { name: "--upload-fg", default: "var(--color-ink, black)", note: "The chosen names." },
-    { name: "--upload-placeholder-fg", default: "var(--color-muted, dimgray)", note: "The placeholder, while empty." },
+    { name: "--upload-placeholder-fg", default: "var(--color-faint, darkgray)", note: "The placeholder, while empty." },
     { name: "--upload-list-padding-inline-end", default: "var(--margin, 0.4375em)", note: "After the names, so text ends two margins from the end edge when the clear part is hidden." },
     { name: "--upload-button-height", default: "var(--nested-height, calc(24em / 14))", note: "The button and clear parts: nested controls, as a small ui-button. Their fallbacks are over the label's size, their own." },
     { name: "--upload-button-padding-inline", default: "var(--margin, 0.5em)" },

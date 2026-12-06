@@ -21,7 +21,7 @@ export default definePattern({
     { part: "description", by: "author", what: "Inside the body: a p marked data-part=\"description\", right under the heading." },
   ],
   tokens: ["--control-height", "--surface-padding", "--border", "--surface-radius", "--icon-sm", "--text-title", "--line-title", "--relief-lifted-ground", "--relief-lifted-edge", "--relief-lifted-shadow", "--relief-lifted-filter", "--relief-lifted-lit", "--relief-lifted-blend", "--relief-lifted-shade"],
-  colors: ["--color-line", "--color-over-1", "--color-ink", "--color-muted", "--color-critical", "--color-warning", "--color-success", "--color-information", "--color-over-2", "--color-mid"],
+  colors: ["--color-strong", "--color-line", "--color-over-1", "--color-ink", "--color-muted", "--color-critical", "--color-warning", "--color-success", "--color-information", "--color-over-2", "--color-mid"],
   properties: [
     { name: "--pattern-alert-padding", default: "calc(var(--surface-padding, 1.5em) - var(--border, 1px))" },
     { name: "--pattern-alert-radius", default: "var(--surface-radius, 1.1875em)" },
@@ -34,6 +34,7 @@ export default definePattern({
     { name: "--pattern-alert-heading-font-size", default: "var(--text-title, 1.125em)" },
     { name: "--pattern-alert-heading-line-height", default: "var(--line-title, calc(26em / 18))" },
     { name: "--pattern-alert-heading-font-weight", default: "600" },
+    { name: "--pattern-alert-heading-fg", default: "var(--color-strong, black)", note: "The heading's colour: the strong text role (D113). A tone on an alert's heading wins over it." },
     { name: "--pattern-alert-description-fg", default: "var(--color-muted, dimgray)" },
     { name: "--pattern-alert-critical-border-color", default: "var(--color-critical, indianred)", note: "data-tone=\"critical\"." },
     { name: "--pattern-alert-critical-fg", default: "var(--color-critical, indianred)", note: "data-tone=\"critical\": the icon and the heading." },

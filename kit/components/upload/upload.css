@@ -17,7 +17,7 @@
     --_upload-radius: var(--upload-radius, var(--control-radius, 0.625em));
     --_upload-bg: var(--upload-bg, var(--color-mid, whitesmoke));
     --_upload-fg: var(--upload-fg, var(--color-ink, black));
-    --_upload-placeholder-fg: var(--upload-placeholder-fg, var(--color-muted, dimgray));
+    --_upload-placeholder-fg: var(--upload-placeholder-fg, var(--color-faint, darkgray));
     --_upload-list-padding-inline-end: var(--upload-list-padding-inline-end, var(--margin, 0.4375em));
     --_upload-button-height: var(--upload-button-height, var(--nested-height, calc(24em / 14)));
     --_upload-button-padding-inline: var(--upload-button-padding-inline, var(--margin, 0.5em));

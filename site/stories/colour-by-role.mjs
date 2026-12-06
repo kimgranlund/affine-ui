@@ -11,7 +11,7 @@ export default {
       { roles: true },
     ] },
     { id: 'pairs', label: 'Pairs', blocks: [
-      { p: 'Each pair of the manifest\'s `contrast` list: a role and the ground it may be drawn on. The four text roles are each drawn on every rung of the surface ladder, under-2 to over-2. The focus ring is a whole outline value that no swatch draws, so its rows show the ground alone.' },
+      { p: 'Each pair of the manifest\'s `contrast` list: a role and the ground it may be drawn on. The five text roles are each drawn on every rung of the surface ladder, under-2 to over-2. The focus ring is a whole outline value that no swatch draws, so its rows show the ground alone.' },
       { p: 'No pair carries a figure. A page may set other colours under the roles, so a measure of these would hold only for this page. What holds everywhere is the pairing: `npm run check` fails on a kit stylesheet that sets a ground and a text colour in one rule when the list does not pair them.' },
       { pairs: true },
     ] },

@@ -69,7 +69,7 @@ export default defineComponent({
   provides: [],
   consumes: [],
   tokens: ["--text-edge", "--border", "--control-height", "--control-radius", "--corner-style", "--inset", "--margin", "--relief-flush-ground", "--relief-flush-edge", "--relief-flush-shadow", "--relief-floating-ground", "--relief-floating-edge", "--relief-floating-shadow", "--relief-floating-filter", "--relief-floating-lit", "--relief-floating-blend", "--relief-floating-shade"],
-  colors: ["--color-critical", "--color-edge", "--color-edge-hover", "--color-ink", "--color-muted", "--color-mid", "--color-over-2", "--color-over-1"],
+  colors: ["--color-critical", "--color-edge", "--color-edge-hover", "--color-ink", "--color-mid", "--color-over-2", "--color-over-1", "--color-faint"],
   properties: [
     { name: "--date-picker-height", default: "var(--control-height, 2.375em)" },
     { name: "--date-picker-end-width", default: "calc(var(--text-edge, 0.875em) - var(--_date-picker-border-width))", note: "Each end, which holds nothing: two margins less the border, on every corner, so the text starts and ends 2M from the outer edges (D112) (D85; the user, 2026-11-28)." },
@@ -82,7 +82,7 @@ export default defineComponent({
     { name: "--date-picker-fg", default: "var(--color-ink, black)" },
     { name: "--date-picker-focus-ring", default: "var(--focus-ring, 2px solid steelblue)", note: "Drawn by the box while the text has focus; the text part draws none." },
     { name: "--date-picker-focus-offset", default: "0px" },
-    { name: "--date-picker-placeholder-fg", default: "var(--color-muted, dimgray)" },
+    { name: "--date-picker-placeholder-fg", default: "var(--color-faint, darkgray)" },
     { name: "--date-picker-user-invalid-border-color", default: "var(--color-critical, indianred)", note: "While the control is user-invalid: its border." },
     { name: "--date-picker-disabled-opacity", default: "0.45", note: "While disabled." },
     { name: "--date-picker-popup-offset", default: "var(--margin, 0.4375em)", note: "The space between the box and the calendar." },

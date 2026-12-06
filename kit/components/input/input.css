@@ -25,7 +25,7 @@
     --_input-fg: var(--input-fg, var(--color-ink, black));
     --_input-focus-ring: var(--input-focus-ring, var(--focus-ring, 2px solid steelblue));
     --_input-affix-padding-inline: var(--input-affix-padding-inline, var(--margin, 0.4375em));
-    --_input-placeholder-fg: var(--input-placeholder-fg, var(--color-muted, dimgray));
+    --_input-placeholder-fg: var(--input-placeholder-fg, var(--color-faint, darkgray));
     --_input-icon-fg: var(--input-icon-fg, var(--color-muted, dimgray));
     --_input-switch-margin: var(--input-switch-margin, calc((var(--slot, 1.5em) - var(--mark-md, 1.25em)) / 2));
     --_input-switch-sm-margin: var(--input-switch-sm-margin, calc((var(--slot, 1.5em) - var(--mark-sm, 1em)) / 2));

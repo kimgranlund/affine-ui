@@ -90,6 +90,20 @@ Five rungs, under darker and over lighter than the middle in both schemes (D81),
 
 The source has no step lighter than 1 in light nor darker than 1 in dark, so over-2 equals over-1 in light and under-1 and under-2 equal mid in dark: the page and the surfaces keep their grounds. Each surface sets `--fill`, `--fill-up` and `--fill-down` on itself: its rung and the rungs one up and one down, held at the ends. No kit part reads them: a part keeps its own rung wherever it sits, and the fills stay for a page's own use (D84).
 
+## Text strengths
+
+Five text roles on fixed neutral steps (D113), the same in both schemes:
+
+| Role | Step | Reads |
+|---|---|---|
+| `--color-strong` | 12 | every heading (the display, heading, subheading and title roles, a card's, dialog's, drawer's and empty's title) and strong text |
+| `--color-ink` | 11 | all default text, long reading text included: values, labels, menu items, list rows |
+| `--color-muted` | 10 | help, descriptions, captions, kickers, field icons, table and index heads |
+| `--color-faint` | 8 | what sits back: a placeholder, a chevron, the calendar's other months, a table's idle caret |
+| `--color-disabled` | 7 | the text of a disabled menu item, option, tree item or pagination link |
+
+`--color-quiet` is gone (its readers read muted, the same step). A selected row's ground, `--color-tint`, is accent 3 in both schemes. Steps are the source's values as they are (D74); a measured target per strength is a later layer.
+
 ## Type
 
 Six roles. Line height is the size plus one leading, S − F.

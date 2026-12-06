@@ -450,7 +450,7 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.color.srg
     ['a hex in place of the source\'s css', colourSourceProblems(colCss.replace(/--neutral-12:[^;]+;/, '--neutral-12: light-dark(#101119, #e7e7e0);'), roleWant, 'color.css'), '--neutral-12 is'],
     ['one changed step in tokens.color.srgb.css', colourSourceProblems(bump(srgbCss, '--warning-3'), srgbWant, 'tokens.color.srgb.css'), '--warning-3 is'],
     ['the Display P3 value in the sRGB companion', colourSourceProblems(srgbCss.replace(/--accent-9:[^;]+;/, `--accent-9: ${declsOf(defCss).get('--accent-9')};`), srgbWant, 'tokens.color.srgb.css'), '--accent-9 is'],
-    ['a role of the companion that is not the default\'s', companionRest(srgbCss.replace(/--color-ink:[^;]+;/, '--color-ink: var(--neutral-11);')), '--color-ink is'],
+    ['a role of the companion that is not the default\'s', companionRest(srgbCss.replace(/--color-ink:[^;]+;/, '--color-ink: var(--neutral-12);')), '--color-ink is'],
   ];
   const missed = cases.filter(([, ps, w]) => !ps.some((x) => x.includes(w))).map(([what, ps]) => `${what}: ${ps.slice(0, 2).join('; ') || 'nothing'}`);
   check(!missed.length, `tokens/color: the pass-through rule bites (${cases.length} fixtures)`, missed.join(' | '));
@@ -513,12 +513,12 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.color.srg
   // Retired names (D80, L-066): paper and bench went at the 0.34.0 bump (D71), each for the rung it named. No source under tokens, kit, site, demo, jig, scripts or prototypes names one,
   // in a stylesheet (a CSS escape decoded), a script, a test, a manifest or a page; generated files follow their sources, and this file holds the list and its fixtures.
   // A name built at run time (`--color-${n}`) is not seen. The labels stay in docs/vocabulary.json as hidden labels of the rungs.
-  const RETIRED = [['--color-paper', '--color-mid'], ['--color-bench', '--color-over-1']];
+  const RETIRED = [['--color-paper', '--color-mid'], ['--color-bench', '--color-over-1'], ['--color-quiet', '--color-muted']];
   const retiredReads = (files) => {
     const out = [];
     for (const [f, text] of files) {
       const plain = text.replace(/\\([0-9a-fA-F]{1,6})\s?|\\([^\n])/g, (_, hex, ch) => (hex ? String.fromCodePoint(Math.min(parseInt(hex, 16) || 0xfffd, 0x10ffff)) : ch)).toLowerCase();
-      for (const [old, now] of RETIRED) if (new RegExp(`${old}(?![\\w-])`).test(plain)) out.push(`${f} names ${old}, retired at 0.34.0: read ${now}`);
+      for (const [old, now] of RETIRED) if (new RegExp(`${old}(?![\\w-])`).test(plain)) out.push(`${f} names ${old}, retired (paper and bench at 0.34.0, quiet in D113): read ${now}`);
     }
     return out;
   };
@@ -536,13 +536,14 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.color.srg
   const srcFiles = await retiredSources({ list: (d) => readdir(at(d), { recursive: true }).catch(() => []), read: (p) => read(p) });
   const retiredLines = retiredReads(srcFiles);
   const unread = RETIRED_DIRS.filter((d) => !srcFiles.some(([f]) => f.startsWith(`${d}/`)));
-  check(srcFiles.length > 100 && !retiredLines.length && !unread.length, `tokens: no source under ${RETIRED_DIRS.join(', ')} (${srcFiles.length} files) names ${RETIRED.map(([o, n]) => `${o} (now ${n})`).join(' or ')}, retired at the 0.34.0 bump (D80)`, [...retiredLines.slice(0, 8), ...unread.map((d) => `no file was read under ${d}/`)].join('; '));
+  check(srcFiles.length > 100 && !retiredLines.length && !unread.length, `tokens: no source under ${RETIRED_DIRS.join(', ')} (${srcFiles.length} files) names ${RETIRED.map(([o, n]) => `${o} (now ${n})`).join(' or ')}, retired at the 0.34.0 bump (D80), quiet in D113`, [...retiredLines.slice(0, 8), ...unread.map((d) => `no file was read under ${d}/`)].join('; '));
   const retiredCases = [
     ['a stylesheet reading paper', [['kit/components/x/x.css', '@layer kit { x { background: var(--color-paper, whitesmoke); } }']], 'names --color-paper'],
     ['a stylesheet reading bench through an escape', [['kit/patterns/x/x.css', '@layer kit { x { background: var(--color-\\62 ench); } }']], 'names --color-bench'],
     ['a token file declaring paper', [['tokens/color/color.css', ':root { --color-paper: var(--color-mid); }']], 'names --color-paper'],
     ['a test probing bench in a string, upper case', [['kit/test/x.test.js', "probe.style.color = 'VAR(--COLOR-BENCH)';"]], 'names --color-bench'],
     ['a page naming paper in a comment', [['demo/x.html', '<!-- the ground is --color-paper -->']], 'names --color-paper'],
+    ['a stylesheet reading quiet', [['kit/components/x/x.css', '@layer kit { x { color: var(--color-quiet, gray); } }']], 'names --color-quiet'],
     ['a longer name that only starts like it', [['site/x.css', 'a { color: var(--color-paperish); background: var(--color-bench-x); }']], null],
   ];
   const retiredMissed = retiredCases.filter(([, files, want]) => { const got = retiredReads(files); return want === null ? got.length : !got.some((p) => p.includes(want)); }).map(([what]) => what);
@@ -615,7 +616,7 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.color.srg
     ['Title pointed at the body size, which is a derived entry', edit((gs) => { Object.assign(roleFor(gs, 'title').size, { token: '--text-body', line: 'F' }); }), 'title: its size token is --text-body, type-roles.css has .t-title read --text-title'],
     ['a line height the stylesheet does not make', edit((gs) => { roleFor(gs, 'body').lineHeight = 'size'; }), 'body: lineHeight "size", type-roles.css makes "size + leading"'],
     ['a role class that sets its own line height', run(groups, { ...typeCss, roles: typeCss.roles.replace('.t-body { --_s: var(--text-body); }', '.t-body { --_s: var(--text-body); line-height: 1; }') }), 'body: lineHeight "size + leading", type-roles.css makes null'],
-    ['a weight the stylesheet does not set', run(groups, { ...typeCss, roles: typeCss.roles.replace('.t-title { --_s: var(--text-title); font-weight: 600; }', '.t-title { --_s: var(--text-title); font-weight: 700; }') }), 'title: weight'],
+    ['a weight the stylesheet does not set', run(groups, { ...typeCss, roles: typeCss.roles.replace('.t-title { color: var(--color-strong, black); --_s: var(--text-title); font-weight: 600; }', '.t-title { color: var(--color-strong, black); --_s: var(--text-title); font-weight: 700; }') }), 'title: weight'],
     ['fonts.css giving Display another weight', run(groups, { ...typeCss, fonts: typeCss.fonts.replace('font-weight: 800', 'font-weight: 900') }), 'display: weight'],
     ['fonts.css wiring Title to the display face', run(groups, { ...typeCss, fonts: typeCss.fonts.replace('.t-display, .t-heading', '.t-display, .t-title, .t-heading') }), 'title: face'],
     ['a size at 14px off the model', edit((gs) => { roleFor(gs, 'label').sizes.md = 13; }), 'label: md at 14px is 13'],
@@ -5471,10 +5472,10 @@ if (!process.argv.includes('--static')) {
     }
     check(jig.loaded && !errors.length, `${name}: the jig loads with no error`, errors.join(' | '));
     check(!iconsAsked.length, `${name}: the jig asks the network for no icon`, iconsAsked.join(' | '));
-    // The jig on the kit's palette (L-056): its ground is the mid rung and its text the ink, as the source file's own css computes them in each scheme (slate 2 and 12 in light, sand 1 and 12 in dark), never a hand conversion.
+    // The jig on the kit's palette (L-056): its ground is the mid rung and its text the ink, as the source file's own css computes them in each scheme (slate 2 and 11 in light, sand 1 and 11 in dark), never a hand conversion.
     {
       const src = await colorSource(), rgbOf = (css) => page.evaluate((v) => { const i = document.createElement('i'); i.style.color = v; document.body.append(i); const c = getComputedStyle(i).color; i.remove(); return c; }, css);
-      const want = { light: [await rgbOf(src.slate.steps[2].light.css), await rgbOf(src.slate.steps[12].light.css)], dark: [await rgbOf(src.sand.steps[1].dark.css), await rgbOf(src.sand.steps[12].dark.css)] };
+      const want = { light: [await rgbOf(src.slate.steps[2].light.css), await rgbOf(src.slate.steps[11].light.css)], dark: [await rgbOf(src.sand.steps[1].dark.css), await rgbOf(src.sand.steps[11].dark.css)] };
       const got = [];
       try {
         for (const scheme of ['light', 'dark']) {

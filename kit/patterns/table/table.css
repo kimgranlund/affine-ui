@@ -11,18 +11,18 @@
     --_pattern-table-line-height: var(--pattern-table-line-height, var(--line-body, 1.5em));
     --_pattern-table-padding-inline: var(--pattern-table-padding-inline, var(--text-edge, 0.875em));
     --_pattern-table-fg: var(--pattern-table-fg, var(--color-ink, black));
-    --_pattern-table-head-fg: var(--pattern-table-head-fg, var(--color-quiet, gray));
+    --_pattern-table-head-fg: var(--pattern-table-head-fg, var(--color-muted, dimgray));
     --_pattern-table-head-font-weight: var(--pattern-table-head-font-weight, 500);
     --_pattern-table-sorted-fg: var(--pattern-table-sorted-fg, var(--color-ink, black));
     --_pattern-table-caret-fg: var(--pattern-table-caret-fg, currentcolor);
     --_pattern-table-caret-idle-fg: var(--pattern-table-caret-idle-fg, var(--color-faint, darkgray));
     --_pattern-table-caret-size: var(--pattern-table-caret-size, var(--icon-sm, 1em));
     --_pattern-table-caret-gap: var(--pattern-table-caret-gap, var(--gutter, 0.4375em));
-    --_pattern-table-grab-fg: var(--pattern-table-grab-fg, var(--color-quiet, gray));
+    --_pattern-table-grab-fg: var(--pattern-table-grab-fg, var(--color-muted, dimgray));
     --_pattern-table-grab-gap: var(--pattern-table-grab-gap, var(--gutter, 0.4375em));
     --_pattern-table-focus-ring: var(--pattern-table-focus-ring, var(--focus-ring, 2px solid steelblue));
     --_pattern-table-focus-offset: var(--pattern-table-focus-offset, 0px);
-    --_pattern-table-caption-fg: var(--pattern-table-caption-fg, var(--color-quiet, gray));
+    --_pattern-table-caption-fg: var(--pattern-table-caption-fg, var(--color-muted, dimgray));
     --_pattern-table-caption-gap: var(--pattern-table-caption-gap, var(--row-gap, 0.875em));
     --_pattern-table-figure-font: var(--pattern-table-figure-font, var(--font-mono, ui-monospace, Menlo, monospace));
   }

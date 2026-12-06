@@ -156,7 +156,7 @@ await test('ui-field inline: labels sit beside controls, which line up whatever 
   const host = f.querySelector('#a').getBoundingClientRect(), longHost = f.querySelector('#b').getBoundingClientRect();
   eq([a.height, a.left - host.left, b.left === a.left, acts.left === a.left, a.width, label.height, label.top === a.top], [30, 120, true, true, 280, 30, true], 'the label column is 4H, the control fills the rest');
   const shown = getComputedStyle(f.querySelector('#a [data-part="label"]'));
-  eq([shown.fontWeight, shown.color === color('var(--color-muted)')], ['400', true], 'an inline label is regular weight and muted');
+  eq([shown.fontWeight, shown.color === color('var(--color-ink)')], ['400', true], 'an inline label is regular weight and ink');
   eq([shown.paddingInlineStart, shown.paddingInlineEnd], ['0px', '10px'], 'an inline label starts at the field edge, under the group title, and keeps two margins (D112) before the control');
   eq([longHost.height > 30, b.top === longHost.top], [true, true], 'a long label wraps and the control stays at the top');
   const field = f.querySelector('#a'), text = field.querySelector('[data-part="label"]');

@@ -24,7 +24,7 @@ export default definePattern({
     { part: "actions", by: "author", what: "A form method=\"dialog\" marked data-part=\"actions\", last, holding ui-button type=\"submit\" elements in a row; each one's value becomes the returnValue." },
   ],
   tokens: ["--dialog-padding", "--border", "--surface-padding", "--text-title", "--line-title", "--row-gap", "--page-margin", "--relief-floating-ground", "--relief-floating-edge", "--relief-floating-shadow", "--relief-floating-filter", "--relief-floating-lit", "--relief-floating-shade", "--relief-floating-blend"],
-  colors: ["--color-edge", "--color-over-1", "--color-ink", "--color-muted", "--color-over-2"],
+  colors: ["--color-strong", "--color-edge", "--color-over-1", "--color-ink", "--color-muted", "--color-over-2"],
   properties: [
     { name: "--pattern-drawer-padding", default: "var(--dialog-padding, 2.375em)" },
     { name: "--pattern-drawer-padding-start", default: "calc(var(--dialog-padding, 2.375em) - var(--border, 1px))" },
@@ -36,6 +36,7 @@ export default definePattern({
     { name: "--pattern-drawer-heading-font-size", default: "var(--text-title, 1.125em)" },
     { name: "--pattern-drawer-heading-line-height", default: "var(--line-title, calc(26em / 18))" },
     { name: "--pattern-drawer-heading-font-weight", default: "600" },
+    { name: "--pattern-drawer-heading-fg", default: "var(--color-strong, black)", note: "The heading's colour: the strong text role (D113). A tone on an alert's heading wins over it." },
     { name: "--pattern-drawer-description-fg", default: "var(--color-muted, dimgray)" },
     { name: "--pattern-drawer-actions-gap", default: "var(--row-gap, 0.875em)" },
     { name: "--pattern-drawer-inset", default: "var(--page-margin, 2.375em)" },

@@ -6,7 +6,7 @@
   body { margin: 0; }
   /* The shell paints the mid rung; it takes the ink with it. reset.css colours :root, and a published artifact's frame sets `body { color: #000 }`, which every page would inherit: in dark, ink-less text on the dark mid rung. */
   shell-app { color: var(--color-ink); }
-  /* A link in the bar is the bar's own colour (the wordmark ink, the tabs below): the browser's blue and purple belong to no scheme of the kit. */
+  /* A link in the bar is the bar's own colour (the wordmark strong, the tabs below): the browser's blue and purple belong to no scheme of the kit. */
   shell-app > header a:any-link { color: inherit; }
   /* A link in the content is the accent's text step, underlined as the browser draws it (L-053, the user's "Links in the accent colour"): step 11 of the accent scale, the step the demo's links read and the one a scale keeps for text; --color-accent is step 9, a fill, too light for text on the mid rung in light.
      A name in code inside it takes it too. Not inside a specimen: `@layer site` beats `@layer kit`, and a pattern colours its own links (breadcrumb). */
@@ -102,7 +102,7 @@
   .site-bar > block-nav-menu { flex: 0 0 auto; }
   .site-bar block-nav-menu > ul { flex-wrap: nowrap; align-items: stretch; }
   .site-bar block-nav-menu a[href] { white-space: nowrap; }
-  .site-bar block-nav-menu > ul > li > a[href]:not([aria-current="page"]) { color: var(--color-quiet); }
+  .site-bar block-nav-menu > ul > li > a[href]:not([aria-current="page"]) { color: var(--color-muted); }
   .site-bar block-nav-menu > ul > li > a[href]:hover { color: var(--color-ink); }
   .site-bar block-nav-menu > ul > li > a[href][aria-current="page"] { box-shadow: inset 0 calc(-2 * var(--border)) 0 var(--color-ink); }
   /* The end group: Settings, then the version in the faint role and the mono face, the last thing on the line. */
@@ -111,7 +111,7 @@
   /* Folded (L-053, the user's "A menu button"): the tabs are not drawn in the row; one menu button stands for them after the wordmark, block-nav-menu's disclosure item, whose panel lists them one a line under it in the top layer, each a link of the block's own look (the bar's overrides above are for the row only).
      Unfolded, the menu item is not drawn. The button is the disclosure's summary, its caret at the start, in the quiet role as the tabs are. */
   .site-bar:not([data-fold]) block-nav-menu > ul > li[data-site="menu"], .site-bar[data-fold] block-nav-menu > ul > li:not([data-site="menu"]) { display: none; }
-  .site-bar li[data-site="menu"] > ui-disclosure { --disclosure-summary-fg: var(--color-quiet); }
+  .site-bar li[data-site="menu"] > ui-disclosure { --disclosure-summary-fg: var(--color-muted); }
   .site-bar li[data-site="menu"] > ui-disclosure > [data-part="summary"] { white-space: nowrap; }
   .site-bar li[data-site="menu"] [data-part="panel"] > li > a[href] { white-space: nowrap; }
   /* The twelve columns, over the page when "Show grid" is on: the page margin each side, no gap, each column a share of what is left (tokens/grid), drawn as one hairline of the edge role at each of the thirteen column lines. */

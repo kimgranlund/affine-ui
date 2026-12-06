@@ -11,7 +11,7 @@ section[data-size] > h2 { font-size: 18px; margin: 0 0 12px; padding-bottom: 8px
 .pair { margin-bottom: 28px; }
 .pair > h3 { font-size: 13px; margin: 0 0 8px; color: var(--color-muted); font-weight: 600; }
 .sides { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
-.sides h4 { margin: 0 0 6px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--color-quiet); }
+.sides h4 { margin: 0 0 6px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--color-muted); }
 .stage { padding: 12px; border: 1px dashed var(--color-line); border-radius: 6px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; min-height: 3em; }
 .stage ui-input, .stage ui-select, .stage ui-listbox { width: 13em; }
 .m { margin-top: 8px; border-collapse: collapse; font: 12px/1.5 ui-monospace, monospace; }

@@ -40,7 +40,7 @@ export default defineComponent({
   provides: [],
   consumes: [],
   tokens: ["--text-edge", "--control-height", "--field-gap", "--line-label", "--text-label"],
-  colors: ["--color-critical", "--color-muted"],
+  colors: ["--color-critical", "--color-muted", "--color-ink"],
   properties: [
     { name: "--field-stack-gap", default: "var(--field-gap, 0.4375em)", note: "The space between label, control and help." },
     { name: "--field-label-padding-inline", default: "var(--text-edge, 1em)", note: "On the label and the help, whose own size is the label size: two margins (D112), where a text control's text starts after its empty end (D86), so the label and the help line up with it. Inline, the label keeps it only before the control." },
@@ -48,7 +48,7 @@ export default defineComponent({
     { name: "--field-label-line-height", default: "var(--line-label, calc(22em / 14))" },
     { name: "--field-help-fg", default: "var(--color-muted, dimgray)", note: "The help text. While invalid it takes --field-invalid-help-fg." },
     { name: "--field-label-inline-min-height", default: "var(--control-height, calc(38em / 14))", note: "The inline label's least height." },
-    { name: "--field-label-inline-fg", default: "var(--color-muted, dimgray)" },
+    { name: "--field-label-inline-fg", default: "var(--color-ink, black)" },
     { name: "--field-label-column", default: "calc(4 * var(--control-height, 2.375em))", note: "The inline label column. Set it on the field or on any ancestor." },
     { name: "--field-invalid-help-fg", default: "var(--color-critical, indianred)" },
     { name: "--field-label-font-weight", default: "500" },

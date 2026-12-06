@@ -54,7 +54,7 @@ export default defineComponent({
   provides: [],
   consumes: [],
   tokens: ["--text-edge", "--border", "--control-height", "--control-radius", "--corner-style", "--margin", "--text-label", "--relief-flush-ground", "--relief-flush-edge", "--relief-flush-shadow"],
-  colors: ["--color-critical", "--color-edge", "--color-edge-hover", "--color-ink", "--color-muted", "--color-mid"],
+  colors: ["--color-critical", "--color-edge", "--color-edge-hover", "--color-ink", "--color-muted", "--color-mid", "--color-faint"],
   properties: [
     { name: "--number-height", default: "var(--control-height, 2.375em)" },
     { name: "--number-cell-width", default: "calc(var(--_number-height) - 2 * var(--_number-border-width))", note: "An end cell, H less two borders, a square inside the border (L-100, the user's pick of 2026-11-30): the icon's box. The text beside it starts at H − B; the glyph sits exactly on H / 2 (D85, D89)." },
@@ -72,7 +72,7 @@ export default defineComponent({
     { name: "--number-unit-font-size", default: "var(--text-label, 0.875em)" },
     { name: "--number-unit-fg", default: "var(--color-muted, dimgray)" },
     { name: "--number-text-font", default: "var(--font-mono, ui-monospace, Menlo, monospace)" },
-    { name: "--number-placeholder-fg", default: "var(--color-muted, dimgray)" },
+    { name: "--number-placeholder-fg", default: "var(--color-faint, darkgray)" },
     { name: "--number-icon-fg", default: "var(--color-muted, dimgray)" },
     { name: "--number-user-invalid-border-color", default: "var(--color-critical, indianred)", note: "While the control is user-invalid: its border." },
     { name: "--number-focus-offset", default: "0px" },

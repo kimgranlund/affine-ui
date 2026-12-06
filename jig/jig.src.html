@@ -180,9 +180,9 @@ body.jig-off .jig-top { justify-content: center; }
 /* A group of constants: fields one group gap apart, and one group gap either side of the rule above it. */
 .kgroup { display: flex; flex-direction: column; border-top: var(--border) solid var(--color-line); margin-top: var(--group-gap); padding-top: var(--group-gap); }
 #constants > .kgroup:first-child { border-top: 0; margin-top: 0; padding-top: 0; }
-.kg-title { font-size: var(--text-label); font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-ink); }
+.kg-title { font-size: var(--text-label); font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-strong); }
 details.tune { border-top: var(--border) solid var(--color-line); margin-top: var(--group-gap); padding-top: var(--group-gap); }
-details.tune > summary { cursor: pointer; font-size: var(--text-label); font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-ink); min-height: var(--control-height); display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--text-edge); }
+details.tune > summary { cursor: pointer; font-size: var(--text-label); font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-strong); min-height: var(--control-height); display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--text-edge); }
 details.tune > summary span { font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--color-muted); }
 details.tune > .kgroup:first-of-type { border-top: 0; margin-top: 0; }
 .kgroup > :not([hidden]) ~ * { margin-top: var(--group-gap); }
@@ -268,7 +268,7 @@ figure.tier figcaption .mono { font-size: 0.78rem; color: var(--color-muted); }
 .sheet .glyph { fill: var(--color-ink); }
 .sheet text { font-family: var(--mono); font-size: 11px; fill: var(--color-muted); }
 .sheet text.label { font-family: var(--body); font-weight: 500; fill: var(--color-ink); }
-.sheet text.strong { fill: var(--color-ink); font-weight: 500; }
+.sheet text.strong { fill: var(--color-strong); font-weight: 500; }
 table.lv { min-width: 520px; }
 table.lv td { font: 0.84rem var(--mono); font-variant-numeric: tabular-nums; }
 table.lv th[scope="row"] { font: 500 0.86rem var(--body); }

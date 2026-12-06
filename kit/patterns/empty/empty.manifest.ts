@@ -22,7 +22,7 @@ export default definePattern({
     { part: "actions", by: "author", what: "A div marked data-part=\"actions\", last, holding ui-button elements in a row. Optional." },
   ],
   tokens: ["--dialog-padding", "--border", "--surface-padding", "--surface-radius", "--text-title", "--line-title", "--row-gap", "--relief-lifted-ground", "--relief-lifted-edge", "--relief-lifted-shadow", "--relief-lifted-filter", "--control-height", "--relief-lifted-lit", "--relief-lifted-blend", "--relief-lifted-shade"],
-  colors: ["--color-line", "--color-over-1", "--color-ink", "--color-muted", "--color-over-2", "--color-mid"],
+  colors: ["--color-strong", "--color-line", "--color-over-1", "--color-ink", "--color-muted", "--color-over-2", "--color-mid"],
   properties: [
     { name: "--pattern-empty-padding", default: "calc(var(--dialog-padding, 2.375em) - var(--border, 1px))" },
     { name: "--pattern-empty-gap", default: "var(--surface-padding, 1.5em)", note: "The one gap between the drawn children, bare text and a display: contents wrapper's children included. The heading and its description sit together in the head part, with none between them." },
@@ -34,6 +34,7 @@ export default definePattern({
     { name: "--pattern-empty-heading-font-size", default: "var(--text-title, 1.125em)" },
     { name: "--pattern-empty-heading-line-height", default: "var(--line-title, calc(26em / 18))" },
     { name: "--pattern-empty-heading-font-weight", default: "600" },
+    { name: "--pattern-empty-heading-fg", default: "var(--color-strong, black)", note: "The heading's colour: the strong text role (D113). A tone on an alert's heading wins over it." },
     { name: "--pattern-empty-description-fg", default: "var(--color-muted, dimgray)" },
     { name: "--pattern-empty-actions-gap", default: "var(--row-gap, 0.875em)" },
     { name: "--pattern-empty-shadow", default: "var(--relief-lifted-shadow, none)", note: "Its shadow: the lifted relief's under a material (Physical and the glass materials draw one), none under Flat." },

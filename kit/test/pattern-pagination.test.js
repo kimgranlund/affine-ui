@@ -31,14 +31,14 @@ for (const f of [10, 14, 22]) {
   });
 }
 
-await test('pattern pagination: the current page in track with an edge border, a disabled item and the gap marker muted, in both colour schemes', async () => {
+await test('pattern pagination: the current page in track with an edge border, a disabled item and the gap marker in the disabled role, in both colour schemes', async () => {
   const seen = [];
   for (const scheme of ['light', 'dark']) {
     await mount(markup(14, scheme));
     const scope = $('n').parentElement, cur = getComputedStyle($('p1')), plain = getComputedStyle($('p2'));
     eq([cur.backgroundColor, cur.borderTopColor, cur.color], [colorIn(scope, 'var(--color-track)'), colorIn(scope, 'var(--color-edge)'), colorIn(scope, 'var(--color-ink)')], `${scheme}: current`);
     eq([plain.backgroundColor, plain.borderTopColor, plain.color], ['rgba(0, 0, 0, 0)', 'rgba(0, 0, 0, 0)', colorIn(scope, 'var(--color-ink)')], `${scheme}: plain`);
-    eq([getComputedStyle($('prev')).color, getComputedStyle($('gap')).color], [colorIn(scope, 'var(--color-muted)'), colorIn(scope, 'var(--color-muted)')], `${scheme}: disabled and gap`);
+    eq([getComputedStyle($('prev')).color, getComputedStyle($('gap')).color], [colorIn(scope, 'var(--color-disabled)'), colorIn(scope, 'var(--color-disabled)')], `${scheme}: disabled and gap`);
     seen.push(cur.backgroundColor);
   }
   eq(seen[0] !== seen[1], true, 'light and dark differ');

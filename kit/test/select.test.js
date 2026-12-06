@@ -23,7 +23,7 @@ await test('ui-select: the element is the combobox; a pick submits, fires input 
   eq([box.getAttribute('aria-haspopup'), box.getAttribute('aria-expanded'), box.getAttribute('aria-controls') === list.id && list.id !== '', list.getAttribute('role'), list.getAttribute('popover'), isOpen(box), getComputedStyle(list).display], ['listbox', 'false', true, 'listbox', 'manual', false, 'none'], 'closed: the pointers to the list, and the list hidden');
   eq([chevron.hasAttribute('data-created'), chevron.getAttribute('aria-hidden'), chevron.querySelector('path').getAttribute('d') === icons['caret-up-down']], [true, 'true', true], 'a created chevron with the caret-up-down glyph');
   eq([dev.internals.role, dev.id !== '', dev.internals.ariaSelected, prod.internals.ariaSelected], ['option', true, 'false', 'false'], 'options: role, an id, nothing selected');
-  eq([data(f), box.value, valuePart.textContent, box.matches(':state(placeholder)'), box.validity.valueMissing, f.checkValidity(), getComputedStyle(valuePart).color === color('var(--color-muted)')], [{ env: '' }, '', 'Choose', true, true, false, true], 'the placeholder is shown, muted, and the value is missing');
+  eq([data(f), box.value, valuePart.textContent, box.matches(':state(placeholder)'), box.validity.valueMissing, f.checkValidity(), getComputedStyle(valuePart).color === color('var(--color-faint)')], [{ env: '' }, '', 'Choose', true, true, false, true], 'the placeholder is shown, faint, and the value is missing');
   f.requestSubmit();
   await settled();
   eq([box.matches(':state(user-invalid)'), border() === color('var(--color-critical)')], [true, true], 'shown after a failed submit');
@@ -194,7 +194,7 @@ await test('ui-select: the list opens under the box one margin away, with contro
   eq([r2(lr.height), ll.scrollHeight > ll.clientHeight, getComputedStyle(ll).overflowY], [250, true, 'auto'], 'eight rows plus the paddings, then it scrolls');
   eq([lr.width > lbox.width, lr.width <= document.documentElement.clientWidth], [true, true], 'it grows to the widest option, within the viewport');
   const wide = optionsOf(long).at(-1);
-  eq([getComputedStyle(wide).color === color('var(--color-muted)'), wide.internals.ariaDisabled, wide.matches(':state(disabled)')], [true, 'true', true], 'a disabled option is muted');
+  eq([getComputedStyle(wide).color === color('var(--color-disabled)'), wide.internals.ariaDisabled, wide.matches(':state(disabled)')], [true, 'true', true], 'a disabled option is disabled-coloured');
   wide.scrollIntoView({ block: 'nearest' });
   await drive([{ click: mid(wide) }]);
   await settled();

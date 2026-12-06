@@ -34,7 +34,7 @@ export default defineComponent({
   provides: [],
   consumes: ["SelectContext"],
   tokens: ["--control-height", "--margin", "--nested-radius"],
-  colors: ["--color-ink", "--color-muted", "--color-tint"],
+  colors: ["--color-ink", "--color-tint", "--color-disabled"],
   properties: [
     { name: "--option-height", default: "var(--control-height, 2.375em)" },
     { name: "--option-cell-width", default: "var(--_option-height)", note: "An end cell, H (a row has no border): a leading icon's box, its glyph centred, so the text starts at H; the least width of the end part (D85)." },
@@ -44,7 +44,7 @@ export default defineComponent({
     { name: "--option-radius", default: "var(--row-radius, var(--nested-radius, 0.1875em))" },
     { name: "--option-fg", default: "var(--color-ink, black)" },
     { name: "--option-active-bg", default: "var(--color-tint, paleturquoise)" },
-    { name: "--option-disabled-fg", default: "var(--color-muted, dimgray)" },
+    { name: "--option-disabled-fg", default: "var(--color-disabled, lightgray)" },
     { name: "--option-selected-font-weight", default: "500" },
   ],
   a11y: { role: "option (on the element, with aria-selected and aria-disabled)", name: "Its text.", keys: ["None of its own: the select handles the keys"] },

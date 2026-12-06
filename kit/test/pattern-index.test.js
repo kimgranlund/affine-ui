@@ -71,7 +71,7 @@ for (const scheme of ['light', 'dark']) {
     await mount(markup(14, `color-scheme:${scheme}`));
     const w = $('w');
     eq([css('c1').borderBottomColor, css('h2').borderBottomColor, css('h2').color, css('c1').color, css('h1').color, css('h1', '::after').color, css('cap').color],
-      [role(w, '--color-line'), role(w, '--color-edge'), role(w, '--color-quiet'), role(w, '--color-ink'), role(w, '--color-ink'), role(w, '--color-ink'), role(w, '--color-quiet')], 'colours');
+      [role(w, '--color-line'), role(w, '--color-edge'), role(w, '--color-muted'), role(w, '--color-ink'), role(w, '--color-ink'), role(w, '--color-ink'), role(w, '--color-muted')], 'colours');
     eq(new Set([role(w, '--color-line'), role(w, '--color-edge')]).size, 2, 'the rows and the head have rules of different colours');
     const own = css('h2').color;
     w.style.colorScheme = scheme === 'dark' ? 'light' : 'dark';
@@ -86,7 +86,7 @@ await test('pattern index: the sort arrow follows aria-sort, none and an absent 
   $('h2').setAttribute('aria-sort', 'descending');
   eq([arrow('h2'), css('h2').color, css('h2').whiteSpace], ['"↓"', role($('w'), '--color-ink'), 'nowrap'], 'descending');
   $('h2').setAttribute('aria-sort', 'none');
-  eq([arrow('h2'), css('h2').color], ['none', role($('w'), '--color-quiet')], 'none');
+  eq([arrow('h2'), css('h2').color], ['none', role($('w'), '--color-muted')], 'none');
   near(parseFloat(css('h1', '::after').marginLeft), token($('w'), '--gutter'), 'the arrow sits a gutter after the text');
 });
 

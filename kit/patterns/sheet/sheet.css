@@ -21,9 +21,9 @@
     --_pattern-sheet-head-rule-color: var(--pattern-sheet-head-rule-color, var(--color-ink, black));
     --_pattern-sheet-label-line-height: var(--pattern-sheet-label-line-height, var(--line-body, 1.5em));
     --_pattern-sheet-summary-fg: var(--pattern-sheet-summary-fg, var(--color-muted, dimgray));
-    --_pattern-sheet-prose-fg: var(--pattern-sheet-prose-fg, var(--color-muted, dimgray));
-    --_pattern-sheet-label-fg: var(--pattern-sheet-label-fg, var(--color-quiet, gray));
-    --_pattern-sheet-kicker-fg: var(--pattern-sheet-kicker-fg, var(--color-quiet, gray));
+    --_pattern-sheet-prose-fg: var(--pattern-sheet-prose-fg, var(--color-ink, black));
+    --_pattern-sheet-label-fg: var(--pattern-sheet-label-fg, var(--color-muted, dimgray));
+    --_pattern-sheet-kicker-fg: var(--pattern-sheet-kicker-fg, var(--color-muted, dimgray));
     --_pattern-sheet-count-fg: var(--pattern-sheet-count-fg, var(--color-faint, darkgray));
     --_pattern-sheet-list-gap: var(--pattern-sheet-list-gap, var(--row-gap, 1em));
   }
@@ -37,7 +37,7 @@
   article.sheet > :is([data-part="part"], [data-part="head"]:has(> [data-part="label"])) { display: flex; flex-wrap: wrap; column-gap: 0; row-gap: 0; align-items: flex-start; }
   article.sheet > [data-part="head"] [data-part="summary"] { color: var(--_pattern-sheet-summary-fg); }
   /* The four text roles, one decision (the manifest's notes): ink for what a reader scans for (the name of a page or a row, values, figures), muted for prose that is read, quiet for structure (labels, kickers, heads, captions), faint for what only orders the page (a count, a dash, a sheet number in a row). */
-  article.sheet > :is([data-part="part"], [data-part="head"]) > [data-part="body"] > :is(p, ul, ol) { color: var(--_pattern-sheet-prose-fg); }
+  article.sheet > :is([data-part="part"], [data-part="head"]) > [data-part="body"] > :is(p, ul, ol):not([data-part="summary"]) { color: var(--_pattern-sheet-prose-fg); }
   article.sheet > :is([data-part="part"], [data-part="head"]) > [data-part="label"] { color: var(--_pattern-sheet-label-fg); }
   article.sheet > [data-part="head"] > [data-part="body"] > p:not([data-part]) { color: var(--_pattern-sheet-kicker-fg); }
   article.sheet [data-part="label"] [data-count] { color: var(--_pattern-sheet-count-fg); }

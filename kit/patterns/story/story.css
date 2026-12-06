@@ -8,8 +8,8 @@
     --_pattern-story-gap: var(--pattern-story-gap, var(--surface-padding, 1.5em));
     --_pattern-story-lede-font-size: var(--pattern-story-lede-font-size, var(--text-title, 1.125em));
     --_pattern-story-lede-measure: var(--pattern-story-lede-measure, var(--shell-measure, calc(704em / 18)));
-    --_pattern-story-figure-fg: var(--pattern-story-figure-fg, var(--color-quiet, gray));
-    --_pattern-story-prose-fg: var(--pattern-story-prose-fg, var(--color-muted, dimgray));
+    --_pattern-story-figure-fg: var(--pattern-story-figure-fg, var(--color-muted, dimgray));
+    --_pattern-story-prose-fg: var(--pattern-story-prose-fg, var(--color-ink, black));
     --_pattern-story-figure-font-size: var(--pattern-story-figure-font-size, var(--text-label, 0.875em));
     --_pattern-story-formula-font: var(--pattern-story-formula-font, var(--font-mono, ui-monospace, Menlo, monospace));
     --_pattern-story-formula-font-size: var(--pattern-story-formula-font-size, var(--text-heading, 1.5em));

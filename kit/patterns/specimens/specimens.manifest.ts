@@ -18,7 +18,7 @@ export default definePattern({
     { part: "caption", by: "author", what: "Inside a specimen, first: a figcaption or an element marked data-part=\"caption\". Mono, muted, label size." },
   ],
   tokens: ["--border", "--field-gap", "--grid-inset", "--shell-sidebar-width", "--surface-padding", "--text-label"],
-  colors: ["--color-line", "--color-quiet"],
+  colors: ["--color-line", "--color-muted"],
   properties: [
     { name: "--pattern-specimens-inset", default: "var(--grid-inset, 0.4375em)", note: "What a specimen pads itself by at each inline side, where it is not under a focus ring's reach (2px outline and 2px offset, the kit's ring; M is under it at 10px text, 1px): M, so its caption and exhibit start one inset inside the figure's column line." },
     { name: "--pattern-specimens-columns", default: "10", note: "The columns the box counts itself as: the ten of a sheet's body. The specimens span 3, 3 and 4 of them. A count, not a length." },
@@ -27,7 +27,7 @@ export default definePattern({
     { name: "--pattern-specimens-row-gap", default: "var(--field-gap, 0.4375em)" },
     { name: "--pattern-specimens-rule-width", default: "var(--border, 1px)" },
     { name: "--pattern-specimens-rule-color", default: "var(--color-line, gainsboro)" },
-    { name: "--pattern-specimens-caption-fg", default: "var(--color-quiet, gray)" },
+    { name: "--pattern-specimens-caption-fg", default: "var(--color-muted, dimgray)" },
     { name: "--pattern-specimens-caption-font", default: "var(--font-mono, ui-monospace, Menlo, monospace)" },
     { name: "--pattern-specimens-caption-font-size", default: "var(--text-label, 0.875em)" },
   ],

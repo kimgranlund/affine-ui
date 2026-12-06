@@ -44,7 +44,7 @@ export default defineComponent({
   provides: [],
   consumes: [],
   tokens: ["--text-edge", "--border", "--control-height", "--control-radius", "--corner-style", "--inset", "--line-body", "--text-label", "--relief-flush-ground", "--relief-flush-edge", "--relief-flush-shadow"],
-  colors: ["--color-critical", "--color-edge", "--color-edge-hover", "--color-ink", "--color-muted", "--color-mid"],
+  colors: ["--color-critical", "--color-edge", "--color-edge-hover", "--color-ink", "--color-mid", "--color-faint"],
   properties: [
     { name: "--textarea-line-height", default: "var(--line-body, 1.5em)" },
     { name: "--textarea-min-height", default: "max(calc(2 * var(--control-height, 2.375em)), calc(var(--rows, 2) * var(--_textarea-line-height) + 2 * var(--inset, 0.375em) + 2 * var(--border, 1px)))" },
@@ -57,7 +57,7 @@ export default defineComponent({
     { name: "--textarea-fg", default: "var(--color-ink, black)" },
     { name: "--textarea-focus-ring", default: "var(--focus-ring, 2px solid steelblue)" },
     { name: "--textarea-text-padding", default: "var(--inset, 0.375em) calc(var(--text-edge, 0.875em) - var(--border, 1px))" },
-    { name: "--textarea-placeholder-fg", default: "var(--color-muted, dimgray)" },
+    { name: "--textarea-placeholder-fg", default: "var(--color-faint, darkgray)" },
     { name: "--textarea-mono-font", default: "var(--font-mono, ui-monospace, Menlo, monospace)" },
     { name: "--textarea-mono-font-size", default: "var(--text-label, 0.875em)" },
     { name: "--textarea-mono-line-height", default: "calc(1.5 * var(--text-label, 1em))", note: "Mono: one line of text." },

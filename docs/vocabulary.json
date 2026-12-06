@@ -214,9 +214,10 @@
       "id": "colour-role",
       "prefLabel": "colour role",
       "hiddenLabel": [
-        "role"
+        "role",
+        "quiet"
       ],
-      "definition": "One of the colours named for their job (today the five rungs under-2, under-1, mid, over-1 and over-2; ink, muted, quiet, faint, line, edge, accent, on-accent, tint, hover, press, edge-hover, accent-hover, critical, warning, success, information, track), each pointing at a step of a semantic scale: on-accent at the accent's contrast colour, the four status roles at step 11 of their own scales; components read roles and nothing else of the colour group, besides the focus ring and the fills.",
+      "definition": "One of the colours named for their job (today the five rungs under-2, under-1, mid, over-1 and over-2; strong, ink, muted, faint, disabled, line, edge, accent, on-accent, tint, hover, press, edge-hover, accent-hover, critical, warning, success, information, track), each pointing at a step of a semantic scale: on-accent at the accent's contrast colour, the four status roles at step 11 of their own scales; components read roles and nothing else of the colour group, besides the focus ring and the fills.",
       "broader": [
         "semantic-layer"
       ],

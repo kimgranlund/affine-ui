@@ -15,6 +15,7 @@
     --_pattern-dialog-heading-font-size: var(--pattern-dialog-heading-font-size, var(--text-title, 1.125em));
     --_pattern-dialog-heading-line-height: var(--pattern-dialog-heading-line-height, var(--line-title, calc(26em / 18)));
     --_pattern-dialog-heading-font-weight: var(--pattern-dialog-heading-font-weight, 600);
+    --_pattern-dialog-heading-fg: var(--pattern-dialog-heading-fg, var(--color-strong, black));
     --_pattern-dialog-description-fg: var(--pattern-dialog-description-fg, var(--color-muted, dimgray));
     --_pattern-dialog-actions-gap: var(--pattern-dialog-actions-gap, var(--row-gap, 0.875em));
     --_pattern-dialog-inset: var(--pattern-dialog-inset, var(--page-margin, 2.375em));
@@ -34,7 +35,7 @@
   /* The gap spaces the children: a p's or a heading's own margins would add to it. A popover or a dialog keeps its own, which places it. */
   dialog.dialog > :not([popover], dialog), dialog.dialog > [data-part="head"] > * { margin-block: 0; }
   dialog.dialog > [data-part="head"] { display: block; min-width: 0; }
-  dialog.dialog > [data-part="head"] > [data-part="heading"] { display: block; font-size: var(--_pattern-dialog-heading-font-size); line-height: var(--_pattern-dialog-heading-line-height); font-weight: var(--_pattern-dialog-heading-font-weight); }
+  dialog.dialog > [data-part="head"] > [data-part="heading"] { display: block; font-size: var(--_pattern-dialog-heading-font-size); line-height: var(--_pattern-dialog-heading-line-height); font-weight: var(--_pattern-dialog-heading-font-weight); color: var(--_pattern-dialog-heading-fg); }
   dialog.dialog > [data-part="head"] > [data-part="description"] { color: var(--_pattern-dialog-description-fg); }
   dialog.dialog > [data-part="actions"] { display: flex; flex-wrap: wrap; align-items: center; gap: var(--_pattern-dialog-actions-gap); }
 }

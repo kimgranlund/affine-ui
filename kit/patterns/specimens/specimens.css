@@ -12,7 +12,7 @@
     --_pattern-specimens-row-gap: var(--pattern-specimens-row-gap, var(--field-gap, 0.4375em));
     --_pattern-specimens-rule-width: var(--pattern-specimens-rule-width, var(--border, 1px));
     --_pattern-specimens-rule-color: var(--pattern-specimens-rule-color, var(--color-line, gainsboro));
-    --_pattern-specimens-caption-fg: var(--pattern-specimens-caption-fg, var(--color-quiet, gray));
+    --_pattern-specimens-caption-fg: var(--pattern-specimens-caption-fg, var(--color-muted, dimgray));
     --_pattern-specimens-caption-font: var(--pattern-specimens-caption-font, var(--font-mono, ui-monospace, Menlo, monospace));
     --_pattern-specimens-caption-font-size: var(--pattern-specimens-caption-font-size, var(--text-label, 0.875em));
   }

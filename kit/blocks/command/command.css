@@ -56,15 +56,15 @@
     --_block-command-group-font-size: var(--block-command-group-font-size, var(--text-label, 0.875em));
     --_block-command-group-line-height: var(--block-command-group-line-height, var(--line-label, calc(22em / 14)));
     --_block-command-group-font-weight: var(--block-command-group-font-weight, 500);
-    --_block-command-group-fg: var(--block-command-group-fg, var(--color-quiet, gray));
+    --_block-command-group-fg: var(--block-command-group-fg, var(--color-muted, dimgray));
     --_block-command-empty-padding-inline: var(--block-command-empty-padding-inline, calc(2 * var(--margin, 0.4375em)));
     --_block-command-empty-line-height: var(--block-command-empty-line-height, calc(var(--control-height, 2.375em) + var(--margin, 0.4375em)));
-    --_block-command-empty-fg: var(--block-command-empty-fg, var(--color-quiet, gray));
+    --_block-command-empty-fg: var(--block-command-empty-fg, var(--color-muted, dimgray));
     --_block-command-footer-height: var(--block-command-footer-height, calc(var(--control-height, 2.375em) + 2 * var(--margin, 0.4375em) + var(--border, 1px)));
     --_block-command-footer-padding-inline: var(--block-command-footer-padding-inline, var(--margin, 0.4375em));
     --_block-command-footer-gap: var(--block-command-footer-gap, var(--row-gap, 0.875em));
     --_block-command-footer-hint-gap: var(--block-command-footer-hint-gap, var(--margin, 0.4375em));
-    --_block-command-footer-fg: var(--block-command-footer-fg, var(--color-quiet, gray));
+    --_block-command-footer-fg: var(--block-command-footer-fg, var(--color-muted, dimgray));
   }
   block-command { display: contents; box-shadow: none; }
   block-command[hidden] { display: none !important; }

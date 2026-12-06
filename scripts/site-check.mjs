@@ -1491,7 +1491,7 @@ export const COLOUR_CASES = [
   ['none', null],
 ];
 
-/** The text roles and the rule levels (docs/loops/site-faults, items 6 and 7; the sheet pattern's manifest states both), read as computed in the page, per route: a head is quiet, a name ink, prose muted, a dash faint, a label and a caption quiet, a count faint; a part's rule is the edge role, the rule under a head the line role, a row's the track role, three different colours;
+/** The text roles and the rule levels (docs/loops/site-faults, items 6 and 7; the sheet pattern's manifest states both), read as computed in the page, per route: a head is muted, a name ink, prose muted, a dash faint, a label and a caption quiet, a count faint; a part's rule is the edge role, the rule under a head the line role, a row's the track role, three different colours;
  *  no rule under a table's last row; no two horizontal rules closer than one row; where the label sits beside the body (extent) a part's rule runs the sheet's whole width and a row's rule only its table's. Returns, per route, the sentences that are wrong and the classes it saw. */
 export const hierarchyWalk = async ({ paths, extent, colour }) => {
   const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
@@ -1511,9 +1511,9 @@ export const hierarchyWalk = async ({ paths, extent, colour }) => {
     const rgb = (v) => (String(v).match(new RegExp(colour)) ?? [])[0] ?? null; // firstColour, which the walk cannot import: COLOUR_IN is passed in
     const say = (m) => bad.push(m);
     const classes = [
-      ['a table head', 'table.index thead th', '--color-quiet'], ['a row name', 'table.index tbody td > code', '--color-ink'], ['prose in a cell', 'table.index tbody td > [data-part="text"]', '--color-muted'],
-      ['a part label', 'article.sheet > section[data-part="part"] > [data-part="label"]', '--color-quiet'],
-      ['a specimen caption', 'figure[data-part="specimen"] > figcaption', '--color-quiet'], ['a paragraph of a body', 'section[data-part="part"] > [data-part="body"] > p', '--color-muted'],
+      ['a table head', 'table.index thead th', '--color-muted'], ['a row name', 'table.index tbody td > code', '--color-ink'], ['prose in a cell', 'table.index tbody td > [data-part="text"]', '--color-ink'],
+      ['a part label', 'article.sheet > section[data-part="part"] > [data-part="label"]', '--color-muted'],
+      ['a specimen caption', 'figure[data-part="specimen"] > figcaption', '--color-muted'], ['a paragraph of a body', 'section[data-part="part"] > [data-part="body"] > p', '--color-ink'],
       // L-053: a link in the content is the accent's text step (step 11, as the demo's links), underlined, the user's "Links in the accent colour"; a link's code takes it too
       ['a link in a part', 'section[data-part="part"] a:any-link:not([data-specimen] *)', '--accent-11'],
     ];
@@ -1525,8 +1525,8 @@ export const hierarchyWalk = async ({ paths, extent, colour }) => {
       if (got !== want) say(`${what} (${sel}) is ${got}, ${role} is ${want}`);
     }
     { const a = sheet.querySelector('section[data-part="part"] a:any-link:not([data-specimen] *)'); if (a && getComputedStyle(a).textDecorationLine !== 'underline') say(`a link in a part is not underlined: ${getComputedStyle(a).textDecorationLine}`); }
-    // not the bar's: the wordmark is ink, a tab that is not the current one quiet (L-053)
-    { const mk = document.querySelector('.site-bar > a'), tab = document.querySelector('.site-bar block-nav-menu > ul > li > a[href]:not([aria-current])'); if (mk && getComputedStyle(mk).color !== tok('--color-ink')) say(`the wordmark is ${getComputedStyle(mk).color}, not the ink role`); if (tab && getComputedStyle(tab).color !== tok('--color-quiet')) say(`a bar tab is ${getComputedStyle(tab).color}, not the quiet role`); }
+    // not the bar's: the wordmark is strong, a tab that is not the current one muted (L-053)
+    { const mk = document.querySelector('.site-bar > a'), tab = document.querySelector('.site-bar block-nav-menu > ul > li > a[href]:not([aria-current])'); if (mk && getComputedStyle(mk).color !== tok('--color-strong')) say(`the wordmark is ${getComputedStyle(mk).color}, not the strong role`); if (tab && getComputedStyle(tab).color !== tok('--color-muted')) say(`a bar tab is ${getComputedStyle(tab).color}, not the muted role`); }
     const parts = [...sheet.querySelectorAll(':scope > section[data-part="part"]')];
     const tables = [...sheet.querySelectorAll('table.index[data-grid]')].filter((t) => !t.closest('template'));
     const edge = tok('--color-edge'), line = tok('--color-line'), track = tok('--color-track');
@@ -1855,7 +1855,7 @@ export async function siteBrowser({ context, base, name, check, beat = () => {},
   // 3c. the text roles and the rule levels, on three sheets in both schemes, with the label beside the body (1280, 2000) and folded above it (820)
   roleBad.push(...roleGot.bad); roleGot.seen.forEach((x) => roleSeen.add(x));
   for (const need of ['a table head', 'a row name', 'prose in a cell', 'a part label', 'a specimen caption', 'a paragraph of a body', 'a link in a part']) if (!roleSeen.has(need)) roleBad.push(`no element of the class "${need}" on any of the three sheets: the line read nothing`);
-  check(!roleBad.length, `${name}: on the ui-button, ui-tabs and control sheets in light and dark at 820, 1280 and 2000px each text class is its role (head, label, caption and kicker quiet; names ink; prose muted; a link in a part, underlined, accent 11, and not the bar's wordmark or tabs), the part, head and row rules are the edge, line and track roles, the last row draws none, no two rules sit closer than a row, a part's rule runs the sheet and a row's its table`, `${roleBad.length} wrong, first: ${roleBad.slice(0, 4).join(' | ')}. The roles are the sheet and index patterns' (kit/patterns/sheet/sheet.manifest.ts states the rule)`);
+  check(!roleBad.length, `${name}: on the ui-button, ui-tabs and control sheets in light and dark at 820, 1280 and 2000px each text class is its role (head, label, caption and kicker muted; names ink; prose ink; a link in a part, underlined, accent 11, and not the bar's wordmark or tabs), the part, head and row rules are the edge, line and track roles, the last row draws none, no two rules sit closer than a row, a part's rule runs the sheet and a row's its table`, `${roleBad.length} wrong, first: ${roleBad.slice(0, 4).join(' | ')}. The roles are the sheet and index patterns' (kit/patterns/sheet/sheet.manifest.ts states the rule)`);
   // 3e. Settings' Width (L-029): in a 2000px window, each width of WIDTHS, restored from storage on load, holds the pages of GRID_PAGES to the same grid walk and the bar to the same bar walk as a window of that width
   const { widthBad, wtally } = await widthT();
   check(!widthBad.length, `${name}: with Settings' Width at ${WIDTHS.join(', ')}px in a 2000px window, the root is that wide and every page of GRID_PAGES passes the grid walk and the bar walk as a window of that width does (${wtally.n} elements, ${wtally.pages} page views)`, `${widthBad.length} wrong, first: ${widthBad.slice(0, 6).join(' | ')}. The width is html[data-width] in site/site.css, set by site/site.js; the walks are gridWalk and barWalk`);

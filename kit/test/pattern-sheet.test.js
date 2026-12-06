@@ -221,10 +221,11 @@ for (const f of [10, 14, 22]) {
   });
 }
 
-await test('pattern sheet: a summary in the head and a paragraph in a body are muted (prose that is read)', async () => {
+await test('pattern sheet: the head summary is muted and a paragraph in a body is ink (prose that is read)', async () => {
   await mount(markup(14, '900px'));
-  $('b1').innerHTML = '<p data-part="summary" id="nested">Nested</p>';
-  eq([getComputedStyle($('sum')).color === role($('w'), '--color-muted'), getComputedStyle($('nested')).color === role($('w'), '--color-muted')], [true, true], 'head summary and body prose muted');
+  $('b1').innerHTML = '<p id="prose">Prose</p>';
+  eq(getComputedStyle($('sum')).color, role($('w'), '--color-muted'), 'the head summary is muted though it is a paragraph in the head body');
+  eq(getComputedStyle($('prose')).color, role($('w'), '--color-ink'), 'a paragraph in a body is prose that is read: ink (D113)');
 });
 
 await test('pattern sheet: a label wider than the sheet is held to the sheet', async () => {

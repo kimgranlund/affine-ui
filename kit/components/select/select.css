@@ -20,9 +20,9 @@
     --_select-focus-ring: var(--select-focus-ring, var(--focus-ring, 2px solid steelblue));
     --_select-cell-width: var(--select-cell-width, calc(var(--_select-height) - 2 * var(--_select-border-width)));
     --_select-end-width: var(--select-end-width, calc(var(--text-edge, 0.875em) - var(--_select-border-width)));
-    --_select-placeholder-fg: var(--select-placeholder-fg, var(--color-muted, dimgray));
+    --_select-placeholder-fg: var(--select-placeholder-fg, var(--color-faint, darkgray));
     --_select-icon-fg: var(--select-icon-fg, var(--color-muted, dimgray));
-    --_select-chevron-fg: var(--select-chevron-fg, var(--color-muted, dimgray));
+    --_select-chevron-fg: var(--select-chevron-fg, var(--color-faint, darkgray));
     --_select-chevron-glyph-size: var(--select-chevron-glyph-size, var(--icon-sm, 1em));
     --_select-list-offset: var(--select-list-offset, var(--margin, 0.4375em));
     --_select-list-padding: var(--select-list-padding, var(--inset, 0.375em));

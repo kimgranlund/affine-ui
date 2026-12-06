@@ -14,10 +14,10 @@
     --_menu-item-radius: var(--menu-item-radius, var(--row-radius, var(--nested-radius, 0.1875em)));
     --_menu-item-fg: var(--menu-item-fg, var(--color-ink, black));
     --_menu-item-active-bg: var(--menu-item-active-bg, var(--color-tint, paleturquoise));
-    --_menu-item-disabled-fg: var(--menu-item-disabled-fg, var(--color-muted, dimgray));
+    --_menu-item-disabled-fg: var(--menu-item-disabled-fg, var(--color-disabled, lightgray));
     --_menu-item-glyph-size: var(--menu-item-glyph-size, var(--icon-md, 1.25em));
     --_menu-item-chevron-glyph-size: var(--menu-item-chevron-glyph-size, var(--icon-sm, 1em));
-    --_menu-item-chevron-fg: var(--menu-item-chevron-fg, var(--color-muted, dimgray));
+    --_menu-item-chevron-fg: var(--menu-item-chevron-fg, var(--color-faint, darkgray));
     --_menu-item-dot-size: var(--menu-item-dot-size, calc(var(--icon-md, 1.25em) / 2));
     --_menu-item-dot-radius: var(--menu-item-dot-radius, 50%);
   }

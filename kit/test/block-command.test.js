@@ -80,7 +80,7 @@ await test('block-command: geometry at 10, 14 and 22px: the dialog is one measur
     near(parseFloat(getComputedStyle(group).paddingTop), margin, `${F}px: a group starts one margin down`);
     near(parseFloat(before.paddingBottom), margin, `${F}px: and its heading is one margin over its first command`);
     near(parseFloat(before.fontSize), token(f.w, '--text-label'), `${F}px: the heading is the label size`);
-    const probe = document.createElement('i'); probe.style.color = 'var(--color-quiet)'; f.w.append(probe); const quiet = getComputedStyle(probe).color; probe.remove();
+    const probe = document.createElement('i'); probe.style.color = 'var(--color-muted)'; f.w.append(probe); const quiet = getComputedStyle(probe).color; probe.remove();
     eq(before.color, quiet, `${F}px: the heading is quiet`);
     const row = f.cb.querySelector('ui-option[value="new"]'), r = row.getBoundingClientRect();
     near(r.left - d.left - B, margin, `${F}px: a row sits one margin in from the dialog's edge`);

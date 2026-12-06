@@ -24,7 +24,7 @@
     --_tree-item-press-bg: var(--tree-item-press-bg, var(--color-press, silver));
     --_tree-item-selected-bg: var(--tree-item-selected-bg, var(--color-tint, paleturquoise));
     --_tree-item-selected-fg: var(--tree-item-selected-fg, var(--color-ink, black));
-    --_tree-item-disabled-fg: var(--tree-item-disabled-fg, var(--color-muted, dimgray));
+    --_tree-item-disabled-fg: var(--tree-item-disabled-fg, var(--color-disabled, lightgray));
   }
   ui-tree-item { box-sizing: border-box; position: relative; isolation: isolate; display: block; padding-inline-start: var(--_tree-item-toggle-margin);
     overflow: hidden; white-space: nowrap; text-overflow: ellipsis;

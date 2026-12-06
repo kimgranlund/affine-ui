@@ -62,7 +62,7 @@ export default defineComponent({
   provides: [],
   consumes: [],
   tokens: ["--border", "--control-height", "--control-radius", "--margin", "--text-body", "--relief-flush-ground", "--relief-flush-edge", "--relief-flush-shadow"],
-  colors: ["--color-accent", "--color-critical", "--color-edge", "--color-edge-hover", "--color-ink", "--color-muted", "--color-mid"],
+  colors: ["--color-accent", "--color-critical", "--color-edge", "--color-edge-hover", "--color-ink", "--color-mid", "--color-faint"],
   properties: [
     { name: "--otp-cell-size", default: "var(--control-height, 2.375em)", note: "A slot's width and height, and the line height of the text over them." },
     { name: "--otp-gap", default: "var(--margin, 0.4375em)", note: "Between slots. The text's letter spacing is a slot and this gap less one character, so keep both here." },
@@ -76,7 +76,7 @@ export default defineComponent({
     { name: "--otp-text-color", default: "transparent", note: "The text part over the slots: transparent, so the slots show through. The caret is --otp-fg." },
     { name: "--otp-font", default: "var(--font-mono, ui-monospace, Menlo, monospace)", note: "Monospace: a character is one `ch`, which is how it is centred in its slot." },
     { name: "--otp-font-size", default: "var(--text-body, 1em)" },
-    { name: "--otp-placeholder-fg", default: "var(--color-muted, dimgray)" },
+    { name: "--otp-placeholder-fg", default: "var(--color-faint, darkgray)" },
     { name: "--otp-user-invalid-border-color", default: "var(--color-critical, indianred)", note: "While the control is user-invalid: every slot's border." },
     { name: "--otp-focus-ring", default: "var(--focus-ring, 2px solid steelblue)", note: "Drawn around all the slots while the text has focus, on the element, whose border box is the slots'." },
     { name: "--otp-focus-offset", default: "0px" },

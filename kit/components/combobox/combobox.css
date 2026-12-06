@@ -21,7 +21,7 @@
     --_combobox-fg: var(--combobox-fg, var(--color-ink, black));
     --_combobox-focus-ring: var(--combobox-focus-ring, var(--focus-ring, 2px solid steelblue));
     --_combobox-focus-offset: var(--combobox-focus-offset, 0px);
-    --_combobox-placeholder-fg: var(--combobox-placeholder-fg, var(--color-muted, dimgray));
+    --_combobox-placeholder-fg: var(--combobox-placeholder-fg, var(--color-faint, darkgray));
     --_combobox-user-invalid-border-color: var(--combobox-user-invalid-border-color, var(--color-critical, indianred));
     --_combobox-disabled-opacity: var(--combobox-disabled-opacity, 0.45);
     --_combobox-list-offset: var(--combobox-list-offset, var(--margin, 0.4375em));
@@ -35,7 +35,7 @@
     --_combobox-list-cap: var(--combobox-list-cap, var(--popup-cap, 28.5em));
     --_combobox-icon-fg: var(--combobox-icon-fg, var(--color-muted, dimgray));
     --_combobox-chevron-size: var(--combobox-chevron-size, var(--slot, 1.5em));
-    --_combobox-chevron-fg: var(--combobox-chevron-fg, var(--color-muted, dimgray));
+    --_combobox-chevron-fg: var(--combobox-chevron-fg, var(--color-faint, darkgray));
     --_combobox-chevron-glyph-size: var(--combobox-chevron-glyph-size, var(--icon-sm, 1em));
     --_combobox-shadow: var(--combobox-shadow, var(--relief-flush-shadow, none));
     --_combobox-list-shadow: var(--combobox-list-shadow, var(--relief-floating-shadow, none));

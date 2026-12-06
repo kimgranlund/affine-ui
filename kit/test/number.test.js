@@ -200,7 +200,7 @@ await test('ui-number: white space only is empty for required, the form gets the
   p.focus();
   const css = getComputedStyle(pp), before = getComputedStyle(pp, '::before');
   eq([css.whiteSpace, css.outlineStyle, css.flexGrow, css.overflow], ['pre', 'none', '1', 'hidden'], 'the part: white-space, no outline of its own, grows, clips');
-  eq([p.matches(':state(empty)'), before.content !== 'none' && before.content !== 'normal', before.color === color('var(--color-muted)')], [true, true, true], 'an empty box draws its placeholder, muted');
+  eq([p.matches(':state(empty)'), before.content !== 'none' && before.content !== 'normal', before.color === color('var(--color-faint)')], [true, true, true], 'an empty box draws its placeholder, faint');
   p.value = '4';
   await settled();
   eq(getComputedStyle(pp, '::before').content === 'none' || getComputedStyle(pp, '::before').content === 'normal', true, 'and not when there is a value');

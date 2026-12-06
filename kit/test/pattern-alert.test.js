@@ -49,6 +49,7 @@ await test('pattern alert: neutral colours, and each data-tone (critical, warnin
     const scope = $('a').parentElement, st = getComputedStyle($('a'));
     eq([st.backgroundColor, st.borderTopColor, st.color, getComputedStyle($('d')).color], [colorIn(scope, 'var(--color-over-1)'), colorIn(scope, 'var(--color-line)'), colorIn(scope, 'var(--color-ink)'), colorIn(scope, 'var(--color-muted)')], `${scheme}: over-1, line, ink, muted`);
     seen.push(st.backgroundColor + getComputedStyle($('d')).color);
+    eq(getComputedStyle($('h')).color, colorIn(scope, 'var(--color-strong)'), `${scheme}: a neutral alert's heading is the strong text role (D113)`);
     const tones = ['critical', 'warning', 'success', 'information'], drawn = [];
     for (const tone of tones) {
       await mount(markup(14, { scheme, tone }));

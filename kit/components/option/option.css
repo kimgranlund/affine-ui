@@ -12,7 +12,7 @@
     --_option-radius: var(--option-radius, var(--row-radius, var(--nested-radius, 0.1875em)));
     --_option-fg: var(--option-fg, var(--color-ink, black));
     --_option-active-bg: var(--option-active-bg, var(--color-tint, paleturquoise));
-    --_option-disabled-fg: var(--option-disabled-fg, var(--color-muted, dimgray));
+    --_option-disabled-fg: var(--option-disabled-fg, var(--color-disabled, lightgray));
     --_option-selected-font-weight: var(--option-selected-font-weight, 500);
   }
   /* A block, not a flex row or grid columns, so that text longer than the list is cut with an ellipsis (a flex row's bare text is an

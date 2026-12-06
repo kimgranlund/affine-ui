@@ -57,7 +57,7 @@ export default defineComponent({
   provides: [],
   consumes: [],
   tokens: ["--text-edge", "--border", "--control-height", "--control-radius", "--corner-style", "--margin", "--mark-md", "--mark-sm", "--nested-height", "--nested-radius", "--slot", "--text-label", "--relief-flush-ground", "--relief-flush-edge", "--relief-flush-shadow"],
-  colors: ["--color-over-1", "--color-critical", "--color-edge", "--color-edge-hover", "--color-ink", "--color-line", "--color-muted", "--color-mid"],
+  colors: ["--color-over-1", "--color-critical", "--color-edge", "--color-edge-hover", "--color-ink", "--color-line", "--color-muted", "--color-mid", "--color-faint"],
   properties: [
     { name: "--input-height", default: "var(--control-height, 2.375em)" },
     { name: "--input-cell-width", default: "calc(var(--_input-height) - 2 * var(--_input-border-width))", note: "An end cell, H less two borders, a square inside the border (L-100, the user's pick of 2026-11-30): a leading icon's box, and the least width of a text affix at the edge. The text beside it starts at H − B; the glyph sits exactly on H / 2 (D85, D89)." },
@@ -71,7 +71,7 @@ export default defineComponent({
     { name: "--input-fg", default: "var(--color-ink, black)" },
     { name: "--input-focus-ring", default: "var(--focus-ring, 2px solid steelblue)" },
     { name: "--input-affix-padding-inline", default: "var(--margin, 0.4375em)", note: "The space on each side of a text affix, a kbd, a nested ui-button with text, a switch or a check box: its cell is its content and this on each side (one border less at the outer edge), at least a square." },
-    { name: "--input-placeholder-fg", default: "var(--color-muted, dimgray)" },
+    { name: "--input-placeholder-fg", default: "var(--color-faint, darkgray)" },
     { name: "--input-icon-fg", default: "var(--color-muted, dimgray)" },
     { name: "--input-switch-margin", default: "calc((var(--slot, 1.5em) - var(--mark-md, 1.25em)) / 2)", note: "Added to the margin after a nested ui-switch of the default size, md: half of what its track's height leaves of the slot, so its end sits as a mark centred in a slot. A check box takes none: its own box is a slot with the mark centred in it, so with its margins it is a square cell. A switch of size lg (which the validator refuses here) fills the slot and takes none." },
     { name: "--input-switch-sm-margin", default: "calc((var(--slot, 1.5em) - var(--mark-sm, 1em)) / 2)", note: "The same for a switch of size=\"sm\": half of what its track's height leaves of the slot." },

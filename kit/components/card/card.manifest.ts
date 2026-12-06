@@ -33,7 +33,7 @@ export default defineComponent({
   provides: [],
   consumes: [],
   tokens: ["--control-height", "--border", "--dialog-padding", "--dialog-radius", "--line-title", "--row-gap", "--surface-padding", "--surface-radius", "--text-title", "--relief-lifted-ground", "--relief-lifted-edge", "--relief-lifted-shadow", "--relief-lifted-filter", "--relief-floating-ground", "--relief-floating-edge", "--relief-floating-shadow", "--relief-floating-filter", "--relief-lifted-lit", "--relief-lifted-blend", "--relief-lifted-shade", "--relief-floating-lit", "--relief-floating-blend", "--relief-floating-shade"],
-  colors: ["--color-over-1", "--color-over-2", "--color-mid", "--color-edge", "--color-line", "--color-muted"],
+  colors: ["--color-strong", "--color-over-1", "--color-over-2", "--color-mid", "--color-edge", "--color-line", "--color-muted"],
   properties: [
     { name: "--card-gap", default: "var(--surface-padding, 1.5em)", note: "The one gap between the drawn children, bare text and a display: contents wrapper's children included. The heading and its description sit together in the head, with none between them." },
     { name: "--card-padding", default: "calc(var(--surface-padding, 1.5em) - var(--border, 1px))", note: "Inside the border, at level card." },
@@ -50,6 +50,7 @@ export default defineComponent({
     { name: "--card-dialog-border-color", default: "var(--relief-floating-edge, var(--color-edge, lightgray))" },
     { name: "--card-dialog-bg", default: "var(--relief-floating-ground, var(--color-over-2, white))", note: "At level dialog: the dialog level's rung, over-2 (D80)." },
     { name: "--card-heading-font-weight", default: "600" },
+    { name: "--card-heading-fg", default: "var(--color-strong, black)", note: "The heading's colour: the strong text role (D113). A tone on an alert's heading wins over it." },
     { name: "--card-shadow", default: "var(--relief-lifted-shadow, none)", note: "Its shadow: the lifted relief's under a material (Physical and the glass materials draw one), none under Flat." },
     { name: "--card-filter", default: "var(--relief-lifted-filter, none)", note: "Its backdrop filter: the lifted relief's under a glass material, none otherwise." },
     { name: "--card-rim", default: "linear-gradient(to bottom right, var(--relief-lifted-lit) calc(50% - var(--relief-lifted-blend) * calc(var(--_card-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_card-radius))))), var(--relief-lifted-shade) calc(50% + var(--relief-lifted-blend) * calc(var(--_card-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_card-radius)))))) border-box border-area no-repeat,", note: "The rim, a background layer with its comma, over the ground: its whole border painted as one layer under a lit material, lit along the top and left and shaded along the bottom and right (background-clip: border-area, D90); none under Flat and Outline. Where an engine has no border-area, the border's own two tones." },

@@ -22,12 +22,12 @@ await test('ui-text geometry at 10, 14 and 22px: each variant has its role\'s si
   }
 });
 
-await test('ui-text: the caption is muted, the others take the page\'s colour; title and up are semibold', async () => {
+await test('ui-text: the caption is muted, title and up are strong, the others take the page\'s colour; title and up are semibold', async () => {
   const wrap = await mount(`<div class="scope" style="font-size:14px;color:rgb(1, 2, 3)">${VARIANTS.map((v) => `<ui-text variant="${v}">Text</ui-text>`).join('')}</div>`);
   const probe = document.createElement('i'); probe.style.color = 'var(--color-muted)'; wrap.append(probe);
-  const muted = getComputedStyle(probe).color; probe.remove();
+  const muted = getComputedStyle(probe).color; probe.style.color = 'var(--color-strong)'; const strong = getComputedStyle(probe).color; probe.remove();
   const colours = VARIANTS.map((_, i) => getComputedStyle(wrap.children[i]).color);
-  eq(colours, VARIANTS.map((v) => v === 'caption' ? muted : 'rgb(1, 2, 3)'), 'only the caption changes the colour');
+  eq(colours, VARIANTS.map((v) => v === 'caption' ? muted : ['title', 'subheading', 'heading', 'display'].includes(v) ? strong : 'rgb(1, 2, 3)'), 'only the caption and the heading variants change the colour');
   eq(VARIANTS.map((_, i) => getComputedStyle(wrap.children[i]).fontWeight), ['400', '400', '400', '600', '600', '600', '600'], 'weights');
 });
 

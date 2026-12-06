@@ -23,7 +23,7 @@
     --_number-unit-font-size: var(--number-unit-font-size, var(--text-label, 0.875em));
     --_number-unit-fg: var(--number-unit-fg, var(--color-muted, dimgray));
     --_number-text-font: var(--number-text-font, var(--font-mono, ui-monospace, Menlo, monospace));
-    --_number-placeholder-fg: var(--number-placeholder-fg, var(--color-muted, dimgray));
+    --_number-placeholder-fg: var(--number-placeholder-fg, var(--color-faint, darkgray));
     --_number-icon-fg: var(--number-icon-fg, var(--color-muted, dimgray));
     --_number-user-invalid-border-color: var(--number-user-invalid-border-color, var(--color-critical, indianred));
     --_number-focus-offset: var(--number-focus-offset, 0px);

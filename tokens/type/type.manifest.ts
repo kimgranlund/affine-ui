@@ -140,7 +140,7 @@ export default defineTokens({
       avoid: [{ when: "running text", instead: "body" }] },
   ],
   modifiers: [
-    { id: "kicker", name: "Kicker", class: "t-kicker", on: ["label"], sets: { color: "var(--color-quiet, gray)", weight: "500", tracking: "0.16em", transform: "uppercase", face: "ibm-plex-mono" }, elements: ["span", "p", "h2"],
+    { id: "kicker", name: "Kicker", class: "t-kicker", on: ["label"], sets: { color: "var(--color-muted, dimgray)", weight: "500", tracking: "0.16em", transform: "uppercase", face: "ibm-plex-mono" }, elements: ["span", "p", "h2"],
       what: "A short line in muted, widely spaced capitals, in IBM Plex Mono with `fonts.css`.",
       use: "On a label, above a name: a sheet number, the kind of thing a heading names (`class=\"ty t-label t-kicker\"`). On a reference sheet it is also each part's heading (`<h2 class=\"ty t-label t-kicker\">`), the part's label.",
       avoid: [{ when: "the heading of a card or a dialog", instead: "title" }, { when: "a section's heading on a page to read", instead: "subheading", why: "a kicker heads a part only on a reference sheet, where the label names the part" }] },

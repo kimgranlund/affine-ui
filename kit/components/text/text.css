@@ -9,6 +9,7 @@
     --_text-caption-size: var(--text-caption-size, var(--text-label, 0.875em));
     --_text-caption-line-height: var(--text-caption-line-height, var(--line-label, calc(22em / 14)));
     --_text-caption-color: var(--text-caption-color, var(--color-muted, dimgray));
+    --_text-heading-color: var(--text-heading-color, var(--color-strong, black));
     --_text-label-size: var(--text-label-size, var(--text-label, 0.875em));
     --_text-label-line-height: var(--text-label-line-height, var(--line-label, calc(22em / 14)));
     --_text-title-size: var(--text-title-size, var(--text-title, 1.125em));
@@ -29,9 +30,9 @@
   ui-text, ui-text[variant="body"] { display: block; margin: 0; font-size: var(--_text-body-size); line-height: var(--_text-body-line-height); }
   ui-text[variant="caption"] { font-size: var(--_text-caption-size); line-height: var(--_text-caption-line-height); color: var(--_text-caption-color); }
   ui-text[variant="label"] { font-size: var(--_text-label-size); line-height: var(--_text-label-line-height); }
-  ui-text[variant="title"] { font-size: var(--_text-title-size); line-height: var(--_text-title-line-height); font-weight: var(--_text-title-weight); }
-  ui-text[variant="subheading"] { font-size: var(--_text-subheading-size); line-height: var(--_text-subheading-line-height); font-weight: var(--_text-subheading-weight); }
-  ui-text[variant="heading"] { font-size: var(--_text-heading-size); line-height: var(--_text-heading-line-height); font-weight: var(--_text-heading-weight); }
-  ui-text[variant="display"] { font-size: var(--_text-display-size); line-height: var(--_text-display-line-height); font-weight: var(--_text-display-weight); letter-spacing: var(--_text-display-tracking); }
+  ui-text[variant="title"] { color: var(--_text-heading-color); font-size: var(--_text-title-size); line-height: var(--_text-title-line-height); font-weight: var(--_text-title-weight); }
+  ui-text[variant="subheading"] { color: var(--_text-heading-color); font-size: var(--_text-subheading-size); line-height: var(--_text-subheading-line-height); font-weight: var(--_text-subheading-weight); }
+  ui-text[variant="heading"] { color: var(--_text-heading-color); font-size: var(--_text-heading-size); line-height: var(--_text-heading-line-height); font-weight: var(--_text-heading-weight); }
+  ui-text[variant="display"] { color: var(--_text-heading-color); font-size: var(--_text-display-size); line-height: var(--_text-display-line-height); font-weight: var(--_text-display-weight); letter-spacing: var(--_text-display-tracking); }
   ui-text[hidden] { display: none !important; }
 }
