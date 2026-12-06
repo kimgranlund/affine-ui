@@ -45,18 +45,19 @@
     --_block-command-list-padding: var(--block-command-list-padding, var(--margin, 0.4375em));
     --_block-command-list-end: var(--block-command-list-end, var(--margin, 0.4375em));
     --_block-command-row-height: var(--block-command-row-height, calc(var(--control-height, 2.375em) + var(--margin, 0.4375em)));
+    --_block-command-empty-end-width: var(--block-command-empty-end-width, var(--margin, 0.4375em));
     --_block-command-cell-width: var(--block-command-cell-width, var(--control-height, 2.375em));
     --_block-command-row-radius: var(--block-command-row-radius, var(--control-radius, 0.625em));
     --_block-command-active-bg: var(--block-command-active-bg, var(--color-hover, gainsboro));
     --_block-command-end-fg: var(--block-command-end-fg, var(--color-muted, dimgray));
     --_block-command-group-gap: var(--block-command-group-gap, var(--margin, 0.4375em));
-    --_block-command-group-padding-inline: var(--block-command-group-padding-inline, calc(var(--control-height, calc(38em / 14)) / 2));
+    --_block-command-group-padding-inline: var(--block-command-group-padding-inline, var(--margin, calc(7em / 14)));
     --_block-command-group-padding-bottom: var(--block-command-group-padding-bottom, var(--margin, calc(7em / 14)));
     --_block-command-group-font-size: var(--block-command-group-font-size, var(--text-label, 0.875em));
     --_block-command-group-line-height: var(--block-command-group-line-height, var(--line-label, calc(22em / 14)));
     --_block-command-group-font-weight: var(--block-command-group-font-weight, 500);
     --_block-command-group-fg: var(--block-command-group-fg, var(--color-quiet, gray));
-    --_block-command-empty-padding-inline: var(--block-command-empty-padding-inline, calc(var(--margin, 0.4375em) + var(--control-height, 2.375em) / 2));
+    --_block-command-empty-padding-inline: var(--block-command-empty-padding-inline, calc(2 * var(--margin, 0.4375em)));
     --_block-command-empty-line-height: var(--block-command-empty-line-height, calc(var(--control-height, 2.375em) + var(--margin, 0.4375em)));
     --_block-command-empty-fg: var(--block-command-empty-fg, var(--color-quiet, gray));
     --_block-command-footer-height: var(--block-command-footer-height, calc(var(--control-height, 2.375em) + 2 * var(--margin, 0.4375em) + var(--border, 1px)));
@@ -76,11 +77,11 @@
   /* The field: the combobox as a bare line, the list's containing block being the dialog. */
   block-command > dialog.dialog > ui-combobox { position: static; flex: none; height: var(--_block-command-field-height); padding-inline: var(--_block-command-field-padding-inline);
     border: 0; border-radius: 0; background: none; box-shadow: 0 var(--_block-command-rule-width) 0 0 var(--_block-command-rule-color); }
-  /* Its cells are the palette's: a leading icon one cell wide, an empty start half of one (a block may not declare the combobox's own properties). */
+  /* Its cells are the palette's: a leading icon one cell wide, an empty start half of one (a block may not declare the combobox's own properties); the empty start is one margin, so with the field's padding the text sits 2M in (D112), where a row's does. */
   block-command > dialog.dialog > ui-combobox > ui-icon { width: var(--_block-command-cell-width); }
-  block-command > dialog.dialog > ui-combobox:not(:state(affix-start))::before { width: calc(var(--_block-command-cell-width) / 2); }
-  /* Its end holds no drawn chevron, so it is an empty end: half a cell before the text stops. */
-  block-command > dialog.dialog > ui-combobox::after { content: ""; flex: none; width: calc(var(--_block-command-cell-width) / 2); }
+  block-command > dialog.dialog > ui-combobox:not(:state(affix-start))::before { width: var(--_block-command-empty-end-width); }
+  /* Its end holds no drawn chevron, so it is an empty end: one margin before the text stops. */
+  block-command > dialog.dialog > ui-combobox::after { content: ""; flex: none; width: var(--_block-command-empty-end-width); }
   /* The caret shows focus while the field can be typed in; a read-only field has no caret, so it keeps the combobox's own ring. */
   block-command:state(caret-focus) > dialog.dialog > ui-combobox { outline: none; }
   block-command > dialog.dialog:has(> [data-part="close"]:not([hidden])) > ui-combobox { padding-inline-end: var(--_block-command-field-close-room); }

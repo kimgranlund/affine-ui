@@ -76,7 +76,7 @@ await test('block-command: geometry at 10, 14 and 22px: the dialog is one measur
     const group = f.cb.querySelector('[role="group"][aria-label="View"]');
     const before = getComputedStyle(group, '::before');
     near(parseFloat(before.lineHeight), line, `${F}px: the heading's line is the label line`);
-    near(parseFloat(before.paddingLeft), H / 2, `${F}px: its text starts half a control height in, where a command's does (D85, D86)`);
+    near(parseFloat(before.paddingLeft), margin, `${F}px: its text starts one margin in beside the list's margin, where a command's does (D112)`);
     near(parseFloat(getComputedStyle(group).paddingTop), margin, `${F}px: a group starts one margin down`);
     near(parseFloat(before.paddingBottom), margin, `${F}px: and its heading is one margin over its first command`);
     near(parseFloat(before.fontSize), token(f.w, '--text-label'), `${F}px: the heading is the label size`);
@@ -86,7 +86,7 @@ await test('block-command: geometry at 10, 14 and 22px: the dialog is one measur
     near(r.left - d.left - B, margin, `${F}px: a row sits one margin in from the dialog's edge`);
     near(d.right - B - r.right, margin, `${F}px: and one margin from its other edge`);
     near(r.height, H + margin, `${F}px: a row is H + M tall`);
-    near(px(row, 'paddingLeft'), H / 2, `${F}px: a row's empty start is half a control height, the option's own (D85, D86)`);
+    near(px(row, 'paddingLeft'), margin, `${F}px: a row's empty start is one margin, the option's own (D112)`);
     near(px(row, 'borderTopLeftRadius'), token(f.w, '--control-radius'), `${F}px: a row has the control radius`);
     near(f.text.getBoundingClientRect().left + px(f.text, 'paddingLeft'), r.left + px(row, 'paddingLeft'), `${F}px: the field's text starts where a command's does`);
     eq([getComputedStyle(f.dlg).boxShadow, getComputedStyle(f.bc).boxShadow, getComputedStyle(f.list).boxShadow], ['none', 'none', 'none'], `${F}px: no shadow`);
@@ -112,7 +112,7 @@ await test('block-command: the field\'s glyph, the first chip, a group\'s headin
     const hint = f.dlg.querySelector('[data-part="footer"] > *').getBoundingClientRect().left;
     near(glyph, edge, `${F}px: the search glyph is one margin in`);
     near(chip, edge, `${F}px: the first chip's edge is one margin in`);
-    near(group, edge, `${F}px: a group starts one margin in, its heading's text half a control height further (where a row's text starts)`);
+    near(group, edge, `${F}px: a group starts one margin in, its heading's text one margin further (where a row's text starts)`);
     near(rowLeft, edge, `${F}px: a row is one margin in`);
     near(rowIcon, edge, `${F}px: a row's icon cell is one margin in`);
     near(hint, edge, `${F}px: the footer's first hint is one margin in`);
@@ -539,7 +539,7 @@ await test('block-command: right to left: opens, filters and runs, and the headi
   await open(f);
   eq(state(f), [true, true, 'text'], 'open');
   const margin = token(f.w, '--margin'), H = token(f.w, '--control-height');
-  near(parseFloat(getComputedStyle(f.cb.querySelector('[role="group"][aria-label="View"]'), '::before').paddingRight), H / 2, 'the heading is half a control height in from the right, where a command\'s text starts (D85, D86)');
+  near(parseFloat(getComputedStyle(f.cb.querySelector('[role="group"][aria-label="View"]'), '::before').paddingRight), token(f.w, '--margin'), 'the heading is one margin in from the right, where a command\'s text starts (D112)');
   await type(f, 'zoom i');
   eq(shown(f), ['Zoom in'], 'filtered');
   await press('ArrowDown', 'Enter');

@@ -6,7 +6,10 @@
   /* tokens */
   ui-menubar {
     --_menubar-gap: var(--menubar-gap, 0px);
+    --_menubar-item-end-width: var(--menubar-item-end-width, var(--text-edge, 0.875em));
   }
+  /* A bar item has no list around it, so its text sits 2M from its own edge (D112), not the M of a row inside a menu's list padding and border. */
+  ui-menubar > ui-menu-item { padding-inline: var(--_menubar-item-end-width); }
   ui-menubar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--_menubar-gap); }
   ui-menubar[hidden], ui-menubar > ui-menu-item[hidden] { display: none !important; }
 }

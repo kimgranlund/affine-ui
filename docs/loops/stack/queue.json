@@ -1,5 +1,5 @@
 {
-  "next": 191,
+  "next": 196,
   "green": 80,
   "layers": [
     {
@@ -5871,6 +5871,89 @@
       "finished": "2026-12-06T19:41:45Z",
       "checked": "static, geometry,field,input,number,textarea,select,combobox,date-picker,option,menu,menu-item,listbox,block-jig,caret-placeholder",
       "commit": "721c64f8"
+    },
+    {
+      "id": "L-191",
+      "slug": "the-batch-after-d112-menubar-bar-items-a",
+      "title": "The batch after D112: menubar bar items and the command palette's rows",
+      "files": [
+        "kit/components/menubar",
+        "kit/components/menu-item",
+        "kit/blocks/command",
+        "kit/test"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-06T19:46:15Z",
+      "base": "e60b498e",
+      "started": "2026-12-06T19:46:15Z",
+      "before": [],
+      "finished": "2026-12-06T19:56:16Z",
+      "checked": "static, menubar,menu-item,menu,block-command",
+      "commit": "dee42a8f"
+    },
+    {
+      "id": "L-192",
+      "slug": "d113-five-text-strengths-on-fixed-steps-",
+      "title": "D113: five text strengths on fixed steps, the selected row at accent 3",
+      "files": [
+        "tokens/color",
+        "kit",
+        "site",
+        "demo",
+        "jig",
+        "docs/model.md",
+        "docs/vocabulary.json",
+        "scripts/check.mjs"
+      ],
+      "after": [],
+      "state": "queued",
+      "asked": "2026-12-06T19:50:34Z"
+    },
+    {
+      "id": "L-193",
+      "slug": "d113-a-check-measures-every-text-strengt",
+      "title": "D113: a check measures every text strength on every ground",
+      "files": [
+        "scripts/check.mjs",
+        "scripts/lib.mjs",
+        "tokens/color",
+        "kit"
+      ],
+      "after": [],
+      "state": "queued",
+      "asked": "2026-12-06T19:50:34Z"
+    },
+    {
+      "id": "L-194",
+      "slug": "d114-a-tier-choice-in-settings-for-the-p",
+      "title": "D114: a Tier choice in Settings for the previews, with its bigger text",
+      "files": [
+        "site",
+        "scripts/site-check.mjs",
+        "kit/patterns/specimens"
+      ],
+      "after": [],
+      "state": "queued",
+      "asked": "2026-12-06T19:54:20Z"
+    },
+    {
+      "id": "L-195",
+      "slug": "d115-flush-rows-as-an-opt-in-for-lists",
+      "title": "D115: flush rows as an opt-in for lists",
+      "files": [
+        "kit/components/listbox",
+        "kit/components/menu",
+        "kit/components/select",
+        "kit/components/combobox",
+        "kit/components/option",
+        "kit/components/menu-item",
+        "kit/test",
+        "demo"
+      ],
+      "after": [],
+      "state": "queued",
+      "asked": "2026-12-06T19:54:20Z"
     }
   ],
   "greenCounts": {
