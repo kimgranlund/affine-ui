@@ -468,15 +468,15 @@ function jig(block, homes, themes, again) {
     { id: "P2", text: "H, S and I are whole pixels at every whole font size", fails: function (v) {
         var L = lines(v), bad = [["H", L.H], ["S", L.S], ["I", L.I]].filter(function (x) { return !whole(x[1].a) || !whole(x[1].b); });
         return bad.length && bad.map(function (x) { return x[0] + " = " + fmtLine(x[1]); }).join(", ") + " has a fractional slope or offset"; } },
-    /* D85, D86: a text affix's content sits one margin from the outer edge; an empty start is half the height, so an input's own text starts
-       H / 2 in, and the field's help starts there too, under the text of a field whose input has nothing before it. */
-    { id: "P5", text: "Leading text in an input sits at its end's edge (a prefix one margin in), and help text lines up with an input's text, half a control height in", fails: function (v, d) {
+    /* D85, D86: a text affix's content sits one margin from the outer edge; an empty start is a quarter of the height (D111), so an input's own text starts
+       H / 4 in, and the field's help starts there too, under the text of a field whose input has nothing before it. */
+    { id: "P5", text: "Leading text in an input sits at its end's edge (a prefix one margin in), and help text lines up with an input's text, a quarter of a control height in", fails: function (v, d) {
         var box = $("f-url-box"), field = $("nest-field"); if (!box || !field) return "";
         var affix = box.querySelector(".affix"), help = field.querySelector(':scope > [data-part="help"]'); if (!help) return "";
         var a = affix.getBoundingClientRect().left + parseFloat(getComputedStyle(affix).paddingLeft) - box.getBoundingClientRect().left;
         var h = help.getBoundingClientRect().left + parseFloat(getComputedStyle(help).paddingLeft) - box.getBoundingClientRect().left;
         if (Math.abs(a - d["--margin"]) > 0.05) return "the prefix starts " + round(a) + "px in, and the margin is " + d["--margin"];
-        return Math.abs(h - d["--control-height"] / 2) > 0.05 && "the help text starts " + round(h) + "px in, and half a control height is " + round(d["--control-height"] / 2); } },
+        return Math.abs(h - d["--control-height"] / 4) > 0.05 && "the help text starts " + round(h) + "px in, and a quarter of a control height is " + round(d["--control-height"] / 4); } },
     { id: "P7", text: "A mark never outgrows the slot, from 10px to 22px", fails: function (v) {
         var L = lines(v), bad = [LO, HI].filter(function (n) { return val(L.md, n) > val(L.S, n) + 1e-9; });
         return bad.length && "at " + bad[0] + "px the medium mark (icon md) is " + round(val(L.md, bad[0])) + " and the slot is " + round(val(L.S, bad[0])); } },

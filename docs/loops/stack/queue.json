@@ -1,5 +1,5 @@
 {
-  "next": 189,
+  "next": 190,
   "green": 79,
   "layers": [
     {
@@ -5818,6 +5818,24 @@
       "finished": "2026-12-06T19:19:53Z",
       "checked": "static, block-nav-menu",
       "commit": "c562be84"
+    },
+    {
+      "id": "L-189",
+      "slug": "the-batch-after-d111-the-geometry-test-a",
+      "title": "The batch after D111: the geometry test and the jig's P5 at H / 4",
+      "files": [
+        "kit/blocks/jig/jig.js",
+        "kit/test/geometry.test.js"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-06T19:24:09Z",
+      "base": "16a24b1c",
+      "started": "2026-12-06T19:24:09Z",
+      "before": [],
+      "finished": "2026-12-06T19:25:39Z",
+      "checked": "static, geometry,block-jig",
+      "commit": "74478a89"
     }
   ],
   "greenCounts": {
