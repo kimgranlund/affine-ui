@@ -713,6 +713,15 @@ export async function siteStatic({ check }) {
   };
   check(!widthProblems(chromeHtml).length, `site: Settings' Width offers Full and ${WIDTHS.join(', ')}px (WIDTHS in site/copy.mjs), each a width the grid walk visits`, `${widthProblems(chromeHtml).join('; ')}. The options are written in site/index.html; the widths are WIDTHS in site/copy.mjs`);
   check(widthProblems(chromeHtml, [...WIDTHS, 1000]).length > 0 && widthProblems(chromeHtml.replace('data-site="width"', 'data-site="x"')).length > 0, 'site: the Width line catches a width with no option, a width the grid walk does not visit and a missing select', 'widthProblems in scripts/site-check.mjs no longer sees one');
+  // Settings' Tier (L-194, D114): Product, Content, Brand, in the order of tokens/tiers' rules
+  const tierProblems = (html) => {
+    const sel = /<ui-select\b[^>]*data-site="tier"[^>]*>([\s\S]*?)<\/ui-select>/.exec(html)?.[1];
+    if (sel == null) return ['no ui-select[data-site="tier"] in the Settings popover'];
+    const got = [...sel.matchAll(/<ui-option value="([^"]*)">([^<]*)<\/ui-option>/g)].map((m) => [m[1], m[2]]), want = [['product', 'Product'], ['content', 'Content'], ['brand', 'Brand']];
+    return JSON.stringify(got) === JSON.stringify(want) ? [] : [`its options are ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`];
+  };
+  check(!tierProblems(chromeHtml).length, "site: Settings' Tier offers Product, Content and Brand", `${tierProblems(chromeHtml).join('; ')}. The options are written in site/index.html`);
+  check(tierProblems(chromeHtml.replace('data-site="tier"', 'data-site="x"')).length > 0 && tierProblems(chromeHtml.replace('<ui-option value="brand">Brand', '<ui-option value="brand">Big')).length > 0, "site: the Tier line catches a missing select and a renamed option", 'tierProblems in scripts/site-check.mjs no longer sees one');
   // L-064: Settings' Theme and Material: an option per theme of tokens/themes/registry.ts, in order, its value the id, its text the name, carrying the theme's material; and one per material of MATERIALS, its text the id in words, first letter capital (written here a second time)
   const { MATERIALS: MATS, RELIEFS: RELS } = await import('../tokens/manifest.ts');
   const lookProblems = (html, themes = data.themes, mats = MATS) => {
@@ -1703,6 +1712,20 @@ export async function siteBrowser({ context, base, name, check, beat = () => {},
     await o.page.evaluate(() => localStorage.removeItem('affine-ui-site'));
     await o.page.close(); return { widthBad, wtally };
   });
+  const tierT = later(async (open) => {
+    const o = await open(siteUrl); const tierBad = [], ttally = { n: 0, pages: 0 };
+    await o.page.setViewportSize({ width: 1280, height: 900 });
+    for (const t of ['content', 'brand']) {
+      await o.page.evaluate((v) => { localStorage.setItem('affine-ui-site', JSON.stringify({ tier: v })); }, t);
+      await o.page.reload(); await o.page.waitForFunction(() => customElements.get('shell-app'), null, { timeout: 15000 }).catch(() => {});
+      for (const p of subset) {
+        for (const r of await o.page.evaluate(gridWalk, { paths: [p], twin: SPAN_TWIN, heads: HEADS })) { ttally.n += r.n; ttally.pages++; for (const m of r.bad) tierBad.push(`${r.path} at Tier ${t}: ${m}`); }
+        beat(`the grid walk, ${p} at Tier ${t}`);
+      }
+    }
+    await o.page.evaluate(() => localStorage.removeItem('affine-ui-site'));
+    await o.page.close(); return { tierBad, ttally };
+  });
   const heavyT = later(async (open, context) => {
   const heavy = await heavySite();
   await context.route(`${base}/site/heavy.html`, (r) => r.fulfill({ contentType: 'text/html', body: heavy.html }));
@@ -1859,6 +1882,10 @@ export async function siteBrowser({ context, base, name, check, beat = () => {},
   // 3e. Settings' Width (L-029): in a 2000px window, each width of WIDTHS, restored from storage on load, holds the pages of GRID_PAGES to the same grid walk and the bar to the same bar walk as a window of that width
   const { widthBad, wtally } = await widthT();
   check(!widthBad.length, `${name}: with Settings' Width at ${WIDTHS.join(', ')}px in a 2000px window, the root is that wide and every page of GRID_PAGES passes the grid walk and the bar walk as a window of that width does (${wtally.n} elements, ${wtally.pages} page views)`, `${widthBad.length} wrong, first: ${widthBad.slice(0, 6).join(' | ')}. The width is html[data-width] in site/site.css, set by site/site.js; the walks are gridWalk and barWalk`);
+
+  // 3f. Settings' Tier (L-194): at Content and Brand the pages of GRID_PAGES pass the grid walk as they do at Product, at 1280px
+  const { tierBad, ttally } = await tierT();
+  check(!tierBad.length, `${name}: with Settings' Tier at Content and Brand at 1280px every page of GRID_PAGES passes the grid walk (${ttally.n} elements, ${ttally.pages} page views)`, `${tierBad.length} wrong, first: ${tierBad.slice(0, 6).join(' | ')}. The tier is html[data-tier], set by site/site.js, which draws the live previews bigger only`);
 
   // 4. the heavy fixture, served from memory
   const { heavy, heavyBad } = await heavyT();
@@ -2036,6 +2063,50 @@ async function siteWiring({ open, base, name, shard = 0, of = 1, beat = () => {}
     if (back.width !== back.win || back.value !== 'full' || back.stored !== null) bad.push(`Full by the keyboard: the root is ${back.width}px in a ${back.win}px window, the select reads ${back.value}, storage holds ${back.stored}; expected the window's width, full and nothing`);
     await done(o, bad);
     check(!bad.length, `${name}: site: Settings' Width at ${WIDTHS.join(', ')}px (the last and Full by the keyboard) makes the root that wide and centred in a ${widest}px window on the page's own mid rung with no edge, folds the bar as a window of that width does, keeps the grid overlay on the page, and a reload keeps it; Full takes it off and stores nothing`, `${bad.join(' | ')}. The setting is wired in site/site.js and drawn by html[data-width] in site/site.css`);
+  });
+
+  // c3. Tier (L-194, D114): Settings' Tier draws the live previews (each sheet's Specimens, the Size by state matrix, a block's and a shell's) at their size plus the tier's text step and under its multiplier, each caption naming that size and the tier,
+  // and nothing else: the page's text, the bar and Settings keep their size. Product restores the build's sizes and captions and stores nothing; a reload keeps the tier; the three-tiers story's specimens are the tiers and stay.
+  await line('the Tier setting', async () => {
+    const o = await fresh('#/components/button'); const bad = [];
+    const STEP = { product: 0, content: 2, brand: 4 }, MULT = { product: 1, content: 1.5, brand: 2 };
+    const read = () => o.page.evaluate(() => {
+      const scopes = [...document.querySelectorAll('#page .scope[data-specimen]:not([data-preview])')];
+      const size = (e) => parseFloat(getComputedStyle(e).fontSize);
+      return { n: scopes.length, specimens: scopes.map((s) => ({ size: size(s), tier: getComputedStyle(s).getPropertyValue('--tier').trim(), cap: s.closest('figure')?.querySelector('figcaption')?.textContent ?? null })), h1: size(document.querySelector('#page h1')), bar: size(document.querySelector('.site-bar')), panel: size(document.querySelector('ui-popover.site-settings')), attr: document.documentElement.getAttribute('data-tier'), stored: (() => { try { return JSON.parse(localStorage.getItem('affine-ui-site') ?? '{}').tier ?? null; } catch { return null; } })(), value: document.querySelector('ui-select[data-site="tier"]')?.value };
+    });
+    const go = async (hash) => { await o.page.evaluate((h) => { location.hash = h; }, hash); await settle(o.page); await settle(o.page); };
+    const pick = async (value) => { await o.page.evaluate((v) => { const e = document.querySelector('[data-site="tier"]'); e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); }, value); await settle(o.page); await settle(o.page); };
+    const label = (t) => `${t[0].toUpperCase()}${t.slice(1)}`;
+    const check1 = (where, base, got, t) => {
+      if (got.n !== base.n || !got.n) bad.push(`${where} under ${t}: ${got.n} specimens, ${base.n} under Product`);
+      got.specimens.forEach((g, i) => {
+        const b = base.specimens[i]; if (!b || b.cap === null) return;
+        const fixed = /control/.test(b.cap) || /three-tiers/.test(where);
+        const want = fixed ? b.size : b.size + STEP[t];
+        if (Math.abs(g.size - want) > 0.01) bad.push(`${where} specimen "${b.cap}" under ${t}: drawn at ${g.size}px, expected ${want}px`);
+        if (!fixed && t !== 'product' && Math.abs(Number(g.tier) - MULT[t]) > 0.001) bad.push(`${where} specimen "${b.cap}" under ${t}: --tier is ${g.tier}, expected ${MULT[t]}`);
+        if (fixed || t === 'product') { if (g.cap !== b.cap) bad.push(`${where} specimen "${b.cap}" under ${t}: captioned "${g.cap}", it should read as under Product`); }
+        else if (!(g.cap ?? '').includes(`${want}px`) || !(g.cap ?? '').includes(`(${label(t)})`)) bad.push(`${where} specimen "${b.cap}" under ${t}: captioned "${g.cap}", which does not name ${want}px and (${label(t)})`);
+      });
+      if (got.h1 !== base.h1 || got.bar !== base.bar || got.panel !== base.panel) bad.push(`${where} under ${t}: the head, the bar or Settings changed size (${base.h1}, ${base.bar}, ${base.panel} became ${got.h1}, ${got.bar}, ${got.panel})`);
+    };
+    const pages = ['/components/button', '/stories/matrix', '/blocks/index', '/shells/app', '/stories/three-tiers'];
+    const product = {};
+    const empty = await read();
+    if (empty.attr !== null || empty.stored !== null || empty.value !== 'product') bad.push(`from empty storage: data-tier ${empty.attr}, storage ${empty.stored}, the select reads ${empty.value}; expected none, none and product`);
+    for (const p of pages) { await go(`#${p}`); product[p] = await read(); }
+    for (const t of ['content', 'brand']) {
+      await go('#/components/button'); await pick(t);
+      for (const p of pages) { await go(`#${p}`); check1(p, product[p], await read(), t); }
+      const kept = await read(); if (kept.attr !== t || kept.stored !== t || kept.value !== t) bad.push(`${t}: data-tier ${kept.attr}, storage ${kept.stored}, the select reads ${kept.value}`);
+      await o.page.reload(); await o.page.waitForFunction(() => customElements.get('ui-select'), null, { timeout: 15000 }).catch(() => {}); await settle(o.page); await settle(o.page);
+      for (const p of pages) { await go(`#${p}`); check1(`${p} after a reload`, product[p], await read(), t); }
+    }
+    await go('#/components/button'); await pick('product');
+    for (const p of pages) { await go(`#${p}`); const r = await read(); check1(`${p} back to Product`, product[p], r, 'product'); if (r.attr !== null || r.stored !== null) bad.push(`${p} back to Product: data-tier ${r.attr}, storage ${r.stored}; expected none`); }
+    await done(o, bad);
+    check(!bad.length, `${name}: site: Settings' Tier at Content and Brand draws every live preview of a component, the matrix, a block and a shell at its size plus 2 or 4px under the tier's multiplier with its caption naming that size and the tier, leaves the head, the bar and Settings and the three-tiers story as they are, survives a reload, and Product restores the build and stores nothing`, `${bad.slice(0, 6).join(' | ')}${bad.length > 6 ? ` | and ${bad.length - 6} more` : ''}. The setting is tierSpecimens in site/site.js; the steps and multipliers are tokens/tiers`);
   });
 
   // d. at 380px and 22px text set from the panel, Home, the components page and the open modal index do not scroll sideways

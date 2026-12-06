@@ -170,6 +170,30 @@ function frames(where) {
 }
 new MutationObserver(() => { for (const f of /** @type {NodeListOf<HTMLIFrameElement>} */ (main.querySelectorAll('iframe[data-frame]'))) themeFrame(f); }).observe(root0, { attributes: true, attributeFilter: ['data-theme'] });
 
+// Tier (L-194, D114): the live previews only, never the page, the bar or Settings. `html[data-tier]` names it; each preview scope (a specimen's `div.scope[data-specimen]`, not a row's preview) is drawn at its own size plus the tier's text step
+// (`--tier-content-text`, `--tier-brand-text`) with the tier class, which brings the multiplier (the inline size beats the class's own `font-size`, so the step is added here), and its caption names that size and the tier: "16px (Content)".
+// Left alone: the three-tiers story (its specimens are the tiers) and a caption that states a control's height (it would be false). Product restores the page as the build wrote it.
+const TIER_IDS = ['product', 'content', 'brand'];
+/** @param {ParentNode} where */
+function tierSpecimens(where) {
+  const t = root0.getAttribute('data-tier') ?? 'product';
+  const step = t === 'product' ? 0 : parseFloat(getComputedStyle(root0).getPropertyValue(`--tier-${t}-text`)) || 0;
+  const label = `${t[0].toUpperCase()}${t.slice(1)}`;
+  for (const scope of /** @type {NodeListOf<HTMLElement>} */ (where.querySelectorAll('.scope[data-specimen]:not([data-preview])'))) {
+    const cap = scope.closest('figure')?.querySelector('figcaption');
+    if (shown === '/stories/three-tiers' || /\bcontrol\b/.test(cap?.dataset.caption ?? cap?.textContent ?? '')) continue;
+    scope.dataset.size ??= String(parseFloat(scope.style.fontSize));
+    const base = Number(scope.dataset.size);
+    scope.style.fontSize = `${base + step}px`;
+    scope.classList.remove('tier-content', 'tier-brand');
+    if (t !== 'product') scope.classList.add(`tier-${t}`);
+    if (!cap) continue;
+    cap.dataset.caption ??= cap.textContent ?? '';
+    const was = cap.dataset.caption, drawn = base + step;
+    cap.textContent = t === 'product' ? was : /\d+px/.test(was) ? was.replace(/\d+px( text)?/, (_, w) => `${drawn}px${w ?? ''} (${label})`) : `${was}, ${drawn}px (${label})`;
+  }
+}
+
 /** @param {boolean | null} ring the h1's focus ring after the navigation; null does not focus it */
 function route(ring = null, first = false) {
   const hash = location.hash;
@@ -184,6 +208,7 @@ function route(ring = null, first = false) {
   fitting = fitSpecimens(main);
   frames(main);
   operable(main);
+  tierSpecimens(main);
   current(tpl.dataset.route ?? '/');
   document.title = tpl.dataset.title ?? document.title;
   window.scrollTo(0, 0);
@@ -309,7 +334,7 @@ main.addEventListener('input', (e) => {
 // ---- the Settings popover (site/index.html): scheme, theme, material, text size, width and the grid, stored; "Show everything" and "Tune" open the dialogs outside it ----
 const KEY = 'affine-ui-site';
 const root = document.documentElement;
-/** @returns {{ theme?: string, look?: string, material?: string, size?: number, grid?: boolean, width?: number }} */
+/** @returns {{ theme?: string, look?: string, material?: string, size?: number, grid?: boolean, width?: number, tier?: string }} */
 const stored = () => { try { const v = JSON.parse(localStorage.getItem(KEY) ?? '{}'); return v && typeof v === 'object' ? v : {}; } catch { return {}; } };
 /** @param {object} change */
 const store = (change) => { try { localStorage.setItem(KEY, JSON.stringify({ ...stored(), ...change })); } catch { /* storage refused: the setting lasts for this page */ } };
@@ -367,6 +392,12 @@ const grid = (on) => { if (on) root.setAttribute('data-grid', ''); else root.rem
 grid(stored().grid === true);
 if (el('grid')) { el('grid').checked = stored().grid === true; el('grid').addEventListener('change', () => store({ grid: grid(!!el('grid').checked) })); }
 if (el('size')) { el('size').value = start.size; el('size').addEventListener('input', () => store({ size: size(within(el('size').value, 10, 22, BASE)) })); }
+
+// Tier (L-194, D114): Product, Content or Brand for the live previews; Product, the default, stores nothing. A stored value that is no option is Product.
+/** @param {unknown} v */
+const tier = (v) => { const t = TIER_IDS.includes(String(v)) ? String(v) : 'product'; if (t === 'product') root.removeAttribute('data-tier'); else root.setAttribute('data-tier', t); tierSpecimens(main); return t; };
+const startTier = tier(saved.tier);
+if (el('tier')) { el('tier').value = startTier; el('tier').addEventListener('change', () => store({ tier: tier(el('tier').value) === 'product' ? undefined : el('tier').value })); }
 
 // Width (L-029): the root as wide as a named width, centred in the window, so the page's container queries (site.css: html is the container site-page) and the bar's fold see that width; Full, the default, takes it off and stores nothing.
 // The widths are the select's options (site/index.html, held to WIDTHS in site/copy.mjs); a stored value that is no option is Full. A width wider than the window is as wide as the window (site.css).

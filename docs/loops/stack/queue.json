@@ -5955,11 +5955,15 @@
         "kit/patterns/specimens"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-06T19:54:20Z",
       "base": "b56db422",
       "started": "2026-12-06T20:22:00Z",
-      "before": []
+      "before": [],
+      "finished": "2026-12-06T20:41:51Z",
+      "checked": "static, site, WebKit owed",
+      "webkitOwed": true,
+      "commit": "95015b23"
     },
     {
       "id": "L-195",
