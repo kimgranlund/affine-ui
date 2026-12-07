@@ -5,15 +5,15 @@
  *   <block-composer model="opus" effort="1" efforts="Low,Medium,High">
  *     <ui-textarea data-part="input" aria-label="Message" placeholder="Ask anything"></ui-textarea>
  *     <div data-part="bar">
- *       <ui-button data-part="add" variant="quiet" size="sm" aria-label="Add"><ui-icon name="plus"></ui-icon></ui-button>
+ *       <ui-button data-part="add" variant="quiet" aria-label="Add"><ui-icon name="plus"></ui-icon></ui-button>
  *       <ui-menu data-part="tools" aria-label="Tools"><ui-menu-item value="files"><ui-icon name="paperclip"></ui-icon>Add files<span>Upload from your computer</span></ui-menu-item>…</ui-menu>
- *       <ui-button data-part="model" variant="quiet" size="sm">Model <ui-icon name="caret-down" size="sm"></ui-icon></ui-button>
+ *       <ui-button data-part="model" variant="quiet">Model <ui-icon name="caret-down" size="sm"></ui-icon></ui-button>
  *       <ui-menu data-part="models" aria-label="Model"><div role="group" aria-label="Select model"><ui-menu-item type="radio" value="opus">Opus</ui-menu-item>…</div></ui-menu>
- *       <ui-button data-part="effort" variant="quiet" size="sm">Medium</ui-button>
+ *       <ui-button data-part="effort" variant="quiet">Medium</ui-button>
  *       <ui-popover data-part="effort-panel" for="" aria-label="Effort"><div><span data-part="effort-name"></span><ui-button data-part="effort-reset" …>Reset</ui-button><ui-slider data-part="effort-slider" min="0" max="2" step="1" aria-label="Effort"></ui-slider></div></ui-popover>
- *       <ui-button data-part="dictate" variant="quiet" size="sm" aria-label="Dictate"><ui-icon name="microphone"></ui-icon></ui-button>
- *       <ui-button data-part="voice" variant="primary" size="sm" aria-label="Voice"><ui-icon name="waveform"></ui-icon></ui-button>
- *       <ui-button data-part="send" variant="primary" size="sm" aria-label="Send" hidden><ui-icon name="arrow-up"></ui-icon></ui-button>
+ *       <ui-button data-part="dictate" variant="quiet" aria-label="Dictate"><ui-icon name="microphone"></ui-icon></ui-button>
+ *       <ui-button data-part="voice" variant="primary" aria-label="Voice"><ui-icon name="waveform"></ui-icon></ui-button>
+ *       <ui-button data-part="send" variant="primary" aria-label="Send" hidden><ui-icon name="arrow-up"></ui-icon></ui-button>
  *     </div>
  *   </block-composer>
  *

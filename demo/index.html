@@ -637,15 +637,15 @@
     <block-composer id="composer-demo" model="opus" effort="1" efforts="Low,Medium,High">
       <ui-textarea data-part="input" aria-label="Message" placeholder="Ask anything" rows="1"></ui-textarea>
       <div data-part="bar">
-        <ui-button data-part="add" variant="quiet" size="sm" aria-label="Add"><ui-icon name="plus"></ui-icon></ui-button>
+        <ui-button data-part="add" variant="quiet" aria-label="Add"><ui-icon name="plus"></ui-icon></ui-button>
         <ui-menu data-part="tools" aria-label="Tools"><ui-menu-item value="files"><ui-icon name="paperclip"></ui-icon>Add files<span>Upload from your computer</span></ui-menu-item><ui-menu-item value="search"><ui-icon name="globe"></ui-icon>Web search<span>Find current information</span></ui-menu-item><ui-menu-item value="image"><ui-icon name="image"></ui-icon>Create image<span>Describe what you want</span></ui-menu-item><ui-menu-item value="sketch"><ui-icon name="pencil-simple"></ui-icon>Sketch<span>Draw an idea</span></ui-menu-item></ui-menu>
-        <ui-button data-part="model" variant="quiet" size="sm">Claude Opus 5.5<ui-icon name="caret-down" size="sm"></ui-icon></ui-button>
+        <ui-button data-part="model" variant="quiet">Claude Opus 5.5<ui-icon name="caret-down" size="sm"></ui-icon></ui-button>
         <ui-menu data-part="models" aria-label="Model"><div role="group" aria-label="Select model"><ui-menu-item type="radio" value="opus">Claude Opus 5.5<span>Most capable</span></ui-menu-item><ui-menu-item type="radio" value="sonnet">Claude Sonnet 5.5<span>Everyday work</span></ui-menu-item><ui-menu-item type="radio" value="haiku">Claude Haiku 5.5<span>Fastest</span></ui-menu-item><ui-menu-item type="radio" value="fable">Claude Fable 5.2<span>Long form</span></ui-menu-item></div></ui-menu>
-        <ui-button data-part="effort" variant="quiet" size="sm">Medium</ui-button>
+        <ui-button data-part="effort" variant="quiet">Medium</ui-button>
         <ui-popover data-part="effort-panel" for="" aria-label="Effort"><div><span data-part="effort-name"></span><ui-button data-part="effort-reset" variant="quiet" size="sm">Reset</ui-button><ui-slider data-part="effort-slider" min="0" max="2" step="1" value="1" aria-label="Effort"></ui-slider></div></ui-popover>
-        <ui-button data-part="dictate" variant="quiet" size="sm" aria-label="Dictate" aria-pressed="false"><ui-icon name="microphone"></ui-icon></ui-button>
-        <ui-button data-part="voice" variant="primary" size="sm" aria-label="Voice"><ui-icon name="waveform"></ui-icon></ui-button>
-        <ui-button data-part="send" variant="primary" size="sm" aria-label="Send" hidden><ui-icon name="arrow-up"></ui-icon></ui-button>
+        <ui-button data-part="dictate" variant="quiet" aria-label="Dictate" aria-pressed="false"><ui-icon name="microphone"></ui-icon></ui-button>
+        <ui-button data-part="voice" variant="primary" aria-label="Voice"><ui-icon name="waveform"></ui-icon></ui-button>
+        <ui-button data-part="send" variant="primary" aria-label="Send" hidden><ui-icon name="arrow-up"></ui-icon></ui-button>
       </div>
     </block-composer>
     <span id="composer-out" class="ty t-label how" aria-live="polite"></span>

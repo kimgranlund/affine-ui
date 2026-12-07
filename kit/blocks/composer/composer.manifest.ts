@@ -2,22 +2,22 @@ import { defineBlock } from '../../manifest.ts';
 
 const TOOL = (value: string, icon: string, label: string, note: string) => `<ui-menu-item value="${value}"><ui-icon name="${icon}"></ui-icon>${label}<span>${note}</span></ui-menu-item>`;
 const MODEL = (value: string, label: string, note: string) => `<ui-menu-item type="radio" value="${value}">${label}<span>${note}</span></ui-menu-item>`;
-/** A caret is written at the small size; the other icons of a small button take the button's. */
+/** A caret is written at the small size; the other icons take the button's. */
 const ICON = (name: string) => `<ui-icon name="${name}"${name.startsWith("caret") ? " size=\"sm\"" : ""}></ui-icon>`;
 const COMPOSER = (attrs = ' model="opus" effort="1" efforts="Low,Medium,High"') => `<block-composer${attrs}>`
   + `<ui-textarea data-part="input" aria-label="Message" placeholder="Ask anything" rows="1"></ui-textarea>`
   + `<div data-part="bar">`
-  + `<ui-button data-part="add" variant="quiet" size="sm" aria-label="Add">${ICON('plus')}</ui-button>`
+  + `<ui-button data-part="add" variant="quiet" aria-label="Add">${ICON('plus')}</ui-button>`
   + `<ui-menu data-part="tools" aria-label="Tools">${TOOL('files', 'paperclip', 'Add files', 'Upload from your computer')}${TOOL('search', 'globe', 'Web search', 'Find current information')}${TOOL('image', 'image', 'Create image', 'Describe what you want')}${TOOL('sketch', 'pencil-simple', 'Sketch', 'Draw an idea')}</ui-menu>`
-  + `<ui-button data-part="model" variant="quiet" size="sm">Claude Opus 5.5${ICON('caret-down')}</ui-button>`
+  + `<ui-button data-part="model" variant="quiet">Claude Opus 5.5${ICON('caret-down')}</ui-button>`
   + `<ui-menu data-part="models" aria-label="Model"><div role="group" aria-label="Select model">${MODEL('opus', 'Claude Opus 5.5', 'Most capable')}${MODEL('sonnet', 'Claude Sonnet 5.5', 'Everyday work')}${MODEL('haiku', 'Claude Haiku 5.5', 'Fastest')}${MODEL('fable', 'Claude Fable 5.2', 'Long form')}</div></ui-menu>`
-  + `<ui-button data-part="effort" variant="quiet" size="sm">Medium</ui-button>`
+  + `<ui-button data-part="effort" variant="quiet">Medium</ui-button>`
   + `<ui-popover data-part="effort-panel" for="" aria-label="Effort"><div><span data-part="effort-name"></span><ui-button data-part="effort-reset" variant="quiet" size="sm">Reset</ui-button><ui-slider data-part="effort-slider" min="0" max="2" step="1" value="1" aria-label="Effort"></ui-slider></div></ui-popover>`
-  + `<ui-button data-part="dictate" variant="quiet" size="sm" aria-label="Dictate" aria-pressed="false">${ICON('microphone')}</ui-button>`
-  + `<ui-button data-part="voice" variant="primary" size="sm" aria-label="Voice">${ICON('waveform')}</ui-button>`
-  + `<ui-button data-part="send" variant="primary" size="sm" aria-label="Send" hidden>${ICON('arrow-up')}</ui-button>`
+  + `<ui-button data-part="dictate" variant="quiet" aria-label="Dictate" aria-pressed="false">${ICON('microphone')}</ui-button>`
+  + `<ui-button data-part="voice" variant="primary" aria-label="Voice">${ICON('waveform')}</ui-button>`
+  + `<ui-button data-part="send" variant="primary" aria-label="Send" hidden>${ICON('arrow-up')}</ui-button>`
   + `</div></block-composer>`;
-const BARE = `<block-composer><ui-textarea data-part="input" aria-label="Message" placeholder="Ask anything" rows="1"></ui-textarea><div data-part="bar"><ui-button data-part="send" variant="primary" size="sm" aria-label="Send" hidden>${ICON('arrow-up')}</ui-button></div></block-composer>`;
+const BARE = `<block-composer><ui-textarea data-part="input" aria-label="Message" placeholder="Ask anything" rows="1"></ui-textarea><div data-part="bar"><ui-button data-part="send" variant="primary" aria-label="Send" hidden>${ICON('arrow-up')}</ui-button></div></block-composer>`;
 
 const KEYS = [
   "Enter in the text sends it when there is text: `submit` fires and, unless it was cancelled, the text is cleared and focus stays on the text; with no text it does nothing. Shift+Enter, like any Enter during a composition, is a line break or the composition's own, and a held Enter sends once",
@@ -39,7 +39,7 @@ export default defineBlock({
   file: "composer.js",
   css: "composer.css",
   level: "region",
-  summary: "A chat composer: a box holding a text area that grows with its text over one row of small buttons: an add button opening a menu of tools, the model button opening a list of models, the effort button opening a panel with a stepped slider, a dictate toggle, and a round primary button that is a voice button while the text is empty and a send button once there is text. The page hears `submit`, `tool`, `dictate` and `voice`.",
+  summary: "A chat composer: a box holding a text area that grows with its text over one row of default-size buttons: an add button opening a menu of tools, the model button opening a list of models, the effort button opening a panel with a stepped slider, a dictate toggle, and a round primary button that is a voice button while the text is empty and a send button once there is text. The page hears `submit`, `tool`, `dictate` and `voice`.",
   use: "For the box in which a person writes a prompt to an assistant and picks the tools, the model and the effort it works with.",
   avoid: [
     { when: "A short note or message in a form with a submit button", instead: "ui-textarea", why: "A text area is a form field; the composer is one box with its own send button and no name or value in a form." },
@@ -54,18 +54,18 @@ export default defineBlock({
   children: [
     { part: "input", by: "author", what: "The ui-textarea the text is typed in, with an aria-label and a placeholder. It grows with its text and has no border, ground or ring of its own: the box draws them. Required." },
     { part: "bar", by: "author", what: "A div, after the text, holding the row's buttons and their popups in this order: add, tools, model, models, effort, effort-panel, dictate, voice, send." },
-    { part: "add", by: "author", what: "Optional: an icon-only quiet small ui-button with an aria-label that opens the tools menu." },
+    { part: "add", by: "author", what: "Optional: an icon-only quiet ui-button with an aria-label that opens the tools menu." },
     { part: "tools", by: "author", what: "Optional: a ui-menu with an aria-label of ui-menu-item rows (value, an icon, a label and, after it, a plain span of one quiet description). A click on an item fires `tool`." },
-    { part: "model", by: "author", what: "Optional: a quiet small ui-button that opens the models menu. The block writes its first text, the chosen model's label; write an icon after it (a ui-icon caret-down, size sm)." },
+    { part: "model", by: "author", what: "Optional: a quiet ui-button that opens the models menu. The block writes its first text, the chosen model's label; write an icon after it (a ui-icon caret-down, size sm)." },
     { part: "models", by: "author", what: "Optional: a ui-menu with an aria-label holding one div[role=group] named \"Select model\" of ui-menu-item type=\"radio\" rows, each with a value, its label and a plain span of one description." },
-    { part: "effort", by: "author", what: "Optional: a quiet small ui-button that opens the effort panel. The block writes its first text, the name of the chosen stop, in the muted text colour." },
+    { part: "effort", by: "author", what: "Optional: a quiet ui-button that opens the effort panel. The block writes its first text, the name of the chosen stop, in the muted text colour." },
     { part: "effort-panel", by: "author", what: "Optional: a ui-popover with an aria-label and an empty for (for=\"\", which the block fills with the button's id), holding one plain div that holds, in order, the effort-name span, the effort-reset button and the effort-slider." },
     { part: "effort-name", by: "author", what: "In the panel: an empty span; the block writes the chosen stop's name." },
     { part: "effort-reset", by: "author", what: "In the panel: a ui-button, quiet and small, that returns to the stop the composer started at." },
     { part: "effort-slider", by: "author", what: "In the panel: a ui-slider with an aria-label, min 0, max the last stop, step 1." },
-    { part: "dictate", by: "author", what: "Optional: an icon-only quiet small ui-button with an aria-label and aria-pressed=\"false\"; a press toggles aria-pressed and fires `dictate`." },
-    { part: "voice", by: "author", what: "Optional: an icon-only primary small ui-button with an aria-label, drawn round, shown while the text is empty; a press fires `voice`." },
-    { part: "send", by: "author", what: "An icon-only primary small ui-button with an aria-label, drawn round, written `hidden`: the block shows it, and hides the voice button, while there is text; a press sends." },
+    { part: "dictate", by: "author", what: "Optional: an icon-only quiet ui-button with an aria-label and aria-pressed=\"false\"; a press toggles aria-pressed and fires `dictate`." },
+    { part: "voice", by: "author", what: "Optional: an icon-only primary ui-button with an aria-label, drawn round, shown while the text is empty; a press fires `voice`." },
+    { part: "send", by: "author", what: "An icon-only primary ui-button with an aria-label, drawn round, written `hidden`: the block shows it, and hides the voice button, while there is text; a press sends." },
   ],
   regions: [
     { part: "input", required: true, what: "The ui-textarea of the text, first." },

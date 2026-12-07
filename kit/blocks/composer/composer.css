@@ -2,8 +2,8 @@
    The box is a text control's: the flush ground, the edge and the ring (drawn around the whole box while the text has focus), the surface radius, and
    a padding of one inset inside its border, so the row's nested controls sit one margin from the outer edge and their corners are concentric (the
    nested radius is the control radius less a margin). The text area is the kit's, with its border, ground, ring and handle taken off: it grows with its
-   content and the box with it. The row is a flex line of small buttons: the add button at the start, then from the model button the end group,
-   pushed to the end by the model button's auto margin; the send and voice buttons are round: square by their aspect ratio (a small icon button is two borders wider than tall) and a half radius. A popup the row holds
+   content and the box with it. The row is a flex line of default-size buttons (md, H tall, D117): the add button at the start, then from the model button the end group,
+   pushed to the end by the model button's auto margin; the send and voice buttons are round: square by their aspect ratio (an icon button is two borders wider than tall) and a half radius. A popup the row holds
    (a menu, the effort panel) is in the top layer, so only what it draws inside is styled here: a description after a menu item's label is quiet,
    and the effort panel is a two-column grid of its name and reset over the slider. */
 
@@ -37,7 +37,7 @@
 
   /* The row: nested controls, the end group pushed to the end by the model button. */
   block-composer > [data-part="bar"] { display: flex; flex: none; align-items: center; gap: var(--_block-composer-bar-gap); }
-  block-composer > [data-part="bar"] > [data-part="model"] { margin-inline-start: auto; }
+  block-composer > [data-part="bar"] > [data-part="model"] { margin-inline-start: auto; flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   block-composer > [data-part="bar"] > [data-part="effort"] { color: var(--_block-composer-effort-fg); }
   block-composer > [data-part="bar"] > ui-button:is([data-part="send"], [data-part="voice"]) { aspect-ratio: 1; min-width: 0; border-radius: var(--_block-composer-round-radius); }
 

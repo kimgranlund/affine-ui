@@ -1,4 +1,4 @@
-// Tests of <block-composer> (kit/blocks/composer): a chat composer, a growing text area over a row of small buttons, menus and a panel.
+// Tests of <block-composer> (kit/blocks/composer): a chat composer, a growing text area over a row of default-size buttons, menus and a panel.
 // Trusted keys and presses through drive(). A test loads its own CSS: kit/test/index.html links components only.
 import '../blocks/composer/composer.define.js';
 import { stage, eq, test, mount, drive, press, wait, mid, textOf, until } from './harness.js';
@@ -16,13 +16,13 @@ const MODELS = '<div role="group" aria-label="Select model"><ui-menu-item type="
 const composer = (attrs = ' model="opus" effort="1" efforts="Low,Medium,High"') => `<block-composer id="bc"${attrs}>`
   + '<ui-textarea data-part="input" aria-label="Message" placeholder="Ask anything" rows="1"></ui-textarea>'
   + '<div data-part="bar">'
-  + `<ui-button data-part="add" variant="quiet" size="sm" aria-label="Add">${ICON('plus')}</ui-button><ui-menu data-part="tools" aria-label="Tools">${TOOLS}</ui-menu>`
-  + `<ui-button data-part="model" variant="quiet" size="sm">Opus${ICON('caret-down')}</ui-button><ui-menu data-part="models" aria-label="Model">${MODELS}</ui-menu>`
-  + '<ui-button data-part="effort" variant="quiet" size="sm">Medium</ui-button>'
+  + `<ui-button data-part="add" variant="quiet" aria-label="Add">${ICON('plus')}</ui-button><ui-menu data-part="tools" aria-label="Tools">${TOOLS}</ui-menu>`
+  + `<ui-button data-part="model" variant="quiet">Opus${ICON('caret-down')}</ui-button><ui-menu data-part="models" aria-label="Model">${MODELS}</ui-menu>`
+  + '<ui-button data-part="effort" variant="quiet">Medium</ui-button>'
   + '<ui-popover data-part="effort-panel" for="" aria-label="Effort"><div><span data-part="effort-name"></span><ui-button data-part="effort-reset" variant="quiet" size="sm">Reset</ui-button><ui-slider data-part="effort-slider" min="0" max="2" step="1" value="1" aria-label="Effort"></ui-slider></div></ui-popover>'
-  + `<ui-button data-part="dictate" variant="quiet" size="sm" aria-label="Dictate" aria-pressed="false">${ICON('microphone')}</ui-button>`
-  + `<ui-button data-part="voice" variant="primary" size="sm" aria-label="Voice">${ICON('waveform')}</ui-button>`
-  + `<ui-button data-part="send" variant="primary" size="sm" aria-label="Send" hidden>${ICON('arrow-up')}</ui-button>`
+  + `<ui-button data-part="dictate" variant="quiet" aria-label="Dictate" aria-pressed="false">${ICON('microphone')}</ui-button>`
+  + `<ui-button data-part="voice" variant="primary" aria-label="Voice">${ICON('waveform')}</ui-button>`
+  + `<ui-button data-part="send" variant="primary" aria-label="Send" hidden>${ICON('arrow-up')}</ui-button>`
   + '</div></block-composer>';
 
 /** A composer in a form, in a scope of font size `size`; the form's submits and every event are logged. */
@@ -45,11 +45,11 @@ const labelOf = (b) => [...b.childNodes].filter((n) => n.nodeType === 3).map((n)
 const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const v = i.getBoundingClientRect().width; i.remove(); return v; };
 const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 
-await test('block-composer: geometry at 10, 14 and 22px: the box has the surface radius, a border and one inset of padding; the text area has no border or ground; the row\'s buttons are a nested control tall, the send and voice buttons round; the box is the text area, the row and its own edges, nothing more', async () => {
+await test('block-composer: geometry at 10, 14 and 22px: the box has the surface radius, a border and one inset of padding; the text area has no border or ground; the row\'s buttons are a control tall (D117), the send and voice buttons round; the box is the text area, the row and its own edges, nothing more', async () => {
   for (const F of [10, 14, 22]) {
     const f = await fixture({ size: F });
     const box = f.bc.getBoundingClientRect(), cs = getComputedStyle(f.bc);
-    const B = token(f.w, '--border'), I = token(f.w, '--inset'), R = token(f.w, '--surface-radius'), N = token(f.w, '--nested-height');
+    const B = token(f.w, '--border'), I = token(f.w, '--inset'), R = token(f.w, '--surface-radius'), H = token(f.w, '--control-height');
     near(parseFloat(cs.borderTopWidth), B, `${F}: border`);
     near(parseFloat(cs.paddingTop), I, `${F}: padding top`);
     near(parseFloat(cs.paddingLeft), I, `${F}: padding start`);
@@ -59,7 +59,7 @@ await test('block-composer: geometry at 10, 14 and 22px: the box has the surface
     eq(ta.backgroundColor, 'rgba(0, 0, 0, 0)', `${F}: the text area has no ground`);
     const bar = f.bc.querySelector('[data-part="bar"]').getBoundingClientRect(), taBox = f.input.getBoundingClientRect();
     near(box.height, 2 * (B + I) + taBox.height + bar.height, `${F}: the box is the text area and the row`);
-    for (const b of [f.add, f.model, f.effort, f.dictate, f.voice]) near(b.getBoundingClientRect().height, N, `${F}: ${b.dataset.part} is a nested control tall`);
+    for (const b of [f.add, f.model, f.effort, f.dictate, f.voice]) near(b.getBoundingClientRect().height, H, `${F}: ${b.dataset.part} is a control tall (D117)`);
     const v = f.voice.getBoundingClientRect();
     near(v.width, v.height, `${F}: the voice button is square`);
     eq(getComputedStyle(f.voice).borderTopLeftRadius, '50%', `${F}: the voice button is round`);
@@ -67,6 +67,19 @@ await test('block-composer: geometry at 10, 14 and 22px: the box has the surface
     near(box.right - f.voice.getBoundingClientRect().right, B + I, `${F}: the end group sits one margin in`);
     eq(f.models.matches(':popover-open'), false, `${F}: the menu is closed`);
     f.w.remove();
+  }
+});
+
+await test('block-composer: in a narrow box (22 times the text size) the model button gives way and the row does not overflow or wrap (D117)', async () => {
+  for (const F of [10, 14, 22]) {
+    const w = await mount(`<div class="scope" style="font-size:${F}px;width:${F * 22}px"><form>${composer()}</form></div>`);
+    await settled(); await wait(0);
+    const bar = w.querySelector('[data-part="bar"]');
+    const H = token(w, '--control-height');
+    if (bar.scrollWidth > bar.clientWidth + 0.02) throw new Error(`${F}: the row overflows by ${bar.scrollWidth - bar.clientWidth}`);
+    for (const b of bar.querySelectorAll(':scope > ui-button:not([hidden])')) near(b.getBoundingClientRect().height, H, `${F}: ${b.dataset.part} stays a control tall`);
+    near(bar.getBoundingClientRect().height, H, `${F}: the row is one line`);
+    w.remove();
   }
 });
 
