@@ -1,6 +1,6 @@
 {
   "next": 204,
-  "green": 86,
+  "green": 87,
   "layers": [
     {
       "id": "L-001",
@@ -6176,7 +6176,8 @@
       ],
       "finished": "2026-12-07T23:34:06Z",
       "checked": "static, block-composer",
-      "commit": "9eceb067"
+      "commit": "9eceb067",
+      "green": "green-87"
     }
   ],
   "greenCounts": {
