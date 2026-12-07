@@ -2,7 +2,7 @@
 
 Status: maintained.
 
-Last updated 2026-12-07. Update this file at the end of a session: move finished items out, add what you found. Why a thing is as it is lives in `docs/decisions.md` (D1 to D106); how a lane built it, its picks and its proof, in its `docs/loops/<slug>/result.md`.
+Last updated 2026-12-07. Update this file at the end of a session: move finished items out, add what you found. Why a thing is as it is lives in `docs/decisions.md` (D1 to D116); how a lane built it, its picks and its proof, in its `docs/loops/<slug>/result.md`.
 
 ## Works, and is checked
 
@@ -64,14 +64,12 @@ Last updated 2026-12-07. Update this file at the end of a session: move finished
 
 ## Open decisions (the register: ask the user; do not pick)
 
-- **Q39** (asked 2026-12-07; blocks a layer on `kit/patterns/alert`): the alert's gap between its icon and its text, asked in a comment on the demo's alert. Today it is the alert's padding, S − B (11, 19, 35px at 10, 14, 22px text), which reads too wide. Options: 2M, the mark's gap (the gutter, M) scaled as the icon is twice the small icon, and D112's text edge (2, 10, 26px; at 10px M is at its floor); or S / 2 = F − 4, half a slot (6, 10, 18px).
-
 A question is open only here: every other file refers to one by its id, and `npm run check` fails on a reference, in a `CLAUDE.md`, an agent, the skill or a registered document, to an id this list does not hold. Each entry gives the date it was asked and what it blocks. It is answered, or marked "deferred until …", before the goal it blocks starts; an answered one is deleted and its answer recorded where it applies.
 
 
 
 
-Answered on 2026-12-06: a Tier choice for the site's previews (D114), text strengths and the selected row's tint (D113), one inset rule (D112, option D of the "Affine Text Insets" page), a button's ends kept at H / 2 (D112). Answered on 2026-12-04: the jig as two tools (D107), the L-172 and L-173 picks (D108), the version after L-176 (D109). The questions on a change that did not move and on the dropped rules' sentences (asked 2026-12-03) were answered in D105 and D106. The tree grid caret question (asked 2026-12-02) was answered in D99. The fills question (asked 2026-11-27) was answered in D84. The theme question (what a theme is, asked 2026-11-26) was answered in D75, D76, D77 and D81; the draft is `docs/loops/q29-theme/draft.md`.
+Answered on 2026-12-07: the alert's icon gap at 2M (D116). Answered on 2026-12-06: a Tier choice for the site's previews (D114), text strengths and the selected row's tint (D113), one inset rule (D112, option D of the "Affine Text Insets" page), a button's ends kept at H / 2 (D112). Answered on 2026-12-04: the jig as two tools (D107), the L-172 and L-173 picks (D108), the version after L-176 (D109). The questions on a change that did not move and on the dropped rules' sentences (asked 2026-12-03) were answered in D105 and D106. The tree grid caret question (asked 2026-12-02) was answered in D99. The fills question (asked 2026-11-27) was answered in D84. The theme question (what a theme is, asked 2026-11-26) was answered in D75, D76, D77 and D81; the draft is `docs/loops/q29-theme/draft.md`.
 
 On 2026-11-24 the user answered every entry: the decisions page (D49 to D67), the picks review (D69 to D71; `docs/loops/picks-review/result.md` holds each pick with their words) and the questions asked in chat. What is decided and not yet built is under "Next". The one pick the user marked unsure is measured (L-039, three engines): a medium or large mark is never bigger than its slot from 8px text up, so the row does not grow to fit the mark; at 8px the row is 9px tall because the label's 9px line sets it. The table is in L-039's `result.md`, to show the user.
 
