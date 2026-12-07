@@ -1,5 +1,5 @@
 {
-  "next": 200,
+  "next": 201,
   "green": 84,
   "layers": [
     {
@@ -6087,6 +6087,28 @@
       "checked": "static, listbox,menu,flush,calendar,site",
       "commit": "92ef0dc6",
       "green": "green-84"
+    },
+    {
+      "id": "L-200",
+      "slug": "d116-the-alert-s-gap-between-icon-and-te",
+      "title": "D116: the alert's gap between icon and text is 2M",
+      "files": [
+        "kit/patterns/alert",
+        "kit/test",
+        "demo"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-07T21:28:19Z",
+      "base": "46e3dda3",
+      "started": "2026-12-07T21:28:19Z",
+      "before": [
+        "docs/STATE.md",
+        "docs/decisions.md"
+      ],
+      "finished": "2026-12-07T21:31:46Z",
+      "checked": "static, pattern-alert",
+      "commit": "53a222aa"
     }
   ],
   "greenCounts": {

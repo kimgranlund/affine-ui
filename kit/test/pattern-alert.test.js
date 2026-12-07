@@ -23,12 +23,12 @@ const colorIn = (at, value) => { const i = document.createElement('i'); i.style.
 const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 
 for (const f of [10, 14, 22]) {
-  await test(`pattern alert at ${f}px: padding --surface-padding from the outer edge, the icon 2F square, the alert's padding before the body, radius --surface-radius, heading --text-title / --line-title / 600, description right under it`, async () => {
+  await test(`pattern alert at ${f}px: padding --surface-padding from the outer edge, the icon 2F square, --text-edge (2M, D116) before the body, radius --surface-radius, heading --text-title / --line-title / 600, description right under it`, async () => {
     await mount(markup(f));
     const scope = $('a').parentElement, box = $('a').getBoundingClientRect(), r = (id) => $(id).getBoundingClientRect(), st = getComputedStyle($('a')), hs = getComputedStyle($('h'));
     near(r('i').left - box.left, token(scope, '--surface-padding'), 'icon from the left outer edge');
     near(r('i').top - box.top, token(scope, '--surface-padding'), 'icon from the top outer edge');
-    near(r('b').left - r('i').right, token(scope, '--surface-padding') - token(scope, '--border'), 'icon to body: the padding inside the border');
+    near(r('b').left - r('i').right, token(scope, '--text-edge'), 'icon to body: 2M (D116)');
     near(box.bottom - r('d').bottom, token(scope, '--surface-padding'), 'description from the bottom outer edge');
     near(parseFloat(st.borderTopLeftRadius), token(scope, '--surface-radius'), 'radius');
     near(parseFloat(st.borderTopWidth), token(scope, '--border'), 'border width');
