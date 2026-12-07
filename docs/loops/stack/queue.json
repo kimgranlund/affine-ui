@@ -1,6 +1,6 @@
 {
   "next": 203,
-  "green": 85,
+  "green": 86,
   "layers": [
     {
       "id": "L-001",
@@ -6131,7 +6131,8 @@
       "before": [],
       "finished": "2026-12-07T22:23:42Z",
       "checked": "static, listbox,menu,flush,tokens,pattern-table",
-      "commit": "741ce868"
+      "commit": "741ce868",
+      "green": "green-86"
     },
     {
       "id": "L-202",
@@ -6153,13 +6154,14 @@
       ],
       "finished": "2026-12-07T22:21:53Z",
       "checked": "static, block-composer",
-      "commit": "06ab9bf5"
+      "commit": "06ab9bf5",
+      "green": "green-86"
     }
   ],
   "greenCounts": {
-    "total": 8443,
-    "chromium": 2657,
-    "firefox": 2656,
-    "webkit": 2655
+    "total": 8452,
+    "chromium": 2660,
+    "firefox": 2659,
+    "webkit": 2658
   }
 }
