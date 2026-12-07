@@ -97,6 +97,8 @@
   .site-bar { --site-bar-row: calc(var(--shell-header-height) - var(--border)); flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--slot); row-gap: 0; padding-inline: var(--grid-inset); padding-block-end: var(--border); background: linear-gradient(var(--color-line), var(--color-line)) no-repeat var(--grid-inset) 100% / calc(100% - 2 * var(--grid-inset)) var(--border); overflow-wrap: anywhere; }
   /* The wordmark carries `.ty`, which the tokens file sets unlayered to a block and which no layered rule beats: it is centred on the row by the bar's own alignment. */
   .site-bar > a { align-self: center; text-decoration: none; white-space: nowrap; }
+  /* The wordmark is a heading-class link: the strong role. `shell-app > header a:any-link` (above) sets `inherit` in @layer site, which beats the type role's colour in @layer kit (L-196, L-197). */
+  .site-bar > a:any-link { color: var(--color-strong); }
   /* The tabs are plain words: no corner, no ground, no padding, one slot between them; the others are quiet, the current one ink, 600, underlined by an inset line (not a text decoration). */
   .site-bar:not([data-fold]) { --block-nav-menu-link-radius: 0px; --block-nav-menu-current-bg: transparent; --block-nav-menu-hover-bg: transparent; --block-nav-menu-gap: var(--slot); --block-nav-menu-link-padding-inline: 0px; --block-nav-menu-link-height: var(--site-bar-row); }
   .site-bar > block-nav-menu { flex: 0 0 auto; }

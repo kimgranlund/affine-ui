@@ -2073,7 +2073,7 @@ async function siteWiring({ open, base, name, shard = 0, of = 1, beat = () => {}
     const read = () => o.page.evaluate(() => {
       const scopes = [...document.querySelectorAll('#page .scope[data-specimen]:not([data-preview])')];
       const size = (e) => parseFloat(getComputedStyle(e).fontSize);
-      return { n: scopes.length, specimens: scopes.map((s) => ({ size: size(s), tier: getComputedStyle(s).getPropertyValue('--tier').trim(), cap: s.closest('figure')?.querySelector('figcaption')?.textContent ?? null })), h1: size(document.querySelector('#page h1')), bar: size(document.querySelector('.site-bar')), panel: size(document.querySelector('ui-popover.site-settings')), attr: document.documentElement.getAttribute('data-tier'), stored: (() => { try { return JSON.parse(localStorage.getItem('affine-ui-site') ?? '{}').tier ?? null; } catch { return null; } })(), value: document.querySelector('ui-select[data-site="tier"]')?.value };
+      return { n: scopes.length, specimens: scopes.map((s) => ({ size: size(s), tier: getComputedStyle(s).getPropertyValue('--tier').trim(), own: !!s.querySelector('ui-tier'), cap: s.closest('figure')?.querySelector('figcaption')?.textContent ?? null })), h1: size(document.querySelector('#page h1')), bar: size(document.querySelector('.site-bar')), panel: size(document.querySelector('ui-popover.site-settings')), attr: document.documentElement.getAttribute('data-tier'), stored: (() => { try { return JSON.parse(localStorage.getItem('affine-ui-site') ?? '{}').tier ?? null; } catch { return null; } })(), value: document.querySelector('ui-select[data-site="tier"]')?.value };
     });
     const go = async (hash) => { await o.page.evaluate((h) => { location.hash = h; }, hash); await settle(o.page); await settle(o.page); };
     const pick = async (value) => { await o.page.evaluate((v) => { const e = document.querySelector('[data-site="tier"]'); e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); }, value); await settle(o.page); await settle(o.page); };
@@ -2082,16 +2082,17 @@ async function siteWiring({ open, base, name, shard = 0, of = 1, beat = () => {}
       if (got.n !== base.n || !got.n) bad.push(`${where} under ${t}: ${got.n} specimens, ${base.n} under Product`);
       got.specimens.forEach((g, i) => {
         const b = base.specimens[i]; if (!b || b.cap === null) return;
-        const fixed = /control/.test(b.cap) || /three-tiers/.test(where);
+        const fixed = /control/.test(b.cap) || /three-tiers/.test(where) || b.own;
         const want = fixed ? b.size : b.size + STEP[t];
         if (Math.abs(g.size - want) > 0.01) bad.push(`${where} specimen "${b.cap}" under ${t}: drawn at ${g.size}px, expected ${want}px`);
         if (!fixed && t !== 'product' && Math.abs(Number(g.tier) - MULT[t]) > 0.001) bad.push(`${where} specimen "${b.cap}" under ${t}: --tier is ${g.tier}, expected ${MULT[t]}`);
+        if (t === 'product' && !fixed && g.tier !== b.tier) bad.push(`${where} specimen "${b.cap}" under product: --tier is ${g.tier}, the build's is ${b.tier} (the tier class stayed)`);
         if (fixed || t === 'product') { if (g.cap !== b.cap) bad.push(`${where} specimen "${b.cap}" under ${t}: captioned "${g.cap}", it should read as under Product`); }
         else if (!(g.cap ?? '').includes(`${want}px`) || !(g.cap ?? '').includes(`(${label(t)})`)) bad.push(`${where} specimen "${b.cap}" under ${t}: captioned "${g.cap}", which does not name ${want}px and (${label(t)})`);
       });
       if (got.h1 !== base.h1 || got.bar !== base.bar || got.panel !== base.panel) bad.push(`${where} under ${t}: the head, the bar or Settings changed size (${base.h1}, ${base.bar}, ${base.panel} became ${got.h1}, ${got.bar}, ${got.panel})`);
     };
-    const pages = ['/components/button', '/stories/matrix', '/blocks/index', '/shells/app', '/stories/three-tiers'];
+    const pages = ['/components/button', '/stories/matrix', '/blocks/index', '/shells/app', '/stories/three-tiers', '/stories/nesting'];
     const product = {};
     const empty = await read();
     if (empty.attr !== null || empty.stored !== null || empty.value !== 'product') bad.push(`from empty storage: data-tier ${empty.attr}, storage ${empty.stored}, the select reads ${empty.value}; expected none, none and product`);

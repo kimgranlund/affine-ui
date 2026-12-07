@@ -6030,11 +6030,14 @@
         "scripts/site-check.mjs"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-07T19:32:58Z",
       "base": "b268092e",
       "started": "2026-12-07T19:33:02Z",
-      "before": []
+      "before": [],
+      "finished": "2026-12-07T19:51:09Z",
+      "checked": "static, site",
+      "commit": "f131ee03"
     },
     {
       "id": "L-198",
