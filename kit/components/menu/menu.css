@@ -51,8 +51,11 @@
   ui-menu:not(:state(end), :state(point)) { min-width: anchor-size(width); }
   ui-menu:state(end) {
     position-try-fallbacks: flip-inline, --ui-menu-slide, --ui-menu-slide flip-inline; inset: auto; margin: 0;
-    left: calc(anchor(right) + var(--_menu-padding) + var(--_menu-border-width)); top: calc(anchor(top) - var(--_menu-padding) - var(--_menu-border-width)); }
-  ui-menu:dir(rtl):state(end) { left: auto; right: calc(anchor(left) + var(--_menu-padding) + var(--_menu-border-width)); }
+    left: calc(anchor(right) + var(--popup-x, calc(var(--_menu-padding) + var(--_menu-border-width)))); top: calc(anchor(top) - var(--_menu-padding) - var(--_menu-border-width)); }
+  ui-menu:dir(rtl):state(end) { left: auto; right: calc(anchor(left) + var(--popup-x, calc(var(--_menu-padding) + var(--_menu-border-width)))); }
+  /* A submenu steps off its item by its parent menu's own padding and border, which menu.js measures at the open and writes as --popup-x (a point menu's channel, unused by a
+     submenu); its top steps by its own, so its first row is level with the item. With no parent (side="end" alone) it is its own. */
+  ui-menu[flush]:state(end) { top: calc(anchor(top) - var(--_menu-border-width)); }
   @position-try --ui-menu-slide { top: auto; bottom: 0; }
   /* At a point: its left edge there, or under rtl its right edge (menu.js writes --popup-x as its left edge in both). */
   ui-menu:state(point) { inset: auto; left: var(--popup-x); top: var(--popup-y); margin: 0; }
@@ -60,10 +63,8 @@
      A submenu is offset by the border alone, so its first row is still level with its item; a separator has no margin. */
   ui-menu[flush] { padding: 0; }
   ui-menu[flush] > ui-menu-item, ui-menu[flush] > [role="group"] > ui-menu-item { border-radius: 0; }
-  ui-menu[flush] > :is(ui-menu-item, [role="group"] > ui-menu-item):not([type="checkbox"], [type="radio"], :state(icon-start)) { padding-inline-start: var(--_menu-flush-end-width); }
-  ui-menu[flush] > :is(ui-menu-item, [role="group"] > ui-menu-item):not(:state(submenu)) { padding-inline-end: var(--_menu-flush-end-width); }
-  ui-menu[flush]:state(end) { left: calc(anchor(right) + var(--_menu-border-width)); top: calc(anchor(top) - var(--_menu-border-width)); }
-  ui-menu[flush]:dir(rtl):state(end) { left: auto; right: calc(anchor(left) + var(--_menu-border-width)); }
+  ui-menu[flush] > ui-menu-item:not([type="checkbox"], [type="radio"], :state(icon-start)), ui-menu[flush] > [role="group"] > ui-menu-item:not([type="checkbox"], [type="radio"], :state(icon-start)) { padding-inline-start: var(--_menu-flush-end-width); }
+  ui-menu[flush] > ui-menu-item:not(:state(submenu)), ui-menu[flush] > [role="group"] > ui-menu-item:not(:state(submenu)) { padding-inline-end: var(--_menu-flush-end-width); }
   ui-menu[flush] > hr { margin: 0; }
   ui-menu > hr { box-sizing: border-box; display: block; height: var(--_menu-border-width); margin: var(--_menu-padding) 0; border: 0; background: var(--_menu-separator-color); color: inherit; }
   ui-menu > [role="group"] { display: block; }

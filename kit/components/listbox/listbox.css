@@ -38,6 +38,8 @@
   ui-listbox[flush] ui-option:not(:state(end)) { padding-inline-end: var(--_listbox-flush-end-width); }
   ui-listbox[flush] ui-option > [data-part="end"] { padding-inline-end: var(--_listbox-flush-end-width); }
   ui-listbox[flush] ui-option:state(active) { outline: none; box-shadow: inset 0 0 0 var(--_listbox-ring-room) var(--_listbox-flush-active-ring-color); }
+  /* Forced colours blank a box-shadow: the row takes its own colours back for the mark, a system-colour inset line, still no outline and no offset (D66). */
+  @media (forced-colors: active) { ui-listbox[flush] ui-option:state(active) { forced-color-adjust: none; color: inherit; box-shadow: inset 0 0 0 var(--_listbox-ring-room) currentcolor; } }
   ui-listbox[hidden] { display: none !important; }
   ui-listbox:focus-visible { outline: var(--_listbox-focus-ring); outline-offset: var(--_listbox-focus-offset); }
   /* An option's own active tint is the select's; here the active option is ringed and a selected one takes the ground. */

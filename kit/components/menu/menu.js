@@ -194,6 +194,9 @@ export class UIMenu extends UIElement {
         let release = () => {};
         if (point) { this.style.setProperty('--popup-x', `${point.x}px`); this.style.setProperty('--popup-y', `${point.y}px`); this.state('point', true); }
         else if (anchor?.isConnected) release = anchorPopup(this, anchor);
+        // A submenu steps off its item by its parent menu's own padding and border (each list knows its own), read here and written for the CSS as --popup-x.
+        const parent = this.parentItem?.closest('ui-menu');
+        if (!point && parent && this.matches(':state(end)')) { const cs = getComputedStyle(parent), side = this.matches(':dir(rtl)') ? 'Right' : 'Left', v = `${parseFloat(cs[`padding${side}`]) + parseFloat(cs[`border${side}Width`])}px`; if (this.style.getPropertyValue('--popup-x') !== v) this.style.setProperty('--popup-x', v); }
         showPopup(this).catch(() => {});
         if (!this.matches(':popover-open')) { release(); this.#endPoint(); this.#open.value = false; return; }
         stepWidth(this);
