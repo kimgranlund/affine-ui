@@ -1,17 +1,22 @@
 /* Type role classes for plain markup: <h1 class="ty t-heading">, <p class="ty t-body lg">.
    Part of the type group. Not included in the jig build, which has its own canvas styles. */
 .ty { display: block; margin: 0; font-size: var(--_s); line-height: calc(var(--_s) + var(--leading)); }
-.t-display { color: var(--color-strong, black); --_s: var(--text-display); font-weight: 600; letter-spacing: -0.01em; }
+.t-display { --_s: var(--text-display); font-weight: 600; letter-spacing: -0.01em; }
 .t-display.sm { --_s: var(--text-display-sm); } .t-display.lg { --_s: var(--text-display-lg); }
-.t-heading { color: var(--color-strong, black); --_s: var(--text-heading); font-weight: 600; }
+.t-heading { --_s: var(--text-heading); font-weight: 600; }
 .t-heading.sm { --_s: var(--text-heading-sm); } .t-heading.lg { --_s: var(--text-heading-lg); }
-.t-subheading { color: var(--color-strong, black); --_s: var(--text-subheading); font-weight: 600; }
+.t-subheading { --_s: var(--text-subheading); font-weight: 600; }
 .t-subheading.sm { --_s: var(--text-subheading-sm); } .t-subheading.lg { --_s: var(--text-subheading-lg); }
-.t-title { color: var(--color-strong, black); --_s: var(--text-title); font-weight: 600; }
+.t-title { --_s: var(--text-title); font-weight: 600; }
 .t-title.sm { --_s: var(--text-title-sm); } .t-title.lg { --_s: var(--text-title-lg); }
 .t-body { --_s: var(--text-body); }
 .t-body.sm { --_s: var(--text-body-sm); } .t-body.lg { --_s: var(--text-body-lg); }
 .t-label { --_s: var(--text-label); }
 .t-label.sm { --_s: var(--text-label-sm); } .t-label.lg { --_s: var(--text-label-lg); }
-.t-subtitle { color: var(--color-muted, dimgray); }
-.t-kicker { color: var(--color-muted, dimgray);font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; }
+.t-kicker { font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; }
+/* The colours sit in @layer kit, so a more specific kit rule (a sheet's summary under its heading) can win; an unlayered page rule still beats them. The order is named first, since a page links this file before reset.css. */
+@layer base, kit;
+@layer kit {
+  .t-display, .t-heading, .t-subheading, .t-title { color: var(--color-strong, black); }
+  .t-subtitle, .t-kicker { color: var(--color-muted, dimgray); }
+}

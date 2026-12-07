@@ -53,7 +53,7 @@ Not a `skip` line: a `skip` fails the gate's rule, so the four are named in the 
 
 ## Sentences for the orchestrator
 
-`scripts/CLAUDE.md`, where it says `check` measures no contrast: "Since L-193 (D113) a line measures APCA Lc (0.0.98G, sRGB) of each text strength in the colour manifest's `strengths` on every ground its `contrast` list pairs it with, in both schemes, from the source files (`strengthMeasure` in `scripts/lib.mjs`); a miss is red unless the ground redefines the strength (`strengthScopes`) at a step that meets it or `strengthAccepted` names it with a reason, and an accepted miss that stops missing is red. Fixtures move a palette value, move a ground, scope it, and scope it too low."
+`scripts/CLAUDE.md` (built in L-196, with this wording): "Since L-193 (D113) a line measures APCA Lc (0.0.98G, sRGB) of each text strength in the colour manifest's `strengths` on every ground its `contrast` list pairs it with, in both schemes, from the source files (`strengthMeasure` in `scripts/lib.mjs`); a miss is red unless the ground redefines the strength (`strengthScopes`) at a step that meets it or `strengthAccepted` names it with a reason, and an accepted miss that stops missing is red. Fixtures move a palette value, move a ground, scope it, and scope it too low."
 
 `tokens/CLAUDE.md`, where it says nothing measures contrast: "Text strengths have a named target each in the colour manifest (`strengths`, with its reason); `npm run check` measures them on every paired ground. When you move a step or a ground, read the line: a new miss is fixed by a scope that redefines the strength (`strengthScopes`, with the CSS that does it) or accepted, with a reason, for the user."
 

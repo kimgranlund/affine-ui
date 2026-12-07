@@ -2,7 +2,7 @@
 
 Status: record.
 
-Built, not gated: `node scripts/stack.mjs done L-194 --only site` refused ("changed outside L-194's scope: scripts/check.mjs"). `scripts/check.mjs` and the `kit/components` lists are L-195's uncommitted edits in the same tree, not this layer's.
+Gated: its first `done` was refused ("changed outside L-194's scope: scripts/check.mjs", L-195's uncommitted edits in the same tree), and it was committed once the tree was clear; WebKit was owed then, and `green-82` (66e9cbe6) ran all three engines.
 
 ## What it does
 - `site/index.html`: a Tier row in Settings (Product, Content, Brand), after Text size, `ui-select[data-site="tier"]`.

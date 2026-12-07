@@ -14,7 +14,7 @@ Status: record.
 |---|---|---|---|
 | every `--color-quiet` (table, index, sheet label and kicker, specimens and story captions, command group, empty and footer, the kicker, site's bar) | quiet 10 | muted 10 | same step, role retired |
 | `--<id>-placeholder-fg` (input, number, textarea, combobox, date picker, OTP, select, upload) | muted | faint | a placeholder sits back |
-| combobox, select and menu-item chevrons; the calendar's other months (`--calendar-muted-fg`) | muted | faint | what sits back |
+| combobox, select and menu-item chevrons; the calendar's other months (`--calendar-outside-fg`) | faint | faint | what sits back; `--calendar-muted-fg` (weekday names, month controls) returned to muted in L-196 |
 | `--<id>-disabled-fg` (option, menu-item, tree-item, pagination, whose gap marker shares the property) | muted | disabled | text that cannot be used |
 | `--pattern-sheet-prose-fg`, `--pattern-story-prose-fg`, `--pattern-index-text-fg`, `--field-label-inline-fg` | muted | ink | prose that is read and a label are default text |
 | headings: new `--card-heading-fg`, `--pattern-{dialog,drawer,empty,alert}-heading-fg`, `--text-heading-color`, the `.t-display`, `.t-heading`, `.t-subheading`, `.t-title` classes, the jig's group titles and drawn strong text | ink (inherited) | strong | headings read strong; a toned alert heading keeps its status colour |
@@ -31,7 +31,7 @@ Screenshots in `shots/` (Chromium, light and dark, 14px: the select, input and c
 ## Picks, not confirmed
 
 - Fallbacks above; disabled `lightgray`.
-- Inline field label to ink (the brief lists labels under ink), sheet summary kept muted (a description).
+- Inline field label to ink (the brief lists labels under ink), the sheet summary is muted (a description); L-196 made it so, since the heading classes' colour had beaten the sheet's rule.
 - The pagination gap marker takes the disabled role (it shares `--pattern-pagination-disabled-fg`).
 - Tree and disclosure carets stay muted; only chevrons of the select, combobox and menu item went faint.
 - A field group's kicker title stays muted.

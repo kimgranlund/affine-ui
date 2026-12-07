@@ -1,5 +1,5 @@
 {
-  "next": 196,
+  "next": 199,
   "green": 82,
   "layers": [
     {
@@ -5990,6 +5990,69 @@
       "checked": "static, listbox,menu,select,combobox,option,menu-item,flush, WebKit owed",
       "commit": "8d30662a",
       "green": "green-82"
+    },
+    {
+      "id": "L-196",
+      "slug": "the-review-of-l-192-and-l-193-the-summar",
+      "title": "The review of L-192 and L-193: the summary's strength, the calendar's muted text, the disabled fixture",
+      "files": [
+        "tokens",
+        "kit/components/calendar",
+        "kit/patterns/sheet",
+        "kit/shells",
+        "kit/test/sheet.test.js",
+        "kit/test/calendar.test.js",
+        "kit/test/text-roles.test.js",
+        "kit/test/suite.js",
+        "kit/test/pattern-sheet.test.js",
+        "kit/test/shell-app.test.js",
+        "scripts/check.mjs",
+        "scripts/lib.mjs",
+        "scripts/CLAUDE.md",
+        "docs/loops/stack"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-07T19:32:58Z",
+      "base": "b268092e",
+      "started": "2026-12-07T19:33:02Z",
+      "before": [],
+      "finished": "2026-12-07T19:45:45Z",
+      "checked": "static, tokens,text,pattern-sheet,calendar,shell-app",
+      "commit": "03c9c585"
+    },
+    {
+      "id": "L-197",
+      "slug": "the-review-of-l-194-captions-true-on-the",
+      "title": "The review of L-194: captions true on the nesting story under a tier",
+      "files": [
+        "site",
+        "scripts/site-check.mjs"
+      ],
+      "after": [],
+      "state": "active",
+      "asked": "2026-12-07T19:32:58Z",
+      "base": "b268092e",
+      "started": "2026-12-07T19:33:02Z",
+      "before": []
+    },
+    {
+      "id": "L-198",
+      "slug": "the-review-of-l-195-grouped-rows-in-a-fl",
+      "title": "The review of L-195: grouped rows in a flush menu, the active mark under forced colours",
+      "files": [
+        "kit/components/menu",
+        "kit/components/listbox",
+        "kit/components/select",
+        "kit/components/combobox",
+        "kit/test/flush.test.js"
+      ],
+      "after": [],
+      "state": "active",
+      "asked": "2026-12-07T19:32:58Z",
+      "base": "b268092e",
+      "started": "2026-12-07T19:33:02Z",
+      "before": []
     }
   ],
   "greenCounts": {

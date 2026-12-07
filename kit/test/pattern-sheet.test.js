@@ -254,3 +254,11 @@ for (const label of ['h2', 'h3', 'div']) {
 }
 
 stage.replaceChildren();
+
+await test('pattern sheet: a summary that also carries its heading classes (ty t-title) is still muted, not strong (L-196)', async () => {
+  await mount(markup(14, '900px'));
+  $('sum').className = 'ty t-title';
+  eq(getComputedStyle($('sum')).color, role($('w'), '--color-muted'), 'the summary is muted though .t-title colours a heading strong');
+  const h = document.createElement('p'); h.className = 'ty t-title'; $('w').append(h);
+  eq(getComputedStyle(h).color, role($('w'), '--color-strong'), 'a heading class outside the summary stays strong');
+});

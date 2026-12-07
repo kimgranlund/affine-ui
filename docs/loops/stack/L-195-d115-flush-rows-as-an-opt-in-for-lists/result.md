@@ -10,7 +10,7 @@ Status: record.
 - The rows are styled by the list's own flush rules (`ui-listbox[flush] ui-option:not(:state(icon-start))` and so on), reading the list's private names; `ui-option` and `ui-menu-item` are unchanged, so a list without `flush` is byte for byte as before. A page's `--option-end-width` and `--option-radius` do not reach a flush row.
 - Clipping: the lists already scroll (`overflow` auto), which clips the rows to the list's rounded inner edge, so the first and last rows' grounds take its corner; no `overflow: clip` was needed.
 - Focus ring: a listbox's active option is ringed outside its row, which a flush list would cut at its sides. The kit's no-offset line (D66) allows no inward offset, so in a flush listbox the active row takes an inset line the ring's width (`--listbox-ring-room`) in ink (`--listbox-flush-active-ring-color`) and no outline. Select, combobox and menu rows mark the active row by a ground, so nothing is cut.
-- Menu: a flush menu has no padding, so a submenu is offset by the border alone (its first row still level with its item, ltr and rtl) and a separator has no margin. Rows in a `role="group"` are reached; a submenu's own rows are not.
+- Menu: a flush menu has no padding, so a submenu is offset by the border alone (its first row still level with its item, ltr and rtl) and a separator has no margin. Rows in a `role="group"` are reached since L-198 (the first build's selector reached direct children only, so a grouped row had the square corner and not the padding); a submenu's own rows are not.
 
 ## Proof
 
@@ -27,4 +27,4 @@ Red before: with every `[flush]` in the four stylesheets renamed, all 10 browser
 - WebKit: the screen was locked, so its lines did not run (owed to the batch).
 - No pixel read of the clipped corner: the test holds the list's radius, its overflow and square rows, not painted pixels. No screenshots.
 - Not tried: a flush menu under rtl, a submenu of a flush menu, a flush combobox `multiple` or embedded, rows with an icon or an end part in a flush list, a flush list under a material, a flush menu's checkbox or radio rows.
-- No demo element and no manifest example: an example's flush listbox moved 2px before the script (the listbox's stand-in does not know `flush`), so the preupgrade line refused it.
+- No demo element and no manifest example: an example's flush listbox moved before the script as a default listbox with a chosen value does (1.5, 2.1 and 3.6px at 10, 14 and 22px: the chosen row's weight; the listbox's stand-in does not know `flush`), so the preupgrade line refused it.

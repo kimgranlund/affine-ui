@@ -236,3 +236,9 @@ await test('shell-app: landmarks: the sidebar is complementary where the shell i
   again.prepend(into.querySelector('shell-app')); await settled();
   eq(again.querySelector(':scope > shell-app > shell-app-sidebar').internals.role, 'complementary', 'moved back: complementary again');
 });
+
+await test('shell-app: the sidebar\'s head reads strong, not the ink it would inherit (L-196, D113)', async () => {
+  const scope = await shellAt(14), head = scope.querySelector('shell-app-sidebar > [data-part="head"]');
+  const role = (name) => { const i = document.createElement('i'); i.style.color = `var(${name})`; scope.append(i); const c = getComputedStyle(i).color; i.remove(); return c; };
+  eq([getComputedStyle(head).color, role('--color-strong') === role('--color-ink')], [role('--color-strong'), false], 'strong, which differs from ink');
+});
