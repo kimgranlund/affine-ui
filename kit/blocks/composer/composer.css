@@ -1,7 +1,7 @@
 /* <block-composer>: a chat composer, a box of a growing text area over one row of nested controls. Contract: composer.manifest.ts.
    The box is a text control's: the flush ground, the edge and the ring (drawn around the whole box while the text has focus), the surface radius, and
-   a padding of one inset inside its border, so the row's nested controls sit one margin from the outer edge and their corners are concentric (the
-   nested radius is the control radius less a margin). The text area is the kit's, with its border, ground, ring and handle taken off: it grows with its
+   a padding of 1.5M less the border (D118), so the row's buttons sit 1.5M from the outer edge and their corners are concentric (the box's corner is the
+   control radius plus 1.5M). The text area's own padding is taken off at its start, end and top, so its text starts on the buttons' line, 1.5M in. The text area is the kit's, with its border, ground, ring and handle taken off: it grows with its
    content and the box with it. The row is a flex line of default-size buttons (md, H tall, D117): the add button at the start, then from the model button the end group,
    pushed to the end by the model button's auto margin; the send and voice buttons are round: square by their aspect ratio (an icon button is two borders wider than tall) and a half radius. A popup the row holds
    (a menu, the effort panel) is in the top layer, so only what it draws inside is styled here: a description after a menu item's label is quiet,
@@ -10,8 +10,9 @@
 @layer kit {
   /* tokens */
   block-composer {
-    --_block-composer-radius: var(--block-composer-radius, var(--surface-radius, 1.1875em));
-    --_block-composer-padding: var(--block-composer-padding, var(--inset, 0.375em));
+    --_block-composer-radius: var(--block-composer-radius, calc(var(--control-radius, 0.625em) + 1.5 * var(--margin, 0.4375em)));
+    --_block-composer-padding: var(--block-composer-padding, calc(1.5 * var(--margin, 0.4375em) - var(--border, 1px)));
+    --_block-composer-text-end: var(--block-composer-text-end, var(--inset, 0.375em));
     --_block-composer-border-width: var(--block-composer-border-width, var(--border, 1px));
     --_block-composer-border-color: var(--block-composer-border-color, var(--relief-flush-edge, var(--color-edge, lightgray)));
     --_block-composer-bg: var(--block-composer-bg, var(--relief-flush-ground, var(--color-mid, whitesmoke)));
@@ -34,6 +35,7 @@
 
   /* The text area: the box's, so no border, ground, ring or handle of its own. */
   block-composer > ui-textarea, block-composer > ui-textarea:focus-within { flex: none; border: 0; border-radius: 0; background: none; box-shadow: none; outline: none; resize: none; }
+  block-composer > ui-textarea > [data-part="text"], block-composer > ui-textarea:not(:defined, :has(> [data-part="text"]))::before { padding: 0 0 var(--_block-composer-text-end); }
 
   /* The row: nested controls, the end group pushed to the end by the model button. */
   block-composer > [data-part="bar"] { display: flex; flex: none; align-items: center; gap: var(--_block-composer-bar-gap); }

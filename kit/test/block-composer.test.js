@@ -45,28 +45,39 @@ const labelOf = (b) => [...b.childNodes].filter((n) => n.nodeType === 3).map((n)
 const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const v = i.getBoundingClientRect().width; i.remove(); return v; };
 const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 
-await test('block-composer: geometry at 10, 14 and 22px: the box has the surface radius, a border and one inset of padding; the text area has no border or ground; the row\'s buttons are a control tall (D117), the send and voice buttons round; the box is the text area, the row and its own edges, nothing more', async () => {
-  for (const F of [10, 14, 22]) {
-    const f = await fixture({ size: F });
-    const box = f.bc.getBoundingClientRect(), cs = getComputedStyle(f.bc);
-    const B = token(f.w, '--border'), I = token(f.w, '--inset'), R = token(f.w, '--surface-radius'), H = token(f.w, '--control-height');
-    near(parseFloat(cs.borderTopWidth), B, `${F}: border`);
-    near(parseFloat(cs.paddingTop), I, `${F}: padding top`);
-    near(parseFloat(cs.paddingLeft), I, `${F}: padding start`);
-    near(parseFloat(cs.borderTopLeftRadius), R, `${F}: radius`);
-    const ta = getComputedStyle(f.input);
-    near(parseFloat(ta.borderTopWidth), 0, `${F}: the text area has no border`);
-    eq(ta.backgroundColor, 'rgba(0, 0, 0, 0)', `${F}: the text area has no ground`);
-    const bar = f.bc.querySelector('[data-part="bar"]').getBoundingClientRect(), taBox = f.input.getBoundingClientRect();
-    near(box.height, 2 * (B + I) + taBox.height + bar.height, `${F}: the box is the text area and the row`);
-    for (const b of [f.add, f.model, f.effort, f.dictate, f.voice]) near(b.getBoundingClientRect().height, H, `${F}: ${b.dataset.part} is a control tall (D117)`);
-    const v = f.voice.getBoundingClientRect();
-    near(v.width, v.height, `${F}: the voice button is square`);
-    eq(getComputedStyle(f.voice).borderTopLeftRadius, '50%', `${F}: the voice button is round`);
-    near(f.add.getBoundingClientRect().left - box.left, B + I, `${F}: the add button sits one margin in`);
-    near(box.right - f.voice.getBoundingClientRect().right, B + I, `${F}: the end group sits one margin in`);
-    eq(f.models.matches(':popover-open'), false, `${F}: the menu is closed`);
-    f.w.remove();
+await test('block-composer: geometry at 10, 14 and 22px, default and Glass: the box has a corner a control\'s plus 1.5M and a border; the text area has no border or ground; the row\'s buttons are a control tall (D117), the send and voice buttons round; the buttons\' outer edges (start, end, bottom) and the text\'s start and top are 1.5M from the box\'s outer edge (D118)', async () => {
+  // Glass is a theme (margin offset 0, radius offset 0): its two inputs are set on the scope, as the theme file sets them on the root.
+  for (const glass of [false, true]) for (const F of [10, 14, 22]) {
+    const w = await mount(`<div class="scope" style="font-size:${F}px;width:${F * 40}px${glass ? ';--margin-offset:0px;--radius-offset:0px' : ''}"><form id="f">${composer()}</form></div>`);
+    await settled(); await wait(0);
+    const bc = w.querySelector('#bc'), p = (n) => bc.querySelector(`[data-part="${n}"]`);
+    const input = p('input'), add = p('add'), model = p('model'), effort = p('effort'), dictate = p('dictate'), voice = p('voice');
+    const tag = `${glass ? 'glass' : 'default'} ${F}`;
+    const box = bc.getBoundingClientRect(), cs = getComputedStyle(bc);
+    const B = token(w, '--border'), M = token(w, '--margin'), CR = token(w, '--control-radius'), H = token(w, '--control-height');
+    const E = 1.5 * M;
+    near(parseFloat(cs.borderTopWidth), B, `${tag}: border`);
+    near(parseFloat(cs.paddingTop), E - B, `${tag}: padding top is 1.5M less the border`);
+    near(parseFloat(cs.paddingLeft), E - B, `${tag}: padding start`);
+    near(parseFloat(cs.borderTopLeftRadius), CR + E, `${tag}: the corner is the control's plus 1.5M (concentric with the buttons)`);
+    const ta = getComputedStyle(input);
+    near(parseFloat(ta.borderTopWidth), 0, `${tag}: the text area has no border`);
+    eq(ta.backgroundColor, 'rgba(0, 0, 0, 0)', `${tag}: the text area has no ground`);
+    const bar = bc.querySelector('[data-part="bar"]').getBoundingClientRect(), taBox = input.getBoundingClientRect();
+    near(box.height, 2 * B + 2 * (E - B) + taBox.height + bar.height, `${tag}: the box is the text area and the row`);
+    for (const b of [add, model, effort, dictate, voice]) near(b.getBoundingClientRect().height, H, `${tag}: ${b.dataset.part} is a control tall (D117)`);
+    const v = voice.getBoundingClientRect();
+    near(v.width, v.height, `${tag}: the voice button is square`);
+    eq(getComputedStyle(voice).borderTopLeftRadius, '50%', `${tag}: the voice button is round`);
+    const a = add.getBoundingClientRect();
+    near(a.left - box.left, E, `${tag}: the add button sits 1.5M from the start edge`);
+    near(box.right - v.right, E, `${tag}: the end group sits 1.5M from the end edge`);
+    near(box.bottom - a.bottom, E, `${tag}: the row sits 1.5M from the bottom edge`);
+    const text = textOf(input), tb = text.getBoundingClientRect(), tcs = getComputedStyle(text);
+    near(tb.left + parseFloat(tcs.paddingLeft) - box.left, E, `${tag}: the text starts on the buttons' line, 1.5M in`);
+    near(tb.top + parseFloat(tcs.paddingTop) - box.top, E, `${tag}: the text's top is 1.5M in`);
+    eq(bc.querySelector('[data-part="models"]').matches(':popover-open'), false, `${tag}: the menu is closed`);
+    w.remove();
   }
 });
 

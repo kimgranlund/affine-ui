@@ -1,5 +1,5 @@
 {
-  "next": 203,
+  "next": 204,
   "green": 86,
   "layers": [
     {
@@ -6156,6 +6156,27 @@
       "checked": "static, block-composer",
       "commit": "06ab9bf5",
       "green": "green-86"
+    },
+    {
+      "id": "L-203",
+      "slug": "d118-the-composer-s-contents-sit-1-5m-fr",
+      "title": "D118: the composer's contents sit 1.5M from its edge",
+      "files": [
+        "kit/blocks/composer",
+        "kit/test/block-composer.test.js",
+        "demo"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-07T23:28:22Z",
+      "base": "35487804",
+      "started": "2026-12-07T23:28:22Z",
+      "before": [
+        "docs/decisions.md"
+      ],
+      "finished": "2026-12-07T23:34:06Z",
+      "checked": "static, block-composer",
+      "commit": "9eceb067"
     }
   ],
   "greenCounts": {
