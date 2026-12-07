@@ -2092,7 +2092,7 @@ async function siteWiring({ open, base, name, shard = 0, of = 1, beat = () => {}
       });
       if (got.h1 !== base.h1 || got.bar !== base.bar || got.panel !== base.panel) bad.push(`${where} under ${t}: the head, the bar or Settings changed size (${base.h1}, ${base.bar}, ${base.panel} became ${got.h1}, ${got.bar}, ${got.panel})`);
     };
-    const pages = ['/components/button', '/stories/matrix', '/blocks/index', '/shells/app', '/stories/three-tiers', '/stories/nesting'];
+    const pages = ['/components/button', '/stories/matrix', '/blocks/index', '/shells/app', '/stories/three-tiers', '/stories/nesting', '/components/tier'];
     const product = {};
     const empty = await read();
     if (empty.attr !== null || empty.stored !== null || empty.value !== 'product') bad.push(`from empty storage: data-tier ${empty.attr}, storage ${empty.stored}, the select reads ${empty.value}; expected none, none and product`);

@@ -345,7 +345,7 @@ await test('ui-calendar: Space on a day chooses it and does not scroll the page'
   eq([el.value, document.scrollingElement.scrollTop], ['2026-11-19', 0], 'chosen, and the page stayed where it was');
 });
 
-await test('ui-calendar: the weekday names and month controls read muted, the month title strong, the other months\' days faint (L-196, D113)', async () => {
+await test('ui-calendar: the weekday names and month controls read muted, the month title strong (L-196, D113)', async () => {
   const root = await mount(`<div lang="en">${cal()}</div>`);
   const el = root.querySelector('ui-calendar');
   const role = (name) => { const i = document.createElement('i'); i.style.color = `var(${name})`; root.append(i); const c = getComputedStyle(i).color; i.remove(); return c; };

@@ -36,7 +36,7 @@ export default defineComponent({
   status: "experimental",
   props: [
     { name: "for", type: "string", default: "", note: "The id of its trigger, looked up in the menu's root node when the menu connects and whenever the attribute is set, even to the id it has: a trigger added or replaced by a script after that is not found (its keys and clicks open nothing) until the page sets `for` again. Leave it out for a submenu (its trigger is the item it sits in) and for a menu opened only by openAt().", purpose: "id" },
-    { name: "flush", type: "boolean", default: false, note: "No padding (D115): the rows run from border to border, square, with an empty end of 2M less the border, so their text is still 2M from the outer edge; the menu's own corner clips the first and last rows' grounds, and a separator has no margin. A submenu is offset by the border alone, its first row level with its item.", purpose: "config" },
+    { name: "flush", type: "boolean", default: false, note: "No padding (D115): the rows run from border to border, square, with an empty end of 2M less the border, so their text is still 2M from the outer edge; the menu's own corner clips the first and last rows' grounds, and a separator has no margin. A submenu steps off its item by its parent menu's padding and border, and up by its own border, its first row level with its item.", purpose: "config" },
     { name: "side", type: "enum", default: "below", values: ["below", "end"], note: "Where it opens from its trigger. Without the attribute, a menu inside a ui-menu-item takes end.", purpose: "config",
       valueNotes: { below: "Under the trigger one margin away, its start edges level; above it when it does not fit. A menu button's menu.", end: "At the end of the trigger, its first row level with it, against the outside of the parent menu's border; at the start side when it does not fit; with too little room below its trigger it slides up to end at the viewport's bottom. A submenu." } },
   ],
@@ -64,7 +64,7 @@ export default defineComponent({
   colors: ["--color-edge", "--color-ink", "--color-line", "--color-over-2", "--color-over-1"],
   properties: [
     { name: "--menu-offset", default: "var(--margin, 0.4375em)", note: "The space between the trigger and the menu, below." },
-    { name: "--menu-padding", default: "var(--inset, 0.375em)", note: "Inside the border; also a separator's block margin, and with the border how far a submenu sits from its item." },
+    { name: "--menu-padding", default: "var(--inset, 0.375em)", note: "Inside the border; also a separator's block margin, and with the border how far this menu's submenus sit from their items." },
     { name: "--menu-border-width", default: "var(--border, 1px)", note: "The border, and a separator's thickness." },
     { name: "--menu-border-color", default: "var(--relief-floating-edge, var(--color-edge, lightgray))" },
     { name: "--menu-radius", default: "var(--control-radius, 0.625em)" },
@@ -114,6 +114,7 @@ export default defineComponent({
     { title: "A button in a menu", markup: "<ui-menu><ui-button>Copy</ui-button></ui-menu>", breaks: "accepts", fix: "<ui-menu><ui-menu-item>Copy</ui-menu-item></ui-menu>" },
   ],
   behaviour: [
+    "At each open menu.js measures the parent menu's padding and border and writes them as `--popup-x` on a submenu (the channel a menu at a point uses for its left edge, which a submenu never needs); a menu with side=\"end\" and no parent menu has none and steps off its trigger by its own padding and border, a flush one by its border alone.",
     "It is popover=\"auto\": opening it closes another auto popover that is not its ancestor, and a submenu, a DOM child of its parent, keeps the parent open. Its trigger may be any element of the document with an id; under an open modal dialog the menu must be inside the dialog, or it is inert.",
     "Opening it, by its trigger, the open property, setOpen(true) or openAt(), puts focus on its first enabled item (its last for Up on the trigger). While it is open focus is on one of its items, unless none is enabled (focus stays on the trigger); when the focused item is removed, focus moves to the enabled item now at its place, else the nearest one before it. The focused item is :state(active). Items that are not drawn (their own hidden, or a hidden group's) are never focused, matched by typeahead or listed by items(). A pointer moving over an enabled item focuses it; the pointer crossing or pressing a menu's own padding, a separator or a group, a submenu's included, keeps focus where it is and closes nothing.",
     "A mouse press on the trigger of an open menu closes it: the browser's light dismiss closes it at the release and the click that follows does not open it again (measured with a mouse; a touch tap is not).", "A mouse that has not moved (the menu opened under a resting pointer) does not take focus from the keys.",

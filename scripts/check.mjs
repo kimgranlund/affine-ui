@@ -509,7 +509,7 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.color.srg
   {
     const src = await colorSource(), real = strengthMeasure(colorGroup, src);
     const accepted = real.rows.filter((r) => r.accepted).map((r) => `${r.strength} on ${r.ground} (${r.scheme}) Lc ${r.lc.toFixed(1)}`);
-    check(real.rows.length >= 70 && !real.problems.length, `tokens/color: each of the ${colorGroup.strengths?.length} text strengths meets its APCA target (Lc 0.0.98G, sRGB) in each of  cells (35 pairs, two schemes), or its ground redefines it, or the manifest accepts the miss (${accepted.length} accepted)`, real.problems.slice(0, 4).join('; ') || `accepted, left for the user: ${accepted.join('; ')}`);
+    check(real.rows.length >= 70 && !real.problems.length, `tokens/color: each of the ${colorGroup.strengths?.length} text strengths meets its APCA target (Lc 0.0.98G, sRGB) in each of ${real.rows.length} cells (35 pairs, two schemes), or its ground redefines it, or the manifest accepts the miss (${accepted.length} accepted)`, real.problems.slice(0, 4).join('; ') || `accepted, left for the user: ${accepted.join('; ')}`);
     const moved = (fam, mode, step, oklch) => { const c = structuredClone(src); c[fam].steps[step][mode].srgb.oklch = oklch; return c; };
     const mutate = (fn) => { const g = structuredClone(colorGroup); fn(g); return g; };
     const inkMiss = moved('slate', 'light', '11', [0.75, 0.01, 260]);
@@ -4871,7 +4871,7 @@ if (!process.argv.includes('--static')) {
         const marks = await tp.evaluate(() => [['a', '::before'], ['a', '::after'], ['n', '::after'], ['d', '::after']].map(([id, ps]) => {
           const e = document.getElementById(id), c = getComputedStyle(e, ps), w = parseFloat(c.width), gap = parseFloat(ps === '::before' ? c.marginRight : c.marginLeft);
           const t = e.getBoundingClientRect(), r = document.createRange(); r.selectNodeContents(e); const tr = r.getBoundingClientRect();
-          return { id, ps, w, x0: ps === '::before' ? tr.left - gap - w : tr.right + gap, top: t.top, bottom: t.bottom, content: c.content, forced: matchMedia('(forced-colors: active)').matches };
+          return { id, ps, w, x0: ps === '::before' ? tr.left - gap - w : tr.right + gap, top: t.top, bottom: t.bottom, content: c.content, bg: c.backgroundColor, ink: getComputedStyle(e).color, forced: matchMedia('(forced-colors: active)').matches };
         }));
         const png = (await tp.screenshot({ clip: { x: 0, y: 0, width: 1000, height: 200 } })).toString('base64');
         const rows = await tp.evaluate(async ({ png, marks }) => {
@@ -4887,6 +4887,7 @@ if (!process.argv.includes('--static')) {
             else if (inside < m.w) out.push(m.id + m.ps + ' paints ' + inside + ' pixels in its ' + m.w + 'px box: not drawn');
             else if (inside > 0.8 * m.w * m.w) out.push(m.id + m.ps + ' paints ' + inside + ' pixels of its ' + m.w + 'px square: it is filled, not a glyph');
             if (outside) out.push(m.id + m.ps + ' paints ' + outside + ' pixels outside its box');
+            if (m.forced && m.bg !== m.ink) out.push(m.id + m.ps + ' is ' + m.bg + ' under forced colours, not its heading\'s forced text colour ' + m.ink + ' (L-199)');
           }
           return { rows: out, forced: marks[0].forced };
         }, { png, marks });
@@ -4898,9 +4899,49 @@ if (!process.argv.includes('--static')) {
           check(!rows.length, name + ': pattern-table: the sort carets and the grabber paint inside their box and nothing outside it, at 22px, ' + scheme, rows.join('; ') + '. The mask-image of th::after and th[data-grab]::before in kit/patterns/table/table.css is lost or leaks, or the mark has no colour');
         }
         const { rows, forced } = await shotMarks('light', true);
-        if (forced) check(!rows.length, name + ': pattern-table: under forced colours each mark still paints' + (name === 'webkit' ? ' (WebKit does not emulate forced colours: it draws as normal, so this line cannot fail there)' : ''), rows.join('; ') + '. The @media (forced-colors: active) rule in kit/patterns/table/table.css must give each mark forced-color-adjust: none and background-color: currentcolor, or the mask is blanked');
+        if (forced) check(!rows.length, name + ': pattern-table: under forced colours each mark still paints' + (name === 'webkit' ? ' (WebKit does not emulate forced colours: it draws as normal, so this line cannot fail there)' : ''), rows.join('; ') + '. The @media (forced-colors: active) rule in kit/patterns/table/table.css must give each mark forced-color-adjust: none, then preserve-parent-color, color: inherit and background-color: currentcolor, and come after the rules that set the mark\'s background, or the mask is blanked or takes the page\'s ink');
         else console.log('note  ' + name + ': forced colours cannot be emulated here (WebKit has no emulation), so the table marks under forced colours are not tested');
       } finally { await tp.close().catch(() => {}); }
+    }
+    if (named({ layer: 'components', id: 'listbox' })) {
+      // L-199 (D66, D115): a flush listbox's active row under forced colours. Its text and inset line must be the system's text colour (the list's own forced colour, never the page's ink: Chromium
+      // keeps an author colour under `forced-color-adjust: none` unless `preserve-parent-color` follows it), and the line must paint against the row. Playwright's three engines emulate forced colours; an engine that does not prints a note.
+      const lp = await context.newPage();
+      try {
+        const url = `${base}/__flush-listbox-forced.html`;
+        await lp.route(url, (r) => r.fulfill({ contentType: 'text/html', body: ['tokens/tokens.geometry.css', 'tokens/tokens.color.css', 'tokens/tokens.motion.css', 'tokens/reset.css', 'kit/components/option/option.css', 'kit/components/listbox/listbox.css'].map((x) => `<link rel="stylesheet" href="${base}/${x}">`).join('')
+          + `<style>body { margin: 0; padding: 24px; background: Canvas; }</style><div class="scope" style="font-size:22px;width:300px"><ui-listbox flush aria-label="Letters"><ui-option id="a">Alpha</ui-option><ui-option id="b" selected>Beta</ui-option><ui-option id="c">Gamma</ui-option></ui-listbox></div>`
+          + `<script type="module">import '${base}/${defineOf['ui-option']}'; import '${base}/${defineOf['ui-listbox']}';</script>` }));
+        const rows = []; let forced = false;
+        for (const [sys, pageScheme] of [['light', 'dark'], ['dark', 'light']]) {
+          await lp.emulateMedia({ colorScheme: sys, forcedColors: 'active' }).catch(() => {});
+          await lp.goto(url, { waitUntil: 'load' });
+          await lp.waitForFunction(() => customElements.get('ui-listbox') && customElements.get('ui-option'));
+          await lp.evaluate((s) => { document.documentElement.style.colorScheme = s; }, pageScheme);
+          for (const [id, keys] of [['a', ['Home']], ['b', ['Home', 'ArrowDown']]]) {
+            await lp.focus('ui-listbox'); for (const k of keys) await lp.keyboard.press(k);
+            await lp.waitForFunction((id) => document.getElementById(id).matches(':state(active)'), id);
+            const m = await lp.evaluate((id) => {
+              const o = document.getElementById(id), r = o.getBoundingClientRect(), st = getComputedStyle(o);
+              return { forced: matchMedia('(forced-colors: active)').matches, color: st.color, list: getComputedStyle(o.parentElement).color, shadow: st.boxShadow, x: r.left, y: r.top + r.height / 2, w: r.width };
+            }, id);
+            forced = m.forced; if (!m.forced) continue;
+            if (m.color !== m.list) rows.push(`${sys} system, row ${id}: its text is ${m.color}, not the list's forced ${m.list}`);
+            if (!m.shadow.startsWith(m.list) || !m.shadow.includes('inset')) rows.push(`${sys} system, row ${id}: its inset line is ${m.shadow}, not ${m.list} inset`);
+            const png = (await lp.screenshot({ clip: { x: 0, y: 0, width: 400, height: 300 } })).toString('base64');
+            const got = await lp.evaluate(async ({ png, m }) => {
+              const bmp = await createImageBitmap(await (await fetch(`data:image/png;base64,${png}`)).blob());
+              const cv = new OffscreenCanvas(bmp.width, bmp.height), cx = cv.getContext('2d'); cx.drawImage(bmp, 0, 0);
+              const px = (x, y) => cx.getImageData(Math.floor(x), Math.floor(y), 1, 1).data;
+              const g = px(2, 2), d = (p) => Math.max(Math.abs(p[0] - g[0]), Math.abs(p[1] - g[1]), Math.abs(p[2] - g[2]));
+              return { line: d(px(m.x + 1, m.y)), ground: d(px(m.x + m.w - 20, m.y)) };
+            }, { png, m });
+            if (!(got.line > 100)) rows.push(`${sys} system, row ${id}: its inset line paints ${got.line} from the page ground at the row's edge, where it must be the text colour`);
+          }
+        }
+        if (forced) check(!rows.length, `${name}: ui-listbox flush: under forced colours the active row, unselected and selected, has the system's text colour and a painted inset line, whichever scheme the page pins`, `${rows.join('; ')}. The @media (forced-colors: active) rule in kit/components/listbox/listbox.css needs forced-color-adjust: none, then forced-color-adjust: preserve-parent-color (Firefox does not parse it), color: inherit and an inset line in currentcolor`);
+        else console.log(`note  ${name}: forced colours cannot be emulated here (WebKit has no emulation), so the flush listbox's forced-colours row is not tested`);
+      } finally { await lp.close().catch(() => {}); }
     }
     if (named({ layer: 'components', id: 'treegrid' })) {
       // L-158: the tree grid's caret is a clip of an outline, so a box cannot say where it is drawn (a clip moved by 3px or a `top` on the rule leaves every box where it was). Read from a screenshot at 10, 14 and 22px:
