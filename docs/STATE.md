@@ -64,6 +64,8 @@ Last updated 2026-12-07. Update this file at the end of a session: move finished
 
 ## Open decisions (the register: ask the user; do not pick)
 
+- **Q39 (asked 2026-12-07, in a comment on the demo's alert): the alert's gap between icon and text.** Today it is the alert's padding, S − B (11, 19, 35px at 10, 14, 22px text), which reads too wide. Options: 2M, the mark's gap (the gutter, M) scaled as the icon is twice the small icon, and D112's text edge (2, 10, 26px; at 10px M is at its floor); or S / 2 = F − 4, half a slot (6, 10, 18px). Blocks: a layer on `kit/patterns/alert`.
+
 A question is open only here: every other file refers to one by its id, and `npm run check` fails on a reference, in a `CLAUDE.md`, an agent, the skill or a registered document, to an id this list does not hold. Each entry gives the date it was asked and what it blocks. It is answered, or marked "deferred until …", before the goal it blocks starts; an answered one is deleted and its answer recorded where it applies.
 
 
