@@ -6124,11 +6124,14 @@
         "docs/loops/stack"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-07T22:15:48Z",
       "base": "f6b68518",
       "started": "2026-12-07T22:15:48Z",
-      "before": []
+      "before": [],
+      "finished": "2026-12-07T22:23:42Z",
+      "checked": "static, listbox,menu,flush,tokens,pattern-table",
+      "commit": "741ce868"
     },
     {
       "id": "L-202",

@@ -40,7 +40,9 @@
   ui-listbox[flush] ui-option:state(active) { outline: none; box-shadow: inset 0 0 0 var(--_listbox-ring-room) var(--_listbox-flush-active-ring-color); }
   /* Forced colours blank a box-shadow: the row keeps its own paint (none) and then takes its parent's colour back (preserve-parent-color, which Firefox does not parse, so none stays first; color: inherit says the same
      to Firefox), so its text and its inset line are the list's forced text colour and never the page's ink; still no outline and no offset (D66). */
-  @media (forced-colors: active) { ui-listbox[flush] ui-option:state(active) { forced-color-adjust: none; forced-color-adjust: preserve-parent-color; color: inherit; box-shadow: inset 0 0 0 var(--_listbox-ring-room) currentcolor; } }
+  @media (forced-colors: active) { ui-listbox[flush] ui-option:state(active) { forced-color-adjust: none; forced-color-adjust: preserve-parent-color; color: inherit; box-shadow: inset 0 0 0 var(--_listbox-ring-room) currentcolor; }
+    /* A selected row keeps its own paint too (the rule above), so its tint would sit under the forced text colour of the other scheme: it has none, so the list's forced ground, the text colour's partner, shows (an unselected row has none already). */
+    ui-listbox[flush] ui-option:state(active):state(selected) { background: none; } }
   ui-listbox[hidden] { display: none !important; }
   ui-listbox:focus-visible { outline: var(--_listbox-focus-ring); outline-offset: var(--_listbox-focus-offset); }
   /* An option's own active tint is the select's; here the active option is ringed and a selected one takes the ground. */

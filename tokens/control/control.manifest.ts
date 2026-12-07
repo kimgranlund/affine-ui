@@ -92,7 +92,7 @@ export default defineTokens({
       avoid: [{ when: "the box of a check box, a radio or a switch", instead: "--mark-md", why: "a mark is a control's own drawing, sized by the small group" }] },
     { tokens: ["--text-edge"], layer: "semantic", kind: "length", scales: "F",
       what: "A control's outer edge to its text where no icon box sits: 2M, 2F − 18.",
-      use: "The inline padding of text inside a box, less the border where the box has one: a tab, a tooltip, a disclosure's summary, the nav menu's rows, and the table, index, item, pagination and toast patterns. A form control's empty end is H/2 since D86, not this.",
+      use: "The inline padding of text inside a box, less the border where the box has one: a tab, a tooltip, a disclosure's summary, the nav menu's rows, and the table, index, item, pagination and toast patterns. The gap between the alert's icon and its text (D116), and a text control's empty end is this less the border (D112).",
       avoid: [{ when: "the padding round a control's slot", instead: "--inset", why: "where an icon or a text box sits, the padding is one inset" }] },
   ],
 });

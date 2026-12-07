@@ -155,7 +155,7 @@ for (const rtl of [false, true]) {
 // L-198: under forced colours a browser blanks a box-shadow, so a flush listbox's active row would have no mark. The suite page cannot emulate forced colours, so this reads the rule:
 // a forced-colors media rule gives that row `forced-color-adjust: none` and an inset box-shadow, and no outline offset (D66). The painted mark was probed under emulation in Chromium and
 // Firefox (L-198's result.md): with the rule the computed shadow stays, without it it is none. The painted line is in scripts/check.mjs (L-199).
-await test('flush: a ui-listbox\'s active row has a forced-colours rule: forced-color-adjust none and an inset line, no outline offset', async () => {
+await test('flush: a ui-listbox\'s active row has a forced-colours rule: forced-color-adjust none, then preserve-parent-color, and an inset line, no outline offset', async () => {
   const found = [];
   const walk = (rules, forced) => { for (const r of rules) { if (r.selectorText !== undefined) { if (forced && r.selectorText.includes('ui-listbox[flush]') && r.selectorText.includes(':state(active)')) found.push(r.style); } else if (r.cssRules) walk(r.cssRules, forced || (!!r.media && /forced-colors:\s*active/.test(r.media.mediaText))); } };
   for (const sheet of document.styleSheets) { try { walk(sheet.cssRules, false); } catch { /* cross-origin */ } }
@@ -163,5 +163,21 @@ await test('flush: a ui-listbox\'s active row has a forced-colours rule: forced-
   const st = found[0];
   // WebKit does not parse forced-color-adjust, so its rule cannot hold it: the property is read where the engine supports it.
   // `none` first, then `preserve-parent-color` (L-199): the engine that parses both reads the last, the one that does not the first.
-  eq([st.getPropertyValue('forced-color-adjust'), st.getPropertyValue('box-shadow').includes('inset'), st.getPropertyValue('outline-offset')], [CSS.supports('forced-color-adjust', 'preserve-parent-color') ? 'preserve-parent-color' : CSS.supports('forced-color-adjust', 'none') ? 'none' : '', true, ''], 'it keeps its own colours, draws an inset line and sets no outline offset');
+  eq([st.getPropertyValue('forced-color-adjust'), st.getPropertyValue('box-shadow').includes('inset'), st.getPropertyValue('outline-offset')], [CSS.supports('forced-color-adjust', 'preserve-parent-color') ? 'preserve-parent-color' : CSS.supports('forced-color-adjust', 'none') ? 'none' : '', true, ''], 'it takes forced-color-adjust none, then preserve-parent-color (the last one the engine parses), draws an inset line and sets no outline offset');
 });
+
+// L-201: a menu opened at a point (openAt) sits at that point on both axes, whatever its side and whether it is flush: the end rules, flush or not, leave a point menu alone.
+for (const rtl of [false, true]) {
+  await test(`flush: a side="end" menu opened at a point sits at the point, flush or plain (${rtl ? 'rtl' : 'ltr'}), at 10, 14 and 22px`, async () => {
+    for (const F of [10, 14, 22]) for (const flush of [true, false]) for (const withFor of [true, false]) {
+      const root = await mount(`<div class="scope"${rtl ? ' dir="rtl"' : ''} style="font-size:${F}px;width:400px;margin:20px 120px"><ui-button id="t">Menu</ui-button><ui-menu id="m"${withFor ? ' for="t"' : ''} side="end"${flush ? ' flush' : ''} aria-label="M"><ui-menu-item>One</ui-menu-item><ui-menu-item>Two</ui-menu-item></ui-menu></div>`);
+      const m = root.querySelector('#m'), what = `${F}px, ${flush ? 'flush' : 'plain'}, ${withFor ? 'with' : 'no'} trigger`;
+      m.openAt(420, 200); await m.settled; await new Promise((r) => setTimeout(r, 50));
+      eq(m.matches(':popover-open'), true, `${what}: it is open`);
+      const r = m.getBoundingClientRect();
+      near(rtl ? r.right : r.left, 420, `${what}: its ${rtl ? 'right' : 'left'} edge is at the point's x`);
+      near(r.top, 200, `${what}: its top is at the point's y`);
+      m.setOpen(false);
+    }
+  });
+}

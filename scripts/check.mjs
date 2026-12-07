@@ -4859,7 +4859,7 @@ if (!process.argv.includes('--static')) {
     }
     if (named({ key: 'pattern-table', layer: 'patterns' })) {
       // L-072: the table's marks (the sort carets, ascending, descending and unsorted, and the grabber) are masks, so a computed style cannot say what they paint. Read from a screenshot of a table at 22px
-      // text, light and dark, and under forced colours (Chromium and Firefox emulate it; WebKit does not, so its forced-colours line is a note): each mark paints in its own box, as a glyph and not a filled square (a mask lost leaves a square), and nothing in the 3px beside it.
+      // text, light and dark, and under forced colours (Chromium and Firefox force the palette; Playwright's WebKit matches the forced-colors query and forces no colour: there this line holds the rule's order and `currentcolor`, not the forced palette): each mark paints in its own box, as a glyph and not a filled square (a mask lost leaves a square), and nothing in the 3px beside it.
       const tp = await context.newPage();
       const shotMarks = async (scheme, forced) => {
         await tp.emulateMedia({ colorScheme: scheme, forcedColors: forced ? 'active' : null }).catch(() => {});
@@ -4899,13 +4899,13 @@ if (!process.argv.includes('--static')) {
           check(!rows.length, name + ': pattern-table: the sort carets and the grabber paint inside their box and nothing outside it, at 22px, ' + scheme, rows.join('; ') + '. The mask-image of th::after and th[data-grab]::before in kit/patterns/table/table.css is lost or leaks, or the mark has no colour');
         }
         const { rows, forced } = await shotMarks('light', true);
-        if (forced) check(!rows.length, name + ': pattern-table: under forced colours each mark still paints' + (name === 'webkit' ? ' (WebKit does not emulate forced colours: it draws as normal, so this line cannot fail there)' : ''), rows.join('; ') + '. The @media (forced-colors: active) rule in kit/patterns/table/table.css must give each mark forced-color-adjust: none, then preserve-parent-color, color: inherit and background-color: currentcolor, and come after the rules that set the mark\'s background, or the mask is blanked or takes the page\'s ink');
-        else console.log('note  ' + name + ': forced colours cannot be emulated here (WebKit has no emulation), so the table marks under forced colours are not tested');
+        if (forced) check(!rows.length, name + ': pattern-table: under forced colours each mark still paints' + (name === 'webkit' ? ' (Playwright\'s WebKit matches the forced-colors query and forces no colour: there this line holds the rule\'s order and currentcolor, not the forced palette)' : ''), rows.join('; ') + '. The @media (forced-colors: active) rule in kit/patterns/table/table.css must give each mark forced-color-adjust: none, then preserve-parent-color, color: inherit and background-color: currentcolor, and come after the rules that set the mark\'s background, or the mask is blanked or takes the page\'s ink');
+        else console.log('note  ' + name + ': the forced-colors query does not match here, so the table marks under forced colours are not tested');
       } finally { await tp.close().catch(() => {}); }
     }
     if (named({ layer: 'components', id: 'listbox' })) {
       // L-199 (D66, D115): a flush listbox's active row under forced colours. Its text and inset line must be the system's text colour (the list's own forced colour, never the page's ink: Chromium
-      // keeps an author colour under `forced-color-adjust: none` unless `preserve-parent-color` follows it), and the line must paint against the row. Playwright's three engines emulate forced colours; an engine that does not prints a note.
+      // keeps an author colour under `forced-color-adjust: none` unless `preserve-parent-color` follows it), and the line must paint against the row. Playwright's WebKit matches the forced-colors query and forces no colour: there this line holds the rule's order and `currentcolor`, not the forced palette; an engine whose query does not match prints a note.
       const lp = await context.newPage();
       try {
         const url = `${base}/__flush-listbox-forced.html`;
@@ -4933,14 +4933,19 @@ if (!process.argv.includes('--static')) {
               const bmp = await createImageBitmap(await (await fetch(`data:image/png;base64,${png}`)).blob());
               const cv = new OffscreenCanvas(bmp.width, bmp.height), cx = cv.getContext('2d'); cx.drawImage(bmp, 0, 0);
               const px = (x, y) => cx.getImageData(Math.floor(x), Math.floor(y), 1, 1).data;
-              const g = px(2, 2), d = (p) => Math.max(Math.abs(p[0] - g[0]), Math.abs(p[1] - g[1]), Math.abs(p[2] - g[2]));
-              return { line: d(px(m.x + 1, m.y)), ground: d(px(m.x + m.w - 20, m.y)) };
+              const lum = (p) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(p[0]) + 0.7152 * f(p[1]) + 0.0722 * f(p[2]); };
+              const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+              // the row's own ground, painted (the author's tint on a selected row, else the list's), against its text colour (its computed colour drawn on a pixel) and its inset line at the row's edge
+              const ground = px(m.x + m.w - 20, m.y), ink = (() => { cx.fillStyle = m.color; cx.fillRect(0, 0, 1, 1); return cx.getImageData(0, 0, 1, 1).data; })();
+              const line = px(m.x + 1, m.y);
+              return { text: ratio(ink, ground), line: ratio(line, ground) };
             }, { png, m });
-            if (!(got.line > 100)) rows.push(`${sys} system, row ${id}: its inset line paints ${got.line} from the page ground at the row's edge, where it must be the text colour`);
+            if (!(got.text >= 4.5)) rows.push(`${sys} system, row ${id}: its text is ${got.text.toFixed(2)}:1 against the row's own ground, under 4.5`);
+            if (!(got.line >= 3)) rows.push(`${sys} system, row ${id}: its inset line is ${got.line.toFixed(2)}:1 against the row's own ground at the row's edge, under 3`);
           }
         }
-        if (forced) check(!rows.length, `${name}: ui-listbox flush: under forced colours the active row, unselected and selected, has the system's text colour and a painted inset line, whichever scheme the page pins`, `${rows.join('; ')}. The @media (forced-colors: active) rule in kit/components/listbox/listbox.css needs forced-color-adjust: none, then forced-color-adjust: preserve-parent-color (Firefox does not parse it), color: inherit and an inset line in currentcolor`);
-        else console.log(`note  ${name}: forced colours cannot be emulated here (WebKit has no emulation), so the flush listbox's forced-colours row is not tested`);
+        if (forced) check(!rows.length, `${name}: ui-listbox flush: under forced colours the active row, unselected and selected, has the system's text colour and a painted inset line, whichever scheme the page pins`, `${rows.join('; ')}. The @media (forced-colors: active) rule in kit/components/listbox/listbox.css needs forced-color-adjust: none, then forced-color-adjust: preserve-parent-color (Firefox does not parse it), color: inherit an inset line in currentcolor, and a selected row with no background of its own (its tint under the other scheme's forced text colour is unreadable)`);
+        else console.log(`note  ${name}: the forced-colors query does not match here, so the flush listbox's forced-colours row is not tested`);
       } finally { await lp.close().catch(() => {}); }
     }
     if (named({ layer: 'components', id: 'treegrid' })) {
@@ -5020,7 +5025,7 @@ if (!process.argv.includes('--static')) {
           for (const id of ['card', 'button', 'primary', 'input']) if (!seen.some((x) => x.startsWith(`${id} `))) blind.push(`${material}, ${scheme}: the fixture's ${id} is not caught`);
         }
         check(!bad.length && !blind.length, `${name}: materials: the rim is the border, one stroke: the top and left stroke of a card, a default and a primary button is the lit line, an input's is its edge, and no second line is painted within three border widths inside, under each lit material, light and dark (24 parts, their old look caught)`, [...bad, ...blind].slice(0, 6).join('; '));
-        // Forced colours (Chromium and Firefox; WebKit has no emulation). Read first without them: the border is clear under a gradient in Chromium and two-tone with no gradient in Firefox, so a border that is only
+        // Forced colours (Chromium and Firefox force the palette; Playwright's WebKit matches the forced-colors query and forces no colour: there this line holds the rule's order and `currentcolor`, not the forced palette). Read first without them: the border is clear under a gradient in Chromium and two-tone with no gradient in Firefox, so a border that is only
         // "not clear" proves nothing in Firefox. With them each side of a card, a default, a primary button and an input is the engine's CanvasText, 1px solid, computed and painted, and differs from the ground inside it;
         // the engine sets a gradient's background-image to none, so Chromium paints no rim over or under it. The fixture keeps the parts' own colours (forced-color-adjust: none).
         const forcedShot = async (keep) => {

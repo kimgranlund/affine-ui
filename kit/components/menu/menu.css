@@ -49,15 +49,15 @@
   ui-menu:dir(rtl):not(:state(end), :state(point)):state(slide) { top: auto; bottom: 0; }
   /* At least as wide as its trigger (a button, a bar item); a submenu and a menu at a point have no opener to match. */
   ui-menu:not(:state(end), :state(point)) { min-width: anchor-size(width); }
-  ui-menu:state(end) {
+  ui-menu:state(end):not(:state(point)) {
     position-try-fallbacks: flip-inline, --ui-menu-slide, --ui-menu-slide flip-inline; inset: auto; margin: 0;
     left: calc(anchor(right) + var(--popup-x, calc(var(--_menu-padding) + var(--_menu-border-width)))); top: calc(anchor(top) - var(--_menu-padding) - var(--_menu-border-width)); }
-  ui-menu:dir(rtl):state(end) { left: auto; right: calc(anchor(left) + var(--popup-x, calc(var(--_menu-padding) + var(--_menu-border-width)))); }
+  ui-menu:dir(rtl):state(end):not(:state(point)) { left: auto; right: calc(anchor(left) + var(--popup-x, calc(var(--_menu-padding) + var(--_menu-border-width)))); }
   /* A submenu steps off its item by its parent menu's own padding and border, which menu.js measures at the open and writes as --popup-x (a point menu's channel, unused by a
      submenu); its top steps by its own, so its first row is level with the item. With no parent (side="end" alone) it is its own. */
-  ui-menu[flush]:state(end) { top: calc(anchor(top) - var(--_menu-border-width)); }
-  ui-menu[flush]:state(end) { left: calc(anchor(right) + var(--popup-x, var(--_menu-border-width))); }
-  ui-menu[flush]:dir(rtl):state(end) { left: auto; right: calc(anchor(left) + var(--popup-x, var(--_menu-border-width))); }
+  ui-menu[flush]:state(end):not(:state(point)) { top: calc(anchor(top) - var(--_menu-border-width)); }
+  ui-menu[flush]:state(end):not(:state(point)) { left: calc(anchor(right) + var(--popup-x, var(--_menu-border-width))); }
+  ui-menu[flush]:dir(rtl):state(end):not(:state(point)) { left: auto; right: calc(anchor(left) + var(--popup-x, var(--_menu-border-width))); }
   @position-try --ui-menu-slide { top: auto; bottom: 0; }
   /* At a point: its left edge there, or under rtl its right edge (menu.js writes --popup-x as its left edge in both). */
   ui-menu:state(point) { inset: auto; left: var(--popup-x); top: var(--popup-y); margin: 0; }
