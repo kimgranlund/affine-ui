@@ -1,6 +1,6 @@
 {
   "next": 196,
-  "green": 81,
+  "green": 82,
   "layers": [
     {
       "id": "L-001",
@@ -5922,7 +5922,8 @@
       "before": [],
       "finished": "2026-12-06T20:15:37Z",
       "checked": "static, input,select,number,field,textarea,combobox,date-picker,otp,upload,option,menu-item,tree-item,calendar,text,card,tokens,pattern-sheet,pattern-pagination,pattern-alert,pattern-index,pattern-table,pattern-story,pattern-specimens,pattern-dialog,pattern-drawer,pattern-empty,block-command,site",
-      "commit": "d0368853"
+      "commit": "d0368853",
+      "green": "green-82"
     },
     {
       "id": "L-193",
@@ -5942,8 +5943,8 @@
       "before": [],
       "finished": "2026-12-06T20:21:47Z",
       "checked": "static, tokens, WebKit owed",
-      "webkitOwed": true,
-      "commit": "8fd4b169"
+      "commit": "8fd4b169",
+      "green": "green-82"
     },
     {
       "id": "L-194",
@@ -5962,8 +5963,8 @@
       "before": [],
       "finished": "2026-12-06T20:41:51Z",
       "checked": "static, site, WebKit owed",
-      "webkitOwed": true,
-      "commit": "95015b23"
+      "commit": "95015b23",
+      "green": "green-82"
     },
     {
       "id": "L-195",
@@ -5987,14 +5988,14 @@
       "before": [],
       "finished": "2026-12-06T20:39:33Z",
       "checked": "static, listbox,menu,select,combobox,option,menu-item,flush, WebKit owed",
-      "webkitOwed": true,
-      "commit": "8d30662a"
+      "commit": "8d30662a",
+      "green": "green-82"
     }
   ],
   "greenCounts": {
-    "total": 8377,
-    "chromium": 2638,
-    "firefox": 2637,
-    "webkit": 2636
+    "total": 8406,
+    "chromium": 2645,
+    "firefox": 2644,
+    "webkit": 2643
   }
 }
