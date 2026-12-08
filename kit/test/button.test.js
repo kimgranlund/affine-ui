@@ -546,3 +546,78 @@ for (const where of ['ancestor', 'root']) for (const zoom of [0.5, 0.75, 0.8, 1.
     } finally { root.style.zoom = saved; }
   });
 }
+
+// L-223 (fit, D129): the marks are decided by core/fit.js and `settled` covers its frame. The ancestor's class takes the label out of the row with no change to the tree
+// and no change to the button's own size (its width is set), so only the label's own resize tells; one frame later the mark is not yet written, but `settled` waits for it.
+await test('ui-button: after an ancestor\'s class hides the label, two frames and then `await settled` read icon-only (the frame is held)', async () => {
+  for (const F of [14, 22]) {
+    const el = await mount(`<div class="scope" id="w" style="font-size:${F}px"><style>#w.gone #l { display: none }</style><ui-button id="b" aria-label="x" style="width:12em"><ui-icon name="plus"></ui-icon><span id="l">Label</span></ui-button></div>`);
+    const b = el.querySelector('#b');
+    await settled(); await frames(2); await pause(120);
+    eq(stateOf(b), '100', `${F}: an icon then a label`);
+    el.classList.add('gone');
+    await frames(2);
+    await b.settled;
+    eq(stateOf(b), '111', `${F}: the label hidden by the class: icon-only after settled`);
+    el.classList.remove('gone');
+    await frames(2);
+    await b.settled;
+    eq(stateOf(b), '100', `${F}: shown again`);
+  }
+});
+
+// The review of L-216: the pin was told by comparing the icon's width with the end padding that :state(icon-end) itself sets, so where a page changes either (a transition,
+// its own padding or icon width, an input's rule on a small button) the state flipped on every frame. The row is now read with the pin off, so no length the state sets is read.
+// Each case is held to a twin of the same markup that is never touched, frame by frame after a mutation: no flip, and the twin's width, not only a steady one.
+const GA = '<ui-icon name="star"></ui-icon>', GB = '<ui-icon name="caret-down" size="sm"></ui-icon>';
+const FLIPS = {
+  'a transition on everything': ['ui-button { transition: all .2s }', `<ui-button>Label${GB}</ui-button>`, '010'],
+  'a transition on the padding': ['ui-button { transition: padding .2s }', `<ui-button>Label${GB}</ui-button>`, '010'],
+  'a page padding': ['ui-button { padding-inline: 12px }', `<ui-button>Label${GB}</ui-button>`, '010'],
+  'a page icon width': ['ui-button > ui-icon { width: 20px }', `<ui-button>Label${GB}</ui-button>`, '010'],
+  'a small icon, label, icon in an input': ['', `<ui-input aria-label="x"><span data-part="text"></span><ui-button size="sm">${GA}Go${GB}</ui-button></ui-input>`, '110'],
+  'a small label and icon in an input': ['', `<ui-input aria-label="x"><span data-part="text"></span><ui-button size="sm">Go${GB}</ui-button></ui-input>`, '010'],
+};
+for (const [name, [css, markup, want]] of Object.entries(FLIPS)) {
+  await test(`ui-button: ${name}: after a mutation the states and the width do not flip and are the untouched twin's, frame by frame, at 14 and 22px`, async () => {
+    for (const F of [14, 22]) {
+      const w = await mount(`<div class="scope" style="font-size:${F}px"><style>${css}</style><div id="t">${markup}</div><div id="s">${markup}</div></div>`);
+      const twin = w.querySelector('#t ui-button'), subject = w.querySelector('#s ui-button');
+      await settled(); await frames(3); await pause(450);
+      const read = (b) => `${stateOf(b)}/${b.getBoundingClientRect().width}`;
+      const at = read(twin);
+      eq([read(subject), stateOf(twin)], [at, want], `${F}: at rest the subject is the twin, and the end icon is marked`);
+      subject.append(' '); subject.classList.add('x');
+      const seen = new Set();
+      for (let k = 0; k < 30; k++) {
+        await frames(1);
+        const [ts, tw] = read(twin).split('/'), [ss, sw] = read(subject).split('/');
+        seen.add(read(subject));
+        if (ss !== ts || Math.abs(sw - tw) > 0.02 || Math.abs(tw - at.split('/')[1]) > 0.02) throw new Error(`${F}: frame ${k}: subject ${ss} ${sw}, twin ${ts} ${tw}, at rest ${at}`);
+      }
+      eq(seen.size, 1, `${F}: one state and width over 30 frames (${[...seen]})`);
+      await settled();
+      eq([read(subject), stateOf(subject)], [at, want], `${F}: settled`);
+    }
+  });
+}
+
+// The review of L-215 (q3c): a label the page writes in place (no childList change) under a root zoom: the states and the width settle once and stay.
+await test('ui-button: a label written in place under a root zoom of .75 or 1.5 changes the width once and the states never, six frames, sm and md at 22px', async () => {
+  const root = document.documentElement, saved = root.style.zoom;
+  try {
+    for (const zoom of [0.75, 1.5]) {
+      root.style.zoom = String(zoom);
+      for (const size of ['sm', 'md']) {
+        const w = await mount(`<div class="scope" style="font-size:22px"><ui-button size="${size}" id="a">${GA}Label${CARET}</ui-button><ui-button size="${size}" id="b">Label${CARET}</ui-button></div>`);
+        await frames(3);
+        const bs = [...w.querySelectorAll('ui-button')];
+        const before = bs.map(stateOf);
+        bs.forEach((b) => { [...b.childNodes].find((n) => n.nodeType === 3).data = 'Label!'; });
+        await frames(1);
+        const first = bs.map((b) => b.getBoundingClientRect().width);
+        for (let k = 0; k < 6; k++) { await frames(1); eq([bs.map(stateOf), bs.map((b) => b.getBoundingClientRect().width)], [before, first], `${zoom} ${size}: frame ${k} after writing the label in place`); }
+      }
+    }
+  } finally { root.style.zoom = saved; }
+});

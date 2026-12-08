@@ -8,15 +8,17 @@
  * CSS cannot see a text node, so the element marks which edge an icon holds: :state(icon-start) when the first child in its
  * row (text that is not white space, or an element in flow) is a ui-icon, :state(icon-end) when the last is (the submit part
  * aside). That end is a cell. :state(icon-only) is set when the row is exactly one ui-icon (a second icon that is hidden or out of
- * flow does not count, as no selector can see it). It marks again when its children change, and a frame after it or a child element
- * changes size: a style that hides a child does, and one that takes it out of flow as a visually hidden box. A child placed out of
- * flow at its own size, in a button whose width is set, changes no size, so it is not seen until the next change.
+ * flow does not count, as no selector can see it). core/fit.js marks it again at once when its children change, and in the next frame
+ * after it or a child element changes size or crosses it (`settled` covers that frame): a style that hides a child does, and one that
+ * takes it out of flow as a visually hidden box. A child placed out of flow at its own size, in a button whose width is set, changes no
+ * size, so it is not seen until the next change.
  * size="sm" is a nested control: one slot tall, to sit inside an input.
  * type="submit" keeps a hidden native submit button as a part, so the form has a default button for Enter in a
  * text field and a real submitter. The part carries the element's `form` attribute, so a button outside its form, joined to it by
  * that attribute, submits it with the part as the submitter and its name and value in the data; it follows the attribute.
  */
 import { UIFormElement } from '../../core/form.js';
+import { fit } from '../../core/fit.js';
 import { press, tabStop } from '../shared.js';
 
 export class UIButton extends UIFormElement {
@@ -76,63 +78,38 @@ export class UIButton extends UIFormElement {
     // submit part, a hidden element or one placed out of flow, such as a label a sidebar's rail hides). A style can take a child out
     // of the row with no change to the tree (a container query, an ancestor's class, a rule on aria-busy). That need not change the
     // button's size (a stretched button keeps its width), but it changes the child's: a display: none box is 0 by 0, a visually hidden
-    // one 1px. So the resize observer watches the button and each of its element children, an intersection observer each child too (an inline child
-    // has no size a resize observer reports), and a mark follows a resize of any of them or a child's leaving or entering the button's box.
-    // A child made absolute at its own size in a button of set width resizes nothing and is not seen until the next change.
-    this.use(() => {
-      const inRow = (/** @type {ChildNode} */ n) => {
-        // White space here is what HTML collapses (space, tab, line feeds, form feed); a non-breaking space is drawn, so it is content.
-        if (n.nodeType === Node.TEXT_NODE) return /[^ \t\n\r\f]/.test(n.nodeValue ?? '');
-        if (n.nodeType !== Node.ELEMENT_NODE || n === this.#submit) return false;
-        const s = getComputedStyle(/** @type {Element} */ (n));
-        if (s.display === 'none') return false;
-        // The end icon the stylesheet pins to its cell while :state(icon-end) is absolute but still in the row (L-094). A page's own
-        // absolute box (a visually hidden icon, 1px, or off the button) is not that: the pinned one is the button's inner height and inside it.
-        if (s.position !== 'absolute' && s.position !== 'fixed') return true;
-        if (s.position !== 'absolute' || !this.matches(':state(icon-end)') || n !== [...this.children].filter((c) => c.localName === 'ui-icon').at(-1)) return false;
-        // Told by what pins it, not by its box (a box read under an ancestor's zoom is off by whole pixels, and the state the stylesheet pins it by
-        // would flip with the read): the stylesheet's pin is inset 0 on the block axis and at the inline end. A page's own absolute
-        // box (a visually hidden icon, one at another height, off the button or thin) differs in a used inset, its width or its height. Lengths here are computed ones, all in one space.
-        const cs = getComputedStyle(/** @type {Element} */ (n));
-        const zero = (/** @type {string} */ v) => v !== 'auto' && Math.abs(parseFloat(v)) < 0.5;
-        if (!(zero(cs.top) && zero(cs.bottom) && zero(cs.insetInlineEnd))) return false;
-        // No box (a closed dialog, a hidden parent) has no size to tell: the state it has stays, and its own resize observer marks again once it has one.
-        if (!this.offsetWidth && !this.offsetHeight) return this.matches(':state(icon-end)');
-        // The pin has the width of the button's end padding (one token) and the height of its inside, within half: a page's own thin or short box is neither. All in computed lengths, one space.
-        const bs = getComputedStyle(this), len = (/** @type {string} */ v) => parseFloat(v) || 0;
-        const inside = bs.boxSizing === 'border-box' ? len(bs.height) - len(bs.borderTopWidth) - len(bs.borderBottomWidth) : len(bs.height) + len(bs.paddingTop) + len(bs.paddingBottom);
-        return Math.abs(len(cs.width) - len(bs.paddingInlineEnd)) <= 1 && len(cs.height) >= 0.5 * inside;
-      };
-      const mark = () => {
-        const nodes = [...this.childNodes].filter(inRow);
-        const icon = (/** @type {Node | undefined} */ n) => n?.nodeType === Node.ELEMENT_NODE && /** @type {Element} */ (n).localName === 'ui-icon';
-        this.state('icon-start', icon(nodes[0]));
-        this.state('icon-end', icon(nodes[nodes.length - 1]));
-        // The row is one icon and nothing else (a second icon hidden or out of flow does not count): the icon alone, a square (L-213).
-        this.state('icon-only', nodes.length === 1 && icon(nodes[0]));
-      };
-      // Marked in the next frame, not in the observer's callback: the mark changes the ends, which would resize the box inside the callback (a ResizeObserver loop error).
-      const later = () => requestAnimationFrame(() => { if (this.isConnected) mark(); });
-      const resize = new ResizeObserver(later);
-      // A child that is inline in the label (a span, a b) has no size a ResizeObserver reports, so its going to display: none resizes nothing it
-      // sees; it stops intersecting the button, which an IntersectionObserver rooted on the button reports (only as a cue: mark() reads the styles).
-      const seen = new IntersectionObserver(later, { root: this });
-      /** The element children it watches, so a removed one is let go and none is watched twice. @type {Set<Element>} */
-      const watched = new Set();
-      const watch = () => {
-        const now = new Set([...this.children].filter((c) => c !== this.#submit));
-        for (const c of watched) if (!now.has(c)) { resize.unobserve(c); seen.unobserve(c); watched.delete(c); }
-        for (const c of now) if (!watched.has(c)) { resize.observe(c); seen.observe(c); watched.add(c); }
-      };
-      resize.observe(this);
-      watch();
-      mark();
-      const observer = new MutationObserver((records) => {
-        if (records.some((r) => r.type === 'childList' && r.target === this)) watch();
-        mark();
-      });
-      observer.observe(this, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'style', 'class'] });
-      return () => { observer.disconnect(); resize.disconnect(); seen.disconnect(); watched.clear(); };
+    // one 1px. core/fit.js decides the three states: at once when the children change, in the next frame when the button or a child
+    // changes size or a child leaves or enters its box (an inline child has no size to report, so `inline`), and `settled` covers that
+    // frame. A child made absolute at its own size in a button of set width resizes nothing and is not seen until the next change.
+    this.use(fit, {
+      box: false,
+      inline: true,
+      observe: () => [...this.children].filter((c) => c !== this.#submit),
+      read: () => {
+        // The stylesheet pins the last icon (position: absolute) while :state(icon-end) is on, so what the page placed is read with that
+        // state off: an absolute child is then the page's, whatever its box, and the read never depends on a length the state sets
+        // (a page's transition on the padding, its own padding or icon width would make the state flip every frame). Style only, no layout,
+        // and the state goes back before the function returns.
+        const pinned = this.matches(':state(icon-end)');
+        if (pinned) this.state('icon-end', false);
+        try {
+          const nodes = [...this.childNodes].filter((n) => {
+            // White space here is what HTML collapses (space, tab, line feeds, form feed); a non-breaking space is drawn, so it is content.
+            if (n.nodeType === Node.TEXT_NODE) return /[^ \t\n\r\f]/.test(n.nodeValue ?? '');
+            if (n.nodeType !== Node.ELEMENT_NODE || n === this.#submit) return false;
+            const s = getComputedStyle(/** @type {Element} */ (n));
+            return s.display !== 'none' && s.position !== 'absolute' && s.position !== 'fixed';
+          });
+          const icon = (/** @type {Node | undefined} */ n) => n?.nodeType === Node.ELEMENT_NODE && /** @type {Element} */ (n).localName === 'ui-icon';
+          // The row is one icon and nothing else (a second icon hidden or out of flow does not count): the icon alone, a square (L-213).
+          return { start: icon(nodes[0]), end: icon(nodes[nodes.length - 1]), only: nodes.length === 1 && icon(nodes[0]) };
+        } finally { if (pinned) this.state('icon-end', true); }
+      },
+      write: (/** @type {{ start: boolean, end: boolean, only: boolean }} */ v) => {
+        this.state('icon-start', v.start);
+        this.state('icon-end', v.end);
+        this.state('icon-only', v.only);
+      },
     });
     // A disabled button is silent: nobody else hears its click.
     this.listen(this, 'click', (/** @type {Event} */ event) => {
