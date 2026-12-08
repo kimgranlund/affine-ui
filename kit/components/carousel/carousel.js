@@ -64,9 +64,14 @@ export class UICarousel extends UIElement {
   /** What an agent sees and may do (AgentDescriptor, ../../core/element.js). */
   static agent = Object.freeze({ component: 'carousel', key: 'value', state: Object.freeze(['disabled']), actions: Object.freeze(['setValue', 'select']), items: 'items' });
   static parts = {
-    prev: { tag: 'span', at: /** @type {const} */ ('end'), attrs: { role: 'button', 'aria-label': 'Previous slide' } },
-    picker: { tag: 'span', at: /** @type {const} */ ('end'), attrs: { role: 'tablist', 'aria-label': 'Slides' } },
-    next: { tag: 'span', at: /** @type {const} */ ('end'), attrs: { role: 'button', 'aria-label': 'Next slide' } },
+    prev: { tag: 'span', at: /** @type {const} */ ('end'), attrs: { role: 'button' } },
+    picker: { tag: 'span', at: /** @type {const} */ ('end'), attrs: { role: 'tablist' } },
+    next: { tag: 'span', at: /** @type {const} */ ('end'), attrs: { role: 'button' } },
+  };
+  /** The words it says (kit/core/locale.js): English by default; a page's table for the nearest lang wins. */
+  static phrases = {
+    carouselRole: 'carousel', slideRole: 'slide', slideLabel: 'Slide {n}',
+    previousSlide: 'Previous slide', nextSlide: 'Next slide', slidePicker: 'Slides',
   };
 
   /** Bumped by the observers: slides added, removed, hidden, revalued, or the slides part replaced. */
@@ -103,7 +108,7 @@ export class UICarousel extends UIElement {
   set value(value) { this._write('value', value); }
 
   /** The slides, for an agent: [{ value, label }], drawn ones only. */
-  items() { return this.#drawn().map((s, i) => ({ value: this.#valueOf(s), label: s.hasAttribute('aria-label') ? /** @type {string} */ (s.getAttribute('aria-label')) : `Slide ${i + 1}` })); }
+  items() { return this.#drawn().map((s, i) => ({ value: this.#valueOf(s), label: s.hasAttribute('aria-label') ? /** @type {string} */ (s.getAttribute('aria-label')) : this.phrase('slideLabel', { n: i + 1 }) })); }
 
   /** An action: selects the drawn slide with this value, reason `imperative`. @param {string} value @returns {boolean} True if the value changed. */
   select(value) {
@@ -184,7 +189,7 @@ export class UICarousel extends UIElement {
     const self = /** @type {any} */ (this);
     const first = { done: false };
 
-    this.internals.ariaRoleDescription = 'carousel';
+    this.effect(() => { this.internals.ariaRoleDescription = this.phrase('carouselRole'); });
     const parts = {
       prev: /** @type {HTMLElement} */ (this.ensurePart('prev')), picker: /** @type {HTMLElement} */ (this.ensurePart('picker')), next: /** @type {HTMLElement} */ (this.ensurePart('next')),
     };
@@ -195,6 +200,17 @@ export class UICarousel extends UIElement {
     for (const p of [parts.prev, parts.next]) {
       if (p.hasAttribute('data-created') && !p.querySelector('svg')) p.innerHTML = `<svg viewBox="0 0 256 256"><path d="${CARET_RIGHT}"></path></svg>`;
     }
+
+    // A created part is named by a phrase, and named again when the locale changes; a name the page wrote over it is theirs.
+    /** @type {Map<HTMLElement, string>} */
+    const wrote = new Map();
+    this.effect(() => {
+      for (const [p, key] of /** @type {[HTMLElement, string][]} */ ([[parts.prev, 'previousSlide'], [parts.picker, 'slidePicker'], [parts.next, 'nextSlide']])) {
+        if (!p.hasAttribute('data-created')) continue;
+        const text = this.phrase(key), now = p.getAttribute('aria-label');
+        if (now === null || now === wrote.get(p)) { attr(p, 'aria-label', text); wrote.set(p, text); }
+      }
+    });
 
     // The slides part may arrive after connect or be replaced: the observers bump the tick, the effects below follow it.
     this.use((/** @type {HTMLElement} */ root) => {
@@ -242,7 +258,7 @@ export class UICarousel extends UIElement {
       if (held && !parts.picker.contains(document.activeElement)) now[on.indexOf(/** @type {HTMLElement} */ (s))]?.focus({ preventScroll: true });
       now.forEach((pick, i) => {
         attr(pick, 'aria-controls', on[i].id || null);
-        attr(pick, 'aria-label', authored(on[i]) ?? `Slide ${i + 1}`);
+        attr(pick, 'aria-label', authored(on[i]) ?? this.phrase('slideLabel', { n: i + 1 }));
         attr(pick, 'aria-selected', String(on[i] === s));
         attr(pick, 'aria-disabled', off.value ? 'true' : null);
         if (!pressed.has(pick)) { pressed.add(pick); press(pick, { disabled: () => off.value }); }
@@ -251,11 +267,14 @@ export class UICarousel extends UIElement {
 
     // Slides: ids, roles, names, and inert for every one that is not selected (only where the kit set it).
     const mine = new WeakSet();
+    /** What the kit wrote as each slide's aria-roledescription: any other text there is the author's. @type {WeakMap<HTMLElement, string>} */
+    const told = new WeakMap();
     this.effect(() => {
       const on = this.#drawn(), s = selected.value;
       for (const slide of this.#all()) {
         if (!slide.hasAttribute('role')) slide.setAttribute('role', 'tabpanel');
-        if (!slide.hasAttribute('aria-roledescription')) slide.setAttribute('aria-roledescription', 'slide');
+        const slideRole = this.phrase('slideRole');
+        if (!slide.hasAttribute('aria-roledescription') || (told.get(slide) === slide.getAttribute('aria-roledescription'))) { attr(slide, 'aria-roledescription', slideRole); told.set(slide, slideRole); }
         const want = slide !== s;
         if (want && !slide.inert) {
           // Focus inside a slide that stops being shown goes to the new slide's pick, not to the body.
@@ -267,7 +286,7 @@ export class UICarousel extends UIElement {
         // A slide with no name of its own is named as its pick is: aria-label "Slide N", N its place among the drawn.
         const i = on.indexOf(slide);
         if (named.has(slide) && named.get(slide) !== slide.getAttribute('aria-label')) named.delete(slide);
-        if (i >= 0 && !slide.hasAttribute('aria-labelledby') && (named.has(slide) || !slide.hasAttribute('aria-label'))) { attr(slide, 'aria-label', `Slide ${i + 1}`); named.set(slide, `Slide ${i + 1}`); }
+        if (i >= 0 && !slide.hasAttribute('aria-labelledby') && (named.has(slide) || !slide.hasAttribute('aria-label'))) { const label = this.phrase('slideLabel', { n: i + 1 }); attr(slide, 'aria-label', label); named.set(slide, label); }
         else if (i < 0 && named.has(slide)) { slide.removeAttribute('aria-label'); named.delete(slide); }
       }
     });

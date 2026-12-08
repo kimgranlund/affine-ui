@@ -49,7 +49,15 @@ export default defineComponent({
     { name: "disabled", means: "Takes no key, click or hand scroll.", reach: "the disabled attribute" },
   ],
   provides: [],
-  consumes: [],
+  consumes: ["LocaleContext"],
+  phrases: [
+    { key: "carouselRole", default: "carousel" },
+    { key: "slideRole", default: "slide" },
+    { key: "slideLabel", default: "Slide {n}", params: ["n"] },
+    { key: "previousSlide", default: "Previous slide" },
+    { key: "nextSlide", default: "Next slide" },
+    { key: "slidePicker", default: "Slides" },
+  ],
   tokens: ["--border", "--control-height", "--control-radius", "--icon-md", "--icon-sm", "--margin", "--slot"],
   colors: ["--color-accent", "--color-edge", "--color-hover", "--color-ink", "--color-press", "--color-track"],
   properties: [

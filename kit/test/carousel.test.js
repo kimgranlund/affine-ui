@@ -5,6 +5,9 @@ import '../components/carousel/carousel.define.js';
 import { BEFORECHANGE } from '../core/change.js';
 import { eq, test, mount, drive, mid, press, stage, wait, until, raceTimer } from './harness.js';
 import { nameOf } from './conformance.js';
+import { signal } from '../core/signals.js';
+import { UIElement, define } from '../core/element.js';
+import { provideLocale } from '../core/locale.js';
 
 const S = [['a', 'First'], ['b', 'Second'], ['c', 'Third']];
 const slides = (items = S, extra = {}) => items.map(([v, t]) => `<figure value="${v}"${extra[v] ?? ''}><p>${t}</p></figure>`).join('');
@@ -560,3 +563,43 @@ await test('ui-carousel: slides hidden before the selected one are put right at 
 });
 
 window.matchMedia = realMatchMedia;
+
+// ---- The names as phrases (L-231, D127): a page's table for the nearest lang, followed live; an author's own words stay.
+class CarouselLocale extends UIElement {
+  /** @type {import('../core/signals.js').Signal<any>} */
+  source = signal({});
+  #stop = new AbortController();
+  connected() { provideLocale(this, this.source, this.#stop.signal); }
+  disconnected() { this.#stop.abort(); }
+}
+define('carousel-locale', CarouselLocale);
+const FR = { fr: { carouselRole: 'carrousel', slideRole: 'diapositive', slideLabel: 'Diapositive {n}', previousSlide: 'Précédente', nextSlide: 'Suivante', slidePicker: 'Diapositives' } };
+const names = (el) => ({
+  role: el.internals.ariaRoleDescription, prev: part(el, 'prev').getAttribute('aria-label'), next: part(el, 'next').getAttribute('aria-label'), picker: part(el, 'picker').getAttribute('aria-label'),
+  slides: [...part(el, 'slides').children].map((s) => [s.getAttribute('aria-roledescription'), s.getAttribute('aria-label')]), picks: picks(el).map((p) => p.getAttribute('aria-label')),
+});
+
+await test('ui-carousel: with no provider the names are today\'s English, whatever the lang', async () => {
+  const wrap = await mount(`<div lang="fr">${carousel()}</div>`), el = wrap.querySelector('ui-carousel');
+  await settle(el);
+  eq(names(el), { role: 'carousel', prev: 'Previous slide', next: 'Next slide', picker: 'Slides', slides: S.map((_, i) => ['slide', `Slide ${i + 1}`]), picks: S.map((_, i) => `Slide ${i + 1}`) }, 'English');
+  eq(el.items().map((i) => i.label), ['Slide 1', 'Slide 2', 'Slide 3'], 'items');
+});
+
+await test('ui-carousel: under a table for its lang every name is translated, items() too, a live change follows, and an author\'s own names stay', async () => {
+  const wrap = await mount(`<carousel-locale lang="fr"><div style="width:30em"><ui-carousel aria-label="Photos" value="a"><div data-part="slides"><figure value="a" aria-label="Alpha" aria-roledescription="vue">A</figure><figure value="b">B</figure><figure value="c">C</figure></div><span data-part="prev" aria-label="Retour"></span></ui-carousel></div></carousel-locale>`);
+  const prov = wrap.matches('carousel-locale') ? wrap : wrap.querySelector('carousel-locale'), el = prov.querySelector('ui-carousel');
+  await settle(el);
+  eq(names(el).role + names(el).next, 'carouselSuivante'.replace('carousel', 'carousel').replace('Suivante', 'Next slide'), 'English before the table');
+  prov.source.value = { phrases: FR };
+  await settle(el); await settle(el);
+  eq(names(el), { role: 'carrousel', prev: 'Retour', next: 'Suivante', picker: 'Diapositives', slides: [['vue', 'Alpha'], ['diapositive', 'Diapositive 2'], ['diapositive', 'Diapositive 3']], picks: ['Alpha', 'Diapositive 2', 'Diapositive 3'] }, 'translated, the author\'s kept');
+  eq(el.items().map((i) => i.label), ['Alpha', 'Diapositive 2', 'Diapositive 3'], 'items use slideLabel');
+  eq(el.setValue('Diapositive 3'), true, 'an agent reaches a slide by its translated label');
+  prov.source.value = { phrases: { fr: { ...FR.fr, slideLabel: 'Vue {n}', nextSlide: 'Plus' } } };
+  await settle(el); await settle(el);
+  eq([names(el).next, names(el).slides[1][1], names(el).picks[2]], ['Plus', 'Vue 2', 'Vue 3'], 'a live change renames what the kit wrote');
+  prov.source.value = {};
+  await settle(el); await settle(el);
+  eq(names(el).next + names(el).slides[2][1], 'Next slideSlide 3', 'back to English');
+});
