@@ -5,6 +5,9 @@ import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { join, posix, relative } from 'node:path';
 import { OPTIONAL_CONTEXTS } from '../kit/manifest.ts'; // a context that needs no provider (L-228)
+import { attributeText, isLive, read as bindRead } from '../kit/core/bind.js'; // a block's view as markup (L-244)
+import { Fragment, For } from '../kit/core/jsx.js';
+import { signal } from '../kit/core/signals.js';
 
 export const root = fileURLToPath(new URL('..', import.meta.url));
 export const at = (...parts) => join(root, ...parts);
@@ -1646,4 +1649,80 @@ export async function packDry(dir) {
   const r = spawnSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], { cwd: dir, encoding: 'utf8' });
   try { const j = JSON.parse(r.stdout)[0]; return { ok: r.status === 0, size: j.size, unpacked: j.unpackedSize, count: j.entryCount, files: j.files.map((f) => f.path).sort() }; }
   catch { return { ok: false, error: (r.stderr || r.stdout || 'no output').split('\n').find((l) => l.trim()) ?? 'no output' }; }
+}
+
+// ---- a block's view (L-244, J6, D128): what a block draws, in a module that touches no DOM, held to the validator ----
+const VOID_TAGS = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
+const escapeText = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const escapeAttr = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+/**
+ * A description of kit/core/jsx.js as markup text, with no DOM, so the validator can read what a block draws (J6). A live value (a signal, or a function in a text,
+ * attribute or boolean hole) is read once; `For` is built, its row given a signal for its index; a component function is called; `prop:`, `on…`, `on:` and `ref` are skipped
+ * (they write no attribute); `bool:x` is the attribute `x` when truthy; an attribute is written as bind.js's `attributeText` says. A Node cannot be written and is an error.
+ */
+export function toMarkup(v) {
+  const text = (x) => (isLive(x, 'text') ? bindRead(x) : x);
+  const one = (x) => {
+    x = text(x);
+    if (x == null || typeof x === 'boolean') return '';
+    if (typeof x === 'object' && x._jsx !== true && Symbol.iterator in x) return [...x].map(one).join('');
+    if (typeof x !== 'object' || x._jsx !== true) return escapeText(x);
+    const { tag, props, children } = x;
+    if (tag === Fragment) return one(children);
+    if (tag === For) { const rows = bindRead(props.each) ?? []; return rows.map((item, i) => one(children[0](item, signal(i)))).join(''); }
+    if (typeof tag === 'function') return one(tag({ ...props, children }));
+    if (typeof tag !== 'string') throw new Error(`a tag that is neither a name, Fragment nor a function: ${String(tag)}`);
+    let attrs = '';
+    for (const [name, value] of Object.entries(props)) {
+      if (name === 'ref' || name.startsWith('on:') || /^on[A-Z]/.test(name) || name.startsWith('prop:')) continue;
+      const bool = name.startsWith('bool:'), bare = bool ? name.slice(5) : name;
+      const got = bindRead(value), s = bool ? (got ? '' : null) : attributeText(bare, got);
+      if (s !== null) attrs += ` ${bare}="${escapeAttr(s)}"`;
+    }
+    return VOID_TAGS.has(tag) ? `<${tag}${attrs}>` : `<${tag}${attrs}>${one(children)}</${tag}>`;
+  };
+  return one(v);
+}
+
+/** Source text without comments (a block comment, or a line comment that starts its line), so a word in a comment counts for nothing. */
+export const withoutComments = (src) => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^[ \t]*\/\/.*$/gm, '');
+/** The core modules a view may import, by the specifier it writes from kit/blocks/<id>/ (the layer rule of kit/CLAUDE.md: a view is DOM-free). */
+export const VIEW_IMPORTS = ['../../core/jsx.js', '../../core/signals.js', '../../core/bind.js'];
+/** A block's class or view may not build markup from a string (J6). `outerHTML` only as an assignment: reading it writes nothing. */
+export const MARKUP_FROM_STRING = /\binnerHTML\b|\bouterHTML\s*=(?!=)|\binsertAdjacentHTML\b|\bcreateContextualFragment\b|\bDOMParser\b/;
+
+/**
+ * What is wrong with a block's `view` (J6); [] when it has none.
+ * `m` the manifest; `files` { cls: the class's source, view: the view's source or null when the file is missing }; `load(source)` imports the view and returns its module;
+ * `cat` the catalog and `check(markup, cat)` the validator's `validate(markup, cat, { fragment: true })`.
+ * The view imports only jsx.js, signals.js and bind.js (no `import()`), writes no markup from a string, exports `examples`, a list of { title, build }, not empty,
+ * and each `build()` goes through `toMarkup` and the validator with no error. The view is no part of the catalog.
+ */
+export async function viewProblems(m, files, load, cat, check) {
+  if (m.view === undefined) return [];
+  const p = [];
+  if (typeof m.view !== 'string' || !/^[\w-]+\.view\.js$/.test(m.view)) return [`view ${JSON.stringify(m.view)} is not a file name of the form <name>.view.js beside the manifest`];
+  for (const [what, src] of [['its class', files.cls], ['its view', files.view]]) if (src != null && MARKUP_FROM_STRING.test(withoutComments(src))) p.push(`${what} writes markup from a string (${withoutComments(src).match(MARKUP_FROM_STRING)[0]}): a block with a view draws through h(), never innerHTML, outerHTML=, insertAdjacentHTML, createContextualFragment or DOMParser`);
+  if (files.view == null) return [...p, `view ${m.view} is not a file beside the manifest`];
+  const src = withoutComments(files.view);
+  const specs = [...src.matchAll(/^\s*import\s*(['"])([^'"]+)\1|^\s*(?:import|export)\b[^;'"]*?\bfrom\s*(['"])([^'"]+)\3/gm)].map((x) => x[2] ?? x[4]);
+  for (const s of specs) if (!VIEW_IMPORTS.includes(s)) p.push(`the view imports ${s}: it may import only ${VIEW_IMPORTS.join(', ')}, so that it runs with no DOM`);
+  if (/\bimport\s*\(/.test(src)) p.push('the view calls import(): its imports are static, and only core/jsx.js, signals.js and bind.js');
+  if (p.length) return p;
+  let mod;
+  try { mod = await load(files.view); } catch (e) { return [`the view does not load in Node: ${e?.message ?? e}`]; }
+  const ex = mod.examples;
+  if (!Array.isArray(ex) || !ex.length) return ['the view exports no `examples`: a non-empty list of { title, build }'];
+  const titles = new Set();
+  for (const e of ex) {
+    const title = e?.title;
+    if (typeof title !== 'string' || !title.trim() || typeof e.build !== 'function') { p.push('an example of the view is not { title, build: () => description }'); continue; }
+    if (titles.has(title)) p.push(`two examples of the view are titled "${title}"`);
+    titles.add(title);
+    let markup;
+    try { markup = toMarkup(e.build()); } catch (x) { p.push(`view example "${title}" does not build without a DOM: ${x?.message ?? x}`); continue; }
+    const r = check(markup, cat);
+    if (r.errors.length) p.push(`view example "${title}" fails the validator: ${r.errors.map((x) => `${x.id} (${x.at}: ${x.message})`).join('; ')}`);
+  }
+  return p;
 }

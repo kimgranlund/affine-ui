@@ -9,7 +9,7 @@ import type { ContainerLevel } from '../tokens/manifest.ts';
 /**
  * The schema (docs/decisions.md D30, docs/loops/manifest-schema/plan.md). Every component manifest holds `kinds`, `use`, `status`, `behaviour`, `effects`, `rules`, `examples`,
  * at least one counter-example, a `purpose` on every prop and object `states`; `level`, `notes` and any key not in this file fail `npm run check`.
- * `npm run validate` checks markup against these fields; `npm run build` writes them, without `behaviour`, `tokens`, `properties`, `file` or `class`, to kit/catalog.json and kit/catalog.md.
+ * `npm run validate` checks markup against these fields; `npm run build` writes them, without `behaviour`, `tokens`, `properties`, `file`, `class` or `view`, to kit/catalog.json and kit/catalog.md.
  */
 /** What a component can be. Adding one is asked of the user. */
 export const KINDS = ['form-control', 'action', 'icon', 'option', 'field', 'group', 'surface', 'part', 'control', 'page'] as const;
@@ -168,7 +168,7 @@ export type ComponentManifest = {
 };
 
 /** A block's or shell's private component (shell-app-sidebar) keeps a level and notes, like its owner; the validator knows its tag and parts (not its props, which the catalog does not carry). */
-export type PrivateManifest = Omit<LayerManifest, 'regions' | 'uses' | 'private'>;
+export type PrivateManifest = Omit<LayerManifest, 'regions' | 'uses' | 'private' | 'view'>;
 
 export const defineComponent = <T extends ComponentManifest>(manifest: T): T => manifest;
 export const definePrivateComponent = <T extends PrivateManifest>(manifest: T): T => manifest;
@@ -246,6 +246,13 @@ export type LayerManifest = Omit<ComponentManifest, 'tag' | 'kinds' | 'avoid' | 
   uses: { components: string[]; patterns: string[] };
   /** The ids of its own components in <id>/components/, listed in <id>/components/registry.ts. Nothing outside the folder may import them. */
   private: string[];
+  /**
+   * A block only (D128, J6): the file beside the manifest, `<name>.view.js`, holding what the block draws, written with h() (kit/core/jsx.js) and touching no DOM.
+   * It imports only core/jsx.js, core/signals.js and core/bind.js, and exports `examples`: a non-empty list of `{ title, build: () => description }`.
+   * `npm run check` turns each example into markup and passes it through the validator, and refuses innerHTML, outerHTML=, insertAdjacentHTML, createContextualFragment and DOMParser in the class and the view.
+   * Like `file` and `class`, it never reaches kit/catalog.json.
+   */
+  view?: string;
 };
 
 export const definePattern = (manifest: PatternManifest): PatternManifest => manifest;

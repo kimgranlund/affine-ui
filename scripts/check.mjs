@@ -14,6 +14,7 @@ import { isDeepStrictEqual, inspect } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import { at, read, root, tokenGroups, components, manifestFolders, sections, paletteFile, colorSource, colorSourcePath, strengthMeasure, colorDefaults, colorScales, cssFiles, jigBundle, esbuild, patterns, blocks, shells, privateComponents, elementsFrom, patternItemsFrom, registryLacksDefault } from './lib.mjs';
 import { serve, LIVE } from './serve.mjs';
+import { toMarkup, viewProblems } from './lib.mjs'; // a block's view (L-244)
 import { phraseProblems, phraseKeyProblems, phraseLiveProblems, pageScriptProblem } from './lib.mjs'; // phrases (L-228, D127); a page's script (L-251)
 import { catalog, catalogFrom, catalogJson, catalogText, readsRadiusStart, cssReads, index, indexFrom, readItems } from './lib.mjs';
 import { PROTOTYPES } from './lib.mjs'; // the prototypes folder's one name (D60)
@@ -3598,8 +3599,8 @@ const PARSER_FORMS = [
 // ---- schema, the layers (docs/loops/schema-stages/plan.md, 4a): every pattern, block, shell and private manifest holds only its type's keys, and each field of ENVELOPE it carries has the component's shape ----
 /** The fields of PatternManifest, LayerManifest (ComponentManifest's, with a layer's own) and PrivateManifest (LayerManifest's without regions, uses and private), in kit/manifest.ts. */
 const PATTERN_KEYS = ['id', 'summary', 'use', 'avoid', 'status', 'element', 'selector', 'css', 'script', 'exports', 'children', 'tokens', 'colors', 'properties', 'phrases', 'a11y', 'example', 'examples', 'rules', 'counterExamples', 'notes'];
-const LAYER_KEYS = [...NEW_KEYS, 'notes', 'level', 'regions', 'uses', 'private'];
-const PRIVATE_KEYS = LAYER_KEYS.filter((k) => !['regions', 'uses', 'private'].includes(k));
+const LAYER_KEYS = [...NEW_KEYS, 'notes', 'level', 'regions', 'uses', 'private', 'view'];
+const PRIVATE_KEYS = LAYER_KEYS.filter((k) => !['regions', 'uses', 'private', 'view'].includes(k));
 const { ENVELOPE } = await import(at('kit/manifest.ts'));
 /**
  * What is wrong with a layer manifest's keys and envelope shapes. `layer`: pattern, block, shell or private. It requires `status` and `use` on all four (D52, D53, L-045; a private component takes its owner's rules), and shapes the rest only where present;
@@ -3616,6 +3617,7 @@ function layerSchemaProblems(m, layer) {
   if (!type) return [`no layer ${layer}: pattern, block, shell or private`];
   if (!isObj(m)) return ['the manifest is not an object'];
   for (const k of Object.keys(m)) if (!allowed.includes(k)) p.push(`the unknown key ${k}: kit/manifest.ts ${type} has no such field${layer === 'pattern' && k === 'behaviour' ? ' (a pattern keeps notes)' : ''}${layer === 'private' && ['regions', 'uses', 'private'].includes(k) ? ' (a private component has no regions, uses or private of its own)' : ''}`);
+  if (layer === 'shell' && 'view' in m) p.push('the unknown key view: only a block has a view (J6, D128)');
   p.push(...phraseProblems(m, { needsContext: layer !== 'pattern' }));
   // required on every layer since L-045 (D52: experimental until the user promotes one; D53: the builder's sentence stands unless the user objects)
   for (const k of ['status', 'use']) if (!(k in m)) p.push(`${k} is missing: kit/manifest.ts ${type} requires it${k === 'status' ? ' ("experimental" until the user promotes it, D52)' : ' (when to choose it, D53)'}`);
@@ -3699,6 +3701,62 @@ function layerSchemaProblems(m, layer) {
     if (!edit((x) => { x.fix = x.markup; }).some((p) => p.includes('the fix of counter-example'))) miss.push('a failing fix passed');
   }
   check(!miss.length, 'schema: the layers\' counter-example line catches one that trips nothing, one that trips two and a failing fix (3 fixtures on the dialog pattern)', miss.join('; '));
+}
+{
+  // A block's view (L-244, J6, D128): the module of what a block draws, with no DOM, each example through toMarkup and the validator; the lines below are the proof, since no block has a view yet.
+  const coreUrl = pathToFileURL(at('kit/core/') ).href;
+  const loadText = (src) => import(`data:text/javascript,${encodeURIComponent(src.replaceAll("'../../core/", `'${coreUrl}`))}`);
+  const run = (m, view, cls = 'class X {}') => viewProblems(m, { cls, view }, loadText, kitCatalog, (md, c) => validate(md, c, { fragment: true }));
+  const GOOD = "import { h } from '../../core/jsx.js';\nimport { signal } from '../../core/signals.js';\nconst busy = signal(false);\nexport const examples = [{ title: 'Save', build: () => h('ui-button', { variant: 'primary', disabled: busy }, 'Save') }];\n";
+  const withEx = (build, extra = '') => `import { h } from '../../core/jsx.js';\n${extra}export const examples = [{ title: 'One', build: () => ${build} }];\n`;
+  const m = { ...layerData.blocks[0], id: 'x', tag: 'block-x', file: 'x.js', view: 'x.view.js' };
+  const cases = [
+    ['a view that imports only jsx.js, signals.js and bind.js, with a DOM-free example', await run(m, GOOD), null],
+    ['a block with no view is not read', await run({ ...m, view: undefined }, null, 'el.innerHTML = x'), null],
+    ['innerHTML in a comment of the class and the view counts for nothing', await run(m, `// el.innerHTML = 1\n/* insertAdjacentHTML */\n${GOOD}`, '// innerHTML\nclass X {}'), null],
+    ['a view that imports element.js', await run(m, GOOD.replace("import { signal }", "import { UIElement } from '../../core/element.js';\nimport { signal }")), /imports \.\.\/\.\.\/core\/element\.js/],
+    ['a view that imports a component', await run(m, GOOD + "import '../../components/button/button.js';\n"), /imports \.\.\/\.\.\/components\/button\/button\.js/],
+    ['a view that re-exports from another module', await run(m, GOOD + "export { html } from '../../core/html.js';\n"), /imports \.\.\/\.\.\/core\/html\.js/],
+    ['a view that calls import()', await run(m, GOOD + "const late = () => import('../../core/html.js');\n"), /calls import\(\)/],
+    ['an example with a wrong enum value', await run(m, withEx("h('ui-button', { variant: 'huge' }, 'x')")), /enum-value/],
+    ['an example with an unknown part', await run(m, withEx("h('ui-card', null, h('div', { 'data-part': 'nope' }, 'x'))")), /unknown-part/],
+    ['an example with an unknown tag', await run(m, withEx("h('ui-selct', null)")), /unknown-tag/],
+    ['a class that keeps innerHTML', await run(m, GOOD, 'class X { f() { this.innerHTML = "<b>"; } }'), /its class writes markup from a string \(innerHTML\)/],
+    ['a class that keeps insertAdjacentHTML', await run(m, GOOD, 'x.insertAdjacentHTML("beforeend", s)'), /insertAdjacentHTML/],
+    ['a class that assigns outerHTML', await run(m, GOOD, 'x.outerHTML = s'), /outerHTML/],
+    ['a class that only compares outerHTML', await run(m, GOOD, 'if (x.outerHTML == s) y()'), null],
+    ['a view that keeps createContextualFragment', await run(m, GOOD + 'range.createContextualFragment(s);\n'), /its view writes markup from a string \(createContextualFragment\)/],
+    ['a view that keeps DOMParser', await run(m, GOOD + 'new DOMParser();\n'), /writes markup from a string \(DOMParser\)/],
+    ['a view that exports no examples', await run(m, "import { h } from '../../core/jsx.js';\nexport const view = h('div');\n"), /exports no `examples`/],
+    ['a view with an empty list of examples', await run(m, "import { h } from '../../core/jsx.js';\nexport const examples = [];\n"), /exports no `examples`/],
+    ['an example with no build', await run(m, "import { h } from '../../core/jsx.js';\nexport const examples = [{ title: 'x' }];\n"), /not \{ title, build/],
+    ['two examples with one title', await run(m, GOOD + "examples.push({ title: 'Save', build: () => null });\n"), /two examples .* "Save"/],
+    ['an example that touches the DOM', await run(m, withEx("document.createElement('ui-button')")), /does not build without a DOM/],
+    ['a view file that is missing', await run(m, null), /is not a file beside the manifest/],
+    ['a view named like a script', await run({ ...m, view: 'x.js' }, GOOD), /<name>\.view\.js/],
+  ];
+  const wrong = cases.filter(([, got, want]) => (want ? !got.some((x) => want.test(x)) : got.length)).map(([what, got]) => `${what}: ${got.join('; ') || 'passed'}`);
+  // toMarkup: what a description writes, with no DOM
+  const { h, For, Fragment } = await import(at('kit/core/jsx.js'));
+  const { signal } = await import(at('kit/core/signals.js'));
+  const tm = [
+    ['a live attribute read once, a function in a text hole called', toMarkup(h('p', { title: signal('a') }, () => 'b', signal(3))), '<p title="a">b3</p>'],
+    ['aria false written, other false removed, true written empty', toMarkup(h('i', { 'aria-pressed': false, hidden: false, inert: true })), '<i aria-pressed="false" inert=""></i>'],
+    ['prop:, on…, on: and ref skipped, bool: by its truth', toMarkup(h('i', { 'prop:value': 1, onClick() {}, 'on:x-y'() {}, ref() {}, 'bool:open': 1, 'bool:busy': 0 })), '<i open=""></i>'],
+    ['For built with each row\'s index, a Fragment, a component function and text escaped', toMarkup(h(Fragment, null, h(For, { each: signal(['a', 'b']) }, (x, i) => h('b', null, x, ':', i)), h(({ children }) => h('u', null, children), null, '<&>'))), '<b>a:0</b><b>b:1</b><u>&lt;&amp;&gt;</u>'],
+    ['void elements and nothing for null, false and true', toMarkup([h('br'), null, false, true, undefined]), '<br>'],
+    ['a quote in an attribute escaped', toMarkup(h('i', { title: 'a"b&c' })), '<i title="a&quot;b&amp;c"></i>'],
+  ].filter(([, got, want]) => got !== want).map(([what, got, want]) => `${what}: ${got} is not ${want}`);
+  // the schema: only a block has a view, and it is a name
+  const schema = [['a shell with a view', layerSchemaProblems({ id: 'y', tag: 'shell-y', view: 'y.view.js' }, 'shell'), /only a block has a view/], ['a private component with a view', layerSchemaProblems({ id: 'z', tag: 'block-x-z', view: 'z.view.js' }, 'private'), /unknown key view/]].filter(([, got, want]) => !got.some((x) => want.test(x))).map(([what]) => `${what} passed the schema`);
+  // the real blocks
+  const real = [];
+  for (const b of layerData.blocks) {
+    const dir = `kit/blocks/${b.id}`, cls = await readFile(at(dir, b.file), 'utf8'), view = b.view && existsSync(at(dir, b.view)) ? await readFile(at(dir, b.view), 'utf8') : null;
+    for (const x of await viewProblems(b, { cls, view }, () => import(pathToFileURL(at(dir, b.view)).href), kitCatalog, (md, c) => validate(md, c, { fragment: true }))) real.push(`${b.tag}: ${x}`);
+  }
+  const withView = layerData.blocks.filter((b) => b.view).length;
+  check(!wrong.length && !tm.length && !schema.length && !real.length, `blocks: a block's view imports only core/jsx.js, signals.js and bind.js, builds each example with no DOM, passes the validator, and its class and view write no markup from a string (${withView} of ${layerData.blocks.length} blocks have one; ${cases.length} view fixtures, 6 toMarkup fixtures, 2 schema fixtures)`, `${[...wrong, ...tm, ...schema, ...real].slice(0, 6).join(' | ')}`);
 }
 {
   // Each layer-schema rule proved on fixtures: a pattern, a block with a keymap, a shell and a private component that pass as written; each fault changes one and must print its own problem.
@@ -3943,7 +4001,7 @@ section('generated');
     return out;
   };
   // a keymap's rows too (L-049): the catalog takes a11y from an allow-list, and a block's or component's a11y passed whole would carry them
-  const banned = (o, path = '', out = []) => { if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) { if (['behaviour', 'notes', 'tokens', 'colors', 'properties', 'file', 'class', 'note', 'keymap'].includes(k) && !(k === 'note' && (/^(components|blocks|shells)\.\d+\.props\.\d+\.$/.test(path) || /(^|\.)(phrases|phraseKeys)\.\d+\.$/.test(path)))) out.push(`kit/catalog.json has ${path}${k}`); banned(v, `${path}${k}.`, out); } return out; };
+  const banned = (o, path = '', out = []) => { if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) { if (['behaviour', 'notes', 'tokens', 'colors', 'properties', 'file', 'class', 'view', 'note', 'keymap'].includes(k) && !(k === 'note' && (/^(components|blocks|shells)\.\d+\.props\.\d+\.$/.test(path) || /(^|\.)(phrases|phraseKeys)\.\d+\.$/.test(path)))) out.push(`kit/catalog.json has ${path}${k}`); banned(v, `${path}${k}.`, out); } return out; };
   leaks.push(...banned(JSON.parse(json)));
   {
     const real = JSON.parse(json), miss = [];
@@ -3960,6 +4018,7 @@ section('generated');
     const phraseNote = { components: [{ phrases: [{ key: 'k', default: 'x', note: 'n' }], private: [{ phrases: [{ key: 'j', default: 'y', note: 'n' }] }] }], phraseKeys: [{ key: 'k', default: 'x', note: 'n', by: ['ui-x'] }] };
     if (banned(phraseNote).length) miss.push(`a phrase's note was refused: ${banned(phraseNote).join(', ')}`);
     if (!banned({ components: [{ summary: 'x', note: 'n' }] }).length) miss.push('a note beside a component was not caught');
+    if (!banned({ blocks: [{ tag: 'block-x', view: 'x.view.js' }] }).length) miss.push('a block\'s view in the catalog was not caught');
     check(!miss.length && !banned(real).some((l) => l.endsWith('.keymap')), 'kit/catalog.json holds no keymap rows, and a component\'s and a block\'s whole a11y put in it are caught, and a phrase\'s note passes while a note beside a component is caught (4 fixtures)', `${[...banned(real).filter((l) => l.endsWith('.keymap')), ...miss].join('; ')}: catalogFrom and layerCatalog in scripts/lib.mjs pick a11y from an allow-list`);
   }
   // a component entry holds only these keys, so a manifest field cannot leak under a name of its own (`tokenList: m.tokens`, L-017)
@@ -4122,7 +4181,7 @@ section('generated');
     for (const v of values) for (const [name, text] of [['kit/catalog.md', md], ['kit/catalog.json', json]]) if (holds(text, v, m.file, m.class)) leaks.push(`${name} holds ${m.id}'s "${v.slice(0, 40)}"`);
   }
   leaks.push(...layerLeaks(json, md));
-  check(!leaks.length, 'kit/catalog.md and kit/catalog.json hold no behaviour, notes, `tokens` field, properties, file or class of any manifest of any layer, and a note only on a prop (built in memory)', `${leaks.slice(0, 8).join('; ')}: catalogFrom in scripts/lib.mjs emits from an allow-list; keep these out of it`);
+  check(!leaks.length, 'kit/catalog.md and kit/catalog.json hold no behaviour, notes, `tokens` field, properties, file, class or view of any manifest of any layer, and a note only on a prop (built in memory)', `${leaks.slice(0, 8).join('; ')}: catalogFrom in scripts/lib.mjs emits from an allow-list; keep these out of it`);
 }
 {
   // The index (L-018, scripts/lib.mjs indexFrom): every registry entry once, in cascade and registry order. Derived here a second time from the registries as check read them, never from the index.

@@ -30,6 +30,9 @@ registry.ts                         every block
 7. Test it in `kit/test/block-<id>.test.js` (in `kit/test/suite.js`), loading its own CSS. `--only block-<id>` runs that file, its props, headless and keymap lines, and those of its private components. When a block hears a user's choice through a component's `beforechange`, test the choice whose value equals the current value, because `proposeChange` fires nothing when the value does not change.
 8. A block in the top layer (a popover, as the trigger) is still measured by the headless and reach lines: give its examples `storage-key=""` or the like, so no state a test stored leaks into a case.
 9. When a test's fixture is a table a page pattern also styles (an index), mark it as the pages do (`data-grid`), because the pattern's own rules (a cell's background) can override a block's rule that the plain fixture never meets.
+10. A block that draws markup (D128) writes it with `h()` (`kit/core/jsx.js`), not a string, and puts it in `<id>/<id>.view.js`, named by `view` in its manifest: a module that imports only `core/jsx.js`, `core/signals.js` and `core/bind.js`, so it runs with no DOM, and exports `examples`, a non-empty list of `{ title, build: () => description }`, one per region it draws.
+    `check` turns each into markup (`toMarkup`: a signal read once, `For` built, `prop:`, `on…` and `ref` skipped) and validates it as a fragment, and refuses `innerHTML`, `outerHTML =`, `insertAdjacentHTML`, `createContextualFragment` and `DOMParser` in the class and the view.
+    The view stays out of the catalog; a shell has none.
 
 `npm run validate` reads inside a block: its attributes against `props`, a `data-part` directly in it against `children`, its `rules`, each with a counter-example (none required, D55), and the components and patterns it holds.
 
