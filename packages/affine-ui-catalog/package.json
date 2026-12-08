@@ -14,6 +14,7 @@
     "./a2ui.json": "./a2ui.json",
     "./entries/*": "./entries/*",
     "./schemas/*": "./schemas/*",
+    "./jsx": "./jsx.d.ts",
     "./validate": "./bin/validate.mjs"
   },
   "peerDependencies": {
@@ -29,6 +30,7 @@
     "catalog.json",
     "catalog.md",
     "index.json",
-    "a2ui.json"
+    "a2ui.json",
+    "jsx.d.ts"
   ]
 }
