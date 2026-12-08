@@ -972,8 +972,14 @@ async function stringsOf(code) {
   code_(0);
   return strings;
 }
-/** The ui-, block- and shell- tags a script writes as markup: an opening `<tag` inside one of its strings. A selector string ('#x ui-button') writes nothing. */
-const tagsWritten = async (code) => [...new Set((await stringsOf(code)).flatMap((t) => [...t.matchAll(/<((?:ui|block|shell)-[a-z][a-z0-9-]*)/gi)].map((m) => m[1].toLowerCase())))].sort();
+/** The script as esbuild prints it (comments gone, quotes settled, adjacent literals joined): what a call is looked for in. */
+const minifiedOf = async (code) => { if (!esb) throw new Error('esbuild is not installed: run `npm install`'); return (await esb.transform(code, { minifyWhitespace: true, minifySyntax: true, legalComments: 'none', format: 'esm', loader: 'js' })).code; };
+/** The ui-, block- and shell- tags a script writes as markup: an opening `<tag` inside one of its strings, or the literal tag handed to h(, createElement( or createElementNS( (its second argument; J2, D128). A selector string ('#x ui-button') writes nothing. */
+const tagsWritten = async (code) => {
+  const TAG = '(?:ui|block|shell)-[a-z][a-z0-9-]*', Q = '(["\'`])', min = await minifiedOf(code);
+  const calls = [/(?<![\w$.])h\(\s*/, /\bcreateElement\(\s*/, /\bcreateElementNS\(\s*[^,()]*,\s*/].flatMap((head) => [...min.matchAll(new RegExp(`${head.source}${Q}(${TAG})\\1`, 'gi'))].map((m) => m[2]));
+  return [...new Set([...(await stringsOf(code)).flatMap((t) => [...t.matchAll(/<((?:ui|block|shell)-[a-z][a-z0-9-]*)/gi)].map((m) => m[1])), ...calls].map((t) => t.toLowerCase()))].sort();
+};
 /** The script elements of a page, its comments removed first: any case, any spacing around `=`, any quotes. */
 function scriptsOf(html) {
   const out = [];
@@ -4043,6 +4049,38 @@ section('generated');
     const exported = bundle.exports.includes('registerIcons');
     check(!missing.length && !unknown.length && exported, 'jig/kit.js defines every ui-* tag jig/jig.src.html uses and kit/blocks/jig/jig.js writes', missing.length || unknown.length ? `the jig's bundle has no define file for ${[...missing, ...unknown].join(', ')}${unknown.length ? ` (${unknown.join(', ')}: no registry holds it)` : ''}: add the component to the block's uses and its define file to the block's define file, or a page's own to jig/kit.js (a comment does not import)` : "jig/kit.js does not export registerIcons: add export { registerIcons } from '../kit/components/icon/icon.js';");
   } catch (error) { check(false, 'jig/kit.js defines every ui-* tag jig/jig.src.html uses and kit/blocks/jig/jig.js writes', `the bundle does not build: ${error.message}`); }
+}
+// tagsWritten sees a tag handed to h(, createElement( or createElementNS( (J2, D128), and a querySelector string is no write; each fixture is read through the function the jig line above uses.
+{
+  const cases = [
+    ['h(\'ui-select\') is a write', "h('ui-select', null)", ['ui-select']],
+    ['createElement("ui-input") is a write', 'const e = document.createElement("ui-input");', ['ui-input']],
+    ['createElementNS(ns, "block-x") is a write of its second argument', 'doc.createElementNS("http://www.w3.org/1999/xhtml", "block-composer")', ['block-composer']],
+    ['a comment and a querySelector string write nothing', "// h('ui-tabs')\nel.querySelector('ui-button'); el.matches(\"ui-select\"); x.h('ui-card'); createElement(tag)", []],
+    ['a native tag is no kit tag', "h('div'); createElement('span')", []],
+  ];
+  const bad = [];
+  for (const [name, code, want] of cases) { const got = await tagsWritten(code); if (got.join() !== want.join()) bad.push(`${name}: got [${got}], wanted [${want}]`); }
+  check(!bad.length, `the tags a script writes include a literal tag of h(, createElement( and createElementNS(, and no selector string (${cases.length} fixtures)`, bad.join(' | '));
+}
+// One binding core (J3, D128): kit/core/html.js and kit/core/jsx.js reach the DOM only through kit/core/bind.js, so the two template forms cannot bind differently. Read from esbuild's printed code (comments gone):
+// neither calls (as a method) setAttribute(, toggleAttribute(, addEventListener(, moveBefore( or insertBefore(, nor removeAttribute( but html.js's compile step, which strips the placeholder attribute it just parsed (removeAttribute(attribute.name)); both import bind.js.
+{
+  const FORBIDDEN = /\.(setAttribute|toggleAttribute|addEventListener|moveBefore|insertBefore)\(|\.(removeAttribute)\((?!attribute\.name\))/g;
+  const coreWrites = async (code) => [...new Set([...(await minifiedOf(code)).matchAll(FORBIDDEN)].map((m) => `${m[1] ?? m[2]}(`))];
+  const real = {};
+  for (const file of ['kit/core/html.js', 'kit/core/jsx.js']) real[file] = { writes: await coreWrites((await read(file)) ?? ''), imports: await specifiersOf((await read(file)) ?? '', file) };
+  const problems = [];
+  for (const [file, r] of Object.entries(real)) {
+    if (r.writes.length) problems.push(`${file} calls ${r.writes.join(' ')} itself: write the DOM through a helper of kit/core/bind.js`);
+    if (!r.imports.includes('./bind.js')) problems.push(`${file} does not import ./bind.js`);
+  }
+  const html = (await read('kit/core/html.js')) ?? '';
+  const mutants = [['setAttribute(', 'el.setAttribute("a", v);'], ['removeAttribute(', 'el.removeAttribute("a");'], ['toggleAttribute(', 'el.toggleAttribute("a", v);'], ['addEventListener(', 'el.addEventListener("click", h);'], ['moveBefore(', 'parent.moveBefore(n, ref);'], ['insertBefore(', 'parent.insertBefore(n, ref);']];
+  const missed = [];
+  for (const [call, add] of mutants) if (!(await coreWrites(html + '\n' + add)).includes(call)) missed.push(call);
+  if (await coreWrites(html + "\n// el.setAttribute('a', 1)\nconst s = 'x';") .then((w) => w.length !== real['kit/core/html.js'].writes.length)) missed.push('a comment counted');
+  check(!problems.length && !missed.length, `kit/core/html.js and kit/core/jsx.js write the DOM only through kit/core/bind.js (six calls, each red on a copy that adds it)`, [...problems, ...missed.map((c) => `the line does not see ${c} added to a copy of html.js`)].join(' | '));
 }
 // The jig is on the kit's palette (L-056, D69's "The jig uses the kit's palette"): its source writes no colour of its own (a hex, rgb(), hsl(), oklch() or a named colour beside a colour property), and its build inlines tokens/tokens.color.css,
 // so it follows the palette and the scheme. Comments are stripped first; the fixtures hold a hex, an upper-case and a spaced function, a named colour, and one inside a comment that must pass.
