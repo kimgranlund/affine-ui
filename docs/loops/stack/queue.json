@@ -1,5 +1,5 @@
 {
-  "next": 249,
+  "next": 250,
   "green": 97,
   "layers": [
     {
@@ -6780,8 +6780,11 @@
       "after": [
         "L-208"
       ],
-      "state": "queued",
-      "asked": "2026-12-08T18:57:26Z"
+      "state": "active",
+      "asked": "2026-12-08T18:57:26Z",
+      "base": "0eca7a59",
+      "started": "2026-12-08T20:38:07Z",
+      "before": []
     },
     {
       "id": "L-229",
@@ -7141,6 +7144,27 @@
       "finished": "2026-12-08T20:06:50Z",
       "checked": "static, a2ui,loader,fit,list,button,button-theme-inputs,join,geometry,block-composer,block-index,pattern-index,pattern-preview,select,menu,combobox,popover",
       "commit": "e1f6d78b"
+    },
+    {
+      "id": "L-249",
+      "slug": "fix-the-zoom-test-s-menu-row-full-check-",
+      "title": "Fix the zoom test's menu row (full check red at fdb1250c)",
+      "files": [
+        "kit/core/popup.js",
+        "kit/test/popup.test.js",
+        "kit/components/menu/menu.js",
+        "kit/components/menu/menu.css",
+        "docs/loops/stack/L-249"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-08T20:37:50Z",
+      "base": "fdb1250c",
+      "started": "2026-12-08T20:37:52Z",
+      "before": [],
+      "finished": "2026-12-08T20:53:20Z",
+      "checked": "static, popup,menu,select,locale-core,element",
+      "commit": "246b436a"
     }
   ],
   "greenCounts": {
