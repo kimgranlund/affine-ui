@@ -16,5 +16,7 @@ kit/catalog.md
 jig/dist/
 demo/dist/
 site/dist/
+# The two npm packages the build writes (D123): publish from dist/packages/<name>.
+/dist/
 # The pages a green batch checked, kept by tag to publish from (node scripts/stack.mjs batch).
 .green/

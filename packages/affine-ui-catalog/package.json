@@ -1,0 +1,29 @@
+{
+  "name": "affine-ui-catalog",
+  "version": "__VERSION__",
+  "description": "What agents and generators read about affine-ui: the manifests, the registries, the catalog and a markup validator.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "affine-ui-validate": "./bin/validate.mjs"
+  },
+  "exports": {
+    "./catalog.json": "./catalog.json",
+    "./catalog.md": "./catalog.md",
+    "./kit/*": "./kit/*",
+    "./tokens/*": "./tokens/*"
+  },
+  "peerDependencies": {
+    "affine-ui": "__VERSION__"
+  },
+  "engines": {
+    "node": ">=22.18"
+  },
+  "files": [
+    "kit",
+    "tokens",
+    "bin",
+    "catalog.json",
+    "catalog.md"
+  ]
+}

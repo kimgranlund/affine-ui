@@ -1,3 +1,4 @@
+#!/usr/bin/env node
 // Checks markup against the kit's catalog (kit/catalog.json, made by scripts/lib.mjs `catalog()` from the manifests; the schema is kit/manifest.ts).
 // Pure ES, no dependency: `parse` and `validate` import nothing; check.mjs runs them on every example and counter-example, and the CLI below runs them by hand.
 //
@@ -609,18 +610,23 @@ if (isMain) {
   const { readFile } = await import('node:fs/promises');
   const usage = 'usage: npm run validate -- [--fragment] [--fresh] <file|->';
   if (!file) { console.log(usage); process.exit(2); }
-  let markup, catalog, missing = false;
+  let markup, catalog, missing = false, from = 'kit/catalog.json';
   try {
     if (file === '-') { const chunks = []; for await (const c of process.stdin) chunks.push(c); markup = Buffer.concat(chunks).toString('utf8'); }
     else markup = await readFile(file, 'utf8');
   } catch (e) { console.log(`cannot read ${file}: ${e.message}`); process.exit(2); }
   try {
-    // kit/catalog.json is generated and not in git (D63): a clone that has not built reads the manifests, as --fresh does.
-    const text = fresh ? null : await readFile(new URL('../kit/catalog.json', import.meta.url), 'utf8').catch((e) => { if (e.code === 'ENOENT') { missing = true; return null; } throw e; });
+    // kit/catalog.json is generated and not in git (D63): a clone that has not built reads the manifests, as --fresh does. In the affine-ui-catalog package (D123) this file is bin/validate.mjs and the catalog is catalog.json beside the bin's folder.
+    let text = null;
+    if (!fresh) for (const rel of ['../kit/catalog.json', '../catalog.json']) {
+      text = await readFile(new URL(rel, import.meta.url), 'utf8').catch((e) => { if (e.code === 'ENOENT') return null; throw e; });
+      if (text !== null) { from = rel.replace('../', ''); break; }
+    }
+    missing = !fresh && text === null;
     catalog = text === null ? await (await import('./lib.mjs')).catalog() : JSON.parse(text);
   } catch (e) { console.log(`cannot read the catalog: ${e.message.split('\n')[0]}. Run npm run build, or pass --fresh to read the manifests.`); process.exit(2); }
   const result = validate(markup, catalog, { fragment });
   for (const line of report(result, catalog)) console.log(line);
-  console.log(`(${fragment ? 'as a fragment' : 'as a document'}, ${fresh ? 'the manifests' : missing ? 'the manifests: kit/catalog.json is not built (npm run build)' : 'kit/catalog.json'})`);
+  console.log(`(${fragment ? 'as a fragment' : 'as a document'}, ${fresh ? 'the manifests' : missing ? 'the manifests: kit/catalog.json is not built (npm run build)' : from})`);
   process.exitCode = result.errors.length ? 1 : 0; // not process.exit(): a piped stdout is flushed before the process ends
 }

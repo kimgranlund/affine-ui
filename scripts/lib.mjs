@@ -1113,3 +1113,129 @@ export function strengthMeasure(group, src) {
   for (const x of scopes) if (!names.has(x.strength)) problems.push(`strengthScopes: ${x.strength} is not a strength`);
   return { rows, problems };
 }
+
+// ---- the two npm packages (D123): built into dist/packages/<name>/, not in git, published from there ----
+/** The packages, in the order they are built. `affine-ui` is the runtime, `affine-ui-catalog` what agents and generators read. */
+export const PACKAGES = ['affine-ui', 'affine-ui-catalog'];
+/** Where the build writes them. */
+export const PACKAGES_DIR = 'dist/packages';
+/** Every repo path (posix, from the root) a package may take a file from: all of kit/ and tokens/, and the validator. Nothing else can land in a package. */
+export async function packageSources() {
+  const out = ['scripts/validate.mjs'];
+  for (const dir of ['kit', 'tokens']) for (const f of await readdir(at(dir), { recursive: true })) { const p = `${dir}/${f.split('\\').join('/')}`; if (/\.[a-z0-9]+$/i.test(p) && !p.endsWith('.DS_Store')) out.push(p); }
+  return out.sort();
+}
+/**
+ * Which repo file lands where in a package, `[from, to]` each, pure over `files` (the repo paths of packageSources()).
+ * affine-ui: kit/**.js and .css less kit/test, as core/, components/, patterns/, blocks/ and shells/ (the `kit/` dropped, so every relative import keeps its target), and tokens/reset.css, tokens/fonts.css and each built tokens/tokens.*.css at the root.
+ * affine-ui-catalog: every manifest, registry and type file the manifests import at its repo path, kit/catalog.json and kit/catalog.md at the root, and scripts/validate.mjs as bin/validate.mjs.
+ */
+export function packagePlan(name, files) {
+  const pick = (re) => files.filter((f) => re.test(f) && !f.startsWith('kit/test/'));
+  if (name === 'affine-ui') {
+    return [
+      ...pick(/^kit\/.+\.(js|css)$/).map((f) => [f, f.slice(4)]),
+      ...['tokens/reset.css', 'tokens/fonts.css'].filter((f) => files.includes(f)).map((f) => [f, f.slice(7)]),
+      ...pick(/^tokens\/tokens\.[^/]+\.css$/).map((f) => [f, f.slice(7)]),
+    ];
+  }
+  if (name === 'affine-ui-catalog') {
+    return [
+      ...pick(/^kit\/(.+\/)?[^/]+\.manifest\.ts$/), ...pick(/^kit\/(.+\/)?registry\.ts$/), ...pick(/^kit\/(manifest|choices|a2ui)\.ts$/),
+      ...pick(/^tokens\/(.+\/)?[^/]+\.manifest\.ts$/), ...pick(/^tokens\/(registry|manifest)\.ts$/), ...pick(/^tokens\/themes\/[^/]+\.ts$/),
+    ].map((f) => [f, f]).concat([['kit/catalog.json', 'catalog.json'], ['kit/catalog.md', 'catalog.md'], ['scripts/validate.mjs', 'bin/validate.mjs']].filter(([f]) => files.includes(f)));
+  }
+  throw new Error(`no package named ${name}`);
+}
+/** The text of a package's own package.json or README, from packages/<name>/ with the repo's version in place of __VERSION__. */
+export async function packageTemplate(name, file, version) { return (await read('packages', name, file)).replaceAll('__VERSION__', version); }
+/** Writes both packages into dist/packages/, each file only when its bytes differ, and removes what is no longer in a package. Returns { [name]: the paths written or kept }. */
+export async function buildPackages() {
+  const { readFile: rf, writeFile, mkdir, rm } = await import('node:fs/promises');
+  const { dirname } = await import('node:path');
+  const version = JSON.parse(await read('package.json')).version;
+  const files = await packageSources();
+  const out = {};
+  for (const name of PACKAGES) {
+    const dir = at(PACKAGES_DIR, name);
+    const want = new Map();
+    for (const [from, to] of packagePlan(name, files)) want.set(to, await rf(at(from)));
+    for (const f of ['package.json', 'README.md']) want.set(f, Buffer.from(await packageTemplate(name, f, version)));
+    for (const [to, bytes] of want) {
+      const old = await rf(join(dir, to)).catch(() => null);
+      if (old && old.equals(bytes)) continue;
+      await mkdir(dirname(join(dir, to)), { recursive: true });
+      await writeFile(join(dir, to), bytes);
+    }
+    for (const f of await readdir(dir, { recursive: true }).catch(() => [])) {
+      const p = f.split('\\').join('/');
+      if (/\.[a-z0-9]+$/i.test(p) && !want.has(p)) await rm(join(dir, p), { force: true });
+    }
+    out[name] = [...want.keys()].sort();
+  }
+  return out;
+}
+
+/** What a built package may not hold, by its paths (posix, from the package root): a test, a prototype, a script outside the validator, a guide, a source JSON or a built page; the runtime also no manifest, registry or `.ts`, the catalog also no stylesheet or script beside its bin. Each problem names the path and the rule. */
+export function packageSetProblems(name, paths) {
+  const out = [];
+  for (const p of paths) {
+    if (/(^|\/)(test|tests|source|node_modules)\//.test(p) || /^(prototypes|docs|site|jig|demo|dist|packages)\//.test(p)) out.push(`${p}: a test, prototype, doc, page, colour source or dependency folder is not published`);
+    else if (/(^|\/)(CLAUDE\.md)$/.test(p) || /\.test\.js$/.test(p)) out.push(`${p}: a guide or a test is not published`);
+    else if (/^scripts\//.test(p) || (/(^|\/)[^/]+\.mjs$/.test(p) && p !== 'bin/validate.mjs')) out.push(`${p}: the only script a package holds is bin/validate.mjs`);
+    else if (/\.json$/.test(p) && !(p === 'package.json' || (p === 'catalog.json' && name === 'affine-ui-catalog'))) out.push(`${p}: a source JSON is not published (only package.json, and catalog.json in the catalog)`);
+    else if (name === 'affine-ui' && /\.(ts|md|json)$/.test(p) && p !== 'README.md' && p !== 'package.json') out.push(`${p}: the runtime holds no manifest, registry, type file, catalog or guide`);
+    else if (name === 'affine-ui' && /^(catalog\.|bin\/)/.test(p)) out.push(`${p}: the catalog and the validator are in affine-ui-catalog`);
+    else if (name === 'affine-ui-catalog' && /\.(css|js)$/.test(p)) out.push(`${p}: the catalog package holds no stylesheet or script besides bin/validate.mjs`);
+    else if (name === 'affine-ui-catalog' && /\.md$/.test(p) && !['README.md', 'catalog.md'].includes(p)) out.push(`${p}: a guide is not published`);
+  }
+  return out;
+}
+const globRe = (g) => new RegExp('^' + g.replace(/^\.\//, '').replace(/[.+^${}()|[\]\\?]/g, '\\$&').replace(/\*\*\//g, '\0').replace(/\*/g, '[^/]*').replace(/\0/g, '(?:.*/)?') + '$');
+/** A subpath export's target for `spec` (`./components/button/button.css`), by Node's rule: an exact key, else the longest key with one `*`, the star standing for the rest. Null when no key matches. */
+export function resolveExport(pkg, spec) {
+  const map = pkg.exports ?? {};
+  if (typeof map[spec] === 'string') return map[spec].replace(/^\.\//, '');
+  let best = null;
+  for (const [key, target] of Object.entries(map)) {
+    const i = key.indexOf('*'); if (i < 0 || typeof target !== 'string') continue;
+    const head = key.slice(0, i), tail = key.slice(i + 1);
+    if (spec.startsWith(head) && spec.endsWith(tail) && spec.length >= key.length - 1 && (!best || head.length > best.head.length)) best = { head, target, mid: spec.slice(head.length, spec.length - tail.length) };
+  }
+  return best ? best.target.replace('*', best.mid).replace(/^\.\//, '') : null;
+}
+/** Every `exports` target and `sideEffects` entry of a package.json that names no file in `paths`; a sideEffects glob that reaches a file other than a stylesheet or a define file. */
+export function packageExportProblems(pkg, paths) {
+  const out = [], has = (g) => { const re = new RegExp('^' + g.replace(/^\.\//, '').replace(/[.+^${}()|[\]\\?]/g, '\\$&').replace(/\*/g, '.+') + '$'); return paths.some((p) => re.test(p)); };
+  for (const [key, target] of Object.entries(pkg.exports ?? {})) if (typeof target !== 'string' || !has(target)) out.push(`exports "${key}" names ${JSON.stringify(target)}, which is no file in the package`);
+  const effects = pkg.sideEffects;
+  if (effects !== undefined && !Array.isArray(effects)) out.push('sideEffects is not a list');
+  else for (const g of effects ?? []) {
+    const re = globRe(g), hit = paths.filter((p) => re.test(p));
+    if (!hit.length) out.push(`sideEffects ${g} matches no file in the package`);
+    for (const p of hit) if (!/\.css$|\.define\.js$/.test(p)) out.push(`sideEffects ${g} reaches ${p}: only a stylesheet or a define file has an effect`);
+  }
+  for (const f of pkg.files ?? []) if (!has(f) && !paths.some((p) => p.startsWith(f.replace(/\/$/, '') + '/'))) out.push(`files "${f}" matches nothing in the package`);
+  for (const [k, t] of Object.entries(pkg.bin ?? {})) if (!paths.includes(String(t).replace(/^\.\//, ''))) out.push(`bin ${k} names ${t}, which is no file in the package`);
+  return out;
+}
+/** A built package.json held to the repo's: its name, the repo's version, a licence, module type; the catalog's peer on the runtime at the same version. */
+export function packageManifestProblems(pkg, name, version) {
+  const out = [];
+  if (pkg.name !== name) out.push(`name is ${pkg.name}, not ${name}`);
+  if (pkg.version !== version) out.push(`version is ${pkg.version}, not the repo's ${version}`);
+  if (pkg.type !== 'module') out.push('type is not module');
+  if (!pkg.license) out.push('no license');
+  if (!pkg.description) out.push('no description');
+  if (pkg.private) out.push('is private: it could not be published');
+  if (name === 'affine-ui-catalog' && pkg.peerDependencies?.['affine-ui'] !== version) out.push(`peerDependencies.affine-ui is ${pkg.peerDependencies?.['affine-ui']}, not ${version}`);
+  if (name === 'affine-ui' && !pkg.sideEffects) out.push('no sideEffects: a bundler would drop the define files');
+  return out;
+}
+/** `npm pack --dry-run --json` in `dir`: { ok, size (gzipped tarball), unpacked, count, files, error }. */
+export async function packDry(dir) {
+  const { spawnSync } = await import('node:child_process');
+  const r = spawnSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], { cwd: dir, encoding: 'utf8' });
+  try { const j = JSON.parse(r.stdout)[0]; return { ok: r.status === 0, size: j.size, unpacked: j.unpackedSize, count: j.entryCount, files: j.files.map((f) => f.path).sort() }; }
+  catch { return { ok: false, error: (r.stderr || r.stdout || 'no output').split('\n').find((l) => l.trim()) ?? 'no output' }; }
+}

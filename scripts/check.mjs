@@ -17,6 +17,7 @@ import { catalog, catalogFrom, catalogJson, catalogText, readsRadiusStart, cssRe
 import { PROTOTYPES } from './lib.mjs'; // the prototypes folder's one name (D60)
 import { groupCss, elevationCasts, withGenerated } from './lib.mjs';
 import { THEMES, THEME_ERRORS, loadThemes, themeCss, themeFromChangeSet, themeSource, themeSelector, themeAttributes } from './lib.mjs'; // the themes (L-063) // the elevation group's generated casts (L-061)
+import { buildPackages, packageSources, packagePlan, PACKAGES, PACKAGES_DIR, packageSetProblems, packageExportProblems, packageManifestProblems, resolveExport, packDry } from './lib.mjs'; // the two npm packages (D123)
 import { build, buildDiffers, GENERATED, pageHash, keepPages, ICONS_REGISTERED } from './lib.mjs'; // the generated files, not in git (D63)
 import { parse as parseMarkup, tree as markupTree, validate, report as markupReport, layoutOnly, RULES, ADVICE_RULES, BUILT_IN } from './validate.mjs';
 import { OWED, OWED_FLAG, owedLine, skipLine, skipsIn, endText, ranProblems, passCounts, fewerThan, endsPassed, exitDrained } from './gate.mjs'; // what this check's output means to stack.mjs
@@ -48,6 +49,7 @@ const diff = (a, b) => `only in the first: ${[...a].filter((x) => !b.includes(x)
 section('build');
 {
   const first = await build(); // writes each file whose bytes differ; every later section reads what it wrote
+  await buildPackages(); // dist/packages/<name>/ (D123), read by the packages section
   for (const [path, r] of Object.entries(first)) if (r.error) check(false, `${path} builds`, r.error.message.split('\n')[0]);
   const again = await build({ write: async () => {} }); // a second build, in memory
   const differs = await buildDiffers((path) => read(path).catch(() => null), again);
@@ -2034,6 +2036,110 @@ check(formatTests.status === 0, 'site: the markup formatter (Node tests: real ma
     for (const f of classes) if (effects.some((g) => glob(g).test(f))) problems.push(`sideEffects reaches the class file ${f}: only define files and css have effects`);
   }
   check(!problems.length, 'package.json exports and sideEffects name only files that exist, exports has ./core/*, ./components/*, ./patterns/*, ./blocks/* and ./shells/*, and sideEffects matches every define file and no class file', problems.join('; '));
+}
+
+// ---- packages (D123): dist/packages/affine-ui (the runtime) and dist/packages/affine-ui-catalog, each a complete npm package, built from the repo and published from there ----
+section('packages');
+{
+  const version = JSON.parse(await read('package.json')).version;
+  const { writeFile, mkdir, cp } = await import('node:fs/promises');
+  const diskFiles = async (dir) => (await readdir(dir, { recursive: true, withFileTypes: true })).filter((e) => e.isFile()).map((e) => posix.join(posix.relative(dir, e.parentPath.split('\\').join('/')), e.name)).sort();
+  const sources = await packageSources();
+  // The git line: dist/ is ignored, and a fixture without it is not.
+  {
+    const ignored = (cwd, p) => spawnSync('git', ['check-ignore', '--no-index', '--', p], { cwd, encoding: 'utf8' }).stdout.trim() === p;
+    const fix = await mkdtemp(join(tmpdir(), 'affine-pkgignore-'));
+    let fixture = 'git could not run';
+    try { if (!spawnSync('git', ['init', '-q'], { cwd: fix }).status) { await writeFile(join(fix, '.gitignore'), (await read('.gitignore')).split('\n').filter((l) => l.trim() !== '/dist/').join('\n')); fixture = ignored(fix, `${PACKAGES_DIR}/affine-ui/package.json`); } } finally { rmSync(fix, { recursive: true, force: true }); }
+    check(ignored(root, `${PACKAGES_DIR}/affine-ui/package.json`) && fixture === false, '.gitignore ignores dist/ (the built packages), and a fixture without its dist/ line does not', fixture === false ? 'add dist/ to .gitignore' : `the fixture said ${fixture}`);
+  }
+  // Fixtures for the pure rules, each broken once.
+  {
+    const bad = [];
+    const ok = ['core/element.js', 'components/button/button.css', 'components/button/button.define.js', 'tokens.geometry.css', 'package.json', 'README.md'];
+    const okCat = ['kit/manifest.ts', 'kit/components/registry.ts', 'catalog.json', 'catalog.md', 'bin/validate.mjs', 'package.json', 'README.md'];
+    if (packageSetProblems('affine-ui', ok).length || packageSetProblems('affine-ui-catalog', okCat).length) bad.push('a clean set is refused');
+    for (const [name, path, what] of [['affine-ui', 'test/button.test.js', 'a test folder'], ['affine-ui', 'components/button/button.test.js', 'a test file'], ['affine-ui', 'components/button/button.manifest.ts', 'a manifest in the runtime'], ['affine-ui', 'kit/choices.ts', 'a type file in the runtime'], ['affine-ui', 'catalog.json', 'the catalog in the runtime'], ['affine-ui', 'bin/validate.mjs', 'the validator in the runtime'],
+      ['affine-ui', 'prototypes/x/index.html', 'a prototype'], ['affine-ui', 'components/button/CLAUDE.md', 'a guide'], ['affine-ui', 'color/source/radix/blue.json', 'a source JSON'], ['affine-ui', 'site/dist/site.html', 'a built page'], ['affine-ui-catalog', 'scripts/build.mjs', 'a script'], ['affine-ui-catalog', 'bin/other.mjs', 'a second bin script'], ['affine-ui-catalog', 'kit/core/element.js', 'a runtime script in the catalog'], ['affine-ui-catalog', 'kit/components/button/button.css', 'a stylesheet in the catalog'], ['affine-ui-catalog', 'kit/test/x.test.js', 'a test'], ['affine-ui-catalog', 'docs/model.md', 'a doc']])
+      if (!packageSetProblems(name, [...(name === 'affine-ui' ? ok : okCat), path]).some((p) => p.startsWith(path))) bad.push(`${what} (${path}) is not refused`);
+    const pk = { exports: { './core/*': './core/*', './a.css': './a.css' }, sideEffects: ['./**/*.define.js', '**/*.css'], files: ['core'], bin: { x: './bin/v.mjs' } };
+    const have = ['core/e.js', 'a.css', 'components/b/b.define.js', 'bin/v.mjs'];
+    if (packageExportProblems(pk, have).length) bad.push('a sound exports map is refused');
+    for (const [what, change] of [['an export to a missing file', (p) => { p.exports['./b.css'] = './b.css'; }], ['a wildcard export that matches nothing', (p) => { p.exports['./x/*'] = './x/*'; }], ['a sideEffects glob that matches nothing', (p) => { p.sideEffects.push('./**/*.nothing.js'); }], ['a sideEffects glob that reaches a class file', (p) => { p.sideEffects.push('./core/*.js'); }], ['a files entry that matches nothing', (p) => { p.files.push('gone'); }], ['a bin that is missing', (p) => { p.bin.y = './bin/none.mjs'; }]]) {
+      const q = JSON.parse(JSON.stringify(pk)); change(q);
+      if (!packageExportProblems(q, have).length) bad.push(`${what} is not caught`);
+    }
+    if (resolveExport(pk, './core/signals.js') !== 'core/signals.js' || resolveExport(pk, './a.css') !== 'a.css') bad.push('resolveExport misses a pattern or an exact key');
+    if (resolveExport(pk, './components/b/b.css') !== null || resolveExport({ exports: { './core/*': './core/*' } }, './core/x/y.js') !== 'core/x/y.js') bad.push('resolveExport resolves a name no key holds, or cuts a nested path');
+    if (packageManifestProblems({ name: 'affine-ui', version, type: 'module', license: 'MIT', description: 'd', sideEffects: [] }, 'affine-ui', version).length) bad.push('a sound package.json is refused');
+    for (const [what, name, change] of [['a wrong name', 'affine-ui', (p) => { p.name = 'x'; }], ['a version other than the repo\'s', 'affine-ui', (p) => { p.version = '0.0.1'; }], ['private', 'affine-ui', (p) => { p.private = true; }], ['no licence', 'affine-ui', (p) => { delete p.license; }], ['no sideEffects in the runtime', 'affine-ui', (p) => { delete p.sideEffects; }], ['a catalog peer at another version', 'affine-ui-catalog', (p) => { p.peerDependencies = { 'affine-ui': '0.0.1' }; }]]) {
+      const q = { name, version, type: 'module', license: 'MIT', description: 'd', sideEffects: [], peerDependencies: { 'affine-ui': version } }; change(q);
+      if (!packageManifestProblems(q, name, version).length) bad.push(`${what} is not caught`);
+    }
+    check(!bad.length, 'packages: the file-set, exports, sideEffects, resolution and package.json rules each catch a break on a fixture, and refuse nothing sound', bad.join('; '));
+  }
+  const built = {};
+  for (const name of PACKAGES) {
+    const dir = at(PACKAGES_DIR, name);
+    const disk = await diskFiles(dir).catch(() => []);
+    built[name] = { dir, disk, pkg: JSON.parse(await readFile(join(dir, 'package.json'), 'utf8').catch(() => '{}')) };
+    // exactly its file set: the plan from the repo, byte for byte, and nothing else
+    const plan = new Map(packagePlan(name, sources).map(([from, to]) => [to, from])); plan.set('package.json', null); plan.set('README.md', null);
+    const missing = [...plan.keys()].filter((p) => !disk.includes(p)), extra = disk.filter((p) => !plan.has(p));
+    const stale = [];
+    for (const [to, from] of plan) if (from && disk.includes(to) && !(await readFile(at(from))).equals(await readFile(join(dir, to)))) stale.push(to);
+    check(!missing.length && !extra.length && !stale.length && !packageSetProblems(name, disk).length, `${name}: ${PACKAGES_DIR}/${name} holds exactly its ${plan.size} files, each equal to its source, and no test, prototype, script, guide, source JSON or built page${name === 'affine-ui' ? ', no manifest' : ''}`, `${missing.length ? `missing ${missing.slice(0, 5).join(', ')}; ` : ''}${extra.length ? `extra ${extra.slice(0, 5).join(', ')}; ` : ''}${stale.length ? `stale ${stale.slice(0, 5).join(', ')}; ` : ''}${packageSetProblems(name, disk).slice(0, 5).join('; ')}: npm run build`);
+    check(!packageManifestProblems(built[name].pkg, name, version).length && !packageExportProblems(built[name].pkg, disk).length, `${name}: its package.json has its name, the repo's version ${version}, a licence and module type, and every exports, sideEffects, files and bin entry names a file it holds`, [...packageManifestProblems(built[name].pkg, name, version), ...packageExportProblems(built[name].pkg, disk)].join('; '));
+  }
+  // npm pack: each package packs, to exactly the files on disk; its sizes are printed (gzipped tarball, unpacked, files)
+  {
+    const broken = await mkdtemp(join(tmpdir(), 'affine-pack-'));
+    let fixture;
+    try { await writeFile(join(broken, 'package.json'), '{ "name": '); fixture = await packDry(broken); } finally { rmSync(broken, { recursive: true, force: true }); }
+    check(fixture.ok === false && fixture.error, 'packages: npm pack on a broken package.json fails, on a fixture', `the fixture packed: ${JSON.stringify(fixture)}`);
+    for (const name of PACKAGES) {
+      const r = await packDry(built[name].dir);
+      const lost = r.ok ? built[name].disk.filter((p) => !r.files.includes(p)) : [];
+      check(r.ok && !lost.length && r.files.length === r.count, `${name}: npm pack --dry-run succeeds and packs every file: ${r.ok ? `${(r.size / 1024).toFixed(0)} KB gzipped, ${(r.unpacked / 1024).toFixed(0)} KB unpacked, ${r.count} files` : r.error}`, lost.length ? `not packed: ${lost.slice(0, 5).join(', ')}: the package.json files list drops them` : r.error ?? 'npm pack failed');
+    }
+  }
+  // a page resolves through the runtime's export names: its define import and its stylesheet links, and every define file and stylesheet the package holds
+  {
+    const runtime = built['affine-ui'];
+    const page = `<link rel="stylesheet" href="affine-ui/reset.css"><link rel="stylesheet" href="affine-ui/tokens.geometry.css"><link rel="stylesheet" href="affine-ui/tokens.color.css"><link rel="stylesheet" href="affine-ui/tokens.motion.css"><link rel="stylesheet" href="affine-ui/components/button/button.css"><script type="module">import 'affine-ui/components/button/button.define.js'; import { signal } from 'affine-ui/core/signals.js';</script>`;
+    const specs = [...page.matchAll(/(?:href|from|import)\s*=?\s*["']affine-ui([^"']+)["']/g)].map((m) => `.${m[1]}`);
+    const unresolved = (pkg, disk, list) => list.filter((s) => { const t = resolveExport(pkg, s); return !t || !disk.includes(t); });
+    const reachable = runtime.disk.filter((p) => /\.(css|js)$/.test(p)).map((p) => `./${p}`);
+    const lost = unresolved(runtime.pkg, runtime.disk, [...specs, ...reachable]);
+    const fixturePkg = { exports: { ...runtime.pkg.exports } }; delete fixturePkg.exports['./components/*'];
+    const fixtureRenamed = { exports: { ...runtime.pkg.exports, './tokens.geometry.css': './tokens.length.css' } };
+    check(specs.length === 7 && !lost.length && unresolved(fixturePkg, runtime.disk, specs).length > 0 && unresolved(fixtureRenamed, runtime.disk, specs).length > 0, `affine-ui: a page's seven imports and links resolve through its exports, as does each of the ${reachable.length} scripts and stylesheets it holds (a fixture without ./components/* or with a token file renamed does not)`, `${specs.length} imports read; not resolved: ${lost.slice(0, 5).join(', ')}`);
+    // every define file bundles from the package alone: each relative import lands inside it
+    const defines = runtime.disk.filter((p) => p.endsWith('.define.js'));
+    const bundleErrors = async (dir, entries) => { const r = await (await esbuild()).build({ entryPoints: entries.map((e) => join(dir, e)), bundle: true, write: false, outdir: join(dir, '.out'), format: 'esm', logLevel: 'silent', absWorkingDir: dir }).catch((e) => e); return r.errors?.map((e) => e.text) ?? []; };
+    const lone = await mkdtemp(join(tmpdir(), 'affine-bundle-'));
+    let fixErrors;
+    try { await writeFile(join(lone, 'a.define.js'), "import './gone.js';\n"); fixErrors = await bundleErrors(lone, ['a.define.js']); } finally { rmSync(lone, { recursive: true, force: true }); }
+    const errors = await bundleErrors(runtime.dir, defines);
+    check(fixErrors.length > 0 && !errors.length && defines.length > 0 && defines.length === sources.filter((f) => /^kit\/.+\.define\.js$/.test(f) && !f.startsWith('kit/test/')).length, `affine-ui: each of its ${defines.length} define files bundles from the package alone, and a fixture that imports a missing file does not`, errors.slice(0, 3).join('; ') || `fixture errors ${fixErrors.length}, define files ${defines.length}`);
+  }
+  // the catalog package: its registries import from their own folder, and its validator bin runs on a sample and a counter-example
+  {
+    const cat = built['affine-ui-catalog'];
+    const runNode = (args, input, cwd = cat.dir) => spawnSync(process.execPath, args, { cwd, input, encoding: 'utf8' });
+    const importer = "const k = (await import('./kit/components/registry.ts')).default, t = (await import('./tokens/registry.ts')).default, c = await import('./kit/choices.ts'), h = await import('./tokens/themes/registry.ts'); console.log(JSON.stringify([k.length, t.length, Object.keys(c).length, (await import('./kit/blocks/registry.ts')).default.length, (await import('./kit/patterns/registry.ts')).default.length, (await import('./kit/shells/registry.ts')).default.length, Object.keys(h).length > 0]));";
+    const here = runNode(['--input-type=module', '-e', importer], '');
+    const mine = JSON.stringify([(await components()).length, groups.length, Object.keys(await import(at('kit/choices.ts'))).length, (await blocks()).length, (await patterns()).length, (await shells()).length, true]);
+    const lone = await mkdtemp(join(tmpdir(), 'affine-cat-'));
+    let fixture;
+    try { await mkdir(join(lone, 'kit/components'), { recursive: true }); await writeFile(join(lone, 'kit/components/registry.ts'), "import x from './gone/gone.manifest.ts'; export default [x];"); fixture = runNode(['--input-type=module', '-e', "await import('./kit/components/registry.ts')"], '', lone); } finally { rmSync(lone, { recursive: true, force: true }); }
+    check(fixture.status !== 0 && here.status === 0 && here.stdout.trim() === mine, `affine-ui-catalog: every registry, the choices and the theme registry import from the package folder alone with the repo's counts (${here.stdout.trim()}), and a registry whose manifest is missing does not`, `${here.stderr.split('\n')[0]} repo ${mine} (fixture exit ${fixture.status})`);
+    const good = runNode(['bin/validate.mjs', '--fragment', '-'], '<ui-button>Save</ui-button>'), badRun = runNode(['bin/validate.mjs', '--fragment', '-'], '<ui-nothing></ui-nothing>');
+    const alone = await mkdtemp(join(tmpdir(), 'affine-bin-'));
+    let noCatalog;
+    try { await mkdir(join(alone, 'bin')); await cp(join(cat.dir, 'bin/validate.mjs'), join(alone, 'bin/validate.mjs')); noCatalog = runNode(['bin/validate.mjs', '--fragment', '-'], '<ui-button>Save</ui-button>', alone); } finally { rmSync(alone, { recursive: true, force: true }); }
+    check(good.status === 0 && /0 errors/.test(good.stdout) && /catalog\.json/.test(good.stdout) && badRun.status === 1 && /unknown-tag/.test(badRun.stdout) && noCatalog.status === 2, 'affine-ui-catalog: bin/validate.mjs, run from the package folder, passes a button (exit 0), refuses an unknown tag (exit 1, unknown-tag) and, with no catalog.json beside it, cannot run (exit 2)', `exits ${good.status}, ${badRun.status}, ${noCatalog.status}; ${good.stdout.split('\n')[0]}; ${badRun.stdout.split('\n')[0]}`);
+  }
 }
 
 // Each page links the CSS of every ui-* tag it uses, once, each base's file before its component's own: the cascade is the link order. Since the layers: every demo/*.html, and block and shell tags (with what they use) and pattern selectors too.

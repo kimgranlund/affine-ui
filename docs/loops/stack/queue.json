@@ -6257,14 +6257,17 @@
         "packages"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-08T01:12:25Z",
       "base": "5d94f446",
       "started": "2026-12-08T01:12:25Z",
       "before": [
         "docs/STATE.md",
         "docs/decisions.md"
-      ]
+      ],
+      "finished": "2026-12-08T01:23:41Z",
+      "checked": "static",
+      "commit": "303d16ed"
     },
     {
       "id": "L-208",
