@@ -63,7 +63,7 @@ await test('jsx: For keeps a row per key, builds only new rows and removes only 
     customElements.define('x-jsx-row', class extends HTMLElement { connectedCallback() { this.count?.(); } connectedMoveCallback() { this.moved?.(); } });
     customElements.define('x-jsx-plain', class extends HTMLElement { connectedCallback() { this.count?.(); } });
   }
-  mountJsx(h('ul', { id: 'l' }, h('li', { id: 'head' }, 'head'), h(For, { each: items, key: (x) => x.id }, (item, index) => { made++; return h('li', { 'data-k': item.id, 'data-t': tick.value }, index, ':', item.t, mark, h('x-jsx-row', { 'prop:count': () => () => connects++, 'prop:moved': () => () => moves++ }), h('x-jsx-plain', { 'prop:count': () => () => plain++ })); }), h('li', { id: 'foot' }, 'foot')), stage);
+  mountJsx(h('ul', { id: 'l' }, h('li', { id: 'head' }, 'head'), h(For, { each: items, key: (x) => x.id }, (item, index) => { made++; return h('li', { 'data-k': item.id, 'data-t': tick.value }, index, ':', item.t, mark, h('x-jsx-row', { 'prop:count': () => connects++, 'prop:moved': () => moves++ }), h('x-jsx-plain', { 'prop:count': () => plain++ })); }), h('li', { id: 'foot' }, 'foot')), stage);
   const texts = () => [...stage.querySelectorAll('#l > li')].map((l) => l.textContent);
   eq([texts(), made, connects, plain], [['head', '0:A!', '1:B!', '2:C!', 'foot'], 3, 3, 3], 'three rows between the siblings');
   eq(tick._n.o.size, 0, 'a signal a row function reads while it builds does not subscribe the list');

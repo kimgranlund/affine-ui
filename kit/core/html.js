@@ -1,22 +1,25 @@
 // @ts-check
 /**
- * html.js: templates as tagged literals, bound to signals. It imports signals.js only.
+ * html.js: templates as tagged literals, bound to signals. It imports signals.js and bind.js, which writes the DOM.
  *
  *   html`<button class="b ${cls}" ?disabled=${off} .value=${v} @click=${fn} ${ref}>${label}</button>`
  *
  * A hole is one of five kinds, chosen by where it sits:
  *   text or child    ${x}            a string, number, Node, template, array, or nothing (null, undefined, false)
- *   attribute        name=${x}       null, undefined or false removes it; true writes it empty
+ *   attribute        name=${x}       null, undefined or false removes it; true writes it empty. aria-* is the exception:
+ *                                    true and false are written as text
  *   boolean          ?name=${x}      present when truthy
  *   property         .name=${x}      sets el.name
- *   event            @name=${fn}     addEventListener; the handler can change between renders
+ *   event            @name=${fn}     a function, a { handleEvent } object or [either, options]; the handler can change
+ *                                    between renders (the options are read once)
  *   element          <div ${fn}>     fn(el) once; what it returns runs when the template is removed
  *
  * Any hole except an event or an element may hold a signal, and a text, attribute or boolean hole may also
  * hold a function. Such a hole is live: it alone updates when the signal changes, and nothing is rendered again.
  * A template is parsed once per call site and cloned after that. Text holes are written as text, never as HTML.
  */
-import { effect, scope, untracked, isSignal } from './signals.js';
+import { effect, scope, untracked } from './signals.js';
+import { setAttribute, setBoolean, setProperty, listen, bindRef, isLive, read, Region, placeKeyed } from './bind.js';
 
 const MARK = `ui-${Math.random().toString(36).slice(2, 8)}-`;
 const MARK_RE = new RegExp(`${MARK}(\\d+)-`, 'g');
@@ -121,11 +124,6 @@ function compile(strings) {
   return { el, bindings };
 }
 
-/** @param {unknown} v True for a value that makes a hole live. @param {boolean} functions */
-const live = (v, functions) => isSignal(v) || (functions && typeof v === 'function');
-/** @param {unknown} v */
-const read = (v) => (isSignal(v) ? v.value : typeof v === 'function' ? v() : v);
-
 /** A hole in an element: an attribute, a property, an event or a boolean. */
 class AttributePart {
   /** @param {Element} el @param {Extract<Binding, { name: string }>} b @param {import('./signals.js').Scope} owner */
@@ -133,8 +131,8 @@ class AttributePart {
     this.el = el; this.b = b; this.owner = owner;
     /** @type {unknown[] | null} */ this.raw = null;
     /** @type {(() => void) | null} */ this.stop = null;
+    /** @type {(() => void) | null} */ this.unlisten = null;
     /** @type {unknown} */ this.handler = null;
-    if (b.kind === 'event') el.addEventListener(b.name, (event) => { const h = /** @type {any} */ (this.handler); if (typeof h === 'function') h.call(el, event); else h?.handleEvent?.(event); });
   }
   /** @param {unknown[]} all */
   set(all) {
@@ -143,8 +141,17 @@ class AttributePart {
     this.raw = values;
     this.stop?.(); this.stop = null;
     const kind = this.b.kind;
-    if (kind === 'event') { this.handler = values[0]; return; }
-    if (values.some((v) => live(v, kind !== 'prop'))) this.stop = this.owner.run(() => effect(() => this.commit(values.map(read))));
+    if (kind === 'event') {
+      const v = values[0], pair = Array.isArray(v);
+      // One listener for the element's life: a later render swaps the handler, not the listener (its options are the first's).
+      this.unlisten ??= listen(this.el, this.b.name, [(/** @type {Event} */ event) => {
+        const h = /** @type {any} */ (this.handler);
+        if (typeof h === 'function') h.call(this.el, event); else h?.handleEvent?.(event);
+      }, pair ? v[1] : undefined]);
+      this.handler = pair ? v[0] : v;
+      return;
+    }
+    if (values.some((v) => isLive(v, kind))) this.stop = this.owner.run(() => effect(() => this.commit(values.map(read))));
     else this.commit(values);
   }
   /** @param {unknown[]} values */
@@ -152,43 +159,39 @@ class AttributePart {
     const { el, b } = this;
     const whole = b.strings.length === 2 && b.strings[0] === '' && b.strings[1] === '';
     const value = whole ? values[0] : b.strings.reduce((out, s, i) => out + s + (i < values.length ? values[i] ?? '' : ''), '');
-    if (b.kind === 'prop') /** @type {any} */ (el)[b.name] = value;
-    else if (b.kind === 'bool') el.toggleAttribute(b.name, !!value);
-    else if (value == null || value === false) el.removeAttribute(b.name);
-    else el.setAttribute(b.name, value === true ? '' : String(value));
+    if (b.kind === 'prop') setProperty(el, b.name, value);
+    else if (b.kind === 'bool') setBoolean(el, b.name, value);
+    else setAttribute(el, b.name, value);
   }
-  dispose() { this.stop?.(); }
+  dispose() { this.stop?.(); this.unlisten?.(); this.unlisten = null; }
 }
 
 /** A hole between nodes. It owns everything between its two marker comments. */
-class ChildPart {
+class ChildPart extends Region {
   /** @param {Comment} start @param {Comment} end */
   constructor(start, end) {
-    this.start = start; this.end = end;
+    super(start, end, (value) => this.other(value));
     /** @type {unknown} */ this.raw = ChildPart;
     /** @type {(() => void) | null} */ this.stop = null;
     /** @type {Instance | null} */ this.instance = null;
-    /** @type {Text | null} */ this.text = null;
     /** @type {ChildPart[] | null} */ this.items = null;
     /** @type {Map<unknown, ChildPart> | null} */ this.keyed = null;
   }
   /** @param {unknown} value @param {import('./signals.js').Scope} owner */
-  set(value, owner) {
+  setValue(value, owner) {
     if (Object.is(value, this.raw) && !isTemplate(value)) return;
-    if (live(value, true)) {
-      if (Object.is(value, this.raw)) return;
+    if (isLive(value, 'child')) {
       this.stop?.();
       this.raw = value;
-      this.stop = owner.run(() => effect(() => { const v = read(value); untracked(() => this.commit(v)); }));
+      this.stop = owner.run(() => effect(() => { const v = read(value); untracked(() => this.set(v)); }));
       return;
     }
     this.stop?.(); this.stop = null;
     this.raw = value;
-    this.commit(value);
+    this.set(value);
   }
-  /** @param {unknown} value */
-  commit(value) {
-    if (value == null || value === false || value === true) return this.clear();
+  /** What Region does not: a template, a keyed list, a list, and any other object as text. @param {unknown} value */
+  other(value) {
     if (isTemplate(value)) {
       if (this.instance?.compiled === compiledOf(value.strings)) return this.instance.update(value.values);
       this.clear();
@@ -197,13 +200,8 @@ class ChildPart {
       return;
     }
     if (/** @type {any} */ (value)._r) return this.commitKeyed(/** @type {any} */ (value));
-    if (value instanceof Node) { this.clear(); this.end.before(value); return; }
     if (typeof value === 'object' && Symbol.iterator in /** @type {object} */ (value)) return this.commitList([.../** @type {Iterable<unknown>} */ (value)]);
-    const text = String(value);
-    if (this.text) { if (this.text.data !== text) this.text.data = text; return; }
-    this.clear();
-    this.text = document.createTextNode(text);
-    this.end.before(this.text);
+    this.set(String(value));
   }
   /** @param {unknown[]} values */
   commitList(values) {
@@ -213,7 +211,7 @@ class ChildPart {
     values.forEach((v, i) => {
       const items = /** @type {ChildPart[]} */ (this.items);
       if (!items[i]) items[i] = slot(this.end);
-      items[i].set(v, owner);
+      items[i].setValue(v, owner);
     });
   }
   /** @param {{ items: unknown[], key: (item: unknown, i: number) => unknown, template: (item: unknown, i: number) => unknown }} list */
@@ -231,7 +229,7 @@ class ChildPart {
       if (part && !next.has(key)) before.delete(key);
       else part = slot(this.end);
       if (cursor.nextSibling !== part.start) part.move(/** @type {ChildNode} */ (cursor.nextSibling));
-      part.set(list.template(item, i), owner);
+      part.setValue(list.template(item, i), owner);
       next.set(key, part);
       cursor = part.end;
     });
@@ -240,17 +238,17 @@ class ChildPart {
   }
   /** Moves this part, markers included, before a node. @param {ChildNode} ref */
   move(ref) {
-    const range = document.createRange();
-    range.setStartBefore(this.start); range.setEndAfter(this.end);
-    ref.before(range.extractContents());
+    /** @type {Node[]} */
+    const nodes = [];
+    for (let n = /** @type {Node} */ (this.start); ; n = /** @type {Node} */ (n.nextSibling)) { nodes.push(n); if (n === this.end) break; }
+    placeKeyed(/** @type {ParentNode} */ (this.end.parentNode), nodes, ref);
   }
   clear() {
     this.instance?.dispose(); this.instance = null;
     this.items?.forEach((p) => p.dispose()); this.items = null;
     this.keyed?.forEach((p) => p.dispose()); this.keyed = null;
     this.listOwner?.dispose(); this.listOwner = null;
-    this.text = null;
-    while (this.start.nextSibling && this.start.nextSibling !== this.end) this.start.nextSibling.remove();
+    super.clear();
   }
   dispose() { this.stop?.(); this.stop = null; this.clear(); }
   remove() { this.dispose(); this.start.remove(); this.end.remove(); }
@@ -306,11 +304,11 @@ class Instance {
   update(values) {
     this.compiled.bindings.forEach((b, i) => {
       const part = this.parts[i];
-      if (part instanceof ChildPart) part.set(values[/** @type {{ hole: number }} */ (b).hole], this.scope);
+      if (part instanceof ChildPart) part.setValue(values[/** @type {{ hole: number }} */ (b).hole], this.scope);
       else if (part instanceof AttributePart) part.set(values);
       else if (this.first && b.kind === 'element' && typeof values[b.hole] === 'function') {
-        const cleanup = untracked(() => /** @type {Function} */ (values[b.hole])(part));
-        if (typeof cleanup === 'function') this.cleanups.push(cleanup);
+        const cleanup = bindRef(/** @type {Element} */ (part), /** @type {any} */ (values[b.hole]));
+        if (cleanup) this.cleanups.push(cleanup);
       }
     });
     this.first = false;
@@ -342,6 +340,6 @@ export function render(value, container) {
     roots.set(container, root);
   }
   const { part, owner } = root;
-  part.set(value, owner);
+  part.setValue(value, owner);
   return () => { part.remove(); owner.dispose(); roots.delete(container); };
 }

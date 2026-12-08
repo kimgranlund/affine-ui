@@ -6559,7 +6559,7 @@
         "kit/test/jsx.test.js"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-08T18:15:53Z",
       "base": "9d8b46ad",
       "started": "2026-12-08T18:15:58Z",
@@ -6568,7 +6568,10 @@
         "kit/components/button/button.js",
         "kit/test/block-composer.test.js",
         "kit/test/button.test.js"
-      ]
+      ],
+      "finished": "2026-12-08T18:44:44Z",
+      "checked": "static, templates,jsx,element,agent-demo,settled,select,agent",
+      "commit": "29fdd3a4"
     },
     {
       "id": "L-220",
