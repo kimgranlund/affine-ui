@@ -1,6 +1,6 @@
 {
   "next": 222,
-  "green": 95,
+  "green": 96,
   "layers": [
     {
       "id": "L-001",
@@ -6492,7 +6492,8 @@
       ],
       "finished": "2026-12-08T18:25:45Z",
       "checked": "static, button,block-composer,element,jsx,context,dismiss,tooltip,combobox,block-command,block-nav-menu,block-trigger",
-      "commit": "bd765796"
+      "commit": "bd765796",
+      "green": "green-96"
     },
     {
       "id": "L-217",
@@ -6517,7 +6518,8 @@
       ],
       "finished": "2026-12-08T18:25:45Z",
       "checked": "static, button,block-composer,element,jsx,context,dismiss,tooltip,combobox,block-command,block-nav-menu,block-trigger",
-      "commit": "f43b61cd"
+      "commit": "f43b61cd",
+      "green": "green-96"
     },
     {
       "id": "L-218",
@@ -6542,7 +6544,8 @@
       ],
       "finished": "2026-12-08T18:25:45Z",
       "checked": "static, button,block-composer,element,jsx,context,dismiss,tooltip,combobox,block-command,block-nav-menu,block-trigger",
-      "commit": "159eae93"
+      "commit": "159eae93",
+      "green": "green-96"
     },
     {
       "id": "L-219",
@@ -6579,8 +6582,17 @@
       "after": [
         "L-217"
       ],
-      "state": "queued",
-      "asked": "2026-12-08T18:15:58Z"
+      "state": "active",
+      "asked": "2026-12-08T18:15:58Z",
+      "base": "4249fd66",
+      "started": "2026-12-08T18:25:50Z",
+      "before": [
+        "kit/core/html.js",
+        "kit/core/jsx.js",
+        "kit/test/jsx.test.js",
+        "kit/test/templates.test.js",
+        "kit/core/bind.js"
+      ]
     },
     {
       "id": "L-221",
@@ -6593,14 +6605,23 @@
       "after": [
         "L-218"
       ],
-      "state": "queued",
-      "asked": "2026-12-08T18:15:58Z"
+      "state": "active",
+      "asked": "2026-12-08T18:15:58Z",
+      "base": "4249fd66",
+      "started": "2026-12-08T18:25:50Z",
+      "before": [
+        "kit/core/html.js",
+        "kit/core/jsx.js",
+        "kit/test/jsx.test.js",
+        "kit/test/templates.test.js",
+        "kit/core/bind.js"
+      ]
     }
   ],
   "greenCounts": {
-    "total": 8543,
-    "chromium": 2682,
-    "firefox": 2681,
-    "webkit": 2680
+    "total": 8600,
+    "chromium": 2701,
+    "firefox": 2700,
+    "webkit": 2699
   }
 }
