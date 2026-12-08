@@ -20,6 +20,7 @@ import { PROTOTYPES } from './lib.mjs'; // the prototypes folder's one name (D60
 import { groupCss, elevationCasts, withGenerated } from './lib.mjs';
 import { THEMES, THEME_ERRORS, loadThemes, themeCss, themeFromChangeSet, themeSource, themeSelector, themeAttributes } from './lib.mjs'; // the themes (L-063) // the elevation group's generated casts (L-061)
 import { buildPackages, packageSources, packagePlan, packageGenerated, agentKeys, packageIndex, packageEntries, packageSchemas, loaderTable, withSpecifiers, entrySchema, propSchema, schemaInstance, jsonSchemaProblems, SCHEMA_IDS, GLOBAL_ATTRS, FORM_GLOBAL_ATTRS, propAttribute, runtimeSpecifier, catalogEntries, a2uiJson, PACKAGES, PACKAGES_DIR, packageSetProblems, packageCeilingProblems, packageExportProblems, packageManifestProblems, resolveExport, packDry } from './lib.mjs'; // the two npm packages (D123)
+import { packagedProse } from './lib.mjs'; // the packaged catalog.md's prose (L-252)
 import { build, buildDiffers, GENERATED, pageHash, keepPages, ICONS_REGISTERED } from './lib.mjs'; // the generated files, not in git (D63)
 import { parse as parseMarkup, tree as markupTree, validate, report as markupReport, layoutOnly, RULES, ADVICE_RULES, BUILT_IN } from './validate.mjs';
 import { OWED, OWED_FLAG, owedLine, skipLine, skipsIn, endText, ranProblems, passCounts, fewerThan, endsPassed, exitDrained } from './gate.mjs'; // what this check's output means to stack.mjs
@@ -2347,11 +2348,26 @@ section('packages');
         for (const k of keys) if (!have.includes(k)) out.push(`${k} is not in the index`);
         for (const k of have) if (!keys.includes(k)) out.push(`${k} is in the index and no registry`);
         for (const i of index.items) { if (!i.use?.trim()) out.push(`${i.key}: no use`); if (!i.example?.trim()) out.push(`${i.key}: no example`); if (!i.entry) out.push(`${i.key}: no entry file`); }
+        // each item's props (attribute, type, values) and parts are the catalog entry's, read from its manifest props and children, not from the index's own derivation
+        for (const i of index.items) {
+          const w = wanted.find((x) => x.key === i.key);
+          if (!w) continue;
+          const props = (w.entry.props ?? []).filter((p) => propAttribute(p)), got = i.props ?? [];
+          if (!!w.entry.props !== !!i.props || props.length !== got.length) out.push(`${i.key}: ${got.length} props where the catalog has ${props.length}`);
+          else props.forEach((p, n) => {
+            if (got[n].name !== propAttribute(p)) out.push(`${i.key}: prop ${n} is ${got[n].name}, the catalog's is ${propAttribute(p)}`);
+            else if (got[n].type !== p.type) out.push(`${i.key}: ${got[n].name} has type ${got[n].type}, the catalog's is ${p.type}`);
+            else if (JSON.stringify(got[n].values ?? null) !== JSON.stringify(p.values ?? null)) out.push(`${i.key}: ${got[n].name} has values ${JSON.stringify(got[n].values ?? null)}, the catalog's are ${JSON.stringify(p.values ?? null)}`);
+          });
+          const parts = w.entry.children.map((c) => c.part).filter(Boolean);
+          if (JSON.stringify(i.parts) !== JSON.stringify(parts)) out.push(`${i.key}: parts ${JSON.stringify(i.parts)}, the catalog's are ${JSON.stringify(parts)}`);
+        }
         return out;
       };
       const keys = wanted.map((w) => w.key), size = Buffer.byteLength(indexText);
+      const untyped = { ...idx, items: idx.items.map((i) => (i.props ? { ...i, props: i.props.map(({ values, ...p }) => ({ ...p, type: 'string' })) } : i)) }, noParts = { ...idx, items: idx.items.map((i) => ({ ...i, parts: ['nonsense'] })) };
       const dropped = { ...idx, items: idx.items.slice(1) }, noUse = { ...idx, items: idx.items.map((i, n) => (n ? i : { ...i, use: '' })) };
-      check(!indexProblems(idx, keys).length && size < 64 * 1024 && indexProblems(dropped, keys).length > 0 && indexProblems(noUse, keys).length > 0 && idx.items.length === 83 + (keys.length - 83), `affine-ui-catalog: index.json is ${(size / 1024).toFixed(1)} KB (under 64 KB, a prompt's size), names each of the ${keys.length} components, patterns, blocks and shells of the registries once, each with a use, an example and its entry file; an index without one, or with an empty use, is refused (fixtures)`, `${indexProblems(idx, keys).slice(0, 4).join('; ')}${size >= 64 * 1024 ? `; ${size} bytes` : ''}`);
+      check(!indexProblems(idx, keys).length && size < 64 * 1024 && indexProblems(dropped, keys).length > 0 && indexProblems(noUse, keys).length > 0 && indexProblems(untyped, keys).some((p) => /type string|has values/.test(p)) && indexProblems(noParts, keys).some((p) => /parts/.test(p)) && idx.items.length === 83 + (keys.length - 83), `affine-ui-catalog: index.json is ${(size / 1024).toFixed(1)} KB (under 64 KB, a prompt's size), names each of the ${keys.length} components, patterns, blocks and shells of the registries once, each with a use, an example, its entry file, and the props (attribute, type, values) and parts of its catalog entry; an index without one, with an empty use, with every prop a string or with wrong parts is refused (fixtures)`, `${indexProblems(idx, keys).slice(0, 4).join('; ')}${size >= 64 * 1024 ? `; ${size} bytes` : ''}`);
       // 3. each entry and schema file is its catalog entry and schema, derived again from the repo's catalog
       const plain = withSpecifiers(repoCat), entries = packageEntries(plain), schemas = packageSchemas(repoCat);
       const filesBad = [];
@@ -2368,9 +2384,11 @@ section('packages');
         walk(installedCatalog, 'catalog');
         const unresolved = (list) => list.filter(([, s]) => { if (!s.startsWith('affine-ui/')) return true; const t = resolveExport(runtimePkg, `./${s.slice('affine-ui/'.length)}`); return !t || !runtimeFiles.includes(t); });
         const md = installError ? '' : await readFile(inCat('catalog.md'), 'utf8');
-        const mdRepoPaths = md.split("\n").filter((l) => l.startsWith("Load:")).flatMap((l) => [...l.matchAll(/`((?:kit|tokens)\/[^`]+)`/g)].map((m) => m[1]));
+        const repoPathsIn = (text) => [...text.matchAll(/(?<![\w/-])(?:kit|tokens)\/[\w<>*./-]*/g)].map((m) => m[0]).filter((p) => p !== 'tokens/<group>/<file>' && p !== 'tokens/' && p !== 'tokens/.');
+        const mdRepoPaths = repoPathsIn(md);
+        const proseSample = 'Accessibility: announced through kit/core/live.js. Faces: without `tokens/fonts.css` the faces stay. GENERATED from `tokens/type/type.manifest.ts`. GENERATED from kit/blocks/*/*.manifest.ts.';
         const fixtureRepo = [['x', 'kit/components/input/input.css']], fixtureGone = [['x', 'affine-ui/components/input/gone.css']];
-        check(loads.length > 150 && !unresolved(loads).length && !mdRepoPaths.length && !/npm run validate/.test(md) && /affine-ui-validate/.test(md) && unresolved(fixtureRepo).length === 1 && unresolved(fixtureGone).length === 1 && runtimeSpecifier('kit/core/dialog.js') === 'affine-ui/core/dialog.js' && runtimeSpecifier('tokens/reset.css') === 'affine-ui/reset.css', `affine-ui-catalog: each of the ${loads.length} \`load\` paths of its catalog.json is a specifier that resolves through the installed affine-ui's exports to a file it holds; catalog.md names no repo path and tells its reader to run the bin; a repo path or a missing file does not resolve (fixtures)`, `${unresolved(loads).slice(0, 3).map(([w, s]) => `${w}: ${s}`).join('; ')}${mdRepoPaths.length ? `; catalog.md names ${mdRepoPaths[0]}` : ''}`);
+        check(loads.length > 150 && !unresolved(loads).length && !mdRepoPaths.length && !/npm run validate/.test(md) && /affine-ui-validate/.test(md) && unresolved(fixtureRepo).length === 1 && unresolved(fixtureGone).length === 1 && repoPathsIn(proseSample).length === 4 && !repoPathsIn(packagedProse(proseSample)).length && runtimeSpecifier('kit/core/dialog.js') === 'affine-ui/core/dialog.js' && runtimeSpecifier('tokens/reset.css') === 'affine-ui/reset.css', `affine-ui-catalog: each of the ${loads.length} \`load\` paths of its catalog.json is a specifier that resolves through the installed affine-ui's exports to a file it holds; catalog.md names no repo path anywhere in its prose (a runtime file is its specifier) and tells its reader to run the bin; a repo path or a missing file does not resolve (fixtures)`, `${unresolved(loads).slice(0, 3).map(([w, s]) => `${w}: ${s}`).join('; ')}${mdRepoPaths.length ? `; catalog.md names ${mdRepoPaths[0]}` : ''}`);
       }
       // 5. the schemas: each accepts every element of its manifest's examples and refuses the counter-examples a per-element schema can; the other counter-example ids are named, so a new one fails until it is sorted
       {
@@ -2399,9 +2417,27 @@ section('packages');
         const typedProblems = problems(typed, owner, owner.tag).some((p) => /example/.test(p) && !/counter-example/.test(p));
         const empty = problems(entrySchema(owner), { ...owner, examples: [{ title: 't', markup: '<p>none</p>' }] }, owner.tag).some((p) => /not tested/.test(p));
         const unsorted = problems(entrySchema(owner), owner, owner.tag, { [owner.tag]: { ...repoCat.corrections[owner.tag], "brand-new-rule": [] } }).some((p) => /neither SCHEMA_IDS/.test(p));
+        // one fixture per schema id: a counter-example written for the id, which the real schema refuses and the schema with that rule taken out accepts (the catalog holds none of unknown-attribute and boolean-value, so each is written here)
+        const withProp = (type, extra = () => true) => repoCat.components.find((c) => c.props.some((p) => propAttribute(p) && p.type === type && extra(p)));
+        const attrOf = (c, type, extra = () => true) => propAttribute(c.props.find((p) => propAttribute(p) && p.type === type && extra(p)));
+        const counter = (c, id, markup, schema) => problems(schema, c, c.tag, { [c.tag]: { [id]: [{ title: `fixture ${id}`, markup }] } }).some((p) => /counter-example/.test(p));
+        const idFixtures = {
+          'unknown-attribute': { c: owner, markup: `<${owner.tag} no-such-attribute="x"></${owner.tag}>`, mutate: (sc) => { sc.properties.attributes.additionalProperties = true; } },
+          'enum-value': { c: owner, markup: `<${owner.tag} ${attrOf(owner, 'enum')}="no-such-value"></${owner.tag}>`, mutate: (sc) => { for (const q of Object.values(sc.properties.attributes.properties)) delete q.enum; } },
+          'number-value': (() => { const c = withProp('number'); return { c, markup: `<${c.tag} ${attrOf(c, 'number')}="not-a-number"></${c.tag}>`, mutate: (sc) => { for (const q of Object.values(sc.properties.attributes.properties)) if (q.type === 'number') delete q.type; } }; })(),
+          'boolean-value': (() => { const c = withProp('boolean'); return { c, markup: `<${c.tag} ${attrOf(c, 'boolean')}="maybe"></${c.tag}>`, mutate: (sc) => { for (const q of Object.values(sc.properties.attributes.properties)) if (q.type === 'boolean') delete q.type; } }; })(),
+          'missing-prop': (() => { const c = repoCat.components.find((x) => x.props.some((p) => propAttribute(p) && p.required)); return { c, markup: `<${c.tag}></${c.tag}>`, mutate: (sc) => { delete sc.properties.attributes.required; } }; })(),
+        };
+        const idMissed = SCHEMA_IDS.filter((id) => {
+          const x = idFixtures[id];
+          if (!x?.c) return true;
+          const real = entrySchema(x.c), cut = JSON.parse(JSON.stringify(real));
+          x.mutate(cut);
+          return counter(x.c, id, x.markup, real) || !counter(x.c, id, x.markup, cut);
+        });
         const ids = [...new Set(Object.values(repoCat.corrections).flatMap((m) => Object.keys(m)))];
         const unsortedFixture = ids.filter((i) => !SCHEMA_IDS.includes(i) && !(i in NOT_EXPRESSIBLE));
-        check(!bad.length && enumCounter && typedProblems && empty && unsorted && !unsortedFixture.length, `affine-ui-catalog: each of the ${schemas.size} installed schemas accepts every element of its manifest's examples, and refuses the counter-examples of ${SCHEMA_IDS.join(', ')}; the ${Object.keys(NOT_EXPRESSIBLE).length} other counter-example ids (nesting, names, text) are the validator's alone; a schema without its enum, with a wrong type or tested on no element is refused (fixtures)`, `${bad.slice(0, 3).join('; ')}${unsortedFixture.length ? `; unsorted ids ${unsortedFixture.join(', ')}` : ''}${enumCounter && typedProblems && empty ? '' : '; a fixture did not fail the line'}`);
+        check(!bad.length && enumCounter && typedProblems && empty && unsorted && !unsortedFixture.length && !idMissed.length, `affine-ui-catalog: each of the ${schemas.size} installed schemas accepts every element of its manifest's examples, and refuses the counter-examples of ${SCHEMA_IDS.join(', ')}; the ${Object.keys(NOT_EXPRESSIBLE).length} other counter-example ids (nesting, names, text) are the validator's alone; a schema without its enum, with a wrong type or tested on no element is refused, and one fixture per id (a counter-example written here, refused by the schema and accepted by it with its rule taken out: closed attributes, enum, number and boolean types, required) holds each of the ${SCHEMA_IDS.length}`, `${bad.slice(0, 3).join('; ')}${unsortedFixture.length ? `; unsorted ids ${unsortedFixture.join(', ')}` : ''}${idMissed.length ? `; no fixture holds ${idMissed.join(', ')}` : ''}${enumCounter && typedProblems && empty ? '' : '; a fixture did not fail the line'}`);
       }
       // 6. the loader's table: the installed one equals the repo catalog's, names every component, block, shell and private tag with a define file, and its files are the runtime's
       {

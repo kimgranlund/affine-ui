@@ -715,6 +715,20 @@ export async function catalog() {
 }
 /** kit/catalog.json. */
 export const catalogJson = async (cat) => JSON.stringify(cat ?? await catalog(), null, 2) + '\n';
+/**
+ * The prose of the packaged catalog.md without a repo path: an installed reader cannot open `kit/core/lens.js` or a manifest. A runtime file is named by its specifier (`affine-ui/core/lens.js`), a source file by what it is
+ * (the manifests of this version, `catalog.json`). The `Load:` lines are already specifiers. The one path left is `tokens/<group>/<file>`, the jig's own data format (the home of a change), not a file to open.
+ */
+export function packagedProse(md) {
+  return md
+    .replace(/GENERATED from each group's `guidance` in `(?:tokens|kit)\/[^`]*manifest\.ts`/g, "GENERATED from each group's `guidance`")
+    .replace(/GENERATED from `?(?:tokens|kit)\/[^\s`]*manifest\.ts`?/g, 'GENERATED from the manifests of this version')
+    .replace(/\bkit\/core\/([\w-]+\.js)/g, 'affine-ui/core/$1')
+    .replace(/\btokens\/(fonts\.css|tokens\.palettes\.css)/g, 'affine-ui/$1')
+    .replace(/\bkit\/catalog\.json/g, 'catalog.json')
+    .replace(/`tokens\/color\/source\/radix\/`/g, 'the Radix source files')
+    .replace(/\(tokens\/grid\)/g, '(the grid token group)');
+}
 /** kit/catalog.md: what a model reads to write markup. The choices first, then what goes inside what, then type, colour, geometry, motion and materials (from the token manifests), then one block per tag. No corrections: wrong markup would prime a model to copy it. */
 export async function catalogText(cat, groups, { packaged = false } = {}) {
   const c = cat ?? await catalog();
@@ -849,7 +863,8 @@ export async function catalogText(cat, groups, { packaged = false } = {}) {
       examples(m);
     }
   }
-  return L.join('\n').replace(/\n{3,}/g, '\n\n').trimEnd() + '\n';
+  const text = L.join('\n').replace(/\n{3,}/g, '\n\n').trimEnd() + '\n';
+  return packaged ? packagedProse(text) : text;
 }
 
 /**

@@ -101,3 +101,41 @@ await test('a2ui: an icon name takes the Phosphor name from the table, else its 
   const b = toMarkup({ component: 'Button', child: { component: 'Icon', name: 'search' } }, []).markup;
   eq(b.includes('aria-label="search"'), true, `the icon-only button has a name: ${b}`);
 });
+
+await test('a2ui: a binding in a mapped property is left out and said, in a Slider, a Text variant and a number field\'s min, max and step', async () => {
+  const s = toMarkup({ component: 'Slider', label: 'Size', min: { path: '/min' }, max: 22, value: { path: '/v' } }, []);
+  eq(s.markup.includes('[object'), false, `no object written as an attribute: ${s.markup}`);
+  eq(s.markup.includes('max="22"'), true, 'the plain max is kept');
+  eq(s.notes.filter((n) => /binding/.test(n)).length >= 2, true, `each bound property is said: ${s.notes.join('; ')}`);
+  const t = toMarkup({ component: 'Text', text: 'x', variant: { path: '/v' } }, []);
+  eq(t.markup, '<ui-text>x</ui-text>', 'a bound variant is not written');
+  eq(t.notes.some((n) => /variant is a binding/.test(n)), true, 'and is said');
+  const n = toMarkup({ component: 'TextField', label: 'Age', variant: 'number', min: { path: '/a' }, max: 9, step: { call: 'f' } }, []);
+  eq(n.markup.includes('[object'), false, `no object in the number field: ${n.markup}`);
+  eq([n.markup.includes(' max="9"'), n.markup.includes(' min='), n.markup.includes(' step=')], [true, false, false], 'only the plain bound is written');
+  eq(['min', 'step'].every((p) => n.notes.some((m) => m.startsWith(`${p} is a binding`))), true, 'min and step are said');
+  eq(validate(n.markup, catalog, { fragment: true }).errors.map((e) => e.id), [], 'and the markup is valid');
+});
+
+await test('a2ui: a null option or tab, a reference cycle and an unlisted name are said, not thrown, and nothing reads a prototype member', async () => {
+  const c = toMarkup({ component: 'ChoicePicker', label: 'P', variant: 'mutuallyExclusive', options: [null, { label: 'A', value: 'a' }, 'x'] }, []);
+  eq([c.markup.includes('<ui-radio value="a">A</ui-radio>'), c.markup.includes('<ui-radio')], [true, true], 'the real option is written');
+  eq(c.markup.split('<ui-radio ').length, 2, 'and only it');
+  eq(c.notes.some((m) => /options holds an item that is not an object/.test(m)), true, 'the null option is said');
+  const t = toMarkup({ component: 'Tabs', tabs: [null, { title: 'One', child: T('1') }] }, []);
+  eq(t.markup.split('<ui-tab ').length, 2, 'one tab, the null one left out');
+  eq(t.notes.some((m) => /tabs holds an item/.test(m)), true, 'and said');
+  const list = [{ id: 'a', component: 'Column', children: ['b'] }, { id: 'b', component: 'Card', child: 'a' }];
+  const cyc = toMarkup('a', list);
+  eq(cyc.notes.some((m) => /contains itself/.test(m)), true, `the cycle is said: ${cyc.notes.join('; ')}`);
+  eq(cyc.markup, '<ui-stack gap="group"><ui-card></ui-card></ui-stack>', 'and left out where it comes round');
+  const self = { component: 'Column', children: [] }; self.children.push(self);
+  eq(toMarkup(self, []).notes.some((m) => /contains itself/.test(m)), true, 'an object that holds itself');
+  const loose = { child: null }; loose.child = loose;
+  eq(toMarkup(loose, []).notes.length, 1, 'a cyclic object with no component is said, not stringified');
+  eq(toMarkup({ component: 'Text', text: 'x', variant: 'constructor' }, []).markup, '<ui-text variant="constructor">x</ui-text>', 'a variant named like a prototype member is written as given');
+  eq(toMarkup({ component: 'Icon', name: 'constructor' }, []).markup, '<ui-icon name="constructor"></ui-icon>', 'an icon named so is its own name');
+  eq(toMarkup({ component: 'Icon', name: 'toString' }, []).markup, '<ui-icon name="to-string"></ui-icon>', 'and a camelCase one is kebab-cased');
+  const k = toMarkup({ component: 'constructor' }, []);
+  eq([k.markup, k.notes.length], ['', 1], 'a component named like a prototype member is not in the catalog');
+});

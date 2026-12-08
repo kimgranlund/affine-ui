@@ -95,3 +95,21 @@ await test('loader: a stylesheet the page already links is not linked again; a s
     eq(w.customElements.get('ui-switch'), undefined, 'a stopped loader loads nothing');
   } finally { f.remove(); }
 });
+
+await test('loader: a define file is imported only after the tag\'s stylesheets have loaded (a tag is never defined before it is styled)', async () => {
+  const f = await frame('<ui-button id="b">Save</ui-button>');
+  try {
+    const d = f.contentDocument, w = f.contentWindow;
+    // Hold the loader's links out of the document, so no stylesheet can load until the test lets them in.
+    const held = [], attach = d.head.append.bind(d.head);
+    d.head.append = (...nodes) => { held.push(...nodes); };
+    const loader = await w.start();
+    await wait(400);
+    eq(held.length > 0 && held.every((l) => l.rel === 'stylesheet'), true, 'the loader made its stylesheet links and they are held');
+    eq([w.customElements.get('ui-button'), fetched(f, 'button/button.define.js')], [undefined, 0], 'with its sheets not loaded the define file is neither imported nor defined');
+    held.forEach((l) => attach(l));
+    await loader.settled();
+    eq([!!w.customElements.get('ui-button'), fetched(f, 'button/button.define.js')], [true, 1], 'once they load it is imported and defined');
+    eq(w.getComputedStyle(d.getElementById('b')).height !== 'auto', true, 'and styled');
+  } finally { f.remove(); }
+});
