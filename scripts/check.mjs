@@ -14,7 +14,7 @@ import { isDeepStrictEqual, inspect } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import { at, read, root, tokenGroups, components, manifestFolders, sections, paletteFile, colorSource, colorSourcePath, strengthMeasure, colorDefaults, colorScales, cssFiles, jigBundle, esbuild, patterns, blocks, shells, privateComponents, elementsFrom, patternItemsFrom, registryLacksDefault } from './lib.mjs';
 import { serve, LIVE } from './serve.mjs';
-import { phraseProblems, phraseKeyProblems, phraseLiveProblems } from './lib.mjs'; // phrases (L-228, D127)
+import { phraseProblems, phraseKeyProblems, phraseLiveProblems, pageScriptProblem } from './lib.mjs'; // phrases (L-228, D127); a page's script (L-251)
 import { catalog, catalogFrom, catalogJson, catalogText, readsRadiusStart, cssReads, index, indexFrom, readItems } from './lib.mjs';
 import { PROTOTYPES } from './lib.mjs'; // the prototypes folder's one name (D60)
 import { groupCss, elevationCasts, withGenerated } from './lib.mjs';
@@ -2375,7 +2375,7 @@ section('packages');
       // 5. the schemas: each accepts every element of its manifest's examples and refuses the counter-examples a per-element schema can; the other counter-example ids are named, so a new one fails until it is sorted
       {
         const { parse } = await import(at('scripts/validate.mjs'));
-        const NOT_EXPRESSIBLE = { 'needs-name': 'a name comes from a label, a field or text: the nesting', within: 'where an element sits', accepts: 'what a part holds', context: 'what provides a context above it', 'needs-text': 'text content', 'head-holds-title': 'where a heading sits', 'field-needs-label': 'a field and its label', 'field-one-control': 'what a field holds', 'icon-only-needs-name': 'an icon child and a name', 'nests-small-controls': 'nesting', 'option-label-in-part': 'where a label sits', 'join-needs-joinable': 'what a join holds', count: 'how many of a part', 'nested-interactive': 'nesting', 'needs-alt': 'the alt attribute of an image pattern, not a component', 'sortable-heading-holds-button': 'a table heading\'s children' };
+        const NOT_EXPRESSIBLE = { 'needs-name': 'a name comes from a label, a field or text: the nesting', within: 'where an element sits', accepts: 'what a part holds', context: 'what provides a context above it', 'needs-text': 'text content', 'head-holds-title': 'where a heading sits', 'field-needs-label': 'a field and its label', 'field-one-control': 'what a field holds', 'icon-only-needs-name': 'an icon child and a name', 'nests-small-controls': 'nesting', 'option-label-in-part': 'where a label sits', 'join-needs-joinable': 'what a join holds', count: 'how many of a part', 'nested-interactive': 'nesting', 'needs-alt': 'the alt attribute of an image pattern, not a component', 'sortable-heading-holds-button': 'a table heading\'s children', 'locale-phrases-json': 'the text of a script part', 'locale-not-between': 'what sits between a kit parent and its part' };
         const elementsOf = (markup, tag) => { const out = []; (function walk(nodes) { for (const n of nodes) if (n.type === 'element') { if (n.tag === tag) out.push(n); walk(n.children); if (n.tag === 'template') walk(n.content ?? []); } })(parse(markup).nodes); return out; };
         const problems = (schemaFor, entry, key, corrections = repoCat.corrections) => {
           const out = [];
@@ -3703,6 +3703,19 @@ function layerSchemaProblems(m, layer) {
   const real = phraseKeyProblems(items);
   check(!miss.length, `schema: a phrase key has one default in the whole kit, and the live class is held to the manifest's phrases (${11} fixtures)`, miss.join('; '));
   check(!real.length, `schema: each phrase key of the kit has one default, one param list and one plural param across every manifest (${new Set(items.flatMap((i) => (i.phrases ?? []).map((p) => p.key))).size} keys)`, real.join('; '));
+}
+{
+  // A site page may show a JSON data script (ui-locale's phrases, L-230), never one that runs (L-251): siteHtml() inlines every page template in site.html.
+  const cases = [
+    ['a page with no script', '<template data-route="/a"><p>x</p></template>', false],
+    ['a JSON data script', '<template data-route="/a"><ui-locale><script type="application/json" data-part="phrases">{}</script></ui-locale></template>', false],
+    ['two JSON data scripts, single quotes', "<template><script type='application/json'>{}</script><script type=\"application/json\">{}</script></template>", false],
+    ['a script that runs', '<template><script>alert(1)</script></template>', true],
+    ['a module script', '<template><script type="module">x()</script></template>', true],
+    ['a stray </script', '<template><p>&lt;</p></script></template>', true],
+  ];
+  const miss = cases.filter(([, t, bad]) => !!pageScriptProblem(t) !== bad).map(([what, , bad]) => `${what}: ${bad ? 'passed' : 'refused: ' + pageScriptProblem(cases.find((c) => c[0] === what)[1])}`);
+  check(!miss.length, `site: a page template may hold a JSON data script and no other (pageScriptProblem, ${cases.length} fixtures)`, miss.join('; '));
 }
 {
   // A layer's avoid (L-045, kit/manifest.ts LayerAvoid): kit/choices.ts has no option for a layer, so its instead names, word for word, something that exists: an option's use, a component's, block's or shell's tag, or a pattern's selector, and never the manifest itself.

@@ -24,6 +24,7 @@ import '../kit/components/stack/stack.define.js';
 import '../kit/components/card/card.define.js';
 import '../kit/components/join/join.define.js';
 import '../kit/components/tier/tier.define.js';
+import '../kit/components/locale/locale.define.js';
 import '../kit/components/popover/popover.define.js';
 import '../kit/components/tooltip/tooltip.define.js';
 import '../kit/components/hover-card/hover-card.define.js';

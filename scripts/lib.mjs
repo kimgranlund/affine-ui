@@ -1044,6 +1044,14 @@ export async function siteJig() {
 }
 /** A material's name as Settings prints it: its id, hyphens as spaces, the first letter capital (`liquid-glass` is "Liquid glass"). */
 export const materialLabel = (id) => id.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase());
+/** Why the site's page templates cannot be inlined, or ''. A page may show a JSON data script (ui-locale's phrases, L-230, L-251): it never runs, and its own </script closes it inside its template. A script of any other type, or a </script with no opening tag, is refused. */
+export function pageScriptProblem(templates) {
+  const open = templates.match(/<script\b[^>]*>/gi) ?? [];
+  const runs = open.find((t) => !/\btype=(["'])application\/json\1/i.test(t));
+  if (runs) return `a page holds ${runs} and cannot be inlined`;
+  if ((templates.match(/<\/script/gi) ?? []).length !== open.length) return 'a page holds a </script with no script of its own and cannot be inlined';
+  return '';
+}
 /** site/dist/site.html: site/index.html with its marks filled. `pages` defaults to the repo's; check builds a fixture site through the same function with its own pages. */
 export async function siteHtml({ pages, assets, version, registered = false } = {}) {
   const { templatesHtml, tabsHtml } = await import('../site/pages.mjs');
@@ -1052,7 +1060,8 @@ export async function siteHtml({ pages, assets, version, registered = false } = 
   const v = version ?? JSON.parse(await read('package.json')).version;
   const fill = (text, mark, value) => { if (!text.includes(mark)) throw new Error(`site/index.html has no ${mark}`); return text.split(mark).join(value); };
   const templates = templatesHtml(p);
-  if (/<\/script/i.test(templates)) throw new Error('a page holds </script and cannot be inlined');
+  const bad = pageScriptProblem(templates);
+  if (bad) throw new Error(bad);
   let out = await read('site/index.html');
   out = fill(out, '<!--STYLES-->', styles);
   out = fill(out, '<!--PAGES-->', templates);

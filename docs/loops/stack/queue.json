@@ -1,5 +1,5 @@
 {
-  "next": 251,
+  "next": 254,
   "green": 99,
   "layers": [
     {
@@ -7233,6 +7233,78 @@
       "finished": "2026-12-08T21:29:36Z",
       "checked": "static",
       "commit": "9a920609"
+    },
+    {
+      "id": "L-251",
+      "slug": "locale-p4-fix-the-site-inlines-a-page-th",
+      "title": "Locale P4 fix: the site inlines a page that shows a script part; the locale counter-examples are not expressible as schemas; the demo imports the locale define",
+      "files": [
+        "scripts/lib.mjs",
+        "scripts/check.mjs",
+        "demo/demo.js"
+      ],
+      "after": [
+        "L-250"
+      ],
+      "state": "done",
+      "asked": "2026-12-08T21:29:41Z",
+      "base": "d876f221",
+      "started": "2026-12-08T21:29:43Z",
+      "before": [
+        "demo/demo.js",
+        "demo/index.html",
+        "kit/components/registry.ts",
+        "kit/test/index.html",
+        "kit/test/suite.js",
+        "scripts/validate.mjs",
+        "kit/components/locale/locale.css",
+        "kit/components/locale/locale.define.js",
+        "kit/components/locale/locale.js",
+        "kit/components/locale/locale.manifest.ts",
+        "kit/test/locale.test.js"
+      ],
+      "finished": "2026-12-08T21:49:42Z",
+      "checked": "static, locale,locale-core,calendar,carousel,date-picker, WebKit owed",
+      "webkitOwed": true,
+      "commit": "29f127bc"
+    },
+    {
+      "id": "L-252",
+      "slug": "review-fixes-l-208-a-fixture-per-schema-",
+      "title": "Review fixes, L-208: a fixture per schema rule id, the index line's types and parts, the loader's sheets-first, the A2UI adapter's edges",
+      "files": [
+        "scripts/check.mjs",
+        "scripts/lib.mjs",
+        "kit/core/loader.js",
+        "kit/core/a2ui.js",
+        "kit/test/loader.test.js",
+        "kit/test/a2ui.test.js",
+        "docs/loops/stack"
+      ],
+      "after": [
+        "L-251"
+      ],
+      "state": "queued",
+      "asked": "2026-12-08T21:42:53Z"
+    },
+    {
+      "id": "L-253",
+      "slug": "review-fixes-kernel-and-locale-locale-js",
+      "title": "Review fixes, kernel and locale: locale.js edges (invalid lang, null and number entries, own-property holes), the modal's innermost pick, hold's stale period, the teardown sentence",
+      "files": [
+        "kit/core/locale.js",
+        "kit/core/element.js",
+        "kit/core/modal.js",
+        "kit/test/locale-core.test.js",
+        "kit/test/element.test.js",
+        "kit/test/dismiss.test.js",
+        "docs/loops/kernel-edges/plan.md"
+      ],
+      "after": [
+        "L-230"
+      ],
+      "state": "queued",
+      "asked": "2026-12-08T21:42:53Z"
     }
   ],
   "greenCounts": {
