@@ -17,3 +17,8 @@ The user's "Yes, queue it" (2026-12-08), to the orchestrator's answer on what a 
 5. **An A2UI adapter.** A function from A2UI component JSON to Affine markup through the mapping, its output passing the validator; tested on each of the 18 mapped components.
 
 `check` gains lines for each: the index's size and that it names every registry tag, each schema accepts its manifest's examples and refuses its counter-examples, the loader and the adapter's tests.
+
+## Added from the review of L-206 and L-207 (2026-12-08)
+
+- The catalog package's `load` paths (149, in `catalog.json` and the 83 `Load:` lines of `catalog.md`) are repo paths (`kit/components/input/input.css`) that name no file of the installed runtime. In the package's catalog, write them as `affine-ui/...` specifiers (the runtime's exports), and the loader (item 4) reads those. `catalog.md`'s line 4 (from `scripts/lib.mjs` ~634) tells the reader to run `npm run validate`: in the package, name the bin.
+- Node refuses every `.ts` of the installed catalog (`ERR_UNSUPPORTED_NODE_MODULES_TYPE_STRIPPING`), and the check imports them from `dist/packages/`, a route no consumer has: ship JSON (item 1), and have the check import or read the catalog from an installed copy (`npm pack`, then install into a scratch folder), not the build folder.
