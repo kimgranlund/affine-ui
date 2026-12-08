@@ -3,7 +3,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import { readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { join, posix } from 'node:path';
+import { join, posix, relative } from 'node:path';
 
 export const root = fileURLToPath(new URL('..', import.meta.url));
 export const at = (...parts) => join(root, ...parts);
@@ -1173,9 +1173,11 @@ export async function buildPackages() {
   const out = {};
   for (const name of PACKAGES) {
     const dir = at(PACKAGES_DIR, name), want = new Set(rows.filter(([p]) => p.startsWith(`${PACKAGES_DIR}/${name}/`)).map(([p]) => p.slice(`${PACKAGES_DIR}/${name}/`.length)));
-    for (const f of await readdir(dir, { recursive: true }).catch(() => [])) {
-      const p = f.split('\\').join('/');
-      if (/\.[a-z0-9]+$/i.test(p) && !want.has(p)) await rm(join(dir, p), { force: true });
+    // every file the plan does not name goes, whatever its name (a Makefile or a NOTES has no extension)
+    for (const e of await readdir(dir, { recursive: true, withFileTypes: true }).catch(() => [])) {
+      if (!e.isFile()) continue;
+      const p = relative(dir, join(e.parentPath, e.name)).split('\\').join('/');
+      if (!want.has(p)) await rm(join(dir, p), { force: true });
     }
     // an emptied folder goes too, deepest first
     const dirs = (await readdir(dir, { recursive: true, withFileTypes: true }).catch(() => [])).filter((e) => e.isDirectory()).map((e) => join(e.parentPath, e.name)).sort((x, y) => y.length - x.length);
@@ -1197,6 +1199,18 @@ export function packageSetProblems(name, paths) {
     else if (name === 'affine-ui' && /^(catalog\.|bin\/)/.test(p)) out.push(`${p}: the catalog and the validator are in affine-ui-catalog`);
     else if (name === 'affine-ui-catalog' && /\.(css|js)$/.test(p)) out.push(`${p}: the catalog package holds no stylesheet or script besides bin/validate.mjs`);
     else if (name === 'affine-ui-catalog' && /\.md$/.test(p) && !['README.md', 'catalog.md'].includes(p)) out.push(`${p}: a guide is not published`);
+  }
+  return out;
+}
+/**
+ * The ceiling of a package's file set (L-212): every file it holds is named by `expected` (derived from the sources, not from the plan) or by `allowed`, a short explicit list of [path or prefix ending in /, reason]. A file in neither is a problem, so a scratch file, a retired theme file or a stray manifest cannot ship because a glob took it.
+ */
+export function packageCeilingProblems(disk, expected, allowed) {
+  const out = [];
+  for (const [path, why] of allowed) if (!why || !String(why).trim()) out.push(`allowance ${path} has no reason`);
+  for (const p of disk) {
+    if (expected.has(p) || allowed.some(([a]) => (a.endsWith('/') ? p.startsWith(a) : p === a))) continue;
+    out.push(`${p}: no source names it and no allowance covers it`);
   }
   return out;
 }

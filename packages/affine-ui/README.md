@@ -17,7 +17,7 @@ A bare `import 'affine-ui/components/button/button.define.js'` needs a bundler o
 - Manifests, the catalog and the markup validator are in the companion package `affine-ui-catalog`.
 - Source, docs and the live pages: the Affine UI repository.
 
-## From 0.39.0
+## From the single 0.39.0 package
 
 - `affine-ui/catalog.json` is now `affine-ui-catalog/catalog.json`.
 - The `kit/` and `tokens/` path prefixes are gone: `node_modules/affine-ui/kit/...` and `node_modules/affine-ui/tokens/reset.css` are 404 now (`reset.css` is at the root); the `exports` specifiers are unchanged.

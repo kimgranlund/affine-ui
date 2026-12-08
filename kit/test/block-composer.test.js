@@ -295,6 +295,28 @@ await test('block-composer: an icon-only button stays square and round where a t
   }
 });
 
+await test('block-composer: a button with one drawn icon is round whatever hidden icons it holds, and a label between two drawn icons keeps the control radius', async () => {
+  for (const F of [10, 14, 22]) {
+    const f = await fixture({ size: F });
+    const bar = f.bc.querySelector('[data-part="bar"]');
+    const mk = (html, label) => { const b = document.createElement('ui-button'); if (label) b.setAttribute('aria-label', 'X'); b.innerHTML = html; bar.insertBefore(b, f.effort); return b; };
+    const cases = [
+      ['first icon drawn, second hidden', mk(`${ICON('microphone')}<ui-icon name="microphone-slash" hidden></ui-icon>`, true), true],
+      ['first icon hidden, second drawn', mk(`<ui-icon name="microphone" hidden></ui-icon>${ICON('microphone-slash')}`, true), true],
+      ['a label between two drawn icons, beside a hidden third', mk(`${ICON('plus')}Label${ICON('caret-down')}<ui-icon name="star" hidden></ui-icon>`, false), false],
+    ];
+    await wait(60);
+    const control = getComputedStyle(f.model).borderTopLeftRadius;
+    for (const [name, b, round] of cases) {
+      await settled(b); await wait(30);
+      const cs = getComputedStyle(b), r = b.getBoundingClientRect();
+      if (round) { eq(cs.borderTopLeftRadius, '50%', `${F}: ${name} is round`); near(r.width, r.height, `${F}: ${name} is square`); }
+      else eq(cs.borderTopLeftRadius !== '50%' && r.width > r.height, true, `${F}: ${name} keeps its shape (${cs.borderTopLeftRadius}, ${r.width} x ${r.height}; the model button's is ${control})`);
+    }
+    f.w.remove();
+  }
+});
+
 await test('block-composer: a long model name is clipped with an ellipsis inside its button, which ends before the next part, at 22 times the text size', async () => {
   for (const F of [10, 14, 22]) {
     const w = await mount(`<div class="scope" style="font-size:${F}px;width:${F * 22}px"><form>${composer().replace('>Opus<span>', '>Claude Opus 5.5 with extended thinking<span>')}</form></div>`);
@@ -302,6 +324,8 @@ await test('block-composer: a long model name is clipped with an ellipsis inside
     const model = w.querySelector('[data-part="model"]'), effort = w.querySelector('[data-part="effort"]');
     const cs = getComputedStyle(model);
     eq([cs.overflowX, cs.textOverflow], ['hidden', 'ellipsis'], `${F}: the model button clips with an ellipsis`);
+    // text-overflow draws its ellipsis only on a block container: in a flex or grid button the label is an anonymous item that is clipped by the button's edge, painted under the caret, with no ellipsis, and every other read here stays true.
+    eq(/flex|grid/.test(cs.display), false, `${F}: the model button is a block container (display ${cs.display}), so its ellipsis is drawn and its label never runs under the caret`);
     eq(model.scrollWidth > model.clientWidth + 1, true, `${F}: the name is longer than the button (it is clipped)`);
     eq(model.getBoundingClientRect().right <= effort.getBoundingClientRect().left + 0.02, true, `${F}: the model button ends before the effort button`);
     const caret = model.querySelector('ui-icon:last-of-type').getBoundingClientRect();

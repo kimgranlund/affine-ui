@@ -611,6 +611,7 @@ if (isMain) {
   // In the affine-ui-catalog package (D123) this file is bin/validate.mjs: no lib.mjs beside it, no npm script, no --fresh.
   const packaged = !(await import('node:fs')).existsSync(new URL('./lib.mjs', import.meta.url));
   const usage = packaged ? 'usage: affine-ui-validate [--fragment] <file|->' : 'usage: npm run validate -- [--fragment] [--fresh] <file|->';
+  if (packaged && fresh) { console.log('affine-ui-validate has no --fresh: it reads catalog.json beside bin/'); process.exit(2); }
   if (!file) { console.log(usage); process.exit(2); }
   let markup, catalog, missing = false, from = 'kit/catalog.json';
   try {
@@ -625,8 +626,10 @@ if (isMain) {
       if (text !== null) { from = rel.replace('../', ''); break; }
     }
     missing = !fresh && text === null;
-    catalog = text === null ? await (await import('./lib.mjs')).catalog() : JSON.parse(text);
-  } catch (e) { console.log(`cannot read the catalog: ${e.message.split('\n')[0]}. ${packaged ? 'Reinstall affine-ui-catalog: catalog.json is missing beside bin/.' : 'Run npm run build, or pass --fresh to read the manifests.'}`); process.exit(2); }
+    if (packaged && text === null) { console.log('cannot read the catalog: catalog.json is missing beside bin/. Reinstall affine-ui-catalog.'); process.exit(2); }
+    if (packaged) { try { catalog = JSON.parse(text); } catch { console.log('cannot read the catalog: catalog.json is not valid JSON. Reinstall affine-ui-catalog.'); process.exit(2); } }
+    else catalog = text === null ? await (await import('./lib.mjs')).catalog() : JSON.parse(text);
+  } catch (e) { console.log(`cannot read the catalog: ${e.message.split('\n')[0]}. Run npm run build, or pass --fresh to read the manifests.`); process.exit(2); }
   const result = validate(markup, catalog, { fragment });
   for (const line of report(result, catalog)) console.log(line);
   console.log(`(${fragment ? 'as a fragment' : 'as a document'}, ${fresh ? 'the manifests' : missing ? 'the manifests: kit/catalog.json is not built (npm run build)' : from})`);

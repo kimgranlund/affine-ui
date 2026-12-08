@@ -1,5 +1,5 @@
 {
-  "next": 212,
+  "next": 213,
   "green": 91,
   "layers": [
     {
@@ -6370,6 +6370,32 @@
       "checked": "static",
       "commit": "abeee909",
       "green": "green-91"
+    },
+    {
+      "id": "L-212",
+      "slug": "the-review-of-l-210-and-l-211-a-hidden-s",
+      "title": "The review of L-210 and L-211: a hidden second icon, the package set's ceiling, the bin's messages",
+      "files": [
+        "kit/blocks/composer/composer.css",
+        "kit/test/block-composer.test.js",
+        "scripts/check.mjs",
+        "scripts/lib.mjs",
+        "scripts/validate.mjs",
+        "scripts/CLAUDE.md",
+        "packages",
+        "docs/loops/stack/L-205-d120-the-composer-s-icon-buttons-are-rou",
+        "docs/loops/stack/L-210-the-review-of-l-201-to-l-205-round-icon-",
+        "docs/loops/stack/L-211-the-review-of-l-207-package-checks-that-"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-08T03:16:36Z",
+      "base": "cb875088",
+      "started": "2026-12-08T03:16:36Z",
+      "before": [],
+      "finished": "2026-12-08T03:36:23Z",
+      "checked": "static, block-composer",
+      "commit": "4231d4bb"
     }
   ],
   "greenCounts": {
