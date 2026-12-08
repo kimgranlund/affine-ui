@@ -15,6 +15,7 @@
  *
  * A class declares a phrase as its English text, or `{ default, plural }`: `default` is a string, a plural
  * object or a function; `plural` names the param that picks the category (default `count`).
+ * An entry that is none of a string, a plural object or a function is skipped as a missing key is; an invalid `lang` plural-selects by the browser's language.
  * Lookup: the exact tag, the tag with its subtags dropped, `"*"`, then the class default. `{name}` in a string is replaced
  * by the param; a function entry gets (params, lang) and its result is used as it is.
  */
@@ -53,10 +54,14 @@ export function provideLocale(el, value, until) {
   return provide(el, LocaleContext, merged, until);
 }
 
-/** The nearest `lang` above a node, else the browser's language. @param {Node | null} node */
+/** Whether a tag is a well-formed language tag (`en_US`, `en-` and `x y` are not). @param {string} tag */
+const validTag = (tag) => { try { Intl.getCanonicalLocales(tag); return true; } catch { return false; } };
+
+/** The nearest `lang` above a node; empty or an invalid tag is unknown, so the browser's language. @param {Node | null} node */
 export const langOf = (node) => {
   const el = node && node.nodeType !== 1 ? node.parentElement : /** @type {Element | null} */ (node);
-  return el?.closest('[lang]')?.getAttribute('lang') || navigator.language || 'en';
+  const tag = el?.closest('[lang]')?.getAttribute('lang');
+  return (tag && validTag(tag) ? tag : '') || navigator.language || 'en';
 };
 
 /** A one-time read of the locale in force at a node: no subscription, no provider kept. @param {Node} node @returns {Locale} */
@@ -78,6 +83,11 @@ const tags = (lang) => {
   return out;
 };
 
+/** Plural rules for a language; an invalid tag reads the browser's language. @param {string} lang */
+const pluralRules = (lang) => {
+  try { return new Intl.PluralRules(lang); } catch { return new Intl.PluralRules(navigator.language || 'en'); }
+};
+
 /**
  * The text of a phrase under a locale and a language.
  * @param {Locale} locale @param {string} lang @param {string} key @param {Record<string, unknown> | undefined} params
@@ -92,12 +102,12 @@ export function phraseIn(locale, lang, key, params, defaults) {
     if (entry === undefined) return null;
     if (typeof entry === 'function') return String(entry(p, lang));
     let text = entry;
-    if (typeof entry === 'object') {
+    if (typeof entry === 'object' && entry !== null) {
       const n = Number(p[plural]);
-      text = entry[new Intl.PluralRules(lang).select(n)] ?? entry.other;
-      if (typeof text !== 'string') return null;
+      text = entry[pluralRules(lang).select(n)] ?? entry.other;
     }
-    return /** @type {string} */ (text).replace(/\{(\w+)\}/g, (hole, name) => (name in p ? String(p[name]) : hole));
+    if (typeof text !== 'string') return null;
+    return text.replace(/\{(\w+)\}/g, (hole, name) => (Object.hasOwn(p, name) ? String(p[name]) : hole));
   };
   const tables = Object.entries(locale.phrases).map(([tag, table]) => [tag.toLowerCase(), table]);
   for (const tag of [...tags(lang), '*']) {

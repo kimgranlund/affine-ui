@@ -194,3 +194,17 @@ await test('dismissable: with focus on the body, a layer outside every modal is 
     eq([log, /** @type {HTMLDialogElement} */ ($('top')).open], [[], false], 'the top dialog took the key');
   } finally { stop(); for (const id of ['top', 'low']) if (/** @type {HTMLDialogElement} */ ($(id)).open) /** @type {HTMLDialogElement} */ ($(id)).close(); }
 });
+
+// L-253: behindModal picks the innermost modal that holds focus, not the first in the document.
+await test('behindModal: with focus in a modal nested in another, an element of the outer one is behind, one of the inner is not', async () => {
+  const { behindModal } = await import('../core/modal.js');
+  await mount('<div><dialog id="outer"><button id="o-b">Outer</button><dialog id="inner"><button id="i-b">Inner</button></dialog></dialog></div>');
+  const outer = /** @type {HTMLDialogElement} */ ($('outer')), inner = /** @type {HTMLDialogElement} */ ($('inner'));
+  try {
+    outer.showModal(); inner.showModal();
+    await settled();
+    $('i-b').focus();
+    eq([outer.matches(':modal'), inner.matches(':modal'), document.activeElement === $('i-b')], [true, true, true], 'both modal, focus in the inner');
+    eq([behindModal($('o-b')), behindModal($('i-b'))], [true, false], 'the outer one is behind the inner');
+  } finally { if (inner.open) inner.close(); if (outer.open) outer.close(); }
+});

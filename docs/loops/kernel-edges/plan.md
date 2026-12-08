@@ -43,7 +43,7 @@ RISKS     at the end
 - **Files:** `kit/core/signals.js`, `kit/core/element.js`, `kit/test/signals.test.mjs`, `kit/test/element.test.js`
 - **Contract** (core files have no manifest; their header sentences are the contract):
   - signals.js: "A scope's dispose() disposes every node it owns, even when a cleanup throws. Each error is reported (reportError, as an effect's error in a flush is), and dispose() itself never throws." And: "A computed made outside a scope is owned by nothing. It stays subscribed to its sources for as long as they live. Make one inside a scope (an element's, or mount's)." The header also says the dispose rule differs from the ui-frameworks skill's copy.
-  - element.js lifecycle: "A cleanup that throws is reported, and teardown goes on: every other effect stops, the listeners and behaviours go, the render is undone, and disconnected() runs." `consume()` runs inside the element's scope, as `computed()` does.
+  - element.js lifecycle: "A cleanup that throws is reported, and teardown goes on: every other effect stops, the listeners and behaviours go, the render is undone unless one of its own cleanups throws, and disconnected() runs." `consume()` runs inside the element's scope, as `computed()` does.
   - `disconnectedCallback` guards `#abort.abort()` and `#unrender()` each on its own, reports what they throw, then calls `disconnected()`.
 - **Proof** (red before the fix):
   - signals.test.mjs (Node, the line "kit: signals tests (Node)"): three effects in a scope, the first one's cleanup throws. With `globalThis.reportError` stubbed, `s.dispose()` does not throw, and a later write runs neither effect 2 nor effect 3. The stub hears the error once. Before the fix, `dispose` throws and effects 2 and 3 run again.

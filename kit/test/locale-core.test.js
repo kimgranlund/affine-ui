@@ -111,3 +111,57 @@ await test('locale: phrases merge down the class chain, an unknown key throws, a
   eq(again, 'unknown phrase "nope"', 'unknown key connected');
   reset();
 });
+
+// L-253: the review's findings on locale.js and the element's locale.
+await test('locale: an invalid lang in a plural entry reads the browser language and still draws', async () => {
+  stage.innerHTML = '<l-provider><div lang="en_US"><l-says id="a"></l-says></div><div lang="en-"><l-says id="b"></l-says></div><div lang="x y"><l-says id="c"></l-says></div></l-provider>';
+  stage.querySelector('l-provider').source.value = { phrases: { '*': { items: { one: 'ONE {count}', other: 'MANY {count}' } } } };
+  await settled(); await settled();
+  const got = ['a', 'b', 'c'].map((id) => { const el = stage.querySelector('#' + id); return [el.phrase('items', { count: 1 }), el.phrase('items', { count: 2 })]; });
+  const expected = new Intl.PluralRules(navigator.language || 'en').select(1) === 'one' ? ['ONE 1', 'MANY 2'] : null;
+  if (expected) eq(got, [expected, expected, expected], 'the browser language picks the category');
+  eq(['a', 'b', 'c'].map((id) => langOf(stage.querySelector('#' + id))), Array(3).fill(navigator.language || 'en'), 'langOf reads an invalid tag as unknown');
+  eq(got.every(([one, many]) => typeof one === 'string' && one.includes('1') && many.includes('2')), true, 'every invalid tag still yields text');
+  reset();
+});
+
+await test('locale: a table entry that is null or a number falls through to the next table, then the default', async () => {
+  stage.innerHTML = '<l-provider><div lang="fr-CA"><l-says></l-says></div></l-provider>';
+  stage.querySelector('l-provider').source.value = { phrases: { 'fr-CA': { hello: null, items: 5 }, fr: { hello: 7 }, '*': { hello: 'Star {name}' } } };
+  await settled(); await settled();
+  const el = stage.querySelector('l-says');
+  eq(el.phrase('hello', { name: 'Ada' }), 'Star Ada', 'null and number skipped down to "*"');
+  eq(el.phrase('items', { count: 1 }), '1 item', 'a number alone falls to the class default');
+  reset();
+});
+
+await test('locale: holes read own params only, an unfilled hole stays as written, table tags match any case', async () => {
+  stage.innerHTML = '<l-provider><div lang="fr-CA"><l-says></l-says></div></l-provider>';
+  const p = stage.querySelector('l-provider');
+  p.source.value = { phrases: { 'FR-CA': { hello: '[{toString}|{constructor}|{name}|{missing}]' } } };
+  await settled(); await settled();
+  const el = stage.querySelector('l-says');
+  eq(el.phrase('hello', { name: 'Ada' }), '[{toString}|{constructor}|Ada|{missing}]', 'own properties only; unfilled kept; mixed-case tag found');
+  eq(el.phrase('hello'), '[{toString}|{constructor}|{name}|{missing}]', 'no params at all');
+  p.source.value = { phrases: { FR: { hello: 'upper {name}' } } };
+  await settled();
+  eq(el.phrase('hello', { name: 'B' }), 'upper B', 'a table "FR" is read for fr-CA');
+  reset();
+});
+
+await test('locale: the locale is read again after the element is removed and connected under another provider', async () => {
+  stage.innerHTML = '<l-provider id="a"></l-provider><l-provider id="b"></l-provider>';
+  const a = stage.querySelector('#a'), b = stage.querySelector('#b');
+  a.source.value = { weekStart: 2 };
+  b.source.value = { weekStart: 5 };
+  const el = document.createElement('l-says');
+  a.append(el);
+  await settled(); await settled();
+  eq(el.locale.value.weekStart, 2, 'under a');
+  el.remove();
+  await Promise.resolve(); await settled(); await new Promise((r) => setTimeout(r));
+  b.append(el);
+  await settled(); await settled();
+  eq(el.locale.value.weekStart, 5, 'under b: the old computed was dropped at disconnect');
+  reset();
+});

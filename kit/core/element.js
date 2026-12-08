@@ -29,7 +29,7 @@
  *   disconnected()              after the element left the document and everything below was stopped.
  * Everything started through this.effect(), this.listen(), this.provide() or this.consume() stops by itself
  * on disconnect. Nothing needs to be undone by hand. A cleanup that throws is reported, and teardown goes on: every other
- * effect stops, the listeners and behaviours go, the render is undone, and disconnected() runs.
+ * effect stops, the listeners and behaviours go, the render is undone unless one of its own cleanups throws, and disconnected() runs.
  *
  * `await el.settled` resolves, to undefined, once the effects, the observers' deliveries and the holds the element
  * knows of (hold(promise), for a component) are done; see the getter. It never waits for the network.

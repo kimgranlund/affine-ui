@@ -135,3 +135,19 @@ await test('importing a class file registers nothing; a define file registers on
   }
   frame.remove();
 });
+
+// L-253: hold() refuses only a pending period; a period that ended is a plain promise.
+await test('UIElement: hold() takes an earlier, finished settled of its own element', async () => {
+  const el = await mount('<t-counter></t-counter>');
+  const old = el.settled;
+  await old;
+  await settled();
+  const fresh = el.settled; // a new period
+  let thrown = null;
+  try { el.hold(old); } catch (e) { thrown = e; }
+  eq(thrown, null, 'the ended period is not the pending one');
+  let own = null;
+  try { el.hold(fresh); } catch (e) { own = e; }
+  eq(own instanceof TypeError, true, 'the pending one is still refused');
+  await fresh;
+});
