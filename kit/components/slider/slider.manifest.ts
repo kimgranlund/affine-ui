@@ -43,7 +43,10 @@ export default defineComponent({
     { name: "user-invalid", means: "The slider is invalid and the person has been told: after a change, a failed submit or a script's checkValidity().", reach: "set by the element itself, not by the page" },
   ],
   provides: [],
-  consumes: [],
+  consumes: ["LocaleContext"],
+  phrases: [
+    { key: "fillIn", default: "Please fill in this field." },
+  ],
   tokens: ["--control-height", "--control-radius", "--range-thumb-lg", "--range-thumb-md", "--range-thumb-sm", "--range-thumb-width", "--range-track-lg", "--range-track-md", "--range-track-sm", "--relief-recessed-ground", "--relief-recessed-shadow"],
   colors: ["--color-accent", "--color-accent-hover", "--color-track"],
   properties: [

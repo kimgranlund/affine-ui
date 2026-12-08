@@ -27,11 +27,12 @@ export class UIToggleElement extends UIFormElement {
     value: { type: String, default: 'on' },
   };
   static resets = ['checked'];
+  static phrases = { turnOn: 'Please turn this on to continue.' };
 
   formValue() { const self = /** @type {any} */ (this); return self.checked ? self.value : null; }
   problem() {
     const self = /** @type {any} */ (this);
-    return self.required && !self.checked ? { flags: { valueMissing: true }, message: 'Please turn this on to continue.' } : null;
+    return self.required && !self.checked ? { flags: { valueMissing: true }, message: this.phrase('turnOn') } : null;
   }
   /** @param {string | File | FormData | null} state */
   restore(state) { /** @type {any} */ (this).checked = state != null; }

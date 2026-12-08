@@ -44,7 +44,11 @@ export default defineComponent({
     { name: "user-invalid", means: "The switch is invalid and the person has been told: after a change, a failed submit or a script's checkValidity().", reach: "set by the element itself, not by the page" },
   ],
   provides: [],
-  consumes: [],
+  consumes: ["LocaleContext"],
+  phrases: [
+    { key: "fillIn", default: "Please fill in this field." },
+    { key: "turnOn", default: "Please turn this on to continue." },
+  ],
   tokens: ["--border", "--gutter", "--mark-lg", "--mark-md", "--mark-sm", "--motion-duration", "--motion-easing", "--nested-radius", "--slot", "--switch-thumb-lg", "--switch-thumb-md", "--switch-thumb-sm", "--switch-width-lg", "--switch-width-md", "--switch-width-sm"],
   colors: ["--color-accent", "--color-accent-hover", "--color-press", "--color-track"],
   properties: [

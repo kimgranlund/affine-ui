@@ -42,7 +42,12 @@ export default defineComponent({
     { name: "empty", means: "The value is empty: the placeholder shows.", reach: "set by the element from its value, not by the page" },
   ],
   provides: [],
-  consumes: [],
+  consumes: ["LocaleContext"],
+  phrases: [
+    { key: "fillIn", default: "Please fill in this field." },
+    { key: "tooShort", default: "Please lengthen this text to {min} characters or more (you are currently using {count} characters).", params: ["min", "count"] },
+    { key: "tooLong", default: "Please shorten this text to {max} characters or less (you are currently using {count} characters).", params: ["max", "count"] },
+  ],
   tokens: ["--text-edge", "--border", "--control-height", "--control-radius", "--corner-style", "--inset", "--line-body", "--text-label", "--relief-flush-ground", "--relief-flush-edge", "--relief-flush-shadow"],
   colors: ["--color-critical", "--color-edge", "--color-edge-hover", "--color-ink", "--color-mid", "--color-faint"],
   properties: [

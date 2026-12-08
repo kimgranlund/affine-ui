@@ -69,6 +69,9 @@ export default defineComponent({
   provides: [],
   consumes: ["LocaleContext"],
   phrases: [
+    { key: "fillIn", default: "Please fill in this field." },
+    { key: "tooShort", default: "Please lengthen this text to {min} characters or more (you are currently using {count} characters).", params: ["min", "count"] },
+    { key: "tooLong", default: "Please shorten this text to {max} characters or less (you are currently using {count} characters).", params: ["max", "count"] },
     { key: "chooseDate", default: "Choose date" },
   ],
   tokens: ["--text-edge", "--border", "--control-height", "--control-radius", "--corner-style", "--inset", "--margin", "--relief-flush-ground", "--relief-flush-edge", "--relief-flush-shadow", "--relief-floating-ground", "--relief-floating-edge", "--relief-floating-shadow", "--relief-floating-filter", "--relief-floating-lit", "--relief-floating-blend", "--relief-floating-shade"],

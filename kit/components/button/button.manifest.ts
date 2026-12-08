@@ -51,7 +51,10 @@ export default defineComponent({
     { name: "pinned", means: "Private, set with icon-end and never read by a page: the last icon is pinned in its cell (position: absolute). The button takes it off for the length of a read of the row, so that read sees what the page placed, and puts it back; icon-end itself is written only when its verdict changes, so a page's animation keyed to icon-end is not restarted.", reach: "a ui-icon written after the label (with icon-end)" },
   ],
   provides: [],
-  consumes: [],
+  consumes: ["LocaleContext"],
+  phrases: [
+    { key: "fillIn", default: "Please fill in this field." },
+  ],
   tokens: ["--border", "--control-height", "--control-radius", "--corner-style", "--end-cell-share", "--end-empty-share", "--label-case", "--label-tracking", "--nested-height", "--nested-radius", "--text-label", "--relief-lifted-ground", "--relief-lifted-edge", "--relief-lifted-shadow", "--relief-lifted-filter", "--fill-up", "--relief-lifted-face", "--relief-lifted-face-dark", "--relief-lifted-solid-edge", "--relief-lifted-lit", "--relief-lifted-blend", "--relief-lifted-shade", "--relief-lifted-solid-lit", "--relief-lifted-solid-shade", "--relief-lifted-solid-shadow"],
   colors: ["--color-accent", "--color-accent-hover", "--color-over-1", "--color-edge", "--color-hover", "--color-ink", "--color-on-accent", "--color-press", "--color-tint"],
   properties: [

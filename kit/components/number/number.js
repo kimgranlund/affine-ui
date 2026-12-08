@@ -43,6 +43,7 @@ export class UINumber extends UITextElement {
   static agent = Object.freeze({ component: 'number-input', key: 'value', state: Object.freeze(['min', 'max', 'step', 'required']), actions: Object.freeze(['setValue', 'increment', 'decrement', 'clear']) });
   /** Its ends take affixes: the base marks :state(affix-start) and :state(affix-end) (../text-field/text-field.js, D85). */
   static ends = true;
+  static phrases = { numberBad: 'Please enter a number.', numberUnder: 'Please enter {min} or more.', numberOver: 'Please enter {max} or less.' };
   static parts = {
     unit: { tag: 'span', at: /** @type {const} */ ('start'), attrs: { 'aria-hidden': 'true' } },
     text: { tag: 'span', at: /** @type {const} */ ('end'), attrs: { role: 'spinbutton' } },
@@ -58,11 +59,11 @@ export class UINumber extends UITextElement {
     if (found) return found;
     const self = /** @type {any} */ (this), text = self.value.trim();
     const anchor = this.querySelector(':scope > [data-part="text"]') ?? undefined;
-    if (text === '') return self.required ? { flags: { valueMissing: true }, message: 'Please fill in this field.', anchor } : null;
+    if (text === '') return self.required ? { flags: { valueMissing: true }, message: this.phrase('fillIn'), anchor } : null;
     const n = Number(text);
-    if (!Number.isFinite(n)) return { flags: { badInput: true }, message: 'Please enter a number.', anchor };
-    if (n < self.min) return { flags: { rangeUnderflow: true }, message: `Please enter ${self.min} or more.`, anchor };
-    if (n > self.max) return { flags: { rangeOverflow: true }, message: `Please enter ${self.max} or less.`, anchor };
+    if (!Number.isFinite(n)) return { flags: { badInput: true }, message: this.phrase('numberBad'), anchor };
+    if (n < self.min) return { flags: { rangeUnderflow: true }, message: this.phrase('numberUnder', { min: self.min }), anchor };
+    if (n > self.max) return { flags: { rangeOverflow: true }, message: this.phrase('numberOver', { max: self.max }), anchor };
     return null;
   }
 

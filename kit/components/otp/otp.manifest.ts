@@ -60,7 +60,12 @@ export default defineComponent({
     { name: "complete", means: "The value has `length` characters.", reach: "typing as many characters as there are slots" },
   ],
   provides: [],
-  consumes: [],
+  consumes: ["LocaleContext"],
+  phrases: [
+    { key: "fillIn", default: "Please fill in this field." },
+    { key: "tooShort", default: "Please lengthen this text to {min} characters or more (you are currently using {count} characters).", params: ["min", "count"] },
+    { key: "tooLong", default: "Please shorten this text to {max} characters or less (you are currently using {count} characters).", params: ["max", "count"] },
+  ],
   tokens: ["--border", "--control-height", "--control-radius", "--margin", "--text-body", "--relief-flush-ground", "--relief-flush-edge", "--relief-flush-shadow"],
   colors: ["--color-accent", "--color-critical", "--color-edge", "--color-edge-hover", "--color-ink", "--color-mid", "--color-faint"],
   properties: [

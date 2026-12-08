@@ -12,9 +12,11 @@
  *   restore(v)    put back a value the browser kept across a navigation. Default: this.value = v.
  *
  * A `change` marks the element as told only when the element itself fired it, not a control nested in it.
+ * Its messages are phrases (locale.js): `validationMessage` is English unless a page's table for the nearest `lang`
+ * says otherwise, and follows a change of that table while the field is invalid (the setup effect publishes again).
  * States for styling: :state(disabled), :state(invalid), :state(user-invalid) (invalid, and the user has been told).
  */
-import { signal } from './signals.js';
+import { signal, untracked } from './signals.js';
 import { UIElement } from './element.js';
 
 /** @typedef {{ flags: ValidityStateFlags, message: string, anchor?: HTMLElement }} Problem */
@@ -29,6 +31,8 @@ export class UIFormElement extends UIElement {
   };
   /** @type {string[]} The props a form reset puts back to what they held at the first connect. */
   static resets = ['value'];
+  /** The one message of the base: a required field with nothing in it (locale.js; a subclass adds its own). */
+  static phrases = { fillIn: 'Please fill in this field.' };
 
   #disabledByForm = signal(false);
   #invalid = signal(false);
@@ -58,7 +62,7 @@ export class UIFormElement extends UIElement {
   /** @returns {Problem | null} */
   problem() {
     const self = /** @type {any} */ (this);
-    return self.required && !this.formValue() ? { flags: { valueMissing: true }, message: 'Please fill in this field.' } : null;
+    return self.required && !this.formValue() ? { flags: { valueMissing: true }, message: this.phrase('fillIn') } : null;
   }
 
   /** @param {string | File | FormData | null} state */
@@ -103,6 +107,13 @@ export class UIFormElement extends UIElement {
       this.state('invalid', this.#invalid.value);
       this.state('user-invalid', this.showsInvalid);
       this.internals.ariaInvalid = this.showsInvalid ? 'true' : null;
+    });
+    // A change of the locale rewrites the message the field already holds; the first run is setup's own publish below.
+    let first = true;
+    this.effect(() => {
+      this.locale.value;
+      if (first) { first = false; return; }
+      untracked(() => this.publish());
     });
     this.publish();
   }

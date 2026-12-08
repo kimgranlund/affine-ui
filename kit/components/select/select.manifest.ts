@@ -53,7 +53,10 @@ export default defineComponent({
     { name: "placeholder", means: "No option is chosen: the box shows the placeholder, muted, or nothing when it has none.", reach: "set by the element itself, while no option is chosen" },
   ],
   provides: ["SelectContext"],
-  consumes: [],
+  consumes: ["LocaleContext"],
+  phrases: [
+    { key: "fillIn", default: "Please fill in this field." },
+  ],
   tokens: ["--text-edge", "--border", "--control-height", "--control-radius", "--corner-style", "--icon-sm", "--inset", "--margin", "--popup-cap", "--popup-step", "--relief-flush-ground", "--relief-flush-edge", "--relief-flush-shadow", "--relief-floating-ground", "--relief-floating-edge", "--relief-floating-shadow", "--relief-floating-filter", "--relief-floating-lit", "--relief-floating-blend", "--relief-floating-shade"],
   colors: ["--color-critical", "--color-edge", "--color-edge-hover", "--color-ink", "--color-muted", "--color-mid", "--color-press", "--color-over-2", "--color-over-1", "--color-faint"],
   properties: [

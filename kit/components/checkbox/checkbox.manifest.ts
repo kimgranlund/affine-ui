@@ -44,7 +44,11 @@ export default defineComponent({
     { name: "user-invalid", means: "The checkbox is invalid and the person has been told: after a change, a failed submit or a script's checkValidity().", reach: "set by the element itself, not by the page" },
   ],
   provides: [],
-  consumes: [],
+  consumes: ["LocaleContext"],
+  phrases: [
+    { key: "fillIn", default: "Please fill in this field." },
+    { key: "turnOn", default: "Please turn this on to continue." },
+  ],
   tokens: ["--border", "--gutter", "--mark-lg", "--mark-md", "--mark-radius-lg", "--mark-radius-md", "--mark-radius-sm", "--mark-sm", "--nested-radius", "--slot"],
   colors: ["--color-accent", "--color-accent-hover", "--color-hover", "--color-ink", "--color-on-accent", "--color-mid", "--color-press"],
   properties: [

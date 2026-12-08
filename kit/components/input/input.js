@@ -42,6 +42,7 @@ export class UIInput extends UITextElement {
   /** Its ends take affixes: the base marks :state(affix-start) and :state(affix-end) (../text-field/text-field.js, D85). */
   static ends = true;
   static parts = { text: { tag: 'span', at: /** @type {const} */ ('end'), attrs: { role: 'textbox' } } };
+  static phrases = { emailMismatch: 'Please enter an email address.', urlMismatch: 'Please enter a URL.', patternMismatch: 'Please match the requested format.' };
 
   /** The attributes this element wrote on the text part (not the author's own there). @type {Set<string>} */
   #wrote = new Set();
@@ -71,12 +72,12 @@ export class UIInput extends UITextElement {
     const self = /** @type {any} */ (this);
     const value = self.value, anchor = this.querySelector(':scope > [data-part="text"]') ?? undefined;
     if (value === '') return null;
-    if (self.type === 'email' && !EMAIL.test(value.trim())) return { flags: { typeMismatch: true }, message: 'Please enter an email address.', anchor };
-    if (self.type === 'url' && !URL.canParse(value.trim())) return { flags: { typeMismatch: true }, message: 'Please enter a URL.', anchor };
+    if (self.type === 'email' && !EMAIL.test(value.trim())) return { flags: { typeMismatch: true }, message: this.phrase('emailMismatch'), anchor };
+    if (self.type === 'url' && !URL.canParse(value.trim())) return { flags: { typeMismatch: true }, message: this.phrase('urlMismatch'), anchor };
     if (self.pattern) {
       let match = true;
       try { match = new RegExp(`^(?:${self.pattern})$`, 'v').test(value); } catch { /* a pattern that does not compile matches everything, as natively */ }
-      if (!match) return { flags: { patternMismatch: true }, message: 'Please match the requested format.', anchor };
+      if (!match) return { flags: { patternMismatch: true }, message: this.phrase('patternMismatch'), anchor };
     }
     return null;
   }

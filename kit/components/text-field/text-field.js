@@ -242,6 +242,11 @@ export class UITextElement extends UIFormElement {
   };
   static resets = [];
   static parts = { text: { tag: 'span', at: /** @type {const} */ ('end') } };
+  /** The length messages (locale.js); the English is the browser's own wording. */
+  static phrases = {
+    tooShort: 'Please lengthen this text to {min} characters or more (you are currently using {count} characters).',
+    tooLong: 'Please shorten this text to {max} characters or less (you are currently using {count} characters).',
+  };
   /** True in a subclass whose part holds several lines: Enter is then no business of the base. */
   static multiline = false;
   /** True in a subclass whose ends take affixes (ui-input, ui-number, ui-combobox): the element marks :state(affix-start) and
@@ -314,12 +319,12 @@ export class UITextElement extends UIFormElement {
     const self = /** @type {any} */ (this);
     const value = self.value;
     const anchor = this.querySelector(':scope > [data-part="text"]') ?? undefined;
-    if (self.required && value === '') return { flags: { valueMissing: true }, message: 'Please fill in this field.', anchor };
+    if (self.required && value === '') return { flags: { valueMissing: true }, message: this.phrase('fillIn'), anchor };
     if (this.#edited && value.length > 0 && value.length < self.minlength) {
-      return { flags: { tooShort: true }, message: `Please lengthen this text to ${self.minlength} characters or more (you are currently using ${value.length} characters).`, anchor };
+      return { flags: { tooShort: true }, message: this.phrase('tooShort', { min: self.minlength, count: value.length }), anchor };
     }
     if (value.length > self.maxlength) {
-      return { flags: { tooLong: true }, message: `Please shorten this text to ${self.maxlength} characters or less (you are currently using ${value.length} characters).`, anchor };
+      return { flags: { tooLong: true }, message: this.phrase('tooLong', { max: self.maxlength, count: value.length }), anchor };
     }
     return null;
   }

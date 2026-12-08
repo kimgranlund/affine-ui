@@ -76,7 +76,12 @@ export default defineComponent({
   ],
   provides: ["SelectContext"],
   consumes: ["LocaleContext"],
-  phrases: [{ key: "removeChip", default: "Remove {label}", params: ["label"] }],
+  phrases: [
+    { key: "fillIn", default: "Please fill in this field." },
+    { key: "tooShort", default: "Please lengthen this text to {min} characters or more (you are currently using {count} characters).", params: ["min", "count"] },
+    { key: "tooLong", default: "Please shorten this text to {max} characters or less (you are currently using {count} characters).", params: ["max", "count"] },
+    { key: "removeChip", default: "Remove {label}", params: ["label"] },
+  ],
   tokens: ["--text-edge", "--border", "--control-height", "--control-radius", "--corner-style", "--gutter", "--icon-sm", "--nested-height", "--nested-radius", "--inset", "--margin", "--popup-cap", "--popup-step", "--slot", "--relief-flush-ground", "--relief-flush-edge", "--relief-flush-shadow", "--relief-floating-ground", "--relief-floating-edge", "--relief-floating-shadow", "--relief-floating-filter", "--relief-floating-lit", "--relief-floating-blend", "--relief-floating-shade"],
   colors: ["--color-critical", "--color-edge", "--color-edge-hover", "--color-ink", "--color-muted", "--color-mid", "--color-over-2", "--color-over-1", "--color-track", "--color-press", "--color-faint"],
   properties: [

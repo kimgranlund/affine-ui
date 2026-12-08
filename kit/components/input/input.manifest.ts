@@ -55,7 +55,15 @@ export default defineComponent({
     { name: "affix-end", means: "An element child drawn after the text part is an affix: the end is its cell, not two margins.", reach: "a span, kbd, ui-button, ui-switch or ui-checkbox written after a <span data-part=\"text\">" },
   ],
   provides: [],
-  consumes: [],
+  consumes: ["LocaleContext"],
+  phrases: [
+    { key: "fillIn", default: "Please fill in this field." },
+    { key: "tooShort", default: "Please lengthen this text to {min} characters or more (you are currently using {count} characters).", params: ["min", "count"] },
+    { key: "tooLong", default: "Please shorten this text to {max} characters or less (you are currently using {count} characters).", params: ["max", "count"] },
+    { key: "emailMismatch", default: "Please enter an email address." },
+    { key: "urlMismatch", default: "Please enter a URL." },
+    { key: "patternMismatch", default: "Please match the requested format." },
+  ],
   tokens: ["--text-edge", "--border", "--control-height", "--control-radius", "--corner-style", "--margin", "--mark-md", "--mark-sm", "--nested-height", "--nested-radius", "--slot", "--text-label", "--relief-flush-ground", "--relief-flush-edge", "--relief-flush-shadow"],
   colors: ["--color-over-1", "--color-critical", "--color-edge", "--color-edge-hover", "--color-ink", "--color-line", "--color-muted", "--color-mid", "--color-faint"],
   properties: [

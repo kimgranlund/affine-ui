@@ -53,6 +53,7 @@ export default defineComponent({
   provides: [],
   consumes: ["LocaleContext"],
   phrases: [
+    { key: "fillIn", default: "Please fill in this field." },
     { key: "chooseFile", default: "Choose file" },
     { key: "chooseFiles", default: "Choose files" },
     { key: "clearFiles", default: "Clear" },

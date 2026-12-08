@@ -52,7 +52,15 @@ export default defineComponent({
     { name: "affix-end", means: "An element is drawn after the text part: never, as the manifest writes it; the end is always two margins.", reach: "an element written after a <span data-part=\"text\">, which the children do not accept" },
   ],
   provides: [],
-  consumes: [],
+  consumes: ["LocaleContext"],
+  phrases: [
+    { key: "fillIn", default: "Please fill in this field." },
+    { key: "tooShort", default: "Please lengthen this text to {min} characters or more (you are currently using {count} characters).", params: ["min", "count"] },
+    { key: "tooLong", default: "Please shorten this text to {max} characters or less (you are currently using {count} characters).", params: ["max", "count"] },
+    { key: "numberBad", default: "Please enter a number." },
+    { key: "numberUnder", default: "Please enter {min} or more.", params: ["min"] },
+    { key: "numberOver", default: "Please enter {max} or less.", params: ["max"] },
+  ],
   tokens: ["--text-edge", "--border", "--control-height", "--control-radius", "--corner-style", "--margin", "--text-label", "--relief-flush-ground", "--relief-flush-edge", "--relief-flush-shadow"],
   colors: ["--color-critical", "--color-edge", "--color-edge-hover", "--color-ink", "--color-muted", "--color-mid", "--color-faint"],
   properties: [

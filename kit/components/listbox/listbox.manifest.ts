@@ -58,7 +58,10 @@ export default defineComponent({
     { name: "user-invalid", means: "Invalid and the person has been told: the border takes the critical colour.", reach: "set by the element itself, after a change, a failed submit or a script's checkValidity()" },
   ],
   provides: ["SelectContext"],
-  consumes: [],
+  consumes: ["LocaleContext"],
+  phrases: [
+    { key: "fillIn", default: "Please fill in this field." },
+  ],
   tokens: ["--text-edge", "--border", "--control-height", "--control-radius", "--inset", "--relief-flush-ground", "--relief-flush-edge", "--relief-flush-shadow"],
   colors: ["--color-critical", "--color-edge", "--color-ink", "--color-mid", "--color-tint"],
   properties: [

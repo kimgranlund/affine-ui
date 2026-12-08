@@ -44,7 +44,10 @@ export default defineComponent({
     { name: "user-invalid", means: "Invalid and the person has been told.", reach: "set by the element itself, after a change, a failed submit or a script's checkValidity()" },
   ],
   provides: [],
-  consumes: [],
+  consumes: ["LocaleContext"],
+  phrases: [
+    { key: "fillIn", default: "Please fill in this field." },
+  ],
   tokens: ["--field-gap"],
   colors: [],
   properties: [
