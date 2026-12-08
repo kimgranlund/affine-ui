@@ -45,7 +45,7 @@ const labelOf = (b) => [...b.childNodes].filter((n) => n.nodeType === 3).map((n)
 const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const v = i.getBoundingClientRect().width; i.remove(); return v; };
 const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 
-await test('block-composer: geometry at 10, 14 and 22px, default and Glass: the box has a corner a control\'s plus 1.5M and a border; the text area has no border or ground; the row\'s buttons are a control tall (D117), the send and voice buttons round; the buttons\' outer edges (start, end, bottom) and the text\'s start and top are 1.5M from the box\'s outer edge (D118)', async () => {
+await test('block-composer: geometry at 10, 14 and 22px, default and Glass: the box has a corner a control\'s plus 1.5M and a border; the text area has no border or ground; the row\'s buttons are a control tall (D117), the send and voice buttons round; the buttons\' outer edges (start, end, bottom) are 1.5M from the box\'s outer edge (D118), the text\'s start, end and top 2M (D119)', async () => {
   // Glass is a theme (margin offset 0, radius offset 0): its two inputs are set on the scope, as the theme file sets them on the root.
   for (const glass of [false, true]) for (const F of [10, 14, 22]) {
     const w = await mount(`<div class="scope" style="font-size:${F}px;width:${F * 40}px${glass ? ';--margin-offset:0px;--radius-offset:0px' : ''}"><form id="f">${composer()}</form></div>`);
@@ -74,8 +74,9 @@ await test('block-composer: geometry at 10, 14 and 22px, default and Glass: the 
     near(box.right - v.right, E, `${tag}: the end group sits 1.5M from the end edge`);
     near(box.bottom - a.bottom, E, `${tag}: the row sits 1.5M from the bottom edge`);
     const text = textOf(input), tb = text.getBoundingClientRect(), tcs = getComputedStyle(text);
-    near(tb.left + parseFloat(tcs.paddingLeft) - box.left, E, `${tag}: the text starts on the buttons' line, 1.5M in`);
-    near(tb.top + parseFloat(tcs.paddingTop) - box.top, E, `${tag}: the text's top is 1.5M in`);
+    near(tb.left + parseFloat(tcs.paddingLeft) - box.left, 2 * M, `${tag}: the text starts 2M in (D119), the buttons' line is 1.5M`);
+    near(box.right - (tb.right - parseFloat(tcs.paddingRight)), 2 * M, `${tag}: the text ends 2M from the end edge (D119)`);
+    near(tb.top + parseFloat(tcs.paddingTop) - box.top, 2 * M, `${tag}: the text's top is 2M in (D119)`);
     eq(bc.querySelector('[data-part="models"]').matches(':popover-open'), false, `${tag}: the menu is closed`);
     w.remove();
   }

@@ -1,5 +1,5 @@
 {
-  "next": 204,
+  "next": 205,
   "green": 87,
   "layers": [
     {
@@ -6178,6 +6178,26 @@
       "checked": "static, block-composer",
       "commit": "9eceb067",
       "green": "green-87"
+    },
+    {
+      "id": "L-204",
+      "slug": "d119-the-composer-s-text-keeps-the-2m-te",
+      "title": "D119: the composer's text keeps the 2M text edge",
+      "files": [
+        "kit/blocks/composer",
+        "kit/test/block-composer.test.js"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-07T23:56:36Z",
+      "base": "8b11a6b6",
+      "started": "2026-12-07T23:56:36Z",
+      "before": [
+        "docs/decisions.md"
+      ],
+      "finished": "2026-12-08T00:01:35Z",
+      "checked": "static, block-composer",
+      "commit": "021c5687"
     }
   ],
   "greenCounts": {
