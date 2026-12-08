@@ -1,5 +1,5 @@
 {
-  "next": 222,
+  "next": 227,
   "green": 96,
   "layers": [
     {
@@ -6625,6 +6625,78 @@
       "finished": "2026-12-08T18:44:44Z",
       "checked": "static, templates,jsx,element,agent-demo,settled,select,agent",
       "commit": "830725d5"
+    },
+    {
+      "id": "L-222",
+      "slug": "fit-m1-kit-core-fit-js-with-ui-list-as-i",
+      "title": "Fit M1: kit/core/fit.js, with ui-list as its first consumer",
+      "files": [
+        "kit/core/fit.js",
+        "kit/test/fit.test.js",
+        "kit/test/suite.js",
+        "kit/components/list",
+        "kit/test/list.test.js",
+        "kit/CLAUDE.md"
+      ],
+      "after": [],
+      "state": "queued",
+      "asked": "2026-12-08T18:44:52Z"
+    },
+    {
+      "id": "L-223",
+      "slug": "fit-m2-the-button-s-marks-on-fit",
+      "title": "Fit M2: the button's marks on fit",
+      "files": [
+        "kit/components/button",
+        "kit/test/button.test.js"
+      ],
+      "after": [
+        "L-222"
+      ],
+      "state": "queued",
+      "asked": "2026-12-08T18:44:52Z"
+    },
+    {
+      "id": "L-224",
+      "slug": "fit-m3-the-composer-s-fit-on-fit",
+      "title": "Fit M3: the composer's fit on fit",
+      "files": [
+        "kit/blocks/composer",
+        "kit/test/block-composer.test.js"
+      ],
+      "after": [
+        "L-223"
+      ],
+      "state": "queued",
+      "asked": "2026-12-08T18:44:52Z"
+    },
+    {
+      "id": "L-225",
+      "slug": "fit-m4-block-index-s-stage-on-fit",
+      "title": "Fit M4: block-index's stage on fit",
+      "files": [
+        "kit/blocks/index",
+        "kit/test/block-index.test.js"
+      ],
+      "after": [
+        "L-222"
+      ],
+      "state": "queued",
+      "asked": "2026-12-08T18:44:52Z"
+    },
+    {
+      "id": "L-226",
+      "slug": "fit-m5-the-popup-s-step-width-in-one-spa",
+      "title": "Fit M5: the popup's step width in one space",
+      "files": [
+        "kit/core/popup.js",
+        "kit/test/popup.test.js"
+      ],
+      "after": [
+        "L-222"
+      ],
+      "state": "queued",
+      "asked": "2026-12-08T18:44:52Z"
     }
   ],
   "greenCounts": {
