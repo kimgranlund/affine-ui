@@ -1,5 +1,5 @@
 {
-  "next": 215,
+  "next": 216,
   "green": 94,
   "layers": [
     {
@@ -6447,6 +6447,25 @@
       "checked": "static, block-composer",
       "commit": "6e023f8e",
       "green": "green-94"
+    },
+    {
+      "id": "L-215",
+      "slug": "the-review-of-l-213-and-l-214-the-pinned",
+      "title": "The review of L-213 and L-214: the pinned end icon in one coordinate space, a composer shown late, a dropped model button with a leading icon",
+      "files": [
+        "kit/components/button",
+        "kit/test/button.test.js",
+        "kit/blocks/composer",
+        "kit/test/block-composer.test.js"
+      ],
+      "after": [],
+      "state": "active",
+      "asked": "2026-12-08T15:26:10Z",
+      "base": "d4a8b8e9",
+      "started": "2026-12-08T15:26:10Z",
+      "before": [
+        "docs/STATE.md"
+      ]
     }
   ],
   "greenCounts": {
