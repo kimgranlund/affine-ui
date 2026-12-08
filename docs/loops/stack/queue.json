@@ -1,5 +1,5 @@
 {
-  "next": 227,
+  "next": 248,
   "green": 97,
   "layers": [
     {
@@ -6703,6 +6703,349 @@
       ],
       "state": "queued",
       "asked": "2026-12-08T18:44:52Z"
+    },
+    {
+      "id": "L-227",
+      "slug": "locale-p1-the-locale-context-and-phrases",
+      "title": "Locale P1: the locale context and phrases",
+      "files": [
+        "kit/core/locale.js",
+        "kit/core/element.js",
+        "kit/test/locale-core.test.js",
+        "kit/test/suite.js"
+      ],
+      "after": [
+        "L-222",
+        "L-208"
+      ],
+      "state": "queued",
+      "asked": "2026-12-08T18:57:26Z"
+    },
+    {
+      "id": "L-228",
+      "slug": "locale-p2-phrases-in-the-schema-and-the-",
+      "title": "Locale P2: phrases in the schema and the catalog",
+      "files": [
+        "kit/manifest.ts",
+        "scripts/lib.mjs",
+        "scripts/check.mjs",
+        "docs/vocabulary.json",
+        "scripts/CLAUDE.md"
+      ],
+      "after": [
+        "L-208"
+      ],
+      "state": "queued",
+      "asked": "2026-12-08T18:57:26Z"
+    },
+    {
+      "id": "L-229",
+      "slug": "locale-p3-the-calendar-s-and-date-picker",
+      "title": "Locale P3: the calendar's and date picker's names as phrases",
+      "files": [
+        "kit/components/calendar",
+        "kit/components/date-picker",
+        "kit/test/calendar.test.js",
+        "kit/test/date-picker.test.js"
+      ],
+      "after": [
+        "L-227",
+        "L-228"
+      ],
+      "state": "queued",
+      "asked": "2026-12-08T18:57:26Z"
+    },
+    {
+      "id": "L-230",
+      "slug": "locale-p4-the-ui-locale-element-phrases-",
+      "title": "Locale P4: the ui-locale element, phrases only",
+      "files": [
+        "kit/components/locale",
+        "kit/components/registry.ts",
+        "kit/test/index.html",
+        "demo/index.html",
+        "kit/test/locale.test.js",
+        "kit/test/suite.js",
+        "scripts/validate.mjs",
+        "kit/test/preupgrade"
+      ],
+      "after": [
+        "L-229"
+      ],
+      "state": "queued",
+      "asked": "2026-12-08T18:57:26Z"
+    },
+    {
+      "id": "L-231",
+      "slug": "locale-p5-the-carousel-s-names-as-phrase",
+      "title": "Locale P5: the carousel's names as phrases",
+      "files": [
+        "kit/components/carousel",
+        "kit/test/carousel.test.js"
+      ],
+      "after": [
+        "L-227",
+        "L-228"
+      ],
+      "state": "queued",
+      "asked": "2026-12-08T18:57:27Z"
+    },
+    {
+      "id": "L-232",
+      "slug": "locale-p6-the-combo-box-upload-and-progr",
+      "title": "Locale P6: the combo box, upload and progress words",
+      "files": [
+        "kit/components/combobox",
+        "kit/components/upload",
+        "kit/components/progress",
+        "kit/test/combobox.test.js",
+        "kit/test/upload.test.js",
+        "kit/test/progress.test.js"
+      ],
+      "after": [
+        "L-227",
+        "L-228"
+      ],
+      "state": "queued",
+      "asked": "2026-12-08T18:57:27Z"
+    },
+    {
+      "id": "L-233",
+      "slug": "locale-p7-the-command-and-index-blocks-a",
+      "title": "Locale P7: the command and index blocks and the toast",
+      "files": [
+        "kit/blocks/command",
+        "kit/blocks/index",
+        "kit/core/toast.js",
+        "kit/patterns/toast",
+        "kit/test/block-command.test.js",
+        "kit/test/block-index.test.js",
+        "kit/test/pattern-toast.test.js"
+      ],
+      "after": [
+        "L-227",
+        "L-228",
+        "L-225"
+      ],
+      "state": "queued",
+      "asked": "2026-12-08T18:57:27Z"
+    },
+    {
+      "id": "L-234",
+      "slug": "locale-p8-validation-messages-base-contr",
+      "title": "Locale P8: validation messages, base controls",
+      "files": [
+        "kit/core/form.js",
+        "kit/components",
+        "kit/test"
+      ],
+      "after": [
+        "L-229",
+        "L-231",
+        "L-232",
+        "L-223"
+      ],
+      "state": "queued",
+      "asked": "2026-12-08T18:57:27Z"
+    },
+    {
+      "id": "L-235",
+      "slug": "locale-p9-validation-messages-list-and-d",
+      "title": "Locale P9: validation messages, list and date controls",
+      "files": [
+        "kit/components",
+        "kit/test"
+      ],
+      "after": [
+        "L-234"
+      ],
+      "state": "queued",
+      "asked": "2026-12-08T18:57:27Z"
+    },
+    {
+      "id": "L-236",
+      "slug": "locale-p10-the-clock-and-the-week-start",
+      "title": "Locale P10: the clock and the week start",
+      "files": [
+        "kit/components/calendar",
+        "kit/components/date-picker",
+        "kit/components/locale",
+        "kit/test"
+      ],
+      "after": [
+        "L-235",
+        "L-230"
+      ],
+      "state": "queued",
+      "asked": "2026-12-08T18:57:27Z"
+    },
+    {
+      "id": "L-237",
+      "slug": "locale-p11-number-text-in-the-locale",
+      "title": "Locale P11: number text in the locale",
+      "files": [
+        "kit/components/number",
+        "kit/components/text-field",
+        "kit/components/locale",
+        "kit/test"
+      ],
+      "after": [
+        "L-236"
+      ],
+      "state": "queued",
+      "asked": "2026-12-08T18:57:27Z"
+    },
+    {
+      "id": "L-238",
+      "slug": "locale-p12-date-text-in-the-locale",
+      "title": "Locale P12: date text in the locale",
+      "files": [
+        "kit/components/date-picker",
+        "kit/components/locale",
+        "kit/test"
+      ],
+      "after": [
+        "L-237"
+      ],
+      "state": "queued",
+      "asked": "2026-12-08T18:57:27Z"
+    },
+    {
+      "id": "L-239",
+      "slug": "locale-p13-datetime-text-in-the-locale",
+      "title": "Locale P13: datetime text in the locale",
+      "files": [
+        "kit/components/date-picker",
+        "kit/test/date-picker.test.js"
+      ],
+      "after": [
+        "L-238"
+      ],
+      "state": "queued",
+      "asked": "2026-12-08T18:57:27Z"
+    },
+    {
+      "id": "L-240",
+      "slug": "locale-p14-kit-claude-md-names-phrases-a",
+      "title": "Locale P14: kit/CLAUDE.md names phrases and locale text",
+      "files": [
+        "kit/CLAUDE.md"
+      ],
+      "after": [
+        "L-239"
+      ],
+      "state": "queued",
+      "asked": "2026-12-08T18:57:27Z"
+    },
+    {
+      "id": "L-241",
+      "slug": "jsx-j2-j3-the-check-sees-tags-h-and-crea",
+      "title": "JSX J2+J3: the check sees tags h() and createElement write, and holds one binding core",
+      "files": [
+        "scripts/check.mjs",
+        "scripts/CLAUDE.md"
+      ],
+      "after": [
+        "L-208",
+        "L-219"
+      ],
+      "state": "queued",
+      "asked": "2026-12-08T18:57:38Z"
+    },
+    {
+      "id": "L-242",
+      "slug": "jsx-j4-jsx-for-pages-an-automatic-runtim",
+      "title": "JSX J4: JSX for pages, an automatic runtime and a package export",
+      "files": [
+        "kit/core/jsx-runtime.js",
+        "kit/core/jsx.js",
+        "kit/test/jsx.test.js",
+        "packages/affine-ui/package.json",
+        "scripts/check.mjs",
+        "kit/CLAUDE.md"
+      ],
+      "after": [
+        "L-241"
+      ],
+      "state": "queued",
+      "asked": "2026-12-08T18:57:38Z"
+    },
+    {
+      "id": "L-243",
+      "slug": "jsx-j5-element-types-from-the-manifests-",
+      "title": "JSX J5: element types from the manifests, checked by TypeScript",
+      "files": [
+        "scripts/lib.mjs",
+        "packages/affine-ui-catalog/package.json",
+        "package.json",
+        "package-lock.json",
+        "scripts/check.mjs",
+        "scripts/CLAUDE.md"
+      ],
+      "after": [
+        "L-242"
+      ],
+      "state": "queued",
+      "asked": "2026-12-08T18:57:38Z"
+    },
+    {
+      "id": "L-244",
+      "slug": "jsx-j6-a-block-s-view-passes-the-validat",
+      "title": "JSX J6: a block's view passes the validator",
+      "files": [
+        "kit/manifest.ts",
+        "scripts/check.mjs",
+        "scripts/lib.mjs",
+        "kit/blocks/CLAUDE.md",
+        "scripts/CLAUDE.md"
+      ],
+      "after": [
+        "L-243"
+      ],
+      "state": "queued",
+      "asked": "2026-12-08T18:57:38Z"
+    },
+    {
+      "id": "L-245",
+      "slug": "jsx-j7-the-jig-s-dial-rows-and-groups-in",
+      "title": "JSX J7: the jig's dial rows and groups in h()",
+      "files": [
+        "kit/blocks/jig",
+        "kit/test/block-jig.test.js"
+      ],
+      "after": [
+        "L-244"
+      ],
+      "state": "queued",
+      "asked": "2026-12-08T18:57:38Z"
+    },
+    {
+      "id": "L-246",
+      "slug": "jsx-j8-the-jig-s-hero-levels-and-sheet-i",
+      "title": "JSX J8: the jig's hero, levels and sheet in h()",
+      "files": [
+        "kit/blocks/jig",
+        "kit/test/block-jig.test.js"
+      ],
+      "after": [
+        "L-245"
+      ],
+      "state": "queued",
+      "asked": "2026-12-08T18:57:38Z"
+    },
+    {
+      "id": "L-247",
+      "slug": "jsx-j9-the-jig-s-lists-and-options-in-h-",
+      "title": "JSX J9: the jig's lists and options in h(); the jig declares its view",
+      "files": [
+        "kit/blocks/jig",
+        "kit/test/block-jig.test.js"
+      ],
+      "after": [
+        "L-246"
+      ],
+      "state": "queued",
+      "asked": "2026-12-08T18:57:38Z"
     }
   ],
   "greenCounts": {
