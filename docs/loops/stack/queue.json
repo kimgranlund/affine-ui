@@ -1,5 +1,5 @@
 {
-  "next": 207,
+  "next": 209,
   "green": 89,
   "layers": [
     {
@@ -6240,6 +6240,57 @@
       "finished": "2026-12-08T01:04:15Z",
       "checked": "static",
       "commit": "376d7513"
+    },
+    {
+      "id": "L-207",
+      "slug": "d123-two-packages-the-runtime-and-the-ca",
+      "title": "D123: two packages, the runtime and the catalog, built into dist/packages",
+      "files": [
+        "package.json",
+        ".gitignore",
+        "scripts/build.mjs",
+        "scripts/lib.mjs",
+        "scripts/check.mjs",
+        "scripts/validate.mjs",
+        "scripts/CLAUDE.md",
+        "README.md",
+        "packages"
+      ],
+      "after": [],
+      "state": "active",
+      "asked": "2026-12-08T01:12:25Z",
+      "base": "5d94f446",
+      "started": "2026-12-08T01:12:25Z",
+      "before": [
+        "docs/STATE.md",
+        "docs/decisions.md"
+      ]
+    },
+    {
+      "id": "L-208",
+      "slug": "agent-facing-packages-a-prompt-sized-ind",
+      "title": "Agent-facing packages: a prompt-sized index, JSON Schemas, the validator as a module, a loader, an A2UI adapter",
+      "files": [
+        "kit/core/loader.js",
+        "kit/core/a2ui.js",
+        "kit/a2ui.ts",
+        "scripts/build.mjs",
+        "scripts/lib.mjs",
+        "scripts/validate.mjs",
+        "scripts/check.mjs",
+        "scripts/CLAUDE.md",
+        "kit/CLAUDE.md",
+        "README.md",
+        "package.json",
+        "packages",
+        "kit/test/loader.test.js",
+        "kit/test/a2ui.test.js",
+        "kit/test/suite.js",
+        "kit/test/index.html"
+      ],
+      "after": [],
+      "state": "queued",
+      "asked": "2026-12-08T01:19:47Z"
     }
   ],
   "greenCounts": {
