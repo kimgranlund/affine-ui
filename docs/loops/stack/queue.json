@@ -1,6 +1,6 @@
 {
-  "next": 254,
-  "green": 99,
+  "next": 256,
+  "green": 100,
   "layers": [
     {
       "id": "L-001",
@@ -6818,7 +6818,8 @@
       "before": [],
       "finished": "2026-12-08T21:15:07Z",
       "checked": "static, calendar,date-picker,carousel,combobox,upload,progress,block-command,block-index,pattern-toast,jsx",
-      "commit": "50b8d26d"
+      "commit": "50b8d26d",
+      "green": "green-100"
     },
     {
       "id": "L-230",
@@ -6844,8 +6845,8 @@
       "before": [],
       "finished": "2026-12-08T21:49:42Z",
       "checked": "static, locale,locale-core,calendar,carousel,date-picker, WebKit owed",
-      "webkitOwed": true,
-      "commit": "516fa925"
+      "commit": "516fa925",
+      "green": "green-100"
     },
     {
       "id": "L-231",
@@ -6866,7 +6867,8 @@
       "before": [],
       "finished": "2026-12-08T21:15:07Z",
       "checked": "static, calendar,date-picker,carousel,combobox,upload,progress,block-command,block-index,pattern-toast,jsx",
-      "commit": "120bb187"
+      "commit": "120bb187",
+      "green": "green-100"
     },
     {
       "id": "L-232",
@@ -6891,7 +6893,8 @@
       "before": [],
       "finished": "2026-12-08T21:15:07Z",
       "checked": "static, calendar,date-picker,carousel,combobox,upload,progress,block-command,block-index,pattern-toast,jsx",
-      "commit": "68a684eb"
+      "commit": "68a684eb",
+      "green": "green-100"
     },
     {
       "id": "L-233",
@@ -6918,7 +6921,8 @@
       "before": [],
       "finished": "2026-12-08T21:15:08Z",
       "checked": "static, calendar,date-picker,carousel,combobox,upload,progress,block-command,block-index,pattern-toast,jsx",
-      "commit": "bc52851d"
+      "commit": "bc52851d",
+      "green": "green-100"
     },
     {
       "id": "L-234",
@@ -7074,7 +7078,8 @@
       "before": [],
       "finished": "2026-12-08T21:15:08Z",
       "checked": "static, calendar,date-picker,carousel,combobox,upload,progress,block-command,block-index,pattern-toast,jsx",
-      "commit": "4eea45d1"
+      "commit": "4eea45d1",
+      "green": "green-100"
     },
     {
       "id": "L-243",
@@ -7236,7 +7241,8 @@
       "before": [],
       "finished": "2026-12-08T21:29:36Z",
       "checked": "static",
-      "commit": "9a920609"
+      "commit": "9a920609",
+      "green": "green-100"
     },
     {
       "id": "L-251",
@@ -7269,8 +7275,8 @@
       ],
       "finished": "2026-12-08T21:49:42Z",
       "checked": "static, locale,locale-core,calendar,carousel,date-picker, WebKit owed",
-      "webkitOwed": true,
-      "commit": "213c4dfe"
+      "commit": "213c4dfe",
+      "green": "green-100"
     },
     {
       "id": "L-252",
@@ -7288,8 +7294,11 @@
       "after": [
         "L-251"
       ],
-      "state": "queued",
-      "asked": "2026-12-08T21:42:53Z"
+      "state": "active",
+      "asked": "2026-12-08T21:42:53Z",
+      "base": "75a7cac1",
+      "started": "2026-12-08T21:49:46Z",
+      "before": []
     },
     {
       "id": "L-253",
@@ -7307,14 +7316,78 @@
       "after": [
         "L-230"
       ],
-      "state": "queued",
-      "asked": "2026-12-08T21:42:53Z"
+      "state": "active",
+      "asked": "2026-12-08T21:42:53Z",
+      "base": "75a7cac1",
+      "started": "2026-12-08T21:49:46Z",
+      "before": []
+    },
+    {
+      "id": "L-254",
+      "slug": "review-fixes-fit-the-button-decides-icon",
+      "title": "Review fixes, fit: the button decides icon-end without turning it off, fit's inline observer threshold, fit's try/finally and its unheld lines and sentences",
+      "files": [
+        "kit/core/fit.js",
+        "kit/components/button",
+        "kit/test/fit.test.js",
+        "kit/test/button.test.js"
+      ],
+      "after": [],
+      "state": "active",
+      "asked": "2026-12-08T22:03:13Z",
+      "base": "75a7cac1",
+      "started": "2026-12-08T22:03:13Z",
+      "before": [
+        "docs/loops/kernel-edges/plan.md",
+        "kit/core/a2ui.js",
+        "kit/core/element.js",
+        "kit/core/locale.js",
+        "kit/test/a2ui.test.js",
+        "kit/test/dismiss.test.js",
+        "kit/test/element.test.js",
+        "kit/test/loader.test.js",
+        "kit/test/locale-core.test.js",
+        "scripts/check.mjs",
+        "scripts/lib.mjs"
+      ]
+    },
+    {
+      "id": "L-255",
+      "slug": "review-notes-fit-users-unheld-lines-in-t",
+      "title": "Review notes, fit users: unheld lines in the list, the composer, block-index and the popup test's NaN comparisons",
+      "files": [
+        "kit/components/list",
+        "kit/test/list.test.js",
+        "kit/blocks/composer",
+        "kit/test/block-composer.test.js",
+        "kit/blocks/index",
+        "kit/test/block-index.test.js",
+        "kit/test/popup.test.js"
+      ],
+      "after": [],
+      "state": "active",
+      "asked": "2026-12-08T22:03:13Z",
+      "base": "75a7cac1",
+      "started": "2026-12-08T22:03:13Z",
+      "before": [
+        "docs/loops/kernel-edges/plan.md",
+        "kit/core/a2ui.js",
+        "kit/core/element.js",
+        "kit/core/locale.js",
+        "kit/test/a2ui.test.js",
+        "kit/test/dismiss.test.js",
+        "kit/test/element.test.js",
+        "kit/test/loader.test.js",
+        "kit/test/locale-core.test.js",
+        "scripts/check.mjs",
+        "scripts/lib.mjs"
+      ]
     }
   ],
   "greenCounts": {
-    "total": 8843,
-    "chromium": 2778,
-    "firefox": 2777,
-    "webkit": 2775
+    "total": 8911,
+    "chromium": 2799,
+    "firefox": 2798,
+    "webkit": 2796
   }
 }
