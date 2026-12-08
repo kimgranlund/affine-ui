@@ -1,5 +1,5 @@
 {
-  "next": 206,
+  "next": 207,
   "green": 89,
   "layers": [
     {
@@ -6221,6 +6221,25 @@
       "checked": "static, block-composer",
       "commit": "368dd3ba",
       "green": "green-89"
+    },
+    {
+      "id": "L-206",
+      "slug": "d122-the-package-ships-the-library-and-i",
+      "title": "D122: the package ships the library and its built pages",
+      "files": [
+        "package.json"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-08T01:03:33Z",
+      "base": "f1b15c08",
+      "started": "2026-12-08T01:03:33Z",
+      "before": [
+        "docs/decisions.md"
+      ],
+      "finished": "2026-12-08T01:04:15Z",
+      "checked": "static",
+      "commit": "376d7513"
     }
   ],
   "greenCounts": {
