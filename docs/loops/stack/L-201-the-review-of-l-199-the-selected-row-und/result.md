@@ -10,5 +10,5 @@ Status: record.
 
 ## Picks, not confirmed
 
-- The selected row has no tint under forced colours while active (it has none inactive either: the browser forces it).
+- The selected row has no tint under forced colours while active (it has none inactive either: the browser forces it). Firefox's paint changed too (found by the review): the flush selected active row loses its tint there as well (rgb(184,218,255) to the forced ground, 12 Firefox cells), so a selected row is told apart by weight 500 alone.
 - Thresholds 4.5:1 for text and 3:1 for the line.

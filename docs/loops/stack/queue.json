@@ -1,5 +1,5 @@
 {
-  "next": 209,
+  "next": 211,
   "green": 89,
   "layers": [
     {
@@ -6294,6 +6294,51 @@
       "after": [],
       "state": "queued",
       "asked": "2026-12-08T01:19:47Z"
+    },
+    {
+      "id": "L-209",
+      "slug": "the-review-of-l-201-to-l-205-round-icon-",
+      "title": "The review of L-201 to L-205: round icon buttons only, unheld composer lines, sentences",
+      "files": [
+        "kit/blocks/composer/composer.css",
+        "kit/blocks/composer/composer.manifest.ts",
+        "kit/test/block-composer.test.js",
+        "kit/test/preupgrade",
+        "scripts/check.mjs",
+        "docs/loops/stack/L-201-the-review-of-l-199-the-selected-row-under",
+        "docs/loops/stack/L-202-d117-the-composer-s-bar-takes-default-siz",
+        "docs/loops/stack/L-203-d118-the-composer-s-contents-sit-1-5m-fro",
+        "docs/loops/stack/L-205-d120-the-composer-s-icon-buttons-are-round"
+      ],
+      "after": [],
+      "state": "dropped",
+      "asked": "2026-12-08T01:26:10Z",
+      "note": "its scope named the result folders wrongly; re-added as L-210"
+    },
+    {
+      "id": "L-210",
+      "slug": "the-review-of-l-201-to-l-205-round-icon-",
+      "title": "The review of L-201 to L-205: round icon buttons only, unheld composer lines, sentences",
+      "files": [
+        "kit/blocks/composer/composer.css",
+        "kit/blocks/composer/composer.manifest.ts",
+        "kit/test/block-composer.test.js",
+        "kit/test/preupgrade",
+        "scripts/check.mjs",
+        "docs/loops/stack/L-201-the-review-of-l-199-the-selected-row-und",
+        "docs/loops/stack/L-202-d117-the-composer-s-bar-takes-default-si",
+        "docs/loops/stack/L-203-d118-the-composer-s-contents-sit-1-5m-fr",
+        "docs/loops/stack/L-205-d120-the-composer-s-icon-buttons-are-rou"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-08T01:26:18Z",
+      "base": "56dfb4bf",
+      "started": "2026-12-08T01:26:18Z",
+      "before": [],
+      "finished": "2026-12-08T01:40:49Z",
+      "checked": "static, block-composer",
+      "commit": "cd6f7129"
     }
   ],
   "greenCounts": {

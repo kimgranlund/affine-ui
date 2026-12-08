@@ -1,9 +1,9 @@
-/* <block-composer>: a chat composer, a box of a growing text area over one row of nested controls. Contract: composer.manifest.ts.
-   The box is a text control's: the flush ground, the edge and the ring (drawn around the whole box while the text has focus), the surface radius, and
+/* <block-composer>: a chat composer, a box of a growing text area over one row of default-size buttons. Contract: composer.manifest.ts.
+   The box is a text control's: the flush ground, the edge and the ring (drawn around the whole box while the text has focus), and
    a padding of 1.5M less the border (D118), so the row's buttons sit 1.5M from the outer edge and their corners are concentric (the box's corner is the
    control radius plus 1.5M). The text area's text is padded M at its start, end and top, so it starts 2.5M in (D121, one step past D112's text edge): further in than the buttons' 1.5M line. The text area is the kit's, with its border, ground, ring and handle taken off: it grows with its
    content and the box with it. The row is a flex line of default-size buttons (md, H tall, D117): the add button at the start, then from the model button the end group,
-   pushed to the end by the model button's auto margin; every icon-only button (add, dictate, send, voice, a page's own: the button's own icon-start and icon-end together, D120) is round: square by their aspect ratio (an icon button is two borders wider than tall) and a half radius. A popup the row holds
+   pushed to the end by the model button's auto margin; every icon-only button (add, dictate, send, voice, a page's own: the button's own icon-start and icon-end together, D120) is round: square by its aspect ratio (a theme's end cell share can make its cell wider than H) and a half radius. A button with a label between two icons has both states and is not icon-only: it keeps its shape. A popup the row holds
    (a menu, the effort panel) is in the top layer, so only what it draws inside is styled here: a description after a menu item's label is quiet,
    and the effort panel is a two-column grid of its name and reset over the slider. */
 
@@ -38,11 +38,13 @@
   block-composer > ui-textarea, block-composer > ui-textarea:focus-within { flex: none; border: 0; border-radius: 0; background: none; box-shadow: none; outline: none; resize: none; }
   block-composer > ui-textarea > [data-part="text"], block-composer > ui-textarea:not(:defined, :has(> [data-part="text"]))::before { padding: var(--_block-composer-text-inset) var(--_block-composer-text-inset) var(--_block-composer-text-end); }
 
-  /* The row: nested controls, the end group pushed to the end by the model button. */
+  /* The row: default-size buttons, the end group pushed to the end by the model button. */
   block-composer > [data-part="bar"] { display: flex; flex: none; align-items: center; gap: var(--_block-composer-bar-gap); }
-  block-composer > [data-part="bar"] > [data-part="model"] { margin-inline-start: auto; flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  block-composer > [data-part="bar"] > [data-part="model"] { margin-inline-start: auto; flex-shrink: 1; overflow: hidden; text-overflow: ellipsis; }
   block-composer > [data-part="bar"] > [data-part="effort"] { color: var(--_block-composer-effort-fg); }
-  block-composer > [data-part="bar"] > ui-button:state(icon-start):state(icon-end) { aspect-ratio: 1; min-width: 0; border-radius: var(--_block-composer-round-radius); }
+  block-composer > [data-part="bar"] > ui-button:state(icon-start):state(icon-end):has(> ui-icon:only-of-type) { aspect-ratio: 1; min-width: 0; border-radius: var(--_block-composer-round-radius); }
+  /* Before the script these buttons draw the control radius and turn round when ui-button is defined (no box moves): :state() cannot match an undefined element, and a stand-in on
+     :has(> ui-icon:only-child) would also round a button with one icon and a label, since no selector sees text (button.css). Paint only, so no preupgrade list holds it (those read boxes). */
 
   /* A menu item's description: after its label on the same line, quiet. */
   block-composer ui-menu-item > span:not([data-part]) { margin-inline-start: var(--_block-composer-description-gap); color: var(--_block-composer-description-fg); }

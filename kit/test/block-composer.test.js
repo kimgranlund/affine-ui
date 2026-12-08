@@ -252,3 +252,79 @@ await test('block-composer: Enter during a composition and a held Enter send not
   await press('Enter');
   eq(f.log.length, 1, 'a real Enter sends');
 });
+
+// L-210 (the review of L-205): the round rule reaches an icon-only button alone.
+await test('block-composer: a button with a label between two icons keeps its width and the control radius in the bar, the model button with a leading icon and a page\'s own, at 10, 14 and 22px (the review of L-205)', async () => {
+  for (const F of [10, 14, 22]) {
+    const w = await mount(`<div class="scope" style="font-size:${F}px;width:${F * 60}px"><form>${composer()}</form></div>`);
+    await settled(); await wait(0);
+    const bc = w.querySelector('#bc'), bar = bc.querySelector('[data-part="bar"]'), model = bc.querySelector('[data-part="model"]');
+    const H = token(w, '--control-height'), CR = token(w, '--control-radius');
+    model.insertAdjacentHTML('afterbegin', ICON('star'));
+    const own = document.createElement('ui-button');
+    own.innerHTML = `${ICON('star')}Compare models${ICON('caret-down')}`;
+    bar.insertBefore(own, bc.querySelector('[data-part="effort"]'));
+    await settled(model, own); await wait(30);
+    for (const [name, b] of [['model', model], ['own', own]]) {
+      eq([b.matches(':state(icon-start)'), b.matches(':state(icon-end)')], [true, true], `${F}: ${name} has both icon states`);
+      const r = b.getBoundingClientRect();
+      eq(r.width > 2 * H, true, `${F}: ${name} is wider than two controls (${r.width}), not squashed to a circle`);
+      near(parseFloat(getComputedStyle(b).borderTopLeftRadius), CR, `${F}: ${name} keeps the control radius`);
+      near(r.height, H, `${F}: ${name} is a control tall`);
+    }
+    w.remove();
+  }
+});
+
+await test('block-composer: an icon-only button stays square and round where a theme\'s end cell share makes its cell wider than H (aspect-ratio and min-width), the send button once there is text', async () => {
+  for (const F of [10, 14, 22]) {
+    const f = await fixture({ size: F });
+    f.w.firstElementChild.style.setProperty('--end-cell-share', '1.5');
+    await click(f.text); await type('hi'); await wait(30);
+    eq(shown(f.send), true, `${F}: the send button is shown with text`);
+    const own = document.createElement('ui-button');
+    own.setAttribute('aria-label', 'Own'); own.innerHTML = ICON('star');
+    f.bc.querySelector('[data-part="bar"]').insertBefore(own, f.effort);
+    await settled(own); await wait(30);
+    for (const [name, b] of [['add', f.add], ['dictate', f.dictate], ['send', f.send], ['own', own]]) {
+      const r = b.getBoundingClientRect();
+      near(r.width, r.height, `${F}: ${name} is square at end cell share 1.5`);
+      eq(getComputedStyle(b).borderTopLeftRadius, '50%', `${F}: ${name} is round`);
+    }
+    f.w.remove();
+  }
+});
+
+await test('block-composer: a long model name is clipped with an ellipsis inside its button, which ends before the next part, at 22 times the text size', async () => {
+  for (const F of [10, 14, 22]) {
+    const w = await mount(`<div class="scope" style="font-size:${F}px;width:${F * 22}px"><form>${composer().replace('>Opus<span>', '>Claude Opus 5.5 with extended thinking<span>')}</form></div>`);
+    await settled(); await wait(0);
+    const model = w.querySelector('[data-part="model"]'), effort = w.querySelector('[data-part="effort"]');
+    const cs = getComputedStyle(model);
+    eq([cs.overflowX, cs.textOverflow], ['hidden', 'ellipsis'], `${F}: the model button clips with an ellipsis`);
+    eq(model.scrollWidth > model.clientWidth + 1, true, `${F}: the name is longer than the button (it is clipped)`);
+    eq(model.getBoundingClientRect().right <= effort.getBoundingClientRect().left + 0.02, true, `${F}: the model button ends before the effort button`);
+    const caret = model.querySelector('ui-icon:last-of-type').getBoundingClientRect();
+    eq(caret.right <= model.getBoundingClientRect().right + 0.02, true, `${F}: its caret is inside it`);
+    w.remove();
+  }
+});
+
+await test('block-composer: before the scripts the text area keeps its inset (the stand-in in composer.css; the icon-only round corner has none, see its comment)', async () => {
+  const hrefs = ['../components/text-field/text-field.css', '../components/textarea/textarea.css', '../components/button/button.css', '../components/icon/icon.css', '../blocks/composer/composer.css'].map((h) => new URL(h, import.meta.url).href);
+  const frame = document.createElement('iframe');
+  frame.style.cssText = 'position:absolute;width:640px;height:300px;border:0';
+  frame.srcdoc = `<!doctype html>${hrefs.map((h) => `<link rel="stylesheet" href="${h}">`).join('')}<body style="font-size:14px"><div class="scope"><block-composer><ui-textarea data-part="input" aria-label="Message" placeholder="Ask anything" rows="1"></ui-textarea><div data-part="bar"><ui-button id="a" aria-label="Add"><ui-icon name="plus"></ui-icon></ui-button><ui-button id="b">Model<ui-icon name="caret-down"></ui-icon></ui-button></div></block-composer></div></body>`;
+  document.body.append(frame);
+  try {
+    await new Promise((resolve) => { frame.onload = resolve; });
+    const d = frame.contentDocument;
+    await Promise.all([...d.querySelectorAll('link')].map((l) => l.sheet ? 0 : new Promise((r) => { l.onload = l.onerror = r; })));
+    await wait(30);
+    const win = frame.contentWindow;
+    d.querySelector('block-composer').style.cssText = '--block-composer-text-inset: 3px; --block-composer-text-end: 5px';
+    const pad = win.getComputedStyle(d.querySelector('ui-textarea'), '::before');
+    eq(d.querySelector('ui-textarea').matches(':defined'), false, 'nothing is defined in the frame');
+    eq([pad.paddingLeft, pad.paddingRight, pad.paddingTop, pad.paddingBottom], ['3px', '3px', '3px', '5px'], 'the stand-in is padded by the composer text inset (start, end, top) and text end (bottom)');
+  } finally { frame.remove(); }
+});

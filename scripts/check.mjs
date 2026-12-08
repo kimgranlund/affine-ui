@@ -5131,7 +5131,7 @@ if (!process.argv.includes('--static')) {
           for (const id of ['card', 'button', 'primary', 'input']) if (!seen.some((x) => x.startsWith(`${id} `))) blind.push(`${material}, ${scheme}: the fixture's ${id} is not caught`);
         }
         check(!bad.length && !blind.length, `${name}: materials: the rim is the border, one stroke: the top and left stroke of a card, a default and a primary button is the lit line, an input's is its edge, and no second line is painted within three border widths inside, under each lit material, light and dark (24 parts, their old look caught)`, [...bad, ...blind].slice(0, 6).join('; '));
-        // Forced colours (Chromium and Firefox force the palette; Playwright's WebKit matches the forced-colors query and forces no colour: there this line holds the rule's order and `currentcolor`, not the forced palette). Read first without them: the border is clear under a gradient in Chromium and two-tone with no gradient in Firefox, so a border that is only
+        // Forced colours (Chromium and Firefox force the palette; not run in WebKit, which prints a note: Playwright's WebKit matches the forced-colors query and forces no colour). Read first without them: the border is clear under a gradient in Chromium and two-tone with no gradient in Firefox, so a border that is only
         // "not clear" proves nothing in Firefox. With them each side of a card, a default, a primary button and an input is the engine's CanvasText, 1px solid, computed and painted, and differs from the ground inside it;
         // the engine sets a gradient's background-image to none, so Chromium paints no rim over or under it. The fixture keeps the parts' own colours (forced-color-adjust: none).
         const forcedShot = async (keep) => {
@@ -5161,7 +5161,7 @@ if (!process.argv.includes('--static')) {
         const forced = await forcedShot(false), kept = forced.on ? await forcedShot(true) : null;
         const blindTo = (r) => ['card', 'button', 'primary', 'input'].filter((id) => !r.out.some((x) => x.startsWith(`${id}: its top border is painted`)) || !r.out.some((x) => x.startsWith(`${id}: its bottom border is 1px`)));
         if (forced.on && name !== 'webkit') check(!own.on && !forced.out.length && !blindTo(own).length && !blindTo(kept).length, `${name}: materials: under forced colours each side of a lit part's border is 1px of the system's text colour, computed and painted, with no gradient (without them, and with forced-color-adjust: none, all four parts are told apart)`, [...forced.out, ...blindTo(own).map((id) => `without forced colours ${id} reads the same`), ...blindTo(kept).map((id) => `with forced-color-adjust: none ${id} reads the same`)].slice(0, 6).join('; '));
-        else console.log(`note  ${name}: forced colours cannot be emulated here, so the lit parts' border under forced colours is not tested`);
+        else console.log(`note  ${name}: forced colours cannot be emulated here (this line is not run in WebKit), so the lit parts' border under forced colours is not tested`);
       } finally { await rp3.close().catch(() => {}); }
       // L-128: a surface that paints a rim has a ground. The list is every kit rule whose background layers a `--_…-rim` over a ground (RIM_RULES, read from the stylesheets); each must have an element on the page, made by
       // its item's examples, its private components' and RIM_MARKUP, and under each lit material, light and dark, its computed background colour must not be clear: a rim layer an engine cannot parse takes the ground with it (Firefox, the
