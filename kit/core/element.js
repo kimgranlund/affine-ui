@@ -28,7 +28,8 @@
  *   changed(name, value, old)   synchronously, whenever a prop changes from its property or its attribute.
  *   disconnected()              after the element left the document and everything below was stopped.
  * Everything started through this.effect(), this.listen(), this.provide() or this.consume() stops by itself
- * on disconnect. Nothing needs to be undone by hand.
+ * on disconnect. Nothing needs to be undone by hand. A cleanup that throws is reported, and teardown goes on: every other
+ * effect stops, the listeners and behaviours go, the render is undone, and disconnected() runs.
  *
  * `await el.settled` resolves, to undefined, once the effects, the observers' deliveries and the holds the element
  * knows of (hold(promise), for a component) are done; see the getter. It never waits for the network.
@@ -302,16 +303,12 @@ export class UIElement extends HTMLElement {
     // A move inside one task (append elsewhere) arrives as disconnect then connect: wait a microtask before tearing down.
     queueMicrotask(() => {
       if (this.isConnected || !this.#scope) return;
-      try {
-        this.#scope.dispose();
-        this.#abort?.abort();
-        this.#unrender?.();
-      } finally {
-        // An effect cleanup that throws still ends the period and clears the holds; its error surfaces as before.
-        this.#scope = this.#abort = this.#unrender = null;
-        this.#holds.clear();
-        this.#wake?.();
-      }
+      // Each step is guarded on its own: one that throws is reported, and the rest still run.
+      const steps = [() => this.#scope?.dispose(), () => this.#abort?.abort(), () => this.#unrender?.()];
+      for (const step of steps) { try { step(); } catch (error) { reportError(error); } }
+      this.#scope = this.#abort = this.#unrender = null;
+      this.#holds.clear();
+      this.#wake?.();
       this.disconnected();
     });
   }
@@ -361,9 +358,10 @@ export class UIElement extends HTMLElement {
     return provide(this, context, value, this.#need('provide').abort.signal);
   }
 
-  /** The nearest provider's value above this element, as a computed; the context's fallback when there is none. @template T @param {import('./context.js').Context<T>} context */
+  /** The nearest provider's value above this element, as a computed owned by this connection; the context's fallback when there is none. @template T @param {import('./context.js').Context<T>} context */
   consume(context) {
-    return consume(this, context, this.#need('consume').abort.signal);
+    const { scope, abort } = this.#need('consume');
+    return scope.run(() => consume(this, context, abort.signal));
   }
 
   /**

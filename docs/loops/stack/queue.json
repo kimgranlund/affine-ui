@@ -6492,7 +6492,7 @@
       ],
       "finished": "2026-12-08T18:25:45Z",
       "checked": "static, button,block-composer,element,jsx,context,dismiss,tooltip,combobox,block-command,block-nav-menu,block-trigger",
-      "commit": "494e6fac"
+      "commit": "bd765796"
     },
     {
       "id": "L-217",
@@ -6505,7 +6505,7 @@
         "kit/test/element.test.js"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-08T18:15:53Z",
       "base": "9d8b46ad",
       "started": "2026-12-08T18:15:58Z",
@@ -6514,7 +6514,10 @@
         "kit/components/button/button.js",
         "kit/test/block-composer.test.js",
         "kit/test/button.test.js"
-      ]
+      ],
+      "finished": "2026-12-08T18:25:45Z",
+      "checked": "static, button,block-composer,element,jsx,context,dismiss,tooltip,combobox,block-command,block-nav-menu,block-trigger",
+      "commit": "8ead0d6b"
     },
     {
       "id": "L-218",

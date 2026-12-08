@@ -48,3 +48,25 @@ test('a scope disposes what it owns, and untracked reads do not subscribe', asyn
   assert.equal(isSignal(a), true);
   assert.equal(isSignal({ value: 1 }), false);
 });
+
+test('a scope disposes every node even when a cleanup throws, and reports each error once', async () => {
+  const a = signal(0);
+  const heard = [];
+  const saved = globalThis.reportError;
+  globalThis.reportError = (e) => heard.push(e);
+  try {
+    let two = 0, three = 0;
+    const s = scope('throws');
+    s.run(() => {
+      effect(() => { a.value; return () => { throw new Error('cleanup'); }; });
+      effect(() => { a.value; two++; });
+      effect(() => { a.value; three++; });
+    });
+    assert.doesNotThrow(() => s.dispose());
+    a.value = 1;
+    await settled();
+    assert.deepEqual([two, three], [1, 1], 'effects 2 and 3 stopped');
+    assert.equal(heard.length, 1);
+    assert.equal(heard[0].message, 'cleanup');
+  } finally { globalThis.reportError = saved; }
+});

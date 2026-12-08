@@ -1,7 +1,8 @@
-import { settled } from '../core/signals.js';
+import { settled, signal } from '../core/signals.js';
+import { createContext } from '../core/context.js';
 import { html, render } from '../core/html.js';
 import { UIElement, define } from '../core/element.js';
-import { stage, eq, test, mount, data } from './harness.js';
+import { stage, eq, test, mount, data, soon } from './harness.js';
 
 await test('UIElement: props are signals with attributes; defaults are not written; enums and numbers parse', async () => {
   const el = await mount('<t-counter count="2" tone="nope" open></t-counter>');
@@ -30,6 +31,55 @@ await test('UIElement: lifecycle order, render on change, and everything stops o
   stage.append(el);
   await settled();
   eq([el.log.at(-2), el.log.at(-1), el.querySelectorAll('span').length], ['connected', 'rendered first', 1], 'reconnect renders once more, once');
+});
+
+await test('UIElement: an effect cleanup that throws still stops everything', async () => {
+  const heard = [];
+  const saved = window.reportError;
+  window.reportError = (e) => heard.push(e);
+  try {
+    const log = [];
+    const s = signal(0);
+    class TThrow extends UIElement {
+      connected() {
+        this.effect(() => { s.value; return () => { throw new Error('cleanup'); }; });
+        this.effect(() => { log.push('two ' + s.value); });
+        this.listen(this, 'click', () => log.push('click'));
+        this.use(() => () => log.push('behaviour cleanup'));
+      }
+      disconnected() { log.push('disconnected'); }
+    }
+    define('t-throw', TThrow);
+    const el = await mount('<t-throw></t-throw>');
+    el.remove();
+    await Promise.resolve(); await settled(); await soon();
+    eq(log.includes('disconnected'), true, 'disconnected() ran');
+    eq(log.includes('behaviour cleanup'), true, 'the behaviour was cleaned up');
+    log.length = 0;
+    el.click();
+    s.value = 1;
+    await soon();
+    eq(log, [], 'no click, and the second effect does not run again');
+    eq(heard.map((e) => e.message), ['cleanup'], 'the error was reported once');
+  } finally { window.reportError = saved; }
+});
+
+await test('UIElement: consume() called after connect stops on disconnect', async () => {
+  const Ctx = createContext('k1', 0);
+  const s = signal(1);
+  class TProv extends UIElement { connected() { this.provide(Ctx, s); } }
+  let seen;
+  class TCons extends UIElement { connected() { this.listen(this, 'click', () => { seen = this.consume(Ctx); seen.value; }); } }
+  define('t-prov', TProv); define('t-cons', TCons);
+  const prov = await mount('<t-prov><t-cons></t-cons></t-prov>');
+  const cons = prov.firstElementChild;
+  await soon();
+  const before = s._n.o.size;
+  cons.click();
+  eq([seen.value, s._n.o.size], [1, before + 1], 'the consumed computed reads the provider\'s signal');
+  prov.remove();
+  await Promise.resolve(); await settled(); await soon();
+  eq(s._n.o.size, before, 'it stopped when the consumer was removed');
 });
 
 await test('UIElement: a property set before the element is defined is kept', async () => {
