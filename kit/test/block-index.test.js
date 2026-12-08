@@ -12,6 +12,9 @@ import '../components/popover/popover.define.js';
 import { openDialog } from '../core/dialog.js';
 import { eq, test, mount, drive, press, wait, until, pageSheets, stage } from './harness.js';
 import { settled } from '../core/signals.js';
+import { signal } from '../core/signals.js';
+import { UIElement, define } from '../core/element.js';
+import { provideLocale } from '../core/locale.js';
 
 for (const href of ['../components/popover/popover.css', '../patterns/index/index.css', '../patterns/preview/preview.css', '../patterns/dialog/dialog.css', '../patterns/sheet/sheet.css', '../blocks/index/index.css']) {
   const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL(href, import.meta.url).href });
@@ -713,4 +716,45 @@ await test('block-index: groups: a row in the second and in the last group opens
   f.head('three').querySelector('a').focus();
   await frames();
   eq(open(f), CLOSED, 'focus on a heading opens nothing (and closes the other)');
+});
+
+// A locale provider for the tests: its table is a signal a test writes.
+class IndexLocale extends UIElement {
+  /** @type {import('../core/signals.js').Signal<any>} */
+  table = signal({});
+  #stop = new AbortController();
+  connected() { provideLocale(this, this.table, this.#stop.signal); }
+  disconnected() { this.#stop.abort(); }
+}
+define('bi-locale', IndexLocale);
+
+const said = async (want) => { await until(() => document.querySelector('[data-kit-live="polite"]')?.textContent === want, 2000).catch(() => {}); return document.querySelector('[data-kit-live="polite"]')?.textContent ?? ''; };
+await test('block-index: the search says its count and its reset as phrases: English with no provider, a table\'s text, a plural count, live (L-233)', async () => {
+  const none = await mount(`<div lang="fr" style="font-size:14px">${block(ROWS())}</div>`);
+  none.querySelector('[data-part="search"]').focus();
+  await drive([{ type: 'se' }]);
+  await settled();
+  eq(await said('1 shown'), '1 shown', 'no provider: today\'s text, whatever the lang');
+  await drive([{ press: 'Backspace' }, { press: 'Backspace' }]);
+  await settled();
+  eq(await said('All shown'), 'All shown', 'no provider: the reset');
+  const root = await mount(`<bi-locale><div lang="fr" style="font-size:14px">${block(ROWS())}</div></bi-locale>`);
+  root.table.value = { phrases: { fr: { shownCount: { one: '{count} visible', other: '{count} visibles' }, allShown: 'Tout est visible' } } };
+  await wait(30);
+  root.querySelector('[data-part="search"]').focus();
+  await drive([{ type: 'se' }]);
+  await settled();
+  eq(await said('1 visible'), '1 visible', 'a fr table: the plural one');
+  await drive([{ press: 'Backspace' }, { press: 'Backspace' }, { type: 's' }]);
+  await settled();
+  eq([root.querySelector('block-index').count, root.querySelector('[data-part="search"]').value], [3, 's'], 'three rows hold "s"');
+  eq(await said('3 visibles'), '3 visibles', 'the plural other (select, switch and slider hold an s)');
+  await drive([{ press: 'Backspace' }]);
+  await settled();
+  eq(await said('Tout est visible'), 'Tout est visible', 'the reset in the table\'s words');
+  root.table.value = { phrases: { fr: { shownCount: '{count} lignes', allShown: 'Toutes' } } };
+  await wait(30);
+  await drive([{ type: 'se' }]);
+  await settled();
+  eq(await said('1 lignes'), '1 lignes', 'a live change of the table');
 });

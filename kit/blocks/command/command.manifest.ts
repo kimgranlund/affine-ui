@@ -64,7 +64,10 @@ export default defineBlock({
     { name: "empty", means: "The dialog is open and no command is shown: the empty part is drawn in the list's place.", reach: "typing, or a filter, that leaves no command shown" },
   ],
   provides: [],
-  consumes: [],
+  consumes: ["LocaleContext"],
+  phrases: [
+    { key: "noResults", default: "No results" },
+  ],
   tokens: ["--border", "--control-height", "--control-radius", "--line-label", "--line-title", "--margin", "--page-margin", "--row-gap", "--shell-measure", "--slot", "--surface-radius", "--text-label", "--text-title"],
   colors: ["--color-hover", "--color-line", "--color-muted"],
   properties: [
@@ -145,6 +148,7 @@ export default defineBlock({
   ],
   counterExamples: [],
   notes: [
+    "The empty line the block makes says the phrase noResults: English, or the page's table for the nearest lang (provideLocale or ui-locale), rewritten when the table changes; an empty part the author wrote, or text put in the one the block made, is kept.",
     "The palette is the combobox, embedded: the filter is its (an option is shown when its label or its value contains the text anywhere, ignoring case), its keys and its rule that an option the author hid, or one inside a hidden element, is never active. The block sets its `embedded` property, so the list is no popup and no layer of its own: it is drawn flush in the dialog, under the field (and the filters) down to the footer, and a pointer moving over a command makes it active. The block adds the dialog, the trigger, the shortcut, `command`, the Escape rule, the filters, the close button, the empty line, the set height and the group headings.",
     "The field is a bare line across the top, H + 2M tall: the combobox with no border, ground, chevron or focus ring, its text at the title size, its leading icon and its text where a command's icon and text sit, and a rule in the line role under it. Focus in the field is shown by the caret and the open palette, as in both references (the user, 2026-11-27: \"don't use focus rect on input field focus\").",
     "Everything sits one margin in from the dialog's sides: the field's icon and text, the rows, the headings, the filters and the footer's hints (the user, L-103: \"too much padding/inset now\", which took the slot of 2026-11-27 down to a margin). A command's row is H + M tall, its ends the option's own cells (D85, D86): its text starts half a control height in, or at H after an icon cell, and the field's icon and text are given the same cells; a heading is one margin under the group above and one margin over its first command. The active command is filled with the hover ground (neutral 4, `--color-hover`), as both references draw it, with the control radius; its end part is muted, a listed pair on that ground (picked, not confirmed). The dialog's corner is the surface radius (`--block-command-radius`).",

@@ -6,7 +6,7 @@
  *   const how = await toast('Draft saved', { action: 'Undo' });       // 'action' | 'dismiss' | 'timeout'
  *   await toast('Upload failed', { tone: 'critical', timeout: 8000 });
  *
- * toast(content, { action?, timeout?, tone?, dismiss = 'Dismiss' } = {}) → Promise<'action' | 'dismiss' | 'timeout'>
+ * toast(content, { action?, timeout?, tone?, dismiss } = {}) → Promise<'action' | 'dismiss' | 'timeout'>
  *   - Rejects with a TypeError for a timeout that is not a number of 0 or more, a tone other than 'critical', 'warning', 'success' or
  *     'information' (left out, the toast is neutral), or an action or dismiss
  *     label that is not a non-empty string; with an Error when the document holds no section.toasts.
@@ -37,6 +37,10 @@
  *     document per region while it holds a toast, and one MutationObserver while the region is in a dialog; no frame.
  */
 import { announce } from './live.js';
+import { phraseAt } from './locale.js';
+
+/** The toast's words (locale.js): the page's table for the nearest lang, else this English. */
+const PHRASES = { dismiss: 'Dismiss' };
 
 /** @typedef {'action' | 'dismiss' | 'timeout'} Outcome */
 /** @typedef {'critical' | 'warning' | 'success' | 'information'} Tone */
@@ -136,11 +140,11 @@ const checkLabel = (label, what) => { if (typeof label !== 'string' || !label.tr
  * @param {{ action?: string, timeout?: number, tone?: Tone, dismiss?: string }} [options]
  * @returns {Promise<Outcome>}
  */
-export async function toast(content, { action, timeout, tone, dismiss = 'Dismiss' } = {}) {
+export async function toast(content, { action, timeout, tone, dismiss } = {}) {
   if (timeout !== undefined && !(typeof timeout === 'number' && timeout >= 0 && Number.isFinite(timeout))) throw new TypeError('toast: timeout must be a number of milliseconds, 0 or more');
   if (tone !== undefined && !TONES.includes(/** @type {Tone} */ (tone))) throw new TypeError(`toast: tone must be one of ${TONES.map((t) => `'${t}'`).join(', ')} or left out, not ${String(tone)}`);
   if (action !== undefined) checkLabel(action, 'action');
-  checkLabel(dismiss, 'dismiss');
+  if (dismiss !== undefined) checkLabel(dismiss, 'dismiss');
   const doc = document;
   let region = /** @type {HTMLElement | null} */ (doc.querySelector('section.toasts'));
   const known = regions.get(doc);
@@ -160,7 +164,8 @@ export async function toast(content, { action, timeout, tone, dismiss = 'Dismiss
   /** @param {string} part @param {string} label */
   const button = (part, label) => { const b = doc.createElement('button'); b.type = 'button'; b.tabIndex = 0; b.dataset.part = part; b.textContent = label; item.append(b); return b; };
   const act = action !== undefined ? button('action', action) : null;
-  const shut = button('dismiss', dismiss);
+  // The dismiss label: the option, else the page's phrase for the nearest lang at the section (a one-time read), else "Dismiss".
+  const shut = button('dismiss', dismiss ?? phraseAt(region, 'dismiss', undefined, PHRASES));
   region.append(item);
   place(region);
   announce(body.textContent ?? '', { politeness: tone === 'critical' ? 'assertive' : 'polite' });

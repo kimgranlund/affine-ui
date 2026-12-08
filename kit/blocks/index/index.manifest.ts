@@ -40,7 +40,11 @@ export default defineBlock({
   events: [],
   states: ["previewing", "filtered", "staged"],
   provides: [],
-  consumes: [],
+  consumes: ["LocaleContext"],
+  phrases: [
+    { key: "shownCount", default: "{count} shown", params: ["count"] },
+    { key: "allShown", default: "All shown" },
+  ],
   tokens: ["--row-gap", "--shell-sidebar-width", "--margin", "--control-height", "--relief-lifted-ground", "--relief-lifted-shadow", "--relief-lifted-filter"],
   colors: ["--color-over-1", "--color-mid", "--color-tint", "--color-over-2"],
   properties: [
@@ -86,6 +90,7 @@ export default defineBlock({
     { title: "a row focused, with no search", markup: `<block-index>${TABLE}<div data-part="stage"><div class="preview" data-part="preview" popover="manual"></div></div></block-index>`, state: "focus-visible" },
   ],
   notes: [
+    "What the search says aloud after a query, \"{count} shown\", and when it is emptied, \"All shown\", are the phrases shownCount and allShown: English, or the page's table for the nearest lang (provideLocale or ui-locale), followed live.",
     "Groups: a table may hold several tbody, each starting with a heading row (a tr with one th[scope=rowgroup]). The heading is not a data row: the search does not match its text, `count` does not count it, the arrows skip it, it has no preview. The block hides it with hidden while none of its tbody's rows is shown and shows it again when one is, so a group with no match leaves nothing behind; a heading the author hid stays hidden. A link in a heading is the author's: with no tabindex it is a Tab stop of its own, before its group's rows, so Tab reaches each group's heading and the rows' one stop in between (the site's Home); with tabindex=\"-1\" it is a pointer's only and the table is one Tab stop. The arrows move over data rows only either way.",
     "Rows are one roving Tab stop (core/roving.js, focus mode): the item is each row's first a[href], so Enter, and Enter with a modifier, are the link's own. A row with hidden on it or above it, or display: none itself, is never an item, never focused and never matched. A closed dialog around the block does not count: the tab stop is written before showModal(), so Tab and Shift+Tab reach the first row when it opens. Focus on a row reveals the whole row by the least amount.",
     "The search filters on each input, case-insensitive with white space collapsed, over the row's text without the preview button's. A row that does not match gets hidden, which the block also removes; a row the author hid stays hidden and is not counted. `count` reads the rows shown; `filtered` is on while the query is not empty; the count is announced politely. A row that is filtered out while its preview is open closes it.",

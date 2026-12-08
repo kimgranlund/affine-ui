@@ -96,6 +96,8 @@ const textOf = (row) => {
 };
 
 export class BlockIndex extends UIElement {
+  /** The announcement after a search (locale.js): the page's table for the nearest lang, else this English. */
+  static phrases = { shownCount: '{count} shown', allShown: 'All shown' };
   static props = { delay: { type: Number, default: 150 } };
   static parts = {
     stage: { tag: 'div', at: 'end' },
@@ -310,7 +312,7 @@ export class BlockIndex extends UIElement {
     }
     this.state('filtered', !!q);
     if (this.#row && !shown(this.#row)) this.#close(null);
-    if (say) announce(q ? `${this.count} shown` : 'All shown');
+    if (say) announce(q ? this.phrase('shownCount', { count: this.count }) : this.phrase('allShown'));
   }
 
   /** The caption a row shows on the stage: a div[data-part=caption] holding a p per cell other than its link's that has text, each a copy of that cell's

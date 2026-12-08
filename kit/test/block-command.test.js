@@ -4,6 +4,9 @@
 import '../blocks/command/command.define.js';
 import { stage, eq, test, mount, drive, press, wait, mid, textOf, listOf, pageSheets, until, ringOf, ringCuts } from './harness.js';
 import { settled } from '../core/signals.js';
+import { signal } from '../core/signals.js';
+import { UIElement, define } from '../core/element.js';
+import { provideLocale } from '../core/locale.js';
 import { dismissable } from '../core/dismiss.js';
 
 for (const href of ['../components/combobox/combobox.css', '../components/option/option.css', '../components/button/button.css', '../components/toggle-group/toggle-group.css', '../components/icon/icon.css', '../patterns/dialog/dialog.css', '../patterns/drawer/drawer.css', '../patterns/kbd/kbd.css', '../blocks/command/command.css']) {
@@ -995,4 +998,43 @@ await test('ui-option: it never moves what the author wrote: bare text beside an
   eq([bare.childNodes[0].nodeType, bare.querySelector('[data-part="label"]'), bare.label, bare.value], [3, null, 'Bare text', 'bare'], 'bare text is not wrapped, and is the label');
   eq([part.label, part.value, part.children.length], ['Part text', 'part', 2], 'a label part is the label, and nothing is added');
   f.bc.close();
+});
+
+// A locale provider for the tests: its table is a signal a test writes.
+class CommandLocale extends UIElement {
+  /** @type {import('../core/signals.js').Signal<any>} */
+  table = signal({});
+  #stop = new AbortController();
+  connected() { provideLocale(this, this.table, this.#stop.signal); }
+  disconnected() { this.#stop.abort(); }
+}
+define('bc-locale', CommandLocale);
+
+await test('block-command: the empty line it makes says the phrase noResults: English with no provider, a table\'s text, live; text written in it is kept (L-233)', async () => {
+  const emptyOf = (f) => f.dlg.querySelector('[data-part="empty"]');
+  const none = await fixture({ extra: '' });
+  await open(none);
+  await type(none, 'zzz');
+  eq(emptyOf(none).textContent, 'No results', 'no provider: today\'s text');
+  none.bc.close();
+  const f = await fixture({});
+  const root = f.w.closest('bc-locale');
+  eq(root, null, 'a plain fixture has no provider');
+  const w = await mount(`<bc-locale><div lang="fr" style="font-size:14px">${block()}</div></bc-locale>`);
+  const g = { w, bc: w.querySelector('#bc'), dlg: w.querySelector('dialog'), cb: w.querySelector('ui-combobox'), trg: w.querySelector('#trg') };
+  g.text = textOf(g.cb);
+  g.list = listOf(g.cb);
+  w.table.value = { phrases: { fr: { noResults: 'Aucun résultat' } } };
+  await wait(30);
+  await open(g);
+  await type(g, 'zzz');
+  eq(emptyOf(g).textContent, 'Aucun résultat', 'a fr table');
+  w.table.value = { phrases: { fr: { noResults: 'Rien' } } };
+  await wait(30);
+  eq(emptyOf(g).textContent, 'Rien', 'a live change of the table rewrites the block\'s own line');
+  emptyOf(g).textContent = 'Nothing here';
+  w.table.value = { phrases: { fr: { noResults: 'Zéro' } } };
+  await wait(30);
+  eq(emptyOf(g).textContent, 'Nothing here', 'text put in the line is kept');
+  g.bc.close();
 });

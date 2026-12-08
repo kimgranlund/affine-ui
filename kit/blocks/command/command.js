@@ -91,6 +91,8 @@ const isShortcut = (event, shortcut) => {
 
 export class BlockCommand extends UIElement {
   static props = { shortcut: String };
+  /** The empty line's words (locale.js): the page's table for the nearest lang, else this English. */
+  static phrases = { noResults: 'No results' };
   static parts = { empty: { tag: 'p', at: /** @type {const} */ ('end'), in: 'dialog' } };
 
   /** The dialog was seen open: a dialog the author wrote open shows its list once. */
@@ -230,6 +232,16 @@ export class BlockCommand extends UIElement {
     if (opener?.isConnected && !dialog?.contains(opener) && (!now || now === doc.body || !!dialog?.contains(now) || now.contains(opener))) opener.focus();
   }
 
+  /** @type {string | null} The last text the block wrote in the empty part it made. */
+  #said = null;
+  /** The line the block made says the phrase, over its own last write only: text an author or agent put there is kept. @param {Element | null | undefined} empty */
+  #sayEmpty(empty) {
+    if (!empty?.hasAttribute('data-created')) return;
+    const text = this.phrase('noResults');
+    if (empty.textContent && empty.textContent !== this.#said) return;
+    if (empty.textContent !== text) empty.textContent = text;
+    this.#said = text;
+  }
   /** The combobox is embedded; the filter holds; groups with no command shown are marked empty (CSS hides them); the block is empty while open
    *  with no command shown, with an empty part to say so; the trigger announces a dialog. */
   #sync() {
@@ -253,7 +265,7 @@ export class BlockCommand extends UIElement {
     const none = !!dialog?.open && !!list && ![...list.querySelectorAll('ui-option')].some((o) => !o.closest('[hidden]'));
     if (dialog?.open) {
       const empty = this.ensurePart('empty');
-      if (empty?.hasAttribute('data-created') && !empty.textContent) empty.textContent = 'No results';
+      this.#sayEmpty(empty);
     }
     this.state('empty', none);
     this.state('open', this.opened);
@@ -365,6 +377,7 @@ export class BlockCommand extends UIElement {
     // The browser closed it (Escape's close request, a form method=dialog): the close event does not bubble.
     this.listen(this, 'close', () => { if (this.#dialog?.open) return; const combobox = /** @type {any} */ (this.#combobox); if (combobox && 'open' in combobox) combobox.open = false; this.#finish(); }, { capture: true });
 
+    this.effect(() => { this.phrase('noResults'); this.#sayEmpty(this.#dialog?.querySelector(':scope > [data-part="empty"]')); });
     this.#sync();
     this.use(() => {
       const observer = new MutationObserver(() => this.#sync());

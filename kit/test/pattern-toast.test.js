@@ -1,6 +1,9 @@
 // Tests of the toast pattern (kit/patterns/toast, kit/core/toast.js) in the overlays family (docs/loops/parity/plan.md, F1).
 // It loads its own CSS. Every expected length is a probe of its token. Input is trusted (drive).
 import { toast } from '../core/toast.js';
+import { UIElement, define } from '../core/element.js';
+import { provideLocale } from '../core/locale.js';
+import { signal } from '../core/signals.js';
 import { stage, eq, test, mount, drive, mid, press, until, wait, task } from './harness.js';
 
 await new Promise((resolve, reject) => {
@@ -279,4 +282,34 @@ await test('pattern-toast: Tab reaches a toast where the section is written: wri
   eq(seen, ['action', 'dismiss', 'after'], 'before, the toast\'s two buttons, then after');
   part(toasts()[0], 'dismiss').click();
   eq(await one, 'dismiss', 'dismissed');
+});
+
+// A locale provider for the tests: its table is a signal a test writes.
+class ToastLocale extends UIElement {
+  /** @type {import('../core/signals.js').Signal<any>} */
+  table = signal({});
+  #stop = new AbortController();
+  connected() { provideLocale(this, this.table, this.#stop.signal); }
+  disconnected() { this.#stop.abort(); }
+}
+define('toast-locale', ToastLocale);
+
+await test('pattern-toast: the dismiss label is the option, else the phrase dismiss: English with no provider, a table\'s text for the section\'s language, read once (L-233)', async () => {
+  await mount(page(14));
+  const one = toast('Saved');
+  eq(part(toasts()[0], 'dismiss').textContent, 'Dismiss', 'no provider: today\'s label');
+  part(toasts()[0], 'dismiss').click();
+  await one;
+  const root = await mount(`<toast-locale><div lang="fr">${page(14)}</div></toast-locale>`);
+  root.table.value = { phrases: { fr: { dismiss: 'Fermer' } } };
+  await wait(30);
+  const a = toast('Enregistré'), b = toast('Autre', { dismiss: 'Non' });
+  eq(toasts().map((t) => part(t, 'dismiss').textContent), ['Fermer', 'Non'], 'a fr table; an explicit dismiss option wins');
+  root.table.value = { phrases: { fr: { dismiss: 'Clore' } } };
+  await wait(30);
+  eq(part(toasts()[0], 'dismiss').textContent, 'Fermer', 'a toast showing keeps its label');
+  const c = toast('Encore');
+  eq(part(toasts()[2], 'dismiss').textContent, 'Clore', 'the next toast reads the new table');
+  for (const t of toasts()) part(t, 'dismiss').click();
+  await Promise.all([a, b, c]);
 });
