@@ -7,7 +7,8 @@
  * Geometry (button.css, D85, D86): H tall; an end that holds an icon is a cell square at its own height (H at md, one slot at sm, L-114), an empty end half the height, the label one line of inline content between.
  * CSS cannot see a text node, so the element marks which edge an icon holds: :state(icon-start) when the first child in its
  * row (text that is not white space, or an element in flow) is a ui-icon, :state(icon-end) when the last is (the submit part
- * aside). That end is a cell. It marks again when its children change, and a frame after it or a child element
+ * aside). That end is a cell. :state(icon-only) is set when the row is exactly one ui-icon (a second icon that is hidden or out of
+ * flow does not count, as no selector can see it). It marks again when its children change, and a frame after it or a child element
  * changes size: a style that hides a child does, and one that takes it out of flow as a visually hidden box. A child placed out of
  * flow at its own size, in a button whose width is set, changes no size, so it is not seen until the next change.
  * size="sm" is a nested control: one slot tall, to sit inside an input.
@@ -85,15 +86,20 @@ export class UIButton extends UIFormElement {
         if (n.nodeType !== Node.ELEMENT_NODE || n === this.#submit) return false;
         const s = getComputedStyle(/** @type {Element} */ (n));
         if (s.display === 'none') return false;
-        // The end icon the stylesheet pins to its cell while :state(icon-end) is absolute but still in the row (L-094).
-        const pinned = this.matches(':state(icon-end)') && n === [...this.children].filter((c) => c.localName === 'ui-icon').at(-1);
-        return (s.position !== 'absolute' && s.position !== 'fixed') || pinned;
+        // The end icon the stylesheet pins to its cell while :state(icon-end) is absolute but still in the row (L-094). A page's own
+        // absolute box (a visually hidden icon, 1px, or off the button) is not that: the pinned one is the button's inner height and inside it.
+        if (s.position !== 'absolute' && s.position !== 'fixed') return true;
+        if (s.position !== 'absolute' || !this.matches(':state(icon-end)') || n !== [...this.children].filter((c) => c.localName === 'ui-icon').at(-1)) return false;
+        const r = n.getBoundingClientRect(), b = this.getBoundingClientRect();
+        return r.width > 1 && Math.abs(r.height - this.clientHeight) <= 1 && r.left >= b.left - 1 && r.right <= b.right + 1;
       };
       const mark = () => {
         const nodes = [...this.childNodes].filter(inRow);
         const icon = (/** @type {Node | undefined} */ n) => n?.nodeType === Node.ELEMENT_NODE && /** @type {Element} */ (n).localName === 'ui-icon';
         this.state('icon-start', icon(nodes[0]));
         this.state('icon-end', icon(nodes[nodes.length - 1]));
+        // The row is one icon and nothing else (a second icon hidden or out of flow does not count): the icon alone, a square (L-213).
+        this.state('icon-only', nodes.length === 1 && icon(nodes[0]));
       };
       // Marked in the next frame, not in the observer's callback: the mark changes the ends, which would resize the box inside the callback (a ResizeObserver loop error).
       const later = () => requestAnimationFrame(() => { if (this.isConnected) mark(); });

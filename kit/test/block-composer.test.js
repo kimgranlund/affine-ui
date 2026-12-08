@@ -295,37 +295,88 @@ await test('block-composer: an icon-only button stays square and round where a t
   }
 });
 
-await test('block-composer: a button with one drawn icon is round whatever hidden icons it holds, and a label between two drawn icons keeps the control radius', async () => {
+// L-213: the round rule reads the button's own :state(icon-only), the class's reading of its row: one drawn icon and nothing else. A second icon a page hides by any rule is out of the row.
+const VH = 'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)';
+const HIDERS = {
+  'the hidden attribute': { hide: (i) => i.setAttribute('hidden', ''), show: (i) => i.removeAttribute('hidden') },
+  'a style display: none': { hide: (i) => { i.style.display = 'none'; }, show: (i) => { i.style.display = ''; } },
+  'a class': { hide: (i) => i.classList.add('gone'), show: (i) => i.classList.remove('gone') },
+  'an ancestor rule on aria-pressed': { hide: (i, b) => b.setAttribute('aria-pressed', i.classList.contains('on') ? 'false' : 'true'), show: (i, b) => b.removeAttribute('aria-pressed') },
+  'position: absolute, visually hidden': { hide: (i) => { i.style.cssText = VH; }, show: (i) => { i.style.cssText = ''; } },
+  'position: fixed': { hide: (i) => { i.style.position = 'fixed'; }, show: (i) => { i.style.position = ''; } },
+};
+const frames = (n) => new Promise((r) => { const step = (k) => (k ? requestAnimationFrame(() => step(k - 1)) : r()); step(n); });
+await test('block-composer: a bar button with one drawn icon is round and square however a second icon is hidden, in either order, at load and after a live change; a label beside or between icons keeps the control radius', async () => {
   for (const F of [10, 14, 22]) {
     const f = await fixture({ size: F });
     const bar = f.bc.querySelector('[data-part="bar"]');
-    const mk = (html, label) => { const b = document.createElement('ui-button'); if (label) b.setAttribute('aria-label', 'X'); b.innerHTML = html; bar.insertBefore(b, f.effort); return b; };
-    const cases = [
-      ['first icon drawn, second hidden', mk(`${ICON('microphone')}<ui-icon name="microphone-slash" hidden></ui-icon>`, true), true],
-      ['first icon hidden, second drawn', mk(`<ui-icon name="microphone" hidden></ui-icon>${ICON('microphone-slash')}`, true), true],
-      ['a label between two drawn icons, beside a hidden third', mk(`${ICON('plus')}Label${ICON('caret-down')}<ui-icon name="star" hidden></ui-icon>`, false), false],
-    ];
-    await wait(60);
+    const style = document.createElement('style'); style.textContent = '.gone{display:none} ui-button[aria-pressed="false"] > .on, ui-button[aria-pressed="true"] > .off { display: none }'; f.w.append(style);
+    const rows = [];
+    for (const name of Object.keys(HIDERS)) for (const order of ['second', 'first']) {
+      const b = document.createElement('ui-button'); b.setAttribute('aria-label', 'X');
+      b.innerHTML = '<ui-icon class="on" name="microphone"></ui-icon><ui-icon class="off" name="microphone-slash"></ui-icon>';
+      bar.insertBefore(b, f.effort); rows.push({ name, order, b });
+    }
+    const labelled = {
+      'a label between two drawn icons': `${ICON('plus')}Label${ICON('caret-down')}`,
+      'a label with one drawn icon and one hidden': `${ICON('plus')}Label<ui-icon name="star" hidden></ui-icon>`,
+      'an icon and a label': `${ICON('plus')}Label`,
+      'an icon and a key': `${ICON('plus')}<kbd class="kbd">K</kbd>`,
+      'an icon and a badge': `${ICON('plus')}<span class="badge">3</span>`,
+      'text only': 'Label',
+    };
+    const lab = Object.entries(labelled).map(([name, html]) => { const b = document.createElement('ui-button'); b.setAttribute('aria-label', 'X'); b.innerHTML = html; bar.insertBefore(b, f.effort); return { name, b }; });
+    await settle(); await frames(3); await wait(120);
+    const target = (r) => [...r.b.children].filter((c) => c.localName === 'ui-icon')[r.order === 'second' ? 1 : 0];
+    const round = (r, what) => {
+      const cs = getComputedStyle(r.b), bb = r.b.getBoundingClientRect();
+      eq([r.b.matches(':state(icon-only)'), cs.borderTopLeftRadius], [true, '50%'], `${F}: ${r.name}, the ${r.order} icon hidden, ${what}: icon-only and round`);
+      near(bb.width, bb.height, `${F}: ${r.name}, ${r.order}, ${what}: square`);
+    };
+    const notRound = (r, what) => { const cs = getComputedStyle(r.b); eq([r.b.matches(':state(icon-only)'), cs.borderTopLeftRadius !== '50%'], [false, true], `${F}: ${r.name}, ${r.order}, ${what}: two drawn icons keep the control radius`); };
+    for (const r of rows) notRound(r, 'both drawn');
+    for (const r of rows) HIDERS[r.name].hide(target(r), r.b);
+    await frames(3); await wait(120);
+    for (const r of rows) round(r, 'hidden live');
+    for (const r of rows) HIDERS[r.name].show(target(r), r.b);
+    await frames(3); await wait(120);
+    for (const r of rows) notRound(r, 'shown again');
+    for (const r of rows) HIDERS[r.name].hide(target(r), r.b);
+    await frames(3); await wait(120);
+    for (const r of rows) round(r, 'hidden again');
+    // At load: buttons whose second or first icon is hidden from their first paint.
+    const fresh = [];
+    for (const r of rows) {
+      const b = document.createElement('ui-button'); b.setAttribute('aria-label', 'X');
+      const own = { 'the hidden attribute': ' hidden', 'a style display: none': ' style="display:none"', 'a class': ' class="gone"', 'position: absolute, visually hidden': ` style="${VH}"`, 'position: fixed': ' style="position:fixed"' }[r.name] ?? '';
+      const second = r.order === 'second';
+      if (r.name === 'an ancestor rule on aria-pressed') b.setAttribute('aria-pressed', second ? 'true' : 'false');
+      b.innerHTML = [0, 1].map((k) => { const mine = k === (second ? 1 : 0); return `<ui-icon class="${k ? 'off' : 'on'}${mine && r.name === 'a class' ? ' gone' : ''}" name="${k ? 'microphone-slash' : 'microphone'}"${mine ? own.replace(' class="gone"', '') : ''}></ui-icon>`; }).join('');
+      bar.insertBefore(b, f.effort); fresh.push({ ...r, b });
+    }
+    await settle(); await frames(3); await wait(120);
+    for (const r of fresh) round(r, 'hidden at load');
     const control = getComputedStyle(f.model).borderTopLeftRadius;
-    for (const [name, b, round] of cases) {
-      await settled(b); await wait(30);
+    for (const { name, b } of lab) {
       const cs = getComputedStyle(b), r = b.getBoundingClientRect();
-      if (round) { eq(cs.borderTopLeftRadius, '50%', `${F}: ${name} is round`); near(r.width, r.height, `${F}: ${name} is square`); }
-      else eq(cs.borderTopLeftRadius !== '50%' && r.width > r.height, true, `${F}: ${name} keeps its shape (${cs.borderTopLeftRadius}, ${r.width} x ${r.height}; the model button's is ${control})`);
+      eq([b.matches(':state(icon-only)'), cs.borderTopLeftRadius !== '50%' && r.width > r.height], [false, true], `${F}: ${name} keeps its shape (${cs.borderTopLeftRadius}, ${r.width} x ${r.height}; the model button's is ${control})`);
     }
     f.w.remove();
   }
 });
 
-await test('block-composer: a long model name is clipped with an ellipsis inside its button, which ends before the next part, at 22 times the text size', async () => {
+await test('block-composer: a long model name is clipped with an ellipsis inside its button, whose content box ends before its caret, which ends before the next part, at 22 times the text size', async () => {
   for (const F of [10, 14, 22]) {
     const w = await mount(`<div class="scope" style="font-size:${F}px;width:${F * 22}px"><form>${composer().replace('>Opus<span>', '>Claude Opus 5.5 with extended thinking<span>')}</form></div>`);
     await settled(); await wait(0);
     const model = w.querySelector('[data-part="model"]'), effort = w.querySelector('[data-part="effort"]');
     const cs = getComputedStyle(model);
     eq([cs.overflowX, cs.textOverflow], ['hidden', 'ellipsis'], `${F}: the model button clips with an ellipsis`);
-    // text-overflow draws its ellipsis only on a block container: in a flex or grid button the label is an anonymous item that is clipped by the button's edge, painted under the caret, with no ellipsis, and every other read here stays true.
-    eq(/flex|grid/.test(cs.display), false, `${F}: the model button is a block container (display ${cs.display}), so its ellipsis is drawn and its label never runs under the caret`);
+    // text-overflow draws its ellipsis only on a block container: in a flex, grid, table or -webkit-box button the label is an anonymous item that is clipped by the button's edge, painted under the caret, with no ellipsis. The content box the label is drawn in must end before the caret.
+    eq(['block', 'flow-root'].includes(cs.display), true, `${F}: the model button is a block container (display ${cs.display}), so its ellipsis is drawn and its label never runs under the caret`);
+    const mb = model.getBoundingClientRect(), caretBox = model.querySelector('ui-icon:last-of-type').getBoundingClientRect();
+        const contentEnd = mb.right - parseFloat(cs.borderRightWidth) - parseFloat(cs.paddingRight);
+    eq(contentEnd <= caretBox.left + 0.02, true, `${F}: the content box the label is drawn in ends before the caret (${contentEnd} against ${caretBox.left})`);
     eq(model.scrollWidth > model.clientWidth + 1, true, `${F}: the name is longer than the button (it is clipped)`);
     eq(model.getBoundingClientRect().right <= effort.getBoundingClientRect().left + 0.02, true, `${F}: the model button ends before the effort button`);
     const caret = model.querySelector('ui-icon:last-of-type').getBoundingClientRect();

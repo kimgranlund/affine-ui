@@ -102,8 +102,8 @@
      H / 2 before one), as a row's does, and the free space goes to the far side. A text-only label, and one icon alone, stay centred. */
   ui-button:not([size="sm"]):is(:state(icon-start):not(:state(icon-end)), :state(icon-end):not(:state(icon-start))),
   ui-button:not(:defined, [size="sm"]):is(:has(> ui-icon:first-child:not(:only-child)), :has(> ui-icon:last-child:not(:only-child))):not(:has(> ui-icon:first-child ~ ui-icon:last-child)) { text-align: start; }
-  ui-button:not([size="sm"]):state(icon-start):state(icon-end):has(> ui-icon:only-of-type) { padding-inline-end: 0; text-indent: 0; }
-  ui-button:not([size="sm"]):state(icon-start):state(icon-end) > ui-icon:only-of-type { float: none; position: static; height: calc(var(--_button-height) - 2 * var(--_button-border-width)); width: var(--_button-cell-width); padding-inline: 0; }
+  ui-button:not([size="sm"]):state(icon-start):state(icon-end):state(icon-only) { padding-inline-end: 0; text-indent: 0; }
+  ui-button:not([size="sm"]):state(icon-start):state(icon-end):state(icon-only) > ui-icon { float: none; position: static; height: calc(var(--_button-height) - 2 * var(--_button-border-width)); width: var(--_button-cell-width); padding-inline: 0; }
   ui-button[variant="primary"] { background: var(--_button-primary-rim,) var(--_button-primary-bg); border-color: var(--_button-primary-border-color); color: var(--_button-primary-fg); box-shadow: var(--_button-primary-shadow); }
   ui-button[variant="primary"]:where([size="sm"]) { background: var(--_button-sm-primary-rim,) var(--_button-primary-bg); }
   ui-button[variant="quiet"] { background: var(--_button-quiet-bg); border-color: var(--_button-quiet-border-color); box-shadow: none; backdrop-filter: none; }
@@ -138,8 +138,8 @@
   ui-button[size="sm"]:state(icon-end) > ui-icon:last-of-type, ui-button[size="sm"]:not(:defined) > ui-icon:last-child:not(:only-child) { position: absolute; inset-block: 0; inset-inline-end: 0; width: var(--_button-sm-cell-width); height: auto; }
   ui-button[size="sm"]:is(:state(icon-start):not(:state(icon-end)), :state(icon-end):not(:state(icon-start))),
   ui-button[size="sm"]:not(:defined):is(:has(> ui-icon:first-child:not(:only-child)), :has(> ui-icon:last-child:not(:only-child))):not(:has(> ui-icon:first-child ~ ui-icon:last-child)) { text-align: start; }
-  ui-button[size="sm"]:state(icon-start):state(icon-end):has(> ui-icon:only-of-type) { padding-inline-end: 0; text-indent: 0; }
-  ui-button[size="sm"]:state(icon-start):state(icon-end) > ui-icon:only-of-type { float: none; position: static; height: calc(var(--_button-sm-height) - 2 * var(--_button-border-width)); width: var(--_button-sm-cell-width); padding-inline: 0; }
+  ui-button[size="sm"]:state(icon-start):state(icon-end):state(icon-only) { padding-inline-end: 0; text-indent: 0; }
+  ui-button[size="sm"]:state(icon-start):state(icon-end):state(icon-only) > ui-icon { float: none; position: static; height: calc(var(--_button-sm-height) - 2 * var(--_button-border-width)); width: var(--_button-sm-cell-width); padding-inline: 0; }
   ui-button[size="sm"] > ui-icon > svg { width: var(--_button-sm-icon-glyph-size); height: var(--_button-sm-icon-glyph-size); }
   /* Before the script: which end an icon holds, a selector tells from the elements alone: an icon beside another element is at the end it is written at (the rules above).
      An icon that is the one element stands in its cell and is centred with the text around it, a half of the empty end on each side, since no selector sees on which side

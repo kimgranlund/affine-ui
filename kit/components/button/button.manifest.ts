@@ -47,6 +47,7 @@ export default defineComponent({
     { name: "disabled", means: "Takes no activation and fires no click; it is dimmed, and draws no hover or press ground.", reach: "the disabled attribute, or a disabled fieldset above" },
     { name: "icon-start", means: "The first child in its row (text that is not white space, a non-breaking space counting as text, or an element neither hidden nor placed out of flow) is a ui-icon: that end is a cell, square at its own height (H at md, one slot at sm), holding the first ui-icon.", reach: "a ui-icon written before the label, or alone" },
     { name: "icon-end", means: "The last child in its row, the submit part aside, is a ui-icon: that end is a cell, square at its own height (H at md, one slot at sm), holding the last ui-icon. With icon-start and one ui-icon, that icon is one square, H less two borders, centred.", reach: "a ui-icon written after the label, or alone" },
+    { name: "icon-only", means: "The row is exactly one ui-icon and nothing else: a second ui-icon that is hidden (an attribute, a style, a class, an ancestor's rule) or out of flow does not count, and no selector can see that, so the class says it. That icon is one square, H less two borders (one slot less two at sm), centred, with no end padding. A block that rounds an icon-only button reads this state.", reach: "one ui-icon alone, or beside a second one a rule hides" },
   ],
   provides: [],
   consumes: [],

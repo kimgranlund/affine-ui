@@ -6,7 +6,7 @@
 //                                   headless, props, examples and reach lines of a and b, and the parser-form line (a component id, a block's, shell's or private component's tag, or pattern-<id>);
 //                                   `pages` adds the demo pages and the jig. Its last line says it was partial; it is never the gate.
 import { readFile, readdir, mkdtemp, realpath } from 'node:fs/promises';
-import { rmSync, existsSync, chmodSync } from 'node:fs';
+import { rmSync, existsSync, chmodSync, symlinkSync, lstatSync } from 'node:fs';
 import { tmpdir, cpus } from 'node:os';
 import { spawn, spawnSync } from 'node:child_process';
 import { join, posix, dirname } from 'node:path';
@@ -2051,11 +2051,21 @@ section('packages');
   const sources = await packageSources();
   // The prune (L-212): a file with no extension left in a built package (a Makefile, a NOTES) goes at the next build, and the build leaves the planned files.
   {
-    const dir = at(PACKAGES_DIR, 'affine-ui'), stray = ['Makefile', 'NOTES', 'components/button/scratch'];
+    const dir = at(PACKAGES_DIR, 'affine-ui'), stray = ['Makefile', 'NOTES', 'components/button/scratch', '.npmrc', 'components/button/.hidden'];
     for (const f of stray) { await mkdir(dirname(join(dir, f)), { recursive: true }); await writeFile(join(dir, f), 'x'); }
-    await buildPackages();
-    const left = stray.filter((f) => existsSync(join(dir, f)));
-    check(!left.length && existsSync(join(dir, 'package.json')), 'packages: a build removes a file with no extension left in a package (a Makefile, a NOTES, one inside a folder: a fixture) and keeps the planned files', `left behind: ${left.join(', ')}: the prune in buildPackages (scripts/lib.mjs) reads names with an extension only`);
+    // A link to a folder outside the package (an `npm install ../affine-ui` leaves one) is removed and its target kept: the prune never follows it (L-213). A stray folder or link beside the two packages goes too.
+    const victim = await mkdtemp(join(tmpdir(), 'affine-prunevictim-')), beside = at(PACKAGES_DIR, 'stray-beside');
+    await writeFile(join(victim, 'keep.txt'), 'keep'); await writeFile(join(victim, 'package.json'), '{}');
+    symlinkSync(victim, join(dir, 'node_modules'), 'dir'); symlinkSync(victim, join(dir, 'components', 'linked'), 'dir'); symlinkSync(join(victim, 'keep.txt'), join(dir, 'link-to-file'));
+    await mkdir(beside, { recursive: true }); await writeFile(join(beside, 'x.txt'), 'x'); symlinkSync(victim, at(PACKAGES_DIR, 'link-beside'), 'dir');
+    let kept = false;
+    try {
+      await buildPackages();
+      kept = existsSync(join(victim, 'keep.txt')) && existsSync(join(victim, 'package.json'));
+    } finally { rmSync(victim, { recursive: true, force: true }); }
+    const left = [...stray, 'node_modules', 'components/linked', 'link-to-file'].filter((f) => lstatSync(join(dir, f), { throwIfNoEntry: false }));
+    const besideLeft = ['stray-beside', 'link-beside'].filter((f) => lstatSync(at(PACKAGES_DIR, f), { throwIfNoEntry: false }));
+    check(!left.length && !besideLeft.length && kept && existsSync(join(dir, 'package.json')), 'packages: a build removes a file with no extension or a dotfile left in a package (one inside a folder too), a link to a folder or a file (and keeps what it pointed at), and a folder or link beside the two packages, and keeps the planned files (fixtures)', `left behind: ${[...left, ...besideLeft].join(', ')}${kept ? '' : '; the link\'s target lost its files'}: the prune in buildPackages (scripts/lib.mjs) must remove a link and never follow it`);
   }
   // The git line: dist/ is ignored, and a fixture without it is not.
   {
@@ -2091,12 +2101,15 @@ section('packages');
     check(!bad.length, 'packages: the file-set, exports, sideEffects, resolution and package.json rules each catch a break on a fixture, and refuse nothing sound', bad.join('; '));
   }
   // What each package must hold, derived from the sources and not from `packagePlan` (L-211): a file the plan drops is then missing, where a set taken from the plan itself agrees with it.
+  // kit/core files no shipped file imports but the package exports on purpose (`./core/*`), each with its reason; nothing else in that folder ships unimported.
+  const CORE_PUBLIC = { 'agent.js': 'the agent bridge (createAgent, D31): a page imports it as affine-ui/core/agent.js to expose its controls to an agent; no kit file does', 'lens.js': 'startLens, Liquid Glass\'s refraction (L-097): a page that picks the material starts it itself (the demo and the site do); no kit file does', 'jsx.js': 'the JSX runtime (h, For, mount): a page imports it as affine-ui/core/jsx.js; no kit file does (docs/STATE.md, known gaps)' };
   const expected = { 'affine-ui': new Set(), 'affine-ui-catalog': new Set() };
   {
     const runtime = expected['affine-ui'], catalogSet = expected['affine-ui-catalog'];
     const dropRoot = (p) => (p.startsWith('kit/') ? p.slice(4) : p.startsWith('tokens/') ? p.slice(7) : p);
     for (const item of (await index()).items) for (const p of [...item.load.css, item.load.define, item.load.script]) if (p) runtime.add(dropRoot(p));
-    for (const f of await readdir(at('kit/core'))) if (f.endsWith('.js')) runtime.add(`core/${f}`);
+    // kit/core is not taken whole (L-213): a file there ships because a shipped file imports it (the closure below) or because CORE_PUBLIC names it with its reason, so a scratch file dropped in the folder is refused.
+    for (const f of Object.keys(CORE_PUBLIC)) runtime.add(`core/${f}`);
     for (const c of await components()) for (const f of [`${c.id}.js`, `${c.id}.define.js`, `${c.id}.css`]) if (existsSync(at('kit/components', c.id, f))) runtime.add(`components/${c.id}/${f}`);
     for (const f of ['reset.css', 'fonts.css', 'tokens.geometry.css', 'tokens.color.css', 'tokens.color.srgb.css', 'tokens.motion.css', 'tokens.palettes.css', ...THEMES.map((t) => `tokens.theme-${t.id}.css`)]) runtime.add(f);
     for (const parent of ['kit/components', 'kit/patterns', 'kit/blocks', 'kit/shells', 'tokens']) for (const id of await manifestFolders(parent)) catalogSet.add(`${parent}/${id}/${id}.manifest.ts`);
@@ -2105,6 +2118,19 @@ section('packages');
   }
   // Files a package holds that no source line above names, each with its reason (package.json and README.md are the templates under packages/).
   const ALLOWED_EXTRA = { 'affine-ui': [['package.json', 'the package template, packages/affine-ui/'], ['README.md', 'the package template, packages/affine-ui/']], 'affine-ui-catalog': [['package.json', 'the package template, packages/affine-ui-catalog/'], ['README.md', 'the package template, packages/affine-ui-catalog/']] };
+  // What the expected scripts import, transitively: a class file, a base or a shared helper is named by the file that needs it, never by a glob. The runtime's expected set takes it in, so each such file must exist too.
+  const closureOf = {};
+  const sourceFor = (name, p) => (p === 'catalog.json' || p === 'catalog.md' ? `kit/${p}` : p === 'bin/validate.mjs' ? 'scripts/validate.mjs' : name === 'affine-ui-catalog' ? p : /^(reset|fonts)\.css$|^tokens\./.test(p) ? `tokens/${p}` : `kit/${p}`);
+  for (const name of PACKAGES) {
+    const named = new Set(expected[name]);
+    const queue = [...named].filter((f) => /\.(js|ts)$/.test(f) && f !== 'bin/validate.mjs');
+    while (queue.length) {
+      const f = queue.pop(), text = await readFile(at(sourceFor(name, f)), 'utf8').catch(() => '');
+      for (const m of text.matchAll(/(?:from|import)\s*['"](\.{1,2}\/[^'"]+\.(?:js|ts))['"]/g)) { const t = posix.normalize(posix.join(posix.dirname(f), m[1])); if (!named.has(t)) { named.add(t); queue.push(t); } }
+    }
+    closureOf[name] = named;
+  }
+  for (const f of closureOf['affine-ui']) expected['affine-ui'].add(f);
   const built = {};
   for (const name of PACKAGES) {
     const dir = at(PACKAGES_DIR, name);
@@ -2120,22 +2146,15 @@ section('packages');
     const sourceOf = (p) => (p === 'catalog.json' || p === 'catalog.md' ? `kit/${p}` : p === 'bin/validate.mjs' ? 'scripts/validate.mjs' : name === 'affine-ui-catalog' ? p : /^(reset|fonts)\.css$|^tokens\./.test(p) ? `tokens/${p}` : `kit/${p}`);
     const unsourced = [...expected[name]].filter((p) => !existsSync(at(sourceOf(p))));
     check(expected[name].size > (name === 'affine-ui' ? 200 : 100) && !lacks.length && !unsourced.length, `${name}: it holds each of the ${expected[name].size} files the sources name (${name === 'affine-ui' ? "every load path of the index, kit/core, each component's class, define file and stylesheet, the token files, each theme" : 'every registry and manifest, choices, a2ui, the two manifest type files, each theme file, the catalog and the validator'}), which the plan did not choose`, lacks.length ? `missing ${lacks.slice(0, 6).join(', ')}${lacks.length > 6 ? ` and ${lacks.length - 6} more` : ''}: a path was dropped from packagePlan (scripts/lib.mjs)` : `the expectation names ${unsourced.slice(0, 4).join(', ') || 'too few files'}, which no source holds`);
-    // The ceiling (L-212): the sources' set above is a floor; every file the package holds is also named by it or by this short list, each with its reason, so a scratch file, an unregistered theme file or a stray manifest cannot ship.
+    // The ceiling (L-212): the sources' set above is a floor; every file the package holds is also named by it or by this short list, each with its reason, so a scratch file, an unregistered theme file, a stray manifest or an unimported file in kit/core (named only by an import of a shipped file or by CORE_PUBLIC) cannot ship.
     {
       const allowed = ALLOWED_EXTRA[name];
-      const base = [...disk], strays = name === 'affine-ui' ? ['components/button/scratch-notes.js', 'tokens.theme-retired.css'] : ['kit/draft.manifest.ts'];
-      // What the expected scripts import, transitively: a class file, a base or a shared helper is named by the file that needs it, never by a glob.
-      const named = new Set(expected[name]);
-      {
-        const queue = [...named].filter((f) => /\.(js|ts)$/.test(f) && f !== 'bin/validate.mjs');
-        while (queue.length) {
-          const f = queue.pop(), text = await readFile(at(sourceOf(f)), 'utf8').catch(() => '');
-          for (const m of text.matchAll(/(?:from|import)\s*['"](\.{1,2}\/[^'"]+\.(?:js|ts))['"]/g)) { const t = posix.normalize(posix.join(posix.dirname(f), m[1])); if (!named.has(t)) { named.add(t); queue.push(t); } }
-        }
-      }
+      const base = [...disk], strays = name === 'affine-ui' ? ['components/button/scratch-notes.js', 'tokens.theme-retired.css', 'core/scratch.js'] : ['kit/draft.manifest.ts'];
+      const named = closureOf[name];
+      const noReason = packageCeilingProblems([], new Set(), [['x/', ''], ['y', '  ']]).length === 2 && !packageCeilingProblems([], new Set(), [['x/', 'because']]).length;
       const ceiling = packageCeilingProblems(disk, named, allowed);
       const missed = strays.filter((s) => !packageCeilingProblems([...base, s], named, allowed).some((p) => p.startsWith(`${s}:`)));
-      check(!ceiling.length && !missed.length && allowed.every(([a]) => disk.some((p) => (a.endsWith('/') ? p.startsWith(a) : p === a))), `${name}: every one of its ${disk.length} files is named by the sources or by one of ${allowed.length} allowances with a reason (${allowed.map(([a]) => a).join(', ')}), and a stray ${strays.join(' or ')} is refused (fixtures)`, `${ceiling.slice(0, 8).join('; ')}${missed.length ? `; the fixture ${missed.join(', ')} was not refused` : ''}`);
+      check(!ceiling.length && !missed.length && noReason && allowed.every(([a]) => disk.some((p) => (a.endsWith('/') ? p.startsWith(a) : p === a))), `${name}: every one of its ${disk.length} files is named by the sources or by one of ${allowed.length} allowances with a reason (${allowed.map(([a]) => a).join(', ')}), and a stray ${strays.join(' or ')} or an allowance with no reason is refused (fixtures)`, `${ceiling.slice(0, 8).join('; ')}${missed.length ? `; the fixture ${missed.join(', ')} was not refused` : ''}${noReason ? '' : '; an allowance with no reason was not refused'}`);
     }
     check(!packageManifestProblems(built[name].pkg, name, version).length && !packageExportProblems(built[name].pkg, disk).length, `${name}: its package.json has its name, the repo's version ${version}, a licence and module type, and every exports, sideEffects, files and bin entry names a file it holds`, [...packageManifestProblems(built[name].pkg, name, version), ...packageExportProblems(built[name].pkg, disk)].join('; '));
   }
@@ -2193,8 +2212,16 @@ section('packages');
       return out;
     };
     const tags = Object.fromEntries(await Promise.all(defineFiles.map(async (f) => [f, await tagOf(f)])));
-    const silent = (texts) => defineFiles.filter((f) => !tags[f] || !(/customElements/.test(texts[f]) && texts[f].includes(`"${tags[f]}"`) || texts[f].includes(`'${tags[f]}'`)));
-    const real = await bundled(null), narrowed = await bundled((pk) => { pk.sideEffects = pk.sideEffects.map((g) => (/define/.test(g) ? './components/**/*.define.js' : g)); }), noGlob = await bundled((pk) => { pk.sideEffects = pk.sideEffects.filter((g) => !/define/.test(g)); });
+    // A tag is registered in a bundle when it calls customElements and names the tag, in either quote (the `&&` binds first: the old line let a bare mention of the tag count).
+    const registers = (text, tag) => /customElements/.test(text) && (text.includes(`"${tag}"`) || text.includes(`'${tag}'`));
+    const silent = (texts) => defineFiles.filter((f) => !tags[f] || !registers(texts[f], tags[f]));
+    check(registers('customElements.define("ui-x", X)', 'ui-x') && registers("customElements.define('ui-x', X)", 'ui-x') && !registers('const tag = "ui-x"', 'ui-x') && !registers("const tag = 'ui-x'", 'ui-x') && !registers('customElements.define("ui-y", Y)', 'ui-x'), 'affine-ui: a bundle registers a tag only when it calls customElements and names that tag (a bare mention of the tag, or another tag registered, does not count: fixtures)', 'the registers rule of the sideEffects line is wrong: `&&` and `||` need their parentheses');
+    // The two patches fixtures make to package.json's sideEffects; a package whose sideEffects is not a list (true, missing) is a FAIL line below, not a TypeError that ends the check.
+    const effects = (pk) => (Array.isArray(pk.sideEffects) ? pk.sideEffects : []);
+    const narrow = (pk) => { pk.sideEffects = effects(pk).map((g) => (/define/.test(g) ? './components/**/*.define.js' : g)); }, drop = (pk) => { pk.sideEffects = effects(pk).filter((g) => !/define/.test(g)); };
+    const notAList = [true, undefined, 'x', {}].map((v) => { const pk = { sideEffects: v }; try { narrow(pk); drop(pk); return Array.isArray(pk.sideEffects); } catch { return false; } });
+    const real = await bundled(null), narrowed = await bundled(narrow), noGlob = await bundled(drop);
+    check(notAList.every(Boolean) && Array.isArray(runtime.pkg.sideEffects), 'affine-ui: the sideEffects patches of the next line take a package.json whose sideEffects is not a list (true, missing, a string, an object) without throwing, and the built one is a list (fixtures)', `the built package.json has sideEffects ${JSON.stringify(runtime.pkg.sideEffects)}, which is not a list${notAList.every(Boolean) ? '' : '; a patch threw on a non-list'}`);
     const kinds = new Set(defineFiles.map((f) => f.split('/')[0]));
     check(defineFiles.length > 50 && ['components', 'blocks', 'shells'].every((k) => kinds.has(k)) && !silent(real).length && silent(narrowed).length > 0 && silent(noGlob).length === defineFiles.length, `affine-ui: a bundler that resolves each of the ${defineFiles.length} define files (${[...kinds].join(', ')}) through the built package.json keeps the import and registers its tag, and one whose sideEffects lacks the define glob, or is narrowed to ./components/, bundles some or all of them to nothing (fixtures)`, `${silent(real).length ? `no tag registered by ${silent(real).slice(0, 4).join(', ')}: sideEffects in packages/affine-ui/package.json lacks ./**/*.define.js` : `the fixtures left the tags registered (${silent(narrowed).length} lost with the glob narrowed, ${silent(noGlob).length} with it gone), so the line cannot fail`}`);
   }
@@ -2226,6 +2253,22 @@ section('packages');
         const repoFresh = spawnSync(process.execPath, [at('scripts/validate.mjs'), '--fragment', '--fresh', '-'], { cwd: root, input: '<ui-button>Save</ui-button>', encoding: 'utf8' });
         const said = (r, text) => r.status === 2 && r.stdout.includes(text);
         check(said(fresh, 'affine-ui-validate has no --fresh: it reads catalog.json beside bin/') && said(none, 'cannot read the catalog: catalog.json is missing beside bin/. Reinstall affine-ui-catalog.') && !/lib\.mjs/.test(none.stdout) && said(junk, 'cannot read the catalog: catalog.json is not valid JSON') && repoFresh.status === 0 && /the manifests\)/.test(repoFresh.stdout), 'affine-ui-catalog: the installed bin says "no --fresh" for --fresh, "catalog.json is missing beside bin/" for a missing catalog (no lib.mjs path) and "is not valid JSON" for a broken one, each with exit 2, and the repo validator still reads the manifests for --fresh', `fresh ${fresh.status} ${fresh.stdout.slice(0, 120)}; missing ${none.status} ${none.stdout.slice(0, 160)}; broken ${junk.status} ${junk.stdout.slice(0, 120)}; repo --fresh ${repoFresh.status}`);
+      } finally { rmSync(alone, { recursive: true, force: true }); }
+    }
+    // A catalog the bin cannot read, or that is not one (L-213): its own message, exit 2, never a stack or the repo's "Run npm run build".
+    {
+      const alone = await mkdtemp(join(tmpdir(), 'affine-bincat-'));
+      try {
+        await mkdir(join(alone, 'bin')); await cp(join(cat.dir, 'bin/validate.mjs'), join(alone, 'bin/validate.mjs'));
+        const run = () => runNode(['bin/validate.mjs', '--fragment', '-'], '<ui-button>Save</ui-button>', alone), file = join(alone, 'catalog.json');
+        const got = [];
+        await mkdir(file); got.push(['a folder', run(), 'catalog.json beside bin/ cannot be read (EISDIR). Reinstall affine-ui-catalog.']); rmSync(file, { recursive: true });
+        await writeFile(file, '{}'); chmodSync(file, 0o000);
+        if (process.getuid?.() !== 0) got.push(['an unreadable file', run(), 'catalog.json beside bin/ cannot be read (EACCES). Reinstall affine-ui-catalog.']);
+        chmodSync(file, 0o644);
+        for (const body of ['null', '{}', '[]', '{"components":3}']) { await writeFile(file, body); got.push([`a catalog holding ${body}`, run(), 'catalog.json is not a catalog. Reinstall affine-ui-catalog.']); }
+        const bad = got.filter(([, r, text]) => !(r.status === 2 && r.stdout.includes(`cannot read the catalog: ${text}`) && !/npm run build|--fresh|at |Error/.test(r.stdout))).map(([what, r]) => `${what}: exit ${r.status} ${r.stdout.slice(0, 120)}`);
+        check(!bad.length, `affine-ui-catalog: the installed bin says "cannot be read (<code>)" for a catalog.json that is a folder or unreadable and "is not a catalog" for one holding null, {}, [] or no components list, each with exit 2 and no stack or build hint (${got.length} fixtures)`, bad.join('; '));
       } finally { rmSync(alone, { recursive: true, force: true }); }
     }
     // the bin runs as an executable (npm links a bin by its shebang and sets its mode), not only as `node bin/validate.mjs` (L-211)

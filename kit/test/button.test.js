@@ -377,3 +377,80 @@ await test('ui-button: a filled button has no visible border under Flat and with
     }
   }
 });
+
+// L-213: :state(icon-only) is the class's own reading of its row (no selector sees a hidden icon, as button.js does). A second icon a page hides by any rule is out of the row,
+// so the one drawn icon is a square, centred, whichever of the two is hidden and however it is hidden, when the page loads and after a live change.
+const VH = 'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)';
+const HIDERS = {
+  'the hidden attribute': { hide: (i) => i.setAttribute('hidden', ''), show: (i) => i.removeAttribute('hidden') },
+  'a style display: none': { hide: (i) => { i.style.display = 'none'; }, show: (i) => { i.style.display = ''; } },
+  'a class': { hide: (i) => i.classList.add('gone'), show: (i) => i.classList.remove('gone') },
+  'an ancestor rule on aria-pressed': { hide: (i, b) => b.setAttribute('aria-pressed', i.classList.contains('on') ? 'false' : 'true'), show: (i, b) => b.removeAttribute('aria-pressed') },
+  'position: absolute, visually hidden': { hide: (i) => { i.style.cssText = VH; }, show: (i) => { i.style.cssText = ''; } },
+  'position: fixed': { hide: (i) => { i.style.position = 'fixed'; }, show: (i) => { i.style.position = ''; } },
+};
+const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
+await test('ui-button: a button whose row holds one drawn icon is icon-only, a square and centred, however a second icon is hidden, in either order, at load and after a live change, at 10, 14 and 22px', async () => {
+  for (const F of [10, 14, 22]) {
+    const rows = [];
+    let html = `<style>.gone{display:none} ui-button[aria-pressed="false"] > .on, ui-button[aria-pressed="true"] > .off { display: none }</style><ui-button id="ref" aria-label="ref"><ui-icon name="star"></ui-icon></ui-button>`;
+    for (const [name] of Object.entries(HIDERS)) for (const order of ['second', 'first']) {
+      const id = `c${rows.length}`; rows.push({ id, name, order });
+      html += `<ui-button id="${id}" aria-label="x"><ui-icon class="on" name="microphone"></ui-icon><ui-icon class="off" name="microphone-slash"></ui-icon></ui-button>`;
+    }
+    let w = await mount(`<div class="scope" style="font-size:${F}px;display:flex;flex-wrap:wrap;gap:4px;align-items:flex-start">${html}</div>`);
+    await settled(); await frames(3); await pause(120);
+    const ref = w.querySelector('#ref').getBoundingClientRect();
+    const read = (r) => { const b = w.querySelector('#' + r.id), bb = b.getBoundingClientRect(), icons = [...b.querySelectorAll('ui-icon')]; return { b, bb, icons }; };
+    const hidden = (r) => { const { icons, b } = read(r); const target = icons[r.order === 'second' ? 1 : 0]; return [target, b]; };
+    const square = (r, what) => {
+      const { b, bb } = read(r), cs = getComputedStyle(b);
+      const shown = [...b.querySelectorAll('ui-icon')].filter((i) => { const s = getComputedStyle(i); return s.display !== 'none' && s.position !== 'absolute' && s.position !== 'fixed'; });
+      eq([b.matches(':state(icon-only)'), shown.length], [true, 1], `${F}: ${r.name}, the ${r.order} icon hidden, ${what}: the row is one icon`);
+      near(bb.width, ref.width, `${F}: ${r.name}, ${r.order}, ${what}: as wide as a button with one icon`);
+      near(bb.height, ref.height, `${F}: ${r.name}, ${r.order}, ${what}: as tall`);
+      const ib = shown[0].getBoundingClientRect();
+      near(ib.left + ib.width / 2, bb.left + bb.width / 2, `${F}: ${r.name}, ${r.order}, ${what}: the icon is centred`);
+      eq(cs.paddingRight, '0px', `${F}: ${r.name}, ${r.order}, ${what}: no end padding`);
+    };
+    const wide = (r, what) => {
+      const { b, bb } = read(r);
+      eq([b.matches(':state(icon-only)'), bb.width > bb.height + 1], [false, true], `${F}: ${r.name}, ${r.order}, ${what}: two drawn icons are wider than tall and not icon-only`);
+    };
+    for (const r of rows) wide(r, 'both drawn');
+    for (const r of rows) { const [i, b] = hidden(r); HIDERS[r.name].hide(i, b); }
+    await frames(3); await pause(120);
+    for (const r of rows) square(r, 'hidden live');
+    for (const r of rows) { const [i, b] = hidden(r); HIDERS[r.name].show(i, b); }
+    await frames(3); await pause(120);
+    for (const r of rows) wide(r, 'shown again');
+    for (const r of rows) { const [i, b] = hidden(r); HIDERS[r.name].hide(i, b); }
+    await frames(3); await pause(120);
+    for (const r of rows) square(r, 'hidden again');
+    // At load: a fresh mount whose second icon is hidden from the first paint.
+    const atLoad = (r) => {
+      const second = r.order === 'second', own = { 'the hidden attribute': ' hidden', 'a style display: none': ' style="display:none"', 'a class': ' class="gone"', 'position: absolute, visually hidden': ` style="${VH}"`, 'position: fixed': ' style="position:fixed"' }[r.name] ?? '';
+      const pressed = r.name === 'an ancestor rule on aria-pressed' ? ` aria-pressed="${second ? 'true' : 'false'}"` : '';
+      const icon = (k) => `<ui-icon class="${k ? 'off' : 'on'}${own.includes('class="gone"') && k === (second ? 1 : 0) ? ' gone' : ''}" name="${k ? 'microphone-slash' : 'microphone'}"${k === (second ? 1 : 0) ? own.replace(' class="gone"', '') : ''}></ui-icon>`;
+      return `<ui-button id="${r.id}" aria-label="x"${pressed}>${icon(0)}${icon(1)}</ui-button>`;
+    };
+    w = await mount(`<div class="scope" style="font-size:${F}px;display:flex;flex-wrap:wrap;gap:4px;align-items:flex-start"><style>.gone{display:none} ui-button[aria-pressed="false"] > .on, ui-button[aria-pressed="true"] > .off { display: none }</style><ui-button id="ref" aria-label="ref"><ui-icon name="star"></ui-icon></ui-button>${rows.map(atLoad).join('')}</div>`);
+    await settled(); await frames(3); await pause(120);
+    for (const r of rows) square(r, 'hidden at load');
+    w.remove();
+  }
+});
+
+await test('ui-button: a label, a key or a badge in the row keeps the button\'s shape: not icon-only, wider than tall, at 10, 14 and 22px', async () => {
+  for (const F of [10, 14, 22]) {
+    const A = '<ui-icon name="star"></ui-icon>', B = '<ui-icon name="caret-down" size="sm"></ui-icon>', G = '<ui-icon name="plus" hidden></ui-icon>';
+    const shapes = { 'a label between two drawn icons': `${A}Label${B}`, 'a label with one drawn icon and one hidden': `${A}Label${G}`, 'a hidden icon, a label and a drawn icon': `${G}Label${B}`, 'an icon and a label': `${A}Label`, 'an icon and a key': `${A}<kbd class="kbd">K</kbd>`, 'an icon and a badge': `${A}<span class="badge">3</span>`, 'text only': 'Label' };
+    const w = await mount(`<div class="scope" style="font-size:${F}px;display:flex;flex-wrap:wrap;gap:4px;align-items:flex-start">${Object.values(shapes).map((h) => `<ui-button aria-label="x">${h}</ui-button>`).join('')}</div>`);
+    await settled(); await frames(3); await pause(120);
+    [...w.querySelectorAll('ui-button')].forEach((b, k) => {
+      const bb = b.getBoundingClientRect();
+      eq([b.matches(':state(icon-only)'), bb.width > bb.height + 1], [false, true], `${F}: ${Object.keys(shapes)[k]} is not icon-only and is wider than tall (${bb.width} x ${bb.height})`);
+    });
+    w.remove();
+  }
+});

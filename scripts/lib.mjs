@@ -1171,17 +1171,24 @@ export async function buildPackages() {
   const failed = Object.entries(built).filter(([, r]) => r.error);
   if (failed.length) throw new Error(`${failed[0][0]} does not build: ${failed[0][1].error.message}`);
   const out = {};
+  // Whatever sits beside the two packages in dist/packages/ goes (a link is removed, never followed).
+  for (const e of await readdir(at(PACKAGES_DIR), { withFileTypes: true }).catch(() => [])) if (!PACKAGES.includes(e.name)) await rm(at(PACKAGES_DIR, e.name), { recursive: true, force: true });
   for (const name of PACKAGES) {
     const dir = at(PACKAGES_DIR, name), want = new Set(rows.filter(([p]) => p.startsWith(`${PACKAGES_DIR}/${name}/`)).map(([p]) => p.slice(`${PACKAGES_DIR}/${name}/`.length)));
-    // every file the plan does not name goes, whatever its name (a Makefile or a NOTES has no extension)
-    for (const e of await readdir(dir, { recursive: true, withFileTypes: true }).catch(() => [])) {
-      if (!e.isFile()) continue;
-      const p = relative(dir, join(e.parentPath, e.name)).split('\\').join('/');
-      if (!want.has(p)) await rm(join(dir, p), { force: true });
-    }
-    // an emptied folder goes too, deepest first
-    const dirs = (await readdir(dir, { recursive: true, withFileTypes: true }).catch(() => [])).filter((e) => e.isDirectory()).map((e) => join(e.parentPath, e.name)).sort((x, y) => y.length - x.length);
-    for (const d of dirs) if (!(await readdir(d)).length) await rm(d, { recursive: true, force: true });
+    // Every file the plan does not name goes, whatever its name (a Makefile, a dotfile): one level at a time with lstat semantics, so a symbolic link
+    // (to a file or a folder, even a link out of the package) is removed itself and its target is never read or deleted; a folder the walk empties goes too.
+    const prune = async (d) => {
+      let empty = true;
+      for (const e of await readdir(d, { withFileTypes: true }).catch(() => [])) {
+        const full = join(d, e.name), p = relative(dir, full).split('\\').join('/');
+        if (e.isSymbolicLink()) await rm(full, { force: true });
+        else if (e.isDirectory()) { if (await prune(full)) await rm(full, { recursive: true, force: true }); else empty = false; }
+        else if (!want.has(p)) await rm(full, { force: true });
+        else empty = false;
+      }
+      return empty;
+    };
+    await prune(dir);
     out[name] = [...want].sort();
   }
   return out;
@@ -1203,7 +1210,7 @@ export function packageSetProblems(name, paths) {
   return out;
 }
 /**
- * The ceiling of a package's file set (L-212): every file it holds is named by `expected` (derived from the sources, not from the plan) or by `allowed`, a short explicit list of [path or prefix ending in /, reason]. A file in neither is a problem, so a scratch file, a retired theme file or a stray manifest cannot ship because a glob took it.
+ * The ceiling of a package's file set (L-212): every file it holds is named by `expected` (derived from the sources, not from the plan) or by `allowed`, a short explicit list of [path or prefix ending in /, reason]. A file in neither is a problem, so a scratch file, a retired theme file or a stray manifest cannot ship because a glob took it; kit/core is named by imports and an explicit list, not as a folder.
  */
 export function packageCeilingProblems(disk, expected, allowed) {
   const out = [];

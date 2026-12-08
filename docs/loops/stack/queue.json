@@ -1,5 +1,5 @@
 {
-  "next": 213,
+  "next": 214,
   "green": 92,
   "layers": [
     {
@@ -6397,6 +6397,32 @@
       "checked": "static, block-composer",
       "commit": "4231d4bb",
       "green": "green-92"
+    },
+    {
+      "id": "L-213",
+      "slug": "the-review-of-l-212-a-button-s-icon-only",
+      "title": "The review of L-212: a button's icon-only state, the bin's unreadable catalog, the package notes",
+      "files": [
+        "kit/components/button",
+        "kit/blocks/composer",
+        "kit/test/button.test.js",
+        "kit/test/block-composer.test.js",
+        "kit/test/cases.js",
+        "scripts/check.mjs",
+        "scripts/lib.mjs",
+        "scripts/validate.mjs",
+        "docs/loops/stack/L-210-the-review-of-l-201-to-l-205-round-icon-",
+        "docs/loops/stack/L-212-the-review-of-l-210-and-l-211-a-hidden-s"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-08T04:22:43Z",
+      "base": "99695004",
+      "started": "2026-12-08T04:22:43Z",
+      "before": [],
+      "finished": "2026-12-08T04:58:58Z",
+      "checked": "static, button,block-composer",
+      "commit": "ee0f8ad0"
     }
   ],
   "greenCounts": {
