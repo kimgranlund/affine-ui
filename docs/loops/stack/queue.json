@@ -6675,7 +6675,7 @@
       "before": [],
       "finished": "2026-12-08T20:06:50Z",
       "checked": "static, a2ui,loader,fit,list,button,button-theme-inputs,join,geometry,block-composer,block-index,pattern-index,pattern-preview,select,menu,combobox,popover",
-      "commit": "8e3ca16d"
+      "commit": "591c5666"
     },
     {
       "id": "L-224",
@@ -6702,11 +6702,14 @@
       "after": [
         "L-222"
       ],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-08T18:44:52Z",
       "base": "61c7b558",
       "started": "2026-12-08T19:25:21Z",
-      "before": []
+      "before": [],
+      "finished": "2026-12-08T20:06:50Z",
+      "checked": "static, a2ui,loader,fit,list,button,button-theme-inputs,join,geometry,block-composer,block-index,pattern-index,pattern-preview,select,menu,combobox,popover",
+      "commit": "6f17c3f7"
     },
     {
       "id": "L-226",

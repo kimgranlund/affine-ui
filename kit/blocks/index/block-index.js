@@ -34,7 +34,7 @@
  * Preview: a row's template is cloned into the preview part when it opens and the part is emptied when it closes. Where it opens is the
  * stylesheet's: the block is a grid of the list (search, table) and the stage beside it, whose track is the rest of the block past the list's
  * width where that holds the preview's least width and the list its least (index.css), and 0 where it does not. The block reads the stage's
- * drawn width when it opens a preview and when it or its stage resizes (a property or the text size can flip the clamp alone):
+ * computed width (core/fit.js; kept while the block has no box) when it opens a preview and when it or its stage resizes (a property or the text size can flip the clamp alone):
  *   - On a stage (state `staged`): the list is a column of names (the stylesheet draws each row's first cell only, which must hold its link), and
  *     the preview loses its `popover` attribute and stands in flow in the stage, which is sticky and as tall as the view (a property), so what it
  *     shows is centred in what shows of the stage, whatever the row's height or place. It shows the row's caption, a p per other cell with text,
@@ -61,6 +61,7 @@
  */
 import { UIElement } from '../../core/element.js';
 import { roving } from '../../core/roving.js';
+import { fit, lengths } from '../../core/fit.js';
 import { anchorPopup } from '../../core/popup.js';
 import { dismissable } from '../../core/dismiss.js';
 import { announce } from '../../core/live.js';
@@ -137,7 +138,7 @@ export class BlockIndex extends UIElement {
   /** The row whose preview is open, or null. */
   get previewRow() { return this.#row; }
   /** Whether the stage is drawn: the stylesheet gives it a track where it holds the preview's width, else none. */
-  get #roomy() { const st = this.#stage; return !!st && st.getBoundingClientRect().width > 0.5; }
+  get #roomy() { const st = this.#stage, l = st && lengths(st); return !!l && l.width > 0.5; }
 
   connected() {
     this.ensurePart('stage');
@@ -157,8 +158,14 @@ export class BlockIndex extends UIElement {
       else if (e.key === 'ArrowUp' && search && all.length && e.target === all[0]) { e.preventDefault(); search.focus(); }
     });
     this.use(roving, { items, orientation: 'vertical' });
-    this.#syncStage();
-    this.effect(() => { if (typeof ResizeObserver !== 'function') return undefined; let raf = 0; const ro = new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { this.#syncStage(); this.#fit(); }); }); ro.observe(this); const st = this.#stage; if (st) ro.observe(st); return () => { cancelAnimationFrame(raf); ro.disconnect(); }; });
+    // The stage's width decides `staged`; with no box (the block or an ancestor hidden, a closed dialog) there is no verdict and the state, the
+    // open row and the stage stay. The viewport maths of #fit() is placement and stays its own; it runs after each write.
+    this.use(fit, {
+      observe: () => { const st = this.#stage; return st ? [st] : []; },
+      // The verdict holds the stage's height too, so a stage that grows or shrinks (the list filtered) is written, and #fit() reruns.
+      read: (drawn) => { if (!drawn) return undefined; const st = this.#stage, l = st && lengths(st); return { roomy: !!l && l.width > 0.5, height: l ? l.height : 0 }; },
+      write: (/** @type {{ roomy: boolean }} */ v) => this.#syncStage(v.roomy),
+    });
 
     this.listen(this, 'input', (/** @type {Event} */ e) => { const s = this.#search; if (s && s.contains(/** @type {Node} */ (e.target))) this.#filter(String(s.value ?? ''), true); });
     this.#filter(String(this.#search?.value ?? ''), false);
@@ -259,11 +266,11 @@ export class BlockIndex extends UIElement {
   }
 
   /** Whether the block has a stage now (state `staged`); an open preview moves to where the stylesheet now puts it. */
-  #syncStage() {
-    const roomy = this.#roomy;
+  #syncStage(/** @type {boolean} */ roomy) {
     this.state('staged', roomy);
     const row = this.#row, by = this.#by;
     if (row && by && roomy !== this.#staged) { this.#close(null); this.#open(row, by); }
+    this.#fit();
   }
 
   disconnected() { this.#clearTimers(); this.#close(null); }

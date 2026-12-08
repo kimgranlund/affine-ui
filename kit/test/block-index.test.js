@@ -446,6 +446,22 @@ await test('block-index on a stage low in its scroller, and at the list\'s end: 
   placed('at the list\'s end');
 });
 
+await test('block-index on a stage: a hide and a show of its container (display: none, then back) keep the preview on the stage and the row open (no verdict without a box); then a narrowing still floats it', async () => {
+  const f = await fixture({}, STAGED, 1000);
+  await frames();
+  f.link('button').focus();
+  eq([open(f), f.bi.matches(':state(staged)'), f.pv.hasAttribute('popover')], [shownLive('button'), true, false], 'focus shows it on the stage');
+  f.bi.parentElement.style.display = 'none';
+  await frames(); await frames();
+  eq([f.bi.previewRow?.id, f.bi.matches(':state(staged)'), f.bi.matches(':state(previewing)'), f.pv.hasAttribute('popover')], ['bi-r-button', true, true, false], 'hidden: nothing moved, no popover written on the preview');
+  f.bi.parentElement.style.display = '';
+  await frames(); await frames();
+  eq([open(f), f.bi.matches(':state(staged)'), f.pv.hasAttribute('popover'), f.pv.parentElement === f.stage], [shownLive('button'), true, false, true], 'shown again: the row still open, on the stage, no popover');
+  f.bi.parentElement.style.width = '300px';
+  await until(() => f.pv.matches(':popover-open'), 1000);
+  eq([f.bi.matches(':state(staged)'), f.bi.previewRow?.id], [false, 'bi-r-button'], 'narrowed after the show: it floats, the same row');
+});
+
 await test('block-index on a stage: keys and Tab as floating; a scroll does not close it; a resize to no stage floats it, and back', async () => {
   const f = await fixture({}, STAGED, 1000);
   await frames();
