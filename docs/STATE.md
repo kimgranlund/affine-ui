@@ -69,6 +69,8 @@ A question is open only here: every other file refers to one by its id, and `npm
 
 
 
+- **Q41** (asked 2026-12-08; blocks publishing either package): whose name goes on the MIT LICENSE file both packages need (`package.json` says MIT and names no author), and does `package.json` take that name as `author`?
+
 Answered on 2026-12-08: what the npm package holds (D123). Answered on 2026-12-07: the alert's icon gap at 2M (D116). Answered on 2026-12-06: a Tier choice for the site's previews (D114), text strengths and the selected row's tint (D113), one inset rule (D112, option D of the "Affine Text Insets" page), a button's ends kept at H / 2 (D112). Answered on 2026-12-04: the jig as two tools (D107), the L-172 and L-173 picks (D108), the version after L-176 (D109). The questions on a change that did not move and on the dropped rules' sentences (asked 2026-12-03) were answered in D105 and D106. The tree grid caret question (asked 2026-12-02) was answered in D99. The fills question (asked 2026-11-27) was answered in D84. The theme question (what a theme is, asked 2026-11-26) was answered in D75, D76, D77 and D81; the draft is `docs/loops/q29-theme/draft.md`.
 
 On 2026-11-24 the user answered every entry: the decisions page (D49 to D67), the picks review (D69 to D71; `docs/loops/picks-review/result.md` holds each pick with their words) and the questions asked in chat. What is decided and not yet built is under "Next". The one pick the user marked unsure is measured (L-039, three engines): a medium or large mark is never bigger than its slot from 8px text up, so the row does not grow to fit the mark; at 8px the row is 9px tall because the label's 9px line sets it. The table is in L-039's `result.md`, to show the user.
