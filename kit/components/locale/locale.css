@@ -1,0 +1,7 @@
+/* <ui-locale>: draws no box; it only gives the kit's words to what is inside it. No token block: it has no look.
+   Source of this component's look. Contract: locale.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
+
+@layer kit {
+  ui-locale { display: contents; }
+  ui-locale[hidden] { display: none !important; }
+}

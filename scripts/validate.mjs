@@ -79,7 +79,7 @@ export const FORM_GLOBAL = new Set(['form']);
 // Native interactive elements that may not hold interactive content (a label may hold its control; details holds anything).
 const NATIVE_HOLDERS = new Set(['a', 'button']);
 /** The rules a manifest may list by id. */
-export const RULES = ['icon-only-needs-name', 'needs-name', 'needs-text', 'field-needs-label', 'field-one-control', 'nests-small-controls', 'join-needs-joinable', 'head-holds-title', 'option-label-in-part', 'needs-alt', 'sortable-heading-holds-button'];
+export const RULES = ['icon-only-needs-name', 'needs-name', 'needs-text', 'field-needs-label', 'field-one-control', 'nests-small-controls', 'join-needs-joinable', 'head-holds-title', 'option-label-in-part', 'needs-alt', 'sortable-heading-holds-button', 'locale-phrases-json', 'locale-not-between'];
 /** The rules of RULES that give advice and never an error (L-077): a counter-example of one draws that advice alone, and no error. */
 export const ADVICE_RULES = ['option-label-in-part'];
 /** The errors every markup is checked for; a manifest's rule may not take one of these ids, a counter-example may break one. */
@@ -438,6 +438,30 @@ export function validate(markup, catalog, { fragment = false, upgraded = false }
         const kids = x.children.filter((k) => (k.type === 'text' ? k.text.trim() : k.type === 'element'));
         if (!(kids.length === 1 && kids[0].type === 'element' && kids[0].tag === 'button')) mark('sortable-heading-holds-button', x, `th with aria-sort must hold one <button> and nothing else (the button's text is the heading's name): <th aria-sort="…"><button type="button">Name</button></th>`, o);
       }
+    },
+    // The markup form of a locale table (D127): a script of type application/json whose text parses to { language: { key: text | { category: text } } }. A table that does not is ignored by the element, so it is an error here.
+    'locale-phrases-json': (n, c, o = n.tag) => {
+      for (const x of elementsOf(n)) {
+        if (x.tag !== 'script' || attr(x, 'data-part') !== 'phrases') continue;
+        const problem = (() => {
+          if (!/^application\/json\s*(;|$)/i.test(attr(x, 'type') ?? '')) return 'its type is not application/json';
+          let table;
+          try { table = JSON.parse(x.children.map((k) => (k.type === 'text' ? k.text : '')).join('')); } catch (e) { return `its text is not JSON (${e.message})`; }
+          const obj = (v) => typeof v === 'object' && v !== null && !Array.isArray(v);
+          if (!obj(table)) return 'it is not an object keyed by language tag';
+          for (const [lang, keys] of Object.entries(table)) {
+            if (!obj(keys)) return `"${lang}" is not an object of phrases`;
+            for (const [key, v] of Object.entries(keys)) if (!(typeof v === 'string' || (obj(v) && Object.values(v).every((t) => typeof t === 'string')))) return `"${lang}.${key}" is neither text nor an object of text by plural category`;
+          }
+          return '';
+        })();
+        if (problem) mark('locale-phrases-json', x, `the phrases part of ${o} is ignored: ${problem}`, o);
+      }
+    },
+    // A locale between a kit element and its direct children or parts would hide them from the element that reads them by where they sit (ui-select > ui-locale > ui-option).
+    'locale-not-between': (n, c, o = n.tag) => {
+      const holder = n.parent?.type === 'element' && kit(n.parent) && !layoutOnly(kindsOf(n.parent)) ? n.parent : null;
+      if (holder && elementsOf(n).some((x) => x.tag !== 'script')) mark('locale-not-between', n, `${o} sits between ${holder.tag} and what it holds: put it around ${holder.tag}, not inside it`, o);
     },
     'join-needs-joinable': (n) => { for (const x of elementsOf(n)) if (kit(x) && !kit(x).joinable) mark('join-needs-joinable', x, `${x.tag} cannot be joined: its stylesheet does not read --radius-start, so its corners stay round in ${n.tag}`, n.tag); },
     // The title and its sentence sit together in the head part (D51): a heading or a description written directly in the surface stands one gap from the next.

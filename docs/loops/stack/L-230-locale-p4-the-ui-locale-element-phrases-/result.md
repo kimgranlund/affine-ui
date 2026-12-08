@@ -19,5 +19,11 @@ Built P4 of `docs/loops/locale/plan.md`: `<ui-locale>`, phrases only (D127, D130
 
 ## Left, and found
 - Not built: the plan's advice rule (a key no manifest lists, a placeholder with no param).
-- Blocked on files outside the scope (the layer is red until they change): `scripts/check.mjs` `NOT_EXPRESSIBLE` (line ~2378) needs `locale-phrases-json` and `locale-not-between`; `scripts/lib.mjs` ~1055 refuses any page template holding `</script` ("a page holds </script and cannot be inlined"), which the component's sheet and live specimen now do. Until then `npm run build` fails and the check's browser part does not run.
+- The two out-of-scope items (check.mjs `NOT_EXPRESSIBLE`, lib.mjs `siteHtml`) were fixed in L-251.
 - No preupgrade list entry was needed.
+
+## The hang, and its fix
+- The first version observed the whole subtree (childList, characterData, attributes) and wrote a new table object at every mutation. A calendar inside renames its month controls with `setAttribute`, which queues a mutation record even for an unchanged value, so the observer fired, the table changed, the calendar renamed again: a busy loop. In the real suite page (Chromium, Firefox) it hung with "kit suite timed out: no test started for 20s"; my scratch runner finished before the loop starved the page, so the statement above that the browser part never ran was wrong about the check (it ran after L-251) and my runner's green was not proof.
+- Now only the element's own children are watched, plus the phrases part itself (re-observed when it is replaced); a read of the same text changes nothing. A reader's writes inside the element can no longer come back.
+- Proof: `node scripts/check.mjs --only locale,locale-core,calendar,carousel,date-picker --webkit-owed` exits 0, no FAIL, one skip (WebKit owed: the screen is locked). Mutations in the suite page: observer removed, 1 test red in Chromium and in Firefox (the edited table); provider removed, all 6 tests that read a table red in each. Restored.
+- Left: no test holds the loop itself (a regression would hang the suite, not fail a test). WebKit has not run this file in the suite page.

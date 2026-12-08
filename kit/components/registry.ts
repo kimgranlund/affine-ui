@@ -74,6 +74,10 @@ import checkboxGroupManifest from './checkbox-group/checkbox-group.manifest.ts';
 import textManifest from './text/text.manifest.ts';
 // a2ui: imports end
 
+// locale: imports begin
+import localeManifest from './locale/locale.manifest.ts';
+// locale: imports end
+
 export const components = [
   iconManifest,
   buttonManifest,
@@ -150,6 +154,10 @@ export const components = [
   checkboxGroupManifest,
   textManifest,
   // a2ui: end
+
+  // locale: begin
+  localeManifest,
+  // locale: end
 
 ];
 

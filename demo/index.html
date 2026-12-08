@@ -30,6 +30,7 @@
 <link rel="stylesheet" href="../kit/components/card/card.css">
 <link rel="stylesheet" href="../kit/components/join/join.css">
 <link rel="stylesheet" href="../kit/components/tier/tier.css">
+<link rel="stylesheet" href="../kit/components/locale/locale.css">
 <link rel="stylesheet" href="../kit/components/popover/popover.css">
 <link rel="stylesheet" href="../kit/components/tooltip/tooltip.css">
 <link rel="stylesheet" href="../kit/components/hover-card/hover-card.css">
@@ -124,6 +125,11 @@
     <h2 class="ty t-subheading">Recent builds</h2>
     <p>The last three things built into the kit, newest first, each live. The links go to where it is used further down this page.</p>
     <div class="three builds">
+      <ui-card heading="Locale">
+        <div data-part="head"><p data-part="description">A <code>ui-locale</code> gives the kit's own words, in the page's languages, to what is inside it; here the calendar's two month controls speak French. The table is JSON in a script, so a page written as markup needs no code.</p></div>
+        <span class="ty t-label how">8 Dec 2026 · 0.39.0</span>
+        <span class="ty t-label"><a href="#locale">The French calendar, in Locale</a></span>
+      </ui-card>
       <ui-card heading="Image">
         <div data-part="head"><p data-part="description">A2UI's Image: a picture from a URL in one of six boxes, each a line in F, scaled in by <code>fit</code>. The URL is checked before it is fetched: http and https with a host, data and relative paths only, so a <code>javascript:</code> URL draws nothing.</p></div>
         <span class="ty t-label how">28 Nov 2026 · 0.35.0</span>
@@ -135,11 +141,6 @@
         <span class="ty t-label how">28 Nov 2026 · 0.35.0</span>
         <ui-list orientation="horizontal"><ui-card heading="main"><p>Build 412 passed in 62s.</p></ui-card><ui-card heading="loop/grid"><p>Build 411 passed in 58s.</p></ui-card><ui-card heading="loop/tree"><p>Build 410 passed in 70s.</p></ui-card><ui-card heading="loop/list"><p>Build 409 failed in 12s.</p></ui-card></ui-list>
         <span class="ty t-label"><a href="#displays">A long log in Displays</a></span>
-      </ui-card>
-      <ui-card heading="Upload">
-        <div data-part="head"><p data-part="description">A file control: its button opens the browser's picker through a hidden native file input, the one exception to "no native control" (D57), and the box takes a drop. The chosen names are listed, with Clear; the form submits each file under the name. It is in the form under "A real form".</p></div>
-        <span class="ty t-label how">25 Nov 2026 · 0.33.0</span>
-        <span class="ty t-label"><a href="#logs-field">The upload, in the form below</a></span>
       </ui-card>
     </div>
   </section>
@@ -290,6 +291,18 @@
           </div>
       </ui-card>
     </ui-tier>
+  </section>
+
+  <section id="locale">
+    <h2 class="ty t-subheading">Locale</h2>
+    <p><code>&lt;ui-locale&gt;</code> draws no box. Its table gives the words the kit says itself, here the calendar's month controls, to what is inside it, per language. The language is the nearest <code>lang</code>, the kit ships English only, and a table is the page's own.</p>
+    <ui-locale>
+      <script type="application/json" data-part="phrases">{"fr":{"previousMonth":"Mois précédent","nextMonth":"Mois suivant"}}</script>
+      <div class="two">
+        <div lang="fr"><ui-calendar aria-label="Jour" value="2026-12-04"></ui-calendar></div>
+        <div lang="en"><ui-calendar aria-label="Day" value="2026-12-04"></ui-calendar></div>
+      </div>
+    </ui-locale>
   </section>
 
   <section id="menus">
