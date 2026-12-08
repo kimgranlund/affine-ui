@@ -6735,7 +6735,7 @@
       "before": [],
       "finished": "2026-12-08T20:32:03Z",
       "checked": "static, popup,select,menu,combobox,popover,button,locale-core,element,context,block-composer",
-      "commit": "d0f7c4b8"
+      "commit": "032f7135"
     },
     {
       "id": "L-227",
@@ -6751,14 +6751,17 @@
         "L-222",
         "L-208"
       ],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-08T18:57:26Z",
       "base": "4511e6d5",
       "started": "2026-12-08T20:06:58Z",
       "before": [
         "kit/core/popup.js",
         "kit/test/popup.test.js"
-      ]
+      ],
+      "finished": "2026-12-08T20:32:04Z",
+      "checked": "static, popup,select,menu,combobox,popover,button,locale-core,element,context,block-composer",
+      "commit": "2462ae69"
     },
     {
       "id": "L-228",

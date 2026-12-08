@@ -69,6 +69,7 @@ import { signal, computed, effect, scope, untracked, settled, scheduled } from '
 import { render } from './html.js';
 import { provide, consume } from './context.js';
 import { BEFORECHANGE, resolveSource, withSource } from './change.js';
+import { LocaleContext, localeAt, langOf, phraseIn } from './locale.js';
 
 /**
  * @typedef {object} AgentDescriptor
@@ -163,6 +164,19 @@ function metaOf(ctor) {
 /** @type {WeakMap<Promise<undefined>, UIElement>} The element each pending period of `settled` belongs to. */
 const periods = new WeakMap();
 
+/** @type {WeakMap<Function, Record<string, import('./locale.js').PhraseDeclaration>>} */
+const phraseTables = new WeakMap();
+/** The phrases of a class and every base class, the nearest class winning. @param {typeof UIElement} ctor */
+function phrasesOf(ctor) {
+  let table = phraseTables.get(ctor);
+  if (!table) {
+    const parent = Object.getPrototypeOf(ctor);
+    table = { ...(parent && parent !== HTMLElement && 'phrases' in parent ? phrasesOf(parent) : {}), ...(Object.hasOwn(ctor, 'phrases') ? ctor.phrases : {}) };
+    phraseTables.set(ctor, table);
+  }
+  return table;
+}
+
 export class UIElement extends HTMLElement {
   /** @type {Record<string, PropDeclaration>} Merged with the props of every base class. */
   static props = {};
@@ -172,6 +186,8 @@ export class UIElement extends HTMLElement {
   static role = null;
   /** @type {AgentDescriptor | null} What an agent may see and do; null: the element is not offered to one. */
   static agent = null;
+  /** @type {Record<string, import('./locale.js').PhraseDeclaration>} The words the element says: a key and its English default, merged with every base class's (locale.js). */
+  static phrases = {};
 
   static get observedAttributes() { return [...metaOf(this).attributes.keys()]; }
 
@@ -196,6 +212,8 @@ export class UIElement extends HTMLElement {
   #wake = null;
   /** @type {Map<string, number>} How many times the change path has written each key: a nested proposal shows as a new count. */
   #written = new Map();
+  /** @type {import('./signals.js').Computed<import('./locale.js').Locale> | null} The locale, consumed on first use and owned by this connection. */
+  #locale = null;
   /** Reads of `settled` while its period was pending: a period that was read during a round goes round again. */
   #reads = 0;
 
@@ -309,7 +327,7 @@ export class UIElement extends HTMLElement {
       // Each step is guarded on its own: one that throws is reported, and the rest still run.
       const steps = [() => this.#scope?.dispose(), () => this.#abort?.abort(), () => this.#unrender?.()];
       for (const step of steps) { try { step(); } catch (error) { reportError(error); } }
-      this.#scope = this.#abort = this.#unrender = null;
+      this.#scope = this.#abort = this.#unrender = this.#locale = null;
       this.#holds.clear();
       this.#wake?.();
       this.disconnected();
@@ -365,6 +383,21 @@ export class UIElement extends HTMLElement {
   consume(context) {
     const { scope, abort } = this.#need('consume');
     return scope.run(() => consume(this, context, abort.signal));
+  }
+
+  /** The locale in force here, as a computed owned by this connection (read `.value` in an effect to follow it). Needs a connected element. */
+  get locale() {
+    return (this.#locale ??= this.consume(LocaleContext));
+  }
+
+  /**
+   * One of the element's phrases (`static phrases`, locale.js): the page's table for the nearest `lang`, else the class's English.
+   * Read in an effect or a template it follows a change of the locale; unconnected it is a one-time read. An unknown key throws.
+   * @param {string} key @param {Record<string, unknown>} [params]
+   */
+  phrase(key, params) {
+    const locale = this.#scope ? this.locale.value : localeAt(this);
+    return phraseIn(locale, langOf(this), key, params, phrasesOf(/** @type {typeof UIElement} */ (this.constructor)));
   }
 
   /**
