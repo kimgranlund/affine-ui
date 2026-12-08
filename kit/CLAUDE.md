@@ -4,7 +4,7 @@ Light-DOM web components that read the tokens. The element is the control, its c
 
 ```
 core/                 one file per concern; each opens with a comment that documents its whole surface: read that, not the body
-  signals.js html.js jsx.js context.js      state and scopes; templates (jsx.js: h, For, mount; JSX needs a compile step); provide and consume
+  signals.js html.js jsx.js context.js      state and scopes; templates (jsx.js: h, For, mount, written to the DOM only through bind.js; JSX needs a compile step, which jsx-runtime.js serves a page's, D128); provide and consume
   element.js form.js change.js agent.js     UIElement and define; UIFormElement; beforechange, withSource; the agent bridge (D31)
   popup.js dismiss.js modal.js roving.js fit.js typeahead.js disclosure.js live.js   shared behaviour (D32); dialog.js, toast.js: the dialog's and the toast's pattern scripts; loader.js: `startLoader(table)` (the package's core/loader.data.js) links and imports each tag's files as it first appears, a container's items too; a2ui.js: A2UI JSON to markup
 components/registry.ts            every component; patterns/, blocks/, shells/: the layers above, each with its CLAUDE.md

@@ -6,6 +6,7 @@
   "type": "module",
   "exports": {
     "./core/*": "./core/*",
+    "./jsx-runtime": "./core/jsx-runtime.js",
     "./components/*": "./components/*",
     "./patterns/*": "./patterns/*",
     "./blocks/*": "./blocks/*",

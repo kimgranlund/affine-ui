@@ -104,3 +104,17 @@ await test('jsx: what mount returns stops every effect and listener and removes 
   stop();
   eq(host.childNodes.length, 1, 'stopping twice does nothing more');
 });
+
+await test('jsx: the automatic runtime builds what h() builds (jsx, jsxs and Fragment; the key is ignored)', async () => {
+  const { jsx, jsxs, Fragment: RuntimeFragment } = await import('../core/jsx-runtime.js');
+  const n = signal(1), row = (p) => h('b', null, p.children);
+  const same = (a, b, what) => eq(JSON.stringify(a), JSON.stringify(b), what);
+  eq(RuntimeFragment === Fragment, true, 'Fragment is the one jsx.js exports');
+  same(jsx('p', { id: 'x', children: 'one' }), h('p', { id: 'x' }, 'one'), 'one child');
+  same(jsxs('p', { children: ['a', 'b', ['c']] }), h('p', {}, 'a', 'b', ['c']), 'a list of children is spread, one level');
+  same(jsx('p', null), h('p', null), 'no props, no children');
+  same(jsx('p', { id: 'x' }, 'k1'), h('p', { id: 'x' }), 'the key is ignored');
+  eq(jsx('p', { children: n }).children[0] === n, true, 'a signal child stays a signal');
+  const mounted = (d) => { const host = document.createElement('div'); stage.append(host); const stop = mountJsx(d, host); const html = host.innerHTML; stop(); host.remove(); return html; };
+  eq(mounted(jsx(Fragment, { children: [jsx('i', { 'aria-hidden': true, children: 'x' }), jsx(row, { children: 'y' })] })), mounted(h(Fragment, null, h('i', { 'aria-hidden': true }, 'x'), h(row, null, 'y'))), 'mounted, the same markup, a component included');
+});

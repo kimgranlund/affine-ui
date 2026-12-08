@@ -2110,7 +2110,7 @@ section('packages');
   }
   // What each package must hold, derived from the sources and not from `packagePlan` (L-211): a file the plan drops is then missing, where a set taken from the plan itself agrees with it.
   // kit/core files no shipped file imports but the package exports on purpose (`./core/*`), each with its reason; nothing else in that folder ships unimported.
-  const CORE_PUBLIC = { 'agent.js': 'the agent bridge (createAgent, D31): a page imports it as affine-ui/core/agent.js to expose its controls to an agent; no kit file does', 'lens.js': 'startLens, Liquid Glass\'s refraction (L-097): a page that picks the material starts it itself (the demo and the site do); no kit file does', 'jsx.js': 'the JSX runtime (h, For, mount): a page imports it as affine-ui/core/jsx.js; no kit file does (docs/STATE.md, known gaps)', 'loader.js': 'startLoader (L-208): a page starts it with the generated core/loader.data.js; no kit file does', 'a2ui.js': 'createA2ui (L-208): A2UI JSON to markup, given the catalog package\'s a2ui.json; no kit file does' };
+  const CORE_PUBLIC = { 'agent.js': 'the agent bridge (createAgent, D31): a page imports it as affine-ui/core/agent.js to expose its controls to an agent; no kit file does', 'lens.js': 'startLens, Liquid Glass\'s refraction (L-097): a page that picks the material starts it itself (the demo and the site do); no kit file does', 'jsx.js': 'the JSX runtime (h, For, mount): a page imports it as affine-ui/core/jsx.js, and a block may import it for h() (D128)', 'jsx-runtime.js': 'the automatic JSX runtime (jsx, jsxs, Fragment over h, J4): a page\'s compiler imports it as affine-ui/jsx-runtime (jsxImportSource); no kit file does', 'loader.js': 'startLoader (L-208): a page starts it with the generated core/loader.data.js; no kit file does', 'a2ui.js': 'createA2ui (L-208): A2UI JSON to markup, given the catalog package\'s a2ui.json; no kit file does' };
   const expected = { 'affine-ui': new Set(), 'affine-ui-catalog': new Set() };
   {
     const runtime = expected['affine-ui'], catalogSet = expected['affine-ui-catalog'];
@@ -2199,6 +2199,27 @@ section('packages');
     try { await writeFile(join(lone, 'a.define.js'), "import './gone.js';\n"); fixErrors = await bundleErrors(lone, ['a.define.js']); } finally { rmSync(lone, { recursive: true, force: true }); }
     const errors = await bundleErrors(runtime.dir, defines);
     check(fixErrors.length > 0 && !errors.length && defines.length > 0 && defines.length === sources.filter((f) => /^kit\/.+\.define\.js$/.test(f) && !f.startsWith('kit/test/')).length, `affine-ui: each of its ${defines.length} define files bundles from the package alone, and a fixture that imports a missing file does not`, errors.slice(0, 3).join('; ') || `fixture errors ${fixErrors.length}, define files ${defines.length}`);
+  }
+  // JSX for a page with its own build (J4, D128): esbuild bundles one .jsx file through the built package.json, classic (jsxFactory h) and automatic (jsxImportSource affine-ui), and core/jsx.js is in the output
+  {
+    const runtime = built['affine-ui'];
+    const fixture = 'import { h, Fragment } from "affine-ui/core/jsx.js";\nexport const view = <><ui-button disabled={true} on:my-event={() => 1} prop:value="a">Go</ui-button></>;\n';
+    const bundleJsx = async (mode, patch) => {
+      const tmp = await mkdtemp(join(tmpdir(), 'affine-jsx-'));
+      try {
+        await cp(runtime.dir, join(tmp, 'node_modules/affine-ui'), { recursive: true });
+        if (patch) { const f = join(tmp, 'node_modules/affine-ui/package.json'); const pk = JSON.parse(await readFile(f, 'utf8')); patch(pk); await writeFile(f, JSON.stringify(pk)); }
+        await writeFile(join(tmp, 'page.jsx'), mode === 'automatic' ? fixture.split('\n').slice(1).join('\n') : fixture);
+        const opts = mode === 'automatic' ? { jsx: 'automatic', jsxImportSource: 'affine-ui' } : { jsx: 'transform', jsxFactory: 'h', jsxFragment: 'Fragment' };
+        const r = await (await esbuild()).build({ entryPoints: [join(tmp, 'page.jsx')], bundle: true, write: false, metafile: true, format: 'esm', logLevel: 'silent', absWorkingDir: tmp, ...opts }).catch((e) => ({ errors: e.errors ?? [{ text: String(e.message) }], metafile: { inputs: {} } }));
+        return { errors: (r.errors ?? []).map((e) => e.text), inputs: Object.keys(r.metafile.inputs), text: r.outputFiles?.[0]?.text ?? '' };
+      } finally { rmSync(tmp, { recursive: true, force: true }); }
+    };
+    const results = {};
+    for (const mode of ['classic', 'automatic']) results[mode] = await bundleJsx(mode, null);
+    const without = await bundleJsx('automatic', (pk) => { delete pk.exports['./jsx-runtime']; });
+    const sound = (r) => !r.errors.length && r.inputs.some((i) => i.endsWith('core/jsx.js')) && r.text.includes('on:my-event') && r.text.includes('prop:value');
+    check(sound(results.classic) && sound(results.automatic) && results.automatic.inputs.some((i) => i.endsWith('core/jsx-runtime.js')) && without.errors.length > 0, 'affine-ui: a .jsx page bundles through the built package.json in classic mode (jsxFactory h) and in automatic mode (jsxImportSource affine-ui, which reads ./jsx-runtime), keeping prop: and on: names and core/jsx.js; with ./jsx-runtime removed from exports the automatic one fails (fixture)', `classic: ${results.classic.errors.join('; ') || 'ok'}; automatic: ${results.automatic.errors.join('; ') || 'ok'}; without the export: ${without.errors.length} errors`);
   }
   // sideEffects, as the package's own consumer meets it (L-211): a bundler resolving `affine-ui/...` keeps a define import only where package.json says the file has effects; without the glob it bundles the import to nothing and the tag is never registered
   {
