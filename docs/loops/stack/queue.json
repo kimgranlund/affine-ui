@@ -6483,13 +6483,16 @@
         "docs/loops/stack/L-215-the-review-of-l-213-and-l-214-the-pinned/result.md"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-08T17:35:38Z",
       "base": "b4aa7df6",
       "started": "2026-12-08T17:35:38Z",
       "before": [
         "docs/STATE.md"
-      ]
+      ],
+      "finished": "2026-12-08T18:25:45Z",
+      "checked": "static, button,block-composer,element,jsx,context,dismiss,tooltip,combobox,block-command,block-nav-menu,block-trigger",
+      "commit": "494e6fac"
     },
     {
       "id": "L-217",

@@ -16,7 +16,7 @@ Built, uncommitted. `node scripts/stack.mjs test L-215 --only button,block-compo
 
 ## Red before (each mutation in the engines named; `stack.mjs test ... --only` per run)
 
-- Old viewport-rect box test: late-shown test red in chromium, firefox, webkit (with the late observer also gone); the scale/zoom test red in chromium and webkit with the fit's old rect (Firefox: see below).
+- Old viewport-rect box test: the composer's late-shown test is red in three engines; the scale/zoom test red in chromium and webkit with the fit's old rect (Firefox: see below).
 - Pinned test cut to `return icon.offsetWidth > 1`: red in all three.
 - Old sm `:only-of-type` selectors put back: red in all three.
 - `flex-shrink: 0` deleted, the leading-icon rule deleted: red in all three. `siblings` cut to the bar: red in all three. `#show` removed from `#syncModel`: red in all three. No-caret guard, empty-name rule, rewrite observer, no-menu branch each removed: red in all three.

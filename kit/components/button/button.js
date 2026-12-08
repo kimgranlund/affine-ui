@@ -90,11 +90,18 @@ export class UIButton extends UIFormElement {
         // absolute box (a visually hidden icon, 1px, or off the button) is not that: the pinned one is the button's inner height and inside it.
         if (s.position !== 'absolute' && s.position !== 'fixed') return true;
         if (s.position !== 'absolute' || !this.matches(':state(icon-end)') || n !== [...this.children].filter((c) => c.localName === 'ui-icon').at(-1)) return false;
-        // One coordinate space, the layout's: offset* against client* (a viewport rect under an ancestor's transform or zoom is scaled, and is 0 with no box). With no box
-        // (a closed dialog, a hidden parent) there is no verdict: the state it had stays, and the button's own resize observer marks again once it has one.
-        if (!this.offsetWidth && !this.offsetHeight) return true;
-        const icon = /** @type {HTMLElement} */ (n);
-        return icon.offsetWidth > 1 && Math.abs(icon.offsetHeight - this.clientHeight) <= 1 && icon.offsetLeft >= -1 && icon.offsetLeft + icon.offsetWidth <= this.clientWidth + 1;
+        // Told by what pins it, not by its box (a box read under an ancestor's zoom is off by whole pixels, and the state the stylesheet pins it by
+        // would flip with the read): the stylesheet's pin is inset 0 on the block axis and at the inline end. A page's own absolute
+        // box (a visually hidden icon, one at another height, off the button or thin) differs in a used inset, its width or its height. Lengths here are computed ones, all in one space.
+        const cs = getComputedStyle(/** @type {Element} */ (n));
+        const zero = (/** @type {string} */ v) => v !== 'auto' && Math.abs(parseFloat(v)) < 0.5;
+        if (!(zero(cs.top) && zero(cs.bottom) && zero(cs.insetInlineEnd))) return false;
+        // No box (a closed dialog, a hidden parent) has no size to tell: the state it has stays, and its own resize observer marks again once it has one.
+        if (!this.offsetWidth && !this.offsetHeight) return this.matches(':state(icon-end)');
+        // The pin has the width of the button's end padding (one token) and the height of its inside, within half: a page's own thin or short box is neither. All in computed lengths, one space.
+        const bs = getComputedStyle(this), len = (/** @type {string} */ v) => parseFloat(v) || 0;
+        const inside = bs.boxSizing === 'border-box' ? len(bs.height) - len(bs.borderTopWidth) - len(bs.borderBottomWidth) : len(bs.height) + len(bs.paddingTop) + len(bs.paddingBottom);
+        return Math.abs(len(cs.width) - len(bs.paddingInlineEnd)) <= 1 && len(cs.height) >= 0.5 * inside;
       };
       const mark = () => {
         const nodes = [...this.childNodes].filter(inRow);

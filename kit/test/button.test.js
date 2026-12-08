@@ -496,15 +496,15 @@ await test('ui-button: a button shown later (a hidden parent, a closed dialog) o
   }
 });
 
-await test('ui-button: an end icon pinned at another height, off the button or one pixel wide is not the pinned cell (the box test reads the height, the edges and the width), at 14px', async () => {
-  const w = await mount(`<div class="scope" style="font-size:14px">${['a', 'b', 'c'].map((id) => `<ui-button id="${id}">Label${CARET}</ui-button>`).join('')}</div>`);
+await test('ui-button: an end icon pinned at another height, off the button or one pixel wide, or inset from the end, is not the pinned cell (the pin is read from the used insets and the width), at 14px', async () => {
+  const w = await mount(`<div class="scope" style="font-size:14px">${['a', 'b', 'c', 'd'].map((id) => `<ui-button id="${id}">Label${CARET}</ui-button>`).join('')}</div>`);
   await frames(6);
-  for (const id of ['a', 'b', 'c']) eq(stateOf(w.querySelector(`#${id}`)), '010', `${id}: pinned`);
+  for (const id of ['a', 'b', 'c', 'd']) eq(stateOf(w.querySelector(`#${id}`)), '010', `${id}: pinned`);
   // The page's own absolute box, once the end cell holds the stylesheet's: the same position, another box.
-  const set = { a: 'position:absolute;height:3px;inset-block-start:0', b: 'position:absolute;inset-inline:auto;inset-inline-start:300px', c: 'position:absolute;width:1px;overflow:hidden' };
-  for (const id of ['a', 'b', 'c']) w.querySelector(`#${id} ui-icon`).setAttribute('style', set[id]);
+  const set = { a: 'position:absolute;height:3px;inset-block-start:0', b: 'position:absolute;inset-inline:auto;inset-inline-start:300px', c: 'position:absolute;width:1px;overflow:hidden', d: 'position:absolute;inset-inline-end:3px' };
+  for (const id of ['a', 'b', 'c', 'd']) w.querySelector(`#${id} ui-icon`).setAttribute('style', set[id]);
   await frames(8);
-  for (const id of ['a', 'b', 'c']) eq(stateOf(w.querySelector(`#${id}`)), '000', `${id}: not counted in the row`);
+  for (const id of ['a', 'b', 'c', 'd']) eq(stateOf(w.querySelector(`#${id}`)), '000', `${id}: not counted in the row`);
 });
 
 await test('ui-button: size sm: an icon alone is a square cell and an icon beside a label is a cell at its end, as md (the sm rules by state, not by element order)', async () => {
@@ -520,3 +520,29 @@ await test('ui-button: size sm: an icon alone is a square cell and an icon besid
   const d = w.querySelector('#d'), di = d.querySelector('ui-icon').getBoundingClientRect();
   eq([stateOf(d), di.right <= H(d).right + 0.02, H(d).width > H(d).height], ['010', true, true], 'd: sm label and end icon');
 });
+
+// L-216: the pinned end icon is told by its used insets and width, so a zoom's rounding of the box moves nothing (WebKit's offset* under zoom are off by 2).
+const SWEEP = { 'label + caret': `Label${CARET}`, 'icon + label + caret': `<ui-icon name="star"></ui-icon>Label${CARET}` };
+for (const where of ['ancestor', 'root']) for (const zoom of [0.5, 0.75, 0.8, 1.5]) {
+  await test(`ui-button: an end icon stays pinned (icon-end kept, the width steady) from 10 to 24px, sm and md, under zoom ${zoom} on ${where === 'root' ? 'the root' : 'an ancestor'}, and after a mutation, frame by frame`, async () => {
+    const root = document.documentElement, saved = root.style.zoom;
+    try {
+      root.style.zoom = where === 'root' ? String(zoom) : saved;
+      for (const size of ['sm', 'md']) {
+        for (const F of [10, 11, 12, 14, 18, 22, 24]) {
+          const w = await mount(`<div class="scope" style="font-size:${F}px;${where === 'ancestor' ? `zoom:${zoom}` : ''}">${Object.values(SWEEP).map((h) => `<ui-button size="${size}">${h}</ui-button>`).join('')}</div>`);
+          await frames(3);
+          const bs = [...w.querySelectorAll('ui-button')];
+          const label = `${size} ${F}px`;
+          eq(bs.map((b) => stateOf(b)[1]), ['1', '1'], `${label}: icon-end kept`);
+          // A mutation, then frames: the state and width must not flip between two values.
+          const seen = bs.map(() => new Set());
+          bs[0].append(' '); bs[1].classList.add('x');
+          for (let k = 0; k < 6; k++) { await frames(1); bs.forEach((b, i) => seen[i].add(`${stateOf(b)}/${Math.round(b.getBoundingClientRect().width * 100)}`)); }
+          eq(seen.map((x) => x.size), [1, 1], `${label}: after a mutation the state and width do not flip (${seen.map((x) => [...x]).join(' | ')})`);
+          w.remove();
+        }
+      }
+    } finally { root.style.zoom = saved; }
+  });
+}
