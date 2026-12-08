@@ -1,5 +1,5 @@
 {
-  "next": 205,
+  "next": 206,
   "green": 88,
   "layers": [
     {
@@ -6199,6 +6199,27 @@
       "checked": "static, block-composer",
       "commit": "021c5687",
       "green": "green-88"
+    },
+    {
+      "id": "L-205",
+      "slug": "d120-the-composer-s-icon-buttons-are-rou",
+      "title": "D120: the composer's icon buttons are round",
+      "files": [
+        "kit/blocks/composer",
+        "kit/test/block-composer.test.js",
+        "demo"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-08T00:23:08Z",
+      "base": "ff5830b8",
+      "started": "2026-12-08T00:23:08Z",
+      "before": [
+        "docs/decisions.md"
+      ],
+      "finished": "2026-12-08T00:27:46Z",
+      "checked": "static, block-composer",
+      "commit": "368dd3ba"
     }
   ],
   "greenCounts": {

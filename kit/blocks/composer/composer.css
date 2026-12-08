@@ -1,9 +1,9 @@
 /* <block-composer>: a chat composer, a box of a growing text area over one row of nested controls. Contract: composer.manifest.ts.
    The box is a text control's: the flush ground, the edge and the ring (drawn around the whole box while the text has focus), the surface radius, and
    a padding of 1.5M less the border (D118), so the row's buttons sit 1.5M from the outer edge and their corners are concentric (the box's corner is the
-   control radius plus 1.5M). The text area's text is padded M / 2 at its start, end and top, so it starts 2M in, D112's text edge (D119): further in than the buttons' 1.5M line. The text area is the kit's, with its border, ground, ring and handle taken off: it grows with its
+   control radius plus 1.5M). The text area's text is padded M at its start, end and top, so it starts 2.5M in (D121, one step past D112's text edge): further in than the buttons' 1.5M line. The text area is the kit's, with its border, ground, ring and handle taken off: it grows with its
    content and the box with it. The row is a flex line of default-size buttons (md, H tall, D117): the add button at the start, then from the model button the end group,
-   pushed to the end by the model button's auto margin; the send and voice buttons are round: square by their aspect ratio (an icon button is two borders wider than tall) and a half radius. A popup the row holds
+   pushed to the end by the model button's auto margin; every icon-only button (add, dictate, send, voice, a page's own: the button's own icon-start and icon-end together, D120) is round: square by their aspect ratio (an icon button is two borders wider than tall) and a half radius. A popup the row holds
    (a menu, the effort panel) is in the top layer, so only what it draws inside is styled here: a description after a menu item's label is quiet,
    and the effort panel is a two-column grid of its name and reset over the slider. */
 
@@ -12,7 +12,7 @@
   block-composer {
     --_block-composer-radius: var(--block-composer-radius, calc(var(--control-radius, 0.625em) + 1.5 * var(--margin, 0.4375em)));
     --_block-composer-padding: var(--block-composer-padding, calc(1.5 * var(--margin, 0.4375em) - var(--border, 1px)));
-    --_block-composer-text-inset: var(--block-composer-text-inset, calc(0.5 * var(--margin, 0.4375em)));
+    --_block-composer-text-inset: var(--block-composer-text-inset, var(--margin, 0.4375em));
     --_block-composer-text-end: var(--block-composer-text-end, var(--inset, 0.375em));
     --_block-composer-border-width: var(--block-composer-border-width, var(--border, 1px));
     --_block-composer-border-color: var(--block-composer-border-color, var(--relief-flush-edge, var(--color-edge, lightgray)));
@@ -42,7 +42,7 @@
   block-composer > [data-part="bar"] { display: flex; flex: none; align-items: center; gap: var(--_block-composer-bar-gap); }
   block-composer > [data-part="bar"] > [data-part="model"] { margin-inline-start: auto; flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   block-composer > [data-part="bar"] > [data-part="effort"] { color: var(--_block-composer-effort-fg); }
-  block-composer > [data-part="bar"] > ui-button:is([data-part="send"], [data-part="voice"]) { aspect-ratio: 1; min-width: 0; border-radius: var(--_block-composer-round-radius); }
+  block-composer > [data-part="bar"] > ui-button:state(icon-start):state(icon-end) { aspect-ratio: 1; min-width: 0; border-radius: var(--_block-composer-round-radius); }
 
   /* A menu item's description: after its label on the same line, quiet. */
   block-composer ui-menu-item > span:not([data-part]) { margin-inline-start: var(--_block-composer-description-gap); color: var(--_block-composer-description-fg); }
