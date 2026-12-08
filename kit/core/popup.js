@@ -27,7 +27,7 @@
  *     InvalidStateError when it is not in a document. hidePopup resolves at once on both, since neither is open.
  * stepWidth(popup) → number
  *   - The one measurement of its width a popup that lists items takes (D59): call it in the task that showed it, right after showPopup (or
- *     showPopover) and before anything that reads its size. It reads the popup's border box at `width: max-content` with no
+ *     showPopover) and before anything that reads its size. It reads the popup's border box, through `lengths()` of `fit.js` (computed, in the popup's own CSS pixels: a zoom or scale on an ancestor changes none of it), at `width: max-content` with no
  *     `min-width` (two inline declarations, removed again, so the CSS caps still apply) and writes that width, in px, on the
  *     channel `--popup-content`, only when it differs. Its CSS turns that into whole steps of the control height, at least its
  *     opener's width and at most the cap (below). It is not placing: nothing follows it after the open, so content that changes
@@ -81,6 +81,8 @@
  * child of it. Under an open modal dialog the popup must be inside the dialog, or it is inert.
  * A popover="auto" closes on a press on its own anchor (no invoker at the floor); a component handles that.
  */
+import { lengths } from './fit.js';
+
 
 let count = 0;
 
@@ -159,7 +161,7 @@ export function stepWidth(popup) {
   const keep = ['width', 'min-width'].map((p) => [p, style.getPropertyValue(p), style.getPropertyPriority(p)]);
   style.setProperty('width', 'max-content', 'important');
   style.setProperty('min-width', '0px', 'important');
-  const width = popup.getBoundingClientRect().width;
+  const width = lengths(popup)?.width ?? 0; // computed, so in the popup's own CSS pixels: a zoom or scale on an ancestor changes none of it
   for (const [p, value, priority] of keep) restore(style, p, value, priority);
   const text = `${width}px`;
   if (style.getPropertyValue('--popup-content') !== text) style.setProperty('--popup-content', text);

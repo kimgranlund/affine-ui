@@ -1,4 +1,5 @@
 import { place, anchored } from '../components/shared.js';
+import { stepWidth } from '../core/popup.js';
 import { eq, test, mount, px, drive, data, mid, press } from './harness.js';
 
 // ---- popup: place and anchored (shared.js). A popover with test CSS; the kit's source holds no length. ----
@@ -94,4 +95,35 @@ await test('popup: follows scroll and resize; a trusted press outside closes it,
   eq(rect().top, top, 'stopped: a scroll and a resize no longer move the popup');
   await drive([{ click: [3, 3] }]);
   eq(closed, 1, 'stopped: an outside press no longer closes');
+});
+
+// ---- stepWidth under zoom: the max-content width is in the popup's own CSS pixels, so a zoom on an ancestor changes none of it. ----
+await test('popup: stepWidth gives the same --popup-content under a zoom 1.5 ancestor as in an unzoomed twin (a popover, a ui-select and a ui-menu)', async () => {
+  const body = (id) => `<div id="${id}" class="scope" style="font-size:14px;padding:40px">`
+    + `<div class="pp-sw" popover="manual" style="margin:0;padding:3px;border:0"><div style="width:123px;height:10px"></div></div>`
+    + `<ui-select aria-label="s" style="width:4em"><div data-part="list"><ui-option value="a">Alpha</ui-option><ui-option value="b">Bravo and Charlie together</ui-option></div></ui-select>`
+    + `<ui-button id="${id}t">Edit</ui-button><ui-menu for="${id}t"><ui-menu-item>Cut</ui-menu-item><ui-menu-item>Paste and match the style</ui-menu-item></ui-menu></div>`;
+  const el = await mount(`<div><div style="zoom:1.5">${body('z')}</div>${body('u')}</div>`);
+  const frames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  const read = async (root) => {
+    const pop = root.querySelector('.pp-sw');
+    pop.showPopover();
+    const direct = stepWidth(pop);
+    pop.hidePopover();
+    const s = root.querySelector('ui-select'), m = root.querySelector('ui-menu');
+    const out = [direct];
+    for (const c of [s, m]) {
+      c.open = true; await frames(); await c.settled;
+      const list = c === s ? c.querySelector('[data-part="list"]') : c;
+      out.push(parseFloat(list.style.getPropertyValue('--popup-content')));
+      c.open = false; await frames(); await c.settled;
+    }
+    return out;
+  };
+  // The select's text and 1px borders are drawn by the engine at zoom (Chromium snaps a border to a device pixel, Firefox and WebKit shape the
+  // text at another size): its widths differ by up to 9% in the three engines, not by the zoom's 50%, so it is held to 10% and the others exactly.
+  const z = await read(el.querySelector('#z')), u = await read(el.querySelector('#u'));
+  const bad = [0, 1, 2].filter((i) => Math.abs(z[i] - u[i]) > (i === 1 ? 0.1 * u[i] : 0.02)).map((i) => `${['popover', 'select', 'menu'][i]}: --popup-content ${z[i]} under zoom 1.5, ${u[i]} unzoomed`);
+  if (bad.length) throw new Error(bad.join('; '));
+  eq(Math.abs(z[0] - 129) < 0.02, true, 'the popover is its 123px content and 6px of padding: ' + z[0]);
 });
