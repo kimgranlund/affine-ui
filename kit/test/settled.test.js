@@ -260,3 +260,33 @@ await test('hold: not a promise is refused before anything is added, a hold befo
     eq(errors.some((m) => m.includes('cleanup')), true, 'the cleanup\'s error still reaches the page');
   } finally { window.removeEventListener('error', onError); }
 });
+
+await test('hold: an element\'s own settled and a cycle of settled are refused, a one-way wait is not', async () => {
+  define('t-settled-cycle', class extends UIElement {});
+  const make = () => stage.appendChild(document.createElement('t-settled-cycle'));
+  const refuses = (el, p) => { try { el.hold(p); return false; } catch (e) { return e instanceof TypeError; } };
+  const a = make(), b = make(), c = make();
+  eq(refuses(a, a.settled), true, 'its own settled throws a TypeError');
+  eq(await raceTimer(a.settled, 100), 'settled', 'and nothing was added: the next read resolves');
+  // One way: b holds for 50 ms, a holds b's settled and resolves after it.
+  let done = false;
+  b.hold(new Promise((r) => setTimeout(() => { done = true; r(); }, 50)));
+  const behind = b.settled;
+  eq(refuses(a, behind), false, 'a holds b.settled: accepted');
+  await a.settled;
+  eq(done, true, 'a resolved after b');
+  // Back the other way: b holds its own long wait, a holds b's settled, then b holding a's settled would close the loop.
+  let release;
+  b.hold(new Promise((r) => { release = r; }));
+  a.hold(b.settled);
+  eq(refuses(b, a.settled), true, 'b holding a.settled while a holds b.settled throws');
+  // Three: a holds b, b holds c, c holding a closes the cycle two steps back.
+  const x = make(), y = make(), z = make();
+  x.hold(y.settled);
+  y.hold(z.settled);
+  eq(refuses(z, x.settled), true, 'a three-element cycle throws on its closing hold');
+  eq(refuses(z, y.settled), true, 'and so does the nearer one');
+  release();
+  for (const el of [a, b, c, x, y, z]) eq(await raceTimer(el.settled, 200), 'settled', 'every element resolves, none was left waiting on itself');
+  for (const el of [a, b, c, x, y, z]) el.remove();
+});

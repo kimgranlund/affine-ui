@@ -160,6 +160,9 @@ function metaOf(ctor) {
   return meta;
 }
 
+/** @type {WeakMap<Promise<undefined>, UIElement>} The element each pending period of `settled` belongs to. */
+const periods = new WeakMap();
+
 export class UIElement extends HTMLElement {
   /** @type {Record<string, PropDeclaration>} Merged with the props of every base class. */
   static props = {};
@@ -427,6 +430,10 @@ export class UIElement extends HTMLElement {
    * hands out never resolves before the effects and observers started by what came before the read have run. Reads stop, rounds
    * stop. A period ends when the element is torn down after leaving (holds are cleared then), never by a reconnect: a read on
    * the element once it is back starts a new period. A disconnected element is settled at once. It never waits for the network.
+   * Limits: a loop that awaits `settled` until something a task makes true (`while (!cond) await el.settled`, or `.then(again)`)
+   * never yields to that task, because the period is made of microtasks: wait for a task or a frame there. It waits for no
+   * observer but a MutationObserver (ui-select's IntersectionObserver is not waited for). A promise derived from it
+   * (`el.settled.then(f)`) is not told from any other promise, so hold() cannot refuse it.
    * @returns {Promise<undefined>}
    */
   get settled() {
@@ -453,6 +460,7 @@ export class UIElement extends HTMLElement {
       }
       return undefined;
     })());
+    periods.set(period, this);
     return period;
   }
 
@@ -461,16 +469,35 @@ export class UIElement extends HTMLElement {
    * as effect() and listen() do, and it throws a TypeError for anything that is not a promise (nothing is added then). A thenable is adopted once, as Promise.resolve does: one that throws is a rejection, released and reported. Holds clear on
    * disconnect. The release holds the element weakly, so a promise that outlives a removed element does not keep it. A rejection is
    * released and then reported again as unhandled: hold cannot tell whether the author handled it, and does not hide it.
+   * It throws a TypeError, and adds nothing, for this element's own pending `settled` and for any element's `settled` whose holds
+   * lead back to this element (a wait that would never end); holding another element's `settled` one way is allowed. A promise
+   * derived from `settled` is not detected.
    * @param {Promise<unknown>} promise
    */
   hold(promise) {
     this.#need('hold');
     if (typeof /** @type {any} */ (promise)?.then !== 'function') throw new TypeError(`${this.localName}: hold() needs a promise`);
     const held = Promise.resolve(promise);
+    if (this.#leadsBack(held, new Set())) throw new TypeError(`${this.localName}: hold() would wait for its own settled`);
     this.#holds.add(held);
     const ref = new WeakRef(this);
     const release = () => { ref.deref()?.#holds.delete(held); };
     held.then(release, (reason) => { release(); throw reason; });
+  }
+
+  /**
+   * Whether `promise` is a pending period of this element, or of one whose holds lead back to this element.
+   * @param {Promise<unknown>} promise @param {Set<UIElement>} seen
+   * @returns {boolean}
+   */
+  #leadsBack(promise, seen) {
+    const owner = periods.get(/** @type {Promise<undefined>} */ (promise));
+    if (!owner || owner.#period !== promise) return false;
+    if (owner === this) return true;
+    if (seen.has(owner)) return false;
+    seen.add(owner);
+    for (const next of owner.#holds) if (this.#leadsBack(next, seen)) return true;
+    return false;
   }
 
   /** @param {string} what */
