@@ -31,6 +31,7 @@ const same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
 
 export class UICheckboxGroup extends UIFormElement {
   static role = 'group';
+  static phrases = { chooseOne: 'Please choose at least one.', chooseAtLeast: 'Please choose at least {min}.', chooseAtMost: 'Please choose at most {max}.' };
   static props = {
     value: { type: String, attribute: false },
     defaultValue: { type: String, attribute: 'value' },
@@ -100,8 +101,8 @@ export class UICheckboxGroup extends UIFormElement {
   problem() {
     const self = /** @type {any} */ (this), n = this.values.length;
     const least = Math.max(self.min > 0 ? self.min : 0, self.required ? 1 : 0);
-    if (n < least) return n === 0 && self.required ? { flags: { valueMissing: true }, message: 'Please choose at least one.' } : { flags: { rangeUnderflow: true }, message: `Please choose at least ${least}.` };
-    if (self.max > 0 && n > self.max) return { flags: { rangeOverflow: true }, message: `Please choose at most ${self.max}.` };
+    if (n < least) return n === 0 && self.required ? { flags: { valueMissing: true }, message: this.phrase('chooseOne') } : { flags: { rangeUnderflow: true }, message: this.phrase('chooseAtLeast', { min: least }) };
+    if (self.max > 0 && n > self.max) return { flags: { rangeOverflow: true }, message: this.phrase('chooseAtMost', { max: self.max }) };
     return null;
   }
 

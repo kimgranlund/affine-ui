@@ -1,5 +1,5 @@
 {
-  "next": 257,
+  "next": 258,
   "green": 102,
   "layers": [
     {
@@ -6960,8 +6960,14 @@
       "after": [
         "L-234"
       ],
-      "state": "queued",
-      "asked": "2026-12-08T18:57:27Z"
+      "state": "done",
+      "asked": "2026-12-08T18:57:27Z",
+      "base": "a7e210ff",
+      "started": "2026-12-08T23:25:17Z",
+      "before": [],
+      "finished": "2026-12-08T23:47:39Z",
+      "checked": "static, listbox,select,combobox,upload,otp,checkbox-group,date-picker,validation-messages,locale,jsx,block-jig",
+      "commit": "9d347c5a"
     },
     {
       "id": "L-236",
@@ -7127,8 +7133,11 @@
       "after": [
         "L-243"
       ],
-      "state": "queued",
-      "asked": "2026-12-08T18:57:38Z"
+      "state": "active",
+      "asked": "2026-12-08T18:57:38Z",
+      "base": "a7e210ff",
+      "started": "2026-12-08T23:25:17Z",
+      "before": []
     },
     {
       "id": "L-245",
@@ -7432,6 +7441,19 @@
       "finished": "2026-12-08T23:25:15Z",
       "checked": "static",
       "commit": "c3d9cfa9"
+    },
+    {
+      "id": "L-257",
+      "slug": "webkit-s-test-pointer-under-the-full-che",
+      "title": "WebKit's test pointer under the full check: hover, press and click lines that fail once and pass on a rerun with the screen unlocked",
+      "files": [
+        "scripts/check.mjs",
+        "kit/test/harness.js",
+        "kit/test/cases.js"
+      ],
+      "after": [],
+      "state": "queued",
+      "asked": "2026-12-08T23:25:15Z"
     }
   ],
   "greenCounts": {

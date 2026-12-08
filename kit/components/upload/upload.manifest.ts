@@ -57,6 +57,8 @@ export default defineComponent({
     { key: "chooseFile", default: "Choose file" },
     { key: "chooseFiles", default: "Choose files" },
     { key: "clearFiles", default: "Clear" },
+    { key: "fileMissing", default: "Please choose a file." },
+    { key: "filesMissing", default: "Please choose one or more files." },
   ],
   tokens: ["--border", "--control-height", "--control-radius", "--gutter", "--inset", "--margin", "--nested-height", "--nested-radius", "--text-label"],
   colors: ["--color-accent", "--color-over-1", "--color-critical", "--color-edge", "--color-hover", "--color-ink", "--color-mid", "--color-press", "--color-tint", "--color-faint"],

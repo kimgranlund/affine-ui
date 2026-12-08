@@ -47,6 +47,9 @@ export default defineComponent({
   consumes: ["LocaleContext"],
   phrases: [
     { key: "fillIn", default: "Please fill in this field." },
+    { key: "chooseOne", default: "Please choose at least one." },
+    { key: "chooseAtLeast", default: "Please choose at least {min}.", params: ["min"] },
+    { key: "chooseAtMost", default: "Please choose at most {max}.", params: ["max"] },
   ],
   tokens: ["--field-gap"],
   colors: [],

@@ -113,7 +113,7 @@ const writeTime = (t, clock) => {
   return clock.first ? `${period} ${time}` : `${time} ${period}`;
 };
 /** The form a clock takes, for a message: "h:mm AM or PM" (in its own words and order), else "hh:mm". @param {Clock} clock */
-const formOf = (clock) => (clock.twelve ? (clock.first ? `${clock.am} or ${clock.pm} h${clock.sep}mm` : `h${clock.sep}mm ${clock.am} or ${clock.pm}`) : 'hh:mm');
+const formOf = (clock, ampm) => (clock.twelve ? (clock.first ? `${ampm} h${clock.sep}mm` : `h${clock.sep}mm ${ampm}`) : 'hh:mm');
 
 /** The date and the time of a value in a mode: each a number or null (null also when the mode has no such part); `ok` is false when the text is not that mode's form. A time alone is read in the clock. @param {string} mode @param {string} text @param {Clock} clock */
 const split = (mode, text, clock) => {
@@ -141,7 +141,12 @@ export class UIDatePicker extends UITextElement {
     mode: { type: String, values: ['date', 'datetime', 'time'], default: 'date' },
   };
   /** The popup's name (locale.js). */
-  static phrases = { chooseDate: 'Choose date' };
+  static phrases = {
+    chooseDate: 'Choose date', amOrPm: '{am} or {pm}',
+    timeBad: 'Please enter a time as {form}.', dateTimeBad: 'Please enter a date and time as {form}.', dateBad: 'Please enter a date as {form}.',
+    timeUnder: 'Please choose {time} or a later time.', timeOver: 'Please choose {time} or an earlier time.',
+    dateUnder: 'Please choose {date} or a later date.', dateOver: 'Please choose {date} or an earlier date.',
+  };
   static parts = { text: { tag: 'span', at: /** @type {const} */ ('end'), attrs: { role: 'combobox', 'aria-haspopup': 'dialog' } } };
   /** What an agent sees and may do (AgentDescriptor, ../../core/element.js); setValue and clear are UITextElement's. `open` is state. */
   static agent = Object.freeze({ component: 'date-picker', key: 'value', state: Object.freeze(['open', 'min', 'max', 'placeholder', 'required']), actions: Object.freeze(['setValue', 'clear']) });
@@ -206,16 +211,16 @@ export class UIDatePicker extends UITextElement {
     if (value === '') return null;
     const anchor = this.querySelector(':scope > [data-part="text"]') ?? undefined;
     const mode = self.mode, clock = this.#clock, parts = split(mode, value, clock);
-    if (!parts.ok) return { flags: { badInput: true }, message: mode === 'time' ? `Please enter a time as ${formOf(clock)}.` : mode === 'datetime' ? 'Please enter a date and time as yyyy-mm-ddThh:mm.' : 'Please enter a date as yyyy-mm-dd.', anchor };
+    if (!parts.ok) return { flags: { badInput: true }, message: mode === 'time' ? this.phrase('timeBad', { form: formOf(clock, this.phrase('amOrPm', { am: clock.am, pm: clock.pm })) }) : mode === 'datetime' ? this.phrase('dateTimeBad', { form: 'yyyy-mm-ddThh:mm' }) : this.phrase('dateBad', { form: 'yyyy-mm-dd' }), anchor };
     if (mode === 'time') {
       const lo = parseTime(self.min), hi = parseTime(self.max);
-      if (lo !== null && parts.time < lo) return { flags: { rangeUnderflow: true }, message: `Please choose ${writeTime(lo, clock)} or a later time.`, anchor };
-      if (hi !== null && parts.time > hi) return { flags: { rangeOverflow: true }, message: `Please choose ${writeTime(hi, clock)} or an earlier time.`, anchor };
+      if (lo !== null && parts.time < lo) return { flags: { rangeUnderflow: true }, message: this.phrase('timeUnder', { time: writeTime(lo, clock) }), anchor };
+      if (hi !== null && parts.time > hi) return { flags: { rangeOverflow: true }, message: this.phrase('timeOver', { time: writeTime(hi, clock) }), anchor };
       return null;
     }
     const n = parts.date, lo = parseISO(dateOf(mode, self.min) ?? ''), hi = parseISO(dateOf(mode, self.max) ?? '');
-    if (lo !== null && n < lo) return { flags: { rangeUnderflow: true }, message: `Please choose ${self.min} or a later date.`, anchor };
-    if (hi !== null && n > hi) return { flags: { rangeOverflow: true }, message: `Please choose ${self.max} or an earlier date.`, anchor };
+    if (lo !== null && n < lo) return { flags: { rangeUnderflow: true }, message: this.phrase('dateUnder', { date: self.min }), anchor };
+    if (hi !== null && n > hi) return { flags: { rangeOverflow: true }, message: this.phrase('dateOver', { date: self.max }), anchor };
     return null;
   }
 

@@ -51,7 +51,7 @@ const carriesFiles = (event) => !!event.dataTransfer && [...event.dataTransfer.t
 
 export class UIUpload extends UIFormElement {
   static role = 'group';
-  static phrases = { chooseFile: 'Choose file', chooseFiles: 'Choose files', clearFiles: 'Clear' };
+  static phrases = { chooseFile: 'Choose file', chooseFiles: 'Choose files', clearFiles: 'Clear', fileMissing: 'Please choose a file.', filesMissing: 'Please choose one or more files.' };
   /** What an agent sees and may do (AgentDescriptor, ../../core/element.js): an agent cannot give files, so its one action is clear(). */
   static agent = Object.freeze({ component: 'upload', key: 'value', state: Object.freeze(['accept', 'multiple', 'required']), actions: Object.freeze(['clear']) });
   static props = {
@@ -88,7 +88,7 @@ export class UIUpload extends UIFormElement {
   problem() {
     const self = /** @type {any} */ (this);
     if (!self.required || this.value.length) return null;
-    return { flags: { valueMissing: true }, message: self.multiple ? 'Please choose one or more files.' : 'Please choose a file.', anchor: this.#part('button') ?? undefined };
+    return { flags: { valueMissing: true }, message: this.phrase(self.multiple ? 'filesMissing' : 'fileMissing'), anchor: this.#part('button') ?? undefined };
   }
 
   /** @param {string | File | FormData | null} state */

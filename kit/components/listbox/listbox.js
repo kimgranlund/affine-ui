@@ -50,6 +50,7 @@ const same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
 
 export class UIListbox extends UIFormElement {
   static role = 'listbox';
+  static phrases = { selectItem: 'Please select an item in the list.' };
   static props = {
     value: { type: String, attribute: false },
     defaultValue: { type: String, attribute: 'value' },
@@ -136,7 +137,7 @@ export class UIListbox extends UIFormElement {
   problem() {
     // As in ui-select, an empty value is missing in single mode, the selected option whose value is '' included.
     const self = /** @type {any} */ (this);
-    return self.required && (self.multiple ? !this.values.length : this.value === '') ? { flags: { valueMissing: true }, message: 'Please select an item in the list.' } : null;
+    return self.required && (self.multiple ? !this.values.length : this.value === '') ? { flags: { valueMissing: true }, message: this.phrase('selectItem') } : null;
   }
 
   /** @param {string | File | FormData | null} state */

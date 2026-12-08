@@ -61,6 +61,7 @@ export default defineComponent({
   consumes: ["LocaleContext"],
   phrases: [
     { key: "fillIn", default: "Please fill in this field." },
+    { key: "selectItem", default: "Please select an item in the list." },
   ],
   tokens: ["--text-edge", "--border", "--control-height", "--control-radius", "--inset", "--relief-flush-ground", "--relief-flush-edge", "--relief-flush-shadow"],
   colors: ["--color-critical", "--color-edge", "--color-ink", "--color-mid", "--color-tint"],

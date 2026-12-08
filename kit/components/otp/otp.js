@@ -35,6 +35,7 @@ import { signal } from '../../core/signals.js';
 const put = (el, name, value) => { if (el.getAttribute(name) !== value) { if (value === null) el.removeAttribute(name); else el.setAttribute(name, value); } };
 
 export class UIOtp extends UITextElement {
+  static phrases = { otpShort: 'Please enter all {slots} characters (you have entered {count}).' };
   static props = { length: { type: Number, default: 6 } };
   static parts = {
     cells: { tag: 'span', at: /** @type {const} */ ('start'), attrs: { 'aria-hidden': 'true' } },
@@ -58,7 +59,7 @@ export class UIOtp extends UITextElement {
     if (found) return found;
     const value = /** @type {any} */ (this).value;
     if (value.length > 0 && value.length < this.slots) {
-      return { flags: { tooShort: true }, message: `Please enter all ${this.slots} characters (you have entered ${value.length}).`, anchor: this.querySelector(':scope > [data-part="text"]') ?? undefined };
+      return { flags: { tooShort: true }, message: this.phrase('otpShort', { slots: this.slots, count: value.length }), anchor: this.querySelector(':scope > [data-part="text"]') ?? undefined };
     }
     return null;
   }

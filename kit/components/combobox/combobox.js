@@ -77,7 +77,7 @@ const same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
 const NONE = Object.freeze(/** @type {string[]} */ ([]));
 
 export class UICombobox extends UITextElement {
-  static phrases = { removeChip: 'Remove {label}' };
+  static phrases = { removeChip: 'Remove {label}', selectItem: 'Please select an item in the list.' };
   static props = { embedded: { type: Boolean, attribute: false }, multiple: Boolean, flush: Boolean };
   /** Its ends take affixes: the base marks :state(affix-start) and :state(affix-end) (../text-field/text-field.js, D85). */
   static ends = true;
@@ -144,7 +144,7 @@ export class UICombobox extends UITextElement {
   problem() {
     if (!this.#multiple) return super.problem();
     const anchor = this.querySelector(':scope > [data-part="text"]') ?? undefined;
-    return /** @type {any} */ (this).required && !this.values.length ? { flags: { valueMissing: true }, message: 'Please select an item in the list.', anchor } : null;
+    return /** @type {any} */ (this).required && !this.values.length ? { flags: { valueMissing: true }, message: this.phrase('selectItem'), anchor } : null;
   }
 
   /** @param {string | File | FormData | null} state */
