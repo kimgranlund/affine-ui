@@ -146,7 +146,7 @@ export function fit(host, options) {
     const drawn = host.checkVisibility();
     if (box && !drawn) { seen = null; return; }
     const v1 = untracked(() => read(drawn));
-    if (v1 === undefined || same(v1, last)) { seen = snapshot(); return; }
+    if (v1 === undefined || (!neutral && same(v1, last))) { seen = snapshot(); return; }
     put(v1);
     if (neutral || last === undefined) { last = v1; seen = snapshot(); return; }
     const v2 = untracked(() => read(drawn));

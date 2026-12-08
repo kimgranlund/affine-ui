@@ -1,3 +1,5 @@
 | When (UTC) | What |
 |---|---|
 | 2026-12-08T19:40:09Z | added |
+| 2026-12-08T19:40:09Z | started at 7db028f3 |
+| 2026-12-08T20:06:50Z | done: static, a2ui,loader,fit,list,button,button-theme-inputs,join,geometry,block-composer,block-index,pattern-index,pattern-preview,select,menu,combobox,popover |

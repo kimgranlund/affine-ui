@@ -208,3 +208,40 @@ await test('fit: a write that changes the host\'s own subtree is read at most tw
   eq([neutral, ne.firstChild.data], [2, 'two'], 'the page wrote while the neutral was pending: it ran again');
   eq(n.calls, 2, 'and read after each');
 });
+
+await test('fit: with neutral, write follows every read, a verdict equal to the last one included', async () => {
+  // neutral clears the state the read must not see; the verdict (always true) never changes, so only a write after each read sets it again
+  const c = config('nw', {
+    neutral: () => { document.querySelector('#nw').state('wide', false); },
+    read: (el) => el.textContent.length > 0,
+    write: (el, v) => { el.state('wide', v); },
+  });
+  const root = await mount(`<div class="scope" style="font-size:14px"><t-fit id="nw" style="display:block">Text</t-fit></div>`);
+  const el = root.querySelector('t-fit');
+  await frames(); await el.settled;
+  eq([wide(el), c.writes], [true, 1], 'the first verdict is written');
+  for (const go of [() => { el.firstChild.data = 'More'; }, () => { el.style.width = '120px'; }]) {
+    const before = c.writes;
+    go();
+    await frames(); await el.settled;
+    eq([wide(el), c.writes > before], [true, true], 'the same verdict after a neutral that cleared the state: the state is set again');
+  }
+});
+
+await test('fit: inline: true refits when an observed child crosses the host (a scroll: no size, no mutation)', async () => {
+  const c = config('in', {
+    inline: true,
+    mutations: null,
+    observe: () => [document.querySelector('#ik')],
+    // the verdict reads the child against the host's box: it changes only when the host scrolls
+    read: (el) => { const k = document.querySelector('#ik').getBoundingClientRect(), h = el.getBoundingClientRect(); return k.left < h.right; },
+  });
+  const root = await mount(`<div class="scope" style="font-size:14px"><t-fit id="in" style="display:block;width:100px;height:30px;overflow:auto"><div style="width:600px;height:10px;position:relative"><i id="ik" style="position:absolute;top:0;left:300px;width:10px;height:10px"></i></div></t-fit></div>`);
+  const el = root.querySelector('t-fit');
+  await frames(); await el.settled;
+  eq(wide(el), false, 'the child starts outside');
+  const before = c.calls;
+  el.scrollLeft = 250;
+  await frames(); await el.settled;
+  eq([c.calls > before, wide(el)], [true, true], 'the child crossed into the host: refit');
+});
