@@ -1,5 +1,5 @@
 {
-  "next": 214,
+  "next": 215,
   "green": 93,
   "layers": [
     {
@@ -6424,6 +6424,25 @@
       "checked": "static, button,block-composer",
       "commit": "ee0f8ad0",
       "green": "green-93"
+    },
+    {
+      "id": "L-214",
+      "slug": "the-composer-s-model-button-drops-to-its",
+      "title": "The composer's model button drops to its caret when the bar has no room (D124)",
+      "files": [
+        "kit/blocks/composer",
+        "kit/test/block-composer.test.js",
+        "site/news.mjs"
+      ],
+      "after": [],
+      "state": "active",
+      "asked": "2026-12-08T14:37:28Z",
+      "base": "dad21cc1",
+      "started": "2026-12-08T14:37:28Z",
+      "before": [
+        "docs/STATE.md",
+        "docs/decisions.md"
+      ]
     }
   ],
   "greenCounts": {
