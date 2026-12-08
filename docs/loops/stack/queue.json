@@ -1,5 +1,5 @@
 {
-  "next": 217,
+  "next": 222,
   "green": 95,
   "layers": [
     {
@@ -6490,6 +6490,102 @@
       "before": [
         "docs/STATE.md"
       ]
+    },
+    {
+      "id": "L-217",
+      "slug": "kernel-k1-teardown-goes-on-past-a-throwi",
+      "title": "Kernel K1: teardown goes on past a throwing cleanup; consume() owned by the connection",
+      "files": [
+        "kit/core/signals.js",
+        "kit/core/element.js",
+        "kit/test/signals.test.mjs",
+        "kit/test/element.test.js"
+      ],
+      "after": [],
+      "state": "active",
+      "asked": "2026-12-08T18:15:53Z",
+      "base": "9d8b46ad",
+      "started": "2026-12-08T18:15:58Z",
+      "before": [
+        "kit/blocks/composer/composer.js",
+        "kit/components/button/button.js",
+        "kit/test/block-composer.test.js",
+        "kit/test/button.test.js"
+      ]
+    },
+    {
+      "id": "L-218",
+      "slug": "kernel-k3-a-layer-behind-an-open-modal-n",
+      "title": "Kernel K3: a layer behind an open modal no longer takes Escape",
+      "files": [
+        "kit/core/modal.js",
+        "kit/core/dismiss.js",
+        "kit/test/dismiss.test.js",
+        "kit/CLAUDE.md"
+      ],
+      "after": [],
+      "state": "active",
+      "asked": "2026-12-08T18:15:53Z",
+      "base": "9d8b46ad",
+      "started": "2026-12-08T18:15:58Z",
+      "before": [
+        "kit/blocks/composer/composer.js",
+        "kit/components/button/button.js",
+        "kit/test/block-composer.test.js",
+        "kit/test/button.test.js"
+      ]
+    },
+    {
+      "id": "L-219",
+      "slug": "jsx-j1-one-binding-core-under-html-js-an",
+      "title": "JSX J1: one binding core under html.js and jsx.js",
+      "files": [
+        "kit/core/bind.js",
+        "kit/core/html.js",
+        "kit/core/jsx.js",
+        "kit/test/templates.test.js",
+        "kit/test/jsx.test.js"
+      ],
+      "after": [],
+      "state": "active",
+      "asked": "2026-12-08T18:15:53Z",
+      "base": "9d8b46ad",
+      "started": "2026-12-08T18:15:58Z",
+      "before": [
+        "kit/blocks/composer/composer.js",
+        "kit/components/button/button.js",
+        "kit/test/block-composer.test.js",
+        "kit/test/button.test.js"
+      ]
+    },
+    {
+      "id": "L-220",
+      "slug": "kernel-k2-hold-refuses-a-deadlock-the-se",
+      "title": "Kernel K2: hold() refuses a deadlock; the settled sentences made true",
+      "files": [
+        "kit/core/element.js",
+        "kit/test/settled.test.js",
+        "kit/components/select/select.js"
+      ],
+      "after": [
+        "L-217"
+      ],
+      "state": "queued",
+      "asked": "2026-12-08T18:15:58Z"
+    },
+    {
+      "id": "L-221",
+      "slug": "kernel-k4-the-agent-bridge-orders-modals",
+      "title": "Kernel K4: the agent bridge orders modals and drops unreachable controls from subscribe",
+      "files": [
+        "kit/core/agent.js",
+        "kit/test/agent.test.js"
+      ],
+      "after": [
+        "L-218"
+      ],
+      "state": "queued",
+      "asked": "2026-12-08T18:15:58Z"
     }
   ],
   "greenCounts": {
