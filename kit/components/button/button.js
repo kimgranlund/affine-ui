@@ -86,12 +86,13 @@ export class UIButton extends UIFormElement {
       inline: true,
       observe: () => [...this.children].filter((c) => c !== this.#submit),
       read: () => {
-        // The stylesheet pins the last icon (position: absolute) while :state(icon-end) is on, so what the page placed is read with that
-        // state off: an absolute child is then the page's, whatever its box, and the read never depends on a length the state sets
-        // (a page's transition on the padding, its own padding or icon width would make the state flip every frame). Style only, no layout,
-        // and the state goes back before the function returns.
-        const pinned = this.matches(':state(icon-end)');
-        if (pinned) this.state('icon-end', false);
+        // The stylesheet pins the last icon (position: absolute) while the private :state(pinned) is on, so what the page placed is read
+        // with that state off: an absolute child is then the page's, whatever its box, and the read never depends on a length a state
+        // sets (a page's transition on the padding, its own padding or icon width would make the verdict flip every frame). Style only,
+        // no layout, and the state goes back before the function returns. The public :state(icon-end) is never touched by a read, so a
+        // page's animation keyed to it is not restarted by a re-mark; it is written only when the verdict changes.
+        const pinned = this.matches(':state(pinned)');
+        if (pinned) this.state('pinned', false);
         try {
           const nodes = [...this.childNodes].filter((n) => {
             // White space here is what HTML collapses (space, tab, line feeds, form feed); a non-breaking space is drawn, so it is content.
@@ -103,11 +104,12 @@ export class UIButton extends UIFormElement {
           const icon = (/** @type {Node | undefined} */ n) => n?.nodeType === Node.ELEMENT_NODE && /** @type {Element} */ (n).localName === 'ui-icon';
           // The row is one icon and nothing else (a second icon hidden or out of flow does not count): the icon alone, a square (L-213).
           return { start: icon(nodes[0]), end: icon(nodes[nodes.length - 1]), only: nodes.length === 1 && icon(nodes[0]) };
-        } finally { if (pinned) this.state('icon-end', true); }
+        } finally { if (pinned) this.state('pinned', true); }
       },
       write: (/** @type {{ start: boolean, end: boolean, only: boolean }} */ v) => {
         this.state('icon-start', v.start);
         this.state('icon-end', v.end);
+        this.state('pinned', v.end);
         this.state('icon-only', v.only);
       },
     });

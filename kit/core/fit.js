@@ -6,7 +6,7 @@
  *   fit(host, { read, write, observe?, when?, neutral?, mutations?, box?, inline? }) → cleanup
  *   lengths(el) → the border box, the inside, the paddings and the borders of an element, or null
  *
- * read(drawn) reads layout and writes nothing. It returns a verdict (any value; two are the same when Object.is says so, or
+ * read(drawn) reads layout and writes nothing (a button's read may take its own private state off and back for the length of the read, never a public one). It returns a verdict (any value; two are the same when Object.is says so, or
  * when both are plain objects or arrays with the same entries), or `undefined`: no verdict, the state stays.
  * write(verdict) writes the states, each only where it differs.
  *
@@ -17,7 +17,7 @@
  *
  * No verdict without a box. With `box` true (the default) read is not called while host.checkVisibility() is false: display: none on
  * the host or an ancestor, a closed dialog, popover or details, a content-visibility: hidden ancestor, a host out of the document.
- * The states stay. A zero-size box is a box, and visibility: hidden does not hide one, so those get verdicts. With `box: false`
+ * Without `neutral` the states stay; with it, neutral still runs and clears what it clears. A zero-size box is a box, and visibility: hidden does not hide one, so those get verdicts. With `box: false`
  * read is also called with drawn = false, for a decision made from the tree and computed styles alone; it returns undefined for
  * any part that needs a box.
  *
@@ -26,7 +26,7 @@
  *   class attributes; null turns it off, a MutationObserverInit replaces it); when a signal read in `when()` changes (in the effect flush).
  *   In the next frame (on a task while the document is hidden): when the host or an element of `observe()` changes size (observe()
  *   is read again after each childList change); when `document.fonts` fires loadingdone; and with `inline: true`, when an element of
- *   `observe()` crosses the host (an IntersectionObserver rooted on it). A size that is the one the last fit saw, as lengths() reads it,
+ *   `observe()` enters or leaves the host's box (an IntersectionObserver rooted on it, default threshold: a rotation or scale at rest crosses no ratio). A size that is the one the last fit saw, as lengths() reads it,
  *   is not a change: the fit's own writes, which resize things, are no trigger.
  *   Triggers inside one frame make one fit. A trigger that is heard at once replaces a frame that is still waiting.
  *
@@ -127,7 +127,7 @@ export function fit(host, options) {
   };
 
   const sizes = new ResizeObserver(() => { if (snapshot() !== seen) later(); });
-  const crossing = inline ? new IntersectionObserver(() => later(), { root: host, threshold: [0, 1] }) : null;
+  const crossing = inline ? new IntersectionObserver(() => later(), { root: host }) : null;
   const watch = () => {
     sizes.disconnect(); crossing?.disconnect();
     for (const e of targets()) sizes.observe(e);
@@ -156,9 +156,10 @@ export function fit(host, options) {
     seen = snapshot();
   };
 
-  /** The end of a fit: another one if the page wrote while it ran (at most four in a row), else the hold goes. @param {number} rounds */
-  const finish = (rounds) => {
+  /** The end of a fit: another one if the page wrote while it ran (at most four in a row), else the hold goes. @param {number} rounds @param {boolean} [failed] A read or write threw: no rerun, the hold goes. */
+  const finish = (rounds, failed = false) => {
     running = false;
+    if (failed) { dirty = false; release(); return; }
     if (dirty && alive && rounds < 4) { dirty = false; run(rounds + 1); return; }
     dirty = false;
     release();
@@ -170,14 +171,17 @@ export function fit(host, options) {
     if (!alive) return;
     if (running) { dirty = true; return; }
     running = true;
-    const pending = neutral ? untracked(neutral) : undefined;
-    records.takeRecords();
+    /** A throw in neutral, read or write ends this fit (running and the hold are reset) and goes on to the caller. @param {() => void} step */
+    const guarded = (step) => { try { step(); } catch (error) { finish(rounds, true); throw error; } };
+    /** @type {unknown} */
+    let pending;
+    guarded(() => { pending = neutral ? untracked(neutral) : undefined; records.takeRecords(); });
     if (pending && typeof (/** @type {any} */ (pending)).then === 'function') {
       hold();
-      Promise.resolve(pending).then(() => { if (!alive) return; decide(); finish(rounds); }, (error) => { if (alive) finish(rounds); throw error; });
+      Promise.resolve(pending).then(() => { if (!alive) return; guarded(decide); finish(rounds); }, (error) => { if (alive) finish(rounds); throw error; });
       return;
     }
-    decide();
+    guarded(decide);
     finish(rounds);
   }
 

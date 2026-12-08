@@ -245,3 +245,93 @@ await test('fit: inline: true refits when an observed child crosses the host (a 
   await frames(); await el.settled;
   eq([c.calls > before, wide(el)], [true, true], 'the child crossed into the host: refit');
 });
+
+// The review of L-223 (L-254).
+await test('fit: inline: true does not refit an element that only rotates at the host\'s edge (no size, no crossing of the host)', async () => {
+  const c = config('rot', { inline: true, mutations: null, observe: () => [document.querySelector('#rk')], read: (el) => lengths(el).width > 50 });
+  const root = await mount(`<div class="scope" style="font-size:14px"><t-fit id="rot" style="display:block;position:relative;width:100px;height:40px"><i id="rk" style="position:absolute;right:0;top:10px;width:20px;height:20px;"></i></t-fit></div>`);
+  const el = root.querySelector('t-fit');
+  await frames(6); await el.settled;
+  const before = c.calls, k = root.querySelector('#rk'), t0 = performance.now();
+  // turned by a script each frame (a style write the fit does not hear: mutations are off), so a compositor-only animation cannot hide the crossing
+  await new Promise((r) => { const step = () => { const t = performance.now() - t0; k.style.rotate = `${(t / 1000) * 360}deg`; if (t < 1200) requestAnimationFrame(step); else r(); }; step(); });
+  eq(c.calls, before, 'a full turn at rest: no read (its box crosses ratio 1 of the host with every frame, which is not a crossing of the host)');
+});
+
+await test('fit: a read that throws ends its fit: the next trigger reads again, and a pending neutral does not leave settled pending', async () => {
+  const heard = [], saved = window.reportError;
+  const onrej = (e) => { heard.push(e.reason); e.preventDefault(); };
+  window.reportError = (e) => heard.push(e);
+  addEventListener('unhandledrejection', onrej);
+  try {
+    const sig = signal(0);
+    const c = config('thr', { when: () => sig.value, read: (el) => { if (c.boom) throw new Error('boom'); return lengths(el).width > 100; } });
+    const root = await mount(`<div class="scope" style="font-size:14px"><t-fit id="thr" style="display:block;width:200px">Text</t-fit></div>`);
+    const el = root.querySelector('t-fit');
+    await frames(); await el.settled;
+    c.boom = true; sig.value++;
+    await frames();
+    c.boom = false;
+    const before = c.calls;
+    el.firstChild.data = 'Other';
+    await frames();
+    eq([heard.map((e) => e.message), c.calls > before], [['boom'], true], 'the throw is reported once, and the next trigger reads');
+    // a neutral promise, then a read that throws: the hold goes
+    const n = config('thn', { when: () => sig.value, neutral: () => new Promise((r) => setTimeout(r, 20)), read: () => { if (n.boom) throw new Error('boom2'); return true; } });
+    const r2 = await mount(`<div class="scope" style="font-size:14px"><t-fit id="thn" style="display:block">Text</t-fit></div>`);
+    const e2 = r2.querySelector('t-fit');
+    await frames(); await e2.settled;
+    n.boom = true; sig.value++;
+    const done = await Promise.race([e2.settled.then(() => true), new Promise((r) => setTimeout(() => r(false), 1000))]);
+    eq(done, true, 'settled resolves after a read that threw behind a neutral promise');
+    n.boom = false;
+    const reads = n.calls;
+    sig.value++;
+    await frames(); await e2.settled;
+    eq(n.calls > reads, true, 'and the fit after it reads');
+  } finally { window.reportError = saved; removeEventListener('unhandledrejection', onrej); }
+});
+
+await test('fit: a page write still pending when the fit writes causes one more fit', async () => {
+  const p = config('pg', { read: (el) => { if (p.once) { p.once = false; el.classList.toggle('page'); } return p.verdict; }, write: () => {} });
+  p.verdict = false;
+  const root = await mount(`<div class="scope" style="font-size:14px"><t-fit id="pg" style="display:block">Text</t-fit></div>`);
+  const el = root.querySelector('t-fit');
+  await frames(); await el.settled;
+  const before = p.calls;
+  p.verdict = true; p.once = true;
+  el.append(document.createTextNode(' '));
+  await frames(); await el.settled;
+  eq(p.calls - before, 3, 'a verdict and its second read, then one more fit for the class the page wrote during the read');
+});
+
+await test('fit: a third verdict, neither the last nor the first read, is written and stands', async () => {
+  const seq = ['a'];
+  const t = config('tv', { read: () => seq.shift() ?? t.rest, write: (el, v) => { t.written.push(v); } });
+  t.written = []; t.rest = 'c';
+  const r2 = await mount(`<div class="scope" style="font-size:14px"><t-fit id="tv" style="display:block">Text</t-fit></div>`);
+  const e2 = r2.querySelector('t-fit');
+  await frames(); await e2.settled;
+  eq(t.written, ['a'], 'the first verdict');
+  seq.push('b', 'c');
+  e2.firstChild.data = 'More';
+  await frames(); await e2.settled;
+  eq(t.written, ['a', 'b', 'c'], 'a then b then c: the third verdict is written and stands');
+  seq.push('c', 'c');
+  e2.firstChild.data = 'Again';
+  await frames(); await e2.settled;
+  eq(t.written, ['a', 'b', 'c'], 'and it is the last one: a read of c writes nothing');
+});
+
+await test('fit: a page that writes at every write gets four more fits and no more', async () => {
+  // with neutral every fit writes once, and the page's record is pending at that write, so every fit reruns
+  const k = config('cap', { neutral: () => {}, read: (el) => { if (k.on && k.calls < 20) el.classList.toggle('page'); return true; }, write: () => {} });
+  const r3 = await mount(`<div class="scope" style="font-size:14px"><t-fit id="cap" style="display:block">Text</t-fit></div>`);
+  const e3 = r3.querySelector('t-fit');
+  await frames(); await e3.settled;
+  const b3 = k.calls;
+  k.on = true;
+  e3.classList.toggle('start');
+  await frames(); await e3.settled;
+  eq(k.calls - b3, 5, 'the trigger and four rounds, no more');
+});

@@ -621,3 +621,27 @@ await test('ui-button: a label written in place under a root zoom of .75 or 1.5 
     }
   } finally { root.style.zoom = saved; }
 });
+
+// The review of L-223: a re-mark took :state(icon-end) off and on around its read, which cancelled and restarted any animation a page keys to it
+// (a spinning end icon never completed a turn in Firefox). The public state is written only when the verdict changes.
+await test('ui-button: a re-mark at rest or on a label write never touches :state(icon-end), so an animation keyed to it runs on (icon end, 14px)', async () => {
+  const calls = [];
+  const proto = CustomStateSet.prototype, add = proto.add, del = proto.delete;
+  const spy = (name, orig) => function (v) { if (v === 'icon-end') calls.push(name); return orig.call(this, v); };
+  const w = await mount('<div class="scope" style="font-size:14px"><style>@keyframes spin { to { rotate: 360deg } } #sp:state(icon-end) > ui-icon { animation: spin 4s linear infinite }</style>'
+    + `<ui-button id="sp">Loading${CARET}</ui-button></div>`);
+  await frames(8);
+  const b = w.querySelector('#sp'), icon = b.querySelector('ui-icon');
+  eq(stateOf(b), '010', 'the end icon is marked');
+  const anim = icon.getAnimations()[0];
+  eq(Boolean(anim), true, 'the page\'s animation runs on the marked icon');
+  proto.add = spy('add', add); proto.delete = spy('delete', del);
+  try {
+    const t0 = anim.currentTime;
+    await new Promise((r) => setTimeout(r, 700));
+    eq(calls, [], 'at rest: no write of icon-end');
+    for (let k = 1; k <= 4; k++) { b.firstChild.data = `Count ${k}`; await frames(2); }
+    eq(calls, [], 'four label writes, the verdict the same: no write of icon-end');
+    eq([icon.getAnimations()[0] === anim, anim.currentTime > t0 + 600], [true, true], 'the animation is the same object and has not restarted');
+  } finally { proto.add = add; proto.delete = del; }
+});

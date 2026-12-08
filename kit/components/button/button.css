@@ -97,7 +97,7 @@
      width and drops below the line. The button keeps the cell as its own end padding, so the label stops at H; a label too wide runs on
      under the cell. The element's marking still counts this icon in the row (button.js). */
   ui-button:not([size="sm"]):state(icon-end), ui-button:not(:defined, [size="sm"]):has(> ui-icon:last-child:not(:only-child)) { position: relative; padding-inline-end: var(--_button-cell-width); }
-  ui-button:not([size="sm"]):state(icon-end) > ui-icon:last-of-type, ui-button:not(:defined, [size="sm"]) > ui-icon:last-child:not(:only-child) { position: absolute; inset-block: 0; inset-inline-end: 0; width: var(--_button-cell-width); height: auto; }
+  ui-button:not([size="sm"]):state(pinned) > ui-icon:last-of-type, ui-button:not(:defined, [size="sm"]) > ui-icon:last-child:not(:only-child) { position: absolute; inset-block: 0; inset-inline-end: 0; width: var(--_button-cell-width); height: auto; }
   /* An icon pinned in its end cell takes the label beside it: with one icon end and a set width the label starts at its edge (H after the icon,
      H / 2 before one), as a row's does, and the free space goes to the far side. A text-only label, and one icon alone, stay centred. */
   ui-button:not([size="sm"]):is(:state(icon-start):not(:state(icon-end)), :state(icon-end):not(:state(icon-start))),
@@ -135,7 +135,7 @@
   ui-button[size="sm"] > :is(span.badge, kbd.kbd, ui-avatar) { display: inline-flex; vertical-align: top; margin-block: 0; position: relative; top: 50%; translate: 0 -50%; }
   ui-button[size="sm"]:state(icon-start) > ui-icon:first-of-type, ui-button[size="sm"]:not(:defined) > ui-icon:first-child:not(:only-child) { float: inline-start; width: var(--_button-sm-cell-width); }
   ui-button[size="sm"]:state(icon-end), ui-button[size="sm"]:not(:defined):has(> ui-icon:last-child:not(:only-child)) { position: relative; padding-inline-end: var(--_button-sm-cell-width); }
-  ui-button[size="sm"]:state(icon-end) > ui-icon:last-of-type, ui-button[size="sm"]:not(:defined) > ui-icon:last-child:not(:only-child) { position: absolute; inset-block: 0; inset-inline-end: 0; width: var(--_button-sm-cell-width); height: auto; }
+  ui-button[size="sm"]:state(pinned) > ui-icon:last-of-type, ui-button[size="sm"]:not(:defined) > ui-icon:last-child:not(:only-child) { position: absolute; inset-block: 0; inset-inline-end: 0; width: var(--_button-sm-cell-width); height: auto; }
   ui-button[size="sm"]:is(:state(icon-start):not(:state(icon-end)), :state(icon-end):not(:state(icon-start))),
   ui-button[size="sm"]:not(:defined):is(:has(> ui-icon:first-child:not(:only-child)), :has(> ui-icon:last-child:not(:only-child))):not(:has(> ui-icon:first-child ~ ui-icon:last-child)) { text-align: start; }
   ui-button[size="sm"]:state(icon-start):state(icon-end):state(icon-only) { padding-inline-end: 0; text-indent: 0; }
