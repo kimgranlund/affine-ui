@@ -73,9 +73,9 @@ const INTERACTIVE_KINDS = ['action', 'form-control', 'control', 'option'];
 const INTERACTIVE_TAGS = new Set(['a', 'button', 'details', 'embed', 'iframe', 'input', 'label', 'select', 'textarea']);
 const NATIVE_CONTROLS = new Set(['input', 'select', 'textarea', 'button']);
 // HTML's global attributes the kit's pages may write (text controls mirror inputmode, enterkeyhint, autocapitalize, autocorrect and spellcheck to their text part), and popovertarget, which the platform reads on a button.
-const GLOBAL = new Set(['id', 'class', 'style', 'title', 'lang', 'dir', 'hidden', 'tabindex', 'inert', 'accesskey', 'translate', 'draggable', 'popover', 'popovertarget', 'part', 'inputmode', 'enterkeyhint', 'autocapitalize', 'autocorrect', 'spellcheck', 'autofocus', 'role']);
+export const GLOBAL = new Set(['id', 'class', 'style', 'title', 'lang', 'dir', 'hidden', 'tabindex', 'inert', 'accesskey', 'translate', 'draggable', 'popover', 'popovertarget', 'part', 'inputmode', 'enterkeyhint', 'autocapitalize', 'autocorrect', 'spellcheck', 'autofocus', 'role']);
 // On a form-associated element (kind form-control), the platform honours `form`.
-const FORM_GLOBAL = new Set(['form']);
+export const FORM_GLOBAL = new Set(['form']);
 // Native interactive elements that may not hold interactive content (a label may hold its control; details holds anything).
 const NATIVE_HOLDERS = new Set(['a', 'button']);
 /** The rules a manifest may list by id. */

@@ -1,0 +1,97 @@
+// Tests of kit/core/loader.js (L-208): a tag that appears after load is defined and styled, and each file is fetched once.
+// The suite page links nearly every stylesheet and defines most tags, so each case runs in a fresh frame that has the token files and nothing else, and loads the built runtime package's loader and table
+// (`npm run build` writes dist/packages/affine-ui/): the files a consumer gets.
+import { eq, test, wait } from './harness.js';
+
+const pkg = (path) => new URL(`../../dist/packages/affine-ui/${path}`, import.meta.url).href;
+const tokens = ['tokens.geometry.css', 'tokens.color.css', 'tokens.motion.css', 'reset.css'].map((f) => `<link rel="stylesheet" href="${pkg(f)}">`).join('');
+
+/** A frame with the tokens, `body` in it and `window.start()`, which starts the loader on the frame's document. */
+async function frame(body) {
+  const f = document.createElement('iframe');
+  f.style.cssText = 'position:fixed;inset-block-start:0;inset-inline-start:0;inline-size:600px;block-size:400px;border:0';
+  f.srcdoc = `<!doctype html><meta charset="utf-8">${tokens}<body>${body}<script type="module">
+    window.start = async (options) => { const [{ startLoader }, { default: table }] = await Promise.all([import('${pkg('core/loader.js')}'), import('${pkg('core/loader.data.js')}')]); return (window.loader = startLoader(table, options)); };
+    window.ready = true;
+  </script>`;
+  const loaded = new Promise((r) => f.addEventListener('load', r, { once: true }));
+  document.body.append(f);
+  await loaded;
+  while (!f.contentWindow.ready) await wait(10);
+  return f;
+}
+const fetched = (f, part) => f.contentWindow.performance.getEntriesByType('resource').filter((r) => r.name.includes(part)).length;
+const links = (f, part) => [...f.contentDocument.querySelectorAll('link[rel=stylesheet]')].filter((l) => l.href.includes(part)).length;
+
+await test('loader: a tag in the markup is undefined and unstyled until the loader runs, then defined and styled', async () => {
+  const f = await frame('<ui-button id="b">Save</ui-button>');
+  try {
+    const d = f.contentDocument, b = d.getElementById('b');
+    eq([f.contentWindow.customElements.get('ui-button'), f.contentWindow.getComputedStyle(b).display], [undefined, 'inline'], 'before: undefined and unstyled');
+    const loader = await f.contentWindow.start();
+    await loader.settled();
+    eq(!!f.contentWindow.customElements.get('ui-button'), true, 'after: defined');
+    eq(b.matches(':defined'), true, 'the element is upgraded');
+    eq(f.contentWindow.getComputedStyle(b).display !== 'inline', true, 'after: styled by button.css');
+    eq(f.contentWindow.getComputedStyle(b).height !== 'auto', true, 'a control height from the tokens');
+  } finally { f.remove(); }
+});
+
+await test('loader: a tag inserted later, and one inside an inserted subtree, loads its files; a container brings its items', async () => {
+  const f = await frame('');
+  try {
+    const d = f.contentDocument, w = f.contentWindow, loader = await w.start();
+    await loader.settled();
+    eq(w.customElements.get('ui-select'), undefined, 'nothing loaded for a page with no kit tag');
+    const holder = d.createElement('div');
+    holder.innerHTML = '<section><ui-select name="r" aria-label="Region"><div data-part="list"><ui-option value="a">A</ui-option></div></ui-select></section>';
+    d.body.append(holder);
+    await loader.settled();
+    eq(['ui-select', 'ui-option'].map((t) => !!w.customElements.get(t)), [true, true], 'the select, nested two deep in what was inserted, and its option');
+    eq(links(f, 'option/option.css') === 1 && links(f, 'select/select.css') === 1, true, 'each stylesheet is linked');
+    eq(w.getComputedStyle(d.querySelector('ui-select')).display !== 'inline', true, 'the select is styled');
+  } finally { f.remove(); }
+});
+
+await test('loader: a container brings its items before any item exists (the `with` list)', async () => {
+  const f = await frame('');
+  try {
+    const w = f.contentWindow, loader = await w.start();
+    f.contentDocument.body.append(f.contentDocument.createElement('ui-tabs'));
+    await loader.settled();
+    eq(['ui-tabs', 'ui-tab', 'ui-tab-panel'].map((t) => !!w.customElements.get(t)), [true, true, true], 'tabs, tab and panel');
+  } finally { f.remove(); }
+});
+
+await test('loader: each file is fetched and linked once, however many tags use it, in the base-first order the table gives', async () => {
+  const f = await frame('<ui-input aria-label="a"></ui-input>');
+  try {
+    const d = f.contentDocument, w = f.contentWindow, loader = await w.start();
+    await loader.settled();
+    for (let i = 0; i < 4; i++) { const b = d.createElement('ui-button'); b.textContent = 'x'; d.body.append(b); }
+    d.body.insertAdjacentHTML('beforeend', '<div><ui-button>y</ui-button><ui-input aria-label="b"></ui-input><ui-number aria-label="n"></ui-number></div>');
+    await loader.settled();
+    await wait(50);
+    eq([fetched(f, 'button/button.css'), fetched(f, 'button/button.define.js'), links(f, 'button/button.css')], [1, 1, 1], 'button: one fetch of each file, one link');
+    eq([fetched(f, 'text-field/text-field.css'), links(f, 'text-field/text-field.css'), fetched(f, 'input/input.css')], [1, 1, 1], 'the text-field base, shared by the input and the number, once');
+    const order = [...d.querySelectorAll('link[rel=stylesheet]')].map((l) => l.href).filter((h) => /text-field\.css|input\.css|number\.css/.test(h));
+    eq(order.findIndex((h) => h.includes('text-field.css')) < order.findIndex((h) => h.includes('input/input.css')), true, 'a base before its component');
+  } finally { f.remove(); }
+});
+
+await test('loader: a stylesheet the page already links is not linked again; a stopped loader loads nothing more', async () => {
+  const f = await frame('');
+  try {
+    const d = f.contentDocument, w = f.contentWindow;
+    const own = d.createElement('link'); own.rel = 'stylesheet'; own.href = pkg('components/button/button.css'); d.head.append(own);
+    const loader = await w.start();
+    d.body.append(d.createElement('ui-button'));
+    await loader.settled();
+    eq(links(f, 'button/button.css'), 1, 'the page\'s own link stands alone');
+    eq(!!w.customElements.get('ui-button'), true, 'the define file still loads');
+    loader.stop();
+    d.body.append(d.createElement('ui-switch'));
+    await wait(100);
+    eq(w.customElements.get('ui-switch'), undefined, 'a stopped loader loads nothing');
+  } finally { f.remove(); }
+});

@@ -6294,11 +6294,14 @@
         "kit/test/index.html"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-08T01:19:47Z",
       "base": "61c7b558",
       "started": "2026-12-08T19:25:21Z",
-      "before": []
+      "before": [],
+      "finished": "2026-12-08T20:06:50Z",
+      "checked": "static, a2ui,loader,fit,list,button,button-theme-inputs,join,geometry,block-composer,block-index,pattern-index,pattern-preview,select,menu,combobox,popover",
+      "commit": "0592dc94"
     },
     {
       "id": "L-209",
@@ -7073,8 +7076,32 @@
       "after": [
         "L-222"
       ],
-      "state": "queued",
-      "asked": "2026-12-08T19:40:09Z"
+      "state": "active",
+      "asked": "2026-12-08T19:40:09Z",
+      "base": "7db028f3",
+      "started": "2026-12-08T19:40:09Z",
+      "before": [
+        "kit/a2ui.ts",
+        "kit/blocks/index/block-index.js",
+        "kit/blocks/index/index.manifest.ts",
+        "kit/components/button/button.js",
+        "kit/components/button/button.manifest.ts",
+        "kit/core/popup.js",
+        "kit/test/block-index.test.js",
+        "kit/test/button.test.js",
+        "kit/test/popup.test.js",
+        "kit/test/suite.js",
+        "packages/affine-ui-catalog/README.md",
+        "packages/affine-ui-catalog/package.json",
+        "packages/affine-ui/README.md",
+        "scripts/check.mjs",
+        "scripts/lib.mjs",
+        "scripts/validate.mjs",
+        "kit/core/a2ui.js",
+        "kit/core/loader.js",
+        "kit/test/a2ui.test.js",
+        "kit/test/loader.test.js"
+      ]
     }
   ],
   "greenCounts": {

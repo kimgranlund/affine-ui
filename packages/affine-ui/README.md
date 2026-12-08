@@ -13,6 +13,7 @@ The runtime of Affine UI: light-DOM web components, patterns, blocks and shells,
 A bare `import 'affine-ui/components/button/button.define.js'` needs a bundler or an import map; a page with neither writes the relative path above.
 
 - A page loads what it uses: each tag's define file and stylesheet, a base's stylesheet first (`text-field.css` before `input.css`), and a child tag's own (`ui-option` for `ui-select`); the catalog's `load` lists them.
+- Or let the loader do it: `import { startLoader } from 'affine-ui/core/loader.js'; import table from 'affine-ui/core/loader.data.js'; startLoader(table);` links each tag's stylesheets and imports its define file the first time the tag appears, in the markup or inserted later (a container's items too, each file once). `affine-ui/core/a2ui.js` turns A2UI component JSON into this markup (`createA2ui` takes `affine-ui-catalog/a2ui.json`).
 - `affine-ui/core/*` is the shared code, `affine-ui/components/*`, `patterns/*`, `blocks/*` and `shells/*` the layers above it.
 - Manifests, the catalog and the markup validator are in the companion package `affine-ui-catalog`.
 - Source, docs and the live pages: the Affine UI repository.

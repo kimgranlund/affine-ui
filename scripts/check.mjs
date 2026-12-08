@@ -11,13 +11,14 @@ import { tmpdir, cpus } from 'node:os';
 import { spawn, spawnSync } from 'node:child_process';
 import { join, posix, dirname } from 'node:path';
 import { isDeepStrictEqual, inspect } from 'node:util';
+import { pathToFileURL } from 'node:url';
 import { at, read, root, tokenGroups, components, manifestFolders, sections, paletteFile, colorSource, colorSourcePath, strengthMeasure, colorDefaults, colorScales, cssFiles, jigBundle, esbuild, patterns, blocks, shells, privateComponents, elementsFrom, patternItemsFrom, registryLacksDefault } from './lib.mjs';
 import { serve, LIVE } from './serve.mjs';
 import { catalog, catalogFrom, catalogJson, catalogText, readsRadiusStart, cssReads, index, indexFrom, readItems } from './lib.mjs';
 import { PROTOTYPES } from './lib.mjs'; // the prototypes folder's one name (D60)
 import { groupCss, elevationCasts, withGenerated } from './lib.mjs';
 import { THEMES, THEME_ERRORS, loadThemes, themeCss, themeFromChangeSet, themeSource, themeSelector, themeAttributes } from './lib.mjs'; // the themes (L-063) // the elevation group's generated casts (L-061)
-import { buildPackages, packageSources, packagePlan, PACKAGES, PACKAGES_DIR, packageSetProblems, packageCeilingProblems, packageExportProblems, packageManifestProblems, resolveExport, packDry } from './lib.mjs'; // the two npm packages (D123)
+import { buildPackages, packageSources, packagePlan, packageGenerated, agentKeys, packageIndex, packageEntries, packageSchemas, loaderTable, withSpecifiers, entrySchema, propSchema, schemaInstance, jsonSchemaProblems, SCHEMA_IDS, GLOBAL_ATTRS, FORM_GLOBAL_ATTRS, propAttribute, runtimeSpecifier, catalogEntries, a2uiJson, PACKAGES, PACKAGES_DIR, packageSetProblems, packageCeilingProblems, packageExportProblems, packageManifestProblems, resolveExport, packDry } from './lib.mjs'; // the two npm packages (D123)
 import { build, buildDiffers, GENERATED, pageHash, keepPages, ICONS_REGISTERED } from './lib.mjs'; // the generated files, not in git (D63)
 import { parse as parseMarkup, tree as markupTree, validate, report as markupReport, layoutOnly, RULES, ADVICE_RULES, BUILT_IN } from './validate.mjs';
 import { OWED, OWED_FLAG, owedLine, skipLine, skipsIn, endText, ranProblems, passCounts, fewerThan, endsPassed, exitDrained } from './gate.mjs'; // what this check's output means to stack.mjs
@@ -2079,10 +2080,10 @@ section('packages');
   {
     const bad = [];
     const ok = ['core/element.js', 'components/button/button.css', 'components/button/button.define.js', 'tokens.geometry.css', 'package.json', 'README.md'];
-    const okCat = ['kit/manifest.ts', 'kit/components/registry.ts', 'catalog.json', 'catalog.md', 'bin/validate.mjs', 'package.json', 'README.md'];
+    const okCat = ['catalog.json', 'catalog.md', 'index.json', 'a2ui.json', 'entries/ui-button.json', 'entries/pattern-dialog.json', 'schemas/ui-button.schema.json', 'bin/validate.mjs', 'package.json', 'README.md'];
     if (packageSetProblems('affine-ui', ok).length || packageSetProblems('affine-ui-catalog', okCat).length) bad.push('a clean set is refused');
     for (const [name, path, what] of [['affine-ui', 'test/button.test.js', 'a test folder'], ['affine-ui', 'components/button/button.test.js', 'a test file'], ['affine-ui', 'components/button/button.manifest.ts', 'a manifest in the runtime'], ['affine-ui', 'kit/choices.ts', 'a type file in the runtime'], ['affine-ui', 'catalog.json', 'the catalog in the runtime'], ['affine-ui', 'bin/validate.mjs', 'the validator in the runtime'],
-      ['affine-ui', 'prototypes/x/index.html', 'a prototype'], ['affine-ui', 'components/button/CLAUDE.md', 'a guide'], ['affine-ui', 'color/source/radix/blue.json', 'a source JSON'], ['affine-ui', 'site/dist/site.html', 'a built page'], ['affine-ui-catalog', 'scripts/build.mjs', 'a script'], ['affine-ui-catalog', 'bin/other.mjs', 'a second bin script'], ['affine-ui-catalog', 'kit/core/element.js', 'a runtime script in the catalog'], ['affine-ui-catalog', 'kit/components/button/button.css', 'a stylesheet in the catalog'], ['affine-ui-catalog', 'kit/test/x.test.js', 'a test'], ['affine-ui-catalog', 'docs/model.md', 'a doc']])
+      ['affine-ui', 'prototypes/x/index.html', 'a prototype'], ['affine-ui', 'components/button/CLAUDE.md', 'a guide'], ['affine-ui', 'color/source/radix/blue.json', 'a source JSON'], ['affine-ui', 'site/dist/site.html', 'a built page'], ['affine-ui-catalog', 'scripts/build.mjs', 'a script'], ['affine-ui-catalog', 'bin/other.mjs', 'a second bin script'], ['affine-ui-catalog', 'kit/core/element.js', 'a runtime script in the catalog'], ['affine-ui-catalog', 'kit/components/button/button.css', 'a stylesheet in the catalog'], ['affine-ui-catalog', 'kit/test/x.test.js', 'a test'], ['affine-ui-catalog', 'docs/model.md', 'a doc'], ['affine-ui-catalog', 'kit/manifest.ts', 'a .ts type file in the catalog (L-208)'], ['affine-ui-catalog', 'kit/components/button/button.manifest.ts', 'a .ts manifest in the catalog'], ['affine-ui-catalog', 'tokens/color/source/radix/blue.json', 'a colour source JSON in the catalog'], ['affine-ui-catalog', 'entries/ui-button.ts', 'an entry as .ts']])
       if (!packageSetProblems(name, [...(name === 'affine-ui' ? ok : okCat), path]).some((p) => p.startsWith(path))) bad.push(`${what} (${path}) is not refused`);
     const pk = { exports: { './core/*': './core/*', './a.css': './a.css' }, sideEffects: ['./**/*.define.js', '**/*.css'], files: ['core'], bin: { x: './bin/v.mjs' } };
     const have = ['core/e.js', 'a.css', 'components/b/b.define.js', 'bin/v.mjs'];
@@ -2102,7 +2103,7 @@ section('packages');
   }
   // What each package must hold, derived from the sources and not from `packagePlan` (L-211): a file the plan drops is then missing, where a set taken from the plan itself agrees with it.
   // kit/core files no shipped file imports but the package exports on purpose (`./core/*`), each with its reason; nothing else in that folder ships unimported.
-  const CORE_PUBLIC = { 'agent.js': 'the agent bridge (createAgent, D31): a page imports it as affine-ui/core/agent.js to expose its controls to an agent; no kit file does', 'lens.js': 'startLens, Liquid Glass\'s refraction (L-097): a page that picks the material starts it itself (the demo and the site do); no kit file does', 'jsx.js': 'the JSX runtime (h, For, mount): a page imports it as affine-ui/core/jsx.js; no kit file does (docs/STATE.md, known gaps)' };
+  const CORE_PUBLIC = { 'agent.js': 'the agent bridge (createAgent, D31): a page imports it as affine-ui/core/agent.js to expose its controls to an agent; no kit file does', 'lens.js': 'startLens, Liquid Glass\'s refraction (L-097): a page that picks the material starts it itself (the demo and the site do); no kit file does', 'jsx.js': 'the JSX runtime (h, For, mount): a page imports it as affine-ui/core/jsx.js; no kit file does (docs/STATE.md, known gaps)', 'loader.js': 'startLoader (L-208): a page starts it with the generated core/loader.data.js; no kit file does', 'a2ui.js': 'createA2ui (L-208): A2UI JSON to markup, given the catalog package\'s a2ui.json; no kit file does' };
   const expected = { 'affine-ui': new Set(), 'affine-ui-catalog': new Set() };
   {
     const runtime = expected['affine-ui'], catalogSet = expected['affine-ui-catalog'];
@@ -2112,15 +2113,17 @@ section('packages');
     for (const f of Object.keys(CORE_PUBLIC)) runtime.add(`core/${f}`);
     for (const c of await components()) for (const f of [`${c.id}.js`, `${c.id}.define.js`, `${c.id}.css`]) if (existsSync(at('kit/components', c.id, f))) runtime.add(`components/${c.id}/${f}`);
     for (const f of ['reset.css', 'fonts.css', 'tokens.geometry.css', 'tokens.color.css', 'tokens.color.srgb.css', 'tokens.motion.css', 'tokens.palettes.css', ...THEMES.map((t) => `tokens.theme-${t.id}.css`)]) runtime.add(f);
-    for (const parent of ['kit/components', 'kit/patterns', 'kit/blocks', 'kit/shells', 'tokens']) for (const id of await manifestFolders(parent)) catalogSet.add(`${parent}/${id}/${id}.manifest.ts`);
-    for (const owner of await privateComponents()) { if (owner.list !== null) catalogSet.add(`${owner.dir}/registry.ts`); for (const id of await manifestFolders(owner.dir)) catalogSet.add(`${owner.dir}/${id}/${id}.manifest.ts`); }
-    for (const f of ['kit/components/registry.ts', 'kit/patterns/registry.ts', 'kit/blocks/registry.ts', 'kit/shells/registry.ts', 'tokens/registry.ts', 'tokens/themes/registry.ts', 'kit/choices.ts', 'kit/a2ui.ts', 'kit/manifest.ts', 'tokens/manifest.ts', 'catalog.json', 'catalog.md', 'bin/validate.mjs', ...THEMES.map((t) => `tokens/themes/${t.id}.theme.ts`)]) catalogSet.add(f);
+    // The catalog package (L-208) holds generated JSON and Markdown and the validator, no .ts: the files below come from the index, not from agentKeys() or the plan.
+    for (const it of (await index()).items) if (['components', 'patterns', 'blocks', 'shells'].includes(it.layer)) { catalogSet.add(`entries/${it.key}.json`); if (it.layer !== 'patterns') catalogSet.add(`schemas/${it.key}.schema.json`); }
+    for (const f of ['catalog.json', 'catalog.md', 'index.json', 'a2ui.json', 'bin/validate.mjs']) catalogSet.add(f);
+    runtime.add('core/loader.data.js');
   }
   // Files a package holds that no source line above names, each with its reason (package.json and README.md are the templates under packages/).
   const ALLOWED_EXTRA = { 'affine-ui': [['package.json', 'the package template, packages/affine-ui/'], ['README.md', 'the package template, packages/affine-ui/']], 'affine-ui-catalog': [['package.json', 'the package template, packages/affine-ui-catalog/'], ['README.md', 'the package template, packages/affine-ui-catalog/']] };
   // What the expected scripts import, transitively: a class file, a base or a shared helper is named by the file that needs it, never by a glob. The runtime's expected set takes it in, so each such file must exist too.
   const closureOf = {};
-  const sourceFor = (name, p) => (p === 'catalog.json' || p === 'catalog.md' ? `kit/${p}` : p === 'bin/validate.mjs' ? 'scripts/validate.mjs' : name === 'affine-ui-catalog' ? p : /^(reset|fonts)\.css$|^tokens\./.test(p) ? `tokens/${p}` : `kit/${p}`);
+  const GEN = (name, p) => (name === 'affine-ui' ? p === 'core/loader.data.js' : p !== 'bin/validate.mjs' && p !== 'package.json' && p !== 'README.md');
+  const sourceFor = (name, p) => (GEN(name, p) ? 'package.json' : p === 'catalog.json' || p === 'catalog.md' ? `kit/${p}` : p === 'bin/validate.mjs' ? 'scripts/validate.mjs' : name === 'affine-ui-catalog' ? p : /^(reset|fonts)\.css$|^tokens\./.test(p) ? `tokens/${p}` : `kit/${p}`);
   for (const name of PACKAGES) {
     const named = new Set(expected[name]);
     const queue = [...named].filter((f) => /\.(js|ts)$/.test(f) && f !== 'bin/validate.mjs');
@@ -2137,13 +2140,13 @@ section('packages');
     const disk = await diskFiles(dir).catch(() => []);
     built[name] = { dir, disk, pkg: JSON.parse(await readFile(join(dir, 'package.json'), 'utf8').catch(() => '{}')) };
     // exactly its file set: the plan from the repo, byte for byte, and nothing else
-    const plan = new Map(packagePlan(name, sources).map(([from, to]) => [to, from])); plan.set('package.json', null); plan.set('README.md', null);
+    const plan = new Map(packagePlan(name, sources).map(([from, to]) => [to, from])); plan.set('package.json', null); plan.set('README.md', null); for (const g of packageGenerated(name)) plan.set(g, null); // generated: each has its own line below
     const missing = [...plan.keys()].filter((p) => !disk.includes(p)), extra = disk.filter((p) => !plan.has(p));
     const stale = [];
     for (const [to, from] of plan) if (from && disk.includes(to) && !(await readFile(at(from))).equals(await readFile(join(dir, to)))) stale.push(to);
     check(!missing.length && !extra.length && !stale.length && !packageSetProblems(name, disk).length, `${name}: ${PACKAGES_DIR}/${name} holds exactly its ${plan.size} files, each equal to its source, and no test, prototype, script, guide, source JSON or built page${name === 'affine-ui' ? ', no manifest' : ''}`, `${missing.length ? `missing ${missing.slice(0, 5).join(', ')}; ` : ''}${extra.length ? `extra ${extra.slice(0, 5).join(', ')}; ` : ''}${stale.length ? `stale ${stale.slice(0, 5).join(', ')}; ` : ''}${packageSetProblems(name, disk).slice(0, 5).join('; ')}: npm run build`);
     const lacks = [...expected[name]].filter((p) => !disk.includes(p));
-    const sourceOf = (p) => (p === 'catalog.json' || p === 'catalog.md' ? `kit/${p}` : p === 'bin/validate.mjs' ? 'scripts/validate.mjs' : name === 'affine-ui-catalog' ? p : /^(reset|fonts)\.css$|^tokens\./.test(p) ? `tokens/${p}` : `kit/${p}`);
+    const sourceOf = (p) => (GEN(name, p) ? 'package.json' : p === 'catalog.json' || p === 'catalog.md' ? `kit/${p}` : p === 'bin/validate.mjs' ? 'scripts/validate.mjs' : name === 'affine-ui-catalog' ? p : /^(reset|fonts)\.css$|^tokens\./.test(p) ? `tokens/${p}` : `kit/${p}`);
     const unsourced = [...expected[name]].filter((p) => !existsSync(at(sourceOf(p))));
     check(expected[name].size > (name === 'affine-ui' ? 200 : 100) && !lacks.length && !unsourced.length, `${name}: it holds each of the ${expected[name].size} files the sources name (${name === 'affine-ui' ? "every load path of the index, kit/core, each component's class, define file and stylesheet, the token files, each theme" : 'every registry and manifest, choices, a2ui, the two manifest type files, each theme file, the catalog and the validator'}), which the plan did not choose`, lacks.length ? `missing ${lacks.slice(0, 6).join(', ')}${lacks.length > 6 ? ` and ${lacks.length - 6} more` : ''}: a path was dropped from packagePlan (scripts/lib.mjs)` : `the expectation names ${unsourced.slice(0, 4).join(', ') || 'too few files'}, which no source holds`);
     // The ceiling (L-212): the sources' set above is a floor; every file the package holds is also named by it or by this short list, each with its reason, so a scratch file, an unregistered theme file, a stray manifest or an unimported file in kit/core (named only by an import of a shipped file or by CORE_PUBLIC) cannot ship.
@@ -2229,13 +2232,6 @@ section('packages');
   {
     const cat = built['affine-ui-catalog'];
     const runNode = (args, input, cwd = cat.dir) => spawnSync(process.execPath, args, { cwd, input, encoding: 'utf8' });
-    const importer = "const k = (await import('./kit/components/registry.ts')).default, t = (await import('./tokens/registry.ts')).default, c = await import('./kit/choices.ts'), h = await import('./tokens/themes/registry.ts'); console.log(JSON.stringify([k.length, t.length, Object.keys(c).length, (await import('./kit/blocks/registry.ts')).default.length, (await import('./kit/patterns/registry.ts')).default.length, (await import('./kit/shells/registry.ts')).default.length, Object.keys(h).length > 0]));";
-    const here = runNode(['--input-type=module', '-e', importer], '');
-    const mine = JSON.stringify([(await components()).length, groups.length, Object.keys(await import(at('kit/choices.ts'))).length, (await blocks()).length, (await patterns()).length, (await shells()).length, true]);
-    const lone = await mkdtemp(join(tmpdir(), 'affine-cat-'));
-    let fixture;
-    try { await mkdir(join(lone, 'kit/components'), { recursive: true }); await writeFile(join(lone, 'kit/components/registry.ts'), "import x from './gone/gone.manifest.ts'; export default [x];"); fixture = runNode(['--input-type=module', '-e', "await import('./kit/components/registry.ts')"], '', lone); } finally { rmSync(lone, { recursive: true, force: true }); }
-    check(fixture.status !== 0 && here.status === 0 && here.stdout.trim() === mine, `affine-ui-catalog: every registry, the choices and the theme registry import from the package folder alone with the repo's counts (${here.stdout.trim()}), and a registry whose manifest is missing does not`, `${here.stderr.split('\n')[0]} repo ${mine} (fixture exit ${fixture.status})`);
     const good = runNode(['bin/validate.mjs', '--fragment', '-'], '<ui-button>Save</ui-button>'), badRun = runNode(['bin/validate.mjs', '--fragment', '-'], '<ui-nothing></ui-nothing>');
     const alone = await mkdtemp(join(tmpdir(), 'affine-bin-'));
     let noCatalog;
@@ -2287,18 +2283,135 @@ section('packages');
       const real = await asBin(false), bare = await asBin(true);
       check(real.first === '#!/usr/bin/env node' && real.status === 0 && /0 errors/.test(real.out) && bare.status !== 0, 'affine-ui-catalog: bin/validate.mjs starts #!/usr/bin/env node and, made executable and run by its path, validates a button; without its first line it does not run (a fixture)', `first line "${real.first}", exit ${real.status} ${real.error ?? ''}; without the shebang exit ${bare.status}: put #!/usr/bin/env node first in scripts/validate.mjs`);
     }
-    // every file the package holds resolves through its exports to itself, and each folder its README names has an export that reaches a file in it (L-211)
-    {
-      const readme = await readFile(join(cat.dir, 'README.md'), 'utf8');
-      const unreached = (pkg) => cat.disk.filter((p) => !['package.json', 'README.md', 'bin/validate.mjs'].includes(p) && resolveExport(pkg, `./${p}`) !== p);
-      const promised = ['catalog.json', 'catalog.md', 'kit/', 'tokens/'];
-      const unnamed = promised.filter((n) => !readme.includes(`\`${n}\``) && !readme.includes(`affine-ui-catalog/${n}`));
-      const reaches = (pkg) => promised.filter((n) => !cat.disk.some((p) => (n.endsWith('/') ? p.startsWith(n) : p === n) && resolveExport(pkg, `./${p}`) === p));
-      const noTokens = { exports: { ...cat.pkg.exports } }; delete noTokens.exports['./tokens/*'];
-      const noKit = { exports: { ...cat.pkg.exports } }; delete noKit.exports['./kit/*'];
-      const noCatalog = { exports: { ...cat.pkg.exports } }; delete noCatalog.exports['./catalog.json'];
-      check(!unreached(cat.pkg).length && !reaches(cat.pkg).length && !unnamed.length && unreached(noTokens).length > 0 && unreached(noKit).length > 0 && reaches(noTokens).includes('tokens/') && reaches(noCatalog).includes('catalog.json'), `affine-ui-catalog: each of its ${cat.disk.length - 3} files resolves through its exports to itself, and its README's four names (${promised.join(', ')}) each have an export that reaches a file (a fixture without ./tokens/*, ./kit/* or ./catalog.json does not)`, `${unreached(cat.pkg).slice(0, 4).join(', ')} not reached by an export; README names ${unnamed.join(', ') || 'all'}; no export reaches ${reaches(cat.pkg).join(', ') || 'none'}`);
-    }
+    // The catalog package as a consumer gets it (L-208): both tarballs packed and installed into a scratch project, offline, so nothing here reads dist/packages/ or the repo's .ts. Every line below reads `inst`.
+    const inst = await mkdtemp(join(tmpdir(), 'affine-installed-'));
+    const instRoot = join(inst, 'node_modules');
+    let installError = '';
+    try {
+      const tarballs = [];
+      for (const name of PACKAGES) {
+        const p = spawnSync('npm', ['pack', built[name].dir, '--pack-destination', inst, '--ignore-scripts', '--json'], { encoding: 'utf8' });
+        try { tarballs.push(join(inst, JSON.parse(p.stdout)[0].filename)); } catch { installError = `npm pack ${name}: ${(p.stderr || p.stdout).split('\n')[0]}`; }
+      }
+      if (!installError) {
+        await writeFile(join(inst, 'package.json'), JSON.stringify({ name: 'scratch', private: true, type: 'module' }));
+        const i = spawnSync('npm', ['install', '--offline', '--ignore-scripts', '--no-audit', '--no-fund', '--no-package-lock', ...tarballs], { cwd: inst, encoding: 'utf8', timeout: 180000 });
+        if (i.status !== 0) installError = `npm install: ${(i.stderr || i.stdout).split('\n').find((l) => l.trim()) ?? 'failed'}`;
+      }
+      const inCat = (...p) => join(instRoot, 'affine-ui-catalog', ...p), inRun = (...p) => join(instRoot, 'affine-ui', ...p);
+      const readJson = async (...p) => JSON.parse(await readFile(inCat(...p), 'utf8'));
+      const repoCat = JSON.parse(await read('kit/catalog.json'));
+      const wanted = catalogEntries(repoCat);
+      // 1. a subprocess in the scratch project: the validator through its export name, the data files through theirs, the way a consumer imports them
+      const probe = installError ? { error: installError } : (() => {
+        const code = "const v = await import('affine-ui-catalog/validate'); const t = (await import('affine-ui/core/loader.data.js')).default; const a = await import('affine-ui/core/a2ui.js'); const c = (await import('node:fs')).readFileSync(new URL(import.meta.resolve('affine-ui-catalog/catalog.json'))); const cat = JSON.parse(c); const r = v.validate('<ui-button>Save</ui-button>', cat, { fragment: true }), bad = v.validate('<ui-nothing></ui-nothing>', cat, { fragment: true }); console.log(JSON.stringify({ exports: Object.keys(v).sort(), loader: Object.keys(t).length, adapter: Object.keys(a), errors: r.errors.length, badErrors: bad.errors.map((e) => e.id) }));";
+        const r = spawnSync(process.execPath, ['--input-type=module', '-e', code], { cwd: inst, encoding: 'utf8' });
+        try { return JSON.parse(r.stdout); } catch { return { error: (r.stderr || 'no output').split('\n').find((l) => l.trim()) ?? 'no output' }; }
+      })();
+      const installedFiles = installError ? [] : (await readdir(inCat(), { recursive: true, withFileTypes: true })).filter((e) => e.isFile()).map((e) => posix.join(posix.relative(inCat(), e.parentPath.split('\\').join('/')), e.name));
+      const tsFiles = installedFiles.filter((p) => /\.(ts|mts|cts)$/.test(p));
+      check(!probe.error && !tsFiles.length && probe.exports.includes('parse') && probe.exports.includes('validate') && probe.exports.includes('report') && probe.errors === 0 && probe.badErrors.includes('unknown-tag') && probe.adapter.includes('createA2ui') && probe.loader > 55, `affine-ui-catalog: installed from its tarball beside affine-ui (offline, in a scratch project) it holds no .ts file, and \`affine-ui-catalog/validate\` imports in Node (${(probe.exports ?? []).join(', ')}), passes a button and refuses an unknown tag; \`affine-ui/core/loader.data.js\` (${probe.loader} tags) and \`affine-ui/core/a2ui.js\` import by their names`, probe.error ?? `${tsFiles.slice(0, 3).join(', ') || 'the probe disagreed'}: ${JSON.stringify(probe)}`);
+      // 2. the index
+      const indexText = installError ? '{"items":[]}' : await readFile(inCat('index.json'), 'utf8');
+      const idx = JSON.parse(indexText);
+      const indexProblems = (index, keys) => {
+        const have = index.items.map((i) => i.key), out = [];
+        for (const k of keys) if (!have.includes(k)) out.push(`${k} is not in the index`);
+        for (const k of have) if (!keys.includes(k)) out.push(`${k} is in the index and no registry`);
+        for (const i of index.items) { if (!i.use?.trim()) out.push(`${i.key}: no use`); if (!i.example?.trim()) out.push(`${i.key}: no example`); if (!i.entry) out.push(`${i.key}: no entry file`); }
+        return out;
+      };
+      const keys = wanted.map((w) => w.key), size = Buffer.byteLength(indexText);
+      const dropped = { ...idx, items: idx.items.slice(1) }, noUse = { ...idx, items: idx.items.map((i, n) => (n ? i : { ...i, use: '' })) };
+      check(!indexProblems(idx, keys).length && size < 64 * 1024 && indexProblems(dropped, keys).length > 0 && indexProblems(noUse, keys).length > 0 && idx.items.length === 83 + (keys.length - 83), `affine-ui-catalog: index.json is ${(size / 1024).toFixed(1)} KB (under 64 KB, a prompt's size), names each of the ${keys.length} components, patterns, blocks and shells of the registries once, each with a use, an example and its entry file; an index without one, or with an empty use, is refused (fixtures)`, `${indexProblems(idx, keys).slice(0, 4).join('; ')}${size >= 64 * 1024 ? `; ${size} bytes` : ''}`);
+      // 3. each entry and schema file is its catalog entry and schema, derived again from the repo's catalog
+      const plain = withSpecifiers(repoCat), entries = packageEntries(plain), schemas = packageSchemas(repoCat);
+      const filesBad = [];
+      for (const [k, e] of entries) if (JSON.stringify(await readJson('entries', `${k}.json`).catch(() => null)) !== JSON.stringify(e)) filesBad.push(`entries/${k}.json`);
+      for (const [k, s] of schemas) if (JSON.stringify(await readJson('schemas', `${k}.schema.json`).catch(() => null)) !== JSON.stringify(s)) filesBad.push(`schemas/${k}.schema.json`);
+      const installedCatalog = installError ? {} : await readJson('catalog.json');
+      if (JSON.stringify(installedCatalog) !== JSON.stringify(plain)) filesBad.push('catalog.json');
+      check(!installError && !filesBad.length && entries.size === keys.length && schemas.size === keys.length - repoCat.patterns.length, `affine-ui-catalog: its ${entries.size} entry files, ${schemas.size} schemas and catalog.json equal what the repo's catalog gives, each entry with its corrections`, installError || filesBad.slice(0, 5).join(', '));
+      // 4. every load is a specifier that resolves through the runtime's exports to a file of the installed runtime; no repo path stays
+      {
+        const runtimePkg = JSON.parse(await readFile(inRun('package.json'), 'utf8').catch(() => '{}')), runtimeFiles = installError ? [] : (await readdir(inRun(), { recursive: true, withFileTypes: true })).filter((e) => e.isFile()).map((e) => posix.join(posix.relative(inRun(), e.parentPath.split('\\').join('/')), e.name));
+        const loads = [];
+        const walk = (v, where) => { if (Array.isArray(v)) v.forEach((x, i) => walk(x, `${where}[${i}]`)); else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) { if (k === 'load') for (const [n, p] of Object.entries(x)) for (const s of [].concat(p)) loads.push([`${where}.load.${n}`, s]); else walk(x, `${where}.${k}`); } };
+        walk(installedCatalog, 'catalog');
+        const unresolved = (list) => list.filter(([, s]) => { if (!s.startsWith('affine-ui/')) return true; const t = resolveExport(runtimePkg, `./${s.slice('affine-ui/'.length)}`); return !t || !runtimeFiles.includes(t); });
+        const md = installError ? '' : await readFile(inCat('catalog.md'), 'utf8');
+        const mdRepoPaths = md.split("\n").filter((l) => l.startsWith("Load:")).flatMap((l) => [...l.matchAll(/`((?:kit|tokens)\/[^`]+)`/g)].map((m) => m[1]));
+        const fixtureRepo = [['x', 'kit/components/input/input.css']], fixtureGone = [['x', 'affine-ui/components/input/gone.css']];
+        check(loads.length > 150 && !unresolved(loads).length && !mdRepoPaths.length && !/npm run validate/.test(md) && /affine-ui-validate/.test(md) && unresolved(fixtureRepo).length === 1 && unresolved(fixtureGone).length === 1 && runtimeSpecifier('kit/core/dialog.js') === 'affine-ui/core/dialog.js' && runtimeSpecifier('tokens/reset.css') === 'affine-ui/reset.css', `affine-ui-catalog: each of the ${loads.length} \`load\` paths of its catalog.json is a specifier that resolves through the installed affine-ui's exports to a file it holds; catalog.md names no repo path and tells its reader to run the bin; a repo path or a missing file does not resolve (fixtures)`, `${unresolved(loads).slice(0, 3).map(([w, s]) => `${w}: ${s}`).join('; ')}${mdRepoPaths.length ? `; catalog.md names ${mdRepoPaths[0]}` : ''}`);
+      }
+      // 5. the schemas: each accepts every element of its manifest's examples and refuses the counter-examples a per-element schema can; the other counter-example ids are named, so a new one fails until it is sorted
+      {
+        const { parse } = await import(at('scripts/validate.mjs'));
+        const NOT_EXPRESSIBLE = { 'needs-name': 'a name comes from a label, a field or text: the nesting', within: 'where an element sits', accepts: 'what a part holds', context: 'what provides a context above it', 'needs-text': 'text content', 'head-holds-title': 'where a heading sits', 'field-needs-label': 'a field and its label', 'field-one-control': 'what a field holds', 'icon-only-needs-name': 'an icon child and a name', 'nests-small-controls': 'nesting', 'option-label-in-part': 'where a label sits', 'join-needs-joinable': 'what a join holds', count: 'how many of a part', 'nested-interactive': 'nesting', 'needs-alt': 'the alt attribute of an image pattern, not a component', 'sortable-heading-holds-button': 'a table heading\'s children' };
+        const elementsOf = (markup, tag) => { const out = []; (function walk(nodes) { for (const n of nodes) if (n.type === 'element') { if (n.tag === tag) out.push(n); walk(n.children); if (n.tag === 'template') walk(n.content ?? []); } })(parse(markup).nodes); return out; };
+        const problems = (schemaFor, entry, key, corrections = repoCat.corrections) => {
+          const out = [];
+          let instances = 0;
+          for (const ex of entry.examples) for (const n of elementsOf(ex.markup, entry.tag)) { instances++; for (const p of jsonSchemaProblems(schemaFor, schemaInstance(entry, n))) out.push(`${key} example "${ex.title}": ${p}`); }
+          if (!instances) out.push(`${key}: no element of the schema in any example, so it was not tested`);
+          for (const [id, list] of Object.entries(corrections[entry.tag] ?? {})) {
+            if (SCHEMA_IDS.includes(id)) for (const c of list) { if (!elementsOf(c.markup, entry.tag).some((n) => jsonSchemaProblems(schemaFor, schemaInstance(entry, n)).length)) out.push(`${key}: the counter-example "${c.title}" (${id}) is accepted`); }
+            else if (!(id in NOT_EXPRESSIBLE)) out.push(`${key}: counter-example id ${id} is in neither SCHEMA_IDS nor the list a schema cannot express`);
+          }
+          return out;
+        };
+        const bad = [];
+        for (const { entry, key, kind } of wanted) if (kind !== 'pattern') bad.push(...problems(await readJson('schemas', `${key}.schema.json`).catch(() => ({ type: 'string' })), entry, key));
+        // fixtures: a schema that lost an enum or its closed attributes accepts a counter-example, and one that was never given an instance is said
+        const owner = repoCat.components.find((c) => repoCat.corrections[c.tag]?.['enum-value'] && c.examples.some((x) => /\s(?:variant|type|size|gap|mode)=/.test(x.markup))) ?? repoCat.components.find((c) => repoCat.corrections[c.tag]?.['enum-value']);
+        const closed = () => JSON.parse(JSON.stringify(entrySchema(owner)));
+        const openEnum = closed(); for (const p of Object.values(openEnum.properties.attributes.properties)) delete p.enum;
+        const typed = closed(); for (const p of Object.values(typed.properties.attributes.properties)) if (p.type) p.type = 'array';
+        const enumCounter = problems(openEnum, owner, owner.tag).some((p) => /counter-example/.test(p));
+        const typedProblems = problems(typed, owner, owner.tag).some((p) => /example/.test(p) && !/counter-example/.test(p));
+        const empty = problems(entrySchema(owner), { ...owner, examples: [{ title: 't', markup: '<p>none</p>' }] }, owner.tag).some((p) => /not tested/.test(p));
+        const unsorted = problems(entrySchema(owner), owner, owner.tag, { [owner.tag]: { ...repoCat.corrections[owner.tag], "brand-new-rule": [] } }).some((p) => /neither SCHEMA_IDS/.test(p));
+        const ids = [...new Set(Object.values(repoCat.corrections).flatMap((m) => Object.keys(m)))];
+        const unsortedFixture = ids.filter((i) => !SCHEMA_IDS.includes(i) && !(i in NOT_EXPRESSIBLE));
+        check(!bad.length && enumCounter && typedProblems && empty && unsorted && !unsortedFixture.length, `affine-ui-catalog: each of the ${schemas.size} installed schemas accepts every element of its manifest's examples, and refuses the counter-examples of ${SCHEMA_IDS.join(', ')}; the ${Object.keys(NOT_EXPRESSIBLE).length} other counter-example ids (nesting, names, text) are the validator's alone; a schema without its enum, with a wrong type or tested on no element is refused (fixtures)`, `${bad.slice(0, 3).join('; ')}${unsortedFixture.length ? `; unsorted ids ${unsortedFixture.join(', ')}` : ''}${enumCounter && typedProblems && empty ? '' : '; a fixture did not fail the line'}`);
+      }
+      // 6. the loader's table: the installed one equals the repo catalog's, names every component, block, shell and private tag with a define file, and its files are the runtime's
+      {
+        const table = installError ? {} : (await import(pathToFileURL(inRun('core/loader.data.js')).href)).default;
+        const want = loaderTable(repoCat);
+        const tableProblems = (t) => {
+          const out = [];
+          for (const [tag, e] of Object.entries(want)) { if (!t[tag]) out.push(`${tag}: no row`); else if (JSON.stringify(t[tag]) !== JSON.stringify(e)) out.push(`${tag}: differs`); }
+          for (const [tag, e] of Object.entries(t)) for (const f of [...e.css, ...(e.define ? [e.define] : [])]) if (!existsSync(inRun(f))) out.push(`${tag}: ${f} is not in the runtime`);
+          const css = (t['ui-input'] ?? t['ui-icon']).css;
+          if (t['ui-input'] && !(css.indexOf('components/text-field/text-field.css') >= 0 && css.indexOf('components/text-field/text-field.css') < css.indexOf('components/input/input.css'))) out.push('ui-input: its base text-field.css is not before input.css');
+          return out;
+        };
+        const noSelect = { ...table }; delete noSelect['ui-select'];
+        const swapped = { ...table, 'ui-input': { ...table['ui-input'], css: [...(table['ui-input']?.css ?? [])].reverse() } };
+        const missingFile = { ...table, 'ui-icon': { ...table['ui-icon'], define: 'components/icon/gone.define.js' } };
+        const defined = repoCat.components.every((c) => table[c.tag]?.define) && repoCat.blocks.every((b) => table[b.tag]?.define) && repoCat.shells.every((s) => table[s.tag]?.define);
+        check(!installError && !tableProblems(table).length && defined && Object.keys(table).length > 55 && tableProblems(noSelect).length > 0 && tableProblems(swapped).length > 0 && tableProblems(missingFile).length > 0 && (table['ui-tabs']?.with ?? []).join() === 'ui-tab,ui-tab-panel' && (table['ui-select']?.with ?? []).includes('ui-option'), `affine-ui: the installed core/loader.data.js has a row for each of ${Object.keys(table).length} tags (every component, block, shell and private component), each equal to its catalog entry's \`load\`, every file in the runtime, a base before its component, and a container's items (ui-tabs: ui-tab, ui-tab-panel) in \`with\`; a table without a tag, with a base after its component or naming a missing file is refused (fixtures)`, installError || tableProblems(table).slice(0, 4).join('; '));
+      }
+      // 7. the validator module runs in a browser: it imports no node: module at the top (the a2ui test imports it into the page); a fixture with one is refused
+      {
+        const source = await readFile(inCat('bin/validate.mjs'), 'utf8').catch(() => '');
+        const staticNode = (text) => text.split('\n').filter((l) => /^\s*import\b[^(]*['"]node:/.test(l) || /^\s*export\b.*from\s*['"]node:/.test(l));
+        check(!installError && source.startsWith('#!') && !staticNode(source).length && staticNode("import { x } from 'node:fs';\nexport const y = 1;").length === 1 && staticNode("const { readFile } = await import('node:fs/promises');").length === 0, 'affine-ui-catalog: the validator module has no static node: import, so a browser takes parse and validate (kit/test/a2ui.test.js imports it into each engine); a fixture that imports node:fs at its top is refused', staticNode(source).join('; '));
+      }
+      // 8. every file the catalog holds resolves through its exports to itself (the bin by its name), and its README names each kind of file
+      {
+        const readme = await readFile(inCat('README.md'), 'utf8').catch(() => '');
+        const pkg = built['affine-ui-catalog'].pkg, disk = built['affine-ui-catalog'].disk;
+        const unreached = (p0) => disk.filter((p) => !['package.json', 'README.md', 'bin/validate.mjs'].includes(p) && resolveExport(p0, `./${p}`) !== p);
+        const promised = ['index.json', 'entries/', 'schemas/', 'catalog.json', 'catalog.md', 'a2ui.json', 'affine-ui-catalog/validate'];
+        const unnamed = promised.filter((n) => !readme.includes(n));
+        const reaches = (p0) => promised.filter((n) => !n.endsWith('/') && !n.startsWith('affine-ui-catalog/') && resolveExport(p0, `./${n}`) !== n);
+        const noEntries = { exports: { ...pkg.exports } }; delete noEntries.exports['./entries/*'];
+        const noIndex = { exports: { ...pkg.exports } }; delete noIndex.exports['./index.json'];
+        check(!unreached(pkg).length && !reaches(pkg).length && !unnamed.length && resolveExport(pkg, './validate') === 'bin/validate.mjs' && unreached(noEntries).length > 0 && reaches(noIndex).includes('index.json'), `affine-ui-catalog: each of its ${disk.length - 3} files resolves through its exports to itself, \`./validate\` reaches the module, and its README names ${promised.join(', ')} (a fixture without ./entries/* or ./index.json does not)`, `${unreached(pkg).slice(0, 4).join(', ')}${reaches(pkg).length ? `; no export for ${reaches(pkg).join(', ')}` : ''}${unnamed.length ? `; README lacks ${unnamed.join(', ')}` : ''}`);
+      }
+    } finally { rmSync(inst, { recursive: true, force: true }); }
   }
 }
 
@@ -2809,6 +2922,30 @@ const a2uiUnknown = (table, known) => table.flatMap((c) => (c.affine.match(/\b(?
     ['a known tag with its attribute', [{ a2ui: 'Row', affine: 'ui-stack row', props: [] }], []],
   ]) { const got = a2uiUnknown(table, known); if (JSON.stringify(got) !== JSON.stringify(want)) faults.push(`${what}: expected ${JSON.stringify(want)}, got ${JSON.stringify(got)}`); }
   check(!faults.length, 'kit/a2ui.ts: the mapping line catches a renamed tag and a missing pattern (3 fixtures)', faults.join('; '));
+  // L-208: the machine-readable half of the table, which kit/core/a2ui.js reads. Each `tags` entry is a kit tag or pattern selector; each `attr` is an attribute of one of those tags (a prop, by propAttribute); a `values` map is held to the prop's enum.
+  const a2uiTies = (table, byTag) => table.flatMap((c) => {
+    const out = [];
+    if (!c.tags?.length) out.push(`${c.a2ui}: no tags`);
+    for (const t of c.tags ?? []) if (!known.has(t)) out.push(`${c.a2ui}: tag ${t} is no kit tag or selector`);
+    for (const p of c.props) if (p.attr) {
+      const owners = (c.tags ?? []).map((t) => byTag.get(t)).filter(Boolean), prop = owners.flatMap((e) => e.props).find((q) => propAttribute(q) === p.attr);
+      if (!prop) out.push(`${c.a2ui}: ${p.from} sets ${p.attr}, which no tag of ${(c.tags ?? []).join(', ')} has`);
+      else if (prop.type === 'enum') for (const v of Object.values(p.values ?? {})) if (!prop.values.includes(v)) out.push(`${c.a2ui}: ${p.from} maps to ${v}, not one of ${prop.values.join(', ')}`);
+    }
+    return out;
+  });
+  const byTagKit = new Map(catalogEntries(JSON.parse(await read('kit/catalog.json'))).filter((x) => x.entry.tag).map((x) => [x.entry.tag, x.entry]));
+  const ties = a2uiTies(a2uiBasicCatalog, byTagKit);
+  const tied = [
+    ['no tags', [{ a2ui: 'Text', tags: [], props: [] }], 'no tags'],
+    ['an unknown tag', [{ a2ui: 'Text', tags: ['ui-texty'], props: [] }], 'ui-texty is no kit tag'],
+    ['an attribute no tag has', [{ a2ui: 'Text', tags: ['ui-text'], props: [{ from: 'x', attr: 'nosuch' }] }], 'sets nosuch'],
+    ['a value outside the enum', [{ a2ui: 'Text', tags: ['ui-text'], props: [{ from: 'variant=h1', attr: 'variant', values: { h1: 'giant' } }] }], 'maps to giant'],
+  ].filter(([, table, want]) => !a2uiTies(table, byTagKit).some((m) => m.includes(want))).map(([what]) => what);
+  check(!ties.length && !tied.length, 'kit/a2ui.ts: each component lists its `tags` (kit tags or selectors) and each `attr` and `values` row names an attribute of one of them and a value of its enum; a table with no tags, an unknown tag, an attribute no tag has or a value off the enum is refused (4 fixtures)', `${ties.slice(0, 4).join('; ')}${tied.length ? `; the fixtures did not fail: ${tied.join(', ')}` : ''}`);
+  // lib.mjs keeps its own copy of the validator's global attributes (the two cannot import each other): the copies are equal
+  const validator = await import('./validate.mjs');
+  check(isDeepStrictEqual([...validator.GLOBAL].sort(), [...GLOBAL_ATTRS].sort()) && isDeepStrictEqual([...validator.FORM_GLOBAL], [...FORM_GLOBAL_ATTRS]) && !isDeepStrictEqual([...validator.GLOBAL].sort(), [...GLOBAL_ATTRS, 'nosuch'].sort()), "scripts/lib.mjs: the global attributes its schemas allow (GLOBAL) are the validator's own (GLOBAL and FORM_GLOBAL of scripts/validate.mjs); a copy with one more is not equal (fixture)", 'update the list in lib.mjs to match validate.mjs');
 }
 // The validator proved on a fixture catalog, made in memory by catalogFrom from fixture manifests on the schema (THE TABLE's rows, trimmed), so it does not move as the real manifests change.
 const fx = (id, kinds, o = {}) => ({ id, tag: `ui-${id}`, class: 'X', base: o.base ?? 'UIElement', file: `${id}.js`, css: `${id}.css`, kinds, status: o.status ?? 'stable', summary: id, use: id, props: o.props ?? [], children: o.children ?? [],

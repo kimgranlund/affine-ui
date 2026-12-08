@@ -1,6 +1,13 @@
 # affine-ui-catalog
 
-What a model or a generator reads about `affine-ui` (the runtime package, same version): every component's, pattern's, block's and shell's manifest, the registries, the type files they use, the generated `catalog.json` and `catalog.md`, and a markup validator.
+What a model or a generator reads about `affine-ui` (the runtime package, same version). It ships JSON and Markdown and one script, no `.ts`: Node refuses a `.ts` under `node_modules` and a browser cannot import one.
+
+- `index.json`: a prompt-sized index of every component, pattern, block and shell: its tag, `use`, props (attribute, type, values, default), parts and one short example, and the files of its full entry and schema. Read this first.
+- `entries/<tag>.json`: one element's whole catalog entry (`entries/ui-button.json`, `entries/pattern-dialog.json`), fetched on demand.
+- `schemas/<tag>.schema.json`: a JSON Schema (draft 2020-12) of one component, block or shell: `{ tag, attributes, children }`, for constrained output or a tool's input schema. It covers attributes and part names; the validator reads the rest.
+- `catalog.json` and `catalog.md`: the whole catalog; every `load` is a specifier of the runtime package (`affine-ui/components/button/button.css`).
+- `a2ui.json`: the A2UI basic catalog mapped to Affine, with the icon names; `affine-ui/core/a2ui.js` reads it.
+- `affine-ui-catalog/validate`: the validator as a module (`parse`, `validate`, `report`), pure ES for Node and a browser; the command is beside it.
 
 ```bash
 npx affine-ui-validate page.html            # a document
@@ -10,5 +17,4 @@ cat page.html | npx affine-ui-validate -
 
 It prints one `error` or `advice` line each and exits 0 with no error, 1 with an error, 2 if it could not run. It reads `catalog.json` beside it.
 
-- `affine-ui-catalog/catalog.json` and `catalog.md`: the catalog; `kit/` and `tokens/`: the manifests and registries as `.ts` source, to read or to bundle; Node does not run `.ts` under `node_modules`.
 - Peer dependency: `affine-ui` at the same version.

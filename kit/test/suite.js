@@ -28,6 +28,7 @@ export const FILES = [
   'list', 'fit',
   'text', 'caret-placeholder',
   'media', 'image',
+  'a2ui', 'loader',
   'hover-press',
   'materials',
   'materials-sheen',
