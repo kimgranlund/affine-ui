@@ -15,7 +15,7 @@
  * and a `button` (descriptor kind) inside another listed element, which gives that element `buttons` and `press(text)`.
  * One not shown is not listed, queried or found: a step that names it by ref, label, item or kind fails as for a name
  * that is not on the page. One scrolled out of view is shown. Inert content (`inert` on it or above it, UI SDK's rule;
- * and, ours, everything outside an open modal dialog) is listed as disabled: no actions, so no step runs on it.
+ * and, ours, everything outside the open modal dialog that blocks the page, modal.js) is listed as disabled: no actions, so no step runs on it.
  *
  * Refs. `c<n>`, from one counter for the whole module, minted the first time an element is seen, held in a WeakMap: every
  * agent and every subscribe sees the same ref, and it survives snapshots, moves and a removal followed by re-adding.
@@ -75,7 +75,8 @@
  *     whose items match text (only those items); at most 100, then the `more` entry.
  * subscribe(listener) → unsubscribe
  *   - One ObservedChange { ref, component, id, key, value, previous, reason, source, label? } per beforechange on a listed
- *     element that was not refused, once its dispatch has ended (a microtask, or the element's next change event, whichever
+ *     element (shown, not in data-agent-hidden, read when the beforechange is dispatched; an inert one, listed as disabled,
+ *     counts; one not shown is not heard, and nothing is checked again at change) that was not refused, once its dispatch has ended (a microtask, or the element's next change event, whichever
  *     comes first). id is the element's id, or its ref without one. A key in the descriptor's `commits` is reported once, at
  *     the element's change, with `previous` from before the interaction; one that ends where it began is not reported.
  *     An interaction on a `commits` key whose next beforechange does not start from the last value heard (it ended with
@@ -88,6 +89,7 @@
  *     It returns a function that aborts the signal, which unregisters them.
  */
 import { BEFORECHANGE, withSource } from './change.js';
+import { behindModal } from './modal.js';
 
 /**
  * @typedef {import('./element.js').AgentDescriptor} AgentDescriptor
@@ -147,10 +149,11 @@ const VISIBLE = { visibilityProperty: true, checkVisibilityCSS: true };
 const isShown = (el) => (typeof el.checkVisibility === 'function' ? el.checkVisibility(VISIBLE) : !el.closest('[hidden]')) && !el.closest('[aria-hidden="true"]');
 /**
  * Takes nothing from a person, so nothing from an agent: `inert` on it or above it (UI SDK's isInert), or outside an open
- * modal dialog, which makes the rest of the page inert without the attribute (ours: UI SDK reads only the attribute).
+ * modal dialog that blocks the page (ours: UI SDK reads only the attribute; modal.js says which dialog blocks, so with two
+ * modals the top one's controls act and the lower one's and the page's read disabled).
  * @param {Element} el
  */
-const isInert = (el) => !!el.closest('[inert]') || [...el.ownerDocument.querySelectorAll('dialog')].some((d) => d.matches(':modal') && !d.contains(el));
+const isInert = (el) => !!el.closest('[inert]') || behindModal(el);
 const isSecret = (/** @type {Element} */ el) => inMark(el, '[data-agent-secret]') || SECRET.test(`${el.getAttribute('type')} ${el.getAttribute('autocomplete')}`);
 /**
  * The confirm text over any of `els`, as UI SDK's marks.ts: each mark trimmed, cut at 200, "This needs a person." when
@@ -621,7 +624,7 @@ export function createAgent({ allow, timeout = 300000, root = document, limit = 
     const onBefore = (event) => {
       const e = /** @type {CustomEvent} */ (event);
       const el = e.target;
-      if (!(el instanceof Element) || !descriptorOf(el) || !root.contains(el) || isHidden(el) || !e.detail) return;
+      if (!(el instanceof Element) || !descriptorOf(el) || !root.contains(el) || isHidden(el) || !isShown(el) || !e.detail) return;
       pending.add(e);
       queueMicrotask(() => settle(e));
     };
