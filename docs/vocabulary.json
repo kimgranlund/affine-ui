@@ -1394,6 +1394,40 @@
         "kit/patterns/specimens/specimens.manifest.ts:3",
         "kit/patterns/registry.ts:35"
       ]
+    },
+    {
+      "scheme": "affine-ui",
+      "id": "phrase",
+      "prefLabel": "phrase",
+      "definition": "One of the words the kit's own elements say (a label, a name, a sentence): a key, its English default and the params its text holds. A class declares it in `static phrases`, a manifest lists it in `phrases`, and a page's locale supplies its own text for the key, language by language.",
+      "scopeNote": "A phrase is the kit's own words, never a page's content, and the kit ships no translation, only English defaults (D127). A key means one phrase across the kit, since a page's table is keyed by key alone. Not a phrasing tag (`text` in a part's `accepts`).",
+      "related": [
+        "locale"
+      ],
+      "schema": [
+        {
+          "file": "kit/manifest.ts",
+          "field": "ComponentManifest.phrases"
+        }
+      ],
+      "evidence": [
+        "kit/manifest.ts:260",
+        "kit/core/locale.js:3"
+      ]
+    },
+    {
+      "scheme": "affine-ui",
+      "id": "locale",
+      "prefLabel": "locale",
+      "definition": "What a page provides for the kit's words and formats: phrases per language, the clock (`hourCycle`), the week start, and whether numbers and dates follow the locale. It travels as `LocaleContext`, which needs no provider; the language is always the nearest `lang`.",
+      "scopeNote": "The language is the document's `lang`, never the locale's own (D127); direction stays `dir` and `:dir()`. A page that provides none reads the English defaults.",
+      "related": [
+        "phrase"
+      ],
+      "evidence": [
+        "kit/core/locale.js:3",
+        "kit/manifest.ts:263"
+      ]
     }
   ]
 }

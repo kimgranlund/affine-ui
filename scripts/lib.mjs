@@ -4,6 +4,7 @@ import { readdirSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { join, posix, relative } from 'node:path';
+import { OPTIONAL_CONTEXTS } from '../kit/manifest.ts'; // a context that needs no provider (L-228)
 
 export const root = fileURLToPath(new URL('..', import.meta.url));
 export const at = (...parts) => join(root, ...parts);
@@ -542,6 +543,92 @@ export const SCALES_SAID = { F: 'scales with F', viewport: 'scales with the view
 /** A guidance entry's line in kit/catalog.md: its names, its layer and what it scales with, then what, use and each avoid as "Not for <when>: <instead>; <why>." */
 const guideLine = (e, code, cell) => `- ${e.names.map(code).join(', ')} (${e.layer}, ${SCALES_SAID[e.scales] ?? e.scales}): ${cell(e.what)} ${cell(e.use)}${(e.avoid ?? []).map((a) => ` Not for ${cell(a.when)}: ${code(a.instead)}${a.why ? `; ${cell(a.why)}` : ''}.`).join('')}`;
 
+// ---- phrases (L-228, D127): the words an element says, in its manifest (kit/manifest.ts Phrase) and the class (`static phrases`, kit/core/locale.js) ----
+const PHRASE_KEYS = ['key', 'default', 'params', 'plural', 'note'];
+/** The `{name}` holes of every string a phrase's default holds. @param {unknown} d */
+const holesOf = (d) => [...new Set((typeof d === 'string' ? [d] : d && typeof d === 'object' ? Object.values(d) : []).flatMap((t) => [...String(t).matchAll(/\{(\w+)\}/g)].map((x) => x[1])))];
+/** The param that picks a plural category: only a default of categories has one, `count` unless the phrase says. */
+const pluralOf = (p) => (p.default && typeof p.default === 'object' ? p.plural ?? 'count' : null);
+/**
+ * What is wrong with a manifest's `phrases`: each a key and a default, the `{x}` holes of the text exactly its `params` (the plural param needs no hole), a plural param among them, a key once, and, where the manifest has a `consumes`
+ * (`needsContext`, a component, block, shell or private component; a pattern has none), `LocaleContext` in it.
+ * @param {{ phrases?: unknown, consumes?: string[] }} m @param {{ needsContext?: boolean }} [opts] @returns {string[]}
+ */
+export function phraseProblems(m, { needsContext = true } = {}) {
+  if (m.phrases === undefined) return [];
+  if (!Array.isArray(m.phrases)) return ['phrases is not a list of { key, default, params?, plural?, note? }'];
+  const out = [], seen = new Set(), isStr = (x) => typeof x === 'string' && x.trim() !== '';
+  for (const p of m.phrases) {
+    if (!p || typeof p !== 'object' || Array.isArray(p)) { out.push('a phrase is not { key, default, params?, plural?, note? }'); continue; }
+    const k = p.key, at = `phrase ${k}`;
+    for (const x of Object.keys(p)) if (!PHRASE_KEYS.includes(x)) out.push(`${at} has the unknown key ${x}`);
+    if (!isStr(k)) { out.push('a phrase has no key'); continue; }
+    if (seen.has(k)) out.push(`${at} is listed twice: a key has one default`); seen.add(k);
+    const d = p.default;
+    if (isStr(d)) { /* a string */ }
+    else if (d && typeof d === 'object' && !Array.isArray(d) && Object.keys(d).length && Object.entries(d).every(([c, t]) => ['zero', 'one', 'two', 'few', 'many', 'other'].includes(c) && isStr(t)) && isStr(d.other)) { /* plural categories with an other */ }
+    else out.push(`${at}: default is not a sentence, or an object of plural categories with an \`other\``);
+    if (p.params !== undefined && (!Array.isArray(p.params) || !p.params.every(isStr))) { out.push(`${at}: params is not a list of names`); continue; }
+    if (p.note !== undefined && !isStr(p.note)) out.push(`${at}: note is not a sentence`);
+    const params = p.params ?? [], plural = pluralOf(p);
+    if (p.plural !== undefined && plural === null) out.push(`${at}: plural names a param, and the default is one sentence, not plural categories`);
+    for (const h of holesOf(d)) if (!params.includes(h)) out.push(`${at}: {${h}} is not in params`);
+    for (const x of params) if (!holesOf(d).includes(x) && x !== plural) out.push(`${at}: the param ${x} is never used`);
+    if (plural !== null && !params.includes(plural)) out.push(`${at}: plural ${plural} is not in params`);
+  }
+  if (needsContext && m.phrases.length && !(m.consumes ?? []).includes('LocaleContext')) out.push('phrases are the words the element reads from the page\'s locale, so consumes must hold LocaleContext');
+  return out;
+}
+/**
+ * A key means one phrase across the kit: a page's table is keyed by key alone, so two items saying one key must say it the same way (default, params, plural param).
+ * @param {{ name: string, phrases?: { key: string, default: unknown, params?: string[], plural?: string }[] }[]} items @returns {string[]}
+ */
+export function phraseKeyProblems(items) {
+  const first = new Map(), out = [];
+  const sig = (p) => ({ d: JSON.stringify(p.default), params: JSON.stringify([...(p.params ?? [])].sort()), plural: pluralOf(p) });
+  for (const it of items) for (const p of it.phrases ?? []) {
+    if (!first.has(p.key)) { first.set(p.key, { name: it.name, p }); continue; }
+    const f = first.get(p.key);
+    if (f.name === it.name) continue;
+    const a = sig(f.p), b = sig(p), say = (x) => (typeof x === 'string' ? JSON.stringify(x) : JSON.stringify(x));
+    if (a.d !== b.d) out.push(`phrase ${p.key}: ${f.name} says ${say(f.p.default)}, ${it.name} says ${say(p.default)}`);
+    else if (a.params !== b.params) out.push(`phrase ${p.key}: ${f.name} and ${it.name} name different params`);
+    else if (a.plural !== b.plural) out.push(`phrase ${p.key}: ${f.name} and ${it.name} name different plural params`);
+  }
+  return out;
+}
+/**
+ * The live class against the manifest's phrases. `got` is what the page read from the class chain: `{ [key]: { default, plural?, fn? } }`, `fn` for a default that is a function (it has no text to compare).
+ * @param {{ key: string, default: unknown, plural?: string }[]} manifest @param {Record<string, { default: unknown, plural?: string, fn?: boolean }>} got @returns {string[]}
+ */
+export function phraseLiveProblems(manifest, got) {
+  const out = [], want = new Map((manifest ?? []).map((p) => [p.key, p]));
+  for (const k of want.keys()) if (!Object.hasOwn(got, k)) out.push(`the manifest lists the phrase ${k}, which the class lacks`);
+  for (const [k, g] of Object.entries(got)) {
+    const p = want.get(k);
+    if (!p) { out.push(`the class has the phrase ${k}, which the manifest lacks`); continue; }
+    if (!g.fn && JSON.stringify(p.default) !== JSON.stringify(g.default)) out.push(`phrase ${k}: the manifest says ${JSON.stringify(p.default)}, the class ${JSON.stringify(g.default)}`);
+    if (!g.fn && g.default && typeof g.default === 'object' && (pluralOf(p) ?? 'count') !== (g.plural ?? 'count')) out.push(`phrase ${k}: plural is ${pluralOf(p) ?? 'count'} in the manifest, ${g.plural ?? 'count'} in the class`);
+  }
+  return out;
+}
+/** A manifest's phrases as the catalog prints them, from an allow-list. */
+const catalogPhrases = (list) => list.map((p) => pick(p, PHRASE_KEYS));
+/** A phrase's English as a sentence of the catalog: the text, or each plural category. */
+const phraseSaid = (p, code, cell) => (typeof p.default === 'string' ? code(p.default) : Object.entries(p.default).map(([c, t]) => `${c} ${code(t)}`).join(', '));
+/** The line of an entry's phrases in kit/catalog.md. */
+const phraseLine = (m, code, cell) => `Phrases: ${m.phrases.map((p) => `${code(p.key)} ${phraseSaid(p, code, cell)}${p.params?.length ? ` (params ${p.params.map(code).join(', ')}${typeof p.default === 'object' ? `; plural by ${p.plural ?? 'count'}` : ''})` : typeof p.default === 'object' ? ` (plural by ${p.plural ?? 'count'})` : ''}${p.note ? ` ${cell(p.note)}` : ''}`).join('; ')}.`;
+/** The one line an entry that reads the locale prints. */
+const READS_LOCALE = '- Reads the page\'s locale (`LocaleContext`), which needs no provider: with none above it, it says the English below.';
+/** What an entry carries for the locale: `readsLocale` when it consumes an optional context, `phrases` when it has any. */
+const localeOf = (m) => ({ ...((m.consumes ?? []).some((c) => OPTIONAL_CONTEXTS.includes(c)) ? { readsLocale: true } : {}), ...(m.phrases?.length ? { phrases: catalogPhrases(m.phrases) } : {}) });
+/** The kit's phrase keys, one row each, sorted: the key, its default, params, plural param and note (the first item's), and every item that says it. `null` when nothing does. */
+const phraseTable = (items) => {
+  const rows = new Map();
+  for (const { m, name } of items) for (const p of m.phrases ?? []) { const r = rows.get(p.key) ?? { ...pick(p, PHRASE_KEYS), by: [] }; r.by.push(name); rows.set(p.key, r); }
+  return rows.size ? [...rows.values()].sort((a, b) => (a.key < b.key ? -1 : 1)) : null;
+};
+
 export function catalogFrom({ index: idx, components: list, patterns: ps, blocks: bs, shells: ss, private: priv, choices, kinds, version, css, tokens, reads }) {
   const corrections = {};
   const all = idx ?? indexFrom({ components: list, patterns: ps, blocks: bs, shells: ss, private: priv }); // a fixture passes its manifests alone, indexed the same way
@@ -563,15 +650,17 @@ export function catalogFrom({ index: idx, components: list, patterns: ps, blocks
       a11y: pick(m.a11y, ['role', 'name', 'keys', 'apgPattern', 'tabStops']), // not the keymap's rows: they are check's, and a model writes markup from keys
       rules: (m.rules ?? []).map((r) => pick(r, ['id', 'text'])),
       examples: [{ title: 'Example', markup: m.example }, ...(m.examples ?? []).map((e) => pick(e, ['title', 'markup']))],
-      needs: m.consumes.map((context) => ({ context, from: comps.filter((o) => o.provides.includes(context)).map((o) => o.tag) })),
+      needs: m.consumes.filter((c) => !OPTIONAL_CONTEXTS.includes(c)).map((context) => ({ context, from: comps.filter((o) => o.provides.includes(context)).map((o) => o.tag) })),
       joinable: readsRadiusStart(css(m)),
+      ...localeOf(m),
       ...(reads ? { reads: reads.reads.components[m.tag] ?? [] } : {}),
     };
   });
   // a layer's counter-examples (D55, L-046) are corrections too, by the name that owns the fault: a pattern's selector, a block's or shell's tag
   for (const { m } of all.items.filter((it) => ['patterns', 'blocks', 'shells'].includes(it.layer))) for (const x of m.counterExamples ?? []) ((corrections[m.selector ?? m.tag] ??= {})[x.breaks] ??= []).push(pick(x, ['title', 'markup', 'fix']));
   const layers = layerCatalog(all, reads);
-  return { schema: 2, version, kinds: [...kinds], choices, ...(tokens ? tokenCatalog(tokens) : {}), ...(tokens ? guideCatalog(tokens) : {}), components: out, ...layers, ...(reads ? { readBy: reads.readBy } : {}), corrections };
+  const phraseKeys = phraseTable(all.items.map((it) => ({ m: it.m, name: it.m.tag ?? it.m.selector })));
+  return { schema: 2, version, kinds: [...kinds], choices, ...(tokens ? tokenCatalog(tokens) : {}), ...(tokens ? guideCatalog(tokens) : {}), components: out, ...layers, ...(reads ? { readBy: reads.readBy } : {}), ...(phraseKeys ? { phraseKeys } : {}), corrections };
 }
 /** The props of a catalog entry, from an allow-list: a prop's note stays, as on a component. */
 const catalogProps = (props) => props.map((p) => pick({ ...p, default: typeof p.default === 'number' && !Number.isFinite(p.default) ? String(p.default) : p.default }, ['name', 'attribute', 'type', 'values', 'valueNotes', 'default', 'purpose', 'required', 'note']));
@@ -592,13 +681,14 @@ export function layerCatalog(idx, reads) {
     a11y: pick(m.a11y, ['role', 'name', 'keys']),
     rules: (m.rules ?? []).map((r) => pick(r, ['id', 'text'])),
     examples: catalogExamples(m),
+    ...(m.phrases?.length ? { phrases: catalogPhrases(m.phrases) } : {}),
     ...read('patterns', m.id),
   }));
   const layer = (name) => of(name).map(({ key, m, load }) => ({
     ...pick(m, ['tag', 'level', 'status', 'summary', 'use', 'avoid']),
     load: pick(load, ['css', 'define']),
     uses: { components: [...m.uses.components], patterns: [...m.uses.patterns] },
-    private: idx.items.filter((it) => it.layer === 'private' && it.owner === key).map((it) => ({ ...pick(it.m, ['tag', 'status', 'summary', 'use']), load: { css: it.load.css }, children: it.m.children.map((c) => pick(c, ['part', 'by', 'what'])) })),
+    private: idx.items.filter((it) => it.layer === 'private' && it.owner === key).map((it) => ({ ...pick(it.m, ['tag', 'status', 'summary', 'use']), load: { css: it.load.css }, children: it.m.children.map((c) => pick(c, ['part', 'by', 'what'])), ...localeOf(it.m) })),
     props: catalogProps(m.props),
     children: m.children.map((c) => pick(c, ['part', 'by', 'what'])),
     regions: m.regions.map((r) => pick(r, ['part', 'required', 'what'])),
@@ -607,6 +697,7 @@ export function layerCatalog(idx, reads) {
     a11y: pick(m.a11y, ['role', 'name', 'keys', 'apgPattern', 'tabStops']),
     rules: (m.rules ?? []).map((r) => pick(r, ['id', 'text'])),
     examples: catalogExamples(m),
+    ...localeOf(m),
     ...read(name, m.tag),
   }));
   return { patterns, blocks: layer('blocks'), shells: layer('shells') };
@@ -677,6 +768,11 @@ export async function catalogText(cat, groups, { packaged = false } = {}) {
     for (const t of guided.filter((x) => c.readBy[x])) L.push(`- ${code(t)}: ${who(c.readBy[t]) || 'nothing in the kit'}`);
     L.push('');
   }
+  if (c.phraseKeys) {
+    L.push('## Phrases', '', 'The kit\'s own words. A page that provides a locale (`provideLocale()` or `<ui-locale>`) writes a table per language, keyed by these keys alone, so one key means one phrase wherever it is said; a key with no entry says its English. `{name}` in a text is a param.', '', '| Key | English | Params | Said by |', '|---|---|---|---|');
+    for (const r of c.phraseKeys) L.push(`| ${code(r.key)} | ${cell(phraseSaid(r, code, cell))}${r.note ? ` ${cell(r.note)}` : ''} | ${(r.params ?? []).map(code).join(', ')}${typeof r.default === 'object' ? `${r.params?.length ? '; ' : ''}plural by ${code(r.plural ?? 'count')}` : ''} | ${r.by.map(code).join(', ')} |`);
+    L.push('');
+  }
   L.push('## Components', '');
   for (const m of c.components) {
     L.push(`### ${m.tag}`, '', `${(m.kinds ?? []).join(', ')}${m.status ? `; ${m.status}` : ''}. ${cell(m.summary)}`);
@@ -696,10 +792,12 @@ export async function catalogText(cat, groups, { packaged = false } = {}) {
     for (const ch of m.children) L.push(`- ${ch.part ? code(`data-part="${ch.part}"`) : 'unmarked'}, by ${ch.by}: ${cell(ch.what)}`);
     for (const w of m.within ?? []) L.push(`- Sits only inside ${code(w)}.`);
     for (const n of m.needs) L.push(`- Sits under ${n.from.map(code).join(' or ')} (${n.context}).`);
+    if (m.readsLocale) L.push(READS_LOCALE);
     for (const e of m.effects ?? []) L.push(`- On ${e.on === '*' ? 'everything inside' : `each ${e.on} inside`}: ${cell(e.does)}.`);
     if (m.joinable) L.push('- Joinable: it may sit in `ui-join`.');
     if (m.events.length) L.push('', 'Events: ' + m.events.map((e) => `${code(e.name)} ${cell(e.when)}${e.value ? ` Value: ${code(e.value)}.` : ''}${e.detail ? ` Detail: ${code(e.detail)}.` : ''}`).join(' '));
     if (m.states.length) L.push('', 'States: ' + m.states.map((s) => `${code(s.name)} ${cell(s.means)} (${cell(s.reach)})`).join('; ') + '.');
+    if (m.phrases) L.push('', phraseLine(m, code, cell));
     L.push('', `Accessibility: role ${m.a11y.role ?? 'none'}. ${cell(m.a11y.name)}${m.a11y.keys.length ? ` Keys: ${m.a11y.keys.map(cell).join('; ')}.` : ''}${m.a11y.apgPattern ? ` APG pattern: [${cell(m.a11y.apgPattern.name)}](${m.a11y.apgPattern.url}).` : ''}`);
     for (const r of m.rules) L.push(`Rule ${code(r.id)}: ${cell(r.text)}`);
     for (const e of m.examples) L.push('', `${e.title}:`, '', '```html', e.markup, '```');
@@ -717,6 +815,7 @@ export async function catalogText(cat, groups, { packaged = false } = {}) {
       avoids(m);
       L.push('', `Load: ${m.load.css.map(code).join(', ')}${m.load.script ? `, and import from ${code(m.load.script)}: ${m.exports.map((e) => code(e.signature)).join(', ')}` : ''}.`);
       if (m.children.length) { L.push('', 'Inside:'); inside(m.children); }
+      if (m.phrases) L.push('', phraseLine(m, code, cell));
       access(m.a11y);
       for (const r of m.rules ?? []) L.push(`Rule ${code(r.id)}: ${cell(r.text)}`);
       examples(m);
@@ -740,9 +839,11 @@ export async function catalogText(cat, groups, { packaged = false } = {}) {
       }
       L.push('', 'Regions:');
       for (const r of m.regions) L.push(`- ${r.part ? code(`data-part="${r.part}"`) : 'its children'}${r.required ? ', required' : ''}: ${cell(r.what)}`);
-      for (const x of m.private) { L.push('', `Private ${code(x.tag)} (${x.status}): ${cell(x.summary)}${x.use ? ` Use: ${cell(x.use)}` : ''}`); inside(x.children); }
+      if (m.readsLocale) L.push(READS_LOCALE);
+      for (const x of m.private) { L.push('', `Private ${code(x.tag)} (${x.status}): ${cell(x.summary)}${x.use ? ` Use: ${cell(x.use)}` : ''}`); inside(x.children); if (x.readsLocale) L.push(READS_LOCALE); if (x.phrases) L.push('', phraseLine(x, code, cell)); }
       if (m.events.length) L.push('', 'Events: ' + m.events.map((e) => `${code(e.name)} ${cell(e.when)}${e.value ? ` Value: ${code(e.value)}.` : ''}${e.detail ? ` Detail: ${code(e.detail)}.` : ''}`).join(' '));
       if (m.states.length) L.push('', 'States: ' + m.states.map((st) => `${code(st.name)}${st.means ? ` ${cell(st.means)}` : ''}${st.reach ? ` (${cell(st.reach)})` : ''}`).join('; ') + '.');
+      if (m.phrases) L.push('', phraseLine(m, code, cell));
       access(m.a11y);
       for (const r of m.rules) L.push(`Rule ${code(r.id)}: ${cell(r.text)}`);
       examples(m);

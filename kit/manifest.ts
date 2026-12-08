@@ -144,6 +144,8 @@ export type ComponentManifest = {
   /** Contexts it provides to what is below it, and consumes from what is above. */
   provides: string[];
   consumes: string[];
+  /** The words it says (`static phrases`, kit/core/locale.js): each a key and its English default. Needs `LocaleContext` in `consumes`. Optional (L-228). */
+  phrases?: Phrase[];
   /** The tokens its stylesheet reads, other than colour, fonts and the focus ring. Checked against the stylesheet. */
   tokens: string[];
   colors: string[];
@@ -199,6 +201,8 @@ export type PatternManifest = {
   tokens: string[];
   colors: string[];
   properties: { name: string; default: string; note?: string }[];
+  /** The words its script says (kit/core/locale.js `phraseAt`), as a component's. A pattern has no `consumes`, so no context is checked. Optional (L-228). */
+  phrases?: Phrase[];
   a11y: { role: string | null; name: string; keys: string[] };
   example: string;
   /** More examples: each variant or state a property belongs to. The reach lines mount each as a case and drive it into `state`, so a property no example shows fails `npm run check`. */
@@ -247,3 +251,13 @@ export type LayerManifest = Omit<ComponentManifest, 'tag' | 'kinds' | 'avoid' | 
 export const definePattern = (manifest: PatternManifest): PatternManifest => manifest;
 export const defineBlock = (manifest: LayerManifest): LayerManifest => manifest;
 export const defineShell = (manifest: LayerManifest): LayerManifest => manifest;
+
+/**
+ * One phrase an element says (D127): the key a page's table is written under, and its English default, which is what a page that provides nothing reads.
+ * `default` is a string, or an object of plural categories (`zero`, `one`, `two`, `few`, `many`, `other`). `{name}` in it is a param, and `params` lists exactly those the text holds,
+ * the plural param too. A key means one phrase across the kit, since a page's table is keyed by key alone. `plural` names the param that picks the category (`count` when absent).
+ */
+export type Phrase = { key: string; default: string | Record<string, string>; params?: string[]; plural?: string; note?: string };
+
+/** A context that needs no provider above it: a page that provides none reads the defaults (kit/core/locale.js). The catalog skips these in `needs` and in its "Sits under" lines, and the validator asks for no provider. */
+export const OPTIONAL_CONTEXTS = ['LocaleContext'] as const;

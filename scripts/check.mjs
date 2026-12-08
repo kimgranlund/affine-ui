@@ -14,6 +14,7 @@ import { isDeepStrictEqual, inspect } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import { at, read, root, tokenGroups, components, manifestFolders, sections, paletteFile, colorSource, colorSourcePath, strengthMeasure, colorDefaults, colorScales, cssFiles, jigBundle, esbuild, patterns, blocks, shells, privateComponents, elementsFrom, patternItemsFrom, registryLacksDefault } from './lib.mjs';
 import { serve, LIVE } from './serve.mjs';
+import { phraseProblems, phraseKeyProblems, phraseLiveProblems } from './lib.mjs'; // phrases (L-228, D127)
 import { catalog, catalogFrom, catalogJson, catalogText, readsRadiusStart, cssReads, index, indexFrom, readItems } from './lib.mjs';
 import { PROTOTYPES } from './lib.mjs'; // the prototypes folder's one name (D60)
 import { groupCss, elevationCasts, withGenerated } from './lib.mjs';
@@ -2632,7 +2633,7 @@ for (const l of await layerLines(diskFs, layerData)) check(l.ok, l.what, l.detai
 section('schema');
 const { KINDS } = await import(at('kit/manifest.ts'));
 const kitChoices = (await import(at('kit/choices.ts'))).default;
-const NEW_KEYS = ['id', 'tag', 'class', 'base', 'file', 'css', 'kinds', 'summary', 'use', 'avoid', 'status', 'props', 'children', 'within', 'effects', 'events', 'states', 'provides', 'consumes', 'tokens', 'colors', 'properties', 'a11y', 'example', 'examples', 'rules', 'counterExamples', 'behaviour'];
+const NEW_KEYS = ['id', 'tag', 'class', 'base', 'file', 'css', 'kinds', 'summary', 'use', 'avoid', 'status', 'props', 'children', 'within', 'effects', 'events', 'states', 'provides', 'consumes', 'phrases', 'tokens', 'colors', 'properties', 'a11y', 'example', 'examples', 'rules', 'counterExamples', 'behaviour'];
 const FORMS = ['UIFormElement', 'UITextElement', 'UIToggleElement'];
 /** The kinds an ARIA role implies, and the roles a kind needs (a11y.role's first word; none is a manifest with no role). */
 const ROLE_KINDS = { button: ['action', 'control'], link: ['action'], textbox: ['control'], combobox: ['control'], spinbutton: ['control'], slider: ['control'], checkbox: ['control'], switch: ['control'], radio: ['option', 'control'], option: ['option'], radiogroup: ['group'], group: ['group'] };
@@ -2759,6 +2760,7 @@ function schemaProblems(m, ctx) {
   const declared = new Set((m.states ?? []).map(nameOfState));
   for (const sheet of ctx.sheets) for (const s of statesIn(sheet.text)) if (s.tag === m.tag && !declared.has(s.state)) p.push(`${sheet.file} styles ${m.tag}:state(${s.state}), which states does not declare`);
   for (const k of Object.keys(m)) if (!NEW_KEYS.includes(k)) p.push(k === 'level' ? 'level: kinds holds it, so delete level' : k === 'notes' ? 'notes: they move, word for word, into behaviour' : `the unknown key ${k}`);
+  p.push(...phraseProblems(m));
   if (!Array.isArray(m.kinds) || !m.kinds.length) p.push('kinds is missing or not a list of kinds');
   else {
     for (const k of m.kinds) if (!KINDS.includes(k)) p.push(`the kind ${k} is not one of ${KINDS.join(', ')} (kit/manifest.ts; a new kind is asked of the user)`);
@@ -3430,6 +3432,12 @@ const PARSER_FORMS = [
     ['a bad within', (m) => { m.within = ['ui-select >> list']; }, 'within "ui-select >> list" is not <tag>'],
     ['a within on a tag that is no component', (m) => { m.within = ['ui-nope']; }, 'names ui-nope, which is not a kit component'],
     ['a within on a part the tag lacks', (m) => { m.within = ['ui-select > [data-part=menu]']; }, 'ui-select has no part menu'],
+    // phrases (L-228, D127): the words a component says, each a key, its English default and the params its text holds
+    ['a phrase text with a hole its params lack', (m) => { m.consumes = ['LocaleContext']; m.phrases = [{ key: 'next', default: 'Next {name}', params: [] }]; }, 'phrase next: {name} is not in params'],
+    ['a phrase param its text never uses', (m) => { m.consumes = ['LocaleContext']; m.phrases = [{ key: 'next', default: 'Next', params: ['name'] }]; }, 'phrase next: the param name is never used'],
+    ['a phrase whose plural param is not in params', (m) => { m.consumes = ['LocaleContext']; m.phrases = [{ key: 'items', default: { one: '{n} item', other: '{n} items' }, params: ['n'], plural: 'count' }]; }, 'phrase items: plural count is not in params'],
+    ['a phrase key written twice with two defaults', (m) => { m.consumes = ['LocaleContext']; m.phrases = [{ key: 'next', default: 'Next' }, { key: 'next', default: 'Following' }]; }, 'phrase next is listed twice'],
+    ['phrases with no LocaleContext in consumes', (m) => { m.phrases = [{ key: 'next', default: 'Next' }]; }, 'phrases are the words the element reads from the page\'s locale, so consumes must hold LocaleContext'],
     // conformance (L1, L2): a11y.apgPattern, tabStops, keymap and a state's drive
     ['an interactive role outside the frozen 18 with no pattern', (m) => { m.id = 'x-conf'; }, 'a11y.role is button: name its APG pattern'],
     ['an interactive role outside the frozen 18 with no tab stops', (m) => { m.id = 'x-conf'; }, 'say how many Tab stops'],
@@ -3465,7 +3473,7 @@ const PARSER_FORMS = [
 
 // ---- schema, the layers (docs/loops/schema-stages/plan.md, 4a): every pattern, block, shell and private manifest holds only its type's keys, and each field of ENVELOPE it carries has the component's shape ----
 /** The fields of PatternManifest, LayerManifest (ComponentManifest's, with a layer's own) and PrivateManifest (LayerManifest's without regions, uses and private), in kit/manifest.ts. */
-const PATTERN_KEYS = ['id', 'summary', 'use', 'avoid', 'status', 'element', 'selector', 'css', 'script', 'exports', 'children', 'tokens', 'colors', 'properties', 'a11y', 'example', 'examples', 'rules', 'counterExamples', 'notes'];
+const PATTERN_KEYS = ['id', 'summary', 'use', 'avoid', 'status', 'element', 'selector', 'css', 'script', 'exports', 'children', 'tokens', 'colors', 'properties', 'phrases', 'a11y', 'example', 'examples', 'rules', 'counterExamples', 'notes'];
 const LAYER_KEYS = [...NEW_KEYS, 'notes', 'level', 'regions', 'uses', 'private'];
 const PRIVATE_KEYS = LAYER_KEYS.filter((k) => !['regions', 'uses', 'private'].includes(k));
 const { ENVELOPE } = await import(at('kit/manifest.ts'));
@@ -3484,6 +3492,7 @@ function layerSchemaProblems(m, layer) {
   if (!type) return [`no layer ${layer}: pattern, block, shell or private`];
   if (!isObj(m)) return ['the manifest is not an object'];
   for (const k of Object.keys(m)) if (!allowed.includes(k)) p.push(`the unknown key ${k}: kit/manifest.ts ${type} has no such field${layer === 'pattern' && k === 'behaviour' ? ' (a pattern keeps notes)' : ''}${layer === 'private' && ['regions', 'uses', 'private'].includes(k) ? ' (a private component has no regions, uses or private of its own)' : ''}`);
+  p.push(...phraseProblems(m, { needsContext: layer !== 'pattern' }));
   // required on every layer since L-045 (D52: experimental until the user promotes one; D53: the builder's sentence stands unless the user objects)
   for (const k of ['status', 'use']) if (!(k in m)) p.push(`${k} is missing: kit/manifest.ts ${type} requires it${k === 'status' ? ' ("experimental" until the user promotes it, D52)' : ' (when to choose it, D53)'}`);
   // the envelope, each field where present
@@ -3596,6 +3605,15 @@ function layerSchemaProblems(m, layer) {
     ['a private manifest with no status', 'private', (m) => { delete m.status; }, 'status is missing: kit/manifest.ts PrivateManifest requires it'],
     ['a pattern with status beta', 'pattern', (m) => { m.status = 'beta'; }, 'status "beta" is not stable or experimental'],
     ['a pattern avoid with no why', 'pattern', (m) => { m.avoid = [{ when: 'x', instead: 'ui-card' }]; }, 'an avoid lacks a when, an instead or a why'],
+    // L-228: a layer's phrases, as a component's; a pattern has no consumes, so only its text is read
+    ['a block phrase text with a hole its params lack', 'block', (m) => { m.consumes = ['LocaleContext']; m.phrases = [{ key: 'go', default: 'Go {where}', params: [] }]; }, 'phrase go: {where} is not in params'],
+    ['a block phrase param its text never uses', 'block', (m) => { m.consumes = ['LocaleContext']; m.phrases = [{ key: 'go', default: 'Go', params: ['where'] }]; }, 'phrase go: the param where is never used'],
+    ['a block phrase with a plural param not in params', 'block', (m) => { m.consumes = ['LocaleContext']; m.phrases = [{ key: 'go', default: { one: 'a', other: 'b' }, params: [] }]; }, 'phrase go: plural count is not in params'],
+    ['a block phrase key written twice', 'block', (m) => { m.consumes = ['LocaleContext']; m.phrases = [{ key: 'go', default: 'Go' }, { key: 'go', default: 'Away' }]; }, 'phrase go is listed twice'],
+    ['a block with phrases and no LocaleContext', 'block', (m) => { m.phrases = [{ key: 'go', default: 'Go' }]; }, 'consumes must hold LocaleContext'],
+    ['a shell with phrases and no LocaleContext', 'shell', (m) => { m.phrases = [{ key: 'go', default: 'Go' }]; }, 'consumes must hold LocaleContext'],
+    ['a pattern phrase text with a hole its params lack', 'pattern', (m) => { m.phrases = [{ key: 'copy', default: 'Copy {what}' }]; }, 'phrase copy: {what} is not in params'],
+    ['a pattern phrase with an unknown key', 'pattern', (m) => { m.phrases = [{ key: 'copy', default: 'Copy', colour: 'x' }]; }, 'phrase copy has the unknown key colour'],
     // L-046 (D55): a layer's rules and counter-examples, as a component's
     ['a pattern rule the validator does not implement', 'pattern', (m) => { m.rules = [{ id: 'needs-colour', text: 'x' }]; m.counterExamples = [{ title: 'c', markup: 'x', breaks: 'needs-colour', fix: 'y' }]; }, 'rule needs-colour: the validator does not implement it'],
     ['a pattern rule with a built-in id', 'pattern', (m) => { m.rules = [{ id: 'unknown-part', text: 'x' }]; m.counterExamples = [{ title: 'c', markup: 'x', breaks: 'unknown-part', fix: 'y' }]; }, 'rule unknown-part takes the id of a built-in error'],
@@ -3612,6 +3630,58 @@ function layerSchemaProblems(m, layer) {
     if (!got.some((x) => x.includes(want))) problems.push(`${what}: expected "${want}", got ${got.length ? got.join(' | ') : 'no problem'}`);
   }
   check(!problems.length, 'schema: the layer-manifest rules catch each fault in their fixtures', problems.join('; '));
+}
+{
+  // L-228 (D127): LocaleContext is ambient, a phrase key has one default across the kit, the catalog prints phrases and says "Reads the page's locale", and an entry with none is byte for byte what it was.
+  const loc = (id, extra = {}) => ({ ...fx(id, ['surface'], { consumes: ['LocaleContext'] }), ...extra });
+  const phr = [{ key: 'next', default: 'Next {name}', params: ['name'] }, { key: 'items', default: { one: '{count} item', other: '{count} items' }, params: ['count'], plural: 'count', note: 'Counted' }];
+  const miss = [];
+  const catWith = (...comps) => catalogFrom({ components: comps, choices: kitChoices, kinds: KINDS, version: '0.0.0', css: () => '' });
+  const withPhrases = catWith(loc('lx', { phrases: phr }), fx('plain', ['surface']));
+  const mdWith = await catalogText(withPhrases);
+  const entry = withPhrases.components.find((c) => c.tag === 'ui-lx');
+  if (entry.needs.length) miss.push(`needs of a consumer of LocaleContext is ${JSON.stringify(entry.needs)}, not empty`);
+  if (/Sits under/.test(mdWith.split('### ui-lx')[1].split('### ui-plain')[0])) miss.push('a consumer of LocaleContext prints a "Sits under" line');
+  if (/under\s+\|/.test(mdWith) || mdWith.includes('under  ')) miss.push('the "What goes inside what" table prints "under" with no tag for LocaleContext');
+  if (!mdWith.includes('Reads the page\'s locale')) miss.push('no "Reads the page\'s locale" line');
+  if (!mdWith.includes('Phrases:') || !mdWith.includes('`next`') || !mdWith.includes('`items`')) miss.push('no Phrases line with both keys');
+  if (!entry.phrases || entry.phrases.length !== 2 || entry.phrases[1].plural !== 'count') miss.push('catalog.json has no phrases on the item');
+  if (!withPhrases.phraseKeys || withPhrases.phraseKeys.length !== 2 || withPhrases.phraseKeys[0].key !== 'items' || withPhrases.phraseKeys[0].by.join() !== 'ui-lx') miss.push(`the key table is ${JSON.stringify(withPhrases.phraseKeys)}`);
+  // the validator reads needs: with the context skipped, a consumer with no provider stays valid anywhere
+  const noOne = validate('<ui-lx></ui-lx>', withPhrases, { fragment: false });
+  if (noOne.errors.some((e) => e.id === 'context')) miss.push('the validator wants a provider of LocaleContext above ui-lx');
+  // entries with no phrases are byte for byte the same with or without the field's machinery
+  const bare = catWith(fx('plain', ['surface'])), bareEmpty = catWith({ ...fx('plain', ['surface']), phrases: [] });
+  if (JSON.stringify(bare) !== JSON.stringify(bareEmpty)) miss.push('an item with phrases: [] changed the catalog');
+  if ('phraseKeys' in bare) miss.push('a catalog with no phrases has a key table');
+  if (JSON.stringify(bare.components[0]) !== JSON.stringify(withPhrases.components.find((c) => c.tag === 'ui-plain'))) miss.push('an item with no phrases changed beside one that has them');
+  const mdBare = await catalogText(bare);
+  if (/Phrases|Reads the page/.test(mdBare)) miss.push('a catalog with no phrases prints a Phrases or locale line');
+  check(!miss.length, 'catalog: LocaleContext is skipped in needs and in the Sits under lines, phrases print per item and in a key table, and an entry with none is unchanged (9 fixtures)', miss.join('; '));
+}
+{
+  // A phrase key means one phrase across the kit (a page's table is keyed by key alone), and the live class against the manifest (L-228).
+  const A = { name: 'ui-a', phrases: [{ key: 'close', default: 'Close' }] }, B = { name: 'ui-b', phrases: [{ key: 'close', default: 'Close' }, { key: 'open', default: 'Open' }] };
+  const keyCase = (what, items, want) => { const got = phraseKeyProblems(items); return (want ? got.some((x) => x.includes(want)) : !got.length) ? null : `${what}: ${got.join(' | ') || 'no problem'}`; };
+  const liveCase = (what, manifest, got, want) => { const r = phraseLiveProblems(manifest, got); return (want ? r.some((x) => x.includes(want)) : !r.length) ? null : `${what}: ${r.join(' | ') || 'no problem'}`; };
+  const miss = [
+    keyCase('two items saying one key the same way', [A, B], null),
+    keyCase('one key with two defaults', [A, { name: 'ui-c', phrases: [{ key: 'close', default: 'Dismiss' }] }], 'phrase close: ui-a says "Close", ui-c says "Dismiss"'),
+    keyCase('one key with two param lists', [A, { name: 'ui-c', phrases: [{ key: 'close', default: 'Close', params: [] }, { key: 'x', default: '{n}', params: ['n'] }] }, { name: 'ui-d', phrases: [{ key: 'x', default: '{n}', params: ['n', 'm'] }] }], 'phrase x: ui-c and ui-d name different params'),
+    keyCase('items with no phrases', [{ name: 'ui-e' }], null),
+    liveCase('a class with the manifest\'s words', [{ key: 'close', default: 'Close' }], { close: { default: 'Close' } }, null),
+    liveCase('a key the class lacks', [{ key: 'close', default: 'Close' }, { key: 'open', default: 'Open' }], { close: { default: 'Close' } }, 'the manifest lists the phrase open, which the class lacks'),
+    liveCase('a key the manifest lacks', [{ key: 'close', default: 'Close' }], { close: { default: 'Close' }, open: { default: 'Open' } }, 'the class has the phrase open, which the manifest lacks'),
+    liveCase('a differing default', [{ key: 'close', default: 'Close' }], { close: { default: 'Shut' } }, 'phrase close: the manifest says "Close", the class "Shut"'),
+    liveCase('a differing plural param', [{ key: 'n', default: { one: 'a', other: 'b' }, params: ['count'] }], { n: { default: { one: 'a', other: 'b' }, plural: 'num' } }, 'phrase n: plural is count in the manifest, num in the class'),
+    liveCase('a function default is not compared', [{ key: 'n', default: 'x' }], { n: { default: null, fn: true } }, null),
+    liveCase('a key a base class has, listed on the subclass', [{ key: 'close', default: 'Close' }], { close: { default: 'Close' } }, null),
+  ].filter(Boolean);
+  // the real kit passes the same two rules: every item's keys together, and the live class (the browser part) is the live line
+  const items = [...list.map((m) => ({ name: m.tag, phrases: m.phrases })), ...[...layerData.patterns.map((m) => ({ name: m.selector, phrases: m.phrases })), ...layerData.blocks.map((m) => ({ name: m.tag, phrases: m.phrases })), ...layerData.shells.map((m) => ({ name: m.tag, phrases: m.phrases })), ...layerData.private.flatMap((x) => (x.list ?? []).map((m) => ({ name: m.tag, phrases: m.phrases })))]];
+  const real = phraseKeyProblems(items);
+  check(!miss.length, `schema: a phrase key has one default in the whole kit, and the live class is held to the manifest's phrases (${11} fixtures)`, miss.join('; '));
+  check(!real.length, `schema: each phrase key of the kit has one default, one param list and one plural param across every manifest (${new Set(items.flatMap((i) => (i.phrases ?? []).map((p) => p.key))).size} keys)`, real.join('; '));
 }
 {
   // A layer's avoid (L-045, kit/manifest.ts LayerAvoid): kit/choices.ts has no option for a layer, so its instead names, word for word, something that exists: an option's use, a component's, block's or shell's tag, or a pattern's selector, and never the manifest itself.
@@ -3752,11 +3822,11 @@ section('generated');
     check(!miss.length && !banned(real).some((l) => l.endsWith('.keymap')), 'kit/catalog.json holds no keymap rows, and a component\'s and a block\'s whole a11y put in it are caught (2 fixtures)', `${[...banned(real).filter((l) => l.endsWith('.keymap')), ...miss].join('; ')}: catalogFrom and layerCatalog in scripts/lib.mjs pick a11y from an allow-list`);
   }
   // a component entry holds only these keys, so a manifest field cannot leak under a name of its own (`tokenList: m.tokens`, L-017)
-  const ENTRY = ['tag', 'kinds', 'base', 'status', 'summary', 'use', 'avoid', 'load', 'props', 'children', 'within', 'effects', 'events', 'states', 'a11y', 'rules', 'examples', 'needs', 'joinable', 'reads'];
+  const ENTRY = ['tag', 'kinds', 'base', 'status', 'summary', 'use', 'avoid', 'load', 'props', 'children', 'within', 'effects', 'events', 'states', 'a11y', 'rules', 'examples', 'needs', 'joinable', 'readsLocale', 'phrases', 'reads'];
   // and a pattern, block or shell entry (L-045, D54) only these: the check's own lists, not the generator's
-  const PATTERN_ENTRY = ['id', 'selector', 'element', 'status', 'summary', 'use', 'avoid', 'load', 'exports', 'children', 'a11y', 'rules', 'examples', 'reads'];
-  const LAYER_ENTRY = ['tag', 'level', 'status', 'summary', 'use', 'avoid', 'load', 'uses', 'private', 'props', 'children', 'regions', 'events', 'states', 'a11y', 'rules', 'examples', 'reads'];
-  const PRIVATE_ENTRY = ['tag', 'status', 'summary', 'use', 'load', 'children'];
+  const PATTERN_ENTRY = ['id', 'selector', 'element', 'status', 'summary', 'use', 'avoid', 'load', 'exports', 'children', 'a11y', 'rules', 'examples', 'phrases', 'reads'];
+  const LAYER_ENTRY = ['tag', 'level', 'status', 'summary', 'use', 'avoid', 'load', 'uses', 'private', 'props', 'children', 'regions', 'events', 'states', 'a11y', 'rules', 'examples', 'readsLocale', 'phrases', 'reads'];
+  const PRIVATE_ENTRY = ['tag', 'status', 'summary', 'use', 'load', 'children', 'readsLocale', 'phrases'];
   const strayKeys = (cat) => [
     ...cat.components.flatMap((c) => Object.keys(c).filter((k) => !ENTRY.includes(k)).map((k) => `${c.tag}.${k}`)),
     ...(cat.patterns ?? []).flatMap((c) => Object.keys(c).filter((k) => !PATTERN_ENTRY.includes(k)).map((k) => `${c.selector}.${k}`)),
@@ -4967,9 +5037,19 @@ if (!process.argv.includes('--static')) {
       const attrs = [...ctor.observedAttributes].sort(), want = c.props.filter((p) => p.attribute !== false).map((p) => p.attribute || kebab(p.name)).sort();
       if (JSON.stringify(attrs) !== JSON.stringify(want)) return { id: c.id, problem: `props differ. class: ${attrs.join(', ')}. manifest: ${want.join(', ')}` };
       const off = c.props.filter((p) => !Object.is(el[p.name], p.default) && String(el[p.name]) !== String(p.default));
-      return { id: c.id, problem: off.length ? 'defaults differ: ' + off.map((p) => `${p.name} is ${el[p.name]}, manifest says ${p.default}`).join('; ') : '' };
+      if (off.length) return { id: c.id, problem: 'defaults differ: ' + off.map((p) => `${p.name} is ${el[p.name]}, manifest says ${p.default}`).join('; ') };
+      // the phrases of the class chain (kit/core/element.js merges them the same way), each as text: a function default has none to compare
+      const table = {};
+      const chain = [];
+      for (let k = ctor; k && k !== HTMLElement; k = Object.getPrototypeOf(k)) if (Object.hasOwn(k, 'phrases')) chain.unshift(k.phrases);
+      for (const t of chain) for (const [key, d] of Object.entries(t)) {
+        const decl = typeof d === 'object' && d !== null && 'default' in d ? d : { default: d };
+        table[key] = typeof decl.default === 'function' ? { fn: true } : { default: decl.default, ...(decl.plural !== undefined ? { plural: decl.plural } : {}) };
+      }
+      return { id: c.id, table };
     }), layerEls.filter(named).map((e) => ({ ...e.m, id: e.tag, props: e.m.props.map((p) => ({ ...p, default: typeof p.default === 'number' && !Number.isFinite(p.default) ? String(p.default) : p.default })) })));
-    for (const r of live) check(!r.problem, `${name}: ${r.id} props and defaults match its manifest`, r.problem);
+    const phrasesOf = new Map(layerEls.filter(named).map((e) => [e.tag, e.m.phrases ?? []]));
+    for (const r of live) { if (!r.problem && r.table) r.problem = phraseLiveProblems(phrasesOf.get(r.id), r.table).join('; '); check(!r.problem, `${name}: ${r.id} props, defaults and phrases match its manifest`, r.problem); }
     // Elevation (L-061): each cast parses as a box-shadow in this engine, with its layer count (insets inset), read where it is used in a scope at 10, 14 and 22px, so a cast resolves
     // at that scope's F: its far layer drops its coefficient times that scope's M (F − 9), and a dark scheme takes the dark alpha. The fixture declares h3's value on the root only,
     // as a cast declared where F is not set would be: in a 22px scope it keeps the root's drop and must fail.
