@@ -140,6 +140,8 @@ export class UIDatePicker extends UITextElement {
     weekStart: { type: Number, default: 1, attribute: 'week-start' },
     mode: { type: String, values: ['date', 'datetime', 'time'], default: 'date' },
   };
+  /** The popup's name (locale.js). */
+  static phrases = { chooseDate: 'Choose date' };
   static parts = { text: { tag: 'span', at: /** @type {const} */ ('end'), attrs: { role: 'combobox', 'aria-haspopup': 'dialog' } } };
   /** What an agent sees and may do (AgentDescriptor, ../../core/element.js); setValue and clear are UITextElement's. `open` is state. */
   static agent = Object.freeze({ component: 'date-picker', key: 'value', state: Object.freeze(['open', 'min', 'max', 'placeholder', 'required']), actions: Object.freeze(['setValue', 'clear']) });
@@ -290,7 +292,14 @@ export class UIDatePicker extends UITextElement {
     if (!cal.id) cal.id = `ui-date-picker-calendar-${++serial}`;
     put(cal, 'popover', 'manual');
     if (!cal.hasAttribute('role')) cal.setAttribute('role', 'dialog');
-    if (!cal.hasAttribute('aria-label') && !cal.hasAttribute('aria-labelledby')) cal.setAttribute('aria-label', 'Choose date');
+    // The popup's name: the page's phrase, written over the kit's own last write only; an author's name is kept.
+    if (!cal.hasAttribute('aria-labelledby')) {
+      let wrote = /** @type {string | null} */ (null);
+      this.effect(() => {
+        const text = this.phrase('chooseDate'), now = cal.getAttribute('aria-label');
+        if (now === null || now === wrote) { cal.setAttribute('aria-label', text); wrote = text; }
+      });
+    }
 
     // The calendar shows what the text says, its limits and its week start: attributes only.
     this.effect(() => {

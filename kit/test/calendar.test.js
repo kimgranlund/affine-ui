@@ -2,6 +2,9 @@
 // Keys and presses are trusted, through drive(). November 2026 is the fixture: its 1st is a Sunday, so with Monday first the month is ragged
 // (six cells of October's tail, and the 30th in the second column of the last row): a move by cell index lands on the wrong weekday there.
 import '../components/calendar/calendar.define.js';
+import { UIElement, define } from '../core/element.js';
+import { provideLocale } from '../core/locale.js';
+import { signal } from '../core/signals.js';
 import { BEFORECHANGE } from '../core/change.js';
 import { eq, test, mount, drive, mid, wait, form } from './harness.js';
 
@@ -352,4 +355,39 @@ await test('ui-calendar: the weekday names and month controls read muted, the mo
   const color = (sel) => getComputedStyle(el.querySelector(sel)).color;
   eq([color('[data-part="weekday"]'), color('[data-part="prev"]'), color('[data-part="next"]'), color('[data-part="title"]')], [role('--color-muted'), role('--color-muted'), role('--color-muted'), role('--color-strong')], 'weekday names and month controls muted, the title strong');
   eq(role('--color-muted') === role('--color-faint'), false, 'muted and faint differ, so the line above can fail');
+});
+
+// A locale provider for the tests: its table is a signal a test writes.
+class LocaleHere extends UIElement {
+  /** @type {import('../core/signals.js').Signal<any>} */
+  table = signal({});
+  #stop = new AbortController();
+  connected() { provideLocale(this, this.table, this.#stop.signal); }
+  disconnected() { this.#stop.abort(); }
+}
+define('cal-locale', LocaleHere);
+
+const names = (el) => [el.querySelector('[data-part="prev"]').getAttribute('aria-label'), el.querySelector('[data-part="next"]').getAttribute('aria-label')];
+
+await test('ui-calendar: the month controls are named by phrases: English with no provider, French under a fr table, live, an author name kept (L-229)', async () => {
+  const none = (await mount(`<div lang="fr">${cal()}</div>`)).querySelector('ui-calendar');
+  eq(names(none), ['Previous month', 'Next month'], 'no provider: today\'s names, whatever the lang');
+  const root = await mount(`<cal-locale><div lang="fr">${cal()}</div><div lang="en">${cal()}</div></cal-locale>`);
+  const [fr, en] = root.querySelectorAll('ui-calendar');
+  eq(names(fr), ['Previous month', 'Next month'], 'a provider with no table');
+  root.table.value = { phrases: { fr: { previousMonth: 'Mois précédent', nextMonth: 'Mois suivant' } } };
+  await wait(30);
+  eq([names(fr), names(en)], [['Mois précédent', 'Mois suivant'], ['Previous month', 'Next month']], 'a fr table names the fr calendar only');
+  root.table.value = { phrases: { fr: { previousMonth: 'Précédent', nextMonth: 'Suivant' } } };
+  await wait(30);
+  eq(names(fr), ['Précédent', 'Suivant'], 'a live change of the table renames');
+  const own = (await mount(`<cal-locale><div lang="fr"><ui-calendar aria-label="Départ" value="2026-11-18"><span data-part="prev" role="button" aria-label="Retour"></span></ui-calendar></div></cal-locale>`));
+  own.table.value = { phrases: { fr: { previousMonth: 'Mois précédent', nextMonth: 'Mois suivant' } } };
+  await wait(30);
+  eq(names(own.querySelector('ui-calendar')), ['Retour', 'Mois suivant'], 'an author\'s own name on a part is kept, the other is the table\'s');
+  const mine = own.querySelector('[data-part="next"]');
+  mine.setAttribute('aria-label', 'Plus tard');
+  own.table.value = { phrases: { fr: { previousMonth: 'a', nextMonth: 'b' } } };
+  await wait(30);
+  eq(mine.getAttribute('aria-label'), 'Plus tard', 'a name an author sets later is not overwritten');
 });

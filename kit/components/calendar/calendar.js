@@ -15,7 +15,7 @@
  * selection: nothing is selected, and the month shown is today's. A value outside min and max is kept; it shows chosen and disabled only when its month is the one shown (the grid stays inside the limits).
  * Names and numerals come from Intl in the language of the nearest [lang] above, else the document's, else the browser's; a tag Intl does
  * not know reads as the browser's. The calendar is always the Gregorian one (calendar: 'gregory'), whatever the language's own: the grid is Gregorian, so a title or a label in
- * another calendar would name another day. The numbering system is the language's. The two controls are named in English ("Previous month", "Next month"): the kit has no catalogue of words.
+ * another calendar would name another day. The numbering system is the language's. The two controls are named by the phrases previousMonth and nextMonth (English unless the page's locale table for the nearest lang says otherwise; an author's own aria-label on a control is kept).
  *
  * Focus. One tab stop in the grid: the day that holds `focus` (the selected day, else today, else the first day of the month; clamped into
  * min and max); the two month controls are tab stops of their own, so Tab visits three. focus() puts focus on that day, and a click
@@ -39,6 +39,7 @@
  */
 import { UIElement } from '../../core/element.js';
 import { signal, untracked } from '../../core/signals.js';
+import { langOf } from '../../core/locale.js';
 import { press } from '../shared.js';
 
 /** @param {Element} el @param {string} name @param {string | null} value */
@@ -97,11 +98,13 @@ export class UICalendar extends UIElement {
     disabled: Boolean,
   };
   static parts = {
-    prev: { tag: 'span', at: /** @type {const} */ ('start'), attrs: { role: 'button', 'aria-label': 'Previous month' } },
+    prev: { tag: 'span', at: /** @type {const} */ ('start'), attrs: { role: 'button' } },
     title: { tag: 'span', at: /** @type {const} */ ('end'), attrs: { 'aria-live': 'polite' } },
-    next: { tag: 'span', at: /** @type {const} */ ('end'), attrs: { role: 'button', 'aria-label': 'Next month' } },
+    next: { tag: 'span', at: /** @type {const} */ ('end'), attrs: { role: 'button' } },
     grid: { tag: 'div', at: /** @type {const} */ ('end'), attrs: { role: 'grid' } },
   };
+  /** The words of the two month controls (locale.js): the page's table for the nearest lang, else this English. */
+  static phrases = { previousMonth: 'Previous month', nextMonth: 'Next month' };
   /** What an agent sees and may do (AgentDescriptor, ../../core/element.js). */
   static agent = Object.freeze({ component: 'calendar', key: 'value', state: Object.freeze(['min', 'max', 'weekStart', 'disabled']), actions: Object.freeze(['setValue', 'clear']) });
 
@@ -136,10 +139,13 @@ export class UICalendar extends UIElement {
 
   /** Where Intl reads names from. */
   #lang() {
-    const l = this.closest('[lang]')?.getAttribute('lang') || document.documentElement.lang || undefined;
+    const l = langOf(this);
     try { if (l) { Intl.getCanonicalLocales(l); return l; } } catch { /* an unknown tag reads as the browser's */ }
     return undefined;
   }
+
+  /** What the kit last wrote as each control's name, so an author's own name, or a later one, is never overwritten. @type {Record<string, string>} */
+  #named = {};
 
   /** @param {number} n The cell of a day in the month shown, or null. */
   #cellOf(n) { const i = this.#days.indexOf(n); return i < 0 ? null : this.#cells[i]; }
@@ -272,6 +278,14 @@ export class UICalendar extends UIElement {
       this.#cells = /** @type {HTMLElement[]} */ ([...grid.querySelectorAll('[data-part="day"]')]);
     }
 
+    // The controls' names: the page's phrases, written over the kit's own last write only; an author's name is kept.
+    for (const [name, el, key] of /** @type {const} */ ([['prev', prev, 'previousMonth'], ['next', next, 'nextMonth']])) {
+      this.effect(() => {
+        const text = this.phrase(key);
+        const now = el.getAttribute('aria-label');
+        if (now === null || now === this.#named[name]) { el.setAttribute('aria-label', text); this.#named[name] = text; }
+      });
+    }
     // The month shown and the focus follow the value: a new value, written by anyone, brings the grid to its month.
     this.effect(() => {
       void [self.min, self.max]; // a new limit clamps the day that holds focus

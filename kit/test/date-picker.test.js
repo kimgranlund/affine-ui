@@ -2,7 +2,9 @@
 // Keys and presses are trusted, through drive(). Each group asserts the opposite state first, so a driver that does nothing fails.
 import '../components/calendar/calendar.define.js';
 import '../components/date-picker/date-picker.define.js';
-import { settled } from '../core/signals.js';
+import { UIElement, define } from '../core/element.js';
+import { provideLocale } from '../core/locale.js';
+import { signal, settled } from '../core/signals.js';
 import { eq, test, mount, drive, mid, wait, form, textOf, data, mirrored } from './harness.js';
 
 const picker = (attrs = ' value="2026-11-18"') => `<ui-date-picker aria-label="Departure" name="d"${attrs}></ui-date-picker>`;
@@ -584,4 +586,33 @@ await test('ui-date-picker: mode time: a 12-hour time widens a box its content s
     eq(dt > 0, true, `${F}px: the 12-hour text is longer`);
     if (!(Math.abs(dw - dt) <= 0.05)) throw new Error(`${F}px: the box widens by the text's measure: ${dw} against ${dt}`);
   }
+});
+
+// A locale provider for the tests: its table is a signal a test writes.
+class DpLocale extends UIElement {
+  /** @type {import('../core/signals.js').Signal<any>} */
+  table = signal({});
+  #stop = new AbortController();
+  connected() { provideLocale(this, this.table, this.#stop.signal); }
+  disconnected() { this.#stop.abort(); }
+}
+define('dp-locale', DpLocale);
+
+await test('ui-date-picker: the popup is named by the phrase chooseDate: English with no provider, a fr table, live, an author name kept (L-229)', async () => {
+  const label = (el) => calOf(el).getAttribute('aria-label');
+  const none = (await mount(`<div lang="fr">${picker()}</div>`)).querySelector('ui-date-picker');
+  eq(label(none), 'Choose date', 'no provider: today\'s name');
+  const root = await mount(`<dp-locale><div lang="fr">${picker()}</div><div lang="en">${picker()}</div></dp-locale>`);
+  const [fr, en] = root.querySelectorAll('ui-date-picker');
+  eq(label(fr), 'Choose date', 'a provider with no table');
+  root.table.value = { phrases: { fr: { chooseDate: 'Choisir une date' } } };
+  await wait(30);
+  eq([label(fr), label(en)], ['Choisir une date', 'Choose date'], 'a fr table names the fr picker only');
+  root.table.value = { phrases: { fr: { chooseDate: 'Date' } } };
+  await wait(30);
+  eq(label(fr), 'Date', 'a live change renames');
+  const own = await mount(`<dp-locale><div lang="fr"><ui-date-picker aria-label="Départ" name="d"><ui-calendar data-part="calendar" aria-label="Mon calendrier"></ui-calendar></ui-date-picker></div></dp-locale>`);
+  own.table.value = { phrases: { fr: { chooseDate: 'Choisir une date' } } };
+  await wait(30);
+  eq(label(own.querySelector('ui-date-picker')), 'Mon calendrier', 'an author\'s own name is kept');
 });

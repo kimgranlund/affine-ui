@@ -48,7 +48,7 @@ export default defineComponent({
     { name: "weekStart", type: "number", default: 1, attribute: "week-start", note: "The weekday of the calendar's first column, 0 Sunday to 6 Saturday; anything else reads as 1, Monday.", purpose: "config" },
   ],
   children: [
-    { part: "calendar", by: "element", what: "The ui-calendar in a manual popover under the box, role dialog named \"Choose date\". Created at the end; an author's own ui-calendar marked data-part=\"calendar\" is used instead. The element writes its value, min, max, week-start and disabled as attributes.", accepts: [] },
+    { part: "calendar", by: "element", what: "The ui-calendar in a manual popover under the box, role dialog named by the phrase chooseDate (\"Choose date\" unless the page's locale table says otherwise; an author's aria-label is kept). Created at the end; an author's own ui-calendar marked data-part=\"calendar\" is used instead. The element writes its value, min, max, week-start and disabled as attributes.", accepts: [] },
     { part: "text", by: "element", what: "The span that is typed into: contenteditable plaintext-only, role combobox with aria-haspopup=\"dialog\", aria-expanded and aria-controls, the name and every aria attribute. Created at the end.", accepts: [] },
   ],
   effects: [
@@ -67,7 +67,10 @@ export default defineComponent({
     { name: "open", means: "The calendar is showing under the box.", reach: "Down or Alt+Down, a press in the box, or the open property; closed by a choice, Escape, Alt+Up, a press outside, focus leaving, or open = false" },
   ],
   provides: [],
-  consumes: [],
+  consumes: ["LocaleContext"],
+  phrases: [
+    { key: "chooseDate", default: "Choose date" },
+  ],
   tokens: ["--text-edge", "--border", "--control-height", "--control-radius", "--corner-style", "--inset", "--margin", "--relief-flush-ground", "--relief-flush-edge", "--relief-flush-shadow", "--relief-floating-ground", "--relief-floating-edge", "--relief-floating-shadow", "--relief-floating-filter", "--relief-floating-lit", "--relief-floating-blend", "--relief-floating-shade"],
   colors: ["--color-critical", "--color-edge", "--color-edge-hover", "--color-ink", "--color-mid", "--color-over-2", "--color-over-1", "--color-faint"],
   properties: [

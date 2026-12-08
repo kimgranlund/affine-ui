@@ -1,5 +1,5 @@
 {
-  "next": 250,
+  "next": 251,
   "green": 99,
   "layers": [
     {
@@ -6811,8 +6811,14 @@
         "L-227",
         "L-228"
       ],
-      "state": "queued",
-      "asked": "2026-12-08T18:57:26Z"
+      "state": "done",
+      "asked": "2026-12-08T18:57:26Z",
+      "base": "8e3f1b60",
+      "started": "2026-12-08T20:59:18Z",
+      "before": [],
+      "finished": "2026-12-08T21:15:07Z",
+      "checked": "static, calendar,date-picker,carousel,combobox,upload,progress,block-command,block-index,pattern-toast,jsx",
+      "commit": "eb171a5a"
     },
     {
       "id": "L-230",
@@ -6846,8 +6852,11 @@
         "L-227",
         "L-228"
       ],
-      "state": "queued",
-      "asked": "2026-12-08T18:57:27Z"
+      "state": "active",
+      "asked": "2026-12-08T18:57:27Z",
+      "base": "8e3f1b60",
+      "started": "2026-12-08T20:59:18Z",
+      "before": []
     },
     {
       "id": "L-232",
@@ -6865,8 +6874,11 @@
         "L-227",
         "L-228"
       ],
-      "state": "queued",
-      "asked": "2026-12-08T18:57:27Z"
+      "state": "active",
+      "asked": "2026-12-08T18:57:27Z",
+      "base": "8e3f1b60",
+      "started": "2026-12-08T20:59:18Z",
+      "before": []
     },
     {
       "id": "L-233",
@@ -6886,8 +6898,11 @@
         "L-228",
         "L-225"
       ],
-      "state": "queued",
-      "asked": "2026-12-08T18:57:27Z"
+      "state": "active",
+      "asked": "2026-12-08T18:57:27Z",
+      "base": "8e3f1b60",
+      "started": "2026-12-08T20:59:19Z",
+      "before": []
     },
     {
       "id": "L-234",
@@ -7036,8 +7051,11 @@
       "after": [
         "L-241"
       ],
-      "state": "queued",
-      "asked": "2026-12-08T18:57:38Z"
+      "state": "active",
+      "asked": "2026-12-08T18:57:38Z",
+      "base": "8e3f1b60",
+      "started": "2026-12-08T20:59:19Z",
+      "before": []
     },
     {
       "id": "L-243",
@@ -7179,6 +7197,21 @@
       "checked": "static, popup,menu,select,locale-core,element",
       "commit": "84016ac9",
       "green": "green-99"
+    },
+    {
+      "id": "L-250",
+      "slug": "locale-p2-fix-a-phrase-s-note-passes-the",
+      "title": "Locale P2 fix: a phrase's note passes the catalog",
+      "files": [
+        "scripts/lib.mjs",
+        "scripts/check.mjs"
+      ],
+      "after": [
+        "L-228",
+        "L-242"
+      ],
+      "state": "queued",
+      "asked": "2026-12-08T21:09:23Z"
     }
   ],
   "greenCounts": {
