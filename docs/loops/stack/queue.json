@@ -6837,8 +6837,11 @@
       "after": [
         "L-229"
       ],
-      "state": "queued",
-      "asked": "2026-12-08T18:57:26Z"
+      "state": "active",
+      "asked": "2026-12-08T18:57:26Z",
+      "base": "80401d1c",
+      "started": "2026-12-08T21:23:49Z",
+      "before": []
     },
     {
       "id": "L-231",
@@ -7222,8 +7225,14 @@
         "L-228",
         "L-242"
       ],
-      "state": "queued",
-      "asked": "2026-12-08T21:09:23Z"
+      "state": "done",
+      "asked": "2026-12-08T21:09:23Z",
+      "base": "80401d1c",
+      "started": "2026-12-08T21:23:49Z",
+      "before": [],
+      "finished": "2026-12-08T21:29:36Z",
+      "checked": "static",
+      "commit": "9a920609"
     }
   ],
   "greenCounts": {

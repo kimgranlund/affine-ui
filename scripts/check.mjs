@@ -3827,7 +3827,7 @@ section('generated');
     return out;
   };
   // a keymap's rows too (L-049): the catalog takes a11y from an allow-list, and a block's or component's a11y passed whole would carry them
-  const banned = (o, path = '', out = []) => { if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) { if (['behaviour', 'notes', 'tokens', 'colors', 'properties', 'file', 'class', 'note', 'keymap'].includes(k) && !(k === 'note' && /^(components|blocks|shells)\.\d+\.props\.\d+\.$/.test(path))) out.push(`kit/catalog.json has ${path}${k}`); banned(v, `${path}${k}.`, out); } return out; };
+  const banned = (o, path = '', out = []) => { if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) { if (['behaviour', 'notes', 'tokens', 'colors', 'properties', 'file', 'class', 'note', 'keymap'].includes(k) && !(k === 'note' && (/^(components|blocks|shells)\.\d+\.props\.\d+\.$/.test(path) || /(^|\.)(phrases|phraseKeys)\.\d+\.$/.test(path)))) out.push(`kit/catalog.json has ${path}${k}`); banned(v, `${path}${k}.`, out); } return out; };
   leaks.push(...banned(JSON.parse(json)));
   {
     const real = JSON.parse(json), miss = [];
@@ -3840,7 +3840,11 @@ section('generated');
       if (!banned(comp).includes(`kit/catalog.json has components.${ci}.a11y.keymap`)) miss.push(`${keyed.tag}'s whole a11y was not caught`);
       if (!banned(blk).includes(`kit/catalog.json has blocks.${bi}.a11y.keymap`)) miss.push(`${block.tag}'s whole a11y was not caught`);
     }
-    check(!miss.length && !banned(real).some((l) => l.endsWith('.keymap')), 'kit/catalog.json holds no keymap rows, and a component\'s and a block\'s whole a11y put in it are caught (2 fixtures)', `${[...banned(real).filter((l) => l.endsWith('.keymap')), ...miss].join('; ')}: catalogFrom and layerCatalog in scripts/lib.mjs pick a11y from an allow-list`);
+    // L-250: a phrase's note is the one other note the catalog keeps (the Phrases table prints it); a note anywhere else is still a leak
+    const phraseNote = { components: [{ phrases: [{ key: 'k', default: 'x', note: 'n' }], private: [{ phrases: [{ key: 'j', default: 'y', note: 'n' }] }] }], phraseKeys: [{ key: 'k', default: 'x', note: 'n', by: ['ui-x'] }] };
+    if (banned(phraseNote).length) miss.push(`a phrase's note was refused: ${banned(phraseNote).join(', ')}`);
+    if (!banned({ components: [{ summary: 'x', note: 'n' }] }).length) miss.push('a note beside a component was not caught');
+    check(!miss.length && !banned(real).some((l) => l.endsWith('.keymap')), 'kit/catalog.json holds no keymap rows, and a component\'s and a block\'s whole a11y put in it are caught, and a phrase\'s note passes while a note beside a component is caught (4 fixtures)', `${[...banned(real).filter((l) => l.endsWith('.keymap')), ...miss].join('; ')}: catalogFrom and layerCatalog in scripts/lib.mjs pick a11y from an allow-list`);
   }
   // a component entry holds only these keys, so a manifest field cannot leak under a name of its own (`tokenList: m.tokens`, L-017)
   const ENTRY = ['tag', 'kinds', 'base', 'status', 'summary', 'use', 'avoid', 'load', 'props', 'children', 'within', 'effects', 'events', 'states', 'a11y', 'rules', 'examples', 'needs', 'joinable', 'readsLocale', 'phrases', 'reads'];
