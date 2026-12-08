@@ -64,6 +64,8 @@ Last updated 2026-12-07. Update this file at the end of a session: move finished
 
 ## Open decisions (the register: ask the user; do not pick)
 
+- **Q40** (asked 2026-12-08; blocks splitting the npm package): what a developer installs. The user: "the catalogs, prototypes, etc can all be separate items, but for a developer who is just looking to build a catalog and load a few UI components, this all looks insane". Proposed: `affine-ui`, the runtime only (the kit's JS and CSS and the built token stylesheets, 245 files, about 460 KB gzipped as source; a page with tokens, button, input and select loads about 16 KB of JS and 12 KB of CSS gzipped, measured minified with esbuild); a second package for agents and generators (manifests, registries, `kit/choices.ts`, the catalog, the validator); the site, demo and jig as published pages only; prototypes, scripts, tests and colour sources in the repo only. Open: the second package's name, and whether both are built into a `dist/packages/` folder from this one repo.
+
 A question is open only here: every other file refers to one by its id, and `npm run check` fails on a reference, in a `CLAUDE.md`, an agent, the skill or a registered document, to an id this list does not hold. Each entry gives the date it was asked and what it blocks. It is answered, or marked "deferred until …", before the goal it blocks starts; an answered one is deleted and its answer recorded where it applies.
 
 
