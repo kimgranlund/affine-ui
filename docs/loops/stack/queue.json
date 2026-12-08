@@ -1,6 +1,6 @@
 {
   "next": 249,
-  "green": 97,
+  "green": 98,
   "layers": [
     {
       "id": "L-001",
@@ -6301,7 +6301,8 @@
       "before": [],
       "finished": "2026-12-08T20:06:50Z",
       "checked": "static, a2ui,loader,fit,list,button,button-theme-inputs,join,geometry,block-composer,block-index,pattern-index,pattern-preview,select,menu,combobox,popover",
-      "commit": "0887b90e"
+      "commit": "0887b90e",
+      "green": "green-98"
     },
     {
       "id": "L-209",
@@ -6655,7 +6656,8 @@
       "before": [],
       "finished": "2026-12-08T19:25:18Z",
       "checked": "static, fit,list",
-      "commit": "3f5e5294"
+      "commit": "3f5e5294",
+      "green": "green-98"
     },
     {
       "id": "L-223",
@@ -6675,7 +6677,8 @@
       "before": [],
       "finished": "2026-12-08T20:06:50Z",
       "checked": "static, a2ui,loader,fit,list,button,button-theme-inputs,join,geometry,block-composer,block-index,pattern-index,pattern-preview,select,menu,combobox,popover",
-      "commit": "591c5666"
+      "commit": "591c5666",
+      "green": "green-98"
     },
     {
       "id": "L-224",
@@ -6688,8 +6691,14 @@
       "after": [
         "L-223"
       ],
-      "state": "queued",
-      "asked": "2026-12-08T18:44:52Z"
+      "state": "active",
+      "asked": "2026-12-08T18:44:52Z",
+      "base": "4511e6d5",
+      "started": "2026-12-08T20:06:58Z",
+      "before": [
+        "kit/core/popup.js",
+        "kit/test/popup.test.js"
+      ]
     },
     {
       "id": "L-225",
@@ -6709,7 +6718,8 @@
       "before": [],
       "finished": "2026-12-08T20:06:50Z",
       "checked": "static, a2ui,loader,fit,list,button,button-theme-inputs,join,geometry,block-composer,block-index,pattern-index,pattern-preview,select,menu,combobox,popover",
-      "commit": "6f17c3f7"
+      "commit": "6f17c3f7",
+      "green": "green-98"
     },
     {
       "id": "L-226",
@@ -6742,8 +6752,14 @@
         "L-222",
         "L-208"
       ],
-      "state": "queued",
-      "asked": "2026-12-08T18:57:26Z"
+      "state": "active",
+      "asked": "2026-12-08T18:57:26Z",
+      "base": "4511e6d5",
+      "started": "2026-12-08T20:06:58Z",
+      "before": [
+        "kit/core/popup.js",
+        "kit/test/popup.test.js"
+      ]
     },
     {
       "id": "L-228",
@@ -6973,8 +6989,14 @@
         "L-208",
         "L-219"
       ],
-      "state": "queued",
-      "asked": "2026-12-08T18:57:38Z"
+      "state": "active",
+      "asked": "2026-12-08T18:57:38Z",
+      "base": "4511e6d5",
+      "started": "2026-12-08T20:06:58Z",
+      "before": [
+        "kit/core/popup.js",
+        "kit/test/popup.test.js"
+      ]
     },
     {
       "id": "L-242",
@@ -7110,13 +7132,14 @@
       ],
       "finished": "2026-12-08T20:06:50Z",
       "checked": "static, a2ui,loader,fit,list,button,button-theme-inputs,join,geometry,block-composer,block-index,pattern-index,pattern-preview,select,menu,combobox,popover",
-      "commit": "e1f6d78b"
+      "commit": "e1f6d78b",
+      "green": "green-98"
     }
   ],
   "greenCounts": {
-    "total": 8650,
-    "chromium": 2718,
-    "firefox": 2717,
-    "webkit": 2715
+    "total": 8802,
+    "chromium": 2766,
+    "firefox": 2765,
+    "webkit": 2763
   }
 }
