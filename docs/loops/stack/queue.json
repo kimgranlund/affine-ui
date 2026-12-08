@@ -7424,11 +7424,14 @@
       "after": [
         "L-243"
       ],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-08T23:05:13Z",
       "base": "1f7b267a",
       "started": "2026-12-08T23:18:53Z",
-      "before": []
+      "before": [],
+      "finished": "2026-12-08T23:25:15Z",
+      "checked": "static",
+      "commit": "c3d9cfa9"
     }
   ],
   "greenCounts": {

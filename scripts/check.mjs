@@ -2535,7 +2535,7 @@ section('packages');
         const readme = await readFile(inCat('README.md'), 'utf8').catch(() => '');
         const pkg = built['affine-ui-catalog'].pkg, disk = built['affine-ui-catalog'].disk;
         const unreached = (p0) => disk.filter((p) => !['package.json', 'README.md', 'bin/validate.mjs', 'jsx.d.ts'].includes(p) && resolveExport(p0, `./${p}`) !== p);
-        const promised = ['index.json', 'entries/', 'schemas/', 'catalog.json', 'catalog.md', 'a2ui.json', 'affine-ui-catalog/validate'];
+        const promised = ['index.json', 'entries/', 'schemas/', 'catalog.json', 'catalog.md', 'a2ui.json', 'affine-ui-catalog/validate', 'jsx.d.ts'];
         const unnamed = promised.filter((n) => !readme.includes(n));
         const reaches = (p0) => promised.filter((n) => !n.endsWith('/') && !n.startsWith('affine-ui-catalog/') && n !== 'jsx.d.ts' && resolveExport(p0, `./${n}`) !== n);
         const noEntries = { exports: { ...pkg.exports } }; delete noEntries.exports['./entries/*'];
