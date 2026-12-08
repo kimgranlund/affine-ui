@@ -1,5 +1,5 @@
 {
-  "next": 211,
+  "next": 212,
   "green": 90,
   "layers": [
     {
@@ -6342,6 +6342,33 @@
       "checked": "static, block-composer",
       "commit": "cd6f7129",
       "green": "green-90"
+    },
+    {
+      "id": "L-211",
+      "slug": "the-review-of-l-207-package-checks-that-",
+      "title": "The review of L-207: package checks that can fail, sentences, dist/packages as a generated output",
+      "files": [
+        "scripts/check.mjs",
+        "scripts/lib.mjs",
+        "scripts/validate.mjs",
+        "scripts/stack.mjs",
+        "scripts/build.mjs",
+        "scripts/CLAUDE.md",
+        "packages",
+        "README.md",
+        "CLAUDE.md",
+        ".claude/settings.json",
+        "docs/loops/stack/L-207-d123-two-packages-the-runtime-and-the-ca"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-08T02:02:27Z",
+      "base": "2cdb2e6c",
+      "started": "2026-12-08T02:02:27Z",
+      "before": [],
+      "finished": "2026-12-08T02:18:58Z",
+      "checked": "static",
+      "commit": "abeee909"
     }
   ],
   "greenCounts": {

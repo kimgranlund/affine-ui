@@ -7,10 +7,19 @@ The runtime of Affine UI: light-DOM web components, patterns, blocks and shells,
 <link rel="stylesheet" href="node_modules/affine-ui/tokens.geometry.css">
 <link rel="stylesheet" href="node_modules/affine-ui/tokens.color.css">
 <link rel="stylesheet" href="node_modules/affine-ui/components/button/button.css">
-<script type="module">import 'affine-ui/components/button/button.define.js';</script>
+<script type="module">import './node_modules/affine-ui/components/button/button.define.js';</script>
 ```
 
-- A page loads only what it uses: a component's `.define.js` and its `.css`, then the token files.
+A bare `import 'affine-ui/components/button/button.define.js'` needs a bundler or an import map; a page with neither writes the relative path above.
+
+- A page loads what it uses: each tag's define file and stylesheet, a base's stylesheet first (`text-field.css` before `input.css`), and a child tag's own (`ui-option` for `ui-select`); the catalog's `load` lists them.
 - `affine-ui/core/*` is the shared code, `affine-ui/components/*`, `patterns/*`, `blocks/*` and `shells/*` the layers above it.
 - Manifests, the catalog and the markup validator are in the companion package `affine-ui-catalog`.
 - Source, docs and the live pages: the Affine UI repository.
+
+## From 0.39.0
+
+- `affine-ui/catalog.json` is now `affine-ui-catalog/catalog.json`.
+- The `kit/` and `tokens/` path prefixes are gone: `node_modules/affine-ui/kit/...` and `node_modules/affine-ui/tokens/reset.css` are 404 now (`reset.css` is at the root); the `exports` specifiers are unchanged.
+- The manifests, the validator and the three built pages left `affine-ui`.
+- New: `affine-ui/tokens.theme-*.css`, one per theme.

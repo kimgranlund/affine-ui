@@ -36,7 +36,7 @@ const queueFile = join(dir, 'queue.json');
 const COAUTHOR = 'Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>';
 /** `done` and `test` pass OWED_FLAG to check.mjs: on a locked screen (and only then) WebKit is a `skip` line saying it is owed, not a FAIL. `batch` never passes it. Every other skip line is a check that did not run, and is refused though the check exits 0. */
 const unrun = (out) => { const { refused } = skipsIn(out); return refused.length ? `the check did not run everything: ${refused.join(' | ')}` : null; };
-const GENERATED = [/^tokens\/tokens\.[a-z]+\.css$/, /^kit\/catalog\.(json|md)$/, /^(jig|demo|site)\/dist\//];
+const GENERATED = [/^tokens\/tokens\.[a-z]+\.css$/, /^kit\/catalog\.(json|md)$/, /^(jig|demo|site)\/dist\//, /^dist\//];
 const [cmd, ...rest] = process.argv.slice(2);
 const now = () => new Date().toISOString().replace(/\.\d+Z$/, 'Z');
 const run = (c, args, cwd = root) => spawnSync(c, args, { cwd, encoding: 'utf8', maxBuffer: 1 << 28 });
@@ -256,7 +256,7 @@ if (cmd === 'add') {
   const tagged = git(['tag', '--list', 'green-*']).stdout.split('\n').map((t) => Number(t.slice(6))).filter(Number.isFinite);
   const fresh = read(); fresh.green = Math.max(fresh.green ?? 0, ...tagged) + 1; const tag = `green-${fresh.green}`;
   let kept;
-  try { kept = await keep(at, tag); } catch (error) { git(['worktree', 'remove', '--force', at]); die(`the batch at ${head} is green, but its pages could not be kept: ${error.message}. Nothing was tagged`); }
+  try { kept = await keep(at, tag); cpSync(join(at, 'dist/packages'), join(root, '.green', tag, 'packages'), { recursive: true }); } catch (error) { git(['worktree', 'remove', '--force', at]); die(`the batch at ${head} is green, but its pages or packages could not be kept: ${error.message}. Nothing was tagged`); }
   git(['worktree', 'remove', '--force', at]);
   try { cpSync(kept1, join(root, '.green', tag, 'check.log')); } catch (error) { die(`the batch at ${head} is green, but its output could not be kept in .green/${tag}/: ${error.message}. Nothing was tagged`); }
   const tagged2 = git(['tag', tag, head]); if (tagged2.status) die(`the batch at ${head} is green, but the tag ${tag} could not be made: ${tagged2.stderr.trim()}`);
@@ -265,6 +265,7 @@ if (cmd === 'add') {
   write(fresh); git(['add', '--', 'docs/loops/stack']); git(['commit', '-m', `${tag}: the full check at ${head}, ${passes} passes${dropped.length ? `\n\nFewer than the last green (${dropped.join('; ')}), by --fewer: ${fewer}` : ''}\n\n${COAUTHOR}`]);
   rmSync(kept1, { force: true });
   console.log(`${tag} at ${head}: ${passes} passes (chromium ${counts.chromium}, firefox ${counts.firefox}, webkit ${counts.webkit}), 0 FAIL, ${Math.round((Date.now() - started) / 1000)} s; stack layers ${since.join(', ') || 'none'}${dropped.length ? `; fewer than the last green, by --fewer: ${fewer}` : ''}; the whole output is .green/${tag}/check.log`);
+  console.log(`the two npm packages, built by the same check: .green/${tag}/packages/affine-ui and .green/${tag}/packages/affine-ui-catalog (publish the runtime first, at the user's word)`);
   console.log(`the pages to publish from ${tag}, with the hash to write as published in docs/registry.ts:\n${kept.map((k) => `  ${k.file}  ${k.hash}  ${k.title}`).join('\n')}`);
 } else if (cmd === 'status') {
   const q = read();

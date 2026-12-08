@@ -14,7 +14,8 @@
       "Edit(./kit/catalog.json)",
       "Edit(./kit/catalog.md)",
       "Edit(./demo/dist/**)",
-      "Edit(./site/dist/**)"
+      "Edit(./site/dist/**)",
+      "Edit(./dist/**)"
     ]
   }
 }
