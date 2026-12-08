@@ -1,6 +1,6 @@
 {
   "next": 216,
-  "green": 94,
+  "green": 95,
   "layers": [
     {
       "id": "L-001",
@@ -6468,13 +6468,14 @@
       ],
       "finished": "2026-12-08T16:53:13Z",
       "checked": "static, button,block-composer",
-      "commit": "3a80afc0"
+      "commit": "3a80afc0",
+      "green": "green-95"
     }
   ],
   "greenCounts": {
-    "total": 8513,
-    "chromium": 2672,
-    "firefox": 2671,
-    "webkit": 2670
+    "total": 8543,
+    "chromium": 2682,
+    "firefox": 2681,
+    "webkit": 2680
   }
 }
