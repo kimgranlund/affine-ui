@@ -6459,13 +6459,16 @@
         "kit/test/block-composer.test.js"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-08T15:26:10Z",
       "base": "d4a8b8e9",
       "started": "2026-12-08T15:26:10Z",
       "before": [
         "docs/STATE.md"
-      ]
+      ],
+      "finished": "2026-12-08T16:53:13Z",
+      "checked": "static, button,block-composer",
+      "commit": "3a80afc0"
     }
   ],
   "greenCounts": {

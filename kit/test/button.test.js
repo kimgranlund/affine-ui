@@ -454,3 +454,69 @@ await test('ui-button: a label, a key or a badge in the row keeps the button\'s 
     w.remove();
   }
 });
+
+// L-215: the pinned end icon is judged in the layout's own coordinates and not while the button has no box (the review of L-213).
+const CARET = '<ui-icon name="caret-down" size="sm"></ui-icon>';
+const stateOf = (b) => `${+b.matches(':state(icon-start)')}${+b.matches(':state(icon-end)')}${+b.matches(':state(icon-only)')}`;
+await test('ui-button: a label with an end icon keeps its end icon and its width under an ancestor\'s scale and zoom, at 10, 14 and 22px', async () => {
+  for (const F of [10, 14, 22]) {
+    const base = await mount(`<div class="scope" style="font-size:${F}px"><ui-button id="t">Label${CARET}</ui-button></div>`);
+    await frames(6);
+    const plain = base.querySelector('#t').offsetWidth;
+    eq(stateOf(base.querySelector('#t')), '010', `${F}: plain`);
+    for (const [name, css] of [['scale .8', 'transform:scale(.8);transform-origin:0 0'], ['scale 1.25', 'transform:scale(1.25);transform-origin:0 0'], ['zoom 1.5', 'zoom:1.5'], ['zoom .75', 'zoom:.75'], ['rotate', 'transform:rotate(90deg);transform-origin:100px 100px']]) {
+      const w = await mount(`<div class="scope" style="font-size:${F}px;${css}"><ui-button id="t">Label${CARET}</ui-button></div>`);
+      const b = w.querySelector('#t');
+      await frames(6);
+      // A zoom changes the lengths a page measures in (its own rounding of the text), so the width is held only where the layout's pixels are the plain ones.
+      const same = () => name.startsWith('zoom') || b.offsetWidth === plain;
+      const icon = b.querySelector('ui-icon');
+      eq([stateOf(b), same(), icon.offsetLeft + icon.offsetWidth <= b.clientWidth + 1], ['010', true, true], `${F}: ${name}: the end icon stays pinned and inside the button, the width the plain one (${b.offsetWidth} against ${plain})`);
+      b.append(' '); await frames(6);
+      eq([stateOf(b), same()], ['010', true], `${F}: ${name}: and after another mark`);
+    }
+  }
+});
+
+await test('ui-button: a button shown later (a hidden parent, a closed dialog) or entering with a scale animation keeps its end icon and width, at 14 and 22px', async () => {
+  for (const F of [14, 22]) {
+    const plain = (await mount(`<div class="scope" style="font-size:${F}px"><ui-button id="t">Label${CARET}</ui-button></div>`)).querySelector('#t');
+    await frames(6);
+    const width = plain.offsetWidth;
+    const w = await mount(`<div class="scope" style="font-size:${F}px"><div id="p" hidden><ui-button id="t">Label${CARET}</ui-button></div><dialog id="d"><ui-button id="u">Label${CARET}</ui-button></dialog></div>`);
+    await frames(6);
+    const t = w.querySelector('#t'), u = w.querySelector('#u');
+    w.querySelector('#p').hidden = false; w.querySelector('#d').showModal();
+    for (const k of [1, 2, 3, 20]) { await frames(k === 20 ? 20 : 1); eq([stateOf(t), t.offsetWidth, stateOf(u), u.offsetWidth], ['010', width, '010', width], `${F}: shown later, frame ${k}`); }
+    w.querySelector('#d').close();
+    // A container entering with a scale animation: the button's box is scaled while the states are read.
+    const a = await mount(`<div class="scope" style="font-size:${F}px"><style>@keyframes enter { from { transform: scale(.5) } to { transform: scale(1) } }</style><div id="p" style="animation:enter 400ms linear both;transform-origin:0 0"><ui-button id="t">Label${CARET}</ui-button></div></div>`);
+    const e = a.querySelector('#t');
+    for (let k = 0; k < 40; k++) { await frames(1); if (stateOf(e) !== '010' || e.offsetWidth !== width) throw new Error(`${F}: entering with a scale: ${stateOf(e)} ${e.offsetWidth} against ${width} at frame ${k}`); }
+  }
+});
+
+await test('ui-button: an end icon pinned at another height, off the button or one pixel wide is not the pinned cell (the box test reads the height, the edges and the width), at 14px', async () => {
+  const w = await mount(`<div class="scope" style="font-size:14px">${['a', 'b', 'c'].map((id) => `<ui-button id="${id}">Label${CARET}</ui-button>`).join('')}</div>`);
+  await frames(6);
+  for (const id of ['a', 'b', 'c']) eq(stateOf(w.querySelector(`#${id}`)), '010', `${id}: pinned`);
+  // The page's own absolute box, once the end cell holds the stylesheet's: the same position, another box.
+  const set = { a: 'position:absolute;height:3px;inset-block-start:0', b: 'position:absolute;inset-inline:auto;inset-inline-start:300px', c: 'position:absolute;width:1px;overflow:hidden' };
+  for (const id of ['a', 'b', 'c']) w.querySelector(`#${id} ui-icon`).setAttribute('style', set[id]);
+  await frames(8);
+  for (const id of ['a', 'b', 'c']) eq(stateOf(w.querySelector(`#${id}`)), '000', `${id}: not counted in the row`);
+});
+
+await test('ui-button: size sm: an icon alone is a square cell and an icon beside a label is a cell at its end, as md (the sm rules by state, not by element order)', async () => {
+  const w = await mount(`<div class="scope" style="font-size:14px"><ui-button size="sm" id="a"><ui-icon name="plus"></ui-icon><ui-icon name="x" hidden></ui-icon></ui-button><ui-button size="sm" id="b"><ui-icon name="x" hidden></ui-icon><ui-icon name="plus"></ui-icon></ui-button><ui-button size="sm" id="c"><ui-icon name="plus"></ui-icon></ui-button><ui-button size="sm" id="d">Label${CARET}</ui-button></div>`);
+  await frames(6);
+  const H = (el) => el.getBoundingClientRect();
+  for (const id of ['a', 'b', 'c']) {
+    const b = w.querySelector(`#${id}`);
+    eq([stateOf(b), Math.abs(H(b).width - H(b).height) < 0.02], ['111', true], `${id}: sm icon alone is a square`);
+    const i = [...b.children].find((c) => !c.hidden).getBoundingClientRect();
+    eq(Math.abs((i.left + i.right) / 2 - (H(b).left + H(b).right) / 2) < 0.02, true, `${id}: its icon is centred`);
+  }
+  const d = w.querySelector('#d'), di = d.querySelector('ui-icon').getBoundingClientRect();
+  eq([stateOf(d), di.right <= H(d).right + 0.02, H(d).width > H(d).height], ['010', true, true], 'd: sm label and end icon');
+});

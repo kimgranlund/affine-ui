@@ -90,8 +90,11 @@ export class UIButton extends UIFormElement {
         // absolute box (a visually hidden icon, 1px, or off the button) is not that: the pinned one is the button's inner height and inside it.
         if (s.position !== 'absolute' && s.position !== 'fixed') return true;
         if (s.position !== 'absolute' || !this.matches(':state(icon-end)') || n !== [...this.children].filter((c) => c.localName === 'ui-icon').at(-1)) return false;
-        const r = n.getBoundingClientRect(), b = this.getBoundingClientRect();
-        return r.width > 1 && Math.abs(r.height - this.clientHeight) <= 1 && r.left >= b.left - 1 && r.right <= b.right + 1;
+        // One coordinate space, the layout's: offset* against client* (a viewport rect under an ancestor's transform or zoom is scaled, and is 0 with no box). With no box
+        // (a closed dialog, a hidden parent) there is no verdict: the state it had stays, and the button's own resize observer marks again once it has one.
+        if (!this.offsetWidth && !this.offsetHeight) return true;
+        const icon = /** @type {HTMLElement} */ (n);
+        return icon.offsetWidth > 1 && Math.abs(icon.offsetHeight - this.clientHeight) <= 1 && icon.offsetLeft >= -1 && icon.offsetLeft + icon.offsetWidth <= this.clientWidth + 1;
       };
       const mark = () => {
         const nodes = [...this.childNodes].filter(inRow);

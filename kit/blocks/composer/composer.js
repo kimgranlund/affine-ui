@@ -32,7 +32,7 @@
  * Ids: a part button or panel without an id gets one, and a menu or popover with no `for` gets its button's.
  * The model button gives way when the row has no room (D124): when its label is clipped to less than one control height, the block drops the label
  * and the button is its caret alone (the button's own :state(icon-only), so round), named by an aria-label holding the model's label (written only where the author
- * wrote none); it gets the label back when room returns (a resize, a model pick, a text size change). The row is measured in the frame after a resize.
+ * wrote none or an empty one; a leading icon goes with the label, and a button with no caret keeps its label); it gets the label back when room returns (a resize, a model pick, a text size change). The row is measured in the frame after a resize.
  * States: `empty` (no text), `multiline` (the text has a line break), `dictating`, `open` (the tools menu, the models menu or the effort panel is open), `compact` (the model button shows its caret alone).
  */
 import { UIElement } from '../../core/element.js';
@@ -102,7 +102,18 @@ export class BlockComposer extends UIElement {
   /** The chosen model: the models menu's radio items follow `model`, and the button shows the chosen label. */
   #syncModel() {
     const items = [...this.querySelectorAll('[data-part="models"] ui-menu-item[type="radio"]')];
-    if (!items.length) return;
+    if (!items.length) {
+      // No models menu: the button's own first text is its label, which the block still drops and gives back.
+      const own = this.#part('model');
+      if (own) {
+        this.#show(own);
+        const node = [...own.childNodes].find((n) => n.nodeType === 3 && (n.nodeValue ?? '').trim());
+        this.#node = /** @type {Text | null} */ (node ?? null);
+        this.#label = node?.nodeValue ?? '';
+        this.#schedule();
+      }
+      return;
+    }
     const value = (/** @type {any} */ i) => String(i.value ?? i.getAttribute('value') ?? '');
     let chosen = items.find((i) => value(i) === this.model) ?? items.find((i) => i.hasAttribute('checked')) ?? items[0];
     if (this.model !== value(chosen)) this.model = value(chosen);
@@ -126,7 +137,7 @@ export class BlockComposer extends UIElement {
     if (this.#dropped || !this.#node) return;
     this.#dropped = true;
     this.#node.nodeValue = '';
-    if (!button.hasAttribute('aria-label')) { button.setAttribute('aria-label', this.#label); this.#ownsName = true; }
+    if (!button.getAttribute('aria-label')?.trim()) { button.setAttribute('aria-label', this.#label); this.#ownsName = true; }
     this.state('compact', true);
   }
 
@@ -146,10 +157,14 @@ export class BlockComposer extends UIElement {
     if (!button || !this.#node) return;
     const run = ++this.#fitRun;
     if (this.#dropped) { this.#show(button); await Promise.resolve(); if (run !== this.#fitRun) return; }
+    // A button with no caret has nothing to drop to: it keeps its label (a pick), cut by its ellipsis.
+    if (!button.querySelector(':scope > ui-icon')) return;
+    // One coordinate space, the layout's: offset*, client* and computed lengths are all layout pixels, where a viewport rect is scaled by an ancestor's transform or zoom.
     const height = button.offsetHeight;
     if (!height) return;
-    const cs = getComputedStyle(button);
-    const room = button.getBoundingClientRect().width - parseFloat(cs.borderLeftWidth) - parseFloat(cs.borderRightWidth) - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    // The room is the button's inside less its end cell, both read from the layout (a computed padding is in the page's unzoomed pixels, and under an ancestor's zoom is not the cell's).
+    const end = /** @type {HTMLElement | null} */ ([...button.children].filter((c) => c.localName === 'ui-icon').at(-1) ?? null);
+    const room = button.clientWidth - (end && button.matches(':state(icon-end)') ? end.offsetWidth : 0);
     if (button.scrollWidth > button.clientWidth + 0.5 && room < height) this.#drop(button);
   }
 
@@ -225,14 +240,19 @@ export class BlockComposer extends UIElement {
       } else if (part === 'effort-reset') this.effort = this.#effortAtStart;
     });
     this.listen(this, 'toggle', () => this.#sync(), { capture: true });
-    // The row's size, and the other buttons' (a text size or an effort name changes theirs), refit the model button; its own size is not watched, since dropping its label changes it.
+    // The row's size, and the other buttons' (a text size or an effort name changes theirs), refit the model button; a composer shown late gets its box with the row. The model
+    // button's own size is not watched, since dropping its label changes it; its children are, so a page's rewrite is read again.
     this.effect(() => {
       if (typeof ResizeObserver !== 'function') return undefined;
       const ro = new ResizeObserver(() => this.#schedule());
       const bar = this.#part('bar');
       if (bar) { ro.observe(bar); for (const b of bar.querySelectorAll(':scope > ui-button')) if (b.getAttribute('data-part') !== 'model') ro.observe(b); }
+      const model = this.#part('model');
+      // The page rewrites the model button's children: the label and the name are read again.
+      const rewrite = new MutationObserver(() => this.#syncModel());
+      if (model) rewrite.observe(model, { childList: true });
       this.#schedule();
-      return () => { cancelAnimationFrame(this.#raf); ro.disconnect(); };
+      return () => { cancelAnimationFrame(this.#raf); ro.disconnect(); rewrite.disconnect(); };
     });
     this.#sync();
   }
