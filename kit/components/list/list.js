@@ -6,8 +6,9 @@
  * It is styled by list.css; the class only keeps its states and its tab stop, and takes the keys.
  *
  * It has no role of its own: its children are any components, and a list role would need each to be a listitem.
- * States, kept on every layout change (a ResizeObserver on the element and its children, a MutationObserver on its
- * children), on each scroll, and at once after a key:
+ * States, kept by core/fit.js: refitted when its size or a child's changes, when anything under it is added, removed or has its
+ * text or its class, style or hidden changed in place, on each scroll and after a key; kept as they are while the list has no box
+ * (hidden, a closed dialog); `settled` covers a pending fit:
  *   overflow   its content is longer than its room along its axis: then it is a tab stop (tabindex 0), unless the author
  *              wrote a tabindex; the tabindex it wrote goes when it no longer overflows, and on disconnect.
  *   at-start   it is scrolled to its start (also when it does not overflow).
@@ -18,6 +19,8 @@
  * scroll-behavior: instant unless the page sets smooth.
  */
 import { UIElement } from '../../core/element.js';
+import { signal } from '../../core/signals.js';
+import { fit } from '../../core/fit.js';
 
 export class UIList extends UIElement {
   static props = {
@@ -34,30 +37,27 @@ export class UIList extends UIElement {
       return { at: h ? Math.abs(this.scrollLeft) : this.scrollTop, max: Math.max(0, h ? this.scrollWidth - this.clientWidth : this.scrollHeight - this.clientHeight) };
     };
     if (this.dataset.tabindex === undefined) this.dataset.tabindex = this.hasAttribute('tabindex') ? 'author' : 'kit';
-    const mark = () => {
-      if (!this.isConnected) return;
-      const { at, max } = where(), over = max > 0;
-      this.state('overflow', over);
-      this.state('at-start', at <= 0.5);
-      this.state('at-end', at >= max - 0.5);
+    /** Bumped by a scroll and a key: the fit rereads the scroll metrics. */
+    const scrolled = signal(0);
+    const settle = (/** @type {{ over: boolean, start: boolean, end: boolean }} */ v) => {
+      this.state('overflow', v.over);
+      this.state('at-start', v.start);
+      this.state('at-end', v.end);
       if (this.dataset.tabindex !== 'kit') return;
-      if (over) { if (this.getAttribute('tabindex') !== '0') this.setAttribute('tabindex', '0'); }
+      if (v.over) { if (this.getAttribute('tabindex') !== '0') this.setAttribute('tabindex', '0'); }
       else if (this.hasAttribute('tabindex')) this.removeAttribute('tabindex');
     };
-    this.effect(() => { void self.orientation; mark(); });
-    this.use(() => {
-      const sizes = new ResizeObserver(mark);
-      const watch = () => { sizes.disconnect(); sizes.observe(this); for (const c of this.children) sizes.observe(c); };
-      const kids = new MutationObserver(() => { watch(); mark(); });
-      watch();
-      kids.observe(this, { childList: true });
-      return () => {
-        sizes.disconnect(); kids.disconnect();
-        if (this.dataset.tabindex === 'kit') this.removeAttribute('tabindex');
-        delete this.dataset.tabindex;
-      };
+    this.use(fit, {
+      observe: () => [...this.children],
+      when: () => { void self.orientation; return scrolled.value; },
+      read: () => { const { at, max } = where(); return { over: max > 0, start: at <= 0.5, end: at >= max - 0.5 }; },
+      write: settle,
     });
-    this.listen(this, 'scroll', mark, { passive: true });
+    this.use(() => () => {
+      if (this.dataset.tabindex === 'kit') this.removeAttribute('tabindex');
+      delete this.dataset.tabindex;
+    });
+    this.listen(this, 'scroll', () => { scrolled.value++; }, { passive: true });
 
     /** Where each drawn child's start lands as a scroll offset: its start meets the start of the room (inside the padding). */
     const stops = () => {
@@ -88,7 +88,7 @@ export class UIList extends UIElement {
       else if (way > 0) to = Math.min(...stops().filter((s) => s > at + 0.5), at + room);
       else to = Math.max(...stops().filter((s) => s < at - 0.5), at - room);
       scrollTo(Math.min(max, Math.max(0, to)));
-      mark();
+      scrolled.value++;
     });
   }
 }

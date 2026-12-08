@@ -25,7 +25,7 @@ export const FILES = [
   'avatar', 'progress', 'splitter',
   'spinner',
   'upload',
-  'list',
+  'list', 'fit',
   'text', 'caret-placeholder',
   'media', 'image',
   'hover-press',

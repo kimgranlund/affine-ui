@@ -80,7 +80,7 @@ export default defineComponent({
     "It is a Tab stop (tabindex 0) only while it overflows, so a person on the keyboard can scroll it (WCAG 2.1.1), and not one when everything is in view; a tabindex the author wrote is never changed. The tabindex it wrote goes when it stops overflowing, and on disconnect.",
     "An arrow on its axis scrolls by one child: the next drawn child's start meets the start of the room, but never further than the room's own size, so a child taller (or wider) than the room is read in pieces. Arrows across the axis, and keys inside a child, are left to the page.",
     "The scroll follows the page's scroll-behavior: instant unless the page sets smooth. A wheel, a touch or a trackpad scrolls it as any scroll box; with its scrollbar hidden, a horizontal list scrolls by Shift and the wheel, a trackpad or the keys.",
-    "Its states follow every scroll, every change of its size or a child's, every child added or removed, and are right at once after a key.",
+    "Its states are kept by core/fit.js: refitted on every scroll and key, when its size or a child's changes, when a child is added or removed, and when text under it changes in place or a child's class, style or hidden does. They are kept as they are while the list has no box (hidden, in a closed dialog), and `settled` covers a pending fit.",
     "It has no role: A2UI's List holds any component, and a list role would need every child a listitem, writing over a child's own role (a button, a heading). It reads as its content.",
   ],
 });

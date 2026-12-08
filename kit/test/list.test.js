@@ -154,3 +154,38 @@ await test('ui-list: hidden draws nothing', async () => {
   const el = await mount(`<ui-list hidden>${rows(3)}</ui-list>`);
   eq(getComputedStyle(el).display, 'none', 'hidden');
 });
+
+await test('ui-list: text written in place in a nested inline element is seen at once (fit.js watches the subtree, not only the children)', async () => {
+  const el = await tall('', `<div>Row <span>one</span></div>`);
+  eq([st(el, 'overflow'), el.hasAttribute('tabindex')], [false, false], 'one short row: no overflow, no stop');
+  const span = el.querySelector('span');
+  span.firstChild.data = Array.from({ length: 60 }, (_, i) => `word${i}`).join(' ');
+  await el.settled;
+  eq([st(el, 'overflow'), el.getAttribute('tabindex'), states(el)], [true, '0', [true, true, false]], 'its text grew in place (no child added, none resized by the page): it overflows and is a Tab stop when `settled` resolves');
+  span.firstChild.data = 'one';
+  await el.settled;
+  eq([st(el, 'overflow'), el.hasAttribute('tabindex')], [false, false], 'and shrinks back at once');
+});
+
+await test('ui-list: put in a hidden parent it keeps its states and its Tab stop, and is right again when the parent is shown', async () => {
+  const wrap = await mount(`<div class="scope" style="font-size:14px;width:300px"><div id="p"><ui-list style="--list-max-size:100px">${rows(10, 'div', 'height:40px')}</ui-list></div></div>`);
+  const el = wrap.querySelector('ui-list'), parent = wrap.querySelector('#p');
+  await el.settled;
+  eq([st(el, 'overflow'), el.getAttribute('tabindex')], [true, '0'], 'it overflows, shown');
+  parent.hidden = true;
+  await frames();
+  eq([st(el, 'overflow'), el.getAttribute('tabindex'), states(el)], [true, '0', [true, true, false]], 'hidden by its parent (no box): the states and the stop stay');
+  el.replaceChildren(...[...el.children].slice(0, 1));
+  await frames();
+  eq([st(el, 'overflow'), el.getAttribute('tabindex')], [true, '0'], 'a child removed while hidden: still no verdict');
+  parent.hidden = false;
+  await frames();
+  await el.settled;
+  eq([st(el, 'overflow'), el.hasAttribute('tabindex'), states(el)], [false, false, [false, true, true]], 'shown: it reads what it holds now, one row that fits');
+  el.insertAdjacentHTML('beforeend', rows(9, 'div', 'height:40px'));
+  parent.hidden = true;
+  await frames();
+  parent.hidden = false;
+  await until(() => st(el, 'overflow'));
+  eq([st(el, 'overflow'), el.getAttribute('tabindex')], [true, '0'], 'hidden and shown again with ten rows: a Tab stop again');
+});
