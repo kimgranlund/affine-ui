@@ -4,6 +4,8 @@ import '../components/combobox/combobox.define.js';
 import '../components/popover/popover.define.js';
 import '../components/field/field.define.js';
 import { BEFORECHANGE } from '../core/change.js';
+import { provideLocale } from '../core/locale.js';
+import { signal } from '../core/signals.js';
 import { eq, test, mount, drive, mid, wait, form, textOf, mirrored } from './harness.js';
 
 const CITIES = ['Amsterdam', 'Berlin', 'Bern', 'Brussels', 'Copenhagen'];
@@ -1019,4 +1021,28 @@ await test('ui-combobox: the chevron at the small icon size, 10, 14 and 22px, si
     near(g.left + g.width / 2, c.left + c.width / 2, `${F}px${attrs}: centred in its box, across`); near(g.top + g.height / 2, c.top + c.height / 2, `${F}px${attrs}: centred in its box, down`);
     near(g.top + g.height / 2, b.top + H / 2, `${F}px${attrs}: centred on the first line`);
   }
+});
+
+// ---- locale (L-232, P6): the chip's name is a phrase ----
+await test('ui-combobox: locale, a chip is named "Remove <label>" with no provider; under a fr table "Retirer <label>", live; an author\'s table for another language changes nothing', async () => {
+  const none = await mount(box(' multiple'));
+  none.values = ['Berlin'];
+  await settle(none);
+  eq(chipsOf(none).map((c) => c.getAttribute('aria-label')), ['Remove Berlin'], 'no provider: today\'s name');
+  const host = await mount('<div lang="fr"></div>');
+  const table = signal({ phrases: { fr: { removeChip: 'Retirer {label}' } } });
+  provideLocale(host, table, new AbortController().signal);
+  host.innerHTML = box(' multiple');
+  const el = host.firstElementChild;
+  await settle(el);
+  el.values = ['Berlin', 'Bern'];
+  await settle(el);
+  eq(chipsOf(el).map((c) => c.getAttribute('aria-label')), ['Retirer Berlin', 'Retirer Bern'], 'fr: translated');
+  eq(chipsOf(el).map((c) => c.textContent), ['Berlin', 'Bern'], 'the label itself is not touched');
+  table.value = { phrases: { fr: { removeChip: 'Supprimer {label}' } } };
+  await settle(el);
+  eq(chipsOf(el).map((c) => c.getAttribute('aria-label')), ['Supprimer Berlin', 'Supprimer Bern'], 'a live change rewrites the names');
+  table.value = { phrases: { de: { removeChip: 'Entfernen {label}' } } };
+  await settle(el);
+  eq(chipsOf(el).map((c) => c.getAttribute('aria-label')), ['Remove Berlin', 'Remove Bern'], 'a table for another language: the default');
 });

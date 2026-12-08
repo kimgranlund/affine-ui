@@ -51,7 +51,12 @@ export default defineComponent({
     { name: "over", means: "A drag that carries files is over it: the box takes the tint ground and the accent edge.", reach: "dragging files over it while it is enabled" },
   ],
   provides: [],
-  consumes: [],
+  consumes: ["LocaleContext"],
+  phrases: [
+    { key: "chooseFile", default: "Choose file" },
+    { key: "chooseFiles", default: "Choose files" },
+    { key: "clearFiles", default: "Clear" },
+  ],
   tokens: ["--border", "--control-height", "--control-radius", "--gutter", "--inset", "--margin", "--nested-height", "--nested-radius", "--text-label"],
   colors: ["--color-accent", "--color-over-1", "--color-critical", "--color-edge", "--color-hover", "--color-ink", "--color-mid", "--color-press", "--color-tint", "--color-faint"],
   properties: [
@@ -110,6 +115,7 @@ export default defineComponent({
     "The picker is the browser's: a headless browser cannot drive it, so the suite gives the input its files through a DataTransfer and fires its change. That the scripted click opens a real picker in each engine (D57) is assumed, not seen. The input's own click, input, change and cancel events stay inside the element.",
     "A drop: while a drag that carries files is over it the element cancels dragover (a copy) and is :state(over), through drags into its children; a drop keeps what `accept` and `multiple` take and proposes them. Disabled, it still cancels dragover and drop, so the browser does not open the file in the tab, and changes nothing.",
     "The form value is each file under `name`, as a FormData; with no files or no name nothing is submitted (a native file input submits an empty file). A form reset empties it; a restore puts back the files a FormData holds under `name`.",
-    "Picked, not confirmed: without `multiple` the first file a pick or drop takes is kept, not the whole drop refused; a new pick replaces the list; the words Choose file, Choose files and Clear, and the required messages, are English; a click on the box outside the two parts does nothing.",
+    "The created button's and clear part's words are phrases (a page's table for the nearest lang, else English), rewritten while they are still the kit's own last write. Before the script the CSS stand-in still says \"Choose file\" (or \"Choose files\"), so a translated label changes the button's width when the element is defined.",
+    "Picked, not confirmed: without `multiple` the first file a pick or drop takes is kept, not the whole drop refused; a new pick replaces the list; the required messages are English; a click on the box outside the two parts does nothing.",
   ],
 });

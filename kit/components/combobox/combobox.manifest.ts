@@ -75,7 +75,8 @@ export default defineComponent({
     { name: "open", means: "The list is showing under the box.", reach: "typing that leaves an option shown, Down, Up or Alt+Down, a press in the box or on the chevron, or the open property, never while disabled or readonly; closed by a choice (not with multiple, where a choice keeps it open), Enter, Escape, Alt+Up, a press on the chevron, a press outside, focus leaving, typing that leaves no option shown, or open = false" },
   ],
   provides: ["SelectContext"],
-  consumes: [],
+  consumes: ["LocaleContext"],
+  phrases: [{ key: "removeChip", default: "Remove {label}", params: ["label"] }],
   tokens: ["--text-edge", "--border", "--control-height", "--control-radius", "--corner-style", "--gutter", "--icon-sm", "--nested-height", "--nested-radius", "--inset", "--margin", "--popup-cap", "--popup-step", "--slot", "--relief-flush-ground", "--relief-flush-edge", "--relief-flush-shadow", "--relief-floating-ground", "--relief-floating-edge", "--relief-floating-shadow", "--relief-floating-filter", "--relief-floating-lit", "--relief-floating-blend", "--relief-floating-shade"],
   colors: ["--color-critical", "--color-edge", "--color-edge-hover", "--color-ink", "--color-muted", "--color-mid", "--color-over-2", "--color-over-1", "--color-track", "--color-press", "--color-faint"],
   properties: [

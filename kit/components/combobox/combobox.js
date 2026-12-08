@@ -77,6 +77,7 @@ const same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
 const NONE = Object.freeze(/** @type {string[]} */ ([]));
 
 export class UICombobox extends UITextElement {
+  static phrases = { removeChip: 'Remove {label}' };
   static props = { embedded: { type: Boolean, attribute: false }, multiple: Boolean, flush: Boolean };
   /** Its ends take affixes: the base marks :state(affix-start) and :state(affix-end) (../text-field/text-field.js, D85). */
   static ends = true;
@@ -395,18 +396,18 @@ export class UICombobox extends UITextElement {
         return;
       }
       const values = this.values, options = this.#all();
-      const want = values.map((v) => { const o = options.find((x) => this.#valueOf(x) === v); return [v, o ? this.#labelOf(o) : v]; });
+      const want = values.map((v) => { const o = options.find((x) => this.#valueOf(x) === v); const label = o ? this.#labelOf(o) : v; return [v, label, this.phrase('removeChip', { label })]; });
       untracked(() => {
         const chips = this.#chipsPart();
         if (chips.hidden) chips.hidden = false;
         const have = [...chips.children];
-        if (have.length === want.length && have.every((c, i) => c.getAttribute('data-value') === want[i][0] && c.textContent === want[i][1])) return;
-        chips.replaceChildren(...want.map(([v, label]) => {
+        if (have.length === want.length && have.every((c, i) => c.getAttribute('data-value') === want[i][0] && c.textContent === want[i][1] && c.getAttribute('aria-label') === want[i][2])) return;
+        chips.replaceChildren(...want.map(([v, label, name]) => {
           const chip = document.createElement('span');
           chip.setAttribute('role', 'button');
           chip.setAttribute('tabindex', '-1');
           chip.setAttribute('data-value', v);
-          chip.setAttribute('aria-label', `Remove ${label}`);
+          chip.setAttribute('aria-label', name);
           const text = document.createElement('span');
           text.textContent = label;
           chip.append(text);

@@ -51,6 +51,7 @@ const carriesFiles = (event) => !!event.dataTransfer && [...event.dataTransfer.t
 
 export class UIUpload extends UIFormElement {
   static role = 'group';
+  static phrases = { chooseFile: 'Choose file', chooseFiles: 'Choose files', clearFiles: 'Clear' };
   /** What an agent sees and may do (AgentDescriptor, ../../core/element.js): an agent cannot give files, so its one action is clear(). */
   static agent = Object.freeze({ component: 'upload', key: 'value', state: Object.freeze(['accept', 'multiple', 'required']), actions: Object.freeze(['clear']) });
   static props = {
@@ -134,12 +135,18 @@ export class UIUpload extends UIFormElement {
       if (!el.hasAttribute('role')) el.setAttribute('role', 'button');
       this.use(() => press(el, { disabled: () => this.isDisabled }));
     }
-    if (clear.hasAttribute('data-created') && !clear.textContent) clear.textContent = 'Clear';
+    // The created clear part's word is a phrase, rewritten only while it is still the kit's last write (a page's own text stays).
+    let wrote = null;
+    this.effect(() => {
+      if (!clear.hasAttribute('data-created')) return;
+      const word = this.phrase('clearFiles');
+      if (clear.textContent === '' || clear.textContent === wrote) { clear.textContent = word; wrote = word; }
+    });
 
     // The created button's words follow `multiple`; an author's are theirs.
     this.effect(() => {
       if (!button.hasAttribute('data-created')) return;
-      const words = self.multiple ? 'Choose files' : 'Choose file';
+      const words = this.phrase(self.multiple ? 'chooseFiles' : 'chooseFile');
       if (button.textContent !== words) button.textContent = words;
     });
     this.effect(() => {

@@ -3,7 +3,8 @@
 // A real file picker cannot be driven headless either: the tests assert that the hidden input receives the click that opens it (the
 // click's default is prevented, so no picker is left pending), and give the input its files through a DataTransfer and a dispatched change.
 import '../components/upload/upload.define.js';
-import { settled } from '../core/signals.js';
+import { settled, signal } from '../core/signals.js';
+import { provideLocale } from '../core/locale.js';
 import { eq, test, mount, form, drive, mid, wait } from './harness.js';
 
 const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
@@ -198,4 +199,26 @@ await test('ui-upload: a property write sets the files and fires nothing; anythi
     await settled();
     eq([el.value.length, String(el.value), part(el, 'file').files.length], [0, '', 0], '"" empties it, which reads as "" in text');
   } finally { stop(); }
+});
+
+// ---- locale (L-232, P6): the created button's and clear part's words are phrases ----
+await test('ui-upload: locale, the words are Choose file(s) and Clear with no provider; under a fr table translated, live, with multiple; an author\'s own words are kept', async () => {
+  const none = await mount(upload(' multiple'));
+  eq([part(none, 'button').textContent, part(none, 'clear').textContent], ['Choose files', 'Clear'], 'no provider: today\'s words');
+  const host = await mount('<div lang="fr"></div>');
+  const table = signal({ phrases: { fr: { chooseFile: 'Choisir un fichier', chooseFiles: 'Choisir des fichiers', clearFiles: 'Effacer' } } });
+  provideLocale(host, table, new AbortController().signal);
+  host.innerHTML = upload() + upload(' multiple') + upload('', '<span data-part="button">Mine</span><span data-part="clear">Mienne</span>');
+  await settled();
+  const [one, many, own] = host.children;
+  eq([part(one, 'button').textContent, part(one, 'clear').textContent], ['Choisir un fichier', 'Effacer'], 'fr: single');
+  eq(part(many, 'button').textContent, 'Choisir des fichiers', 'fr: multiple');
+  eq([part(own, 'button').textContent, part(own, 'clear').textContent], ['Mine', 'Mienne'], 'an author\'s parts are untouched');
+  table.value = { phrases: { fr: { chooseFile: 'Parcourir', clearFiles: 'Vider' } } };
+  await settled();
+  eq([part(one, 'button').textContent, part(one, 'clear').textContent], ['Parcourir', 'Vider'], 'a live change');
+  part(one, 'clear').textContent = 'Page text';
+  table.value = { phrases: { fr: { clearFiles: 'Autre' } } };
+  await settled();
+  eq(part(one, 'clear').textContent, 'Page text', 'a word the page wrote over the kit\'s is kept');
 });

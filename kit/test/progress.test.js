@@ -1,6 +1,8 @@
 // Tests of ui-progress (kit/components/progress), of the displays family (docs/loops/parity/plan.md, F6).
 // Every expected length is a probe of its token, not a literal.
 import '../components/progress/progress.define.js';
+import { provideLocale } from '../core/locale.js';
+import { signal, settled } from '../core/signals.js';
 import { eq, test, mount, stage, color } from './harness.js';
 
 const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
@@ -130,4 +132,20 @@ await test('ui-progress: at 16px it measures the same with the token files and w
   const withTokens = await frameOf(true), without = await frameOf(false);
   eq([withTokens[2], withTokens[3]], [150, ['12px']], 'first: with the tokens, half filled, and the indeterminate tile a dash and a gap of 6px each (a handle\'s width at 16px)');
   eq(without, withTokens, 'without the tokens: the same thickness, corner, fill and dash lengths (the colours are the named fallbacks)');
+});
+
+// ---- locale (L-232, P6): the value text is a phrase ----
+await test('ui-progress: locale, the value text is "40%" with no provider; a table can say it another way, live, and indeterminate has none', async () => {
+  const none = await mount('<ui-progress value="40" aria-label="a"></ui-progress>');
+  eq(none.internals.ariaValueText, '40%', 'no provider: today\'s text');
+  const host = await mount('<div lang="fr"></div>');
+  const table = signal({ phrases: { fr: { percent: '{percent} %' } } });
+  provideLocale(host, table, new AbortController().signal);
+  host.innerHTML = '<ui-progress value="40" aria-label="a"></ui-progress><ui-progress aria-label="b"></ui-progress>';
+  await settled();
+  const [a, b] = host.children;
+  eq([a.internals.ariaValueText, b.internals.ariaValueText], ['40 %', null], 'fr: the table\'s form; indeterminate none');
+  table.value = { phrases: { fr: { percent: '{percent} pour cent' } } };
+  await settled();
+  eq(a.internals.ariaValueText, '40 pour cent', 'a live change');
 });

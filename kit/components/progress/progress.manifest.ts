@@ -25,7 +25,8 @@ export default defineComponent({
     { name: "indeterminate", means: "No value: the fill spans the track in dashes that march to the inline end, one dash and gap per busy cycle (slower under reduced motion), and aria-valuenow and aria-valuetext are absent.", reach: "no value attribute, an empty one, or one that is not a number", drive: { attrs: { value: "" } } },
   ],
   provides: [],
-  consumes: [],
+  consumes: ["LocaleContext"],
+  phrases: [{ key: "percent", default: "{percent}%", params: ["percent"] }],
   tokens: ["--motion-busy-duration", "--motion-busy-reduced-duration", "--range-thumb-width", "--range-track-lg"],
   colors: ["--color-accent", "--color-track"],
   properties: [

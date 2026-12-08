@@ -19,6 +19,7 @@ const parse = (text) => (/^-?(?:\d+(?:\.\d+)?|\.\d+)(?:[eE][-+]?\d+)?$/.test(tex
 
 export class UIProgress extends UIElement {
   static role = 'progressbar';
+  static phrases = { percent: '{percent}%' };
   static props = {
     value: String,
     max: { type: Number, default: 100 },
@@ -50,7 +51,7 @@ export class UIProgress extends UIElement {
       i.ariaValueMin = '0';
       i.ariaValueMax = String(this.#max);
       i.ariaValueNow = now === null ? null : String(now);
-      i.ariaValueText = now === null ? null : `${Math.round((now / this.#max) * 100)}%`;
+      i.ariaValueText = now === null ? null : this.phrase('percent', { percent: Math.round((now / this.#max) * 100) });
     });
   }
 }
