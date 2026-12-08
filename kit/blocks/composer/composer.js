@@ -32,10 +32,15 @@
  * Ids: a part button or panel without an id gets one, and a menu or popover with no `for` gets its button's.
  * The model button gives way when the row has no room (D124): when its label is clipped to less than one control height, the block drops the label
  * and the button is its caret alone (the button's own :state(icon-only), so round), named by an aria-label holding the model's label (written only where the author
- * wrote none or an empty one; a leading icon goes with the label, and a button with no caret keeps its label); it gets the label back when room returns (a resize, a model pick, a text size change). The row is measured in the frame after a resize.
+ * wrote none or an empty one; a leading icon goes with the label, and a button with no caret keeps its label); it gets the label back when room returns (a resize, a model pick, a text size change).
+ * The decision is core/fit.js's: the label is put back, the model button settles, and the room is read; the verdict is written whether or not it changed, so there is no band
+ * (whole at a room of one control height or more, dropped under it). It is refitted at once when the page's label is adopted, and in the frame after the row or any of its
+ * buttons, the model button included, changes size; `settled` covers that frame.
  * States: `empty` (no text), `multiline` (the text has a line break), `dictating`, `open` (the tools menu, the models menu or the effort panel is open), `compact` (the model button shows its caret alone).
  */
 import { UIElement } from '../../core/element.js';
+import { signal } from '../../core/signals.js';
+import { fit, lengths } from '../../core/fit.js';
 
 let counter = 0;
 /** The first non-blank text node among an element's children, made if there is none; the node. @param {Element} el @param {string} text @returns {Text} */
@@ -63,7 +68,8 @@ export class BlockComposer extends UIElement {
   /** @type {Text | null} */ #node = null;
   #dropped = false;
   #ownsName = false;
-  #fitRun = 0;
+  /** Bumped when the page's label has been adopted: a refit at once. */
+  #refit = signal(0);
   /** The observer on the model button's children and text, so the block's own writes can be taken back unseen. @type {MutationObserver | null} */
   #rewrite = null;
 
@@ -108,14 +114,12 @@ export class BlockComposer extends UIElement {
       // No models menu: the button's own first text is its label, which the block still drops and gives back.
       const own = this.#part('model');
       if (own) {
-        // The page writes the label's text in place (node.data = …) while it is dropped: that is the label now, and nothing of ours is written over it.
-        const written = this.#dropped && this.#node?.isConnected && this.#node.nodeValue ? this.#node.nodeValue : null;
-        if (written !== null) this.#label = written;
-        this.#show(own, written === null);
+        // The page writes the label's text while it is dropped (node.data = …, or a text node prepended): that is the label now, and nothing of ours is written over it.
         const node = [...own.childNodes].find((n) => n.nodeType === 3 && (n.nodeValue ?? '').trim());
+        this.#show(own, !(this.#dropped && node));
         this.#node = /** @type {Text | null} */ (node ?? null);
         this.#label = node?.nodeValue ?? '';
-        this.#schedule();
+        this.#again();
       }
       return;
     }
@@ -125,7 +129,7 @@ export class BlockComposer extends UIElement {
     for (const i of items) { const on = i === chosen; if (/** @type {any} */ (i).checked !== on) /** @type {any} */ (i).checked = on; }
     const button = this.#part('model');
     this.#label = labelOf(chosen);
-    if (button) { this.#show(button); this.#node = this.#ours(() => setLabel(button, this.#label)); this.#schedule(); }
+    if (button) { this.#show(button); this.#node = this.#ours(() => setLabel(button, this.#label)); this.#again(); }
   }
 
   /** A write of the block's own to the model button, which the page's observer is not told of. @template T @param {() => T} write @returns {T} */
@@ -154,39 +158,36 @@ export class BlockComposer extends UIElement {
     this.state('compact', true);
   }
 
-  #raf = 0;
-  /** A fit in the next frame. */
-  #schedule() {
-    cancelAnimationFrame(this.#raf);
-    this.#raf = requestAnimationFrame(() => { if (this.isConnected) this.hold(this.#fit()); });
+  /** A refit at once. */
+  #again() { this.#refit.value = this.#refit.peek() + 1; }
+
+  /** What the fit does before each read: the label back, then the model button's own marks settled, so the read sees the button with its label. */
+  #neutral() {
+    const button = this.#part('model');
+    if (!button || !this.#node) return undefined;
+    this.#show(button);
+    return /** @type {any} */ (button).settled;
   }
 
   /**
-   * The label is dropped when, cut with an ellipsis, it would be narrower than one control height. A dropped label is put back first and
-   * measured after the button's own mark has run (its observer is a microtask), so what is read is the button with its label.
+   * The label is dropped when, cut with an ellipsis, it would be narrower than one control height. True: drop it; false: keep it whole; undefined: no verdict (no box,
+   * or a button not defined yet, whose marks are not set).
    */
-  async #fit() {
+  #read() {
     const button = this.#part('model');
-    if (!button || !this.#node) return;
-    const run = ++this.#fitRun;
-    if (this.#dropped) { this.#show(button); await Promise.resolve(); if (run !== this.#fitRun) return; }
+    if (!button || !this.#node) return undefined;
     // A button with no caret has nothing to drop to: it keeps its label (a pick), cut by its ellipsis.
-    if (!button.querySelector(':scope > ui-icon')) return;
-    // One coordinate space, the layout's, in fractions of a pixel: computed lengths (offset* and client* are whole pixels, which dropped a label a fraction short of a control at 10px, and a viewport rect is scaled by
-    // an ancestor's transform or zoom). A button not drawn has none: nothing is read.
-    if (!button.offsetHeight) return;
-    const len = (/** @type {string} */ v) => parseFloat(v) || 0;
-    const borderBox = (/** @type {CSSStyleDeclaration} */ c, /** @type {'width' | 'height'} */ axis) => {
-      const [a, b] = axis === 'width' ? ['Left', 'Right'] : ['Top', 'Bottom'];
-      return c.boxSizing === 'border-box' ? len(c[axis]) : len(c[axis]) + len(c[`padding${a}`]) + len(c[`padding${b}`]) + len(c[`border${a}Width`]) + len(c[`border${b}Width`]);
-    };
-    const bs = getComputedStyle(button);
-    const height = borderBox(bs, 'height');
-    // The room is the button's inside less its end cells (a leading icon's too: the label is what is left between them).
+    if (!button.querySelector(':scope > ui-icon')) return false;
+    if (!button.matches(':defined')) return undefined;
+    // One coordinate space, the layout's, in fractions of a pixel: computed lengths (offset* and client* are whole pixels, which kept a label a fraction short of a control at 10px,
+    // and a viewport rect is scaled by an ancestor's transform or zoom). A button not drawn has none: no verdict.
+    const l = lengths(button);
+    if (!l) return undefined;
+    // The room is the button's width less its borders and its end cells (a leading icon's too: the label is what is left between them).
     const icons = [...button.children].filter((c) => c.localName === 'ui-icon');
-    const cell = (/** @type {Element | undefined} */ i, /** @type {string} */ state) => (i && button.matches(`:state(${state})`) ? len(getComputedStyle(i).width) : 0);
-    const room = borderBox(bs, 'width') - len(bs.borderLeftWidth) - len(bs.borderRightWidth) - cell(icons.at(-1), 'icon-end') - (icons.length > 1 ? cell(icons[0], 'icon-start') : 0);
-    if (button.scrollWidth > button.clientWidth + 0.5 && room < height) this.#drop(button);
+    const cell = (/** @type {Element | undefined} */ i, /** @type {string} */ state) => (i && button.matches(`:state(${state})`) ? lengths(i)?.width ?? 0 : 0);
+    const room = l.width - l.border.left - l.border.right - cell(icons.at(-1), 'icon-end') - (icons.length > 1 ? cell(icons[0], 'icon-start') : 0);
+    return button.scrollWidth > button.clientWidth + 0.5 && room < l.height;
   }
 
   /** The effort: the button's name, the panel's name, the slider's place. */
@@ -261,19 +262,21 @@ export class BlockComposer extends UIElement {
       } else if (part === 'effort-reset') this.effort = this.#effortAtStart;
     });
     this.listen(this, 'toggle', () => this.#sync(), { capture: true });
-    // The row's size, and the other buttons' (a text size or an effort name changes theirs), refit the model button; a composer shown late gets its box with the row. The model
-    // button's own size is not watched, since dropping its label changes it; its children are, so a page's rewrite is read again.
+    // The decision (core/fit.js): the row, its buttons and the model button are watched; the block's own observer is only for the page's rewrite of the model button's children,
+    // which adopts the page's label and refits.
+    this.use(fit, {
+      mutations: null,
+      observe: () => { const bar = this.#part('bar'); return bar ? [bar, ...bar.querySelectorAll(':scope > ui-button')] : []; },
+      when: () => this.#refit.value,
+      neutral: () => this.#neutral(),
+      read: () => this.#read(),
+      write: (/** @type {boolean} */ drop) => { const button = this.#part('model'); if (drop && button) this.#drop(button); },
+    });
     this.effect(() => {
-      if (typeof ResizeObserver !== 'function') return undefined;
-      const ro = new ResizeObserver(() => this.#schedule());
-      const bar = this.#part('bar');
-      if (bar) { ro.observe(bar); for (const b of bar.querySelectorAll(':scope > ui-button')) if (b.getAttribute('data-part') !== 'model') ro.observe(b); }
       const model = this.#part('model');
-      // The page rewrites the model button's children: the label and the name are read again.
       const rewrite = this.#rewrite = new MutationObserver(() => this.#syncModel());
       if (model) rewrite.observe(model, { childList: true, characterData: true, subtree: true });
-      this.#schedule();
-      return () => { cancelAnimationFrame(this.#raf); ro.disconnect(); rewrite.disconnect(); this.#rewrite = null; };
+      return () => { rewrite.disconnect(); this.#rewrite = null; };
     });
     this.#sync();
   }

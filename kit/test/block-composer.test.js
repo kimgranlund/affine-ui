@@ -554,7 +554,7 @@ await test('block-composer: the fit reads the layout\'s pixels: under an ancesto
   }
 });
 
-await test('block-composer: at 10px the label drops where a control height says (whole pixels of the layout do not decide): across 12 to 14em it is whole above one point and dropped below it, and the point is the plain fractional one', async () => {
+await test('block-composer: at 10px the label drops where a control height says (whole pixels of the layout do not decide): across 12 to 14em it is whole above one point and dropped below it, and dropped at 13em', async () => {
   const F = 10;
   const out = await mount(scopeOf(F, 30, longComposer()));
   const bc = out.querySelector('#bc'), w = out.querySelector('#sc'), model = bc.querySelector('[data-part="model"]');
@@ -717,4 +717,93 @@ await test('block-composer: a model button with no models menu drops and gives i
   sc.style.width = `${F * 40}px`;
   eq(await compactIn(bc, false), true, 'rewrite: wide, the new label is shown');
   eq([labelOf(model), model.hasAttribute('aria-label')], ['Opus', false], 'rewrite: with no stale name');
+});
+
+// L-224 (M3): the composer's fit is core/fit.js's behaviour, watching the model button too, with `neutral` putting the label back before each read.
+await test('block-composer: a page class that widens the model button\'s label (letter-spacing) drops it where a row has no room for it, with no resize of the row', async () => {
+  const F = 22;
+  const style = Object.assign(document.createElement('style'), { textContent: '.wide-label { letter-spacing: 1em }' });
+  document.head.append(style);
+  try {
+    const out = await mount(scopeOf(F, 40, composer().replace('>Opus<span>', '>O<span>')));
+    const sc = out.querySelector('#sc'), bc = out.querySelector('#bc'), model = bc.querySelector('[data-part="model"]');
+    // A one letter label: its room, with the button's own start end, is under a control height even whole, so it drops only once it is clipped.
+    await settled(); await wait(100);
+    const natural = parseFloat(getComputedStyle(model).width);
+    // The narrowest box in which the label is whole and the button its own width: the row is full there, with a few pixels of slack.
+    let lo = F * 8, hi = F * 40;
+    for (let k = 0; k < 12; k++) {
+      const mid = (lo + hi) / 2;
+      sc.style.width = `${mid}px`; await wait(80);
+      if (!bc.matches(':state(compact)') && Math.abs(parseFloat(getComputedStyle(model).width) - natural) < 0.02) hi = mid; else lo = mid;
+    }
+    sc.style.width = `${hi + 4}px`; await wait(150); await settled();
+    eq([bc.matches(':state(compact)'), labelOf(model)], [false, 'O'], 'a few pixels of slack: the short label is whole');
+    model.classList.add('wide-label');
+    eq(await compactIn(bc, true), true, 'the class widens the label past the slack: the row has no room for it, so it is dropped');
+    eq([labelOf(model), model.getAttribute('aria-label')], ['', 'O'], 'named by its label');
+    // The class taken off changes no size (the button stays a control wide), so nothing refits until the row or a button changes: the left edge of watching sizes, not attributes.
+    out.remove();
+  } finally { style.remove(); }
+});
+
+await test('block-composer: settled covers the fit that follows a resize: two frames after the box narrows, the block is compact when its settled resolves, and not compact after it widens', async () => {
+  const F = 14;
+  const out = await mount(scopeOf(F, 40, longComposer()));
+  const sc = out.querySelector('#sc'), bc = out.querySelector('#bc');
+  await settled(); await wait(150); await bc.settled;
+  eq(bc.matches(':state(compact)'), false, 'whole at first');
+  sc.style.width = `${F * 15}px`;
+  await frames(2); await bc.settled;
+  eq(bc.matches(':state(compact)'), true, 'narrowed: compact when settled resolves');
+  sc.style.width = `${F * 40}px`;
+  await frames(2); await bc.settled;
+  eq(bc.matches(':state(compact)'), false, 'widened: whole when settled resolves');
+  out.remove();
+});
+
+await test('block-composer: the label drops at the point where its room falls under one control height, and not at any other: whole a quarter pixel above it, dropped a quarter pixel below, whole again above it, at 10, 14 and 22px', async () => {
+  for (const F of [10, 14, 22]) {
+    const out = await mount(scopeOf(F, 30, longComposer()));
+    const sc = out.querySelector('#sc'), bc = out.querySelector('#bc'), model = bc.querySelector('[data-part="model"]');
+    await settled(); await wait(100);
+    const H = token(sc, '--control-height');
+    const room = () => {
+      const cs = getComputedStyle(model);
+      return parseFloat(cs.width) - parseFloat(cs.borderLeftWidth) - parseFloat(cs.borderRightWidth) - parseFloat(getComputedStyle(model.querySelector('ui-icon:last-of-type')).width);
+    };
+    const set = async (px) => { sc.style.width = `${px}px`; await wait(150); await bc.settled; };
+    const em = await dropPoint(sc, bc, F);
+    await set(F * em);
+    eq(bc.matches(':state(compact)'), false, `${F}: whole at the bisected width`);
+    const r1 = room();
+    // The model button is the one part that shrinks, so its room follows the box one for one: the box at which the room is exactly H.
+    const exact = F * em - (r1 - H);
+    await set(exact + 0.5);
+    near(room(), H + 0.5, `${F}: the room follows the box one for one`);
+    eq(bc.matches(':state(compact)'), false, `${F}: whole at a room of H + 0.5`);
+    await set(exact + 0.25);
+    eq(bc.matches(':state(compact)'), false, `${F}: whole a quarter pixel above the drop point (room ${room()} of ${H})`);
+    await set(exact - 0.25);
+    eq([bc.matches(':state(compact)'), labelOf(model)], [true, ''], `${F}: dropped a quarter pixel below it`);
+    await set(exact + 0.25);
+    eq([bc.matches(':state(compact)'), labelOf(model)], [false, LONG], `${F}: whole again a quarter pixel above it (no band)`);
+    out.remove();
+  }
+});
+
+await test('block-composer: with no models menu, a text node the page prepends while the label is dropped is the label now; the old label is not written back beside it', async () => {
+  const F = 14;
+  const w = await mount(scopeOf(F, 30, longComposer().replace(/<ui-menu data-part="models"[\s\S]*?<\/ui-menu>/, '').replace(`variant="quiet">Opus${ICON('caret-down')}`, `variant="quiet">${LONG}${ICON('caret-down')}`)));
+  const sc = w.querySelector('#sc'), bc = w.querySelector('#bc'), model = bc.querySelector('[data-part="model"]');
+  await settled(); await wait(100);
+  eq((await narrowUntilCompact(sc, bc, F)) > 0, true, 'dropped');
+  model.prepend('Sonnet');
+  eq(await until(() => model.getAttribute('aria-label') === 'Sonnet', 2000), true, 'named by the page\'s text');
+  await settle(); await wait(100);
+  eq([bc.matches(':state(compact)'), labelOf(model)], [true, ''], 'still dropped: no text drawn, the old label nowhere');
+  sc.style.width = `${F * 40}px`;
+  eq(await compactIn(bc, false), true, 'wide: the label is back');
+  eq(labelOf(model), 'Sonnet', 'the page\'s text alone, the old label not beside it');
+  w.remove();
 });
