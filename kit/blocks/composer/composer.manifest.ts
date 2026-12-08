@@ -56,7 +56,7 @@ export default defineBlock({
     { part: "bar", by: "author", what: "A div, after the text, holding the row's buttons and their popups in this order: add, tools, model, models, effort, effort-panel, dictate, voice, send." },
     { part: "add", by: "author", what: "Optional: an icon-only quiet ui-button with an aria-label that opens the tools menu, drawn round (D120)." },
     { part: "tools", by: "author", what: "Optional: a ui-menu with an aria-label of ui-menu-item rows (value, an icon, a label and, after it, a plain span of one quiet description). A click on an item fires `tool`." },
-    { part: "model", by: "author", what: "Optional: a quiet ui-button that opens the models menu. The block writes its first text, the chosen model's label; write an icon after it (a ui-icon caret-down, size sm)." },
+    { part: "model", by: "author", what: "Optional: a quiet ui-button that opens the models menu. The block writes its first text, the chosen model's label; write an icon after it (a ui-icon caret-down, size sm). When the row has no room the label is dropped and the button is its caret alone, round, named by an aria-label the block writes (D124)." },
     { part: "models", by: "author", what: "Optional: a ui-menu with an aria-label holding one div[role=group] named \"Select model\" of ui-menu-item type=\"radio\" rows, each with a value, its label and a plain span of one description." },
     { part: "effort", by: "author", what: "Optional: a quiet ui-button that opens the effort panel. The block writes its first text, the name of the chosen stop, in the muted text colour." },
     { part: "effort-panel", by: "author", what: "Optional: a ui-popover with an aria-label and an empty for (for=\"\", which the block fills with the button's id), holding one plain div that holds, in order, the effort-name span, the effort-reset button and the effort-slider." },
@@ -95,6 +95,7 @@ export default defineBlock({
     { name: "empty", means: "There is no text (or only white space): the voice button is shown and the send button hidden.", reach: "typing, then deleting the text" },
     { name: "multiline", means: "The text holds a line break.", reach: "Shift+Enter in the text", drive: { keys: ["h", "Shift+Enter", "i"], start: "ui-textarea > [data-part=\"text\"]" } },
     { name: "dictating", means: "The dictate button is pressed (aria-pressed=\"true\").", reach: "a press on the dictate button", drive: { keys: ["Enter"], start: "ui-button[data-part=\"dictate\"]" } },
+    { name: "compact", means: "The row has no room for the model button's label (it would be cut to less than one control height): the label is dropped and the button is its caret alone, named by an aria-label holding the model's label. It is back, and the state gone, when room returns.", reach: "a composer narrower than its row needs, such as 22 times the text size at 22px" },
     { name: "open", means: "The tools menu, the models menu or the effort panel is open.", reach: "Enter on the add, model or effort button", drive: { keys: ["Enter"], start: "ui-button[data-part=\"add\"]" } },
   ],
   provides: [],
@@ -122,7 +123,7 @@ export default defineBlock({
   ],
   a11y: {
     role: null,
-    name: "None of its own: the text area is named by its aria-label, each button by its own (the model and effort buttons by their text), the menus and the panel by their aria-label.",
+    name: "None of its own: the text area is named by its aria-label, each button by its own (the model and effort buttons by their text; the model button, with its label dropped, by an aria-label holding it), the menus and the panel by their aria-label.",
     keys: KEYS,
     keymap: [
       { says: KEYS[0], start: TEXT, before: ["h", "i"], keys: ["Enter"], expect: { focus: TEXT, states: { empty: true } } },

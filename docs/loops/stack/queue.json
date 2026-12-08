@@ -6435,14 +6435,17 @@
         "site/news.mjs"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-08T14:37:28Z",
       "base": "dad21cc1",
       "started": "2026-12-08T14:37:28Z",
       "before": [
         "docs/STATE.md",
         "docs/decisions.md"
-      ]
+      ],
+      "finished": "2026-12-08T14:49:19Z",
+      "checked": "static, block-composer",
+      "commit": "6e023f8e"
     }
   ],
   "greenCounts": {

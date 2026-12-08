@@ -30,16 +30,20 @@
  * button returns to the index the block had when it connected.
  * (ui-popover requires a for: write for="" and the block fills it.)
  * Ids: a part button or panel without an id gets one, and a menu or popover with no `for` gets its button's.
- * States: `empty` (no text), `multiline` (the text has a line break), `dictating`, `open` (the tools menu, the models menu or the effort panel is open).
+ * The model button gives way when the row has no room (D124): when its label is clipped to less than one control height, the block drops the label
+ * and the button is its caret alone (the button's own :state(icon-only), so round), named by an aria-label holding the model's label (written only where the author
+ * wrote none); it gets the label back when room returns (a resize, a model pick, a text size change). The row is measured in the frame after a resize.
+ * States: `empty` (no text), `multiline` (the text has a line break), `dictating`, `open` (the tools menu, the models menu or the effort panel is open), `compact` (the model button shows its caret alone).
  */
 import { UIElement } from '../../core/element.js';
 
 let counter = 0;
-/** The first non-blank text node among an element's children, made if there is none. @param {Element} el @param {string} text */
+/** The first non-blank text node among an element's children, made if there is none; the node. @param {Element} el @param {string} text @returns {Text} */
 const setLabel = (el, text) => {
   let node = [...el.childNodes].find((n) => n.nodeType === 3 && (n.nodeValue ?? '').trim());
   if (!node) { node = el.ownerDocument.createTextNode(text); el.prepend(node); }
   if (node.nodeValue !== text) node.nodeValue = text;
+  return node;
 };
 /** An item's own text, leaving out an icon and a description. @param {Element} item */
 const labelOf = (item) => [...item.childNodes].filter((n) => n.nodeType === 3).map((n) => n.nodeValue).join('').replace(/\s+/g, ' ').trim();
@@ -54,6 +58,12 @@ export class BlockComposer extends UIElement {
   #uid = `composer-${++counter}`;
   /** The index `effort` had when it connected: what Reset returns to. */
   #effortAtStart = 0;
+  /** The chosen model's label, the model button's text node, whether the label is dropped, and whether the aria-label on the button is the block's. */
+  #label = '';
+  /** @type {Text | null} */ #node = null;
+  #dropped = false;
+  #ownsName = false;
+  #fitRun = 0;
 
   /** @param {string} name @returns {HTMLElement | null} */
   #part(name) { return /** @type {HTMLElement | null} */ (this.querySelector(`[data-part="${name}"]`)); }
@@ -98,7 +108,49 @@ export class BlockComposer extends UIElement {
     if (this.model !== value(chosen)) this.model = value(chosen);
     for (const i of items) { const on = i === chosen; if (/** @type {any} */ (i).checked !== on) /** @type {any} */ (i).checked = on; }
     const button = this.#part('model');
-    if (button) setLabel(button, labelOf(chosen));
+    this.#label = labelOf(chosen);
+    if (button) { this.#show(button); this.#node = setLabel(button, this.#label); this.#schedule(); }
+  }
+
+  /** The label back on the model button, the name written for it gone. @param {HTMLElement} button */
+  #show(button) {
+    if (!this.#dropped) return;
+    this.#dropped = false;
+    if (this.#node) this.#node.nodeValue = this.#label;
+    if (this.#ownsName) { button.removeAttribute('aria-label'); this.#ownsName = false; }
+    this.state('compact', false);
+  }
+
+  /** The label out of the model button, which keeps its name. @param {HTMLElement} button */
+  #drop(button) {
+    if (this.#dropped || !this.#node) return;
+    this.#dropped = true;
+    this.#node.nodeValue = '';
+    if (!button.hasAttribute('aria-label')) { button.setAttribute('aria-label', this.#label); this.#ownsName = true; }
+    this.state('compact', true);
+  }
+
+  #raf = 0;
+  /** A fit in the next frame. */
+  #schedule() {
+    cancelAnimationFrame(this.#raf);
+    this.#raf = requestAnimationFrame(() => { if (this.isConnected) this.hold(this.#fit()); });
+  }
+
+  /**
+   * The label is dropped when, cut with an ellipsis, it would be narrower than one control height. A dropped label is put back first and
+   * measured after the button's own mark has run (its observer is a microtask), so what is read is the button with its label.
+   */
+  async #fit() {
+    const button = this.#part('model');
+    if (!button || !this.#node) return;
+    const run = ++this.#fitRun;
+    if (this.#dropped) { this.#show(button); await Promise.resolve(); if (run !== this.#fitRun) return; }
+    const height = button.offsetHeight;
+    if (!height) return;
+    const cs = getComputedStyle(button);
+    const room = button.getBoundingClientRect().width - parseFloat(cs.borderLeftWidth) - parseFloat(cs.borderRightWidth) - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    if (button.scrollWidth > button.clientWidth + 0.5 && room < height) this.#drop(button);
   }
 
   /** The effort: the button's name, the panel's name, the slider's place. */
@@ -173,6 +225,15 @@ export class BlockComposer extends UIElement {
       } else if (part === 'effort-reset') this.effort = this.#effortAtStart;
     });
     this.listen(this, 'toggle', () => this.#sync(), { capture: true });
+    // The row's size, and the other buttons' (a text size or an effort name changes theirs), refit the model button; its own size is not watched, since dropping its label changes it.
+    this.effect(() => {
+      if (typeof ResizeObserver !== 'function') return undefined;
+      const ro = new ResizeObserver(() => this.#schedule());
+      const bar = this.#part('bar');
+      if (bar) { ro.observe(bar); for (const b of bar.querySelectorAll(':scope > ui-button')) if (b.getAttribute('data-part') !== 'model') ro.observe(b); }
+      this.#schedule();
+      return () => { cancelAnimationFrame(this.#raf); ro.disconnect(); };
+    });
     this.#sync();
   }
 }

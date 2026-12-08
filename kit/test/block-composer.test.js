@@ -370,6 +370,8 @@ await test('block-composer: a long model name is clipped with an ellipsis inside
     const w = await mount(`<div class="scope" style="font-size:${F}px;width:${F * 22}px"><form>${composer().replace('>Opus<span>', '>Claude Opus 5.5 with extended thinking<span>')}</form></div>`);
     await settled(); await wait(0);
     const model = w.querySelector('[data-part="model"]'), effort = w.querySelector('[data-part="effort"]');
+    await wait(100);
+    if (w.querySelector('#bc').matches(':state(compact)')) { w.remove(); continue; } // dropped to its caret (D124): no label to clip
     const cs = getComputedStyle(model);
     eq([cs.overflowX, cs.textOverflow], ['hidden', 'ellipsis'], `${F}: the model button clips with an ellipsis`);
     // text-overflow draws its ellipsis only on a block container: in a flex, grid, table or -webkit-box button the label is an anonymous item that is clipped by the button's edge, painted under the caret, with no ellipsis. The content box the label is drawn in must end before the caret.
@@ -402,4 +404,96 @@ await test('block-composer: before the scripts the text area keeps its inset (th
     eq(d.querySelector('ui-textarea').matches(':defined'), false, 'nothing is defined in the frame');
     eq([pad.paddingLeft, pad.paddingRight, pad.paddingTop, pad.paddingBottom], ['3px', '3px', '3px', '5px'], 'the stand-in is padded by the composer text inset (start, end, top) and text end (bottom)');
   } finally { frame.remove(); }
+});
+
+// D124: the model button drops its label when the row has no room, and gets it back.
+const LONG = 'Claude Opus 5.5 with extended thinking';
+const longComposer = () => composer().replace('>Opus<span>', `>${LONG}<span>`);
+const compactIn = async (bc, on) => until(() => bc.matches(':state(compact)') === on, 2000);
+/** Narrows a scope in steps of one text size from `from` times it until the block is compact; the width in text sizes, or 0 if it never is above 12 times. */
+const narrowUntilCompact = async (w, bc, F, from = 28) => {
+  for (let em = from; em >= 12; em -= 1) {
+    w.style.width = `${F * em}px`;
+    if (await until(() => bc.matches(':state(compact)'), 120)) return em;
+  }
+  return 0;
+};
+
+await test('block-composer: at 22 times the text size the model button is whole with room for one control or is its caret alone, never a label painted over its caret, and the row does not overflow (D124)', async () => {
+  for (const F of [10, 14, 22]) {
+    const w = await mount(`<div class="scope" style="font-size:${F}px;width:${F * 22}px"><form>${longComposer()}</form></div>`);
+    const bc = w.querySelector('#bc'), model = bc.querySelector('[data-part="model"]'), bar = bc.querySelector('[data-part="bar"]');
+    await settled(); await wait(150);
+    const H = token(w, '--control-height'), cs = getComputedStyle(model), r = model.getBoundingClientRect(), caret = model.querySelector('ui-icon:last-of-type').getBoundingClientRect();
+    if (bc.matches(':state(compact)')) {
+      eq([labelOf(model), model.getAttribute('aria-label')], ['', LONG], `${F}: dropped, named by its label`);
+      near(r.width, H, `${F}: one control wide`);
+    } else {
+      const room = r.width - parseFloat(cs.borderLeftWidth) - parseFloat(cs.borderRightWidth) - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      eq(room >= H - 0.02 || model.scrollWidth <= model.clientWidth + 0.5, true, `${F}: the label has a control's room (${room} against ${H}) or is whole, else it is dropped`);
+      eq(r.right - parseFloat(cs.borderRightWidth) - parseFloat(cs.paddingRight) <= caret.left + 0.02, true, `${F}: the label's box ends before the caret`);
+    }
+    eq(caret.left >= r.left - 0.02 && caret.right <= r.right + 0.02, true, `${F}: the caret is inside the button`);
+    if (bar.scrollWidth > bar.clientWidth + 0.02) throw new Error(`${F}: the row overflows by ${bar.scrollWidth - bar.clientWidth}`);
+    w.remove();
+  }
+});
+
+await test('block-composer: as the box narrows the model button drops to its caret alone, named by its label, round, one control wide, with the row inside the box, at 10, 14 and 22px (D124)', async () => {
+  for (const F of [10, 14, 22]) {
+    const w = await mount(`<div class="scope" style="font-size:${F}px;width:${F * 30}px"><form>${longComposer()}</form></div>`);
+    const bc = w.querySelector('#bc'), model = bc.querySelector('[data-part="model"]'), bar = bc.querySelector('[data-part="bar"]'), effort = bc.querySelector('[data-part="effort"]');
+    await settled(); await wait(100);
+    eq(bc.matches(':state(compact)'), false, `${F}: at 30 times the size the label is whole`);
+    const em = await narrowUntilCompact(w, bc, F);
+    eq(em > 0, true, `${F}: the label is dropped before the box is 12 times the text size`);
+    const H = token(w, '--control-height'), r = model.getBoundingClientRect(), caret = model.querySelector('ui-icon').getBoundingClientRect();
+    eq(labelOf(model), '', `${F}: no label is drawn (${em}em)`);
+    eq(model.getAttribute('aria-label'), LONG, `${F}: the name is the model's label`);
+    near(r.width, H, `${F}: one control wide`); near(r.height, H, `${F}: and tall`);
+    eq([model.matches(':state(icon-only)'), getComputedStyle(model).borderTopLeftRadius === '50%', caret.left >= r.left - 0.02 && caret.right <= r.right + 0.02], [true, true, true], `${F}: round, the caret inside`);
+    eq(r.right <= effort.getBoundingClientRect().left + 0.02, true, `${F}: it ends before the effort button`);
+    if (bar.scrollWidth > bar.clientWidth + 0.02) throw new Error(`${F}: the row overflows by ${bar.scrollWidth - bar.clientWidth} at ${em}em`);
+    w.remove();
+  }
+});
+
+await test('block-composer: widening the box, a text size change and a model pick give the label back or keep it out as the room allows (D124)', async () => {
+  const w = await mount(`<div class="scope" style="font-size:14px;width:${14 * 30}px"><form>${longComposer()}</form></div>`);
+  const bc = w.querySelector('#bc'), model = bc.querySelector('[data-part="model"]');
+  await settled(); await wait(100);
+  const em = await narrowUntilCompact(w, bc, 14);
+  eq(em > 0, true, 'narrow: dropped');
+  bc.model = 'sonnet'; await settle(); await wait(100);
+  eq([bc.matches(':state(compact)'), model.getAttribute('aria-label'), labelOf(model)], [true, 'Sonnet', ''], 'a pick while dropped renames it and keeps the label out');
+  bc.model = 'opus'; await settle(); await wait(100);
+  w.style.width = `${14 * 40}px`;
+  eq(await compactIn(bc, false), true, 'wider: the label is back (the state gone)');
+  eq([labelOf(model), model.hasAttribute('aria-label')], [LONG, false], 'with its text, and the name written for it gone');
+  eq(model.getBoundingClientRect().width > model.getBoundingClientRect().height + 1, true, 'a button with a label');
+  w.style.width = `${14 * em}px`;
+  eq(await compactIn(bc, true), true, 'back to the narrow width: dropped again');
+  w.style.fontSize = '10px';
+  eq(await compactIn(bc, false), true, 'a smaller text size in the same width: the label is back');
+  w.remove();
+});
+
+await test('block-composer: at 14px in a wide box the model button keeps its label whole and the block is not compact (D124)', async () => {
+  const f = await fixture();
+  await wait(150);
+  eq([f.bc.matches(':state(compact)'), labelOf(f.model), f.model.hasAttribute('aria-label')], [false, 'Opus', false], 'unchanged');
+  eq(f.model.scrollWidth <= f.model.clientWidth + 0.5, true, 'not cut');
+  f.w.remove();
+});
+
+await test('block-composer: an aria-label the author wrote on the model button is never replaced or removed by the drop (D124)', async () => {
+  const w = await mount(`<div class="scope" style="font-size:14px;width:${14 * 30}px"><form>${longComposer().replace('<ui-button data-part="model" variant="quiet">', '<ui-button data-part="model" variant="quiet" aria-label="Pick a model">')}</form></div>`);
+  const bc = w.querySelector('#bc'), model = bc.querySelector('[data-part="model"]');
+  await settled(); await wait(100);
+  eq((await narrowUntilCompact(w, bc, 14)) > 0, true, 'dropped');
+  eq(model.getAttribute('aria-label'), 'Pick a model', 'the author\'s name stays');
+  w.style.width = `${14 * 40}px`;
+  eq(await compactIn(bc, false), true, 'back');
+  eq(model.getAttribute('aria-label'), 'Pick a model', 'and stays');
+  w.remove();
 });
