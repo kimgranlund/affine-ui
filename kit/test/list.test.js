@@ -189,3 +189,18 @@ await test('ui-list: put in a hidden parent it keeps its states and its Tab stop
   await until(() => st(el, 'overflow'));
   eq([st(el, 'overflow'), el.getAttribute('tabindex')], [true, '0'], 'hidden and shown again with ten rows: a Tab stop again');
 });
+
+await test('ui-list: a child resized by something the list cannot see (a custom property on an ancestor, no mutation under the list) refits it (observe() watches the children)', async () => {
+  const wrap = await mount(`<div class="scope" style="font-size:14px;width:300px;--row-h:20px"><ui-list style="--list-max-size:100px;height:100px">${rows(3, 'div', 'height:var(--row-h)')}</ui-list></div>`);
+  const el = wrap.querySelector('ui-list');
+  await el.settled;
+  await frames();
+  eq([st(el, 'overflow'), el.hasAttribute('tabindex')], [false, false], 'three 20px rows in 100px: it fits');
+  wrap.style.setProperty('--row-h', '60px');
+  await until(() => st(el, 'overflow'), 2000);
+  near(el.getBoundingClientRect().height, 100, 'the list itself is still 100px tall');
+  eq([st(el, 'overflow'), el.getAttribute('tabindex'), states(el)], [true, '0', [true, true, false]], 'the rows grew to 60px with no mutation under the list and no size change of its own: it overflows, a Tab stop');
+  wrap.style.setProperty('--row-h', '20px');
+  await until(() => !st(el, 'overflow'), 2000);
+  eq([st(el, 'overflow'), el.hasAttribute('tabindex')], [false, false], 'and fits again when they shrink');
+});

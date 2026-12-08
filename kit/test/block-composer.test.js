@@ -807,3 +807,22 @@ await test('block-composer: with no models menu, a text node the page prepends w
   eq(labelOf(model), 'Sonnet', 'the page\'s text alone, the old label not beside it');
   w.remove();
 });
+
+await test('block-composer: a model button whose element is not defined yet gives no verdict (it would be dropped by its box alone); once defined, the next refit drops it', async () => {
+  for (const F of [10, 14, 22]) {
+    const tag = `ui-late-model-${F}`;
+    const html = composer().replace(/<ui-button data-part="model" variant="quiet">Opus(.*?)<\/ui-button>/, (_, rest) => `<${tag} data-part="model" style="display:block;width:${F}px;overflow:hidden;white-space:nowrap">Opus${rest}</${tag}>`);
+    eq(html.includes(`<${tag} `), true, `${F}: the fixture swapped the model button for an undefined tag`);
+    const w = await mount(`<div class="scope" style="font-size:${F}px;width:${F * 40}px"><form>${html}</form></div>`);
+    await settled(); await wait(0);
+    const bc = w.querySelector('#bc'), model = w.querySelector('[data-part="model"]');
+    await wait(150);
+    eq([model.matches(':defined'), bc.matches(':state(compact)'), model.textContent.includes('Opus')], [false, false, true], `${F}: undefined: its box is narrower than its label, yet no verdict: not compact, its label kept`);
+    customElements.define(tag, class extends HTMLElement {});
+    eq(model.matches(':defined'), true, `${F}: now defined`);
+    bc.model = 'sonnet';
+    await until(() => bc.matches(':state(compact)'), 2000);
+    eq(bc.matches(':state(compact)'), true, `${F}: defined, the same box drops the label at the next refit (the fixture can drop)`);
+    w.remove();
+  }
+});

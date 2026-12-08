@@ -758,3 +758,33 @@ await test('block-index: the search says its count and its reset as phrases: Eng
   await settled();
   eq(await said('1 lignes'), '1 lignes', 'a live change of the table');
 });
+
+await test('block-index on a stage: a stage that grows with nothing under the block written and the block itself the same size (a property on an ancestor) refits the group: its block size follows (observe(), the height in the verdict, #fit() after the write)', async () => {
+  const f = await fixture({}, STAGED, 1000);
+  f.w.style.setProperty('--block-index-stage-block-size', '60px');
+  await frames(); await frames();
+  f.link('button').focus();
+  await frames();
+  const pad = token(f.w, '--margin'), host = box(f.bi).height;
+  near(box(f.stage).height, 60, 'the stage is 60px tall');
+  near(box(f.pv).height, 60 - 2 * pad, 'the group fills the stage less one padding each side');
+  f.w.style.setProperty('--block-index-stage-block-size', '90px');
+  await until(() => Math.abs(box(f.pv).height - (90 - 2 * pad)) <= 0.02, 1500);
+  near(box(f.stage).height, 90, 'the stage grew to 90px');
+  near(box(f.bi).height, host, 'the block did not change size: only the stage did');
+  near(box(f.pv).height, 90 - 2 * pad, 'the group follows it at once (a frame), with no scroll and no resize of the window');
+  f.w.style.setProperty('--block-index-stage-block-size', '60px');
+  await until(() => Math.abs(box(f.pv).height - (60 - 2 * pad)) <= 0.02, 1500);
+  near(box(f.pv).height, 60 - 2 * pad, 'and shrinks with it');
+});
+
+await test('block-index on a stage under an ancestor scale of 0.0005 (one coordinate space: the stage\'s drawn width is its CSS width, not its rect): the preview still opens on the stage', async () => {
+  const f = await fixture({}, STAGED, 1000);
+  await frames();
+  f.w.style.cssText += ';transform:scale(0.0005);transform-origin:0 0';
+  await frames(); await frames();
+  eq([f.bi.matches(':state(staged)'), box(f.stage).width < 0.5], [true, true], 'staged, and the stage\'s rect is under half a pixel');
+  f.link('button').focus();
+  await frames();
+  eq([f.bi.previewRow?.id, f.bi.matches(':state(staged)'), f.pv.hasAttribute('popover'), f.pv.parentElement === f.stage], ['bi-r-button', true, false, true], 'the row opened on the stage, in flow, with no popover');
+});

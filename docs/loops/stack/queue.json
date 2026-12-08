@@ -7358,7 +7358,7 @@
       ],
       "finished": "2026-12-08T22:34:27Z",
       "checked": "static, loader,a2ui,locale-core,element,dismiss,locale,calendar,fit,button,block-composer,input,list,block-index,popup",
-      "commit": "ff86fb33"
+      "commit": "1bc4f846"
     },
     {
       "id": "L-255",
@@ -7374,7 +7374,7 @@
         "kit/test/popup.test.js"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-08T22:03:13Z",
       "base": "75a7cac1",
       "started": "2026-12-08T22:03:13Z",
@@ -7390,7 +7390,10 @@
         "kit/test/locale-core.test.js",
         "scripts/check.mjs",
         "scripts/lib.mjs"
-      ]
+      ],
+      "finished": "2026-12-08T22:34:27Z",
+      "checked": "static, loader,a2ui,locale-core,element,dismiss,locale,calendar,fit,button,block-composer,input,list,block-index,popup",
+      "commit": "20c80799"
     }
   ],
   "greenCounts": {

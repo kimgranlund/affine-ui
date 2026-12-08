@@ -131,8 +131,9 @@ await test('popup: stepWidth gives the same --popup-content under a zoom 1.5 anc
   };
   const z = await read(el.querySelector('#z')), u = await read(el.querySelector('#u'));
   const bad = [];
-  if (Math.abs(z.direct - u.direct) > 0.02) bad.push(`popover: --popup-content ${z.direct} under zoom 1.5, ${u.direct} unzoomed`);
-  if (Math.abs(z.direct - 129) > 0.02) bad.push(`the popover is its 123px content and 6px of padding, not ${z.direct}`);
+  for (const [who, side] of [['zoomed', z], ['unzoomed', u]]) for (const k of ['direct', 'select', 'menu']) if (!Number.isFinite(side[k])) bad.push(`${k}: --popup-content is ${side[k]} (${who}), not a length`);
+  if (!(Math.abs(z.direct - u.direct) <= 0.02)) bad.push(`popover: --popup-content ${z.direct} under zoom 1.5, ${u.direct} unzoomed`);
+  if (!(Math.abs(z.direct - 129) <= 0.02)) bad.push(`the popover is its 123px content and 6px of padding, not ${z.direct}`);
   // A list's rows carry the engine's own text at the zoom (Firefox and WebKit shape it 6% narrower, 10px of 173) and, in Chromium, a 1px border drawn
   // at a device pixel (0.67 of a zoomed pixel): the width moves by the plain text's move, to the border's snap. Firefox lays the rows' paddings out
   // differently under zoom (the kit's old geometry gap, STATE.md "Firefox under zoom"): there it is not held.
