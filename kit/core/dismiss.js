@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * dismiss.js: dismissable, the one stack of open layers (popovers, menus, tooltips) per document, and the three ways
- * a layer is dismissed: Escape, a press outside, focus leaving. It imports nothing.
+ * a layer is dismissed: Escape, a press outside, focus leaving. Its one import is modal.js.
  *
  *   this.effect(() => {
  *     if (!this.open) return;
@@ -16,8 +16,9 @@
  *     stack at once, its children first, each told with the same reason and event, topmost first; its cleanup then
  *     does nothing. onDismiss decides what closing means: this file hides nothing.
  *   - Escape: one keydown listener per document, in the capture phase of its window, so it runs before any listener in
- *     the page and before a modal <dialog> closes. It goes to the topmost layer whose `escape` is on (layers with
- *     `escape: false` above it are passed over, and leave with it as its children when they are), calls
+ *     the page and before a modal <dialog> closes. It goes to the topmost layer whose `escape` is on and which
+ *     is not behind an open modal dialog (`behindModal(layer)`). Layers with `escape: false` above it are passed over, and
+ *     leave with it as its children when they are; layers behind a modal are passed over, untold, so the dialog takes the key. It calls
  *     preventDefault() on the event, which keeps an open modal dialog open, and nothing else (no stopPropagation).
  *     With no such layer it does nothing, and the dialog takes the next Escape as usual. A key with isComposing is
  *     ignored.
@@ -31,6 +32,8 @@
  *     The document's listeners go when its stack is empty, by cleanup or by dismissal. Called twice, or after a dismissal, it does nothing.
  * It holds no timer, no observer and no frame.
  */
+
+import { behindModal } from './modal.js';
 
 /** @typedef {'escape' | 'outside' | 'focus'} Reason */
 /**
@@ -74,7 +77,7 @@ function listen(doc) {
   const view = doc.defaultView ?? window;
   view.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape' || event.isComposing) return;
-    const top = [...live()].reverse().find((e) => e.escape);
+    const top = [...live()].reverse().find((e) => e.escape && !behindModal(e.layer));
     if (!top) return;
     event.preventDefault();
     dismiss(top, 'escape', event);
