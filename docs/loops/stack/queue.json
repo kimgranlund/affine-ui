@@ -1,5 +1,5 @@
 {
-  "next": 216,
+  "next": 217,
   "green": 95,
   "layers": [
     {
@@ -6470,6 +6470,26 @@
       "checked": "static, button,block-composer",
       "commit": "3a80afc0",
       "green": "green-95"
+    },
+    {
+      "id": "L-216",
+      "slug": "the-review-of-l-215-the-pinned-icon-unde",
+      "title": "The review of L-215: the pinned icon under WebKit's zoom, a label the page writes in place, the fit's whole pixels",
+      "files": [
+        "kit/components/button",
+        "kit/test/button.test.js",
+        "kit/blocks/composer",
+        "kit/test/block-composer.test.js",
+        "docs/loops/stack/L-215-the-review-of-l-213-and-l-214-the-pinned/result.md"
+      ],
+      "after": [],
+      "state": "active",
+      "asked": "2026-12-08T17:35:38Z",
+      "base": "b4aa7df6",
+      "started": "2026-12-08T17:35:38Z",
+      "before": [
+        "docs/STATE.md"
+      ]
     }
   ],
   "greenCounts": {
