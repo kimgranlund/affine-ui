@@ -1,5 +1,5 @@
 {
-  "next": 248,
+  "next": 249,
   "green": 97,
   "layers": [
     {
@@ -6294,8 +6294,11 @@
         "kit/test/index.html"
       ],
       "after": [],
-      "state": "queued",
-      "asked": "2026-12-08T01:19:47Z"
+      "state": "active",
+      "asked": "2026-12-08T01:19:47Z",
+      "base": "61c7b558",
+      "started": "2026-12-08T19:25:21Z",
+      "before": []
     },
     {
       "id": "L-209",
@@ -6662,8 +6665,11 @@
       "after": [
         "L-222"
       ],
-      "state": "queued",
-      "asked": "2026-12-08T18:44:52Z"
+      "state": "active",
+      "asked": "2026-12-08T18:44:52Z",
+      "base": "61c7b558",
+      "started": "2026-12-08T19:25:21Z",
+      "before": []
     },
     {
       "id": "L-224",
@@ -6690,8 +6696,11 @@
       "after": [
         "L-222"
       ],
-      "state": "queued",
-      "asked": "2026-12-08T18:44:52Z"
+      "state": "active",
+      "asked": "2026-12-08T18:44:52Z",
+      "base": "61c7b558",
+      "started": "2026-12-08T19:25:21Z",
+      "before": []
     },
     {
       "id": "L-226",
@@ -6704,8 +6713,11 @@
       "after": [
         "L-222"
       ],
-      "state": "queued",
-      "asked": "2026-12-08T18:44:52Z"
+      "state": "active",
+      "asked": "2026-12-08T18:44:52Z",
+      "base": "61c7b558",
+      "started": "2026-12-08T19:25:21Z",
+      "before": []
     },
     {
       "id": "L-227",
@@ -7049,6 +7061,20 @@
       ],
       "state": "queued",
       "asked": "2026-12-08T18:57:38Z"
+    },
+    {
+      "id": "L-248",
+      "slug": "fit-write-follows-every-read-under-neutr",
+      "title": "fit: write follows every read under neutral (found by L-223)",
+      "files": [
+        "kit/core/fit.js",
+        "kit/test/fit.test.js"
+      ],
+      "after": [
+        "L-222"
+      ],
+      "state": "queued",
+      "asked": "2026-12-08T19:40:09Z"
     }
   ],
   "greenCounts": {
