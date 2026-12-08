@@ -1,6 +1,6 @@
 {
   "next": 227,
-  "green": 96,
+  "green": 97,
   "layers": [
     {
       "id": "L-001",
@@ -6571,7 +6571,8 @@
       ],
       "finished": "2026-12-08T18:44:44Z",
       "checked": "static, templates,jsx,element,agent-demo,settled,select,agent",
-      "commit": "4fd7e51a"
+      "commit": "4fd7e51a",
+      "green": "green-97"
     },
     {
       "id": "L-220",
@@ -6598,7 +6599,8 @@
       ],
       "finished": "2026-12-08T18:44:44Z",
       "checked": "static, templates,jsx,element,agent-demo,settled,select,agent",
-      "commit": "ec014329"
+      "commit": "ec014329",
+      "green": "green-97"
     },
     {
       "id": "L-221",
@@ -6624,7 +6626,8 @@
       ],
       "finished": "2026-12-08T18:44:44Z",
       "checked": "static, templates,jsx,element,agent-demo,settled,select,agent",
-      "commit": "830725d5"
+      "commit": "830725d5",
+      "green": "green-97"
     },
     {
       "id": "L-222",
@@ -6639,8 +6642,11 @@
         "kit/CLAUDE.md"
       ],
       "after": [],
-      "state": "queued",
-      "asked": "2026-12-08T18:44:52Z"
+      "state": "active",
+      "asked": "2026-12-08T18:44:52Z",
+      "base": "3d27e237",
+      "started": "2026-12-08T18:44:58Z",
+      "before": []
     },
     {
       "id": "L-223",
@@ -6700,9 +6706,9 @@
     }
   ],
   "greenCounts": {
-    "total": 8600,
-    "chromium": 2701,
-    "firefox": 2700,
-    "webkit": 2699
+    "total": 8650,
+    "chromium": 2718,
+    "firefox": 2717,
+    "webkit": 2715
   }
 }
