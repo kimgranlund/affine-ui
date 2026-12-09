@@ -69,8 +69,9 @@ export class UILocale extends UIElement {
     });
     provideLocale(this, provided, this.#stop.signal);
     // The part may arrive after the element (a parser reaches it later), be replaced, or have its text edited by a script or an agent.
-    this.#observer = new MutationObserver(() => this.#read());
-    this.#observer.observe(this, { childList: true, attributes: true, attributeFilter: ['type', 'data-part'] });
+    // A child script that gains or loses data-part="phrases" (or its type) is a change of the table: its attributes are watched, and only a direct child's counts.
+    this.#observer = new MutationObserver((records) => { if (records.some((r) => r.target === this || r.target.parentNode === this)) this.#read(); });
+    this.#observer.observe(this, { childList: true, subtree: true, attributes: true, attributeFilter: ['type', 'data-part'] });
     this.#read();
   }
 

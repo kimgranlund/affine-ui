@@ -143,7 +143,7 @@ export class UIDatePicker extends UITextElement {
     weekStart: { type: Number, default: 1, attribute: 'week-start' },
     mode: { type: String, values: ['date', 'datetime', 'time'], default: 'date' },
   };
-  /** The popup's name (locale.js). */
+  /** The popup's name and the validation messages (locale.js). */
   static phrases = {
     chooseDate: 'Choose date', amOrPm: '{am} or {pm}',
     timeBad: 'Please enter a time as {form}.', dateTimeBad: 'Please enter a date and time as {form}.', dateBad: 'Please enter a date as {form}.',
@@ -306,6 +306,9 @@ export class UIDatePicker extends UITextElement {
     this.proposeText(iso, { reason: 'item-press', event, touch: true, announce: 'commit', input: { inputType: 'insertReplacementText', data: iso } });
   }
 
+  /** What the kit last wrote as the popup's name (a field, so a reconnect remembers it). @type {string | null} */
+  #popupName = null;
+
   connected() {
     const self = /** @type {any} */ (this);
     const part = this.textPart, cal = this.calendar;
@@ -314,10 +317,9 @@ export class UIDatePicker extends UITextElement {
     if (!cal.hasAttribute('role')) cal.setAttribute('role', 'dialog');
     // The popup's name: the page's phrase, written over the kit's own last write only; an author's name is kept.
     if (!cal.hasAttribute('aria-labelledby')) {
-      let wrote = /** @type {string | null} */ (null);
       this.effect(() => {
         const text = this.phrase('chooseDate'), now = cal.getAttribute('aria-label');
-        if (now === null || now === wrote) { cal.setAttribute('aria-label', text); wrote = text; }
+        if (now === null || now === this.#popupName) { cal.setAttribute('aria-label', text); this.#popupName = text; }
       });
     }
 

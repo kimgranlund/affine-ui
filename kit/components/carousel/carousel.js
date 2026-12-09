@@ -80,6 +80,12 @@ export class UICarousel extends UIElement {
   #moving = null;
   /** Where the slides part was last left by us, or settled by a person's scroll: a settle there is nobody's scroll. */
   #rest = 0;
+  /** What the kit last wrote as each created part's aria-label; fields, so a reconnect remembers them. @type {Map<HTMLElement, string>} */
+  #partNames = new Map();
+  /** What the kit wrote as each slide's aria-label: any other text there is the author's. @type {WeakMap<HTMLElement, string>} */
+  #named = new WeakMap();
+  /** What the kit wrote as each slide's aria-roledescription: any other text there is the author's. @type {WeakMap<HTMLElement, string>} */
+  #told = new WeakMap();
 
   /** @returns {HTMLElement | null} */
   get slidesPart() { return this.querySelector(':scope > [data-part="slides"]'); }
@@ -202,13 +208,11 @@ export class UICarousel extends UIElement {
     }
 
     // A created part is named by a phrase, and named again when the locale changes; a name the page wrote over it is theirs.
-    /** @type {Map<HTMLElement, string>} */
-    const wrote = new Map();
     this.effect(() => {
       for (const [p, key] of /** @type {[HTMLElement, string][]} */ ([[parts.prev, 'previousSlide'], [parts.picker, 'slidePicker'], [parts.next, 'nextSlide']])) {
         if (!p.hasAttribute('data-created')) continue;
         const text = this.phrase(key), now = p.getAttribute('aria-label');
-        if (now === null || now === wrote.get(p)) { attr(p, 'aria-label', text); wrote.set(p, text); }
+        if (now === null || now === this.#partNames.get(p)) { attr(p, 'aria-label', text); this.#partNames.set(p, text); }
       }
     });
 
@@ -237,8 +241,7 @@ export class UICarousel extends UIElement {
       if (!part.hasAttribute('tabindex')) part.setAttribute('tabindex', '-1');
     });
 
-    /** What the kit wrote as each slide's aria-label: any other text there is the author's. @type {WeakMap<HTMLElement, string>} */
-    const named = new WeakMap();
+    const named = this.#named, told = this.#told;
     /** The label the author gave a slide: its aria-label, unless it is exactly what the kit wrote. @param {HTMLElement} slide */
     const authored = (slide) => (named.has(slide) && named.get(slide) === slide.getAttribute('aria-label') ? null : slide.getAttribute('aria-label'));
     const picks = () => /** @type {HTMLElement[]} */ ([...parts.picker.querySelectorAll(':scope > [role="tab"]')]);
@@ -267,8 +270,6 @@ export class UICarousel extends UIElement {
 
     // Slides: ids, roles, names, and inert for every one that is not selected (only where the kit set it).
     const mine = new WeakSet();
-    /** What the kit wrote as each slide's aria-roledescription: any other text there is the author's. @type {WeakMap<HTMLElement, string>} */
-    const told = new WeakMap();
     this.effect(() => {
       const on = this.#drawn(), s = selected.value;
       for (const slide of this.#all()) {

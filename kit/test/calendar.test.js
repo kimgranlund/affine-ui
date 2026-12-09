@@ -433,3 +433,11 @@ await test('ui-calendar: an own week-start attribute added or removed while the 
   eq(first(), 'Sunday', 'removed: the locale again');
   stop.abort();
 });
+
+await test('ui-calendar: an author\'s own prev and next with no aria-label get none from the kit (their content names them); a created part is named', async () => {
+  const own = await mount(`<div lang="en"><ui-calendar aria-label="Départ" value="2026-11-18"><span data-part="prev" role="button">Back</span><span data-part="next" role="button">Forward</span></ui-calendar></div>`);
+  const c = own.querySelector('ui-calendar');
+  eq([c.querySelector('[data-part="prev"]').getAttribute('aria-label'), c.querySelector('[data-part="next"]').getAttribute('aria-label')], [null, null], 'author parts: no name written');
+  const made = await mount(`<div lang="en">${cal()}</div>`);
+  eq([made.querySelector('[data-part="prev"]').getAttribute('aria-label'), made.querySelector('[data-part="next"]').getAttribute('aria-label')], ['Previous month', 'Next month'], 'created parts: named');
+});

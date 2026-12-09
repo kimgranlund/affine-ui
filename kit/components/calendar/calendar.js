@@ -295,6 +295,7 @@ export class UICalendar extends UIElement {
     // The controls' names: the page's phrases, written over the kit's own last write only; an author's name is kept.
     for (const [name, el, key] of /** @type {const} */ ([['prev', prev, 'previousMonth'], ['next', next, 'nextMonth']])) {
       this.effect(() => {
+        if (!el.hasAttribute('data-created')) return; // an author's own part is named by its content
         const text = this.phrase(key);
         const now = el.getAttribute('aria-label');
         if (now === null || now === this.#named[name]) { el.setAttribute('aria-label', text); this.#named[name] = text; }

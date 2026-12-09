@@ -55,6 +55,7 @@ export default defineComponent({
     { id: "locale-not-between", text: "A ui-locale does not sit between a kit element and its direct children or parts (ui-radio-group > ui-locale > ui-radio): the element reads its children by where they are." },
   ],
   counterExamples: [
+    { title: "A plural phrase whose category is not text", markup: "<ui-locale><script type=\"application/json\" data-part=\"phrases\">{\"fr\":{\"items\":{\"one\":\"un\",\"other\":2}}}</script><ui-calendar aria-label=\"Départ\"></ui-calendar></ui-locale>", breaks: "locale-phrases-json", fix: "<ui-locale><script type=\"application/json\" data-part=\"phrases\">{\"fr\":{\"items\":{\"one\":\"un\",\"other\":\"deux\"}}}</script><ui-calendar aria-label=\"Départ\"></ui-calendar></ui-locale>" },
     { title: "A table with a trailing comma", markup: "<ui-locale><script type=\"application/json\" data-part=\"phrases\">{\"fr\":{\"nextMonth\":\"Suivant\",}}</script><ui-calendar aria-label=\"Départ\"></ui-calendar></ui-locale>", breaks: "locale-phrases-json", fix: "<ui-locale><script type=\"application/json\" data-part=\"phrases\">{\"fr\":{\"nextMonth\":\"Suivant\"}}</script><ui-calendar aria-label=\"Départ\"></ui-calendar></ui-locale>" },
     { title: "A locale between a radio group and its radios", markup: "<ui-radio-group aria-label=\"Role\"><ui-locale><ui-radio value=\"a\">A</ui-radio></ui-locale></ui-radio-group>", breaks: "locale-not-between", fix: "<ui-locale><ui-radio-group aria-label=\"Role\"><ui-radio value=\"a\">A</ui-radio></ui-radio-group></ui-locale>" },
   ],

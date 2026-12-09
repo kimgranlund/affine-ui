@@ -7190,8 +7190,21 @@
       "after": [
         "L-245"
       ],
-      "state": "queued",
-      "asked": "2026-12-08T18:57:38Z"
+      "state": "active",
+      "asked": "2026-12-08T18:57:38Z",
+      "base": "4a6ff507",
+      "started": "2026-12-09T01:57:26Z",
+      "before": [
+        "kit/components/calendar/calendar.js",
+        "kit/components/carousel/carousel.js",
+        "kit/components/date-picker/date-picker.js",
+        "kit/components/locale/locale.js",
+        "kit/components/locale/locale.manifest.ts",
+        "kit/components/upload/upload.js",
+        "kit/test/calendar.test.js",
+        "kit/test/carousel.test.js",
+        "kit/test/locale.test.js"
+      ]
     },
     {
       "id": "L-247",
@@ -7533,11 +7546,14 @@
       "after": [
         "L-258"
       ],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-09T01:21:14Z",
       "base": "a0fc0eeb",
       "started": "2026-12-09T01:39:40Z",
-      "before": []
+      "before": [],
+      "finished": "2026-12-09T02:00:38Z",
+      "checked": "static, calendar,date-picker,carousel,upload,locale,locale-core,validation-messages",
+      "commit": "b387e01a"
     },
     {
       "id": "L-260",

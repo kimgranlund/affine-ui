@@ -6,6 +6,8 @@ import '../components/date-picker/date-picker.define.js';
 import '../components/number/number.define.js';
 import '../components/input/input.define.js';
 import '../components/textarea/textarea.define.js';
+import '../components/carousel/carousel.define.js';
+import '../components/upload/upload.define.js';
 import { UIElement, define } from '../core/element.js';
 import { settled, signal } from '../core/signals.js';
 import { provideLocale } from '../core/locale.js';
@@ -16,6 +18,11 @@ class LocaleSays extends UIElement {
   connected() { this.effect(() => { this.textContent = this.phrase('items', { count: Number(this.getAttribute('count')) }); }); }
 }
 define('locale-says', LocaleSays);
+class LocaleCounts extends UIElement {
+  runs = 0;
+  connected() { this.effect(() => { void this.locale.value; this.runs++; }); }
+}
+define('locale-counts', LocaleCounts);
 
 const table = (json) => `<script type="application/json" data-part="phrases">${typeof json === 'string' ? json : JSON.stringify(json)}</script>`;
 const FR = { fr: { previousMonth: 'Mois précédent', nextMonth: 'Mois suivant' } };
@@ -366,4 +373,49 @@ await test('ui-locale numbers: right to left works, a language whose Intl wraps 
   }
   const plain = await mount(`<ui-locale numbers="locale"><div lang="de"><ui-input aria-label="I" value="2.5"></ui-input><ui-textarea aria-label="T" value="2.5"></ui-textarea></div></ui-locale>`);
   eq([...plain.querySelectorAll('[data-part="text"]')].map((p) => p.textContent), ['2.5', '2.5'], 'input and textarea show their value');
+});
+
+// Reconnect (L-259): the kit's memory of its own last write lives on the element, so an element removed and appended again, under a provider or out of one,
+// still follows the table. Each case is born outside (English), moved in (French), its table edited, then moved out (English).
+const RE = { fr: { chooseDate: 'Choisir une date', previousSlide: 'Précédente', slideRole: 'diapo', slideLabel: 'Diapo {n}', clearFiles: 'Effacer' } };
+const RE2 = { fr: Object.fromEntries(Object.entries(RE.fr).map(([k, v]) => [k, v + ' 2'])) };
+const REOPEN = {
+  'ui-date-picker': { html: '<ui-date-picker aria-label="d"></ui-date-picker>', read: (e) => [e.querySelector('[data-part="calendar"]').getAttribute('aria-label')], en: ['Choose date'], fr: (t) => [t.chooseDate] },
+  'ui-carousel': { html: '<ui-carousel aria-label="c"><div data-part="slides"><figure value="a">A</figure></div></ui-carousel>', read: (e) => [e.querySelector(':scope > [data-part="prev"]').getAttribute('aria-label'), e.querySelector('figure').getAttribute('aria-label'), e.querySelector('figure').getAttribute('aria-roledescription')], en: ['Previous slide', 'Slide 1', 'slide'], fr: (t) => [t.previousSlide, t.slideLabel.replace('{n}', '1'), t.slideRole] },
+  'ui-upload': { html: '<ui-upload aria-label="u"></ui-upload>', read: (e) => [e.querySelector('[data-part="clear"]').textContent], en: ['Clear'], fr: (t) => [t.clearFiles] },
+};
+for (const [tag, { html, read, en, fr }] of Object.entries(REOPEN)) {
+  await test(`${tag}: removed and appended again it follows the table: born outside, moved in, the table edited, moved out`, async () => {
+    const root = await mount(`<div lang="fr"><div id="out">${html}</div><ui-locale>${table(RE)}<div id="in"></div></ui-locale></div>`);
+    const el = root.querySelector(tag), into = root.querySelector('#in'), out = root.querySelector('#out');
+    const move = async (to) => { el.remove(); await settled(); await wait(20); to.append(el); await soon(); };
+    eq(read(el), en, 'outside: English');
+    await move(into);
+    eq(read(el), fr(RE.fr), 'moved in: French');
+    root.querySelector('ui-locale > script').textContent = JSON.stringify(RE2);
+    await soon();
+    eq(read(el), fr(RE2.fr), 'the table edited after the move');
+    await move(out);
+    eq(read(el), en, 'moved out: English again');
+  });
+}
+
+await test('ui-locale: a child script that gains or loses data-part="phrases" is followed, and a read of the same text changes nothing', async () => {
+  const root = await mount(`<ui-locale><script type="application/json">${JSON.stringify(FR)}</script>${cal('fr')}</ui-locale>`);
+  const script = root.querySelector('script');
+  eq(names(root), ['Previous month', 'Next month'], 'a script with no data-part is no table');
+  script.setAttribute('data-part', 'phrases'); await soon();
+  eq(names(root), ['Mois précédent', 'Mois suivant'], 'it becomes the table');
+  script.setAttribute('data-part', 'other'); await soon();
+  eq(names(root), ['Previous month', 'Next month'], 'and stops being it');
+  // The same text read again is no new table: a reader of the locale does not run again.
+  script.setAttribute('data-part', 'phrases'); await soon();
+  const probe = root.appendChild(document.createElement('locale-counts'));
+  await soon();
+  const before = probe.runs;
+  script.textContent = script.textContent; await soon();
+  script.setAttribute('type', 'application/json'); await soon();
+  eq(probe.runs, before, 'the same text: no round');
+  script.textContent = JSON.stringify({ fr: { previousMonth: 'Avant' } }); await soon();
+  eq(probe.runs > before, true, 'other text: a round');
 });

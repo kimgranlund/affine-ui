@@ -122,6 +122,9 @@ export class UIUpload extends UIFormElement {
     input.files = transfer.files;
   }
 
+  /** What the kit last wrote in the clear part (a field, so a reconnect remembers it). @type {string | null} */
+  #clearWord = null;
+
   connected() {
     const self = /** @type {any} */ (this);
     const button = /** @type {HTMLElement} */ (this.ensurePart('button'));
@@ -136,11 +139,10 @@ export class UIUpload extends UIFormElement {
       this.use(() => press(el, { disabled: () => this.isDisabled }));
     }
     // The created clear part's word is a phrase, rewritten only while it is still the kit's last write (a page's own text stays).
-    let wrote = null;
     this.effect(() => {
       if (!clear.hasAttribute('data-created')) return;
       const word = this.phrase('clearFiles');
-      if (clear.textContent === '' || clear.textContent === wrote) { clear.textContent = word; wrote = word; }
+      if (clear.textContent === '' || clear.textContent === this.#clearWord) { clear.textContent = word; this.#clearWord = word; }
     });
 
     // The created button's words follow `multiple`; an author's are theirs.

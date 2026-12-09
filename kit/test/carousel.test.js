@@ -603,3 +603,12 @@ await test('ui-carousel: under a table for its lang every name is translated, it
   await settle(el); await settle(el);
   eq(names(el).next + names(el).slides[2][1], 'Next slideSlide 3', 'back to English');
 });
+
+await test('ui-carousel: items() names a slide that has no aria-label by the phrase, in the page\'s language, when the kit has not written one yet', async () => {
+  const wrap = await mount(`<carousel-locale lang="fr"><div style="width:30em"><ui-carousel aria-label="Photos" value="a"><div data-part="slides"><figure value="a" aria-labelledby="t">A</figure><figure value="b" aria-labelledby="t">B</figure></div></ui-carousel><span id="t">T</span></div></carousel-locale>`);
+  const prov = wrap.matches('carousel-locale') ? wrap : wrap.querySelector('carousel-locale'), el = prov.querySelector('ui-carousel');
+  prov.source.value = { phrases: FR };
+  await settle(el); await settle(el);
+  eq([...el.querySelectorAll('figure')].map((f) => f.hasAttribute('aria-label')), [false, false], 'the kit writes no label on a slide with aria-labelledby');
+  eq(el.items().map((i) => i.label), ['Diapositive 1', 'Diapositive 2'], 'the phrase is the fallback');
+});
