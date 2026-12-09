@@ -44,7 +44,7 @@ The script is the function `jig()` in `kit/blocks/jig/jig.js`, which `connected(
 | `DERIVED` | The read-outs. |
 | `lines(v)` | Every token as a line `{ a, b }` in F. Checks and the solver use these, not samples. |
 | `CONTRACT`, `PROPOSED` | The rules. `CONTRACT` is what the system states about itself; `PROPOSED` is what the jig adds. |
-| `host.innerHTML = …` | The canvas, built from `ui-*` components. |
+| `Canvas` in `jig.view.js` | The canvas, built from `ui-*` components by `h()`; the jig writes no `innerHTML`. |
 
 **Add a dial for a new constant:** add it to `CONSTANTS` with the `prop` it has in `tokens/`, add its effect to `lines(v)` if a token's line depends on it, and add a row to `DERIVED` if it has a read-out.
 
