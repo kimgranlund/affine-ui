@@ -814,3 +814,50 @@ await test('ui-date-picker datetime under the locale dates: reading a long paste
   eq([el.validity.badInput, el.value.length], [true, 8000], 'a long paste is kept and invalid');
   await typeIn(el, '12/8/2026, 9:30 PM'); eq(el.value, '2026-12-08T21:30', 'a normal text still reads');
 });
+
+// L-267: what a chosen day keeps in datetime under the locale's dates. The time comes only from text after a joining text whose left part has the shape of a date.
+const chooseDay = async (el) => { el.focus(); await drive([{ press: 'ArrowDown' }, { press: 'Enter' }]); await settled(); };
+const timeOfValue = (el) => /T(\d\d:\d\d)$/.exec(el.value)?.[1];
+
+await test('ui-date-picker datetime under the locale dates: choosing a day writes a time nobody typed from no text: a time typed alone, or a date whose separator is the time\'s, gives 00:00 (L-267)', async () => {
+  const cases = [
+    // A: a time typed alone, no date in the text.
+    ['de', '21:30'], ['fr', '18:45'], ['en-GB', '23:59'], ['de', '10:05'], ['en', '11:30 PM'], ['en', '12:45 PM'], ['ko', '오후 11:30'],
+    // B: an unread date whose separator is the time separator.
+    ['fi', '8.12.26'], ['fi', '12.26'], ['da', '24.12.20'],
+  ];
+  const root = await withLocale({ dates: 'locale' }, cases.map(([lang]) => dt(lang, null)).join(''));
+  for (const [i, el] of [...root.querySelectorAll('ui-date-picker')].entries()) {
+    const [lang, text] = cases[i];
+    await typeIn(el, text);
+    await chooseDay(el);
+    eq([lang, text, timeOfValue(el)], [lang, text, '00:00'], 'no time was typed, so midnight');
+  }
+});
+
+await test('ui-date-picker datetime under the locale dates: choosing a day keeps the time after a date-shaped part and a joining text, the cap and the bidi marks held (L-267)', async () => {
+  const cases = [['en', '2/30/2026, 9:30 PM', '21:30'], ['de', '30.2.2026, 21:30', '21:30'], ['en', '2/30/2026 9:30 PM', '21:30'], ['en', '2/30/2026\u200E, 9:30 PM', '21:30'], ['en', '2/30/2026,' + ' '.repeat(60) + '9:30 PM', '00:00'], ['de', '30.2.2026', '00:00']];
+  const root = await withLocale({ dates: 'locale' }, cases.map(([lang]) => dt(lang, null)).join(''));
+  for (const [i, el] of [...root.querySelectorAll('ui-date-picker')].entries()) {
+    const [lang, text, want] = cases[i];
+    el.value = text; await settled();
+    await chooseDay(el);
+    eq([lang, text.length, timeOfValue(el)], [lang, text.length, want], 'the time of the text, else midnight (a text over 64 characters is read as nothing)');
+  }
+  const none = (await mount(dt('en', null))).querySelector('ui-date-picker');
+  await typeIn(none, '2/30/2026, 9:30 PM');
+  await chooseDay(none);
+  eq(timeOfValue(none), '00:00', 'with no opt-in the time is not read from locale text');
+});
+
+await test('ui-date-picker: a long run of white space reads fast in every mode (L-267; the reader was cubic in white space)', async () => {
+  const root = await withLocale({ dates: 'locale' }, `<div lang="en"><ui-date-picker aria-label="T" mode="time"></ui-date-picker></div><div lang="fi"><ui-date-picker aria-label="T" mode="time"></ui-date-picker></div>`);
+  for (const el of root.querySelectorAll('ui-date-picker')) {
+    for (const text of [' '.repeat(3200), `x${' '.repeat(3200)}`, `${' '.repeat(3200)}9:30`, `9:30${' '.repeat(3200)}x`]) {
+      const t0 = performance.now();
+      const read = el.valueFor(text);
+      const ms = performance.now() - t0;
+      eq([ms < 300, typeof read], [true, 'string'], `a read of ${JSON.stringify(text.slice(0, 6))}… took ${ms.toFixed(0)}ms`);
+    }
+  }
+});

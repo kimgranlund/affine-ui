@@ -124,6 +124,8 @@ export class UIUpload extends UIFormElement {
 
   /** What the kit last wrote in the clear part (a field, so a reconnect remembers it). @type {string | null} */
   #clearWord = null;
+  /** What the kit last wrote in the created button (a field, so a reconnect remembers it). @type {string | null} */
+  #buttonWord = null;
 
   connected() {
     const self = /** @type {any} */ (this);
@@ -145,11 +147,11 @@ export class UIUpload extends UIFormElement {
       if (clear.textContent === '' || clear.textContent === this.#clearWord) { clear.textContent = word; this.#clearWord = word; }
     });
 
-    // The created button's words follow `multiple`; an author's are theirs.
+    // The created button's words follow `multiple` and the locale, rewritten only while they are still the kit's last write (a page's own text stays); an author's part is theirs.
     this.effect(() => {
       if (!button.hasAttribute('data-created')) return;
       const words = this.phrase(self.multiple ? 'chooseFiles' : 'chooseFile');
-      if (button.textContent !== words) button.textContent = words;
+      if (button.textContent === '' || button.textContent === this.#buttonWord) { if (button.textContent !== words) button.textContent = words; this.#buttonWord = words; }
     });
     this.effect(() => {
       const off = this.isDisabled;

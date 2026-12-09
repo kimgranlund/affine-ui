@@ -12,7 +12,7 @@
  * and shows nothing chosen in the calendar. The calendar always shows the text: this element writes the calendar's value, min, max and week-start
  * as attributes, never as properties (the calendar may be defined later), and never reads the calendar back.
  * With mode="time" the clock follows the nearest lang (D87): a locale on the 12-hour clock (en, ko, hi) shows and takes h:mm and its day period
- * (9:30 PM; 오후 9:30), and takes ISO hh:mm too; any other shows and takes hh:mm. The value is ISO hh:mm on the 24-hour clock in every locale,
+ * (9:30 PM; 오후 9:30), and takes ISO hh:mm too; any other shows hh:mm and takes hh:mm, or h:mm for an hour under 10, with a colon or the language's own separator (fi 21.30), white space around it ignored, typed or written. The value is ISO hh:mm on the 24-hour clock in every locale,
  * through UITextElement's seam (textFor, valueFor): the property, the form value, the beforechange detail and the agent read 21:30, a page's or an
  * agent's 21:30 (or 9:30 PM) shows as 9:30 PM, and text that reads as no time is the value as it is (badInput). min and max are ISO hh:mm.
  * Datetime keeps its 24-hour text, yyyy-mm-ddThh:mm, without the opt-in.
@@ -100,9 +100,12 @@ const timeRes = new Map();
  */
 const readTime = (text, clock) => {
   let re = timeRes.get(clock.sep);
-  if (!re) timeRes.set(clock.sep, re = new RegExp(`^\\s*(\\D*?)\\s*(\\d{1,2})(?::|${esc(clock.sep)})(\\d{2})\\s*(\\D*?)\\s*$`, 'du'));
-  const m = re.exec(text);
+  if (!re) timeRes.set(clock.sep, re = new RegExp(`^(\\D*?)\\s*(\\d{1,2})(?::|${esc(clock.sep)})(\\d{2})\\s*(\\D*?)$`, 'du'));
+  // Trimmed first: the pattern's own white space then has no long run to try every way (it was cubic in spaces).
+  const lead = text.length - text.trimStart().length, trimmed = text.trim();
+  const m = re.exec(trimmed);
   if (!m || !m.indices) return null;
+  for (const span of /** @type {number[][]} */ (/** @type {unknown} */ (m.indices))) if (span) { span[0] += lead; span[1] += lead; }
   const [, before, hh, mm, after] = m, ix = /** @type {number[][]} */ (/** @type {unknown} */ (m.indices));
   const h = +hh, min = +mm;
   if (min > 59) return null;
@@ -246,10 +249,18 @@ const readDateTime = (text, form, lang, clock) => {
   }
   return null;
 };
-/** The time a text holds whose date part may not read (2/30/2026, 9:30 PM): ISO hh:mm of the first place where what follows reads as a time, else null. @param {string} text @param {string} lang @param {Clock} clock */
-const timeInText = (text, lang, clock) => {
+/**
+ * The time a text holds whose date part may not read (2/30/2026, 9:30 PM): ISO hh:mm of what follows a joining text (Intl's, a T, white space or a comma) after a left part
+ * that has the shape of a date in the form (its three numeric fields in the language's order, or ISO), and reads as a time; else null. A text with no such left part holds no time:
+ * a time typed alone (21:30), or a date whose separator is the time's (fi 8.12.26), is no date and a time. @param {string} text @param {string} lang @param {Clock} clock @param {DateForm} form
+ */
+const timeInText = (text, lang, clock, form) => {
   if (text.length > MAX_DATETIME) return null;
-  for (const { right } of splits(text, lang)) { const read = readTime(right, clock); if (read) return iso(read.t); }
+  for (const { left, right, gap } of splits(text, lang)) {
+    if (!gap || !(form.re.test(left) || /^\d{4}-\d{2}-\d{2}$/.test(left))) continue;
+    const read = readTime(right, clock);
+    if (read) return iso(read.t);
+  }
   return null;
 };
 /** No date and time a person types is longer: a longer text is read as nothing, so a paste costs nothing to refuse. */
@@ -262,7 +273,7 @@ function* splits(text, lang) {
   if (!lead) { const joiner = joinerFor(lang).trim(); leads.set(lang, lead = new RegExp(`^[\\s,\u060C;]*(?:${joiner ? `${esc(joiner)}|` : ''}T(?=\\d))?\\s*`, 'u')); }
   for (let i = 1; i < text.length; i++) {
     const left = text.slice(0, i).replace(/[\s,\u060C;T]+$/u, ''), right = text.slice(i).replace(lead, '');
-    if (left && right) yield { left, right };
+    if (left && right) yield { left, right, gap: left.length < i || right.length < text.length - i };
   }
 }
 
@@ -489,7 +500,7 @@ export class UIDatePicker extends UITextElement {
     if (/** @type {any} */ (this).mode === 'datetime') {
       const value = /** @type {any} */ (this).value, had = /^\d{4}-\d{2}-\d{2}T(\d{2}:\d{2})$/.exec(value);
       // Else the time of text whose date part does not read (2/30/2026, 9:30 PM), under the locale's dates; else midnight.
-      const time = had && parseTime(had[1]) !== null ? had[1] : this.#dateForm ? timeInText(noBidi(value), langOf(this), this.#clock) : null;
+      const time = had && parseTime(had[1]) !== null ? had[1] : this.#dateForm ? timeInText(noBidi(value), langOf(this), this.#clock, this.#dateForm) : null;
       iso = `${iso}T${time ?? '00:00'}`;
     }
     this.proposeText(iso, { reason: 'item-press', event, touch: true, announce: 'commit', input: { inputType: 'insertReplacementText', data: this.textFor(iso) } });

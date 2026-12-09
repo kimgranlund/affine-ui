@@ -222,3 +222,20 @@ await test('ui-upload: locale, the words are Choose file(s) and Clear with no pr
   await settled();
   eq(part(one, 'clear').textContent, 'Page text', 'a word the page wrote over the kit\'s is kept');
 });
+
+await test('ui-upload: a page\'s text written into the created button survives a multiple toggle and a locale change; the kit\'s own words still follow both (L-267)', async () => {
+  const host = await mount('<div lang="fr"></div>');
+  const table = signal({ phrases: { fr: { chooseFile: 'Choisir un fichier', chooseFiles: 'Choisir des fichiers' } } });
+  provideLocale(host, table, new AbortController().signal);
+  host.innerHTML = upload() + upload();
+  await settled();
+  const [theirs, kits] = host.children;
+  part(theirs, 'button').textContent = 'Page words';
+  theirs.multiple = true; await settled();
+  eq(part(theirs, 'button').textContent, 'Page words', 'a multiple toggle leaves the page\'s text');
+  table.value = { phrases: { fr: { chooseFile: 'Parcourir', chooseFiles: 'Parcourir tout' } } };
+  await settled();
+  eq(part(theirs, 'button').textContent, 'Page words', 'a locale change leaves it');
+  kits.multiple = true; await settled();
+  eq(part(kits, 'button').textContent, 'Parcourir tout', 'the kit\'s own words follow multiple and the table');
+});
