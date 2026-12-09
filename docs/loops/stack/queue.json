@@ -1,5 +1,5 @@
 {
-  "next": 270,
+  "next": 271,
   "green": 116,
   "layers": [
     {
@@ -7799,6 +7799,23 @@
       "checked": "static, date-picker,upload,locale, WebKit owed",
       "commit": "f1c1136e",
       "green": "green-116"
+    },
+    {
+      "id": "L-270",
+      "slug": "q42-answered-d131-a-copy-of-an-upgraded-",
+      "title": "Q42 answered (D131): a copy of an upgraded ui-upload keeping its words is a stated limit in its manifest",
+      "files": [
+        "kit/components/upload/upload.manifest.ts"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-09T19:09:13Z",
+      "base": "b39b6ff6",
+      "started": "2026-12-09T19:09:13Z",
+      "before": [],
+      "finished": "2026-12-09T19:11:01Z",
+      "checked": "static",
+      "commit": "82de11c4"
     }
   ],
   "greenCounts": {

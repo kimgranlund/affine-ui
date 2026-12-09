@@ -119,6 +119,7 @@ export default defineComponent({
     "A drop: while a drag that carries files is over it the element cancels dragover (a copy) and is :state(over), through drags into its children; a drop keeps what `accept` and `multiple` take and proposes them. Disabled, it still cancels dragover and drop, so the browser does not open the file in the tab, and changes nothing.",
     "The form value is each file under `name`, as a FormData; with no files or no name nothing is submitted (a native file input submits an empty file). A form reset empties it; a restore puts back the files a FormData holds under `name`.",
     "The created button's and clear part's words are phrases (a page's table for the nearest lang, else English), rewritten while they are still the kit's own last write. Before the script the CSS stand-in still says \"Choose file\" (or \"Choose files\"), so a translated label changes the button's width when the element is defined.",
+    "A copy of an upgraded element (cloneNode, or its markup parsed again) keeps the words it was copied with and no longer follows multiple or the locale, since the memory that they are the kit's is not copied: make a new element instead (D131).",
     "Picked, not confirmed: without `multiple` the first file a pick or drop takes is kept, not the whole drop refused; a new pick replaces the list; the required messages are English; a click on the box outside the two parts does nothing.",
   ],
 });
