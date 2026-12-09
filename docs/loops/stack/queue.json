@@ -1,6 +1,6 @@
 {
-  "next": 264,
-  "green": 111,
+  "next": 266,
+  "green": 112,
   "layers": [
     {
       "id": "L-001",
@@ -7654,7 +7654,8 @@
       "before": [],
       "finished": "2026-12-09T04:26:46Z",
       "checked": "static, locale,locale-core,calendar,date-picker,validation-messages,text-field,beforechange",
-      "commit": "2dec2e22"
+      "commit": "2dec2e22",
+      "green": "green-112"
     },
     {
       "id": "L-263",
@@ -7674,12 +7675,40 @@
       "checked": "static",
       "commit": "60947ae4",
       "green": "green-111"
+    },
+    {
+      "id": "L-264",
+      "slug": "review-fixes-l-247-the-written-tags-line",
+      "title": "Review fixes, L-247: the written-tags lines read a block's view; the view line refuses innerHTML when no view is named and holds an example per region; jig/CLAUDE.md's sentence",
+      "files": [
+        "scripts/check.mjs",
+        "jig/CLAUDE.md"
+      ],
+      "after": [],
+      "state": "queued",
+      "asked": "2026-12-09T04:31:30Z"
+    },
+    {
+      "id": "L-265",
+      "slug": "review-fixes-l-239-a-chosen-day-keeps-a-",
+      "title": "Review fixes, L-239: a chosen day keeps a typed time the date part does not read; hours under 10 and Intl's own text read; noBidi held; reading not quadratic; the datetime sentences in the date picker and locale manifests",
+      "files": [
+        "kit/components/date-picker",
+        "kit/components/locale",
+        "kit/test/date-picker.test.js",
+        "kit/test/locale.test.js"
+      ],
+      "after": [
+        "L-262"
+      ],
+      "state": "queued",
+      "asked": "2026-12-09T04:31:31Z"
     }
   ],
   "greenCounts": {
-    "total": 9179,
-    "chromium": 2887,
-    "firefox": 2886,
-    "webkit": 2884
+    "total": 9191,
+    "chromium": 2891,
+    "firefox": 2890,
+    "webkit": 2888
   }
 }
