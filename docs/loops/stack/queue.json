@@ -7155,8 +7155,14 @@
       "after": [
         "L-244"
       ],
-      "state": "queued",
-      "asked": "2026-12-08T18:57:38Z"
+      "state": "done",
+      "asked": "2026-12-08T18:57:38Z",
+      "base": "325bb013",
+      "started": "2026-12-08T23:53:20Z",
+      "before": [],
+      "finished": "2026-12-09T00:24:30Z",
+      "checked": "static, block-jig,jsx,tree,treegrid,checkbox,switch",
+      "commit": "06041b55"
     },
     {
       "id": "L-246",
@@ -7458,8 +7464,11 @@
         "kit/test/cases.js"
       ],
       "after": [],
-      "state": "queued",
-      "asked": "2026-12-08T23:25:15Z"
+      "state": "active",
+      "asked": "2026-12-08T23:25:15Z",
+      "base": "325bb013",
+      "started": "2026-12-08T23:53:20Z",
+      "before": []
     }
   ],
   "greenCounts": {

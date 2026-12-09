@@ -15,6 +15,9 @@
  */
 import { UIElement } from '../../core/element.js';
 import { registerIcons } from '../../components/icon/icon.js';
+import { mount } from '../../core/jsx.js';
+import { signal } from '../../core/signals.js';
+import { Row, Group, Tune, ReadLine } from './jig.view.js';
 
 export class BlockJig extends UIElement {
   static props = {
@@ -636,29 +639,25 @@ function jig(block, homes, themes, again) {
     listen(r.label, "pointermove", function (e) { if (drag) set(clamp(drag.v + Math.round((e.clientX - drag.x) / 6) * step(e))); });
     listen(r.label, "pointerup", end); listen(r.label, "pointercancel", end);
   }
-  function row(parent, id, k, withRange) {
-    var el = document.createElement("div"); el.className = "k" + (withRange ? "" : " norange");
+  /* A view's description, built in a scope the block owns (it stops on disconnect) and placed in its parent, with no marker left beside it. */
+  function place(parent, description) {
+    var from = document.createDocumentFragment(), stop = mount(description, from);
+    block.use(function () { return stop; });
+    var el = from.firstElementChild; parent.appendChild(el); return el;
+  }
+  function row(parent, id, k, withRange, reasonName) {
     var name = k.name || k.label;
-    el.innerHTML = '<label for="' + id + '" title="Drag to scrub">' + k.label + "</label>" +
-      (withRange ? '<ui-slider id="' + id + '-range" min="' + k.min + '" max="' + k.max + '" step="' + k.step + '" aria-label="' + name + ' slider"></ui-slider>' : "") +
-      /* The number is the element itself: its id is what the label points at, and its text part is the spinbutton. */
-      '<ui-number class="num" id="' + id + '" min="' + k.min + '" max="' + k.max + '" step="' + k.step + '" unit="' + (k.unitLabel || "") + '" aria-label="' + name + '"></ui-number>' +
-      (k.hint ? '<div class="hint">' + k.hint + "</div>" : "") +
-      '<div class="was" hidden><span></span><ui-button aria-label="Reset ' + name + '">Reset</ui-button></div>';
-    parent.appendChild(el);
-    return { el: el, label: el.querySelector("label"), input: el.querySelector(".num"), range: el.querySelector("ui-slider"), was: el.querySelector(".was"), text: el.querySelector(".was span"), reset: el.querySelector(".was ui-button") };
+    var el = place(parent, Row({ id: id, label: k.label, name: name, min: k.min, max: k.max, step: k.step, unit: k.unitLabel || "", hint: k.hint || "", range: withRange, reason: reasonName || "" }));
+    return { el: el, label: el.querySelector("label"), input: el.querySelector(".num"), range: el.querySelector("ui-slider"), was: el.querySelector(".was"), text: el.querySelector(".was span"), reset: el.querySelector(".was ui-button"), reason: el.querySelector(".reason") };
   }
   /* input is a ui-number: its value property is the text it shows. While the user types in it, a value that already means v is left as typed. */
   function show(input, v) { var s = String(v); if (input.value !== s && !input.contains(document.activeElement)) input.value = s; else if (input.value !== s && parseFloat(input.value) !== v) input.value = s; }
 
   var rows = {}, reads = {}, lineEls = {}, orow, reason, groupEl = {};
   GROUPS.forEach(function (g) {
-    var el = document.createElement("div"); el.className = "kgroup";
-    el.innerHTML = '<div class="kg-title">' + g.title + '</div><p class="kg-note">' + g.note + "</p>";
     var into = $("constants");
-    if (g.tune) { into = $("tune"); if (!into) { into = document.createElement("details"); into.id = "tune"; into.className = "tune";
-      into.innerHTML = "<summary>Fine tuning<span>" + CONSTANTS.filter(function (k) { return GROUPS.some(function (x) { return x.tune && x.id === k.group; }); }).length + " dials that adjust the system without defining it</span></summary>"; $("constants").appendChild(into); } }
-    into.appendChild(el); groupEl[g.id] = el;
+    if (g.tune) { into = $("tune"); if (!into) into = place($("constants"), Tune({ count: CONSTANTS.filter(function (k) { return GROUPS.some(function (x) { return x.tune && x.id === k.group; }); }).length })); }
+    groupEl[g.id] = place(into, Group({ title: g.title, note: g.note }));
   });
   CONSTANTS.forEach(function (k) {
     var r = rows[k.path] = row(groupEl[k.group], "k" + k.path.replace(/\//g, "-"), k, true);
@@ -668,17 +667,13 @@ function jig(block, homes, themes, again) {
   });
   DERIVED.forEach(function (d) {
     if (!d.override) {
-      var line = document.createElement("div"); line.className = "read";
-      line.innerHTML = "<span>" + d.label + '<span class="f">' + d.formula + '</span><span class="f ln"></span></span><output></output>';
-      lineEls[d.target] = line.querySelector(".ln");
-      $("derived").appendChild(line); reads[d.target] = line.querySelector("output"); return;
+      var rd = { text: signal(""), was: signal("") }, line = place($("derived"), ReadLine({ label: d.label, formula: d.formula, text: rd.text, was: rd.was }));
+      lineEls[d.target] = line.querySelector(".ln"); reads[d.target] = rd; return;
     }
     /* The override row edits one derived value: no data-jig-constant, and it never exports under changes. */
     var k = { label: d.label, hint: d.formula + " · pin to override", min: d.min, max: d.max, step: 1 };
-    orow = row($("derived"), "o" + d.target.replace(/^--/, "-"), k, false);
-    reason = document.createElement("ui-input"); reason.className = "reason"; reason.hidden = true;
-    reason.setAttribute("placeholder", "Why this one differs"); reason.setAttribute("aria-label", "Reason for the " + d.label + " override");
-    orow.el.appendChild(reason);
+    orow = row($("derived"), "o" + d.target.replace(/^--/, "-"), k, false, "Reason for the " + d.label + " override");
+    reason = orow.reason;
     spin(orow, k, function () { return overrides[d.target] ? overrides[d.target].to : deriveWith(values)[d.target]; },
       function (v) { remember(); overrides[d.target] = { to: v, at: at(), reason: overrides[d.target] ? overrides[d.target].reason : "" }; update(); });
     listen(orow.reset, "click", function () { remember(); delete overrides[d.target]; update(); orow.input.focus(); });
@@ -833,7 +828,7 @@ function jig(block, homes, themes, again) {
     DERIVED.forEach(function (d) {
       var moved = snap.dv[d.target] !== snap.baseDv[d.target];
       var u = d.unit || " px"; if (lineEls[d.target] && LINE_OF[d.target]) lineEls[d.target].textContent = "= " + fmtLine(LL[LINE_OF[d.target]]) + (d.target === "--control-radius" || d.target === "--margin" || d.target === "--inset" ? " (before its floor or cap)" : "");
-      if (!d.override) { reads[d.target].innerHTML = snap.dv[d.target] + u + (moved ? "<i>was " + snap.baseDv[d.target] + u + "</i>" : ""); return; }
+      if (!d.override) { reads[d.target].text.value = snap.dv[d.target] + u; reads[d.target].was.value = moved ? snap.baseDv[d.target] + u : ""; return; }
       var o = pinned[d.target];
       show(orow.input, o ? o.to : snap.dv[d.target]); orow.was.hidden = !o; reason.hidden = !o;
       orow.text.textContent = o ? "formula " + o.from + ", pinned " + o.to : "";

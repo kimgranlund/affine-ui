@@ -723,3 +723,889 @@ await test('Copy as prompt names the group stylesheet under Affine and the theme
     eq([/no group stylesheet or token manifest/.test(text), text.includes('that group\'s token manifest')], [true, false], 'Editorial: the prompt says to edit no group stylesheet or token manifest');
   } finally { frame.remove(); }
 });
+
+const PANEL_SNAPSHOT = `
+<div id="constants">
+<div class="kgroup">
+<div class="kg-title">Slot</div>
+<p class="kg-note">Moves every size of every component.</p>
+<div class="k">
+<label for="k-slot-slope" title="Drag to scrub">Slope</label>
+<ui-slider id="k-slot-slope-range" min="1" max="3" step="0.05" aria-label="Slot, Slope slider" data-tabindex="kit" tabindex="0" style="--pn: 0.5;">
+<span data-part="track" data-created="" aria-hidden="true">
+</span>
+<span data-part="thumb" data-created="" aria-hidden="true">
+</span>
+</ui-slider>
+<ui-number class="num" id="k-slot-slope" min="1" max="3" step="0.05" unit="×F" aria-label="Slot, Slope" data-jig-constant="/slot/slope">
+<span data-part="unit" data-created="" aria-hidden="true">×F</span>
+<span data-part="text" data-created="" role="spinbutton" contenteditable="plaintext-only" data-tabindex="kit" tabindex="0" aria-label="Slot, Slope" aria-valuemin="1" aria-valuemax="3" inputmode="decimal" aria-valuenow="2">2</span>
+</ui-number>
+<div class="was" hidden="">
+<span>was 2, now 2</span>
+<ui-button aria-label="Reset Slot, Slope" data-tabindex="kit" tabindex="0">Reset</ui-button>
+</div>
+</div>
+<div class="k">
+<label for="k-slot-offset" title="Drag to scrub">Offset</label>
+<ui-slider id="k-slot-offset-range" min="-24" max="8" step="1" aria-label="Slot, Offset slider" data-tabindex="kit" tabindex="0" style="--pn: 0.5;">
+<span data-part="track" data-created="" aria-hidden="true">
+</span>
+<span data-part="thumb" data-created="" aria-hidden="true">
+</span>
+</ui-slider>
+<ui-number class="num" id="k-slot-offset" min="-24" max="8" step="1" unit="px" aria-label="Slot, Offset" data-jig-constant="/slot/offset">
+<span data-part="unit" data-created="" aria-hidden="true">px</span>
+<span data-part="text" data-created="" role="spinbutton" contenteditable="plaintext-only" data-tabindex="kit" tabindex="0" aria-label="Slot, Offset" aria-valuemin="-24" aria-valuemax="8" inputmode="decimal" aria-valuenow="-8">-8</span>
+</ui-number>
+<div class="was" hidden="">
+<span>was -8, now -8</span>
+<ui-button aria-label="Reset Slot, Offset" data-tabindex="kit" tabindex="0">Reset</ui-button>
+</div>
+</div>
+</div>
+<div class="kgroup">
+<div class="kg-title">Stroke</div>
+<p class="kg-note">A fixed length. It does not scale with the font size.</p>
+<div class="k">
+<label for="k-border-width" title="Drag to scrub">Width</label>
+<ui-slider id="k-border-width-range" min="0" max="4" step="0.5" aria-label="Stroke, Width slider" data-tabindex="kit" tabindex="0" style="--pn: 0.25;">
+<span data-part="track" data-created="" aria-hidden="true">
+</span>
+<span data-part="thumb" data-created="" aria-hidden="true">
+</span>
+</ui-slider>
+<ui-number class="num" id="k-border-width" min="0" max="4" step="0.5" unit="px" aria-label="Stroke, Width" data-jig-constant="/border-width">
+<span data-part="unit" data-created="" aria-hidden="true">px</span>
+<span data-part="text" data-created="" role="spinbutton" contenteditable="plaintext-only" data-tabindex="kit" tabindex="0" aria-label="Stroke, Width" aria-valuemin="0" aria-valuemax="4" inputmode="decimal" aria-valuenow="1">1</span>
+</ui-number>
+<div class="was" hidden="">
+<span>was 1, now 1</span>
+<ui-button aria-label="Reset Stroke, Width" data-tabindex="kit" tabindex="0">Reset</ui-button>
+</div>
+</div>
+</div>
+<div class="kgroup">
+<div class="kg-title">Margins &amp; gutters</div>
+<p class="kg-note">The space around and between parts. One amount scales both.</p>
+<div class="k">
+<label for="k-mg-amount" title="Drag to scrub">Amount</label>
+<ui-slider id="k-mg-amount-range" min="0" max="4" step="0.05" aria-label="Margins &amp; gutters, Amount slider" data-tabindex="kit" tabindex="0" style="--pn: 0.25;">
+<span data-part="track" data-created="" aria-hidden="true">
+</span>
+<span data-part="thumb" data-created="" aria-hidden="true">
+</span>
+</ui-slider>
+<ui-number class="num" id="k-mg-amount" min="0" max="4" step="0.05" unit="" aria-label="Margins &amp; gutters, Amount" data-jig-constant="/mg/amount">
+<span data-part="text" data-created="" role="spinbutton" contenteditable="plaintext-only" data-tabindex="kit" tabindex="0" aria-label="Margins &amp; gutters, Amount" aria-valuemin="0" aria-valuemax="4" inputmode="decimal" aria-valuenow="1">1</span>
+</ui-number>
+<div class="hint">× (S − F + offset)</div>
+<div class="was" hidden="">
+<span>was 1, now 1</span>
+<ui-button aria-label="Reset Margins &amp; gutters, Amount" data-tabindex="kit" tabindex="0">Reset</ui-button>
+</div>
+</div>
+<div class="k">
+<label for="k-mg-margin-offset" title="Drag to scrub">Offset</label>
+<ui-slider id="k-mg-margin-offset-range" min="-8" max="8" step="0.5" aria-label="Margins &amp; gutters, Offset slider" data-tabindex="kit" tabindex="0" style="--pn: 0.4375;">
+<span data-part="track" data-created="" aria-hidden="true">
+</span>
+<span data-part="thumb" data-created="" aria-hidden="true">
+</span>
+</ui-slider>
+<ui-number class="num" id="k-mg-margin-offset" min="-8" max="8" step="0.5" unit="px" aria-label="Margins &amp; gutters, Offset" data-jig-constant="/mg/margin-offset">
+<span data-part="unit" data-created="" aria-hidden="true">px</span>
+<span data-part="text" data-created="" role="spinbutton" contenteditable="plaintext-only" data-tabindex="kit" tabindex="0" aria-label="Margins &amp; gutters, Offset" aria-valuemin="-8" aria-valuemax="8" inputmode="decimal" aria-valuenow="-1">-1</span>
+</ui-number>
+<div class="was" hidden="">
+<span>was -1, now -1</span>
+<ui-button aria-label="Reset Margins &amp; gutters, Offset" data-tabindex="kit" tabindex="0">Reset</ui-button>
+</div>
+</div>
+</div>
+<div class="kgroup">
+<div class="kg-title">Radius</div>
+<p class="kg-note">The control corner as its own line in F, capped at a pill. A card's corner is a share of H; a dialog adds one corner step: nested, control, card, dialog.</p>
+<div class="k">
+<label for="k-radius-slope" title="Drag to scrub">Slope</label>
+<ui-slider id="k-radius-slope-range" min="0" max="3" step="0.05" aria-label="Radius, Slope slider" data-tabindex="kit" tabindex="0" style="--pn: 0.3333333333333333;">
+<span data-part="track" data-created="" aria-hidden="true">
+</span>
+<span data-part="thumb" data-created="" aria-hidden="true">
+</span>
+</ui-slider>
+<ui-number class="num" id="k-radius-slope" min="0" max="3" step="0.05" unit="×F" aria-label="Radius, Slope" data-jig-constant="/radius/slope">
+<span data-part="unit" data-created="" aria-hidden="true">×F</span>
+<span data-part="text" data-created="" role="spinbutton" contenteditable="plaintext-only" data-tabindex="kit" tabindex="0" aria-label="Radius, Slope" aria-valuemin="0" aria-valuemax="3" inputmode="decimal" aria-valuenow="1">1</span>
+</ui-number>
+<div class="was" hidden="">
+<span>was 1, now 1</span>
+<ui-button aria-label="Reset Radius, Slope" data-tabindex="kit" tabindex="0">Reset</ui-button>
+</div>
+</div>
+<div class="k">
+<label for="k-radius-offset" title="Drag to scrub">Offset</label>
+<ui-slider id="k-radius-offset-range" min="-24" max="24" step="1" aria-label="Radius, Offset slider" data-tabindex="kit" tabindex="0" style="--pn: 0.375;">
+<span data-part="track" data-created="" aria-hidden="true">
+</span>
+<span data-part="thumb" data-created="" aria-hidden="true">
+</span>
+</ui-slider>
+<ui-number class="num" id="k-radius-offset" min="-24" max="24" step="1" unit="px" aria-label="Radius, Offset" data-jig-constant="/radius/offset">
+<span data-part="unit" data-created="" aria-hidden="true">px</span>
+<span data-part="text" data-created="" role="spinbutton" contenteditable="plaintext-only" data-tabindex="kit" tabindex="0" aria-label="Radius, Offset" aria-valuemin="-24" aria-valuemax="24" inputmode="decimal" aria-valuenow="-6">-6</span>
+</ui-number>
+<div class="was" hidden="">
+<span>was -6, now -6</span>
+<ui-button aria-label="Reset Radius, Offset" data-tabindex="kit" tabindex="0">Reset</ui-button>
+</div>
+</div>
+<div class="k">
+<label for="k-surface-radius-factor" title="Drag to scrub">Card corner ƒ</label>
+<ui-slider id="k-surface-radius-factor-range" min="0" max="1" step="0.5" aria-label="Radius, Card corner ƒ slider" data-tabindex="kit" tabindex="0" style="--pn: 0.5;">
+<span data-part="track" data-created="" aria-hidden="true">
+</span>
+<span data-part="thumb" data-created="" aria-hidden="true">
+</span>
+</ui-slider>
+<ui-number class="num" id="k-surface-radius-factor" min="0" max="1" step="0.5" unit="" aria-label="Radius, Card corner ƒ" data-jig-constant="/surface/radius-factor">
+<span data-part="text" data-created="" role="spinbutton" contenteditable="plaintext-only" data-tabindex="kit" tabindex="0" aria-label="Radius, Card corner ƒ" aria-valuemin="0" aria-valuemax="1" inputmode="decimal" aria-valuenow="0.5">0.5</span>
+</ui-number>
+<div class="hint">× height · 0.5 is H ÷ 2; share × H must be whole</div>
+<div class="was" hidden="">
+<span>was 0.5, now 0.5</span>
+<ui-button aria-label="Reset Radius, Card corner ƒ" data-tabindex="kit" tabindex="0">Reset</ui-button>
+</div>
+</div>
+<div class="k">
+<label for="k-surface-corner-factor" title="Drag to scrub">Corner step</label>
+<ui-slider id="k-surface-corner-factor-range" min="0" max="3" step="0.25" aria-label="Radius, Corner step slider" data-tabindex="kit" tabindex="0" style="--pn: 0.3333333333333333;">
+<span data-part="track" data-created="" aria-hidden="true">
+</span>
+<span data-part="thumb" data-created="" aria-hidden="true">
+</span>
+</ui-slider>
+<ui-number class="num" id="k-surface-corner-factor" min="0" max="3" step="0.25" unit="" aria-label="Radius, Corner step" data-jig-constant="/surface/corner-factor">
+<span data-part="text" data-created="" role="spinbutton" contenteditable="plaintext-only" data-tabindex="kit" tabindex="0" aria-label="Radius, Corner step" aria-valuemin="0" aria-valuemax="3" inputmode="decimal" aria-valuenow="1">1</span>
+</ui-number>
+<div class="hint">× margin · a dialog's corner over a card's</div>
+<div class="was" hidden="">
+<span>was 1, now 1</span>
+<ui-button aria-label="Reset Radius, Corner step" data-tabindex="kit" tabindex="0">Reset</ui-button>
+</div>
+</div>
+</div>
+<div class="kgroup">
+<div class="kg-title">Type</div>
+<p class="kg-note">Six roles, each a line in F. sm and lg are the same scale read at smaller and larger text, so roles never collide within a size.</p>
+<div class="k">
+<label for="k-type-size-step" title="Drag to scrub">Size step</label>
+<ui-slider id="k-type-size-step-range" min="0" max="4" step="1" aria-label="Type, Size step slider" data-tabindex="kit" tabindex="0" style="--pn: 0.5;">
+<span data-part="track" data-created="" aria-hidden="true">
+</span>
+<span data-part="thumb" data-created="" aria-hidden="true">
+</span>
+</ui-slider>
+<ui-number class="num" id="k-type-size-step" min="0" max="4" step="1" unit="px" aria-label="Type, Size step" data-jig-constant="/type/size-step">
+<span data-part="unit" data-created="" aria-hidden="true">px</span>
+<span data-part="text" data-created="" role="spinbutton" contenteditable="plaintext-only" data-tabindex="kit" tabindex="0" aria-label="Type, Size step" aria-valuemin="0" aria-valuemax="4" inputmode="decimal" aria-valuenow="2">2</span>
+</ui-number>
+<div class="hint">sm = the scale at F − step, lg at F + step</div>
+<div class="was" hidden="">
+<span>was 2, now 2</span>
+<ui-button aria-label="Reset Type, Size step" data-tabindex="kit" tabindex="0">Reset</ui-button>
+</div>
+</div>
+<div class="k">
+<label for="k-type-role-gap" title="Drag to scrub">Role gap</label>
+<ui-slider id="k-type-role-gap-range" min="0" max="6" step="1" aria-label="Type, Role gap slider" data-tabindex="kit" tabindex="0" style="--pn: 0.3333333333333333;">
+<span data-part="track" data-created="" aria-hidden="true">
+</span>
+<span data-part="thumb" data-created="" aria-hidden="true">
+</span>
+</ui-slider>
+<ui-number class="num" id="k-type-role-gap" min="0" max="6" step="1" unit="px" aria-label="Type, Role gap" data-jig-constant="/type/role-gap">
+<span data-part="unit" data-created="" aria-hidden="true">px</span>
+<span data-part="text" data-created="" role="spinbutton" contenteditable="plaintext-only" data-tabindex="kit" tabindex="0" aria-label="Type, Role gap" aria-valuemin="0" aria-valuemax="6" inputmode="decimal" aria-valuenow="2">2</span>
+</ui-number>
+<div class="hint">least distance between neighbouring roles</div>
+<div class="was" hidden="">
+<span>was 2, now 2</span>
+<ui-button aria-label="Reset Type, Role gap" data-tabindex="kit" tabindex="0">Reset</ui-button>
+</div>
+</div>
+<div class="k">
+<label for="k-type-floor" title="Drag to scrub">Floor</label>
+<ui-slider id="k-type-floor-range" min="6" max="14" step="1" aria-label="Type, Floor slider" data-tabindex="kit" tabindex="0" style="--pn: 0.375;">
+<span data-part="track" data-created="" aria-hidden="true">
+</span>
+<span data-part="thumb" data-created="" aria-hidden="true">
+</span>
+</ui-slider>
+<ui-number class="num" id="k-type-floor" min="6" max="14" step="1" unit="px" aria-label="Type, Floor" data-jig-constant="/type/floor">
+<span data-part="unit" data-created="" aria-hidden="true">px</span>
+<span data-part="text" data-created="" role="spinbutton" contenteditable="plaintext-only" data-tabindex="kit" tabindex="0" aria-label="Type, Floor" aria-valuemin="6" aria-valuemax="14" inputmode="decimal" aria-valuenow="9">9</span>
+</ui-number>
+<div class="hint">no text is set smaller</div>
+<div class="was" hidden="">
+<span>was 9, now 9</span>
+<ui-button aria-label="Reset Type, Floor" data-tabindex="kit" tabindex="0">Reset</ui-button>
+</div>
+</div>
+</div>
+<div class="kgroup">
+<div class="kg-title">Space tiers</div>
+<p class="kg-note">A tier does two things. It sets the text larger, so everything derived from F grows. And it multiplies the space around content: in full at the page, by half inside a card.</p>
+<div class="k">
+<label for="k-tier-content" title="Drag to scrub">Content</label>
+<ui-slider id="k-tier-content-range" min="1" max="8" step="0.5" aria-label="Space tiers, Content slider" data-tabindex="kit" tabindex="0" style="--pn: 0.07142857142857142;">
+<span data-part="track" data-created="" aria-hidden="true">
+</span>
+<span data-part="thumb" data-created="" aria-hidden="true">
+</span>
+</ui-slider>
+<ui-number class="num" id="k-tier-content" min="1" max="8" step="0.5" unit="×" aria-label="Space tiers, Content" data-jig-constant="/tier/content">
+<span data-part="unit" data-created="" aria-hidden="true">×</span>
+<span data-part="text" data-created="" role="spinbutton" contenteditable="plaintext-only" data-tabindex="kit" tabindex="0" aria-label="Space tiers, Content" aria-valuemin="1" aria-valuemax="8" inputmode="decimal" aria-valuenow="1.5">1.5</span>
+</ui-number>
+<div class="was" hidden="">
+<span>was 1.5, now 1.5</span>
+<ui-button aria-label="Reset Space tiers, Content" data-tabindex="kit" tabindex="0">Reset</ui-button>
+</div>
+</div>
+<div class="k">
+<label for="k-tier-brand" title="Drag to scrub">Brand</label>
+<ui-slider id="k-tier-brand-range" min="1" max="8" step="0.5" aria-label="Space tiers, Brand slider" data-tabindex="kit" tabindex="0" style="--pn: 0.14285714285714285;">
+<span data-part="track" data-created="" aria-hidden="true">
+</span>
+<span data-part="thumb" data-created="" aria-hidden="true">
+</span>
+</ui-slider>
+<ui-number class="num" id="k-tier-brand" min="1" max="8" step="0.5" unit="×" aria-label="Space tiers, Brand" data-jig-constant="/tier/brand">
+<span data-part="unit" data-created="" aria-hidden="true">×</span>
+<span data-part="text" data-created="" role="spinbutton" contenteditable="plaintext-only" data-tabindex="kit" tabindex="0" aria-label="Space tiers, Brand" aria-valuemin="1" aria-valuemax="8" inputmode="decimal" aria-valuenow="2">2</span>
+</ui-number>
+<div class="was" hidden="">
+<span>was 2, now 2</span>
+<ui-button aria-label="Reset Space tiers, Brand" data-tabindex="kit" tabindex="0">Reset</ui-button>
+</div>
+</div>
+<div class="k">
+<label for="k-tier-content-text" title="Drag to scrub">Content text</label>
+<ui-slider id="k-tier-content-text-range" min="0" max="8" step="1" aria-label="Space tiers, Content text slider" data-tabindex="kit" tabindex="0" style="--pn: 0.25;">
+<span data-part="track" data-created="" aria-hidden="true">
+</span>
+<span data-part="thumb" data-created="" aria-hidden="true">
+</span>
+</ui-slider>
+<ui-number class="num" id="k-tier-content-text" min="0" max="8" step="1" unit="+px" aria-label="Space tiers, Content text" data-jig-constant="/tier/content-text">
+<span data-part="unit" data-created="" aria-hidden="true">+px</span>
+<span data-part="text" data-created="" role="spinbutton" contenteditable="plaintext-only" data-tabindex="kit" tabindex="0" aria-label="Space tiers, Content text" aria-valuemin="0" aria-valuemax="8" inputmode="decimal" aria-valuenow="2">2</span>
+</ui-number>
+<div class="hint">F on a content page = product F + this</div>
+<div class="was" hidden="">
+<span>was 2, now 2</span>
+<ui-button aria-label="Reset Space tiers, Content text" data-tabindex="kit" tabindex="0">Reset</ui-button>
+</div>
+</div>
+<div class="k">
+<label for="k-tier-brand-text" title="Drag to scrub">Brand text</label>
+<ui-slider id="k-tier-brand-text-range" min="0" max="8" step="1" aria-label="Space tiers, Brand text slider" data-tabindex="kit" tabindex="0" style="--pn: 0.5;">
+<span data-part="track" data-created="" aria-hidden="true">
+</span>
+<span data-part="thumb" data-created="" aria-hidden="true">
+</span>
+</ui-slider>
+<ui-number class="num" id="k-tier-brand-text" min="0" max="8" step="1" unit="+px" aria-label="Space tiers, Brand text" data-jig-constant="/tier/brand-text">
+<span data-part="unit" data-created="" aria-hidden="true">+px</span>
+<span data-part="text" data-created="" role="spinbutton" contenteditable="plaintext-only" data-tabindex="kit" tabindex="0" aria-label="Space tiers, Brand text" aria-valuemin="0" aria-valuemax="8" inputmode="decimal" aria-valuenow="4">4</span>
+</ui-number>
+<div class="hint">F on a brand page = product F + this</div>
+<div class="was" hidden="">
+<span>was 4, now 4</span>
+<ui-button aria-label="Reset Space tiers, Brand text" data-tabindex="kit" tabindex="0">Reset</ui-button>
+</div>
+</div>
+</div>
+<details id="tune" class="tune">
+<summary>Fine tuning<span>18 dials that adjust the system without defining it</span>
+</summary>
+<div class="kgroup">
+<div class="kg-title">Gaps</div>
+<p class="kg-note">Gaps inside a control and between controls in a row.</p>
+<div class="k">
+<label for="k-mg-gutter-factor" title="Drag to scrub">Gutter ƒ</label>
+<ui-slider id="k-mg-gutter-factor-range" min="0" max="3" step="0.25" aria-label="Gaps, Gutter ƒ slider" data-tabindex="kit" tabindex="0" style="--pn: 0.3333333333333333;">
+<span data-part="track" data-created="" aria-hidden="true">
+</span>
+<span data-part="thumb" data-created="" aria-hidden="true">
+</span>
+</ui-slider>
+<ui-number class="num" id="k-mg-gutter-factor" min="0" max="3" step="0.25" unit="" aria-label="Gaps, Gutter ƒ" data-jig-constant="/mg/gutter-factor">
+<span data-part="text" data-created="" role="spinbutton" contenteditable="plaintext-only" data-tabindex="kit" tabindex="0" aria-label="Gaps, Gutter ƒ" aria-valuemin="0" aria-valuemax="3" inputmode="decimal" aria-valuenow="1">1</span>
+</ui-number>
+<div class="hint">× margin · between parts inside a control</div>
+<div class="was" hidden="">
+<span>was 1, now 1</span>
+<ui-button aria-label="Reset Gaps, Gutter ƒ" data-tabindex="kit" tabindex="0">Reset</ui-button>
+</div>
+</div>
+<div class="k">
+<label for="k-mg-row-gap-factor" title="Drag to scrub">Row gap ƒ</label>
+<ui-slider id="k-mg-row-gap-factor-range" min="0" max="6" step="0.5" aria-label="Gaps, Row gap ƒ slider" data-tabindex="kit" tabindex="0" style="--pn: 0.3333333333333333;">
+<span data-part="track" data-created="" aria-hidden="true">
+</span>
+<span data-part="thumb" data-created="" aria-hidden="true">
+</span>
+</ui-slider>
+<ui-number class="num" id="k-mg-row-gap-factor" min="0" max="6" step="0.5" unit="" aria-label="Gaps, Row gap ƒ" data-jig-constant="/mg/row-gap-factor">
+<span data-part="text" data-created="" role="spinbutton" contenteditable="plaintext-only" data-tabindex="kit" tabindex="0" aria-label="Gaps, Row gap ƒ" aria-valuemin="0" aria-valuemax="6" inputmode="decimal" aria-valuenow="2">2</span>
+</ui-number>
+<div class="hint">× margin · between controls side by side</div>
+<div class="was" hidden="">
+<span>was 2, now 2</span>
+<ui-button aria-label="Reset Gaps, Row gap ƒ" data-tabindex="kit" tabindex="0">Reset</ui-button>
+</div>
+</div>
+<div class="k">
+<label for="k-mg-row-gap-floor" title="Drag to scrub">Row gap floor</label>
+<ui-slider id="k-mg-row-gap-floor-range" min="0" max="12" step="1" aria-label="Gaps, Row gap floor slider" data-tabindex="kit" tabindex="0" style="--pn: 0.3333333333333333;">
+<span data-part="track" data-created="" aria-hidden="true">
+</span>
+<span data-part="thumb" data-created="" aria-hidden="true">
+</span>
+</ui-slider>
+<ui-number class="num" id="k-mg-row-gap-floor" min="0" max="12" step="1" unit="px" aria-label="Gaps, Row gap floor" data-jig-constant="/mg/row-gap-floor">
+<span data-part="unit" data-created="" aria-hidden="true">px</span>
+<span data-part="text" data-created="" role="spinbutton" contenteditable="plaintext-only" data-tabindex="kit" tabindex="0" aria-label="Gaps, Row gap floor" aria-valuemin="0" aria-valuemax="12" inputmode="decimal" aria-valuenow="4">4</span>
+</ui-number>
+<div class="hint">side-by-side controls never sit closer</div>
+<div class="was" hidden="">
+<span>was 4, now 4</span>
+<ui-button aria-label="Reset Gaps, Row gap floor" data-tabindex="kit" tabindex="0">Reset</ui-button>
+</div>
+</div>
+</div>
+<div class="kgroup">
+<div class="kg-title">Control proportions</div>
+<p class="kg-note">The look inside a control, not its size or spacing.</p>
+<div class="k">
+<label for="k-icon-md-blend" title="Drag to scrub">Icon Md</label>
+<ui-slider id="k-icon-md-blend-range" min="0" max="1.5" step="0.05" aria-label="Control proportions, Icon Md slider" data-tabindex="kit" tabindex="0" style="--pn: 0.3333333333333333;">
+<span data-part="track" data-created="" aria-hidden="true">
+</span>
+<span data-part="thumb" data-created="" aria-hidden="true">
+</span>
+</ui-slider>
+<ui-number class="num" id="k-icon-md-blend" min="0" max="1.5" step="0.05" unit="" aria-label="Control proportions, Icon Md" data-jig-constant="/icon-md-blend">
+<span data-part="text" data-created="" role="spinbutton" contenteditable="plaintext-only" data-tabindex="kit" tabindex="0" aria-label="Control proportions, Icon Md" aria-valuemin="0" aria-valuemax="1.5" inputmode="decimal" aria-valuenow="0.5">0.5</span>
+</ui-number>
+<div class="hint">0 = sm | 1 = lg</div>
+<div class="was" hidden="">
+<span>was 0.5, now 0.5</span>
+<ui-button aria-label="Reset Control proportions, Icon Md" data-tabindex="kit" tabindex="0">Reset</ui-button>
+</div>
+</div>
+<div class="k">
+<label for="k-end-cell-share" title="Drag to scrub">Button cell ƒ</label>
+<ui-slider id="k-end-cell-share-range" min="0" max="2" step="0.5" aria-label="Control proportions, Button cell ƒ slider" data-tabindex="kit" tabindex="0" style="--pn: 0.5;">
+<span data-part="track" data-created="" aria-hidden="true">
+</span>
+<span data-part="thumb" data-created="" aria-hidden="true">
+</span>
+</ui-slider>
+<ui-number class="num" id="k-end-cell-share" min="0" max="2" step="0.5" unit="" aria-label="Control proportions, Button cell ƒ" data-jig-constant="/end/cell-share">
+<span data-part="text" data-created="" role="spinbutton" contenteditable="plaintext-only" data-tabindex="kit" tabindex="0" aria-label="Control proportions, Button cell ƒ" aria-valuemin="0" aria-valuemax="2" inputmode="decimal" aria-valuenow="1">1</span>
+</ui-number>
+<div class="hint">× height · a button's icon end; steps of 0.5 keep it whole</div>
+<div class="was" hidden="">
+<span>was 1, now 1</span>
+<ui-button aria-label="Reset Control proportions, Button cell ƒ" data-tabindex="kit" tabindex="0">Reset</ui-button>
+</div>
+</div>
+<div class="k">
+<label for="k-end-empty-share" title="Drag to scrub">Button end ƒ</label>
+<ui-slider id="k-end-empty-share-range" min="0" max="2" step="0.5" aria-label="Control proportions, Button end ƒ slider" data-tabindex="kit" tabindex="0" style="--pn: 0.25;">
+<span data-part="track" data-created="" aria-hidden="true">
+</span>
+<span data-part="thumb" data-created="" aria-hidden="true">
+</span>
+</ui-slider>
+<ui-number class="num" id="k-end-empty-share" min="0" max="2" step="0.5" unit="" aria-label="Control proportions, Button end ƒ" data-jig-constant="/end/empty-share">
+<span data-part="text" data-created="" role="spinbutton" contenteditable="plaintext-only" data-tabindex="kit" tabindex="0" aria-label="Control proportions, Button end ƒ" aria-valuemin="0" aria-valuemax="2" inputmode="decimal" aria-valuenow="0.5">0.5</span>
+</ui-number>
+<div class="hint">× height · a button's empty end; steps of 0.5 keep it whole</div>
+<div class="was" hidden="">
+<span>was 0.5, now 0.5</span>
+<ui-button aria-label="Reset Control proportions, Button end ƒ" data-tabindex="kit" tabindex="0">Reset</ui-button>
+</div>
+</div>
+</div>
+<div class="kgroup">
+<div class="kg-title">Type roles</div>
+<p class="kg-note">Where each role's line sits. Body is F.</p>
+<div class="k">
+<label for="k-type-title-step" title="Drag to scrub">Title</label>
+<ui-slider id="k-type-title-step-range" min="0" max="8" step="1" aria-label="Type roles, Title slider" data-tabindex="kit" tabindex="0" style="--pn: 0.25;">
+<span data-part="track" data-created="" aria-hidden="true">
+</span>
+<span data-part="thumb" data-created="" aria-hidden="true">
+</span>
+</ui-slider>
+<ui-number class="num" id="k-type-title-step" min="0" max="8" step="1" unit="+px" aria-label="Type roles, Title" data-jig-constant="/type/title-step">
+<span data-part="unit" data-created="" aria-hidden="true">+px</span>
+<span data-part="text" data-created="" role="spinbutton" contenteditable="plaintext-only" data-tabindex="kit" tabindex="0" aria-label="Type roles, Title" aria-valuemin="0" aria-valuemax="8" inputmode="decimal" aria-valuenow="2">2</span>
+</ui-number>
+<div class="hint">card and dialog titles = F + step</div>
+<div class="was" hidden="">
+<span>was 2, now 2</span>
+<ui-button aria-label="Reset Type roles, Title" data-tabindex="kit" tabindex="0">Reset</ui-button>
+</div>
+</div>
+<div class="k">
+<label for="k-type-label-step" title="Drag to scrub">Label</label>
+<ui-slider id="k-type-label-step-range" min="-6" max="0" step="1" aria-label="Type roles, Label slider" data-tabindex="kit" tabindex="0" style="--pn: 0.6666666666666666;">
+<span data-part="track" data-created="" aria-hidden="true">
+</span>
+<span data-part="thumb" data-created="" aria-hidden="true">
+</span>
+</ui-slider>
+<ui-number class="num" id="k-type-label-step" min="-6" max="0" step="1" unit="px" aria-label="Type roles, Label" data-jig-constant="/type/label-step">
+<span data-part="unit" data-created="" aria-hidden="true">px</span>
+<span data-part="text" data-created="" role="spinbutton" contenteditable="plaintext-only" data-tabindex="kit" tabindex="0" aria-label="Type roles, Label" aria-valuemin="-6" aria-valuemax="0" inputmode="decimal" aria-valuenow="-2">-2</span>
+</ui-number>
+<div class="hint">labels, help text, nested controls = F + step</div>
+<div class="was" hidden="">
+<span>was -2, now -2</span>
+<ui-button aria-label="Reset Type roles, Label" data-tabindex="kit" tabindex="0">Reset</ui-button>
+</div>
+</div>
+<div class="k">
+<label for="k-type-subheading-offset" title="Drag to scrub">Sub-head</label>
+<ui-slider id="k-type-subheading-offset-range" min="-12" max="12" step="1" aria-label="Type roles, Sub-head slider" data-tabindex="kit" tabindex="0" style="--pn: 0.4166666666666667;">
+<span data-part="track" data-created="" aria-hidden="true">
+</span>
+<span data-part="thumb" data-created="" aria-hidden="true">
+</span>
+</ui-slider>
+<ui-number class="num" id="k-type-subheading-offset" min="-12" max="12" step="1" unit="px" aria-label="Type roles, Sub-head" data-jig-constant="/type/subheading-offset">
+<span data-part="unit" data-created="" aria-hidden="true">px</span>
+<span data-part="text" data-created="" role="spinbutton" contenteditable="plaintext-only" data-tabindex="kit" tabindex="0" aria-label="Type roles, Sub-head" aria-valuemin="-12" aria-valuemax="12" inputmode="decimal" aria-valuenow="-2">-2</span>
+</ui-number>
+<div class="hint">sub-heading = S + offset</div>
+<div class="was" hidden="">
+<span>was -2, now -2</span>
+<ui-button aria-label="Reset Type roles, Sub-head" data-tabindex="kit" tabindex="0">Reset</ui-button>
+</div>
+</div>
+<div class="k">
+<label for="k-type-heading-offset" title="Drag to scrub">Heading</label>
+<ui-slider id="k-type-heading-offset-range" min="-12" max="12" step="1" aria-label="Type roles, Heading slider" data-tabindex="kit" tabindex="0" style="--pn: 0.5;">
+<span data-part="track" data-created="" aria-hidden="true">
+</span>
+<span data-part="thumb" data-created="" aria-hidden="true">
+</span>
+</ui-slider>
+<ui-number class="num" id="k-type-heading-offset" min="-12" max="12" step="1" unit="px" aria-label="Type roles, Heading" data-jig-constant="/type/heading-offset">
+<span data-part="unit" data-created="" aria-hidden="true">px</span>
+<span data-part="text" data-created="" role="spinbutton" contenteditable="plaintext-only" data-tabindex="kit" tabindex="0" aria-label="Type roles, Heading" aria-valuemin="-12" aria-valuemax="12" inputmode="decimal" aria-valuenow="0">0</span>
+</ui-number>
+<div class="hint">heading = S + offset</div>
+<div class="was" hidden="">
+<span>was 0, now 0</span>
+<ui-button aria-label="Reset Type roles, Heading" data-tabindex="kit" tabindex="0">Reset</ui-button>
+</div>
+</div>
+<div class="k">
+<label for="k-type-display-offset" title="Drag to scrub">Display</label>
+<ui-slider id="k-type-display-offset-range" min="-30" max="30" step="1" aria-label="Type roles, Display slider" data-tabindex="kit" tabindex="0" style="--pn: 0.3333333333333333;">
+<span data-part="track" data-created="" aria-hidden="true">
+</span>
+<span data-part="thumb" data-created="" aria-hidden="true">
+</span>
+</ui-slider>
+<ui-number class="num" id="k-type-display-offset" min="-30" max="30" step="1" unit="px" aria-label="Type roles, Display" data-jig-constant="/type/display-offset">
+<span data-part="unit" data-created="" aria-hidden="true">px</span>
+<span data-part="text" data-created="" role="spinbutton" contenteditable="plaintext-only" data-tabindex="kit" tabindex="0" aria-label="Type roles, Display" aria-valuemin="-30" aria-valuemax="30" inputmode="decimal" aria-valuenow="-10">-10</span>
+</ui-number>
+<div class="hint">display = 2 × S + offset</div>
+<div class="was" hidden="">
+<span>was -10, now -10</span>
+<ui-button aria-label="Reset Type roles, Display" data-tabindex="kit" tabindex="0">Reset</ui-button>
+</div>
+</div>
+</div>
+<div class="kgroup">
+<div class="kg-title">Small controls</div>
+<p class="kg-note">Checkbox, radio and switch. A mark is an icon size (sm, md, lg the default), so it has no dial of its own: the corner is its one constant. A nested control needs no constants: it is the slot.</p>
+<div class="k">
+<label for="k-mark-corner" title="Drag to scrub">Corner ƒ</label>
+<ui-slider id="k-mark-corner-range" min="0" max="0.5" step="0.05" aria-label="Small controls, Corner ƒ slider" data-tabindex="kit" tabindex="0" style="--pn: 0.5;">
+<span data-part="track" data-created="" aria-hidden="true">
+</span>
+<span data-part="thumb" data-created="" aria-hidden="true">
+</span>
+</ui-slider>
+<ui-number class="num" id="k-mark-corner" min="0" max="0.5" step="0.05" unit="" aria-label="Small controls, Corner ƒ" data-jig-constant="/mark/corner">
+<span data-part="text" data-created="" role="spinbutton" contenteditable="plaintext-only" data-tabindex="kit" tabindex="0" aria-label="Small controls, Corner ƒ" aria-valuemin="0" aria-valuemax="0.5" inputmode="decimal" aria-valuenow="0.25">0.25</span>
+</ui-number>
+<div class="hint">checkbox corner × mark</div>
+<div class="was" hidden="">
+<span>was 0.25, now 0.25</span>
+<ui-button aria-label="Reset Small controls, Corner ƒ" data-tabindex="kit" tabindex="0">Reset</ui-button>
+</div>
+</div>
+</div>
+<div class="kgroup">
+<div class="kg-title">Level 1 · Field</div>
+<p class="kg-note">A label, a control and its help text.</p>
+<div class="k">
+<label for="k-field-gap-factor" title="Drag to scrub">Gap ƒ</label>
+<ui-slider id="k-field-gap-factor-range" min="0" max="4" step="0.25" aria-label="Level 1 · Field, Gap ƒ slider" data-tabindex="kit" tabindex="0" style="--pn: 0.25;">
+<span data-part="track" data-created="" aria-hidden="true">
+</span>
+<span data-part="thumb" data-created="" aria-hidden="true">
+</span>
+</ui-slider>
+<ui-number class="num" id="k-field-gap-factor" min="0" max="4" step="0.25" unit="" aria-label="Level 1 · Field, Gap ƒ" data-jig-constant="/field/gap-factor">
+<span data-part="text" data-created="" role="spinbutton" contenteditable="plaintext-only" data-tabindex="kit" tabindex="0" aria-label="Level 1 · Field, Gap ƒ" aria-valuemin="0" aria-valuemax="4" inputmode="decimal" aria-valuenow="1">1</span>
+</ui-number>
+<div class="hint">× margin</div>
+<div class="was" hidden="">
+<span>was 1, now 1</span>
+<ui-button aria-label="Reset Level 1 · Field, Gap ƒ" data-tabindex="kit" tabindex="0">Reset</ui-button>
+</div>
+</div>
+</div>
+<div class="kgroup">
+<div class="kg-title">Level 2 · Group</div>
+<p class="kg-note">Fields that belong together.</p>
+<div class="k">
+<label for="k-group-gap-factor" title="Drag to scrub">Gap ƒ</label>
+<ui-slider id="k-group-gap-factor-range" min="0" max="2" step="0.05" aria-label="Level 2 · Group, Gap ƒ slider" data-tabindex="kit" tabindex="0" style="--pn: 0.25;">
+<span data-part="track" data-created="" aria-hidden="true">
+</span>
+<span data-part="thumb" data-created="" aria-hidden="true">
+</span>
+</ui-slider>
+<ui-number class="num" id="k-group-gap-factor" min="0" max="2" step="0.05" unit="" aria-label="Level 2 · Group, Gap ƒ" data-jig-constant="/group/gap-factor">
+<span data-part="text" data-created="" role="spinbutton" contenteditable="plaintext-only" data-tabindex="kit" tabindex="0" aria-label="Level 2 · Group, Gap ƒ" aria-valuemin="0" aria-valuemax="2" inputmode="decimal" aria-valuenow="0.5">0.5</span>
+</ui-number>
+<div class="hint">× height</div>
+<div class="was" hidden="">
+<span>was 0.5, now 0.5</span>
+<ui-button aria-label="Reset Level 2 · Group, Gap ƒ" data-tabindex="kit" tabindex="0">Reset</ui-button>
+</div>
+</div>
+</div>
+<div class="kgroup">
+<div class="kg-title">Level 3 · Surface</div>
+<p class="kg-note">Cards and dialogs: their padding, and the gap between groups inside.</p>
+<div class="k">
+<label for="k-surface-card-factor" title="Drag to scrub">Card ƒ</label>
+<ui-slider id="k-surface-card-factor-range" min="0" max="3" step="0.05" aria-label="Level 3 · Surface, Card ƒ slider" data-tabindex="kit" tabindex="0" style="--pn: 0.3333333333333333;">
+<span data-part="track" data-created="" aria-hidden="true">
+</span>
+<span data-part="thumb" data-created="" aria-hidden="true">
+</span>
+</ui-slider>
+<ui-number class="num" id="k-surface-card-factor" min="0" max="3" step="0.05" unit="" aria-label="Level 3 · Surface, Card ƒ" data-jig-constant="/surface/card-factor">
+<span data-part="text" data-created="" role="spinbutton" contenteditable="plaintext-only" data-tabindex="kit" tabindex="0" aria-label="Level 3 · Surface, Card ƒ" aria-valuemin="0" aria-valuemax="3" inputmode="decimal" aria-valuenow="1">1</span>
+</ui-number>
+<div class="hint">× slot</div>
+<div class="was" hidden="">
+<span>was 1, now 1</span>
+<ui-button aria-label="Reset Level 3 · Surface, Card ƒ" data-tabindex="kit" tabindex="0">Reset</ui-button>
+</div>
+</div>
+<div class="k">
+<label for="k-surface-dialog-factor" title="Drag to scrub">Dialog ƒ</label>
+<ui-slider id="k-surface-dialog-factor-range" min="0" max="3" step="0.05" aria-label="Level 3 · Surface, Dialog ƒ slider" data-tabindex="kit" tabindex="0" style="--pn: 0.3333333333333333;">
+<span data-part="track" data-created="" aria-hidden="true">
+</span>
+<span data-part="thumb" data-created="" aria-hidden="true">
+</span>
+</ui-slider>
+<ui-number class="num" id="k-surface-dialog-factor" min="0" max="3" step="0.05" unit="" aria-label="Level 3 · Surface, Dialog ƒ" data-jig-constant="/surface/dialog-factor">
+<span data-part="text" data-created="" role="spinbutton" contenteditable="plaintext-only" data-tabindex="kit" tabindex="0" aria-label="Level 3 · Surface, Dialog ƒ" aria-valuemin="0" aria-valuemax="3" inputmode="decimal" aria-valuenow="1">1</span>
+</ui-number>
+<div class="hint">× height</div>
+<div class="was" hidden="">
+<span>was 1, now 1</span>
+<ui-button aria-label="Reset Level 3 · Surface, Dialog ƒ" data-tabindex="kit" tabindex="0">Reset</ui-button>
+</div>
+</div>
+</div>
+<div class="kgroup">
+<div class="kg-title">Levels 4–5 · Region &amp; page</div>
+<p class="kg-note">The sidebar, and the content area next to it.</p>
+<div class="k">
+<label for="k-region-padding-factor" title="Drag to scrub">Region ƒ</label>
+<ui-slider id="k-region-padding-factor-range" min="0" max="3" step="0.25" aria-label="Levels 4–5 · Region &amp; page, Region ƒ slider" data-tabindex="kit" tabindex="0" style="--pn: 0.3333333333333333;">
+<span data-part="track" data-created="" aria-hidden="true">
+</span>
+<span data-part="thumb" data-created="" aria-hidden="true">
+</span>
+</ui-slider>
+<ui-number class="num" id="k-region-padding-factor" min="0" max="3" step="0.25" unit="" aria-label="Levels 4–5 · Region &amp; page, Region ƒ" data-jig-constant="/region/padding-factor">
+<span data-part="text" data-created="" role="spinbutton" contenteditable="plaintext-only" data-tabindex="kit" tabindex="0" aria-label="Levels 4–5 · Region &amp; page, Region ƒ" aria-valuemin="0" aria-valuemax="3" inputmode="decimal" aria-valuenow="1">1</span>
+</ui-number>
+<div class="hint">× slot</div>
+<div class="was" hidden="">
+<span>was 1, now 1</span>
+<ui-button aria-label="Reset Levels 4–5 · Region &amp; page, Region ƒ" data-tabindex="kit" tabindex="0">Reset</ui-button>
+</div>
+</div>
+<div class="k">
+<label for="k-page-margin-factor" title="Drag to scrub">Page ƒ</label>
+<ui-slider id="k-page-margin-factor-range" min="0" max="3" step="0.25" aria-label="Levels 4–5 · Region &amp; page, Page ƒ slider" data-tabindex="kit" tabindex="0" style="--pn: 0.3333333333333333;">
+<span data-part="track" data-created="" aria-hidden="true">
+</span>
+<span data-part="thumb" data-created="" aria-hidden="true">
+</span>
+</ui-slider>
+<ui-number class="num" id="k-page-margin-factor" min="0" max="3" step="0.25" unit="" aria-label="Levels 4–5 · Region &amp; page, Page ƒ" data-jig-constant="/page/margin-factor">
+<span data-part="text" data-created="" role="spinbutton" contenteditable="plaintext-only" data-tabindex="kit" tabindex="0" aria-label="Levels 4–5 · Region &amp; page, Page ƒ" aria-valuemin="0" aria-valuemax="3" inputmode="decimal" aria-valuenow="1">1</span>
+</ui-number>
+<div class="hint">× height</div>
+<div class="was" hidden="">
+<span>was 1, now 1</span>
+<ui-button aria-label="Reset Levels 4–5 · Region &amp; page, Page ƒ" data-tabindex="kit" tabindex="0">Reset</ui-button>
+</div>
+</div>
+</div>
+</details>
+</div>
+<div id="derived">
+<div class="read">
+<span>Slot (S)<span class="f">slot-slope × F + slot-offset</span>
+<span class="f ln">= 2F − 8</span>
+</span>
+<output>20 px</output>
+</div>
+<div class="read">
+<span>Margin (edge to slot)<span class="f">amount × (S − F + margin offset), at least B</span>
+<span class="f ln">= F − 9 (before its floor or cap)</span>
+</span>
+<output>5 px</output>
+</div>
+<div class="read">
+<span>Inset (I)<span class="f">margin − B</span>
+<span class="f ln">= F − 10 (before its floor or cap)</span>
+</span>
+<output>4 px</output>
+</div>
+<div class="read">
+<span>Gutter<span class="f">gutter factor × margin</span>
+<span class="f ln">= F − 9</span>
+</span>
+<output>5 px</output>
+</div>
+<div class="read">
+<span>Gap between controls<span class="f">row gap ƒ × margin, at least the floor</span>
+<span class="f ln">= 2F − 18</span>
+</span>
+<output>10 px</output>
+</div>
+<div class="read">
+<span>Control height (H)<span class="f">S + 2 × I + 2 × B</span>
+<span class="f ln">= 4F − 26</span>
+</span>
+<output>30 px</output>
+</div>
+<div class="read">
+<span>Icon sm<span class="f">F</span>
+<span class="f ln">= F</span>
+</span>
+<output>14 px</output>
+</div>
+<div class="read">
+<span>Icon md<span class="f">F + blend × (S − F)</span>
+<span class="f ln">= 1.5F − 4</span>
+</span>
+<output>17 px</output>
+</div>
+<div class="read">
+<span>Icon lg<span class="f">S</span>
+<span class="f ln">= 2F − 8</span>
+</span>
+<output>20 px</output>
+</div>
+<div class="read">
+<span>Edge to text<span class="f">2 × margin</span>
+<span class="f ln">= 2F − 18</span>
+</span>
+<output>10 px</output>
+</div>
+<div class="read">
+<span>Label size<span class="f">F + label step, at least the floor</span>
+<span class="f ln">= F − 2</span>
+</span>
+<output>12 px</output>
+</div>
+<div class="read">
+<span>Title size<span class="f">F + title step</span>
+<span class="f ln">= F + 2</span>
+</span>
+<output>16 px</output>
+</div>
+<div class="read">
+<span>Sub-heading size<span class="f">S + offset, at least title + role gap</span>
+<span class="f ln">= 2F − 10</span>
+</span>
+<output>18 px</output>
+</div>
+<div class="read">
+<span>Heading size<span class="f">S + offset, at least sub-heading + role gap</span>
+<span class="f ln">= 2F − 8</span>
+</span>
+<output>20 px</output>
+</div>
+<div class="read">
+<span>Display size<span class="f">tier × (2 × S + offset), at least heading + 2 × role gap</span>
+<span class="f ln">= 4F − 26</span>
+</span>
+<output>30 px</output>
+</div>
+<div class="read">
+<span>Leading<span class="f">S − F, added to every size for its line height</span>
+<span class="f ln">= F − 8</span>
+</span>
+<output>6 px</output>
+</div>
+<div class="read">
+<span>Mark sm<span class="f">icon sm: F</span>
+<span class="f ln">= F</span>
+</span>
+<output>14 px</output>
+</div>
+<div class="read">
+<span>Mark md, the default<span class="f">icon md: F + blend × (S − F)</span>
+<span class="f ln">= 1.5F − 4</span>
+</span>
+<output>17 px</output>
+</div>
+<div class="read">
+<span>Mark lg<span class="f">icon lg: S</span>
+<span class="f ln">= 2F − 8</span>
+</span>
+<output>20 px</output>
+</div>
+<div class="read">
+<span>Switch width lg<span class="f">2 × mark lg − 4 × B</span>
+<span class="f ln">= 4F − 20</span>
+</span>
+<output>36 px</output>
+</div>
+<div class="read">
+<span>Nested control height<span class="f">S</span>
+<span class="f ln">= 2F − 8</span>
+</span>
+<output>20 px</output>
+</div>
+<div class="read">
+<span>Nested control radius<span class="f">radius − margin</span>
+<span class="f ln">
+</span>
+</span>
+<output>3 px</output>
+</div>
+<div class="read">
+<span>Radius<span class="f">radius slope × F + radius offset, capped at H ÷ 2</span>
+<span class="f ln">= F − 6 (before its floor or cap)</span>
+</span>
+<output>8 px</output>
+</div>
+<div class="read">
+<span>Field gap<span class="f">field gap ƒ × margin</span>
+<span class="f ln">= F − 9</span>
+</span>
+<output>5 px</output>
+</div>
+<div class="read">
+<span>Group gap<span class="f">group gap ƒ × H</span>
+<span class="f ln">= 2F − 13</span>
+</span>
+<output>15 px</output>
+</div>
+<div class="read">
+<span>Card radius<span class="f">card corner ƒ × H</span>
+<span class="f ln">
+</span>
+</span>
+<output>15 px</output>
+</div>
+<div class="read">
+<span>Dialog radius<span class="f">card radius + corner step × margin</span>
+<span class="f ln">
+</span>
+</span>
+<output>20 px</output>
+</div>
+<div class="read">
+<span>Dialog padding<span class="f">dialog ƒ × H</span>
+<span class="f ln">= 4F − 26</span>
+</span>
+<output>30 px</output>
+</div>
+<div class="read">
+<span>Sidebar padding<span class="f">region ƒ × S</span>
+<span class="f ln">= 2F − 8</span>
+</span>
+<output>20 px</output>
+</div>
+<div class="read">
+<span>Page margin<span class="f">page ƒ × H</span>
+<span class="f ln">= 4F − 26</span>
+</span>
+<output>30 px</output>
+</div>
+<div class="k norange">
+<label for="o-surface-padding" title="Drag to scrub">Card padding</label>
+<ui-number class="num" id="o-surface-padding" min="0" max="96" step="1" unit="" aria-label="Card padding">
+<span data-part="text" data-created="" role="spinbutton" contenteditable="plaintext-only" data-tabindex="kit" tabindex="0" aria-label="Card padding" aria-valuemin="0" aria-valuemax="96" inputmode="decimal" aria-valuenow="20">20</span>
+</ui-number>
+<div class="hint">card ƒ × S · pin to override</div>
+<div class="was" hidden="">
+<span>
+</span>
+<ui-button aria-label="Reset Card padding" data-tabindex="kit" tabindex="0">Reset</ui-button>
+</div>
+<ui-input class="reason" hidden="" placeholder="Why this one differs" aria-label="Reason for the Card padding override">
+<span data-part="text" data-created="" role="textbox" aria-multiline="false" contenteditable="plaintext-only" data-tabindex="kit" tabindex="0" data-placeholder="Why this one differs" aria-placeholder="Why this one differs" aria-label="Reason for the Card padding override">
+</span>
+</ui-input>
+</div>
+</div>`;
+
+// J7 (D125, D128): the dials, groups, "Fine tuning" disclosure and read-outs are drawn by jig.view.js. The panel's markup is what it was, attribute for attribute.
+// The snapshot is the constants and derived panels of the built page as the string-built code made them (read in Chromium, Firefox and WebKit: equal), with the view's marker comments left out and one tag a line.
+const panelMarkup = (doc) => (doc.getElementById('constants').outerHTML + '\n' + doc.getElementById('derived').outerHTML).replace(/<!---->/g, '').replace(/></g, '>\n<');
+await test('the jig panel\'s dials, groups and read-outs are the markup they were, attribute for attribute', async () => {
+  const { frame, doc } = await framed(1600);
+  try {
+    const got = panelMarkup(doc).split('\n'), want = PANEL_SNAPSHOT.trim().split('\n');
+    const at = got.findIndex((line, i) => line !== want[i]);
+    eq(at < 0 && got.length === want.length ? 'same' : `line ${at < 0 ? want.length : at}: ${got[at < 0 ? want.length : at]} (wanted ${want[at < 0 ? want.length : at]})`, 'same', 'the panel markup');
+  } finally { frame.remove(); }
+});
+
+await test('a read-out keeps its text node when its value moves, and shows what it was beside it', async () => {
+  const { frame, win, doc } = await framed(1600);
+  try {
+    const outs = [...doc.querySelectorAll('#derived .read output')];
+    eq(outs.length > 10, true, 'the derived lines');
+    const text = (o) => [...o.childNodes].find((n) => n.nodeType === 3);
+    const before = outs.map(text), was = outs.map((o) => o.textContent);
+    eq(before.every(Boolean) && outs.every((o) => !o.querySelector('i')), true, 'each read-out holds its text and no "was" at the base');
+    eq(setContext(win, {}, [{ path: '/slot/slope', from: 2, to: 2.5 }]), [], 'a change to the slot slope');
+    await until(() => outs[0].textContent !== was[0], 2000);
+    await wait(50);
+    eq(outs.every((o, i) => text(o) === before[i]), true, 'every read-out keeps its text node');
+    eq(outs.map((o) => o.textContent).some((t, i) => t !== was[i]), true, 'a value moved');
+    const moved = outs.filter((o) => o.querySelector('i'));
+    eq(moved.length > 0 && moved.every((o) => /^was [\d.]+ ?\S*$/.test(o.querySelector('i').textContent)), true, 'a moved read-out says what it was');
+    eq(outs.every((o) => o.querySelectorAll('i').length <= 1), true, 'one "was" at most');
+  } finally { frame.remove(); }
+});
+
