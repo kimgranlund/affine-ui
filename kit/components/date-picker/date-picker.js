@@ -209,6 +209,9 @@ const readDate = (text, form) => {
   return parseISO(iso) === null ? null : iso;
 };
 
+/** The ISO date a text means: the language's own form first (an ISO-shaped text is read by it where it fits, so ky's year-day-month "2026-08-12" is 8 December), else ISO. @param {string} text @param {DateForm} form */
+const dateIn = (text, form) => readDate(text, form) ?? (parseISO(text) !== null ? text : null);
+
 /** @type {Map<string, string>} */
 const joiners = new Map();
 /**
@@ -237,14 +240,14 @@ const joinerFor = (lang) => {
 const writeDateTime = (date, time, form, lang, clock) => `${writeDate(date, form)}${joinerFor(lang)}${writeTime(parseTime(time) ?? 0, clock)}`;
 /**
  * The ISO date and time (yyyy-mm-ddThh:mm) a text means: a date in the form (or ISO), a joining text, a "T" or white space, and a time in the clock (or ISO), else null.
- * Every place where the date could end is tried, so no joining text is assumed. @param {string} text @param {DateForm} form @param {string} lang @param {Clock} clock
+ * Every place where the date could end is tried; a split with nothing between the parts is skipped. @param {string} text @param {DateForm} form @param {string} lang @param {Clock} clock
  */
 const readDateTime = (text, form, lang, clock) => {
   if (text.length > MAX_DATETIME) return null;
   for (const { left, right, gap } of splits(text, lang)) {
     // A joining text (or a T, or white space) must stand between them: form.re allows white space round a separator, so without one a year-first partial date takes the time's first digit ("2026/12/ 2" and "1:30").
     if (!gap) continue;
-    const date = parseISO(left) !== null ? left : readDate(left, form);
+    const date = dateIn(left, form);
     if (date === null) continue;
     const read = readTime(right, clock);
     if (read) return `${date}T${iso(read.t)}`;
@@ -381,8 +384,9 @@ export class UIDatePicker extends UITextElement {
     const form = this.#dateForm;
     if (!form) return text;
     const clean = noBidi(text);
+    // A "T" between date and time is ISO's (Intl never writes one), so full ISO is taken as it is; any other text is read by the form first.
     if (/** @type {any} */ (this).mode === 'datetime') return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(clean) && split('datetime', clean, this.#clock).ok ? clean : readDateTime(clean, form, langOf(this), this.#clock) ?? text;
-    return parseISO(clean) !== null ? clean : readDate(clean, form) ?? text;
+    return dateIn(clean, form) ?? text;
   }
 
   /** A time written in the locale's form (el.value = '9:30 PM', or a value attribute) is kept as ISO; so is one written before mode time was read. A date is not: a write is canonical only (D130). @param {string} name @param {unknown} value @param {unknown} before */
@@ -508,6 +512,13 @@ export class UIDatePicker extends UITextElement {
     this.proposeText(iso, { reason: 'item-press', event, touch: true, announce: 'commit', input: { inputType: 'insertReplacementText', data: this.textFor(iso) } });
   }
 
+  /** The day the calendar shows: dateOf's, and in datetime under the locale's dates a date typed alone in the language's form (8.12.2026) too, so choosing the shown day completes it. */
+  #shownDate() {
+    const self = /** @type {any} */ (this), form = this.#dateForm;
+    if (self.mode === 'datetime' && form) { const alone = readDate(noBidi(self.value), form); if (alone !== null) return alone; }
+    return dateOf(self.mode, self.value);
+  }
+
   /** What the kit last wrote as the popup's name (a field, so a reconnect remembers it). @type {string | null} */
   #popupName = null;
 
@@ -527,7 +538,7 @@ export class UIDatePicker extends UITextElement {
 
     // The calendar shows what the text says, its limits and its week start: attributes only.
     this.effect(() => {
-      put(cal, 'value', dateOf(self.mode, self.value));
+      put(cal, 'value', this.#shownDate());
       put(cal, 'min', dateOf(self.mode, self.min));
       put(cal, 'max', dateOf(self.mode, self.max));
       put(cal, 'week-start', this.#own.value ? String(self.weekStart) : null);
@@ -545,10 +556,14 @@ export class UIDatePicker extends UITextElement {
     this.effect(() => { if (this.#open.value && !(this.editable && self.mode !== 'time')) this.#open.value = false; });
 
     // The calendar proposes nothing for the day it already shows, so a date alone (no time yet) is completed here, as a chosen day is: it writes the datetime.
+    // A keydown a page cancelled before the calendar saw it (the calendar itself cancels the keys it takes, after this) is not a choice.
+    const cancelled = new WeakSet();
+    this.listen(cal, 'keydown', (/** @type {Event} */ event) => { if (event.defaultPrevented) cancelled.add(event); }, { capture: true });
     const again = (/** @type {Event} */ event) => {
+      if (event.type === 'click' ? event.defaultPrevented : cancelled.has(event)) return;
       const cell = event.target instanceof Element ? event.target.closest('[data-date]') : null;
-      if (!cell || self.mode !== 'datetime' || cell.getAttribute('aria-selected') !== 'true' || cell.getAttribute('aria-disabled') === 'true') return;
-      if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(self.value)) return;
+      if (!cell || !cal.contains(cell) || self.mode !== 'datetime' || cell.getAttribute('aria-selected') !== 'true' || cell.getAttribute('aria-disabled') === 'true') return;
+      if (split('datetime', self.value, this.#clock).ok) return;
       this.#choose(/** @type {string} */ (cell.getAttribute('data-date')), event);
     };
     this.listen(cal, 'click', again);

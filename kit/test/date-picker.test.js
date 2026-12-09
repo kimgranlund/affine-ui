@@ -921,3 +921,106 @@ await test('ui-date-picker: the time\'s spans are read past leading white space:
   eq([el.value, textOf(el).textContent], ['21:31', '9:31 PM'], 'the minute stepped, the period kept');
 });
 
+
+// ---- L-271: the review's notes on L-269 ----
+const dm = (lang, mode) => `<div lang="${lang}"><ui-date-picker aria-label="At" name="at"${mode === 'date' ? '' : ` mode="${mode}"`} value="${mode === 'date' ? '2026-12-08' : '2026-12-08T21:30'}"></ui-date-picker></div>`;
+
+await test('ui-date-picker under the locale dates: text in the language\'s own form is read by that form first, so a language Intl writes year-day-month (ky in Firefox and WebKit) keeps 8 December (L-271)', async () => {
+  // Chromium writes ky as 12/8/2026, where this holds as it did; Firefox and WebKit write "2026-08-12", which ISO would read as 12 August.
+  for (const mode of ['date', 'datetime']) {
+    const root = await withLocale({ dates: 'locale' }, `<form>${dm('ky', mode)}</form>`);
+    const el = root.querySelector('ui-date-picker'), want = el.value;
+    const shown = textOf(el).textContent;
+    el.focus(); await drive([{ type: '1' }, { press: 'Backspace' }]); await settled();
+    textOf(el).blur(); await settled();
+    eq([mode, shown === textOf(el).textContent, el.value, new FormData(root.querySelector('form')).get('at')], [mode, true, want, want], 'a typed character erased and the field left changes nothing');
+    await typeIn(el, shown);
+    eq([mode, el.value, el.validity.valid], [mode, want, true], 'the shown text reads back as the value');
+  }
+  // An ISO text the form cannot read as a date (a month 25) is still ISO, in every engine.
+  const root = await withLocale({ dates: 'locale' }, dm('ky', 'date'));
+  const el = root.querySelector('ui-date-picker');
+  await typeIn(el, '2026-12-25');
+  eq([el.value, el.validity.valid], ['2026-12-25', true], 'ISO that only ISO reads');
+});
+
+await test('ui-date-picker datetime under the locale dates: a date typed alone in the language\'s form is the day the calendar shows, and choosing it completes it to T00:00 (L-271)', async () => {
+  for (const [lang, text] of [['en', '12/8/2026'], ['de', '8.12.2026']]) {
+    const root = await withLocale({ dates: 'locale' }, dt(lang, null));
+    const el = root.querySelector('ui-date-picker');
+    await typeIn(el, text);
+    eq([lang, el.value, calOf(el).getAttribute('value')], [lang, text, '2026-12-08'], 'the calendar shows the typed date');
+    await chooseDay(el);
+    eq([lang, el.value, el.validity.valid], [lang, '2026-12-08T00:00', true], 'the shown day completes it');
+  }
+});
+
+/** A datetime picker holding a date alone (sv, ISO text), the calendar open on it; `attrs` for limits. */
+const alone = async (attrs = '', text = '2026-12-08', inner = (x) => x) => {
+  const root = await withLocale({ dates: 'locale' }, inner(dt('sv', null, attrs)));
+  const el = root.querySelector('ui-date-picker');
+  await typeIn(el, text);
+  return el;
+};
+const openOnDay = async (el) => { el.focus(); await drive([{ press: 'ArrowDown' }]); await settled(); };
+const countBefore = (el) => { const log = []; el.addEventListener('beforechange', (e) => { if (e.target === el) log.push(e.detail.value); }); return log; };
+
+await test('ui-date-picker datetime: the shown day is chosen by Space and not by a modified Enter (L-271)', async () => {
+  let el = await alone();
+  await openOnDay(el); await drive([{ press: ' ' }]); await settled();
+  eq(el.value, '2026-12-08T00:00', 'Space chooses the shown day');
+  for (const k of ['Shift+Enter', 'Alt+Enter', 'Control+Enter', 'Meta+Enter']) {
+    el = await alone();
+    await openOnDay(el); await drive([{ press: k }]); await settled();
+    eq([k, el.value], [k, '2026-12-08'], 'a modified Enter chooses nothing');
+  }
+});
+
+await test('ui-date-picker datetime: a shown day outside min and max is chosen by no click, and a click on another day is proposed once (L-271)', async () => {
+  const el = await alone(' max="2026-12-01"');
+  await openOnDay(el);
+  const cell = day(el, '2026-12-08');
+  eq([cell.getAttribute('aria-selected'), cell.getAttribute('aria-disabled')], ['true', 'true'], 'shown chosen and disabled');
+  await drive([{ click: mid(cell) }]); await settled();
+  eq(el.value, '2026-12-08', 'a click on it writes nothing');
+  // A day other than the shown one is the calendar's to choose: the picker proposes it once (a page that cancels it sees one beforechange).
+  const other = await alone();
+  const log = countBefore(other);
+  other.addEventListener('beforechange', (e) => { if (e.target === other) e.preventDefault(); });
+  await openOnDay(other);
+  await drive([{ click: mid(day(other, '2026-12-10')) }]); await settled();
+  eq([log, other.value], [['2026-12-10T00:00'], '2026-12-08'], 'one proposal, refused');
+});
+
+await test('ui-date-picker datetime: choosing the day of a complete datetime leaves the calendar open and writes nothing; "T24:00" and "T99:99" are no time, so the shown day completes them (L-271)', async () => {
+  const full = await alone('', '2026-12-08T21:30');
+  await openOnDay(full);
+  eq(full.value, '2026-12-08T21:30', 'a complete datetime');
+  const log = countBefore(full);
+  await drive([{ press: 'Enter' }]); await settled();
+  eq([full.value, isOpen(full), log], ['2026-12-08T21:30', true, []], 'the shown day of a real time: no proposal, still open');
+  for (const bad of ['2026-12-08T24:00', '2026-12-08T99:99']) {
+    const el = await alone('', bad);
+    await chooseDay(el);
+    eq([bad, el.value, el.validity.valid], [bad, '2026-12-08T00:00', true], 'not a real time: completed');
+  }
+});
+
+await test('ui-date-picker datetime: a page that cancels the Enter or the click on the shown day stops its choice, and a [data-date] outside the calendar is no day (L-271)', async () => {
+  const stop = (type) => (e) => { if (e.target.closest?.('[data-part="day"]')) e.preventDefault(); void type; };
+  for (const type of ['keydown', 'click']) {
+    const el = await alone();
+    const off = new AbortController();
+    document.addEventListener(type, stop(type), { capture: true, signal: off.signal });
+    await openOnDay(el);
+    if (type === 'keydown') await drive([{ press: 'Enter' }]); else await drive([{ click: mid(day(el, '2026-12-08')) }]);
+    await settled(); off.abort();
+    eq([type, el.value], [type, '2026-12-08'], 'a cancelled event is no choice');
+  }
+  const el = await alone('', '2026-12-08', (x) => `<div data-date="2026-12-08" aria-selected="true">${x}</div>`);
+  await openOnDay(el);
+  const head = calOf(el).firstElementChild;
+  head.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  await settled();
+  eq(el.value, '2026-12-08', 'a click in the calendar\'s header, under an ancestor marked as a day, writes nothing');
+});

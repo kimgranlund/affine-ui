@@ -242,7 +242,7 @@ await test('ui-upload: a page\'s text written into the created button survives a
 
 await test('ui-upload: after a disconnect and a reconnect the kit\'s own button words still follow multiple and the table, and a page\'s text is still kept (L-269)', async () => {
   const host = await mount('<div lang="fr"></div>');
-  const table = signal({ phrases: { fr: { chooseFile: 'Choisir un fichier', chooseFiles: 'Choisir des fichiers' } } });
+  const table = signal({ phrases: { fr: { chooseFile: 'Choisir un fichier', chooseFiles: 'Choisir des fichiers', clearFiles: 'Vider' } } });
   provideLocale(host, table, new AbortController().signal);
   host.innerHTML = upload() + upload();
   await settled();
@@ -255,9 +255,13 @@ await test('ui-upload: after a disconnect and a reconnect the kit\'s own button 
   await settled();
   kits.multiple = true; await settled();
   eq(part(kits, 'button').textContent, 'Choisir des fichiers', 'after a reconnect the kit\'s words follow multiple');
-  table.value = { phrases: { fr: { chooseFile: 'Parcourir', chooseFiles: 'Parcourir tout' } } };
+  eq(part(kits, 'clear').textContent, 'Vider', 'the clear word after a reconnect');
+  table.value = { phrases: { fr: { chooseFile: 'Parcourir', chooseFiles: 'Parcourir tout', clearFiles: 'Effacer' } } };
   await settled();
   eq(part(kits, 'button').textContent, 'Parcourir tout', 'and the table');
+  eq(part(kits, 'clear').textContent, 'Effacer', 'the clear word follows the table after a reconnect');
+  kits.multiple = false; await settled();
+  eq(part(kits, 'clear').textContent, 'Effacer', 'and a multiple toggle leaves it');
   theirs.multiple = true; await settled();
   eq(part(theirs, 'button').textContent, 'Page words', 'a page\'s text is kept after a reconnect');
 });
