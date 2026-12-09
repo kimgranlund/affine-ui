@@ -125,7 +125,6 @@ await test('ui-locale clock: hour-cycle h23 shows 21:30 under en, h12 shows 9:30
   const st = stored.querySelector('ui-date-picker');
   st.value = '9:30 PM';
   eq([st.value, st.validity.valid], ['21:30', true], 'a time written in the 12-hour form is kept as ISO under h12');
-  st.value = '9:30 PM';
 });
 
 await test('ui-locale clock: the nearer provider wins, and an element\'s clock follows a live change of hour-cycle', async () => {
@@ -178,6 +177,17 @@ await test('ui-locale clock: a date picker built apart from the page reads its v
   apart.innerHTML = '<div lang="en"><ui-date-picker aria-label="At" mode="time" value="9:30 PM"></ui-date-picker></div><div lang="fr"><ui-date-picker aria-label="At" mode="time" value="9:30 PM"></ui-date-picker></div>';
   const [en, fr] = apart.querySelectorAll('ui-date-picker');
   eq([en.value, fr.value], ['21:30', '9:30 PM'], 'not connected: en reads the 12-hour form, fr leaves it');
+});
+
+await test('ui-locale clock: a picker built in a detached tree whose root a page gave a locale reads its value by that clock (the localeAt fallback)', async () => {
+  const div = document.createElement('div'), stop = new AbortController();
+  provideLocale(div, { hourCycle: 'h12' }, stop.signal);
+  div.innerHTML = '<div lang="fr"><ui-date-picker aria-label="At" mode="time" value="9:30 PM"></ui-date-picker></div>';
+  const el = div.querySelector('ui-date-picker');
+  eq(el.value, '21:30', 'not connected, under the root\'s h12: the 12-hour form is read as written');
+  el.value = '10:15 PM';
+  eq(el.value, '22:15', 'and a write is read the same way');
+  stop.abort();
 });
 
 await test('ui-locale: the clock and the week reach a real calendar and picker through provideLocale, and follow a live change', async () => {
@@ -590,4 +600,35 @@ await test('ui-locale: a child script that gains or loses data-part="phrases" is
   eq(probe.runs, before, 'the same text: no round');
   script.textContent = JSON.stringify({ fr: { previousMonth: 'Avant' } }); await soon();
   eq(probe.runs > before, true, 'other text: a round');
+});
+
+await test('ui-locale: a table edited in place (data, nodeValue, appendData of the script\'s text node) is followed', async () => {
+  const root = await mount(`<ui-locale>${table(FR)}${cal('fr')}</ui-locale>`);
+  const text = root.querySelector('script').firstChild;
+  eq(names(root), ['Mois précédent', 'Mois suivant'], 'at rest');
+  text.data = JSON.stringify({ fr: { previousMonth: 'A1', nextMonth: 'B1' } }); await soon();
+  eq(names(root), ['A1', 'B1'], 'data');
+  text.nodeValue = JSON.stringify({ fr: { previousMonth: 'A2', nextMonth: 'B2' } }); await soon();
+  eq(names(root), ['A2', 'B2'], 'nodeValue');
+  const next = JSON.stringify({ fr: { previousMonth: 'A3', nextMonth: 'B3' } });
+  text.data = ''; await soon();
+  eq(names(root), ['Previous month', 'Next month'], 'emptied: no table');
+  for (let i = 0; i < next.length; i += 9) text.appendData(next.slice(i, i + 9));
+  await soon();
+  eq(names(root), ['A3', 'B3'], 'appendData');
+});
+
+await test('ui-locale: a calendar that is a direct child and repaints does not make the locale read its table again', async () => {
+  const root = await mount(`<ui-locale>${table(FR)}<ui-calendar aria-label="Jour" lang="fr" value="2026-11-18"></ui-calendar></ui-locale>`);
+  const c = root.querySelector('ui-calendar');
+  let reads = 0;
+  const get = Object.getOwnPropertyDescriptor(Element.prototype, 'children').get;
+  Object.defineProperty(root, 'children', { configurable: true, get() { reads++; return get.call(this); } });
+  await soon();
+  reads = 0;
+  for (let i = 0; i < 12; i++) { c.value = `2026-${String(1 + (i % 12)).padStart(2, '0')}-10`; c.setAttribute('week-start', String(i % 7)); await soon(); }
+  eq(reads, 0, 'twelve repaints: the locale read nothing');
+  root.querySelector('script').firstChild.data = JSON.stringify({ fr: { previousMonth: 'Z', nextMonth: 'Y' } }); await soon();
+  eq([reads > 0, names(root)], [true, ['Z', 'Y']], 'an edit of the table is a read');
+  delete root.children;
 });

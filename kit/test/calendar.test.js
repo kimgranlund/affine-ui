@@ -441,3 +441,14 @@ await test('ui-calendar: an author\'s own prev and next with no aria-label get n
   const made = await mount(`<div lang="en">${cal()}</div>`);
   eq([made.querySelector('[data-part="prev"]').getAttribute('aria-label'), made.querySelector('[data-part="next"]').getAttribute('aria-label')], ['Previous month', 'Next month'], 'created parts: named');
 });
+
+await test('ui-calendar: moving the first column while a day holds focus does not scroll the page to it', async () => {
+  const root = await mount(`<div lang="en"><div style="height:3000px"></div>${cal(' value="2026-11-18" week-start="1"')}<div style="height:3000px"></div></div>`);
+  const a = root.querySelector('ui-calendar');
+  day(a, '2026-11-18').focus({ preventScroll: true });
+  window.scrollTo(0, 0); await wait(0);
+  const at = window.scrollY;
+  a.setAttribute('week-start', '0'); await wait(0);
+  eq([here(), window.scrollY], ['2026-11-18', at], 'focus followed the date and the page stayed where it was');
+  window.scrollTo(0, 0);
+});

@@ -50,7 +50,8 @@ export class UILocale extends UIElement {
     const part = [...this.children].find((c) => c.localName === 'script' && c.getAttribute('data-part') === 'phrases');
     const json = part && /^application\/json\s*(;|$)/i.test(part.getAttribute('type') ?? '');
     const text = json ? part.textContent ?? '' : null;
-    // Only the part is watched, never what the page holds: a reader inside renames its own parts, and those writes must not come back here.
+    // Only the part's own text, type and children are watched below this element, never what the page holds: a reader inside renames its own parts,
+    // and those writes must not come back here (see the filter in connected()).
     if (part && part !== this.#watched) { this.#watched = part; this.#observer?.observe(part, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['type'] }); }
     if (text === this.#seen) return;
     this.#seen = text;
@@ -71,7 +72,8 @@ export class UILocale extends UIElement {
     provideLocale(this, provided, this.#stop.signal);
     // The part may arrive after the element (a parser reaches it later), be replaced, or have its text edited by a script or an agent.
     // A child script that gains or loses data-part="phrases" (or its type) is a change of the table: its attributes are watched, and only a direct child's counts.
-    this.#observer = new MutationObserver((records) => { if (records.some((r) => r.target === this || r.target.parentNode === this)) this.#read(); });
+    // A characterData record is the part's own text (only the part is observed for it), whose parent is the script, not this element.
+    this.#observer = new MutationObserver((records) => { if (records.some((r) => r.type === 'characterData' || r.target === this || r.target.parentNode === this)) this.#read(); });
     this.#observer.observe(this, { childList: true, subtree: true, attributes: true, attributeFilter: ['type', 'data-part'] });
     this.#read();
   }

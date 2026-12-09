@@ -7647,11 +7647,14 @@
         "kit/test/date-picker.test.js"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-09T04:03:47Z",
       "base": "7bf79e56",
       "started": "2026-12-09T04:03:47Z",
-      "before": []
+      "before": [],
+      "finished": "2026-12-09T04:26:46Z",
+      "checked": "static, locale,locale-core,calendar,date-picker,validation-messages,text-field,beforechange",
+      "commit": "2dec2e22"
     },
     {
       "id": "L-263",
