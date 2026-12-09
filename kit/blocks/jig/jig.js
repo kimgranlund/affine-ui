@@ -15,9 +15,9 @@
  */
 import { UIElement } from '../../core/element.js';
 import { registerIcons } from '../../components/icon/icon.js';
-import { mount } from '../../core/jsx.js';
+import { h, mount } from '../../core/jsx.js';
 import { signal } from '../../core/signals.js';
-import { Row, Group, Tune, ReadLine } from './jig.view.js';
+import { Row, Group, Tune, ReadLine, Hero, Levels, Schematic } from './jig.view.js';
 
 export class BlockJig extends UIElement {
   static props = {
@@ -653,7 +653,13 @@ function jig(block, homes, themes, again) {
   /* input is a ui-number: its value property is the text it shows. While the user types in it, a value that already means v is left as typed. */
   function show(input, v) { var s = String(v); if (input.value !== s && !input.contains(document.activeElement)) input.value = s; else if (input.value !== s && parseFloat(input.value) !== v) input.value = s; }
 
-  var rows = {}, reads = {}, lineEls = {}, orow, reason, groupEl = {};
+  var rows = {}, reads = {}, lineEls = {}, orow, reason, groupEl = {}, sheetStop = null;
+  block.use(function () { return function () { if (sheetStop) sheetStop(); sheetStop = null; }; });
+  /* The canvas button's content and the levels table are written through signals: the label is one text node, and a cell is a text node written in place. */
+  var heroState = { leading: signal(ctx.leading), trailing: signal(ctx.trailing), label: signal(ctx.label) };
+  block.use(function () { return mount(h(Hero, heroState), $("hero")); });
+  var levelCells = [0, 1, 2, 3, 4, 5, 6].map(function () { return [signal(""), signal(""), signal(""), signal("")]; });
+  block.use(function () { return mount(h(Levels, { cells: levelCells }), $("levels")); });
   GROUPS.forEach(function (g) {
     var into = $("constants");
     if (g.tune) { into = $("tune"); if (!into) into = place($("constants"), Tune({ count: CONSTANTS.filter(function (k) { return GROUPS.some(function (x) { return x.tune && x.id === k.group; }); }).length })); }
@@ -706,31 +712,30 @@ function jig(block, homes, themes, again) {
     var W = parts.reduce(function (a, p) { return a + p.w; }, 0);
     var mL = 104, mR = 170, mT = 78, mB = 112, bw = W * Z, bh = height * Z, x0 = mL, y0 = mT, o = [];
     var ix = x0 + B * Z, iy = y0 + B * Z, iw = bw - 2 * B * Z, ih = bh - 2 * B * Z, ir = Math.max(0, radius - B) * Z;
-    o.push('<svg xmlns="http://www.w3.org/2000/svg" width="' + round(mL + bw + mR) + '" height="' + round(mT + bh + mB) + '" viewBox="0 0 ' + round(mL + bw + mR) + " " + round(mT + bh + mB) + '" role="img" aria-label="Dimensioned drawing of the button">');
-    o.push('<defs><clipPath id="clip"><rect x="' + round(ix) + '" y="' + round(iy) + '" width="' + round(iw) + '" height="' + round(ih) + '" rx="' + round(ir) + '"/></clipPath></defs>');
+    var svgW = round(mL + bw + mR), svgH = round(mT + bh + mB);
+    o.push(h("defs", null, h("clipPath", { id: "clip" }, h("rect", { x: round(ix), y: round(iy), width: round(iw), height: round(ih), rx: round(ir) }))));
     /* The border at its true thickness: an outer shape in ink, then the inside. */
-    if (B > 0) o.push('<rect class="edge" x="' + x0 + '" y="' + y0 + '" width="' + round(bw) + '" height="' + round(bh) + '" rx="' + round(radius * Z) + '"/>');
-    else o.push('<rect class="guide" x="' + x0 + '" y="' + y0 + '" width="' + round(bw) + '" height="' + round(bh) + '" rx="' + round(radius * Z) + '"/>');
-    o.push('<rect class="body" x="' + round(ix) + '" y="' + round(iy) + '" width="' + round(iw) + '" height="' + round(ih) + '" rx="' + round(ir) + '"/>');
+    o.push(h("rect", { class: B > 0 ? "edge" : "guide", x: x0, y: y0, width: round(bw), height: round(bh), rx: round(radius * Z) }));
+    o.push(h("rect", { class: "body", x: round(ix), y: round(iy), width: round(iw), height: round(ih), rx: round(ir) }));
     /* Where each part starts: the bands describe the label's line, so they run the label's span and no further. */
     var xs = [x0]; parts.forEach(function (p) { xs.push(xs[xs.length - 1] + p.w * Z); });
     var lx = xs[2], lw = labelW * Z;
-    if (inset > 0) o.push('<g clip-path="url(#clip)"><rect class="band" x="' + round(lx) + '" y="' + round(iy) + '" width="' + round(lw) + '" height="' + round(inset * Z) + '"/><rect class="band" x="' + round(lx) + '" y="' + round(iy + (inset + slot) * Z) + '" width="' + round(lw) + '" height="' + round(inset * Z) + '"/></g>');
+    if (inset > 0) o.push(h("g", { "clip-path": "url(#clip)" }, h("rect", { class: "band", x: round(lx), y: round(iy), width: round(lw), height: round(inset * Z) }), h("rect", { class: "band", x: round(lx), y: round(iy + (inset + slot) * Z), width: round(lw), height: round(inset * Z) })));
     var tops = [], marks = [x0];
     parts.forEach(function (p, i) {
       var x = xs[i], w = p.w * Z;
       if (p.kind === "cell" || p.kind === "end") {
-        o.push('<rect class="guide" data-end="' + p.kind + '" x="' + round(x) + '" y="' + round(iy) + '" width="' + round(w) + '" height="' + round(ih) + '"' + (p.kind === "end" ? ' style="opacity:.55"' : "") + "/>");
+        o.push(h("rect", { class: "guide", "data-end": p.kind, x: round(x), y: round(iy), width: round(w), height: round(ih), style: p.kind === "end" ? "opacity:.55" : null }));
       }
       if (p.kind === "cell") {
         var lead = (i === 1), size = Math.min(sizes[p.pick], p.w), offx = (p.w - size) / 2 * Z, offy = (inside - size) / 2 * Z;
-        o.push('<svg class="glyph" x="' + round(x + offx) + '" y="' + round(iy + offy) + '" width="' + round(size * Z) + '" height="' + round(size * Z) + '" viewBox="0 0 256 256"><path d="' + (lead ? BELL : PLUS) + '"/></svg>');
+        o.push(h("svg", { class: "glyph", x: round(x + offx), y: round(iy + offy), width: round(size * Z), height: round(size * Z), viewBox: "0 0 256 256" }, h("path", { d: lead ? BELL : PLUS })));
         tops.push({ a: x + offx, b: x + offx + size * Z, text: "icon-" + p.pick + " " + round(size) });
       }
       if (p.dim === "label") {
         var cy = y0 + bh / 2;
-        o.push('<rect class="em" x="' + round(x) + '" y="' + round(cy - n * Z / 2) + '" width="' + round(w) + '" height="' + round(n * Z) + '"/>');
-        o.push('<text class="label" x="' + round(x + track * Z) + '" y="' + round(cy) + '" dominant-baseline="central" style="font-size:' + round(n * Z) + "px;letter-spacing:" + round(track * Z) + "px" + (upper ? ";text-transform:uppercase" : "") + '">' + esc(ctx.label) + "</text>");
+        o.push(h("rect", { class: "em", x: round(x), y: round(cy - n * Z / 2), width: round(w), height: round(n * Z) }));
+        o.push(h("text", { class: "label", x: round(x + track * Z), y: round(cy), "dominant-baseline": "central", style: "font-size:" + round(n * Z) + "px;letter-spacing:" + round(track * Z) + "px" + (upper ? ";text-transform:uppercase" : "") }, ctx.label));
         tops.push({ a: x, b: x + w, text: "label · " + n + "px text" + (upper || track ? " · " + (upper ? "caps " : "") + round(track) + " tracking" : "") });
       }
       marks.push(x + w);
@@ -738,49 +743,53 @@ function jig(block, homes, themes, again) {
     var yt = y0 - 14, topRows = [];
     tops.forEach(function (t) {
       var half = t.text.length * 6.7 / 2, c = (t.a + t.b) / 2, r = rowFor(topRows, c - half, c + half);
-      o.push('<path class="dim" d="M' + round(t.a) + " " + (yt - 4) + "V" + (yt + 4) + "M" + round(t.a) + " " + yt + "H" + round(t.b) + "M" + round(t.b) + " " + (yt - 4) + "V" + (yt + 4) + '"/>');
-      o.push('<text x="' + round(c) + '" y="' + (yt - 10 - r * 14) + '" text-anchor="middle">' + esc(t.text) + "</text>");
+      o.push(h("path", { class: "dim", d: "M" + round(t.a) + " " + (yt - 4) + "V" + (yt + 4) + "M" + round(t.a) + " " + yt + "H" + round(t.b) + "M" + round(t.b) + " " + (yt - 4) + "V" + (yt + 4) }));
+      o.push(h("text", { x: round(c), y: yt - 10 - r * 14, "text-anchor": "middle" }, t.text));
     });
     var yb = y0 + bh + 20, botRows = [];
-    o.push('<path class="dim" d="M' + x0 + " " + round(yb) + "H" + round(x0 + bw) + '"/>');
+    o.push(h("path", { class: "dim", d: "M" + x0 + " " + round(yb) + "H" + round(x0 + bw) }));
     marks.forEach(function (mx) {
-      o.push('<path class="ext" d="M' + round(mx) + " " + round(y0 + bh + 3) + "V" + round(yb - 6) + '"/><path class="dim" d="M' + round(mx) + " " + round(yb - 5) + "V" + round(yb + 5) + '"/>');
+      o.push(h("path", { class: "ext", d: "M" + round(mx) + " " + round(y0 + bh + 3) + "V" + round(yb - 6) }), h("path", { class: "dim", d: "M" + round(mx) + " " + round(yb - 5) + "V" + round(yb + 5) }));
     });
     parts.forEach(function (p, i) {
       var a = marks[i], b = marks[i + 1]; if (b - a < 0.5) return;
       var full = p.name + " " + round(p.w), text = (full.length * 6.7 <= b - a - 4) ? full : String(round(p.w));
       var half = text.length * 6.7 / 2, c = (a + b) / 2, r = rowFor(botRows, c - half, c + half);
-      o.push('<text' + (p.dim ? ' data-dim="' + p.dim + '"' + (p.kind ? ' data-kind="' + p.kind + '"' : "") : "") + ' x="' + round(c) + '" y="' + round(yb + 18 + r * 14) + '" text-anchor="middle">' + esc(text) + "</text>");
+      o.push(h("text", { "data-dim": p.dim ? p.dim : null, "data-kind": p.dim && p.kind ? p.kind : null, x: round(c), y: round(yb + 18 + r * 14), "text-anchor": "middle" }, text));
     });
     /* The whole button's width, one line under the parts. */
     var yw = yb + 18 + Math.max(1, botRows.length) * 14 + 8;
-    o.push('<path class="ext" d="M' + x0 + " " + round(yb + 5) + "V" + round(yw + 5) + "M" + round(x0 + bw) + " " + round(yb + 5) + "V" + round(yw + 5) + '"/>');
-    o.push('<path class="dim" d="M' + x0 + " " + round(yw) + "H" + round(x0 + bw) + "M" + x0 + " " + round(yw - 5) + "V" + round(yw + 5) + "M" + round(x0 + bw) + " " + round(yw - 5) + "V" + round(yw + 5) + '"/>');
-    o.push('<text class="strong" data-dim="total" x="' + round(x0 + bw / 2) + '" y="' + round(yw + 18) + '" text-anchor="middle">width ' + round(W) + "</text>");
+    o.push(h("path", { class: "ext", d: "M" + x0 + " " + round(yb + 5) + "V" + round(yw + 5) + "M" + round(x0 + bw) + " " + round(yb + 5) + "V" + round(yw + 5) }));
+    o.push(h("path", { class: "dim", d: "M" + x0 + " " + round(yw) + "H" + round(x0 + bw) + "M" + x0 + " " + round(yw - 5) + "V" + round(yw + 5) + "M" + round(x0 + bw) + " " + round(yw - 5) + "V" + round(yw + 5) }));
+    o.push(h("text", { class: "strong", "data-dim": "total", x: round(x0 + bw / 2), y: round(yw + 18), "text-anchor": "middle" }, "width " + round(W)));
     /* Left chain: the cell is the inside height, a square of it, with a border above and below. Labels keep 13px apart. */
     var cellWord = parts[1].kind === "cell" || parts[3].kind === "cell" ? "cell" : "inside";
     var xl = x0 - 20, stack = [["border", B], [cellWord, inside], ["border", B]], ym = [y0], mids = [];
     stack.forEach(function (v) { ym.push(ym[ym.length - 1] + v[1] * Z); });
-    o.push('<path class="dim" d="M' + xl + " " + y0 + "V" + round(y0 + bh) + '"/>');
-    ym.forEach(function (my) { o.push('<path class="dim" d="M' + (xl - 5) + " " + round(my) + "H" + (xl + 5) + '"/>'); });
+    o.push(h("path", { class: "dim", d: "M" + xl + " " + y0 + "V" + round(y0 + bh) }));
+    ym.forEach(function (my) { o.push(h("path", { class: "dim", d: "M" + (xl - 5) + " " + round(my) + "H" + (xl + 5) })); });
     stack.forEach(function (v, i) { mids[i] = (ym[i] + ym[i + 1]) / 2; });
     mids[0] = Math.min(mids[0], mids[1] - 13); mids[2] = Math.max(mids[2], mids[1] + 13);
     stack.forEach(function (v, i) {
       if (v[1] <= 0) return;
-      o.push('<text' + (i === 1 ? ' data-dim="inside"' : "") + ' x="' + (xl - 10) + '" y="' + round(mids[i]) + '" text-anchor="end" dominant-baseline="central">' + v[0] + " " + round(v[1]) + "</text>");
+      o.push(h("text", { "data-dim": i === 1 ? "inside" : null, x: xl - 10, y: round(mids[i]), "text-anchor": "end", "dominant-baseline": "central" }, v[0] + " " + round(v[1])));
     });
     /* Right: where the label's line sits (inset, slot, inset, over the label's span), then the height of the whole box. */
     var xr = x0 + bw + 20, sb = [["inset", inset], ["slot", slot], ["inset", inset]], yy = [iy], sm = [];
     sb.forEach(function (v) { yy.push(yy[yy.length - 1] + v[1] * Z); });
-    o.push('<path class="dim" d="M' + round(xr) + " " + round(yy[0]) + "V" + round(yy[3]) + '"/>');
-    yy.forEach(function (my) { o.push('<path class="ext" d="M' + round(lx + lw) + " " + round(my) + "H" + round(xr - 6) + '"/><path class="dim" d="M' + round(xr - 5) + " " + round(my) + "H" + round(xr + 5) + '"/>'); });
+    o.push(h("path", { class: "dim", d: "M" + round(xr) + " " + round(yy[0]) + "V" + round(yy[3]) }));
+    yy.forEach(function (my) { o.push(h("path", { class: "ext", d: "M" + round(lx + lw) + " " + round(my) + "H" + round(xr - 6) }), h("path", { class: "dim", d: "M" + round(xr - 5) + " " + round(my) + "H" + round(xr + 5) })); });
     sb.forEach(function (v, i) { sm[i] = (yy[i] + yy[i + 1]) / 2; });
     sm[0] = Math.min(sm[0], sm[1] - 13); sm[2] = Math.max(sm[2], sm[1] + 13);
-    sb.forEach(function (v, i) { if (v[1] > 0) o.push('<text x="' + (xr + 10) + '" y="' + round(sm[i]) + '" dominant-baseline="central">' + v[0] + " " + round(v[1]) + "</text>"); });
+    sb.forEach(function (v, i) { if (v[1] > 0) o.push(h("text", { x: xr + 10, y: round(sm[i]), "dominant-baseline": "central" }, v[0] + " " + round(v[1]))); });
     var xh = xr + 76;
-    o.push('<path class="dim" d="M' + round(xh) + " " + y0 + "V" + round(y0 + bh) + "M" + round(xh - 5) + " " + y0 + "H" + round(xh + 5) + "M" + round(xh - 5) + " " + round(y0 + bh) + "H" + round(xh + 5) + '"/>');
-    o.push('<text class="strong" data-dim="H" x="' + round(xh + 10) + '" y="' + round(y0 + bh / 2) + '" dominant-baseline="central">H ' + round(height) + "</text></svg>");
-    $("sheet").innerHTML = o.join("");
+    o.push(h("path", { class: "dim", d: "M" + round(xh) + " " + y0 + "V" + round(y0 + bh) + "M" + round(xh - 5) + " " + y0 + "H" + round(xh + 5) + "M" + round(xh - 5) + " " + round(y0 + bh) + "H" + round(xh + 5) }));
+    o.push(h("text", { class: "strong", "data-dim": "H", x: round(xh + 10), y: round(y0 + bh / 2), "dominant-baseline": "central" }, "H " + round(height)));
+    /* Built in a fragment and swapped in whole: the last drawing's effects stop first. */
+    if (sheetStop) sheetStop();
+    var from = document.createDocumentFragment();
+    sheetStop = mount(Schematic({ width: svgW, height: svgH }, o), from);
+    $("sheet").replaceChildren(from.firstElementChild);
   }
 
   /* ---- update everything from state ---- */
@@ -837,12 +846,12 @@ function jig(block, homes, themes, again) {
 
     /* canvas */
     $("viewing").textContent = "Viewing " + at() + (showBase ? " · showing the base, not your edits" : "");
-    $("hero").innerHTML = (ctx.leading === "none" ? "" : ico(BELL, ctx.leading)) + esc(ctx.label) + (ctx.trailing === "none" ? "" : ico(PLUS, ctx.trailing));
+    heroState.leading.value = ctx.leading; heroState.trailing.value = ctx.trailing; heroState.label.value = ctx.label;
     var live = {}; DERIVED.forEach(function (d) { live[d.target] = measure(d); });
     draw(live);
     var px = function (t) { return live[t] + " px"; };
     var gr = function (key) { return r3(LL[key].a) + " px"; };
-    $("levels").innerHTML = [
+    [
       ["0 · Control", px("--margin"), px("--gutter") + " inside, " + px("--row-gap") + " between controls", px("--control-radius"), "margin " + gr("M") + ", height " + gr("H")],
       ["1 · Field", "none", px("--field-gap"), "none", gr("fieldGap")],
       ["2 · Group", "none", px("--group-gap"), "none", gr("groupGap")],
@@ -850,7 +859,7 @@ function jig(block, homes, themes, again) {
       ["3 · Dialog", px("--dialog-padding"), px("--surface-padding"), px("--dialog-radius"), gr("dialog")],
       ["4 · Sidebar", px("--region-padding"), px("--region-padding") + " rail to list", "none", gr("region")],
       ["5 · Page (content area)", px("--page-margin"), px("--page-margin") + " between surfaces", "none", gr("page")]
-    ].map(function (r) { return '<tr><th scope="row">' + r[0] + "</th><td>" + r[1] + "</td><td>" + r[2] + "</td><td>" + r[3] + "</td><td>" + r[4] + "</td></tr>"; }).join("");
+    ].forEach(function (r, i) { for (var c = 0; c < 4; c++) levelCells[i][c].value = r[c + 1]; });
     /* Type showcase: size and line height as the browser computed them. */
     Array.prototype.forEach.call(document.querySelectorAll("#type-rows [data-ty]"), function (el) {
       var cs = getComputedStyle(el); el.nextElementSibling.textContent = round(parseFloat(cs.fontSize)) + " on " + round(parseFloat(cs.lineHeight));

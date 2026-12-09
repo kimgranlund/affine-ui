@@ -7190,7 +7190,7 @@
       "after": [
         "L-245"
       ],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-08T18:57:38Z",
       "base": "4a6ff507",
       "started": "2026-12-09T01:57:26Z",
@@ -7204,7 +7204,10 @@
         "kit/test/calendar.test.js",
         "kit/test/carousel.test.js",
         "kit/test/locale.test.js"
-      ]
+      ],
+      "finished": "2026-12-09T02:17:02Z",
+      "checked": "static, block-jig,jsx",
+      "commit": "a4af5c96"
     },
     {
       "id": "L-247",

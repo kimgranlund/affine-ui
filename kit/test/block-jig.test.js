@@ -1609,3 +1609,354 @@ await test('a read-out keeps its text node when its value moves, and shows what 
   } finally { frame.remove(); }
 });
 
+
+
+// J8 (D125, D128): the canvas button's content, the container levels' rows and the schematic are drawn by jig.view.js and jig.js through h().
+// The snapshots are what the string-built code made at the base and with the leading end "none", the trailing end lg and a label that needs escaping (read in Chromium, Firefox and WebKit: equal),
+// one tag a line, the view's marker comments left out. The schematic's numbers are replaced by # because its label width is the engine's own (39.16, 39.14px); the drawn dimensions are held by the schematic tests above.
+const tidy = (markup) => markup.replace(/<!---->/g, '').replace(/></g, '>\n<');
+const SCHEMATIC_BASE = `<svg xmlns="http://www.w#.org/#/svg" width="#" height="#" viewBox="# # # #" role="img" aria-label="Dimensioned drawing of the button">
+<defs>
+<clipPath id="clip">
+<rect x="#" y="#" width="#" height="#" rx="#">
+</rect>
+</clipPath>
+</defs>
+<rect class="edge" x="#" y="#" width="#" height="#" rx="#">
+</rect>
+<rect class="body" x="#" y="#" width="#" height="#" rx="#">
+</rect>
+<g clip-path="url(#clip)">
+<rect class="band" x="#" y="#" width="#" height="#">
+</rect>
+<rect class="band" x="#" y="#" width="#" height="#">
+</rect>
+</g>
+<rect class="guide" data-end="cell" x="#" y="#" width="#" height="#">
+</rect>
+<svg class="glyph" x="#" y="#" width="#" height="#" viewBox="# # # #">
+<path d="M#,#C#,#,#,#,#,#a#,#,#,#,##,#c#,##,##,#A#,#,#,#,#,#,#,#,#,#,#,#,#,#H#a#,#,#,#,#,#,#H#a#,#,#,#,#,##A#,#,#,#,#,#,#ZM#,#a#,#,#,#,###h#A#,#,#,#,#,#,#ZM#,#C#,#,#,#,#,#a#,#,#,#,#,#,#c#,#,#,#,#,#Z">
+</path>
+</svg>
+<rect class="em" x="#" y="#" width="#" height="#">
+</rect>
+<text class="label" x="#" y="#" dominant-baseline="central" style="font-size:#px;letter-spacing:#px">Alerts</text>
+<rect class="guide" data-end="cell" x="#" y="#" width="#" height="#">
+</rect>
+<svg class="glyph" x="#" y="#" width="#" height="#" viewBox="# # # #">
+<path d="M#,#a#,#,#,#,##,#H#v#a#,#,#,#,##,#V#H#a#,#,#,#,#,##h#V#a#,#,#,#,#,#,#v#h#A#,#,#,#,#,#,#Z">
+</path>
+</svg>
+<path class="dim" d="M# #V#M# #H#M# #V#">
+</path>
+<text x="#" y="#" text-anchor="middle">icon-md #</text>
+<path class="dim" d="M# #V#M# #H#M# #V#">
+</path>
+<text x="#" y="#" text-anchor="middle">label · #px text</text>
+<path class="dim" d="M# #V#M# #H#M# #V#">
+</path>
+<text x="#" y="#" text-anchor="middle">icon-sm #</text>
+<path class="dim" d="M# #H#">
+</path>
+<path class="ext" d="M# #V#">
+</path>
+<path class="dim" d="M# #V#">
+</path>
+<path class="ext" d="M# #V#">
+</path>
+<path class="dim" d="M# #V#">
+</path>
+<path class="ext" d="M# #V#">
+</path>
+<path class="dim" d="M# #V#">
+</path>
+<path class="ext" d="M# #V#">
+</path>
+<path class="dim" d="M# #V#">
+</path>
+<path class="ext" d="M# #V#">
+</path>
+<path class="dim" d="M# #V#">
+</path>
+<path class="ext" d="M# #V#">
+</path>
+<path class="dim" d="M# #V#">
+</path>
+<text x="#" y="#" text-anchor="middle">#</text>
+<text data-dim="lead" data-kind="cell" x="#" y="#" text-anchor="middle">cell #</text>
+<text data-dim="label" x="#" y="#" text-anchor="middle">label #</text>
+<text data-dim="trail" data-kind="cell" x="#" y="#" text-anchor="middle">cell #</text>
+<text x="#" y="#" text-anchor="middle">#</text>
+<path class="ext" d="M# #V#M# #V#">
+</path>
+<path class="dim" d="M# #H#M# #V#M# #V#">
+</path>
+<text class="strong" data-dim="total" x="#" y="#" text-anchor="middle">width #</text>
+<path class="dim" d="M# #V#">
+</path>
+<path class="dim" d="M# #H#">
+</path>
+<path class="dim" d="M# #H#">
+</path>
+<path class="dim" d="M# #H#">
+</path>
+<path class="dim" d="M# #H#">
+</path>
+<text x="#" y="#" text-anchor="end" dominant-baseline="central">border #</text>
+<text data-dim="inside" x="#" y="#" text-anchor="end" dominant-baseline="central">cell #</text>
+<text x="#" y="#" text-anchor="end" dominant-baseline="central">border #</text>
+<path class="dim" d="M# #V#">
+</path>
+<path class="ext" d="M# #H#">
+</path>
+<path class="dim" d="M# #H#">
+</path>
+<path class="ext" d="M# #H#">
+</path>
+<path class="dim" d="M# #H#">
+</path>
+<path class="ext" d="M# #H#">
+</path>
+<path class="dim" d="M# #H#">
+</path>
+<path class="ext" d="M# #H#">
+</path>
+<path class="dim" d="M# #H#">
+</path>
+<text x="#" y="#" dominant-baseline="central">inset #</text>
+<text x="#" y="#" dominant-baseline="central">slot #</text>
+<text x="#" y="#" dominant-baseline="central">inset #</text>
+<path class="dim" d="M# #V#M# #H#M# #H#">
+</path>
+<text class="strong" data-dim="H" x="#" y="#" dominant-baseline="central">H #</text>
+</svg>`;
+const SCHEMATIC_ALT = `<svg xmlns="http://www.w#.org/#/svg" width="#" height="#" viewBox="# # # #" role="img" aria-label="Dimensioned drawing of the button">
+<defs>
+<clipPath id="clip">
+<rect x="#" y="#" width="#" height="#" rx="#">
+</rect>
+</clipPath>
+</defs>
+<rect class="edge" x="#" y="#" width="#" height="#" rx="#">
+</rect>
+<rect class="body" x="#" y="#" width="#" height="#" rx="#">
+</rect>
+<g clip-path="url(#clip)">
+<rect class="band" x="#" y="#" width="#" height="#">
+</rect>
+<rect class="band" x="#" y="#" width="#" height="#">
+</rect>
+</g>
+<rect class="guide" data-end="end" x="#" y="#" width="#" height="#" style="opacity:.#">
+</rect>
+<rect class="em" x="#" y="#" width="#" height="#">
+</rect>
+<text class="label" x="#" y="#" dominant-baseline="central" style="font-size:#px;letter-spacing:#px">A &amp; "B" &lt;c&gt;</text>
+<rect class="guide" data-end="cell" x="#" y="#" width="#" height="#">
+</rect>
+<svg class="glyph" x="#" y="#" width="#" height="#" viewBox="# # # #">
+<path d="M#,#a#,#,#,#,##,#H#v#a#,#,#,#,##,#V#H#a#,#,#,#,#,##h#V#a#,#,#,#,#,#,#v#h#A#,#,#,#,#,#,#Z">
+</path>
+</svg>
+<path class="dim" d="M# #V#M# #H#M# #V#">
+</path>
+<text x="#" y="#" text-anchor="middle">label · #px text</text>
+<path class="dim" d="M# #V#M# #H#M# #V#">
+</path>
+<text x="#" y="#" text-anchor="middle">icon-lg #</text>
+<path class="dim" d="M# #H#">
+</path>
+<path class="ext" d="M# #V#">
+</path>
+<path class="dim" d="M# #V#">
+</path>
+<path class="ext" d="M# #V#">
+</path>
+<path class="dim" d="M# #V#">
+</path>
+<path class="ext" d="M# #V#">
+</path>
+<path class="dim" d="M# #V#">
+</path>
+<path class="ext" d="M# #V#">
+</path>
+<path class="dim" d="M# #V#">
+</path>
+<path class="ext" d="M# #V#">
+</path>
+<path class="dim" d="M# #V#">
+</path>
+<path class="ext" d="M# #V#">
+</path>
+<path class="dim" d="M# #V#">
+</path>
+<text x="#" y="#" text-anchor="middle">#</text>
+<text data-dim="lead" data-kind="end" x="#" y="#" text-anchor="middle">end #</text>
+<text data-dim="label" x="#" y="#" text-anchor="middle">label #</text>
+<text data-dim="trail" data-kind="cell" x="#" y="#" text-anchor="middle">cell #</text>
+<text x="#" y="#" text-anchor="middle">#</text>
+<path class="ext" d="M# #V#M# #V#">
+</path>
+<path class="dim" d="M# #H#M# #V#M# #V#">
+</path>
+<text class="strong" data-dim="total" x="#" y="#" text-anchor="middle">width #</text>
+<path class="dim" d="M# #V#">
+</path>
+<path class="dim" d="M# #H#">
+</path>
+<path class="dim" d="M# #H#">
+</path>
+<path class="dim" d="M# #H#">
+</path>
+<path class="dim" d="M# #H#">
+</path>
+<text x="#" y="#" text-anchor="end" dominant-baseline="central">border #</text>
+<text data-dim="inside" x="#" y="#" text-anchor="end" dominant-baseline="central">cell #</text>
+<text x="#" y="#" text-anchor="end" dominant-baseline="central">border #</text>
+<path class="dim" d="M# #V#">
+</path>
+<path class="ext" d="M# #H#">
+</path>
+<path class="dim" d="M# #H#">
+</path>
+<path class="ext" d="M# #H#">
+</path>
+<path class="dim" d="M# #H#">
+</path>
+<path class="ext" d="M# #H#">
+</path>
+<path class="dim" d="M# #H#">
+</path>
+<path class="ext" d="M# #H#">
+</path>
+<path class="dim" d="M# #H#">
+</path>
+<text x="#" y="#" dominant-baseline="central">inset #</text>
+<text x="#" y="#" dominant-baseline="central">slot #</text>
+<text x="#" y="#" dominant-baseline="central">inset #</text>
+<path class="dim" d="M# #V#M# #H#M# #H#">
+</path>
+<text class="strong" data-dim="H" x="#" y="#" dominant-baseline="central">H #</text>
+</svg>`;
+const HERO_BASE = `<ui-icon name="bell" size="md">
+<svg data-part="glyph" viewBox="0 0 256 256" aria-hidden="true">
+<path d="M221.8,175.94C216.25,166.38,208,139.33,208,104a80,80,0,1,0-160,0c0,35.34-8.26,62.38-13.81,71.94A16,16,0,0,0,48,200H88.81a40,40,0,0,0,78.38,0H208a16,16,0,0,0,13.8-24.06ZM128,216a24,24,0,0,1-22.62-16h45.24A24,24,0,0,1,128,216ZM48,184c7.7-13.24,16-43.92,16-80a64,64,0,1,1,128,0c0,36.05,8.28,66.73,16,80Z">
+</path>
+</svg>
+</ui-icon>Alerts<ui-icon name="plus" size="sm">
+<svg data-part="glyph" viewBox="0 0 256 256" aria-hidden="true">
+<path d="M228,128a12,12,0,0,1-12,12H140v76a12,12,0,0,1-24,0V140H40a12,12,0,0,1,0-24h76V40a12,12,0,0,1,24,0v76h76A12,12,0,0,1,228,128Z">
+</path>
+</svg>
+</ui-icon>`;
+const HERO_ALT = `A &amp; "B" &lt;c&gt;<ui-icon name="plus" size="lg">
+<svg data-part="glyph" viewBox="0 0 256 256" aria-hidden="true">
+<path d="M222,128a6,6,0,0,1-6,6H134v82a6,6,0,0,1-12,0V134H40a6,6,0,0,1,0-12h82V40a6,6,0,0,1,12,0v82h82A6,6,0,0,1,222,128Z">
+</path>
+</svg>
+</ui-icon>`;
+const LEVELS_BASE = `<tr>
+<th scope="row">0 · Control</th>
+<td>5 px</td>
+<td>5 px inside, 10 px between controls</td>
+<td>8 px</td>
+<td>margin 1 px, height 4 px</td>
+</tr>
+<tr>
+<th scope="row">1 · Field</th>
+<td>none</td>
+<td>5 px</td>
+<td>none</td>
+<td>1 px</td>
+</tr>
+<tr>
+<th scope="row">2 · Group</th>
+<td>none</td>
+<td>15 px</td>
+<td>none</td>
+<td>2 px</td>
+</tr>
+<tr>
+<th scope="row">3 · Card</th>
+<td>20 px</td>
+<td>20 px</td>
+<td>15 px</td>
+<td>2 px</td>
+</tr>
+<tr>
+<th scope="row">3 · Dialog</th>
+<td>30 px</td>
+<td>20 px</td>
+<td>20 px</td>
+<td>4 px</td>
+</tr>
+<tr>
+<th scope="row">4 · Sidebar</th>
+<td>20 px</td>
+<td>20 px rail to list</td>
+<td>none</td>
+<td>2 px</td>
+</tr>
+<tr>
+<th scope="row">5 · Page (content area)</th>
+<td>30 px</td>
+<td>30 px between surfaces</td>
+<td>none</td>
+<td>4 px</td>
+</tr>`;
+const firstDifference = (got, wanted) => {
+  const a = got.split('\n'), b = wanted.trim().split('\n');
+  const at = a.findIndex((line, i) => line !== b[i]);
+  return at < 0 && a.length === b.length ? 'same' : `line ${at < 0 ? b.length : at}: ${a[at < 0 ? b.length : at]} (wanted ${b[at < 0 ? b.length : at]})`;
+};
+await test('the canvas button, the levels table and the schematic are the markup they were', async () => {
+  const { frame, win, doc } = await framed(1600);
+  try {
+    const read = () => ({ hero: tidy(doc.getElementById('hero').innerHTML), levels: tidy(doc.getElementById('levels').innerHTML), sheet: tidy(doc.getElementById('sheet').innerHTML).replace(/-?\d+(\.\d+)?/g, '#') });
+    let got = read();
+    eq(firstDifference(got.hero, HERO_BASE), 'same', 'the button at the base');
+    eq(firstDifference(got.levels, LEVELS_BASE), 'same', 'the levels rows at the base');
+    eq(firstDifference(got.sheet, SCHEMATIC_BASE), 'same', 'the schematic at the base');
+    eq(setContext(win, { leading: 'none', trailing: 'lg', label: 'A & "B" <c>' }), [], 'the context');
+    await until(() => doc.getElementById('hero').textContent.includes('A &'), 2000);
+    await wait(50);
+    got = read();
+    eq(firstDifference(got.hero, HERO_ALT), 'same', 'the button with its own ends and label');
+    eq(firstDifference(got.sheet, SCHEMATIC_ALT), 'same', 'the schematic with its own ends and label');
+  } finally { frame.remove(); }
+});
+
+await test('the canvas button keeps its label node and its icons when only the label or an icon size moves', async () => {
+  const { frame, win, doc } = await framed(1600);
+  try {
+    const hero = doc.getElementById('hero');
+    const textNode = () => [...hero.childNodes].find((n) => n.nodeType === 3);
+    const icons = () => [...hero.querySelectorAll('ui-icon')];
+    const label = textNode(), [lead, trail] = icons();
+    eq([label.data, lead.getAttribute('size'), trail.getAttribute('size')], ['Alerts', 'md', 'sm'], 'the base button');
+    eq(setContext(win, { label: 'Alerts, all of them' }), [], 'a label edit');
+    await until(() => label.data !== 'Alerts', 2000);
+    eq([textNode() === label, label.data, icons()[0] === lead, icons()[1] === trail], [true, 'Alerts, all of them', true, true], 'the label is written in its node, the icons stay');
+    eq(setContext(win, { leading: 'lg', trailing: 'md' }), [], 'new icon sizes');
+    await until(() => lead.getAttribute('size') === 'lg', 2000);
+    eq([icons()[0] === lead, icons()[1] === trail, lead.getAttribute('size'), trail.getAttribute('size'), textNode() === label], [true, true, 'lg', 'md', true], 'an icon is resized in place');
+    eq(setContext(win, { leading: 'none' }), [], 'no leading icon');
+    await until(() => icons().length === 1, 2000);
+    eq([icons()[0] === trail, textNode() === label], [true, true], 'the trailing icon and the label stay when the leading one goes');
+  } finally { frame.remove(); }
+});
+
+await test('a levels cell keeps its text node when its value moves', async () => {
+  const { frame, win, doc } = await framed(1600);
+  try {
+    const cells = [...doc.querySelectorAll('#levels td')];
+    const text = (c) => [...c.childNodes].find((n) => n.nodeType === 3);
+    const before = cells.map(text), was = cells.map((c) => c.textContent);
+    eq(cells.length, 28, 'seven rows of four cells');
+        eq(setContext(win, {}, [{ path: '/surface/card-factor', from: Number(doc.getElementById('k-surface-card-factor').value), to: 3 }]), [], 'a larger card padding');
+    await until(() => cells.some((c, i) => c.textContent !== was[i]), 2000);
+    await wait(50);
+    eq(cells.every((c, i) => text(c) === before[i]), true, 'every cell keeps its text node');
+    eq(cells.some((c, i) => c.textContent !== was[i]), true, 'a value moved');
+  } finally { frame.remove(); }
+});
