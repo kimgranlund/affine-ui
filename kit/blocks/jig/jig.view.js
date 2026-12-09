@@ -5,7 +5,7 @@
  * jig.js mounts these and keeps the elements; a read-out is two signals, so its text node is written and never replaced.
  * Each description is the markup the panel had, attribute for attribute and in the same order.
  */
-import { h } from '../../core/jsx.js';
+import { h, For } from '../../core/jsx.js';
 import { signal, computed } from '../../core/signals.js';
 
 /**
@@ -64,6 +64,187 @@ export const Levels = ({ cells }) => LEVEL_NAMES.map((name, i) =>
  */
 export const Schematic = ({ width, height }, shapes) => h('svg', { xmlns: 'http://www.w3.org/2000/svg', width, height, viewBox: '0 0 ' + width + ' ' + height, role: 'img', 'aria-label': 'Dimensioned drawing of the button' }, shapes);
 
+
+/* ---- the lists: options, the check lists, the solve rows, the import errors and the lint lines ---- */
+
+/**
+ * The options of a ui-select's list, kept by id: a new list with the same ids keeps each option's element and writes its label.
+ * @param {{ items: import('../../core/signals.js').Signal<{ id: string, label: string }[]> }} p
+ */
+export const Options = ({ items }) => h(For, { each: items, key: (/** @type {{ id: string }} */ it) => it.id }, (/** @type {{ id: string, label: string }} */ it) => h('ui-option', { value: it.id }, it.label));
+
+/** One line of a list with a state: a check held or failed, a note, a lint line. @param {{ lines: { text: string, state: string }[] }} p */
+export const StateLines = ({ lines }) => lines.map((l) => h('li', { 'data-state': l.state }, l.text));
+
+/** Plain lines: the import's errors. @param {{ lines: string[] }} p */
+export const PlainLines = ({ lines }) => lines.map((text) => h('li', null, text));
+
+/**
+ * The rows of Solve: a constant, how much it moves the value, and an Apply button where a value was asked for and a move would reach it.
+ * @param {{ rows: { name: string, msg: string, bad: boolean, apply?: { label: string, run: () => void } }[] }} p none is the one line that says nothing moves it
+ */
+export const SolveRows = ({ rows }) => (rows.length ? rows.map((r) => h('li', null,
+  h('span', null, r.name, h('span', { class: 'm' + (r.bad ? ' warn' : '') }, r.msg)),
+  r.apply ? h('button', { class: 'b', type: 'button', 'aria-label': r.apply.label, 'prop:applyNeed': r.apply.run }, 'Apply') : null))
+  : h('li', null, 'No constant moves this value at this view.'));
+
+/* ---- the canvas: what the stage holds, six showcases of the kit's own components ---- */
+export const TABS = [['control', 'Control'], ['type', 'Type'], ['controls', 'Controls'], ['layout', 'Layout'], ['tiers', 'Tiers'], ['sizes', 'Sizes']];
+export const ROLES = [['display', 'Display', 'Aa', 'display'], ['heading', 'Heading', 'Team settings', 'heading'], ['subheading', 'Sub-heading', 'Members and roles', 'sub'],
+  ['title', 'Title', 'Account details', 'title'], ['body', 'Body', 'How people find you.', 'F'], ['label', 'Label', 'Updated today', 'label']];
+export const SIZES = [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22];
+
+const ico = (/** @type {string} */ name, /** @type {string} */ size) => h('ui-icon', { name, size });
+/** A text span in a role: class "ty <cls>", an optional style. */
+const ty = (/** @type {string} */ cls, /** @type {string} */ text, /** @type {string=} */ style) => h('span', style ? { class: 'ty ' + cls, style } : { class: 'ty ' + cls }, text);
+const textblock = (/** @type {string} */ kicker, /** @type {string} */ title, /** @type {string} */ sub, /** @type {string=} */ style) =>
+  h('div', style ? { class: 'textblock', style } : { class: 'textblock' }, ty('t-label t-kicker', kicker), ty('t-heading', title), ty('t-body t-subtitle', sub));
+/** A ui-input: what comes before the text, the text part (written only when something follows it), and what comes after. */
+const field = (/** @type {string} */ id, /** @type {string} */ type, /** @type {string} */ label, /** @type {Record<string, unknown>} */ attrs, /** @type {unknown=} */ start, /** @type {unknown=} */ end) =>
+  h('ui-input', { id, type, 'aria-label': label, ...attrs }, start || null, end ? [h('span', { 'data-part': 'text' }), end] : null);
+const card = (/** @type {Record<string, unknown>} */ props, /** @type {string} */ sentence, /** @type {unknown[]} */ ...rest) =>
+  h('ui-card', props, h('div', { 'data-part': 'head' }, h('p', { 'data-part': 'description' }, sentence)), ...rest);
+const actions = (/** @type {unknown[]} */ ...buttons) => h('div', { 'data-part': 'actions' }, ...buttons);
+const btn = (/** @type {Record<string, unknown> | null} */ props, /** @type {unknown[]} */ ...kids) => h('ui-button', props, ...kids);
+
+const typeRow = (/** @type {string} */ name, /** @type {string} */ cls, /** @type {string} */ sample, /** @type {string} */ lineKey) => h('tr', null,
+  h('th', { scope: 'row' }, name),
+  ['sm', 'md', 'lg'].map((z) => h('td', null, h('span', { class: 'ty ' + cls + (z === 'md' ? '' : ' ' + z), 'data-ty': true }, sample), h('span', { class: 'rd' }))),
+  h('td', lineKey ? { class: 'ln', 'data-line': lineKey } : { class: 'ln' }));
+
+/** The tier picked in the Type and Tiers tabs. It changes those two tabs only: the canvas text stays the Font size. */
+const tierPick = () => h('div', { class: 'bar tool', role: 'group', 'aria-label': 'Tier', 'data-tierpick': true },
+  btn({ 'data-v': 'product' }, 'Product'), btn({ 'data-v': 'content' }, 'Content'), btn({ 'data-v': 'brand' }, 'Brand'), h('span', { class: 'viewing', 'data-tiernote': true }));
+const tierBlock = (/** @type {string} */ id, /** @type {string} */ name, /** @type {string} */ blurb, /** @type {unknown[]} */ inner) => h('figure', { class: 'tier', id: 'tier-fig-' + id },
+  h('figcaption', null, h('strong', null, name), h('span', null, blurb), h('span', { class: 'mono', id: 'tier-read-' + id })),
+  h('div', { class: 'scope tier-' + id + ' pgx', id: 'tier-' + id }, ...inner));
+const tierProduct = () => [
+  textblock('Workspace', 'Team settings', 'Manage who is on the team and how you are billed.'),
+  card({ heading: 'Invite by link' }, 'Share one link with the whole team. It expires after seven days.',
+    h('ui-stack', { class: 'grp' }, field('tier-product-email', 'email', 'Work email, Product tier', { placeholder: 'Work email' }, ico('user', 'md')),
+      field('tier-product-team', 'search', 'Team, Product tier', { placeholder: 'Find a team' }, ico('search', 'md'))),
+    actions(btn({ variant: 'primary' }, 'Create link'), btn(null, 'Cancel'))),
+  card({ heading: 'Billing' }, 'Invoices list each seat on its own line.', actions(btn(null, 'View invoices'))),
+];
+const tierContent = () => [h('div', { class: 'prose' },
+  textblock('Guide', 'Invite your team', 'Two ways to bring people in, and who is allowed to use each.'),
+  ty('t-subheading', 'Invite by link'),
+  ty('t-body', 'Share one link with the whole team instead of adding people one by one. Anyone who opens it joins as a member. A link expires after seven days, and you can turn it off at any time.'),
+  card({ heading: 'Try it' }, 'Send yourself an invite to see what a teammate gets.',
+    h('ui-join', null, field('tier-content-email', 'email', 'Work email, Content tier', { placeholder: 'Work email' }, ico('user', 'md')), btn({ variant: 'primary' }, 'Create link'))),
+  ty('t-subheading', 'Who can create links'),
+  ty('t-body', 'Owners and admins. Members can ask for one from the team page, and an owner approves it.'),
+  ty('t-body', 'Up to 50 people can join from one link. After that, create a new one.'))];
+const tierBrand = () => [
+  h('div', { class: 'hero' },
+    h('div', { class: 'textblock', style: 'align-items:center' }, ty('t-label t-kicker', 'New this month'), ty('t-display', 'One link. The whole team.'),
+      ty('t-title t-subtitle', 'Stop adding people one by one. Share a link and everyone is in before the meeting starts.', 'font-weight:400;max-inline-size:28em')),
+    h('ui-join', null, field('tier-brand-email', 'email', 'Work email, Brand tier', { placeholder: 'Work email' }, ico('user', 'md')), btn({ variant: 'primary' }, 'Get started'))),
+  h('div', { class: 'feats' }, [['bell', 'Know who joined', 'A note the moment someone accepts.'], ['user', 'Roles built in', 'Everyone starts as a member.'], ['heart', 'Off in one click', 'Links expire after seven days.']]
+    .map((f) => h('ui-card', null, h('div', { class: 'feat' }, ico(f[0], 'lg'), h('strong', null, f[1]), h('p', null, f[2]))))),
+];
+const panel = (/** @type {string} */ id, /** @type {unknown[]} */ ...kids) => h('div', { class: 'panel', role: 'tabpanel', id: 'tab-' + id, 'aria-labelledby': 'tabbtn-' + id }, ...kids);
+
+/** The stage's whole markup, built once. The icons are the names jig.js registers (bell, plus, download, search, user, house, heart, caret-right, caret-down, sidebar, check, x). */
+export const Canvas = () => [
+  h('div', { class: 'tabs', role: 'tablist', 'aria-label': 'Showcases', id: 'tabs' },
+    TABS.map((t) => h('ui-button', { variant: 'quiet', role: 'tab', id: 'tabbtn-' + t[0], 'aria-controls': 'tab-' + t[0], 'data-tab': t[0] }, t[1]))),
+
+  panel('control', h('section', null, h('h3', null, 'Schematic'), h('div', { class: 'viewing', id: 'viewing', style: 'margin-top:2px' }), h('div', { class: 'sheet', id: 'sheet' }))),
+
+  panel('type',
+    h('section', null, h('h3', null, 'Tier'), h('p', { class: 'lede' }, 'A tier sets the text size for a kind of page, and every role follows. Pick one to see the scale a product screen, a content page or a brand page works with.'), tierPick()),
+    h('div', { id: 'type-tier', class: 'tierwrap scope tier-product' },
+      h('section', null, h('h3', null, 'Type scale'),
+        h('p', { class: 'lede' }, 'Six roles in three sizes. sm is the whole scale at text one step smaller, lg at one step larger, so the roles keep their order in every column. From Title up, a role stays at least the role gap above the one below, which only matters under 14px text. Under each sample is its size and line height, measured from the page. Subtitle and Kicker are styles that reuse the Body and Label sizes.'),
+        h('div', { class: 'scroll' }, h('table', { class: 'tyt' },
+          h('thead', null, h('tr', null, h('th', null, 'Role'), h('th', null, 'sm'), h('th', null, 'md'), h('th', null, 'lg'), h('th', null, 'md as a line, from 14px'))),
+          h('tbody', { id: 'type-rows' }, ROLES.map((r) => typeRow(r[1], 't-' + r[0], r[2], r[3])), typeRow('Subtitle', 't-body t-subtitle', 'What changed this month.', ''), typeRow('Kicker', 't-label t-kicker', 'Release notes', ''))))),
+      h('section', null, h('h3', null, 'In use'), h('div', { class: 'spec' }, h('div', { class: 'textblock' },
+        ty('t-label t-kicker', 'Release notes'), ty('t-display', 'Faster invites'), ty('t-body lg t-subtitle', 'What changed this month, and what it means for your team.'),
+        ty('t-heading', 'Invite by link', 'margin-top:var(--surface-base)'), ty('t-body', 'Share one link with the whole team instead of adding people one by one. A link expires after seven days, and you can turn it off at any time.'),
+        ty('t-subheading', 'Who can create links', 'margin-top:var(--surface-base)'), ty('t-body', 'Owners and admins. Members can ask for one from the team page.'),
+        ty('t-title', 'Limits', 'margin-top:var(--surface-base)'), ty('t-body', 'Up to 50 people can join from one link.'), ty('t-label t-subtitle', 'Updated today'))))),
+  ),
+
+  panel('controls',
+    h('section', null, h('h3', null, 'Buttons'), h('p', { class: 'lede' }, 'The first button follows the Leading and Trailing choices in the View.'),
+      h('div', { class: 'showrow', style: 'line-height:var(--line-body)' },
+        btn({ id: 'hero' }), btn({ variant: 'primary' }, 'Save changes'), btn(null, 'Cancel'), btn({ variant: 'quiet' }, 'Skip'),
+        btn({ 'aria-label': 'Download, large icon' }, ico('download', 'lg')), btn({ 'aria-label': 'Download, medium icon' }, ico('download', 'md')), btn({ 'aria-label': 'Download, small icon' }, ico('download', 'sm')),
+        btn({ variant: 'primary' }, ico('plus', 'md'), 'New member'))),
+    h('section', null, h('h3', null, 'Small, nested and joined'), h('div', { class: 'pgx', style: 'padding:0;background:none' },
+      card({ id: 'small-card', heading: 'Small, nested and joined controls' }, 'Marks sit in a slot box, at the icon sizes sm, md and lg. A nested control is the slot.',
+        h('ui-stack', null,
+          h('div', { class: 'row', style: 'column-gap:var(--surface-padding)' },
+            h('ui-checkbox', { checked: true }, 'Email me updates'), h('ui-checkbox', null, 'Weekly digest'),
+            h('ui-radio-group', { value: 'monthly', 'aria-label': 'Billing period', style: 'flex-direction:row;gap:var(--surface-padding)' }, h('ui-radio', { value: 'monthly' }, 'Monthly'), h('ui-radio', { value: 'yearly' }, 'Yearly')),
+            h('ui-switch', { checked: true }, 'Public profile'), h('ui-switch', null, 'Beta features')),
+          h('div', { class: 'row', id: 'mark-sizes', style: 'column-gap:var(--surface-padding)' },
+            h('ui-checkbox', { size: 'sm', checked: true }, 'sm'), h('ui-checkbox', { checked: true }, 'md'), h('ui-checkbox', { size: 'lg', checked: true }, 'lg'),
+            h('ui-switch', { size: 'sm', checked: true }, 'sm'), h('ui-switch', { checked: true }, 'md'), h('ui-switch', { size: 'lg', checked: true }, 'lg')),
+          field('n-invite', 'text', 'Invite link', { value: 'northwind.example/join/rana', readonly: true }, ico('user', 'md'), btn({ size: 'sm', id: 'nested-btn' }, 'Copy')),
+          field('n-filter', 'search', 'Filter members', { value: 'design' }, ico('search', 'md'), btn({ size: 'sm', variant: 'quiet', 'aria-label': 'Clear the filter' }, ico('x', 'sm'))),
+          field('n-notify', 'text', 'Notifications', { value: 'Notify me about replies', readonly: true }, ico('bell', 'md'), h('ui-switch', { checked: true, 'aria-label': 'Notify me about replies' })),
+          h('ui-join', null, field('n-email', 'email', 'Email to invite', { placeholder: 'name@company.com' }, ico('user', 'md')), btn({ variant: 'primary' }, 'Invite')),
+          h('ui-join', { style: 'align-self:flex-start' }, btn({ 'aria-pressed': 'true' }, 'Day'), btn({ 'aria-pressed': 'false' }, 'Week'), btn({ 'aria-pressed': 'false' }, 'Month')))))),
+  ),
+
+  panel('layout', h('section', null, h('h3', null, 'Nested levels at this view'),
+    h('p', { class: 'lede' }, 'Real components, from a control out to the page edge. The dashed frame stands in for the page body; the sidebar and the content area sit flush inside it, and the content area takes the page margin. Turn on Bands in the View to highlight the margins and gutter of the sidebar.'),
+    h('div', { class: 'pg', id: 'nest' },
+      h('nav', { class: 'side', 'aria-label': 'Sample sidebar' },
+        h('div', { class: 'side-head' }, h('span', { class: 'side-title' }, 'Massimo'), h('span', { class: 'row' }, ico('search', 'md'), ico('sidebar', 'md'))),
+        h('div', { class: 'rail' },
+          btn({ variant: 'quiet', 'aria-pressed': 'true', 'aria-label': 'Home' }, ico('house', 'lg')), btn({ variant: 'quiet', 'aria-pressed': 'false', 'aria-label': 'Alerts' }, ico('bell', 'lg')),
+          btn({ variant: 'quiet', 'aria-pressed': 'false', 'aria-label': 'People' }, ico('user', 'lg')), btn({ variant: 'quiet', 'aria-pressed': 'false', 'aria-label': 'Favourites' }, ico('heart', 'lg'))),
+        h('div', { class: 'navcol' },
+          h('span', { class: 'nav' }, ico('house', 'md'), h('span', { class: 'lbl' }, 'Nav group'), ico('caret-right', 'sm')),
+          h('span', { class: 'nav' }, ico('user', 'md'), h('span', { class: 'lbl' }, 'Nav group'), ico('caret-right', 'sm')),
+          h('div', { class: 'nav-rule' }),
+          h('span', { class: 'kicker' }, 'Group kicker'),
+          h('span', { class: 'nav on' }, ico('bell', 'md'), h('span', { class: 'lbl' }, 'Nav group'), ico('caret-down', 'sm')),
+          h('div', { class: 'nav-sub' }, h('span', null, 'Nav item'), h('span', null, 'Nav item'), h('span', null, 'Nav item')))),
+      h('div', { class: 'rg main' },
+        textblock('Workspace', 'Team settings', 'Manage who is on the team and how you are billed.'),
+        h('div', { class: 'row', id: 'nest-bar' }, btn({ variant: 'primary' }, ico('plus', 'md'), 'New member'), btn({ 'aria-label': 'Download' }, ico('download', 'lg'))),
+        card({ id: 'nest-card', heading: 'Account details' }, 'How people find you and pay you.',
+          h('ui-stack', { id: 'nest-grp' },
+            field('f-user', 'text', 'Username', { placeholder: 'Username' }, ico('user', 'md')),
+            h('ui-field', { id: 'nest-field', help: 'We check that the site is reachable.' }, field('f-url-box', 'text', 'Website', { placeholder: 'yoursite.com' }, h('span', { class: 'affix' }, 'http://'))),
+            field('f-search', 'search', 'Search', { placeholder: 'Search…' }, ico('search', 'md'), h('kbd', { 'aria-hidden': 'true' }, '⌘S')),
+            field('f-amount', 'text', 'Amount', { placeholder: '0.00' }, h('span', { class: 'affix' }, '$'), h('span', { class: 'pick', style: 'padding-inline-end:0' }, 'USD', ico('caret-down', 'sm'))),
+            field('f-phone', 'tel', 'Phone number', { placeholder: 'Phone number' }, h('span', { class: 'pick' }, 'US +1', ico('caret-down', 'sm')))),
+          actions(btn({ variant: 'primary' }, 'Save'), btn(null, 'Cancel'))),
+        card({ level: 'dialog', id: 'nest-dialog', heading: 'Remove Rana from the team?' }, 'She loses access to every project straight away.', actions(btn({ variant: 'primary' }, 'Remove'), btn(null, 'Keep'))))),
+    h('div', { class: 'scroll', style: 'margin-top:12px' }, h('table', { class: 'lv' },
+      h('thead', null, h('tr', null, h('th', null, 'Level'), h('th', null, 'Margin (edge to content)'), h('th', null, 'Gutter (between children)'), h('th', null, 'Radius'), h('th', null, 'Grows per px of text'))),
+      h('tbody', { id: 'levels' }))))),
+
+  panel('tiers', h('section', null, h('h3', null, 'Space tiers'),
+    h('p', { class: 'lede' }, 'Three kinds of page built from the same tokens. A tier does two things. It sets the text size: Product at F, Content 2px larger, Brand 4px larger, so 14, 16 and 18 at the default. Every control, gap and type role follows from that. Display is the one role a tier also multiplies, so a brand headline is 92px where a product one is 30. Pick a tier to see a page of that kind. A tier also multiplies the space around content, by 1.5 for Content and 2 for Brand: in full at the page edge and between sections, by half inside a card, and not at all inside a group or a control.')),
+    tierPick(),
+    h('div', { id: 'tier-base', style: 'display:contents' },
+      tierBlock('product', 'Product', 'application screens', tierProduct()), tierBlock('content', 'Content', 'reading and documentation', tierContent()), tierBlock('brand', 'Brand', 'marketing and landing pages', tierBrand()))),
+
+  panel('sizes',
+    h('section', null, h('h3', null, 'Every size'), h('p', { class: 'lede' }, 'Every font size as a real button, with H, S and I measured from the page. Select a row to make it the view.'),
+      h('div', { class: 'scroll' }, h('table', null,
+        h('thead', null, h('tr', null, h('th', null, 'F'), h('th', null, 'Rendering'), h('th', null, 'H'), h('th', null, 'S'), h('th', null, 'I'), h('th', null, 'B'))),
+        h('tbody', { id: 'matrix' }, SIZES.map((n) => h('tr', { 'data-n': n },
+          h('th', { scope: 'row' }, h('ui-button', { class: 'go', variant: 'quiet', 'aria-label': 'View ' + n + ' pixel text' }, n)),
+          h('td', null, h('div', { class: 'scope', style: 'font-size:' + n + 'px' }, btn(null, ico('bell', 'md'), 'Alerts', ico('plus', 'sm')))),
+          h('td', { class: 'num', 'data-k': 'H' }), h('td', { class: 'num', 'data-k': 'S' }), h('td', { class: 'num', 'data-k': 'I' }), h('td', { class: 'num', 'data-k': 'B' })))))) ),
+    h('section', null, h('h3', null, 'Check a table'),
+      h('p', { class: 'lede' }, 'Paste a table that has a font size column named F. Every other column is fitted to a line, and rows that fall off it are listed.'),
+      h('div', { class: 'tool' }, h('ui-textarea', { mono: true, rows: '9', id: 'lint-in', spellcheck: 'false', 'aria-label': 'Table to check' })),
+      h('div', { class: 'bar tool', style: 'margin-top:15px' }, btn({ id: 'lint-go' }, 'Fit lines')),
+      h('ul', { class: 'checks tool', id: 'lint-out', style: 'margin-top:15px' }))),
+
+  h('div', { class: 'jig-probe', id: 'probe' }),
+  h('span', { class: 'jig-probe', id: 'probe-text', style: 'white-space:pre;font-weight:500;line-height:1;text-transform:var(--label-case,none);letter-spacing:var(--label-tracking,0em)' }),
+];
+
 export const examples = [
   { title: 'A dial with a slider', build: () => Row({ id: 'k-slot-slope', label: 'Slope', name: 'Slot, Slope', min: 1, max: 3, step: 0.05, unit: '×F' }) },
   { title: 'The override row, with its reason box', build: () => Row({ id: 'o-surface-padding', label: 'Card padding', name: 'Card padding', min: 0, max: 96, step: 1, hint: 'card ƒ × S · pin to override', range: false, reason: 'Reason for the Card padding override' }) },
@@ -73,4 +254,8 @@ export const examples = [
   { title: 'The levels table rows', build: () => h(Levels, { cells: LEVEL_NAMES.map(() => [signal('5 px'), signal('5 px'), signal('none'), signal('1 px')]) }) },
   { title: 'The schematic', build: () => Schematic({ width: 200, height: 100 }, [h('rect', { class: 'body', x: 10, y: 10, width: 100, height: 50, rx: 8 }), h('text', { x: 20, y: 30 }, 'label')]) },
   { title: 'A read-out that moved', build: () => ReadLine({ label: 'Slot (S)', formula: 'slot-slope × F + slot-offset', text: signal('20 px'), was: signal('18 px') }) },
+  { title: 'The theme picker\'s options', build: () => h('ui-select', { 'aria-label': 'Theme' }, h('div', { 'data-part': 'list' }, h(Options, { items: signal([{ id: 'affine', label: 'Affine' }, { id: 'glass', label: 'Glass' }]) }))) },
+  { title: 'A list of held and failed checks and notes', build: () => h('ul', null, h(StateLines, { lines: [{ state: 'pass', text: 'Holds: R1 H = S + 2 × I + 2 × B' }, { state: 'fail', text: 'Fails: P2 a rule. Now 3 px.' }, { state: 'note', text: 'Note: Padding reaches zero at 10px text' }] })) },
+  { title: 'Solve\'s rows, with an Apply button and the line for no move', build: () => h('ul', null, h(SolveRows, { rows: [{ name: 'Slot, Slope', msg: '2 → 2.5', bad: false, apply: { label: 'Set Slot, Slope to 2.5', run: () => {} } }, { name: 'Slot, Offset', msg: 'needs 99, outside its range', bad: true }] }), h(SolveRows, { rows: [] })) },
+  { title: 'The import\'s errors', build: () => h('ul', null, h(PlainLines, { lines: ['Not JSON: Unexpected end of JSON input'] })) },
 ];

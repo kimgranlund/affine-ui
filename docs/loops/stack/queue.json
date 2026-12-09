@@ -7236,11 +7236,14 @@
       "after": [
         "L-246"
       ],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-08T18:57:38Z",
       "base": "78076249",
       "started": "2026-12-09T02:54:18Z",
-      "before": []
+      "before": [],
+      "finished": "2026-12-09T03:36:57Z",
+      "checked": "static, block-jig,jsx",
+      "commit": "e674b082"
     },
     {
       "id": "L-248",

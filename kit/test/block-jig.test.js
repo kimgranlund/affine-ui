@@ -1960,3 +1960,1013 @@ await test('a levels cell keeps its text node when its value moves', async () =>
     eq(cells.some((c, i) => c.textContent !== was[i]), true, 'a value moved');
   } finally { frame.remove(); }
 });
+
+
+// J9 (D125, D128): the stage's canvas, the option lists, the check lists, Solve's rows, the import's errors and the lint lines are drawn by jig.view.js. They are the markup they were.
+// The snapshots are what the string-built code made (read in Chromium, Firefox and WebKit: equal), one tag a line, the view's marker comments left out, an option's generated id left out.
+import { h as hJsx, mount as mountJsx } from '../core/jsx.js';
+import { signal } from '../core/signals.js';
+import { Canvas, Options } from '../blocks/jig/jig.view.js';
+const CANVAS_SNAPSHOT = `<div class="tabs" role="tablist" aria-label="Showcases" id="tabs">
+<ui-button variant="quiet" role="tab" id="tabbtn-control" aria-controls="tab-control" data-tab="control">Control</ui-button>
+<ui-button variant="quiet" role="tab" id="tabbtn-type" aria-controls="tab-type" data-tab="type">Type</ui-button>
+<ui-button variant="quiet" role="tab" id="tabbtn-controls" aria-controls="tab-controls" data-tab="controls">Controls</ui-button>
+<ui-button variant="quiet" role="tab" id="tabbtn-layout" aria-controls="tab-layout" data-tab="layout">Layout</ui-button>
+<ui-button variant="quiet" role="tab" id="tabbtn-tiers" aria-controls="tab-tiers" data-tab="tiers">Tiers</ui-button>
+<ui-button variant="quiet" role="tab" id="tabbtn-sizes" aria-controls="tab-sizes" data-tab="sizes">Sizes</ui-button>
+</div>
+<div class="panel" role="tabpanel" id="tab-control" aria-labelledby="tabbtn-control">
+<section>
+<h3>Schematic</h3>
+<div class="viewing" id="viewing" style="margin-top:2px">
+</div>
+<div class="sheet" id="sheet">
+</div>
+</section>
+</div>
+<div class="panel" role="tabpanel" id="tab-type" aria-labelledby="tabbtn-type">
+<section>
+<h3>Tier</h3>
+<p class="lede">A tier sets the text size for a kind of page, and every role follows. Pick one to see the scale a product screen, a content page or a brand page works with.</p>
+<div class="bar tool" role="group" aria-label="Tier" data-tierpick="">
+<ui-button data-v="product">Product</ui-button>
+<ui-button data-v="content">Content</ui-button>
+<ui-button data-v="brand">Brand</ui-button>
+<span class="viewing" data-tiernote="">
+</span>
+</div>
+</section>
+<div id="type-tier" class="tierwrap scope tier-product">
+<section>
+<h3>Type scale</h3>
+<p class="lede">Six roles in three sizes. sm is the whole scale at text one step smaller, lg at one step larger, so the roles keep their order in every column. From Title up, a role stays at least the role gap above the one below, which only matters under 14px text. Under each sample is its size and line height, measured from the page. Subtitle and Kicker are styles that reuse the Body and Label sizes.</p>
+<div class="scroll">
+<table class="tyt">
+<thead>
+<tr>
+<th>Role</th>
+<th>sm</th>
+<th>md</th>
+<th>lg</th>
+<th>md as a line, from 14px</th>
+</tr>
+</thead>
+<tbody id="type-rows">
+<tr>
+<th scope="row">Display</th>
+<td>
+<span class="ty t-display sm" data-ty="">Aa</span>
+<span class="rd">
+</span>
+</td>
+<td>
+<span class="ty t-display" data-ty="">Aa</span>
+<span class="rd">
+</span>
+</td>
+<td>
+<span class="ty t-display lg" data-ty="">Aa</span>
+<span class="rd">
+</span>
+</td>
+<td class="ln" data-line="display">
+</td>
+</tr>
+<tr>
+<th scope="row">Heading</th>
+<td>
+<span class="ty t-heading sm" data-ty="">Team settings</span>
+<span class="rd">
+</span>
+</td>
+<td>
+<span class="ty t-heading" data-ty="">Team settings</span>
+<span class="rd">
+</span>
+</td>
+<td>
+<span class="ty t-heading lg" data-ty="">Team settings</span>
+<span class="rd">
+</span>
+</td>
+<td class="ln" data-line="heading">
+</td>
+</tr>
+<tr>
+<th scope="row">Sub-heading</th>
+<td>
+<span class="ty t-subheading sm" data-ty="">Members and roles</span>
+<span class="rd">
+</span>
+</td>
+<td>
+<span class="ty t-subheading" data-ty="">Members and roles</span>
+<span class="rd">
+</span>
+</td>
+<td>
+<span class="ty t-subheading lg" data-ty="">Members and roles</span>
+<span class="rd">
+</span>
+</td>
+<td class="ln" data-line="sub">
+</td>
+</tr>
+<tr>
+<th scope="row">Title</th>
+<td>
+<span class="ty t-title sm" data-ty="">Account details</span>
+<span class="rd">
+</span>
+</td>
+<td>
+<span class="ty t-title" data-ty="">Account details</span>
+<span class="rd">
+</span>
+</td>
+<td>
+<span class="ty t-title lg" data-ty="">Account details</span>
+<span class="rd">
+</span>
+</td>
+<td class="ln" data-line="title">
+</td>
+</tr>
+<tr>
+<th scope="row">Body</th>
+<td>
+<span class="ty t-body sm" data-ty="">How people find you.</span>
+<span class="rd">
+</span>
+</td>
+<td>
+<span class="ty t-body" data-ty="">How people find you.</span>
+<span class="rd">
+</span>
+</td>
+<td>
+<span class="ty t-body lg" data-ty="">How people find you.</span>
+<span class="rd">
+</span>
+</td>
+<td class="ln" data-line="F">
+</td>
+</tr>
+<tr>
+<th scope="row">Label</th>
+<td>
+<span class="ty t-label sm" data-ty="">Updated today</span>
+<span class="rd">
+</span>
+</td>
+<td>
+<span class="ty t-label" data-ty="">Updated today</span>
+<span class="rd">
+</span>
+</td>
+<td>
+<span class="ty t-label lg" data-ty="">Updated today</span>
+<span class="rd">
+</span>
+</td>
+<td class="ln" data-line="label">
+</td>
+</tr>
+<tr>
+<th scope="row">Subtitle</th>
+<td>
+<span class="ty t-body t-subtitle sm" data-ty="">What changed this month.</span>
+<span class="rd">
+</span>
+</td>
+<td>
+<span class="ty t-body t-subtitle" data-ty="">What changed this month.</span>
+<span class="rd">
+</span>
+</td>
+<td>
+<span class="ty t-body t-subtitle lg" data-ty="">What changed this month.</span>
+<span class="rd">
+</span>
+</td>
+<td class="ln">
+</td>
+</tr>
+<tr>
+<th scope="row">Kicker</th>
+<td>
+<span class="ty t-label t-kicker sm" data-ty="">Release notes</span>
+<span class="rd">
+</span>
+</td>
+<td>
+<span class="ty t-label t-kicker" data-ty="">Release notes</span>
+<span class="rd">
+</span>
+</td>
+<td>
+<span class="ty t-label t-kicker lg" data-ty="">Release notes</span>
+<span class="rd">
+</span>
+</td>
+<td class="ln">
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section>
+<h3>In use</h3>
+<div class="spec">
+<div class="textblock">
+<span class="ty t-label t-kicker">Release notes</span>
+<span class="ty t-display">Faster invites</span>
+<span class="ty t-body lg t-subtitle">What changed this month, and what it means for your team.</span>
+<span class="ty t-heading" style="margin-top:var(--surface-base)">Invite by link</span>
+<span class="ty t-body">Share one link with the whole team instead of adding people one by one. A link expires after seven days, and you can turn it off at any time.</span>
+<span class="ty t-subheading" style="margin-top:var(--surface-base)">Who can create links</span>
+<span class="ty t-body">Owners and admins. Members can ask for one from the team page.</span>
+<span class="ty t-title" style="margin-top:var(--surface-base)">Limits</span>
+<span class="ty t-body">Up to 50 people can join from one link.</span>
+<span class="ty t-label t-subtitle">Updated today</span>
+</div>
+</div>
+</section>
+</div>
+</div>
+<div class="panel" role="tabpanel" id="tab-controls" aria-labelledby="tabbtn-controls">
+<section>
+<h3>Buttons</h3>
+<p class="lede">The first button follows the Leading and Trailing choices in the View.</p>
+<div class="showrow" style="line-height:var(--line-body)">
+<ui-button id="hero">
+</ui-button>
+<ui-button variant="primary">Save changes</ui-button>
+<ui-button>Cancel</ui-button>
+<ui-button variant="quiet">Skip</ui-button>
+<ui-button aria-label="Download, large icon">
+<ui-icon name="download" size="lg">
+</ui-icon>
+</ui-button>
+<ui-button aria-label="Download, medium icon">
+<ui-icon name="download" size="md">
+</ui-icon>
+</ui-button>
+<ui-button aria-label="Download, small icon">
+<ui-icon name="download" size="sm">
+</ui-icon>
+</ui-button>
+<ui-button variant="primary">
+<ui-icon name="plus" size="md">
+</ui-icon>New member</ui-button>
+</div>
+</section>
+<section>
+<h3>Small, nested and joined</h3>
+<div class="pgx" style="padding:0;background:none">
+<ui-card id="small-card" heading="Small, nested and joined controls">
+<div data-part="head">
+<p data-part="description">Marks sit in a slot box, at the icon sizes sm, md and lg. A nested control is the slot.</p>
+</div>
+<ui-stack>
+<div class="row" style="column-gap:var(--surface-padding)">
+<ui-checkbox checked="">Email me updates</ui-checkbox>
+<ui-checkbox>Weekly digest</ui-checkbox>
+<ui-radio-group value="monthly" aria-label="Billing period" style="flex-direction:row;gap:var(--surface-padding)">
+<ui-radio value="monthly">Monthly</ui-radio>
+<ui-radio value="yearly">Yearly</ui-radio>
+</ui-radio-group>
+<ui-switch checked="">Public profile</ui-switch>
+<ui-switch>Beta features</ui-switch>
+</div>
+<div class="row" id="mark-sizes" style="column-gap:var(--surface-padding)">
+<ui-checkbox size="sm" checked="">sm</ui-checkbox>
+<ui-checkbox checked="">md</ui-checkbox>
+<ui-checkbox size="lg" checked="">lg</ui-checkbox>
+<ui-switch size="sm" checked="">sm</ui-switch>
+<ui-switch checked="">md</ui-switch>
+<ui-switch size="lg" checked="">lg</ui-switch>
+</div>
+<ui-input id="n-invite" type="text" aria-label="Invite link" value="northwind.example/join/rana" readonly="">
+<ui-icon name="user" size="md">
+</ui-icon>
+<span data-part="text">
+</span>
+<ui-button size="sm" id="nested-btn">Copy</ui-button>
+</ui-input>
+<ui-input id="n-filter" type="search" aria-label="Filter members" value="design">
+<ui-icon name="search" size="md">
+</ui-icon>
+<span data-part="text">
+</span>
+<ui-button size="sm" variant="quiet" aria-label="Clear the filter">
+<ui-icon name="x" size="sm">
+</ui-icon>
+</ui-button>
+</ui-input>
+<ui-input id="n-notify" type="text" aria-label="Notifications" value="Notify me about replies" readonly="">
+<ui-icon name="bell" size="md">
+</ui-icon>
+<span data-part="text">
+</span>
+<ui-switch checked="" aria-label="Notify me about replies">
+</ui-switch>
+</ui-input>
+<ui-join>
+<ui-input id="n-email" type="email" aria-label="Email to invite" placeholder="name@company.com">
+<ui-icon name="user" size="md">
+</ui-icon>
+</ui-input>
+<ui-button variant="primary">Invite</ui-button>
+</ui-join>
+<ui-join style="align-self:flex-start">
+<ui-button aria-pressed="true">Day</ui-button>
+<ui-button aria-pressed="false">Week</ui-button>
+<ui-button aria-pressed="false">Month</ui-button>
+</ui-join>
+</ui-stack>
+</ui-card>
+</div>
+</section>
+</div>
+<div class="panel" role="tabpanel" id="tab-layout" aria-labelledby="tabbtn-layout">
+<section>
+<h3>Nested levels at this view</h3>
+<p class="lede">Real components, from a control out to the page edge. The dashed frame stands in for the page body; the sidebar and the content area sit flush inside it, and the content area takes the page margin. Turn on Bands in the View to highlight the margins and gutter of the sidebar.</p>
+<div class="pg" id="nest">
+<nav class="side" aria-label="Sample sidebar">
+<div class="side-head">
+<span class="side-title">Massimo</span>
+<span class="row">
+<ui-icon name="search" size="md">
+</ui-icon>
+<ui-icon name="sidebar" size="md">
+</ui-icon>
+</span>
+</div>
+<div class="rail">
+<ui-button variant="quiet" aria-pressed="true" aria-label="Home">
+<ui-icon name="house" size="lg">
+</ui-icon>
+</ui-button>
+<ui-button variant="quiet" aria-pressed="false" aria-label="Alerts">
+<ui-icon name="bell" size="lg">
+</ui-icon>
+</ui-button>
+<ui-button variant="quiet" aria-pressed="false" aria-label="People">
+<ui-icon name="user" size="lg">
+</ui-icon>
+</ui-button>
+<ui-button variant="quiet" aria-pressed="false" aria-label="Favourites">
+<ui-icon name="heart" size="lg">
+</ui-icon>
+</ui-button>
+</div>
+<div class="navcol">
+<span class="nav">
+<ui-icon name="house" size="md">
+</ui-icon>
+<span class="lbl">Nav group</span>
+<ui-icon name="caret-right" size="sm">
+</ui-icon>
+</span>
+<span class="nav">
+<ui-icon name="user" size="md">
+</ui-icon>
+<span class="lbl">Nav group</span>
+<ui-icon name="caret-right" size="sm">
+</ui-icon>
+</span>
+<div class="nav-rule">
+</div>
+<span class="kicker">Group kicker</span>
+<span class="nav on">
+<ui-icon name="bell" size="md">
+</ui-icon>
+<span class="lbl">Nav group</span>
+<ui-icon name="caret-down" size="sm">
+</ui-icon>
+</span>
+<div class="nav-sub">
+<span>Nav item</span>
+<span>Nav item</span>
+<span>Nav item</span>
+</div>
+</div>
+</nav>
+<div class="rg main">
+<div class="textblock">
+<span class="ty t-label t-kicker">Workspace</span>
+<span class="ty t-heading">Team settings</span>
+<span class="ty t-body t-subtitle">Manage who is on the team and how you are billed.</span>
+</div>
+<div class="row" id="nest-bar">
+<ui-button variant="primary">
+<ui-icon name="plus" size="md">
+</ui-icon>New member</ui-button>
+<ui-button aria-label="Download">
+<ui-icon name="download" size="lg">
+</ui-icon>
+</ui-button>
+</div>
+<ui-card id="nest-card" heading="Account details">
+<div data-part="head">
+<p data-part="description">How people find you and pay you.</p>
+</div>
+<ui-stack id="nest-grp">
+<ui-input id="f-user" type="text" aria-label="Username" placeholder="Username">
+<ui-icon name="user" size="md">
+</ui-icon>
+</ui-input>
+<ui-field id="nest-field" help="We check that the site is reachable.">
+<ui-input id="f-url-box" type="text" aria-label="Website" placeholder="yoursite.com">
+<span class="affix">http://</span>
+</ui-input>
+</ui-field>
+<ui-input id="f-search" type="search" aria-label="Search" placeholder="Search…">
+<ui-icon name="search" size="md">
+</ui-icon>
+<span data-part="text">
+</span>
+<kbd aria-hidden="true">⌘S</kbd>
+</ui-input>
+<ui-input id="f-amount" type="text" aria-label="Amount" placeholder="0.00">
+<span class="affix">$</span>
+<span data-part="text">
+</span>
+<span class="pick" style="padding-inline-end:0">USD<ui-icon name="caret-down" size="sm">
+</ui-icon>
+</span>
+</ui-input>
+<ui-input id="f-phone" type="tel" aria-label="Phone number" placeholder="Phone number">
+<span class="pick">US +1<ui-icon name="caret-down" size="sm">
+</ui-icon>
+</span>
+</ui-input>
+</ui-stack>
+<div data-part="actions">
+<ui-button variant="primary">Save</ui-button>
+<ui-button>Cancel</ui-button>
+</div>
+</ui-card>
+<ui-card level="dialog" id="nest-dialog" heading="Remove Rana from the team?">
+<div data-part="head">
+<p data-part="description">She loses access to every project straight away.</p>
+</div>
+<div data-part="actions">
+<ui-button variant="primary">Remove</ui-button>
+<ui-button>Keep</ui-button>
+</div>
+</ui-card>
+</div>
+</div>
+<div class="scroll" style="margin-top:12px">
+<table class="lv">
+<thead>
+<tr>
+<th>Level</th>
+<th>Margin (edge to content)</th>
+<th>Gutter (between children)</th>
+<th>Radius</th>
+<th>Grows per px of text</th>
+</tr>
+</thead>
+<tbody id="levels">
+</tbody>
+</table>
+</div>
+</section>
+</div>
+<div class="panel" role="tabpanel" id="tab-tiers" aria-labelledby="tabbtn-tiers">
+<section>
+<h3>Space tiers</h3>
+<p class="lede">Three kinds of page built from the same tokens. A tier does two things. It sets the text size: Product at F, Content 2px larger, Brand 4px larger, so 14, 16 and 18 at the default. Every control, gap and type role follows from that. Display is the one role a tier also multiplies, so a brand headline is 92px where a product one is 30. Pick a tier to see a page of that kind. A tier also multiplies the space around content, by 1.5 for Content and 2 for Brand: in full at the page edge and between sections, by half inside a card, and not at all inside a group or a control.</p>
+</section>
+<div class="bar tool" role="group" aria-label="Tier" data-tierpick="">
+<ui-button data-v="product">Product</ui-button>
+<ui-button data-v="content">Content</ui-button>
+<ui-button data-v="brand">Brand</ui-button>
+<span class="viewing" data-tiernote="">
+</span>
+</div>
+<div id="tier-base" style="display:contents">
+<figure class="tier" id="tier-fig-product">
+<figcaption>
+<strong>Product</strong>
+<span>application screens</span>
+<span class="mono" id="tier-read-product">
+</span>
+</figcaption>
+<div class="scope tier-product pgx" id="tier-product">
+<div class="textblock">
+<span class="ty t-label t-kicker">Workspace</span>
+<span class="ty t-heading">Team settings</span>
+<span class="ty t-body t-subtitle">Manage who is on the team and how you are billed.</span>
+</div>
+<ui-card heading="Invite by link">
+<div data-part="head">
+<p data-part="description">Share one link with the whole team. It expires after seven days.</p>
+</div>
+<ui-stack class="grp">
+<ui-input id="tier-product-email" type="email" aria-label="Work email, Product tier" placeholder="Work email">
+<ui-icon name="user" size="md">
+</ui-icon>
+</ui-input>
+<ui-input id="tier-product-team" type="search" aria-label="Team, Product tier" placeholder="Find a team">
+<ui-icon name="search" size="md">
+</ui-icon>
+</ui-input>
+</ui-stack>
+<div data-part="actions">
+<ui-button variant="primary">Create link</ui-button>
+<ui-button>Cancel</ui-button>
+</div>
+</ui-card>
+<ui-card heading="Billing">
+<div data-part="head">
+<p data-part="description">Invoices list each seat on its own line.</p>
+</div>
+<div data-part="actions">
+<ui-button>View invoices</ui-button>
+</div>
+</ui-card>
+</div>
+</figure>
+<figure class="tier" id="tier-fig-content">
+<figcaption>
+<strong>Content</strong>
+<span>reading and documentation</span>
+<span class="mono" id="tier-read-content">
+</span>
+</figcaption>
+<div class="scope tier-content pgx" id="tier-content">
+<div class="prose">
+<div class="textblock">
+<span class="ty t-label t-kicker">Guide</span>
+<span class="ty t-heading">Invite your team</span>
+<span class="ty t-body t-subtitle">Two ways to bring people in, and who is allowed to use each.</span>
+</div>
+<span class="ty t-subheading">Invite by link</span>
+<span class="ty t-body">Share one link with the whole team instead of adding people one by one. Anyone who opens it joins as a member. A link expires after seven days, and you can turn it off at any time.</span>
+<ui-card heading="Try it">
+<div data-part="head">
+<p data-part="description">Send yourself an invite to see what a teammate gets.</p>
+</div>
+<ui-join>
+<ui-input id="tier-content-email" type="email" aria-label="Work email, Content tier" placeholder="Work email">
+<ui-icon name="user" size="md">
+</ui-icon>
+</ui-input>
+<ui-button variant="primary">Create link</ui-button>
+</ui-join>
+</ui-card>
+<span class="ty t-subheading">Who can create links</span>
+<span class="ty t-body">Owners and admins. Members can ask for one from the team page, and an owner approves it.</span>
+<span class="ty t-body">Up to 50 people can join from one link. After that, create a new one.</span>
+</div>
+</div>
+</figure>
+<figure class="tier" id="tier-fig-brand">
+<figcaption>
+<strong>Brand</strong>
+<span>marketing and landing pages</span>
+<span class="mono" id="tier-read-brand">
+</span>
+</figcaption>
+<div class="scope tier-brand pgx" id="tier-brand">
+<div class="hero">
+<div class="textblock" style="align-items:center">
+<span class="ty t-label t-kicker">New this month</span>
+<span class="ty t-display">One link. The whole team.</span>
+<span class="ty t-title t-subtitle" style="font-weight:400;max-inline-size:28em">Stop adding people one by one. Share a link and everyone is in before the meeting starts.</span>
+</div>
+<ui-join>
+<ui-input id="tier-brand-email" type="email" aria-label="Work email, Brand tier" placeholder="Work email">
+<ui-icon name="user" size="md">
+</ui-icon>
+</ui-input>
+<ui-button variant="primary">Get started</ui-button>
+</ui-join>
+</div>
+<div class="feats">
+<ui-card>
+<div class="feat">
+<ui-icon name="bell" size="lg">
+</ui-icon>
+<strong>Know who joined</strong>
+<p>A note the moment someone accepts.</p>
+</div>
+</ui-card>
+<ui-card>
+<div class="feat">
+<ui-icon name="user" size="lg">
+</ui-icon>
+<strong>Roles built in</strong>
+<p>Everyone starts as a member.</p>
+</div>
+</ui-card>
+<ui-card>
+<div class="feat">
+<ui-icon name="heart" size="lg">
+</ui-icon>
+<strong>Off in one click</strong>
+<p>Links expire after seven days.</p>
+</div>
+</ui-card>
+</div>
+</div>
+</figure>
+</div>
+</div>
+<div class="panel" role="tabpanel" id="tab-sizes" aria-labelledby="tabbtn-sizes">
+<section>
+<h3>Every size</h3>
+<p class="lede">Every font size as a real button, with H, S and I measured from the page. Select a row to make it the view.</p>
+<div class="scroll">
+<table>
+<thead>
+<tr>
+<th>F</th>
+<th>Rendering</th>
+<th>H</th>
+<th>S</th>
+<th>I</th>
+<th>B</th>
+</tr>
+</thead>
+<tbody id="matrix">
+<tr data-n="10">
+<th scope="row">
+<ui-button class="go" variant="quiet" aria-label="View 10 pixel text">10</ui-button>
+</th>
+<td>
+<div class="scope" style="font-size:10px">
+<ui-button>
+<ui-icon name="bell" size="md">
+</ui-icon>Alerts<ui-icon name="plus" size="sm">
+</ui-icon>
+</ui-button>
+</div>
+</td>
+<td class="num" data-k="H">
+</td>
+<td class="num" data-k="S">
+</td>
+<td class="num" data-k="I">
+</td>
+<td class="num" data-k="B">
+</td>
+</tr>
+<tr data-n="11">
+<th scope="row">
+<ui-button class="go" variant="quiet" aria-label="View 11 pixel text">11</ui-button>
+</th>
+<td>
+<div class="scope" style="font-size:11px">
+<ui-button>
+<ui-icon name="bell" size="md">
+</ui-icon>Alerts<ui-icon name="plus" size="sm">
+</ui-icon>
+</ui-button>
+</div>
+</td>
+<td class="num" data-k="H">
+</td>
+<td class="num" data-k="S">
+</td>
+<td class="num" data-k="I">
+</td>
+<td class="num" data-k="B">
+</td>
+</tr>
+<tr data-n="12">
+<th scope="row">
+<ui-button class="go" variant="quiet" aria-label="View 12 pixel text">12</ui-button>
+</th>
+<td>
+<div class="scope" style="font-size:12px">
+<ui-button>
+<ui-icon name="bell" size="md">
+</ui-icon>Alerts<ui-icon name="plus" size="sm">
+</ui-icon>
+</ui-button>
+</div>
+</td>
+<td class="num" data-k="H">
+</td>
+<td class="num" data-k="S">
+</td>
+<td class="num" data-k="I">
+</td>
+<td class="num" data-k="B">
+</td>
+</tr>
+<tr data-n="13">
+<th scope="row">
+<ui-button class="go" variant="quiet" aria-label="View 13 pixel text">13</ui-button>
+</th>
+<td>
+<div class="scope" style="font-size:13px">
+<ui-button>
+<ui-icon name="bell" size="md">
+</ui-icon>Alerts<ui-icon name="plus" size="sm">
+</ui-icon>
+</ui-button>
+</div>
+</td>
+<td class="num" data-k="H">
+</td>
+<td class="num" data-k="S">
+</td>
+<td class="num" data-k="I">
+</td>
+<td class="num" data-k="B">
+</td>
+</tr>
+<tr data-n="14">
+<th scope="row">
+<ui-button class="go" variant="quiet" aria-label="View 14 pixel text">14</ui-button>
+</th>
+<td>
+<div class="scope" style="font-size:14px">
+<ui-button>
+<ui-icon name="bell" size="md">
+</ui-icon>Alerts<ui-icon name="plus" size="sm">
+</ui-icon>
+</ui-button>
+</div>
+</td>
+<td class="num" data-k="H">
+</td>
+<td class="num" data-k="S">
+</td>
+<td class="num" data-k="I">
+</td>
+<td class="num" data-k="B">
+</td>
+</tr>
+<tr data-n="15">
+<th scope="row">
+<ui-button class="go" variant="quiet" aria-label="View 15 pixel text">15</ui-button>
+</th>
+<td>
+<div class="scope" style="font-size:15px">
+<ui-button>
+<ui-icon name="bell" size="md">
+</ui-icon>Alerts<ui-icon name="plus" size="sm">
+</ui-icon>
+</ui-button>
+</div>
+</td>
+<td class="num" data-k="H">
+</td>
+<td class="num" data-k="S">
+</td>
+<td class="num" data-k="I">
+</td>
+<td class="num" data-k="B">
+</td>
+</tr>
+<tr data-n="16">
+<th scope="row">
+<ui-button class="go" variant="quiet" aria-label="View 16 pixel text">16</ui-button>
+</th>
+<td>
+<div class="scope" style="font-size:16px">
+<ui-button>
+<ui-icon name="bell" size="md">
+</ui-icon>Alerts<ui-icon name="plus" size="sm">
+</ui-icon>
+</ui-button>
+</div>
+</td>
+<td class="num" data-k="H">
+</td>
+<td class="num" data-k="S">
+</td>
+<td class="num" data-k="I">
+</td>
+<td class="num" data-k="B">
+</td>
+</tr>
+<tr data-n="17">
+<th scope="row">
+<ui-button class="go" variant="quiet" aria-label="View 17 pixel text">17</ui-button>
+</th>
+<td>
+<div class="scope" style="font-size:17px">
+<ui-button>
+<ui-icon name="bell" size="md">
+</ui-icon>Alerts<ui-icon name="plus" size="sm">
+</ui-icon>
+</ui-button>
+</div>
+</td>
+<td class="num" data-k="H">
+</td>
+<td class="num" data-k="S">
+</td>
+<td class="num" data-k="I">
+</td>
+<td class="num" data-k="B">
+</td>
+</tr>
+<tr data-n="18">
+<th scope="row">
+<ui-button class="go" variant="quiet" aria-label="View 18 pixel text">18</ui-button>
+</th>
+<td>
+<div class="scope" style="font-size:18px">
+<ui-button>
+<ui-icon name="bell" size="md">
+</ui-icon>Alerts<ui-icon name="plus" size="sm">
+</ui-icon>
+</ui-button>
+</div>
+</td>
+<td class="num" data-k="H">
+</td>
+<td class="num" data-k="S">
+</td>
+<td class="num" data-k="I">
+</td>
+<td class="num" data-k="B">
+</td>
+</tr>
+<tr data-n="19">
+<th scope="row">
+<ui-button class="go" variant="quiet" aria-label="View 19 pixel text">19</ui-button>
+</th>
+<td>
+<div class="scope" style="font-size:19px">
+<ui-button>
+<ui-icon name="bell" size="md">
+</ui-icon>Alerts<ui-icon name="plus" size="sm">
+</ui-icon>
+</ui-button>
+</div>
+</td>
+<td class="num" data-k="H">
+</td>
+<td class="num" data-k="S">
+</td>
+<td class="num" data-k="I">
+</td>
+<td class="num" data-k="B">
+</td>
+</tr>
+<tr data-n="20">
+<th scope="row">
+<ui-button class="go" variant="quiet" aria-label="View 20 pixel text">20</ui-button>
+</th>
+<td>
+<div class="scope" style="font-size:20px">
+<ui-button>
+<ui-icon name="bell" size="md">
+</ui-icon>Alerts<ui-icon name="plus" size="sm">
+</ui-icon>
+</ui-button>
+</div>
+</td>
+<td class="num" data-k="H">
+</td>
+<td class="num" data-k="S">
+</td>
+<td class="num" data-k="I">
+</td>
+<td class="num" data-k="B">
+</td>
+</tr>
+<tr data-n="21">
+<th scope="row">
+<ui-button class="go" variant="quiet" aria-label="View 21 pixel text">21</ui-button>
+</th>
+<td>
+<div class="scope" style="font-size:21px">
+<ui-button>
+<ui-icon name="bell" size="md">
+</ui-icon>Alerts<ui-icon name="plus" size="sm">
+</ui-icon>
+</ui-button>
+</div>
+</td>
+<td class="num" data-k="H">
+</td>
+<td class="num" data-k="S">
+</td>
+<td class="num" data-k="I">
+</td>
+<td class="num" data-k="B">
+</td>
+</tr>
+<tr data-n="22">
+<th scope="row">
+<ui-button class="go" variant="quiet" aria-label="View 22 pixel text">22</ui-button>
+</th>
+<td>
+<div class="scope" style="font-size:22px">
+<ui-button>
+<ui-icon name="bell" size="md">
+</ui-icon>Alerts<ui-icon name="plus" size="sm">
+</ui-icon>
+</ui-button>
+</div>
+</td>
+<td class="num" data-k="H">
+</td>
+<td class="num" data-k="S">
+</td>
+<td class="num" data-k="I">
+</td>
+<td class="num" data-k="B">
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section>
+<h3>Check a table</h3>
+<p class="lede">Paste a table that has a font size column named F. Every other column is fitted to a line, and rows that fall off it are listed.</p>
+<div class="tool">
+<ui-textarea mono="" rows="9" id="lint-in" spellcheck="false" aria-label="Table to check">
+</ui-textarea>
+</div>
+<div class="bar tool" style="margin-top:15px">
+<ui-button id="lint-go">Fit lines</ui-button>
+</div>
+<ul class="checks tool" id="lint-out" style="margin-top:15px">
+</ul>
+</section>
+</div>
+<div class="jig-probe" id="probe">
+</div>
+<span class="jig-probe" id="probe-text" style="white-space:pre;font-weight:500;line-height:1;text-transform:var(--label-case,none);letter-spacing:var(--label-tracking,0em)">
+</span>`;
+const LIST_SNAPSHOT = {"theme":["<ui-option value=\"affine\">Affine</ui-option>","<ui-option value=\"mauve-violet\">Mauve and Violet</ui-option>","<ui-option value=\"sage-teal\">Sage and Teal</ui-option>","<ui-option value=\"square-dense\">Square and Dense</ui-option>","<ui-option value=\"soft-roomy\">Soft and Roomy</ui-option>","<ui-option value=\"editorial\">Editorial</ui-option>","<ui-option value=\"glass\">Glass</ui-option>"],"target":["<ui-option value=\"--slot\">Slot (S)</ui-option>","<ui-option value=\"--margin\">Margin (edge to slot)</ui-option>","<ui-option value=\"--inset\">Inset (I)</ui-option>","<ui-option value=\"--gutter\">Gutter</ui-option>","<ui-option value=\"--row-gap\">Gap between controls</ui-option>","<ui-option value=\"--control-height\">Control height (H)</ui-option>","<ui-option value=\"--icon-sm\">Icon sm</ui-option>","<ui-option value=\"--icon-md\">Icon md</ui-option>","<ui-option value=\"--icon-lg\">Icon lg</ui-option>","<ui-option value=\"--text-edge\">Edge to text</ui-option>","<ui-option value=\"--text-label\">Label size</ui-option>","<ui-option value=\"--text-title\">Title size</ui-option>","<ui-option value=\"--text-subheading\">Sub-heading size</ui-option>","<ui-option value=\"--text-heading\">Heading size</ui-option>","<ui-option value=\"--text-display\">Display size</ui-option>","<ui-option value=\"--leading\">Leading</ui-option>","<ui-option value=\"--mark-sm\">Mark sm</ui-option>","<ui-option value=\"--mark-md\">Mark md, the default</ui-option>","<ui-option value=\"--mark-lg\">Mark lg</ui-option>","<ui-option value=\"--switch-width-lg\">Switch width lg</ui-option>","<ui-option value=\"--nested-height\">Nested control height</ui-option>","<ui-option value=\"--nested-radius\">Nested control radius</ui-option>","<ui-option value=\"--control-radius\">Radius</ui-option>","<ui-option value=\"--field-gap\">Field gap</ui-option>","<ui-option value=\"--group-gap\">Group gap</ui-option>","<ui-option value=\"--surface-radius\">Card radius</ui-option>","<ui-option value=\"--dialog-radius\">Dialog radius</ui-option>","<ui-option value=\"--dialog-padding\">Dialog padding</ui-option>","<ui-option value=\"--region-padding\">Sidebar padding</ui-option>","<ui-option value=\"--page-margin\">Page margin</ui-option>","<ui-option value=\"--surface-padding\">Card padding</ui-option>"],"contract":"<li data-state=\"pass\">Holds: R1 H = S + 2 × I + 2 × B</li>\n<li data-state=\"pass\">Holds: R2 Icon sizes ascend and icon-lg is the slot</li>\n<li data-state=\"pass\">Holds: R3 The slot is never smaller than the text, from 10px to 22px</li>","proposed":"<li data-state=\"pass\">Holds: P2 H, S and I are whole pixels at every whole font size</li>\n<li data-state=\"pass\">Holds: P5 Leading text in an input sits at its end's edge (a prefix one margin in), and help text lines up with an input's text, two margins in</li>\n<li data-state=\"pass\">Holds: P7 A mark never outgrows the slot, from 10px to 22px</li>\n<li data-state=\"pass\">Holds: P8 A nested control sits one margin from the top, side and bottom of its host</li>\n<li data-state=\"pass\">Holds: P9 No two type roles share a size within sm, md or lg, from 12px to 22px</li>\n<li data-state=\"pass\">Holds: P10 Tier multipliers are whole or half numbers and ascend from 1</li>\n<li data-state=\"note\">Note: N1 8 of 13 sizes are under a 44px touch target</li>","cross":"<li data-state=\"note\">Note: Padding reaches zero at 10px text</li>\n<li data-state=\"note\">Note: The slot equals the text at 8px text</li>\n<li data-state=\"note\">Note: Controls reach a 44px touch target at 17.5px text, so from 18px up</li>\n<li data-state=\"note\">Note: Label text reaches 10px at 12px text; below that it is smaller</li>\n<li data-state=\"note\">Note: Sub-heading equals Title at 12px text; below that the heading roles bunch up</li>\n<li data-state=\"note\">Note: A medium mark fills the slot at 8px text</li>\n<li data-state=\"note\">Note: The radius equals a pill at 7px text; smaller sizes are capped at a pill</li>","solve":{"--control-height|40":"<li>\n<span>Slot, Slope<span class=\"m\">2 → 2.238</span>\n</span>\n<button class=\"b\" type=\"button\" aria-label=\"Set Slot, Slope to 2.238\">Apply</button>\n</li>\n<li>\n<span>Slot, Offset<span class=\"m\">-8 → -4.667</span>\n</span>\n<button class=\"b\" type=\"button\" aria-label=\"Set Slot, Offset to -4.667\">Apply</button>\n</li>\n<li>\n<span>Margins &amp; gutters, Amount<span class=\"m\">1 → 2</span>\n</span>\n<button class=\"b\" type=\"button\" aria-label=\"Set Margins &amp; gutters, Amount to 2\">Apply</button>\n</li>\n<li>\n<span>Margins &amp; gutters, Offset<span class=\"m\">-1 → 4</span>\n</span>\n<button class=\"b\" type=\"button\" aria-label=\"Set Margins &amp; gutters, Offset to 4\">Apply</button>\n</li>","--text-label|40":"<li>\n<span>Type roles, Label<span class=\"m warn\">needs 26, outside its range</span>\n</span>\n</li>","--icon-sm|40":"<li>No constant moves this value at this view.</li>","--slot|":"<li>\n<span>Slot, Slope<span class=\"m\">+14 px per 1</span>\n</span>\n</li>\n<li>\n<span>Slot, Offset<span class=\"m\">+1 px per 1px</span>\n</span>\n</li>"},"lint":{"ok":"<li data-state=\"pass\">Z = 0.5F − 4. 3 of 3 rows are on the line. Fractional slope or offset: not whole at every size.</li>","mixed":"<li data-state=\"pass\">H = 2F. 4 of 4 rows are on the line. The jig has 4F − 26.</li>\n<li data-state=\"pass\">S = 2F − 8. 4 of 4 rows are on the line. Same as the jig.</li>\n<li data-state=\"fail\">Q = 0.5F. 3 of 4 rows are on the line; off it: F 14 has 99, the line gives 7. Fractional slope or offset: not whole at every size.</li>","none":"<li data-state=\"fail\">No column named F. Name the font size column F in the header row.</li>","few":"<li data-state=\"pass\">H = 0.5F − 4. 2 of 2 rows are on the line. The jig has 4F − 26. Fractional slope or offset: not whole at every size.</li>"},"imp":"<li>Not a jig change set: $schema is not jig.changeset/1.</li>"};
+const plain = (markup) => tidy(markup).replace(/ id="ui-option-\d+"/g, '');
+const firstDiff = (got, want) => { const at = got.findIndex((line, i) => line !== want[i]); return at < 0 && got.length === want.length ? 'same' : `line ${at < 0 ? want.length : at}: ${got[at < 0 ? want.length : at]} (wanted ${want[at < 0 ? want.length : at]})`; };
+
+await test('the jig canvas is the markup it was, attribute for attribute', async () => {
+  const from = document.createDocumentFragment(), stop = mountJsx(hJsx(Canvas, null), from);
+  try {
+    const got = tidy([...from.childNodes].map((n) => n.outerHTML ?? '').join('')).split('\n');
+    eq(firstDiff(got, CANVAS_SNAPSHOT.split('\n')), 'same', 'the canvas markup');
+  } finally { stop(); }
+});
+
+await test('a list of options keeps the element of each id when it is rebuilt with the same ids', async () => {
+  const box = document.createElement('div'), items = signal([{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }]);
+  document.body.append(box);
+  const stop = mountJsx(hJsx(Options, { items }), box);
+  try {
+    const first = [...box.querySelectorAll('ui-option')];
+    eq(first.map((o) => [o.getAttribute('value'), o.textContent]), [['a', 'A'], ['b', 'B']], 'the options as written');
+    items.value = [{ id: 'b', label: 'B' }, { id: 'a', label: 'A' }, { id: 'c', label: 'C' }];
+    await wait(50);
+    const next = [...box.querySelectorAll('ui-option')];
+    eq(next.map((o) => o.getAttribute('value')), ['b', 'a', 'c'], 'the new order');
+    eq([next[0] === first[1], next[1] === first[0]], [true, true], 'each id keeps its element');
+  } finally { stop(); box.remove(); }
+});
+
+const drive = async (win, doc, target, value) => {
+  const sel = doc.querySelector('#s-target'), inp = doc.querySelector('#s-value');
+  sel.value = target; sel.dispatchEvent(new win.Event('change', { bubbles: true }));
+  inp.value = value; inp.dispatchEvent(new win.Event('input', { bubbles: true }));
+  await wait(20);
+};
+await test('the jig\'s option lists, check lists, Solve rows, import errors and lint lines are the markup they were', async () => {
+  const { frame, win, doc } = await framed(1600);
+  try {
+    const list = (id) => plain(doc.querySelector(`#${id} [data-part="list"]`).innerHTML);
+    eq(firstDiff(list('c-theme').split('\n'), LIST_SNAPSHOT.theme), 'same', 'the theme options');
+    eq(firstDiff(list('s-target').split('\n'), LIST_SNAPSHOT.target), 'same', 'the Solve target options');
+    for (const id of ['contract', 'proposed', 'cross']) eq(firstDiff(plain(doc.getElementById(id).innerHTML).split('\n'), LIST_SNAPSHOT[id].split('\n')), 'same', `the ${id} list`);
+    for (const [key, want] of Object.entries(LIST_SNAPSHOT.solve)) {
+      const [target, value] = key.split('|');
+      await drive(win, doc, target, value);
+      eq(firstDiff(plain(doc.getElementById('s-out').innerHTML).split('\n'), want.split('\n')), 'same', `Solve rows for ${key}`);
+    }
+    for (const [text, name] of [['F Z\n10 1\n12 2\n14 3', 'ok'], ['F H S Q\n10 20 12 5\n12 24 16 6\n14 28 20 99\n16 32 24 8', 'mixed'], ['H S\n1 2\n3 4\n5 6', 'none'], ['F H\n10 1\n12 2', 'few']]) {
+      doc.getElementById('lint-in').value = text; doc.getElementById('lint-go').click();
+      eq(firstDiff(plain(doc.getElementById('lint-out').innerHTML).split('\n'), LIST_SNAPSHOT.lint[name].split('\n')), 'same', `lint lines: ${name}`);
+    }
+    doc.getElementById('import-open').click(); doc.getElementById('imp-text').value = '{}'; doc.getElementById('imp-apply').click();
+    eq(firstDiff(plain(doc.getElementById('imp-errs').innerHTML).split('\n'), [LIST_SNAPSHOT.imp]), 'same', 'the import\'s errors');
+  } finally { frame.remove(); }
+});
+
+await test('a Solve row\'s Apply button sets the constant it names', async () => {
+  const { frame, win, doc } = await framed(1600);
+  try {
+    await drive(win, doc, '--control-height', '40');
+    const b = doc.querySelector('#s-out button.b');
+    eq(/^Set .+ to [\d.]+$/.test(b.getAttribute('aria-label')), true, `the button is named for its move: ${b.getAttribute('aria-label')}`);
+    eq(win.jig.changeSet().changes.length, 0, 'no change yet');
+    b.click();
+    await wait(50);
+    eq(win.jig.changeSet().changes.length, 1, 'the click moved one constant');
+  } finally { frame.remove(); }
+});

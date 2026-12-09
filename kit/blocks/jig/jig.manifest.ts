@@ -7,6 +7,7 @@ export default defineBlock({
   class: "BlockJig",
   base: "UIElement",
   file: "jig.js",
+  view: "jig.view.js",
   css: "jig.css",
   level: "page",
   summary: "The live panel that tunes the system's constants against the real components and hands back a change set.",
