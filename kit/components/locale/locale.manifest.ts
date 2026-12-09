@@ -23,6 +23,11 @@ export default defineComponent({
       inherit: "Provides none: the locale above it, else Monday.",
       "0": "Sunday first.", "1": "Monday first.", "2": "Tuesday first.", "3": "Wednesday first.", "4": "Thursday first.", "5": "Friday first.", "6": "Saturday first.",
     } },
+    { name: "numbers", type: "enum", default: "inherit", values: ["inherit", "plain", "locale"], note: "The form of a ui-number's text inside it. Locale text is opt-in (D130): without it a language's own sign never shows.", purpose: "config", valueNotes: {
+      inherit: "Provides none: the locale above it, else plain.",
+      plain: "The text is the value, with a decimal point, whatever the language.",
+      locale: "The text shows the language's minus and decimal sign (2,5 under de) and reads text typed that way or in canonical form; no grouping is ever shown or read. The value stays canonical.",
+    } },
   ],
   children: [
     { part: "", by: "author", what: "The page, or a part of it.", count: "many" },
@@ -41,6 +46,7 @@ export default defineComponent({
   a11y: { role: null, name: "None.", keys: [] },
   example: "<ui-locale><script type=\"application/json\" data-part=\"phrases\">{\"fr\":{\"previousMonth\":\"Mois précédent\",\"nextMonth\":\"Mois suivant\",\"chooseDate\":\"Choisir une date\"}}</script><div lang=\"fr\"><ui-date-picker aria-label=\"Départ\"></ui-date-picker></div></ui-locale>",
   examples: [
+    { title: "Numbers in the language's own form", markup: "<ui-locale numbers=\"locale\"><div lang=\"de\"><ui-number aria-label=\"Breite\" value=\"2.5\" step=\"0.5\"></ui-number></div></ui-locale>" },
     { title: "A 24-hour clock and weeks starting on Sunday", markup: "<ui-locale hour-cycle=\"h23\" week-start=\"0\"><ui-date-picker aria-label=\"Start time\" mode=\"time\" placeholder=\"hh:mm\"></ui-date-picker><ui-calendar aria-label=\"Start day\"></ui-calendar></ui-locale>" },
     { title: "A second table inside the first, overriding one key", markup: "<ui-locale><script type=\"application/json\" data-part=\"phrases\">{\"fr\":{\"previousMonth\":\"Mois précédent\",\"nextMonth\":\"Mois suivant\"}}</script><div lang=\"fr\"><ui-locale><script type=\"application/json\" data-part=\"phrases\">{\"fr\":{\"nextMonth\":\"Mois prochain\"}}</script><ui-calendar aria-label=\"Départ\"></ui-calendar></ui-locale></div></ui-locale>" },
   ],
@@ -57,6 +63,7 @@ export default defineComponent({
     "The table's text is followed when edited, by a script or an agent streaming it; `settled` resolves once the new table is in force.",
     "A part that does not parse, or has the wrong shape, provides no phrases; what a locale above provides still shows through.",
     "hour-cycle and week-start are provided to every element inside, over a locale above it, and a change applies at once: a calendar redraws its first column, a time shows in the new clock unless the person is typing in it. A page that provides none reads today's: the language's clock, Monday first.",
+    "numbers is provided like the other two: a ui-number inside shows 2,5 for the value 2.5 under de when it is locale, reads \"3,75\" or \"3.75\" as 3.75, and keeps its value, its form value, its beforechange detail and what an agent reads canonical. A value a script writes is read as canonical text only: \"1,5\" written to value stays \"1,5\" and is badInput. A change applies at once, unless the person is typing (focusout then). A page that provides none, or plain, reads today's.",
     "A markup table holds strings only, no functions. It draws no box.",
   ],
 });

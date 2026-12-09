@@ -80,6 +80,7 @@
  * to another root, in one task or with moveBefore, joins that root's and names itself again from the labels there.
  */
 import { UIFormElement } from '../../core/form.js';
+import { untracked } from '../../core/signals.js';
 import { tabStop } from '../shared.js';
 
 /** Children that are no affix at an end: the parts a subclass places elsewhere (D85). */
@@ -254,6 +255,8 @@ export class UITextElement extends UIFormElement {
   static ends = false;
 
   #composing = false;
+  /** True when a change of the locale found the part focused: the text then shows the value's old form, and focusout rewrites it (L-237). */
+  #stale = false;
   /** True once the value was written by anyone but the default: from then on the default no longer shows through. */
   #dirty = false;
   #syncing = false;
@@ -377,6 +380,22 @@ export class UITextElement extends UIFormElement {
     // A value that ends in a line break needs a closing <br>, or the empty last line would not show.
     if (this.#multiline && text.endsWith('\n')) part.append(document.createElement('br'));
     if (document.activeElement === part) caretToEnd(part);
+  }
+
+  /**
+   * Shows the value's text again where the part holds another form of it (L-237, P11). The locale changed (`live`): rewritten whatever the part
+   * holds, unless it has focus, then at focusout. Focusout otherwise: text that still means the value is rewritten to its own form (a typed "2.5"
+   * under de becomes "2,5"). Fires nothing: the value is the same. Single-line parts of a subclass with a seam only; the identity seam has nothing to show.
+   * @param {boolean} live
+   */
+  #reshow(live) {
+    if (this.#multiline || this.#composing || this.textFor === UITextElement.prototype.textFor) return;
+    const part = this.textPart, value = /** @type {any} */ (this).value;
+    if (live && document.activeElement === part) { this.#stale = true; return; }
+    const text = part.textContent ?? '', shown = this.textFor(value);
+    const wait = this.#stale;
+    this.#stale = false;
+    if (text !== shown && part.childNodes.length <= 1 && (live || wait || this.valueFor(text) === value)) part.textContent = shown;
   }
 
   /** After a user edit: marks the field, and fires `change` unless the value is what it was. A page write alone commits nothing. */
@@ -517,7 +536,10 @@ export class UITextElement extends UIFormElement {
     this.effect(() => { setAttr(part, 'data-placeholder', self.placeholder || null); });
     this.effect(() => { setAttr(part, 'aria-placeholder', part.getAttribute('role') === 'textbox' && self.placeholder ? self.placeholder : null); });
     this.effect(() => { this.state('empty', self.value === ''); });
-    this.effect(() => { void self.value; this.#sync(); });
+    // Untracked: the seam may read the locale, and a change of it is #reshow's to apply (not while focused).
+    this.effect(() => { void self.value; untracked(() => this.#sync()); });
+    // A seam that follows the locale (ui-number's numbers, ui-date-picker's clock) shows the value again when the locale changes.
+    if (this.textFor !== UITextElement.prototype.textFor) this.effect(() => { void this.locale.value; untracked(() => this.#reshow(true)); });
 
     // The names and hints written on the element reach the part, and follow later changes.
     this.use((root) => {
@@ -567,7 +589,7 @@ export class UITextElement extends UIFormElement {
     this.listen(part, 'focusin', () => { this.#atFocus = self.value; this.#userEdited = false; });
     // A change from the element itself is a commit, whoever fired it (a step in ui-number): blur adds none. A nested control's bubbles past.
     this.listen(this, 'change', (/** @type {Event} */ event) => { if (event.target === this) { this.#atFocus = self.value; this.#userEdited = false; } });
-    this.listen(part, 'focusout', () => { this.#commit(); if (!this.#multiline) part.scrollLeft = 0; });
+    this.listen(part, 'focusout', () => { this.#commit(); this.#reshow(false); if (!this.#multiline) part.scrollLeft = 0; });
     this.listen(this, 'click', (/** @type {Event} */ event) => { if (event.target === this) this.focus(); });
     // A press on a single-line box itself (its empty ends, D86), or on an icon or a text affix written in it, puts the caret as a native
     // input's padding does: at the start before the text, at the end after it (caretFromPress, L-093). In capture, so it runs before a

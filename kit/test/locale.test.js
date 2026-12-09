@@ -3,9 +3,12 @@
 import '../components/locale/locale.define.js';
 import '../components/calendar/calendar.define.js';
 import '../components/date-picker/date-picker.define.js';
+import '../components/number/number.define.js';
+import '../components/input/input.define.js';
+import '../components/textarea/textarea.define.js';
 import { UIElement, define } from '../core/element.js';
 import { settled } from '../core/signals.js';
-import { eq, test, mount, px, soon, drive, wait } from './harness.js';
+import { eq, test, mount, px, soon, drive, wait, form, data, typed, press } from './harness.js';
 
 class LocaleSays extends UIElement {
   static phrases = { items: { default: { one: '{count} item', other: '{count} items' } } };
@@ -167,4 +170,140 @@ await test('ui-locale week start: a date picker passes its own week-start to its
   const cal = (el) => el.querySelector('ui-calendar');
   eq([cal(a).getAttribute('week-start'), cal(b).getAttribute('week-start')], [null, '3'], 'attributes passed on');
   eq([cal(a).querySelector('[data-part="weekday"]').getAttribute('aria-label'), cal(b).querySelector('[data-part="weekday"]').getAttribute('aria-label')], ['Sunday', 'Wednesday'], 'first columns');
+});
+
+// P11: number text in the locale (docs/loops/locale/plan.md; D127, D130). The text is the language's; the value stays canonical.
+const num = (lang, attrs = '', value = '2.5') => `<div lang="${lang}"><ui-number aria-label="Width" name="w" value="${value}"${attrs}></ui-number></div>`;
+const textOfNum = (root, i = 0) => root.querySelectorAll('ui-number')[i].querySelector('[data-part="text"]');
+const shown = (root, i = 0) => textOfNum(root, i).textContent;
+const events = (el) => { const log = []; for (const n of ['beforechange', 'input', 'change']) el.addEventListener(n, (e) => { if (e.target === el) log.push(n === 'beforechange' ? `${n}:${e.detail.value}` : `${n}:${el.value}`); }); return log; };
+const onlyNum = async (attrs, lang = 'de', value = '2.5', locale = ' numbers="locale"') => { const f = await form(`<ui-locale${locale}>${num(lang, attrs, value)}</ui-locale>`); return [f, f.querySelector('ui-number')]; };
+
+await test('ui-locale numbers: with no provider, a bare ui-locale, an unknown value, de without the opt-in, and plain inside locale, the text is the value', async () => {
+  const root = await mount(`<div>${num('de')}${num('fr', '', '-0.5')}<ui-locale>${num('de')}</ui-locale><ui-locale numbers="x">${num('de')}</ui-locale><ui-locale numbers="plain">${num('de')}</ui-locale><ui-locale numbers="locale"><ui-locale numbers="plain">${num('de')}</ui-locale></ui-locale></div>`);
+  eq([0, 1, 2, 3, 4, 5].map((i) => shown(root, i)), ['2.5', '-0.5', '2.5', '2.5', '2.5', '2.5'], 'no comma anywhere');
+  eq([0, 2, 5].map((i) => textOfNum(root, i).getAttribute('aria-valuetext')), [null, null, null], 'no aria-valuetext');
+  const el = root.querySelector('ui-number'); el.value = ''; el.focus(); await drive([{ type: '3,75' }]); await settled();
+  eq([el.value, el.validity.badInput], ['3,75', true], 'a comma is no number without the opt-in');
+  const en = await mount(`<ui-locale numbers="locale">${num('en')}</ui-locale>`);
+  eq(shown(en), '2.5', 'en reads as it always did');
+});
+
+await test('ui-locale numbers: under de, fr and sv the box shows the language\'s signs and the value, form value and aria-valuenow stay canonical; nothing is rounded or grouped', async () => {
+  const f = await form(`<ui-locale numbers="locale">${num('de', ' step="0.5"')}${num('fr', '', '-0.5')}${num('sv', '', '-1.5')}${num('de', '', '1.50')}${num('de', '', '0.1234567')}${num('de', '', '1234567.5')}${num('de', '', '1e-7')}${num('de', '', 'abc')}${num('de', '', '.5')}${num('de', '', '5.')}</ui-locale>`);
+  const els = [...f.querySelectorAll('ui-number')];
+  eq(els.map((_, i) => shown(f, i)), ['2,5', '-0,5', '\u22121,5', '1,50', '0,1234567', '1234567,5', '1e-7', 'abc', ',5', '5,'], 'the decimal comma and the language\'s minus; "1.50" keeps its zero; no group sign; text that is no canonical decimal shows as it is');
+  eq(els.map((e) => e.value), ['2.5', '-0.5', '-1.5', '1.50', '0.1234567', '1234567.5', '1e-7', 'abc', '.5', '5.'], 'the values are canonical');
+  eq([textOfNum(f, 0).getAttribute('aria-valuenow'), textOfNum(f, 0).getAttribute('aria-valuetext'), textOfNum(f, 6).getAttribute('aria-valuetext')], ['2.5', '2,5', null], 'aria-valuetext when the text differs; none when it does not');
+  eq(new FormData(f).getAll('w')[0], '2.5', 'the form gets the canonical value');
+  const under = await form(`<ui-locale numbers="locale"><div lang="de"><ui-number aria-label="W" min="2.5" max="7.5" value="1"></ui-number><ui-number aria-label="W" min="2.5" max="7.5" value="9"></ui-number></div></ui-locale>`);
+  const [lo, hi] = under.querySelectorAll('ui-number');
+  eq([lo.validationMessage, hi.validationMessage], ['Please enter 2,5 or more.', 'Please enter 7,5 or less.'], 'the message\'s numbers are shown in the language\'s form');
+});
+
+await test('ui-locale numbers: typing in the language\'s form commits the canonical value; a point is read as a point; a group sign is bad input', async () => {
+  const [f, el] = await onlyNum('', 'de', '');
+  const log = events(el);
+  await typed(el, '3,75');
+  eq([el.value, shown(f), data(f).w, log], ['3.75', '3,75', '3.75', ['beforechange:3', 'input:3', 'beforechange:3.', 'input:3.', 'beforechange:3.7', 'input:3.7', 'beforechange:3.75', 'input:3.75']], 'value, text and form value; every beforechange and input carries the canonical value');
+  textOfNum(f).blur(); await settled();
+  eq([log.at(-1), log.filter((x) => x.startsWith('change')).length], ['change:3.75', 1], 'one change, canonical');
+  const [g, e2] = await onlyNum('', 'de', '');
+  const l2 = events(e2);
+  await typed(e2, '3.75');
+  eq([e2.value, shown(g), e2.validity.valid], ['3.75', '3.75', true], 'a point is a decimal point in every language');
+  const before = l2.length;
+  textOfNum(g).blur(); await settled();
+  eq([shown(g), e2.value, l2.slice(before)], ['3,75', '3.75', ['change:3.75']], 'at focusout the text is rewritten in the language\'s form, and only the commit fires');
+  for (const bad of ['1.234,5', '1,234.5', '1 234,5', '1,2,3']) {
+    const [h, e3] = await onlyNum('', 'de', '');
+    await typed(e3, bad);
+    eq([e3.value, e3.validity.badInput], [bad, true], `${bad}: no group sign is read`);
+    textOfNum(h).blur(); await settled();
+  }
+  const [h, e4] = await onlyNum('', 'en', '');
+  await typed(e4, '1,234');
+  eq([e4.value, e4.validity.badInput], ['1,234', true], 'under en a comma is a group sign and is not read');
+  const [s, e5] = await onlyNum('', 'sv', '');
+  await typed(e5, '\u22123,5');
+  eq([e5.value, e5.validity.valid], ['-3.5', true], 'the language\'s own minus is read');
+  const [w, e6] = await onlyNum('', 'de', '');
+  await typed(e6, '-3,5');
+  eq(e6.value, '-3.5', 'and so is the ASCII hyphen');
+  const [sp, e7] = await onlyNum('', 'de', '');
+  await typed(e7, ' 2,5 ');
+  textOfNum(sp).blur(); await settled();
+  eq([e7.value, shown(sp)], [' 2.5 ', ' 2,5 '], 'outer white space is kept both ways');
+});
+
+await test('ui-locale numbers: the arrow keys step by the canonical value and keep the language\'s text; Shift steps by ten', async () => {
+  const [f, el] = await onlyNum(' step="1"', 'de', '3.75');
+  const log = events(el);
+  el.focus(); await drive([{ press: 'ArrowUp' }]); await settled();
+  eq([el.value, shown(f), log], ['4.75', '4,75', ['beforechange:4.75', 'input:4.75', 'change:4.75']], 'up');
+  await drive([{ press: 'Shift+ArrowDown' }]); await settled();
+  eq([el.value, shown(f)], ['-5.25', '-5,25'], 'Shift down by ten, past zero');
+  const sv = await onlyNum('', 'sv', '0.5'); sv[1].focus(); await drive([{ press: 'ArrowDown' }]); await settled();
+  eq([sv[1].value, shown(sv[0])], ['-0.5', '\u22120,5'], 'the language\'s minus after a step');
+});
+
+await test('ui-locale numbers: a write takes the canonical form only: locale text written is kept, invalid, and stays so through focus, blur and a live change', async () => {
+  const [f, el] = await onlyNum('', 'de', '');
+  el.value = '1,5'; await settled();
+  eq([el.value, shown(f), el.validity.badInput], ['1,5', '1,5', true], 'the property');
+  el.focus(); textOfNum(f).blur(); await settled();
+  eq([el.value, shown(f), el.validity.badInput], ['1,5', '1,5', true], 'a focus and blur with no edit keeps it');
+  const loc = f.querySelector('ui-locale');
+  loc.setAttribute('numbers', 'plain'); await soon(); loc.setAttribute('numbers', 'locale'); await soon();
+  eq([el.value, shown(f), el.validity.badInput], ['1,5', '1,5', true], 'and a live change');
+  el.value = '1.5'; await settled();
+  eq([el.value, shown(f), el.validity.valid], ['1.5', '1,5', true], 'canonical text shows in the language\'s form');
+  const g = await onlyNum('', 'de', '1,5');
+  eq([g[1].value, shown(g[0]), g[1].validity.badInput], ['1,5', '1,5', true], 'the value attribute');
+  const [h, e2] = await onlyNum('', 'de', '');
+  eq([e2.setValue('1,5'), e2.value, shown(h), e2.validity.badInput], [true, '1,5', '1,5', true], 'setValue');
+  eq([e2.setValue('1.25'), e2.value, shown(h)], [true, '1.25', '1,25'], 'setValue of canonical text');
+  const log = events(e2); e2.setValue('2.5');
+  eq(log, ['beforechange:2.5', 'input:2.5', 'change:2.5'], 'an agent\'s write carries the canonical value');
+});
+
+await test('ui-locale numbers: a live change of the provider shows the text again, except while the person is typing, and then at focusout, in both directions', async () => {
+  const f = await form(`<ui-locale>${num('de')}</ui-locale>`);
+  const loc = f.querySelector('ui-locale'), el = f.querySelector('ui-number'), log = events(el);
+  eq(shown(f), '2.5', 'before');
+  loc.setAttribute('numbers', 'locale'); await soon();
+  eq([shown(f), el.value, textOfNum(f).getAttribute('aria-valuetext')], ['2,5', '2.5', '2,5'], 'locale applies');
+  loc.setAttribute('numbers', 'plain'); await soon();
+  eq([shown(f), textOfNum(f).getAttribute('aria-valuetext')], ['2.5', null], 'plain again');
+  loc.removeAttribute('numbers'); loc.setAttribute('numbers', 'locale'); await soon();
+  eq(log, [], 'the changes fire nothing');
+  el.focus(); await settled();
+  loc.setAttribute('numbers', 'plain'); await soon();
+  eq([shown(f), el.value], ['2,5', '2.5'], 'focused: the text waits');
+  textOfNum(f).blur(); await settled();
+  eq([shown(f), el.value, log], ['2.5', '2.5', []], 'and is rewritten at focusout, with nothing fired (a text that no longer reads as the value too)');
+  el.focus(); await settled();
+  loc.setAttribute('numbers', 'locale'); await soon();
+  eq(shown(f), '2.5', 'focused: waits the other way');
+  textOfNum(f).blur(); await settled();
+  eq([shown(f), log], ['2,5', []], 'rewritten at focusout');
+  const lang = await mount(`<ui-locale numbers="locale"><div lang="de"><ui-number aria-label="W" value="2.5"></ui-number></div><div lang="en"><ui-number aria-label="W" value="2.5"></ui-number></div></ui-locale>`);
+  eq([shown(lang, 0), shown(lang, 1)], ['2,5', '2.5'], 'each takes its own nearest lang');
+});
+
+await test('ui-locale numbers: right to left works, a language whose Intl wraps signs in bidi marks shows and reads none, and input and textarea are untouched', async () => {
+  const rtl = await form(`<ui-locale numbers="locale"><div dir="rtl" lang="de"><ui-number aria-label="W" name="w" value="2.5"></ui-number></div></ui-locale>`);
+  const el = rtl.querySelector('ui-number');
+  eq([shown(rtl), el.matches(':dir(rtl)')], ['2,5', true], 'rtl shows the decimal comma');
+  el.value = ''; await typed(el, '-3,75');
+  eq([el.value, shown(rtl), data(rtl).w], ['-3.75', '-3,75', '-3.75'], 'typing in rtl');
+  el.focus(); await drive([{ press: 'ArrowUp' }]); await settled();
+  eq([el.value, shown(rtl)], ['-2.75', '-2,75'], 'a step in rtl');
+  for (const lang of ['ar', 'he', 'fa']) {
+    const r = await mount(`<ui-locale numbers="locale"><div dir="rtl" lang="${lang}"><ui-number aria-label="W" value="-2.5"></ui-number></div></ui-locale>`);
+    const n = r.querySelector('ui-number');
+    eq([/[\u200e\u200f\u061c]/.test(shown(r)), /^[-\u2212]2[.,]5$/.test(shown(r)), n.value, n.valueFor(`\u200e${shown(r)}\u200f`)], [false, true, '-2.5', '-2.5'], `${lang}: no bidi mark in the text, and one round the text is read`);
+  }
+  const plain = await mount(`<ui-locale numbers="locale"><div lang="de"><ui-input aria-label="I" value="2.5"></ui-input><ui-textarea aria-label="T" value="2.5"></ui-textarea></div></ui-locale>`);
+  eq([...plain.querySelectorAll('[data-part="text"]')].map((p) => p.textContent), ['2.5', '2.5'], 'input and textarea show their value');
 });

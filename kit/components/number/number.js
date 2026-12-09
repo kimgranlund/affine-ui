@@ -23,9 +23,29 @@
  * moves the focus to the text on a press elsewhere in the box, the caret at the start before the text (the unit too) and at the end after it.
  */
 import { UITextElement, caretFromPress } from '../text-field/text-field.js';
+import { localeAt, langOf } from '../../core/locale.js';
 
 const round = (/** @type {number} */ n) => Math.round(n * 1000) / 1000;
 const finite = (/** @type {number} */ n) => (Number.isFinite(n) ? String(n) : null);
+/** Bidi marks, which Intl puts round a sign in some languages and a person's keyboard never types. */
+const BIDI = /[\u200e\u200f\u061c]/g;
+/** The canonical decimal text: the only form a script or an agent writes, and the only one textFor changes. */
+const CANONICAL = /^-?(\d+\.?\d*|\.\d+)$/;
+/** @type {Map<string, { minus: string, decimal: string } | null>} */
+const signs = new Map();
+/** The language's minus and decimal signs in Latin digits, without grouping, read from Intl and never formatted by it (so nothing is rounded). @param {string} lang */
+const signsOf = (lang) => {
+  if (!signs.has(lang)) {
+    let found = null;
+    try {
+      const parts = new Intl.NumberFormat(lang, { numberingSystem: 'latn', useGrouping: false }).formatToParts(-1.5);
+      const of = (/** @type {string} */ type) => (parts.find((p) => p.type === type)?.value ?? '').replace(BIDI, '');
+      found = { minus: of('minusSign') || '-', decimal: of('decimal') || '.' };
+    } catch { /* an unknown language: its numbers are plain */ }
+    signs.set(lang, found);
+  }
+  return signs.get(lang) ?? null;
+};
 /** A press on one of these keeps its own behaviour: the box does not take the focus from it. */
 const INTERACTIVE = 'a[href], button, input, select, textarea, [tabindex], [contenteditable], ui-button, ui-switch, ui-checkbox';
 
@@ -52,6 +72,33 @@ export class UINumber extends UITextElement {
   /** Holds a number inside min and max. @param {number} n */
   clamp(n) { const self = /** @type {any} */ (this); return Math.min(self.max, Math.max(self.min, round(n))); }
 
+  /** The separators of the language in force when the locale asks for locale numbers (ui-locale numbers, D130), else null: the text is the value. */
+  #signs() {
+    let locale;
+    try { locale = this.locale.value; } catch { locale = localeAt(this); } // not connected yet: a one-time read
+    return locale.numbers === 'locale' ? signsOf(langOf(this)) : null;
+  }
+
+  /** The seam (text-field.js): canonical decimal text shows with the language's minus and decimal sign; any other text shows as it is. @param {string} value */
+  textFor(value) {
+    const forms = this.#signs();
+    if (!forms) return value;
+    const [, lead, core, trail] = /** @type {RegExpExecArray} */ (/^(\s*)([^]*?)(\s*)$/.exec(value));
+    return CANONICAL.test(core) ? lead + core.replace(/^-/, forms.minus).replace('.', forms.decimal) + trail : value;
+  }
+
+  /** The seam: a text in the language's form, or in canonical form, gives canonical text; a text that reads as no number (a group sign, a letter) is the value as it is, so it is badInput. @param {string} text */
+  valueFor(text) {
+    const forms = this.#signs();
+    if (!forms) return text;
+    const [, lead, core, trail] = /** @type {RegExpExecArray} */ (/^(\s*)([^]*?)(\s*)$/.exec(text));
+    let read = core.replace(BIDI, '');
+    if (read.startsWith(forms.minus)) read = `-${read.slice(forms.minus.length)}`;
+    // Only a decimal comma is swapped: a "," under en is a group sign and is not read.
+    if (forms.decimal !== '.') read = read.replace(forms.decimal, '.');
+    return CANONICAL.test(read) ? lead + read + trail : text;
+  }
+
   formValue() { return /** @type {any} */ (this).value.trim(); }
 
   problem() {
@@ -62,8 +109,8 @@ export class UINumber extends UITextElement {
     if (text === '') return self.required ? { flags: { valueMissing: true }, message: this.phrase('fillIn'), anchor } : null;
     const n = Number(text);
     if (!Number.isFinite(n)) return { flags: { badInput: true }, message: this.phrase('numberBad'), anchor };
-    if (n < self.min) return { flags: { rangeUnderflow: true }, message: this.phrase('numberUnder', { min: self.min }), anchor };
-    if (n > self.max) return { flags: { rangeOverflow: true }, message: this.phrase('numberOver', { max: self.max }), anchor };
+    if (n < self.min) return { flags: { rangeUnderflow: true }, message: this.phrase('numberUnder', { min: this.textFor(String(self.min)) }), anchor };
+    if (n > self.max) return { flags: { rangeOverflow: true }, message: this.phrase('numberOver', { max: this.textFor(String(self.max)) }), anchor };
     return null;
   }
 
@@ -100,6 +147,11 @@ export class UINumber extends UITextElement {
     this.effect(() => {
       const text = String(self.value).trim();
       put(part, 'aria-valuenow', text === '' || !Number.isFinite(Number(text)) ? null : text);
+    });
+    // What is shown, when it is not the value: a screen reader says "2,5" where aria-valuenow keeps 2.5.
+    this.effect(() => {
+      const text = String(self.value).trim(), shown = text !== '' && Number.isFinite(Number(text)) ? this.textFor(text) : text;
+      put(part, 'aria-valuetext', shown !== text ? shown : null);
     });
     this.effect(() => { put(part, 'aria-valuemin', finite(self.min)); });
     this.effect(() => { put(part, 'aria-valuemax', finite(self.max)); });

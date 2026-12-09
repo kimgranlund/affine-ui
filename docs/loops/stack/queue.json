@@ -1,5 +1,5 @@
 {
-  "next": 258,
+  "next": 259,
   "green": 105,
   "layers": [
     {
@@ -7007,8 +7007,15 @@
       "after": [
         "L-236"
       ],
-      "state": "queued",
-      "asked": "2026-12-08T18:57:27Z"
+      "state": "done",
+      "asked": "2026-12-08T18:57:27Z",
+      "base": "79740b58",
+      "started": "2026-12-09T00:51:40Z",
+      "before": [],
+      "finished": "2026-12-09T01:20:36Z",
+      "checked": "static, number,input,text-field,locale,locale-core,validation-messages,date-picker,combobox,textarea,caret-placeholder, WebKit owed",
+      "webkitOwed": true,
+      "commit": "f618af5f"
     },
     {
       "id": "L-238",
@@ -7481,6 +7488,24 @@
       "checked": "static, block-jig,jsx,tree,treegrid,checkbox,switch",
       "commit": "64b968cf",
       "green": "green-104"
+    },
+    {
+      "id": "L-258",
+      "slug": "review-fixes-l-236-the-picker-re-reads-i",
+      "title": "Review fixes, L-236: the picker re-reads its value on a clock change; the calendar's focus follows its date when the first column moves; the manifests' sentences; tests for the unheld lines",
+      "files": [
+        "kit/components/date-picker",
+        "kit/components/calendar",
+        "kit/components/locale",
+        "kit/test/date-picker.test.js",
+        "kit/test/calendar.test.js",
+        "kit/test/locale.test.js"
+      ],
+      "after": [
+        "L-237"
+      ],
+      "state": "queued",
+      "asked": "2026-12-09T01:10:16Z"
     }
   ],
   "greenCounts": {
