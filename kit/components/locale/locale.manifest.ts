@@ -13,7 +13,7 @@ export default defineComponent({
   use: "Wrap a page, or part of one, written as markup (an agent's output, an A2UI surface) to give the kit's words in its language; a script page may call provideLocale instead.",
   status: "experimental",
   props: [
-    { name: "hourCycle", type: "enum", default: "inherit", values: ["inherit", "locale", "h12", "h23"], attribute: "hour-cycle", note: "The clock of a time shown or typed inside it (ui-date-picker mode time).", purpose: "config", valueNotes: {
+    { name: "hourCycle", type: "enum", default: "inherit", values: ["inherit", "locale", "h12", "h23"], attribute: "hour-cycle", note: "The clock of a time shown or typed inside it (ui-date-picker mode time and datetime).", purpose: "config", valueNotes: {
       inherit: "Provides none: the locale above it, else the language's own.",
       locale: "The language's own clock (en and ko 12-hour, de and fr 24-hour).",
       h12: "The 12-hour clock with the language's day periods (9:30 PM).",
@@ -28,7 +28,7 @@ export default defineComponent({
       plain: "The text is the value, with a decimal point, whatever the language.",
       locale: "The text shows the language's minus and decimal sign (2,5 under de) and reads text typed that way or in canonical form; no grouping is ever shown or read. The value stays canonical.",
     } },
-    { name: "dates", type: "enum", default: "inherit", values: ["inherit", "iso", "locale"], note: "The form of a ui-date-picker's date text (mode date) inside it. Locale text is opt-in (D130): without it the text is ISO.", purpose: "config", valueNotes: {
+    { name: "dates", type: "enum", default: "inherit", values: ["inherit", "iso", "locale"], note: "The form of a ui-date-picker's date text (modes date and datetime) inside it. Locale text is opt-in (D130): without it the text is ISO.", purpose: "config", valueNotes: {
       inherit: "Provides none: the locale above it, else iso.",
       iso: "The text is the value, yyyy-mm-dd, whatever the language.",
       locale: "The text shows the date in the language's own order and separators (8.12.2026 under de, 12/8/2026 under en-US), Gregorian and in Latin digits in every language, and reads text typed that way or as ISO. The value stays yyyy-mm-dd.",
@@ -71,7 +71,7 @@ export default defineComponent({
     "A part that does not parse, or has the wrong shape, provides no phrases; what a locale above provides still shows through.",
     "hour-cycle and week-start are provided to every element inside, over a locale above it, and a change applies at once: a calendar redraws its first column, a time is read again in the new clock (a 12-hour text typed under h23 becomes its ISO value, valid) and shows in it at once; while the person is typing in it the value is read at once and the text is rewritten when focus leaves, firing nothing. A page that provides none reads today's: the language's clock, Monday first.",
     "numbers is provided like the other two: a ui-number inside shows 2,5 for the value 2.5 under de when it is locale, reads \"3,75\" or \"3.75\" as 3.75, and keeps its value, its form value, its beforechange detail and what an agent reads canonical. A value a script writes is read as canonical text only: \"1,5\" written to value stays \"1,5\" and is badInput. A change applies at once, unless the person is typing (focusout then). A page that provides none, or plain, reads today's.",
-    "dates is provided the same way: a ui-date-picker (mode date) inside shows 8.12.2026 for the value 2026-12-08 under de when it is locale, in the language's order, separators and padding, Gregorian and in Latin digits (fa and th too), and reads \"24.12.2026\", \"24.12.2026.\" or \"2026-12-24\" as 2026-12-24, with bidi marks removed. Its value, form value, beforechange detail, calendar and what an agent reads stay ISO; text that is no real date (31.02.2026) is kept and is badInput, and its message names the form (dd.mm.yyyy). A value a script writes is read as ISO only: \"24.12.2026\" written to value stays and is badInput. A change applies at once and a value the person typed is read again; unless the person is typing, the text shows the new form at once (at focusout while typing). Datetime and time are unchanged. A page that provides none, or iso, reads today's.",
+    "dates is provided the same way: a ui-date-picker (mode date) inside shows 8.12.2026 for the value 2026-12-08 under de when it is locale, in the language's order, separators and padding, Gregorian and in Latin digits (fa and th too), and reads \"24.12.2026\", \"24.12.2026.\" or \"2026-12-24\" as 2026-12-24, with bidi marks removed. Its value, form value, beforechange detail, calendar and what an agent reads stay ISO; text that is no real date (31.02.2026) is kept and is badInput, and its message names the form (dd.mm.yyyy). A value a script writes is read as ISO only: \"24.12.2026\" written to value stays and is badInput. A change applies at once and a value the person typed is read again; unless the person is typing, the text shows the new form at once (at focusout while typing). Time is unchanged; datetime follows `dates` and `hour-cycle` (see ui-date-picker). A page that provides none, or iso, reads today's.",
     "A markup table holds strings only, no functions. It draws no box.",
   ],
 });

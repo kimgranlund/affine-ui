@@ -661,7 +661,7 @@ await test('ui-date-picker datetime under the locale dates: de, en-GB and en wit
   eq(dtShown(h12.querySelector('ui-date-picker')), '8.12.2026, 9:30 PM', 'de with h12');
 });
 
-await test('ui-date-picker datetime under the locale dates: the joining text, the clock and the form are Intl\'s own in nine languages, with no bidi mark, and read back', async () => {
+await test('ui-date-picker datetime under the locale dates: the joining text, the clock and the form are Intl\'s own in eight languages at 21:05 (not fa: Intl would write it in its own calendar), with no bidi mark, and read back', async () => {
   const langs = ['en', 'en-GB', 'de', 'fr', 'ko', 'hu', 'ar', 'he', 'fa'];
   const root = await withLocale({ dates: 'locale' }, langs.map((l) => dt(l, '2026-12-08T21:05')).join(''));
   const els = [...root.querySelectorAll('ui-date-picker')];
@@ -750,4 +750,67 @@ await test('ui-date-picker datetime with no opt-in: nothing changes, datetime ke
     await typeIn(de, '2026-12-09T10:15'); eq([de.value, de.validity.valid, dtShown(de)], ['2026-12-09T10:15', true, '2026-12-09T10:15'], 'ISO typed');
     await typeIn(de, '2026-12-09 10:15'); eq(de.validity.badInput, true, 'a space for the T is still bad input');
   }
+});
+
+await test('ui-date-picker datetime under the locale dates: choosing a day keeps the time of text whose date part does not read (en 2/30/2026, 9:30 PM); a date alone gives midnight (L-265)', async () => {
+  const root = await withLocale({ dates: 'locale' }, `${dt('en', null)}${dt('en', null)}`);
+  const [bad, bare] = root.querySelectorAll('ui-date-picker');
+  await typeIn(bad, '2/30/2026, 9:30 PM');
+  eq(bad.validity.badInput, true, 'the date part reads as nothing');
+  bad.focus(); await drive([{ press: 'ArrowDown' }, { press: 'Enter' }]); await settled();
+  eq([/T21:30$/.test(bad.value), /, 9:30 PM$/.test(dtShown(bad)), bad.validity.valid], [true, true, true], 'the day chosen, the time of the text kept');
+  await typeIn(bare, '12/8/2026');
+  bare.focus(); await drive([{ press: 'ArrowDown' }, { press: 'Enter' }]); await settled();
+  eq(/T00:00$/.test(bare.value), true, 'a date alone: midnight');
+});
+
+await test('ui-date-picker: an hour under 10 on a 24-hour clock is read in one digit (de 8.12.2026, 9:07), a time alone too, and Finnish 21.30; the 12-hour clock still needs its period (L-265)', async () => {
+  const root = await withLocale({ dates: 'locale' }, `${dt('de', null)}<div lang="de"><ui-date-picker aria-label="T" mode="time"></ui-date-picker></div><div lang="fi"><ui-date-picker aria-label="T" mode="time"></ui-date-picker></div><div lang="en"><ui-date-picker aria-label="T" mode="time"></ui-date-picker></div>`);
+  const [de, deTime, fi, en] = root.querySelectorAll('ui-date-picker');
+  await typeIn(de, '8.12.2026, 9:07'); eq([de.value, de.validity.valid, dtShown(de)], ['2026-12-08T09:07', true, '8.12.2026, 09:07'], 'datetime, de');
+  await typeIn(deTime, '9:07'); eq([deTime.value, deTime.validity.valid], ['09:07', true], 'time, de');
+  await typeIn(fi, '21.30'); eq([fi.value, fi.validity.valid], ['21:30', true], 'Finnish 21.30');
+  await typeIn(fi, '9.07'); eq([fi.value, fi.validity.valid], ['09:07', true], 'Finnish 9.07');
+  await typeIn(deTime, '24:00'); eq(deTime.validity.badInput, true, 'hour 24 is bad input');
+  await typeIn(en, '9:07'); eq([en.value, en.validity.badInput], ['9:07', true], 'a 12-hour clock with no period is bad input');
+});
+
+await test('ui-date-picker datetime under the locale dates: Intl\'s own text at 9:07 reads back in eight languages (L-265)', async () => {
+  const langs = ['en', 'en-GB', 'de', 'fr', 'ko', 'hu', 'ar', 'he'];
+  const root = await withLocale({ dates: 'locale' }, langs.map((l) => dt(l, null)).join(''));
+  for (const [i, el] of [...root.querySelectorAll('ui-date-picker')].entries()) {
+    await typeIn(el, intlText(langs[i], 9, 7));
+    eq([langs[i], el.value, el.validity.valid], [langs[i], '2026-12-08T09:07', true], 'Intl\'s text with an hour under 10');
+  }
+});
+
+await test('ui-date-picker datetime under the locale dates: a bidi mark in Intl\'s joining text is removed from the shown text (L-265)', async () => {
+  const proto = Intl.DateTimeFormat.prototype, real = proto.formatToParts;
+  // An engine whose joiner holds a mark (WebKit's Urdu holds U+200E): the date picker asks for a day and an hour together only for the joiner.
+  proto.formatToParts = function (...args) {
+    const parts = real.apply(this, args), o = this.resolvedOptions();
+    if (!o.day || !o.hour) return parts;
+    const at = parts.findIndex((p) => p.type === 'hour');
+    return [...parts.slice(0, at), { type: 'literal', value: '\u200E' }, ...parts.slice(at)];
+  };
+  try {
+    const root = await withLocale({ dates: 'locale' }, dt('nb', '2026-12-08T21:30'));
+    const el = root.querySelector('ui-date-picker');
+    eq([BIDI_MARKS.test(dtShown(el)), dtShown(el)], [false, '8.12.2026, 21:30'], 'no mark shown');
+    await typeIn(el, dtShown(el)); eq([el.value, el.validity.valid], ['2026-12-08T21:30', true], 'and read back');
+  } finally { proto.formatToParts = real; }
+});
+
+await test('ui-date-picker datetime under the locale dates: reading a long paste costs nothing (8,000 characters, ten reads under 100 ms) and reads as no date (L-265)', async () => {
+  const root = await withLocale({ dates: 'locale' }, `${dt('en', null)}`);
+  const el = root.querySelector('ui-date-picker');
+  for (const text of ['x'.repeat(8000), '1 '.repeat(4000), `12/8/2026, ${'9'.repeat(8000)}`]) {
+    const t0 = performance.now();
+    for (let i = 0; i < 10; i++) el.valueFor(text);
+    const ms = performance.now() - t0;
+    eq([ms < 100, el.valueFor(text)], [true, text], `ten reads of ${text.slice(0, 12)}… took ${ms.toFixed(1)}ms`);
+  }
+  el.focus(); const part = textOf(el); part.textContent = 'x'.repeat(8000); part.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertFromPaste' })); part.blur(); await settled();
+  eq([el.validity.badInput, el.value.length], [true, 8000], 'a long paste is kept and invalid');
+  await typeIn(el, '12/8/2026, 9:30 PM'); eq(el.value, '2026-12-08T21:30', 'a normal text still reads');
 });
