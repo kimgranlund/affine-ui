@@ -7045,13 +7045,20 @@
       "title": "Locale P13: datetime text in the locale",
       "files": [
         "kit/components/date-picker",
-        "kit/test/date-picker.test.js"
+        "kit/test/date-picker.test.js",
+        "kit/test/locale.test.js"
       ],
       "after": [
         "L-238"
       ],
-      "state": "queued",
-      "asked": "2026-12-08T18:57:27Z"
+      "state": "done",
+      "asked": "2026-12-08T18:57:27Z",
+      "base": "78076249",
+      "started": "2026-12-09T02:54:16Z",
+      "before": [],
+      "finished": "2026-12-09T03:24:46Z",
+      "checked": "static, date-picker,calendar,locale,locale-core,validation-messages,text-field,beforechange",
+      "commit": "1448a78e"
     },
     {
       "id": "L-240",
@@ -7228,8 +7235,11 @@
       "after": [
         "L-246"
       ],
-      "state": "queued",
-      "asked": "2026-12-08T18:57:38Z"
+      "state": "active",
+      "asked": "2026-12-08T18:57:38Z",
+      "base": "78076249",
+      "started": "2026-12-09T02:54:18Z",
+      "before": []
     },
     {
       "id": "L-248",

@@ -5,7 +5,7 @@ import '../components/date-picker/date-picker.define.js';
 import { UIElement, define } from '../core/element.js';
 import { provideLocale } from '../core/locale.js';
 import { signal, settled } from '../core/signals.js';
-import { eq, test, mount, drive, mid, wait, form, textOf, data, mirrored } from './harness.js';
+import { eq, test, mount, drive, mid, wait, form, textOf, data, mirrored, typed, soon } from './harness.js';
 
 const picker = (attrs = ' value="2026-11-18"') => `<ui-date-picker aria-label="Departure" name="d"${attrs}></ui-date-picker>`;
 const calOf = (el) => el.querySelector(':scope > [data-part="calendar"]');
@@ -615,4 +615,139 @@ await test('ui-date-picker: the popup is named by the phrase chooseDate: English
   own.table.value = { phrases: { fr: { chooseDate: 'Choisir une date' } } };
   await wait(30);
   eq(label(own.querySelector('ui-date-picker')), 'Mon calendrier', 'an author\'s own name is kept');
+});
+
+// Datetime text in the locale (L-239, P13; D87, D130). The provider is `dp-locale` above: its table is { dates, hourCycle }.
+const dt = (lang, value = '2026-12-08T21:30', attrs = '') => `<div lang="${lang}"><ui-date-picker aria-label="At" name="at" mode="datetime"${value === null ? '' : ` value="${value}"`}${attrs}></ui-date-picker></div>`;
+const dtShown = (el) => textOf(el).textContent;
+const BIDI_MARKS = /[‎‏؜‪-‮⁦-⁩]/u;
+const BIDI_ALL = new RegExp(BIDI_MARKS.source, 'gu');
+const withLocale = async (table, inner) => { const root = await mount(`<dp-locale>${inner}</dp-locale>`); root.table.value = table; await soon(); return root; };
+/** Types a text into an emptied picker and leaves it, as a person does. */
+const typeIn = async (el, text) => { el.value = ''; await typed(el, text); textOf(el).blur(); await settled(); };
+const dtLog = (el) => { const log = []; for (const n of ['beforechange', 'input', 'change']) el.addEventListener(n, (e) => { if (e.target === el) log.push(n === 'beforechange' ? `${n}:${e.detail.value}` : `${n}:${el.value}`); }); return log; };
+const intlText = (l, h = 21, m = 5) => new Intl.DateTimeFormat(l, { year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit', calendar: 'gregory', numberingSystem: 'latn', timeZone: 'UTC' }).format(Date.UTC(2026, 11, 8, h, m));
+
+await test('ui-date-picker datetime under the locale dates: en shows "12/8/2026, 9:30 PM" and reads it as 2026-12-08T21:30; the value, the form value and the calendar are ISO', async () => {
+  const root = await withLocale({ dates: 'locale' }, `<form>${dt('en')}</form>`);
+  const el = root.querySelector('ui-date-picker');
+  eq([dtShown(el), el.value, new FormData(root.querySelector('form')).get('at'), calOf(el).getAttribute('value')], ['12/8/2026, 9:30 PM', '2026-12-08T21:30', '2026-12-08T21:30', '2026-12-08'], 'shown in the locale, held in ISO');
+  const log = dtLog(el);
+  await typeIn(el, '12/9/2026, 10:05 AM');
+  eq([el.value, el.validity.valid, dtShown(el), calOf(el).getAttribute('value'), log.filter((x) => x.startsWith('change')), log.at(-2), log.filter((x) => x.startsWith('beforechange:12')).length > 0 && log.filter((x) => x.startsWith('change')).length], ['2026-12-09T10:05', true, '12/9/2026, 10:05 AM', '2026-12-09', ['change:2026-12-09T10:05'], 'input:2026-12-09T10:05', 1], 'typed text is the ISO value, one change, the text kept');
+  for (const [text, want] of [['12/10/2026 9:30pm', '2026-12-10T21:30'], ['2026-12-11T21:30', '2026-12-11T21:30'], ['12/8/2026T9:30 PM', '2026-12-08T21:30'], ['2026-12-12 21:30', '2026-12-12T21:30'], ['12/8/2026, 12:00 AM', '2026-12-08T00:00']]) {
+    await typeIn(el, text);
+    eq([text, el.value, el.validity.valid], [text, want, true], 'a form it reads');
+  }
+  await typeIn(el, '12/8/2026');
+  eq([el.value, el.validity.badInput], ['12/8/2026', true], 'a date with no time is bad input');
+  await typeIn(el, '12/8/2026, 13:00 PM');
+  eq(el.validity.badInput, true, 'an hour past 12 with PM is bad input');
+});
+
+await test('ui-date-picker datetime under the locale dates: de, en-GB and en with h23 show the 24-hour clock in the language\'s date form; de with h12 shows 9:30 PM', async () => {
+  const root = await withLocale({ dates: 'locale' }, `${dt('de')}${dt('en-GB')}`);
+  const [de, gb] = root.querySelectorAll('ui-date-picker');
+  eq([dtShown(de), dtShown(gb)], ['8.12.2026, 21:30', '08/12/2026, 21:30'], 'the language\'s own joining text and clock');
+  await typeIn(de, '24.12.2026, 07:05'); eq([de.value, de.validity.valid, dtShown(de)], ['2026-12-24T07:05', true, '24.12.2026, 07:05'], 'de typed');
+  await typeIn(gb, '24/12/2026, 07:05'); eq([gb.value, gb.validity.valid], ['2026-12-24T07:05', true], 'en-GB typed');
+  await typeIn(de, '24.12.2026, 7:05 AM'); eq(de.validity.badInput, true, 'a 12-hour time under a 24-hour clock is bad input');
+  const h23 = await withLocale({ dates: 'locale', hourCycle: 'h23' }, dt('en'));
+  const en = h23.querySelector('ui-date-picker');
+  eq(dtShown(en), '12/8/2026, 21:30', 'en with h23');
+  await typeIn(en, '12/9/2026, 21:45'); eq([en.value, en.validity.valid], ['2026-12-09T21:45', true], 'typed in h23');
+  await typeIn(en, '12/9/2026, 9:45 PM'); eq([en.value, en.validity.badInput], ['12/9/2026, 9:45 PM', true], 'a 12-hour text under h23 is bad input');
+  const h12 = await withLocale({ dates: 'locale', hourCycle: 'h12' }, dt('de'));
+  eq(dtShown(h12.querySelector('ui-date-picker')), '8.12.2026, 9:30 PM', 'de with h12');
+});
+
+await test('ui-date-picker datetime under the locale dates: the joining text, the clock and the form are Intl\'s own in nine languages, with no bidi mark, and read back', async () => {
+  const langs = ['en', 'en-GB', 'de', 'fr', 'ko', 'hu', 'ar', 'he', 'fa'];
+  const root = await withLocale({ dates: 'locale' }, langs.map((l) => dt(l, '2026-12-08T21:05')).join(''));
+  const els = [...root.querySelectorAll('ui-date-picker')];
+  const shownAll = els.map(dtShown);
+  eq(shownAll.some((t) => BIDI_MARKS.test(t)), false, 'no bidi mark');
+  for (const [i, l] of langs.entries()) {
+    if (l === 'fa') continue; // fa is Gregorian in Latin digits here; Intl's own format would not be
+    eq([l, shownAll[i]], [l, intlText(l).replace(BIDI_ALL, '').replace(/[  ]/g, ' ')], 'Intl\'s text');
+  }
+  for (const [i, l] of langs.entries()) {
+    await typeIn(els[i], shownAll[i]);
+    eq([l, els[i].value, els[i].validity.valid], [l, '2026-12-08T21:05', true], 'the shown text reads back');
+  }
+  const ar = els[langs.indexOf('ar')];
+  await typeIn(ar, intlText('ar'));
+  eq([ar.value, ar.validity.valid], ['2026-12-08T21:05', true], 'ar typed with its own marks');
+});
+
+await test('ui-date-picker datetime under the locale dates: right to left (ar, he) keeps the time when a day is chosen and shows no mark', async () => {
+  const root = await withLocale({ dates: 'locale' }, `<div dir="rtl">${dt('ar')}</div><div dir="rtl">${dt('he')}</div>`);
+  for (const el of root.querySelectorAll('ui-date-picker')) {
+    el.focus();
+    await drive([{ press: 'ArrowDown' }, { press: 'ArrowLeft' }, { press: 'Enter' }]); await settled();
+    eq([el.value, el.open, BIDI_MARKS.test(dtShown(el))], ['2026-12-09T21:30', false, false], 'the next day by the arrow in rtl, the time kept, no mark in the text');
+  }
+});
+
+await test('ui-date-picker datetime under the locale dates: choosing a day keeps the typed time and shows it in the form', async () => {
+  const root = await withLocale({ dates: 'locale' }, `<form>${dt('en', null)}</form>`);
+  const el = root.querySelector('ui-date-picker');
+  await typeIn(el, '12/8/2026, 9:30 PM');
+  const log = dtLog(el);
+  el.focus(); await drive([{ press: 'ArrowDown' }, { press: 'ArrowRight' }, { press: 'Enter' }]); await settled();
+  eq([el.value, dtShown(el), data(root.querySelector('form')).at, calOf(el).getAttribute('value'), log], ['2026-12-09T21:30', '12/9/2026, 9:30 PM', '2026-12-09T21:30', '2026-12-09', ['beforechange:2026-12-09T21:30', 'input:2026-12-09T21:30', 'change:2026-12-09T21:30']], 'the day moved, the time kept, ISO in every event');
+  const bare = await withLocale({ dates: 'locale' }, dt('en', null));
+  const b = bare.querySelector('ui-date-picker');
+  b.focus(); await drive([{ press: 'ArrowDown' }, { press: 'Enter' }]); await settled();
+  eq([/T00:00$/.test(b.value), /, 12:00 AM$/.test(dtShown(b))], [true, true], 'with no time typed, 00:00 shown as 12:00 AM');
+});
+
+await test('ui-date-picker datetime under the locale dates: a change of dates or of hour-cycle reads typed text again; a script\'s write is canonical only and stays as it was', async () => {
+  const root = await withLocale({}, `${dt('de', null)}${dt('en', null)}`);
+  const [de, en] = root.querySelectorAll('ui-date-picker');
+  const loc = root;
+  await typeIn(de, '24.12.2026, 07:05'); await typeIn(en, '12/24/2026, 7:05 AM');
+  eq([de.value, de.validity.badInput, en.validity.badInput], ['24.12.2026, 07:05', true, true], 'no opt-in: bad input');
+  const logs = [dtLog(de), dtLog(en)];
+  loc.table.value = { dates: 'locale' }; await soon();
+  eq([de.value, de.validity.valid, dtShown(de), en.value, en.validity.valid, dtShown(en), logs], ['2026-12-24T07:05', true, '24.12.2026, 07:05', '2026-12-24T07:05', true, '12/24/2026, 7:05 AM', [[], []]], 'read when dates turns to locale, nothing fired');
+  loc.table.value = { dates: 'locale', hourCycle: 'h23' }; await soon();
+  eq([en.value, dtShown(en)], ['2026-12-24T07:05', '12/24/2026, 07:05'], 'the clock follows hour-cycle');
+  await typeIn(en, '12/24/2026, 9:30 PM');
+  eq([en.value, en.validity.badInput], ['12/24/2026, 9:30 PM', true], 'a 12-hour text under h23 is bad input');
+  const heardBefore = logs[1].length;
+  loc.table.value = { dates: 'locale', hourCycle: 'h12' }; await soon();
+  eq([en.value, en.validity.valid, dtShown(en), logs[1].length - heardBefore], ['2026-12-24T21:30', true, '12/24/2026, 9:30 PM', 0], 'read again when the clock changes to h12, nothing fired');
+  en.value = '12/25/2026, 9:30 PM'; await settled();
+  eq([en.value, en.validity.badInput], ['12/25/2026, 9:30 PM', true], 'locale text written is bad input');
+  loc.table.value = { dates: 'locale', hourCycle: 'h23' }; await soon(); loc.table.value = { dates: 'locale', hourCycle: 'h12' }; await soon();
+  eq([en.value, en.validity.badInput], ['12/25/2026, 9:30 PM', true], 'and no change of the locale reads it');
+  en.setValue('12/26/2026, 9:30 PM'); await settled();
+  eq(en.validity.badInput, true, 'setValue is canonical only too');
+  en.value = '2026-12-27T21:30'; await settled();
+  eq([en.value, dtShown(en), en.validity.valid], ['2026-12-27T21:30', '12/27/2026, 9:30 PM', true], 'ISO written shows in the form');
+  const attr = await withLocale({ dates: 'locale' }, dt('en', '12/8/2026, 9:30 PM'));
+  eq(attr.querySelector('ui-date-picker').validity.badInput, true, 'locale text in the value attribute is kept and invalid');
+});
+
+await test('ui-date-picker datetime under the locale dates: the message names the whole form, and a limit shows its date in the form', async () => {
+  const root = await withLocale({ dates: 'locale' }, `${dt('de', null, ' min="2026-12-01"')}${dt('en', null)}`);
+  const [de, en] = root.querySelectorAll('ui-date-picker');
+  await typeIn(de, 'x'); eq(de.validationMessage, 'Please enter a date and time as dd.mm.yyyy, hh:mm.', 'de');
+  await typeIn(en, 'x'); eq(en.validationMessage, 'Please enter a date and time as mm/dd/yyyy, h:mm AM or PM.', 'en');
+  await typeIn(de, '30.11.2026, 10:00'); eq(de.validationMessage, 'Please choose 1.12.2026 or a later date.', 'a limit in the language\'s form');
+  const iso = await mount(dt('de', null, ' min="2026-12-01"'));
+  const p = iso.querySelector('ui-date-picker');
+  await typeIn(p, 'x'); eq(p.validationMessage, 'Please enter a date and time as yyyy-mm-ddThh:mm.', 'with no opt-in the message is as before');
+});
+
+await test('ui-date-picker datetime with no opt-in: nothing changes, datetime keeps ISO text on the 24-hour clock in every language and a locale form is bad input', async () => {
+  for (const table of [null, {}, { dates: 'iso' }, { hourCycle: 'h12' }, { numbers: 'locale' }]) {
+    const root = table ? await withLocale(table, `${dt('en')}${dt('de')}`) : await mount(`<div>${dt('en')}${dt('de')}</div>`);
+    const [en, de] = root.querySelectorAll('ui-date-picker');
+    eq([dtShown(en), dtShown(de)], ['2026-12-08T21:30', '2026-12-08T21:30'], `the text is ISO (${JSON.stringify(table)})`);
+    await typeIn(en, '12/8/2026, 9:30 PM'); eq([en.value, en.validity.badInput], ['12/8/2026, 9:30 PM', true], 'a locale form is bad input');
+    await typeIn(de, '2026-12-09T10:15'); eq([de.value, de.validity.valid, dtShown(de)], ['2026-12-09T10:15', true, '2026-12-09T10:15'], 'ISO typed');
+    await typeIn(de, '2026-12-09 10:15'); eq(de.validity.badInput, true, 'a space for the T is still bad input');
+  }
 });

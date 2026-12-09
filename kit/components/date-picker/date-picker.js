@@ -21,6 +21,8 @@
  * yyyy-mm-dd (the seam again). ISO text is read as well, one or two digits for the day and month, the trailing separator optional, bidi marks
  * removed; text that reads as no real date is the value as it is (badInput, kept). A write (property, attribute, setValue, an agent) is canonical only:
  * locale text written is kept and invalid, except that text the person typed is read again when the locale's `dates` changes. Without the opt-in nothing changes.
+ * Mode datetime under `dates: "locale"` shows the date's text, Intl's own joining text and the time in the clock in force (12/8/2026, 9:30 PM; 8.12.2026 21:30 under de); it reads that form or ISO with a T, and
+ * the value is yyyy-mm-ddThh:mm; typed text is read again when `dates` or `hourCycle` change.
  *
  * Its value changes through the change path (UIElement.proposeChange, ../../core/element.js), key `value`:
  *   typing, paste, drop, composition, setValue(), clear()   as in ui-input (reason `input-change` or `imperative`).
@@ -198,6 +200,50 @@ const readDate = (text, form) => {
   return parseISO(iso) === null ? null : iso;
 };
 
+/** @type {Map<string, string>} */
+const joiners = new Map();
+/**
+ * The text Intl puts between a date and a time in a language (", " en, " " de and ko, bidi marks removed): the literals between the last date field and the
+ * first time field of a numeric date with an hour and a minute. A language that puts the time first has none to give, so a plain space.
+ * @param {string} lang
+ */
+const joinerFor = (lang) => {
+  const hit = joiners.get(lang);
+  if (hit !== undefined) return hit;
+  const options = /** @type {Intl.DateTimeFormatOptions} */ ({ year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit', calendar: 'gregory', numberingSystem: 'latn', timeZone: 'UTC' });
+  let format;
+  try { format = new Intl.DateTimeFormat(lang, options); } catch { format = new Intl.DateTimeFormat(undefined, options); }
+  const parts = format.formatToParts(Date.UTC(2026, 0, 8, 21, 5));
+  const isDate = (/** @type {Intl.DateTimeFormatPart} */ p) => p.type === 'year' || p.type === 'month' || p.type === 'day';
+  const isTime = (/** @type {Intl.DateTimeFormatPart} */ p) => p.type === 'hour' || p.type === 'minute' || p.type === 'dayPeriod';
+  const lastDate = parts.findLastIndex(isDate), firstTime = parts.findIndex(isTime);
+  let joiner = lastDate >= 0 && firstTime > lastDate ? noBidi(parts.slice(lastDate + 1, firstTime).map((p) => p.value).join('')) : ' ';
+  // The date's own form ends in a literal in some languages (ko "2026. 12. 8."): it is part of the date text, not of the joining text.
+  const end = dateFormFor(lang)?.parts.at(-1);
+  if (end?.type === 'literal' && joiner.startsWith(end.value)) joiner = joiner.slice(end.value.length);
+  joiners.set(lang, joiner);
+  return joiner;
+};
+/** An ISO date and an ISO time as the text of a date and time under the form: the date's text, Intl's own joining text, the time in the clock. @param {string} date @param {string} time @param {DateForm} form @param {string} lang @param {Clock} clock */
+const writeDateTime = (date, time, form, lang, clock) => `${writeDate(date, form)}${joinerFor(lang)}${writeTime(parseTime(time) ?? 0, clock)}`;
+/**
+ * The ISO date and time (yyyy-mm-ddThh:mm) a text means: a date in the form (or ISO), a joining text, a "T" or white space, and a time in the clock (or ISO), else null.
+ * Every place where the date could end is tried, so no joining text is assumed. @param {string} text @param {DateForm} form @param {string} lang @param {Clock} clock
+ */
+const readDateTime = (text, form, lang, clock) => {
+  const joiner = joinerFor(lang).trim();
+  const lead = new RegExp(`^[\\s,\u060C;]*(?:${joiner ? `${esc(joiner)}|` : ''}T(?=\\d))?\\s*`, 'u');
+  for (let i = 1; i < text.length; i++) {
+    const left = text.slice(0, i).replace(/[\s,\u060C;T]+$/u, ''), right = text.slice(i).replace(lead, '');
+    if (!left || !right) continue;
+    const date = parseISO(left) !== null ? left : readDate(left, form);
+    if (date === null) continue;
+    const read = readTime(right, clock);
+    if (read) return `${date}T${iso(read.t)}`;
+  }
+  return null;
+};
+
 let serial = 0;
 /** @param {Element} el @param {string} name @param {string | null} value */
 const put = (el, name, value) => { if (el.getAttribute(name) !== value) { if (value === null) el.removeAttribute(name); else el.setAttribute(name, value); } };
@@ -230,6 +276,8 @@ export class UIDatePicker extends UITextElement {
   #typed = '';
   /** The locale's `dates` at the effect's last run, null before the first. */
   #datesSeen = /** @type {string | null} */ (null);
+  /** The locale's `hourCycle` at the effect's last run: in datetime a change of the clock reads typed text again. */
+  #cycleSeen = /** @type {string | null} */ (null);
 
   /** The calendar: the author's marked part, else the one this element creates. @returns {HTMLElement} */
   get calendar() {
@@ -263,9 +311,9 @@ export class UIDatePicker extends UITextElement {
     super.attributeChangedCallback(attribute, before, text);
   }
 
-  /** The form of the dates the locale opts into (ui-locale dates="locale", D130): date mode only, else null and the text is ISO. @returns {DateForm | null} */
+  /** The form of the dates the locale opts into (ui-locale dates="locale", D130): date and datetime modes, else null and the text is ISO. @returns {DateForm | null} */
   get #dateForm() {
-    if (/** @type {any} */ (this).mode !== 'date') return null;
+    if (/** @type {any} */ (this).mode === 'time') return null;
     let locale;
     try { locale = this.locale.value; } catch { locale = localeAt(this); } // not connected yet: a one-time read
     return locale.dates === 'locale' ? dateFormFor(langOf(this)) : null;
@@ -275,6 +323,10 @@ export class UIDatePicker extends UITextElement {
   textFor(value) {
     if (/** @type {any} */ (this).mode !== 'time') {
       const form = this.#dateForm;
+      if (form && /** @type {any} */ (this).mode === 'datetime') {
+        const m = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})$/.exec(value);
+        return m && parseISO(m[1]) !== null && parseTime(m[2]) !== null ? writeDateTime(m[1], m[2], form, langOf(this), this.#clock) : value;
+      }
       return form && parseISO(value) !== null ? writeDate(value, form) : value;
     }
     const t = parseTime(value);
@@ -294,6 +346,7 @@ export class UIDatePicker extends UITextElement {
     const form = this.#dateForm;
     if (!form) return text;
     const clean = noBidi(text);
+    if (/** @type {any} */ (this).mode === 'datetime') return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(clean) && split('datetime', clean, this.#clock).ok ? clean : readDateTime(clean, form, langOf(this), this.#clock) ?? text;
     return parseISO(clean) !== null ? clean : readDate(clean, form) ?? text;
   }
 
@@ -318,6 +371,19 @@ export class UIDatePicker extends UITextElement {
     return form.parts.map((p) => (p.type === 'literal' ? p.value : this.phrase(names[p.type]))).join('');
   }
 
+  /** The form a date and time is typed in, for a message: the date's form, Intl's joining text, the clock's form ("dd.mm.yyyy hh:mm" under de), else "yyyy-mm-ddThh:mm". */
+  #dateTimeFormText() {
+    if (!this.#dateForm) return 'yyyy-mm-ddThh:mm';
+    const clock = this.#clock;
+    return `${this.#dateFormText()}${joinerFor(langOf(this))}${formOf(clock, this.phrase('amOrPm', { am: clock.am, pm: clock.pm }))}`;
+  }
+
+  /** A limit in a message: in datetime under the locale's dates, its date in the language's form; else as textFor shows it. @param {string} limit */
+  #limitText(limit) {
+    const form = this.#dateForm, date = dateOf(/** @type {any} */ (this).mode, limit);
+    return form && /** @type {any} */ (this).mode === 'datetime' && date !== null && parseISO(date) !== null ? writeDate(date, form) : this.textFor(limit);
+  }
+
   problem() {
     const found = super.problem();
     if (found) return found;
@@ -325,7 +391,7 @@ export class UIDatePicker extends UITextElement {
     if (value === '') return null;
     const anchor = this.querySelector(':scope > [data-part="text"]') ?? undefined;
     const mode = self.mode, clock = this.#clock, parts = split(mode, value, clock);
-    if (!parts.ok) return { flags: { badInput: true }, message: mode === 'time' ? this.phrase('timeBad', { form: formOf(clock, this.phrase('amOrPm', { am: clock.am, pm: clock.pm })) }) : mode === 'datetime' ? this.phrase('dateTimeBad', { form: 'yyyy-mm-ddThh:mm' }) : this.phrase('dateBad', { form: this.#dateFormText() }), anchor };
+    if (!parts.ok) return { flags: { badInput: true }, message: mode === 'time' ? this.phrase('timeBad', { form: formOf(clock, this.phrase('amOrPm', { am: clock.am, pm: clock.pm })) }) : mode === 'datetime' ? this.phrase('dateTimeBad', { form: this.#dateTimeFormText() }) : this.phrase('dateBad', { form: this.#dateFormText() }), anchor };
     if (mode === 'time') {
       const lo = parseTime(self.min), hi = parseTime(self.max);
       if (lo !== null && parts.time < lo) return { flags: { rangeUnderflow: true }, message: this.phrase('timeUnder', { time: writeTime(lo, clock) }), anchor };
@@ -333,8 +399,8 @@ export class UIDatePicker extends UITextElement {
       return null;
     }
     const n = parts.date, lo = parseISO(dateOf(mode, self.min) ?? ''), hi = parseISO(dateOf(mode, self.max) ?? '');
-    if (lo !== null && n < lo) return { flags: { rangeUnderflow: true }, message: this.phrase('dateUnder', { date: this.textFor(self.min) }), anchor };
-    if (hi !== null && n > hi) return { flags: { rangeOverflow: true }, message: this.phrase('dateOver', { date: this.textFor(self.max) }), anchor };
+    if (lo !== null && n < lo) return { flags: { rangeUnderflow: true }, message: this.phrase('dateUnder', { date: this.#limitText(self.min) }), anchor };
+    if (hi !== null && n > hi) return { flags: { rangeOverflow: true }, message: this.phrase('dateOver', { date: this.#limitText(self.max) }), anchor };
     return null;
   }
 
@@ -502,11 +568,12 @@ export class UIDatePicker extends UITextElement {
     this.listen(part, 'input', () => { this.#typed = part.textContent ?? ''; });
     this.effect(() => {
       const dates = this.locale.value.dates;
-      void this.locale.value.hourCycle;
+      const cycle = this.locale.value.hourCycle;
       untracked(() => {
-        const seen = this.#datesSeen;
+        const seen = this.#datesSeen, cycled = this.#cycleSeen;
         this.#datesSeen = dates;
-        if (self.mode !== 'time' && (seen === null || seen === dates || self.value !== this.#typed)) return;
+        this.#cycleSeen = cycle ?? '';
+        if (self.mode !== 'time' && (seen === null || (seen === dates && (self.mode !== 'datetime' || cycled === (cycle ?? ''))) || self.value !== this.#typed)) return;
         const read = this.valueFor(self.value);
         if (read === self.value) return;
         self.value = read;

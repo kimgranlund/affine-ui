@@ -410,9 +410,9 @@ await test('ui-locale dates: the text is the language\'s own order, separators a
   const old = await mount(`<ui-locale dates="locale">${dpick('de', '', '0999-01-02')}</ui-locale>`);
   eq(dshown(old), '2.1.0999', 'a four-digit year');
   const none = await mount(`<ui-locale dates="locale">${dpick('de', ' mode="datetime"', '2026-12-08T09:30')}${dpick('de', ' mode="time"', '21:30')}</ui-locale>`);
-  eq([dshown(none, 0), dshown(none, 1), dcal(none, 0).getAttribute('value')], ['2026-12-08T09:30', '21:30', '2026-12-08'], 'datetime and time are unchanged');
+  eq([dshown(none, 0), dshown(none, 1), dcal(none, 0).getAttribute('value')], ['8.12.2026, 09:30', '21:30', '2026-12-08'], 'datetime now shows the language\'s form (L-239) and time is unchanged');
   const dtm = none.querySelector('ui-date-picker'); dtm.value = ''; await typed(dtm, '24.12.2026');
-  eq([dtm.value, dtm.validity.badInput], ['24.12.2026', true], 'datetime does not read the language\'s date form');
+  eq([dtm.value, dtm.validity.badInput], ['24.12.2026', true], 'a date with no time is still no datetime');
   const bad = await mount(`<ui-locale dates="locale">${dpick('de', '', 'later')}${dpick('de', '', '2026-02-31')}</ui-locale>`);
   eq([0, 1].map((i) => dshown(bad, i)), ['later', '2026-02-31'], 'a value that is no date shows as it is');
 });
@@ -469,7 +469,7 @@ await test('ui-locale dates: choosing a day writes ISO and shows the language\'s
   const dt = await form(`<ui-locale dates="locale">${dpick('de', ' mode="datetime"', '2026-12-08T09:30')}</ui-locale>`);
   const d = dt.querySelector('ui-date-picker');
   d.focus(); await drive([{ press: 'ArrowDown' }, { press: 'ArrowRight' }, { press: 'Enter' }]); await settled();
-  eq([d.value, dshown(dt)], ['2026-12-09T09:30', '2026-12-09T09:30'], 'datetime keeps its text and the time');
+  eq([d.value, dshown(dt)], ['2026-12-09T09:30', '9.12.2026, 09:30'], 'datetime keeps the time and shows the language\'s form (L-239)');
 });
 
 await test('ui-locale dates: a write takes the canonical form only: locale text written is kept, invalid, and stays so through focus, blur and a live change; ISO written shows in the language\'s form', async () => {
