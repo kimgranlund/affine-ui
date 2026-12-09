@@ -43,6 +43,7 @@ import { signal, untracked } from '../../core/signals.js';
 import { anchorPopup, showPopup } from '../../core/popup.js';
 import { dismissable } from '../../core/dismiss.js';
 import { parseISO } from '../calendar/calendar.js';
+import { localeAt } from '../../core/locale.js';
 
 /** `HH:mm` on the 24-hour clock as minutes since midnight, else null. @param {string} text @returns {number | null} */
 const parseTime = (text) => { const m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(text); return m ? +m[1] * 60 + +m[2] : null; };
@@ -56,22 +57,24 @@ const iso = (t) => `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 
  */
 /** @type {Map<string, Clock>} */
 const clocks = new Map();
-/** @param {string} lang @returns {Clock} */
-const clockFor = (lang) => {
-  let clock = clocks.get(lang);
+/** @param {string} lang @param {string} [cycle] @returns {Clock} */
+const clockFor = (lang, cycle = 'locale') => {
+  const key = `${lang}|${cycle}`;
+  let clock = clocks.get(key);
   if (clock) return clock;
-  const options = /** @type {Intl.DateTimeFormatOptions} */ ({ hour: 'numeric', minute: '2-digit', timeZone: 'UTC', numberingSystem: 'latn' });
+  // The provider's hourCycle (locale.js) when it is h12 or h23; "locale" is the language's own.
+  const options = /** @type {Intl.DateTimeFormatOptions} */ ({ hour: 'numeric', minute: '2-digit', timeZone: 'UTC', numberingSystem: 'latn', ...(cycle === 'h12' || cycle === 'h23' ? { hourCycle: cycle } : {}) });
   let format;
   // A malformed lang (en_US) throws: the page's default locale then, as for no lang at all.
   try { format = new Intl.DateTimeFormat(lang || undefined, options); } catch { format = new Intl.DateTimeFormat(undefined, options); }
-  const cycle = format.resolvedOptions().hourCycle ?? 'h23';
+  const resolved = format.resolvedOptions().hourCycle ?? 'h23';
   const pm = format.formatToParts(Date.UTC(2026, 0, 1, 21, 5)), am = format.formatToParts(Date.UTC(2026, 0, 1, 9, 5));
   const at = (/** @type {Intl.DateTimeFormatPart[]} */ parts, /** @type {string} */ type) => parts.findIndex((p) => p.type === type);
   const hour = at(pm, 'hour'), period = at(pm, 'dayPeriod');
   const sep = (pm[hour + 1]?.type === 'literal' ? pm[hour + 1].value.trim() : '') || ':';
-  const twelve = (cycle === 'h11' || cycle === 'h12') && period >= 0;
-  clock = { twelve, cycle, am: twelve ? am[at(am, 'dayPeriod')]?.value ?? 'AM' : 'AM', pm: twelve ? pm[period].value : 'PM', first: twelve && period < hour, sep };
-  clocks.set(lang, clock);
+  const twelve = (resolved === 'h11' || resolved === 'h12') && period >= 0;
+  clock = { twelve, cycle: resolved, am: twelve ? am[at(am, 'dayPeriod')]?.value ?? 'AM' : 'AM', pm: twelve ? pm[period].value : 'PM', first: twelve && period < hour, sep };
+  clocks.set(key, clock);
   return clock;
 };
 /** A period's text for matching: lower case, with no dots or spaces (p.m., PM and pm are one). @param {string} text */
@@ -175,7 +178,19 @@ export class UIDatePicker extends UITextElement {
   /** Editable, and has a calendar to show: a time-only picker never opens. */
   get #canOpen() { return this.editable && /** @type {any} */ (this).mode !== 'time'; }
   /** The clock of the nearest lang (the element's own, an ancestor's, the root's): twelve-hour where that locale uses it (D87). */
-  get #clock() { return clockFor(this.closest('[lang]')?.getAttribute('lang') ?? ''); }
+  get #clock() {
+    let locale;
+    try { locale = this.locale.value; } catch { locale = localeAt(this); } // not connected yet: a one-time read
+    return clockFor(this.closest('[lang]')?.getAttribute('lang') ?? '', locale.hourCycle);
+  }
+
+  /** Whether the element has its own week-start attribute: only then does it pass one to its calendar (else the calendar reads the locale's). */
+  #own = signal(false);
+  /** @param {string} attribute @param {string | null} before @param {string | null} text */
+  attributeChangedCallback(attribute, before, text) {
+    if (attribute === 'week-start') this.#own.value = text !== null;
+    super.attributeChangedCallback(attribute, before, text);
+  }
 
   /** The seam of UITextElement (text-field.js): in mode time a value in ISO HH:mm shows in the locale's clock (21:30 is 9:30 PM in en); anything else shows as it is. @param {string} value */
   textFor(value) {
@@ -311,7 +326,7 @@ export class UIDatePicker extends UITextElement {
       put(cal, 'value', dateOf(self.mode, self.value));
       put(cal, 'min', dateOf(self.mode, self.min));
       put(cal, 'max', dateOf(self.mode, self.max));
-      put(cal, 'week-start', self.weekStart === 1 ? null : String(self.weekStart));
+      put(cal, 'week-start', this.#own.value ? String(self.weekStart) : null);
       put(cal, 'disabled', this.isDisabled || !this.editable ? '' : null);
     });
     // Time only: a plain text box, with no calendar to name or open.
@@ -378,6 +393,15 @@ export class UIDatePicker extends UITextElement {
     });
     this.listen(this, 'keyup', (/** @type {KeyboardEvent} */ event) => { if (event.key === this.#held) this.#held = ''; });
     this.listen(part, 'blur', () => { this.#held = ''; });
+    // A live change of the clock (the provider's hourCycle) shows the time in the new form at once, unless the person is typing in it (focusout then does).
+    this.effect(() => {
+      void this.locale.value.hourCycle;
+      untracked(() => {
+        if (self.mode !== 'time' || self.value === '' || document.activeElement === part) return;
+        const shown = this.textFor(self.value);
+        if (part.textContent !== shown && part.childNodes.length <= 1) part.textContent = shown;
+      });
+    });
     // Time: a time typed in another form it takes (21:30 in en) is shown in the locale's own once focus leaves; the value is the same, so nothing fires.
     this.listen(part, 'focusout', () => {
       if (self.mode !== 'time') return;

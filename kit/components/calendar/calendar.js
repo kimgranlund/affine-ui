@@ -10,7 +10,7 @@
  * that day in its own month. Each cell is `--control-height` square (calendar.css).
  *
  * Props. value: an ISO date, yyyy-mm-dd, or '' (a property and the attribute; a write fires nothing). min, max: ISO dates, '' for none (a
- * day outside them is aria-disabled, and no key, click or action chooses it). week-start: the first column's weekday, 0 Sunday to 6
+ * day outside them is aria-disabled, and no key, click or action chooses it). week-start: the first column's weekday (its own attribute, else the page's locale, locale.js, else 1), 0 Sunday to 6
  * Saturday, default 1 (Monday); anything else reads as 1. disabled. A text that is not a real date (2026-02-30, 2026-2-3, x) is no
  * selection: nothing is selected, and the month shown is today's. A value outside min and max is kept; it shows chosen and disabled only when its month is the one shown (the grid stays inside the limits).
  * Names and numerals come from Intl in the language of the nearest [lang] above, else the document's, else the browser's; a tag Intl does
@@ -119,8 +119,19 @@ export class UICalendar extends UIElement {
   /** The day number each cell shows now (null for a cell of another month). @type {(number | null)[]} */
   #days = [];
 
-  /** The week-start, as 0 to 6. */
-  get #start() { const w = /** @type {any} */ (this).weekStart; return Number.isInteger(w) && w >= 0 && w <= 6 ? w : 1; }
+  /** Whether the element has its own week-start attribute: it then wins over the page's locale (locale.js). */
+  #own = signal(false);
+  /** @param {string} attribute @param {string | null} before @param {string | null} text */
+  attributeChangedCallback(attribute, before, text) {
+    if (attribute === 'week-start') this.#own.value = text !== null;
+    super.attributeChangedCallback(attribute, before, text);
+  }
+
+  /** The week-start, as 0 to 6: the element's own attribute, else the locale's, else 1; anything else reads as 1. */
+  get #start() {
+    const w = this.#own.value ? /** @type {any} */ (this).weekStart : this.locale.value.weekStart;
+    return Number.isInteger(w) && w >= 0 && w <= 6 ? w : 1;
+  }
   /** The smallest allowed day number: min, but never before 0001-01-01. */
   get #lo() { const n = parseISO(/** @type {any} */ (this).min); return n === null ? FIRST : Math.max(n, FIRST); }
   /** The largest allowed day number: max, but never after 9999-12-31. */
@@ -293,7 +304,7 @@ export class UICalendar extends UIElement {
       untracked(() => this.#show(selected ?? this.#fallback()));
     });
     // Everything drawn: the limits, the week start, the disabled state and the value, each re-paints.
-    this.effect(() => { void [self.value, self.min, self.max, self.weekStart, self.disabled, this.#view.value, this.#focus.value]; untracked(() => this.#paint()); });
+    this.effect(() => { void [self.value, self.min, self.max, self.weekStart, this.#own.value, this.locale.value.weekStart, self.disabled, this.#view.value, this.#focus.value]; untracked(() => this.#paint()); });
     this.effect(() => { this.state('disabled', self.disabled); });
 
     // A press on a day chooses it; a press on a month control moves the view. The focus a press gives moves the tab stop.

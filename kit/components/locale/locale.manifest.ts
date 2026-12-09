@@ -12,7 +12,18 @@ export default defineComponent({
   summary: "A scope that gives the kit's own words, in the page's languages, to every element inside it.",
   use: "Wrap a page, or part of one, written as markup (an agent's output, an A2UI surface) to give the kit's words in its language; a script page may call provideLocale instead.",
   status: "experimental",
-  props: [],
+  props: [
+    { name: "hourCycle", type: "enum", default: "inherit", values: ["inherit", "locale", "h12", "h23"], attribute: "hour-cycle", note: "The clock of a time shown or typed inside it (ui-date-picker mode time).", purpose: "config", valueNotes: {
+      inherit: "Provides none: the locale above it, else the language's own.",
+      locale: "The language's own clock (en and ko 12-hour, de and fr 24-hour).",
+      h12: "The 12-hour clock with the language's day periods (9:30 PM).",
+      h23: "The 24-hour clock (21:30).",
+    } },
+    { name: "weekStart", type: "enum", default: "inherit", values: ["inherit", "0", "1", "2", "3", "4", "5", "6"], attribute: "week-start", note: "The weekday of the first column of a calendar inside it, 0 Sunday to 6 Saturday; a calendar's or date picker's own week-start wins. Inherit provides none: the locale above it, else 1, Monday.", purpose: "config", valueNotes: {
+      inherit: "Provides none: the locale above it, else Monday.",
+      "0": "Sunday first.", "1": "Monday first.", "2": "Tuesday first.", "3": "Wednesday first.", "4": "Thursday first.", "5": "Friday first.", "6": "Saturday first.",
+    } },
+  ],
   children: [
     { part: "", by: "author", what: "The page, or a part of it.", count: "many" },
     { part: "phrases", by: "author", what: "A script of type application/json: one object keyed by language tag or \"*\", each mapping a phrase key to text with {param} holes, or to an object keyed by plural category.", accepts: ["text"], count: "optional", order: "first" },
@@ -30,6 +41,7 @@ export default defineComponent({
   a11y: { role: null, name: "None.", keys: [] },
   example: "<ui-locale><script type=\"application/json\" data-part=\"phrases\">{\"fr\":{\"previousMonth\":\"Mois précédent\",\"nextMonth\":\"Mois suivant\",\"chooseDate\":\"Choisir une date\"}}</script><div lang=\"fr\"><ui-date-picker aria-label=\"Départ\"></ui-date-picker></div></ui-locale>",
   examples: [
+    { title: "A 24-hour clock and weeks starting on Sunday", markup: "<ui-locale hour-cycle=\"h23\" week-start=\"0\"><ui-date-picker aria-label=\"Start time\" mode=\"time\" placeholder=\"hh:mm\"></ui-date-picker><ui-calendar aria-label=\"Start day\"></ui-calendar></ui-locale>" },
     { title: "A second table inside the first, overriding one key", markup: "<ui-locale><script type=\"application/json\" data-part=\"phrases\">{\"fr\":{\"previousMonth\":\"Mois précédent\",\"nextMonth\":\"Mois suivant\"}}</script><div lang=\"fr\"><ui-locale><script type=\"application/json\" data-part=\"phrases\">{\"fr\":{\"nextMonth\":\"Mois prochain\"}}</script><ui-calendar aria-label=\"Départ\"></ui-calendar></ui-locale></div></ui-locale>" },
   ],
   rules: [
@@ -44,6 +56,7 @@ export default defineComponent({
     "The language is the nearest lang above whoever reads a phrase, never this element's own setting.",
     "The table's text is followed when edited, by a script or an agent streaming it; `settled` resolves once the new table is in force.",
     "A part that does not parse, or has the wrong shape, provides no phrases; what a locale above provides still shows through.",
+    "hour-cycle and week-start are provided to every element inside, over a locale above it, and a change applies at once: a calendar redraws its first column, a time shows in the new clock unless the person is typing in it. A page that provides none reads today's: the language's clock, Monday first.",
     "A markup table holds strings only, no functions. It draws no box.",
   ],
 });

@@ -2,9 +2,10 @@
 // The consumers are real: the calendar's month controls are named by phrases; a small test element reads a plural phrase.
 import '../components/locale/locale.define.js';
 import '../components/calendar/calendar.define.js';
+import '../components/date-picker/date-picker.define.js';
 import { UIElement, define } from '../core/element.js';
 import { settled } from '../core/signals.js';
-import { eq, test, mount, px, soon } from './harness.js';
+import { eq, test, mount, px, soon, drive, wait } from './harness.js';
 
 class LocaleSays extends UIElement {
   static phrases = { items: { default: { one: '{count} item', other: '{count} items' } } };
@@ -78,4 +79,92 @@ await test('ui-locale: leaving the document stops it providing, and it comes bac
   loc.remove(); await settled();
   root.append(loc); await soon();
   eq(names(root), ['Mois précédent', 'Mois suivant'], 'a reconnected locale provides again');
+});
+
+// P10: the clock and the week start (docs/loops/locale/plan.md; D87, D127, D130).
+const first = (root, i = 0) => root.querySelectorAll('ui-calendar')[i].querySelector('[data-part="weekday"]').getAttribute('aria-label');
+const timeText = (root, i = 0) => root.querySelectorAll('ui-date-picker')[i].querySelector('[data-part="text"]').textContent;
+const time = (lang = 'en', attrs = '') => `<div lang="${lang}"><ui-date-picker aria-label="At" mode="time" value="21:30"${attrs}></ui-date-picker></div>`;
+const week = (attrs = '') => `<div lang="en"><ui-calendar aria-label="Jour" value="2026-11-18"${attrs}></ui-calendar></div>`;
+
+await test('ui-locale clock and week start: with no provider the time is 9:30 PM under en, 21:30 under fr, and Monday is first', async () => {
+  const root = await mount(`<div>${time('en')}${time('fr')}${time('ko')}${week()}</div>`);
+  eq([timeText(root, 0), timeText(root, 1), timeText(root, 2), first(root)], ['9:30 PM', '21:30', '오후 9:30', 'Monday'], 'today\'s clock and week');
+  const inherit = await mount(`<ui-locale>${time('en')}${week()}</ui-locale>`);
+  eq([timeText(inherit), first(inherit)], ['9:30 PM', 'Monday'], 'a locale that sets neither provides neither');
+});
+
+await test('ui-locale clock: hour-cycle h23 shows 21:30 under en, h12 shows 9:30 PM under fr and de, locale is the language\'s own', async () => {
+  const h23 = await mount(`<ui-locale hour-cycle="h23">${time('en')}${time('ko')}</ui-locale>`);
+  eq([timeText(h23, 0), timeText(h23, 1)], ['21:30', '21:30'], 'h23');
+  const h12 = await mount(`<ui-locale hour-cycle="h12">${time('fr')}${time('de')}</ui-locale>`);
+  eq([timeText(h12, 0), timeText(h12, 1)].map((t) => t.replace(/\s/g, ' ')), ['9:30 PM', '9:30 PM'], 'h12');
+  const own = await mount(`<ui-locale hour-cycle="locale">${time('en')}${time('fr')}</ui-locale>`);
+  eq([timeText(own, 0), timeText(own, 1)], ['9:30 PM', '21:30'], 'locale');
+  const typed = await mount(`<ui-locale hour-cycle="h23">${time('en')}</ui-locale>`);
+  const el = typed.querySelector('ui-date-picker');
+  el.value = ''; el.focus(); await drive([{ type: '08:15' }]); await settled();
+  eq([el.value, el.validity.valid], ['08:15', true], 'ISO is typed and read under h23');
+  eq(el.querySelector('[data-part="text"]').textContent, '08:15', 'shown as typed');
+  const bad = await mount(`<ui-locale hour-cycle="h23">${time('en')}</ui-locale>`);
+  const b = bad.querySelector('ui-date-picker'); b.value = ''; b.focus(); await drive([{ type: '9:30 PM' }]); await settled();
+  eq(b.validity.badInput, true, 'a 12-hour text is no time under h23');
+  eq(b.value, '9:30 PM', 'the value is the text as it is');
+  const stored = await mount(`<ui-locale hour-cycle="h12">${time('en')}</ui-locale>`);
+  eq(stored.querySelector('ui-date-picker').value, '21:30', 'the value stays ISO under every cycle');
+});
+
+await test('ui-locale clock: the nearer provider wins, and an element\'s clock follows a live change of hour-cycle', async () => {
+  const root = await mount(`<ui-locale hour-cycle="h23">${time('en')}<ui-locale hour-cycle="h12">${time('de')}</ui-locale><ui-locale>${time('en')}</ui-locale></ui-locale>`);
+  eq([timeText(root, 0), timeText(root, 1).replace(/\s/g, ' '), timeText(root, 2)], ['21:30', '9:30 PM', '21:30'], 'inner h12, inherit leaves the outer h23');
+  const live = await mount(`<ui-locale>${time('en')}</ui-locale>`);
+  const loc = live, el = live.querySelector('ui-date-picker');
+  eq(timeText(live), '9:30 PM', 'before');
+  loc.setAttribute('hour-cycle', 'h23'); await soon();
+  eq([timeText(live), el.value], ['21:30', '21:30'], 'h23 applies live; the value is the same');
+  loc.setAttribute('hour-cycle', 'h12'); await soon();
+  eq(timeText(live), '9:30 PM', 'and back');
+  loc.removeAttribute('hour-cycle'); loc.setAttribute('hour-cycle', 'h23'); await soon();
+  loc.setAttribute('hour-cycle', 'x'); await soon();
+  eq(timeText(live), '9:30 PM', 'an unknown value reads as inherit');
+  loc.setAttribute('hour-cycle', 'h23'); await soon();
+});
+
+await test('ui-locale week start: week-start 0 puts Sunday first, an element\'s own attribute wins, a live change redraws', async () => {
+  const root = await mount(`<ui-locale week-start="0">${week()}${week(' week-start="3"')}${week(' week-start="1"')}<ui-locale week-start="6">${week()}</ui-locale></ui-locale>`);
+  eq([0, 1, 2, 3].map((i) => first(root, i)), ['Sunday', 'Wednesday', 'Monday', 'Saturday'], 'locale 0; own 3; own 1 pins Monday; the inner locale 6');
+  const live = await mount(`<ui-locale>${week()}</ui-locale>`);
+  const loc = live;
+  eq(first(live), 'Monday', 'before');
+  loc.setAttribute('week-start', '5'); await soon();
+  eq(first(live), 'Friday', 'a live change');
+  loc.setAttribute('week-start', '9'); await soon();
+  eq(first(live), 'Monday', 'an unknown value reads as inherit');
+  loc.setAttribute('week-start', '0'); await soon();
+  const cal = live.querySelector('ui-calendar');
+  cal.setAttribute('week-start', '2'); await soon();
+  eq(first(live), 'Tuesday', 'an own attribute added later wins');
+  cal.removeAttribute('week-start'); await soon();
+  eq(first(live), 'Sunday', 'and removed, the locale shows again');
+});
+
+await test('ui-locale week start: the arrow keys, Home and End follow the week that starts on Sunday', async () => {
+  const root = await mount(`<ui-locale week-start="0">${week()}</ui-locale>`);
+  const cal = root.querySelector('ui-calendar'), at = () => document.activeElement?.getAttribute('data-date');
+  const press = async (key) => { await drive([{ press: key }]); await wait(0); };
+  cal.querySelector('[data-date="2026-11-18"]').focus();
+  await press('ArrowRight'); eq(at(), '2026-11-19', 'right');
+  await press('ArrowDown'); eq(at(), '2026-11-26', 'down is a week on');
+  await press('ArrowLeft'); eq(at(), '2026-11-25', 'left');
+  await press('Home'); eq(at(), '2026-11-22', 'Home is the Sunday');
+  await press('End'); eq(at(), '2026-11-28', 'End is the Saturday');
+  await press('ArrowUp'); eq(at(), '2026-11-21', 'up is a week back');
+});
+
+await test('ui-locale week start: a date picker passes its own week-start to its calendar only, else the calendar reads the locale', async () => {
+  const root = await mount(`<ui-locale week-start="0"><div lang="en"><ui-date-picker aria-label="A"></ui-date-picker><ui-date-picker aria-label="B" week-start="3"></ui-date-picker></div></ui-locale>`);
+  const [a, b] = root.querySelectorAll('ui-date-picker');
+  const cal = (el) => el.querySelector('ui-calendar');
+  eq([cal(a).getAttribute('week-start'), cal(b).getAttribute('week-start')], [null, '3'], 'attributes passed on');
+  eq([cal(a).querySelector('[data-part="weekday"]').getAttribute('aria-label'), cal(b).querySelector('[data-part="weekday"]').getAttribute('aria-label')], ['Sunday', 'Wednesday'], 'first columns');
 });

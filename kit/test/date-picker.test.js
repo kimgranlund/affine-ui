@@ -59,7 +59,7 @@ await test('ui-date-picker: the calendar shows the text, as attributes: typed da
   eq([cal.getAttribute('min'), cal.getAttribute('max'), cal.getAttribute('week-start')], ['2026-12-01', '2026-12-31', '0'], 'min, max and week-start are passed on');
   el.setAttribute('week-start', '1');
   await settled();
-  eq(cal.getAttribute('week-start'), null, 'the default week start is no attribute');
+  eq(cal.getAttribute('week-start'), '1', 'an own week-start of 1 is passed on too: it pins Monday over a locale (P10)');
 });
 
 await test('ui-date-picker: the text is a date or it is invalid: badInput, rangeUnderflow, rangeOverflow, valueMissing; the form gets the text; a reset returns', async () => {

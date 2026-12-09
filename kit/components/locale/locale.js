@@ -4,12 +4,13 @@
  * The markup form of provideLocale (kit/core/locale.js): a scope that gives the kit's own words, in the page's languages, to every
  * element inside it. The table is the text of its first `script[data-part="phrases"]`: JSON, an object keyed by language tag or "*",
  * each a phrase key mapped to text with {param} holes, or to an object keyed by plural category. Markup holds no functions.
+ * `hour-cycle` (inherit, locale, h12, h23) and `week-start` (inherit, 0 to 6) give the clock and the first weekday; inherit provides none.
  * The language is never this element's: it is the nearest `lang` of whoever reads a phrase. A table that does not parse, or does not
  * have that shape, provides no phrases (a locale above it still shows through). The text is followed when it is edited.
  */
 import { UIElement } from '../../core/element.js';
 import { provideLocale } from '../../core/locale.js';
-import { signal } from '../../core/signals.js';
+import { computed, signal } from '../../core/signals.js';
 
 /** @param {unknown} v */
 const isObject = (v) => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -27,6 +28,11 @@ export function parsePhrases(text) {
 }
 
 export class UILocale extends UIElement {
+  static props = {
+    hourCycle: { type: String, values: ['inherit', 'locale', 'h12', 'h23'], default: 'inherit', attribute: 'hour-cycle' },
+    weekStart: { type: String, values: ['inherit', '0', '1', '2', '3', '4', '5', '6'], default: 'inherit', attribute: 'week-start' },
+  };
+
   /** @type {import('../../core/signals.js').Signal<{ phrases: Record<string, Record<string, any>> }>} */
   #table = signal({ phrases: {} });
   /** @type {AbortController | null} */
@@ -53,7 +59,13 @@ export class UILocale extends UIElement {
 
   connected() {
     this.#stop = new AbortController();
-    provideLocale(this, this.#table, this.#stop.signal);
+    const self = /** @type {any} */ (this);
+    // "inherit" provides nothing, so the locale above shows through; the table and the two formats are one value.
+    const provided = computed(() => {
+      const { hourCycle, weekStart } = self;
+      return { phrases: this.#table.value.phrases, ...(hourCycle !== 'inherit' ? { hourCycle } : {}), ...(weekStart !== 'inherit' ? { weekStart: Number(weekStart) } : {}) };
+    });
+    provideLocale(this, provided, this.#stop.signal);
     // The part may arrive after the element (a parser reaches it later), be replaced, or have its text edited by a script or an agent.
     this.#observer = new MutationObserver(() => this.#read());
     this.#observer.observe(this, { childList: true, attributes: true, attributeFilter: ['type', 'data-part'] });

@@ -6984,8 +6984,14 @@
         "L-235",
         "L-230"
       ],
-      "state": "queued",
-      "asked": "2026-12-08T18:57:27Z"
+      "state": "done",
+      "asked": "2026-12-08T18:57:27Z",
+      "base": "e11501a3",
+      "started": "2026-12-09T00:29:52Z",
+      "before": [],
+      "finished": "2026-12-09T00:46:13Z",
+      "checked": "static, calendar,date-picker,locale,locale-core,validation-messages",
+      "commit": "de02bcbb"
     },
     {
       "id": "L-237",
