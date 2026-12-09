@@ -3069,6 +3069,14 @@ const a2uiUnknown = (table, known) => table.flatMap((c) => (c.affine.match(/\b(?
     }
     return out;
   });
+  {
+    // locale-not-between (L-230, L-261): a ui-locale inside a kit element hides what it wraps from it; one holding only its phrases script hides nothing
+    const real = JSON.parse(await read('kit/catalog.json')), F = { fragment: true };
+    const ids = (m) => validate(m, real, F).errors.map((e) => e.id);
+    const only = ids('<ui-select aria-label="S"><ui-locale><script type="application/json" data-part="phrases">{}</script></ui-locale><ui-option value="a">A</ui-option></ui-select>');
+    const holds = ids('<ui-select aria-label="S"><ui-locale><ui-option value="a">A</ui-option></ui-locale></ui-select>');
+    check(!only.includes('locale-not-between') && holds.includes('locale-not-between'), 'validate: a ui-locale inside a kit element is between only when it holds more than its script (2 fixtures)', `script only: [${only}]; an option inside: [${holds}]: the rule in scripts/validate.mjs reads the locale's element children other than script`);
+  }
   const byTagKit = new Map(catalogEntries(JSON.parse(await read('kit/catalog.json'))).filter((x) => x.entry.tag).map((x) => [x.entry.tag, x.entry]));
   const ties = a2uiTies(a2uiBasicCatalog, byTagKit);
   const tied = [
