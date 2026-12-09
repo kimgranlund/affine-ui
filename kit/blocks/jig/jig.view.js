@@ -211,7 +211,7 @@ export const Canvas = () => [
         card({ id: 'nest-card', heading: 'Account details' }, 'How people find you and pay you.',
           h('ui-stack', { id: 'nest-grp' },
             field('f-user', 'text', 'Username', { placeholder: 'Username' }, ico('user', 'md')),
-            h('ui-field', { id: 'nest-field', help: 'We check that the site is reachable.' }, field('f-url-box', 'text', 'Website', { placeholder: 'yoursite.com' }, h('span', { class: 'affix' }, 'http://'))),
+            h('ui-field', { id: 'nest-field', label: 'Website', layout: 'hidden', help: 'We check that the site is reachable.' }, field('f-url-box', 'text', 'Website', { placeholder: 'yoursite.com' }, h('span', { class: 'affix' }, 'http://'))),
             field('f-search', 'search', 'Search', { placeholder: 'Search…' }, ico('search', 'md'), h('kbd', { 'aria-hidden': 'true' }, '⌘S')),
             field('f-amount', 'text', 'Amount', { placeholder: '0.00' }, h('span', { class: 'affix' }, '$'), h('span', { class: 'pick', style: 'padding-inline-end:0' }, 'USD', ico('caret-down', 'sm'))),
             field('f-phone', 'tel', 'Phone number', { placeholder: 'Phone number' }, h('span', { class: 'pick' }, 'US +1', ico('caret-down', 'sm')))),
@@ -257,5 +257,6 @@ export const examples = [
   { title: 'The theme picker\'s options', build: () => h('ui-select', { 'aria-label': 'Theme' }, h('div', { 'data-part': 'list' }, h(Options, { items: signal([{ id: 'affine', label: 'Affine' }, { id: 'glass', label: 'Glass' }]) }))) },
   { title: 'A list of held and failed checks and notes', build: () => h('ul', null, h(StateLines, { lines: [{ state: 'pass', text: 'Holds: R1 H = S + 2 × I + 2 × B' }, { state: 'fail', text: 'Fails: P2 a rule. Now 3 px.' }, { state: 'note', text: 'Note: Padding reaches zero at 10px text' }] })) },
   { title: 'Solve\'s rows, with an Apply button and the line for no move', build: () => h('ul', null, h(SolveRows, { rows: [{ name: 'Slot, Slope', msg: '2 → 2.5', bad: false, apply: { label: 'Set Slot, Slope to 2.5', run: () => {} } }, { name: 'Slot, Offset', msg: 'needs 99, outside its range', bad: true }] }), h(SolveRows, { rows: [] })) },
+  { title: 'The canvas, with every region the jig tunes', build: () => Canvas() },
   { title: 'The import\'s errors', build: () => h('ul', null, h(PlainLines, { lines: ['Not JSON: Unexpected end of JSON input'] })) },
 ];

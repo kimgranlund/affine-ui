@@ -1,5 +1,5 @@
 {
-  "next": 266,
+  "next": 267,
   "green": 113,
   "layers": [
     {
@@ -7717,6 +7717,24 @@
       "checked": "static, date-picker,calendar,locale,locale-core,validation-messages,text-field,beforechange",
       "commit": "bc0dcc54",
       "green": "green-113"
+    },
+    {
+      "id": "L-266",
+      "slug": "the-jig-canvas-s-nested-field-takes-a-hi",
+      "title": "The jig canvas's nested field takes a hidden label, so the canvas has an example the validator reads",
+      "files": [
+        "kit/blocks/jig/jig.view.js",
+        "kit/test/block-jig.test.js"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-09T06:42:11Z",
+      "base": "6d7b5ca6",
+      "started": "2026-12-09T06:42:13Z",
+      "before": [],
+      "finished": "2026-12-09T06:44:49Z",
+      "checked": "static",
+      "commit": "d74e32af"
     }
   ],
   "greenCounts": {

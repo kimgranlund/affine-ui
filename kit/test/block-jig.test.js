@@ -2379,7 +2379,7 @@ const CANVAS_SNAPSHOT = `<div class="tabs" role="tablist" aria-label="Showcases"
 <ui-icon name="user" size="md">
 </ui-icon>
 </ui-input>
-<ui-field id="nest-field" help="We check that the site is reachable.">
+<ui-field id="nest-field" label="Website" layout="hidden" help="We check that the site is reachable.">
 <ui-input id="f-url-box" type="text" aria-label="Website" placeholder="yoursite.com">
 <span class="affix">http://</span>
 </ui-input>
