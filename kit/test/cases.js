@@ -192,6 +192,8 @@ async function failSubmit(host, root, clear) {
   await later(host);
 }
 
+/** How long a hover or press state may take to appear after its move or press was delivered. */
+const PAUSE_MS = 1000;
 let hovered = false; // the pointer rests where a hover case left it: the next case moves it away first
 let held = false; // the button is held where a press case left it: the next case moves away and lets it up first
 /** What a pointer case points at: its `point` in the host, else the first drawn link or button that can be pressed (a hidden submit part has no box), else the root. */
@@ -268,7 +270,11 @@ export async function apply(c, root, { drive, host = root.parentElement }) {
     await later(host);
   }
   if (c.state) {
-    if (!(c.drive ? root.matches(`:state(${c.state})`) : claims[c.state]?.(root))) throw new Error(`the ${c.state} driver did not produce the state on ${c.name} (${c.tag})`);
+    const reached = () => (c.drive ? root.matches(`:state(${c.state})`) : claims[c.state]?.(root));
+    // The pointer's states are the browser's to apply after the move or the press reaches the page, and a busy machine can make that late (L-257: three full checks, WebKit, hover and press on a check box and a switch):
+    // wait for it, in timers (WebKit runs no rAF in a frame that is off screen), up to PAUSE_MS. This waits for the same move or press, it sends nothing again: a driver that produces no state still fails, a second later.
+    if (!reached() && (c.state === 'hover' || c.state === 'press') && !c.drive) for (let waited = 0; waited < PAUSE_MS && !reached(); waited += 20) await new Promise((r) => setTimeout(r, 20));
+    if (!reached()) throw new Error(`the ${c.state} driver did not produce the state on ${c.name} (${c.tag})${c.state === 'hover' || c.state === 'press' ? ` within ${PAUSE_MS}ms` : ''}`);
   }
 }
 

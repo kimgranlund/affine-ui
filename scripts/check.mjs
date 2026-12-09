@@ -5039,9 +5039,27 @@ const bounded = async (work, ms) => {
 /** Trusted input for a test page: synthetic events are not trusted and some engines ignore them. Steps: {type}, {press}, {keydown|keyup: key}, {down|move|up|click: [x, y]}, {release: true}.
  *  {keydown} holds a key (a Playwright key name: 'Shift', 'Space') until its {keyup}. A test that fails between a down and its up leaves the button or the key pressed (WebKit then fails the next pointer test too):
  *  the step {release: true} lets up the button and every key still held, and the suite sends it before each test. */
-const exposeDrive = async (page) => {
+const exposeDrive = async (page, env = null) => {
   let held = false;
   const keys = new Set();
+  // WebKit's test mouse has landed far off its coordinates while the session was locked (docs/STATE.md, Not verified), and three full checks were red on its pointer lines with the cause unseen (L-257).
+  // With `env` (the engine's pointer record, see pointerEnv) every pointer step is followed by a read of where the page saw the mouse: the page keeps the last mouse event's position in window.__pointer.
+  // A landing off by more than a pixel is sent again, up to three times, 100ms apart, and counted in env.resent; one that still lands off is recorded in env.faults. Nothing is thrown: the test then passes or fails on its own,
+  // and a failed line of the engine says in its detail what the record holds (pointerNote), so a pointer line red by the environment is told from one red by the kit.
+  if (env) await page.addInitScript(() => { const p = window.__pointer = [NaN, NaN]; for (const t of ['mousemove', 'mousedown', 'mouseup']) window.addEventListener(t, (e) => { p[0] = e.clientX; p[1] = e.clientY; }, true); });
+  const moveTo = async (xy) => {
+    await page.mouse.move(...xy);
+    if (!env) return;
+    env.checked++;
+    let saw = null;
+    for (let i = 0; i < 4; i++) {
+      saw = await page.evaluate(() => window.__pointer?.slice() ?? null).catch(() => undefined);
+      if (saw === undefined) return; // the page is gone or navigating: nothing to read
+      if (saw && Math.abs(saw[0] - xy[0]) <= 1 && Math.abs(saw[1] - xy[1]) <= 1) { if (i) env.resent++; return; }
+      if (i < 3) { await new Promise((r) => setTimeout(r, 100)); await page.mouse.move(...xy); }
+    }
+    env.faults.push({ at: Date.now() - env.start, sent: xy, saw, locked: env.lockedNow() });
+  };
   await page.exposeFunction('drive', async (steps) => {
     for (const s of steps) {
       if ('release' in s) { if (held) { held = false; await page.mouse.up(); } for (const k of [...keys].reverse()) { keys.delete(k); await page.keyboard.up(k); } continue; }
@@ -5049,13 +5067,29 @@ const exposeDrive = async (page) => {
       else if ('keyup' in s) { await page.keyboard.up(s.keyup); keys.delete(s.keyup); }
       else if ('type' in s) await page.keyboard.type(s.type);
       else if ('press' in s) await page.keyboard.press(s.press);
-      else if ('down' in s) { await page.mouse.move(...s.down); await page.mouse.down(); held = true; }
-      else if ('move' in s) await page.mouse.move(...s.move);
-      else if ('up' in s) { await page.mouse.move(...s.up); await page.mouse.up(); held = false; }
-      else if ('click' in s) await page.mouse.click(...s.click);
+      else if ('down' in s) { await moveTo(s.down); await page.mouse.down(); held = true; }
+      else if ('move' in s) await moveTo(s.move);
+      else if ('up' in s) { await moveTo(s.up); await page.mouse.up(); held = false; }
+      else if ('click' in s) { await moveTo(s.click); await page.mouse.down(); await page.mouse.up(); }
       else throw new Error(`drive: unknown step ${JSON.stringify(s)}`);
     }
   });
+};
+/** The record of one engine's pointer: how many steps were read back, how many were sent again, the ones that never landed, and whether the macOS session was locked during the run
+ *  (read when asked, and every 2s). Only WebKit keeps one: it is the engine whose test mouse the session's state reaches. `screenLocked` reads the session's plist (below). */
+const pointerEnv = (readLock) => {
+  const env = { start: Date.now(), checked: 0, resent: 0, faults: [], lockedAtMs: null, timer: null, lockedNow: () => { const l = readLock(); if (l && env.lockedAtMs === null) env.lockedAtMs = Date.now() - env.start; return l; } };
+  env.timer = setInterval(() => { env.lockedNow(); }, 2000); env.timer.unref();
+  return env;
+};
+/** What a failed WebKit line says about its pointer, added to its detail: whether the test mouse landed where it was sent and whether the session locked during the run. Said even when clean, so a failure with
+ *  a clean record reads as the kit's or the test's, not the environment's. */
+const pointerNote = (env) => {
+  if (!env) return '';
+  const locked = env.lockedNow(), at = (ms) => `${(ms / 1000).toFixed(0)}s`;
+  const lock = env.lockedAtMs === null ? 'the macOS session stayed unlocked' : `the macOS session was locked ${locked ? 'and still is' : 'during the run'} (first seen ${at(env.lockedAtMs)} in): the pointer lines of this run are not trustworthy, unlock the screen and run the check again`;
+  const f = env.faults[0];
+  return ` [the test mouse, read back after each step: ${env.checked} steps, ${env.resent} sent again, ${env.faults.length} never landed${f ? ` (first at ${at(f.at)}: sent ${f.sent.map(Math.round)}, the page saw ${f.saw ? f.saw.map(Math.round) : 'none'})` : ''}; ${lock}]`;
 };
 /** The longest the page of the reach lines may take to load, and the longest one component's measuring may take, in ms. There is no bound on the whole part: a new component adds time, not a limit. */
 const REACH_BOUND_MS = 20000;
@@ -5139,7 +5173,31 @@ if (!process.argv.includes('--static')) {
   const screenLocked = (plist) => /<key>CGSSessionScreenIsLocked<\/key>\s*<true\/>/.test(plist);
   check(screenLocked('<key>CGSSessionScreenIsLocked</key>\n\t\t\t<true/>') && !screenLocked('<key>CGSSessionScreenIsLocked</key>\n\t\t\t<false/>') && !screenLocked('<key>CGSSessionOnConsoleKey</key>\n\t\t\t<true/>'),
     'browser: the locked-screen reading tells a locked session from an unlocked one and from another true key (fixtures)', 'screenLocked() in scripts/check.mjs misreads its fixtures');
-  const locked = process.platform === 'darwin' && screenLocked(spawnSync('ioreg', ['-n', 'Root', '-d1', '-a'], { encoding: 'utf8' }).stdout ?? '');
+  // The pointer's read-back (exposeDrive, L-257), on a stand-in page whose mouse lands where a script says: a landing off is sent again and counted, one that never lands is a fault, a lock is said, a clean run says it was clean.
+  {
+    const run = async (landings, steps, lockReads = [false]) => {
+      let sentCount = 0, drive = null;
+      const page = { addInitScript: async () => {}, exposeFunction: async (n, f) => { drive = f; }, mouse: { move: async () => { sentCount++; }, down: async () => {}, up: async () => {} }, evaluate: async () => (landings.length > 1 ? landings.shift() : landings[0]) };
+      const reads = [...lockReads], env = pointerEnv(() => reads.shift() ?? reads.at(-1) ?? false); clearInterval(env.timer);
+      await exposeDrive(page, env);
+      await drive(steps);
+      return { env, sentCount, note: pointerNote(env) };
+    };
+    const right = await run([[10, 20]], [{ move: [10, 20] }]);
+    const late = await run([[0, 0], [0, 0], [10.4, 19.6]], [{ click: [10, 20] }]);
+    const lost = await run([[300, 300]], [{ down: [10, 20] }, { up: [10, 20] }]);
+    const gone = await run([undefined], [{ move: [10, 20] }]);
+    const locked = await run([[10, 20]], [{ move: [10, 20] }], [true]);
+    const none = await exposeDrive({ addInitScript: async () => { throw new Error('read back without a record'); }, exposeFunction: async () => {}, mouse: {} }, null).then(() => true, () => false);
+    check(right.env.checked === 1 && right.env.resent === 0 && !right.env.faults.length && right.sentCount === 1 && /1 steps, 0 sent again, 0 never landed/.test(right.note) && /stayed unlocked/.test(right.note)
+      && late.env.resent === 1 && !late.env.faults.length && late.sentCount === 3 && lost.env.faults.length === 2 && lost.env.checked === 2 && /2 never landed \(first at \ds: sent 10,20, the page saw 300,300\)/.test(lost.note) && lost.sentCount === 8
+      && gone.env.checked === 1 && !gone.env.faults.length && gone.sentCount === 1
+      && locked.env.lockedAtMs !== null && /locked .*unlock the screen and run the check again/.test(locked.note) && none,
+      'browser: the pointer read-back sends a mouse that landed off again and counts it, records one that never lands, reads nothing of a page that is gone, and says in a failed line whether the session locked (fixtures)',
+      `right ${JSON.stringify([right.env.checked, right.env.resent, right.env.faults.length, right.sentCount])}, late ${JSON.stringify([late.env.resent, late.env.faults.length, late.sentCount])}, lost ${JSON.stringify([lost.env.faults.length, lost.env.checked, lost.sentCount, lost.note])}, gone ${JSON.stringify([gone.env.checked, gone.sentCount])}, locked ${locked.note}: exposeDrive and pointerNote in scripts/check.mjs misread their fixtures`);
+  }
+  const readLock = () => process.platform === 'darwin' && screenLocked(spawnSync('ioreg', ['-n', 'Root', '-d1', '-a'], { encoding: 'utf8' }).stdout ?? '');
+  const locked = readLock();
   // `--webkit-owed` (stack.mjs done and test pass it): only while the session is read as locked is WebKit a `skip` line, and the other engines decide the exit; unlocked, the flag changes nothing.
   const webkitOwed = process.argv.includes(OWED_FLAG);
   let ran = 0;
@@ -5150,6 +5208,7 @@ if (!process.argv.includes('--static')) {
   const runEngine = async (name) => {
     const lines = outputs[name] = [], console = sink(lines), report = (ok, what, detail = '') => { console.log(checkLine(ok, what, detail)); if (!ok) fails.push(what); };
     const engineStart = Date.now();
+    const env = name === 'webkit' ? pointerEnv(readLock) : null; // L-257: where the test mouse landed and whether the session locked mid-run, said in a failed WebKit line's detail
     if (name === 'webkit' && locked && webkitOwed) { console.log(owedLine()); notRun.push(name); return; }
     if (name === 'webkit' && locked) { report(false, 'webkit: the screen is unlocked, so its test mouse lands where it is sent', 'the macOS session is locked (CGSSessionScreenIsLocked): WebKit was not run. Unlock the screen and run the check again'); return; }
     // A part that timed out is left running on a closed browser: once it is abandoned its late lines are dropped, so they cannot read as failures of their own.
@@ -5170,7 +5229,7 @@ if (!process.argv.includes('--static')) {
     // Trusted input for the suite: synthetic events are not trusted and some engines ignore them. Steps: {type}, {press}, {keydown|keyup: key}, {down|move|up|click: [x, y]}, {release: true}.
     // A test that fails between a down and its up leaves the button or a key pressed (WebKit then fails the next pointer test too): the step {release: true} lets up the button and every held key, and the suite sends it before each test.
     await page.exposeFunction('fontsAsked', () => fontsAsked.slice());
-    await exposeDrive(page);
+    await exposeDrive(page, env);
     // The suite has a hard bound (SUITE_BOUND_MS, scripts/CLAUDE.md). A page that hangs never answers Playwright, so the bound is a timer on this side: when it fires the engine fails, its browser is closed and the next engine runs.
     // Everything on the suite page (goto, the wait, every evaluate) is inside kitPart, which is raced against the bound below. goto has no timeout of its own: a page that hangs before load must be reported as a timeout, not as a finished suite.
     // For the timeout's message and the `time` line: when the suite page finished, and how often it loaded (a second load is a test that navigated it, a form submit for instance, and the suite then starts over).
@@ -5200,7 +5259,7 @@ if (!process.argv.includes('--static')) {
           shardPages[i] = pg;
           pg.on('pageerror', (e) => errors.push(e.message));
           await pg.exposeFunction('fontsAsked', () => asked.slice());
-          await exposeDrive(pg);
+          await exposeDrive(pg, env);
           await pg.exposeFunction('suiteBeat', () => { beats[i] = Date.now(); });
         }
         try { return await suiteOn(pg, `?only=${files.join(',')}`, files); } finally { shardDone[i] = true; shardMs[i] = Date.now() - kitStart; }
@@ -5222,9 +5281,30 @@ if (!process.argv.includes('--static')) {
     }
     if (results && process.env.SUITE_TIMES) { const by = {}; for (const r of results) { const k = r.name.split(/[:,]/)[0]; by[k] = (by[k] ?? 0) + (r.ms ?? 0); } console.log(`time  ${name}: slowest groups: ${Object.entries(by).sort((x, y) => y[1] - x[1]).slice(0, 14).map(([k, v]) => `${k} ${(v / 1000).toFixed(1)}s`).join(', ')}`); console.log(`time  ${name}: slowest tests: ${[...results].sort((x, y) => (y.ms ?? 0) - (x.ms ?? 0)).slice(0, 12).map((r) => `${r.name.slice(0, 60)} ${r.ms}ms`).join(' | ')}`); }
     if (!results) check(false, `${name}: kit suite finished`, errors.join(' | '));
-    else for (const r of results) check(r.ok, `${name}: ${r.name}`, r.error);
+    else for (const r of results) check(r.ok, `${name}: ${r.name}`, r.ok ? r.error : `${r.error}${pointerNote(env)}`);
     if (results) check(!ranBad.length, `${name}: each kit suite page ran the test files it was given (${shardList.length} page${shardList.length > 1 ? 's' : ''}, ${partial ? onlyFiles.length : shardList.flat().length} files)`, `${ranBad.join('; ')}: kit/test/suite.js imports what ?only= names, every one of FILES without it, and says so in window.suiteRan`);
 
+    // A hover that reaches the page late (L-257): apply() in kit/test/cases.js waits for the pointer's state after its driver returned, and names the wait when none comes. The stand-in driver delivers the move 300ms after it returned.
+    {
+      const fp = await context.newPage();
+      await exposeDrive(fp, null);
+      await fp.route(`${base}/pointer-fixture.html`, (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><body style="margin:0"><button style="width:80px;height:40px">x</button>' }));
+      let got;
+      await bounded((async () => {
+        await fp.goto(`${base}/pointer-fixture.html`);
+        got = await fp.evaluate(async () => {
+          const { apply } = await import('/kit/test/cases.js'), button = document.querySelector('button'), real = window.drive, c = { state: 'hover', name: 'fixture', tag: 'button' };
+          const out = {};
+          out.late = await apply(c, button, { host: document.body, drive: (steps) => { setTimeout(() => real(steps), 300); return Promise.resolve(); } }).then(() => 'reached', (e) => e.message);
+          await real([{ move: [500, 500] }]);
+          out.never = await apply({ ...c, name: 'never' }, button, { host: document.body, drive: () => Promise.resolve() }).then(() => 'reached', (e) => e.message);
+          return out;
+        });
+      })(), 20000);
+      const late = got?.late, never = got?.never;
+      check(late === 'reached' && /^the hover driver did not produce the state on never \(button\) within 1000ms$/.test(never ?? ''), `${name}: a hover that reaches the page after its driver returned is waited for, and one that never comes fails naming the wait (fixture)`, `late: ${late}; never: ${never}: apply() in kit/test/cases.js waits PAUSE_MS for a hover or press state`);
+      await fp.close();
+    }
     // every manifest against its live class: components, private components, blocks and shells. The suite defines the components; the other layers' define files are imported here.
     const extra = layerEls.filter((e) => (e.layer !== 'components' && named(e)) || (e.layer === 'components' && shardTags.has(e.tag))).map((e) => `/${e.define}`);
     const importFailed = await page.evaluate(async (urls) => { const bad = []; for (const u of urls) await import(u).catch((e) => bad.push(`${u}: ${e.message}`)); return bad; }, extra);
@@ -6463,7 +6543,7 @@ if (!process.argv.includes('--static')) {
       const rerrors = [];
       const rp = await context.newPage();
       rp.on('pageerror', (e) => rerrors.push(e.message));
-      await exposeDrive(rp);
+      await exposeDrive(rp, env);
       await rp.route(`${base}/kit/test/suite.js`, (r) => r.fulfill({ contentType: 'text/javascript', body: `${list.map((m) => `import '/kit/components/${m.id}/${m.id}.define.js';`).join('\n')}\nwindow.reachReady = true;\n` }));
       const loaded = await bounded((async () => { await rp.goto(`${base}/kit/test/`, { timeout: 0 }); await rp.waitForFunction(() => window.reachReady, null, { timeout: 0 }); })(), REACH_BOUND_MS);
       if (loaded) {
@@ -6585,7 +6665,7 @@ if (!process.argv.includes('--static')) {
       const wrapBad = reachOf.flatMap((r) => said(r) ? [said(r)] : Object.entries(r.res.wrap).filter(([, ok]) => ok !== r.block).map(([n, ok]) => `${n} ${ok ? 'reaches' : 'does not reach'} ${r.c.tag}, whose stylesheet ${r.block ? 'has' : 'has no'} token block`));
       check(!wrapBad.length, `${name}: every listed property set on an ancestor reaches its component, pattern, block or shell`, `${wrapBad.slice(0, 6).join('; ')}${wrapBad.length > 6 ? `; and ${wrapBad.length - 6} more` : ''}`);
       const stateBad = reachOf.flatMap((r) => [...(r.res.drivers || []), ...(r.res.unsteady || []).map((n) => `${r.c.tag}: ${n} did not hold still`)]);
-      check(!stateBad.length, `${name}: each case reaches its state and holds still`, `${[...new Set(stateBad)].slice(0, 6).join('; ')}: a driver in kit/test/cases.js did not produce the :state(), :focus-visible or :popover-open it claims, or a case's computed style kept changing with nothing set`);
+      check(!stateBad.length, `${name}: each case reaches its state and holds still`, `${[...new Set(stateBad)].slice(0, 6).join('; ')}: a driver in kit/test/cases.js did not produce the :state(), :focus-visible or :popover-open it claims, or a case's computed style kept changing with nothing set${pointerNote(env)}`);
       await rp.close();
     }
     conformance: if (!abandoned) {
@@ -6608,7 +6688,7 @@ if (!process.argv.includes('--static')) {
       const cerrors = [];
       const cp = await context.newPage();
       cp.on('pageerror', (e) => cerrors.push(e.message));
-      await exposeDrive(cp);
+      await exposeDrive(cp, env);
       await cp.route(`${base}/kit/test/suite.js`, (r) => r.fulfill({ contentType: 'text/javascript', body: `${list.map((m) => `import '/kit/components/${m.id}/${m.id}.define.js';`).join('\n')}\nwindow.conformanceReady = true;\n` }));
       const loaded = await bounded((async () => { await cp.goto(`${base}/kit/test/`, { timeout: 0 }); await cp.waitForFunction(() => window.conformanceReady, null, { timeout: 0 }); })(), REACH_BOUND_MS);
       if (loaded) {
@@ -6698,6 +6778,7 @@ if (!process.argv.includes('--static')) {
       if (siteEnd?.error) { abandoned = true; report(false, `${name}: the site failed: ${first(siteEnd.error)}`, `a call on /site/dist/site.html or the heavy fixture threw (scripts/site-check.mjs). The ${name} browser was closed and the other engines ran.`); }
       else if (siteEnd === TIMED_OUT) { abandoned = true; report(false, `${name}: the site timed out: ${siteWhy}`, `/site/dist/site.html or the heavy fixture stopped: a page hangs, or a settled never resolves (a slow part is not a hang: the bound is ${SITE_STALL_MS / 1000}s with no line or walk beat, ${SITE_CAP_MS / 1000}s in all). Open the page in a browser and look at the console. The ${name} browser was closed and the other engines ran.`); }
     }
+    if (env) clearInterval(env.timer);
     await closeBrowser(browser);
     console.log(`done  ${name}: ${((Date.now() - engineStart) / 1000).toFixed(1)}s`);
   };
