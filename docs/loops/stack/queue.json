@@ -1,6 +1,6 @@
 {
   "next": 261,
-  "green": 105,
+  "green": 106,
   "layers": [
     {
       "id": "L-001",
@@ -7014,8 +7014,8 @@
       "before": [],
       "finished": "2026-12-09T01:20:36Z",
       "checked": "static, number,input,text-field,locale,locale-core,validation-messages,date-picker,combobox,textarea,caret-placeholder, WebKit owed",
-      "webkitOwed": true,
-      "commit": "f618af5f"
+      "commit": "f618af5f",
+      "green": "green-106"
     },
     {
       "id": "L-238",
@@ -7511,8 +7511,8 @@
       "before": [],
       "finished": "2026-12-09T01:37:09Z",
       "checked": "static, calendar,date-picker,locale,locale-core,validation-messages,number,text-field, WebKit owed",
-      "webkitOwed": true,
-      "commit": "83ae41e3"
+      "commit": "83ae41e3",
+      "green": "green-106"
     },
     {
       "id": "L-259",
@@ -7533,8 +7533,11 @@
       "after": [
         "L-258"
       ],
-      "state": "queued",
-      "asked": "2026-12-09T01:21:14Z"
+      "state": "active",
+      "asked": "2026-12-09T01:21:14Z",
+      "base": "a0fc0eeb",
+      "started": "2026-12-09T01:39:40Z",
+      "before": []
     },
     {
       "id": "L-260",
@@ -7557,14 +7560,14 @@
       "before": [],
       "finished": "2026-12-09T01:39:40Z",
       "checked": "static, a2ui,button,validation-messages,block-trigger,jsx, WebKit owed",
-      "webkitOwed": true,
-      "commit": "914b874c"
+      "commit": "914b874c",
+      "green": "green-106"
     }
   ],
   "greenCounts": {
-    "total": 9022,
-    "chromium": 2835,
-    "firefox": 2834,
-    "webkit": 2832
+    "total": 9073,
+    "chromium": 2852,
+    "firefox": 2851,
+    "webkit": 2849
   }
 }
