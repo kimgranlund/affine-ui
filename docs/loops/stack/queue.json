@@ -1,5 +1,5 @@
 {
-  "next": 271,
+  "next": 273,
   "green": 117,
   "layers": [
     {
@@ -7817,6 +7817,40 @@
       "checked": "static",
       "commit": "82de11c4",
       "green": "green-117"
+    },
+    {
+      "id": "L-271",
+      "slug": "review-notes-l-269-a-date-intl-writes-ye",
+      "title": "Review notes, L-269: a date Intl writes year-day-month (ky) is no longer read back as ISO; a date in the language's form shows in the calendar; the shown-day listener's clauses held and bound to the calendar; the JSDoc; upload's clear-part reconnect held; the copy limit stated for the calendar and date picker",
+      "files": [
+        "kit/components/date-picker",
+        "kit/components/calendar/calendar.manifest.ts",
+        "kit/test/date-picker.test.js",
+        "kit/test/upload.test.js"
+      ],
+      "after": [],
+      "state": "active",
+      "asked": "2026-12-09T20:03:22Z",
+      "base": "418cfc20",
+      "started": "2026-12-09T20:03:22Z",
+      "before": []
+    },
+    {
+      "id": "L-272",
+      "slug": "review-notes-l-270-the-upload-s-copy-lim",
+      "title": "Review notes, L-270: the upload's copy limit names a deep copy; D131 names the measured components",
+      "files": [
+        "kit/components/upload/upload.manifest.ts"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-09T20:03:22Z",
+      "base": "418cfc20",
+      "started": "2026-12-09T20:03:22Z",
+      "before": [],
+      "finished": "2026-12-09T20:05:04Z",
+      "checked": "static",
+      "commit": "27bfe753"
     }
   ],
   "greenCounts": {
