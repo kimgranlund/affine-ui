@@ -1,4 +1,4 @@
-# L-264: Review fixes, L-247: the written-tags lines read a block's view; the view line refuses innerHTML when no view is named and holds an example per region; jig/CLAUDE.md's sentence
+# L-264: Review fixes, L-247: the written-tags lines read a block's view; the view line refuses innerHTML when no view is named; jig/CLAUDE.md's sentence
 
 Status: record.
 

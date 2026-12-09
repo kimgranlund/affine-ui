@@ -1,5 +1,5 @@
 {
-  "next": 267,
+  "next": 269,
   "green": 114,
   "layers": [
     {
@@ -7679,7 +7679,7 @@
     {
       "id": "L-264",
       "slug": "review-fixes-l-247-the-written-tags-line",
-      "title": "Review fixes, L-247: the written-tags lines read a block's view; the view line refuses innerHTML when no view is named and holds an example per region; jig/CLAUDE.md's sentence",
+      "title": "Review fixes, L-247: the written-tags lines read a block's view; the view line refuses innerHTML when no view is named; jig/CLAUDE.md's sentence",
       "files": [
         "scripts/check.mjs",
         "jig/CLAUDE.md"
@@ -7736,6 +7736,40 @@
       "checked": "static",
       "commit": "d74e32af",
       "green": "green-114"
+    },
+    {
+      "id": "L-267",
+      "slug": "review-fixes-l-265-choosing-a-day-writes",
+      "title": "Review fixes, L-265: choosing a day writes only a time typed after a date; the picker's time sentences; the cap, noBidi and opt-in gate held; the time reader not cubic; upload's created button keeps a page's words",
+      "files": [
+        "kit/components/date-picker",
+        "kit/components/upload",
+        "kit/test/date-picker.test.js",
+        "kit/test/locale.test.js",
+        "kit/test/upload.test.js"
+      ],
+      "after": [],
+      "state": "active",
+      "asked": "2026-12-09T16:09:29Z",
+      "base": "9e86812a",
+      "started": "2026-12-09T16:09:29Z",
+      "before": []
+    },
+    {
+      "id": "L-268",
+      "slug": "review-fixes-l-263-and-l-264-a-release-s",
+      "title": "Review fixes, L-263 and L-264: a release step ends a framed drag; an upper-case void tag fixture for toMarkup; scripts/CLAUDE.md's bundle sentence",
+      "files": [
+        "scripts/check.mjs",
+        "scripts/lib.mjs",
+        "scripts/CLAUDE.md"
+      ],
+      "after": [],
+      "state": "active",
+      "asked": "2026-12-09T16:09:29Z",
+      "base": "9e86812a",
+      "started": "2026-12-09T16:09:29Z",
+      "before": []
     }
   ],
   "greenCounts": {
