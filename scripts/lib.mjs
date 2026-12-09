@@ -1065,9 +1065,10 @@ export const materialLabel = (id) => id.replace(/-/g, ' ').replace(/^./, (c) => 
 /** The `type` of an opening script tag as the HTML parser reads it: the first `type` attribute wins (a later one is dropped), names are case-insensitive, a value is quoted or bare, and what follows a `;` is a parameter, not the type. null when there is none. */
 export function scriptType(tag) {
   const body = tag.replace(/^<script\b/i, '').replace(/\/?>$/, '');
-  const re = /([^\s"'<>\/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
+  // HTML's white space is ASCII only (tab, line feed, form feed, carriage return, space): a no-break space or any other JS `\s` is part of a name, so `x&nbsp;type` is one attribute, not `x` and `type`.
+  const re = /([^ \t\n\f\r"'<>\/=]+)(?:[ \t\n\f\r]*=[ \t\n\f\r]*(?:"([^"]*)"|'([^']*)'|([^ \t\n\f\r"'=<>`]+)))?/g;
   let m;
-  while ((m = re.exec(body))) if (m[1].toLowerCase() === 'type') return (m[2] ?? m[3] ?? m[4] ?? '').split(';')[0].trim().toLowerCase();
+  while ((m = re.exec(body))) if (m[1].toLowerCase() === 'type') return (m[2] ?? m[3] ?? m[4] ?? '').split(';')[0].replace(/^[ \t\n\f\r]+|[ \t\n\f\r]+$/g, '').toLowerCase();
   return null;
 }
 /** Why the site's page templates cannot be inlined, or ''. A page may show a JSON data script (ui-locale's phrases, L-230, L-251): it never runs, and its own </script closes it inside its template. A script of any other type, or a </script with no opening tag, is refused. */
@@ -1663,6 +1664,7 @@ export async function packDry(dir) {
 const VOID_TAGS = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
 const RAW_TEXT_TAGS = new Set(['script', 'style']);
 /** An attribute name the HTML parser reads as one name: no white space, quote, `<`, `>`, `/`, `=` or control character. */
+const VALID_TAG_NAME = /^[A-Za-z][A-Za-z0-9-]*$/;
 const SAFE_ATTRIBUTE_NAME = /^[^\s"'<>\/=\u0000-\u001f\u007f-\u009f]+$/;
 const escapeText = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const escapeAttr = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
@@ -1698,12 +1700,15 @@ export function toMarkup(v) {
       if (s !== null && !SAFE_ATTRIBUTE_NAME.test(bare)) throw new Error(`an attribute name that cannot be written as markup: ${JSON.stringify(bare)}`);
       if (s !== null) attrs += ` ${bare}="${escapeAttr(s)}"`;
     }
-    if (RAW_TEXT_TAGS.has(tag)) { // its text is not entity-decoded: written as it is, and it may not hold its own end tag
+    if (!VALID_TAG_NAME.test(tag)) throw new Error(`a tag name that cannot be written as markup: ${JSON.stringify(tag)}`);
+    const lower = tag.toLowerCase();
+    if (RAW_TEXT_TAGS.has(lower)) { // its text is not entity-decoded: written as it is, and it may not hold its own end tag, nor `<!--` in a script (the double-escaped state swallows the end tag after `<!--<script`)
       const body = raw(children);
-      if (new RegExp(`</${tag}`, 'i').test(body)) throw new Error(`a <${tag}> whose text holds </${tag}`);
+      if (new RegExp(`</${lower}`, 'i').test(body)) throw new Error(`a <${tag}> whose text holds </${lower}`);
+      if (lower === 'script' && /<!--/.test(body)) throw new Error('a <script> whose text holds <!--');
       return `<${tag}${attrs}>${body}</${tag}>`;
     }
-    return VOID_TAGS.has(tag) ? `<${tag}${attrs}>` : `<${tag}${attrs}>${one(children)}</${tag}>`;
+    return VOID_TAGS.has(lower) ? `<${tag}${attrs}>` : `<${tag}${attrs}>${one(children)}</${tag}>`;
   };
   return one(v);
 }

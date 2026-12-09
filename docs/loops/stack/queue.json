@@ -1,5 +1,5 @@
 {
-  "next": 262,
+  "next": 264,
   "green": 110,
   "layers": [
     {
@@ -7632,6 +7632,43 @@
       "checked": "static",
       "commit": "5f5c875f",
       "green": "green-107"
+    },
+    {
+      "id": "L-262",
+      "slug": "review-fixes-l-258-to-l-261-ui-locale-fo",
+      "title": "Review fixes, L-258 to L-261: ui-locale follows its table's text edited in place again; the date picker's localeAt fallback and the calendar's preventScroll held; the calendar's and locale's false sentences",
+      "files": [
+        "kit/components/locale",
+        "kit/components/calendar",
+        "kit/components/date-picker",
+        "kit/test/locale.test.js",
+        "kit/test/calendar.test.js",
+        "kit/test/date-picker.test.js"
+      ],
+      "after": [],
+      "state": "active",
+      "asked": "2026-12-09T04:03:47Z",
+      "base": "7bf79e56",
+      "started": "2026-12-09T04:03:47Z",
+      "before": []
+    },
+    {
+      "id": "L-263",
+      "slug": "review-fixes-scripts-a-pointer-step-betw",
+      "title": "Review fixes, scripts: a pointer step between a framed down and its up counts as framed; scriptType splits on HTML white space only and lower-casing held; toMarkup guards tag names, comment-script text and control characters in names",
+      "files": [
+        "scripts/check.mjs",
+        "scripts/lib.mjs"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-09T04:03:47Z",
+      "base": "7bf79e56",
+      "started": "2026-12-09T04:03:47Z",
+      "before": [],
+      "finished": "2026-12-09T04:18:49Z",
+      "checked": "static",
+      "commit": "60947ae4"
     }
   ],
   "greenCounts": {

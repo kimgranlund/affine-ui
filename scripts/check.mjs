@@ -3760,7 +3760,12 @@ function layerSchemaProblems(m, layer) {
     ['a script text holding its end tag refused', (() => { try { return toMarkup(h('script', null, 'x</SCRIPT>')); } catch { return 'refused'; } })(), 'refused'],
     ['an element inside a script refused', (() => { try { return toMarkup(h('script', null, h('b'))); } catch { return 'refused'; } })(), 'refused'],
     ['an attribute name that breaks out refused', (() => { try { return toMarkup(h('i', { 'a b="c" onclick': 'x' })); } catch { return 'refused'; } })(), 'refused'],
-    ['a quote, an angle and an equals in a name refused', ['a"b', 'a>b', 'a=b', 'a/b', ''].map((n) => { try { return toMarkup(h('i', { [n]: 'x' })); } catch { return 'refused'; } }).join(), 'refused,refused,refused,refused,refused'],
+    ['a script text holding <!-- refused, in any case', ['<!--<script>', '<!--', 'x<!--y'].map((t) => { try { return toMarkup(h('script', null, t)); } catch { return 'refused'; } }).join(), 'refused,refused,refused'],
+    ['a style holding <!-- is written as it is', toMarkup(h('style', null, 'a<!--b')), '<style>a<!--b</style>'],
+    ['a tag name that breaks out refused', ['i onclick=x', 'i>', 'i/', '', '1a', 'a<b', 'a\u0001'].map((n) => { try { return toMarkup(h(n)); } catch { return 'refused'; } }).join(), 'refused,refused,refused,refused,refused,refused,refused'],
+    ['an upper-case script is raw, and holds no end tag, as a lower-case one', [toMarkup(h('SCRIPT', null, '{"a":"<b>"}')), (() => { try { return toMarkup(h('SCRIPT', null, 'x</script>')); } catch { return 'refused'; } })(), toMarkup(h('STYLE', null, 'a>b'))].join('|'), '<SCRIPT>{"a":"<b>"}</SCRIPT>|refused|<STYLE>a>b</STYLE>'],
+    ['a control character in an attribute name refused', ['a\u0000b', 'a\u0001b', 'a\u001fb', 'a\u007fb', 'a\u0085b'].map((n) => { try { return toMarkup(h('i', { [n]: 'x' })); } catch { return 'refused'; } }).join(), 'refused,refused,refused,refused,refused'],
+    ['a quote, an angle and an equals in a name refused', ['a"b', 'a>b', 'a=b', 'a/b', 'a<b', "a'b", 'a b', ''].map((n) => { try { return toMarkup(h('i', { [n]: 'x' })); } catch { return 'refused'; } }).join(), 'refused,refused,refused,refused,refused,refused,refused,refused'],
   ].filter(([, got, want]) => got !== want).map(([what, got, want]) => `${what}: ${got} is not ${want}`);
   // the schema: only a block has a view, and it is a name
   const schema = [['a shell with a view', layerSchemaProblems({ id: 'y', tag: 'shell-y', view: 'y.view.js' }, 'shell'), /only a block has a view/], ['a private component with a view', layerSchemaProblems({ id: 'z', tag: 'block-x-z', view: 'z.view.js' }, 'private'), /unknown key view/]].filter(([, got, want]) => !got.some((x) => want.test(x))).map(([what]) => `${what} passed the schema`);
@@ -3771,7 +3776,7 @@ function layerSchemaProblems(m, layer) {
     for (const x of await viewProblems(b, { cls, view }, () => import(pathToFileURL(at(dir, b.view)).href), kitCatalog, (md, c) => validate(md, c, { fragment: true }))) real.push(`${b.tag}: ${x}`);
   }
   const withView = layerData.blocks.filter((b) => b.view).length;
-  check(!wrong.length && !tm.length && !schema.length && !real.length, `blocks: a block's view imports only core/jsx.js, signals.js and bind.js, builds each example with no DOM, passes the validator, and its class and view write no markup from a string (${withView} of ${layerData.blocks.length} blocks have one; ${cases.length} view fixtures, 11 toMarkup fixtures, 2 schema fixtures)`, `${[...wrong, ...tm, ...schema, ...real].slice(0, 6).join(' | ')}`);
+  check(!wrong.length && !tm.length && !schema.length && !real.length, `blocks: a block's view imports only core/jsx.js, signals.js and bind.js, builds each example with no DOM, passes the validator, and its class and view write no markup from a string (${withView} of ${layerData.blocks.length} blocks have one; ${cases.length} view fixtures, 16 toMarkup fixtures, 2 schema fixtures)`, `${[...wrong, ...tm, ...schema, ...real].slice(0, 6).join(' | ')}`);
 }
 {
   // Each layer-schema rule proved on fixtures: a pattern, a block with a keymap, a shell and a private component that pass as written; each fault changes one and must print its own problem.
@@ -3895,6 +3900,8 @@ function layerSchemaProblems(m, layer) {
     ['the first type wins, JSON first', '<template><script type="application/json" type="text/javascript">{}</script></template>', false],
     ['a charset parameter', '<template><script type="application/json; charset=utf-8">{}</script></template>', false],
     ['an upper-case name and an unquoted value', '<template><script TYPE=application/json>{}</script></template>', false],
+    ['a no-break space is part of a name, not white space', '<template><script x\u00a0type="application/json" type="module">x()</script></template>', true],
+    ['an upper-case value', '<template><script type="Application/JSON">{}</script></template>', false],
     ['no type among other attributes', '<template><script async data-part="x">x()</script></template>', true],
   ];
   const miss = cases.filter(([, t, bad]) => !!pageScriptProblem(t) !== bad).map(([what, , bad]) => `${what}: ${bad ? 'passed' : 'refused: ' + pageScriptProblem(cases.find((c) => c[0] === what)[1])}`);
@@ -5069,13 +5076,15 @@ const exposeDrive = async (page, env = null) => {
   // A landing off by more than a pixel is sent again, up to three times, 100ms apart, and counted in env.resent; one that still lands off is recorded in env.faults. Nothing is thrown: the test then passes or fails on its own,
   // and a failed line of the engine says in its detail what the record holds (pointerNote), so a pointer line red by the environment is told from one red by the kit.
   if (env) await page.addInitScript(() => { const p = window.__pointer = [NaN, NaN]; for (const t of ['mousemove', 'mousedown', 'mouseup']) window.addEventListener(t, (e) => { p[0] = e.clientX; p[1] = e.clientY; }, true); });
-  const moveTo = async (xy) => {
+  let dragFramed = false; // a drag that began over a frame: the frame holds the mouse until its up, so a step after it (even one over the page's <html>) is not read either
+  const moveTo = async (xy, ending = false, opening = false) => {
     await page.mouse.move(...xy);
     if (!env) return;
+    if (dragFramed) { env.framed++; if (ending) dragFramed = false; return; }
     // The page's own mouse listener sees nothing of an event that lands in an iframe (each frame has its window): a step over a frame is counted as not read, never as a miss.
     const framed = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.tagName === 'IFRAME', xy).catch(() => undefined);
     if (framed === undefined) return;
-    if (framed) { env.framed++; return; }
+    if (framed) { env.framed++; if (opening) dragFramed = true; return; }
     env.checked++;
     let saw = null;
     for (let i = 0; i < 4; i++) {
@@ -5093,9 +5102,9 @@ const exposeDrive = async (page, env = null) => {
       else if ('keyup' in s) { await page.keyboard.up(s.keyup); keys.delete(s.keyup); }
       else if ('type' in s) await page.keyboard.type(s.type);
       else if ('press' in s) await page.keyboard.press(s.press);
-      else if ('down' in s) { await moveTo(s.down); await page.mouse.down(); held = true; }
+      else if ('down' in s) { await moveTo(s.down, false, true); await page.mouse.down(); held = true; }
       else if ('move' in s) await moveTo(s.move);
-      else if ('up' in s) { await moveTo(s.up); await page.mouse.up(); held = false; }
+      else if ('up' in s) { await moveTo(s.up, true); await page.mouse.up(); held = false; dragFramed = false; }
       else if ('click' in s) { await moveTo(s.click); await page.mouse.down(); await page.mouse.up(); }
       else throw new Error(`drive: unknown step ${JSON.stringify(s)}`);
     }
@@ -5203,7 +5212,7 @@ if (!process.argv.includes('--static')) {
   {
     const run = async (landings, steps, lockReads = [false], framed = false) => {
       let sentCount = 0, drive = null;
-      const page = { addInitScript: async () => {}, exposeFunction: async (n, f) => { drive = f; }, mouse: { move: async () => { sentCount++; }, down: async () => {}, up: async () => {} }, evaluate: async (fn, arg) => (arg ? framed : landings.length > 1 ? landings.shift() : landings[0]) };
+      const page = { addInitScript: async () => {}, exposeFunction: async (n, f) => { drive = f; }, mouse: { move: async () => { sentCount++; }, down: async () => {}, up: async () => {} }, evaluate: async (fn, arg) => (arg ? (Array.isArray(framed) ? framed.shift() : framed) : landings.length > 1 ? landings.shift() : landings[0]) };
       const reads = [...lockReads], env = pointerEnv(() => reads.shift() ?? reads.at(-1) ?? false); clearInterval(env.timer);
       await exposeDrive(page, env);
       await drive(steps);
@@ -5215,12 +5224,15 @@ if (!process.argv.includes('--static')) {
     const gone = await run([undefined], [{ move: [10, 20] }]);
     const locked = await run([[10, 20]], [{ move: [10, 20] }], [true]);
     const over = await run([[300, 300]], [{ down: [10, 20] }, { move: [30, 40] }, { up: [30, 40] }], [false], true);
+    // a drag that starts over a frame and ends over the page's <html>: the move and the up are the frame's, so framed, not never-landed; the next drag is read again
+    const dragOut = await run([[300, 300]], [{ down: [10, 20] }, { move: [30, 40] }, { up: [30, 40] }, { click: [5, 5] }], [false], [true, false, false, false]);
     const none = await exposeDrive({ addInitScript: async () => { throw new Error('read back without a record'); }, exposeFunction: async () => {}, mouse: {} }, null).then(() => true, () => false);
     check(right.env.checked === 1 && right.env.resent === 0 && !right.env.faults.length && right.sentCount === 1 && /1 steps, 0 sent again, 0 never landed/.test(right.note) && /stayed unlocked/.test(right.note)
       && late.env.resent === 1 && !late.env.faults.length && late.sentCount === 3 && lost.env.faults.length === 2 && lost.env.checked === 2 && /2 never landed \(first at \ds: sent 10,20, the page saw 300,300\)/.test(lost.note) && lost.sentCount === 8
       && gone.env.checked === 1 && !gone.env.faults.length && gone.sentCount === 1
       && over.env.framed === 3 && over.env.checked === 0 && !over.env.faults.length && over.sentCount === 3 && /3 over a frame, not read/.test(over.note)
-      && locked.env.lockedAtMs !== null && /locked .*unlock the screen and run the check again/.test(locked.note) && none,
+      && dragOut.env.framed === 3 && dragOut.env.checked === 1 && dragOut.env.faults.length === 1 &&
+      locked.env.lockedAtMs !== null && /locked .*unlock the screen and run the check again/.test(locked.note) && none,
       'browser: the pointer read-back sends a mouse that landed off again and counts it, records one that never lands, reads nothing of a page that is gone or of a step over a frame, and says in a failed line whether the session locked (fixtures)',
       `right ${JSON.stringify([right.env.checked, right.env.resent, right.env.faults.length, right.sentCount])}, late ${JSON.stringify([late.env.resent, late.env.faults.length, late.sentCount])}, lost ${JSON.stringify([lost.env.faults.length, lost.env.checked, lost.sentCount, lost.note])}, gone ${JSON.stringify([gone.env.checked, gone.sentCount])}, locked ${locked.note}: exposeDrive and pointerNote in scripts/check.mjs misread their fixtures`);
   }
