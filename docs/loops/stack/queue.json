@@ -7685,8 +7685,14 @@
         "jig/CLAUDE.md"
       ],
       "after": [],
-      "state": "queued",
-      "asked": "2026-12-09T04:31:30Z"
+      "state": "done",
+      "asked": "2026-12-09T04:31:30Z",
+      "base": "cbd7611e",
+      "started": "2026-12-09T04:32:30Z",
+      "before": [],
+      "finished": "2026-12-09T04:40:54Z",
+      "checked": "static",
+      "commit": "dd524b70"
     },
     {
       "id": "L-265",
@@ -7701,8 +7707,11 @@
       "after": [
         "L-262"
       ],
-      "state": "queued",
-      "asked": "2026-12-09T04:31:31Z"
+      "state": "active",
+      "asked": "2026-12-09T04:31:31Z",
+      "base": "cbd7611e",
+      "started": "2026-12-09T04:32:30Z",
+      "before": []
     }
   ],
   "greenCounts": {

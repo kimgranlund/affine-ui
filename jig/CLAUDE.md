@@ -34,7 +34,7 @@ So the jig has no token values and no component code of its own. If it looks wro
 
 ## Author
 
-Edit `jig.src.html` for markup and panel CSS, `kit/blocks/jig/jig.js` for the script, then `npm run build && npm run check`. The build fills the marks after inlining the bundle, so `jig.js` never spells one. A new ui-* tag, in the markup or in a string `jig.js` writes, goes in `kit/blocks/jig/jig.define.js` and the manifest's `uses`: `check` fails on one missing from either, and asks the built jig which tags are defined.
+Edit `jig.src.html` for markup and panel CSS, `kit/blocks/jig/jig.js` for the script, then `npm run build && npm run check`. The build fills the marks after inlining the bundle, so `jig.js` never spells one. A new ui-* tag, in the markup or in markup `jig.js` or `jig.view.js` writes, goes in `kit/blocks/jig/jig.define.js` and the manifest's `uses`: `check` fails on one missing from either, and asks the built jig which tags are defined.
 
 The script is the function `jig()` in `kit/blocks/jig/jig.js`, which `connected()` runs. The parts you will touch:
 

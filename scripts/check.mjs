@@ -14,7 +14,7 @@ import { isDeepStrictEqual, inspect } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import { at, read, root, tokenGroups, components, manifestFolders, sections, paletteFile, colorSource, colorSourcePath, strengthMeasure, colorDefaults, colorScales, cssFiles, jigBundle, esbuild, patterns, blocks, shells, privateComponents, elementsFrom, patternItemsFrom, registryLacksDefault } from './lib.mjs';
 import { serve, LIVE } from './serve.mjs';
-import { toMarkup, viewProblems } from './lib.mjs'; // a block's view (L-244)
+import { toMarkup, viewProblems, MARKUP_FROM_STRING, withoutComments } from './lib.mjs'; // a block's view (L-244)
 import { phraseProblems, phraseKeyProblems, phraseLiveProblems, pageScriptProblem } from './lib.mjs'; // phrases (L-228, D127); a page's script (L-251)
 import { catalog, catalogFrom, catalogJson, catalogText, readsRadiusStart, cssReads, index, indexFrom, readItems } from './lib.mjs';
 import { PROTOTYPES } from './lib.mjs'; // the prototypes folder's one name (D60)
@@ -1188,9 +1188,9 @@ async function layerLines(fs, data) {
     {
       const bad = [];
       const allowed = new Set([m.tag, ...(m.uses?.components ?? []).map((id) => data.components.find((c) => c.id === id)?.tag).filter(Boolean), ...items.filter((p) => p.owner === `${e.layer}/${m.id}`).map((p) => p.tag)]);
-      try { for (const t of await tagsWritten((await fs.read(e.file)) ?? '')) if (!allowed.has(t)) bad.push(`${m.file} writes <${t}>, which is not in uses.components${(m.private ?? []).length ? ' or private' : ''}: add its id to uses and its define file to ${m.id}.define.js`); }
+      try { for (const [fileName, path] of [[m.file, e.file], ...(typeof m.view === 'string' ? [[m.view, `${e.dir}/${m.view}`]] : [])]) for (const t of await tagsWritten((await fs.read(path)) ?? '')) if (!allowed.has(t)) bad.push(`${fileName} writes <${t}>, which is not in uses.components${(m.private ?? []).length ? ' or private' : ''}: add its id to uses and its define file to ${m.id}.define.js`); }
       catch (error) { bad.push(`could not read ${e.file}: ${line1(error)}`); }
-      line(!bad.length, `${e.dir}: every ui- tag ${m.file} writes as markup is in uses (a tag joined from a variable is seen only in the browser)`, bad);
+      line(!bad.length, `${e.dir}: every ui- tag ${m.file} and its view write as markup is in uses (a tag joined from a variable is seen only in the browser)`, bad);
     }
   }
   // patterns
@@ -3716,13 +3716,17 @@ function layerSchemaProblems(m, layer) {
   // A block's view (L-244, J6, D128): the module of what a block draws, with no DOM, each example through toMarkup and the validator; the lines below are the proof, since no block has a view yet.
   const coreUrl = pathToFileURL(at('kit/core/') ).href;
   const loadText = (src) => import(`data:text/javascript,${encodeURIComponent(src.replaceAll("'../../core/", `'${coreUrl}`))}`);
-  const run = (m, view, cls = 'class X {}') => viewProblems(m, { cls, view }, loadText, kitCatalog, (md, c) => validate(md, c, { fragment: true }));
+  // a block's class draws through h() whether or not it names a view (L-264); viewProblems reads a class only when a view is named, so a block with none is read here
+  const blockProblems = async (m, files, load) => [...(m.view === undefined && files.cls != null && MARKUP_FROM_STRING.test(withoutComments(files.cls)) ? [`its class writes markup from a string (${withoutComments(files.cls).match(MARKUP_FROM_STRING)[0]}): a block draws through h(), never innerHTML, outerHTML=, insertAdjacentHTML, createContextualFragment or DOMParser`] : []), ...await viewProblems(m, files, load, kitCatalog, (md, c) => validate(md, c, { fragment: true }))];
+  const run = (m, view, cls = 'class X {}') => blockProblems(m, { cls, view }, loadText);
   const GOOD = "import { h } from '../../core/jsx.js';\nimport { signal } from '../../core/signals.js';\nconst busy = signal(false);\nexport const examples = [{ title: 'Save', build: () => h('ui-button', { variant: 'primary', disabled: busy }, 'Save') }];\n";
   const withEx = (build, extra = '') => `import { h } from '../../core/jsx.js';\n${extra}export const examples = [{ title: 'One', build: () => ${build} }];\n`;
   const m = { ...layerData.blocks[0], id: 'x', tag: 'block-x', file: 'x.js', view: 'x.view.js' };
   const cases = [
     ['a view that imports only jsx.js, signals.js and bind.js, with a DOM-free example', await run(m, GOOD), null],
-    ['a block with no view is not read', await run({ ...m, view: undefined }, null, 'el.innerHTML = x'), null],
+    ['a block with no view and a clean class passes', await run({ ...m, view: undefined }, null), null],
+    ['a block with no view and an innerHTML in its class is refused', await run({ ...m, view: undefined }, null, 'el.innerHTML = x'), /its class writes markup from a string \(innerHTML\)/],
+    ['a block with no view and innerHTML only in a comment passes', await run({ ...m, view: undefined }, null, '// el.innerHTML = x\nclass X {}'), null],
     ['innerHTML in a comment of the class and the view counts for nothing', await run(m, `// el.innerHTML = 1\n/* insertAdjacentHTML */\n${GOOD}`, '// innerHTML\nclass X {}'), null],
     ['a view that imports element.js', await run(m, GOOD.replace("import { signal }", "import { UIElement } from '../../core/element.js';\nimport { signal }")), /imports \.\.\/\.\.\/core\/element\.js/],
     ['a view that imports a component', await run(m, GOOD + "import '../../components/button/button.js';\n"), /imports \.\.\/\.\.\/components\/button\/button\.js/],
@@ -3773,10 +3777,10 @@ function layerSchemaProblems(m, layer) {
   const real = [];
   for (const b of layerData.blocks) {
     const dir = `kit/blocks/${b.id}`, cls = await readFile(at(dir, b.file), 'utf8'), view = b.view && existsSync(at(dir, b.view)) ? await readFile(at(dir, b.view), 'utf8') : null;
-    for (const x of await viewProblems(b, { cls, view }, () => import(pathToFileURL(at(dir, b.view)).href), kitCatalog, (md, c) => validate(md, c, { fragment: true }))) real.push(`${b.tag}: ${x}`);
+    for (const x of await blockProblems(b, { cls, view }, () => import(pathToFileURL(at(dir, b.view)).href))) real.push(`${b.tag}: ${x}`);
   }
   const withView = layerData.blocks.filter((b) => b.view).length;
-  check(!wrong.length && !tm.length && !schema.length && !real.length, `blocks: a block's view imports only core/jsx.js, signals.js and bind.js, builds each example with no DOM, passes the validator, and its class and view write no markup from a string (${withView} of ${layerData.blocks.length} blocks have one; ${cases.length} view fixtures, 16 toMarkup fixtures, 2 schema fixtures)`, `${[...wrong, ...tm, ...schema, ...real].slice(0, 6).join(' | ')}`);
+  check(!wrong.length && !tm.length && !schema.length && !real.length, `blocks: a block's view imports only core/jsx.js, signals.js and bind.js, builds each example with no DOM, passes the validator, and every block's class, with or without a view, and each view write no markup from a string (${withView} of ${layerData.blocks.length} blocks have one; ${cases.length} view fixtures, 16 toMarkup fixtures, 2 schema fixtures)`, `${[...wrong, ...tm, ...schema, ...real].slice(0, 6).join(' | ')}`);
 }
 {
   // Each layer-schema rule proved on fixtures: a pattern, a block with a keymap, a shell and a private component that pass as written; each fault changes one and must print its own problem.
@@ -4341,13 +4345,13 @@ section('generated');
     const inSrc = elementsFrom(layerData).filter((c) => new RegExp(`(?<![\\w-])${c.tag}(?![\\w-])`).test(src));
     // and the tags the class of each block or shell on the page writes as markup into it (the canvas of block-jig), read from its strings
     const written = [];
-    for (const b of inSrc.filter((c) => c.layer === 'blocks' || c.layer === 'shells')) written.push(...await tagsWritten(await read(b.file)));
+    for (const b of inSrc.filter((c) => c.layer === 'blocks' || c.layer === 'shells')) { const vw = b.layer === 'blocks' ? layerData.blocks.find((x) => x.tag === b.tag)?.view : undefined; written.push(...await tagsWritten(await read(b.file)), ...(typeof vw === 'string' ? await tagsWritten(await read(`${b.file.slice(0, b.file.lastIndexOf('/'))}/${vw}`)) : [])); }
     const used = elementsFrom(layerData).filter((c) => inSrc.includes(c) || written.includes(c.tag));
     const missing = used.filter((c) => !have.has(c.key)).map((c) => c.tag);
     const unknown = written.filter((t) => !elementsFrom(layerData).some((c) => c.tag === t));
     const exported = bundle.exports.includes('registerIcons');
-    check(!missing.length && !unknown.length && exported, 'jig/kit.js defines every ui-* tag jig/jig.src.html uses and kit/blocks/jig/jig.js writes', missing.length || unknown.length ? `the jig's bundle has no define file for ${[...missing, ...unknown].join(', ')}${unknown.length ? ` (${unknown.join(', ')}: no registry holds it)` : ''}: add the component to the block's uses and its define file to the block's define file, or a page's own to jig/kit.js (a comment does not import)` : "jig/kit.js does not export registerIcons: add export { registerIcons } from '../kit/components/icon/icon.js';");
-  } catch (error) { check(false, 'jig/kit.js defines every ui-* tag jig/jig.src.html uses and kit/blocks/jig/jig.js writes', `the bundle does not build: ${error.message}`); }
+    check(!missing.length && !unknown.length && exported, 'jig/kit.js defines every ui-* tag jig/jig.src.html uses and kit/blocks/jig/jig.js and jig.view.js write', missing.length || unknown.length ? `the jig's bundle has no define file for ${[...missing, ...unknown].join(', ')}${unknown.length ? ` (${unknown.join(', ')}: no registry holds it)` : ''}: add the component to the block's uses and its define file to the block's define file, or a page's own to jig/kit.js (a comment does not import)` : "jig/kit.js does not export registerIcons: add export { registerIcons } from '../kit/components/icon/icon.js';");
+  } catch (error) { check(false, 'jig/kit.js defines every ui-* tag jig/jig.src.html uses and kit/blocks/jig/jig.js and jig.view.js write', `the bundle does not build: ${error.message}`); }
 }
 // tagsWritten sees a tag handed to h(, createElement( or createElementNS( (J2, D128), and a querySelector string is no write; each fixture is read through the function the jig line above uses.
 {
