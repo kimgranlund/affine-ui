@@ -3759,6 +3759,7 @@ function layerSchemaProblems(m, layer) {
     ['prop:, on…, on: and ref skipped, bool: by its truth', toMarkup(h('i', { 'prop:value': 1, onClick() {}, 'on:x-y'() {}, ref() {}, 'bool:open': 1, 'bool:busy': 0 })), '<i open=""></i>'],
     ['For built with each row\'s index, a Fragment, a component function and text escaped', toMarkup(h(Fragment, null, h(For, { each: signal(['a', 'b']) }, (x, i) => h('b', null, x, ':', i)), h(({ children }) => h('u', null, children), null, '<&>'))), '<b>a:0</b><b>b:1</b><u>&lt;&amp;&gt;</u>'],
     ['void elements and nothing for null, false and true', toMarkup([h('br'), null, false, true, undefined]), '<br>'],
+    ['an upper-case void tag written as a void element', toMarkup([h('BR'), h('INPUT', { type: 'text' })]), '<BR><INPUT type="text">'],
     ['a quote in an attribute escaped', toMarkup(h('i', { title: 'a"b&c' })), '<i title="a&quot;b&amp;c"></i>'],
     ['a script\'s text raw, a style\'s too, a title\'s escaped', toMarkup([h('script', { type: 'application/json' }, '{"a":"<b>&"}'), h('style', null, 'a>b{}'), h('title', null, '<b>')]), '<script type="application/json">{"a":"<b>&"}</script><style>a>b{}</style><title>&lt;b&gt;</title>'],
     ['a script text holding its end tag refused', (() => { try { return toMarkup(h('script', null, 'x</SCRIPT>')); } catch { return 'refused'; } })(), 'refused'],
@@ -5101,7 +5102,7 @@ const exposeDrive = async (page, env = null) => {
   };
   await page.exposeFunction('drive', async (steps) => {
     for (const s of steps) {
-      if ('release' in s) { if (held) { held = false; await page.mouse.up(); } for (const k of [...keys].reverse()) { keys.delete(k); await page.keyboard.up(k); } continue; }
+      if ('release' in s) { if (held) { held = false; await page.mouse.up(); } dragFramed = false; for (const k of [...keys].reverse()) { keys.delete(k); await page.keyboard.up(k); } continue; }
       if ('keydown' in s) { await page.keyboard.down(s.keydown); keys.add(s.keydown); }
       else if ('keyup' in s) { await page.keyboard.up(s.keyup); keys.delete(s.keyup); }
       else if ('type' in s) await page.keyboard.type(s.type);
@@ -5230,12 +5231,15 @@ if (!process.argv.includes('--static')) {
     const over = await run([[300, 300]], [{ down: [10, 20] }, { move: [30, 40] }, { up: [30, 40] }], [false], true);
     // a drag that starts over a frame and ends over the page's <html>: the move and the up are the frame's, so framed, not never-landed; the next drag is read again
     const dragOut = await run([[300, 300]], [{ down: [10, 20] }, { move: [30, 40] }, { up: [30, 40] }, { click: [5, 5] }], [false], [true, false, false, false]);
+    // a drag over a frame ended by `release` (no up step): the clicks after it are read again, not counted as the frame's
+    const rel = await run([[300, 300]], [{ down: [10, 20] }, { release: true }, { click: [5, 5] }, { click: [6, 6] }, { click: [7, 7] }], [false], [true, false, false, false]);
     const none = await exposeDrive({ addInitScript: async () => { throw new Error('read back without a record'); }, exposeFunction: async () => {}, mouse: {} }, null).then(() => true, () => false);
     check(right.env.checked === 1 && right.env.resent === 0 && !right.env.faults.length && right.sentCount === 1 && /1 steps, 0 sent again, 0 never landed/.test(right.note) && /stayed unlocked/.test(right.note)
       && late.env.resent === 1 && !late.env.faults.length && late.sentCount === 3 && lost.env.faults.length === 2 && lost.env.checked === 2 && /2 never landed \(first at \ds: sent 10,20, the page saw 300,300\)/.test(lost.note) && lost.sentCount === 8
       && gone.env.checked === 1 && !gone.env.faults.length && gone.sentCount === 1
       && over.env.framed === 3 && over.env.checked === 0 && !over.env.faults.length && over.sentCount === 3 && /3 over a frame, not read/.test(over.note)
-      && dragOut.env.framed === 3 && dragOut.env.checked === 1 && dragOut.env.faults.length === 1 &&
+      && dragOut.env.framed === 3 && dragOut.env.checked === 1 && dragOut.env.faults.length === 1
+      && rel.env.framed === 1 && rel.env.checked === 3 && rel.env.faults.length === 3 &&
       locked.env.lockedAtMs !== null && /locked .*unlock the screen and run the check again/.test(locked.note) && none,
       'browser: the pointer read-back sends a mouse that landed off again and counts it, records one that never lands, reads nothing of a page that is gone or of a step over a frame, and says in a failed line whether the session locked (fixtures)',
       `right ${JSON.stringify([right.env.checked, right.env.resent, right.env.faults.length, right.sentCount])}, late ${JSON.stringify([late.env.resent, late.env.faults.length, late.sentCount])}, lost ${JSON.stringify([lost.env.faults.length, lost.env.checked, lost.sentCount, lost.note])}, gone ${JSON.stringify([gone.env.checked, gone.sentCount])}, locked ${locked.note}: exposeDrive and pointerNote in scripts/check.mjs misread their fixtures`);
