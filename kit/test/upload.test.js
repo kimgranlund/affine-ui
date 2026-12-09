@@ -239,3 +239,26 @@ await test('ui-upload: a page\'s text written into the created button survives a
   kits.multiple = true; await settled();
   eq(part(kits, 'button').textContent, 'Parcourir tout', 'the kit\'s own words follow multiple and the table');
 });
+
+await test('ui-upload: after a disconnect and a reconnect the kit\'s own button words still follow multiple and the table, and a page\'s text is still kept (L-269)', async () => {
+  const host = await mount('<div lang="fr"></div>');
+  const table = signal({ phrases: { fr: { chooseFile: 'Choisir un fichier', chooseFiles: 'Choisir des fichiers' } } });
+  provideLocale(host, table, new AbortController().signal);
+  host.innerHTML = upload() + upload();
+  await settled();
+  const [kits, theirs] = host.children;
+  part(theirs, 'button').textContent = 'Page words';
+  // A move inside one task is no reconnect (the teardown waits a microtask): leave the document for a while.
+  for (const el of [kits, theirs]) el.remove();
+  await wait(20);
+  for (const el of [kits, theirs]) host.append(el);
+  await settled();
+  kits.multiple = true; await settled();
+  eq(part(kits, 'button').textContent, 'Choisir des fichiers', 'after a reconnect the kit\'s words follow multiple');
+  table.value = { phrases: { fr: { chooseFile: 'Parcourir', chooseFiles: 'Parcourir tout' } } };
+  await settled();
+  eq(part(kits, 'button').textContent, 'Parcourir tout', 'and the table');
+  theirs.multiple = true; await settled();
+  eq(part(theirs, 'button').textContent, 'Page words', 'a page\'s text is kept after a reconnect');
+});
+

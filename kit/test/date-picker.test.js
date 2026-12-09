@@ -850,7 +850,7 @@ await test('ui-date-picker datetime under the locale dates: choosing a day keeps
   eq(timeOfValue(none), '00:00', 'with no opt-in the time is not read from locale text');
 });
 
-await test('ui-date-picker: a long run of white space reads fast in every mode (L-267; the reader was cubic in white space)', async () => {
+await test('ui-date-picker: a long run of white space reads fast in time mode (en and fi) (L-267; the reader was cubic in white space)', async () => {
   const root = await withLocale({ dates: 'locale' }, `<div lang="en"><ui-date-picker aria-label="T" mode="time"></ui-date-picker></div><div lang="fi"><ui-date-picker aria-label="T" mode="time"></ui-date-picker></div>`);
   for (const el of root.querySelectorAll('ui-date-picker')) {
     for (const text of [' '.repeat(3200), `x${' '.repeat(3200)}`, `${' '.repeat(3200)}9:30`, `9:30${' '.repeat(3200)}x`]) {
@@ -861,3 +861,63 @@ await test('ui-date-picker: a long run of white space reads fast in every mode (
     }
   }
 });
+
+// L-269: a joining text must stand between a date and a time, a day always writes a datetime, and four lines L-267 left unheld.
+await test('ui-date-picker datetime under the locale dates: a year-first partial date and a time with no joining text is unread, and a chosen day gives midnight; the designed forms still read (L-269)', async () => {
+  const bad = [['ja', '2026/12/ 21:30'], ['zh', '2026/1/ 10:05'], ['sv', '2026-12- 21:30'], ['hu', '2026. 12. 21:30'], ['lt', '2026-12- 23:59'], ['fr-CA', '2026-12- 18:45'], ['en-CA', '2026-12- 11:30 p.m.']];
+  const good = [['en', '2/30/2026, 9:30 PM', false], ['de', '30.2.2026, 21:30', false], ['en', '12/8/2026, 9:30 PM', '2026-12-08T21:30'], ['de', '8.12.2026, 21:30', '2026-12-08T21:30'], ['sv', '2026-12-08T21:30', '2026-12-08T21:30']];
+  const root = await withLocale({ dates: 'locale' }, [...bad, ...good].map(([lang]) => dt(lang, null)).join(''));
+  const els = [...root.querySelectorAll('ui-date-picker')];
+  for (const [i, [lang, text]] of bad.entries()) {
+    const el = els[i];
+    await typeIn(el, text);
+    eq([lang, text, el.validity.badInput, el.value], [lang, text, true, text], 'unread: bad input, the text kept');
+    await chooseDay(el);
+    eq([lang, text, /T00:00$/.test(el.value), el.validity.valid], [lang, text, true, true], 'a chosen day gives midnight');
+  }
+  for (const [j, [lang, text, want]] of good.entries()) {
+    const el = els[bad.length + j];
+    await typeIn(el, text);
+    if (want) eq([lang, text, el.value], [lang, text, want], 'read');
+    else eq([lang, text, el.validity.badInput], [lang, text, true], 'a date that does not exist is bad input');
+  }
+});
+
+await test('ui-date-picker datetime under the locale dates: an ISO date whose parts do not read keeps the time after a joining text (en 2026-02-30, 9:30 PM, de 2026-02-30, 21:30) (L-269)', async () => {
+  const cases = [['en', '2026-02-30, 9:30 PM', '21:30'], ['de', '2026-02-30, 21:30', '21:30'], ['en', '2026-02-30 9:30 PM', '21:30']];
+  const root = await withLocale({ dates: 'locale' }, cases.map(([lang]) => dt(lang, null)).join(''));
+  for (const [i, el] of [...root.querySelectorAll('ui-date-picker')].entries()) {
+    const [lang, text, want] = cases[i];
+    await typeIn(el, text);
+    eq([lang, text, el.validity.badInput], [lang, text, true], 'unread');
+    await chooseDay(el);
+    eq([lang, text, timeOfValue(el)], [lang, text, want], 'the time after the joining text');
+  }
+});
+
+await test('ui-date-picker datetime: choosing the day an ISO date alone already shows writes a datetime, T00:00, under the locale dates and with no opt-in, by key and by click (L-269)', async () => {
+  const one = async (table, lang, how) => {
+    const root = table ? await withLocale(table, dt(lang, null)) : await mount(dt(lang, null));
+    const el = root.querySelector('ui-date-picker');
+    await typeIn(el, '2026-12-08');
+    eq([el.value, textOf(el).textContent, el.validity.badInput], ['2026-12-08', '2026-12-08', true], 'a date alone, kept as typed');
+    if (how === 'key') await chooseDay(el);
+    else { el.focus(); await drive([{ press: 'ArrowDown' }]); await settled(); await drive([{ click: mid(day(el, '2026-12-08')) }]); await settled(); }
+    eq([lang, how, el.value, el.validity.valid], [lang, how, '2026-12-08T00:00', true], 'the chosen day writes the datetime');
+  };
+  await one({ dates: 'locale' }, 'sv', 'key');
+  await one(null, 'en', 'key');
+  await one({ dates: 'locale' }, 'sv', 'click');
+  await one(null, 'en', 'click');
+});
+
+await test('ui-date-picker: the time\'s spans are read past leading white space: Up in the minute of "  9:30 PM" steps the minute, not the period (L-269)', async () => {
+  const f = await mount('<form lang="en">' + picker(' mode="time"') + '</form>');
+  const el = f.querySelector('ui-date-picker');
+  el.focus();
+  await typed(el, '  9:30 PM');
+  getSelection().collapse(textOf(el).firstChild, 5);
+  await keys('ArrowUp');
+  eq([el.value, textOf(el).textContent], ['21:31', '9:31 PM'], 'the minute stepped, the period kept');
+});
+

@@ -241,7 +241,9 @@ const writeDateTime = (date, time, form, lang, clock) => `${writeDate(date, form
  */
 const readDateTime = (text, form, lang, clock) => {
   if (text.length > MAX_DATETIME) return null;
-  for (const { left, right } of splits(text, lang)) {
+  for (const { left, right, gap } of splits(text, lang)) {
+    // A joining text (or a T, or white space) must stand between them: form.re allows white space round a separator, so without one a year-first partial date takes the time's first digit ("2026/12/ 2" and "1:30").
+    if (!gap) continue;
     const date = parseISO(left) !== null ? left : readDate(left, form);
     if (date === null) continue;
     const read = readTime(right, clock);
@@ -541,6 +543,16 @@ export class UIDatePicker extends UITextElement {
     });
     this.effect(() => { this.state('open', this.#open.value); });
     this.effect(() => { if (this.#open.value && !(this.editable && self.mode !== 'time')) this.#open.value = false; });
+
+    // The calendar proposes nothing for the day it already shows, so a date alone (no time yet) is completed here, as a chosen day is: it writes the datetime.
+    const again = (/** @type {Event} */ event) => {
+      const cell = event.target instanceof Element ? event.target.closest('[data-date]') : null;
+      if (!cell || self.mode !== 'datetime' || cell.getAttribute('aria-selected') !== 'true' || cell.getAttribute('aria-disabled') === 'true') return;
+      if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(self.value)) return;
+      this.#choose(/** @type {string} */ (cell.getAttribute('data-date')), event);
+    };
+    this.listen(cal, 'click', again);
+    this.listen(cal, 'keydown', (/** @type {KeyboardEvent} */ event) => { if ((event.key === 'Enter' || event.key === ' ') && !event.shiftKey && !event.altKey && !event.ctrlKey && !event.metaKey) again(event); });
 
     // A day chosen in the calendar is refused there and proposed here: one change, heard from this element.
     this.listen(cal, 'beforechange', (/** @type {CustomEvent} */ event) => {
