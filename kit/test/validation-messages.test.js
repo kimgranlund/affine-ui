@@ -74,6 +74,19 @@ await test('validation messages: a table change while the field is invalid updat
   eq(say(root), Object.fromEntries(CASES.map(([id, , en]) => [id, en])), 'no phrases: English');
 });
 
+// tooShort waits for a user edit, so it cannot be in the table of fields invalid on mount: its own test edits the field, as a user does.
+await test('validation messages: tooShort is English with no table, translated with one (params filled), and follows a change of the table', async () => {
+  const shortOf = async (root) => { const f = root.querySelector('#short'); f.proposeText('abc', { reason: 'imperative' }); await settled(); return f; };
+  const en = await shortOf(await mount('<form lang="fr"><ui-input id="short" aria-label="a" minlength="5"></ui-input></form>'));
+  eq([en.validity.tooShort, en.validationMessage], [true, 'Please lengthen this text to 5 characters or more (you are currently using 3 characters).'], 'English with no table');
+  const root = await mount(`<ui-locale>${table({ fr: FR })}<form lang="fr"><ui-input id="short" aria-label="a" minlength="5"></ui-input></form></ui-locale>`);
+  const f = await shortOf(root);
+  eq([f.validity.tooShort, f.validationMessage], [true, 'Allongez à 5 caractères (3 saisis).'], 'French, {min} and {count} filled');
+  root.querySelector('script').textContent = JSON.stringify({ fr: { ...FR, tooShort: 'Trop court : {count} sur {min}.' } });
+  await settled(); await settled();
+  eq(f.validationMessage, 'Trop court : 3 sur 5.', 'a change of the table while invalid');
+});
+
 await test('validation messages: a valid field stays valid when the table changes, and a custom message is not replaced', async () => {
   const root = await mount(`<ui-locale>${table({ fr: FR })}<form lang="fr"><ui-input id="ok" aria-label="a" required value="x"></ui-input><ui-input id="custom" aria-label="b"></ui-input></form></ui-locale>`);
   root.querySelector('#custom').setCustomValidity('Mine.');

@@ -117,6 +117,16 @@ await test('a2ui: a binding in a mapped property is left out and said, in a Slid
   eq(validate(n.markup, catalog, { fragment: true }).errors.map((e) => e.id), [], 'and the markup is valid');
 });
 
+// The review of L-229 to L-257 (L-260): the cycle guard is released when a component is done, so a component met twice, one after the other or as a diamond, is built each time.
+await test('a2ui: a component referenced twice, in a list or as a diamond, is built both times and is no cycle', async () => {
+  const list = [{ id: 'col', component: 'Column', children: ['t', 't'] }, { id: 't', component: 'Text', text: 'x' }];
+  const twice = toMarkup('col', list);
+  eq([twice.markup.split('>x<').length - 1, twice.notes.filter((m) => /contains itself/.test(m)).length], [2, 0], `twice in one list: ${twice.markup} / ${twice.notes.join('; ')}`);
+  const diamond = [{ id: 'top', component: 'Column', children: ['l', 'r'] }, { id: 'l', component: 'Card', child: 'd' }, { id: 'r', component: 'Card', child: 'd' }, { id: 'd', component: 'Text', text: 'y' }];
+  const d = toMarkup('top', diamond);
+  eq([d.markup.split('>y<').length - 1, d.notes.filter((m) => /contains itself/.test(m)).length], [2, 0], `a diamond: ${d.markup} / ${d.notes.join('; ')}`);
+});
+
 await test('a2ui: a null option or tab, a reference cycle and an unlisted name are said, not thrown, and nothing reads a prototype member', async () => {
   const c = toMarkup({ component: 'ChoicePicker', label: 'P', variant: 'mutuallyExclusive', options: [null, { label: 'A', value: 'a' }, 'x'] }, []);
   eq([c.markup.includes('<ui-radio value="a">A</ui-radio>'), c.markup.includes('<ui-radio')], [true, true], 'the real option is written');

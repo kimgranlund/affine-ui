@@ -521,6 +521,20 @@ await test('ui-button: size sm: an icon alone is a square cell and an icon besid
   eq([stateOf(d), di.right <= H(d).right + 0.02, H(d).width > H(d).height], ['010', true, true], 'd: sm label and end icon');
 });
 
+// The review of L-229 to L-257 (L-260): the sm pin rule is held by its own state. A set-width button with a label and an end icon keeps the icon in its cell at the end edge,
+// pinned (position: absolute) as md's is, at 10, 14 and 22px, ltr and rtl; without :state(pinned) in the sm rule the icon floats in the line and the position is static.
+for (const size of ['sm', 'md']) await test(`ui-button: ${size}: a label and an end icon in a set width pin the icon at the end edge, in ltr and rtl, at 10, 14 and 22px`, async () => {
+  for (const F of [10, 14, 22]) for (const dir of ['ltr', 'rtl']) {
+    const w = await mount(`<div class="scope" dir="${dir}" style="font-size:${F}px"><ui-button size="${size}" style="width:${F * 12}px">Label<ui-icon name="caret-down" size="sm"></ui-icon></ui-button></div>`);
+    await frames(3);
+    const b = w.querySelector('ui-button'), i = b.querySelector('ui-icon'), br = b.getBoundingClientRect(), ir = i.getBoundingClientRect();
+    eq([b.matches(':state(icon-end)'), b.matches(':state(pinned)'), getComputedStyle(i).position], [true, true, 'absolute'], `${size} ${F}px ${dir}: the end icon is pinned`);
+    const edge = dir === 'ltr' ? br.right - ir.right : ir.left - br.left;
+    eq(Math.abs(edge - 1) < 0.5 && ir.width > ir.height * 0.5, true, `${size} ${F}px ${dir}: the icon's cell is at the end edge, a border in (${edge})`);
+    w.remove();
+  }
+});
+
 // L-216: the pinned end icon is told by its used insets and width, so a zoom's rounding of the box moves nothing (WebKit's offset* under zoom are off by 2).
 const SWEEP = { 'label + caret': `Label${CARET}`, 'icon + label + caret': `<ui-icon name="star"></ui-icon>Label${CARET}` };
 for (const where of ['ancestor', 'root']) for (const zoom of [0.5, 0.75, 0.8, 1.5]) {

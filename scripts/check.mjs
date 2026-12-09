@@ -2233,7 +2233,7 @@ section('packages');
     const sameTags = (text) => { const have = tagsOf(text), want = items.map((it) => it.key); return have.length === want.length && want.every((t, i) => have[i] === t) && new Set(have).size === have.length; };
     // The good files: every kind of key once. `signal` is a literal, since signals.js has no types of its own.
     const sig = 'const open = { value: false, peek: () => false };\n';
-    const goodAuto = `${sig}export const a = <ui-select name="x" value="a" disabled={open} on:change={(e) => e.type} onInput={(e) => e.target} prop:value={open.value ? 'a' : 'b'} aria-label="x" data-foo="1" tabindex={0}><ui-option value="a">A</ui-option></ui-select>;\nexport const b = <ui-button variant="primary" size="sm" ref={(el) => { el.focus(); }}>Go</ui-button>;\nexport const c = <div class="x" anything="1"><block-composer on:submit={() => 1} onSubmit={[() => 1, { once: true }]} /></div>;\nexport const d = <><svg viewBox="0 0 1 1"><path d="M0" /></svg></>;\n`;
+    const goodAuto = `${sig}export const a = <ui-select name="x" value="a" disabled={open} on:change={(e) => e.type} onInput={(e) => e.target} prop:value={open.value ? 'a' : 'b'} aria-label="x" data-foo="1" tabindex={0}><ui-option value="a">A</ui-option></ui-select>;\nexport const b = <ui-button variant="primary" size="sm" ref={(el) => { el.focus(); }}>Go</ui-button>;\nexport const c = <div class="x" anything="1"><block-composer on:submit={() => 1} onSubmit={[() => 1, { once: true }]} /></div>;\nexport const d = <><svg viewBox="0 0 1 1"><path d="M0" /></svg></>;\nexport const e = <ui-input form="f" aria-label="x" />;\n`;
     const goodClassic = `import { h, Fragment, For, mount } from 'affine-ui/core/jsx.js';\nconst items = [{ id: 1 }];\nexport const a = <><ui-select value="a" /><For each={items} key={(i) => i.id}>{(i, n) => <li>{i.id}{n.value}</li>}</For></>;\nexport const b = h('ui-select', { value: 'a' }, 'x');\nmount(a, document.body);\n`;
     const head = "import { h, Fragment } from 'affine-ui/core/jsx.js';\n";
     // [file, source, TS code, a token the message holds, mode]
@@ -2244,6 +2244,7 @@ section('packages');
       ['tag', 'export const x = <ui-selct />;', 'TS2339', 'ui-selct', 'automatic'],
       ['prop-function', 'export const x = <ui-select prop:value={() => "x"} />;', 'TS2322', '() => string', 'automatic'],
       ['event', 'export const x = <block-composer on:submti={() => 1} />;', 'TS2322', 'on:submti', 'automatic'],
+      ['form-on-a-surface', 'export const x = <ui-card form="f" />;', 'TS2322', 'form', 'automatic'],
       ['classic-tag', `${head}export const x = <ui-selct />;`, 'TS2339', 'ui-selct', 'classic'],
       ['classic-h', `${head}export const x = h('ui-select', { nope: 1 });`, 'TS2769', 'No overload', 'classic'],
     ];
@@ -2277,6 +2278,7 @@ section('packages');
       ['an index signature on the intrinsic tags', editTypes((t) => t.replace('interface Kit {', 'interface Kit {\n    [tag: `ui-${string}`]: Global;'))],
       ['the event keys opened (on:${string})', editTypes((t) => t.replace('type Open = {', 'type Open0 = {').replace('interface Global {', 'interface Global {\n    [name: `on:${string}`]: any;'))],
       ['the h() declaration dropped', editTypes((t) => t.replace("export function h<K extends keyof JSX.IntrinsicElements>", "export function h0<K extends keyof JSX.IntrinsicElements>"))],
+      ['the form attribute dropped from the form controls', editTypes((t) => t.replaceAll(' & { form?: Live<string> }', ''))],
       ['the ./jsx export removed', async (nm) => { const f = join(nm, 'affine-ui-catalog/package.json'); const pk = JSON.parse(await readFile(f, 'utf8')); delete pk.exports['./jsx']; await writeFile(f, JSON.stringify(pk)); }],
     ];
     let have = null, real = [], reds = [];
@@ -2288,7 +2290,7 @@ section('packages');
     have = typeText ? tagsOf(typeText) : [];
     const dropped = typeText.replace(/^ {4}"ui-select": [\s\S]*?\n {4}\};\n/m, '');
     const unmutated = reds.filter(([, n]) => !n).map(([w]) => w);
-    check(existsSync(tscPath) && !!typeText && !real.length && !unmutated.length && sameTags(typeText) && !sameTags(dropped) && quiet && have.length === items.length, `affine-ui-catalog: jsx.d.ts holds exactly the ${items.length} tags of the components, blocks and shells (no private tag, no pattern), and TypeScript ${existsSync(tscPath) ? 'reads it by its export name from an installed copy of both packages' : ''} in both JSX modes: one good file per mode has no error and each of ${bad.length} bad files has exactly its one error (an unknown prop, an enum value, a boolean, an unknown tag, a function for prop:, on:submti, h() with an unknown prop); each of ${mutations.length} mutations of the package turns it red (a tag dropped, an enum or a boolean widened, an index signature on the tags, on:\${string} opened, h() dropped, ./jsx unexported); neither package.json names typescript`, !existsSync(tscPath) ? 'node_modules/.bin/tsc is missing: run npm ci (typescript is a devDependency, J5)' : !typeText ? 'dist/packages/affine-ui-catalog/jsx.d.ts is missing: npm run build' : `${real.slice(0, 4).join('; ')}${unmutated.length ? `; not red under: ${unmutated.join(', ')}` : ''}${sameTags(typeText) ? '' : `; the tags differ from the index (${have.length} against ${items.length})`}${quiet ? '' : '; a package.json names typescript'}`);
+    check(existsSync(tscPath) && !!typeText && !real.length && !unmutated.length && sameTags(typeText) && !sameTags(dropped) && quiet && have.length === items.length, `affine-ui-catalog: jsx.d.ts holds exactly the ${items.length} tags of the components, blocks and shells (no private tag, no pattern), and TypeScript ${existsSync(tscPath) ? 'reads it by its export name from an installed copy of both packages' : ''} in both JSX modes: one good file per mode has no error and each of ${bad.length} bad files has exactly its one error (an unknown prop, form on a surface, an enum value, a boolean, an unknown tag, a function for prop:, on:submti, h() with an unknown prop); each of ${mutations.length} mutations of the package turns it red (a tag dropped, form dropped, an enum or a boolean widened, an index signature on the tags, on:\${string} opened, h() dropped, ./jsx unexported); neither package.json names typescript`, !existsSync(tscPath) ? 'node_modules/.bin/tsc is missing: run npm ci (typescript is a devDependency, J5)' : !typeText ? 'dist/packages/affine-ui-catalog/jsx.d.ts is missing: npm run build' : `${real.slice(0, 4).join('; ')}${unmutated.length ? `; not red under: ${unmutated.join(', ')}` : ''}${sameTags(typeText) ? '' : `; the tags differ from the index (${have.length} against ${items.length})`}${quiet ? '' : '; a package.json names typescript'}`);
   }
   // sideEffects, as the package's own consumer meets it (L-211): a bundler resolving `affine-ui/...` keeps a define import only where package.json says the file has effects; without the glob it bundles the import to nothing and the tag is never registered
   {
@@ -3746,6 +3748,11 @@ function layerSchemaProblems(m, layer) {
     ['For built with each row\'s index, a Fragment, a component function and text escaped', toMarkup(h(Fragment, null, h(For, { each: signal(['a', 'b']) }, (x, i) => h('b', null, x, ':', i)), h(({ children }) => h('u', null, children), null, '<&>'))), '<b>a:0</b><b>b:1</b><u>&lt;&amp;&gt;</u>'],
     ['void elements and nothing for null, false and true', toMarkup([h('br'), null, false, true, undefined]), '<br>'],
     ['a quote in an attribute escaped', toMarkup(h('i', { title: 'a"b&c' })), '<i title="a&quot;b&amp;c"></i>'],
+    ['a script\'s text raw, a style\'s too, a title\'s escaped', toMarkup([h('script', { type: 'application/json' }, '{"a":"<b>&"}'), h('style', null, 'a>b{}'), h('title', null, '<b>')]), '<script type="application/json">{"a":"<b>&"}</script><style>a>b{}</style><title>&lt;b&gt;</title>'],
+    ['a script text holding its end tag refused', (() => { try { return toMarkup(h('script', null, 'x</SCRIPT>')); } catch { return 'refused'; } })(), 'refused'],
+    ['an element inside a script refused', (() => { try { return toMarkup(h('script', null, h('b'))); } catch { return 'refused'; } })(), 'refused'],
+    ['an attribute name that breaks out refused', (() => { try { return toMarkup(h('i', { 'a b="c" onclick': 'x' })); } catch { return 'refused'; } })(), 'refused'],
+    ['a quote, an angle and an equals in a name refused', ['a"b', 'a>b', 'a=b', 'a/b', ''].map((n) => { try { return toMarkup(h('i', { [n]: 'x' })); } catch { return 'refused'; } }).join(), 'refused,refused,refused,refused,refused'],
   ].filter(([, got, want]) => got !== want).map(([what, got, want]) => `${what}: ${got} is not ${want}`);
   // the schema: only a block has a view, and it is a name
   const schema = [['a shell with a view', layerSchemaProblems({ id: 'y', tag: 'shell-y', view: 'y.view.js' }, 'shell'), /only a block has a view/], ['a private component with a view', layerSchemaProblems({ id: 'z', tag: 'block-x-z', view: 'z.view.js' }, 'private'), /unknown key view/]].filter(([, got, want]) => !got.some((x) => want.test(x))).map(([what]) => `${what} passed the schema`);
@@ -3756,7 +3763,7 @@ function layerSchemaProblems(m, layer) {
     for (const x of await viewProblems(b, { cls, view }, () => import(pathToFileURL(at(dir, b.view)).href), kitCatalog, (md, c) => validate(md, c, { fragment: true }))) real.push(`${b.tag}: ${x}`);
   }
   const withView = layerData.blocks.filter((b) => b.view).length;
-  check(!wrong.length && !tm.length && !schema.length && !real.length, `blocks: a block's view imports only core/jsx.js, signals.js and bind.js, builds each example with no DOM, passes the validator, and its class and view write no markup from a string (${withView} of ${layerData.blocks.length} blocks have one; ${cases.length} view fixtures, 6 toMarkup fixtures, 2 schema fixtures)`, `${[...wrong, ...tm, ...schema, ...real].slice(0, 6).join(' | ')}`);
+  check(!wrong.length && !tm.length && !schema.length && !real.length, `blocks: a block's view imports only core/jsx.js, signals.js and bind.js, builds each example with no DOM, passes the validator, and its class and view write no markup from a string (${withView} of ${layerData.blocks.length} blocks have one; ${cases.length} view fixtures, 11 toMarkup fixtures, 2 schema fixtures)`, `${[...wrong, ...tm, ...schema, ...real].slice(0, 6).join(' | ')}`);
 }
 {
   // Each layer-schema rule proved on fixtures: a pattern, a block with a keymap, a shell and a private component that pass as written; each fault changes one and must print its own problem.
@@ -3874,6 +3881,13 @@ function layerSchemaProblems(m, layer) {
     ['a script that runs', '<template><script>alert(1)</script></template>', true],
     ['a module script', '<template><script type="module">x()</script></template>', true],
     ['a stray </script', '<template><p>&lt;</p></script></template>', true],
+    ['a data- attribute named type', '<template><script data-type="application/json">x()</script></template>', true],
+    ['a decoy in another attribute', `<template><script type="module" data-x='type="application/json"'>x()</script></template>`, true],
+    ['the first type wins', '<template><script type="text/javascript" type="application/json">x()</script></template>', true],
+    ['the first type wins, JSON first', '<template><script type="application/json" type="text/javascript">{}</script></template>', false],
+    ['a charset parameter', '<template><script type="application/json; charset=utf-8">{}</script></template>', false],
+    ['an upper-case name and an unquoted value', '<template><script TYPE=application/json>{}</script></template>', false],
+    ['no type among other attributes', '<template><script async data-part="x">x()</script></template>', true],
   ];
   const miss = cases.filter(([, t, bad]) => !!pageScriptProblem(t) !== bad).map(([what, , bad]) => `${what}: ${bad ? 'passed' : 'refused: ' + pageScriptProblem(cases.find((c) => c[0] === what)[1])}`);
   check(!miss.length, `site: a page template may hold a JSON data script and no other (pageScriptProblem, ${cases.length} fixtures)`, miss.join('; '));
@@ -5050,6 +5064,10 @@ const exposeDrive = async (page, env = null) => {
   const moveTo = async (xy) => {
     await page.mouse.move(...xy);
     if (!env) return;
+    // The page's own mouse listener sees nothing of an event that lands in an iframe (each frame has its window): a step over a frame is counted as not read, never as a miss.
+    const framed = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.tagName === 'IFRAME', xy).catch(() => undefined);
+    if (framed === undefined) return;
+    if (framed) { env.framed++; return; }
     env.checked++;
     let saw = null;
     for (let i = 0; i < 4; i++) {
@@ -5078,7 +5096,7 @@ const exposeDrive = async (page, env = null) => {
 /** The record of one engine's pointer: how many steps were read back, how many were sent again, the ones that never landed, and whether the macOS session was locked during the run
  *  (read when asked, and every 2s). Only WebKit keeps one: it is the engine whose test mouse the session's state reaches. `screenLocked` reads the session's plist (below). */
 const pointerEnv = (readLock) => {
-  const env = { start: Date.now(), checked: 0, resent: 0, faults: [], lockedAtMs: null, timer: null, lockedNow: () => { const l = readLock(); if (l && env.lockedAtMs === null) env.lockedAtMs = Date.now() - env.start; return l; } };
+  const env = { start: Date.now(), checked: 0, framed: 0, resent: 0, faults: [], lockedAtMs: null, timer: null, lockedNow: () => { const l = readLock(); if (l && env.lockedAtMs === null) env.lockedAtMs = Date.now() - env.start; return l; } };
   env.timer = setInterval(() => { env.lockedNow(); }, 2000); env.timer.unref();
   return env;
 };
@@ -5089,7 +5107,7 @@ const pointerNote = (env) => {
   const locked = env.lockedNow(), at = (ms) => `${(ms / 1000).toFixed(0)}s`;
   const lock = env.lockedAtMs === null ? 'the macOS session stayed unlocked' : `the macOS session was locked ${locked ? 'and still is' : 'during the run'} (first seen ${at(env.lockedAtMs)} in): the pointer lines of this run are not trustworthy, unlock the screen and run the check again`;
   const f = env.faults[0];
-  return ` [the test mouse, read back after each step: ${env.checked} steps, ${env.resent} sent again, ${env.faults.length} never landed${f ? ` (first at ${at(f.at)}: sent ${f.sent.map(Math.round)}, the page saw ${f.saw ? f.saw.map(Math.round) : 'none'})` : ''}; ${lock}]`;
+  return ` [the test mouse, read back after each step: ${env.checked} steps${env.framed ? ` (${env.framed} over a frame, not read)` : ''}, ${env.resent} sent again, ${env.faults.length} never landed${f ? ` (first at ${at(f.at)}: sent ${f.sent.map(Math.round)}, the page saw ${f.saw ? f.saw.map(Math.round) : 'none'})` : ''}; ${lock}]`;
 };
 /** The longest the page of the reach lines may take to load, and the longest one component's measuring may take, in ms. There is no bound on the whole part: a new component adds time, not a limit. */
 const REACH_BOUND_MS = 20000;
@@ -5175,9 +5193,9 @@ if (!process.argv.includes('--static')) {
     'browser: the locked-screen reading tells a locked session from an unlocked one and from another true key (fixtures)', 'screenLocked() in scripts/check.mjs misreads its fixtures');
   // The pointer's read-back (exposeDrive, L-257), on a stand-in page whose mouse lands where a script says: a landing off is sent again and counted, one that never lands is a fault, a lock is said, a clean run says it was clean.
   {
-    const run = async (landings, steps, lockReads = [false]) => {
+    const run = async (landings, steps, lockReads = [false], framed = false) => {
       let sentCount = 0, drive = null;
-      const page = { addInitScript: async () => {}, exposeFunction: async (n, f) => { drive = f; }, mouse: { move: async () => { sentCount++; }, down: async () => {}, up: async () => {} }, evaluate: async () => (landings.length > 1 ? landings.shift() : landings[0]) };
+      const page = { addInitScript: async () => {}, exposeFunction: async (n, f) => { drive = f; }, mouse: { move: async () => { sentCount++; }, down: async () => {}, up: async () => {} }, evaluate: async (fn, arg) => (arg ? framed : landings.length > 1 ? landings.shift() : landings[0]) };
       const reads = [...lockReads], env = pointerEnv(() => reads.shift() ?? reads.at(-1) ?? false); clearInterval(env.timer);
       await exposeDrive(page, env);
       await drive(steps);
@@ -5188,12 +5206,14 @@ if (!process.argv.includes('--static')) {
     const lost = await run([[300, 300]], [{ down: [10, 20] }, { up: [10, 20] }]);
     const gone = await run([undefined], [{ move: [10, 20] }]);
     const locked = await run([[10, 20]], [{ move: [10, 20] }], [true]);
+    const over = await run([[300, 300]], [{ down: [10, 20] }, { move: [30, 40] }, { up: [30, 40] }], [false], true);
     const none = await exposeDrive({ addInitScript: async () => { throw new Error('read back without a record'); }, exposeFunction: async () => {}, mouse: {} }, null).then(() => true, () => false);
     check(right.env.checked === 1 && right.env.resent === 0 && !right.env.faults.length && right.sentCount === 1 && /1 steps, 0 sent again, 0 never landed/.test(right.note) && /stayed unlocked/.test(right.note)
       && late.env.resent === 1 && !late.env.faults.length && late.sentCount === 3 && lost.env.faults.length === 2 && lost.env.checked === 2 && /2 never landed \(first at \ds: sent 10,20, the page saw 300,300\)/.test(lost.note) && lost.sentCount === 8
       && gone.env.checked === 1 && !gone.env.faults.length && gone.sentCount === 1
+      && over.env.framed === 3 && over.env.checked === 0 && !over.env.faults.length && over.sentCount === 3 && /3 over a frame, not read/.test(over.note)
       && locked.env.lockedAtMs !== null && /locked .*unlock the screen and run the check again/.test(locked.note) && none,
-      'browser: the pointer read-back sends a mouse that landed off again and counts it, records one that never lands, reads nothing of a page that is gone, and says in a failed line whether the session locked (fixtures)',
+      'browser: the pointer read-back sends a mouse that landed off again and counts it, records one that never lands, reads nothing of a page that is gone or of a step over a frame, and says in a failed line whether the session locked (fixtures)',
       `right ${JSON.stringify([right.env.checked, right.env.resent, right.env.faults.length, right.sentCount])}, late ${JSON.stringify([late.env.resent, late.env.faults.length, late.sentCount])}, lost ${JSON.stringify([lost.env.faults.length, lost.env.checked, lost.sentCount, lost.note])}, gone ${JSON.stringify([gone.env.checked, gone.sentCount])}, locked ${locked.note}: exposeDrive and pointerNote in scripts/check.mjs misread their fixtures`);
   }
   const readLock = () => process.platform === 'darwin' && screenLocked(spawnSync('ioreg', ['-n', 'Root', '-d1', '-a'], { encoding: 'utf8' }).stdout ?? '');

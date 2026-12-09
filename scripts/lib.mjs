@@ -1062,10 +1062,18 @@ export async function siteJig() {
 }
 /** A material's name as Settings prints it: its id, hyphens as spaces, the first letter capital (`liquid-glass` is "Liquid glass"). */
 export const materialLabel = (id) => id.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase());
+/** The `type` of an opening script tag as the HTML parser reads it: the first `type` attribute wins (a later one is dropped), names are case-insensitive, a value is quoted or bare, and what follows a `;` is a parameter, not the type. null when there is none. */
+export function scriptType(tag) {
+  const body = tag.replace(/^<script\b/i, '').replace(/\/?>$/, '');
+  const re = /([^\s"'<>\/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
+  let m;
+  while ((m = re.exec(body))) if (m[1].toLowerCase() === 'type') return (m[2] ?? m[3] ?? m[4] ?? '').split(';')[0].trim().toLowerCase();
+  return null;
+}
 /** Why the site's page templates cannot be inlined, or ''. A page may show a JSON data script (ui-locale's phrases, L-230, L-251): it never runs, and its own </script closes it inside its template. A script of any other type, or a </script with no opening tag, is refused. */
 export function pageScriptProblem(templates) {
   const open = templates.match(/<script\b[^>]*>/gi) ?? [];
-  const runs = open.find((t) => !/\btype=(["'])application\/json\1/i.test(t));
+  const runs = open.find((t) => scriptType(t) !== 'application/json');
   if (runs) return `a page holds ${runs} and cannot be inlined`;
   if ((templates.match(/<\/script/gi) ?? []).length !== open.length) return 'a page holds a </script with no script of its own and cannot be inlined';
   return '';
@@ -1653,6 +1661,9 @@ export async function packDry(dir) {
 
 // ---- a block's view (L-244, J6, D128): what a block draws, in a module that touches no DOM, held to the validator ----
 const VOID_TAGS = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
+const RAW_TEXT_TAGS = new Set(['script', 'style']);
+/** An attribute name the HTML parser reads as one name: no white space, quote, `<`, `>`, `/`, `=` or control character. */
+const SAFE_ATTRIBUTE_NAME = /^[^\s"'<>\/=\u0000-\u001f\u007f-\u009f]+$/;
 const escapeText = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const escapeAttr = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
 /**
@@ -1662,6 +1673,13 @@ const escapeAttr = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;
  */
 export function toMarkup(v) {
   const text = (x) => (isLive(x, 'text') ? bindRead(x) : x);
+  const raw = (x) => {
+    x = text(x);
+    if (x == null || typeof x === 'boolean') return '';
+    if (typeof x === 'object' && x._jsx !== true && Symbol.iterator in x) return [...x].map(raw).join('');
+    if (typeof x === 'object') throw new Error('an element inside a <script> or <style>');
+    return String(x);
+  };
   const one = (x) => {
     x = text(x);
     if (x == null || typeof x === 'boolean') return '';
@@ -1677,7 +1695,13 @@ export function toMarkup(v) {
       if (name === 'ref' || name.startsWith('on:') || /^on[A-Z]/.test(name) || name.startsWith('prop:')) continue;
       const bool = name.startsWith('bool:'), bare = bool ? name.slice(5) : name;
       const got = bindRead(value), s = bool ? (got ? '' : null) : attributeText(bare, got);
+      if (s !== null && !SAFE_ATTRIBUTE_NAME.test(bare)) throw new Error(`an attribute name that cannot be written as markup: ${JSON.stringify(bare)}`);
       if (s !== null) attrs += ` ${bare}="${escapeAttr(s)}"`;
+    }
+    if (RAW_TEXT_TAGS.has(tag)) { // its text is not entity-decoded: written as it is, and it may not hold its own end tag
+      const body = raw(children);
+      if (new RegExp(`</${tag}`, 'i').test(body)) throw new Error(`a <${tag}> whose text holds </${tag}`);
+      return `<${tag}${attrs}>${body}</${tag}>`;
     }
     return VOID_TAGS.has(tag) ? `<${tag}${attrs}>` : `<${tag}${attrs}>${one(children)}</${tag}>`;
   };
