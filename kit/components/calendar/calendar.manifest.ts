@@ -34,7 +34,7 @@ export default defineComponent({
     { name: "value", type: "string", default: "", note: "The chosen day, an ISO date yyyy-mm-dd, or empty. A property and the attribute; a write fires no event. A text that is not a real date is no selection.", purpose: "state" },
     { name: "min", type: "string", default: "", note: "The first day that may be chosen, an ISO date; empty for none.", purpose: "config" },
     { name: "max", type: "string", default: "", note: "The last day that may be chosen, an ISO date; empty for none.", purpose: "config" },
-    { name: "weekStart", type: "number", default: 1, attribute: "week-start", note: "The weekday of the first column, 0 Sunday to 6 Saturday. Anything else reads as 1, Monday.", purpose: "config" },
+    { name: "weekStart", type: "number", default: 1, attribute: "week-start", note: "The weekday of the first column, 0 Sunday to 6 Saturday. Its own attribute first, else the page's locale (ui-locale week-start, provideLocale), else 1; an own attribute that is no weekday reads as 1, Monday. A day that has focus keeps it when the first column moves.", purpose: "config" },
     { name: "disabled", type: "boolean", default: false, note: "Nothing can be chosen or moved: the days and the month controls leave the tab order.", purpose: "state" },
   ],
   children: [

@@ -391,3 +391,45 @@ await test('ui-calendar: the month controls are named by phrases: English with n
   await wait(30);
   eq(mine.getAttribute('aria-label'), 'Plus tard', 'a name an author sets later is not overwritten');
 });
+
+await test('ui-calendar: when the first column moves while a day has focus, focus follows the date, not the cell', async () => {
+  const here2 = () => document.activeElement?.getAttribute?.('data-date') ?? document.activeElement?.tagName;
+  const own = await mount(`<div lang="en">${cal(' value="2026-11-18" week-start="1"')}</div>`);
+  const a = own.querySelector('ui-calendar');
+  day(a, '2026-11-18').focus();
+  for (const w of ['0', '3', '6', '1']) {
+    a.setAttribute('week-start', w); await wait(0);
+    eq([here2(), a.contains(document.activeElement), document.activeElement.getAttribute('aria-hidden'), document.activeElement.getAttribute('tabindex')], ['2026-11-18', true, null, '0'], `own week-start ${w}: the 18th keeps focus`);
+  }
+  // Last day, and a day of the first row: a cell that becomes another month's day or another weekday.
+  for (const iso of ['2026-11-30', '2026-11-01']) {
+    day(a, iso).focus();
+    a.setAttribute('week-start', '0'); await wait(0);
+    eq(here2(), iso, `${iso} under Sunday first`);
+    a.setAttribute('week-start', '2'); await wait(0);
+    eq(here2(), iso, `${iso} under Tuesday first`);
+    a.setAttribute('week-start', '1'); await wait(0);
+  }
+  const prov = await mount(`<div lang="en">${cal(' value="2026-11-01"')}</div>`);
+  const b = prov.querySelector('ui-calendar'), state = signal({ phrases: {}, weekStart: 1 }), stop = new AbortController();
+  provideLocale(prov, state, stop.signal); await wait(0);
+  day(b, '2026-11-01').focus();
+  state.value = { phrases: {}, weekStart: 0 }; await wait(0);
+  eq(here2(), '2026-11-01', 'the page\'s locale moves the first column: the 1st keeps focus');
+  await keys('ArrowRight');
+  eq(here(), '2026-11-02', 'and the keys go on from it');
+  stop.abort();
+});
+
+await test('ui-calendar: an own week-start attribute added or removed while the page\'s locale holds the same number as the default still redraws the first column', async () => {
+  const prov = await mount(`<div lang="en">${cal(' value="2026-11-18"')}</div>`);
+  const c = prov.querySelector('ui-calendar'), state = signal({ phrases: {}, weekStart: 0 }), stop = new AbortController();
+  provideLocale(prov, state, stop.signal); await wait(0);
+  const first = () => c.querySelector('[data-part="weekday"]').getAttribute('aria-label');
+  eq(first(), 'Sunday', 'the locale');
+  c.setAttribute('week-start', '1'); await wait(0);
+  eq(first(), 'Monday', 'an own 1 (the default, so the property does not move) wins');
+  c.removeAttribute('week-start'); await wait(0);
+  eq(first(), 'Sunday', 'removed: the locale again');
+  stop.abort();
+});

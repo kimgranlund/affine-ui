@@ -393,20 +393,12 @@ export class UIDatePicker extends UITextElement {
     });
     this.listen(this, 'keyup', (/** @type {KeyboardEvent} */ event) => { if (event.key === this.#held) this.#held = ''; });
     this.listen(part, 'blur', () => { this.#held = ''; });
-    // A live change of the clock (the provider's hourCycle) shows the time in the new form at once, unless the person is typing in it (focusout then does).
+    // A change of the clock (the provider's hourCycle, or a provider that arrives after the value was read) reads the value again: a time written in the
+    // new clock's form (9:30 PM, once h12 applies) is ISO from then on, so a control is never valid with a value that is not ISO. The value is the same time, so nothing
+    // fires. Showing the text again is the base's (UITextElement `#reshow`: at once, or at focusout while the person is typing); valueFor leaves any other mode's text as it is.
     this.effect(() => {
       void this.locale.value.hourCycle;
-      untracked(() => {
-        if (self.mode !== 'time' || self.value === '' || document.activeElement === part) return;
-        const shown = this.textFor(self.value);
-        if (part.textContent !== shown && part.childNodes.length <= 1) part.textContent = shown;
-      });
-    });
-    // Time: a time typed in another form it takes (21:30 in en) is shown in the locale's own once focus leaves; the value is the same, so nothing fires.
-    this.listen(part, 'focusout', () => {
-      if (self.mode !== 'time') return;
-      const text = part.textContent ?? '', shown = this.textFor(self.value);
-      if (text !== shown && this.valueFor(text) === self.value && part.childNodes.length <= 1) part.textContent = shown;
+      untracked(() => { const read = this.valueFor(self.value); if (read !== self.value) self.value = read; });
     });
     this.listen(part, 'keydown', (/** @type {KeyboardEvent} */ event) => {
       if (event.defaultPrevented || this.isDisabled || event.isComposing || event.keyCode === 229) return;

@@ -170,6 +170,8 @@ export class UICalendar extends UIElement {
     const view = this.#view.value, focus = this.#focus.value;
     if (!grid || !title || view === null) return;
     const lang = this.#lang(), start = this.#start, off = this.disabled;
+    // The day that holds focus now: cells are reused, so when the first column moves the cell keeps focus and the date does not; focus follows the date.
+    const heldAt = this.#cells.indexOf(/** @type {HTMLElement} */ (document.activeElement)), held = heldAt < 0 ? null : this.#days[heldAt] ?? null;
     const [y, m] = fromDays(view);
     const fmt = (/** @type {Intl.DateTimeFormatOptions} */ o) => new Intl.DateTimeFormat(lang, { ...o, calendar: 'gregory', timeZone: 'UTC' });
     const number = new Intl.NumberFormat(lang, { useGrouping: false });
@@ -206,6 +208,7 @@ export class UICalendar extends UIElement {
       const stop = real && n === focus && !off;
       put(cell, 'tabindex', stop ? '0' : real ? '-1' : null);
     }
+    if (held !== null) { const to = this.#cellOf(held); if (to && to !== this.#cells[heldAt]) to.focus({ preventScroll: true }); }
     // The month controls: none while disabled, or when the month they lead to holds no allowed day.
     const lo = this.#lo, hi = this.#hi;
     const nextFirst = addMonths(view, 1) - (fromDays(addMonths(view, 1))[2] - 1);

@@ -1,5 +1,5 @@
 {
-  "next": 259,
+  "next": 261,
   "green": 105,
   "layers": [
     {
@@ -7504,8 +7504,57 @@
       "after": [
         "L-237"
       ],
+      "state": "done",
+      "asked": "2026-12-09T01:10:16Z",
+      "base": "fe7a700e",
+      "started": "2026-12-09T01:20:36Z",
+      "before": [],
+      "finished": "2026-12-09T01:37:09Z",
+      "checked": "static, calendar,date-picker,locale,locale-core,validation-messages,number,text-field, WebKit owed",
+      "webkitOwed": true,
+      "commit": "83ae41e3"
+    },
+    {
+      "id": "L-259",
+      "slug": "review-fixes-locale-components-the-kit-s",
+      "title": "Review fixes, locale components: the kit's last-write memory in a class field (date picker, carousel, upload) so a reconnect keeps following the locale; the calendar's author prev and next keep their name; a phrases part gained after connect; the stray -E files; the unheld lines",
+      "files": [
+        "kit/components/date-picker",
+        "kit/components/calendar",
+        "kit/components/carousel",
+        "kit/components/upload",
+        "kit/components/locale",
+        "kit/test/date-picker.test.js",
+        "kit/test/calendar.test.js",
+        "kit/test/carousel.test.js",
+        "kit/test/upload.test.js",
+        "kit/test/locale.test.js"
+      ],
+      "after": [
+        "L-258"
+      ],
       "state": "queued",
-      "asked": "2026-12-09T01:10:16Z"
+      "asked": "2026-12-09T01:21:14Z"
+    },
+    {
+      "id": "L-260",
+      "slug": "review-fixes-scripts-and-unheld-lines-th",
+      "title": "Review fixes, scripts and unheld lines: the pointer read-back inside iframes; pageScriptProblem's holes; toMarkup's script text and attribute names; the a2ui cycle guard's release; the sm pin rule; the form type; tooShort's translation",
+      "files": [
+        "scripts/check.mjs",
+        "scripts/lib.mjs",
+        "kit/core/a2ui.js",
+        "kit/test/a2ui.test.js",
+        "kit/test/button.test.js",
+        "kit/test/validation-messages.test.js",
+        "kit/test/block-trigger.test.js"
+      ],
+      "after": [],
+      "state": "active",
+      "asked": "2026-12-09T01:21:14Z",
+      "base": "fe7a700e",
+      "started": "2026-12-09T01:21:14Z",
+      "before": []
     }
   ],
   "greenCounts": {

@@ -62,7 +62,7 @@ export default defineComponent({
     "The language is the nearest lang above whoever reads a phrase, never this element's own setting.",
     "The table's text is followed when edited, by a script or an agent streaming it; `settled` resolves once the new table is in force.",
     "A part that does not parse, or has the wrong shape, provides no phrases; what a locale above provides still shows through.",
-    "hour-cycle and week-start are provided to every element inside, over a locale above it, and a change applies at once: a calendar redraws its first column, a time shows in the new clock unless the person is typing in it. A page that provides none reads today's: the language's clock, Monday first.",
+    "hour-cycle and week-start are provided to every element inside, over a locale above it, and a change applies at once: a calendar redraws its first column, a time is read again in the new clock (a 12-hour text typed under h23 becomes its ISO value, valid) and shows in it at once; while the person is typing in it the value is read at once and the text is rewritten when focus leaves, firing nothing. A page that provides none reads today's: the language's clock, Monday first.",
     "numbers is provided like the other two: a ui-number inside shows 2,5 for the value 2.5 under de when it is locale, reads \"3,75\" or \"3.75\" as 3.75, and keeps its value, its form value, its beforechange detail and what an agent reads canonical. A value a script writes is read as canonical text only: \"1,5\" written to value stays \"1,5\" and is badInput. A change applies at once, unless the person is typing (focusout then). A page that provides none, or plain, reads today's.",
     "A markup table holds strings only, no functions. It draws no box.",
   ],

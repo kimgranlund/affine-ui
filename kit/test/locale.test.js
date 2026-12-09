@@ -7,8 +7,9 @@ import '../components/number/number.define.js';
 import '../components/input/input.define.js';
 import '../components/textarea/textarea.define.js';
 import { UIElement, define } from '../core/element.js';
-import { settled } from '../core/signals.js';
-import { eq, test, mount, px, soon, drive, wait, form, data, typed, press } from './harness.js';
+import { settled, signal } from '../core/signals.js';
+import { provideLocale } from '../core/locale.js';
+import { eq, test, mount, px, soon, drive, wait, form, data, typed, press, textOf } from './harness.js';
 
 class LocaleSays extends UIElement {
   static phrases = { items: { default: { one: '{count} item', other: '{count} items' } } };
@@ -114,7 +115,10 @@ await test('ui-locale clock: hour-cycle h23 shows 21:30 under en, h12 shows 9:30
   eq(b.validity.badInput, true, 'a 12-hour text is no time under h23');
   eq(b.value, '9:30 PM', 'the value is the text as it is');
   const stored = await mount(`<ui-locale hour-cycle="h12">${time('en')}</ui-locale>`);
-  eq(stored.querySelector('ui-date-picker').value, '21:30', 'the value stays ISO under every cycle');
+  const st = stored.querySelector('ui-date-picker');
+  st.value = '9:30 PM';
+  eq([st.value, st.validity.valid], ['21:30', true], 'a time written in the 12-hour form is kept as ISO under h12');
+  st.value = '9:30 PM';
 });
 
 await test('ui-locale clock: the nearer provider wins, and an element\'s clock follows a live change of hour-cycle', async () => {
@@ -131,6 +135,55 @@ await test('ui-locale clock: the nearer provider wins, and an element\'s clock f
   loc.setAttribute('hour-cycle', 'x'); await soon();
   eq(timeText(live), '9:30 PM', 'an unknown value reads as inherit');
   loc.setAttribute('hour-cycle', 'h23'); await soon();
+  eq([timeText(live), el.value], ['21:30', '21:30'], 'and h23 again after an unknown value');
+});
+
+await test('ui-locale clock: a change of the clock reads the value again, so a control is never valid with a value that is not ISO (a live change, and a value read before its provider)', async () => {
+  const f = await form(`<ui-locale id="L" hour-cycle="h23"><div lang="en"><ui-date-picker aria-label="At" name="at" mode="time" required></ui-date-picker></div></ui-locale>`);
+  const el = f.querySelector('ui-date-picker'), loc = f.querySelector('ui-locale'), seen = [];
+  for (const n of ['beforechange', 'input', 'change']) el.addEventListener(n, () => seen.push(n));
+  el.focus(); await drive([{ type: '9:30 PM' }]); textOf(el).blur(); await settled();
+  eq([el.value, el.validity.badInput, data(f).at], ['9:30 PM', true, '9:30 PM'], 'under h23 a 12-hour text is no time: bad input, the text is the value');
+  seen.length = 0;
+  loc.setAttribute('hour-cycle', 'h12'); await soon();
+  eq([el.value, el.validity.valid, data(f).at, timeText(f)], ['21:30', true, '21:30', '9:30 PM'], 'h12 reads it: ISO value, valid, submitted as ISO, shown in the new clock');
+  eq(seen, [], 'the clock changing is no edit: nothing fires');
+  loc.setAttribute('hour-cycle', 'h23'); await soon();
+  eq([el.value, timeText(f)], ['21:30', '21:30'], 'and back: the ISO value shows in h23');
+  // While the person types: the value is read at once, the text is rewritten when focus leaves.
+  el.value = ''; el.focus(); await drive([{ type: '10:15 PM' }]);
+  eq(el.value, '10:15 PM', 'typing under h23: still the text');
+  loc.setAttribute('hour-cycle', 'h12'); await soon();
+  eq([el.value, el.validity.valid, timeText(f)], ['22:15', true, '10:15 PM'], 'while typing: the value is read at once and the text is left');
+  textOf(el).blur(); await settled();
+  eq([el.value, timeText(f)], ['22:15', '10:15 PM'], 'and at focusout it shows the clock\'s form');
+  // Read before a provider: built apart from the page, so no provider is reached when the value is read; connected under h12, it is read again.
+  const apart = document.createElement('div');
+  apart.innerHTML = '<ui-locale hour-cycle="h12"><div lang="fr"><ui-date-picker aria-label="At" mode="time" value="9:30 PM"></ui-date-picker></div></ui-locale>';
+  const late = apart.querySelector('ui-date-picker');
+  eq(late.value, '9:30 PM', 'read with no provider reached: fr is the 24-hour clock, so the text stays');
+  f.append(apart); await soon();
+  eq([late.value, late.validity.valid, timeText(apart).replace(/\s/g, ' ')], ['21:30', true, '9:30 PM'], 'connected under h12: read again as ISO');
+});
+
+await test('ui-locale clock: a date picker built apart from the page reads its value by the lang it has, as one time and no more', async () => {
+  const apart = document.createElement('div');
+  apart.innerHTML = '<div lang="en"><ui-date-picker aria-label="At" mode="time" value="9:30 PM"></ui-date-picker></div><div lang="fr"><ui-date-picker aria-label="At" mode="time" value="9:30 PM"></ui-date-picker></div>';
+  const [en, fr] = apart.querySelectorAll('ui-date-picker');
+  eq([en.value, fr.value], ['21:30', '9:30 PM'], 'not connected: en reads the 12-hour form, fr leaves it');
+});
+
+await test('ui-locale: the clock and the week reach a real calendar and picker through provideLocale, and follow a live change', async () => {
+  const root = await mount(`<div><div lang="fr"><ui-date-picker aria-label="At" mode="time" value="21:30"></ui-date-picker></div>${week()}</div>`);
+  const state = signal({ phrases: {}, hourCycle: 'h12', weekStart: 0 });
+  const stop = new AbortController();
+  provideLocale(root, state, stop.signal);
+  await soon();
+  eq([timeText(root).replace(/\s/g, ' '), first(root, 1)], ['9:30 PM', 'Sunday'], 'h12 and Sunday first');
+  state.value = { phrases: {}, hourCycle: 'h23', weekStart: 3 };
+  await soon();
+  eq([timeText(root), first(root, 1)], ['21:30', 'Wednesday'], 'h23 and Wednesday first');
+  stop.abort();
 });
 
 await test('ui-locale week start: week-start 0 puts Sunday first, an element\'s own attribute wins, a live change redraws', async () => {
@@ -149,6 +202,13 @@ await test('ui-locale week start: week-start 0 puts Sunday first, an element\'s 
   eq(first(live), 'Tuesday', 'an own attribute added later wins');
   cal.removeAttribute('week-start'); await soon();
   eq(first(live), 'Sunday', 'and removed, the locale shows again');
+});
+
+await test('ui-locale: inherit provides nothing and locale provides the language\'s own, for the week and the clock, inside an outer provider', async () => {
+  const w = await mount(`<ui-locale week-start="0"><ui-locale>${week()}</ui-locale><ui-locale week-start="inherit">${week()}</ui-locale></ui-locale>`);
+  eq([first(w, 0), first(w, 1)], ['Sunday', 'Sunday'], 'a bare inner locale and week-start="inherit" leave the outer Sunday');
+  const c = await mount(`<div><ui-locale hour-cycle="h23"><ui-locale hour-cycle="locale">${time('en')}${time('fr')}</ui-locale></ui-locale><ui-locale hour-cycle="h12"><ui-locale hour-cycle="locale">${time('fr')}</ui-locale></ui-locale></div>`);
+  eq([timeText(c, 0), timeText(c, 1), timeText(c, 2)], ['9:30 PM', '21:30', '21:30'], 'hour-cycle="locale" inside h23 or h12 is the language\'s own: en 12-hour, fr 24-hour');
 });
 
 await test('ui-locale week start: the arrow keys, Home and End follow the week that starts on Sunday', async () => {
