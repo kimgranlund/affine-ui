@@ -7071,8 +7071,14 @@
       "after": [
         "L-239"
       ],
-      "state": "queued",
-      "asked": "2026-12-08T18:57:27Z"
+      "state": "done",
+      "asked": "2026-12-08T18:57:27Z",
+      "base": "1e71491b",
+      "started": "2026-12-09T03:43:15Z",
+      "before": [],
+      "finished": "2026-12-09T03:45:53Z",
+      "checked": "static",
+      "commit": "7aecbc32"
     },
     {
       "id": "L-241",
