@@ -375,6 +375,178 @@ await test('ui-locale numbers: right to left works, a language whose Intl wraps 
   eq([...plain.querySelectorAll('[data-part="text"]')].map((p) => p.textContent), ['2.5', '2.5'], 'input and textarea show their value');
 });
 
+// P12: date text in the locale (docs/loops/locale/plan.md; D127, D130). The text is the language's form; the value stays ISO.
+const dpick = (lang, attrs = '', value = '2026-12-08') => `<div lang="${lang}"><ui-date-picker aria-label="At" name="at"${value === null ? '' : ` value="${value}"`}${attrs}></ui-date-picker></div>`;
+const dtext = (root, i = 0) => root.querySelectorAll('ui-date-picker')[i].querySelector('[data-part="text"]');
+const dshown = (root, i = 0) => dtext(root, i).textContent;
+const dcal = (root, i = 0) => root.querySelectorAll('ui-date-picker')[i].querySelector('ui-calendar');
+const BIDI = /[‎‏؜‪-‮⁦-⁩]/gu;
+// An independent route to the language's text: Intl's own format() of 8 December 2026, not the parts the element reads.
+const ref = (lang) => new Intl.DateTimeFormat(lang, { year: 'numeric', month: 'numeric', day: 'numeric', calendar: 'gregory', numberingSystem: 'latn', timeZone: 'UTC' }).format(Date.UTC(2026, 11, 8)).replace(BIDI, '');
+const onlyDate = async (lang, attrs = '', value = null, locale = ' dates="locale"') => { const f = await form(`<ui-locale${locale}>${dpick(lang, attrs, value)}</ui-locale>`); return [f, f.querySelector('ui-date-picker')]; };
+
+await test('ui-locale dates: with no provider, a bare ui-locale, an unknown value, inherit and iso (also inside locale), the text is the ISO value, and a language\'s form is no date', async () => {
+  const root = await mount(`<div>${dpick('de')}<ui-locale>${dpick('de')}</ui-locale><ui-locale dates="x">${dpick('de')}</ui-locale><ui-locale dates="iso">${dpick('de')}</ui-locale><ui-locale dates="locale"><ui-locale dates="iso">${dpick('de')}</ui-locale></ui-locale></div>`);
+  eq([0, 1, 2, 3, 4].map((i) => dshown(root, i)), Array(5).fill('2026-12-08'), 'ISO everywhere');
+  const el = root.querySelector('ui-date-picker'); el.value = ''; await typed(el, '24.12.2026');
+  eq([el.value, el.validity.badInput, el.validationMessage], ['24.12.2026', true, 'Please enter a date as yyyy-mm-dd.'], 'a language\'s form is bad input without the opt-in');
+  const en = await mount(`<ui-locale dates="locale">${dpick('en')}</ui-locale>`);
+  eq(dshown(en), '12/8/2026', 'en-US reads as the locale says');
+});
+
+await test('ui-locale dates: the text is the language\'s own order, separators and padding; Gregorian and Latin digits in every language; the value, form value and calendar stay ISO', async () => {
+  const langs = ['en-US', 'en-GB', 'de', 'ko', 'ar', 'he', 'fa', 'th', 'hu', 'bg', 'ja', 'sv', 'pl'];
+  const f = await form(`<ui-locale dates="locale">${langs.map((l) => dpick(l)).join('')}</ui-locale>`);
+  const texts = langs.map((_, i) => dshown(f, i));
+  eq(texts.slice(0, 3), ['12/8/2026', '08/12/2026', '8.12.2026'], 'en-US, en-GB and de');
+  eq(texts[8], '2026. 12. 08.', 'hu: year first, a padded day and a trailing period');
+  eq(texts, langs.map(ref), 'every other language as Intl writes it with Gregorian and Latin digits');
+  eq([texts[3].startsWith('2026'), texts[3].endsWith('.')], [true, true], 'ko: year first, with its trailing period');
+  eq(texts.some((t) => BIDI.test(t)), false, 'no bidi mark in any text (ar wraps its separators in them)');
+  eq([texts[6].startsWith('2026'), /2569|1405/.test(texts[6] + texts[7]), texts[7]], [true, false, '8/12/2026'], 'fa and th stay Gregorian');
+  const els = [...f.querySelectorAll('ui-date-picker')];
+  eq(els.map((e) => e.value), Array(langs.length).fill('2026-12-08'), 'the values are ISO');
+  eq([new FormData(f).getAll('at')[0], dcal(f, 2).getAttribute('value'), els[2].validity.valid], ['2026-12-08', '2026-12-08', true], 'form value and calendar');
+  const old = await mount(`<ui-locale dates="locale">${dpick('de', '', '0999-01-02')}</ui-locale>`);
+  eq(dshown(old), '2.1.0999', 'a four-digit year');
+  const none = await mount(`<ui-locale dates="locale">${dpick('de', ' mode="datetime"', '2026-12-08T09:30')}${dpick('de', ' mode="time"', '21:30')}</ui-locale>`);
+  eq([dshown(none, 0), dshown(none, 1), dcal(none, 0).getAttribute('value')], ['2026-12-08T09:30', '21:30', '2026-12-08'], 'datetime and time are unchanged');
+  const dtm = none.querySelector('ui-date-picker'); dtm.value = ''; await typed(dtm, '24.12.2026');
+  eq([dtm.value, dtm.validity.badInput], ['24.12.2026', true], 'datetime does not read the language\'s date form');
+  const bad = await mount(`<ui-locale dates="locale">${dpick('de', '', 'later')}${dpick('de', '', '2026-02-31')}</ui-locale>`);
+  eq([0, 1].map((i) => dshown(bad, i)), ['later', '2026-02-31'], 'a value that is no date shows as it is');
+});
+
+await test('ui-locale dates: typing the language\'s form commits ISO, with one or two digits, the trailing separator optional and bidi marks removed; ISO is read too', async () => {
+  const [f, el] = await onlyDate('de');
+  const log = events(el);
+  await typed(el, '24.12.2026');
+  eq([el.value, dshown(f), data(f).at, log.slice(-2)], ['2026-12-24', '24.12.2026', '2026-12-24', ['beforechange:2026-12-24', 'input:2026-12-24']], 'value, text and form value; the last beforechange and input carry ISO');
+  dtext(f).blur(); await settled();
+  eq([log.filter((x) => x.startsWith('change')), el.validity.valid], [['change:2026-12-24'], true], 'one change, ISO');
+  const cases = [
+    ['de', '8.2.2026', '2026-02-08', '8.2.2026'], ['de', '08.02.2026', '2026-02-08', '8.2.2026'], ['de', '2026-12-24', '2026-12-24', '24.12.2026'], ['de', ' 24 . 12 . 2026 ', '2026-12-24', '24.12.2026'],
+    ['en-US', '12/24/2026', '2026-12-24', '12/24/2026'], ['en-GB', '4/2/2026', '2026-02-04', '04/02/2026'],
+    ['ko', '2026. 12. 24', '2026-12-24', '2026. 12. 24.'], ['ko', '2026. 12. 24.', '2026-12-24', '2026. 12. 24.'], ['ko', '2026.12.24', '2026-12-24', '2026. 12. 24.'],
+    ['hu', '2026. 12. 24.', '2026-12-24', '2026. 12. 24.'], ['hu', '2026. 12. 24', '2026-12-24', '2026. 12. 24.'],
+    ['ar', '24‏/12‏/2026', '2026-12-24', ref('ar').replace('8', '24')], ['he', '‏24.12.2026‎', '2026-12-24', '24.12.2026'],
+    ['fa', '2026/12/24', '2026-12-24', '2026/12/24'], ['th', '24/12/2026', '2026-12-24', '24/12/2026'],
+  ];
+  for (const [lang, text, value, after] of cases) {
+    const [g, e] = await onlyDate(lang);
+    await typed(e, text);
+    eq([e.value, e.validity.valid], [value, true], `${lang} ${JSON.stringify(text)}: the value`);
+    dtext(g).blur(); await settled();
+    eq([e.value, dshown(g)], [value, after], `${lang} ${JSON.stringify(text)}: shown in the language's form once focus leaves`);
+  }
+});
+
+await test('ui-locale dates: text that is no real date, or not in the language\'s form, is bad input and is kept; the message names the form in the language\'s order', async () => {
+  const cases = [['de', '31.02.2026', 'dd.mm.yyyy'], ['de', '24.12.26', 'dd.mm.yyyy'], ['de', '24/12/2026', 'dd.mm.yyyy'], ['de', '1.13.2026', 'dd.mm.yyyy'], ['de', '24.12.2026 x', 'dd.mm.yyyy'], ['de', '24.12.', 'dd.mm.yyyy'],
+    ['en-US', '24/12/2026', 'mm/dd/yyyy'], ['en-GB', '2/31/2026', 'dd/mm/yyyy'], ['ko', '2026. 2. 31.', 'yyyy. mm. dd.'], ['hu', '2026. 13. 1.', 'yyyy. mm. dd.']];
+  for (const [lang, text, form] of cases) {
+    const [f, el] = await onlyDate(lang, '', '');
+    await typed(el, text);
+    dtext(f).blur(); await settled();
+    eq([el.value, dshown(f), el.validity.badInput, el.validationMessage], [text, text, true, `Please enter a date as ${form}.`], `${lang} ${text}`);
+  }
+  const named = await form(`<ui-locale dates="locale">${table({ de: { formDay: 'TT', formMonth: 'MM', formYear: 'JJJJ' } })}${dpick('de', '', 'x')}</ui-locale>`);
+  eq(named.querySelector('ui-date-picker').validationMessage, 'Please enter a date as TT.MM.JJJJ.', 'the words are phrases');
+  const lim = await form(`<ui-locale dates="locale"><div lang="de"><ui-date-picker aria-label="a" min="2026-12-10" max="2026-12-20" value="2026-12-08"></ui-date-picker><ui-date-picker aria-label="b" min="2026-12-10" max="2026-12-20" value="2026-12-22"></ui-date-picker></div></ui-locale>`);
+  eq([...lim.querySelectorAll('ui-date-picker')].map((e) => e.validationMessage), ['Please choose 10.12.2026 or a later date.', 'Please choose 20.12.2026 or an earlier date.'], 'the limits in the language\'s form (a pick)');
+  eq(dcal(lim).getAttribute('min'), '2026-12-10', 'the calendar\'s limits stay ISO');
+});
+
+await test('ui-locale dates: choosing a day writes ISO and shows the language\'s text, with the locale text in the input event', async () => {
+  const [f, el] = await onlyDate('de', '', '2026-12-08');
+  const seen = [];
+  el.addEventListener('beforechange', (e) => seen.push(['b', e.detail.value, e.detail.previous, e.detail.reason]));
+  el.addEventListener('input', (e) => seen.push(['i', e.data]));
+  el.addEventListener('change', () => seen.push(['c', el.value]));
+  el.focus(); await drive([{ press: 'ArrowDown' }, { press: 'ArrowRight' }, { press: 'Enter' }]); await settled();
+  eq([el.value, dshown(f), data(f).at, dcal(f).getAttribute('value'), el.open], ['2026-12-09', '9.12.2026', '2026-12-09', '2026-12-09', false], 'ISO value, the language\'s text');
+  eq(seen, [['b', '2026-12-09', '2026-12-08', 'item-press'], ['i', '9.12.2026'], ['c', '2026-12-09']], 'canonical detail; the text in the event');
+  const dt = await form(`<ui-locale dates="locale">${dpick('de', ' mode="datetime"', '2026-12-08T09:30')}</ui-locale>`);
+  const d = dt.querySelector('ui-date-picker');
+  d.focus(); await drive([{ press: 'ArrowDown' }, { press: 'ArrowRight' }, { press: 'Enter' }]); await settled();
+  eq([d.value, dshown(dt)], ['2026-12-09T09:30', '2026-12-09T09:30'], 'datetime keeps its text and the time');
+});
+
+await test('ui-locale dates: a write takes the canonical form only: locale text written is kept, invalid, and stays so through focus, blur and a live change; ISO written shows in the language\'s form', async () => {
+  const [f, el] = await onlyDate('de', '', '');
+  el.value = '24.12.2026'; await settled();
+  eq([el.value, dshown(f), el.validity.badInput], ['24.12.2026', '24.12.2026', true], 'the property');
+  el.focus(); dtext(f).blur(); await settled();
+  eq([el.value, el.validity.badInput], ['24.12.2026', true], 'a focus and blur with no edit keeps it');
+  const loc = f.querySelector('ui-locale');
+  loc.setAttribute('dates', 'iso'); await soon(); loc.setAttribute('dates', 'locale'); await soon();
+  eq([el.value, dshown(f), el.validity.badInput], ['24.12.2026', '24.12.2026', true], 'and a live change away and back');
+  el.value = '2026-12-25'; await settled();
+  eq([el.value, dshown(f), el.validity.valid], ['2026-12-25', '25.12.2026', true], 'ISO written shows in the language\'s form');
+  const g = await onlyDate('de', '', '24.12.2026');
+  eq([g[1].value, dshown(g[0]), g[1].validity.badInput], ['24.12.2026', '24.12.2026', true], 'the value attribute');
+  const [h, e2] = await onlyDate('de', '', '');
+  eq([e2.setValue('24.12.2026'), e2.value, dshown(h), e2.validity.badInput], [true, '24.12.2026', '24.12.2026', true], 'setValue');
+  const log = events(e2);
+  e2.setValue('2026-12-25');
+  eq([log, dshown(h)], [['beforechange:2026-12-25', 'input:2026-12-25', 'change:2026-12-25'], '25.12.2026'], 'an agent\'s ISO write carries the ISO value and shows the language\'s form');
+});
+
+await test('ui-locale dates: a live change of the provider shows the text again, reads a value the person typed, and waits while the person types', async () => {
+  const f = await form(`<ui-locale>${dpick('de')}</ui-locale>`);
+  const loc = f.querySelector('ui-locale'), el = f.querySelector('ui-date-picker'), log = events(el);
+  eq(dshown(f), '2026-12-08', 'before');
+  loc.setAttribute('dates', 'locale'); await soon();
+  eq([dshown(f), el.value], ['8.12.2026', '2026-12-08'], 'locale applies');
+  loc.setAttribute('dates', 'iso'); await soon();
+  eq([dshown(f), el.value], ['2026-12-08', '2026-12-08'], 'iso again');
+  loc.removeAttribute('dates'); loc.setAttribute('dates', 'locale'); await soon();
+  eq(log, [], 'the changes fire nothing');
+  el.focus(); await settled();
+  loc.setAttribute('dates', 'iso'); await soon();
+  eq([dshown(f), el.value], ['8.12.2026', '2026-12-08'], 'focused: the text waits');
+  dtext(f).blur(); await settled();
+  eq([dshown(f), el.value, log], ['2026-12-08', '2026-12-08', []], 'and is rewritten at focusout, with nothing fired');
+  // Typed under ISO, read when the language's form applies: a valid text that is not the form's own (08.12.2026).
+  el.value = ''; await typed(el, '08.12.2026'); dtext(f).blur(); await settled();
+  eq([el.value, el.validity.badInput], ['08.12.2026', true], 'under iso it is no date');
+  log.length = 0;
+  loc.setAttribute('dates', 'locale'); await soon();
+  eq([el.value, el.validity.valid, dshown(f), log], ['2026-12-08', true, '8.12.2026', []], 'under locale the typed text is read again: ISO, valid, shown in the form, nothing fired');
+  el.value = '24.12.2026'; loc.setAttribute('dates', 'iso'); await soon(); loc.setAttribute('dates', 'locale'); await soon();
+  eq([el.value, el.validity.badInput], ['24.12.2026', true], 'a script\'s write is not read again');
+  // While the person types: the value is read at once, the text is left until focusout.
+  loc.setAttribute('dates', 'iso'); await soon();
+  el.value = ''; await typed(el, '08.12.2026');
+  loc.setAttribute('dates', 'locale'); await soon();
+  eq([el.value, el.validity.valid, dshown(f)], ['2026-12-08', true, '08.12.2026'], 'while typing: the value is read at once and the text is left');
+  dtext(f).blur(); await settled();
+  eq([dshown(f), log.filter((x) => x.startsWith('change')).length], ['8.12.2026', 1], 'and at focusout it shows the form (the commit is the only event)');
+  // Typed in a picker no provider reached, then moved in under the opt-in: read when the provider arrives, whichever came first.
+  const plain = await mount(`<div><div id="out">${dpick('de', '', '')}</div><ui-locale dates="locale"><div id="in"></div></ui-locale></div>`);
+  const mover = plain.querySelector('ui-date-picker'), typedOne = mover;
+  await typed(typedOne, '08.12.2026'); dtext(plain).blur(); await settled();
+  eq([mover.value, mover.validity.badInput], ['08.12.2026', true], 'typed with no provider');
+  const away = mover.parentElement; away.remove(); await settled(); await wait(20); plain.querySelector('#in').append(away); await soon();
+  eq([mover.value, mover.validity.valid, dshown(plain)], ['2026-12-08', true, '8.12.2026'], 'moved under the opt-in: read');
+  const written = await mount(`<div><div id="out">${dpick('de', '', '')}</div><ui-locale dates="locale"><div id="in"></div></ui-locale></div>`);
+  const w = written.querySelector('ui-date-picker'); w.value = '08.12.2026'; await settled();
+  const gone = w.parentElement; gone.remove(); await settled(); await wait(20); written.querySelector('#in').append(gone); await soon();
+  eq([w.value, w.validity.badInput], ['08.12.2026', true], 'a written value moved in is kept');
+  const lang = await mount(`<ui-locale dates="locale">${dpick('de')}${dpick('en')}</ui-locale>`);
+  eq([dshown(lang, 0), dshown(lang, 1)], ['8.12.2026', '12/8/2026'], 'each takes its own nearest lang');
+});
+
+await test('ui-locale dates: right to left works, and input and textarea are untouched', async () => {
+  const rtl = await form(`<ui-locale dates="locale"><div dir="rtl" lang="he"><ui-date-picker aria-label="At" name="at" value="2026-12-08"></ui-date-picker></div></ui-locale>`);
+  const el = rtl.querySelector('ui-date-picker');
+  eq([dshown(rtl), el.matches(':dir(rtl)')], ['8.12.2026', true], 'rtl shows the form');
+  el.value = ''; await typed(el, '24.12.2026');
+  eq([el.value, data(rtl).at], ['2026-12-24', '2026-12-24'], 'typing in rtl');
+  const plain = await mount(`<ui-locale dates="locale"><div lang="de"><ui-input aria-label="I" value="2026-12-08"></ui-input><ui-textarea aria-label="T" value="2026-12-08"></ui-textarea></div></ui-locale>`);
+  eq([...plain.querySelectorAll('[data-part="text"]')].map((p) => p.textContent), ['2026-12-08', '2026-12-08'], 'input and textarea show their value');
+});
+
 // Reconnect (L-259): the kit's memory of its own last write lives on the element, so an element removed and appended again, under a provider or out of one,
 // still follows the table. Each case is born outside (English), moved in (French), its table edited, then moved out (English).
 const RE = { fr: { chooseDate: 'Choisir une date', previousSlide: 'Précédente', slideRole: 'diapo', slideLabel: 'Diapo {n}', clearFiles: 'Effacer' } };

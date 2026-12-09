@@ -4,8 +4,8 @@
  * The markup form of provideLocale (kit/core/locale.js): a scope that gives the kit's own words, in the page's languages, to every
  * element inside it. The table is the text of its first `script[data-part="phrases"]`: JSON, an object keyed by language tag or "*",
  * each a phrase key mapped to text with {param} holes, or to an object keyed by plural category. Markup holds no functions.
- * `hour-cycle` (inherit, locale, h12, h23), `week-start` (inherit, 0 to 6) and `numbers` (inherit, plain, locale) give the clock, the first weekday and the form
- * of ui-number's text (D130: locale text is opt-in); inherit provides none.
+ * `hour-cycle` (inherit, locale, h12, h23), `week-start` (inherit, 0 to 6), `numbers` (inherit, plain, locale) and `dates` (inherit, iso, locale) give the clock, the first
+ * weekday, the form of ui-number's text and the form of ui-date-picker's date text (D130: locale text is opt-in); inherit provides none.
  * The language is never this element's: it is the nearest `lang` of whoever reads a phrase. A table that does not parse, or does not
  * have that shape, provides no phrases (a locale above it still shows through). The text is followed when it is edited.
  */
@@ -32,6 +32,7 @@ export class UILocale extends UIElement {
   static props = {
     hourCycle: { type: String, values: ['inherit', 'locale', 'h12', 'h23'], default: 'inherit', attribute: 'hour-cycle' },
     numbers: { type: String, values: ['inherit', 'plain', 'locale'], default: 'inherit' },
+    dates: { type: String, values: ['inherit', 'iso', 'locale'], default: 'inherit' },
     weekStart: { type: String, values: ['inherit', '0', '1', '2', '3', '4', '5', '6'], default: 'inherit', attribute: 'week-start' },
   };
 
@@ -62,10 +63,10 @@ export class UILocale extends UIElement {
   connected() {
     this.#stop = new AbortController();
     const self = /** @type {any} */ (this);
-    // "inherit" provides nothing, so the locale above shows through; the table and the three formats are one value.
+    // "inherit" provides nothing, so the locale above shows through; the table and the four formats are one value.
     const provided = computed(() => {
-      const { hourCycle, weekStart, numbers } = self;
-      return { phrases: this.#table.value.phrases, ...(hourCycle !== 'inherit' ? { hourCycle } : {}), ...(weekStart !== 'inherit' ? { weekStart: Number(weekStart) } : {}), ...(numbers !== 'inherit' ? { numbers } : {}) };
+      const { hourCycle, weekStart, numbers, dates } = self;
+      return { phrases: this.#table.value.phrases, ...(hourCycle !== 'inherit' ? { hourCycle } : {}), ...(weekStart !== 'inherit' ? { weekStart: Number(weekStart) } : {}), ...(numbers !== 'inherit' ? { numbers } : {}), ...(dates !== 'inherit' ? { dates } : {}) };
     });
     provideLocale(this, provided, this.#stop.signal);
     // The part may arrive after the element (a parser reaches it later), be replaced, or have its text edited by a script or an agent.

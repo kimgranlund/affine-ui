@@ -7,7 +7,7 @@
  * <ui-calendar data-part="calendar" data-created> the element creates (or the author's own, marked data-part="calendar"), a manual popover
  * anchored under the box (anchorPopup, ../../core/popup.js). The page defines both tags: calendar.define.js beside date-picker.define.js.
  *
- * The value is the text, as in ui-input: free text, submitted under `name`. It is a valid date when it is a real ISO date inside min and max;
+ * The value is the text, as in ui-input (ISO, but for a time or the locale's dates, below): free text, submitted under `name`. It is a valid date when it is a real ISO date inside min and max;
  * anything else typed is kept and is invalid (badInput for text that is no date, rangeUnderflow and rangeOverflow outside the limits),
  * and shows nothing chosen in the calendar. The calendar always shows the text: this element writes the calendar's value, min, max and week-start
  * as attributes, never as properties (the calendar may be defined later), and never reads the calendar back.
@@ -16,6 +16,11 @@
  * through UITextElement's seam (textFor, valueFor): the property, the form value, the beforechange detail and the agent read 21:30, a page's or an
  * agent's 21:30 (or 9:30 PM) shows as 9:30 PM, and text that reads as no time is the value as it is (badInput). min and max are ISO hh:mm.
  * Datetime keeps its 24-hour text, yyyy-mm-ddThh:mm.
+ * With mode="date" and a locale that opts in (ui-locale dates="locale", D130) the text is the language's own date form, in its order and separators
+ * (8.12.2026 under de, 12/8/2026 under en-US, 2026. 12. 8. under ko), Gregorian and in Latin digits whatever the language; the value is still ISO
+ * yyyy-mm-dd (the seam again). ISO text is read as well, one or two digits for the day and month, the trailing separator optional, bidi marks
+ * removed; text that reads as no real date is the value as it is (badInput, kept). A write (property, attribute, setValue, an agent) is canonical only:
+ * locale text written is kept and invalid, except that text the person typed is read again when the locale's `dates` changes. Without the opt-in nothing changes.
  *
  * Its value changes through the change path (UIElement.proposeChange, ../../core/element.js), key `value`:
  *   typing, paste, drop, composition, setValue(), clear()   as in ui-input (reason `input-change` or `imperative`).
@@ -43,7 +48,7 @@ import { signal, untracked } from '../../core/signals.js';
 import { anchorPopup, showPopup } from '../../core/popup.js';
 import { dismissable } from '../../core/dismiss.js';
 import { parseISO } from '../calendar/calendar.js';
-import { localeAt } from '../../core/locale.js';
+import { localeAt, langOf } from '../../core/locale.js';
 
 /** `HH:mm` on the 24-hour clock as minutes since midnight, else null. @param {string} text @returns {number | null} */
 const parseTime = (text) => { const m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(text); return m ? +m[1] * 60 + +m[2] : null; };
@@ -132,6 +137,67 @@ const split = (mode, text, clock) => {
 /** The yyyy-mm-dd at the start of a text, for the calendar: the text itself in date mode (the calendar reads what is no date as nothing), its date part in datetime mode, null otherwise. @param {string} mode @param {string} text */
 const dateOf = (mode, text) => (mode === 'time' ? null : mode === 'date' ? text || null : (/^\d{4}-\d{2}-\d{2}(?=T|$)/.exec(text)?.[0] ?? null));
 
+
+/** Bidi marks Intl wraps separators in (ar, fa, he): never part of the text shown or read. */
+const BIDI = /[‎‏؜‪-‮⁦-⁩]/gu;
+/** @param {string} text */
+const noBidi = (text) => text.replace(BIDI, '');
+
+/**
+ * The form a language writes a date in (D130): its order and separators from Intl, always Gregorian, in Latin digits, at UTC, and whether it pads the day
+ * and the month. `parts` are day, month and year fields and the literals between them; `re` reads text in that form.
+ * @typedef {{ type: 'day' | 'month' | 'year', pad: boolean } | { type: 'literal', value: string }} DatePart
+ * @typedef {{ parts: DatePart[], re: RegExp, fields: string[] }} DateForm
+ */
+/** @type {Map<string, DateForm | null>} */
+const dateForms = new Map();
+/** @param {string} lang @returns {DateForm | null} Null when Intl gives no day, month and year once each (the text is then ISO). */
+const dateFormFor = (lang) => {
+  if (dateForms.has(lang)) return dateForms.get(lang) ?? null;
+  const options = /** @type {Intl.DateTimeFormatOptions} */ ({ year: 'numeric', month: 'numeric', day: 'numeric', calendar: 'gregory', numberingSystem: 'latn', timeZone: 'UTC' });
+  let format;
+  try { format = new Intl.DateTimeFormat(lang, options); } catch { format = new Intl.DateTimeFormat(undefined, options); }
+  /** @type {DatePart[]} */
+  const parts = [];
+  // 8 January: a one-digit day and month show whether the language pads them (en-GB "08/01", de "8.1.").
+  for (const p of format.formatToParts(Date.UTC(2026, 0, 8))) {
+    if (p.type === 'day' || p.type === 'month') parts.push({ type: p.type, pad: p.value.length > 1 });
+    else if (p.type === 'year') parts.push({ type: 'year', pad: true });
+    else if (p.type === 'literal') {
+      const last = parts.at(-1), value = noBidi(p.value);
+      if (last?.type === 'literal') last.value += value; else parts.push({ type: 'literal', value });
+    }
+  }
+  const fields = parts.filter((p) => p.type !== 'literal').map((p) => p.type);
+  let form = null;
+  if (fields.length === 3 && new Set(fields).size === 3) {
+    // Before the first field and after the last, a literal is optional; between two, the language's separator with white space around it optional (white space alone when it is only that).
+    const trimmed = (/** @type {DatePart | undefined} */ p) => (p?.type === 'literal' ? p.value.trim() : '');
+    const outer = (/** @type {DatePart | undefined} */ p, /** @type {boolean} */ before) => { const v = trimmed(p); return v ? (before ? `(?:${esc(v)}\\s*)?` : `(?:\\s*${esc(v)})?`) : ''; };
+    let body = '';
+    parts.forEach((p, i) => {
+      if (p.type !== 'literal') body += `(\\d{${p.type === 'year' ? 4 : '1,2'}})`;
+      else if (i > 0 && i < parts.length - 1) body += trimmed(p) ? `\\s*${esc(trimmed(p))}\\s*` : '\\s+';
+    });
+    form = { parts, fields, re: new RegExp(`^\\s*${outer(parts[0], true)}${body}${outer(parts.at(-1), false)}\\s*$`, 'u') };
+  }
+  dateForms.set(lang, form);
+  return form;
+};
+/** ISO yyyy-mm-dd as the form's text: the fields in its order, padded as the language pads, the year in four digits. @param {string} iso @param {DateForm} form */
+const writeDate = (iso, form) => {
+  const [y, m, d] = iso.split('-');
+  return form.parts.map((p) => (p.type === 'literal' ? p.value : p.type === 'year' ? y : p.type === 'month' ? (p.pad ? m : String(+m)) : (p.pad ? d : String(+d)))).join('');
+};
+/** The ISO date a text means in a form (one or two digits, a trailing separator optional), else null. @param {string} text @param {DateForm} form */
+const readDate = (text, form) => {
+  const m = form.re.exec(text);
+  if (!m) return null;
+  const at = (/** @type {string} */ f) => m[1 + form.fields.indexOf(f)];
+  const iso = `${at('year')}-${at('month').padStart(2, '0')}-${at('day').padStart(2, '0')}`;
+  return parseISO(iso) === null ? null : iso;
+};
+
 let serial = 0;
 /** @param {Element} el @param {string} name @param {string | null} value */
 const put = (el, name, value) => { if (el.getAttribute(name) !== value) { if (value === null) el.removeAttribute(name); else el.setAttribute(name, value); } };
@@ -149,6 +215,7 @@ export class UIDatePicker extends UITextElement {
     timeBad: 'Please enter a time as {form}.', dateTimeBad: 'Please enter a date and time as {form}.', dateBad: 'Please enter a date as {form}.',
     timeUnder: 'Please choose {time} or a later time.', timeOver: 'Please choose {time} or an earlier time.',
     dateUnder: 'Please choose {date} or a later date.', dateOver: 'Please choose {date} or an earlier date.',
+    formDay: 'dd', formMonth: 'mm', formYear: 'yyyy',
   };
   static parts = { text: { tag: 'span', at: /** @type {const} */ ('end'), attrs: { role: 'combobox', 'aria-haspopup': 'dialog' } } };
   /** What an agent sees and may do (AgentDescriptor, ../../core/element.js); setValue and clear are UITextElement's. `open` is state. */
@@ -159,6 +226,10 @@ export class UIDatePicker extends UITextElement {
   #into = false;
   /** The key (Enter or a space) that chose a day and has not been released: its repeats are swallowed (they would commit and submit, or type spaces, in the text). */
   #held = '';
+  /** The text the person last typed or pasted (an input event on the part), never a script's write: only that is read again when the locale's dates change. */
+  #typed = '';
+  /** The locale's `dates` at the effect's last run, null before the first. */
+  #datesSeen = /** @type {string | null} */ (null);
 
   /** The calendar: the author's marked part, else the one this element creates. @returns {HTMLElement} */
   get calendar() {
@@ -192,32 +263,60 @@ export class UIDatePicker extends UITextElement {
     super.attributeChangedCallback(attribute, before, text);
   }
 
-  /** The seam of UITextElement (text-field.js): in mode time a value in ISO HH:mm shows in the locale's clock (21:30 is 9:30 PM in en); anything else shows as it is. @param {string} value */
+  /** The form of the dates the locale opts into (ui-locale dates="locale", D130): date mode only, else null and the text is ISO. @returns {DateForm | null} */
+  get #dateForm() {
+    if (/** @type {any} */ (this).mode !== 'date') return null;
+    let locale;
+    try { locale = this.locale.value; } catch { locale = localeAt(this); } // not connected yet: a one-time read
+    return locale.dates === 'locale' ? dateFormFor(langOf(this)) : null;
+  }
+
+  /** The seam of UITextElement (text-field.js): in mode time a value in ISO HH:mm shows in the locale's clock (21:30 is 9:30 PM in en); in mode date under the locale's dates yyyy-mm-dd shows in the language's form (8.12.2026 under de); anything else shows as it is. @param {string} value */
   textFor(value) {
-    if (/** @type {any} */ (this).mode !== 'time') return value;
+    if (/** @type {any} */ (this).mode !== 'time') {
+      const form = this.#dateForm;
+      return form && parseISO(value) !== null ? writeDate(value, form) : value;
+    }
     const t = parseTime(value);
     return t === null ? value : writeTime(t, this.#clock);
   }
 
-  /** The seam: in mode time a text that reads as a time in the locale's clock (or ISO) gives ISO HH:mm; other text is the value as it is (and invalid). @param {string} text */
-  valueFor(text) {
+  /** A time as ISO HH:mm in the clock in force, else the text as it is; any other mode's text as it is. @param {string} text */
+  #timeFor(text) {
     if (/** @type {any} */ (this).mode !== 'time') return text;
     const read = readTime(text, this.#clock);
     return read ? iso(read.t) : text;
   }
 
-  /** A value written in the locale's form (el.value = '9:30 PM', or a value attribute) is kept as ISO; so is one written before mode time was read. @param {string} name @param {unknown} value @param {unknown} before */
+  /** The seam: in mode time a text that reads as a time in the locale's clock (or ISO) gives ISO HH:mm; in mode date under the locale's dates ISO text or the language's form gives ISO yyyy-mm-dd (bidi marks removed); other text is the value as it is (and invalid). @param {string} text */
+  valueFor(text) {
+    if (/** @type {any} */ (this).mode === 'time') return this.#timeFor(text);
+    const form = this.#dateForm;
+    if (!form) return text;
+    const clean = noBidi(text);
+    return parseISO(clean) !== null ? clean : readDate(clean, form) ?? text;
+  }
+
+  /** A time written in the locale's form (el.value = '9:30 PM', or a value attribute) is kept as ISO; so is one written before mode time was read. A date is not: a write is canonical only (D130). @param {string} name @param {unknown} value @param {unknown} before */
   changed(name, value, before) {
     const self = /** @type {any} */ (this);
     if ((name === 'value' || name === 'mode') && typeof self.value === 'string') {
-      const iso = this.valueFor(self.value);
+      const iso = this.#timeFor(self.value);
       if (iso !== self.value) { self.value = iso; if (name === 'value') return; }
     }
     super.changed(name, value, before);
   }
 
-  /** An action: as UITextElement's, the value read through the seam first, so an agent's 9:30 PM is 21:30. @param {string | number} value */
-  setValue(value) { return super.setValue(this.valueFor(String(value ?? ''))); }
+  /** An action: as UITextElement's, a time read through the clock first, so an agent's 9:30 PM is 21:30. A date is canonical only. @param {string | number} value */
+  setValue(value) { return super.setValue(this.#timeFor(String(value ?? ''))); }
+
+  /** The form a date is typed in, for a message: "dd.mm.yyyy" under de (its order and separators, the field names phrases), else "yyyy-mm-dd". */
+  #dateFormText() {
+    const form = this.#dateForm;
+    if (!form) return 'yyyy-mm-dd';
+    const names = { day: 'formDay', month: 'formMonth', year: 'formYear' };
+    return form.parts.map((p) => (p.type === 'literal' ? p.value : this.phrase(names[p.type]))).join('');
+  }
 
   problem() {
     const found = super.problem();
@@ -226,7 +325,7 @@ export class UIDatePicker extends UITextElement {
     if (value === '') return null;
     const anchor = this.querySelector(':scope > [data-part="text"]') ?? undefined;
     const mode = self.mode, clock = this.#clock, parts = split(mode, value, clock);
-    if (!parts.ok) return { flags: { badInput: true }, message: mode === 'time' ? this.phrase('timeBad', { form: formOf(clock, this.phrase('amOrPm', { am: clock.am, pm: clock.pm })) }) : mode === 'datetime' ? this.phrase('dateTimeBad', { form: 'yyyy-mm-ddThh:mm' }) : this.phrase('dateBad', { form: 'yyyy-mm-dd' }), anchor };
+    if (!parts.ok) return { flags: { badInput: true }, message: mode === 'time' ? this.phrase('timeBad', { form: formOf(clock, this.phrase('amOrPm', { am: clock.am, pm: clock.pm })) }) : mode === 'datetime' ? this.phrase('dateTimeBad', { form: 'yyyy-mm-ddThh:mm' }) : this.phrase('dateBad', { form: this.#dateFormText() }), anchor };
     if (mode === 'time') {
       const lo = parseTime(self.min), hi = parseTime(self.max);
       if (lo !== null && parts.time < lo) return { flags: { rangeUnderflow: true }, message: this.phrase('timeUnder', { time: writeTime(lo, clock) }), anchor };
@@ -234,8 +333,8 @@ export class UIDatePicker extends UITextElement {
       return null;
     }
     const n = parts.date, lo = parseISO(dateOf(mode, self.min) ?? ''), hi = parseISO(dateOf(mode, self.max) ?? '');
-    if (lo !== null && n < lo) return { flags: { rangeUnderflow: true }, message: this.phrase('dateUnder', { date: self.min }), anchor };
-    if (hi !== null && n > hi) return { flags: { rangeOverflow: true }, message: this.phrase('dateOver', { date: self.max }), anchor };
+    if (lo !== null && n < lo) return { flags: { rangeUnderflow: true }, message: this.phrase('dateUnder', { date: this.textFor(self.min) }), anchor };
+    if (hi !== null && n > hi) return { flags: { rangeOverflow: true }, message: this.phrase('dateOver', { date: this.textFor(self.max) }), anchor };
     return null;
   }
 
@@ -303,7 +402,7 @@ export class UIDatePicker extends UITextElement {
       const had = /^\d{4}-\d{2}-\d{2}T(\d{2}:\d{2})$/.exec(/** @type {any} */ (this).value);
       iso = `${iso}T${had && parseTime(had[1]) !== null ? had[1] : '00:00'}`;
     }
-    this.proposeText(iso, { reason: 'item-press', event, touch: true, announce: 'commit', input: { inputType: 'insertReplacementText', data: iso } });
+    this.proposeText(iso, { reason: 'item-press', event, touch: true, announce: 'commit', input: { inputType: 'insertReplacementText', data: this.textFor(iso) } });
   }
 
   /** What the kit last wrote as the popup's name (a field, so a reconnect remembers it). @type {string | null} */
@@ -398,9 +497,22 @@ export class UIDatePicker extends UITextElement {
     // A change of the clock (the provider's hourCycle, or a provider that arrives after the value was read) reads the value again: a time written in the
     // new clock's form (9:30 PM, once h12 applies) is ISO from then on, so a control is never valid with a value that is not ISO. The value is the same time, so nothing
     // fires. Showing the text again is the base's (UITextElement `#reshow`: at once, or at focusout while the person is typing); valueFor leaves any other mode's text as it is.
+    // The same for the locale's dates: text the person typed under one form (24.12.2026, while dates were ISO) is read when the language's form applies, and ISO is read under both.
+    // A write is canonical only (D130), so a value a script, an attribute or an agent wrote is kept as it is, at connect and on a later change too: only a value that is still what was typed is read.
+    this.listen(part, 'input', () => { this.#typed = part.textContent ?? ''; });
     this.effect(() => {
+      const dates = this.locale.value.dates;
       void this.locale.value.hourCycle;
-      untracked(() => { const read = this.valueFor(self.value); if (read !== self.value) self.value = read; });
+      untracked(() => {
+        const seen = this.#datesSeen;
+        this.#datesSeen = dates;
+        if (self.mode !== 'time' && (seen === null || seen === dates || self.value !== this.#typed)) return;
+        const read = this.valueFor(self.value);
+        if (read === self.value) return;
+        self.value = read;
+        // The base shows a value again when the text no longer reads as it, and this text still does: unless the person is typing in it (focusout then), it is shown now.
+        if (document.activeElement !== part && part.childNodes.length <= 1 && this.valueFor(part.textContent ?? '') === read) part.textContent = this.textFor(read);
+      });
     });
     this.listen(part, 'keydown', (/** @type {KeyboardEvent} */ event) => {
       if (event.defaultPrevented || this.isDisabled || event.isComposing || event.keyCode === 229) return;
