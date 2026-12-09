@@ -16,4 +16,4 @@
 - The left part must match `form.re` or ISO; the 300 ms bound; the manifest wording.
 
 ## Left
-- Whitespace around a non-digit run is still quadratic (`x` plus 3,200 spaces reads in the bound, not linear). `readDateTime` has no `gap` requirement (typed "1/2/20261:30" reads as a datetime).
+- A non-digit, a run of white space and another non-digit is still quadratic (`x`, 12,800 spaces, `y`: 24 to 62 ms; corrected by the review at 86097e97). `readDateTime` needs no joining text (en-GB "1/2/20261:30" reads; ja "2026/12/ 21:30" reads as 2026-12-02T01:30): fixed in L-269.

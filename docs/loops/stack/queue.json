@@ -1,5 +1,5 @@
 {
-  "next": 269,
+  "next": 270,
   "green": 115,
   "layers": [
     {
@@ -7776,8 +7776,25 @@
       "before": [],
       "finished": "2026-12-09T16:22:43Z",
       "checked": "static, date-picker,upload,locale",
-      "commit": "7495a83c",
+      "commit": "d3ba853e",
       "green": "green-115"
+    },
+    {
+      "id": "L-269",
+      "slug": "review-fixes-l-267-a-date-and-time-need-",
+      "title": "Review fixes, L-267: a date and time need a joining text, so a year-first partial date no longer takes the time's first digit; the gap, ISO and span-shift lines and upload's reconnect held; a chosen day writes T00:00 after an ISO date alone; a test title",
+      "files": [
+        "kit/components/date-picker",
+        "kit/components/upload/upload.js",
+        "kit/test/date-picker.test.js",
+        "kit/test/upload.test.js"
+      ],
+      "after": [],
+      "state": "active",
+      "asked": "2026-12-09T17:11:59Z",
+      "base": "86097e97",
+      "started": "2026-12-09T17:11:59Z",
+      "before": []
     }
   ],
   "greenCounts": {
