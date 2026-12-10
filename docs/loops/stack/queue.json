@@ -1,5 +1,5 @@
 {
-  "next": 282,
+  "next": 283,
   "green": 120,
   "layers": [
     {
@@ -7953,8 +7953,15 @@
       "after": [
         "L-276"
       ],
-      "state": "queued",
-      "asked": "2026-12-10T15:01:37Z"
+      "state": "active",
+      "asked": "2026-12-10T15:01:37Z",
+      "base": "ee968ae3",
+      "started": "2026-12-10T15:18:13Z",
+      "before": [
+        "kit/components/date-picker/date-picker.js",
+        "kit/components/date-picker/date-picker.manifest.ts",
+        "kit/test/date-picker.test.js"
+      ]
     },
     {
       "id": "L-278",
@@ -8052,6 +8059,27 @@
       ],
       "state": "queued",
       "asked": "2026-12-10T15:09:50Z"
+    },
+    {
+      "id": "L-282",
+      "slug": "the-npm-names-affine-ui-kit-and-affine-u",
+      "title": "The npm names @affine-ui/kit and @affine-ui/catalog (D136): every affine-ui/ and affine-ui-catalog/ specifier, the catalog's load paths, the peer dependency, the JSX runtime's import source, the bin, the package READMEs, the root README's CDN route and the checks",
+      "files": [
+        "packages",
+        "scripts",
+        "kit",
+        "README.md",
+        "examples",
+        "llms.txt",
+        "package.json",
+        "docs/decisions.md"
+      ],
+      "after": [
+        "L-275",
+        "L-277"
+      ],
+      "state": "queued",
+      "asked": "2026-12-10T15:23:54Z"
     }
   ],
   "greenCounts": {
