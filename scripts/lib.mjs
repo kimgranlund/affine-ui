@@ -1813,6 +1813,8 @@ export function exportPathProblems(pkg, aliases = {}) {
   return out;
 }
 /** A built package.json held to the repo's: its npm name (`@affine-ui/<folder>`), the repo's version, a licence, module type, public access; the kit's exact dependency on the tokens; the catalog's optional peer on the kit at the same version. */
+/** The repository every package names, as npm's provenance check compares it with the publishing workflow's (D139). */
+export const REPO_GIT_URL = 'git+https://github.com/kimgranlund/affine-ui.git';
 export function packageManifestProblems(pkg, folder, version) {
   const out = [], name = packageName(folder);
   if (pkg.name !== name) out.push(`name is ${pkg.name}, not ${name}`);
@@ -1821,6 +1823,7 @@ export function packageManifestProblems(pkg, folder, version) {
   if (!pkg.license) out.push('no license');
   if (pkg.author !== 'Kim Granlund') out.push(`author is ${JSON.stringify(pkg.author)}, not "Kim Granlund" (D135)`);
   if (!pkg.description) out.push('no description');
+  if (pkg.repository?.url !== REPO_GIT_URL || pkg.repository?.directory !== `packages/${folder}`) out.push(`repository is ${JSON.stringify(pkg.repository)}, not { url: ${REPO_GIT_URL}, directory: packages/${folder} }: npm refuses a provenance publish whose repository is not the workflow's (E422)`);
   if (pkg.private) out.push('is private: it could not be released');
   if (pkg.publishConfig?.access !== 'public') out.push('publishConfig.access is not "public": npm treats a scoped package as restricted otherwise');
   if (folder === 'kit' && pkg.dependencies?.[packageName('tokens')] !== version) out.push(`dependencies.${packageName('tokens')} is ${pkg.dependencies?.[packageName('tokens')]}, not exactly ${version}`);

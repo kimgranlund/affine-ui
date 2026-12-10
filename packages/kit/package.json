@@ -4,6 +4,15 @@
   "description": "Affine UI's runtime: light-DOM web components, patterns, blocks and shells, one CSS file each, with element types for TypeScript and JSX.",
   "author": "Kim Granlund",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kimgranlund/affine-ui.git",
+    "directory": "packages/kit"
+  },
+  "homepage": "https://github.com/kimgranlund/affine-ui#readme",
+  "bugs": {
+    "url": "https://github.com/kimgranlund/affine-ui/issues"
+  },
   "type": "module",
   "exports": {
     "./core/*": "./core/*",

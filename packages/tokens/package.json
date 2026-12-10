@@ -4,6 +4,15 @@
   "description": "The Affine UI token stylesheets: every length a line of the font size, the colour scales, motion, themes and the page base. CSS only.",
   "author": "Kim Granlund",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kimgranlund/affine-ui.git",
+    "directory": "packages/tokens"
+  },
+  "homepage": "https://github.com/kimgranlund/affine-ui#readme",
+  "bugs": {
+    "url": "https://github.com/kimgranlund/affine-ui/issues"
+  },
   "type": "module",
   "exports": {
     "./reset.css": "./reset.css",

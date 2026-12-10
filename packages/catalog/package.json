@@ -4,6 +4,15 @@
   "description": "What agents and generators read about Affine UI: a prompt-sized index, one JSON entry and one JSON Schema per element, the catalog, an A2UI table and a markup validator.",
   "author": "Kim Granlund",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kimgranlund/affine-ui.git",
+    "directory": "packages/catalog"
+  },
+  "homepage": "https://github.com/kimgranlund/affine-ui#readme",
+  "bugs": {
+    "url": "https://github.com/kimgranlund/affine-ui/issues"
+  },
   "type": "module",
   "bin": {
     "affine-ui-validate": "./bin/validate.mjs"

@@ -1,5 +1,5 @@
 {
-  "next": 303,
+  "next": 304,
   "green": 123,
   "layers": [
     {
@@ -8556,6 +8556,25 @@
       "checked": "static",
       "commit": "4d575ab5",
       "green": "green-123"
+    },
+    {
+      "id": "L-303",
+      "slug": "provenance-each-package-s-package-json-n",
+      "title": "Provenance: each package's package.json names the GitHub repository (repository.url, its directory, homepage, bugs), which npm's provenance check requires (the second publish run failed with E422), held by the manifest rule with a fixture",
+      "files": [
+        "packages",
+        "scripts/lib.mjs",
+        "scripts/check.mjs"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-10T18:17:20Z",
+      "base": "3de4c76c",
+      "started": "2026-12-10T18:17:20Z",
+      "before": [],
+      "finished": "2026-12-10T18:20:14Z",
+      "checked": "static",
+      "commit": "436855f5"
     }
   ],
   "greenCounts": {
