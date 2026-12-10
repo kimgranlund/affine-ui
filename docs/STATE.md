@@ -2,7 +2,7 @@
 
 Status: maintained.
 
-Last updated 2026-12-09. Update this file at the end of a session: move finished items out, add what you found. Why a thing is as it is lives in `docs/decisions.md` (D1 to D137); how a lane built it, its picks and its proof, in its `docs/loops/<slug>/result.md`.
+Last updated 2026-12-09. Update this file at the end of a session: move finished items out, add what you found. Why a thing is as it is lives in `docs/decisions.md` (D1 to D138); how a lane built it, its picks and its proof, in its `docs/loops/<slug>/result.md`.
 
 ## Works, and is checked
 
@@ -348,6 +348,7 @@ Each layer's `result.md` holds its picks (not confirmed unless a decision says s
 - **The author email:** every commit carries the user's personal email, now public; setting git's email to the GitHub noreply address hides it in later commits (a suggestion).
 - **From the headless restructure's session (2026-12-10), queued as L-288 with path-scoped rules for L-279's learnings (a nested `kit/core/CLAUDE.md` does not load when a component is edited), and widening L-280 (a digest in place of STATE in context) and L-281 (add-a-component):** the word "tree-shakeable", the original goal's, is in no decision, guide or README; the root `CLAUDE.md` does not state "no barrels, an import registers nothing" as a rule that always applies; D23's rejected options (system colours, a 14px reference) are only in `docs/loops/headless-kit/questions.md`, which no entry file names. Each is a clause or a line.
 - **Settings deny rules, queued as L-289** (the user's "queue all three, deny for item 2", relayed by the headless restructure session; to confirm in this session before it is built): reading `.env` and `.env.*`; `git push`, `npm publish` without `--dry-run`, `gh repo edit`, `gh repo delete`, which the user then runs. The index of what loads when is in L-288.
+- **The context-engineer (D138), queued as L-290;** its first full sweep waits for the user's word.
 - **Housekeeping:** `stack.mjs` should remove its own snapshot worktrees (builders may not run git, so they leave them in the system temp folder: L-275's and L-277's); L-277's builder left a snapshot worktree in the system temp folder (`affine-snap-L-277-*`); `npm ci` warns that esbuild's postinstall is not covered by `allowScripts`.
 - **Outside this repo:** kimgranlund/nonoun-work#111 (the explore-variants Compare fix) is open; its skills copy is committed as b77704c in `~/.claude/skills/explore-variants`, not pushed.
 

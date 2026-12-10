@@ -1,5 +1,5 @@
 {
-  "next": 290,
+  "next": 291,
   "green": 120,
   "layers": [
     {
@@ -8195,12 +8195,44 @@
       "files": [
         ".claude/settings.json",
         ".claude/skills/build-loop",
-        ".claude/agents",
-        "scripts/check.mjs"
+        ".claude/agents"
       ],
       "after": [],
+      "state": "active",
+      "asked": "2026-12-10T15:58:20Z ; Yes, build L-289",
+      "base": "cacfa71f",
+      "started": "2026-12-10T15:59:47Z",
+      "before": [
+        "package-lock.json",
+        "package.json",
+        "packages/affine-ui-catalog/README.md",
+        "packages/affine-ui-catalog/package.json",
+        "packages/affine-ui/README.md",
+        "packages/affine-ui/package.json",
+        "scripts/lib.mjs",
+        "packages/catalog/README.md",
+        "packages/catalog/package.json",
+        "packages/kit/README.md",
+        "packages/kit/package.json",
+        "packages/tokens/package.json"
+      ]
+    },
+    {
+      "id": "L-290",
+      "slug": "the-context-engineer-agent-claude-agents",
+      "title": "The context-engineer agent: .claude/agents/context-engineer.md, read-only (held by check with a fixture), opus medium; audits entry, index and registry files, routing and instructions on evidence only; four action kinds (a check line, a move, a deletion, a rewrite); at most ten findings a run; scoped triggers; the full sweep at the user's word, at most per version; the skill's table row and a briefs.md template",
+      "files": [
+        ".claude/agents",
+        ".claude/skills/build-loop",
+        ".claude/CLAUDE.md",
+        "scripts/check.mjs"
+      ],
+      "after": [
+        "L-280",
+        "L-288"
+      ],
       "state": "queued",
-      "asked": "2026-12-10T15:58:20Z"
+      "asked": "2026-12-10T16:02:42Z"
     }
   ],
   "greenCounts": {
