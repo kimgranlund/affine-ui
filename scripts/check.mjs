@@ -2943,9 +2943,11 @@ section('examples');
 
   // 7. the commands the README shows, run as written from where it leaves the reader (L-297): in a project holding the packed tarballs (offline), and from a clone
   {
-    const sh = (cmd, cwd) => spawnSync('sh', ['-c', cmd], { cwd, encoding: 'utf8', timeout: 120000, env: { ...process.env, npm_config_offline: 'true', npm_config_update_notifier: 'false', PATH: `${at('node_modules/.bin')}:${process.env.PATH}` } });
+    let npmCache; // set under tmp below, empty: a command may not pass by what this machine's npm cache holds (CI has none)
+    const sh = (cmd, cwd) => spawnSync('sh', ['-c', cmd], { cwd, encoding: 'utf8', timeout: 120000, env: { ...process.env, npm_config_cache: npmCache, npm_config_offline: 'true', npm_config_update_notifier: 'false', PATH: `${at('node_modules/.bin')}:${process.env.PATH}` } });
     const readOf = (f) => files[f] ?? '';
     const tmp = await mkdtemp(join(tmpdir(), 'affine-readme-'));
+    npmCache = join(tmp, 'npm-cache');
     try {
       // the project: the three packed tarballs installed offline, with the example files an adopter has copied in
       const proj = join(tmp, 'project'), tgz = join(tmp, 'tgz'); await mkdir(proj, { recursive: true }); await mkdir(tgz);
@@ -2953,6 +2955,8 @@ section('examples');
       const tarballs = [];
       for (const name of PACKAGES) { const p = spawnSync('npm', ['pack', builtPk[name].dir, '--pack-destination', tgz, '--ignore-scripts', '--json'], { encoding: 'utf8' }); try { tarballs.push(join(tgz, JSON.parse(p.stdout)[0].filename)); } catch { /* reported below */ } }
       const inst = tarballs.length === PACKAGES.length ? spawnSync('npm', ['install', '--offline', '--ignore-scripts', '--no-audit', '--no-fund', '--no-package-lock', ...tarballs], { cwd: proj, encoding: 'utf8', timeout: 180000 }) : { status: 1, stderr: 'npm pack failed' };
+      // a reader's project has esbuild once `npx esbuild` has fetched it: link the repo's (its platform binary resolves from the real path)
+      if (inst.status === 0) { mkdirSync(join(proj, 'node_modules', '.bin'), { recursive: true }); symlinkSync(at('node_modules/esbuild'), join(proj, 'node_modules', 'esbuild')); symlinkSync(join('..', 'esbuild', 'bin', 'esbuild'), join(proj, 'node_modules', '.bin', 'esbuild')); }
       const put = async (dir, from, to = from.split('/').pop()) => { await mkdir(dirname(join(dir, to)), { recursive: true }); await writeFile(join(dir, to), readOf(from)); };
       for (const f of ['examples/bundler/main.js', 'examples/jsx/app.tsx', 'examples/jsx/styles.css', 'examples/jsx/tsconfig.json', 'examples/agent/page.html']) await put(proj, f);
       for (const f of ['examples/agent/page.html', 'examples/agent/broken.html']) await put(proj, f, f);

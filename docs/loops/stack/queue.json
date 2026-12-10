@@ -1,5 +1,5 @@
 {
-  "next": 302,
+  "next": 303,
   "green": 122,
   "layers": [
     {
@@ -8537,6 +8537,24 @@
       "checked": "static",
       "commit": "109085fe",
       "green": "green-122"
+    },
+    {
+      "id": "L-302",
+      "slug": "the-readme-command-lines-run-in-ci-the-p",
+      "title": "The README command lines run in CI: the project holds esbuild as a reader's would (linked from the repo's), and npx runs with an empty npm cache, so a line cannot pass by this machine's cache; both workflows on actions/checkout@v5 and actions/setup-node@v5 (Node 20 deprecated)",
+      "files": [
+        "scripts/check.mjs",
+        ".github/workflows"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-10T18:03:24Z",
+      "base": "da19ff32",
+      "started": "2026-12-10T18:03:24Z",
+      "before": [],
+      "finished": "2026-12-10T18:07:11Z",
+      "checked": "static",
+      "commit": "4d575ab5"
     }
   ],
   "greenCounts": {
