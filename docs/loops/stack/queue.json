@@ -1,5 +1,5 @@
 {
-  "next": 275,
+  "next": 276,
   "green": 120,
   "layers": [
     {
@@ -7894,6 +7894,18 @@
       "checked": "static, date-picker,calendar,locale, WebKit owed",
       "commit": "915adedc",
       "green": "green-120"
+    },
+    {
+      "id": "L-275",
+      "slug": "review-fixes-l-274-a-reset-and-a-mode-ch",
+      "title": "Review fixes, L-274: a reset and a mode change no longer clear the picker's memory where nothing rewrites the part; Undo of its own text keeps the date (D133); the memory outlives a language change while its text shows (D134); the review's unheld halves held; the sentences",
+      "files": [
+        "kit/components/date-picker",
+        "kit/test/date-picker.test.js"
+      ],
+      "after": [],
+      "state": "queued",
+      "asked": "2026-12-10T14:41:43Z"
     }
   ],
   "greenCounts": {
