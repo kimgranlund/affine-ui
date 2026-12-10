@@ -8872,8 +8872,14 @@
         "L-309",
         "L-310"
       ],
-      "state": "queued",
-      "asked": "2026-12-10T21:26:44Z"
+      "state": "done",
+      "asked": "2026-12-10T21:26:44Z",
+      "base": "cfdc0aef",
+      "started": "2026-12-10T21:34:58Z",
+      "before": [],
+      "finished": "2026-12-10T21:37:41Z",
+      "checked": "static, pages",
+      "commit": "073088f8"
     }
   ],
   "greenCounts": {
