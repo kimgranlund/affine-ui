@@ -1,5 +1,5 @@
 {
-  "next": 289,
+  "next": 290,
   "green": 120,
   "layers": [
     {
@@ -8090,8 +8090,11 @@
         "L-275",
         "L-277"
       ],
-      "state": "queued",
-      "asked": "2026-12-10T15:23:54Z ; Build the three-package cut, version 0.40.0 ; yes, put them in L-282 and queue the rest"
+      "state": "active",
+      "asked": "2026-12-10T15:23:54Z ; Build the three-package cut, version 0.40.0 ; yes, put them in L-282 and queue the rest",
+      "base": "53f98dad",
+      "started": "2026-12-10T15:48:45Z",
+      "before": []
     },
     {
       "id": "L-283",
@@ -8170,7 +8173,7 @@
     {
       "id": "L-288",
       "slug": "path-scoped-rules-l-279-s-learnings-move",
-      "title": "Path-scoped rules: L-279's learnings move from kit/core/CLAUDE.md to .claude/rules/<topic>.md with paths: matching the components they are about (one home); the check's budget and path lines read .claude/rules/; the headless intent as one root rule; 'tree-shakeable' in D23",
+      "title": "Path-scoped rules: L-279's learnings move from kit/core/CLAUDE.md to .claude/rules/<topic>.md with paths: matching the components they are about (one home); the check's budget and path lines read .claude/rules/; the headless intent as one root rule; 'tree-shakeable' in D23; and .claude/CLAUDE.md as the index of what loads when",
       "files": [
         ".claude/rules",
         "kit/core/CLAUDE.md",
@@ -8184,6 +8187,20 @@
       ],
       "state": "queued",
       "asked": "2026-12-10T15:46:09Z"
+    },
+    {
+      "id": "L-289",
+      "slug": "settings-json-deny-rules-reading-env-and",
+      "title": "settings.json deny rules: reading .env and .env.*; actions that leave the machine (git push, npm publish without --dry-run, gh repo edit, gh repo delete), which the user then runs; the briefs' .env line shortened to name the rule",
+      "files": [
+        ".claude/settings.json",
+        ".claude/skills/build-loop",
+        ".claude/agents",
+        "scripts/check.mjs"
+      ],
+      "after": [],
+      "state": "queued",
+      "asked": "2026-12-10T15:58:20Z"
     }
   ],
   "greenCounts": {
