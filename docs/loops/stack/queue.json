@@ -8825,7 +8825,7 @@
       ],
       "finished": "2026-12-10T21:34:52Z",
       "checked": "static, date-picker,locale",
-      "commit": "fdf87db5"
+      "commit": "c09366cc"
     },
     {
       "id": "L-310",
@@ -8842,7 +8842,7 @@
       "after": [
         "L-308"
       ],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-10T21:02:37Z",
       "base": "596eaa34",
       "started": "2026-12-10T21:05:53Z",
@@ -8852,7 +8852,10 @@
         "kit/components/date-picker/date-picker.manifest.ts",
         "kit/components/locale/locale.manifest.ts",
         "kit/test/date-picker.test.js"
-      ]
+      ],
+      "finished": "2026-12-10T21:34:52Z",
+      "checked": "static, date-picker,locale",
+      "commit": "4854d634"
     },
     {
       "id": "L-311",

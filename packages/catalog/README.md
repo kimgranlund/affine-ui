@@ -1,6 +1,6 @@
 # @affine-ui/catalog
 
-What a model or a generator reads about `@affine-ui/kit` (same version): a prompt-sized index, one JSON entry and one JSON Schema per element, the whole catalog, an A2UI table, element types for JSX and the markup validator. It ships JSON and Markdown, one script and one type file, and no other `.ts`: Node refuses a `.ts` under `node_modules` and a browser cannot import one.
+What a model or a generator reads about `@affine-ui/kit` (same version): a prompt-sized index, one JSON entry and one JSON Schema per component, block and shell, the whole catalog, an A2UI table, element types for JSX and the markup validator. It ships JSON and Markdown, one script and one type file, and no other `.ts`: Node refuses a `.ts` under `node_modules` and a browser cannot import one.
 
 ## Install
 
@@ -12,7 +12,7 @@ The peer dependency on `@affine-ui/kit` at the same version is optional: the val
 
 ## Quick start
 
-Write the markup, then ask the validator:
+Save the markup as `page.html`, then ask the validator:
 
 ```html
 <ui-button variant="primary">Save</ui-button>

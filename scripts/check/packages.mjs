@@ -218,7 +218,7 @@ section('packages');
     const sameTags = (text) => { const have = tagsOf(text), want = items.map((it) => it.key); return have.length === want.length && want.every((t, i) => have[i] === t) && new Set(have).size === have.length; };
     // The good files: every kind of key once. `signal` is a literal, since signals.js has no types of its own.
     const sig = 'const open = { value: false, peek: () => false };\n';
-    const goodAuto = `${sig}export const a = <ui-select name="x" value="a" disabled={open} on:change={(e) => e.type} onInput={(e) => e.target} prop:value={open.value ? 'a' : 'b'} aria-label="x" data-foo="1" tabindex={0}><ui-option value="a">A</ui-option></ui-select>;\nexport const b = <ui-button variant="primary" size="sm" ref={(el) => { el.focus(); }}>Go</ui-button>;\nexport const c = <div class="x" anything="1"><block-composer on:submit={() => 1} onSubmit={[() => 1, { once: true }]} /></div>;\nexport const d = <><svg viewBox="0 0 1 1"><path d="M0" /></svg></>;\nexport const e = <ui-input form="f" aria-label="x" />;\nconst files: File[] = [];\nexport const g = <ui-upload name="f" prop:value={files} />;\n`;
+    const goodAuto = `${sig}export const a = <ui-select name="x" value="a" disabled={open} on:change={(e) => e.type} onInput={(e) => e.target} prop:value={open.value ? 'a' : 'b'} aria-label="x" data-foo="1" tabindex={0}><ui-option value="a">A</ui-option></ui-select>;\nexport const b = <ui-button variant="primary" size="sm" ref={(el) => { el.focus(); }}>Go</ui-button>;\nexport const c = <div class="x" anything="1"><block-composer on:submit={() => 1} onSubmit={[() => 1, { once: true }]} /></div>;\nexport const d = <><svg viewBox="0 0 1 1"><path d="M0" /></svg></>;\nexport const e = <ui-input form="f" aria-label="x" />;\nconst files: File[] = [];\ndeclare const list: FileList; declare const input: HTMLInputElement;\nexport const g = <ui-upload name="f" prop:value={files} />;\nexport const g2 = <><ui-upload prop:value={list} /><ui-upload prop:value={input.files} /><ui-upload prop:value={null} /><ui-upload prop:value="" /><ui-upload prop:value={Object.freeze([] as File[])} /></>;\n`;
     const goodClassic = `import { h, Fragment, For, mount } from '@affine-ui/kit/core/jsx.js';\nconst items = [{ id: 1 }];\nexport const a = <><ui-select value="a" /><For each={items} key={(i) => i.id}>{(i, n) => <li>{i.id}{n.value}</li>}</For></>;\nexport const b = h('ui-select', { value: 'a' }, 'x');\nmount(a, document.body);\n`;
     const head = "import { h, Fragment } from '@affine-ui/kit/core/jsx.js';\n";
     // [file, source, TS code, a token the message holds, mode]
@@ -264,7 +264,8 @@ section('packages');
       ['an index signature on the intrinsic tags', editTypes((t) => t.replace('interface Kit {', 'interface Kit {\n    [tag: `ui-${string}`]: Global;'))],
       ['the event keys opened (on:${string})', editTypes((t) => t.replace('type Open = {', 'type Open0 = {').replace('interface Global {', 'interface Global {\n    [name: `on:${string}`]: any;'))],
       ['the h() declaration dropped', editTypes((t) => t.replace("export function h<K extends keyof JSX.IntrinsicElements>", "export function h0<K extends keyof JSX.IntrinsicElements>"))],
-      ['a files prop widened to string (ui-upload prop:value)', editTypes((t) => t.replace(/("prop:value"\?: Prop<)readonly File\[\]>/, '$1string>'))],
+      ['a files prop written as a list only (ui-upload prop:value)', editTypes((t) => t.replace(/("prop:value"\?: Prop<)readonly File\[\] \| FileList \| null \| ''>/, '$1readonly File[]>'))],
+      ['a files prop widened to string (ui-upload prop:value)', editTypes((t) => t.replace(/("prop:value"\?: Prop<)readonly File\[\] \| FileList \| null \| ''>/, '$1string>'))],
       ['the form attribute dropped from the form controls', editTypes((t) => t.replaceAll(' & { form?: Live<string> }', ''))],
       ['the ./jsx.d.ts export removed', async (nm) => { const f = join(nm, '@affine-ui/catalog/package.json'); const pk = JSON.parse(await readFile(f, 'utf8')); delete pk.exports['./jsx.d.ts']; await writeFile(f, JSON.stringify(pk)); }],
     ];
@@ -289,12 +290,13 @@ section('packages');
     const intrinsic = (text) => [...(/interface IntrinsicElements \{([\s\S]*?)\n    \}\n  \}\n\}/.exec(text)?.[1] ?? '').matchAll(/^ {6}"([a-z-]+)": El</gm)].map((m) => m[1]);
     const sameList = (have, want) => have.length === want.length && want.every((w, i) => have[i] === w);
     const wantTags = items.map((it) => it.key);
-    const goodDom = "const nu = document.createElement('ui-number'); nu.min = 1;\ndocument.createElement('ui-input').placeholder = 'x';\nconst u = document.createElement('ui-upload');\nconst files: File[] = [];\nu.value = files; const n: number = u.value.length; void n;\nconst b = document.createElement('ui-button');\nb.variant = 'primary'; b.disabled = true;\nconst s = document.querySelector('ui-select');\nif (s) { s.value = 'a'; const d: boolean = s.disabled; void d; }\nconst c = document.createElement('block-composer'); void c;\nconst p = document.createElement('div'); p.title = 'x';\nexport {};\n";
+    const goodDom = "const nu = document.createElement('ui-number'); nu.min = 1;\ndocument.createElement('ui-input').placeholder = 'x';\nconst u = document.createElement('ui-upload');\nconst files: File[] = [];\ndeclare const input: HTMLInputElement; declare const list: FileList;\nu.value = files; u.value = Object.freeze([...files]); u.value = list; u.value = input.files; u.value = null; u.value = '';\nconst n: number = u.value.length; const names: string[] = u.value.map((f) => f.name); void n; void names;\nconst b = document.createElement('ui-button');\nb.variant = 'primary'; b.disabled = true;\nconst s = document.querySelector('ui-select');\nif (s) { s.value = 'a'; const d: boolean = s.disabled; void d; }\nconst c = document.createElement('block-composer'); void c;\nconst p = document.createElement('div'); p.title = 'x';\nexport {};\n";
     const goodReact = "import type { ReactElement } from 'react';\nexport const a: ReactElement = <div className=\"x\" aria-label=\"y\"><ui-number min={1} /><ui-number min=\"1\" /><ui-input placeholder=\"x\" /><ui-button variant=\"primary\" disabled>Go</ui-button><ui-select value=\"a\" name=\"n\" class=\"z\" /><block-composer /></div>;\n";
     const bad = [
       ['dom-tag', "export const x: HTMLElementTagNameMap['ui-selct'] = null as never;", 'TS2339', 'ui-selct', 'dom'],
       ['dom-enum', "document.createElement('ui-button').variant = 'loud';\nexport {};", 'TS2322', 'loud', 'dom'],
       ['dom-boolean', "document.createElement('ui-select').disabled = 'yes';\nexport {};", 'TS2322', 'boolean', 'dom'],
+      ['dom-files-push', "document.createElement('ui-upload').value.push(new File([], 'a'));\nexport {};", 'TS2339', 'push', 'dom'],
       ['dom-files-string', "document.createElement('ui-upload').value = 'x';\nexport {};", 'TS2322', 'readonly File[]', 'dom'],
       ['dom-number-string', "document.createElement('ui-number').min = 'x';\nexport {};", 'TS2322', 'number', 'dom'],
       ['dom-unknown-prop', "document.createElement('ui-button').nope;\nexport {};", 'TS2339', 'nope', 'dom'],
@@ -335,7 +337,10 @@ section('packages');
       ['a tag dropped from HTMLElementTagNameMap (ui-select)', edit('elements.d.ts', (x) => x.replace(/^ {4}"ui-select": [^\n]*\n/m, ''))],
       ['an enum widened to string (ui-button variant)', edit('elements.d.ts', (x) => x.replace(/(interface UiButtonElement[\s\S]*?\n  variant: )[^;]+;/, '$1string;'))],
       ['a boolean widened to string (ui-select disabled)', edit('elements.d.ts', (x) => x.replace(/(interface UiSelectElement[\s\S]*?\n  disabled: )boolean;/, '$1string;'))],
-      ['a files prop widened to string (ui-upload value)', edit('elements.d.ts', (x) => x.replace(/(interface UiUploadElement[\s\S]*?\n  value: )readonly File\[\];/, '$1string;'))],
+      ['a files prop read as string (ui-upload value)', edit('elements.d.ts', (x) => x.replace(/(interface UiUploadElement[\s\S]*?\n  get value\(\): )readonly File\[\];/, '$1string;'))],
+      ['a files prop written as a list only (no FileList, null or empty string)', edit('elements.d.ts', (x) => x.replace(/(interface UiUploadElement[\s\S]*?\n  set value\(v: )readonly File\[\] \| FileList \| null \| ''\)/, '$1readonly File[])'))],
+      ['a files prop written as a string too', edit('elements.d.ts', (x) => x.replace(/(interface UiUploadElement[\s\S]*?\n  set value\(v: readonly File\[\] \| FileList \| null \| '')\)/, '$1 | string)'))],
+      ['a files prop made a plain property again (ui-upload value)', edit('elements.d.ts', (x) => x.replace(/(interface UiUploadElement[\s\S]*?\n  )get value\(\): readonly File\[\];\n  set value\([^)]*\);/, '$1value: readonly File[];'))],
       ['a number widened to string (ui-number min)', edit('elements.d.ts', (x) => x.replace(/(interface UiNumberElement[\s\S]*?\n  min: )number;/, '$1string;'))],
       ['a number widened to string in React (ui-number min)', edit('react.d.ts', (x) => x.replace(/(El<UiNumberElement, \{[\s\S]*?\n {8}min\?: )number \| `\$\{number\}`;/, '$1string;'))],
       ['a placeholder dropped from the element (ui-input)', edit('elements.d.ts', (x) => x.replace(/(interface UiInputElement[\s\S]*?)\n  placeholder: string;/, '$1'))],
@@ -356,31 +361,52 @@ section('packages');
     const clashOk = clash.includes('export interface UiXElement extends Omit<HTMLElement, "title" | "hidden"> {') && !/Omit<HTMLElement[^>]*"plain"/.test(clash);
     check(ready && clashOk && !real.length && !unmutated.length && sameList(mapTags(elementsText), wantTags) && !sameList(mapTags(dropped), wantTags) && sameList(intrinsic(reactText), wantTags) && !JSON.stringify(built['kit'].pkg).includes('typescript'), `@affine-ui/kit: elements.d.ts maps each of the ${wantTags.length} tags of the components, blocks and shells (no private tag, no pattern) in HTMLElementTagNameMap, react.d.ts gives React 19 the same ${wantTags.length}, and TypeScript with @types/react reads both from an installed copy of the three packages by their export names: a good file per kind has no error and each of ${bad.length} bad files has exactly its one error (an unknown tag, an enum value, a boolean, an unknown property, another tag's property, an unknown attribute); a prop named for an HTMLElement member is written through Omit<HTMLElement, …> (a synthetic entry); each of ${mutations.length} mutations (a tag, an enum, a boolean, a number or a files prop widened, a prop dropped, an open index signature, the export gone) turns it red`, !ready ? 'node_modules/.bin/tsc, @types/react or the built elements.d.ts and react.d.ts is missing: npm ci and npm run build' : `${real.slice(0, 4).join('; ')}${clashOk ? '' : '; an interface of a prop named for an HTMLElement member does not extend Omit<HTMLElement, …>'}${unmutated.length ? `; not red under: ${unmutated.join(', ')}` : ''}${sameList(mapTags(elementsText), wantTags) ? '' : `; the map holds ${mapTags(elementsText).length} tags, the index ${wantTags.length}`}${sameList(intrinsic(reactText), wantTags) ? '' : `; react.d.ts holds ${intrinsic(reactText).length}`}`);
   }
-  // The two type files in one program (L-304, the review of L-282): a page that types its JSX by the catalog's jsx.d.ts and its elements by the kit's elements.d.ts reads both at once. elements.d.ts adds the kit's tags to HTMLElementTagNameMap, which jsx.d.ts maps its native tags over,
-  // so an interface that extends that map and the kit's own types needs the kit's tags left out of the map (`Omit<Native, keyof Kit>`); with skipLibCheck off, tsc reports it as TS2320 in jsx.d.ts. One good file, one bad file with exactly its one error, and the old line put back is red.
+  // The type files in one program (L-304, the review of L-282; L-310): a page that types its JSX by the catalog's jsx.d.ts, its elements by the kit's elements.d.ts and React's by react.d.ts reads them together. elements.d.ts adds the kit's tags to HTMLElementTagNameMap, which jsx.d.ts maps its native tags over,
+  // so an interface that extends that map and the kit's own types needs the kit's tags left out of the map (`Omit<Native, keyof Kit>`); with skipLibCheck off, tsc reports it as TS2320 in jsx.d.ts. Three cells (jsx.d.ts with elements.d.ts, react.d.ts with elements.d.ts, all three), each with a good file with no error and a bad file with exactly its one error;
+  // the old line put back is red in the two cells that hold jsx.d.ts (react.d.ts holds no such line: its own mutation, a tag dropped from the React elements, is red in the cell that reads it).
   {
-    const tscPath = at('node_modules/.bin/tsc');
-    const run = async (patch) => {
+    const tscPath = at('node_modules/.bin/tsc'), reactTypes0 = at('node_modules/@types/react'), csstype = at('node_modules/csstype');
+    const kitJsx = { jsx: 'react-jsx', jsxImportSource: '@affine-ui/kit' }, reactJsx = { jsx: 'react-jsx', jsxImportSource: 'react' };
+    const goodKit = "const b = document.createElement('ui-button');\nb.variant = 'primary';\nconst u = document.createElement('ui-upload');\nconst files: File[] = [];\nu.value = files;\nexport const x = <ui-button variant=\"primary\" ref={(el) => { el.focus(); }}>Go</ui-button>;\nexport const y = <div title=\"t\"><ui-select value=\"a\" /></div>;\n";
+    const goodReact = "const b = document.createElement('ui-button');\nb.variant = 'primary';\nexport const x = <ui-button variant=\"primary\">Go</ui-button>;\nexport const y = <div title=\"t\"><ui-select value=\"a\" /></div>;\n";
+    const J = '@affine-ui/catalog/jsx.d.ts', E = '@affine-ui/kit/elements.d.ts', R = '@affine-ui/kit/react.d.ts';
+    const cells = [
+      { name: 'jsx.d.ts with elements.d.ts', types: [J, E], opts: kitJsx, good: goodKit },
+      { name: 'react.d.ts with elements.d.ts', types: [E, R], opts: reactJsx, good: goodReact },
+      { name: 'jsx.d.ts, elements.d.ts and react.d.ts', types: [J, E, R], opts: kitJsx, good: goodKit },
+    ];
+    const run = async (cell, patch) => {
       const tmp = await mkdtemp(join(tmpdir(), 'affine-both-'));
       try {
         for (const name of PACKAGES) await cp(built[name].dir, join(tmp, 'node_modules', packageName(name)), { recursive: true });
-        if (patch) await patch(join(tmp, 'node_modules/@affine-ui/catalog/jsx.d.ts'));
-        const files = { 'both-good.tsx': "const b = document.createElement('ui-button');\nb.variant = 'primary';\nconst u = document.createElement('ui-upload');\nconst files: File[] = [];\nu.value = files;\nexport const x = <ui-button variant=\"primary\" ref={(el) => { el.focus(); }}>Go</ui-button>;\nexport const y = <div title=\"t\"><ui-select value=\"a\" /></div>;\n", 'both-bad.tsx': 'export const z = <ui-selct />;\n' };
+        await cp(reactTypes0, join(tmp, 'node_modules/@types/react'), { recursive: true }); await cp(csstype, join(tmp, 'node_modules/csstype'), { recursive: true });
+        if (patch) await patch(join(tmp, 'node_modules/@affine-ui'));
+        const files = { 'both-good.tsx': cell.good, 'both-bad.tsx': 'export const z = <ui-selct />;\n' };
         for (const [f, text] of Object.entries(files)) await writeFile(join(tmp, f), text);
-        await writeFile(join(tmp, 'tsconfig.json'), JSON.stringify({ compilerOptions: { strict: true, noEmit: true, moduleResolution: 'bundler', module: 'esnext', target: 'es2022', lib: ['es2022', 'dom'], types: ['@affine-ui/catalog/jsx.d.ts', '@affine-ui/kit/elements.d.ts'], skipLibCheck: false, jsx: 'react-jsx', jsxImportSource: '@affine-ui/kit' }, files: Object.keys(files) }));
+        await writeFile(join(tmp, 'tsconfig.json'), JSON.stringify({ compilerOptions: { strict: true, noEmit: true, moduleResolution: 'bundler', module: 'esnext', target: 'es2022', lib: ['es2022', 'dom'], types: cell.types, skipLibCheck: false, ...cell.opts }, files: Object.keys(files) }));
         const r = spawnSync(tscPath, ['-p', 'tsconfig.json', '--pretty', 'false'], { cwd: tmp, encoding: 'utf8', timeout: 120000 });
-        if (r.error) return [`tsc did not run: ${r.error.message}`];
+        if (r.error) return [`${cell.name}: tsc did not run: ${r.error.message}`];
         const errors = (r.stdout + r.stderr).split('\n').filter((l) => /^\S.*\(\d+,\d+\): error TS\d+/.test(l) || /^error TS\d+/.test(l));
-        const problems = errors.filter((l) => !l.startsWith('both-bad.tsx(')).map((l) => l.slice(0, 160));
+        const problems = errors.filter((l) => !l.startsWith('both-bad.tsx(')).map((l) => `${cell.name}: ${l.slice(0, 160)}`);
         const bad = errors.filter((l) => l.startsWith('both-bad.tsx('));
-        if (bad.length !== 1 || !bad[0].includes(' TS2339:') || !bad[0].includes('ui-selct')) problems.push(`both-bad.tsx: wanted one TS2339 naming ui-selct, got ${bad.length ? bad.join(' | ').slice(0, 160) : 'no error'}`);
+        if (bad.length !== 1 || !bad[0].includes(' TS2339:') || !bad[0].includes('ui-selct')) problems.push(`${cell.name}: both-bad.tsx wanted one TS2339 naming ui-selct, got ${bad.length ? bad.join(' | ').slice(0, 160) : 'no error'}`);
         return problems;
       } finally { rmSync(tmp, { recursive: true, force: true }); }
     };
-    const ready = existsSync(tscPath);
-    const real = ready ? await run(null) : [];
-    const oldLine = ready ? await run(async (f) => { const t = await readFile(f, 'utf8'); if (!t.includes('interface IntrinsicElements extends Omit<Native, keyof Kit>, Kit {}')) throw new Error('jsx.d.ts no longer holds the line the fixture puts back'); await writeFile(f, t.replace('interface IntrinsicElements extends Omit<Native, keyof Kit>, Kit {}', 'interface IntrinsicElements extends Native, Kit {}')); }).catch((e) => [`fixture: ${e.message}`]) : [];
-    check(ready && !real.length && oldLine.length > 0 && oldLine.some((l) => /TS2320/.test(l)), '@affine-ui/catalog and @affine-ui/kit: jsx.d.ts and elements.d.ts type-check in one program with skipLibCheck off (a good file has no error, a bad one exactly its one); the old line (`extends Native, Kit`, which 59 tags of the map made TS2320) put back is red', !ready ? 'node_modules/.bin/tsc is missing: npm ci' : `${real.slice(0, 3).join('; ')}${oldLine.some((l) => /TS2320/.test(l)) ? '' : `; the old line gave ${oldLine.length ? oldLine[0] : 'no error'}, not TS2320`}`);
+    const ready = existsSync(tscPath) && existsSync(reactTypes0) && existsSync(csstype);
+    const OLD = 'interface IntrinsicElements extends Omit<Native, keyof Kit>, Kit {}';
+    const oldForm = (nm) => async (dir) => { const f = join(dir, 'catalog/jsx.d.ts'), t = await readFile(f, 'utf8'); if (!t.includes(OLD)) throw new Error('jsx.d.ts no longer holds the line the fixture puts back'); await writeFile(f, t.replace(OLD, 'interface IntrinsicElements extends Native, Kit {}')); };
+    const noSelect = async (dir) => { const f = join(dir, 'kit/react.d.ts'), t = await readFile(f, 'utf8'), out = t.replace(/^ {6}"ui-select": El<UiSelectElement, \{[\s\S]*?\n {6}\}>;\n/m, ''); if (out === t) throw new Error('react.d.ts no longer holds the ui-select entry the fixture drops'); await writeFile(f, out); };
+    const reals = [], oldRed = [], dropRed = [];
+    if (ready) for (const cell of cells) {
+      reals.push(...await run(cell, null));
+      oldRed.push([cell.name, (await run(cell, oldForm()).catch((e) => [`fixture: ${e.message}`])).some((l) => /TS2320/.test(l))]);
+      dropRed.push([cell.name, (await run(cell, noSelect).catch((e) => [`fixture: ${e.message}`])).length > 0]);
+    }
+    const holdsJsx = (name) => cells.find((c) => c.name === name).types.includes(J), holdsReact = (name) => cells.find((c) => c.name === name).types.includes(R) && cells.find((c) => c.name === name).opts === reactJsx;
+    const oldWrong = oldRed.filter(([n, red]) => red !== holdsJsx(n)).map(([n, red]) => `${n} ${red ? 'is red under the old line' : 'stays green under the old line'}`);
+    const dropWrong = dropRed.filter(([n, red]) => red !== holdsReact(n)).map(([n, red]) => `${n} ${red ? 'is red with ui-select dropped from react.d.ts' : 'stays green with ui-select dropped from react.d.ts'}`);
+    check(ready && !reals.length && !oldWrong.length && !dropWrong.length, `@affine-ui/catalog and @affine-ui/kit: the type files type-check in one program with skipLibCheck off, in three cells (jsx.d.ts with elements.d.ts, react.d.ts with elements.d.ts, all three), each a good file with no error and a bad one with exactly its one; the old line (\`extends Native, Kit\`, which 59 tags of the map made TS2320) put back is red in the two cells that hold jsx.d.ts and in no other, and a tag dropped from react.d.ts is red in the cell that reads React's JSX alone`, !ready ? 'node_modules/.bin/tsc, @types/react or csstype is missing: npm ci' : `${reals.slice(0, 3).join('; ')}${oldWrong.length ? `; ${oldWrong.join('; ')}` : ''}${dropWrong.length ? `; ${dropWrong.join('; ')}` : ''}`);
   }
   // The generated runtime and the history files (L-304, the review of L-282): the development runtime's jsxDEV is the production runtime's jsx (run in Node, not read as text), and each package's CHANGELOG.md holds one heading per news entry with its sentence.
   {

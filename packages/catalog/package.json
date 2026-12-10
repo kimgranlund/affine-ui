@@ -1,7 +1,7 @@
 {
   "name": "@affine-ui/catalog",
   "version": "__VERSION__",
-  "description": "What agents and generators read about Affine UI: a prompt-sized index, one JSON entry and one JSON Schema per element, the catalog, an A2UI table and a markup validator.",
+  "description": "What agents and generators read about Affine UI: a prompt-sized index, one JSON entry and one JSON Schema per component, block and shell, the catalog, an A2UI table and a markup validator.",
   "author": "Kim Granlund",
   "license": "MIT",
   "repository": {
