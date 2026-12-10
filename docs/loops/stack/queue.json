@@ -1,5 +1,5 @@
 {
-  "next": 309,
+  "next": 311,
   "green": 125,
   "layers": [
     {
@@ -8764,8 +8764,14 @@
         "L-291",
         "L-304"
       ],
-      "state": "queued",
-      "asked": "2026-12-10T19:42:31Z"
+      "state": "done",
+      "asked": "2026-12-10T19:42:31Z",
+      "base": "4b77d795",
+      "started": "2026-12-10T20:45:16Z",
+      "before": [],
+      "finished": "2026-12-10T21:05:51Z",
+      "checked": "static",
+      "commit": "d490adaf"
     },
     {
       "id": "L-308",
@@ -8783,8 +8789,55 @@
         "L-291",
         "L-304"
       ],
+      "state": "active",
+      "asked": "2026-12-10T20:10:40Z",
+      "base": "4b77d795",
+      "started": "2026-12-10T20:45:16Z",
+      "before": []
+    },
+    {
+      "id": "L-309",
+      "slug": "review-fixes-l-305-d142-in-as-dz-nds-oc-",
+      "title": "Review fixes, L-305 (D142 in as, dz, nds, oc): a 24-hour clock reads the language's 12-hour time whatever its separator; the hour-cycle reread row; the ISO pair's opt-in held; the sentences; the learning in .claude/rules/typed-text-readers.md",
+      "files": [
+        "kit/components/date-picker",
+        "kit/components/locale",
+        "kit/test/date-picker.test.js",
+        "kit/test/locale.test.js",
+        ".claude/rules/typed-text-readers.md"
+      ],
+      "after": [],
+      "state": "active",
+      "asked": "2026-12-10T20:51:30Z",
+      "base": "4b77d795",
+      "started": "2026-12-10T20:51:44Z",
+      "before": [
+        ".claude/skills/build-loop/briefs.md",
+        "docs/STATE.md",
+        "kit/CLAUDE.md",
+        "kit/manifest.ts",
+        "kit/patterns/CLAUDE.md",
+        "scripts/CLAUDE.md",
+        "scripts/check/kit.mjs"
+      ]
+    },
+    {
+      "id": "L-310",
+      "slug": "review-fixes-l-304-the-package-readme-li",
+      "title": "Review fixes, L-304: the package README line's rules each held alone, every command shown run (inline ones too), the README edits it missed; the kit quick start's loader by an import map; the quick start's styled button held; react.d.ts in the one-program line; two dead branches; the sentences and catalog.md's package name; the files type by Q51's answer",
+      "files": [
+        "scripts/lib.mjs",
+        "scripts/check/examples.mjs",
+        "scripts/check/packages.mjs",
+        "packages",
+        "README.md",
+        "llms.txt"
+      ],
+      "after": [
+        "L-308"
+      ],
       "state": "queued",
-      "asked": "2026-12-10T20:10:40Z"
+      "asked": "2026-12-10T21:02:37Z"
     }
   ],
   "greenCounts": {

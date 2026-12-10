@@ -1,6 +1,6 @@
 // check.mjs's section "kit": run(S) is called by scripts/check.mjs in the order the sections print. S carries what an earlier section declared that a later one reads.
 import { readFile, readdir, mkdtemp, realpath } from 'node:fs/promises';
-import { rmSync, readFileSync, mkdirSync } from 'node:fs';
+import { rmSync, readFileSync, mkdirSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { spawn, spawnSync } from 'node:child_process';
 import { join } from 'node:path';
@@ -251,6 +251,53 @@ for (const c of list) {
     if (nolog.exit !== 1 || nolog.tags !== warned.tags || !/could not be kept/.test(nolog.text)) bad.push(`batch, the copy of the log fails: exit ${nolog.exit}, ${nolog.tags} tags, ${nolog.text.slice(0, 240)}`);
     const nocounts = await stack(['batch'], `${enough}${END}`, PATH, false, { noCounts: true });
     if (nocounts.exit !== 0 || nocounts.tags !== warned.tags + 1 || !/no counts are stored/.test(nocounts.text) || nocounts.counts?.total !== 2) bad.push(`batch, no counts stored: exit ${nocounts.exit}, ${nocounts.tags} tags, counts ${JSON.stringify(nocounts.counts)}, ${nocounts.text.slice(0, 240)}`);
+    // L-307: `snapshot --remove` and `--sweep` (L-291) touch only a copy this script made: `affine-snap-<id>-*` directly in the temp folder (here `bin`, the TMPDIR of these runs, so no real copy is in reach), listed by this repo's `git worktree list`.
+    {
+      const snapQueue = (...rows) => put(join(repo, 'docs/loops/stack/queue.json'), JSON.stringify({ next: 9, green: 0, layers: rows.map(([id, state]) => ({ id, slug: 'a', title: id, files: ['a'], after: [], state, before: [] })) }));
+      const run = (...args) => sh('node', [at('scripts/stack.mjs'), ...args], { PATH });
+      const listed = (p) => sh('git', ['worktree', 'list', '--porcelain']).stdout.includes(p);
+      const copy = (id) => { const r = run('snapshot', id), tree = r.stdout.trim(); return { tree, base: tree.replace(/\/tree$/, ''), text: r.stderr }; };
+      const alive = (c) => existsSync(c.tree) && listed(c.tree);
+      sh('git', ['reset', '-q', '--hard']); sh('git', ['clean', '-fdq']);
+      // 1: a path that is not a copy is refused, and nothing is removed.
+      const outside = `${repo}-outside`, other = `${repo}-other`, plain = join(bin, 'plain-folder');
+      mkdirSync(plain, { recursive: true }); mkdirSync(outside, { recursive: true }); mkdirSync(other, { recursive: true });
+      const stray = [];
+      const worktree = (cwd, tree) => spawnSync('git', ['worktree', 'add', '-q', '--detach', tree, 'HEAD'], { cwd, encoding: 'utf8', env });
+      const strayCopy = (what, cwd, tree) => { const r = worktree(cwd, tree); if (r.status !== 0) bad.push(`remove, setup of ${what}: ${r.stderr.slice(0, 160)}`); else stray.push([what, tree]); };
+      strayCopy('a worktree of this repo outside the temp folder', repo, join(outside, 'affine-snap-L-001-x/tree'));
+      strayCopy('a worktree of this repo in the temp folder under another name', repo, join(bin, 'other-name-L-001-x/tree'));
+      spawnSync('git', ['init', '-q'], { cwd: other, env }); spawnSync('git', ['commit', '-q', '--allow-empty', '-m', 'x'], { cwd: other, env });
+      strayCopy('a copy of another repo, in the temp folder', other, join(bin, 'affine-snap-L-001-y/tree'));
+      for (const [what, path] of [['a plain folder', plain], ['a path outside the temp folder', repo], ...stray.flatMap(([w, tree]) => [[w, tree], [`${w} (its folder)`, tree.replace(/\/tree$/, '')]])]) {
+        const r = run('snapshot', '--remove', path);
+        if (r.status !== 1 || !/not a snapshot copy/.test(r.stderr) || !existsSync(path)) bad.push(`snapshot --remove of ${what}: exit ${r.status}, still there ${existsSync(path)}, ${r.stderr.slice(0, 160)}`);
+      }
+      for (const [what, tree] of stray) if (!existsSync(tree) || !(spawnSync('git', ['worktree', 'list', '--porcelain'], { cwd: what.startsWith('a copy of another repo') ? other : repo, encoding: 'utf8', env }).stdout.includes(tree))) bad.push(`snapshot --remove of ${what} removed it or its record`);
+      if (!existsSync(join(repo, 'a/x'))) bad.push('snapshot --remove of the repo itself removed files');
+      const gone = run('snapshot', '--remove', join(bin, 'no-such-copy')); if (gone.status !== 1) bad.push(`snapshot --remove of a path that does not exist: exit ${gone.status}`);
+      // 2: a real copy is removed, by its tree and by its folder, with its worktree record.
+      await snapQueue(['L-001', 'active']);
+      for (const by of ['tree', 'base']) {
+        const c = copy('L-001'); if (!alive(c)) { bad.push(`snapshot L-001: no copy at ${c.tree}`); continue; }
+        const r = run('snapshot', '--remove', by === 'tree' ? c.tree : c.base);
+        if (r.status !== 0 || existsSync(c.base) || listed(c.tree) || !/removed L-001's copy/.test(r.stdout)) bad.push(`snapshot --remove of a copy by its ${by}: exit ${r.status}, folder ${existsSync(c.base)}, record ${listed(c.tree)}, ${r.stdout.slice(0, 120)} ${r.stderr.slice(0, 120)}`);
+      }
+      // 3: --sweep keeps an active layer's copy and removes a done one's and an unknown one's; --all removes the active one's too.
+      await snapQueue(['L-001', 'active'], ['L-002', 'done'], ['L-003', 'done']);
+      const [active, done, unknown] = ['L-001', 'L-002', 'L-003'].map(copy);
+      await snapQueue(['L-001', 'active'], ['L-002', 'done']); // L-003 is now no layer of the queue
+      const swept = run('snapshot', '--sweep');
+      if (swept.status !== 0 || !alive(active) || alive(done) || alive(unknown) || existsSync(done.base) || existsSync(unknown.base) || !/2 copies removed/.test(swept.stdout)) bad.push(`snapshot --sweep: exit ${swept.status}, the active one's copy kept ${alive(active)}, the done one's gone ${!alive(done)}, the unknown one's gone ${!alive(unknown)}, ${swept.stdout.slice(0, 200)}`);
+      const sweptAll = run('snapshot', '--sweep', '--all');
+      if (sweptAll.status !== 0 || alive(active) || existsSync(active.base) || !/1 copies removed/.test(sweptAll.stdout)) bad.push(`snapshot --sweep --all: exit ${sweptAll.status}, the active one's copy kept ${alive(active)}, ${sweptAll.stdout.slice(0, 200)}`);
+      // 4: `done` ends by sweeping the copies of the layer it finished.
+      await snapQueue(['L-001', 'active']); sh('git', ['add', '-A']); sh('git', ['commit', '-qm', 'queue']);
+      const mine = copy('L-001');
+      const finished = await stack(DONE, 'pass  a');
+      if (finished.exit !== 0 || finished.state !== 'done') bad.push(`done, with a copy of its layer: exit ${finished.exit}, ${finished.text.slice(0, 600)}`);
+      else if (alive(mine) || existsSync(mine.base)) bad.push('done does not sweep the copies of the layer it finished');
+    }
     // The check's tail reaches a reader that is slow: a child writes a megabyte to a pipe nobody reads for a moment, then ends by exitDrained; on macOS a bare process.exit leaves the end line behind (Linux pipes are synchronous, so only the first holds there).
     for (const [what, call] of [['exitDrained', 'exitDrained(0, "the end line")']]) {
       const child = spawn(process.execPath, ['--input-type=module', '-e', `import { exitDrained } from ${JSON.stringify(at('scripts/gate.mjs'))}; process.stdout.write('x'.repeat(1 << 20) + '\\n'); ${call}`], { stdio: ['ignore', 'pipe', 'inherit'] });
@@ -259,7 +306,7 @@ for (const c of list) {
       if (!whole) bad.push(`${what}: the reader lost the end line of a megabyte it was slow to read (${got.length} bytes)`);
     }
   } catch (error) { bad.push(`the throwaway repo: ${line1(error)}`); }
-  finally { for (const p of [repo, out, bin]) rmSync(p, { recursive: true, force: true }); }
+  finally { for (const p of [repo, out, bin, `${repo}-outside`, `${repo}-other`]) rmSync(p, { recursive: true, force: true }); }
   check(!bad.length, 'the gate: `done`, `test` and `batch` refuse a check in which an engine did not run, but WebKit owed on a locked screen (never `batch`); `batch` refuses fewer pass lines than the last green, in all or in one engine, unless --fewer gives a reason, and keeps its whole output; a failed git add commits nothing; the last line names an engine that did not run; a test page ran what it was given (fixtures, run in a throwaway repo)', bad.slice(0, 8).join(' | '));
 }
 // kit/test/suite.js runs the files it lists, in its order; a test file on disk it does not list runs nowhere. Its FILES are read by running the module itself (bundled by esbuild with

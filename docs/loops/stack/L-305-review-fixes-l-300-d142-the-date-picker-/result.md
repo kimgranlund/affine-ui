@@ -11,7 +11,7 @@
 - `kit/components/date-picker/date-picker.manifest.ts`: the clock paragraph (reads either clock, `9:30` alone is badInput, what stays in datetime), the date's form paragraph (ISO-form languages too), the datetime paragraph (a time with a day period reads under h23; the own text stays on a clock change).
 - `kit/components/locale/locale.manifest.ts`: `hourCycle` note, and the hour-cycle bullet (a datetime picker's text stays; a time picker shows in the new clock at once).
 - `kit/test/date-picker.test.js`: new tests (below); the en-GB test now ends on assertions; five older expectations that encoded "a 12-hour time under a 24-hour clock is bad input" now say it is read (D142).
-- `kit/test/locale.test.js`: four expectations of the same old rule updated.
+- `kit/test/locale.test.js`: five expectations of the same old rule updated.
 
 ## Tests, red on the old source (HEAD's `date-picker.js`, the new tests over it)
 In Chromium, Firefox and WebKit (Firefox and WebKit counted from the FAIL lines of the same run):
@@ -32,6 +32,7 @@ Three routes after 0, 1 and 2 touches, each on a fresh mount: `new` (typed "13/8
 - `own.text !== ''` was not mutated: deleted as dead (equivalent by reading; the full test file stays green without it).
 
 ## Picks, not confirmed
+- "9:35" with no AM or PM under h12 stays bad input (a 24-hour time is read there as ISO `hh:mm` only; D142's "where it is unambiguous").
 - The ISO-pair condition (`dates === 'locale'` and the value a real date) so no-opt-in pickers keep no memory.
 - After an edit that reads, the base shows the clock in force at the blur (datetime "12/8/2026, 21:35"): the base's standing rule for text read in another form, not changed here. Only the text left alone stays.
 - A 12-hour `alt` only where the language has dayPeriod forms; `ar` was not tested separately (ko covers a non-AM/PM marker).
