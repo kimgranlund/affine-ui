@@ -25,9 +25,10 @@ npx esbuild main.js --bundle --outdir=dist
 
 Load `dist/main.js` and `dist/main.css` in a page that holds `<ui-button variant="primary">Save</ui-button>`: you should see a primary button, 30px tall at 14px text. Every export is its file's path, so a bundler, an import map prefix and a CDN (`https://cdn.jsdelivr.net/npm/@affine-ui/kit@__VERSION__/components/button/button.css`) read one specifier. A bare `import '@affine-ui/kit/components/button/button.define.js'` needs a bundler or an import map; a page with neither writes the relative path `node_modules/@affine-ui/kit/components/button/button.define.js`.
 
-A page loads what it uses: each tag's define file and stylesheet, a base's stylesheet first (`text-field.css` before `input.css`), and a child tag's own (`ui-option` for `ui-select`); the catalog's `load` lists them. Or let the loader do it: it links each tag's stylesheets and imports its define file the first time the tag appears, in the markup or inserted later. It finds the files by its own address, so run it as the package's own file, through an import map as below or from the CDN, and not inside a bundle, which moves it.
+A page loads what it uses: each tag's define file and stylesheet, a base's stylesheet first (`text-field.css` before `input.css`), and a child tag's own (`ui-option` for `ui-select`); the catalog's `load` lists them. Or let the loader do it: it links each tag's stylesheets and imports its define file the first time the tag appears, in the markup or inserted later. It finds the files by its own address, so run it as the package's own file, through an import map as below or from the CDN, and not inside a bundle, which moves it. Save the page as `index.html` in the project root and serve the folder over http: a module script does not load from a file address in Chrome or Safari.
 
 ```html
+<!doctype html>
 <link rel="stylesheet" href="node_modules/@affine-ui/tokens/all.css">
 <script type="importmap">
 { "imports": { "@affine-ui/kit/": "./node_modules/@affine-ui/kit/" } }

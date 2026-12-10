@@ -311,6 +311,8 @@ export function parse(input) {
   return { nodes: root.children, errors, notes, root };
 }
 
+/** The flags the command accepts; anything else starting `--` is refused (exit 2), and `check` reads this list. */
+export const FLAGS = ['--fragment', '--fresh'];
 /** A parse as plain data, for the parity line: an element is [tag, [[name, value]…], children], a text node its text, a comment { comment }. */
 export const tree = (nodes) => nodes.map((n) => (n.type === 'element' ? [n.tag, n.attrs.map((a) => [a.name, a.value]), tree(n.children)] : n.type === 'text' ? n.text : { comment: n.text }));
 
@@ -635,6 +637,8 @@ if (isMain) {
   // In the @affine-ui/catalog package (D123) this file is bin/validate.mjs: no lib.mjs beside it, no npm script, no --fresh.
   const packaged = !(await import('node:fs')).existsSync(new URL('./lib.mjs', import.meta.url));
   const usage = packaged ? 'usage: affine-ui-validate [--fragment] <file|->' : 'usage: npm run validate -- [--fragment] [--fresh] <file|->';
+  const unknown = args.filter((a) => a.startsWith('--') && !FLAGS.includes(a));
+  if (unknown.length) { console.log(`unknown flag ${unknown[0]}`); console.log(usage); process.exit(2); }
   if (packaged && fresh) { console.log('affine-ui-validate has no --fresh: it reads catalog.json beside bin/'); process.exit(2); }
   if (!file) { console.log(usage); process.exit(2); }
   let markup, catalog, missing = false, from = 'kit/catalog.json';

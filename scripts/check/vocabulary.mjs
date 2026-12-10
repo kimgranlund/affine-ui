@@ -115,9 +115,9 @@ section('vocabulary');
   check(!missed.length, `the word rules each bite (${cases.length} fixtures)`, missed.join(' | '));
 }
 // The work stack's word (D80, L-067): in the entry files that describe the stack and in scripts/stack.mjs's comments and messages (`scriptWords`: never its code, where `q.layers` is a field),
-// every "layer" takes its compound: a stack layer, a kit layer, a token layer, a cascade layer, the top layer, a shadow's layers. The agents (.claude/agents/) are not read: they are outside L-067's scope.
+// every "layer" takes its compound: a stack layer, a kit layer, a token layer, a cascade layer, the top layer, a shadow's layers. The agents (.claude/agents/) are read since L-313 (L-296's item 3).
 {
-  const STACK_TEXTS = ['CLAUDE.md', '.claude/CLAUDE.md', '.claude/skills/build-loop/SKILL.md', '.claude/skills/build-loop/briefs.md', 'docs/loops/README.md', 'prototypes/CLAUDE.md', 'scripts/CLAUDE.md', ...(await diskFs.files('.claude/rules')).filter((f) => f.endsWith('.md')).map((f) => `.claude/rules/${f}`)];
+  const STACK_TEXTS = ['CLAUDE.md', '.claude/CLAUDE.md', '.claude/skills/build-loop/SKILL.md', '.claude/skills/build-loop/briefs.md', 'docs/loops/README.md', 'prototypes/CLAUDE.md', 'scripts/CLAUDE.md', ...(await diskFs.files('.claude/agents')).filter((f) => f.endsWith('.md')).map((f) => `.claude/agents/${f}`), ...(await diskFs.files('.claude/rules')).filter((f) => f.endsWith('.md')).map((f) => `.claude/rules/${f}`)];
   const texts = [];
   for (const f of STACK_TEXTS) texts.push([f, await read(f).catch(() => '')]);
   texts.push(['scripts/stack.mjs', scriptWords(await read('scripts/stack.mjs').catch(() => ''))]);

@@ -1,8 +1,9 @@
 // check.mjs's section "browser": run(S) is called by scripts/check.mjs in the order the sections print. S carries what an earlier section declared that a later one reads.
-import { readdir } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import { cpus } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { inspect } from 'node:util';
+import { PACKAGES_DIR } from '../lib.mjs'; // the built packages, for the kit README's loader page (L-313)
 import { at, read, root, components, sections, colorSource, colorScales, patterns, blocks, shells, elementsFrom, patternItemsFrom } from '../lib.mjs';
 import { serve, LIVE } from '../serve.mjs';
 import { phraseLiveProblems } from '../lib.mjs'; // phrases (L-228, D127); a page's script (L-251)
@@ -18,7 +19,7 @@ import { topLevel } from '../token-schema.mjs'; // the token schema and the voca
 import { fails, notRun, onlyArg, section, checkLine, check, same } from './shared.mjs';
 
 export default async function run(S) {
-  const { FROZEN, PARSER_FORMS, colorGroup, cssRules, diskFs, exampleJsx, groups, kitCatalog, layerData, list } = S;
+  const { FROZEN, PARSER_FORMS, colorGroup, cssRules, diskFs, exampleJsx, groups, kitCatalog, kitLoaderPage, layerData, list } = S;
 // ---- browser: the kit's suite, the manifests against the live classes, and the jig ----
 /** A page's own native control may sit in these kit elements and no others: the layout-only ones, from the registry. Layout-only (validate.mjs `layoutOnly`): kinds field, group, surface or page,
  *  and none of control, form-control, part or option; `form-control` follows the base (UIFormElement, UITextElement, UIToggleElement). Derived, so a new component is judged by its manifest. */
@@ -1267,6 +1268,47 @@ if (!process.argv.includes('--static')) {
         const good = await load(exampleJsx.css), less = await load(exampleJsx.lessCss);
         const ok = (m) => m.button === 30 && m.input === 30 && m.inputWidth > 100 && m.label && !m.errs.length;
         check(ok(good) && !ok(less), `${name}: the JSX example's page (examples/jsx/index.html over the bundle the README's command writes) draws a ui-button and a ui-input 30px tall at 14px text, and with the input's stylesheet left out it does not`, `page: button ${good.button}, input ${good.input} x ${good.inputWidth}, label ${good.label}${good.errs.length ? `, errors ${good.errs.join('; ')}` : ''}; without the input stylesheet: button ${less.button}, input ${less.input} x ${less.inputWidth} (it must not read 30 and wide)`);
+      }
+    }
+    // The kit README's loader page (L-313): the block as the README gives it, served as a project root whose node_modules/@affine-ui/<package>/ is the built package (the CDN's stand-in), defines ui-button with no failed request
+    // and a 30px button at 14px text; each of four edits the review made, which leave ui-button undefined, does not.
+    {
+      const fake = 'http://affine-loader.test', types = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.html': 'text/html' };
+      const load = async (html) => {
+        const pg = await context.newPage(), errs = [], bad = [], got = [];
+        pg.on('pageerror', (e) => errs.push(e.message));
+        pg.on('response', (r) => { const path = new URL(r.url()).pathname; if (r.status() >= 400) bad.push(`${r.status()} ${path}`); else got.push(path); });
+        await pg.route(`${fake}/**`, async (r) => {
+          const path = decodeURIComponent(new URL(r.request().url()).pathname), pkg = /^\/node_modules\/@affine-ui\/(tokens|kit|catalog)\/(.+)$/.exec(path);
+          if (path === '/index.html') return r.fulfill({ contentType: 'text/html', body: html });
+          if (pkg && !pkg[2].includes('..')) { const body = await readFile(at(PACKAGES_DIR, pkg[1], pkg[2])).catch(() => null); if (body) return r.fulfill({ contentType: types[pkg[2].slice(pkg[2].lastIndexOf('.'))] ?? 'application/octet-stream', body }); }
+          return r.fulfill({ status: 404, body: '' });
+        });
+        try {
+          await pg.goto(`${fake}/index.html`);
+          await pg.waitForLoadState('networkidle').catch(() => {});
+          await pg.waitForFunction(() => customElements.get('ui-button'), null, { timeout: html === kitLoaderPage.html ? 15000 : 2500 }).catch(() => {});
+          const m = await pg.evaluate(async () => {
+            await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+            const b = document.querySelector('ui-button');
+            return { defined: !!customElements.get('ui-button'), height: b?.getBoundingClientRect().height ?? null, font: getComputedStyle(document.body).fontSize };
+          });
+          return { ...m, errs, bad, loaded: ['core/loader.js', 'core/loader.data.js'].every((f) => got.includes(`/node_modules/@affine-ui/kit/${f}`)) };
+        } finally { await pg.close(); }
+      };
+      if (!kitLoaderPage?.html) check(false, `${name}: the kit README's loader page defines ui-button`, 'the examples section found no loader block in packages/kit/README.md: read its lines above');
+      else {
+        const h = kitLoaderPage.html, map = /<script type="importmap">[\s\S]*?<\/script>\n?/.exec(h)?.[0] ?? '';
+        // each edit leaves ui-button undefined for its own reason, which the line reads: a page error (a module script that cannot import, a specifier the map does not take), or both loader modules fetched and nothing started
+        const edits = [
+          ['the startLoader(table) call removed', h.replace(/ *startLoader\(table\);\n/, ''), (m) => m.loaded && !m.errs.length],
+          ['type="module" dropped', h.replace('<script type="module">', '<script>'), (m) => m.errs.length > 0],
+          ['the import map after the module script', h.replace(map, '').replace('<ui-button', `${map}<ui-button`), (m) => m.errs.length > 0],
+          ['an import map covering only loader.js', h.replace(/"@affine-ui\/kit\/": "[^"]*"/, '"@affine-ui/kit/core/loader.js": "./node_modules/@affine-ui/kit/core/loader.js"'), (m) => m.errs.length > 0],
+        ].filter(([, html]) => html !== h);
+        const good = await load(h), edited = await Promise.all(edits.map(async ([what, html, why]) => [what, await load(html), why]));
+        const notRed = edited.filter(([, m, why]) => m.defined || !why(m)).map(([w, m]) => `${w} (defined ${m.defined}, ${m.errs.length} page errors, loader fetched ${m.loaded})`);
+        check(edits.length === 4 && good.defined && good.height === 30 && !good.errs.length && !good.bad.length && !notRed.length, `${name}: the kit README's loader page, served with the built packages as node_modules/@affine-ui/, defines ui-button with no failed request and draws it 30px tall at 14px text, and each of ${edits.length} edits (the call, type="module", the map's place, a map for loader.js alone) leaves it undefined`, `defined ${good.defined}, ${good.height}px at body ${good.font}${good.errs.length ? `, errors ${good.errs.join('; ')}` : ''}${good.bad.length ? `, failed ${good.bad.join(', ')}` : ''}${notRed.length ? `; not red for its reason: ${notRed.join(', ')}` : ''}${edits.length !== 4 ? '; an edit changed nothing: the block moved' : ''}`);
       }
     }
     // The built demo, one file: nothing it needs may come from a link or a module. Same checks as the live page, and a 30px button at 14px text.

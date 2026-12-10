@@ -8918,7 +8918,7 @@
       ],
       "finished": "2026-12-10T23:34:24Z",
       "checked": "static, upload,jsx,templates,date-picker,locale,pages",
-      "commit": "03760c5a"
+      "commit": "c1613fba"
     },
     {
       "id": "L-313",
@@ -8936,14 +8936,17 @@
       "after": [
         "L-292"
       ],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-10T23:01:41Z",
       "base": "2cb35829",
       "started": "2026-12-10T23:06:10Z",
       "before": [
         "kit/core/bind.js",
         "kit/test/upload.test.js"
-      ]
+      ],
+      "finished": "2026-12-10T23:34:24Z",
+      "checked": "static, upload,jsx,templates,date-picker,locale,pages",
+      "commit": "aca4acac"
     },
     {
       "id": "L-314",
