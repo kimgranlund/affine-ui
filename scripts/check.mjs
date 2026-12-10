@@ -2852,7 +2852,7 @@ section('examples');
     ['a renamed CDN path', cdnProblems(flip(readme, 'components/button/button.css', 'components/button/button-x.css'), version, builtPk), /no file or export/],
     ['a CDN version that is not the package\'s', cdnProblems(readme, '0.1.0', builtPk), /the version is/],
     ['a specifier the exports do not reach', cdnProblems(`${readme}\n\`@affine-ui/kit/nothing/here.js\`\n`, version, builtPk), /no file or export/],
-    ['a catalog file that is not in the package', cdnProblems(flip(readme, 'catalog@0.40.0/index.json', 'catalog@0.40.0/indexes.json'), version, builtPk), /no file or export/],
+    ['a catalog file that is not in the package', cdnProblems(flip(readme, `catalog@${version}/index.json`, `catalog@${version}/indexes.json`), version, builtPk), /no file or export/],
   ];
   const cdnBad = cdnFixtures.filter(([, got, re]) => !got.some((p) => re.test(p))).map(([w]) => w);
   check(!shapeReal.length && !shapeBad.length, `README: 250 to 350 lines, one H1, the H2s in order, no hand-written count, the CLAUDE.md line first in "For coding agents", the raw prefix, package.json's description; ${shapeFixtures.length} fixtures each red`, `${shapeReal.join(' | ')}${shapeBad.length ? `; not caught: ${shapeBad.join(', ')}` : ''}`);

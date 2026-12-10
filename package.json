@@ -1,6 +1,6 @@
 {
   "name": "@affine-ui/kit",
-  "version": "0.40.0",
+  "version": "0.40.1",
   "private": true,
   "description": "Web components and design tokens where every length derives from the font size, with no build step.",
   "type": "module",
@@ -32,10 +32,25 @@
   },
   "devDependencies": {
     "@types/react": "19.3.3",
+    "csstype": "^3.2.4",
     "esbuild": "^0.25.0",
     "playwright": "^1.50.0",
+    "playwright-core": "^1.65.1",
     "typescript": "7.0.2"
   },
   "author": "Kim Granlund",
-  "license": "MIT"
+  "license": "MIT",
+  "directories": {
+    "doc": "docs",
+    "example": "examples"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kimgranlund/affine-ui.git"
+  },
+  "keywords": [],
+  "bugs": {
+    "url": "https://github.com/kimgranlund/affine-ui/issues"
+  },
+  "homepage": "https://github.com/kimgranlund/affine-ui#readme"
 }

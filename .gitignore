@@ -20,3 +20,5 @@ site/dist/
 /dist/
 # The pages a green batch checked, kept by tag to publish from (node scripts/stack.mjs batch).
 .green/
+# An example built by its README command (examples/bundler, examples/jsx).
+examples/*/dist/

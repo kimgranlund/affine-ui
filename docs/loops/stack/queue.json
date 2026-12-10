@@ -8505,13 +8505,15 @@
     {
       "id": "L-301",
       "slug": "version-0-40-1-the-user-s-package-json-a",
-      "title": "Version 0.40.1 (the user's): package.json and the lock, the news entry for 0.40.1 (the date picker after a language change, D140, L-300; the README's validator route and JSX example, L-297; the publish workflow, D139, L-299), and the README's and llms.txt's CDN addresses at 0.40.1",
+      "title": "Version 0.40.1 (the user's): package.json and the lock, the news entry for 0.40.1 (the date picker after a language change, D140, L-300; the README's validator route and JSX example, L-297; the publish workflow, D139, L-299), and the README's and llms.txt's CDN addresses at 0.40.1; examples/*/dist ignored; the user's package.json edits (devDependencies csstype and playwright-core, repository, bugs, homepage, directories, keywords) with the lock synced; a check fixture reads the version from package.json, not a literal",
       "files": [
-        "package.json",
-        "package-lock.json",
-        "site/news.mjs",
+        ".gitignore",
         "README.md",
-        "llms.txt"
+        "llms.txt",
+        "package-lock.json",
+        "package.json",
+        "scripts/check.mjs",
+        "site/news.mjs"
       ],
       "after": [
         "L-297",
@@ -8519,8 +8521,16 @@
         "L-299",
         "L-300"
       ],
-      "state": "queued",
-      "asked": "2026-12-10T16:53:30Z"
+      "state": "done",
+      "asked": "2026-12-10T16:53:30Z",
+      "base": "c71d5bee",
+      "started": "2026-12-10T17:31:20Z",
+      "before": [
+        "package.json"
+      ],
+      "finished": "2026-12-10T17:33:56Z",
+      "checked": "static",
+      "commit": "109085fe"
     }
   ],
   "greenCounts": {
