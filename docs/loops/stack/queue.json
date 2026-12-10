@@ -1,5 +1,5 @@
 {
-  "next": 296,
+  "next": 297,
   "green": 121,
   "layers": [
     {
@@ -8036,7 +8036,7 @@
       ],
       "finished": "2026-12-10T15:18:02Z",
       "checked": "static",
-      "commit": "b789b12d",
+      "commit": "ee968ae3",
       "green": "green-121"
     },
     {
@@ -8380,6 +8380,23 @@
       "finished": "2026-12-10T16:28:13Z",
       "checked": "static",
       "commit": "ec1f7a76"
+    },
+    {
+      "id": "L-296",
+      "slug": "review-notes-l-278-and-l-279-the-false-s",
+      "title": "Review notes, L-278 and L-279: the false sentences in the build-loop skill, the builder, reviewer and orchestrator agents, .claude/CLAUDE.md and docs/loops/README.md corrected; the missing brief fields (a stack layer's id, the tests for done --only, result.md, a fix layer's fields, a reviewer's clone recipe, no git write or kill, which check); kit/core/CLAUDE.md's measuring lines name fit.js",
+      "files": [
+        ".claude/skills/build-loop",
+        ".claude/agents",
+        ".claude/CLAUDE.md",
+        "docs/loops/README.md",
+        "kit/core/CLAUDE.md"
+      ],
+      "after": [
+        "L-288"
+      ],
+      "state": "queued",
+      "asked": "2026-12-10T16:28:42Z"
     }
   ],
   "greenCounts": {
