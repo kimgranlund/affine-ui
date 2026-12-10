@@ -37,7 +37,7 @@ Each folder has its own `CLAUDE.md` with how to use what is in it and how to cha
 | `site/` | Affine's own site: one generated file, a page per registry entry | `site/CLAUDE.md` |
 | `prototypes/` | Trials of an idea on the kit, before it is decided: a page and a registry entry each, never part of the system; nothing points in, so the folder can move | `prototypes/CLAUDE.md` |
 | `scripts/` | build, check (with the site's lines), serve, validate, and the build-loop's bookkeeping | `scripts/CLAUDE.md` |
-| `.claude/` | Three agents (planner, builder, reviewer) and the `build-loop` skill: goals as lanes, merged one gate at a time | `.claude/CLAUDE.md` |
+| `.claude/` | The main session's agent (orchestrator), three subagents (planner, builder, reviewer) and the `build-loop` skill: goals as lanes, merged one gate at a time | `.claude/CLAUDE.md` |
 | `docs/` | `STATE.md` (where work stands), `model.md` (the geometry), `decisions.md` (why), `loops/` (each run's plan, log, result and probes), `registry.ts` (every document's status, every published page's kind), `lineage.md` (a record to act on) | `docs/loops/README.md` |
 
 To find what exists, read a registry, not the folders:
