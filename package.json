@@ -1,6 +1,6 @@
 {
   "name": "@affine-ui/kit",
-  "version": "0.40.1",
+  "version": "0.40.2",
   "private": true,
   "description": "Web components and design tokens where every length derives from the font size, with no build step.",
   "type": "module",

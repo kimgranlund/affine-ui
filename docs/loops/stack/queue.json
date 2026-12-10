@@ -8738,8 +8738,14 @@
         "L-304",
         "L-305"
       ],
-      "state": "queued",
-      "asked": "2026-12-10T19:11:45Z"
+      "state": "done",
+      "asked": "2026-12-10T19:11:45Z",
+      "base": "7c5d050a",
+      "started": "2026-12-10T20:19:44Z",
+      "before": [],
+      "finished": "2026-12-10T20:23:14Z",
+      "checked": "static, pages",
+      "commit": "7ecea3ea"
     },
     {
       "id": "L-307",
