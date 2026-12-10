@@ -349,7 +349,7 @@ Each layer's `result.md` holds its picks (not confirmed unless a decision says s
 - **Released 2026-12-10:** `@affine-ui/tokens`, `@affine-ui/kit` and `@affine-ui/catalog` 0.40.0 on npm, from `green-121`, by the user (D137); a scratch install from the registry validated a page with `affine-ui-validate`; jsDelivr serves them. `@affine-ui/kit` also lists a version `0.0.0-stage`, not from this repo's build: the user's to keep or deprecate. The README's CDN route still says "after the first npm release": L-297.
 - **To release 0.40.1:** the first publish run (v0.40.1 on green-122) failed in the static check, publishing nothing (fixed in L-302); the user moves `v0.40.1` to `green-123` and pushes it.
 - **Publishing by tag (D139, L-299):** `.github/workflows/publish.yml` publishes the three packages when the user pushes `v<version>` on a commit a `green-<n>` tag names; the repository secret `NPM_TOKEN` is set (the user, 2026-12-10). Not yet run on GitHub: its first run is the first `v` tag pushed.
-- **Republish pages:** the site, demo and jig from `green-120` (or later) are ready in `.green/`; at the user's word, then their hashes into `docs/registry.ts`.
+- **Pages:** the site, demo and jig republished from `green-123` (0.40.1) on 2026-12-10, their hashes in `docs/registry.ts`.
 - **To review:** L-275 to L-282 when built (none reviewed).
 - **Open questions:** Q44 (the register above).
 - **GitHub page:** a social preview, 1280 by 640, real components in light and dark (needs the user's eye); a homepage once the site is public (today a claude.ai artifact behind sign-in; GitHub Pages from a green copy is a suggestion, not decided).
