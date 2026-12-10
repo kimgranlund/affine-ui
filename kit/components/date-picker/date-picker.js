@@ -284,6 +284,9 @@ function* splits(text, lang) {
 }
 
 let serial = 0;
+/** No text of the picker's own is remembered. @typedef {{ text: string, value: string, mode: string, lang: string }} Own */
+/** @type {Own} */
+const NO_PAIR = Object.freeze({ text: '', value: '', mode: '', lang: '' });
 /** @param {Element} el @param {string} name @param {string | null} value */
 const put = (el, name, value) => { if (el.getAttribute(name) !== value) { if (value === null) el.removeAttribute(name); else el.setAttribute(name, value); } };
 
@@ -313,8 +316,12 @@ export class UIDatePicker extends UITextElement {
   #held = '';
   /** The text the person last typed or pasted (an input event on the part), never a script's write: only that is read again when the locale's dates change. */
   #typed = '';
-  /** The text this picker last wrote for a value in a date or datetime form (a text that is not the value itself), and that value (D132): text equal to it reads back as that value, whatever the language's form makes of it. */
-  #wrote = { text: '', value: '' };
+  /**
+   * What this picker last wrote to its text part in a date or datetime form, when that text is not the value itself (D132): text equal to it reads back as that value,
+   * whatever the language's form makes of it, in the mode and language it was written in. Replaced by every write (a write whose text is its value leaves none), and
+   * emptied when the value is emptied, on a form reset, a mode change and a change of the locale's dates that left another text or value (L-274).
+   */
+  #wrote = NO_PAIR;
   /** The locale's `dates` at the effect's last run, null before the first. */
   #datesSeen = /** @type {string | null} */ (null);
   /** The locale's `hourCycle` at the effect's last run: in datetime a change of the clock reads typed text again. */
@@ -363,8 +370,10 @@ export class UIDatePicker extends UITextElement {
   /** The seam of UITextElement (text-field.js): in mode time a value in ISO HH:mm shows in the locale's clock (21:30 is 9:30 PM in en); in mode date under the locale's dates yyyy-mm-dd shows in the language's form (8.12.2026 under de); anything else shows as it is. @param {string} value */
   textFor(value) {
     const text = this.#shows(value);
-    // What the picker writes in a date form it reads back as the same value, in every language (D132); a limit in a message goes through #shows and is no write.
-    if (/** @type {any} */ (this).mode !== 'time' && text !== value) this.#wrote = { text, value };
+    // The base calls this to write the part (or to compare with it): what the picker writes in a date form reads back as the same value (D132). Every write replaces the pair.
+    // A limit in a message and a pick's event data go through #shows and are no write.
+    const mode = /** @type {any} */ (this).mode;
+    if (mode !== 'time') this.#wrote = text !== value ? { text, value, mode, lang: langOf(this) } : NO_PAIR;
     return text;
   }
 
@@ -395,15 +404,29 @@ export class UIDatePicker extends UITextElement {
     const form = this.#dateForm;
     if (!form) return text;
     // Its own text first, then ISO, then the language's form (D132): in the languages that write year-day-month with hyphens only the first keeps what the picker wrote.
-    if (text !== '' && text === this.#wrote.text) return this.#wrote.value;
+    const own = this.#wrote;
+    if (text !== '' && text === own.text && own.mode === /** @type {any} */ (this).mode && own.lang === langOf(this)) return own.value;
     const clean = noBidi(text);
     if (/** @type {any} */ (this).mode === 'datetime') return readDateTime(clean, form, langOf(this), this.#clock) ?? text;
     return dateIn(clean, form) ?? text;
   }
 
+  /** A form reset forgets what was written and typed; the reset's own write is the next pair. */
+  formResetCallback() {
+    this.#wrote = NO_PAIR;
+    this.#typed = '';
+    super.formResetCallback();
+  }
+
   /** A time written in the locale's form (el.value = '9:30 PM', or a value attribute) is kept as ISO; so is one written before mode time was read. A date is not: a write is canonical only (D130). @param {string} name @param {unknown} value @param {unknown} before */
   changed(name, value, before) {
     const self = /** @type {any} */ (this);
+    if (name === 'mode') { this.#wrote = NO_PAIR; this.#typed = ''; }
+    if (name === 'value') {
+      // An emptied value forgets what was written; text the person typed stays "typed" only while the value is what it reads as (any other write, a script's, a pick or a reset, is not typed).
+      if (value === '') this.#wrote = NO_PAIR;
+      if (this.#typed !== '' && typeof value === 'string' && this.valueFor(this.#typed) !== value) this.#typed = '';
+    }
     if ((name === 'value' || name === 'mode') && typeof self.value === 'string') {
       const iso = this.#timeFor(self.value);
       if (iso !== self.value) { self.value = iso; if (name === 'value') return; }
@@ -521,7 +544,7 @@ export class UIDatePicker extends UITextElement {
       const time = had && parseTime(had[1]) !== null ? had[1] : this.#dateForm ? timeInText(noBidi(value), langOf(this), this.#clock, this.#dateForm) : null;
       iso = `${iso}T${time ?? '00:00'}`;
     }
-    this.proposeText(iso, { reason: 'item-press', event, touch: true, announce: 'commit', input: { inputType: 'insertReplacementText', data: this.textFor(iso) } });
+    this.proposeText(iso, { reason: 'item-press', event, touch: true, announce: 'commit', input: { inputType: 'insertReplacementText', data: this.#shows(iso) } });
   }
 
   /** The day the calendar shows: dateOf's, and in datetime under the locale's dates a date typed alone in the language's form (8.12.2026) too, so choosing the shown day completes it. Only typed text is read by the form, and ISO first (D132); a written value is ISO. */
@@ -569,8 +592,8 @@ export class UIDatePicker extends UITextElement {
 
     // The calendar proposes nothing for the day it already shows, so a date alone (no time yet) is completed here, as a chosen day is: it writes the datetime.
     // A keydown a page cancelled before the calendar saw it (the calendar itself cancels the keys it takes, after this) is not a choice.
-    // The calendar takes the key at its grid, after the nodes below it: a cancel by anything before that is honoured. The probe sits on the grid's child in the event's path (after every page listener there)
-    // and is removed after the dispatch; a cancel at the calendar's own bubble, after the grid, cannot be told from the calendar's own preventDefault and is not seen.
+    // The calendar takes the key at its grid, after the nodes below it: a cancel at capture on the calendar or the grid, or on a node below the grid in either phase, is honoured; a bubble listener on the grid is not seen, even one that runs before the calendar's own.
+    // The probe sits on the grid's child in the event's path (after every page listener there) and is removed after the dispatch.
     const cancelled = new WeakSet();
     this.listen(cal, 'keydown', (/** @type {Event} */ event) => {
       if (event.defaultPrevented) cancelled.add(event);
@@ -657,6 +680,8 @@ export class UIDatePicker extends UITextElement {
       untracked(() => {
         const seen = this.#datesSeen, cycled = this.#cycleSeen;
         this.#datesSeen = dates;
+        // A change of dates keeps the pair only where the part still shows its text and the value is still its value: text typed meanwhile (ISO, after the form was off) is not what was written.
+        if (seen !== null && seen !== dates && (this.#wrote.text !== (part.textContent ?? '') || this.#wrote.value !== self.value)) this.#wrote = NO_PAIR;
         this.#cycleSeen = cycle ?? '';
         if (self.mode !== 'time' && (seen === null || (seen === dates && (self.mode !== 'datetime' || cycled === (cycle ?? ''))) || self.value !== this.#typed)) return;
         const read = this.valueFor(self.value);

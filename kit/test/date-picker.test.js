@@ -625,6 +625,8 @@ const BIDI_ALL = new RegExp(BIDI_MARKS.source, 'gu');
 const withLocale = async (table, inner) => { const root = await mount(`<dp-locale>${inner}</dp-locale>`); root.table.value = table; await soon(); return root; };
 /** Types a text into an emptied picker and leaves it, as a person does. */
 const typeIn = async (el, text) => { el.value = ''; await typed(el, text); textOf(el).blur(); await settled(); };
+/** Replaces the text in place (select all, type) and leaves, with no write of the value in between. */
+const retype = async (el, text) => { el.focus(); el.select(); await drive([{ type: text }]); await settled(); textOf(el).blur(); await settled(); };
 const dtLog = (el) => { const log = []; for (const n of ['beforechange', 'input', 'change']) el.addEventListener(n, (e) => { if (e.target === el) log.push(n === 'beforechange' ? `${n}:${e.detail.value}` : `${n}:${el.value}`); }); return log; };
 const intlText = (l, h = 21, m = 5) => new Intl.DateTimeFormat(l, { year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit', calendar: 'gregory', numberingSystem: 'latn', timeZone: 'UTC' }).format(Date.UTC(2026, 11, 8, h, m));
 
@@ -936,7 +938,8 @@ await test('ui-date-picker under the locale dates: the picker\'s own text reads 
     el.focus(); await drive([{ type: '1' }, { press: 'Backspace' }]); await settled();
     textOf(el).blur(); await settled();
     eq([mode, shown === textOf(el).textContent, el.value, new FormData(root.querySelector('form')).get('at')], [mode, true, value, value], 'a typed character erased and the field left changes nothing');
-    await typeIn(el, shown);
+    // Replaced in place, not emptied first: an emptied field forgets what the picker wrote (L-274), so the text typed after typeIn()'s clearing reads as ISO.
+    await retype(el, shown);
     eq([mode, el.value, el.validity.valid], [mode, value, true], 'the shown text reads back as the value');
   }
 });
@@ -1109,4 +1112,129 @@ await test('ui-date-picker datetime: a page that cancels the Enter or Space befo
   const el = await alone();
   await openOnDay(el); await drive([{ press: 'Enter' }]); await settled();
   eq(el.value, '2026-12-08T00:00', 'uncancelled');
+});
+
+
+// ---- L-274: the review of L-273: what the picker last wrote is replaced by every write and emptied with the value, a reset, a mode change ----
+// kk-Arab writes 10 December 2026 as "2026-10-12": the text is a valid ISO date for another day, so which reading wins shows in the value.
+const kk = (mode = 'date', value = '2026-12-10', attrs = '') => `<form><div lang="kk-Arab"><ui-date-picker aria-label="At" name="at"${mode === 'date' ? '' : ` mode="${mode}"`} value="${value}"${attrs}></ui-date-picker></div></form>`;
+const SHOWN = '2026-10-12';
+
+await test('ui-date-picker: a calendar pick a page refuses leaves what the picker wrote: one character typed and erased still keeps the value and fires no change (kk-Arab, L-274 a)', async () => {
+  const root = await withLocale({ dates: 'locale' }, kk());
+  const el = root.querySelector('ui-date-picker');
+  eq(textOf(el).textContent, SHOWN, 'the text is not the value');
+  let refuse = true;
+  const beforeChange = (e) => { if (e.target === el && refuse && e.detail.reason === 'item-press') e.preventDefault(); };
+  el.addEventListener('beforechange', beforeChange);
+  el.focus(); await drive([{ press: 'ArrowDown' }, { press: 'ArrowRight' }, { press: 'Enter' }]); await settled();
+  eq([el.value, textOf(el).textContent], ['2026-12-10', SHOWN], 'the refused pick changes nothing');
+  refuse = false;
+  const log = dtLog(el);
+  textOf(el).focus(); await drive([{ type: '1' }, { press: 'Backspace' }]); await settled(); textOf(el).blur(); await settled();
+  eq([el.value, log.filter((x) => x.startsWith('change'))], ['2026-12-10', []], 'the text still reads back as the value');
+});
+
+await test('ui-date-picker: dates turned off, ISO typed over the field with focus kept, dates turned on again: the typed ISO is the value (kk-Arab, L-274 b)', async () => {
+  const root = await withLocale({ dates: 'locale' }, kk());
+  const el = root.querySelector('ui-date-picker');
+  el.focus();
+  root.table.value = {}; await soon();
+  el.select(); await drive([{ type: SHOWN }]); await settled();
+  eq(el.value, SHOWN, 'ISO under iso dates is the value');
+  const log = dtLog(el);
+  root.table.value = { dates: 'locale' }; await soon();
+  eq([el.value, log], [SHOWN, []], 'a value typed as ISO never changes when the locale\'s dates turn on');
+});
+
+await test('ui-date-picker: a write whose text is its value forgets the earlier pair, so the old own text then reads as ISO (kk-Arab, L-274 c)', async () => {
+  for (const mode of ['date', 'datetime']) {
+    const root = await withLocale({ dates: 'locale' }, kk(mode, mode === 'date' ? '2026-12-10' : '2026-12-10T21:30'));
+    const el = root.querySelector('ui-date-picker');
+    const old = textOf(el).textContent;
+    el.value = 'abc'; await settled();
+    eq([mode, textOf(el).textContent, el.value], [mode, 'abc', 'abc'], 'written as it is');
+    await retype(el, old.slice(0, 10));
+    eq([mode, el.value.slice(0, 10)], [mode, SHOWN], 'the old own text is a typed text now');
+  }
+});
+
+await test('ui-date-picker: the own text of date mode is not read in datetime mode (kk-Arab, L-274 d)', async () => {
+  const root = await withLocale({ dates: 'locale' }, kk());
+  const el = root.querySelector('ui-date-picker');
+  el.setAttribute('mode', 'datetime'); await soon();
+  await retype(el, SHOWN);
+  eq(el.value, SHOWN, 'ISO date alone in datetime');
+});
+
+await test('ui-date-picker: after a change of language a typed date in the new form is read by the new form, not by the old text (kk-Arab then sv, L-274 e)', async () => {
+  const root = await withLocale({ dates: 'locale' }, kk());
+  const el = root.querySelector('ui-date-picker');
+  el.parentElement.setAttribute('lang', 'sv');
+  await retype(el, SHOWN);
+  eq(el.value, SHOWN, 'ISO, as in sv');
+});
+
+await test('ui-date-picker: an emptied value forgets the picker\'s own text, by a script and by the person (kk-Arab, L-274 f)', async () => {
+  for (const how of ['script', 'person']) {
+    const root = await withLocale({ dates: 'locale' }, kk());
+    const el = root.querySelector('ui-date-picker');
+    if (how === 'script') { el.value = ''; await settled(); }
+    else { el.focus(); el.select(); await drive([{ press: 'Backspace' }]); await settled(); }
+    eq([how, el.value, textOf(el).textContent], [how, '', ''], 'empty');
+    await retype(el, SHOWN);
+    eq([how, el.value], [how, SHOWN], 'typed ISO is ISO');
+  }
+});
+
+await test('ui-date-picker: a form reset forgets the picker\'s own text and what was typed, then shows the default (kk-Arab, L-274 f)', async () => {
+  const root = await withLocale({ dates: 'locale' }, kk('date', '').replace(' value=""', ''));
+  const el = root.querySelector('ui-date-picker');
+  await retype(el, '2026-12-10');
+  eq([el.value, textOf(el).textContent], ['2026-12-10', SHOWN], 'typed ISO is shown in the form');
+  root.querySelector('form').reset(); await settled();
+  eq([el.value, textOf(el).textContent], ['', ''], 'reset to nothing');
+  await retype(el, SHOWN);
+  eq(el.value, SHOWN, 'the text shown before the reset reads as ISO now');
+});
+
+await test('ui-date-picker datetime: text typed before a script wrote an empty value and then the same text is not the typed text (L-274 g)', async () => {
+  const root = await withLocale({ dates: 'locale' }, dt('de', null));
+  const el = root.querySelector('ui-date-picker');
+  await typeIn(el, '8.12.2026');
+  eq(calOf(el).getAttribute('value'), '2026-12-08', 'typed, the form shows a day');
+  el.value = ''; await settled(); el.value = '8.12.2026'; await settled();
+  eq(calOf(el).getAttribute('value'), null, 'written, it is no day');
+});
+
+// ---- L-274: lines held ----
+await test('ui-date-picker: a message that names a limit writes nothing: with a min above the value, one character typed and erased keeps the value (kk-Arab, L-274)', async () => {
+  const root = await withLocale({ dates: 'locale' }, kk());
+  const el = root.querySelector('ui-date-picker');
+  // The limit arrives after the text was written, so building its message is all that happens to the pair.
+  el.setAttribute('min', '2026-12-20'); await settled();
+  eq([el.validity.rangeUnderflow, el.validationMessage.includes('2026-20-12')], [true, true], 'the limit shows in the form');
+  const log = dtLog(el);
+  el.focus(); await drive([{ type: '1' }, { press: 'Backspace' }]); await settled(); el.validationMessage; textOf(el).blur(); await settled();
+  eq([el.value, log.filter((x) => x.startsWith('change'))], ['2026-12-10', []], 'the own text is still the picker\'s');
+});
+
+await test('ui-date-picker datetime: an ISO date typed alone is the day the calendar shows, not the form\'s reading of it (kk-Arab, L-274)', async () => {
+  const root = await withLocale({ dates: 'locale' }, dt('kk-Arab', null));
+  const el = root.querySelector('ui-date-picker');
+  await typeIn(el, '2026-12-10');
+  eq([el.value, calOf(el).getAttribute('value')], ['2026-12-10', '2026-12-10'], 'ISO first');
+});
+
+await test('ui-date-picker datetime: the key probe the picker puts on a day\'s row is taken off again after each key (L-274)', async () => {
+  const el = await alone();
+  await openOnDay(el);
+  const cal = calOf(el), added = [], removed = [];
+  const add = EventTarget.prototype.addEventListener, remove = EventTarget.prototype.removeEventListener;
+  EventTarget.prototype.addEventListener = function (type, fn, ...rest) { if (type === 'keydown' && cal.contains(this) && this !== cal) added.push(fn); return add.call(this, type, fn, ...rest); };
+  EventTarget.prototype.removeEventListener = function (type, fn, ...rest) { if (type === 'keydown' && cal.contains(this) && this !== cal) removed.push(fn); return remove.call(this, type, fn, ...rest); };
+  try {
+    await drive([{ press: 'ArrowRight' }, { press: 'ArrowLeft' }]); await wait(40); await settled();
+  } finally { EventTarget.prototype.addEventListener = add; EventTarget.prototype.removeEventListener = remove; }
+  eq([added.length > 0, removed.length], [true, added.length], 'every probe put on a node in the calendar is taken off');
 });

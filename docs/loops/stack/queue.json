@@ -1,5 +1,5 @@
 {
-  "next": 274,
+  "next": 275,
   "green": 119,
   "layers": [
     {
@@ -7875,6 +7875,25 @@
       "checked": "static, date-picker,calendar,locale",
       "commit": "4f76e09a",
       "green": "green-119"
+    },
+    {
+      "id": "L-274",
+      "slug": "review-fixes-l-273-the-picker-s-own-text",
+      "title": "Review fixes, L-273: the picker's own-text memory is what it last wrote, replaced on every write to its text and cleared on an emptied value, a reset, a mode or language change; a refused pick leaves it; #typed cleared likewise; four lines held; the cancel sentences",
+      "files": [
+        "kit/components/date-picker",
+        "kit/test/date-picker.test.js"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-10T02:45:19Z",
+      "base": "254dc303",
+      "started": "2026-12-10T02:45:20Z",
+      "before": [],
+      "finished": "2026-12-10T03:08:43Z",
+      "checked": "static, date-picker,calendar,locale, WebKit owed",
+      "webkitOwed": true,
+      "commit": "b14c9dcf"
     }
   ],
   "greenCounts": {
