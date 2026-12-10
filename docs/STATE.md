@@ -335,6 +335,22 @@ Each layer's `result.md` holds its picks (not confirmed unless a decision says s
 
 ## Next, in the order I would do them
 
+### Tracked (since 2026-12-10, the user's "keep track of ALL other mentioned open tasks and suggestions"): every open task and suggestion, until done or dropped by the user. Strike an item only when it is done, with where.
+
+- **In progress:** L-275, the review fixes of L-274 (D133, D134), being built.
+- **To push:** L-276 to L-279 and L-277 are committed, not pushed; push with L-275 and L-282 after a green batch and Claude's `/code-review` run locally on the range since the first push (D135). The README's CDN route names the unscoped `affine-ui` until L-282, so L-277 is not pushed before it.
+- **Queued layers:** L-282 (three packages at 0.40.0, D137, with per-group token files, `.d.ts` tag maps and React types, a CHANGELOG per package); L-280 (STATE shorter); L-281 (skills: review-cycle, publish, the route-matrix probe as a script); after the first publish, L-283 (behaviour without component CSS), L-284 (own theme: export to theme as a bin), L-285 (tokens as W3C JSON), L-286 (framework examples: React, Vue, Svelte, Astro, Vitest browser mode, a real Vite run, webpack or Rollup; the plain-HTML example rendered by a check line), L-287 (the authoring guide in the kit package).
+- **To publish (the user's):** create the npm org `affine-ui` and `npm login`; then from a green copy, dry runs and a scratch install of the three tarballs, then `@affine-ui/tokens`, `@affine-ui/kit`, `@affine-ui/catalog` at 0.40.0 (D137). Each publish may ask for a 2FA code.
+- **Republish pages:** the site, demo and jig from `green-120` (or later) are ready in `.green/`; at the user's word, then their hashes into `docs/registry.ts`.
+- **To review:** L-275 to L-282 when built (none reviewed).
+- **Open questions:** Q44 (the register above).
+- **GitHub page:** a social preview, 1280 by 640, real components in light and dark (needs the user's eye); a homepage once the site is public (today a claude.ai artifact behind sign-in; GitHub Pages from a green copy is a suggestion, not decided).
+- **The author email:** every commit carries the user's personal email, now public; setting git's email to the GitHub noreply address hides it in later commits (a suggestion).
+- **From the headless restructure's session (2026-12-10):** the word "tree-shakeable", the original goal's, is in no decision, guide or README; the root `CLAUDE.md` does not state "no barrels, an import registers nothing" as a rule that always applies; D23's rejected options (system colours, a 14px reference) are only in `docs/loops/headless-kit/questions.md`, which no entry file names. Each is a clause or a line.
+- **Housekeeping:** L-277's builder left a snapshot worktree in the system temp folder (`affine-snap-L-277-*`); `npm ci` warns that esbuild's postinstall is not covered by `allowScripts`.
+- **Outside this repo:** kimgranlund/nonoun-work#111 (the explore-variants Compare fix) is open; its skills copy is committed as b77704c in `~/.claude/skills/explore-variants`, not pushed.
+
+
 1. The layer queue: L-058 to L-060 (hover and press looks, the wide gamut, the fallback colours), then the 0.34.0 bump (D71); then the materials and themes plan the user approved on 2026-11-26 (the taxonomy, D80, is built first as L-065, before L-061) (`docs/loops/q29-theme/materials-themes.md`): L-061 elevation tokens, L-062 materials and relief roles, L-063 the themes registry, L-064 the Materials and Themes tabs with Theme and Material in Settings. Published pages: `docs/registry.ts` holds each with its kind and a note; the Roadmap and Agent System snapshots were republished from the repo on 2026-11-26 at the user's word, after a staleness review; snapshots are republished only at the user's word.
 2. Done: `.claude/skills/build-loop/SKILL.md` and `.claude/CLAUDE.md` say which work takes a layer and which a lane (D48).
 3. Stages 4 to 6 of the schema proposal, planned as layers in `docs/loops/schema-stages/plan.md` (built: 4a L-016, 5a L-018, 6a L-019, 5c L-020, 4c L-021, 5b and 4d L-045, 4b L-046; G, 6b and 6c are answered, D53, D56, and not built; stage 3 is L-013): the shared envelope on patterns, blocks and shells; one generated registry with the catalog and the site as projections; a fresh-agent route trial. Guidance on the geometry tokens that have none waits for the same stages.

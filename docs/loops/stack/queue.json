@@ -1,5 +1,5 @@
 {
-  "next": 283,
+  "next": 288,
   "green": 120,
   "layers": [
     {
@@ -8066,18 +8066,18 @@
     {
       "id": "L-282",
       "slug": "the-npm-names-affine-ui-kit-and-affine-u",
-      "title": "Three packages at 0.40.0 (D137): @affine-ui/tokens, @affine-ui/kit, @affine-ui/catalog; export paths equal file paths; every old specifier renamed; all.css concatenated; the catalog's peer optional; jsx-dev-runtime; the version 0.40.0 and its news",
+      "title": "Three packages at 0.40.0 (D137): @affine-ui/tokens, @affine-ui/kit, @affine-ui/catalog; export paths equal file paths; every old specifier renamed; all.css concatenated; the catalog's peer optional; jsx-dev-runtime; the version 0.40.0 and its news; per-group token files beside the three system files; .d.ts with HTMLElementTagNameMap and React's intrinsic elements from the manifests; a CHANGELOG.md per package from site/news.mjs",
       "files": [
+        "README.md",
+        "docs/vocabulary.json",
+        "examples",
+        "kit",
+        "llms.txt",
+        "package-lock.json",
+        "package.json",
         "packages",
         "scripts",
-        "kit",
         "site",
-        "README.md",
-        "examples",
-        "llms.txt",
-        "package.json",
-        "package-lock.json",
-        "docs/vocabulary.json",
         "tokens"
       ],
       "after": [
@@ -8085,7 +8085,81 @@
         "L-277"
       ],
       "state": "queued",
-      "asked": "2026-12-10T15:23:54Z ; Build the three-package cut, version 0.40.0"
+      "asked": "2026-12-10T15:23:54Z ; Build the three-package cut, version 0.40.0 ; yes, put them in L-282 and queue the rest"
+    },
+    {
+      "id": "L-283",
+      "slug": "behaviour-without-the-component-css-a-ch",
+      "title": "Behaviour without the component CSS: a check mounts each component with no stylesheet and runs its keymap, so the README can say headless",
+      "files": [
+        "kit/test",
+        "scripts/check.mjs",
+        "README.md"
+      ],
+      "after": [
+        "L-282"
+      ],
+      "state": "queued",
+      "asked": "2026-12-10T15:42:49Z"
+    },
+    {
+      "id": "L-284",
+      "slug": "your-own-theme-the-jig-export-to-theme-s",
+      "title": "Your own theme: the jig-export-to-theme step as a bin in @affine-ui/tokens, and theme inputs documented in its README",
+      "files": [
+        "packages",
+        "scripts/lib.mjs",
+        "scripts/check.mjs"
+      ],
+      "after": [
+        "L-282"
+      ],
+      "state": "queued",
+      "asked": "2026-12-10T15:42:49Z"
+    },
+    {
+      "id": "L-285",
+      "slug": "design-tokens-as-json-in-the-w3c-format-",
+      "title": "Design tokens as JSON in the W3C format, generated from the manifests, in @affine-ui/tokens",
+      "files": [
+        "packages",
+        "scripts/lib.mjs",
+        "scripts/check.mjs",
+        "tokens"
+      ],
+      "after": [
+        "L-284"
+      ],
+      "state": "queued",
+      "asked": "2026-12-10T15:42:49Z"
+    },
+    {
+      "id": "L-286",
+      "slug": "framework-and-tooling-examples-react-vue",
+      "title": "Framework and tooling examples: React, Vue, Svelte, Astro server rendering, a Vitest browser-mode test, a Vite run (L-277's one sentence) and webpack or Rollup, each in examples/ under the check; the plain-HTML example rendered by a check line",
+      "files": [
+        "examples",
+        "scripts/check.mjs",
+        "README.md"
+      ],
+      "after": [
+        "L-283"
+      ],
+      "state": "queued",
+      "asked": "2026-12-10T15:42:49Z"
+    },
+    {
+      "id": "L-287",
+      "slug": "the-authoring-guide-in-the-kit-package-a",
+      "title": "The authoring guide in the kit package: a README on writing components on core (UIElement, signals, fit, roving)",
+      "files": [
+        "packages"
+      ],
+      "after": [
+        "L-285"
+      ],
+      "state": "queued",
+      "asked": "2026-12-10T15:42:49Z"
     }
   ],
   "greenCounts": {
