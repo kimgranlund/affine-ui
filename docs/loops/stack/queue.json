@@ -1,5 +1,5 @@
 {
-  "next": 292,
+  "next": 295,
   "green": 120,
   "layers": [
     {
@@ -8057,17 +8057,57 @@
     {
       "id": "L-281",
       "slug": "skills-review-cycle-review-record-fix-la",
-      "title": "Skills: review-cycle (review, record, fix layer, batch, push), publish (pages and packages from a green tag), and the date picker's route-matrix probe kept as a script; and add-a-component, from kit/CLAUDE.md Author",
+      "title": "Skills: review-cycle (review, record, fix layer, batch, the user's push), publish (pages and packages from a green tag, the user running npm publish), add-a-component (from kit/CLAUDE.md Author)",
       "files": [
-        ".claude/skills",
-        "scripts/probes",
+        ".claude/skills/review-cycle",
+        ".claude/skills/publish",
+        ".claude/skills/add-component",
         ".claude/CLAUDE.md"
       ],
-      "after": [
-        "L-278"
-      ],
-      "state": "queued",
-      "asked": "2026-12-10T15:09:50Z"
+      "after": [],
+      "state": "active",
+      "asked": "2026-12-10T15:09:50Z ; yes, start the reviews and L-281",
+      "base": "92f93f2b",
+      "started": "2026-12-10T16:10:35Z",
+      "before": [
+        ".claude/agents/orchestrator.md",
+        ".claude/settings.json",
+        ".claude/skills/build-loop/SKILL.md",
+        "README.md",
+        "examples/bundler/main.js",
+        "examples/jsx/app.tsx",
+        "examples/jsx/tsconfig.json",
+        "examples/plain-html/index.html",
+        "examples/theming/index.html",
+        "examples/theming/theme.html",
+        "kit/core/a2ui.js",
+        "kit/core/jsx-runtime.js",
+        "kit/core/jsx.js",
+        "kit/core/loader.js",
+        "kit/test/a2ui.test.js",
+        "kit/test/loader.test.js",
+        "llms.txt",
+        "package-lock.json",
+        "package.json",
+        "packages/affine-ui-catalog/README.md",
+        "packages/affine-ui-catalog/package.json",
+        "packages/affine-ui/README.md",
+        "packages/affine-ui/package.json",
+        "scripts/build.mjs",
+        "scripts/check.mjs",
+        "scripts/lib.mjs",
+        "scripts/stack.mjs",
+        "scripts/validate.mjs",
+        "site/CLAUDE.md",
+        "site/news.mjs",
+        "site/site.js",
+        "packages/catalog/README.md",
+        "packages/catalog/package.json",
+        "packages/kit/README.md",
+        "packages/kit/package.json",
+        "packages/tokens/README.md",
+        "packages/tokens/package.json"
+      ]
     },
     {
       "id": "L-282",
@@ -8106,7 +8146,8 @@
         "README.md"
       ],
       "after": [
-        "L-282"
+        "L-282",
+        "L-293"
       ],
       "state": "queued",
       "asked": "2026-12-10T15:42:49Z"
@@ -8121,7 +8162,8 @@
         "scripts/check.mjs"
       ],
       "after": [
-        "L-282"
+        "L-282",
+        "L-293"
       ],
       "state": "queued",
       "asked": "2026-12-10T15:42:49Z"
@@ -8183,7 +8225,8 @@
         "docs/decisions.md"
       ],
       "after": [
-        "L-282"
+        "L-282",
+        "L-293"
       ],
       "state": "queued",
       "asked": "2026-12-10T15:46:09Z"
@@ -8247,10 +8290,58 @@
       ],
       "after": [
         "L-282",
-        "L-289"
+        "L-289",
+        "L-293"
       ],
       "state": "queued",
       "asked": "2026-12-10T16:04:41Z"
+    },
+    {
+      "id": "L-292",
+      "slug": "the-date-picker-s-route-matrix-probe-kep",
+      "title": "The date picker's route-matrix probe kept as a script (split from L-281): the reviewers' matrix of input paths by language and mode, head against a base, runnable in three engines",
+      "files": [
+        "scripts/probes",
+        "scripts/CLAUDE.md"
+      ],
+      "after": [
+        "L-282",
+        "L-293"
+      ],
+      "state": "queued",
+      "asked": "2026-12-10T16:10:34Z"
+    },
+    {
+      "id": "L-293",
+      "slug": "split-scripts-check-mjs-into-one-module-",
+      "title": "Split scripts/check.mjs into one module per section under scripts/check/ behind the same entry and the same lines (packages, examples, entry files, records, site, kit and the rest), so parallel layers that add check lines touch different files",
+      "files": [
+        "scripts/check.mjs",
+        "scripts/check",
+        "scripts/lib.mjs",
+        "scripts/CLAUDE.md"
+      ],
+      "after": [
+        "L-282"
+      ],
+      "state": "queued",
+      "asked": "2026-12-10T16:11:28Z"
+    },
+    {
+      "id": "L-294",
+      "slug": "stack-layers-in-their-own-worktrees-stac",
+      "title": "Stack layers in their own worktrees: stack.mjs start --worktree builds a layer apart from the served tree and done gates it there and lands it on main, so parallel builders never see each other's half-done edits",
+      "files": [
+        "scripts/stack.mjs",
+        "scripts/CLAUDE.md",
+        ".claude/skills/build-loop",
+        ".claude/agents/builder.md"
+      ],
+      "after": [
+        "L-291"
+      ],
+      "state": "queued",
+      "asked": "2026-12-10T16:11:28Z"
     }
   ],
   "greenCounts": {
