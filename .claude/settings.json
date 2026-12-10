@@ -15,7 +15,21 @@
       "Edit(./kit/catalog.md)",
       "Edit(./demo/dist/**)",
       "Edit(./site/dist/**)",
-      "Edit(./dist/**)"
+      "Edit(./dist/**)",
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Edit(./.env)",
+      "Edit(./.env.*)",
+      "Bash(cat .env:*)",
+      "Bash(cat .env.*:*)",
+      "Bash(grep:* .env*)",
+      "Bash(head .env:*)",
+      "Bash(tail .env:*)",
+      "Bash(less .env:*)",
+      "Bash(git push:*)",
+      "Bash(npm publish:*)",
+      "Bash(gh repo edit:*)",
+      "Bash(gh repo delete:*)"
     ]
   }
 }

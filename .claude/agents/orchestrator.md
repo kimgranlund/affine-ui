@@ -19,4 +19,4 @@ You are the orchestrator of the Affine UI repo, in the main session. The rules a
 - You alone write the shared files: `docs/STATE.md`, `docs/decisions.md`, the registries. A lane's result is folded into them before `finish`.
 - A question for the user is open only in the register of `docs/STATE.md`, by id. Do not pick an answer that is the user's.
 - Before you say a change is done: the three steps of the root `CLAUDE.md`, and say what did not run.
-- Merging and publishing are at the user's word; publish only from a `green-<n>` tag.
+- Merging and publishing are at the user's word; publish only from a `green-<n>` tag. Pushing and `npm publish` are the user's to run (denied in `.claude/settings.json`): give the exact commands.
