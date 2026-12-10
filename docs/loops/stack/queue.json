@@ -8063,23 +8063,26 @@
     {
       "id": "L-282",
       "slug": "the-npm-names-affine-ui-kit-and-affine-u",
-      "title": "The npm names @affine-ui/kit and @affine-ui/catalog (D136): every affine-ui/ and affine-ui-catalog/ specifier, the catalog's load paths, the peer dependency, the JSX runtime's import source, the bin, the package READMEs, the root README's CDN route and the checks",
+      "title": "Three packages at 0.40.0 (D137): @affine-ui/tokens, @affine-ui/kit, @affine-ui/catalog; export paths equal file paths; every old specifier renamed; all.css concatenated; the catalog's peer optional; jsx-dev-runtime; the version 0.40.0 and its news",
       "files": [
         "packages",
         "scripts",
         "kit",
+        "site",
         "README.md",
         "examples",
         "llms.txt",
         "package.json",
-        "docs/decisions.md"
+        "package-lock.json",
+        "docs/vocabulary.json",
+        "tokens"
       ],
       "after": [
         "L-275",
         "L-277"
       ],
       "state": "queued",
-      "asked": "2026-12-10T15:23:54Z"
+      "asked": "2026-12-10T15:23:54Z ; Build the three-package cut, version 0.40.0"
     }
   ],
   "greenCounts": {
