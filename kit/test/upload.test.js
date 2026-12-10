@@ -3,6 +3,7 @@
 // A real file picker cannot be driven headless either: the tests assert that the hidden input receives the click that opens it (the
 // click's default is prevented, so no picker is left pending), and give the input its files through a DataTransfer and a dispatched change.
 import '../components/upload/upload.define.js';
+import { UIUpload } from '../components/upload/upload.js';
 import { settled, signal } from '../core/signals.js';
 import { provideLocale } from '../core/locale.js';
 import { eq, test, mount, form, drive, mid, wait } from './harness.js';
@@ -266,3 +267,64 @@ await test('ui-upload: after a disconnect and a reconnect the kit\'s own button 
   eq(part(theirs, 'button').textContent, 'Page words', 'a page\'s text is kept after a reconnect');
 });
 
+
+// ---- L-312: a signal writing the value through prop:value (kit JSX over bind.js) ----
+/** Mounts <ui-upload prop:value={sig}> by kit JSX and runs `body(el, stats)`; stats counts the property's writes and the uncaught errors, then the setter is put back. */
+const withJsxUpload = async (sig, body) => {
+  const { h, mount: mountJsx } = await import('../core/jsx.js');
+  const host = await mount('<div></div>');
+  const real = Object.getOwnPropertyDescriptor(UIUpload.prototype, 'value');
+  const stats = { writes: 0, errors: [] };
+  const onError = (e) => { stats.errors.push(e.message ?? String(e)); e.preventDefault(); };
+  window.addEventListener('error', onError);
+  Object.defineProperty(UIUpload.prototype, 'value', { ...real, set(v) { stats.writes++; real.set.call(this, v); } });
+  try {
+    mountJsx(h('ui-upload', { 'aria-label': 'Attachments', multiple: true, 'prop:value': sig }), host);
+    const el = host.querySelector('ui-upload');
+    await settled(); await wait(30);
+    await body(el, stats);
+  } finally {
+    Object.defineProperty(UIUpload.prototype, 'value', real);
+    window.removeEventListener('error', onError);
+  }
+};
+
+for (const [kind, make] of [
+  ['an array', (fs) => [...fs]],
+  ['a frozen array', (fs) => Object.freeze([...fs])],
+  ['a FileList', (fs) => transfer(fs).files],
+]) {
+  await test(`ui-upload: a signal of ${kind} written through prop:value is one write and no error, and the value is right (L-312)`, async () => {
+    const fs = [file('a.txt'), file('b.txt')];
+    const sig = signal(make(fs));
+    await withJsxUpload(sig, async (el, stats) => {
+      eq([stats.writes, stats.errors], [1, []], 'one write at mount, no error');
+      eq(names(el), ['a.txt', 'b.txt'], 'the value holds the files');
+      sig.value = make([fs[1]]);
+      await settled(); await wait(30);
+      eq([stats.writes, stats.errors, names(el)], [2, [], ['b.txt']], 'one write for the next list');
+    });
+  });
+}
+
+await test('ui-upload: a binding writes the signal\'s list back after a pick, and setProperty writes the list it wrote last once the element holds another (L-312)', async () => {
+  const a = file('a.txt'), b = file('b.txt');
+  const list = [a];
+  const sig = signal(list);
+  await withJsxUpload(sig, async (el, stats) => {
+    eq([stats.writes, names(el)], [1, ['a.txt']], 'written once');
+    await pick(el, [b]); await wait(30);
+    // The pick's own change goes through the setter (one write), the signal's put-back is the third, and then it stays still.
+    eq([names(el), stats.writes, stats.errors], [['a.txt'], 3, []], 'a pick is put back by the signal, in one write and no error (the binding reads the property)');
+  });
+  const { setProperty } = await import('../core/bind.js');
+  const bare = await mount(upload(' multiple'));
+  setProperty(bare, 'value', list);
+  const first = bare.value;
+  setProperty(bare, 'value', list);
+  eq(bare.value === first, true, 'the same list again writes nothing while the element holds what the write left');
+  await pick(bare, [b]);
+  eq(names(bare), ['b.txt'], 'a pick');
+  setProperty(bare, 'value', list);
+  eq(names(bare), ['a.txt'], 'the same list again, after a pick, is written');
+});

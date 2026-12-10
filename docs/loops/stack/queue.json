@@ -1,5 +1,5 @@
 {
-  "next": 314,
+  "next": 316,
   "green": 126,
   "layers": [
     {
@@ -8814,7 +8814,7 @@
     {
       "id": "L-309",
       "slug": "review-fixes-l-305-d142-in-as-dz-nds-oc-",
-      "title": "Review fixes, L-305 (D142 in as, dz, nds, oc): a 24-hour clock reads the language's 12-hour time whatever its separator; the hour-cycle reread row; the ISO pair's opt-in held; the sentences; the learning in .claude/rules/typed-text-readers.md",
+      "title": "Review fixes, L-305 (D142 in as, dz, nds, oc): a 24-hour clock reads the language's 12-hour time whatever its separator; the hour-cycle reread row; the ISO pair's opt-in shown unobservable; the sentences; the learning in .claude/rules/typed-text-readers.md",
       "files": [
         "kit/components/date-picker",
         "kit/components/locale",
@@ -8907,7 +8907,7 @@
         "kit/test/upload.test.js"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-10T23:01:41Z",
       "base": "812528b6",
       "started": "2026-12-10T23:01:52Z",
@@ -8915,7 +8915,10 @@
         "scripts/CLAUDE.md",
         "scripts/probes/date-picker-reader.mjs",
         "scripts/probes/date-picker-routes.mjs"
-      ]
+      ],
+      "finished": "2026-12-10T23:34:24Z",
+      "checked": "static, upload,jsx,templates,date-picker,locale,pages",
+      "commit": "03760c5a"
     },
     {
       "id": "L-313",
@@ -8933,8 +8936,55 @@
       "after": [
         "L-292"
       ],
+      "state": "active",
+      "asked": "2026-12-10T23:01:41Z",
+      "base": "2cb35829",
+      "started": "2026-12-10T23:06:10Z",
+      "before": [
+        "kit/core/bind.js",
+        "kit/test/upload.test.js"
+      ]
+    },
+    {
+      "id": "L-314",
+      "slug": "review-notes-l-309-the-date-picker-s-and",
+      "title": "Review notes, L-309: the date picker's and locale's sentences (date-picker.js 67 and 695, locale.manifest.ts 16 and 72), L-309's result.md (the datetime sweep, the Firefox cause), the unholdable !clock.twelve clause deleted or said, and the sweep-reach learning in .claude/rules/typed-text-readers.md",
+      "files": [
+        "kit/components/date-picker",
+        "kit/components/locale",
+        ".claude/rules/typed-text-readers.md"
+      ],
+      "after": [],
+      "state": "active",
+      "asked": "2026-12-10T23:07:37Z",
+      "base": "3ab19ed9",
+      "started": "2026-12-10T23:07:48Z",
+      "before": [
+        "kit/core/bind.js",
+        "kit/test/upload.test.js"
+      ]
+    },
+    {
+      "id": "L-315",
+      "slug": "flat-filled-field-controls-by-default-d1",
+      "title": "Flat filled field controls by default (D145): under Flat the flush relief is --fill-down with a transparent edge, hover shifts the fill, a field in a dialog or popup still reads (light over-2 equals over-1), Outline and the other materials unchanged, the check and tests follow",
+      "files": [
+        "tokens/materials",
+        "kit/components/combobox",
+        "kit/components/date-picker/date-picker.css",
+        "kit/components/listbox",
+        "kit/components/input",
+        "kit/components/otp",
+        "kit/components/select",
+        "kit/components/number",
+        "kit/components/textarea",
+        "kit/blocks/composer",
+        "kit/test/hover-press.test.js",
+        "tokens/color"
+      ],
+      "after": [],
       "state": "queued",
-      "asked": "2026-12-10T23:01:41Z"
+      "asked": "2026-12-10T23:14:41Z"
     }
   ],
   "greenCounts": {

@@ -1,0 +1,9 @@
+# L-312 result
+
+Fix in `kit/core/bind.js` (`setProperty`), not in `ui-upload`. The cause is the read-back compare: a setter that stores a copy never reads back equal to what was written. `setProperty` now remembers, per element and name, the value it wrote and what the property read right after; it skips a write when the property equals v, or when v is the value it wrote last and the property still reads that read-back. A change by other means (a pick) changes the read-back, so the same list is written again. Chosen over keeping identity in `ui-upload`: a plain array or a FileList can never equal a frozen copy, so identity alone could not fix them; no other component changes (a property that reads back what was written takes the old path).
+
+Found: the binding's effect reads the property, so it tracks it: after a pick the signal's list is written back (controlled, as before this layer). The brief's "a pick, then the same list again" is therefore tested as: the binding puts the list back after a pick (3 writes, no error), and `setProperty` on a bare element writes the same list again after a pick and nothing while the element holds what the write left.
+
+Tests (`kit/test/upload.test.js`, appended): array, frozen array, FileList through `prop:value` (writes counted at the prototype's setter, uncaught errors caught), and the pick test. Passing: `node scripts/stack.mjs test L-312 --only upload,jsx,templates`, 716 passes, three engines.
+Red proof (copy): old `setProperty` (Object.is only): the four new tests red in Chromium, Firefox, WebKit ("101 writes, effects were still writing after 100 rounds"); mutation "skip when v is the last written, ignoring the read-back": the pick test red in all three.
+Not run: the full check. Picks, not confirmed: the memory is a WeakMap in `bind.js`.

@@ -8,7 +8,9 @@
  *                                An aria-* boolean is the exception: it is "true" or "false", never removed.
  *   setAttribute(el, name, v)    writes attributeText, or removes the attribute; only when that changes it
  *   setBoolean(el, name, v)      the attribute is present when v is truthy; only when that changes it
- *   setProperty(el, name, v)     el[name] = v; only when v differs (Object.is)
+ *   setProperty(el, name, v)     el[name] = v; only when v differs (Object.is) from the property, and not again for the
+ *                                v it wrote last while the property still reads what it read back after that write
+ *                                (a setter that stores a copy, as ui-upload's value does, would otherwise loop)
  *   listen(el, type, handler)    returns stop. handler is a function, a { handleEvent } object, or [one of those,
  *                                options]. A function is called with this = el. A null handler does nothing.
  *   bindRef(el, fn)              runs fn(el) once, untracked; returns what it returned if that is a function (the
@@ -51,8 +53,17 @@ export function setBoolean(el, name, v) {
 
 /** @param {Element} el @param {string} name @param {unknown} v */
 export function setProperty(el, name, v) {
-  if (!Object.is(/** @type {any} */ (el)[name], v)) /** @type {any} */ (el)[name] = v;
+  const node = /** @type {any} */ (el);
+  const mine = wrote.get(el)?.get(name);
+  if (Object.is(node[name], v) || (mine && Object.is(mine.value, v) && Object.is(node[name], mine.back))) return;
+  node[name] = v;
+  let names = wrote.get(el);
+  if (!names) wrote.set(el, (names = new Map()));
+  names.set(name, { value: v, back: node[name] });
 }
+
+/** @type {WeakMap<Element, Map<string, { value: unknown, back: unknown }>>} What setProperty last wrote, and what the property read right after. */
+const wrote = new WeakMap();
 
 /**
  * @param {Element} el @param {string} type

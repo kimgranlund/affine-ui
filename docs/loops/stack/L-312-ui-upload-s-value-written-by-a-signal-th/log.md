@@ -2,3 +2,4 @@
 |---|---|
 | 2026-12-10T23:01:41Z | added |
 | 2026-12-10T23:01:52Z | started at 812528b6 |
+| 2026-12-10T23:34:24Z | done: static, upload,jsx,templates,date-picker,locale,pages |
