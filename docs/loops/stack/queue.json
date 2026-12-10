@@ -8677,7 +8677,7 @@
       ],
       "finished": "2026-12-10T20:19:39Z",
       "checked": "static, date-picker,locale",
-      "commit": "7ab87221"
+      "commit": "dc0aaff3"
     },
     {
       "id": "L-305",
@@ -8690,7 +8690,7 @@
         "kit/test/locale.test.js"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-10T19:09:29Z",
       "base": "79ba9796",
       "started": "2026-12-10T19:09:29Z",
@@ -8717,7 +8717,10 @@
         "scripts/check/site.mjs",
         "scripts/check/tokens.mjs",
         "scripts/check/vocabulary.mjs"
-      ]
+      ],
+      "finished": "2026-12-10T20:19:39Z",
+      "checked": "static, date-picker,locale",
+      "commit": "9b755431"
     },
     {
       "id": "L-306",

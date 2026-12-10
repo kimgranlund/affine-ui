@@ -12,7 +12,7 @@
  * and shows nothing chosen in the calendar. The calendar always shows the text: this element writes the calendar's value, min, max and week-start
  * as attributes, never as properties (the calendar may be defined later), and never reads the calendar back.
  * With mode="time" the clock follows the nearest lang (D87): a locale on the 12-hour clock (en, ko, hi) shows and takes h:mm and its day period
- * (9:30 PM; 오후 9:30), and takes ISO hh:mm too; any other shows hh:mm and takes hh:mm, or h:mm for an hour under 10, with a colon or the language's own separator (fi 21.30), white space around it ignored, typed or written. The value is ISO hh:mm on the 24-hour clock in every locale,
+ * (9:30 PM; 오후 9:30), and takes ISO hh:mm too; any other shows hh:mm and takes hh:mm, or h:mm for an hour under 10, with a colon or the language's own separator (fi 21.30), white space around it ignored, typed or written. Either clock also reads the other's 12-hour form with its day period (D142: 9:30 PM under h23 or de is 21:30; a 24-hour time with no period under a 12-hour clock only as ISO hh:mm, so 9:30 alone is badInput). The value is ISO hh:mm on the 24-hour clock in every locale,
  * through UITextElement's seam (textFor, valueFor): the property, the form value, the beforechange detail and the agent read 21:30, a page's or an
  * agent's 21:30 (or 9:30 PM) shows as 9:30 PM, and text that reads as no time is the value as it is (badInput). min and max are ISO hh:mm.
  * Datetime keeps its 24-hour text, yyyy-mm-ddThh:mm, without the opt-in.
@@ -23,7 +23,7 @@
  * with hyphens (ky, ug, kk-Arab) a person typing the language's own form gets the ISO reading. Text that reads as no real date is the value as it is (badInput, kept). A write (property, attribute, setValue, an agent) is canonical only:
  * locale text written is kept and invalid, and a value written or typed as ISO never changes when `dates` turns on; text the person typed in the language's form is read again when the locale's `dates` changes. Without the opt-in nothing changes.
  * Mode datetime under `dates: "locale"` shows the date's text, Intl's own joining text and the time in the clock in force (12/8/2026, 9:30 PM; 8.12.2026, 21:30 under de); it reads that form or ISO with a T, and
- * the value is yyyy-mm-ddThh:mm; typed text is read again when `dates` or `hourCycle` change.
+ * the value is yyyy-mm-ddThh:mm; typed text is read again when `dates` or `hourCycle` change, and a change of the clock leaves the picker's own text on screen (D142), so an edit of a 12-hour text under h23 reads as a time, and of a 24-hour text under h12.
  *
  * Its value changes through the change path (UIElement.proposeChange, ../../core/element.js), key `value`:
  *   typing, paste, drop, composition, setValue(), clear()   as in ui-input (reason `input-change` or `imperative`).
@@ -61,7 +61,7 @@ const iso = (t) => `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 
 /**
  * The clock of a locale (D87, L-089): `twelve` where its hour cycle is h11 or h12, with its two day periods, whether the period comes first
  * (ko: 오후 9:30) and the literal between the hour and the minute. Read from Intl.DateTimeFormat with an hour in the format, since resolvedOptions()
- * names no hourCycle without one. @typedef {{ twelve: boolean, cycle: string, am: string, pm: string, first: boolean, sep: string }} Clock
+ * names no hourCycle without one. @typedef {{ twelve: boolean, cycle: string, am: string, pm: string, first: boolean, sep: string, alt: Clock | null }} Clock
  */
 /** @type {Map<string, Clock>} */
 const clocks = new Map();
@@ -81,7 +81,9 @@ const clockFor = (lang, cycle = 'locale') => {
   const hour = at(pm, 'hour'), period = at(pm, 'dayPeriod');
   const sep = (pm[hour + 1]?.type === 'literal' ? pm[hour + 1].value.trim() : '') || ':';
   const twelve = (resolved === 'h11' || resolved === 'h12') && period >= 0;
-  clock = { twelve, cycle: resolved, am: twelve ? am[at(am, 'dayPeriod')]?.value ?? 'AM' : 'AM', pm: twelve ? pm[period].value : 'PM', first: twelve && period < hour, sep };
+  // D142: a 24-hour clock also reads a 12-hour time with its day period, in the language's own 12-hour form (`alt`): null where the clock is twelve-hour already or the language has no 12-hour form.
+  const alt = !twelve && cycle !== 'h12' ? clockFor(lang, 'h12') : null;
+  clock = { twelve, cycle: resolved, am: twelve ? am[at(am, 'dayPeriod')]?.value ?? 'AM' : 'AM', pm: twelve ? pm[period].value : 'PM', first: twelve && period < hour, sep, alt: alt?.twelve ? alt : null };
   clocks.set(key, clock);
   return clock;
 };
@@ -117,7 +119,9 @@ const readTime = (text, clock) => {
     const t = parseTime(`${hh}:${mm}`);
     return text === `${hh}:${mm}` && t !== null ? { t, ...spans, period: null } : null;
   }
-  if (!clock.twelve || (before && after)) return null;
+  // A time with a day period under a 24-hour clock is read in the language's 12-hour form (D142): the text written under the old clock stays on screen when the clock changes.
+  if (!clock.twelve) return before && after || !clock.alt ? null : readTime(text, clock.alt);
+  if (before && after) return null;
   const word = norm(before || after), period = before ? ix[1] : ix[4];
   const isAm = word === norm(clock.am) || word === 'am' || word === 'a', isPm = word === norm(clock.pm) || word === 'pm' || word === 'p';
   if (isAm === isPm) return null;
@@ -381,8 +385,9 @@ export class UIDatePicker extends UITextElement {
     const dates = this.#dates, own = this.#wrote;
     // D140: the part shows what was written for this value, and only the language or the clock moved since (the locale's `dates` is the same): the base's compare gets
     // the text that stands, so it does not rewrite it when focus leaves. It stays until the person edits it, and reads as its value while it shows (D134).
-    if (own.text !== '' && own.value === value && own.dates === dates && this.#partText() === own.text) return own.text;
-    this.#wrote = text !== value ? { text, value, mode, dates } : NO_PAIR;
+    if (own.value === value && own.dates === dates && this.#partText() === own.text) return own.text;
+    // Under the locale's dates a text equal to its value that is a real date (sv, fr-CA, lt, en-CA write ISO) is remembered too, so a change of language does not rewrite it either (D140).
+    this.#wrote = value !== '' && (text !== value || (dates === 'locale' && split(mode, value, this.#clock).ok)) ? { text, value, mode, dates } : NO_PAIR;
     if (value !== '') this.#erased = NO_PAIR;
     return text;
   }
@@ -686,8 +691,8 @@ export class UIDatePicker extends UITextElement {
     this.listen(this, 'keyup', (/** @type {KeyboardEvent} */ event) => { if (event.key === this.#held) this.#held = ''; });
     this.listen(part, 'blur', () => { this.#held = ''; });
     // A change of the clock (the provider's hourCycle, or a provider that arrives after the value was read) reads the value again: a time written in the
-    // new clock's form (9:30 PM, once h12 applies) is ISO from then on, so a control is never valid with a value that is not ISO. The value is the same time, so nothing
-    // fires. Showing the text again is the base's (UITextElement `#reshow`: at once, or at focusout while the person is typing); valueFor leaves any other mode's text as it is.
+    // new clock's form (9:30 PM, once h12 applies) is ISO from then on, so a control is never valid with a value that is not ISO; every clock reads the other's form too (D142). The value is the same time, so nothing
+    // fires. Showing the text again is the base's (UITextElement `#reshow`: at once, or at focusout while the person is typing) in mode time; in date and datetime mode the picker's own text stays as written (D140, D142), and an edit of it reads in either clock.
     // The same for the locale's dates: text the person typed under one form (24.12.2026, while dates were ISO) is read when the language's form applies, and ISO is read under both.
     // A write is canonical only (D130), so a value a script, an attribute or an agent wrote is kept as it is, at connect and on a later change too: only a value that is still what was typed is read.
     // Before the base's own listener reads the part (capture on the element), so the calendar's effect sees the text as typed.

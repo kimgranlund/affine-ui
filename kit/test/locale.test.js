@@ -119,8 +119,7 @@ await test('ui-locale clock: hour-cycle h23 shows 21:30 under en, h12 shows 9:30
   eq(el.querySelector('[data-part="text"]').textContent, '08:15', 'shown as typed');
   const bad = await mount(`<ui-locale hour-cycle="h23">${time('en')}</ui-locale>`);
   const b = bad.querySelector('ui-date-picker'); b.value = ''; b.focus(); await drive([{ type: '9:30 PM' }]); await settled();
-  eq(b.validity.badInput, true, 'a 12-hour text is no time under h23');
-  eq(b.value, '9:30 PM', 'the value is the text as it is');
+  eq([b.validity.valid, b.value], [true, '21:30'], 'a 12-hour text with its period is read under h23 (D142)');
   const stored = await mount(`<ui-locale hour-cycle="h12">${time('en')}</ui-locale>`);
   const st = stored.querySelector('ui-date-picker');
   st.value = '9:30 PM';
@@ -149,7 +148,7 @@ await test('ui-locale clock: a change of the clock reads the value again, so a c
   const el = f.querySelector('ui-date-picker'), loc = f.querySelector('ui-locale'), seen = [];
   for (const n of ['beforechange', 'input', 'change']) el.addEventListener(n, () => seen.push(n));
   el.focus(); await drive([{ type: '9:30 PM' }]); textOf(el).blur(); await settled();
-  eq([el.value, el.validity.badInput, data(f).at], ['9:30 PM', true, '9:30 PM'], 'under h23 a 12-hour text is no time: bad input, the text is the value');
+  eq([el.value, el.validity.badInput, data(f).at], ['21:30', false, '21:30'], 'under h23 a 12-hour text with its period is read (D142): its ISO value');
   seen.length = 0;
   loc.setAttribute('hour-cycle', 'h12'); await soon();
   eq([el.value, el.validity.valid, data(f).at, timeText(f)], ['21:30', true, '21:30', '9:30 PM'], 'h12 reads it: ISO value, valid, submitted as ISO, shown in the new clock');
@@ -158,7 +157,7 @@ await test('ui-locale clock: a change of the clock reads the value again, so a c
   eq([el.value, timeText(f)], ['21:30', '21:30'], 'and back: the ISO value shows in h23');
   // While the person types: the value is read at once, the text is rewritten when focus leaves.
   el.value = ''; el.focus(); await drive([{ type: '10:15 PM' }]);
-  eq(el.value, '10:15 PM', 'typing under h23: still the text');
+  eq(el.value, '22:15', 'typing under h23: a 12-hour text is read (D142)');
   loc.setAttribute('hour-cycle', 'h12'); await soon();
   eq([el.value, el.validity.valid, timeText(f)], ['22:15', true, '10:15 PM'], 'while typing: the value is read at once and the text is left');
   textOf(el).blur(); await settled();
@@ -167,7 +166,7 @@ await test('ui-locale clock: a change of the clock reads the value again, so a c
   const apart = document.createElement('div');
   apart.innerHTML = '<ui-locale hour-cycle="h12"><div lang="fr"><ui-date-picker aria-label="At" mode="time" value="9:30 PM"></ui-date-picker></div></ui-locale>';
   const late = apart.querySelector('ui-date-picker');
-  eq(late.value, '9:30 PM', 'read with no provider reached: fr is the 24-hour clock, so the text stays');
+  eq(late.value, '21:30', 'read with no provider reached: fr is the 24-hour clock, and reads a 12-hour text too (D142)');
   f.append(apart); await soon();
   eq([late.value, late.validity.valid, timeText(apart).replace(/\s/g, ' ')], ['21:30', true, '9:30 PM'], 'connected under h12: read again as ISO');
 });
@@ -176,7 +175,7 @@ await test('ui-locale clock: a date picker built apart from the page reads its v
   const apart = document.createElement('div');
   apart.innerHTML = '<div lang="en"><ui-date-picker aria-label="At" mode="time" value="9:30 PM"></ui-date-picker></div><div lang="fr"><ui-date-picker aria-label="At" mode="time" value="9:30 PM"></ui-date-picker></div>';
   const [en, fr] = apart.querySelectorAll('ui-date-picker');
-  eq([en.value, fr.value], ['21:30', '9:30 PM'], 'not connected: en reads the 12-hour form, fr leaves it');
+  eq([en.value, fr.value], ['21:30', '21:30'], 'not connected: each reads the 12-hour form, fr under its 24-hour clock too (D142)');
 });
 
 await test('ui-locale clock: a picker built in a detached tree whose root a page gave a locale reads its value by that clock (the localeAt fallback)', async () => {
