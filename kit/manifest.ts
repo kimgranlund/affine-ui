@@ -16,7 +16,7 @@ export const KINDS = ['form-control', 'action', 'icon', 'option', 'field', 'grou
 export type Kind = (typeof KINDS)[number];
 /**
  * The envelope: the fields every layer's manifest may share. Wherever a manifest of any layer (component, pattern, block, shell, private component) carries one of these, it has the component's shape.
- * No field moves between the types below; `npm run check` holds each pattern, block, shell and private manifest to its type's keys and these shapes (layerSchemaProblems in scripts/check.mjs).
+ * No field moves between the types below; `npm run check` holds each pattern, block, shell and private manifest to its type's keys and these shapes (layerSchemaProblems in scripts/check/schema.mjs).
  */
 export const ENVELOPE = ['id', 'summary', 'status', 'use', 'avoid', 'a11y', 'example', 'examples', 'rules', 'counterExamples'] as const;
 

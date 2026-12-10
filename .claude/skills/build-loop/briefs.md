@@ -34,7 +34,7 @@ SCOPE the paths it may write; READ the entry files, manifests and decisions it l
 ## A stack layer, to the reviewer
 
 DIRECTORY your own clone in the scratchpad, at the commit; SCRATCH for probe scripts; SHOTS as above; PLAN the stack layer's brief.md and the decisions it rests on; RANGE the commit before the stack layer to its commit; ANSWERS the earlier findings a fix stack layer answers.
-COMPARE the commit before the range, and an older base; OPEN questions already in the register, which are not findings. Never open, read or grep `.env` or `.env.example`.
+COMPARE the commit before the range, and an older base; OPEN questions already in the register, which are not findings; CHECK which check to run, telling other runs apart by working directory, since another project here runs a script of the same name. Never open, read or grep `.env` or `.env.example`.
 
 ## A fix, to the builder
 

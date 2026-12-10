@@ -8771,7 +8771,7 @@
       "before": [],
       "finished": "2026-12-10T21:05:51Z",
       "checked": "static",
-      "commit": "d490adaf"
+      "commit": "f4b9ce1f"
     },
     {
       "id": "L-308",
@@ -8789,11 +8789,14 @@
         "L-291",
         "L-304"
       ],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-10T20:10:40Z",
       "base": "4b77d795",
       "started": "2026-12-10T20:45:16Z",
-      "before": []
+      "before": [],
+      "finished": "2026-12-10T21:05:51Z",
+      "checked": "static",
+      "commit": "8c93595a"
     },
     {
       "id": "L-309",

@@ -34,7 +34,7 @@ A pattern's script, if it has one, lives in `kit/core/` (the dialog's is `kit/co
 12. The headless line renders one host 600px wide, so a fold or a column that depends on width needs a frame test of its own, with and without the token files (`frameOf` in `kit/test/pattern-sheet.test.js`).
 13. When a popup needs fallbacks or must work under rtl, place it by `anchor()` insets, one per axis, mirrored under `:dir(rtl)`, never with `position-area`: an area reaches past the viewport, Firefox misplaces it under rtl, and WebKit misplaces a `@position-try` that sets `position-area: none`.
 
-Rules `check` holds (`scripts/check.mjs`, section layers):
+Rules `check` holds (`scripts/check/layers.mjs`; the rules are `layerLines` in `scripts/check/tokens.mjs`):
 - every folder holds `<id>.manifest.ts`, and the registry, a default export, lists it;
 - the stylesheet is all in `@layer kit`, starts every selector at `selector`, has no `px` above 2, and keeps the token-block rules with the stem `pattern-<id>`;
 - the manifest's tokens, colours and properties equal the stylesheet; the script exports what the manifest declares;
