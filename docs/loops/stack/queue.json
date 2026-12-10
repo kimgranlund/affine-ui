@@ -8467,7 +8467,7 @@
       ],
       "finished": "2026-12-10T17:31:10Z",
       "checked": "static, pages,date-picker",
-      "commit": "1cdeed84"
+      "commit": "161c1454"
     },
     {
       "id": "L-300",
@@ -8478,7 +8478,7 @@
         "kit/test/date-picker.test.js"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-10T16:50:20Z",
       "base": "01a60caf",
       "started": "2026-12-10T16:50:20Z",
@@ -8497,7 +8497,10 @@
         ".github/workflows/publish.yml",
         "examples/jsx/index.html",
         "examples/jsx/styles.css"
-      ]
+      ],
+      "finished": "2026-12-10T17:31:10Z",
+      "checked": "static, pages,date-picker",
+      "commit": "77e5661a"
     },
     {
       "id": "L-301",
