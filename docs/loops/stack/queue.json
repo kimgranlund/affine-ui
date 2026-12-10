@@ -1,5 +1,5 @@
 {
-  "next": 312,
+  "next": 314,
   "green": 126,
   "layers": [
     {
@@ -8378,11 +8378,14 @@
         "L-282",
         "L-293"
       ],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-10T16:10:34Z",
       "base": "21481e31",
       "started": "2026-12-10T22:44:55Z",
-      "before": []
+      "before": [],
+      "finished": "2026-12-10T23:06:08Z",
+      "checked": "static",
+      "commit": "eb8d2163"
     },
     {
       "id": "L-293",
@@ -8841,7 +8844,7 @@
     {
       "id": "L-310",
       "slug": "review-fixes-l-304-the-package-readme-li",
-      "title": "Review fixes, L-304: the package README line's rules each held alone, every command shown run (inline ones too), the README edits it missed; the kit quick start's loader by an import map; the quick start's styled button held; react.d.ts in the one-program line; two dead branches; the sentences and catalog.md's package name; the files type by Q51's answer",
+      "title": "Review fixes, L-304: the package README line's rules each held alone, every command shown run (inline ones too), the README edits it missed; the kit quick start's loader by an import map; the quick start's styled button held; react.d.ts in the one-program line; two dead branches; the sentences and catalog.md's package name; the files type by D144",
       "files": [
         "scripts/lib.mjs",
         "scripts/check/examples.mjs",
@@ -8866,7 +8869,7 @@
       ],
       "finished": "2026-12-10T21:34:52Z",
       "checked": "static, date-picker,locale",
-      "commit": "4854d634",
+      "commit": "cfdc0aef",
       "green": "green-126"
     },
     {
@@ -8893,6 +8896,45 @@
       "checked": "static, pages",
       "commit": "073088f8",
       "green": "green-126"
+    },
+    {
+      "id": "L-312",
+      "slug": "ui-upload-s-value-written-by-a-signal-th",
+      "title": "ui-upload's value written by a signal through prop:value loops (bind.js compares with Object.is, upload.js stores a fresh frozen copy): one write per change, no 'effects were still writing' error, in three engines, a test red on the old code",
+      "files": [
+        "kit/components/upload",
+        "kit/core/bind.js",
+        "kit/test/upload.test.js"
+      ],
+      "after": [],
+      "state": "active",
+      "asked": "2026-12-10T23:01:41Z",
+      "base": "812528b6",
+      "started": "2026-12-10T23:01:52Z",
+      "before": [
+        "scripts/CLAUDE.md",
+        "scripts/probes/date-picker-reader.mjs",
+        "scripts/probes/date-picker-routes.mjs"
+      ]
+    },
+    {
+      "id": "L-313",
+      "slug": "review-notes-l-310-a-browser-line-loads-",
+      "title": "Review notes, L-310: a browser line loads the kit README's loader page and finds ui-button defined; react.d.ts gives a files prop its value; the unheld clauses held or removed; the runner sees a failed command in a pipe; the README edits that pass now fail (tokens import, jsxImportSource, export names, second cells, old versions, package names); the validator refuses an unknown flag; the loader block's doctype and http sentence; the news and result.md sentences; the word line reads .claude/agents",
+      "files": [
+        "scripts/check/browser.mjs",
+        "scripts/check/examples.mjs",
+        "scripts/check/vocabulary.mjs",
+        "scripts/lib.mjs",
+        "scripts/validate.mjs",
+        "packages",
+        "site/news.mjs"
+      ],
+      "after": [
+        "L-292"
+      ],
+      "state": "queued",
+      "asked": "2026-12-10T23:01:41Z"
     }
   ],
   "greenCounts": {
