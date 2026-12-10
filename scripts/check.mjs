@@ -2103,9 +2103,9 @@ section('packages');
     }
     if (resolveExport(pk, './core/signals.js') !== 'core/signals.js' || resolveExport(pk, './a.css') !== 'a.css') bad.push('resolveExport misses a pattern or an exact key');
     if (resolveExport(pk, './components/b/b.css') !== null || resolveExport({ exports: { './core/*': './core/*' } }, './core/x/y.js') !== 'core/x/y.js') bad.push('resolveExport resolves a name no key holds, or cuts a nested path');
-    if (packageManifestProblems({ name: 'affine-ui', version, type: 'module', license: 'MIT', description: 'd', sideEffects: [] }, 'affine-ui', version).length) bad.push('a sound package.json is refused');
-    for (const [what, name, change] of [['a wrong name', 'affine-ui', (p) => { p.name = 'x'; }], ['a version other than the repo\'s', 'affine-ui', (p) => { p.version = '0.0.1'; }], ['private', 'affine-ui', (p) => { p.private = true; }], ['no licence', 'affine-ui', (p) => { delete p.license; }], ['no sideEffects in the runtime', 'affine-ui', (p) => { delete p.sideEffects; }], ['a catalog peer at another version', 'affine-ui-catalog', (p) => { p.peerDependencies = { 'affine-ui': '0.0.1' }; }]]) {
-      const q = { name, version, type: 'module', license: 'MIT', description: 'd', sideEffects: [], peerDependencies: { 'affine-ui': version } }; change(q);
+    if (packageManifestProblems({ name: 'affine-ui', version, type: 'module', author: 'Kim Granlund', license: 'MIT', description: 'd', sideEffects: [] }, 'affine-ui', version).length) bad.push('a sound package.json is refused');
+    for (const [what, name, change] of [['a wrong name', 'affine-ui', (p) => { p.name = 'x'; }], ['a version other than the repo\'s', 'affine-ui', (p) => { p.version = '0.0.1'; }], ['private', 'affine-ui', (p) => { p.private = true; }], ['no licence', 'affine-ui', (p) => { delete p.license; }], ['no author', 'affine-ui', (p) => { delete p.author; }], ['another author', 'affine-ui-catalog', (p) => { p.author = 'Someone'; }], ['no sideEffects in the runtime', 'affine-ui', (p) => { delete p.sideEffects; }], ['a catalog peer at another version', 'affine-ui-catalog', (p) => { p.peerDependencies = { 'affine-ui': '0.0.1' }; }]]) {
+      const q = { name, version, type: 'module', author: 'Kim Granlund', license: 'MIT', description: 'd', sideEffects: [], peerDependencies: { 'affine-ui': version } }; change(q);
       if (!packageManifestProblems(q, name, version).length) bad.push(`${what} is not caught`);
     }
     check(!bad.length, 'packages: the file-set, exports, sideEffects, resolution and package.json rules each catch a break on a fixture, and refuse nothing sound', bad.join('; '));
@@ -2128,7 +2128,8 @@ section('packages');
     runtime.add('core/loader.data.js');
   }
   // Files a package holds that no source line above names, each with its reason (package.json and README.md are the templates under packages/).
-  const ALLOWED_EXTRA = { 'affine-ui': [['package.json', 'the package template, packages/affine-ui/'], ['README.md', 'the package template, packages/affine-ui/']], 'affine-ui-catalog': [['package.json', 'the package template, packages/affine-ui-catalog/'], ['README.md', 'the package template, packages/affine-ui-catalog/']] };
+  const LICENSE_WHY = 'the root LICENSE, copied by the plan (D135)';
+  const ALLOWED_EXTRA = { 'affine-ui': [['package.json', 'the package template, packages/affine-ui/'], ['README.md', 'the package template, packages/affine-ui/'], ['LICENSE', LICENSE_WHY]], 'affine-ui-catalog': [['package.json', 'the package template, packages/affine-ui-catalog/'], ['README.md', 'the package template, packages/affine-ui-catalog/'], ['LICENSE', LICENSE_WHY]] };
   // What the expected scripts import, transitively: a class file, a base or a shared helper is named by the file that needs it, never by a glob. The runtime's expected set takes it in, so each such file must exist too.
   const closureOf = {};
   const GEN = (name, p) => (name === 'affine-ui' ? p === 'core/loader.data.js' : p !== 'bin/validate.mjs' && p !== 'package.json' && p !== 'README.md');
@@ -2167,6 +2168,16 @@ section('packages');
       const ceiling = packageCeilingProblems(disk, named, allowed);
       const missed = strays.filter((s) => !packageCeilingProblems([...base, s], named, allowed).some((p) => p.startsWith(`${s}:`)));
       check(!ceiling.length && !missed.length && noReason && allowed.every(([a]) => disk.some((p) => (a.endsWith('/') ? p.startsWith(a) : p === a))), `${name}: every one of its ${disk.length} files is named by the sources or by one of ${allowed.length} allowances with a reason (${allowed.map(([a]) => a).join(', ')}), and a stray ${strays.join(' or ')} or an allowance with no reason is refused (fixtures)`, `${ceiling.slice(0, 8).join('; ')}${missed.length ? `; the fixture ${missed.join(', ')} was not refused` : ''}${noReason ? '' : '; an allowance with no reason was not refused'}`);
+    }
+    {
+      // D135: the licence ships and names its author, in the file and in package.json; a fixture drops each and the rule must see it.
+      const rootText = await readFile(at('LICENSE'), 'utf8').catch(() => '');
+      const licenceProblems = (text, pkg, files) => [...(/^MIT License\n/.test(text) && /^Copyright \(c\) 2026 Kim Granlund$/m.test(text) ? [] : ['the LICENSE is not the MIT text under Kim Granlund']), ...(files.includes('LICENSE') ? [] : ['the package holds no LICENSE']), ...(pkg.author === 'Kim Granlund' ? [] : ['package.json has no author "Kim Granlund"'])];
+      const mine = join(dir, 'LICENSE');
+      const got = licenceProblems(await readFile(mine, 'utf8').catch(() => ''), built[name].pkg, disk);
+      const sound = licenceProblems(rootText, { author: 'Kim Granlund' }, ['LICENSE']);
+      const fx = [licenceProblems(rootText, { author: 'Kim Granlund' }, []), licenceProblems(rootText, {}, ['LICENSE']), licenceProblems(rootText.replace('Kim Granlund', 'Someone'), { author: 'Kim Granlund' }, ['LICENSE'])];
+      check(!got.length && !sound.length && fx.every((f) => f.length === 1), `${name}: it holds the MIT LICENSE under Kim Granlund and its package.json names that author (D135); a fixture without the file, without the author, or with another name is refused`, `${got.join('; ')}${sound.length ? `; the sound fixture is refused: ${sound}` : ''}${fx.every((f) => f.length === 1) ? '' : '; a fixture was not refused exactly once'}`);
     }
     check(!packageManifestProblems(built[name].pkg, name, version).length && !packageExportProblems(built[name].pkg, disk).length, `${name}: its package.json has its name, the repo's version ${version}, a licence and module type, and every exports, sideEffects, files and bin entry names a file it holds`, [...packageManifestProblems(built[name].pkg, name, version), ...packageExportProblems(built[name].pkg, disk)].join('; '));
   }
@@ -2537,13 +2548,13 @@ section('packages');
       {
         const readme = await readFile(inCat('README.md'), 'utf8').catch(() => '');
         const pkg = built['affine-ui-catalog'].pkg, disk = built['affine-ui-catalog'].disk;
-        const unreached = (p0) => disk.filter((p) => !['package.json', 'README.md', 'bin/validate.mjs', 'jsx.d.ts'].includes(p) && resolveExport(p0, `./${p}`) !== p);
+        const unreached = (p0) => disk.filter((p) => !['package.json', 'README.md', 'bin/validate.mjs', 'jsx.d.ts', 'LICENSE'].includes(p) && resolveExport(p0, `./${p}`) !== p);
         const promised = ['index.json', 'entries/', 'schemas/', 'catalog.json', 'catalog.md', 'a2ui.json', 'affine-ui-catalog/validate', 'jsx.d.ts'];
         const unnamed = promised.filter((n) => !readme.includes(n));
         const reaches = (p0) => promised.filter((n) => !n.endsWith('/') && !n.startsWith('affine-ui-catalog/') && n !== 'jsx.d.ts' && resolveExport(p0, `./${n}`) !== n);
         const noEntries = { exports: { ...pkg.exports } }; delete noEntries.exports['./entries/*'];
         const noIndex = { exports: { ...pkg.exports } }; delete noIndex.exports['./index.json'];
-        check(!unreached(pkg).length && !reaches(pkg).length && !unnamed.length && resolveExport(pkg, './validate') === 'bin/validate.mjs' && resolveExport(pkg, './jsx') === 'jsx.d.ts' && unreached(noEntries).length > 0 && reaches(noIndex).includes('index.json'), `affine-ui-catalog: each of its ${disk.length - 4} files resolves through its exports to itself, \`./validate\` reaches the module, \`./jsx\` the type file, and its README names ${promised.join(', ')} (a fixture without ./entries/* or ./index.json does not)`, `${unreached(pkg).slice(0, 4).join(', ')}${reaches(pkg).length ? `; no export for ${reaches(pkg).join(', ')}` : ''}${unnamed.length ? `; README lacks ${unnamed.join(', ')}` : ''}`);
+        check(!unreached(pkg).length && !reaches(pkg).length && !unnamed.length && resolveExport(pkg, './validate') === 'bin/validate.mjs' && resolveExport(pkg, './jsx') === 'jsx.d.ts' && unreached(noEntries).length > 0 && reaches(noIndex).includes('index.json'), `affine-ui-catalog: each of its ${disk.length - 5} files resolves through its exports to itself, \`./validate\` reaches the module, \`./jsx\` the type file, and its README names ${promised.join(', ')} (a fixture without ./entries/* or ./index.json does not)`, `${unreached(pkg).slice(0, 4).join(', ')}${reaches(pkg).length ? `; no export for ${reaches(pkg).join(', ')}` : ''}${unnamed.length ? `; README lacks ${unnamed.join(', ')}` : ''}`);
       }
     } finally { rmSync(inst, { recursive: true, force: true }); }
   }

@@ -1401,7 +1401,7 @@ export async function a2uiJson() {
 // ---- the two npm packages (D123): built into dist/packages/<name>/, not in git, published from there ----
 /** Every repo path (posix, from the root) a package may take a file from: all of kit/ and tokens/, and the validator. Nothing else can land in a package. Read at once, so `outputs()` can list the package files without waiting. */
 export function packageSourcesSync() {
-  const out = ['scripts/validate.mjs'];
+  const out = ['scripts/validate.mjs', 'LICENSE'];
   for (const dir of ['kit', 'tokens']) for (const f of readdirSync(at(dir), { recursive: true })) { const p = `${dir}/${f.split('\\').join('/')}`; if (/\.[a-z0-9]+$/i.test(p) && !p.endsWith('.DS_Store')) out.push(p); }
   return out.sort();
 }
@@ -1413,8 +1413,10 @@ export const packageSources = async () => packageSourcesSync();
  */
 export function packagePlan(name, files) {
   const pick = (re) => files.filter((f) => re.test(f) && !f.startsWith('kit/test/'));
+  const licence = files.includes('LICENSE') ? [['LICENSE', 'LICENSE']] : []; // the root's MIT text (D135): npm packs a LICENSE file from the package folder by itself
   if (name === 'affine-ui') {
     return [
+      ...licence,
       ...pick(/^kit\/.+\.(js|css)$/).map((f) => [f, f.slice(4)]),
       ...['tokens/reset.css', 'tokens/fonts.css'].filter((f) => files.includes(f)).map((f) => [f, f.slice(7)]),
       ...pick(/^tokens\/tokens\.[^/]+\.css$/).map((f) => [f, f.slice(7)]),
@@ -1422,7 +1424,7 @@ export function packagePlan(name, files) {
   }
   if (name === 'affine-ui-catalog') {
     // No .ts (L-208): Node refuses one under node_modules and a browser cannot import it. What the catalog package holds besides the validator is generated JSON and Markdown, from packageGenerated().
-    return [['scripts/validate.mjs', 'bin/validate.mjs']].filter(([f]) => files.includes(f));
+    return [['scripts/validate.mjs', 'bin/validate.mjs']].filter(([f]) => files.includes(f)).concat(licence);
   }
   throw new Error(`no package named ${name}`);
 }
@@ -1646,6 +1648,7 @@ export function packageManifestProblems(pkg, name, version) {
   if (pkg.version !== version) out.push(`version is ${pkg.version}, not the repo's ${version}`);
   if (pkg.type !== 'module') out.push('type is not module');
   if (!pkg.license) out.push('no license');
+  if (pkg.author !== 'Kim Granlund') out.push(`author is ${JSON.stringify(pkg.author)}, not "Kim Granlund" (D135)`);
   if (!pkg.description) out.push('no description');
   if (pkg.private) out.push('is private: it could not be published');
   if (name === 'affine-ui-catalog' && pkg.peerDependencies?.['affine-ui'] !== version) out.push(`peerDependencies.affine-ui is ${pkg.peerDependencies?.['affine-ui']}, not ${version}`);

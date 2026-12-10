@@ -1,5 +1,5 @@
 {
-  "next": 276,
+  "next": 282,
   "green": 120,
   "layers": [
     {
@@ -7904,8 +7904,148 @@
         "kit/test/date-picker.test.js"
       ],
       "after": [],
+      "state": "active",
+      "asked": "2026-12-10T14:41:43Z",
+      "base": "72da831d",
+      "started": "2026-12-10T14:41:46Z",
+      "before": []
+    },
+    {
+      "id": "L-276",
+      "slug": "the-mit-license-under-kim-granlund-at-th",
+      "title": "The MIT LICENSE under Kim Granlund at the root and in both packages, author in package.json and the package templates, and a bare-minimum CI workflow (the static check on push and pull request); no Claude review on GitHub (D135)",
+      "files": [
+        "LICENSE",
+        "package.json",
+        "packages",
+        "scripts/lib.mjs",
+        "scripts/check.mjs",
+        "scripts/CLAUDE.md",
+        ".github"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-10T14:59:29Z",
+      "base": "fbda0ab8",
+      "started": "2026-12-10T14:59:29Z",
+      "before": [
+        "kit/components/date-picker/date-picker.js",
+        "kit/components/date-picker/date-picker.manifest.ts",
+        "kit/test/date-picker.test.js"
+      ],
+      "finished": "2026-12-10T15:18:02Z",
+      "checked": "static",
+      "commit": "713f6fc7"
+    },
+    {
+      "id": "L-277",
+      "slug": "readme-for-people-and-coding-agents-one-",
+      "title": "README for people and coding agents: one-line definition, install, getting started per use case (import map, bundler, agent with the catalog and validator, theming, JSX) from tested files in examples/, a For coding agents route, llms.txt held to it; the GitHub description, topics and website",
+      "files": [
+        "README.md",
+        "examples",
+        "llms.txt",
+        "scripts/check.mjs",
+        "scripts/lib.mjs",
+        "scripts/CLAUDE.md",
+        "package.json"
+      ],
+      "after": [
+        "L-276"
+      ],
       "state": "queued",
-      "asked": "2026-12-10T14:41:43Z"
+      "asked": "2026-12-10T15:01:37Z"
+    },
+    {
+      "id": "L-278",
+      "slug": "the-agents-and-the-skill-as-the-loop-run",
+      "title": "The agents and the skill as the loop runs now: push after a green batch at the user's word and Claude's /code-review locally before it (D135); the stack layer's review cycle; stack-layer builder and reviewer briefs; the builder's snapshot mutations and locked-screen rule; the reviewer's clone, route matrix and plan-defect rule",
+      "files": [
+        ".claude/agents",
+        ".claude/skills/build-loop",
+        ".claude/CLAUDE.md"
+      ],
+      "after": [],
+      "state": "active",
+      "asked": "2026-12-10T15:09:50Z",
+      "base": "fbda0ab8",
+      "started": "2026-12-10T15:09:50Z",
+      "before": [
+        "kit/components/date-picker/date-picker.js",
+        "kit/components/date-picker/date-picker.manifest.ts",
+        "kit/test/date-picker.test.js",
+        "package.json",
+        "packages/affine-ui-catalog/package.json",
+        "packages/affine-ui/package.json",
+        "scripts/check.mjs",
+        "scripts/lib.mjs",
+        ".github/workflows/check.yml",
+        "LICENSE"
+      ]
+    },
+    {
+      "id": "L-279",
+      "slug": "stateful-component-learnings-a-kit-core-",
+      "title": "Stateful-component learnings: a kit/core/CLAUDE.md (or a section with its own budget) holding the learnings the reviews left unwritten because kit/CLAUDE.md is at its budget",
+      "files": [
+        "kit/core/CLAUDE.md",
+        "kit/CLAUDE.md"
+      ],
+      "after": [],
+      "state": "active",
+      "asked": "2026-12-10T15:09:50Z",
+      "base": "fbda0ab8",
+      "started": "2026-12-10T15:16:48Z",
+      "before": [
+        ".claude/agents/builder.md",
+        ".claude/agents/reviewer.md",
+        ".claude/skills/build-loop/SKILL.md",
+        ".claude/skills/build-loop/briefs.md",
+        "kit/CLAUDE.md",
+        "kit/components/date-picker/date-picker.js",
+        "kit/components/date-picker/date-picker.manifest.ts",
+        "kit/test/date-picker.test.js",
+        "package.json",
+        "packages/affine-ui-catalog/package.json",
+        "packages/affine-ui/package.json",
+        "scripts/check.mjs",
+        "scripts/lib.mjs",
+        ".github/workflows/check.yml",
+        "LICENSE",
+        "kit/core/CLAUDE.md"
+      ]
+    },
+    {
+      "id": "L-280",
+      "slug": "state-md-shorter-the-latest-green-only-e",
+      "title": "STATE.md shorter: the latest green only, each review's paragraph moved to its layer's result.md with one line left, the batch history generated",
+      "files": [
+        "docs/STATE.md",
+        "docs/loops/stack",
+        "scripts/stack.mjs"
+      ],
+      "after": [
+        "L-275",
+        "L-276",
+        "L-277"
+      ],
+      "state": "queued",
+      "asked": "2026-12-10T15:09:50Z"
+    },
+    {
+      "id": "L-281",
+      "slug": "skills-review-cycle-review-record-fix-la",
+      "title": "Skills: review-cycle (review, record, fix layer, batch, push), publish (pages and packages from a green tag), and the date picker's route-matrix probe kept as a script",
+      "files": [
+        ".claude/skills",
+        "scripts/probes",
+        ".claude/CLAUDE.md"
+      ],
+      "after": [
+        "L-278"
+      ],
+      "state": "queued",
+      "asked": "2026-12-10T15:09:50Z"
     }
   ],
   "greenCounts": {

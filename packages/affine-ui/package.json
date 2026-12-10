@@ -2,6 +2,7 @@
   "name": "affine-ui",
   "version": "__VERSION__",
   "description": "A UI system where every length is a line of the font size: the runtime, light-DOM web components and their token stylesheets.",
+  "author": "Kim Granlund",
   "license": "MIT",
   "type": "module",
   "exports": {
