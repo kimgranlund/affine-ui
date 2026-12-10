@@ -1,5 +1,5 @@
 {
-  "next": 297,
+  "next": 299,
   "green": 121,
   "layers": [
     {
@@ -8397,6 +8397,34 @@
       ],
       "state": "queued",
       "asked": "2026-12-10T16:28:42Z"
+    },
+    {
+      "id": "L-297",
+      "slug": "the-readme-and-llms-txt-after-the-first-",
+      "title": "The README and llms.txt after the first npm release: the CDN and npm routes no longer labelled as waiting for it, the install snippet npm i @affine-ui/kit first and the clone second, the check's label rule updated",
+      "files": [
+        "README.md",
+        "llms.txt",
+        "examples",
+        "scripts/check.mjs",
+        "scripts/lib.mjs"
+      ],
+      "after": [
+        "L-293"
+      ],
+      "state": "queued",
+      "asked": "2026-12-10T16:34:04Z"
+    },
+    {
+      "id": "L-298",
+      "slug": "the-deny-rule-bash-npm-publish-l-295-als",
+      "title": "The deny rule Bash(npm * publish*) (L-295) also refuses any npm command whose text holds the word, such as npm view with a message naming a release: narrow it to the publish forms, at the user's word (it is a security setting)",
+      "files": [
+        ".claude/settings.json"
+      ],
+      "after": [],
+      "state": "queued",
+      "asked": "2026-12-10T16:34:04Z"
     }
   ],
   "greenCounts": {
