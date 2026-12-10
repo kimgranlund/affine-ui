@@ -1,6 +1,6 @@
 {
   "next": 316,
-  "green": 126,
+  "green": 127,
   "layers": [
     {
       "id": "L-001",
@@ -8385,7 +8385,8 @@
       "before": [],
       "finished": "2026-12-10T23:06:08Z",
       "checked": "static",
-      "commit": "eb8d2163"
+      "commit": "eb8d2163",
+      "green": "green-127"
     },
     {
       "id": "L-293",
@@ -8468,7 +8469,8 @@
       "before": [],
       "finished": "2026-12-10T22:56:10Z",
       "checked": "static",
-      "commit": "28a5cca2"
+      "commit": "28a5cca2",
+      "green": "green-127"
     },
     {
       "id": "L-297",
@@ -8918,7 +8920,8 @@
       ],
       "finished": "2026-12-10T23:34:24Z",
       "checked": "static, upload,jsx,templates,date-picker,locale,pages",
-      "commit": "c1613fba"
+      "commit": "c1613fba",
+      "green": "green-127"
     },
     {
       "id": "L-313",
@@ -8946,7 +8949,8 @@
       ],
       "finished": "2026-12-10T23:34:24Z",
       "checked": "static, upload,jsx,templates,date-picker,locale,pages",
-      "commit": "4ce14514"
+      "commit": "4ce14514",
+      "green": "green-127"
     },
     {
       "id": "L-314",
@@ -8968,7 +8972,8 @@
       ],
       "finished": "2026-12-10T23:34:25Z",
       "checked": "static, upload,jsx,templates,date-picker,locale,pages",
-      "commit": "0d99cbc8"
+      "commit": "0d99cbc8",
+      "green": "green-127"
     },
     {
       "id": "L-315",
@@ -8994,9 +8999,9 @@
     }
   ],
   "greenCounts": {
-    "total": 9416,
-    "chromium": 2954,
-    "firefox": 2953,
-    "webkit": 2951
+    "total": 9433,
+    "chromium": 2959,
+    "firefox": 2958,
+    "webkit": 2956
   }
 }
