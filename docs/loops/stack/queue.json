@@ -1,5 +1,5 @@
 {
-  "next": 299,
+  "next": 302,
   "green": 121,
   "layers": [
     {
@@ -7911,7 +7911,7 @@
       "before": [],
       "finished": "2026-12-10T15:48:41Z",
       "checked": "static, date-picker",
-      "commit": "b6d58b89",
+      "commit": "53f98dad",
       "green": "green-121"
     },
     {
@@ -8411,11 +8411,17 @@
         "scripts/lib.mjs",
         "scripts/validate.mjs"
       ],
-      "after": [
-        "L-293"
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-10T16:34:04Z ; the review of L-276 and L-277 (standing 'Yes, build fixes') ; 'Yes, build L-297' (ahead of L-293)",
+      "base": "18641cfc",
+      "started": "2026-12-10T16:38:28Z",
+      "before": [
+        "package.json"
       ],
-      "state": "queued",
-      "asked": "2026-12-10T16:34:04Z ; the review of L-276 and L-277 (standing 'Yes, build fixes')"
+      "finished": "2026-12-10T17:31:10Z",
+      "checked": "static, pages,date-picker",
+      "commit": "c3fe022f"
     },
     {
       "id": "L-298",
@@ -8425,8 +8431,87 @@
         ".claude/settings.json"
       ],
       "after": [],
+      "state": "active",
+      "asked": "2026-12-10T16:34:04Z",
+      "base": "18641cfc",
+      "started": "2026-12-10T16:40:05Z",
+      "before": [
+        "package.json"
+      ]
+    },
+    {
+      "id": "L-299",
+      "slug": "a-publish-workflow-a-pushed-v-version-ta",
+      "title": "A publish workflow: a pushed v<version> tag publishes the three packages to npm in order, from a commit a green-<n> tag also names, with the version checked, a version already published skipped, provenance, and the user's NPM_TOKEN secret",
+      "files": [
+        ".github/workflows/publish.yml",
+        ".claude/skills/publish"
+      ],
+      "after": [],
+      "state": "active",
+      "asked": "2026-12-10T16:41:45Z",
+      "base": "18641cfc",
+      "started": "2026-12-10T16:41:45Z",
+      "before": [
+        ".claude/settings.json",
+        "README.md",
+        "examples/plain-html/index.html",
+        "llms.txt",
+        "package.json",
+        "scripts/lib.mjs",
+        "examples/jsx/index.html",
+        "examples/jsx/styles.css"
+      ]
+    },
+    {
+      "id": "L-300",
+      "slug": "review-fixes-l-275-no-focusout-rewrite-a",
+      "title": "Review fixes, L-275: no focusout rewrite after a language or clock change (D140), so #pending goes and the old pair never outlives its text; the Undo test of text the picker did not write reaches its assertion (Chromium) and #typed === gone.text is held; the six unheld lines held; the review's sentences",
+      "files": [
+        "kit/components/date-picker",
+        "kit/test/date-picker.test.js"
+      ],
+      "after": [],
+      "state": "active",
+      "asked": "2026-12-10T16:50:20Z",
+      "base": "01a60caf",
+      "started": "2026-12-10T16:50:20Z",
+      "before": [
+        ".claude/settings.json",
+        ".claude/skills/publish/SKILL.md",
+        "CLAUDE.md",
+        "README.md",
+        "docs/STATE.md",
+        "docs/decisions.md",
+        "examples/plain-html/index.html",
+        "llms.txt",
+        "package.json",
+        "scripts/check.mjs",
+        "scripts/lib.mjs",
+        ".github/workflows/publish.yml",
+        "examples/jsx/index.html",
+        "examples/jsx/styles.css"
+      ]
+    },
+    {
+      "id": "L-301",
+      "slug": "version-0-40-1-the-user-s-package-json-a",
+      "title": "Version 0.40.1 (the user's): package.json and the lock, the news entry for 0.40.1 (the date picker after a language change, D140, L-300; the README's validator route and JSX example, L-297; the publish workflow, D139, L-299), and the README's and llms.txt's CDN addresses at 0.40.1",
+      "files": [
+        "package.json",
+        "package-lock.json",
+        "site/news.mjs",
+        "README.md",
+        "llms.txt"
+      ],
+      "after": [
+        "L-297",
+        "L-298",
+        "L-299",
+        "L-300"
+      ],
       "state": "queued",
-      "asked": "2026-12-10T16:34:04Z"
+      "asked": "2026-12-10T16:53:30Z"
     }
   ],
   "greenCounts": {

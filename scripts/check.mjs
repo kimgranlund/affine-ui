@@ -6,7 +6,7 @@
 //                                   headless, props, examples and reach lines of a and b, and the parser-form line (a component id, a block's, shell's or private component's tag, or pattern-<id>);
 //                                   `pages` adds the demo pages and the jig. Its last line says it was partial; it is never the gate.
 import { readFile, readdir, mkdtemp, realpath } from 'node:fs/promises';
-import { rmSync, existsSync, chmodSync, symlinkSync, lstatSync } from 'node:fs';
+import { rmSync, existsSync, chmodSync, symlinkSync, lstatSync, readFileSync, mkdirSync, cpSync } from 'node:fs';
 import { tmpdir, cpus } from 'node:os';
 import { spawn, spawnSync } from 'node:child_process';
 import { join, posix, dirname } from 'node:path';
@@ -2776,10 +2776,11 @@ const minified = async (es, text) => (await es.transform(text, { minifyWhitespac
 }
 
 // ---- examples: the README, examples/ and llms.txt (L-277). Each example is a real file; the README's block equals it, and the file works against the built packages ----
+let exampleJsx = null; // the JSX example's bundled page, built in the examples section for the browser part's line (L-297)
 section('examples');
 {
   const { writeFile, mkdir, cp, readdir: readdirAll } = await import('node:fs/promises');
-  const { markdownBlocks, agentSection, llmsFromReadme, exampleProblems, readmeShapeProblems, readmeLinkProblems, cdnProblems, themingProblems, EXAMPLE_LOCAL, RAW_PREFIX } = await import('./lib.mjs');
+  const { markdownBlocks, agentSection, llmsFromReadme, exampleProblems, readmeShapeProblems, readmeLinkProblems, cdnProblems, themingProblems, snippetProblems, toolCommands, styleCoverageProblems, resolveExport: resolveExp, EXAMPLE_LOCAL, RAW_PREFIX } = await import('./lib.mjs');
   const rootPkg = JSON.parse(await read('package.json')), version = rootPkg.version;
   const readme = (await read('README.md')) ?? '', llms = (await read('llms.txt')) ?? '';
   const list = async (dir) => (await readdirAll(at(dir), { recursive: true, withFileTypes: true }).catch(() => [])).filter((e) => e.isFile()).map((e) => posix.join(dir, posix.relative(at(dir), e.parentPath.split('\\').join('/')), e.name)).sort();
@@ -2813,7 +2814,9 @@ section('examples');
     ['a CDN version that is not the package\'s', exampleProblems(readme, { ...input, version: '0.38.0' }), /differs from the file/],
     ['a cdn marker on a file with no local address', exampleProblems(flip(readme, 'examples/bundler/main.js -->', 'examples/bundler/main.js cdn -->'), input), /no .* address to replace/],
     ['a validator block that is not its output', exampleProblems(flip(readme, '2 errors, 0 advice', '1 error, 0 advice'), input), /validator's output/],
-    ['a marker with no fence after it', exampleProblems(flip(readme, '```bash\nnpx affine-ui-validate --fragment examples/agent/broken.html', '\n```bash\nnpx affine-ui-validate --fragment examples/agent/broken.html').replace('<!-- file: examples/agent/broken.html -->\n```html', '<!-- file: examples/agent/broken.html -->\n\n```html'), input), /not followed by a code fence/],
+    ['a marker with no fence after it', exampleProblems(readme.replace('<!-- file: examples/agent/broken.html -->\n```html', '<!-- file: examples/agent/broken.html -->\n\n```html'), input), /not followed by a code fence/],
+    ['a marker dropped from a folder that keeps another block (the tsconfig block then drifts unseen)', exampleProblems(flip(readme, '<!-- file: examples/jsx/tsconfig.json -->\n', ''), input), /examples\/jsx\/tsconfig\.json is in no block/],
+    ['a stylesheet block of the JSX example with its marker dropped', exampleProblems(flip(readme, '<!-- file: examples/jsx/styles.css -->\n', ''), input), /examples\/jsx\/styles\.css is in no block/],
     ['a marker in upper case and spaced, which still counts', exampleProblems(flip(readme, '<!-- file: examples/bundler/main.js -->', '<!--   FILE:   examples/bundler/main.js   -->').replace('import \'@affine-ui/tokens/reset.css\';', 'import \'@affine-ui/tokens/reset.css\'; //'), input), /differs from the file/],
     ['a marker inside a fence, which counts for nothing', markdownBlocks('```md\n<!-- file: x -->\n```\n```js\n1\n```\n').blocks.filter((b) => b.marker).length ? ['a marker inside a fence was read'] : [], null],
     ['a fence that never closes', exampleProblems(`${readme}\n\`\`\`js\nx`, input), /never closes/],
@@ -2880,7 +2883,14 @@ section('examples');
       if (path && !builtPk[name]?.disk.includes(path)) pageFaults.push(`${f}: ${m[1]} is not a file of the built package`);
     }
     if (files[f].includes('importmap') && !files[f].includes(EXAMPLE_LOCAL)) pageFaults.push(`${f}: no address into ${EXAMPLE_LOCAL}`);
+    for (const p of cdnProblems(files[f], version, builtPk)) pageFaults.push(`${f}: ${p}`); // a bare @affine-ui/kit/... import a page's module script names
+    if (/data-affine-theme/.test(files[f]) && !/<html\b[^>]*\sdata-affine-theme=/i.test(files[f])) pageFaults.push(`${f}: data-affine-theme is not on <html>: a theme goes on the root only`);
   }
+  const pageMutations = [
+    ['a bare import that is not a file of the package', files['examples/theming/theme.html'].replace('button.define.js', 'button.defin.js')],
+    ['the theme on <body>', files['examples/plain-html/index.html'].replace('<html lang="en" data-affine-theme="affine">', '<html lang="en">').replace('<body>', '<body data-affine-theme="affine">')],
+  ].filter(([, html]) => !(cdnProblems(html, version, builtPk).length || (/data-affine-theme/.test(html) && !/<html\b[^>]*\sdata-affine-theme=/i.test(html)))).map(([w]) => w);
+  if (pageMutations.length) pageFaults.push(`the page lines do not catch: ${pageMutations.join(', ')}`);
   const brokenPage = validate('<!doctype html><html lang="en"><head><title>x</title></head><body><ui-buttn></ui-buttn></body></html>', cat).errors.length;
   check(pages.length >= 3 && !pageFaults.length && brokenPage > 0, `examples: each of the ${pages.length} pages under examples/ passes the validator and each stylesheet and module it names is a file of the built package (a fixture with an unknown tag does not)`, pageFaults.join(' | ') || (brokenPage ? 'fewer than three pages' : 'the validator passed the fixture'));
 
@@ -2929,6 +2939,95 @@ section('examples');
       const good = await jsxRun(app), badTag = await jsxRun(app.replace('<ui-button', '<ui-buton').replace('</ui-button>', '</ui-buton>')), badValue = await jsxRun(app.replace('variant="primary"', 'variant="loud"')), noTypes = await jsxRun(app, async (nm) => rmSync(join(nm, '@affine-ui/catalog/jsx.d.ts')));
       check(good.status === 0 && !good.error && !good.bundle.errors.length && good.bundle.js.includes('ui-button') && badTag.status !== 0 && /ui-buton/.test(badTag.out) && badValue.status !== 0 && /loud/.test(badValue.out) && noTypes.status !== 0, 'examples/jsx: app.tsx type-checks under its tsconfig.json against the built packages (TypeScript, strict) and bundles with esbuild\'s automatic JSX through @affine-ui/kit; a misspelt tag, a variant a manifest does not list and a package without its type file each fail (fixtures)', `real: ${good.error || good.out || good.bundle.errors.join('; ') || 'ok'}; misspelt tag: ${badTag.status}/${badTag.out.slice(0, 80)}; variant: ${badValue.status}/${badValue.out.slice(0, 80)}; no types: ${noTypes.status}`);
     } else check(false, 'examples/jsx: app.tsx type-checks', 'node_modules/.bin/tsc is missing: run npm ci');
+  }
+
+  // 7. the commands the README shows, run as written from where it leaves the reader (L-297): in a project holding the packed tarballs (offline), and from a clone
+  {
+    const sh = (cmd, cwd) => spawnSync('sh', ['-c', cmd], { cwd, encoding: 'utf8', timeout: 120000, env: { ...process.env, npm_config_offline: 'true', npm_config_update_notifier: 'false', PATH: `${at('node_modules/.bin')}:${process.env.PATH}` } });
+    const readOf = (f) => files[f] ?? '';
+    const tmp = await mkdtemp(join(tmpdir(), 'affine-readme-'));
+    try {
+      // the project: the three packed tarballs installed offline, with the example files an adopter has copied in
+      const proj = join(tmp, 'project'), tgz = join(tmp, 'tgz'); await mkdir(proj, { recursive: true }); await mkdir(tgz);
+      await writeFile(join(proj, 'package.json'), '{"name":"p","version":"1.0.0","private":true}');
+      const tarballs = [];
+      for (const name of PACKAGES) { const p = spawnSync('npm', ['pack', builtPk[name].dir, '--pack-destination', tgz, '--ignore-scripts', '--json'], { encoding: 'utf8' }); try { tarballs.push(join(tgz, JSON.parse(p.stdout)[0].filename)); } catch { /* reported below */ } }
+      const inst = tarballs.length === PACKAGES.length ? spawnSync('npm', ['install', '--offline', '--ignore-scripts', '--no-audit', '--no-fund', '--no-package-lock', ...tarballs], { cwd: proj, encoding: 'utf8', timeout: 180000 }) : { status: 1, stderr: 'npm pack failed' };
+      const put = async (dir, from, to = from.split('/').pop()) => { await mkdir(dirname(join(dir, to)), { recursive: true }); await writeFile(join(dir, to), readOf(from)); };
+      for (const f of ['examples/bundler/main.js', 'examples/jsx/app.tsx', 'examples/jsx/styles.css', 'examples/jsx/tsconfig.json', 'examples/agent/page.html']) await put(proj, f);
+      for (const f of ['examples/agent/page.html', 'examples/agent/broken.html']) await put(proj, f, f);
+      // the clone: the repo's layout, its built packages and tools linked in
+      const clone = join(tmp, 'clone'); await mkdir(join(clone, 'examples'), { recursive: true });
+      symlinkSync(at('dist'), join(clone, 'dist')); symlinkSync(at('node_modules'), join(clone, 'node_modules'));
+      for (const f of ['examples/bundler/main.js', 'examples/jsx/app.tsx', 'examples/jsx/styles.css', 'examples/jsx/tsconfig.json']) await put(clone, f, f);
+      const brokenBlock = markdownBlocks(readme).blocks.find((b) => b.marker?.kind === 'run' && b.marker.path === 'examples/agent/broken.html')?.body.trim() ?? '';
+      const soundOut = (dir, js, css, needs) => { const rd = (f) => { try { return readFileSync(join(dir, 'dist', f), 'utf8'); } catch { return ''; } }; return needs.every((n) => rd(`${js}.js`).includes(n)) && rd(`${css}.css`).length > 1000; };
+      const require_ = (f) => readFileSync(f, 'utf8');
+      /** Run every command of `text` as written; what is wrong. */
+      const runAll = (text) => {
+        const cmds = toolCommands(text), problems = [];
+        if (inst.status !== 0) return [`npm install of the packed packages failed: ${(inst.stderr || '').split('\n')[0]}`];
+        for (const mode of ['project', 'fetch', 'alias', 'clone']) if (!cmds.some((c) => c.mode === mode)) problems.push(`the README shows no ${mode} command`);
+        for (const { cmd, tool, mode } of cmds) {
+          const file = /(page|broken)\.html|main\.js|app\.tsx/.exec(cmd)?.[0] ?? '';
+          const cwd = mode === 'clone' ? root : mode === 'alias' ? join(clone, 'examples', file === 'main.js' ? 'bundler' : 'jsx') : proj;
+          if (mode === 'alias') { for (const d of ['bundler', 'jsx']) mkdirSync(join(clone, 'examples', d), { recursive: true }); for (const [f, d] of [['main.js', 'bundler'], ['app.tsx', 'jsx'], ['styles.css', 'jsx']]) cpSync(join(proj, f), join(clone, 'examples', d, f)); }
+          const r = sh(cmd, cwd), where = `\`${cmd.slice(0, 90)}\``;
+          if (tool === 'validate') {
+            const want = /broken\.html/.test(cmd) ? 1 : 0;
+            if (r.status !== want) { problems.push(`${where} exits ${r.status}, not ${want}: ${(r.stderr || r.stdout).split('\n')[0]}`); continue; }
+            // npm run prints its own two header lines first, which the filter drops
+            if (want === 1) { const got = r.stdout.split('\n').filter((l) => !l.startsWith('> ')).join('\n').trim().replace('kit/catalog.json', 'catalog.json'); if (got !== brokenBlock) problems.push(`${where} prints other than the README's block`); }
+            else if (!/^0 errors/m.test(r.stdout)) problems.push(`${where} prints ${JSON.stringify(r.stdout.split('\n').filter((l) => l && !l.startsWith('> '))[0])}, not "0 errors"`);
+          } else {
+            if (r.status !== 0) { problems.push(`${where} exits ${r.status}: ${(r.stderr || r.stdout).split('\n').find((l) => /error|ERROR/i.test(l)) ?? ''}`); continue; }
+            const dir = mode === 'alias' ? cwd : proj, name = file === 'main.js' ? 'main' : 'app', css = file === 'main.js' ? 'main' : 'styles';
+            const needs = file === 'main.js' ? ['ui-button'] : ['ui-button', 'ui-input', 'ui-field'];
+            if (!soundOut(dir, name, css, needs)) problems.push(`${where}: dist/${name}.js does not register ${needs.join(', ')} or dist/${css}.css is missing`);
+          }
+        }
+        return problems;
+      };
+      const realRun = runAll(readme);
+      const mutated = [
+        ['the validator named wrongly in a command', readme.replace('`npx affine-ui-validate --fragment page.html`', '`npx affine-ui-validat --fragment page.html`')],
+        ['the clone command without its script', readme.replace('npm run validate -- --fragment examples/agent/broken.html', 'npm run validat -- --fragment examples/agent/broken.html')],
+        ['a bundle command naming a missing file', readme.replace('npx esbuild main.js --bundle --outdir=dist\n', 'npx esbuild mian.js --bundle --outdir=dist\n')],
+      ].map(([w, text]) => [w, text !== readme && runAll(text).length > 0]);
+      const notRed = mutated.filter(([, red]) => !red).map(([w]) => w);
+      check(!realRun.length && !notRed.length, `README: each command it shows (${toolCommands(readme).length}: the validator in a project, fetched by npx -p, from a clone, and esbuild in a project and by alias from a clone) runs as written offline, in a project holding the packed packages or in the clone, with the exit and output the README prints; ${mutated.length} mutated commands each fail`, `${realRun.join(' | ')}${notRed.length ? `; not red: ${notRed.join(', ')}` : ''}`);
+
+      // the loader snippet and any other block that imports from the kit: each name it imports is exported, each name it calls is imported
+      const exportsOf = (spec) => { const m = /^@affine-ui\/(tokens|kit|catalog)\/(.+)$/.exec(spec); if (!m) return null; const b = builtPk[m[1]], to = b.disk.includes(m[2]) ? m[2] : resolveExp(b.pkg, `./${m[2]}`); if (!to || !b.disk.includes(to)) return null; const src = readFileSync(join(b.dir, to), 'utf8'); return [...src.matchAll(/export\s+(?:async\s+)?(?:function\*?|const|let|class)\s+([\w$]+)/g)].map((x) => x[1]).concat([...src.matchAll(/export\s*\{([^}]*)\}/g)].flatMap((x) => x[1].split(',').map((s) => s.trim().split(/\s+as\s+/).pop()))).concat(/export\s+default\b/.test(src) ? ['default'] : []); };
+      const snipReal = snippetProblems(readme, exportsOf);
+      const snipFixtures = [
+        ['a misspelt call', snippetProblems(flip(readme, 'startLoader(table)', 'startLoder(table)'), exportsOf), /calls startLoder\(\)/],
+        ['an import the file does not export', snippetProblems(flip(readme, '{ startLoader }', '{ startLoadr }'), exportsOf), /does not export startLoadr/],
+        ['an import of a file that is not there', snippetProblems(flip(readme, 'core/loader.data.js', 'core/loader.datas.js'), exportsOf), /not a file of the built package/],
+      ];
+      const snipBad = snipFixtures.filter(([, got, re]) => !got.some((p) => re.test(p))).map(([w]) => w);
+      const hasSnippet = markdownBlocks(readme).blocks.some((b) => !b.marker && /startLoader/.test(b.body));
+      check(!snipReal.length && !snipBad.length && hasSnippet, `README: the loader snippet imports names the built core/loader.js and loader.data.js export and calls only what it imports; ${snipFixtures.length} fixtures each red`, `${snipReal.join(' | ')}${snipBad.length ? `; not caught: ${snipBad.join(', ')}` : ''}${hasSnippet ? '' : '; no unmarked block holds startLoader'}`);
+
+      // the JSX example's page: its stylesheets cover every tag app.tsx uses, and the bundled page is kept for the browser part
+      const catalogJson_ = JSON.parse(readFileSync(join(builtPk.catalog.dir, 'catalog.json'), 'utf8'));
+      const styles = readOf('examples/jsx/styles.css'), appSrc = readOf('examples/jsx/app.tsx');
+      const covReal = styleCoverageProblems(styles, appSrc, catalogJson_);
+      const covFixtures = [
+        ['the input stylesheet removed', styleCoverageProblems(styles.replace(/@import '@affine-ui\/kit\/components\/input\/input\.css';\n?/, ''), appSrc, catalogJson_), /input\.css, which ui-input needs/],
+        ['the base stylesheet of the text controls removed', styleCoverageProblems(styles.replace(/@import '@affine-ui\/kit\/components\/text-field\/text-field\.css';\n?/, ''), appSrc, catalogJson_), /text-field\.css/],
+        ['the geometry tokens removed', styleCoverageProblems(styles.replace(/@import '@affine-ui\/tokens\/geometry\.css';\n?/, ''), appSrc, catalogJson_), /geometry\.css/],
+        ['a tag the app uses that styles.css does not cover', styleCoverageProblems(styles, `${appSrc}\n<ui-select />`, catalogJson_), /select\.css/],
+      ];
+      const covBad = covFixtures.filter(([, got, re]) => !got.some((p) => re.test(p))).map(([w]) => w);
+      check(!covReal.length && !covBad.length, `examples/jsx: styles.css imports the three token files and each stylesheet the catalog's load lists ask of every tag app.tsx uses; ${covFixtures.length} fixtures each red`, `${covReal.join(' | ')}${covBad.length ? `; not caught: ${covBad.join(', ')}` : ''}`);
+      // the page for the browser: the bundle the README's project command made, and a variant with the input's stylesheet left out
+      const indexHtml = readOf('examples/jsx/index.html');
+      const less = sh(`printf '%s\\n' "$(grep -v 'input/input.css' styles.css)" > less.css && npx esbuild less.css --bundle --outdir=dist-less`, proj);
+      const rd = (f) => { try { return readFileSync(join(proj, f), 'utf8'); } catch { return ''; } };
+      exampleJsx = { index: indexHtml, js: rd('dist/app.js'), css: rd('dist/styles.css'), lessCss: less.status === 0 ? rd('dist-less/less.css') : '' };
+      check(!!exampleJsx.js && exampleJsx.css.length > 1000 && /\.\/dist\/app\.js/.test(indexHtml) && /\.\/dist\/styles\.css/.test(indexHtml) && !!exampleJsx.lessCss && exampleJsx.lessCss.length < exampleJsx.css.length, 'examples/jsx: index.html links the dist/app.js and dist/styles.css the README\'s command writes, and a variant bundle without the input stylesheet is smaller (the browser line loads both)', `app.js ${exampleJsx.js.length} bytes, styles.css ${exampleJsx.css.length}, variant ${exampleJsx.lessCss.length}`);
+    } finally { rmSync(tmp, { recursive: true, force: true }); }
   }
 }
 
@@ -6429,6 +6528,38 @@ if (!process.argv.includes('--static')) {
         }
       } finally { await page.emulateMedia({ colorScheme: null }); await page.evaluate(() => document.documentElement.removeAttribute('data-theme')); }
       check(!got.length, `${name}: the colour scheme follows prefers-color-scheme and data-theme, and every link in the demo's sections reads accent 11`, got.join(' | ') + ' (the links: the demo\'s link rule in demo/index.html; the mid rung and accent of slate and blue in light, sand and blue in dark, from tokens/color/source/radix/: tokens/color/color.css)');
+    }
+    // The JSX example (L-297): the page the README's command bundles loads, and a ui-button, a ui-input and a ui-field are drawn at control height (30px at 14px text); with the input's stylesheet left out it is not.
+    {
+      const fake = 'http://affine-example.test';
+      const load = async (css) => {
+        const pg = await context.newPage(), errs = [];
+        pg.on('pageerror', (e) => errs.push(e.message));
+        await pg.route(`${fake}/**`, (r) => {
+          const path = new URL(r.request().url()).pathname;
+          if (path === '/index.html') return r.fulfill({ contentType: 'text/html', body: exampleJsx.index });
+          if (path === '/dist/app.js') return r.fulfill({ contentType: 'text/javascript', body: exampleJsx.js });
+          if (path === '/dist/styles.css') return r.fulfill({ contentType: 'text/css', body: css });
+          return r.fulfill({ status: 404, body: '' });
+        });
+        try {
+          await pg.goto(`${fake}/index.html`);
+          await pg.waitForFunction(() => customElements.get('ui-input') && document.querySelector('ui-button'), null, { timeout: 15000 }).catch(() => {});
+          const m = await pg.evaluate(async () => {
+            await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+            document.body.style.fontSize = '14px';
+            const h = (s) => document.querySelector(s)?.getBoundingClientRect().height ?? null, w = (s) => document.querySelector(s)?.getBoundingClientRect().width ?? null;
+            return { button: h('ui-button'), input: h('ui-input'), inputWidth: w('ui-input'), label: document.querySelector('ui-field')?.textContent.includes('Email') };
+          });
+          return { ...m, errs };
+        } finally { await pg.close(); }
+      };
+      if (!exampleJsx) check(false, `${name}: the JSX example's bundled page loads with a ui-button and a ui-input at control height`, 'the examples section did not build the page: read its lines above');
+      else {
+        const good = await load(exampleJsx.css), less = await load(exampleJsx.lessCss);
+        const ok = (m) => m.button === 30 && m.input === 30 && m.inputWidth > 100 && m.label && !m.errs.length;
+        check(ok(good) && !ok(less), `${name}: the JSX example's page (examples/jsx/index.html over the bundle the README's command writes) draws a ui-button and a ui-input 30px tall at 14px text, and with the input's stylesheet left out it does not`, `page: button ${good.button}, input ${good.input} x ${good.inputWidth}, label ${good.label}${good.errs.length ? `, errors ${good.errs.join('; ')}` : ''}; without the input stylesheet: button ${less.button}, input ${less.input} x ${less.inputWidth} (it must not read 30 and wide)`);
+      }
     }
     // The built demo, one file: nothing it needs may come from a link or a module. Same checks as the live page, and a 30px button at 14px text.
     {

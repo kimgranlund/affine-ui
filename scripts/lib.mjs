@@ -2016,6 +2016,57 @@ export function exampleProblems(readme, { files, ran, folders, version }) {
     }
   }
   for (const f of folders) if (!blocks.some((b) => b.marker?.path.startsWith(`examples/${f}/`))) problems.push(`examples/${f}/ has no block in the README`);
+  // every example file is a block's file, or the README names its whole path outside a fence (a dropped marker leaves a file the README no longer holds equal)
+  const prose = markdownBlocks(readme).outside.map((l) => l.text).join('\n');
+  for (const path of Object.keys(files)) if (path.startsWith('examples/') && !blocks.some((b) => b.marker?.path === path) && !prose.includes(path)) problems.push(`${path} is in no block of the README and its path is named nowhere in it: restore its marker, or name the file`);
+  return problems;
+}
+
+/**
+ * The README's blocks with no marker that import from the kit: each imported name must be exported by the built file it comes from, and each name the block calls must be one it imported.
+ * `exportsOf(specifier)` returns the names a built file exports (`default` for a default export), or null when the file does not exist.
+ */
+export function snippetProblems(readme, exportsOf) {
+  const problems = [];
+  for (const b of markdownBlocks(readme).blocks) {
+    if (b.marker || !/^(js|javascript|html)$/.test(b.lang)) continue;
+    const imports = [...b.body.matchAll(/import\s+(?:(\w+)|\{([^}]*)\})\s+from\s+['"](@affine-ui\/[^'"]+)['"]/g)];
+    if (!imports.length) continue;
+    const local = new Set();
+    for (const [, def, named, spec] of imports) {
+      const have = exportsOf(spec);
+      if (!have) { problems.push(`README line ${b.line}: ${spec} is not a file of the built package`); continue; }
+      if (def) { local.add(def); if (!have.includes('default')) problems.push(`README line ${b.line}: ${spec} has no default export`); }
+      for (const n of (named ?? '').split(',').map((s) => s.trim()).filter(Boolean)) { local.add(n.split(/\s+as\s+/).pop()); if (!have.includes(n.split(/\s+as\s+/)[0])) problems.push(`README line ${b.line}: ${spec} does not export ${n}`); }
+    }
+    const code = b.body.replace(/^\s*import[^;]*;/gm, '');
+    for (const m of code.matchAll(/(?<![\w.$])([A-Za-z_$][\w$]*)\s*\(/g)) if (!local.has(m[1]) && !/^(if|for|while|switch|catch|function)$/.test(m[1])) problems.push(`README line ${b.line}: it calls ${m[1]}(), which it does not import`);
+  }
+  return problems;
+}
+
+/**
+ * The commands the README shows that run a tool: a line of a code fence, or a code span, that starts \`npx\` or \`npm run\` and names validate or esbuild.
+ * Each is `{ cmd, tool, mode }`: mode is `alias` when it points esbuild at the built packages, `fetch` for \`npx -p\`, `clone` for \`npm run validate\`, else `project`.
+ */
+export function toolCommands(readme) {
+  const found = new Set();
+  for (const b of markdownBlocks(readme).blocks) for (const l of b.body.split('\n')) { const s = l.trim(); if (/^(npx|npm run) .*(validat|esbuild)/.test(s)) found.add(s); }
+  for (const l of markdownBlocks(readme).outside) for (const m of l.text.matchAll(/`((?:npx|npm run) [^`]*(?:validat|esbuild)[^`]*)`/g)) found.add(m[1]);
+  return [...found].map((cmd) => ({ cmd, tool: /esbuild/.test(cmd) ? 'esbuild' : 'validate', mode: /^npm run /.test(cmd) ? 'clone' : /--alias:/.test(cmd) ? 'alias' : /^npx -p /.test(cmd) ? 'fetch' : 'project' }));
+}
+
+/** The stylesheets an example's \`styles.css\` imports (in order) against what the catalog's \`load.css\` lists ask of each tag the app uses. \`tags\` come from the app's source. */
+export function styleCoverageProblems(stylesCss, appSource, catalog) {
+  const problems = [], imported = [...stylesCss.matchAll(/@import\s+(?:url\()?['"]([^'"]+)['"]/g)].map((m) => m[1]);
+  for (const need of ['reset.css', 'geometry.css', 'color.css']) if (!imported.includes(`@affine-ui/tokens/${need}`)) problems.push(`styles.css does not import @affine-ui/tokens/${need}`);
+  const tags = [...new Set([...appSource.matchAll(/<(ui-[a-z0-9-]+)/g)].map((m) => m[1]))];
+  if (!tags.length) problems.push('the app uses no ui- tag');
+  for (const tag of tags) {
+    const entry = (catalog.components ?? []).find((c) => c.tag === tag);
+    if (!entry) { problems.push(`${tag} is not in the catalog`); continue; }
+    for (const css of entry.load?.css ?? []) if (!imported.includes(css)) problems.push(`styles.css does not import ${css}, which ${tag} needs`);
+  }
   return problems;
 }
 

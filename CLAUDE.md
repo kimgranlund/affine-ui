@@ -18,10 +18,8 @@ Node 22.18 or later (it runs the `.ts` manifests directly). No framework and no 
 ## Before you say a change is done
 
 1. `npm run build`
-2. `npm run check` exits 0. Read the output: a `skip` line is a check that did not run, a `stale` line a published page behind its source (`docs/registry.ts`).
+2. `npm run check` exits 0. Read the output: a `skip` line is a check that did not run, a `stale` line a published page behind its source (`docs/registry.ts`). If it cannot run the browser part, say so; unverified work is not verified.
 3. Update `docs/STATE.md` if you finished, started or found something. A question for the user is open only in its "Open decisions" register, by id; a new document goes in `docs/registry.ts` with a status.
-
-If `check` cannot run the browser part, say so in your report. Do not describe unverified work as verified.
 
 ## Where things are
 
@@ -36,6 +34,7 @@ Each folder has its own `CLAUDE.md` with how to use what is in it and how to cha
 | `demo/` | A page that uses the kit as an app would, and a page for the App Shell | `demo/CLAUDE.md` |
 | `site/` | Affine's own site: one generated file, a page per registry entry | `site/CLAUDE.md` |
 | `prototypes/` | Trials of an idea on the kit, before it is decided: a page and a registry entry each, never part of the system; nothing points in, so the folder can move | `prototypes/CLAUDE.md` |
+| `examples/` | One complete page or file per way in (plain HTML, bundler, agent, theming, JSX), each held equal to its block in `README.md` | `README.md` |
 | `scripts/` | build, check (with the site's lines), serve, validate, and the build-loop's bookkeeping | `scripts/CLAUDE.md` |
 | `.claude/` | The main session's agent (orchestrator), three subagents (planner, builder, reviewer) and the `build-loop` skill: goals as lanes, merged one gate at a time | `.claude/CLAUDE.md` |
 | `docs/` | `STATE.md` (where work stands), `model.md` (the geometry), `decisions.md` (why), `loops/` (each run's plan, log, result and probes), `registry.ts` (every document's status, every published page's kind), `lineage.md` (a record to act on) | `docs/loops/README.md` |
