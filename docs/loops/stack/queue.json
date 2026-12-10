@@ -8401,19 +8401,21 @@
     {
       "id": "L-297",
       "slug": "the-readme-and-llms-txt-after-the-first-",
-      "title": "The README and llms.txt after the first npm release: the CDN and npm routes no longer labelled as waiting for it, the install snippet npm i @affine-ui/kit first and the clone second, the check's label rule updated",
+      "title": "Review fixes, L-277, and the README after the first npm release: the validator route `npx -p @affine-ui/catalog affine-ui-validate`, run by the check as written; the JSX example draws styled (its stylesheets, an index.html) and its check loads it; the CDN and npm routes unlabelled, npm first in the install; data-affine-theme on <html>; where the bundler commands run; --fragment's rules stated; the check's four holes; examples/ in the root's table",
       "files": [
+        "CLAUDE.md",
         "README.md",
-        "llms.txt",
         "examples",
+        "llms.txt",
         "scripts/check.mjs",
-        "scripts/lib.mjs"
+        "scripts/lib.mjs",
+        "scripts/validate.mjs"
       ],
       "after": [
         "L-293"
       ],
       "state": "queued",
-      "asked": "2026-12-10T16:34:04Z"
+      "asked": "2026-12-10T16:34:04Z ; the review of L-276 and L-277 (standing 'Yes, build fixes')"
     },
     {
       "id": "L-298",
