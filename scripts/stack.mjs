@@ -10,6 +10,8 @@
 //                                                     with its detail, and commits nothing), then one commit per stack layer in order, only its own paths. A name with `<id>:` belongs to that stack layer's record.
 //                                                     Paths in the tested tree that no commit holds (another active stack layer's, or there before) are printed. After a crash, run the same command again.
 //   node scripts/stack.mjs snapshot <id>              a throwaway worktree of HEAD with only that stack layer's changed, new and deleted paths laid over it; prints its path; commits nothing, touches no queue state
+//   node scripts/stack.mjs snapshot --remove <path>  removes one copy this script made (its folder or its tree; any other path is refused: only an `affine-snap-<id>-*` worktree of this repo) and prunes the record; a builder removes its copies so, never by git
+//   node scripts/stack.mjs snapshot --sweep [--all]   removes every `affine-snap-*` copy whose stack layer is not active (done, dropped or unknown), printing each; --all removes the active ones' too. `done` and `batch` sweep so at their end
 //   node scripts/stack.mjs test <id> [--only a,b] [--static]   the check in such a copy (the whole check when neither flag is given), then removes the copy: a builder tests its own stack layer, not the tree
 //   node scripts/stack.mjs redo <id> "<why>"          a done stack layer whose base moved: back to queued, its commit kept
 //   node scripts/stack.mjs undo <id>                  revert a done stack layer's commit; it goes back to queued
@@ -22,7 +24,7 @@
 // "WebKit owed to the batch"). `batch` never passes it, refuses on a locked screen, prints the owed stack layers, and a green batch clears their mark. Commits end with COAUTHOR.
 // Publish only a green tag's kept pages, .green/green-<n>/. Exit 1: refused, and why.
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, appendFileSync, writeFileSync, readFileSync, symlinkSync, rmSync, cpSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, appendFileSync, writeFileSync, readFileSync, symlinkSync, rmSync, cpSync, realpathSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -54,7 +56,7 @@ const failing = (r, what) => {
   return `${shown.join('\n')}${fails > 12 ? `\n... and ${fails - 12} more FAIL lines` : ''}\nThe whole output: ${file}`;
 };
 const die = (why) => { console.error(`refused: ${why}`); process.exit(1); };
-const BOOLEAN = new Set(['static']); // flags that take no value
+const BOOLEAN = new Set(['static', 'sweep', 'all']); // flags that take no value
 const flag = (name) => { const i = rest.indexOf(`--${name}`); return i < 0 ? null : BOOLEAN.has(name) ? '' : rest[i + 1] ?? ''; };
 const flagAll = (name) => rest.flatMap((w, i) => (w === `--${name}` ? [rest[i + 1] ?? ''] : []));
 const words = () => { const out = []; for (let i = 0; i < rest.length; i++) { if (rest[i].startsWith('--')) { if (!BOOLEAN.has(rest[i].slice(2))) i++; } else out.push(rest[i]); } return out; };
@@ -99,6 +101,19 @@ const snapshotAt = (at) => {
   try { symlinkSync(join(root, 'node_modules'), join(at, 'node_modules')); } catch { /* there already */ }
 };
 const dropSnapshot = (base) => { git(['worktree', 'remove', '--force', join(base, 'tree')]); rmSync(base, { recursive: true, force: true }); git(['worktree', 'prune']); };
+/** The copies this script made that this repo still lists as worktrees: `affine-snap-<id>-*` folders of the temp folder, each with its tree; the stack layer's id in the name. */
+const copies = () => {
+  const tmp = realpathSync(tmpdir());
+  return git(['worktree', 'list', '--porcelain']).stdout.split('\n').filter((l) => l.startsWith('worktree ')).map((l) => l.slice(9))
+    .map((tree) => ({ tree, m: /^(.*\/affine-snap-(L-\d+)-[^/]+)\/tree$/.exec(tree) })).filter((c) => c.m && dirname(c.m[1]) === tmp)
+    .map((c) => ({ tree: c.tree, base: c.m[1], layer: c.m[2] }));
+};
+/** Removes the copies whose stack layer is not active (all of them with `all`), printing each. A copy of an active stack layer stays. Returns the ones removed. */
+const sweep = (all = false) => {
+  const active = new Set(read().layers.filter((l) => l.state === 'active').map((l) => l.id)), gone = [];
+  for (const c of copies()) if (all || !active.has(c.layer)) { dropSnapshot(c.base); gone.push(c); console.log(`removed ${c.layer}'s copy ${c.base}`); }
+  return gone;
+};
 /** A throwaway snapshot of HEAD in its own temp folder, overlaid with one stack layer's changed, new and deleted paths from the working tree (those in its scope, a rename's old path as a deletion). Touches no queue state. */
 const layerSnapshot = (l) => {
   const base = mkdtempSync(join(tmpdir(), `affine-snap-${l.id}-`)), at = join(base, 'tree');
@@ -202,10 +217,19 @@ if (cmd === 'add') {
     finished.push({ id: l.id, files: mine.length });
     console.log(`${l.id} done at ${l.commit}: ${mine.length} files, ${l.checked}; not yet in a green batch${l.webkitOwed ? '; WebKit owed to the batch' : ''}`);
   }
+  sweep(); // the copies of the stack layers no longer active
+} else if (cmd === 'snapshot' && (flag('remove') !== null || flag('sweep') !== null)) {
+  if (flag('sweep') !== null) { const gone = sweep(flag('all') !== null); console.log(`${gone.length} copies removed`); }
+  else {
+    const given = flag('remove') || die('snapshot --remove <path>: which copy');
+    let path; try { path = realpathSync(given); } catch { path = given; }
+    const c = copies().find((x) => x.tree === path || x.base === path) ?? die(`${given} is not a snapshot copy of this repo (only an affine-snap-<id>-* worktree this script made, listed by git worktree list)`);
+    dropSnapshot(c.base); console.log(`removed ${c.layer}'s copy ${c.base}`);
+  }
 } else if (cmd === 'snapshot' || cmd === 'test') {
   const l = find(read(), words()[0] ?? die(`${cmd} <id>: which stack layer`));
   const snap = layerSnapshot(l);
-  if (cmd === 'snapshot') { console.log(snap.at); console.error(`HEAD plus ${l.id}'s ${snap.carried.length} paths: ${snap.carried.join(', ') || 'none'}; remove it with: git worktree remove --force ${snap.at}`); }
+  if (cmd === 'snapshot') { console.log(snap.at); console.error(`HEAD plus ${l.id}'s ${snap.carried.length} paths: ${snap.carried.join(', ') || 'none'}; remove it with: node scripts/stack.mjs snapshot --remove ${snap.at}`); }
   else {
     // The check runs in the copy and the copy is removed after, red or green; nothing is committed and the queue is not read again or written.
     const only = flag('only'), started = Date.now(); let red = '', owed = false;
@@ -264,6 +288,7 @@ if (cmd === 'add') {
   fresh.greenCounts = counts;
   write(fresh); git(['add', '--', 'docs/loops/stack']); git(['commit', '-m', `${tag}: the full check at ${head}, ${passes} passes${dropped.length ? `\n\nFewer than the last green (${dropped.join('; ')}), by --fewer: ${fewer}` : ''}\n\n${COAUTHOR}`]);
   rmSync(kept1, { force: true });
+  sweep();
   console.log(`${tag} at ${head}: ${passes} passes (chromium ${counts.chromium}, firefox ${counts.firefox}, webkit ${counts.webkit}), 0 FAIL, ${Math.round((Date.now() - started) / 1000)} s; stack layers ${since.join(', ') || 'none'}${dropped.length ? `; fewer than the last green, by --fewer: ${fewer}` : ''}; the whole output is .green/${tag}/check.log`);
   console.log(`the three npm packages, built by the same check: .green/${tag}/packages/tokens, kit and catalog (release the tokens first, then the kit, then the catalog, at the user's word)`);
   console.log(`the pages to publish from ${tag}, with the hash to write as published in docs/registry.ts:\n${kept.map((k) => `  ${k.file}  ${k.hash}  ${k.title}`).join('\n')}`);

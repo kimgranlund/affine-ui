@@ -35,7 +35,7 @@ In a batch with other builders (the brief says so) run neither of these: other f
 When a step changes what a page looks like, take screenshots at the widths a person will use, read them before you report, and say in FOUND what you saw, because a check on text and boxes passed twice while the page was plainly wrong.
 Save them in the shots folder beside your record, the brief's SHOTS (`docs/loops/<slug>/shots/`, a layer's under `docs/loops/stack/`), in the main checkout: git ignores it, and it outlives a worktree. It is the one place outside your directory you may write; name each file by page, width and engine.
 
-**In the stack** (`node scripts/stack.mjs`; the brief says so): you work in the main tree, so mutate only in `node scripts/stack.mjs snapshot <id>` copies, never in it.
+**In the stack** (`node scripts/stack.mjs`; the brief says so): you work in the main tree, so mutate only in `node scripts/stack.mjs snapshot <id>` copies, never in it. Remove each copy you made with `node scripts/stack.mjs snapshot --remove <path>` (never git; `snapshot --sweep` removes every copy of a stack layer not active).
 Show each new test red on the old code and name the engines it was red in. Run `npm run build`, `npm run check:static` and your own tests; the full check is the batch's.
 On a locked screen WebKit is refused: say so, and do not report WebKit as run.
 

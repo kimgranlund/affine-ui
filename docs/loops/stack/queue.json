@@ -8269,7 +8269,7 @@
       ],
       "finished": "2026-12-10T20:19:38Z",
       "checked": "static, date-picker,locale",
-      "commit": "a1a061cb"
+      "commit": "6af9cf09"
     },
     {
       "id": "L-289",
@@ -8337,7 +8337,7 @@
         "L-289",
         "L-293"
       ],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-10T16:04:41Z ; 'start L-291 and L-288 in parallel'",
       "base": "8cd4fcb9",
       "started": "2026-12-10T19:31:53Z",
@@ -8359,7 +8359,10 @@
         "scripts/check/schema.mjs",
         "scripts/check/tokens.mjs",
         "scripts/lib.mjs"
-      ]
+      ],
+      "finished": "2026-12-10T20:19:38Z",
+      "checked": "static, date-picker,locale",
+      "commit": "5c6a69f5"
     },
     {
       "id": "L-292",

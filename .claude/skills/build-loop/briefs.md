@@ -29,7 +29,7 @@ REPORT      150 words: what you wrote, where you left the plan and why, what the
 
 ## A stack layer, to the builder
 
-SCOPE the paths it may write; READ the entry files, manifests and decision ids it leans on; WHAT TO BUILD the behaviour wanted, never the mechanism; CHECK `npm run build`, `npm run check:static` and its own tests, the full check being the batch's; LEAVE ALONE the other active stack layers' paths; MUTATE only in `node scripts/stack.mjs snapshot <id>` copies; SHOTS as above. Never open, read or grep `.env` or `.env.example`.
+SCOPE the paths it may write; READ the entry files, manifests and decisions it leans on; WHAT TO BUILD the behaviour wanted, never the mechanism; CHECK `npm run build`, `npm run check:static` and its own tests, the full check is the batch's; LEAVE ALONE the other active stack layers' paths; MUTATE only in `node scripts/stack.mjs snapshot <id>` copies (`snapshot --remove <path>`); SHOTS. Never open, read or grep `.env` or `.env.example`.
 
 ## A stack layer, to the reviewer
 
