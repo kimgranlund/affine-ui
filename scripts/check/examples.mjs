@@ -1,13 +1,13 @@
 // check.mjs's section "examples": run(S) is called by scripts/check.mjs in the order the sections print. S carries what an earlier section declared that a later one reads.
 import { readFile, readdir, mkdtemp } from 'node:fs/promises';
-import { rmSync, existsSync, symlinkSync, readFileSync, mkdirSync, cpSync } from 'node:fs';
+import { rmSync, existsSync, symlinkSync, readFileSync, mkdirSync, cpSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { join, posix, dirname } from 'node:path';
 import { at, read, root, components, esbuild, patterns, blocks } from '../lib.mjs';
 import { catalog, index } from '../lib.mjs';
 import { THEMES } from '../lib.mjs'; // the themes (L-063) // the elevation group's generated casts (L-061)
-import { packageName, PACKAGES, PACKAGES_DIR, resolveExport } from '../lib.mjs'; // the two npm packages (D123)
+import { packageName, PACKAGES, PACKAGES_DIR, resolveExport, packageReadmeProblems, packageTemplate } from '../lib.mjs'; // the three npm packages (D123, D137)
 import { build, GENERATED } from '../lib.mjs'; // the generated files, not in git (D63)
 import { validate } from '../validate.mjs';
 import { section, check } from './shared.mjs';
@@ -206,10 +206,12 @@ section('examples');
       const soundOut = (dir, js, css, needs) => { const rd = (f) => { try { return readFileSync(join(dir, 'dist', f), 'utf8'); } catch { return ''; } }; return needs.every((n) => rd(`${js}.js`).includes(n)) && rd(`${css}.css`).length > 1000; };
       const require_ = (f) => readFileSync(f, 'utf8');
       /** Run every command of `text` as written; what is wrong. */
-      const runAll = (text) => {
+      const runAll = (text, { modes = ['project', 'fetch', 'alias', 'clone'], main } = {}) => {
         const cmds = toolCommands(text), problems = [];
+        if (main !== undefined) { writeFileSync(join(proj, 'main.js'), main); rmSync(join(proj, 'dist'), { recursive: true, force: true }); }
         if (inst.status !== 0) return [`npm install of the packed packages failed: ${(inst.stderr || '').split('\n')[0]}`];
-        for (const mode of ['project', 'fetch', 'alias', 'clone']) if (!cmds.some((c) => c.mode === mode)) problems.push(`the README shows no ${mode} command`);
+        for (const mode of modes) if (!cmds.some((c) => c.mode === mode)) problems.push(`the README shows no ${mode} command`);
+        if (!cmds.length) problems.push('the README shows no command that runs a tool');
         for (const { cmd, tool, mode } of cmds) {
           const file = /(page|broken)\.html|main\.js|app\.tsx/.exec(cmd)?.[0] ?? '';
           const cwd = mode === 'clone' ? root : mode === 'alias' ? join(clone, 'examples', file === 'main.js' ? 'bundler' : 'jsx') : proj;
@@ -224,8 +226,9 @@ section('examples');
           } else {
             if (r.status !== 0) { problems.push(`${where} exits ${r.status}: ${(r.stderr || r.stdout).split('\n').find((l) => /error|ERROR/i.test(l)) ?? ''}`); continue; }
             const dir = mode === 'alias' ? cwd : proj, name = file === 'main.js' ? 'main' : 'app', css = file === 'main.js' ? 'main' : 'styles';
-            const needs = file === 'main.js' ? ['ui-button'] : ['ui-button', 'ui-input', 'ui-field'];
-            if (!soundOut(dir, name, css, needs)) problems.push(`${where}: dist/${name}.js does not register ${needs.join(', ')} or dist/${css}.css is missing`);
+            const needs = file === 'main.js' ? [...(main ?? readOf('examples/bundler/main.js')).matchAll(/components\/([\w-]+)\/[\w-]+\.define\.js/g)].map((x) => `ui-${x[1]}`) : ['ui-button', 'ui-input', 'ui-field'];
+            if (!soundOut(dir, name, css, needs)) problems.push(`${where}: dist/${name}.js does not register ${needs.join(', ') || 'anything'} or dist/${css}.css is missing`);
+            else if (file === 'main.js' && (main ?? '').includes('tokens/all.css') && !readFileSync(join(dir, 'dist', 'main.css'), 'utf8').includes('--control-height')) problems.push(`${where}: dist/main.css does not hold the tokens (no --control-height)`);
           }
         }
         return problems;
@@ -269,6 +272,50 @@ section('examples');
       const rd = (f) => { try { return readFileSync(join(proj, f), 'utf8'); } catch { return ''; } };
       exampleJsx = { index: indexHtml, js: rd('dist/app.js'), css: rd('dist/styles.css'), lessCss: less.status === 0 ? rd('dist-less/less.css') : '' };
       check(!!exampleJsx.js && exampleJsx.css.length > 1000 && /\.\/dist\/app\.js/.test(indexHtml) && /\.\/dist\/styles\.css/.test(indexHtml) && !!exampleJsx.lessCss && exampleJsx.lessCss.length < exampleJsx.css.length, 'examples/jsx: index.html links the dist/app.js and dist/styles.css the README\'s command writes, and a variant bundle without the input stylesheet is smaller (the browser line loads both)', `app.js ${exampleJsx.js.length} bytes, styles.css ${exampleJsx.css.length}, variant ${exampleJsx.lessCss.length}`);
+
+      // the three package READMEs (L-304, D141): what npm shows. Held as the root README is: each named file is in the built package, each version is the package's, each command runs as written (offline, in the project above), no stale wording.
+      {
+        const catJson = JSON.parse(readFileSync(join(builtPk.catalog.dir, 'catalog.json'), 'utf8'));
+        const loadPackages = [...new Set(JSON.stringify([catJson.components, catJson.patterns, catJson.blocks, catJson.shells]).match(/@affine-ui\/(\w+)\//g)?.map((x) => x.slice('@affine-ui/'.length, -1)) ?? [])];
+        const fontFamilies = [...(readFileSync(join(builtPk.tokens.dir, 'fonts.css'), 'utf8').match(/family=([A-Za-z+]+)/g) ?? [])].map((x) => x.slice(7).replaceAll('+', ' '));
+        const templates = {}, texts = {};
+        for (const name of PACKAGES) { templates[name] = (await readFile(at('packages', name, 'README.md'), 'utf8').catch(() => '')); texts[name] = await readFile(join(builtPk[name].dir, 'README.md'), 'utf8').catch(() => ''); }
+        const ctx = (name, over = {}) => ({ name, version, template: templates[name], built: builtPk, catalogKeys: Object.keys(catJson), loadPackages, fontFamilies, ...over });
+        const problemsOf = (name, text = texts[name], over = {}) => packageReadmeProblems(text, ctx(name, over));
+        const real = PACKAGES.flatMap((name) => problemsOf(name).map((p) => `${name}: ${p}`));
+        const had = (name, mutate, re, over) => problemsOf(name, mutate(texts[name]), over).some((p) => re.test(p));
+        const dropRow = (text, file) => text.split('\n').filter((l) => !l.startsWith(`| \`${file}\``)).join('\n');
+        const fixtures = [
+          ['a literal version in a template', problemsOf('kit', texts.kit, { template: `${templates.kit}\nnpm@0.40.1` }), /literal version/],
+          ['a version that is not the package\'s', problemsOf('tokens', texts.tokens.replace(`tokens@${version}`, 'tokens@0.1.2')), /not package\.json's|the version is/],
+          ['a CDN path that is not a file', problemsOf('kit', texts.kit.replace('button/button.css', 'button/button-x.css')), /no file or export/],
+          ['a table row for a file the package lacks', problemsOf('tokens', texts.tokens.replace('| `reset.css` |', '| `resett.css` |')), /table names `resett\.css`/],
+          ['a file of the package no row names', problemsOf('kit', dropRow(texts.kit, 'react.d.ts')), /react\.d\.ts and its README does not name/],
+          ['a catalog key not named', problemsOf('catalog', texts.catalog.replaceAll('`choices`', 'choices')), /key choices/],
+          ['a load sentence naming the tokens', problemsOf('catalog', texts.catalog.replace('as specifiers of `@affine-ui/kit`', 'as specifiers of `@affine-ui/kit` and `@affine-ui/tokens`')), /says a `load` names/],
+          ['a face of fonts.css left out', problemsOf('tokens', texts.tokens.replace('Inter, Inter Tight and IBM Plex Mono', 'Inter Tight and IBM Plex Mono')), /imports Inter and/],
+          ['the old package name', problemsOf('catalog', `${texts.catalog}\nSee affine-ui-catalog.`), /stale wording/],
+          ['the list of the 0.39.0 moves back', problemsOf('kit', `${texts.kit}\n## From 0.39.0\n`), /stale wording|the version/],
+          ['no repository link', problemsOf('tokens', texts.tokens.replace('(https://github.com/kimgranlund/affine-ui)', '(https://example.com)')), /does not link the repository/],
+          ['an install line for another package', problemsOf('kit', texts.kit.replace('npm install @affine-ui/kit', 'npm install @affine-ui/kitt')), /not one of the three|no install line/],
+          ['a node_modules path that is not a file', problemsOf('kit', texts.kit.replace('node_modules/@affine-ui/kit/components/button/button.define.js', 'node_modules/@affine-ui/kit/components/button/gone.define.js')), /is not a file of the built package/],
+        ];
+        const notCaught = fixtures.filter(([, got, re]) => !got.some((p) => re.test(p))).map(([w]) => w);
+        const firstOf = (text, lang) => markdownBlocks(text).blocks.find((b) => b.lang === lang && !b.marker)?.body ?? '';
+        const runOf = (name, text = texts[name]) => runAll(text, { modes: [], main: name === 'catalog' ? readOf('examples/bundler/main.js') : firstOf(text, 'js').replace(/^\/\/ main\.js\n/, '') });
+        const asHtml = (text) => { const h = firstOf(text, 'html'); if (h) writeFileSync(join(proj, 'page.html'), h); };
+        const ran = {};
+        for (const name of PACKAGES) { asHtml(texts[name]); ran[name] = runOf(name); }
+        const mutantsRan = [
+          ['a validator command with a name that is not there', 'catalog', texts.catalog.replace('npx affine-ui-validate --fragment page.html', 'npx affine-ui-validat --fragment page.html')],
+          ['a bundle command naming a missing file', 'kit', texts.kit.replace('npx esbuild main.js', 'npx esbuild mian.js')],
+          ['a quick start importing a stylesheet that is not there', 'tokens', texts.tokens.replace("'@affine-ui/tokens/all.css'", "'@affine-ui/tokens/all.cs'")],
+        ].map(([w, name, text]) => { asHtml(text); return [w, text !== texts[name] && runOf(name, text).length > 0]; });
+        for (const f of ['examples/bundler/main.js', 'examples/agent/page.html']) await put(proj, f); // the example files back, for the lines after
+        const notRed = mutantsRan.filter(([, red]) => !red).map(([w]) => w);
+        const ranBad = PACKAGES.flatMap((name) => ran[name].map((p) => `${name}: ${p}`));
+        check(PACKAGES.every((n) => texts[n].length > 800) && !real.length && !notCaught.length && !ranBad.length && !notRed.length, `package READMEs: each of the three (what npm shows) has no literal version in its template and the built one only the package's, names each file and folder its package holds and no file it lacks, resolves each specifier, CDN address and node_modules path, installs only the three packages, links the repository and the root README, uses no stale name, and the catalog's names every key of catalog.json and the packages its \`load\` lists, the tokens' the faces fonts.css imports (${fixtures.length} fixtures each red); each command shown (${PACKAGES.reduce((n, k) => n + toolCommands(texts[k]).length, 0)}) runs as written offline in the project of the packed packages, and ${mutantsRan.length} mutated commands each fail`, `${real.slice(0, 4).join(' | ')}${notCaught.length ? `; not caught: ${notCaught.join(', ')}` : ''}${ranBad.length ? `; ${ranBad.slice(0, 3).join(' | ')}` : ''}${notRed.length ? `; not red: ${notRed.join(', ')}` : ''}`);
+      }
     } finally { rmSync(tmp, { recursive: true, force: true }); }
   }
 }

@@ -1286,11 +1286,11 @@ const kebabName = (s) => s.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
 /** The attribute a prop is written as in markup (the validator's rule): its `attribute` when a string, none when `attribute: false`, else its name in kebab-case. */
 export const propAttribute = (p) => (p.attribute === false ? null : p.attribute || kebabName(p.name));
 /**
- * The JSON Schema (draft 2020-12) of one manifest prop, as its attribute is written: a boolean is a boolean, a number a number, an enum a string of its values. The one mapping from a prop to a schema:
+ * The JSON Schema (draft 2020-12) of one manifest prop, as its attribute is written: a boolean is a boolean, a number a number, an enum a string of its values, files an array of objects (a list of File, which has no attribute, so an entry's schema of attributes never holds it). The one mapping from a prop to a schema:
  * the catalog's entry schemas call it, and the JSX element types will (docs/loops/jsx-core/plan.md, J5). Keywords used: type, enum, default, description.
  */
 export function propSchema(p) {
-  const s = p.type === 'enum' ? { type: 'string', enum: [...p.values] } : { type: p.type };
+  const s = p.type === 'enum' ? { type: 'string', enum: [...p.values] } : p.type === 'files' ? { type: 'array', items: { type: 'object' } } : { type: p.type };
   const d = p.default;
   if ((p.type === 'boolean' && typeof d === 'boolean') || (p.type === 'number' && typeof d === 'number' && Number.isFinite(d)) || ((p.type === 'string' || p.type === 'enum') && typeof d === 'string')) s.default = d;
   if (p.note) s.description = p.note;
@@ -1414,7 +1414,7 @@ export async function a2uiJson() {
   return { schema: 1, components: m.a2uiBasicCatalog, icons: m.materialToPhosphor };
 }
 
-// ---- the two npm packages (D123): built into dist/packages/<name>/, not in git, published from there ----
+// ---- the three npm packages (D123, D137): built into dist/packages/<name>/, not in git, published from there ----
 /** Every repo path (posix, from the root) a package may take a file from: all of kit/ and tokens/, and the validator. Nothing else can land in a package. Read at once, so `outputs()` can list the package files without waiting. */
 export function packageSourcesSync() {
   const out = ['scripts/validate.mjs', 'LICENSE'];
@@ -1446,7 +1446,7 @@ export function packagePlan(name, files) {
 export function jsxTypes(cat) {
   const entries = [...cat.components, ...cat.blocks, ...cat.shells];
   const q = (s) => JSON.stringify(s), key = (s) => (/^[A-Za-z_$][\w$]*$/.test(s) ? s : q(s));
-  const typeOf = (p) => { const s = propSchema(p); return s.enum ? s.enum.map(q).join(' | ') : s.type === 'boolean' ? 'boolean' : s.type === 'number' ? 'number | `${number}`' : 'string'; };
+  const typeOf = (p) => { if (p.type === 'files') return 'readonly File[]'; const s = propSchema(p); return s.enum ? s.enum.map(q).join(' | ') : s.type === 'boolean' ? 'boolean' : s.type === 'number' ? 'number | `${number}`' : 'string'; };
   const lines = [];
   for (const e of entries) {
     const attrs = [], props = [], events = [];
@@ -1490,7 +1490,7 @@ declare namespace AffineJsx {
   interface Kit {
 ${lines.join('\n')}
   }
-  interface IntrinsicElements extends Native, Kit {}
+  interface IntrinsicElements extends Omit<Native, keyof Kit>, Kit {}
   type Wrapped = { [K in keyof Kit]: Kit[K] & Events };
   interface ForProps<T> { each: T[] | Signal<T[]> | (() => T[]); key?: (item: T, index: number) => unknown; children: (item: T, index: Signal<number>) => unknown }
 }
@@ -1608,7 +1608,7 @@ export function allCssProblems(text, parts) {
 const pascalTag = (tag) => tag.split('-').map((s) => s[0].toUpperCase() + s.slice(1)).join('');
 /** The interface name of an element: `ui-date-picker` is `UiDatePickerElement`. */
 export const elementTypeName = (tag) => `${pascalTag(tag)}Element`;
-const tsType = (p) => (p.type === 'enum' ? p.values.map((v) => JSON.stringify(v)).join(' | ') : p.type === 'boolean' ? 'boolean' : p.type === 'number' ? 'number' : 'string');
+const tsType = (p) => (p.type === 'enum' ? p.values.map((v) => JSON.stringify(v)).join(' | ') : p.type === 'files' ? 'readonly File[]' : p.type === 'boolean' ? 'boolean' : p.type === 'number' ? 'number' : 'string');
 /**
  * elements.d.ts: one interface per component, block and shell, extending HTMLElement, with each prop as a property of the type its manifest gives (an enum its values, a number a number), and the global `HTMLElementTagNameMap`
  * entry for its tag, so `document.createElement('ui-button')` and `querySelector` return it. A module: reference it by `types: ["@affine-ui/kit/elements.d.ts"]` or an import. A prop named for an HTMLElement member is dropped from the
@@ -1641,7 +1641,7 @@ const DOM_MEMBERS = new Set(['title', 'hidden', 'lang', 'dir', 'id', 'popover', 
  */
 export function reactTypes(cat) {
   const entries = [...cat.components, ...cat.blocks, ...cat.shells];
-  const attr = (p) => (p.type === 'enum' ? p.values.map((v) => JSON.stringify(v)).join(' | ') : p.type === 'boolean' ? 'boolean' : p.type === 'number' ? 'number | `${number}`' : 'string');
+  const attr = (p) => (p.type === 'enum' ? p.values.map((v) => JSON.stringify(v)).join(' | ') : p.type === 'files' ? 'readonly File[]' : p.type === 'boolean' ? 'boolean' : p.type === 'number' ? 'number | `${number}`' : 'string');
   const lines = entries.map((e) => {
     const attrs = e.props.map((p) => [propAttribute(p), p]).filter(([a]) => a).filter(([a], i, arr) => arr.findIndex(([b]) => b === a) === i);
     return `      ${JSON.stringify(e.tag)}: El<${elementTypeName(e.tag)}, {${attrs.map(([a, p]) => `\n        ${/^[A-Za-z_$][\w$]*$/.test(a) ? a : JSON.stringify(a)}?: ${attr(p)};`).join('')}${attrs.length ? '\n      ' : ''}}>;`;
@@ -1705,7 +1705,7 @@ export function packageRows(known, cat = catalog) {
   }
   return rows;
 }
-/** Writes both packages into dist/packages/ (the same rows `build()` writes, each file only when its bytes differ) and removes the files and folders a path left. Returns { [name]: the paths written or kept }. */
+/** Writes the three packages into dist/packages/ (the same rows `build()` writes, each file only when its bytes differ) and removes the files and folders a path left. Returns { [name]: the paths written or kept }. */
 export async function buildPackages() {
   const { rm } = await import('node:fs/promises');
   const rows = outputs().filter(([p]) => p.startsWith(`${PACKAGES_DIR}/`));
@@ -1713,7 +1713,7 @@ export async function buildPackages() {
   const failed = Object.entries(built).filter(([, r]) => r.error);
   if (failed.length) throw new Error(`${failed[0][0]} does not build: ${failed[0][1].error.message}`);
   const out = {};
-  // Whatever sits beside the two packages in dist/packages/ goes (a link is removed, never followed).
+  // Whatever sits beside the three packages in dist/packages/ goes (a link is removed, never followed).
   for (const e of await readdir(at(PACKAGES_DIR), { withFileTypes: true }).catch(() => [])) if (!PACKAGES.includes(e.name)) await rm(at(PACKAGES_DIR, e.name), { recursive: true, force: true });
   for (const name of PACKAGES) {
     const dir = at(PACKAGES_DIR, name), want = new Set(rows.filter(([p]) => p.startsWith(`${PACKAGES_DIR}/${name}/`)).map(([p]) => p.slice(`${PACKAGES_DIR}/${name}/`.length)));
@@ -1814,6 +1814,7 @@ export function exportPathProblems(pkg, aliases = {}) {
 }
 /** A built package.json held to the repo's: its npm name (`@affine-ui/<folder>`), the repo's version, a licence, module type, public access; the kit's exact dependency on the tokens; the catalog's optional peer on the kit at the same version. */
 /** The repository every package names, as npm's provenance check compares it with the publishing workflow's (D139). */
+export const REPO_URL = 'https://github.com/kimgranlund/affine-ui';
 export const REPO_GIT_URL = 'git+https://github.com/kimgranlund/affine-ui.git';
 export function packageManifestProblems(pkg, folder, version) {
   const out = [], name = packageName(folder);
@@ -1829,6 +1830,8 @@ export function packageManifestProblems(pkg, folder, version) {
   if (folder === 'kit' && pkg.dependencies?.[packageName('tokens')] !== version) out.push(`dependencies.${packageName('tokens')} is ${pkg.dependencies?.[packageName('tokens')]}, not exactly ${version}`);
   if (folder === 'catalog' && pkg.peerDependencies?.[packageName('kit')] !== version) out.push(`peerDependencies.${packageName('kit')} is ${pkg.peerDependencies?.[packageName('kit')]}, not ${version}`);
   if (folder === 'catalog' && pkg.peerDependenciesMeta?.[packageName('kit')]?.optional !== true) out.push(`peerDependenciesMeta.${packageName('kit')}.optional is not true: the validator imports nothing of the kit`);
+  if (folder === 'kit' && pkg.peerDependenciesMeta?.['@types/react']?.optional !== true) out.push('peerDependenciesMeta.@types/react.optional is not true: react.d.ts is read only where React is installed, and a page without it must install nothing extra');
+  if (folder === 'kit' && !pkg.peerDependencies?.['@types/react']) out.push('no peerDependencies for @types/react, which react.d.ts needs');
   if (folder === 'kit' && !pkg.sideEffects) out.push('no sideEffects: a bundler would drop the define files');
   if (folder === 'tokens' && !(Array.isArray(pkg.sideEffects) && pkg.sideEffects.some((g) => /\*\.css$/.test(g)))) out.push('sideEffects does not keep the stylesheets: a bundler would drop `import "@affine-ui/tokens/reset.css"`');
   out.push(...exportPathProblems(pkg, EXPORT_ALIASES[folder] ?? {}));
@@ -2054,7 +2057,7 @@ export function snippetProblems(readme, exportsOf) {
  */
 export function toolCommands(readme) {
   const found = new Set();
-  for (const b of markdownBlocks(readme).blocks) for (const l of b.body.split('\n')) { const s = l.trim(); if (/^(npx|npm run) .*(validat|esbuild)/.test(s)) found.add(s); }
+  for (const b of markdownBlocks(readme).blocks) for (const l of b.body.split('\n')) { const s = l.trim(); if (/^(?:cat \S+ \| )?(npx|npm run) .*(validat|esbuild)/.test(s)) found.add(s); }
   for (const l of markdownBlocks(readme).outside) for (const m of l.text.matchAll(/`((?:npx|npm run) [^`]*(?:validat|esbuild)[^`]*)`/g)) found.add(m[1]);
   return [...found].map((cmd) => ({ cmd, tool: /esbuild/.test(cmd) ? 'esbuild' : 'validate', mode: /^npm run /.test(cmd) ? 'clone' : /--alias:/.test(cmd) ? 'alias' : /^npx -p /.test(cmd) ? 'fetch' : 'project' }));
 }
@@ -2128,6 +2131,46 @@ export function cdnProblems(readme, version, built) {
     const why = land(name, path); if (why) problems.push(`${spec}: ${why}`);
   }
   return problems;
+}
+
+/** A word of the old names a package README must not use: the unpublished `affine-ui` and `affine-ui-catalog` packages, the old token file names, a count of packages. */
+const STALE_README = [[/\baffine-ui-catalog\b/, 'the old package name affine-ui-catalog'], [/(?<![@\w.-])affine-ui\/(?:kit|tokens|catalog)\b/, 'a path of the old unscoped package affine-ui'], [/\btokens\.(?:geometry|color|motion|palettes|theme)\b/, 'an old token file name (tokens.geometry.css is geometry.css)'], [/\b(?:two|both) packages\b/i, 'a count of packages that is not three'], [/\bFrom 0\.39\.0\b/, 'the "From 0.39.0" list, which lives in the CHANGELOG']];
+/** Files a package README need not name: the package's own metadata and licence. */
+const README_EXEMPT = ['package.json', 'README.md', 'LICENSE'];
+/**
+ * What is wrong with one of the three package READMEs (L-304, D141), the text as built (`text`, `__VERSION__` filled) and its template (`template`):
+ * the template holds no literal version; every version in the text is `version`; each `@affine-ui/...` specifier and CDN address and each `node_modules/@affine-ui/...` path names a file or export of a built package; the first cell of a table row names a file or a folder
+ * the package holds (`<x>` and `*` match any name); every top-level file and folder of the package is named; an install line names a built package and the README installs its own; it links the repository and the root README; no stale wording; and per package: the catalog names each key of its `catalog.json`
+ * and says its `load` names exactly the packages the catalog's entries do, the tokens README names each face `fonts.css` imports.
+ * `ctx`: { name, version, template, built (a package name to { pkg, disk }), catalogKeys, loadPackages (the package names every `load` holds), fontFamilies }.
+ */
+export function packageReadmeProblems(text, ctx) {
+  const { name, version, template, built, catalogKeys = [], loadPackages = [], fontFamilies = [] } = ctx, out = [], disk = built[name].disk;
+  const { blocks, outside } = markdownBlocks(text), prose = [...blocks.map((b) => b.body), ...outside.map((l) => l.text)].join('\n');
+  if (/\b\d+\.\d+\.\d+\b/.test(template)) out.push(`the template holds a literal version (${/\b\d+\.\d+\.\d+\b/.exec(template)[0]}): write __VERSION__, which the build fills`);
+  for (const m of text.matchAll(/\b\d+\.\d+\.\d+\b/g)) if (m[0] !== version) { out.push(`the version ${m[0]} is not package.json's ${version}`); break; }
+  for (const p of cdnProblems(text, version, built)) out.push(p);
+  for (const m of text.matchAll(/node_modules\/@affine-ui\/(tokens|kit|catalog)\/([\w./-]*[\w])/g)) { const b = built[m[1]]; if (!b || !b.disk.includes(m[2])) out.push(`${m[0]} is not a file of the built package`); }
+  const glob = (pat) => new RegExp(`^${pat.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/<[^>]+>/g, '[^/]+').replace(/\*/g, '.*')}`);
+  const rows = outside.filter((l) => /^\|\s*`/.test(l.text));
+  const named = [];
+  for (const { text: row } of rows) for (const m of (row.split('|')[1] ?? '').matchAll(/`([^`]+)`/g)) {
+    const path = m[1].trim(); if (!/[./]/.test(path) || /\s/.test(path) || path.startsWith('<')) continue; named.push(path);
+    const re = glob(path.replace(/\/$/, '/')); if (!disk.some((p) => re.test(p))) out.push(`the table names \`${path}\`, which the built package does not hold`);
+  }
+  const tops = [...new Set(disk.filter((p) => !README_EXEMPT.includes(p)).map((p) => (p.includes('/') ? `${p.split('/')[0]}/` : p)))];
+  for (const t of tops) if (!prose.includes(t) && !prose.includes(t.replace(/\/$/, ''))) out.push(`the package holds ${t} and its README does not name it`);
+  for (const m of text.matchAll(/npm install\s+(?:-\w+\s+)*([^\n`]+)/g)) for (const spec of m[1].trim().split(/\s+/).filter((x) => x.startsWith('@affine-ui/'))) if (!PACKAGES.some((n) => packageName(n) === spec)) out.push(`an install line names ${spec}, which is not one of the three packages`);
+  if (!new RegExp(`npm install[^\\n]*${packageName(name).replace('/', '\\/')}(?![\\w/-])`).test(text)) out.push(`no install line names ${packageName(name)}`);
+  if (!text.includes(`(${REPO_URL})`) || !text.includes(`(${REPO_URL}#readme)`)) out.push(`it does not link the repository (${REPO_URL}) and the root README (${REPO_URL}#readme)`);
+  for (const [re, what] of STALE_README) if (re.test(text)) out.push(`stale wording: ${what}`);
+  if (name === 'catalog') {
+    for (const k of catalogKeys) if (!new RegExp(`\`${k}\``).test(text)) out.push(`catalog.json has the key ${k} and the README does not name it`);
+    const line = text.split('\n').find((l) => /`load`/.test(l)) ?? '', said = [...new Set([...line.matchAll(/@affine-ui\/(\w+)/g)].map((m) => m[1]))].sort(), want = [...loadPackages].sort();
+    if (said.join() !== want.join()) out.push(`the README says a \`load\` names ${said.join(', ') || 'no package'}, and the entries' names ${want.join(', ')}`);
+  }
+  if (name === 'tokens') { const at = text.split('\n').filter((l) => /`fonts\.css`/.test(l)).join(' '); let rest = at; for (const f of [...fontFamilies].sort((x, y) => y.length - x.length)) { if (!rest.includes(f)) out.push(`fonts.css imports ${f} and the README does not name it beside fonts.css`); rest = rest.replaceAll(f, ''); } }
+  return out;
 }
 
 /** The theming example: each name its `:root` block sets is a token the built stylesheets declare, and the theme page names a registered theme, its file, and its attribute. */

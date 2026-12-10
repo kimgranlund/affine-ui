@@ -8362,7 +8362,7 @@
       ],
       "finished": "2026-12-10T20:19:38Z",
       "checked": "static, date-picker,locale",
-      "commit": "5c6a69f5"
+      "commit": "e8079064"
     },
     {
       "id": "L-292",
@@ -8666,7 +8666,7 @@
       "after": [
         "L-293"
       ],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-10T18:41:51Z ; 'Add a files type' (D141), 'In L-304'",
       "base": "8cd4fcb9",
       "started": "2026-12-10T19:17:20Z",
@@ -8674,7 +8674,10 @@
         "kit/components/date-picker/date-picker.js",
         "kit/test/date-picker.test.js",
         "kit/test/locale.test.js"
-      ]
+      ],
+      "finished": "2026-12-10T20:19:39Z",
+      "checked": "static, date-picker,locale",
+      "commit": "7ab87221"
     },
     {
       "id": "L-305",

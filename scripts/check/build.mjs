@@ -6,7 +6,7 @@ import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { at, read, root } from '../lib.mjs';
 import { index } from '../lib.mjs';
-import { buildPackages } from '../lib.mjs'; // the two npm packages (D123)
+import { buildPackages } from '../lib.mjs'; // the three npm packages (D123, D137)
 import { build, buildDiffers, GENERATED } from '../lib.mjs'; // the generated files, not in git (D63)
 import { section, check } from './shared.mjs';
 

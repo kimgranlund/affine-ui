@@ -20,10 +20,13 @@ export type Kind = (typeof KINDS)[number];
  */
 export const ENVELOPE = ['id', 'summary', 'status', 'use', 'avoid', 'a11y', 'example', 'examples', 'rules', 'counterExamples'] as const;
 
+/** The types a prop may have. `files` is a list of File (a frozen array, as `ui-upload`'s `value`): it exists only as a property, so `attribute` is false (`npm run check` holds it), and the generated types read it as `readonly File[]`. */
+export const PROP_TYPES = ['boolean', 'string', 'number', 'enum', 'files'] as const;
+
 export type Prop = {
   /** The property name. The attribute is the same name in kebab case. */
   name: string;
-  type: 'boolean' | 'string' | 'number' | 'enum';
+  type: (typeof PROP_TYPES)[number];
   default: boolean | string | number;
   /** For an enum: the values it accepts. Anything else reads as the default. */
   values?: string[];

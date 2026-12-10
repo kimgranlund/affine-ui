@@ -23,7 +23,7 @@ export default defineComponent({
   status: "experimental",
   props: [
     { name: "name", type: "string", default: "", note: "The key each file is submitted under. With no name nothing is submitted.", purpose: "id" },
-    { name: "value", type: "string", default: "", attribute: false, note: "A property only, and not a string: the chosen files, a frozen array of File, empty when none (it reads as \"\" in text). Writing an array or a FileList sets it and fires no event; null or \"\" empties it.", purpose: "state" },
+    { name: "value", type: "files", default: "", attribute: false, note: "A property only: the chosen files, a frozen array of File, empty when none (it reads as \"\" in text). Writing an array or a FileList sets it and fires no event; null or \"\" empties it.", purpose: "state" },
     { name: "disabled", type: "boolean", default: false, note: "Also true when a fieldset above is disabled: read isDisabled. The picker does not open and a drop changes nothing.", purpose: "state" },
     { name: "required", type: "boolean", default: false, note: "While set, the control is invalid until a file is chosen: the form is not submitted.", purpose: "state" },
     { name: "accept", type: "string", default: "", note: "The file types it takes, as the native attribute: comma-separated `.ext`, `type/*` or `type/subtype`. The picker offers them; a pick or a drop keeps only the files that match. Empty takes any file.", purpose: "config" },

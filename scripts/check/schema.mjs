@@ -8,7 +8,7 @@ import { at, read, components, cssFiles, patterns, blocks, shells } from '../lib
 import { toMarkup, viewProblems, MARKUP_FROM_STRING, withoutComments } from '../lib.mjs'; // a block's view (L-244)
 import { phraseProblems, phraseKeyProblems, phraseLiveProblems, pageScriptProblem } from '../lib.mjs'; // phrases (L-228, D127); a page's script (L-251)
 import { catalog, catalogFrom, catalogText, index } from '../lib.mjs';
-import { GLOBAL_ATTRS, FORM_GLOBAL_ATTRS, propAttribute, catalogEntries } from '../lib.mjs'; // the two npm packages (D123)
+import { GLOBAL_ATTRS, FORM_GLOBAL_ATTRS, propAttribute, catalogEntries } from '../lib.mjs'; // the three npm packages (D123, D137)
 import { build } from '../lib.mjs'; // the generated files, not in git (D63)
 import { parse as parseMarkup, tree as markupTree, validate, report as markupReport, RULES, ADVICE_RULES, BUILT_IN } from '../validate.mjs';
 import { fails, section, check, same, diff } from './shared.mjs';
@@ -17,7 +17,7 @@ export default async function run(S) {
   const { cssRules, layerData, layerSheets, line1, list, stripComments } = S;
 // ---- schema: each manifest on the schema of kit/manifest.ts, its examples and counter-examples through scripts/validate.mjs, kit/choices.ts; then each rule proved on a fixture ----
 section('schema');
-const { KINDS } = await import(at('kit/manifest.ts'));
+const { KINDS, PROP_TYPES } = await import(at('kit/manifest.ts'));
 const kitChoices = (await import(at('kit/choices.ts'))).default;
 const NEW_KEYS = ['id', 'tag', 'class', 'base', 'file', 'css', 'kinds', 'summary', 'use', 'avoid', 'status', 'props', 'children', 'within', 'effects', 'events', 'states', 'provides', 'consumes', 'phrases', 'tokens', 'colors', 'properties', 'a11y', 'example', 'examples', 'rules', 'counterExamples', 'behaviour'];
 const FORMS = ['UIFormElement', 'UITextElement', 'UIToggleElement'];
@@ -175,6 +175,8 @@ function schemaProblems(m, ctx) {
   for (const pr of m.props ?? []) {
     keysIn(pr, ['name', 'type', 'default', 'values', 'attribute', 'note', 'purpose', 'required', 'valueNotes'], `prop ${pr.name}`);
     if (!['content', 'id', 'state', 'config'].includes(pr.purpose)) p.push(`prop ${pr.name} has no purpose (content, id, state or config)`);
+    if (!PROP_TYPES.includes(pr.type)) p.push(`prop ${pr.name} has the type ${pr.type}, which is not one of ${PROP_TYPES.join(', ')} (PROP_TYPES in kit/manifest.ts)`);
+    if (pr.type === 'files' && pr.attribute !== false) p.push(`prop ${pr.name} is a files prop and has an attribute: a list of File cannot be written in markup, so attribute is false (no schema of attributes holds it)`);
     if ('required' in pr && typeof pr.required !== 'boolean') p.push(`prop ${pr.name}: required is not true or false`);
     if (pr.type === 'enum') { const keys = Object.keys(pr.valueNotes ?? {}); if (!pr.valueNotes || !same(keys, pr.values ?? [])) p.push(`prop ${pr.name}: valueNotes and values differ: ${diff(keys, pr.values ?? [])}`); }
     else if (pr.valueNotes) p.push(`prop ${pr.name} is not an enum and has valueNotes`);
@@ -795,6 +797,8 @@ const PARSER_FORMS = [
     ['a stray valueNotes key', prop('variant', (p) => ({ ...p, valueNotes: { ...p.valueNotes, loud: 'x' } })), 'valueNotes and values differ: only in the first: loud'],
     ['an enum with no valueNotes', prop('size', (p) => { delete p.valueNotes; return p; }), 'prop size: valueNotes and values differ'],
     ['a prop with no purpose', prop('name', (p) => { delete p.purpose; return p; }), 'prop name has no purpose'],
+    ['a prop of a type the schema does not list', prop('name', (p) => ({ ...p, type: 'list' })), 'prop name has the type list'],
+    ['a files prop with an attribute', prop('name', (p) => ({ ...p, type: 'files' })), 'prop name is a files prop and has an attribute'],
     ['a button without action in kinds', (m) => { m.kinds = ['form-control', 'control']; }, 'a11y.role is button and kinds lacks action'],
     ['a button without control in kinds', (m) => { m.kinds = ['action', 'form-control']; }, 'a11y.role is button and kinds lacks control'],
     ['action in kinds with no role', (m) => { m.a11y = { ...m.a11y, role: null }; }, 'action in kinds, and a11y.role is none'],

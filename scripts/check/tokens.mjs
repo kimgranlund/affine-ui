@@ -8,7 +8,7 @@ import { serve } from '../serve.mjs';
 import { index, readItems } from '../lib.mjs';
 import { groupCss, elevationCasts, withGenerated } from '../lib.mjs';
 import { THEMES, THEME_ERRORS, loadThemes, themeCss, themeFromChangeSet, themeSource, themeSelector, themeAttributes } from '../lib.mjs'; // the themes (L-063) // the elevation group's generated casts (L-061)
-import { tokenGroupSheets, tokenGroupIds, bareReads, allCssProblems, ALL_CSS_PARTS } from '../lib.mjs'; // the two npm packages (D123)
+import { tokenGroupSheets, tokenGroupIds, bareReads, allCssProblems, ALL_CSS_PARTS } from '../lib.mjs'; // the three npm packages (D123, D137)
 import { build, GENERATED } from '../lib.mjs'; // the generated files, not in git (D63)
 import { registerIds } from '../board.mjs'; // the run board's rows and the register's ids
 import { colourSourceProblems, tokenSchemaProblems, colourPairProblems, rolePairProblems, typeRoleProblems, aliasReads, taxonomyProblems, fillsFor, wholeProblems, elevationProblems, topLevel, materialProblems, shadeProblems, themeProblems, themeBuiltProblems } from '../token-schema.mjs'; // the token schema and the vocabulary
@@ -321,7 +321,7 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.color.srg
   check(css !== '' && !bare.length && !wrong.length, `tokens/${file} loads alone`, [bare.length ? `var() with no fallback names a property from another file: ${bare.join(', ')}; give it a fallback` : '', ...wrong].filter(Boolean).join('; '));
 }
 
-// The token package's per-group files and all.css (D137): each group's file loads alone (a group that reads another's properties holds that group first), any pair together is as sound, and all.css is the system files and the page base concatenated, with no @import and its layers ordered.
+// The token package's per-group files and all.css (D137): each group's file loads alone (a group that reads another's properties holds that group first; a combination of group files then resolves too, since each file holds what it needs, so no line tries pairs), and all.css is the system files and the page base concatenated, with no @import and its layers ordered.
 {
   const pk = (f) => read('dist/packages/tokens', f).catch(() => '');
   const sheets = await tokenGroupSheets(), ids = groups.map((g) => g.id);
@@ -334,19 +334,21 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.color.srg
     else if (!css.includes(sheets[id].css.trim())) loose.push(`groups/${id}.css does not hold the group's own stylesheet`);
     for (const n of sheets[id].needs) if (!css.includes(sheets[n].css.trim())) loose.push(`groups/${id}.css lacks ${n}, which it needs`);
   }
-  const pairs = []; for (const a of ids) for (const b of ids) if (a < b) pairs.push([a, b]);
-  const pairBad = pairs.filter(([a, b]) => bareReads(`${each[a]}\n${each[b]}`).length).map(([a, b]) => `${a}+${b}`);
   const needing = ids.filter((id) => sheets[id].needs.length);
   const stripped = needing.length ? bareReads(each[needing[0]].replace(sheets[sheets[needing[0]].needs[0]].css.trim(), '')) : [];
   const parts = { 'geometry.css': await pk('geometry.css'), 'color.css': await pk('color.css'), 'motion.css': await pk('motion.css'), 'reset.css': await pk('reset.css') };
   const all = await pk('all.css'), allReal = allCssProblems(all, parts);
+  // The parts, held from outside the constant allCssProblems loops over: tokens/CLAUDE.md's order of the page's links, and each part's text in the built file (a part dropped from ALL_CSS_PARTS leaves it out of both the file and the loop).
+  const WANT_PARTS = ['geometry.css', 'color.css', 'motion.css', 'reset.css'];
+  const bodyOf = (t) => (t ?? '').trim().replace(/^\/\* GENERATED[^\n]*\*\/\n?/, '').trim();
+  const partsBad = [...(JSON.stringify(ALL_CSS_PARTS) === JSON.stringify(WANT_PARTS) ? [] : [`ALL_CSS_PARTS is ${ALL_CSS_PARTS.join(', ')}, not ${WANT_PARTS.join(', ')}`]), ...WANT_PARTS.filter((p) => !bodyOf(parts[p]) || !all.includes(bodyOf(parts[p]))).map((p) => `all.css does not hold ${p}`)];
   const swapped = all.replace('@layer base, kit;', '@layer kit, base;');
   const withImport = `@import url("x.css");\n${all}`;
   const noPart = all.replace(parts['motion.css'].trim().replace(/^\/\* GENERATED[^\n]*\*\/\n?/, '').trim(), '');
   const blockFirst = `@layer kit { x { y: 1 } }\n${all}`;
   const allFix = [['an @import', allCssProblems(withImport, parts), /@import/], ['layers named in the wrong order', allCssProblems(swapped, parts), /@layer base, kit/], ['a part missing', allCssProblems(noPart, parts), /does not hold motion\.css/], ['a layer block before the statement', allCssProblems(blockFirst, parts), /@layer block comes before|first @layer statement/]];
   const allBad = allFix.filter(([, got, re]) => !got.some((x) => re.test(x))).map(([w]) => w);
-  check(JSON.stringify(tokenGroupIds()) === JSON.stringify([...ids].sort()) && !loose.length && !pairBad.length && needing.length >= 5 && stripped.length > 0 && !allReal.length && !allBad.length, `tokens: each of the ${ids.length} groups/<id>.css loads alone (${needing.length} of them hold the groups they read first, in registry order), every one of the ${pairs.length} pairs of them together does too, one with the group it needs cut out does not (a fixture), and all.css is ${ALL_CSS_PARTS.join(', ')} concatenated with no @import and \`@layer base, kit;\` its first layer statement (${allFix.length} fixtures)`, `${loose.slice(0, 3).join('; ')}${pairBad.length ? `; pairs ${pairBad.slice(0, 3).join(', ')}` : ''}${allReal.length ? `; ${allReal.join('; ')}` : ''}${allBad.length ? `; not caught: ${allBad.join(', ')}` : ''}${stripped.length ? '' : '; the fixture with a needed group cut out still loads alone'}`);
+  check(JSON.stringify(tokenGroupIds()) === JSON.stringify([...ids].sort()) && !loose.length && !partsBad.length && needing.length >= 5 && stripped.length > 0 && !allReal.length && !allBad.length, `tokens: each of the ${ids.length} groups/<id>.css loads alone (${needing.length} of them hold the groups they read first, in registry order), one with the group it needs cut out does not (a fixture), and all.css is ${ALL_CSS_PARTS.join(', ')} concatenated with no @import and \`@layer base, kit;\` its first layer statement (${allFix.length} fixtures)`, `${loose.slice(0, 3).join('; ')}${partsBad.length ? `; ${partsBad.join('; ')}` : ''}${allReal.length ? `; ${allReal.join('; ')}` : ''}${allBad.length ? `; not caught: ${allBad.join(', ')}` : ''}${stripped.length ? '' : '; the fixture with a needed group cut out still loads alone'}`);
 }
 
 // Colour is a pass-through (D74): the six semantic scales of color.css, their contrast colour and the roles that point at a step are what scripts/lib.mjs's colorDefaults says, in color.css and in the manifest.
