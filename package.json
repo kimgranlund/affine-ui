@@ -12,7 +12,9 @@
     "./components/*": "./kit/components/*",
     "./patterns/*": "./kit/patterns/*",
     "./blocks/*": "./kit/blocks/*",
-    "./shells/*": "./kit/shells/*"
+    "./shells/*": "./kit/shells/*",
+    "./jsx-runtime": "./kit/core/jsx-runtime.js",
+    "./jsx-runtime.js": "./kit/core/jsx-runtime.js"
   },
   "sideEffects": [
     "./kit/**/*.define.js",

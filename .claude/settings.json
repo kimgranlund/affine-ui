@@ -22,14 +22,25 @@
       "Edit(./.env.*)",
       "Bash(cat .env:*)",
       "Bash(cat .env.*:*)",
-      "Bash(grep:* .env*)",
       "Bash(head .env:*)",
       "Bash(tail .env:*)",
       "Bash(less .env:*)",
       "Bash(git push:*)",
       "Bash(npm publish:*)",
       "Bash(gh repo edit:*)",
-      "Bash(gh repo delete:*)"
+      "Bash(gh repo delete:*)",
+      "Bash(* .env)",
+      "Bash(* .env *)",
+      "Bash(* .env.*)",
+      "Bash(* ./.env*)",
+      "Bash(*/.env)",
+      "Bash(*/.env *)",
+      "Bash(*/.env.*)",
+      "Bash(git -C * push*)",
+      "Bash(git -c * push*)",
+      "Bash(env git push*)",
+      "Bash(npx npm publish*)",
+      "Bash(npm * publish*)"
     ]
   }
 }

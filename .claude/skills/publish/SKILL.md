@@ -21,11 +21,11 @@ You are the orchestrator. Publish only at the user's word, and only from a green
 
 ## Packages (D137)
 
-Three packages at one version: `@affine-ui/tokens`, `@affine-ui/kit`, `@affine-ui/catalog`, released in that order, each a folder under `.green/green-<n>/packages/`.
+Three packages at one version: `@affine-ui/tokens`, `@affine-ui/kit`, `@affine-ui/catalog`, released in that order and always all three, since each pins its siblings' exact version (a release of one alone breaks an install beside the others), each a folder under `.green/green-<n>/packages/`.
 
 1. The user's, before: the npm org `affine-ui` exists and they are logged in (`npm whoami`). Ask; do not guess.
 2. Never a version already on the registry: `npm view <name> versions` for each. The version is in the root `package.json` and each package's; a bump is its own stack layer, at the user's word.
 3. In each package folder: `npm pack --dry-run`, and read its file list against the package's README and D137.
 4. A scratch install: `npm pack` the three into a scratch folder, install them into an empty project there, and load a page of a token file, one component and the catalog's validator. Report what ran.
-5. `npm publish` is denied to agents by `.claude/settings.json`. Give the user the exact commands, one per package, in order, each `cd` into its folder under `.green/green-<n>/packages/` and `npm publish --access public`. Each may ask for a 2FA code; the user types it.
+5. `npm publish` and `git push` are denied to agents by `.claude/settings.json` (a guard rail, not a guarantee: a prefixed form can slip past it). Give the user the exact commands, one per package, in order, each `cd` into its folder under `.green/green-<n>/packages/` and `npm publish --access public`. Each may ask for a 2FA code; the user types it.
 6. When the user says it is done, confirm with `npm view <name> version`, record the published version and the tag it came from in `docs/STATE.md` (Tracked: "To publish"), and add the news entry's release if `site/news.mjs` waits for it.

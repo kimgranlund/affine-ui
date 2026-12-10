@@ -1,5 +1,5 @@
 {
-  "next": 295,
+  "next": 296,
   "green": 121,
   "layers": [
     {
@@ -8359,6 +8359,27 @@
       ],
       "state": "queued",
       "asked": "2026-12-10T16:11:28Z"
+    },
+    {
+      "id": "L-295",
+      "slug": "the-local-code-review-s-four-notes-on-th",
+      "title": "The local code review's four notes on the unpushed range: the .env and push deny rules widened (any reader of .env, git -C or -c push, npx npm publish) and named a guard rail; the root package's ./jsx-runtime export; the publish skill releases all three at one version, always",
+      "files": [
+        ".claude/settings.json",
+        ".claude/skills/publish",
+        "package.json"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-10T16:26:26Z",
+      "base": "12951541",
+      "started": "2026-12-10T16:26:26Z",
+      "before": [
+        "package.json"
+      ],
+      "finished": "2026-12-10T16:28:13Z",
+      "checked": "static",
+      "commit": "ec1f7a76"
     }
   ],
   "greenCounts": {
