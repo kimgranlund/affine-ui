@@ -1758,3 +1758,160 @@ export async function viewProblems(m, files, load, cat, check) {
   }
   return p;
 }
+
+// ---- the README, its examples and llms.txt (L-277): pure functions, so `check` can prove each on a fixture ----
+export const RAW_PREFIX = 'https://raw.githubusercontent.com/kimgranlund/affine-ui/main/';
+export const CDN_BASE = 'https://cdn.jsdelivr.net/npm/';
+/** What an example's address starts with where it is served from this repo; the README shows the CDN in its place. */
+export const EXAMPLE_LOCAL = '../../dist/packages/affine-ui/';
+/** The H2 headings of the README, in order. */
+export const README_HEADINGS = ['For coding agents', 'Getting started', 'Theming', 'Reference', 'Browser support', 'Changelog', 'Credits', 'License'];
+const MARKER = /^<!--\s*(file|run):\s*(\S+?)(?:\s+(cdn))?\s*-->\s*$/i;
+
+/**
+ * The fenced blocks of a markdown text. A block's marker is the comment line directly before its opening fence: `<!-- file: path -->`, `<!-- file: path cdn -->` or `<!-- run: path -->` (any case, any spacing).
+ * A marker not followed by a fence is an orphan; a fence that never closes is `unclosed` (its line). Lines inside a fence are never read as markers or headings.
+ * @returns {{ blocks: { lang: string, body: string, line: number, marker: null | { kind: 'file' | 'run', path: string, cdn: boolean } }[], orphans: number[], unclosed: number | null, outside: { text: string, line: number }[] }}
+ */
+export function markdownBlocks(text) {
+  const lines = text.split('\n'), blocks = [], orphans = [], outside = [];
+  let open = null;
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i];
+    if (open) {
+      if (/^`{3,}\s*$/.test(l) && l.trim().length >= open.fence.length) { blocks.push({ lang: open.lang, body: open.body.join('\n'), line: open.line, marker: open.marker }); open = null; }
+      else open.body.push(l);
+      continue;
+    }
+    const m = /^(`{3,})\s*([\w-]*)\s*$/.exec(l);
+    if (m) {
+      const mk = MARKER.exec(lines[i - 1] ?? '');
+      open = { fence: m[1], lang: m[2], body: [], line: i + 1, marker: mk ? { kind: /** @type {'file' | 'run'} */ (mk[1].toLowerCase()), path: mk[2], cdn: !!mk[3] } : null };
+      continue;
+    }
+    if (MARKER.test(l) && !/^`{3,}/.test(lines[i + 1] ?? '')) orphans.push(i + 1);
+    outside.push({ text: l, line: i + 1 });
+  }
+  return { blocks, orphans, unclosed: open ? open.line : null, outside };
+}
+
+/** The README's lines between `## For coding agents` and the next `## `, outside fences. */
+export function agentSection(readme) {
+  const lines = markdownBlocks(readme).outside, from = lines.findIndex((l) => l.text === '## For coding agents');
+  if (from < 0) return [];
+  const rest = lines.slice(from + 1), to = rest.findIndex((l) => /^## /.test(l.text));
+  return [lines[from].text, ...(to < 0 ? rest : rest.slice(0, to)).map((l) => l.text)];
+}
+
+/** llms.txt, derived from the README: the definition, then the agent section with each relative link made an absolute raw address. */
+export function llmsFromReadme(readme) {
+  const one = markdownBlocks(readme).outside.find((l) => /^Affine UI is /.test(l.text))?.text ?? '';
+  const body = agentSection(readme).join('\n').replace(/\]\((?!https?:|#|mailto:)([^)\s#]+)(#[^)\s]*)?\)/g, (_, p, h = '') => `](${RAW_PREFIX}${p}${h})`).replace(/\n+$/, '');
+  return `# Affine UI\n\n> ${one}\n\n${body}\n`;
+}
+
+/**
+ * What is wrong with the README's blocks against the example files. `files` maps a repo path to its text, `ran` a path to what the validator prints for it, `folders` the example folders.
+ * A `file` block equals its file (a `cdn` one with the local address replaced by the CDN's at `version`, and the file must hold the local address); a `run` block equals the printed output; each marker is followed by a fence; each folder has a block.
+ */
+export function exampleProblems(readme, { files, ran, folders, version }) {
+  const { blocks, orphans, unclosed } = markdownBlocks(readme), problems = [];
+  const cdn = `${CDN_BASE}affine-ui@${version}/`;
+  if (unclosed) problems.push(`README line ${unclosed}: a code fence never closes`);
+  for (const l of orphans) problems.push(`README line ${l}: a marker comment is not followed by a code fence`);
+  for (const b of blocks) {
+    if (!b.marker) continue;
+    const { kind, path, cdn: toCdn } = b.marker, where = `README line ${b.line} (${path})`;
+    let want;
+    if (kind === 'file') {
+      if (files[path] === undefined) { problems.push(`${where}: no such example file`); continue; }
+      if (toCdn && !files[path].includes(EXAMPLE_LOCAL)) { problems.push(`${where}: marked cdn, but the file has no ${EXAMPLE_LOCAL} address to replace`); continue; }
+      want = toCdn ? files[path].replaceAll(EXAMPLE_LOCAL, cdn) : files[path];
+    } else {
+      if (ran[path] === undefined) { problems.push(`${where}: the validator was not run on it`); continue; }
+      want = ran[path];
+    }
+    const got = b.body.replace(/\s+$/, ''), exp = want.replace(/\s+$/, '');
+    if (got !== exp) {
+      const a = got.split('\n'), c = exp.split('\n'), i = a.findIndex((x, k) => x !== c[k]);
+      const k = i < 0 ? Math.min(a.length, c.length) : i;
+      problems.push(`${where}: the block differs from ${kind === 'run' ? 'the validator\'s output' : 'the file'} at its line ${k + 1} (block: ${JSON.stringify(a[k] ?? '(ends)')}, expected: ${JSON.stringify(c[k] ?? '(ends)')})`);
+    }
+  }
+  for (const f of folders) if (!blocks.some((b) => b.marker?.path.startsWith(`examples/${f}/`))) problems.push(`examples/${f}/ has no block in the README`);
+  return problems;
+}
+
+/** The README's shape: length, one H1, the H2s in order, no hand-written counts, the first line of the agent section, the one-liner. */
+export function readmeShapeProblems(readme, description) {
+  const problems = [], { outside } = markdownBlocks(readme), n = readme.replace(/\n$/, '').split('\n').length;
+  if (n < 250 || n > 350) problems.push(`the README is ${n} lines; it is held to 250 to 350: move reference to a link`);
+  if (outside.filter((l) => /^# /.test(l.text)).length !== 1 || outside[0]?.text !== '# Affine UI') problems.push('the README has one H1, "# Affine UI", first');
+  const h2 = outside.filter((l) => /^## /.test(l.text)).map((l) => l.text.slice(3));
+  if (h2.join('|') !== README_HEADINGS.join('|')) problems.push(`the README's H2 headings are ${h2.join(', ') || 'none'}; they must be ${README_HEADINGS.join(', ')}`);
+  for (const l of outside) { const m = /\b\d[\d,]*\s+(components?|patterns?|blocks?|shells?|tokens?|themes?|families|elements|tags|files|groups)\b/i.exec(l.text); if (m) problems.push(`README line ${l.line}: a hand-written count ("${m[0]}"): counts live in generated files`); }
+  const section = agentSection(readme), first = section.slice(1).find((l) => l.trim());
+  if (!first || !first.includes('`CLAUDE.md` is for changing Affine itself')) problems.push('the first line of "For coding agents" must say that `CLAUDE.md` is for changing Affine itself');
+  if (!section.join('\n').includes(RAW_PREFIX)) problems.push(`"For coding agents" must give the raw prefix ${RAW_PREFIX}`);
+  const one = outside.find((l) => /^Affine UI is /.test(l.text))?.text ?? '';
+  if (!description || !one.toLowerCase().includes(description.toLowerCase())) problems.push('the README\'s "Affine UI is …" line must hold package.json\'s description');
+  return problems;
+}
+
+/** Relative links of a markdown text (outside fences) that name nothing, or a generated file or folder. `exists(path)` and `generated(path)` are the caller's. */
+export function readmeLinkProblems(readme, { exists, generated }) {
+  const problems = [];
+  for (const { text, line } of markdownBlocks(readme).outside) for (const m of text.matchAll(/\[[^\]]*\]\(([^)\s]+)\)/g)) {
+    const target = m[1].split('#')[0];
+    if (!target || /^(https?:|mailto:)/i.test(target)) continue;
+    if (!exists(target)) problems.push(`README line ${line}: the link ${target} names no file`);
+    else if (generated(target)) problems.push(`README line ${line}: the link ${target} is a generated file, not in git: name it in a code span`);
+  }
+  return problems;
+}
+
+/**
+ * Every CDN address and every package specifier the README names must be a file of the built package: `built` maps a package name to `{ pkg, disk }` (its package.json and its files).
+ * The version in a CDN address is the root package's. A path is a file, a folder, or an export that resolves to a file.
+ */
+export function cdnProblems(readme, version, built) {
+  const problems = [], seen = new Set();
+  const land = (name, path) => {
+    const b = built[name];
+    if (!b) return `no built package ${name}`;
+    if (path === '') return null;
+    if (path.endsWith('/')) return b.disk.some((p) => p.startsWith(path)) ? null : `${name} has no folder ${path}`;
+    if (b.disk.includes(path)) return null;
+    const to = resolveExport(b.pkg, `./${path}`);
+    return to && b.disk.includes(to) ? null : `${name} has no file or export ${path}`;
+  };
+  for (const m of readme.matchAll(/https:\/\/cdn\.jsdelivr\.net\/npm\/(affine-ui(?:-catalog)?)@([^/\s"'`)<>]+)\/([^\s"'`)<>]*)/g)) {
+    const [url, name, v, path] = m;
+    if (seen.has(url)) continue; seen.add(url);
+    if (v !== version) problems.push(`${url}: the version is ${v}, package.json says ${version}`);
+    const why = land(name, path); if (why) problems.push(`${url}: ${why}`);
+  }
+  for (const m of readme.matchAll(/(?<![\w/@.:-])(affine-ui(?:-catalog)?)\/([\w./-]*[\w])/g)) {
+    const [spec, name, path] = m;
+    if (seen.has(spec)) continue; seen.add(spec);
+    const why = land(name, path); if (why) problems.push(`${spec}: ${why}`);
+  }
+  return problems;
+}
+
+/** The theming example: each name its `:root` block sets is a token the built stylesheets declare, and the theme page names a registered theme, its file, and its attribute. */
+export function themingProblems(pageHtml, themeHtml, { tokenText, themeIds, themeFileFor }) {
+  const problems = [];
+  const style = /<style>([\s\S]*?)<\/style>/i.exec(pageHtml)?.[1] ?? '';
+  const root = /:root\s*\{([^}]*)\}/.exec(style)?.[1];
+  const names = [...(root ?? '').matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]);
+  if (!names.length) problems.push('the page has no `:root { --name: … }` block of overrides');
+  for (const n of names) if (!new RegExp(`(^|[\\s;{])${n.replace(/[-]/g, '\\-')}\\s*:`).test(tokenText)) problems.push(`${n} is overridden but no built token stylesheet declares it`);
+  const id = /<html[^>]*\sdata-affine-theme="([^"]+)"/i.exec(themeHtml)?.[1];
+  if (!id) problems.push('the theme page has no data-affine-theme on <html>');
+  else {
+    if (!themeIds.includes(id)) problems.push(`the theme page names "${id}", which is not a registered theme`);
+    if (!themeHtml.includes(themeFileFor(id))) problems.push(`the theme page does not link ${themeFileFor(id)}`);
+  }
+  return problems;
+}

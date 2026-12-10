@@ -7953,7 +7953,7 @@
       "after": [
         "L-276"
       ],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-10T15:01:37Z",
       "base": "ee968ae3",
       "started": "2026-12-10T15:18:13Z",
@@ -7961,7 +7961,10 @@
         "kit/components/date-picker/date-picker.js",
         "kit/components/date-picker/date-picker.manifest.ts",
         "kit/test/date-picker.test.js"
-      ]
+      ],
+      "finished": "2026-12-10T15:38:50Z",
+      "checked": "static",
+      "commit": "23c309f0"
     },
     {
       "id": "L-278",

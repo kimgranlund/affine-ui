@@ -2,7 +2,7 @@
   "name": "affine-ui",
   "version": "0.39.0",
   "private": true,
-  "description": "A UI system where every length is a line of the font size: tokens, a web components kit, and a jig that tunes them.",
+  "description": "Web components and design tokens where every length derives from the font size, with no build step.",
   "type": "module",
   "engines": {
     "node": ">=22.18"

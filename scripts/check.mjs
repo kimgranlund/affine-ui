@@ -2643,6 +2643,163 @@ const minified = async (es, text) => (await es.transform(text, { minifyWhitespac
   check(!faults.length, `kit: the negative-margin line catches each form in its fixtures and passes the formula constants (${bites.length} + ${quiet.length} fixtures)`, faults.join('; '));
 }
 
+// ---- examples: the README, examples/ and llms.txt (L-277). Each example is a real file; the README's block equals it, and the file works against the built packages ----
+section('examples');
+{
+  const { writeFile, mkdir, cp, readdir: readdirAll } = await import('node:fs/promises');
+  const { markdownBlocks, agentSection, llmsFromReadme, exampleProblems, readmeShapeProblems, readmeLinkProblems, cdnProblems, themingProblems, EXAMPLE_LOCAL, RAW_PREFIX } = await import('./lib.mjs');
+  const rootPkg = JSON.parse(await read('package.json')), version = rootPkg.version;
+  const readme = (await read('README.md')) ?? '', llms = (await read('llms.txt')) ?? '';
+  const list = async (dir) => (await readdirAll(at(dir), { recursive: true, withFileTypes: true }).catch(() => [])).filter((e) => e.isFile()).map((e) => posix.join(dir, posix.relative(at(dir), e.parentPath.split('\\').join('/')), e.name)).sort();
+  const exampleFiles = await list('examples'), files = {};
+  for (const f of exampleFiles) files[f] = await read(f);
+  const folders = [...new Set(exampleFiles.map((f) => f.split('/')[1]))];
+  const builtPk = {};
+  for (const name of PACKAGES) {
+    const dir = at(PACKAGES_DIR, name);
+    const disk = (await readdirAll(dir, { recursive: true, withFileTypes: true }).catch(() => [])).filter((e) => e.isFile()).map((e) => posix.join(posix.relative(dir, e.parentPath.split('\\').join('/')), e.name)).sort();
+    builtPk[name] = { dir, disk, pkg: JSON.parse(await readFile(join(dir, 'package.json'), 'utf8').catch(() => '{}')) };
+  }
+  const validator = at(PACKAGES_DIR, 'affine-ui-catalog/bin/validate.mjs');
+  // what the built validator prints, and exits, for each example of the agent folder (a fragment, as the README runs it)
+  const ran = {}, exits = {};
+  for (const f of exampleFiles.filter((p) => p.startsWith('examples/agent/') && p.endsWith('.html'))) {
+    const r = spawnSync(process.execPath, [validator, '--fragment', f], { cwd: root, encoding: 'utf8' });
+    ran[f] = r.stdout; exits[f] = r.status;
+  }
+  const tokenText = (await Promise.all(['tokens/tokens.geometry.css', 'tokens/tokens.color.css'].map((f) => read(f).catch(() => '')))).join('\n');
+  const themeIds = THEMES.map((t) => t.id), themeFileFor = (id) => `${EXAMPLE_LOCAL}tokens.theme-${id}.css`;
+
+  // 1. the README's blocks equal their files; each marker, folder and address is accounted for
+  const input = { files, ran, folders, version };
+  const real = exampleProblems(readme, input);
+  const flip = (text, from, to) => text.replace(from, to);
+  const fixtures = [
+    ['a block edited by one word', exampleProblems(flip(readme, 'Save</ui-button>\n</body>', 'Send</ui-button>\n</body>'), input), /differs from the file/],
+    ['a file the marker names that does not exist', exampleProblems(flip(readme, 'examples/plain-html/index.html cdn', 'examples/plain-html/gone.html cdn'), input), /no such example file/],
+    ['an example folder no block names', exampleProblems(readme, { ...input, folders: [...folders, 'orphan'] }), /examples\/orphan\/ has no block/],
+    ['a CDN version that is not the package\'s', exampleProblems(readme, { ...input, version: '0.38.0' }), /differs from the file/],
+    ['a cdn marker on a file with no local address', exampleProblems(flip(readme, 'examples/bundler/main.js -->', 'examples/bundler/main.js cdn -->'), input), /no .* address to replace/],
+    ['a validator block that is not its output', exampleProblems(flip(readme, '2 errors, 0 advice', '1 error, 0 advice'), input), /validator's output/],
+    ['a marker with no fence after it', exampleProblems(flip(readme, '```bash\nnpx affine-ui-validate --fragment examples/agent/broken.html', '\n```bash\nnpx affine-ui-validate --fragment examples/agent/broken.html').replace('<!-- file: examples/agent/broken.html -->\n```html', '<!-- file: examples/agent/broken.html -->\n\n```html'), input), /not followed by a code fence/],
+    ['a marker in upper case and spaced, which still counts', exampleProblems(flip(readme, '<!-- file: examples/bundler/main.js -->', '<!--   FILE:   examples/bundler/main.js   -->').replace('import \'affine-ui/reset.css\';', 'import \'affine-ui/reset.css\'; //'), input), /differs from the file/],
+    ['a marker inside a fence, which counts for nothing', markdownBlocks('```md\n<!-- file: x -->\n```\n```js\n1\n```\n').blocks.filter((b) => b.marker).length ? ['a marker inside a fence was read'] : [], null],
+    ['a fence that never closes', exampleProblems(`${readme}\n\`\`\`js\nx`, input), /never closes/],
+  ];
+  const fixtureBad = fixtures.filter(([what, got, re]) => (re ? !got.some((p) => re.test(p)) : got.length)).map(([w]) => w);
+  check(!real.length && !fixtureBad.length && exits['examples/agent/page.html'] === 0 && exits['examples/agent/broken.html'] === 1, `examples: each README block equals its file under examples/ (the CDN form with the built package's address replaced), the agent output equals what the built validator prints (exit 0 for page.html, 1 for broken.html), each marker has its fence and each folder a block; ${fixtures.length} fixtures each red`, `${real.join(' | ')}${fixtureBad.length ? `; the line does not catch: ${fixtureBad.join(', ')}` : ''}${exits['examples/agent/page.html'] !== 0 || exits['examples/agent/broken.html'] !== 1 ? `; exits ${JSON.stringify(exits)}` : ''}`);
+
+  // 2. the README's shape, its links, its addresses
+  const description = rootPkg.description;
+  const shapeReal = readmeShapeProblems(readme, description);
+  const lines = readme.split('\n');
+  const shapeFixtures = [
+    ['too short', readmeShapeProblems(lines.slice(0, 120).join('\n'), description), /250 to 350/],
+    ['a heading added', readmeShapeProblems(flip(readme, '## Credits', '## Extra\n\n## Credits'), description), /H2 headings/],
+    ['a count written by hand', readmeShapeProblems(flip(readme, 'Five ways in.', 'Forty-six components, 12 patterns.'), description), /hand-written count/],
+    ['no line about CLAUDE.md', readmeShapeProblems(flip(readme, 'is for changing Affine itself', 'is for something'), description), /changing Affine itself/],
+    ['no raw prefix', readmeShapeProblems(flip(readme, RAW_PREFIX, 'https://example.com/'), description), /raw prefix/],
+    ['a description the README does not hold', readmeShapeProblems(readme, 'Something else.'), /description/],
+  ];
+  const shapeBad = shapeFixtures.filter(([, got, re]) => !got.some((p) => re.test(p))).map(([w]) => w);
+  const generatedPath = (p) => GENERATED.includes(p.replace(/\/$/, '')) || /^(dist|\.green)(\/|$)/.test(p);
+  const linkOpts = { exists: (p) => existsSync(at(p)), generated: generatedPath };
+  const linkReal = readmeLinkProblems(readme, linkOpts);
+  const linkFixtures = [
+    ['a link to a file that is not there', readmeLinkProblems('[x](kit/nothing.md)\n', linkOpts), /names no file/],
+    ['a link to a generated file', readmeLinkProblems('[x](kit/catalog.json)\n', linkOpts), /generated file/],
+    ['a link to a built folder', readmeLinkProblems('[x](dist/packages/affine-ui/README.md)\n', linkOpts), /names no file|generated file/],
+    ['a link inside a fence, which counts for nothing', readmeLinkProblems('```md\n[x](kit/nothing.md)\n```\n', linkOpts), null],
+  ];
+  const linkBad = linkFixtures.filter(([, got, re]) => (re ? !got.some((p) => re.test(p)) : got.length)).map(([w]) => w);
+  const cdnReal = cdnProblems(readme, version, builtPk);
+  const cdnFixtures = [
+    ['a renamed CDN path', cdnProblems(flip(readme, 'components/button/button.css', 'components/button/button-x.css'), version, builtPk), /no file or export/],
+    ['a CDN version that is not the package\'s', cdnProblems(readme, '0.1.0', builtPk), /the version is/],
+    ['a specifier the exports do not reach', cdnProblems(`${readme}\n\`affine-ui/nothing/here.js\`\n`, version, builtPk), /no file or export/],
+    ['a catalog file that is not in the package', cdnProblems(flip(readme, 'catalog@0.39.0/index.json', 'catalog@0.39.0/indexes.json'), version, builtPk), /no file or export/],
+  ];
+  const cdnBad = cdnFixtures.filter(([, got, re]) => !got.some((p) => re.test(p))).map(([w]) => w);
+  check(!shapeReal.length && !shapeBad.length, `README: 250 to 350 lines, one H1, the H2s in order, no hand-written count, the CLAUDE.md line first in "For coding agents", the raw prefix, package.json's description; ${shapeFixtures.length} fixtures each red`, `${shapeReal.join(' | ')}${shapeBad.length ? `; not caught: ${shapeBad.join(', ')}` : ''}`);
+  check(!linkReal.length && !linkBad.length, `README: each relative link names a file in git (never a generated one); ${linkFixtures.length} fixtures`, `${linkReal.join(' | ')}${linkBad.length ? `; not caught: ${linkBad.join(', ')}` : ''}`);
+  check(Object.values(builtPk).every((b) => b.disk.length) && !cdnReal.length && !cdnBad.length && /^0\.\d+\.\d+/.test(version), `README: each CDN address and each affine-ui specifier it names is a file or an export of the built package, at package.json's version (${version}); ${cdnFixtures.length} fixtures`, `${cdnReal.join(' | ') || (Object.values(builtPk).every((b) => b.disk.length) ? '' : 'dist/packages is not built: npm run build')}${cdnBad.length ? `; not caught: ${cdnBad.join(', ')}` : ''}`);
+
+  // 3. llms.txt is the README's agent section, as a file with absolute addresses
+  const wantLlms = llmsFromReadme(readme);
+  const llmsFixtures = [
+    ['a link changed', flip(llms, 'kit/choices.ts', 'kit/choice.ts')],
+    ['a line dropped', llms.split('\n').filter((l) => !l.startsWith('5. ')).join('\n')],
+    ['the prefix changed', llms.replaceAll(RAW_PREFIX, 'https://example.com/')],
+    ['the README moved on', ''],
+  ].map(([w, t]) => [w, w === 'the README moved on' ? llmsFromReadme(flip(readme, 'kit/choices.ts', 'kit/choice.ts')) === llms : t === wantLlms]);
+  const llmsLinks = [...llms.matchAll(/\]\(([^)\s]+)\)/g)].map((m) => m[1]).filter((u) => u.startsWith(RAW_PREFIX));
+  const llmsGone = llmsLinks.filter((u) => !existsSync(at(u.slice(RAW_PREFIX.length).split('#')[0])));
+  check(llms === wantLlms && !llmsGone.length && llmsLinks.length > 5 && llmsFixtures.every(([, equal]) => !equal), `llms.txt equals the README's "For coding agents" with each relative link made a raw address (${llmsFixtures.length} drifted copies each differ), and each address names a file`, llms === wantLlms ? `${llmsGone.join(', ') || 'a fixture still equals it'}` : 'llms.txt differs from what the README gives: regenerate it by hand from the section (node -e "import(\'./scripts/lib.mjs\').then(m=>process.stdout.write(m.llmsFromReadme(require(\'fs\').readFileSync(\'README.md\',\'utf8\'))))")');
+
+  // 4. each page validates, and each local address lands in the built package
+  const cat = JSON.parse((await read('kit/catalog.json')) ?? '{}');
+  const pages = exampleFiles.filter((f) => f.endsWith('.html') && !f.startsWith('examples/agent/'));
+  const pageFaults = [];
+  for (const f of pages) {
+    const r = validate(files[f], cat);
+    for (const e of r.errors) pageFaults.push(`${f}: ${e.id} ${e.message}`);
+    for (const m of files[f].matchAll(/(?:href|import(?:\s[^'"]*)?|"affine-ui\/":)\s*=?\s*["']((?:\.\.\/){2}dist\/packages\/[^"']+)["']/g)) {
+      const rel = m[1].slice(`../../${PACKAGES_DIR}/`.length), name = rel.split('/')[0], path = rel.slice(name.length + 1);
+      if (path && !builtPk[name]?.disk.includes(path)) pageFaults.push(`${f}: ${m[1]} is not a file of the built package`);
+    }
+    if (files[f].includes('importmap') && !files[f].includes(EXAMPLE_LOCAL)) pageFaults.push(`${f}: no address into ${EXAMPLE_LOCAL}`);
+  }
+  const brokenPage = validate('<!doctype html><html lang="en"><head><title>x</title></head><body><ui-buttn></ui-buttn></body></html>', cat).errors.length;
+  check(pages.length >= 3 && !pageFaults.length && brokenPage > 0, `examples: each of the ${pages.length} pages under examples/ passes the validator and each stylesheet and module it names is a file of the built package (a fixture with an unknown tag does not)`, pageFaults.join(' | ') || (brokenPage ? 'fewer than three pages' : 'the validator passed the fixture'));
+
+  // 5. the theming page's overrides and the theme page
+  const themePage = files['examples/theming/theme.html'] ?? '', tokenPage = files['examples/theming/index.html'] ?? '';
+  const thOpts = { tokenText, themeIds, themeFileFor };
+  const thReal = themingProblems(tokenPage, themePage, thOpts);
+  const thFixtures = [
+    ['an override of a token that does not exist', themingProblems(flip(tokenPage, '--radius-offset', '--radius-offsett'), themePage, thOpts), /no built token stylesheet declares/],
+    ['a theme that is not registered', themingProblems(tokenPage, flip(themePage, 'data-affine-theme="mauve-violet"', 'data-affine-theme="nope"'), thOpts), /not a registered theme/],
+    ['a theme page that does not link its file', themingProblems(tokenPage, flip(themePage, 'tokens.theme-mauve-violet.css', 'tokens.theme-sage-teal.css'), thOpts), /does not link/],
+    ['no overrides', themingProblems(flip(tokenPage, /:root\s*\{[^}]*\}/.exec(tokenPage)?.[0] ?? 'x', ''), themePage, thOpts), /no `:root/],
+  ];
+  const thBad = thFixtures.filter(([, got, re]) => !got.some((p) => re.test(p))).map(([w]) => w);
+  check(!thReal.length && !thBad.length && !!tokenText, `examples/theming: each name its :root block overrides is declared by the built token files, its theme page names a registered theme, links its file and sets its attribute; ${thFixtures.length} fixtures`, `${thReal.join(' | ')}${thBad.length ? `; not caught: ${thBad.join(', ')}` : ''}${tokenText ? '' : '; the token files are not built: npm run build'}`);
+
+  // 6. the bundler and the JSX example, in a scratch project holding the built packages (the way an installed copy does)
+  {
+    const scratch = async (patchModules, work) => {
+      const tmp = await mkdtemp(join(tmpdir(), 'affine-example-'));
+      try {
+        for (const name of PACKAGES) await cp(builtPk[name].dir, join(tmp, 'node_modules', name), { recursive: true });
+        if (patchModules) await patchModules(join(tmp, 'node_modules'));
+        return await work(tmp);
+      } finally { rmSync(tmp, { recursive: true, force: true }); }
+    };
+    const bundle = (entry, extra = {}) => async (tmp) => (await (await esbuild()).build({ entryPoints: [join(tmp, entry)], bundle: true, write: false, outdir: join(tmp, 'out'), absWorkingDir: tmp, logLevel: 'silent', metafile: true, ...extra }).catch((e) => ({ errors: e.errors ?? [{ text: String(e.message) }], outputFiles: [] })));
+    const outOf = (r) => ({ errors: (r.errors ?? []).map((e) => e.text), js: (r.outputFiles ?? []).filter((o) => o.path.endsWith('.js')).map((o) => o.text).join(''), css: (r.outputFiles ?? []).filter((o) => o.path.endsWith('.css')).map((o) => o.text).join('') });
+    const bundler = async (main, patch) => scratch(patch, async (tmp) => { await writeFile(join(tmp, 'main.js'), main); return outOf(await bundle('main.js')(tmp)); });
+    const main = files['examples/bundler/main.js'] ?? '';
+    const sound = (o) => !o.errors.length && o.js.includes('ui-button') && o.css.length > 1000;
+    const okMain = await bundler(main), noDefine = await bundler(main.replace(/^import 'affine-ui\/components\/button\/button\.define\.js';\n?/m, '')), noFile = await bundler(main, async (nm) => rmSync(join(nm, 'affine-ui/components/button/button.define.js')));
+    const noCss = await bundler(main.replace(/^import 'affine-ui\/reset\.css';\n?/m, "import 'affine-ui/gone.css';\n"));
+    check(sound(okMain) && !sound(noDefine) && !sound(noFile) && !sound(noCss), 'examples/bundler: main.js bundles through the built package.json (esbuild, as the README runs it) into a script that registers ui-button and a stylesheet; one without the define import, with the define file gone, or with a stylesheet that is not there does not (fixtures)', `real: ${okMain.errors.join('; ') || (sound(okMain) ? 'ok' : 'no ui-button in the script or no stylesheet')}; fixtures sound: ${[noDefine, noFile, noCss].map(sound).join(', ')}`);
+
+    const tscPath = at('node_modules/.bin/tsc');
+    const jsxRun = (app, patch) => scratch(patch, async (tmp) => {
+      for (const f of ['tsconfig.json']) await writeFile(join(tmp, f), files[`examples/jsx/${f}`] ?? '{}');
+      await writeFile(join(tmp, 'app.tsx'), app);
+      const r = spawnSync(tscPath, ['-p', 'tsconfig.json', '--pretty', 'false'], { cwd: tmp, encoding: 'utf8', timeout: 120000 });
+      const b = outOf(await bundle('app.tsx', { jsx: 'automatic', jsxImportSource: 'affine-ui' })(tmp));
+      return { status: r.status, error: r.error?.message, out: (r.stdout + r.stderr).split('\n').find((l) => /error TS/.test(l)) ?? '', bundle: b };
+    });
+    const app = files['examples/jsx/app.tsx'] ?? '';
+    if (existsSync(tscPath)) {
+      const good = await jsxRun(app), badTag = await jsxRun(app.replace('<ui-button', '<ui-buton').replace('</ui-button>', '</ui-buton>')), badValue = await jsxRun(app.replace('variant="primary"', 'variant="loud"')), noTypes = await jsxRun(app, async (nm) => rmSync(join(nm, 'affine-ui-catalog/jsx.d.ts')));
+      check(good.status === 0 && !good.error && !good.bundle.errors.length && good.bundle.js.includes('ui-button') && badTag.status !== 0 && /ui-buton/.test(badTag.out) && badValue.status !== 0 && /loud/.test(badValue.out) && noTypes.status !== 0, 'examples/jsx: app.tsx type-checks under its tsconfig.json against the built packages (TypeScript, strict) and bundles with esbuild\'s automatic JSX through affine-ui; a misspelt tag, a variant a manifest does not list and a package without its type file each fail (fixtures)', `real: ${good.error || good.out || good.bundle.errors.join('; ') || 'ok'}; misspelt tag: ${badTag.status}/${badTag.out.slice(0, 80)}; variant: ${badValue.status}/${badValue.out.slice(0, 80)}; no types: ${noTypes.status}`);
+    } else check(false, 'examples/jsx: app.tsx type-checks', 'node_modules/.bin/tsc is missing: run npm ci');
+  }
+}
+
 // ---- layers: patterns, blocks and shells (docs/loops/layers/plan.md, L1), from their registries; then each rule proved on a fixture ----
 section('layers');
 for (const l of await layerLines(diskFs, layerData)) check(l.ok, l.what, l.detail);
