@@ -4,11 +4,7 @@ What the orchestrator sends an agent. A brief is the only context the agent has 
 
 ## A step, to the builder
 
-```
-DIRECTORY   the worktree, the only place you may write but SHOTS
-STEP        the step, copied in full from the plan (docs/loops/<slug>/plan.md)
-DO NOT      touch docs/STATE.md; run git
-```
+DIRECTORY the worktree, the only place you may write but SHOTS; STEP copied in full from the plan (docs/loops/<slug>/plan.md); DO NOT touch docs/STATE.md or run git.
 
 ## A lane, to its owner
 
@@ -30,6 +26,15 @@ PATTERN     the pilot to copy: its files, and the plan step that lists this buil
 CHECK       npm run check:static, your own lines only; no build, no full check, no git
 REPORT      150 words: what you wrote, where you left the plan and why, what the plan got wrong
 ```
+
+## A stack layer, to the builder
+
+SCOPE the paths it may write; READ the entry files, manifests and decision ids it leans on; WHAT TO BUILD the behaviour wanted, never the mechanism; CHECK `npm run build`, `npm run check:static` and its own tests, the full check being the batch's; LEAVE ALONE the other active stack layers' paths; MUTATE only in `node scripts/stack.mjs snapshot <id>` copies; SHOTS as above. Never open, read or grep `.env` or `.env.example`.
+
+## A stack layer, to the reviewer
+
+DIRECTORY your own clone in the scratchpad, at the commit; SCRATCH for probe scripts; SHOTS as above; PLAN the stack layer's brief.md and the decisions it rests on; RANGE the commit before the stack layer to its commit; ANSWERS the earlier findings a fix stack layer answers.
+COMPARE the commit before the range, and an older base; OPEN questions already in the register, which are not findings. Never open, read or grep `.env` or `.env.example`.
 
 ## A fix, to the builder
 

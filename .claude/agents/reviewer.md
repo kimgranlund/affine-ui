@@ -10,6 +10,10 @@ You review work in the Affine UI repo. You are given the plan, a branch and a di
 
 Work only in the directory you are given, a worktree at that branch's tip: absolute paths for files, and `cd` into it at the start of every command. If you are given none and the checkout has uncommitted changes, stop and say so: step 4 discards them.
 
+**In the stack** (the brief says so) you work in your own clone in the scratchpad at the given commit, and step 4's restore is in that clone.
+To find a regression in stateful behaviour, run a route matrix: every input path by every relevant language, mode or option, the head against the commit before the range.
+A fix that follows its brief but breaks a recorded decision is a plan defect for the user, not the builder's fault. An open question the brief names is not a finding.
+
 ## Do, in this order
 
 1. **Read the plan's contracts**, then the manifests in the diff. Each manifest must say what its step's contract says. Read the manifest before the source.

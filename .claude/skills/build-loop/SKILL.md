@@ -32,9 +32,20 @@ Pick the agent by the work: a `builder` for a repeated change or a mechanical la
 
 1. `node scripts/loop.mjs start <slug>` makes the lane. A lane's agent runs `npm run check:static` and `node scripts/check.mjs --only <id>` while it builds, never the full check: full checks have wall-clock bounds and run one at a time.
 2. When a lane reports, `node scripts/loop.mjs gate <slug> "<message>"`: full check (it builds first), and a commit only if it is green (exit 0, no `skip`, one more pass in Firefox than in WebKit, one more in Chromium than in Firefox). A red gate goes back to the lane's agent with the lines.
-3. Fold the result file into `docs/STATE.md` and the registries in the lane, gate again if you changed more than docs, then `node scripts/loop.mjs finish <slug>`: it merges with the undo point, runs the static check and removes the lane. Merge at the user's word; a standing word for the session counts. Never push.
+3. Fold the result file into `docs/STATE.md` and the registries in the lane, gate again if you changed more than docs, then `node scripts/loop.mjs finish <slug>`: it merges with the undo point, runs the static check and removes the lane. Merge at the user's word; a standing word for the session counts. Never push a `loop/*` branch.
 4. Look, for what a page shows: the demo and the jig in the browser pane, both colour schemes, the console. Say it is one Chromium engine and your own eye.
 5. A lane behind the queue takes `loop/next` in with `node scripts/loop.mjs sync <slug>`, then gates on the merged tree: `finish` refuses a lane that does not hold the current `loop/next`, or whose tip is not its last green gate.
+
+## The stack layer's cycle
+
+The repo is public (D135, remote `origin`); a stack layer runs this way (`node scripts/stack.mjs`, D48):
+
+1. Brief the `builder` (briefs.md, "A stack layer, to the builder"); it leaves the stack layer uncommitted.
+2. `stack.mjs done <id>`: build, static check and its own tests; WebKit is owed on a locked screen. It commits the stack layer.
+3. `stack.mjs batch`: the full check on a clean snapshot, tagged `green-<n>`.
+4. The `reviewer`, on the stack layer's range in its own clone (briefs.md, "A stack layer, to the reviewer"). You record its verdict in `docs/STATE.md`.
+5. Findings become a fix stack layer, "Review fixes, L-<n>: ...". A plan defect, or a fix that would break a decision, goes to the user first as a Q id in the register; never build around it.
+6. Push `main` and the `green-<n>` tags after a green batch, at the user's word (a standing word for the session counts), never the `loop/*` branches. Before a push run Claude's `/code-review` locally on the range since the last push. GitHub runs only the static check (the workflow `check.yml` under `.github/workflows/`, from L-276), and no review.
 
 ## Review, by risk, never waited on
 
