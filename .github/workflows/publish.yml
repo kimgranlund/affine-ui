@@ -1,0 +1,59 @@
+name: publish
+
+# A pushed tag v<version> publishes @affine-ui/tokens, @affine-ui/kit and @affine-ui/catalog to npm, in that order (D139).
+# It runs only on a commit that a green-<n> tag also names (publish only from a green batch), and only when the tag's
+# version is the one in package.json and in each built package. A version already on npm is skipped, so a rerun is safe.
+# The token is the repository secret NPM_TOKEN: an npm access token that may publish to the @affine-ui scope.
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+  id-token: write   # npm provenance
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # the green-<n> tags
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.18
+          cache: npm
+          registry-url: https://registry.npmjs.org
+      - run: npm ci
+
+      - name: The tag names package.json's version and a green batch
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          have="$(node -p "require('./package.json').version")"
+          if [ "$have" != "$v" ]; then echo "::error::tag $GITHUB_REF_NAME, but package.json says $have"; exit 1; fi
+          green="$(git tag --points-at HEAD | grep '^green-' || true)"
+          if [ -z "$green" ]; then echo "::error::no green-<n> tag names this commit: run the batch and push its tag first"; exit 1; fi
+          echo "version $v, from $green"
+
+      - run: npm run build
+      - run: npm run check:static
+
+      - name: Publish tokens, kit, catalog
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          if [ -z "$NODE_AUTH_TOKEN" ]; then echo "::error::the secret NPM_TOKEN is not set"; exit 1; fi
+          for p in tokens kit catalog; do
+            dir="dist/packages/$p"
+            name="$(node -p "require('./$dir/package.json').name")"
+            ver="$(node -p "require('./$dir/package.json').version")"
+            if [ "$ver" != "$v" ]; then echo "::error::$name is $ver, not $v"; exit 1; fi
+            if npm view "$name@$ver" version >/dev/null 2>&1; then echo "$name@$ver is already on npm: skipped"; continue; fi
+            npm publish "./$dir" --access public --provenance
+          done
