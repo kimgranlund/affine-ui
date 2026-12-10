@@ -12,7 +12,7 @@
  * and shows nothing chosen in the calendar. The calendar always shows the text: this element writes the calendar's value, min, max and week-start
  * as attributes, never as properties (the calendar may be defined later), and never reads the calendar back.
  * With mode="time" the clock follows the nearest lang (D87): a locale on the 12-hour clock (en, ko, hi) shows and takes h:mm and its day period
- * (9:30 PM; 오후 9:30), and takes ISO hh:mm too; any other shows hh:mm and takes hh:mm, or h:mm for an hour under 10, with a colon or the language's own separator (fi 21.30), white space around it ignored, typed or written. A 24-hour clock also reads a 12-hour time with its day period, in the language's own 12-hour form whatever its separator (D142: 9:30 PM under h23 or de is 21:30; as 9.30 the same), and a 12-hour clock reads a 24-hour time only as ISO hh:mm (so 9:30 alone is badInput). The value is ISO hh:mm on the 24-hour clock in every locale,
+ * (9:30 PM; 오후 9:30), and takes ISO hh:mm too; any other shows hh:mm and takes hh:mm, or h:mm for an hour under 10, with a colon or the language's own separator (fi 21.30), white space around it ignored, typed or written. A 24-hour clock also reads a 12-hour time with its day period, in the language's own 12-hour form with a colon or the language's own 12-hour separator (D142: 9:30 PM under h23 or de is 21:30; as অপৰাহ্ন 9.30 the same), and a 12-hour clock reads a 24-hour time only as ISO hh:mm (so 9:30 alone is badInput). The value is ISO hh:mm on the 24-hour clock in every locale,
  * through UITextElement's seam (textFor, valueFor): the property, the form value, the beforechange detail and the agent read 21:30, a page's or an
  * agent's 21:30 (or 9:30 PM) shows as 9:30 PM, and text that reads as no time is the value as it is (badInput). min and max are ISO hh:mm.
  * Datetime keeps its 24-hour text, yyyy-mm-ddThh:mm, without the opt-in.
@@ -108,7 +108,7 @@ const readTime = (text, clock) => {
   const lead = text.length - text.trimStart().length, trimmed = text.trim();
   const m = re.exec(trimmed);
   // A 24-hour clock's pattern knows its own separator and ":": a time in the language's 12-hour form may use another (as ".", oc "h"), so it goes to that reader whole (D142).
-  if (!m || !m.indices) return !clock.twelve && clock.alt ? readTime(text, clock.alt) : null;
+  if (!m || !m.indices) return clock.alt ? readTime(text, clock.alt) : null;
   for (const span of /** @type {number[][]} */ (/** @type {unknown} */ (m.indices))) if (span) { span[0] += lead; span[1] += lead; }
   const [, before, hh, mm, after] = m, ix = /** @type {number[][]} */ (/** @type {unknown} */ (m.indices));
   const h = +hh, min = +mm;
@@ -692,7 +692,7 @@ export class UIDatePicker extends UITextElement {
     this.listen(this, 'keyup', (/** @type {KeyboardEvent} */ event) => { if (event.key === this.#held) this.#held = ''; });
     this.listen(part, 'blur', () => { this.#held = ''; });
     // A change of the clock (the provider's hourCycle, or a provider that arrives after the value was read) reads the value again: a time written in the
-    // new clock's form (9:30 PM, once h12 applies) is ISO from then on, so a control is never valid with a value that is not ISO; every clock reads the other's form too (D142). The value is the same time, so nothing
+    // new clock's form (9:30 PM, once h12 applies) is ISO from then on, so a control is never valid with a value that is not ISO; a 24-hour clock reads a 12-hour time with its day period too, and a 12-hour clock a 24-hour time as ISO hh:mm (D142). The value is the same time, so nothing
     // fires. Showing the text again is the base's (UITextElement `#reshow`: at once, or at focusout while the person is typing) in mode time; in date and datetime mode the picker's own text stays as written (D140, D142), and an edit of it reads in either clock.
     // The same for the locale's dates: text the person typed under one form (24.12.2026, while dates were ISO) is read when the language's form applies, and ISO is read under both.
     // A write is canonical only (D130), so a value a script, an attribute or an agent wrote is kept as it is, at connect and on a later change too: only a value that is still what was typed is read.
