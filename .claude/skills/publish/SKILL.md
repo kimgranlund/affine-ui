@@ -1,0 +1,31 @@
+---
+name: publish
+description: Publishes from a green batch - the generated pages (site, demo, jig) to their artifacts with their hashes in docs/registry.ts, and the npm packages, which the user releases. Use for "republish the site", "publish the pages", "publish the packages" or "release 0.x". Not for a snapshot page (republished only at the user's word, from the repo), building or checking (stack.mjs batch), or pushing to GitHub (review-cycle).
+---
+
+# publish
+
+You are the orchestrator. Publish only at the user's word, and only from a green batch's copy, never from the working tree (D48, D63; `.claude/agents/orchestrator.md`).
+
+## Pick the batch
+
+- The newest green tag holding everything to publish: `node scripts/stack.mjs status`, and `docs/STATE.md`'s full-check entry. A stack layer done since it is not in it: run `node scripts/stack.mjs batch` first.
+- The batch printed each kept page with its hash and the packages it kept; `.green/green-<n>/` holds them, with `check.log`. Re-read the hashes there; never recompute them by hand.
+
+## Pages
+
+1. Each generated page is a row of `docs/registry.ts` (kind generated): its artifact's URL, its source file, the hash it was published at. `npm run check` prints a `stale` line for each page behind its source.
+2. Read the artifact (its slug from the URL) for its live version, then republish it from `.green/green-<n>/<file>`, with that version as the base. A live or snapshot page is not this skill's.
+3. Write each published page's hash, as the batch printed it, into its row's `published`, and commit that docs-only change by path (the root `CLAUDE.md`, Record a decision).
+4. Update the "Republish pages" item of the Tracked list in `docs/STATE.md`.
+
+## Packages (D137)
+
+Three packages at one version: `@affine-ui/tokens`, `@affine-ui/kit`, `@affine-ui/catalog`, released in that order, each a folder under `.green/green-<n>/packages/`.
+
+1. The user's, before: the npm org `affine-ui` exists and they are logged in (`npm whoami`). Ask; do not guess.
+2. Never a version already on the registry: `npm view <name> versions` for each. The version is in the root `package.json` and each package's; a bump is its own stack layer, at the user's word.
+3. In each package folder: `npm pack --dry-run`, and read its file list against the package's README and D137.
+4. A scratch install: `npm pack` the three into a scratch folder, install them into an empty project there, and load a page of a token file, one component and the catalog's validator. Report what ran.
+5. `npm publish` is denied to agents by `.claude/settings.json`. Give the user the exact commands, one per package, in order, each `cd` into its folder under `.green/green-<n>/packages/` and `npm publish --access public`. Each may ask for a 2FA code; the user types it.
+6. When the user says it is done, confirm with `npm view <name> version`, record the published version and the tag it came from in `docs/STATE.md` (Tracked: "To publish"), and add the news entry's release if `site/news.mjs` waits for it.

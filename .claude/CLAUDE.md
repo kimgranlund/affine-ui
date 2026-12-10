@@ -1,6 +1,6 @@
 # .claude/
 
-How Claude Code works in this repo: the main session's agent, three subagents, one skill that runs goals as lanes through a merge queue, and the settings.
+How Claude Code works in this repo: the main session's agent, three subagents, a skill that runs goals as lanes through a merge queue, three skills that route the orchestrator's recurring work, and the settings.
 
 ```
 agents/orchestrator.md       the main session (settings.json "agent"): routes each request, merges, keeps the records
@@ -9,6 +9,9 @@ agents/builder.md            builds one step or a mechanical lane, runs the buil
 agents/reviewer.md           read-only: reviews merged work against the plan
 skills/build-loop/SKILL.md   the loop: lanes that share no file, a merge queue, review by risk
 skills/build-loop/briefs.md  what the orchestrator sends each agent, and the user
+skills/review-cycle/SKILL.md a stack layer's review: the reviewer, the verdict, a fix stack layer, its batch, the push
+skills/publish/SKILL.md      pages and npm packages from a green batch's copy, at the user's word
+skills/add-component/SKILL.md a new component as a stack layer: every file it touches
 settings.json                the main agent; commands allowed without a prompt; edits to every generated file denied
 launch.json                  the dev server for the preview pane (npm run serve)
 ```
@@ -20,8 +23,9 @@ launch.json                  the dev server for the preview pane (npm run serve)
 - `finish` merges the gated commit into `loop/next`, runs the static check (which builds first) and removes the lane; `land` fast-forwards `main` to `loop/next` when `main` has no uncommitted change. A lane behind the queue runs `sync`, then gates again. Merging is at the user's word.
 - **What a lane writes:** its own files and `docs/loops/<slug>/result.md`, never a shared file (`docs/STATE.md`, `docs/decisions.md`, a registry, a guide at its budget). The orchestrator folds the result into those before `finish`; `scripts/loop.mjs` writes the lane's log. `checkpoint` commits a lane without a gate, for a review of work that is red on purpose; `finish` still needs a gate.
 - **Review, by risk:** `review <slug>` makes a detached worktree at the lane's tip for the `reviewer`, and `reported` removes it. Findings go to a fix lane (named `…-fix`), each proven by a test that fails first; a false sentence is fixed at once.
-- **Published pages:** the generated files are not in git (D63). When a build changes `site/dist/site.html`, `demo/dist/demo.html` or `jig/dist/jig.html`, `check` prints `stale`. Republish the page from the green batch's copy, then write the hash the batch printed for it into `docs/registry.ts`.
+- **Published pages:** the generated files are not in git (D63). When a build changes `site/dist/site.html`, `demo/dist/demo.html` or `jig/dist/jig.html`, `check` prints `stale`. Republish the page from the green batch's copy, then write the hash the batch printed for it into `docs/registry.ts`; the packages too: `/publish`.
 - **Work the user is waiting on** runs as stack layers in the main checkout, the tree the dev server serves, through `node scripts/stack.mjs` (its header lists the commands; D48): `done` gates several together, `test <id>` checks one alone in a copy. A stack layer has a folder under `docs/loops/stack/`, a declared scope and one commit; two are active together only when their scopes do not overlap.
+- **A stack layer's review:** `/review-cycle` (review, verdict, fix stack layer, batch, push). **A new component:** `/add-component`.
 - **A prototype, not a stack layer or a lane:** an idea not yet decided, or one the user asks to see before deciding, is a folder in `prototypes/` (`prototypes/CLAUDE.md`). It changes nothing in the system; once decided, the item is built as a stack layer or a lane.
 - `batch` runs the full check on a clean snapshot of HEAD (the check builds first) and tags it `green-<n>`. It keeps the pages it checked in .green/green-<n>/ and prints each one's hash: publish only those. Lanes remain for work the user is not waiting on.
 - **Use one agent alone:** ask for it by name, for example "have the reviewer look at the last commit". A new session finds open lanes with `git worktree list`.
