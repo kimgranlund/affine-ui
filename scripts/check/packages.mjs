@@ -1,0 +1,714 @@
+// check.mjs's section "packages": run(S) is called by scripts/check.mjs in the order the sections print. S carries what an earlier section declared that a later one reads.
+import { readFile, readdir, mkdtemp } from 'node:fs/promises';
+import { rmSync, existsSync, chmodSync, symlinkSync, lstatSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { spawnSync } from 'node:child_process';
+import { join, posix, dirname } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { at, read, root, components, esbuild, patterns, blocks, shells } from '../lib.mjs';
+import { catalog, index } from '../lib.mjs';
+import { THEMES } from '../lib.mjs'; // the themes (L-063) // the elevation group's generated casts (L-061)
+import { packageLanding, packageName, buildPackages, packageSources, packagePlan, packageGenerated, agentKeys, packageEntries, packageSchemas, loaderTable, withSpecifiers, entrySchema, schemaInstance, jsonSchemaProblems, SCHEMA_IDS, propAttribute, runtimeSpecifier, catalogEntries, PACKAGES, PACKAGES_DIR, packageSetProblems, packageCeilingProblems, packageExportProblems, packageManifestProblems, resolveExport, packDry } from '../lib.mjs'; // the two npm packages (D123)
+import { packagedProse } from '../lib.mjs'; // the packaged catalog.md's prose (L-252)
+import { build, GENERATED } from '../lib.mjs'; // the generated files, not in git (D63)
+import { validate } from '../validate.mjs';
+import { fails, section, check, same } from './shared.mjs';
+
+export default async function run(S) {
+  const { diskFs, groups, layerData, linkPages, linkProblems, negativeMarginProblems } = S;
+// ---- packages (D123): dist/packages/affine-ui (the runtime) and dist/packages/catalog, each a complete npm package, built from the repo and published from there ----
+section('packages');
+{
+  const version = JSON.parse(await read('package.json')).version;
+  const { writeFile, mkdir, cp } = await import('node:fs/promises');
+  const diskFiles = async (dir) => (await readdir(dir, { recursive: true, withFileTypes: true })).filter((e) => e.isFile()).map((e) => posix.join(posix.relative(dir, e.parentPath.split('\\').join('/')), e.name)).sort();
+  const sources = await packageSources();
+  // The prune (L-212): a file with no extension left in a built package (a Makefile, a NOTES) goes at the next build, and the build leaves the planned files.
+  {
+    const dir = at(PACKAGES_DIR, 'kit'), stray = ['Makefile', 'NOTES', 'components/button/scratch', '.npmrc', 'components/button/.hidden'];
+    for (const f of stray) { await mkdir(dirname(join(dir, f)), { recursive: true }); await writeFile(join(dir, f), 'x'); }
+    // A link to a folder outside the package (an `npm install ../affine-ui` leaves one) is removed and its target kept: the prune never follows it (L-213). A stray folder or link beside the two packages goes too.
+    const victim = await mkdtemp(join(tmpdir(), 'affine-prunevictim-')), beside = at(PACKAGES_DIR, 'stray-beside');
+    await writeFile(join(victim, 'keep.txt'), 'keep'); await writeFile(join(victim, 'package.json'), '{}');
+    symlinkSync(victim, join(dir, 'node_modules'), 'dir'); symlinkSync(victim, join(dir, 'components', 'linked'), 'dir'); symlinkSync(join(victim, 'keep.txt'), join(dir, 'link-to-file'));
+    await mkdir(beside, { recursive: true }); await writeFile(join(beside, 'x.txt'), 'x'); symlinkSync(victim, at(PACKAGES_DIR, 'link-beside'), 'dir');
+    let kept = false;
+    try {
+      await buildPackages();
+      kept = existsSync(join(victim, 'keep.txt')) && existsSync(join(victim, 'package.json'));
+    } finally { rmSync(victim, { recursive: true, force: true }); }
+    const left = [...stray, 'node_modules', 'components/linked', 'link-to-file'].filter((f) => lstatSync(join(dir, f), { throwIfNoEntry: false }));
+    const besideLeft = ['stray-beside', 'link-beside'].filter((f) => lstatSync(at(PACKAGES_DIR, f), { throwIfNoEntry: false }));
+    check(!left.length && !besideLeft.length && kept && existsSync(join(dir, 'package.json')), 'packages: a build removes a file with no extension or a dotfile left in a package (one inside a folder too), a link to a folder or a file (and keeps what it pointed at), and a folder or link beside the two packages, and keeps the planned files (fixtures)', `left behind: ${[...left, ...besideLeft].join(', ')}${kept ? '' : '; the link\'s target lost its files'}: the prune in buildPackages (scripts/lib.mjs) must remove a link and never follow it`);
+  }
+  // The git line: dist/ is ignored, and a fixture without it is not.
+  {
+    const ignored = (cwd, p) => spawnSync('git', ['check-ignore', '--no-index', '--', p], { cwd, encoding: 'utf8' }).stdout.trim() === p;
+    const fix = await mkdtemp(join(tmpdir(), 'affine-pkgignore-'));
+    let fixture = 'git could not run';
+    try { if (!spawnSync('git', ['init', '-q'], { cwd: fix }).status) { await writeFile(join(fix, '.gitignore'), (await read('.gitignore')).split('\n').filter((l) => l.trim() !== '/dist/').join('\n')); fixture = ignored(fix, `${PACKAGES_DIR}/kit/package.json`); } } finally { rmSync(fix, { recursive: true, force: true }); }
+    check(ignored(root, `${PACKAGES_DIR}/kit/package.json`) && fixture === false, '.gitignore ignores dist/ (the built packages), and a fixture without its dist/ line does not', fixture === false ? 'add dist/ to .gitignore' : `the fixture said ${fixture}`);
+  }
+  // Fixtures for the pure rules, each broken once.
+  {
+    const bad = [];
+    const ok = ['core/element.js', 'components/button/button.css', 'components/button/button.define.js', 'jsx-runtime.js', 'jsx-dev-runtime.js', 'elements.d.ts', 'react.d.ts', 'package.json', 'README.md', 'CHANGELOG.md'];
+    const okTok = ['reset.css', 'fonts.css', 'geometry.css', 'color.css', 'color.srgb.css', 'motion.css', 'palettes.css', 'all.css', 'themes/glass.css', 'groups/control.css', 'package.json', 'README.md', 'CHANGELOG.md'];
+    const okCat = ['catalog.json', 'catalog.md', 'index.json', 'a2ui.json', 'entries/ui-button.json', 'entries/pattern-dialog.json', 'schemas/ui-button.schema.json', 'jsx.d.ts', 'bin/validate.mjs', 'package.json', 'README.md'];
+    if (packageSetProblems('kit', ok).length || packageSetProblems('catalog', okCat).length || packageSetProblems('tokens', okTok).length) bad.push('a clean set is refused');
+    for (const [name, path, what] of [['kit', 'test/button.test.js', 'a test folder'], ['kit', 'components/button/button.test.js', 'a test file'], ['kit', 'components/button/button.manifest.ts', 'a manifest in the runtime'], ['kit', 'kit/choices.ts', 'a type file in the runtime'], ['kit', 'catalog.json', 'the catalog in the runtime'], ['kit', 'bin/validate.mjs', 'the validator in the runtime'],
+      ['kit', 'prototypes/x/index.html', 'a prototype'], ['kit', 'components/button/CLAUDE.md', 'a guide'], ['kit', 'color/source/radix/blue.json', 'a source JSON'], ['kit', 'site/dist/site.html', 'a built page'], ['catalog', 'scripts/build.mjs', 'a script'], ['catalog', 'bin/other.mjs', 'a second bin script'], ['catalog', 'kit/core/element.js', 'a runtime script in the catalog'], ['catalog', 'kit/components/button/button.css', 'a stylesheet in the catalog'], ['catalog', 'kit/test/x.test.js', 'a test'], ['catalog', 'docs/model.md', 'a doc'], ['catalog', 'kit/manifest.ts', 'a .ts type file in the catalog (L-208)'], ['catalog', 'kit/components/button/button.manifest.ts', 'a .ts manifest in the catalog'], ['catalog', 'tokens/color/source/radix/blue.json', 'a colour source JSON in the catalog'], ['catalog', 'entries/ui-button.ts', 'an entry as .ts'], ['catalog', 'other.d.ts', 'a second .d.ts beside jsx.d.ts'], ['catalog', 'kit/jsx.d.ts', 'jsx.d.ts in a folder'], ['kit', 'jsx.d.ts', 'the catalog\'s type file in the kit'], ['kit', 'other.d.ts', 'a third type file in the kit'], ['kit', 'geometry.css', 'a token stylesheet in the kit'], ['tokens', 'core/signals.js', 'a script in the tokens'], ['tokens', 'themes/x.ts', 'a .ts file in the tokens'], ['tokens', 'jsx.d.ts', 'a type file in the tokens'], ['tokens', 'stray.css', 'a stylesheet the tokens do not name'], ['tokens', 'color/source/radix/blue.json', 'a source JSON in the tokens'], ['tokens', 'themes/x/y.css', 'a theme in a folder']])
+      if (!packageSetProblems(name, [...({ kit: ok, tokens: okTok, catalog: okCat })[name], path]).some((p) => p.startsWith(path))) bad.push(`${what} (${path}) is not refused`);
+    const pk = { exports: { './core/*': './core/*', './a.css': './a.css' }, sideEffects: ['./**/*.define.js', '**/*.css'], files: ['core'], bin: { x: './bin/v.mjs' } };
+    const have = ['core/e.js', 'a.css', 'components/b/b.define.js', 'bin/v.mjs'];
+    if (packageExportProblems(pk, have).length) bad.push('a sound exports map is refused');
+    for (const [what, change] of [['an export to a missing file', (p) => { p.exports['./b.css'] = './b.css'; }], ['a wildcard export that matches nothing', (p) => { p.exports['./x/*'] = './x/*'; }], ['a sideEffects glob that matches nothing', (p) => { p.sideEffects.push('./**/*.nothing.js'); }], ['a sideEffects glob that reaches a class file', (p) => { p.sideEffects.push('./core/*.js'); }], ['a files entry that matches nothing', (p) => { p.files.push('gone'); }], ['a bin that is missing', (p) => { p.bin.y = './bin/none.mjs'; }]]) {
+      const q = JSON.parse(JSON.stringify(pk)); change(q);
+      if (!packageExportProblems(q, have).length) bad.push(`${what} is not caught`);
+    }
+    if (resolveExport(pk, './core/signals.js') !== 'core/signals.js' || resolveExport(pk, './a.css') !== 'a.css') bad.push('resolveExport misses a pattern or an exact key');
+    if (resolveExport(pk, './components/b/b.css') !== null || resolveExport({ exports: { './core/*': './core/*' } }, './core/x/y.js') !== 'core/x/y.js') bad.push('resolveExport resolves a name no key holds, or cuts a nested path');
+    // package.json: a sound one per package is accepted; each break is caught once (D137): name, version, privacy, licence, author, public access, the kit's exact tokens dependency, the catalog's optional kit peer, the sideEffects, an export named other than its path.
+    const soundPkg = (f) => ({ name: packageName(f), version, type: 'module', author: 'Kim Granlund', license: 'MIT', description: 'd', repository: { type: 'git', url: 'git+https://github.com/kimgranlund/affine-ui.git', directory: `packages/${f}` }, publishConfig: { access: 'public' }, sideEffects: ['**/*.css'], exports: { './a.css': './a.css', ...(f === 'kit' ? { './jsx-runtime': './jsx-runtime.js', './jsx-runtime.js': './jsx-runtime.js', './jsx-dev-runtime': './jsx-dev-runtime.js', './jsx-dev-runtime.js': './jsx-dev-runtime.js' } : {}) }, ...(f === 'kit' ? { dependencies: { [packageName('tokens')]: version } } : {}), ...(f === 'catalog' ? { peerDependencies: { [packageName('kit')]: version }, peerDependenciesMeta: { [packageName('kit')]: { optional: true } } } : {}) });
+    for (const f of PACKAGES) if (packageManifestProblems(soundPkg(f), f, version).length) bad.push(`a sound package.json of ${f} is refused: ${packageManifestProblems(soundPkg(f), f, version)[0]}`);
+    const kitNames = packageName('kit');
+    for (const [what, f, change] of [['a wrong name', 'kit', (p) => { p.name = 'x'; }], ['no repository (npm refuses provenance)', 'tokens', (p) => { delete p.repository; }], ['another directory', 'catalog', (p) => { p.repository.directory = 'packages/kit'; }], ['the old unscoped name', 'catalog', (p) => { p.name = 'affine-ui-catalog'; }], ['a version other than the repo\'s', 'kit', (p) => { p.version = '0.0.1'; }], ['private', 'kit', (p) => { p.private = true; }], ['no licence', 'tokens', (p) => { delete p.license; }], ['no author', 'kit', (p) => { delete p.author; }], ['another author', 'catalog', (p) => { p.author = 'Someone'; }], ['no public access', 'tokens', (p) => { delete p.publishConfig; }], ['no sideEffects in the kit', 'kit', (p) => { delete p.sideEffects; }], ['sideEffects without the stylesheets in the tokens', 'tokens', (p) => { p.sideEffects = ['./x.js']; }], ['the kit without its tokens dependency', 'kit', (p) => { delete p.dependencies; }], ['the kit\'s tokens dependency as a range', 'kit', (p) => { p.dependencies[packageName('tokens')] = `^${version}`; }], ['a catalog peer at another version', 'catalog', (p) => { p.peerDependencies[kitNames] = '0.0.1'; }], ['a catalog peer that is not optional', 'catalog', (p) => { delete p.peerDependenciesMeta; }], ['an export named other than its file', 'tokens', (p) => { p.exports['./geometry.css'] = './tokens.geometry.css'; }], ['an alias not on the list', 'kit', (p) => { p.exports['./jsx'] = './jsx-runtime.js'; }], ['a listed alias without its own key', 'kit', (p) => { p.exports = { './jsx-runtime': './jsx-runtime.js', './jsx-dev-runtime': './jsx-dev-runtime.js' }; }], ['a listed alias gone', 'kit', (p) => { p.exports = { './jsx-runtime.js': './jsx-runtime.js' }; }]]) {
+      const q = soundPkg(f); if (f === 'kit') q.exports = { './jsx-runtime.js': './jsx-runtime.js', './jsx-dev-runtime.js': './jsx-dev-runtime.js', './jsx-runtime': './jsx-runtime.js', './jsx-dev-runtime': './jsx-dev-runtime.js' }; change(q);
+      if (!packageManifestProblems(q, f, version).length) bad.push(`${what} is not caught`);
+    }
+    if (packageManifestProblems({ ...soundPkg('kit'), exports: { './jsx-runtime.js': './jsx-runtime.js', './jsx-dev-runtime.js': './jsx-dev-runtime.js', './jsx-runtime': './jsx-runtime.js', './jsx-dev-runtime': './jsx-dev-runtime.js' } }, 'kit', version).length) bad.push('the two listed JSX aliases are refused');
+    check(!bad.length, 'packages: the file-set, exports, sideEffects, resolution and package.json rules each catch a break on a fixture, and refuse nothing sound', bad.join('; '));
+  }
+  // What each package must hold, derived from the sources and not from `packagePlan` (L-211): a file the plan drops is then missing, where a set taken from the plan itself agrees with it.
+  // kit/core files no shipped file imports but the package exports on purpose (`./core/*`), each with its reason; nothing else in that folder ships unimported.
+  const CORE_PUBLIC = { 'agent.js': 'the agent bridge (createAgent, D31): a page imports it as @affine-ui/kit/core/agent.js to expose its controls to an agent; no kit file does', 'lens.js': 'startLens, Liquid Glass\'s refraction (L-097): a page that picks the material starts it itself (the demo and the site do); no kit file does', 'jsx.js': 'the JSX runtime (h, For, mount): a page imports it as @affine-ui/kit/core/jsx.js, and a block may import it for h() (D128)', 'jsx-runtime.js': 'the automatic JSX runtime (jsx, jsxs, Fragment over h, J4): a page\'s compiler imports it as @affine-ui/kit/jsx-runtime (jsxImportSource); no kit file does', 'loader.js': 'startLoader (L-208): a page starts it with the generated core/loader.data.js; no kit file does', 'a2ui.js': 'createA2ui (L-208): A2UI JSON to markup, given the catalog package\'s a2ui.json; no kit file does' };
+  const expected = { tokens: new Set(), kit: new Set(), catalog: new Set() };
+  {
+    const runtime = expected['kit'], catalogSet = expected['catalog'], tokenSet = expected['tokens'];
+    for (const item of (await index()).items) for (const p of [...item.load.css, item.load.define, item.load.script]) if (p) { const l = packageLanding(p); if (!l) throw new Error(`${p} lands in no package`); expected[l[0]].add(l[1]); }
+    // kit/core is not taken whole (L-213): a file there ships because a shipped file imports it (the closure below) or because CORE_PUBLIC names it with its reason, so a scratch file dropped in the folder is refused.
+    for (const f of Object.keys(CORE_PUBLIC)) runtime.add(`core/${f}`);
+    for (const c of await components()) for (const f of [`${c.id}.js`, `${c.id}.define.js`, `${c.id}.css`]) if (existsSync(at('kit/components', c.id, f))) runtime.add(`components/${c.id}/${f}`);
+    // The tokens package (D137), from the token registry and the theme registry, never from the plan: the page base, the three system files, the optional files, a file per theme and per group, all.css.
+    for (const f of ['reset.css', 'fonts.css', 'geometry.css', 'color.css', 'color.srgb.css', 'motion.css', 'palettes.css', 'all.css', 'CHANGELOG.md', ...THEMES.map((t) => `themes/${t.id}.css`), ...groups.map((g) => `groups/${g.id}.css`)]) tokenSet.add(f);
+    for (const f of ['jsx-runtime.js', 'jsx-dev-runtime.js', 'elements.d.ts', 'react.d.ts', 'CHANGELOG.md']) runtime.add(f);
+    catalogSet.add('CHANGELOG.md');
+    // The catalog package (L-208) holds generated JSON and Markdown and the validator, no .ts: the files below come from the index, not from agentKeys() or the plan.
+    for (const it of (await index()).items) if (['components', 'patterns', 'blocks', 'shells'].includes(it.layer)) { catalogSet.add(`entries/${it.key}.json`); if (it.layer !== 'patterns') catalogSet.add(`schemas/${it.key}.schema.json`); }
+    for (const f of ['catalog.json', 'catalog.md', 'index.json', 'a2ui.json', 'jsx.d.ts', 'bin/validate.mjs']) catalogSet.add(f);
+    runtime.add('core/loader.data.js');
+  }
+  // Files a package holds that no source line above names, each with its reason (package.json and README.md are the templates under packages/).
+  const LICENSE_WHY = 'the root LICENSE, copied by the plan (D135)';
+  const ALLOWED_EXTRA = { 'tokens': [['package.json', 'the package template, packages/tokens/'], ['README.md', 'the package template, packages/tokens/'], ['LICENSE', LICENSE_WHY]], 'kit': [['package.json', 'the package template, packages/kit/'], ['README.md', 'the package template, packages/kit/'], ['LICENSE', LICENSE_WHY]], 'catalog': [['package.json', 'the package template, packages/catalog/'], ['README.md', 'the package template, packages/catalog/'], ['LICENSE', LICENSE_WHY]] };
+  // What the expected scripts import, transitively: a class file, a base or a shared helper is named by the file that needs it, never by a glob. The runtime's expected set takes it in, so each such file must exist too.
+  const closureOf = {};
+  const GEN = (name, p) => (name === 'tokens' ? p === 'all.css' || p === 'CHANGELOG.md' || p.startsWith('groups/') : name === 'kit' ? ['core/loader.data.js', 'jsx-runtime.js', 'jsx-dev-runtime.js', 'elements.d.ts', 'react.d.ts', 'CHANGELOG.md'].includes(p) : p !== 'bin/validate.mjs' && p !== 'package.json' && p !== 'README.md');
+  // The repo file a package file is copied from (a generated one names package.json, a file that exists).
+  const sourceFor = (name, p) => (GEN(name, p) ? 'package.json' : name === 'tokens' ? (/^themes\//.test(p) ? `tokens/tokens.theme-${p.slice(7, -4)}.css` : /^(reset|fonts)\.css$/.test(p) ? `tokens/${p}` : `tokens/tokens.${p}`) : name === 'catalog' ? (p === 'bin/validate.mjs' ? 'scripts/validate.mjs' : p) : `kit/${p}`);
+  for (const name of PACKAGES) {
+    const named = new Set(expected[name]);
+    const queue = [...named].filter((f) => /\.(js|ts)$/.test(f) && f !== 'bin/validate.mjs');
+    while (queue.length) {
+      const f = queue.pop(), text = await readFile(at(sourceFor(name, f)), 'utf8').catch(() => '');
+      for (const m of text.matchAll(/(?:from|import)\s*['"](\.{1,2}\/[^'"]+\.(?:js|ts))['"]/g)) { const t = posix.normalize(posix.join(posix.dirname(f), m[1])); if (!named.has(t)) { named.add(t); queue.push(t); } }
+    }
+    closureOf[name] = named;
+  }
+  for (const f of closureOf['kit']) expected['kit'].add(f);
+  const built = {};
+  for (const name of PACKAGES) {
+    const dir = at(PACKAGES_DIR, name);
+    const disk = await diskFiles(dir).catch(() => []);
+    built[name] = { dir, disk, pkg: JSON.parse(await readFile(join(dir, 'package.json'), 'utf8').catch(() => '{}')) };
+    // exactly its file set: the plan from the repo, byte for byte, and nothing else
+    const plan = new Map(packagePlan(name, sources).map(([from, to]) => [to, from])); plan.set('package.json', null); plan.set('README.md', null); for (const g of packageGenerated(name)) plan.set(g, null); // generated: each has its own line below
+    const missing = [...plan.keys()].filter((p) => !disk.includes(p)), extra = disk.filter((p) => !plan.has(p));
+    const stale = [];
+    for (const [to, from] of plan) if (from && disk.includes(to) && !(await readFile(at(from))).equals(await readFile(join(dir, to)))) stale.push(to);
+    check(!missing.length && !extra.length && !stale.length && !packageSetProblems(name, disk).length, `${name}: ${PACKAGES_DIR}/${name} holds exactly its ${plan.size} files, each equal to its source, and no test, prototype, script, guide, source JSON or built page${name === 'kit' ? ', no manifest' : ''}`, `${missing.length ? `missing ${missing.slice(0, 5).join(', ')}; ` : ''}${extra.length ? `extra ${extra.slice(0, 5).join(', ')}; ` : ''}${stale.length ? `stale ${stale.slice(0, 5).join(', ')}; ` : ''}${packageSetProblems(name, disk).slice(0, 5).join('; ')}: npm run build`);
+    const lacks = [...expected[name]].filter((p) => !disk.includes(p));
+    const sourceOf = (p) => sourceFor(name, p);
+    const unsourced = [...expected[name]].filter((p) => !existsSync(at(sourceOf(p))));
+    check(expected[name].size > ({ tokens: 25, kit: 200, catalog: 100 })[name] && !lacks.length && !unsourced.length, `${name}: it holds each of the ${expected[name].size} files the sources name (${name === 'tokens' ? 'the page base, the three system files and the optional ones, a file per registered theme and per token group, all.css' : name === 'kit' ? "every load path of the index, kit/core, each component's class, define file and stylesheet, the JSX runtimes, the two type files" : 'every registry and manifest, choices, a2ui, the two manifest type files, each theme file, the catalog and the validator'}), which the plan did not choose`, lacks.length ? `missing ${lacks.slice(0, 6).join(', ')}${lacks.length > 6 ? ` and ${lacks.length - 6} more` : ''}: a path was dropped from packagePlan (scripts/lib.mjs)` : `the expectation names ${unsourced.slice(0, 4).join(', ') || 'too few files'}, which no source holds`);
+    // The ceiling (L-212): the sources' set above is a floor; every file the package holds is also named by it or by this short list, each with its reason, so a scratch file, an unregistered theme file, a stray manifest or an unimported file in kit/core (named only by an import of a shipped file or by CORE_PUBLIC) cannot ship.
+    {
+      const allowed = ALLOWED_EXTRA[name];
+      const base = [...disk], strays = name === 'kit' ? ['components/button/scratch-notes.js', 'core/scratch.js', 'scratch.d.ts'] : name === 'tokens' ? ['themes/retired.css', 'groups/retired.css', 'stray.css'] : ['kit/draft.manifest.ts'];
+      const named = closureOf[name];
+      const noReason = packageCeilingProblems([], new Set(), [['x/', ''], ['y', '  ']]).length === 2 && !packageCeilingProblems([], new Set(), [['x/', 'because']]).length;
+      const ceiling = packageCeilingProblems(disk, named, allowed);
+      const missed = strays.filter((s) => !packageCeilingProblems([...base, s], named, allowed).some((p) => p.startsWith(`${s}:`)));
+      check(!ceiling.length && !missed.length && noReason && allowed.every(([a]) => disk.some((p) => (a.endsWith('/') ? p.startsWith(a) : p === a))), `${name}: every one of its ${disk.length} files is named by the sources or by one of ${allowed.length} allowances with a reason (${allowed.map(([a]) => a).join(', ')}), and a stray ${strays.join(' or ')} or an allowance with no reason is refused (fixtures)`, `${ceiling.slice(0, 8).join('; ')}${missed.length ? `; the fixture ${missed.join(', ')} was not refused` : ''}${noReason ? '' : '; an allowance with no reason was not refused'}`);
+    }
+    {
+      // D135: the licence ships and names its author, in the file and in package.json; a fixture drops each and the rule must see it.
+      const rootText = await readFile(at('LICENSE'), 'utf8').catch(() => '');
+      const licenceProblems = (text, pkg, files) => [...(/^MIT License\n/.test(text) && /^Copyright \(c\) 2026 Kim Granlund$/m.test(text) ? [] : ['the LICENSE is not the MIT text under Kim Granlund']), ...(files.includes('LICENSE') ? [] : ['the package holds no LICENSE']), ...(pkg.author === 'Kim Granlund' ? [] : ['package.json has no author "Kim Granlund"'])];
+      const mine = join(dir, 'LICENSE');
+      const got = licenceProblems(await readFile(mine, 'utf8').catch(() => ''), built[name].pkg, disk);
+      const sound = licenceProblems(rootText, { author: 'Kim Granlund' }, ['LICENSE']);
+      const fx = [licenceProblems(rootText, { author: 'Kim Granlund' }, []), licenceProblems(rootText, {}, ['LICENSE']), licenceProblems(rootText.replace('Kim Granlund', 'Someone'), { author: 'Kim Granlund' }, ['LICENSE'])];
+      check(!got.length && !sound.length && fx.every((f) => f.length === 1), `${name}: it holds the MIT LICENSE under Kim Granlund and its package.json names that author (D135); a fixture without the file, without the author, or with another name is refused`, `${got.join('; ')}${sound.length ? `; the sound fixture is refused: ${sound}` : ''}${fx.every((f) => f.length === 1) ? '' : '; a fixture was not refused exactly once'}`);
+    }
+    check(!packageManifestProblems(built[name].pkg, name, version).length && !packageExportProblems(built[name].pkg, disk).length, `${name}: its package.json has its name, the repo's version ${version}, a licence and module type, and every exports, sideEffects, files and bin entry names a file it holds`, [...packageManifestProblems(built[name].pkg, name, version), ...packageExportProblems(built[name].pkg, disk)].join('; '));
+  }
+  // npm pack: each package packs, to exactly the files on disk; its sizes are printed (gzipped tarball, unpacked, files)
+  {
+    const broken = await mkdtemp(join(tmpdir(), 'affine-pack-'));
+    let fixture;
+    try { await writeFile(join(broken, 'package.json'), '{ "name": '); fixture = await packDry(broken); } finally { rmSync(broken, { recursive: true, force: true }); }
+    check(fixture.ok === false && fixture.error, 'packages: npm pack on a broken package.json fails, on a fixture', `the fixture packed: ${JSON.stringify(fixture)}`);
+    for (const name of PACKAGES) {
+      const r = await packDry(built[name].dir);
+      const lost = r.ok ? built[name].disk.filter((p) => !r.files.includes(p)) : [];
+      check(r.ok && !lost.length && r.files.length === r.count, `${name}: npm pack --dry-run succeeds and packs every file: ${r.ok ? `${(r.size / 1024).toFixed(0)} KB gzipped, ${(r.unpacked / 1024).toFixed(0)} KB unpacked, ${r.count} files` : r.error}`, lost.length ? `not packed: ${lost.slice(0, 5).join(', ')}: the package.json files list drops them` : r.error ?? 'npm pack failed');
+    }
+  }
+  // a page resolves through the runtime's export names: its define import and its stylesheet links, and every define file and stylesheet the package holds
+  {
+    const runtime = built['kit'];
+    const page = `<link rel="stylesheet" href="@affine-ui/tokens/reset.css"><link rel="stylesheet" href="@affine-ui/tokens/geometry.css"><link rel="stylesheet" href="@affine-ui/tokens/color.css"><link rel="stylesheet" href="@affine-ui/tokens/motion.css"><link rel="stylesheet" href="@affine-ui/kit/components/button/button.css"><script type="module">import '@affine-ui/kit/components/button/button.define.js'; import { signal } from '@affine-ui/kit/core/signals.js';</script>`;
+    const specs = [...page.matchAll(/(?:href|from|import)\s*=?\s*["']@affine-ui\/(tokens|kit)\/([^"']+)["']/g)].map((m) => [m[1], `./${m[2]}`]);
+    const unresolved = (pkgs, list) => list.filter(([f, s]) => { const t = resolveExport(pkgs[f].pkg, s); return !t || !pkgs[f].disk.includes(t); });
+    const both = { tokens: built.tokens, kit: runtime };
+    const reachable = ['tokens', 'kit'].flatMap((f) => built[f].disk.filter((p) => /\.(css|js)$/.test(p)).map((p) => [f, `./${p}`]));
+    const lost = unresolved(both, [...specs, ...reachable]);
+    const noComponents = { ...both, kit: { ...runtime, pkg: { exports: { ...runtime.pkg.exports } } } }; delete noComponents.kit.pkg.exports['./components/*'];
+    const renamed = { ...both, tokens: { ...built.tokens, pkg: { exports: { ...built.tokens.pkg.exports, './geometry.css': './tokens.length.css' } } } };
+    check(specs.length === 7 && !lost.length && unresolved(noComponents, specs).length > 0 && unresolved(renamed, specs).length > 0, `@affine-ui/tokens and @affine-ui/kit: a page's seven imports and links resolve through the exports of the two packages, as does each of the ${reachable.length} scripts and stylesheets they hold (a fixture without ./components/* or with a token file renamed does not)`, `${specs.length} imports read; not resolved: ${lost.slice(0, 5).map(([f, s]) => `${f} ${s}`).join(', ')}`);
+    // every define file bundles from the package alone: each relative import lands inside it
+    const defines = runtime.disk.filter((p) => p.endsWith('.define.js'));
+    const bundleErrors = async (dir, entries) => { const r = await (await esbuild()).build({ entryPoints: entries.map((e) => join(dir, e)), bundle: true, write: false, outdir: join(dir, '.out'), format: 'esm', logLevel: 'silent', absWorkingDir: dir }).catch((e) => e); return r.errors?.map((e) => e.text) ?? []; };
+    const lone = await mkdtemp(join(tmpdir(), 'affine-bundle-'));
+    let fixErrors;
+    try { await writeFile(join(lone, 'a.define.js'), "import './gone.js';\n"); fixErrors = await bundleErrors(lone, ['a.define.js']); } finally { rmSync(lone, { recursive: true, force: true }); }
+    const errors = await bundleErrors(runtime.dir, defines);
+    check(fixErrors.length > 0 && !errors.length && defines.length > 0 && defines.length === sources.filter((f) => /^kit\/.+\.define\.js$/.test(f) && !f.startsWith('kit/test/')).length, `@affine-ui/kit: each of its ${defines.length} define files bundles from the package alone, and a fixture that imports a missing file does not`, errors.slice(0, 3).join('; ') || `fixture errors ${fixErrors.length}, define files ${defines.length}`);
+  }
+  // JSX for a page with its own build (J4, D128): esbuild bundles one .jsx file through the built package.json, classic (jsxFactory h) and automatic (jsxImportSource @affine-ui/kit), and core/jsx.js is in the output
+  {
+    const runtime = built['kit'];
+    const fixture = 'import { h, Fragment } from "@affine-ui/kit/core/jsx.js";\nexport const view = <><ui-button disabled={true} on:my-event={() => 1} prop:value="a">Go</ui-button></>;\n';
+    const bundleJsx = async (mode, patch) => {
+      const tmp = await mkdtemp(join(tmpdir(), 'affine-jsx-'));
+      try {
+        await cp(runtime.dir, join(tmp, 'node_modules/@affine-ui/kit'), { recursive: true });
+        if (patch) { const f = join(tmp, 'node_modules/@affine-ui/kit/package.json'); const pk = JSON.parse(await readFile(f, 'utf8')); patch(pk); await writeFile(f, JSON.stringify(pk)); }
+        await writeFile(join(tmp, 'page.jsx'), mode !== 'classic' ? fixture.split('\n').slice(1).join('\n') : fixture);
+        const opts = mode === 'automatic' || mode === 'dev' ? { jsx: 'automatic', jsxImportSource: '@affine-ui/kit', ...(mode === 'dev' ? { jsxDev: true } : {}) } : { jsx: 'transform', jsxFactory: 'h', jsxFragment: 'Fragment' };
+        const r = await (await esbuild()).build({ entryPoints: [join(tmp, 'page.jsx')], bundle: true, write: false, metafile: true, format: 'esm', logLevel: 'silent', absWorkingDir: tmp, ...opts }).catch((e) => ({ errors: e.errors ?? [{ text: String(e.message) }], metafile: { inputs: {} } }));
+        return { errors: (r.errors ?? []).map((e) => e.text), inputs: Object.keys(r.metafile.inputs), text: r.outputFiles?.[0]?.text ?? '' };
+      } finally { rmSync(tmp, { recursive: true, force: true }); }
+    };
+    const results = {};
+    for (const mode of ['classic', 'automatic', 'dev']) results[mode] = await bundleJsx(mode, null);
+    const without = await bundleJsx('automatic', (pk) => { delete pk.exports['./jsx-runtime']; });
+    const withoutDev = await bundleJsx('dev', (pk) => { delete pk.exports['./jsx-dev-runtime']; });
+    const sound = (r) => !r.errors.length && r.inputs.some((i) => i.endsWith('core/jsx.js')) && r.text.includes('on:my-event') && r.text.includes('prop:value');
+    check(sound(results.classic) && sound(results.automatic) && results.automatic.inputs.some((i) => i.endsWith('core/jsx-runtime.js')) && without.errors.length > 0 && sound(results.dev) && results.dev.inputs.some((i) => i.endsWith('jsx-dev-runtime.js')) && withoutDev.errors.length > 0, '@affine-ui/kit: a .jsx page bundles through the built package.json in classic mode (jsxFactory h) and in automatic mode (jsxImportSource @affine-ui/kit, which reads ./jsx-runtime, the one extensionless alias a compiler forces) and in development mode (esbuild jsxDev, which reads ./jsx-dev-runtime), keeping prop: and on: names and core/jsx.js; with ./jsx-runtime or ./jsx-dev-runtime removed from exports its mode fails (fixtures)', `classic: ${results.classic.errors.join('; ') || 'ok'}; automatic: ${results.automatic.errors.join('; ') || 'ok'}; dev: ${results.dev.errors.join('; ') || 'ok'}; without the exports: ${without.errors.length} and ${withoutDev.errors.length} errors`);
+  }
+  // JSX element types (J5, D128): the catalog package's jsx.d.ts, reached by its export name from an installed copy of both packages, under TypeScript (a devDependency; nothing at run time reads it), in both JSX modes.
+  // One good file has no error; each bad file has exactly one error, with its code and the token it names (a nonzero exit alone would pass if the types did not resolve and every file failed for that). Each mutation of the package turns the line red.
+  {
+    const tscPath = at('node_modules/.bin/tsc');
+    const typeText = await readFile(join(built['catalog'].dir, 'jsx.d.ts'), 'utf8').catch(() => '');
+    const items = (await index()).items.filter((it) => ['components', 'blocks', 'shells'].includes(it.layer));
+    const tagsOf = (text) => [...text.matchAll(/^ {4}"((?:ui|block|shell)-[a-z0-9-]+)": /gm)].map((m) => m[1]);
+    const sameTags = (text) => { const have = tagsOf(text), want = items.map((it) => it.key); return have.length === want.length && want.every((t, i) => have[i] === t) && new Set(have).size === have.length; };
+    // The good files: every kind of key once. `signal` is a literal, since signals.js has no types of its own.
+    const sig = 'const open = { value: false, peek: () => false };\n';
+    const goodAuto = `${sig}export const a = <ui-select name="x" value="a" disabled={open} on:change={(e) => e.type} onInput={(e) => e.target} prop:value={open.value ? 'a' : 'b'} aria-label="x" data-foo="1" tabindex={0}><ui-option value="a">A</ui-option></ui-select>;\nexport const b = <ui-button variant="primary" size="sm" ref={(el) => { el.focus(); }}>Go</ui-button>;\nexport const c = <div class="x" anything="1"><block-composer on:submit={() => 1} onSubmit={[() => 1, { once: true }]} /></div>;\nexport const d = <><svg viewBox="0 0 1 1"><path d="M0" /></svg></>;\nexport const e = <ui-input form="f" aria-label="x" />;\n`;
+    const goodClassic = `import { h, Fragment, For, mount } from '@affine-ui/kit/core/jsx.js';\nconst items = [{ id: 1 }];\nexport const a = <><ui-select value="a" /><For each={items} key={(i) => i.id}>{(i, n) => <li>{i.id}{n.value}</li>}</For></>;\nexport const b = h('ui-select', { value: 'a' }, 'x');\nmount(a, document.body);\n`;
+    const head = "import { h, Fragment } from '@affine-ui/kit/core/jsx.js';\n";
+    // [file, source, TS code, a token the message holds, mode]
+    const bad = [
+      ['unknown-prop', 'export const x = <ui-select nope="1" />;', 'TS2322', 'nope', 'automatic'],
+      ['enum', 'export const x = <ui-button variant="loud" />;', 'TS2322', '"loud"', 'automatic'],
+      ['boolean', 'export const x = <ui-select disabled="yes" />;', 'TS2322', 'boolean', 'automatic'],
+      ['tag', 'export const x = <ui-selct />;', 'TS2339', 'ui-selct', 'automatic'],
+      ['prop-function', 'export const x = <ui-select prop:value={() => "x"} />;', 'TS2322', '() => string', 'automatic'],
+      ['event', 'export const x = <block-composer on:submti={() => 1} />;', 'TS2322', 'on:submti', 'automatic'],
+      ['form-on-a-surface', 'export const x = <ui-card form="f" />;', 'TS2322', 'form', 'automatic'],
+      ['classic-tag', `${head}export const x = <ui-selct />;`, 'TS2339', 'ui-selct', 'classic'],
+      ['classic-h', `${head}export const x = h('ui-select', { nope: 1 });`, 'TS2769', 'No overload', 'classic'],
+    ];
+    const run = async (patch) => {
+      const tmp = await mkdtemp(join(tmpdir(), 'affine-tsc-'));
+      try {
+        for (const name of PACKAGES) await cp(built[name].dir, join(tmp, 'node_modules', packageName(name)), { recursive: true });
+        if (patch) await patch(join(tmp, 'node_modules'));
+        const problems = [];
+        for (const mode of ['automatic', 'classic', 'dev']) {
+          const files = { [`good-${mode}.tsx`]: mode === 'classic' ? goodClassic : goodAuto, ...Object.fromEntries(bad.filter((b) => b[4] === mode).map((b) => [`${b[0]}.tsx`, b[1]])) };
+          for (const [f, text] of Object.entries(files)) await writeFile(join(tmp, f), text);
+          const options = { strict: true, noEmit: true, moduleResolution: 'bundler', module: 'esnext', target: 'es2022', lib: ['es2022', 'dom'], types: ['@affine-ui/catalog/jsx.d.ts'], skipLibCheck: false, ...(mode !== 'classic' ? { jsx: mode === 'dev' ? 'react-jsxdev' : 'react-jsx', jsxImportSource: '@affine-ui/kit' } : { jsx: 'react', jsxFactory: 'h', jsxFragmentFactory: 'Fragment' }) };
+          await writeFile(join(tmp, `tsconfig-${mode}.json`), JSON.stringify({ compilerOptions: options, files: Object.keys(files) }));
+          const r = spawnSync(tscPath, ['-p', `tsconfig-${mode}.json`, '--pretty', 'false'], { cwd: tmp, encoding: 'utf8', timeout: 120000 });
+          if (r.error) { problems.push(`${mode}: tsc did not run: ${r.error.message}`); continue; }
+          const errors = (r.stdout + r.stderr).split('\n').filter((l) => /^\S.*\(\d+,\d+\): error TS\d+/.test(l) || /^error TS\d+/.test(l));
+          const of = (f) => errors.filter((l) => l.startsWith(`${f}(`));
+          if (errors.some((l) => !Object.keys(files).some((f) => l.startsWith(`${f}(`)))) problems.push(`${mode}: an error outside the fixtures: ${errors.find((l) => !Object.keys(files).some((f) => l.startsWith(`${f}(`)))}`);
+          if (of(`good-${mode}.tsx`).length) problems.push(`good-${mode}.tsx: ${of(`good-${mode}.tsx`)[0]}`);
+          for (const b of bad.filter((x) => x[4] === mode)) { const e = of(`${b[0]}.tsx`); if (e.length !== 1 || !e[0].includes(` ${b[2]}:`) || !e[0].includes(b[3])) problems.push(`${b[0]}.tsx: wanted one ${b[2]} naming ${b[3]}, got ${e.length ? e.join(' | ').slice(0, 200) : 'no error'}`); }
+        }
+        return problems;
+      } finally { rmSync(tmp, { recursive: true, force: true }); }
+    };
+    const editTypes = (fn) => async (nm) => { const f = join(nm, '@affine-ui/catalog/jsx.d.ts'); await writeFile(f, fn(await readFile(f, 'utf8'))); };
+    const mutations = [
+      ['a tag dropped (ui-select)', editTypes((t) => t.replace(/^ {4}"ui-select": [\s\S]*?\n {4}\};\n/m, ''))],
+      ['an enum widened to string (ui-button variant)', editTypes((t) => t.replace(/variant\?: Live<[^;]+>;/, 'variant?: Live<string>;'))],
+      ['a boolean widened to string (disabled)', editTypes((t) => t.replaceAll('\n      disabled?: Live<boolean>;', '\n      disabled?: Live<string>;'))],
+      ['an index signature on the intrinsic tags', editTypes((t) => t.replace('interface Kit {', 'interface Kit {\n    [tag: `ui-${string}`]: Global;'))],
+      ['the event keys opened (on:${string})', editTypes((t) => t.replace('type Open = {', 'type Open0 = {').replace('interface Global {', 'interface Global {\n    [name: `on:${string}`]: any;'))],
+      ['the h() declaration dropped', editTypes((t) => t.replace("export function h<K extends keyof JSX.IntrinsicElements>", "export function h0<K extends keyof JSX.IntrinsicElements>"))],
+      ['the form attribute dropped from the form controls', editTypes((t) => t.replaceAll(' & { form?: Live<string> }', ''))],
+      ['the ./jsx.d.ts export removed', async (nm) => { const f = join(nm, '@affine-ui/catalog/package.json'); const pk = JSON.parse(await readFile(f, 'utf8')); delete pk.exports['./jsx.d.ts']; await writeFile(f, JSON.stringify(pk)); }],
+    ];
+    let have = null, real = [], reds = [];
+    if (existsSync(tscPath) && typeText) {
+      real = await run(null);
+      for (const [what, patch] of mutations) reds.push([what, (await run(patch)).length]);
+    }
+    const quiet = ['catalog', 'runtime'].every((k, i) => { const pk = built[i ? 'kit' : 'catalog'].pkg; return !JSON.stringify(pk).includes('typescript'); });
+    have = typeText ? tagsOf(typeText) : [];
+    const dropped = typeText.replace(/^ {4}"ui-select": [\s\S]*?\n {4}\};\n/m, '');
+    const unmutated = reds.filter(([, n]) => !n).map(([w]) => w);
+    check(existsSync(tscPath) && !!typeText && !real.length && !unmutated.length && sameTags(typeText) && !sameTags(dropped) && quiet && have.length === items.length, `@affine-ui/catalog: jsx.d.ts holds exactly the ${items.length} tags of the components, blocks and shells (no private tag, no pattern), and TypeScript ${existsSync(tscPath) ? 'reads it by its export name from an installed copy of both packages' : ''} in both JSX modes: one good file per mode has no error and each of ${bad.length} bad files has exactly its one error (an unknown prop, form on a surface, an enum value, a boolean, an unknown tag, a function for prop:, on:submti, h() with an unknown prop); each of ${mutations.length} mutations of the package turns it red (a tag dropped, form dropped, an enum or a boolean widened, an index signature on the tags, on:\${string} opened, h() dropped, ./jsx unexported); neither package.json names typescript`, !existsSync(tscPath) ? 'node_modules/.bin/tsc is missing: run npm ci (typescript is a devDependency, J5)' : !typeText ? 'dist/packages/catalog/jsx.d.ts is missing: npm run build' : `${real.slice(0, 4).join('; ')}${unmutated.length ? `; not red under: ${unmutated.join(', ')}` : ''}${sameTags(typeText) ? '' : `; the tags differ from the index (${have.length} against ${items.length})`}${quiet ? '' : '; a package.json names typescript'}`);
+  }
+  // Element types (D137): the kit's elements.d.ts (an interface per tag and HTMLElementTagNameMap) and react.d.ts (React 19's JSX.IntrinsicElements), read from installed copies of the three packages under TypeScript and @types/react (devDependencies; nothing at run time).
+  // One good file per kind has no error; each bad file has exactly one, with its code and a token it names; each mutation of the generated files turns the line red.
+  {
+    const tscPath = at('node_modules/.bin/tsc'), reactTypes0 = at('node_modules/@types/react'), csstype = at('node_modules/csstype');
+    const elementsText = await readFile(join(built['kit'].dir, 'elements.d.ts'), 'utf8').catch(() => ''), reactText = await readFile(join(built['kit'].dir, 'react.d.ts'), 'utf8').catch(() => '');
+    const items = (await index()).items.filter((it) => ['components', 'blocks', 'shells'].includes(it.layer));
+    const mapTags = (text) => [...(/interface HTMLElementTagNameMap \{([\s\S]*?)\n  \}/.exec(text)?.[1] ?? '').matchAll(/"([a-z-]+)": /g)].map((m) => m[1]);
+    const intrinsic = (text) => [...(/interface IntrinsicElements \{([\s\S]*?)\n    \}\n  \}\n\}/.exec(text)?.[1] ?? '').matchAll(/^ {6}"([a-z-]+)": El</gm)].map((m) => m[1]);
+    const sameList = (have, want) => have.length === want.length && want.every((w, i) => have[i] === w);
+    const wantTags = items.map((it) => it.key);
+    const goodDom = "const b = document.createElement('ui-button');\nb.variant = 'primary'; b.disabled = true;\nconst s = document.querySelector('ui-select');\nif (s) { s.value = 'a'; const d: boolean = s.disabled; void d; }\nconst c = document.createElement('block-composer'); void c;\nconst p = document.createElement('div'); p.title = 'x';\nexport {};\n";
+    const goodReact = "import type { ReactElement } from 'react';\nexport const a: ReactElement = <div className=\"x\" aria-label=\"y\"><ui-button variant=\"primary\" disabled>Go</ui-button><ui-select value=\"a\" name=\"n\" class=\"z\" /><block-composer /></div>;\n";
+    const bad = [
+      ['dom-tag', "export const x: HTMLElementTagNameMap['ui-selct'] = null as never;", 'TS2339', 'ui-selct', 'dom'],
+      ['dom-enum', "document.createElement('ui-button').variant = 'loud';\nexport {};", 'TS2322', 'loud', 'dom'],
+      ['dom-boolean', "document.createElement('ui-select').disabled = 'yes';\nexport {};", 'TS2322', 'boolean', 'dom'],
+      ['dom-unknown-prop', "document.createElement('ui-button').nope;\nexport {};", 'TS2339', 'nope', 'dom'],
+      ['dom-other-tag-prop', "document.createElement('ui-select').variant;\nexport {};", 'TS2339', 'variant', 'dom'],
+      ['react-unknown-attribute', "export const x = <ui-button nope=\"1\" />;", 'TS2322', 'nope', 'react'],
+      ['react-enum', "export const x = <ui-button variant=\"loud\" />;", 'TS2322', 'loud', 'react'],
+      ['react-boolean', "export const x = <ui-select disabled=\"yes\" />;", 'TS2322', 'boolean', 'react'],
+      ['react-tag', "export const x = <ui-selct />;", 'TS2339', 'ui-selct', 'react'],
+    ];
+    const run = async (patch) => {
+      const tmp = await mkdtemp(join(tmpdir(), 'affine-elements-'));
+      try {
+        for (const name of PACKAGES) await cp(built[name].dir, join(tmp, 'node_modules', packageName(name)), { recursive: true });
+        await cp(reactTypes0, join(tmp, 'node_modules/@types/react'), { recursive: true }); await cp(csstype, join(tmp, 'node_modules/csstype'), { recursive: true });
+        if (patch) await patch(join(tmp, 'node_modules/@affine-ui/kit'));
+        const problems = [];
+        for (const mode of ['dom', 'react']) {
+          const files = { [`good-${mode}.${mode === 'dom' ? 'ts' : 'tsx'}`]: mode === 'dom' ? goodDom : goodReact, ...Object.fromEntries(bad.filter((b) => b[4] === mode).map((b) => [`${b[0]}.${mode === 'dom' ? 'ts' : 'tsx'}`, b[1]])) };
+          for (const [f, text] of Object.entries(files)) await writeFile(join(tmp, f), text);
+          const types = mode === 'dom' ? ['@affine-ui/kit/elements.d.ts'] : ['@affine-ui/kit/elements.d.ts', '@affine-ui/kit/react.d.ts'];
+          await writeFile(join(tmp, `tsconfig-${mode}.json`), JSON.stringify({ compilerOptions: { strict: true, noEmit: true, moduleResolution: 'bundler', module: 'esnext', target: 'es2022', lib: ['es2022', 'dom'], types, skipLibCheck: false, ...(mode === 'react' ? { jsx: 'react-jsx', jsxImportSource: 'react' } : {}) }, files: Object.keys(files) }));
+          const r = spawnSync(tscPath, ['-p', `tsconfig-${mode}.json`, '--pretty', 'false'], { cwd: tmp, encoding: 'utf8', timeout: 120000 });
+          if (r.error) { problems.push(`${mode}: tsc did not run: ${r.error.message}`); continue; }
+          const errors = (r.stdout + r.stderr).split('\n').filter((l) => /^\S.*\(\d+,\d+\): error TS\d+/.test(l) || /^error TS\d+/.test(l));
+          const names = Object.keys(files), of = (f) => errors.filter((l) => l.startsWith(`${f}(`));
+          const outside = errors.find((l) => !names.some((f) => l.startsWith(`${f}(`)));
+          if (outside) problems.push(`${mode}: an error outside the fixtures: ${outside.slice(0, 200)}`);
+          const goodName = names[0];
+          if (of(goodName).length) problems.push(`${goodName}: ${of(goodName)[0].slice(0, 200)}`);
+          for (const b of bad.filter((x) => x[4] === mode)) { const e = of(`${b[0]}.${mode === 'dom' ? 'ts' : 'tsx'}`); if (e.length !== 1 || !e[0].includes(` ${b[2]}:`) || !e[0].includes(b[3])) problems.push(`${b[0]}: wanted one ${b[2]} naming ${b[3]}, got ${e.length ? e.join(' | ').slice(0, 200) : 'no error'}`); }
+        }
+        return problems;
+      } finally { rmSync(tmp, { recursive: true, force: true }); }
+    };
+    const edit = (file, fn) => async (kit) => { const f = join(kit, file); await writeFile(f, fn(await readFile(f, 'utf8'))); };
+    const mutations = [
+      ['a tag dropped from HTMLElementTagNameMap (ui-select)', edit('elements.d.ts', (x) => x.replace(/^ {4}"ui-select": [^\n]*\n/m, ''))],
+      ['an enum widened to string (ui-button variant)', edit('elements.d.ts', (x) => x.replace(/(interface UiButtonElement[\s\S]*?\n  variant: )[^;]+;/, '$1string;'))],
+      ['a boolean widened to string (ui-select disabled)', edit('elements.d.ts', (x) => x.replace(/(interface UiSelectElement[\s\S]*?\n  disabled: )boolean;/, '$1string;'))],
+      ['the map made open (an index signature)', edit('elements.d.ts', (x) => x.replace('interface HTMLElementTagNameMap {', 'interface HTMLElementTagNameMap {\n    [tag: `ui-${string}`]: HTMLElement;'))],
+      ['a tag dropped from the React elements (ui-select)', edit('react.d.ts', (x) => x.replace(/^ {6}"ui-select": El<UiSelectElement, \{[\s\S]*?\n {6}\}>;\n/m, ''))],
+      ['an enum widened in React (ui-button variant)', edit('react.d.ts', (x) => x.replace(/(El<UiButtonElement, \{[\s\S]*?\n {8}variant\?: )[^;]+;/, '$1string;'))],
+      ['a boolean widened in React (ui-select disabled)', edit('react.d.ts', (x) => x.replace(/(El<UiSelectElement, \{[\s\S]*?\n {8}disabled\?: )boolean;/, '$1string;'))],
+      ['an index signature on React\'s intrinsic elements', edit('react.d.ts', (x) => x.replace('interface IntrinsicElements {', 'interface IntrinsicElements {\n      [tag: `ui-${string}`]: any;'))],
+      ['the ./elements.d.ts export removed', async (kit) => { const f = join(kit, 'package.json'); const pk = JSON.parse(await readFile(f, 'utf8')); delete pk.exports['./elements.d.ts']; await writeFile(f, JSON.stringify(pk)); }],
+    ];
+    let real = [], reds = [];
+    const ready = existsSync(tscPath) && existsSync(reactTypes0) && existsSync(csstype) && elementsText && reactText;
+    if (ready) { real = await run(null); for (const [what, patch] of mutations) reds.push([what, (await run(patch)).length]); }
+    const unmutated = reds.filter(([, n]) => !n).map(([w]) => w);
+    const dropped = elementsText.replace(/^ {4}"ui-select": [^\n]*\n/m, '');
+    check(ready && !real.length && !unmutated.length && sameList(mapTags(elementsText), wantTags) && !sameList(mapTags(dropped), wantTags) && sameList(intrinsic(reactText), wantTags) && !JSON.stringify(built['kit'].pkg).includes('typescript'), `@affine-ui/kit: elements.d.ts maps each of the ${wantTags.length} tags of the components, blocks and shells (no private tag, no pattern) in HTMLElementTagNameMap, react.d.ts gives React 19 the same ${wantTags.length}, and TypeScript with @types/react reads both from an installed copy of the three packages by their export names: a good file per kind has no error and each of ${bad.length} bad files has exactly its one error (an unknown tag, an enum value, a boolean, an unknown property, another tag's property, an unknown attribute); each of ${mutations.length} mutations (a tag, an enum or a boolean widened, an open index signature, the export gone) turns it red`, !ready ? 'node_modules/.bin/tsc, @types/react or the built elements.d.ts and react.d.ts is missing: npm ci and npm run build' : `${real.slice(0, 4).join('; ')}${unmutated.length ? `; not red under: ${unmutated.join(', ')}` : ''}${sameList(mapTags(elementsText), wantTags) ? '' : `; the map holds ${mapTags(elementsText).length} tags, the index ${wantTags.length}`}${sameList(intrinsic(reactText), wantTags) ? '' : `; react.d.ts holds ${intrinsic(reactText).length}`}`);
+  }
+  // sideEffects, as the package's own consumer meets it (L-211): a bundler resolving `@affine-ui/kit/...` keeps a define import only where package.json says the file has effects; without the glob it bundles the import to nothing and the tag is never registered
+  {
+    const runtime = built['kit'];
+    // Every define file the package holds, each bundled alone as a consumer's page would import it: the tag its own `define('tag', …)` names must be registered in the bundle (components, blocks, shells, private components, patterns with a define: all 60).
+    const defineFiles = runtime.disk.filter((p) => p.endsWith('.define.js')).sort();
+    const tagOf = async (f) => (/\bdefine\(\s*['"]([a-z][a-z0-9-]*)['"]/.exec(await readFile(join(runtime.dir, f), 'utf8')) ?? [])[1];
+    const bundled = async (patch) => {
+      const tmp = await mkdtemp(join(tmpdir(), 'affine-consumer-'));
+      const out = {};
+      try {
+        await cp(runtime.dir, join(tmp, 'node_modules/@affine-ui/kit'), { recursive: true });
+        if (patch) { const f = join(tmp, 'node_modules/@affine-ui/kit/package.json'); const pk = JSON.parse(await readFile(f, 'utf8')); patch(pk); await writeFile(f, JSON.stringify(pk)); }
+        const es = await esbuild();
+        for (const [k, f] of defineFiles.entries()) {
+          await writeFile(join(tmp, `page${k}.js`), `import '@affine-ui/kit/${f}';\n`);
+          const r = await es.build({ entryPoints: [join(tmp, `page${k}.js`)], bundle: true, write: false, format: 'esm', logLevel: 'silent', absWorkingDir: tmp }).catch((e) => ({ outputFiles: [{ text: `error: ${e.message}` }] }));
+          out[f] = r.outputFiles[0].text;
+        }
+      } finally { rmSync(tmp, { recursive: true, force: true }); }
+      return out;
+    };
+    const tags = Object.fromEntries(await Promise.all(defineFiles.map(async (f) => [f, await tagOf(f)])));
+    // A tag is registered in a bundle when it calls customElements and names the tag, in either quote (the `&&` binds first: the old line let a bare mention of the tag count).
+    const registers = (text, tag) => /customElements/.test(text) && (text.includes(`"${tag}"`) || text.includes(`'${tag}'`));
+    const silent = (texts) => defineFiles.filter((f) => !tags[f] || !registers(texts[f], tags[f]));
+    check(registers('customElements.define("ui-x", X)', 'ui-x') && registers("customElements.define('ui-x', X)", 'ui-x') && !registers('const tag = "ui-x"', 'ui-x') && !registers("const tag = 'ui-x'", 'ui-x') && !registers('customElements.define("ui-y", Y)', 'ui-x'), '@affine-ui/kit: a bundle registers a tag only when it calls customElements and names that tag (a bare mention of the tag, or another tag registered, does not count: fixtures)', 'the registers rule of the sideEffects line is wrong: `&&` and `||` need their parentheses');
+    // The two patches fixtures make to package.json's sideEffects; a package whose sideEffects is not a list (true, missing) is a FAIL line below, not a TypeError that ends the check.
+    const effects = (pk) => (Array.isArray(pk.sideEffects) ? pk.sideEffects : []);
+    const narrow = (pk) => { pk.sideEffects = effects(pk).map((g) => (/define/.test(g) ? './components/**/*.define.js' : g)); }, drop = (pk) => { pk.sideEffects = effects(pk).filter((g) => !/define/.test(g)); };
+    const notAList = [true, undefined, 'x', {}].map((v) => { const pk = { sideEffects: v }; try { narrow(pk); drop(pk); return Array.isArray(pk.sideEffects); } catch { return false; } });
+    const real = await bundled(null), narrowed = await bundled(narrow), noGlob = await bundled(drop);
+    check(notAList.every(Boolean) && Array.isArray(runtime.pkg.sideEffects), '@affine-ui/kit: the sideEffects patches of the next line take a package.json whose sideEffects is not a list (true, missing, a string, an object) without throwing, and the built one is a list (fixtures)', `the built package.json has sideEffects ${JSON.stringify(runtime.pkg.sideEffects)}, which is not a list${notAList.every(Boolean) ? '' : '; a patch threw on a non-list'}`);
+    const kinds = new Set(defineFiles.map((f) => f.split('/')[0]));
+    check(defineFiles.length > 50 && ['components', 'blocks', 'shells'].every((k) => kinds.has(k)) && !silent(real).length && silent(narrowed).length > 0 && silent(noGlob).length === defineFiles.length, `@affine-ui/kit: a bundler that resolves each of the ${defineFiles.length} define files (${[...kinds].join(', ')}) through the built package.json keeps the import and registers its tag, and one whose sideEffects lacks the define glob, or is narrowed to ./components/, bundles some or all of them to nothing (fixtures)`, `${silent(real).length ? `no tag registered by ${silent(real).slice(0, 4).join(', ')}: sideEffects in packages/kit/package.json lacks ./**/*.define.js` : `the fixtures left the tags registered (${silent(narrowed).length} lost with the glob narrowed, ${silent(noGlob).length} with it gone), so the line cannot fail`}`);
+  }
+  // the catalog package: its registries import from their own folder, and its validator bin runs on a sample and a counter-example
+  {
+    const cat = built['catalog'];
+    const runNode = (args, input, cwd = cat.dir) => spawnSync(process.execPath, args, { cwd, input, encoding: 'utf8' });
+    const good = runNode(['bin/validate.mjs', '--fragment', '-'], '<ui-button>Save</ui-button>'), badRun = runNode(['bin/validate.mjs', '--fragment', '-'], '<ui-nothing></ui-nothing>');
+    const alone = await mkdtemp(join(tmpdir(), 'affine-bin-'));
+    let noCatalog;
+    try { await mkdir(join(alone, 'bin')); await cp(join(cat.dir, 'bin/validate.mjs'), join(alone, 'bin/validate.mjs')); noCatalog = runNode(['bin/validate.mjs', '--fragment', '-'], '<ui-button>Save</ui-button>', alone); } finally { rmSync(alone, { recursive: true, force: true }); }
+    check(good.status === 0 && /0 errors/.test(good.stdout) && /catalog\.json/.test(good.stdout) && badRun.status === 1 && /unknown-tag/.test(badRun.stdout) && noCatalog.status === 2, '@affine-ui/catalog: bin/validate.mjs, run from the package folder, passes a button (exit 0), refuses an unknown tag (exit 1, unknown-tag) and, with no catalog.json beside it, cannot run (exit 2)', `exits ${good.status}, ${badRun.status}, ${noCatalog.status}; ${good.stdout.split('\n')[0]}; ${badRun.stdout.split('\n')[0]}`);
+    // The installed bin's own messages (L-212): no --fresh, no lib.mjs path, a catalog that is not JSON is said so; the repo's validator is unchanged.
+    {
+      const alone = await mkdtemp(join(tmpdir(), 'affine-binmsg-'));
+      try {
+        await mkdir(join(alone, 'bin')); await cp(join(cat.dir, 'bin/validate.mjs'), join(alone, 'bin/validate.mjs'));
+        const run = (args) => runNode(['bin/validate.mjs', ...args], '<ui-button>Save</ui-button>', alone);
+        const fresh = run(['--fragment', '--fresh', '-']), none = run(['--fragment', '-']);
+        await writeFile(join(alone, 'catalog.json'), '{ not json');
+        const junk = run(['--fragment', '-']);
+        const repoFresh = spawnSync(process.execPath, [at('scripts/validate.mjs'), '--fragment', '--fresh', '-'], { cwd: root, input: '<ui-button>Save</ui-button>', encoding: 'utf8' });
+        const said = (r, text) => r.status === 2 && r.stdout.includes(text);
+        check(said(fresh, 'affine-ui-validate has no --fresh: it reads catalog.json beside bin/') && said(none, 'cannot read the catalog: catalog.json is missing beside bin/. Reinstall @affine-ui/catalog.') && !/lib\.mjs/.test(none.stdout) && said(junk, 'cannot read the catalog: catalog.json is not valid JSON') && repoFresh.status === 0 && /the manifests\)/.test(repoFresh.stdout), '@affine-ui/catalog: the installed bin says "no --fresh" for --fresh, "catalog.json is missing beside bin/" for a missing catalog (no lib.mjs path) and "is not valid JSON" for a broken one, each with exit 2, and the repo validator still reads the manifests for --fresh', `fresh ${fresh.status} ${fresh.stdout.slice(0, 120)}; missing ${none.status} ${none.stdout.slice(0, 160)}; broken ${junk.status} ${junk.stdout.slice(0, 120)}; repo --fresh ${repoFresh.status}`);
+      } finally { rmSync(alone, { recursive: true, force: true }); }
+    }
+    // A catalog the bin cannot read, or that is not one (L-213): its own message, exit 2, never a stack or the repo's "Run npm run build".
+    {
+      const alone = await mkdtemp(join(tmpdir(), 'affine-bincat-'));
+      try {
+        await mkdir(join(alone, 'bin')); await cp(join(cat.dir, 'bin/validate.mjs'), join(alone, 'bin/validate.mjs'));
+        const run = () => runNode(['bin/validate.mjs', '--fragment', '-'], '<ui-button>Save</ui-button>', alone), file = join(alone, 'catalog.json');
+        const got = [];
+        await mkdir(file); got.push(['a folder', run(), 'catalog.json beside bin/ cannot be read (EISDIR). Reinstall @affine-ui/catalog.']); rmSync(file, { recursive: true });
+        await writeFile(file, '{}'); chmodSync(file, 0o000);
+        if (process.getuid?.() !== 0) got.push(['an unreadable file', run(), 'catalog.json beside bin/ cannot be read (EACCES). Reinstall @affine-ui/catalog.']);
+        chmodSync(file, 0o644);
+        for (const body of ['null', '{}', '[]', '{"components":3}']) { await writeFile(file, body); got.push([`a catalog holding ${body}`, run(), 'catalog.json is not a catalog. Reinstall @affine-ui/catalog.']); }
+        const bad = got.filter(([, r, text]) => !(r.status === 2 && r.stdout.includes(`cannot read the catalog: ${text}`) && !/npm run build|--fresh|at |Error/.test(r.stdout))).map(([what, r]) => `${what}: exit ${r.status} ${r.stdout.slice(0, 120)}`);
+        check(!bad.length, `@affine-ui/catalog: the installed bin says "cannot be read (<code>)" for a catalog.json that is a folder or unreadable and "is not a catalog" for one holding null, {}, [] or no components list, each with exit 2 and no stack or build hint (${got.length} fixtures)`, bad.join('; '));
+      } finally { rmSync(alone, { recursive: true, force: true }); }
+    }
+    // the bin runs as an executable (npm links a bin by its shebang and sets its mode), not only as `node bin/validate.mjs` (L-211)
+    {
+      const asBin = async (strip) => {
+        const tmp = await mkdtemp(join(tmpdir(), 'affine-exec-'));
+        try {
+          await cp(cat.dir, tmp, { recursive: true });
+          const f = join(tmp, 'bin/validate.mjs'), text = await readFile(f, 'utf8');
+          if (strip) await writeFile(f, text.replace(/^#![^\n]*\n/, ''));
+          chmodSync(f, 0o755);
+          const r = spawnSync(f, ['--fragment', '-'], { cwd: tmp, input: '<ui-button>Save</ui-button>', encoding: 'utf8', env: { ...process.env, PATH: `${dirname(process.execPath)}:${process.env.PATH}` } });
+          return { first: text.split('\n')[0], status: r.status, out: r.stdout, error: r.error?.code };
+        } finally { rmSync(tmp, { recursive: true, force: true }); }
+      };
+      const real = await asBin(false), bare = await asBin(true);
+      check(real.first === '#!/usr/bin/env node' && real.status === 0 && /0 errors/.test(real.out) && bare.status !== 0, '@affine-ui/catalog: bin/validate.mjs starts #!/usr/bin/env node and, made executable and run by its path, validates a button; without its first line it does not run (a fixture)', `first line "${real.first}", exit ${real.status} ${real.error ?? ''}; without the shebang exit ${bare.status}: put #!/usr/bin/env node first in scripts/validate.mjs`);
+    }
+    // The catalog package as a consumer gets it (L-208): both tarballs packed and installed into a scratch project, offline, so nothing here reads dist/packages/ or the repo's .ts. Every line below reads `inst`.
+    const inst = await mkdtemp(join(tmpdir(), 'affine-installed-'));
+    const instRoot = join(inst, 'node_modules');
+    let installError = '';
+    try {
+      const tarballs = [];
+      for (const name of PACKAGES) {
+        const p = spawnSync('npm', ['pack', built[name].dir, '--pack-destination', inst, '--ignore-scripts', '--json'], { encoding: 'utf8' });
+        try { tarballs.push(join(inst, JSON.parse(p.stdout)[0].filename)); } catch { installError = `npm pack ${name}: ${(p.stderr || p.stdout).split('\n')[0]}`; }
+      }
+      if (!installError) {
+        await writeFile(join(inst, 'package.json'), JSON.stringify({ name: 'scratch', private: true, type: 'module' }));
+        const i = spawnSync('npm', ['install', '--offline', '--ignore-scripts', '--no-audit', '--no-fund', '--no-package-lock', ...tarballs], { cwd: inst, encoding: 'utf8', timeout: 180000 });
+        if (i.status !== 0) installError = `npm install: ${(i.stderr || i.stdout).split('\n').find((l) => l.trim()) ?? 'failed'}`;
+      }
+      const inCat = (...p) => join(instRoot, '@affine-ui', 'catalog', ...p), inRun = (...p) => join(instRoot, '@affine-ui', 'kit', ...p), inTok = (...p) => join(instRoot, '@affine-ui', 'tokens', ...p);
+      const readJson = async (...p) => JSON.parse(await readFile(inCat(...p), 'utf8'));
+      const repoCat = JSON.parse(await read('kit/catalog.json'));
+      const wanted = catalogEntries(repoCat);
+      // 1. a subprocess in the scratch project: the validator through its export name, the data files through theirs, the way a consumer imports them
+      const probe = installError ? { error: installError } : (() => {
+        const code = "const v = await import('@affine-ui/catalog/bin/validate.mjs'); const t = (await import('@affine-ui/kit/core/loader.data.js')).default; const a = await import('@affine-ui/kit/core/a2ui.js'); const c = (await import('node:fs')).readFileSync(new URL(import.meta.resolve('@affine-ui/catalog/catalog.json'))); const cat = JSON.parse(c); const r = v.validate('<ui-button>Save</ui-button>', cat, { fragment: true }), bad = v.validate('<ui-nothing></ui-nothing>', cat, { fragment: true }); console.log(JSON.stringify({ exports: Object.keys(v).sort(), loader: Object.keys(t).length, adapter: Object.keys(a), errors: r.errors.length, badErrors: bad.errors.map((e) => e.id) }));";
+        const r = spawnSync(process.execPath, ['--input-type=module', '-e', code], { cwd: inst, encoding: 'utf8' });
+        try { return JSON.parse(r.stdout); } catch { return { error: (r.stderr || 'no output').split('\n').find((l) => l.trim()) ?? 'no output' }; }
+      })();
+      const installedFiles = installError ? [] : (await readdir(inCat(), { recursive: true, withFileTypes: true })).filter((e) => e.isFile()).map((e) => posix.join(posix.relative(inCat(), e.parentPath.split('\\').join('/')), e.name));
+      const tsFiles = installedFiles.filter((p) => /\.(ts|mts|cts)$/.test(p) && p !== 'jsx.d.ts');
+      check(!probe.error && !tsFiles.length && probe.exports.includes('parse') && probe.exports.includes('validate') && probe.exports.includes('report') && probe.errors === 0 && probe.badErrors.includes('unknown-tag') && probe.adapter.includes('createA2ui') && probe.loader > 55, `@affine-ui/catalog: installed from its tarball beside @affine-ui/kit (offline, in a scratch project) it holds no .ts file but the generated jsx.d.ts, and \`@affine-ui/catalog/validate\` imports in Node (${(probe.exports ?? []).join(', ')}), passes a button and refuses an unknown tag; \`@affine-ui/kit/core/loader.data.js\` (${probe.loader} tags) and \`@affine-ui/kit/core/a2ui.js\` import by their names`, probe.error ?? `${tsFiles.slice(0, 3).join(', ') || 'the probe disagreed'}: ${JSON.stringify(probe)}`);
+      // 1b. the three packages as a consumer meets them (D137): the kit's exact dependency brought the tokens in; each export of the tokens resolves, by Node, to the file of that path; the catalog installed alone runs (its kit peer is optional)
+      {
+        const tokPkg = JSON.parse(await readFile(inTok('package.json'), 'utf8').catch(() => '{}'));
+        const probeNode = (cwd, code) => spawnSync(process.execPath, ['--input-type=module', '-e', code], { cwd, encoding: 'utf8' });
+        const sample = Object.keys(tokPkg.exports ?? {}).map((k) => (k.endsWith('/*') ? [k.replace('*', 'glass.css').replace('./groups/glass.css', './groups/control.css')] : [k])).flat();
+        const got = installError ? { out: '' } : { out: probeNode(inst, `import { existsSync } from 'node:fs'; import { fileURLToPath } from 'node:url'; const bad = []; for (const k of ${JSON.stringify(sample)}) { const u = import.meta.resolve('@affine-ui/tokens/' + k.slice(2)); if (!existsSync(fileURLToPath(u)) || !u.endsWith('/node_modules/@affine-ui/tokens/' + k.slice(2))) bad.push(k); } console.log(JSON.stringify({ n: ${sample.length}, bad }));`).stdout };
+        let resolved = {}; try { resolved = JSON.parse(got.out); } catch { /* reported below */ }
+        const kitDep = JSON.parse(await readFile(inRun('package.json'), 'utf8').catch(() => '{}')).dependencies ?? {};
+        const alone = async (stripMeta) => {
+          const dir = await mkdtemp(join(tmpdir(), 'affine-catalogalone-'));
+          try {
+            const src = stripMeta ? join(dir, 'src') : null;
+            if (src) { await cp(built['catalog'].dir, src, { recursive: true }); const f = join(src, 'package.json'), pk = JSON.parse(await readFile(f, 'utf8')); delete pk.peerDependenciesMeta; await writeFile(f, JSON.stringify(pk)); }
+            const pack = spawnSync('npm', ['pack', src ?? built['catalog'].dir, '--pack-destination', dir, '--ignore-scripts', '--json'], { encoding: 'utf8' });
+            const tgz = join(dir, JSON.parse(pack.stdout)[0].filename), use = join(dir, 'use');
+            await mkdir(use); await writeFile(join(use, 'package.json'), JSON.stringify({ name: 'scratch', private: true, type: 'module' }));
+            const i = spawnSync('npm', ['install', '--offline', '--ignore-scripts', '--no-audit', '--no-fund', '--no-package-lock', tgz], { cwd: use, encoding: 'utf8', timeout: 180000 });
+            const hasKit = existsSync(join(use, 'node_modules/@affine-ui/kit'));
+            const bin = i.status === 0 ? spawnSync(join(use, 'node_modules/.bin/affine-ui-validate'), ['--fragment', '-'], { input: '<ui-button>Save</ui-button>', encoding: 'utf8' }) : { status: null, stdout: '' };
+            const mod = i.status === 0 ? probeNode(use, "const v = await import('@affine-ui/catalog/bin/validate.mjs'); console.log(typeof v.validate)") : { stdout: '' };
+            return { installed: i.status === 0, hasKit, binOk: bin.status === 0 && /0 errors/.test(bin.stdout), modOk: mod.stdout.trim() === 'function' };
+          } catch (e) { return { installed: false, hasKit: false, binOk: false, modOk: false, error: e.message }; } finally { rmSync(dir, { recursive: true, force: true }); }
+        };
+        const real = await alone(false), noMeta = await alone(true);
+        check(!installError && resolved.n >= 8 && !(resolved.bad ?? ['x']).length && kitDep[packageName('tokens')] === version && existsSync(inTok('all.css')) && real.installed && !real.hasKit && real.binOk && real.modOk && !(noMeta.installed && !noMeta.hasKit), `@affine-ui/tokens: installed beside the kit (which depends on it at exactly ${version}) each of its ${resolved.n} exports, a wildcard by a sample, resolves in Node to the file of that path; @affine-ui/catalog installed alone, with no kit, runs its bin and imports its validator, and one packed without peerDependenciesMeta does not install alone (a fixture)`, installError || `${JSON.stringify(resolved)}; kit depends on ${JSON.stringify(kitDep)}; alone ${JSON.stringify(real)}; without the meta ${JSON.stringify(noMeta)}`);
+      }
+      // 2. the index
+      const indexText = installError ? '{"items":[]}' : await readFile(inCat('index.json'), 'utf8');
+      const idx = JSON.parse(indexText);
+      const indexProblems = (index, keys) => {
+        const have = index.items.map((i) => i.key), out = [];
+        for (const k of keys) if (!have.includes(k)) out.push(`${k} is not in the index`);
+        for (const k of have) if (!keys.includes(k)) out.push(`${k} is in the index and no registry`);
+        for (const i of index.items) { if (!i.use?.trim()) out.push(`${i.key}: no use`); if (!i.example?.trim()) out.push(`${i.key}: no example`); if (!i.entry) out.push(`${i.key}: no entry file`); }
+        // each item's props (attribute, type, values) and parts are the catalog entry's, read from its manifest props and children, not from the index's own derivation
+        for (const i of index.items) {
+          const w = wanted.find((x) => x.key === i.key);
+          if (!w) continue;
+          const props = (w.entry.props ?? []).filter((p) => propAttribute(p)), got = i.props ?? [];
+          if (!!w.entry.props !== !!i.props || props.length !== got.length) out.push(`${i.key}: ${got.length} props where the catalog has ${props.length}`);
+          else props.forEach((p, n) => {
+            if (got[n].name !== propAttribute(p)) out.push(`${i.key}: prop ${n} is ${got[n].name}, the catalog's is ${propAttribute(p)}`);
+            else if (got[n].type !== p.type) out.push(`${i.key}: ${got[n].name} has type ${got[n].type}, the catalog's is ${p.type}`);
+            else if (JSON.stringify(got[n].values ?? null) !== JSON.stringify(p.values ?? null)) out.push(`${i.key}: ${got[n].name} has values ${JSON.stringify(got[n].values ?? null)}, the catalog's are ${JSON.stringify(p.values ?? null)}`);
+          });
+          const parts = w.entry.children.map((c) => c.part).filter(Boolean);
+          if (JSON.stringify(i.parts) !== JSON.stringify(parts)) out.push(`${i.key}: parts ${JSON.stringify(i.parts)}, the catalog's are ${JSON.stringify(parts)}`);
+        }
+        return out;
+      };
+      const keys = wanted.map((w) => w.key), size = Buffer.byteLength(indexText);
+      const untyped = { ...idx, items: idx.items.map((i) => (i.props ? { ...i, props: i.props.map(({ values, ...p }) => ({ ...p, type: 'string' })) } : i)) }, noParts = { ...idx, items: idx.items.map((i) => ({ ...i, parts: ['nonsense'] })) };
+      const dropped = { ...idx, items: idx.items.slice(1) }, noUse = { ...idx, items: idx.items.map((i, n) => (n ? i : { ...i, use: '' })) };
+      check(!indexProblems(idx, keys).length && size < 64 * 1024 && indexProblems(dropped, keys).length > 0 && indexProblems(noUse, keys).length > 0 && indexProblems(untyped, keys).some((p) => /type string|has values/.test(p)) && indexProblems(noParts, keys).some((p) => /parts/.test(p)) && idx.items.length === 83 + (keys.length - 83), `@affine-ui/catalog: index.json is ${(size / 1024).toFixed(1)} KB (under 64 KB, a prompt's size), names each of the ${keys.length} components, patterns, blocks and shells of the registries once, each with a use, an example, its entry file, and the props (attribute, type, values) and parts of its catalog entry; an index without one, with an empty use, with every prop a string or with wrong parts is refused (fixtures)`, `${indexProblems(idx, keys).slice(0, 4).join('; ')}${size >= 64 * 1024 ? `; ${size} bytes` : ''}`);
+      // 3. each entry and schema file is its catalog entry and schema, derived again from the repo's catalog
+      const plain = withSpecifiers(repoCat), entries = packageEntries(plain), schemas = packageSchemas(repoCat);
+      const filesBad = [];
+      for (const [k, e] of entries) if (JSON.stringify(await readJson('entries', `${k}.json`).catch(() => null)) !== JSON.stringify(e)) filesBad.push(`entries/${k}.json`);
+      for (const [k, s] of schemas) if (JSON.stringify(await readJson('schemas', `${k}.schema.json`).catch(() => null)) !== JSON.stringify(s)) filesBad.push(`schemas/${k}.schema.json`);
+      const installedCatalog = installError ? {} : await readJson('catalog.json');
+      if (JSON.stringify(installedCatalog) !== JSON.stringify(plain)) filesBad.push('catalog.json');
+      check(!installError && !filesBad.length && entries.size === keys.length && schemas.size === keys.length - repoCat.patterns.length, `@affine-ui/catalog: its ${entries.size} entry files, ${schemas.size} schemas and catalog.json equal what the repo's catalog gives, each entry with its corrections`, installError || filesBad.slice(0, 5).join(', '));
+      // 4. every load is a specifier that resolves through the exports of the installed kit or tokens package to a file it holds; no repo path stays
+      {
+        const installedOf = async (pick) => ({ pkg: JSON.parse(await readFile(pick('package.json'), 'utf8').catch(() => '{}')), files: installError ? [] : (await readdir(pick(), { recursive: true, withFileTypes: true })).filter((e) => e.isFile()).map((e) => posix.join(posix.relative(pick(), e.parentPath.split('\\').join('/')), e.name)) });
+        const installedPk = { kit: await installedOf(inRun), tokens: await installedOf(inTok) };
+        const loads = [];
+        const walk = (v, where) => { if (Array.isArray(v)) v.forEach((x, i) => walk(x, `${where}[${i}]`)); else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) { if (k === 'load') for (const [n, p] of Object.entries(x)) for (const s of [].concat(p)) loads.push([`${where}.load.${n}`, s]); else walk(x, `${where}.${k}`); } };
+        walk(installedCatalog, 'catalog');
+        const unresolved = (list) => list.filter(([, s]) => { const m = /^@affine-ui\/(kit|tokens)\/(.+)$/.exec(s); if (!m) return true; const t = resolveExport(installedPk[m[1]].pkg, `./${m[2]}`); return !t || !installedPk[m[1]].files.includes(t); });
+        const md = installError ? '' : await readFile(inCat('catalog.md'), 'utf8');
+        const repoPathsIn = (text) => [...text.matchAll(/(?<![\w/-])(?:kit|tokens)\/[\w<>*./-]*/g)].map((m) => m[0]).filter((p) => p !== 'tokens/<group>/<file>' && p !== 'tokens/' && p !== 'tokens/.');
+        const mdRepoPaths = repoPathsIn(md);
+        const proseSample = 'Accessibility: announced through kit/core/live.js. Faces: without `tokens/fonts.css` the faces stay. GENERATED from `tokens/type/type.manifest.ts`. GENERATED from kit/blocks/*/*.manifest.ts.';
+        const fixtureRepo = [['x', 'kit/components/input/input.css']], fixtureGone = [['x', '@affine-ui/kit/components/input/gone.css']];
+        check(loads.length > 150 && !unresolved(loads).length && !mdRepoPaths.length && !/npm run validate/.test(md) && /affine-ui-validate/.test(md) && unresolved(fixtureRepo).length === 1 && unresolved(fixtureGone).length === 1 && repoPathsIn(proseSample).length === 4 && !repoPathsIn(packagedProse(proseSample)).length && runtimeSpecifier('kit/core/dialog.js') === '@affine-ui/kit/core/dialog.js' && runtimeSpecifier('tokens/reset.css') === '@affine-ui/tokens/reset.css' && runtimeSpecifier('tokens/tokens.theme-glass.css') === '@affine-ui/tokens/themes/glass.css' && runtimeSpecifier('tokens/tokens.color.srgb.css') === '@affine-ui/tokens/color.srgb.css', `@affine-ui/catalog: each of the ${loads.length} \`load\` paths of its catalog.json is a specifier that resolves through the installed @affine-ui/kit's or @affine-ui/tokens's exports to a file it holds; catalog.md names no repo path anywhere in its prose (a runtime file is its specifier) and tells its reader to run the bin; a repo path or a missing file does not resolve (fixtures)`, `${unresolved(loads).slice(0, 3).map(([w, s]) => `${w}: ${s}`).join('; ')}${mdRepoPaths.length ? `; catalog.md names ${mdRepoPaths[0]}` : ''}`);
+      }
+      // 5. the schemas: each accepts every element of its manifest's examples and refuses the counter-examples a per-element schema can; the other counter-example ids are named, so a new one fails until it is sorted
+      {
+        const { parse } = await import(at('scripts/validate.mjs'));
+        const NOT_EXPRESSIBLE = { 'needs-name': 'a name comes from a label, a field or text: the nesting', within: 'where an element sits', accepts: 'what a part holds', context: 'what provides a context above it', 'needs-text': 'text content', 'head-holds-title': 'where a heading sits', 'field-needs-label': 'a field and its label', 'field-one-control': 'what a field holds', 'icon-only-needs-name': 'an icon child and a name', 'nests-small-controls': 'nesting', 'option-label-in-part': 'where a label sits', 'join-needs-joinable': 'what a join holds', count: 'how many of a part', 'nested-interactive': 'nesting', 'needs-alt': 'the alt attribute of an image pattern, not a component', 'sortable-heading-holds-button': 'a table heading\'s children', 'locale-phrases-json': 'the text of a script part', 'locale-not-between': 'what sits between a kit parent and its part' };
+        const elementsOf = (markup, tag) => { const out = []; (function walk(nodes) { for (const n of nodes) if (n.type === 'element') { if (n.tag === tag) out.push(n); walk(n.children); if (n.tag === 'template') walk(n.content ?? []); } })(parse(markup).nodes); return out; };
+        const problems = (schemaFor, entry, key, corrections = repoCat.corrections) => {
+          const out = [];
+          let instances = 0;
+          for (const ex of entry.examples) for (const n of elementsOf(ex.markup, entry.tag)) { instances++; for (const p of jsonSchemaProblems(schemaFor, schemaInstance(entry, n))) out.push(`${key} example "${ex.title}": ${p}`); }
+          if (!instances) out.push(`${key}: no element of the schema in any example, so it was not tested`);
+          for (const [id, list] of Object.entries(corrections[entry.tag] ?? {})) {
+            if (SCHEMA_IDS.includes(id)) for (const c of list) { if (!elementsOf(c.markup, entry.tag).some((n) => jsonSchemaProblems(schemaFor, schemaInstance(entry, n)).length)) out.push(`${key}: the counter-example "${c.title}" (${id}) is accepted`); }
+            else if (!(id in NOT_EXPRESSIBLE)) out.push(`${key}: counter-example id ${id} is in neither SCHEMA_IDS nor the list a schema cannot express`);
+          }
+          return out;
+        };
+        const bad = [];
+        for (const { entry, key, kind } of wanted) if (kind !== 'pattern') bad.push(...problems(await readJson('schemas', `${key}.schema.json`).catch(() => ({ type: 'string' })), entry, key));
+        // fixtures: a schema that lost an enum or its closed attributes accepts a counter-example, and one that was never given an instance is said
+        const owner = repoCat.components.find((c) => repoCat.corrections[c.tag]?.['enum-value'] && c.examples.some((x) => /\s(?:variant|type|size|gap|mode)=/.test(x.markup))) ?? repoCat.components.find((c) => repoCat.corrections[c.tag]?.['enum-value']);
+        const closed = () => JSON.parse(JSON.stringify(entrySchema(owner)));
+        const openEnum = closed(); for (const p of Object.values(openEnum.properties.attributes.properties)) delete p.enum;
+        const typed = closed(); for (const p of Object.values(typed.properties.attributes.properties)) if (p.type) p.type = 'array';
+        const enumCounter = problems(openEnum, owner, owner.tag).some((p) => /counter-example/.test(p));
+        const typedProblems = problems(typed, owner, owner.tag).some((p) => /example/.test(p) && !/counter-example/.test(p));
+        const empty = problems(entrySchema(owner), { ...owner, examples: [{ title: 't', markup: '<p>none</p>' }] }, owner.tag).some((p) => /not tested/.test(p));
+        const unsorted = problems(entrySchema(owner), owner, owner.tag, { [owner.tag]: { ...repoCat.corrections[owner.tag], "brand-new-rule": [] } }).some((p) => /neither SCHEMA_IDS/.test(p));
+        // one fixture per schema id: a counter-example written for the id, which the real schema refuses and the schema with that rule taken out accepts (the catalog holds none of unknown-attribute and boolean-value, so each is written here)
+        const withProp = (type, extra = () => true) => repoCat.components.find((c) => c.props.some((p) => propAttribute(p) && p.type === type && extra(p)));
+        const attrOf = (c, type, extra = () => true) => propAttribute(c.props.find((p) => propAttribute(p) && p.type === type && extra(p)));
+        const counter = (c, id, markup, schema) => problems(schema, c, c.tag, { [c.tag]: { [id]: [{ title: `fixture ${id}`, markup }] } }).some((p) => /counter-example/.test(p));
+        const idFixtures = {
+          'unknown-attribute': { c: owner, markup: `<${owner.tag} no-such-attribute="x"></${owner.tag}>`, mutate: (sc) => { sc.properties.attributes.additionalProperties = true; } },
+          'enum-value': { c: owner, markup: `<${owner.tag} ${attrOf(owner, 'enum')}="no-such-value"></${owner.tag}>`, mutate: (sc) => { for (const q of Object.values(sc.properties.attributes.properties)) delete q.enum; } },
+          'number-value': (() => { const c = withProp('number'); return { c, markup: `<${c.tag} ${attrOf(c, 'number')}="not-a-number"></${c.tag}>`, mutate: (sc) => { for (const q of Object.values(sc.properties.attributes.properties)) if (q.type === 'number') delete q.type; } }; })(),
+          'boolean-value': (() => { const c = withProp('boolean'); return { c, markup: `<${c.tag} ${attrOf(c, 'boolean')}="maybe"></${c.tag}>`, mutate: (sc) => { for (const q of Object.values(sc.properties.attributes.properties)) if (q.type === 'boolean') delete q.type; } }; })(),
+          'missing-prop': (() => { const c = repoCat.components.find((x) => x.props.some((p) => propAttribute(p) && p.required)); return { c, markup: `<${c.tag}></${c.tag}>`, mutate: (sc) => { delete sc.properties.attributes.required; } }; })(),
+        };
+        const idMissed = SCHEMA_IDS.filter((id) => {
+          const x = idFixtures[id];
+          if (!x?.c) return true;
+          const real = entrySchema(x.c), cut = JSON.parse(JSON.stringify(real));
+          x.mutate(cut);
+          return counter(x.c, id, x.markup, real) || !counter(x.c, id, x.markup, cut);
+        });
+        const ids = [...new Set(Object.values(repoCat.corrections).flatMap((m) => Object.keys(m)))];
+        const unsortedFixture = ids.filter((i) => !SCHEMA_IDS.includes(i) && !(i in NOT_EXPRESSIBLE));
+        check(!bad.length && enumCounter && typedProblems && empty && unsorted && !unsortedFixture.length && !idMissed.length, `@affine-ui/catalog: each of the ${schemas.size} installed schemas accepts every element of its manifest's examples, and refuses the counter-examples of ${SCHEMA_IDS.join(', ')}; the ${Object.keys(NOT_EXPRESSIBLE).length} other counter-example ids (nesting, names, text) are the validator's alone; a schema without its enum, with a wrong type or tested on no element is refused, and one fixture per id (a counter-example written here, refused by the schema and accepted by it with its rule taken out: closed attributes, enum, number and boolean types, required) holds each of the ${SCHEMA_IDS.length}`, `${bad.slice(0, 3).join('; ')}${unsortedFixture.length ? `; unsorted ids ${unsortedFixture.join(', ')}` : ''}${idMissed.length ? `; no fixture holds ${idMissed.join(', ')}` : ''}${enumCounter && typedProblems && empty ? '' : '; a fixture did not fail the line'}`);
+      }
+      // 6. the loader's table: the installed one equals the repo catalog's, names every component, block, shell and private tag with a define file, and its files are the runtime's
+      {
+        const table = installError ? {} : (await import(pathToFileURL(inRun('core/loader.data.js')).href)).default;
+        const want = loaderTable(repoCat);
+        const tableProblems = (t) => {
+          const out = [];
+          for (const [tag, e] of Object.entries(want)) { if (!t[tag]) out.push(`${tag}: no row`); else if (JSON.stringify(t[tag]) !== JSON.stringify(e)) out.push(`${tag}: differs`); }
+          for (const [tag, e] of Object.entries(t)) for (const f of [...e.css, ...(e.define ? [e.define] : [])]) if (!existsSync(inRun(f))) out.push(`${tag}: ${f} is not in the runtime`);
+          const css = (t['ui-input'] ?? t['ui-icon']).css;
+          if (t['ui-input'] && !(css.indexOf('components/text-field/text-field.css') >= 0 && css.indexOf('components/text-field/text-field.css') < css.indexOf('components/input/input.css'))) out.push('ui-input: its base text-field.css is not before input.css');
+          return out;
+        };
+        const noSelect = { ...table }; delete noSelect['ui-select'];
+        const swapped = { ...table, 'ui-input': { ...table['ui-input'], css: [...(table['ui-input']?.css ?? [])].reverse() } };
+        const missingFile = { ...table, 'ui-icon': { ...table['ui-icon'], define: 'components/icon/gone.define.js' } };
+        const defined = repoCat.components.every((c) => table[c.tag]?.define) && repoCat.blocks.every((b) => table[b.tag]?.define) && repoCat.shells.every((s) => table[s.tag]?.define);
+        check(!installError && !tableProblems(table).length && defined && Object.keys(table).length > 55 && tableProblems(noSelect).length > 0 && tableProblems(swapped).length > 0 && tableProblems(missingFile).length > 0 && (table['ui-tabs']?.with ?? []).join() === 'ui-tab,ui-tab-panel' && (table['ui-select']?.with ?? []).includes('ui-option'), `@affine-ui/kit: the installed core/loader.data.js has a row for each of ${Object.keys(table).length} tags (every component, block, shell and private component), each equal to its catalog entry's \`load\`, every file in the runtime, a base before its component, and a container's items (ui-tabs: ui-tab, ui-tab-panel) in \`with\`; a table without a tag, with a base after its component or naming a missing file is refused (fixtures)`, installError || tableProblems(table).slice(0, 4).join('; '));
+      }
+      // 7. the validator module runs in a browser: it imports no node: module at the top (the a2ui test imports it into the page); a fixture with one is refused
+      {
+        const source = await readFile(inCat('bin/validate.mjs'), 'utf8').catch(() => '');
+        const staticNode = (text) => text.split('\n').filter((l) => /^\s*import\b[^(]*['"]node:/.test(l) || /^\s*export\b.*from\s*['"]node:/.test(l));
+        check(!installError && source.startsWith('#!') && !staticNode(source).length && staticNode("import { x } from 'node:fs';\nexport const y = 1;").length === 1 && staticNode("const { readFile } = await import('node:fs/promises');").length === 0, '@affine-ui/catalog: the validator module has no static node: import, so a browser takes parse and validate (kit/test/a2ui.test.js imports it into each engine); a fixture that imports node:fs at its top is refused', staticNode(source).join('; '));
+      }
+      // 8. every file the catalog holds resolves through its exports to itself (the bin by its name), and its README names each kind of file
+      {
+        const readme = await readFile(inCat('README.md'), 'utf8').catch(() => '');
+        const pkg = built['catalog'].pkg, disk = built['catalog'].disk;
+        const unreached = (p0) => disk.filter((p) => !['package.json', 'README.md', 'LICENSE', 'CHANGELOG.md'].includes(p) && resolveExport(p0, `./${p}`) !== p);
+        const promised = ['index.json', 'entries/', 'schemas/', 'catalog.json', 'catalog.md', 'a2ui.json', 'bin/validate.mjs', 'jsx.d.ts'];
+        const unnamed = promised.filter((n) => !readme.includes(n));
+        const reaches = (p0) => promised.filter((n) => !n.endsWith('/') && resolveExport(p0, `./${n}`) !== n);
+        const noEntries = { exports: { ...pkg.exports } }; delete noEntries.exports['./entries/*'];
+        const noIndex = { exports: { ...pkg.exports } }; delete noIndex.exports['./index.json'];
+        check(!unreached(pkg).length && !reaches(pkg).length && !unnamed.length && resolveExport(pkg, './bin/validate.mjs') === 'bin/validate.mjs' && resolveExport(pkg, './jsx.d.ts') === 'jsx.d.ts' && unreached(noEntries).length > 0 && reaches(noIndex).includes('index.json'), `@affine-ui/catalog: each of its ${disk.filter((p) => !['package.json', 'README.md', 'LICENSE', 'CHANGELOG.md'].includes(p)).length} files resolves through its exports to itself (the bin and the type file by their own paths: no alias), and its README names ${promised.join(', ')} (a fixture without ./entries/* or ./index.json does not)`, `${unreached(pkg).slice(0, 4).join(', ')}${reaches(pkg).length ? `; no export for ${reaches(pkg).join(', ')}` : ''}${unnamed.length ? `; README lacks ${unnamed.join(', ')}` : ''}`);
+      }
+    } finally { rmSync(inst, { recursive: true, force: true }); }
+  }
+}
+
+// Each page links the CSS of every ui-* tag it uses, once, each base's file before its component's own: the cascade is the link order. Since the layers: every demo/*.html, and block and shell tags (with what they use) and pattern selectors too.
+{
+  const problems = await linkProblems(diskFs, await linkPages(diskFs), layerData);
+  check(!problems.length, 'each page links the CSS of every ui-* tag it uses, base first', problems.join('; '));
+}
+
+// The change path: no component, pattern, block or shell makes its own input or change event; it goes through UIElement.proposeChange or announce (kit/core/element.js).
+// esbuild strips the comments and settles spacing and quotes first, so a commented-out form counts for nothing and a spaced or quoted one is still found.
+/** The forms in one file's code (esbuild's minified output) that make an event of their own, or that hide which event they make: each is a problem. */
+function ownEventForms(code) {
+  const own = [];
+  if (/new (?:[\w$]+\.)*InputEvent\(/.test(code)) own.push('new InputEvent(');
+  for (const m of code.matchAll(/new (?:[\w$]+\.)*((?:Custom)?Event)\((["'`])(input|change)\2/g)) own.push(`new ${m[1]}('${m[3]}')`);
+  // An event whose type is not a literal (a helper such as fire(el, type), a variable, a template with a hole) may be input or change: the guard cannot tell, so it is refused.
+  for (const m of code.matchAll(/new (?:[\w$]+\.)*((?:Custom|Input)?Event)\((?!(["'])[^"'`]*\2|`[^`$]*`)([^,)]{0,40})/g)) own.push(`new ${m[1]}(${m[3]}…), a type not written as a literal`);
+  for (const m of code.matchAll(/\bemit\((["'`])(input|change)\1/g)) own.push(`emit('${m[2]}')`);
+  // The old DOM way: createEvent and initEvent, whatever the type.
+  if (/\.createEvent\(/.test(code)) own.push('document.createEvent(');
+  if (/\.initEvent\(/.test(code)) own.push('initEvent(');
+  for (const m of code.matchAll(/import\{([^}]*)\}from"[^"]*\/shared\.js"/g)) if (m[1].split(',').some((n) => n.trim().split(' ')[0] === 'commit')) own.push('commit from shared.js');
+  if (/import\*as [\w$]+ ?from"[^"]*\/shared\.js"/.test(code) && /[\w$]\.commit\(/.test(code)) own.push('commit through a namespace import of shared.js');
+  // A dynamic import of shared.js hides which names it takes: import it statically.
+  if (/\bimport\((["'`])[^"'`]*\/shared\.js\1\)/.test(code)) own.push('a dynamic import() of shared.js');
+  return [...new Set(own)];
+}
+const minified = async (es, text) => (await es.transform(text, { minifyWhitespace: true, legalComments: 'none', format: 'esm' })).code;
+{
+  const es = await esbuild();
+  const walk = async (dir) => { let out = []; for (const e of await readdir(at(dir), { withFileTypes: true }).catch(() => [])) out = out.concat(e.isDirectory() ? await walk(`${dir}/${e.name}`) : /\.m?js$/.test(e.name) ? [`${dir}/${e.name}`] : []); return out; };
+  const problems = [];
+  for (const dir of ['kit/components', 'kit/patterns', 'kit/blocks', 'kit/shells']) for (const file of await walk(dir)) {
+    const own = ownEventForms(await minified(es, await read(file)));
+    if (own.length) problems.push(`${file}: ${own.join(', ')}`);
+  }
+  check(!problems.length, 'no component, pattern, block or shell fires its own input or change event: each goes through proposeChange or announce (kit/core/element.js)', problems.join('; ') + '. Propose a new value with this.proposeChange(key, value, { reason, event }), re-announce an approved one with this.announce(type). The guard reads each file alone: it does not see a helper imported from kit/core that fires an event, an event built elsewhere and passed to dispatchEvent, or a constructor reached by a computed name (window[\'Ev\' + \'ent\'], Reflect.construct)');
+  // The guard proved on fixtures: each form below must be caught, each green one must not.
+  const forms = [
+    ["el.dispatchEvent(new Event('change', { bubbles: true }));", 'new Event'], ['el.dispatchEvent(new CustomEvent( "input" ));', 'new CustomEvent'], ['el.dispatchEvent(new window.InputEvent("input"));', 'new InputEvent('],
+    ["const fire = (el, type) => el.dispatchEvent(new Event(type, { bubbles: true })); fire(this, 'change');", 'a type not written as a literal'], ['el.dispatchEvent(new CustomEvent(`${kind}`));', 'a type not written as a literal'],
+    ["const e = document.createEvent('Event'); e.initEvent('change', true, false); el.dispatchEvent(e);", 'document.createEvent('], ["e.initEvent('input', true, false);", 'initEvent('],
+    ["const { commit } = await import('../shared.js'); commit(this);", 'a dynamic import() of shared.js'], ["import('../shared.js').then((m) => m.commit(this));", 'a dynamic import() of shared.js'],
+    ["import { place, commit as c } from '../shared.js'; c(this);", 'commit from shared.js'], ["import * as s from '../shared.js'; s.commit(this);", 'commit through a namespace import'], ["this.emit( 'change' );", "emit('change')"],
+  ];
+  const green = ["el.dispatchEvent(new Event('toggle'));", "// el.dispatchEvent(new Event('change'));", "/* new Event(type) */ const t = 'x';", "import { place } from '../shared.js'; place(this);", "const m = await import('./other.js');", "el.dispatchEvent(new CustomEvent('ui-open', { detail: 1 }));"];
+  const faults = [];
+  for (const [code, want] of forms) { const got = ownEventForms(await minified(es, code)); if (!got.some((g) => g.includes(want))) faults.push(`${JSON.stringify(code)}: expected "${want}", got ${got.join(' | ') || 'nothing'}`); }
+  for (const code of green) { const got = ownEventForms(await minified(es, code)); if (got.length) faults.push(`${JSON.stringify(code)} is no own event and was caught: ${got.join(' | ')}`); }
+  check(!faults.length, 'kit: the change-path guard catches each form in its fixtures', faults.join('; '));
+}
+
+// ---- no negative margin (D42): a length that must be given back is padding on the side that needs it ----
+{
+  // Every source stylesheet, every page's <style> and style attribute, and every style attribute a script writes, under kit, tokens, site, demo and jig; not a generated file.
+  const generated = (f) => /(^|\/)dist\//.test(f) || /^tokens\/tokens\.[\w-]+\.css$/.test(f) || /^kit\/catalog\./.test(f) || /^kit\/test\/kit\.iife\.js$/.test(f);
+  const walk = async (dir) => { let out = []; for (const e of await readdir(at(dir), { withFileTypes: true }).catch(() => [])) { if (e.name === 'node_modules') continue; out = out.concat(e.isDirectory() ? await walk(`${dir}/${e.name}`) : /\.(css|html|m?js)$/.test(e.name) ? [`${dir}/${e.name}`] : []); } return out; };
+  const files = [];
+  for (const dir of ['kit', 'tokens', 'site', 'demo', 'jig']) for (const f of await walk(dir)) if (!generated(f)) files.push({ file: f, text: await read(f) });
+  check(!negativeMarginProblems(files).length, 'kit: no negative margin in a source stylesheet, a page\'s <style> or style attribute, or a custom property a margin reads (kit, tokens, site, demo, jig; D42)',
+    negativeMarginProblems(files).slice(0, 8).join('; ') + '. A length that must be given back is padding on the side that needs it, or a margin on what is placed: see docs/loops/stack/L-006-no-negative-margins-anywhere-in-the-kit/result.md');
+  // Each form must bite alone, and the formula constants must pass.
+  const bites = [
+    ['margin: -1px', 'a.css', 'x { margin: -1px; }'],
+    ['margin-top: calc(-1 * var(--x))', 'a.css', 'x { margin-top: calc(-1 * var(--x)); }'],
+    ['calc(var(--x) / -2)', 'a.css', 'x { margin-block: calc(var(--x) / -2); }'],
+    ['a custom property a margin reads', 'a.css', 'x { --foo-margin: calc(-1 * var(--m)); } x > y { margin-inline: 0 var(--foo-margin); }'],
+    ['the fallback of a property a margin reads', 'a.css', 'x { --_x-pull: var(--x-pull, calc(-1 * var(--m))); } x { margin-inline: var(--_x-pull); }'],
+    ['upper case and spaced', 'a.css', 'x { MARGIN-LEFT :  CALC( -0.5EM ); }'],
+    ['a page\'s <style>', 'p.html', '<style>.a { margin-inline-start: -4px }</style><p class="a">x</p>'],
+    ['a style attribute', 'p.html', '<p style="margin-top:-2px">x</p>'],
+    ['a style attribute a script writes', 'a.js', "el.innerHTML = '<span style=\"margin-bottom: calc(var(--g) * -1)\">';"],
+  ];
+  const quiet = [
+    ['the formula constant --margin-offset', 'a.css', ':root { --margin-offset: -1px; } :root { --margin: max(calc(var(--mg) * (var(--slot) - var(--F) + var(--margin-offset))), var(--border)); } x { margin-inline-start: var(--margin); }'],
+    ['a commented-out one', 'a.css', '/* x { margin: -1px; } */ x { margin: 0; }'],
+    ['a negative custom property no margin reads', 'a.css', 'x { --tilt: -1deg; transform: rotate(var(--tilt)); margin: 0 var(--gap); }'],
+    ['a subtraction', 'a.css', 'x { margin-top: calc(var(--a) - 1px); }'],
+  ];
+  const faults = [];
+  for (const [what, file, text] of bites) if (!negativeMarginProblems([{ file, text }]).length) faults.push(`${what}: not caught`);
+  for (const [what, file, text] of quiet) { const got = negativeMarginProblems([{ file, text }]); if (got.length) faults.push(`${what}: caught, ${got[0]}`); }
+  check(!faults.length, `kit: the negative-margin line catches each form in its fixtures and passes the formula constants (${bites.length} + ${quiet.length} fixtures)`, faults.join('; '));
+}
+  Object.assign(S, { minified });
+}

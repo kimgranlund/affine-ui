@@ -1,0 +1,416 @@
+// check.mjs's section "kit": run(S) is called by scripts/check.mjs in the order the sections print. S carries what an earlier section declared that a later one reads.
+import { readFile, readdir, mkdtemp, realpath } from 'node:fs/promises';
+import { rmSync, readFileSync, mkdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { spawn, spawnSync } from 'node:child_process';
+import { join } from 'node:path';
+import { at, read, root, components, manifestFolders, cssFiles, esbuild, patterns, blocks, shells, privateComponents, elementsFrom, patternItemsFrom, registryLacksDefault } from '../lib.mjs';
+import { index } from '../lib.mjs';
+import { OWED, OWED_FLAG, owedLine, skipLine, skipsIn, endText, ranProblems, passCounts, fewerThan, endsPassed, exitDrained } from '../gate.mjs'; // what this check's output means to stack.mjs
+import { fails, section, check, same, diff, checkSources } from './shared.mjs';
+
+export default async function run(S) {
+  const { allTokens, blockProblems, emIn, esb, isTokenRead, line1, stripComments, varCalls } = S;
+  let emptyDir = null; // the kit section's own, made when it first needs one (tokens' is the tokens section's: each removes its own at exit)
+// ---- kit: each manifest matches its source, the registry is complete ----
+section('kit');
+const list = await components();
+const layerData = { components: list, patterns: await patterns(), blocks: await blocks(), shells: await shells(), private: await privateComponents(),
+  noDefault: (await Promise.all(['patterns', 'blocks', 'shells'].map(async (l) => (await registryLacksDefault(`kit/${l}/registry.ts`) ? `kit/${l}/registry.ts` : null)))).filter(Boolean) };
+const layerSheets = [...elementsFrom(layerData).filter((e) => e.layer !== 'components'), ...patternItemsFrom(layerData.patterns)].map((x) => x.css.at(-1));
+const folders = await manifestFolders('kit/components');
+check(same(list.map((c) => c.id), folders), 'kit/components/registry.ts lists every component folder', diff(list.map((c) => c.id), folders));
+for (const c of list) {
+  let source = await read('kit/components', c.id, c.file);
+  if (c.base === 'UIToggleElement') source += await read('kit/components/toggle/toggle.js');
+  if (c.base === 'UITextElement') source += await read('kit/components/text-field/text-field.js');
+  let styles = '';
+  const files = [];
+  for (const file of cssFiles(c)) { const raw = await read('kit/components', file).catch(() => ''), text = stripComments(raw); files.push({ file, text, raw }); styles += text; }
+  const marked = files.at(-1)?.raw.includes('/* tokens */'); // the component's own stylesheet is the last
+  const used = [...new Set(varCalls(styles).map((v) => v.name).filter((n) => n.startsWith('--')))];
+  const geometry = used.filter((n) => allTokens.has(n) && !n.startsWith('--color-') && !n.startsWith('--font-') && n !== '--focus-ring');
+  const colors = used.filter((n) => n.startsWith('--color-'));
+  const problems = [];
+  if (c.tag !== `ui-${c.id}`) problems.push(`tag is ${c.tag}, expected ui-${c.id}`);
+  if (/(?<![\w.])define\(|customElements\.define/.test(source)) problems.push(`${c.file} or its base registers a tag: that belongs in ${c.id}.define.js`);
+  const defineFile = `// @ts-check\n/** Registers <${c.tag}>. */\nimport { define } from '../../core/element.js';\nimport { ${c.class} } from './${c.file}';\ndefine('${c.tag}', ${c.class});\n`;
+  if ((await read('kit/components', c.id, `${c.id}.define.js`).catch(() => null)) !== defineFile) problems.push(`${c.id}.define.js is missing or is not exactly: import define from core/element.js, import ${c.class} from ./${c.file}, define('${c.tag}', ${c.class})`);
+  if (!styles) problems.push(`no stylesheet ${c.css}`);
+  if (/attachShadow|shadowRoot|adoptedStyleSheets|<slot[\s>]/.test(source)) problems.push('uses a shadow root or a slot: components are light DOM');
+  if (varCalls(source).some((v) => v.name.startsWith('--'))) problems.push('reads a token in script: the look belongs in ' + c.css);
+  if (!same(geometry, c.tokens)) problems.push('tokens: ' + diff(geometry, c.tokens));
+  if (!same(colors, c.colors)) problems.push('colors: ' + diff(colors, c.colors));
+  for (const m of (source + styles).matchAll(/(?<![\w-])(\d+(?:\.\d+)?)px/g)) if (!['0', '1', '2'].includes(m[1])) problems.push(`a ${m[1]}px literal: lengths come from tokens`);
+  if (!Array.isArray(c.properties)) problems.push('the manifest has no `properties` field: list the component\'s own properties, an empty list if its stylesheet reads no token');
+  else if (!c.properties.length) for (const f of files) { const reads = [...new Set(varCalls(f.text).map((v) => v.name).filter(isTokenRead))]; if (reads.length) problems.push(`${f.file.split('/').pop()} reads tokens (${reads.join(', ')}) and the manifest lists no properties: list them`); }
+  if (Array.isArray(c.properties) && c.properties.length && !marked) problems.push(`${c.css} has no \`/* tokens */\` block: a component that lists properties opens its stylesheet with one (kit/CLAUDE.md, Properties)`);
+  check(!problems.length, `kit/${c.id}: the manifest matches ${c.file} and ${c.css}`, problems.join('; '));
+  if (marked && Array.isArray(c.properties)) {
+    const raws = files.map((f) => ({ file: f.file, raw: f.raw }));
+    const every = [];
+    for (const o of list) for (const file of cssFiles(o).slice(-1)) every.push({ file, raw: await read('kit/components', file).catch(() => '') });
+    for (const file of layerSheets) every.push({ file, raw: await read(file).catch(() => '') });
+    const blockBad = blockProblems({ c, ids: list.map((o) => o.id), own: raws.slice(-1), base: raws.slice(0, -1), all: every });
+    check(!blockBad.length, `kit/${c.id}: the token block is first, holds only tokens, and matches the manifest`, blockBad.join('; '));
+  }
+}
+{
+  // Each rule of blockProblems proved on a fixture: it passes as written, and each mutation prints its own problem (and changes the text, so a mutation that missed fails the line).
+  const css = `/* <ui-box>: a fixture. */
+/* Source of this component's look. */
+
+@layer kit {
+  /* tokens */
+  ui-box {
+    --_box-gap: var(--box-gap, var(--gutter, 0.4375em));
+    --_box-pad: var(--box-pad, calc(var(--margin, 0.4375em) + var(--_box-gap)));
+    --_box-radius: var(--box-radius, var(--control-radius, 0.625em));
+    --_box-bg: var(--box-bg, var(--color-over-1, white));
+    --_box-ring: var(--box-ring, var(--focus-ring, 2px solid steelblue));
+    --_box-weight: var(--box-weight, 500);
+    --_box-dot-bg: var(--box-dot-bg, transparent);
+    --_box-dot-radius: var(--box-dot-radius, 50%);
+    --_box-rows: var(--box-rows, calc(var(--rows, 2) * 1.5em));
+    --_box-opacity: var(--box-opacity, 0.45);
+  }
+  ui-box { display: flex; gap: var(--_box-gap); padding: var(--_box-pad); min-height: var(--_box-rows); font-weight: var(--_box-weight); background: var(--_box-bg);
+    border-radius: var(--radius-start, var(--_box-radius)) var(--radius-end, var(--_box-radius)); color: inherit; }
+  ui-box[hidden] { display: none !important; }
+  ui-box::before { content: ""; border-radius: var(--_box-dot-radius); background: var(--_box-dot-bg); }
+  ui-box:focus-visible { outline: var(--_box-ring); }
+  ui-box:state(disabled) { opacity: var(--_box-opacity); }
+}
+`;
+  const props = [['--box-gap', 'var(--gutter, 0.4375em)'], ['--box-pad', 'calc(var(--margin, 0.4375em) + var(--_box-gap))'], ['--box-radius', 'var(--control-radius, 0.625em)'], ['--box-bg', 'var(--color-over-1, white)'], ['--box-ring', 'var(--focus-ring, 2px solid steelblue)'],
+    ['--box-weight', '500'], ['--box-dot-bg', 'transparent'], ['--box-dot-radius', '50%'], ['--box-rows', 'calc(var(--rows, 2) * 1.5em)'], ['--box-opacity', '0.45']].map(([name, def]) => ({ name, default: def }));
+  const baseCss = '@layer kit { :is(ui-box, ui-crate) { box-sizing: border-box; display: inline-flex; cursor: pointer; } }';
+  const sibling = { file: 'box-lid/box-lid.css', raw: '@layer kit {\n  /* tokens */\n  ui-box-lid {\n    --_box-lid-gap: var(--box-lid-gap, 1em);\n  }\n  ui-box-lid { gap: var(--_box-lid-gap); }\n}\n' };
+  const make = (m = {}) => ({ c: { id: 'box', tag: 'ui-box', properties: m.properties ?? props }, ids: ['box', 'box-lid'], own: [{ file: 'box/box.css', raw: (m.edit ?? ((t) => t))(css) }], base: m.base ?? [{ file: 'text-field/text-field.css', raw: baseCss }], all: m.all ?? [sibling], ...(m.tokenNames ? { tokenNames: m.tokenNames } : {}) });
+  const swap = (from, to) => (t) => t.replace(from, to);
+  const reads = (value) => swap('gap: var(--_box-gap); padding', `gap: ${value}; padding`);
+  const mutations = [
+    ['something before the marker', { edit: swap('@layer kit {', 'ui-box { color: red; }\n@layer kit {') }, 'token block is not first'],
+    ['`/* Tokens */` as the marker', { edit: swap('/* tokens */', '/* Tokens */') }, 'token block is not first'],
+    ['the block not on the bare tag', { edit: swap('ui-box {\n    --_box-gap', 'ui-box:hover {\n    --_box-gap') }, 'token block is not first'],
+    ['display:flex in the block', { edit: swap('--_box-weight:', 'display:flex;\n    --_box-weight:') }, '`display:flex;` is not one'],
+    ['two declarations on one line', { edit: swap('--_box-weight: var(--box-weight, 500);', '--_box-weight: var(--box-weight, 500); --_box-extra: var(--box-extra, 1);') }, '--_box-weight must be exactly var(--box-weight'],
+    ['a line break in a default', { edit: swap('var(--box-weight, 500);', 'var(--box-weight,\n      500);') }, 'is not one'],
+    ['a comment in the block', { edit: swap('--_box-weight:', '/* weight */\n    --_box-weight:') }, 'a comment inside the token block'],
+    ['a mismatched suffix', { edit: swap('var(--box-weight, 500)', 'var(--box-font-weight, 500)') }, '--_box-weight must be exactly var(--box-weight'],
+    ["a longer id's private name in the block", { edit: swap('--_box-weight:', '--_box-lid-weight:') }, 'is not a private name of box'],
+    ["a block line with a token's name", { tokenNames: new Set([...allTokens, '--box-gap']) }, "--box-gap is a token's name"],
+    ...['var(--margin, 0.4375em)', 'VAR(--margin, 0.4375em)', 'var( --margin, 0.4375em)', 'var(\n--margin, 0.4375em)'].map((v) => [`a styling rule reads a token as ${JSON.stringify(v)}`, { edit: reads(v) }, 'reads the token --margin']),
+    ['a styling rule reads a public name', { edit: reads('var(--box-gap)') }, 'reads the public name --box-gap'],
+    ['a styling rule reads an undeclared private name', { edit: reads('var(--_box-nope)') }, '--_box-nope, which the block does not declare'],
+    ['a block default reads an undeclared private name', { edit: swap('+ var(--_box-gap))', '+ var(--_box-nope))') }, 'reads --_box-nope, which the block does not declare'],
+    ['a public name declared in a styling rule', { edit: swap('ui-box[hidden]', 'ui-box:hover { --box-gap: 1px; }\n  ui-box[hidden]') }, 'declares the public name --box-gap'],
+    ['a private name declared outside the block', { edit: swap('ui-box[hidden]', 'ui-box:hover { --_box-gap: 1px; }\n  ui-box[hidden]') }, 'declares --_box-gap outside the block'],
+    ['another stylesheet declares its private name', { all: [sibling, { file: 'x/x.css', raw: '@layer kit { ui-x { --_box-extra: 1px; } }' }] }, 'a private name of ui-box'],
+    ['another stylesheet declares its public name', { all: [sibling, { file: 'x/x.css', raw: '@layer kit { ui-x { --box-gap: 1px; } }' }] }, 'declares the public name --box-gap of ui-box'],
+    ['a fill declared off a surface (L-065)', { edit: swap('ui-box[hidden]', 'ui-box:hover { --fill: var(--color-over-2); }\n  ui-box[hidden]') }, 'declares --fill: a fill is declared only on a surface\'s own rule'],
+    ['a channel declared in a styling rule', { edit: swap('ui-box[hidden]', 'ui-box:hover { --tw: 1px; }\n  ui-box[hidden]') }, 'declares a custom property: only the token block declares one; a styling rule may declare a channel only where it is set: --radius-start and --radius-end in join.css, --tw, --th and --at on ui-slider itself, --row-radius on the tag of a list (menu, listbox, select, combobox), and before the script'],
+    ['a channel of the textarea, before the script, in another component', { edit: swap('ui-box[hidden]', 'ui-box:not(:defined) { --rows: 1; }\n  ui-box[hidden]') }, 'declares a custom property: only the token block declares one'],
+    ['the manifest out of order', { properties: [props[1], props[0], ...props.slice(2)] }, 'in a different order'],
+    ['the manifest with a wrong default', { properties: props.map((p) => (p.name === '--box-weight' ? { ...p, default: '600' } : p)) }, '--box-weight falls back to 500'],
+    ['the manifest with an extra name', { properties: [...props, { name: '--box-extra', default: '1' }] }, 'only in the second: --box-extra'],
+    ['the manifest missing a name', { properties: props.slice(1) }, 'only in the first: --box-gap'],
+    ['opacity: 0.45 in a styling rule', { edit: swap('opacity: var(--_box-opacity)', 'opacity: 0.45') }, 'opacity: 0.45 }` is a look literal'],
+    ['border-radius: 50% in a styling rule', { edit: swap('border-radius: var(--_box-dot-radius)', 'border-radius: 50%') }, 'border-radius: 50% }` is a look literal'],
+    ['a var() in a base file', { base: [{ file: 'text-field/text-field.css', raw: baseCss.replace('cursor: pointer', 'gap: var(--_box-gap)') }] }, 'a base file reads var()'],
+    ['a custom property in a base file', { base: [{ file: 'text-field/text-field.css', raw: baseCss.replace('cursor: pointer', '--x: 1px') }] }, 'a base file declares --x'],
+    ['a wrong colour fallback', { edit: swap('var(--color-over-1, white)', 'var(--color-over-1, black)') }, '--color-over-1 falls back to black'],
+    ['an em outside a block line', { edit: swap('padding: var(--_box-pad)', 'padding: 0.5em') }, 'holds an em outside a block line'],
+    ['a commented-out block line', { edit: swap('--_box-weight: var(--box-weight, 500);', '/* --_box-weight: var(--box-weight, 500); */') }, 'only in the second: --box-weight'],
+    ...['-1em', '1EM', '5e-1em', '+.5Em'].map((v) => [`an em outside a block line as ${v}`, { edit: swap('padding: var(--_box-pad)', `margin: ${v}; padding: var(--_box-pad)`) }, 'holds an em outside a block line']),
+    ['a nested rule reads a token', { edit: swap('ui-box[hidden] {', 'ui-box:hover { & > span { color: var(--margin, 0.4375em); } }\n  ui-box[hidden] {') }, '`ui-box:hover > span { color: var(--margin, 0.4375em) }` reads the token --margin'],
+    ['a nested rule without & holds a look literal', { edit: swap('ui-box[hidden] {', 'ui-box { span { opacity: 0.3; } }\n  ui-box[hidden] {') }, '`ui-box span { opacity: 0.3 }` is a look literal'],
+    ['a nested @media in a styling rule reads a token', { edit: swap('ui-box[hidden] {', 'ui-box:hover { @media (min-width: 1px) { gap: var(--margin, 0.4375em); } }\n  ui-box[hidden] {') }, '`ui-box:hover { gap: var(--margin, 0.4375em) }` reads the token --margin'],
+    ['@property registers a private name outside the block', { edit: swap('ui-box[hidden] {', "@property --_box-gap { syntax: '<length>'; inherits: true; initial-value: 0px; }\n  ui-box[hidden] {") }, 'declares --_box-gap outside the block'],
+    ['@property registers a public name', { edit: swap('ui-box[hidden] {', "@property --box-gap { syntax: '<length>'; inherits: true; initial-value: 0px; }\n  ui-box[hidden] {") }, 'declares the public name --box-gap'],
+    ['@property registers a channel', { edit: swap('ui-box[hidden] {', "@property --tw { syntax: '<length>'; inherits: true; initial-value: 0px; }\n  ui-box[hidden] {") }, 'declares a custom property: only the token block declares one; a styling rule may declare a channel only where it is set: --radius-start and --radius-end in join.css'],
+    ['another stylesheet registers its public name by @property', { all: [sibling, { file: 'x/x.css', raw: "@layer kit { @property --box-gap { syntax: '*'; inherits: true; } }" }] }, 'declares the public name --box-gap of ui-box'],
+  ];
+  const faults = [];
+  // emIn itself: what is an em and what is not
+  for (const [v, want] of [['-1em', true], ['1EM', true], ['5e-1em', true], ['.5em', true], ['calc(2em - 1px)', true], ['1rem', false], ['var(--gap-1em)', false], ['--x-2em', false], ['1.5', false], ['1em5', false]]) if (emIn(v) !== want) faults.push(`emIn(${JSON.stringify(v)}) is ${!want}, expected ${want}`);
+  const clean = blockProblems(make());
+  if (clean.length) faults.push(`the fixture itself fails: ${clean.join('; ')}`);
+  for (const [what, m, want] of mutations) {
+    if (m.edit && m.edit(css) === css) { faults.push(`${what}: the edit changed nothing`); continue; }
+    const got = blockProblems(make(m));
+    if (!got.some((p) => p.includes(want))) faults.push(`${what}: expected "${want}", got ${got.length ? got.join(' | ') : 'no problem'}`);
+  }
+  // a channel read from an attribute before the script: in its own component, under :not(:defined), in an @supports or not; nowhere else
+  const channelIn = (id, rule) => blockProblems({ c: { id, tag: `ui-${id}`, properties: props.map((p) => ({ name: p.name.replace('box', id), default: p.default.replaceAll('box', id) })) }, ids: [id], base: [], all: [], own: [{ file: `${id}/${id}.css`, raw: css.replaceAll('box', id).replace(`ui-${id}[hidden]`, `${rule}\n  ui-${id}[hidden]`) }] });
+  for (const [id, rule, want] of [
+    ['textarea', 'ui-textarea[rows]:not(:defined) { --rows: attr(rows type(<number>), 2); }', false], ['splitter', '@supports (width: attr(x type(<length>))) { ui-splitter:not(:defined) { --pn: 0.5; } }', false],
+    ['textarea', 'ui-textarea[rows] { --rows: 3; }', true], ['textarea', '@supports (width: attr(x type(<length>))) { ui-textarea[rows] { --rows: 3; } }', true], ['textarea', 'ui-textarea:not(:defined) { --pn: 0.5; }', true], ['textarea', 'ui-textarea:not(:defined), ui-textarea { --rows: 3; }', true],
+    ['textarea', 'ui-textarea:not(:defined) > span { --rows: 3; }', true], ['splitter', 'ui-splitter > :not(:defined) { --pn: 0.5; }', true], ['splitter', '/* :not(:defined) */ ui-splitter { --pn: 0.5; }', true], ['splitter', 'ui-splitter:not(:defined) { --rows: 2; }', true], ['splitter', 'ui-splitter:not([value]):hover { --pn: 0.5; }', true],
+  ]) { const got = channelIn(id, rule); if (want ? !got.some((p) => p.includes('declares a custom property')) : got.length) faults.push(`${rule}: expected ${want ? 'a fault' : 'none'}, got ${got.join(' | ') || 'no problem'}`); }
+  check(!faults.length, 'kit: the token-block rules catch each fault in their fixtures', faults.join('; '));
+}
+// The gate (scripts/gate.mjs, L-128): what stack.mjs reads from this check's output, and that a test page ran what it was given. `done`, `test` and `batch` are run in a throwaway repo (STACK_ROOT) whose
+// npm and check are stand-ins: a skip line of an engine that did not run is refused, WebKit's owed line is let through by `done` and `test` and marks the stack layer, and a failed git add commits nothing.
+{
+  const bad = [];
+  const said = (what, got, want) => { if (JSON.stringify(got) !== JSON.stringify(want)) bad.push(`${what}: ${JSON.stringify(got)}, want ${JSON.stringify(want)}`); };
+  said('skips: none', skipsIn('pass  a\n  skip in a detail\nskipped'), { owed: false, refused: [] });
+  said('skips: the owed line', skipsIn(`pass  a\n${owedLine()}\n`), { owed: true, refused: [] });
+  said('skips: another engine', skipsIn(`${owedLine()}\n${skipLine('firefox', 'not installed')}`), { owed: true, refused: ['skip  firefox: not installed'] });
+  said('skips: a reworded owed line', skipsIn('skip  webkit: owed').owed, false);
+  said('the last line: passed', endText({}), '\nall checks passed');
+  said('the last line: failed, partial', endText({ fails: ['x'], partial: 'PARTIAL', skipped: ['webkit'] }), '\n1 failed:\n  x\n\nPARTIAL');
+  said('the last line: partial', endText({ partial: 'PARTIAL' }), '\nPARTIAL');
+  if (/all checks passed/.test(endText({ skipped: ['webkit'] })) || !/webkit did not run/.test(endText({ skipped: ['webkit'] }))) bad.push('an engine that did not run: the last line says all checks passed, or does not name it');
+  said('ran: what was given', ranProblems(['a', 'b'], ['a', 'b']), []);
+  said('ran: one skipped', ranProblems(['a', 'b'], ['a']), ['given and not run: b']);
+  said('ran: one more, one twice', ranProblems(['a'], ['a', 'a', 'b']), ['run and not given: b', 'run twice: a']);
+  said('ran: the page says nothing', ranProblems(['a'], undefined).length, 1);
+  said('passes: counted in all and per engine', passCounts('pass  a\npass  chromium: b\npass  webkit: c\nFAIL  firefox: d\n  pass in a detail'), { total: 3, chromium: 1, firefox: 0, webkit: 1 });
+  said('fewer: none', fewerThan({ total: 3, chromium: 1 }, { total: 3, chromium: 1 }), []);
+  said('fewer: more is not fewer', fewerThan({ total: 4, chromium: 2 }, { total: 3, chromium: 1 }), []);
+  said('fewer: one engine, the total kept', fewerThan({ total: 3, chromium: 0, firefox: 2 }, { total: 3, chromium: 1, firefox: 1 }), ['chromium 0 where the last green had 1']);
+  said('fewer: a key the last green lacks is not compared', fewerThan({ total: 2, webkit: 0 }, { total: 2 }), []);
+  said('fewer: no last green', fewerThan({ total: 1 }, null), []);
+  // One wording, in gate.mjs: neither reader nor printer holds the mark or the flag as text of its own, comments aside.
+  for (const f of [...(await checkSources()), 'scripts/stack.mjs']) { const code = (await esb?.transform(await read(f), { loader: 'js', legalComments: 'none' }))?.code ?? ''; if (!code || code.includes(OWED) || code.includes(`'${OWED_FLAG}'`) || code.includes(`"${OWED_FLAG}"`)) bad.push(`${f} holds ${code ? `"${OWED}" or "${OWED_FLAG}" itself` : 'nothing'}: import it from scripts/gate.mjs`); }
+  // L-158: after the check's last `await exitDrained(` there is no `process.exit(` or `console.log(`, and there is an `endText(`: a bare console.log then process.exit loses the end line on a slow pipe (macOS), and a batch then refuses a sound check or tags a cut one.
+  const tail = (code) => { const at = code.lastIndexOf('await exitDrained('); return at >= 0 && !/process\.exit\(|console\.log\(/.test(code.slice(at)) && code.slice(at).includes('endText('); };
+  const checkCode = (await esb?.transform(await read('scripts/check.mjs'), { loader: 'js', legalComments: 'none' }))?.code ?? '';
+  if (!tail(checkCode)) bad.push('scripts/check.mjs: after its last `await exitDrained(` there is a `process.exit(` or a `console.log(`, or no `endText(` (or it has no `await exitDrained(`): a bare process.exit after console.log loses the end line when the reader is slow (gate.mjs exitDrained)');
+  const tailFixtures = [['the end line by console.log and process.exit', 'x();\nconsole.log(endText({}));\nprocess.exit(0);\n', false], ['exitDrained last', 'x();\nawait exitDrained(0, endText({}));\n', true], ['a bare exit after exitDrained', 'x();\nawait exitDrained(0, endText({}));\nprocess.exit(0);\n', false], ['exitDrained without the end text', 'x();\nawait exitDrained(0, "");\n', false]];
+  for (const [what, text, want] of tailFixtures) { const code = (await esb?.transform(text, { loader: 'js' }))?.code ?? ''; if (tail(code) !== want) bad.push(`the end-of-check line, fixture "${what}": expected ${want ? 'accepted' : 'refused'}`); }
+  const repo = await realpath(await mkdtemp(join(tmpdir(), 'affine-gate-'))), out = join(repo, '..', `${repo.split('/').at(-1)}-out.json`), bin = `${repo}-bin`;
+  try {
+    const env = { ...Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_'))), GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1', GIT_AUTHOR_NAME: 'x', GIT_AUTHOR_EMAIL: 'x@example.com', GIT_COMMITTER_NAME: 'x', GIT_COMMITTER_EMAIL: 'x@example.com', STACK_ROOT: repo, GATE_OUT: out, TMPDIR: bin }; // stack.mjs's own logs and copies go there too
+    const sh = (c, args, more = {}) => spawnSync(c, args, { cwd: repo, encoding: 'utf8', env: { ...env, ...more } });
+    const put = async (p, text, mode) => { const { mkdir, writeFile } = await import('node:fs/promises'); await mkdir(join(p, '..'), { recursive: true }); await writeFile(p, text, mode ? { mode } : undefined); };
+    const realGit = spawnSync('/bin/sh', ['-c', 'command -v git'], { encoding: 'utf8' }).stdout.trim();
+    await put(join(repo, 'scripts/check.mjs'), `import { readFileSync } from 'node:fs'; const o = JSON.parse(readFileSync(process.env.GATE_OUT, 'utf8')); if (process.argv.includes('--names-only') || process.argv.includes('--static')) process.exit(0); console.log(o.out); if (o.err) console.error(o.err); if (!o.noPackages) { const { mkdirSync, writeFileSync } = await import('node:fs'); mkdirSync('dist/packages/kit', { recursive: true }); writeFileSync('dist/packages/kit/package.json', '{}'); } if (o.blockLog) { const { mkdirSync } = await import('node:fs'); mkdirSync(process.env.STACK_ROOT + '/.green/' + o.blockLog + '/check.log', { recursive: true }); } if (o.kill) process.kill(process.pid, 'SIGKILL'); process.exit(0);\n`);
+    await put(join(repo, 'a/x'), '1\n'); await put(join(repo, 'docs/registry.ts'), 'export default { pages: [] };\n'); // the file a green batch's keep step reads, with no pages
+    const layers = (state) => JSON.stringify({ next: 2, green: 0, greenCounts: { total: 2, chromium: 1, firefox: 0, webkit: 0 }, layers: [{ id: 'L-001', slug: 'a', title: 'A', files: ['a'], after: [], state, before: [] }] });
+    await put(join(repo, 'docs/loops/stack/queue.json'), layers('active')); await put(join(repo, 'docs/loops/stack/L-001-a/log.md'), '| When | What |\n');
+    await put(`${bin}/npm`, '#!/bin/sh\n[ "$2" = check ] && exec node scripts/check.mjs\nexit 0\n', 0o755);
+    await put(`${bin}/noadd/git`, `#!/bin/sh\n[ "$1" = add ] && { echo "add refused" >&2; exit 1; }\nexec ${realGit} "$@"\n`, 0o755);
+    const PATH = `${bin}:${env.PATH}`;
+    sh('git', ['init', '-q']); sh('git', ['add', '-A']); sh('git', ['commit', '-qm', 'base']);
+    const stack = async (args, output, path = PATH, kill = false, more = {}) => {
+      sh('git', ['reset', '-q', '--hard']); sh('git', ['clean', '-fdq']); await put(out, JSON.stringify({ out: output, kill, err: more.err, blockLog: more.blockLog, noPackages: more.noPackages })); await put(join(repo, 'a/x'), `${output}\n`);
+      if (more.noCounts) { const qf = join(repo, 'docs/loops/stack/queue.json'), qq = JSON.parse(await readFile(qf, 'utf8')); delete qq.greenCounts; await put(qf, JSON.stringify(qq)); }
+      const before = sh('git', ['rev-parse', 'HEAD']).stdout, r = sh('node', [at('scripts/stack.mjs'), ...args], { PATH: path }), queue = JSON.parse(await readFile(join(repo, 'docs/loops/stack/queue.json'), 'utf8')), q = queue.layers[0], tags = sh('git', ['tag', '--list', 'green-*']).stdout.split('\n').filter(Boolean), packages = await readFile(join(repo, '.green', `green-${tags.length}`, 'packages/kit/package.json'), 'utf8').catch(() => null), kept = await readFile(join(repo, '.green', `green-${tags.length}`, 'check.log'), 'utf8').catch(() => null);
+      const committed = sh('git', ['rev-parse', 'HEAD']).stdout !== before;
+      if (committed) sh('git', ['reset', '-q', '--hard', before.trim()]);
+      return { exit: r.status, committed, state: q.state, owed: !!q.webkitOwed, text: r.stdout + r.stderr, tags: tags.length, counts: queue.greenCounts, kept, packages };
+    };
+    const gone = skipLine('firefox', 'not installed'), DONE = ['done', 'L-001', '--only', 'button'], TEST = ['test', 'L-001', '--only', 'button'];
+    const short = ({ exit, committed, state, owed }) => ({ exit, committed, state, owed });
+    const green = await stack(DONE, 'pass  a');
+    said('done, all passed', short(green), { exit: 0, committed: true, state: 'done', owed: false });
+    said('done, WebKit owed', short(await stack(DONE, `pass  a\n${owedLine()}`)), { exit: 0, committed: true, state: 'done', owed: true });
+    for (const [what, text] of [['an engine not installed', `pass  a\n${gone}`], ['an engine not installed beside WebKit owed', `${owedLine()}\n${gone}`], ['a reworded owed line', 'skip  webkit: owed to the batch']]) {
+      const r = await stack(DONE, text);
+      said(`done, ${what}`, short(r), { exit: 1, committed: false, state: 'active', owed: false });
+      if (!/did not run/.test(r.text)) bad.push(`done, ${what}: it does not say what did not run: ${r.text.slice(0, 160)}`);
+    }
+    const noAdd = await stack(DONE, 'pass  a', `${bin}/noadd:${PATH}`);
+    said('done, git add fails', short(noAdd), { exit: 1, committed: false, state: 'active', owed: false });
+    if (!/git add failed/.test(noAdd.text)) bad.push(`done, git add fails: ${noAdd.text.slice(0, 160)}`);
+    said('test, WebKit owed', (await stack(TEST, owedLine())).exit, 0);
+    said('test, an engine not installed', (await stack(TEST, gone)).exit, 1);
+    const batch = await stack(['batch'], gone);
+    if (batch.exit !== 1 || !/did not run/.test(batch.text)) bad.push(`batch, an engine not installed: exit ${batch.exit}, ${batch.text.slice(0, 160)}`);
+    const owedBatch = await stack(['batch'], owedLine());
+    if (owedBatch.exit !== 1 || !/did not run/.test(owedBatch.text)) bad.push(`batch, WebKit owed: exit ${owedBatch.exit}, ${owedBatch.text.slice(0, 160)}`);
+    // A batch tags only a check that exited 0 and ended with its end line; fewer pass lines than the last green (the queue's greenCounts: 2 in all, 1 in Chromium) is refused with no FAIL, the whole output kept;
+    // a green one tags, keeps its output in .green/green-<n>/check.log and stores its counts; --fewer with a reason lets fewer on. All of these reach the keep step, in a repo with a docs/registry.ts and no pages.
+    const END = endText({}), enough = 'pass  a\npass  chromium: b';
+    for (const [what, args, text, kill, why] of [
+      ['no end line', ['batch'], enough, false, /end line/],
+      ['a check killed by a signal after its lines', ['batch'], `${enough}${END}`, true, /killed by SIGKILL/],
+      ['fewer in all', ['batch'], `pass  a${END}`, false, /fewer lines passed/],
+      ['fewer in one engine, the total kept', ['batch'], `pass  a\npass  b${END}`, false, /fewer lines passed/],
+    ]) {
+      const r = await stack(args, text, PATH, kill);
+      if (r.exit !== 1 || r.tags !== 0 || !why.test(r.text) || !/check-\w+/.test(r.text)) bad.push(`batch, ${what}: exit ${r.exit}, ${r.tags} tags, ${r.text.slice(0, 240)}`);
+    }
+    const ok = await stack(['batch'], `${enough}${END}`);
+    if (ok.exit !== 0 || ok.tags !== 1 || !ok.kept?.includes('pass  chromium: b') || !endsPassed(ok.kept) || ok.counts?.total !== 2 || ok.counts?.chromium !== 1) bad.push(`batch, as many as the last green: exit ${ok.exit}, ${ok.tags} tags, log kept ${ok.kept === null ? 'no' : 'yes'}, counts ${JSON.stringify(ok.counts)}, ${ok.text.slice(0, 240)}`);
+    const few = await stack(['batch', '--fewer', 'a test file removed'], `pass  a${END}`);
+    if (few.exit !== 0 || few.tags !== 2 || few.counts?.total !== 1 || !few.kept) bad.push(`batch, fewer with --fewer and a reason: exit ${few.exit}, ${few.tags} tags, counts ${JSON.stringify(few.counts)}, ${few.text.slice(0, 240)}`);
+    // L-211: a green batch keeps the built packages beside its pages, .green/green-<n>/packages/; a snapshot that built none is not tagged.
+    if (ok.packages !== '{}') bad.push(`batch, a green one keeps dist/packages in .green/green-<n>/packages/: it kept ${JSON.stringify(ok.packages)}`);
+    const noPkg = await stack(['batch'], `${enough}${END}`, PATH, false, { noPackages: true });
+    if (noPkg.exit !== 1 || noPkg.tags !== few.tags || !/could not be kept/.test(noPkg.text)) bad.push(`batch, no built packages: exit ${noPkg.exit}, ${noPkg.tags} tags, ${noPkg.text.slice(0, 240)}`);
+    // L-158: a warning on stderr after the end line is not a cut (the end line is the last line of stdout), text on stdout after it is; a copy of the log that fails refuses the tag; with no stored counts the batch says it compared nothing.
+    const warned = await stack(['batch'], `${enough}${END}`, PATH, false, { err: 'npm warn something after the end line' });
+    if (warned.exit !== 0 || warned.tags !== few.tags + 1) bad.push(`batch, a warning on stderr after the end line: exit ${warned.exit}, ${warned.tags} tags, ${warned.text.slice(0, 240)}`);
+    const trailing = await stack(['batch'], `${enough}${END}\nnpm notice a line after the end line`);
+    if (trailing.exit !== 1 || trailing.tags !== warned.tags || !/end line/.test(trailing.text)) bad.push(`batch, text on stdout after the end line: exit ${trailing.exit}, ${trailing.tags} tags, ${trailing.text.slice(0, 240)}`);
+    const nolog = await stack(['batch'], `${enough}${END}`, PATH, false, { blockLog: `green-${warned.tags + 1}` });
+    if (nolog.exit !== 1 || nolog.tags !== warned.tags || !/could not be kept/.test(nolog.text)) bad.push(`batch, the copy of the log fails: exit ${nolog.exit}, ${nolog.tags} tags, ${nolog.text.slice(0, 240)}`);
+    const nocounts = await stack(['batch'], `${enough}${END}`, PATH, false, { noCounts: true });
+    if (nocounts.exit !== 0 || nocounts.tags !== warned.tags + 1 || !/no counts are stored/.test(nocounts.text) || nocounts.counts?.total !== 2) bad.push(`batch, no counts stored: exit ${nocounts.exit}, ${nocounts.tags} tags, counts ${JSON.stringify(nocounts.counts)}, ${nocounts.text.slice(0, 240)}`);
+    // The check's tail reaches a reader that is slow: a child writes a megabyte to a pipe nobody reads for a moment, then ends by exitDrained; on macOS a bare process.exit leaves the end line behind (Linux pipes are synchronous, so only the first holds there).
+    for (const [what, call] of [['exitDrained', 'exitDrained(0, "the end line")']]) {
+      const child = spawn(process.execPath, ['--input-type=module', '-e', `import { exitDrained } from ${JSON.stringify(at('scripts/gate.mjs'))}; process.stdout.write('x'.repeat(1 << 20) + '\\n'); ${call}`], { stdio: ['ignore', 'pipe', 'inherit'] });
+      let got = ''; child.stdout.setEncoding('utf8'); await new Promise((r) => setTimeout(r, 400)); child.stdout.on('data', (d) => { got += d; }); await new Promise((r) => child.on('close', r));
+      const whole = got.trimEnd().endsWith('the end line');
+      if (!whole) bad.push(`${what}: the reader lost the end line of a megabyte it was slow to read (${got.length} bytes)`);
+    }
+  } catch (error) { bad.push(`the throwaway repo: ${line1(error)}`); }
+  finally { for (const p of [repo, out, bin]) rmSync(p, { recursive: true, force: true }); }
+  check(!bad.length, 'the gate: `done`, `test` and `batch` refuse a check in which an engine did not run, but WebKit owed on a locked screen (never `batch`); `batch` refuses fewer pass lines than the last green, in all or in one engine, unless --fewer gives a reason, and keeps its whole output; a failed git add commits nothing; the last line names an engine that did not run; a test page ran what it was given (fixtures, run in a throwaway repo)', bad.slice(0, 8).join(' | '));
+}
+// kit/test/suite.js runs the files it lists, in its order; a test file on disk it does not list runs nowhere. Its FILES are read by running the module itself (bundled by esbuild with
+// harness.js stubbed and no test file in reach, under ?only= so it imports none), not by matching its text; both ways are compared.
+async function suiteListProblems(text, onDisk) {
+  if (!esb) return ['esbuild is not installed: run `npm install`'];
+  if (!emptyDir) { emptyDir = await realpath(await mkdtemp(join(tmpdir(), 'affine-specs-'))); process.on('exit', () => rmSync(emptyDir, { recursive: true, force: true })); }
+  let files;
+  const saved = Object.fromEntries(['window', 'document', 'location'].map((k) => [k, Object.getOwnPropertyDescriptor(globalThis, k)]));
+  try {
+    const r = await esb.build({ stdin: { contents: text, sourcefile: 'suite.js', resolveDir: emptyDir, loader: 'js' }, bundle: true, write: false, format: 'esm', logLevel: 'silent',
+      plugins: [{ name: 'suite', setup(b) { b.onResolve({ filter: /.*/ }, (a) => (a.path === './harness.js' ? { path: 'harness', namespace: 'stub' } : { path: a.path, external: true })); b.onLoad({ filter: /.*/, namespace: 'stub' }, () => ({ contents: 'export const results = [];', loader: 'js' })); } }] });
+    Object.assign(globalThis, { window: {}, document: { body: { append() {} }, createElement: () => ({}) } });
+    Object.defineProperty(globalThis, 'location', { value: { search: '?only=' }, configurable: true, writable: true });
+    files = (await import('data:text/javascript,' + encodeURIComponent(r.outputFiles[0].text))).FILES;
+  } catch (error) { return [`kit/test/suite.js does not run in Node with harness.js stubbed: ${line1(error)}`]; }
+  finally { for (const [k, d] of Object.entries(saved)) { if (d) Object.defineProperty(globalThis, k, d); else delete globalThis[k]; } }
+  if (!Array.isArray(files)) return ['kit/test/suite.js exports no FILES list'];
+  const p = [];
+  for (const f of onDisk) if (!files.includes(f)) p.push(`kit/test/${f}.test.js is not in FILES in kit/test/suite.js, so it runs nowhere: add it`);
+  for (const f of files) if (!onDisk.includes(f)) p.push(`kit/test/suite.js lists ${f}, and kit/test/${f}.test.js does not exist`);
+  for (const f of new Set(files)) if (files.indexOf(f) !== files.lastIndexOf(f)) p.push(`kit/test/suite.js lists ${f} twice`);
+  return p;
+}
+{
+  const onDisk = (await readdir(at('kit/test'))).filter((f) => f.endsWith('.test.js')).map((f) => f.slice(0, -'.test.js'.length));
+  const text = await read('kit/test/suite.js');
+  const problems = await suiteListProblems(text, onDisk);
+  check(!problems.length, 'kit/test/suite.js lists every kit/test/*.test.js, once, and nothing else', problems.join('; '));
+  // proved on a fixed suite of the same shape: it passes as written; a file left out, one only in a comment, one listed twice, a list that names a missing file each print their problem
+  const fixture = (files) => `import { results } from './harness.js';\nexport const FILES = [\n  ${files},\n];\nconst only = new URLSearchParams(location.search).get('only');\nconst wanted = only === null ? FILES : FILES.filter((f) => only.split(',').includes(f));\nfor (const f of wanted) await import(\`./\${f}.test.js\`);\nwindow.suiteFiles = FILES;\nwindow.results = results;\n`;
+  const disk = ['a', 'b'];
+  const faults = [];
+  const clean = await suiteListProblems(fixture("'a', 'b'"), disk);
+  if (clean.length) faults.push(`the fixture itself fails: ${clean.join(' | ')}`);
+  for (const [files, d, want] of [["'a', 'b'", [...disk, 'ghost'], 'kit/test/ghost.test.js is not in FILES'], ["'a'", disk, 'kit/test/b.test.js is not in FILES'], ["'a', /* 'b', */", disk, 'kit/test/b.test.js is not in FILES'],
+    ["'a', 'b'", ['a'], 'lists b, and kit/test/b.test.js does not exist'], ["'a', 'b', 'b'", disk, 'lists b twice']]) {
+    const got = await suiteListProblems(fixture(files), d);
+    if (!got.some((g) => g.includes(want))) faults.push(`expected "${want}", got ${got.join(' | ') || 'nothing'}`);
+  }
+  check(!faults.length, 'kit: the suite-list line catches each fault in its fixtures', faults.join('; '));
+}
+const node = spawnSync(process.execPath, ['--test', at('kit/test/signals.test.mjs')], { encoding: 'utf8' });
+check(node.status === 0, 'kit: signals tests (Node)', node.stdout.split('\n').filter((l) => /^not ok/.test(l)).join(' | '));
+const formatTests = spawnSync(process.execPath, ['--test', at('site/format.test.mjs')], { encoding: 'utf8' });
+check(formatTests.status === 0, 'site: the markup formatter (Node tests: real manifests\' markup, lossless, stable, wraps at the measure)', formatTests.stdout.split('\n').filter((l) => /^not ok/.test(l)).join(' | ') || formatTests.stderr.slice(0, 300));
+
+{
+  // every file under a folder, relative to the root; only node_modules is left out
+  const walk = async (dir) => {
+    const out = [];
+    for (const e of await readdir(at(dir), { withFileTypes: true })) {
+      const p = `${dir}/${e.name}`;
+      if (e.isDirectory()) { if (e.name !== 'node_modules') out.push(...await walk(p)); } else out.push(p);
+    }
+    return out;
+  };
+  const files = [];
+  for (const dir of ['kit', 'demo', 'jig', 'scripts', 'tokens', 'site']) files.push(...await walk(dir));
+  const barrel = (spec) => /(^|\/)index\.[cm]?js$/.test(spec) || /(^|\/)(core|components)\/?$/.test(spec);
+  const problems = files.filter((f) => f.startsWith('kit/') && barrel(f)).map((f) => `${f} exists`);
+  for (const f of files.filter((f) => /\.(m?js|html)$/.test(f))) {
+    const text = await read(f);
+    for (const m of text.matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*|\bsrc=)["']([^"'\n]*)["']/g)) {
+      if (barrel(m[1])) problems.push(`${f} imports ${m[1]}`);
+    }
+  }
+  check(!problems.length, 'kit/ has no barrel: no index.js (or .mjs) under kit/, and no file under kit, demo, jig, scripts, tokens or site imports one or a bare components/ or core/ folder; only node_modules is left out', problems.join('; '));
+}
+{
+  // Layers, lowest first. Found by esbuild (it parses, so a comment or a string is no import); a plugin records every specifier and resolves it here: ./ and ../, /kit/..., and a bare package name through `exports`.
+  // Every repo-local target has a rank or is listed. Pages (demo, jig, kit/test) rank above shells. A listed file belongs to no layer and ranks below all: it may import only listed files.
+  const listed = ['kit/manifest.ts'];
+  const rank = (f) => listed.includes(f) ? -1 : f.startsWith('tokens/') ? 0 : f.startsWith('kit/core/') ? 1 : f.startsWith('kit/components/') ? 2 : /^kit\/(patterns|blocks)\//.test(f) ? 3 : f.startsWith('kit/shells/') ? 4 : /^(demo|jig|kit\/test|site)\//.test(f) ? 5 : null; // null: in no layer
+  const walk = async (dir) => {
+    const out = [];
+    let entries = [];
+    try { entries = await readdir(at(dir), { withFileTypes: true }); } catch { return out; } // patterns, blocks and shells may not exist yet
+    for (const e of entries) { const p = `${dir}/${e.name}`; if (e.isDirectory()) { if (e.name !== 'node_modules') out.push(...await walk(p)); } else if (/\.(m?js|ts)$/.test(e.name)) out.push(p); }
+    return out;
+  };
+  const files = [];
+  for (const dir of ['tokens', 'kit/core', 'kit/components', 'kit/patterns', 'kit/blocks', 'kit/shells']) files.push(...await walk(dir));
+  files.push(...listed);
+  const exportsMap = JSON.parse(await read('package.json')).exports ?? {};
+  const decode = (path) => { try { return decodeURIComponent(path); } catch { return null; } }; // a bare % is not an escape: the path is not one file
+  const norm = (spec, base) => decode(new URL(spec, base).pathname)?.slice(1) ?? false; // the real path: dots and doubled slashes settled; false when it is malformed
+  const resolve = (importer, spec) => {
+    if (spec.startsWith('./') || spec.startsWith('../')) return norm(spec, `file:///${importer}`);
+    if (spec.startsWith('/') && !spec.startsWith('//')) return norm(spec, 'file:///');
+    for (const [key, target] of Object.entries(exportsMap)) {
+      const k = key.replace(/^\.\//, ''), t = String(target).replace(/^\.\//, '');
+      if (k.endsWith('*') ? spec.startsWith(`@affine-ui/kit/${k.slice(0, -1)}`) : spec === `@affine-ui/kit/${k}`) return norm('/' + (k.endsWith('*') ? t.slice(0, -1) + spec.slice(`@affine-ui/kit/${k.slice(0, -1)}`.length) : t), 'file:///');
+    }
+    return null; // a package, a URL or a node: module: not ours
+  };
+  const problems = [];
+  const seen = [];
+  const es = await esbuild();
+  if (!es) problems.push('esbuild is not installed: run `npm install`');
+  else {
+    const plugin = { name: 'imports', setup(b) { b.onResolve({ filter: /.*/ }, (a) => { if (a.kind === 'entry-point') return undefined; seen.push([a.importer, a.path]); return { path: a.path, external: true }; }); } };
+    try {
+      // verbatimModuleSyntax: a value import in a .ts file is kept even if unused, as Node keeps it; `import type` is dropped; `{ type X }` is kept, so it is read and checked like a value import. Each entry has its own output name, so two files with one base name do not clash.
+      await es.build({ entryPoints: files.map((f, i) => ({ in: at(f), out: String(i) })), bundle: true, outdir: at('.layers-out'), write: false, logLevel: 'silent', plugins: [plugin], format: 'esm', tsconfigRaw: { compilerOptions: { verbatimModuleSyntax: true } } });
+    } catch (e) {
+      const where = (e.errors ?? []).map((x) => `${x.location ? `${String(x.location.file).replace(root, '')}:${x.location.line}: ` : ''}${x.text}`);
+      problems.push(`could not read the imports: ${where.length ? where.join('; ') : String(e.message).split('\n')[0]}`);
+    }
+  }
+  for (const [abs, spec] of seen) {
+    const importer = abs.slice(root.length).replaceAll('\\', '/');
+    const target = resolve(importer, spec);
+    if (target === false) { problems.push(`${importer} imports ${spec}, which is not a path (a bare % is no escape)`); continue; }
+    if (target === null) continue;
+    const mine = rank(importer), theirs = rank(target);
+    if (theirs === null) problems.push(`${importer} imports ${spec}, a file that is in no layer and not listed (${listed.join(', ')})`);
+    else if (mine !== null && theirs > mine) problems.push(`${importer} imports ${spec}, ${mine < 0 ? 'and a listed file imports nothing from a layer' : 'a higher layer'}`);
+    const priv = /^kit\/(blocks|shells)\/([^/]+)\/components\//.exec(target);
+    if (priv && !importer.startsWith(`kit/${priv[1]}/${priv[2]}/`)) problems.push(`${importer} imports ${spec}, private to kit/${priv[1]}/${priv[2]}/`);
+  }
+  check(!problems.length, 'no file imports from a higher layer or another block\'s private folder (tokens, kit/core, kit/components, kit/patterns and kit/blocks, kit/shells, then the pages demo, jig and kit/test, lowest first; only the pages are not read, kit/manifest.ts is listed and imports nothing from a layer)', problems.join('; '));
+}
+{
+  const pkg = JSON.parse(await read('package.json'));
+  const walk = async (dir) => (await readdir(at(dir), { withFileTypes: true })).flatMap((e) => e.isDirectory() ? [] : [`${dir}/${e.name}`]);
+  const defines = [], classes = [], all = [...await walk('kit/core')];
+  for (const d of await readdir(at('kit/components'), { withFileTypes: true })) if (d.isDirectory()) {
+    const here = await walk(`kit/components/${d.name}`);
+    all.push(...here);
+    defines.push(...here.filter((f) => f.endsWith('.define.js')));
+    classes.push(...here.filter((f) => f === `kit/components/${d.name}/${d.name}.js`));
+  }
+  for (const e of elementsFrom(layerData).filter((e) => e.layer !== 'components')) { defines.push(e.define); classes.push(e.file); all.push(e.define, e.file); }
+  const glob = (g) => new RegExp('^' + g.replace(/^\.\//, '').replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*\*\//g, '\0').replace(/\*/g, '[^/]*').replace(/\0/g, '(?:.*/)?') + '$');
+  const exists = async (p) => { try { await readFile(at(p)); return true; } catch { try { await readdir(at(p)); return true; } catch { return false; } } };
+  const problems = [];
+  for (const [key, target] of Object.entries(pkg.exports ?? {})) {
+    const t = String(target).replace(/^\.\//, '');
+    if (!await exists(t.replace(/\/?\*.*$/, '') || '.')) problems.push(`exports "${key}" names ${target}, which does not exist`);
+  }
+  for (const key of ['./core/*', './components/*', './patterns/*', './blocks/*', './shells/*']) if (!pkg.exports?.[key]) problems.push(`exports has no "${key}"`);
+  const effects = pkg.sideEffects || [];
+  if (!Array.isArray(effects)) problems.push('sideEffects is not a list');
+  else {
+    for (const g of effects) if (!g.includes('*') && !await exists(g.replace(/^\.\//, ''))) problems.push(`sideEffects names ${g}, which does not exist`);
+    for (const f of defines) if (!effects.some((g) => glob(g).test(f))) problems.push(`sideEffects does not reach ${f}`);
+    for (const g of effects.filter((g) => !g.startsWith('**') && g.includes('*'))) if (!all.some((f) => glob(g).test(f))) problems.push(`sideEffects ${g} matches no file`);
+    for (const f of classes) if (effects.some((g) => glob(g).test(f))) problems.push(`sideEffects reaches the class file ${f}: only define files and css have effects`);
+  }
+  check(!problems.length, 'package.json exports and sideEffects name only files that exist, exports has ./core/*, ./components/*, ./patterns/*, ./blocks/* and ./shells/*, and sideEffects matches every define file and no class file', problems.join('; '));
+}
+  Object.assign(S, { layerData, list, layerSheets });
+}
