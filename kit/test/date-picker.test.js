@@ -925,23 +925,60 @@ await test('ui-date-picker: the time\'s spans are read past leading white space:
 // ---- L-271: the review's notes on L-269 ----
 const dm = (lang, mode) => `<div lang="${lang}"><ui-date-picker aria-label="At" name="at"${mode === 'date' ? '' : ` mode="${mode}"`} value="${mode === 'date' ? '2026-12-08' : '2026-12-08T21:30'}"></ui-date-picker></div>`;
 
-await test('ui-date-picker under the locale dates: text in the language\'s own form is read by that form first, so a language Intl writes year-day-month (ky in Firefox and WebKit) keeps 8 December (L-271)', async () => {
-  // Chromium writes ky as 12/8/2026, where this holds as it did; Firefox and WebKit write "2026-08-12", which ISO would read as 12 August.
+// kk-Arab writes its dates year-day-month with hyphens in all three engines ("2026-10-12" for 10 December): the one language that tells ISO and the form apart in Chromium too (D132).
+await test('ui-date-picker under the locale dates: the picker\'s own text reads back as its value, in a language that writes year-day-month with hyphens (kk-Arab, L-273)', async () => {
   for (const mode of ['date', 'datetime']) {
-    const root = await withLocale({ dates: 'locale' }, `<form>${dm('ky', mode)}</form>`);
-    const el = root.querySelector('ui-date-picker'), want = el.value;
+    const value = mode === 'date' ? '2026-12-10' : '2026-12-10T21:30';
+    const root = await withLocale({ dates: 'locale' }, `<form>${dm('kk-Arab', mode).replace(/value="[^"]*"/, `value="${value}"`)}</form>`);
+    const el = root.querySelector('ui-date-picker');
     const shown = textOf(el).textContent;
+    eq([mode, shown.startsWith('2026-10-12')], [mode, true], 'Intl writes day before month, so the text is not the value');
     el.focus(); await drive([{ type: '1' }, { press: 'Backspace' }]); await settled();
     textOf(el).blur(); await settled();
-    eq([mode, shown === textOf(el).textContent, el.value, new FormData(root.querySelector('form')).get('at')], [mode, true, want, want], 'a typed character erased and the field left changes nothing');
+    eq([mode, shown === textOf(el).textContent, el.value, new FormData(root.querySelector('form')).get('at')], [mode, true, value, value], 'a typed character erased and the field left changes nothing');
     await typeIn(el, shown);
-    eq([mode, el.value, el.validity.valid], [mode, want, true], 'the shown text reads back as the value');
+    eq([mode, el.value, el.validity.valid], [mode, value, true], 'the shown text reads back as the value');
   }
-  // An ISO text the form cannot read as a date (a month 25) is still ISO, in every engine.
-  const root = await withLocale({ dates: 'locale' }, dm('ky', 'date'));
+});
+
+await test('ui-date-picker under the locale dates: ISO is read before the language\'s form, alone and with a T (kk-Arab, L-273)', async () => {
+  for (const [mode, text] of [['date', '2026-12-10'], ['datetime', '2026-12-10T21:30'], ['datetime', '2026-12-10 21:30']]) {
+    const root = await withLocale({ dates: 'locale' }, dm('kk-Arab', mode));
+    const el = root.querySelector('ui-date-picker');
+    await typeIn(el, text);
+    eq([mode, text, el.value.replace(' ', 'T'), el.validity.valid], [mode, text, mode === 'date' ? '2026-12-10' : '2026-12-10T21:30', true], 'read as ISO');
+  }
+  // A month 25 ISO cannot be the form's either: still ISO's, kept.
+  const root = await withLocale({ dates: 'locale' }, dm('kk-Arab', 'date'));
   const el = root.querySelector('ui-date-picker');
   await typeIn(el, '2026-12-25');
-  eq([el.value, el.validity.valid], ['2026-12-25', true], 'ISO that only ISO reads');
+  eq([el.value, el.validity.valid], ['2026-12-25', true], 'ISO that the form cannot read');
+});
+
+await test('ui-date-picker under the locale dates: a date typed as ISO before the opt-in applies is the same date after it, and nothing fires (kk-Arab, L-273)', async () => {
+  for (const mode of ['date', 'datetime']) {
+    const text = mode === 'date' ? '2026-12-10' : '2026-12-10T21:30';
+    const root = await withLocale({}, dm('kk-Arab', mode));
+    const el = root.querySelector('ui-date-picker');
+    await typeIn(el, text);
+    const log = dtLog(el);
+    root.table.value = { dates: 'locale' }; await soon();
+    eq([mode, el.value, el.validity.valid, log], [mode, text, true, []], 'typed ISO is kept when the language\'s form applies');
+  }
+});
+
+await test('ui-date-picker under the locale dates: a value by attribute, the field focused, one character typed and erased keeps its value and fires nothing at blur (kk-Arab, L-273)', async () => {
+  for (const mode of ['date', 'datetime']) {
+    const value = mode === 'date' ? '2026-12-10' : '2026-12-10T21:30';
+    const root = await withLocale({}, `<form>${dm('kk-Arab', mode).replace(/value="[^"]*"/, `value="${value}"`)}</form>`);
+    const el = root.querySelector('ui-date-picker');
+    el.focus();
+    root.table.value = { dates: 'locale' }; await soon();
+    const log = dtLog(el);
+    await drive([{ type: '1' }, { press: 'Backspace' }]); await settled();
+    textOf(el).blur(); await settled();
+    eq([mode, el.value, new FormData(root.querySelector('form')).get('at'), log.filter((x) => x.startsWith('change'))], [mode, value, value, []], 'the value did not flip');
+  }
 });
 
 await test('ui-date-picker datetime under the locale dates: a date typed alone in the language\'s form is the day the calendar shows, and choosing it completes it to T00:00 (L-271)', async () => {
@@ -1023,4 +1060,53 @@ await test('ui-date-picker datetime: a page that cancels the Enter or the click 
   head.dispatchEvent(new MouseEvent('click', { bubbles: true }));
   await settled();
   eq(el.value, '2026-12-08', 'a click in the calendar\'s header, under an ancestor marked as a day, writes nothing');
+});
+
+
+// ---- L-273: the review of L-271 ----
+await test('ui-date-picker datetime: a date alone written by the attribute or a script is ISO and the calendar shows it as ISO; Enter writes T00:00 (kk-Arab, L-273)', async () => {
+  const root = await withLocale({ dates: 'locale' }, dt('kk-Arab', '2026-12-10'));
+  const el = root.querySelector('ui-date-picker');
+  eq(calOf(el).getAttribute('value'), '2026-12-10', 'by the attribute');
+  await chooseDay(el);
+  eq([el.value, el.validity.valid], ['2026-12-10T00:00', true], 'Enter completes the shown day');
+  el.value = ''; await settled(); el.value = '2026-12-11'; await settled();
+  eq(calOf(el).getAttribute('value'), '2026-12-11', 'by a script');
+  await chooseDay(el);
+  eq(el.value, '2026-12-11T00:00', 'Enter completes it');
+  // Locale text written is no ISO and is no day.
+  el.value = ''; await settled(); el.value = '12/8/2026'; await settled();
+  eq(calOf(el).getAttribute('value'), null, 'a written date in the form shows nothing');
+});
+
+await test('ui-date-picker datetime: a date typed alone with bidi marks still shows, a written one in the form does not, and a mode turned to date shows no day by the form (L-273)', async () => {
+  const root = await withLocale({ dates: 'locale' }, dt('de', null));
+  const el = root.querySelector('ui-date-picker');
+  await typeIn(el, '‎8.12.2026‎');
+  eq([el.value, calOf(el).getAttribute('value')], ['‎8.12.2026‎', '2026-12-08'], 'marks removed for the calendar');
+  el.value = '9.12.2026'; await settled();
+  eq(calOf(el).getAttribute('value'), null, 'a date in the form written by a script is no day: only typed text is read by the form');
+  // The same text as a date picker's value after the mode turned to date is no typed day: the calendar reads it as the date mode reads text.
+  await typeIn(el, '8.12.2026');
+  el.setAttribute('mode', 'date'); await settled();
+  eq(calOf(el).getAttribute('value'), '8.12.2026', 'in date mode the calendar is given the text as it is (it reads it as no day)');
+});
+
+await test('ui-date-picker datetime: a page that cancels the Enter or Space before the calendar\'s grid takes it, on the calendar or the grid (capture), a row or the day (capture or bubble), stops its choice (L-273)', async () => {
+  const where = { cal: (el) => calOf(el), grid: (el) => calOf(el).querySelector('[data-part="grid"]'), row: (el) => day(el, '2026-12-08').parentElement, day: (el) => day(el, '2026-12-08') };
+  for (const [name, node] of Object.entries(where)) for (const capture of [true, false]) for (const key of ['Enter', ' ']) {
+    if ((name === 'cal' || name === 'grid') && !capture) continue; // a bubble listener there, added after the calendar's, runs after the grid's handler: the calendar has chosen by then, and its own preventDefault looks the same
+    const el = await alone();
+    await openOnDay(el);
+    const target = node(el);
+    if (name === 'row' && target === where.grid(el)) continue;
+    const off = new AbortController();
+    target.addEventListener('keydown', (e) => { if (e.key === key) e.preventDefault(); }, { capture, signal: off.signal });
+    await drive([{ press: key }]); await settled(); off.abort();
+    eq([name, capture, key, el.value], [name, capture, key, '2026-12-08'], 'a cancelled key is no choice');
+  }
+  // Not cancelled, the same key completes it.
+  const el = await alone();
+  await openOnDay(el); await drive([{ press: 'Enter' }]); await settled();
+  eq(el.value, '2026-12-08T00:00', 'uncancelled');
 });

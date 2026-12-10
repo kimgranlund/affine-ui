@@ -1,5 +1,5 @@
 {
-  "next": 273,
+  "next": 274,
   "green": 118,
   "layers": [
     {
@@ -7856,6 +7856,24 @@
       "checked": "static",
       "commit": "758c8360",
       "green": "green-118"
+    },
+    {
+      "id": "L-273",
+      "slug": "d132-and-the-review-of-l-271-iso-first-t",
+      "title": "D132 and the review of L-271: ISO first, the picker's own text read back as its value; values never re-read when the locale's dates turn on; a written date alone shown as ISO; a cancelled Enter on the calendar honoured; tests that bite in Chromium (kk-Arab); the unheld lines; the sentences",
+      "files": [
+        "kit/components/date-picker",
+        "kit/test/date-picker.test.js"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-10T01:01:46Z",
+      "base": "6b6c94cb",
+      "started": "2026-12-10T01:01:46Z",
+      "before": [],
+      "finished": "2026-12-10T01:27:02Z",
+      "checked": "static, date-picker,calendar,locale",
+      "commit": "595d7039"
     }
   ],
   "greenCounts": {

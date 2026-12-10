@@ -18,9 +18,10 @@
  * Datetime keeps its 24-hour text, yyyy-mm-ddThh:mm, without the opt-in.
  * With mode="date" and a locale that opts in (ui-locale dates="locale", D130) the text is the language's own date form, in its order and separators
  * (8.12.2026 under de, 12/8/2026 under en-US, 2026. 12. 8. under ko), Gregorian and in Latin digits whatever the language; the value is still ISO
- * yyyy-mm-dd (the seam again). ISO text is read as well, one or two digits for the day and month, the trailing separator optional, bidi marks
- * removed; text that reads as no real date is the value as it is (badInput, kept). A write (property, attribute, setValue, an agent) is canonical only:
- * locale text written is kept and invalid, except that text the person typed is read again when the locale's `dates` changes. Without the opt-in nothing changes.
+ * yyyy-mm-dd (the seam again). A text is read in this order (D132): the text the picker itself last wrote (it reads back as its value, whatever the language's form makes of it),
+ * then ISO, then the language's form, one or two digits for the day and month, the trailing separator optional, bidi marks removed; so where Intl writes year-day-month
+ * with hyphens (ky, ug, kk-Arab) a person typing the language's own form gets the ISO reading. Text that reads as no real date is the value as it is (badInput, kept). A write (property, attribute, setValue, an agent) is canonical only:
+ * locale text written is kept and invalid, and a value written or typed as ISO never changes when `dates` turns on; text the person typed in the language's form is read again when the locale's `dates` changes. Without the opt-in nothing changes.
  * Mode datetime under `dates: "locale"` shows the date's text, Intl's own joining text and the time in the clock in force (12/8/2026, 9:30 PM; 8.12.2026, 21:30 under de); it reads that form or ISO with a T, and
  * the value is yyyy-mm-ddThh:mm; typed text is read again when `dates` or `hourCycle` change.
  *
@@ -209,8 +210,8 @@ const readDate = (text, form) => {
   return parseISO(iso) === null ? null : iso;
 };
 
-/** The ISO date a text means: the language's own form first (an ISO-shaped text is read by it where it fits, so ky's year-day-month "2026-08-12" is 8 December), else ISO. @param {string} text @param {DateForm} form */
-const dateIn = (text, form) => readDate(text, form) ?? (parseISO(text) !== null ? text : null);
+/** The ISO date a text means: ISO first (D132: where Intl writes year-day-month with hyphens, ky "2026-08-12", an ISO-shaped text is ISO), else the language's own form. @param {string} text @param {DateForm} form */
+const dateIn = (text, form) => (parseISO(text) !== null ? text : readDate(text, form));
 
 /** @type {Map<string, string>} */
 const joiners = new Map();
@@ -312,6 +313,8 @@ export class UIDatePicker extends UITextElement {
   #held = '';
   /** The text the person last typed or pasted (an input event on the part), never a script's write: only that is read again when the locale's dates change. */
   #typed = '';
+  /** The text this picker last wrote for a value in a date or datetime form (a text that is not the value itself), and that value (D132): text equal to it reads back as that value, whatever the language's form makes of it. */
+  #wrote = { text: '', value: '' };
   /** The locale's `dates` at the effect's last run, null before the first. */
   #datesSeen = /** @type {string | null} */ (null);
   /** The locale's `hourCycle` at the effect's last run: in datetime a change of the clock reads typed text again. */
@@ -359,6 +362,14 @@ export class UIDatePicker extends UITextElement {
 
   /** The seam of UITextElement (text-field.js): in mode time a value in ISO HH:mm shows in the locale's clock (21:30 is 9:30 PM in en); in mode date under the locale's dates yyyy-mm-dd shows in the language's form (8.12.2026 under de); anything else shows as it is. @param {string} value */
   textFor(value) {
+    const text = this.#shows(value);
+    // What the picker writes in a date form it reads back as the same value, in every language (D132); a limit in a message goes through #shows and is no write.
+    if (/** @type {any} */ (this).mode !== 'time' && text !== value) this.#wrote = { text, value };
+    return text;
+  }
+
+  /** The text a value shows as, with no memory of it. @param {string} value */
+  #shows(value) {
     if (/** @type {any} */ (this).mode !== 'time') {
       const form = this.#dateForm;
       if (form && /** @type {any} */ (this).mode === 'datetime') {
@@ -383,9 +394,10 @@ export class UIDatePicker extends UITextElement {
     if (/** @type {any} */ (this).mode === 'time') return this.#timeFor(text);
     const form = this.#dateForm;
     if (!form) return text;
+    // Its own text first, then ISO, then the language's form (D132): in the languages that write year-day-month with hyphens only the first keeps what the picker wrote.
+    if (text !== '' && text === this.#wrote.text) return this.#wrote.value;
     const clean = noBidi(text);
-    // A "T" between date and time is ISO's (Intl never writes one), so full ISO is taken as it is; any other text is read by the form first.
-    if (/** @type {any} */ (this).mode === 'datetime') return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(clean) && split('datetime', clean, this.#clock).ok ? clean : readDateTime(clean, form, langOf(this), this.#clock) ?? text;
+    if (/** @type {any} */ (this).mode === 'datetime') return readDateTime(clean, form, langOf(this), this.#clock) ?? text;
     return dateIn(clean, form) ?? text;
   }
 
@@ -420,7 +432,7 @@ export class UIDatePicker extends UITextElement {
   /** A limit in a message: in datetime under the locale's dates, its date in the language's form; else as textFor shows it. @param {string} limit */
   #limitText(limit) {
     const form = this.#dateForm, date = dateOf(/** @type {any} */ (this).mode, limit);
-    return form && /** @type {any} */ (this).mode === 'datetime' && date !== null && parseISO(date) !== null ? writeDate(date, form) : this.textFor(limit);
+    return form && /** @type {any} */ (this).mode === 'datetime' && date !== null && parseISO(date) !== null ? writeDate(date, form) : this.#shows(limit);
   }
 
   problem() {
@@ -512,11 +524,11 @@ export class UIDatePicker extends UITextElement {
     this.proposeText(iso, { reason: 'item-press', event, touch: true, announce: 'commit', input: { inputType: 'insertReplacementText', data: this.textFor(iso) } });
   }
 
-  /** The day the calendar shows: dateOf's, and in datetime under the locale's dates a date typed alone in the language's form (8.12.2026) too, so choosing the shown day completes it. */
+  /** The day the calendar shows: dateOf's, and in datetime under the locale's dates a date typed alone in the language's form (8.12.2026) too, so choosing the shown day completes it. Only typed text is read by the form, and ISO first (D132); a written value is ISO. */
   #shownDate() {
-    const self = /** @type {any} */ (this), form = this.#dateForm;
-    if (self.mode === 'datetime' && form) { const alone = readDate(noBidi(self.value), form); if (alone !== null) return alone; }
-    return dateOf(self.mode, self.value);
+    const self = /** @type {any} */ (this), form = this.#dateForm, value = self.value;
+    if (self.mode === 'datetime' && form && value === this.#typed) { const clean = noBidi(value); if (parseISO(clean) === null) { const alone = readDate(clean, form); if (alone !== null) return alone; } }
+    return dateOf(self.mode, value);
   }
 
   /** What the kit last wrote as the popup's name (a field, so a reconnect remembers it). @type {string | null} */
@@ -557,8 +569,18 @@ export class UIDatePicker extends UITextElement {
 
     // The calendar proposes nothing for the day it already shows, so a date alone (no time yet) is completed here, as a chosen day is: it writes the datetime.
     // A keydown a page cancelled before the calendar saw it (the calendar itself cancels the keys it takes, after this) is not a choice.
+    // The calendar takes the key at its grid, after the nodes below it: a cancel by anything before that is honoured. The probe sits on the grid's child in the event's path (after every page listener there)
+    // and is removed after the dispatch; a cancel at the calendar's own bubble, after the grid, cannot be told from the calendar's own preventDefault and is not seen.
     const cancelled = new WeakSet();
-    this.listen(cal, 'keydown', (/** @type {Event} */ event) => { if (event.defaultPrevented) cancelled.add(event); }, { capture: true });
+    this.listen(cal, 'keydown', (/** @type {Event} */ event) => {
+      if (event.defaultPrevented) cancelled.add(event);
+      const path = event.composedPath(), grid = path.find((n) => n instanceof Element && n.getAttribute('data-part') === 'grid' && cal.contains(n)), at = grid ? path.indexOf(grid) : -1;
+      const below = at > 0 ? path[at - 1] : null;
+      if (!below) return;
+      const probe = (/** @type {Event} */ e) => { if (e.defaultPrevented) cancelled.add(e); };
+      below.addEventListener('keydown', probe);
+      setTimeout(() => below.removeEventListener('keydown', probe), 0);
+    }, { capture: true });
     const again = (/** @type {Event} */ event) => {
       if (event.type === 'click' ? event.defaultPrevented : cancelled.has(event)) return;
       const cell = event.target instanceof Element ? event.target.closest('[data-date]') : null;
@@ -627,7 +649,8 @@ export class UIDatePicker extends UITextElement {
     // fires. Showing the text again is the base's (UITextElement `#reshow`: at once, or at focusout while the person is typing); valueFor leaves any other mode's text as it is.
     // The same for the locale's dates: text the person typed under one form (24.12.2026, while dates were ISO) is read when the language's form applies, and ISO is read under both.
     // A write is canonical only (D130), so a value a script, an attribute or an agent wrote is kept as it is, at connect and on a later change too: only a value that is still what was typed is read.
-    this.listen(part, 'input', () => { this.#typed = part.textContent ?? ''; });
+    // Before the base's own listener reads the part (capture on the element), so the calendar's effect sees the text as typed.
+    this.listen(this, 'input', (/** @type {Event} */ event) => { if (event.target === part) this.#typed = part.textContent ?? ''; }, { capture: true });
     this.effect(() => {
       const dates = this.locale.value.dates;
       const cycle = this.locale.value.hourCycle;
