@@ -632,7 +632,7 @@ if (isMain) {
   const fragment = args.includes('--fragment'), fresh = args.includes('--fresh');
   const file = args.filter((a) => !a.startsWith('--') || a === '-').at(-1);
   const { readFile } = await import('node:fs/promises');
-  // In the affine-ui-catalog package (D123) this file is bin/validate.mjs: no lib.mjs beside it, no npm script, no --fresh.
+  // In the @affine-ui/catalog package (D123) this file is bin/validate.mjs: no lib.mjs beside it, no npm script, no --fresh.
   const packaged = !(await import('node:fs')).existsSync(new URL('./lib.mjs', import.meta.url));
   const usage = packaged ? 'usage: affine-ui-validate [--fragment] <file|->' : 'usage: npm run validate -- [--fragment] [--fresh] <file|->';
   if (packaged && fresh) { console.log('affine-ui-validate has no --fresh: it reads catalog.json beside bin/'); process.exit(2); }
@@ -643,7 +643,7 @@ if (isMain) {
     else markup = await readFile(file, 'utf8');
   } catch (e) { console.log(`cannot read ${file}: ${e.message}`); process.exit(2); }
   try {
-    // kit/catalog.json is generated and not in git (D63): a clone that has not built reads the manifests, as --fresh does. In the affine-ui-catalog package (D123) this file is bin/validate.mjs and the catalog is catalog.json beside the bin's folder.
+    // kit/catalog.json is generated and not in git (D63): a clone that has not built reads the manifests, as --fresh does. In the @affine-ui/catalog package (D123) this file is bin/validate.mjs and the catalog is catalog.json beside the bin's folder.
     let text = null, unreadable = null;
     if (!fresh) for (const rel of ['../kit/catalog.json', '../catalog.json']) {
       text = await readFile(new URL(rel, import.meta.url), 'utf8').catch((e) => { if (e.code !== 'ENOENT') unreadable = e; return null; });
@@ -652,11 +652,11 @@ if (isMain) {
     }
     missing = !fresh && text === null && !unreadable;
     const notCatalog = (c) => !c || typeof c !== 'object' || Array.isArray(c) || !Array.isArray(c.components);
-    if (packaged && unreadable) { console.log(`cannot read the catalog: catalog.json beside bin/ cannot be read (${unreadable.code}). Reinstall affine-ui-catalog.`); process.exit(2); }
-    if (packaged && text === null) { console.log('cannot read the catalog: catalog.json is missing beside bin/. Reinstall affine-ui-catalog.'); process.exit(2); }
+    if (packaged && unreadable) { console.log(`cannot read the catalog: catalog.json beside bin/ cannot be read (${unreadable.code}). Reinstall @affine-ui/catalog.`); process.exit(2); }
+    if (packaged && text === null) { console.log('cannot read the catalog: catalog.json is missing beside bin/. Reinstall @affine-ui/catalog.'); process.exit(2); }
     if (packaged) {
-      try { catalog = JSON.parse(text); } catch { console.log('cannot read the catalog: catalog.json is not valid JSON. Reinstall affine-ui-catalog.'); process.exit(2); }
-      if (notCatalog(catalog)) { console.log('cannot read the catalog: catalog.json is not a catalog. Reinstall affine-ui-catalog.'); process.exit(2); }
+      try { catalog = JSON.parse(text); } catch { console.log('cannot read the catalog: catalog.json is not valid JSON. Reinstall @affine-ui/catalog.'); process.exit(2); }
+      if (notCatalog(catalog)) { console.log('cannot read the catalog: catalog.json is not a catalog. Reinstall @affine-ui/catalog.'); process.exit(2); }
     } else {
       if (unreadable) throw new Error(`${from} cannot be read (${unreadable.code})`);
       catalog = text === null ? await (await import('./lib.mjs')).catalog() : JSON.parse(text);

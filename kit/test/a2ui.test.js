@@ -5,7 +5,7 @@ import { createA2ui } from '../core/a2ui.js';
 import { parse, validate, tree } from '../../scripts/validate.mjs';
 import { eq, test } from './harness.js';
 
-const mapping = await (await fetch(new URL('../../dist/packages/affine-ui-catalog/a2ui.json', import.meta.url))).json();
+const mapping = await (await fetch(new URL('../../dist/packages/catalog/a2ui.json', import.meta.url))).json();
 const catalog = await (await fetch(new URL('../catalog.json', import.meta.url))).json();
 const { toMarkup } = createA2ui(mapping);
 

@@ -10,7 +10,7 @@
  *
  * JSX needs a compile step, which the kit itself does not have: a file that uses it is built by the page that owns it, and a
  * block calls h('ui-button', { disabled: busy }, 'Save') directly. A page can use the automatic runtime, jsx-runtime.js
- * (`affine-ui/jsx-runtime`, jsxImportSource 'affine-ui'), in place of the factory pragmas.
+ * (`@affine-ui/kit/jsx-runtime`, jsxImportSource '@affine-ui/kit'), in place of the factory pragmas.
  *
  * h() returns a description, and mount() builds it once, top down. Nothing is rendered twice and nothing is diffed.
  * A hole is live when it holds a signal or a function: {count}, {() => count.value * 2}, disabled={busy}.

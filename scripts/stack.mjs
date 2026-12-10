@@ -265,7 +265,7 @@ if (cmd === 'add') {
   write(fresh); git(['add', '--', 'docs/loops/stack']); git(['commit', '-m', `${tag}: the full check at ${head}, ${passes} passes${dropped.length ? `\n\nFewer than the last green (${dropped.join('; ')}), by --fewer: ${fewer}` : ''}\n\n${COAUTHOR}`]);
   rmSync(kept1, { force: true });
   console.log(`${tag} at ${head}: ${passes} passes (chromium ${counts.chromium}, firefox ${counts.firefox}, webkit ${counts.webkit}), 0 FAIL, ${Math.round((Date.now() - started) / 1000)} s; stack layers ${since.join(', ') || 'none'}${dropped.length ? `; fewer than the last green, by --fewer: ${fewer}` : ''}; the whole output is .green/${tag}/check.log`);
-  console.log(`the two npm packages, built by the same check: .green/${tag}/packages/affine-ui and .green/${tag}/packages/affine-ui-catalog (publish the runtime first, at the user's word)`);
+  console.log(`the three npm packages, built by the same check: .green/${tag}/packages/tokens, kit and catalog (release the tokens first, then the kit, then the catalog, at the user's word)`);
   console.log(`the pages to publish from ${tag}, with the hash to write as published in docs/registry.ts:\n${kept.map((k) => `  ${k.file}  ${k.hash}  ${k.title}`).join('\n')}`);
 } else if (cmd === 'status') {
   const q = read();

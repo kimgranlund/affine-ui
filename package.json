@@ -1,6 +1,6 @@
 {
-  "name": "affine-ui",
-  "version": "0.39.0",
+  "name": "@affine-ui/kit",
+  "version": "0.40.0",
   "private": true,
   "description": "Web components and design tokens where every length derives from the font size, with no build step.",
   "type": "module",
@@ -12,15 +12,7 @@
     "./components/*": "./kit/components/*",
     "./patterns/*": "./kit/patterns/*",
     "./blocks/*": "./kit/blocks/*",
-    "./shells/*": "./kit/shells/*",
-    "./reset.css": "./tokens/reset.css",
-    "./tokens.geometry.css": "./tokens/tokens.geometry.css",
-    "./tokens.color.css": "./tokens/tokens.color.css",
-    "./tokens.color.srgb.css": "./tokens/tokens.color.srgb.css",
-    "./tokens.motion.css": "./tokens/tokens.motion.css",
-    "./fonts.css": "./tokens/fonts.css",
-    "./tokens.palettes.css": "./tokens/tokens.palettes.css",
-    "./catalog.json": "./kit/catalog.json"
+    "./shells/*": "./kit/shells/*"
   },
   "sideEffects": [
     "./kit/**/*.define.js",
@@ -37,6 +29,7 @@
     "validate": "node scripts/validate.mjs"
   },
   "devDependencies": {
+    "@types/react": "19.3.3",
     "esbuild": "^0.25.0",
     "playwright": "^1.50.0",
     "typescript": "7.0.2"

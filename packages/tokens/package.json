@@ -1,0 +1,32 @@
+{
+  "name": "@affine-ui/tokens",
+  "version": "__VERSION__",
+  "description": "The Affine UI token stylesheets: every length a line of the font size, the colour scales, motion, themes and the page base. CSS only.",
+  "author": "Kim Granlund",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    "./reset.css": "./reset.css",
+    "./fonts.css": "./fonts.css",
+    "./geometry.css": "./geometry.css",
+    "./color.css": "./color.css",
+    "./color.srgb.css": "./color.srgb.css",
+    "./motion.css": "./motion.css",
+    "./palettes.css": "./palettes.css",
+    "./all.css": "./all.css",
+    "./themes/*": "./themes/*",
+    "./groups/*": "./groups/*"
+  },
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "*.css",
+    "themes",
+    "groups",
+    "CHANGELOG.md"
+  ]
+}

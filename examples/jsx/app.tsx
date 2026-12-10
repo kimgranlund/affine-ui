@@ -1,7 +1,7 @@
-import { mount } from 'affine-ui/core/jsx.js';
-import 'affine-ui/components/button/button.define.js';
-import 'affine-ui/components/field/field.define.js';
-import 'affine-ui/components/input/input.define.js';
+import { mount } from '@affine-ui/kit/core/jsx.js';
+import '@affine-ui/kit/components/button/button.define.js';
+import '@affine-ui/kit/components/field/field.define.js';
+import '@affine-ui/kit/components/input/input.define.js';
 
 const view = (
   <form>

@@ -3,13 +3,13 @@
  *  It sets the document title from the template, focuses the page's h1 after a navigation, and falls back to Home for a path no template holds.
  *  A hash that does not start with `#/` (a link inside a specimen, `#p2`) is not a route: after the page is shown it changes nothing, and on the first load the page shows Home. */
 
-// The package's own name: the build pastes this file into a bundle whose root is the repo, and the layer check reads it from site/, and both resolve `affine-ui/…` through package.json's exports.
-import { registerIcons, setIconSource } from 'affine-ui/components/icon/icon.js';
-import { openDialog } from 'affine-ui/core/dialog.js';
-import { fitSpecimens } from 'affine-ui/core/specimens.js';
-import { announce } from 'affine-ui/core/live.js';
-import { toast } from 'affine-ui/core/toast.js';
-import { startLens } from 'affine-ui/core/lens.js';
+// The package's own name: the build pastes this file into a bundle whose root is the repo, and the layer check reads it from site/, and both resolve `@affine-ui/kit/…` through package.json's exports.
+import { registerIcons, setIconSource } from '@affine-ui/kit/components/icon/icon.js';
+import { openDialog } from '@affine-ui/kit/core/dialog.js';
+import { fitSpecimens } from '@affine-ui/kit/core/specimens.js';
+import { announce } from '@affine-ui/kit/core/live.js';
+import { toast } from '@affine-ui/kit/core/toast.js';
+import { startLens } from '@affine-ui/kit/core/lens.js';
 
 /** Every icon the site draws (the specimens' names, and the bar's gear and the samples' copy, L-053), Phosphor (MIT licence), @phosphor-icons/core 2.1.1, the path data of each file as ui-icon keeps it, in the three weights the sizes draw in (ui-icon's WEIGHTS: bold for sm, regular for md, light for lg): a published page may not reach the CDN.
  *  A specimen that names another icon, or a size whose weight is missing, draws nothing (the source is turned off below, and check fails on an empty ui-icon); add its paths here, in all three. */

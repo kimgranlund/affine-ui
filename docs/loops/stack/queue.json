@@ -8130,11 +8130,14 @@
         "L-275",
         "L-277"
       ],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-10T15:23:54Z ; Build the three-package cut, version 0.40.0 ; yes, put them in L-282 and queue the rest",
       "base": "53f98dad",
       "started": "2026-12-10T15:48:45Z",
-      "before": []
+      "before": [],
+      "finished": "2026-12-10T16:14:51Z",
+      "checked": "static, a2ui,loader,pages",
+      "commit": "0b323d2a"
     },
     {
       "id": "L-283",

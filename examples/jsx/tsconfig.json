@@ -1,8 +1,8 @@
 {
   "compilerOptions": {
     "jsx": "react-jsx",
-    "jsxImportSource": "affine-ui",
-    "types": ["affine-ui-catalog/jsx"],
+    "jsxImportSource": "@affine-ui/kit",
+    "types": ["@affine-ui/catalog/jsx.d.ts"],
     "module": "esnext",
     "moduleResolution": "bundler",
     "target": "es2022",

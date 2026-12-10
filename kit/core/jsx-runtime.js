@@ -1,9 +1,9 @@
 // @ts-check
 /**
  * jsx-runtime.js: the automatic JSX runtime over h(), for a page that has its own build (D128). The kit keeps no build step.
- * Point the page's compiler at it: esbuild `--jsx=automatic --jsx-import-source=affine-ui`, or `jsxImportSource: 'affine-ui'`
- * (it imports `affine-ui/jsx-runtime`). Classic mode needs no runtime: `--jsx-factory=h --jsx-fragment=Fragment` with h and
- * Fragment from `affine-ui/core/jsx.js`. What the compiler makes is a description; mount() builds it (jsx.js's header).
+ * Point the page's compiler at it: esbuild `--jsx=automatic --jsx-import-source=@affine-ui/kit`, or `jsxImportSource: '@affine-ui/kit'`
+ * (the compiler imports `@affine-ui/kit/jsx-runtime`, or `jsx-dev-runtime` in a development build; the package's two files re-export this one). Classic mode needs no runtime: `--jsx-factory=h --jsx-fragment=Fragment` with h and
+ * Fragment from `@affine-ui/kit/core/jsx.js`. What the compiler makes is a description; mount() builds it (jsx.js's header).
  *
  * Surface: jsx, jsxs, Fragment.
  *

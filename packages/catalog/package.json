@@ -1,7 +1,7 @@
 {
-  "name": "affine-ui-catalog",
+  "name": "@affine-ui/catalog",
   "version": "__VERSION__",
-  "description": "What agents and generators read about affine-ui: a prompt-sized index, one JSON entry and one JSON Schema per element, the catalog, an A2UI table and a markup validator.",
+  "description": "What agents and generators read about Affine UI: a prompt-sized index, one JSON entry and one JSON Schema per element, the catalog, an A2UI table and a markup validator.",
   "author": "Kim Granlund",
   "license": "MIT",
   "type": "module",
@@ -15,14 +15,22 @@
     "./a2ui.json": "./a2ui.json",
     "./entries/*": "./entries/*",
     "./schemas/*": "./schemas/*",
-    "./jsx": "./jsx.d.ts",
-    "./validate": "./bin/validate.mjs"
+    "./jsx.d.ts": "./jsx.d.ts",
+    "./bin/validate.mjs": "./bin/validate.mjs"
   },
   "peerDependencies": {
-    "affine-ui": "__VERSION__"
+    "@affine-ui/kit": "__VERSION__"
+  },
+  "peerDependenciesMeta": {
+    "@affine-ui/kit": {
+      "optional": true
+    }
   },
   "engines": {
     "node": ">=22.18"
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "files": [
     "bin",
@@ -32,6 +40,7 @@
     "catalog.md",
     "index.json",
     "a2ui.json",
-    "jsx.d.ts"
+    "jsx.d.ts",
+    "CHANGELOG.md"
   ]
 }

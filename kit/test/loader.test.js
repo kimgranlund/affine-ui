@@ -1,10 +1,11 @@
 // Tests of kit/core/loader.js (L-208): a tag that appears after load is defined and styled, and each file is fetched once.
 // The suite page links nearly every stylesheet and defines most tags, so each case runs in a fresh frame that has the token files and nothing else, and loads the built runtime package's loader and table
-// (`npm run build` writes dist/packages/affine-ui/): the files a consumer gets.
+// (`npm run build` writes dist/packages/kit/): the files a consumer gets.
 import { eq, test, wait } from './harness.js';
 
-const pkg = (path) => new URL(`../../dist/packages/affine-ui/${path}`, import.meta.url).href;
-const tokens = ['tokens.geometry.css', 'tokens.color.css', 'tokens.motion.css', 'reset.css'].map((f) => `<link rel="stylesheet" href="${pkg(f)}">`).join('');
+const pkg = (path) => new URL(`../../dist/packages/kit/${path}`, import.meta.url).href;
+const tokenPkg = (path) => new URL(`../../dist/packages/tokens/${path}`, import.meta.url).href; // the token files are their own package (D137)
+const tokens = ['geometry.css', 'color.css', 'motion.css', 'reset.css'].map((f) => `<link rel="stylesheet" href="${tokenPkg(f)}">`).join('');
 
 /** A frame with the tokens, `body` in it and `window.start()`, which starts the loader on the frame's document. */
 async function frame(body) {
