@@ -12,7 +12,7 @@
  * and shows nothing chosen in the calendar. The calendar always shows the text: this element writes the calendar's value, min, max and week-start
  * as attributes, never as properties (the calendar may be defined later), and never reads the calendar back.
  * With mode="time" the clock follows the nearest lang (D87): a locale on the 12-hour clock (en, ko, hi) shows and takes h:mm and its day period
- * (9:30 PM; 오후 9:30), and takes ISO hh:mm too; any other shows hh:mm and takes hh:mm, or h:mm for an hour under 10, with a colon or the language's own separator (fi 21.30), white space around it ignored, typed or written. Either clock also reads the other's 12-hour form with its day period (D142: 9:30 PM under h23 or de is 21:30; a 24-hour time with no period under a 12-hour clock only as ISO hh:mm, so 9:30 alone is badInput). The value is ISO hh:mm on the 24-hour clock in every locale,
+ * (9:30 PM; 오후 9:30), and takes ISO hh:mm too; any other shows hh:mm and takes hh:mm, or h:mm for an hour under 10, with a colon or the language's own separator (fi 21.30), white space around it ignored, typed or written. A 24-hour clock also reads a 12-hour time with its day period, in the language's own 12-hour form whatever its separator (D142: 9:30 PM under h23 or de is 21:30; as 9.30 the same), and a 12-hour clock reads a 24-hour time only as ISO hh:mm (so 9:30 alone is badInput). The value is ISO hh:mm on the 24-hour clock in every locale,
  * through UITextElement's seam (textFor, valueFor): the property, the form value, the beforechange detail and the agent read 21:30, a page's or an
  * agent's 21:30 (or 9:30 PM) shows as 9:30 PM, and text that reads as no time is the value as it is (badInput). min and max are ISO hh:mm.
  * Datetime keeps its 24-hour text, yyyy-mm-ddThh:mm, without the opt-in.
@@ -107,7 +107,8 @@ const readTime = (text, clock) => {
   // Trimmed first: the pattern's own white space then has no long run to try every way (it was cubic in spaces).
   const lead = text.length - text.trimStart().length, trimmed = text.trim();
   const m = re.exec(trimmed);
-  if (!m || !m.indices) return null;
+  // A 24-hour clock's pattern knows its own separator and ":": a time in the language's 12-hour form may use another (as ".", oc "h"), so it goes to that reader whole (D142).
+  if (!m || !m.indices) return !clock.twelve && clock.alt ? readTime(text, clock.alt) : null;
   for (const span of /** @type {number[][]} */ (/** @type {unknown} */ (m.indices))) if (span) { span[0] += lead; span[1] += lead; }
   const [, before, hh, mm, after] = m, ix = /** @type {number[][]} */ (/** @type {unknown} */ (m.indices));
   const h = +hh, min = +mm;
@@ -120,7 +121,7 @@ const readTime = (text, clock) => {
     return text === `${hh}:${mm}` && t !== null ? { t, ...spans, period: null } : null;
   }
   // A time with a day period under a 24-hour clock is read in the language's 12-hour form (D142): the text written under the old clock stays on screen when the clock changes.
-  if (!clock.twelve) return before && after || !clock.alt ? null : readTime(text, clock.alt);
+  if (!clock.twelve) return clock.alt ? readTime(text, clock.alt) : null;
   if (before && after) return null;
   const word = norm(before || after), period = before ? ix[1] : ix[4];
   const isAm = word === norm(clock.am) || word === 'am' || word === 'a', isPm = word === norm(clock.pm) || word === 'pm' || word === 'p';
@@ -387,7 +388,7 @@ export class UIDatePicker extends UITextElement {
     // the text that stands, so it does not rewrite it when focus leaves. It stays until the person edits it, and reads as its value while it shows (D134).
     if (own.value === value && own.dates === dates && this.#partText() === own.text) return own.text;
     // Under the locale's dates a text equal to its value that is a real date (sv, fr-CA, lt, en-CA write ISO) is remembered too, so a change of language does not rewrite it either (D140).
-    this.#wrote = value !== '' && (text !== value || (dates === 'locale' && split(mode, value, this.#clock).ok)) ? { text, value, mode, dates } : NO_PAIR;
+    this.#wrote = (text !== value || (dates === 'locale' && split(mode, value, this.#clock).ok)) ? { text, value, mode, dates } : NO_PAIR;
     if (value !== '') this.#erased = NO_PAIR;
     return text;
   }

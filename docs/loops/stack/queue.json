@@ -1,5 +1,5 @@
 {
-  "next": 311,
+  "next": 312,
   "green": 125,
   "layers": [
     {
@@ -8810,7 +8810,7 @@
         ".claude/rules/typed-text-readers.md"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-10T20:51:30Z",
       "base": "4b77d795",
       "started": "2026-12-10T20:51:44Z",
@@ -8822,7 +8822,10 @@
         "kit/patterns/CLAUDE.md",
         "scripts/CLAUDE.md",
         "scripts/check/kit.mjs"
-      ]
+      ],
+      "finished": "2026-12-10T21:34:52Z",
+      "checked": "static, date-picker,locale",
+      "commit": "fdf87db5"
     },
     {
       "id": "L-310",
@@ -8839,8 +8842,35 @@
       "after": [
         "L-308"
       ],
+      "state": "active",
+      "asked": "2026-12-10T21:02:37Z",
+      "base": "596eaa34",
+      "started": "2026-12-10T21:05:53Z",
+      "before": [
+        ".claude/rules/typed-text-readers.md",
+        "kit/components/date-picker/date-picker.js",
+        "kit/components/date-picker/date-picker.manifest.ts",
+        "kit/components/locale/locale.manifest.ts",
+        "kit/test/date-picker.test.js"
+      ]
+    },
+    {
+      "id": "L-311",
+      "slug": "version-0-40-3-the-user-s-package-json-a",
+      "title": "Version 0.40.3 (the user's): package.json and the lock, the news entry for 0.40.3 (D142 in every language, L-309; the files prop's wider writes, D144, the package README fixes and their check, L-310; D143), the README's and llms.txt's CDN addresses at 0.40.3",
+      "files": [
+        "package.json",
+        "package-lock.json",
+        "site/news.mjs",
+        "README.md",
+        "llms.txt"
+      ],
+      "after": [
+        "L-309",
+        "L-310"
+      ],
       "state": "queued",
-      "asked": "2026-12-10T21:02:37Z"
+      "asked": "2026-12-10T21:26:44Z"
     }
   ],
   "greenCounts": {

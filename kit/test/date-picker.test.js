@@ -732,6 +732,16 @@ await test('ui-date-picker datetime under the locale dates: a change of dates or
   eq(attr.querySelector('ui-date-picker').validity.badInput, true, 'locale text in the value attribute is kept and invalid');
 });
 
+await test('ui-date-picker datetime: a change of hour-cycle reads typed text again (en, h12 to h23, L-309)', async () => {
+  // A change of the clock reads typed text again: "9:35" with no period is bad input under h12 and a time under h23 (the clause for datetime in the reread effect).
+  const rr = await withLocale({ dates: 'locale', hourCycle: 'h12' }, dt('en', null));
+  const e2 = rr.querySelector('ui-date-picker');
+  await typeIn(e2, '12/8/2026, 9:35');
+  eq([e2.value, e2.validity.badInput], ['12/8/2026, 9:35', true], 'under h12 a one-digit hour with no period is bad input');
+  rr.table.value = { dates: 'locale', hourCycle: 'h23' }; await soon();
+  eq([e2.value, e2.validity.valid], ['2026-12-08T09:35', true], 'under h23 the same text reads: the hour-cycle change read it again');
+});
+
 await test('ui-date-picker datetime under the locale dates: the message names the whole form, and a limit shows its date in the form', async () => {
   const root = await withLocale({ dates: 'locale' }, `${dt('de', null, ' min="2026-12-01"')}${dt('en', null)}`);
   const [de, en] = root.querySelectorAll('ui-date-picker');
@@ -1325,6 +1335,47 @@ await test('ui-date-picker time: a 12-hour time with its period typed under h23 
     const el = root.querySelector('ui-date-picker');
     await retype(el, typed);
     eq([lang, cycle, typed, el.value, el.validity.valid], [lang, cycle, typed, expect, true], 'read');
+  }
+});
+
+/** A time of day in a language's own 12-hour form, from Intl (Latin digits); null where this engine has no data for the language (Playwright's Chromium has none for as, oc, dz, nds) or the form has no day period. */
+const twelveHour = (lang, h, m) => {
+  const f = new Intl.DateTimeFormat(lang, { hour: 'numeric', minute: '2-digit', hourCycle: 'h12', timeZone: 'UTC', numberingSystem: 'latn' });
+  const at = Date.UTC(2026, 0, 1, h, m);
+  if (!f.resolvedOptions().locale.toLowerCase().startsWith(lang) || !f.formatToParts(at).some((p) => p.type === 'dayPeriod')) return null;
+  return f.format(at).replace(/[‎‏؜‪-‮⁦-⁩]/gu, '');
+};
+/** The engines' languages whose 12-hour separator is neither ":" nor their 24-hour one: reached only where the engine has the language's data. */
+const SEPARATE = ['as', 'oc', 'dz', 'nds'];
+
+await test('ui-date-picker time: under h23 a language\'s own 12-hour time reads whatever its 12-hour separator is (as ".", oc "h", dz, nds; D142, L-309)', async () => {
+  for (const lang of SEPARATE) {
+    if (twelveHour(lang, 21, 35) === null) continue;
+    // The text is the picker's own under h12 (hour, the language's separator, minute, day period), then the clock moves to h23 and that text is typed again.
+    const root = await withLocale({ hourCycle: 'h12' }, `<form><div lang="${lang}"><ui-date-picker aria-label="At" name="at" mode="time" value="21:35"></ui-date-picker></div></form>`);
+    const el = root.querySelector('ui-date-picker');
+    const typed = textOf(el).textContent;
+    root.table.value = { hourCycle: 'h23' }; await soon();
+    await retype(el, typed);
+    eq([lang, typed, el.value, el.validity.valid], [lang, typed, '21:35', true], 'read under h23');
+    await retype(el, typed.replace('35', '3'));
+    eq([lang, el.validity.badInput], [lang, true], 'a minute of one digit is no time');
+  }
+  // Playwright's Chromium has no data for as, oc, dz and nds: it reaches none of these assertions, Firefox and WebKit do (L-309 read which engine reached them by a throw here).
+});
+
+await test('ui-date-picker datetime: the 12-hour text of a language with its own separator stays after h12 to h23 and a one-digit edit reads as a time, one change (as, oc, dz, nds; D142, L-309)', async () => {
+  for (const lang of SEPARATE) {
+    if (twelveHour(lang, 21, 35) === null) continue;
+    const root = await withLocale({ dates: 'locale', hourCycle: 'h12' }, `<form>${dt(lang, '2026-12-08T21:30')}</form>`);
+    const el = root.querySelector('ui-date-picker');
+    const shown = dtShown(el), at = shown.lastIndexOf('30');
+    if (at < 0) continue;
+    root.table.value = { dates: 'locale', hourCycle: 'h23' }; await soon();
+    eq([lang, dtShown(el)], [lang, shown], 'the text stays');
+    const log = dtLog(el);
+    await retype(el, shown.slice(0, at) + '35' + shown.slice(at + 2));
+    eq([lang, el.value, el.validity.valid, changes(log).length], [lang, '2026-12-08T21:35', true, 1], 'the edit reads as 21:35');
   }
 });
 
