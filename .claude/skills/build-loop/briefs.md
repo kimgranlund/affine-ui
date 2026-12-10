@@ -29,18 +29,19 @@ REPORT      150 words: what you wrote, where you left the plan and why, what the
 
 ## A stack layer, to the builder
 
-SCOPE the paths it may write; READ the entry files, manifests and decisions it leans on; WHAT TO BUILD the behaviour wanted, never the mechanism; CHECK `npm run build`, `npm run check:static` and its own tests, the full check is the batch's; LEAVE ALONE the other active stack layers' paths; MUTATE only in `node scripts/stack.mjs snapshot <id>` copies (`snapshot --remove <path>`); SHOTS. Never open, read or grep `.env` or `.env.example`.
+ID L-nnn; SCOPE the paths it may write; READ the entry files, manifests and decisions it leans on; WHAT TO BUILD the behaviour wanted, never the mechanism; PROOF the tests `done --only` will run, by name; CHECK `npm run build`, `npm run check:static`, then `node scripts/stack.mjs test <id> [--only a,b]`, the full check is the batch's.
+RESULT the builder writes `docs/loops/stack/<id>-<slug>/result.md` (each change before and after, what it left); the orchestrator writes `docs/STATE.md`. LEAVE ALONE the other active stack layers' paths; MUTATE only in `node scripts/stack.mjs snapshot <id>` copies, removed with `snapshot --remove <path>`; no git write; SHOTS. Never open, read or grep `.env` or `.env.example`.
 
 ## A stack layer, to the reviewer
 
-DIRECTORY your own clone in the scratchpad, at the commit; SCRATCH for probe scripts; SHOTS as above; PLAN the stack layer's brief.md and the decisions it rests on; RANGE the commit before the stack layer to its commit; ANSWERS the earlier findings a fix stack layer answers.
-COMPARE the commit before the range, and an older base; OPEN questions already in the register, which are not findings; CHECK which check to run, telling other runs apart by working directory, since another project here runs a script of the same name. Never open, read or grep `.env` or `.env.example`.
+DIRECTORY your own clone in the scratchpad at the commit, `node_modules` linked from the main checkout, every `cd` ending `|| exit 1`; SCRATCH for probe scripts; SHOTS as above; PLAN the stack layer's brief.md and the decisions it rests on; RANGE the commit before the stack layer to its commit; ANSWERS the earlier findings a fix stack layer answers.
+COMPARE the commit before the range, and an older base; OPEN questions in the register, which are not findings; CHECK the full check, in the clone only; tell runs apart by working directory, not process name (another project runs a script of the same name). No git write and no kill in the main checkout: stop only your own processes, by PID. Never open, read or grep `.env` or `.env.example`.
 
 ## A fix, to the builder
 
 ```
 DIRECTORY   the worktree, the only place you may write but SHOTS
-FINDING     each blocking finding, in the reviewer's words: file:line, what is wrong, the evidence
+FINDING     each blocking finding, in the reviewer's words: file:line, what is wrong, the evidence, the review's words for the fix
 PROBES      where the reviewer's probe scripts are, read-only
 DONE        the behaviour wanted, as what a page or a test observes. Not how to get it
 KEEP        what earlier rounds fixed and must still hold, each with the test that guards it

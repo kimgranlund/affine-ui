@@ -30,7 +30,7 @@ A fix that follows its brief but breaks a recorded decision is a plan defect for
 ## Verdict
 
 - **pass:** every step's proof holds and you have no blocking finding.
-- **fail:** at least one blocking finding. Say for each whether the builder can fix it within the step, or whether the plan is wrong (a plan defect goes back to the planner).
+- **fail:** at least one blocking finding. Say for each whether the builder can fix it within the step, or whether the plan is wrong (a plan defect goes to the user as a question, and to the planner when a step is to be redesigned).
 
 A finding needs evidence: the file and line, the command and its output, or the contract line it breaks. Do not report style preferences. Do not fix anything.
 

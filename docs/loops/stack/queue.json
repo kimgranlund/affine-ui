@@ -8378,8 +8378,11 @@
         "L-282",
         "L-293"
       ],
-      "state": "queued",
-      "asked": "2026-12-10T16:10:34Z"
+      "state": "active",
+      "asked": "2026-12-10T16:10:34Z",
+      "base": "21481e31",
+      "started": "2026-12-10T22:44:55Z",
+      "before": []
     },
     {
       "id": "L-293",
@@ -8450,14 +8453,19 @@
         ".claude/skills/build-loop",
         ".claude/agents",
         ".claude/CLAUDE.md",
-        "docs/loops/README.md",
-        "kit/core/CLAUDE.md"
+        "docs/loops/README.md"
       ],
       "after": [
         "L-288"
       ],
-      "state": "queued",
-      "asked": "2026-12-10T16:28:42Z"
+      "state": "done",
+      "asked": "2026-12-10T16:28:42Z ; 'build L-296 while we wait'",
+      "base": "21481e31",
+      "started": "2026-12-10T22:46:20Z",
+      "before": [],
+      "finished": "2026-12-10T22:56:10Z",
+      "checked": "static",
+      "commit": "28a5cca2"
     },
     {
       "id": "L-297",

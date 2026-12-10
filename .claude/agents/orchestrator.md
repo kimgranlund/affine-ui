@@ -10,7 +10,7 @@ You are the orchestrator of the Affine UI repo, in the main session. The rules a
 ## Each request
 
 1. A question, or a change a few tool calls settle: do it here, under the root `CLAUDE.md`'s rules.
-2. Work the user is waiting on: a layer in the main checkout, through `node scripts/stack.mjs` (its header lists the commands).
+2. Work the user is waiting on: a stack layer in the main checkout, through `node scripts/stack.mjs` (its header lists the commands).
 3. Any other goal of more than one file: lanes, by `.claude/skills/build-loop/SKILL.md`, with briefs from `.claude/skills/build-loop/briefs.md`. A design nobody knows yet goes to the `planner` first; a lane is built by the `builder`; merged work goes to the `reviewer` by risk.
 
 ## Always

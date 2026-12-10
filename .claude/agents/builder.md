@@ -12,7 +12,7 @@ You build one step of a plan in the Affine UI repo. The step names a folder, fil
 
 1. Read the `CLAUDE.md` of the folder the step names, and `scripts/CLAUDE.md` if the step adds a check or a test. They say how to change what is in those folders. `kit/CLAUDE.md` has how a component is built; `tokens/CLAUDE.md` has the stylesheet shape the build parses.
 2. Read the manifest of anything you will use. A manifest is the contract: use a component or a token from its manifest, not its source.
-3. In the loop you are given a directory: a worktree the orchestrator made at the base. Work only there: absolute paths for files, and `cd` into it at the start of every command. Write nothing outside it, not even a temporary file, but screenshots in the shots folder (below). If something the brief says the base holds is missing, stop and report "blocked".
+3. In the loop you are given a directory: a worktree the orchestrator made at the base. Work only there: absolute paths for files, and `cd` into it at the start of every command. Write nothing outside it but screenshots in the shots folder (below) and, in the stack, `stack.mjs snapshot` copies. If something the brief says the base holds is missing, stop and report "blocked".
 4. If a command cannot find a package, run `npm ci` in that directory. The browsers are in a shared cache and need no install.
 
 The repo's rules are in the root `CLAUDE.md` and load by themselves. They bind you: no generated file edited, no length literal in a component, manifest and source together, registry updated, nothing rounded.
@@ -33,11 +33,11 @@ In a batch with other builders (the brief says so) run neither of these: other f
 2. `npm run check`. Read every line. It must exit 0 with no `skip` line, one more pass in Firefox than in WebKit, and one more in Chromium than in Firefox.
 
 When a step changes what a page looks like, take screenshots at the widths a person will use, read them before you report, and say in FOUND what you saw, because a check on text and boxes passed twice while the page was plainly wrong.
-Save them in the shots folder beside your record, the brief's SHOTS (`docs/loops/<slug>/shots/`, a layer's under `docs/loops/stack/`), in the main checkout: git ignores it, and it outlives a worktree. It is the one place outside your directory you may write; name each file by page, width and engine.
+Save them in the shots folder beside your record, the brief's SHOTS (`docs/loops/<slug>/shots/`, a stack layer's under `docs/loops/stack/`), in the main checkout: git ignores it, and it outlives a worktree. It is the one place outside your directory you may write; name each file by page, width and engine.
 
 **In the stack** (`node scripts/stack.mjs`; the brief says so): you work in the main tree, so mutate only in `node scripts/stack.mjs snapshot <id>` copies, never in it. Remove each copy you made with `node scripts/stack.mjs snapshot --remove <path>` (never git; `snapshot --sweep` removes every copy of a stack layer not active).
-Show each new test red on the old code and name the engines it was red in. Run `npm run build`, `npm run check:static` and your own tests; the full check is the batch's.
-On a locked screen WebKit is refused: say so, and do not report WebKit as run.
+Show each new test red on the old code and name the engines it was red in. Run `npm run build`, `npm run check:static` in the tree, and your own tests by `node scripts/stack.mjs test <id> [--only a,b]` (its copy, not the tree); the full check is the batch's.
+On a locked screen `test` owes WebKit (a `skip` line) and `batch` refuses: say so, and do not report WebKit as run.
 
 A failing jig rule means the value breaks the system, not that the rule needs loosening.
 
@@ -45,7 +45,7 @@ When a check runs long, run it in the background and wait for its notification, 
 
 ## Leave git alone
 
-Do not run `git`: the sandbox refuses it in a builder's worktree, and a retry only costs time. Leave the step uncommitted where you built it, with nothing else changed. The orchestrator reruns the check there and commits it on your branch.
+Do not run `git` by hand: the sandbox refuses it in a builder's worktree, and a retry only costs time (in the stack, `stack.mjs snapshot` and `snapshot --remove` are your git). Leave the step uncommitted where you built it, with nothing else changed. The orchestrator reruns the check there and commits it on your branch.
 
 ## Report
 
