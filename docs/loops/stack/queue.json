@@ -1,5 +1,5 @@
 {
-  "next": 291,
+  "next": 292,
   "green": 120,
   "layers": [
     {
@@ -8233,6 +8233,24 @@
       ],
       "state": "queued",
       "asked": "2026-12-10T16:02:42Z"
+    },
+    {
+      "id": "L-291",
+      "slug": "stack-mjs-removes-its-own-snapshot-workt",
+      "title": "stack.mjs removes its own snapshot worktrees: a 'snapshot --remove <path>' and a sweep of stale affine-snap-* worktrees, so builders, who may not run git, leave none in the system temp folder; the builder brief names it",
+      "files": [
+        "scripts/stack.mjs",
+        "scripts/check.mjs",
+        "scripts/CLAUDE.md",
+        ".claude/agents/builder.md",
+        ".claude/skills/build-loop/briefs.md"
+      ],
+      "after": [
+        "L-282",
+        "L-289"
+      ],
+      "state": "queued",
+      "asked": "2026-12-10T16:04:41Z"
     }
   ],
   "greenCounts": {
