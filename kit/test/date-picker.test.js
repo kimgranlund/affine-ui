@@ -1115,7 +1115,7 @@ await test('ui-date-picker datetime: a page that cancels the Enter or Space befo
 });
 
 
-// ---- L-274: the review of L-273: what the picker last wrote is replaced by every write and emptied with the value, a reset, a mode change ----
+// ---- L-274: the review of L-273: what the picker last wrote is replaced by every write and emptied with the value (a reset or a mode change that leaves the text in place keeps it, L-275) ----
 // kk-Arab writes 10 December 2026 as "2026-10-12": the text is a valid ISO date for another day, so which reading wins shows in the value.
 const kk = (mode = 'date', value = '2026-12-10', attrs = '') => `<form><div lang="kk-Arab"><ui-date-picker aria-label="At" name="at"${mode === 'date' ? '' : ` mode="${mode}"`} value="${value}"${attrs}></ui-date-picker></div></form>`;
 const SHOWN = '2026-10-12';
@@ -1154,8 +1154,8 @@ await test('ui-date-picker: a write whose text is its value forgets the earlier 
     const old = textOf(el).textContent;
     el.value = 'abc'; await settled();
     eq([mode, textOf(el).textContent, el.value], [mode, 'abc', 'abc'], 'written as it is');
-    await retype(el, old.slice(0, 10));
-    eq([mode, el.value.slice(0, 10)], [mode, SHOWN], 'the old own text is a typed text now');
+    await retype(el, old);
+    eq([mode, el.value.slice(0, 10)], [mode, SHOWN], 'the old own text, typed whole (in datetime with its time), is a typed text now');
   }
 });
 
@@ -1167,12 +1167,28 @@ await test('ui-date-picker: the own text of date mode is not read in datetime mo
   eq(el.value, SHOWN, 'ISO date alone in datetime');
 });
 
-await test('ui-date-picker: after a change of language a typed date in the new form is read by the new form, not by the old text (kk-Arab then sv, L-274 e)', async () => {
-  const root = await withLocale({ dates: 'locale' }, kk());
+await test('ui-date-picker: after a change of language the picker\'s own text still reads as its value, and a date typed in the new language\'s form reads in that form (en-US then en-GB, kk-Arab then sv, D134, L-275)', async () => {
+  const root = await withLocale({ dates: 'locale' }, `<form><div lang="en-US"><ui-date-picker aria-label="At" name="at" value="2026-12-08"></ui-date-picker></div></form>`);
   const el = root.querySelector('ui-date-picker');
-  el.parentElement.setAttribute('lang', 'sv');
-  await retype(el, SHOWN);
-  eq(el.value, SHOWN, 'ISO, as in sv');
+  eq(textOf(el).textContent, '12/8/2026', 'en-US writes month first');
+  el.parentElement.setAttribute('lang', 'en-GB');
+  const log = dtLog(el);
+  // Twice over, with a focusout between: the base's compare at focusout must not take the memory away.
+  for (const round of [1, 2]) {
+    textOf(el).focus(); await drive([{ press: 'End' }, { type: '1' }, { press: 'Backspace' }]); await settled(); textOf(el).blur(); await settled();
+    // The base shows text that still means the value in the language's form at focusout: the own text read back as its value is shown as en-GB now.
+    eq([round, el.value, textOf(el).textContent, log.filter((x) => x.startsWith('change'))], [round, '2026-12-08', '08/12/2026', []], 'its own text is still its value');
+  }
+  await retype(el, '13/12/2026');
+  eq(el.value, '2026-12-13', 'a date only en-GB reads, typed after the change');
+  const sv = await withLocale({ dates: 'locale' }, kk());
+  const kz = sv.querySelector('ui-date-picker');
+  kz.parentElement.setAttribute('lang', 'sv');
+  const klog = dtLog(kz);
+  kz.focus(); await drive([{ type: '1' }, { press: 'Backspace' }]); await settled(); textOf(kz).blur(); await settled();
+  eq([kz.value, textOf(kz).textContent, klog.filter((x) => x.startsWith('change'))], ['2026-12-10', '2026-12-10', []], 'kk-Arab then sv: its own text keeps its date (shown in sv\'s form at focusout)');
+  await retype(kz, '2026-12-11');
+  eq(kz.value, '2026-12-11', 'ISO typed in sv is ISO');
 });
 
 await test('ui-date-picker: an emptied value forgets the picker\'s own text, by a script and by the person (kk-Arab, L-274 f)', async () => {
@@ -1187,7 +1203,7 @@ await test('ui-date-picker: an emptied value forgets the picker\'s own text, by 
   }
 });
 
-await test('ui-date-picker: a form reset forgets the picker\'s own text and what was typed, then shows the default (kk-Arab, L-274 f)', async () => {
+await test('ui-date-picker: a form reset to nothing empties the value, so the picker\'s own text is forgotten with it, then shows the default (kk-Arab, L-274 f)', async () => {
   const root = await withLocale({ dates: 'locale' }, kk('date', '').replace(' value=""', ''));
   const el = root.querySelector('ui-date-picker');
   await retype(el, '2026-12-10');
@@ -1205,6 +1221,174 @@ await test('ui-date-picker datetime: text typed before a script wrote an empty v
   eq(calOf(el).getAttribute('value'), '2026-12-08', 'typed, the form shows a day');
   el.value = ''; await settled(); el.value = '8.12.2026'; await settled();
   eq(calOf(el).getAttribute('value'), null, 'written, it is no day');
+  // A written value that is not empty ends it too: typed, then another date written, then the typed text written: no day.
+  await typeIn(el, '8.12.2026');
+  el.value = '2026-12-09'; await settled(); el.value = '8.12.2026'; await settled();
+  eq(calOf(el).getAttribute('value'), null, 'a script\'s other date also ends the typed text');
+});
+
+// ---- L-275: the review of L-274 ----
+/** One character typed at the end of the text and erased, then leave: what a person's touch does. */
+const touch = async (el) => { textOf(el).focus(); await drive([{ press: 'End' }, { type: '1' }, { press: 'Backspace' }]); await settled(); textOf(el).blur(); await settled(); };
+const changes = (log) => log.filter((x) => x.startsWith('change'));
+
+await test('ui-date-picker: after a change of language the base shows the own text in the new form, and that new text is the memory: a touch twice keeps the date (en-US then kk-Arab, L-275 3)', async () => {
+  const root = await withLocale({ dates: 'locale' }, `<form><div lang="en-US"><ui-date-picker aria-label="At" name="at" value="2026-12-10"></ui-date-picker></div></form>`);
+  const el = root.querySelector('ui-date-picker');
+  el.parentElement.setAttribute('lang', 'kk-Arab');
+  const log = dtLog(el);
+  await touch(el);
+  const now = textOf(el).textContent;
+  eq(now, SHOWN, 'kk-Arab writes the day first, and that text is a valid ISO date for another day');
+  eq([now !== '12/10/2026', el.value], [true, '2026-12-10'], 'shown in the new language\'s form at focusout, the value kept');
+  await touch(el); await touch(el);
+  eq([el.value, textOf(el).textContent, changes(log)], ['2026-12-10', now, []], 'the text the base wrote is read back as the date it was written for, not as ISO');
+});
+
+await test('ui-date-picker: a form reset to a default nobody edited leaves the picker\'s own text its value: a touch keeps the date and fires no change (kk-Arab, date and datetime, L-275 1)', async () => {
+  for (const mode of ['date', 'datetime']) {
+    const dflt = mode === 'date' ? '2026-12-10' : '2026-12-10T21:30';
+    const root = await withLocale({ dates: 'locale' }, kk(mode, dflt));
+    const el = root.querySelector('ui-date-picker');
+    const shown = textOf(el).textContent;
+    root.querySelector('form').reset(); await settled();
+    eq([mode, el.value, textOf(el).textContent], [mode, dflt, shown], 'reset changes nothing');
+    const log = dtLog(el);
+    await touch(el);
+    eq([mode, el.value, changes(log)], [mode, dflt, []], 'the text still reads back as the value');
+  }
+});
+
+await test('ui-date-picker: a form reset that rewrites the part records the new text: after an edit and a reset to a default, a touch keeps the date (kk-Arab, L-275 1)', async () => {
+  const root = await withLocale({ dates: 'locale' }, kk());
+  const el = root.querySelector('ui-date-picker');
+  await retype(el, '2026-12-11');
+  eq(el.value, '2026-12-11', 'edited');
+  root.querySelector('form').reset(); await settled();
+  eq([el.value, textOf(el).textContent], ['2026-12-10', SHOWN], 'the default is shown again');
+  const log = dtLog(el);
+  await touch(el);
+  eq([el.value, changes(log)], ['2026-12-10', []], 'the reset\'s write is the memory');
+});
+
+await test('ui-date-picker: a mode turned to datetime and back, the value kept, leaves the own text its value: a touch keeps the date and fires no change (kk-Arab, L-275 1)', async () => {
+  const root = await withLocale({ dates: 'locale' }, kk());
+  const el = root.querySelector('ui-date-picker');
+  el.setAttribute('mode', 'datetime'); await soon();
+  el.removeAttribute('mode'); await soon();
+  const log = dtLog(el);
+  const before = el.value;
+  await touch(el);
+  eq([el.value, changes(log)], [before, []], 'the value is what it was');
+  eq(before, '2026-12-10', 'and it was kept through the mode');
+});
+
+await test('ui-date-picker: text typed before a reset or a mode change is no typed text after it, when the locale\'s dates turn on (de, L-275 4)', async () => {
+  // The value is the text itself while dates are off; turning dates on reads only a value that is still what was typed.
+  for (const how of ['mode', 'reset']) {
+    const root = await withLocale({}, `<form><div lang="de"><ui-date-picker aria-label="At" name="at"${how === 'reset' ? ' value="8.12.2026"' : ''}></ui-date-picker></div></form>`);
+    const el = root.querySelector('ui-date-picker');
+    if (how === 'mode') await retype(el, '8.12.2026'); else { await retype(el, '8.12.2026'); }
+    eq([how, el.value], [how, '8.12.2026'], 'typed under ISO dates');
+    if (how === 'mode') { el.setAttribute('mode', 'datetime'); await soon(); el.removeAttribute('mode'); await soon(); }
+    else { root.querySelector('form').reset(); await settled(); }
+    eq([how, el.value], [how, '8.12.2026'], 'kept');
+    root.table.value = { dates: 'locale' }; await soon();
+    eq([how, el.value], [how, '8.12.2026'], 'not typed any more: a write is canonical only, so it is not read');
+  }
+});
+
+await test('ui-date-picker: the own text of a datetime picker is not read in date mode, and date mode\'s is not read in datetime (kk-Arab, L-275 4)', async () => {
+  const root = await withLocale({ dates: 'locale' }, kk());
+  const el = root.querySelector('ui-date-picker');
+  el.setAttribute('mode', 'datetime'); await soon();
+  await retype(el, SHOWN);
+  eq(el.value, SHOWN, 'date mode\'s text typed in datetime is ISO');
+  const root2 = await withLocale({ dates: 'locale' }, kk('datetime', '2026-12-10T21:30'));
+  const el2 = root2.querySelector('ui-date-picker');
+  const shown = textOf(el2).textContent;
+  el2.setAttribute('mode', 'date'); await soon();
+  await retype(el2, shown);
+  eq(el2.value === '2026-12-10T21:30', false, 'datetime\'s text typed in date mode is no longer read as its datetime');
+});
+
+await test('ui-date-picker: after the locale\'s dates turned off and the person typed another text, the pair of the old text is gone: its text typed again is ISO (kk-Arab, L-275 4)', async () => {
+  const root = await withLocale({ dates: 'locale' }, kk());
+  const el = root.querySelector('ui-date-picker');
+  el.focus();
+  root.table.value = {}; await soon();
+  // The same value as ISO text, typed over the shown text: the value did not move, the text did.
+  el.select(); await drive([{ type: '2026-12-10' }]); await settled();
+  eq(el.value, '2026-12-10', 'typed as ISO');
+  root.table.value = { dates: 'locale' }; await soon();
+  el.select(); await drive([{ type: SHOWN }]); await settled(); textOf(el).blur(); await settled();
+  eq(el.value, SHOWN, 'the old own text is not the memory any more');
+});
+
+await test('ui-date-picker: select all, Backspace, Undo brings the own text back and with it its date: no change (kk-Arab, date and datetime, D133, L-275 2)', async () => {
+  let ran = 0;
+  for (const mode of ['date', 'datetime']) {
+    const dflt = mode === 'date' ? '2026-12-10' : '2026-12-10T21:30';
+    const root = await withLocale({ dates: 'locale' }, kk(mode, dflt));
+    const el = root.querySelector('ui-date-picker');
+    const shown = textOf(el).textContent;
+    const log = dtLog(el);
+    el.focus(); el.select(); await drive([{ press: 'Backspace' }]); await settled();
+    eq([mode, el.value], [mode, ''], 'erased');
+    await drive([{ press: 'ControlOrMeta+Z' }]); await settled();
+    if (textOf(el).textContent !== shown) { textOf(el).blur(); continue; } // this engine undoes no erase under automation (Firefox, Playwright's WebKit): nothing here can be held
+    ran++;
+    eq([mode, el.value], [mode, dflt], 'Undo gives the date back, not the ISO reading of its text');
+    textOf(el).blur(); await settled();
+    eq([mode, el.value, changes(log)], [mode, dflt, []], 'and fires no change');
+  }
+  if (ran === 0) return;
+});
+
+await test('ui-date-picker: Undo of an erase, then Redo, then Undo again, gives the date back each time (kk-Arab, D133, L-275 2)', async () => {
+  const root = await withLocale({ dates: 'locale' }, kk());
+  const el = root.querySelector('ui-date-picker');
+  el.focus(); el.select(); await drive([{ press: 'Backspace' }]); await settled();
+  await drive([{ press: 'ControlOrMeta+Z' }]); await settled();
+  if (textOf(el).textContent !== SHOWN) { textOf(el).blur(); return; } // no Undo of an erase in this engine
+  eq(el.value, '2026-12-10', 'Undo');
+  await drive([{ press: 'ControlOrMeta+Shift+Z' }]); await settled();
+  if (textOf(el).textContent !== '') { textOf(el).blur(); return; } // no Redo
+  eq(el.value, '', 'Redo erases again');
+  await drive([{ press: 'ControlOrMeta+Z' }]); await settled();
+  eq(el.value, '2026-12-10', 'Undo again');
+});
+
+await test('ui-date-picker: text a person typed after an erase is theirs: erase, type the same text as ISO, erase, Undo reads it as ISO, not as the picker\'s date (kk-Arab, D133, L-275 2)', async () => {
+  const root = await withLocale({ dates: 'locale' }, kk());
+  const el = root.querySelector('ui-date-picker');
+  el.focus(); el.select(); await drive([{ press: 'Backspace' }, { type: SHOWN }]); await settled();
+  eq(el.value, SHOWN, 'typed ISO');
+  el.select(); await drive([{ press: 'Backspace' }]); await settled();
+  await drive([{ press: 'ControlOrMeta+Z' }]); await settled();
+  if (textOf(el).textContent !== SHOWN) { textOf(el).blur(); return; } // no Undo of an erase in this engine
+  eq(el.value, SHOWN, 'the text is the person\'s own');
+  textOf(el).blur();
+});
+
+await test('ui-date-picker: an Undo that brings back text the picker did not write reads as typed text (kk-Arab, D133, L-275 2)', async () => {
+  const root = await withLocale({ dates: 'locale' }, kk());
+  const el = root.querySelector('ui-date-picker');
+  await retype(el, '2026-12-11');
+  eq(el.value, '2026-12-11', 'typed ISO');
+  el.focus(); el.select(); await drive([{ press: 'Backspace' }]); await settled();
+  await drive([{ press: 'ControlOrMeta+Z' }]); await settled();
+  if (textOf(el).textContent !== '2026-12-11') { textOf(el).blur(); return; } // no Undo of an erase in this engine
+  eq(el.value, '2026-12-11', 'its own text was not written by the picker: the value is what it reads as');
+});
+
+await test('ui-date-picker: a page calling textFor for text that is not the value leaves the memory: a touch still keeps the date (kk-Arab, L-275 5)', async () => {
+  const root = await withLocale({ dates: 'locale' }, kk());
+  const el = root.querySelector('ui-date-picker');
+  eq(el.textFor('abc'), 'abc', 'the text it would show');
+  const log = dtLog(el);
+  await touch(el);
+  eq([el.value, changes(log)], ['2026-12-10', []], 'the own text is still its value');
 });
 
 // ---- L-274: lines held ----

@@ -18,7 +18,7 @@
  * Datetime keeps its 24-hour text, yyyy-mm-ddThh:mm, without the opt-in.
  * With mode="date" and a locale that opts in (ui-locale dates="locale", D130) the text is the language's own date form, in its order and separators
  * (8.12.2026 under de, 12/8/2026 under en-US, 2026. 12. 8. under ko), Gregorian and in Latin digits whatever the language; the value is still ISO
- * yyyy-mm-dd (the seam again). A text is read in this order (D132): the text the picker itself last wrote (it reads back as its value, whatever the language's form makes of it),
+ * yyyy-mm-dd (the seam again). A text is read in this order (D132): the text the picker itself last wrote (it reads back as its value, whatever the language's form makes of it, in the mode it was written in and in any language while it shows, D134, and again after an Undo of an erase, D133),
  * then ISO, then the language's form, one or two digits for the day and month, the trailing separator optional, bidi marks removed; so where Intl writes year-day-month
  * with hyphens (ky, ug, kk-Arab) a person typing the language's own form gets the ISO reading. Text that reads as no real date is the value as it is (badInput, kept). A write (property, attribute, setValue, an agent) is canonical only:
  * locale text written is kept and invalid, and a value written or typed as ISO never changes when `dates` turns on; text the person typed in the language's form is read again when the locale's `dates` changes. Without the opt-in nothing changes.
@@ -284,9 +284,9 @@ function* splits(text, lang) {
 }
 
 let serial = 0;
-/** No text of the picker's own is remembered. @typedef {{ text: string, value: string, mode: string, lang: string }} Own */
+/** No text of the picker's own is remembered. @typedef {{ text: string, value: string, mode: string }} Own */
 /** @type {Own} */
-const NO_PAIR = Object.freeze({ text: '', value: '', mode: '', lang: '' });
+const NO_PAIR = Object.freeze({ text: '', value: '', mode: '' });
 /** @param {Element} el @param {string} name @param {string | null} value */
 const put = (el, name, value) => { if (el.getAttribute(name) !== value) { if (value === null) el.removeAttribute(name); else el.setAttribute(name, value); } };
 
@@ -318,10 +318,15 @@ export class UIDatePicker extends UITextElement {
   #typed = '';
   /**
    * What this picker last wrote to its text part in a date or datetime form, when that text is not the value itself (D132): text equal to it reads back as that value,
-   * whatever the language's form makes of it, in the mode and language it was written in. Replaced by every write (a write whose text is its value leaves none), and
-   * emptied when the value is emptied, on a form reset, a mode change and a change of the locale's dates that left another text or value (L-274).
+   * whatever the language's form makes of it, in the mode it was written in and in any language while that text shows (D134). Replaced by every write (a write whose
+   * text is its value leaves none); emptied when the value is emptied (kept aside in `#erased`, see below), and by a change of the locale's dates that left another text or value (L-274).
+   * A form reset and a mode change leave it: where they rewrite the part the write replaces it, where they do not the part still shows it (L-275).
    */
   #wrote = NO_PAIR;
+  /** The pair an emptied value took out, kept for one Undo (`historyUndo`) that brings its text back (D133); dropped by the next write of a value, a reset and a mode change. */
+  #erased = NO_PAIR;
+  /** A pair the base's compare (`#reshow`) would write while the part still shows the standing one: it takes over only once the part holds its text (L-275). */
+  #pending = NO_PAIR;
   /** The locale's `dates` at the effect's last run, null before the first. */
   #datesSeen = /** @type {string | null} */ (null);
   /** The locale's `hourCycle` at the effect's last run: in datetime a change of the clock reads typed text again. */
@@ -371,10 +376,31 @@ export class UIDatePicker extends UITextElement {
   textFor(value) {
     const text = this.#shows(value);
     // The base calls this to write the part (or to compare with it): what the picker writes in a date form reads back as the same value (D132). Every write replaces the pair.
-    // A limit in a message and a pick's event data go through #shows and are no write.
+    // A limit in a message and a pick's event data go through #shows and are no write; nor is a call for text that is not the value (a page's own `textFor('abc')`):
+    // the base always asks for the value it holds.
     const mode = /** @type {any} */ (this).mode;
-    if (mode !== 'time') this.#wrote = text !== value ? { text, value, mode, lang: langOf(this) } : NO_PAIR;
+    if (mode === 'time' || value !== /** @type {any} */ (this).value) return text;
+    const next = text !== value ? { text, value, mode } : NO_PAIR, own = this.#wrote;
+    if (own.text !== '' && own.value === value && own.mode === mode && own.text !== text && this.#partText() === own.text) {
+      // The part shows what was written for this value and the call would show another text (the base's compare, after a change of language): no write until the part holds it.
+      this.#pending = { text, value, mode };
+    } else {
+      this.#wrote = next;
+      this.#pending = NO_PAIR;
+      if (value !== '') this.#erased = NO_PAIR;
+    }
     return text;
+  }
+
+  /** What the text part holds now, '' before it exists (a call before connect must not create it). */
+  #partText() { return this.querySelector(':scope > [data-part="text"]')?.textContent ?? ''; }
+
+  /** A pending pair becomes the pair once the part holds its text (the value may be the text typed over it meanwhile: the part holding it again is what counts). */
+  #adopt() {
+    const next = this.#pending;
+    if (next === NO_PAIR || next.mode !== /** @type {any} */ (this).mode || this.#partText() !== next.text) return;
+    this.#pending = NO_PAIR;
+    this.#wrote = next.text !== next.value ? next : NO_PAIR;
   }
 
   /** The text a value shows as, with no memory of it. @param {string} value */
@@ -404,16 +430,17 @@ export class UIDatePicker extends UITextElement {
     const form = this.#dateForm;
     if (!form) return text;
     // Its own text first, then ISO, then the language's form (D132): in the languages that write year-day-month with hyphens only the first keeps what the picker wrote.
+    this.#adopt();
     const own = this.#wrote;
-    if (text !== '' && text === own.text && own.mode === /** @type {any} */ (this).mode && own.lang === langOf(this)) return own.value;
+    if (text !== '' && text === own.text && own.mode === /** @type {any} */ (this).mode) return own.value;
     const clean = noBidi(text);
     if (/** @type {any} */ (this).mode === 'datetime') return readDateTime(clean, form, langOf(this), this.#clock) ?? text;
     return dateIn(clean, form) ?? text;
   }
 
-  /** A form reset forgets what was written and typed; the reset's own write is the next pair. */
+  /** A form reset forgets what was typed; what the picker wrote stays while the part still shows it, and where the reset rewrites the part its write is the next pair. */
   formResetCallback() {
-    this.#wrote = NO_PAIR;
+    this.#erased = NO_PAIR;
     this.#typed = '';
     super.formResetCallback();
   }
@@ -421,10 +448,10 @@ export class UIDatePicker extends UITextElement {
   /** A time written in the locale's form (el.value = '9:30 PM', or a value attribute) is kept as ISO; so is one written before mode time was read. A date is not: a write is canonical only (D130). @param {string} name @param {unknown} value @param {unknown} before */
   changed(name, value, before) {
     const self = /** @type {any} */ (this);
-    if (name === 'mode') { this.#wrote = NO_PAIR; this.#typed = ''; }
+    if (name === 'mode') { this.#erased = NO_PAIR; this.#typed = ''; }
     if (name === 'value') {
-      // An emptied value forgets what was written; text the person typed stays "typed" only while the value is what it reads as (any other write, a script's, a pick or a reset, is not typed).
-      if (value === '') this.#wrote = NO_PAIR;
+      // An emptied value forgets what was written (kept aside in `#erased` for an Undo of the erase, D133); text the person typed stays "typed" only while the value is what it reads as (any other write, a script's, a pick or a reset, is not typed).
+      if (value === '') { if (this.#wrote !== NO_PAIR) this.#erased = this.#wrote; this.#wrote = NO_PAIR; }
       if (this.#typed !== '' && typeof value === 'string' && this.valueFor(this.#typed) !== value) this.#typed = '';
     }
     if ((name === 'value' || name === 'mode') && typeof self.value === 'string') {
@@ -673,13 +700,23 @@ export class UIDatePicker extends UITextElement {
     // The same for the locale's dates: text the person typed under one form (24.12.2026, while dates were ISO) is read when the language's form applies, and ISO is read under both.
     // A write is canonical only (D130), so a value a script, an attribute or an agent wrote is kept as it is, at connect and on a later change too: only a value that is still what was typed is read.
     // Before the base's own listener reads the part (capture on the element), so the calendar's effect sees the text as typed.
-    this.listen(this, 'input', (/** @type {Event} */ event) => { if (event.target === part) this.#typed = part.textContent ?? ''; }, { capture: true });
+    this.listen(this, 'input', (/** @type {Event} */ event) => {
+      if (event.target !== part) return;
+      this.#typed = part.textContent ?? '';
+      // An Undo that brings back the text an erase took out gives back what that text stood for (D133).
+      const gone = this.#erased;
+      if (gone === NO_PAIR) return;
+      if (/** @type {InputEvent} */ (event).inputType === 'historyUndo') { if (gone.mode === self.mode && this.#typed === gone.text) { this.#wrote = gone; this.#erased = NO_PAIR; } }
+      // A person who types that very text after the erase wrote it themselves: it is theirs to read (ISO), and no later Undo gives it the picker's date.
+      else if (this.#typed === gone.text) this.#erased = NO_PAIR;
+    }, { capture: true });
     this.effect(() => {
       const dates = this.locale.value.dates;
       const cycle = this.locale.value.hourCycle;
       untracked(() => {
         const seen = this.#datesSeen, cycled = this.#cycleSeen;
         this.#datesSeen = dates;
+        this.#adopt();
         // A change of dates keeps the pair only where the part still shows its text and the value is still its value: text typed meanwhile (ISO, after the form was off) is not what was written.
         if (seen !== null && seen !== dates && (this.#wrote.text !== (part.textContent ?? '') || this.#wrote.value !== self.value)) this.#wrote = NO_PAIR;
         this.#cycleSeen = cycle ?? '';

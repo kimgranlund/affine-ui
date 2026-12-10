@@ -26,18 +26,23 @@ Run in a snapshot of HEAD with the old source under the new test file (Chromium 
 
 ## Lines held, each red alone on the new source (mutation in a snapshot; engines)
 
-- `own.mode` in `valueFor`: tests d and the new both-directions test, three engines.
+- `own.mode` in `valueFor`: test d and the both-directions test, three engines (both fail together: the first half of the new test repeats d; the reverse half alone was not shown red).
 - `#typed` clear on mode change; `#typed` clear on reset: the new "typed before a reset or a mode change" test, three engines.
 - `#typed` clear for a non-empty write: test g's second half, three engines (before, g held only the empty write).
 - the text half and the value half of the dates-change clear: two tests, three engines.
 - the Undo restore: Chromium and WebKit.
 - `#adopt`: the en-US then kk-Arab test, three engines.
 - `textFor`'s value guard: three engines.
-- the emptied-value clear (`#wrote = NO_PAIR` in `changed('value')`): red in Chromium and WebKit, **not in Firefox**. There the part keeps a `<br>` after an erase, so the base's `#sync` reaches `textFor('')`, which now empties the pair; the line is redundant in Firefox and cannot be held there.
+- the emptied-value clear (`#wrote = NO_PAIR` in `changed('value')`): red in Chromium and WebKit, **not in Firefox**. There the part keeps a `<br>` after an erase, so (inferred, not measured) the base's `#sync` reaches `textFor('')`, which now empties the pair; the line is redundant in Firefox and cannot be held there.
 - Test c now types the whole own text, datetime's included (it typed 10 characters before, which can never equal a datetime pair's text).
+
+- **Stale stash (found by the advisor's trace, red on the first build):** erase, type the same text as ISO by hand, erase, Undo read as the picker's date because typing never reaches `textFor`. The capture `input` listener now drops `#erased` when a non-Undo input leaves the part equal to its text (erase, type x, Undo, Undo still reads as the picker's date). Test "text a person typed after an erase is theirs" (Chromium and WebKit; green on a13f59c3, it guards this layer's own code; red with the drop removed). Undo, Redo, Undo again is held too (Chromium and WebKit; Redo not driven in Firefox since its Undo restores nothing).
+- Test c's datetime iteration: red in three engines under a mutation that keeps the old pair only in datetime when the text is the value.
+- All mutations above were rerun on the final source.
 
 ## Picks, not confirmed
 
+- **A focusout after a language change rewrites the picker's text into the new language's form** (en-US "12/8/2026" becomes en-GB "08/12/2026"; kk-Arab then sv "2026-10-12" becomes "2026-12-10"): the base's `#reshow` does it for text that still means the value, and the memory now makes that happen where it would have been lost. D134 says the text stays on screen; it does until focus leaves. The brief's row expected "12/8/2026" after the touch; the tests expect the rewritten text with the value kept.
 - `#erased` as the name and the place of the stash; dropped by a non-empty write, a reset, a mode change. A script's `value = ''` also stashes, so an Undo that brings back the old own text after it reads as the old date.
 - `#pending`/`#adopt` for the compare; `#adopt` checks the part's text and the mode, not the value (the value is the text typed over it meanwhile).
 - After a language change the base rewrites the own text to the new language's form at focusout (en-US "12/8/2026" becomes en-GB "08/12/2026"); the tests expect it.
@@ -48,3 +53,7 @@ Run in a snapshot of HEAD with the old source under the new test file (Chromium 
 - A page that calls `textFor` with the element's own current value (not a fixed text) still replaces the pair; indistinguishable from the base's write.
 - Undo is not driven in Firefox (restores nothing); Redo is not driven in any engine.
 - Mutation copies: the snapshot worktree `/var/folders/rt/2p4p49z17k7fntz7tlyqr2xh0000gn/T/affine-snap-L-275-BlXVJg/tree` is still there (removing it needs git).
+
+## Check
+
+`npm run build` 0; `npm run check:static` 0, no skip; `node scripts/check.mjs --only date-picker` 0 (partial run): 93 date-picker passes in each of Chromium, Firefox and WebKit, no FAIL, no skip, the screen unlocked. `kit/core/CLAUDE.md`'s lines read: Undo, Redo and a memory cleared by an event driven as above.
