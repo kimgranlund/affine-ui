@@ -40,7 +40,8 @@
       "Bash(git -c * push*)",
       "Bash(env git push*)",
       "Bash(npx npm publish*)",
-      "Bash(npm * publish*)"
+      "Bash(npm -* publish*)",
+      "Bash(npm --* publish*)"
     ]
   }
 }
