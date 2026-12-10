@@ -3,7 +3,7 @@
 Light-DOM web components that read the tokens. The element is the control, its children are the page's own, and its look is one CSS file. No shadow root, no dependency, no build step for the modules.
 
 ```
-core/                 one file per concern; each opens with a comment that documents its whole surface: read that, not the body; core/CLAUDE.md: what to drive before a fix to stateful behaviour is done
+core/                 one file per concern; each opens with a comment that documents its whole surface: read that, not the body; what to drive before a fix to stateful behaviour is done is in `.claude/rules/`, loaded when a kit file is read
   signals.js html.js jsx.js context.js      state and scopes; templates (jsx.js: h, For, mount, written to the DOM only through bind.js; JSX needs a compile step, which jsx-runtime.js serves a page's, D128); provide and consume
   element.js form.js change.js agent.js     UIElement and define; UIFormElement; beforechange, withSource; the agent bridge (D31)
   popup.js dismiss.js modal.js roving.js fit.js typeahead.js disclosure.js live.js   shared behaviour (D32); dialog.js, toast.js: the dialog's and the toast's pattern scripts; loader.js: `startLoader(table)` (the package's core/loader.data.js) links and imports each tag's files as it first appears, a container's items too; a2ui.js: A2UI JSON to markup

@@ -1,5 +1,5 @@
 {
-  "next": 307,
+  "next": 309,
   "green": 124,
   "layers": [
     {
@@ -8234,15 +8234,42 @@
         "kit/core/CLAUDE.md",
         "kit/CLAUDE.md",
         "CLAUDE.md",
-        "scripts/check.mjs",
-        "docs/decisions.md"
+        "docs/decisions.md",
+        "scripts/check/entry-files.mjs",
+        "scripts/check/vocabulary.mjs",
+        "scripts/check/records.mjs",
+        ".claude/CLAUDE.md"
       ],
       "after": [
         "L-282",
         "L-293"
       ],
-      "state": "queued",
-      "asked": "2026-12-10T15:46:09Z"
+      "state": "done",
+      "asked": "2026-12-10T15:46:09Z ; 'start L-291 and L-288 in parallel'",
+      "base": "8cd4fcb9",
+      "started": "2026-12-10T19:31:53Z",
+      "before": [
+        "kit/components/date-picker/date-picker.js",
+        "kit/components/date-picker/date-picker.manifest.ts",
+        "kit/components/locale/locale.manifest.ts",
+        "kit/components/upload/upload.manifest.ts",
+        "kit/manifest.ts",
+        "kit/test/date-picker.test.js",
+        "kit/test/locale.test.js",
+        "packages/catalog/README.md",
+        "packages/kit/README.md",
+        "packages/tokens/README.md",
+        "scripts/build.mjs",
+        "scripts/check/build.mjs",
+        "scripts/check/examples.mjs",
+        "scripts/check/packages.mjs",
+        "scripts/check/schema.mjs",
+        "scripts/check/tokens.mjs",
+        "scripts/lib.mjs"
+      ],
+      "finished": "2026-12-10T20:19:38Z",
+      "checked": "static, date-picker,locale",
+      "commit": "a1a061cb"
     },
     {
       "id": "L-289",
@@ -8300,18 +8327,39 @@
       "title": "stack.mjs removes its own snapshot worktrees: a 'snapshot --remove <path>' and a sweep of stale affine-snap-* worktrees, so builders, who may not run git, leave none in the system temp folder; the builder brief names it",
       "files": [
         "scripts/stack.mjs",
-        "scripts/check.mjs",
         "scripts/CLAUDE.md",
         ".claude/agents/builder.md",
-        ".claude/skills/build-loop/briefs.md"
+        ".claude/skills/build-loop/briefs.md",
+        "scripts/check/agents.mjs"
       ],
       "after": [
         "L-282",
         "L-289",
         "L-293"
       ],
-      "state": "queued",
-      "asked": "2026-12-10T16:04:41Z"
+      "state": "active",
+      "asked": "2026-12-10T16:04:41Z ; 'start L-291 and L-288 in parallel'",
+      "base": "8cd4fcb9",
+      "started": "2026-12-10T19:31:53Z",
+      "before": [
+        "kit/components/date-picker/date-picker.js",
+        "kit/components/date-picker/date-picker.manifest.ts",
+        "kit/components/locale/locale.manifest.ts",
+        "kit/components/upload/upload.manifest.ts",
+        "kit/manifest.ts",
+        "kit/test/date-picker.test.js",
+        "kit/test/locale.test.js",
+        "packages/catalog/README.md",
+        "packages/kit/README.md",
+        "packages/tokens/README.md",
+        "scripts/build.mjs",
+        "scripts/check/build.mjs",
+        "scripts/check/examples.mjs",
+        "scripts/check/packages.mjs",
+        "scripts/check/schema.mjs",
+        "scripts/check/tokens.mjs",
+        "scripts/lib.mjs"
+      ]
     },
     {
       "id": "L-292",
@@ -8348,7 +8396,7 @@
       "before": [],
       "finished": "2026-12-10T19:17:02Z",
       "checked": "static",
-      "commit": "760bd785"
+      "commit": "8cd4fcb9"
     },
     {
       "id": "L-294",
@@ -8594,16 +8642,36 @@
         "llms.txt",
         "packages",
         "scripts/build.mjs",
-        "scripts/check",
         "scripts/check.mjs",
         "scripts/lib.mjs",
-        "scripts/validate.mjs"
+        "scripts/validate.mjs",
+        "scripts/check/before-the-script.mjs",
+        "scripts/check/browser.mjs",
+        "scripts/check/build.mjs",
+        "scripts/check/conformance.mjs",
+        "scripts/check/examples.mjs",
+        "scripts/check/generated.mjs",
+        "scripts/check/kit.mjs",
+        "scripts/check/layers.mjs",
+        "scripts/check/packages.mjs",
+        "scripts/check/prototypes.mjs",
+        "scripts/check/schema.mjs",
+        "scripts/check/shared.mjs",
+        "scripts/check/site.mjs",
+        "scripts/check/tokens.mjs"
       ],
       "after": [
         "L-293"
       ],
-      "state": "queued",
-      "asked": "2026-12-10T18:41:51Z ; 'Add a files type' (D141), 'In L-304'"
+      "state": "active",
+      "asked": "2026-12-10T18:41:51Z ; 'Add a files type' (D141), 'In L-304'",
+      "base": "8cd4fcb9",
+      "started": "2026-12-10T19:17:20Z",
+      "before": [
+        "kit/components/date-picker/date-picker.js",
+        "kit/test/date-picker.test.js",
+        "kit/test/locale.test.js"
+      ]
     },
     {
       "id": "L-305",
@@ -8663,6 +8731,39 @@
       ],
       "state": "queued",
       "asked": "2026-12-10T19:11:45Z"
+    },
+    {
+      "id": "L-307",
+      "slug": "l-291-s-check-fixtures-in-a-throwaway-re",
+      "title": "L-291's check fixtures: in a throwaway repo, snapshot --remove of a path that is not a snapshot copy is refused, and --sweep keeps an active stack layer's copy and removes a done one's; each red under a mutation (in scripts/check/kit.mjs, where the stack fixtures live)",
+      "files": [
+        "scripts/check/kit.mjs"
+      ],
+      "after": [
+        "L-291",
+        "L-304"
+      ],
+      "state": "queued",
+      "asked": "2026-12-10T19:42:31Z"
+    },
+    {
+      "id": "L-308",
+      "slug": "review-notes-l-293-sentences-scripts-cla",
+      "title": "Review notes, L-293 (sentences): scripts/CLAUDE.md item 6, kit/CLAUDE.md 68, kit/patterns/CLAUDE.md 37 and kit/manifest.ts 19 name the check's modules where they now are; the briefs tell check runs apart by working directory, not pgrep alone",
+      "files": [
+        "scripts/CLAUDE.md",
+        "kit/CLAUDE.md",
+        "kit/patterns/CLAUDE.md",
+        "kit/manifest.ts",
+        ".claude/skills/build-loop/briefs.md"
+      ],
+      "after": [
+        "L-288",
+        "L-291",
+        "L-304"
+      ],
+      "state": "queued",
+      "asked": "2026-12-10T20:10:40Z"
     }
   ],
   "greenCounts": {

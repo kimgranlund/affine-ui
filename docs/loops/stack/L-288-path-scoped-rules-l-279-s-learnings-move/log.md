@@ -1,3 +1,5 @@
 | When (UTC) | What |
 |---|---|
 | 2026-12-10T15:46:09Z | added |
+| 2026-12-10T19:31:53Z | started at 8cd4fcb9 |
+| 2026-12-10T20:19:38Z | done: static, date-picker,locale |

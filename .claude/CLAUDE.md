@@ -12,9 +12,17 @@ skills/build-loop/briefs.md  what the orchestrator sends each agent, and the use
 skills/review-cycle/SKILL.md a stack layer's review: the reviewer, the verdict, a fix stack layer, its batch, the push
 skills/publish/SKILL.md      pages and npm packages from a green batch's copy, at the user's word
 skills/add-component/SKILL.md a new component as a stack layer: every file it touches
+rules/<topic>.md             what to drive before a fix is done, loaded by `paths:` globs when a matching file is read
 settings.json                the main agent; commands allowed without a prompt; edits to every generated file denied
 launch.json                  the dev server for the preview pane (npm run serve)
 ```
+
+## What loads when
+
+- **Always, at session start:** the root `CLAUDE.md` (with `docs/STATE.md`), `.claude/CLAUDE.md`, the memory index, the skill listing and the agent descriptions.
+- **On reading a file in a folder:** that folder's `CLAUDE.md` (and each one above it); the file under `.claude/rules/` whose `paths:` globs match the file read, written or edited. Both are dropped on compaction until a matching file is touched again.
+- **On use:** a skill's body when it is invoked, an agent's body when it is delegated to. A subagent gets the root file and the unscoped rules, not the conversation.
+- A lesson about a kind of work goes in a rule whose `paths:` name the code it is about, not in the folder where the review sat; `npm run check` holds the rules to the entry-file budget.
 
 ## Consume
 
