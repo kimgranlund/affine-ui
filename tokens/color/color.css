@@ -185,6 +185,7 @@
   --color-press: var(--neutral-5);
   --color-edge-hover: var(--neutral-8);
   --color-accent-hover: var(--accent-10);
+  --color-link: var(--accent-11);
   --color-critical: var(--critical-11);
   --color-warning: var(--warning-11);
   --color-success: var(--success-11);

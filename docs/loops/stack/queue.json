@@ -9477,7 +9477,7 @@
         "tokens/color/color.manifest.ts"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-11T06:18:57Z",
       "base": "4d71a715",
       "started": "2026-12-11T06:19:39Z",
@@ -9498,7 +9498,10 @@
         "scripts/probes/date-picker-reader.mjs",
         "scripts/probes/date-picker-routes.mjs",
         "scripts/stack.mjs"
-      ]
+      ],
+      "finished": "2026-12-11T06:37:15Z",
+      "checked": "static, tokens,site",
+      "commit": "4d34ae2e"
     },
     {
       "id": "L-336",
