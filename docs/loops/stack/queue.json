@@ -9877,8 +9877,11 @@
         "scripts/CLAUDE.md"
       ],
       "after": [],
-      "state": "queued",
-      "asked": "2026-12-11T09:58:34Z"
+      "state": "active",
+      "asked": "2026-12-11T09:58:34Z",
+      "base": "0b414c5a",
+      "started": "2026-12-11T09:58:43Z",
+      "before": []
     }
   ],
   "greenCounts": {
