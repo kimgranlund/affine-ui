@@ -9316,7 +9316,7 @@
         "prototypes/registry.ts"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-11T05:16:19Z",
       "base": "da569f70",
       "started": "2026-12-11T05:16:19Z",
@@ -9328,7 +9328,10 @@
         "scripts/check/entry-files.mjs",
         "scripts/check/tokens.mjs",
         "scripts/check/helpers.mjs"
-      ]
+      ],
+      "finished": "2026-12-11T05:38:10Z",
+      "checked": "static, pages",
+      "commit": "8c7ec6f4"
     }
   ],
   "greenCounts": {

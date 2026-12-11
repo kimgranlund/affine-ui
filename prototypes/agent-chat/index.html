@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent chat · a prototype of Affine UI</title>
+<link rel="stylesheet" href="../../tokens/tokens.geometry.css">
+<link rel="stylesheet" href="../../tokens/tokens.color.css">
+<link rel="stylesheet" href="../../tokens/tokens.motion.css">
+<link rel="stylesheet" href="../../tokens/reset.css">
+<link rel="stylesheet" href="../../kit/components/icon/icon.css">
+<link rel="stylesheet" href="../../kit/components/button/button.css">
+<link rel="stylesheet" href="../../kit/components/text-field/text-field.css">
+<link rel="stylesheet" href="../../kit/components/input/input.css">
+<link rel="stylesheet" href="../../kit/components/textarea/textarea.css">
+<link rel="stylesheet" href="../../kit/components/slider/slider.css">
+<link rel="stylesheet" href="../../kit/components/popover/popover.css">
+<link rel="stylesheet" href="../../kit/components/menu/menu.css">
+<link rel="stylesheet" href="../../kit/components/menu-item/menu-item.css">
+<link rel="stylesheet" href="../../kit/components/tooltip/tooltip.css">
+<link rel="stylesheet" href="../../kit/components/hover-card/hover-card.css">
+<link rel="stylesheet" href="../../kit/components/disclosure/disclosure.css">
+<link rel="stylesheet" href="../../kit/components/toggle-group/toggle-group.css">
+<link rel="stylesheet" href="../../kit/components/avatar/avatar.css">
+<link rel="stylesheet" href="../../kit/components/image/image.css">
+<link rel="stylesheet" href="../../kit/components/list/list.css">
+<link rel="stylesheet" href="../../kit/patterns/table/table.css">
+<link rel="stylesheet" href="../../kit/patterns/badge/badge.css">
+<link rel="stylesheet" href="../../kit/patterns/tag/tag.css">
+<link rel="stylesheet" href="../../kit/patterns/alert/alert.css">
+<link rel="stylesheet" href="../../kit/patterns/empty/empty.css">
+<link rel="stylesheet" href="../../kit/patterns/skeleton/skeleton.css">
+<link rel="stylesheet" href="../../kit/patterns/item/item.css">
+<link rel="stylesheet" href="../../kit/patterns/story/story.css">
+<link rel="stylesheet" href="../../kit/blocks/composer/composer.css">
+<link rel="stylesheet" href="../../kit/shells/app/components/sidebar/sidebar.css">
+<link rel="stylesheet" href="../../kit/shells/app/app.css">
+<link rel="stylesheet" href="chat.css">
+<script type="module" src="chat.js"></script>
+</head>
+<body>
+<!-- A trial of an agent chat built only from kit parts. What it needed that the kit does not have, and what each attempt cost, is in docs/loops/stack/L-328-*/result.md; the page's own CSS (chat.css) and script (chat.js) are what a kit part would remove. -->
+<div class="stage" id="stage">
+<shell-app>
+  <shell-app-sidebar aria-label="Chats">
+    <div data-part="head">
+      <ui-button variant="primary" id="new-chat"><ui-icon name="plus"></ui-icon><span data-rail="hide">New chat</span></ui-button>
+    </div>
+    <nav data-part="body" aria-label="Chat history">
+      <span data-rail="hide"><ui-input type="search" aria-label="Search chats" placeholder="Search chats"><ui-icon name="magnifying-glass"></ui-icon></ui-input></span>
+      <ul class="chats">
+        <li><ui-button variant="quiet" aria-current="page" class="chat-row"><ui-icon name="chat-circle"></ui-icon><span data-rail="hide" class="row-text"><span class="row-title">Fix failing parseDuration test</span><span class="row-time">now</span></span></ui-button></li>
+        <li><ui-button variant="quiet" class="chat-row"><ui-icon name="chat-circle"></ui-icon><span data-rail="hide" class="row-text"><span class="row-title">Plan the 0.41 release notes</span><span class="row-time">2h</span></span></ui-button></li>
+        <li><ui-button variant="quiet" class="chat-row"><ui-icon name="chat-circle"></ui-icon><span data-rail="hide" class="row-text"><span class="row-title">Why is the build 40s slower?</span><span class="row-time">5h</span></span></ui-button></li>
+        <li><ui-button variant="quiet" class="chat-row"><ui-icon name="chat-circle"></ui-icon><span data-rail="hide" class="row-text"><span class="row-title">Rename the upload prop</span><span class="row-time">Yesterday</span></span></ui-button></li>
+        <li><ui-button variant="quiet" class="chat-row"><ui-icon name="chat-circle"></ui-icon><span data-rail="hide" class="row-text"><span class="row-title">Explain the token layers</span><span class="row-time">Yesterday</span></span></ui-button></li>
+        <li><ui-button variant="quiet" class="chat-row"><ui-icon name="chat-circle"></ui-icon><span data-rail="hide" class="row-text"><span class="row-title">Draft a migration guide</span><span class="row-time">Mon</span></span></ui-button></li>
+        <li><ui-button variant="quiet" class="chat-row"><ui-icon name="chat-circle"></ui-icon><span data-rail="hide" class="row-text"><span class="row-title">Review the date picker diff</span><span class="row-time">Mon</span></span></ui-button></li>
+        <li><ui-button variant="quiet" class="chat-row"><ui-icon name="chat-circle"></ui-icon><span data-rail="hide" class="row-text"><span class="row-title">Colour pairs for dark</span><span class="row-time">Last week</span></span></ui-button></li>
+      </ul>
+    </nav>
+    <div data-part="foot" class="account">
+      <ui-avatar aria-label="Alex Lee"><span data-part="fallback">AL</span></ui-avatar>
+      <span data-rail="hide" class="account-name">Alex Lee</span>
+    </div>
+  </shell-app-sidebar>
+  <header>
+    <strong class="title">Fix failing parseDuration test</strong>
+    <div class="strip" role="group" aria-label="Page states">
+      <ui-toggle-group aria-label="Conversation state" value="chat" id="state">
+        <ui-button value="chat">Chat</ui-button>
+        <ui-button value="empty">Empty</ui-button>
+        <ui-button value="loading">Loading</ui-button>
+        <ui-button value="offline">Offline</ui-button>
+      </ui-toggle-group>
+      <ui-toggle-group aria-label="Look" multiple id="look">
+        <ui-button value="dark">Dark</ui-button>
+        <ui-button value="physical">Physical</ui-button>
+        <ui-button value="narrow">Narrow</ui-button>
+      </ui-toggle-group>
+      <ui-button id="stream"><ui-icon name="sparkle"></ui-icon>Stream a reply</ui-button>
+    </div>
+  </header>
+  <main aria-label="Conversation">
+    <div class="feed-wrap">
+      <ui-list class="feed" id="feed" role="log" aria-label="Conversation" aria-live="off">
+        <article class="turn user" aria-label="You">
+          <div class="bubble">
+            <ui-image src="attachment.svg" alt="Screenshot of the CI log: parseDuration handles hours failed, expected 5400, received 90" variant="small-feature" fit="cover"></ui-image>
+            <div class="item chip"><ui-icon data-part="media" name="file"></ui-icon><div data-part="content"><span data-part="title">ci-log.txt</span><p data-part="description">18 KB</p></div></div>
+            <p>The test <span class="tag">parseDuration handles hours</span> fails on CI but passes on my machine. Here is the log and a screenshot of the failure. Can you find out why?</p>
+          </div>
+        </article>
+        <article class="turn agent" aria-label="Assistant">
+          <ui-avatar size="sm" aria-label="Assistant"><span data-part="fallback">C</span></ui-avatar>
+          <div class="body">
+            <ui-disclosure class="step">
+              <span data-part="summary"><ui-icon name="lightbulb" size="sm"></ui-icon>Thought for 6 seconds</span>
+              <div data-part="panel"><p class="muted">The log says 90 where 5400 was expected, so "1h30m" was read as 1 and 30 added up wrongly, or only the last unit counted. Check the parser's loop before guessing about the locale.</p></div>
+            </ui-disclosure>
+            <ui-disclosure class="step">
+              <span data-part="summary"><ui-icon name="wrench" size="sm"></ui-icon><span class="tag">read_file</span><span class="badge" data-tone="success">Done</span><span class="muted">0.4s</span></span>
+              <div data-part="panel">
+                <p class="label">Input</p>
+                <pre class="code" tabindex="0" aria-label="Tool input">{ "path": "src/duration.js" }</pre>
+                <p class="label">Output</p>
+                <pre class="code" tabindex="0" aria-label="Tool output">12 lines: the parser splits on digits and keeps the last match.</pre>
+              </div>
+            </ui-disclosure>
+            <h3 class="ty t-title">What is going on</h3>
+            <p>The parser keeps only the <em>last</em> unit it sees, so <span class="tag">1h30m</span> becomes 30 minutes in one environment and 90 in another, depending on the regex engine's match order. Three things to know:</p>
+            <ul>
+              <li>The loop assigns instead of adding, so only one unit survives.</li>
+              <li>Your machine runs Node 22, where the engine happens to return the units in order.</li>
+              <li>CI pins a different engine, so the bug shows only there.</li>
+            </ul>
+            <table class="table" aria-label="Inputs and results">
+              <thead><tr><th scope="col">Input</th><th scope="col" data-figure>Expected</th><th scope="col" data-figure>Received</th></tr></thead>
+              <tbody>
+                <tr><td><span class="tag">1h30m</span></td><td data-figure>5400</td><td data-figure>90</td></tr>
+                <tr><td><span class="tag">2h</span></td><td data-figure>7200</td><td data-figure>7200</td></tr>
+                <tr><td><span class="tag">45s</span></td><td data-figure>45</td><td data-figure>45</td></tr>
+              </tbody>
+            </table>
+            <section class="story" aria-label="The parser as it is">
+              <div data-part="sample">
+                <pre data-part="code" tabindex="0" aria-label="src/duration.js">export function parseDuration(text) {
+  let total = 0;
+  for (const [, n, unit] of text.matchAll(/(\d+)([hms])/g)) {
+    total = Number(n) * UNITS[unit];
+  }
+  return total;
+}</pre>
+                <ui-button data-part="copy" size="sm" aria-label="Copy code" data-copy>Copy</ui-button>
+              </div>
+            </section>
+            <p>The same pattern is described in the <a href="#source-1" id="src-1">regex iteration notes</a>.</p>
+            <ui-hover-card for="src-1" side="above"><strong>Regex iteration notes</strong><p>How matchAll yields every match in order, and why assigning inside the loop keeps only the last.</p></ui-hover-card>
+            <div class="actions" role="group" aria-label="Message actions">
+              <ui-button variant="quiet" aria-label="Copy message" id="act-copy"><ui-icon name="copy"></ui-icon></ui-button>
+              <ui-tooltip for="act-copy">Copy message</ui-tooltip>
+              <ui-button variant="quiet" aria-label="Retry"><ui-icon name="arrow-clockwise"></ui-icon></ui-button>
+              <ui-button variant="quiet" aria-label="Good answer" aria-pressed="false" data-vote><ui-icon name="thumbs-up"></ui-icon></ui-button>
+              <ui-button variant="quiet" aria-label="Bad answer" aria-pressed="false" data-vote><ui-icon name="thumbs-down"></ui-icon></ui-button>
+            </div>
+          </div>
+        </article>
+        <article class="turn user" aria-label="You">
+          <div class="bubble"><p>Makes sense. Fix it and run the tests.</p></div>
+        </article>
+        <article class="turn agent" aria-label="Assistant">
+          <ui-avatar size="sm" aria-label="Assistant"><span data-part="fallback">C</span></ui-avatar>
+          <div class="body">
+            <ui-disclosure class="step" open>
+              <span data-part="summary"><ui-icon name="wrench" size="sm"></ui-icon><span class="tag">apply_patch</span><span class="badge" data-tone="critical">Failed</span><span class="muted">1.1s</span></span>
+              <div data-part="panel">
+                <p class="label">Input</p>
+                <pre class="code" tabindex="0" aria-label="Tool input">{ "path": "src/duration.js", "hunks": 2 }</pre>
+                <p class="label">Error</p>
+                <pre class="code" tabindex="0" aria-label="Tool error">Hunk #2 failed to apply: the file changed since it was read.</pre>
+              </div>
+            </ui-disclosure>
+            <div class="alert" data-tone="critical" role="alert">
+              <ui-icon data-part="icon" name="warning"></ui-icon>
+              <div data-part="body">
+                <h3 data-part="heading">The patch was not applied</h3>
+                <p data-part="description">The file changed after it was read, so nothing was written.</p>
+                <ui-button size="sm" id="retry-patch"><ui-icon name="arrow-clockwise"></ui-icon>Retry</ui-button>
+              </div>
+            </div>
+          </div>
+        </article>
+        <article class="turn user" aria-label="You">
+          <div class="bubble"><p>Try again, but only touch <span class="tag">src/duration.js</span>. Does it change the public API?</p></div>
+        </article>
+        <article class="turn agent" aria-label="Assistant">
+          <ui-avatar size="sm" aria-label="Assistant"><span data-part="fallback">C</span></ui-avatar>
+          <div class="body">
+            <p>Done: the loop now adds each unit. The tests pass (14 of 14), and the exported name and its signature are the same, so the public API does not change.</p>
+            <section class="story" aria-label="The fix">
+              <div data-part="sample">
+                <pre data-part="code" tabindex="0" aria-label="The fixed loop">total += Number(n) * UNITS[unit];</pre>
+                <ui-button data-part="copy" size="sm" aria-label="Copy code" data-copy>Copy</ui-button>
+              </div>
+            </section>
+            <div class="actions" role="group" aria-label="Message actions">
+              <ui-button variant="quiet" aria-label="Copy message"><ui-icon name="copy"></ui-icon></ui-button>
+              <ui-button variant="quiet" aria-label="Retry"><ui-icon name="arrow-clockwise"></ui-icon></ui-button>
+              <ui-button variant="quiet" aria-label="Good answer" aria-pressed="false" data-vote><ui-icon name="thumbs-up"></ui-icon></ui-button>
+              <ui-button variant="quiet" aria-label="Bad answer" aria-pressed="false" data-vote><ui-icon name="thumbs-down"></ui-icon></ui-button>
+            </div>
+          </div>
+        </article>
+      </ui-list>
+      <ui-button class="jump" id="jump" hidden><ui-icon name="arrow-down"></ui-icon>Jump to latest</ui-button>
+    </div>
+    <div class="dock">
+      <div class="alert" data-tone="warning" role="status" id="offline" hidden>
+        <ui-icon data-part="icon" name="wifi-slash"></ui-icon>
+        <div data-part="body"><h3 data-part="heading">You are offline</h3><p data-part="description">Messages will be sent when the connection returns.</p></div>
+      </div>
+      <ui-button id="stop" hidden><ui-icon name="stop-circle"></ui-icon>Stop</ui-button>
+      <div class="chips" id="chips"></div>
+      <block-composer model="opus" effort="1" efforts="Low,Medium,High" id="composer">
+        <ui-textarea data-part="input" aria-label="Message" placeholder="Reply to the assistant" rows="1"></ui-textarea>
+        <div data-part="bar">
+          <ui-button data-part="add" variant="quiet" aria-label="Add"><ui-icon name="plus"></ui-icon></ui-button>
+          <ui-menu data-part="tools" aria-label="Tools">
+            <ui-menu-item value="files"><ui-icon name="paperclip"></ui-icon>Add files<span>Upload from your computer</span></ui-menu-item>
+            <ui-menu-item value="search"><ui-icon name="globe"></ui-icon>Web search<span>Find current information</span></ui-menu-item>
+          </ui-menu>
+          <ui-button data-part="model" variant="quiet">Claude Opus 5.5<ui-icon name="caret-down" size="sm"></ui-icon></ui-button>
+          <ui-menu data-part="models" aria-label="Model"><div role="group" aria-label="Select model"><ui-menu-item type="radio" value="opus">Claude Opus 5.5<span>Most capable</span></ui-menu-item><ui-menu-item type="radio" value="sonnet">Claude Sonnet 5.5<span>Everyday work</span></ui-menu-item></div></ui-menu>
+          <ui-button data-part="effort" variant="quiet">Medium</ui-button>
+          <ui-popover data-part="effort-panel" for="" aria-label="Effort"><div><span data-part="effort-name"></span><ui-button data-part="effort-reset" variant="quiet" size="sm">Reset</ui-button><ui-slider data-part="effort-slider" min="0" max="2" step="1" value="1" aria-label="Effort"></ui-slider></div></ui-popover>
+          <ui-button data-part="dictate" variant="quiet" aria-label="Dictate" aria-pressed="false"><ui-icon name="microphone"></ui-icon></ui-button>
+          <ui-button data-part="voice" variant="primary" aria-label="Voice"><ui-icon name="waveform"></ui-icon></ui-button>
+          <ui-button data-part="send" variant="primary" aria-label="Send" hidden><ui-icon name="arrow-up"></ui-icon></ui-button>
+        </div>
+      </block-composer>
+    </div>
+  </main>
+</shell-app>
+</div>
+
+<template id="tpl-empty">
+  <div class="empty"><ui-icon data-part="media" name="chat-circle"></ui-icon><div data-part="head"><h3 data-part="heading">Start a new chat</h3><p data-part="description">Ask about your code, paste a log or attach a file.</p></div><div data-part="actions"><ui-button variant="primary">Attach a file</ui-button></div></div>
+</template>
+<template id="tpl-loading">
+  <div aria-busy="true" class="loading"><div class="skeleton" data-shape="circle" aria-hidden="true"></div><div class="skeleton" aria-hidden="true"></div><div class="skeleton" aria-hidden="true"></div><div class="skeleton" aria-hidden="true"></div></div>
+</template>
+<template id="tpl-actions">
+  <div class="actions" role="group" aria-label="Message actions">
+    <ui-button variant="quiet" aria-label="Copy message"><ui-icon name="copy"></ui-icon></ui-button>
+    <ui-button variant="quiet" aria-label="Retry"><ui-icon name="arrow-clockwise"></ui-icon></ui-button>
+    <ui-button variant="quiet" aria-label="Good answer" aria-pressed="false" data-vote><ui-icon name="thumbs-up"></ui-icon></ui-button>
+    <ui-button variant="quiet" aria-label="Bad answer" aria-pressed="false" data-vote><ui-icon name="thumbs-down"></ui-icon></ui-button>
+  </div>
+</template>
+</body>
+</html>
