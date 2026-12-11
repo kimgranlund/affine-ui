@@ -98,7 +98,7 @@ section('agents');
     for (const [, ref] of text.matchAll(/`([^`\n]+)`/g)) {
       const script = /^npm run ([\w:-]+)/.exec(ref)?.[1];
       if (script) { if (!scriptList.includes(script)) missing.push(ref); continue; }
-      if ((/^[\w.\/-]+(\/|\.(md|ts|mjs|js|css|html|json))$/.test(ref) || /^[\w.-]+\/[\w.\/-]*\.ya?ml$/.test(ref)) && !(await has(ref)) && !(await has('.claude/' + ref))) missing.push(ref);
+      if ((/^[\w.\/-]+(\/|\.(md|ts|mjs|js|css|html|json|ya?ml))$/.test(ref)) && !(await has(ref)) && !(await has('.claude/' + ref))) missing.push(ref);
     }
     return missing;
   };
