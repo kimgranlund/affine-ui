@@ -259,6 +259,9 @@ Each layer's `result.md` holds its picks (not confirmed unless a decision says s
   The record is in L-324's `result.md`.
 - An empty `textarea`, or a `details > summary`, inside `ui-icon` leaves the host aria-hidden around a focusable element (the L-324 review, note 6).
 
+- **L-348** (2026-12-11): the chip pattern `span.chip`, H tall, media, name, meta and remove centred at 10, 14 and 22px. Picks not yet confirmed: H only, with no smaller size (the combo box's chip keeps `--nested-height`); a hidden media or remove leaves the margin; the ground `--color-track`, the remove button's hover `--color-press` and press `--color-line`; the ring on the button's edge (D66). WebKit owed.
+- **L-350** (2026-12-11): the code block pattern `figure.code` with `copyCode()` in `kit/core/copy.js`. Picks not yet confirmed: Copy is a quiet small `ui-button` with an icon and the word; the pre is named by the label (`aria-labelledby`); the avoid's instead for a word of code is `span.tag`; the ring on the pre's edge (D66, `--pattern-code-focus-offset` draws it inside); code stays left to right under rtl. L-352 fixed the site line it moved. WebKit owed.
+
 ## Known gaps
 
 - The validator refuses a link inside a `ui-checkbox` or a `ui-switch`: in ARIA their children are presentational (a switch inherits it from checkbox), so a link there is not announced; "I agree to the terms" with a link puts the link beside the control. Where a page writes one anyway, a click on it, or on any interactive element inside, no longer toggles the control (L-025).
