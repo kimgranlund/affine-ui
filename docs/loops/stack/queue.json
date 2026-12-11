@@ -9946,8 +9946,11 @@
         "scripts/check/packages.mjs"
       ],
       "after": [],
-      "state": "queued",
-      "asked": "2026-12-11T11:06:41Z"
+      "state": "active",
+      "asked": "2026-12-11T11:06:41Z",
+      "base": "6b1bca46",
+      "started": "2026-12-11T11:06:41Z",
+      "before": []
     }
   ],
   "greenCounts": {
