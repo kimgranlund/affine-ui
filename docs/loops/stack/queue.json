@@ -1,5 +1,5 @@
 {
-  "next": 318,
+  "next": 319,
   "green": 127,
   "layers": [
     {
@@ -9053,6 +9053,24 @@
       "finished": "2026-12-11T01:31:24Z",
       "checked": "static, pages",
       "commit": "3b8996eb"
+    },
+    {
+      "id": "L-318",
+      "slug": "the-batch-s-two-red-tests-the-jig-s-pinn",
+      "title": "The batch's two red tests: the jig's pinned hero markup takes the aria-hidden ui-icon now writes (L-316), and the materials test's Flat text box paints --color-field (L-315)",
+      "files": [
+        "kit/test/block-jig.test.js",
+        "kit/test/materials.test.js"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-11T01:38:14Z",
+      "base": "0baaf005",
+      "started": "2026-12-11T01:38:14Z",
+      "before": [],
+      "finished": "2026-12-11T01:46:46Z",
+      "checked": "static, block-jig,materials",
+      "commit": "df8225f8"
     }
   ],
   "greenCounts": {

@@ -1838,18 +1838,18 @@ const SCHEMATIC_ALT = `<svg xmlns="http://www.w#.org/#/svg" width="#" height="#"
 </path>
 <text class="strong" data-dim="H" x="#" y="#" dominant-baseline="central">H #</text>
 </svg>`;
-const HERO_BASE = `<ui-icon name="bell" size="md">
+const HERO_BASE = `<ui-icon name="bell" size="md" aria-hidden="true">
 <svg data-part="glyph" viewBox="0 0 256 256" aria-hidden="true">
 <path d="M221.8,175.94C216.25,166.38,208,139.33,208,104a80,80,0,1,0-160,0c0,35.34-8.26,62.38-13.81,71.94A16,16,0,0,0,48,200H88.81a40,40,0,0,0,78.38,0H208a16,16,0,0,0,13.8-24.06ZM128,216a24,24,0,0,1-22.62-16h45.24A24,24,0,0,1,128,216ZM48,184c7.7-13.24,16-43.92,16-80a64,64,0,1,1,128,0c0,36.05,8.28,66.73,16,80Z">
 </path>
 </svg>
-</ui-icon>Alerts<ui-icon name="plus" size="sm">
+</ui-icon>Alerts<ui-icon name="plus" size="sm" aria-hidden="true">
 <svg data-part="glyph" viewBox="0 0 256 256" aria-hidden="true">
 <path d="M228,128a12,12,0,0,1-12,12H140v76a12,12,0,0,1-24,0V140H40a12,12,0,0,1,0-24h76V40a12,12,0,0,1,24,0v76h76A12,12,0,0,1,228,128Z">
 </path>
 </svg>
 </ui-icon>`;
-const HERO_ALT = `A &amp; "B" &lt;c&gt;<ui-icon name="plus" size="lg">
+const HERO_ALT = `A &amp; "B" &lt;c&gt;<ui-icon name="plus" size="lg" aria-hidden="true">
 <svg data-part="glyph" viewBox="0 0 256 256" aria-hidden="true">
 <path d="M222,128a6,6,0,0,1-6,6H134v82a6,6,0,0,1-12,0V134H40a6,6,0,0,1,0-12h82V40a6,6,0,0,1,12,0v82h82A6,6,0,0,1,222,128Z">
 </path>

@@ -23,7 +23,7 @@ await test('materials: under each material a lifted button, a flush text box and
     }));
     const none = paint('none'), flat = paint('flat'), phys = paint('physical'), frost = paint('frosted-glass'), liquid = paint('liquid-glass'), outline = paint('outline');
     const at0 = `${scheme}:`;
-    eq([none['ui-button'].bg, none['ui-input'].bg, none['ui-card'].bg], [at('var(--color-over-1)'), at('var(--color-mid)'), at('var(--color-over-2)')], `${at0} with no material each surface paints its own rung`);
+    eq([none['ui-button'].bg, none['ui-input'].bg, none['ui-card'].bg], [at('var(--color-over-1)'), at('var(--color-field)'), at('var(--color-over-2)')], `${at0} with no material each surface paints its own ground (a field its --color-field, D146)`);
     eq([none['ui-button'].shadow, none['ui-card'].shadow, none['ui-button'].filter, none['ui-card'].filter], ['none', 'none', 'none', 'none'], `${at0} with no material nothing casts and nothing is blurred`);
     eq(flat, none, `${at0} Flat paints every surface exactly as no material`);
     // Physical: lit and opaque, the grounds and edges unchanged
@@ -37,7 +37,7 @@ await test('materials: under each material a lifted button, a flush text box and
       const rimTop = AREA ? CLEAR : at(`var(--paint-rim-${name === 'Frosted glass' ? 'frosted' : 'clear'}-top)`);
       eq([alphaOf(g['ui-button'].bg) < 1, alphaOf(g['ui-card'].bg) < 1, g['ui-button'].edge, g['ui-card'].edge], [true, true, rimTop, rimTop], `${at0} ${name} gives a lifted and a floating surface a translucent face and a clear border, or its rim's lit tone (${g['ui-button'].bg})`);
       eq([/blur\(/.test(g['ui-button'].filter), /blur\(/.test(g['ui-card'].filter), layers(g['ui-card'].shadow).length > 6], [true, true, true], `${at0} ${name} blurs the backdrop and draws a glow and a cast (${g['ui-card'].filter})`);
-      eq([g['ui-input'].bg, g['ui-input'].filter], [none['ui-input'].bg, 'none'], `${at0} ${name} leaves a flush text box solid`);
+      eq([g['ui-input'].bg, g['ui-input'].filter], [at('var(--color-mid)'), 'none'], `${at0} ${name} leaves a flush text box solid, on its old ground (D146 is Flat's)`);
     }
     // One border (L-099, L-118): no lit material's shadow has a line, an inset layer with no blur, or a ring (a zero-offset, zero-blur spread), on a lifted, a floating or a flush part.
     for (const [name, g] of [['Physical', phys], ['Frosted glass', frost], ['Liquid glass', liquid]]) for (const t of ['ui-button', 'ui-card', 'ui-input']) {
