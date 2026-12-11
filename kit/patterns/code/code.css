@@ -1,0 +1,43 @@
+/* <figure class="code">: the code block pattern. A bar one control height tall (the language, a Copy button) over a pre that scrolls sideways and never wraps. One box, so Copy never covers code.
+   The label's text and the code's text start on one line (D112): the bar and the pre are both padded by the text edge inside the same border. Copy's end is one margin from the edge.
+   The bar's rule is the pre's top border, so the bar is exactly H and its parts are centred on its middle. Nothing in it clips: the pre's focus ring (on its edge, D66) is whole.
+   No highlighter (D155): `data-language` is the page's hook. Source of this pattern's look. Contract: code.manifest.ts; the script is kit/core/copy.js.
+   A page links this file after the CSS of the components inside it; see kit/patterns/CLAUDE.md. */
+
+@layer kit {
+  /* tokens */
+  figure.code {
+    --_pattern-code-bar-height: var(--pattern-code-bar-height, var(--control-height, 2.375em));
+    --_pattern-code-text-edge: var(--pattern-code-text-edge, var(--text-edge, 0.875em));
+    --_pattern-code-bar-end: var(--pattern-code-bar-end, var(--margin, 0.4375em));
+    --_pattern-code-gap: var(--pattern-code-gap, var(--gutter, 0.4375em));
+    --_pattern-code-border-width: var(--pattern-code-border-width, var(--border, 1px));
+    --_pattern-code-border-color: var(--pattern-code-border-color, var(--color-line, gainsboro));
+    --_pattern-code-radius: var(--pattern-code-radius, var(--surface-radius, 1.1875em));
+    --_pattern-code-bg: var(--pattern-code-bg, var(--color-under-1, gainsboro));
+    --_pattern-code-fg: var(--pattern-code-fg, var(--color-ink, black));
+    --_pattern-code-label-fg: var(--pattern-code-label-fg, var(--color-muted, dimgray));
+    --_pattern-code-label-font-size: var(--pattern-code-label-font-size, var(--text-label, 0.875em));
+    --_pattern-code-letter-spacing: var(--pattern-code-letter-spacing, normal);
+    --_pattern-code-font: var(--pattern-code-font, var(--font-mono, ui-monospace, Menlo, monospace));
+    --_pattern-code-focus-ring: var(--pattern-code-focus-ring, var(--focus-ring, 2px solid steelblue));
+    --_pattern-code-focus-offset: var(--pattern-code-focus-offset, 0px);
+  }
+  /* The figure draws the ground, edge and corners and clips nothing: a ring on the pre is drawn outside the pre, over the edge, and no ancestor cuts it (kit/patterns/CLAUDE.md, 11). */
+  figure.code { box-sizing: border-box; display: block; margin: 0; max-inline-size: 100%; min-inline-size: 0; border: var(--_pattern-code-border-width) solid var(--_pattern-code-border-color);
+    border-radius: var(--_pattern-code-radius); background: var(--_pattern-code-bg); color: var(--_pattern-code-fg); }
+  /* The bar: H tall, its parts on its middle. The language starts at the text edge, Copy ends one margin in. */
+  figure.code > [data-part="bar"] { box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: var(--_pattern-code-gap); height: var(--_pattern-code-bar-height);
+    margin: 0; padding-block: 0; padding-inline: var(--_pattern-code-text-edge) var(--_pattern-code-bar-end); }
+  figure.code > [data-part="bar"] > [data-part="label"] { flex: 0 1 auto; min-width: 0; overflow: clip; text-overflow: ellipsis; white-space: nowrap; color: var(--_pattern-code-label-fg);
+    font-size: var(--_pattern-code-label-font-size); text-transform: none; letter-spacing: var(--_pattern-code-letter-spacing); text-indent: 0; }
+  figure.code > [data-part="bar"] > [data-part="action"] { flex: none; }
+  /* The pre: the text edge on every side, scrolls sideways, never wraps. Its bottom corners follow the figure's, inside its edge. */
+  figure.code > [data-part="pre"] { box-sizing: border-box; display: block; margin: 0; padding: var(--_pattern-code-text-edge); overflow-x: auto; overflow-y: hidden; white-space: pre; word-wrap: normal;
+    border-top: var(--_pattern-code-border-width) solid var(--_pattern-code-border-color); border-radius: 0 0 max(0px, calc(var(--_pattern-code-radius) - var(--_pattern-code-border-width))) max(0px, calc(var(--_pattern-code-radius) - var(--_pattern-code-border-width)));
+    font-family: var(--_pattern-code-font); text-align: start; text-transform: none; letter-spacing: var(--_pattern-code-letter-spacing); text-indent: 0; }
+  /* Code reads left to right, also in a right to left page: the pre starts at the inline start with the label (D112), its text is isolated so its punctuation keeps its place. */
+  figure.code > [data-part="pre"] > code { font: inherit; white-space: inherit; direction: ltr; unicode-bidi: isolate; }
+  figure.code > [data-part="pre"]:focus-visible { outline: var(--_pattern-code-focus-ring); outline-offset: var(--_pattern-code-focus-offset); }
+  figure.code[hidden], figure.code > [data-part][hidden], figure.code > [data-part="bar"] > [data-part][hidden] { display: none; }
+}
