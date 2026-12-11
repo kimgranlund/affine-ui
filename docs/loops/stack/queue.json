@@ -8991,11 +8991,21 @@
         "kit/components/textarea",
         "kit/blocks/composer",
         "kit/test/hover-press.test.js",
-        "tokens/color"
+        "tokens/color",
+        "scripts/token-schema.mjs",
+        "kit/test/input.test.js",
+        "kit/test/select.test.js",
+        "kit/components/date-picker/date-picker.manifest.ts"
       ],
       "after": [],
-      "state": "queued",
-      "asked": "2026-12-10T23:14:41Z"
+      "state": "done",
+      "asked": "2026-12-10T23:14:41Z",
+      "base": "430b0423",
+      "started": "2026-12-10T23:40:29Z",
+      "before": [],
+      "finished": "2026-12-11T00:50:38Z",
+      "checked": "static, input,number,textarea,select,combobox,otp,listbox,date-picker,block-composer,hover-press,pages",
+      "commit": "da97e90e"
     }
   ],
   "greenCounts": {

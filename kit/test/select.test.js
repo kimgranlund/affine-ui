@@ -36,7 +36,7 @@ await test('ui-select: the element is the combobox; a pick submits, fires input 
   await drive([{ click: mid(prod) }]);
   await settled();
   await drive([{ move: [0, 0] }]); // the pointer off the box, which draws the hovered border under it (L-058)
-  eq([log, isOpen(box), box.getAttribute('aria-expanded'), data(f), box.value, valuePart.textContent, box.matches(':state(placeholder)'), f.checkValidity(), border() === color('var(--color-edge)'), document.activeElement === box], [['input:true:prod:prod', 'change:true:prod:prod'], false, 'false', { env: 'prod' }, 'prod', 'Prod', false, true, true, true], 'a click on an option picks it, closes the list, fires input then change on the element, and the form follows');
+  eq([log, isOpen(box), box.getAttribute('aria-expanded'), data(f), box.value, valuePart.textContent, box.matches(':state(placeholder)'), f.checkValidity(), border() === 'rgba(0, 0, 0, 0)', document.activeElement === box], [['input:true:prod:prod', 'change:true:prod:prod'], false, 'false', { env: 'prod' }, 'prod', 'Prod', false, true, true, true], 'a click on an option picks it, closes the list, fires input then change on the element, and the form follows');
   eq([prod.internals.ariaSelected, dev.internals.ariaSelected, prod.matches(':state(selected)'), dev.matches(':state(selected)'), getComputedStyle(valuePart).color === color('var(--color-ink)')], [ 'true', 'false', true, false, true], 'the option is selected, the text is ink');
   await drive([{ click: mid(box) }]);
   await drive([{ click: mid(prod) }]);

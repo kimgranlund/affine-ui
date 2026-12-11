@@ -8,13 +8,13 @@ await test('ui-input: the element is the form control and the text part its text
   eq([data(f), f.checkValidity(), box.children.length, box.lastElementChild === part, part.getAttribute('role'), part.getAttribute('aria-label'), part.textContent, box.querySelector('input, textarea, select'), box.internals.role], [{ email: 'a@b.co' }, true, 1, true, 'textbox', 'Email', 'a@b.co', null, null], 'first: one text part at the end, the textbox, named from the element, and no native control');
   box.value = 'nope';
   await settled();
-  eq([data(f), box.validity.typeMismatch, f.checkValidity(), getComputedStyle(box).borderTopColor === color('var(--color-edge)'), part.textContent], [{ email: 'nope' }, true, false, true, 'nope'], 'an invalid value, not yet shown');
+  eq([data(f), box.validity.typeMismatch, f.checkValidity(), getComputedStyle(box).borderTopColor === 'rgba(0, 0, 0, 0)', part.textContent], [{ email: 'nope' }, true, false, true, 'nope'], 'an invalid value, not yet shown');
   f.requestSubmit();
   await settled();
   eq([box.matches(':state(user-invalid)'), getComputedStyle(box).borderTopColor === color('var(--color-critical)'), part.getAttribute('aria-invalid')], [true, true, 'true'], 'shown after a failed submit');
   f.reset();
   await settled();
-  eq([box.value, box.matches(':state(user-invalid)'), getComputedStyle(box).borderTopColor === color('var(--color-edge)'), part.getAttribute('aria-invalid')], ['a@b.co', false, true, null], 'reset');
+  eq([box.value, box.matches(':state(user-invalid)'), getComputedStyle(box).borderTopColor === 'rgba(0, 0, 0, 0)', part.getAttribute('aria-invalid')], ['a@b.co', false, true, null], 'reset');
   part.blur();
   eq(document.activeElement === part, false, 'the text starts unfocused');
   box.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));

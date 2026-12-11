@@ -11,11 +11,12 @@
     --_date-picker-height: var(--date-picker-height, var(--control-height, 2.375em));
     --_date-picker-end-width: var(--date-picker-end-width, calc(var(--text-edge, 0.875em) - var(--_date-picker-border-width)));
     --_date-picker-border-width: var(--date-picker-border-width, var(--border, 1px));
-    --_date-picker-border-color: var(--date-picker-border-color, var(--relief-flush-edge, var(--color-edge, lightgray)));
-    --_date-picker-hover-border-color: var(--date-picker-hover-border-color, var(--color-edge-hover, darkgray));
+    --_date-picker-border-color: var(--date-picker-border-color, var(--relief-flush-edge, transparent));
+    --_date-picker-hover-border-color: var(--date-picker-hover-border-color, var(--relief-flush-edge-hover, transparent));
+    --_date-picker-hover-bg: var(--date-picker-hover-bg, var(--relief-flush-ground-hover, var(--color-field-hover, gainsboro)));
     --_date-picker-radius: var(--date-picker-radius, var(--control-radius, 0.625em));
     --_date-picker-corner-shape: var(--date-picker-corner-shape, var(--corner-style, round));
-    --_date-picker-bg: var(--date-picker-bg, var(--relief-flush-ground, var(--color-mid, whitesmoke)));
+    --_date-picker-bg: var(--date-picker-bg, var(--relief-flush-ground, var(--color-field, gainsboro)));
     --_date-picker-fg: var(--date-picker-fg, var(--color-ink, black));
     --_date-picker-focus-ring: var(--date-picker-focus-ring, var(--focus-ring, 2px solid steelblue));
     --_date-picker-focus-offset: var(--date-picker-focus-offset, 0px);
@@ -44,8 +45,8 @@
   ui-date-picker[value]:not([value=""], :defined, :has(> [data-part="text"]))::after { content: attr(value) "\200b" / ""; color: inherit; }
   /* The ring is the text's (the manifest: drawn while the text has focus), not :focus-within: Firefox matches that while a day in the top-layer calendar has focus, Chromium and WebKit do not. */
   ui-date-picker:has(> [data-part="text"]:focus) { outline: var(--_date-picker-focus-ring); outline-offset: var(--_date-picker-focus-offset); }
-  /* Under the pointer, where one can hover: the scale's hovered border; a disabled or invalid box keeps its own. */
-  @media (hover: hover) { ui-date-picker:not(:state(disabled), :state(user-invalid)):hover { border-color: var(--_date-picker-hover-border-color); } }
+  /* Under the pointer, where one can hover: the ground takes the field hover ground under Flat and the scale's hovered border under a material that draws an edge (D145); a disabled or invalid box keeps its own. */
+  @media (hover: hover) { ui-date-picker:not(:state(disabled), :state(user-invalid)):hover { border-color: var(--_date-picker-hover-border-color); background: var(--_date-picker-hover-bg); } }
   ui-date-picker:state(user-invalid) { border-color: var(--_date-picker-user-invalid-border-color); }
   ui-date-picker:state(disabled) { opacity: var(--_date-picker-disabled-opacity); cursor: default; }
 

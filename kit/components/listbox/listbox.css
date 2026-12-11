@@ -6,12 +6,12 @@
   /* tokens */
   ui-listbox {
     --_listbox-border-width: var(--listbox-border-width, var(--border, 1px));
-    --_listbox-border-color: var(--listbox-border-color, var(--relief-flush-edge, var(--color-edge, lightgray)));
+    --_listbox-border-color: var(--listbox-border-color, var(--relief-flush-edge, transparent));
     --_listbox-radius: var(--listbox-radius, var(--control-radius, 0.625em));
     --_listbox-ring-room: var(--listbox-ring-room, 2px);
     --_listbox-padding: var(--listbox-padding, max(var(--inset, 0.375em), var(--_listbox-ring-room)));
     --_listbox-max-height: var(--listbox-max-height, calc(8 * var(--control-height, 2.375em) + 2 * (var(--_listbox-border-width) + var(--_listbox-padding))));
-    --_listbox-bg: var(--listbox-bg, var(--relief-flush-ground, var(--color-mid, whitesmoke)));
+    --_listbox-bg: var(--listbox-bg, var(--relief-flush-ground, var(--color-field, gainsboro)));
     --_listbox-fg: var(--listbox-fg, var(--color-ink, black));
     --_listbox-focus-ring: var(--listbox-focus-ring, var(--focus-ring, 2px solid steelblue));
     --_listbox-focus-offset: var(--listbox-focus-offset, 0px);

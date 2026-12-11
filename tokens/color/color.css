@@ -190,6 +190,8 @@
   --color-success: var(--success-11);
   --color-information: var(--information-11);
   --color-track: var(--neutral-4);
+  --color-field: var(--neutral-a2);
+  --color-field-hover: var(--neutral-a3);
   --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
   --font-display: "Inter", "Segoe UI", system-ui, sans-serif;  /* tokens/fonts.css redefines it */
   --focus-ring: 2px solid var(--accent-8);

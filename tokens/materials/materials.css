@@ -1,7 +1,7 @@
 /* Materials: Paint roles and relief roles: what a surface's material adds to its ground, its edge, its cast and its backdrop, never a length or a rung.
    Source of truth for this group. Manifest: materials.manifest.ts. Do not edit the generated tokens/tokens.*.css; run `npm run build`.
    Built into tokens/tokens.color.css after the colour group (it is paint, D76, D77). A surface reads the relief roles of its relief through its own properties (D25); a region picks a material with data-material.
-   With data-material absent or flat every relief role is unset, so each surface falls back to its own value and draws as it did before materials (L-062). After massimo-v4's materials.ts and nowind's theme.materials.css. */
+   With data-material absent or flat every relief role is unset, so each surface falls back to its own value; a field (input, number, textarea, select, combo box, date picker, one-time code, listbox, composer) then takes the alpha ground `--color-field` and a transparent border (D145, D146), the other surfaces drawing as before materials (L-062). After massimo-v4's materials.ts and nowind's theme.materials.css. */
 :root {
   --paint-bevel-top: light-dark(rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.25));  /* the rim of a lit part along its top and left, white: 0.9 in light and 0.25 in dark, up from Massimo's 0.5 and 0.125, which did not read at 14px text (L-064, L-067) */
   --paint-bevel-bottom: light-dark(rgb(27 28 32 / 0.05), rgb(0 0 0 / 0.6));  /* the rim of a lit part along its bottom and right, the shade: 0.05 in light, where 0.16 read stronger than the light, and 0.6 in dark; the shade never reads stronger than the light (D90) */
@@ -46,8 +46,10 @@
   --relief-lifted-solid-shadow: initial;  /* unset: a solid part's own shadow; with no glow or counter-light, which would draw a pale line inside its shade */
   --relief-lifted-shadow: initial;  /* unset: the surface's own, no cast */
   --relief-lifted-filter: initial;  /* unset: no backdrop filter */
-  --relief-flush-ground: initial;  /* unset: the surface's own ground */
-  --relief-flush-edge: initial;  /* unset: the surface's own edge */
+  --relief-flush-ground: initial;  /* unset: a field takes `--color-field` (neutral alpha 2), read by the control itself (D146) */
+  --relief-flush-edge: initial;  /* unset: a transparent border of the same width (D145) */
+  --relief-flush-ground-hover: initial;  /* unset: --color-field-hover, the ground a field draws under the pointer (D146) */
+  --relief-flush-edge-hover: initial;  /* unset: transparent, so Flat draws no border under the pointer (D145) */
   --relief-flush-shadow: initial;  /* unset: no shadow */
   --relief-recessed-ground: initial;  /* unset: the part's own ground */
   --relief-recessed-shadow: initial;  /* unset: no shadow */
@@ -62,7 +64,7 @@
 
 /* rules */
 /* Each material is a scope that stops at the next region naming one, so the nearest data-material wins and a region can hold another. Each sets every relief role, a value or initial,
-   on its region and again on every .scope and ui-tier in it, so a cast and a length in M resolve at that scope's text size. Flat sets none: each surface draws its own. */
+   on its region and again on every .scope and ui-tier in it, so a cast and a length in M resolve at that scope's text size. Flat sets none: each surface draws its own, a field its flat fill (D145). */
 @scope ([data-material="flat"]) to ([data-material]) {
   :scope, .scope, ui-tier {
     --relief-lifted-ground: initial;
@@ -80,6 +82,8 @@
     --relief-lifted-filter: initial;
     --relief-flush-ground: initial;
     --relief-flush-edge: initial;
+    --relief-flush-ground-hover: initial;
+    --relief-flush-edge-hover: initial;
     --relief-flush-shadow: initial;
     --relief-recessed-ground: initial;
     --relief-recessed-shadow: initial;
@@ -108,8 +112,10 @@
     --relief-lifted-solid-shadow: inset 0 calc(var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(2 * var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(-1 * var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) var(--paint-bevel-sheen), var(--elevation-h2, 0 0 transparent);
     --relief-lifted-shadow: inset 0 calc(var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(2 * var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(-1 * var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) var(--paint-bevel-sheen), var(--elevation-h2, 0 0 transparent);
     --relief-lifted-filter: initial;
-    --relief-flush-ground: initial;
-    --relief-flush-edge: initial;
+    --relief-flush-ground: var(--color-mid);
+    --relief-flush-edge: var(--color-edge);
+    --relief-flush-ground-hover: var(--color-mid);
+    --relief-flush-edge-hover: var(--color-edge-hover);
     --relief-flush-shadow: var(--elevation-inset-2, 0 0 transparent);
     --relief-recessed-ground: initial;
     --relief-recessed-shadow: var(--elevation-inset-2, 0 0 transparent), inset 0 0 0 calc(var(--border, 1px) / 2) var(--paint-recess-ring), 0 var(--border, 1px) 0 var(--paint-recess-lip);
@@ -139,8 +145,10 @@
     --relief-lifted-solid-shadow: inset 0 calc(var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(2 * var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(-1 * var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) var(--paint-specular-frosted), var(--elevation-h2, 0 0 transparent);
     --relief-lifted-shadow: inset 0 calc(var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(2 * var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(-1 * var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) var(--paint-specular-frosted), inset 0 0 calc(var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) 0 var(--paint-rim-frosted-glow), var(--elevation-h2, 0 0 transparent);
     --relief-lifted-filter: blur(calc(var(--materials-frosted-blur) * var(--margin, 0.4375em))) saturate(var(--materials-frosted-saturate));
-    --relief-flush-ground: initial;
-    --relief-flush-edge: initial;
+    --relief-flush-ground: var(--color-mid);
+    --relief-flush-edge: var(--color-edge);
+    --relief-flush-ground-hover: var(--color-mid);
+    --relief-flush-edge-hover: var(--color-edge-hover);
     --relief-flush-shadow: var(--elevation-inset-2, 0 0 transparent);
     --relief-recessed-ground: initial;
     --relief-recessed-shadow: var(--elevation-inset-2, 0 0 transparent), inset 0 0 0 calc(var(--border, 1px) / 2) var(--paint-recess-ring), 0 var(--border, 1px) 0 var(--paint-recess-lip);
@@ -171,8 +179,10 @@
     --relief-lifted-solid-shadow: inset calc(var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(2 * var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(-1 * var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) var(--paint-specular-clear), var(--elevation-h2, 0 0 transparent);
     --relief-lifted-shadow: inset calc(var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(2 * var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(-1 * var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) var(--paint-specular-clear), inset calc(-1 * var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(-1 * var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(2 * var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) calc(-1 * var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) var(--paint-specular-clear-counter), inset 0 0 calc(var(--elevation-unit-share, 0.75) * var(--margin, 0.4375em)) 0 var(--paint-rim-clear-glow), var(--elevation-h2, 0 0 transparent);
     --relief-lifted-filter: blur(calc(var(--materials-clear-blur) * var(--margin, 0.4375em))) saturate(var(--materials-clear-saturate)) brightness(var(--materials-clear-brightness));
-    --relief-flush-ground: initial;
-    --relief-flush-edge: initial;
+    --relief-flush-ground: var(--color-mid);
+    --relief-flush-edge: var(--color-edge);
+    --relief-flush-ground-hover: var(--color-mid);
+    --relief-flush-edge-hover: var(--color-edge-hover);
     --relief-flush-shadow: var(--elevation-inset-2, 0 0 transparent);
     --relief-recessed-ground: initial;
     --relief-recessed-shadow: var(--elevation-inset-2, 0 0 transparent), inset 0 0 0 calc(var(--border, 1px) / 2) var(--paint-recess-ring), 0 var(--border, 1px) 0 var(--paint-recess-lip);
@@ -204,6 +214,8 @@
     --relief-lifted-filter: initial;
     --relief-flush-ground: transparent;
     --relief-flush-edge: var(--paint-outline-line);
+    --relief-flush-ground-hover: transparent;
+    --relief-flush-edge-hover: var(--color-edge-hover);
     --relief-flush-shadow: initial;
     --relief-recessed-ground: initial;
     --relief-recessed-shadow: initial;

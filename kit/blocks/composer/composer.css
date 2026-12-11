@@ -15,8 +15,8 @@
     --_block-composer-text-inset: var(--block-composer-text-inset, var(--margin, 0.4375em));
     --_block-composer-text-end: var(--block-composer-text-end, var(--inset, 0.375em));
     --_block-composer-border-width: var(--block-composer-border-width, var(--border, 1px));
-    --_block-composer-border-color: var(--block-composer-border-color, var(--relief-flush-edge, var(--color-edge, lightgray)));
-    --_block-composer-bg: var(--block-composer-bg, var(--relief-flush-ground, var(--color-mid, whitesmoke)));
+    --_block-composer-border-color: var(--block-composer-border-color, var(--relief-flush-edge, transparent));
+    --_block-composer-bg: var(--block-composer-bg, var(--relief-flush-ground, var(--color-field, gainsboro)));
     --_block-composer-fg: var(--block-composer-fg, var(--color-ink, black));
     --_block-composer-shadow: var(--block-composer-shadow, var(--relief-flush-shadow, none));
     --_block-composer-focus-ring: var(--block-composer-focus-ring, var(--focus-ring, 2px solid steelblue));
@@ -36,6 +36,7 @@
 
   /* The text area: the box's, so no border, ground, ring or handle of its own. */
   block-composer > ui-textarea, block-composer > ui-textarea:focus-within { flex: none; border: 0; border-radius: 0; background: none; box-shadow: none; outline: none; resize: none; }
+  @media (hover: hover) { block-composer > ui-textarea:not(:state(disabled), :state(user-invalid)):hover { background: none; } }
   block-composer > ui-textarea > [data-part="text"], block-composer > ui-textarea:not(:defined, :has(> [data-part="text"]))::before { padding: var(--_block-composer-text-inset) var(--_block-composer-text-inset) var(--_block-composer-text-end); }
 
   /* The row: default-size buttons, the end group pushed to the end by the model button. */

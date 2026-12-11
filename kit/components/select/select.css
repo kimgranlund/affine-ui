@@ -10,11 +10,12 @@
   ui-select {
     --_select-height: var(--select-height, var(--control-height, 2.375em));
     --_select-border-width: var(--select-border-width, var(--border, 1px));
-    --_select-border-color: var(--select-border-color, var(--relief-flush-edge, var(--color-edge, lightgray)));
+    --_select-border-color: var(--select-border-color, var(--relief-flush-edge, transparent));
     --_select-radius: var(--select-radius, var(--control-radius, 0.625em));
     --_select-corner-shape: var(--select-corner-shape, var(--corner-style, round));
-    --_select-bg: var(--select-bg, var(--relief-flush-ground, var(--color-mid, whitesmoke)));
-    --_select-hover-border-color: var(--select-hover-border-color, var(--color-edge-hover, darkgray));
+    --_select-bg: var(--select-bg, var(--relief-flush-ground, var(--color-field, gainsboro)));
+    --_select-hover-border-color: var(--select-hover-border-color, var(--relief-flush-edge-hover, transparent));
+    --_select-hover-bg: var(--select-hover-bg, var(--relief-flush-ground-hover, var(--color-field-hover, gainsboro)));
     --_select-press-bg: var(--select-press-bg, var(--color-press, silver));
     --_select-fg: var(--select-fg, var(--color-ink, black));
     --_select-focus-ring: var(--select-focus-ring, var(--focus-ring, 2px solid steelblue));
@@ -62,8 +63,9 @@
   ui-select:not(:defined, :has(> [data-part="chevron"]))::after { content: ""; grid-column: 3; grid-row: 1; width: var(--_select-cell-width); }
   ui-select:state(placeholder) > [data-part="value"] { color: var(--_select-placeholder-fg); }
   ui-select:focus-visible { outline: var(--_select-focus-ring); outline-offset: var(--_select-focus-offset); }
-  /* Under the pointer, where one can hover: the scale's hovered border; held, the press step on its ground. A disabled box draws neither; an invalid one keeps its border. */
-  @media (hover: hover) { ui-select:not(:state(disabled), :state(user-invalid)):hover { border-color: var(--_select-hover-border-color); } }
+  /* Under the pointer, where one can hover: the ground takes the field hover ground under Flat and the scale's hovered border under a material that draws an edge (D145); held, the press step on its ground. A disabled box draws neither; an invalid one keeps its border. */
+  @media (hover: hover) { ui-select:not(:state(disabled), :state(user-invalid)):hover { border-color: var(--_select-hover-border-color); }
+    ui-select:not(:state(disabled), :state(user-invalid)):hover:not(:active) { background: var(--_select-hover-bg); } }
   ui-select:not(:state(disabled)):active { background: var(--_select-press-bg); }
   ui-select:state(user-invalid) { border-color: var(--_select-user-invalid-border-color); }
   ui-select:state(disabled) { opacity: var(--_select-disabled-opacity); cursor: default; }
