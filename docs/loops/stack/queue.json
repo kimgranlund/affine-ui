@@ -1,5 +1,5 @@
 {
-  "next": 363,
+  "next": 364,
   "green": 129,
   "layers": [
     {
@@ -10243,6 +10243,21 @@
       "finished": "2026-12-11T20:50:13Z",
       "checked": "static",
       "commit": "2b2f3235"
+    },
+    {
+      "id": "L-363",
+      "slug": "the-chat-plan-s-step-14-renderprose-in-k",
+      "title": "The chat plan's step 14: renderProse in kit/core/prose.js, the prose pattern's script: Markdown to the D154 subset, escape-first, by createElement and textContent only, links http, https, mailto and relative, a page's highlight hook (D155), streaming rebuilds only the changed or last block",
+      "files": [
+        "kit/core/prose.js",
+        "kit/patterns/prose/prose.manifest.ts",
+        "kit/test/prose-render.test.js",
+        "kit/test/suite.js",
+        "scripts/check/packages.mjs"
+      ],
+      "after": [],
+      "state": "queued",
+      "asked": "2026-12-11T20:51:59Z"
     }
   ],
   "greenCounts": {
