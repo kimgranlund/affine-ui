@@ -12,7 +12,7 @@
 // A row is language x mode x route (a route that changes the language runs once per --to language). A route is a list of steps run on a picker in a form, in a
 // <ui-locale dates="locale"> over a <div lang>. Its row reads: value, validity, the text shown, the form's value and the events fired (beforechange, input, change, in order), at the
 // end and at each `read` step. A row differs when any of those differs between the trees, in a given engine; the script prints "engine | row" with the base's reading and the head's.
-// Exit 0 when nothing differs, 1 when something does, 2 on a bad argument or tree.
+// A row whose steps threw reads "THREW ..."; two trees that throw alike read equal, so each engine prints how many rows threw in each tree and the first few. Exit 0 when nothing differs, 1 when something does, 2 on a bad argument or tree.
 //
 // Steps (data, so a JSON file can add routes with --extra: [{ "name", "steps": [...], "modes", "to", "dates", "locAttrs", "attrs" }]):
 //   "focus" "blur" "touch" (focus, End, type 1, Backspace: one character of the text edited) "selectAll" "reset" "remount" "mode" (mode toggled and back) "read"
@@ -231,6 +231,10 @@ for (const { engine, base, head } of results) {
   differing += diff.length;
   console.log(`${engine}: ${keys.length} rows, ${diff.length} differ; page errors base ${base.errors}, head ${head.errors}${head.errors !== base.errors ? ' (DIFFER)' : ''}`);
   if (head.errors !== base.errors) differing++;
+  // A row whose steps threw reads "THREW ..." in its tree; two trees throwing alike read equal, so they are counted here and never pass for a clean row (L-326).
+  const threw = (rows) => Object.values(rows).filter((r) => r.includes('THREW')).length, tb = threw(base.rows), th = threw(head.rows);
+  console.log(`${engine}: rows that threw: base ${tb}, head ${th}${tb || th ? ' (a row that throws in both trees is not a difference, and is not a reading either)' : ''}`);
+  for (const k of keys.filter((k) => /THREW/.test(head.rows[k] ?? '') || /THREW/.test(base.rows[k] ?? '')).slice(0, SHOW)) console.log(`  ${engine} | threw | ${k}: ${(head.rows[k] ?? base.rows[k]).match(/THREW[^#]*/)?.[0]}`);
   for (const k of diff.slice(0, SHOW)) console.log(`  ${engine} | ${k}\n      base: ${base.rows[k]}\n      head: ${head.rows[k]}`);
   if (diff.length > SHOW) console.log(`  ... ${diff.length - SHOW} more (--show ${diff.length})`);
 }

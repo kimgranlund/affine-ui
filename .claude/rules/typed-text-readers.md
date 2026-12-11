@@ -3,6 +3,7 @@ paths:
   - "kit/components/**"
   - "kit/blocks/**"
   - "kit/test/**"
+  - "scripts/probes/**"
 ---
 # Readers of typed text
 

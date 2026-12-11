@@ -33,10 +33,10 @@ In a batch with other builders (the brief says so) run neither of these: other f
 2. `npm run check`. Read every line. It must exit 0 with no `skip` line, one more pass in Firefox than in WebKit, and one more in Chromium than in Firefox.
 
 When a step changes what a page looks like, take screenshots at the widths a person will use, read them before you report, and say in FOUND what you saw, because a check on text and boxes passed twice while the page was plainly wrong.
-Save them in the shots folder beside your record, the brief's SHOTS (`docs/loops/<slug>/shots/`, a stack layer's under `docs/loops/stack/`), in the main checkout: git ignores it, and it outlives a worktree. It is the one place outside your directory you may write; name each file by page, width and engine.
+Save them in the shots folder beside your record, the brief's SHOTS (`docs/loops/<slug>/shots/`, a stack layer's under `docs/loops/stack/`), in the main checkout: git ignores it, and it outlives a worktree. It is the one place outside your directory you may write (in the stack: besides your own snapshot copies); name each file by page, width and engine.
 
 **In the stack** (`node scripts/stack.mjs`; the brief says so): you work in the main tree, so mutate only in `node scripts/stack.mjs snapshot <id>` copies, never in it. Remove each copy you made with `node scripts/stack.mjs snapshot --remove <path>` (never git; `snapshot --sweep` removes every copy of a stack layer not active).
-Show each new test red on the old code and name the engines it was red in. Run `npm run build`, `npm run check:static` in the tree, and your own tests by `node scripts/stack.mjs test <id> [--only a,b]` (its copy, not the tree); the full check is the batch's.
+Show each new test red on the old code and name the engines it was red in. Run the static check by `node scripts/stack.mjs test <id> --static` and your own tests by `node scripts/stack.mjs test <id> --only a,b` (its copy, built there, not the tree); the full check is the batch's.
 On a locked screen `test` owes WebKit (a `skip` line) and `batch` refuses: say so, and do not report WebKit as run.
 
 A failing jig rule means the value breaks the system, not that the rule needs loosening.

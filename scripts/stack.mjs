@@ -11,7 +11,7 @@
 //                                                     Paths in the tested tree that no commit holds (another active stack layer's, or there before) are printed. After a crash, run the same command again.
 //   node scripts/stack.mjs snapshot <id>              a throwaway worktree of HEAD with only that stack layer's changed, new and deleted paths laid over it; prints its path; commits nothing, touches no queue state
 //   node scripts/stack.mjs snapshot --remove <path>  removes one copy this script made (its folder or its tree; any other path is refused: only an `affine-snap-<id>-*` worktree of this repo) and prunes the record; a builder removes its copies so, never by git
-//   node scripts/stack.mjs snapshot --sweep [--all]   removes every `affine-snap-*` copy whose stack layer is not active (done, dropped or unknown), printing each; --all removes the active ones' too. `done` and `batch` sweep so at their end
+//   node scripts/stack.mjs snapshot --sweep [--all]   removes every `affine-snap-*` copy whose stack layer is not active (done, dropped or unknown), printing each, but spares a done stack layer's copy made more than a second after it was done (in use); a copy that cannot be removed is named on stderr; --all removes the active ones' too. `done` and `batch` sweep so at their end
 //   node scripts/stack.mjs test <id> [--only a,b] [--static]   the check in such a copy (the whole check when neither flag is given), then removes the copy: a builder tests its own stack layer, not the tree
 //   node scripts/stack.mjs redo <id> "<why>"          a done stack layer whose base moved: back to queued, its commit kept
 //   node scripts/stack.mjs undo <id>                  revert a done stack layer's commit; it goes back to queued
@@ -25,7 +25,7 @@
 // "WebKit owed to the batch"). `batch` never passes it, refuses on a locked screen, prints the owed stack layers, and a green batch clears their mark. Commits end with COAUTHOR.
 // Publish only a green tag's kept pages, .green/green-<n>/. Exit 1: refused, and why.
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, appendFileSync, writeFileSync, readFileSync, symlinkSync, rmSync, cpSync, realpathSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, appendFileSync, writeFileSync, readFileSync, symlinkSync, rmSync, cpSync, realpathSync, statSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -59,6 +59,8 @@ const failing = (r, what) => {
 };
 const die = (why) => { console.error(`refused: ${why}`); process.exit(1); };
 const BOOLEAN = new Set(['static', 'sweep', 'all']); // flags that take no value
+const VALUED = new Set(['only', 'files', 'after', 'say', 'remove', 'fewer']); // flags that take one
+for (const w of rest) if (w.startsWith('--') && !BOOLEAN.has(w.slice(2)) && !VALUED.has(w.slice(2))) { console.error(`refused: unknown flag ${w}; the flags are ${[...BOOLEAN, ...VALUED].map((f) => `--${f}`).join(', ')}`); process.exit(1); }
 const flag = (name) => { const i = rest.indexOf(`--${name}`); return i < 0 ? null : BOOLEAN.has(name) ? '' : rest[i + 1] ?? ''; };
 const flagAll = (name) => rest.flatMap((w, i) => (w === `--${name}` ? [rest[i + 1] ?? ''] : []));
 const words = () => { const out = []; for (let i = 0; i < rest.length; i++) { if (rest[i].startsWith('--')) { if (!BOOLEAN.has(rest[i].slice(2))) i++; } else out.push(rest[i]); } return out; };
@@ -113,9 +115,18 @@ const copies = () => {
 };
 /** Removes the copies whose stack layer is not active (all of them with `all`), printing each. A copy of an active stack layer stays. Returns the ones removed. */
 const sweep = (all = false) => {
-  const active = new Set(read().layers.filter((l) => l.state === 'active').map((l) => l.id)), gone = [];
-  for (const c of copies()) if (all || !active.has(c.layer)) { dropSnapshot(c.base); gone.push(c); console.log(`removed ${c.layer}'s copy ${c.base}`); }
+  const layers = read().layers, active = new Set(layers.filter((l) => l.state === 'active').map((l) => l.id)), gone = [];
+  for (const c of copies()) {
+    if (!all && (active.has(c.layer) || inUse(c, layers.find((l) => l.id === c.layer)))) continue;
+    try { dropSnapshot(c.base); gone.push(c); console.log(`removed ${c.layer}'s copy ${c.base}`); } catch (error) { console.error(`could not remove ${c.layer}'s copy ${c.base}: ${error.message.split('\n')[0]}`); }
+  }
   return gone;
+};
+/** A done stack layer's copy made after the stack layer was done is in use by someone (a review's probe, a later test): the copy's birth is more than a second past its `finished`, which is written to the second. A running process is not looked for. */
+const inUse = (c, layer) => {
+  if (layer?.state !== 'done' || !layer.finished) return false;
+  const st = statSync(c.base), born = st.birthtimeMs || st.mtimeMs;
+  return born > Date.parse(layer.finished) + 1000;
 };
 /** A throwaway snapshot of HEAD in its own temp folder, overlaid with one stack layer's changed, new and deleted paths from the working tree (those in its scope, a rename's old path as a deletion). Touches no queue state. */
 const layerSnapshot = (l) => {
@@ -292,10 +303,10 @@ if (cmd === 'add') {
   fresh.greenCounts = counts;
   write(fresh); git(['add', '--', 'docs/loops/stack', ...digestPaths()]); git(['commit', '-m', `${tag}: the full check at ${head}, ${passes} passes${dropped.length ? `\n\nFewer than the last green (${dropped.join('; ')}), by --fewer: ${fewer}` : ''}\n\n${COAUTHOR}`]);
   rmSync(kept1, { force: true });
-  sweep();
   console.log(`${tag} at ${head}: ${passes} passes (chromium ${counts.chromium}, firefox ${counts.firefox}, webkit ${counts.webkit}), 0 FAIL, ${Math.round((Date.now() - started) / 1000)} s; stack layers ${since.join(', ') || 'none'}${dropped.length ? `; fewer than the last green, by --fewer: ${fewer}` : ''}; the whole output is .green/${tag}/check.log`);
   console.log(`the three npm packages, built by the same check: .green/${tag}/packages/tokens, kit and catalog (release the tokens first, then the kit, then the catalog, at the user's word)`);
   console.log(`the pages to publish from ${tag}, with the hash to write as published in docs/registry.ts:\n${kept.map((k) => `  ${k.file}  ${k.hash}  ${k.title}`).join('\n')}`);
+  try { sweep(); } catch (error) { console.error(`the copies of stack layers no longer active were not swept: ${error.message.split('\n')[0]}`); } // after the report, so a failed sweep never costs it
 } else if (cmd === 'status') {
   const q = read();
   for (const l of q.layers) if (l.state !== 'dropped') console.log(`${l.id}  ${l.state.padEnd(7)} ${(l.green ?? (l.commit ? 'not green' : '')).padEnd(10)} ${l.webkitOwed ? '[WebKit owed] ' : ''}${l.title}${l.note ? `  (${l.note})` : ''}`);

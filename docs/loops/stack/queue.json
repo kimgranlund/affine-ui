@@ -1,5 +1,5 @@
 {
-  "next": 330,
+  "next": 336,
   "green": 129,
   "layers": [
     {
@@ -9284,11 +9284,19 @@
         ".claude/CLAUDE.md",
         "kit/CLAUDE.md"
       ],
-      "after": [
-        "L-280"
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-11T04:43:10Z",
+      "base": "4d71a715",
+      "started": "2026-12-11T06:13:12Z",
+      "before": [
+        "kit/patterns/alert/alert.css",
+        "kit/patterns/alert/alert.manifest.ts",
+        "kit/test/pattern-alert.test.js"
       ],
-      "state": "queued",
-      "asked": "2026-12-11T04:43:10Z"
+      "finished": "2026-12-11T06:30:36Z",
+      "checked": "static",
+      "commit": "85983254"
     },
     {
       "id": "L-327",
@@ -9314,9 +9322,7 @@
         "docs/loops/stack/L-320-review-fixes-l-315-field-hover-rules-at-",
         "docs/loops/stack/L-321-d145-and-d146-as-decided-a-page-s-own-id"
       ],
-      "after": [
-        "L-323"
-      ],
+      "after": [],
       "state": "queued",
       "asked": "2026-12-11T05:05:56Z"
     },
@@ -9377,6 +9383,121 @@
         "scripts/CLAUDE.md",
         "scripts/check/agents.mjs",
         "scripts/check/records.mjs"
+      ]
+    },
+    {
+      "id": "L-330",
+      "slug": "review-fixes-l-322-the-picker-keeps-its-",
+      "title": "Review fixes, L-322: the picker keeps its own date through a blur over an unreadable edit, as long as the text still begins with the pair's date text; the calendar reads the picker's own date text in the form; the D132 guard test types the language's joining text; the unheld branches held; the sentences",
+      "files": [
+        "kit/components/date-picker",
+        "kit/test/date-picker.test.js",
+        ".claude/rules/own-writes.md"
+      ],
+      "after": [
+        "L-326"
+      ],
+      "state": "queued",
+      "asked": "2026-12-11T06:18:35Z"
+    },
+    {
+      "id": "L-331",
+      "slug": "the-chat-plan-s-step-2-shell-app-contain",
+      "title": "The chat plan's step 2: shell-app contained (the shell exactly its min height, main stretches and scrolls, a flex child ui-list bounded) and data-rail=\"remove\" on the sidebar",
+      "files": [
+        "kit/shells/app",
+        "kit/test/shell-app.test.js"
+      ],
+      "after": [],
+      "state": "queued",
+      "asked": "2026-12-11T06:18:57Z"
+    },
+    {
+      "id": "L-332",
+      "slug": "the-chat-plan-s-step-3-ui-list-follow-st",
+      "title": "The chat plan's step 3: ui-list follow, staying at the end as content grows unless the reader scrolled away or focus is inside, through fit.js, state following",
+      "files": [
+        "kit/components/list",
+        "kit/test/list.test.js"
+      ],
+      "after": [],
+      "state": "active",
+      "asked": "2026-12-11T06:18:57Z",
+      "base": "4d71a715",
+      "started": "2026-12-11T06:19:38Z",
+      "before": [
+        ".claude/CLAUDE.md",
+        ".claude/agents/builder.md",
+        ".claude/rules/measured-states.md",
+        ".claude/rules/typed-text-readers.md",
+        ".claude/skills/build-loop/briefs.md",
+        "docs/STATE.digest.md",
+        "docs/STATE.md",
+        "kit/CLAUDE.md",
+        "kit/patterns/alert/alert.css",
+        "kit/patterns/alert/alert.manifest.ts",
+        "kit/test/pattern-alert.test.js",
+        "scripts/check/entry-files.mjs",
+        "scripts/check/kit.mjs",
+        "scripts/probes/date-picker-reader.mjs",
+        "scripts/probes/date-picker-routes.mjs",
+        "scripts/stack.mjs"
+      ]
+    },
+    {
+      "id": "L-333",
+      "slug": "the-chat-plan-s-step-4-block-composer-bu",
+      "title": "The chat plan's step 4: block-composer busy, disabled, a stop part and event; Enter while busy queues the text (D159)",
+      "files": [
+        "kit/blocks/composer",
+        "kit/test/block-composer.test.js"
+      ],
+      "after": [],
+      "state": "queued",
+      "asked": "2026-12-11T06:18:57Z"
+    },
+    {
+      "id": "L-334",
+      "slug": "the-chat-plan-s-step-5-ui-upload-pick-op",
+      "title": "The chat plan's step 5: ui-upload pick() opens the file picker under a user activation",
+      "files": [
+        "kit/components/upload",
+        "kit/test/upload.test.js"
+      ],
+      "after": [],
+      "state": "queued",
+      "asked": "2026-12-11T06:18:57Z"
+    },
+    {
+      "id": "L-335",
+      "slug": "the-chat-plan-s-step-8-the-colour-role-c",
+      "title": "The chat plan's step 8: the colour role --color-link, accent 11 in both schemes, with pairs, guidance and a fallback (D161)",
+      "files": [
+        "tokens/color/color.css",
+        "tokens/color/color.manifest.ts"
+      ],
+      "after": [],
+      "state": "active",
+      "asked": "2026-12-11T06:18:57Z",
+      "base": "4d71a715",
+      "started": "2026-12-11T06:19:39Z",
+      "before": [
+        ".claude/CLAUDE.md",
+        ".claude/agents/builder.md",
+        ".claude/rules/measured-states.md",
+        ".claude/rules/typed-text-readers.md",
+        ".claude/skills/build-loop/briefs.md",
+        "docs/STATE.digest.md",
+        "docs/STATE.md",
+        "kit/CLAUDE.md",
+        "kit/patterns/alert/alert.css",
+        "kit/patterns/alert/alert.manifest.ts",
+        "kit/test/pattern-alert.test.js",
+        "scripts/check/entry-files.mjs",
+        "scripts/check/kit.mjs",
+        "scripts/probes/date-picker-reader.mjs",
+        "scripts/probes/date-picker-routes.mjs",
+        "scripts/stack.mjs"
       ]
     }
   ],

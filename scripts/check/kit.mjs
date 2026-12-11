@@ -1,6 +1,6 @@
 // check.mjs's section "kit": run(S) is called by scripts/check.mjs in the order the sections print. S carries what an earlier section declared that a later one reads.
 import { readFile, readdir, mkdtemp, realpath } from 'node:fs/promises';
-import { rmSync, readFileSync, mkdirSync, existsSync } from 'node:fs';
+import { rmSync, readFileSync, mkdirSync, existsSync, chmodSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { spawn, spawnSync } from 'node:child_process';
 import { join } from 'node:path';
@@ -253,7 +253,7 @@ for (const c of list) {
     if (nocounts.exit !== 0 || nocounts.tags !== warned.tags + 1 || !/no counts are stored/.test(nocounts.text) || nocounts.counts?.total !== 2) bad.push(`batch, no counts stored: exit ${nocounts.exit}, ${nocounts.tags} tags, counts ${JSON.stringify(nocounts.counts)}, ${nocounts.text.slice(0, 240)}`);
     // L-307: `snapshot --remove` and `--sweep` (L-291) touch only a copy this script made: `affine-snap-<id>-*` directly in the temp folder (here `bin`, the TMPDIR of these runs, so no real copy is in reach), listed by this repo's `git worktree list`.
     {
-      const snapQueue = (...rows) => put(join(repo, 'docs/loops/stack/queue.json'), JSON.stringify({ next: 9, green: 0, layers: rows.map(([id, state]) => ({ id, slug: 'a', title: id, files: ['a'], after: [], state, before: [] })) }));
+      const snapQueue = (...rows) => put(join(repo, 'docs/loops/stack/queue.json'), JSON.stringify({ next: 9, green: 0, layers: rows.map(([id, state, finished]) => ({ id, slug: 'a', title: id, files: ['a'], after: [], state, before: [], ...(finished ? { finished } : {}) })) }));
       const run = (...args) => sh('node', [at('scripts/stack.mjs'), ...args], { PATH });
       const listed = (p) => sh('git', ['worktree', 'list', '--porcelain']).stdout.includes(p);
       const copy = (id) => { const r = run('snapshot', id), tree = r.stdout.trim(); return { tree, base: tree.replace(/\/tree$/, ''), text: r.stderr }; };
@@ -291,12 +291,40 @@ for (const c of list) {
       if (swept.status !== 0 || !alive(active) || alive(done) || alive(unknown) || existsSync(done.base) || existsSync(unknown.base) || !/2 copies removed/.test(swept.stdout)) bad.push(`snapshot --sweep: exit ${swept.status}, the active one's copy kept ${alive(active)}, the done one's gone ${!alive(done)}, the unknown one's gone ${!alive(unknown)}, ${swept.stdout.slice(0, 200)}`);
       const sweptAll = run('snapshot', '--sweep', '--all');
       if (sweptAll.status !== 0 || alive(active) || existsSync(active.base) || !/1 copies removed/.test(sweptAll.stdout)) bad.push(`snapshot --sweep --all: exit ${sweptAll.status}, the active one's copy kept ${alive(active)}, ${sweptAll.stdout.slice(0, 200)}`);
-      // 4: `done` ends by sweeping the copies of the layer it finished.
-      await snapQueue(['L-001', 'active']); sh('git', ['add', '-A']); sh('git', ['commit', '-qm', 'queue']);
-      const mine = copy('L-001');
+      // 3b (L-326): a done layer's copy made after the layer was done is in use and stays; one made before it (its `finished` is ahead of the copy) goes.
+      const iso = (ms) => new Date(Date.now() + ms).toISOString().replace(/\.\d+Z$/, 'Z');
+      await snapQueue(['L-002', 'done', iso(-3600e3)], ['L-003', 'done', iso(3600e3)]);
+      const [young, older] = ['L-002', 'L-003'].map(copy);
+      const kept = run('snapshot', '--sweep');
+      if (kept.status !== 0 || !alive(young) || alive(older) || !/1 copies removed/.test(kept.stdout)) bad.push(`snapshot --sweep, a done layer's copy made after it was done: exit ${kept.status}, kept ${alive(young)}, the older one's gone ${!alive(older)}, ${kept.stdout.slice(0, 160)}`);
+      run('snapshot', '--sweep', '--all');
+      // 3c (L-326): an unknown flag is refused, by every command, and removes nothing.
+      await snapQueue(['L-001', 'active']);
+      const guarded = copy('L-001');
+      for (const args of [['status', '--bogus'], ['snapshot', '--sweep', '--all', '--bogus'], ['snapshot', '--remove', guarded.tree, '--forse']]) {
+        const r = run(...args);
+        if (r.status !== 1 || !/unknown flag/.test(r.stderr) || !alive(guarded)) bad.push(`${args.join(' ')}: exit ${r.status}, copy kept ${alive(guarded)}, ${r.stderr.slice(0, 120)}`);
+      }
+      run('snapshot', '--sweep', '--all');
+      // 4: `done` ends by sweeping the copies of the layer it finished, and only those: another active layer's copy stays.
+      await snapQueue(['L-001', 'active'], ['L-002', 'active']); sh('git', ['add', '-A']); sh('git', ['commit', '-qm', 'queue']);
+      const mine = copy('L-001'), theirs = copy('L-002');
       const finished = await stack(DONE, 'pass  a');
       if (finished.exit !== 0 || finished.state !== 'done') bad.push(`done, with a copy of its layer: exit ${finished.exit}, ${finished.text.slice(0, 600)}`);
       else if (alive(mine) || existsSync(mine.base)) bad.push('done does not sweep the copies of the layer it finished');
+      if (!alive(theirs)) bad.push("done swept another active layer's copy");
+      run('snapshot', '--sweep', '--all');
+      // 5 (L-326): `batch` sweeps the copies of layers no longer active, after its report lines, and a copy it cannot remove is named without costing the tag or the report.
+      await snapQueue(['L-001', 'done'], ['L-002', 'done']); await put(join(repo, 'docs/loops/stack/L-002-a/log.md'), '| When | What |\n'); sh('git', ['add', '-A']); sh('git', ['commit', '-qm', 'queue done']);
+      const swept5 = copy('L-001'), stuck = copy('L-002');
+      chmodSync(stuck.base, 0o555);
+      const b = await stack(['batch'], `${enough}${END}`);
+      chmodSync(stuck.base, 0o755);
+      const report = b.text.search(/green-\d+ at /), named = b.text.search(/could not remove L-002's copy/);
+      if (b.exit !== 0 || !b.tags) bad.push(`batch, a copy that cannot be removed: exit ${b.exit}, ${b.tags} tags, ${JSON.stringify(b.text.slice(-500))}`);
+      else if (report < 0 || named < 0) bad.push(`batch, a copy that cannot be removed: the report (${report}) or the name of the copy (${named}) is missing: ${b.text.slice(0, 300)}`);
+      if (alive(swept5) || existsSync(swept5.base)) bad.push("batch does not sweep a done layer's copy");
+      run('snapshot', '--remove', stuck.base);
     }
     // The check's tail reaches a reader that is slow: a child writes a megabyte to a pipe nobody reads for a moment, then ends by exitDrained; on macOS a bare process.exit leaves the end line behind (Linux pipes are synchronous, so only the first holds there).
     for (const [what, call] of [['exitDrained', 'exitDrained(0, "the end line")']]) {

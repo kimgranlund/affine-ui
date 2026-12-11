@@ -83,7 +83,8 @@ show('new reads that are not (the language\'s word | am pm a p) + 1..12, or diff
 console.log('new reads by normalised word:', Object.entries(newByWord).sort((x, y) => y[1] - x[1]).map(([k, v]) => `${k}:${v}`).join(' ') || 'none');
 
 // datetime
-let dn = 0, dsame = 0, dNew = 0;
+let dn = 0, dsame = 0, dNew = 0, dAltN = 0, dAltRead = 0, dAltDiff = 0;
+const altTimes = new Set();
 const dTwelve = [], dRead = [], dLost = [], dAnom = [];
 for (const lang of LANGS) {
   let form, bform; try { form = H.dateFormFor(lang); bform = B.dateFormFor(lang); } catch { continue; }
@@ -93,17 +94,21 @@ for (const lang of LANGS) {
   const dates = [own, '2026-12-08', parts.slice(0, last).join('') + ' ', '2026/12/ ', '2026. 12. ', '8.12.', '8.12.26', ''];
   for (const cycle of ['locale', 'h12', 'h23']) {
     const c = H.clockFor(lang, cycle), b = B.clockFor(lang, cycle), j = H.joinerFor(lang);
+    altTimes.clear();
     const lw = [...(perLang[lang] ?? [])];
     const ws = [...new Set(['AM', 'PM', 'a', 'p', 'pm', 'a.m.', '오후', '午後', 'x', 'Uhr', 'klo', 'ч.', 'น.', 'T', ...lw])];
     const tb = [];
-    for (const h of [9, 12, 21]) { tb.push(`${h}:30`); if (c.sep !== ':') tb.push(`${h}${c.sep}30`); }
+    for (const h of [9, 12, 21]) { tb.push(`${h}:30`); if (c.sep !== ':') tb.push(`${h}${c.sep}30`); if (c.alt && c.alt.sep !== c.sep && c.alt.sep !== ':') { tb.push(`${h}${c.alt.sep}30`); altTimes.add(`${h}${c.alt.sep}30`); } } // the language's own 12-hour separator, as the time generator emits it (L-326: without it L-309's path was never reached)
     tb.push('1 9:30');
     const texts = new Set();
     for (const d of dates) for (const jn of new Set([j, ' ', 'T', ''])) for (const t of tb) { texts.add(d + jn + t); for (const w of ws) { texts.add(`${d}${jn}${t} ${w}`); texts.add(`${d}${jn}${t}${w}`); texts.add(`${d}${jn}${w} ${t}`); texts.add(`${d}${jn}${w}${t}`); texts.add(`${t} ${w} ${d}`); texts.add(`${d} ${w}${jn}${t}`); } }
     for (const text of texts) {
       dn++;
+      const viaAlt = [...altTimes].some((t) => text.includes(t)); if (viaAlt) dAltN++;
       const hr = H.readDateTime(text, form, lang, c), br = B.readDateTime(text, bform, lang, b);
+      if (viaAlt && hr !== null) dAltRead++;
       if (hr === br) { dsame++; continue; }
+      if (viaAlt) dAltDiff++;
       if (c.twelve) { dTwelve.push([lang, cycle, text, br, hr]); continue; }
       if (br !== null) { (hr === null ? dLost : dRead).push([lang, cycle, text, br, hr]); continue; }
       dNew++;
@@ -114,6 +119,7 @@ for (const lang of LANGS) {
 }
 console.log(`\nDATETIME`);
 console.log('datetime texts', dn, 'same', dsame, 'read newly under a 24-hour clock', dNew);
+console.log('datetime texts with the language\'s own 12-hour separator', dAltN, 'read by head', dAltRead, 'read differently (the path L-309 added)', dAltDiff);
 show('differ under a 12-hour clock (language, cycle, text, base, head)', dTwelve);
 show('read by base as one value, as another at head', dRead);
 show('read by base, refused at head', dLost);

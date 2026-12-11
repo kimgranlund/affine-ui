@@ -4,7 +4,7 @@ import { at, read, root } from '../lib.mjs';
 import { section, check } from './shared.mjs';
 
 export default async function run(S) {
-  const { budgetLines, diskFs } = S;
+  const { budgetLines, diskFs, memoryFs } = S;
 // ---- entry files: each stays inside the budget the root CLAUDE.md states ----
 section('entry files');
 {
@@ -27,11 +27,16 @@ section('entry files');
   }
 
   // .claude/rules/*.md load by `paths:` (L-288): the same budget, and every file or script a rule names in backticks exists. Read here, not through entryFiles, so each fixture is a text.
-  const ruleFiles = (await diskFs.files('.claude/rules')).filter((f) => f.endsWith('.md')).map((f) => `.claude/rules/${f}`);
+  // Claude Code reads every .md under .claude/rules/ recursively, so a rule in a subfolder loads too (L-326): this reads them, and holds each glob to at least one file.
+  const rulesIn = async (fs, dir = '.claude/rules') => [...(await fs.files(dir)).filter((f) => f.endsWith('.md')).map((f) => `${dir}/${f}`), ...(await Promise.all((await fs.dirs(dir)).map((d) => rulesIn(fs, `${dir}/${d}`)))).flat()];
+  const filesUnder = async (fs, dir) => [...(await fs.files(dir)).map((f) => `${dir}/${f}`), ...(await Promise.all((await fs.dirs(dir)).filter((d) => d !== 'node_modules' && d !== '.git').map((d) => filesUnder(fs, `${dir}/${d}`)))).flat()];
+  const globRe = (g) => new RegExp('^' + g.replace(/[.+^$()|[\]\\]/g, '\\$&').replace(/\{([^}]*)\}/g, (_, a) => `(?:${a.split(',').join('|')})`).replace(/\*\*\//g, '\u0001').replace(/\*\*/g, '.*').replace(/\*/g, '[^/]*').replace(/\u0001/g, '(?:.*/)?') + '$');
+  const globMatches = async (fs, g) => { const parts = g.split('/'), at1 = parts.findIndex((s) => /[*{]/.test(s)), dir = parts.slice(0, at1 < 0 ? -1 : at1).join('/'); return (await filesUnder(fs, dir || '.')).filter((f) => globRe(g).test(f.replace(/^\.\//, ''))).length; };
+  const ruleFiles = await rulesIn(diskFs);
   check(ruleFiles.length > 0, '.claude/rules holds the path-scoped rules', 'no .md file in .claude/rules');
   const exists = (path) => readFile(at(path)).then(() => true, () => readdir(at(path)).then(() => true, () => false));
   const scripts = Object.keys(JSON.parse(await read('package.json')).scripts);
-  const ruleProblems = async (text) => {
+  const ruleProblems = async (text, fs = diskFs) => {
     const out = [];
     const lines = text.split('\n').filter((l) => l.trim());
     if (lines.length > maxLines) out.push(`${lines.length} of ${maxLines} lines`);
@@ -40,7 +45,7 @@ section('entry files');
     const head = /^---\n([\s\S]*?)\n---/.exec(text)?.[1] ?? '';
     const globs = [...head.matchAll(/^\s*-\s*"([^"]+)"\s*$/gm)].map((m) => m[1]);
     if (!/^paths:\s*$/m.test(head) || !globs.length) out.push('front matter has no `paths:` list of quoted globs');
-    for (const g of globs) if (!/^[\w.*\/{},-]+$/.test(g)) out.push(`glob ${g} is not a path glob`);
+    for (const g of globs) { if (!/^[\w.*\/{},-]+$/.test(g)) out.push(`glob ${g} is not a path glob`); else if (!(await globMatches(fs, g))) out.push(`glob ${g} matches no file`); }
     for (const [, ref] of text.matchAll(/`([^`\n]+)`/g)) {
       const script = /^npm run ([\w:-]+)/.exec(ref)?.[1];
       if (script) { if (!scripts.includes(script)) out.push(`names missing script ${ref}`); continue; }
@@ -52,9 +57,17 @@ section('entry files');
   if (ruleFiles.length) {
     const base = await read(ruleFiles[0]);
     const fixtures = [['a 61st line', base + Array.from({ length: maxLines }, (_, i) => `extra ${i}`).join('\n'), /of \d+ lines/], ['a line of 71 words', base + '\n' + Array.from({ length: maxWords + 1 }, () => 'w').join(' '), /over \d+ words/],
+      ['a misspelt glob', base.replace(/^(\s+- ")([^"]+)"/m, '$1$2x"'), /matches no file/],
       ['a missing path', base + '\n`docs/loops/no-such-lane/result.md`', /missing path/], ['a missing script', base + '\n`npm run no-such-script`', /missing script/], ['no paths', base.replace(/^paths:\n(\s+- .*\n)+/m, ''), /paths/]];
     const missed = [];
     for (const [what, text, want] of fixtures) if (!(await ruleProblems(text)).some((p) => want.test(p))) missed.push(what);
+    // A rule in a subfolder is read, and its glob held to a file; a glob with braces and a bare one match what they name.
+    const fsx = memoryFs({ '.claude/rules/a.md': '', '.claude/rules/sub/b.md': '', '.claude/rules/sub/deep/c.md': '', '.claude/rules/sub/notes.txt': '', 'kit/core/x.js': '', 'kit/test/y.js': '' });
+    const found = (await rulesIn(fsx)).join(',');
+    if (found !== '.claude/rules/a.md,.claude/rules/sub/b.md,.claude/rules/sub/deep/c.md') missed.push(`rules in subfolders read: ${found}`);
+    const withGlob = (g) => `---\npaths:\n  - "${g}"\n---\n# x\n`;
+    if ((await ruleProblems(withGlob('kit/{core,test}/**'), fsx)).length) missed.push('a brace glob that matches');
+    if (!(await ruleProblems(withGlob('kit/{core,tset}/nope/**'), fsx)).some((p) => /matches no file/.test(p))) missed.push('a glob that matches nothing, in a fixture tree');
     check(!(await ruleProblems(base)).length && !missed.length, 'rules: the budget, the paths front matter and the named-file rule each refuse a break, on fixtures', 'not refused: ' + missed.join(', '));
   }
 }

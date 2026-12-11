@@ -4,7 +4,7 @@ Built: `scripts/probes/date-picker-routes.mjs` and `scripts/probes/date-picker-r
 
 ## Proof (L-309, c09366cc, against its parent 2750942c; Node 26.13, Playwright's three engines)
 
-- Reader, head c09366cc against base 2750942c, 182 languages: time texts 21,587,832, same 21,585,708, 2,124 read newly under a 24-hour clock (am 756, pm 648, a 324, p 324, and the as and dz words 18 each); 0 differ under a 12-hour clock, 0 read as another time, 0 refused at head, 0 outside the oracle. Datetime texts 4,537,272, all the same. Exit 1.
+- Reader, head c09366cc against base 2750942c, 182 languages: time texts 21,587,832, same 21,585,708, 2,124 read newly under a 24-hour clock (am 756, pm 648, a 324, p 324, and the as and dz words 18 each); 0 differ under a 12-hour clock, 0 read as another time, 0 refused at head, 0 outside the oracle. Datetime texts 4,537,272, all the same (corrected in L-326: that generator never emitted the language's own 12-hour separator, so it could not reach L-309's new path in as, dz, nds and oc; with it, 4,570,668 texts, 33,396 built on that separator, 1,536 read newly under a 24-hour clock and each of those read differently from the parent). Exit 1.
 - Reader, head against head: all texts the same, exit 0.
 - Routes, defaults (16 languages, date, datetime and time, 36 routes, 2,172 rows an engine): Chromium 0 differ; Firefox 6; WebKit 6; page errors 0 in both trees. The six in each of Firefox and WebKit are `as` and `oc` in the routes "hour-cycle h12 to h23, edit minute" and "focused hour-cycle h12 to h23, edit minute" (datetime, both; time, the focused one only for `as` and `oc`). Exit 1, 240 s.
 - Routes, head against head: 2,172 rows an engine, 0 differ in all three, exit 0, 246 s.
