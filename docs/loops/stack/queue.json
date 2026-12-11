@@ -10046,11 +10046,15 @@
         "kit/test/block-composer.test.js"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-11T12:43:28Z",
       "base": "8ae98c5d",
       "started": "2026-12-11T12:43:43Z",
-      "before": []
+      "before": [],
+      "finished": "2026-12-11T13:49:57Z",
+      "checked": "static, block-composer,site,pages, WebKit owed",
+      "webkitOwed": true,
+      "commit": "4462bc7f"
     },
     {
       "id": "L-355",

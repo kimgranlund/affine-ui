@@ -4,7 +4,7 @@ import '../blocks/composer/composer.define.js';
 import { stage, eq, test, mount, drive, press, wait, mid, textOf, until } from './harness.js';
 import { settled } from '../core/signals.js';
 
-for (const href of ['../components/text-field/text-field.css', '../components/textarea/textarea.css', '../components/button/button.css', '../components/icon/icon.css', '../components/menu/menu.css', '../components/menu-item/menu-item.css', '../components/popover/popover.css', '../components/slider/slider.css', '../blocks/composer/composer.css']) {
+for (const href of ['../components/text-field/text-field.css', '../components/textarea/textarea.css', '../components/button/button.css', '../components/icon/icon.css', '../components/menu/menu.css', '../components/menu-item/menu-item.css', '../components/popover/popover.css', '../components/slider/slider.css', '../patterns/chip/chip.css', '../blocks/composer/composer.css']) {
   const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL(href, import.meta.url).href });
   document.head.append(link);
   await new Promise((resolve) => { link.onload = link.onerror = resolve; });
@@ -954,4 +954,133 @@ await test('block-composer: disabled disables the text area and each bar button,
   f.bc.disabled = false; await settle();
   eq(NAMES(f), ['submit'], 'sent once enabled');
   f.w.remove();
+});
+
+// The attachments part (D160, L-354): chips the page writes above the text, drawn only while it holds one.
+const CHIP = (name) => `<span class="chip" data-n="${name}"><ui-icon data-part="media" name="file"></ui-icon><span data-part="name">${name}</span><span data-part="meta">2 MB</span><button type="button" data-part="remove" aria-label="Remove ${name}"><ui-icon name="x"></ui-icon></button></span>`;
+const withAttachments = (chips = [], attrs = '') => composer().replace('<ui-textarea', `<div data-part="attachments"${attrs}>${chips.map(CHIP).join('')}</div><ui-textarea`);
+/** The page's own handler: a press on a remove button removes its chip. */
+const wireRemove = (bc) => bc.addEventListener('click', (e) => { const b = e.target.closest?.('[data-part="remove"]'); if (b) b.closest('.chip').remove(); });
+const attached = async (chips, { size = 14, width = 40, attrs = '' } = {}) => {
+  const w = await mount(`<div class="scope" style="font-size:${size}px;width:${size * width}px"><form>${withAttachments(chips, attrs)}</form></div>`);
+  await settle();
+  const bc = w.querySelector('#bc');
+  wireRemove(bc);
+  return { w, bc, part: bc.querySelector('[data-part="attachments"]'), bar: bc.querySelector('[data-part="bar"]'), input: bc.querySelector('[data-part="input"]') };
+};
+const removeOf = (bc, name) => bc.querySelector(`.chip[data-n="${name}"] [data-part="remove"]`);
+
+await test('block-composer: attachments, geometry at 10, 14 and 22px: empty it is the box as before; one chip grows the box by the part\'s height and one gap, starts where the text starts and leaves the row put; chips wrap in rows with the gap', async () => {
+  for (const F of [10, 14, 22]) {
+    const none = await mount(`<div class="scope" style="font-size:${F}px;width:${F * 40}px"><form>${composer()}</form></div>`);
+    await settle();
+    const h0 = none.querySelector('#bc').getBoundingClientRect().height;
+    none.remove();
+    const empty = await attached([], { size: F });
+    const M = token(empty.w, '--margin'), H = token(empty.w, '--control-height');
+    near(empty.bc.getBoundingClientRect().height, h0, `${F}: an empty part leaves the box as it was`);
+    eq(getComputedStyle(empty.part).display, 'none', `${F}: an empty part is not drawn`);
+    near(empty.part.getBoundingClientRect().height, 0, `${F}: and has no height`);
+    empty.w.remove();
+    const one = await attached(['a.pdf'], { size: F });
+    const box = one.bc.getBoundingClientRect(), part = one.part.getBoundingClientRect();
+    near(part.height, H, `${F}: one row of chips is a control tall`);
+    near(box.height, h0 + part.height + M, `${F}: the box grows by the part's height plus one gap`);
+    const chip = one.bc.querySelector('.chip').getBoundingClientRect();
+    const text = textOf(one.input), tcs = getComputedStyle(text);
+    near(chip.left, text.getBoundingClientRect().left + parseFloat(tcs.paddingLeft), `${F}: the chip starts where the text starts`);
+    near(chip.left - box.left, 2.5 * M, `${F}: 2.5M in (D121)`);
+    near(box.bottom - one.bar.getBoundingClientRect().bottom, 1.5 * M, `${F}: the row stays 1.5M from the end edge`);
+    near(box.top + 1.5 * M, part.top, `${F}: the part starts at the box's padding edge`);
+    near(text.getBoundingClientRect().top - part.bottom, M, `${F}: one gap between the part and the text`);
+    one.w.remove();
+    const rows = await attached(['a.pdf', 'b.pdf', 'c.pdf', 'd.pdf', 'e.pdf', 'f.pdf'], { size: F, width: 22 });
+    const chips = [...rows.bc.querySelectorAll('.chip')].map((c) => c.getBoundingClientRect());
+    const tops = [...new Set(chips.map((c) => Math.round(c.top * 100)))];
+    eq(tops.length > 1, true, `${F}: the chips wrap`);
+    const p = rows.part.getBoundingClientRect(), n = tops.length;
+    near(p.height, n * H + (n - 1) * M, `${F}: ${n} rows and the gap between them`);
+    const a = chips.find((c) => Math.round(c.top * 100) === tops[0]), b = chips.find((c) => Math.round(c.top * 100) === tops[1]);
+    near(b.top - a.bottom, M, `${F}: the rows' gap`);
+    rows.w.remove();
+  }
+});
+
+await test('block-composer: attachments, the last chip removed leaves the box as it was, and a hidden part is not drawn', async () => {
+  const none = await mount(`<div class="scope" style="font-size:14px;width:560px"><form>${composer()}</form></div>`);
+  await settle(); const h0 = none.querySelector('#bc').getBoundingClientRect().height; none.remove();
+  const a = await attached(['a.pdf']);
+  a.part.querySelector('.chip').remove(); await settle();
+  near(a.bc.getBoundingClientRect().height, h0, 'back to the first height');
+  a.w.remove();
+  const hid = await attached(['a.pdf'], { attrs: ' hidden' });
+  eq(getComputedStyle(hid.part).display, 'none', 'hidden wins over the flex');
+  near(hid.bc.getBoundingClientRect().height, h0, 'and takes no space');
+  hid.w.remove();
+});
+
+await test('block-composer: removing the focused chip sends focus to the next chip\'s remove button, else the previous chip\'s, else the text, never the body', async () => {
+  for (const F of [10, 14, 22]) {
+    const a = await attached(['a.pdf', 'b.pdf', 'c.pdf'], { size: F });
+    const at = () => document.activeElement;
+    // The middle one: the next.
+    removeOf(a.bc, 'b.pdf').focus();
+    await press('Enter'); await settle();
+    eq(a.part.querySelectorAll('.chip').length, 2, `${F}: the page removed it`);
+    eq(at() === removeOf(a.bc, 'c.pdf'), true, `${F}: the next chip's remove button`);
+    // The last one: the previous.
+    await press('Enter'); await settle();
+    eq(at() === removeOf(a.bc, 'a.pdf'), true, `${F}: the previous chip's remove button`);
+    // The only one: the text.
+    await press('Enter'); await settle();
+    eq(a.part.querySelectorAll('.chip').length, 0, `${F}: none left`);
+    eq([at() === document.body, at() === textOf(a.input) || a.input.contains(at())], [false, true], `${F}: the text, not the body`);
+    a.w.remove();
+    // The first one with others: the next, by a removal that is not a press (the page's script).
+    const b = await attached(['a.pdf', 'b.pdf'], { size: F });
+    removeOf(b.bc, 'a.pdf').focus();
+    b.part.querySelector('.chip').remove(); await settle();
+    eq(document.activeElement === removeOf(b.bc, 'b.pdf'), true, `${F}: the first goes to the next`);
+    b.w.remove();
+  }
+});
+
+await test('block-composer: removing a chip that does not hold focus moves no focus, and focus outside the block is not taken', async () => {
+  const a = await attached(['a.pdf', 'b.pdf']);
+  const out = a.w.appendChild(document.createElement('input'));
+  removeOf(a.bc, 'a.pdf').focus();
+  out.focus();
+  a.part.querySelector('.chip').remove(); await settle();
+  eq(document.activeElement === out, true, 'focus stays outside after a chip that had held it is removed');
+  textOf(a.input).focus();
+  a.part.querySelector('.chip').remove(); await settle();
+  eq(document.activeElement === textOf(a.input) || a.input.contains(document.activeElement), true, 'the text keeps focus');
+  a.w.remove();
+  const b = await attached(['a.pdf', 'b.pdf']);
+  removeOf(b.bc, 'a.pdf').focus();
+  b.part.querySelector('[data-n="b.pdf"]').remove(); await settle();
+  eq(document.activeElement === removeOf(b.bc, 'a.pdf'), true, 'the other chip removed: focus stays');
+  b.w.remove();
+  // Focus that left the chip for the page's body is not taken back by a later removal.
+  const c = await attached(['a.pdf', 'b.pdf']);
+  removeOf(c.bc, 'a.pdf').focus();
+  document.activeElement.blur(); await settle();
+  c.part.querySelector('[data-n="a.pdf"]').remove(); await settle();
+  eq(document.activeElement === document.body, true, 'a chip that had held focus, long gone from it: nothing is moved');
+  c.w.remove();
+});
+
+await test('block-composer: Add files: a click on the tool calls the page\'s hidden upload\'s pick() once, and the block adds no file logic', async () => {
+  const a = await attached(['a.pdf']);
+  const upload = a.w.appendChild(document.createElement('ui-upload'));
+  upload.hidden = true;
+  let picks = 0;
+  upload.pick = () => { picks++; return true; };
+  a.bc.addEventListener('tool', (e) => { if (e.detail.value === 'files') upload.pick(); });
+  const add = a.bc.querySelector('[data-part="add"]'), item = a.bc.querySelector('ui-menu-item[value="files"]');
+  await click(add);
+  await click(item);
+  eq(picks, 1, 'pick() once');
+  eq(a.part.querySelectorAll('.chip').length, 1, 'the block wrote no chip');
+  a.w.remove();
 });

@@ -42,6 +42,9 @@
  * The decision is core/fit.js's: the label is put back, the model button settles, and the room is read; the verdict is written whether or not it changed, so there is no band
  * (whole at a room of one control height or more, dropped under it). It is refitted at once when the page's label is adopted, and in the frame after the row or any of its
  * buttons, the model button included, changes size; `settled` covers that frame.
+ * `attachments` (optional, D160): a div of `span.chip`s the page writes and removes, above the text; drawn only while it holds a chip (CSS, :has). The block moves focus
+ * when the focused chip is removed: to the next chip's remove button, else the previous chip's, else the text, so focus never falls to the body. It watches the part with a MutationObserver
+ * (a removal is the page's own handler's, and no event says it), and the part is read when the block connects. The block adds no file logic: the tools menu's `tool` event is the page's to answer with a hidden `ui-upload`'s `pick()`.
  * States: `empty` (no text), `multiline` (the text has a line break), `dictating`, `open` (the tools menu, the models menu or the effort panel is open), `compact` (the model button shows its caret alone), `busy`, `disabled`, `queued`.
  */
 import { UIElement } from '../../core/element.js';
@@ -88,6 +91,8 @@ export class BlockComposer extends UIElement {
   /** @type {string | null} */ #queued = null;
   /** What `disabled` turned off: the text area and the row's buttons that were not disabled already. @type {Set<Element>} */
   #locked = new Set();
+  /** The chip that holds focus, and the part's chips as last seen: where focus goes when that chip is removed. @type {Element | null} */ #chipFocus = null;
+  /** @type {Element[]} */ #chips = [];
   /** Whether `busy` has been applied once: the first run moves no focus. */
   #seen = false;
 
@@ -275,6 +280,25 @@ export class BlockComposer extends UIElement {
     return true;
   }
 
+  /** The chips in the attachments part, in order. @returns {Element[]} */
+  #chipList() { return [...(this.#part('attachments')?.querySelectorAll(':scope > .chip') ?? [])]; }
+
+  /** The part's children changed: if the chip that held focus is gone and focus fell out of the page, it goes to the next chip's remove button, else the previous chip's, else the text. */
+  #mended() {
+    const gone = this.#chipFocus, before = this.#chips;
+    this.#chips = this.#chipList();
+    if (!gone || gone.isConnected) return;
+    this.#chipFocus = null;
+    const at = this.ownerDocument.activeElement;
+    if (at && at !== this.ownerDocument.body && at !== this.ownerDocument.documentElement) return;
+    const i = before.indexOf(gone);
+    const alive = (/** @type {Element} */ c) => this.#chips.includes(c);
+    const order = [...before.slice(i + 1).filter(alive), ...before.slice(0, Math.max(i, 0)).filter(alive).reverse()];
+    // Next first, then the previous: the nearest first.
+    const target = order.map((c) => /** @type {HTMLElement | null} */ (c.querySelector('[data-part="remove"]'))).find((b) => b && !b.matches('[disabled]'));
+    (target ?? this.#input)?.focus();
+  }
+
   connected() {
     this.#wire();
     this.#effortAtStart = this.effort;
@@ -344,6 +368,24 @@ export class BlockComposer extends UIElement {
       const rewrite = this.#rewrite = new MutationObserver(() => this.#syncModel());
       if (model) rewrite.observe(model, { childList: true, characterData: true, subtree: true });
       return () => { rewrite.disconnect(); this.#rewrite = null; };
+    });
+    // The attachments part: which chip holds focus, and its removal.
+    this.#chips = this.#chipList();
+    this.listen(this, 'focusin', (/** @type {FocusEvent} */ event) => {
+      const chip = event.target instanceof Element ? event.target.closest('[data-part="attachments"] > .chip') : null;
+      this.#chipFocus = chip;
+      if (chip) this.#chips = this.#chipList();
+    });
+    this.listen(this, 'focusout', () => queueMicrotask(() => {
+      const held = this.#chipFocus;
+      if (held?.isConnected && !held.contains(this.ownerDocument.activeElement)) this.#chipFocus = null;
+    }));
+    this.effect(() => {
+      const part = this.#part('attachments');
+      if (!part) return undefined;
+      const watch = new MutationObserver(() => this.#mended());
+      watch.observe(part, { childList: true, subtree: true });
+      return () => watch.disconnect();
     });
     this.#sync();
   }

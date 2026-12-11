@@ -4,7 +4,9 @@ const TOOL = (value: string, icon: string, label: string, note: string) => `<ui-
 const MODEL = (value: string, label: string, note: string) => `<ui-menu-item type="radio" value="${value}">${label}<span>${note}</span></ui-menu-item>`;
 /** A caret is written at the small size; the other icons take the button's. */
 const ICON = (name: string) => `<ui-icon name="${name}"${name.startsWith("caret") ? " size=\"sm\"" : ""}></ui-icon>`;
-const COMPOSER = (attrs = ' model="opus" effort="1" efforts="Low,Medium,High"') => `<block-composer${attrs}>`
+const CHIP = (name: string, size: string) => `<span class="chip"><ui-icon data-part="media" name="file"></ui-icon><span data-part="name">${name}</span><span data-part="meta">${size}</span><button type="button" data-part="remove" aria-label="Remove ${name}"><ui-icon name="x"></ui-icon></button></span>`;
+const COMPOSER = (attrs = ' model="opus" effort="1" efforts="Low,Medium,High"', attached = '') => `<block-composer${attrs}>`
+  + attached
   + `<ui-textarea data-part="input" aria-label="Message" placeholder="Ask anything" rows="1"></ui-textarea>`
   + `<div data-part="bar">`
   + `<ui-button data-part="add" variant="quiet" aria-label="Add">${ICON('plus')}</ui-button>`
@@ -20,6 +22,7 @@ const COMPOSER = (attrs = ' model="opus" effort="1" efforts="Low,Medium,High"') 
   + `</div></block-composer>`;
 const BARE = `<block-composer><ui-textarea data-part="input" aria-label="Message" placeholder="Ask anything" rows="1"></ui-textarea><div data-part="bar"><ui-button data-part="send" variant="primary" aria-label="Send" hidden>${ICON('arrow-up')}</ui-button></div></block-composer>`;
 
+const ATTACHED = COMPOSER(' model="opus" effort="1" efforts="Low,Medium,High"', `<div data-part="attachments">${CHIP('report.pdf', '2 MB')}${CHIP('notes.txt', '4 KB')}</div>`);
 const BUSY = COMPOSER(' model="opus" effort="1" efforts="Low,Medium,High" busy');
 const KEYS = [
   "Enter in the text sends it when there is text: `submit` fires and, unless it was cancelled, the text is cleared and focus stays on the text; with no text it does nothing. Shift+Enter, like any Enter during a composition, is a line break or the composition's own, and a held Enter sends once",
@@ -57,6 +60,7 @@ export default defineBlock({
     { name: "disabled", type: "boolean", default: false, note: "The text area and every button of the row are disabled (the ones the block disabled, not those the author did, are enabled again when it ends); no submit, tool, dictate, voice or stop event fires, and a queued text waits.", purpose: "state" },
   ],
   children: [
+    { part: "attachments", by: "author", what: "Optional: a div, first, above the text, that the page fills with `span.chip`s (kit/patterns/chip) and empties; each chip's remove button is the page's to wire, and the page removes the chip itself (D160). Drawn only while it holds a chip: empty, it has no height and no gap. The chips wrap in rows with the box's gap, and start where the text starts. When the focused chip is removed the block moves focus to the next chip's remove button, else the previous chip's, else the text; it reads the part when the block connects. A page that adds files from the tools menu answers `tool` (value `files`) with the `pick()` of a hidden `ui-upload` and writes a chip for each file of its `change`." },
     { part: "input", by: "author", what: "The ui-textarea the text is typed in, with an aria-label and a placeholder. It grows with its text and has no border, ground or ring of its own: the box draws them. Required." },
     { part: "bar", by: "author", what: "A div, after the text, holding the row's buttons and their popups in this order: add, tools, model, models, effort, effort-panel, dictate, voice, send, stop." },
     { part: "add", by: "author", what: "Optional: an icon-only quiet ui-button with an aria-label that opens the tools menu, drawn round (D120)." },
@@ -74,7 +78,8 @@ export default defineBlock({
     { part: "stop", by: "author", what: "Optional: an icon-only primary ui-button with an aria-label, drawn round, after send and written `hidden`: the block shows it, and hides send and voice, while `busy`, in the box send has; a press fires `stop`." },
   ],
   regions: [
-    { part: "input", required: true, what: "The ui-textarea of the text, first." },
+    { part: "attachments", required: false, what: "The chips of the files added, above the text." },
+    { part: "input", required: true, what: "The ui-textarea of the text, first after the attachments." },
     { part: "bar", required: false, what: "The row of buttons under it; its parts are the ones below." },
     { part: "add", required: false, what: "The button of the tools menu." },
     { part: "tools", required: false, what: "The tools menu." },
@@ -135,6 +140,7 @@ export default defineBlock({
     { name: "--block-composer-description-gap", default: "var(--margin, 0.4375em)", note: "Between a menu item's label and its description." },
     { name: "--block-composer-description-fg", default: "var(--color-muted, dimgray)", note: "A menu item's description: quiet beside the label." },
     { name: "--block-composer-panel-gap", default: "var(--margin, 0.4375em)", note: "Between the effort panel's name, reset button and slider." },
+    { name: "--block-composer-attachments-gap", default: "var(--margin, 0.4375em)", note: "Between the attachments' chips, in a row and between rows, and between the last row and the text. The part's inline padding is the text's own (--block-composer-text-inset), so a chip's edge lines up with the text's first character." },
   ],
   a11y: {
     role: null,
@@ -156,12 +162,14 @@ export default defineBlock({
   example: COMPOSER(),
   examples: [
     { title: "A composer with every part: the text, the add menu of tools, the model list, the effort panel, the dictate toggle and the voice button, which the send button replaces once there is text", markup: COMPOSER() },
+    { title: "With attachments: two chips above the text, each with its remove button, which the page wires; with none the part takes no space", markup: ATTACHED },
     { title: "A reply running (busy): the stop button takes the place of send and voice, and Enter queues the text", markup: BUSY },
     { title: "Disabled: the text area and every button of the row are disabled", markup: COMPOSER(' model="opus" effort="1" efforts="Low,Medium,High" disabled') },
     { title: "The least it takes: the text and the send button, shown once there is text", markup: BARE },
   ],
   counterExamples: [],
   notes: [
+    "Attachments (D160): the page writes `span.chip`s in the attachments part and removes them from its own handlers; link `kit/patterns/chip/chip.css`. The part is drawn by CSS only while it holds a chip (`:has`), so no script decides it. Add files is the page's: `composer.addEventListener('tool', (e) => { if (e.detail.value === 'files') upload.pick(); })` on a `ui-upload` the page keeps `hidden` (call `pick()` in the handler: the click is the user activation), and `upload.addEventListener('change', …)` writes a chip per file. The block moves focus after a removal with a MutationObserver on the part, the only way to see a removal the page makes, since no event says it.",
     "The author writes every part and the block writes no element of its own: it wires them, gives each part button an id and each menu or panel with no `for` its button's, shows the send button in place of the voice button while there is text, and keeps the model and effort labels. A page without a model, tools or effort part leaves those buttons out; with no voice part nothing is shown while the text is empty; the send button is required, since a press is the other way to send.",
     "The box is a text control's (the flush ground and edge) with a padding of 1.5M less the border and a corner of the control radius plus 1.5M (D118), so its buttons sit 1.5M from the outer edge and nest in its corners; the text sits 2.5M in at its start, end and top (D121). The text area is the kit's ui-textarea with its border, ground, ring and resize handle taken off; it grows with its content, so the box does, and takes no cap (a capped text area takes two Tab stops in Firefox). Focus in the text draws the ring around the whole box.",
     "Enter sends and Shift+Enter breaks the line, as in the chat boxes this follows; Enter with Ctrl, Alt or Meta held does neither. Enter is ignored during a composition (an input method's confirm) and sends once when held. `submit` does not bubble, so a composer inside a form does not trigger the form's own submit listeners, and it is cancelable: a page that sends the text asynchronously and wants it kept calls preventDefault().",

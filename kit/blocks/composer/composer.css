@@ -28,6 +28,7 @@
     --_block-composer-description-gap: var(--block-composer-description-gap, var(--margin, 0.4375em));
     --_block-composer-description-fg: var(--block-composer-description-fg, var(--color-muted, dimgray));
     --_block-composer-panel-gap: var(--block-composer-panel-gap, var(--margin, 0.4375em));
+    --_block-composer-attachments-gap: var(--block-composer-attachments-gap, var(--margin, 0.4375em));
   }
   block-composer { box-sizing: border-box; display: flex; flex-direction: column; min-width: 0; padding: var(--_block-composer-padding);
     border: var(--_block-composer-border-width) solid var(--_block-composer-border-color); border-radius: var(--_block-composer-radius);
@@ -43,6 +44,13 @@
   block-composer > ui-textarea, block-composer > ui-textarea:focus-within { flex: none; border: 0; border-radius: 0; background: none; box-shadow: none; outline: none; resize: none; }
   @media (hover: hover) { block-composer > ui-textarea:where(:not(:state(disabled), :state(user-invalid))):hover { background: none; } }
   block-composer > ui-textarea > [data-part="text"], block-composer > ui-textarea:not(:defined, :has(> [data-part="text"]))::before { padding: var(--_block-composer-text-inset) var(--_block-composer-text-inset) var(--_block-composer-text-end); }
+
+  /* The attachments part (D160): chips the page writes, above the text. Drawn only while it holds a chip (:has, no script): empty, it takes neither height nor gap.
+     The chips wrap in rows with one gap between them, and one gap lies between the last row and the text; the part's inline padding is the text's own inset (--_block-composer-text-inset),
+     so a chip's edge and the text's first character line up (D112, D121). The box grows by the part's height and that gap; the row stays put. */
+  block-composer > [data-part="attachments"] { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: var(--_block-composer-attachments-gap);
+    margin-block-end: var(--_block-composer-attachments-gap); padding-inline: var(--_block-composer-text-inset); }
+  block-composer > [data-part="attachments"]:not(:has(> .chip)), block-composer > [data-part="attachments"][hidden] { display: none !important; }
 
   /* The row: default-size buttons, the end group pushed to the end by the model button. */
   block-composer > [data-part="bar"] { display: flex; flex: none; align-items: center; gap: var(--_block-composer-bar-gap); }
