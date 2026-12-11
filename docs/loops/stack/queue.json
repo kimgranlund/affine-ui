@@ -1,5 +1,5 @@
 {
-  "next": 358,
+  "next": 359,
   "green": 129,
   "layers": [
     {
@@ -10137,6 +10137,24 @@
       "finished": "2026-12-11T15:17:45Z",
       "checked": "static, pattern-prose,pattern-code,site,pages",
       "commit": "59a7bb64"
+    },
+    {
+      "id": "L-358",
+      "slug": "the-text-button-variant-d165-and-menu-gr",
+      "title": "The text button variant (D165) and menu group kickers (D166): ui-button variant=text, label and icons with no ground, padding or radius; a ui-menu group's label part set as a kicker that names it; the composer's model and effort triggers use the variant, its model menu becomes CLAUDE over Opus 5.5 and Sonnet 5.5",
+      "files": [
+        "kit/components/button",
+        "kit/test/button.test.js",
+        "kit/components/menu",
+        "kit/test/menu.test.js",
+        "kit/blocks/composer",
+        "kit/test/block-composer.test.js",
+        "demo/index.html",
+        "prototypes/agent-chat/index.html"
+      ],
+      "after": [],
+      "state": "queued",
+      "asked": "2026-12-11T15:18:29Z"
     }
   ],
   "greenCounts": {
