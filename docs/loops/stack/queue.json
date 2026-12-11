@@ -1,5 +1,5 @@
 {
-  "next": 352,
+  "next": 353,
   "green": 129,
   "layers": [
     {
@@ -9985,6 +9985,32 @@
       "checked": "static, icon,pattern-alert, WebKit owed",
       "webkitOwed": true,
       "commit": "5c1728a4"
+    },
+    {
+      "id": "L-352",
+      "slug": "the-site-s-row-preview-line-counts-the-c",
+      "title": "The site's row-preview line counts the cells after the names in the list's own table, not in a preview's table on the stage (L-350's new row moved the middle row onto the grid's page, whose preview holds a table)",
+      "files": [
+        "scripts/site-check.mjs"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-11T12:38:52Z",
+      "base": "783bcd09",
+      "started": "2026-12-11T12:38:52Z",
+      "before": [
+        "kit/patterns/registry.ts",
+        "kit/test/suite.js",
+        "scripts/site-check.mjs",
+        "kit/core/copy.js",
+        "kit/patterns/code/code.css",
+        "kit/patterns/code/code.manifest.ts",
+        "kit/test/pattern-code.test.js"
+      ],
+      "finished": "2026-12-11T12:42:45Z",
+      "checked": "static, pattern-code,site,pages, WebKit owed",
+      "webkitOwed": true,
+      "commit": "13d3b7b3"
     }
   ],
   "greenCounts": {
