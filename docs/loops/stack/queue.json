@@ -1,5 +1,5 @@
 {
-  "next": 345,
+  "next": 346,
   "green": 129,
   "layers": [
     {
@@ -9812,6 +9812,22 @@
       "finished": "2026-12-11T09:11:42Z",
       "checked": "static",
       "commit": "8750582e"
+    },
+    {
+      "id": "L-345",
+      "slug": "the-chat-plan-s-step-12-the-nav-row-patt",
+      "title": "The chat plan's step 12: the nav row pattern a.nav-item (D162), icon, label and meta on one control-height line, aria-current takes the tint, the icon alone in the rail; closes the known gap 'no component for sidebar nav rows'",
+      "files": [
+        "kit/patterns/nav-item",
+        "kit/patterns/registry.ts",
+        "kit/test/pattern-nav-item.test.js",
+        "kit/test/suite.js",
+        "kit/choices.ts",
+        "docs/vocabulary.json"
+      ],
+      "after": [],
+      "state": "queued",
+      "asked": "2026-12-11T09:12:14Z"
     }
   ],
   "greenCounts": {
