@@ -1,5 +1,5 @@
 {
-  "next": 322,
+  "next": 325,
   "green": 129,
   "layers": [
     {
@@ -8313,14 +8313,18 @@
         ".claude/agents",
         ".claude/skills/build-loop",
         ".claude/CLAUDE.md",
-        "scripts/check.mjs"
+        "scripts/check/agents.mjs",
+        "CLAUDE.md"
       ],
-      "after": [
-        "L-280",
-        "L-288"
-      ],
-      "state": "queued",
-      "asked": "2026-12-10T16:02:42Z"
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-10T16:02:42Z",
+      "base": "b605c19a",
+      "started": "2026-12-11T04:26:25Z",
+      "before": [],
+      "finished": "2026-12-11T04:35:42Z",
+      "checked": "static",
+      "commit": "70fcff96"
     },
     {
       "id": "L-291",
@@ -9171,6 +9175,45 @@
       "checked": "static, icon,input,field,button,block-jig,agent-demo,number,textarea,select,combobox,otp,date-picker,block-composer,block-command,hover-press,materials,pages",
       "commit": "72e32e82",
       "green": "green-129"
+    },
+    {
+      "id": "L-322",
+      "slug": "d148-the-date-picker-reads-its-own-date-",
+      "title": "D148: the date picker reads its own date text back when only the time or one digit of a datetime it wrote is edited, in the year-day-month languages (ky, ug, kk-Arab, kk-CN)",
+      "files": [
+        "kit/components/date-picker",
+        "kit/test/date-picker.test.js",
+        "kit/test/locale.test.js"
+      ],
+      "after": [],
+      "state": "queued",
+      "asked": "2026-12-11T04:23:39Z"
+    },
+    {
+      "id": "L-323",
+      "slug": "the-review-of-l-293-s-notes-the-helpers-",
+      "title": "The review of L-293's notes: the helpers only other sections use move out of scripts/check/tokens.mjs into a shared module; a line holds that the check's entry imports and runs every section under scripts/check/",
+      "files": [
+        "scripts/check",
+        "scripts/check.mjs",
+        "scripts/CLAUDE.md"
+      ],
+      "after": [],
+      "state": "queued",
+      "asked": "2026-12-11T04:23:40Z"
+    },
+    {
+      "id": "L-324",
+      "slug": "the-contrast-line-measures-alpha-a-role-",
+      "title": "The contrast line measures alpha: a role that is an alpha step is composited over each rung its on list names and measured like the rest; the six field pairs (ink, muted, faint on --color-field and --color-field-hover) move from kind large to measured; a miss is listed as accepted or reported",
+      "files": [
+        "scripts/lib.mjs",
+        "scripts/check/tokens.mjs",
+        "tokens/color/color.manifest.ts"
+      ],
+      "after": [],
+      "state": "queued",
+      "asked": "2026-12-11T04:23:40Z"
     }
   ],
   "greenCounts": {

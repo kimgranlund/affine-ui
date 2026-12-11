@@ -55,6 +55,7 @@ The repo is public (D135, remote `origin`); a stack layer runs this way (`node s
 | Low: the gate proves it | a repeated change applied, a rename, docs, a token remap | none |
 | Medium: something a page or a later lane leans on | a check line, a token group, a harness | one, of the lane's whole range |
 | High: new behaviour | `kit/core`, a new interactive component, forms, focus, timing | one per component or core change, and the pilot of any fan-out |
+| A change to an entry file, `.claude/`, a registry, `kit/choices.ts`, the vocabulary or an agent's or skill's description | routes and instructions | the `context-engineer`, scoped to the change; a full sweep only at the user's word, at most once per version |
 
 `node scripts/loop.mjs review <slug>` makes the `reviewer`'s worktree; `reported` removes it, and nothing else may. Findings are a fix queue: broken behaviour or a check that cannot fail is fixed at once with a test that fails first, a false sentence in a minute, the rest goes to the lane's result file.
 

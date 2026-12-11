@@ -1,12 +1,13 @@
 # .claude/
 
-How Claude Code works in this repo: the main session's agent, three subagents, a skill that runs goals as lanes through a merge queue, three skills that route the orchestrator's recurring work, and the settings.
+How Claude Code works in this repo: the main session's agent, four subagents, a skill that runs goals as lanes through a merge queue, three skills that route the orchestrator's recurring work, and the settings.
 
 ```
 agents/orchestrator.md       the main session (settings.json "agent"): routes each request, merges, keeps the records
 agents/planner.md            read-only: a goal into steps, each with a contract and a proof
 agents/builder.md            builds one step or a mechanical lane, runs the build and the check
 agents/reviewer.md           read-only: reviews merged work against the plan
+agents/context-engineer.md   read-only: audits entry files, routes and instructions on evidence, at most ten findings a run
 skills/build-loop/SKILL.md   the loop: lanes that share no file, a merge queue, review by risk
 skills/build-loop/briefs.md  what the orchestrator sends each agent, and the user
 skills/review-cycle/SKILL.md a stack layer's review: the reviewer, the verdict, a fix stack layer, its batch, the push
@@ -42,9 +43,9 @@ launch.json                  the dev server for the preview pane (npm run serve)
 ## Author
 
 - **An agent carries a role, not the rules.** The rules are in the root `CLAUDE.md`, the folder `CLAUDE.md` files and the manifests. An agent names those files; it does not copy from them. A rule then changes in one place.
-- `planner` and `reviewer` are read-only: no `Edit` or `Write` in their `tools`. `npm run check` fails if they gain one.
+- `planner`, `reviewer` and `context-engineer` are read-only: no `Edit` or `Write` in their `tools`. `npm run check` fails if they gain one.
 - Every file path and `npm run` script an agent, the skill or this file names in backticks must exist. `npm run check` fails on one that does not, so rename a file and its mentions together.
-- **Models** are pinned by alias (`model:`), so they follow upgrades: planner `opus`, builder `sonnet`, reviewer `fable`. The reviewer must be pinned and differ from the builder, or a review repeats the builder's blind spots; `npm run check` fails otherwise.
+- **Models** are pinned by alias (`model:`), so they follow upgrades: planner `opus`, builder `sonnet`, reviewer `fable`, context-engineer `opus`. The reviewer must be pinned and differ from the builder, or a review repeats the builder's blind spots; `npm run check` fails otherwise.
 - **Effort** (`effort:`) is high for planner and reviewer, medium for the builder, which runs most often on the smallest task. Raise the builder's only if a real run shows it failing steps.
 - **The loop is measured against one session doing all the work.** Goals run as lanes that share no file, each owned whole by one agent; the orchestrator is the merge queue, gates one lane at a time through `scripts/loop.mjs`, and never waits on a review. Change the design in the skill.
 - **A reviewer's finding blocks only for broken behaviour, a check that cannot fail, or a regression**; a false sentence is a note the orchestrator fixes at once. Change that rule in `agents/reviewer.md` and the skill together.

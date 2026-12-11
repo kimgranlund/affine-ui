@@ -5,21 +5,33 @@ import { build } from '../lib.mjs'; // the generated files, not in git (D63)
 import { section, check, same, diff } from './shared.mjs';
 
 export default async function run(S) {
-// ---- agents: the three roles and the loop that runs them point at things that exist ----
+// ---- agents: the roles and the loop that runs them point at things that exist ----
 section('agents');
 {
   const exists = (path) => readFile(at(path)).then(() => true, () => readdir(at(path)).then(() => true, () => false));
   const scripts = Object.keys(JSON.parse(await read('package.json')).scripts);
   // A subagent may edit or not; the main session's agent (declared by "agent" in .claude/settings.json) inherits every tool and reports to the user, not the skill.
-  const roles = { planner: 'read', builder: 'edit', reviewer: 'read', orchestrator: 'main' };
+  const roles = { planner: 'read', builder: 'edit', reviewer: 'read', 'context-engineer': 'read', orchestrator: 'main' };
   const subagents = Object.keys(roles).filter((r) => roles[r] !== 'main');
   const found = (await readdir(at('.claude/agents')).catch(() => [])).filter((f) => f.endsWith('.md')).map((f) => f.slice(0, -3));
-  check(same(found, Object.keys(roles)), '.claude/agents holds planner, builder, reviewer and orchestrator', diff(found, Object.keys(roles)));
+  check(same(found, Object.keys(roles)), '.claude/agents holds planner, builder, reviewer, context-engineer and orchestrator', diff(found, Object.keys(roles)));
   const skill = await read('.claude/skills/build-loop/SKILL.md').catch(() => '');
-  check(subagents.every((r) => skill.includes('`' + r + '`')) && /^name: build-loop$/m.test(skill), '.claude/skills/build-loop names its three agents');
+  check(subagents.every((r) => skill.includes('`' + r + '`')) && /^name: build-loop$/m.test(skill), '.claude/skills/build-loop names its subagents');
   const settings = JSON.parse(await read('.claude/settings.json').catch(() => '{}'));
   const mains = Object.keys(roles).filter((r) => roles[r] === 'main');
   check(mains.includes(settings.agent), '.claude/settings.json: "agent" names the main session\'s agent in .claude/agents', `it is ${JSON.stringify(settings.agent)}, the main agent is ${mains.join(', ')}`);
+  const toolProblem = (kind, tools) => (kind === 'edit') !== tools.some((t) => t === 'Edit' || t === 'Write') ? (kind === 'edit' ? 'cannot edit' : 'is read-only but lists Edit or Write') : '';
+  {
+    // Fixture: each read-only role's own tools pass, and the same tools with Edit or Write added fail for that alone.
+    const bad = [];
+    for (const role of Object.keys(roles).filter((r) => roles[r] === 'read')) {
+      const head = /^---\n([\s\S]*?)\n---/.exec(await read('.claude/agents', role + '.md').catch(() => ''))?.[1] ?? '';
+      const tools = (/^tools: (.+)$/m.exec(head)?.[1] ?? '').split(/,\s*/);
+      if (toolProblem('read', tools)) bad.push(`${role} as written: ${toolProblem('read', tools)}`);
+      for (const extra of ['Edit', 'Write']) if (toolProblem('read', [...tools, extra]) !== 'is read-only but lists Edit or Write') bad.push(`${role} with ${extra} added was not refused`);
+    }
+    check(!bad.length, 'agents: every read-only role is held to no Edit or Write, on a fixture that adds each', bad.join('; '));
+  }
   const models = {};
   const texts = { '.claude/skills/build-loop/SKILL.md': skill, '.claude/CLAUDE.md': await read('.claude/CLAUDE.md').catch(() => '') };
   for (const [role, kind] of Object.entries(roles)) {
@@ -31,7 +43,7 @@ section('agents');
     if (!new RegExp(`^name: ${role}$`, 'm').test(head)) problems.push('name is not ' + role);
     if (!/^description: .{40,}$/m.test(head)) problems.push('no description');
     if (kind === 'main') { if (toolsLine !== undefined) problems.push('the main agent lists tools, so it may lose Agent'); }
-    else if ((kind === 'edit') !== tools.some((t) => t === 'Edit' || t === 'Write')) problems.push(kind === 'edit' ? 'cannot edit' : 'is read-only but lists Edit or Write');
+    else if (toolProblem(kind, tools)) problems.push(toolProblem(kind, tools));
     models[role] = /^model: (\w+)$/m.exec(head)?.[1] ?? 'inherit';
     if (!['inherit', 'haiku', 'sonnet', 'opus', 'fable'].includes(models[role])) problems.push(`model ${models[role]} is not an alias`);
     const effort = /^effort: (.*)$/m.exec(head)?.[1];
