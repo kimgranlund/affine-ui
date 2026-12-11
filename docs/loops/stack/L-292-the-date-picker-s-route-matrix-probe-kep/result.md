@@ -14,3 +14,29 @@ Built: `scripts/probes/date-picker-routes.mjs` and `scripts/probes/date-picker-r
 - `--pages 3` workers per tree and engine; the two trees and the engines run at once (18 pages).
 - The form's submit is prevented (a submit navigates the bare page away); it is logged as `submit` in the events.
 - Chromium shows no `as`, `oc` or `ky` rows because Playwright's Chromium lacks their data; the header says so.
+
+## Review
+
+The review of L-288, L-291, L-292, L-296, L-307 and L-308 (2026-12-11, at b605c19a): five pass, L-292 fails on one blocking finding. The reader probe's datetime generator (`scripts/probes/date-picker-reader.mjs` ~97) uses only `${h}:30` and the clock's own separator, never the language's 12-hour separator (`c.alt.sep`). So at c09366cc against its parent it prints "datetime texts 4537272 same 4537272", while 32 of 48 datetime texts in as, dz, nds and oc read differently (`"08-12-2026, অপৰাহ্ন 9.30"`: null at the base, `2026-12-08T21:30` at the head). "Datetime texts 4,537,272, all the same" above holds only for texts the generator reaches.
+
+Held:
+- the rules load on a Read under `kit/components/`, and are checked for budget, paths, closed ids and word rules;
+- `snapshot --remove` refuses every foreign target tried;
+- L-307's fixtures bite;
+- both probes run as their headers say (reader 36 s; routes 2,172 rows an engine, 237 s);
+- L-296's and L-308's sentences are true.
+
+Notes:
+- **`stack.mjs`:** `sweep()` has no try, so a batch is tagged green but prints no report. It also removes a done layer's copy that is in use.
+- **The route probe:** a THREW row equal in both trees is not counted.
+- **The `paths:` rule:** it passes a misspelt glob and does not read rule subfolders.
+- **The typed-text rule:** it does not load for `scripts/probes/`.
+- **L-291's brief:** its item 6 was not reported. Seventeen empty older `affine-snap-L-*` folders remain.
+- **Sentences:**
+  - `kit/CLAUDE.md` 6 says a rule loads for any kit file. It loads only for components, blocks, core and test.
+  - `.claude/CLAUDE.md` says a subagent gets "unscoped rules".
+  - The root's Learning line does not name `.claude/rules/`.
+  - `builder.md` 36 and 39, and `briefs.md` 32.
+  - L-296's commit title.
+  - The STATE lines on L-288 and L-291.
+- Probes: the scratchpad's `review-tooling-probes/`. The fixes are L-326.

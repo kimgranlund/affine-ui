@@ -225,6 +225,8 @@ Each layer's `result.md` holds its picks (not confirmed unless a decision says s
 
 - **The review of L-315 (2026-12-11, at 68924eba)** failed it; L-315 is in `green-128`, not yet released. Held: under Flat a field's ground differs from its … Full text: `docs/loops/stack/L-315-flat-filled-field-controls-by-default-d1/result.md`.
 
+- **The review of the tooling layers (2026-12-11, at b605c19a)** passed L-288, L-291, L-296, L-307 and L-308 and failed L-292: its reader probe's datetime generator never reaches L-309's 12-hour-separator path. Notes on `stack.mjs`'s sweep, the rules' `paths:` check and sentences. Full text in `docs/loops/stack/L-292-the-date-picker-s-route-matrix-probe-kep/result.md`; the fixes are L-326.
+
 ## Known gaps
 
 - The validator refuses a link inside a `ui-checkbox` or a `ui-switch`: in ARIA their children are presentational (a switch inherits it from checkbox), so a link there is not announced; "I agree to the terms" with a link puts the link beside the control. Where a page writes one anyway, a click on it, or on any interactive element inside, no longer toggles the control (L-025).
@@ -372,11 +374,11 @@ Each layer's `result.md` holds its picks (not confirmed unless a decision says s
 - **Open questions:** none.
 - **GitHub page:** a social preview, 1280 by 640, real components in light and dark (needs the user's eye); a homepage once the site is public (today a claude.ai artifact behind sign-in; GitHub Pages from a green copy is a suggestion, not decided).
 - **The author email:** since 2026-12-11 this repo's git email is the GitHub noreply address (the user's); commits before it keep the personal one.
-- **From the headless restructure's session (2026-12-10), queued as L-288 with path-scoped rules for L-279's learnings (a nested `kit/core/CLAUDE.md` does not load when a component is edited), and widening L-280 (a digest in place of STATE in context) and L-281 (add-a-component):** the word "tree-shakeable", the original goal's, is in no decision, guide or README; the root `CLAUDE.md` does not state "no barrels, an import registers nothing" as a rule that always applies; D23's rejected options (system colours, a 14px reference) are only in `docs/loops/headless-kit/questions.md`, which no entry file names. Each is a clause or a line.
+- **From the headless restructure's session (2026-12-10):** built in L-288: four rules under `.claude/rules/`; the root's "No shadow roots, no barrels", "tree-shakeable" and D23's rejected options. L-280 put the digest in context, and L-281 added add-a-component.
 - **Settings deny rules, queued as L-289** (the user's "queue all three, deny for item 2", relayed by the headless restructure session, confirmed here: "Yes, build L-289"); built, in effect, its gate waiting for L-282's build: reading `.env` and `.env.*`; `git push`, `npm publish` without `--dry-run`, `gh repo edit`, `gh repo delete`, which the user then runs. The index of what loads when is in L-288.
 - **Limits on parallel work (the user's "address the known limits as well"):** `scripts/check.mjs` is split by section since L-293 (reviewed, pass); stack layers in their own worktrees as L-294 (after L-291); one full check at a time stays, the machine's bound.
 - **The context-engineer (D138):** built in L-290; its first full sweep ran on 2026-12-11 at 0.41.0, ten findings (eight to build, L-325; L-280 first).
-- **Housekeeping:** `stack.mjs` removes its own snapshot worktrees as L-291 (queued, the user's word relayed) (builders may not run git, so they leave them in the system temp folder: L-275's and L-277's); L-277's builder left a snapshot worktree in the system temp folder (`affine-snap-L-277-*`); `npm ci` warns that esbuild's postinstall is not covered by `allowScripts`.
+- **Housekeeping:** `snapshot --remove` and `--sweep` since L-291, held by L-307's fixtures; 17 empty older `affine-snap-L-*` folders remain in the system temp folder; `npm ci` warns that esbuild's postinstall is not covered by `allowScripts`.
 - **Outside this repo:** kimgranlund/nonoun-work#111 (the explore-variants Compare fix) is open; its skills copy is committed as b77704c in `~/.claude/skills/explore-variants`, not pushed.
 
 
