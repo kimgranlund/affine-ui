@@ -21,6 +21,7 @@ import drawer from './drawer/drawer.manifest.ts';
 import navItem from './nav-item/nav-item.manifest.ts';
 import chip from './chip/chip.manifest.ts';
 import code from './code/code.manifest.ts';
+import turn from './turn/turn.manifest.ts';
 // recipes-rest: imports end
 
 // overlays: imports begin
@@ -67,6 +68,7 @@ export const patterns: PatternManifest[] = [
   navItem,
   chip,
   code,
+  turn,
   // recipes-rest: end
 
   // overlays: begin

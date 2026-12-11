@@ -10027,11 +10027,15 @@
         "kit/test/suite.js"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-11T12:43:18Z",
       "base": "d24914ee",
       "started": "2026-12-11T12:43:18Z",
-      "before": []
+      "before": [],
+      "finished": "2026-12-11T13:30:47Z",
+      "checked": "static, pattern-turn,site,pages, WebKit owed",
+      "webkitOwed": true,
+      "commit": "00a2a8bd"
     },
     {
       "id": "L-354",
