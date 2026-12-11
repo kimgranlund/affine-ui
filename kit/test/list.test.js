@@ -204,3 +204,174 @@ await test('ui-list: a child resized by something the list cannot see (a custom 
   await until(() => !st(el, 'overflow'), 2000);
   eq([st(el, 'overflow'), el.hasAttribute('tabindex')], [false, false], 'and fits again when they shrink');
 });
+
+// ---- follow (L-332): a list at its end stays there while content grows; the reader's scroll and focus stop it ----
+const atEnd = (el) => el.scrollTop >= el.scrollHeight - el.clientHeight - 1;
+const append = (el, n = 1, h = 40) => { for (let i = 0; i < n; i++) { const d = document.createElement('div'); d.style.height = `${h}px`; d.textContent = `New ${el.children.length + 1}`; el.append(d); } };
+const follower = async (attrs = 'follow', inner = rows(10, 'div', 'height:40px'), wrapStyle = 'font-size:14px;width:300px') => {
+  const root = await mount(`<div class="scope" style="${wrapStyle}"><ui-list ${attrs} style="--list-max-size:100px">${inner}</ui-list></div>`);
+  const el = root.firstElementChild;
+  await el.settled;
+  return el;
+};
+const task = () => new Promise((r) => setTimeout(r, 0));
+
+await test('ui-list: a vertical list does not cap its children at the measure (only a horizontal one does)', async () => {
+  const wrap = await mount(`<div class="scope" style="font-size:14px;width:2000px"><ui-list>${rows(2, 'div', 'height:20px')}</ui-list></div>`);
+  const el = wrap.firstElementChild;
+  await el.settled;
+  const M = token(wrap, '--shell-measure'), room = parseFloat(getComputedStyle(el).paddingLeft);
+  near(el.firstElementChild.getBoundingClientRect().width, 2000 - 2 * room, 'a child is as wide as the list inside its padding');
+  eq(el.firstElementChild.getBoundingClientRect().width > M, true, 'wider than the measure');
+});
+
+await test('ui-list follow: it starts at its end, and 50 children added one task apart leave it at the end after each; the state says following', async () => {
+  const el = await follower();
+  eq([atEnd(el), st(el, 'following'), st(el, 'at-end'), el.scrollTop > 0], [true, true, true, true], 'at mount: at its end, following');
+  for (let i = 0; i < 50; i++) { append(el); await task(); if (!atEnd(el)) throw new Error(`after append ${i + 1}: scrollTop ${el.scrollTop} of ${el.scrollHeight - el.clientHeight}`); }
+  await el.settled;
+  eq([atEnd(el), st(el, 'following'), st(el, 'at-end')], [true, true, true], 'still at the end and following');
+  const plain = await follower('');
+  append(plain, 5);
+  await plain.settled;
+  eq([plain.scrollTop, st(plain, 'following')], [0, false], 'without follow it stays where it is and is not following');
+});
+
+await test('ui-list follow: a scroll up of one child stops it with following off, an append leaves the scroll where it was, End brings it back', async () => {
+  const el = await follower();
+  el.scrollTop -= 50;
+  await until(() => !st(el, 'following'));
+  const kept = el.scrollTop;
+  append(el, 3);
+  await el.settled; await frames();
+  eq([el.scrollTop, st(el, 'following'), st(el, 'at-end')], [kept, false, false], 'an append leaves the scroll where the reader put it');
+  el.focus();
+  await press('End');
+  await until(() => st(el, 'following'));
+  append(el, 3);
+  await el.settled;
+  eq([atEnd(el), st(el, 'following')], [true, true], 'End: at the end and following again');
+  el.scrollTop -= 50;
+  await until(() => !st(el, 'following'));
+  el.scrollTop = el.scrollHeight;
+  await until(() => st(el, 'following'));
+  append(el, 3);
+  await el.settled;
+  eq(atEnd(el), true, 'a scroll back to the end starts it again');
+  await press('ArrowUp');
+  const up = el.scrollTop;
+  append(el, 2);
+  await el.settled; await frames();
+  eq([el.scrollTop, st(el, 'following')], [up, false], 'Up by the key stops it too');
+});
+
+await test('ui-list follow: a reader\'s scroll and an append in one frame (before the scroll event) is the reader\'s', async () => {
+  const el = await follower();
+  el.scrollTop -= 60;
+  append(el, 2);
+  await el.settled; await frames();
+  eq([atEnd(el), st(el, 'following')], [false, false], 'the unseen scroll counts, the append does not pull it back');
+});
+
+await test('ui-list follow: under scroll-behavior: smooth it still follows at once', async () => {
+  const el = await follower();
+  el.style.scrollBehavior = 'smooth';
+  for (let i = 0; i < 5; i++) { append(el); await el.settled; if (!atEnd(el)) throw new Error(`append ${i + 1}: not at the end at once (${el.scrollTop} of ${el.scrollHeight - el.clientHeight})`); }
+  await frames();
+  eq([atEnd(el), st(el, 'following')], [true, true], 'following, not read as the reader leaving');
+  const page = await follower();
+  document.documentElement.style.scrollBehavior = 'smooth';
+  try { for (let i = 0; i < 5; i++) { append(page); await page.settled; if (!atEnd(page)) throw new Error('page smooth: not at the end'); } } finally { document.documentElement.style.scrollBehavior = ''; }
+  await frames();
+  eq(st(page, 'following'), true, 'also when the page sets it');
+});
+
+await test('ui-list follow: with focus on a child an append neither scrolls nor moves focus; when focus leaves it catches up', async () => {
+  const el = await follower('follow', `${rows(10, 'div', 'height:40px')}<ui-button>Act</ui-button>`);
+  const button = el.lastElementChild;
+  eq([atEnd(el), st(el, 'following')], [true, true], 'at its end, following');
+  button.focus();
+  await frames();
+  eq([document.activeElement === button, st(el, 'following'), atEnd(el)], [true, false, true], 'focus inside: not following');
+  const top = el.scrollTop;
+  append(el, 3);
+  await el.settled; await frames();
+  eq([el.scrollTop, document.activeElement === button, st(el, 'following')], [top, true, false], 'no scroll, focus unmoved');
+  button.blur();
+  await until(() => atEnd(el));
+  await el.settled;
+  eq([atEnd(el), st(el, 'following')], [true, true], 'focus out: it catches up to the end');
+  button.focus();
+  await frames();
+  const kept = el.scrollTop;
+  append(el, 2);
+  await el.settled; await frames();
+  eq([el.scrollTop, document.activeElement === button], [kept, true], 'focus back inside: no follow, focus kept');
+});
+
+await test('ui-list follow: horizontal lists follow too, in both directions, and the list shown later starts at its end', async () => {
+  for (const dir of ['ltr', 'rtl']) {
+    const wrap = await mount(`<div dir="${dir}" style="font-size:14px"><ui-list follow orientation="horizontal" style="width:200px">${rows(8, 'div', 'width:80px')}</ui-list></div>`);
+    const el = wrap.firstElementChild;
+    await el.settled;
+    const end = () => Math.abs(el.scrollLeft) >= el.scrollWidth - el.clientWidth - 1;
+    eq([end(), st(el, 'following'), el.scrollLeft !== 0], [true, true, true], `${dir}: at its end at mount`);
+    el.insertAdjacentHTML('beforeend', rows(2, 'div', 'width:80px'));
+    await el.settled;
+    eq(end(), true, `${dir}: an append`);
+  }
+});
+
+await test('ui-list follow: hidden while 20 children arrive, then shown: at the end, and no verdict while it has no box', async () => {
+  const wrap = await mount(`<div class="scope" style="font-size:14px;width:300px"><div id="p" hidden><ui-list follow style="--list-max-size:100px">${rows(3, 'div', 'height:40px')}</ui-list></div></div>`);
+  const el = wrap.querySelector('ui-list'), parent = wrap.querySelector('#p');
+  await frames();
+  eq(st(el, 'following'), false, 'no box at mount: no verdict, the state stays off');
+  append(el, 20);
+  await frames();
+  parent.hidden = false;
+  await until(() => atEnd(el) && el.scrollTop > 0);
+  await el.settled;
+  eq([atEnd(el), st(el, 'following'), st(el, 'overflow')], [true, true, true], 'shown: at the end, following');
+  parent.hidden = true;
+  await frames();
+  append(el, 5);
+  await frames();
+  eq(st(el, 'following'), true, 'hidden again: the state stays');
+  parent.hidden = false;
+  await until(() => atEnd(el));
+  eq(atEnd(el), true, 'and at the end once shown');
+});
+
+await test('ui-list follow: under an ancestor transform and zoom 0.75 and 1.5 it stays at the end and never flips, frame by frame', async () => {
+  const cases = [['transform:scale(0.5)', 'scale .5'], ['transform:rotate(7deg) scale(1.3)', 'rotate'], ['zoom:0.75', 'zoom .75'], ['zoom:1.5', 'zoom 1.5']];
+  for (const [css, name] of cases) {
+    for (const f of [10, 14, 22]) {
+      const el = await follower('follow', rows(10, 'div', 'height:40px'), `font-size:${f}px;width:300px;${css}`);
+      const seen = [];
+      const probe = () => seen.push([st(el, 'following'), atEnd(el)]);
+      for (let i = 0; i < 12; i++) {
+        append(el, 1 + (i % 3), 20 + f);
+        for (let k = 0; k < 3; k++) { await new Promise((r) => requestAnimationFrame(r)); probe(); }
+      }
+      await el.settled;
+      probe();
+      const bad = seen.filter(([s, e]) => !s || !e);
+      if (bad.length) throw new Error(`${name} at ${f}px: ${bad.length} of ${seen.length} frames not following at the end (scrollTop ${el.scrollTop} of ${el.scrollHeight - el.clientHeight})`);
+    }
+  }
+});
+
+await test('ui-list follow: a sweep of sizes and zooms holds steady with no flip, frame by frame (WebKit rounds scroll metrics under zoom)', async () => {
+  for (const zoom of [0.5, 0.75, 0.8, 1, 1.25, 1.5, 2]) {
+    for (const f of [10, 11, 13, 14, 17, 22, 24]) {
+      const el = await follower('follow', rows(8, 'div', 'height:3em'), `font-size:${f}px;width:300px;zoom:${zoom}`);
+      let flips = 0, last = null;
+      for (let i = 0; i < 8; i++) {
+        append(el, 1, f * 3);
+        for (let k = 0; k < 2; k++) { await new Promise((r) => requestAnimationFrame(r)); const s = st(el, 'following'); if (last !== null && s !== last) flips++; last = s; if (!s || !atEnd(el)) throw new Error(`zoom ${zoom} at ${f}px: not following at the end (frame ${i}.${k}, scrollTop ${el.scrollTop} of ${el.scrollHeight - el.clientHeight})`); }
+      }
+      eq(flips, 0, `zoom ${zoom} at ${f}px: the state never flips`);
+    }
+  }
+});

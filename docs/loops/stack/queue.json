@@ -9424,7 +9424,7 @@
         "kit/test/list.test.js"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-11T06:18:57Z",
       "base": "4d71a715",
       "started": "2026-12-11T06:19:38Z",
@@ -9445,7 +9445,10 @@
         "scripts/probes/date-picker-reader.mjs",
         "scripts/probes/date-picker-routes.mjs",
         "scripts/stack.mjs"
-      ]
+      ],
+      "finished": "2026-12-11T06:55:29Z",
+      "checked": "static, list,pages",
+      "commit": "312e8cdd"
     },
     {
       "id": "L-333",
