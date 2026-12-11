@@ -9045,8 +9045,14 @@
       "after": [
         "L-316"
       ],
-      "state": "queued",
-      "asked": "2026-12-11T01:11:05Z"
+      "state": "done",
+      "asked": "2026-12-11T01:11:05Z",
+      "base": "df58de0e",
+      "started": "2026-12-11T01:27:20Z",
+      "before": [],
+      "finished": "2026-12-11T01:31:24Z",
+      "checked": "static, pages",
+      "commit": "3b8996eb"
     }
   ],
   "greenCounts": {
