@@ -9577,8 +9577,34 @@
         "kit/test/pattern-alert.test.js"
       ],
       "after": [],
-      "state": "queued",
-      "asked": "2026-12-11T06:41:55Z"
+      "state": "active",
+      "asked": "2026-12-11T06:41:55Z",
+      "base": "c8ea6365",
+      "started": "2026-12-11T07:16:42Z",
+      "before": [
+        "kit/CLAUDE.md",
+        "kit/components/combobox/combobox.css",
+        "kit/components/combobox/combobox.manifest.ts",
+        "kit/components/date-picker/date-picker.css",
+        "kit/components/date-picker/date-picker.manifest.ts",
+        "kit/components/icon/icon.js",
+        "kit/components/icon/icon.manifest.ts",
+        "kit/components/input/input.css",
+        "kit/components/input/input.manifest.ts",
+        "kit/components/number/number.css",
+        "kit/components/number/number.manifest.ts",
+        "kit/components/otp/otp.css",
+        "kit/components/otp/otp.manifest.ts",
+        "kit/components/select/select.css",
+        "kit/components/select/select.manifest.ts",
+        "kit/components/textarea/textarea.css",
+        "kit/components/textarea/textarea.manifest.ts",
+        "kit/test/hover-press.test.js",
+        "kit/test/icon.test.js",
+        "scripts/CLAUDE.md",
+        "scripts/check/tokens.mjs",
+        "tokens/materials/materials.manifest.ts"
+      ]
     },
     {
       "id": "L-339",
