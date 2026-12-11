@@ -1,5 +1,5 @@
 {
-  "next": 346,
+  "next": 347,
   "green": 129,
   "layers": [
     {
@@ -9834,6 +9834,31 @@
       "base": "3c65d20a",
       "started": "2026-12-11T09:12:14Z",
       "before": []
+    },
+    {
+      "id": "L-346",
+      "slug": "the-site-draws-the-composer-s-stop-icon-",
+      "title": "The site draws the composer's Stop icon (L-333): Phosphor stop, bold, regular and light, in registerIcons, from @phosphor-icons/core 2.1.1",
+      "files": [
+        "site/site.js"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-11T09:47:03Z",
+      "base": "fcfefe4f",
+      "started": "2026-12-11T09:47:03Z",
+      "before": [
+        "kit/patterns/registry.ts",
+        "kit/test/suite.js",
+        "site/site.js",
+        "kit/patterns/nav-item/nav-item.css",
+        "kit/patterns/nav-item/nav-item.manifest.ts",
+        "kit/test/pattern-nav-item.test.js"
+      ],
+      "finished": "2026-12-11T09:53:07Z",
+      "checked": "static, site, WebKit owed",
+      "webkitOwed": true,
+      "commit": "50855a25"
     }
   ],
   "greenCounts": {
