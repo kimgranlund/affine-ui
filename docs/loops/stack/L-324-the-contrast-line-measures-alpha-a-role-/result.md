@@ -30,3 +30,27 @@ All four red with the old `scripts/lib.mjs` (verified in a snapshot copy, remove
 
 ## Left
 `tokens/CLAUDE.md` and `scripts/CLAUDE.md` do not say the line skips alpha: no change. Not run: the full check and any browser engine (static only).
+
+## Review (2026-12-11, with L-325 to L-329)
+
+Verdicts: L-324, L-325, L-327 and L-328 pass; L-329 passes, WebKit owed; L-326 fails on finding 1.
+
+The full check ran at 6b505167 in a clone: 588 static, 3,067 Chromium and 3,066 Firefox passes. WebKit did not run (locked screen). The probes are in the session scratchpad, `review-324-probes/`.
+
+Findings; the fixes are in L-351 unless marked:
+1. **Blocking, L-326.** `stack.mjs`'s `inUse()` stats a copy's folder outside `sweep()`'s try. A done layer's copy whose folder is gone, but which `git worktree list` still names, throws ENOENT.
+   - `snapshot --sweep` exits 1. By reading, `done` also exits 1 after its commits.
+   - Fix: a missing folder is not in use, with a fixture.
+2. `globRe` in `entry-files.mjs` compiles a trailing `**` to one level.
+3. `claudeMarkdown()` in `agents.mjs` reads `.claude/rules/*.md` only, where `entry-files.mjs` reads the rules recursively.
+4. The icon's `NAMING` entries `href` and `type` are held by no test.
+5. D150's "sets neither": proven by the reviewer, 840 cells per engine in three engines, none differing. Recorded, no change.
+6. An empty `textarea`, or a `details > summary`, inside `ui-icon` leaves the host aria-hidden around a focusable element. `aria-description=""` exposes the icon. Recorded as a known gap; not in L-351.
+7. The alert's `flex-wrap: wrap` is held by no test.
+8. The contrast line's floor, `rows.length >= 70`, has 168 cells; an accepted entry naming no cell is not refused.
+9. Sentence: the label "35 pairs" should print the count (52 at head).
+10. Sentence: L-327's result.md line 3 should read "Committed as 1bb7d9b0; the edits to L-319 to L-321's result.md are in f1f952a5."
+11. Sentence: L-324's "six" misses should read "the review's log has five; its 'six' was a miscount."
+12. STATE lacks the picks of L-324, L-326, L-327 and L-329: recorded there now.
+
+Proposed learning (orchestrator's): when code reads the disk for a path taken from `git worktree list`, treat a missing folder as already gone.

@@ -250,6 +250,15 @@ Each layer's `result.md` holds its picks (not confirmed unless a decision says s
 - **The review of L-281, L-289, L-295, L-297 to L-299 and L-301 to L-303** (2026-12-11): all nine pass with notes, the full check at fcfefe4f run in Chromium and Firefox (WebKit locked). Its finding 13, the composer's Stop icon blank on the site, is fixed in L-346; the notes in L-347; the broad deny rules are Q69. The record is in L-281's `result.md`.
 - **L-345** (2026-12-11): the nav row pattern `a.nav-item`, H tall, icon, label and meta centred to 0.01px at 10, 14 and 22px; its focus ring sits on the row's edge (offset 0, D66), and in a rail the author writes `data-rail="hide"` on the label and meta. WebKit owed.
 
+- **The review of L-324 to L-329** (2026-12-11): L-326 fails on `stack.mjs`'s sweep, which throws on a copy whose folder is gone; L-351 fixes it and the notes. The rest pass. Picks not yet confirmed by the user:
+  - L-324: `over` as the accepted key, the sRGB blend, ink as body with muted and faint as text, and six accepted cells, one on a kit surface (faint on hover over over-2 in dark, 28.8 against 30);
+  - L-326: a copy's birth time as the test for "in use";
+  - L-327: the `STATES` list, which lacks user-invalid;
+  - L-329: the alert's actions row wraps, with the row gap.
+
+  The record is in L-324's `result.md`.
+- An empty `textarea`, or a `details > summary`, inside `ui-icon` leaves the host aria-hidden around a focusable element (the L-324 review, note 6).
+
 ## Known gaps
 
 - The validator refuses a link inside a `ui-checkbox` or a `ui-switch`: in ARIA their children are presentational (a switch inherits it from checkbox), so a link there is not announced; "I agree to the terms" with a link puts the link beside the control. Where a page writes one anyway, a click on it, or on any interactive element inside, no longer toggles the control (L-025).
