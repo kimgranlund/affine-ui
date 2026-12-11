@@ -30,7 +30,7 @@ REPORT      150 words: what you wrote, where you left the plan and why, what the
 ## A stack layer, to the builder
 
 ID L-nnn; SCOPE the paths it may write; READ the entry files, manifests and decisions it leans on; WHAT TO BUILD the behaviour wanted, never the mechanism; PROOF the tests `done --only` will run, by name; CHECK `node scripts/stack.mjs test <id> --static`, then `node scripts/stack.mjs test <id> --only a,b`; the full check is the batch's.
-RESULT the builder writes `docs/loops/stack/<id>-<slug>/result.md` (each change before and after, what it left); the orchestrator writes `docs/STATE.md`. LEAVE ALONE the other active stack layers' paths; MUTATE only in `node scripts/stack.mjs snapshot <id>` copies, removed with `snapshot --remove <path>`; no git write; SHOTS. Never open, read or grep `.env` or `.env.example` (a settings deny rule refuses any command that names them).
+RESULT the builder writes `docs/loops/stack/<id>-<slug>/result.md` (each change before and after, what it left); the orchestrator writes `docs/STATE.md`. LEAVE ALONE the other active stack layers' paths; MUTATE only in `node scripts/stack.mjs snapshot <id>` copies, removed with `snapshot --remove <path>`, never `npm ci` or `npm install` in one (a copy links the main tree's `node_modules`, and emptied it once); no git write; SHOTS. Never open, read or grep `.env` or `.env.example` (a settings deny rule refuses any command that names them).
 
 ## A stack layer, to the reviewer
 
