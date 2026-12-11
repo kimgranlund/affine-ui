@@ -18,6 +18,7 @@ import item from './item/item.manifest.ts';
 import empty from './empty/empty.manifest.ts';
 import form from './form/form.manifest.ts';
 import drawer from './drawer/drawer.manifest.ts';
+import navItem from './nav-item/nav-item.manifest.ts';
 // recipes-rest: imports end
 
 // overlays: imports begin
@@ -61,6 +62,7 @@ export const patterns: PatternManifest[] = [
   empty,
   form,
   drawer,
+  navItem,
   // recipes-rest: end
 
   // overlays: begin
