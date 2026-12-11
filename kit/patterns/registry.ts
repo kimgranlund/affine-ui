@@ -23,6 +23,7 @@ import chip from './chip/chip.manifest.ts';
 import code from './code/code.manifest.ts';
 import turn from './turn/turn.manifest.ts';
 import prose from './prose/prose.manifest.ts';
+import trace from './trace/trace.manifest.ts';
 // recipes-rest: imports end
 
 // overlays: imports begin
@@ -71,6 +72,7 @@ export const patterns: PatternManifest[] = [
   code,
   turn,
   prose,
+  trace,
   // recipes-rest: end
 
   // overlays: begin

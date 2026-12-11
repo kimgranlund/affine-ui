@@ -1,5 +1,5 @@
 {
-  "next": 361,
+  "next": 362,
   "green": 129,
   "layers": [
     {
@@ -10189,14 +10189,36 @@
         "kit/patterns/trace",
         "kit/patterns/registry.ts",
         "kit/test/pattern-trace.test.js",
-        "kit/test/suite.js"
+        "kit/test/suite.js",
+        "site/site.js"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-11T17:13:44Z",
       "base": "2488fd3a",
       "started": "2026-12-11T17:13:44Z",
-      "before": []
+      "before": [],
+      "finished": "2026-12-11T18:23:21Z",
+      "checked": "static",
+      "commit": "0ced8d10"
+    },
+    {
+      "id": "L-361",
+      "slug": "the-agent-chat-prototype-follows-the-per",
+      "title": "The agent-chat prototype follows the person's light or dark setting by default: no data-theme on the root, the Dark toggle shows the system scheme and follows its changes, and only a press that differs from the system forces one",
+      "files": [
+        "prototypes/agent-chat/index.html",
+        "prototypes/agent-chat/chat.js"
+      ],
+      "after": [],
+      "state": "active",
+      "asked": "2026-12-11T17:14:04Z",
+      "base": "5eacf22f",
+      "started": "2026-12-11T17:14:04Z",
+      "before": [
+        "prototypes/agent-chat/chat.js",
+        "prototypes/agent-chat/index.html"
+      ]
     }
   ],
   "greenCounts": {
