@@ -9276,7 +9276,7 @@
     {
       "id": "L-327",
       "slug": "review-notes-l-319-to-l-321-ui-icon-stay",
-      "title": "Review notes, L-319 to L-321: ui-icon stays exposed for aria-description and a link, button or input inside it; generated content stated as a limit; the drain line held by a test of a page's aria-hidden written a microtask after naming; the inert takeRecords removed; the token-block allowance keeps its later rules (a fallback of its own, no calc nesting, not its own fallback) and names a prefixed id rightly; the materials manifest's remap sentence; the sentences in kit/CLAUDE.md, scripts/CLAUDE.md and L-319 to L-321's result.md",
+      "title": "Review notes, L-319 to L-321: ui-icon stays exposed for aria-description and a link, button or input inside it; generated content stated as a limit; the drain line held by a test of a page's aria-hidden written a microtask after naming; the inert takeRecords removed; D149: the token-block allowance narrowed to a state's property over its base, keeping its later rules (a fallback of its own, no calc nesting, not its own fallback) and names a prefixed id rightly; the materials manifest's remap sentence; the sentences in kit/CLAUDE.md, scripts/CLAUDE.md and L-319 to L-321's result.md; D150: the seven field controls' hover edge falls back to the page's --<id>-border-color",
       "files": [
         "kit/components/icon",
         "kit/test/icon.test.js",
@@ -9284,7 +9284,16 @@
         "tokens/materials/materials.manifest.ts",
         "kit/CLAUDE.md",
         "scripts/CLAUDE.md",
-        "docs/loops/stack"
+        "docs/loops/stack",
+        "kit/components/input",
+        "kit/components/number",
+        "kit/components/textarea",
+        "kit/components/select",
+        "kit/components/combobox",
+        "kit/components/otp",
+        "kit/components/date-picker/date-picker.css",
+        "kit/components/date-picker/date-picker.manifest.ts",
+        "kit/test/hover-press.test.js"
       ],
       "after": [
         "L-323"
