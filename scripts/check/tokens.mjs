@@ -471,8 +471,8 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.color.srg
   // D113 (L-193): every text strength measured at its step on every ground the contrast list pairs it with, both schemes; the misses the manifest accepts are named in the detail, and fixtures move a palette value.
   {
     const src = await colorSource(), real = strengthMeasure(colorGroup, src);
-    const accepted = real.rows.filter((r) => r.accepted).map((r) => `${r.strength} on ${r.ground} (${r.scheme}) Lc ${r.lc.toFixed(1)}`);
-    check(real.rows.length >= 70 && !real.problems.length, `tokens/color: each of the ${colorGroup.strengths?.length} text strengths meets its APCA target (Lc 0.0.98G, sRGB) in each of ${real.rows.length} cells (35 pairs, two schemes), or its ground redefines it, or the manifest accepts the miss (${accepted.length} accepted)`, real.problems.slice(0, 4).join('; ') || `accepted, left for the user: ${accepted.join('; ')}`);
+    const accepted = real.rows.filter((r) => r.accepted).map((r) => `${r.strength} on ${r.ground}${r.over ? ` over ${r.over}` : ''} (${r.scheme}) Lc ${r.lc.toFixed(1)}`);
+    check(real.rows.length >= 70 && !real.problems.length, `tokens/color: each of the ${colorGroup.strengths?.length} text strengths meets its APCA target (Lc 0.0.98G, sRGB) in each of ${real.rows.length} cells (35 pairs, two schemes, an alpha ground over each rung it lies on), or its ground redefines it, or the manifest accepts the miss (${accepted.length} accepted)`, real.problems.slice(0, 4).join('; ') || `accepted, left for the user: ${accepted.join('; ')}`);
     const moved = (fam, mode, step, oklch) => { const c = structuredClone(src); c[fam].steps[step][mode].srgb.oklch = oklch; return c; };
     const mutate = (fn) => { const g = structuredClone(colorGroup); fn(g); return g; };
     const inkMiss = moved('slate', 'light', '11', [0.75, 0.01, 260]);
@@ -489,6 +489,17 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.color.srg
     const disabledUp = mutate((g) => { g.constants.find((c) => c.name === '--color-disabled').default = 'var(--neutral-9)'; g.strengthAccepted = []; });
     check(bad(strengthMeasure(disabledUp, src), '--color-disabled on --color-mid (light)') && bad(strengthMeasure(disabledUp, src), "not below --color-faint's") && !bad(strengthMeasure(none, src), '--color-disabled'), 'tokens/color: disabled moved to neutral 9, above faint (neutral 8), makes the strength line red, and the real palette does not (fixture)', strengthMeasure(disabledUp, src).problems.slice(0, 2).join('; '));
     check(bad(strengthMeasure(stale, src), 'meets its target'), 'tokens/color: an accepted miss that no longer misses is red (fixture)');
+    // L-324: an alpha ground (--color-field) is composited over each rung its guidance lists, in sRGB with the source's alpha.
+    const alphaRow = (r, strength, ground, over, scheme) => r.rows.find((x) => x.strength === strength && x.ground === ground && x.over === over && x.scheme === scheme);
+    // A hand computation, apart from the code: slate 11 (oklch 0.3493 0.0161 277.3) on slate-a2 light (srgb 0.0018 0.1357 0.8656, alpha 0.049) over slate 1 (oklch 0.9399 0.0085 278.1186), blended in sRGB to (0.87096, 0.88168, 0.94084), APCA 0.0.98G: Lc 78.807.
+    const handRow = alphaRow(strengthMeasure(colorGroup, src), '--color-ink', '--color-field', '--color-over-1', 'light');
+    check(!!handRow && Math.abs(handRow.lc - 78.807) < 0.5, 'tokens/color: ink on the field ground over the over-1 rung in light is measured, equal to a hand computation (78.807) within 0.5 Lc (fixture)', handRow ? `Lc ${handRow.lc.toFixed(3)}` : 'no such row: an alpha ground is not measured');
+    const unaccepted = mutate((g) => { g.strengthAccepted = g.strengthAccepted.filter((x) => x.ground !== '--color-field-hover'); });
+    check(bad(strengthMeasure(unaccepted, src), '--color-faint on --color-field-hover over --color-under-2 (light)') && !bad(strengthMeasure(colorGroup, src), '--color-field'), 'tokens/color: an alpha pair that misses over a rung and is not accepted makes the strength line red, naming the rung (fixture), and the real manifest does not', strengthMeasure(unaccepted, src).problems.slice(0, 2).join('; '));
+    const noOver = mutate((g) => { for (const x of g.strengthAccepted) delete x.over; });
+    check(bad(strengthMeasure(noOver, src), '--color-faint on --color-field over --color-under-2 (light)'), 'tokens/color: an accepted miss that names no rung does not cover an alpha ground over a rung (fixture)');
+    const staleAlpha = mutate((g) => { g.strengthAccepted = [...g.strengthAccepted, { strength: '--color-ink', ground: '--color-field', over: '--color-over-1', scheme: 'light', reason: 'x' }]; });
+    check(bad(strengthMeasure(staleAlpha, src), 'ink on --color-field over --color-over-1 (light) meets its target'), 'tokens/color: an accepted alpha miss that no longer misses is red (fixture)');
   }
   check(!typeLines.length, 'tokens/type: the roles and modifiers are the classes of type-roles.css, both ways; sizes (and the token each class reads), lines, line heights, weights, tracking and faces equal type-roles.css, fonts.css, reset.css and the model; each face\'s stack, file, weights and users agree', typeLines.slice(0, 6).join('; '));
   const dirsSeen = ['kit/components/', 'kit/patterns/', 'kit/blocks/', 'kit/shells/'].filter((d) => !compCss.some(([f]) => f.startsWith(d)));

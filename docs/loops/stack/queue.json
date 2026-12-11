@@ -9232,11 +9232,14 @@
         "tokens/color/color.manifest.ts"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-11T04:23:40Z",
       "base": "9b44c653",
       "started": "2026-12-11T05:38:41Z",
-      "before": []
+      "before": [],
+      "finished": "2026-12-11T05:45:28Z",
+      "checked": "static",
+      "commit": "ac18db73"
     },
     {
       "id": "L-325",
