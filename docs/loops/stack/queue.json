@@ -9422,13 +9422,17 @@
         "kit/test/shell-app.test.js"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-11T06:18:57Z",
       "base": "1bb7d9b0",
       "started": "2026-12-11T07:44:01Z",
       "before": [
         "docs/STATE.digest.md"
-      ]
+      ],
+      "finished": "2026-12-11T08:08:30Z",
+      "checked": "static, shell-app,pages, WebKit owed",
+      "webkitOwed": true,
+      "commit": "22aa2995"
     },
     {
       "id": "L-332",

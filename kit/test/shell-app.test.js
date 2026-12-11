@@ -140,6 +140,24 @@ for (const size of [10, 14, 22]) {
   });
 }
 
+for (const size of [10, 14, 22]) {
+  const l = lines[size];
+  await test(`shell-app at F ${size}: in the rail data-rail="remove" takes a control out of the page (no box, no focus) and "hide" keeps it, docked both show`, async () => {
+    const scope = await shellAt(size, true, '', l.bp + 1), shell = scope.firstElementChild, nav = shell.querySelector('nav');
+    nav.innerHTML = '<label id="k" data-rail="hide">Keep <input id="ki"></label><label id="r" data-rail="remove">Drop <input id="ri"></label>';
+    await settled();
+    const ki = nav.querySelector('#ki'), ri = nav.querySelector('#ri'), k = nav.querySelector('#k'), r = nav.querySelector('#r');
+    const focusable = (el) => { el.focus(); const on = document.activeElement === el; el.blur(); return on; };
+    eq([focusable(ki), focusable(ri), r.getClientRects().length > 0], [true, true, true], 'docked, both are shown and focusable');
+    await sidebarWidth(shell, l.bp);
+    eq([getComputedStyle(r).display, ri.getClientRects().length, focusable(ri)], ['none', 0, false], 'in the rail the removed control has no box and takes no focus');
+    const c = getComputedStyle(k);
+    eq([c.display !== 'none', c.visibility, k.closest('[aria-hidden="true"]'), focusable(ki), k.textContent.trim()], [true, 'visible', null, true, 'Keep'], 'in the rail the hidden control keeps its focus and its name');
+    await sidebarWidth(shell, l.bp + 1);
+    eq(getComputedStyle(r).display !== 'none', true, 'docked again, the removed control is shown again');
+  });
+}
+
 await test('shell-app in a content tier at F 14: the dock width follows the tier\'s page margin (272 + 704 + 2 x 57 = 1090, not 68F - 36 = 1052)', async () => {
   const scope = await mount('<div class="scope" style="font-size:14px"><div class="scope tier-content"><shell-app style="--shell-app-min-height:auto;width:1091px"><shell-app-sidebar><nav data-part="body">x</nav></shell-app-sidebar><main><div>One</div></main></shell-app></div></div>');
   const shell = scope.querySelector('shell-app');
