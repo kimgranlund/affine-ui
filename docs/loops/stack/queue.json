@@ -1,5 +1,5 @@
 {
-  "next": 341,
+  "next": 342,
   "green": 129,
   "layers": [
     {
@@ -9406,9 +9406,9 @@
     {
       "id": "L-331",
       "slug": "the-chat-plan-s-step-2-shell-app-contain",
-      "title": "The chat plan's step 2: shell-app contained (the shell exactly its min height, main stretches and scrolls, a flex child ui-list bounded) and data-rail=\"remove\" on the sidebar",
+      "title": "The chat plan's step 2: data-rail=\"remove\" on the sidebar (display none, out of the tree) beside \"hide\"; contained dropped by D164",
       "files": [
-        "kit/shells/app",
+        "kit/shells/app/components/sidebar",
         "kit/test/shell-app.test.js"
       ],
       "after": [],
@@ -9620,6 +9620,18 @@
       "finished": "2026-12-11T06:57:38Z",
       "checked": "static",
       "commit": "f40fffef"
+    },
+    {
+      "id": "L-341",
+      "slug": "ui-list-follow-in-the-nearest-scrolling-",
+      "title": "ui-list follow in the nearest scrolling box (D164): when the list does not scroll itself (a chat whose page scrolls), following reads and writes the nearest scrolling ancestor, the document included, with L-332's guards: the reader's scroll, focus inside, instant writes, fit's neutral step",
+      "files": [
+        "kit/components/list",
+        "kit/test/list.test.js"
+      ],
+      "after": [],
+      "state": "queued",
+      "asked": "2026-12-11T06:57:56Z"
     }
   ],
   "greenCounts": {

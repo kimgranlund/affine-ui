@@ -23,13 +23,14 @@ Status: plan. 2026-12-11: asked "Yes, plan them". The record it rests on is `doc
 
 ## Steps, each one stack layer
 1. **The alert's actions part:** `data-part="actions"` in the body, last; `--pattern-alert-actions-gap`, the row gap; a "Critical, with Retry" example; geometry at 10, 14 and 22px. It needs no answer.
-2. **`shell-app contained`:** the shell is exactly its minimum height, main stretches and scrolls, and a flex child `ui-list` is bounded. Also `data-rail="remove"` (display none, out of the tree) beside `"hide"`. Blocked by Q66 (names).
+2. **`data-rail="remove"`** on the sidebar (display none, out of the tree) beside `"hide"`. `contained` is dropped: the chat scrolls the page (D164), its header sticky at the top and its dock with the composer sticky at the bottom, as the prototype does with page CSS (L-340).
 3. **`ui-list follow`:**
    - **Following:** a list at its end follows appended content, immediately. A reader's scroll away stops it; End or a scroll back starts it.
    - **No follow while focus is inside.**
    - **Its own writes** never count as the reader's.
    - **Measured** through `fit.js`, under `.claude/rules/measured-states.md` in full: transform, zoom, the WebKit sweep, shown late.
-   - **State:** `following`. Blocked by Q66.
+   - **State:** `following` (D152).
+   - **The page scrolls (D164):** when the list does not scroll itself, it follows in the nearest box that does, the document in a chat, with the same guards. Built for the list's own box in L-332; the scrolling ancestor is L-341.
 4. **The composer: `busy`, `disabled`, `stop`:**
    - **While busy:** stop replaces send and voice in the same box; focus moves between them across the swap; the `stop` event fires.
    - **Enter while busy:** per Q63 (i).

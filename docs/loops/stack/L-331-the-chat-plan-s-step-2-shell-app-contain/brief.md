@@ -1,7 +1,9 @@
-# L-331: shell-app contained, and data-rail="remove" (the chat plan's step 2)
+# L-331: data-rail="remove" (the chat plan's step 2)
+
+Narrowed by D164 (2026-12-11): a chat scrolls the page, so `contained` is not built. Build only the rail part below; ignore the `contained` items.
 
 Asked: "Yes, plan them" (2026-12-11), and the answers D152 to D162. The plan is `docs/loops/chat-parts/plan.md`; the prototype that found the gap is `prototypes/agent-chat/`, with `docs/loops/stack/L-328-*/result.md` and `nowind.md`. Read `.claude/rules/` and the layer guide for the folder you touch.
-Scope: `kit/shells/app/` (including `components/sidebar/`) and `kit/test/shell-app.test.js`.
+Scope: `kit/shells/app/components/sidebar/` and `kit/test/shell-app.test.js`.
 
 ## Contract
 - **`shell-app`:**
