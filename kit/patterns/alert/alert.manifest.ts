@@ -21,7 +21,7 @@ export default definePattern({
     { part: "description", by: "author", what: "Inside the body: a p marked data-part=\"description\", right under the heading." },
     { part: "actions", by: "author", what: "Inside the body, last, after the description: a div marked data-part=\"actions\" holding ui-buttons in a row (a Retry, a Dismiss). Optional." },
   ],
-  tokens: ["--control-height", "--row-gap", "--surface-padding", "--border", "--text-edge", "--surface-radius", "--icon-sm", "--text-title", "--line-title", "--relief-lifted-ground", "--relief-lifted-edge", "--relief-lifted-shadow", "--relief-lifted-filter", "--relief-lifted-lit", "--relief-lifted-blend", "--relief-lifted-shade"],
+  tokens: ["--control-height", "--row-gap", "--surface-padding", "--border", "--text-edge", "--surface-radius", "--icon-sm", "--text-title", "--line-title", "--line-body", "--relief-lifted-ground", "--relief-lifted-edge", "--relief-lifted-shadow", "--relief-lifted-filter", "--relief-lifted-lit", "--relief-lifted-blend", "--relief-lifted-shade"],
   colors: ["--color-strong", "--color-line", "--color-over-1", "--color-ink", "--color-muted", "--color-critical", "--color-warning", "--color-success", "--color-information", "--color-over-2", "--color-mid"],
   properties: [
     { name: "--pattern-alert-padding", default: "calc(var(--surface-padding, 1.5em) - var(--border, 1px))" },
@@ -29,6 +29,8 @@ export default definePattern({
     { name: "--pattern-alert-gap", default: "var(--text-edge, 0.875em)", note: "Between the icon and the body: 2M, the text edge (D116)." },
     { name: "--pattern-alert-actions-gap", default: "var(--row-gap, 0.875em)", note: "Between the buttons of the actions part, and between the description and the row: the row gap, as the item and empty patterns space theirs." },
     { name: "--pattern-alert-icon-size", default: "calc(2 * var(--icon-sm, 1em))", note: "The icon's box, its glyph filling it: 2F, twice the small icon." },
+    { name: "--pattern-alert-icon-offset", default: "calc((var(--line-title, calc(26em / 16)) - var(--_pattern-alert-icon-size)) / 2)", note: "How far the icon's top moves from the body's top so its centre is on the first line's centre: (line - icon box) / 2, the line the heading's (--line-title); with no heading the description's, by --pattern-alert-icon-offset-description. Negative when the icon is taller than the line (-3px at 10, 14 and 22px text): the icon is moved by position, so no box grows and the alert's height is unchanged, and it rises into the padding above, which is always wider." },
+    { name: "--pattern-alert-icon-offset-description", default: "calc((var(--line-body, calc(22em / 16)) - var(--_pattern-alert-icon-size)) / 2)", note: "The same offset for an alert with no heading: the icon's centre on the description's first line, (--line-body - icon box) / 2." },
     { name: "--pattern-alert-border-width", default: "var(--border, 1px)" },
     { name: "--pattern-alert-border-color", default: "var(--relief-lifted-edge, var(--color-line, gainsboro))" },
     { name: "--pattern-alert-bg", default: "var(--relief-lifted-ground, var(--color-over-1, white))" },
@@ -57,6 +59,7 @@ export default definePattern({
     { title: "Warning", markup: "<div class=\"alert\" data-tone=\"warning\" role=\"status\"><ui-icon data-part=\"icon\" name=\"info\"></ui-icon><div data-part=\"body\"><h3 data-part=\"heading\">Storage nearly full</h3><p data-part=\"description\">Nine of ten gigabytes are used.</p></div></div>" },
     { title: "Success", markup: "<div class=\"alert\" data-tone=\"success\" role=\"status\"><ui-icon data-part=\"icon\" name=\"info\"></ui-icon><div data-part=\"body\"><h3 data-part=\"heading\">Published</h3><p data-part=\"description\">The site is live.</p></div></div>" },
     { title: "Information", markup: "<div class=\"alert\" data-tone=\"information\" role=\"status\"><ui-icon data-part=\"icon\" name=\"info\"></ui-icon><div data-part=\"body\"><h3 data-part=\"heading\">New version</h3><p data-part=\"description\">Reload to use it.</p></div></div>" },
+    { title: "No heading", markup: "<div class=\"alert\" role=\"status\"><ui-icon data-part=\"icon\" name=\"info\"></ui-icon><div data-part=\"body\"><p data-part=\"description\">Your changes are in.</p></div></div>" },
     { title: "Critical, with Retry", markup: "<div class=\"alert\" data-tone=\"critical\" role=\"alert\"><ui-icon data-part=\"icon\" name=\"info\"></ui-icon><div data-part=\"body\"><h3 data-part=\"heading\">Not saved</h3><p data-part=\"description\">The server did not answer.</p><div data-part=\"actions\"><ui-button size=\"sm\">Retry</ui-button><ui-button size=\"sm\" variant=\"quiet\">Dismiss</ui-button></div></div></div>" },
   ],
   notes: [

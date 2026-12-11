@@ -27,7 +27,7 @@ for (const f of [10, 14, 22]) {
     await mount(markup(f));
     const scope = $('a').parentElement, box = $('a').getBoundingClientRect(), r = (id) => $(id).getBoundingClientRect(), st = getComputedStyle($('a')), hs = getComputedStyle($('h'));
     near(r('i').left - box.left, token(scope, '--surface-padding'), 'icon from the left outer edge');
-    near(r('i').top - box.top, token(scope, '--surface-padding'), 'icon from the top outer edge');
+    near(r('i').top - box.top, token(scope, '--surface-padding') + (token(scope, '--line-title') - r('i').height) / 2, 'icon from the top outer edge: the padding, moved by the offset (L-338)');
     near(r('b').left - r('i').right, token(scope, '--text-edge'), 'icon to body: 2M (D116)');
     near(box.bottom - r('d').bottom, token(scope, '--surface-padding'), 'description from the bottom outer edge');
     near(parseFloat(st.borderTopLeftRadius), token(scope, '--surface-radius'), 'radius');
@@ -44,7 +44,8 @@ for (const f of [10, 14, 22]) {
 
 
 // Measured before the actions part existed (L-329): width, height, icon top, body, heading and description heights, body bottom, from the alert's outer top.
-const PINNED = { 10: [400, 50, 12, 26, 14, 12, 38], 14: [560, 82, 20, 42, 22, 20, 62], 22: [880, 146, 36, 74, 38, 36, 110] };
+// L-338 moved the icon's top by -3 (12, 20, 36 became 9, 17, 33); no other box changed.
+const PINNED = { 10: [400, 50, 9, 26, 14, 12, 38], 14: [560, 82, 17, 42, 22, 20, 62], 22: [880, 146, 33, 74, 38, 36, 110] };
 const withActions = (f, { hidden = false, wrap = '' } = {}) => `<div class="scope" style="font-size:${f}px;width:${40 * f}px;${wrap}"><div id="a" class="alert" role="alert" data-tone="critical">`
   + '<ui-icon id="i" data-part="icon" name="info"></ui-icon><div id="b" data-part="body"><h3 id="h" data-part="heading">Not saved</h3><p id="d" data-part="description">The server did not answer.</p>'
   + `<div id="x" data-part="actions"${hidden ? ' hidden' : ''}><ui-button id="b1" size="sm">Retry</ui-button><ui-button id="b2" size="sm" variant="quiet">Dismiss</ui-button></div></div></div></div>`;
@@ -77,6 +78,25 @@ for (const f of [10, 14, 22]) {
     const b = $('a').getBoundingClientRect(), r = (id) => $(id).getBoundingClientRect();
     const got = [b.width, b.height, r('i').top - b.top, r('b').height, r('h').height, r('d').height, r('b').bottom - b.top];
     eq(got.map((n) => +n.toFixed(4)), PINNED[f], 'alert, icon, body, heading, description boxes');
+  });
+}
+
+for (const f of [10, 14, 22]) {
+  await test(`pattern alert at ${f}px: the icon's centre is on the centre of the heading's first line, and with no heading on the description's; the height does not grow by the offset (L-338)`, async () => {
+    await mount(markup(f, { wrap: `width:${40 * f}px` }));
+    const scope = $('a').parentElement, c = (id) => { const b = $(id).getBoundingClientRect(); return (b.top + b.bottom) / 2; };
+    const off = (token(scope, '--line-title') - 2 * token(scope, '--icon-sm')) / 2, h0 = $('a').getBoundingClientRect().height;
+    near(c('i'), $('h').getBoundingClientRect().top + token(scope, '--line-title') / 2, 'icon centre on the heading line centre');
+    eq(off < 0, true, 'the offset is negative here');
+    near($('i').getBoundingClientRect().top, $('b').getBoundingClientRect().top + off, 'icon top: the body top plus the offset');
+    eq(parseFloat(getComputedStyle($('a')).paddingTop) + off > 0, true, 'the icon stays inside the alert');
+    await mount(markup(f, { wrap: `width:${40 * f}px` }).replace(/<h3[\s\S]*?<\/h3>/, ''));
+    eq($('h'), null, 'no heading');
+    const dl = parseFloat(getComputedStyle($('d')).lineHeight), db = $('d').getBoundingClientRect();
+    near(c('i'), db.top + dl / 2, 'no heading: icon centre on the description first line centre');
+    await mount(markup(f, { wrap: `width:${40 * f}px;--pattern-alert-icon-offset: 0px` }));
+    near($('i').getBoundingClientRect().top, $('b').getBoundingClientRect().top, 'the public property sets the offset');
+    near($('a').getBoundingClientRect().height, h0, 'the height is the same whatever the offset');
   });
 }
 

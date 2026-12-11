@@ -9577,7 +9577,7 @@
         "kit/test/pattern-alert.test.js"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-11T06:41:55Z",
       "base": "c8ea6365",
       "started": "2026-12-11T07:16:42Z",
@@ -9604,7 +9604,11 @@
         "scripts/CLAUDE.md",
         "scripts/check/tokens.mjs",
         "tokens/materials/materials.manifest.ts"
-      ]
+      ],
+      "finished": "2026-12-11T07:39:56Z",
+      "checked": "static, pattern-alert,site,pages, WebKit owed",
+      "webkitOwed": true,
+      "commit": "8428d4bf"
     },
     {
       "id": "L-339",

@@ -9,6 +9,8 @@
     --_pattern-alert-gap: var(--pattern-alert-gap, var(--text-edge, 0.875em));
     --_pattern-alert-actions-gap: var(--pattern-alert-actions-gap, var(--row-gap, 0.875em));
     --_pattern-alert-icon-size: var(--pattern-alert-icon-size, calc(2 * var(--icon-sm, 1em)));
+    --_pattern-alert-icon-offset: var(--pattern-alert-icon-offset, calc((var(--line-title, calc(26em / 16)) - var(--_pattern-alert-icon-size)) / 2));
+    --_pattern-alert-icon-offset-description: var(--pattern-alert-icon-offset-description, calc((var(--line-body, calc(22em / 16)) - var(--_pattern-alert-icon-size)) / 2));
     --_pattern-alert-border-width: var(--pattern-alert-border-width, var(--border, 1px));
     --_pattern-alert-border-color: var(--pattern-alert-border-color, var(--relief-lifted-edge, var(--color-line, gainsboro)));
     --_pattern-alert-bg: var(--pattern-alert-bg, var(--relief-lifted-ground, var(--color-over-1, white)));
@@ -38,6 +40,9 @@
   div.alert[hidden] { display: none !important; }
   /* The icon is twice the small icon (2F: 1.5 to 2 times the md icon from 10px to 22px text), its glyph filling its box, and stands off the body by 2M, --text-edge (D116; the user, 2026-12-07). */
   div.alert > [data-part="icon"] { flex: none; width: var(--_pattern-alert-icon-size); height: var(--_pattern-alert-icon-size); }
+  /* The icon's centre is on the centre of the body's first line (L-338): the heading's, or with no heading the description's. The offset is (line - icon) / 2, negative when the icon is taller than the line, and moves the icon only (relative, so no box and no height changes; a negative one lifts it into the padding above). */
+  div.alert > [data-part="icon"] { position: relative; top: var(--_pattern-alert-icon-offset); }
+  div.alert:not(:has(> [data-part="body"] > [data-part="heading"])) > [data-part="icon"] { top: var(--_pattern-alert-icon-offset-description); }
   div.alert > ui-icon[data-part="icon"] > svg { width: 100%; height: 100%; }
   div.alert > [data-part="body"] { flex: 1; min-width: 0; }
   div.alert > [data-part="body"] > * { margin-block: 0; }
