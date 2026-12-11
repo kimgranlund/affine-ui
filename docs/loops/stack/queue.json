@@ -1,5 +1,5 @@
 {
-  "next": 342,
+  "next": 343,
   "green": 129,
   "layers": [
     {
@@ -9643,6 +9643,49 @@
       "finished": "2026-12-11T07:14:34Z",
       "checked": "static, list,pages",
       "commit": "7498eff9"
+    },
+    {
+      "id": "L-342",
+      "slug": "the-agent-chat-prototype-follows-with-ui",
+      "title": "The agent-chat prototype follows with ui-list follow (L-341) on the page's scroll, in place of its hand-written following; Jump to latest reads the list's following state",
+      "files": [
+        "prototypes/agent-chat"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-11T07:15:01Z",
+      "base": "f1f952a5",
+      "started": "2026-12-11T07:15:01Z",
+      "before": [
+        "docs/STATE.digest.md",
+        "kit/CLAUDE.md",
+        "kit/components/combobox/combobox.css",
+        "kit/components/combobox/combobox.manifest.ts",
+        "kit/components/date-picker/date-picker.css",
+        "kit/components/date-picker/date-picker.manifest.ts",
+        "kit/components/icon/icon.js",
+        "kit/components/icon/icon.manifest.ts",
+        "kit/components/input/input.css",
+        "kit/components/input/input.manifest.ts",
+        "kit/components/number/number.css",
+        "kit/components/number/number.manifest.ts",
+        "kit/components/otp/otp.css",
+        "kit/components/otp/otp.manifest.ts",
+        "kit/components/select/select.css",
+        "kit/components/select/select.manifest.ts",
+        "kit/components/textarea/textarea.css",
+        "kit/components/textarea/textarea.manifest.ts",
+        "kit/test/hover-press.test.js",
+        "kit/test/icon.test.js",
+        "prototypes/agent-chat/chat.js",
+        "prototypes/agent-chat/index.html",
+        "scripts/CLAUDE.md",
+        "scripts/check/tokens.mjs",
+        "tokens/materials/materials.manifest.ts"
+      ],
+      "finished": "2026-12-11T07:16:31Z",
+      "checked": "static",
+      "commit": "1e43ce2a"
     }
   ],
   "greenCounts": {

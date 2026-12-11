@@ -24,15 +24,12 @@ const $ = (id) => document.getElementById(id);
 const feed = $('feed'), jump = $('jump'), stop = $('stop'), composer = $('composer'), chips = $('chips');
 const root = document.documentElement;
 
-// ---- scroll: keep the bottom in view unless the reader scrolled up, then offer Jump to latest ----
-let pinned = true;
-// The page scrolls (D164), so the end is the document's.
+// ---- scroll: the list follows the page's end itself (ui-list follow, L-341); while it does not, offer Jump to latest ----
 const page = document.scrollingElement;
-const atEnd = () => page.scrollHeight - page.scrollTop - page.clientHeight < 24;
-const toEnd = () => { page.scrollTo({ top: page.scrollHeight, behavior: 'instant' }); };
-const follow = () => { if (pinned) toEnd(); else jump.hidden = false; };
-addEventListener('scroll', () => { pinned = atEnd(); if (pinned) jump.hidden = true; });
-jump.addEventListener('click', () => { pinned = true; jump.hidden = true; toEnd(); });
+const following = () => feed.matches(':state(following)');
+const follow = () => { requestAnimationFrame(() => { jump.hidden = following(); }); };
+addEventListener('scroll', () => { if (following()) jump.hidden = true; });
+jump.addEventListener('click', () => { jump.hidden = true; page.scrollTo({ top: page.scrollHeight, behavior: 'instant' }); });
 
 // ---- stream: an assistant turn that grows a word at a time, with Stop ----
 const REPLY = 'Here is the fix in full. The loop now adds each unit to the total instead of replacing it, so one hour thirty minutes is 5400 seconds in every engine. I also added a test for the three inputs in the table above and ran the suite again: 15 of 15 pass. Nothing outside src/duration.js changed.'.split(' ');
@@ -73,7 +70,7 @@ function setState(s) {
   $('offline').hidden = s !== 'offline';
   feed.dataset.state = s === 'offline' ? 'chat' : s;
   if (s === 'empty' || s === 'loading') { const d = document.createElement('div'); d.className = 'placeholder'; d.append($(`tpl-${s}`).content.cloneNode(true)); feed.append(d); }
-  $('state').value = s; pinned = true;
+  $('state').value = s;
 }
 $('state').addEventListener('change', (e) => setState(e.target.value));
 $('new-chat').addEventListener('click', () => setState('empty'));
@@ -102,4 +99,4 @@ composer.addEventListener('tool', (e) => {
   c.querySelector('ui-button').addEventListener('click', () => c.remove());
   chips.append(c);
 });
-toEnd();
+page.scrollTo({ top: page.scrollHeight, behavior: 'instant' });
