@@ -1,5 +1,5 @@
 {
-  "next": 351,
+  "next": 352,
   "green": 129,
   "layers": [
     {
@@ -9951,6 +9951,26 @@
       "base": "6b1bca46",
       "started": "2026-12-11T11:06:41Z",
       "before": []
+    },
+    {
+      "id": "L-351",
+      "slug": "the-review-of-l-324-to-l-329-its-fixes-t",
+      "title": "The review of L-324 to L-329, its fixes: the sweep treats a missing copy folder as gone (blocking), a trailing ** reaches every level, rules in subfolders are read alike, icon NAMING's href and type and the alert's wrap held by tests, the contrast line's floor and count, and three sentences",
+      "files": [
+        "scripts/stack.mjs",
+        "scripts/check/entry-files.mjs",
+        "scripts/check/agents.mjs",
+        "scripts/check/kit.mjs",
+        "scripts/check/tokens.mjs",
+        "kit/test/icon.test.js",
+        "kit/test/pattern-alert.test.js",
+        "docs/loops/stack/L-326-review-fixes-the-tooling-layers-the-read",
+        "docs/loops/stack/L-327-review-notes-l-319-to-l-321-ui-icon-stay",
+        "docs/loops/stack/L-324-the-contrast-line-measures-alpha-a-role-"
+      ],
+      "after": [],
+      "state": "queued",
+      "asked": "2026-12-11T11:40:19Z"
     }
   ],
   "greenCounts": {
