@@ -26,3 +26,9 @@ Asked, in these words: "Create richer examples" (the splitter's site page). Only
 ## Seen
 
 The page served from the source at 1280 and 400px in Chromium (the preview pane): every specimen and example drawn, code lines wrapping at 400px, nothing past its figure. A server started before the edit serves the old manifest until restarted (Node caches the imported `.ts`).
+
+## Moved from docs/STATE.md
+
+Moved unchanged from `docs/STATE.md` by L-280.
+
+- **The splitter's examples (L-185, L-187, 2026-12-06, the user's "Create richer examples", built in a side session).** The splitter's manifest examples are real use cases; L-187 gives the source example's caption its limits. Picks in each `result.md`.

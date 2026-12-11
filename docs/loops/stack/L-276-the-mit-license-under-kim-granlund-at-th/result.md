@@ -23,3 +23,9 @@ Status: record.
 - The workflow pins majors (`@v4`), Node `22.18` as in `engines`.
 - The static check on Linux was not run (this Mac only); `npm ci` and the check ran in a clean tree, not on Ubuntu. The one macOS call in the check (`ioreg` for the screen lock) is guarded by `process.platform === 'darwin'` and sits in the browser part, which `check:static` does not run.
 - `scripts/CLAUDE.md` is at its 60-line budget, so it names no workflow.
+
+## Review
+
+Moved unchanged from `docs/STATE.md` by L-280.
+
+- **The review of L-276 and L-277 (2026-12-10, at 65e5fc14)** passed L-276 and failed L-277. L-276: the CI workflow ran green on GitHub (run 48592758986, at 12951541) and in a Node 22.18 Linux container; notes: the licence line holds only line 1 and the copyright, the root's `author` and `check.yml` are held by nothing. L-277, blocking: (1) the agent route's `npx affine-ui-validate …` does not run from a clone (no package of that name; npx asks the registry, and the name is unclaimed), and the check runs the bin by path instead of the page's command; since the release it is `npx -p @affine-ui/catalog affine-ui-validate`; (2) the JSX example imports no stylesheet and the README names none, so "You should see a labelled email field and a primary button" is false (unstyled in three engines), and its check asks only that the bundle holds `ui-button`. Notes: `--fragment` reports neither `within` nor `needs-name`; the plain-HTML example puts `data-affine-theme` on `<body>`, not the root; the bundler commands do not say where they run; four holes in the new lines (the loader block, a dropped marker, the theming page's bare imports, the validator command text); `examples/` has no row in the root's table. Its learning, for `scripts/CLAUDE.md` (at its budget): when a page shows a command and what you should see, have the check run that command as written from where the page leaves the reader, and load the result. The fixes go into L-297.

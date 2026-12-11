@@ -16,3 +16,9 @@ Picks, not confirmed: the catalog's export names (`./kit/*`, `./tokens/*`); the 
 Not covered: no browser part; a real `npm install` of the tarballs and a page loading from them; nothing was sent to the registry.
 
 Breaking against 0.39.0's package, for the next news entry (named in the runtime README's "From 0.39.0", L-211): `affine-ui/catalog.json` is `affine-ui-catalog/catalog.json`; the `kit/` and `tokens/` path prefixes are gone (`node_modules/affine-ui/kit/...` and `.../tokens/reset.css` now 404; the `exports` specifiers are unchanged); the manifests, the validator and the three built pages left `affine-ui`; new: `./tokens.theme-*.css`.
+
+## Moved from docs/STATE.md
+
+Moved unchanged from `docs/STATE.md` by L-280.
+
+- **Two packages (L-207, D123, 2026-12-08, the user's "Yes, build the split").** `npm run build` writes `dist/packages/affine-ui` (the runtime: components, patterns, blocks, shells, token CSS; the same export paths, plus `./tokens.theme-*.css`) and `dist/packages/affine-ui-catalog` (manifests, registries, `catalog.json`, `catalog.md`, the validator as bin `affine-ui-validate`, a peer dependency on `affine-ui`), from templates in `packages/`; the root package is private tooling (`files` gone). `npm pack`: runtime 416 KB gzipped, 247 files; catalog 458 KB, 122 files. A `packages` section of `check` (12 lines, each red on a fixture): the file sets, the pack, a page's imports through the runtime's exports, all 60 define files bundled from the package alone, the registries from the catalog folder, the bin's exits. Picks, not confirmed: the catalog's export names, both `files` lists, both READMEs, `fonts.css` in the runtime, `catalog.md` in the catalog only. Not run: the browser part, a real install of the tarballs. `serve.mjs` writes them at start since L-211 (rows of `outputs()`), without pruning. Nothing published.

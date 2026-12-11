@@ -20,6 +20,7 @@
 //                                                     in .green/green-<n>/ with the hashes the stale line compares and its whole output (check.log); red lists the stack layers since the last tag.
 //                                                     Fewer pass lines than the last green, in all or in one engine, is refused with no FAIL (a line that did not print either did not run or was lost when the check exited), unless --fewer says why
 //   node scripts/stack.mjs status
+// Every write of the queue also rewrites docs/STATE.digest.md (scripts/state-digest.mjs; the root CLAUDE.md imports it in place of STATE.md); `done`, `undo` and `batch` commit it with the queue.
 // A locked screen: `done` and `test` pass --webkit-owed to check.mjs, so WebKit not run is a `skip` line and the stack layer is committed with `webkitOwed: true` (log, queue, `status`;
 // "WebKit owed to the batch"). `batch` never passes it, refuses on a locked screen, prints the owed stack layers, and a green batch clears their mark. Commits end with COAUTHOR.
 // Publish only a green tag's kept pages, .green/green-<n>/. Exit 1: refused, and why.
@@ -28,6 +29,7 @@ import { existsSync, mkdirSync, mkdtempSync, appendFileSync, writeFileSync, read
 import { join, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
+import { writeDigest, DIGEST } from './state-digest.mjs'; // docs/STATE.digest.md, rewritten with every write of the queue (L-280)
 import { OWED_FLAG, skipsIn, passCounts, fewerThan, endsPassed, END_PASSED } from './gate.mjs'; // the flag, what a check's skip lines mean, and its pass lines counted
 
 const root = process.env.STACK_ROOT || join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -63,7 +65,8 @@ const words = () => { const out = []; for (let i = 0; i < rest.length; i++) { if
 const list = (text) => (text ?? '').split(',').map((s) => s.trim()).filter(Boolean);
 
 const read = () => (existsSync(queueFile) ? JSON.parse(readFileSync(queueFile, 'utf8')) : { next: 1, green: 0, layers: [] });
-const write = (q) => { mkdirSync(dir, { recursive: true }); writeFileSync(queueFile, JSON.stringify(q, null, 2) + '\n'); };
+const write = (q) => { mkdirSync(dir, { recursive: true }); writeFileSync(queueFile, JSON.stringify(q, null, 2) + '\n'); writeDigest(root); }; // the digest follows the queue; a root with no STATE.md (a fixture's) has none
+const digestPaths = () => (existsSync(join(root, DIGEST)) ? [DIGEST] : []); // staged and committed with the queue
 const folder = (l) => join(dir, `${l.id}-${l.slug}`);
 const log = (l, text) => appendFileSync(join(folder(l), 'log.md'), `| ${now()} | ${text} |\n`);
 const find = (q, id) => q.layers.find((l) => l.id === id) ?? die(`no stack layer ${id}`);
@@ -203,6 +206,7 @@ if (cmd === 'add') {
     const take = (path) => { if (!seen.has(path)) { seen.add(path); mine.push(path); } };
     for (const e of status()) {
       if (GENERATED.some((g) => g.test(e.path))) { if (i === 0 && e.x === 'D') take(e.path); continue; } // a staged deletion of a generated file goes in with the first
+      if (e.path === DIGEST) { take(e.path); continue; } // the digest goes in with the queue, whichever stack layer's commit it falls in
       const stack = under(e.path, 'docs/loops/stack');
       if (stack ? (e.path === queuePath || under(e.path, own) || (i === 0 && !todo.some((t) => under(e.path, `docs/loops/stack/${t.id}-${t.slug}`)))) : inScope(e.path, l.files)) { take(e.path); if (e.orig) take(e.orig); }
     }
@@ -212,7 +216,7 @@ if (cmd === 'add') {
     const commit = git(['commit', '-m', `${l.id}: ${l.title}\n\n${COAUTHOR}`, '--', ...mine]);
     if (commit.status !== 0) { process.stderr.write(commit.stdout + commit.stderr); l.state = 'active'; write(q); die(`nothing of ${l.id} was committed${finished.length ? ` (committed: ${finished.map((f) => f.id).join(', ')}; run the same command again)` : ''}`); }
     l.commit = git(['rev-parse', '--short', 'HEAD']).stdout.trim(); write(q);
-    git(['add', '--', queuePath]); git(['commit', '--amend', '--no-edit', '--only', '--', queuePath]);
+    git(['add', '--', queuePath, ...digestPaths()]); git(['commit', '--amend', '--no-edit', '--only', '--', queuePath, ...digestPaths()]);
     l.commit = git(['rev-parse', '--short', 'HEAD']).stdout.trim();
     finished.push({ id: l.id, files: mine.length });
     console.log(`${l.id} done at ${l.commit}: ${mine.length} files, ${l.checked}; not yet in a green batch${l.webkitOwed ? '; WebKit owed to the batch' : ''}`);
@@ -250,7 +254,7 @@ if (cmd === 'add') {
   if (l.state !== 'done' || !l.commit) die(`${l.id} has no commit to undo`);
   const found = git(['log', '--format=%h', `--grep=^${l.id}: `, '-n', '1']).stdout.trim();
   const r = git(['revert', '--no-edit', found || l.commit]); if (r.status) { git(['revert', '--abort']); die(`the revert of ${l.id} does not apply cleanly: a later stack layer changed the same lines`); }
-  const q2 = read(); const l2 = find(q2, l.id); l2.state = 'queued'; l2.note = 'undone'; write(q2); log(l2, 'undone'); git(['add', '--', 'docs/loops/stack']); git(['commit', '-m', `${l.id}: undone, back in the queue\n\n${COAUTHOR}`]);
+  const q2 = read(); const l2 = find(q2, l.id); l2.state = 'queued'; l2.note = 'undone'; write(q2); log(l2, 'undone'); git(['add', '--', 'docs/loops/stack', ...digestPaths()]); git(['commit', '-m', `${l.id}: undone, back in the queue\n\n${COAUTHOR}`]);
   console.log(`${l.id} undone and queued`);
 } else if (cmd === 'batch') {
   const q = read(); const head = git(['rev-parse', '--short', 'HEAD']).stdout.trim();
@@ -286,7 +290,7 @@ if (cmd === 'add') {
   const tagged2 = git(['tag', tag, head]); if (tagged2.status) die(`the batch at ${head} is green, but the tag ${tag} could not be made: ${tagged2.stderr.trim()}`);
   for (const l of fresh.layers) if (since.includes(l.id) || (l.webkitOwed && l.state === 'done' && owedIds.includes(l.id))) { l.green = tag; if (l.webkitOwed) { delete l.webkitOwed; log(l, `in ${tag}: WebKit ran, no longer owed`); } else log(l, `in ${tag}`); }
   fresh.greenCounts = counts;
-  write(fresh); git(['add', '--', 'docs/loops/stack']); git(['commit', '-m', `${tag}: the full check at ${head}, ${passes} passes${dropped.length ? `\n\nFewer than the last green (${dropped.join('; ')}), by --fewer: ${fewer}` : ''}\n\n${COAUTHOR}`]);
+  write(fresh); git(['add', '--', 'docs/loops/stack', ...digestPaths()]); git(['commit', '-m', `${tag}: the full check at ${head}, ${passes} passes${dropped.length ? `\n\nFewer than the last green (${dropped.join('; ')}), by --fewer: ${fewer}` : ''}\n\n${COAUTHOR}`]);
   rmSync(kept1, { force: true });
   sweep();
   console.log(`${tag} at ${head}: ${passes} passes (chromium ${counts.chromium}, firefox ${counts.firefox}, webkit ${counts.webkit}), 0 FAIL, ${Math.round((Date.now() - started) / 1000)} s; stack layers ${since.join(', ') || 'none'}${dropped.length ? `; fewer than the last green, by --fewer: ${fewer}` : ''}; the whole output is .green/${tag}/check.log`);

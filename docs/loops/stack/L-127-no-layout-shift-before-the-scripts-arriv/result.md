@@ -20,3 +20,9 @@ Built: late scripts move no box but for 38 listed cases (`kit/test/preupgrade/`)
 ## Settled
 
 - The icon-between-words button's shift is accepted by the user (D91, 2026-12-01).
+
+## Moved from docs/STATE.md
+
+Moved unchanged from `docs/STATE.md` by L-280.
+
+- **Loading:** late scripts move no box but for 32 listed cases (L-127, L-128; two textarea cases gone in L-176; `kit/test/preupgrade/`).

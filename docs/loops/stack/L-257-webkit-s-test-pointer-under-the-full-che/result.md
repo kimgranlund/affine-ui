@@ -21,3 +21,9 @@ Status: built; the cause is narrowed, not found.
 - `scripts/CLAUDE.md` is at its budget and not in scope; it does not name the read-back. Proposed sentence for line 57 (the drive paragraph): "In WebKit each pointer step is read back, and a failed WebKit line's detail says whether the mouse landed and whether the session locked."
 - A pointer step inside an iframe (the page's top window sees no event) would be sent again three times for nothing; no suite test uses one.
 - Picks, not confirmed: 1px tolerance, three resends 100 ms apart, 2 s lock sampling, `PAUSE_MS` 1000.
+
+## Moved from docs/STATE.md
+
+Moved unchanged from `docs/STATE.md` by L-280.
+
+- **WebKit's test pointer (L-257, 2026-12-08).** Three batches that day were red on WebKit pointer lines alone (tree grid clicks after a lock 55 s into the run; `ui-tree` clicks and the check box and switch hover and press drivers with no lock), each green on a rerun. Not reproduced in 66 targeted runs and two full checks under load; the cause is not found. Built: WebKit reads back where each pointer step landed and re-sends one more than 1px off up to three times, counted; the lock is read every 2 s; a failed WebKit line says whether the mouse landed, was re-sent, or the session locked; a hover or press case waits up to 1 s for its state. A passing line does not print its re-sends. Picks, not confirmed: 1px, three re-sends 100 ms apart, 2 s, 1 s. `scripts/CLAUDE.md` (at its budget) does not name the read-back.

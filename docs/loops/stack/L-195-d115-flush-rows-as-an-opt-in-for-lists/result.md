@@ -28,3 +28,9 @@ Red before: with every `[flush]` in the four stylesheets renamed, all 10 browser
 - No pixel read of the clipped corner: the test holds the list's radius, its overflow and square rows, not painted pixels. No screenshots.
 - Not tried: a flush menu under rtl, a submenu of a flush menu, a flush combobox `multiple` or embedded, rows with an icon or an end part in a flush list, a flush list under a material, a flush menu's checkbox or radio rows.
 - No demo element and no manifest example: an example's flush listbox moved before the script as a default listbox with a chosen value does (1.5, 2.1 and 3.6px at 10, 14 and 22px: the chosen row's weight; the listbox's stand-in does not know `flush`), so the preupgrade line refused it.
+
+## Moved from docs/STATE.md
+
+Moved unchanged from `docs/STATE.md` by L-280.
+
+- **Flush lists (L-195, D115, 2026-12-06).** An opt-in `flush` on `ui-listbox`, `ui-menu`, `ui-select` and `ui-combobox`: no padding, rows border to border at radius 0, a row's empty end 2M − B. Picks, not confirmed: a flush listbox's active row draws an inset line the ring's width in ink in place of the outside ring; the cap 8H + 2B; an end part's outer padding 2M − B; a flush menu's submenus offset by the border alone. No demo element and no manifest example (the pre-upgrade line refused the example). Not seen: the clipped corner's pixels, icon and end-part rows, rtl menus, materials.

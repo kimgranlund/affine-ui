@@ -46,6 +46,19 @@ section('records');
   for (const [f, text] of elsewhere) for (const m of text.matchAll(/(?<![\w-])Q(\d+)(?![\w-])/g)) if (!ids.includes(`Q${m[1]}`)) qBad.push(`${f} refers to Q${m[1]}, which the register does not hold (answered, or never asked)`);
   check(!qBad.length, 'docs/STATE.md: every open question has an id, the date asked and what it blocks, and no file refers to one that is not open', [...new Set(qBad)].join('; '));
 
+  // The digest the root CLAUDE.md imports in place of STATE.md (L-280): written by scripts/state-digest.mjs, and held to what that script writes now.
+  {
+    const { digest, digestFor, behind, DIGEST, COMMAND } = await import('../state-digest.mjs');
+    const now = digestFor(root), onDisk = await read(DIGEST).catch(() => null);
+    check(now !== null && onDisk !== null && !behind(onDisk, now), `${DIGEST} is what \`${COMMAND}\` writes now`, `${DIGEST} is behind its sources (package.json, the queue, STATE's register or Tracked) or missing: run \`${COMMAND}\` and keep the file`);
+    const pkg = { version: '1.0.0' }, queue = { green: 3, greenCounts: { total: 30, chromium: 11, firefox: 10, webkit: 9 }, layers: [{ id: 'L-001', state: 'active', title: 'one' }] };
+    const state = '# S\n\n## Open decisions (r)\n\n- **Q1** (asked 2026-01-01; blocks nothing): x\n\n### Settled\n\n- y\n\n## Known gaps\n\n### Tracked (t)\n\n- a\n\n1. n\n';
+    const base = digest({ pkg, queue, state }), stale = [];
+    if (behind(base, digest({ pkg, queue, state }))) stale.push('an unchanged digest is refused');
+    for (const [what, input] of [['the version', { pkg: { version: '1.0.1' }, queue, state }], ['the last green', { pkg, queue: { ...queue, green: 4 }, state }], ['its counts', { pkg, queue: { ...queue, greenCounts: { ...queue.greenCounts, total: 31 } }, state }], ['a layer', { pkg, queue: { ...queue, layers: [] }, state }], ['the register', { pkg, queue, state: state.replace('blocks nothing', 'blocks y') }], ['Tracked', { pkg, queue, state: state.replace('- a\n', '- b\n') }]]) if (!behind(base, digest(input))) stale.push(`a digest written before a change of ${what} is accepted`);
+    check(!stale.length, 'the state digest: one written before a change of the version, the last green and its counts, a layer, the register or Tracked is refused, an unchanged one is not, on fixtures', stale.join('; '));
+  }
+
   const branch = spawnSync('git', ['rev-parse', '--abbrev-ref', 'HEAD'], { cwd: root, encoding: 'utf8' }).stdout?.trim();
   check(branch !== 'main' || !/^## In progress/m.test(state), 'docs/STATE.md on main has no "In progress" section', 'a loop keeps that section on its own branch and removes it when it finishes: a loop was merged unfinished, or a session worked on main');
 

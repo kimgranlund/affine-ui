@@ -35,3 +35,15 @@ Chromium screenshots at 14px, in `shots/` (`jig-sheet-<state>-14px-chromium.png`
 - The full `npm run check` (only `--only block-jig`, three engines, WebKit ran, 0 FAIL, and `npm run check:static`: "all checks passed").
 - Screenshots in Firefox and WebKit; the Tune dialog's copy of the jig on the site was not looked at; sm buttons are not drawn.
 - A button with only a spinner, badge or kbd, or an icon alone, is not drawn.
+
+## Moved from docs/STATE.md
+
+Moved unchanged from `docs/STATE.md` by L-280.
+
+- **The jig's schematic on the end-cell box model (L-160, 2026-12-03, the user's "Build all five as one layer").** It draws each icon cell at `--end-cell-share` × H − 2B and an empty end at `--end-empty-share` × H − B (leading and trailing take "none"), a cell as a square of the inside height, the slot and inset bands over the label only, the label in the theme's case and tracking, and a total width and H. A test holds five drawn dimensions (each end, the label, the width and H) to a measured `ui-button` within 0.02px at 10, 14 and 22px, icons and empty ends, default and Editorial, and the inside height at 14px (red before in three engines); the inset, slot and border dimensions are held by nothing; the icon dimension, the bands and the drawn label's style are held since L-163. Picks, not confirmed: the slot chain to the right, the names `end`, `inside`, `width`, `H`, the "none" buttons added by the script. Not drawn: an icon-only or sm button, a button holding a spinner, badge or kbd. L-161 corrected the end-of-check line's sentences (the review of L-159).
+
+## Review
+
+Moved unchanged from `docs/STATE.md` by L-280.
+
+- **The review of L-160 and L-161 (2026-12-03, at 82a6bfaa)** passed both: a full check in a clone, 8,236 passes in three engines; the drawing matches the jig's own button within 0.02px in three engines by click and by import, at 10 to 22px, border 0 to 2, shares 0.5 to 2; the site's Tune draws the same; L-161's message prints under a mutation. Notes, not built: the "none" button, the hero's icon for none, the bands' span, the empty end's box, a glyph in a non-square cell and the drawn label's case and tracking are held by no assertion (eight mutations together stayed green); "none" wraps to a line of its own in the 404px panel (jig page and Tune at 1600 and 400px); at cell share 0.5 the button squeezes its glyphs to the 13px cell while the drawing keeps 17 and 20 and overflows; the jig page has no input for `--label-case` or `--label-tracking`, and the built jig declares both on its host, so a root theme cannot reach them: item 4 shows only when a script sets them on the host; doubled spaces in a label are drawn wider than the button draws them (old). The test's false comment fixed in L-162.

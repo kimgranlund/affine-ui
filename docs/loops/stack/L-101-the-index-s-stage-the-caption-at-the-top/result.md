@@ -39,3 +39,9 @@ Removed public properties: `--block-index-card-bg`, `--block-index-card-shadow`,
 `node scripts/check.mjs --only site,block-index` after the centring: the block-index lines and the site's stage line (now also: the group fills the stage's part in the window less its padding, and after a scroll of 300 and of -150px) pass in Chromium, Firefox and WebKit. Two FAIL lines, Firefox and WebKit only: "site tables render as their model" at `/themes: theme-inputs 62 rows, model 7 rows` (the Themes page, another layer's; Chromium passes). Red proof of the fit (call disabled) not run.
 
 Screenshots (`shots/`, Chromium, 1280px, a row hovered): Home with the stage low (stage 340..1240, group 345..895, the icon at 630 in the middle of the part under the caption) shows the caption at the stage's top left and the icon centred in the visible part.
+
+## Moved from docs/STATE.md
+
+Moved unchanged from `docs/STATE.md` by L-280.
+
+- **Site, blocks, patterns:** the index stage (L-101), the jig's end cells, tabs and Go buttons (L-102, L-112, L-125), the palette's insets (L-103), operable pattern sheets (L-105), the nesting story and links in stories (L-106, L-113), the composer (L-115, L-121), the sign-in form (L-124), buttons in sortable headings (L-126).

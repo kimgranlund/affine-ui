@@ -4,6 +4,7 @@
 export default {
   docs: [
     { file: "STATE.md", status: "maintained" },
+    { file: "STATE.digest.md", status: "maintained" },
     { file: "model.md", status: "maintained" },
     { file: "decisions.md", status: "maintained" },
     { file: "loops/README.md", status: "maintained" },

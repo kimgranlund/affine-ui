@@ -15,3 +15,9 @@ Test (`kit/test/block-composer.test.js`, geometry): at 10, 14, 22px, default and
 Screenshots (`shots/`, demo composer, Chromium, 1280 and 380px, default and Glass), read: the + button and "Ask anything" start on one line, the end group is the same distance from the end edge, the corner is rounder, nothing overlaps; at 380px the model label shortens as in L-202. Measured on the demo: default add and text 7.5px in, Glass 9px.
 
 News sentence for the next version (breaking for a page that lines up with the composer): the composer's padding is 1.5M less the border and its corner the control radius plus 1.5M; its text starts at the buttons' line.
+
+## Moved from docs/STATE.md
+
+Moved unchanged from `docs/STATE.md` by L-280.
+
+- **The composer's inset (L-203, D118, 2026-12-07, the user's "1.5 M").** The composer's bar buttons and its typed text start 1.5M from its outer edge, on one line (padding 1.5M − B; the text part's start, end and top padding 0, through the block's own `--block-composer-text-end`, since a block may not set another component's public name). Under Glass 3, 9, 21px at 10, 14, 22px text; under the default theme 1.5, 7.5, 19.5px, fractional, which no check line refused (the model's rule against it is held by no line here). Pick, not confirmed: the corner is the control radius plus 1.5M (default 5.5, 15.5, 35.5px where 7, 15, 31; Glass 11, 23, 43px where 8, 16, 32: at 10px Glass's control radius is the pill cap, 8). The test emulates Glass by `--margin-offset` and `--radius-offset`, not the theme file. Screenshots in Chromium only. Not reviewed.

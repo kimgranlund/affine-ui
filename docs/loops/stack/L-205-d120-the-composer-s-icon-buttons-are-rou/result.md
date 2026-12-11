@@ -13,3 +13,9 @@ Concentric corner report (not changed, the user's): the box's corner is control 
 Screenshots (`shots/`, demo composer, Chromium, 1280 and 380px, default and Glass), read: text starts visibly further in than the + button; the primary voice button is a circle; quiet icon buttons have no ground, so their roundness shows only in hover/focus; at 380px the model label shortens as before, nothing overlaps.
 
 News sentence: the composer's icon-only buttons are all round, and its text sits 2.5M from the edge.
+
+## Moved from docs/STATE.md
+
+Moved unchanged from `docs/STATE.md` by L-280.
+
+- **Round icon buttons and the text at 2.5M (L-205, D120, D121, 2026-12-08, the user's comments on the demo's composer).** Every icon-only button in the composer's bar is round (one rule on `ui-button:state(icon-start):state(icon-end)`; its review found this also squashes a labelled button with two icons to an H circle, see below); the typed text and placeholder sit 2.5M from the edge (`--block-composer-text-inset` is M), the buttons at 1.5M. Red before in three engines. Not changed, for the user: the corner, concentric with a control-radius button since L-203; concentric with a round one (H / 2 + 1.5M) it would be 22.5px at 14px text in the default theme where 15.5, 25 under Glass where 23 (14px measured, 10 and 22px derived; at 10px Glass is already concentric, 11 and 11).

@@ -32,3 +32,15 @@ Found:
 - Under `zoom`, computed border widths are snapped to device pixels (1.3px reads 1.333 at .75), so the zoom fixture has no border; padding and size agree with the twin.
 
 Left (unheld): `inline: true` (the IntersectionObserver) has no fixture; M2 builds the button on it. The hidden-document path (a task instead of a frame, `visibilitychange`) is untested. `lengths()` takes no scrollbar out of `inside`. A first verdict that is bistable ends in the first state it read, not the stable one.
+
+## Moved from docs/STATE.md
+
+Moved unchanged from `docs/STATE.md` by L-280.
+
+- **Fit (D129):** `kit/core/fit.js` measures in one coordinate space and gives no verdict without a box; on it `ui-list` (L-222), the button's marks (L-223, fixing L-216's flip), the composer's drop (L-224), `block-index`'s stage (L-225), the popup's step width (L-226; L-249 corrected its zoom test, which had passed for nothing alone); L-248 writes after every read under `neutral`.
+
+## Review
+
+Moved unchanged from `docs/STATE.md` by L-280.
+
+- **The review of L-222 to L-249 (at green-99)** passed six and failed L-223: each refit turns the public `:state(icon-end)` off and on, so a page's animation keyed to it restarts (at rest with a spinning end icon, 17 times in 2 s in Firefox, 2 in Chromium and WebKit, 0 before), through `fit`'s inline observer `threshold: [0, 1]`. Notes: `fit.js` has no try/finally (a throw stops it for good and leaves `settled` pending), three of its lines and others in the list, composer and `block-index` are unheld, the popup test's comparisons pass on NaN in Firefox, and two sentences. Built in L-254 (the button's read toggles a private `:state(pinned)` that the pin's CSS keys on, never `icon-end`; the default threshold; a try/finally; five fit tests) and L-255 (the list, composer, `block-index` and popup lines held, the popup's NaN red in three engines). Picks, not confirmed: `pinned` as a state, the adapter's skip. Left: a page transition on a length the pin sets can still restart. Not reviewed.

@@ -40,3 +40,9 @@ Status: record.
 ## Not run
 
 Full `npm run check`; only `--only date-picker` (867 passes, three engines, WebKit ran). A real Safari or Firefox Undo. Snapshot worktree `affine-snap-L-300-eHO1Bi` left for removal.
+
+## Review
+
+Moved unchanged from `docs/STATE.md` by L-280.
+
+- **The review of L-300 (2026-12-10, at c71d5bee)** failed it; L-300 is in 0.40.1, published. It answers the review of L-275 (1,984 routes an engine: no value, validity, form value or event differs from c71d5bee^; ten mutations red; the Undo tests reach their assertions where each engine can). Blocking, a regression: in datetime under `dates="locale"`, a change of the provider's `hour-cycle` (h12 to h23) no longer rewrites the picker's time, focused or not, so "12/8/2026, 9:30 PM" stays on screen and a one-digit edit is bad input, its raw text submitted and `change` fired (three engines); every earlier commit rewrote it to "21:30" and read the edit. D140 named "language or clock"; the review asks whether keeping the old text was meant for the clock (answered, D142). Notes: where the old language's date form is ISO itself (sv, fr-CA, lt, en-CA) the text is still rewritten at focusout (no memory is kept of a text equal to its value; no value moves); retyping the text on screen reads as the picker's own date, but erasing it and typing the same text reads it in the new language, and the brief's literal route is untested (the en-GB test ends on a comment); the pair carrying `dates` is held; sentences in `date-picker.js` (690), the manifest (158, 159), `locale.manifest.ts` (16, 72, 74), the queue's commit id (77e5661a, the pre-amend; c71d5bee). Its learning, for `kit/core/CLAUDE.md`: when a fix stops a rewrite by having the seam return the text that stands, drive every other caller of the seam (a provider change while unfocused, readonly, disabled), then edit one character of the text left on screen. Answered by D142; the fix is L-305.

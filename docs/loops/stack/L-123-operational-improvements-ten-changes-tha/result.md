@@ -15,3 +15,9 @@ Built, items 1 to 10: a refusal prints each FAIL's detail; `--only` names are ch
 - `stack.mjs` finds the owed case by the wording of a line.
 - the whole check takes 5:53 whatever the work in it, not explained.
 - site lines 125 to 190s an engine are next.
+
+## Moved from docs/STATE.md
+
+Moved unchanged from `docs/STATE.md` by L-280.
+
+- **The gate (L-123):** static check 22 s, full check 5 min 53 s, `done` of several layers, `fix:manifests`, `snapshot` and `test`, WebKit owed on a locked screen.

@@ -35,3 +35,9 @@ Editing only the time of the picker's own datetime text gives byte-identical val
 ## Left
 
 WebKit not run for any of it. Q44 is open. A bubble listener on the grid is not seen (sentence now says so).
+
+## Review
+
+Moved unchanged from `docs/STATE.md` by L-280.
+
+- **The review of L-274 (at a13f59c3, 2026-12-10)** failed it on one regression: the reset override and the mode-change line clear the picker's memory where nothing rewrites the part, so under kk-Arab with `dates="locale"` a default value never edited ("2026-10-12" shown for 10 December), after `form.reset()` or a mode set to datetime and back, takes 2026-10-12 and fires `change` at one character typed and erased (date and datetime, three engines; 4f76e09a kept it). Without the two `#wrote = NO_PAIR` the 91 tests stay green and those rows equal 4f76e09a (a trial, not applied). Plan defects, answered by the user (D133, D134): select all, Backspace, Undo brings the picker's own text back with the memory cleared, so the value becomes 2026-10-12 (Chromium, WebKit); a `lang` change (not followed, D130) drops the memory, so en-US "12/8/2026" under en-GB gives 2026-08-12 at a touch (three engines; 4f76e09a kept it, 418cfc20 as the head). A full check in a clone, 9,302 passes; the eight tests red on 4f76e09a in three engines; a route matrix of about 5,800 rows an engine equal 4f76e09a. Notes: test c's datetime half and test g's non-empty half cannot fail; `own.mode` and the mode clear cover each other; the `#typed` clears on mode and reset, the text half of the dates clear and the emptied clear in Firefox are unheld; a public `textFor('abc')` clears the memory; sentences in the manifest (line 158), `result.md`, the reset test's title, the queue's commit id (corrected). Its learning, for `kit/CLAUDE.md` (at its budget): when a fix clears a remembered write on an event, also drive that event where nothing rewrites the part.

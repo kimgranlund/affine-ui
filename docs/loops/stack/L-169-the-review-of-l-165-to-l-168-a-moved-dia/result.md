@@ -23,3 +23,9 @@ Status: done.
 ## Left
 
 - The change-set-to-theme conversion for a non-Affine theme (D101) is unchanged.
+
+## Review
+
+Moved unchanged from `docs/STATE.md` by L-280.
+
+- **The review of L-169 (2026-12-03, at 3561e1f3)** failed it on its test: the behaviour holds (34 dials, six themes, both directions, Snap on and off, about 1,200 trips and 18 scenarios in three engines, every export exactly the dials off the picked theme's base), but the new test's Undo and Reset all assertions cannot fail (six mutations of the touched set's Undo, Redo and Reset all handling stayed green in three engines, each a real fault in a probe). Notes: no assertion holds a dial typed back to its base being untouched, an import clearing the earlier touched set, the new `base.source` text or the prompt's step 1; the test's name and two comments are false. Old (since L4): with Snap on, a dial's own Reset went to the snap stop nearest the base, so it missed a base off the stops: a theme's (Soft and Roomy's card, dialog, region and page factors, Editorial's card and page factors), or Affine's once a dial the stops derive from had moved. A touched dial equal to the picked theme's base is hidden state: no row, no Reset, typing the same value does not untouch it, an import of that export drops it, and a hand-written change with `to` equal to `from` is touched. Built in L-170, which no reviewer has read: L-169's test replaced by six (four read the dial on the other theme and back; one reads the export's `base.source` and the prompt's step 1; one a dial's own Reset under Soft and Roomy), so the Undo, Redo and Reset all handling of the touched set, a dial typed back to its base, an import clearing the old set, `base.source` and the prompt's step 1 each fail under their mutation (eleven mutations, each red in three engines); a dial's own Reset returns it to the base unsnapped. Left: a touched dial equal to the picked theme's base (above).

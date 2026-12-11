@@ -11,3 +11,9 @@ Built:
 - `scripts/CLAUDE.md`: the batch's output and the rule, in one line under the budget.
 
 Picks, not confirmed: the flag name `--fewer`. The first batch after this (green-56) compared against nothing: the fallback reads the green tag's commit subject, which is the layer's (the review of L-148 to L-151; fixed in L-153).
+
+## Moved from docs/STATE.md
+
+Moved unchanged from `docs/STATE.md` by L-280.
+
+- **A batch refuses fewer passing lines (L-151, 2026-12-02).** `green-55` printed 7,678 passes where the same commit gives 8,230, with no FAIL and no skip, and was tagged; which lines it missed is not known. Since L-151 `stack.mjs batch` keeps its whole output (`.green/green-<n>/check.log`), stores each green's counts in all and per engine (`greenCounts` in the queue), and refuses fewer unless `--fewer "<why>"`. Not reviewed.

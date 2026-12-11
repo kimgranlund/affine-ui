@@ -7,3 +7,9 @@ Built: `package.json` and `package-lock.json` at 0.37.0; a news entry in `site/n
 Breaks for a page: the removed properties listed in the entry (five paint roles, four small-button lengths, three index-card properties), none aliased; the geometry of end cells, surface corners, list rows and carets; a sortable heading without a button is refused; closed panels are not drawn before the script.
 
 Picks, not confirmed: 0.37.0, a minor step as every bump before it; the entry's grouping and wording.
+
+## Moved from docs/STATE.md
+
+Moved unchanged from `docs/STATE.md` by L-280.
+
+- **In the 0.37.0 news (L-133), breaking:** the four `--button-sm-*` lengths gone (L-114); a page's `--button-shadow` no longer reaches a primary button under a lit material (L-118); a sortable heading without a button is an error (L-126); the carets' default sizes (L-117); `--row-radius` from a list (L-108).

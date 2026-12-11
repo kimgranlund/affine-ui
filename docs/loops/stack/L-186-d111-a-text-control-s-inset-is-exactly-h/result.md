@@ -24,3 +24,9 @@ Status: record.
 
 - Screenshot: `shots/input-1280-chromium.png`, the site's input sheet at 14px in Chromium: the icon cell and the box look right; no specimen there has an empty end, so the new inset is held by the tests, not seen. Not looked at: a form on the site, Firefox and WebKit on screen, half-pixel text rendering on a real screen.
 - Full check not run here (the gate's named set only).
+
+## Moved from docs/STATE.md
+
+Moved unchanged from `docs/STATE.md` by L-280.
+
+- **The text inset (L-186, L-189, D111, 2026-12-06).** A text control's empty end and the field's label and help moved from H / 2 to exactly H / 4 (input, number, textarea, select, combo box, date picker); buttons, option and menu rows unchanged. L-189 moved a geometry test and the jig's rule P5, missed by L-186's gate, after the first batch was red. Superseded by D112 (L-190, two margins). Its news sentence waits for the next version (`site/news.mjs` holds its newest entry to 0.39.0). Not reviewed.

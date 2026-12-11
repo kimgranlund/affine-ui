@@ -33,3 +33,9 @@ Picks, not confirmed:
 - `provideLocale`'s `hourCycle: "locale"` is the language's own, as the core's default.
 
 Left: `docs/STATE.md` not touched. A language change after connect is not followed (D130).
+
+## Review
+
+Moved unchanged from `docs/STATE.md` by L-280.
+
+- **The review of L-236 (at green-105)** failed it: a change of the provider's clock re-judges the picker's validity but not its value, so "9:30 PM" typed under h23 becomes valid and is submitted after a switch to h12 (three engines), and the value depends on the define order. Notes: the calendar's focus stays on the cell, not the date, when the first column moves (old code, newly reachable); three sentences; eight unheld lines. Fixes: L-258 (the picker re-reads its value through the seam on a clock change, so define order no longer matters; the calendar's focus follows its date; the sentences; tests for the unheld lines). Not reviewed.

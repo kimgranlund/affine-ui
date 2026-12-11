@@ -38,3 +38,9 @@ Status: done.
 
 - A touched dial equal to the current base stays as it is (an open question, not this layer's).
 - `promptThemeFalse` and `promptPhraseGone` (step 2) were not rerun here; the L-167 prompt test holds them.
+
+## Review
+
+Moved unchanged from `docs/STATE.md` by L-280.
+
+- **The review of L-170 (2026-12-03, at a1adc61a)** passed it: a full check in a clone, 8,290 passes; the eleven claimed mutations and nine of its own red in three engines; every Reset of 34 dials under seven themes, Snap on and off, reaches the base (952 cases), and only the twelve intended cases differ from 3561e1f3. Notes: two behaviours of a dial's own Reset are held by no assertion (that it untouches the dial, and that it is one Undo step; each a real fault under mutation, in Chromium); the test's header comment, the `base.source` test's name and message, and jig.js's comment on `raw` say more or less than is true. Built in L-171: the Reset test reads Undo, Redo and the dial back on Affine, so each unheld behaviour is red under its mutation in three engines; the sentences corrected. **Its review (2026-12-03, at f1e0f2b7)** passed it: each mutation red alone on its own read in three engines, jig.js differing from a1adc61a by one comment, the built pages equal to green-65's. Note: the Reset test's "(it is one step)" holds that a Reset is a step, not exactly one (a Reset pushing two entries stays green).

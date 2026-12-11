@@ -32,3 +32,9 @@ Run: `node scripts/stack.mjs test L-214 --only block-composer` green (596 passes
 - A row too narrow even for the caret alone still overflows: measured, with the long-name fixture, from 11.5em at 10px, 16.5em at 14px and 21.5em at 22px (three engines), so 22em at 22px is just inside.
 - Not looked at on screen (no screenshot). The compact button's pre-script look is unchanged (the label is drawn until the script runs).
 - Q42 can be closed (D124 answers it).
+
+## Moved from docs/STATE.md
+
+Moved unchanged from `docs/STATE.md` by L-280.
+
+- **The model button at narrow widths (L-214, D124, 2026-12-08, the user's "Drop to the caret").** When the model button's label, cut with an ellipsis, would have less than one H of room, the block empties it and the button is its caret alone, round (`ui-button`'s `:state(icon-only)`), named by an `aria-label` of the model's label (an author's own kept); the block takes `:state(compact)`; a resize, a model pick or a smaller text size brings the label back (a ResizeObserver; one frame of the old state may show). Five tests, four red without the drop in three engines (the squeeze was in Chromium and Firefox too at a 22em composer, 22px text). Picks, not confirmed: the one-H threshold, round, the state on the block, `aria-label`. Left: a row too narrow for the caret alone still overflows (with the long-name fixture below 11.5em, 16.5em and 21.5em at 10, 14 and 22px); before the script the label draws as before; not looked at on screen. In `green-94`; not reviewed.

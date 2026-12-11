@@ -20,7 +20,7 @@ launch.json                  the dev server for the preview pane (npm run serve)
 
 ## What loads when
 
-- **Always, at session start:** the root `CLAUDE.md` (with `docs/STATE.md`), `.claude/CLAUDE.md`, the memory index, the skill listing and the agent descriptions.
+- **Always, at session start:** the root `CLAUDE.md` (with `docs/STATE.digest.md`, generated: the version, last green, register, Tracked and open stack layers; `docs/STATE.md` is read on demand, by part), `.claude/CLAUDE.md`, the memory index, the skill listing and the agent descriptions.
 - **On reading a file in a folder:** that folder's `CLAUDE.md` (and each one above it); the file under `.claude/rules/` whose `paths:` globs match the file read, written or edited. Both are dropped on compaction until a matching file is touched again.
 - **On use:** a skill's body when it is invoked, an agent's body when it is delegated to. A subagent gets the root file and the unscoped rules, not the conversation.
 - A lesson about a kind of work goes in a rule whose `paths:` name the code it is about, not in the folder where the review sat; `npm run check` holds the rules to the entry-file budget.

@@ -57,3 +57,9 @@ Run in a snapshot of HEAD with the old source under the new test file (Chromium 
 ## Check
 
 `npm run build` 0; `npm run check:static` 0, no skip; `node scripts/check.mjs --only date-picker` 0 (partial run): 93 date-picker passes in each of Chromium, Firefox and WebKit, no FAIL, no skip, the screen unlocked. `kit/core/CLAUDE.md`'s lines read: Undo, Redo and a memory cleared by an event driven as above.
+
+## Review
+
+Moved unchanged from `docs/STATE.md` by L-280.
+
+- **The review of L-275 (2026-12-10, at 53f98dad)** failed it; L-275 is in `green-121`, pushed and published in 0.40.0. Blocking: (1) a regression: when the base's focusout rewrites the part after a language or clock change, the new text is only parked (`#pending`) and the old pair stays live, so the old text, typed again, reads as the old date (en-US to en-GB, "12/8/2026" typed keeps 2026-12-08 where it should give 2026-08-12; kk-Arab to de and sv; datetime kk-Arab under a clock change; three engines; the outcome depends on whether a touch or a second focusout came first); (2) the test "an Undo that brings back text the picker did not write" returns early in every engine (its `retype` blurs, so the base rewrites the typed text), and `#typed === gone.text` is held by nothing. Its question, whether that rewrite should happen at all, is answered by D140 (no). Notes: six lines held by nothing (date-picker.js 384, 709, 719, the three `#erased` drops); sentences in the test (1339), `result.md` (25, 54), date-picker.js (326), the manifest (158) and the queue's commit id (53f98dad, corrected); with no focusout between, the old own text typed over reads the old date (as 4f76e09a, under D132). Its learning, for `kit/CLAUDE.md` (at its budget): when a test returns early where an engine cannot do a step, make that exit throw once and read which engines reach the assertion. The fix is L-300.

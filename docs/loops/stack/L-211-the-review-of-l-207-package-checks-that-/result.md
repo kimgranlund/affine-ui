@@ -29,3 +29,9 @@ Built, all in `scripts/`, `packages/`, the root `CLAUDE.md` and `.claude/setting
 `npm run check:static` after: exit 0, "all checks passed".
 
 Picks, not confirmed: the catalog expectation counts a private registry only where its folder has one; the exports line exempts `package.json`, `README.md` and the bin; the bin's mode is set by the fixture (npm sets it on install), the built file itself stays 0644; `.green/green-<n>/packages/` as the kept place. Left: the bin's usage text and missing-catalog hint have no assertion; `affine-ui/catalog.json` has no redirect (breaking, named in the README).
+
+## Review
+
+Moved unchanged from `docs/STATE.md` by L-280.
+
+- **The review's fixes (L-211, 2026-12-08, the user's "Yes, build fixes").** The package file-set line takes its expected set from the sources (every catalog `load` path, every `kit/core/*.js`, each component's files, each registered theme; for the catalog every registry and manifest), not from `packagePlan`: the review's four drops and `tokens/reset.css` are each red. New lines, each red under its mutation: a define file bundled through the built runtime's `package.json` registers its tag (the `sideEffects` glob), the bin runs as an executable (its shebang), every catalog export resolves. `dist/packages` is a row of `outputs()` (the determinism line covers it), denied to edits in `.claude/settings.json`, named in the root `CLAUDE.md`; `buildPackages` prunes files and folders a path left; `stack.mjs batch` keeps a copy in `.green/green-<n>/packages/` (a pick), with a fixture. The runtime README has a "From 0.39.0" list of the breaking moves; the READMEs', the validator's and L-207's `result.md` sentences corrected. Held by nothing: the bin's usage and missing-catalog texts. The catalog's `load` paths and its `.ts` under `node_modules` are L-208's (its brief amended). No LICENSE (answered in D135).

@@ -17,3 +17,9 @@ With the new rule deleted from the stylesheet the test fails in Chromium and Fir
 ## Not verified
 - Screenshots (`shots/`): the site's folded Menu at 380px in Chromium, default and Liquid Glass. The site's Home has no current link, so the tinted row itself is not in the shots; the measured test holds it.
 - Firefox and WebKit by eye; the gate's result is below the log.
+
+## Moved from docs/STATE.md
+
+Moved unchanged from `docs/STATE.md` by L-280.
+
+- **The nav menu's panel links (L-188, 2026-12-06, the user's screenshot: "composed/nested radius issue").** A link in a `block-nav-menu` panel takes `max(0px, panel radius − padding − border)` through its own property `--block-nav-menu-panel-link-radius`; `--block-nav-menu-link-radius` now reaches bar links only (breaking, for the next news; the block token rule forbids a private default naming a public property). A test at 10, 14 and 22px, red without the rule in Chromium and Firefox (WebKit's red not seen). The current link's tint was not looked at on screen. Not reviewed.

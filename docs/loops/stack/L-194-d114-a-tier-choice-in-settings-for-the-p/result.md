@@ -25,3 +25,9 @@ Gated: its first `done` was refused ("changed outside L-194's scope: scripts/che
 ## Not verified
 - WebKit; Firefox and WebKit by eye; 380px with a tier (the grid walk runs at 1280 only; a specimen wider than its span takes a row as before, the fit walks run under Product only).
 - The full check: other layers' edits make `--only site` red on L-195's lines (flush manifests and the outline-offset line).
+
+## Review
+
+Moved unchanged from `docs/STATE.md` by L-280.
+
+- **Tier for previews (L-194, D114, 2026-12-06).** Settings has Tier (Product, Content, Brand), stored and applied before paint; a live specimen takes the tier's text step (+0, +2, +4px) and multiplier, its caption the drawn size ("16px (Content)"); the page, bar and Settings unchanged. The grid walk runs under each tier at 1280px only. Picks, not confirmed: the three-tiers story and height captions not tiered, row previews and framed blocks not tiered.

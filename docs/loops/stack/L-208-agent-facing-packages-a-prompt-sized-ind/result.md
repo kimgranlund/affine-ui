@@ -19,3 +19,9 @@ Picks, not confirmed: the index's shape and 64 KB bound; the schema shape (`{ ta
 
 Found: not buildable as written, "each schema refuses its counter-examples": 16 of the 26 counter-example ids (`needs-name` 29, `within`, `accepts`, `context`, ...) are about nesting, names or text, which a per-element schema cannot see. The check holds the five ids it can and names the rest (`NOT_EXPRESSIBLE`), so a new id fails until sorted. `ui-button` has no counter-example a schema can refuse (its fixtures use the enum owner).
 An early slip of mine deleted about 250 lines of `scripts/check.mjs` (a wrong anchor in a splice). I recovered the original with a read-only `git show HEAD:scripts/check.mjs` into the scratchpad and reapplied each edit; the file now differs from HEAD only by this layer's edits.
+
+## Moved from docs/STATE.md
+
+Moved unchanged from `docs/STATE.md` by L-280.
+
+- **The agent packages (L-208, D123 amended, D125):** JSON Schemas per component, a prompt-sized index, the validator as a module, `kit/core/loader.js`, `kit/core/a2ui.js`; the catalog package ships JSON and no `.ts`, its `load` paths `affine-ui/...` specifiers.

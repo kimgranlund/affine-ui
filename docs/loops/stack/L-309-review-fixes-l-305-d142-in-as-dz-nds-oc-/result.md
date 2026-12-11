@@ -18,3 +18,9 @@ Playwright's Chromium has no data for as, oc, dz and nds (`twelveHour()` returns
 
 ## Did not run
 Full `npm run check` and build (batch's); WebKit pointer owed none (session unlocked); real Safari. Q50 and Q44 behaviour untouched (D143).
+
+## Review
+
+Moved unchanged from `docs/STATE.md` by L-280.
+
+- **The review of L-309 (2026-12-10, at c09366cc)** passed it; L-309 is in 0.40.3. The new path in `readTime` fires only in as, dz, nds and oc (every 2- and 3-letter language scanned in Node, Firefox and WebKit); 52.8 M time texts give 2,832 new reads, each under a 24-hour clock with one day-period word and equal to the base's under h12, 0 lost or changed; datetime, with the generator extended to reach the path, 17.2 M texts and 4,784 new reads, each a full date, a gap and such a time; Firefox and WebKit through `valueFor`, 4,534 new reads an engine of about 435,000 rows, none outside the rule; the review's route by a real one-digit edit 64 of 64 valid with one `change` (the base 8); the two deleted clauses redundant (70 M texts, 0 differences with each put back); each new check red as claimed. Notes, all sentences or unheld: L-309's `result.md` (its datetime sweep could not reach the new path; the Firefox cause traced: its erase empties the part through `textFor('')`); the queue title (corrected); `date-picker.js` 67 and 695 and `locale.manifest.ts` 16 and 72 ("whatever its separator": a colon or the language's own 12-hour separator); `!clock.twelve &&` at `date-picker.js` 111 can hold nothing (no twelve-hour clock has an `alt`); old: Intl's own 12-hour text for nds and dz reads under no clock. Its learning, for `.claude/rules/typed-text-readers.md`: when a sweep is rerun to prove a reader's new path, first count the texts that reach the path. The sentences go into L-314.

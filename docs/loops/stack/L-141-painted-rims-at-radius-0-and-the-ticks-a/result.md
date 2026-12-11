@@ -23,3 +23,9 @@ Tests (`kit/test/materials.test.js`, two new): radius 0 blend and radius above 0
   `/(--_card-dialog-rim: [^;]*?)calc\(50% - (var\(--relief-floating-blend\) \* calc\(var\(--_card-dialog-radius\) \+ var\(--control-height, 2\.375em\) \/ 2 \* \(1 - sign\(var\(--_card-dialog-radius\)\)\)\))\)/`
   (tested to match; replacement unchanged).
 - Screenshots in `shots/` (Chromium, WebKit, Firefox; Square and Dense theme with Physical, Frosted, Liquid; join zooms before and after in Chromium). Read: Chromium and WebKit, the tick gone in the Chromium zoom.
+
+## Moved from docs/STATE.md
+
+Moved unchanged from `docs/STATE.md` by L-280.
+
+- **After it (L-141 to L-146, 2026-12-02).** A painted rim blends at radius 0 over a stand-in radius of H / 2, on every rim of the kit, the popover's and the two lists' included (L-141, L-145; identical gradients above radius 0, 390 surfaces in three engines); the tree grid's caret sits on its line's middle (it was up to 1.4px low) and the calendar's and carousel's carets are the small icon (L-143; the tree's was already level); a md button in a join runs its rim 12% past a squared side, so no tick at a joint (L-141; a literal, no property). The site's check lines take a quarter of their time, 38 to 45 s an engine where they took 132 to 195 s, with the same 604 pass lines (L-142: parallel walks on their own pages, the wiring lines in three shards; `SITE_PARALLEL`, `SITE_PROFILE=1`). Firefox draws no `border-area`, so the rim tests return early there. Picks in each `result.md`.

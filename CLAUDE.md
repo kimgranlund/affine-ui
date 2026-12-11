@@ -19,7 +19,7 @@ Node 22.18 or later (it runs the `.ts` manifests directly). No framework and no 
 
 1. `npm run build`
 2. `npm run check` exits 0. Read the output: a `skip` line is a check that did not run, a `stale` line a published page behind its source (`docs/registry.ts`). If it cannot run the browser part, say so; unverified work is not verified.
-3. Update `docs/STATE.md` if you finished, started or found something. A question for the user is open only in its "Open decisions" register, by id; a new document goes in `docs/registry.ts` with a status.
+3. Update `docs/STATE.md` (write there; only its digest, `docs/STATE.digest.md`, loads by itself, and `stack.mjs` rewrites it) if you finished, started or found something. A question for the user is open only in its "Open decisions" register, by id; a new document goes in `docs/registry.ts` with a status.
 
 ## Where things are
 
@@ -75,7 +75,7 @@ These files are the repo's only memory; git holds the history. Write a learning 
 
 ## Current state
 
-@docs/STATE.md
+@docs/STATE.digest.md
 
 ## When compacting
 

@@ -13,3 +13,9 @@ Pick, not confirmed: the new property's name `--block-composer-text-inset` (the 
 Screenshots (`shots/`, demo composer, Chromium, 1280 and 380px, default and Glass; Glass drawn by `--margin-offset` and `--radius-offset` 0 and the liquid-glass material on the root, as the demo links no theme file): read; the text starts visibly further in than the + button, nothing overlaps.
 
 News sentence for the next version: the composer's text starts 2M in, M / 2 further than its buttons.
+
+## Moved from docs/STATE.md
+
+Moved unchanged from `docs/STATE.md` by L-280.
+
+- **The composer's text edge (L-204, D119, 2026-12-07, the user's "text should have more inset/padding").** The typed text and placeholder sit 2M from the composer's outer edge at start, end and top (the text part pads `--block-composer-text-inset`, M / 2, a name not confirmed); the buttons stay at 1.5M (D118 narrowed to them). At 14px text: default 10px text, 7.5px buttons; Glass 12px and 9px. Red before in three engines; screenshots in Chromium only. Not reviewed.

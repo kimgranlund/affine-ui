@@ -43,3 +43,15 @@ Screenshots in `shots/` (Chromium, light and dark, 14px: the select, input and c
 - The contrast targets and the measuring check are L-193: nothing is measured here; strong, ink, muted, faint and disabled may miss targets on some grounds.
 - The open select list with a selected row at accent 3 was not photographed (the click did not open it in the screenshot script); the tint value is held by the tokens test.
 - `docs/STATE.md`, `docs/decisions.md` and the registries are not touched.
+
+## Moved from docs/STATE.md
+
+Moved unchanged from `docs/STATE.md` by L-280.
+
+- **Text strengths (L-192, L-193, D113, 2026-12-06).** Five text roles on fixed neutral steps: strong 12, ink 11, muted 10, faint 8, disabled 7; `--color-quiet` retired (a check line refuses it); the tint is accent 3. Headings read strong, placeholders faint, disabled text disabled; new `--<id>-heading-fg` on card, dialog, drawer, empty, alert and `ui-text`. L-193: the colour manifest names each strength's target (strong 75, ink 60, muted 45, faint 30, disabled under faint) and a check measures APCA Lc for every strength on every ground it pairs with, in both schemes, from the source's sRGB values (not a drawn page). Four light misses are accepted in the manifest, each red once it stops missing: strong on under-2 and on hover 74.5, strong on press 66.8 (no darker step), ink on press 57.8. Picks, not confirmed: strong 75, `lightgray` as the disabled fallback, the inline label at ink. Left: `tokens/manifest.ts` does not type the three new keys and its "judges no contrast" comment is now false; `scripts/CLAUDE.md` and `tokens/CLAUDE.md` do not describe the line (sentences in L-193's `result.md`).
+
+## Review
+
+Moved unchanged from `docs/STATE.md` by L-280.
+
+- **The review of L-192 to L-195 (2026-12-07, at 66e9cbe6)** failed all four, each on narrow faults: L-192, a site page's summary sentence draws strong (the heading classes' colour is unlayered in `tokens.geometry.css` and beats the sheet's `@layer kit` rule), and the calendar's weekday names and month controls went to faint (`--calendar-muted-fg`), faint on their press ground at Lc 24.7; L-193, the fixture holding disabled below faint compares 0 with 0 (the rule replaced by `true` stays green); L-194, the nesting story's captions are false under a tier (its `ui-tier` adds its own step); L-195, a flush menu's rows inside a `role="group"` get no flush padding, and under forced colours a flush listbox's active option has no mark. APCA figures confirmed against the reference (70 cells, within 0.4 at 8 bits). Notes: 17 of 24 colour mutations unheld by the kit suite; ten flush rules unheld; a flush menu beside a plain submenu leaves a 4px gap; at 380px under Brand some specimens are wider than their box; `flush` also names a relief and `ui-menu:state(flush)`; false sentences in L-192's, L-194's and L-195's `result.md` and `scripts/CLAUDE.md`. A checked subset ran in three engines, 1,509 passes.

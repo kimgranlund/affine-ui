@@ -1,5 +1,5 @@
 {
-  "next": 326,
+  "next": 327,
   "green": 129,
   "layers": [
     {
@@ -8046,18 +8046,24 @@
       "files": [
         "CLAUDE.md",
         "docs/STATE.md",
+        "docs/STATE.digest.md",
+        "docs/registry.ts",
         "docs/loops/stack",
-        "scripts/check.mjs",
-        "scripts/lib.mjs",
-        "scripts/stack.mjs"
+        "scripts/state-digest.mjs",
+        "scripts/check/records.mjs",
+        "scripts/stack.mjs",
+        "scripts/CLAUDE.md",
+        ".claude/CLAUDE.md"
       ],
-      "after": [
-        "L-275",
-        "L-276",
-        "L-277"
-      ],
-      "state": "queued",
-      "asked": "2026-12-10T15:09:50Z"
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-10T15:09:50Z",
+      "base": "a3925b3c",
+      "started": "2026-12-11T04:42:26Z",
+      "before": [],
+      "finished": "2026-12-11T05:00:29Z",
+      "checked": "static",
+      "commit": "0f003972"
     },
     {
       "id": "L-281",
@@ -9237,6 +9243,27 @@
       ],
       "state": "queued",
       "asked": "2026-12-11T04:41:41Z"
+    },
+    {
+      "id": "L-326",
+      "slug": "review-fixes-the-tooling-layers-the-read",
+      "title": "Review fixes, the tooling layers: the reader probe's datetime generator emits the language's 12-hour separator and prints how many texts reach each path (L-292, blocking); the route probe counts a THREW row; stack.mjs sweeps after batch's report lines, in a try, and spares a done layer's copy in use; the rules' paths: globs must match a file and rules in subfolders are read (or refused); the typed-text rule loads for scripts/probes; the sentences in kit/CLAUDE.md, .claude/CLAUDE.md, builder.md and briefs.md",
+      "files": [
+        "scripts/probes",
+        "scripts/stack.mjs",
+        "scripts/check/entry-files.mjs",
+        "scripts/check/kit.mjs",
+        ".claude/rules",
+        ".claude/agents/builder.md",
+        ".claude/skills/build-loop/briefs.md",
+        ".claude/CLAUDE.md",
+        "kit/CLAUDE.md"
+      ],
+      "after": [
+        "L-280"
+      ],
+      "state": "queued",
+      "asked": "2026-12-11T04:43:10Z"
     }
   ],
   "greenCounts": {
