@@ -1,0 +1,44 @@
+/* <span class="chip">: the chip pattern. A quiet filled label for a thing (a file, a person), one control height tall: an optional media in a cell H square, a name that ellipsizes at one line,
+   an optional muted meta that never shrinks, and an optional remove button in a cell H square at the inline end. Its ends follow the listbox's rows (D112): an end with no cell is one margin,
+   an end with a cell is that cell, so the text starts at H after a media and the glyph of a remove button sits in the middle of its cell. Non-interactive: the page wires the remove.
+   Source of this pattern's look. Contract: chip.manifest.ts. A page links this file after the CSS of the components inside it; see kit/patterns/CLAUDE.md. */
+
+@layer kit {
+  /* tokens */
+  span.chip {
+    --_pattern-chip-height: var(--pattern-chip-height, var(--control-height, 2.375em));
+    --_pattern-chip-end-width: var(--pattern-chip-end-width, var(--margin, 0.4375em));
+    --_pattern-chip-cell-width: var(--pattern-chip-cell-width, var(--_pattern-chip-height));
+    --_pattern-chip-radius: var(--pattern-chip-radius, var(--control-radius, 0.625em));
+    --_pattern-chip-bg: var(--pattern-chip-bg, var(--color-track, gainsboro));
+    --_pattern-chip-fg: var(--pattern-chip-fg, var(--color-ink, black));
+    --_pattern-chip-meta-fg: var(--pattern-chip-meta-fg, var(--color-muted, dimgray));
+    --_pattern-chip-remove-hover-bg: var(--pattern-chip-remove-hover-bg, var(--color-press, silver));
+    --_pattern-chip-remove-press-bg: var(--pattern-chip-remove-press-bg, var(--color-line, gainsboro));
+    --_pattern-chip-remove-bg: var(--pattern-chip-remove-bg, transparent);
+    --_pattern-chip-media-size: var(--pattern-chip-media-size, var(--slot, 1.5em));
+    --_pattern-chip-focus-ring: var(--pattern-chip-focus-ring, var(--focus-ring, 2px solid steelblue));
+    --_pattern-chip-focus-offset: var(--pattern-chip-focus-offset, 0px);
+  }
+  /* A flex row of H that never grows past its container; the name gives way first (its own ellipsis), the media, meta and remove cell never shrink. Each part is H tall, so each sits on the row's middle. A text end is one margin from what follows it, a cell or the edge. */
+  span.chip { box-sizing: border-box; display: inline-flex; vertical-align: top; height: var(--_pattern-chip-height); min-width: 0; max-width: 100%; padding: 0; margin: 0;
+    border-radius: var(--_pattern-chip-radius); background: var(--_pattern-chip-bg); color: var(--_pattern-chip-fg); white-space: nowrap; }
+  span.chip > [data-part="media"] { flex: none; box-sizing: border-box; display: flex; align-items: center; justify-content: center; width: var(--_pattern-chip-cell-width); height: var(--_pattern-chip-height); }
+  /* An image takes the cell as padding, so it is one slot square in the middle of it. */
+  span.chip > img[data-part="media"] { padding: calc((var(--_pattern-chip-cell-width) - var(--_pattern-chip-media-size)) / 2); object-fit: cover; }
+  span.chip > [data-part="name"] { flex: 1 1 auto; min-width: 0; box-sizing: border-box; padding-inline: var(--_pattern-chip-end-width); line-height: var(--_pattern-chip-height);
+    overflow: clip; text-overflow: ellipsis; white-space: nowrap; }
+  span.chip > [data-part="media"]:not([hidden]) + [data-part="name"] { padding-inline-start: 0; }
+  span.chip > [data-part="meta"] { flex: none; box-sizing: border-box; display: flex; align-items: center; justify-content: center; padding-inline-end: var(--_pattern-chip-end-width);
+    color: var(--_pattern-chip-meta-fg); line-height: var(--_pattern-chip-height); white-space: nowrap; }
+  /* The remove button: an icon-only native button in a cell, its ground the only thing that changes under the pointer. */
+  span.chip > button[data-part="remove"] { flex: none; box-sizing: border-box; display: flex; align-items: center; justify-content: center; width: var(--_pattern-chip-cell-width); height: var(--_pattern-chip-height);
+    padding: 0; margin: 0; border: 0; border-radius: var(--_pattern-chip-radius); background: var(--_pattern-chip-remove-bg); color: inherit; font: inherit; cursor: pointer; }
+  @media (hover: hover) {
+    span.chip > button[data-part="remove"]:hover { background: var(--_pattern-chip-remove-hover-bg); }
+    span.chip > button[data-part="remove"]:active { background: var(--_pattern-chip-remove-press-bg); }
+  }
+  /* The ring on the button's edge (D66), as every ring of the kit; the chip clips nothing, so none of it is cut. */
+  span.chip > button[data-part="remove"]:focus-visible { outline: var(--_pattern-chip-focus-ring); outline-offset: var(--_pattern-chip-focus-offset); }
+  span.chip[hidden], span.chip > [data-part][hidden] { display: none; }
+}

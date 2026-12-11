@@ -13,7 +13,7 @@ export const FILES = [
   'disclosure-core', 'dismiss', 'live',
   'conformance',
   'listbox', 'flush', 'combobox', 'toggle-group', 'calendar', 'otp', 'date-picker',
-  'pattern-alert', 'pattern-breadcrumb', 'pattern-pagination', 'pattern-item', 'pattern-empty', 'pattern-form', 'pattern-skeleton', 'pattern-drawer', 'pattern-video', 'pattern-audio', 'pattern-nav-item',
+  'pattern-alert', 'pattern-breadcrumb', 'pattern-pagination', 'pattern-item', 'pattern-empty', 'pattern-form', 'pattern-skeleton', 'pattern-drawer', 'pattern-video', 'pattern-audio', 'pattern-nav-item', 'pattern-chip',
   'tree', 'tree-item', 'grid', 'treegrid', 'carets-line',
   'popover',
   'tooltip', 'hover-card', 'pattern-toast',

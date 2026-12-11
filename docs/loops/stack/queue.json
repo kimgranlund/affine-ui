@@ -9897,11 +9897,15 @@
         "kit/test/suite.js"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-11T09:58:55Z",
       "base": "a21041f6",
       "started": "2026-12-11T09:59:14Z",
-      "before": []
+      "before": [],
+      "finished": "2026-12-11T11:06:08Z",
+      "checked": "static, pattern-chip,site,pages, WebKit owed",
+      "webkitOwed": true,
+      "commit": "13e7e7bb"
     },
     {
       "id": "L-349",
