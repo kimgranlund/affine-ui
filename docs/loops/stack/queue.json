@@ -10256,8 +10256,11 @@
         "scripts/check/packages.mjs"
       ],
       "after": [],
-      "state": "queued",
-      "asked": "2026-12-11T20:51:59Z"
+      "state": "active",
+      "asked": "2026-12-11T20:51:59Z",
+      "base": "3b39036a",
+      "started": "2026-12-11T20:51:59Z",
+      "before": []
     }
   ],
   "greenCounts": {
