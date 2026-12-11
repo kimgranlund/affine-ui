@@ -413,6 +413,8 @@ Each layer's `result.md` holds its picks (not confirmed unless a decision says s
 - **Outside this repo:** kimgranlund/nonoun-work#111 (the explore-variants Compare fix) is open; its skills copy is committed as b77704c in `~/.claude/skills/explore-variants`, not pushed.
 
 
+### The numbered list (older work, in order)
+
 1. The layer queue: L-058 to L-060 (hover and press looks, the wide gamut, the fallback colours), then the 0.34.0 bump (D71); then the materials and themes plan the user approved on 2026-11-26 (the taxonomy, D80, is built first as L-065, before L-061) (`docs/loops/q29-theme/materials-themes.md`): L-061 elevation tokens, L-062 materials and relief roles, L-063 the themes registry, L-064 the Materials and Themes tabs with Theme and Material in Settings. Published pages: `docs/registry.ts` holds each with its kind and a note; the Roadmap and Agent System snapshots were republished from the repo on 2026-11-26 at the user's word, after a staleness review; snapshots are republished only at the user's word.
 2. Done: `.claude/skills/build-loop/SKILL.md` and `.claude/CLAUDE.md` say which work takes a layer and which a lane (D48).
 3. Stages 4 to 6 of the schema proposal, planned as layers in `docs/loops/schema-stages/plan.md` (built: 4a L-016, 5a L-018, 6a L-019, 5c L-020, 4c L-021, 5b and 4d L-045, 4b L-046; G, 6b and 6c are answered, D53, D56, and not built; stage 3 is L-013): the shared envelope on patterns, blocks and shells; one generated registry with the catalog and the site as projections; a fresh-agent route trial. Guidance on the geometry tokens that have none waits for the same stages.
