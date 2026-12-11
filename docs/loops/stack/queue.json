@@ -1,5 +1,5 @@
 {
-  "next": 319,
+  "next": 321,
   "green": 128,
   "layers": [
     {
@@ -9011,7 +9011,7 @@
     {
       "id": "L-316",
       "slug": "a-field-s-icon-is-decoration-ui-input-an",
-      "title": "A field's icon is decoration: ui-input (and the other text controls with a leading icon) marks a leading ui-icon aria-hidden unless the page names it; the field and input manifests say the hidden label names the control and the icon decorates it; a manifest example shows a hidden label, a placeholder and a leading icon together; a test and the validator hold it",
+      "title": "A field's icon is decoration: ui-icon marks itself aria-hidden wherever it sits, unless the page names it; the field and input manifests say the hidden label names the control and the icon decorates it; a manifest example shows a hidden label, a placeholder and a leading icon together",
       "files": [
         "kit/components/input",
         "kit/components/field",
@@ -9030,7 +9030,7 @@
       "before": [],
       "finished": "2026-12-11T01:27:20Z",
       "checked": "static, input,field,number,combobox,date-picker,icon,pages",
-      "commit": "d19de6c1",
+      "commit": "df58de0e",
       "green": "green-128"
     },
     {
@@ -9075,6 +9075,62 @@
       "checked": "static, block-jig,materials",
       "commit": "df8225f8",
       "green": "green-128"
+    },
+    {
+      "id": "L-319",
+      "slug": "review-fixes-l-316-ui-icon-stays-exposed",
+      "title": "Review fixes, L-316: ui-icon stays exposed when its content names (text, img alt, svg text or title), when it is focusable or has a role or aria-describedby; a page's own aria-hidden kept in every order; the copy limit stated; the unheld lines held; tests that compute the accessible name; the sentences; the learning in .claude/rules",
+      "files": [
+        "kit/components/icon",
+        "kit/test/icon.test.js",
+        "kit/test/input.test.js",
+        "kit/test/field.test.js",
+        ".claude/rules"
+      ],
+      "after": [],
+      "state": "active",
+      "asked": "2026-12-11T01:59:53Z",
+      "base": "44c5ca83",
+      "started": "2026-12-11T02:00:07Z",
+      "before": []
+    },
+    {
+      "id": "L-320",
+      "slug": "review-fixes-l-315-field-hover-rules-at-",
+      "title": "Review fixes, L-315: field hover rules at a specificity a block's or page's strip can beat (the command palette's bare field), the hover ground falling back to a page's own --<id>-bg before the relief role, the other materials' grounds and edges resolved on the field so a subtree's role remap reaches it (or the limit stated), the unheld lines held, the sentences, the learning in .claude/rules",
+      "files": [
+        "kit/components/input",
+        "kit/components/number",
+        "kit/components/textarea",
+        "kit/components/select",
+        "kit/components/combobox",
+        "kit/components/otp",
+        "kit/components/date-picker/date-picker.css",
+        "kit/components/date-picker/date-picker.manifest.ts",
+        "kit/components/listbox",
+        "kit/blocks/composer",
+        "kit/blocks/command",
+        "tokens/materials",
+        "tokens/color/color.manifest.ts",
+        "kit/test/hover-press.test.js",
+        "kit/test/materials.test.js"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-11T02:09:31Z",
+      "base": "411717d5",
+      "started": "2026-12-11T02:09:49Z",
+      "before": [
+        ".claude/rules/own-writes.md",
+        "kit/components/icon/icon.js",
+        "kit/components/icon/icon.manifest.ts",
+        "kit/test/field.test.js",
+        "kit/test/icon.test.js",
+        "kit/test/input.test.js"
+      ],
+      "finished": "2026-12-11T02:42:59Z",
+      "checked": "static, input,number,textarea,select,combobox,otp,listbox,date-picker,block-composer,block-command,hover-press,materials,pages",
+      "commit": "16261a4e"
     }
   ],
   "greenCounts": {

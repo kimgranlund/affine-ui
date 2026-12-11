@@ -36,7 +36,7 @@
 
   /* The text area: the box's, so no border, ground, ring or handle of its own. */
   block-composer > ui-textarea, block-composer > ui-textarea:focus-within { flex: none; border: 0; border-radius: 0; background: none; box-shadow: none; outline: none; resize: none; }
-  @media (hover: hover) { block-composer > ui-textarea:not(:state(disabled), :state(user-invalid)):hover { background: none; } }
+  @media (hover: hover) { block-composer > ui-textarea:where(:not(:state(disabled), :state(user-invalid))):hover { background: none; } }
   block-composer > ui-textarea > [data-part="text"], block-composer > ui-textarea:not(:defined, :has(> [data-part="text"]))::before { padding: var(--_block-composer-text-inset) var(--_block-composer-text-inset) var(--_block-composer-text-end); }
 
   /* The row: default-size buttons, the end group pushed to the end by the model button. */

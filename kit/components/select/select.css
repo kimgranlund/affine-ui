@@ -63,9 +63,8 @@
   ui-select:not(:defined, :has(> [data-part="chevron"]))::after { content: ""; grid-column: 3; grid-row: 1; width: var(--_select-cell-width); }
   ui-select:state(placeholder) > [data-part="value"] { color: var(--_select-placeholder-fg); }
   ui-select:focus-visible { outline: var(--_select-focus-ring); outline-offset: var(--_select-focus-offset); }
-  /* Under the pointer, where one can hover: the ground takes the field hover ground under Flat and the scale's hovered border under a material that draws an edge (D145); held, the press step on its ground. A disabled box draws neither; an invalid one keeps its border. */
-  @media (hover: hover) { ui-select:not(:state(disabled), :state(user-invalid)):hover { border-color: var(--_select-hover-border-color); }
-    ui-select:not(:state(disabled), :state(user-invalid)):hover:not(:active) { background: var(--_select-hover-bg); } }
+  /* Under the pointer, where one can hover: the ground takes the field hover ground under Flat and the scale's hovered border under a material that draws an edge (D145); pressed, the press step on its ground (its rule is the more specific). A disabled box draws neither; an invalid one keeps its border. */
+  @media (hover: hover) { ui-select:where(:not(:state(disabled), :state(user-invalid))):hover { border-color: var(--_select-hover-border-color); background: var(--_select-hover-bg); } }
   ui-select:not(:state(disabled)):active { background: var(--_select-press-bg); }
   ui-select:state(user-invalid) { border-color: var(--_select-user-invalid-border-color); }
   ui-select:state(disabled) { opacity: var(--_select-disabled-opacity); cursor: default; }

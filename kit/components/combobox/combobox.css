@@ -80,7 +80,7 @@
   ui-combobox[value]:not([value=""], :defined, [multiple], :has(> [data-part="text"]))::after { content: attr(value) "\200b" / ""; color: inherit; }
   ui-combobox:focus-within { outline: var(--_combobox-focus-ring); outline-offset: var(--_combobox-focus-offset); }
   /* Under the pointer, where one can hover: the ground takes the field hover ground under Flat and the scale's hovered border under a material that draws an edge (D145); a disabled or invalid box keeps its own. */
-  @media (hover: hover) { ui-combobox:not(:state(disabled), :state(user-invalid)):hover { border-color: var(--_combobox-hover-border-color); background: var(--_combobox-hover-bg); } }
+  @media (hover: hover) { ui-combobox:where(:not(:state(disabled), :state(user-invalid))):hover { border-color: var(--_combobox-hover-border-color); background: var(--_combobox-hover-bg); } }
   ui-combobox:state(user-invalid) { border-color: var(--_combobox-user-invalid-border-color); }
   ui-combobox:state(disabled) { opacity: var(--_combobox-disabled-opacity); cursor: default; }
 

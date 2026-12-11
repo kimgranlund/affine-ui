@@ -19,6 +19,9 @@ import '../components/toggle-group/toggle-group.define.js';
 import '../components/carousel/carousel.define.js';
 import '../components/splitter/splitter.define.js';
 import '../blocks/nav-menu/nav-menu.define.js';
+import '../blocks/command/command.define.js';
+import '../blocks/composer/composer.define.js';
+import '../components/listbox/listbox.define.js';
 
 /** Each stylesheet a row needs beyond kit/test/index.html's (a pattern's or a block's), loaded once. */
 const sheets = new Set();
@@ -157,3 +160,80 @@ for (const row of ROWS) {
     }
   });
 }
+
+// L-320, the review of L-315: a field's hover and press rules do not outrank a block's or a page's rule that strips or sets its ground, and a page's own ground holds
+// under the pointer. Read as computed values under a trusted pointer, not as rules.
+const CLEAR = 'rgba(0, 0, 0, 0)';
+const FIELDS = [
+  ['input', '<ui-input aria-label="Email"></ui-input>', 'ui-input'],
+  ['number', '<ui-number aria-label="Slope" value="2"></ui-number>', 'ui-number'],
+  ['textarea', '<ui-textarea aria-label="Note"></ui-textarea>', 'ui-textarea'],
+  ['select', '<ui-select aria-label="Region"><div data-part="list"><ui-option value="eu">Europe</ui-option></div></ui-select>', 'ui-select'],
+  ['combobox', '<ui-combobox aria-label="City"><div data-part="list"><ui-option>Bern</ui-option></div></ui-combobox>', 'ui-combobox'],
+  ['otp', '<ui-otp aria-label="Code" length="4"></ui-otp>', '[data-part="cell"]:last-child'],
+  ['date-picker', '<ui-date-picker aria-label="Departure"></ui-date-picker>', 'ui-date-picker'],
+];
+const withStyle = (markup, style) => markup.replace(/^<([\w-]+)/, `<$1 style="${style}"`);
+/** The ground of `sel` in `root` under the pointer, and the pointer sent away again. */
+const hovered = async (root, host, sel) => {
+  const at = root.querySelector(host);
+  const el = root.querySelector(sel);
+  await drive([{ move: mid(at) }]);
+  const bg = getComputedStyle(el).backgroundColor;
+  await drive([{ move: away }]);
+  document.activeElement?.blur?.();
+  return bg;
+};
+
+await test('hover: a page\'s own --<id>-hover-bg wins under the pointer on the seven fields, under Flat, Physical and Outline (L-320)', async () => {
+  const own = 'rgb(250, 10, 10)', hov = 'rgb(10, 10, 250)';
+  for (const material of [null, 'physical', 'outline']) for (const [id, markup, sel] of FIELDS) {
+    await drive([{ move: away }]);
+    const root = await mount(wrap(material ? `<div data-material="${material}">${withStyle(markup, `--${id}-bg:${own};--${id}-hover-bg:${hov}`)}</div>` : withStyle(markup, `--${id}-bg:${own};--${id}-hover-bg:${hov}`)));
+    eq(await hovered(root, `ui-${id}`, sel), hov, `${id} under ${material ?? 'Flat'}: its own hover ground wins under the pointer`);
+  }
+});
+
+await test('hover: a rule that strips a field\'s ground, of the palette\'s weight wins under the pointer on the seven fields (L-320)', async () => {
+  const sheet = Object.assign(document.createElement('style'), { textContent: '@layer kit { .l320-bare > div > :is(ui-input, ui-number, ui-textarea, ui-select, ui-combobox, ui-date-picker), .l320-bare > div > ui-otp > [data-part="cells"] > [data-part="cell"] { background: none; } }' });
+  document.head.append(sheet);
+  try {
+    for (const [id, markup, sel] of FIELDS) {
+      await drive([{ move: away }]);
+      const root = await mount(wrap(`<div class="l320-bare"><div>${markup}</div></div>`));
+      eq(await hovered(root, `ui-${id}`, sel), CLEAR, `${id}: stripped by a page rule of one class and two tags (the palette's weight), it stays bare under the pointer`);
+    }
+  } finally { sheet.remove(); }
+});
+
+await test('hover: the command palette\'s bare field and the composer\'s text area draw no ground under the pointer (L-320)', async () => {
+  for (const s of ['../components/combobox/combobox.css', '../components/option/option.css', '../components/button/button.css', '../components/icon/icon.css', '../patterns/dialog/dialog.css', '../blocks/command/command.css', '../components/text-field/text-field.css', '../components/textarea/textarea.css', '../blocks/composer/composer.css']) await link(s);
+  await drive([{ move: away }]);
+  const pal = await mount(wrap('<block-command id="bc"><button data-part="trigger" type="button">Commands</button><dialog data-part="dialog" class="dialog" aria-label="Commands"><ui-combobox aria-label="Command"><ui-option value="new">New file</ui-option></ui-combobox></dialog></block-command>'));
+  const bc = pal.querySelector('block-command');
+  bc.open();
+  await bc.querySelector('ui-combobox').settled;
+  eq(getComputedStyle(bc.querySelector('ui-combobox')).backgroundColor, CLEAR, 'the palette\'s field at rest is bare');
+  eq(await hovered(pal, 'ui-combobox', 'ui-combobox'), CLEAR, 'the palette\'s field stays bare under the pointer (it drew a tint band at 0,2,1)');
+  bc.close?.();
+  const comp = await mount(wrap('<block-composer id="bc2"><ui-textarea data-part="input" aria-label="Message" rows="1"></ui-textarea><div data-part="bar"><ui-button data-part="add" variant="quiet" aria-label="Add">+</ui-button></div></block-composer>'));
+  eq(await hovered(comp, 'ui-textarea', 'ui-textarea'), CLEAR, 'the composer\'s text area stays bare under the pointer');
+});
+
+await test('hover: the listbox\'s ground and border follow the material, and every material\'s hover roles are drawn on a text box (L-320)', async () => {
+  const at = (root, value, prop) => { const i = document.createElement('i'); i.style[prop] = value; root.append(i); const c = getComputedStyle(i)[prop]; i.remove(); return c; };
+  for (const scheme of ['light', 'dark']) {
+    const root = await mount(`<div class="scope" style="font-size:14px;color-scheme:${scheme};padding:40px"><div id="n"><ui-listbox aria-label="L"><ui-option value="a">A</ui-option></ui-listbox></div>${['physical', 'frosted-glass', 'liquid-glass', 'outline'].map((m) => `<div data-material="${m}"><ui-listbox aria-label="L"><ui-option value="a">A</ui-option></ui-listbox><ui-input aria-label="x"></ui-input></div>`).join('')}</div>`);
+    const lb = (m) => getComputedStyle((m ? root.querySelector(`[data-material="${m}"]`) : root.querySelector('#n')).querySelector('ui-listbox'));
+    eq([lb().backgroundColor, lb().borderTopColor], [at(root, 'var(--color-field)', 'backgroundColor'), CLEAR], `${scheme}: a listbox under Flat is flat filled, its border clear`);
+    for (const m of ['physical', 'frosted-glass', 'liquid-glass']) eq([lb(m).backgroundColor, lb(m).borderTopColor], [at(root, 'var(--color-mid)', 'backgroundColor'), at(root, 'var(--color-edge)', 'borderTopColor')], `${scheme}: a listbox under ${m} keeps its old ground and edge`);
+    eq([lb('outline').backgroundColor, lb('outline').borderTopColor], [CLEAR, at(root, 'var(--color-muted)', 'borderTopColor')], `${scheme}: a listbox under Outline has no ground and the outline line`);
+    for (const m of ['physical', 'frosted-glass', 'liquid-glass', 'outline']) {
+      const input = root.querySelector(`[data-material="${m}"] > ui-input`);
+      await drive([{ move: mid(input) }]);
+      const st = getComputedStyle(input);
+      eq([st.backgroundColor, st.borderTopColor], [m === 'outline' ? CLEAR : at(root, 'var(--color-mid)', 'backgroundColor'), at(root, 'var(--color-edge-hover)', 'borderTopColor')], `${scheme}: under ${m} a hovered text box draws ${m === 'outline' ? 'no ground' : 'its rest ground'} and the hovered edge`);
+      await drive([{ move: away }]);
+    }
+  }
+});

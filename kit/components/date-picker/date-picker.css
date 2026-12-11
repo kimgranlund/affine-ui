@@ -46,7 +46,7 @@
   /* The ring is the text's (the manifest: drawn while the text has focus), not :focus-within: Firefox matches that while a day in the top-layer calendar has focus, Chromium and WebKit do not. */
   ui-date-picker:has(> [data-part="text"]:focus) { outline: var(--_date-picker-focus-ring); outline-offset: var(--_date-picker-focus-offset); }
   /* Under the pointer, where one can hover: the ground takes the field hover ground under Flat and the scale's hovered border under a material that draws an edge (D145); a disabled or invalid box keeps its own. */
-  @media (hover: hover) { ui-date-picker:not(:state(disabled), :state(user-invalid)):hover { border-color: var(--_date-picker-hover-border-color); background: var(--_date-picker-hover-bg); } }
+  @media (hover: hover) { ui-date-picker:where(:not(:state(disabled), :state(user-invalid))):hover { border-color: var(--_date-picker-hover-border-color); background: var(--_date-picker-hover-bg); } }
   ui-date-picker:state(user-invalid) { border-color: var(--_date-picker-user-invalid-border-color); }
   ui-date-picker:state(disabled) { opacity: var(--_date-picker-disabled-opacity); cursor: default; }
 

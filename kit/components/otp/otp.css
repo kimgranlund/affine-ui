@@ -45,7 +45,7 @@
     border: var(--_otp-border-width) solid var(--_otp-border-color); border-radius: var(--_otp-radius); background: var(--_otp-bg); box-shadow: var(--_otp-shadow); }
   ui-otp > [data-part="cells"] > [data-part="cell"][data-placeholder]::before { content: attr(data-placeholder) / ""; color: var(--_otp-placeholder-fg); }
   /* Under the pointer, where one can hover: each box takes the field hover ground under Flat and the scale's hovered border under a material that draws an edge (D145); the active box, a disabled code and an invalid one keep their own. */
-  @media (hover: hover) { ui-otp:not(:state(disabled), :state(user-invalid)):hover > [data-part="cells"] > [data-part="cell"] { border-color: var(--_otp-hover-border-color); background: var(--_otp-hover-bg); } }
+  @media (hover: hover) { ui-otp:where(:not(:state(disabled), :state(user-invalid))):hover > [data-part="cells"] > [data-part="cell"] { border-color: var(--_otp-hover-border-color); background: var(--_otp-hover-bg); } }
   ui-otp:focus-within > [data-part="cells"] > [data-part="cell"][data-active] { border-color: var(--_otp-active-border-color); }
   ui-otp > [data-part="text"] { position: absolute; top: 0; bottom: 0; left: 0; width: calc(100% + (var(--_otp-cell-size) - 1ch) / 2 + var(--_otp-gap) + var(--_otp-border-width));
     padding: 0; padding-left: calc((var(--_otp-cell-size) - 1ch) / 2); overflow: hidden; direction: ltr; unicode-bidi: bidi-override;
