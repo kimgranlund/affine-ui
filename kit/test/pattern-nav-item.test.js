@@ -19,6 +19,9 @@ const rail = (f, inner) => `<div class="scope" style="font-size:${f}px"><shell-a
 const $ = (id) => document.getElementById(id);
 const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
 const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.01)) throw new Error(`${what}: expected ${b}, got ${a}`); };
+// A text range ends on the engine's text advance, not on a box edge: WebKit lays glyphs out in 1/64px steps, so a range edge reads up to one layout unit (0.0137px measured) off the exact length.
+const LAYOUT_UNIT = 1 / 64;
+const nearText = (a, b, what) => { if (!(Math.abs(a - b) <= LAYOUT_UNIT)) throw new Error(`${what}: expected ${b}, got ${a} (to one layout unit, 1/64px)`); };
 const textLeft = (el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect().left; };
 const textRight = (el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect().right; };
 const mid = (el) => { const b = el.getBoundingClientRect(); return b.top + b.height / 2; };
@@ -33,10 +36,10 @@ for (const f of [10, 14, 22]) {
     const icon = $('i').getBoundingClientRect();
     near(icon.width, H, 'icon cell width');
     near(icon.left - box.left, 0, 'icon cell at the start edge');
-    near(textLeft($('l')) - box.left, H, 'label text starts at H');
-    near(box.right - textRight($('m')), M, 'meta text to the end edge: one margin');
+    nearText(textLeft($('l')) - box.left, H, 'label text starts at H');
+    nearText(box.right - textRight($('m')), M, 'meta text to the end edge: one margin');
     await mount(markup(f, row({ icon: false, meta: '' })));
-    near(textLeft($('l')) - $('a').getBoundingClientRect().left, M, 'no icon: label text one margin from the start');
+    nearText(textLeft($('l')) - $('a').getBoundingClientRect().left, M, 'no icon: label text one margin from the start');
     near($('a').getBoundingClientRect().right - $('l').getBoundingClientRect().right, 0, 'no meta: label runs to the end');
     near(mid($('l')), mid($('a')), 'label alone centred');
     near(parseFloat(getComputedStyle($('a')).borderTopLeftRadius), token($('a').parentElement.parentElement, '--control-radius'), 'radius');
@@ -54,7 +57,7 @@ for (const f of [10, 14, 22]) {
     near($('a').getBoundingClientRect().height, token($('w').parentElement, '--control-height'), 'still one line tall');
     near(m.getBoundingClientRect().width, short, 'meta width unchanged');
     eq(l.getBoundingClientRect().right <= m.getBoundingClientRect().left + 0.01, true, 'the label ends before the meta');
-    near(a.right - textRight(m), token($('w').parentElement, '--margin'), 'meta text stays one margin from the end');
+    nearText(a.right - textRight(m), token($('w').parentElement, '--margin'), 'meta text stays one margin from the end');
   });
 }
 

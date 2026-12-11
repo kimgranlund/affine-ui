@@ -10169,11 +10169,14 @@
         "kit/test/pattern-turn.test.js"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-11T15:29:35Z",
       "base": "9bbcac25",
       "started": "2026-12-11T15:29:35Z",
-      "before": []
+      "before": [],
+      "finished": "2026-12-11T17:13:16Z",
+      "checked": "static, pattern-nav-item,pattern-chip,pattern-turn,button,menu,block-composer,site,pages",
+      "commit": "649f2ea8"
     }
   ],
   "greenCounts": {

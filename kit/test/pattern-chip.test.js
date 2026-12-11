@@ -20,6 +20,9 @@ const markup = (f, inner, { width = 360, dir = 'ltr' } = {}) => `<div class="sco
 const $ = (id) => document.getElementById(id);
 const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
 const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.01)) throw new Error(`${what}: expected ${b}, got ${a}`); };
+// A text range ends on the engine's text advance, not on a box edge: WebKit lays glyphs out in 1/64px steps, so a range edge reads up to one layout unit (0.0137px measured) off the exact length.
+const LAYOUT_UNIT = 1 / 64;
+const nearText = (a, b, what) => { if (!(Math.abs(a - b) <= LAYOUT_UNIT)) throw new Error(`${what}: expected ${b}, got ${a} (to one layout unit, 1/64px)`); };
 const textRange = (el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect(); };
 const mid = (el) => { const b = el.getBoundingClientRect(); return b.top + b.height / 2; };
 const scopeOf = () => $('w').parentElement;
@@ -43,16 +46,16 @@ for (const f of [10, 14, 22]) {
     const media = $('i').getBoundingClientRect(), rm = $('r').getBoundingClientRect();
     near(media.width, H, 'media cell width'); near(media.height, H, 'media cell height'); near(media.left - box.left, 0, 'media at the start');
     near(rm.width, H, 'remove cell width'); near(rm.height, H, 'remove cell height'); near(box.right - rm.right, 0, 'remove at the end');
-    near(textRange($('n')).left - box.left, H, 'name text starts at H after a media');
-    near(rm.left - textRange($('m')).right, M, 'meta text one margin from the remove cell');
+    nearText(textRange($('n')).left - box.left, H, 'name text starts at H after a media');
+    nearText(rm.left - textRange($('m')).right, M, 'meta text one margin from the remove cell');
     const x = $('x').getBoundingClientRect();
     near(x.left + x.width / 2, rm.left + rm.width / 2, 'remove glyph centre x'); near(x.top + x.height / 2, rm.top + rm.height / 2, 'remove glyph centre y');
     await mount(markup(f, chip({ media: null, meta: '', remove: false })));
     const b = $('c').getBoundingClientRect();
-    near(textRange($('n')).left - b.left, M, 'no media: name text one margin from the start');
-    near(b.right - textRange($('n')).right, M, 'no meta, no remove: one margin at the end');
+    nearText(textRange($('n')).left - b.left, M, 'no media: name text one margin from the start');
+    nearText(b.right - textRange($('n')).right, M, 'no meta, no remove: one margin at the end');
     await mount(markup(f, chip({ media: null, remove: false })));
-    near($('c').getBoundingClientRect().right - textRange($('m')).right, M, 'meta last: one margin at the end');
+    nearText($('c').getBoundingClientRect().right - textRange($('m')).right, M, 'meta last: one margin at the end');
     await mount(markup(f, chip({ media: 'img' })));
     const img = $('i'), ib = img.getBoundingClientRect(), S = token(scopeOf(), '--slot');
     near(ib.width, H, 'image cell width');
@@ -64,9 +67,9 @@ await test('pattern chip: under rtl the cells mirror', async () => {
   await mount(markup(14, chip(), { dir: 'rtl' }));
   const H = token(scopeOf(), '--control-height'), box = $('c').getBoundingClientRect(), media = $('i').getBoundingClientRect(), rm = $('r').getBoundingClientRect();
   near(box.right - media.right, 0, 'media at the right'); near(rm.left - box.left, 0, 'remove at the left'); near(rm.width, H, 'remove cell width');
-  near(box.right - textRange($('n')).right, H, 'name text starts at H from the right');
+  nearText(box.right - textRange($('n')).right, H, 'name text starts at H from the right');
   await mount(markup(14, chip({ media: null, meta: '', remove: false }), { dir: 'rtl' }));
-  near($('c').getBoundingClientRect().right - textRange($('n')).right, token(scopeOf(), '--margin'), 'one margin at the inline start');
+  nearText($('c').getBoundingClientRect().right - textRange($('n')).right, token(scopeOf(), '--margin'), 'one margin at the inline start');
 });
 
 for (const f of [10, 14, 22]) {
@@ -134,8 +137,8 @@ await test('pattern chip: a hidden root and a hidden part are display none and t
   // With the media hidden the name's start is an empty end, one margin; with the remove hidden the end is one margin too.
   await mount(markup(14, chip()));
   $('i').hidden = true; $('r').hidden = true;
-  near(textRange($('n')).left - $('c').getBoundingClientRect().left, token(scopeOf(), '--margin'), 'hidden media: name one margin from the start');
-  near($('c').getBoundingClientRect().right - textRange($('m')).right, token(scopeOf(), '--margin'), 'hidden remove: meta one margin from the end');
+  nearText(textRange($('n')).left - $('c').getBoundingClientRect().left, token(scopeOf(), '--margin'), 'hidden media: name one margin from the start');
+  nearText($('c').getBoundingClientRect().right - textRange($('m')).right, token(scopeOf(), '--margin'), 'hidden remove: meta one margin from the end');
 });
 
 await test('pattern chip: a public property set on an ancestor reaches it', async () => {

@@ -21,6 +21,9 @@ const markup = (f, inner, { width = 1200, dir = 'ltr' } = {}) => `<div class="sc
 const $ = (id) => document.getElementById(id);
 const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
 const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.01)) throw new Error(`${what}: expected ${b}, got ${a}`); };
+// A text range ends on the engine's text advance, not on a box edge: WebKit lays glyphs out in 1/64px steps, so a range edge reads up to one layout unit (0.0137px measured) off the exact length.
+const LAYOUT_UNIT = 1 / 64;
+const nearText = (a, b, what) => { if (!(Math.abs(a - b) <= LAYOUT_UNIT)) throw new Error(`${what}: expected ${b}, got ${a} (to one layout unit, 1/64px)`); };
 const firstLine = (el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getClientRects()[0]; };
 /** The first line box of `el`: a probe as tall as the line, aligned to the line top, is exactly the line box. */
 const lineBox = (el) => { const p = document.createElement("i"); p.style.cssText = "display:inline-block;width:1px;vertical-align:top;height:var(--line-body)"; el.prepend(p); const r = p.getBoundingClientRect(); p.remove(); return r; };
@@ -37,7 +40,7 @@ for (const f of [10, 14, 22]) {
     near(body.width, measure, 'a long message fills the measure when the turn is wider');
     await mount(markup(f, turn({ from: 'person', text: 'Hi' })));
     const pad = parseFloat(getComputedStyle($('d')).paddingLeft), edge = parseFloat(getComputedStyle($('d')).borderLeftWidth);
-    near(R("d").width, firstLine($("s")).width + 2 * (pad + edge), 'a short message is its text plus padding and border');
+    nearText(R("d").width, firstLine($("s")).width + 2 * (pad + edge), 'a short message is its text plus padding and border');
     near(pad + edge, token(scopeOf(), '--surface-padding'), 'padded by the surface padding');
     near(parseFloat(getComputedStyle($('d')).borderTopLeftRadius), token(scopeOf(), '--surface-radius'), 'rounded by the surface radius');
     eq(getComputedStyle($('d')).backgroundColor !== 'rgba(0, 0, 0, 0)', true, 'a lifted ground');
