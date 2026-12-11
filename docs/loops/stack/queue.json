@@ -1,5 +1,5 @@
 {
-  "next": 353,
+  "next": 354,
   "green": 129,
   "layers": [
     {
@@ -10015,6 +10015,20 @@
       "checked": "static, pattern-code,site,pages, WebKit owed",
       "webkitOwed": true,
       "commit": "b1550acd"
+    },
+    {
+      "id": "L-353",
+      "slug": "the-chat-plan-s-step-6-the-turn-pattern-",
+      "title": "The chat plan's step 6: the turn pattern article.turn[data-from=person|agent] with avatar, body and actions parts; a person's turn a lifted surface at the inline end at most the measure (D157), an agent's the avatar then a column at the measure",
+      "files": [
+        "kit/patterns/turn",
+        "kit/patterns/registry.ts",
+        "kit/test/pattern-turn.test.js",
+        "kit/test/suite.js"
+      ],
+      "after": [],
+      "state": "queued",
+      "asked": "2026-12-11T12:43:18Z"
     }
   ],
   "greenCounts": {
