@@ -10153,8 +10153,11 @@
         "prototypes/agent-chat/index.html"
       ],
       "after": [],
-      "state": "queued",
-      "asked": "2026-12-11T15:18:29Z"
+      "state": "active",
+      "asked": "2026-12-11T15:18:29Z",
+      "base": "9bbcac25",
+      "started": "2026-12-11T15:29:35Z",
+      "before": []
     },
     {
       "id": "L-359",
@@ -10166,8 +10169,11 @@
         "kit/test/pattern-turn.test.js"
       ],
       "after": [],
-      "state": "queued",
-      "asked": "2026-12-11T15:29:35Z"
+      "state": "active",
+      "asked": "2026-12-11T15:29:35Z",
+      "base": "9bbcac25",
+      "started": "2026-12-11T15:29:35Z",
+      "before": []
     }
   ],
   "greenCounts": {
