@@ -2,7 +2,7 @@ import { definePattern } from '../../manifest.ts';
 
 const figure = (inner: string, language = 'js') => `<figure class="code" data-language="${language}"><figcaption data-part="bar"><span data-part="label" id="code-label">JavaScript</span><ui-button data-part="action" variant="quiet" size="sm" aria-label="Copy code"><ui-icon name="copy"></ui-icon>Copy</ui-button></figcaption><pre data-part="pre" tabindex="0" aria-labelledby="code-label"><code>${inner}</code></pre></figure>`;
 const SHORT = 'export function parseDuration(text) {\n  return 0;\n}';
-const LONG = 'const message = &quot;a line of code longer than a narrow block, which scrolls sideways and never wraps onto a second line&quot;;';
+const LONG = 'const message = &quot;a line of code longer than a block, which scrolls sideways and never wraps onto a second line&quot;;';
 
 /** <figure class="code">. Authoring and consuming rules: ../CLAUDE.md */
 export default definePattern({

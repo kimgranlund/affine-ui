@@ -1,5 +1,5 @@
 {
-  "next": 357,
+  "next": 358,
   "green": 129,
   "layers": [
     {
@@ -10108,6 +10108,32 @@
       "checked": "static, block-composer,pages, WebKit owed",
       "webkitOwed": true,
       "commit": "0193a164"
+    },
+    {
+      "id": "L-357",
+      "slug": "the-code-pattern-s-long-line-example-fit",
+      "title": "The code pattern's long-line example fits the site's specimen line in WebKit too (20px over at 1280px, 14px; L-350 was WebKit owed)",
+      "files": [
+        "kit/patterns/code/code.manifest.ts"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-11T15:11:46Z",
+      "base": "7a8ebb0f",
+      "started": "2026-12-11T15:11:51Z",
+      "before": [
+        "kit/choices.ts",
+        "kit/components/text/text.manifest.ts",
+        "kit/patterns/code/code.manifest.ts",
+        "kit/patterns/registry.ts",
+        "kit/test/suite.js",
+        "kit/patterns/prose/prose.css",
+        "kit/patterns/prose/prose.manifest.ts",
+        "kit/test/pattern-prose.test.js"
+      ],
+      "finished": "2026-12-11T15:17:45Z",
+      "checked": "static, pattern-prose,pattern-code,site,pages",
+      "commit": "bff9b87f"
     }
   ],
   "greenCounts": {
