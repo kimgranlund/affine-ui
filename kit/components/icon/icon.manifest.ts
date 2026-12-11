@@ -37,7 +37,7 @@ export default defineComponent({
     { name: "--icon-sm-glyph-size", default: "var(--icon-sm, 1em)", note: "The side of the glyph at size sm." },
     { name: "--icon-lg-glyph-size", default: "var(--icon-lg, 1.5em)", note: "The side of the glyph at size lg." },
   ],
-  a11y: { role: null, name: "None: the glyph is hidden from assistive technology. Name the control the icon sits in.", keys: [] },
+  a11y: { role: null, name: "None: the glyph is hidden from assistive technology, and so is the element unless the page names it (an aria-label, aria-labelledby or title on it or inside it). A page's own aria-hidden is never overwritten. Name the control the icon sits in.", keys: [] },
   example: "<ui-icon name=\"user\"></ui-icon>",
   examples: [
     { title: "A larger icon", markup: "<ui-icon name=\"magnifying-glass\" size=\"lg\"></ui-icon>" },

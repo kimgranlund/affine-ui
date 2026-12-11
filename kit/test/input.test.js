@@ -1,3 +1,4 @@
+import '../components/icon/icon.define.js';
 import { settled } from '../core/signals.js';
 import { eq, test, mount, px, soon, drive, form, data, key, color, textOf, press, textPart, typed, changesOn, userInvalid } from './harness.js';
 
@@ -286,4 +287,12 @@ await test('ui-input: an icon written after the text is a cell as wide as one wr
     const box = row.querySelector('#e').getBoundingClientRect(), icon = row.querySelector('#e > ui-icon').getBoundingClientRect();
     eq([w('s'), w('e'), box.right - 1 - icon.right], [H - 2, H - 2, 0], `${F}px: the start icon and the end icon are each H − 2B wide, the end one flush with the border`);
   }
+});
+
+await test('ui-input: a leading icon is aria-hidden and adds nothing to the control\'s name; a named icon stays exposed', async () => {
+  const f = await form('<ui-input id="a" aria-label="Work email"><ui-icon name="envelope-simple"></ui-icon></ui-input><ui-input id="b" aria-label="Search"><ui-icon name="magnifying-glass" aria-label="Search icon"></ui-icon></ui-input>');
+  await soon();
+  const a = f.querySelector('#a'), b = f.querySelector('#b');
+  eq([a.querySelector('ui-icon').getAttribute('aria-hidden'), a.querySelector('[data-part="text"]').getAttribute('aria-label')], ['true', 'Work email'], 'hidden, and the name is the control\'s own');
+  eq(b.querySelector('ui-icon').hasAttribute('aria-hidden'), false, 'a named icon is exposed');
 });

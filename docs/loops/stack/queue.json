@@ -1,5 +1,5 @@
 {
-  "next": 316,
+  "next": 318,
   "green": 127,
   "layers": [
     {
@@ -9006,6 +9006,47 @@
       "finished": "2026-12-11T00:50:38Z",
       "checked": "static, input,number,textarea,select,combobox,otp,listbox,date-picker,block-composer,hover-press,pages",
       "commit": "da97e90e"
+    },
+    {
+      "id": "L-316",
+      "slug": "a-field-s-icon-is-decoration-ui-input-an",
+      "title": "A field's icon is decoration: ui-input (and the other text controls with a leading icon) marks a leading ui-icon aria-hidden unless the page names it; the field and input manifests say the hidden label names the control and the icon decorates it; a manifest example shows a hidden label, a placeholder and a leading icon together; a test and the validator hold it",
+      "files": [
+        "kit/components/input",
+        "kit/components/field",
+        "kit/components/number",
+        "kit/components/combobox",
+        "kit/components/date-picker",
+        "kit/components/icon",
+        "kit/test/input.test.js",
+        "kit/test/field.test.js"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-11T00:51:03Z",
+      "base": "68924eba",
+      "started": "2026-12-11T01:07:56Z",
+      "before": [],
+      "finished": "2026-12-11T01:27:20Z",
+      "checked": "static, input,field,number,combobox,date-picker,icon,pages",
+      "commit": "d19de6c1"
+    },
+    {
+      "id": "L-317",
+      "slug": "version-0-41-0-the-user-s-package-json-a",
+      "title": "Version 0.41.0 (the user's): package.json and the lock, the news entry for 0.41.0 (breaking: field controls flat on the neutral a2 ground with a transparent border, --color-field and --color-field-hover, --<id>-hover-bg, D145, D146, L-315; a field's leading icon hidden from assistive tech, L-316; with the upload signal fix, the React value type, the validator's flag refusal and the README fixes, L-312, L-313), the README's and llms.txt's CDN addresses at 0.41.0",
+      "files": [
+        "package.json",
+        "package-lock.json",
+        "site/news.mjs",
+        "README.md",
+        "llms.txt"
+      ],
+      "after": [
+        "L-316"
+      ],
+      "state": "queued",
+      "asked": "2026-12-11T01:11:05Z"
     }
   ],
   "greenCounts": {

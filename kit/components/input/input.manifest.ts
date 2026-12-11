@@ -36,7 +36,7 @@ export default defineComponent({
     { name: "pattern", type: "string", default: "", note: "A regular expression the whole value must match.", purpose: "config" },
   ],
   children: [
-    { part: "", by: "author", what: "Before the text: a ui-icon or a text affix in a span. After a text part the author wrote: a span affix, a kbd key hint, a nested ui-button size=\"sm\", or a ui-switch or ui-checkbox of the default size (md) or sm.", accepts: ["icon", "text", "action", "form-control"], count: "many" },
+    { part: "", by: "author", what: "Before the text: a ui-icon (decoration: it shows what goes in and is hidden from assistive technology; the label or aria-label names the input) or a text affix in a span. After a text part the author wrote: a span affix, a kbd key hint, a nested ui-button size=\"sm\", or a ui-switch or ui-checkbox of the default size (md) or sm.", accepts: ["icon", "text", "action", "form-control"], count: "many" },
     { part: "text", by: "element", what: "The span that is typed into: contenteditable plaintext-only, role textbox, the name and every aria attribute. Created at the end; write <span data-part=\"text\"></span> where it belongs to put children after it.", accepts: [] },
   ],
   effects: [],

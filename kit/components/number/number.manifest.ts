@@ -31,7 +31,7 @@ export default defineComponent({
     { name: "unit", type: "string", default: "", note: "Shown before the number, hidden from assistive technology: say it in the name.", purpose: "content" },
   ],
   children: [
-    { part: "", by: "author", what: "Before the number: one ui-icon, in place of a unit. It is the start cell, H square from the outer edge, its glyph centred (D85).", accepts: ["icon"], count: "optional", order: "first" },
+    { part: "", by: "author", what: "Before the number: one ui-icon, in place of a unit. Decoration, hidden from assistive technology: the label or aria-label names the control. It is the start cell, H square from the outer edge, its glyph centred (D85).", accepts: ["icon"], count: "optional", order: "first" },
     { part: "unit", by: "element", what: "The unit, at the start.", accepts: ["text"] },
     { part: "text", by: "element", what: "The span that is typed into: contenteditable plaintext-only, role spinbutton, inputmode decimal, aria-valuenow, aria-valuemin, aria-valuemax, the name and every aria attribute. Created at the end." },
   ],

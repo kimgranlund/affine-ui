@@ -8,6 +8,9 @@
  * icon name: the file of its weight is fetched once from the icon source, and drawn when it arrives.
  * With no name, or a name that cannot be loaded, it draws nothing and leaves its children alone, so an author
  * can put their own svg inside.
+ * The host is decoration unless the page names it: with no aria-label, aria-labelledby or title on it or inside it, it writes
+ * aria-hidden="true" on itself, so a leading icon in a field never reaches assistive technology. A page's own aria-hidden is
+ * never overwritten; the element removes only the one it wrote.
  */
 import { UIElement } from '../../core/element.js';
 import { signal } from '../../core/signals.js';
@@ -74,7 +77,25 @@ export class UIIcon extends UIElement {
     size: { type: String, values: ['sm', 'md', 'lg'], default: 'md' },
   };
 
+  /** Whether the aria-hidden on the host is this element's own write. */
+  #hid = false;
+  /** Bumped when an attribute or a child that can name the icon changes. */
+  #named = signal(0);
+
   connected() {
+    const naming = ['aria-label', 'aria-labelledby', 'aria-hidden', 'title'];
+    const watch = new MutationObserver(() => { this.#named.value++; });
+    watch.observe(this, { attributes: true, attributeFilter: naming, childList: true, subtree: true });
+    this.effect(() => () => watch.disconnect());
+    this.effect(() => {
+      this.#named.value;
+      const named = this.matches('[aria-label], [aria-labelledby], [title]') || !!this.querySelector('[aria-label], [aria-labelledby], title');
+      if (this.#hid && this.getAttribute('aria-hidden') !== 'true') this.#hid = false;
+      const own = this.hasAttribute('aria-hidden') && !this.#hid;
+      if (own) return;
+      if (named) { if (this.#hid) { this.removeAttribute('aria-hidden'); this.#hid = false; } }
+      else if (!this.#hid) { this.setAttribute('aria-hidden', 'true'); this.#hid = true; }
+    });
     this.effect(() => {
       const self = /** @type {any} */ (this), name = self.name;
       const weight = WEIGHTS[/** @type {keyof typeof WEIGHTS} */ (self.size)] ?? WEIGHTS.md, all = registry.value;

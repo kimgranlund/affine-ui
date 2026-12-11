@@ -22,7 +22,7 @@ export default defineComponent({
       auto: "The default: the field takes the layout of the ui-field-group around it, else stacked. Leaving the attribute out does the same.",
       stacked: "A label above its control: the usual form, and the one for a long label or a narrow space.",
       inline: "A label beside its control, in a column shared by every field, so the controls line up: a settings form of short labels.",
-      hidden: "A short, familiar form where a placeholder or an icon says what goes in: the label is clipped out of sight and still names the control.",
+      hidden: "A short, familiar form where a placeholder or an icon says what goes in: the label is clipped out of sight and still names the control. A leading ui-icon in the control only shows what goes in: it is decoration, hidden from assistive technology.",
     } },
   ],
   children: [
@@ -58,6 +58,7 @@ export default defineComponent({
   example: "<ui-field label=\"Work email\" help=\"We only use it to send the invite.\"><ui-input name=\"email\" type=\"email\" required></ui-input></ui-field>",
   examples: [
     { title: "A hidden label: the placeholder says what goes in, the label still names the control", markup: "<ui-field label=\"Search\" layout=\"hidden\"><ui-input name=\"q\" placeholder=\"Search\"></ui-input></ui-field>" },
+    { title: "A hidden label with a leading icon: the label names the control, the icon only shows what goes in and is hidden from assistive technology", markup: "<ui-field label=\"Work email\" layout=\"hidden\"><ui-input name=\"email\" type=\"email\" placeholder=\"Work email\"><ui-icon name=\"envelope-simple\"></ui-icon></ui-input></ui-field>" },
     { title: "An inline label", markup: "<ui-field label=\"Display name\" layout=\"inline\"><ui-input name=\"display\"></ui-input></ui-field>" },
   ],
   rules: [
