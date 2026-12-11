@@ -13,3 +13,40 @@ Where: `kit/components/icon/` (icon.js, manifest), the icon, input and field tes
 Tree diff (Chromium CDP tree, ariaSnapshot in three engines), pre-L-316 base against this head: the fixture (49 icons, 14 button rows and links, fields, composites) and the demo (45 icons, all 45 aria-hidden) have 0 differing lines in the tree, the aria snapshot and the agent snapshot, in chromium, firefox and webkit. Rows: b4 "Close by img alt", b7 "×", b8 "Close by hidden span", b10 "Tx" keep their names.
 
 Ran: `stack.mjs test L-319 --only icon,input,field,button,block-jig,agent-demo,pages`: 1,157 passes before the last test edit (move test), WebKit ran (session unlocked); icon alone green after it.
+
+## Review
+
+The review of L-319, L-320 and L-321 (2026-12-11, at 0355966f, base 0baaf005) passed all three, with notes and three questions for the user.
+
+**Held:**
+- **L-316's blocking finding is gone.** The four rows keep their names: the CDP tree equals the one before L-316, and `ariaSnapshot` matches in three engines. The demo, shell, jig, built demo and 112 site routes are unchanged.
+- **A page's own `aria-hidden`** is kept in 54 orders, three engines.
+- **Mount cost:** 5,000 icons take 116 to 117 ms, against 111 to 113 before (Chromium).
+- **L-315's palette band is gone.** In three engines and both schemes, the palette's field paints the same at rest and under the pointer.
+- **A page's own `--<id>-bg`** wins under the pointer in 1,190 rows an engine, however set.
+- **With no page values, nothing moved:** 1,720 cells an engine. The only change is 30 border-colour cells on a 0px border.
+- **Mutations:** 27 of 29 were red.
+
+**Notes:**
+1. **Four icon shapes still lose their name** against 68924eba:
+   - generated content on the icon;
+   - `input type=image alt` inside it;
+   - `aria-description`;
+   - a link or button inside an icon with no tabindex, which is hidden yet focusable.
+2. **The drain line** (`icon.js` ~116) is held by no test but is not inert. Without it, a page's `aria-hidden` written one microtask after the icon is named is removed. The item 4 sentence above is wrong.
+3. **The input and field name cells** cannot fail on the hiding.
+4. **The `takeRecords()` after the element's own removal** is inert.
+5. **Old:** a page observer that strips `aria-hidden` ping-pongs with the element.
+6. **L-315's finding 3 stays a stated limit** (a question for the user).
+7. **`materials.manifest.ts` 94** omits that a remap on a `.scope` or `ui-tier` does reach the field.
+8. **Old:** the select's press rule is at 0,2,1. So is note 14: a select with its own `--select-bg`, pressed, draws `--color-press`.
+9. **Wrong records:**
+   - the commit and queue titles of L-320 and L-321, and their `result.md` "not committed" lines;
+   - the queue's commit ids for L-320 and L-321 (pre-amend; they are 57d45e5b and 0355966f).
+10. **The widened token-block allowance is general,** where D145 and D146 decide only a field's ground under hover (a question for the user).
+11. **The allowance's `continue`** skips every later rule. It passes a read with no fallback of its own, one inside `calc()`, and a name as its own fallback.
+12. **A prefixed id** (`menu-item`, `checkbox-group`) gets the wrong refusal message.
+13. **Under Flat, a page's `--<id>-border-color`** goes transparent under the pointer (a question for the user).
+15. **Sentences:** `kit/CLAUDE.md` 54 and `scripts/CLAUDE.md` ~34 do not name the allowance.
+
+Probes: the scratchpad's `review-L-319-probes/`.
