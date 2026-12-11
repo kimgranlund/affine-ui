@@ -13,6 +13,19 @@ section('entry files');
   const [maxLines, maxWords] = budget ? [+budget[1], +budget[2]] : [0, 0];
   for (const l of await budgetLines(diskFs, maxLines, maxWords)) check(l.ok, l.what, l.detail);
 
+  // The entry runs every section module (L-323): a dropped `await import` would drop a whole section and print nothing. Modules that are not sections are named here.
+  const NOT_SECTIONS = ['shared.mjs', 'helpers.mjs'];
+  const unrun = (entry, files) => files.filter((f) => f.endsWith('.mjs') && !NOT_SECTIONS.includes(f) && !new RegExp(`^await \\(await import\\('\\./check/${f.replace(/\./g, '\\.')}'\\)\\)\\.default\\(S\\);`, 'm').test(entry));
+  {
+    const entry = await read('scripts/check.mjs'), files = await diskFs.files('scripts/check');
+    const withoutKit = entry.replace(/^await \(await import\('\.\/check\/kit\.mjs'\)\)\.default\(S\);\n/m, ''), commented = entry.replace(/^(await \(await import\('\.\/check\/kit\.mjs'\)\)\.default\(S\);)$/m, '// $1');
+    const real = unrun(entry, files); // the fixtures differ from the real entry by one module, so a real fault does not read as a fixture's
+    const fixtures = [['a section dropped from the entry', unrun(withoutKit, files), [...real, 'kit.mjs']], ['a section commented out of the entry', unrun(commented, files), [...real, 'kit.mjs']], ['a shared module is no section', unrun(entry, [...files, 'shared.mjs']), real], ['a module that is neither', unrun(entry, [...files, 'stray.mjs']), [...real, 'stray.mjs']]];
+    const missed = fixtures.filter(([, got, want]) => JSON.stringify(got) !== JSON.stringify(want)).map(([what, got]) => `${what}: ${got.join(', ') || 'nothing'}`);
+    check(!real.length, 'scripts/check.mjs imports and runs every section module in scripts/check/', `not run by the entry: ${real.join(', ')} (a module that is no section goes in NOT_SECTIONS in scripts/check/entry-files.mjs)`);
+    check(!missed.length, `check: the entry's section line refuses a dropped or commented section and passes a shared module (${fixtures.length} fixtures)`, missed.join(' | '));
+  }
+
   // .claude/rules/*.md load by `paths:` (L-288): the same budget, and every file or script a rule names in backticks exists. Read here, not through entryFiles, so each fixture is a text.
   const ruleFiles = (await diskFs.files('.claude/rules')).filter((f) => f.endsWith('.md')).map((f) => `.claude/rules/${f}`);
   check(ruleFiles.length > 0, '.claude/rules holds the path-scoped rules', 'no .md file in .claude/rules');
