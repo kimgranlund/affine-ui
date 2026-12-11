@@ -92,3 +92,126 @@ await test('ui-icon: a base URL source serves one file for every weight, asked f
     eq(urls, ['https://icons.invalid/base-probe.svg'], 'one request for the three sizes');
   } finally { window.fetch = real; setIconSource(null); }
 });
+
+// The name a control takes from its content, by the accname walk: a hidden subtree adds nothing, an aria-label or an alt or an svg title names its node.
+const fromContent = (n) => {
+  if (n.nodeType === 3) return n.data;
+  if (n.nodeType !== 1 || n.getAttribute('aria-hidden') === 'true') return '';
+  const label = n.getAttribute('aria-label');
+  if (label) return label;
+  if (n.localName === 'img') return n.getAttribute('alt') ?? '';
+  const title = n.localName === 'svg' ? n.querySelector(':scope > title') : null;
+  if (title) return title.textContent;
+  return [...n.childNodes].map(fromContent).join('');
+};
+/** The computed accessible name where the engine has it, else the walk above. @param {Element} el */
+const computedName = (el) => ((/** @type {any} */ (el)).computedName ?? fromContent(el)).replace(/\s+/g, ' ').trim();
+
+const EXPOSED = [
+  ['text', '<ui-icon name="x">Close</ui-icon>'], ['a character', '<ui-icon>&times;</ui-icon>'],
+  ['clipped text', '<ui-icon name="x"><span style="position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden">Close</span></ui-icon>'],
+  ['an img with alt', '<ui-icon><img alt="Close" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="></ui-icon>'],
+  ['svg text', '<ui-icon><svg viewBox="0 0 10 10"><text x="0" y="8">Tx</text></svg></ui-icon>'],
+  ['an svg title', '<ui-icon><svg viewBox="0 0 10 10"><title>Close</title><path d="M0 0h10v10z"/></svg></ui-icon>'],
+  ['aria-label', '<ui-icon name="x" aria-label="Close"></ui-icon>'], ['aria-labelledby', '<ui-icon name="x" aria-labelledby="l319-by"></ui-icon>'],
+  ['title', '<ui-icon name="x" title="Close"></ui-icon>'],
+  ['aria-label inside', '<ui-icon><svg viewBox="0 0 10 10" role="img" aria-label="Close"></svg></ui-icon>'],
+  ['aria-labelledby inside', '<ui-icon><svg viewBox="0 0 10 10" aria-labelledby="l319-by"></svg></ui-icon>'],
+  ['title inside', '<ui-icon><svg viewBox="0 0 10 10" title="Close"></svg></ui-icon>'],
+  ['a tabindex', '<ui-icon name="x" tabindex="0"></ui-icon>'], ['a tabindex inside', '<ui-icon><svg viewBox="0 0 10 10" tabindex="0"></svg></ui-icon>'],
+  ['a role', '<ui-icon name="x" role="img"></ui-icon>'], ['aria-describedby', '<ui-icon name="x" aria-describedby="l319-by"></ui-icon>'],
+];
+const HIDDEN = [
+  ['a registered name', '<ui-icon name="x"></ui-icon>'], ['no name and no content', '<ui-icon></ui-icon>'], ['white space', '<ui-icon name="x">  </ui-icon>'],
+  ['an empty aria-label', '<ui-icon name="x" aria-label=""></ui-icon>'], ['an empty title', '<ui-icon name="x" title=""></ui-icon>'],
+  ['an img with an empty alt', '<ui-icon><img alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="></ui-icon>'],
+  ['an svg of the author\'s own, with no text', '<ui-icon><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0 0h10v10z"/></svg></ui-icon>'],
+];
+
+await test('ui-icon: it is hidden from assistive technology only when nothing about it can name it or reach it; each of text, alt, svg text and title, a label, a tab stop, a role and a description keeps it exposed', async () => {
+  registerIcons({ x: 'M0 0h256v256z' });
+  const wrap = await mount(`<div><span id="l319-by">By</span>${[...EXPOSED, ...HIDDEN].map(([, m]) => m).join('')}</div>`);
+  const icons = [...wrap.querySelectorAll('ui-icon')];
+  eq(icons.length, EXPOSED.length + HIDDEN.length, 'every row mounted');
+  const got = icons.map((el) => el.getAttribute('aria-hidden'));
+  EXPOSED.forEach(([what], i) => eq([what, got[i]], [what, null], `an icon with ${what} is exposed`));
+  HIDDEN.forEach(([what], i) => eq([what, got[EXPOSED.length + i]], [what, 'true'], `an icon with ${what} is hidden`));
+});
+
+await test('ui-icon: a button named by what its icon holds keeps its name, and a hidden icon adds none', async () => {
+  registerIcons({ x: 'M0 0h256v256z' });
+  const cases = [
+    ['svg text', '<ui-icon><svg viewBox="0 0 10 10"><text x="0" y="8">Tx</text></svg></ui-icon>', 'Tx'], ['a character', '<ui-icon>&times;</ui-icon>', '×'],
+    ['clipped text', '<ui-icon name="x"><span style="position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden">Close</span></ui-icon>', 'Close'],
+    ['an img alt', '<ui-icon><img alt="Close" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="></ui-icon>', 'Close'],
+    ['a registered glyph', '<ui-icon name="x"></ui-icon>Add', 'Add'],
+  ];
+  const wrap = await mount(`<div>${cases.map(([, icon]) => `<ui-button>${icon}</ui-button>`).join('')}</div>`);
+  cases.forEach(([what, , name], i) => eq([what, computedName(wrap.children[i])], [what, name], `the button's name from ${what}`));
+});
+
+await test('ui-icon: a name, a tab stop, a role or a description that arrives later exposes it, in each place it can arrive', async () => {
+  registerIcons({ x: 'M0 0h256v256z' });
+  const wrap = await mount('<div><span id="l319-by">By</span><ui-icon name="x" id="a"></ui-icon><ui-icon name="x" id="b"></ui-icon><ui-icon name="x" id="c"></ui-icon><ui-icon name="x" id="d"></ui-icon><ui-icon name="x" id="e"></ui-icon><ui-icon name="x" id="f"></ui-icon><ui-icon name="x" id="g"> </ui-icon><ui-icon name="x" id="h"></ui-icon><ui-icon name="x" id="i"><img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="></ui-icon><ui-icon name="x" id="j"><svg viewBox="0 0 10 10"></svg></ui-icon></div>');
+  const $ = (id) => wrap.querySelector(`#${id}`), hidden = (id) => $(id).getAttribute('aria-hidden');
+  eq(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'].map(hidden), Array(10).fill('true'), 'all hidden at first');
+  $('a').setAttribute('aria-label', 'L'); $('b').setAttribute('aria-labelledby', 'l319-by'); $('c').setAttribute('title', 'T');
+  $('d').setAttribute('tabindex', '0'); $('e').setAttribute('role', 'img'); $('f').setAttribute('aria-describedby', 'l319-by');
+  $('g').lastChild.data = '×'; // a text node's data: no attribute and no child changes
+  $('h').append(Object.assign(document.createElement('span'), { textContent: 'Close' })); // a child added
+  $('i').querySelector('img').setAttribute('alt', 'Close'); // an alt inside
+  $('j').querySelector('svg:not([data-part])').setAttribute('aria-label', 'Close'); // a name inside, deeper than a child
+  await soon();
+  eq(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'].map(hidden), Array(10).fill(null), 'each exposes the icon: aria-label, aria-labelledby, title, tabindex, role, aria-describedby, text data, a child, an alt, a name inside');
+  $('a').removeAttribute('aria-label'); $('g').lastChild.data = ' ';
+  await soon();
+  eq([hidden('a'), hidden('g')], ['true', 'true'], 'losing the name, or the text, hides it again');
+});
+
+await test('ui-icon: an aria-hidden the page wrote is kept in every order, and the element\'s own write is the only one it removes', async () => {
+  registerIcons({ x: 'M0 0h256v256z' });
+  const wrap = await mount('<div><ui-icon name="x" id="a"></ui-icon><ui-icon name="x" id="b"></ui-icon><ui-icon name="x" id="c"></ui-icon><ui-icon name="x" id="d"><svg viewBox="0 0 10 10"></svg></ui-icon></div>');
+  const $ = (id) => wrap.querySelector(`#${id}`), hidden = (id) => $(id).getAttribute('aria-hidden');
+  eq(['a', 'b', 'c', 'd'].map(hidden), ['true', 'true', 'true', 'true'], 'hidden by the element');
+  $('a').setAttribute('aria-hidden', 'true'); // the page writes over the element's, the same value
+  $('b').setAttribute('aria-hidden', 'false');
+  $('d').querySelector('svg:not([data-part])').setAttribute('aria-hidden', 'true'); // the author's own svg: not the host's attribute
+  await soon();
+  $('a').setAttribute('aria-label', 'Named later'); $('b').setAttribute('aria-label', 'Named later'); $('d').setAttribute('aria-label', 'Named later');
+  await soon();
+  eq([hidden('a'), hidden('b'), hidden('d')], ['true', 'false', null], 'the page\'s own value is kept after the icon is named; an attribute on an svg inside is not the page\'s on the host');
+  $('c').removeAttribute('aria-hidden'); // the page removes what the element wrote
+  await soon();
+  eq(hidden('c'), 'true', 'an unnamed icon the page unhid is hidden again by the element');
+  $('c').setAttribute('aria-hidden', 'false'); $('c').removeAttribute('aria-hidden'); $('c').setAttribute('aria-label', 'Named');
+  await soon();
+  eq(hidden('c'), null, 'a page that removed its own aria-hidden from a named icon leaves it exposed');
+});
+
+await test('ui-icon: a copy of an upgraded unnamed icon carries the element\'s aria-hidden with no memory, so naming the copy does not expose it (the stated limit)', async () => {
+  registerIcons({ x: 'M0 0h256v256z' });
+  const wrap = await mount('<div><ui-icon name="x" id="a"></ui-icon></div>');
+  const copy = wrap.querySelector('#a').cloneNode(true);
+  copy.id = 'b';
+  wrap.append(copy);
+  await soon();
+  copy.setAttribute('aria-label', 'Named');
+  await soon();
+  eq([wrap.querySelector('#a').getAttribute('aria-hidden'), copy.getAttribute('aria-hidden')], ['true', 'true'], 'the copy keeps it as the page\'s');
+});
+
+await test('ui-icon: a page\'s aria-hidden survives a move in one task, and a write made while the icon is detached for longer', async () => {
+  registerIcons({ x: 'M0 0h256v256z' });
+  const wrap = await mount('<div><ui-icon name="x" id="a"></ui-icon><ui-icon name="x" id="b"></ui-icon><ui-icon name="x" id="c"></ui-icon><section id="to"></section></div>');
+  const [a, b, c] = ['a', 'b', 'c'].map((id) => wrap.querySelector(`#${id}`));
+  a.setAttribute('aria-hidden', 'true'); // the page writes over the element's, then moves the icon in the same task
+  wrap.querySelector('#to').append(a);
+  b.remove(); c.remove();
+  await soon(); // out of the document for a whole task: the element has torn down and its observer is gone
+  b.setAttribute('aria-hidden', 'false'); // written while detached
+  wrap.append(b, c); // c is a plain move: nothing of the page's
+  await soon();
+  for (const el of [a, b, c]) el.setAttribute('aria-label', 'Named');
+  await soon();
+  eq([a, b, c].map((el) => el.getAttribute('aria-hidden')), ['true', 'false', null], 'the page\'s write in the move\'s task and the one made detached are kept; the element\'s own write is removed when a moved icon is named');
+});

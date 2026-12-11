@@ -289,10 +289,15 @@ await test('ui-input: an icon written after the text is a cell as wide as one wr
   }
 });
 
-await test('ui-input: a leading icon is aria-hidden and adds nothing to the control\'s name; a named icon stays exposed', async () => {
-  const f = await form('<ui-input id="a" aria-label="Work email"><ui-icon name="envelope-simple"></ui-icon></ui-input><ui-input id="b" aria-label="Search"><ui-icon name="magnifying-glass" aria-label="Search icon"></ui-icon></ui-input>');
+await test('ui-input: a leading icon is aria-hidden and adds nothing to the control\'s computed name, even inside the label that names it; a named icon stays exposed', async () => {
+  const f = await form('<label id="l319-lab"><ui-icon name="envelope-simple"></ui-icon> Work email</label><ui-input id="a" aria-labelledby="l319-lab"><ui-icon name="envelope-simple"></ui-icon></ui-input><ui-input id="b" aria-label="Search"><ui-icon name="magnifying-glass" aria-label="Search icon"></ui-icon></ui-input>');
   await soon();
   const a = f.querySelector('#a'), b = f.querySelector('#b');
-  eq([a.querySelector('ui-icon').getAttribute('aria-hidden'), a.querySelector('[data-part="text"]').getAttribute('aria-label')], ['true', 'Work email'], 'hidden, and the name is the control\'s own');
+  const fromContent = (n) => (n.nodeType === 3 ? n.data : n.nodeType !== 1 || n.getAttribute('aria-hidden') === 'true' ? '' : n.getAttribute('aria-label') || [...n.childNodes].map(fromContent).join(''));
+  const computedName = (el) => ((/** @type {any} */ (el)).computedName ?? (el.getAttribute('aria-labelledby') ?? '').split(' ').filter(Boolean).map((id) => fromContent(document.getElementById(id))).join(' ') ?? '').replace(/\s+/g, ' ').trim() || el.getAttribute('aria-label');
+  eq([a.querySelector('ui-icon').getAttribute('aria-hidden'), computedName(a.querySelector('[data-part="text"]') ?? a)], ['true', 'Work email'], 'hidden, and the name is the label\'s text with the icon in it adding nothing');
   eq(b.querySelector('ui-icon').hasAttribute('aria-hidden'), false, 'a named icon is exposed');
+  b.querySelector('ui-icon').removeAttribute('aria-label');
+  await soon();
+  eq(b.querySelector('ui-icon').getAttribute('aria-hidden'), 'true', 'and hidden again once it has no name');
 });

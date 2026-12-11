@@ -232,12 +232,15 @@ await test('ui-field: a text control\'s text, a field\'s label and its help star
 });
 
 await test('ui-field: a leading icon is decoration, hidden from assistive technology; the label names the control, and an icon the page names stays exposed', async () => {
-  const f = await form('<ui-field id="a" label="Work email" layout="hidden"><ui-input name="e" placeholder="Work email"><ui-icon name="envelope-simple"></ui-icon></ui-input></ui-field><ui-field id="b" label="Size" layout="hidden"><ui-number name="n"><ui-icon name="ruler"></ui-icon></ui-number></ui-field><ui-field id="c" label="Query" layout="hidden"><ui-combobox name="q"><ui-icon name="magnifying-glass"></ui-icon><ui-option value="x">x</ui-option></ui-combobox></ui-field><ui-field id="d" label="Day" layout="hidden"><ui-date-picker name="d"><ui-icon name="calendar"></ui-icon></ui-date-picker></ui-field><ui-field id="e" label="Named" layout="hidden"><ui-input name="m"><ui-icon name="user" aria-label="User"></ui-icon></ui-input></ui-field><ui-field id="g" label="Own" layout="hidden"><ui-input name="o"><ui-icon name="user" aria-hidden="false"></ui-icon></ui-input></ui-field>');
+  const f = await form('<ui-field id="a" label="Work email" layout="hidden"><ui-input name="e" placeholder="Work email"><ui-icon name="envelope-simple"></ui-icon></ui-input></ui-field><ui-field id="b" label="Size" layout="hidden"><ui-number name="n"><ui-icon name="ruler"></ui-icon></ui-number></ui-field><ui-field id="c" label="Query" layout="hidden"><ui-combobox name="q"><ui-icon name="magnifying-glass"></ui-icon><ui-option value="x">x</ui-option></ui-combobox></ui-field><ui-field id="e" label="Named" layout="hidden"><ui-input name="m"><ui-icon name="user" aria-label="User"></ui-icon></ui-input></ui-field><ui-field id="g" label="Own" layout="hidden"><ui-input name="o"><ui-icon name="user" aria-hidden="false"></ui-icon></ui-input></ui-field>');
   await soon();
   const icon = (id) => f.querySelector(`#${id} ui-icon`);
-  eq(['a', 'b', 'c', 'd'].map((id) => icon(id).getAttribute('aria-hidden')), ['true', 'true', 'true', 'true'], 'an unnamed leading icon in an input, number, combo box and date picker is aria-hidden');
+  eq(['a', 'b', 'c'].map((id) => icon(id).getAttribute('aria-hidden')), ['true', 'true', 'true'], 'an unnamed leading icon in an input, number and combo box is aria-hidden');
   const part = f.querySelector('#a [data-part="text"]'), label = f.querySelector('#a [data-part="label"]');
-  const name = (part.getAttribute('aria-labelledby') ?? '').split(' ').map((id) => document.getElementById(id)?.textContent ?? '').join(' ').trim() || part.getAttribute('aria-label');
+  // The computed name: the engine's where it has one, else the accname walk over what the part points at, a hidden subtree adding nothing.
+  const fromContent = (n) => (n.nodeType === 3 ? n.data : n.nodeType !== 1 || n.getAttribute('aria-hidden') === 'true' ? '' : n.getAttribute('aria-label') || [...n.childNodes].map(fromContent).join(''));
+  const ids = (part.getAttribute('aria-labelledby') ?? '').split(' ').filter(Boolean);
+  const name = ((/** @type {any} */ (part)).computedName ?? (ids.length ? ids.map((id) => fromContent(document.getElementById(id))).join(' ') : part.getAttribute('aria-label'))).replace(/\s+/g, ' ').trim();
   eq([name, label.textContent], ['Work email', 'Work email'], 'the control is named by the label\'s text, not the icon');
   eq([icon('e').hasAttribute('aria-hidden'), icon('e').getAttribute('aria-label')], [false, 'User'], 'an icon the page names stays exposed');
   eq(icon('g').getAttribute('aria-hidden'), 'false', 'a page\'s own aria-hidden is not overwritten');

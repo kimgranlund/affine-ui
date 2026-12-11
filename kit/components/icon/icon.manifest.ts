@@ -37,7 +37,7 @@ export default defineComponent({
     { name: "--icon-sm-glyph-size", default: "var(--icon-sm, 1em)", note: "The side of the glyph at size sm." },
     { name: "--icon-lg-glyph-size", default: "var(--icon-lg, 1.5em)", note: "The side of the glyph at size lg." },
   ],
-  a11y: { role: null, name: "None: the glyph is hidden from assistive technology, and so is the element unless the page names it (an aria-label, aria-labelledby or title on it or inside it). A page's own aria-hidden is never overwritten. Name the control the icon sits in.", keys: [] },
+  a11y: { role: null, name: "None: the glyph is hidden from assistive technology, and so is the element, unless something can name it or reach it: text, an img with alt, an svg title or text, an aria-label, aria-labelledby or title on it or inside it, a tabindex, or on the element a role or aria-describedby (the glyph the element draws does not count). An aria-hidden the element did not write is the page's, in any order, and is never overwritten or removed; a page that removes it from an unnamed icon gets the element's own back. Limits: an aria-hidden=\"true\" the page writes over the element's own while the icon is out of the document is not told from it; a copy of an upgraded icon (cloneNode) carries the element's aria-hidden with no memory of it, so the copy reads it as the page's and naming the copy does not expose it. Name the control the icon sits in.", keys: [] },
   example: "<ui-icon name=\"user\"></ui-icon>",
   examples: [
     { title: "A larger icon", markup: "<ui-icon name=\"magnifying-glass\" size=\"lg\"></ui-icon>" },

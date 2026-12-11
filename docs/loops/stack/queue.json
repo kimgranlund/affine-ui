@@ -1,5 +1,5 @@
 {
-  "next": 321,
+  "next": 322,
   "green": 128,
   "layers": [
     {
@@ -9088,11 +9088,14 @@
         ".claude/rules"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-11T01:59:53Z",
       "base": "44c5ca83",
       "started": "2026-12-11T02:00:07Z",
-      "before": []
+      "before": [],
+      "finished": "2026-12-11T03:05:01Z",
+      "checked": "static, icon,input,field,button,block-jig,agent-demo,number,textarea,select,combobox,otp,date-picker,block-composer,block-command,hover-press,materials,pages",
+      "commit": "125f5381"
     },
     {
       "id": "L-320",
@@ -9131,6 +9134,37 @@
       "finished": "2026-12-11T02:42:59Z",
       "checked": "static, input,number,textarea,select,combobox,otp,listbox,date-picker,block-composer,block-command,hover-press,materials,pages",
       "commit": "16261a4e"
+    },
+    {
+      "id": "L-321",
+      "slug": "d145-and-d146-as-decided-a-page-s-own-id",
+      "title": "D145 and D146 as decided: a page's own --<id>-bg keeps its ground under the pointer; the token-block line lets a component's own public property stand as a nested fallback of another of its own public properties, with fixtures; the seven field controls' and the composer's hover ground fall back to --<id>-bg before the relief role",
+      "files": [
+        "scripts/check/tokens.mjs",
+        "kit/components/input",
+        "kit/components/number",
+        "kit/components/textarea",
+        "kit/components/select",
+        "kit/components/combobox",
+        "kit/components/otp",
+        "kit/components/date-picker/date-picker.css",
+        "kit/components/date-picker/date-picker.manifest.ts",
+        "kit/blocks/composer",
+        "kit/test/hover-press.test.js"
+      ],
+      "after": [],
+      "state": "active",
+      "asked": "2026-12-11T02:43:14Z",
+      "base": "57d45e5b",
+      "started": "2026-12-11T02:43:14Z",
+      "before": [
+        ".claude/rules/own-writes.md",
+        "kit/components/icon/icon.js",
+        "kit/components/icon/icon.manifest.ts",
+        "kit/test/field.test.js",
+        "kit/test/icon.test.js",
+        "kit/test/input.test.js"
+      ]
     }
   ],
   "greenCounts": {

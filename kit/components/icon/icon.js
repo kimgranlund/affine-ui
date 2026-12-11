@@ -8,9 +8,12 @@
  * icon name: the file of its weight is fetched once from the icon source, and drawn when it arrives.
  * With no name, or a name that cannot be loaded, it draws nothing and leaves its children alone, so an author
  * can put their own svg inside.
- * The host is decoration unless the page names it: with no aria-label, aria-labelledby or title on it or inside it, it writes
- * aria-hidden="true" on itself, so a leading icon in a field never reaches assistive technology. A page's own aria-hidden is
- * never overwritten; the element removes only the one it wrote.
+ * The host is decoration unless something can name it or reach it: it writes aria-hidden="true" on itself only when it has
+ * no text, no img alt, no aria-label, aria-labelledby or title on it or inside it, no tabindex, and on the host no role or
+ * aria-describedby, so a leading icon in a field never reaches assistive technology and an icon that names its button does.
+ * The glyph it draws does not count. An aria-hidden the element did not write is the page's, in any order: it is never
+ * overwritten or removed. A page that removes the attribute from an unnamed icon gets the element's own write back.
+ * A write of the same value while the icon is detached is not seen. A copy of an upgraded icon (cloneNode) carries the element's aria-hidden with no memory, so it is read as the page's.
  */
 import { UIElement } from '../../core/element.js';
 import { signal } from '../../core/signals.js';
@@ -44,6 +47,10 @@ const FOLDER = 'https://cdn.jsdelivr.net/npm/@phosphor-icons/core@2.1.1/assets/'
  * @param {string} name @param {string} [weight]
  */
 export const PHOSPHOR = (name, weight = 'bold') => `${FOLDER}${weight}/${name}${weight === 'regular' ? '' : `-${weight}`}.svg`;
+/** What names an icon or reaches it from inside, and on the host also a role or a description. */
+const INSIDE = '[aria-label]:not([aria-label=""]), [aria-labelledby], [title]:not([title=""]), img[alt]:not([alt=""]), [tabindex]';
+const HOST = `${INSIDE}, [role], [aria-describedby]`;
+const NAMING = ['aria-label', 'aria-labelledby', 'aria-hidden', 'aria-describedby', 'title', 'alt', 'tabindex', 'role'];
 const NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 /** @type {string | ((name: string, weight: string) => string) | null} */
 let source = PHOSPHOR;
@@ -79,22 +86,37 @@ export class UIIcon extends UIElement {
 
   /** Whether the aria-hidden on the host is this element's own write. */
   #hid = false;
-  /** Bumped when an attribute or a child that can name the icon changes. */
+  /** Whether the page owns the host's aria-hidden: one that is there and was not this element's write. */
+  #own = false;
+  /** Bumped when an attribute, a child or a text that can name the icon changes. */
   #named = signal(0);
 
+  /** A record of aria-hidden that this element did not write is the page's, whatever its value, and so is its removal. @param {MutationRecord[]} records */
+  #heard(records) {
+    if (!records.some((r) => r.target === this && r.attributeName === 'aria-hidden')) return;
+    this.#hid = false;
+    this.#own = this.hasAttribute('aria-hidden');
+  }
+
+  /** Whether anything can name the icon or reach it: text, an alt, a label, a title, a tab stop, a role, a description. */
+  #isNamed() {
+    return !!(this.textContent?.trim()) || this.matches(HOST) || !!this.querySelector(INSIDE);
+  }
+
   connected() {
-    const naming = ['aria-label', 'aria-labelledby', 'aria-hidden', 'title'];
-    const watch = new MutationObserver(() => { this.#named.value++; });
-    watch.observe(this, { attributes: true, attributeFilter: naming, childList: true, subtree: true });
+    // At connect, an aria-hidden with no write of ours behind it is the page's (or a copy's: the limit in the manifest).
+    // A reconnect after a write the page made while the icon was detached: what is there is no longer the element's own.
+    if (this.#hid && this.getAttribute('aria-hidden') !== 'true') this.#hid = false;
+    this.#own = this.hasAttribute('aria-hidden') && !this.#hid;
+    const watch = new MutationObserver((records) => { this.#heard(records); this.#named.value++; });
+    watch.observe(this, { attributes: true, attributeFilter: NAMING, childList: true, subtree: true, characterData: true });
     this.effect(() => () => watch.disconnect());
     this.effect(() => {
       this.#named.value;
-      const named = this.matches('[aria-label], [aria-labelledby], [title]') || !!this.querySelector('[aria-label], [aria-labelledby], title');
-      if (this.#hid && this.getAttribute('aria-hidden') !== 'true') this.#hid = false;
-      const own = this.hasAttribute('aria-hidden') && !this.#hid;
-      if (own) return;
-      if (named) { if (this.#hid) { this.removeAttribute('aria-hidden'); this.#hid = false; } }
-      else if (!this.#hid) { this.setAttribute('aria-hidden', 'true'); this.#hid = true; }
+      this.#heard(watch.takeRecords());
+      if (this.#own) return;
+      if (this.#isNamed()) { if (this.#hid) { this.removeAttribute('aria-hidden'); this.#hid = false; watch.takeRecords(); } }
+      else if (!this.#hid) { this.setAttribute('aria-hidden', 'true'); this.#hid = true; watch.takeRecords(); }
     });
     this.effect(() => {
       const self = /** @type {any} */ (this), name = self.name;
