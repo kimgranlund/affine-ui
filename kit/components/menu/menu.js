@@ -6,6 +6,8 @@
  * (../../core/popup.js) under its trigger, the element whose id is `for`, or, for a submenu (a ui-menu inside a ui-menu-item),
  * at the end of that item (mirrored under :dir(rtl): from the trigger's right edge, a submenu to the left; under rtl the place its
  * fallbacks reach is read at the open and marked :state(flush), :state(above) or :state(slide), which menu.css makes its own rule). It holds ui-menu-item elements, hr separators and div role=group, and nothing in it is moved or copied.
+ * A group may start with a label, a child marked data-part="label" (D166): set as a kicker, not an item (no focus, not in roving or typeahead), and it names its group
+ * (aria-labelledby, written here unless the author named the group with aria-label or aria-labelledby, and taken back when the label leaves).
  *
  * `open` is a property only, and state, not a change key: it always says whether the menu is showing. setOpen(open), close() and
  * openAt(x, y) are actions on it and fire no beforechange. items() lists its own items for an agent.
@@ -137,6 +139,24 @@ export class UIMenu extends UIElement {
 
     // Its side: the attribute's, else end for a submenu.
     this.effect(() => { const side = self.side; this.state('end', this.hasAttribute('side') ? side === 'end' : !!this.parentItem); });
+
+    // A group's label names it (D166), unless the author named the group; the name is taken back when the label leaves.
+    const named = new WeakMap();
+    const nameGroups = () => {
+      for (const group of this.querySelectorAll(':scope > [role="group"]')) {
+        const label = group.querySelector(':scope > [data-part="label"]'), ours = named.get(group);
+        if (label && !group.hasAttribute('aria-label') && (!group.hasAttribute('aria-labelledby') || ours)) {
+          if (!label.id) label.id = `ui-menu-label-${++serial}`;
+          put(group, 'aria-labelledby', label.id); named.set(group, label.id);
+        } else if (ours && !label) { if (group.getAttribute('aria-labelledby') === ours) group.removeAttribute('aria-labelledby'); named.delete(group); }
+      }
+    };
+    this.effect(() => {
+      nameGroups();
+      const watch = new MutationObserver(nameGroups);
+      watch.observe(this, { childList: true, subtree: true });
+      return () => watch.disconnect();
+    });
 
     // The trigger and its wiring.
     this.effect(() => { self.for; untracked(() => this.#resolve()); });

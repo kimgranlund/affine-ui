@@ -20,10 +20,11 @@ export default defineComponent({
     { name: "value", type: "string", default: "", note: "Submitted with the name when this button submits the form.", purpose: "id" },
     { name: "disabled", type: "boolean", default: false, note: "The property stays false when a fieldset above is disabled: read isDisabled, which is true in both cases.", purpose: "state" },
     { name: "required", type: "boolean", default: false, note: "No effect on a button: it holds no value.", purpose: "state" },
-    { name: "variant", type: "enum", default: "default", values: ["default", "primary", "quiet"], purpose: "config", valueNotes: {
+    { name: "variant", type: "enum", default: "default", values: ["default", "primary", "quiet", "text"], purpose: "config", valueNotes: {
       default: "Any action that is not the main one, beside a primary or alone: the over-1 ground, an edge border and ink text.",
       primary: "The one main action of a form, card or dialog; at most one per group: the accent ground and border.",
       quiet: "A secondary action that should not draw the eye, or an icon-only tool: no ground and no border.",
+      text: "A trigger or action that should read as text in a row of text, such as a model picker or \"Sort by\" (D165): the label and its icons with no ground, border, radius or end padding, still one control tall; muted at rest, ink under the pointer and while held. Not for navigation: a native a belongs there. Icon-only it is the bare icon in its square, with no ground.",
     } },
     { name: "type", type: "enum", default: "button", values: ["button", "submit", "reset"], note: "What activation does to the form.", purpose: "config", valueNotes: {
       button: "An action a script handles (open, toggle, delete): activation fires click and does nothing to the form.",
@@ -56,7 +57,7 @@ export default defineComponent({
     { key: "fillIn", default: "Please fill in this field." },
   ],
   tokens: ["--border", "--control-height", "--control-radius", "--corner-style", "--end-cell-share", "--end-empty-share", "--label-case", "--label-tracking", "--nested-height", "--nested-radius", "--text-label", "--relief-lifted-ground", "--relief-lifted-edge", "--relief-lifted-shadow", "--relief-lifted-filter", "--fill-up", "--relief-lifted-face", "--relief-lifted-face-dark", "--relief-lifted-solid-edge", "--relief-lifted-lit", "--relief-lifted-blend", "--relief-lifted-shade", "--relief-lifted-solid-lit", "--relief-lifted-solid-shade", "--relief-lifted-solid-shadow"],
-  colors: ["--color-accent", "--color-accent-hover", "--color-over-1", "--color-edge", "--color-hover", "--color-ink", "--color-on-accent", "--color-press", "--color-tint"],
+  colors: ["--color-muted", "--color-accent", "--color-accent-hover", "--color-over-1", "--color-edge", "--color-hover", "--color-ink", "--color-on-accent", "--color-press", "--color-tint"],
   properties: [
     { name: "--button-height", default: "var(--control-height, 2.375em)" },
     { name: "--button-cell-width", default: "calc(var(--end-cell-share, 1) * var(--_button-height) - 2 * var(--_button-border-width))", note: "Size md: An end cell, `--end-cell-share` × H less two borders (by default H less two borders), a square inside the border (L-100, the user's pick of 2026-11-30): the width of an end that holds an icon, which the icon's box fills; one icon alone is the same square, centred. The text beside it starts at H − B; the glyph sits exactly on H / 2 (D85, D89)." },
@@ -76,6 +77,13 @@ export default defineComponent({
     { name: "--button-primary-fg", default: "var(--color-on-accent, black)" },
     { name: "--button-quiet-bg", default: "transparent" },
     { name: "--button-quiet-border-color", default: "transparent" },
+    { name: "--button-text-bg", default: "transparent", note: "The variant text (D165): its ground, at rest, under the pointer, held and while pressed: none, and it never changes." },
+    { name: "--button-text-border-color", default: "transparent" },
+    { name: "--button-text-border-width", default: "0px", note: "The variant text has no border: its box is its label and icons, so a text-only label starts on the box's start. Its lines and cells keep the lengths they have under a border, centred in the box." },
+    { name: "--button-text-end-width", default: "0px", note: "An end of the variant text that holds nothing: no padding." },
+    { name: "--button-text-radius", default: "0px", note: "The variant text has no corner; its focus ring follows the box." },
+    { name: "--button-text-fg", default: "var(--color-muted, dimgray)", note: "The variant text at rest: muted, so that the turn to ink under the pointer and while held is the one feedback it has; the ground never changes. A page that wants it at ink at rest sets this." },
+    { name: "--button-text-hover-fg", default: "var(--color-ink, black)", note: "The variant text under the pointer (where a pointer can hover), while held and while aria-pressed is true." },
     { name: "--button-pressed-bg", default: "var(--color-tint, paleturquoise)", note: "While aria-pressed is true: its ground and its edge, which takes the ground (a filled button has no visible border under Flat, L-119). A pressed primary keeps its text." },
     { name: "--button-pressed-border-color", default: "var(--relief-lifted-edge, var(--_button-pressed-bg))" },
     { name: "--button-quiet-pressed-bg", default: "transparent", note: "A quiet button while pressed: its ground, text and edge; it has no fill, so its edge shows it is on." },
@@ -113,6 +121,7 @@ export default defineComponent({
   examples: [
     { title: "An icon button, named by aria-label", markup: "<ui-button aria-label=\"Delete\"><ui-icon name=\"trash\"></ui-icon></ui-button>" },
     { title: "A quiet button", markup: "<ui-button variant=\"quiet\">Cancel</ui-button>" },
+    { title: "A text button with a caret, a trigger set as text", markup: "<ui-button variant=\"text\">Sort by<ui-icon name=\"caret-down\" size=\"sm\"></ui-icon></ui-button>" },
   ],
   rules: [
     { id: "icon-only-needs-name", text: "An icon and no text makes an icon button: give it aria-label." },

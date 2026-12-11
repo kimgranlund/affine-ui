@@ -42,6 +42,7 @@ export default defineComponent({
   ],
   children: [
     { part: "", by: "author", what: "ui-menu-item rows, hr separators and div role=group holding rows. A group's radio items are one set.", accepts: ["option", "hr", "div"], count: "many" },
+    { part: "label", by: "author", what: "Optional, first in a div role=group (D166): a span marked data-part=\"label\" with the group's name as text, drawn as a kicker (label size, capitals, muted) with its text over the rows' text, after the mark's cell when the rows hold a radio, a check or an icon. It is not an item: no focus, no roving, no typeahead. It names its group: the element writes aria-labelledby on the group unless the author gave it an aria-label or aria-labelledby.", accepts: ["text"] },
   ],
   effects: [
     { on: "option", does: "Moves focus among its own items (not a submenu's) with the arrow keys, Home, End, typeahead and the pointer; a click on one that holds no submenu closes the menu" },
@@ -60,8 +61,8 @@ export default defineComponent({
   ],
   provides: [],
   consumes: [],
-  tokens: ["--text-edge", "--control-height", "--border", "--control-radius", "--inset", "--margin", "--page-margin", "--popup-cap", "--popup-step", "--relief-floating-ground", "--relief-floating-edge", "--relief-floating-shadow", "--relief-floating-filter", "--relief-floating-lit", "--relief-floating-blend", "--relief-floating-shade"],
-  colors: ["--color-edge", "--color-ink", "--color-line", "--color-over-2", "--color-over-1"],
+  tokens: ["--text-edge", "--control-height", "--border", "--control-radius", "--inset", "--margin", "--page-margin", "--popup-cap", "--popup-step", "--text-label", "--line-label", "--relief-floating-ground", "--relief-floating-edge", "--relief-floating-shadow", "--relief-floating-filter", "--relief-floating-lit", "--relief-floating-blend", "--relief-floating-shade"],
+  colors: ["--color-edge", "--color-ink", "--color-muted", "--color-line", "--color-over-2", "--color-over-1"],
   properties: [
     { name: "--menu-offset", default: "var(--margin, 0.4375em)", note: "The space between the trigger and the menu, below." },
     { name: "--menu-padding", default: "var(--inset, 0.375em)", note: "Inside the border; also a separator's block margin, and with the border how far this menu's submenus sit from their items." },
@@ -76,11 +77,19 @@ export default defineComponent({
     { name: "--menu-step", default: "var(--popup-step, 2.375em)", note: "The menu is a whole number of these wide (its widest row rounded up to the next step), at least its trigger's width; a submenu or a menu at a point has no trigger to match (D59)." },
     { name: "--menu-cap", default: "var(--popup-cap, 28.5em)", note: "The widest step; an item longer than it is cut with an ellipsis (D67)." },
     { name: "--menu-flush-end-width", default: "calc(var(--text-edge, 0.875em) - var(--_menu-border-width))", note: "A flush menu's empty row end (D115): 2M less the border." },
+    { name: "--menu-label-fg", default: "var(--color-muted, dimgray)", note: "A group's label part (D166): its text, muted as the kicker role is." },
+    { name: "--menu-label-font-size", default: "var(--text-label, 0.875em)" },
+    { name: "--menu-label-line-height", default: "var(--line-label, calc(22em / 14))", note: "Its height: one label line. The first row follows with no gap." },
+    { name: "--menu-label-font-weight", default: "500" },
+    { name: "--menu-label-tracking", default: "0.16em", note: "No token: the letter spacing the kicker role has, as --field-group-heading-tracking copies it." },
+    { name: "--menu-label-text-transform", default: "uppercase" },
+    { name: "--menu-label-start", default: "var(--margin, calc(0.4375em / 0.875))", note: "Where its text starts over plain rows: their empty end, one margin (a theme that sets --menu-item-end-width sets this too) (a flush menu uses --menu-flush-end-width)." },
+    { name: "--menu-label-marked-start", default: "var(--control-height, calc(2.375em / 0.875))", note: "Where its text starts over rows that hold a radio, a check or an icon: after their cell, H, so it stands over the row's text and not over the mark." },
     { name: "--menu-shadow", default: "var(--relief-floating-shadow, none)", note: "Its shadow: the floating relief's under a material (Physical and the glass materials draw one), none under Flat." },
     { name: "--menu-filter", default: "var(--relief-floating-filter, none)", note: "Its backdrop filter: the floating relief's under a glass material, none otherwise." },
     { name: "--menu-rim", default: "linear-gradient(to bottom right, var(--relief-floating-lit) calc(50% - var(--relief-floating-blend) * calc(var(--_menu-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_menu-radius))))), var(--relief-floating-shade) calc(50% + var(--relief-floating-blend) * calc(var(--_menu-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_menu-radius)))))) border-box border-area no-repeat,", note: "The rim, a background layer with its comma, over the ground: its whole border painted as one layer under a lit material, lit along the top and left and shaded along the bottom and right (background-clip: border-area, D90); none under Flat and Outline. Where an engine has no border-area, the border's own two tones." },
   ],
-  a11y: { role: "menu (on the element, labelled by its trigger); its trigger gets aria-haspopup=menu, aria-expanded and aria-controls", name: "aria-labelledby its trigger, written by the element unless the author named the menu.", keys: KEYS,
+  a11y: { role: "menu (on the element, labelled by its trigger); its trigger gets aria-haspopup=menu, aria-expanded and aria-controls", name: "aria-labelledby its trigger, written by the element unless the author named the menu. A group with a label part is named by it (aria-labelledby, written by the element unless the author named the group).", keys: KEYS,
     apgPattern: { name: "Menu Button", url: "https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/" },
     tabStops: 1,
     keymap: [
@@ -107,6 +116,8 @@ export default defineComponent({
   example: "<div><ui-button id=\"edit-menu\">Edit</ui-button><ui-menu for=\"edit-menu\"><ui-menu-item value=\"cut\">Cut</ui-menu-item><ui-menu-item value=\"copy\">Copy</ui-menu-item><hr><ui-menu-item value=\"paste\">Paste</ui-menu-item></ui-menu></div>",
   examples: [
     { title: "A disabled item and a group", markup: "<div><ui-button id=\"file-menu\">File</ui-button><ui-menu for=\"file-menu\"><ui-menu-item value=\"new\">New</ui-menu-item><ui-menu-item value=\"save\" disabled>Save</ui-menu-item><div role=\"group\" aria-label=\"Export\"><ui-menu-item value=\"pdf\">PDF</ui-menu-item><ui-menu-item value=\"png\">PNG</ui-menu-item></div></ui-menu></div>" },
+    { title: "A group named by a visible label", markup: "<div><ui-button id=\"model-menu\">Model</ui-button><ui-menu for=\"model-menu\"><div role=\"group\"><span data-part=\"label\">Claude</span><ui-menu-item type=\"radio\" value=\"opus\" checked>Opus 5.5</ui-menu-item><ui-menu-item type=\"radio\" value=\"sonnet\">Sonnet 5.5</ui-menu-item></div></ui-menu></div>" },
+    { title: "A group of plain rows named by a visible label", markup: "<div><ui-button id=\"sort-menu\">Sort</ui-button><ui-menu for=\"sort-menu\"><div role=\"group\"><span data-part=\"label\">Sort by</span><ui-menu-item value=\"name\">Name</ui-menu-item><ui-menu-item value=\"date\">Date</ui-menu-item></div></ui-menu></div>" },
     { title: "A submenu", markup: "<div><ui-button id=\"share-menu\">Share</ui-button><ui-menu for=\"share-menu\"><ui-menu-item value=\"link\">Copy link</ui-menu-item><ui-menu-item>Send to<ui-menu><ui-menu-item value=\"mail\">Mail</ui-menu-item><ui-menu-item value=\"chat\">Chat</ui-menu-item></ui-menu></ui-menu-item></ui-menu></div>" },
   ],
   rules: [],

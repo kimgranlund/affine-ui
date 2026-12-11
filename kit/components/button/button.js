@@ -26,7 +26,7 @@ export class UIButton extends UIFormElement {
   /** What an agent sees and may do (AgentDescriptor, ../../core/element.js): `press` activates it and changes no value, so there is no `key`. */
   static agent = Object.freeze({ component: 'button', state: Object.freeze(['disabled']), actions: Object.freeze(['press']) });
   static props = {
-    variant: { type: String, values: ['default', 'primary', 'quiet'], default: 'default' },
+    variant: { type: String, values: ['default', 'primary', 'quiet', 'text'], default: 'default' },
     type: { type: String, values: ['button', 'submit', 'reset'], default: 'button' },
     size: { type: String, values: ['md', 'sm'], default: 'md' },
   };

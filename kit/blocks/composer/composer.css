@@ -24,6 +24,7 @@
     --_block-composer-focus-offset: var(--block-composer-focus-offset, 0px);
     --_block-composer-round-radius: var(--block-composer-round-radius, 50%);
     --_block-composer-bar-gap: var(--block-composer-bar-gap, var(--margin, 0.4375em));
+    --_block-composer-model-fg: var(--block-composer-model-fg, var(--color-ink, black));
     --_block-composer-effort-fg: var(--block-composer-effort-fg, var(--color-muted, dimgray));
     --_block-composer-description-gap: var(--block-composer-description-gap, var(--margin, 0.4375em));
     --_block-composer-description-fg: var(--block-composer-description-fg, var(--color-muted, dimgray));
@@ -59,6 +60,8 @@
   block-composer:state(compact) > [data-part="bar"] > [data-part="model"] { flex-shrink: 0; }
   /* A leading icon goes with the label (a pick, L-215): the dropped button is its caret alone, one cell and not two. The button's mark sees the icon leave the row. */
   block-composer:state(compact) > [data-part="bar"] > [data-part="model"] > ui-icon:not(:last-of-type) { display: none; }
+  /* The model and effort buttons are the text variant (D165): muted at rest, ink under the pointer. The model reads at ink at rest and the effort stays the quieter of the two, each by its own colour, which the button's hover and press rules, set under a more specific selector, turn to ink. */
+  block-composer > [data-part="bar"] > [data-part="model"] { color: var(--_block-composer-model-fg); }
   block-composer > [data-part="bar"] > [data-part="effort"] { color: var(--_block-composer-effort-fg); }
   block-composer > [data-part="bar"] > ui-button:state(icon-only) { aspect-ratio: 1; min-width: 0; border-radius: var(--_block-composer-round-radius); }
   /* Before the script these buttons draw the control radius and turn round when ui-button is defined (no box moves while the end cell share is 1): :state() cannot match an undefined element, and a stand-in on

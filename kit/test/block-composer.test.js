@@ -17,8 +17,8 @@ const composer = (attrs = ' model="opus" effort="1" efforts="Low,Medium,High"') 
   + '<ui-textarea data-part="input" aria-label="Message" placeholder="Ask anything" rows="1"></ui-textarea>'
   + '<div data-part="bar">'
   + `<ui-button data-part="add" variant="quiet" aria-label="Add">${ICON('plus')}</ui-button><ui-menu data-part="tools" aria-label="Tools">${TOOLS}</ui-menu>`
-  + `<ui-button data-part="model" variant="quiet">Opus${ICON('caret-down')}</ui-button><ui-menu data-part="models" aria-label="Model">${MODELS}</ui-menu>`
-  + '<ui-button data-part="effort" variant="quiet">Medium</ui-button>'
+  + `<ui-button data-part="model" variant="text">Opus${ICON('caret-down')}</ui-button><ui-menu data-part="models" aria-label="Model">${MODELS}</ui-menu>`
+  + '<ui-button data-part="effort" variant="text">Medium</ui-button>'
   + '<ui-popover data-part="effort-panel" for="" aria-label="Effort"><div><span data-part="effort-name"></span><ui-button data-part="effort-reset" variant="quiet" size="sm">Reset</ui-button><ui-slider data-part="effort-slider" min="0" max="2" step="1" value="1" aria-label="Effort"></ui-slider></div></ui-popover>'
   + `<ui-button data-part="dictate" variant="quiet" aria-label="Dictate" aria-pressed="false">${ICON('microphone')}</ui-button>`
   + `<ui-button data-part="voice" variant="primary" aria-label="Voice">${ICON('waveform')}</ui-button>`
@@ -270,7 +270,7 @@ await test('block-composer: a button with a label between two icons keeps its wi
       eq([b.matches(':state(icon-start)'), b.matches(':state(icon-end)')], [true, true], `${F}: ${name} has both icon states`);
       const r = b.getBoundingClientRect();
       eq(r.width > 2 * H, true, `${F}: ${name} is wider than two controls (${r.width}), not squashed to a circle`);
-      near(parseFloat(getComputedStyle(b).borderTopLeftRadius), CR, `${F}: ${name} keeps the control radius`);
+      near(parseFloat(getComputedStyle(b).borderTopLeftRadius), name === 'model' ? 0 : CR, `${F}: ${name} keeps ${name === 'model' ? 'the text variant\'s square corner (D165)' : 'the control radius'}`);
       near(r.height, H, `${F}: ${name} is a control tall`);
     }
     w.remove();
@@ -409,7 +409,8 @@ await test('block-composer: before the scripts the text area keeps its inset (th
 
 // D124: the model button drops its label when the row has no room, and gets it back.
 const LONG = 'Claude Opus 5.5 with extended thinking';
-const longComposer = () => composer().replace('>Opus<span>', `>${LONG}<span>`);
+// The text buttons have no end padding, so the row has room a longer effort name takes back: the fixture's effort is "Medium high", which puts the drop where these tests look for it.
+const longComposer = () => composer(' model="opus" effort="1" efforts="Low,Medium high,High"').replace('>Opus<span>', `>${LONG}<span>`);
 const compactIn = async (bc, on) => until(() => bc.matches(':state(compact)') === on, 2000);
 /** Narrows a scope in steps of one text size from `from` times it until the block is compact; the width in text sizes, or 0 if it never is above 12 times. */
 const narrowUntilCompact = async (w, bc, F, from = 28) => {
@@ -488,7 +489,7 @@ await test('block-composer: at 14px in a wide box the model button keeps its lab
 });
 
 await test('block-composer: an aria-label the author wrote on the model button is never replaced or removed by the drop (D124)', async () => {
-  const w = await mount(`<div class="scope" style="font-size:14px;width:${14 * 30}px"><form>${longComposer().replace('<ui-button data-part="model" variant="quiet">', '<ui-button data-part="model" variant="quiet" aria-label="Pick a model">')}</form></div>`);
+  const w = await mount(`<div class="scope" style="font-size:14px;width:${14 * 30}px"><form>${longComposer().replace('<ui-button data-part="model" variant="text">', '<ui-button data-part="model" variant="text" aria-label="Pick a model">')}</form></div>`);
   const bc = w.querySelector('#bc'), model = bc.querySelector('[data-part="model"]');
   await settled(); await wait(100);
   eq((await narrowUntilCompact(w, bc, 14)) > 0, true, 'dropped');
@@ -577,7 +578,7 @@ await test('block-composer: at 10px the label drops where a control height says 
 });
 
 await test('block-composer: a model page writes the label\'s text in place (node.data), with no models menu: read again whole, and while dropped; never written back over', async () => {
-  const F = 14, noMenu = () => longComposer().replace(/<ui-menu data-part="models"[\s\S]*?<\/ui-menu>/, '').replace(`variant="quiet">Opus${ICON('caret-down')}`, `variant="quiet">${LONG}${ICON('caret-down')}`);
+  const F = 14, noMenu = () => longComposer().replace(/<ui-menu data-part="models"[\s\S]*?<\/ui-menu>/, '').replace(`variant="text">Opus${ICON('caret-down')}`, `variant="text">${LONG}${ICON('caret-down')}`);
   // whole, then narrow, then wide
   let w = await mount(scopeOf(F, 40, noMenu()));
   let sc = w.querySelector('#sc'), bc = w.querySelector('#bc'), model = bc.querySelector('[data-part="model"]');
@@ -615,7 +616,7 @@ await test('block-composer: a model page writes the label\'s text in place (node
 
 await test('block-composer: a model button with a leading icon, dropped, is the caret alone: one control wide, round, and the row stays inside the box down to a box that cannot hold it (flex-shrink 0 holds it, read by the width)', async () => {
   for (const F of [10, 14, 22]) {
-    const html = longComposer().replace(`variant="quiet">Opus${ICON('caret-down')}`, `variant="quiet">${ICON('sparkle')}Opus${ICON('caret-down')}`);
+    const html = longComposer().replace(`variant="text">Opus${ICON('caret-down')}`, `variant="text">${ICON('sparkle')}Opus${ICON('caret-down')}`);
     const w = await mount(scopeOf(F, 30, html));
     const sc = w.querySelector('#sc'), bc = w.querySelector('#bc'), model = bc.querySelector('[data-part="model"]'), bar = bc.querySelector('[data-part="bar"]');
     await settled(); await wait(100);
@@ -640,7 +641,7 @@ await test('block-composer: a model button with a leading icon, dropped, is the 
 
 await test('block-composer: a model button with a leading icon is dropped when the label\'s room, between the two icons\' cells, is under a control height (not cut to a letter first)', async () => {
   for (const F of [14, 22]) {
-    const html = longComposer().replace(`variant="quiet">Opus${ICON('caret-down')}`, `variant="quiet">${ICON('sparkle')}Opus${ICON('caret-down')}`);
+    const html = longComposer().replace(`variant="text">Opus${ICON('caret-down')}`, `variant="text">${ICON('sparkle')}Opus${ICON('caret-down')}`);
     const out = await mount(scopeOf(F, 30, html));
     const sc = out.querySelector('#sc'), bc = out.querySelector('#bc'), model = bc.querySelector('[data-part="model"]');
     await settled(); await wait(100);
@@ -686,7 +687,7 @@ await test('block-composer: a model pick while dropped gives a label that fits b
 await test('block-composer: a model button with no models menu drops and gives its label back; an empty aria-label is no name; a button with no caret keeps its label; a page that rewrites the children while dropped is read again', async () => {
   const F = 14;
   // no models menu
-  let w = await mount(scopeOf(F, 30, longComposer().replace(/<ui-menu data-part="models"[\s\S]*?<\/ui-menu>/, '').replace(`variant="quiet">Opus${ICON('caret-down')}`, `variant="quiet">${LONG}${ICON('caret-down')}`)));
+  let w = await mount(scopeOf(F, 30, longComposer().replace(/<ui-menu data-part="models"[\s\S]*?<\/ui-menu>/, '').replace(`variant="text">Opus${ICON('caret-down')}`, `variant="text">${LONG}${ICON('caret-down')}`)));
   let sc = w.querySelector('#sc'), bc = w.querySelector('#bc'), model = bc.querySelector('[data-part="model"]');
   await settled(); await wait(100);
   eq((await narrowUntilCompact(sc, bc, F)) > 0, true, 'no menu: dropped');
@@ -695,7 +696,7 @@ await test('block-composer: a model button with no models menu drops and gives i
   eq(await compactIn(bc, false), true, 'no menu: back');
   eq([labelOf(model), model.hasAttribute('aria-label')], [LONG, false], 'no menu: whole, the name gone');
   // an empty aria-label
-  w = await mount(scopeOf(F, 30, longComposer().replace('<ui-button data-part="model" variant="quiet">', '<ui-button data-part="model" variant="quiet" aria-label="">')));
+  w = await mount(scopeOf(F, 30, longComposer().replace('<ui-button data-part="model" variant="text">', '<ui-button data-part="model" variant="text" aria-label="">')));
   sc = w.querySelector('#sc'); bc = w.querySelector('#bc'); model = bc.querySelector('[data-part="model"]');
   await settled(); await wait(100);
   eq((await narrowUntilCompact(sc, bc, F)) > 0, true, 'empty name: dropped');
@@ -704,12 +705,12 @@ await test('block-composer: a model button with no models menu drops and gives i
   eq(await compactIn(bc, false), true, 'empty name: back');
   eq(model.hasAttribute('aria-label'), false, 'empty name: the block\'s name goes');
   // no caret
-  w = await mount(scopeOf(F, 12, longComposer().replace(`variant="quiet">Opus${ICON('caret-down')}`, 'variant="quiet">Opus')));
+  w = await mount(scopeOf(F, 12, longComposer().replace(`variant="text">Opus${ICON('caret-down')}`, 'variant="text">Opus')));
   bc = w.querySelector('#bc'); model = bc.querySelector('[data-part="model"]');
   await settled(); await wait(200);
   eq([bc.matches(':state(compact)'), labelOf(model), model.hasAttribute('aria-label')], [false, LONG, false], 'no caret: the label stays (cut by its ellipsis)');
   // children rewritten while dropped
-  w = await mount(scopeOf(F, 30, longComposer().replace(/<ui-menu data-part="models"[\s\S]*?<\/ui-menu>/, '').replace(`variant="quiet">Opus${ICON('caret-down')}`, `variant="quiet">${LONG}${ICON('caret-down')}`)));
+  w = await mount(scopeOf(F, 30, longComposer().replace(/<ui-menu data-part="models"[\s\S]*?<\/ui-menu>/, '').replace(`variant="text">Opus${ICON('caret-down')}`, `variant="text">${LONG}${ICON('caret-down')}`)));
   sc = w.querySelector('#sc'); bc = w.querySelector('#bc'); model = bc.querySelector('[data-part="model"]');
   await settled(); await wait(100);
   eq((await narrowUntilCompact(sc, bc, F)) > 0, true, 'rewrite: dropped');
@@ -795,7 +796,7 @@ await test('block-composer: the label drops at the point where its room falls un
 
 await test('block-composer: with no models menu, a text node the page prepends while the label is dropped is the label now; the old label is not written back beside it', async () => {
   const F = 14;
-  const w = await mount(scopeOf(F, 30, longComposer().replace(/<ui-menu data-part="models"[\s\S]*?<\/ui-menu>/, '').replace(`variant="quiet">Opus${ICON('caret-down')}`, `variant="quiet">${LONG}${ICON('caret-down')}`)));
+  const w = await mount(scopeOf(F, 30, longComposer().replace(/<ui-menu data-part="models"[\s\S]*?<\/ui-menu>/, '').replace(`variant="text">Opus${ICON('caret-down')}`, `variant="text">${LONG}${ICON('caret-down')}`)));
   const sc = w.querySelector('#sc'), bc = w.querySelector('#bc'), model = bc.querySelector('[data-part="model"]');
   await settled(); await wait(100);
   eq((await narrowUntilCompact(sc, bc, F)) > 0, true, 'dropped');
@@ -812,7 +813,7 @@ await test('block-composer: with no models menu, a text node the page prepends w
 await test('block-composer: a model button whose element is not defined yet gives no verdict (it would be dropped by its box alone); once defined, the next refit drops it', async () => {
   for (const F of [10, 14, 22]) {
     const tag = `ui-late-model-${F}`;
-    const html = composer().replace(/<ui-button data-part="model" variant="quiet">Opus(.*?)<\/ui-button>/, (_, rest) => `<${tag} data-part="model" style="display:block;width:${F}px;overflow:hidden;white-space:nowrap">Opus${rest}</${tag}>`);
+    const html = composer().replace(/<ui-button data-part="model" variant="text">Opus(.*?)<\/ui-button>/, (_, rest) => `<${tag} data-part="model" style="display:block;width:${F}px;overflow:hidden;white-space:nowrap">Opus${rest}</${tag}>`);
     eq(html.includes(`<${tag} `), true, `${F}: the fixture swapped the model button for an undefined tag`);
     const w = await mount(`<div class="scope" style="font-size:${F}px;width:${F * 40}px"><form>${html}</form></div>`);
     await settled(); await wait(0);
@@ -1083,4 +1084,58 @@ await test('block-composer: Add files: a click on the tool calls the page\'s hid
   eq(picks, 1, 'pick() once');
   eq(a.part.querySelectorAll('.chip').length, 1, 'the block wrote no chip');
   a.w.remove();
+});
+
+// D165 and D166, L-358: the model and effort triggers are text buttons; the model menu is one group under a CLAUDE kicker, its rows named by their own text and the trigger by the row's data-label.
+const KICKER = '<div role="group"><span data-part="label">Claude</span><ui-menu-item type="radio" value="opus" data-label="Claude Opus 5.5">Opus 5.5<span>Most capable</span></ui-menu-item><ui-menu-item type="radio" value="sonnet" data-label="Claude Sonnet 5.5">Sonnet 5.5<span>Everyday work</span></ui-menu-item></div>';
+const kicker = () => composer().replace(MODELS, KICKER).replace('>Opus<', '>Claude Opus 5.5<');
+await test('block-composer: the model and effort buttons are text buttons: the model\'s text starts on its box\'s start, no ground, the effort quieter than the model at rest and both at ink under the pointer, at 10, 14 and 22px', async () => {
+  const muted = getComputedStyle(Object.assign(stage.appendChild(document.createElement('i')), { style: 'color:var(--color-muted)' })).color, ink = getComputedStyle(Object.assign(stage.appendChild(document.createElement('i')), { style: 'color:var(--color-ink)' })).color;
+  stage.querySelectorAll('i').forEach((i) => i.remove());
+  for (const F of [10, 14, 22]) {
+    const H = 4 * F - 26;
+    const w = await mount(`<div class="scope" style="font-size:${F}px;width:${F * 40}px"><form>${kicker()}</form></div>`);
+    await settle();
+    const bc = w.querySelector('#bc'), model = bc.querySelector('[data-part="model"]'), effort = bc.querySelector('[data-part="effort"]');
+    eq([model.variant, effort.variant], ['text', 'text'], `${F}px: both are text buttons`);
+    const node = [...model.childNodes].find((n) => n.nodeType === 3 && n.data.trim()), range = document.createRange(); range.selectNodeContents(node);
+    near(range.getBoundingClientRect().left, model.getBoundingClientRect().left, `${F}px: the model trigger's text starts where its box starts`);
+    near(model.getBoundingClientRect().height, H, `${F}px: H tall`);
+    eq([labelOf(model), getComputedStyle(model).backgroundColor, getComputedStyle(effort).backgroundColor], ['Claude Opus 5.5', 'rgba(0, 0, 0, 0)', 'rgba(0, 0, 0, 0)'], `${F}px: the trigger reads the row's data-label; no ground`);
+    eq([getComputedStyle(model).color, getComputedStyle(effort).color], [ink, muted], `${F}px: at rest the model is at ink and the effort the quieter`);
+    if (F === 14) {
+      bc.style.setProperty('--block-composer-effort-fg', 'rgb(1, 2, 3)');
+      eq([getComputedStyle(model).color, getComputedStyle(effort).color], [ink, 'rgb(1, 2, 3)'], 'the block\'s own effort property sets the effort button alone');
+      bc.style.removeProperty('--block-composer-effort-fg');
+      bc.style.setProperty('--block-composer-model-fg', 'rgb(4, 5, 6)');
+      eq([getComputedStyle(model).color, getComputedStyle(effort).color], ['rgb(4, 5, 6)', muted], 'the block\'s own model property sets the model button alone');
+      bc.style.removeProperty('--block-composer-model-fg');
+    }
+    if (F === 14) {
+      await drive([{ move: mid(effort) }]);
+      eq([effort.matches(':hover'), getComputedStyle(effort).color], [true, ink], 'the effort under the pointer: ink');
+      await drive([{ move: [0, 0] }]);
+    }
+    w.remove();
+  }
+});
+
+await test('block-composer: the model menu is one group named by its CLAUDE kicker; a pick writes the row\'s data-label on the trigger, a compact trigger is named by it, and the arrows never land on the kicker', async () => {
+  const w = await mount(`<div class="scope" style="font-size:14px;width:${14 * 40}px"><form>${kicker()}</form></div>`);
+  await settle();
+  const bc = w.querySelector('#bc'), model = bc.querySelector('[data-part="model"]'), models = bc.querySelector('[data-part="models"]'), group = models.querySelector('[role="group"]');
+  eq([group.getAttribute('aria-labelledby') === group.querySelector('[data-part="label"]').id, group.querySelector('[data-part="label"]').textContent], [true, 'Claude'], 'the group is named by its kicker');
+  await click(model);
+  eq(document.activeElement.getAttribute('value'), 'opus', 'opened on the first row, not the kicker');
+  await press('ArrowDown');
+  eq(document.activeElement.getAttribute('value'), 'sonnet', 'Down is the next row');
+  await press('Enter');
+  await settle();
+  eq([bc.model, labelOf(model)], ['sonnet', 'Claude Sonnet 5.5'], 'the pick: the trigger reads the full name');
+  eq(getComputedStyle(models.querySelector('[data-part="label"]')).textTransform, 'uppercase', 'the kicker is in capitals');
+  const lone = await mount(`<div class="scope" style="font-size:14px;width:${14 * 40}px"><form>${kicker()}</form></div>`);
+  await settle();
+  const em = await narrowUntilCompact(lone, lone.querySelector('#bc'), 14);
+  eq(em > 0, true, 'narrow: the label is dropped');
+  eq(lone.querySelector('[data-part="model"]').getAttribute('aria-label'), 'Claude Opus 5.5', 'the caret alone is named by the full name');
 });

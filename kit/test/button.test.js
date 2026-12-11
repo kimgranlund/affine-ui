@@ -659,3 +659,74 @@ await test('ui-button: a re-mark at rest or on a label write never touches :stat
     eq([icon.getAnimations()[0] === anim, anim.currentTime > t0 + 600], [true, true], 'the animation is the same object and has not restarted');
   } finally { proto.add = add; proto.delete = del; }
 });
+
+// D165, L-358: variant="text" is the label and its icons as text in a row of text: no ground, border, radius or end padding, H tall, its first glyph on its box's start; muted at rest and ink under
+// the pointer and while held; the ground never changes; the ring is the kit's. Each rule is held by a clause here: a rule taken out turns one of them red.
+await test('ui-button: variant="text" geometry at 10, 14 and 22px: H tall, a text-only label on the box\'s start, an icon alone a square, no ground, border or radius, a caret in its cell', async () => {
+  const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.01)) throw new Error(`${what}: expected ${b}, got ${a}`); };
+  for (const F of [10, 14, 22]) {
+    const H = 4 * F - 26;
+    const el = await mount(`<div class="scope" style="font-size:${F}px;display:flex;flex-direction:column;align-items:flex-start"><ui-button id="t" variant="text">Sort by</ui-button><ui-button id="c" variant="text">Sort by<ui-icon name="caret-down" size="sm"></ui-icon></ui-button><ui-button id="i" variant="text" aria-label="More"><ui-icon name="plus"></ui-icon></ui-button><ui-button id="s" variant="text" size="sm">Sort by</ui-button><ui-button id="w" variant="text" style="width:12em">Sort by</ui-button><ui-button id="k" variant="text" style="--button-letter-spacing:1px">Sort by</ui-button><ui-button id="d">Sort by</ui-button></div>`);
+    await frames(2);
+    const $ = (id) => el.querySelector('#' + id), box = (id) => $(id).getBoundingClientRect();
+    const textStart = (id) => { const node = [...$(id).childNodes].find((n) => n.nodeType === 3 && n.data.trim()); const r = document.createRange(); r.selectNodeContents(node); return r.getBoundingClientRect().left - box(id).left; };
+    for (const id of ['t', 'c', 'i']) near(box(id).height, H, `${F}px #${id}: H tall`);
+    near(textStart('t'), 0, `${F}px: a text-only label starts on its box's start`);
+    near(textStart('c'), 0, `${F}px: a label before a caret starts on its box's start`);
+    near(textStart('s'), 0, `${F}px: size sm starts on its box's start`);
+    near(textStart('w'), 0, `${F}px: in a set width it is set at the start, not centred`);
+    near(textStart('k'), 0, `${F}px: a tracked label has no indent, as there is no far end to balance`);
+    // The text-only box is as wide as its text; the caret sits in its own end cell (a square H less two, as under any border), after the label.
+    const c = $('c').querySelector('ui-icon').getBoundingClientRect(), cb = box('c');
+    near(cb.right - c.right, 0, `${F}px: the caret's cell ends at the box's end`);
+    near(c.width, H - 2, `${F}px: the caret's cell is H less two borders wide`);
+    near(box('i').width, H, `${F}px: an icon alone is a square, H wide`);
+    for (const id of ['t', 'c', 'i', 's']) {
+      const st = getComputedStyle($(id));
+      eq([st.borderTopWidth, st.borderLeftWidth, st.borderTopLeftRadius, st.backgroundColor, st.backgroundImage, st.boxShadow, st.paddingLeft],
+        ['0px', '0px', '0px', 'rgba(0, 0, 0, 0)', 'none', 'none', '0px'], `${F}px #${id}: no border, radius, ground, shadow or padding`);
+    }
+    eq([getComputedStyle($('d')).borderTopWidth, getComputedStyle($('d')).backgroundColor === 'rgba(0, 0, 0, 0)'], ['1px', false], `${F}px: a default button beside it keeps its border and ground`);
+  }
+});
+
+await test('ui-button: variant="text" is muted at rest and ink under the pointer and while held, its ground never changes, and a disabled one draws neither', async () => {
+  const muted = color('var(--color-muted)'), ink = color('var(--color-ink)'), clear = 'rgba(0, 0, 0, 0)';
+  await mount('<div class="scope" style="font-size:14px;display:flex;gap:20px;padding:20px"><ui-button id="t" variant="text">Sort by</ui-button><ui-button id="x" variant="text" disabled>Sort by</ui-button><ui-button id="p" variant="text" aria-pressed="true">Sort by</ui-button></div>');
+  const $ = (id) => stage.querySelector('#' + id), look = (id) => [getComputedStyle($(id)).color, getComputedStyle($(id)).backgroundColor];
+  eq(look('t'), [muted, clear], 'at rest: muted, no ground');
+  eq(look('p'), [ink, clear], 'a text button that is on is at ink, with no tint');
+  const at = (id) => { const b = $(id).getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; };
+  await drive([{ move: at('t') }]);
+  eq([$('t').matches(':hover'), ...look('t')], [true, ink, clear], 'under the pointer: ink, the ground still clear');
+  await drive([{ down: at('t') }]);
+  eq([$('t').matches(':active'), ...look('t')], [true, ink, clear], 'held: ink, the ground still clear');
+  await drive([{ up: at('t') }, { move: at('x') }]);
+  eq([$('x').matches(':hover'), getComputedStyle($('x')).color, getComputedStyle($('x')).backgroundColor], [true, muted, clear], 'disabled under the pointer: still muted, no ground');
+  await drive([{ move: [0, 0] }]);
+  eq(look('t'), [muted, clear], 'the pointer gone: muted again');
+});
+
+await test('ui-button: variant="text" draws the kit\'s focus ring around its box on focus-visible, and the box does not move', async () => {
+  for (const F of [10, 14, 22]) {
+    const el = await mount(`<div class="scope" style="font-size:${F}px;padding:8px"><button id="a">a</button><ui-button id="t" variant="text">Sort by</ui-button></div>`);
+    await frames(2);
+    const t = el.querySelector('#t'), before = t.getBoundingClientRect();
+    eq(ringOf(t), null, `${F}px: no ring at rest`);
+    el.querySelector('#a').focus();
+    await drive([{ press: 'Tab' }]);
+    const ring = ringOf(t), box = t.getBoundingClientRect();
+    eq([document.activeElement === t, t.matches(':focus-visible'), ring !== null, box.left === before.left && box.width === before.width && box.height === before.height], [true, true, true, true], `${F}px: the ring is drawn on Tab and the box stays`);
+    const w = parseFloat(getComputedStyle(t).outlineWidth);
+    eq([ring.left < box.left, ring.right > box.right, ring.top < box.top, ring.bottom > box.bottom, w > 0], [true, true, true, true, true], `${F}px: the ring is outside the box on every side`);
+  }
+});
+
+await test('ui-button: variant="text" draws no rim, shadow or backdrop filter under a lit or a glass material, where a default button beside it draws them', async () => {
+  for (const material of ['physical', 'frosted-glass']) {
+    await mount(`<div data-material="${material}" style="font-size:14px;display:flex;gap:10px;padding:10px"><ui-button id="d">Sort by</ui-button><ui-button id="t" variant="text">Sort by</ui-button></div>`);
+    const look = (id) => { const st = getComputedStyle(stage.querySelector('#' + id)); return [st.backgroundImage !== 'none', st.boxShadow !== 'none', st.backdropFilter !== 'none']; };
+    eq(look('t'), [false, false, false], `${material}: the text button has no rim, shadow or backdrop filter`);
+    eq(look('d').some(Boolean), true, `${material}: the default button beside it is drawn by the material (the fixture holds)`);
+  }
+});

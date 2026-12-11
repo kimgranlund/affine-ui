@@ -20,6 +20,14 @@
     --_menu-step: var(--menu-step, var(--popup-step, 2.375em));
     --_menu-cap: var(--menu-cap, var(--popup-cap, 28.5em));
     --_menu-flush-end-width: var(--menu-flush-end-width, calc(var(--text-edge, 0.875em) - var(--_menu-border-width)));
+    --_menu-label-fg: var(--menu-label-fg, var(--color-muted, dimgray));
+    --_menu-label-font-size: var(--menu-label-font-size, var(--text-label, 0.875em));
+    --_menu-label-line-height: var(--menu-label-line-height, var(--line-label, calc(22em / 14)));
+    --_menu-label-font-weight: var(--menu-label-font-weight, 500);
+    --_menu-label-tracking: var(--menu-label-tracking, 0.16em);
+    --_menu-label-text-transform: var(--menu-label-text-transform, uppercase);
+    --_menu-label-start: var(--menu-label-start, var(--margin, calc(0.4375em / 0.875)));
+    --_menu-label-marked-start: var(--menu-label-marked-start, var(--control-height, calc(2.375em / 0.875)));
     --_menu-shadow: var(--menu-shadow, var(--relief-floating-shadow, none));
     --_menu-filter: var(--menu-filter, var(--relief-floating-filter, none));
     --_menu-rim: var(--menu-rim, linear-gradient(to bottom right, var(--relief-floating-lit) calc(50% - var(--relief-floating-blend) * calc(var(--_menu-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_menu-radius))))), var(--relief-floating-shade) calc(50% + var(--relief-floating-blend) * calc(var(--_menu-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_menu-radius)))))) border-box border-area no-repeat,);
@@ -70,4 +78,12 @@
   ui-menu[flush] > hr { margin: 0; }
   ui-menu > hr { box-sizing: border-box; display: block; height: var(--_menu-border-width); margin: var(--_menu-padding) 0; border: 0; background: var(--_menu-separator-color); color: inherit; }
   ui-menu > [role="group"] { display: block; }
+  /* A group's label (D166), set as a kicker as ui-field-group's heading is: the label size, capitals, spaced, muted; one line-label tall, with the first item right after it. Its text starts where
+     the group's items' text starts: after one margin for plain rows (a flush menu's empty end for them), and after the mark's or the icon's cell for rows that hold one, so it stands over "Opus" and not
+     over the radio dot. A group with any checkable or icon row aligns to the marked rows. Not an item: no focus, roving or typeahead. */
+  ui-menu > [role="group"] > [data-part="label"] { box-sizing: border-box; display: block; height: var(--_menu-label-line-height); padding-inline: var(--_menu-label-start) 0; overflow: clip; text-overflow: ellipsis; white-space: nowrap;
+    font-size: var(--_menu-label-font-size); line-height: var(--_menu-label-line-height); font-weight: var(--_menu-label-font-weight); letter-spacing: var(--_menu-label-tracking); text-transform: var(--_menu-label-text-transform); color: var(--_menu-label-fg); cursor: default; }
+  ui-menu[flush] > [role="group"] > [data-part="label"] { padding-inline-start: var(--_menu-flush-end-width); }
+  ui-menu > [role="group"]:has(> ui-menu-item:is([type="checkbox"], [type="radio"], :state(icon-start))) > [data-part="label"] { padding-inline-start: var(--_menu-label-marked-start); }
+  ui-menu > [role="group"] > [data-part="label"][hidden] { display: none !important; }
 }

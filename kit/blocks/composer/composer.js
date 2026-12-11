@@ -7,9 +7,9 @@
  *     <div data-part="bar">
  *       <ui-button data-part="add" variant="quiet" aria-label="Add"><ui-icon name="plus"></ui-icon></ui-button>
  *       <ui-menu data-part="tools" aria-label="Tools"><ui-menu-item value="files"><ui-icon name="paperclip"></ui-icon>Add files<span>Upload from your computer</span></ui-menu-item>…</ui-menu>
- *       <ui-button data-part="model" variant="quiet">Model <ui-icon name="caret-down" size="sm"></ui-icon></ui-button>
- *       <ui-menu data-part="models" aria-label="Model"><div role="group" aria-label="Select model"><ui-menu-item type="radio" value="opus">Opus</ui-menu-item>…</div></ui-menu>
- *       <ui-button data-part="effort" variant="quiet">Medium</ui-button>
+ *       <ui-button data-part="model" variant="text">Model <ui-icon name="caret-down" size="sm"></ui-icon></ui-button>
+ *       <ui-menu data-part="models" aria-label="Model"><div role="group"><span data-part="label">Claude</span><ui-menu-item type="radio" value="opus" data-label="Claude Opus 5.5">Opus 5.5</ui-menu-item>…</div></ui-menu>
+ *       <ui-button data-part="effort" variant="text">Medium</ui-button>
  *       <ui-popover data-part="effort-panel" for="" aria-label="Effort"><div><span data-part="effort-name"></span><ui-button data-part="effort-reset" …>Reset</ui-button><ui-slider data-part="effort-slider" min="0" max="2" step="1" aria-label="Effort"></ui-slider></div></ui-popover>
  *       <ui-button data-part="dictate" variant="quiet" aria-label="Dictate"><ui-icon name="microphone"></ui-icon></ui-button>
  *       <ui-button data-part="voice" variant="primary" aria-label="Voice"><ui-icon name="waveform"></ui-icon></ui-button>
@@ -31,7 +31,7 @@
  * a press of stop leaves the queue). `disabled`: the text area and every button of the row are disabled (the ones the block disabled come back when it ends) and no event fires.
  * Focus on send or voice when `busy` turns on moves to stop; on stop when it turns off, to the button then shown, else to the text.
  * `model` is the value of the chosen item of the models menu; the block checks that item and writes its label as the model button's text
- * (the button's first text, which the block owns). `effort` is the index of a stop, `efforts` the comma-separated names of the stops: the
+ * (the button's first text, which the block owns; the item's data-label when it has one, else its own text, so a menu under a CLAUDE kicker can list "Opus 5.5" while the button reads "Claude Opus 5.5"). `effort` is the index of a stop, `efforts` the comma-separated names of the stops: the
  * effort button shows the name; the panel's slider sets the index (its min is 0, its max the last stop, its step 1: the author writes them), its reset
  * button returns to the index the block had when it connected.
  * (ui-popover requires a for: write for="" and the block fills it.)
@@ -60,8 +60,8 @@ const setLabel = (el, text) => {
   if (node.nodeValue !== text) node.nodeValue = text;
   return node;
 };
-/** An item's own text, leaving out an icon and a description. @param {Element} item */
-const labelOf = (item) => [...item.childNodes].filter((n) => n.nodeType === 3).map((n) => n.nodeValue).join('').replace(/\s+/g, ' ').trim();
+/** An item's label: its data-label, else its own text, leaving out an icon and a description. @param {Element} item */
+const labelOf = (item) => item.getAttribute('data-label')?.replace(/\s+/g, ' ').trim() || [...item.childNodes].filter((n) => n.nodeType === 3).map((n) => n.nodeValue).join('').replace(/\s+/g, ' ').trim();
 
 export class BlockComposer extends UIElement {
   static props = {

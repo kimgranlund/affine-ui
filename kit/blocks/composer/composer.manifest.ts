@@ -1,7 +1,7 @@
 import { defineBlock } from '../../manifest.ts';
 
 const TOOL = (value: string, icon: string, label: string, note: string) => `<ui-menu-item value="${value}"><ui-icon name="${icon}"></ui-icon>${label}<span>${note}</span></ui-menu-item>`;
-const MODEL = (value: string, label: string, note: string) => `<ui-menu-item type="radio" value="${value}">${label}<span>${note}</span></ui-menu-item>`;
+const MODEL = (value: string, label: string, note: string) => `<ui-menu-item type="radio" value="${value}" data-label="Claude ${label}">${label}<span>${note}</span></ui-menu-item>`;
 /** A caret is written at the small size; the other icons take the button's. */
 const ICON = (name: string) => `<ui-icon name="${name}"${name.startsWith("caret") ? " size=\"sm\"" : ""}></ui-icon>`;
 const CHIP = (name: string, size: string) => `<span class="chip"><ui-icon data-part="media" name="file"></ui-icon><span data-part="name">${name}</span><span data-part="meta">${size}</span><button type="button" data-part="remove" aria-label="Remove ${name}"><ui-icon name="x"></ui-icon></button></span>`;
@@ -11,9 +11,9 @@ const COMPOSER = (attrs = ' model="opus" effort="1" efforts="Low,Medium,High"', 
   + `<div data-part="bar">`
   + `<ui-button data-part="add" variant="quiet" aria-label="Add">${ICON('plus')}</ui-button>`
   + `<ui-menu data-part="tools" aria-label="Tools">${TOOL('files', 'paperclip', 'Add files', 'Upload from your computer')}${TOOL('search', 'globe', 'Web search', 'Find current information')}${TOOL('image', 'image', 'Create image', 'Describe what you want')}${TOOL('sketch', 'pencil-simple', 'Sketch', 'Draw an idea')}</ui-menu>`
-  + `<ui-button data-part="model" variant="quiet">Claude Opus 5.5${ICON('caret-down')}</ui-button>`
-  + `<ui-menu data-part="models" aria-label="Model"><div role="group" aria-label="Select model">${MODEL('opus', 'Claude Opus 5.5', 'Most capable')}${MODEL('sonnet', 'Claude Sonnet 5.5', 'Everyday work')}${MODEL('haiku', 'Claude Haiku 5.5', 'Fastest')}${MODEL('fable', 'Claude Fable 5.2', 'Long form')}</div></ui-menu>`
-  + `<ui-button data-part="effort" variant="quiet">Medium</ui-button>`
+  + `<ui-button data-part="model" variant="text">Claude Opus 5.5${ICON('caret-down')}</ui-button>`
+  + `<ui-menu data-part="models" aria-label="Model"><div role="group"><span data-part="label">Claude</span>${MODEL('opus', 'Opus 5.5', 'Most capable')}${MODEL('sonnet', 'Sonnet 5.5', 'Everyday work')}${MODEL('haiku', 'Haiku 5.5', 'Fastest')}${MODEL('fable', 'Fable 5.2', 'Long form')}</div></ui-menu>`
+  + `<ui-button data-part="effort" variant="text">Medium</ui-button>`
   + `<ui-popover data-part="effort-panel" for="" aria-label="Effort"><div><span data-part="effort-name"></span><ui-button data-part="effort-reset" variant="quiet" size="sm">Reset</ui-button><ui-slider data-part="effort-slider" min="0" max="2" step="1" value="1" aria-label="Effort"></ui-slider></div></ui-popover>`
   + `<ui-button data-part="dictate" variant="quiet" aria-label="Dictate" aria-pressed="false">${ICON('microphone')}</ui-button>`
   + `<ui-button data-part="voice" variant="primary" aria-label="Voice">${ICON('waveform')}</ui-button>`
@@ -65,9 +65,9 @@ export default defineBlock({
     { part: "bar", by: "author", what: "A div, after the text, holding the row's buttons and their popups in this order: add, tools, model, models, effort, effort-panel, dictate, voice, send, stop." },
     { part: "add", by: "author", what: "Optional: an icon-only quiet ui-button with an aria-label that opens the tools menu, drawn round (D120)." },
     { part: "tools", by: "author", what: "Optional: a ui-menu with an aria-label of ui-menu-item rows (value, an icon, a label and, after it, a plain span of one quiet description). A click on an item fires `tool`." },
-    { part: "model", by: "author", what: "Optional: a quiet ui-button that opens the models menu. The block writes its first text, the chosen model's label; write an icon after it (a ui-icon caret-down, size sm). When the row has no room the label is dropped (and a leading icon with it); a button whose row is then its caret alone is round, one H wide; it is named by an aria-label the block writes unless the author wrote one (D124). A button with no caret keeps its label." },
-    { part: "models", by: "author", what: "Optional: a ui-menu with an aria-label holding one div[role=group] named \"Select model\" of ui-menu-item type=\"radio\" rows, each with a value, its label and a plain span of one description." },
-    { part: "effort", by: "author", what: "Optional: a quiet ui-button that opens the effort panel. The block writes its first text, the name of the chosen stop, in the muted text colour." },
+    { part: "model", by: "author", what: "Optional: a text-variant ui-button (D165) that opens the models menu, at ink at rest. The block writes its first text, the chosen model's label (the item's data-label when it has one, else its text); write an icon after it (a ui-icon caret-down, size sm). When the row has no room the label is dropped (and a leading icon with it); a button whose row is then its caret alone is round, one H wide; it is named by an aria-label the block writes unless the author wrote one (D124). A button with no caret keeps its label." },
+    { part: "models", by: "author", what: "Optional: a ui-menu with an aria-label holding one div[role=group] of ui-menu-item type=\"radio\" rows, each with a value, its label, an optional data-label (the full name the model button shows, \"Claude Opus 5.5\" over the row \"Opus 5.5\") and a plain span of one description. The group starts with a span data-part=\"label\" (\"Claude\"), the menu's kicker that names it (D166)." },
+    { part: "effort", by: "author", what: "Optional: a text-variant ui-button (D165) that opens the effort panel. The block writes its first text, the name of the chosen stop, in the muted text colour (--block-composer-effort-fg), quieter than the model's." },
     { part: "effort-panel", by: "author", what: "Optional: a ui-popover with an aria-label and an empty for (for=\"\", which the block fills with the button's id), holding one plain div that holds, in order, the effort-name span, the effort-reset button and the effort-slider." },
     { part: "effort-name", by: "author", what: "In the panel: an empty span; the block writes the chosen stop's name." },
     { part: "effort-reset", by: "author", what: "In the panel: a ui-button, quiet and small, that returns to the stop the composer started at." },
@@ -136,7 +136,8 @@ export default defineBlock({
     { name: "--block-composer-focus-offset", default: "0px", note: "The ring's distance from the box: none, as every ring of the kit." },
     { name: "--block-composer-round-radius", default: "50%", note: "The corner of every icon-only button in the bar (add, dictate, send, voice, a page's own; D120): half, so the square button is a circle." },
     { name: "--block-composer-bar-gap", default: "var(--margin, 0.4375em)", note: "Between the row's buttons." },
-    { name: "--block-composer-effort-fg", default: "var(--color-muted, dimgray)", note: "The effort button's text: muted, beside the model's." },
+    { name: "--block-composer-model-fg", default: "var(--color-ink, black)", note: "The model button's text at rest: ink; under the pointer every text button is at ink (D165)." },
+    { name: "--block-composer-effort-fg", default: "var(--color-muted, dimgray)", note: "The effort button's text at rest: muted, quieter than the model's; ink under the pointer (D165)." },
     { name: "--block-composer-description-gap", default: "var(--margin, 0.4375em)", note: "Between a menu item's label and its description." },
     { name: "--block-composer-description-fg", default: "var(--color-muted, dimgray)", note: "A menu item's description: quiet beside the label." },
     { name: "--block-composer-panel-gap", default: "var(--margin, 0.4375em)", note: "Between the effort panel's name, reset button and slider." },

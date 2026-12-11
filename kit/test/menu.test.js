@@ -626,3 +626,71 @@ await test('ui-menu: under dir=rtl openAt puts its right edge at the point, slid
   m.close();
   await settle(w);
 });
+
+// D166, L-358: a group's label part is a kicker that names the group and is no item; its text starts where the group's rows' text starts.
+const textLeft = (el) => { const node = [...el.childNodes].find((n) => n.nodeType === 3 && n.data.trim()); const range = document.createRange(); range.selectNodeContents(node); return range.getBoundingClientRect().left; };
+const labelled = (f, flush = '') => `<div class="scope" id="w" style="font-size:${f}px;padding:40px"><ui-button id="t">Model</ui-button>
+  <ui-menu id="m" for="t"${flush}><div role="group" id="g1"><span data-part="label" id="l1">Claude</span><ui-menu-item id="o" type="radio" value="o" checked>Opus 5.5</ui-menu-item><ui-menu-item id="s" type="radio" value="s">Sonnet 5.5</ui-menu-item></div><hr>
+  <div role="group" id="g2"><span data-part="label" id="l2">Plain</span><ui-menu-item id="a" value="a">Alpha</ui-menu-item><ui-menu-item id="b" value="b">Beta</ui-menu-item></div><hr>
+  <div role="group" id="g3"><span data-part="label" id="l3">Icons</span><ui-menu-item id="i" value="i"><ui-icon name="plus"></ui-icon>Gamma</ui-menu-item></div>
+  <div role="group" id="g4" aria-label="Own name"><span data-part="label" id="l4">Zed</span><ui-menu-item id="z" value="z">Zeta</ui-menu-item></div></ui-menu></div>`;
+for (const f of [10, 14, 22]) for (const flush of ['', ' flush']) {
+  await test(`ui-menu: a group's label is a kicker over its rows' text (${f}px${flush}): its text starts where the first row's text starts, after the mark's or icon's cell for such rows, one label line tall, the first row right after it`, async () => {
+    const w = await mount(labelled(f, flush));
+    const m = $('m');
+    m.open = true;
+    await settle(w);
+    await frames();
+    const line = token(w, '--line-label');
+    const H = token(w, '--control-height'), M = token(w, '--margin');
+    near(textLeft($('l1')), textLeft($('o')), 'radio rows: the label text over "Opus", not over the dot');
+    near(textLeft($('l1')) - r($('g1')).left, H, 'radio rows: after the mark cell, H');
+    near(textLeft($('l2')), textLeft($('a')), 'plain rows: the label text over "Alpha"');
+    near(textLeft($('l2')) - r($('g2')).left, flush ? token(w, '--text-edge') - 1 : M, 'plain rows: one margin (a flush menu: 2M less the border)');
+    near(textLeft($('l3')), textLeft($('i')), 'icon rows: the label text over "Gamma", after the icon\'s cell');
+    for (const id of ['l1', 'l2', 'l3']) {
+      const st = getComputedStyle($(id));
+      near(r($(id)).height, line, `${id}: one label line tall`);
+      near(parseFloat(st.fontSize), token(w, "--text-label"), `${id}: the label size`);
+      eq([st.textTransform, st.color === getComputedStyle($("o")).color], ["uppercase", false], `${id}: capitals, and not at the rows' ink`);
+    }
+    near(r($('o')).top, r($('l1')).bottom, 'the first row follows its label with no gap');
+    near(r($('o')).height, H, 'a row is still one control tall');
+    eq(parseFloat(getComputedStyle($('l1')).letterSpacing) > 0, true, 'tracked');
+  });
+}
+await test('ui-menu: a group is named by its label part; an author\'s name on the group stays; the name is taken back when the label leaves, and given when one arrives', async () => {
+  const w = await mount(labelled(14));
+  const m = $('m');
+  m.open = true;
+  await settle(w);
+  const name = (g) => { const id = g.getAttribute('aria-labelledby'); return id ? document.getElementById(id)?.textContent : g.getAttribute('aria-label'); };
+  eq(['g1', 'g2', 'g3', 'g4'].map((id) => name($(id))), ['Claude', 'Plain', 'Icons', 'Own name'], 'each group is named by its label, the author\'s aria-label kept');
+  eq($('g4').hasAttribute('aria-labelledby'), false, 'no aria-labelledby over the author\'s name');
+  $('l2').remove();
+  await settle(w);
+  eq($('g2').hasAttribute('aria-labelledby'), false, 'the label gone, its name taken back');
+  const late = document.createElement('span'); late.dataset.part = 'label'; late.textContent = 'Later';
+  $('g2').prepend(late);
+  await settle(w);
+  eq(name($('g2')), 'Later', 'a label that arrives names the group');
+});
+await test('ui-menu: a group\'s label is no item: Down from the trigger lands on the first row, the arrows and typeahead skip it, items() lists no label', async () => {
+  const w = await mount(labelled(14).replace('id="l2">Plain', 'id="l2">Zebra'));
+  const m = $('m');
+  $('t').focus();
+  await press('Enter');
+  await settle(w);
+  eq(document.activeElement.id, 'o', 'opened on the first row, not the label');
+  const seen = [];
+  for (let i = 0; i < 7; i++) { await press('ArrowDown'); seen.push(document.activeElement.id); }
+  eq(seen, ['s', 'a', 'b', 'i', 'z', 'o', 's'], 'the arrows visit the rows only, wrapping');
+  await press('Home');
+  eq(document.activeElement.id, 'o', 'Home is the first row');
+  await press('z');
+  eq(document.activeElement.id, 'z', 'typing z goes to Zeta, never to the label "Zebra" (the row that starts with it)');
+  eq(m.items().map((i) => i.value), ['o', 's', 'a', 'b', 'i', 'z'], 'items() lists the rows');
+  await drive([{ move: mid($('l1')) }]);
+  eq(['o', 's', 'a', 'b', 'i', 'z'].includes(document.activeElement.id), true, 'the pointer over a label focuses no label');
+  eq(document.activeElement === $('l1'), false, 'the label never takes focus');
+});

@@ -36,6 +36,13 @@
     --_button-primary-fg: var(--button-primary-fg, var(--color-on-accent, black));
     --_button-quiet-bg: var(--button-quiet-bg, transparent);
     --_button-quiet-border-color: var(--button-quiet-border-color, transparent);
+    --_button-text-bg: var(--button-text-bg, transparent);
+    --_button-text-border-color: var(--button-text-border-color, transparent);
+    --_button-text-border-width: var(--button-text-border-width, 0px);
+    --_button-text-end-width: var(--button-text-end-width, 0px);
+    --_button-text-radius: var(--button-text-radius, 0px);
+    --_button-text-fg: var(--button-text-fg, var(--color-muted, dimgray));
+    --_button-text-hover-fg: var(--button-text-hover-fg, var(--color-ink, black));
     --_button-pressed-bg: var(--button-pressed-bg, var(--color-tint, paleturquoise));
     --_button-pressed-border-color: var(--button-pressed-border-color, var(--relief-lifted-edge, var(--_button-pressed-bg)));
     --_button-quiet-pressed-bg: var(--button-quiet-pressed-bg, transparent);
@@ -155,6 +162,25 @@
   ui-button[size="sm"]:not(:defined):has(> ui-icon:only-child:not([hidden]))::after { padding-inline-end: calc(var(--_button-sm-end-width) / 2); }
   ui-button[size="sm"]:not(:defined) > ui-icon:only-child:not([hidden]) { width: var(--_button-sm-cell-width); }
   ui-button:is([aria-label], [aria-labelledby]):not(:defined):has(> ui-icon:only-child:not([hidden]))::before, ui-button:is([aria-label], [aria-labelledby]):not(:defined):has(> ui-icon:only-child:not([hidden]))::after { padding-inline: 0; }
+  /* The text variant (D165): the label and its icons as text in a row of text, with no ground, border, radius or end padding, and still H tall, so its target holds. Its border is 0 wide and its two ends
+     hold nothing, so a text-only label starts on the box's own start; it is set at the start, with no tracking indent, since there is no far end to balance. The line, the icon cells and the pinned end icon keep the
+     lengths they have under a border (H less two, centred in the box by align-content), so an icon alone is one square by its aspect ratio, drawn bare. At rest the text is muted; it turns to ink under the pointer
+     (where one can hover) and while held or pressed; the ground and border never change (a pressed text button keeps no tint: the variant rule and the pressed rule share a specificity, and this one comes later). Set after the size rules, which share its specificity. */
+  ui-button[variant="text"] { border-width: var(--_button-text-border-width); border-color: var(--_button-text-border-color); border-radius: var(--_button-text-radius); background: none; background-color: var(--_button-text-bg); box-shadow: none; backdrop-filter: none;
+    color: var(--_button-text-fg); text-align: start; text-indent: 0; }
+  ui-button[variant="text"]::before { padding-inline-start: var(--_button-text-end-width); }
+  ui-button[variant="text"]::after { padding-inline-end: var(--_button-text-end-width); }
+  ui-button[variant="text"]:state(icon-only) { aspect-ratio: 1; }
+  /* Before the script a lone icon element is taken for the whole row, centred between half an end each side (above); the text variant has no border to start the line one below the box's top, so the row is centred and its icon is the box's whole height, as the pinned cell is, and its ends hold nothing. */
+  ui-button[variant="text"]:not(:defined):has(> ui-icon:only-child:not([hidden])) { align-items: center; }
+  ui-button[variant="text"]:not(:defined) > ui-icon:only-child:not([hidden]) { height: var(--_button-height); }
+  ui-button[variant="text"]:not(:defined):has(> ui-icon:only-child:not([hidden]))::before { padding-inline-start: calc(var(--_button-text-end-width) / 2); }
+  ui-button[variant="text"]:not(:defined):has(> ui-icon:only-child:not([hidden]))::after { padding-inline-end: calc(var(--_button-text-end-width) / 2); }
+  @media (hover: hover) {
+    ui-button[variant="text"]:not(:state(disabled), [aria-pressed="true"]):hover { background-color: var(--_button-text-bg); color: var(--_button-text-hover-fg); }
+  }
+  ui-button[variant="text"]:not(:state(disabled), [aria-pressed="true"]):active { background-color: var(--_button-text-bg); color: var(--_button-text-hover-fg); }
+  ui-button[variant="text"][aria-pressed="true"] { color: var(--_button-text-hover-fg); }
   ui-button:focus-visible { outline: var(--_button-focus-ring); outline-offset: var(--_button-focus-offset); }
   /* A focused button beside one that holds an end icon (positioned since L-094, so it paints over an unpositioned neighbour) is raised over
      it, so its ring is drawn whole in a join or a row (L-095). Only there: raised everywhere, a focused button would also paint over a sticky
