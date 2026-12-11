@@ -9969,8 +9969,18 @@
         "docs/loops/stack/L-324-the-contrast-line-measures-alpha-a-role-"
       ],
       "after": [],
-      "state": "queued",
-      "asked": "2026-12-11T11:40:19Z"
+      "state": "active",
+      "asked": "2026-12-11T11:40:19Z",
+      "base": "4802d014",
+      "started": "2026-12-11T11:40:19Z",
+      "before": [
+        "kit/patterns/registry.ts",
+        "kit/test/suite.js",
+        "kit/core/copy.js",
+        "kit/patterns/code/code.css",
+        "kit/patterns/code/code.manifest.ts",
+        "kit/test/pattern-code.test.js"
+      ]
     }
   ],
   "greenCounts": {
