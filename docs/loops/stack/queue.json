@@ -1,5 +1,5 @@
 {
-  "next": 362,
+  "next": 363,
   "green": 129,
   "layers": [
     {
@@ -10222,6 +10222,21 @@
       "finished": "2026-12-11T18:23:21Z",
       "checked": "static",
       "commit": "26c83c4f"
+    },
+    {
+      "id": "L-362",
+      "slug": "the-chat-plan-s-step-13-block-transcript",
+      "title": "The chat plan's step 13: block-transcript, a feed of turns in ui-list follow with role log, read politely as written (D158), a Jump to latest button while not following, busy and end(outcome), focus never moved by new turns",
+      "files": [
+        "kit/blocks/transcript",
+        "kit/blocks/registry.ts",
+        "kit/test/block-transcript.test.js",
+        "kit/test/suite.js",
+        "site/site.js"
+      ],
+      "after": [],
+      "state": "queued",
+      "asked": "2026-12-11T18:23:58Z"
     }
   ],
   "greenCounts": {
