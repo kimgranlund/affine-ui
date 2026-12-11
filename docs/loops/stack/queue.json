@@ -1,5 +1,5 @@
 {
-  "next": 350,
+  "next": 351,
   "green": 129,
   "layers": [
     {
@@ -9932,6 +9932,22 @@
       "finished": "2026-12-11T10:19:24Z",
       "checked": "static",
       "commit": "0bcc308f"
+    },
+    {
+      "id": "L-350",
+      "slug": "the-chat-plan-s-step-7-the-code-block-pa",
+      "title": "The chat plan's step 7: the code block pattern figure.code, a caption row (language, Copy) over a pre that is a tab stop and scrolls sideways; copyCode() in kit/core/copy.js announces Copied or Copy failed; data-language is the highlighter's hook (D155)",
+      "files": [
+        "kit/patterns/code",
+        "kit/patterns/registry.ts",
+        "kit/core/copy.js",
+        "kit/test/pattern-code.test.js",
+        "kit/test/suite.js",
+        "scripts/check/packages.mjs"
+      ],
+      "after": [],
+      "state": "queued",
+      "asked": "2026-12-11T11:06:41Z"
     }
   ],
   "greenCounts": {
