@@ -10027,8 +10027,11 @@
         "kit/test/suite.js"
       ],
       "after": [],
-      "state": "queued",
-      "asked": "2026-12-11T12:43:18Z"
+      "state": "active",
+      "asked": "2026-12-11T12:43:18Z",
+      "base": "d24914ee",
+      "started": "2026-12-11T12:43:18Z",
+      "before": []
     }
   ],
   "greenCounts": {
