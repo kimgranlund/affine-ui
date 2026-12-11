@@ -1,5 +1,5 @@
 {
-  "next": 336,
+  "next": 337,
   "green": 129,
   "layers": [
     {
@@ -9499,6 +9499,34 @@
         "scripts/probes/date-picker-routes.mjs",
         "scripts/stack.mjs"
       ]
+    },
+    {
+      "id": "L-336",
+      "slug": "the-agent-chat-prototype-s-header-and-si",
+      "title": "The agent-chat prototype's header and sidebar rows: the wrapped header takes block padding, a chat row is a flex line (a ui-button holds one centred line, so a title and a time need the nav-item pattern of step 12)",
+      "files": [
+        "prototypes/agent-chat/chat.css"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-11T06:31:31Z",
+      "base": "a1951612",
+      "started": "2026-12-11T06:31:31Z",
+      "before": [
+        "docs/STATE.digest.md",
+        "kit/components/list/list.js",
+        "kit/components/list/list.manifest.ts",
+        "kit/patterns/alert/alert.css",
+        "kit/patterns/alert/alert.manifest.ts",
+        "kit/test/list.test.js",
+        "kit/test/pattern-alert.test.js",
+        "prototypes/agent-chat/chat.css",
+        "tokens/color/color.css",
+        "tokens/color/color.manifest.ts"
+      ],
+      "finished": "2026-12-11T06:33:06Z",
+      "checked": "static",
+      "commit": "dbdf0e53"
     }
   ],
   "greenCounts": {
