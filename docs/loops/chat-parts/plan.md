@@ -55,7 +55,8 @@ Status: plan. 2026-12-11: asked "Yes, plan them". The record it rests on is `doc
     - **The row:** icon or spinner, name, outcome badge, time.
     - **The detail:** `figure.code`, or muted prose per Q60.
     - First confirm `ui-disclosure`'s summary takes a row with a badge; otherwise that is its own step.
-    - Blocked by Q60 and Q66.
+    - **The caret** is at the row's trailing end, pointing down when closed and up when open (D163); `ui-disclosure` keeps its leading caret elsewhere. The prototype's override (L-337) shows it: the summary's padding swapped and the caret's slot at the end.
+    - Decided in D152 and D156.
 11. **The chip pattern:** `span.chip`, with media, name (ellipsis), meta and a remove button; one control height tall, the end-cell model. Blocked by Q66.
 12. **The nav row pattern:**
     - **Shape:** `a.nav-item` with icon, label and meta, one control height tall.
