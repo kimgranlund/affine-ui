@@ -11,5 +11,5 @@
 - `node scripts/stack.mjs test L-314 --only date-picker,locale`: 1,032 passes, green; the copy removed.
 
 ## Found
-- `date-picker.manifest.ts` 157 and `date-picker.js` 15 also say "whatever its separator" (outside the brief; left).
+- `date-picker.manifest.ts` 157 and `date-picker.js` 15 said "whatever its separator" too; both lines were changed, to the same words as the locale's.
 - The probe reads V8's Intl only.

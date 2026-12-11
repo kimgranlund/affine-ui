@@ -9,8 +9,13 @@
  *   setAttribute(el, name, v)    writes attributeText, or removes the attribute; only when that changes it
  *   setBoolean(el, name, v)      the attribute is present when v is truthy; only when that changes it
  *   setProperty(el, name, v)     el[name] = v; only when v differs (Object.is) from the property, and not again for the
- *                                v it wrote last while the property still reads what it read back after that write
- *                                (a setter that stores a copy, as ui-upload's value does, would otherwise loop)
+ *                                v it wrote last while the property still reads the copy that write made (a setter that
+ *                                stores a copy, as ui-upload's value does, would otherwise loop). Only an object that is
+ *                                neither v nor what the property held before counts as such a copy; a read-back of
+ *                                "", 0 or the old value is no witness, so a property that changes by other means (a
+ *                                reset, a click, children added later) is written again. A repeated call with the same v
+ *                                writes again as before, except where the property still reads the copy the last write
+ *                                made, even if the element's context changed since: there it writes nothing.
  *   listen(el, type, handler)    returns stop. handler is a function, a { handleEvent } object, or [one of those,
  *                                options]. A function is called with this = el. A null handler does nothing.
  *   bindRef(el, fn)              runs fn(el) once, untracked; returns what it returned if that is a function (the
@@ -55,11 +60,14 @@ export function setBoolean(el, name, v) {
 export function setProperty(el, name, v) {
   const node = /** @type {any} */ (el);
   const mine = wrote.get(el)?.get(name);
-  if (Object.is(node[name], v) || (mine && Object.is(mine.value, v) && Object.is(node[name], mine.back))) return;
+  const before = node[name];
+  if (Object.is(before, v) || (mine && Object.is(mine.value, v) && Object.is(before, mine.back))) return;
   node[name] = v;
+  const back = node[name];
   let names = wrote.get(el);
   if (!names) wrote.set(el, (names = new Map()));
-  names.set(name, { value: v, back: node[name] });
+  // A witness only when this write made it: an object that is neither v nor what the property held before.
+  if (back !== null && typeof back === 'object' && back !== before && back !== v) names.set(name, { value: v, back }); else names.delete(name);
 }
 
 /** @type {WeakMap<Element, Map<string, { value: unknown, back: unknown }>>} What setProperty last wrote, and what the property read right after. */

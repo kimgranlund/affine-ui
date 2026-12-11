@@ -221,3 +221,25 @@ await test('bind: attributeText, setAttribute, setBoolean, setProperty and place
   eq([...ul.children].map((c) => c.id).join(''), 'yx', 'placed in order');
   ul.remove();
 });
+
+await test('bind: setProperty trusts a read-back only when this write made it (L-339)', async () => {
+  const { setProperty } = await import('../core/bind.js');
+  // A property that reads '' until it is ready (as a group's value before its children), then what was written.
+  const el = document.createElement('div');
+  let held = '', ready = false, sets = 0;
+  Object.defineProperty(el, 'probe', { get: () => (ready ? held : ''), set: (v) => { sets++; held = v; }, configurable: true });
+  setProperty(el, 'probe', 'b');
+  eq(sets, 1, 'the first write');
+  ready = true; held = '';
+  setProperty(el, 'probe', 'b');
+  eq([sets, el.probe], [2, 'b'], 'the control reads "" by other means: the same value is written again, as at base');
+  // A setter that stores a frozen copy: the copy is the witness, until the property reads another.
+  const box = document.createElement('div'); let copy = null; sets = 0;
+  Object.defineProperty(box, 'files', { get: () => copy, set: (v) => { sets++; copy = Object.freeze([...v]); }, configurable: true });
+  const list = ['a'];
+  setProperty(box, 'files', list); setProperty(box, 'files', list);
+  eq(sets, 1, 'the same value while the property still reads the copy that write made: one write');
+  copy = Object.freeze(['z']);
+  setProperty(box, 'files', list);
+  eq(sets, 2, 'the property reads another copy: written again');
+});

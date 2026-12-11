@@ -103,16 +103,19 @@ export class UIListbox extends UIFormElement {
     return Object.freeze(/** @type {any} */ (this).multiple ? out : out.slice(0, 1));
   }
   set values(list) {
-    this.#chosen.value = Object.freeze([...(list ?? [])].map(String));
+    this.#store([...(list ?? [])].map(String));
     this.publish();
   }
+
+  /** Stores a chosen list, keeping the stored one when its contents are equal: a write of what is already chosen notifies nobody, so a signal bound to this property settles (a fresh list each time looped to the 100-round error on a value no child matches). @param {readonly string[]} list */
+  #store(list) { const now = this.#chosen.peek(); if (!now || !same(now, list)) this.#chosen.value = Object.freeze(list); }
 
   /** The first selected value, or ''. Reactive. */
   get value() { return this.values[0] ?? ''; }
   set value(value) {
     const text = value == null ? '' : String(value);
     // '' is a value like any other, as in ui-select: it selects an option whose value is '', and with none, nothing reads.
-    this.#chosen.value = Object.freeze([text]);
+    this.#store([text]);
     this.publish();
   }
 

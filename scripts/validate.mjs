@@ -632,12 +632,12 @@ const isMain = await (async () => {
 if (isMain) {
   const args = process.argv.slice(2);
   const fragment = args.includes('--fragment'), fresh = args.includes('--fresh');
-  const file = args.filter((a) => !a.startsWith('--') || a === '-').at(-1);
+  const file = args.filter((a) => !a.startsWith('-') || a === '-').at(-1);
   const { readFile } = await import('node:fs/promises');
   // In the @affine-ui/catalog package (D123) this file is bin/validate.mjs: no lib.mjs beside it, no npm script, no --fresh.
   const packaged = !(await import('node:fs')).existsSync(new URL('./lib.mjs', import.meta.url));
   const usage = packaged ? 'usage: affine-ui-validate [--fragment] <file|->' : 'usage: npm run validate -- [--fragment] [--fresh] <file|->';
-  const unknown = args.filter((a) => a.startsWith('--') && !FLAGS.includes(a));
+  const unknown = args.filter((a) => a.startsWith('-') && a !== '-' && !FLAGS.includes(a));
   if (unknown.length) { console.log(`unknown flag ${unknown[0]}`); console.log(usage); process.exit(2); }
   if (packaged && fresh) { console.log('affine-ui-validate has no --fresh: it reads catalog.json beside bin/'); process.exit(2); }
   if (!file) { console.log(usage); process.exit(2); }

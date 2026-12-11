@@ -73,11 +73,14 @@ export class UIToggleGroup extends UIElement {
     for (const b of this.buttons) { const v = this.#valueOf(b); if (kept.includes(v) && !out.includes(v)) out.push(v); }
     return Object.freeze(/** @type {any} */ (this).multiple ? out : out.slice(0, 1));
   }
-  set values(list) { this.#chosen.value = Object.freeze([...(list ?? [])].map(String)); }
+  set values(list) { this.#store([...(list ?? [])].map(String)); }
+
+  /** Stores a chosen list, keeping the stored one when its contents are equal: a write of what is already chosen notifies nobody, so a signal bound to this property settles (a fresh list each time looped to the 100-round error on a value no child matches). @param {readonly string[]} list */
+  #store(list) { const now = this.#chosen.peek(); if (!now || !same(now, list)) this.#chosen.value = Object.freeze(list); }
 
   /** The first selected value, or ''. Reactive. */
   get value() { return this.values[0] ?? ''; }
-  set value(value) { this.#chosen.value = Object.freeze([value == null ? '' : String(value)]); }
+  set value(value) { this.#store([value == null ? '' : String(value)]); }
 
   /** @param {string} attribute @param {string | null} before @param {string | null} text */
   attributeChangedCallback(attribute, before, text) {

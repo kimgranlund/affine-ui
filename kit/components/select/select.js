@@ -153,7 +153,12 @@ export class UISelect extends UIFormElement {
     untracked(() => {
       const options = this.options;
       if (!options.length) { this.#written.value = text; this.#choice.value = undefined; }
-      else { this.#written.value = null; this.#choice.value = this.#wrap(this.#byValue(options, text) ?? this.#fallback(options)); }
+      else {
+        this.#written.value = null;
+        // The same option with the same value is kept, not wrapped anew: a fresh object each write notified the effects that read the choice, and a bound value no option has looped.
+        const next = this.#wrap(this.#byValue(options, text) ?? this.#fallback(options)), now = this.#choice.peek();
+        if (!(now && next && now.option === next.option && now.value === next.value)) this.#choice.value = next;
+      }
     });
     this.publish();
   }

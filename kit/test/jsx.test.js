@@ -118,3 +118,53 @@ await test('jsx: the automatic runtime builds what h() builds (jsx, jsxs and Fra
   const mounted = (d) => { const host = document.createElement('div'); stage.append(host); const stop = mountJsx(d, host); const html = host.innerHTML; stop(); host.remove(); return html; };
   eq(mounted(jsx(Fragment, { children: [jsx('i', { 'aria-hidden': true, children: 'x' }), jsx(row, { children: 'y' })] })), mounted(h(Fragment, null, h('i', { 'aria-hidden': true }, 'x'), h(row, null, 'y'))), 'mounted, the same markup, a component included');
 });
+
+// ---- L-339: a signal bound by prop: to a group or list holds its control, and a value no child matches settles ----
+await import('../components/listbox/listbox.define.js');
+await import('../components/checkbox/checkbox.define.js');
+await import('../components/checkbox-group/checkbox-group.define.js');
+await import('../components/toggle-group/toggle-group.define.js');
+await import('../components/select/select.define.js');
+await import('../components/button/button.define.js');
+
+const KIDS = {
+  'ui-listbox': () => ['a', 'b', 'c'].map((v) => h('ui-option', { value: v }, v)),
+  'ui-checkbox-group': () => ['a', 'b', 'c'].map((v) => h('ui-checkbox', { value: v }, v)),
+  'ui-toggle-group': () => ['a', 'b', 'c'].map((v) => h('ui-button', { value: v }, v)),
+  'ui-select': () => [h('div', { 'data-part': 'list' }, ['a', 'b', 'c'].map((v) => h('ui-option', { value: v }, v)))],
+};
+
+for (const tag of ['ui-listbox', 'ui-checkbox-group', 'ui-toggle-group']) {
+  await test(`jsx: ${tag} bound by prop:value holds its control after the control reads '' by other means (L-339)`, async () => {
+    const sig = signal('b');
+    const form = document.createElement('form'); stage.append(form);
+    const stop = mountJsx(h(tag, { 'aria-label': 'Pick', name: 'x', 'prop:value': sig }, ...KIDS[tag]()), form);
+    const el = form.querySelector(tag);
+    await settled();
+    eq(el.value, 'b', 'the first write reads back "" (no children yet) and the children then hold the value');
+    el.value = ''; await settled();
+    eq(el.value, 'b', 'a page write of "" is put back by the signal, as the plain binding does');
+    el.value = 'c'; await settled();
+    eq(el.value, 'b', 'another value too');
+    el.value = ''; form.reset(); await settled();
+    eq(el.value, 'b', 'after form.reset() the signal writes its value again');
+    stop(); form.remove();
+  });
+}
+
+for (const tag of ['ui-listbox', 'ui-checkbox-group', 'ui-toggle-group', 'ui-select']) {
+  await test(`jsx: ${tag} bound by prop:value to a value no child matches settles, with no error (L-339)`, async () => {
+    const errors = [], onError = (e) => { errors.push(e.message ?? String(e)); e.preventDefault(); };
+    window.addEventListener('error', onError);
+    const host = document.createElement('div'); stage.append(host);
+    const sig = signal('zzz');
+    const stop = mountJsx(h(tag, { 'aria-label': 'Pick', 'prop:value': sig }, ...KIDS[tag]()), host);
+    const el = host.querySelector(tag);
+    await settled(); await new Promise((r) => setTimeout(r, 30)); await settled();
+    // The loop began at a write by the page, after mount: the effect writes the signal's value back, and each write stored a fresh list.
+    el.value = 'page'; await settled(); await new Promise((r) => setTimeout(r, 30)); await settled();
+    window.removeEventListener('error', onError);
+    eq(errors, [], 'no 100-round error at mount or after a page write');
+    stop(); host.remove();
+  });
+}

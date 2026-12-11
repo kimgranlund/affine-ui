@@ -17,6 +17,6 @@ Built, each proven in a snapshot copy of the tree (`check.mjs --only pages`: sta
 
 ## Not done / found
 - No agent text was found with a bare "layer".
-- Not proven red: the guard in `loaderPageProblems` (deleting it brings the old TypeError back; the fixtures hold its message).
+- Not proven red: the guard in `loaderPageProblems` (deleting it brings the old TypeError back; the guard is held by the fixture "an import map entry that is not a string").
 - The runner needs `bash` (macOS and Linux have it).
 - The README quick start of the tokens package has no component stylesheet import, so the new rule does not apply there.

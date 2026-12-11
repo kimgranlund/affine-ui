@@ -70,14 +70,17 @@ export class UICheckboxGroup extends UIFormElement {
     return Object.freeze(out);
   }
   set values(list) {
-    this.#chosen.value = Object.freeze([...(list ?? [])].map(String));
+    this.#store([...(list ?? [])].map(String));
     this.publish();
   }
+
+  /** Stores a chosen list, keeping the stored one when its contents are equal: a write of what is already chosen notifies nobody, so a signal bound to this property settles (a fresh list each time looped to the 100-round error on a value no child matches). @param {readonly string[]} list */
+  #store(list) { const now = this.#chosen.peek(); if (!now || !same(now, list)) this.#chosen.value = Object.freeze(list); }
 
   /** The first checked value, or ''. Reactive. */
   get value() { return this.values[0] ?? ''; }
   set value(value) {
-    this.#chosen.value = Object.freeze(value == null || value === '' ? [] : [String(value)]);
+    this.#store(value == null || value === '' ? [] : [String(value)]);
     this.publish();
   }
 
