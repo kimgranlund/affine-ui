@@ -9232,8 +9232,11 @@
         "tokens/color/color.manifest.ts"
       ],
       "after": [],
-      "state": "queued",
-      "asked": "2026-12-11T04:23:40Z"
+      "state": "active",
+      "asked": "2026-12-11T04:23:40Z",
+      "base": "9b44c653",
+      "started": "2026-12-11T05:38:41Z",
+      "before": []
     },
     {
       "id": "L-325",
@@ -9251,12 +9254,14 @@
         "scripts/check/agents.mjs",
         "scripts/check/records.mjs"
       ],
-      "after": [
-        "L-280",
-        "L-323"
-      ],
-      "state": "queued",
-      "asked": "2026-12-11T04:41:41Z"
+      "after": [],
+      "state": "active",
+      "asked": "2026-12-11T04:41:41Z",
+      "base": "9b44c653",
+      "started": "2026-12-11T05:38:41Z",
+      "before": [
+        "docs/STATE.digest.md"
+      ]
     },
     {
       "id": "L-326",
@@ -9290,7 +9295,6 @@
         "tokens/materials/materials.manifest.ts",
         "kit/CLAUDE.md",
         "scripts/CLAUDE.md",
-        "docs/loops/stack",
         "kit/components/input",
         "kit/components/number",
         "kit/components/textarea",
@@ -9299,7 +9303,10 @@
         "kit/components/otp",
         "kit/components/date-picker/date-picker.css",
         "kit/components/date-picker/date-picker.manifest.ts",
-        "kit/test/hover-press.test.js"
+        "kit/test/hover-press.test.js",
+        "docs/loops/stack/L-319-review-fixes-l-316-ui-icon-stays-exposed",
+        "docs/loops/stack/L-320-review-fixes-l-315-field-hover-rules-at-",
+        "docs/loops/stack/L-321-d145-and-d146-as-decided-a-page-s-own-bg-"
       ],
       "after": [
         "L-323"
