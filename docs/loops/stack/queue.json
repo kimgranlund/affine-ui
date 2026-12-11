@@ -1,5 +1,5 @@
 {
-  "next": 328,
+  "next": 329,
   "green": 129,
   "layers": [
     {
@@ -9192,11 +9192,14 @@
         "kit/test/locale.test.js"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-11T04:23:39Z",
       "base": "93a78586",
       "started": "2026-12-11T05:03:13Z",
-      "before": []
+      "before": [],
+      "finished": "2026-12-11T05:33:46Z",
+      "checked": "static, date-picker,locale,calendar,pages",
+      "commit": "59a689bb"
     },
     {
       "id": "L-323",
@@ -9300,6 +9303,29 @@
       ],
       "state": "queued",
       "asked": "2026-12-11T05:05:56Z"
+    },
+    {
+      "id": "L-328",
+      "slug": "prototype-an-agent-chat-page-from-today-",
+      "title": "Prototype: an agent chat page from today's affine-ui parts (prototypes/agent-chat/): the app shell with a chat list, a transcript, the composer, a streamed reply, a tool call, code, a table, an error and an empty new chat; each gap found named in its record",
+      "files": [
+        "prototypes/agent-chat",
+        "prototypes/registry.ts"
+      ],
+      "after": [],
+      "state": "active",
+      "asked": "2026-12-11T05:16:19Z",
+      "base": "da569f70",
+      "started": "2026-12-11T05:16:19Z",
+      "before": [
+        "docs/STATE.digest.md",
+        "kit/components/date-picker/date-picker.js",
+        "kit/test/date-picker.test.js",
+        "scripts/CLAUDE.md",
+        "scripts/check/entry-files.mjs",
+        "scripts/check/tokens.mjs",
+        "scripts/check/helpers.mjs"
+      ]
     }
   ],
   "greenCounts": {

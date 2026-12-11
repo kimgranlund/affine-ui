@@ -1629,3 +1629,67 @@ await test('ui-date-picker datetime: the key probe the picker puts on a day\'s r
   } finally { EventTarget.prototype.addEventListener = add; EventTarget.prototype.removeEventListener = remove; }
   eq([added.length > 0, removed.length], [true, added.length], 'every probe put on a node in the calendar is taken off');
 });
+
+// ---- L-322 (D148): the picker's own date read back while its time or one digit of its date is edited ----
+// In a year-day-month language the picker writes "2026-10-12 21:30" for 10 December. Edit the time, or one digit of the date, and the text is no longer the picker's own: ISO first read 12 October.
+const YDM = ['kk-Arab', 'ky', 'ug', 'kk-CN'];
+async function* ydmCases() {
+  const ran = [];
+  for (const lang of YDM) {
+    // One page mounts at a time: the other day's text is read first.
+    const other = await withLocale({ dates: 'locale' }, dt(lang, '2026-12-11T21:30'));
+    const day = dtShown(other.querySelector('ui-date-picker'));
+    const root = await withLocale({ dates: 'locale' }, dt(lang, '2026-12-10T21:30'));
+    const el = root.querySelector('ui-date-picker'), shown = dtShown(el);
+    // Only a language whose data this engine has writes year-day-month: "2026-10-12" for 10 December.
+    if (!shown.startsWith('2026-10-12')) continue;
+    ran.push(lang);
+    yield { lang, el, shown, day };
+  }
+  eq(ran.includes('kk-Arab'), true, 'kk-Arab has its data in every engine, so it always ran: ' + ran);
+}
+
+await test('ui-date-picker datetime: the time edited one digit keeps the date the picker wrote, then the time as typed (kk-Arab, ky, ug, kk-CN, D148)', async () => {
+  for await (const { lang, el, shown } of ydmCases()) {
+    if (!/\d$/.test(shown)) continue;
+    const log = dtLog(el);
+    textOf(el).focus();
+    // The caret goes after the last character by a range (End is the visual end in a right-to-left language, and the engines differ).
+    const part = textOf(el), range = document.createRange(), sel = getSelection();
+    range.selectNodeContents(part); range.collapse(false); sel.removeAllRanges(); sel.addRange(range);
+    await drive([{ press: 'Backspace' }, { type: '5' }]); await settled();
+    eq([lang, el.value, el.validity.valid], [lang, '2026-12-10T21:35', true], 'a time edit reads the date as written');
+    textOf(el).blur(); await settled();
+    eq([lang, el.value, changes(log).length], [lang, '2026-12-10T21:35', 1], 'one change, the same value after blur');
+  }
+});
+
+await test('ui-date-picker datetime: one digit of the date edited reads in the language\'s form, the day not the ISO month (kk-Arab, ky, ug, kk-CN, D148)', async () => {
+  for await (const { lang, el, shown, day } of ydmCases()) {
+    eq(day.length === shown.length && [...day].filter((c, i) => c !== shown[i]).length === 1, true, lang + ': 11 December is one digit from 10 December: ' + day + ' / ' + shown);
+    el.focus(); el.select(); await drive([{ type: day }]); await settled();
+    eq([lang, el.value], [lang, '2026-12-11T21:30'], 'the form reads it');
+    textOf(el).blur(); await settled();
+    eq([lang, el.value], [lang, '2026-12-11T21:30'], 'and after blur');
+  }
+});
+
+await test('ui-date-picker datetime: text that is not the picker\'s own edit still reads ISO first (kk-Arab, D132, D148)', async () => {
+  // typed with no text of the picker's own, and a date more than one digit from it, and one digit off that is no day in the form (the month 13).
+  const fresh = await withLocale({ dates: 'locale' }, dt('kk-Arab', null));
+  const a = fresh.querySelector('ui-date-picker');
+  await retype(a, '2026-10-12 21:30');
+  eq(a.value, '2026-10-12T21:30', 'a fresh text is ISO: 12 October');
+  const root = await withLocale({ dates: 'locale' }, dt('kk-Arab', '2026-12-10T21:30'));
+  const el = root.querySelector('ui-date-picker');
+  await retype(el, '2026-12-08 21:30');
+  eq(el.value, '2026-12-08T21:30', 'far from the own date: ISO');
+  const iso = await withLocale({ dates: 'locale' }, dt('kk-Arab', '2026-12-10T21:30'));
+  const c = iso.querySelector('ui-date-picker');
+  await retype(c, '2026-10-12T21:30');
+  eq(c.value, '2026-10-12T21:30', 'the same digits as the picker\'s date text, joined by a T, not by its joining text: typed fresh, ISO');
+  const again = await withLocale({ dates: 'locale' }, dt('kk-Arab', '2026-12-10T21:30'));
+  const b = again.querySelector('ui-date-picker');
+  await retype(b, '2026-10-13 21:30');
+  eq(b.value, '2026-10-13T21:30', 'one digit off, but no day in the form: ISO');
+});

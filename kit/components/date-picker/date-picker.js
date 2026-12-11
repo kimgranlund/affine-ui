@@ -22,6 +22,7 @@
  * then ISO, then the language's form, one or two digits for the day and month, the trailing separator optional, bidi marks removed; so where Intl writes year-day-month
  * with hyphens (ky, ug, kk-Arab) a person typing the language's own form gets the ISO reading. Text that reads as no real date is the value as it is (badInput, kept). A write (property, attribute, setValue, an agent) is canonical only:
  * locale text written is kept and invalid, and a value written or typed as ISO never changes when `dates` turns on; text the person typed in the language's form is read again when the locale's `dates` changes. Without the opt-in nothing changes.
+ * Edited text of the picker's own datetime keeps its date (D148): while the text starts with the date text and joining text the picker wrote, an edited time, or one digit of the date read in the language's form first, reads the date as written (ky "2026-10-12 21:35" is 10 December), not as ISO.
  * Mode datetime under `dates: "locale"` shows the date's text, Intl's own joining text and the time in the clock in force (12/8/2026, 9:30 PM; 8.12.2026, 21:30 under de); it reads that form or ISO with a T, and
  * the value is yyyy-mm-ddThh:mm; typed text is read again when `dates` or `hourCycle` change, and a change of the clock leaves the picker's own text on screen (D142), so an edit of a 12-hour text under h23 reads as a time, and of a 24-hour text under h12.
  *
@@ -244,16 +245,36 @@ const joinerFor = (lang) => {
 };
 /** An ISO date and an ISO time as the text of a date and time under the form: the date's text, Intl's own joining text, the time in the clock. @param {string} date @param {string} time @param {DateForm} form @param {string} lang @param {Clock} clock */
 const writeDateTime = (date, time, form, lang, clock) => `${writeDate(date, form)}${joinerFor(lang)}${writeTime(parseTime(time) ?? 0, clock)}`;
+/** True when two texts differ by one inserted, deleted or replaced digit. @param {string} a @param {string} b */
+const oneDigitApart = (a, b) => {
+  if (a === b || Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  while (i < a.length && i < b.length && a[i] === b[i]) i++;
+  const rest = a.length === b.length ? [a.slice(i + 1), b.slice(i + 1)] : a.length > b.length ? [a.slice(i + 1), b.slice(i)] : [a.slice(i), b.slice(i + 1)];
+  const digit = (/** @type {string | undefined} */ c) => c === undefined || /\d/.test(c);
+  return rest[0] === rest[1] && digit(a[i]) && digit(b[i]);
+};
+/**
+ * The date part of a text the person edited from the picker's own (D148): `mine` is the date text the picker wrote, the ISO date it stood for and the joining text it put after it (a text that joins
+ * its parts otherwise, an ISO "T", is typed fresh and reads ISO first, D132). The same text is that date;
+ * a text one digit apart is read in the language's own form first (the picker wrote it in that form, so ISO would turn ky "2026-10-12" into another day); any other text reads ISO first (D132).
+ * @param {string} left @param {DateForm} form @param {{ text: string, date: string, joiner: string }} mine
+ */
+const dateOfEdit = (left, form, mine) => {
+  if (left === mine.text) return mine.date;
+  if (oneDigitApart(left, mine.text)) return readDate(left, form) ?? dateIn(left, form);
+  return dateIn(left, form);
+};
 /**
  * The ISO date and time (yyyy-mm-ddThh:mm) a text means: a date in the form (or ISO), a joining text, a "T" or white space, and a time in the clock (or ISO), else null.
  * Every place where the date could end is tried; a split with nothing between the parts is skipped. @param {string} text @param {DateForm} form @param {string} lang @param {Clock} clock
  */
-const readDateTime = (text, form, lang, clock) => {
+const readDateTime = (text, form, lang, clock, mine = null) => {
   if (text.length > MAX_DATETIME) return null;
   for (const { left, right, gap } of splits(text, lang)) {
     // A joining text (or a T, or white space) must stand between them: form.re allows white space round a separator, so without one a year-first partial date takes the time's first digit ("2026/12/ 2" and "1:30").
     if (!gap) continue;
-    const date = dateIn(left, form);
+    const date = mine && text.slice(left.length, text.length - right.length) === mine.joiner ? dateOfEdit(left, form, mine) : dateIn(left, form);
     if (date === null) continue;
     const read = readTime(right, clock);
     if (read) return `${date}T${iso(read.t)}`;
@@ -431,7 +452,15 @@ export class UIDatePicker extends UITextElement {
     const own = this.#wrote;
     if (text !== '' && text === own.text && own.mode === /** @type {any} */ (this).mode) return own.value;
     const clean = noBidi(text);
-    if (/** @type {any} */ (this).mode === 'datetime') return readDateTime(clean, form, langOf(this), this.#clock) ?? text;
+    if (/** @type {any} */ (this).mode === 'datetime') {
+      // D148: text the person edited from the picker's own (its date part unchanged or one digit off) keeps the date the picker wrote, as long as the picker's text still starts with the date in this language's form.
+      let mine = null;
+      if (own.mode === 'datetime' && own.text !== '' && own.value.length >= 10 && parseISO(own.value.slice(0, 10)) !== null) {
+        const date = own.value.slice(0, 10), shown = writeDate(date, form), joiner = joinerFor(langOf(this));
+        if (noBidi(own.text).startsWith(shown + joiner)) mine = { text: shown, date, joiner };
+      }
+      return readDateTime(clean, form, langOf(this), this.#clock, mine) ?? text;
+    }
     return dateIn(clean, form) ?? text;
   }
 
