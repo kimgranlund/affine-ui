@@ -1,5 +1,5 @@
 {
-  "next": 325,
+  "next": 326,
   "green": 129,
   "layers": [
     {
@@ -9214,6 +9214,29 @@
       "after": [],
       "state": "queued",
       "asked": "2026-12-11T04:23:40Z"
+    },
+    {
+      "id": "L-325",
+      "slug": "the-context-sweep-s-findings-2026-12-11-",
+      "title": "The context sweep's findings (2026-12-11): the orchestrator, review-cycle and add-component route to the context-engineer; the check's .claude lines read agents, skills and rules by folder; a route-trial task per kit/choices.ts option, with three answer keys corrected; the Learning line names .claude/rules; the stale sentences in kit/CLAUDE.md (H / 2), scripts/CLAUDE.md (two packages, publish), demo/CLAUDE.md, the publish skill's item names and the context-engineer's route-trial clause",
+      "files": [
+        "CLAUDE.md",
+        ".claude/agents",
+        ".claude/skills",
+        "kit/CLAUDE.md",
+        "scripts/CLAUDE.md",
+        "demo/CLAUDE.md",
+        "docs/model.md",
+        "docs/loops/route-trial",
+        "scripts/check/agents.mjs",
+        "scripts/check/records.mjs"
+      ],
+      "after": [
+        "L-280",
+        "L-323"
+      ],
+      "state": "queued",
+      "asked": "2026-12-11T04:41:41Z"
     }
   ],
   "greenCounts": {
