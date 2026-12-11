@@ -1,0 +1,69 @@
+/* <div class="prose">: the prose pattern (D152). A container of plain HTML that a page or a renderer writes (D154's subset): paragraphs, lists nested, h3 to h6, block quotes, rules, links, inline code, strong and em,
+   with a figure.code and a table.table in a scroll part nested as they are. Every block is a body line of --line-body; the blocks are spaced by the group gap, a heading takes the section gap above it, and a list's text starts one slot in
+   (S, the room an icon takes in a row, so a marker takes the room an icon would; a nested list one slot more). A quote's text starts at the text edge, 2M (D112), its rule inside it.
+   Only a top margin is set, on every block but the first, so the first child's top and the last child's bottom are the container's and the prose sits flush in a turn's body. The prose sets no width: the turn does.
+   The sizes of h3 and h4 differ from the body's, so each fallback that is a length in em is divided by its size over 16 (kit/patterns/CLAUDE.md, 6).
+   Source of this pattern's look. Contract: prose.manifest.ts. A page links this file after the CSS of the components inside it (figure.code, table.table); see kit/patterns/CLAUDE.md. */
+
+@layer kit {
+  /* tokens */
+  div.prose {
+    --_pattern-prose-line: var(--pattern-prose-line, var(--line-body, 1.5em));
+    --_pattern-prose-gap: var(--pattern-prose-gap, var(--group-gap, 1.1875em));
+    --_pattern-prose-section-gap: var(--pattern-prose-section-gap, var(--section-gap, 1.5em));
+    --_pattern-prose-h3-section-gap: var(--pattern-prose-h3-section-gap, var(--section-gap, calc(1.5em / 1.375)));
+    --_pattern-prose-h4-section-gap: var(--pattern-prose-h4-section-gap, var(--section-gap, calc(1.5em / 1.125)));
+    --_pattern-prose-h3-size: var(--pattern-prose-h3-size, var(--text-subheading, 1.375em));
+    --_pattern-prose-h4-size: var(--pattern-prose-h4-size, var(--text-title, 1.125em));
+    --_pattern-prose-h3-line: var(--pattern-prose-h3-line, calc(var(--text-subheading, 1em) + var(--leading, calc(0.5em / 1.375))));
+    --_pattern-prose-h4-line: var(--pattern-prose-h4-line, calc(var(--text-title, 1em) + var(--leading, calc(0.5em / 1.125))));
+    --_pattern-prose-heading-weight: var(--pattern-prose-heading-weight, 600);
+    --_pattern-prose-strong-weight: var(--pattern-prose-strong-weight, 600);
+    --_pattern-prose-list-indent: var(--pattern-prose-list-indent, var(--slot, 1.5em));
+    --_pattern-prose-item-gap: var(--pattern-prose-item-gap, var(--margin, 0.4375em));
+    --_pattern-prose-quote-padding: var(--pattern-prose-quote-padding, calc(var(--text-edge, 0.875em) - var(--border, 1px)));
+    --_pattern-prose-border-width: var(--pattern-prose-border-width, var(--border, 1px));
+    --_pattern-prose-border-color: var(--pattern-prose-border-color, var(--color-line, gainsboro));
+    --_pattern-prose-code-font: var(--pattern-prose-code-font, var(--font-mono, ui-monospace, Menlo, monospace));
+    --_pattern-prose-code-size: var(--pattern-prose-code-size, var(--text-label, 0.875em));
+    --_pattern-prose-code-padding: var(--pattern-prose-code-padding, var(--inset, calc(0.375em / 0.875)));
+    --_pattern-prose-code-radius: var(--pattern-prose-code-radius, var(--nested-radius, calc(0.1875em / 0.875)));
+    --_pattern-prose-code-bg: var(--pattern-prose-code-bg, var(--color-under-1, gainsboro));
+    --_pattern-prose-fg: var(--pattern-prose-fg, var(--color-ink, black));
+    --_pattern-prose-heading-fg: var(--pattern-prose-heading-fg, var(--color-strong, black));
+    --_pattern-prose-muted-fg: var(--pattern-prose-muted-fg, var(--color-muted, dimgray));
+    --_pattern-prose-link-fg: var(--pattern-prose-link-fg, var(--color-link, steelblue));
+    --_pattern-prose-focus-ring: var(--pattern-prose-focus-ring, var(--focus-ring, 2px solid steelblue));
+    --_pattern-prose-focus-offset: var(--pattern-prose-focus-offset, 0px);
+  }
+  /* The container: block text on the body line, never wider than what holds it (a flex item shrinks to its content, and a wide table's minimum must not widen it); a long word or address wraps. */
+  div.prose { box-sizing: border-box; min-inline-size: 0; max-inline-size: 100%; margin: 0; padding: 0; color: var(--_pattern-prose-fg); line-height: var(--_pattern-prose-line); overflow-wrap: anywhere; }
+  /* No margin of the UA's: only a block's top is set, below, so a first child has none and a last child has no bottom one. */
+  div.prose :is(p, ul, ol, li, h3, h4, h5, h6, blockquote, hr, figure, pre) { margin: 0; }
+  div.prose > :not(:first-child), div.prose blockquote > :not(:first-child) { margin-block-start: var(--_pattern-prose-gap); }
+  /* Headings: a role's size, one line of its size plus the leading (its fallback in em of its own size, 1em being the heading's), the section gap above and the group gap below (the next block's top). h5 and h6 are the body's size, so they need no division. */
+  div.prose :is(h3, h4, h5, h6) { font-weight: var(--_pattern-prose-heading-weight); color: var(--_pattern-prose-heading-fg); text-wrap: balance; }
+  div.prose h3 { font-size: var(--_pattern-prose-h3-size); line-height: var(--_pattern-prose-h3-line); }
+  div.prose h4 { font-size: var(--_pattern-prose-h4-size); line-height: var(--_pattern-prose-h4-line); }
+  div.prose :is(h5, h6) { font-size: inherit; line-height: var(--_pattern-prose-line); }
+  div.prose h6 { color: var(--_pattern-prose-muted-fg); }
+  div.prose > h3:not(:first-child) { margin-block-start: var(--_pattern-prose-h3-section-gap); }
+  div.prose > h4:not(:first-child) { margin-block-start: var(--_pattern-prose-h4-section-gap); }
+  div.prose > :is(h5, h6):not(:first-child) { margin-block-start: var(--_pattern-prose-section-gap); }
+  /* Lists: the text one slot in, a nested list one slot more; the bullet or number hangs in that room, outside the text. Items are one margin apart, and so is a list from the text of its item. */
+  div.prose :is(ul, ol) { padding: 0; padding-inline-start: var(--_pattern-prose-list-indent); list-style-position: outside; }
+  div.prose li + li, div.prose li > :not(:first-child), div.prose li > :is(ul, ol) { margin-block-start: var(--_pattern-prose-item-gap); }
+  /* A quote: its rule on the inline start, its text at the text edge (D112). */
+  div.prose blockquote { padding: 0; padding-inline-start: var(--_pattern-prose-quote-padding); border: 0 solid var(--_pattern-prose-border-color); border-inline-start-width: var(--_pattern-prose-border-width); color: var(--_pattern-prose-muted-fg); }
+  div.prose hr { height: 0; border: 0 solid var(--_pattern-prose-border-color); border-block-start-width: var(--_pattern-prose-border-width); }
+  /* Inline. Code is the mono face at the label size on a quiet ground; overflow-wrap anywhere breaks inside a word only when the word alone is wider than a line, after the break at a space. */
+  div.prose strong { font-weight: var(--_pattern-prose-strong-weight); }
+  div.prose :not(pre) > code { padding-inline: var(--_pattern-prose-code-padding); border-radius: var(--_pattern-prose-code-radius); background: var(--_pattern-prose-code-bg);
+    font-family: var(--_pattern-prose-code-font); font-size: var(--_pattern-prose-code-size); line-height: 0; }
+  div.prose a { color: var(--_pattern-prose-link-fg); text-decoration-line: underline; }
+  div.prose a:focus-visible { outline: var(--_pattern-prose-focus-ring); outline-offset: var(--_pattern-prose-focus-offset); }
+  /* A figure.code keeps its own look and takes only the gap. A table's scroll part reaches the container's edge and scrolls sideways, a tab stop with its ring on its own edge; a word in a cell does not wrap, so a wide table scrolls. */
+  div.prose > [data-part="scroll"] { overflow-x: auto; overflow-y: hidden; overflow-wrap: normal; }
+  div.prose > [data-part="scroll"]:focus-visible { outline: var(--_pattern-prose-focus-ring); outline-offset: var(--_pattern-prose-focus-offset); }
+  div.prose[hidden], div.prose > [data-part][hidden] { display: none; }
+}

@@ -10069,7 +10069,7 @@
         "kit/components/text/text.manifest.ts"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-11T13:31:14Z",
       "base": "57afd3ec",
       "started": "2026-12-11T13:31:14Z",
@@ -10078,7 +10078,10 @@
         "kit/blocks/composer/composer.js",
         "kit/blocks/composer/composer.manifest.ts",
         "kit/test/block-composer.test.js"
-      ]
+      ],
+      "finished": "2026-12-11T15:17:46Z",
+      "checked": "static, pattern-prose,pattern-code,site,pages",
+      "commit": "1e89e9ac"
     },
     {
       "id": "L-356",
@@ -10133,7 +10136,7 @@
       ],
       "finished": "2026-12-11T15:17:45Z",
       "checked": "static, pattern-prose,pattern-code,site,pages",
-      "commit": "bff9b87f"
+      "commit": "59a7bb64"
     }
   ],
   "greenCounts": {

@@ -1,0 +1,148 @@
+// Tests of the prose pattern (kit/patterns/prose), the chat plan's step 9 (L-355).
+// A test loads its own CSS: kit/test/index.html links components only. The container is always wider than the content where a rule's width matters.
+import { color, drive, eq, test, mount, ringCuts, ringOf } from './harness.js';
+
+for (const href of ['../patterns/code/code.css', '../patterns/table/table.css', '../patterns/prose/prose.css']) {
+  await new Promise((resolve, reject) => {
+    const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL(href, import.meta.url).href });
+    link.addEventListener('load', resolve, { once: true });
+    link.addEventListener('error', () => reject(new Error(`${href} did not load`)), { once: true });
+    document.head.append(link);
+  });
+}
+
+// one word with no slash or hyphen in it: Firefox breaks a line after a slash, so an address with slashes wraps there without the rule
+const WORD = 'https:example.com' + 'a1b2c3d4e5'.repeat(12);
+const SENTENCE = 'The build is green and every check passed in three engines.';
+const table = (cols = 3, wide = false) => `<div id="sc" data-part="scroll" role="region" aria-label="Checks" tabindex="0"><table id="tb" class="table"><thead><tr>${Array.from({ length: cols }, (_, i) => `<th scope="col">Column ${i}</th>`).join('')}</tr></thead><tbody><tr>${Array.from({ length: cols }, (_, i) => `<td>${wide ? 'Unbreakable' + 'Word'.repeat(4) + i : 'v' + i}</td>`).join('')}</tr></tbody></table></div>`;
+const code = '<figure id="fg" class="code" data-language="js"><figcaption data-part="bar"><span data-part="label" id="cl">JS</span></figcaption><pre data-part="pre" tabindex="0" aria-labelledby="cl"><code>npm run check</code></pre></figure>';
+/** One block per id, in order: a paragraph, h3, a paragraph, a list with a nested one, an ordered list, h4, a quote, h5, a code block, h6, a table, a rule, a last paragraph. */
+const doc = ({ first = '<p id="p1">' + SENTENCE + '</p>', tail = '<p id="p9">The last paragraph.</p>', tbl = table(), attrs = '' } = {}) =>
+  `<div id="pr" class="prose" ${attrs}>${first}<h3 id="h3">A heading</h3><p id="p2">After a heading.</p><ul id="ul"><li id="l1">One<ul id="nu"><li id="n1">Nested</li><li id="n2">Nested two</li></ul></li><li id="l2">Two</li></ul><ol id="ol"><li id="o1">First</li><li id="o2">Second</li></ol><h4 id="h4">A sub heading</h4><blockquote id="bq"><p id="q1">Nothing is rounded.</p><p id="q2">Not once.</p></blockquote><h5 id="h5">Five</h5>${code}<h6 id="h6">Six</h6>${tbl}<hr id="hr">${tail}</div>`;
+const markup = (f, inner, { width = 1200, dir = 'ltr' } = {}) => `<div class="scope" dir="${dir}" style="font-size:${f}px"><div id="w" style="width:${width}px">${inner}</div></div>`;
+const $ = (id) => document.getElementById(id);
+const R = (id) => $(id).getBoundingClientRect();
+const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
+const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.01)) throw new Error(`${what}: expected ${b}, got ${a}`); };
+const scopeOf = () => $('w').parentElement;
+const T = (name) => token(scopeOf(), name);
+const textLeft = (el) => { const r = document.createRange(); r.setStart(el.firstChild, 0); r.setEnd(el.firstChild, 1); return r.getBoundingClientRect().left; };
+
+for (const f of [10, 14, 22]) {
+  await test(`pattern-prose: geometry at 10, 14 and 22px (${f}px): blocks are a group gap apart, a heading has the section gap above and the group gap below, the ends are flush`, async () => {
+    await mount(markup(f, doc()));
+    const gap = T('--group-gap'), section = T('--section-gap'), item = T('--margin');
+    const order = ['p1', 'h3', 'p2', 'ul', 'ol', 'h4', 'bq', 'h5', 'fg', 'h6', 'sc', 'hr', 'p9'];
+    const headings = new Set(['h3', 'h4', 'h5', 'h6']);
+    near(R('p1').top, R('pr').top, 'the first child starts at the container');
+    near(R('p9').bottom, R('pr').bottom, 'the last child ends at the container');
+    for (let i = 1; i < order.length; i++) {
+      const a = R(order[i - 1]), b = R(order[i]), want = headings.has(order[i]) ? section : gap;
+      near(b.top - a.bottom, want, `${order[i - 1]} to ${order[i]}`);
+    }
+    near(R('l2').top - R('l1').bottom, item, 'list items are a margin apart');
+    near(R('nu').top - (R('l1').top + T('--line-body')), item, 'a nested list is a margin under its item\'s text');
+    near(R('hr').height, T('--border'), 'a rule is one border tall');
+    near(R('q2').top - R('q1').bottom, gap, 'blocks inside a quote are a group gap apart');
+    near(R('q1').top, R('bq').top, 'a quote\'s first child is flush'); near(R('q2').bottom, R('bq').bottom, 'and its last');
+    near(R('fg').left, R('pr').left, 'a code block is at the start'); near(R('sc').left, R('pr').left, 'a table part is at the start');
+    for (const id of ['p1', 'p2', 'p9']) near(R(id).height, T('--line-body'), `${id} is one body line`);
+  });
+  await test(`pattern-prose: the roles of the headings and the line of each (${f}px)`, async () => {
+    await mount(markup(f, doc()));
+    const lead = T('--leading'), cs = (id) => getComputedStyle($(id));
+    near(parseFloat(cs('h3').fontSize), T('--text-subheading'), 'h3 is the sub-heading size');
+    near(parseFloat(cs('h4').fontSize), T('--text-title'), 'h4 is the title size');
+    for (const id of ['h5', 'h6']) near(parseFloat(cs(id).fontSize), T('--text-body'), `${id} is the body size`);
+    near(R('h3').height, T('--text-subheading') + lead, 'h3 is its size plus the leading');
+    near(R('h4').height, T('--text-title') + lead, 'h4 is its size plus the leading');
+    near(R('h5').height, T('--line-body'), 'h5 is a body line');
+    eq([cs('h3').fontWeight, cs('h6').color === color('var(--color-muted)'), cs('h3').color === color('var(--color-strong)')], ['600', true, true], 'weight and colours');
+  });
+  await test(`pattern-prose: a list's text starts at the slot, a nested list one more, and a quote's at the text edge (${f}px)`, async () => {
+    await mount(markup(f, doc()));
+    const slot = T('--slot'), left = R('pr').left;
+    near(R('l1').left, left + slot, 'a list item starts one slot in');
+    near(textLeft($('l1')), left + slot, 'the text of a list item starts there');
+    near(R('n1').left, left + 2 * slot, 'a nested list is one slot more');
+    near(textLeft($('n1')), left + 2 * slot, 'the nested text');
+    near(R('o1').left, left + slot, 'an ordered list too');
+    near(textLeft($('q1')), left + T('--text-edge'), 'a quote\'s text starts at the text edge');
+    near(parseFloat(getComputedStyle($('bq')).borderLeftWidth), T('--border'), 'with a rule of one border');
+    eq(getComputedStyle($('bq')).color === color('var(--color-muted)'), true, 'a quote is muted');
+    near(R('bq').height, R('q1').height + R('q2').height + T('--group-gap'), 'a quote is its blocks and their gap');
+    eq(getComputedStyle($('ul')).listStyleType !== 'none' && getComputedStyle($('ul')).listStylePosition, 'outside', 'a bullet hangs outside the text');
+    await mount(markup(f, doc(), { dir: 'rtl' }));
+    near(R('pr').right - R('l1').right, T('--slot'), 'under rtl the list indents from the right');
+    near(R('pr').right - R('bq').right, 0, 'a quote is at the right'); near(parseFloat(getComputedStyle($('bq')).borderRightWidth), T('--border'), 'its rule is on the right');
+  });
+  await test(`pattern-prose: a long address wraps inside the prose, a wide table scrolls in its part and the prose does not widen (${f}px)`, async () => {
+    const width = 24 * f;
+    await mount(markup(f, doc({ first: `<p id="p1">${WORD}</p>`, tbl: table(12, true) }), { width }));
+    const pr = $('pr');
+    eq([R('pr').width <= width + 0.01, pr.scrollWidth <= pr.clientWidth + 0.01, R('p1').height > 2 * f], [true, true, true], 'the address wraps in a prose no wider than its container');
+    eq([$('sc').scrollWidth > $('sc').clientWidth + 1, R('sc').width <= R('pr').width + 0.01, $('w').scrollWidth <= $('w').clientWidth + 0.01], [true, true, true], 'the table scrolls inside its part');
+    eq([getComputedStyle($('sc')).overflowX, $('sc').tabIndex], ['auto', 0], 'the part scrolls and is a tab stop');
+    // a flex item that shrinks to its content: the way a turn's body holds it
+    await mount(markup(f, `<div id="col" style="display:flex;flex-direction:column;align-items:flex-start;max-inline-size:100%">${doc({ first: `<p id="p1">${WORD}</p>`, tbl: table(12, true) })}</div>`, { width }));
+    eq([R('pr').width <= width + 0.01, $('sc').scrollWidth > $('sc').clientWidth + 1, $('w').scrollWidth <= $('w').clientWidth + 0.01], [true, true, true], 'held by a column that shrinks to its content, it still does not widen');
+    await mount(markup(f, `<div id="col" style="display:flex;flex-direction:column;align-items:flex-start">${doc({ first: '<p id="p1">Short</p>', tbl: table(2), tail: '<p id="p9">Short</p>' })}</div>`));
+    near(R('sc').width, R('pr').width, 'a small table fills the prose, which is as wide as its widest block');
+  });
+  await test(`pattern-prose: inline code is mono on a quiet ground and costs no line height, and a link has the link colour and a whole ring (${f}px)`, async () => {
+    await mount(markup(f, doc({ first: '<p id="p1">Run <code id="c1">npm run check</code> now, and <strong id="st">this</strong> and <em id="em">that</em>, see <a id="a1" href="#x">the page</a>.</p>' })));
+    near(R('p1').height, T('--line-body'), 'a line with code, strong, em and a link is one line');
+    const c = getComputedStyle($('c1'));
+    const probe = document.createElement('i'); probe.style.fontFamily = 'var(--font-mono, ui-monospace, Menlo, monospace)'; scopeOf().append(probe); const mono = getComputedStyle(probe).fontFamily; probe.remove();
+    eq([c.fontFamily === mono, c.backgroundColor === color('var(--color-under-1)'), c.whiteSpace], [true, true, 'normal'], 'code on a quiet ground');
+    near(parseFloat(c.fontSize), T('--text-label'), 'inline code is the label size');
+    near(parseFloat(c.paddingLeft), T('--inset'), 'padded by the inset');
+    eq(getComputedStyle($('c1')).fontFamily !== getComputedStyle($('p1')).fontFamily, true, 'its face is not the paragraph\'s');
+    await mount(markup(f, doc()));
+    const fc = getComputedStyle(document.querySelector('#fg code')), fcp = parseFloat(fc.paddingLeft);
+    eq([fc.backgroundColor, fcp, fc.borderTopLeftRadius], ['rgba(0, 0, 0, 0)', 0, '0px'], 'the code in a code block is not styled as inline code');
+    await mount(markup(f, doc({ first: '<p id="p1">Run <code id="c1">npm run check</code> now, and <strong id="st">this</strong> and <em id="em">that</em>, see <a id="a1" href="#x">the page</a>.</p>' })));
+    eq([getComputedStyle($('st')).fontWeight, getComputedStyle($('em')).fontStyle], ['600', 'italic'], 'strong and em');
+    const a = getComputedStyle($('a1'));
+    eq([a.color === color('var(--color-link)'), a.textDecorationLine], [true, 'underline'], 'a link is the link colour and underlined');
+    $('a1').focus({ focusVisible: true });
+    await drive([{ press: 'Tab' }]);
+    $('a1').focus();
+    eq(ringOf($('a1')) !== null, true, 'a ring is drawn');
+    eq(ringCuts($('a1')), [], 'and no ancestor cuts it');
+    { const want = document.createElement('i'); want.style.outline = 'var(--focus-ring)'; scopeOf().append(want); const w = getComputedStyle(want), g = getComputedStyle($('a1')); eq([g.outlineStyle, g.outlineWidth, g.outlineColor], [w.outlineStyle, w.outlineWidth, w.outlineColor], 'the kit\'s focus ring'); want.remove(); }
+    // a word of code that fits the next line moves whole
+    await mount(markup(f, doc({ first: `<p id="p1">${'word '.repeat(5)}<code id="c1">fits_on_the_next_line</code></p>` }), { width: 15 * f }));
+    const rects = [...$('c1').getClientRects()];
+    eq(rects.length, 1, 'code that fits a line alone is not broken');
+    await mount(markup(f, doc({ first: `<p id="p1"><code id="c1">${WORD}</code></p>` }), { width: 15 * f }));
+    eq([$('c1').getClientRects().length > 1, $('pr').scrollWidth <= $('pr').clientWidth + 0.01], [true, true], 'code wider than a line breaks inside the prose');
+  });
+  await test(`pattern-prose: the scroll part is a tab stop with a whole ring on its edge, and a code block keeps its own look (${f}px)`, async () => {
+    await mount(markup(f, doc({ tbl: table(12, true) }), { width: 24 * f }));
+    $('sc').focus({ focusVisible: true });
+    await drive([{ press: 'Tab' }]);
+    $('sc').focus();
+    const ringStyle = (el) => { const s = getComputedStyle(el); return [s.outlineStyle, s.outlineWidth, s.outlineColor, s.outlineOffset]; };
+    const want = document.createElement('i'); want.style.outline = 'var(--focus-ring)'; want.style.outlineOffset = '0px'; scopeOf().append(want); const wantRing = ringStyle(want); want.remove();
+    eq(ringOf($('sc')) !== null, true, 'the part has a ring');
+    eq(ringStyle($('sc')), wantRing, 'the kit\'s focus ring, on the edge');
+    eq(ringCuts($('sc')), [], 'which no ancestor cuts');
+    near(parseFloat(getComputedStyle($('fg')).borderTopLeftRadius), T('--surface-radius'), 'a code block keeps its own radius');
+    near(parseFloat(getComputedStyle($('fg')).marginLeft), 0, 'with no margin at its sides');
+  });
+}
+
+await test('pattern-prose: a hidden root or part is display none with no height', async () => {
+  await mount(markup(14, doc({ attrs: 'hidden' })));
+  eq([getComputedStyle($('pr')).display, R('pr').height], ['none', 0], 'hidden root');
+  await mount(markup(14, doc()));
+  $('sc').hidden = true;
+  eq([getComputedStyle($('sc')).display, R('sc').height], ['none', 0], 'hidden part');
+});
+
+await test('pattern-prose: a public property set on an ancestor reaches it', async () => {
+  await mount(`<div class="scope" style="font-size:14px;--pattern-prose-gap:30px;--pattern-prose-list-indent:50px"><div id="w" style="width:900px">${doc()}</div></div>`);
+  near(R('h3').top - R('p1').bottom, T('--section-gap'), 'the section gap is its own');
+  near(R('ul').top - R('p2').bottom, 30, 'gap'); near(R('l1').left - R('pr').left, 50, 'indent');
+});

@@ -121,6 +121,7 @@ export const choices: Choice[] = [
     options: [
       { when: 'In a type role, as an element an agent can write by variant: body, caption, label, title, a note under a figure', use: 'ui-text' },
       { when: 'A heading of the page or of a section, which a person using a screen reader jumps between', use: 'a native <h2 class="ty t-heading">' },
+      { when: 'Many paragraphs of generated or rich text, with lists, headings, links, inline code, a quote, a code block or a table, written as plain HTML', use: 'a native <div class="prose">' },
     ],
   },
   {

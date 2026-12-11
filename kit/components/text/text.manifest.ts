@@ -16,6 +16,7 @@ export default defineComponent({
   use: "Words that are not a control and not in a component that sets its own role: a line under a figure, a note, a heading in a block an agent builds. The kit sets the size, the line height, the weight and the colour; the text is the author's, as written.",
   avoid: [
     { when: "The text is a heading of the page or of a section, which a person using a screen reader jumps between", instead: "a native <h2 class=\"ty t-heading\">", why: "The element has no role, so a variant of heading is drawn as a heading and is not one; a native h1 to h6 is in the page's outline." },
+    { when: "Many paragraphs of rich text: lists, headings, links, inline code, a quote, a code block or a table", instead: "a native <div class=\"prose\">", why: "A ui-text is one element in one type role; prose styles a container of plain elements with their rhythm." },
   ],
   status: "experimental",
   props: [

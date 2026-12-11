@@ -22,6 +22,7 @@ import navItem from './nav-item/nav-item.manifest.ts';
 import chip from './chip/chip.manifest.ts';
 import code from './code/code.manifest.ts';
 import turn from './turn/turn.manifest.ts';
+import prose from './prose/prose.manifest.ts';
 // recipes-rest: imports end
 
 // overlays: imports begin
@@ -69,6 +70,7 @@ export const patterns: PatternManifest[] = [
   chip,
   code,
   turn,
+  prose,
   // recipes-rest: end
 
   // overlays: begin
