@@ -1,5 +1,5 @@
 {
-  "next": 347,
+  "next": 348,
   "green": 129,
   "layers": [
     {
@@ -9863,6 +9863,22 @@
       "checked": "static, site, WebKit owed",
       "webkitOwed": true,
       "commit": "50855a25"
+    },
+    {
+      "id": "L-347",
+      "slug": "the-review-of-the-older-tooling-layers-i",
+      "title": "The review of the older tooling layers, its notes: the briefs' dotfile line, review-cycle's two sentences, the named-file line reads yml, a line holds the deny list and the README's npm version, the JSX example served, scripts/CLAUDE.md on the tag workflow",
+      "files": [
+        ".claude/skills/build-loop/briefs.md",
+        ".claude/skills/review-cycle/SKILL.md",
+        "scripts/check/agents.mjs",
+        "scripts/check/examples.mjs",
+        "README.md",
+        "scripts/CLAUDE.md"
+      ],
+      "after": [],
+      "state": "queued",
+      "asked": "2026-12-11T09:58:34Z"
     }
   ],
   "greenCounts": {
