@@ -1675,14 +1675,16 @@ await test('ui-date-picker datetime: one digit of the date edited reads in the l
 });
 
 await test('ui-date-picker datetime: text that is not the picker\'s own edit still reads ISO first (kk-Arab, D132, D148)', async () => {
-  // typed with no text of the picker's own, and a date more than one digit from it, and one digit off that is no day in the form (the month 13).
+  // typed with no text of the picker's own, and a date more than one digit from it, and one digit off that is no day in the form (the month 13). Each joins its parts as kk-Arab does (", "), the picker's own joining text, so the picker's reading is what is held (L-330).
+  const J = dtShown((await withLocale({ dates: 'locale' }, dt('kk-Arab', '2026-12-10T21:30'))).querySelector('ui-date-picker')).slice(10, -5);
+  eq(J !== ' ' && J.trim() !== '', true, 'kk-Arab joins with more than a plain space: ' + JSON.stringify(J));
   const fresh = await withLocale({ dates: 'locale' }, dt('kk-Arab', null));
   const a = fresh.querySelector('ui-date-picker');
-  await retype(a, '2026-10-12 21:30');
+  await retype(a, `2026-10-12${J}21:30`);
   eq(a.value, '2026-10-12T21:30', 'a fresh text is ISO: 12 October');
   const root = await withLocale({ dates: 'locale' }, dt('kk-Arab', '2026-12-10T21:30'));
   const el = root.querySelector('ui-date-picker');
-  await retype(el, '2026-12-08 21:30');
+  await retype(el, `2026-12-08${J}21:30`);
   eq(el.value, '2026-12-08T21:30', 'far from the own date: ISO');
   const iso = await withLocale({ dates: 'locale' }, dt('kk-Arab', '2026-12-10T21:30'));
   const c = iso.querySelector('ui-date-picker');
@@ -1690,6 +1692,92 @@ await test('ui-date-picker datetime: text that is not the picker\'s own edit sti
   eq(c.value, '2026-10-12T21:30', 'the same digits as the picker\'s date text, joined by a T, not by its joining text: typed fresh, ISO');
   const again = await withLocale({ dates: 'locale' }, dt('kk-Arab', '2026-12-10T21:30'));
   const b = again.querySelector('ui-date-picker');
-  await retype(b, '2026-10-13 21:30');
+  await retype(b, `2026-10-13${J}21:30`);
   eq(b.value, '2026-10-13T21:30', 'one digit off, but no day in the form: ISO');
+});
+
+// ---- L-330: a blur in the middle of an edit keeps the date the picker wrote; the calendar shows it for the date text alone ----
+/** Selects characters [from, to) of the text part's text and leaves focus there. */
+const selectText = (el, from, to) => {
+  const part = textOf(el), node = part.firstChild, range = document.createRange(), sel = getSelection();
+  part.focus(); range.setStart(node, from); range.setEnd(node, to ?? node.length); sel.removeAllRanges(); sel.addRange(range);
+};
+/** The text with its time and joining text erased, the date text's length and the joining text. */
+const shape = (shown, lang) => { const m = /^(\d{4}-\d{2}-\d{2})(\D+)(\d\d:\d\d)$/.exec(shown); if (!m) throw new Error(lang + ' shows ' + shown); return { date: m[1], joiner: m[2], time: m[3] }; };
+
+await test('ui-date-picker datetime: a minute digit erased, a blur, then the digit typed keeps the date the picker wrote (kk-Arab, ky, ug, kk-CN, L-330)', async () => {
+  for await (const { lang, el, shown } of ydmCases()) {
+    selectText(el, shown.length, shown.length);
+    await drive([{ press: 'Backspace' }]); await settled();
+    eq([lang, el.validity.badInput], [lang, true], 'an unfinished time reads as no time');
+    textOf(el).blur(); await settled();
+    eq([lang, dtShown(el)], [lang, shown.slice(0, -1)], 'the text stays');
+    selectText(el, shown.length - 1, shown.length - 1);
+    await drive([{ type: '5' }]); await settled();
+    eq([lang, el.value], [lang, '2026-12-10T21:35'], 'the date is the one the picker wrote');
+  }
+});
+
+await test('ui-date-picker datetime: the time selected and deleted, a blur, then a time typed keeps the date the picker wrote; the calendar shows it for the date text alone (kk-Arab, ky, ug, kk-CN, L-330)', async () => {
+  for await (const { lang, el, shown } of ydmCases()) {
+    const { date, joiner } = shape(shown, lang);
+    selectText(el, date.length + joiner.length, shown.length);
+    await drive([{ press: 'Delete' }]); await settled();
+    eq([lang, dtShown(el)], [lang, date + joiner], 'the time is gone');
+    // The date text and the joining text with no time yet, a blur: the calendar shows the day, then the time typed after it.
+    textOf(el).blur(); await settled();
+    selectText(el, dtShown(el).length, dtShown(el).length);
+    await drive([{ type: '21:35' }]); await settled();
+    eq([lang, el.value], [lang, '2026-12-10T21:35'], 'the date is the one the picker wrote, after a blur');
+    // The joining text erased too: the date text alone is the picker's date in the calendar (not the ISO reading, 12 October).
+    selectText(el, date.length, dtShown(el).length);
+    await drive([{ press: 'Delete' }]); await settled();
+    eq([lang, dtShown(el), calOf(el).getAttribute('value')], [lang, date, '2026-12-10'], 'the calendar shows the picker\'s date');
+    textOf(el).blur(); await settled();
+    eq([lang, calOf(el).getAttribute('value')], [lang, '2026-12-10'], 'and after a blur');
+    // The memory stands over that blur too: the joining text and a time typed after the date text read that date.
+    selectText(el, date.length, date.length);
+    await drive([{ type: joiner + '21:35' }]); await settled();
+    eq([lang, el.value], [lang, '2026-12-10T21:35'], 'the date text alone, a blur, then the rest typed');
+  }
+});
+
+await test('ui-date-picker datetime: the memory over a blur holds for a digit of the date replaced, inserted or deleted, and drops for a text that is none of these (kk-Arab, L-330)', async () => {
+  // An unreadable edit, a blur, the whole text typed over with one digit of the date changed: the form reads it only if the picker still remembers its write.
+  const route = async (edit, expected, said) => {
+    const root = await withLocale({ dates: 'locale' }, dt('kk-Arab', '2026-12-10T21:30'));
+    const el = root.querySelector('ui-date-picker'), { date, joiner } = shape(dtShown(el), 'kk-Arab');
+    el.focus(); el.select(); await drive([{ type: edit(date, joiner) }]); await settled();
+    textOf(el).blur(); await settled();
+    el.focus(); el.select(); await drive([{ type: `2026-11-12${joiner}21:30` }]); await settled();
+    eq([said, el.value], [said, expected], said);
+  };
+  await route((d, j) => `2026-13-12${j}21:`, '2026-12-11T21:30', 'a digit replaced: 11 December');
+  await route((d, j) => `2026-110-12${j}21:`, '2026-12-11T21:30', 'a digit inserted: 11 December');
+  await route((d, j) => `2026-1-12${j}21:`, '2026-12-11T21:30', 'a digit deleted: 11 December');
+  await route((d, j) => `2026-10-12,${j}21:`, '2026-11-12T21:30', 'a character that is no digit inserted: the memory is gone, ISO');
+  await route((d, j) => `202610-12${j}21:`, '2026-11-12T21:30', 'a character that is no digit deleted: the memory is gone, ISO');
+  await route((d, j) => `2026/10-12${j}21:`, '2026-11-12T21:30', 'a character that is no digit replaced: the memory is gone, ISO reads 12 November');
+  await route((d, j) => `2026-10-12 21:`, '2026-11-12T21:30', 'joined by a plain space, not the picker\'s: the memory is gone, ISO');
+  await route((d, j) => `2025-10-13${j}21:`, '2026-11-12T21:30', 'two digits off: the memory is gone, ISO');
+});
+
+await test('ui-date-picker datetime: the memory of text written in another language does not decide the date (sv then kk-Arab, L-330)', async () => {
+  const root = await withLocale({ dates: 'locale' }, dt('sv', '2026-12-10T21:30'));
+  const el = root.querySelector('ui-date-picker');
+  el.parentElement.setAttribute('lang', 'kk-Arab'); await settled();
+  eq(dtShown(el).startsWith('2026-12-10'), true, 'the text stays as written: ' + dtShown(el));
+  // The date text kk-Arab would write for 10 December, typed as a fresh text over sv's: ISO, 12 October, as no memory of kk-Arab's own write stands.
+  el.focus(); el.select(); await drive([{ type: '2026-10-12, 21:35' }]); await settled();
+  eq(el.value, '2026-10-12T21:35', 'ISO first');
+});
+
+await test('ui-date-picker datetime: a script\'s write of an unreadable text that looks like an edit is a write: it replaces the memory, and the next edit reads ISO (kk-Arab, L-330)', async () => {
+  const root = await withLocale({ dates: 'locale' }, dt('kk-Arab', '2026-12-10T21:30'));
+  const el = root.querySelector('ui-date-picker'), { date, joiner } = shape(dtShown(el), 'kk-Arab');
+  el.value = `${date}${joiner}21:`; await settled();
+  eq(dtShown(el), `${date}${joiner}21:`, 'the write shows');
+  selectText(el, dtShown(el).length, dtShown(el).length);
+  await drive([{ type: '30' }]); await settled();
+  eq(el.value, '2026-10-12T21:30', 'the picker wrote nothing of this text: ISO first, 12 October');
 });

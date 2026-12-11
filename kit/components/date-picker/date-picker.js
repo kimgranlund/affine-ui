@@ -20,9 +20,9 @@
  * (8.12.2026 under de, 12/8/2026 under en-US, 2026. 12. 8. under ko), Gregorian and in Latin digits whatever the language; the value is still ISO
  * yyyy-mm-dd (the seam again). A text is read in this order (D132): the text the picker itself last wrote (it reads back as its value, whatever the language's form makes of it, in the mode it was written in and in any language while it shows, D134, and again after an Undo of an erase, D133; after a change of the page's language or of the clock it stays as written, not rewritten into the new form when focus leaves, until the person edits it, D140),
  * then ISO, then the language's form, one or two digits for the day and month, the trailing separator optional, bidi marks removed; so where Intl writes year-day-month
- * with hyphens (ky, ug, kk-Arab) a person typing the language's own form gets the ISO reading. Text that reads as no real date is the value as it is (badInput, kept). A write (property, attribute, setValue, an agent) is canonical only:
+ * with hyphens (ky, ug, kk-Arab, kk-CN) a person typing the language's own form gets the ISO reading. Text that reads as no real date is the value as it is (badInput, kept). A write (property, attribute, setValue, an agent) is canonical only:
  * locale text written is kept and invalid, and a value written or typed as ISO never changes when `dates` turns on; text the person typed in the language's form is read again when the locale's `dates` changes. Without the opt-in nothing changes.
- * Edited text of the picker's own datetime keeps its date (D148): while the text starts with the date text and joining text the picker wrote, an edited time, or one digit of the date read in the language's form first, reads the date as written (ky "2026-10-12 21:35" is 10 December), not as ISO.
+ * Edited text of the picker's own datetime keeps its date (D148): while the text starts with the date text and joining text the picker wrote, an edited time, or one digit of the date read in the language's form first, reads the date as written (ky "2026-10-12 21:35" is 10 December), not as ISO. The memory stays over a blur in the middle of such an edit, while the text still is that (L-330). Limits: a fresh text typed over that repeats the date text and joining text, or is one digit from the date, reads as an edit; two digits edited in one focus read ISO at the second; the joining text must be the language's own (a plain space where it is ", " reads ISO).
  * Mode datetime under `dates: "locale"` shows the date's text, Intl's own joining text and the time in the clock in force (12/8/2026, 9:30 PM; 8.12.2026, 21:30 under de); it reads that form or ISO with a T, and
  * the value is yyyy-mm-ddThh:mm; typed text is read again when `dates` or `hourCycle` change, and a change of the clock leaves the picker's own text on screen (D142), so an edit of a 12-hour text under h23 reads as a time, and of a 24-hour text under h12.
  *
@@ -251,8 +251,9 @@ const oneDigitApart = (a, b) => {
   let i = 0;
   while (i < a.length && i < b.length && a[i] === b[i]) i++;
   const rest = a.length === b.length ? [a.slice(i + 1), b.slice(i + 1)] : a.length > b.length ? [a.slice(i + 1), b.slice(i)] : [a.slice(i), b.slice(i + 1)];
-  const digit = (/** @type {string | undefined} */ c) => c === undefined || /\d/.test(c);
-  return rest[0] === rest[1] && digit(a[i]) && digit(b[i]);
+  const digit = (/** @type {string | undefined} */ c) => c !== undefined && /\d/.test(c);
+  // The digit that differs: both of a replaced pair, the one inserted or deleted in the longer text.
+  return rest[0] === rest[1] && (a.length === b.length ? digit(a[i]) && digit(b[i]) : digit((a.length > b.length ? a : b)[i]));
 };
 /**
  * The date part of a text the person edited from the picker's own (D148): `mine` is the date text the picker wrote, the ISO date it stood for and the joining text it put after it (a text that joins
@@ -408,6 +409,8 @@ export class UIDatePicker extends UITextElement {
     // D140: the part shows what was written for this value, and only the language or the clock moved since (the locale's `dates` is the same): the base's compare gets
     // the text that stands, so it does not rewrite it when focus leaves. It stays until the person edits it, and reads as its value while it shows (D134).
     if (own.value === value && own.dates === dates && this.#partText() === own.text) return own.text;
+    // L-330: focus leaving text that reads as no date asks for the text itself as the value; the part still shows the picker's own text, edited (its date text alone, or with its joining text after, or one digit from it), so the memory stays: it describes what is on screen, and the next edit reads that date (D148). The first text that is none of these drops it, as every write does.
+    if (mode === 'datetime' && value === this.#partText() && this.#editsOwn(value)) return text;
     // Under the locale's dates a text equal to its value that is a real date (sv, fr-CA, lt, en-CA write ISO) is remembered too, so a change of language does not rewrite it either (D140).
     this.#wrote = (text !== value || (dates === 'locale' && split(mode, value, this.#clock).ok)) ? { text, value, mode, dates } : NO_PAIR;
     if (value !== '') this.#erased = NO_PAIR;
@@ -416,6 +419,25 @@ export class UIDatePicker extends UITextElement {
 
   /** What the text part holds now, '' before it exists (a call before connect must not create it). */
   #partText() { return this.querySelector(':scope > [data-part="text"]')?.textContent ?? ''; }
+
+  /** The picker's own datetime text as its date text, ISO date and joining text (D148), when the remembered write's text still starts with that date text and joining text in this language's form; else null. @param {DateForm} form @returns {{ text: string, date: string, joiner: string } | null} */
+  #ownDate(form) {
+    const own = this.#wrote;
+    // A pair is only ever made for a real value in its mode (textFor), so a datetime pair holds an ISO date and time, and a date pair's text never begins with its date text and a joining text.
+    if (own === NO_PAIR) return null;
+    const date = own.value.slice(0, 10), shown = writeDate(date, form), joiner = joinerFor(langOf(this));
+    return noBidi(own.text).startsWith(shown + joiner) ? { text: shown, date, joiner } : null;
+  }
+
+  /** Whether a text is the picker's own datetime text edited in the time (D148): it begins with the date text it wrote, alone or with the joining text after, or with a date text one digit from it and the joining text after. @param {string} text */
+  #editsOwn(text) {
+    const form = this.#dateForm, mine = form && this.#ownDate(form);
+    if (!mine) return false;
+    const clean = noBidi(text);
+    if (clean === mine.text) return true;
+    for (let k = mine.text.length - 1; k <= mine.text.length + 1; k++) if (oneDigitApart(clean.slice(0, k), mine.text) || clean.slice(0, k) === mine.text) { if (clean.startsWith(mine.joiner, k)) return true; }
+    return false;
+  }
 
   /** The locale's `dates` now: '' before the element is connected. */
   get #dates() {
@@ -454,11 +476,7 @@ export class UIDatePicker extends UITextElement {
     const clean = noBidi(text);
     if (/** @type {any} */ (this).mode === 'datetime') {
       // D148: text the person edited from the picker's own (its date part unchanged or one digit off) keeps the date the picker wrote, as long as the picker's text still starts with the date in this language's form.
-      let mine = null;
-      if (own.mode === 'datetime' && own.text !== '' && own.value.length >= 10 && parseISO(own.value.slice(0, 10)) !== null) {
-        const date = own.value.slice(0, 10), shown = writeDate(date, form), joiner = joinerFor(langOf(this));
-        if (noBidi(own.text).startsWith(shown + joiner)) mine = { text: shown, date, joiner };
-      }
+      const mine = this.#ownDate(form);
       return readDateTime(clean, form, langOf(this), this.#clock, mine) ?? text;
     }
     return dateIn(clean, form) ?? text;
@@ -603,7 +621,12 @@ export class UIDatePicker extends UITextElement {
   /** The day the calendar shows: dateOf's, and in datetime under the locale's dates a date typed alone in the language's form (8.12.2026) too, so choosing the shown day completes it. Only typed text is read by the form, and ISO first (D132); a written value is ISO. */
   #shownDate() {
     const self = /** @type {any} */ (this), form = this.#dateForm, value = self.value;
-    if (self.mode === 'datetime' && form && value === this.#typed) { const clean = noBidi(value); if (parseISO(clean) === null) { const alone = readDate(clean, form); if (alone !== null) return alone; } }
+    if (self.mode === 'datetime' && form && value === this.#typed) {
+      const clean = noBidi(value), mine = this.#ownDate(form);
+      // The picker's own date text alone (its time and joining text erased) is the date the picker wrote, not the ISO reading of it (L-330, D148).
+      if (mine && clean === mine.text) return mine.date;
+      if (parseISO(clean) === null) { const alone = readDate(clean, form); if (alone !== null) return alone; }
+    }
     return dateOf(self.mode, value);
   }
 
