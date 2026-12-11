@@ -18,6 +18,7 @@
  * equal to one listed or under a listed `type/*`); without `multiple` only the first kept file is. A drop or a pick that keeps
  * none changes nothing. A property write, a form reset and a restore fire nothing.
  * Its form value: each file under `name` (a FormData), nothing while empty or unnamed. `required`: invalid while empty.
+ * `pick()` opens the picker from a script, under the caller's user activation (D160).
  * Drop: while a drag that carries files is over it, it is :state(over) and accepts the drop (dragover is cancelled, a copy);
  * disabled, it still cancels dragover and drop, so the browser does not open the file in the tab, and changes nothing.
  */
@@ -100,6 +101,19 @@ export class UIUpload extends UIFormElement {
   /** An action: empties the list, reason `imperative`. @returns {boolean} False if it was disabled, already empty or refused. */
   clear() { return !this.isDisabled && this.proposeChange('value', EMPTY, { reason: 'imperative' }); }
 
+  /**
+   * Opens the browser's file picker, as a press on the button part does: it clicks the hidden input. The browser needs a user activation,
+   * so call it from a click or key handler; with none the click is refused and nothing opens. Works while the element is hidden.
+   * The files arrive by the usual beforechange, input and change, reason `input-change`. Not an agent action: an agent has no user activation.
+   * @returns {boolean} False while disabled (nothing opens), true when the click was made.
+   */
+  pick() {
+    const input = this.#input;
+    if (this.isDisabled || !input) return false;
+    input.click();
+    return true;
+  }
+
   /** Proposes the files a pick or a drop brought, as `accept` and `multiple` keep them. @param {File[]} files @param {Event} event */
   #choose(files, event) {
     const self = /** @type {any} */ (this);
@@ -174,7 +188,7 @@ export class UIUpload extends UIFormElement {
     });
 
     // The picker: a press on the button part clicks the hidden input, which opens it. Enter and Space reach here as a click (press()).
-    this.listen(button, 'click', () => { if (!this.isDisabled) input.click(); });
+    this.listen(button, 'click', () => { this.pick(); });
     // What the picker returns. The input's own events are the element's business: no page hears them.
     for (const type of ['click', 'input', 'cancel']) this.listen(input, type, (/** @type {Event} */ e) => e.stopPropagation());
     this.listen(input, 'change', (/** @type {Event} */ e) => {

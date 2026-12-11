@@ -9499,13 +9499,17 @@
         "kit/test/upload.test.js"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-11T06:18:57Z",
       "base": "1bb7d9b0",
       "started": "2026-12-11T07:44:01Z",
       "before": [
         "docs/STATE.digest.md"
-      ]
+      ],
+      "finished": "2026-12-11T08:11:49Z",
+      "checked": "static, upload,pages, WebKit owed",
+      "webkitOwed": true,
+      "commit": "c585964b"
     },
     {
       "id": "L-335",

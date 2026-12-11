@@ -328,3 +328,25 @@ await test('ui-upload: a binding writes the signal\'s list back after a pick, an
   setProperty(bare, 'value', list);
   eq(names(bare), ['a.txt'], 'the same list again, after a pick, is written');
 });
+
+await test('ui-upload pick(): from a ui-menu-item click on a hidden element it clicks the hidden input once, with user activation; disabled, never; the files land with one beforechange, input and change', async () => {
+  await import('../components/menu-item/menu-item.define.js');
+  const root = await mount(`<div><ui-menu-item>Add files</ui-menu-item>${upload(' multiple hidden')}</div>`);
+  const item = root.querySelector('ui-menu-item'), el = root.querySelector('ui-upload');
+  eq(getComputedStyle(el).display, 'none', 'the upload is hidden');
+  const got = clicksOn(el);
+  let returned = [];
+  item.addEventListener('click', () => returned.push(el.pick()));
+  await drive([{ click: mid(item) }]); await wait(30);
+  eq([got, returned], [[true], [true]], 'one click on the input, with user activation; pick() says true');
+  const { log, stop } = hear();
+  try {
+    await pick(el, [file('a.txt'), file('b.png', 'image/png')]);
+    eq(log, ['beforechange@ui-upload:input-change', 'input@ui-upload', 'change@ui-upload'], 'one beforechange, input and change, reason input-change');
+    eq(names(el), ['a.txt', 'b.png'], 'the files landed');
+  } finally { stop(); }
+  el.disabled = true; await settled();
+  returned = [];
+  await drive([{ click: mid(item) }]); await wait(30);
+  eq([got.length, returned], [1, [false]], 'disabled: no click on the input, pick() says false');
+});
