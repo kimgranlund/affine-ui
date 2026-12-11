@@ -1,5 +1,5 @@
 {
-  "next": 356,
+  "next": 357,
   "green": 129,
   "layers": [
     {
@@ -10079,6 +10079,35 @@
         "kit/blocks/composer/composer.manifest.ts",
         "kit/test/block-composer.test.js"
       ]
+    },
+    {
+      "id": "L-356",
+      "slug": "the-composer-names-the-chip-pattern-in-i",
+      "title": "The composer names the chip pattern in its uses (its attachments part, L-354), and the demo page that holds the composer links chip.css",
+      "files": [
+        "demo/index.html",
+        "kit/blocks/composer/composer.manifest.ts"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-11T13:50:10Z",
+      "base": "eb0f78fd",
+      "started": "2026-12-11T13:50:10Z",
+      "before": [
+        "demo/index.html",
+        "kit/blocks/composer/composer.manifest.ts",
+        "kit/choices.ts",
+        "kit/components/text/text.manifest.ts",
+        "kit/patterns/registry.ts",
+        "kit/test/suite.js",
+        "kit/patterns/prose/prose.css",
+        "kit/patterns/prose/prose.manifest.ts",
+        "kit/test/pattern-prose.test.js"
+      ],
+      "finished": "2026-12-11T13:55:45Z",
+      "checked": "static, block-composer,pages, WebKit owed",
+      "webkitOwed": true,
+      "commit": "0193a164"
     }
   ],
   "greenCounts": {

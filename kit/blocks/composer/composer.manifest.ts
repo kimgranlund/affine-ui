@@ -95,7 +95,7 @@ export default defineBlock({
     { part: "send", required: true, what: "The send button." },
     { part: "stop", required: false, what: "The stop button, shown while busy." },
   ],
-  uses: { components: ["textarea", "button", "icon", "menu", "menu-item", "popover", "slider"], patterns: [] },
+  uses: { components: ["textarea", "button", "icon", "menu", "menu-item", "popover", "slider"], patterns: ["chip"] },
   private: [],
   events: [
     { name: "submit", when: "Enter in the text, or the send button, with text typed. Does not bubble (a form around the block hears no submit), cancelable: cancelled, the text stays. `detail: { text, model, effort }`: the text, the chosen model's value and the chosen stop's name. Unless cancelled the text is then cleared and focus is on the text." },
