@@ -1,6 +1,6 @@
 # The chat kit parts: the planner's plan
 
-Status: plan. 2026-12-11: asked "Yes, plan them". The record it rests on is `docs/loops/stack/L-328-prototype-an-agent-chat-page-from-today-/result.md` with `nowind.md` beside it. The plan waits on Q57 to Q66 in `docs/STATE.md`'s register.
+Status: plan. 2026-12-11: asked "Yes, plan them". The record it rests on is `docs/loops/stack/L-328-prototype-an-agent-chat-page-from-today-/result.md` with `nowind.md` beside it. Answered 2026-12-11 in D152 to D162; where the user chose against a recommendation (D156 thinking opens to text, D158 the log announces everything, D159 Enter while busy queues), the step follows the decision.
 
 ## What each candidate becomes
 - **New patterns:**
