@@ -1,5 +1,5 @@
 {
-  "next": 338,
+  "next": 340,
   "green": 129,
   "layers": [
     {
@@ -9361,7 +9361,7 @@
         "kit/test/pattern-alert.test.js"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-11T05:57:16Z",
       "base": "b7af1fd6",
       "started": "2026-12-11T05:57:26Z",
@@ -9383,7 +9383,10 @@
         "scripts/CLAUDE.md",
         "scripts/check/agents.mjs",
         "scripts/check/records.mjs"
-      ]
+      ],
+      "finished": "2026-12-11T06:50:56Z",
+      "checked": "static, pattern-alert,site,pages",
+      "commit": "9496e02a"
     },
     {
       "id": "L-330",
@@ -9558,6 +9561,40 @@
       "finished": "2026-12-11T06:41:54Z",
       "checked": "static",
       "commit": "2f21cc20"
+    },
+    {
+      "id": "L-338",
+      "slug": "the-alert-s-icon-centred-on-the-heading-",
+      "title": "The alert's icon centred on the heading's first line: the 2F icon box sits (line-title - 2F) / 2 from the body's top, measured 3px low at 14px today",
+      "files": [
+        "kit/patterns/alert",
+        "kit/test/pattern-alert.test.js"
+      ],
+      "after": [],
+      "state": "queued",
+      "asked": "2026-12-11T06:41:55Z"
+    },
+    {
+      "id": "L-339",
+      "slug": "review-fixes-l-312-to-l-314-the-bind-mem",
+      "title": "Review fixes, L-312 to L-314: the bind memo trusts a read-back only when it is an object this write made, so a JSX-bound listbox, checkbox group or toggle group holds its signal through a reset and a person's edit; the loops on a value no child matches stay fixed by their own cause; the sentences; the validator refuses a bare single-dash flag",
+      "files": [
+        "kit/core/bind.js",
+        "kit/core/jsx.js",
+        "kit/components/listbox",
+        "kit/components/checkbox-group",
+        "kit/components/toggle-group",
+        "kit/components/select",
+        "kit/test/templates.test.js",
+        "kit/test/jsx.test.js",
+        "scripts/validate.mjs",
+        ".claude/rules/own-writes.md"
+      ],
+      "after": [
+        "L-330"
+      ],
+      "state": "queued",
+      "asked": "2026-12-11T06:42:10Z"
     }
   ],
   "greenCounts": {

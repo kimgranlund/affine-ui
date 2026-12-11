@@ -7,6 +7,7 @@
     --_pattern-alert-padding: var(--pattern-alert-padding, calc(var(--surface-padding, 1.5em) - var(--border, 1px)));
     --_pattern-alert-radius: var(--pattern-alert-radius, var(--surface-radius, 1.1875em));
     --_pattern-alert-gap: var(--pattern-alert-gap, var(--text-edge, 0.875em));
+    --_pattern-alert-actions-gap: var(--pattern-alert-actions-gap, var(--row-gap, 0.875em));
     --_pattern-alert-icon-size: var(--pattern-alert-icon-size, calc(2 * var(--icon-sm, 1em)));
     --_pattern-alert-border-width: var(--pattern-alert-border-width, var(--border, 1px));
     --_pattern-alert-border-color: var(--pattern-alert-border-color, var(--relief-lifted-edge, var(--color-line, gainsboro)));
@@ -42,6 +43,9 @@
   div.alert > [data-part="body"] > * { margin-block: 0; }
   div.alert [data-part="heading"] { display: block; margin: 0; font-size: var(--_pattern-alert-heading-font-size); line-height: var(--_pattern-alert-heading-line-height); font-weight: var(--_pattern-alert-heading-font-weight); color: var(--_pattern-alert-heading-fg); }
   div.alert [data-part="description"] { margin: 0; color: var(--_pattern-alert-description-fg); }
+  /* The actions part: buttons in a row, last in the body, one row gap under the description and between the buttons. */
+  div.alert [data-part="actions"] { display: flex; flex-wrap: wrap; align-items: center; gap: var(--_pattern-alert-actions-gap); margin: var(--_pattern-alert-actions-gap) 0 0; }
+  div.alert [data-part="actions"][hidden] { display: none; }
   div.alert[data-tone="critical"] { border-color: var(--_pattern-alert-critical-border-color); }
   div.alert[data-tone="critical"] > [data-part="icon"], div.alert[data-tone="critical"] [data-part="heading"] { color: var(--_pattern-alert-critical-fg); }
   div.alert[data-tone="warning"] { border-color: var(--_pattern-alert-warning-border-color); }

@@ -42,6 +42,44 @@ for (const f of [10, 14, 22]) {
   });
 }
 
+
+// Measured before the actions part existed (L-329): width, height, icon top, body, heading and description heights, body bottom, from the alert's outer top.
+const PINNED = { 10: [400, 50, 12, 26, 14, 12, 38], 14: [560, 82, 20, 42, 22, 20, 62], 22: [880, 146, 36, 74, 38, 36, 110] };
+const withActions = (f, { hidden = false, wrap = '' } = {}) => `<div class="scope" style="font-size:${f}px;width:${40 * f}px;${wrap}"><div id="a" class="alert" role="alert" data-tone="critical">`
+  + '<ui-icon id="i" data-part="icon" name="info"></ui-icon><div id="b" data-part="body"><h3 id="h" data-part="heading">Not saved</h3><p id="d" data-part="description">The server did not answer.</p>'
+  + `<div id="x" data-part="actions"${hidden ? ' hidden' : ''}><ui-button id="b1" size="sm">Retry</ui-button><ui-button id="b2" size="sm" variant="quiet">Dismiss</ui-button></div></div></div></div>`;
+
+for (const f of [10, 14, 22]) {
+  await test(`pattern alert at ${f}px: the actions part's top is the description's bottom plus --row-gap, its buttons one --row-gap apart, and the alert keeps the padding below it`, async () => {
+    await mount(withActions(f));
+    const scope = $('a').parentElement, gap = token(scope, '--row-gap'), r = (id) => $(id).getBoundingClientRect();
+    near(r('x').top, r('d').bottom + gap, 'actions top: the description bottom plus the row gap');
+    near(r('b2').left, r('b1').right + gap, 'the buttons one row gap apart');
+    near(r('b1').top, r('b2').top, 'the buttons on one row');
+    near(r('a').bottom - r('x').bottom, token(scope, '--surface-padding'), 'the actions are the last box: the padding below them');
+    near(r('x').bottom, r('b').bottom, 'the body ends with the actions');
+    await mount(withActions(f, { wrap: '--pattern-alert-actions-gap: 7px' }));
+    near($('x').getBoundingClientRect().top, $('d').getBoundingClientRect().bottom + 7, 'the public property sets the space above the row');
+    near($('b2').getBoundingClientRect().left, $('b1').getBoundingClientRect().right + 7, 'and between the buttons');
+  });
+
+  await test(`pattern alert at ${f}px: a hidden actions part is display none with height 0, and the alert is as tall as with none`, async () => {
+    await mount(withActions(f, { hidden: true }));
+    const hiddenH = $('a').getBoundingClientRect().height;
+    eq([getComputedStyle($('x')).display, $('x').getBoundingClientRect().height], ['none', 0], 'hidden part');
+    await mount(withActions(f).replace(/<div id="x"[\s\S]*?<\/div>(?=<\/div><\/div><\/div>)/, ''));
+    eq($('x'), null, 'the part is gone');
+    near(hiddenH, $('a').getBoundingClientRect().height, 'a hidden actions part adds no height');
+  });
+
+  await test(`pattern alert at ${f}px: with no actions part every box is as before (pinned)`, async () => {
+    await mount(markup(f, { wrap: `width:${40 * f}px` }));
+    const b = $('a').getBoundingClientRect(), r = (id) => $(id).getBoundingClientRect();
+    const got = [b.width, b.height, r('i').top - b.top, r('b').height, r('h').height, r('d').height, r('b').bottom - b.top];
+    eq(got.map((n) => +n.toFixed(4)), PINNED[f], 'alert, icon, body, heading, description boxes');
+  });
+}
+
 await test('pattern alert: neutral colours, and each data-tone (critical, warning, success, information) its own status role on the border, the icon and the heading, in both colour schemes', async () => {
   const seen = [];
   for (const scheme of ['light', 'dark']) {
