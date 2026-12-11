@@ -38,7 +38,7 @@ section('entry files');
   // Claude Code reads every .md under .claude/rules/ recursively, so a rule in a subfolder loads too (L-326): this reads them, and holds each glob to at least one file.
   const rulesIn = async (fs, dir = '.claude/rules') => [...(await fs.files(dir)).filter((f) => f.endsWith('.md')).map((f) => `${dir}/${f}`), ...(await Promise.all((await fs.dirs(dir)).map((d) => rulesIn(fs, `${dir}/${d}`)))).flat()];
   const filesUnder = async (fs, dir) => [...(await fs.files(dir)).map((f) => `${dir}/${f}`), ...(await Promise.all((await fs.dirs(dir)).filter((d) => d !== 'node_modules' && d !== '.git').map((d) => filesUnder(fs, `${dir}/${d}`)))).flat()];
-  const globRe = (g) => new RegExp('^' + g.replace(/[.+^$()|[\]\\]/g, '\\$&').replace(/\{([^}]*)\}/g, (_, a) => `(?:${a.split(',').join('|')})`).replace(/\*\*\//g, '\u0001').replace(/\*\*/g, '.*').replace(/\*/g, '[^/]*').replace(/\u0001/g, '(?:.*/)?') + '$');
+  const globRe = (g) => new RegExp('^' + g.replace(/[.+^$()|[\]\\]/g, '\\$&').replace(/\{([^}]*)\}/g, (_, a) => `(?:${a.split(',').join('|')})`).replace(/\*\*\//g, '\u0001').replace(/\*\*/g, '\u0002').replace(/\*/g, '[^/]*').replace(/\u0002/g, '.*').replace(/\u0001/g, '(?:.*/)?') + '$');
   const globMatches = async (fs, g) => { const parts = g.split('/'), at1 = parts.findIndex((s) => /[*{]/.test(s)), dir = parts.slice(0, at1 < 0 ? -1 : at1).join('/'); return (await filesUnder(fs, dir || '.')).filter((f) => globRe(g).test(f.replace(/^\.\//, ''))).length; };
   const ruleFiles = await rulesIn(diskFs);
   check(ruleFiles.length > 0, '.claude/rules holds the path-scoped rules', 'no .md file in .claude/rules');
@@ -76,6 +76,10 @@ section('entry files');
     const withGlob = (g) => `---\npaths:\n  - "${g}"\n---\n# x\n`;
     if ((await ruleProblems(withGlob('kit/{core,test}/**'), fsx)).length) missed.push('a brace glob that matches');
     if (!(await ruleProblems(withGlob('kit/{core,tset}/nope/**'), fsx)).some((p) => /matches no file/.test(p))) missed.push('a glob that matches nothing, in a fixture tree');
+    // A trailing `**` reaches every level: a folder that holds subfolders only still matches.
+    const deepFs = memoryFs({ '.claude/rules/a.md': '', 'kit/deep/a/b/c.js': '' });
+    if ((await ruleProblems(withGlob('kit/**'), deepFs)).length) missed.push('a trailing ** over a folder of subfolders only');
+    if ((await ruleProblems(withGlob('kit/deep/a/**'), deepFs)).length) missed.push('a trailing ** two levels down');
     check(!(await ruleProblems(base)).length && !missed.length, 'rules: the budget, the paths front matter and the named-file rule each refuse a break, on fixtures', 'not refused: ' + missed.join(', '));
   }
 }

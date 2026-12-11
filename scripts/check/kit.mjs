@@ -298,6 +298,12 @@ for (const c of list) {
       const kept = run('snapshot', '--sweep');
       if (kept.status !== 0 || !alive(young) || alive(older) || !/1 copies removed/.test(kept.stdout)) bad.push(`snapshot --sweep, a done layer's copy made after it was done: exit ${kept.status}, kept ${alive(young)}, the older one's gone ${!alive(older)}, ${kept.stdout.slice(0, 160)}`);
       run('snapshot', '--sweep', '--all');
+      // 3d (L-351): a done layer's copy whose folder is gone, while git still lists its worktree, is not in use: --sweep exits 0 and the record goes (inUse stat'd the folder outside any try).
+      await snapQueue(['L-002', 'done', iso(-3600e3)]);
+      const vanished = copy('L-002'); rmSync(vanished.base, { recursive: true, force: true });
+      const gs = run('snapshot', '--sweep');
+      if (gs.status !== 0 || listed(vanished.tree) || /ENOENT/.test(gs.stderr)) bad.push(`snapshot --sweep, a done layer's copy whose folder is gone: exit ${gs.status}, record still listed ${listed(vanished.tree)}, ${gs.stderr.slice(0, 160)}`);
+      run('snapshot', '--sweep', '--all');
       // 3c (L-326): an unknown flag is refused, by every command, and removes nothing.
       await snapQueue(['L-001', 'active']);
       const guarded = copy('L-001');
@@ -309,9 +315,10 @@ for (const c of list) {
       // 4: `done` ends by sweeping the copies of the layer it finished, and only those: another active layer's copy stays.
       await snapQueue(['L-001', 'active'], ['L-002', 'active']); sh('git', ['add', '-A']); sh('git', ['commit', '-qm', 'queue']);
       const mine = copy('L-001'), theirs = copy('L-002');
+      rmSync(mine.base, { recursive: true, force: true }); // L-351: the folder of the finished layer's own copy is gone while git still lists it: done still exits 0
       const finished = await stack(DONE, 'pass  a');
       if (finished.exit !== 0 || finished.state !== 'done') bad.push(`done, with a copy of its layer: exit ${finished.exit}, ${finished.text.slice(0, 600)}`);
-      else if (alive(mine) || existsSync(mine.base)) bad.push('done does not sweep the copies of the layer it finished');
+      else if (listed(mine.tree) || existsSync(mine.base)) bad.push('done does not sweep the copies of the layer it finished');
       if (!alive(theirs)) bad.push("done swept another active layer's copy");
       run('snapshot', '--sweep', '--all');
       // 5 (L-326): `batch` sweeps the copies of layers no longer active, after its report lines, and a copy it cannot remove is named without costing the tag or the report.

@@ -472,7 +472,11 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.color.srg
   {
     const src = await colorSource(), real = strengthMeasure(colorGroup, src);
     const accepted = real.rows.filter((r) => r.accepted).map((r) => `${r.strength} on ${r.ground}${r.over ? ` over ${r.over}` : ''} (${r.scheme}) Lc ${r.lc.toFixed(1)}`);
-    check(real.rows.length >= 70 && !real.problems.length, `tokens/color: each of the ${colorGroup.strengths?.length} text strengths meets its APCA target (Lc 0.0.98G, sRGB) in each of ${real.rows.length} cells (35 pairs, two schemes, an alpha ground over each rung it lies on), or its ground redefines it, or the manifest accepts the miss (${accepted.length} accepted)`, real.problems.slice(0, 4).join('; ') || `accepted, left for the user: ${accepted.join('; ')}`);
+    // The floor follows the manifest: every strength-on-ground pair its contrast list names is measured (two schemes at least), and an accepted entry that names no measured cell is refused.
+    const pairCount = (r) => new Set(r.rows.map((x) => `${x.strength}|${x.ground}`)).size;
+    const pairsOf = (g) => (g.strengths ?? []).reduce((n, st) => n + new Set((g.contrast ?? []).filter((p) => p.fg === st.role && ['body', 'text'].includes(p.kind)).map((p) => p.ground)).size, 0);
+    const noCell = (g, r) => (g.strengthAccepted ?? []).filter((a) => !r.rows.some((x) => x.strength === a.strength && x.ground === a.ground && x.scheme === a.scheme && x.over === a.over)).map((a) => `${a.strength} on ${a.ground}${a.over ? ` over ${a.over}` : ''} (${a.scheme})`);
+    check(real.rows.length >= 2 * pairCount(real) && pairCount(real) === pairsOf(colorGroup) && !noCell(colorGroup, real).length && !real.problems.length, `tokens/color: each of the ${colorGroup.strengths?.length} text strengths meets its APCA target (Lc 0.0.98G, sRGB) in each of ${real.rows.length} cells (${pairCount(real)} pairs, two schemes, an alpha ground over each rung it lies on), or its ground redefines it, or the manifest accepts the miss (${accepted.length} accepted)`, real.problems.slice(0, 4).join('; ') || (noCell(colorGroup, real).length ? `accepted entries that name no cell: ${JSON.stringify(noCell(colorGroup, real))}` : '') || (pairCount(real) !== pairsOf(colorGroup) ? `${pairCount(real)} pairs measured of ${pairsOf(colorGroup)} listed` : '') || `accepted, left for the user: ${accepted.join('; ')}`);
     const moved = (fam, mode, step, oklch) => { const c = structuredClone(src); c[fam].steps[step][mode].srgb.oklch = oklch; return c; };
     const mutate = (fn) => { const g = structuredClone(colorGroup); fn(g); return g; };
     const inkMiss = moved('slate', 'light', '11', [0.75, 0.01, 260]);
@@ -498,6 +502,11 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.color.srg
     check(bad(strengthMeasure(unaccepted, src), '--color-faint on --color-field-hover over --color-under-2 (light)') && !bad(strengthMeasure(colorGroup, src), '--color-field'), 'tokens/color: an alpha pair that misses over a rung and is not accepted makes the strength line red, naming the rung (fixture), and the real manifest does not', strengthMeasure(unaccepted, src).problems.slice(0, 2).join('; '));
     const noOver = mutate((g) => { for (const x of g.strengthAccepted) delete x.over; });
     check(bad(strengthMeasure(noOver, src), '--color-faint on --color-field over --color-under-2 (light)'), 'tokens/color: an accepted miss that names no rung does not cover an alpha ground over a rung (fixture)');
+    const nameless = mutate((g) => { g.strengthAccepted = [...g.strengthAccepted, { strength: '--color-ink', ground: '--color-no-such-ground', scheme: 'light', reason: 'x' }]; });
+    check(noCell(nameless, strengthMeasure(nameless, src)).length === 1 && noCell(colorGroup, real).length === 0, 'tokens/color: an accepted entry that names no measured cell is refused (fixture), and the real manifest has none', JSON.stringify(noCell(nameless, strengthMeasure(nameless, src))));
+    const unresolved = mutate((g) => { g.constants.find((c) => c.name === '--color-mid').default = 'var(--no-such-step)'; });
+    const un = strengthMeasure(unresolved, src);
+    check(pairCount(un) < pairsOf(unresolved) && un.rows.length < real.rows.length && un.problems.some((p) => p.includes('does not resolve')), 'tokens/color: a ground that resolves to no step leaves pairs unmeasured, which the pair count the line holds the rows to sees (fixture)', `${pairCount(un)} of ${pairsOf(unresolved)} pairs`);
     const staleAlpha = mutate((g) => { g.strengthAccepted = [...g.strengthAccepted, { strength: '--color-ink', ground: '--color-field', over: '--color-over-1', scheme: 'light', reason: 'x' }]; });
     check(bad(strengthMeasure(staleAlpha, src), 'ink on --color-field over --color-over-1 (light) meets its target'), 'tokens/color: an accepted alpha miss that no longer misses is red (fixture)');
   }

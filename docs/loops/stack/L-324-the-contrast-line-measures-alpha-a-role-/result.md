@@ -14,7 +14,7 @@ Status: maintained.
 | over-1 | 78.8 \| 73.9 | 72.5 \| 70.2 | 67.6 \| 60.6 | 61.3 \| 56.9 | 45.9 \| 36.5 | 39.6 \| 32.8 |
 | over-2 | 78.8 \| 70.2 | 72.5 \| 66.2 | 67.6 \| 57.0 | 61.3 \| 52.9 | 45.9 \| 32.9 | 39.6 \| **28.8** |
 
-Bold is a miss; six, each accepted in `strengthAccepted` with `over` (no scope step helps a hover tint, and D146 fixed the steps). Five are light on under-2 or under-1, which no kit surface paints; the sixth is faint on the hover ground over over-2 in dark, 28.8 against 30, which a kit surface does paint (the dialog, popups). The brief and the reviews counted six cells on under-1 and under-2; I find five, so one of theirs meets its target by the sRGB composite here (not traced). The accepted entries are the manifest's, not a new decision of the user's.
+Bold is a miss; six, each accepted in `strengthAccepted` with `over` (no scope step helps a hover tint, and D146 fixed the steps). Five are light on under-2 or under-1, which no kit surface paints; the sixth is faint on the hover ground over over-2 in dark, 28.8 against 30, which a kit surface does paint (the dialog, popups). The brief counted six cells on under-1 and under-2; the review's log has five; its "six" was a miscount. The accepted entries are the manifest's, not a new decision of the user's.
 
 ## Fixtures (`scripts/check/tokens.mjs`, Node, four lines)
 

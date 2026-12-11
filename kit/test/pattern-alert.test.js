@@ -64,6 +64,18 @@ for (const f of [10, 14, 22]) {
     near($('b2').getBoundingClientRect().left, $('b1').getBoundingClientRect().right + 7, 'and between the buttons');
   });
 
+  await test(`pattern alert at ${f}px: in a narrow alert the actions row wraps: the second button under the first, one --row-gap below, and the part holds both (L-351)`, async () => {
+    await mount(withActions(f));
+    const room = $('b').getBoundingClientRect().width - ($('b2').getBoundingClientRect().right - $('b1').getBoundingClientRect().left); // the body's width beyond the one row
+    await mount(withActions(f).replace(`width:${40 * f}px`, `width:${40 * f - room - 1}px`)); // one pixel too narrow for the buttons side by side
+    const scope = $('a').parentElement, gap = token(scope, '--row-gap'), r = (id) => $(id).getBoundingClientRect();
+    near(r('b2').left, r('b1').left, 'the second button starts where the first does');
+    near(r('b2').top, r('b1').bottom + gap, 'one row gap under the first');
+    near(r('x').bottom, r('b2').bottom, 'the part ends with the wrapped row');
+    near(r('x').top, r('b1').top, 'and starts with the first');
+    if (!(r('b2').right <= r('b').right + 0.02)) throw new Error('the wrapped button stays inside the body');
+  });
+
   await test(`pattern alert at ${f}px: a hidden actions part is display none with height 0, and the alert is as tall as with none`, async () => {
     await mount(withActions(f, { hidden: true }));
     const hiddenH = $('a').getBoundingClientRect().height;

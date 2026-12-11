@@ -172,6 +172,19 @@ await test('ui-icon: a name, a tab stop, a role or a description that arrives la
   eq([hidden('a'), hidden('g')], ['true', 'true'], 'losing the name, or the text, hides it again');
 });
 
+await test('ui-icon: a link inside that gains an href exposes the icon and loses it again, and an input inside whose type changes to and from hidden does the same (L-351)', async () => {
+  registerIcons({ x: 'M0 0h256v256z' });
+  const wrap = await mount('<div><ui-icon name="x" id="a"><a></a></ui-icon><ui-icon name="x" id="b"><input type="hidden"></ui-icon></div>');
+  const $ = (id) => wrap.querySelector(`#${id}`), hidden = (id) => $(id).getAttribute('aria-hidden');
+  eq([hidden('a'), hidden('b')], ['true', 'true'], 'an a with no href and a hidden input leave it hidden');
+  $('a').querySelector('a').setAttribute('href', '#l351'); $('b').querySelector('input').setAttribute('type', 'checkbox');
+  await soon();
+  eq([hidden('a'), hidden('b')], [null, null], 'an href and a visible type expose it');
+  $('a').querySelector('a').removeAttribute('href'); $('b').querySelector('input').setAttribute('type', 'hidden');
+  await soon();
+  eq([hidden('a'), hidden('b')], ['true', 'true'], 'losing the href, or the type becoming hidden, hides it again');
+});
+
 await test('ui-icon: an aria-hidden the page wrote is kept in every order, and the element\'s own write is the only one it removes', async () => {
   registerIcons({ x: 'M0 0h256v256z' });
   const wrap = await mount('<div><ui-icon name="x" id="a"></ui-icon><ui-icon name="x" id="b"></ui-icon><ui-icon name="x" id="c"></ui-icon><ui-icon name="x" id="d"><svg viewBox="0 0 10 10"></svg></ui-icon></div>');

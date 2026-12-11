@@ -9,7 +9,8 @@ export const claudeMarkdown = async (list) => {
   const out = [], md = (f) => f.endsWith('.md');
   for (const f of await list('.claude/agents')) if (md(f)) out.push(`.claude/agents/${f}`);
   for (const d of await list('.claude/skills')) for (const f of await list(`.claude/skills/${d}`)) if (md(f)) out.push(`.claude/skills/${d}/${f}`);
-  for (const f of await list('.claude/rules')) if (md(f)) out.push(`.claude/rules/${f}`);
+  const rules = async (dir) => { for (const f of await list(dir)) { if (md(f)) out.push(`${dir}/${f}`); else await rules(`${dir}/${f}`); } }; // a rule may sit in a subfolder, as entry-files.mjs reads them; a file lists as nothing
+  await rules('.claude/rules');
   return out;
 };
 export const listDir = (dir) => readdir(at(dir)).catch(() => []);
@@ -85,10 +86,10 @@ section('agents');
   // Every agent, skill and rule file is read by folder (L-325), and the loops README as they are (L-030); a new file is held with no list to edit.
   for (const f of [...await claudeMarkdown(listDir), 'docs/loops/README.md']) texts[f] ??= await read(f).catch(() => '');
   {
-    const tree = { '.claude/agents': ['a.md', 'b.txt'], '.claude/skills': ['s', 'README'], '.claude/skills/s': ['SKILL.md', 'x.json', 'brief.md'], '.claude/skills/README': [], '.claude/rules': ['r.md', 'sub'], '.claude/rules/sub': ['deep.md'] };
+    const tree = { '.claude/agents': ['a.md', 'b.txt'], '.claude/skills': ['s', 'README'], '.claude/skills/s': ['SKILL.md', 'x.json', 'brief.md'], '.claude/skills/README': [], '.claude/rules': ['r.md', 'sub', 'n.txt'], '.claude/rules/sub': ['deep.md', 'more'], '.claude/rules/sub/more': ['x.md'] };
     const got = await claudeMarkdown(async (d) => tree[d] ?? []);
-    const want = ['.claude/agents/a.md', '.claude/skills/s/SKILL.md', '.claude/skills/s/brief.md', '.claude/rules/r.md'];
-    check(same(got, want), 'agents: the .claude files are found by folder (an agent, a skill\'s own files, a rule; no other extension, nothing deeper), on a fixture', diff(got, want));
+    const want = ['.claude/agents/a.md', '.claude/skills/s/SKILL.md', '.claude/skills/s/brief.md', '.claude/rules/r.md', '.claude/rules/sub/deep.md', '.claude/rules/sub/more/x.md'];
+    check(same(got, want), 'agents: the .claude files are found by folder (an agent, a skill\'s own files, a rule, also in a subfolder; no other extension), on a fixture', diff(got, want));
     const real = await claudeMarkdown(listDir);
     check(['.claude/agents/context-engineer.md', '.claude/skills/review-cycle/SKILL.md', '.claude/skills/build-loop/briefs.md', '.claude/rules/own-writes.md'].every((f) => real.includes(f)), 'agents: the folder read finds the context-engineer, review-cycle, briefs.md and a rule on the disk', real.join(', '));
   }

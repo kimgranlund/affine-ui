@@ -140,7 +140,8 @@ const sweep = (all = false) => {
 /** A done stack layer's copy made after the stack layer was done is in use by someone (a review's probe, a later test): the copy's birth is more than a second past its `finished`, which is written to the second. A running process is not looked for. */
 const inUse = (c, layer) => {
   if (layer?.state !== 'done' || !layer.finished) return false;
-  const st = statSync(c.base), born = st.birthtimeMs || st.mtimeMs;
+  let st; try { st = statSync(c.base); } catch { return false; } // a folder that is gone (git still lists its worktree) is not in use
+  const born = st.birthtimeMs || st.mtimeMs;
   return born > Date.parse(layer.finished) + 1000;
 };
 /** A throwaway snapshot of HEAD in its own temp folder, overlaid with one stack layer's changed, new and deleted paths from the working tree (those in its scope, a rename's old path as a deletion). Touches no queue state. */
