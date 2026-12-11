@@ -10200,7 +10200,7 @@
       "before": [],
       "finished": "2026-12-11T18:23:21Z",
       "checked": "static",
-      "commit": "0ced8d10"
+      "commit": "92c3f52e"
     },
     {
       "id": "L-361",
@@ -10211,14 +10211,17 @@
         "prototypes/agent-chat/chat.js"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-11T17:14:04Z",
       "base": "5eacf22f",
       "started": "2026-12-11T17:14:04Z",
       "before": [
         "prototypes/agent-chat/chat.js",
         "prototypes/agent-chat/index.html"
-      ]
+      ],
+      "finished": "2026-12-11T18:23:21Z",
+      "checked": "static",
+      "commit": "26c83c4f"
     }
   ],
   "greenCounts": {

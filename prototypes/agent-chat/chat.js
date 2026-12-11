@@ -74,9 +74,19 @@ function setState(s) {
 }
 $('state').addEventListener('change', (e) => setState(e.target.value));
 $('new-chat').addEventListener('click', () => setState('empty'));
+// Light or dark follows the person's system setting until they press Dark: a press that matches the system clears
+// data-theme (following it again), one that differs forces it. The Dark button shows the scheme in force.
+const systemDark = matchMedia('(prefers-color-scheme: dark)');
+const showScheme = () => {
+  if (root.dataset.theme) return;
+  const look = $('look'), rest = (look.values ?? []).filter((v) => v !== 'dark');
+  look.values = systemDark.matches ? ['dark', ...rest] : rest;
+};
+customElements.whenDefined('ui-toggle-group').then(showScheme);
+systemDark.addEventListener('change', showScheme);
 $('look').addEventListener('change', (e) => {
   const on = new Set(e.target.values ?? []);
-  root.dataset.theme = on.has('dark') ? 'dark' : 'light';
+  if (on.has('dark') === systemDark.matches) delete root.dataset.theme; else root.dataset.theme = on.has('dark') ? 'dark' : 'light';
   if (on.has('physical')) root.dataset.material = 'physical'; else delete root.dataset.material;
   $('stage').classList.toggle('narrow', on.has('narrow'));
 });
