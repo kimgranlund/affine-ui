@@ -98,6 +98,24 @@ section('examples');
   check(!linkReal.length && !linkBad.length, `README: each relative link names a file in git (never a generated one); ${linkFixtures.length} fixtures`, `${linkReal.join(' | ')}${linkBad.length ? `; not caught: ${linkBad.join(', ')}` : ''}`);
   check(Object.values(builtPk).every((b) => b.disk.length) && !cdnReal.length && !cdnBad.length && /^0\.\d+\.\d+/.test(version), `README: each CDN address and each @affine-ui/kit specifier it names is a file or an export of the built package, at package.json's version (${version}); ${cdnFixtures.length} fixtures`, `${cdnReal.join(' | ') || (Object.values(builtPk).every((b) => b.disk.length) ? '' : 'dist/packages is not built: npm run build')}${cdnBad.length ? `; not caught: ${cdnBad.join(', ')}` : ''}`);
 
+  {
+    // "on npm at X" in the README, and the version package-lock.json carries (twice), are package.json's version (L-347).
+    const lock = JSON.parse((await read('package-lock.json')) ?? '{}');
+    const versionProblems = (text, lockFile, want) => [
+      ...[...text.matchAll(/on npm at (\d+\.\d+\.\d+\S*?)[ .,]/g)].filter((m) => m[1] !== want).map((m) => `README says on npm at ${m[1]}, package.json says ${want}`),
+      ...(/on npm at \d/.test(text) ? [] : ['README has no "on npm at <version>"']),
+      ...[['version', lockFile.version], ['packages[""].version', lockFile.packages?.['']?.version]].filter(([, v]) => v !== want).map(([k, v]) => `package-lock.json ${k} is ${v}, package.json says ${want}`),
+    ];
+    const verReal = versionProblems(readme, lock, version);
+    const verFix = [
+      ['a README one version behind', versionProblems(flip(readme, `on npm at ${version}`, 'on npm at 0.0.1'), lock, version), /on npm at 0\.0\.1/],
+      ['a README with the sentence gone', versionProblems(flip(readme, `on npm at ${version}`, 'on npm'), lock, version), /no "on npm at/],
+      ['a lock file behind', versionProblems(readme, { ...lock, version: '0.0.1' }, version), /lock.*version is 0\.0\.1/],
+      ['a lock package entry behind', versionProblems(readme, { ...lock, packages: { '': { version: '0.0.1' } } }, version), /packages\[""\]/],
+    ];
+    const verBad = verFix.filter(([, got, re]) => !got.some((p) => re.test(p))).map(([w]) => w);
+    check(!verReal.length && !verBad.length, `README: "on npm at" and package-lock.json's two versions equal package.json's (${version}); ${verFix.length} fixtures`, `${verReal.join(' | ')}${verBad.length ? `; not caught: ${verBad.join(', ')}` : ''}`);
+  }
   // 3. llms.txt is the README's agent section, as a file with absolute addresses
   const wantLlms = llmsFromReadme(readme);
   const llmsFixtures = [

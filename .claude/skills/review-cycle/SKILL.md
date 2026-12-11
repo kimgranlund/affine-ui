@@ -9,7 +9,7 @@ You are the orchestrator. This skill orders the steps; the rules are where each 
 
 ## From "Review L-<n>"
 
-1. Find the range: `node scripts/stack.mjs status`, and the stack layer's commit in its log under `docs/loops/stack/`. A stack layer not yet in a green batch is reviewed after `node scripts/stack.mjs batch`, or the reviewer meets a red tree.
+1. Find the range: `node scripts/stack.mjs status`, and the stack layer's commit by `git log --oneline --grep='^L-<n>:'`. A stack layer not yet in a green batch is reviewed after `node scripts/stack.mjs batch`, or the reviewer meets a red tree.
 2. Brief the `reviewer` with "A stack layer, to the reviewer" in `.claude/skills/build-loop/briefs.md`: its own clone in the scratchpad, the range, ANSWERS when it reviews a fix, COMPARE, the open questions. Never your expected verdict, never the builder's report.
 3. Do not wait on it: other work goes on.
 
@@ -33,4 +33,4 @@ You are the orchestrator. This skill orders the steps; the rules are where each 
 
 1. After a green batch run `/code-review` locally on the range since the last push (D135; never a GitHub app or workflow). Its real findings go through this skill again, as a fix stack layer.
 2. `git push` is denied to you by `.claude/settings.json`. Give the user the exact commands: `git push origin main`, then `git push origin green-<n>` for each new tag. Never a `loop/*` branch.
-3. Update the "To push" item of `docs/STATE.md`'s Tracked list once the user says it is pushed.
+3. Once the user says it is pushed, record the pushed tags in `docs/STATE.md`'s Tracked list.

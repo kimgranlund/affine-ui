@@ -30,12 +30,12 @@ REPORT      150 words: what you wrote, where you left the plan and why, what the
 ## A stack layer, to the builder
 
 ID L-nnn; SCOPE the paths it may write; READ the entry files, manifests and decisions it leans on; WHAT TO BUILD the behaviour wanted, never the mechanism; PROOF the tests `done --only` will run, by name; CHECK `node scripts/stack.mjs test <id> --static`, then `node scripts/stack.mjs test <id> --only a,b`; the full check is the batch's.
-RESULT the builder writes `docs/loops/stack/<id>-<slug>/result.md` (each change before and after, what it left); the orchestrator writes `docs/STATE.md`. LEAVE ALONE the other active stack layers' paths; MUTATE only in `node scripts/stack.mjs snapshot <id>` copies, removed with `snapshot --remove <path>`; no git write; SHOTS. Never open, read or grep `.env` or `.env.example`.
+RESULT the builder writes `docs/loops/stack/<id>-<slug>/result.md` (each change before and after, what it left); the orchestrator writes `docs/STATE.md`. LEAVE ALONE the other active stack layers' paths; MUTATE only in `node scripts/stack.mjs snapshot <id>` copies, removed with `snapshot --remove <path>`; no git write; SHOTS. Never open, read or grep `.env` or `.env.example` (a settings deny rule refuses any command that names them).
 
 ## A stack layer, to the reviewer
 
 DIRECTORY your own clone in the scratchpad at the commit, `node_modules` linked from the main checkout, every `cd` ending `|| exit 1`; SCRATCH for probe scripts; SHOTS as above; PLAN the stack layer's brief.md and the decisions it rests on; RANGE the commit before the stack layer to its commit; ANSWERS the earlier findings a fix stack layer answers.
-COMPARE the commit before the range, and an older base; OPEN questions in the register, which are not findings; CHECK the full check, in the clone only; tell runs apart by working directory, not process name (another project runs a script of the same name). No git write and no kill in the main checkout: stop only your own processes, by PID. Never open, read or grep `.env` or `.env.example`.
+COMPARE the commit before the range, and an older base; OPEN questions in the register, not findings; CHECK the full check, in the clone only; tell runs apart by working directory, not process name (another project's script has its name). No git write and no kill in the main checkout: stop only your own processes, by PID. Never open, read or grep `.env` or `.env.example` (a deny rule refuses them).
 
 ## A fix, to the builder
 

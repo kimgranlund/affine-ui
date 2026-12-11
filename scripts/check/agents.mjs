@@ -48,6 +48,22 @@ section('agents');
   }
   const models = {};
   const texts = { '.claude/skills/build-loop/SKILL.md': skill, '.claude/CLAUDE.md': await read('.claude/CLAUDE.md').catch(() => '') };
+  {
+    // The refusals an entry file states are in `permissions.deny` (L-347): each rule is listed with the file that says it, and a rule dropped from the settings turns the line red.
+    const PUSH = 'Pushing and `npm publish` are the user\'s to run (denied in `.claude/settings.json`)';
+    const STATED = [
+      ...['jig/dist/**', 'tokens/tokens.*.css', 'kit/catalog.json', 'kit/catalog.md', 'demo/dist/**', 'site/dist/**', 'dist/**'].map((g) => [`Edit(./${g})`, '.claude/CLAUDE.md', 'edits to every generated file denied']),
+      ['Bash(git push:*)', '.claude/agents/orchestrator.md', PUSH],
+      ['Bash(npm publish:*)', '.claude/agents/orchestrator.md', PUSH],
+    ];
+    const denyProblems = (deny, said) => STATED.flatMap(([rule, file, words]) => [...(deny.includes(rule) ? [] : [`${rule} (stated in ${file}) is not in permissions.deny`]), ...(said[file]?.includes(words) ? [] : [`${file} no longer says "${words.slice(0, 40)}"`])]);
+    const said = { '.claude/CLAUDE.md': texts['.claude/CLAUDE.md'], '.claude/agents/orchestrator.md': await read('.claude/agents/orchestrator.md').catch(() => '') };
+    const deny = settings.permissions?.deny ?? [];
+    const real = denyProblems(deny, said);
+    const missed = STATED.filter(([rule]) => { const got = denyProblems(deny.filter((r) => r !== rule), said); return got.length !== 1 || !got[0].startsWith(rule); }).map(([rule]) => rule);
+    const quiet = denyProblems(deny, { ...said, '.claude/CLAUDE.md': '' }).length === STATED.filter(([, f]) => f === '.claude/CLAUDE.md').length;
+    check(!real.length && !missed.length && quiet, `.claude/settings.json: permissions.deny holds the ${STATED.length} refusals the entry files state (generated files, git push, npm publish); a fixture dropping each rule, and one dropping a sentence, are red`, real.join('; ') + (missed.length ? `; not caught: ${missed.join(', ')}` : '') + (quiet ? '' : '; a dropped sentence was not caught'));
+  }
   for (const [role, kind] of Object.entries(roles)) {
     const text = texts[`.claude/agents/${role}.md`] = await read('.claude/agents', role + '.md').catch(() => '');
     const head = /^---\n([\s\S]*?)\n---/.exec(text)?.[1] ?? '';
@@ -82,7 +98,7 @@ section('agents');
     for (const [, ref] of text.matchAll(/`([^`\n]+)`/g)) {
       const script = /^npm run ([\w:-]+)/.exec(ref)?.[1];
       if (script) { if (!scriptList.includes(script)) missing.push(ref); continue; }
-      if (/^[\w.\/-]+(\/|\.(md|ts|mjs|js|css|html|json))$/.test(ref) && !(await has(ref)) && !(await has('.claude/' + ref))) missing.push(ref);
+      if ((/^[\w.\/-]+(\/|\.(md|ts|mjs|js|css|html|json))$/.test(ref) || /^[\w.-]+\/[\w.\/-]*\.ya?ml$/.test(ref)) && !(await has(ref)) && !(await has('.claude/' + ref))) missing.push(ref);
     }
     return missing;
   };
@@ -95,7 +111,7 @@ section('agents');
     const bad = [];
     for (const [file, text] of Object.entries(texts)) {
       const base = await namedMissing(text, exists, scripts);
-      for (const [what, extra] of [['a missing path', ' `docs/loops/no-such-lane/result.md`'], ['a missing script', ' `npm run no-such-script`'], ['a missing folder', ' `kit/no-such-folder/`'], ['a missing path from .claude/', ' `skills/no-such-skill/SKILL.md`']]) {
+      for (const [what, extra] of [['a missing path', ' `docs/loops/no-such-lane/result.md`'], ['a missing script', ' `npm run no-such-script`'], ['a missing folder', ' `kit/no-such-folder/`'], ['a missing path from .claude/', ' `skills/no-such-skill/SKILL.md`'], ['a missing yml path', ' `.github/workflows/no-such.yml`'], ['a missing yaml path', ' `.github/workflows/no-such.yaml`']]) {
         const got = await namedMissing(text + extra, exists, scripts);
         if (JSON.stringify(got) !== JSON.stringify([...base, extra.trim().slice(1, -1)])) bad.push(`${file} with ${what}: got ${JSON.stringify(got)}`);
       }

@@ -252,7 +252,7 @@ mount(view, document.body);
 @import '@affine-ui/kit/components/input/input.css';
 ```
 
-Bundle both with esbuild's `--jsx=automatic --jsx-import-source=@affine-ui/kit`, then open `examples/jsx/index.html`, which links `dist/app.js` and `dist/styles.css`. A prop is an attribute, `prop:` sets a property and `on:` listens to an event.
+Bundle both with esbuild's `--jsx=automatic --jsx-import-source=@affine-ui/kit`, then serve the folder with any static server (a module page does not load from a file) and open `examples/jsx/index.html` there, which links `dist/app.js` and `dist/styles.css`. A prop is an attribute, `prop:` sets a property and `on:` listens to an event.
 
 ```bash
 # in your project: npm install @affine-ui/kit @affine-ui/catalog, then in the folder that holds app.tsx
