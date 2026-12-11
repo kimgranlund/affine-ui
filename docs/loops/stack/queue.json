@@ -1,5 +1,5 @@
 {
-  "next": 354,
+  "next": 355,
   "green": 129,
   "layers": [
     {
@@ -10032,6 +10032,18 @@
       "base": "d24914ee",
       "started": "2026-12-11T12:43:18Z",
       "before": []
+    },
+    {
+      "id": "L-354",
+      "slug": "the-chat-plan-s-step-15-the-composer-s-a",
+      "title": "The chat plan's step 15: the composer's attachments part (D160), span.chip children above the text, drawn only when it holds one; a removed chip sends focus to the next chip's remove, else the text; the Add files tool opens a ui-upload's pick()",
+      "files": [
+        "kit/blocks/composer",
+        "kit/test/block-composer.test.js"
+      ],
+      "after": [],
+      "state": "queued",
+      "asked": "2026-12-11T12:43:28Z"
     }
   ],
   "greenCounts": {
