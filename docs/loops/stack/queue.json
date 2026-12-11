@@ -1,5 +1,5 @@
 {
-  "next": 359,
+  "next": 360,
   "green": 129,
   "layers": [
     {
@@ -10155,6 +10155,19 @@
       "after": [],
       "state": "queued",
       "asked": "2026-12-11T15:18:29Z"
+    },
+    {
+      "id": "L-359",
+      "slug": "the-nav-item-chip-and-turn-tests-measure",
+      "title": "The nav-item, chip and turn tests measure text ends in a way WebKit's glyph advances meet: the batch at 94493a90 was red in WebKit only, seven lines each about 0.012px past a 0.01px tolerance on a text range's end",
+      "files": [
+        "kit/test/pattern-nav-item.test.js",
+        "kit/test/pattern-chip.test.js",
+        "kit/test/pattern-turn.test.js"
+      ],
+      "after": [],
+      "state": "queued",
+      "asked": "2026-12-11T15:29:35Z"
     }
   ],
   "greenCounts": {
