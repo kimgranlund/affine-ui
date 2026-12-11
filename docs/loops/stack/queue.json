@@ -1,5 +1,5 @@
 {
-  "next": 348,
+  "next": 349,
   "green": 129,
   "layers": [
     {
@@ -9882,6 +9882,20 @@
       "base": "0b414c5a",
       "started": "2026-12-11T09:58:43Z",
       "before": []
+    },
+    {
+      "id": "L-348",
+      "slug": "the-chat-plan-s-step-11-the-chip-pattern",
+      "title": "The chat plan's step 11: the chip pattern span.chip, media, name (ellipsis), meta and a remove button, one control height tall, the end-cell model (D152)",
+      "files": [
+        "kit/patterns/chip",
+        "kit/patterns/registry.ts",
+        "kit/test/pattern-chip.test.js",
+        "kit/test/suite.js"
+      ],
+      "after": [],
+      "state": "queued",
+      "asked": "2026-12-11T09:58:55Z"
     }
   ],
   "greenCounts": {
