@@ -194,6 +194,16 @@ await test('hover: a page\'s own --<id>-hover-bg wins under the pointer on the s
   }
 });
 
+// L-321 (D145, D146): a page's own --<id>-bg, set alone, is still the ground under the pointer. Set inline on the element, so no layer order can hide a failure.
+await test('hover: a page\'s own --<id>-bg alone keeps its ground under the pointer on the seven fields, under Flat and Physical (L-321)', async () => {
+  const own = 'rgb(250, 10, 10)';
+  for (const material of [null, 'physical']) for (const [id, markup, sel] of FIELDS) {
+    await drive([{ move: away }]);
+    const root = await mount(wrap(material ? `<div data-material="${material}">${withStyle(markup, `--${id}-bg:${own}`)}</div>` : withStyle(markup, `--${id}-bg:${own}`)));
+    eq(await hovered(root, `ui-${id}`, sel), own, `${id} under ${material ?? 'Flat'}: its own ground, set alone, stays under the pointer`);
+  }
+});
+
 await test('hover: a rule that strips a field\'s ground, of the palette\'s weight wins under the pointer on the seven fields (L-320)', async () => {
   const sheet = Object.assign(document.createElement('style'), { textContent: '@layer kit { .l320-bare > div > :is(ui-input, ui-number, ui-textarea, ui-select, ui-combobox, ui-date-picker), .l320-bare > div > ui-otp > [data-part="cells"] > [data-part="cell"] { background: none; } }' });
   document.head.append(sheet);

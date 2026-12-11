@@ -13,7 +13,7 @@
     --_date-picker-border-width: var(--date-picker-border-width, var(--border, 1px));
     --_date-picker-border-color: var(--date-picker-border-color, var(--relief-flush-edge, transparent));
     --_date-picker-hover-border-color: var(--date-picker-hover-border-color, var(--relief-flush-edge-hover, transparent));
-    --_date-picker-hover-bg: var(--date-picker-hover-bg, var(--relief-flush-ground-hover, var(--color-field-hover, gainsboro)));
+    --_date-picker-hover-bg: var(--date-picker-hover-bg, var(--date-picker-bg, var(--relief-flush-ground-hover, var(--color-field-hover, gainsboro))));
     --_date-picker-radius: var(--date-picker-radius, var(--control-radius, 0.625em));
     --_date-picker-corner-shape: var(--date-picker-corner-shape, var(--corner-style, round));
     --_date-picker-bg: var(--date-picker-bg, var(--relief-flush-ground, var(--color-field, gainsboro)));

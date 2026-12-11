@@ -15,7 +15,7 @@
     --_combobox-border-width: var(--combobox-border-width, var(--border, 1px));
     --_combobox-border-color: var(--combobox-border-color, var(--relief-flush-edge, transparent));
     --_combobox-hover-border-color: var(--combobox-hover-border-color, var(--relief-flush-edge-hover, transparent));
-    --_combobox-hover-bg: var(--combobox-hover-bg, var(--relief-flush-ground-hover, var(--color-field-hover, gainsboro)));
+    --_combobox-hover-bg: var(--combobox-hover-bg, var(--combobox-bg, var(--relief-flush-ground-hover, var(--color-field-hover, gainsboro))));
     --_combobox-radius: var(--combobox-radius, var(--control-radius, 0.625em));
     --_combobox-corner-shape: var(--combobox-corner-shape, var(--corner-style, round));
     --_combobox-bg: var(--combobox-bg, var(--relief-flush-ground, var(--color-field, gainsboro)));

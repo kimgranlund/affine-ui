@@ -18,7 +18,7 @@
     --_otp-border-width: var(--otp-border-width, var(--border, 1px));
     --_otp-border-color: var(--otp-border-color, var(--relief-flush-edge, transparent));
     --_otp-hover-border-color: var(--otp-hover-border-color, var(--relief-flush-edge-hover, transparent));
-    --_otp-hover-bg: var(--otp-hover-bg, var(--relief-flush-ground-hover, var(--color-field-hover, gainsboro)));
+    --_otp-hover-bg: var(--otp-hover-bg, var(--otp-bg, var(--relief-flush-ground-hover, var(--color-field-hover, gainsboro))));
     --_otp-active-border-color: var(--otp-active-border-color, var(--color-accent, cornflowerblue));
     --_otp-radius: var(--otp-radius, var(--control-radius, 0.625em));
     --_otp-bg: var(--otp-bg, var(--relief-flush-ground, var(--color-field, gainsboro)));

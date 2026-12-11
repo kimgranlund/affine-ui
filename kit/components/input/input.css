@@ -19,7 +19,7 @@
     --_input-border-width: var(--input-border-width, var(--border, 1px));
     --_input-border-color: var(--input-border-color, var(--relief-flush-edge, transparent));
     --_input-hover-border-color: var(--input-hover-border-color, var(--relief-flush-edge-hover, transparent));
-    --_input-hover-bg: var(--input-hover-bg, var(--relief-flush-ground-hover, var(--color-field-hover, gainsboro)));
+    --_input-hover-bg: var(--input-hover-bg, var(--input-bg, var(--relief-flush-ground-hover, var(--color-field-hover, gainsboro))));
     --_input-radius: var(--input-radius, var(--control-radius, 0.625em));
     --_input-corner-shape: var(--input-corner-shape, var(--corner-style, round));
     --_input-bg: var(--input-bg, var(--relief-flush-ground, var(--color-field, gainsboro)));

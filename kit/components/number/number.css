@@ -15,7 +15,7 @@
     --_number-border-width: var(--number-border-width, var(--border, 1px));
     --_number-border-color: var(--number-border-color, var(--relief-flush-edge, transparent));
     --_number-hover-border-color: var(--number-hover-border-color, var(--relief-flush-edge-hover, transparent));
-    --_number-hover-bg: var(--number-hover-bg, var(--relief-flush-ground-hover, var(--color-field-hover, gainsboro)));
+    --_number-hover-bg: var(--number-hover-bg, var(--number-bg, var(--relief-flush-ground-hover, var(--color-field-hover, gainsboro))));
     --_number-radius: var(--number-radius, var(--control-radius, 0.625em));
     --_number-corner-shape: var(--number-corner-shape, var(--corner-style, round));
     --_number-bg: var(--number-bg, var(--relief-flush-ground, var(--color-field, gainsboro)));

@@ -797,7 +797,10 @@ function blockProblems({ c, ids, own, base, all, tokenNames = allTokens }) {
   for (const v of nested) {
     if (isTok(v.name)) { const bad = fallbackProblem(v); if (bad) problems.push(`${file}: ${v.line}: ${bad}`); }
     else if (isMine(v.name)) { if (!privNames.has(v.name)) problems.push(`${file}: ${v.line} reads ${v.name}, which the block does not declare`); }
-    else if (!channels.has(v.name)) problems.push(`${file}: ${v.line}: ${v.text} names no token, no private name of the block and no channel`);
+    else if ((c.properties ?? []).some((p) => p.name === v.name)) continue; // the block's own listed public name, a fallback inside another of its own public names' var() (L-321: var(--input-hover-bg, var(--input-bg, …)), a page's own value winning under a state)
+    else if (ids.some((o) => o !== c.id && v.name.startsWith(`--${o}-`))) problems.push(`${file}: ${v.line}: ${v.text} names another component's public name: a fallback may name only this component's own listed public names`);
+    else if (v.name.startsWith(`--${c.id}-`)) problems.push(`${file}: ${v.line}: ${v.text} names a public name of ${c.id} its manifest does not list: a fallback may name only this component's own listed public names`);
+    else if (!channels.has(v.name)) problems.push(`${file}: ${v.line}: ${v.text} names no token, no private name of the block, no own listed public name and no channel`);
   }
   const ok = (name) => privNames.has(name) || channels.has(name);
   const join = /(^|\/)join\.css$/.test(file);
@@ -1606,5 +1609,21 @@ const HOVER_ONLY = /^@media\s+(?:(?:only\s+)?(?:all|screen)\s+and\s+)?(?:\([^()]
   const missed = cases.filter(([, r, want]) => (want === null ? r.problems.length !== real.problems.length : !r.problems.some((x) => x.includes(want)))).map(([what, r]) => `${what}: ${r.problems.slice(0, 2).join('; ') || 'nothing'}`);
   check(!missed.length, `kit stylesheets: the hover-media rule bites (${cases.length} fixtures)`, missed.join(' | '));
 }
+  {
+    // L-321: a fallback inside a block line may name this component's own listed public name (var(--box-hover-bg, var(--box-bg, …)), a page's own value winning under a state); each other public name is refused by its own rule.
+    const line = (fb) => `/* a fixture */\n@layer kit {\n  /* tokens */\n  ui-box {\n    --_box-bg: var(--box-bg, white);\n    --_box-hover-bg: var(--box-hover-bg, ${fb});\n    --_box-gap: var(--box-gap, 1px);\n  }\n  ui-box { background: var(--_box-bg); }\n  ui-box:hover { background: var(--_box-hover-bg); }\n}\n`;
+    const props = (hover) => [['--box-bg', 'white'], ['--box-hover-bg', hover], ['--box-gap', '1px']].map(([name, d]) => ({ name, default: d }));
+    const run = (fb, extra = {}) => blockProblems({ c: { id: 'box', tag: 'ui-box', properties: props(fb) }, ids: ['box', 'box-lid'], own: [{ file: 'box/box.css', raw: extra.raw ?? line(fb) }], base: [], all: [] });
+    const own = 'var(--box-bg, var(--color-over-1, white))';
+    const cases = [
+      ['its own listed public name in a fallback is accepted', run(own).length === 0 ? null : run(own).join(' | '), null],
+      ["another component's public name in a fallback", run('var(--box-lid-gap, white)'), "names another component's public name"],
+      ['a public name of its own the manifest does not list', run('var(--box-nope, white)'), 'a public name of box its manifest does not list'],
+      ['a public name outside the fallback, beside the var()', blockProblems({ c: { id: 'box', tag: 'ui-box', properties: props('white') }, ids: ['box'], own: [{ file: 'box/box.css', raw: line('white').replace('var(--box-hover-bg, white);', 'var(--box-hover-bg, white) var(--box-bg);') }], base: [], all: [] }), '--_box-hover-bg must be exactly var(--box-hover-bg'],
+      ['an unlisted name that is no public name still reads as before', run('var(--nowhere, white)'), 'names no token, no private name of the block, no own listed public name and no channel'],
+    ];
+    const bad = cases.filter(([, got, want]) => (want === null ? got !== null : !(Array.isArray(got) ? got : []).some((p) => p.includes(want)))).map(([what, got, want]) => `${what}: ${want === null ? got : `wanted "${want}", got ${Array.isArray(got) ? got.join(' | ') || 'no problem' : got}`}`);
+    check(!bad.length, `kit stylesheets: a token block's fallback may name the component's own listed public name and no other (${cases.length} fixtures, each refusal with its own message)`, bad.join(' ; '));
+  }
   Object.assign(S, { allTokens, blockProblems, emIn, esb, isTokenRead, line1, stripComments, varCalls, diskFs, groups, linkPages, linkProblems, negativeMarginProblems, budgetLines, layerLines, memoryFs, cssRules, stringsOf, minifiedOf, specifiersOf, tagsWritten, entryFiles, colorGroup });
 }
