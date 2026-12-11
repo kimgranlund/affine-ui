@@ -4,7 +4,7 @@ import { at, read, root } from '../lib.mjs';
 import { section, check } from './shared.mjs';
 
 export default async function run(S) {
-  const { budgetLines, diskFs, memoryFs } = S;
+  const { budgetLines, diskFs, memoryFs, esb } = S;
 // ---- entry files: each stays inside the budget the root CLAUDE.md states ----
 section('entry files');
 {
@@ -14,16 +14,24 @@ section('entry files');
   for (const l of await budgetLines(diskFs, maxLines, maxWords)) check(l.ok, l.what, l.detail);
 
   // The entry runs every section module (L-323): a dropped `await import` would drop a whole section and print nothing. Modules that are not sections are named here.
+  // The entry is reprinted by esbuild first (L-343): comments are gone, a call inside a block or after a condition is indented (or folded away when the condition is false), so a call at column 0 of the reprint runs
+  // whatever the source's layout; a line commented out, in a block comment, under `if (false)` or after it is not at column 0. With no esbuild the line fails.
   const NOT_SECTIONS = ['shared.mjs', 'helpers.mjs'];
-  const unrun = (entry, files) => files.filter((f) => f.endsWith('.mjs') && !NOT_SECTIONS.includes(f) && !new RegExp(`^await \\(await import\\('\\./check/${f.replace(/\./g, '\\.')}'\\)\\)\\.default\\(S\\);`, 'm').test(entry));
+  const reprint = async (text) => (await esb?.transform(text, { loader: 'js', format: 'esm', legalComments: 'none' }))?.code ?? null;
+  const unrun = (printed, files) => files.filter((f) => f.endsWith('.mjs') && !NOT_SECTIONS.includes(f) && !new RegExp(`^await \\(await import\\("\\./check/${f.replace(/\./g, '\\.')}"\\)\\)\\.default\\(S\\);$`, 'm').test(printed ?? ''));
+  const sorted = (list) => [...new Set(list)].sort();
   {
     const entry = await read('scripts/check.mjs'), files = await diskFs.files('scripts/check');
-    const withoutKit = entry.replace(/^await \(await import\('\.\/check\/kit\.mjs'\)\)\.default\(S\);\n/m, ''), commented = entry.replace(/^(await \(await import\('\.\/check\/kit\.mjs'\)\)\.default\(S\);)$/m, '// $1');
-    const real = unrun(entry, files); // the fixtures differ from the real entry by one module, so a real fault does not read as a fixture's
-    const fixtures = [['a section dropped from the entry', unrun(withoutKit, files), [...real, 'kit.mjs']], ['a section commented out of the entry', unrun(commented, files), [...real, 'kit.mjs']], ['a shared module is no section', unrun(entry, [...files, 'shared.mjs']), real], ['a module that is neither', unrun(entry, [...files, 'stray.mjs']), [...real, 'stray.mjs']]];
-    const missed = fixtures.filter(([, got, want]) => JSON.stringify(got) !== JSON.stringify(want)).map(([what, got]) => `${what}: ${got.join(', ') || 'nothing'}`);
-    check(!real.length, 'scripts/check.mjs imports and runs every section module in scripts/check/', `not run by the entry: ${real.join(', ')} (a module that is no section goes in NOT_SECTIONS in scripts/check/entry-files.mjs)`);
-    check(!missed.length, `check: the entry's section line refuses a dropped or commented section and passes a shared module (${fixtures.length} fixtures)`, missed.join(' | '));
+    const KIT = "await (await import('./check/kit.mjs')).default(S);";
+    const variants = [['a section dropped from the entry', entry.replace(KIT + '\n', '')], ['a section commented out of the entry', entry.replace(KIT, '// ' + KIT)], ['a section in a block comment', entry.replace(KIT, '/*\n' + KIT + '\n*/')], ['a section under `if (false)` in braces', entry.replace(KIT, 'if (false) {\n' + KIT + '\n}')], ['a section under `if (false)` with no braces', entry.replace(KIT, 'if (false)\n' + KIT)], ['a section under `if (process.env.X)`', entry.replace(KIT, 'if (process.env.X) {\n' + KIT + '\n}')]];
+    const printed = await reprint(entry);
+    const real = unrun(printed, files); // the fixtures differ from the real entry by one module, so a real fault does not read as a fixture's; compared as sets, so a fault in any module sorts the same
+    const fixtures = [], late = [...files, 'zz-late.mjs']; // a real fault in a later module: the entry lacks its line
+    for (const [what, text] of variants) fixtures.push([what, unrun(await reprint(text), files), [...real, 'kit.mjs']]);
+    fixtures.push(['a shared module is no section', unrun(printed, [...files, 'shared.mjs']), real], ['a module that is neither', unrun(printed, [...files, 'stray.mjs']), [...real, 'stray.mjs']], ['a real fault in a module that sorts after kit.mjs, with kit.mjs dropped too', unrun(await reprint(variants[0][1]), late), [...unrun(printed, late), 'kit.mjs']]);
+    const missed = fixtures.filter(([, got, want]) => JSON.stringify(sorted(got)) !== JSON.stringify(sorted(want))).map(([what, got]) => `${what}: ${got.join(', ') || 'nothing'}`);
+    check(printed !== null && !real.length, 'scripts/check.mjs imports and runs every section module in scripts/check/', printed === null ? 'esbuild is missing, so the entry cannot be read as code' : `not run by the entry: ${real.join(', ')} (a module that is no section goes in NOT_SECTIONS in scripts/check/entry-files.mjs)`);
+    check(!missed.length, `check: the entry's section line refuses a dropped, commented-out, block-commented or conditional section and passes a shared module (${fixtures.length} fixtures)`, missed.join(' | '));
   }
 
   // .claude/rules/*.md load by `paths:` (L-288): the same budget, and every file or script a rule names in backticks exists. Read here, not through entryFiles, so each fixture is a text.

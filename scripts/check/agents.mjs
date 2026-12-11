@@ -30,17 +30,21 @@ section('agents');
   const settings = JSON.parse(await read('.claude/settings.json').catch(() => '{}'));
   const mains = Object.keys(roles).filter((r) => roles[r] === 'main');
   check(mains.includes(settings.agent), '.claude/settings.json: "agent" names the main session\'s agent in .claude/agents', `it is ${JSON.stringify(settings.agent)}, the main agent is ${mains.join(', ')}`);
-  const toolProblem = (kind, tools) => (kind === 'edit') !== tools.some((t) => t === 'Edit' || t === 'Write') ? (kind === 'edit' ? 'cannot edit' : 'is read-only but lists Edit or Write') : '';
+  // `tools` is the front matter's list, or null where it has no `tools:` line: an agent without one inherits every tool, so a role that is not the main agent must have one (L-343).
+  const EDITS = ['Edit', 'Write', 'NotebookEdit'];
+  const toolsOf = (head) => { const line = /^tools: (.+)$/m.exec(head)?.[1]; return line === undefined ? null : line.split(/,\s*/); };
+  const toolProblem = (kind, tools) => tools === null ? 'has no tools line, so it inherits every tool' : (kind === 'edit') !== tools.some((t) => t === 'Edit' || t === 'Write') ? (kind === 'edit' ? 'cannot edit' : 'is read-only but lists Edit or Write') : kind !== 'edit' && tools.includes('NotebookEdit') ? 'is read-only but lists NotebookEdit' : '';
   {
-    // Fixture: each read-only role's own tools pass, and the same tools with Edit or Write added fail for that alone.
+    // Fixture: each read-only role's own tools pass, and the same tools with Edit, Write or NotebookEdit added fail for that alone, as does the same head with no tools line.
     const bad = [];
     for (const role of Object.keys(roles).filter((r) => roles[r] === 'read')) {
       const head = /^---\n([\s\S]*?)\n---/.exec(await read('.claude/agents', role + '.md').catch(() => ''))?.[1] ?? '';
-      const tools = (/^tools: (.+)$/m.exec(head)?.[1] ?? '').split(/,\s*/);
+      const tools = toolsOf(head);
       if (toolProblem('read', tools)) bad.push(`${role} as written: ${toolProblem('read', tools)}`);
-      for (const extra of ['Edit', 'Write']) if (toolProblem('read', [...tools, extra]) !== 'is read-only but lists Edit or Write') bad.push(`${role} with ${extra} added was not refused`);
+      for (const extra of EDITS) if (!/^is read-only but lists/.test(toolProblem('read', [...(tools ?? []), extra]))) bad.push(`${role} with ${extra} added was not refused`);
+      if (!/^has no tools line/.test(toolProblem('read', toolsOf(head.replace(/^tools: .+$/m, 'model: x'))))) bad.push(`${role} with no tools line was not refused`);
     }
-    check(!bad.length, 'agents: every read-only role is held to no Edit or Write, on a fixture that adds each', bad.join('; '));
+    check(!bad.length, 'agents: every read-only role has a tools line and none of Edit, Write or NotebookEdit, on a fixture that adds each and one that drops the line', bad.join('; '));
   }
   const models = {};
   const texts = { '.claude/skills/build-loop/SKILL.md': skill, '.claude/CLAUDE.md': await read('.claude/CLAUDE.md').catch(() => '') };
@@ -48,7 +52,7 @@ section('agents');
     const text = texts[`.claude/agents/${role}.md`] = await read('.claude/agents', role + '.md').catch(() => '');
     const head = /^---\n([\s\S]*?)\n---/.exec(text)?.[1] ?? '';
     const toolsLine = /^tools: (.+)$/m.exec(head)?.[1];
-    const tools = (toolsLine ?? '').split(/,\s*/);
+    const tools = toolsOf(head);
     const problems = [];
     if (!new RegExp(`^name: ${role}$`, 'm').test(head)) problems.push('name is not ' + role);
     if (!/^description: .{40,}$/m.test(head)) problems.push('no description');

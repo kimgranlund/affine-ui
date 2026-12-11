@@ -1,6 +1,6 @@
 // docs/STATE.digest.md: what a session needs of docs/STATE.md, written from its sources and imported by the root CLAUDE.md in place of the whole file (L-280).
 //   node scripts/state-digest.mjs        writes docs/STATE.digest.md (committed, not generated into an ignored output: a clone has it with no build)
-// `digest()` is pure: no clock, no date. `stack.mjs` writes the file after every change to the queue; `check` (records) fails when the file is not what `digest()` returns now.
+// `digest()` is pure: no clock, no date. `stack.mjs` writes the working tree's file after every change to the queue, and commits one built from the sources as they are committed (L-343); `check` (records) fails when the tree's file is not what `digest()` returns from the tree's sources.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -12,21 +12,22 @@ const n = (v) => Number(v).toLocaleString('en-US');
 /** STATE's register: "## Open decisions" up to its "### Settled" sub-section, as records.mjs reads it (the entries and the answered lists). */
 export const registerOf = (state) => {
   const i = state.indexOf('\n## Open decisions');
-  if (i < 0) throw new Error('docs/STATE.md has no "## Open decisions" section');
+  if (i < 0) throw new Error('docs/STATE.md has no "## Open decisions" heading');
   const j = state.indexOf('\n## ', i + 4);
   return (j < 0 ? state.slice(i) : state.slice(i, j)).split('\n### ')[0].trim();
 };
-/** STATE's "### Tracked" section: its heading to the line before the numbered list that follows it (or the end). */
+/** STATE's "### Tracked" section: its heading to the line before the next heading of its own level or a higher one (`#` to `###`), or the end; a numbered line inside it is part of it (L-343). */
 export const trackedOf = (state) => {
   const i = state.indexOf('\n### Tracked');
-  if (i < 0) throw new Error('docs/STATE.md has no "### Tracked" section');
-  const j = state.indexOf('\n1. ', i);
-  return (j < 0 ? state.slice(i) : state.slice(i, j)).trim();
+  if (i < 0) throw new Error('docs/STATE.md has no "### Tracked" heading');
+  const rest = state.slice(i + 1), next = /\n#{1,3} /.exec(rest);
+  return (next ? rest.slice(0, next.index) : rest).trim();
 };
 const clip = (text, max) => (text.length <= max ? text : `${text.slice(0, text.lastIndexOf(' ', max)).replace(/[,;:(\s]+$/, '')} …`);
 
 /** The digest's text from its three sources: package.json (`pkg`), the queue (`queue`) and STATE.md (`state`, a string). */
 export const digest = ({ pkg, queue, state }) => {
+  if (typeof pkg?.version !== 'string' || !pkg.version) throw new Error('package.json has no "version"');
   const c = queue.greenCounts;
   const green = queue.green
     ? `\`green-${queue.green}\`${c ? `: ${n(c.total)} passes (Chromium ${n(c.chromium)}, Firefox ${n(c.firefox)}, WebKit ${n(c.webkit)})` : ', its counts not stored'}; its whole output was kept in \`.green/green-${queue.green}/check.log\` on the machine that ran it`
@@ -55,16 +56,20 @@ ${trackedOf(state)}
 `;
 };
 
-/** The digest for a root, or null where it has no `docs/STATE.md`, `package.json` or queue (a fixture's throwaway repo). */
-export const digestFor = (root) => {
-  const at = (p) => join(root, p);
-  if (![at('package.json'), at('docs/STATE.md'), at('docs/loops/stack/queue.json')].every(existsSync)) return null;
-  const json = (p) => JSON.parse(readFileSync(at(p), 'utf8'));
-  return digest({ pkg: json('package.json'), queue: json('docs/loops/stack/queue.json'), state: readFileSync(at('docs/STATE.md'), 'utf8') });
+/** The digest from sources read by `read(path)`, each a text or null where it is missing: null when one is missing (a fixture's throwaway repo), the digest's text otherwise. Throws, naming it, on a heading or the version missing. */
+export const digestFrom = (read) => {
+  const [pkg, state, queue] = ['package.json', 'docs/STATE.md', 'docs/loops/stack/queue.json'].map(read);
+  if (pkg === null || state === null || queue === null) return null;
+  return digest({ pkg: JSON.parse(pkg), queue: JSON.parse(queue), state });
 };
+/** `digestFrom` that never throws: `{ text }` (null where there are no sources) or `{ problem }`, a missing heading or version named. */
+export const tryDigest = (read) => { try { return { text: digestFrom(read) }; } catch (error) { return { problem: error.message }; } };
+const fromDisk = (root, queue) => (p) => (queue !== undefined && p === 'docs/loops/stack/queue.json' ? JSON.stringify(queue) : existsSync(join(root, p)) ? readFileSync(join(root, p), 'utf8') : null);
+/** The digest for a root's working tree (`queue`, when given, in place of the queue file), or null where it lacks `docs/STATE.md`, `package.json` or the queue (a fixture's throwaway repo). Throws as `digestFrom`. */
+export const digestFor = (root, queue) => digestFrom(fromDisk(root, queue));
 /** Writes the digest under `root`; returns false, writing nothing, where `digestFor` has no sources. */
-export const writeDigest = (root) => {
-  const text = digestFor(root);
+export const writeDigest = (root, queue) => {
+  const text = digestFor(root, queue);
   if (text === null) return false;
   writeFileSync(join(root, DIGEST), text);
   return true;
@@ -75,6 +80,7 @@ export { COMMAND };
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-  if (!writeDigest(root)) { console.error('refused: package.json, docs/STATE.md or docs/loops/stack/queue.json is missing'); process.exit(1); }
+  let written; try { written = writeDigest(root); } catch (error) { console.error(`refused: ${error.message}`); process.exit(1); }
+  if (!written) { console.error('refused: package.json, docs/STATE.md or docs/loops/stack/queue.json is missing'); process.exit(1); }
   console.log(`${DIGEST} written (${readFileSync(join(root, DIGEST), 'utf8').length} characters)`);
 }

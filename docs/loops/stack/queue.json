@@ -9777,7 +9777,7 @@
         "docs/loops/stack/L-323-the-review-of-l-293-s-notes-the-helpers-"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-11T08:47:09Z",
       "base": "166a6ec5",
       "started": "2026-12-11T08:48:57Z",
@@ -9791,7 +9791,10 @@
         "kit/test/jsx.test.js",
         "kit/test/templates.test.js",
         "scripts/validate.mjs"
-      ]
+      ],
+      "finished": "2026-12-11T09:19:16Z",
+      "checked": "static",
+      "commit": "36ff0a64"
     },
     {
       "id": "L-344",

@@ -61,14 +61,28 @@ section('records');
 
   // The digest the root CLAUDE.md imports in place of STATE.md (L-280): written by scripts/state-digest.mjs, and held to what that script writes now.
   {
-    const { digest, digestFor, behind, DIGEST, COMMAND } = await import('../state-digest.mjs');
-    const now = digestFor(root), onDisk = await read(DIGEST).catch(() => null);
-    check(now !== null && onDisk !== null && !behind(onDisk, now), `${DIGEST} is what \`${COMMAND}\` writes now`, `${DIGEST} is behind its sources (package.json, the queue, STATE's register or Tracked) or missing: run \`${COMMAND}\` and keep the file`);
+    const { digest, digestFor, tryDigest, behind, DIGEST, COMMAND } = await import('../state-digest.mjs');
+    // The line compares the file with what the script writes from this tree's own package.json, queue and STATE.md; a commit's digest is built by stack.mjs from the sources as committed (L-343), which this line does not see.
+    let now = null, problem = '';
+    try { now = digestFor(root); } catch (error) { problem = error.message; }
+    const onDisk = await read(DIGEST).catch(() => null);
+    check(now !== null && onDisk !== null && !behind(onDisk, now), `${DIGEST} is what \`${COMMAND}\` writes from this tree's package.json, queue and STATE.md`, problem || `${DIGEST} is behind its sources (package.json, the queue, STATE's register or Tracked) or missing: run \`${COMMAND}\` and keep the file`);
     const pkg = { version: '1.0.0' }, queue = { green: 3, greenCounts: { total: 30, chromium: 11, firefox: 10, webkit: 9 }, layers: [{ id: 'L-001', state: 'active', title: 'one' }] };
     const state = '# S\n\n## Open decisions (r)\n\n- **Q1** (asked 2026-01-01; blocks nothing): x\n\n### Settled\n\n- y\n\n## Known gaps\n\n### Tracked (t)\n\n- a\n\n1. n\n';
     const base = digest({ pkg, queue, state }), stale = [];
     if (behind(base, digest({ pkg, queue, state }))) stale.push('an unchanged digest is refused');
     for (const [what, input] of [['the version', { pkg: { version: '1.0.1' }, queue, state }], ['the last green', { pkg, queue: { ...queue, green: 4 }, state }], ['its counts', { pkg, queue: { ...queue, greenCounts: { ...queue.greenCounts, total: 31 } }, state }], ['a layer', { pkg, queue: { ...queue, layers: [] }, state }], ['the register', { pkg, queue, state: state.replace('blocks nothing', 'blocks y') }], ['Tracked', { pkg, queue, state: state.replace('- a\n', '- b\n') }]]) if (!behind(base, digest(input))) stale.push(`a digest written before a change of ${what} is accepted`);
+    // L-343: Tracked ends at the next heading, not at a numbered line; a missing heading or version is a named problem, never a throw.
+    const tracked = (st) => { const text = digest({ pkg, queue, state: st }); return text.slice(text.indexOf('### Tracked')); };
+    const withNumbered = state.replace('1. n\n', '1. n\n\n- kept after a numbered line\n\n## After\n\n- outside\n');
+    if (!tracked(withNumbered).includes('- kept after a numbered line')) stale.push('a numbered line inside Tracked ends it');
+    if (tracked(withNumbered).includes('outside') || tracked(withNumbered).includes('## After')) stale.push('Tracked runs past the next heading');
+    const reader = (st, pk = '{"version":"1.0.0"}') => (p) => ({ 'package.json': pk, 'docs/STATE.md': st, 'docs/loops/stack/queue.json': JSON.stringify(queue) })[p] ?? null;
+    for (const [what, st, pk, named] of [['Tracked', state.replace('### Tracked', '### Tracking'), undefined, '### Tracked'], ['the register', state.replace('## Open decisions', '## Questions'), undefined, '## Open decisions'], ['the version', state, '{}', 'version']]) {
+      const got = tryDigest(reader(st, pk));
+      if (got.text !== undefined || !got.problem?.includes(named)) stale.push(`a missing ${what} was not a problem naming ${named}: ${JSON.stringify(got).slice(0, 120)}`);
+    }
+    if (tryDigest(reader(state)).problem) stale.push('a whole fixture gave a problem');
     check(!stale.length, 'the state digest: one written before a change of the version, the last green and its counts, a layer, the register or Tracked is refused, an unchanged one is not, on fixtures', stale.join('; '));
   }
 

@@ -326,6 +326,51 @@ for (const c of list) {
       if (alive(swept5) || existsSync(swept5.base)) bad.push("batch does not sweep a done layer's copy");
       run('snapshot', '--remove', stuck.base);
     }
+    // L-343: the digest is the stack's own file and a commit never holds one its own sources disagree with. A throwaway repo with a STATE.md and a package.json (the gate's has neither): add A, add B, start A, done A, start B, done B,
+    // twice from a clean tree, then the same with an uncommitted edit of STATE.md made before `start` (it stays out of the commits and the digest committed is built from HEAD's STATE.md), then `test`'s copy of a stack layer whose scope holds package.json.
+    {
+      const { digestFrom, writeDigest, DIGEST } = await import('../state-digest.mjs');
+      const dr = `${repo}-digest`, sd = (c, args, more = {}) => spawnSync(c, args, { cwd: dr, encoding: 'utf8', env: { ...env, STACK_ROOT: dr, PATH, ...more } });
+      const stk = (...args) => sd('node', [at('scripts/stack.mjs'), ...args]), gitOut = (...args) => sd('git', args).stdout;
+      const shown = (commit) => (p) => { const r = sd('git', ['show', `${commit}:${p}`]); return r.status ? null : r.stdout; };
+      const consistent = (commit) => { const got = shown(commit), now = digestFrom(got); return now !== null && got(DIGEST) === now; }; // the commit's digest is what its own sources give
+      const state = '# S\n\n## Open decisions (r)\n\n- none\n\n## Known gaps\n\n### Tracked (t)\n\n- a\n';
+      const dbad = [];
+      try {
+        mkdirSync(join(dr, 'scripts'), { recursive: true });
+        await put(join(dr, 'scripts/state-digest.mjs'), await readFile(at('scripts/state-digest.mjs'), 'utf8')); await put(join(dr, 'scripts/check.mjs'), 'process.exit(0);\n');
+        await put(join(dr, 'package.json'), '{"version":"1.0.0"}\n'); await put(join(dr, 'docs/STATE.md'), state); await put(join(dr, 'docs/loops/stack/queue.json'), '{"next":1,"green":0,"layers":[]}\n');
+        await put(join(dr, 'a.txt'), '0\n'); await put(join(dr, 'b.txt'), '0\n');
+        writeDigest(dr); sd('git', ['init', '-q']); sd('git', ['add', '-A']); sd('git', ['commit', '-qm', 'base']);
+        const base = gitOut('rev-parse', 'HEAD').trim(), clean = () => { sd('git', ['reset', '-q', '--hard', base]); sd('git', ['clean', '-fdq']); };
+        const route = async (what, edit) => {
+          clean(); if (edit) await put(join(dr, 'docs/STATE.md'), state.replace('- a\n', '- a, edited and not committed\n'));
+          const ids = ['A', 'B'].map((n) => stk('add', `Probe ${n}`, '--files', `${n.toLowerCase()}.txt`).stdout.split(' ')[0]);
+          for (const [i, id] of ids.entries()) {
+            const f = `${'ab'[i]}.txt`; stk('start', id); await put(join(dr, f), `${i + 1}\n`);
+            const r = stk('done', id); const head = gitOut('rev-parse', 'HEAD').trim();
+            if (r.status !== 0) { dbad.push(`${what}: done ${id} exit ${r.status}: ${(r.stdout + r.stderr).slice(-200)}`); break; }
+            if (!consistent(head)) dbad.push(`${what}: the digest of ${id}'s commit disagrees with that commit's own sources`);
+            if (edit && gitOut('show', '--stat', '--format=', head).includes('docs/STATE.md')) dbad.push(`${what}: ${id}'s commit holds STATE.md, an edit that is the orchestrator's`);
+          }
+          if (edit && /edited and not committed/.test(gitOut('show', 'HEAD:docs/STATE.digest.md'))) dbad.push(`${what}: the committed digest holds the uncommitted edit`);
+          if (edit && !/edited and not committed/.test(readFileSync(join(dr, DIGEST), 'utf8'))) dbad.push(`${what}: the tree's digest does not follow the tree's STATE.md`);
+        };
+        await route('the route, first time', false); await route('the route, again from a clean tree', false); await route('the route with an uncommitted STATE.md edit', true);
+        // `undo` with the same uncommitted edit: the tree's digest is put back first, and the commit holds a digest of HEAD's sources.
+        clean(); await put(join(dr, 'docs/STATE.md'), state.replace('- a\n', '- a, edited and not committed\n'));
+        const uid = stk('add', 'Probe undo', '--files', 'a.txt').stdout.split(' ')[0]; sd('git', ['add', 'docs/loops/stack', DIGEST]); sd('git', ['commit', '-qm', 'queued', '--', 'docs/loops/stack', DIGEST]); stk('start', uid); await put(join(dr, 'a.txt'), '9\n');
+        if (stk('done', uid).status !== 0) dbad.push('undo: the stack layer to undo was not finished');
+        else { const un = stk('undo', uid), head = gitOut('rev-parse', 'HEAD').trim(); if (un.status !== 0 || !consistent(head) || gitOut('show', '--stat', '--format=', head).includes('docs/STATE.md')) dbad.push(`undo: exit ${un.status}, consistent ${consistent(head)}: ${(un.stdout + un.stderr).slice(-160)}`); }
+        // `test`'s copy of a stack layer whose scope holds package.json but not the digest: its digest is written from the copy's own sources.
+        clean(); const id = stk('add', 'Probe version', '--files', 'package.json').stdout.split(' ')[0]; stk('start', id);
+        await put(join(dr, 'package.json'), '{"version":"1.0.1"}\n');
+        const snap = stk('snapshot', id), at2 = snap.stdout.trim();
+        if (!existsSync(at2) || readFileSync(join(at2, DIGEST), 'utf8') !== digestFrom((p) => (existsSync(join(at2, p)) ? readFileSync(join(at2, p), 'utf8') : null)) || !readFileSync(join(at2, DIGEST), 'utf8').includes('1.0.1')) dbad.push("snapshot: the copy's digest is not written from the copy's own package.json");
+        stk('snapshot', '--remove', at2);
+      } finally { rmSync(dr, { recursive: true, force: true }); }
+      for (const m of dbad) bad.push(`digest route, ${m}`);
+    }
     // The check's tail reaches a reader that is slow: a child writes a megabyte to a pipe nobody reads for a moment, then ends by exitDrained; on macOS a bare process.exit leaves the end line behind (Linux pipes are synchronous, so only the first holds there).
     for (const [what, call] of [['exitDrained', 'exitDrained(0, "the end line")']]) {
       const child = spawn(process.execPath, ['--input-type=module', '-e', `import { exitDrained } from ${JSON.stringify(at('scripts/gate.mjs'))}; process.stdout.write('x'.repeat(1 << 20) + '\\n'); ${call}`], { stdio: ['ignore', 'pipe', 'inherit'] });
