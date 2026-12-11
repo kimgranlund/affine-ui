@@ -1,5 +1,5 @@
 {
-  "next": 360,
+  "next": 361,
   "green": 129,
   "layers": [
     {
@@ -10180,6 +10180,20 @@
       "finished": "2026-12-11T17:13:16Z",
       "checked": "static, pattern-nav-item,pattern-chip,pattern-turn,button,menu,block-composer,site,pages",
       "commit": "5910b249"
+    },
+    {
+      "id": "L-360",
+      "slug": "the-chat-plan-s-step-10-the-trace-patter",
+      "title": "The chat plan's step 10: the trace pattern ol.trace, each step an li with data-progress running, done, failed or stopped, its row icon or spinner, name, outcome badge and time, its detail figure.code or muted prose (D156), its caret at the row's trailing end (D163)",
+      "files": [
+        "kit/patterns/trace",
+        "kit/patterns/registry.ts",
+        "kit/test/pattern-trace.test.js",
+        "kit/test/suite.js"
+      ],
+      "after": [],
+      "state": "queued",
+      "asked": "2026-12-11T17:13:44Z"
     }
   ],
   "greenCounts": {
