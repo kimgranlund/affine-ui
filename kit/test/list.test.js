@@ -375,3 +375,141 @@ await test('ui-list follow: a sweep of sizes and zooms holds steady with no flip
     }
   }
 });
+
+// ---- follow in the nearest scrolling box (L-341, D164): a list that does not scroll itself follows its ancestor, the page by default ----
+const pageEl = () => document.scrollingElement;
+const pageEnd = () => pageEl().scrollTop >= pageEl().scrollHeight - pageEl().clientHeight - 1;
+const pageMax = () => pageEl().scrollHeight - pageEl().clientHeight;
+/** A following list with no max size in the page, tall enough that the page scrolls; `after` follows it in the flow. */
+const pager = async (attrs = 'follow', n = 60, after = '') => {
+  window.scrollTo(0, 0);
+  const root = await mount(`<div class="scope" style="font-size:14px;width:300px"><ui-list ${attrs}>${rows(n, 'div', 'height:40px')}</ui-list>${after}</div>`);
+  const el = root.firstElementChild;
+  await el.settled; await frames();
+  return el;
+};
+const resetPage = () => { document.documentElement.style.scrollBehavior = ''; document.documentElement.style.scrollPaddingBlockEnd = ''; document.body.style.paddingBottom = ''; window.scrollTo(0, 0); };
+
+await test('ui-list follow in the page: 50 children added one task apart keep the document at its end; a scroll up stops it, End starts it, and the list never scrolled itself', async () => {
+  try {
+    const el = await pager();
+    eq([pageMax() > 0, pageEnd(), st(el, 'following'), el.scrollTop, st(el, 'overflow')], [true, true, true, 0, false], 'at mount the page is at its end, the list does not scroll itself');
+    document.documentElement.style.scrollBehavior = 'smooth';
+    for (let i = 0; i < 50; i++) { append(el); await task(); if (!pageEnd()) throw new Error(`after append ${i + 1}: page scrollTop ${pageEl().scrollTop} of ${pageMax()}`); }
+    await el.settled;
+    eq([pageEnd(), st(el, 'following'), el.scrollTop], [true, true, 0], 'still at the end, following, under scroll-behavior: smooth too');
+    document.documentElement.style.scrollBehavior = '';
+    window.scrollBy(0, -200);
+    await until(() => !st(el, 'following'));
+    const kept = pageEl().scrollTop;
+    append(el, 3);
+    await el.settled; await frames();
+    eq([pageEl().scrollTop, st(el, 'following')], [kept, false], 'a reader\'s scroll up: an append leaves the page where it is');
+    window.focus(); document.body.focus();
+    await press('End');
+    await until(() => st(el, 'following'));
+    append(el, 3);
+    await el.settled; await frames();
+    eq([pageEnd(), st(el, 'following')], [true, true], 'End: following again, at the end');
+    window.scrollBy(0, -100);
+    await until(() => !st(el, 'following'));
+    window.scrollTo(0, pageMax());
+    await until(() => st(el, 'following'));
+    append(el, 2);
+    await el.settled; await frames();
+    eq(pageEnd(), true, 'a scroll back to the end starts it again');
+    const plain = await pager('');
+    const top = pageEl().scrollTop;
+    append(plain, 5);
+    await plain.settled; await frames();
+    eq([pageEl().scrollTop, st(plain, 'following')], [top, false], 'without follow the page is left alone');
+  } finally { resetPage(); }
+});
+
+await test('ui-list follow in the page: a one-frame reader\'s scroll and append is the reader\'s; focus inside stops it and it catches up when focus leaves', async () => {
+  try {
+    const el = await pager('follow', 60);
+    window.scrollBy(0, -150);
+    append(el, 2);
+    await el.settled; await frames();
+    eq([pageEnd(), st(el, 'following')], [false, false], 'the unseen scroll counts, the append does not pull it back');
+    resetPage();
+    const f = await pager('follow', 60);
+    const button = document.createElement('ui-button'); button.textContent = 'Act'; f.append(button);
+    await f.settled; await frames();
+    eq(pageEnd(), true, 'at the end');
+    button.focus({ preventScroll: true });
+    await until(() => !st(f, 'following'));
+    const top = pageEl().scrollTop;
+    append(f, 4);
+    await f.settled; await frames();
+    eq([pageEl().scrollTop, document.activeElement === button, st(f, 'following')], [top, true, false], 'focus inside: no scroll, focus unmoved');
+    button.blur();
+    await until(() => pageEnd() && st(f, 'following'));
+    eq([pageEnd(), st(f, 'following')], [true, true], 'focus out: it catches up');
+  } finally { resetPage(); }
+});
+
+await test('ui-list follow in the page: with a sticky dock 120px tall after it and scroll-padding-block-end set, the last child ends above the dock after each append; a fixed dock with room in the page does too', async () => {
+  try {
+    document.documentElement.style.scrollPaddingBlockEnd = '120px';
+    const dock = '<div id="dock" style="position:sticky;bottom:0;height:120px;background:gray">Dock</div>';
+    const el = await pager('follow', 40, dock);
+    const above = (what) => { const d = document.getElementById('dock').getBoundingClientRect().top, b = el.lastElementChild.getBoundingClientRect().bottom; if (!(b <= d + 0.5)) throw new Error(`${what}: the last child's bottom ${b} is below the dock's top ${d}`); };
+    above('mount');
+    for (let i = 0; i < 20; i++) { append(el); await task(); await el.settled; above(`sticky, after append ${i + 1}`); if (!pageEnd()) throw new Error('not at the end'); }
+    resetPage();
+    document.body.style.paddingBottom = '120px';
+    const fixed = await pager('follow', 40, '<div id="dock" style="position:fixed;inset-inline:0;bottom:0;height:120px;background:gray">Dock</div>');
+    const last = () => fixed.lastElementChild.getBoundingClientRect().bottom, top = () => document.getElementById('dock').getBoundingClientRect().top;
+    for (let i = 0; i < 20; i++) { append(fixed); await task(); await fixed.settled; if (!(last() <= top() + 0.5)) throw new Error(`fixed, after append ${i + 1}: ${last()} below ${top()}`); }
+  } finally { resetPage(); }
+});
+
+await test('ui-list follow in a scrolling ancestor: it follows that box, not the page, with the same guards; a list that scrolls itself keeps its own box', async () => {
+  try {
+    const root = await mount(`<div class="scope" style="font-size:14px;width:300px"><div id="box" style="overflow-y:auto;height:200px"><ui-list follow>${rows(10, 'div', 'height:40px')}</ui-list></div></div>`);
+    const box = root.firstElementChild, el = box.firstElementChild;
+    await el.settled; await frames();
+    const end = () => box.scrollTop >= box.scrollHeight - box.clientHeight - 1;
+    eq([end(), st(el, 'following'), el.scrollTop, pageEl().scrollTop], [true, true, 0, 0], 'at its end, the page untouched');
+    for (let i = 0; i < 20; i++) { append(el); await task(); if (!end()) throw new Error(`after append ${i + 1}: the box is not at its end`); }
+    box.scrollTop -= 80;
+    await until(() => !st(el, 'following'));
+    const kept = box.scrollTop;
+    append(el, 2); await el.settled; await frames();
+    eq([box.scrollTop, st(el, 'following')], [kept, false], 'a scroll away stops it');
+    box.scrollTop = box.scrollHeight;
+    await until(() => st(el, 'following'));
+    append(el, 2); await el.settled; await frames();
+    eq(end(), true, 'a scroll back starts it');
+    const own = await follower();
+    const outer = own.parentElement; outer.style.cssText += ';overflow-y:auto;height:500px';
+    append(own, 5); await own.settled; await frames();
+    eq([atEnd(own), outer.scrollTop], [true, 0], 'a list with its own max size scrolls itself and leaves its ancestor');
+  } finally { resetPage(); }
+});
+
+await test('ui-list follow: two lists in one scrolling box each decide alone, from the one scroll', async () => {
+  try {
+    window.scrollTo(0, 0);
+    const root = await mount(`<div class="scope" style="font-size:14px;width:300px"><ui-list follow>${rows(30, 'div', 'height:40px')}</ui-list><ui-list follow>${rows(10, 'div', 'height:40px')}<ui-button>Act</ui-button></ui-list></div>`);
+    const [a, b] = root.children;
+    await Promise.all([a.settled, b.settled]); await frames();
+    eq([pageEnd(), st(a, 'following'), st(b, 'following')], [true, true, true], 'both following at the end');
+    append(a, 3); append(b, 3);
+    await a.settled; await b.settled; await frames();
+    eq(pageEnd(), true, 'both appending: at the end');
+    window.scrollBy(0, -200);
+    await until(() => !st(a, 'following') && !st(b, 'following'));
+    eq([st(a, 'following'), st(b, 'following')], [false, false], 'a reader\'s scroll away stops both');
+    window.scrollTo(0, pageMax());
+    await until(() => st(a, 'following') && st(b, 'following'));
+    eq([st(a, 'following'), st(b, 'following')], [true, true], 'a scroll back starts both');
+    b.lastElementChild.focus({ preventScroll: true });
+    await until(() => !st(b, 'following'));
+    eq(st(a, 'following'), true, 'focus inside one stops only that one');
+    append(a, 3); await a.settled; await frames();
+    eq(pageEnd(), true, 'the other still scrolls the shared box');
+  } finally { resetPage(); }
+});

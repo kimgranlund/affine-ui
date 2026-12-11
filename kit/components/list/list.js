@@ -16,7 +16,9 @@
  *   following  `follow` is set, the reader has not scrolled away from the end and focus is not on a descendant: content that
  *              grows is scrolled to the end at once (behavior instant, whatever the page's scroll-behavior). A scroll away from
  *              the end stops it, a scroll back to the end or End starts it; a list that starts following is at its end, also
- *              one shown later. The list's own writes are not the reader's: where the scroll stands is compared with where the
+ *              one shown later. The box followed is the list itself, or, when its own box cannot overflow (a vertical list with no
+ *              max-block-size that is not overflowing, so it grows with its content), the nearest ancestor that scrolls
+ *              (overflow-y auto or scroll), else the page (document.scrollingElement). The list's own writes are not the reader's: where the scroll stands is compared with where the
  *              list last saw it, so only a move it did not make counts. Decided in the fit's neutral step, before the read.
  * Keys, on the element itself (a key inside a child is the child's): on its axis the next and previous arrow (Down and Up;
  * Right and Left, mirrored right to left) scroll by one child: the next drawn child's start meets the start of its room,
@@ -38,26 +40,50 @@ export class UIList extends UIElement {
     const horizontal = () => self.orientation === 'horizontal';
     const rtl = () => horizontal() && getComputedStyle(this).direction === 'rtl';
     /** The scroll along the axis, from the start, and how far it can go. */
-    const where = () => {
+    const whereOf = (/** @type {Element} */ b) => {
       const h = horizontal();
-      return { at: h ? Math.abs(this.scrollLeft) : this.scrollTop, max: Math.max(0, h ? this.scrollWidth - this.clientWidth : this.scrollHeight - this.clientHeight) };
+      return { at: h ? Math.abs(b.scrollLeft) : b.scrollTop, max: Math.max(0, h ? b.scrollWidth - b.clientWidth : b.scrollHeight - b.clientHeight) };
+    };
+    const where = () => whereOf(this);
+    /** The box a following list follows: itself, or, when its own box cannot overflow, the nearest scrolling ancestor, else the page's. */
+    const pick = () => {
+      if (!self.follow || horizontal() || where().max > 0 || getComputedStyle(this).maxBlockSize !== 'none') return /** @type {Element} */ (this);
+      for (let p = this.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
+        if (/^(auto|scroll|overlay)$/.test(getComputedStyle(p).overflowY)) return p;
+      }
+      return document.scrollingElement ?? document.documentElement;
     };
     if (this.dataset.tabindex === undefined) this.dataset.tabindex = this.hasAttribute('tabindex') ? 'author' : 'kit';
     /** Bumped by a scroll and a key: the fit rereads the scroll metrics. */
     const scrolled = signal(0);
     /** Where the list last saw its scroll, and whether the reader has left the end (a move the list did not make). */
     let snap = { at: 0, max: 0 }, pinned = true;
+    /** The box followed, and the scroll listener on it when it is not the list itself. */
+    let box = /** @type {Element} */ (this), unbind = () => {};
+    const bump = () => { look(); scrolled.value++; };
+    const resolve = () => {
+      const next = pick();
+      if (next === box) return;
+      unbind();
+      box = next;
+      snap = whereOf(box);
+      if (box === this) { unbind = () => {}; return; }
+      const target = box === document.scrollingElement ? document : box;
+      target.addEventListener('scroll', bump, { passive: true });
+      unbind = () => target.removeEventListener('scroll', bump);
+    };
     const inside = () => { const a = document.activeElement; return a !== this && a !== null && this.contains(a); };
     /** Takes in a move of the scroll nobody here wrote: the reader is at the end or not (against the end the list last saw). */
     const look = () => {
-      const { at, max } = where();
+      resolve();
+      const { at, max } = whereOf(box);
       if (Math.abs(at - snap.at) > 0.5) pinned = at >= Math.min(snap.max, max) - 2;
       snap = { at, max };
     };
     const toEnd = () => {
-      const h = horizontal(), end = h ? this.scrollWidth : this.scrollHeight;
-      this.scrollTo(h ? { left: rtl() ? -end : end, behavior: 'instant' } : { top: end, behavior: 'instant' });
-      snap = where();
+      const h = horizontal(), end = h ? box.scrollWidth : box.scrollHeight;
+      box.scrollTo(h ? { left: rtl() ? -end : end, behavior: 'instant' } : { top: end, behavior: 'instant' });
+      snap = whereOf(box);
     };
     const settle = (/** @type {{ over: boolean, start: boolean, end: boolean, following: boolean }} */ v) => {
       this.state('following', v.following);
@@ -74,16 +100,17 @@ export class UIList extends UIElement {
       neutral: () => {
         if (!this.checkVisibility()) return;
         look();
-        if (self.follow && pinned && !inside()) { const { at, max } = where(); if (at < max - 0.5) toEnd(); }
+        if (self.follow && pinned && !inside()) { const { at, max } = whereOf(box); if (at < max - 0.5) toEnd(); }
       },
       read: () => { look(); const { at, max } = where(); return { over: max > 0, start: at <= 0.5, end: at >= max - 0.5, following: !!self.follow && pinned && !inside() }; },
       write: settle,
     });
     this.use(() => () => {
+      unbind(); unbind = () => {}; box = this;
       if (this.dataset.tabindex === 'kit') this.removeAttribute('tabindex');
       delete this.dataset.tabindex;
     });
-    this.listen(this, 'scroll', () => { look(); scrolled.value++; }, { passive: true });
+    this.listen(this, 'scroll', bump, { passive: true });
     /** Focus leaving for outside the list: a list that kept at the end while focus was inside catches up. */
     this.listen(this, 'focusout', (/** @type {FocusEvent} */ event) => { const to = /** @type {Node | null} */ (event.relatedTarget); if (!to || !this.contains(to) || to === this) scrolled.value++; });
 

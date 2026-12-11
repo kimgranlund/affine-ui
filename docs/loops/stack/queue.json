@@ -9323,8 +9323,11 @@
         "docs/loops/stack/L-321-d145-and-d146-as-decided-a-page-s-own-id"
       ],
       "after": [],
-      "state": "queued",
-      "asked": "2026-12-11T05:05:56Z"
+      "state": "active",
+      "asked": "2026-12-11T05:05:56Z",
+      "base": "ebea36cb",
+      "started": "2026-12-11T06:58:09Z",
+      "before": []
     },
     {
       "id": "L-328",
@@ -9630,8 +9633,16 @@
         "kit/test/list.test.js"
       ],
       "after": [],
-      "state": "queued",
-      "asked": "2026-12-11T06:57:56Z"
+      "state": "done",
+      "asked": "2026-12-11T06:57:56Z",
+      "base": "ebea36cb",
+      "started": "2026-12-11T06:58:09Z",
+      "before": [
+        "docs/STATE.digest.md"
+      ],
+      "finished": "2026-12-11T07:14:34Z",
+      "checked": "static, list,pages",
+      "commit": "7498eff9"
     }
   ],
   "greenCounts": {
