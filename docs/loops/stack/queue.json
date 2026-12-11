@@ -1,5 +1,5 @@
 {
-  "next": 343,
+  "next": 344,
   "green": 129,
   "layers": [
     {
@@ -9667,8 +9667,11 @@
       "after": [
         "L-330"
       ],
-      "state": "queued",
-      "asked": "2026-12-11T06:42:10Z"
+      "state": "active",
+      "asked": "2026-12-11T06:42:10Z",
+      "base": "f72ee224",
+      "started": "2026-12-11T08:41:20Z",
+      "before": []
     },
     {
       "id": "L-340",
@@ -9754,6 +9757,24 @@
       "finished": "2026-12-11T07:16:31Z",
       "checked": "static",
       "commit": "1e43ce2a"
+    },
+    {
+      "id": "L-343",
+      "slug": "review-fixes-l-280-l-290-l-323-done-and-",
+      "title": "Review fixes, L-280, L-290, L-323: done and test treat the digest start rewrote as their own; the digest a commit holds is built from that commit's own STATE.md and queue; the digest's Tracked ends at its next heading and a missing heading is a FAIL line; an agent with no tools line or with NotebookEdit fails the read-only line; the section fixture compares as sets; a commented or disabled section fails; L-290's record and sentences",
+      "files": [
+        "scripts/stack.mjs",
+        "scripts/state-digest.mjs",
+        "scripts/check/agents.mjs",
+        "scripts/check/entry-files.mjs",
+        "scripts/check/records.mjs",
+        "scripts/check/kit.mjs",
+        "docs/loops/stack/L-290-the-context-engineer-agent-claude-agents",
+        "docs/loops/stack/L-323-the-review-of-l-293-s-notes-the-helpers-"
+      ],
+      "after": [],
+      "state": "queued",
+      "asked": "2026-12-11T08:47:09Z"
     }
   ],
   "greenCounts": {
