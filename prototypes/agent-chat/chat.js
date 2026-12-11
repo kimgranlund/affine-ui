@@ -26,10 +26,12 @@ const root = document.documentElement;
 
 // ---- scroll: keep the bottom in view unless the reader scrolled up, then offer Jump to latest ----
 let pinned = true;
-const atEnd = () => feed.scrollHeight - feed.scrollTop - feed.clientHeight < 24;
-const toEnd = () => { feed.scrollTop = feed.scrollHeight; };
+// The page scrolls (D164), so the end is the document's.
+const page = document.scrollingElement;
+const atEnd = () => page.scrollHeight - page.scrollTop - page.clientHeight < 24;
+const toEnd = () => { page.scrollTo({ top: page.scrollHeight, behavior: 'instant' }); };
 const follow = () => { if (pinned) toEnd(); else jump.hidden = false; };
-feed.addEventListener('scroll', () => { pinned = atEnd(); if (pinned) jump.hidden = true; });
+addEventListener('scroll', () => { pinned = atEnd(); if (pinned) jump.hidden = true; });
 jump.addEventListener('click', () => { pinned = true; jump.hidden = true; toEnd(); });
 
 // ---- stream: an assistant turn that grows a word at a time, with Stop ----

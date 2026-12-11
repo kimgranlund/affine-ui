@@ -1,5 +1,5 @@
 {
-  "next": 340,
+  "next": 341,
   "green": 129,
   "layers": [
     {
@@ -9598,6 +9598,28 @@
       ],
       "state": "queued",
       "asked": "2026-12-11T06:42:10Z"
+    },
+    {
+      "id": "L-340",
+      "slug": "the-agent-chat-prototype-scrolls-the-pag",
+      "title": "The agent-chat prototype scrolls the page (D164): the header sticks to the top, the dock with the composer to the bottom, Jump to latest sits in the dock, and following reads the document's scroll",
+      "files": [
+        "prototypes/agent-chat"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-11T06:56:02Z",
+      "base": "7f5d30f8",
+      "started": "2026-12-11T06:56:02Z",
+      "before": [
+        "docs/STATE.digest.md",
+        "prototypes/agent-chat/chat.css",
+        "prototypes/agent-chat/chat.js",
+        "prototypes/agent-chat/index.html"
+      ],
+      "finished": "2026-12-11T06:57:38Z",
+      "checked": "static",
+      "commit": "f40fffef"
     }
   ],
   "greenCounts": {
