@@ -9323,11 +9323,15 @@
         "docs/loops/stack/L-321-d145-and-d146-as-decided-a-page-s-own-id"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-11T05:05:56Z",
       "base": "ebea36cb",
       "started": "2026-12-11T06:58:09Z",
-      "before": []
+      "before": [],
+      "finished": "2026-12-11T07:43:54Z",
+      "checked": "static, icon,input,field,number,textarea,select,combobox,otp,date-picker,hover-press,materials,pages, WebKit owed",
+      "webkitOwed": true,
+      "commit": "63ffa790"
     },
     {
       "id": "L-328",

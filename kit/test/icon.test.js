@@ -120,6 +120,10 @@ const EXPOSED = [
   ['title inside', '<ui-icon><svg viewBox="0 0 10 10" title="Close"></svg></ui-icon>'],
   ['a tabindex', '<ui-icon name="x" tabindex="0"></ui-icon>'], ['a tabindex inside', '<ui-icon><svg viewBox="0 0 10 10" tabindex="0"></svg></ui-icon>'],
   ['a role', '<ui-icon name="x" role="img"></ui-icon>'], ['aria-describedby', '<ui-icon name="x" aria-describedby="l319-by"></ui-icon>'],
+  // L-327 (the review of L-319): what a person can reach or be told of, with no name of its own
+  ['aria-description', '<ui-icon name="x" aria-description="Closes the panel"></ui-icon>'],
+  ['a link inside', '<ui-icon><a href="#l327"></a></ui-icon>'], ['a button inside', '<ui-icon><button type="button"></button></ui-icon>'],
+  ['an input inside', '<ui-icon><input type="checkbox"></ui-icon>'], ['an image input with alt inside', '<ui-icon><input type="image" alt="Close" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="></ui-icon>'],
 ];
 const HIDDEN = [
   ['a registered name', '<ui-icon name="x"></ui-icon>'], ['no name and no content', '<ui-icon></ui-icon>'], ['white space', '<ui-icon name="x">  </ui-icon>'],
@@ -186,6 +190,30 @@ await test('ui-icon: an aria-hidden the page wrote is kept in every order, and t
   $('c').setAttribute('aria-hidden', 'false'); $('c').removeAttribute('aria-hidden'); $('c').setAttribute('aria-label', 'Named');
   await soon();
   eq(hidden('c'), null, 'a page that removed its own aria-hidden from a named icon leaves it exposed');
+});
+
+await test('ui-icon: an aria-description, a link, a button or an input that arrives later exposes it (L-327)', async () => {
+  registerIcons({ x: 'M0 0h256v256z' });
+  const wrap = await mount('<div><ui-icon name="x" id="a"></ui-icon><ui-icon name="x" id="b"></ui-icon><ui-icon name="x" id="c"></ui-icon><ui-icon name="x" id="d"></ui-icon></div>');
+  const $ = (id) => wrap.querySelector(`#${id}`), hidden = (id) => $(id).getAttribute('aria-hidden');
+  eq(['a', 'b', 'c', 'd'].map(hidden), Array(4).fill('true'), 'hidden at first');
+  $('a').setAttribute('aria-description', 'D'); $('b').append(Object.assign(document.createElement('a'), { href: '#l327' }));
+  $('c').append(document.createElement('button')); $('d').append(Object.assign(document.createElement('input'), { type: 'checkbox' }));
+  await soon();
+  eq(['a', 'b', 'c', 'd'].map(hidden), Array(4).fill(null), 'each exposes the icon: aria-description, a link, a button, an input');
+});
+
+// The drain at the head of the naming effect (icon.js): a page's aria-hidden written one microtask after the icon is named is its own and is kept. Without the drain the effect
+// reads the page's write as its own and removes it.
+await test('ui-icon: a page\'s aria-hidden written one microtask after the icon is named is kept (L-327)', async () => {
+  registerIcons({ x: 'M0 0h256v256z' });
+  const wrap = await mount('<div><ui-icon name="x" id="a"></ui-icon></div>');
+  const a = wrap.querySelector('#a');
+  eq(a.getAttribute('aria-hidden'), 'true', 'hidden by the element');
+  a.setAttribute('aria-label', 'Named');
+  Promise.resolve().then(() => a.setAttribute('aria-hidden', 'true'));
+  await soon();
+  eq(a.getAttribute('aria-hidden'), 'true', 'the page\'s write one microtask after the naming is kept');
 });
 
 await test('ui-icon: a copy of an upgraded unnamed icon carries the element\'s aria-hidden with no memory, so naming the copy does not expose it (the stated limit)', async () => {

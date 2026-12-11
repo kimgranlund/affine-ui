@@ -14,7 +14,7 @@
     --_select-radius: var(--select-radius, var(--control-radius, 0.625em));
     --_select-corner-shape: var(--select-corner-shape, var(--corner-style, round));
     --_select-bg: var(--select-bg, var(--relief-flush-ground, var(--color-field, gainsboro)));
-    --_select-hover-border-color: var(--select-hover-border-color, var(--relief-flush-edge-hover, transparent));
+    --_select-hover-border-color: var(--select-hover-border-color, var(--select-border-color, var(--relief-flush-edge-hover, transparent)));
     --_select-hover-bg: var(--select-hover-bg, var(--select-bg, var(--relief-flush-ground-hover, var(--color-field-hover, gainsboro))));
     --_select-press-bg: var(--select-press-bg, var(--color-press, silver));
     --_select-fg: var(--select-fg, var(--color-ink, black));

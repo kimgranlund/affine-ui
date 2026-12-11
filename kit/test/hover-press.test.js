@@ -204,6 +204,23 @@ await test('hover: a page\'s own --<id>-bg alone keeps its ground under the poin
   }
 });
 
+// L-327 (D150): a page's own --<id>-border-color, set alone, is still the edge under the pointer, as its ground is (D145). Inline on the element, so no layer order can hide a failure.
+await test('hover: a page\'s own --<id>-border-color alone keeps its edge under the pointer on the seven fields, under Flat, Physical and Outline (L-327)', async () => {
+  const own = 'rgb(250, 10, 10)';
+  for (const material of [null, 'physical', 'outline']) for (const [id, markup, sel] of FIELDS) {
+    await drive([{ move: away }]);
+    const style = `--${id}-border-color:${own}`;
+    const root = await mount(wrap(material ? `<div data-material="${material}">${withStyle(markup, style)}</div>` : withStyle(markup, style)));
+    const edge = async () => { const el = root.querySelector(sel); return getComputedStyle(el).borderTopColor; };
+    eq(await edge(), own, `${id} under ${material ?? 'Flat'}: its own edge at rest`);
+    await drive([{ move: mid(root.querySelector(`ui-${id}`)) }]);
+    const under = await edge();
+    await drive([{ move: away }]);
+    document.activeElement?.blur?.();
+    eq(under, own, `${id} under ${material ?? 'Flat'}: its own edge, set alone, stays under the pointer`);
+  }
+});
+
 await test('hover: a rule that strips a field\'s ground, of the palette\'s weight wins under the pointer on the seven fields (L-320)', async () => {
   const sheet = Object.assign(document.createElement('style'), { textContent: '@layer kit { .l320-bare > div > :is(ui-input, ui-number, ui-textarea, ui-select, ui-combobox, ui-date-picker), .l320-bare > div > ui-otp > [data-part="cells"] > [data-part="cell"] { background: none; } }' });
   document.head.append(sheet);

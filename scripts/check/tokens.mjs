@@ -739,6 +739,8 @@ function fallbackProblem(v) {
 }
 
 // ---- the token block (kit/CLAUDE.md, Properties; docs/decisions.md D25): every stylesheet of a component with properties holds `/* tokens */` and keeps these rules ----
+/** The states a property may carry between its id and its facet (D149). */
+const STATES = ['hover', 'press', 'focus', 'active', 'selected', 'checked', 'open', 'invalid', 'disabled', 'current'];
 const channels = new Set(['--pn', '--rows', '--popup-x', '--popup-y', '--popup-width', '--popup-space', '--popup-content', '--radius-start', '--radius-end', '--row-radius', '--tw', '--th', '--at']);
 /**
  * The surfaces of the kit and their container levels (D80, tokens/levels `containers`): each paints its level's rung through `bg`, draws its border through `edge` (null: it draws none, or
@@ -804,14 +806,21 @@ function blockProblems({ c, ids, own, base, all, tokenNames = allTokens }) {
     if (privNames.has(name)) problems.push(`${file}: ${name} is declared twice`);
     privNames.add(name);
     pub.push({ name: outer.name, fallback: outer.fallback });
-    for (const v of calls.slice(1)) nested.push({ ...v, line: name });
+    for (const v of calls.slice(1)) nested.push({ ...v, line: name, outer });
   }
   for (const v of nested) {
     if (isTok(v.name)) { const bad = fallbackProblem(v); if (bad) problems.push(`${file}: ${v.line}: ${bad}`); }
     else if (isMine(v.name)) { if (!privNames.has(v.name)) problems.push(`${file}: ${v.line} reads ${v.name}, which the block does not declare`); }
-    else if ((c.properties ?? []).some((p) => p.name === v.name)) continue; // the block's own listed public name, a fallback inside another of its own public names' var() (L-321: var(--input-hover-bg, var(--input-bg, …)), a page's own value winning under a state)
+    else if ((c.properties ?? []).some((p) => p.name === v.name)) {
+      // D149: the block's own listed public name is a fallback only where a state's property falls back to its base (var(--input-hover-bg, var(--input-bg, …)), a page's own value winning under a state); each rule of the line still applies.
+      const own = `--${c.id}-`, rest = v.outer.name.slice(own.length), base = v.name.slice(own.length), state = rest.endsWith(`-${base}`) ? rest.slice(0, -(base.length + 1)) : '';
+      if (v.name === v.outer.name) problems.push(`${file}: ${v.line}: ${v.text} is its own fallback`);
+      else if (!STATES.includes(state)) problems.push(`${file}: ${v.line}: ${v.text} names ${v.name}, a public name of ${c.id} that is no base of ${v.outer.name}: a public name is a fallback only where a state's property (\`--${c.id}-<state>-<facet>\`) falls back to its base (\`--${c.id}-<facet>\`), D149`);
+      else if (v.fallback === null) problems.push(`${file}: ${v.line}: ${v.text} has no fallback of its own`);
+      else if (squash(v.text) !== v.outer.fallback) problems.push(`${file}: ${v.line}: ${v.text} is not the whole fallback of ${v.outer.name}: a base read may not nest in calc() or sit beside another value`);
+    }
+    else if (v.name.startsWith(`--${c.id}-`) && !longer.some((p) => v.name.startsWith(p.replace('--_', '--')))) problems.push(`${file}: ${v.line}: ${v.text} names a public name of ${c.id} its manifest does not list: a fallback may name only this component's own listed public names`);
     else if (ids.some((o) => o !== c.id && v.name.startsWith(`--${o}-`))) problems.push(`${file}: ${v.line}: ${v.text} names another component's public name: a fallback may name only this component's own listed public names`);
-    else if (v.name.startsWith(`--${c.id}-`)) problems.push(`${file}: ${v.line}: ${v.text} names a public name of ${c.id} its manifest does not list: a fallback may name only this component's own listed public names`);
     else if (!channels.has(v.name)) problems.push(`${file}: ${v.line}: ${v.text} names no token, no private name of the block, no own listed public name and no channel`);
   }
   const ok = (name) => privNames.has(name) || channels.has(name);
@@ -1237,6 +1246,13 @@ const HOVER_ONLY = /^@media\s+(?:(?:only\s+)?(?:all|screen)\s+and\s+)?(?:\([^()]
       ["another component's public name in a fallback", run('var(--box-lid-gap, white)'), "names another component's public name"],
       ['a public name of its own the manifest does not list', run('var(--box-nope, white)'), 'a public name of box its manifest does not list'],
       ['a public name outside the fallback, beside the var()', blockProblems({ c: { id: 'box', tag: 'ui-box', properties: props('white') }, ids: ['box'], own: [{ file: 'box/box.css', raw: line('white').replace('var(--box-hover-bg, white);', 'var(--box-hover-bg, white) var(--box-bg);') }], base: [], all: [] }), '--_box-hover-bg must be exactly var(--box-hover-bg'],
+      ['a base with no fallback of its own', run('var(--box-bg)'), 'has no fallback of its own'],
+      ['a base inside calc()', run('calc(var(--box-bg, white))'), 'is not the whole fallback'],
+      ['a base beside another value in the fallback', run('var(--box-bg, white) 1px'), 'is not the whole fallback'],
+      ['a name as its own fallback', run('var(--box-hover-bg, white)'), 'is its own fallback'],
+      ['a base falling back to a state (D149: the other way round)', blockProblems({ c: { id: 'box', tag: 'ui-box', properties: props('white') }, ids: ['box'], own: [{ file: 'box/box.css', raw: line('white').replace('var(--box-bg, white);', 'var(--box-bg, var(--box-hover-bg, white));') }], base: [], all: [] }), 'no base of --box-bg'],
+      ['an unrelated own name in a state\'s fallback', blockProblems({ c: { id: 'box', tag: 'ui-box', properties: props('white') }, ids: ['box'], own: [{ file: 'box/box.css', raw: line('white').replace('var(--box-hover-bg, white);', 'var(--box-hover-bg, var(--box-gap, 1px));') }], base: [], all: [] }), 'no base of --box-hover-bg'],
+      ['an unlisted own name under a prefixed id reads as its own, not another component\'s', blockProblems({ c: { id: 'box-lid', tag: 'ui-box-lid', properties: [{ name: '--box-lid-bg', default: 'white' }] }, ids: ['box', 'box-lid'], own: [{ file: 'box-lid/box-lid.css', raw: '/* a fixture */\n@layer kit {\n  /* tokens */\n  ui-box-lid {\n    --_box-lid-bg: var(--box-lid-bg, var(--box-lid-nope, white));\n  }\n  ui-box-lid { background: var(--_box-lid-bg); }\n}\n' }], base: [], all: [] }), 'a public name of box-lid its manifest does not list'],
       ['an unlisted name that is no public name still reads as before', run('var(--nowhere, white)'), 'names no token, no private name of the block, no own listed public name and no channel'],
     ];
     const bad = cases.filter(([, got, want]) => (want === null ? got !== null : !(Array.isArray(got) ? got : []).some((p) => p.includes(want)))).map(([what, got, want]) => `${what}: ${want === null ? got : `wanted "${want}", got ${Array.isArray(got) ? got.join(' | ') || 'no problem' : got}`}`);

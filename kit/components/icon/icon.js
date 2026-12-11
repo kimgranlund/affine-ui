@@ -9,11 +9,11 @@
  * With no name, or a name that cannot be loaded, it draws nothing and leaves its children alone, so an author
  * can put their own svg inside.
  * The host is decoration unless something can name it or reach it: it writes aria-hidden="true" on itself only when it has
- * no text, no img alt, no aria-label, aria-labelledby or title on it or inside it, no tabindex, and on the host no role or
- * aria-describedby, so a leading icon in a field never reaches assistive technology and an icon that names its button does.
+ * no text, no img alt, no aria-label, aria-labelledby or title on it or inside it, no tabindex, no link, button or input inside it,
+ * and on the host no role, aria-describedby or aria-description, so a leading icon in a field never reaches assistive technology and an icon that names its button does.
  * The glyph it draws does not count. An aria-hidden the element did not write is the page's, in any order: it is never
  * overwritten or removed. A page that removes the attribute from an unnamed icon gets the element's own write back.
- * A write of the same value while the icon is detached is not seen. A copy of an upgraded icon (cloneNode) carries the element's aria-hidden with no memory, so it is read as the page's.
+ * A write of the same value while the icon is detached is not seen. Content a stylesheet generates (::before, ::after) is not seen, so an icon named only by it stays hidden: a limit. A copy of an upgraded icon (cloneNode) carries the element's aria-hidden with no memory, so it is read as the page's.
  */
 import { UIElement } from '../../core/element.js';
 import { signal } from '../../core/signals.js';
@@ -48,9 +48,9 @@ const FOLDER = 'https://cdn.jsdelivr.net/npm/@phosphor-icons/core@2.1.1/assets/'
  */
 export const PHOSPHOR = (name, weight = 'bold') => `${FOLDER}${weight}/${name}${weight === 'regular' ? '' : `-${weight}`}.svg`;
 /** What names an icon or reaches it from inside, and on the host also a role or a description. */
-const INSIDE = '[aria-label]:not([aria-label=""]), [aria-labelledby], [title]:not([title=""]), img[alt]:not([alt=""]), [tabindex]';
-const HOST = `${INSIDE}, [role], [aria-describedby]`;
-const NAMING = ['aria-label', 'aria-labelledby', 'aria-hidden', 'aria-describedby', 'title', 'alt', 'tabindex', 'role'];
+const INSIDE = '[aria-label]:not([aria-label=""]), [aria-labelledby], [title]:not([title=""]), img[alt]:not([alt=""]), [tabindex], a[href], button, input:not([type="hidden"])';
+const HOST = `${INSIDE}, [role], [aria-describedby], [aria-description]`;
+const NAMING = ['aria-label', 'aria-labelledby', 'aria-hidden', 'aria-describedby', 'aria-description', 'title', 'alt', 'tabindex', 'role', 'href', 'type'];
 const NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 /** @type {string | ((name: string, weight: string) => string) | null} */
 let source = PHOSPHOR;
@@ -115,7 +115,7 @@ export class UIIcon extends UIElement {
       this.#named.value;
       this.#heard(watch.takeRecords());
       if (this.#own) return;
-      if (this.#isNamed()) { if (this.#hid) { this.removeAttribute('aria-hidden'); this.#hid = false; watch.takeRecords(); } }
+      if (this.#isNamed()) { if (this.#hid) { this.removeAttribute('aria-hidden'); this.#hid = false; } }
       else if (!this.#hid) { this.setAttribute('aria-hidden', 'true'); this.#hid = true; watch.takeRecords(); }
     });
     this.effect(() => {
