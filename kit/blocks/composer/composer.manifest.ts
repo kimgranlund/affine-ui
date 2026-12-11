@@ -16,15 +16,18 @@ const COMPOSER = (attrs = ' model="opus" effort="1" efforts="Low,Medium,High"') 
   + `<ui-button data-part="dictate" variant="quiet" aria-label="Dictate" aria-pressed="false">${ICON('microphone')}</ui-button>`
   + `<ui-button data-part="voice" variant="primary" aria-label="Voice">${ICON('waveform')}</ui-button>`
   + `<ui-button data-part="send" variant="primary" aria-label="Send" hidden>${ICON('arrow-up')}</ui-button>`
+  + `<ui-button data-part="stop" variant="primary" aria-label="Stop" hidden>${ICON('stop')}</ui-button>`
   + `</div></block-composer>`;
 const BARE = `<block-composer><ui-textarea data-part="input" aria-label="Message" placeholder="Ask anything" rows="1"></ui-textarea><div data-part="bar"><ui-button data-part="send" variant="primary" aria-label="Send" hidden>${ICON('arrow-up')}</ui-button></div></block-composer>`;
 
+const BUSY = COMPOSER(' model="opus" effort="1" efforts="Low,Medium,High" busy');
 const KEYS = [
   "Enter in the text sends it when there is text: `submit` fires and, unless it was cancelled, the text is cleared and focus stays on the text; with no text it does nothing. Shift+Enter, like any Enter during a composition, is a line break or the composition's own, and a held Enter sends once",
   "Shift+Enter starts a new line in the text, and the box grows with it",
   "Enter or Space on the add button, the model button or the effort button opens its menu or panel, with focus on its first item or control; Escape closes it and focus goes back to the button",
   "Within an open menu the arrow keys, Home and End move between its items and Enter or Space picks one: a tool fires `tool`, a model becomes the chosen one (the menu's keys)",
   "In the effort panel the slider's own keys set the stop (arrows by one, Home and End to the first and the last); Reset returns to the stop the composer started at",
+  "While `busy`, Enter in the text queues it instead of sending: the text stays, marked queued, and is sent once when `busy` ends; editing the text cancels the queue. Enter or Space on the stop button, shown while `busy`, fires `stop`",
 ];
 const TEXT = "ui-textarea > [data-part=\"text\"]";
 const ADD = "ui-button[data-part=\"add\"]";
@@ -39,7 +42,7 @@ export default defineBlock({
   file: "composer.js",
   css: "composer.css",
   level: "region",
-  summary: "A chat composer: a box holding a text area that grows with its text over one row of default-size buttons: an add button opening a menu of tools, the model button opening a list of models, the effort button opening a panel with a stepped slider, a dictate toggle, and a round primary button that is a voice button while the text is empty and a send button once there is text. The page hears `submit`, `tool`, `dictate` and `voice`.",
+  summary: "A chat composer: a box holding a text area that grows with its text over one row of default-size buttons: an add button opening a menu of tools, the model button opening a list of models, the effort button opening a panel with a stepped slider, a dictate toggle, and a round primary button that is a voice button while the text is empty and a send button once there is text. The page hears `submit`, `tool`, `dictate`, `voice` and `stop`. While `busy` a stop button takes the place of send and voice, and Enter queues the text.",
   use: "For the box in which a person writes a prompt to an assistant and picks the tools, the model and the effort it works with.",
   avoid: [
     { when: "A short note or message in a form with a submit button", instead: "ui-textarea", why: "A text area is a form field; the composer is one box with its own send button and no name or value in a form." },
@@ -50,10 +53,12 @@ export default defineBlock({
     { name: "model", type: "string", default: "", note: "The value of the chosen item of the models menu. Empty: the item written `checked`, else the first. Writing it checks that item and shows its label on the model button. The page's value, never written back to an attribute by the block, but the block writes it when a model is picked.", purpose: "value" },
     { name: "effort", type: "number", default: 0, note: "The index of the chosen stop, from 0, clamped to the stops `efforts` names. The effort button and the panel's name show the stop's name; the slider is set to it.", purpose: "value" },
     { name: "efforts", type: "string", default: "Low,Medium,High", note: "The names of the stops, in order, separated by commas. The slider's `max` is the last stop, written by the author (`max=\"2\"` for three).", purpose: "config" },
+    { name: "busy", type: "boolean", default: false, note: "A reply is running: the stop button is shown in the place of send and voice (same box), and Enter in the text queues it (D159) instead of sending. Focus on send or voice moves to stop as it turns on; on stop as it turns off, it moves to the button then shown, else to the text.", purpose: "state" },
+    { name: "disabled", type: "boolean", default: false, note: "The text area and every button of the row are disabled (the ones the block disabled, not those the author did, are enabled again when it ends); no submit, tool, dictate, voice or stop event fires, and a queued text waits.", purpose: "state" },
   ],
   children: [
     { part: "input", by: "author", what: "The ui-textarea the text is typed in, with an aria-label and a placeholder. It grows with its text and has no border, ground or ring of its own: the box draws them. Required." },
-    { part: "bar", by: "author", what: "A div, after the text, holding the row's buttons and their popups in this order: add, tools, model, models, effort, effort-panel, dictate, voice, send." },
+    { part: "bar", by: "author", what: "A div, after the text, holding the row's buttons and their popups in this order: add, tools, model, models, effort, effort-panel, dictate, voice, send, stop." },
     { part: "add", by: "author", what: "Optional: an icon-only quiet ui-button with an aria-label that opens the tools menu, drawn round (D120)." },
     { part: "tools", by: "author", what: "Optional: a ui-menu with an aria-label of ui-menu-item rows (value, an icon, a label and, after it, a plain span of one quiet description). A click on an item fires `tool`." },
     { part: "model", by: "author", what: "Optional: a quiet ui-button that opens the models menu. The block writes its first text, the chosen model's label; write an icon after it (a ui-icon caret-down, size sm). When the row has no room the label is dropped (and a leading icon with it); a button whose row is then its caret alone is round, one H wide; it is named by an aria-label the block writes unless the author wrote one (D124). A button with no caret keeps its label." },
@@ -65,7 +70,8 @@ export default defineBlock({
     { part: "effort-slider", by: "author", what: "In the panel: a ui-slider with an aria-label, min 0, max the last stop, step 1." },
     { part: "dictate", by: "author", what: "Optional: an icon-only quiet ui-button, drawn round, with an aria-label and aria-pressed=\"false\"; a press toggles aria-pressed and fires `dictate`." },
     { part: "voice", by: "author", what: "Optional: an icon-only primary ui-button with an aria-label, drawn round, shown while the text is empty; a press fires `voice`." },
-    { part: "send", by: "author", what: "An icon-only primary ui-button with an aria-label, drawn round, written `hidden`: the block shows it, and hides the voice button, while there is text; a press sends." },
+    { part: "send", by: "author", what: "An icon-only primary ui-button with an aria-label, drawn round, written `hidden`: the block shows it, and hides the voice button, while there is text; A press sends." },
+    { part: "stop", by: "author", what: "Optional: an icon-only primary ui-button with an aria-label, drawn round, after send and written `hidden`: the block shows it, and hides send and voice, while `busy`, in the box send has; a press fires `stop`." },
   ],
   regions: [
     { part: "input", required: true, what: "The ui-textarea of the text, first." },
@@ -82,6 +88,7 @@ export default defineBlock({
     { part: "dictate", required: false, what: "The dictation toggle." },
     { part: "voice", required: false, what: "The voice button." },
     { part: "send", required: true, what: "The send button." },
+    { part: "stop", required: false, what: "The stop button, shown while busy." },
   ],
   uses: { components: ["textarea", "button", "icon", "menu", "menu-item", "popover", "slider"], patterns: [] },
   private: [],
@@ -90,18 +97,25 @@ export default defineBlock({
     { name: "tool", when: "An enabled item of the tools menu was chosen. Bubbles, is not cancelable. `detail: { value }`: the item's value." },
     { name: "dictate", when: "The dictate button was pressed; aria-pressed has already been toggled. Bubbles. `detail: { active }`." },
     { name: "voice", when: "The voice button was pressed. Bubbles; no detail." },
+    { name: "stop", when: "The stop button was pressed, while `busy` and not disabled. Bubbles, is not cancelable; no detail. The page ends the reply and clears `busy`." },
   ],
   states: [
     { name: "empty", means: "There is no text (or only white space): the voice button is shown and the send button hidden.", reach: "typing, then deleting the text" },
     { name: "multiline", means: "The text holds a line break.", reach: "Shift+Enter in the text", drive: { keys: ["h", "Shift+Enter", "i"], start: "ui-textarea > [data-part=\"text\"]" } },
     { name: "dictating", means: "The dictate button is pressed (aria-pressed=\"true\").", reach: "a press on the dictate button", drive: { keys: ["Enter"], start: "ui-button[data-part=\"dictate\"]" } },
     { name: "compact", means: "The row has no room for the model button's label (it would be cut to less than one control height): the label is dropped and the button is its caret alone, named by an aria-label holding the model's label, unless the author wrote one. It is back, and the state gone, when room returns. Refitted at once when the page rewrites the label, and in the next frame when the row, any of its buttons or the model button changes size; `settled` covers that frame. A page class on the model button that changes no size is not seen.", reach: "a composer narrower than its row needs, such as 22 times the text size at 22px" },
+    { name: "busy", means: "A reply is running: the stop button is shown and send and voice are hidden.", reach: "the busy attribute", drive: { attrs: { busy: "" } } },
+    { name: "disabled", means: "The text area and the row's buttons are disabled and nothing fires.", reach: "the disabled attribute", drive: { attrs: { disabled: "" } } },
+    { name: "queued", means: "Enter was pressed in the text while busy: the text stays, in italic, and is sent when busy ends; editing the text ends it.", reach: "Enter in the text while busy, with text typed" },
     { name: "open", means: "The tools menu, the models menu or the effort panel is open.", reach: "Enter on the add, model or effort button", drive: { keys: ["Enter"], start: "ui-button[data-part=\"add\"]" } },
   ],
   provides: [],
-  consumes: [],
+  consumes: ["LocaleContext"],
   tokens: ["--border", "--control-radius", "--inset", "--margin", "--relief-flush-edge", "--relief-flush-ground", "--relief-flush-shadow"],
-  colors: ["--color-ink", "--color-muted", "--color-field"],
+  phrases: [
+    { key: "queued", default: "Message queued" },
+  ],
+  colors: ["--color-ink", "--color-muted", "--color-field", "--color-disabled"],
   properties: [
     { name: "--block-composer-radius", default: "calc(var(--control-radius, 0.625em) + 1.5 * var(--margin, 0.4375em))", note: "The box's corner, the control radius plus 1.5M: the buttons' corner is concentric inside it (a pick, D118)." },
     { name: "--block-composer-padding", default: "calc(1.5 * var(--margin, 0.4375em) - var(--border, 1px))", note: "The box's padding inside its border: 1.5M less the border, so the row's buttons sit 1.5M from the outer edge (D118); the text sits 2.5M in (--block-composer-text-inset)." },
@@ -111,6 +125,7 @@ export default defineBlock({
     { name: "--block-composer-border-color", default: "var(--relief-flush-edge, transparent)", note: "The edge, as a text control's." },
     { name: "--block-composer-bg", default: "var(--relief-flush-ground, var(--color-field, gainsboro))", note: "The ground, as a text control's." },
     { name: "--block-composer-fg", default: "var(--color-ink, black)" },
+    { name: "--block-composer-disabled-fg", default: "var(--color-disabled, lightgray)", note: "The box's text colour while disabled: the role for what cannot be used." },
     { name: "--block-composer-shadow", default: "var(--relief-flush-shadow, none)" },
     { name: "--block-composer-focus-ring", default: "var(--focus-ring, 2px solid steelblue)", note: "Drawn around the whole box while the text has focus." },
     { name: "--block-composer-focus-offset", default: "0px", note: "The ring's distance from the box: none, as every ring of the kit." },
@@ -134,12 +149,15 @@ export default defineBlock({
       { says: KEYS[2], start: MODELB, before: ["Enter"], keys: ["Escape"], expect: { focus: MODELB, states: { "ui-menu[data-part=\"models\"]:popover-open": false } } },
       { says: KEYS[2], start: EFFORT, keys: ["Enter"], expect: { states: { "ui-popover[data-part=\"effort-panel\"]:popover-open": true } } },
       { says: KEYS[2], start: EFFORT, before: ["Enter"], keys: ["Escape"], expect: { focus: EFFORT, states: { "ui-popover[data-part=\"effort-panel\"]:popover-open": false } } },
+      { says: KEYS[5], markup: BUSY, start: TEXT, before: ["h", "i"], keys: ["Enter"], expect: { focus: TEXT, states: { queued: true } } },
       { says: KEYS[3], start: MODELB, before: ["Enter", "ArrowDown"], keys: ["Enter"], expect: { states: { "ui-menu[data-part=\"models\"]:popover-open": false, "ui-menu-item[value=\"sonnet\"]:state(checked)": true } } },
     ],
   },
   example: COMPOSER(),
   examples: [
     { title: "A composer with every part: the text, the add menu of tools, the model list, the effort panel, the dictate toggle and the voice button, which the send button replaces once there is text", markup: COMPOSER() },
+    { title: "A reply running (busy): the stop button takes the place of send and voice, and Enter queues the text", markup: BUSY },
+    { title: "Disabled: the text area and every button of the row are disabled", markup: COMPOSER(' model="opus" effort="1" efforts="Low,Medium,High" disabled') },
     { title: "The least it takes: the text and the send button, shown once there is text", markup: BARE },
   ],
   counterExamples: [],
@@ -150,6 +168,6 @@ export default defineBlock({
     "The model menu's items are radio items (the menu's single choice, drawn with a dot, not a tick). Picking one writes `model`, so the page reads `model` or the next `submit`'s detail. The model and the effort are two buttons side by side, since a popover is anchored to the one button its `for` names and a second popup on the model button would open with the menu; the effort button shows the stop's name in the muted role, beside the model's.",
     "The panel's slider has a `value` the block sets from `effort`; a press on a slider stop, or its keys, writes `effort` as the nearest whole stop. The author writes the slider's `max` as the last stop's index: the block does not write the slider's attributes.",
     "A menu item's description is a plain span after its label (a data-part on it would be refused by ui-menu-item's manifest); it sits on the label's line, muted, and the item's row, one line tall, cuts what does not fit with an ellipsis.",
-    "Dictation and voice are the page's: the block toggles aria-pressed on the dictate button and fires `dictate` with the new state, and fires `voice` on the voice button; it records and plays nothing. No `disabled` prop yet: a page disables the text area and the buttons itself.",
+    "Dictation and voice are the page's: the block toggles aria-pressed on the dictate button and fires `dictate` with the new state, and fires `voice` on the voice button; it records and plays nothing. While `busy`, Enter queues the text (D159): `:state(queued)`, the text stays in italic, \"Message queued\" is announced, and `submit` fires once with it when `busy` ends; editing cancels, a press of stop keeps it, and a disabled block holds it until enabled. The stop button is not watched by the model button's fit: it takes the box send has, so the row does not change.",
   ],
 });

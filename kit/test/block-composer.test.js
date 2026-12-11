@@ -23,6 +23,7 @@ const composer = (attrs = ' model="opus" effort="1" efforts="Low,Medium,High"') 
   + `<ui-button data-part="dictate" variant="quiet" aria-label="Dictate" aria-pressed="false">${ICON('microphone')}</ui-button>`
   + `<ui-button data-part="voice" variant="primary" aria-label="Voice">${ICON('waveform')}</ui-button>`
   + `<ui-button data-part="send" variant="primary" aria-label="Send" hidden>${ICON('arrow-up')}</ui-button>`
+  + `<ui-button data-part="stop" variant="primary" aria-label="Stop" hidden>${ICON('stop')}</ui-button>`
   + '</div></block-composer>';
 
 /** A composer in a form, in a scope of font size `size`; the form's submits and every event are logged. */
@@ -31,9 +32,9 @@ const fixture = async ({ size = 14, attrs } = {}) => {
   const bc = w.querySelector('#bc');
   const f = { w, bc, log: [], formSubmits: 0, form: w.querySelector('#f') };
   f.form.addEventListener('submit', (e) => { e.preventDefault(); f.formSubmits++; });
-  for (const type of ['submit', 'tool', 'dictate', 'voice']) bc.addEventListener(type, (e) => f.log.push([type, e.detail ?? null]));
+  for (const type of ['submit', 'tool', 'dictate', 'voice', 'stop']) bc.addEventListener(type, (e) => f.log.push([type, e.detail ?? null]));
   const p = (name) => bc.querySelector(`[data-part="${name}"]`);
-  Object.assign(f, { input: p('input'), text: textOf(p('input')), add: p('add'), tools: p('tools'), model: p('model'), models: p('models'), effort: p('effort'), panel: p('effort-panel'), slider: p('effort-slider'), reset: p('effort-reset'), name: p('effort-name'), dictate: p('dictate'), voice: p('voice'), send: p('send') });
+  Object.assign(f, { input: p('input'), text: textOf(p('input')), add: p('add'), tools: p('tools'), model: p('model'), models: p('models'), effort: p('effort'), panel: p('effort-panel'), slider: p('effort-slider'), reset: p('effort-reset'), name: p('effort-name'), dictate: p('dictate'), voice: p('voice'), send: p('send'), stop: p('stop') });
   await settled(); await wait(0);
   return f;
 };
@@ -825,4 +826,132 @@ await test('block-composer: a model button whose element is not defined yet give
     eq(bc.matches(':state(compact)'), true, `${F}: defined, the same box drops the label at the next refit (the fixture can drop)`);
     w.remove();
   }
+});
+
+// ---- busy, stop, a queued message and disabled (L-333, D159) ----
+const boxOf = (el) => { const r = el.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; };
+const same = (a, b, what) => a.forEach((v, i) => near(v, b[i], what));
+const NAMES = (f) => f.log.map((e) => e[0]);
+
+await test('block-composer: while busy the stop button takes the box send has (10, 14, 22px), send and voice are hidden, and the model button does not refit', async () => {
+  for (const F of [10, 14, 22]) {
+    const f = await fixture({ size: F });
+    f.text.focus(); await type('hi');
+    const sendBox = boxOf(f.send), modelBox = boxOf(f.model);
+    eq(shown(f.stop), false, `${F}: stop hidden at rest`);
+    f.bc.busy = true; await settle();
+    eq([f.bc.matches(':state(busy)'), shown(f.stop), shown(f.send), shown(f.voice)], [true, true, false, false], `${F}: busy swaps`);
+    same(boxOf(f.stop), sendBox, `${F}: stop is in send's box`);
+    same(boxOf(f.model), modelBox, `${F}: the model button did not move`);
+    f.bc.busy = false; await settle();
+    eq([shown(f.stop), shown(f.send)], [false, true], `${F}: back`);
+    // the empty text: voice's box
+    await type('');
+    f.input.value = ''; f.input.dispatchEvent(new Event('input', { bubbles: true })); await settle();
+    const voiceBox = boxOf(f.voice);
+    f.bc.busy = true; await settle();
+    same(boxOf(f.stop), voiceBox, `${F}: stop is in voice's box`);
+    f.w.remove();
+  }
+});
+
+await test('block-composer: the compact fit is unchanged under busy', async () => {
+  const f = await fixture({ size: 14 });
+  f.w.style.width = `${14 * 22}px`;
+  await settle(); await wait(60);
+  const before = [f.bc.matches(':state(compact)'), f.model.getAttribute('aria-label'), labelOf(f.model), f.model.getBoundingClientRect().width];
+  f.bc.busy = true; await settle(); await wait(60);
+  eq([f.bc.matches(':state(compact)'), f.model.getAttribute('aria-label'), labelOf(f.model), f.model.getBoundingClientRect().width], before, 'busy changes no fit');
+  f.bc.busy = false; await settle(); await wait(60);
+  eq([f.bc.matches(':state(compact)'), f.model.getAttribute('aria-label'), labelOf(f.model), f.model.getBoundingClientRect().width], before, 'nor does its end');
+  f.w.remove();
+});
+
+await test('block-composer: focus stays on a button across the swap, both ways, and goes to the text when no button is shown', async () => {
+  const f = await fixture();
+  const on = (el) => el.contains(document.activeElement);
+  // voice -> stop -> voice
+  f.voice.focus(); eq(on(f.voice), true, 'voice holds focus');
+  f.bc.busy = true; await settle();
+  eq(on(f.stop), true, 'busy: focus moved to stop');
+  f.bc.busy = false; await settle();
+  eq(on(f.voice), true, 'not busy: focus on the button then shown (voice)');
+  // send -> stop -> send
+  f.text.focus(); await type('hi'); f.send.focus();
+  f.bc.busy = true; await settle();
+  eq(on(f.stop), true, 'send -> stop');
+  f.bc.busy = false; await settle();
+  eq(on(f.send), true, 'stop -> send');
+  // no button shown: the text
+  f.voice.remove();
+  f.input.value = ''; f.input.dispatchEvent(new Event('input', { bubbles: true })); await settle();
+  f.text.focus(); f.bc.busy = true; await settle(); f.stop.focus();
+  f.bc.busy = false; await settle();
+  eq(on(f.input), true, 'no send or voice shown: focus goes to the text');
+  // focus elsewhere stays
+  f.text.focus(); f.bc.busy = true; await settle();
+  eq(on(f.input), true, 'focus in the text is left alone');
+  f.w.remove();
+});
+
+await test('block-composer: a press on stop fires stop once (bubbling, no detail, not cancelable), by pointer and by Enter, never while disabled', async () => {
+  const f = await fixture();
+  let seen = null; f.w.addEventListener('stop', (e) => { seen = [e.bubbles, e.cancelable, e.detail]; });
+  f.bc.busy = true; await settle();
+  await click(f.stop);
+  eq(NAMES(f), ['stop'], 'pointer');
+  eq(seen, [true, false, null], 'bubbles, not cancelable, no detail');
+  f.stop.focus(); await press('Enter');
+  eq(NAMES(f), ['stop', 'stop'], 'Enter');
+  f.bc.disabled = true; await settle();
+  await click(f.stop); f.stop.focus(); await press('Enter');
+  eq(NAMES(f), ['stop', 'stop'], 'disabled: none');
+  f.w.remove();
+});
+
+await test('block-composer: Enter while busy queues the text (D159): queued, text kept, nothing sent; busy ending sends once and clears; editing cancels; stop keeps it', async () => {
+  const f = await fixture();
+  f.bc.busy = true; await settle();
+  f.text.focus(); await type('hello');
+  await press('Enter');
+  eq([f.bc.matches(':state(queued)'), f.bc.text, NAMES(f)], [true, 'hello', []], 'queued, kept, not sent');
+  await press('Enter');
+  eq(NAMES(f), [], 'a second Enter changes nothing');
+  await click(f.stop);
+  eq([NAMES(f), f.bc.matches(':state(queued)')], [['stop'], true], 'stop keeps the queue');
+  f.bc.busy = false; await settle();
+  eq(f.log.filter((e) => e[0] === 'submit').map((e) => e[1].text), ['hello'], 'one submit with the text');
+  eq([f.bc.matches(':state(queued)'), f.bc.text], [false, ''], 'queue cleared, text cleared');
+  // editing cancels
+  f.bc.busy = true; await settle();
+  f.text.focus(); await type('abc'); await press('Enter');
+  eq(f.bc.matches(':state(queued)'), true, 'queued again');
+  await type('d');
+  eq(f.bc.matches(':state(queued)'), false, 'an edit cancels');
+  f.bc.busy = false; await settle();
+  eq(f.log.filter((e) => e[0] === 'submit').length, 1, 'nothing sent after an edit');
+  // empty text queues nothing
+  f.bc.busy = true; await settle(); f.input.value = ''; f.text.focus(); await press('Enter');
+  eq(f.bc.matches(':state(queued)'), false, 'no text, no queue');
+  f.w.remove();
+});
+
+await test('block-composer: disabled disables the text area and each bar button, fires no event, and gives back only what it disabled', async () => {
+  const f = await fixture();
+  f.bc.busy = true; await settle();
+  f.add.setAttribute('disabled', '');
+  f.bc.disabled = true; await settle();
+  eq([f.input.hasAttribute('disabled'), ...[f.model, f.effort, f.dictate, f.voice, f.send, f.stop].map((b) => b.hasAttribute('disabled'))], [true, true, true, true, true, true, true], 'all disabled');
+  for (const b of [f.add, f.dictate, f.voice, f.stop, f.send]) await click(b);
+  f.text.focus(); await type('x'); await press('Enter');
+  eq([NAMES(f), f.bc.text, f.bc.matches(':state(disabled)')], [[], '', true], 'no event, no text');
+  f.bc.disabled = false; await settle();
+  eq([f.input.hasAttribute('disabled'), f.dictate.hasAttribute('disabled'), f.add.hasAttribute('disabled')], [false, false, true], 'only its own writes lifted');
+  // a queued text waits while disabled
+  f.text.focus(); await type('q'); await press('Enter');
+  f.bc.disabled = true; await settle(); f.bc.busy = false; await settle();
+  eq(NAMES(f), [], 'held while disabled');
+  f.bc.disabled = false; await settle();
+  eq(NAMES(f), ['submit'], 'sent once enabled');
+  f.w.remove();
 });

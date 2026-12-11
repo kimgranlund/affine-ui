@@ -14,7 +14,7 @@ Text that never came from the picker (no pair) or joins its parts otherwise (an 
 Differing rows, all datetime, only in the four languages, all three routes that edit a time: "edit one minute", "hour-cycle h12 to h23, edit minute", "focused hour-cycle h12 to h23, edit minute".
 - chromium (kk-Arab, kk-CN; no ky or ug data): 6 of 1,068.
 - firefox (all four): 12. webkit (kk-Arab, ky, ug; no kk-CN): 9.
-Each: value 2026-10-12T21:35 before, 2026-12-10T21:35 after. "edit one minute" at the 25:30 row differs in an intermediate event only (final badInput both). A first build also differed in "typed over ISO" and "typed over, erased" (a fresh ISO with a T read as the picker's date); the joining-text clause removed them. Not in the probe's routes: a one-digit date edit and an erased time (held by the tests). Paste, Undo/Redo, script write, reset, mode and lang changes: no row differs.
+Each: value 2026-10-12T21:35 before, 2026-12-10T21:35 after. "edit one minute" at the 25:30 row differs in an intermediate event only (final badInput both). A first build also differed in "typed over ISO" and "typed over, erased" (a fresh ISO with a T read as the picker's date); the joining-text clause removed them. Not in the probe's routes: a one-digit date edit (held by a test); an erased or unfinished time, then a blur, was held by nothing and lost the date (the review's blocking 1, L-330). Paste, Undo/Redo, script write, reset, mode and lang changes: no row differs.
 
 ## Tests (kit/test/date-picker.test.js, L-322 section)
 - time edited one digit keeps the date (four languages where the engine has the data; kk-Arab always): red on the old source in Chromium, Firefox, WebKit.

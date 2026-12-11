@@ -18,6 +18,7 @@
     --_block-composer-border-color: var(--block-composer-border-color, var(--relief-flush-edge, transparent));
     --_block-composer-bg: var(--block-composer-bg, var(--relief-flush-ground, var(--color-field, gainsboro)));
     --_block-composer-fg: var(--block-composer-fg, var(--color-ink, black));
+    --_block-composer-disabled-fg: var(--block-composer-disabled-fg, var(--color-disabled, lightgray));
     --_block-composer-shadow: var(--block-composer-shadow, var(--relief-flush-shadow, none));
     --_block-composer-focus-ring: var(--block-composer-focus-ring, var(--focus-ring, 2px solid steelblue));
     --_block-composer-focus-offset: var(--block-composer-focus-offset, 0px);
@@ -32,6 +33,10 @@
     border: var(--_block-composer-border-width) solid var(--_block-composer-border-color); border-radius: var(--_block-composer-radius);
     background: var(--_block-composer-bg); color: var(--_block-composer-fg); box-shadow: var(--_block-composer-shadow); }
   block-composer[hidden] { display: none !important; }
+  /* Disabled: the text in the role for what cannot be used, the pointer default; the text area and the row's buttons dim themselves. */
+  block-composer:state(disabled) { color: var(--_block-composer-disabled-fg); cursor: default; }
+  /* A message queued while a reply runs (D159): its text stays in the area, set in italic, until it is sent or edited. */
+  block-composer:state(queued) > ui-textarea > [data-part="text"] { font-style: italic; }
   block-composer:has(> ui-textarea:focus-within) { outline: var(--_block-composer-focus-ring); outline-offset: var(--_block-composer-focus-offset); }
 
   /* The text area: the box's, so no border, ground, ring or handle of its own. */

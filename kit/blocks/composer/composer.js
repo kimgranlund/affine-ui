@@ -14,6 +14,7 @@
  *       <ui-button data-part="dictate" variant="quiet" aria-label="Dictate"><ui-icon name="microphone"></ui-icon></ui-button>
  *       <ui-button data-part="voice" variant="primary" aria-label="Voice"><ui-icon name="waveform"></ui-icon></ui-button>
  *       <ui-button data-part="send" variant="primary" aria-label="Send" hidden><ui-icon name="arrow-up"></ui-icon></ui-button>
+ *       <ui-button data-part="stop" variant="primary" aria-label="Stop" hidden><ui-icon name="stop"></ui-icon></ui-button>
  *     </div>
  *   </block-composer>
  *
@@ -24,6 +25,11 @@
  *   `tool`      bubbles, detail { value }: a click on an item of the tools menu (not a disabled one).
  *   `dictate`   bubbles, detail { active }: the dictate button was pressed; the block toggles its aria-pressed.
  *   `voice`     bubbles: the voice button was pressed (shown while the text is empty; the send button is shown instead once there is text).
+ *   `stop`      bubbles, no detail, not cancelable: the stop button was pressed (shown, in the place of send and voice, while `busy`).
+ * `busy` (a reply is running): the stop button is shown and send and voice are hidden; Enter in the text queues it instead of sending (D159): the block takes
+ * :state(queued), the text stays, "Message queued" is announced, and when `busy` ends `submit` fires once with that text (unless it was edited, which cancels the queue;
+ * a press of stop leaves the queue). `disabled`: the text area and every button of the row are disabled (the ones the block disabled come back when it ends) and no event fires.
+ * Focus on send or voice when `busy` turns on moves to stop; on stop when it turns off, to the button then shown, else to the text.
  * `model` is the value of the chosen item of the models menu; the block checks that item and writes its label as the model button's text
  * (the button's first text, which the block owns). `effort` is the index of a stop, `efforts` the comma-separated names of the stops: the
  * effort button shows the name; the panel's slider sets the index (its min is 0, its max the last stop, its step 1: the author writes them), its reset
@@ -36,11 +42,12 @@
  * The decision is core/fit.js's: the label is put back, the model button settles, and the room is read; the verdict is written whether or not it changed, so there is no band
  * (whole at a room of one control height or more, dropped under it). It is refitted at once when the page's label is adopted, and in the frame after the row or any of its
  * buttons, the model button included, changes size; `settled` covers that frame.
- * States: `empty` (no text), `multiline` (the text has a line break), `dictating`, `open` (the tools menu, the models menu or the effort panel is open), `compact` (the model button shows its caret alone).
+ * States: `empty` (no text), `multiline` (the text has a line break), `dictating`, `open` (the tools menu, the models menu or the effort panel is open), `compact` (the model button shows its caret alone), `busy`, `disabled`, `queued`.
  */
 import { UIElement } from '../../core/element.js';
-import { signal } from '../../core/signals.js';
+import { signal, untracked } from '../../core/signals.js';
 import { fit, lengths } from '../../core/fit.js';
+import { announce } from '../../core/live.js';
 
 let counter = 0;
 /** The first non-blank text node among an element's children, made if there is none; the node. @param {Element} el @param {string} text @returns {Text} */
@@ -58,7 +65,12 @@ export class BlockComposer extends UIElement {
     model: String,
     effort: { type: Number, default: 0 },
     efforts: { type: String, default: 'Low,Medium,High' },
+    busy: Boolean,
+    disabled: Boolean,
   };
+
+  /** The words the block says (locale.js). */
+  static phrases = { queued: 'Message queued' };
 
   #uid = `composer-${++counter}`;
   /** The index `effort` had when it connected: what Reset returns to. */
@@ -72,6 +84,12 @@ export class BlockComposer extends UIElement {
   #refit = signal(0);
   /** The observer on the model button's children and text, so the block's own writes can be taken back unseen. @type {MutationObserver | null} */
   #rewrite = null;
+  /** The text queued by Enter while busy, or null. */
+  /** @type {string | null} */ #queued = null;
+  /** What `disabled` turned off: the text area and the row's buttons that were not disabled already. @type {Set<Element>} */
+  #locked = new Set();
+  /** Whether `busy` has been applied once: the first run moves no focus. */
+  #seen = false;
 
   /** @param {string} name @returns {HTMLElement | null} */
   #part(name) { return /** @type {HTMLElement | null} */ (this.querySelector(`[data-part="${name}"]`)); }
@@ -94,17 +112,61 @@ export class BlockComposer extends UIElement {
     }
   }
 
-  /** The send or the voice button by whether there is text; the states. */
+  /** The stop button while busy, else the send or the voice button by whether there is text; the states. */
   #sync() {
-    const empty = !this.text.trim();
-    const voice = this.#part('voice'), send = this.#part('send');
-    if (voice && voice.hidden !== !empty) voice.hidden = !empty;
-    if (send && send.hidden !== empty) send.hidden = empty;
+    const empty = !this.text.trim(), busy = this.busy;
+    const voice = this.#part('voice'), send = this.#part('send'), stop = this.#part('stop');
+    if (voice && voice.hidden !== (busy || !empty)) voice.hidden = busy || !empty;
+    if (send && send.hidden !== (busy || empty)) send.hidden = busy || empty;
+    if (stop && stop.hidden !== !busy) stop.hidden = !busy;
     this.state('empty', empty);
     this.state('multiline', this.text.includes('\n'));
     const dictate = this.#part('dictate');
     this.state('dictating', dictate?.getAttribute('aria-pressed') === 'true');
     this.state('open', ['tools', 'models', 'effort-panel'].some((n) => this.#part(n)?.matches(':popover-open')));
+  }
+
+  /** Busy turned on or off: stop in the place of send and voice, and focus kept on a button across the swap. @param {boolean} busy */
+  #swap(busy) {
+    const at = this.ownerDocument.activeElement, stop = this.#part('stop');
+    const held = (/** @type {(HTMLElement | null)[]} */ list) => !!at && list.some((b) => b?.contains(at));
+    const from = held(busy ? [this.#part('send'), this.#part('voice')] : [stop]);
+    // Stop is shown before send and voice go, so focus has somewhere to land; the other way the buttons come back first, then stop goes.
+    if (busy && stop) stop.hidden = false;
+    if (busy && from) stop?.focus();
+    this.#sync();
+    if (!busy && from) {
+      const to = [this.#part('send'), this.#part('voice')].find((b) => b && !b.hidden && !b.matches('[disabled]')) ?? this.#input;
+      to?.focus();
+    }
+  }
+
+  /** `disabled` on: the text area and each button of the row take the attribute unless they have it; off: only those the block disabled lose it. @param {boolean} off */
+  #lock(off) {
+    const parts = [this.#input, ...(this.#part('bar')?.querySelectorAll(':scope > ui-button') ?? [])];
+    if (off) { for (const el of parts) if (el && !el.hasAttribute('disabled')) { el.setAttribute('disabled', ''); this.#locked.add(el); } return; }
+    for (const el of this.#locked) el.removeAttribute('disabled');
+    this.#locked.clear();
+  }
+
+  /** Enter in the text: sent, or while busy queued (once, with text). */
+  #enter() {
+    if (this.disabled) return;
+    if (!this.busy) { this.#submit(); return; }
+    if (this.#queued !== null || !this.text.trim()) return;
+    this.#queued = this.text;
+    this.state('queued', true);
+    announce(this.phrase('queued'));
+  }
+
+  /** The queue is over: edited, or sent. */
+  #unqueue() { if (this.#queued === null) return; this.#queued = null; this.state('queued', false); }
+
+  /** Busy has ended: the queued text goes, if it is still the text. */
+  #flush() {
+    const text = this.#queued;
+    this.#unqueue();
+    if (text !== null && text === this.text) this.#submit();
   }
 
   /** The chosen model: the models menu's radio items follow `model`, and the button shows the chosen label. */
@@ -204,7 +266,7 @@ export class BlockComposer extends UIElement {
   /** Sends the text: `submit`, then the text is cleared and focus is on the text, unless it was cancelled. */
   #submit() {
     const input = this.#input;
-    if (!input || input.isDisabled || !this.text.trim()) return false;
+    if (!input || input.isDisabled || this.disabled || !this.text.trim()) return false;
     const event = new CustomEvent('submit', { cancelable: true, detail: { text: this.text, model: this.model, effort: this.effortName } });
     if (!this.dispatchEvent(event)) return true;
     input.value = '';
@@ -218,6 +280,10 @@ export class BlockComposer extends UIElement {
     this.#effortAtStart = this.effort;
     this.effect(() => { this.model; this.#syncModel(); });
     this.effect(() => { this.effort; this.efforts; this.#syncEffort(); });
+    this.effect(() => { const busy = this.busy; this.state('busy', busy); untracked(() => { if (this.#seen) this.#swap(busy); else this.#sync(); }); this.#seen = true; });
+    this.effect(() => { const off = this.disabled; this.state('disabled', off); untracked(() => this.#lock(off)); });
+    // The queued text goes when busy has ended (and the block is enabled): a page that sets busy again in its submit handler starts the next reply.
+    this.effect(() => { if (!this.busy && !this.disabled && this.#queued !== null) untracked(() => this.#flush()); });
 
     // Enter sends; Shift+Enter is the text area's own line break. Not during a composition, and not a repeat.
     this.listen(this, 'keydown', (/** @type {KeyboardEvent} */ event) => {
@@ -225,12 +291,12 @@ export class BlockComposer extends UIElement {
       if (event.key !== 'Enter' || event.shiftKey || event.ctrlKey || event.altKey || event.metaKey || !target || target.closest('ui-textarea') !== this.#input) return;
       if (event.isComposing || event.keyCode === 229) return;
       event.preventDefault();
-      if (!event.repeat) this.#submit();
+      if (!event.repeat) this.#enter();
     }, { capture: true });
 
     this.listen(this, 'input', (/** @type {Event} */ event) => {
       const target = event.target instanceof Element ? event.target : null;
-      if (target === this.#input) { this.#sync(); return; }
+      if (target === this.#input) { this.#unqueue(); this.#sync(); return; }
       if (target === this.#part('effort-slider')) {
         const v = Math.round(Number(/** @type {any} */ (target).value));
         if (Number.isFinite(v) && v !== this.effort) this.effort = v;
@@ -243,7 +309,7 @@ export class BlockComposer extends UIElement {
     });
     this.listen(this, 'click', (/** @type {MouseEvent} */ event) => {
       const target = event.target instanceof Element ? event.target : null;
-      if (!target) return;
+      if (!target || this.disabled) return;
       const item = target.closest('ui-menu-item');
       if (item && item.closest('[data-part="tools"]') && !item.matches('[disabled]')) {
         this.dispatchEvent(new CustomEvent('tool', { bubbles: true, detail: { value: String(/** @type {any} */ (item).value ?? item.getAttribute('value') ?? '') } }));
@@ -253,6 +319,7 @@ export class BlockComposer extends UIElement {
       if (!button || button.matches('[disabled], [aria-disabled="true"]')) return;
       const part = button.getAttribute('data-part');
       if (part === 'send') { event.preventDefault(); this.#submit(); }
+      else if (part === 'stop') this.dispatchEvent(new CustomEvent('stop', { bubbles: true }));
       else if (part === 'voice') this.dispatchEvent(new CustomEvent('voice', { bubbles: true }));
       else if (part === 'dictate') {
         const active = button.getAttribute('aria-pressed') !== 'true';
@@ -266,7 +333,7 @@ export class BlockComposer extends UIElement {
     // which adopts the page's label and refits.
     this.use(fit, {
       mutations: null,
-      observe: () => { const bar = this.#part('bar'); return bar ? [bar, ...bar.querySelectorAll(':scope > ui-button')] : []; },
+      observe: () => { const bar = this.#part('bar'); return bar ? [bar, ...bar.querySelectorAll(':scope > ui-button:not([data-part="stop"])')] : []; },
       when: () => this.#refit.value,
       neutral: () => this.#neutral(),
       read: () => this.#read(),
