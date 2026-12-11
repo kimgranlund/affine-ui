@@ -7,6 +7,7 @@ import commandManifest from './command/command.manifest.ts';
 import navMenuManifest from './nav-menu/nav-menu.manifest.ts';
 import dialogManifest from './dialog/dialog.manifest.ts';
 import composerManifest from './composer/composer.manifest.ts';
+import transcriptManifest from './transcript/transcript.manifest.ts';
 
 export const blocks: LayerManifest[] = [
   jigManifest,
@@ -16,6 +17,7 @@ export const blocks: LayerManifest[] = [
   navMenuManifest,
   dialogManifest,
   composerManifest,
+  transcriptManifest,
 ];
 
 export default blocks;

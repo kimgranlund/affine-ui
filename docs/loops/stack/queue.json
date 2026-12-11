@@ -10235,11 +10235,14 @@
         "site/site.js"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-11T18:23:58Z",
       "base": "7db7caf2",
       "started": "2026-12-11T18:23:59Z",
-      "before": []
+      "before": [],
+      "finished": "2026-12-11T20:50:13Z",
+      "checked": "static",
+      "commit": "2b2f3235"
     }
   ],
   "greenCounts": {
