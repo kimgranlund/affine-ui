@@ -1,5 +1,5 @@
 {
-  "next": 344,
+  "next": 345,
   "green": 129,
   "layers": [
     {
@@ -9792,6 +9792,26 @@
         "kit/test/templates.test.js",
         "scripts/validate.mjs"
       ]
+    },
+    {
+      "id": "L-344",
+      "slug": "the-validator-s-x-refusal-held-by-the-re",
+      "title": "The validator's -x refusal held by the README line's fixture (the review of L-312 to L-314, note 7; L-339 built the refusal, outside its scope here)",
+      "files": [
+        "scripts/check/examples.mjs"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-11T09:07:26Z",
+      "base": "3b8079ef",
+      "started": "2026-12-11T09:07:26Z",
+      "before": [
+        "docs/STATE.digest.md",
+        "scripts/check/examples.mjs"
+      ],
+      "finished": "2026-12-11T09:11:42Z",
+      "checked": "static",
+      "commit": "8750582e"
     }
   ],
   "greenCounts": {
