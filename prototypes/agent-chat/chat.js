@@ -85,7 +85,7 @@ $('look').addEventListener('change', (e) => {
 // ---- turn actions: copy a code block, vote, retry ----
 document.addEventListener('click', (e) => {
   const copy = e.target.closest('[data-copy]');
-  if (copy) navigator.clipboard?.writeText(copy.parentElement.querySelector('[data-part="code"]').textContent);
+  if (copy) navigator.clipboard?.writeText(copy.closest('figure').querySelector('[data-part="code"]').textContent);
   const vote = e.target.closest('[data-vote]');
   if (vote) { const pair = [...vote.parentElement.querySelectorAll('[data-vote]')]; for (const b of pair) b.setAttribute('aria-pressed', String(b === vote && b.getAttribute('aria-pressed') !== 'true')); }
   if (e.target.closest('#retry-patch')) stream();

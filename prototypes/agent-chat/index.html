@@ -92,7 +92,7 @@
           </div>
         </article>
         <article class="turn agent" aria-label="Assistant">
-          <ui-avatar size="sm" aria-label="Assistant"><span data-part="fallback">C</span></ui-avatar>
+          <ui-avatar aria-label="Assistant"><span data-part="fallback">C</span></ui-avatar>
           <div class="body">
             <ui-disclosure class="step">
               <span data-part="summary"><ui-icon name="lightbulb" size="sm"></ui-icon>Thought for 6 seconds</span>
@@ -122,18 +122,16 @@
                 <tr><td><span class="tag">45s</span></td><td data-figure>45</td><td data-figure>45</td></tr>
               </tbody>
             </table>
-            <section class="story" aria-label="The parser as it is">
-              <div data-part="sample">
-                <pre data-part="code" tabindex="0" aria-label="src/duration.js">export function parseDuration(text) {
+            <figure class="codeblock" aria-label="The parser as it is">
+              <div class="codebar"><span class="lang">JavaScript</span><ui-button variant="quiet" size="sm" aria-label="Copy code" data-copy><ui-icon name="copy"></ui-icon>Copy</ui-button></div>
+              <pre data-part="code" tabindex="0" aria-label="src/duration.js">export function parseDuration(text) {
   let total = 0;
   for (const [, n, unit] of text.matchAll(/(\d+)([hms])/g)) {
     total = Number(n) * UNITS[unit];
   }
   return total;
 }</pre>
-                <ui-button data-part="copy" size="sm" aria-label="Copy code" data-copy>Copy</ui-button>
-              </div>
-            </section>
+            </figure>
             <p>The same pattern is described in the <a href="#source-1" id="src-1">regex iteration notes</a>.</p>
             <ui-hover-card for="src-1" side="above"><strong>Regex iteration notes</strong><p>How matchAll yields every match in order, and why assigning inside the loop keeps only the last.</p></ui-hover-card>
             <div class="actions" role="group" aria-label="Message actions">
@@ -149,7 +147,7 @@
           <div class="bubble"><p>Makes sense. Fix it and run the tests.</p></div>
         </article>
         <article class="turn agent" aria-label="Assistant">
-          <ui-avatar size="sm" aria-label="Assistant"><span data-part="fallback">C</span></ui-avatar>
+          <ui-avatar aria-label="Assistant"><span data-part="fallback">C</span></ui-avatar>
           <div class="body">
             <ui-disclosure class="step" open>
               <span data-part="summary"><ui-icon name="wrench" size="sm"></ui-icon><span class="tag">apply_patch</span><span class="badge" data-tone="critical">Failed</span><span class="muted">1.1s</span></span>
@@ -165,7 +163,7 @@
               <div data-part="body">
                 <h3 data-part="heading">The patch was not applied</h3>
                 <p data-part="description">The file changed after it was read, so nothing was written.</p>
-                <ui-button size="sm" id="retry-patch"><ui-icon name="arrow-clockwise"></ui-icon>Retry</ui-button>
+                <div data-part="actions"><ui-button size="sm" id="retry-patch"><ui-icon name="arrow-clockwise"></ui-icon>Retry</ui-button></div>
               </div>
             </div>
           </div>
@@ -174,15 +172,13 @@
           <div class="bubble"><p>Try again, but only touch <span class="tag">src/duration.js</span>. Does it change the public API?</p></div>
         </article>
         <article class="turn agent" aria-label="Assistant">
-          <ui-avatar size="sm" aria-label="Assistant"><span data-part="fallback">C</span></ui-avatar>
+          <ui-avatar aria-label="Assistant"><span data-part="fallback">C</span></ui-avatar>
           <div class="body">
             <p>Done: the loop now adds each unit. The tests pass (14 of 14), and the exported name and its signature are the same, so the public API does not change.</p>
-            <section class="story" aria-label="The fix">
-              <div data-part="sample">
-                <pre data-part="code" tabindex="0" aria-label="The fixed loop">total += Number(n) * UNITS[unit];</pre>
-                <ui-button data-part="copy" size="sm" aria-label="Copy code" data-copy>Copy</ui-button>
-              </div>
-            </section>
+            <figure class="codeblock" aria-label="The fix">
+              <div class="codebar"><span class="lang">JavaScript</span><ui-button variant="quiet" size="sm" aria-label="Copy code" data-copy><ui-icon name="copy"></ui-icon>Copy</ui-button></div>
+              <pre data-part="code" tabindex="0" aria-label="The fixed loop">total += Number(n) * UNITS[unit];</pre>
+            </figure>
             <div class="actions" role="group" aria-label="Message actions">
               <ui-button variant="quiet" aria-label="Copy message"><ui-icon name="copy"></ui-icon></ui-button>
               <ui-button variant="quiet" aria-label="Retry"><ui-icon name="arrow-clockwise"></ui-icon></ui-button>

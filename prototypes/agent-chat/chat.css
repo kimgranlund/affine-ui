@@ -45,9 +45,16 @@ nav[data-part="body"] { display: flex; flex-direction: column; gap: 0.75em; }
 .body .table { max-inline-size: 100%; display: block; overflow-x: auto; }
 /* ---- code ---- */
 .code { margin: 0; inline-size: 100%; box-sizing: border-box; overflow-x: auto; font-family: var(--font-mono, monospace); font-size: 0.9em; padding: 0.5em 0.75em; background: var(--color-under-1); border: 1px solid var(--color-line); border-radius: var(--surface-radius, 0.5em); white-space: pre; }
-.body .story { inline-size: 100%; max-inline-size: 100%; }
+/* A code block is a figure: a bar with the language and Copy over the code, one box, so Copy never covers code and a one-line block is one line plus its padding. */
+.codeblock { margin: 0; inline-size: 100%; box-sizing: border-box; border: 1px solid var(--color-line); border-radius: var(--surface-radius, 0.5em); background: var(--color-under-1); overflow: hidden; }
+.codebar { display: flex; align-items: center; justify-content: space-between; gap: var(--gutter); box-sizing: border-box; min-block-size: var(--control-height); padding-inline: var(--text-edge) var(--margin); border-block-end: 1px solid var(--color-line); }
+.codebar .lang { color: var(--color-muted); font-size: var(--text-label); }
+.codeblock > pre { margin: 0; padding: var(--text-edge); overflow-x: auto; white-space: pre; font-family: var(--font-mono, monospace); }
 /* ---- tool call: a disclosure whose summary is a row of name, status and time ---- */
 .step { inline-size: 100%; }
+/* The caret at the row's trailing end: the summary's text starts one margin in, and the end keeps the caret's slot and a gutter. Closed it points down, open up. */
+.step { --disclosure-summary-padding-inline: var(--margin, 0.4375em) calc(var(--margin, 0.4375em) + var(--slot, 1.5em) + var(--gutter, 0.4375em)); --disclosure-caret-rotate: 0deg; --disclosure-open-caret-rotate: 180deg; }
+.step > [data-part="caret"] { justify-self: end; margin-inline: 0 var(--margin, 0.4375em); }
 .step [data-part="summary"] { display: inline-flex; align-items: center; gap: 0.5em; }
 .step [data-part="panel"] { display: flex; flex-direction: column; gap: 0.5em; padding-block: 0.5em; }
 /* ---- dock: the composer and what sits with it ---- */

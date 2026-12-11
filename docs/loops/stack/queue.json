@@ -1,5 +1,5 @@
 {
-  "next": 337,
+  "next": 338,
   "green": 129,
   "layers": [
     {
@@ -9530,6 +9530,34 @@
       "finished": "2026-12-11T06:33:06Z",
       "checked": "static",
       "commit": "dbdf0e53"
+    },
+    {
+      "id": "L-337",
+      "slug": "the-agent-chat-prototype-the-user-s-four",
+      "title": "The agent-chat prototype, the user's four marks: Retry in the alert's actions row, code blocks as a figure with a bar (language, Copy) over the code on the token grid, tool and thinking carets at the trailing end, the assistant's avatar at the usual size",
+      "files": [
+        "prototypes/agent-chat"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-11T06:40:04Z",
+      "base": "b19f1076",
+      "started": "2026-12-11T06:40:04Z",
+      "before": [
+        "docs/STATE.digest.md",
+        "kit/components/list/list.js",
+        "kit/components/list/list.manifest.ts",
+        "kit/patterns/alert/alert.css",
+        "kit/patterns/alert/alert.manifest.ts",
+        "kit/test/list.test.js",
+        "kit/test/pattern-alert.test.js",
+        "prototypes/agent-chat/chat.css",
+        "prototypes/agent-chat/chat.js",
+        "prototypes/agent-chat/index.html"
+      ],
+      "finished": "2026-12-11T06:41:54Z",
+      "checked": "static",
+      "commit": "2f21cc20"
     }
   ],
   "greenCounts": {
