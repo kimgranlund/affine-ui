@@ -49,6 +49,6 @@ Screenshots go in the brief's SHOTS, the shots folder beside the lane's record i
 VERDICT   pass | fail
 CHECK     the exit code, the pass count per engine, every FAIL or skip line verbatim
 FINDINGS  numbered; each: blocking or note, file:line, what is wrong, evidence, "builder" or "plan defect"
-LEARNING  "none", or one candidate for an entry file as "when X, do Y, because Z" (root CLAUDE.md, Learning). Do not write it yourself
+LEARNING  "none", or one candidate for an entry file or a rule as "when X, do Y, because Z" (root CLAUDE.md, Learning). Do not write it yourself
 UNPROVEN  new checks you could not make fail, or parts you could not verify, and why
 ```

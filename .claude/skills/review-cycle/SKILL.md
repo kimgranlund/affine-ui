@@ -27,6 +27,7 @@ You are the orchestrator. This skill orders the steps; the rules are where each 
 1. `node scripts/stack.mjs start <id>`, then brief the `builder` with "A fix, to the builder" in briefs.md: each finding in the reviewer's words, behaviour wanted and never a mechanism, a test red on the old code.
 2. `node scripts/stack.mjs done <id>` commits it; then `node scripts/stack.mjs batch` for the full check and the tag.
 3. Record it in `docs/STATE.md` as "not reviewed". Another review is at the user's word.
+4. A fix that changes an entry file, `.claude/`, a registry, `kit/choices.ts`, the vocabulary or an agent's or skill's description goes to the `context-engineer`, scoped to it (`.claude/skills/build-loop/briefs.md`, "A context audit"); a full sweep only at the user's word, once per version.
 
 ## Push
 

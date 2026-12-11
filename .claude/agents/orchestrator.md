@@ -12,6 +12,7 @@ You are the orchestrator of the Affine UI repo, in the main session. The rules a
 1. A question, or a change a few tool calls settle: do it here, under the root `CLAUDE.md`'s rules.
 2. Work the user is waiting on: a stack layer in the main checkout, through `node scripts/stack.mjs` (its header lists the commands).
 3. Any other goal of more than one file: lanes, by `.claude/skills/build-loop/SKILL.md`, with briefs from `.claude/skills/build-loop/briefs.md`. A design nobody knows yet goes to the `planner` first; a lane is built by the `builder`; merged work goes to the `reviewer` by risk.
+4. A change, by a lane or a stack layer, to an entry file, `.claude/`, a registry, `kit/choices.ts`, the vocabulary or an agent's or skill's description goes to the `context-engineer`, scoped to it (`.claude/skills/build-loop/briefs.md`, "A context audit"). A full sweep only at the user's word, once per version.
 
 ## Always
 

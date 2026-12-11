@@ -4,6 +4,16 @@ import { at, read, root } from '../lib.mjs';
 import { build } from '../lib.mjs'; // the generated files, not in git (D63)
 import { section, check, same, diff } from './shared.mjs';
 
+/** The Markdown files that tell an agent what to do, found by folder so a new one is read with no list to edit: a Markdown file directly in each of `.claude/agents`, `.claude/rules` and every folder of `.claude/skills`. `list(dir)` names a folder's entries, and none for a file or a missing folder. */
+export const claudeMarkdown = async (list) => {
+  const out = [], md = (f) => f.endsWith('.md');
+  for (const f of await list('.claude/agents')) if (md(f)) out.push(`.claude/agents/${f}`);
+  for (const d of await list('.claude/skills')) for (const f of await list(`.claude/skills/${d}`)) if (md(f)) out.push(`.claude/skills/${d}/${f}`);
+  for (const f of await list('.claude/rules')) if (md(f)) out.push(`.claude/rules/${f}`);
+  return out;
+};
+export const listDir = (dir) => readdir(at(dir)).catch(() => []);
+
 export default async function run(S) {
 // ---- agents: the roles and the loop that runs them point at things that exist ----
 section('agents');
@@ -52,8 +62,16 @@ section('agents');
     check(!problems.length, `.claude/agents/${role}.md: front matter, tools${kind === 'main' ? '' : ' and a report block'}`, problems.join('; '));
   }
   check(models.reviewer !== 'inherit' && models.reviewer !== models.builder, '.claude/agents: the reviewer is pinned to a model other than the builder\'s', `builder is ${models.builder}, reviewer is ${models.reviewer}`);
-  // The build-loop's briefs and the loops README are read by every lane as the agents' files are (L-030).
-  for (const f of ['.claude/skills/build-loop/briefs.md', 'docs/loops/README.md']) texts[f] = await read(f).catch(() => '');
+  // Every agent, skill and rule file is read by folder (L-325), and the loops README as they are (L-030); a new file is held with no list to edit.
+  for (const f of [...await claudeMarkdown(listDir), 'docs/loops/README.md']) texts[f] ??= await read(f).catch(() => '');
+  {
+    const tree = { '.claude/agents': ['a.md', 'b.txt'], '.claude/skills': ['s', 'README'], '.claude/skills/s': ['SKILL.md', 'x.json', 'brief.md'], '.claude/skills/README': [], '.claude/rules': ['r.md', 'sub'], '.claude/rules/sub': ['deep.md'] };
+    const got = await claudeMarkdown(async (d) => tree[d] ?? []);
+    const want = ['.claude/agents/a.md', '.claude/skills/s/SKILL.md', '.claude/skills/s/brief.md', '.claude/rules/r.md'];
+    check(same(got, want), 'agents: the .claude files are found by folder (an agent, a skill\'s own files, a rule; no other extension, nothing deeper), on a fixture', diff(got, want));
+    const real = await claudeMarkdown(listDir);
+    check(['.claude/agents/context-engineer.md', '.claude/skills/review-cycle/SKILL.md', '.claude/skills/build-loop/briefs.md', '.claude/rules/own-writes.md'].every((f) => real.includes(f)), 'agents: the folder read finds the context-engineer, review-cycle, briefs.md and a rule on the disk', real.join(', '));
+  }
   /** What a text names in backticks that does not exist: an `npm run` script package.json lacks, or a path (from the root, or from .claude/) with a file's extension or a closing slash. */
   const namedMissing = async (text, has, scriptList) => {
     const missing = [];

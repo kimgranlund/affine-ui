@@ -7,6 +7,7 @@ import { catalog } from '../lib.mjs';
 import { build, pageHash, keepPages } from '../lib.mjs'; // the generated files, not in git (D63)
 import { derive as deriveBoard, behind as boardBehind, snapshotOf as boardSnapshot, diskFs as boardFs, readSnapshot as boardSynced, SYNCED as BOARD_SYNCED } from '../board.mjs'; // the run board's rows and the register's ids
 import { section, check, same, diff } from './shared.mjs';
+import { claudeMarkdown, listDir } from './agents.mjs';
 
 export default async function run(S) {
   const { diskFs, entryFiles } = S;
@@ -42,9 +43,21 @@ section('records');
   if (new Set(ids).size !== ids.length) qBad.push(`an id is used twice: ${ids.join(', ')}`);
   for (const m of open.matchAll(/^[-*] \*\*(?!Q\d+\*\* \(.*?\): )[^\n]{0,40}/gm)) qBad.push(`an entry without an id and a head: "${m[0]}"`);
   const elsewhere = [['docs/STATE.md', state.replace(open, open.replace(/^- \*\*Q\d+\*\* /gm, '- '))]]; // the whole file but the entries' own ids: the settled part and an entry's text are scanned too
-  for (const f of [...new Set(['CLAUDE.md', '.claude/CLAUDE.md', 'kit/CLAUDE.md', 'tokens/CLAUDE.md', 'scripts/CLAUDE.md', 'jig/CLAUDE.md', 'demo/CLAUDE.md', ...(await entryFiles(diskFs)).filter((f) => f.endsWith('CLAUDE.md')), ...(await diskFs.files('.claude/rules')).filter((f) => f.endsWith('.md')).map((f) => `.claude/rules/${f}`)]), 'docs/registry.ts', '.claude/skills/build-loop/SKILL.md', '.claude/skills/build-loop/briefs.md', '.claude/agents/planner.md', '.claude/agents/builder.md', '.claude/agents/reviewer.md', '.claude/agents/orchestrator.md', ...reg.docs.filter((d) => d.file !== 'STATE.md').map((d) => `docs/${d.file}`)]) elsewhere.push([f, await read(f).catch(() => '')]);
-  for (const [f, text] of elsewhere) for (const m of text.matchAll(/(?<![\w-])Q(\d+)(?![\w-])/g)) if (!ids.includes(`Q${m[1]}`)) qBad.push(`${f} refers to Q${m[1]}, which the register does not hold (answered, or never asked)`);
+  for (const f of [...new Set(['CLAUDE.md', '.claude/CLAUDE.md', 'kit/CLAUDE.md', 'tokens/CLAUDE.md', 'scripts/CLAUDE.md', 'jig/CLAUDE.md', 'demo/CLAUDE.md', ...(await entryFiles(diskFs)).filter((f) => f.endsWith('CLAUDE.md')), ...(await claudeMarkdown(listDir))]), 'docs/registry.ts', ...reg.docs.filter((d) => d.file !== 'STATE.md').map((d) => `docs/${d.file}`)]) elsewhere.push([f, await read(f).catch(() => '')]);
+  const qRefs = (pairs, open) => pairs.flatMap(([f, text]) => [...text.matchAll(/(?<![\w-])Q(\d+)(?![\w-])/g)].filter((m) => !open.includes(`Q${m[1]}`)).map((m) => `${f} refers to Q${m[1]}, which the register does not hold (answered, or never asked)`));
+  qBad.push(...qRefs(elsewhere, ids));
   check(!qBad.length, 'docs/STATE.md: every open question has an id, the date asked and what it blocks, and no file refers to one that is not open', [...new Set(qBad)].join('; '));
+  {
+    // Fixture: the files found by folder (an agent, a skill's file, a rule) are each refused for a Q id the register lacks, and none for one it holds.
+    const tree = { '.claude/agents': ['a.md'], '.claude/skills': ['s'], '.claude/skills/s': ['SKILL.md'], '.claude/rules': ['r.md'] };
+    const found = await claudeMarkdown(async (d) => tree[d] ?? []), bad = [];
+    for (const f of found) {
+      if (qRefs([[f, 'see Q999.']], ['Q1']).length !== 1) bad.push(`${f} with a Q id the register lacks was not refused`);
+      if (qRefs([[f, 'see Q1.']], ['Q1']).length) bad.push(`${f} with an open Q id was refused`);
+    }
+    if (found.length !== 3) bad.push(`the fixture tree gave ${found.length} files, not 3`);
+    check(!bad.length, 'docs/STATE.md: a Q id the register lacks is refused in an agent, a skill file and a rule found by folder, an open one is not, on fixtures', bad.join('; '));
+  }
 
   // The digest the root CLAUDE.md imports in place of STATE.md (L-280): written by scripts/state-digest.mjs, and held to what that script writes now.
   {
@@ -135,7 +148,7 @@ section('records');
   // The route trial (docs/loops/route-trial/tasks.json, schema 6a): its answer key names what exists, and each trial record beside it answers every task once.
   // A heading is a Markdown heading line outside a code fence, its text matched exactly (`kit/catalog.md#ui-button` is `### ui-button`).
   const headingsOf = (text) => { const out = new Set(); let fence = false; for (const line of text.split('\n')) { if (/^\s*(```|~~~)/.test(line)) fence = !fence; else if (!fence) { const m = /^#{1,6} +(.+?) *#* *$/.exec(line); if (m) out.add(m[1]); } } return out; };
-  const routeProblems = async (doc, records, readText) => {
+  const routeProblems = async (doc, records, readText, choiceIds = []) => {
     const out = []; // [rule, message]
     const tasks = Array.isArray(doc?.tasks) ? doc.tasks : [];
     if (!Array.isArray(doc?.tasks) || !tasks.length) out.push(['shape', 'tasks.json has no tasks array']);
@@ -152,6 +165,8 @@ section('records');
         if (heading !== undefined && !(path.endsWith('.md') && headingsOf(text).has(heading))) out.push(['heading', `${t.id}: ${path} has no heading "${heading}"`]);
       }
     }
+    // Every choice of kit/choices.ts has a consumer task whose id is the choice's id, a dash and a number (L-325): a new choice without one is a route nobody tried.
+    for (const c of choiceIds) if (!tasks.some((t) => t?.as === 'consumer' && new RegExp(`^${c}-\\d+$`).test(String(t.id)))) out.push(['choice', `kit/choices.ts has the choice "${c}" and no consumer task "${c}-<n>" in tasks.json`]);
     for (const [name, rec] of records) {
       const rows = Array.isArray(rec?.rows) ? rec.rows : [];
       if (!Array.isArray(rec?.rows)) { out.push(['record', `${name}: has no rows array`]); continue; }
@@ -170,7 +185,8 @@ section('records');
   for (const f of (await readdir(at(trialDir)).catch(() => [])).filter((f) => f.endsWith('.json') && f !== 'tasks.json').sort()) {
     try { records.push([`${trialDir}/${f}`, JSON.parse(await read(`${trialDir}/${f}`))]); } catch (e) { records.push([`${trialDir}/${f}`, { why: e.message }]); }
   }
-  const trialBad = trial ? await routeProblems(trial, records, readOrNull) : [['shape', `${trialDir}/tasks.json cannot be read: ${trialWhy}`]];
+  const choiceIds = (await import(at('kit/choices.ts'))).default.map((c) => c.id);
+  const trialBad = trial ? await routeProblems(trial, records, readOrNull, choiceIds) : [['shape', `${trialDir}/tasks.json cannot be read: ${trialWhy}`]];
   check(!trialBad.length, `route trial: every task's answer names an existing file or heading, ids are unique, and each trial record has a row per task (${trial?.tasks?.length ?? 0} tasks, ${records.length} records)`, trialBad.map((p) => p[1]).join('; ') + `. Fix ${trialDir}/tasks.json or the record: an expect entry is a repo path, or a .md path, # and a heading's exact text`);
 
   // Fixtures, each one change to a sample that passes, each caught by its own rule alone.
@@ -196,6 +212,20 @@ section('records');
       if (!got.length || got.some((p) => p[0] !== rule)) fixtureBad.push(`${what}: expected the ${rule} rule alone, got ${got.length ? got.map((p) => `${p[0]} (${p[1]})`).join(', ') : 'nothing'}`);
     }
     check(!fixtureBad.length, 'route trial: the answer-key rules catch a missing path, a missing heading, a fenced heading, a duplicate id, an "as" that is neither value and a record with a task left out, on fixtures', fixtureBad.join('; '));
+    // A choice with no consumer task: the control passes, and each way to lack one is caught by the choice rule alone.
+    const tk = (id, as = 'consumer') => ({ id, as, task: 'x', expect: ['b.ts'] });
+    const withTasks = (tasks) => ({ status: 'Status: maintained.', tasks });
+    const choiceBad = [];
+    for (const [what, tasks, ids, red] of [
+      ['a choice with its task (the control)', [tk('pick-1')], ['pick'], false],
+      ['a choice no task starts with', [tk('pick-1')], ['pick', 'ghost'], true],
+      ['a choice only an author task starts with', [tk('pick-1'), tk('ghost-1', 'author')], ['pick', 'ghost'], true],
+      ['a task id that only begins with the choice\'s letters', [tk('pickle-1')], ['pick'], true],
+    ]) {
+      const got = await routeProblems(withTasks(tasks), [], readFixture, ids);
+      if (red ? !got.length || got.some((p) => p[0] !== 'choice') : got.length) choiceBad.push(`${what}: ${got.length ? got.map((p) => `${p[0]} (${p[1]})`).join(', ') : 'nothing was reported'}`);
+    }
+    check(!choiceBad.length, 'route trial: a choice of kit/choices.ts with no consumer task is caught by the choice rule alone, as is one only an author task or a longer id stands for, on fixtures', choiceBad.join('; '));
   }
 }
 }

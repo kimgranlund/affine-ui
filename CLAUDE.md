@@ -36,7 +36,7 @@ Each folder has its own `CLAUDE.md` with how to use what is in it and how to cha
 | `prototypes/` | Trials of an idea on the kit, before it is decided: a page and a registry entry each, never part of the system; nothing points in, so the folder can move | `prototypes/CLAUDE.md` |
 | `examples/` | One complete page or file per way in (plain HTML, bundler, agent, theming, JSX), each held equal to its block in `README.md` | `README.md` |
 | `scripts/` | build, check (with the site's lines), serve, validate, and the build-loop's bookkeeping | `scripts/CLAUDE.md` |
-| `.claude/` | The main session's agent (orchestrator), four subagents (planner, builder, reviewer, context-engineer) and the `build-loop` skill: goals as lanes, merged one gate at a time | `.claude/CLAUDE.md` |
+| `.claude/` | The main session's agent (orchestrator), four subagents (planner, builder, reviewer, context-engineer) and the skills `build-loop` (goals as lanes, merged one gate at a time), `review-cycle`, `publish` and `add-component` | `.claude/CLAUDE.md` |
 | `docs/` | `STATE.md` (where work stands), `model.md` (the geometry), `decisions.md` (why), `loops/` (each run's plan, log, result and probes), `registry.ts` (every document's status, every published page's kind), `lineage.md` (a record to act on) | `docs/loops/README.md` |
 
 To find what exists, read a registry, not the folders:
@@ -68,7 +68,7 @@ These files are the repo's only memory; git holds the history. Write a learning 
 3. **It is about a kind of work, not this task:** it reads without the incident.
 4. **It changes an action:** one line, "when X, do Y, because Z".
 
-- **Where:** the narrowest file every affected agent reads, where the cause is defined, not where it showed. A folder's `CLAUDE.md` first (Consume or Author), an agent file for how a role works, this file last and then only as a pointer.
+- **Where:** the narrowest file every affected agent reads, where the cause is defined. What to drive before a kind of fix is done: a `.claude/rules/` file whose `paths:` name that code. Else a folder's `CLAUDE.md` (Consume or Author), an agent file for how a role works, this file last and only as a pointer.
 - **Not learnings:** where work stands (`docs/STATE.md`), an open decision (ask the user), anything the code or a check now prevents.
 - **Budget:** 60 non-blank lines per entry file, 70 words per line; `npm run check` fails past either. Sharpen an existing line before adding one; at the budget, delete or merge one first. Delete a line when a check enforces it, when what it names is gone, or when you follow it and find it wrong.
 - **When:** once, at the end of a session, with the `docs/STATE.md` update, and at most one line; the commit message says what happened. Most sessions add none. In the build-loop only the orchestrator writes.

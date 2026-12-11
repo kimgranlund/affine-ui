@@ -56,7 +56,7 @@ CHANGED   each file, one line each
 CHECK     the exit code and every FAIL or skip line verbatim; pass counts only if you counted them from the output
 WHERE     the directory you built in; the work is uncommitted there
 FOUND     gaps, surprises and anything you picked that the user has not confirmed, for docs/STATE.md
-LEARNING  "none", or one candidate for an entry file as "when X, do Y, because Z" (root CLAUDE.md, Learning). Do not write it yourself
+LEARNING  "none", or one candidate for an entry file or a rule as "when X, do Y, because Z" (root CLAUDE.md, Learning). Do not write it yourself
 NOT DONE  anything the step asked for that you did not do, and why
 ```
 

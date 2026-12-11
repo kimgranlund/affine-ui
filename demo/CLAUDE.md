@@ -1,6 +1,6 @@
 # demo/
 
-A page that uses the kit the way an application would. It is the reference for consuming the kit, and the place to try a new component in context.
+A page that uses the kit the way an application would. It is the reference for consuming the kit, and holds an element of every registered component; an undecided idea is tried as a prototype (root `CLAUDE.md`, Where things are).
 
 ```
 index.html   the page: "Recent builds", a real form, the three form layouts, a scope with a font-size slider, tiers, a section for each family of newer components (menus to the command palette), and a component grown on the page

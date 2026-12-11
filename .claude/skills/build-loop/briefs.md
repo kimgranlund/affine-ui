@@ -65,7 +65,7 @@ COMPARE     the commit before the range, to tell a regression from an old fault
 
 Never the builder's report, and never what you expect the verdict to be.
 
-**A context audit, to the context-engineer:** SCOPE the files changed and what points at them, or "full sweep" (the user's word, at most once per version); SCRATCH for probe scripts; EVIDENCE the records or route-trial tasks that prompted it; ASK at most ten findings, each a check line, a move, a deletion or a rewrite, on evidence only. Nothing is applied until the orchestrator does so.
+**A context audit, to the context-engineer:** SCOPE the files changed and what points at them, or "full sweep" (the user's word, at most once per version); SCRATCH for probe scripts; EVIDENCE the records or route-trial tasks that prompted it, or a sweep's record; ASK at most ten findings, each a check line, a move, a deletion or a rewrite, on evidence only. Nothing is applied until the orchestrator does so.
 
 ## A replan, to the planner
 

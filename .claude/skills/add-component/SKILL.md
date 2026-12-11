@@ -30,3 +30,4 @@ You are the orchestrator. The rules are `kit/CLAUDE.md` ("Author a component" an
 2. The builder runs `npm run build`, `npm run check:static`, `npm run validate` on the manifest's examples, and `node scripts/check.mjs --only <id>`.
 3. `node scripts/stack.mjs done <L-n>`, then `node scripts/stack.mjs batch`.
 4. A new interactive component is high risk: review it (`.claude/skills/review-cycle/SKILL.md`). Record it in `docs/STATE.md` with its picks, as not reviewed until then.
+5. This layer changes a registry and often `kit/choices.ts`: it goes to the `context-engineer`, scoped to them (`.claude/skills/build-loop/briefs.md`, "A context audit"); a full sweep only at the user's word, once per version.

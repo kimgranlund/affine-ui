@@ -17,7 +17,7 @@ You are the orchestrator. Publish only at the user's word, and only from a green
 1. Each generated page is a row of `docs/registry.ts` (kind generated): its artifact's URL, its source file, the hash it was published at. `npm run check` prints a `stale` line for each page behind its source.
 2. Read the artifact (its slug from the URL) for its live version, then republish it from `.green/green-<n>/<file>`, with that version as the base. A live or snapshot page is not this skill's.
 3. Write each published page's hash, as the batch printed it, into its row's `published`, and commit that docs-only change by path (the root `CLAUDE.md`, Record a decision).
-4. Update the "Republish pages" item of the Tracked list in `docs/STATE.md`.
+4. Update the "Pages:" item of the Tracked list in `docs/STATE.md`.
 
 ## Packages (D137)
 
@@ -29,4 +29,4 @@ Three packages at one version: `@affine-ui/tokens`, `@affine-ui/kit`, `@affine-u
 4. A scratch install: `npm pack` the three into a scratch folder, install them into an empty project there, and load a page of a token file, one component and the catalog's validator. Report what ran.
 5. By tag (D139): once the batch's `green-<n>` tag is pushed, the user pushes `v<version>` on the same commit (`git tag v<version> green-<n>`, then `git push origin v<version>`). `.github/workflows/publish.yml` checks the version and the green tag, builds, runs the static check and publishes the three in order with the `NPM_TOKEN` secret.
 6. By hand, the fallback: `npm publish` and `git push` are denied to agents by `.claude/settings.json` (a guard rail, not a guarantee: a prefixed form can slip past it). Give the user the exact commands, one per package, in order, each `cd` into its folder under `.green/green-<n>/packages/` and `npm publish --access public`. Each may ask for a 2FA code; the user types it.
-7. When the user says it is done, confirm with `npm view <name> version`, record the published version and the tag it came from in `docs/STATE.md` (Tracked: "To publish"), and add the news entry's release if `site/news.mjs` waits for it.
+7. When the user says it is done, confirm with `npm view <name> version`, record the published version and the tag it came from in `docs/STATE.md` (Tracked: a "Released <version>" item), and add the news entry's release if `site/news.mjs` waits for it.

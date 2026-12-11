@@ -1,6 +1,6 @@
 {
   "status": "Status: maintained.",
-  "about": "The route trial's task list and answer key (schema 6a, docs/loops/schema-stages/plan.md). One consumer task per option of kit/choices.ts, its answer that option's use; one author task per Author section of the folder guides. Each task's wording is a pick, not confirmed; the task count and any pass bar are the user's (Q26).",
+  "about": "The route trial's task list and answer key (schema 6a, docs/loops/schema-stages/plan.md). One consumer task per option of kit/choices.ts, its answer that option's use; one author task per Author section of the folder guides. Each task's wording is a pick, not confirmed; the task count and any pass bar are the user's (Q26). npm run check holds that every choice has a consumer task named <choice id>-<n>.",
   "expect": "Each entry of expect is a repo path, or a path to a .md file then # and the exact text of one of its headings (kit/catalog.md#ui-button). A consumer answer matches when it writes the element its catalog heading names and names at least one entry (the root guide offers the catalog and the manifest as two routes; sample 1, docs/loops/route-trial/sample-1/result.md); an author answer matches when it names every entry. npm run check holds that each names an existing file or heading.",
   "mustName": "A task with mustName or mustNotName: a matching answer also writes, in the markup it gives, each string of mustName and none of mustNotName. It tells apart options whose files are the same (the two of label are both ui-field). npm run check does not read these two fields.",
   "record": "A trial record is docs/loops/route-trial/<name>.json: { \"status\": \"Status: record.\", \"rows\": [{ \"id\": \"<task id>\", \"opened\": [\"<path>\", \"…\"], \"answer\": \"<the agent's answer>\", \"match\": true | false }] }, one row per task id, in any order, opened in the order the files were opened. npm run check holds one row per task.",
@@ -342,6 +342,131 @@
       ]
     },
     {
+      "id": "several-of-1",
+      "as": "consumer",
+      "task": "The person picks several of the listed options. How long is the list? A few: every one is drawn as a check box, with an optional least and most, and the answer is a list in the form. Which element do I write?",
+      "expect": [
+        "kit/catalog.md#ui-checkbox-group",
+        "kit/components/checkbox-group/checkbox-group.manifest.ts"
+      ]
+    },
+    {
+      "id": "several-of-2",
+      "as": "consumer",
+      "task": "The person picks several of the listed options. How long is the list? Short: it stays on the page, at most eight rows tall before it scrolls, and a click or Space toggles each. Which element do I write?",
+      "expect": [
+        "kit/catalog.md#ui-listbox",
+        "kit/components/listbox/listbox.manifest.ts"
+      ],
+      "mustName": [
+        "multiple"
+      ]
+    },
+    {
+      "id": "several-of-3",
+      "as": "consumer",
+      "task": "The person picks several of the listed options. How long is the list? Too long to scan: they type to filter it, and the chosen ones show as chips in the box. Which element do I write?",
+      "expect": [
+        "kit/catalog.md#ui-combobox",
+        "kit/components/combobox/combobox.manifest.ts"
+      ],
+      "mustName": [
+        "multiple"
+      ]
+    },
+    {
+      "id": "one-after-another-1",
+      "as": "consumer",
+      "task": "Several children sit one after another in a column or a row. Does their room hold them all? Yes: they fit, and the page grows to hold them. Which element do I write?",
+      "expect": [
+        "kit/catalog.md#ui-stack",
+        "kit/components/stack/stack.manifest.ts"
+      ]
+    },
+    {
+      "id": "one-after-another-2",
+      "as": "consumer",
+      "task": "Several children sit one after another in a column or a row. Does their room hold them all? No: more than the room holds, all of them reachable, and the person scrolls along them in one direction. Which element do I write?",
+      "expect": [
+        "kit/catalog.md#ui-list",
+        "kit/components/list/list.manifest.ts"
+      ]
+    },
+    {
+      "id": "one-after-another-3",
+      "as": "consumer",
+      "task": "Several children sit one after another in a column or a row. Does their room hold them all? One at a time: a few slides of one subject the person steps along with controls. Which element do I write?",
+      "expect": [
+        "kit/catalog.md#ui-carousel",
+        "kit/components/carousel/carousel.manifest.ts"
+      ]
+    },
+    {
+      "id": "words-1",
+      "as": "consumer",
+      "task": "Words sit on the page that are not a control. How are they set? In a type role, as an element an agent can write by variant: body, caption, label, title, a note under a figure. Which element do I write?",
+      "expect": [
+        "kit/catalog.md#ui-text",
+        "kit/components/text/text.manifest.ts"
+      ]
+    },
+    {
+      "id": "words-2",
+      "as": "consumer",
+      "task": "Words sit on the page that are not a control. How are they set? A heading of the page or of a section, which a person using a screen reader jumps between. Which element do I write?",
+      "expect": [
+        "kit/catalog.md#Type"
+      ],
+      "mustName": [
+        "t-heading"
+      ]
+    },
+    {
+      "id": "picture-1",
+      "as": "consumer",
+      "task": "A picture sits on the page. What is it? Content: a photo, a product shot, a thumbnail, an image an agent sends by URL. Which element do I write?",
+      "expect": [
+        "kit/catalog.md#ui-image",
+        "kit/components/image/image.manifest.ts"
+      ]
+    },
+    {
+      "id": "picture-2",
+      "as": "consumer",
+      "task": "A picture sits on the page. What is it? A person, a team or an account, with initials while the picture is missing. Which element do I write?",
+      "expect": [
+        "kit/catalog.md#ui-avatar",
+        "kit/components/avatar/avatar.manifest.ts"
+      ]
+    },
+    {
+      "id": "picture-3",
+      "as": "consumer",
+      "task": "A picture sits on the page. What is it? A glyph of the icon set, in the text colour. Which element do I write?",
+      "expect": [
+        "kit/catalog.md#ui-icon",
+        "kit/components/icon/icon.manifest.ts"
+      ]
+    },
+    {
+      "id": "file-1",
+      "as": "consumer",
+      "task": "The person gives a file. Where is it? On their device: they choose it in the picker or drop it, and the form submits its contents. Which element do I write?",
+      "expect": [
+        "kit/catalog.md#ui-upload",
+        "kit/components/upload/upload.manifest.ts"
+      ]
+    },
+    {
+      "id": "file-2",
+      "as": "consumer",
+      "task": "The person gives a file. Where is it? Online already: they give its address, and the form submits the address. Which element do I write?",
+      "expect": [
+        "kit/catalog.md#ui-input",
+        "kit/components/input/input.manifest.ts"
+      ]
+    },
+    {
       "id": "author-tokens",
       "as": "author",
       "task": "Change the value of a constant in the radius token group.",
@@ -360,7 +485,8 @@
         "kit/manifest.ts",
         "kit/components/registry.ts",
         "kit/test/index.html",
-        "kit/test/suite.js"
+        "kit/test/suite.js",
+        "demo/index.html"
       ]
     },
     {
@@ -432,8 +558,7 @@
       "expect": [
         "scripts/CLAUDE.md#Author",
         "scripts/lib.mjs",
-        "scripts/build.mjs",
-        "scripts/check.mjs"
+        ".gitignore"
       ]
     },
     {
@@ -442,8 +567,7 @@
       "task": "Change the report block the builder agent ends with.",
       "expect": [
         ".claude/CLAUDE.md#Author",
-        ".claude/agents/builder.md",
-        ".claude/skills/build-loop/SKILL.md"
+        ".claude/agents/builder.md"
       ]
     }
   ]

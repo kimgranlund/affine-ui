@@ -1,5 +1,5 @@
 {
-  "next": 329,
+  "next": 330,
   "green": 129,
   "layers": [
     {
@@ -9258,13 +9258,16 @@
         "scripts/check/records.mjs"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-11T04:41:41Z",
       "base": "9b44c653",
       "started": "2026-12-11T05:38:41Z",
       "before": [
         "docs/STATE.digest.md"
-      ]
+      ],
+      "finished": "2026-12-11T06:01:10Z",
+      "checked": "static",
+      "commit": "b93944a8"
     },
     {
       "id": "L-326",
@@ -9342,6 +9345,39 @@
       "finished": "2026-12-11T05:38:10Z",
       "checked": "static, pages",
       "commit": "8c7ec6f4"
+    },
+    {
+      "id": "L-329",
+      "slug": "the-chat-plan-s-step-1-the-alert-pattern",
+      "title": "The chat plan's step 1: the alert pattern gains an actions part (data-part=actions in the body, last, a row of ui-button), --pattern-alert-actions-gap at the row gap, a Critical-with-Retry example, geometry at 10, 14 and 22px",
+      "files": [
+        "kit/patterns/alert",
+        "kit/test/pattern-alert.test.js"
+      ],
+      "after": [],
+      "state": "active",
+      "asked": "2026-12-11T05:57:16Z",
+      "base": "b7af1fd6",
+      "started": "2026-12-11T05:57:26Z",
+      "before": [
+        ".claude/agents/builder.md",
+        ".claude/agents/context-engineer.md",
+        ".claude/agents/orchestrator.md",
+        ".claude/agents/reviewer.md",
+        ".claude/skills/add-component/SKILL.md",
+        ".claude/skills/build-loop/briefs.md",
+        ".claude/skills/publish/SKILL.md",
+        ".claude/skills/review-cycle/SKILL.md",
+        "CLAUDE.md",
+        "demo/CLAUDE.md",
+        "docs/STATE.digest.md",
+        "docs/loops/route-trial/tasks.json",
+        "docs/model.md",
+        "kit/CLAUDE.md",
+        "scripts/CLAUDE.md",
+        "scripts/check/agents.mjs",
+        "scripts/check/records.mjs"
+      ]
     }
   ],
   "greenCounts": {
