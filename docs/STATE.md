@@ -239,6 +239,8 @@ Each layer's `result.md` holds its picks (not confirmed unless a decision says s
 
 - **The review of L-322 (2026-12-11, at b7b1baf4)** failed it on three blocking findings, none a regression: a blur in mid-edit drops the memory, so the date is lost; the calendar reads ISO once the time is erased; two assertions of the D132 guard test cannot fail. Full text in `docs/loops/stack/L-322-*/result.md`; the fix is L-330.
 
+- **The review of L-312 to L-314 (2026-12-11, at green-127):** L-312 failed, L-313 and L-314 passed with notes. A signal bound by kit JSX to `ui-listbox`, `ui-checkbox-group` or `ui-toggle-group` stops holding the control after `form.reset()` or a person's edit returns it to `""` (in 0.41.0). The full text is in `docs/loops/stack/L-312-*/result.md`; the fix is L-339.
+
 ## Known gaps
 
 - The validator refuses a link inside a `ui-checkbox` or a `ui-switch`: in ARIA their children are presentational (a switch inherits it from checkbox), so a link there is not announced; "I agree to the terms" with a link puts the link beside the control. Where a page writes one anyway, a click on it, or on any interactive element inside, no longer toggles the control (L-025).
