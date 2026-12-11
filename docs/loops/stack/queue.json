@@ -9407,8 +9407,11 @@
       "after": [
         "L-326"
       ],
-      "state": "queued",
-      "asked": "2026-12-11T06:18:35Z"
+      "state": "active",
+      "asked": "2026-12-11T06:18:35Z",
+      "base": "1bb7d9b0",
+      "started": "2026-12-11T07:44:01Z",
+      "before": []
     },
     {
       "id": "L-331",
@@ -9419,8 +9422,13 @@
         "kit/test/shell-app.test.js"
       ],
       "after": [],
-      "state": "queued",
-      "asked": "2026-12-11T06:18:57Z"
+      "state": "active",
+      "asked": "2026-12-11T06:18:57Z",
+      "base": "1bb7d9b0",
+      "started": "2026-12-11T07:44:01Z",
+      "before": [
+        "docs/STATE.digest.md"
+      ]
     },
     {
       "id": "L-332",
@@ -9466,8 +9474,13 @@
         "kit/test/block-composer.test.js"
       ],
       "after": [],
-      "state": "queued",
-      "asked": "2026-12-11T06:18:57Z"
+      "state": "active",
+      "asked": "2026-12-11T06:18:57Z",
+      "base": "1bb7d9b0",
+      "started": "2026-12-11T07:44:01Z",
+      "before": [
+        "docs/STATE.digest.md"
+      ]
     },
     {
       "id": "L-334",
@@ -9478,8 +9491,13 @@
         "kit/test/upload.test.js"
       ],
       "after": [],
-      "state": "queued",
-      "asked": "2026-12-11T06:18:57Z"
+      "state": "active",
+      "asked": "2026-12-11T06:18:57Z",
+      "base": "1bb7d9b0",
+      "started": "2026-12-11T07:44:01Z",
+      "before": [
+        "docs/STATE.digest.md"
+      ]
     },
     {
       "id": "L-335",
