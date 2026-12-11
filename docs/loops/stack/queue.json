@@ -1,5 +1,5 @@
 {
-  "next": 355,
+  "next": 356,
   "green": 129,
   "layers": [
     {
@@ -10051,6 +10051,22 @@
       "base": "8ae98c5d",
       "started": "2026-12-11T12:43:43Z",
       "before": []
+    },
+    {
+      "id": "L-355",
+      "slug": "the-chat-plan-s-step-9-the-prose-pattern",
+      "title": "The chat plan's step 9: the prose pattern div.prose, generated rich text in the kit's rhythm: p, lists, h3 to h6, blockquote, hr, links in --color-link, inline code, figure.code and table.table in a scroll part; a words choice option and an avoid on ui-text",
+      "files": [
+        "kit/patterns/prose",
+        "kit/patterns/registry.ts",
+        "kit/test/pattern-prose.test.js",
+        "kit/test/suite.js",
+        "kit/choices.ts",
+        "kit/components/text/text.manifest.ts"
+      ],
+      "after": [],
+      "state": "queued",
+      "asked": "2026-12-11T13:31:14Z"
     }
   ],
   "greenCounts": {
