@@ -26,3 +26,31 @@ Which languages ran per engine is not printed.
 
 ## Did not run
 The full check; real keyboards IME; ky and ug in Chromium (no data there). Picks: one-digit means one insert, delete or replace of a digit; the joining-text clause.
+
+## Review
+
+The review of L-322 (2026-12-11, at b7b1baf4) failed it, on three blocking findings, none of them a regression.
+
+**What holds:**
+- **Erase and retype in one focus** keeps the date in all 9 cells (an engine and a language with year-day-month data), and so do typing over, the hour, paste, Undo and Redo, reset, a mode toggle, a refused change, a calendar pick, a clock change and rtl.
+- **Writes stay canonical.** A language change reads as D143 says.
+- **The rule is narrow.** Of about 17.4 M texts, head against base, every difference is in the four languages, with the picker's own joining text and a date part equal to its own or one digit from it. Date and time modes show none.
+- **The route probe** finds only datetime time-edit rows that differ, in the four languages.
+
+**Blocking:**
+1. **A blur in mid-edit loses the date.** An unfinished or erased time, then a blur, then an edit, gives 12 October: at focusout the base asks `textFor` for the unreadable value (`text-field.js:395`), and `date-picker.js:412` replaces the memory while the picker's date text still shows.
+2. **The calendar reads ISO** when the time and joining text are erased ("2027-10-11" opens on 11 October): `#shownDate` reads the form only for text that is not ISO-shaped.
+3. **Two assertions of the D132 guard test cannot fail** (`date-picker.test.js` 1685-1686, 1693-1694): they type a space where kk-Arab joins with ", ", so the one-digit gate, the ISO-first branch and the `?? dateIn` fallback are held by nothing. A real fault passes.
+
+**Notes:**
+4. **The joining-text clause costs a plain space:** retyping " 21:35" with a plain space reads 12 October in kk-Arab, ug and kk-CN.
+5. **The residual is wider than stated:** a typed-over text one digit from the picker's date reads in the form; two digit edits in one focus read ISO at the second.
+6. **Old:** with only the time erased, the calendar opens on today in three of the four languages.
+7. **Sentences to correct:** `result.md:17`, the manifest's residual (160), `date-picker.js:23` (kk-CN missing).
+8. **Unheld:** `oneDigitApart`'s insert and delete branches, the mode and `parseISO` guards, `startsWith` at 460.
+9. **The route probe:** `editMinute` edits the hour's last digit in datetime.
+10. **Bookkeeping:** the commit carries L-327's and L-328's records, as the stack's bookkeeping does.
+
+**Learning,** for `own-writes.md`: when a reader starts to depend on the memory of the kit's own write, drive a blur over text that does not read, then the next edit.
+
+Probes are in the scratchpad's `review-L-322-probes/`. The fix is L-330, one round.
