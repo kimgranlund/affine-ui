@@ -1,5 +1,5 @@
 {
-  "next": 368,
+  "next": 369,
   "green": 130,
   "layers": [
     {
@@ -10380,6 +10380,25 @@
       "finished": "2026-12-12T19:48:36Z",
       "checked": "static",
       "commit": "e97cd373"
+    },
+    {
+      "id": "L-368",
+      "slug": "review-fixes-the-chat-layers-the-chat-pa",
+      "title": "Review fixes, the chat layers: the chat page keeps its attachments part, so removing a chip never drops focus to the body; prose's inline code on --neutral-a2 (D170); no aria-busy on the streaming turn (D158); the transcript's focus and stopped-turn sentences",
+      "files": [
+        "demo/chat.html",
+        "demo/chat.js",
+        "kit/patterns/prose/prose.css",
+        "kit/patterns/prose/prose.manifest.ts",
+        "kit/test/pattern-prose.test.js",
+        "kit/blocks/transcript",
+        "kit/test/block-transcript.test.js"
+      ],
+      "after": [
+        "L-367"
+      ],
+      "state": "queued",
+      "asked": "2026-12-12T20:13:38Z"
     }
   ],
   "greenCounts": {
