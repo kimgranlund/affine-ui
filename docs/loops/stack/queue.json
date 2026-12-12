@@ -1,5 +1,5 @@
 {
-  "next": 367,
+  "next": 368,
   "green": 130,
   "layers": [
     {
@@ -10359,6 +10359,21 @@
       "finished": "2026-12-12T19:27:19Z",
       "checked": "static",
       "commit": "3e4d33df"
+    },
+    {
+      "id": "L-367",
+      "slug": "review-fixes-l-363-a-is-kept-as-text-emp",
+      "title": "Review fixes, L-363: a ! is kept as text, emphasis and links are linear, a table's cells are bounded, a link nested past the limit keeps its text; the manifest's load and timing sentences",
+      "files": [
+        "kit/core/prose.js",
+        "kit/test/prose-render.test.js",
+        "kit/patterns/prose/prose.manifest.ts"
+      ],
+      "after": [
+        "L-363"
+      ],
+      "state": "queued",
+      "asked": "2026-12-12T19:31:54Z"
     }
   ],
   "greenCounts": {
