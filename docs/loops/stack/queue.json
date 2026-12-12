@@ -10328,8 +10328,11 @@
         "prototypes/agent-chat/index.html"
       ],
       "after": [],
-      "state": "queued",
-      "asked": "2026-12-12T19:04:12Z"
+      "state": "active",
+      "asked": "2026-12-12T19:04:12Z",
+      "base": "363efdac",
+      "started": "2026-12-12T19:04:12Z",
+      "before": []
     }
   ],
   "greenCounts": {
