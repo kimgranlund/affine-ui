@@ -1,5 +1,5 @@
 {
-  "next": 364,
+  "next": 365,
   "green": 129,
   "layers": [
     {
@@ -10253,7 +10253,8 @@
         "kit/patterns/prose/prose.manifest.ts",
         "kit/test/prose-render.test.js",
         "kit/test/suite.js",
-        "scripts/check/packages.mjs"
+        "scripts/check/packages.mjs",
+        "kit/blocks/transcript/transcript.manifest.ts"
       ],
       "after": [],
       "state": "active",
@@ -10261,6 +10262,23 @@
       "base": "3b39036a",
       "started": "2026-12-11T20:51:59Z",
       "before": []
+    },
+    {
+      "id": "L-364",
+      "slug": "d169-the-context-engineer-s-evidence-may",
+      "title": "D169: the context-engineer's evidence may be the output of a command the finding names, which a reader can rerun",
+      "files": [
+        ".claude/agents/context-engineer.md"
+      ],
+      "after": [],
+      "state": "active",
+      "asked": "2026-12-11T20:52:19Z",
+      "base": "89c7d386",
+      "started": "2026-12-11T20:52:19Z",
+      "before": [
+        ".claude/agents/context-engineer.md",
+        "docs/decisions.md"
+      ]
     }
   ],
   "greenCounts": {
