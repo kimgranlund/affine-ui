@@ -1,5 +1,5 @@
 {
-  "next": 369,
+  "next": 370,
   "green": 130,
   "layers": [
     {
@@ -10405,6 +10405,29 @@
       "finished": "2026-12-12T20:30:43Z",
       "checked": "static",
       "commit": "cdf2c74c"
+    },
+    {
+      "id": "L-369",
+      "slug": "version-0-42-0-the-user-s-goal-cut-the-n",
+      "title": "Version 0.42.0 (the user's goal, 'cut the next release'): package.json and the lock, the news entry for 0.42.0 (the chat parts), the README's and llms.txt's CDN addresses at 0.42.0",
+      "files": [
+        "package.json",
+        "package-lock.json",
+        "site/news.mjs",
+        "README.md",
+        "llms.txt"
+      ],
+      "after": [
+        "L-368"
+      ],
+      "state": "done",
+      "asked": "2026-12-12T20:30:58Z",
+      "base": "fc4594e7",
+      "started": "2026-12-12T20:30:58Z",
+      "before": [],
+      "finished": "2026-12-12T20:33:55Z",
+      "checked": "static",
+      "commit": "5a6e3946"
     }
   ],
   "greenCounts": {
