@@ -1,5 +1,5 @@
 {
-  "next": 370,
+  "next": 371,
   "green": 130,
   "layers": [
     {
@@ -10428,6 +10428,24 @@
       "finished": "2026-12-12T20:33:55Z",
       "checked": "static",
       "commit": "5a6e3946"
+    },
+    {
+      "id": "L-370",
+      "slug": "code-review-fixes-before-0-42-0-an-image",
+      "title": "Code review fixes before 0.42.0: an image in a link renders no nested link, a queued message sends without taking focus from another field, a transcript keeps its Stopped and Failed statuses across a detach, an image's alt text may hold a link",
+      "files": [
+        "kit/core/prose.js",
+        "kit/test/prose-render.test.js",
+        "kit/blocks/composer",
+        "kit/test/block-composer.test.js",
+        "kit/blocks/transcript",
+        "kit/test/block-transcript.test.js"
+      ],
+      "after": [
+        "L-369"
+      ],
+      "state": "queued",
+      "asked": "2026-12-12T20:53:05Z"
     }
   ],
   "greenCounts": {
