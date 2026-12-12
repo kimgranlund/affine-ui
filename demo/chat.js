@@ -86,18 +86,17 @@ const stream = () => {
     if (shown >= REPLY.length) finish('done');
   }, EVERY);
 };
-composer.addEventListener('submit', (e) => { addPerson(e.detail.text); composer.querySelector('[data-part="attachments"]')?.remove(); stream(); });
+composer.addEventListener('submit', (e) => { addPerson(e.detail.text); composer.querySelector('[data-part="attachments"]')?.replaceChildren(); stream(); });
 composer.addEventListener('stop', () => { if (timer) finish('stopped'); });
 
 // ---- the files tool: a chip in the composer's attachments, with its remove button ----
 composer.addEventListener('tool', (e) => {
   if (e.detail.value !== 'files') return;
-  let box = composer.querySelector('[data-part="attachments"]');
-  if (!box) { box = document.createElement('div'); box.dataset.part = 'attachments'; composer.prepend(box); }
+  const box = composer.querySelector('[data-part="attachments"]'); // written in the markup and kept: the block watches it, and its CSS hides it while it holds no chip
   const chip = document.createElement('span'), media = document.createElement('ui-icon'), name = document.createElement('span'), remove = document.createElement('button'), x = document.createElement('ui-icon');
   chip.className = 'chip'; media.dataset.part = 'media'; media.setAttribute('name', 'file'); name.dataset.part = 'name'; name.textContent = 'notes.txt';
   remove.type = 'button'; remove.dataset.part = 'remove'; remove.setAttribute('aria-label', 'Remove notes.txt'); x.setAttribute('name', 'x'); remove.append(x);
-  remove.addEventListener('click', () => { chip.remove(); if (!box.children.length) box.remove(); });
+  remove.addEventListener('click', () => chip.remove());
   chip.append(media, name, remove); box.append(chip);
 });
 

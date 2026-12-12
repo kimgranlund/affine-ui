@@ -24,7 +24,7 @@ export default definePattern({
     { part: "scroll", by: "author", what: "A div marked data-part=\"scroll\" holding one table.table, directly in the prose: it scrolls sideways when the table is wider than the prose and is a tab stop (tabindex=\"0\"), so it has role=\"region\" and an aria-label naming the table." },
   ],
   tokens: ["--border", "--group-gap", "--inset", "--leading", "--nested-radius", "--line-body", "--margin", "--section-gap", "--slot", "--text-edge", "--text-label", "--text-subheading", "--text-title"],
-  colors: ["--color-ink", "--color-line", "--color-link", "--color-muted", "--color-strong", "--color-under-1"],
+  colors: ["--color-field", "--color-ink", "--color-line", "--color-link", "--color-muted", "--color-strong"],
   properties: [
     { name: "--pattern-prose-line", default: "var(--line-body, 1.5em)", note: "The body's line, one --line-body step." },
     { name: "--pattern-prose-gap", default: "var(--group-gap, 1.1875em)", note: "Between blocks, and below a heading: the group gap." },
@@ -46,7 +46,7 @@ export default definePattern({
     { name: "--pattern-prose-code-size", default: "var(--text-label, 0.875em)", note: "Inline code is the label size." },
     { name: "--pattern-prose-code-padding", default: "var(--inset, calc(0.375em / 0.875))", note: "At each side of inline code; the fallback is over the code's size at 16px." },
     { name: "--pattern-prose-code-radius", default: "var(--nested-radius, calc(0.1875em / 0.875))", note: "One level in, r − M: inline code sits inside the line." },
-    { name: "--pattern-prose-code-bg", default: "var(--color-under-1, gainsboro)", note: "A quiet ground." },
+    { name: "--pattern-prose-code-bg", default: "var(--color-field, gainsboro)", note: "The field ground, which is neutral alpha 2 (D170): a quiet ground that differs from the page's own in both schemes." },
     { name: "--pattern-prose-fg", default: "var(--color-ink, black)" },
     { name: "--pattern-prose-heading-fg", default: "var(--color-strong, black)" },
     { name: "--pattern-prose-muted-fg", default: "var(--color-muted, dimgray)", note: "An h6 and a quote." },

@@ -84,6 +84,38 @@ await test('block-transcript: the jump: after a scroll up it shows and is named;
   reset();
 });
 
+await test('block-transcript: the jump: a press by pointer returns focus to where it was before the press; one that was in the feed goes to the control after the block', async () => {
+  const f = await fixture();
+  const before = f.w.querySelector('#before');
+  window.scrollTo(0, 0);
+  await until(() => jumpShown(f));
+  before.focus();
+  await click(f.jump);
+  eq(await until(() => pageEnd() && !jumpShown(f) && following(f)), true, 'the press reaches the end and the button leaves');
+  eq(document.activeElement?.id, 'before', 'focus is back where it was before the press, not on the body');
+  window.scrollTo(0, 0);
+  await until(() => jumpShown(f));
+  f.w.querySelector('#old').focus();
+  await click(f.jump);
+  await until(() => pageEnd() && !jumpShown(f));
+  eq([document.activeElement?.id, f.feed.contains(document.activeElement)], ['after', false], 'focus that was in the feed goes to the first control after the block, never into the feed');
+  reset();
+});
+
+await test('block-transcript: end(\'stopped\') or end(\'failed\') with no busy turn marks no turn, a person\'s included', async () => {
+  const f = await fixture({ n: 5 });
+  eq(f.feed.lastElementChild.dataset.from, 'person', 'the last turn is a person\'s');
+  f.bt.end('stopped'); f.bt.end('failed');
+  await settled();
+  eq([f.feed.querySelectorAll('[data-part="status"]').length, f.ends], [0, ['stopped', 'failed']], 'no status anywhere; the events still fire');
+  f.bt.busy = true; await settled(); f.bt.busy = false; await settled();
+  f.bt.end('stopped');
+  eq(statusOf(f.feed.lastElementChild).map((s) => s.textContent), ['Stopped'], 'a turn that was busy, cleared by the page, is still the one `end` marks');
+  f.bt.end('stopped');
+  eq(f.feed.querySelectorAll('[data-part="status"]').length, 1, 'and a second end with none busy adds none (the one is kept)');
+  reset();
+});
+
 await test('block-transcript: the live region: the feed is a polite log, busy marks the last turn only, end writes the status and fires once', async () => {
   const f = await fixture({ n: 6 });
   eq([f.feed.getAttribute('role'), f.feed.getAttribute('aria-live'), f.feed.getAttribute('aria-relevant'), f.feed.hasAttribute('aria-busy'), f.bt.hasAttribute('role')], ['log', 'polite', 'additions text', false, false], 'a log, polite, additions and text, no busy of its own');
@@ -91,15 +123,16 @@ await test('block-transcript: the live region: the feed is a polite log, busy ma
   f.feed.lastElementChild.querySelector('[data-part="body"]').insertAdjacentHTML('beforeend', '<ol class="trace"><li data-progress="running" aria-busy="true"><div data-part="row"><span data-part="name">run</span></div></li></ol>');
   f.bt.busy = true;
   await settled();
-  eq([busyOf(f), f.feed.hasAttribute('aria-busy'), f.bt.matches(':state(busy)')], [[5], false, true], 'busy: aria-busy on the last turn only, none on the log');
+  eq([busyOf(f), f.feed.hasAttribute('aria-busy'), f.bt.matches(':state(busy)')], [[], false, true], 'busy (D158): no aria-busy on any turn or the log, so the streamed words are read');
   await add(f);
-  eq(busyOf(f), [6], 'a turn added while busy takes it from the one before');
+  eq([busyOf(f), f.feed.hasAttribute('aria-busy')], [[], false], 'a turn added while busy takes none');
   eq(f.feed.querySelectorAll('li[aria-busy="true"]').length, 1, 'a trace step\'s own aria-busy is not the block\'s to clear');
+  eq(f.feed.querySelectorAll('[aria-busy]:not(li)').length, 0, 'the block wrote aria-busy nowhere');
   f.bt.end('stopped');
   await settled();
   eq([f.bt.busy, busyOf(f), f.ends, f.bt.matches(':state(busy)')], [false, [], ['stopped'], false], 'end(stopped): busy cleared, no aria-busy, one end event');
   const last = f.feed.lastElementChild;
-  eq([statusOf(last).map((s) => s.textContent), statusOf(f.feed.children[5]).length], [['Stopped'], 0], 'the status ends the turn that was busy, in its body');
+  eq([statusOf(last).map((s) => s.textContent), statusOf(f.feed.children[5]).length], [['Stopped'], 0], 'the status ends the turn that was busy (the last when busy was set; the turn added while busy), in its body');
   const box = statusOf(last)[0].getBoundingClientRect(), cs = getComputedStyle(statusOf(last)[0]);
   eq([box.width, box.height, cs.position, cs.clipPath], [1, 1, 'absolute', 'inset(50%)'], 'visually hidden: a 1px clipped box');
   eq(last.textContent.includes('Stopped'), true, 'and in the turn\'s text');
@@ -190,4 +223,28 @@ await test('block-transcript: geometry at 10, 14 and 22px: the jump sticks the o
     near(vh - f.jump.getBoundingClientRect().bottom, 5 * F, `${F}px: a page's own offset (its dock's height) lifts it`);
     reset();
   }
+});
+
+await test('block-transcript: demo/chat.html: removing a focused chip by Enter moves focus to the next chip\'s remove, and the last to the text, never the body', async () => {
+  const stage = await mount(`<iframe style="width:900px;height:700px;border:0" src="${new URL('../../demo/chat.html', import.meta.url).href}"></iframe>`);
+  await new Promise((resolve) => { if (stage.contentDocument?.readyState === 'complete' && stage.contentDocument.querySelector('block-composer')) resolve(); else stage.onload = resolve; });
+  const doc = stage.contentDocument, win = stage.contentWindow;
+  await win.customElements.whenDefined('block-composer');
+  await win.customElements.whenDefined('ui-textarea');
+  const composer = doc.getElementById('composer');
+  await composer.settled;
+  for (let i = 0; i < 2; i++) composer.dispatchEvent(new win.CustomEvent('tool', { detail: { value: 'files' } }));
+  await new Promise((r) => win.requestAnimationFrame(() => win.requestAnimationFrame(() => r())));
+  const removes = () => [...doc.querySelectorAll('[data-part="attachments"] > .chip [data-part="remove"]')];
+  eq(removes().length, 2, 'two chips');
+  stage.focus(); removes()[0].focus();
+  eq([document.activeElement === stage, doc.activeElement?.dataset.part, doc.hasFocus()], [true, 'remove', true], 'the frame holds focus, on the first chip\'s remove');
+  const second = removes()[1];
+  const press = async () => { await drive([{ press: 'Enter' }]); await new Promise((r) => setTimeout(r, 100)); };
+  await press();
+  eq([removes().length, doc.activeElement === second], [1, true], 'the first chip removed: focus is on the next chip\'s remove');
+  await press();
+  eq([removes().length, doc.activeElement?.closest('[data-part="input"]') !== null], [0, true], 'the last chip removed: focus is in the text');
+  eq(doc.activeElement === doc.body, false, 'never the body');
+  eq(!!doc.querySelector('block-composer > [data-part="attachments"]'), true, 'the attachments part stays in the markup');
 });

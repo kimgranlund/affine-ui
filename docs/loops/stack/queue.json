@@ -10397,11 +10397,14 @@
       "after": [
         "L-367"
       ],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-12T20:13:38Z",
       "base": "938ca5cc",
       "started": "2026-12-12T20:13:39Z",
-      "before": []
+      "before": [],
+      "finished": "2026-12-12T20:30:43Z",
+      "checked": "static",
+      "commit": "cdf2c74c"
     }
   ],
   "greenCounts": {

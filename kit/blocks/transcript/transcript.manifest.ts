@@ -21,7 +21,7 @@ export default defineBlock({
   css: "transcript.css",
   view: "transcript.view.js",
   level: "region",
-  summary: "The conversation of a chat: a feed, a ui-list that follows the end, of article.turns, read by a screen reader as it is written (a polite log, streamed words included); a jump button the block shows only while the reader has left the end and there is content after the view; busy, which marks the turn being written; and end(outcome), which clears it and adds a hidden status to a stopped or failed turn.",
+  summary: "The conversation of a chat: a feed, a ui-list that follows the end, of article.turns, read by a screen reader as it is written (a polite log, streamed words included); a jump button the block shows only while the reader has left the end and there is content after the view; busy, which says a reply is being written and which turn; and end(outcome), which clears it and adds a hidden status to the turn that was being written when it stopped or failed.",
   use: "For the turns of a conversation with an assistant, above a composer: it keeps the page at the latest turn while a reply is written, says what a reader of the screen is told, and gives the way back to the end.",
   avoid: [
     { when: "A list of rows that follows its end and has no turns, outcomes or jump button", instead: "ui-list", why: "`ui-list follow` alone keeps a list at its end; the transcript adds the log's live region, the busy turn, the outcome and the jump button for a chat." },
@@ -29,7 +29,7 @@ export default defineBlock({
   ],
   status: "experimental",
   props: [
-    { name: "busy", type: "boolean", default: false, note: "A reply is being written: the last turn of the feed has aria-busy=\"true\", and moves to a turn added meanwhile; the feed itself has none. Cleared by `end()` or by the page.", purpose: "state" },
+    { name: "busy", type: "boolean", default: false, note: "A reply is being written: the block remembers the last turn of the feed as the one being written (it moves to a turn added meanwhile) and writes no aria-busy, on the turn or the feed (D158), so the streamed words are read. A page knows a reply is running by this attribute, `:state(busy)` or the `end` event. Cleared by `end()` or by the page.", purpose: "state" },
   ],
   children: [
     { part: "feed", by: "author", what: "A ui-list, `follow` (the block adds it where the page wrote none), holding the article.turns, with an aria-label that names the conversation. The block gives it role=\"log\", aria-live=\"polite\" and aria-relevant=\"additions text\" where the page wrote none: a turn added is read, and so is text written into one. The page scrolls, not the feed (D164): the list follows the nearest scrolling box, the page by default. Required." },
@@ -47,7 +47,7 @@ export default defineBlock({
     { name: "end", when: "`end(outcome)` was called. Bubbles, is not cancelable. `detail: { outcome }`: \"done\", \"stopped\" or \"failed\". Fires once per call, after busy is cleared and the status written.", detail: "{ outcome }" },
   ],
   states: [
-    { name: "busy", means: "A reply is being written: the last turn has aria-busy.", reach: "the busy attribute", drive: { attrs: { busy: "" } } },
+    { name: "busy", means: "A reply is being written; the last turn is the one being written. No aria-busy is written.", reach: "the busy attribute", drive: { attrs: { busy: "" } } },
     { name: "away", means: "The jump button is shown: the feed is not following and the box it follows has content after the view.", reach: "a scroll up, or focus on a control inside the feed, while a turn is added" },
   ],
   provides: [],
@@ -69,13 +69,13 @@ export default defineBlock({
   example: TRANSCRIPT(),
   examples: [
     { title: "A person's turn and an agent's turn holding prose and a trace, with the jump button the block shows when the reader scrolls up", markup: TRANSCRIPT() },
-    { title: "A reply being written (busy): the last turn is marked aria-busy", markup: TRANSCRIPT(PERSON + AGENT, ' busy') },
+    { title: "A reply being written (busy): no aria-busy, the words are read as they come", markup: TRANSCRIPT(PERSON + AGENT, ' busy') },
   ],
   counterExamples: [],
   notes: [
-    "Method `end(outcome)`, outcome \"done\", \"stopped\" or \"failed\" (anything else throws a TypeError): it clears `busy`, writes the status (\"Stopped\" or \"Failed\", visually hidden, once per turn: a second call replaces it) at the end of the turn that was busy, and fires `end`. \"done\" writes none.",
-    "Live region (D158): the feed is a polite log that reads each turn as it is added and, with aria-relevant \"additions text\", the words written into it. `busy` marks the last turn, not the log, because a busy log is not read at all; the turn's own aria-busy tells a reader that this turn is still changing. This is proven in the DOM only: no screen reader was run, and a reader that holds back a busy turn's changes until it ends reads the streamed words then.",
-    "Following and focus: a turn added never moves focus. With focus on a control inside the feed the list does not follow (list.manifest.ts), so the jump button shows while a turn is added past the view. The button is outside the feed, so pressing it takes focus out of the feed and the list follows again. A press by key hides the button that holds focus, so focus moves to the first control after the block that a Tab reaches (the page's composer), never into the feed; a press by pointer moves none.",
+    "Method `end(outcome)`, outcome \"done\", \"stopped\" or \"failed\" (anything else throws a TypeError): it clears `busy`, writes the status (\"Stopped\" or \"Failed\", visually hidden, once per turn: a second call replaces it) at the end of the turn that was busy, and fires `end`. \"done\" writes none. A turn that was busy and whose `busy` the page cleared before `end` is still the one marked; with no turn busy since the last `end`, a \"stopped\" or \"failed\" marks none (the event still fires).",
+    "Live region (D158): the feed is a polite log that reads each turn as it is added and, with aria-relevant \"additions text\", the words written into it. `busy` writes no aria-busy, on the log or on a turn: a busy log is not read at all, and a reader may hold a busy turn's changes until it ends, which would read the streamed words only at the end. A page that wants to say a reply runs uses `busy`, `:state(busy)` or the `end` event. This is proven in the DOM only: no screen reader was run.",
+    "Following and focus: a turn added never moves focus. With focus on a control inside the feed the list does not follow (list.manifest.ts), so the jump button shows while a turn is added past the view. The button is outside the feed, so pressing it takes focus out of the feed and the list follows again. A press by key hides the button that holds focus, so focus moves to the first control after the block that a Tab reaches (the page's composer), never into the feed; a press by pointer returns focus to the control that had it before the press (a control in the block, the feed's, does not count: focus goes after the block, as for a key; with none focused before, none is), because a press focuses the button in Chromium and Firefox, which then hides.",
     "The page scrolls, not the feed (D164). The block reads the box the list follows by the list's own rule (its own box, else the nearest ancestor that scrolls, else the page), so a feed in a scrolling box follows and offers the jump there.",
     "The jump button sits over the end of the feed (one grid cell), sticky at the bottom of the view, so showing it moves nothing and cannot change the scroll it reads. A page with a fixed dock sets `--block-transcript-jump-offset`.",
   ],

@@ -13,13 +13,16 @@
  * The page writes the feed (a `ui-list follow` of `article.turn`s) and the jump button; the block wires them and draws one thing, the status that ends a stopped or failed reply.
  *   Feed       the block gives it role="log", aria-live="polite" and aria-relevant="additions text" and `follow`, each only where the page wrote none: a turn added is read, and so is
  *              text written into a turn (D158). The name is the page's, an aria-label on the feed (the log is the feed, not the block).
- *   `busy`     a reply is being written: the last direct child of the feed has aria-busy="true", the log has none (a busy log is not read). It moves to a turn added meanwhile; the block
- *              clears the mark it wrote, and one the page wrote on that turn too.
- *   `end(outcome)`  "done", "stopped" or "failed": busy is cleared; on stopped or failed a visually hidden status ("Stopped", "Failed") ends the turn that was busy; `end` fires, bubbling, detail { outcome }.
+ *   `busy`     a reply is being written: the block remembers the last direct child of the feed as the turn being written, and moves it to a turn added meanwhile. It writes no aria-busy
+ *              (D158: a busy turn or log can make a screen reader hold its changes until the end, and the streamed words are to be read); a page tells a person or a script that a reply runs
+ *              by the `busy` attribute, the `:state(busy)` state and the `end` event.
+ *   `end(outcome)`  "done", "stopped" or "failed": busy is cleared; on stopped or failed a visually hidden status ("Stopped", "Failed") ends the turn that was busy, and none when no turn was
+ *              (a call with nothing being written marks nothing); `end` fires, bubbling, detail { outcome }.
  *   Jump       shown (its `hidden` removed) only while the feed is not following and the box it follows has content past its view; a press scrolls that box to its end at once, which
  *              the list sees as the reader's return, so it follows again. The box is the list's rule (list.manifest.ts): its own, else the nearest ancestor that scrolls, else the page.
- *   Focus      the block never moves it, except that a press of the jump button by key (a click with no pointer: detail 0), which hides the button that holds focus, moves it to the first control after the block that a Tab reaches
- *              (the page's composer), where the person can continue; a press by pointer leaves it where the pointer put it. Never into the feed: focus there stops the list following.
+ *   Focus      the block never moves it, except that a press of the jump button, which hides the button that holds focus, returns it: a press by key (a click with no pointer: detail 0) moves it to the
+ *              first control after the block that a Tab reaches (the page's composer); a press by pointer returns it to the control that had it before the press (none, when none had it), or, when that was in the
+ *              block or is gone, to the same control after the block. Never into the feed: focus there stops the list following.
  * States: `busy`, `away` (the jump button is shown).
  */
 import { UIElement } from '../../core/element.js';
@@ -36,7 +39,8 @@ export class BlockTranscript extends UIElement {
 
   /** Bumped by a scroll or a focus move: the fit reads again. */
   #tick = signal(0);
-  /** The turn this block gave aria-busy, and the one `end` marks. @type {Element | null} */ #marked = null;
+  /** The turn being written, the one `end` marks: the last turn while busy, kept when the page clears busy until `end` takes it. Nothing is written on it. @type {Element | null} */ #marked = null;
+  /** The control that held focus when a pointer press began on the jump button, or null. @type {Element | null} */ #before = null;
   /** The frame a read is waiting for, or null. @type {Promise<undefined> | null} */ #waiting = null;
   /** Stops of the statuses mounted, by turn. @type {Map<Element, () => void>} */ #stops = new Map();
 
@@ -76,21 +80,17 @@ export class BlockTranscript extends UIElement {
     return document.scrollingElement ?? document.documentElement;
   }
 
-  /** aria-busy on the last child of the feed while busy, and on no other; only this block's own write is taken back. @param {boolean} busy */
+  /** While busy, the turn being written is the last child of the feed; a page that clears busy leaves it for `end`. @param {boolean} busy */
   #markBusy(busy) {
-    const feed = this.#feed;
-    const last = busy ? feed?.lastElementChild ?? null : null;
-    if (this.#marked && this.#marked !== last) { this.#marked.removeAttribute('aria-busy'); this.#marked = null; }
-    if (last && last.getAttribute('aria-busy') !== 'true') last.setAttribute('aria-busy', 'true');
-    if (last) this.#marked = last;
+    if (busy) this.#marked = this.#feed?.lastElementChild ?? null;
   }
 
   /** Ends the reply: busy is cleared, a stopped or failed one gets its status, `end` fires. @param {'done' | 'stopped' | 'failed'} outcome */
   end(outcome) {
     if (!OUTCOMES.includes(outcome)) throw new TypeError(`block-transcript: end() takes "done", "stopped" or "failed", not ${JSON.stringify(outcome)}`);
-    const turn = this.#marked ?? this.#feed?.lastElementChild ?? null;
+    const turn = this.#marked?.isConnected && this.#feed?.contains(this.#marked) ? this.#marked : null;
     this.busy = false;
-    this.#markBusy(false);
+    this.#marked = null;
     if (turn) {
       this.#stops.get(turn)?.();
       this.#stops.delete(turn);
@@ -114,7 +114,7 @@ export class BlockTranscript extends UIElement {
     }
     this.use(() => () => { for (const stop of this.#stops.values()) stop(); this.#stops.clear(); });
     this.effect(() => { const busy = this.busy; this.state('busy', busy); untracked(() => this.#markBusy(busy)); });
-    // A turn added while busy takes aria-busy from the one before.
+    // A turn added while busy is the one being written.
     this.effect(() => {
       const f = this.#feed;
       if (!f) return undefined;
@@ -128,14 +128,23 @@ export class BlockTranscript extends UIElement {
     this.listen(document, 'scroll', bump, { capture: true, passive: true });
     this.listen(this, 'focusin', bump);
     this.listen(this, 'focusout', bump);
+    this.listen(this, 'mousedown', (/** @type {MouseEvent} */ event) => {
+      const jump = this.#jump, target = event.target instanceof Element ? event.target : null;
+      const held = this.ownerDocument.activeElement;
+      this.#before = jump && target && jump.contains(target) && held && held !== jump ? held : null;
+    }, { capture: true });
     this.listen(this, 'click', (/** @type {MouseEvent} */ event) => {
       const jump = this.#jump, target = event.target instanceof Element ? event.target : null;
       if (!jump || !target || !jump.contains(target) || jump.matches('[disabled], [aria-disabled="true"]')) return;
       const f = this.#feed;
       if (!f) return;
       const box = this.#box(f);
-      // A press by key hides the button that holds focus: focus goes on to the first control after the block (the page's composer), where the person can continue.
-      const next = event.detail === 0 && this.ownerDocument.activeElement === jump ? this.#next() : null;
+      // A press hides the button that holds focus: focus goes back to the control that had it before a press by pointer (not one in the feed), else on to the first control after the block
+      // (the page's composer), where the person can continue.
+      const held = this.#before; this.#before = null;
+      const nothing = event.detail !== 0 && (!held || held === this.ownerDocument.body || held === this.ownerDocument.documentElement);
+      const back = event.detail !== 0 && held instanceof HTMLElement && !nothing && held.isConnected && !this.contains(held) && !held.matches(':disabled, [inert], [inert] *') && held.checkVisibility() ? held : null;
+      const next = this.ownerDocument.activeElement !== jump || nothing ? null : back ?? this.#next();
       box.scrollTo({ top: box.scrollHeight, behavior: 'instant' });
       next?.focus({ preventScroll: true });
       bump();

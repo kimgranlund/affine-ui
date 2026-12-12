@@ -94,7 +94,15 @@ for (const f of [10, 14, 22]) {
     near(R('p1').height, T('--line-body'), 'a line with code, strong, em and a link is one line');
     const c = getComputedStyle($('c1'));
     const probe = document.createElement('i'); probe.style.fontFamily = 'var(--font-mono, ui-monospace, Menlo, monospace)'; scopeOf().append(probe); const mono = getComputedStyle(probe).fontFamily; probe.remove();
-    eq([c.fontFamily === mono, c.backgroundColor === color('var(--color-under-1)'), c.whiteSpace], [true, true, 'normal'], 'code on a quiet ground');
+    eq([c.fontFamily === mono, c.backgroundColor === color('var(--neutral-a2)'), c.whiteSpace], [true, true, 'normal'], 'code on neutral alpha 2 (D170)');
+    for (const scheme of ['light', 'dark']) {
+      scopeOf().style.colorScheme = scheme;
+      const probe2 = document.createElement('i'); probe2.style.background = 'var(--neutral-a2)'; probe2.style.color = 'var(--color-under-1)'; scopeOf().append(probe2);
+      const a2 = getComputedStyle(probe2).backgroundColor, under = getComputedStyle(probe2).color; probe2.remove();
+      const cc = getComputedStyle($('c1')), ground = getComputedStyle($('pr')).backgroundColor;
+      eq([cc.backgroundColor === a2, cc.backgroundColor !== under, cc.backgroundColor !== ground, cc.color !== a2], [true, true, true, true], `${scheme}: inline code is on neutral alpha 2, which is neither the page ground (--color-under-1) nor the prose's, and its text differs from it`);
+    }
+    scopeOf().style.colorScheme = '';
     near(parseFloat(c.fontSize), T('--text-label'), 'inline code is the label size');
     near(parseFloat(c.paddingLeft), T('--inset'), 'padded by the inset');
     eq(getComputedStyle($('c1')).fontFamily !== getComputedStyle($('p1')).fontFamily, true, 'its face is not the paragraph\'s');
