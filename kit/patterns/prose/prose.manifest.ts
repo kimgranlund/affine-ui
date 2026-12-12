@@ -16,8 +16,10 @@ export default definePattern({
   element: "div",
   selector: "div.prose",
   css: "prose.css",
-  script: null,
-  exports: [],
+  script: "kit/core/prose.js",
+  exports: [
+    { name: "renderProse", signature: "renderProse(target, source, options?) → void", what: "Writes Markdown into target, a div.prose, as the plain elements this pattern styles, replacing what it holds. Every character of the source reaches the page as text (createElement, textContent, a closed list of elements and attributes): raw HTML, autolinks, bare addresses, footnotes, task lists and maths show as text. Subset: paragraphs, hard breaks, headings (# is h3, deeper marks shift and stop at h6), emphasis, strong, inline code, links, lists nested to 3, block quotes, fenced code as figure.code (a caption with the language and a Copy button the script wires), GitHub tables in the scroll part (a column ruled ---: is a figure column), rules; an image is a link with its alt. A link's address is read after decoding entities and removing white space and control characters; only http, https, mailto and relative addresses become an href (others leave the link's text), http, https and // ones get rel=\"noopener noreferrer\", none opens a tab. options.headingLevel (3 to 6, default 3), options.highlight(code, language) → a Node (appended) or a string (set as text, never parsed), options.idPrefix (the code captions' ids are <prefix>-code-<n> in document order; default the target's id, else one prefix per target). Called again on the same target it keeps the node of every block whose lines the new source repeats, from the first block that differs it rebuilds, so a stream rebuilds the last block (the block before it too when the new last line joins it, as a list's next item); an open fence or list renders as it stands. Lists and quotes inside one another stop at 3, emphasis and links nest to 12, a link address is read to 2048 characters: the time is linear, a 1 MB source takes about a tenth of a second." },
+  ],
   children: [
     { part: "scroll", by: "author", what: "A div marked data-part=\"scroll\" holding one table.table, directly in the prose: it scrolls sideways when the table is wider than the prose and is a tab stop (tabindex=\"0\"), so it has role=\"region\" and an aria-label naming the table." },
   ],

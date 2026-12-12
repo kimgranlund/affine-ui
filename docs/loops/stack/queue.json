@@ -10257,11 +10257,14 @@
         "kit/blocks/transcript/transcript.manifest.ts"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-11T20:51:59Z",
       "base": "3b39036a",
       "started": "2026-12-11T20:51:59Z",
-      "before": []
+      "before": [],
+      "finished": "2026-12-12T18:56:45Z",
+      "checked": "static",
+      "commit": "f811dde4"
     },
     {
       "id": "L-364",
