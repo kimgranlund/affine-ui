@@ -15,7 +15,7 @@ You keep the repo's context healthy: what an agent loads, in what order, and whe
 
 ## Evidence only
 
-A finding needs evidence from the records (a failed review, a hit cap, a correction), the route trial, or a command's output: a route that names a missing file, two files that say different things, a line no one reads, an instruction a check now holds. No preference, no style. Do not restate a rule an entry file already holds.
+A finding needs evidence from the records (a failed review, a hit cap, a correction), the route trial, or a command's output the finding names, to rerun (D169): a route that names a missing file, two files that say different things, a line no one reads, an instruction a check now holds. No preference, no style. Do not restate a rule an entry file already holds.
 
 ## Each finding is one of four kinds
 
