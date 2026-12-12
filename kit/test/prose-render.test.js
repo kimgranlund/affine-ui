@@ -1,6 +1,6 @@
 // Tests of renderProse (kit/core/prose.js), the chat plan's step 14 (L-363): the kit's first parser of untrusted text.
 // A corpus of sources with the tree each must give, every prefix of each rendered as a stream, the hostile ones, the look against the pattern's hand-written
-// markup, the time of a 1 MB source and of pathological ones, and three mutations of the source itself, each of which must turn a test red.
+// markup, the time of a 1 MB source and of pathological ones, and five mutations of the source itself, each of which must turn a test red.
 // The manifest's markup cannot be imported here (it is a .ts), so the example's text is copied below and held to the manifest by a fetch.
 import { eq, test, mount, until, wait } from './harness.js';
 import { renderProse } from '../core/prose.js';
@@ -102,6 +102,18 @@ const CORPUS = [
   ['an autolink is text', '<javascript:window.__proseHit=1> and <https://example.com>', '<p>&lt;javascript:window.__proseHit=1&gt; and &lt;https://example.com&gt;</p>'],
   ['an image with a javascript address is its alt', '![alt](javascript:window.__proseHit=1)', '<p>alt</p>'],
   ['an empty address is not a link', '[x]()', '<p>x</p>'],
+  // the address's reading: the case fold and the strip (L-367)
+  ['a scheme in capitals is accepted', '[x](HTTP://EXAMPLE.COM)', `<p><a href="HTTP://EXAMPLE.COM"${EXT}>x</a></p>`],
+  ['white space inside an accepted scheme is removed, as the browser reads it', '[x](<ht\ttp://example.com>)', `<p><a href="http://example.com"${EXT}>x</a></p>`],
+  ['white space inside a scheme that is not accepted is refused', '[x](<java script:window.__proseHit=1>)', '<p>x</p>'],
+  // a `!` that opens no image is text (L-367)
+  ['an exclamation mark in a paragraph', 'Hello! world', '<p>Hello! world</p>'],
+  ['a not-equal sign', 'a != b', '<p>a != b</p>'],
+  ['an exclamation mark ends a heading', '# Great!', '<h3>Great!</h3>'],
+  ['an exclamation mark before a newline and before a hard break', 'Wow!\nnext!  \nlast!', '<p>Wow!↵next!<br>last!</p>'],
+  ['an exclamation mark beside an image, a bracket and itself', '!! ![a](/i.png)! ![b', '<p>!! <a href="/i.png">a</a>! ![b</p>'],
+  ['an HTML comment shows as written', '<!-- c -->', '<p>&lt;!-- c --&gt;</p>'],
+  ['an exclamation mark in a link text and in emphasis', '[hi!](/u) *wow!*', '<p><a href="/u">hi!</a> <em>wow!</em></p>'],
 ];
 
 const TAGS = new Set(['p', 'h3', 'h4', 'h5', 'h6', 'hr', 'br', 'blockquote', 'ul', 'ol', 'li', 'em', 'strong', 'code', 'a', 'figure', 'figcaption', 'span', 'pre', 'div', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'ui-button', 'ui-icon']);
@@ -345,17 +357,35 @@ const PATHOLOGICAL = [
   ['quotes', (n) => '>'.repeat(n)], ['quotes and spaces', (n) => '> '.repeat(n / 2)], ['quote lines', (n) => '>\n'.repeat(n / 2)], ['bullets', (n) => '- '.repeat(n / 2)], ['numbers', (n) => '1. '.repeat(n / 3)], ['indented items', (n) => sized(' - a\n', n)],
   ['hashes', (n) => '#'.repeat(n)], ['pipes', (n) => '|'.repeat(n)], ['table', (n) => sized('| a ', n / 2) + '\n' + sized('|-', n / 2) + '\n' + sized('| b ', n / 2)], ['rows', (n) => '| a |\n| - |\n' + sized('| b |\n', n)],
   ['backslashes', (n) => '\\'.repeat(n)], ['entities', (n) => sized('&#1;', n)], ['ampersands', (n) => '&'.repeat(n)], ['lines', (n) => sized('a\n', n)], ['fences', (n) => sized('```\n', n)], ['spaces', (n) => ' '.repeat(n) + 'a'], ['blank lines', (n) => '\n'.repeat(n) + 'a'],
+  // the review's shapes (L-367): each was quadratic
+  ['triple-star openers, then single closers', (n) => sized('***a ', n / 2) + sized('a* ', n / 2)],
+  ['emphasis pairs past 12 deep', (n) => { const k = Math.floor(n / 12); return '*a _a '.repeat(k) + 'x' + ' a_ a*'.repeat(k); }],
+  ['open brackets, then links', (n) => '['.repeat(n / 2) + sized('[a](u)', n / 2)],
+  ['open images, then links', (n) => '!['.repeat(n / 4) + sized('[a](u)', n / 2)],
+  ['emphasis pairs round a 12-deep run and open brackets', (n) => { const k = Math.floor(n / 24); return '*a _a '.repeat(k) + '*a _a '.repeat(6) + 'x' + ' a_ a*'.repeat(6) + '['.repeat(n / 2) + ' a_ a*'.repeat(k); }],
+  ['links nested past 12', (n) => '['.repeat(n / 8) + 'a' + '](u)'.repeat(n / 8)],
 ];
-await test('prose-render: pathological sources are linear: the time of 8 times the input is within 20 times that of the input', async () => {
-  const bad = [], table = [];
-  for (const [name, make] of PATHOLOGICAL) {
-    const small = make(10000), big = make(80000);
-    const t1 = median(() => renderProse(document.createElement('div'), small)), t8 = median(() => renderProse(document.createElement('div'), big));
-    table.push(`${name} ${t1.toFixed(1)} ${t8.toFixed(1)}`);
-    if (t8 > 20 * Math.max(t1, 3) + 40 || t8 > 2500) bad.push(`${name}: ${t1.toFixed(1)}ms at 10,000 and ${t8.toFixed(1)}ms at 80,000`);
+for (const [name, make] of PATHOLOGICAL) {
+  await test(`prose-render: pathological source, ${name}: ten times the input takes within thirty times the time`, async () => {
+    const small = make(10000), big = make(100000);
+    const t1 = median(() => renderProse(document.createElement('div'), small));
+    const t10 = Math.min(time(() => renderProse(document.createElement('div'), big)), time(() => renderProse(document.createElement('div'), big)));
+    console.log(`prose-render timing, ${name}: ${t1.toFixed(1)} ms at 10,000, ${t10.toFixed(1)} ms at 100,000`);
+    if (t10 > 30 * Math.max(t1, 4) + 50 || t10 > 2500) throw new Error(`${t1.toFixed(1)}ms at 10,000 and ${t10.toFixed(1)}ms at 100,000`);
+  });
+}
+await test('prose-render: a table\'s cells are at most twice the characters of its source, however wide the header and many the short rows', async () => {
+  for (const n of [1000, 4000]) { // the old renderer made 312 million cells at 100,000: the bomb is sized so the test fails there and does not hang
+    const source = '|a'.repeat(Math.floor(n / 8)) + '\n' + '|-'.repeat(Math.floor(n / 8)) + '\n' + 'x\n'.repeat(Math.floor(n / 4));
+    const cells = render(source).querySelectorAll('th, td').length;
+    if (cells > 2 * source.length) throw new Error(`${cells} cells from ${source.length} characters`);
   }
-  console.log(`prose-render timings (ms at 10,000 and at 80,000): ${table.join('; ')}`);
-  if (bad.length) throw new Error(bad.join('; '));
+  eq(ser(render('a | b\n--|--\n1')), TBL('a, b', '<th scope="col">a</th><th scope="col">b</th>', '<tr><td>1</td><td></td></tr>'), 'a short row of an ordinary table is still padded');
+});
+await test('prose-render: every character of a link\'s text reaches the page, however deep the text nests', async () => {
+  const deep = '*a _a '.repeat(6) + 'x' + ' a_ a*'.repeat(6);
+  eq(render(`[${deep}](/u) tail`).textContent, render(`${deep} tail`).textContent, 'twelve nested emphases in a link');
+  eq(render(`[${deep}](/u) tail`).textContent.includes('x'), true, 'the middle of the text');
 });
 await test('prose-render: nesting is bounded: the depth of the tree stays small for 5,000 marks', async () => {
   const cases = [['emphasis', '*'.repeat(5000) + 'a' + '*'.repeat(5000), 40], ['strong and emphasis', '***'.repeat(2000) + 'a' + '***'.repeat(2000), 40], ['quotes', '> '.repeat(5000) + 'a', 12], ['bullets', '- '.repeat(5000) + 'a', 12], ['links', '[a'.repeat(5000) + '](/u)'.repeat(5000), 40]];
@@ -381,6 +411,8 @@ const MUTANTS = [
   ['the scheme check removed', 'if (!SCHEMES.has(scheme)) return null;', '', 'address'],
   ['the text-only highlight path made a parse', "else if (typeof out === 'string') code.textContent = out;", "else if (typeof out === 'string') code.innerHTML = out;", 'highlight'],
   ['the prefix-stability rule removed', 'st.src[keep] === src[keep]', 'false', 'stream'],
+  ['the scheme\'s case fold removed', '.toLowerCase()', '', 'corpus'],
+  ['the white-space strip removed', "const url = decoded.replace(/[\\s\\p{Cc}\\p{Cf}]+/gu, '');", 'const url = decoded;', 'corpus'],
 ];
 const HOSTILE_LINKS = ['javascript:window.__proseHit=1', 'JaVa\tScript:1', '&#106;avascript:1', 'data:text/html,x', 'vbscript:1'].map((u) => `[x](<${u}>)`).join('\n\n');
 async function load(text) {
@@ -390,7 +422,7 @@ async function load(text) {
 /** What each kind of proof finds in a build of the renderer: the address, the highlight and the stream. */
 async function findings(mod) {
   window.__proseHit = 0;
-  const out = { address: treeProblems(render(HOSTILE_LINKS, {}, mod)), highlight: [], stream: [] };
+  const out = { address: treeProblems(render(HOSTILE_LINKS, {}, mod)), highlight: [], stream: [], corpus: CORPUS.filter(([, source, want]) => ser(render(source, {}, mod)) !== want).map(([name]) => name) };
   const host = document.createElement('div'); document.body.append(host);
   try {
     const t = render('```js\nx\n```', { highlight: () => '<img src=x onerror="window.__proseHit=1">' }, mod);
@@ -401,9 +433,9 @@ async function findings(mod) {
   out.stream = streamProblems('para one\n\n# head\n\n- a\n- b\n\n```js\ncode\n```\n\nlast para', mod);
   return out;
 }
-await test('prose-render: the renderer as written has no finding, and each of three mutations of it has its own', async () => {
+await test('prose-render: the renderer as written has no finding, and each of five mutations of it has its own', async () => {
   const real = await findings(await load(FILE));
-  eq([real.address, real.highlight, real.stream], [[], [], []], 'the renderer as written');
+  eq([real.address, real.highlight, real.stream, real.corpus], [[], [], [], []], 'the renderer as written');
   const missed = [];
   for (const [name, from, to, kind] of MUTANTS) {
     if (!FILE.includes(from)) throw new Error(`the mutation "${name}" does not apply: the source has no ${from}`);

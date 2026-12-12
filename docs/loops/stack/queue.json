@@ -10372,11 +10372,14 @@
       "after": [
         "L-363"
       ],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-12T19:31:54Z",
       "base": "3a66a785",
       "started": "2026-12-12T19:31:55Z",
-      "before": []
+      "before": [],
+      "finished": "2026-12-12T19:48:36Z",
+      "checked": "static",
+      "commit": "e97cd373"
     }
   ],
   "greenCounts": {

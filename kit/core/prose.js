@@ -29,8 +29,11 @@
  * Called on a target whose children are not what the last call left, or with other options, it rebuilds all.
  *
  * Limits: lists and quotes inside one another stop at 3 (the next marker is text, in the line of the item it is in); emphasis and links nest to 12
- * (deeper marks are dropped, their text kept); a link destination is read up to 2048 characters. Each is what keeps the time linear: the
- * backtick closers are looked up, not rescanned, the emphasis match keeps its lower bounds, and no pattern has two open quantifiers on a line.
+ * (deeper marks are dropped, their text kept, a link's too); a link destination is read up to 2048 characters. Each is what keeps the time linear:
+ * the backtick closers are looked up, not rescanned, the emphasis match keeps its lower bounds, no pattern has two open quantifiers on a line,
+ * the open brackets are made inactive by one number, and the work of wrapping and of making links is one budget of 32 steps a character of the line
+ * (a refused wrap spends it too; past it marks are dropped and their text kept). A table's cells are at most twice the characters of its source:
+ * a short row is padded to the header's width only while the table's characters last.
  */
 import { copyCode } from './copy.js';
 
@@ -239,7 +242,9 @@ function parseBlocks(lines, depth) {
       const rows = [];
       i += 2;
       while (i < n && !blank(lines[i]) && !starts(lines[i], depth)) rows.push(splitRow(lines[i++]));
-      b = { t: 'table', head: tb.head, right: tb.right, rows };
+      let size = 0;
+      for (let k = s; k < i; k++) size += lines[k].length;
+      b = { t: 'table', head: tb.head, right: tb.right, rows, size };
     } else {
       lead(line);
       const parts = [line.slice(at)];
@@ -336,6 +341,7 @@ function parseInline(text) {
   let dTail = dRoot;
   const dRemove = (/** @type {any} */ d) => { d.prev.next = d.next; if (d.next) d.next.prev = d.prev; else dTail = d.prev; };
   const brackets = /** @type {any[]} */ ([]);
+  let dead = 0; // the brackets below this place in the stack are inactive (a link was made after them), kept as one number so a link costs no walk of the stack
   /** @type {Map<number, { pos: number[], k: number }> | null} */
   let runs = null;
   let from = 0, i = 0;
@@ -343,10 +349,12 @@ function parseInline(text) {
 
   /** Put the nodes between a and b in a wrapper, unless that nests too deep. */
   function wrap(/** @type {Node_} */ a, /** @type {Node_} */ b, /** @type {string} */ type) {
+    if (budget < 0) return;
     let lvl = 0, count = 0;
-    for (let n = a.next; n && n !== b; n = n.next) { count++; if ((n.lvl ?? 0) > lvl) lvl = n.lvl ?? 0; }
+    // the walk stops where the budget would run out, so a refused wrap costs no more than the budget it spends
+    for (let n = a.next; n && n !== b; n = n.next) { if (++count >= budget) { budget = -1; return; } if ((n.lvl ?? 0) > lvl) lvl = n.lvl ?? 0; }
     budget -= count + 1;
-    if (lvl >= MAX_WRAP || budget < 0) return;
+    if (lvl >= MAX_WRAP) return;
     const w = /** @type {Node_} */ ({ t: type, lvl: lvl + 1, first: null, last: null, prev: a, next: b });
     if (a.next !== b) { w.first = a.next; w.last = b.prev; w.first.prev = null; w.last.next = null; }
     a.next = w; b.prev = w;
@@ -433,13 +441,16 @@ function parseInline(text) {
     } else if (ch === '[' || (ch === '!' && text[p + 1] === '[')) {
       flush(p);
       const image = ch === '!';
-      brackets.push({ node: addText(image ? '![' : '['), image, d: dTail, active: true });
+      brackets.push({ node: addText(image ? '![' : '['), image, d: dTail });
       i = from = p + (image ? 2 : 1);
     } else if (ch === ']') {
       flush(p);
       const op = brackets.pop();
       i = p + 1;
-      if (!op || !op.active) continue;
+      if (!op) continue;
+      const place = brackets.length, live = place >= dead;
+      if (dead > place) dead = place;
+      if (!live) continue;
       const r = text[p + 1] === '(' ? linkTail(text, p + 2) : null;
       if (!r) continue;
       emphasis(op.d);
@@ -447,16 +458,18 @@ function parseInline(text) {
       if (href === null) unlink(open);
       else {
         const kids = open.next;
-        let lvl = 0, count = 0;
-        for (let n = kids; n; n = n.next) { count++; if ((n.lvl ?? 0) > lvl) lvl = n.lvl ?? 0; }
-        budget -= count;
-        open.t = 'a'; open.href = href; open.lvl = lvl + 1;
-        if (kids) { open.first = kids; open.last = tail; kids.prev = null; tail.next = null; }
-        else open.first = open.last = { t: 'text', s: href, prev: null, next: null };
-        delete open.s; open.next = null; tail = open;
-        if (lvl >= MAX_WRAP) { /* too deep: keep the text, drop the link */ open.t = 'text'; open.s = ''; }
+        let lvl = 0, count = 0, over = budget < 0;
+        for (let n = kids; n && !over; n = n.next) { if (++count > budget) { over = true; break; } if ((n.lvl ?? 0) > lvl) lvl = n.lvl ?? 0; }
+        if (over) budget = -1; else budget -= count;
+        if (over || lvl >= MAX_WRAP) { open.t = 'text'; open.s = ''; } // too deep or too much work: the link goes, its text stays where it is
+        else {
+          open.t = 'a'; open.href = href; open.lvl = lvl + 1;
+          if (kids) { open.first = kids; open.last = tail; kids.prev = null; tail.next = null; }
+          else open.first = open.last = { t: 'text', s: href, prev: null, next: null };
+          delete open.s; open.next = null; tail = open;
+        }
       }
-      if (!op.image) for (const b of brackets) b.active = false;
+      if (!op.image) dead = brackets.length;
       i = from = r.end;
     } else if (ch === '&') {
       ENTITY.lastIndex = p;
@@ -465,13 +478,13 @@ function parseInline(text) {
       flush(p);
       addText(entity(e[1], e[2], e[3]));
       i = from = p + e[0].length;
-    } else { // a newline
+    } else if (ch === '\n') {
       let e = p;
       while (e > from && text[e - 1] === ' ') e--;
       if (e > from) addText(text.slice(from, e));
       if (p - e >= 2) add({ t: 'br' }); else addText('\n');
       i = from = p + 1;
-    }
+    } else i = p + 1; // a `!` that opens no image is text
   }
   flush(text.length);
   emphasis(dRoot);
@@ -571,9 +584,13 @@ function blockNode(b, ctx) {
       const thead = el('thead'); thead.appendChild(head); table.appendChild(thead);
       if (b.rows.length) {
         const tbody = el('tbody');
+        let room = b.size; // padding a short row to the header's width draws on this: a table's cells are at most twice the characters of its source
         for (const row of b.rows) {
           const tr = el('tr');
-          b.head.forEach((_, c) => { const td = el('td'); if (b.right[c]) attr(td, 'data-figure', ''); inline(td, row[c] ?? ''); tr.appendChild(td); });
+          const own = Math.min(row.length, b.head.length), gap = b.head.length - own;
+          const width = gap <= room ? b.head.length : own;
+          if (gap <= room) room -= gap;
+          for (let c = 0; c < width; c++) { const td = el('td'); if (b.right[c]) attr(td, 'data-figure', ''); inline(td, row[c] ?? ''); tr.appendChild(td); }
           tbody.appendChild(tr);
         }
         table.appendChild(tbody);
