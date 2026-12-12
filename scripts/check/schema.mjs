@@ -666,7 +666,7 @@ const PARSER_FORMS = [
     const walk = (nodes) => { for (const n of nodes) if (n.type === 'element') { if (n.tag.startsWith('ui-')) seen.set(page, (seen.get(page) ?? 0) + 1); walk(n.children); } };
     walk(parseMarkup(markup).nodes);
   };
-  for (const file of ['demo/index.html', 'demo/shell.html', 'jig/jig.src.html']) {
+  for (const file of ['demo/index.html', 'demo/shell.html', 'demo/chat.html', 'jig/jig.src.html']) {
     const html = await read(file).catch(() => '');
     const body = /<body[^>]*>([\s\S]*)<\/body>/i.exec(html)?.[1];
     if (body === undefined) { faults.push(`${file}: no <body>`); continue; }
@@ -676,8 +676,8 @@ const PARSER_FORMS = [
   const { cases: kitCases } = await import(at('kit/test/cases.js'));
   const extra = [...new Set(list.flatMap((m) => kitCases(m).map((c) => c.html)))];
   for (const markup of extra) run(`kit/test/cases.js "${markup.slice(0, 60)}"`, 'kit/test/cases.js', markup, { fragment: true });
-  for (const page of ['demo/index.html', 'demo/shell.html', 'jig/jig.src.html', 'manifests', 'kit/test/cases.js']) if (!seen.get(page)) faults.push(`${page}: no kit element was inspected`);
-  check(!faults.length, `schema: the kit's own pages (demo, shell, jig), every manifest example and kit/test/cases.js pass the validator on the real catalog`,
+  for (const page of ['demo/index.html', 'demo/shell.html', 'demo/chat.html', 'jig/jig.src.html', 'manifests', 'kit/test/cases.js']) if (!seen.get(page)) faults.push(`${page}: no kit element was inspected`);
+  check(!faults.length, `schema: the kit's own pages (demo, shell, chat, jig), every manifest example and kit/test/cases.js pass the validator on the real catalog`,
     `${faults.slice(0, 8).join('; ')}${faults.length > 8 ? `; and ${faults.length - 8} more` : ''}: a rule that refuses the kit's own markup is wrong, or the markup is; npm run validate -- --fresh <file> shows one page`);
 }
 {
@@ -696,7 +696,7 @@ const PARSER_FORMS = [
     return { faults, advice: r.advice };
   };
   const faults = [], counts = {};
-  const pages = ['site/dist/site.html', 'demo/dist/demo.html', 'demo/shell.html', 'jig/dist/jig.html'];
+  const pages = ['site/dist/site.html', 'demo/dist/demo.html', 'demo/shell.html', 'demo/chat.html', 'jig/dist/jig.html'];
   let siteHtml = '';
   for (const file of pages) {
     const html = await read(file).catch(() => null);
@@ -707,7 +707,7 @@ const PARSER_FORMS = [
     for (const a of r.advice) counts[a.id] = (counts[a.id] ?? 0) + 1;
   }
   const said = Object.entries(counts).sort().map(([id, n]) => `${n} ${id}`).join(', ') || 'none';
-  check(!faults.length, `schema: the built pages (site, demo, shell, jig) pass the validator whole, each <template>'s content as a fragment (advice: ${said})`,
+  check(!faults.length, `schema: the built pages (site, demo, shell, chat, jig) pass the validator whole, each <template>'s content as a fragment (advice: ${said})`,
     `${faults.slice(0, 8).join('; ')}${faults.length > 8 ? `; and ${faults.length - 8} more` : ''}: fix the page's source and rebuild, or the rule; npm run validate <file> shows one page`);
   // The mutations: a wrong enum on the first ui-button inside a route template (a fault in either mode), and an unnamed ui-input in the chrome, before the first route.
   const bad = [];

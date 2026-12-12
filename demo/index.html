@@ -126,6 +126,12 @@
     <h2 class="ty t-subheading">Recent builds</h2>
     <p>The last three things built into the kit, newest first, each live. The links go to where it is used further down this page.</p>
     <div class="three builds">
+      <ui-card heading="Chat">
+        <div data-part="head"><p data-part="description">An agent chat built only from the catalog: the transcript block follows the end and reads each message as it is written, <code>renderProse</code> turns an agent's Markdown into prose escape-first, a trace shows its steps, and the composer block queues what is typed while a reply runs.</p></div>
+        <span class="ty t-label how">12 Dec 2026 · 0.42.0</span>
+        <ui-spinner aria-label="A reply being written"></ui-spinner>
+        <span class="ty t-label"><a href="chat.html">The chat page</a></span>
+      </ui-card>
       <ui-card heading="Locale">
         <div data-part="head"><p data-part="description">A <code>ui-locale</code> gives the kit's own words, in the page's languages, to what is inside it; here the calendar's two month controls speak French. The table is JSON in a script, so a page written as markup needs no code.</p></div>
         <span class="ty t-label how">8 Dec 2026 · 0.39.0</span>
@@ -136,12 +142,6 @@
         <span class="ty t-label how">28 Nov 2026 · 0.35.0</span>
         <ui-image variant="header" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='30'%3E%3Crect width='40' height='30' fill='teal'/%3E%3Crect y='12' width='40' height='6' fill='khaki'/%3E%3C/svg%3E" alt="A teal field under a pale band"></ui-image>
         <span class="ty t-label"><a href="#displays">Every size in Displays</a></span>
-      </ui-card>
-      <ui-card heading="List">
-        <div data-part="head"><p data-part="description">A2UI's List: a column or a row of any children that scrolls in one direction. A horizontal one hides its scrollbar and caps each child at the measure; while it overflows it is a Tab stop, and the arrows, Home and End scroll it.</p></div>
-        <span class="ty t-label how">28 Nov 2026 · 0.35.0</span>
-        <ui-list orientation="horizontal"><ui-card heading="main"><p>Build 412 passed in 62s.</p></ui-card><ui-card heading="loop/grid"><p>Build 411 passed in 58s.</p></ui-card><ui-card heading="loop/tree"><p>Build 410 passed in 70s.</p></ui-card><ui-card heading="loop/list"><p>Build 409 failed in 12s.</p></ui-card></ui-list>
-        <span class="ty t-label"><a href="#displays">A long log in Displays</a></span>
       </ui-card>
     </div>
   </section>

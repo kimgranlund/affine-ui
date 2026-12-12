@@ -1,5 +1,5 @@
 {
-  "next": 366,
+  "next": 367,
   "green": 130,
   "layers": [
     {
@@ -10336,6 +10336,29 @@
       "finished": "2026-12-12T19:22:13Z",
       "checked": "static",
       "commit": "c395603a"
+    },
+    {
+      "id": "L-366",
+      "slug": "the-chat-page-in-the-demo-s-recent-build",
+      "title": "The chat page in the demo's Recent builds and in the validator's page lists (L-365's follow-ups)",
+      "files": [
+        "demo/index.html",
+        "scripts/check/schema.mjs"
+      ],
+      "after": [
+        "L-365"
+      ],
+      "state": "done",
+      "asked": "2026-12-12T19:22:34Z",
+      "base": "d9ea6e3d",
+      "started": "2026-12-12T19:22:34Z",
+      "before": [
+        "demo/index.html",
+        "scripts/check/schema.mjs"
+      ],
+      "finished": "2026-12-12T19:27:19Z",
+      "checked": "static",
+      "commit": "3e4d33df"
     }
   ],
   "greenCounts": {
