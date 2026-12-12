@@ -58,8 +58,9 @@ export const prototypes: Prototype[] = [
     id: 'agent-chat',
     name: 'Agent chat',
     summary: 'An agent chat page built only from kit parts (the App Shell, the composer, disclosures, a hover card, alerts, an empty state and a skeleton) to find which parts a chat needs that the kit does not have.',
-    status: 'trial',
-    date: '2026-12-10',
+    status: 'promoted',
+    date: '2026-12-12',
+    became: 'kit/blocks/transcript',
   },
 ];
 
