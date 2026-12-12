@@ -61,6 +61,8 @@ const CORPUS = [
   ['a link with emphasis in its text', '[*a*](/u)', '<p><a href="/u"><em>a</em></a></p>'],
   ['a link title is dropped', '[a](/u "t")', '<p><a href="/u">a</a></p>'],
   ['an image is a link with its alt', '![alt text](/img.png)', '<p><a href="/img.png">alt text</a></p>'],
+  ['an image inside a link is its alt only (L-370)', '[![build](https://ci/badge.svg)](https://ci/run)', `<p><a href="https://ci/run"${EXT}>build</a></p>`],
+  ['a link inside an image is text in it; an image opener outlives a link inside it (L-370)', '![a [b](u)](v)', '<p><a href="v">a b</a></p>'],
   ['an unordered list', '- a\n- b', '<ul><li>a</li><li>b</li></ul>'],
   ['an ordered list with a start', '3. a\n4. b', '<ol start="3"><li>a</li><li>b</li></ol>'],
   ['lists nested to 3', '- a\n  - b\n    - c', '<ul><li>a<ul><li>b<ul><li>c</li></ul></li></ul></li></ul>'],
@@ -130,6 +132,7 @@ function treeProblems(root) {
       if (a.name === 'class' && !((e.localName === 'figure' && a.value === 'code') || (e.localName === 'table' && a.value === 'table'))) bad.push(`a class ${a.value}`);
     }
     if (e.localName === 'a') {
+      if (e.parentElement?.closest('a')) bad.push('an a inside an a');
       const href = e.getAttribute('href');
       let protocol = '';
       try { protocol = new URL(href, document.baseURI).protocol; } catch { protocol = 'unparsable'; }

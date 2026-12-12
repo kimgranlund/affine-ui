@@ -112,7 +112,7 @@ export class BlockTranscript extends UIElement {
       if (!feed.hasAttribute('aria-relevant')) feed.setAttribute('aria-relevant', 'additions text');
       if (!feed.hasAttribute('follow')) feed.setAttribute('follow', '');
     }
-    this.use(() => () => { for (const stop of this.#stops.values()) stop(); this.#stops.clear(); });
+    // The statuses are static nodes in the turns: they stay in the DOM across a disconnect, and nothing of theirs runs to stop (the map holds each one's stop for the next `end`).
     this.effect(() => { const busy = this.busy; this.state('busy', busy); untracked(() => this.#markBusy(busy)); });
     // A turn added while busy is the one being written.
     this.effect(() => {

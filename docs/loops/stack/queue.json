@@ -10444,11 +10444,14 @@
       "after": [
         "L-369"
       ],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-12T20:53:05Z",
       "base": "993b53be",
       "started": "2026-12-12T20:53:06Z",
-      "before": []
+      "before": [],
+      "finished": "2026-12-12T21:02:50Z",
+      "checked": "static",
+      "commit": "da893795"
     }
   ],
   "greenCounts": {

@@ -448,7 +448,7 @@ function parseInline(text) {
       const op = brackets.pop();
       i = p + 1;
       if (!op) continue;
-      const place = brackets.length, live = place >= dead;
+      const place = brackets.length, live = op.image || place >= dead; // a link deactivates the `[` openers below it, not the `![` ones (CommonMark)
       if (dead > place) dead = place;
       if (!live) continue;
       const r = text[p + 1] === '(' ? linkTail(text, p + 2) : null;
@@ -503,8 +503,8 @@ function attr(e, name, value) {
   if (!ATTRIBUTES.has(name)) throw new Error(`prose: ${name} is not an attribute of the subset`);
   e.setAttribute(name, value);
 }
-/** @param {Node} parent @param {Node_ | null | undefined} first @param {number} depth */
-function emit(parent, first, depth) {
+/** @param {Node} parent @param {Node_ | null | undefined} first @param {number} depth @param {boolean} [inLink] a link or an image is open: no `a` is written inside an `a`, the inner one is its text only */
+function emit(parent, first, depth, inLink = false) {
   let buf = '';
   const drain = () => { if (buf) { parent.appendChild(document.createTextNode(buf)); buf = ''; } };
   for (let n = first; n; n = n.next) {
@@ -512,13 +512,14 @@ function emit(parent, first, depth) {
     drain();
     if (n.t === 'br') parent.appendChild(el('br'));
     else if (n.t === 'code') { const c = el('code'); c.textContent = n.s ?? ''; parent.appendChild(c); }
+    else if (n.t === 'a' && inLink) { drain(); emit(parent, n.first, depth + 1, true); }
     else {
       const w = el(n.t);
       if (n.t === 'a') {
         attr(w, 'href', /** @type {string} */ (n.href));
         if (/^(?:https?:|[/\\]{2})/i.test(/** @type {string} */ (n.href))) attr(w, 'rel', 'noopener noreferrer');
       }
-      emit(w, n.first, depth + 1);
+      emit(w, n.first, depth + 1, inLink || n.t === 'a');
       parent.appendChild(w);
     }
   }

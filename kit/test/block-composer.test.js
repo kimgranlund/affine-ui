@@ -1139,3 +1139,19 @@ await test('block-composer: the model menu is one group named by its CLAUDE kick
   eq(em > 0, true, 'narrow: the label is dropped');
   eq(lone.querySelector('[data-part="model"]').getAttribute('aria-label'), 'Claude Opus 5.5', 'the caret alone is named by the full name');
 });
+
+await test('block-composer: a queued message sent when busy ends moves no focus; one sent by Enter keeps focus on the text (L-370)', async () => {
+  const f = await fixture();
+  const other = document.createElement('button');
+  other.id = 'elsewhere'; other.textContent = 'Elsewhere';
+  f.w.append(other);
+  f.bc.busy = true; await settle();
+  f.text.focus(); await type('hello'); await press('Enter');
+  eq(f.bc.matches(':state(queued)'), true, 'queued');
+  other.focus();
+  f.bc.busy = false; await settle();
+  eq([f.log.filter((e) => e[0] === 'submit').map((e) => e[1].text), document.activeElement === other], [['hello'], true], 'sent from the queue, and focus stayed on the other field');
+  f.text.focus(); await type('again'); await press('Enter');
+  eq([f.log.filter((e) => e[0] === 'submit').length, f.input.contains(document.activeElement)], [2, true], 'sent by Enter: focus on the text');
+  f.w.remove();
+});

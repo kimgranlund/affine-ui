@@ -171,7 +171,7 @@ export class BlockComposer extends UIElement {
   #flush() {
     const text = this.#queued;
     this.#unqueue();
-    if (text !== null && text === this.text) this.#submit();
+    if (text !== null && text === this.text) this.#submit(false);
   }
 
   /** The chosen model: the models menu's radio items follow `model`, and the button shows the chosen label. */
@@ -268,15 +268,15 @@ export class BlockComposer extends UIElement {
     if (slider && Number(slider.value) !== at) slider.value = String(at);
   }
 
-  /** Sends the text: `submit`, then the text is cleared and focus is on the text, unless it was cancelled. */
-  #submit() {
+  /** Sends the text: `submit`, then the text is cleared and focus is on the text, unless it was cancelled. A send from the queue (`focus` false) moves no focus. @param {boolean} [focus] */
+  #submit(focus = true) {
     const input = this.#input;
     if (!input || input.isDisabled || this.disabled || !this.text.trim()) return false;
     const event = new CustomEvent('submit', { cancelable: true, detail: { text: this.text, model: this.model, effort: this.effortName } });
     if (!this.dispatchEvent(event)) return true;
     input.value = '';
     this.#sync();
-    input.focus();
+    if (focus) input.focus();
     return true;
   }
 

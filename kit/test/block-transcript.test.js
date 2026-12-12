@@ -248,3 +248,18 @@ await test('block-transcript: demo/chat.html: removing a focused chip by Enter m
   eq(doc.activeElement === doc.body, false, 'never the body');
   eq(!!doc.querySelector('block-composer > [data-part="attachments"]'), true, 'the attachments part stays in the markup');
 });
+
+await test('block-transcript: the statuses end() wrote survive the block leaving the page and coming back (L-370)', async () => {
+  const f = await fixture({ n: 5 });
+  f.bt.busy = true; await settled();
+  f.bt.end('failed');
+  await settled();
+  eq(statusOf(f.feed.lastElementChild).map((s) => s.textContent), ['Failed'], 'written');
+  const parent = f.bt.parentElement;
+  f.bt.remove(); await settled(); await wait(0);
+  parent.append(f.bt); await settled(); await wait(0);
+  eq(statusOf(f.bt.querySelector('[data-part="feed"]').lastElementChild).map((s) => s.textContent), ['Failed'], 'still there after remove and append');
+  f.bt.busy = true; await settled(); f.bt.end('stopped'); await settled();
+  eq(statusOf(f.bt.querySelector('[data-part="feed"]').lastElementChild).map((s) => s.textContent), ['Stopped'], 'and a later end replaces it');
+  reset();
+});
