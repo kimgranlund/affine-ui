@@ -30,7 +30,7 @@ await test('loader: a tag in the markup is undefined and unstyled until the load
     const d = f.contentDocument, b = d.getElementById('b');
     eq([f.contentWindow.customElements.get('ui-button'), f.contentWindow.getComputedStyle(b).display], [undefined, 'inline'], 'before: undefined and unstyled');
     const loader = await f.contentWindow.start();
-    await loader.settled();
+    await loader.idle();
     eq(!!f.contentWindow.customElements.get('ui-button'), true, 'after: defined');
     eq(b.matches(':defined'), true, 'the element is upgraded');
     eq(f.contentWindow.getComputedStyle(b).display !== 'inline', true, 'after: styled by button.css');
@@ -42,12 +42,12 @@ await test('loader: a tag inserted later, and one inside an inserted subtree, lo
   const f = await frame('');
   try {
     const d = f.contentDocument, w = f.contentWindow, loader = await w.start();
-    await loader.settled();
+    await loader.idle();
     eq(w.customElements.get('ui-select'), undefined, 'nothing loaded for a page with no kit tag');
     const holder = d.createElement('div');
     holder.innerHTML = '<section><ui-select name="r" aria-label="Region"><div data-part="list"><ui-option value="a">A</ui-option></div></ui-select></section>';
     d.body.append(holder);
-    await loader.settled();
+    await loader.idle();
     eq(['ui-select', 'ui-option'].map((t) => !!w.customElements.get(t)), [true, true], 'the select, nested two deep in what was inserted, and its option');
     eq(links(f, 'option/option.css') === 1 && links(f, 'select/select.css') === 1, true, 'each stylesheet is linked');
     eq(w.getComputedStyle(d.querySelector('ui-select')).display !== 'inline', true, 'the select is styled');
@@ -59,7 +59,7 @@ await test('loader: a container brings its items before any item exists (the `wi
   try {
     const w = f.contentWindow, loader = await w.start();
     f.contentDocument.body.append(f.contentDocument.createElement('ui-tabs'));
-    await loader.settled();
+    await loader.idle();
     eq(['ui-tabs', 'ui-tab', 'ui-tab-panel'].map((t) => !!w.customElements.get(t)), [true, true, true], 'tabs, tab and panel');
   } finally { f.remove(); }
 });
@@ -68,10 +68,10 @@ await test('loader: each file is fetched and linked once, however many tags use 
   const f = await frame('<ui-input aria-label="a"></ui-input>');
   try {
     const d = f.contentDocument, w = f.contentWindow, loader = await w.start();
-    await loader.settled();
+    await loader.idle();
     for (let i = 0; i < 4; i++) { const b = d.createElement('ui-button'); b.textContent = 'x'; d.body.append(b); }
     d.body.insertAdjacentHTML('beforeend', '<div><ui-button>y</ui-button><ui-input aria-label="b"></ui-input><ui-number aria-label="n"></ui-number></div>');
-    await loader.settled();
+    await loader.idle();
     await wait(50);
     eq([fetched(f, 'button/button.css'), fetched(f, 'button/button.define.js'), links(f, 'button/button.css')], [1, 1, 1], 'button: one fetch of each file, one link');
     eq([fetched(f, 'text-field/text-field.css'), links(f, 'text-field/text-field.css'), fetched(f, 'input/input.css')], [1, 1, 1], 'the text-field base, shared by the input and the number, once');
@@ -87,7 +87,7 @@ await test('loader: a stylesheet the page already links is not linked again; a s
     const own = d.createElement('link'); own.rel = 'stylesheet'; own.href = pkg('components/button/button.css'); d.head.append(own);
     const loader = await w.start();
     d.body.append(d.createElement('ui-button'));
-    await loader.settled();
+    await loader.idle();
     eq(links(f, 'button/button.css'), 1, 'the page\'s own link stands alone');
     eq(!!w.customElements.get('ui-button'), true, 'the define file still loads');
     loader.stop();
@@ -109,7 +109,7 @@ await test('loader: a define file is imported only after the tag\'s stylesheets 
     eq(held.length > 0 && held.every((l) => l.rel === 'stylesheet'), true, 'the loader made its stylesheet links and they are held');
     eq([w.customElements.get('ui-button'), fetched(f, 'button/button.define.js')], [undefined, 0], 'with its sheets not loaded the define file is neither imported nor defined');
     held.forEach((l) => attach(l));
-    await loader.settled();
+    await loader.idle();
     eq([!!w.customElements.get('ui-button'), fetched(f, 'button/button.define.js')], [true, 1], 'once they load it is imported and defined');
     eq(w.getComputedStyle(d.getElementById('b')).height !== 'auto', true, 'and styled');
   } finally { f.remove(); }

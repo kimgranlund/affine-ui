@@ -56,7 +56,7 @@ for (const f of [10, 14, 22]) {
 
   await test(`pattern specimens at ${f}px: fitSpecimens gives an exhibit wider than its span the whole line, a row of its own, and the rest keep their spans; none is clipped`, async () => {
     await mount(markup(f, '2000px', { inner: ['<div id="wide" style="width:900px">wide</div>', '<span>b</span>', '<span>c</span>'] }));
-    const stop = fitSpecimens($('g')); await frames();
+    const { stop } = fitSpecimens({}, { root: $('g') }); await frames();
     const inset = Math.max(token($('w'), '--grid-inset'), 4), col = 2000 / 10;
     eq([$('s1').hasAttribute('data-whole'), $('s2').hasAttribute('data-whole'), $('s3').hasAttribute('data-whole')], [true, false, false], 'only the wide exhibit is marked whole');
     near(box('s1').width, 2000, 'it is the whole line'); eq(box('s2').top >= box('s1').bottom - 0.02, true, 'the next starts a row after it');
@@ -71,7 +71,7 @@ for (const f of [10, 14, 22]) {
 
   await test(`pattern specimens at ${f}px: fitSpecimens marks a row joined but its last figure, the first row has no rule, and a row draws one rule from its first figure to its last`, async () => {
     await mount(markup(f, '2000px', { inner: ['<span>a</span>', '<span>b</span>', '<span>c</span>', '<span>d</span>', '<span>e</span>'] }));
-    const stop = fitSpecimens($('g')); await frames();
+    const { stop } = fitSpecimens({}, { root: $('g') }); await frames();
     eq([1, 2, 3, 4, 5].map((n) => [$('s' + n).hasAttribute('data-joined'), $('s' + n).hasAttribute('data-first-row')]), [[true, true], [true, true], [false, true], [true, false], [false, false]], 'joined but the last of each row; the first row marked');
     eq([rule('s1').display, rule('s3').display, rule('s4').display, rule('s5').display], ['none', 'none', 'block', 'block'], 'the first row draws no rule, the second does');
     near(box('s4').right, box('s5').left, 'the fourth figure touches the fifth, so the row has one rule');
@@ -107,7 +107,7 @@ for (const scheme of ['light', 'dark']) {
 
 await test('pattern specimens: fitSpecimens takes less than a pixel over the span as rounding (WebKit rounds a fractional table up), and two pixels or more as overflow', async () => {
   await mount(markup(14, '2000px', { inner: ['<div id="near" style="width:calc(100% + 0.6px)">a</div>', '<div id="over" style="width:calc(100% + 2px)">b</div>', '<span>c</span>'] }));
-  const stop = fitSpecimens($('g')); await frames();
+  const { stop } = fitSpecimens({}, { root: $('g') }); await frames();
   eq([$('s1').hasAttribute('data-whole'), $('s2').hasAttribute('data-whole')], [false, true], 'under a pixel over keeps its span; two pixels over takes the whole line');
   stop();
 });

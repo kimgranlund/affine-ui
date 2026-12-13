@@ -10741,12 +10741,15 @@
       "after": [
         "L-372"
       ],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-13T02:44:55Z",
-      "worktree": ".claude/worktrees/stack-L-381",
       "base": "486d34f1",
       "started": "2026-12-13T06:23:40Z",
-      "before": []
+      "before": [],
+      "checked": "static, starters,lens,live,loader,pattern-specimens,pages, WebKit owed",
+      "webkitOwed": true,
+      "finished": "2026-12-13T06:43:19Z",
+      "commit": "1a20eeba"
     },
     {
       "id": "L-382",

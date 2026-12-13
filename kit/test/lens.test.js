@@ -54,7 +54,7 @@ await test('lens: in Chromium a liquid glass surface\'s backdrop filter names an
     + `<div class="scope" data-material="frosted-glass" style="font-size:14px"><ui-card level="dialog" id="f"><p>F</p></ui-card></div>`);
   const a = document.getElementById('a'), b = document.getElementById('b');
   const before = getComputedStyle(a).backdropFilter;
-  const stop = startLens({ attribute: 'data-material', value: 'liquid-glass' });
+  const { stop } = startLens({ attribute: 'data-material', value: 'liquid-glass' });
   try {
     await frames(3);
     if (!CHROMIUM) {

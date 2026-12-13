@@ -2,10 +2,11 @@
 /**
  * specimens.js: fitSpecimens, the script of the specimens pattern (kit/patterns/specimens). It imports nothing.
  *
- *   const stop = fitSpecimens(document.querySelector('main'));   // every div.specimens in it, now and as they change
+ *   const { stop, settled } = fitSpecimens({}, { root: document.querySelector('main') });   // every div.specimens in it, now and as they change
  *   stop();
  *
- * fitSpecimens(root = document) → () => void
+ * fitSpecimens(options = {}, { root = document } = {}) → { stop, settled }  (D180)
+ *   `options` is empty for now. `settled` resolves after the first fit; `stop()` is safe twice and settles a fit not yet made.
  *   Measures each `div.specimens` under `root` (or `root` itself) and writes three marks on its figures, which specimens.css reads:
  *     data-whole      the exhibit (the figure's child that is not its caption) is wider than the figure's content box at the span the figure has
  *                     (three or four columns), itself or in an element inside it that clips what it holds (not a box of a pixel, a scroll-snap scroller or an ellipsis): the figure takes the whole line and the next figure starts a row after it. A rule, not a list:
@@ -64,9 +65,11 @@ const boxesIn = (root, each) => {
   list.forEach(each);
 };
 
-/** @param {ParentNode} [root] @returns {() => void} */
-export function fitSpecimens(root = document) {
+/** @param {{}} [options] @param {{ root?: ParentNode }} [scope] @returns {{ stop: () => void, settled: Promise<void> }} */
+export function fitSpecimens(options = {}, { root = document } = {}) {
   let frame = 0, stopped = false;
+  /** @type {() => void} */ let first = () => {};
+  const settled = new Promise((resolve) => { first = () => resolve(undefined); });
   const watched = new Set();
   const ro = new ResizeObserver(() => schedule());
   const mo = new MutationObserver(() => schedule());
@@ -83,9 +86,11 @@ export function fitSpecimens(root = document) {
     await Promise.all(all.map((e) => /** @type {any} */ (e).settled));
     if (stopped) return;
     boxesIn(root, measure);
+    first();
   }
   function schedule() { if (!frame && !stopped) frame = requestAnimationFrame(() => { run(); }); }
   schedule();
-  document.fonts?.ready.then(schedule);
-  return () => { stopped = true; ro.disconnect(); mo.disconnect(); if (frame) cancelAnimationFrame(frame); };
+  /** @type {Document} */ (/** @type {any} */ (root).ownerDocument ?? root).fonts?.ready.then(schedule);
+  const stop = () => { stopped = true; ro.disconnect(); mo.disconnect(); if (frame) cancelAnimationFrame(frame); first(); };
+  return { stop, settled };
 }

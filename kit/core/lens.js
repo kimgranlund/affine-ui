@@ -2,10 +2,11 @@
 /**
  * lens.js: startLens, the lens of Liquid Glass (tokens/materials, L-097): it bends what is behind a glass surface near its rounded edge, as a convex pane does. It imports nothing.
  *
- *   const stop = startLens({ attribute: 'data-<the material attribute>', value: 'liquid-glass' });   // every such surface in the document, now and as the page changes
+ *   const { stop, settled } = startLens({ attribute: 'data-<the material attribute>', value: 'liquid-glass' });   // every such surface in the document, now and as the page changes
  *   stop();                     // every surface back to its stylesheet's filter, every filter it made removed
  *
- * startLens({ attribute, value }, doc = document) → () => void
+ * startLens({ attribute, value }, { root = document } = {}) → { stop, settled }  (D180)
+ *   `settled` resolves after the first scan (at once where the lens is unsupported); `stop()` is safe twice and settles a scan not yet made. `root` is the document or the element whose surfaces are lensed.
  *   The page names the material (the kit names none: a component reads its relief's roles, and the page picks the material, tokens/CLAUDE.md):
  *   `attribute` is the attribute a region names its material by, `value` Liquid Glass's name in it.
  *   - Where: an element whose nearest region with `attribute` (itself included) has `value`, and whose own computed `backdrop-filter` is not
@@ -95,8 +96,11 @@ function drawMap(w, h, radii, band) {
   return canvas.toDataURL('image/png');
 }
 
-/** @param {string} attribute @param {string} value @param {Document} doc */
-function startIn(attribute, value, doc) {
+/** @param {string} attribute @param {string} value @param {ParentNode & Node} root @returns {{ stop: () => void, settled: Promise<void> }} */
+function startIn(attribute, value, root) {
+  const doc = root.ownerDocument ?? /** @type {Document} */ (root);
+  /** @type {() => void} */ let first = () => {};
+  const settled = new Promise((resolve) => { first = () => resolve(undefined); });
   const glass = `[${attribute}="${CSS.escape(value)}"]`, named = `[${attribute}]`;
   /** @type {Map<string, { el: SVGFilterElement, users: number }>} */
   const filters = new Map();
@@ -203,10 +207,12 @@ function startIn(attribute, value, doc) {
   const scan = () => {
     frame = 0;
     if (stopped) return;
+    first();
     /** @type {Set<HTMLElement>} */
     const found = new Set();
     if (allowed()) {
-      for (const region of doc.querySelectorAll(glass)) {
+      const regions = [...(root.nodeType === 1 && /** @type {Element} */ (root).matches(glass) ? [/** @type {Element} */ (root)] : []), ...root.querySelectorAll(glass)];
+      for (const region of regions) {
         for (const el of /** @type {HTMLElement[]} */ ([region, ...region.querySelectorAll('*')])) {
           if (!(el instanceof HTMLElement) || el.closest(named) !== region || found.has(el)) continue;
           const was = lensed.get(el);
@@ -224,12 +230,13 @@ function startIn(attribute, value, doc) {
   const later = () => { if (!frame && !stopped) frame = requestAnimationFrame(scan); };
 
   const watch = new MutationObserver(later);
-  watch.observe(doc.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: [attribute, 'class', 'level', 'variant', 'size', 'hidden', 'open', 'popover'] });
+  watch.observe(root.nodeType === 9 ? doc.documentElement : root, { subtree: true, childList: true, attributes: true, attributeFilter: [attribute, 'class', 'level', 'variant', 'size', 'hidden', 'open', 'popover'] });
   for (const m of media) m?.addEventListener('change', later);
   later();
 
-  return () => {
+  const stop = () => {
     stopped = true;
+    first();
     if (frame) cancelAnimationFrame(frame);
     watch.disconnect();
     resize.disconnect();
@@ -237,10 +244,11 @@ function startIn(attribute, value, doc) {
     for (const el of [...lensed.keys()]) clear(el);
     host?.remove();
   };
+  return { stop, settled };
 }
 
-/** @param {{ attribute: string, value: string }} material @param {Document} [doc] @returns {() => void} */
-export function startLens({ attribute, value }, doc = document) {
-  if (!lensSupported() || typeof ResizeObserver === 'undefined') return () => {};
-  return startIn(attribute, value, doc);
+/** @param {{ attribute: string, value: string }} material @param {{ root?: ParentNode & Node }} [scope] @returns {{ stop: () => void, settled: Promise<void> }} */
+export function startLens({ attribute, value }, { root = document } = {}) {
+  if (!lensSupported() || typeof ResizeObserver === 'undefined') return { stop() {}, settled: Promise.resolve() };
+  return startIn(attribute, value, root);
 }

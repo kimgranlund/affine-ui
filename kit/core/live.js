@@ -2,11 +2,12 @@
 /**
  * live.js: announce, the kit's live regions: a message a screen reader speaks and the screen does not show. It imports modal.js.
  *
- *   await announce('Saved');                                   // polite: spoken when the reader is idle
- *   await announce('Connection lost', { politeness: 'assertive' });
+ *   await announce('Saved').settled;                           // polite: spoken when the reader is idle
+ *   announce('Connection lost', { politeness: 'assertive' });
  *
- * announce(message, { politeness = 'polite' } = {}) → Promise<void>
- *   - Rejects with a TypeError when politeness is neither 'polite' nor 'assertive'. The message is String(message).
+ * announce(message, { politeness = 'polite', root = document } = {}) → { stop, settled }  (D180)
+ *   - Throws a TypeError when politeness is neither 'polite' nor 'assertive'. The message is String(message). `root` is the document (or a node in it) whose region is written.
+ *   - `settled` resolves when the text is written; `stop()` cancels a write not yet made (and settles it), or empties the region if it still holds this message; safe twice.
  *   - Regions: one per politeness per document, made on first use: a <div data-kit-live="polite|assertive"
  *     aria-live="polite|assertive" aria-atomic="true">. The kit makes no other; it never removes one. tokens/reset.css
  *     draws it visually hidden (`[data-kit-live]`, a 1px clipped box): a page without reset.css shows it.
@@ -16,10 +17,10 @@
  *     moves back out (or into the next modal still open) when that dialog closes. Each move empties it first, so a
  *     moved region repeats nothing.
  *   - Writing: at the call the region is emptied and placed; one task later it is placed again and its text set to
- *     the message, and the promise resolves. So a region made by this call is in the tree before its text arrives, and
+ *     the message, and `settled` resolves. So a region made by this call is in the tree before its text arrives, and
  *     a message equal to the last one is still a change, and is announced again. A later call replaces the text of an
- *     earlier one that has not been spoken: to keep both, await the first.
- *   - It holds the regions only through their document; no timer outlives a call, no observer, no frame.
+ *     earlier one that has not been spoken: to keep both, await the first's `settled`.
+ *   - It holds the regions only through their document; its one timer ends with the write or `stop()`, no observer, no frame.
  */
 
 import { topModal } from './modal.js';
@@ -51,12 +52,12 @@ const place = (region) => {
 
 /**
  * @param {unknown} message
- * @param {{ politeness?: Politeness }} [options]
- * @returns {Promise<void>}
+ * @param {{ politeness?: Politeness, root?: ParentNode & Node }} [options]
+ * @returns {{ stop: () => void, settled: Promise<void> }}
  */
-export async function announce(message, { politeness = 'polite' } = {}) {
+export function announce(message, { politeness = 'polite', root = document } = {}) {
   if (politeness !== 'polite' && politeness !== 'assertive') throw new TypeError(`announce: politeness must be 'polite' or 'assertive', not ${String(politeness)}`);
-  const doc = document;
+  const doc = root.ownerDocument ?? /** @type {Document} */ (root);
   let map = regions.get(doc);
   if (!map) regions.set(doc, map = new Map());
   let region = map.get(politeness);
@@ -69,7 +70,16 @@ export async function announce(message, { politeness = 'polite' } = {}) {
   }
   region.textContent = '';
   place(region);
-  await new Promise((resolve) => setTimeout(resolve));
-  place(region);
-  region.textContent = String(message);
+  const text = String(message), at = region;
+  /** @type {() => void} */ let done = () => {};
+  const settled = new Promise((resolve) => { done = () => resolve(undefined); });
+  let written = false;
+  /** @type {ReturnType<typeof setTimeout> | 0} */ let timer = setTimeout(() => { timer = 0; place(at); at.textContent = text; written = true; done(); });
+  return {
+    settled,
+    stop() {
+      if (timer) { clearTimeout(timer); timer = 0; done(); }
+      else if (written) { written = false; if (at.textContent === text) at.textContent = ''; }
+    },
+  };
 }

@@ -26,6 +26,6 @@ export async function copyCode(figure) {
     const text = code.textContent ?? '';
     try { await navigator.clipboard.writeText(text); ok = true; } catch { ok = false; }
   }
-  await announce(phraseAt(figure, ok ? 'copied' : 'copyFailed', undefined, PHRASES));
+  await announce(phraseAt(figure, ok ? 'copied' : 'copyFailed', undefined, PHRASES)).settled;
   return ok;
 }

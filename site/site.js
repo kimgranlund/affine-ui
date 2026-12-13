@@ -118,7 +118,7 @@ document.querySelector('.site-bar ui-icon[data-site="gear"]')?.setAttribute('nam
 const main = /** @type {HTMLElement} */ (document.getElementById('page'));
 let shown = /** @type {string | null} */ (null);
 /** Stops the specimens' measuring of the page shown (kit/core/specimens.js): a specimen wider than its span takes a row of its own, and a row draws one rule. */
-let fitting = /** @type {(() => void) | null} */ (null);
+let fitting = /** @type {{ stop: () => void } | null} */ (null);
 
 // The bar's tab the route is under carries aria-current="page": the first segment of the path, with the shells under Blocks (the pairs are site/copy.mjs's TABS, written into each link's href). Home has no tab: the wordmark, its link, carries it there.
 const UNDER = { shells: 'blocks' };
@@ -222,8 +222,8 @@ function route(ring = null, first = false) {
   if (!tpl || tpl.dataset.route === shown) return;
   shown = tpl.dataset.route ?? null;
   main.replaceChildren(tpl.content.cloneNode(true));
-  fitting?.();
-  fitting = fitSpecimens(main);
+  fitting?.stop();
+  fitting = fitSpecimens({}, { root: main });
   frames(main);
   operable(main);
   tierSpecimens(main);
@@ -239,7 +239,7 @@ main.addEventListener('click', async (e) => {
   const button = e.target instanceof Element ? e.target.closest('[data-part="copy"]') : null;
   const pre = button?.previousElementSibling;
   if (!button || !pre?.matches('pre[data-part="code"]')) return;
-  try { await navigator.clipboard.writeText(button.getAttribute('data-source') ?? pre.textContent ?? ''); await announce(`Copied: ${pre.getAttribute('aria-label') ?? 'the code'}`); } catch { await announce('Copy failed: the browser did not allow the clipboard'); }
+  try { await navigator.clipboard.writeText(button.getAttribute('data-source') ?? pre.textContent ?? ''); await announce(`Copied: ${pre.getAttribute('aria-label') ?? 'the code'}`).settled; } catch { await announce('Copy failed: the browser did not allow the clipboard').settled; }
 });
 
 // The Themes tab (L-064): choosing a theme's tab writes its root attributes (data-affine-theme, data-material; site/pages.mjs carries them on the tab as data-root-*) on the bento frame's root, and on the frame, so a reload of it keeps them.
