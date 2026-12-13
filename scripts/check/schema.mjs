@@ -5,7 +5,8 @@ import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import { at, read, components, cssFiles, patterns, blocks, shells } from '../lib.mjs';
-import { toMarkup, viewProblems, MARKUP_FROM_STRING, withoutComments } from '../lib.mjs'; // a block's view (L-244)
+import { stripJs } from '../strip.mjs';
+import { toMarkup, viewProblems, MARKUP_FROM_STRING } from '../lib.mjs'; // a block's view (L-244)
 import { phraseProblems, phraseKeyProblems, phraseLiveProblems, pageScriptProblem } from '../lib.mjs'; // phrases (L-228, D127); a page's script (L-251)
 import { catalog, catalogFrom, catalogText, index } from '../lib.mjs';
 import { GLOBAL_ATTRS, FORM_GLOBAL_ATTRS, propAttribute, catalogEntries } from '../lib.mjs'; // the three npm packages (D123, D137)
@@ -253,7 +254,7 @@ function exampleProblems(m, cat) {
 const kitSheets = [];
 for (const o of list) for (const file of cssFiles(o)) if (!kitSheets.some((s) => s.file === file)) kitSheets.push({ file, text: await read('kit/components', file).catch(() => '') });
 for (const file of layerSheets) kitSheets.push({ file, text: await read(file).catch(() => '') });
-const kitCatalog = await catalog();
+const kitCatalog = S.derived.cat;
 for (const m of list) {
   const bad = schemaProblems(m, { components: list, sheets: kitSheets, choices: kitChoices });
   check(!bad.length, `kit/${m.id}: the manifest holds to the schema`, bad.join('; '));
@@ -980,7 +981,7 @@ function layerSchemaProblems(m, layer) {
   const coreUrl = pathToFileURL(at('kit/core/') ).href;
   const loadText = (src) => import(`data:text/javascript,${encodeURIComponent(src.replaceAll("'../../core/", `'${coreUrl}`))}`);
   // a block's class draws through h() whether or not it names a view (L-264); viewProblems reads a class only when a view is named, so a block with none is read here
-  const blockProblems = async (m, files, load) => [...(m.view === undefined && files.cls != null && MARKUP_FROM_STRING.test(withoutComments(files.cls)) ? [`its class writes markup from a string (${withoutComments(files.cls).match(MARKUP_FROM_STRING)[0]}): a block draws through h(), never innerHTML, outerHTML=, insertAdjacentHTML, createContextualFragment or DOMParser`] : []), ...await viewProblems(m, files, load, kitCatalog, (md, c) => validate(md, c, { fragment: true }))];
+  const blockProblems = async (m, files, load) => [...(m.view === undefined && files.cls != null && MARKUP_FROM_STRING.test(stripJs(files.cls)) ? [`its class writes markup from a string (${stripJs(files.cls).match(MARKUP_FROM_STRING)[0]}): a block draws through h(), never innerHTML, outerHTML=, insertAdjacentHTML, createContextualFragment or DOMParser`] : []), ...await viewProblems(m, files, load, kitCatalog, (md, c) => validate(md, c, { fragment: true }))];
   const run = (m, view, cls = 'class X {}') => blockProblems(m, { cls, view }, loadText);
   const GOOD = "import { h } from '../../core/jsx.js';\nimport { signal } from '../../core/signals.js';\nconst busy = signal(false);\nexport const examples = [{ title: 'Save', build: () => h('ui-button', { variant: 'primary', disabled: busy }, 'Save') }];\n";
   const withEx = (build, extra = '') => `import { h } from '../../core/jsx.js';\n${extra}export const examples = [{ title: 'One', build: () => ${build} }];\n`;

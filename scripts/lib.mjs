@@ -9,6 +9,7 @@ import { attributeText, isLive, read as bindRead } from '../kit/core/bind.js'; /
 import { Fragment, For } from '../kit/core/jsx.js';
 import { signal } from '../kit/core/signals.js';
 import { themeProblems, inputKind } from './token-schema.mjs'; // the README's table of theme inputs probes it (D171)
+import { stripCss, stripJs } from './strip.mjs';
 import { CAST_DIGITS, elevationCasts, themeSelector, THEME_STEPS, themeAttributes, themeCss, themeFaces, themeFromChangeSet as themeFromChangeSetOver, themeFromSetCss, themeFromSet } from './theme.mjs'; // the theme path the tokens package's bin shares (D171)
 export { CAST_DIGITS, elevationCasts, themeSelector, THEME_STEPS, themeAttributes, themeCss, themeFaces, themeFromSetCss, themeFromSet };
 
@@ -265,7 +266,13 @@ export function indexFrom({ tokens = [], components: comps = [], patterns: ps = 
     ],
   };
 }
-export const index = async () => indexFrom({ tokens: await tokenGroups(), components: await components(), patterns: await patterns(), blocks: await blocks(), shells: await shells(), private: await privateComponents() });
+/** What a run derived, by name: the check holds each expensive derivation to its floor (code rubric S6; `check/entry-files.mjs`). */
+export const work = { index: 0, catalog: 0, siteAssets: 0 };
+/** The most a whole check run derives each: the build section's own, and the determinism line's second, apart on purpose. */
+export const WORK_FLOOR = { index: 2, catalog: 2, siteAssets: 2 };
+/** The derivations of `done` that went over their floor, as `name n (floor f)`. */
+export const workOver = (done, floor = WORK_FLOOR) => Object.entries(floor).filter(([k, n]) => done[k] > n).map(([k, n]) => `${k} ${done[k]} (floor ${n})`);
+export const index = async () => { work.index++; return indexFrom({ tokens: await tokenGroups(), components: await components(), patterns: await patterns(), blocks: await blocks(), shells: await shells(), private: await privateComponents() }) };
 
 /**
  * The stylesheets of the items with these keys (a tag, or pattern-<id>), each file once: components in registry order with each base's file first, then patterns, then each block and shell after its private components.
@@ -378,7 +385,7 @@ export async function readItems() {
 
 // ---- the manifest schema (kit/manifest.ts) and the catalog a model reads (kit/catalog.json, kit/catalog.md) ----
 /** Whether a stylesheet's text (any case, any space after `var(`, comments ignored) reads --radius-start, which ui-join sets: then the component is joinable. */
-export const readsRadiusStart = (css) => /(?<![\w-])var\(\s*--radius-start(?![\w-])/i.test(css.replace(/\/\*[\s\S]*?\*\//g, ''));
+export const readsRadiusStart = (css) => /(?<![\w-])var\(\s*--radius-start(?![\w-])/i.test(stripCss(css));
 const pick = (o, keys) => Object.fromEntries(keys.filter((k) => o[k] !== undefined).map((k) => [k, o[k]]));
 
 /**
@@ -579,9 +586,10 @@ export function layerCatalog(idx, reads) {
   }));
   return { patterns, blocks: layer('blocks'), shells: layer('shells') };
 }
-/** The catalog of the kit as it is on disk. */
-export async function catalog() {
-  const idx = await index(), comps = idx.items.filter((it) => it.layer === 'components').map((it) => it.m);
+/** The catalog of the kit as it is on disk. `idx` is an index already made (`index()`), so a caller that holds one derives it once. */
+export async function catalog({ idx: given } = {}) {
+  work.catalog++;
+  const idx = given ?? await index(), comps = idx.items.filter((it) => it.layer === 'components').map((it) => it.m);
   const { KINDS } = await import(at('kit/manifest.ts'));
   const choices = (await import(at('kit/choices.ts'))).default;
   const version = JSON.parse(await read('package.json')).version;
@@ -816,13 +824,14 @@ export async function demoHtml({ registered = false } = {}) {
 }
 
 // ---- the site (site/CLAUDE.md): site/dist/site.html, one file with a template per page, generated from the registries and manifests by site/pages.mjs ----
-/** Everything the site's pages are made from, read from the registries; the catalog is built in memory, so a manifest change reaches the site on the same build. `index` is the index (`index()`), from whose items the pages' indexes take their entries (L-020); site-check.mjs never derives from it. */
-export async function siteData() {
+/** Everything the site's pages are made from, read from the registries (`idx` and `cat`, an index and a catalog already made, are taken as they are); the catalog is built in memory, so a manifest change reaches the site on the same build. `index` is the index (`index()`), from whose items the pages' indexes take their entries (L-020); site-check.mjs never derives from it. */
+export async function siteData({ idx, cat } = {}) {
   const { news } = await import('../site/news.mjs');
   const { stories } = await import('../site/stories/registry.mjs');
   const { MATERIALS, RELIEFS } = await import(at('tokens/manifest.ts'));
   // L-064: the Materials and Themes tabs read the closed lists of materials and reliefs, every theme with the attributes a page sets for it, and the Theme type's own text
-  return { index: await index(), catalog: await catalog(), components: await components(), patterns: await patterns(), blocks: await blocks(), shells: await shells(), tokens: await tokenGroups(), version: JSON.parse(await read('package.json')).version, news, stories, prototypes: await prototypes(), palettes: await colorSource(),
+  const ix = idx ?? await index();
+  return { index: ix, catalog: cat ?? await catalog({ idx: ix }), components: await components(), patterns: await patterns(), blocks: await blocks(), shells: await shells(), tokens: await tokenGroups(), version: JSON.parse(await read('package.json')).version, news, stories, prototypes: await prototypes(), palettes: await colorSource(),
     materials: [...MATERIALS], reliefs: [...RELIEFS], themes: THEMES.map((t) => ({ ...t, attrs: themeAttributes(t) })), themeType: await read('tokens/themes/theme.ts') };
 }
 /** The site's pages as data and HTML: `{ routes }` (site/pages.mjs). */
@@ -832,6 +841,7 @@ export async function sitePages(data) {
 }
 /** The parts of site.html that do not depend on the pages: the styles, each its own <style> in cascade order (the token files, fonts.css, reset.css, every kit stylesheet, site.css), and the entry: every define file of every layer and site/site.js, bundled. */
 export async function siteAssets() {
+  work.siteAssets++;
   const es = await esbuild();
   if (!es) throw new Error('esbuild is not installed: run `npm install`');
   const els = await elements();
@@ -989,9 +999,13 @@ export const packageName = (folder) => `@affine-ui/${folder}`;
 export const PACKAGES_DIR = 'dist/packages';
 
 // ---- the generated files (D63): not in git, written by build(); check, serve and the batch build them first ----
-/** Every file the build writes, in the order it writes them, each with the function that makes its text. One catalog is made for both catalog files. Nothing runs until a function is called. */
-export function outputs() {
-  let kit; const cat = () => (kit ??= catalog());
+/** Every file the build writes, in the order it writes them, each with the function that makes its text. One index, one catalog and one set of site assets are made for every row (or taken from the caller: the check makes them once and hands them on). Nothing runs until a function is called. */
+export function outputs({ idx: haveIdx, cat: haveCat, data: haveData, assets: haveAssets } = {}) {
+  let ix, kit, sd, sa; // each made once for the rows below (S6); a caller that already holds one passes it
+  const idx = () => (ix ??= haveIdx ?? index());
+  const cat = () => (kit ??= haveCat ?? idx().then((i) => catalog({ idx: i })));
+  const data = () => (sd ??= haveData ?? Promise.all([idx(), cat()]).then(([i, c]) => siteData({ idx: i, cat: c })));
+  const assets = () => (sa ??= haveAssets ?? siteAssets());
   const base = [
     ['tokens/tokens.geometry.css', () => tokenFile('geometry')],
     ['tokens/tokens.color.css', () => tokenFile('color')],
@@ -1003,7 +1017,7 @@ export function outputs() {
     ['demo/dist/demo.html', () => demoHtml({ registered: true })],
     ['kit/catalog.json', async () => catalogJson(await cat())],
     ['kit/catalog.md', async () => catalogText(await cat())],
-    ['site/dist/site.html', () => siteHtml({ registered: true })],
+    ['site/dist/site.html', async () => siteHtml({ registered: true, pages: await sitePages(await data()), assets: await assets() })],
   ];
   return [...base, ...packageRows(base.map(([path]) => path), cat)];
 }
@@ -1708,11 +1722,10 @@ export function themeInputsTable(groups) {
 }
 
 // ---- the token package's generated files (D137): per-group files and all.css ----
-const stripComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
 /** The custom properties a stylesheet declares (`--x:` or `@property --x`). */
-export const declaredProps = (css) => new Set([...stripComments(css).matchAll(/(--[\w-]+)\s*:/g), ...stripComments(css).matchAll(/@property\s+(--[\w-]+)/g)].map((m) => m[1]));
+export const declaredProps = (css) => new Set([...stripCss(css).matchAll(/(--[\w-]+)\s*:/g), ...stripCss(css).matchAll(/@property\s+(--[\w-]+)/g)].map((m) => m[1]));
 /** The custom properties a stylesheet reads by `var()` with no fallback and does not declare itself: what it needs from another file to resolve. */
-export const bareReads = (css) => { const own = declaredProps(css); return [...new Set([...stripComments(css).matchAll(/var\(\s*(--[\w-]+)\s*\)/g)].map((m) => m[1]))].filter((n) => !own.has(n)); };
+export const bareReads = (css) => { const own = declaredProps(css); return [...new Set([...stripCss(css).matchAll(/var\(\s*(--[\w-]+)\s*\)/g)].map((m) => m[1]))].filter((n) => !own.has(n)); };
 /**
  * Each token group's stylesheet as the build writes it into a system file (`tokenFile`), and what it needs: `{ id: { css, needs } }` in registry order. `needs` is the groups, transitively, that declare a property it reads with no fallback.
  * Custom properties resolve when read, so what a group needs is a matter of presence, never of order.
@@ -1745,7 +1758,7 @@ export async function allCss() {
  * `parts` maps a part name to its text.
  */
 export function allCssProblems(text, parts) {
-  const out = [], bare = stripComments(text);
+  const out = [], bare = stripCss(text);
   if (/@import\b/i.test(bare)) out.push('all.css holds an @import: it is built by concatenation, and an @import after a rule is dropped');
   let at0 = -1;
   for (const f of ALL_CSS_PARTS) { const body = (parts[f] ?? '').trim().replace(/^\/\* GENERATED[^\n]*\*\/\n?/, '').trim(); const k = text.indexOf(body, at0 + 1); if (!body || k < at0 || k < 0) { out.push(`all.css does not hold ${f} in order after the part before it`); break; } at0 = k; }
@@ -1861,12 +1874,12 @@ export function packageRows(known, cat = catalog) {
   }
   return rows;
 }
-/** Writes the three packages into dist/packages/ (the same rows `build()` writes, each file only when its bytes differ) and removes the files and folders a path left. Returns { [name]: the paths written or kept }. */
-export async function buildPackages() {
+/** Writes the three packages into dist/packages/ (the same rows `build()` writes, each file only when its bytes differ; with `built`, the result of a `build()` of these rows, it only prunes) and removes the files and folders a path left. Returns { [name]: the paths written or kept }. */
+export async function buildPackages({ rows: given, built: have, shared } = {}) {
   const { rm } = await import('node:fs/promises');
-  const rows = outputs().filter(([p]) => p.startsWith(`${PACKAGES_DIR}/`));
-  const built = await build({ make: rows });
-  const failed = Object.entries(built).filter(([, r]) => r.error);
+  const rows = (given ?? outputs(shared)).filter(([p]) => p.startsWith(`${PACKAGES_DIR}/`));
+  const built = have ?? await build({ make: rows }); // `have`: the result of a build that already wrote these rows, so only the pruning is left
+  const failed = Object.entries(built).filter(([p, r]) => p.startsWith(`${PACKAGES_DIR}/`) && r.error);
   if (failed.length) throw new Error(`${failed[0][0]} does not build: ${failed[0][1].error.message}`);
   const out = {};
   // Whatever sits beside the three packages in dist/packages/ goes (a link is removed, never followed).
@@ -2056,8 +2069,6 @@ export function toMarkup(v) {
   return one(v);
 }
 
-/** Source text without comments (a block comment, or a line comment that starts its line), so a word in a comment counts for nothing. */
-export const withoutComments = (src) => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^[ \t]*\/\/.*$/gm, '');
 /** The core modules a view may import, by the specifier it writes from kit/blocks/<id>/ (the layer rule of kit/CLAUDE.md: a view is DOM-free). */
 export const VIEW_IMPORTS = ['../../core/jsx.js', '../../core/signals.js', '../../core/bind.js'];
 /** A block's class or view may not build markup from a string (J6). `outerHTML` only as an assignment: reading it writes nothing. */
@@ -2074,9 +2085,9 @@ export async function viewProblems(m, files, load, cat, check) {
   if (m.view === undefined) return [];
   const p = [];
   if (typeof m.view !== 'string' || !/^[\w-]+\.view\.js$/.test(m.view)) return [`view ${JSON.stringify(m.view)} is not a file name of the form <name>.view.js beside the manifest`];
-  for (const [what, src] of [['its class', files.cls], ['its view', files.view]]) if (src != null && MARKUP_FROM_STRING.test(withoutComments(src))) p.push(`${what} writes markup from a string (${withoutComments(src).match(MARKUP_FROM_STRING)[0]}): a block with a view draws through h(), never innerHTML, outerHTML=, insertAdjacentHTML, createContextualFragment or DOMParser`);
+  for (const [what, src] of [['its class', files.cls], ['its view', files.view]]) if (src != null && MARKUP_FROM_STRING.test(stripJs(src))) p.push(`${what} writes markup from a string (${stripJs(src).match(MARKUP_FROM_STRING)[0]}): a block with a view draws through h(), never innerHTML, outerHTML=, insertAdjacentHTML, createContextualFragment or DOMParser`);
   if (files.view == null) return [...p, `view ${m.view} is not a file beside the manifest`];
-  const src = withoutComments(files.view);
+  const src = stripJs(files.view);
   const specs = [...src.matchAll(/^\s*import\s*(['"])([^'"]+)\1|^\s*(?:import|export)\b[^;'"]*?\bfrom\s*(['"])([^'"]+)\3/gm)].map((x) => x[2] ?? x[4]);
   for (const s of specs) if (!VIEW_IMPORTS.includes(s)) p.push(`the view imports ${s}: it may import only ${VIEW_IMPORTS.join(', ')}, so that it runs with no DOM`);
   if (/\bimport\s*\(/.test(src)) p.push('the view calls import(): its imports are static, and only core/jsx.js, signals.js and bind.js');

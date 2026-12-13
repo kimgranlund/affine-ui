@@ -1,6 +1,7 @@
 // check.mjs's section "conformance": run(S) is called by scripts/check.mjs in the order the sections print. S carries what an earlier section declared that a later one reads.
 import { at, read, components, patterns } from '../lib.mjs';
 import { fails, section, check, same } from './shared.mjs';
+import { stripJs } from '../strip.mjs';
 
 export default async function run(S) {
   const { FROZEN, diskFs, esb, list, memoryFs, minified, stringsOf, stripComments } = S;
@@ -24,7 +25,7 @@ async function conformanceProblems(fs, ids, frozen) {
     else if (!(await stringsOf(t)).some((x) => x.includes('geometry at 10, 14 and 22px'))) out.geometry.push(`kit/test/${id}.test.js has no test named "… geometry at 10, 14 and 22px"`);
     const cls = await fs.read(`kit/components/${id}/${id}.js`);
     if (cls === null) continue;
-    const code = esb ? await minified(esb, cls).catch(() => stripJsComments(cls)) : stripJsComments(cls);
+    const code = esb ? await minified(esb, cls).catch(() => stripJs(cls)) : stripJs(cls);
     if (/static\s*agent\s*=[^;]*?\bkey\s*:/.test(code) && !(await hasRows(fs, id))) out.beforechange.push(`ui-${id}'s static agent has a key and kit/test/beforechange/${id}.js does not exist and no file there names 'ui-${id}': write its rows (kit/test/beforechange.test.js says the shape)`);
   }
   const walk = async (dir) => [...(await fs.files(dir)).filter((f) => f.endsWith('.css')).map((f) => `${dir}/${f}`), ...(await Promise.all((await fs.dirs(dir)).map((d) => walk(`${dir}/${d}`)))).flat()];
@@ -41,7 +42,6 @@ async function conformanceProblems(fs, ids, frozen) {
   }
   return out;
 }
-const stripJsComments = (js) => js.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:\\])\/\/.*$/gm, '$1');
 {
   const ids = list.map((m) => m.id);
   const got = await conformanceProblems(diskFs, ids, FROZEN);

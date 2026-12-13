@@ -8,6 +8,21 @@ export const onlyArg = (() => { const i = process.argv.findIndex((a) => a === '-
 export const section = (name) => console.log(`\n${name}`);
 export const checkLine = (ok, what, detail = '') => `${ok ? 'pass' : 'FAIL'}  ${what}${ok || !detail ? '' : '\n        ' + detail}`;
 export const check = (ok, what, detail = '') => { console.log(checkLine(ok, what, detail)); if (!ok) fails.push(what); };
+/** The one printer of the lines that are no pass or FAIL (S7): `stale` (a page behind its source), `note` (something not tested here) and `time` (how long a part took). `out` is a console, or an engine's sink in browser.mjs, so its lines stay with its engine's. gate.mjs reads them. */
+export const say = (kind, text, out = console) => out.log(`${kind}  ${text}`);
+const launched = new Map();
+/** One browser per engine for the whole run (S6): the examples section drives the framework pages in it, the browser section the suite after. A launch that failed fails the same way for both. Whoever finishes with an engine's browser for good closes it (`closeShared` does the rest). */
+export const launchShared = (name, engines) => { if (!launched.has(name)) launched.set(name, engines[name].launch()); return launched.get(name); };
+export const closeShared = async () => {
+  const all = [...launched.values()]; launched.clear();
+  await Promise.all(all.map(async (b) => {
+    const x = await b.catch(() => null);
+    if (!x?.isConnected()) return;
+    let timer; // a browser that does not close is left behind: the check ends with process.exit
+    await Promise.race([x.close().catch(() => {}), new Promise((r) => { timer = setTimeout(r, 10000); })]);
+    clearTimeout(timer);
+  }));
+};
 export const same = (a, b) => JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
 export const diff = (a, b) => `only in the first: ${[...a].filter((x) => !b.includes(x)).join(', ') || 'none'}; only in the second: ${[...b].filter((x) => !a.includes(x)).join(', ') || 'none'}`;
 /** The check's own source: scripts/check.mjs and every section module under scripts/check/ (L-293). A line that reads the check as text reads these. */

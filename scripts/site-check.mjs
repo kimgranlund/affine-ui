@@ -4,6 +4,7 @@
 // `siteProblems` is the rule set: check runs it on the real site and on fixtures (a missing route, a dropped row, a swapped cell, a stale cell, a duplicate id, an invalid example, and seven faults of the generator's own), each of which must fail with its own problem. `assetProblems` holds that every registered stylesheet and define file is in the file.
 import { read, siteData, sitePages, siteHtml, siteAssets, catalogFrom, elements, patternItems, PROTOTYPES, ICONS_REGISTERED } from './lib.mjs';
 import { parse, validate } from './validate.mjs';
+import { stripCss } from './strip.mjs';
 import { LEDE, LAYERS, TABS, FRAMED, WIDTHS, MATERIAL_SETTINGS, RELIEF_SPECIMENS, CAST_USE, TEARDOWN, BENTO, THEME_META, operableSpecimens } from '../site/copy.mjs';
 import { formatMarkup, isMarkup } from '../site/format.mjs';
 import { tree } from './validate.mjs';
@@ -609,10 +610,11 @@ export const gridProblems = (files) => {
   return out;
 };
 
-export async function siteStatic({ check }) {
+/** `derived` is what the check's build section made once: `{ idx, cat, data, assets }` (the index, the catalog, the site's data and its assets; scripts/check/build.mjs). */
+export async function siteStatic({ check, derived }) {
   // site/dist/site.html is what check's build section wrote and held deterministic (D63); a site that does not build is a FAIL there.
-  let data, built;
-  try { data = await siteData(); } catch (error) { check(false, 'the site\'s data reads', error.message); return; }
+  const data = derived.data;
+  let built;
   built = await read('site/dist/site.html').catch(() => '');
   const p = siteProblems(built, data);
   const items = [];
@@ -750,7 +752,7 @@ export async function siteStatic({ check }) {
   // decides: the strongest blur of the five is frosted, a weaker one clear (no threshold is an input anywhere, so the cut is by rank); delineation is line when the lifted ground is
   // transparent (no ground), else fill. Returns { <id>: { lighting, transmission, delineation } } or a problem string per scope it cannot read.
   const materialSettingsFrom = (css) => {
-    const plain = css.replace(/\/\*[\s\S]*?\*\//g, ''), out = {}, problems = [];
+    const plain = stripCss(css), out = {}, problems = [];
     const constants = Object.fromEntries([...(/(?:^|\n):root \{([^}]*)\}/.exec(plain)?.[1] ?? '').matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
     const blurs = {};
     for (const [, id, body] of plain.matchAll(/@scope \(\[data-material="([\w-]+)"\]\) to \(\[data-material\]\) \{\s*:scope, \.scope, ui-tier \{([^}]*)\}/g)) {
@@ -948,7 +950,7 @@ export async function siteStatic({ check }) {
   }
   // The index fixtures (L-020): pages built from an index with one item wrong, the expectation untouched, must fail. Each edits the index input alone.
   const { sitePagesFrom } = await import('../site/pages.mjs');
-  const siteParts = await siteAssets();
+  const siteParts = derived.assets;
   const wrongItem = (key, edit) => ({ ...data, index: { items: data.index.items.map((it) => (it.key === key ? edit({ ...it }) : it)) } });
   const withManifest = (id, edit) => ({ ...data, components: data.components.map((m) => (m.id === id ? edit(structuredClone(m)) : m)) });
   const indexCases = [
@@ -991,8 +993,8 @@ export async function siteStatic({ check }) {
 
 // ---- the browser lines ----
 /** The heavy fixture: the repo's site with 30 more components, clones of ui-select (so its size is the registry's plus 30), one of them with 40 settings rows, a 60-word summary, 26 properties and a very long default. */
-export async function heavySite() {
-  const data = await siteData();
+export async function heavySite(derived) {
+  const data = derived.data;
   const select = data.components.find((m) => m.id === 'select');
   const clones = Array.from({ length: 30 }, (_, i) => ({ ...structuredClone(select), id: `select-${i + 1}`, tag: `ui-select-${i + 1}` })); // a tag of its own: pages look a component's catalog entry up by tag
   const heavy = clones[0];
@@ -1009,7 +1011,7 @@ export async function heavySite() {
   const cloneItems = clones.map((m) => ({ ...selectItem, key: m.tag, id: m.id, name: m.tag, summary: m.summary, m }));
   const idx = { items: [...data.index.items.slice(0, lastComp + 1), ...cloneItems, ...data.index.items.slice(lastComp + 1)] };
   const pages = sitePagesFrom({ ...data, index: idx, components: comps, catalog });
-  return { html: await siteHtml({ pages, assets: await siteAssets(), registered: true }), pages, heavy: `/components/${heavy.id}`, counts: { components: comps.length, settings: heavy.props.length, words: heavy.summary.split(' ').length, properties: heavy.properties.length } };
+  return { html: await siteHtml({ pages, assets: derived.assets, registered: true }), pages, heavy: `/components/${heavy.id}`, counts: { components: comps.length, settings: heavy.props.length, words: heavy.summary.split(' ').length, properties: heavy.properties.length } };
 }
 
 /** Walks every route of the open site page, in the page: per route its title, undefined tags, h1 focus, tables and (for a geometry token group) a probe of each derived token at 10, 14 and 22. */
@@ -1617,8 +1619,8 @@ export const pool = (limit) => {
 /** The seconds a wiring line takes, measured; a line not listed counts one. The shards share the lines out by these, the same way in each (siteWiring). */
 export const WIRING_COST = { 'row previews on the stage and floating': 31, "the matrix's interaction rows": 11 };
 
-export async function siteBrowser({ context, base, name, check, beat = () => {}, newContext, ownContext }) {
-  const { routes } = await sitePages();
+export async function siteBrowser({ context, base, name, check, beat = () => {}, newContext, ownContext, derived, heavyOf }) {
+  const { routes } = await sitePages(derived.data);
   const paths = routes.map((r) => r.path);
   // a page may ask for its own document and the answered icon and font hosts, nothing else: a link into site/ is a request the single file must not make
   // since the trigger (L11) not even an icon: the site registers each one it draws (site/site.js) and turns the CDN source off; fonts.css's Google Fonts are the one host left
@@ -1727,7 +1729,7 @@ export async function siteBrowser({ context, base, name, check, beat = () => {},
     await o.page.close(); return { tierBad, ttally };
   });
   const heavyT = later(async (open, context) => {
-  const heavy = await heavySite();
+  const heavy = await heavyOf();
   await context.route(`${base}/site/heavy.html`, (r) => r.fulfill({ contentType: 'text/html', body: heavy.html }));
   const h = await open(`${base}/site/heavy.html`);
   await h.page.setViewportSize({ width: 380, height: 800 });

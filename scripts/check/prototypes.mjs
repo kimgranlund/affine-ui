@@ -6,6 +6,7 @@ import { at, read, components, patterns, blocks, shells } from '../lib.mjs';
 import { index } from '../lib.mjs';
 import { PROTOTYPES } from '../lib.mjs'; // the prototypes folder's one name (D60)
 import { section, check, same } from './shared.mjs';
+import { stripCss, stripJs } from '../strip.mjs';
 
 export default async function run(S) {
 // ---- prototypes (D60, prototypes/CLAUDE.md): a light check. The registry is well formed and matches its folders; a prototype links only the kit and the tokens (and its own files) by relative paths that exist;
@@ -14,7 +15,7 @@ section('prototypes');
 {
   const STATUSES = ['example', 'trial', 'promoted', 'dropped'];
   /** A text with its comments gone: HTML's and CSS's block comments everywhere, a `//` line comment only in a script file (in HTML and CSS it starts a protocol-relative address). */
-  const stripCode = (path, text) => { const t = text.replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, ''); return /\.(m?js|ts)$/i.test(path) ? t.replace(/(^|[^:'"\w])\/\/[^\n]*/g, '$1') : t; };
+  const stripCode = (path, text) => { const t = text.replace(/<!--[\s\S]*?-->/g, ''); return /\.(m?js|ts)$/i.test(path) ? stripJs(t) : stripCss(t); };
   const KEYS = ['id', 'name', 'summary', 'status', 'date', 'became'];
   /** The places a text links or imports: html href and src, JS import and from, CSS @import and url(). Comments are stripped first: a comment loads nothing. Any case, spaces around `=` and inside `import (`. */
   const refsIn = (path, text) => {

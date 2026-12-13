@@ -36,7 +36,7 @@ section('packages');
     await mkdir(beside, { recursive: true }); await writeFile(join(beside, 'x.txt'), 'x'); symlinkSync(victim, at(PACKAGES_DIR, 'link-beside'), 'dir');
     let kept = false;
     try {
-      await buildPackages();
+      await buildPackages({ shared: S.derived });
       kept = existsSync(join(victim, 'keep.txt')) && existsSync(join(victim, 'package.json'));
     } finally { rmSync(victim, { recursive: true, force: true }); }
     const left = [...stray, 'node_modules', 'components/linked', 'link-to-file'].filter((f) => lstatSync(join(dir, f), { throwIfNoEntry: false }));
@@ -87,7 +87,7 @@ section('packages');
   const expected = { tokens: new Set(), kit: new Set(), catalog: new Set() };
   {
     const runtime = expected['kit'], catalogSet = expected['catalog'], tokenSet = expected['tokens'];
-    for (const item of (await index()).items) for (const p of [...item.load.css, item.load.define, item.load.script]) if (p) { const l = packageLanding(p); if (!l) throw new Error(`${p} lands in no package`); expected[l[0]].add(l[1]); }
+    for (const item of S.derived.idx.items) for (const p of [...item.load.css, item.load.define, item.load.script]) if (p) { const l = packageLanding(p); if (!l) throw new Error(`${p} lands in no package`); expected[l[0]].add(l[1]); }
     // kit/core is not taken whole (L-213): a file there ships because a shipped file imports it (the closure below) or because CORE_PUBLIC names it with its reason, so a scratch file dropped in the folder is refused.
     for (const f of Object.keys(CORE_PUBLIC)) runtime.add(`core/${f}`);
     for (const c of await components()) for (const f of [`${c.id}.js`, `${c.id}.define.js`, `${c.id}.css`]) if (existsSync(at('kit/components', c.id, f))) runtime.add(`components/${c.id}/${f}`);
@@ -96,7 +96,7 @@ section('packages');
     for (const f of ['jsx-runtime.js', 'jsx-dev-runtime.js', 'elements.d.ts', 'react.d.ts', 'CHANGELOG.md']) runtime.add(f);
     catalogSet.add('CHANGELOG.md');
     // The catalog package (L-208) holds generated JSON and Markdown and the validator, no .ts: the files below come from the index, not from agentKeys() or the plan.
-    for (const it of (await index()).items) if (['components', 'patterns', 'blocks', 'shells'].includes(it.layer)) { catalogSet.add(`entries/${it.key}.json`); if (it.layer !== 'patterns') catalogSet.add(`schemas/${it.key}.schema.json`); }
+    for (const it of S.derived.idx.items) if (['components', 'patterns', 'blocks', 'shells'].includes(it.layer)) { catalogSet.add(`entries/${it.key}.json`); if (it.layer !== 'patterns') catalogSet.add(`schemas/${it.key}.schema.json`); }
     for (const f of ['catalog.json', 'catalog.md', 'index.json', 'a2ui.json', 'jsx.d.ts', 'bin/validate.mjs']) catalogSet.add(f);
     runtime.add('core/loader.data.js');
   }
@@ -215,7 +215,7 @@ section('packages');
   {
     const tscPath = at('node_modules/.bin/tsc');
     const typeText = await readFile(join(built['catalog'].dir, 'jsx.d.ts'), 'utf8').catch(() => '');
-    const items = (await index()).items.filter((it) => ['components', 'blocks', 'shells'].includes(it.layer));
+    const items = S.derived.idx.items.filter((it) => ['components', 'blocks', 'shells'].includes(it.layer));
     const tagsOf = (text) => [...text.matchAll(/^ {4}"((?:ui|block|shell)-[a-z0-9-]+)": /gm)].map((m) => m[1]);
     const sameTags = (text) => { const have = tagsOf(text), want = items.map((it) => it.key); return have.length === want.length && want.every((t, i) => have[i] === t) && new Set(have).size === have.length; };
     // The good files: every kind of key once. `signal` is a literal, since signals.js has no types of its own.
@@ -287,7 +287,7 @@ section('packages');
   {
     const tscPath = at('node_modules/.bin/tsc'), reactTypes0 = at('node_modules/@types/react'), csstype = at('node_modules/csstype');
     const elementsText = await readFile(join(built['kit'].dir, 'elements.d.ts'), 'utf8').catch(() => ''), reactText = await readFile(join(built['kit'].dir, 'react.d.ts'), 'utf8').catch(() => '');
-    const items = (await index()).items.filter((it) => ['components', 'blocks', 'shells'].includes(it.layer));
+    const items = S.derived.idx.items.filter((it) => ['components', 'blocks', 'shells'].includes(it.layer));
     const mapTags = (text) => [...(/interface HTMLElementTagNameMap \{([\s\S]*?)\n  \}/.exec(text)?.[1] ?? '').matchAll(/"([a-z-]+)": /g)].map((m) => m[1]);
     const intrinsic = (text) => [...(/interface IntrinsicElements \{([\s\S]*?)\n    \}\n  \}\n\}/.exec(text)?.[1] ?? '').matchAll(/^ {6}"([a-z-]+)": El</gm)].map((m) => m[1]);
     const sameList = (have, want) => have.length === want.length && want.every((w, i) => have[i] === w);
@@ -607,6 +607,7 @@ section('packages');
     }
     // The catalog package as a consumer gets it (L-208): both tarballs packed and installed into a scratch project, offline, so nothing here reads dist/packages/ or the repo's .ts. Every line below reads `inst`.
     const inst = await mkdtemp(join(tmpdir(), 'affine-installed-'));
+    process.once('exit', () => rmSync(inst, { recursive: true, force: true })); // the examples section copies this install (S.installed), so it outlives this section
     const instRoot = join(inst, 'node_modules');
     let installError = '';
     try {
@@ -620,6 +621,7 @@ section('packages');
         const i = spawnSync('npm', ['install', '--offline', '--ignore-scripts', '--no-audit', '--no-fund', '--no-package-lock', ...tarballs], { cwd: inst, encoding: 'utf8', timeout: 180000 });
         if (i.status !== 0) installError = `npm install: ${(i.stderr || i.stdout).split('\n').find((l) => l.trim()) ?? 'failed'}`;
       }
+      S.installed = installError ? { error: installError } : { dir: inst, tarballs };
       const inCat = (...p) => join(instRoot, '@affine-ui', 'catalog', ...p), inRun = (...p) => join(instRoot, '@affine-ui', 'kit', ...p), inTok = (...p) => join(instRoot, '@affine-ui', 'tokens', ...p);
       const readJson = async (...p) => JSON.parse(await readFile(inCat(...p), 'utf8'));
       const repoCat = JSON.parse(await read('kit/catalog.json'));
@@ -646,8 +648,10 @@ section('packages');
           try {
             const src = stripMeta ? join(dir, 'src') : null;
             if (src) { await cp(built['catalog'].dir, src, { recursive: true }); const f = join(src, 'package.json'), pk = JSON.parse(await readFile(f, 'utf8')); delete pk.peerDependenciesMeta; await writeFile(f, JSON.stringify(pk)); }
-            const pack = spawnSync('npm', ['pack', src ?? built['catalog'].dir, '--pack-destination', dir, '--ignore-scripts', '--json'], { encoding: 'utf8' });
-            const tgz = join(dir, JSON.parse(pack.stdout)[0].filename), use = join(dir, 'use');
+            // the catalog tarball packed above is the unchanged package; only the copy without its optional-peer marker is packed again
+            let tgz = stripMeta || installError ? null : tarballs[PACKAGES.indexOf('catalog')];
+            if (!tgz) { const pack = spawnSync('npm', ['pack', src ?? built['catalog'].dir, '--pack-destination', dir, '--ignore-scripts', '--json'], { encoding: 'utf8' }); tgz = join(dir, JSON.parse(pack.stdout)[0].filename); }
+            const use = join(dir, 'use');
             await mkdir(use); await writeFile(join(use, 'package.json'), JSON.stringify({ name: 'scratch', private: true, type: 'module' }));
             const i = spawnSync('npm', ['install', '--offline', '--ignore-scripts', '--no-audit', '--no-fund', '--no-package-lock', tgz], { cwd: use, encoding: 'utf8', timeout: 180000 });
             const hasKit = existsSync(join(use, 'node_modules/@affine-ui/kit'));
@@ -860,7 +864,7 @@ section('packages');
         const noIndex = { exports: { ...pkg.exports } }; delete noIndex.exports['./index.json'];
         check(!unreached(pkg).length && !reaches(pkg).length && !unnamed.length && resolveExport(pkg, './bin/validate.mjs') === 'bin/validate.mjs' && resolveExport(pkg, './jsx.d.ts') === 'jsx.d.ts' && unreached(noEntries).length > 0 && reaches(noIndex).includes('index.json'), `@affine-ui/catalog: each of its ${disk.filter((p) => !['package.json', 'README.md', 'LICENSE', 'CHANGELOG.md'].includes(p)).length} files resolves through its exports to itself (the bin and the type file by their own paths: no alias), and its README names ${promised.join(', ')} (a fixture without ./entries/* or ./index.json does not)`, `${unreached(pkg).slice(0, 4).join(', ')}${reaches(pkg).length ? `; no export for ${reaches(pkg).join(', ')}` : ''}${unnamed.length ? `; README lacks ${unnamed.join(', ')}` : ''}`);
       }
-    } finally { rmSync(inst, { recursive: true, force: true }); }
+    } finally { /* inst stays until the process ends: scripts/check/examples.mjs copies it */ }
   }
 }
 

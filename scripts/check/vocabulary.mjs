@@ -3,7 +3,7 @@ import { at, read, root } from '../lib.mjs';
 import { build } from '../lib.mjs'; // the generated files, not in git (D63)
 import { countRenames, QUERIES } from '../rename-counts.mjs';
 import { wordRuleProblems, bareLayerProblems, scriptWords, vocabularyProblems, vocabularyClosure, renameProblems, renameDrift } from '../token-schema.mjs'; // the token schema and the vocabulary
-import { fails, section, check } from './shared.mjs';
+import { fails, section, check, say } from './shared.mjs';
 
 export default async function run(S) {
   const { diskFs, entryFiles, groups } = S;
@@ -26,8 +26,7 @@ section('vocabulary');
   check(!broken.length, 'docs/vocabulary.json: every rename touch, in use or done, names a query scripts/rename-counts.mjs has, with that query\'s pattern', broken.slice(0, 4).join('; '));
   const drift = doc ? renameDrift(doc, counted) : [];
   // Not a failure: every merge that writes the word moves these totals, and a check that goes red on each merge is ceremony. The line prints the figures to write when someone plans the rename.
-  if (drift.length) console.log(`stale  docs/vocabulary.json: a rename's totals moved since they were written (${drift.slice(0, 4).join('; ')}); rewrite them before the rename lane (scripts/rename-counts.mjs counts them)`);
-  else check(true, `docs/vocabulary.json: each rename in use has the totals scripts/rename-counts.mjs counts in the tree, and each done one (${(doc?.concepts ?? []).filter((c) => c.rename?.status === 'done').length}) names a query the counter has, with its pattern`);
+  if (drift.length) say('stale', `docs/vocabulary.json: a rename's totals moved since they were written (${drift.slice(0, 4).join('; ')}); rewrite them before the rename lane (scripts/rename-counts.mjs counts them)`);
   // Fixtures: each breaks one rule in memory, on a small vocabulary this block supplies (so no edit of the real one can end the check), over two real files.
   await load('tokens/manifest.ts');
   const found = [];

@@ -10587,11 +10587,15 @@
         "scripts"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-13T02:34:08Z",
       "base": "f4d64b1d",
       "started": "2026-12-13T03:12:19Z",
-      "before": []
+      "before": [],
+      "finished": "2026-12-13T04:18:07Z",
+      "checked": "static, button,site, WebKit owed",
+      "webkitOwed": true,
+      "commit": "01316396"
     },
     {
       "id": "L-376",
@@ -10704,8 +10708,35 @@
       "after": [
         "L-372"
       ],
-      "state": "queued",
-      "asked": "2026-12-13T03:12:15Z"
+      "state": "active",
+      "asked": "2026-12-13T03:12:15Z",
+      "base": "0989db7b",
+      "started": "2026-12-13T03:51:55Z",
+      "before": [
+        "scripts/CLAUDE.md",
+        "scripts/check.mjs",
+        "scripts/check/browser.mjs",
+        "scripts/check/build.mjs",
+        "scripts/check/conformance.mjs",
+        "scripts/check/entry-files.mjs",
+        "scripts/check/examples.mjs",
+        "scripts/check/generated.mjs",
+        "scripts/check/packages.mjs",
+        "scripts/check/prototypes.mjs",
+        "scripts/check/records.mjs",
+        "scripts/check/schema.mjs",
+        "scripts/check/shared.mjs",
+        "scripts/check/site.mjs",
+        "scripts/check/tokens.mjs",
+        "scripts/check/vocabulary.mjs",
+        "scripts/fix-manifests.mjs",
+        "scripts/lib.mjs",
+        "scripts/preupgrade-check.mjs",
+        "scripts/site-check.mjs",
+        "scripts/theme.mjs",
+        "scripts/token-schema.mjs",
+        "scripts/strip.mjs"
+      ]
     },
     {
       "id": "L-383",

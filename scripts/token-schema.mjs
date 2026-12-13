@@ -1,7 +1,7 @@
 // The token schema's lines and the vocabulary's, as pure functions over data, so scripts/check.mjs runs each on the tree and on fixtures that break it.
 // No Node import: kit/test/type-roles.test.js imports `roleSizes` in the browser. The schema: tokens/manifest.ts. The vocabulary: docs/vocabulary.json.
+import { stripCss as stripComments } from './strip.mjs'; // pure, so the browser test may import this file too
 
-const stripComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
 /** A step of one of color.css's six semantic scales (D74): `--neutral-3`, `--critical-a9`, `--accent-contrast`. */
 export const SCALE_STEP = /^--(neutral|accent|critical|warning|success|information)-(a?\d+|contrast)$/;
 

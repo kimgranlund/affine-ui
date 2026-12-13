@@ -6,7 +6,7 @@ import { at, read, root, blocks } from '../lib.mjs';
 import { catalog } from '../lib.mjs';
 import { build, pageHash, keepPages } from '../lib.mjs'; // the generated files, not in git (D63)
 import { derive as deriveBoard, behind as boardBehind, snapshotOf as boardSnapshot, diskFs as boardFs, readSnapshot as boardSynced, SYNCED as BOARD_SYNCED } from '../board.mjs'; // the run board's rows and the register's ids
-import { section, check, same, diff } from './shared.mjs';
+import { section, check, same, diff, say } from './shared.mjs';
 import { claudeMarkdown, listDir } from './agents.mjs';
 
 export default async function run(S) {
@@ -100,8 +100,19 @@ section('records');
     check(!stale.length, 'the state digest: one written before a change of the version, the last green and its counts, a layer, the register or Tracked is refused, an unchanged one is not, on fixtures', stale.join('; '));
   }
 
-  const branch = spawnSync('git', ['rev-parse', '--abbrev-ref', 'HEAD'], { cwd: root, encoding: 'utf8' }).stdout?.trim();
-  check(branch !== 'main' || !/^## In progress/m.test(state), 'docs/STATE.md on main has no "In progress" section', 'a loop keeps that section on its own branch and removes it when it finishes: a loop was merged unfinished, or a session worked on main');
+  // D182: the line holds on main and on a batch's detached snapshot of it. A stack's queue (docs/loops/stack/queue.json) is main's own record, so a tree that holds one and is on no named branch is main; a named branch (a lane's `loop/<slug>`) is itself.
+  const queue = await read('docs/loops/stack/queue.json').then((t) => JSON.parse(t), () => null);
+  const gitBranch = spawnSync('git', ['rev-parse', '--abbrev-ref', 'HEAD'], { cwd: root, encoding: 'utf8' }).stdout?.trim();
+  const inProgress = (st) => /^## In progress/m.test(st);
+  const heldBranch = ({ git, queue: q }) => (git && git !== 'HEAD' ? git : q ? 'main' : git ?? '');
+  const refused = ({ git, queue: q, state: st }) => heldBranch({ git, queue: q }) === 'main' && inProgress(st);
+  check(!refused({ git: gitBranch, queue, state }), 'docs/STATE.md on main has no "In progress" section', 'a loop keeps that section on its own branch and removes it when it finishes: a loop was merged unfinished, or a session worked on main');
+  {
+    const open = '# S\n\n## In progress\n\n- x\n', q = { next: 1, layers: [] };
+    const cases = [['main', { git: 'main', queue: q, state: open }, true], ['a batch\'s detached snapshot with the queue', { git: 'HEAD', queue: q, state: open }, true], ['a lane\'s own branch', { git: 'loop/x', queue: q, state: open }, false], ['a detached tree with no queue', { git: 'HEAD', queue: null, state: open }, false], ['main with the section gone', { git: 'main', queue: q, state: '# S\n' }, false]];
+    const bad = cases.filter(([, input, want]) => refused(input) !== want).map(([what, , want]) => `${what} was ${want ? 'accepted' : 'refused'}`);
+    check(!bad.length, 'docs/STATE.md: an "In progress" section is refused on main and on a detached snapshot that holds the stack\'s queue, not on a lane\'s branch, whatever branch this run is on, on fixtures', bad.join('; '));
+  }
 
   // Published pages. A generated page is stale when its source file is no longer the one that was published. A stale line does not fail: read it, as a skip line.
   const pageBad = [];
@@ -113,7 +124,7 @@ section('records');
     const bytes = await readFile(at(p.source ?? '')).catch(() => null);
     if (!bytes) { pageBad.push(`${p.title}: its source ${p.source} does not exist`); continue; }
     const now = pageHash(bytes); // the hash a green batch prints for its kept page (keepPages in scripts/lib.mjs)
-    if (now !== p.published) console.log(`stale  ${p.title}: ${p.source} is not what was published (${p.published || 'never recorded'}); republish it, then set published: "${now}" in docs/registry.ts`);
+    if (now !== p.published) say('stale', `${p.title}: ${p.source} is not what was published (${p.published || 'never recorded'}); republish it, then set published: "${now}" in docs/registry.ts`);
   }
   check(!pageBad.length, 'docs/registry.ts: every published page has a url and a kind, a snapshot its date, a generated page its source', pageBad.join('; '));
 
@@ -125,7 +136,7 @@ section('records');
     const board = deriveBoard(boardFs(root));
     const late = boardBehind(board, synced);
     const n = late.changed.length + late.gone.length;
-    if (n) console.log(`stale  Affine UI Runs: ${n} rows behind the records; run node scripts/board.mjs diff, write them, then node scripts/board.mjs synced`);
+    if (n) say('stale', `Affine UI Runs: ${n} rows behind the records; run node scripts/board.mjs diff, write them, then node scripts/board.mjs synced`);
 
     // Fixtures: an in-memory tree with a finished lane, a lane mid-run, a dropped layer, a layer in a green batch, a layer done since, an active layer and a register.
     const loopLog = (slug, rows) => `# ${slug}: the run's log\n\nWritten by \`scripts/loop.mjs\`; times are the clock's, UTC.\n\n| Time | Node | Result |\n|---|---|---|\n${rows.map((r) => `| ${r.join(' | ')} |`).join('\n')}\n`;

@@ -1,7 +1,8 @@
 // check.mjs's section "entry files": run(S) is called by scripts/check.mjs in the order the sections print. S carries what an earlier section declared that a later one reads.
 import { readFile, readdir } from 'node:fs/promises';
 import { at, read, root } from '../lib.mjs';
-import { section, check } from './shared.mjs';
+import { stripCss, stripJs } from '../strip.mjs';
+import { section, check, checkSources } from './shared.mjs';
 
 export default async function run(S) {
   const { budgetLines, diskFs, memoryFs, esb } = S;
@@ -32,6 +33,39 @@ section('entry files');
     const missed = fixtures.filter(([, got, want]) => JSON.stringify(sorted(got)) !== JSON.stringify(sorted(want))).map(([what, got]) => `${what}: ${got.join(', ') || 'nothing'}`);
     check(printed !== null && !real.length, 'scripts/check.mjs imports and runs every section module in scripts/check/', printed === null ? 'esbuild is missing, so the entry cannot be read as code' : `not run by the entry: ${real.join(', ')} (a module that is no section goes in NOT_SECTIONS in scripts/check/entry-files.mjs)`);
     check(!missed.length, `check: the entry's section line refuses a dropped, commented-out, block-commented or conditional section and passes a shared module (${fixtures.length} fixtures)`, missed.join(' | '));
+  }
+
+  // S1 and S7 (code rubric): no check line passes by construction, and each stale, note and time line goes through `say` (check/shared.mjs). The sources are reprinted by esbuild first, so a comment holds neither; the fixtures are joined from parts so this file does not hold what it looks for.
+  {
+    const sources = await checkSources();
+    const CALL = /(?<![\w.$])check\(\s*true\b/, PRINT = /console\.log\(\s*[`'"](?:stale|note|time)\s/;
+    const problemsIn = (code) => [CALL.test(code) && 'a check line that is true by construction', PRINT.test(code) && 'a direct console.log of a stale, note or time line'].filter(Boolean);
+    const called = (arg) => ['check', '(', arg].join('');
+    const logged = (quote, kind) => ['console', '.log(', quote, kind, '  x', quote, ')'].join('');
+    const found = [];
+    if (esb) for (const f of sources) { const code = (await esb.transform(await read(f), { loader: 'js', format: 'esm', legalComments: 'none' }).catch(() => null))?.code; if (code == null) found.push(`${f}: it does not parse`); else for (const p of problemsIn(code)) found.push(`${f}: ${p}`); }
+    check(!!esb && !found.length, 'check: no section holds a constant-true check call or a direct console.log of a stale, note or time line (they go through say)', esb ? `${found.join('; ')}: a line that cannot fail proves nothing, so test the thing; print stale, note and time through say() in scripts/check/shared.mjs` : 'esbuild is missing, so the sources cannot be read');
+    const cases = [['a call that is true', called('true, "x")'), 1], ['a spaced call', called(' true , "x")'), 1], ['a call split over lines', called('\n  true,\n  "x")'), 1], ['a stale line in a template', logged('`', 'stale'), 1], ['a note line in single quotes', logged("'", 'note'), 1], ['a time line in double quotes', logged('"', 'time'), 1],
+      ['a call that tests something', called('!bad.length, "x")'), 0], ['a name that only starts with true', called('trueish, "x")'), 0], ['a method called check', ['o.', called('true, "x")')].join(''), 0], ['a log of another kind', logged('`', 'FAIL'), 0], ['the printer', "say('time', 'x')", 0]];
+    const missed = [];
+    for (const [what, code, red] of cases) if (problemsIn(code).length !== red) missed.push(`${what} was ${red ? 'passed' : 'refused'}`);
+    if (esb) for (const [what, text] of [['a line commented out', '// ' + called('true, "x")')], ['a block comment', '/* ' + logged('`', 'time') + ' */']]) if (problemsIn((await esb.transform(text, { loader: 'js', legalComments: 'none' })).code).length) missed.push(`${what} was refused`);
+    check(!missed.length, `check: the rule against a constant-true check call and a direct console.log of a stale, note or time line refuses each real form of a constant-true check call and of a direct console.log (spaced, split, each quote) and passes a real test, the printer, and either in a comment (${cases.length + 2} fixtures), on fixtures`, missed.join('; '));
+  }
+
+  // S5: one stripper (scripts/strip.mjs) for every source this check reads. A comment ends a token, so it leaves a space; a `//` inside a URL or a string is not a comment.
+  {
+    const css = ['a', '/', '**', '/', 'b'].join(''), block = ['/', '* x', ' *', '/'].join('');
+    const bad = [];
+    if (stripCss(`a${block}b`) !== 'a b') bad.push(`a comment between two words left "${stripCss(`a${block}b`)}", not "a b"`);
+    if (stripCss(css) !== 'a b' || stripCss(`a${block}b`, '') !== 'ab') bad.push('an empty comment, or a fill of none, was not read');
+    if (stripCss(`x${block}\ny`) !== 'x \ny') bad.push('a comment lost the line it ended on');
+    if (stripJs(`go(); // gone\nnext();`) !== 'go(); \nnext();') bad.push('a trailing line comment was kept');
+    if (stripJs('// whole\nkeep();') !== '\nkeep();') bad.push('a line that is a comment was kept');
+    if (stripJs(`load('https://x.test/a'); // gone`) !== `load('https://x.test/a'); `) bad.push('a URL was cut at its //');
+    if (stripJs(`const a = '//', b = 1;`) !== `const a = '//', b = 1;`) bad.push('a // inside a string was cut');
+    if (stripJs(`a${block}b // c`) !== 'a b ') bad.push('a block and a line comment together were not both removed');
+    check(!bad.length, 'check: stripCss leaves a space where a comment was and stripJs strips a line comment but not a URL or a string, on fixtures', bad.join('; '));
   }
 
   // .claude/rules/*.md load by `paths:` (L-288): the same budget, and every file or script a rule names in backticks exists. Read here, not through entryFiles, so each fixture is a text.

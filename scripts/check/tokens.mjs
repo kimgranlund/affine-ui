@@ -13,6 +13,7 @@ import { build, GENERATED } from '../lib.mjs'; // the generated files, not in gi
 import { registerIds } from '../board.mjs'; // the run board's rows and the register's ids
 import { colourSourceProblems, tokenSchemaProblems, colourPairProblems, rolePairProblems, typeRoleProblems, aliasReads, taxonomyProblems, fillsFor, wholeProblems, elevationProblems, topLevel, materialProblems, shadeProblems, themeProblems, themeBuiltProblems } from '../token-schema.mjs'; // the token schema and the vocabulary
 import { fails, section, check, same, diff } from './shared.mjs';
+import { stripCss as stripComments } from '../strip.mjs';
 import { layerHelpers } from './helpers.mjs';
 
 export default async function run(S) {
@@ -327,7 +328,7 @@ if (!THEME_ERRORS.length) {
 const colorGroup = groups.find((g) => g.id === 'color');
 const fallbackOf = Object.fromEntries(colorGroup.constants.map((c) => [c.name, /fallback: ([^;]+)/.exec(c.note ?? '')?.[1].trim()]));
 for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.color.srgb.css', 'tokens.motion.css', 'reset.css', 'tokens.palettes.css']) {
-  const css = (await read('tokens', file).catch(() => '')).replace(/\/\*[\s\S]*?\*\//g, '');
+  const css = stripComments(await read('tokens', file).catch(() => ''));
   const own = new Set([...css.matchAll(/(--[\w-]+)\s*:/g), ...css.matchAll(/@property\s+(--[\w-]+)/g)].map((m) => m[1]));
   const bare = [...new Set([...css.matchAll(/var\(\s*(--[\w-]+)\s*\)/g)].map((m) => m[1]))].filter((n) => !own.has(n));
   const wrong = [...css.matchAll(/var\(\s*(--color-[\w-]+)\s*,\s*([^()]*)\)/g)].filter((m) => fallbackOf[m[1]] !== m[2].trim()).map((m) => `${m[1]} falls back to ${m[2].trim()}, the manifest says ${fallbackOf[m[1]]}`);
@@ -414,7 +415,7 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.color.srg
     ...roleWant.filter(([n]) => n.startsWith(`--${s}-a`)),
   ]);
   const palCss = await read('tokens/tokens.palettes.css').catch(() => ''), colCss = await read('tokens/color/color.css'), srgbCss = await read('tokens/tokens.color.srgb.css').catch(() => ''), defCss = await read('tokens/tokens.color.css').catch(() => '');
-  const declsOf = (text) => new Map([...text.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/(?:^|[;{\s])(--[\w-]+)\s*:\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
+  const declsOf = (text) => new Map([...stripComments(text).matchAll(/(?:^|[;{\s])(--[\w-]+)\s*:\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
   const companionRest = (text) => { const c = declsOf(text), d = declsOf(defCss), steps = new Set(srgbWant.map(([n]) => n)); return [...new Set([...c.keys(), ...d.keys()])].filter((n) => !steps.has(n) && c.get(n) !== d.get(n)).map((n) => `tokens.color.srgb.css: ${n} is ${c.get(n)}, tokens.color.css has ${d.get(n)}`); };
   const real = [...colourSourceProblems(palCss, palWant, 'tokens.palettes.css'), ...colourSourceProblems(colCss, roleWant, 'color.css'), ...colourSourceProblems(srgbCss, srgbWant, 'tokens.color.srgb.css'), ...companionRest(srgbCss)];
   check(fam.length === 31 && palWant.length === 31 * 43 && srgbWant.length === 144 && !real.length, `tokens/color: each of the ${palWant.length} values of tokens.palettes.css and the ${roleWant.length} steps of the six semantic scales in color.css is the source file's css (Display P3) for its step and mode, and each of the ${srgbWant.length} in tokens.color.srgb.css its srgb.css (alpha as the default), the rest of that file the default's, as written`, real.slice(0, 4).join('; ') || `${fam.length} families read from ${colorSourcePath}`);
@@ -448,7 +449,7 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.color.srg
       if (/var\(\s*--font-display/.test(await read(dir, f))) reads.push(`${dir}/${f}`);
     }
   }
-  const roles = (await read('tokens/type/type-roles.css').catch(() => '')).replace(/\/\*[\s\S]*?\*\//g, '');
+  const roles = stripComments(await read('tokens/type/type-roles.css').catch(() => ''));
   const problems = [
     declared.length && `--font-mono is declared in ${declared.join(', ')}: only tokens/fonts.css sets it, so a page's own --font-mono is not outranked`,
     def('--font-display') !== def('--font-body') && `--font-display defaults to ${def('--font-display')}, not the --font-body default`,
@@ -685,7 +686,6 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.color.srg
 }
 
 // ---- component properties: the rules a stylesheet with `properties` keeps (kit/CLAUDE.md, docs/model.md "Fallbacks without the tokens") ----
-const stripComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
 const squash = (v) => v.replace(/\s+/g, ' ').trim();
 /** Splits a selector list at its top-level commas. */
 const selectorList = (sel) => { const parts = []; let d = 0, s = 0; for (let k = 0; k <= sel.length; k++) { const ch = sel[k]; if (ch === '(' || ch === '[') d++; else if (ch === ')' || ch === ']') d--; if ((ch === ',' && !d) || k === sel.length) { parts.push(sel.slice(s, k).trim()); s = k + 1; } } return parts; };
@@ -1118,7 +1118,7 @@ const RELIEF_SURFACES = [
   const offsets = (list) => {
     const problems = []; let seen = 0;
     for (const it of list) {
-      const rs = it.css.flatMap((t) => cssRules(t.replace(/\/\*[\s\S]*?\*\//g, '')));
+      const rs = it.css.flatMap((t) => cssRules(stripComments(t)));
       const defs = new Map();
       for (const r of rs) for (const [p, v] of r.decls) if (p.startsWith('--')) defs.set(p, v);
       const last = (v, depth = 0) => {
@@ -1165,7 +1165,7 @@ const RELIEF_SURFACES = [
   };
   const offList = (list) => {
     const found = []; let seen = 0;
-    for (const it of list) for (const t of it.css) for (const r of cssRules(t.replace(/\/\*[\s\S]*?\*\//g, ''))) for (const [p, v] of r.decls) {
+    for (const it of list) for (const t of it.css) for (const r of cssRules(stripComments(t))) for (const [p, v] of r.decls) {
       for (const w of named(v)) { seen++; if (!allowed.has(w)) found.push(`${it.name} { ${r.selector} }: ${p}: ${w}`); }
     }
     return { seen, found };

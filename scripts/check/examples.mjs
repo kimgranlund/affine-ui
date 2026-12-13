@@ -11,7 +11,7 @@ import { THEMES } from '../lib.mjs'; // the themes (L-063) // the elevation grou
 import { packageName, PACKAGES, PACKAGES_DIR, resolveExport, packageReadmeProblems, packageTemplate } from '../lib.mjs'; // the three npm packages (D123, D137)
 import { build, GENERATED } from '../lib.mjs'; // the generated files, not in git (D63)
 import { validate, FLAGS } from '../validate.mjs';
-import { section, check, onlyArg } from './shared.mjs';
+import { section, check, onlyArg, launchShared } from './shared.mjs';
 
 export default async function run(S) {
 // ---- examples: the README, examples/ and llms.txt (L-277). Each example is a real file; the README's block equals it, and the file works against the built packages ----
@@ -224,11 +224,16 @@ section('examples');
     npmCache = join(tmp, 'npm-cache');
     try {
       // the project: the three packed tarballs installed offline, with the example files an adopter has copied in
-      const proj = join(tmp, 'project'), tgz = join(tmp, 'tgz'); await mkdir(proj, { recursive: true }); await mkdir(tgz);
-      await writeFile(join(proj, 'package.json'), '{"name":"p","version":"1.0.0","private":true}');
-      const tarballs = [];
-      for (const name of PACKAGES) { const p = spawnSync('npm', ['pack', builtPk[name].dir, '--pack-destination', tgz, '--ignore-scripts', '--json'], { encoding: 'utf8' }); try { tarballs.push(join(tgz, JSON.parse(p.stdout)[0].filename)); } catch { /* reported below */ } }
-      const inst = tarballs.length === PACKAGES.length ? spawnSync('npm', ['install', '--offline', '--ignore-scripts', '--no-audit', '--no-fund', '--no-package-lock', ...tarballs], { cwd: proj, encoding: 'utf8', timeout: 180000 }) : { status: 1, stderr: 'npm pack failed' };
+      // the install the packages section made (S.installed: the three tarballs packed and installed once), copied into this project; its dependencies name the tarballs by absolute path
+      const proj = join(tmp, 'project'); await mkdir(proj, { recursive: true });
+      const from = S.installed?.dir;
+      let inst;
+      if (from) {
+        const deps = Object.fromEntries(Object.entries(JSON.parse(readFileSync(join(from, 'package.json'), 'utf8')).dependencies ?? {}).map(([k, v]) => [k, v.replace(/^file:(.*)$/, (_, rel) => `file:${join(from, rel)}`)]));
+        writeFileSync(join(proj, 'package.json'), JSON.stringify({ name: 'p', version: '1.0.0', private: true, dependencies: deps }));
+        cpSync(join(from, 'node_modules'), join(proj, 'node_modules'), { recursive: true, verbatimSymlinks: true });
+        inst = { status: 0 };
+      } else inst = { status: 1, stderr: S.installed?.error ?? 'the packages section made no install' };
       // a reader's project has esbuild once `npx esbuild` has fetched it: link the repo's (its platform binary resolves from the real path)
       if (inst.status === 0) { mkdirSync(join(proj, 'node_modules', '.bin'), { recursive: true }); symlinkSync(at('node_modules/esbuild'), join(proj, 'node_modules', 'esbuild')); symlinkSync(join('..', 'esbuild', 'bin', 'esbuild'), join(proj, 'node_modules', '.bin', 'esbuild')); }
       const put = async (dir, from, to = from.split('/').pop()) => { await mkdir(dirname(join(dir, to)), { recursive: true }); await writeFile(join(dir, to), readOf(from)); };
@@ -548,7 +553,7 @@ section('examples');
           const lines = outputs[name] = [], line = (ok, what, detail = '') => lines.push([ok, `${name}: ${what}`, detail]);
           if (!engines?.[name]) return;
           if (name === 'webkit' && locked) return;
-          let browser; try { browser = await engines[name].launch(); } catch { return; }
+          let browser; try { browser = await launchShared(name, engines); } catch { return; }
           try {
             const context = await browser.newContext(); await route(context);
             // the plain-HTML example of the README: its define import upgrades the button, and a copy without it does not
@@ -579,7 +584,7 @@ section('examples');
             // Vitest browser mode: the test passes in this engine, and with its height assertion broken it fails
             { const good = await vitestRun(name), red = await vitestRun(name, (rel, text) => rel === 'input.test.js' ? text.replace('.toBe(30)', '.toBe(31)') : text);
               line(good.status === 0 && good.passed === 1 && !good.failed && red.status !== 0 && red.failed === 1, `examples/vitest: \`vitest run\` in browser mode runs the test in ${name} (one passed, ${good.seconds.toFixed(1)}s), and the same test with a wrong height fails`, `good: exit ${good.status}, passed ${good.passed}, failed ${good.failed} ${good.log.split('\n').slice(0, 3).join(' | ')}; broken: exit ${red.status}, failed ${red.failed}`); }
-          } finally { await browser.close().catch(() => {}); }
+          } finally { /* the browser stays: the browser section drives its suite in it next */ }
         };
         if (engines) await Promise.all(['chromium', 'firefox', 'webkit'].map((n) => runEngine(n).catch((e) => { (outputs[n] ??= []).push([false, `${n}: the framework example lines threw`, String(e?.stack ?? e).slice(0, 500)]); })));
         for (const n of ['chromium', 'firefox', 'webkit']) for (const [ok, what, detail] of outputs[n] ?? []) check(ok, what, detail);

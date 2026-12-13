@@ -6,5 +6,5 @@ import { section, check } from './shared.mjs';
 export default async function run(S) {
 // site: site/dist/site.html is current, every registry entry has a page, its tables equal the manifests, its specimens validate (scripts/site-check.mjs)
 section('site');
-await siteStatic({ check });
+await siteStatic({ check, derived: S.derived });
 }

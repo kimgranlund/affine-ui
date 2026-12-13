@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { at, read, root } from '../lib.mjs';
-import { index } from '../lib.mjs';
+import { index, catalog, siteData, siteAssets, outputs } from '../lib.mjs';
 import { buildPackages } from '../lib.mjs'; // the three npm packages (D123, D137)
 import { build, buildDiffers, GENERATED } from '../lib.mjs'; // the generated files, not in git (D63)
 import { section, check } from './shared.mjs';
@@ -14,8 +14,12 @@ export default async function run(S) {
 // ---- build: the generated files are not in git (D63), so the check builds them first, then holds the build to be deterministic ----
 section('build');
 {
-  const first = await build(); // writes each file whose bytes differ; every later section reads what it wrote
-  await buildPackages(); // dist/packages/<name>/ (D123), read by the packages section
+  // What several sections read, derived once for the run (S6): the index, the catalog, the site's data and its assets. The determinism line below derives them again, apart, on purpose.
+  const idx = await index(), cat = await catalog({ idx });
+  S.derived = { idx, cat, data: await siteData({ idx, cat }), assets: await siteAssets() };
+  const planned = outputs(S.derived);
+  const first = await build({ make: planned }); // writes each file whose bytes differ; every later section reads what it wrote
+  await buildPackages({ rows: planned, built: first }); // dist/packages/<name>/ (D123): the rows `build` just wrote, only pruned; read by the packages section
   for (const [path, r] of Object.entries(first)) if (r.error) check(false, `${path} builds`, r.error.message.split('\n')[0]);
   const again = await build({ write: async () => {} }); // a second build, in memory
   const differs = await buildDiffers((path) => read(path).catch(() => null), again);

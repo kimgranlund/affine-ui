@@ -242,7 +242,7 @@ section('generated');
     return out;
   };
   const indexData = { ...layerData, tokens: groups };
-  const want = registryList(indexData), real = await index(), found = indexProblems(real, want);
+  const want = registryList(indexData), real = S.derived.idx, found = indexProblems(real, want);
   check(!found.length, `the index lists every registry entry once, in registry order, each with its registry's own manifest, id and name (${real.items.length} entries: ${['tokens', 'components', 'patterns', 'blocks', 'shells', 'private'].map((l) => `${real.items.filter((it) => it.layer === l).length} ${l}`).join(', ')})`, `${found.slice(0, 6).map((p) => p.text).join('; ')}: indexFrom in scripts/lib.mjs builds it from the registries`);
   // the fixtures: each mutates the index alone with the derivation untouched, or the derivation alone with the index untouched
   const miss = [], expect = (name, idx, list, rule) => { if (!indexProblems(idx, list).some((p) => p.rule === rule)) miss.push(`${name} was not caught by the ${rule} rule`); };
@@ -386,7 +386,7 @@ section('generated');
 // so it follows the palette and the scheme. Comments are stripped first; the fixtures hold a hex, an upper-case and a spaced function, a named colour, and one inside a comment that must pass.
 {
   const jigColours = (src) => {
-    const css = [...src.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map((m) => m[1]).join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
+    const css = stripComments([...src.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map((m) => m[1]).join('\n'));
     const out = [];
     for (const m of css.matchAll(/#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?|oklch|oklab|lab|lch|hwb|color)\s*\(/gi)) out.push(m[0]);
     for (const m of css.matchAll(/(?:^|[;{\s])(?:color|background(?:-color)?|border(?:-[a-z]+)*-color|fill|stroke|outline-color)\s*:\s*(?!var\b|transparent\b|currentcolor\b|inherit\b|none\b|initial\b|unset\b)([a-z]+)\b(?![-(])/gim)) out.push(m[1]);

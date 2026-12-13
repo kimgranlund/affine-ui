@@ -3,6 +3,7 @@
 // the bin's rules: the same functions over `data` (the token groups' constants, as `themeData()` in lib.mjs writes them), so an installed package needs no `.ts` and no repo (Node refuses a `.ts` under node_modules).
 // `build` bundles this file with token-schema.mjs into the tokens package's `bin/theme.mjs`; it imports no Node module, so the bin gives it the file reader and the two streams.
 import { themeProblems } from './token-schema.mjs';
+import { stripCss } from './strip.mjs';
 
 /**
  * The elevation group's casts (L-061, D82), after massimo-v4's packages/ui/src/shadows.ts: generated from the group's constants (`constants`, the manifest's, which `check` holds to elevation.css), never typed.
@@ -88,7 +89,7 @@ export function themeCss(theme, { groups, src, faces = null, origin = null }) {
  */
 export function themeFaces(theme, css) {
   if (typeof css !== 'string') throw new Error(`theme ${theme.id}: the text of its faces (${theme.faces?.stylesheet}) was not given`);
-  const sel = themeSelector(theme.id), text = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  const sel = themeSelector(theme.id), text = stripCss(css);
   const IMPORT = /@import\s+(?:url\(\s*(?:"[^"]*"|'[^']*'|[^)]*)\s*\)|"[^"]*"|'[^']*')[^;]*;/gi; // a URL may hold a semicolon (Google Fonts' wght@400;500)
   const imports = [...text.matchAll(IMPORT)].map((m) => m[0].trim());
   for (const i of imports) if (!/^@import\s+(?:url\(\s*)?["']?(?:https?:)?\/\//i.test(i)) throw new Error(`theme ${theme.id}: its faces (${theme.faces.stylesheet}) import ${i}, a relative URL, which a page that inlines its sheets cannot follow: import an absolute URL`);

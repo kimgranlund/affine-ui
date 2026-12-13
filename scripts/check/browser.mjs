@@ -14,9 +14,10 @@ import { build, ICONS_REGISTERED } from '../lib.mjs'; // the generated files, no
 import { parse as parseMarkup, tree as markupTree, validate, layoutOnly } from '../validate.mjs';
 import { OWED_FLAG, owedLine, skipLine, ranProblems, exitDrained } from '../gate.mjs'; // what this check's output means to stack.mjs
 import { preupgradeBrowser } from '../preupgrade-check.mjs'; // boxes before the scripts arrive (kit/test/preupgrade.js)
-import { siteBrowser, materialWalk, MATERIAL_WALK_FIXTURE } from '../site-check.mjs'; // site: the site's lines (site/CLAUDE.md)
+import { siteBrowser, heavySite, materialWalk, MATERIAL_WALK_FIXTURE } from '../site-check.mjs'; // site: the site's lines (site/CLAUDE.md)
 import { topLevel } from '../token-schema.mjs'; // the token schema and the vocabulary
-import { fails, notRun, onlyArg, section, checkLine, check, same } from './shared.mjs';
+import { fails, notRun, onlyArg, section, checkLine, check, same, say, launchShared } from './shared.mjs';
+import { stripCss } from '../strip.mjs';
 
 export default async function run(S) {
   const { FROZEN, PARSER_FORMS, colorGroup, cssRules, diskFs, exampleJsx, groups, kitCatalog, kitLoaderPage, layerData, list } = S;
@@ -264,7 +265,7 @@ const closeBrowser = async (browser) => {
 /** The kit rules that paint a rim: those whose background layers a `--_…-rim` over a ground. { file, selector, plain, drops }: `plain` the selector with no pseudo-element or state a resting element lacks, `drops` the same sheet's selectors that set a background with no rim. */
 const RIM_RULES = [];
 for (const dir of ['components', 'patterns', 'blocks', 'shells']) for (const e of (await readdir(at(`kit/${dir}`), { recursive: true })).filter((f) => f.endsWith('.css')).sort()) {
-  const file = `kit/${dir}/${e.split('\\').join('/')}`, rules = cssRules((await read(file)).replace(/\/\*[\s\S]*?\*\//g, '')).filter((r) => r.selector);
+  const file = `kit/${dir}/${e.split('\\').join('/')}`, rules = cssRules(stripCss(await read(file))).filter((r) => r.selector);
   const grounds = rules.flatMap((r) => r.decls.filter(([k]) => k === 'background').map(([, v]) => ({ selector: r.selector, rim: /var\(\s*--_[\w-]+-rim\s*,\s*\)/.test(v) })));
   const drops = grounds.filter((g) => !g.rim && !/::/.test(g.selector)).map((g) => g.selector);
   for (const g of grounds) if (g.rim) RIM_RULES.push({ file, selector: g.selector, plain: g.selector.replace(/\[open\]|:popover-open/g, ''), drops });
@@ -375,7 +376,7 @@ if (!process.argv.includes('--static')) {
     let abandoned = false;
     const check = (...args) => { if (!abandoned) report(...args); };
     let browser;
-    try { browser = await engines[name].launch(); } catch { console.log(skipLine(name, 'not installed')); notRun.push(name); return; }
+    try { browser = await launchShared(name, engines); } catch { console.log(skipLine(name, 'not installed')); notRun.push(name); return; }
     ran++;
     const context = await browser.newContext();
     const fontsAsked = [];
@@ -439,7 +440,7 @@ if (!process.argv.includes('--static')) {
       }
       for (const b of ownBrowsers) await b.close().catch(() => {});
     }
-    if (results && process.env.SUITE_TIMES) { const by = {}; for (const r of results) { const k = r.name.split(/[:,]/)[0]; by[k] = (by[k] ?? 0) + (r.ms ?? 0); } console.log(`time  ${name}: slowest groups: ${Object.entries(by).sort((x, y) => y[1] - x[1]).slice(0, 14).map(([k, v]) => `${k} ${(v / 1000).toFixed(1)}s`).join(', ')}`); console.log(`time  ${name}: slowest tests: ${[...results].sort((x, y) => (y.ms ?? 0) - (x.ms ?? 0)).slice(0, 12).map((r) => `${r.name.slice(0, 60)} ${r.ms}ms`).join(' | ')}`); }
+    if (results && process.env.SUITE_TIMES) { const by = {}; for (const r of results) { const k = r.name.split(/[:,]/)[0]; by[k] = (by[k] ?? 0) + (r.ms ?? 0); } say('time', `${name}: slowest groups: ${Object.entries(by).sort((x, y) => y[1] - x[1]).slice(0, 14).map(([k, v]) => `${k} ${(v / 1000).toFixed(1)}s`).join(', ')}`, console); say('time', `${name}: slowest tests: ${[...results].sort((x, y) => (y.ms ?? 0) - (x.ms ?? 0)).slice(0, 12).map((r) => `${r.name.slice(0, 60)} ${r.ms}ms`).join(' | ')}`, console); }
     if (!results) check(false, `${name}: kit suite finished`, errors.join(' | '));
     else for (const r of results) check(r.ok, `${name}: ${r.name}`, r.ok ? r.error : `${r.error}${pointerNote(env)}`);
     if (results) check(!ranBad.length, `${name}: each kit suite page ran the test files it was given (${shardList.length} page${shardList.length > 1 ? 's' : ''}, ${partial ? onlyFiles.length : shardList.flat().length} files)`, `${ranBad.join('; ')}: kit/test/suite.js imports what ?only= names, every one of FILES without it, and says so in window.suiteRan`);
@@ -845,7 +846,7 @@ if (!process.argv.includes('--static')) {
       if (isForced) {
         const rows = await shotRing(null, 0);
         check(!rows.length, `${name}: ui-spinner: under forced colours the ring is still drawn`, `${rows.join('; ')}. kit/components/spinner/spinner.css needs a @media (forced-colors: active) rule that draws the ring in system colours`);
-      } else console.log(`note  ${name}: forced colours cannot be emulated here, so the spinner's forced-colours ring is not tested`);
+      } else say('note', `${name}: forced colours cannot be emulated here, so the spinner's forced-colours ring is not tested`, console);
       await page.emulateMedia({ forcedColors: null }).catch(() => {});
     }
     if (named({ key: 'pattern-table', layer: 'patterns' })) {
@@ -891,7 +892,7 @@ if (!process.argv.includes('--static')) {
         }
         const { rows, forced } = await shotMarks('light', true);
         if (forced) check(!rows.length, name + ': pattern-table: under forced colours each mark still paints' + (name === 'webkit' ? ' (Playwright\'s WebKit matches the forced-colors query and forces no colour: there this line holds the rule\'s order and currentcolor, not the forced palette)' : ''), rows.join('; ') + '. The @media (forced-colors: active) rule in kit/patterns/table/table.css must give each mark forced-color-adjust: none, then preserve-parent-color, color: inherit and background-color: currentcolor, and come after the rules that set the mark\'s background, or the mask is blanked or takes the page\'s ink');
-        else console.log('note  ' + name + ': the forced-colors query does not match here, so the table marks under forced colours are not tested');
+        else say('note', name + ': the forced-colors query does not match here, so the table marks under forced colours are not tested', console);
       } finally { await tp.close().catch(() => {}); }
     }
     if (named({ layer: 'components', id: 'listbox' })) {
@@ -936,7 +937,7 @@ if (!process.argv.includes('--static')) {
           }
         }
         if (forced) check(!rows.length, `${name}: ui-listbox flush: under forced colours the active row, unselected and selected, has the system's text colour and a painted inset line, whichever scheme the page pins`, `${rows.join('; ')}. The @media (forced-colors: active) rule in kit/components/listbox/listbox.css needs forced-color-adjust: none, then forced-color-adjust: preserve-parent-color (Firefox does not parse it), color: inherit an inset line in currentcolor, and a selected row with no background of its own (its tint under the other scheme's forced text colour is unreadable)`);
-        else console.log(`note  ${name}: the forced-colors query does not match here, so the flush listbox's forced-colours row is not tested`);
+        else say('note', `${name}: the forced-colors query does not match here, so the flush listbox's forced-colours row is not tested`, console);
       } finally { await lp.close().catch(() => {}); }
     }
     if (named({ layer: 'components', id: 'treegrid' })) {
@@ -1046,7 +1047,7 @@ if (!process.argv.includes('--static')) {
         const forced = await forcedShot(false), kept = forced.on ? await forcedShot(true) : null;
         const blindTo = (r) => ['card', 'button', 'primary', 'input'].filter((id) => !r.out.some((x) => x.startsWith(`${id}: its top border is painted`)) || !r.out.some((x) => x.startsWith(`${id}: its bottom border is 1px`)));
         if (forced.on && name !== 'webkit') check(!own.on && !forced.out.length && !blindTo(own).length && !blindTo(kept).length, `${name}: materials: under forced colours each side of a lit part's border is 1px of the system's text colour, computed and painted, with no gradient (without them, and with forced-color-adjust: none, all four parts are told apart)`, [...forced.out, ...blindTo(own).map((id) => `without forced colours ${id} reads the same`), ...blindTo(kept).map((id) => `with forced-color-adjust: none ${id} reads the same`)].slice(0, 6).join('; '));
-        else console.log(`note  ${name}: forced colours cannot be emulated here (this line is not run in WebKit), so the lit parts' border under forced colours is not tested`);
+        else say('note', `${name}: forced colours cannot be emulated here (this line is not run in WebKit), so the lit parts' border under forced colours is not tested`, console);
       } finally { await rp3.close().catch(() => {}); }
       // L-128: a surface that paints a rim has a ground. The list is every kit rule whose background layers a `--_…-rim` over a ground (RIM_RULES, read from the stylesheets); each must have an element on the page, made by
       // its item's examples, its private components' and RIM_MARKUP, and under each lit material, light and dark, its computed background colour must not be clear: a rim layer an engine cannot parse takes the ground with it (Firefox, the
@@ -1177,8 +1178,8 @@ if (!process.argv.includes('--static')) {
       await closeBrowser(browser);
       return;
     }
-    if (shardList.length > 1) console.log(`time  ${name}: the kit suite ran in ${shardList.length} pages, each ended after ${shardMs.map((ms) => `${(ms / 1000).toFixed(1)}s`).join(', ')}`);
-    console.log(`time  ${name}: the kit suite page finished in ${(suiteMs / 1000).toFixed(1)}s and its checks ${((Date.now() - kitStart - suiteMs) / 1000).toFixed(1)}s after${loads > 1 ? `; the page loaded ${loads} times` : ''}`);
+    if (shardList.length > 1) say('time', `${name}: the kit suite ran in ${shardList.length} pages, each ended after ${shardMs.map((ms) => `${(ms / 1000).toFixed(1)}s`).join(', ')}`, console);
+    say('time', `${name}: the kit suite page finished in ${(suiteMs / 1000).toFixed(1)}s and its checks ${((Date.now() - kitStart - suiteMs) / 1000).toFixed(1)}s after${loads > 1 ? `; the page loaded ${loads} times` : ''}`, console);
 
     // the demo and the jig, bounded together by PAGES_BOUND_MS: a call on a hung page never returns
     const pagesPart = partial && !only.has('pages') ? Promise.resolve() : (async () => {
@@ -1796,7 +1797,7 @@ if (!process.argv.includes('--static')) {
     })();
     const pagesStart = Date.now();
     const pagesEnd = await bounded(pagesPart, PAGES_BOUND_MS);
-    if (!partial || only.has('pages')) console.log(`time  ${name}: the demo and the jig pages ${pagesEnd === TIMED_OUT || pagesEnd?.error ? 'ended after' : 'took'} ${((Date.now() - pagesStart) / 1000).toFixed(1)}s`);
+    if (!partial || only.has('pages')) say('time', `${name}: the demo and the jig pages ${pagesEnd === TIMED_OUT || pagesEnd?.error ? 'ended after' : 'took'} ${((Date.now() - pagesStart) / 1000).toFixed(1)}s`, console);
     if (pagesEnd?.error) { abandoned = true; report(false, `${name}: the demo and the jig failed: ${first(pagesEnd.error)}`, `a call on /demo/ or /jig/dist/jig.html threw before both pages finished (a page that does not load, or closed under the check). The ${name} browser was closed, the reach lines did not run and the other engines ran.`); }
     else if (pagesEnd === TIMED_OUT) { abandoned = true; report(false, `${name}: the demo and the jig timed out after ${PAGES_BOUND_MS / 1000}s`, `/demo/ or /jig/dist/jig.html did not finish in ${PAGES_BOUND_MS / 1000}s (a normal run takes a few seconds): a page hangs, usually a loop that never ends. Run the page in a browser and look at the console. The ${name} browser was closed, the reach lines did not run and the other engines ran.`); }
     reach: if (!abandoned) {
@@ -1921,7 +1922,7 @@ if (!process.argv.includes('--static')) {
         }
         await rp.emulateMedia({ reducedMotion: null });
       }
-      console.log(`time  ${name}: the reach lines measured ${reachItems.length} items in ${((Date.now() - reachStart) / 1000).toFixed(1)}s`);
+      say('time', `${name}: the reach lines measured ${reachItems.length} items in ${((Date.now() - reachStart) / 1000).toFixed(1)}s`, console);
       const said = (r) => (r.res.error ? `${r.c.tag}: ${r.res.error}` : null);
       const inlineBad = reachOf.flatMap((r) => { if (said(r)) return [said(r)]; const left = Object.entries(r.res.inline).filter(([, ok]) => !ok).map(([n]) => n); return left.length ? [`${left.join(', ')} on ${r.c.tag} (cases tried: ${r.res.tried.join(', ') || 'none'})`] : []; });
       check(!inlineBad.length, `${name}: every listed property restyles its component, pattern, block or shell, set on the element`, `no case's computed style or box changed when ${inlineBad.join('; ')} was set: the stylesheet does not read the property, or no case in kit/test/cases.js (a layer item's: its manifest example) puts it in the state that reads it`);
@@ -2034,7 +2035,7 @@ if (!process.argv.includes('--static')) {
           check(!hres.length, `${name}: ${m.tag} keys follow its keymap with no component stylesheet`, `${some(hres)}. The same rows pass with the CSS (above), so the behaviour reads the stylesheet: fix the component, or list it in HEADLESS_EXCEPTIONS (scripts/check/browser.mjs) with the reason`);
         }
       }
-      console.log(`time  ${name}: the conformance lines ran ${items.reduce((n, { m }) => n + m.a11y.keymap.length, 0)} rows of ${items.length} components, blocks, shells and private components in ${((Date.now() - confStart) / 1000).toFixed(1)}s`);
+      say('time', `${name}: the conformance lines ran ${items.reduce((n, { m }) => n + m.a11y.keymap.length, 0)} rows of ${items.length} components, blocks, shells and private components in ${((Date.now() - confStart) / 1000).toFixed(1)}s`, console);
       if (ccdp) await ccdp.detach();
       await cp.close();
     }
@@ -2049,7 +2050,7 @@ if (!process.argv.includes('--static')) {
       // (the walks beat once a page; its longest phase without a beat, the row hovers in Firefox, takes about 20s), and has SITE_CAP_MS in all, for a page that keeps reporting and never ends.
       const SITE_STALL_MS = 120000, SITE_CAP_MS = 600000;
       let siteProf = Date.now(), siteBeat = Date.now(), siteLast = 'nothing yet', siteWhere = ''; const siteStart = Date.now();
-      const siteCheck = (ok, what, ...rest) => { const t = Date.now(); if (process.env.SITE_PROFILE) console.log(`time  ${name}: site +${((t - siteProf) / 1000).toFixed(1)}s ${what.slice(0, 110)}`); siteProf = t; siteBeat = t; siteLast = what; siteWhere = ''; return check(ok, what, ...rest); };
+      const siteCheck = (ok, what, ...rest) => { const t = Date.now(); if (process.env.SITE_PROFILE) say('time', `${name}: site +${((t - siteProf) / 1000).toFixed(1)}s ${what.slice(0, 110)}`, console); siteProf = t; siteBeat = t; siteLast = what; siteWhere = ''; return check(ok, what, ...rest); };
       // a walk over every page prints one line for all of them, so it beats once a page: a beat counts as a line for the stall and prints nothing (L-026)
       const siteBeatNow = (where) => { siteBeat = Date.now(); siteWhere = where; };
       // a context of its own for a walk (same browser), or in a browser of its own for a line that drives the mouse (pages of one Firefox share a mouse session); both answer the icon and font hosts as the first does
@@ -2060,9 +2061,9 @@ if (!process.argv.includes('--static')) {
         if (now - siteBeat > SITE_STALL_MS) { siteWhy = `no line reported for ${SITE_STALL_MS / 1000}s after "${siteLast}"${siteWhere ? `, the last progress ${siteWhere}` : ''}`; resolve(TIMED_OUT); }
         else if (now - siteStart > SITE_CAP_MS) { siteWhy = `more than ${SITE_CAP_MS / 1000}s in all, the last line "${siteLast}"`; resolve(TIMED_OUT); }
       }, 1000); });
-      const siteEnd = await Promise.race([siteBrowser({ context, base, name, check: siteCheck, beat: siteBeatNow, newContext: siteContext(false), ownContext: siteContext(true) }).then((v) => v, (error) => ({ error })), siteStalled]);
+      const siteEnd = await Promise.race([siteBrowser({ context, base, name, check: siteCheck, beat: siteBeatNow, newContext: siteContext(false), ownContext: siteContext(true), derived: S.derived, heavyOf: () => (S.heavy ??= heavySite(S.derived)) }).then((v) => v, (error) => ({ error })), siteStalled]);
       clearInterval(siteWatch);
-      console.log(`time  ${name}: the site's lines ${siteEnd === TIMED_OUT || siteEnd?.error ? 'ended after' : 'finished in'} ${((Date.now() - siteStart) / 1000).toFixed(1)}s`);
+      say('time', `${name}: the site's lines ${siteEnd === TIMED_OUT || siteEnd?.error ? 'ended after' : 'finished in'} ${((Date.now() - siteStart) / 1000).toFixed(1)}s`, console);
       if (siteEnd?.error) { abandoned = true; report(false, `${name}: the site failed: ${first(siteEnd.error)}`, `a call on /site/dist/site.html or the heavy fixture threw (scripts/site-check.mjs). The ${name} browser was closed and the other engines ran.`); }
       else if (siteEnd === TIMED_OUT) { abandoned = true; report(false, `${name}: the site timed out: ${siteWhy}`, `/site/dist/site.html or the heavy fixture stopped: a page hangs, or a settled never resolves (a slow part is not a hang: the bound is ${SITE_STALL_MS / 1000}s with no line or walk beat, ${SITE_CAP_MS / 1000}s in all). Open the page in a browser and look at the console. The ${name} browser was closed and the other engines ran.`); }
     }
@@ -2075,7 +2076,7 @@ if (!process.argv.includes('--static')) {
   const browserStart = Date.now();
   // CHECK_SERIAL=1 runs them one after another, as before (to measure, or to rule concurrency out of a failure).
   if (process.env.CHECK_SERIAL) for (const name of names) await guarded(name); else await Promise.all(names.map(guarded));
-  console.log(`time  the engines ran ${process.env.CHECK_SERIAL ? 'one after another' : 'at once'} in ${((Date.now() - browserStart) / 1000).toFixed(1)}s`);
+  say('time', `the engines ran ${process.env.CHECK_SERIAL ? 'one after another' : 'at once'} in ${((Date.now() - browserStart) / 1000).toFixed(1)}s`, console);
   for (const name of names) for (const line of outputs[name] ?? []) console.log(line);
   server.close();
   if (!ran) await exitDrained(fails.length ? 1 : 2, 'cannot run the browser checks: no browser is installed (npx playwright install)');

@@ -3,10 +3,10 @@
 // It changes only the quoted default of a property that is in both, nothing else in the file; a property in only one of them is reported, never added or removed (exit 1).
 import { readFileSync, writeFileSync } from 'node:fs';
 import { elements, patternItems, at } from './lib.mjs';
+import { stripCss as stripComments } from './strip.mjs';
 
 const dry = process.argv.includes('--dry');
 const squash = (v) => v.replace(/\s+/g, ' ').trim();
-const stripComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
 
 /** The token block's lines as `{ name, fallback }`: `--_<id>-<role>: var(--<id>-<role>, <default>);`, the fallback squashed as `check` reads it; null when there is no block. */
 export function blockDefaults(css) {

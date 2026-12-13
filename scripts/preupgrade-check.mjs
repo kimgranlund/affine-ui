@@ -2,6 +2,7 @@
 import { readFile, readdir } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { at, components } from './lib.mjs';
+import { stripCss as stripComments } from './strip.mjs';
 import { FIXTURE, movesProblems, keyOf } from '../kit/test/preupgrade.js';
 
 /** One component's lists, by id: { EXTRA, MOVES }. The file is kit/test/preupgrade/<id>.js; a component without one has neither. */
@@ -11,7 +12,6 @@ export async function preupgradeLists() {
   return out;
 }
 
-const stripComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, ' ');
 const splitTop = (text, sep) => { const out = []; let d = 0, q = '', s = ''; for (const ch of text) { if (q) { if (ch === q) q = ''; } else if (ch === '"' || ch === "'") q = ch; else if (ch === '(' || ch === '[') d++; else if (ch === ')' || ch === ']') d--; if (ch === sep && !d && !q) { out.push(s); s = ''; } else s += ch; } out.push(s); return out.map((x) => x.trim()).filter(Boolean); };
 /** The rules of a stylesheet, comments gone: { selector, body }, at-rules entered; a nested rule's selector is its own text. */
 function rules(css) {
