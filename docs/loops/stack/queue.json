@@ -1,5 +1,5 @@
 {
-  "next": 382,
+  "next": 384,
   "green": 131,
   "layers": [
     {
@@ -10527,7 +10527,7 @@
     {
       "id": "L-372",
       "slug": "core-primitives-one-copy-each-drawn-item",
-      "title": "Core primitives, one copy each: drawn items and owned items, reveal, the top modal, this.observe, hover intent, the last input's pointer type; every component and block uses them (code rubric K5, K6, K10) ; select through anchorPopup and dismissable (D174)",
+      "title": "Core primitives, one copy each: drawn and owned items, the disabled read, reveal, the top modal; every component and block uses them (code rubric K5, K6)",
       "files": [
         "kit/core",
         "kit/components",
@@ -10637,7 +10637,7 @@
         "kit/test"
       ],
       "after": [
-        "L-372"
+        "L-383"
       ],
       "state": "queued",
       "asked": "2026-12-13T02:44:55Z"
@@ -10674,6 +10674,37 @@
       ],
       "state": "queued",
       "asked": "2026-12-13T02:44:55Z"
+    },
+    {
+      "id": "L-382",
+      "slug": "one-observer-hover-intent-and-pointer-ty",
+      "title": "One observer, hover intent and pointer type in core: this.observe on UIElement, a hover-intent behaviour for tooltip and hover-card, the last input's pointer type read from change.js (code rubric K10)",
+      "files": [
+        "kit/core",
+        "kit/components",
+        "kit/blocks",
+        "kit/test"
+      ],
+      "after": [
+        "L-372"
+      ],
+      "state": "queued",
+      "asked": "2026-12-13T03:12:15Z"
+    },
+    {
+      "id": "L-383",
+      "slug": "select-places-and-dismisses-its-popup-th",
+      "title": "Select places and dismisses its popup through anchorPopup and dismissable; place and anchored retire (D174, code rubric K7); high-risk review",
+      "files": [
+        "kit/components/select",
+        "kit/components/shared.js",
+        "kit/test"
+      ],
+      "after": [
+        "L-382"
+      ],
+      "state": "queued",
+      "asked": "2026-12-13T03:12:15Z"
     }
   ],
   "greenCounts": {
