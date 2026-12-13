@@ -8259,13 +8259,14 @@
       "slug": "the-authoring-guide-in-the-kit-package-a",
       "title": "The authoring guide in the kit package: a README on writing components on core (UIElement, signals, fit, roving)",
       "files": [
-        "packages"
+        "packages",
+        "scripts/CLAUDE.md"
       ],
       "after": [
         "L-285"
       ],
       "state": "queued",
-      "asked": "2026-12-10T15:42:49Z"
+      "asked": "2026-12-10T15:42:49Z | the user, 2026-12-12: \"do it, also L-287\""
     },
     {
       "id": "L-288",
