@@ -1,4 +1,4 @@
-# L-391: The transcript names prose for its CSS alone (D188, Q72) and the composer's model button drops to its caret when its label does not fit (D189, Q73)
+# L-391: The transcript names prose for its CSS alone (D188) and the composer's model button drops to its caret when its label does not fit (D189)
 
 Status: record.
 
