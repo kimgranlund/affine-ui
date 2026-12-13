@@ -98,7 +98,7 @@ section('entry files');
   };
   for (const f of ruleFiles) { const p = await ruleProblems(await read(f)); check(!p.length, `${f}: inside the budget, has paths, and every file it names exists`, p.join('; ')); }
   if (ruleFiles.length) {
-    const base = await read(ruleFiles[0]);
+    const base = '---\npaths:\n  - "docs/code-rubric.md"\n---\n# Fixture\n\nA rule file of the check\'s own, so a breach of the first real rule is no fixture\'s failure.\n';   /* a fixture: no real rules file is its base */
     const fixtures = [['a 61st line', base + Array.from({ length: maxLines }, (_, i) => `extra ${i}`).join('\n'), /of \d+ lines/], ['a line of 71 words', base + '\n' + Array.from({ length: maxWords + 1 }, () => 'w').join(' '), /over \d+ words/],
       ['a misspelt glob', base.replace(/^(\s+- ")([^"]+)"/m, '$1$2x"'), /matches no file/],
       ['a missing path', base + '\n`docs/loops/no-such-lane/result.md`', /missing path/], ['a missing script', base + '\n`npm run no-such-script`', /missing script/], ['no paths', base.replace(/^paths:\n(\s+- .*\n)+/m, ''), /paths/]];

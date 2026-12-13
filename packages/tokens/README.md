@@ -67,11 +67,13 @@ The jig is not public yet; a link to it comes here once it is. Until then a chan
   "base": { "version": "__VERSION__" },
   "context": { "theme": "affine" },
   "changes": [
-    { "home": "tokens/control/control.css --slot-slope", "from": 2, "to": 3 }
+    { "home": "tokens/control/control.css --mg", "from": 1, "to": 1.2 }
   ],
   "note": "Roomier controls"
 }
 ```
+
+This set makes a control 32px tall at 14px text, against 30 (measured with the bin's output linked after the token files).
 
 The bin refuses, with a sentence and exit 1: a set made against another version than `__VERSION__` (`base.version`), a set made under another theme than Affine (`context.theme`), a change with no `from` or a `from` that is not the constant's value in these tokens, a set with `overrides` (a pinned derived value is no input), a set with no `note`, a call with no `--id`, and any result the system's own theme rules refuse: a constant that does not exist, a derived token, a colour role, a value of another kind than its default. A change whose `from` equals its `to` writes nothing.
 

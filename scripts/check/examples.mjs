@@ -12,6 +12,7 @@ import { packageName, PACKAGES, PACKAGES_DIR, resolveExport, packageReadmeProble
 import { build, GENERATED } from '../lib.mjs'; // the generated files, not in git (D63)
 import { validate, FLAGS } from '../validate.mjs';
 import { section, check, onlyArg, launchShared } from './shared.mjs';
+import { OWED_FLAG, owedLine } from '../gate.mjs'; // WebKit owed, as browser.mjs says it
 
 export default async function run(S) {
 // ---- examples: the README, examples/ and llms.txt (L-277). Each example is a real file; the README's block equals it, and the file works against the built packages ----
@@ -552,7 +553,7 @@ section('examples');
         const runEngine = async (name) => {
           const lines = outputs[name] = [], line = (ok, what, detail = '') => lines.push([ok, `${name}: ${what}`, detail]);
           if (!engines?.[name]) return;
-          if (name === 'webkit' && locked) return;
+          if (name === 'webkit' && locked) return; // the line after the engines says so
           let browser; try { browser = await launchShared(name, engines); } catch { return; }
           try {
             const context = await browser.newContext(); await route(context);
@@ -588,6 +589,8 @@ section('examples');
         };
         if (engines) await Promise.all(['chromium', 'firefox', 'webkit'].map((n) => runEngine(n).catch((e) => { (outputs[n] ??= []).push([false, `${n}: the framework example lines threw`, String(e?.stack ?? e).slice(0, 500)]); })));
         for (const n of ['chromium', 'firefox', 'webkit']) for (const [ok, what, detail] of outputs[n] ?? []) check(ok, what, detail);
+        // a locked screen runs no WebKit lines: say so in a line of its own, owed under the flag of `done` and `test`, a failure otherwise (browser.mjs does the same)
+        if (engines?.webkit && locked) { if (process.argv.includes(OWED_FLAG)) console.log(owedLine()); else check(false, 'examples: webkit: the framework example lines ran', 'the macOS session is locked (CGSSessionScreenIsLocked): WebKit was not run. Unlock the screen and run the check again'); }
       }
     } finally { rmSync(proj, { recursive: true, force: true }); }
   }

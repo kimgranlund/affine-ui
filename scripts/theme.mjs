@@ -127,7 +127,7 @@ export function themeFromChangeSet(set, { id, name, sentence, reason } = {}, gro
   for (const ch of moved) {
     const prop = String(ch.home ?? '').trim().split(/\s+/).at(-1);
     const g = groups.find((x) => x.constants.some((c) => c.name === prop));
-    if (!g) throw new Error(`the change ${ch.path ?? ch.label}: its home ${JSON.stringify(ch.home)} names no constant of a token group`);
+    if (!g) throw new Error(`the change ${ch.path ?? ch.label ?? prop}: its home ${JSON.stringify(ch.home)} names no constant of a token group`);
     const def = g.constants.find((c) => c.name === prop).default;
     const value = typeof ch.to === 'number' ? `${ch.to}${/px$/.test(def) ? 'px' : ''}` : String(ch.to);
     const field = g.id === 'elevation' ? 'elevation' : 'constants';
