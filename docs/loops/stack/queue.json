@@ -8216,11 +8216,14 @@
       "after": [
         "L-284"
       ],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-10T15:42:49Z",
       "base": "e6aa0f56",
       "started": "2026-12-13T01:12:41Z",
-      "before": []
+      "before": [],
+      "finished": "2026-12-13T02:08:38Z",
+      "checked": "static, tokens,pages",
+      "commit": "475764cc"
     },
     {
       "id": "L-286",
@@ -8237,8 +8240,16 @@
       "after": [
         "L-283"
       ],
-      "state": "queued",
-      "asked": "2026-12-10T15:42:49Z | the user, 2026-12-12: \"do it, also L-287\""
+      "state": "active",
+      "asked": "2026-12-10T15:42:49Z | the user, 2026-12-12: \"do it, also L-287\"",
+      "base": "b370589d",
+      "started": "2026-12-13T01:23:45Z",
+      "before": [
+        "packages/tokens/README.md",
+        "packages/tokens/package.json",
+        "scripts/check/packages.mjs",
+        "scripts/lib.mjs"
+      ]
     },
     {
       "id": "L-287",

@@ -1,6 +1,6 @@
 # @affine-ui/tokens
 
-The token stylesheets of Affine UI: every length is a line of the font size of its scope, with the colour scales, motion, seven themes and the page base. Stylesheets, and one bin, `affine-ui-theme`, that writes a theme of your own.
+The token stylesheets of Affine UI: every length is a line of the font size of its scope, with the colour scales, motion, seven themes and the page base. Stylesheets, the tokens as DTCG JSON, and one bin, `affine-ui-theme`, that writes a theme of your own.
 
 ## Install
 
@@ -37,8 +37,17 @@ You should see `dist/main.css` holding the whole system: `--control-height` and 
 | `fonts.css` | You want the faces: Inter, Inter Tight and IBM Plex Mono from Google Fonts, linked after the token files. |
 | `themes/<id>.css` | You want one of seven themes (`affine`, `editorial`, `glass`, `mauve-violet`, `sage-teal`, `soft-roomy`, `square-dense`), linked after the token files, with `data-affine-theme="<id>"` on the root. |
 | `groups/<id>.css` | You want one token group alone (`control`, `radius`, `type`, `small`, `levels`, `tiers`, `shell`, `grid`, `elevation`, `color`, `materials`, `motion`). A group that reads another's properties holds that group first, so each file loads alone and any combination works in any order. Use them or the system files, not both. |
+| `light.tokens.json`, `dark.tokens.json` | A tool reads the W3C Design Tokens format (Format and Color modules 2025.10), one file per scheme (below). |
 | `bin/theme.mjs` | You want a theme of your own from a jig change set: run it as `npx affine-ui-theme` (below). |
 | `CHANGELOG.md` | You want what changed in each version. |
+
+## Tokens as DTCG JSON
+
+`light.tokens.json` and `dark.tokens.json` are the tokens in the [W3C Design Tokens format](https://www.designtokens.org/tr/2025.10/format/) (2025.10, value objects), generated from the same manifests as the stylesheets. A token is at `<group>.<name>`, the group's id and the custom property less its dashes: `control.control-height` is `--control-height`.
+
+- **Lengths are resolved at F = 14px**, the root's default, exact and never rounded (every line in F has a coefficient that is a multiple of 0.25), as `dimension` tokens. A derived token keeps its CSS `formula` and its `line` in F under `$extensions` with the key `io.github.kimgranlund.affine-ui`; a constant carries neither. Durations and the easing are `duration` and `cubicBezier`; a factor is a `number`; the focus ring is a `border`.
+- **Colour steps keep their OKLCH components digit for digit** (no hex), and an alpha step is sRGB with its alpha; a role is a reference (`{color.neutral-9}`), so each file holds one scheme's pick. Themes and palettes are left out.
+- **What the format cannot hold exactly stays CSS**, as strings in the root's `$extensions` under `css`, with that scheme's `light-dark()` picked: rgb paints with an alpha, `color-mix()` paints, the elevation casts and their shades, `--corner-style`, and the few percentages and keywords. Each relief role is set only by a `data-material` scope and is left out; the root's `excludes` says which names.
 
 ## Your own theme
 

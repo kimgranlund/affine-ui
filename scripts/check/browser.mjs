@@ -539,6 +539,36 @@ if (!process.argv.includes('--static')) {
       const countBad = await measure([{ ...h3, name: '--elevation-h2' }], null).catch((e) => [`threw ${first(e)}`]);
       check(fixtureBad.some((b) => b.includes('at 22px') && b.includes('declared where F is not set')) && countBad.some((b) => b.includes('--elevation-h2 at 10px light: 5 layers') && b.includes('want 6')), `${name}: tokens/elevation: the cast line bites (h3's value declared on the root only fails in a 22px scope; h2 read against h3's six layers fails on its count)`, [...fixtureBad, ...countBad].join(' | ') || 'the fixtures passed');
     }
+    // The tokens as DTCG JSON (L-285, D172): each length the two files emit is what the engine computes for the same token at F = 14px, exactly. A probe's margin-left reads `var(--name)` (a negative constant stays negative; a
+    // number as `scale`, which holds it as written) in a 14px scope. Each file is read from the built tokens package, the way a tool would; a fixture moves one length by 0.25 and must be named.
+    if (!partial || only.has('tokens')) {
+      const files = await Promise.all(['light', 'dark'].map(async (s) => [s, JSON.parse(await read(PACKAGES_DIR, 'tokens', `${s}.tokens.json`))]));
+      const measured = (doc) => Object.entries(doc).filter(([k, g]) => !k.startsWith('$') && g && typeof g === 'object').flatMap(([gid, g]) => Object.entries(g).filter(([, t]) => t.$type === 'dimension' || t.$type === 'number').map(([n, t]) => ({ name: `--${n}`, path: `${gid}.${n}`, number: t.$type === 'number', want: t.$type === 'number' ? t.$value : t.$value.value })));
+      const lengths = (list) => page.evaluate((list) => {
+        const scope = document.createElement('div');
+        scope.className = 'scope';
+        scope.style.fontSize = '14px';
+        document.body.append(scope);
+        const bad = [];
+        for (const t of list) {
+          const probe = document.createElement('div');
+          // a number is read as `scale`, which keeps it as written (a margin snaps to the engine's layout unit, 1/64px, so 0.24 reads 0.234375 in WebKit)
+          probe.style.cssText = t.number ? `scale:var(${t.name})` : `display:block;margin-left:var(${t.name})`;
+          scope.append(probe);
+          const got = t.number ? getComputedStyle(probe).scale : getComputedStyle(probe).marginLeft;
+          if (parseFloat(got) !== t.want || (!t.number && !/px$/.test(got))) bad.push(`${t.path}: the file says ${t.want}, ${name} computes ${got || 'nothing'} at F = 14px`);
+          probe.remove();
+        }
+        scope.remove();
+        return bad;
+      }, list);
+      const real = [];
+      for (const [s, doc] of files) real.push(...(await lengths(measured(doc)).catch((e) => [`${s}: threw ${first(e)}`])).map((b) => `${s}: ${b}`));
+      const total = files.map(([, d]) => measured(d).length);
+      const moved = measured(files[0][1]).map((t) => (t.path === 'control.control-height' ? { ...t, want: t.want + 0.25 } : t));
+      const caught = await lengths(moved).catch((e) => [`threw ${first(e)}`]);
+      check(!real.length && total.every((n) => n > 150 && n === total[0]) && caught.length === 1 && caught[0].includes('control.control-height: the file says 30.25'), `${name}: tokens/DTCG: each of the ${total[0]} dimension and number tokens of light.tokens.json and of dark.tokens.json equals what the engine computes for the same custom property at F = 14px, exactly; the line bites (control-height moved by 0.25 names itself)`, real.slice(0, 3).join(' | ') || caught.join(' | ') || `${total}`);
+    }
     // Touch (L-068): a context made with hasTouch (Chromium also isMobile) reports hover: none and takes taps; Firefox takes hasTouch too (Playwright does not support isMobile there),
     // reports hover: none and keeps :hover on a tapped element, as the other two do, so the line runs in all three. A ui-button is tapped and, once :active lets go, must keep its rest look,
     // its background and border colour equal to an untapped twin's. Fixture: the same tap on a button with a hover rule under `@media not (hover: hover)`, which a touch screen matches, must read as not at rest.

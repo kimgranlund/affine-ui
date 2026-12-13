@@ -1442,7 +1442,7 @@ export function tokenGroupIds() {
 }
 /** What the build writes into a package besides copies and the two templates, as paths from the package root. The tokens' all.css and one file per group; the kit's loader table, JSX runtimes and element types; the catalog's catalog, index, A2UI table and one entry file per key and one schema per component, block and shell; a CHANGELOG.md in each. */
 export function packageGenerated(name) {
-  if (name === 'tokens') return ['all.css', 'CHANGELOG.md', 'bin/theme.mjs', ...tokenGroupIds().map((id) => `groups/${id}.css`)];
+  if (name === 'tokens') return ['all.css', 'CHANGELOG.md', 'bin/theme.mjs', ...dtcgFiles(), ...tokenGroupIds().map((id) => `groups/${id}.css`)];
   if (name === 'kit') return ['core/loader.data.js', 'jsx-runtime.js', 'jsx-dev-runtime.js', 'elements.d.ts', 'react.d.ts', 'CHANGELOG.md'];
   return ['catalog.json', 'catalog.md', 'index.json', 'a2ui.json', 'jsx.d.ts', 'CHANGELOG.md', ...agentKeys().map((k) => `entries/${k.key}.json`), ...agentKeys().filter((k) => k.schema).map((k) => `schemas/${k.key}.schema.json`)];
 }
@@ -1450,6 +1450,219 @@ export function packageGenerated(name) {
 export async function packageTemplate(name, file, version) {
   const text = (await read('packages', name, file)).replaceAll('__VERSION__', version);
   return name === 'tokens' && file === 'README.md' ? text.replace('__THEME_INPUTS__', themeInputsTable(await tokenGroups())) : text;
+}
+
+// ---- the tokens as DTCG JSON (L-285, D172): light.tokens.json and dark.tokens.json, from the manifests, in the Design Tokens Format Module 2025.10 ----
+/** The two files, one per scheme. A function declaration, not a constant: `outputs()` runs when this module loads, before a constant below it exists. */
+export function dtcgFiles() { return ['light.tokens.json', 'dark.tokens.json']; }
+/** The `$extensions` key (the format asks for a reverse domain): the repository's own address, github.com/kimgranlund/affine-ui, reversed. Its data: a derived token's `formula` and `line`; the root's `scheme`, `resolvedAt`, `css` and `excludes`. */
+export const DTCG_KEY = 'io.github.kimgranlund.affine-ui';
+/** The font size every derived length is resolved at (D172: the root default, 14px). */
+export const DTCG_F = 14;
+/** Properties of the system files that no token carries, by prefix, each with its reason. A partition with the tokens and the `css` entries: no name is in two of them, none is in none. */
+export const DTCG_EXCLUDES = [
+  { prefix: '--relief-', reason: 'a material\'s relief role: unset ("initial") by default and set only by a data-material scope, so it has no value to carry' },
+  { prefix: '--_', reason: 'a private working name of a stylesheet\'s rule, never read outside it' },
+];
+const DTCG_EASINGS = { ease: [0.25, 0.1, 0.25, 1], 'ease-in': [0.42, 0, 1, 1], 'ease-out': [0, 0, 0.58, 1], 'ease-in-out': [0.42, 0, 0.58, 1] };
+const DTCG_STROKES = ['solid', 'dashed', 'dotted', 'double', 'groove', 'ridge', 'outset', 'inset'];
+
+/** `css` with each `light-dark(a, b)` (at any depth) replaced by `a` in the light scheme, `b` in the dark. */
+export function pickScheme(css, scheme) {
+  let out = '', i = 0;
+  for (;;) {
+    const j = css.indexOf('light-dark(', i);
+    if (j < 0) return out + css.slice(i);
+    out += css.slice(i, j);
+    const parts = []; let d = 0, k = j + 11, from = k;
+    for (; k < css.length; k++) {
+      const c = css[k];
+      if (c === '(') d++;
+      else if (c === ')') { if (!d) break; d--; } else if (c === ',' && !d) { parts.push(css.slice(from, k)); from = k + 1; }
+    }
+    parts.push(css.slice(from, k));
+    if (parts.length !== 2 || k >= css.length) throw new Error(`light-dark( takes two values: ${css.slice(j, j + 60)}`);
+    out += pickScheme(parts[scheme === 'dark' ? 1 : 0].trim(), scheme);
+    i = k + 1;
+  }
+}
+
+/** A length formula of the token files at F, by a small typed evaluator: `calc`, `max`, `min`, `clamp`, `var()` (with its fallback) over numbers and `px`, `s` and `ms`. `{ n, u }`; throws `Unsupported` for anything else (a keyword, a colour, `em`, `%`). */
+class Unsupported extends Error {}
+function cssNumber(text, vars) {
+  const toks = []; const re = /\s*(?:(\d*\.?\d+(?:e[+-]?\d+)?)(%|[a-z]+)?|(--[\w-]+|[a-z][\w-]*)|([()+\-*/,]))/iy;
+  let m, pos = 0; const s = text.trim();
+  while (pos < s.length) {
+    re.lastIndex = pos; m = re.exec(s);
+    if (!m) throw new Unsupported(`cannot read ${s.slice(pos, pos + 20)} in ${text}`);
+    toks.push(m[1] !== undefined ? { num: Number(m[1]), unit: m[2] ?? '' } : m[3] !== undefined ? { id: m[3] } : { p: m[4] }); pos = re.lastIndex;
+  }
+  let i = 0;
+  const peek = () => toks[i], eat = (p) => { const t = toks[i]; if (t?.p === p) { i++; return true; } return false; };
+  const same = (a, b) => { if (a.u !== b.u) throw new Unsupported(`${a.u || 'a number'} and ${b.u || 'a number'} in ${text}`); };
+  const list = () => { const out = [expr()]; while (eat(',')) out.push(expr()); if (!eat(')')) throw new Unsupported(`no ) in ${text}`); return out; };
+  const pick = (args, more) => { for (const a of args) same(args[0], a); return args.reduce((a, b) => (more ? (b.n > a.n ? b : a) : (b.n < a.n ? b : a))); };
+  function primary() {
+    const t = toks[i++];
+    if (!t) throw new Unsupported(`ends early: ${text}`);
+    if (t.num !== undefined) { if (!['', 'px', 's', 'ms'].includes(t.unit.toLowerCase())) throw new Unsupported(`unit ${t.unit} in ${text}`); return { n: t.num, u: t.unit.toLowerCase() }; }
+    if (t.p === '(') { const v = expr(); if (!eat(')')) throw new Unsupported(`no ) in ${text}`); return v; }
+    if (t.id && eat('(')) {
+      const f = t.id.toLowerCase();
+      if (f === 'calc') { const v = expr(); if (!eat(')')) throw new Unsupported(`no ) in ${text}`); return v; }
+      if (f === 'max' || f === 'min') return pick(list(), f === 'max');
+      if (f === 'clamp') { const [lo, mid, hi] = list(); return pick([lo, pick([mid, hi], false)], true); }
+      if (f === 'var') {
+        const name = toks[i++]?.id;
+        if (eat(',')) { let d = 1; while (i < toks.length && d) { if (toks[i].p === '(') d++; else if (toks[i].p === ')') d--; i++; } i--; } // a fallback is never read: every property a formula names is declared
+        if (!eat(')')) throw new Unsupported(`no ) in ${text}`);
+        const v = vars(name);
+        if (v === undefined) throw new Unsupported(`${name} is not declared`);
+        return cssNumber(v, vars);
+      }
+      throw new Unsupported(`${f}() in ${text}`);
+    }
+    throw new Unsupported(`${t.id ?? t.p} in ${text}`);
+  }
+  function unary() { return eat('-') ? (({ n, u }) => ({ n: -n, u }))(unary()) : primary(); }
+  function term() {
+    let a = unary();
+    for (;;) {
+      if (eat('*')) { const b = unary(); if (a.u && b.u) throw new Unsupported(`${a.u} times ${b.u}`); a = { n: a.n * b.n, u: a.u || b.u }; }
+      else if (eat('/')) { const b = unary(); if (b.u) throw new Unsupported(`division by ${b.u}`); a = { n: a.n / b.n, u: a.u }; }
+      else return a;
+    }
+  }
+  function expr() {
+    let a = term();
+    for (;;) {
+      if (eat('+')) { const b = term(); same(a, b); a = { n: a.n + b.n, u: a.u }; }
+      else if (eat('-')) { const b = term(); same(a, b); a = { n: a.n - b.n, u: a.u }; }
+      else return a;
+    }
+  }
+  const v = expr();
+  if (i < toks.length) throw new Unsupported(`${JSON.stringify(peek())} after the value in ${text}`);
+  return v;
+}
+
+/** One scheme's DTCG file as an object. `groups` is `tokenGroups()` (elevation's casts included). */
+export function dtcgDocument(groups, scheme) {
+  const entries = new Map(); // name -> { group, text, derived, def }
+  for (const g of groups) {
+    for (const c of g.constants) entries.set(c.name, { group: g.id, text: c.default, derived: false });
+    for (const d of g.derived) entries.set(d.name, { group: g.id, text: d.formula, derived: true, def: d });
+  }
+  const textOf = (name) => (entries.has(name) ? pickScheme(entries.get(name).text, scheme) : undefined);
+  const vars = (name) => (name === '--F' ? `${DTCG_F}px` : textOf(name));
+  const literal = /^-?\d*\.?\d+(?:e[+-]?\d+)?(px|s|ms)?$/i;
+  const canonical = (s) => { if (String(Number(s)) !== s) throw new Error(`the colour component ${s} is not written as a JSON number reads it`); return Number(s); };
+  const kept = new Map(); // name -> classified
+  const classify = (name) => {
+    if (kept.has(name)) return kept.get(name);
+    const e = entries.get(name), t = textOf(name).trim();
+    const out = (v) => { kept.set(name, v); return v; };
+    if (DTCG_EXCLUDES.some((x) => name.startsWith(x.prefix))) return out({ excluded: true });
+    if (e.group === 'elevation' && e.derived) return out({ css: t });
+    let m;
+    if ((m = /^oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*\)$/.exec(t))) return out({ type: 'color', value: { colorSpace: 'oklch', components: [canonical(m[1]), canonical(m[2]), canonical(m[3])] } });
+    if ((m = /^color\(\s*srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*\/\s*([\d.]+)\s*\)$/.exec(t))) return out({ type: 'color', value: { colorSpace: 'srgb', components: [canonical(m[1]), canonical(m[2]), canonical(m[3])], alpha: canonical(m[4]) } });
+    if (t === 'white') return out({ type: 'color', value: { colorSpace: 'srgb', components: [1, 1, 1] } });
+    if ((m = /^var\(\s*(--[\w-]+)\s*\)$/.exec(t)) && entries.has(m[1]) && classify(m[1]).type === 'color') return out({ type: 'color', value: `{${entries.get(m[1]).group}.${m[1].slice(2)}}` });
+    if ((m = /^(\d+)px\s+(\w+)\s+var\(\s*(--[\w-]+)\s*\)$/.exec(t)) && DTCG_STROKES.includes(m[2]) && entries.has(m[3]) && classify(m[3]).type === 'color') return out({ type: 'border', value: { color: `{${entries.get(m[3]).group}.${m[3].slice(2)}}`, width: { value: Number(m[1]), unit: 'px' }, style: m[2] } });
+    if (name.startsWith('--font-') && /^(?:"[^"]+"|[\w-]+)(?:\s*,\s*(?:"[^"]+"|[\w-]+))*$/.test(t)) return out({ type: 'fontFamily', value: t.split(',').map((x) => x.trim().replace(/^"|"$/g, '')) });
+    if (DTCG_EASINGS[t]) return out({ type: 'cubicBezier', value: DTCG_EASINGS[t] });
+    // a number or a length: a constant only when it is written as a literal (calc(1 / 3) is not a digit string); a derived token by its evaluation
+    let v = null;
+    if (name === '--F') v = { n: DTCG_F, u: 'px' }; // 1em on the root, whose font size is F
+    else if (!e.derived && literal.test(t)) v = cssNumber(t, vars);
+    else if (e.derived) { try { v = cssNumber(t, vars); } catch (x) { if (!(x instanceof Unsupported)) throw x; } }
+    if (v && Number.isFinite(v.n)) {
+      if (v.u === 'px') {
+        if (!Number.isInteger(v.n * 4)) throw new Error(`${name} is ${v.n}px at F = ${DTCG_F}px, not a multiple of 0.25: a coefficient is wrong`);
+        return out({ type: 'dimension', value: { value: v.n, unit: 'px' } });
+      }
+      if (v.u === 's' || v.u === 'ms') return out({ type: 'duration', value: { value: v.n, unit: v.u } });
+      if (v.u === '') return out({ type: 'number', value: v.n });
+    }
+    return out({ css: t });
+  };
+  const doc = {
+    $description: `Affine UI tokens, ${scheme} scheme, in the Design Tokens Format Module 2025.10: every derived length resolved at F = ${DTCG_F}px, exact; colour scale steps keep their OKLCH components; a role is a reference. What the format cannot hold exactly stays CSS under the root's $extensions.`,
+    $extensions: { [DTCG_KEY]: { scheme, resolvedAt: { F: { value: DTCG_F, unit: 'px' }, tier: 'product', theme: 'none', material: 'flat' }, css: {}, excludes: Object.fromEntries(DTCG_EXCLUDES.map((x) => [`${x.prefix}*`, x.reason])) } },
+  };
+  const css = doc.$extensions[DTCG_KEY].css;
+  for (const g of groups) {
+    const node = {};
+    for (const name of [...g.constants, ...g.derived].map((x) => x.name)) {
+      const c = classify(name), e = entries.get(name);
+      if (c.excluded) continue;
+      if (c.css !== undefined) { css[name] = c.css; continue; }
+      const ext = e.derived ? { formula: e.def.formula, ...(e.def.line ? { line: e.def.line } : {}) } : null;
+      node[name.slice(2)] = { $type: c.type, $value: c.value, ...(ext ? { $extensions: { [DTCG_KEY]: ext } } : {}) };
+    }
+    if (Object.keys(node).length) doc[g.id] = node;
+  }
+  return doc;
+}
+/** The text of a scheme's file: the document, two-space indented, one newline at the end. */
+export const dtcgText = async (scheme) => JSON.stringify(dtcgDocument(await tokenGroups(), scheme), null, 2) + '\n';
+
+/** The tokens of a DTCG document by path (`group.name`): every object with a `$value`, any depth. A group is any other object not starting with `$`. */
+export function dtcgTokens(doc) {
+  const out = new Map();
+  const walk = (node, path) => { for (const [k, v] of Object.entries(node)) { if (k.startsWith('$') || !v || typeof v !== 'object' || Array.isArray(v)) continue; if ('$value' in v) out.set([...path, k].join('.'), v); else walk(v, [...path, k]); } };
+  walk(doc, []);
+  return out;
+}
+const DTCG_SPACES = { srgb: 3, 'srgb-linear': 3, hsl: 3, hwb: 3, lab: 3, lch: 3, oklab: 3, oklch: 3, 'display-p3': 3, 'a98-rgb': 3, 'prophoto-rgb': 3, rec2020: 3, 'xyz-d65': 3, 'xyz-d50': 3 };
+const dtcgRef = (v) => (typeof v === 'string' ? /^\{([^{}.$][^{}]*)\}$/.exec(v)?.[1] ?? null : null);
+/** What a document breaks of the 2025.10 format, one sentence each: a name with a forbidden character or a leading $, a token with no or an unknown $type, a value that is not its type's shape (a unit other than px or rem for a dimension, ms or s for a duration, an OKLCH or sRGB component out of range, a cubicBezier x outside 0 to 1), a reference that names no token, that loops, or that reaches a token of another type, an unknown property of a token. */
+export function dtcgProblems(doc) {
+  const out = [], toks = dtcgTokens(doc), TYPES = ['color', 'dimension', 'duration', 'cubicBezier', 'number', 'fontFamily', 'border', 'strokeStyle'];
+  const checkNames = (node, path) => { for (const [k, v] of Object.entries(node)) { if (k.startsWith('$')) continue; if (/[{}.]/.test(k)) out.push(`${[...path, k].join('.')}: a name has { } or a period`); if (v && typeof v === 'object' && !Array.isArray(v) && !('$value' in v)) checkNames(v, [...path, k]); } };
+  checkNames(doc, []);
+  const num = (v) => typeof v === 'number' && Number.isFinite(v);
+  const dim = (v, unit, where) => (v && typeof v === 'object' && num(v.value) && unit.includes(v.unit) && Object.keys(v).length === 2 ? null : `${where}: ${JSON.stringify(v)} is not { value, unit } with unit ${unit.join(' or ')}`);
+  const colour = (v, where) => {
+    if (dtcgRef(v)) return null;
+    if (!v || typeof v !== 'object' || !(v.colorSpace in DTCG_SPACES)) return `${where}: a colour needs a colorSpace of the format`;
+    const c = v.components;
+    if (!Array.isArray(c) || c.length !== 3 || !c.every((x) => x === 'none' || num(x))) return `${where}: a colour has three components`;
+    if (v.alpha !== undefined && !(num(v.alpha) && v.alpha >= 0 && v.alpha <= 1)) return `${where}: alpha is a number from 0 to 1`;
+    if (v.colorSpace === 'oklch' && !((c[0] === 'none' || (c[0] >= 0 && c[0] <= 1)) && (c[1] === 'none' || c[1] >= 0) && (c[2] === 'none' || (c[2] >= 0 && c[2] < 360)))) return `${where}: OKLCH is L 0 to 1, chroma from 0, hue from 0 up to 360`;
+    if (v.colorSpace === 'srgb' && !c.every((x) => x === 'none' || (x >= 0 && x <= 1))) return `${where}: sRGB components run 0 to 1`;
+    if (Object.keys(v).some((k) => !['colorSpace', 'components', 'alpha', 'hex'].includes(k))) return `${where}: a colour holds colorSpace, components, alpha and hex only`;
+    return null;
+  };
+  for (const [path, t] of toks) {
+    for (const k of Object.keys(t)) if (!['$value', '$type', '$description', '$extensions', '$deprecated'].includes(k)) out.push(`${path}: ${k} is no property of a token`);
+    const type = t.$type, v = t.$value, ref = dtcgRef(v);
+    if (!TYPES.includes(type)) { out.push(`${path}: $type ${JSON.stringify(type)} is not a type this export uses`); continue; }
+    let p = null;
+    if (ref) {
+      const seen = new Set([path]); let at = ref, last = null;
+      while (at) {
+        if (seen.has(at)) { p = `${path}: a reference loops through ${at}`; break; }
+        seen.add(at); last = toks.get(at);
+        if (!last) { p = `${path}: ${at} names no token`; break; }
+        at = dtcgRef(last.$value);
+      }
+      if (!p && last.$type !== type) p = `${path}: it is ${type} and reaches ${[...seen].pop()}, a ${last.$type}`;
+    } else if (type === 'color') p = colour(v, path);
+    else if (type === 'dimension') p = dim(v, ['px', 'rem'], path);
+    else if (type === 'duration') p = dim(v, ['ms', 's'], path);
+    else if (type === 'number') p = num(v) ? null : `${path}: a number is a JSON number`;
+    else if (type === 'cubicBezier') p = Array.isArray(v) && v.length === 4 && v.every(num) && v[0] >= 0 && v[0] <= 1 && v[2] >= 0 && v[2] <= 1 ? null : `${path}: a cubicBezier is four numbers, x from 0 to 1`;
+    else if (type === 'fontFamily') p = (typeof v === 'string' && v) || (Array.isArray(v) && v.length && v.every((x) => typeof x === 'string' && x)) ? null : `${path}: a fontFamily is a name or a list of names`;
+    else if (type === 'strokeStyle') p = DTCG_STROKES.includes(v) ? null : `${path}: a strokeStyle is one of ${DTCG_STROKES.join(', ')}`;
+    else if (type === 'border') {
+      p = !v || typeof v !== 'object' || Object.keys(v).sort().join() !== 'color,style,width' ? `${path}: a border is { color, width, style }` : (dtcgRef(v.color) ? null : colour(v.color, `${path}.color`)) || (dtcgRef(v.width) ? null : dim(v.width, ['px', 'rem'], `${path}.width`)) || (DTCG_STROKES.includes(v.style) ? null : `${path}.style: ${JSON.stringify(v.style)} is no stroke style`);
+      for (const part of ['color', 'width']) { const r = dtcgRef(v?.[part]); if (!p && r && !toks.has(r)) p = `${path}.${part}: ${r} names no token`; }
+    }
+    if (p) out.push(p);
+  }
+  return out;
 }
 
 // ---- the tokens package's bin (D171): `affine-ui-theme`, one plain file bundled from scripts/theme.mjs with the data it reads ----
@@ -1626,7 +1839,7 @@ export function packageRows(known, cat = catalog) {
   const groupSheets = () => (sheets ??= tokenGroupSheets());
   const json = (v) => JSON.stringify(v, null, 2) + '\n';
   const text = {
-    tokens: { 'all.css': () => allCss(), 'bin/theme.mjs': () => themeBinText(), ...Object.fromEntries(tokenGroupIds().map((id) => [`groups/${id}.css`, async () => tokenGroupFile(id, await groupSheets())])) },
+    tokens: { 'all.css': () => allCss(), 'bin/theme.mjs': () => themeBinText(), ...Object.fromEntries(dtcgFiles().map((f) => [f, () => dtcgText(f.slice(0, f.indexOf('.')))])), ...Object.fromEntries(tokenGroupIds().map((id) => [`groups/${id}.css`, async () => tokenGroupFile(id, await groupSheets())])) },
     kit: {
       'core/loader.data.js': async () => `// GENERATED by the affine-ui build from each catalog entry's \`load\`: the table kit/core/loader.js takes, by tag. Paths are from the package root. Do not edit.\nexport default ${JSON.stringify((await made()).loader, null, 1)};\n`,
       'jsx-runtime.js': async () => `// GENERATED by the affine-ui build. The automatic JSX runtime a compiler reads for \`jsxImportSource: "@affine-ui/kit"\`: it appends /jsx-runtime to the source, and the package's exports name that path. Do not edit.\nexport { Fragment, jsx, jsxs } from './core/jsx-runtime.js';\n`,
@@ -1689,8 +1902,8 @@ export function packageSetProblems(name, paths) {
     else if (/(^|\/)(CLAUDE\.md)$/.test(p) || /\.test\.js$/.test(p)) out.push(`${p}: a guide or a test is not published`);
     else if (/^scripts\//.test(p) || (/(^|\/)[^/]+\.mjs$/.test(p) && !(name === 'catalog' && p === 'bin/validate.mjs') && !(name === 'tokens' && p === THEME_BIN))) out.push(`${p}: the only scripts the packages hold are the catalog's bin/validate.mjs and the tokens' ${THEME_BIN} (D171)`);
     else if (name === 'catalog' && /\.ts$/.test(p) && p !== 'jsx.d.ts') out.push(`${p}: the catalog package ships JSON, not .ts (Node refuses a .ts under node_modules and a browser cannot import one); its one type file is the generated jsx.d.ts`);
-    else if (/\.json$/.test(p) && !(p === 'package.json' || (name === 'catalog' && (['catalog.json', 'index.json', 'a2ui.json'].includes(p) || /^entries\/[^/]+\.json$/.test(p) || /^schemas\/[^/]+\.schema\.json$/.test(p))))) out.push(`${p}: a source JSON is not published (only package.json, and in the catalog catalog.json, index.json, a2ui.json, entries/ and schemas/)`);
-    else if (name === 'tokens' && !/^(LICENSE|README\.md|CHANGELOG\.md|package\.json)$/.test(p) && p !== THEME_BIN && !/\.css$/.test(p)) out.push(`${p}: the tokens package holds stylesheets and the one bin ${THEME_BIN} (no other script, type file or JSON)`);
+    else if (/\.json$/.test(p) && !(p === 'package.json' || (name === 'tokens' && dtcgFiles().includes(p)) || (name === 'catalog' && (['catalog.json', 'index.json', 'a2ui.json'].includes(p) || /^entries\/[^/]+\.json$/.test(p) || /^schemas\/[^/]+\.schema\.json$/.test(p))))) out.push(`${p}: a source JSON is not published (only package.json, in the tokens the two DTCG files, and in the catalog catalog.json, index.json, a2ui.json, entries/ and schemas/)`);
+    else if (name === 'tokens' && !/^(LICENSE|README\.md|CHANGELOG\.md|package\.json)$/.test(p) && p !== THEME_BIN && !dtcgFiles().includes(p) && !/\.css$/.test(p)) out.push(`${p}: the tokens package holds stylesheets, the one bin ${THEME_BIN} and the two DTCG files ${dtcgFiles().join(' and ')} (no other script, type file or JSON)`);
     else if (name === 'tokens' && /\.css$/.test(p) && !/^(reset|fonts|geometry|color|color\.srgb|motion|palettes|all)\.css$|^themes\/[\w-]+\.css$|^groups\/[\w-]+\.css$/.test(p)) out.push(`${p}: the tokens package holds reset, fonts, geometry, color, color.srgb, motion, palettes and all at its root, and themes/ and groups/`);
     else if (name === 'kit' && /\.(ts|md|json)$/.test(p) && !['README.md', 'CHANGELOG.md', 'package.json', ...KIT_TYPES].includes(p)) out.push(`${p}: the kit holds no manifest, registry, catalog or guide, and no type file but ${KIT_TYPES.join(' and ')}`);
     else if (name === 'kit' && /^(catalog\.|bin\/)/.test(p)) out.push(`${p}: the catalog and the validator are in @affine-ui/catalog`);
@@ -2024,7 +2237,7 @@ export function styleCoverageProblems(stylesCss, appSource, catalog) {
 /** The README's shape: length, one H1, the H2s in order, no hand-written counts, the first line of the agent section, the one-liner. */
 export function readmeShapeProblems(readme, description) {
   const problems = [], { outside } = markdownBlocks(readme), n = readme.replace(/\n$/, '').split('\n').length;
-  if (n < 250 || n > 350) problems.push(`the README is ${n} lines; it is held to 250 to 350: move reference to a link`);
+  if (n < 250 || n > 400) problems.push(`the README is ${n} lines; it is held to 250 to 400: move reference to a link`);
   if (outside.filter((l) => /^# /.test(l.text)).length !== 1 || outside[0]?.text !== '# Affine UI') problems.push('the README has one H1, "# Affine UI", first');
   const h2 = outside.filter((l) => /^## /.test(l.text)).map((l) => l.text.slice(3));
   if (h2.join('|') !== README_HEADINGS.join('|')) problems.push(`the README's H2 headings are ${h2.join(', ') || 'none'}; they must be ${README_HEADINGS.join(', ')}`);

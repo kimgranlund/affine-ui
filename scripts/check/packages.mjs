@@ -5,10 +5,11 @@ import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { join, posix, dirname } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { colorSource } from '../lib.mjs';
 import { at, read, root, components, esbuild, patterns, blocks, shells } from '../lib.mjs';
 import { catalog, index } from '../lib.mjs';
 import { THEMES } from '../lib.mjs'; // the themes (L-063) // the elevation group's generated casts (L-061)
-import { THEME_BIN, themeFromSet, themeFromChangeSet, themeCss, themeInputs, tokenGroups } from '../lib.mjs'; // the tokens package's bin (D171)
+import { dtcgFiles, dtcgDocument, dtcgProblems, dtcgTokens, DTCG_KEY, DTCG_EXCLUDES, DTCG_F, declaredProps, colorScales, THEME_BIN, themeFromSet, themeFromChangeSet, themeCss, themeInputs, tokenGroups } from '../lib.mjs'; // the tokens package's bin (D171)
 import { packageLanding, packageName, buildPackages, packageSources, packagePlan, packageGenerated, agentKeys, packageEntries, packageSchemas, loaderTable, withSpecifiers, entrySchema, schemaInstance, jsonSchemaProblems, SCHEMA_IDS, propAttribute, runtimeSpecifier, catalogEntries, PACKAGES, PACKAGES_DIR, packageSetProblems, packageCeilingProblems, packageExportProblems, packageManifestProblems, resolveExport, packDry, elementTypes } from '../lib.mjs'; // the three npm packages (D123, D137)
 import { packagedProse } from '../lib.mjs'; // the packaged catalog.md's prose (L-252)
 import { build, GENERATED } from '../lib.mjs'; // the generated files, not in git (D63)
@@ -54,11 +55,11 @@ section('packages');
   {
     const bad = [];
     const ok = ['core/element.js', 'components/button/button.css', 'components/button/button.define.js', 'jsx-runtime.js', 'jsx-dev-runtime.js', 'elements.d.ts', 'react.d.ts', 'package.json', 'README.md', 'CHANGELOG.md'];
-    const okTok = ['reset.css', 'fonts.css', 'geometry.css', 'color.css', 'color.srgb.css', 'motion.css', 'palettes.css', 'all.css', 'themes/glass.css', 'groups/control.css', 'bin/theme.mjs', 'package.json', 'README.md', 'CHANGELOG.md'];
+    const okTok = ['reset.css', 'fonts.css', 'geometry.css', 'color.css', 'color.srgb.css', 'motion.css', 'palettes.css', 'all.css', 'themes/glass.css', 'groups/control.css', 'bin/theme.mjs', 'light.tokens.json', 'dark.tokens.json', 'package.json', 'README.md', 'CHANGELOG.md'];
     const okCat = ['catalog.json', 'catalog.md', 'index.json', 'a2ui.json', 'entries/ui-button.json', 'entries/pattern-dialog.json', 'schemas/ui-button.schema.json', 'jsx.d.ts', 'bin/validate.mjs', 'package.json', 'README.md'];
     if (packageSetProblems('kit', ok).length || packageSetProblems('catalog', okCat).length || packageSetProblems('tokens', okTok).length) bad.push('a clean set is refused');
     for (const [name, path, what] of [['kit', 'test/button.test.js', 'a test folder'], ['kit', 'components/button/button.test.js', 'a test file'], ['kit', 'components/button/button.manifest.ts', 'a manifest in the runtime'], ['kit', 'kit/choices.ts', 'a type file in the runtime'], ['kit', 'catalog.json', 'the catalog in the runtime'], ['kit', 'bin/validate.mjs', 'the validator in the runtime'],
-      ['kit', 'prototypes/x/index.html', 'a prototype'], ['kit', 'components/button/CLAUDE.md', 'a guide'], ['kit', 'color/source/radix/blue.json', 'a source JSON'], ['kit', 'site/dist/site.html', 'a built page'], ['catalog', 'scripts/build.mjs', 'a script'], ['catalog', 'bin/other.mjs', 'a second bin script'], ['catalog', 'kit/core/element.js', 'a runtime script in the catalog'], ['catalog', 'kit/components/button/button.css', 'a stylesheet in the catalog'], ['catalog', 'kit/test/x.test.js', 'a test'], ['catalog', 'docs/model.md', 'a doc'], ['catalog', 'kit/manifest.ts', 'a .ts type file in the catalog (L-208)'], ['catalog', 'kit/components/button/button.manifest.ts', 'a .ts manifest in the catalog'], ['catalog', 'tokens/color/source/radix/blue.json', 'a colour source JSON in the catalog'], ['catalog', 'entries/ui-button.ts', 'an entry as .ts'], ['catalog', 'other.d.ts', 'a second .d.ts beside jsx.d.ts'], ['catalog', 'kit/jsx.d.ts', 'jsx.d.ts in a folder'], ['kit', 'jsx.d.ts', 'the catalog\'s type file in the kit'], ['kit', 'other.d.ts', 'a third type file in the kit'], ['kit', 'geometry.css', 'a token stylesheet in the kit'], ['tokens', 'core/signals.js', 'a script in the tokens'], ['tokens', 'bin/other.mjs', 'a second bin script in the tokens (D171)'], ['tokens', 'bin/theme.js', 'a .js bin in the tokens'], ['kit', 'bin/theme.mjs', 'the theme bin in the kit'], ['catalog', 'bin/theme.mjs', 'the theme bin in the catalog'], ['tokens', 'themes/x.ts', 'a .ts file in the tokens'], ['tokens', 'jsx.d.ts', 'a type file in the tokens'], ['tokens', 'stray.css', 'a stylesheet the tokens do not name'], ['tokens', 'color/source/radix/blue.json', 'a source JSON in the tokens'], ['tokens', 'themes/x/y.css', 'a theme in a folder']])
+      ['kit', 'prototypes/x/index.html', 'a prototype'], ['kit', 'components/button/CLAUDE.md', 'a guide'], ['kit', 'color/source/radix/blue.json', 'a source JSON'], ['kit', 'site/dist/site.html', 'a built page'], ['catalog', 'scripts/build.mjs', 'a script'], ['catalog', 'bin/other.mjs', 'a second bin script'], ['catalog', 'kit/core/element.js', 'a runtime script in the catalog'], ['catalog', 'kit/components/button/button.css', 'a stylesheet in the catalog'], ['catalog', 'kit/test/x.test.js', 'a test'], ['catalog', 'docs/model.md', 'a doc'], ['catalog', 'kit/manifest.ts', 'a .ts type file in the catalog (L-208)'], ['catalog', 'kit/components/button/button.manifest.ts', 'a .ts manifest in the catalog'], ['catalog', 'tokens/color/source/radix/blue.json', 'a colour source JSON in the catalog'], ['catalog', 'entries/ui-button.ts', 'an entry as .ts'], ['catalog', 'other.d.ts', 'a second .d.ts beside jsx.d.ts'], ['catalog', 'kit/jsx.d.ts', 'jsx.d.ts in a folder'], ['kit', 'jsx.d.ts', 'the catalog\'s type file in the kit'], ['kit', 'other.d.ts', 'a third type file in the kit'], ['kit', 'geometry.css', 'a token stylesheet in the kit'], ['tokens', 'core/signals.js', 'a script in the tokens'], ['tokens', 'bin/other.mjs', 'a second bin script in the tokens (D171)'], ['tokens', 'bin/theme.js', 'a .js bin in the tokens'], ['tokens', 'tokens.json', 'a third DTCG file in the tokens (L-285)'], ['tokens', 'light.json', 'a DTCG file by another name'], ['catalog', 'light.tokens.json', 'a DTCG file in the catalog'], ['kit', 'dark.tokens.json', 'a DTCG file in the kit'], ['kit', 'bin/theme.mjs', 'the theme bin in the kit'], ['catalog', 'bin/theme.mjs', 'the theme bin in the catalog'], ['tokens', 'themes/x.ts', 'a .ts file in the tokens'], ['tokens', 'jsx.d.ts', 'a type file in the tokens'], ['tokens', 'stray.css', 'a stylesheet the tokens do not name'], ['tokens', 'color/source/radix/blue.json', 'a source JSON in the tokens'], ['tokens', 'themes/x/y.css', 'a theme in a folder']])
       if (!packageSetProblems(name, [...({ kit: ok, tokens: okTok, catalog: okCat })[name], path]).some((p) => p.startsWith(path))) bad.push(`${what} (${path}) is not refused`);
     const pk = { exports: { './core/*': './core/*', './a.css': './a.css' }, sideEffects: ['./**/*.define.js', '**/*.css'], files: ['core'], bin: { x: './bin/v.mjs' } };
     const have = ['core/e.js', 'a.css', 'components/b/b.define.js', 'bin/v.mjs'];
@@ -91,7 +92,7 @@ section('packages');
     for (const f of Object.keys(CORE_PUBLIC)) runtime.add(`core/${f}`);
     for (const c of await components()) for (const f of [`${c.id}.js`, `${c.id}.define.js`, `${c.id}.css`]) if (existsSync(at('kit/components', c.id, f))) runtime.add(`components/${c.id}/${f}`);
     // The tokens package (D137), from the token registry and the theme registry, never from the plan: the page base, the three system files, the optional files, a file per theme and per group, all.css.
-    for (const f of ['reset.css', 'fonts.css', 'geometry.css', 'color.css', 'color.srgb.css', 'motion.css', 'palettes.css', 'all.css', 'CHANGELOG.md', THEME_BIN, ...THEMES.map((t) => `themes/${t.id}.css`), ...groups.map((g) => `groups/${g.id}.css`)]) tokenSet.add(f);
+    for (const f of ['reset.css', 'fonts.css', 'geometry.css', 'color.css', 'color.srgb.css', 'motion.css', 'palettes.css', 'all.css', 'CHANGELOG.md', THEME_BIN, ...dtcgFiles(), ...THEMES.map((t) => `themes/${t.id}.css`), ...groups.map((g) => `groups/${g.id}.css`)]) tokenSet.add(f);
     for (const f of ['jsx-runtime.js', 'jsx-dev-runtime.js', 'elements.d.ts', 'react.d.ts', 'CHANGELOG.md']) runtime.add(f);
     catalogSet.add('CHANGELOG.md');
     // The catalog package (L-208) holds generated JSON and Markdown and the validator, no .ts: the files below come from the index, not from agentKeys() or the plan.
@@ -104,7 +105,7 @@ section('packages');
   const ALLOWED_EXTRA = { 'tokens': [['package.json', 'the package template, packages/tokens/'], ['README.md', 'the package template, packages/tokens/'], ['LICENSE', LICENSE_WHY]], 'kit': [['package.json', 'the package template, packages/kit/'], ['README.md', 'the package template, packages/kit/'], ['LICENSE', LICENSE_WHY]], 'catalog': [['package.json', 'the package template, packages/catalog/'], ['README.md', 'the package template, packages/catalog/'], ['LICENSE', LICENSE_WHY]] };
   // What the expected scripts import, transitively: a class file, a base or a shared helper is named by the file that needs it, never by a glob. The runtime's expected set takes it in, so each such file must exist too.
   const closureOf = {};
-  const GEN = (name, p) => (name === 'tokens' ? p === 'all.css' || p === 'CHANGELOG.md' || p === THEME_BIN || p.startsWith('groups/') : name === 'kit' ? ['core/loader.data.js', 'jsx-runtime.js', 'jsx-dev-runtime.js', 'elements.d.ts', 'react.d.ts', 'CHANGELOG.md'].includes(p) : p !== 'bin/validate.mjs' && p !== 'package.json' && p !== 'README.md');
+  const GEN = (name, p) => (name === 'tokens' ? p === 'all.css' || p === 'CHANGELOG.md' || p === THEME_BIN || dtcgFiles().includes(p) || p.startsWith('groups/') : name === 'kit' ? ['core/loader.data.js', 'jsx-runtime.js', 'jsx-dev-runtime.js', 'elements.d.ts', 'react.d.ts', 'CHANGELOG.md'].includes(p) : p !== 'bin/validate.mjs' && p !== 'package.json' && p !== 'README.md');
   // The repo file a package file is copied from (a generated one names package.json, a file that exists).
   const sourceFor = (name, p) => (GEN(name, p) ? 'package.json' : name === 'tokens' ? (/^themes\//.test(p) ? `tokens/tokens.theme-${p.slice(7, -4)}.css` : /^(reset|fonts)\.css$/.test(p) ? `tokens/${p}` : `tokens/tokens.${p}`) : name === 'catalog' ? (p === 'bin/validate.mjs' ? 'scripts/validate.mjs' : p) : `kit/${p}`);
   for (const name of PACKAGES) {
@@ -131,7 +132,7 @@ section('packages');
     const lacks = [...expected[name]].filter((p) => !disk.includes(p));
     const sourceOf = (p) => sourceFor(name, p);
     const unsourced = [...expected[name]].filter((p) => !existsSync(at(sourceOf(p))));
-    check(expected[name].size > ({ tokens: 25, kit: 200, catalog: 100 })[name] && !lacks.length && !unsourced.length, `${name}: it holds each of the ${expected[name].size} files the sources name (${name === 'tokens' ? 'the page base, the three system files and the optional ones, a file per registered theme and per token group, all.css' : name === 'kit' ? "every load path of the index, kit/core, each component's class, define file and stylesheet, the JSX runtimes, the two type files" : 'every registry and manifest, choices, a2ui, the two manifest type files, each theme file, the catalog and the validator'}), which the plan did not choose`, lacks.length ? `missing ${lacks.slice(0, 6).join(', ')}${lacks.length > 6 ? ` and ${lacks.length - 6} more` : ''}: a path was dropped from packagePlan (scripts/lib.mjs)` : `the expectation names ${unsourced.slice(0, 4).join(', ') || 'too few files'}, which no source holds`);
+    check(expected[name].size > ({ tokens: 25, kit: 200, catalog: 100 })[name] && !lacks.length && !unsourced.length, `${name}: it holds each of the ${expected[name].size} files the sources name (${name === 'tokens' ? 'the page base, the three system files and the optional ones, a file per registered theme and per token group, all.css, the two DTCG files' : name === 'kit' ? "every load path of the index, kit/core, each component's class, define file and stylesheet, the JSX runtimes, the two type files" : 'every registry and manifest, choices, a2ui, the two manifest type files, each theme file, the catalog and the validator'}), which the plan did not choose`, lacks.length ? `missing ${lacks.slice(0, 6).join(', ')}${lacks.length > 6 ? ` and ${lacks.length - 6} more` : ''}: a path was dropped from packagePlan (scripts/lib.mjs)` : `the expectation names ${unsourced.slice(0, 4).join(', ') || 'too few files'}, which no source holds`);
     // The ceiling (L-212): the sources' set above is a floor; every file the package holds is also named by it or by this short list, each with its reason, so a scratch file, an unregistered theme file, a stray manifest or an unimported file in kit/core (named only by an import of a shipped file or by CORE_PUBLIC) cannot ship.
     {
       const allowed = ALLOWED_EXTRA[name];
@@ -455,6 +456,99 @@ section('packages');
     check(notAList.every(Boolean) && Array.isArray(runtime.pkg.sideEffects), '@affine-ui/kit: the sideEffects patches of the next line take a package.json whose sideEffects is not a list (true, missing, a string, an object) without throwing, and the built one is a list (fixtures)', `the built package.json has sideEffects ${JSON.stringify(runtime.pkg.sideEffects)}, which is not a list${notAList.every(Boolean) ? '' : '; a patch threw on a non-list'}`);
     const kinds = new Set(defineFiles.map((f) => f.split('/')[0]));
     check(defineFiles.length > 50 && ['components', 'blocks', 'shells'].every((k) => kinds.has(k)) && !silent(real).length && silent(narrowed).length > 0 && silent(noGlob).length === defineFiles.length, `@affine-ui/kit: a bundler that resolves each of the ${defineFiles.length} define files (${[...kinds].join(', ')}) through the built package.json keeps the import and registers its tag, and one whose sideEffects lacks the define glob, or is narrowed to ./components/, bundles some or all of them to nothing (fixtures)`, `${silent(real).length ? `no tag registered by ${silent(real).slice(0, 4).join(', ')}: sideEffects in packages/kit/package.json lacks ./**/*.define.js` : `the fixtures left the tags registered (${silent(narrowed).length} lost with the glob narrowed, ${silent(noGlob).length} with it gone), so the line cannot fail`}`);
+  }
+  // The tokens as DTCG JSON (L-285, D172): light.tokens.json and dark.tokens.json in the built tokens package. Each line has its oracle apart from the generator: the format's own rules (dtcgProblems, with a break each),
+  // the system files' own properties (declaredProps of the three built stylesheets), and the colour source's own digits (tokens/color/source/radix/*.json, the text of each `css`). The lengths against getComputedStyle are the browser's line.
+  {
+    const dir = at(PACKAGES_DIR, 'tokens'), schemes = ['light', 'dark'];
+    const docs = {}, texts = {};
+    for (const s of schemes) { texts[s] = await readFile(join(dir, `${s}.tokens.json`), 'utf8').catch(() => ''); try { docs[s] = JSON.parse(texts[s]); } catch { docs[s] = null; } }
+    const fresh = await Promise.all(schemes.map(async (s) => JSON.stringify(dtcgDocument(await tokenGroups(), s), null, 2) + '\n'));
+    const clone = (o) => JSON.parse(JSON.stringify(o));
+    const tryProblems = (d) => { try { return dtcgProblems(d); } catch (e) { return [`threw ${e.message}`]; } };
+    // 1. the format: each file is valid, each reference resolves and keeps its type; every break below is seen alone
+    {
+      const sound = schemes.map((s) => (docs[s] ? tryProblems(docs[s]) : [`${s}.tokens.json is not JSON`]));
+      const base = docs.light ? clone(docs.light) : { control: {} };
+      const edit = (f) => { const d = clone(base); f(d); return d; };
+      const first = (g) => Object.entries(base[g]).find(([, t]) => t.$type === 'dimension')?.[0], ref = Object.entries(base.color).find(([, t]) => typeof t.$value === 'string')?.[0], oklch = Object.entries(base.color).find(([, t]) => t.$value?.colorSpace === 'oklch')?.[0];
+      const g0 = first('control');
+      const breaks = [
+        ['an em unit', edit((d) => { d.control[g0].$value.unit = 'em'; }), /unit px or rem/],
+        ['a dimension with no unit', edit((d) => { delete d.control[g0].$value.unit; }), /not \{ value, unit \}/],
+        ['a dangling reference', edit((d) => { d.color[ref].$value = '{color.no-such-step}'; }), /names no token/],
+        ['a reference loop', edit((d) => { d.color[ref].$value = `{color.${ref}}`; }), /loops/],
+        ['a reference to a token of another type', edit((d) => { d.color[ref].$value = `{control.${g0}}`; }), /reaches control\./],
+        ['a hue of 360', edit((d) => { d.color[oklch].$value.components[2] = 360; }), /OKLCH is L 0 to 1/],
+        ['a name with a period', edit((d) => { d.control['a.b'] = d.control[g0]; }), /a name has/],
+        ['a token with no type', edit((d) => { delete d.control[g0].$type; }), /is not a type this export uses/],
+        ['a hex fallback left as a number', edit((d) => { d.color[oklch].$value.alpha = 2; }), /alpha is a number/],
+        ['a duration in em', edit((d) => { d.motion['motion-duration'].$value.unit = 'em'; }), /unit ms or s/],
+        ['a cubicBezier with x of 2', edit((d) => { d.motion['motion-easing'].$value[2] = 2; }), /x from 0 to 1/],
+        ['a token property the format does not have', edit((d) => { d.control[g0].$unit = 'px'; }), /no property of a token/],
+      ];
+      const missed = breaks.filter(([, d, say]) => !tryProblems(d).some((p) => say.test(p))).map(([what]) => what);
+      check(sound.every((p) => !p.length) && !missed.length && dtcgTokens(docs.light ?? {}).size > 300, `@affine-ui/tokens: light.tokens.json and dark.tokens.json hold only what the DTCG Format and Color modules 2025.10 allow (${breaks.length} breaks of a sound file each fail: ${breaks.map(([w]) => w).join(', ')}): a value object per type, no em, each reference to a token of its own type, no loop`, sound.flat().slice(0, 3).join(' | ') || (missed.length ? `the format rule does not see: ${missed.join(', ')}` : 'too few tokens'));
+    }
+    // 2. what each file is built from: the groups again, byte for byte (the build writes the file; a second derivation must agree), and the two files differ only where a scheme does
+    {
+      const strip = (d) => { const c = clone(d); delete c.$extensions[DTCG_KEY].scheme; delete c.$extensions[DTCG_KEY].css; delete c.$description; for (const [k, v] of Object.entries(c)) if (!k.startsWith('$')) for (const [n, t] of Object.entries(v)) if (t.$type === 'color' || typeof t.$value === 'string') delete v[n]; return c; };
+      const same_ = docs.light && docs.dark && JSON.stringify(strip(docs.light)) === JSON.stringify(strip(docs.dark));
+      check(texts.light === fresh[0] && texts.dark === fresh[1] && texts.light.endsWith('}\n') && same_ && Object.keys(docs.light?.$extensions?.[DTCG_KEY]?.resolvedAt ?? {}).join() === 'F,tier,theme,material' && docs.light.$extensions[DTCG_KEY].resolvedAt.F.value === DTCG_F, `@affine-ui/tokens: each DTCG file is its scheme's document from the manifests, byte for byte, and the two differ only in the colours and the root's scheme and css, never in a length (F = ${DTCG_F}px, product tier, no theme, Flat, written in the root's $extensions)`, texts.light === fresh[0] ? 'the dark file or the shared tokens differ' : `${PACKAGES_DIR}/tokens/light.tokens.json is not what dtcgDocument writes: run npm run build`);
+    }
+    // 3. the names: every property of the three system files is a token, a css entry or a listed exclusion, once
+    {
+      const declared = new Set();
+      for (const f of ['geometry', 'color', 'motion']) for (const n of declaredProps(await read('tokens', `tokens.${f}.css`))) declared.add(n);
+      const partition = (doc, declaredSet) => {
+        const toks = [...dtcgTokens(doc).keys()].map((p) => ({ path: p, name: `--${p.slice(p.indexOf('.') + 1)}` }));
+        const cssNames = Object.keys(doc.$extensions?.[DTCG_KEY]?.css ?? {});
+        const excluded = [...declaredSet].filter((n) => DTCG_EXCLUDES.some((x) => n.startsWith(x.prefix)));
+        const all = [...toks.map((t) => t.name), ...cssNames, ...excluded], seen = new Set(), twice = [];
+        for (const n of all) { if (seen.has(n)) twice.push(n); seen.add(n); }
+        const inNone = [...declaredSet].filter((n) => !seen.has(n)), notDeclared = [...seen].filter((n) => !declaredSet.has(n));
+        const badPath = toks.filter((t) => t.path.split('.').length !== 2 || t.path.includes('..')).map((t) => t.path);
+        return { twice, inNone, notDeclared, badPath, n: seen.size };
+      };
+      const real = schemes.map((s) => (docs[s] ? partition(docs[s], declared) : { twice: ['not JSON'], inNone: [], notDeclared: [], badPath: [] }));
+      const bent = (f) => { const d = clone(docs.light), set = new Set(declared); f(d, set); return partition(d, set); };
+      const addsOne = bent((d, set) => set.add('--zz-new-token'));
+      const dropsOne = bent((d) => { delete d.control['control-height']; });
+      const twiceOne = bent((d) => { d.$extensions[DTCG_KEY].css['--slot'] = '1px'; });
+      const phantom = bent((d) => { d.control['not-a-property'] = d.control.slot; });
+      const ok = real.every((r) => !r.twice.length && !r.inNone.length && !r.notDeclared.length && !r.badPath.length);
+      check(ok && addsOne.inNone.includes('--zz-new-token') && dropsOne.inNone.includes('--control-height') && twiceOne.twice.includes('--slot') && phantom.notDeclared.includes('--not-a-property'), `@affine-ui/tokens: the token names are the system files' own properties (tokens.geometry.css, tokens.color.css, tokens.motion.css: ${declared.size}), each a token at <group>.<name>, a css entry of the root's $extensions or a listed exclusion (${DTCG_EXCLUDES.map((x) => x.prefix + '*').join(', ')}), none twice and none lacking; a new property, a dropped token, a token also listed as css and a token no stylesheet declares each fail`, real.map((r, i) => `${schemes[i]}: twice ${r.twice.slice(0, 3)} / in none ${r.inNone.slice(0, 3)} / not declared ${r.notDeclared.slice(0, 3)} / path ${r.badPath.slice(0, 3)}`).join(' | '));
+    }
+    // 4. the colours: each step's components are the source file's digits, text for text (no conversion, no hex), and each role is a reference to what the built stylesheet points it at
+    {
+      const src = await colorSource(), nums = (css) => [...css.matchAll(/-?\d*\.?\d+(?:e[+-]?\d+)?/g)].map((m) => m[0]);
+      const mismatches = (doc, scheme) => {
+        const bad = []; let steps = 0;
+        const node = doc.color ?? {};
+        for (const [scale, fams] of Object.entries(colorScales)) {
+          const fam = fams[scheme === 'light' ? 0 : 1];
+          for (let n = 1; n <= 12; n++) for (const [key, name] of [[`steps/${n}`, `${scale}-${n}`], [`alpha/a${n}`, `${scale}-a${n}`]]) {
+            const [group, step] = key.split('/'), css = src[fam]?.[group]?.[step]?.[scheme]?.css, v = node[name]?.$value;
+            steps++;
+            if (!css || !v || typeof v !== 'object') { bad.push(`${name}: no value`); continue; }
+            const want = nums(css), sp = group === 'steps' ? 'oklch' : 'srgb';
+            if (!css.startsWith(group === 'steps' ? 'oklch(' : 'color(srgb ')) { bad.push(`${name}: the source is ${css}`); continue; }
+            const got = [...v.components, ...(group === 'alpha' ? [v.alpha] : [])].map(String);
+            if (v.colorSpace !== sp || got.join(' ') !== want.join(' ') || 'hex' in v) bad.push(`${name}: ${sp} ${got.join(' ')} is not the source's ${want.join(' ')}`);
+          }
+          const w = node[`${scale}-contrast`]?.$value;
+          if (!(w?.colorSpace === 'srgb' && w.components.join() === '1,1,1')) bad.push(`${scale}-contrast is not white`);
+        }
+        return { bad, steps };
+      };
+      const css = await read('tokens/tokens.color.css'), roles = [...css.matchAll(/^\s*(--[\w-]+):\s*(?:light-dark\(var\((--[\w-]+)\),\s*var\((--[\w-]+)\)\)|var\((--[\w-]+)\))\s*;/gm)].map((m) => ({ name: m[1], light: m[2] ?? m[4], dark: m[3] ?? m[4] })).filter((r) => /^--(color-|fill)/.test(r.name)); // the colour group's roles: the materials' paints and relief roles are not the colour group's
+      const roleBad = (doc, scheme) => roles.filter((r) => { const t = doc.color?.[r.name.slice(2)]; return !t || t.$value !== `{color.${r[scheme].slice(2)}}`; }).map((r) => r.name);
+      const real = schemes.map((s) => (docs[s] ? { ...mismatches(docs[s], s), roles: roleBad(docs[s], s) } : { bad: ['not JSON'], steps: 0, roles: [] }));
+      const digit = clone(docs.light), a1 = digit.color['accent-4'].$value.components; a1[1] = Number((a1[1] + 0.0001).toFixed(4));
+      const hexed = clone(docs.light); hexed.color['accent-4'].$value.hex = '#000000';
+      const rolled = clone(docs.light); rolled.color['color-under-2'].$value = '{color.neutral-3}';
+      check(real.every((r) => !r.bad.length && !r.roles.length && r.steps === 144) && roles.length > 20 && mismatches(digit, 'light').bad.length === 1 && mismatches(hexed, 'light').bad.length === 1 && roleBad(rolled, 'light').includes('--color-under-2'), `@affine-ui/tokens: in each file the 144 scale steps (the six scales' 1 to 12 and a1 to a12) keep the source file's own digits (OKLCH components, sRGB components and alpha, no hex, none rounded), and each of the ${roles.length} roles is a reference to the step the built stylesheet points it at in that scheme; one digit moved by 0.0001, a hex added and a role pointed elsewhere each fail`, real.flatMap((r) => [...r.bad, ...r.roles]).slice(0, 3).join(' | '));
+    }
   }
   // the catalog package: its registries import from their own folder, and its validator bin runs on a sample and a counter-example
   {
