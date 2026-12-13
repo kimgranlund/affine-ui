@@ -106,6 +106,8 @@ export class UISelect extends UIFormElement {
   #py = NaN;
   /** Whether the mouse press now down is the one that opened the list: its release over an option picks it. */
   #press = false;
+  /** Where the press that opened the list went down: a release at the same point is a click on the box, whatever the list drew under it. */
+  #pressAt = [NaN, NaN];
   /** The pointer id of a touch or pen press on the box that has not ended or been cancelled; -1 for none. */
   #tap = -1;
   /** The last click that reached the select, heard in capture: an option's click has no event of its own to pass to the pick. @type {Event | undefined} */
@@ -496,6 +498,7 @@ export class UISelect extends UIFormElement {
       const was = this.#open.peek();
       this.open = !was;
       this.#press = !was && this.#open.peek();
+      this.#pressAt = [event.clientX, event.clientY];
     });
     this.listen(this, 'pointercancel', (/** @type {PointerEvent} */ event) => { if (event.pointerId === this.#tap) this.#tap = -1; });
     this.listen(this, 'pointerup', (/** @type {PointerEvent} */ event) => {
@@ -508,6 +511,8 @@ export class UISelect extends UIFormElement {
       const press = this.#press;
       this.#press = false;
       if (!press || event.button !== 0 || !(event.target instanceof Element)) return;
+      // A list that slid over the box (a short viewport) is under the pointer when it comes up: a release where the press went down picks nothing.
+      if (event.clientX === this.#pressAt[0] && event.clientY === this.#pressAt[1]) return;
       const option = event.target.closest('ui-option');
       if (option && this.list?.contains(option)) this.#pick(/** @type {HTMLElement} */ (option), event);
     });

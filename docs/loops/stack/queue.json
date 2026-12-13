@@ -10906,11 +10906,15 @@
       "after": [
         "L-379"
       ],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-13T05:39:08Z",
       "base": "3327a45e",
       "started": "2026-12-13T05:45:01Z",
-      "before": []
+      "before": [],
+      "finished": "2026-12-13T06:23:27Z",
+      "checked": "static, select,select-popup,combobox,popover,menu,date-picker,popup,dismiss,popup-contract,block-dialog, WebKit owed",
+      "webkitOwed": true,
+      "commit": "672b6725"
     },
     {
       "id": "L-387",

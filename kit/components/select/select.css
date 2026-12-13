@@ -70,11 +70,11 @@
   ui-select:state(disabled) { opacity: var(--_select-disabled-opacity); cursor: default; }
 
   /* The list: a popover placed by CSS anchor positioning (anchorPopup, ../../core/popup.js states what it must carry). Rows are one control tall; the padding is one margin
-     inside the border (the inset and the border), so a row's text, one margin in, sits 2M from the list's edge, on the box's text line (D112). It holds at most 8 rows, and less where there is less room.
+     inside the border (the inset and the border), so a row's text, one margin in, sits 2M from the list's edge, on the box's text line (D112). It holds at most 8 rows, and no more than the viewport's height less one margin (max-height below), so every row is reachable where the room is short.
      The list is a child, so it reads the box's --select-border-width, which the box declares as --_select-border-width. */
   ui-select > [data-part="list"]:not(:popover-open) { display: none; }
   ui-select > [data-part="list"] { position: fixed; inset: 0; box-sizing: border-box; margin: 0; margin-top: var(--_select-list-offset);
-    padding: var(--_select-list-padding); width: min(round(up, var(--popup-content, 0px), var(--_select-list-step)), var(--_select-list-cap)); min-width: anchor-size(width); max-width: 100vw; max-height: var(--_select-list-max-height);
+    padding: var(--_select-list-padding); width: min(round(up, var(--popup-content, 0px), var(--_select-list-step)), var(--_select-list-cap)); min-width: anchor-size(width); max-width: 100vw; max-height: min(var(--_select-list-max-height), calc(100dvh - var(--_select-list-offset)));
     overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scroll-padding-block: var(--_select-list-padding); border: var(--_select-border-width) solid; border-color: var(--_select-list-border-color); border-radius: var(--_select-list-radius);
     background: var(--_select-list-rim,) var(--_select-list-bg); color: var(--_select-list-fg); cursor: default; box-shadow: var(--_select-list-shadow); backdrop-filter: var(--_select-list-filter); }
   /* Left to right by an area; right to left by one anchor() inset per axis, mirrored (popup.js: under rtl Firefox misplaces an area): from the box's right edge,
@@ -86,7 +86,7 @@
   @position-try --ui-select-slide-flush { top: auto; bottom: 0; right: auto; left: 0; }
   /* Flush (D115): the list has no padding, its square rows run from border to border with an empty end of 2M less the border (so their text stays 2M from the
      list's outer edge), and the list's own corner clips the first and last rows' grounds. The rows' active ground is a fill, so no ring is cut. */
-  ui-select[flush] > [data-part="list"] { padding: 0; scroll-padding-block: 0; max-height: var(--_select-list-flush-max-height); }
+  ui-select[flush] > [data-part="list"] { padding: 0; scroll-padding-block: 0; max-height: min(var(--_select-list-flush-max-height), calc(100dvh - var(--_select-list-offset))); }
   ui-select[flush] > [data-part="list"] ui-option { border-radius: 0; }
   ui-select[flush] > [data-part="list"] ui-option:not(:state(icon-start)) { padding-inline-start: var(--_select-list-flush-end-width); }
   ui-select[flush] > [data-part="list"] ui-option:not(:state(end)) { padding-inline-end: var(--_select-list-flush-end-width); }

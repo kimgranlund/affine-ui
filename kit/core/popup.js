@@ -17,7 +17,7 @@
  *   - release() puts back what was there: the popup's inline `position-anchor` (or none), and, when no popup uses the
  *     anchor any more, its inline `anchor-name` (or none). It never writes `none`. Calling it twice does nothing.
  *   - It does not open the popup or read layout, so it may run before or after showPopup.
-  - The anchor must be connected when it is anchored: a disconnected one has no computed names to keep.
+ *   - The anchor must be connected when it is anchored: a disconnected one has no computed names to keep.
  * showPopup(popup) → Promise<void>, hidePopup(popup) → Promise<void>
  *   - Call showPopover() or hidePopover() and resolve at the next `toggle` of the popup. They resolve at once when there
  *     is nothing to wait for: it was already in that state, or a `beforetoggle` listener cancelled the show. A show and
@@ -81,15 +81,14 @@
  *   position-area: bottom span-right;         two physical keywords. Not `bottom` alone or with span-all: at the floor
  *                                             both let the popup overflow the viewport. No block-/inline- keywords.
  *   position-try-fallbacks: flip-block;       above when it overflows below. flip-block mirrors the margins too.
- *   inset: 0; margin: 0; margin-top: <gap>;   no `auto` inset or margin: the UA sheet's margin auto is resolved to 0 by
- *                                             position-area not from Chrome 130 to 142, nor in Firefox 147 or Safari 26.
- *                                             The gap is a token.
- *   width: max-content; max-width: <cap>; max-height: <cap>;   lengths from tokens. It flips only when its margin box
- *                                             overflows the area: a cap of calc(100% - <gap>) never does, so never flips.
- *                                             It flips when the box does not fit
- *                                             below and does fit above; when it fits neither it is not flipped: it slides
- *                                             back into the viewport and covers its anchor, and taller than the viewport
- *                                             the engines differ.
+ *   inset: 0; margin: 0; margin-top: <gap>;   no `auto` inset or margin: position-area does not resolve the UA sheet's margin
+ *                                             auto to 0 from Chrome 130 to 142, nor in Firefox 147 or Safari 26. The gap is a token.
+ *   width: max-content; max-width: <cap>; max-height: min(<cap>, calc(100dvh - <gap>));   lengths from tokens. It flips only when its
+ *                                             margin box overflows the area, so a cap of calc(100% - <gap>) never flips. It flips when
+ *                                             the box does not fit below and does fit above; when it fits neither it slides back into the
+ *                                             viewport and covers its anchor, so a list that scrolls takes the viewport's height less the gap as
+ *                                             its cap, which keeps every row reachable (select and combobox). A release where a press
+ *                                             went down on the covered anchor is a click on it: ui-select picks nothing then.
  *   min-width: anchor-size(width);            allowed (to match the anchor's width); anchor-size() in an inset or a
  *                                             margin is not (Chrome 132).
  *   width: min(round(up, var(--popup-content, 0px), <step>), <cap>);   a popup that lists items, after stepWidth: whole steps
@@ -98,7 +97,8 @@
  *                                             not a fix for a fraction: every step is a whole length at a whole F.
  * Not to be used, as later than the floor: anchor-scope, showPopover({ source }), popover="hint", position-visibility,
  * position-try-order, flip-x and flip-y, position-anchor: none or normal. Names are unique, so no anchor-scope is needed.
- * An anchor under a transform or zoom is placed as if untransformed in Firefox and below Chrome 144 and Safari 27.
+ * An anchor under a transform or zoom is placed as if untransformed in Firefox and below Chrome 144 and Safari 27: a popup
+ * inside an ancestor that carries a transform lands by the transform's offset there (block-dialog is centred by margins for that reason; its sheet keeps a translate).
  * The popup must be a popover (in the top layer), so any element of the document may be its anchor; it need not be a
  * child of it. Under an open modal dialog the popup must be inside the dialog, or it is inert.
  * A popover="auto" closes on a press on its own anchor (no invoker at the floor); a component handles that.

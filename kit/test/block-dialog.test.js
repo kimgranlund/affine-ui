@@ -2,10 +2,11 @@
 // Trusted keys and presses through drive(). Every fixture sits in a form with a control before and after it, so a submit or a focus that lands
 // elsewhere shows. The outer form is there only when the dialog has no actions form: a form inside a form is dropped by the parser. A test loads its own CSS: kit/test/index.html links components only.
 import '../blocks/dialog/dialog.define.js';
+import '../components/combobox/combobox.define.js';
 import { eq, test, mount, drive, press, wait, mid } from './harness.js';
 import { settled } from '../core/signals.js';
 
-for (const href of ['../components/button/button.css', '../components/icon/icon.css', '../patterns/dialog/dialog.css', '../patterns/drawer/drawer.css', '../blocks/dialog/dialog.css']) {
+for (const href of ['../components/select/select.css', '../components/combobox/combobox.css', '../components/option/option.css', '../components/button/button.css', '../components/icon/icon.css', '../patterns/dialog/dialog.css', '../patterns/drawer/drawer.css', '../blocks/dialog/dialog.css']) {
   const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL(href, import.meta.url).href });
   document.head.append(link);
   await new Promise((resolve) => { link.onload = link.onerror = resolve; });
@@ -193,3 +194,26 @@ await test('block-dialog: a dialog the author opened by its open attribute, clos
   await click(f.close);
   eq([f.dlg.open, f.bd.matches(':state(open)'), where()], [false, false, 'trg'], 'closed, focus on the trigger');
 });
+
+// L-386: a popup's list inside the dialog. Firefox places an anchored popup inside a transformed ancestor as if untransformed, so the centred dialog carries no transform.
+for (const [tag, markup] of [['ui-select', '<ui-select id="in" aria-label="In"><div data-part="list"><ui-option value="a">Alpha</ui-option><ui-option value="b">Beta</ui-option></div></ui-select>'], ['ui-combobox', '<ui-combobox id="in" aria-label="In" style="display:block"><div data-part="list"><ui-option value="a">Alpha</ui-option><ui-option value="b">Beta</ui-option></div></ui-combobox>']]) {
+  for (const [mode, style] of [['centred', '--block-dialog-sheet-below:1px'], ['a sheet', '--block-dialog-sheet-below:100000px']]) {
+    await test(`block-dialog: ${mode}, a ${tag} inside it opens its list one margin under its box (above it where the sheet leaves no room below); Firefox misplaces it in the sheet only, where the dialog keeps a translate`, async () => {
+      const f = await fixture({ style });
+      f.dlg.querySelector('[data-part="head"]').after(Object.assign(document.createElement('div'), { innerHTML: markup }).firstElementChild);
+      await settle();
+      f.bd.open();
+      await settle();
+      const el = f.dlg.querySelector('#in'), M = token(f.w, '--margin');
+      el.open = true;
+      await wait(120); await settle();
+      const list = el.querySelector(':scope > [data-part="list"]'), b = el.getBoundingClientRect(), l = list.getBoundingClientRect();
+      eq(list.matches(':popover-open'), true, 'open');
+      const below = l.top - b.bottom, above = b.top - l.bottom, wrong = !(Math.abs(below - M) <= 0.5 || Math.abs(above - M) <= 0.5);
+      if (mode === 'a sheet' && navigator.userAgent.includes('Firefox')) eq(wrong, true, `Firefox, in a sheet: the list is misplaced by the dialog's translate (${below} under, ${above} over); this goes red when the engine places it right`);
+      else eq([wrong, Math.abs(l.left - b.left) <= 0.5], [false, true], `the list is one margin ${M} under or over the box and at its start edge (${below} under, ${above} over)`);
+      if (mode === 'centred') near(below, M, 'centred: under the box');
+      done(f);
+    });
+  }
+}
