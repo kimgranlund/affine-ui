@@ -1,5 +1,5 @@
 {
-  "next": 384,
+  "next": 386,
   "green": 132,
   "layers": [
     {
@@ -10717,6 +10717,35 @@
       ],
       "state": "queued",
       "asked": "2026-12-13T03:12:15Z"
+    },
+    {
+      "id": "L-384",
+      "slug": "review-notes-on-scripts-the-theme-bin-na",
+      "title": "Review notes on scripts: the theme bin names a change by its path or label (theme.mjs:129), its 'another theme' fixture expects 'under Affine' (packages.mjs:691), a locked screen gives the example browser line its own line (examples.mjs:550), the rule fixture's base is a fixture not the first rules file (entry-files.mjs:67), the README's example set gives a sane control",
+      "files": [
+        "scripts",
+        "packages"
+      ],
+      "after": [
+        "L-375"
+      ],
+      "state": "queued",
+      "asked": "2026-12-13T03:44:21Z"
+    },
+    {
+      "id": "L-385",
+      "slug": "forced-colours-the-slider-s-thumb-and-a-",
+      "title": "Forced colours: the slider's thumb and a determinate progress stay visible, and K9 reads every paint a forced palette drops, not only gradients",
+      "files": [
+        "kit/components/slider",
+        "kit/components/progress",
+        "scripts/check"
+      ],
+      "after": [
+        "L-372"
+      ],
+      "state": "queued",
+      "asked": "2026-12-13T03:44:21Z"
     }
   ],
   "greenCounts": {
