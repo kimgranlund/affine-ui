@@ -8265,8 +8265,14 @@
       "after": [
         "L-285"
       ],
-      "state": "queued",
-      "asked": "2026-12-10T15:42:49Z | the user, 2026-12-12: \"do it, also L-287\""
+      "state": "done",
+      "asked": "2026-12-10T15:42:49Z | the user, 2026-12-12: \"do it, also L-287\"",
+      "base": "439edd7a",
+      "started": "2026-12-13T02:08:48Z",
+      "before": [],
+      "finished": "2026-12-13T02:22:10Z",
+      "checked": "static",
+      "commit": "f509cb6c"
     },
     {
       "id": "L-288",
