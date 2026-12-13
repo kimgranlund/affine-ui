@@ -21,8 +21,8 @@ export default definePattern({
   colors: ["--color-edge", "--color-faint", "--color-hover", "--color-ink", "--color-line", "--color-muted", "--color-press"],
   properties: [
     { name: "--pattern-index-border-width", default: "var(--border, 1px)" },
-    { name: "--pattern-index-line-color", default: "var(--color-line, gainsboro)", note: "Rule level 4, between rows: the line role, one step fainter than the rule under the head (the user, 2026-11-23: one step up from track, which was nearly invisible in dark)." },
-    { name: "--pattern-index-head-line-color", default: "var(--color-edge, lightgray)", note: "Rule level 3, under the head: the edge role, one step stronger than the rows'; a part's rule is the edge role too, told from it by its space and its extent." },
+    { name: "--pattern-index-line-color", default: "var(--color-line, gainsboro)", note: "Rule weight 4, between rows: the line role, one step fainter than the rule under the head (the user, 2026-11-23: one step up from track, which was nearly invisible in dark)." },
+    { name: "--pattern-index-head-line-color", default: "var(--color-edge, lightgray)", note: "Rule weight 3, under the head: the edge role, one step stronger than the rows'; a part's rule is the edge role too, told from it by its space and its extent." },
     { name: "--pattern-index-padding-block", default: "var(--margin, 0.4375em)" },
     { name: "--pattern-index-padding-inline", default: "var(--text-edge, 0.875em)" },
     { name: "--pattern-index-edge-padding", default: "0px" },

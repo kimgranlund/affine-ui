@@ -29,7 +29,7 @@ export default definePattern({
     { name: "--pattern-sheet-label-font-size", default: "var(--text-body, 1em)", note: "The label's text size. It is the text size of the part, so the sheet's lengths in em resolve the same on every element of it; a label that a page gives its own size (a role class) scales them." },
     { name: "--pattern-sheet-part-padding", default: "var(--surface-padding, 1.5em)", note: "Above and below a part and the head, and between a folded label and its body." },
     { name: "--pattern-sheet-rule-width", default: "var(--border, 1px)" },
-    { name: "--pattern-sheet-rule-color", default: "var(--color-edge, lightgray)", note: "Rule level 2, between parts: the edge role, the strongest neutral rule after ink, from one inset inside the first column line to one inset short of the last column's end (flush with the text)." },
+    { name: "--pattern-sheet-rule-color", default: "var(--color-edge, lightgray)", note: "Rule weight 2, between parts: the edge role, the strongest neutral rule after ink, from one inset inside the first column line to one inset short of the last column's end (flush with the text)." },
     { name: "--pattern-sheet-head-rule-color", default: "var(--color-ink, black)", note: "The rule under the head: ink, where the rules between parts are the line colour." },
     { name: "--pattern-sheet-label-line-height", default: "var(--line-body, 1.5em)", note: "A label sits on its body's first line: it takes the body's line." },
     { name: "--pattern-sheet-summary-fg", default: "var(--color-muted, dimgray)", note: "Text marked data-part=\"summary\" inside the head." },

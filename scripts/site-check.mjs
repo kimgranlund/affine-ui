@@ -23,7 +23,7 @@ export const HEADS = {
   keys: ['Key', 'Does'], properties: ['Name', 'Default', 'Note'], exports: ['Name', 'Signature', 'What'], regions: ['Part', 'Required', 'What'], uses: ['Components', 'Patterns'],
   constants: ['Name', 'Default', 'Note'], layers: ['Layer', 'What it is', 'Count'], derived: ['Name', 'Line', '10', '14', '22', 'Formula'], index: ['Name', 'What it does', 'Status'], 'index-lite': ['Name', 'What it does'],
   stories: ['Name', 'What it does'], prototypes: ['Name', 'What it tries', 'Status'], news: ['Version', 'What'], readout: ['Token', 'Line', 'Pixels'], readers: ['Token', 'Components', 'Patterns', 'Blocks and shells'], guidance: ['Token', 'Scales', 'What', 'Use'],
-  roles: ['Role', 'Light', 'Dark', 'Use'], pairs: ['Pair', 'Drawn as'], 'rule-levels': ['Level', 'Property', 'Role', 'Where'], tiers: ['Token', 'Product', 'Content', 'Brand'],
+  roles: ['Role', 'Light', 'Dark', 'Use'], pairs: ['Pair', 'Drawn as'], 'rule-weights': ['Weight', 'Property', 'Role', 'Where'], tiers: ['Token', 'Product', 'Content', 'Brand'],
   unshown: ['Component', 'State', 'How it happens'], primitives: ['Token', 'Value', 'Feeds'], palettes: ['Scale', 'Steps'],
   // L-064: a shadow's summary, the Materials tab and the Themes tab
   casts: ['Token', '10', '14', '22', 'Layers', 'Used for'], materials: ['Material', 'Lighting', 'Transmission', 'Delineation', 'What it does'], reliefs: ['Relief', 'Shown by', 'Read by'],
@@ -251,7 +251,7 @@ export function expected({ catalog, components, patterns, blocks, shells, tokens
         const drawn = { body: 'Body text', text: 'Other text', large: 'Minor text', border: 'A line, a rail or a fill', focus: 'The focus ring' }[pr.kind];
         return [`${bare(pr.fg)} on ${bare(pr.ground)}`, drawn ?? `kind ${pr.kind}, which has no words`];
       });
-      if (b.ruleLevels) tbs['rule-levels'] = patterns.flatMap((r) => r.properties ?? []).map((x) => [x, String(x.note ?? '').match(/^Rule level (\d+), (.+?):/)]).filter(([, m]) => m).sort((a, z) => Number(a[1][1]) - Number(z[1][1])).map(([x, m]) => [m[1], x.name, (x.default.match(/--color-([a-z-]+)/) ?? [])[1] ?? '', m[2]]);
+      if (b.ruleWeights) tbs['rule-weights'] = patterns.flatMap((r) => r.properties ?? []).map((x) => [x, String(x.note ?? '').match(/^Rule weight (\d+), (.+?):/)]).filter(([, m]) => m).sort((a, z) => Number(a[1][1]) - Number(z[1][1])).map(([x, m]) => [m[1], x.name, (x.default.match(/--color-([a-z-]+)/) ?? [])[1] ?? '', m[2]]);
       // a tier's figures are probed in the browser against the token inside a ui-tier (null cells); the static line holds that none is blank
       if (b.tiers) tbs.tiers = b.tiers.tokens.map((t) => [t, ...tierIds.map(() => null)]);
       if (b.unshown) tbs.unshown = matrix.flatMap((c) => c.unshown.map(([state, reach]) => [c.tag, state, reach]));
@@ -1092,7 +1092,7 @@ export const SIZE_TWIN = {
   settings: ['wide', 'hug', 'hug', 'fill'], parts: ['wide', 'hug', 'hug', 'hug', 'hug', 'fill'], events: ['name', 'fill'], states: ['name', 'fill', 'fill'], keys: ['token', 'fill'],
   properties: ['token', 'wider', 'fill'], exports: ['name', 'fill', 'fill'], regions: ['name', 'hug', 'fill'], uses: ['fill', 'fill'], constants: ['token', 'wide', 'fill'],
   derived: ['wide', 'wide', 'hug', 'hug', 'hug', 'fill'], index: ['wider', 'fill', 'name'], 'index-lite': ['wider', 'fill'], stories: ['wider', 'fill'], prototypes: ['wider', 'fill', 'name'], news: ['hug', 'fill'], readout: ['widest', 'widest', 'fill'], layers: ['wide', 'fill', 'wide'],
-  readers: ['name', 'fill', 'name', 'name'], guidance: ['token', 'hug', 'fill', 'fill'], roles: ['token', 'hug', 'hug', 'fill'], pairs: ['widest', 'fill'], 'rule-levels': ['hug', 'widest', 'wide', 'fill'], tiers: ['fill', 'wide', 'wide', 'wide'], unshown: ['name', 'name', 'fill'],
+  readers: ['name', 'fill', 'name', 'name'], guidance: ['token', 'hug', 'fill', 'fill'], roles: ['token', 'hug', 'hug', 'fill'], pairs: ['widest', 'fill'], 'rule-weights': ['hug', 'widest', 'wide', 'fill'], tiers: ['fill', 'wide', 'wide', 'wide'], unshown: ['name', 'name', 'fill'],
   primitives: ['token', 'wide', 'fill'], palettes: ['name', 'fill'],
   casts: ['wide', 'hug', 'hug', 'hug', 'hug', 'fill'], materials: ['wide', 'wide', 'wide', 'wide', 'fill'], reliefs: ['name', 'name', 'fill'], 'cast-layers': ['fill', 'hug', 'hug', 'hug', 'wide', 'wide'],
   paint: ['token', 'widest', 'fill'], 'theme-sets': ['name', 'fill'], 'theme-inputs': ['name', 'name', 'wide', 'fill'],
@@ -1506,7 +1506,7 @@ export const COLOUR_CASES = [
   ['none', null],
 ];
 
-/** The text roles and the rule levels (docs/loops/site-faults, items 6 and 7; the sheet pattern's manifest states both), read as computed in the page, per route: a head is muted, a name ink, prose muted, a dash faint, a label and a caption quiet, a count faint; a part's rule is the edge role, the rule under a head the line role, a row's the track role, three different colours;
+/** The text roles and the rule weights (docs/loops/site-faults, items 6 and 7; the sheet pattern's manifest states both), read as computed in the page, per route: a head is muted, a name ink, prose muted, a dash faint, a label and a caption quiet, a count faint; a part's rule is the edge role, the rule under a head the line role, a row's the track role, three different colours;
  *  no rule under a table's last row; no two horizontal rules closer than one row; where the label sits beside the body (extent) a part's rule runs the sheet's whole width and a row's rule only its table's. Returns, per route, the sentences that are wrong and the classes it saw. */
 export const hierarchyWalk = async ({ paths, extent, colour }) => {
   const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
@@ -1881,7 +1881,7 @@ export async function siteBrowser({ context, base, name, check, beat = () => {},
   check(!fitBad.length, `${name}: at 380, 768, 1280 and 2000px no specimen is clipped or scrolls its box, a specimen wider than its span is alone on a row of the whole line, and a row of specimens draws one rule from its first figure to its last (${paths.length} pages)`, `${fitBad.length} wrong, first: ${fitBad.slice(0, 4).join(' | ')}. The script is kit/core/specimens.js, called by site/site.js`);
   const tightWide = fitTight.filter((m) => !/ at (380|768)px: /.test(m));
   check(!tightWide.length, `${name}: from 1280px up no specimen is wider than the whole line (at 380 and 768px ${fitTight.length} exhibits are, the 22px calendar and the app shell among them: nothing can fit them, so the part's body scrolls inside itself)`, `${tightWide.length} too wide for a line of the sheet, first: ${tightWide.slice(0, 6).join(' | ')}`);
-  // 3c. the text roles and the rule levels, on three sheets in both schemes, with the label beside the body (1280, 2000) and folded above it (820)
+  // 3c. the text roles and the rule weights, on three sheets in both schemes, with the label beside the body (1280, 2000) and folded above it (820)
   roleBad.push(...roleGot.bad); roleGot.seen.forEach((x) => roleSeen.add(x));
   for (const need of ['a table head', 'a row name', 'prose in a cell', 'a part label', 'a specimen caption', 'a paragraph of a body', 'a link in a part']) if (!roleSeen.has(need)) roleBad.push(`no element of the class "${need}" on any of the three sheets: the line read nothing`);
   check(!roleBad.length, `${name}: on the ui-button, ui-tabs and control sheets in light and dark at 820, 1280 and 2000px each text class is its role (head, label, caption and kicker muted; names ink; prose ink; a link in a part, underlined, accent 11, and not the bar's wordmark or tabs), the part, head and row rules are the edge, line and track roles, the last row draws none, no two rules sit closer than a row, a part's rule runs the sheet and a row's its table`, `${roleBad.length} wrong, first: ${roleBad.slice(0, 4).join(' | ')}. The roles are the sheet and index patterns' (kit/patterns/sheet/sheet.manifest.ts states the rule)`);

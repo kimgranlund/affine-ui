@@ -1,4 +1,4 @@
-// A story: its source is this file (site/stories/registry.mjs lists it). The blocks are every-length.mjs's, and roles, pairs and ruleLevels (tables read from the colour manifest and the patterns' rule notes at build time) and pair (a Do not and a Do).
+// A story: its source is this file (site/stories/registry.mjs lists it). The blocks are every-length.mjs's, and roles, pairs and ruleWeights (tables read from the colour manifest and the patterns' rule notes at build time) and pair (a Do not and a Do).
 export default {
   slug: 'colour-by-role',
   title: 'Colour by role',
@@ -15,9 +15,9 @@ export default {
       { p: 'No pair carries a figure. A page may set other colours under the roles, so a measure of these would hold only for this page. What holds everywhere is the pairing: `npm run check` fails on a kit stylesheet that sets a ground and a text colour in one rule when the list does not pair them.' },
       { pairs: true },
     ] },
-    { id: 'rule-levels', label: 'Rule levels', blocks: [
+    { id: 'rule-weights', label: 'Rule weights', blocks: [
       { p: 'A rule reads the role of its level, not a step. The sheet and index patterns name each level in their properties\' notes.' },
-      { ruleLevels: true },
+      { ruleWeights: true },
     ] },
     { id: 'do', label: 'Do and do not', blocks: [
       { pair: {

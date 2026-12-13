@@ -41,7 +41,7 @@ export const COLUMNS = {
   guidance: ['Token', 'Scales', 'What', 'Use'],
   roles: ['Role', 'Light', 'Dark', 'Use'],
   pairs: ['Pair', 'Drawn as'],
-  'rule-levels': ['Level', 'Property', 'Role', 'Where'],
+  'rule-weights': ['Weight', 'Property', 'Role', 'Where'],
   tiers: ['Token', 'Product', 'Content', 'Brand'],
   unshown: ['Component', 'State', 'How it happens'],
   primitives: ['Token', 'Value', 'Feeds'],
@@ -55,7 +55,7 @@ export const COLUMNS = {
   'theme-inputs': ['Theme', 'Input', 'Value', 'Reason'],
 };
 /** The columns printed as figures: `th[data-figure]` and `td[data-figure]`, which the index pattern end-aligns, sets mono and never wraps. */
-export const FIGURES = { derived: ['10', '14', '22'], news: ['Version'], readout: ['Pixels'], 'rule-levels': ['Level'], tiers: ['Product', 'Content', 'Brand'], casts: ['10', '14', '22', 'Layers'], 'cast-layers': ['Drop', 'Blur', 'Spread', 'Light', 'Dark'] };
+export const FIGURES = { derived: ['10', '14', '22'], news: ['Version'], readout: ['Pixels'], 'rule-weights': ['Weight'], tiers: ['Product', 'Content', 'Brand'], casts: ['10', '14', '22', 'Layers'], 'cast-layers': ['Drop', 'Blur', 'Spread', 'Light', 'Dark'] };
 /** The column modes (L-057; D69, the user's "hug", "fill", "wide", "wider", "widest" …): a table is declared by the mode of each column, never by numbers (twin: MODE_TWIN in scripts/site-check.mjs).
  *  Each is the whole grid columns it takes beside a label (the body's ten) and folded under it (all twelve):
  *  hug 1 / 2, a figure or one short word (folded, the floor lifts it to two);
@@ -74,7 +74,7 @@ export const SIZES_OF = {
   regions: ['name', 'hug', 'fill'], uses: ['fill', 'fill'], constants: ['token', 'wide', 'fill'], derived: ['wide', 'wide', 'hug', 'hug', 'hug', 'fill'],
   index: ['wider', 'fill', 'name'], 'index-lite': ['wider', 'fill'], stories: ['wider', 'fill'], prototypes: ['wider', 'fill', 'name'], news: ['hug', 'fill'],
   readout: ['widest', 'widest', 'fill'], layers: ['wide', 'fill', 'wide'], readers: ['name', 'fill', 'name', 'name'], guidance: ['token', 'hug', 'fill', 'fill'],
-  roles: ['token', 'hug', 'hug', 'fill'], pairs: ['widest', 'fill'], 'rule-levels': ['hug', 'widest', 'wide', 'fill'], tiers: ['fill', 'wide', 'wide', 'wide'],
+  roles: ['token', 'hug', 'hug', 'fill'], pairs: ['widest', 'fill'], 'rule-weights': ['hug', 'widest', 'wide', 'fill'], tiers: ['fill', 'wide', 'wide', 'wide'],
   unshown: ['name', 'name', 'fill'], primitives: ['token', 'wide', 'fill'], palettes: ['name', 'fill'],
   casts: ['wide', 'hug', 'hug', 'hug', 'hug', 'fill'], materials: ['wide', 'wide', 'wide', 'wide', 'fill'], reliefs: ['name', 'name', 'fill'], 'cast-layers': ['fill', 'hug', 'hug', 'hug', 'wide', 'wide'],
   paint: ['token', 'widest', 'fill'], 'theme-sets': ['name', 'fill'], 'theme-inputs': ['name', 'name', 'wide', 'fill'],
@@ -101,7 +101,7 @@ export const DROPS = ['settings', 'parts', 'states', 'properties', 'regions', 'e
 /** The columns of prose: `th[data-prose]`, at least a sidebar wide, so a table in a narrow body scrolls rather than stacking one word a line. */
 export const PROSE = { settings: ['Note'], parts: ['What'], events: ['When'], states: ['Means'], keys: ['Does'], properties: ['Note'], exports: ['What'], regions: ['What'], constants: ['Note'], index: ['What it does'], 'index-lite': ['What it does'], stories: ['What it does'], prototypes: ['What it tries'], news: ['What'], roles: ['Use'], unshown: ['How it happens'], guidance: ['Use'], casts: ['Used for'], materials: ['What it does'], paint: ['Note'], 'theme-sets': ['What it sets'], 'theme-inputs': ['Reason'] };
 /** The text columns that keep to one measure: their cells hold the words in a span[data-part=text]. */
-const TEXT = { settings: ['Note'], parts: ['What'], events: ['When'], states: ['Means', 'How it happens'], keys: ['Does'], properties: ['Note'], exports: ['What'], regions: ['What'], uses: ['Components', 'Patterns'], constants: ['Note'], news: ['What'], layers: ['What it is'], index: ['What it does'], 'index-lite': ['What it does'], stories: ['What it does'], prototypes: ['What it tries'], roles: ['Use'], pairs: ['Drawn as'], 'rule-levels': ['Where'], unshown: ['How it happens'], guidance: ['What', 'Use'], casts: ['Used for'], materials: ['What it does'], paint: ['Note'], 'theme-sets': ['What it sets'], 'theme-inputs': ['Reason'] };
+const TEXT = { settings: ['Note'], parts: ['What'], events: ['When'], states: ['Means', 'How it happens'], keys: ['Does'], properties: ['Note'], exports: ['What'], regions: ['What'], uses: ['Components', 'Patterns'], constants: ['Note'], news: ['What'], layers: ['What it is'], index: ['What it does'], 'index-lite': ['What it does'], stories: ['What it does'], prototypes: ['What it tries'], roles: ['Use'], pairs: ['Drawn as'], 'rule-weights': ['Where'], unshown: ['How it happens'], guidance: ['What', 'Use'], casts: ['Used for'], materials: ['What it does'], paint: ['Note'], 'theme-sets': ['What it sets'], 'theme-inputs': ['Reason'] };
 const TITLES = { settings: 'Settings', parts: 'Parts', events: 'Events', states: 'States', keys: 'Accessibility', properties: 'Properties', exports: 'Exports', regions: 'Regions', uses: 'Uses', constants: 'Constants', derived: 'Derived', index: 'Index', 'index-lite': 'Index', stories: 'Index', prototypes: 'Index', news: 'New', readout: 'Read-out', readers: 'Read by', guidance: 'Guidance', primitives: 'Primitives', palettes: 'Primitives', casts: 'Casts', materials: 'Materials', paint: 'Paint roles', 'theme-sets': 'What a theme sets', 'theme-inputs': 'Inputs' };
 
 /** Text as printed in a cell or a paragraph: escaped first, then each `backtick pair` becomes <code>. The cell's text content is the text without the backticks. */
@@ -265,9 +265,9 @@ export const DRAWN_AS = { body: 'Body text', text: 'Other text', large: 'Minor t
 export function pairRows(group) {
   return (group.contrast ?? []).map((p) => ({ pair: p, cells: [`${shortName(p.fg)} on ${shortName(p.ground)}`, DRAWN_AS[p.kind] ?? p.kind] }));
 }
-/** The rule levels the patterns' manifests name: each property whose note starts "Rule level N, <where>:", its level, the role its default reads and the words for where it is drawn. */
-export function ruleLevels(patterns) {
-  return patterns.flatMap((r) => (r.properties ?? []).map((p) => ({ p, m: /^Rule level (\d+), ([^:]+):/.exec(p.note ?? '') })).filter((x) => x.m).map(({ p, m }) => ({ level: Number(m[1]), name: p.name, role: /var\((--color-[\w-]+)/.exec(p.default)?.[1] ?? '', where: m[2] }))).sort((a, b) => a.level - b.level);
+/** The rule weights the patterns' manifests name: each property whose note starts "Rule weight N, <where>:", its weight, the role its default reads and the words for where it is drawn. */
+export function ruleWeights(patterns) {
+  return patterns.flatMap((r) => (r.properties ?? []).map((p) => ({ p, m: /^Rule weight (\d+), ([^:]+):/.exec(p.note ?? '') })).filter((x) => x.m).map(({ p, m }) => ({ weight: Number(m[1]), name: p.name, role: /var\((--color-[\w-]+)/.exec(p.default)?.[1] ?? '', where: m[2] }))).sort((a, b) => a.weight - b.weight);
 }
 /** A tier's multiplier and text step, from the tiers group: product is `--tier` and no step; content and brand are `--tier-<id>` and `--tier-<id>-text`. */
 export const tierOf = (values, id, F) => (id === 'product' ? { tier: values('--tier', F), step: 0 } : { tier: values(`--tier-${id}`, F), step: values(`--tier-${id}-text`, F) });
@@ -435,7 +435,7 @@ export function suffixIds(markup, suffix) {
 
 const cell = (text, isFigure, isText) => (text === '' ? `<td${isFigure ? ' data-figure' : ''}></td>` : isFigure ? `<td data-figure>${rich(text)}</td>` : isText ? `<td><span data-part="text">${rich(text)}</span></td>` : `<td>${rich(text)}</td>`);
 /** A name, a value or a formula is code: the first column of every table but the prose ones, and these columns by name. */
-const MONO = { settings: ['Attribute', 'Default'], parts: ['Part'], events: ['Name'], states: ['Name'], properties: ['Name', 'Default'], exports: ['Name', 'Signature'], regions: ['Part'], constants: ['Name', 'Default'], derived: ['Name', 'Line', 'Formula'], readout: ['Token', 'Line'], keys: ['Key'], readers: ['Token'], 'rule-levels': ['Property'], tiers: ['Token'], unshown: ['Component', 'State'], primitives: ['Token', 'Value'], palettes: ['Scale'], casts: ['Token'], materials: ['Material', 'Lighting', 'Transmission', 'Delineation'], reliefs: ['Relief', 'Shown by'], 'cast-layers': ['Layer'], paint: ['Token', 'Value'], 'theme-sets': ['Input'], 'theme-inputs': ['Input', 'Value'] };
+const MONO = { settings: ['Attribute', 'Default'], parts: ['Part'], events: ['Name'], states: ['Name'], properties: ['Name', 'Default'], exports: ['Name', 'Signature'], regions: ['Part'], constants: ['Name', 'Default'], derived: ['Name', 'Line', 'Formula'], readout: ['Token', 'Line'], keys: ['Key'], readers: ['Token'], 'rule-weights': ['Property'], tiers: ['Token'], unshown: ['Component', 'State'], primitives: ['Token', 'Value'], palettes: ['Scale'], casts: ['Token'], materials: ['Material', 'Lighting', 'Transmission', 'Delineation'], reliefs: ['Relief', 'Shown by'], 'cast-layers': ['Layer'], paint: ['Token', 'Value'], 'theme-sets': ['Input'], 'theme-inputs': ['Input', 'Value'] };
 /** A default is words and tokens: each run between spaces is one box that does not break inside (a name, a call), so a line breaks only after a space, and a token wider than its cell scrolls in the cell. The text is the same. */
 const tokenSpans = (text) => esc(text).split(' ').map((w) => `<span data-token>${w}</span>`).join(' ');
 const codeCell = (text, isFigure, isDefault) => (text === '' ? `<td${isFigure ? ' data-figure' : ''}></td>` : isDefault ? `<td data-tokens><code>${tokenSpans(text)}</code></td>` : `<td${isFigure ? ' data-figure' : ''}><code>${esc(text)}</code></td>`);
@@ -565,9 +565,9 @@ function storyBody(story, ctx) {
         tbs.push(tb);
         return tableHtml(tb, `site-${p.id}`, rows.map((r) => [`<td>${swatch(g, r.pair.fg, r.pair.ground, shortName(r.pair.fg))} on <code>${esc(shortName(r.pair.ground))}</code></td>`]));
       }
-      if (b.ruleLevels) {
-        const g = ctx.color, rows = ruleLevels(ctx.patterns);
-        const tb = table('rule-levels', rows.map((r) => [String(r.level), r.name, shortName(r.role), r.where]));
+      if (b.ruleWeights) {
+        const g = ctx.color, rows = ruleWeights(ctx.patterns);
+        const tb = table('rule-weights', rows.map((r) => [String(r.weight), r.name, shortName(r.role), r.where]));
         tbs.push(tb);
         return tableHtml(tb, `site-${p.id}`, rows.map((r) => [undefined, undefined, `<td>${swatch(g, r.role, null, shortName(r.role), true)}</td>`]));
       }
