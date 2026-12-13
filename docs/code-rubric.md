@@ -32,11 +32,11 @@ Score each criterion 0 (breached), 1 (breached with a recorded reason) or 2 (hol
 | K5 | No local copy of a core primitive: whether an item is drawn, revealing an item, the top modal, a children observer | no `#drawn`, `#reveal`, `inZone`, `querySelector('dialog:modal')` outside `kit/core` | `select.js:315`, `trigger.js:216` | queued refactor, then check |
 | K6 | A container's items are the ones it owns and that are drawn (a style, a class or `visibility`, not only `hidden`) | each container's item list through one core helper | `radio-group.js:80` | queued refactor |
 | K7 | Every popup positions through `kit/core/popup.js` and closes through `dismissable` | no import of `place` or `anchored` | `select.js:451` | register question, then check |
-| K8 | Components on one base declare the same inherited contract in their manifests | per base, events and states a superset of the base's | `combobox.manifest.ts` without `beforeinput` | queued check |
-| K9 | A stylesheet that paints a part with a gradient, mask or image has a `forced-colors` block | per stylesheet | `slider.css:36`, `progress.css:20` | queued check |
+| K8 | Components on one base declare the same inherited contract in their manifests | per base, events and states a superset of the base's | `combobox.manifest.ts` without `beforeinput` | check, L-371 |
+| K9 | A stylesheet that paints a part with a gradient, mask or image has a `forced-colors` block | per stylesheet | `slider.css:36`, `progress.css:20` | check, L-371 |
 | K10 | No per-instance work that can be shared: an observer, an `Intl` formatter | no `new MutationObserver` or `new Intl.` in a class body outside core helpers or a module cache | `calendar.js:177` | queued refactor |
-| K11 | A core module's header names exactly what it imports | its "It imports" sentence against its `import` lines | `popup.js` | queued check |
-| K12 | A component on the exemption list of the keymap gate has no keymap | `test/cases.js` exemptions against manifests | select, radio-group | queued check |
+| K11 | A core module's header names exactly what it imports | its "It imports" sentence against its `import` lines | `popup.js` | check, L-371 |
+| K12 | A component on the exemption list of the keymap gate has no keymap | `test/cases.js` exemptions against manifests | select, radio-group | check, L-371 |
 
 ## Kit: patterns, blocks, shells
 
@@ -53,7 +53,7 @@ Score each criterion 0 (breached), 1 (breached with a recorded reason) or 2 (hol
 | Id | Criterion | Probe | Must fail | Held by |
 |---|---|---|---|---|
 | T1 | A token name never starts with a component's or a shell's public prefix | token names against `--<component id>-`, `--shell-` | `small.css:17` (`--switch-width-md`) | register question, then check |
-| T2 | A token group's manifest holds only `TokenGroup`'s fields | per manifest | `color.manifest.ts:209` | queued check |
+| T2 | A token group's manifest holds only `TokenGroup`'s fields | per manifest | `color.manifest.ts:209` | check, L-371 |
 
 ## Scripts and checks
 

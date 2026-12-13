@@ -15,12 +15,12 @@ How each kind of text in this repo is phrased, so a reader, human or agent, take
 
 | Kind | Form | Breach | Probe | Held by |
 |---|---|---|---|---|
-| A rule line (`.claude/rules/`) | "When X, do Y, because Z." (root `CLAUDE.md`, Learning) | no trigger; no "because" | each bullet against `/^- When .+, because /` | queued check (5 of 17 lines breach it today) |
+| A rule line (`.claude/rules/`) | "When X, do Y, because Z." (root `CLAUDE.md`, Learning) | no trigger; no "because" | each bullet against `/^- When .+, because /` | check, L-371 |
 | An instruction (`CLAUDE.md`, an agent, a skill) | the imperative, or a present-tense fact | "should"; a duty in the passive with no doer | `grep -rn "\bshould\b"` over the entry files | review |
 | A manifest's `use`, an `avoid`'s `when` | a noun phrase naming the situation; an `instead` is exactly a choice's `use` | a boundary in words with no number ("a few", "many", "short") | the vague-quantity probe over `use` and `when` | register question on `kit/choices.ts`, then check |
 | A manifest note | "The <thing>: <fact>." with its decision or stack layer id | bare "layer", "level" or "tier" | `bareLayerProblems` and `WORD_RULES` (`scripts/check/vocabulary.mjs`) | check over the entry files today; manifests queued |
-| A decision row (`docs/decisions.md`) | four cells: the decision, why (who, when, their words), what it cost | a short row; a status in the Cost cell; an unescaped pipe in a cell | cell count per `\| D<n> \|` row | queued check (38 of 172 rows breach it today) |
-| A `kit/core` module header | "`<file>.js`: <what it does>. It imports <exactly its imports>." | an import the sentence does not name | the sentence against the `import` lines | queued check (`popup.js`, `toast.js`, `agent.js` breach it) |
+| A decision row (`docs/decisions.md`) | four cells: the decision, why (who, when, their words), what it cost | a short row; a status in the Cost cell; an unescaped pipe in a cell | cell count per `\| D<n> \|` row | check, L-371 (four cells; a status in Cost still allowed) |
+| A `kit/core` module header | "`<file>.js`: <what it does>. It imports <exactly its imports>." | an import the sentence does not name | the sentence against the `import` lines | check, L-371 |
 | A README | second person, present tense; the result stated as a fact ("You see …") | "You should see" | `grep -n "should" README.md packages/*/README.md` | queued rewrite |
 
 ## How to add a row
