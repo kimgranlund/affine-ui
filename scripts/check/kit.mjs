@@ -593,6 +593,48 @@ check(formatTests.status === 0, 'site: the markup formatter (Node tests: real ma
     check(!wrong.length, 'kit: the K9 rule refuses a gradient, a mask and an image with no forced-colours rule (a commented one, or one without forced-color-adjust, included) and passes a rim held in a custom property, on fixtures', 'not as expected: ' + wrong.join(', '));
   }
 
+  // K9, widened (L-385). A forced palette also replaces `background-color` and drops `box-shadow` where the browser adjusts colours, so a part with no text that is drawn only by one of them goes the colour of the page. Each such part
+  // (a `[data-part]` or a pseudo-element of the host; a part whose rules set a colour or a font holds text and is skipped) needs a rule inside @media (forced-colors: active) that names it.
+  const ruleList = (css) => {
+    const out = []; const stack = []; let buf = '';
+    for (const ch of stripComments(css)) {
+      if (ch === '{') { stack.push({ head: buf.trim(), decl: '' }); buf = ''; }
+      else if (ch === '}') { const top = stack.pop(); top.decl += buf; buf = ''; if (!top.head.startsWith('@')) out.push({ sel: top.head, decl: top.decl, forced: stack.some((e) => /forced-colors/i.test(e.head)) }); }
+      else if (ch === ';' && stack.length) { stack[stack.length - 1].decl += buf + ';'; buf = ''; }
+      else buf += ch;
+    }
+    return out;
+  };
+  const partKeys = (sel) => sel.split(',').map((k) => /\[data-part="([\w-]+)"\]|(::[\w-]+)/.exec(k.trim().split(/\s*[>+~]\s*|\s+/).pop())).filter(Boolean).map((m) => m[1] ?? m[2]);
+  const PAINTED = /(?<![\w-])(?:background(?:-color|-image)?|box-shadow|(?:-webkit-)?mask(?:-image)?)\s*:\s*([^;]*)/gi;
+  const TEXTY = /(?<![\w-])(?:color|font[\w-]*|text-[\w-]+)\s*:/;
+  const forcedPartProblems = (css) => {
+    const rs = ruleList(css);
+    const named = rs.filter((r) => r.forced).map((r) => r.sel).join(' ');
+    const texty = new Set(rs.filter((r) => TEXTY.test(r.decl)).flatMap((r) => partKeys(r.sel)));
+    const painted = new Set(rs.filter((r) => !r.forced && [...r.decl.matchAll(PAINTED)].some((m) => !/^\s*(?:none|transparent)?\s*$/i.test(m[1]))).flatMap((r) => partKeys(r.sel)));
+    return [...painted].filter((k) => !texty.has(k) && !named.includes(k));
+  };
+  // Parts the widened line flags today and L-385 left to a new layer: each is fixed and removed from the list, and the grounding line below fails when one no longer flags.
+  const FORCED_OPEN = { 'carousel/carousel.css': ['::before'], 'menu-item/menu-item.css': ['mark'], 'radio/radio.css': ['mark'], 'switch/switch.css': ['track'], 'tree-item/tree-item.css': ['::before'] };
+  const k9b = []; const k9stale = [];
+  for (const m of list) for (const f of cssFiles(m)) {
+    const found = forcedPartProblems(await read('kit/components', f).catch(() => ''));
+    const open = FORCED_OPEN[f] ?? [];
+    for (const k of found) if (!open.includes(k)) k9b.push(`kit/components/${f} draws ${k} by a background or a box-shadow and no @media (forced-colors: active) rule names it`);
+    for (const k of open) if (!found.includes(k)) k9stale.push(`${f} ${k}`);
+  }
+  check(!k9b.length, 'kit: every part with no text that a background-color, background, box-shadow or mask draws is named by a forced-colours rule (K9)', k9b.join('; '));
+  check(!k9stale.length, 'kit: each part the K9 list leaves open is still flagged (fixed ones leave the list)', k9stale.join('; '));
+  {
+    const base = 'ui-x > [data-part="thumb"] { background: red; }';
+    const forced = '@media (forced-colors: active) { ui-x > [data-part="thumb"] { forced-color-adjust: none; background: Highlight; } }';
+    const cases = [['a background with no rule', base, true], ['a background and its rule', base + forced, false], ['a rule for another part', base + forced.replace('thumb', 'fill'), true], ['a box-shadow only', 'ui-x > [data-part="thumb"] { box-shadow: 0 0 0 1px red; }', true],
+      ['a part with text', 'ui-x > [data-part="label"] { background: red; color: blue; }', false], ['a transparent ground', 'ui-x > [data-part="thumb"] { background: transparent; }', false], ['a host pseudo-element', 'ui-x::before { background: red; }', true], ['a rule only in a comment', base + `/* ${forced} */`, true]];
+    const wrong = cases.filter(([, css, red]) => (forcedPartProblems(css).length > 0) !== red).map((c) => c[0]);
+    check(!wrong.length, 'kit: the widened K9 rule refuses a part drawn by a background or box-shadow with no forced-colours rule naming it and passes a part with text, a transparent ground and a named part, on fixtures', 'not as expected: ' + wrong.join(', '));
+  }
+
   // K11. A core module's header is "<file>.js: <what>. It imports <a.js, b.js and c.js | nothing>", and names exactly the files the module imports (esbuild reads them: a type import in a comment is none).
   const headerProblems = (file, text, specs) => {
     const name = file.split('/').pop();

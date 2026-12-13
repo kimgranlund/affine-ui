@@ -29,8 +29,11 @@
     to { background-position: calc(2 * var(--_progress-dash)) 0; }
   }
   ui-progress[hidden], ui-progress > [data-part][hidden] { display: none !important; }
-  /* Under forced colours the browser drops a gradient ground, so the marching dashes would vanish: keep the kit's own colours on them, as ui-spinner does. */
+  /* Under forced colours the browser replaces every ground with the page's, so the determinate bar and the marching dashes (a gradient) would vanish: keep the fill's paint, in the page's text colour (CanvasText, which the parent's forced colour gives
+     currentcolor), and show the track as a rim of that colour. */
   @media (forced-colors: active) {
-    ui-progress:state(indeterminate) > [data-part="fill"] { forced-color-adjust: none; }
+    ui-progress { border: thin solid currentcolor; }
+    ui-progress > [data-part="fill"] { forced-color-adjust: none; forced-color-adjust: preserve-parent-color; color: inherit; background-color: currentcolor; }
+    ui-progress:state(indeterminate) > [data-part="fill"] { background-image: linear-gradient(to right, currentcolor 50%, transparent 50%); }
   }
 }

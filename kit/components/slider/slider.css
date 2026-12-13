@@ -44,8 +44,13 @@
   ui-slider[size="lg"] > [data-part="thumb"] { top: calc((var(--_slider-height) - var(--_slider-lg-thumb-height)) / 2); height: var(--_slider-lg-thumb-height); }
   ui-slider:focus-visible { outline: var(--_slider-focus-ring); outline-offset: var(--_slider-focus-offset); border-radius: var(--_slider-focus-radius); }
   ui-slider:state(disabled) { opacity: var(--_slider-disabled-opacity); cursor: default; }
-  /* Under forced colours the browser drops a gradient ground, so the filled track would vanish: keep the kit's own colours on the track, as ui-spinner does. */
+  /* Under forced colours the browser replaces every ground with the page's, so the filled track (a gradient) and the thumb (a background colour) would vanish, as the table's mark would: keep their paint, in the page's text colour (CanvasText, which the parent's
+     forced colour gives currentcolor), and show the unfilled track as a rim of that colour. A thumb's hover and press rules set a ground of their own, so each is answered. */
   @media (forced-colors: active) {
-    ui-slider > [data-part="track"] { forced-color-adjust: none; }
+    ui-slider > [data-part="track"] { forced-color-adjust: none; forced-color-adjust: preserve-parent-color; color: inherit; box-sizing: border-box; border: thin solid currentcolor;
+      background-image: linear-gradient(to right, currentcolor 0, currentcolor calc(var(--at) - var(--tw)), transparent calc(var(--at) - var(--tw))); }
+    ui-slider > [data-part="thumb"] { forced-color-adjust: none; forced-color-adjust: preserve-parent-color; color: inherit; background: currentcolor; }
+    @media (hover: hover) { ui-slider:not(:state(disabled)):hover > [data-part="thumb"] { background: currentcolor; } }
+    ui-slider:not(:state(disabled)):active > [data-part="thumb"] { background: currentcolor; }
   }
 }
