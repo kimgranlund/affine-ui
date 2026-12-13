@@ -8177,7 +8177,7 @@
       "before": [],
       "finished": "2026-12-13T01:12:36Z",
       "checked": "static, list,tabs,menu",
-      "commit": "d8ef4393"
+      "commit": "4d887608"
     },
     {
       "id": "L-284",
@@ -8193,11 +8193,14 @@
         "L-282",
         "L-293"
       ],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-10T15:42:49Z",
       "base": "3ecb089f",
       "started": "2026-12-13T00:43:03Z",
-      "before": []
+      "before": [],
+      "finished": "2026-12-13T01:12:36Z",
+      "checked": "static, list,tabs,menu",
+      "commit": "6dd1700d"
     },
     {
       "id": "L-285",

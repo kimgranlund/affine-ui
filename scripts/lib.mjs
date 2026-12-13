@@ -8,6 +8,9 @@ import { OPTIONAL_CONTEXTS } from '../kit/manifest.ts'; // a context that needs 
 import { attributeText, isLive, read as bindRead } from '../kit/core/bind.js'; // a block's view as markup (L-244)
 import { Fragment, For } from '../kit/core/jsx.js';
 import { signal } from '../kit/core/signals.js';
+import { themeProblems, inputKind } from './token-schema.mjs'; // the README's table of theme inputs probes it (D171)
+import { CAST_DIGITS, elevationCasts, themeSelector, THEME_STEPS, themeAttributes, themeCss, themeFaces, themeFromChangeSet as themeFromChangeSetOver, themeFromSetCss, themeFromSet } from './theme.mjs'; // the theme path the tokens package's bin shares (D171)
+export { CAST_DIGITS, elevationCasts, themeSelector, THEME_STEPS, themeAttributes, themeCss, themeFaces, themeFromSetCss, themeFromSet };
 
 export const root = fileURLToPath(new URL('..', import.meta.url));
 export const at = (...parts) => join(root, ...parts);
@@ -16,44 +19,6 @@ export const read = (...parts) => readFile(at(...parts), 'utf8');
 /** Every token group, in registry order; the elevation group with its generated casts in `derived` (`withGenerated`), so every reader sees the tokens the built file declares. */
 export const tokenGroups = async () => (await import(at('tokens/registry.ts'))).default.map(withGenerated);
 
-/**
- * The elevation group's casts (L-061, D82), after massimo-v4's packages/ui/src/shadows.ts: generated from the group's constants (`constants`, the manifest's, which `check` holds to elevation.css), never typed.
- * q = unit-share x M. A cast at height h (scale s, N key layers) is a contact layer, drop contact-drop x q, blur contact-blur x q, alpha contact / (1 + s), then key layers k = 1 to N,
- * drop y_k = 2s x q x ratio^(k - N), blur blur x y_k, spread -spread x y_k, alpha budget x (1 - decay) x decay^(k - 1) / (1 - decay^N), so the key alphas sum to the budget at every height.
- * A recess (inset-1, inset-2) is N inset layers, drop s x q x ratio^(k - N), blur blur x y_k, no spread, from the inset budget and decay. Every alpha is a light-dark() pair over the scheme's shade.
- * A length is `calc(<coefficient> * var(--margin))`; a coefficient and an alpha are printed at CAST_DIGITS significant digits (L-064): a shadow is paint and may be fractional (D82), and a double's own shortest form prints float noise (0.39999999999999997 for 0.4).
- *  Seven is the least that leaves every length coefficient as the formula gives it (0.03515625, 9/256, has seven), so only the alphas lose digits.
- * Returns derived entries `{ name, formula, note, layers }`, h0 to h5 then the insets; `layers` is the layer count a browser reads back. Throws on a missing or malformed constant.
- */
-/** The significant digits a cast prints each number at (L-064, D82). */
-export const CAST_DIGITS = 7;
-export function elevationCasts(constants) {
-  const c = Object.fromEntries(constants.map((k) => [k.name.replace(/^--elevation-/, ''), k.default]));
-  const num = (key) => { const v = Number(c[key]); if (c[key] === undefined || !Number.isFinite(v)) throw new Error(`the elevation group has no number --elevation-${key}`); return v; };
-  const shade = (scheme) => { const m = /^rgb\((\d+) (\d+) (\d+)\)$/.exec(c[`${scheme}-shade`] ?? ''); if (!m) throw new Error(`--elevation-${scheme}-shade is not rgb(r g b)`); return `${m[1]} ${m[2]} ${m[3]}`; };
-  const keysOf = (key) => { const n = num(key); if (!Number.isInteger(n) || n < 1) throw new Error(`--elevation-${key} is not a whole count of layers`); return n; };
-  const share = num('unit-share'), ratio = num('ratio'), blur = num('blur'), spread = num('spread');
-  const fig = (x) => Number(x.toPrecision(CAST_DIGITS));
-  const len = (k) => (k === 0 ? '0' : `calc(${fig(k)} * var(--margin))`);
-  const color = (a) => `light-dark(rgb(${shade('light')} / ${fig(a.light)}), rgb(${shade('dark')} / ${fig(a.dark)}))`;
-  const layer = (inset, y, b, sp, a) => `${inset ? 'inset ' : ''}0 ${len(y)} ${len(b)} ${len(sp)} ${color(a)}`;
-  const series = (scheme, budget, decay, n) => Array.from({ length: n }, (_, i) => (num(`${scheme}-${budget}`) * (1 - num(`${scheme}-${decay}`)) * num(`${scheme}-${decay}`) ** i) / (1 - num(`${scheme}-${decay}`) ** n));
-  const out = [{ name: '--elevation-h0', formula: 'none', note: 'h0 casts no shadow', layers: 0 }];
-  for (const h of ['h1', 'h2', 'h3', 'h4', 'h5']) {
-    const s = num(`${h}-scale`), n = keysOf(`${h}-keys`);
-    const light = series('light', 'budget', 'decay', n), dark = series('dark', 'budget', 'decay', n);
-    const layers = [layer(false, share * num('contact-drop'), share * num('contact-blur'), 0, { light: num('light-contact') / (1 + s), dark: num('dark-contact') / (1 + s) })];
-    for (let i = 0; i < n; i++) { const y = share * 2 * s * ratio ** (i + 1 - n); layers.push(layer(false, y, blur * y, -spread * y, { light: light[i], dark: dark[i] })); }
-    out.push({ name: `--elevation-${h}`, formula: layers.join(', '), note: `generated: a contact layer and ${n} key layers at scale ${s}`, layers: n + 1 });
-  }
-  for (const r of ['inset-1', 'inset-2']) {
-    const s = num(`${r}-scale`), n = keysOf(`${r}-keys`);
-    const light = series('light', 'inset-budget', 'inset-decay', n), dark = series('dark', 'inset-budget', 'inset-decay', n);
-    const layers = Array.from({ length: n }, (_, i) => { const y = share * s * ratio ** (i + 1 - n); return layer(true, y, blur * y, 0, { light: light[i], dark: dark[i] }); });
-    out.push({ name: `--elevation-${r}`, formula: layers.join(', '), note: `generated: ${n} inset layers at scale ${s}`, layers: n });
-  }
-  return out;
-}
 /** The groups whose derived tokens are generated, by id: the generator over the group's constants. */
 export const GENERATED_DERIVED = { elevation: elevationCasts };
 /** A group as the build reads it: the elevation group gains its generated casts after its own derived entries; every other group as it is. The manifest module is not changed. */
@@ -178,101 +143,10 @@ export const THEMES = LOADED_THEMES.themes;
 /** The theme files that did not load, each `{ file, message }`: `check` prints a FAIL naming each, the build exits 1 naming each, and the rest of both runs. */
 export const THEME_ERRORS = LOADED_THEMES.errors;
 export const themes = async () => THEMES;
-/** The selector a theme's declarations sit under: the root only, since every colour role resolves on the root where it is declared (a role a region re-declares is not repainted). */
-export const themeSelector = (id) => `:root[data-affine-theme="${id}"]`;
-/** The steps a role scale's family sets, in color.css's order: 1 to 12, then a1 to a12; `-contrast` stays the colour group's (white on every scale, L-041). */
-export const THEME_STEPS = [...Array.from({ length: 12 }, (_, i) => String(i + 1)), ...Array.from({ length: 12 }, (_, i) => `a${i + 1}`)];
-/** The attributes a page sets on its root for a theme: the theme's id, and its material when it is not Flat (CSS cannot set an attribute, and a material is a scope on `data-material`, D77). */
-export const themeAttributes = (theme) => ({ 'data-affine-theme': theme.id, ...(theme.material && theme.material !== 'flat' ? { 'data-material': theme.material } : {}) });
-/**
- * A theme's stylesheet (tokens/tokens.theme-<id>.css): only what it overrides, under `themeSelector(id)`, each value a literal, so it needs nothing but the token files before it.
- * A role scale's family is each step's own Display P3 `css` from the source, in light and in dark (`light-dark()`, so both schemes hold, D76); a constant is its value as written, its reason in a comment.
- * Elevation constants are declared too (materials.css reads one at run time), and the casts are generated again from the theme's constants (`elevationCasts`) on the root, its `.scope`s and its `ui-tier`s, since the build bakes them.
- * Faces (L-067): the theme's face stylesheet is copied in, never imported, so a page that inlines its sheets (the site) carries it as one that links the file does: its absolute `@import`s first,
- * its `@font-face` rules as written, and each other rule under `themeSelector(id)` (`:root` becomes the selector, any other selector a descendant of it), so the faces apply under this theme only.
- * `faces` is that stylesheet's text (`themeFile` reads it). A theme with no override is its header alone. `groups` is `tokenGroups()`, `src` `colorSource()`.
- * Throws on a family or a step the source lacks, on faces whose text is not given, and on a face stylesheet with a relative `@import` or a nested rule.
- */
-export function themeCss(theme, { groups, src, faces = null }) {
-  const sel = themeSelector(theme.id);
-  const note = (s) => String(s).replaceAll('*/', '* /');
-  let out = `/* GENERATED by scripts/build.mjs from tokens/themes/${theme.id}.theme.ts: ${note(theme.name)}. ${note(theme.sentence)} Do not edit: change the theme file and run \`npm run build\`.\n   Link it after the token files and put ${Object.entries(themeAttributes(theme)).map(([k, v]) => `${k}="${v}"`).join(' ')} on the root. It sets only what the theme overrides, each value a literal; the scheme stays data-theme. */\n`;
-  const face = theme.faces ? themeFaces(theme, faces) : null;
-  if (face) out += `${face.imports.map((i) => `${i}\n`).join('')}`;
-  const decls = [];
-  for (const [scale, f] of Object.entries(theme.colour ?? {})) {
-    for (const step of THEME_STEPS) {
-      const group = /^a/.test(step) ? 'alpha' : 'steps', key = group === 'alpha' ? step : Number(step);
-      const l = src?.[f.light]?.[group]?.[key]?.light?.css, d = src?.[f.dark]?.[group]?.[key]?.dark?.css;
-      if (!l || !d) throw new Error(`theme ${theme.id}: the source has no ${group === 'alpha' ? step : `step ${step}`} for ${f.light} light or ${f.dark} dark`);
-      decls.push([`--${scale}-${step}`, `light-dark(${l}, ${d})`, step === '1' ? `${scale}: ${f.light} | ${f.dark}, ${f.reason}` : null]);
-    }
-  }
-  for (const [name, o] of [...Object.entries(theme.elevation ?? {}), ...Object.entries(theme.constants ?? {})]) decls.push([name, o.value, o.reason]);
-  if (decls.length) out += `${sel} {\n${decls.map(([n, v, r]) => `  ${n}: ${v};${r ? `  /* ${note(r)} */` : ''}`).join('\n')}\n}\n`;
-  if (face?.rules.length) out += `/* the faces of ${theme.faces.stylesheet}: ${note(theme.faces.reason)} */\n${face.rules.join('\n')}\n`;
-  if (Object.keys(theme.elevation ?? {}).length) {
-    const eg = groups.find((g) => g.id === 'elevation');
-    const casts = elevationCasts(eg.constants.map((c) => (theme.elevation[c.name] ? { ...c, default: theme.elevation[c.name].value } : c)));
-    out += `${sel}, ${sel} .scope, ${sel} ui-tier {\n${casts.map((c) => `  ${c.name}: ${c.formula};`).join('\n')}\n}\n`;
-  }
-  return out;
-}
 /** tokens/tokens.theme-<id>.css as the build writes it. */
 export const themeFile = async (theme) => themeCss(theme, { groups: await tokenGroups(), src: await colorSource(), faces: theme.faces ? await read(theme.faces.stylesheet) : null });
-/**
- * A theme's face stylesheet as its built file carries it (L-067): `{ imports, rules }`. The stylesheet is flat, as tokens/fonts.css is: `@import`s of absolute URLs (a relative one cannot be followed
- * where a page inlines the file), `@font-face` rules, and style rules. Each style rule's selectors go under `themeSelector(id)`: `:root` (or `html`) becomes it, any other selector `<it> <selector>`.
- */
-export function themeFaces(theme, css) {
-  if (typeof css !== 'string') throw new Error(`theme ${theme.id}: the text of its faces (${theme.faces?.stylesheet}) was not given`);
-  const sel = themeSelector(theme.id), text = css.replace(/\/\*[\s\S]*?\*\//g, '');
-  const IMPORT = /@import\s+(?:url\(\s*(?:"[^"]*"|'[^']*'|[^)]*)\s*\)|"[^"]*"|'[^']*')[^;]*;/gi; // a URL may hold a semicolon (Google Fonts' wght@400;500)
-  const imports = [...text.matchAll(IMPORT)].map((m) => m[0].trim());
-  for (const i of imports) if (!/^@import\s+(?:url\(\s*)?["']?(?:https?:)?\/\//i.test(i)) throw new Error(`theme ${theme.id}: its faces (${theme.faces.stylesheet}) import ${i}, a relative URL, which a page that inlines its sheets cannot follow: import an absolute URL`);
-  const rest = text.replace(IMPORT, '');
-  if (/\{[^{}]*\{/.test(rest)) throw new Error(`theme ${theme.id}: its faces (${theme.faces.stylesheet}) hold a nested rule: a face stylesheet is flat`);
-  const rules = [];
-  for (const m of rest.matchAll(/([^{}]*)\{([^{}]*)\}/g)) {
-    const head = m[1].trim(), body = m[2].trim();
-    if (/^@font-face$/i.test(head)) { rules.push(`@font-face { ${body} }`); continue; }
-    if (head.startsWith('@')) throw new Error(`theme ${theme.id}: its faces (${theme.faces.stylesheet}) hold ${head}, a nested rule: a face stylesheet is flat`);
-    const scoped = head.split(',').map((x) => x.trim()).map((x) => (/^(?::root|html)$/i.test(x) ? sel : /^(?::root|html)\b/i.test(x) ? `${sel}${x.replace(/^(?::root|html)/i, '')}` : `${sel} ${x}`));
-    rules.push(`${scoped.join(', ')} { ${body} }`);
-  }
-  if (rest.replace(/([^{}]*)\{([^{}]*)\}/g, '').trim()) throw new Error(`theme ${theme.id}: its faces (${theme.faces.stylesheet}) hold text outside a flat rule`);
-  return { imports, rules };
-}
-/**
- * The jig's change set as a theme (D75: the jig's changes are inputs): `{ id, name, sentence, reason }` and the set (`window.jig.changeSet()`), against `groups` (`tokenGroups()`).
- * Each change becomes a constant override, its value the change's `to` with the unit of the constant's default (`px` or none), its reason the set's `note` or `reason`; a change of an elevation constant goes to `elevation`.
- * A set made under a theme (`context.theme` other than affine, D101) is that theme's file with the changes applied over it, from `themes` (the registry's, a parameter for fixtures): the theme's id, name, sentence, colour, material,
- * faces and every other constant kept, a moved constant replacing the theme's value or adding one, and one moved back to its default dropping its entry, and a change whose `from` equals its `to` writing nothing (D105: the theme keeps its own value and reason, a set of such changes needs no note); the first argument's id, name and sentence are not read. A theme with no change is itself.
- * Throws on a set with `overrides` (a pinned derived value is not an input), on a moved change whose `home` names no constant (a change with no `from` counts as moved), on a moved change with no note or reason, on a theme that is none, and on a set made on Affine that moved nothing. Write the result to tokens/themes/<id>.theme.ts with `themeSource`.
- */
-export function themeFromChangeSet(set, { id, name, sentence, reason } = {}, groups, themes = THEMES) {
-  if (set?.overrides?.length) throw new Error(`the change set pins ${set.overrides.length} derived values (overrides): a theme holds inputs only (D75); turn each into a constant first`);
-  const under = set?.context?.theme;
-  const named = under !== undefined && under !== 'affine';
-  const base = named ? themes.find((t) => t.id === under) : null;
-  if (named && !base) throw new Error(`the change set was made under the theme ${JSON.stringify(under)}, which is no theme of tokens/themes/registry.ts (${themes.map((t) => t.id).join(', ')})`);
-  const moved = (set?.changes ?? []).filter((ch) => !(ch.from !== undefined && String(ch.from) === String(ch.to)));   /* D105: a change whose from equals its to writes nothing */
-  if (!moved.length && !named) throw new Error('the change set has no changes that moved a value: a theme with none is Affine');
-  const why = (set.note ?? '').trim() || reason;
-  if (moved.length && !why?.trim()) throw new Error('give a reason: the change set has no note');
-  const theme = named ? JSON.parse(JSON.stringify(base)) : { id, name, sentence, status: 'experimental', colour: {}, material: 'flat' };
-  for (const ch of moved) {
-    const prop = String(ch.home ?? '').trim().split(/\s+/).at(-1);
-    const g = groups.find((x) => x.constants.some((c) => c.name === prop));
-    if (!g) throw new Error(`the change ${ch.path ?? ch.label}: its home ${JSON.stringify(ch.home)} names no constant of a token group`);
-    const def = g.constants.find((c) => c.name === prop).default;
-    const value = typeof ch.to === 'number' ? `${ch.to}${/px$/.test(def) ? 'px' : ''}` : String(ch.to);
-    const field = g.id === 'elevation' ? 'elevation' : 'constants';
-    if (named && value === def) { if (theme[field]) delete theme[field][prop]; if (theme[field] && !Object.keys(theme[field]).length) delete theme[field]; continue; }
-    (theme[field] ??= {})[prop] = { value, reason: why.trim() };
-  }
-  return theme;
-}
+/** `themeFromChangeSet` of scripts/theme.mjs over the registry's themes (the repo's path: a set made under another theme is that theme with the changes over it). The doc is there. */
+export const themeFromChangeSet = (set, meta, groups, themes = THEMES) => themeFromChangeSetOver(set, meta, groups, themes);
 /** A theme as the text of its file, tokens/themes/<id>.theme.ts. */
 export const themeSource = (theme) => `import { defineTheme } from './theme.ts';\n\n/** ${theme.name}: ${theme.sentence.replaceAll('*/', '* /')} */\nexport default defineTheme(${JSON.stringify(theme, null, 2)});\n`;
 
@@ -1568,12 +1442,57 @@ export function tokenGroupIds() {
 }
 /** What the build writes into a package besides copies and the two templates, as paths from the package root. The tokens' all.css and one file per group; the kit's loader table, JSX runtimes and element types; the catalog's catalog, index, A2UI table and one entry file per key and one schema per component, block and shell; a CHANGELOG.md in each. */
 export function packageGenerated(name) {
-  if (name === 'tokens') return ['all.css', 'CHANGELOG.md', ...tokenGroupIds().map((id) => `groups/${id}.css`)];
+  if (name === 'tokens') return ['all.css', 'CHANGELOG.md', 'bin/theme.mjs', ...tokenGroupIds().map((id) => `groups/${id}.css`)];
   if (name === 'kit') return ['core/loader.data.js', 'jsx-runtime.js', 'jsx-dev-runtime.js', 'elements.d.ts', 'react.d.ts', 'CHANGELOG.md'];
   return ['catalog.json', 'catalog.md', 'index.json', 'a2ui.json', 'jsx.d.ts', 'CHANGELOG.md', ...agentKeys().map((k) => `entries/${k.key}.json`), ...agentKeys().filter((k) => k.schema).map((k) => `schemas/${k.key}.schema.json`)];
 }
 /** The text of a package's own package.json or README, from packages/<folder>/ with the repo's version in place of __VERSION__. */
-export async function packageTemplate(name, file, version) { return (await read('packages', name, file)).replaceAll('__VERSION__', version); }
+export async function packageTemplate(name, file, version) {
+  const text = (await read('packages', name, file)).replaceAll('__VERSION__', version);
+  return name === 'tokens' && file === 'README.md' ? text.replace('__THEME_INPUTS__', themeInputsTable(await tokenGroups())) : text;
+}
+
+// ---- the tokens package's bin (D171): `affine-ui-theme`, one plain file bundled from scripts/theme.mjs with the data it reads ----
+/** What the bin knows of the token groups, as JSON: each group's id, its constants' names and defaults and its derived tokens' names (a theme names an input, and a derived token is refused by name). Elevation's casts are generated again from the constants. */
+export function themeData(groups) {
+  return { groups: groups.map((g) => ({ id: g.id, constants: g.constants.map((c) => ({ name: c.name, default: c.default })), derived: g.derived.map((d) => ({ name: d.name })) })) };
+}
+/** The text of `bin/theme.mjs` in the tokens package: the bin's entry bundled with scripts/theme.mjs and the token schema's `themeProblems`, the groups as data, a shebang first; plain JS that imports only `node:fs`. */
+export async function themeBinText() {
+  const es = await esbuild();
+  if (!es) throw new Error('bin/theme.mjs cannot be built: esbuild is not installed');
+  const entry = [
+    "import { readFileSync } from 'node:fs';",
+    "import { themeCli } from './scripts/theme.mjs';",
+    `const data = ${JSON.stringify(themeData(await tokenGroups()))};`,
+    "const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));",
+    "process.exitCode = themeCli(process.argv.slice(2), { data, version, readText: (f) => readFileSync(f, 'utf8'), out: (t) => process.stdout.write(t), err: (t) => process.stderr.write(t) });",
+  ].join('\n');
+  const r = await es.build({ stdin: { contents: entry, resolveDir: root, sourcefile: 'theme-bin.js' }, bundle: true, format: 'esm', platform: 'node', target: 'node18', write: false, legalComments: 'none', banner: { js: '#!/usr/bin/env node\n// GENERATED by the affine-ui build from scripts/theme.mjs and the token groups. Do not edit.' } });
+  return r.outputFiles[0].text;
+}
+/** A value of the kind of `def` (inputKind) that is not `def`, to put an input through `themeProblems`. */
+const probeValue = (def) => {
+  const s = String(def).trim(), kind = inputKind(s), n = parseFloat(s);
+  return kind === 'number' ? String(n + 1) : kind === 'px' ? `${n + 1}px` : kind === 'time' ? `${n + 1}${/ms$/.test(s) ? 'ms' : 's'}` : kind === 'keyword' ? 'probe-value' : `0 ${s}`;
+};
+/** The inputs a theme may set, each `{ group, name, default, kind, field }`: a constant that `themeProblems` accepts as a one-override theme (a colour role or step, a relief role, a derived token is refused), in the registry's order. `field` is where the theme holds it (`elevation` or `constants`). */
+export function themeInputs(groups) {
+  const ctx = { groups, families: [], scales: [], MATERIALS: ['flat'], files: ['affine.theme.ts', 'probe.theme.ts'], exists: () => false };
+  const affine = { id: 'affine', name: 'Affine', sentence: 'x', status: 'stable', colour: {}, material: 'flat' };
+  const out = [];
+  for (const g of groups) for (const c of g.constants) {
+    const field = g.id === 'elevation' ? 'elevation' : 'constants';
+    const probe = { id: 'probe', name: 'Probe', sentence: 'x', status: 'experimental', colour: {}, material: 'flat', [field]: { [c.name]: { value: probeValue(c.default), reason: 'probe' } } };
+    if (!themeProblems([affine, probe], ctx).length) out.push({ group: g.id, name: c.name, default: c.default, kind: inputKind(c.default), field });
+  }
+  return out;
+}
+/** The README's table of theme inputs (the tokens package, `__THEME_INPUTS__`): a row per input `themeProblems` accepts, with its group, default and kind. */
+export function themeInputsTable(groups) {
+  const cell = (t) => String(t).replaceAll('|', '\\|');
+  return ['| Constant | Group | Default | Kind |', '|---|---|---|---|', ...themeInputs(groups).map((i) => `| \`${i.name}\` | ${i.group} | \`${cell(i.default)}\` | ${i.kind} |`)].join('\n');
+}
 
 // ---- the token package's generated files (D137): per-group files and all.css ----
 const stripComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
@@ -1707,7 +1626,7 @@ export function packageRows(known, cat = catalog) {
   const groupSheets = () => (sheets ??= tokenGroupSheets());
   const json = (v) => JSON.stringify(v, null, 2) + '\n';
   const text = {
-    tokens: { 'all.css': () => allCss(), ...Object.fromEntries(tokenGroupIds().map((id) => [`groups/${id}.css`, async () => tokenGroupFile(id, await groupSheets())])) },
+    tokens: { 'all.css': () => allCss(), 'bin/theme.mjs': () => themeBinText(), ...Object.fromEntries(tokenGroupIds().map((id) => [`groups/${id}.css`, async () => tokenGroupFile(id, await groupSheets())])) },
     kit: {
       'core/loader.data.js': async () => `// GENERATED by the affine-ui build from each catalog entry's \`load\`: the table kit/core/loader.js takes, by tag. Paths are from the package root. Do not edit.\nexport default ${JSON.stringify((await made()).loader, null, 1)};\n`,
       'jsx-runtime.js': async () => `// GENERATED by the affine-ui build. The automatic JSX runtime a compiler reads for \`jsxImportSource: "@affine-ui/kit"\`: it appends /jsx-runtime to the source, and the package's exports name that path. Do not edit.\nexport { Fragment, jsx, jsxs } from './core/jsx-runtime.js';\n`,
@@ -1761,15 +1680,17 @@ export async function buildPackages() {
 }
 
 /** What a built package may not hold, by its paths (posix, from the package root): a test, a prototype, a script outside the validator, a guide, a source JSON or a built page; the tokens also no script, type file or JSON; the kit also no manifest, registry or catalog, and `.ts` only in elements.d.ts and react.d.ts; the catalog also no stylesheet or script beside its bin. Each problem names the path and the rule. */
+/** The tokens package's one script (D171, amending D137): the bin `affine-ui-theme`. */
+export const THEME_BIN = 'bin/theme.mjs';
 export function packageSetProblems(name, paths) {
   const out = [], KIT_TYPES = ['elements.d.ts', 'react.d.ts'];
   for (const p of paths) {
     if (/(^|\/)(test|tests|source|node_modules)\//.test(p) || /^(prototypes|docs|site|jig|demo|dist|packages)\//.test(p)) out.push(`${p}: a test, prototype, doc, page, colour source or dependency folder is not published`);
     else if (/(^|\/)(CLAUDE\.md)$/.test(p) || /\.test\.js$/.test(p)) out.push(`${p}: a guide or a test is not published`);
-    else if (/^scripts\//.test(p) || (/(^|\/)[^/]+\.mjs$/.test(p) && !(name === 'catalog' && p === 'bin/validate.mjs'))) out.push(`${p}: the only script a package holds is the catalog's bin/validate.mjs`);
+    else if (/^scripts\//.test(p) || (/(^|\/)[^/]+\.mjs$/.test(p) && !(name === 'catalog' && p === 'bin/validate.mjs') && !(name === 'tokens' && p === THEME_BIN))) out.push(`${p}: the only scripts the packages hold are the catalog's bin/validate.mjs and the tokens' ${THEME_BIN} (D171)`);
     else if (name === 'catalog' && /\.ts$/.test(p) && p !== 'jsx.d.ts') out.push(`${p}: the catalog package ships JSON, not .ts (Node refuses a .ts under node_modules and a browser cannot import one); its one type file is the generated jsx.d.ts`);
     else if (/\.json$/.test(p) && !(p === 'package.json' || (name === 'catalog' && (['catalog.json', 'index.json', 'a2ui.json'].includes(p) || /^entries\/[^/]+\.json$/.test(p) || /^schemas\/[^/]+\.schema\.json$/.test(p))))) out.push(`${p}: a source JSON is not published (only package.json, and in the catalog catalog.json, index.json, a2ui.json, entries/ and schemas/)`);
-    else if (name === 'tokens' && !/^(LICENSE|README\.md|CHANGELOG\.md|package\.json)$/.test(p) && !/\.css$/.test(p)) out.push(`${p}: the tokens package holds stylesheets only (no script, type file or JSON)`);
+    else if (name === 'tokens' && !/^(LICENSE|README\.md|CHANGELOG\.md|package\.json)$/.test(p) && p !== THEME_BIN && !/\.css$/.test(p)) out.push(`${p}: the tokens package holds stylesheets and the one bin ${THEME_BIN} (no other script, type file or JSON)`);
     else if (name === 'tokens' && /\.css$/.test(p) && !/^(reset|fonts|geometry|color|color\.srgb|motion|palettes|all)\.css$|^themes\/[\w-]+\.css$|^groups\/[\w-]+\.css$/.test(p)) out.push(`${p}: the tokens package holds reset, fonts, geometry, color, color.srgb, motion, palettes and all at its root, and themes/ and groups/`);
     else if (name === 'kit' && /\.(ts|md|json)$/.test(p) && !['README.md', 'CHANGELOG.md', 'package.json', ...KIT_TYPES].includes(p)) out.push(`${p}: the kit holds no manifest, registry, catalog or guide, and no type file but ${KIT_TYPES.join(' and ')}`);
     else if (name === 'kit' && /^(catalog\.|bin\/)/.test(p)) out.push(`${p}: the catalog and the validator are in @affine-ui/catalog`);

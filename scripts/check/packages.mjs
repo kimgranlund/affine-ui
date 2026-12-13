@@ -1,6 +1,6 @@
 // check.mjs's section "packages": run(S) is called by scripts/check.mjs in the order the sections print. S carries what an earlier section declared that a later one reads.
 import { readFile, readdir, mkdtemp } from 'node:fs/promises';
-import { rmSync, existsSync, chmodSync, symlinkSync, lstatSync } from 'node:fs';
+import { rmSync, existsSync, chmodSync, symlinkSync, lstatSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { join, posix, dirname } from 'node:path';
@@ -8,6 +8,7 @@ import { pathToFileURL } from 'node:url';
 import { at, read, root, components, esbuild, patterns, blocks, shells } from '../lib.mjs';
 import { catalog, index } from '../lib.mjs';
 import { THEMES } from '../lib.mjs'; // the themes (L-063) // the elevation group's generated casts (L-061)
+import { THEME_BIN, themeFromSet, themeFromChangeSet, themeCss, themeInputs, tokenGroups } from '../lib.mjs'; // the tokens package's bin (D171)
 import { packageLanding, packageName, buildPackages, packageSources, packagePlan, packageGenerated, agentKeys, packageEntries, packageSchemas, loaderTable, withSpecifiers, entrySchema, schemaInstance, jsonSchemaProblems, SCHEMA_IDS, propAttribute, runtimeSpecifier, catalogEntries, PACKAGES, PACKAGES_DIR, packageSetProblems, packageCeilingProblems, packageExportProblems, packageManifestProblems, resolveExport, packDry, elementTypes } from '../lib.mjs'; // the three npm packages (D123, D137)
 import { packagedProse } from '../lib.mjs'; // the packaged catalog.md's prose (L-252)
 import { build, GENERATED } from '../lib.mjs'; // the generated files, not in git (D63)
@@ -53,11 +54,11 @@ section('packages');
   {
     const bad = [];
     const ok = ['core/element.js', 'components/button/button.css', 'components/button/button.define.js', 'jsx-runtime.js', 'jsx-dev-runtime.js', 'elements.d.ts', 'react.d.ts', 'package.json', 'README.md', 'CHANGELOG.md'];
-    const okTok = ['reset.css', 'fonts.css', 'geometry.css', 'color.css', 'color.srgb.css', 'motion.css', 'palettes.css', 'all.css', 'themes/glass.css', 'groups/control.css', 'package.json', 'README.md', 'CHANGELOG.md'];
+    const okTok = ['reset.css', 'fonts.css', 'geometry.css', 'color.css', 'color.srgb.css', 'motion.css', 'palettes.css', 'all.css', 'themes/glass.css', 'groups/control.css', 'bin/theme.mjs', 'package.json', 'README.md', 'CHANGELOG.md'];
     const okCat = ['catalog.json', 'catalog.md', 'index.json', 'a2ui.json', 'entries/ui-button.json', 'entries/pattern-dialog.json', 'schemas/ui-button.schema.json', 'jsx.d.ts', 'bin/validate.mjs', 'package.json', 'README.md'];
     if (packageSetProblems('kit', ok).length || packageSetProblems('catalog', okCat).length || packageSetProblems('tokens', okTok).length) bad.push('a clean set is refused');
     for (const [name, path, what] of [['kit', 'test/button.test.js', 'a test folder'], ['kit', 'components/button/button.test.js', 'a test file'], ['kit', 'components/button/button.manifest.ts', 'a manifest in the runtime'], ['kit', 'kit/choices.ts', 'a type file in the runtime'], ['kit', 'catalog.json', 'the catalog in the runtime'], ['kit', 'bin/validate.mjs', 'the validator in the runtime'],
-      ['kit', 'prototypes/x/index.html', 'a prototype'], ['kit', 'components/button/CLAUDE.md', 'a guide'], ['kit', 'color/source/radix/blue.json', 'a source JSON'], ['kit', 'site/dist/site.html', 'a built page'], ['catalog', 'scripts/build.mjs', 'a script'], ['catalog', 'bin/other.mjs', 'a second bin script'], ['catalog', 'kit/core/element.js', 'a runtime script in the catalog'], ['catalog', 'kit/components/button/button.css', 'a stylesheet in the catalog'], ['catalog', 'kit/test/x.test.js', 'a test'], ['catalog', 'docs/model.md', 'a doc'], ['catalog', 'kit/manifest.ts', 'a .ts type file in the catalog (L-208)'], ['catalog', 'kit/components/button/button.manifest.ts', 'a .ts manifest in the catalog'], ['catalog', 'tokens/color/source/radix/blue.json', 'a colour source JSON in the catalog'], ['catalog', 'entries/ui-button.ts', 'an entry as .ts'], ['catalog', 'other.d.ts', 'a second .d.ts beside jsx.d.ts'], ['catalog', 'kit/jsx.d.ts', 'jsx.d.ts in a folder'], ['kit', 'jsx.d.ts', 'the catalog\'s type file in the kit'], ['kit', 'other.d.ts', 'a third type file in the kit'], ['kit', 'geometry.css', 'a token stylesheet in the kit'], ['tokens', 'core/signals.js', 'a script in the tokens'], ['tokens', 'themes/x.ts', 'a .ts file in the tokens'], ['tokens', 'jsx.d.ts', 'a type file in the tokens'], ['tokens', 'stray.css', 'a stylesheet the tokens do not name'], ['tokens', 'color/source/radix/blue.json', 'a source JSON in the tokens'], ['tokens', 'themes/x/y.css', 'a theme in a folder']])
+      ['kit', 'prototypes/x/index.html', 'a prototype'], ['kit', 'components/button/CLAUDE.md', 'a guide'], ['kit', 'color/source/radix/blue.json', 'a source JSON'], ['kit', 'site/dist/site.html', 'a built page'], ['catalog', 'scripts/build.mjs', 'a script'], ['catalog', 'bin/other.mjs', 'a second bin script'], ['catalog', 'kit/core/element.js', 'a runtime script in the catalog'], ['catalog', 'kit/components/button/button.css', 'a stylesheet in the catalog'], ['catalog', 'kit/test/x.test.js', 'a test'], ['catalog', 'docs/model.md', 'a doc'], ['catalog', 'kit/manifest.ts', 'a .ts type file in the catalog (L-208)'], ['catalog', 'kit/components/button/button.manifest.ts', 'a .ts manifest in the catalog'], ['catalog', 'tokens/color/source/radix/blue.json', 'a colour source JSON in the catalog'], ['catalog', 'entries/ui-button.ts', 'an entry as .ts'], ['catalog', 'other.d.ts', 'a second .d.ts beside jsx.d.ts'], ['catalog', 'kit/jsx.d.ts', 'jsx.d.ts in a folder'], ['kit', 'jsx.d.ts', 'the catalog\'s type file in the kit'], ['kit', 'other.d.ts', 'a third type file in the kit'], ['kit', 'geometry.css', 'a token stylesheet in the kit'], ['tokens', 'core/signals.js', 'a script in the tokens'], ['tokens', 'bin/other.mjs', 'a second bin script in the tokens (D171)'], ['tokens', 'bin/theme.js', 'a .js bin in the tokens'], ['kit', 'bin/theme.mjs', 'the theme bin in the kit'], ['catalog', 'bin/theme.mjs', 'the theme bin in the catalog'], ['tokens', 'themes/x.ts', 'a .ts file in the tokens'], ['tokens', 'jsx.d.ts', 'a type file in the tokens'], ['tokens', 'stray.css', 'a stylesheet the tokens do not name'], ['tokens', 'color/source/radix/blue.json', 'a source JSON in the tokens'], ['tokens', 'themes/x/y.css', 'a theme in a folder']])
       if (!packageSetProblems(name, [...({ kit: ok, tokens: okTok, catalog: okCat })[name], path]).some((p) => p.startsWith(path))) bad.push(`${what} (${path}) is not refused`);
     const pk = { exports: { './core/*': './core/*', './a.css': './a.css' }, sideEffects: ['./**/*.define.js', '**/*.css'], files: ['core'], bin: { x: './bin/v.mjs' } };
     const have = ['core/e.js', 'a.css', 'components/b/b.define.js', 'bin/v.mjs'];
@@ -90,7 +91,7 @@ section('packages');
     for (const f of Object.keys(CORE_PUBLIC)) runtime.add(`core/${f}`);
     for (const c of await components()) for (const f of [`${c.id}.js`, `${c.id}.define.js`, `${c.id}.css`]) if (existsSync(at('kit/components', c.id, f))) runtime.add(`components/${c.id}/${f}`);
     // The tokens package (D137), from the token registry and the theme registry, never from the plan: the page base, the three system files, the optional files, a file per theme and per group, all.css.
-    for (const f of ['reset.css', 'fonts.css', 'geometry.css', 'color.css', 'color.srgb.css', 'motion.css', 'palettes.css', 'all.css', 'CHANGELOG.md', ...THEMES.map((t) => `themes/${t.id}.css`), ...groups.map((g) => `groups/${g.id}.css`)]) tokenSet.add(f);
+    for (const f of ['reset.css', 'fonts.css', 'geometry.css', 'color.css', 'color.srgb.css', 'motion.css', 'palettes.css', 'all.css', 'CHANGELOG.md', THEME_BIN, ...THEMES.map((t) => `themes/${t.id}.css`), ...groups.map((g) => `groups/${g.id}.css`)]) tokenSet.add(f);
     for (const f of ['jsx-runtime.js', 'jsx-dev-runtime.js', 'elements.d.ts', 'react.d.ts', 'CHANGELOG.md']) runtime.add(f);
     catalogSet.add('CHANGELOG.md');
     // The catalog package (L-208) holds generated JSON and Markdown and the validator, no .ts: the files below come from the index, not from agentKeys() or the plan.
@@ -103,7 +104,7 @@ section('packages');
   const ALLOWED_EXTRA = { 'tokens': [['package.json', 'the package template, packages/tokens/'], ['README.md', 'the package template, packages/tokens/'], ['LICENSE', LICENSE_WHY]], 'kit': [['package.json', 'the package template, packages/kit/'], ['README.md', 'the package template, packages/kit/'], ['LICENSE', LICENSE_WHY]], 'catalog': [['package.json', 'the package template, packages/catalog/'], ['README.md', 'the package template, packages/catalog/'], ['LICENSE', LICENSE_WHY]] };
   // What the expected scripts import, transitively: a class file, a base or a shared helper is named by the file that needs it, never by a glob. The runtime's expected set takes it in, so each such file must exist too.
   const closureOf = {};
-  const GEN = (name, p) => (name === 'tokens' ? p === 'all.css' || p === 'CHANGELOG.md' || p.startsWith('groups/') : name === 'kit' ? ['core/loader.data.js', 'jsx-runtime.js', 'jsx-dev-runtime.js', 'elements.d.ts', 'react.d.ts', 'CHANGELOG.md'].includes(p) : p !== 'bin/validate.mjs' && p !== 'package.json' && p !== 'README.md');
+  const GEN = (name, p) => (name === 'tokens' ? p === 'all.css' || p === 'CHANGELOG.md' || p === THEME_BIN || p.startsWith('groups/') : name === 'kit' ? ['core/loader.data.js', 'jsx-runtime.js', 'jsx-dev-runtime.js', 'elements.d.ts', 'react.d.ts', 'CHANGELOG.md'].includes(p) : p !== 'bin/validate.mjs' && p !== 'package.json' && p !== 'README.md');
   // The repo file a package file is copied from (a generated one names package.json, a file that exists).
   const sourceFor = (name, p) => (GEN(name, p) ? 'package.json' : name === 'tokens' ? (/^themes\//.test(p) ? `tokens/tokens.theme-${p.slice(7, -4)}.css` : /^(reset|fonts)\.css$/.test(p) ? `tokens/${p}` : `tokens/tokens.${p}`) : name === 'catalog' ? (p === 'bin/validate.mjs' ? 'scripts/validate.mjs' : p) : `kit/${p}`);
   for (const name of PACKAGES) {
@@ -563,6 +564,71 @@ section('packages');
         };
         const real = await alone(false), noMeta = await alone(true);
         check(!installError && resolved.n >= 8 && !(resolved.bad ?? ['x']).length && kitDep[packageName('tokens')] === version && existsSync(inTok('all.css')) && real.installed && !real.hasKit && real.binOk && real.modOk && !(noMeta.installed && !noMeta.hasKit), `@affine-ui/tokens: installed beside the kit (which depends on it at exactly ${version}) each of its ${resolved.n} exports, a wildcard by a sample, resolves in Node to the file of that path; @affine-ui/catalog installed alone, with no kit, runs its bin and imports its validator, and one packed without peerDependenciesMeta does not install alone (a fixture)`, installError || `${JSON.stringify(resolved)}; kit depends on ${JSON.stringify(kitDep)}; alone ${JSON.stringify(real)}; without the meta ${JSON.stringify(noMeta)}`);
+      }
+      // 1c. the tokens' bin (D171): `affine-ui-theme`, run from the scratch install by its name, writes what the repo's own theme path writes for the same change set, and refuses what that path or the theme rules refuse
+      {
+        const tokGroups = await tokenGroups();
+        const sound = { $schema: 'jig.changeset/1', base: { version }, context: { theme: 'affine' }, changes: [{ path: 'a', home: 'tokens/control/control.css --slot-slope', from: 2, to: 3 }, { path: 'b', home: 'tokens/elevation/elevation.css --elevation-ratio', from: 2, to: 3 }, { path: 'c', home: 'tokens/control/control.css --border', from: 1, to: 2 }, { path: 'd', home: 'tokens/motion/motion.css --motion-easing', from: 'ease', to: 'linear' }, { path: 'e', home: 'tokens/control/control.css --slot-offset', from: -8, to: -6 }], overrides: [], note: 'Roomier controls' };
+        const scratch = await mkdtemp(join(tmpdir(), 'affine-themebin-'));
+        const runBin = (bin, set, args = ['--id', 'mine'], raw = null) => {
+          const f = join(scratch, 'set.json'); writeFileSync(f, raw ?? JSON.stringify(set));
+          const r = spawnSync(bin, [f, ...args], { encoding: 'utf8', env: { ...process.env, PATH: `${dirname(process.execPath)}:${process.env.PATH}` } });
+          return { status: r.status, out: r.stdout ?? '', err: r.stderr ?? '', error: r.error?.code };
+        };
+        try {
+          const installed = join(instRoot, '.bin', 'affine-ui-theme'), shipped = inTok('bin/theme.mjs');
+          const first = installError ? '' : (await readFile(shipped, 'utf8')).split('\n')[0];
+          const got = installError ? { status: null, out: '', err: installError } : runBin(installed, sound);
+          // The repo's own path: the same set as a theme (themeFromChangeSet) and its stylesheet (themeCss). Only the header's first sentence is the bin's; every byte after it is the repo's.
+          const own = themeCss(themeFromChangeSet(sound, { id: 'mine', name: 'mine', sentence: 'A theme of your own, made from a jig change set.' }, tokGroups, []), { groups: tokGroups, src: null });
+          const after = (css) => css.slice(css.indexOf('\n   Link it after'));
+          const equal = got.out === got.out.trim() + '\n' && after(got.out) === after(own) && got.out.startsWith('/* GENERATED by affine-ui-theme ') && /--elevation-h3: /.test(got.out) && /--slot-slope: 3;/.test(got.out);
+          // the break: a changed default in the shipped data is a different bin, and must not agree with the repo (a copy of the package, one default edited)
+          const bent = join(scratch, 'bent'); await mkdir(join(bent, 'bin'), { recursive: true });
+          const text = await readFile(shipped, 'utf8').catch(() => ''), edited = text.replace(/("name": "--slot-slope",\s*"default": )"2"/, '$1"5"');
+          await writeFile(join(bent, 'bin/theme.mjs'), edited); chmodSync(join(bent, 'bin/theme.mjs'), 0o755); await cp(inTok('package.json'), join(bent, 'package.json'));
+          const bentRun = runBin(join(bent, 'bin/theme.mjs'), sound), bentMoved = edited !== text;
+          check(!installError && first === '#!/usr/bin/env node' && got.status === 0 && equal && bentMoved && bentRun.status === 1 && /was 2, and in these tokens it is 5/.test(bentRun.err), `@affine-ui/tokens: \`affine-ui-theme\`, run from the scratch install by its name, writes the repo's own theme stylesheet for a change set (a number, a px, a keyword and an elevation constant, with the casts again), every byte after its header's first sentence equal to \`themeCss\` of \`themeFromChangeSet\`; a copy whose default of --slot-slope is edited refuses the same set (a fixture)`, `${first}; exit ${got.status} ${got.error ?? ''} ${got.err.split('\n')[0]}; ${equal ? '' : 'the output differs from the repo\'s'}; edited copy: ${bentMoved ? `exit ${bentRun.status} ${bentRun.err.split('\n')[0]}` : 'the fixture did not edit the data'}`);
+          // refusals: each sound twin with one break exits 1 with its sentence; the sound set exits 0
+          const withChange = (c) => ({ ...sound, changes: [...sound.changes, c] }), base = (o) => ({ ...sound, ...o });
+          const cases = [
+            ['another base version', base({ base: { version: '0.0.1' } }), 'was made against version 0.0.1'],
+            ['no base version', base({ base: {} }), 'a base with no version'],
+            ['a set made under another theme', base({ context: { theme: 'glass' } }), 'made under the theme "glass"'],
+            ['a wrong from', withChange({ path: 'w', home: 'tokens/control/control.css --slot-slope', from: 9, to: 4 }), 'says --slot-slope was 9, and in these tokens it is 2'],
+            ['no from', withChange({ path: 'w', home: 'tokens/control/control.css --radius-slope', to: 4 }), 'has no from'],
+            ['overrides', base({ overrides: [{ target: 'x', to: 1 }] }), 'pins 1 derived values'],
+            ['no note', base({ note: '' }), 'give a reason'],
+            ['a home that names no constant', withChange({ path: 'w', home: 'tokens/control/control.css --no-such', from: 1, to: 2 }), 'names no constant'],
+            ['a derived token', withChange({ path: 'w', home: 'tokens/control/control.css --control-height', from: 1, to: 2 }), 'names no constant'],
+            ['a value of another kind (themeProblems)', withChange({ path: 'w', home: 'tokens/control/control.css --radius-slope', from: 1, to: 'wide' }), 'the system accepts'],
+            ['a colour constant (themeProblems)', withChange({ path: 'w', home: 'tokens/color/color.css --neutral-1', from: tokGroups.find((g) => g.id === 'color').constants.find((c) => c.name === '--neutral-1').default, to: 'red' }), 'colour group'],
+          ];
+          const ran = cases.map(([what, set, say]) => [what, say, runBin(installed, set)]);
+          const noId = runBin(installed, sound, []), emptyId = runBin(installed, sound, ['--id', 'Not An Id']), twice = runBin(installed, sound, ['--id', 'affine']), junk = runBin(installed, null, ['--id', 'mine'], '{ not json'), flag = runBin(installed, sound, ['--id', 'mine', '--nope']);
+          const said = (r, t) => r.status === 1 && !r.out && r.err.includes(t);
+          const bad = ran.filter(([, say, r]) => !said(r, say)).map(([what, say, r]) => `${what}: exit ${r.status}, "${r.err.split('\n')[0]}" (wanted "${say}")`);
+          if (!said(noId, 'give the theme an id')) bad.push('no --id');
+          if (!said(emptyId, 'lower-case words')) bad.push(`a bad id: exit ${emptyId.status} ${emptyId.err.split('\n')[0]}`);
+          if (!said(twice, 'the registry lists it twice')) bad.push(`the id affine: exit ${twice.status} ${twice.err.split('\n')[0]}`);
+          if (!said(junk, 'cannot read')) bad.push('a file that is no JSON');
+          if (!said(flag, 'has no --nope')) bad.push('an unknown flag');
+          check(!installError && !bad.length && got.status === 0, `@affine-ui/tokens: \`affine-ui-theme\` exits 1 with a sentence and writes nothing for each of ${ran.length + 5} breaks of a sound set (another or no base version, another theme, a wrong or missing from, overrides, no note, a home that is no constant or a derived token, a value of another kind, a colour constant, no --id, a bad id, an id the registry has, a file that is no JSON, an unknown flag), and exits 0 for the sound set`, installError || bad.join('; '));
+          // The inputs table of the README: the constants a theme may set. "Accepted" is asked of the bin's own rule (themeFromSet), constant by constant, apart from the generator's probe (themeInputs, which asks themeProblems).
+          const readme = installError ? '' : await readFile(inTok('README.md'), 'utf8');
+          const tableNames = (text) => new Set([...text.matchAll(/^\| `(--[\w-]+)` \| [\w-]+ \| .* \| [a-z]+ \|$/gm)].map((m) => m[1]));
+          const accepted = new Set();
+          for (const g of tokGroups) for (const c of g.constants) {
+            const d = String(c.default).trim(), kind = /^-?[\d.]+$/.test(d) ? 'n' : /^-?[\d.]+px$/.test(d) ? 'px' : /^-?[\d.]+m?s$/.test(d) ? 't' : /^[a-z][\w-]*(\([^;{}]*\))?$/i.test(d) ? 'k' : 'o';
+            const to = kind === 'n' ? String(Number(d) + 1) : kind === 'px' ? `${parseFloat(d) + 1}px` : kind === 't' ? `${parseFloat(d) + 1}${d.endsWith('ms') ? 'ms' : 's'}` : kind === 'k' ? 'probe-value' : `0 ${d}`;
+            try { themeFromSet({ base: { version }, changes: [{ home: `x ${c.name}`, from: d, to }], note: 'probe' }, { id: 'probe', version, data: { groups: tokGroups } }); accepted.add(c.name); } catch { /* refused */ }
+          }
+          const have = tableNames(readme), generated = new Set(themeInputs(tokGroups).map((i) => i.name));
+          const diff = (a, b) => [...a].filter((x) => !b.has(x));
+          const drop = readme.replace(/^\| `--slot-slope` .*\n/m, ''), plus = readme.replace(/^(\| `--slot-slope` .*\n)/m, '$1| `--neutral-1` | color | `x` | keyword |\n');
+          const mismatch = (text) => diff(tableNames(text), accepted).length + diff(accepted, tableNames(text)).length;
+          check(!installError && accepted.size > 80 && have.size === accepted.size && !mismatch(readme) && !diff(generated, accepted).length && !diff(accepted, generated).length && mismatch(drop) === 1 && mismatch(plus) === 1 && !accepted.has('--neutral-1') && accepted.has('--elevation-ratio') && !/CSS only|no script/.test(readme), `@affine-ui/tokens: its README's table of theme inputs lists the ${accepted.size} constants \`affine-ui-theme\` accepts (each asked of the bin with a value of its default's kind), no colour role, relief role or derived token, and a copy with a row dropped or a colour step added is a mismatch of one (fixtures); the README no longer says "CSS only"`, installError || `the table has ${have.size}, the bin accepts ${accepted.size}: missing ${diff(accepted, have).slice(0, 4)}; extra ${diff(have, accepted).slice(0, 4)}`);
+        } finally { rmSync(scratch, { recursive: true, force: true }); }
       }
       // 2. the index
       const indexText = installError ? '{"items":[]}' : await readFile(inCat('index.json'), 'utf8');
