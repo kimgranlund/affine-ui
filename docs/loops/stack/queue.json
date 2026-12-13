@@ -1,5 +1,5 @@
 {
-  "next": 391,
+  "next": 392,
   "green": 133,
   "layers": [
     {
@@ -11035,6 +11035,22 @@
       "after": [],
       "state": "queued",
       "asked": "2026-12-13T21:31:23Z"
+    },
+    {
+      "id": "L-391",
+      "slug": "the-transcript-names-prose-for-its-css-a",
+      "title": "The transcript names prose for its CSS alone (D188, Q72) and the composer's model button drops to its caret when its label does not fit (D189, Q73)",
+      "files": [
+        "kit/blocks/transcript",
+        "kit/blocks/composer",
+        "scripts/check",
+        "kit/test"
+      ],
+      "after": [
+        "L-378"
+      ],
+      "state": "queued",
+      "asked": "2026-12-13T23:50:09Z"
     }
   ],
   "greenCounts": {
