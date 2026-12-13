@@ -10676,12 +10676,23 @@
       "title": "Token names with one owner (D173), one disabled opacity (D176), the popup tokens as their own group (D181)",
       "files": [
         "tokens",
-        "kit/components",
-        "kit/patterns",
-        "kit/blocks",
-        "kit/shells",
+        "kit",
         "jig",
-        "scripts/check"
+        "scripts",
+        "site",
+        "demo",
+        "prototypes",
+        "examples",
+        "packages",
+        "CLAUDE.md",
+        "README.md",
+        "llms.txt",
+        "docs/model.md",
+        "docs/lineage.md",
+        "docs/code-rubric.md",
+        "docs/language-rubric.md",
+        "docs/vocabulary.json",
+        ".claude"
       ],
       "after": [
         "L-374"
