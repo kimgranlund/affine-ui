@@ -12,8 +12,8 @@ const cut = (st) => { const m = /([\d.]+)px/.exec(st.maskImage || st.webkitMaskI
 await test('ui-spinner geometry at 10, 14 and 22px: a slot-square box at every size, the ring the mark of its size across and its range track thick', async () => {
   for (const f of [10, 14, 22]) {
     const wrap = await mount(`<div class="scope" style="font-size:${f}px"><ui-spinner aria-label="a"></ui-spinner><ui-spinner size="md" aria-label="b"></ui-spinner><ui-spinner size="sm" aria-label="c"></ui-spinner><ui-spinner size="lg" aria-label="d"></ui-spinner><ui-spinner size="huge" aria-label="e"></ui-spinner></div>`);
-    const S = token(wrap, '--slot');
-    const want = { a: ['--mark-md', '--range-track-md'], b: ['--mark-md', '--range-track-md'], c: ['--mark-sm', '--range-track-sm'], d: ['--mark-lg', '--range-track-lg'], e: ['--mark-md', '--range-track-md'] }; // no size, and a size it does not know, are md (D73)
+    const S = token(wrap, '--control-slot');
+    const want = { a: ['--small-mark-md', '--small-range-track-md'], b: ['--small-mark-md', '--small-range-track-md'], c: ['--small-mark-sm', '--small-range-track-sm'], d: ['--small-mark-lg', '--small-range-track-lg'], e: ['--small-mark-md', '--small-range-track-md'] }; // no size, and a size it does not know, are md (D73)
     for (const el of wrap.children) {
       const n = el.getAttribute('aria-label'), r = el.getBoundingClientRect(), st = ring(el);
       const [mark, track] = want[n].map((t) => token(wrap, t));

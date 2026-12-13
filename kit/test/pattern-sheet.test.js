@@ -25,7 +25,7 @@ const text = (id) => $(id).firstElementChild.getBoundingClientRect();
 const cbox = (id) => { const r = box(id), c = getComputedStyle($(id)), [l, t, rt, b] = ['Left', 'Top', 'Right', 'Bottom'].map((k) => parseFloat(c[`padding${k}`]) + parseFloat(c[`border${k}Width`]));
   return { left: r.left + l, top: r.top + t, right: r.right - rt, bottom: r.bottom - b, width: r.width - l - rt, height: r.height - t - b }; };
 // The grid from the tokens alone: the columns have no gap and a column is a twelfth of the sheet's width W; what is placed on it pads itself by the inset. The fold is where two columns are 12F.
-const grid = (w, W) => { const i = token(w, '--grid-inset'), c = W / 12; return { c, i, label: 2 * c, body: 10 * c }; };
+const grid = (w, W) => { const i = token(w, '--page-inset'), c = W / 12; return { c, i, label: 2 * c, body: 10 * c }; };
 const foldOf = (w, f) => 72 * f;
 const widthTo = async (f, px) => { await mount(markup(f, `${px}px`)); };
 const pageOf = async (f) => { await mount(markup(f, '100%')); return foldOf($('w'), f); };
@@ -45,7 +45,7 @@ for (const f of [10, 14, 22]) {
     near(cbox('l1').top, cbox('b1').top, 'the label\'s content and the body\'s start on one line, one part padding down');
     near(box('b1').right, box('s').right, 'the body ends on the last column line');
     eq(g.i > 0, true, 'the inset is a length');
-    eq(box('pr').width <= token(w, '--shell-measure') + 0.02, true, 'prose keeps to one measure');
+    eq(box('pr').width <= token(w, '--layout-measure') + 0.02, true, 'prose keeps to one measure');
     await widthTo(f, 1.5 * WIDE);
     near(box('b1').width, grid($('w'), 1.5 * WIDE).body, 'at 3000px the columns are wider');
   });
@@ -61,7 +61,7 @@ for (const f of [10, 14, 22]) {
 
   await test(`pattern sheet at ${f}px: beside at the fold (72F), above a pixel under it and at half, with no media query`, async () => {
     const T = await pageOf(f);
-    const state = () => ({ beside: Math.abs(cbox('l1').top - cbox('b1').top) < 0.02 && text('b1').left >= box('l1').right - 0.02, above: cbox('b1').top >= box('l1').bottom - 0.02 && Math.abs(text('b1').left - box('l1').left - token($('w'), '--grid-inset')) < 0.02 });
+    const state = () => ({ beside: Math.abs(cbox('l1').top - cbox('b1').top) < 0.02 && text('b1').left >= box('l1').right - 0.02, above: cbox('b1').top >= box('l1').bottom - 0.02 && Math.abs(text('b1').left - box('l1').left - token($('w'), '--page-inset')) < 0.02 });
     await widthTo(f, T);
     eq(state().beside, true, 'beside at the fold');
     near(box('l1').width, 12 * f, 'at the fold the label is 12F wide');
@@ -84,7 +84,7 @@ for (const f of [10, 14, 22]) {
     const T = 72 * f;
     const table = '<table class="index" data-grid id="t"><thead><tr><th data-span="3" data-span-folded="4" id="ta">A</th><th data-span="7" data-span-folded="8" id="tb">B</th></tr></thead><tbody><tr><td>a</td><td>b</td></tr></tbody></table>';
     const figs = '<div class="specimens" id="sp">' + [1, 2, 3, 4, 5, 6].map((i) => `<figure data-part="specimen" id="f${i}"><figcaption>${i}</figcaption><div>x</div></figure>`).join('') + '</div>';
-    const at = async (px) => { await mount(markup(f, `${px}px`).replace('<p id="pr">One.</p>', table + figs)); const W = box('s').width, c = W / 12, inset = token($('w'), '--grid-inset'); return { W, c, inset, a: box('ta').width, b: box('tb').width, t: box('t'), fig: [1, 2, 3, 4, 5, 6].map((i) => box(`f${i}`).width), sp: box('sp') }; };
+    const at = async (px) => { await mount(markup(f, `${px}px`).replace('<p id="pr">One.</p>', table + figs)); const W = box('s').width, c = W / 12, inset = token($('w'), '--page-inset'); return { W, c, inset, a: box('ta').width, b: box('tb').width, t: box('t'), fig: [1, 2, 3, 4, 5, 6].map((i) => box(`f${i}`).width), sp: box('sp') }; };
     for (const [px, label] of [[T, 'at the fold'], [T + 40 * f, 'wider'], [2 * T, 'twice it']]) {
       const r = await at(px);
       near(r.t.width, 10 * r.c, `${label}: the table is the body's ten columns`);
@@ -101,25 +101,25 @@ for (const f of [10, 14, 22]) {
     near(narrow.fig[0], narrow.sp.width, 'under a figure\'s least width at four columns a figure is the whole line');
   });
 
-  await test(`pattern sheet at ${f}px: one --border rule between neighbouring parts and none above the first`, async () => {
+  await test(`pattern sheet at ${f}px: one --control-border rule between neighbouring parts and none above the first`, async () => {
     await widthTo(f, WIDE);
     const w = $('w'), at = (id) => getComputedStyle($(id));
     near(parseFloat(at('h').borderTopWidth), 0, 'no rule above the first child');
     for (const id of ['p1', 'p2', 'p3']) {
-      near(parseFloat(at(id).borderTopWidth), token(w, '--border'), `${id} rule above`);
+      near(parseFloat(at(id).borderTopWidth), token(w, '--control-border'), `${id} rule above`);
       eq(at(id).borderTopStyle, 'solid', `${id} rule style (its room; the line is drawn by a background)`);
       const q = getComputedStyle($(id), '::before');
-      near(parseFloat(q.left), token(w, '--grid-inset'), `${id} rule starts one inset in`);
-      near(parseFloat(q.right), token(w, '--grid-inset'), `${id} rule ends one inset short of its end`);
+      near(parseFloat(q.left), token(w, '--page-inset'), `${id} rule starts one inset in`);
+      near(parseFloat(q.right), token(w, '--page-inset'), `${id} rule ends one inset short of its end`);
       eq(q.borderTopStyle, 'solid', `${id} rule is drawn`);
       eq(parseFloat(at(id).borderBottomWidth) + parseFloat(at(id).borderLeftWidth) + parseFloat(at(id).borderRightWidth), 0, `${id} has no other rule`);
     }
     near(parseFloat(at('p2').paddingTop) + parseFloat(at('p2').paddingBottom), 0, 'a part laid label and body has no block padding of its own');
-    near(parseFloat(at('l2').paddingTop), token(w, '--surface-padding'), 'part padding above, on the label');
-    near(parseFloat(at('l2').paddingBottom), token(w, '--surface-padding'), 'part padding below, on the label beside its body');
-    near(parseFloat(at('b2').paddingTop), token(w, '--surface-padding'), 'part padding above, on the body');
-    near(parseFloat(at('b2').paddingBottom), token(w, '--surface-padding'), 'part padding below, on the body');
-    near(box('b2').height, box('p2').height - token(w, '--border'), 'the body is the part\'s height under its rule: its scroll box reaches the part\'s padding');
+    near(parseFloat(at('l2').paddingTop), token(w, '--levels-surface-padding'), 'part padding above, on the label');
+    near(parseFloat(at('l2').paddingBottom), token(w, '--levels-surface-padding'), 'part padding below, on the label beside its body');
+    near(parseFloat(at('b2').paddingTop), token(w, '--levels-surface-padding'), 'part padding above, on the body');
+    near(parseFloat(at('b2').paddingBottom), token(w, '--levels-surface-padding'), 'part padding below, on the body');
+    near(box('b2').height, box('p2').height - token(w, '--control-border'), 'the body is the part\'s height under its rule: its scroll box reaches the part\'s padding');
     eq(at('s').boxShadow, 'none', 'no shadow');
     near(box('p2').top - box('p1').bottom, 0, 'parts touch: the rule is the border of the next');
   });
@@ -206,7 +206,7 @@ for (const f of [10, 14, 22]) {
       await mount(markup(f, `${width}px`));
       $('b1').innerHTML = '<ui-button id="c" style="outline:2px solid;outline-offset:2px">Go</ui-button><p>After</p>';
       await settled();
-      const c = $('c').getBoundingClientRect(), clip = box('b1'), inset = token($('w'), '--grid-inset');
+      const c = $('c').getBoundingClientRect(), clip = box('b1'), inset = token($('w'), '--page-inset');
       eq([inset < ring || c.left - ring >= clip.left - 0.02, c.top - ring >= clip.top - 0.02], [true, true], `${state}: the ring's start (inset ${inset}) and top edges are inside the scroll box (control ${c.left},${c.top}; box ${clip.left},${clip.top})`);
       near(c.left, state === 'beside' ? box('l1').right + inset : box('l1').left + inset, `${state}: the control has not moved: one inset inside its column line`);
     }
@@ -217,7 +217,7 @@ for (const f of [10, 14, 22]) {
   await test(`pattern sheet at ${f}px: a folded label and its body are one part padding apart`, async () => {
     const page = await pageOf(f);
     await widthTo(f, page / 2);
-    near(cbox('b1').top - box('l1').bottom, token($('w'), '--surface-padding'), 'row gap');
+    near(cbox('b1').top - box('l1').bottom, token($('w'), '--levels-surface-padding'), 'row gap');
   });
 }
 

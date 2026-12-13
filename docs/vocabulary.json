@@ -63,7 +63,7 @@
         "primitive layer"
       ],
       "definition": "The raw values of a system that nothing but other tokens or a page's remap reads: the colour scales, the slopes, offsets and factors of a geometry group, the steps of the type scale.",
-      "scopeNote": "Maps from today's words: most `constants` are primitive; a type group's helper lines (`--f-sm`, `--s-md`) are `derived` and primitive. The 31 colour scales are primitive and live in `tokens.palettes.css`, outside the colour manifest.",
+      "scopeNote": "Maps from today's words: most `constants` are primitive; a type group's helper lines (`--type-f-sm`, `--type-s-md`) are `derived` and primitive. The 31 colour scales are primitive and live in `tokens.palettes.css`, outside the colour manifest.",
       "broader": [
         "token-layer"
       ],
@@ -80,7 +80,7 @@
         "semantic layer"
       ],
       "definition": "The tokens a component or a page is meant to read, each named for its job: the colour roles and aliases, the type sizes, the derived lengths.",
-      "scopeNote": "Maps from today's words: most `derived` entries are semantic; so are the constants that components read (`--border`, `--tier`, the colour roles, the motion tokens). An alias is a kind inside this layer, not a fourth layer.",
+      "scopeNote": "Maps from today's words: most `derived` entries are semantic; so are the constants that components read (`--control-border`, `--tiers-base`, the colour roles, the motion tokens). An alias is a kind inside this layer, not a fourth layer.",
       "broader": [
         "token-layer"
       ],
@@ -144,7 +144,7 @@
       "id": "constant",
       "prefLabel": "constant",
       "definition": "A manifest entry declared once on the root as a literal (or, in the colour group, a `light-dark()` of literals or aliases).",
-      "scopeNote": "Says where and how a token is declared, not which layer it is in: most constants are primitive, and the colour aliases and roles, `--border`, `--tier` and the motion tokens are constants in the semantic layer.",
+      "scopeNote": "Says where and how a token is declared, not which layer it is in: most constants are primitive, and the colour aliases and roles, `--control-border`, `--tiers-base` and the motion tokens are constants in the semantic layer.",
       "related": [
         "derived-token",
         "input"
@@ -314,11 +314,11 @@
       "id": "fill",
       "prefLabel": "fill",
       "altLabel": [
-        "--fill",
-        "--fill-up",
-        "--fill-down"
+        "--color-fill",
+        "--color-fill-up",
+        "--color-fill-down"
       ],
-      "definition": "The three tokens a surface sets on itself: its own rung (`--fill`), the rung one up and the rung one down, held at the ladder's ends (D80, massimo-v4's shape). No kit part reads them: a part keeps its own rung wherever it sits, and the fills stay for a page's own use (D84).",
+      "definition": "The three tokens a surface sets on itself: its own rung (`--color-fill`), the rung one up and the rung one down, held at the ladder's ends (D80, massimo-v4's shape). No kit part reads them: a part keeps its own rung wherever it sits, and the fills stay for a page's own use (D84).",
       "scopeNote": "Declared on each surface itself, since a var() resolves where it is declared; the root's are the page's. A token kind of its own (`fill`).",
       "related": [
         "surface-rung",

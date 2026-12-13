@@ -23,9 +23,9 @@ for (const f of [10, 14, 22]) {
     const pv = w.querySelector('#pv'), cs = getComputedStyle(pv);
     near(box(pv).width, 9 * token(w, '--control-height'), 'width is 9H');
     near(box(pv).width, 9 * (4 * f - 26), 'width is 9 (4F - 26)');
-    near(parseFloat(cs.paddingTop) + parseFloat(cs.borderTopWidth), token(w, '--grid-inset'), 'padding and border are the grid inset');
-    near(parseFloat(cs.borderTopWidth), token(w, '--border'), 'border width');
-    near(parseFloat(cs.borderTopLeftRadius), token(w, '--surface-radius'), 'radius');
+    near(parseFloat(cs.paddingTop) + parseFloat(cs.borderTopWidth), token(w, '--page-inset'), 'padding and border are the grid inset');
+    near(parseFloat(cs.borderTopWidth), token(w, '--control-border'), 'border width');
+    near(parseFloat(cs.borderTopLeftRadius), token(w, '--radius-surface'), 'radius');
     eq([cs.backgroundColor, cs.borderTopColor, cs.color, cs.boxShadow], [role(w, '--color-over-2'), role(w, '--color-edge'), role(w, '--color-ink'), 'none'], 'over-2 ground, edge line, ink, no shadow');
   });
 }
@@ -36,28 +36,28 @@ await test('pattern preview: with a caption and a card it is a bare group, the c
   const pv = w.querySelector('#pv'), cap = pv.querySelector('[data-part="caption"]'), card = pv.querySelector('[data-part="card"]');
   const cs = getComputedStyle(pv), cc = getComputedStyle(card);
   eq([cs.borderTopWidth, cs.paddingTop, cs.backgroundColor], ['0px', '0px', 'rgba(0, 0, 0, 0)'], 'the group draws no edge, padding or ground of its own');
-  near(parseFloat(cc.paddingTop) + parseFloat(cc.borderTopWidth), token(w, '--grid-inset'), 'the card pads by the grid inset, its border inside it');
+  near(parseFloat(cc.paddingTop) + parseFloat(cc.borderTopWidth), token(w, '--page-inset'), 'the card pads by the grid inset, its border inside it');
   eq([cc.backgroundColor, cc.borderTopColor], [role(w, '--color-over-2'), role(w, '--color-edge')], 'the card: over-2 ground, edge line');
-  near(parseFloat(cc.borderTopLeftRadius), token(w, '--surface-radius'), 'the card: the surface radius');
-  near(box(card).top - box(cap).bottom, token(w, '--margin'), 'one gap between the caption and the card');
-  near(box(pv).width, 200 + 2 * token(w, '--grid-inset'), 'max-content: the card\'s content and its inset, not the caption\'s line');
+  near(parseFloat(cc.borderTopLeftRadius), token(w, '--radius-surface'), 'the card: the surface radius');
+  near(box(card).top - box(cap).bottom, token(w, '--control-margin'), 'one gap between the caption and the card');
+  near(box(pv).width, 200 + 2 * token(w, '--page-inset'), 'max-content: the card\'s content and its inset, not the caption\'s line');
   const [s, st] = cap.children;
-  eq([getComputedStyle(s).color, getComputedStyle(st).color, getComputedStyle(st).fontSize, getComputedStyle(s).fontSize], [role(w, '--color-muted'), role(w, '--color-muted'), `${token(w, '--text-label')}px`, '14px'], 'sentence muted at the text size, status muted at the label size');
-  near(parseFloat(getComputedStyle(st).lineHeight), token(w, '--line-label'), 'the status on the label\'s line');
+  eq([getComputedStyle(s).color, getComputedStyle(st).color, getComputedStyle(st).fontSize, getComputedStyle(s).fontSize], [role(w, '--color-muted'), role(w, '--color-muted'), `${token(w, '--type-label')}px`, '14px'], 'sentence muted at the text size, status muted at the label size');
+  near(parseFloat(getComputedStyle(st).lineHeight), token(w, '--type-line-label'), 'the status on the label\'s line');
 });
 
 const table = (rows = 4) => `<table class="index" id="t"><thead><tr><th scope="col">Name</th><th scope="col" data-figure>Props</th></tr></thead><tbody>${
   Array.from({ length: rows }, (_, i) => `<tr id="r${i}"><td><a href="#x${i}">row ${i}</a></td><td data-figure>${i}</td></tr>`).join('')}</tbody></table>`;
 
-await test('pattern preview: a closed popover is not drawn; open and anchored to a row, it sits to the right of the row, one --margin away, its top at the row\'s', async () => {
+await test('pattern preview: a closed popover is not drawn; open and anchored to a row, it sits to the right of the row, one --control-margin away, its top at the row\'s', async () => {
   const w = await mount(`<div class="scope" style="font-size:14px;width:300px">${table()}<div class="preview" popover="manual" id="pv"><p style="margin:0">Specimen</p></div></div>`);
-  const pv = w.querySelector('#pv'), row = w.querySelector('#r1'), gap = token(w, '--margin');
+  const pv = w.querySelector('#pv'), row = w.querySelector('#r1'), gap = token(w, '--control-margin');
   eq([pv.matches(':popover-open'), getComputedStyle(pv).display, box(pv).width], [false, 'none', 0], 'closed: not drawn');
   const release = anchorPopup(pv, row);
   await showPopup(pv);
   await frames();
   const p = box(pv), r = box(row);
-  near(p.left, r.right + gap, 'left is one --margin right of the row');
+  near(p.left, r.right + gap, 'left is one --control-margin right of the row');
   near(p.top, r.top, 'top is the row\'s top');
   near(p.width, 9 * token(w, '--control-height'), 'still 9H wide');
   eq(getComputedStyle(pv).boxShadow, 'none', 'no shadow');
@@ -65,33 +65,33 @@ await test('pattern preview: a closed popover is not drawn; open and anchored to
   release();
 });
 
-await test('pattern preview: where it does not fit to the right, it floats under the row, one --margin below, its end edge on the row\'s or one --margin inside the viewport, inside it', async () => {
+await test('pattern preview: where it does not fit to the right, it floats under the row, one --control-margin below, its end edge on the row\'s or one --control-margin inside the viewport, inside it', async () => {
   const w = await mount(`<div class="scope" style="font-size:14px">${table()}<div class="preview" popover="manual" id="pv"><p style="margin:0">Specimen</p></div></div>`);
-  const pv = w.querySelector('#pv'), row = w.querySelector('#r1'), gap = token(w, '--margin');
+  const pv = w.querySelector('#pv'), row = w.querySelector('#r1'), gap = token(w, '--control-margin');
   const r = box(row);
   eq(document.documentElement.clientWidth - r.right < 9 * token(w, '--control-height'), true, 'the fixture leaves no room on the right');
   const release = anchorPopup(pv, row);
   await showPopup(pv);
   await frames();
   const p = box(pv);
-  near(p.top, r.bottom + gap, 'top is one --margin under the row');
-  near(p.right, Math.min(r.right, document.documentElement.clientWidth - gap), 'right is the row\'s right, or one --margin inside the viewport');
+  near(p.top, r.bottom + gap, 'top is one --control-margin under the row');
+  near(p.right, Math.min(r.right, document.documentElement.clientWidth - gap), 'right is the row\'s right, or one --control-margin inside the viewport');
   near(p.width, 9 * token(w, '--control-height'), 'still 9H wide');
   eq(p.right <= document.documentElement.clientWidth, true, 'inside the viewport');
   await hidePopup(pv);
   release();
 });
 
-await test('pattern preview: with no room to the right or under the row, it sits above it, one --margin up, at its end edge', async () => {
+await test('pattern preview: with no room to the right or under the row, it sits above it, one --control-margin up, at its end edge', async () => {
   const w = await mount(`<div class="scope" style="font-size:14px;position:fixed;left:0;right:0;bottom:0">${table(2)}<div class="preview" popover="manual" id="pv"><p style="margin:0">Specimen</p><p style="margin:0">Two lines</p></div></div>`);
-  const pv = w.querySelector('#pv'), row = w.querySelector('#r1'), gap = token(w, '--margin');
+  const pv = w.querySelector('#pv'), row = w.querySelector('#r1'), gap = token(w, '--control-margin');
   const release = anchorPopup(pv, row);
   await showPopup(pv);
   await frames();
   const p = box(pv), r = box(row);
   eq(document.documentElement.clientHeight - r.bottom < p.height + gap, true, 'the fixture leaves no room under the row');
-  near(p.bottom, r.top - gap, 'bottom is one --margin above the row');
-  near(p.right, Math.min(r.right, document.documentElement.clientWidth - gap), 'right is the row\'s right, or one --margin inside the viewport');
+  near(p.bottom, r.top - gap, 'bottom is one --control-margin above the row');
+  near(p.right, Math.min(r.right, document.documentElement.clientWidth - gap), 'right is the row\'s right, or one --control-margin inside the viewport');
   near(p.width, 9 * token(w, '--control-height'), 'still 9H wide');
   await hidePopup(pv);
   release();

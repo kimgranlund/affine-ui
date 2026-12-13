@@ -29,20 +29,20 @@ const share = (f, extra = '', side = '') => `<div class="scope" id="w" style="fo
   + `<ui-button id="out" style="position:fixed;top:300px;left:400px">Elsewhere</ui-button></div>`;
 
 for (const f of [10, 14, 22]) {
-  await test(`ui-popover: geometry at 10, 14 and 22px (${f}px): one --margin under its trigger at its start edge; surface padding less the border, surface radius, --border edge, capped at the viewport less two page margins`, async () => {
+  await test(`ui-popover: geometry at 10, 14 and 22px (${f}px): one --control-margin under its trigger at its start edge; surface padding less the border, surface radius, --control-border edge, capped at the viewport less two page margins`, async () => {
     await mount(share(f));
     const p = $('p'), t = $('t'), w = $('w');
     eq([...shape(p), r(p).height], [...SHUT, 0], 'closed first: not open, nothing drawn');
     p.open = true;
     await calm(p);
     eq(shape(p), OPEN, 'open after open = true');
-    const s = getComputedStyle(p), border = token(w, 'var(--border)');
-    near(r(p).top, r(t).bottom + token(w, 'var(--margin)'), 'top: one --margin under the trigger');
+    const s = getComputedStyle(p), border = token(w, 'var(--control-border)');
+    near(r(p).top, r(t).bottom + token(w, 'var(--control-margin)'), 'top: one --control-margin under the trigger');
     near(r(p).left, r(t).left, 'left: the trigger\'s start edge');
-    near(parseFloat(s.paddingTop), token(w, 'var(--surface-padding)') - border, 'padding');
-    near(parseFloat(s.paddingLeft), token(w, 'var(--surface-padding)') - border, 'padding left');
+    near(parseFloat(s.paddingTop), token(w, 'var(--levels-surface-padding)') - border, 'padding');
+    near(parseFloat(s.paddingLeft), token(w, 'var(--levels-surface-padding)') - border, 'padding left');
     near(parseFloat(s.borderTopWidth), border, 'border');
-    near(parseFloat(s.borderTopLeftRadius), token(w, 'var(--surface-radius)'), 'radius');
+    near(parseFloat(s.borderTopLeftRadius), token(w, 'var(--radius-surface)'), 'radius');
     near(parseFloat(s.maxWidth), token(w, 'calc(100vw - 2 * var(--page-margin))'), 'max width');
     const paint = (v) => { const i = document.createElement('i'); i.style.color = v; w.append(i); const c = getComputedStyle(i).color; i.remove(); return c; };
     eq([s.boxShadow, s.backgroundColor, s.borderTopColor, s.color], ['none', paint('var(--color-over-2)'), paint('var(--color-edge)'), paint('var(--color-ink)')], 'over-2, the dialog level rung; edge, ink, no shadow');
@@ -62,7 +62,7 @@ await test('ui-popover: a long line is capped at the widest step (--popup-cap), 
 await test('ui-popover: near the bottom of the viewport it flips above, the gap mirrored; side="above" opens above; side="end" opens right and flips left at the right edge', async () => {
   const view = document.documentElement;
   await mount(share(14, `top:${view.clientHeight - 50}px`));
-  let p = $('p'), t = $('t'), gap = token($('w'), 'var(--margin)');
+  let p = $('p'), t = $('t'), gap = token($('w'), 'var(--control-margin)');
   p.open = true;
   await calm(p);
   eq(r(p).top > r(t).bottom, false, 'not below: no room');
@@ -79,7 +79,7 @@ await test('ui-popover: near the bottom of the viewport it flips above, the gap 
   p.open = true;
   await calm(p);
   eq(r(p).left > r(t).left, true, 'side end: to the right');
-  near(r(p).left, r(t).right + gap, 'side end: one --margin right of the trigger');
+  near(r(p).left, r(t).right + gap, 'side end: one --control-margin right of the trigger');
   near(r(p).top, r(t).top, 'side end: tops aligned');
 
   await mount(share(14, `left:${view.clientWidth - 120}px`, 'end'));
@@ -256,13 +256,13 @@ for (const modal of [false, true]) {
   });
 }
 
-await test('ui-popover: side="start" opens left of the trigger, one --margin away, tops aligned, and flips right at the left edge', async () => {
+await test('ui-popover: side="start" opens left of the trigger, one --control-margin away, tops aligned, and flips right at the left edge', async () => {
   await mount(share(14, 'left:300px', 'start'));
   let p = $('p'), t = $('t');
-  const gap = token($('w'), 'var(--margin)');
+  const gap = token($('w'), 'var(--control-margin)');
   p.open = true;
   await calm(p);
-  near(r(p).right, r(t).left - gap, 'side start: one --margin left of the trigger');
+  near(r(p).right, r(t).left - gap, 'side start: one --control-margin left of the trigger');
   near(r(p).top, r(t).top, 'side start: tops aligned');
   await mount(share(14, 'left:0px', 'start'));
   p = $('p'); t = $('t');
@@ -278,8 +278,8 @@ await test('ui-popover: open at a 16px scope, without the tokens its offset and 
   await calm(p);
   const read = () => { const s = getComputedStyle(p); return [r(p).top - r(t).bottom, parseFloat(s.maxWidth), parseFloat(s.maxHeight), parseFloat(s.paddingTop), parseFloat(s.borderTopLeftRadius)]; };
   const withTokens = read();
-  near(withTokens[0], token(w, 'var(--margin)'), 'the offset is --margin first');
-  for (const n of ['--margin', '--page-margin', '--border', '--surface-padding', '--surface-radius']) p.style.setProperty(n, 'initial'); // not cssText: it would drop position-anchor
+  near(withTokens[0], token(w, 'var(--control-margin)'), 'the offset is --control-margin first');
+  for (const n of ['--control-margin', '--page-margin', '--control-border', '--levels-surface-padding', '--radius-surface']) p.style.setProperty(n, 'initial'); // not cssText: it would drop position-anchor
   await frames();
   const without = read();
   withTokens.forEach((x, i) => near(without[i], x, `without the tokens, measure ${i} (offset, max width, max height, padding, radius)`));

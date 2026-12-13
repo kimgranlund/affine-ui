@@ -31,8 +31,9 @@ for (const c of list) {
   for (const file of cssFiles(c)) { const raw = await read('kit/components', file).catch(() => ''), text = stripComments(raw); files.push({ file, text, raw }); styles += text; }
   const marked = files.at(-1)?.raw.includes('/* tokens */'); // the component's own stylesheet is the last
   const used = [...new Set(varCalls(styles).map((v) => v.name).filter((n) => n.startsWith('--')))];
-  const geometry = used.filter((n) => allTokens.has(n) && !n.startsWith('--color-') && !n.startsWith('--font-') && n !== '--focus-ring');
-  const colors = used.filter((n) => n.startsWith('--color-'));
+  const isFill = (n) => /^--color-fill(-up|-down)?$/.test(n); // a fill and the ring are tokens of the manifest's tokens list, as before D185 (they were not named --color-*)
+  const geometry = used.filter((n) => allTokens.has(n) && (!n.startsWith('--color-') || isFill(n)) && !n.startsWith('--type-font-') && n !== '--color-focus-ring');
+  const colors = used.filter((n) => n.startsWith('--color-') && !isFill(n) && n !== '--color-focus-ring');
   const problems = [];
   if (c.tag !== `ui-${c.id}`) problems.push(`tag is ${c.tag}, expected ui-${c.id}`);
   if (/(?<![\w.])define\(|customElements\.define/.test(source)) problems.push(`${c.file} or its base registers a tag: that belongs in ${c.id}.define.js`);
@@ -65,11 +66,11 @@ for (const c of list) {
 @layer kit {
   /* tokens */
   ui-box {
-    --_box-gap: var(--box-gap, var(--gutter, 0.4375em));
-    --_box-pad: var(--box-pad, calc(var(--margin, 0.4375em) + var(--_box-gap)));
-    --_box-radius: var(--box-radius, var(--control-radius, 0.625em));
+    --_box-gap: var(--box-gap, var(--control-gutter, 0.4375em));
+    --_box-pad: var(--box-pad, calc(var(--control-margin, 0.4375em) + var(--_box-gap)));
+    --_box-radius: var(--box-radius, var(--radius-control, 0.625em));
     --_box-bg: var(--box-bg, var(--color-over-1, white));
-    --_box-ring: var(--box-ring, var(--focus-ring, 2px solid steelblue));
+    --_box-ring: var(--box-ring, var(--color-focus-ring, 2px solid steelblue));
     --_box-weight: var(--box-weight, 500);
     --_box-dot-bg: var(--box-dot-bg, transparent);
     --_box-dot-radius: var(--box-dot-radius, 50%);
@@ -84,7 +85,7 @@ for (const c of list) {
   ui-box:state(disabled) { opacity: var(--_box-opacity); }
 }
 `;
-  const props = [['--box-gap', 'var(--gutter, 0.4375em)'], ['--box-pad', 'calc(var(--margin, 0.4375em) + var(--_box-gap))'], ['--box-radius', 'var(--control-radius, 0.625em)'], ['--box-bg', 'var(--color-over-1, white)'], ['--box-ring', 'var(--focus-ring, 2px solid steelblue)'],
+  const props = [['--box-gap', 'var(--control-gutter, 0.4375em)'], ['--box-pad', 'calc(var(--control-margin, 0.4375em) + var(--_box-gap))'], ['--box-radius', 'var(--radius-control, 0.625em)'], ['--box-bg', 'var(--color-over-1, white)'], ['--box-ring', 'var(--color-focus-ring, 2px solid steelblue)'],
     ['--box-weight', '500'], ['--box-dot-bg', 'transparent'], ['--box-dot-radius', '50%'], ['--box-rows', 'calc(var(--rows, 2) * 1.5em)'], ['--box-opacity', '0.45']].map(([name, def]) => ({ name, default: def }));
   const baseCss = '@layer kit { :is(ui-box, ui-crate) { box-sizing: border-box; display: inline-flex; cursor: pointer; } }';
   const sibling = { file: 'box-lid/box-lid.css', raw: '@layer kit {\n  /* tokens */\n  ui-box-lid {\n    --_box-lid-gap: var(--box-lid-gap, 1em);\n  }\n  ui-box-lid { gap: var(--_box-lid-gap); }\n}\n' };
@@ -102,7 +103,7 @@ for (const c of list) {
     ['a mismatched suffix', { edit: swap('var(--box-weight, 500)', 'var(--box-font-weight, 500)') }, '--_box-weight must be exactly var(--box-weight'],
     ["a longer id's private name in the block", { edit: swap('--_box-weight:', '--_box-lid-weight:') }, 'is not a private name of box'],
     ["a block line with a token's name", { tokenNames: new Set([...allTokens, '--box-gap']) }, "--box-gap is a token's name"],
-    ...['var(--margin, 0.4375em)', 'VAR(--margin, 0.4375em)', 'var( --margin, 0.4375em)', 'var(\n--margin, 0.4375em)'].map((v) => [`a styling rule reads a token as ${JSON.stringify(v)}`, { edit: reads(v) }, 'reads the token --margin']),
+    ...['var(--control-margin, 0.4375em)', 'VAR(--control-margin, 0.4375em)', 'var( --control-margin, 0.4375em)', 'var(\n--control-margin, 0.4375em)'].map((v) => [`a styling rule reads a token as ${JSON.stringify(v)}`, { edit: reads(v) }, 'reads the token --control-margin']),
     ['a styling rule reads a public name', { edit: reads('var(--box-gap)') }, 'reads the public name --box-gap'],
     ['a styling rule reads an undeclared private name', { edit: reads('var(--_box-nope)') }, '--_box-nope, which the block does not declare'],
     ['a block default reads an undeclared private name', { edit: swap('+ var(--_box-gap))', '+ var(--_box-nope))') }, 'reads --_box-nope, which the block does not declare'],
@@ -110,7 +111,7 @@ for (const c of list) {
     ['a private name declared outside the block', { edit: swap('ui-box[hidden]', 'ui-box:hover { --_box-gap: 1px; }\n  ui-box[hidden]') }, 'declares --_box-gap outside the block'],
     ['another stylesheet declares its private name', { all: [sibling, { file: 'x/x.css', raw: '@layer kit { ui-x { --_box-extra: 1px; } }' }] }, 'a private name of ui-box'],
     ['another stylesheet declares its public name', { all: [sibling, { file: 'x/x.css', raw: '@layer kit { ui-x { --box-gap: 1px; } }' }] }, 'declares the public name --box-gap of ui-box'],
-    ['a fill declared off a surface (L-065)', { edit: swap('ui-box[hidden]', 'ui-box:hover { --fill: var(--color-over-2); }\n  ui-box[hidden]') }, 'declares --fill: a fill is declared only on a surface\'s own rule'],
+    ['a fill declared off a surface (L-065)', { edit: swap('ui-box[hidden]', 'ui-box:hover { --color-fill: var(--color-over-2); }\n  ui-box[hidden]') }, 'declares --color-fill: a fill is declared only on a surface\'s own rule'],
     ['a channel declared in a styling rule', { edit: swap('ui-box[hidden]', 'ui-box:hover { --tw: 1px; }\n  ui-box[hidden]') }, 'declares a custom property: only the token block declares one; a styling rule may declare a channel only where it is set: --radius-start and --radius-end in join.css, --tw, --th and --at on ui-slider itself, --row-radius on the tag of a list (menu, listbox, select, combobox), and before the script'],
     ['a channel of the textarea, before the script, in another component', { edit: swap('ui-box[hidden]', 'ui-box:not(:defined) { --rows: 1; }\n  ui-box[hidden]') }, 'declares a custom property: only the token block declares one'],
     ['the manifest out of order', { properties: [props[1], props[0], ...props.slice(2)] }, 'in a different order'],
@@ -125,9 +126,9 @@ for (const c of list) {
     ['an em outside a block line', { edit: swap('padding: var(--_box-pad)', 'padding: 0.5em') }, 'holds an em outside a block line'],
     ['a commented-out block line', { edit: swap('--_box-weight: var(--box-weight, 500);', '/* --_box-weight: var(--box-weight, 500); */') }, 'only in the second: --box-weight'],
     ...['-1em', '1EM', '5e-1em', '+.5Em'].map((v) => [`an em outside a block line as ${v}`, { edit: swap('padding: var(--_box-pad)', `margin: ${v}; padding: var(--_box-pad)`) }, 'holds an em outside a block line']),
-    ['a nested rule reads a token', { edit: swap('ui-box[hidden] {', 'ui-box:hover { & > span { color: var(--margin, 0.4375em); } }\n  ui-box[hidden] {') }, '`ui-box:hover > span { color: var(--margin, 0.4375em) }` reads the token --margin'],
+    ['a nested rule reads a token', { edit: swap('ui-box[hidden] {', 'ui-box:hover { & > span { color: var(--control-margin, 0.4375em); } }\n  ui-box[hidden] {') }, '`ui-box:hover > span { color: var(--control-margin, 0.4375em) }` reads the token --control-margin'],
     ['a nested rule without & holds a look literal', { edit: swap('ui-box[hidden] {', 'ui-box { span { opacity: 0.3; } }\n  ui-box[hidden] {') }, '`ui-box span { opacity: 0.3 }` is a look literal'],
-    ['a nested @media in a styling rule reads a token', { edit: swap('ui-box[hidden] {', 'ui-box:hover { @media (min-width: 1px) { gap: var(--margin, 0.4375em); } }\n  ui-box[hidden] {') }, '`ui-box:hover { gap: var(--margin, 0.4375em) }` reads the token --margin'],
+    ['a nested @media in a styling rule reads a token', { edit: swap('ui-box[hidden] {', 'ui-box:hover { @media (min-width: 1px) { gap: var(--control-margin, 0.4375em); } }\n  ui-box[hidden] {') }, '`ui-box:hover { gap: var(--control-margin, 0.4375em) }` reads the token --control-margin'],
     ['@property registers a private name outside the block', { edit: swap('ui-box[hidden] {', "@property --_box-gap { syntax: '<length>'; inherits: true; initial-value: 0px; }\n  ui-box[hidden] {") }, 'declares --_box-gap outside the block'],
     ['@property registers a public name', { edit: swap('ui-box[hidden] {', "@property --box-gap { syntax: '<length>'; inherits: true; initial-value: 0px; }\n  ui-box[hidden] {") }, 'declares the public name --box-gap'],
     ['@property registers a channel', { edit: swap('ui-box[hidden] {', "@property --tw { syntax: '<length>'; inherits: true; initial-value: 0px; }\n  ui-box[hidden] {") }, 'declares a custom property: only the token block declares one; a styling rule may declare a channel only where it is set: --radius-start and --radius-end in join.css'],

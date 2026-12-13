@@ -19,7 +19,7 @@ export default defineTheme({
   },
   constants: {
     '--radius-offset': { value: '0px', reason: 'radius = F + 0 (the slope stays 1), six pixels over Affine\'s and one under the pill cap at 14px: near-pill at every size' },
-    '--margin-offset': { value: '0px', reason: 'M = F − 8, one pixel over Affine\'s: controls a little taller' },
-    '--row-gap-factor': { value: '3', reason: 'side-by-side controls sit three margins apart: panes of glass need air to show what is behind' },
+    '--control-margin-offset': { value: '0px', reason: 'M = F − 8, one pixel over Affine\'s: controls a little taller' },
+    '--control-row-gap-factor': { value: '3', reason: 'side-by-side controls sit three margins apart: panes of glass need air to show what is behind' },
   },
 });

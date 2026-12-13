@@ -45,7 +45,7 @@ const withClipboard = async (write, fn) => {
 for (const f of [10, 14, 22]) {
   await test(`pattern-code: geometry at 10, 14 and 22px (${f}px): the bar is H tall, the label and the button centred on it, the label and the code start on one line`, async () => {
     await mount(markup(f, fig()));
-    const H = token(scopeOf(), '--control-height'), E = token(scopeOf(), '--text-edge'), M = token(scopeOf(), '--margin'), box = $('f').getBoundingClientRect();
+    const H = token(scopeOf(), '--control-height'), E = token(scopeOf(), '--control-text-edge'), M = token(scopeOf(), '--control-margin'), box = $('f').getBoundingClientRect();
     const bar = $('bar').getBoundingClientRect(), centre = bar.top + bar.height / 2;
     near(bar.height, H, 'bar height');
     near(mid($('l')), centre, 'label centre'); near(mid($('b')), centre, 'button centre');
@@ -59,7 +59,7 @@ for (const f of [10, 14, 22]) {
 }
 await test('pattern-code: under rtl the label, the code and the button mirror', async () => {
   await mount(markup(14, fig(), { dir: 'rtl' }));
-  const box = $('f').getBoundingClientRect(), E = token(scopeOf(), '--text-edge'), M = token(scopeOf(), '--margin'), bw = parseFloat(getComputedStyle($('f')).borderLeftWidth);
+  const box = $('f').getBoundingClientRect(), E = token(scopeOf(), '--control-text-edge'), M = token(scopeOf(), '--control-margin'), bw = parseFloat(getComputedStyle($('f')).borderLeftWidth);
   near(box.right - textRange($('l')).right, E + bw, 'label from the right');
   near(box.right - textRange($('c')).right, E + bw, 'code from the right');
   near($('b').getBoundingClientRect().left - $('bar').getBoundingClientRect().left, M, 'button one margin from the left');
@@ -78,7 +78,7 @@ for (const f of [10, 14, 22]) {
     eq($('f').getBoundingClientRect().width <= $('w').getBoundingClientRect().width + 0.01, true, 'the figure stays in its container');
     const probe = document.createElement('i'); probe.style.fontFamily = 'var(--font-mono, ui-monospace, Menlo, monospace)'; $('w').append(probe);
     eq([s.fontFamily, getComputedStyle($('c')).fontFamily], [getComputedStyle(probe).fontFamily, getComputedStyle(probe).fontFamily], 'the mono face of the type tokens, in the pre and in its code'); probe.remove();
-    near(parseFloat(s.borderTopWidth), token(scopeOf(), '--border'), 'the rule between the bar and the code is a --border');
+    near(parseFloat(s.borderTopWidth), token(scopeOf(), '--control-border'), 'the rule between the bar and the code is a --control-border');
     p.focus({ focusVisible: true });
     if (p.matches(':focus-visible')) {
       eq([getComputedStyle(p).outlineStyle, parseFloat(getComputedStyle(p).outlineOffset)], ['solid', 0], 'the kit\'s ring, on the pre\'s edge');

@@ -5,15 +5,15 @@
 @layer kit {
   /* tokens */
   span.badge {
-    --_pattern-badge-height: var(--pattern-badge-height, var(--nested-height, calc(24em / 14)));
-    --_pattern-badge-padding-inline: var(--pattern-badge-padding-inline, var(--margin, 0.5em));
-    --_pattern-badge-radius: var(--pattern-badge-radius, min(var(--control-radius, calc(10em / 14)), var(--_pattern-badge-height) / 2));
-    --_pattern-badge-font-size: var(--pattern-badge-font-size, var(--text-label, 0.875em));
+    --_pattern-badge-height: var(--pattern-badge-height, var(--small-nested-height, calc(24em / 14)));
+    --_pattern-badge-padding-inline: var(--pattern-badge-padding-inline, var(--control-margin, 0.5em));
+    --_pattern-badge-radius: var(--pattern-badge-radius, min(var(--radius-control, calc(10em / 14)), var(--_pattern-badge-height) / 2));
+    --_pattern-badge-font-size: var(--pattern-badge-font-size, var(--type-label, 0.875em));
     --_pattern-badge-font-weight: var(--pattern-badge-font-weight, 500);
     --_pattern-badge-letter-spacing: var(--pattern-badge-letter-spacing, normal);
     --_pattern-badge-line-height: var(--pattern-badge-line-height, 1);
-    --_pattern-badge-line-box: var(--pattern-badge-line-box, var(--line-body, calc(24em / 14)));
-    --_pattern-badge-border-width: var(--pattern-badge-border-width, var(--border, 1px));
+    --_pattern-badge-line-box: var(--pattern-badge-line-box, var(--type-line-body, calc(24em / 14)));
+    --_pattern-badge-border-width: var(--pattern-badge-border-width, var(--control-border, 1px));
     --_pattern-badge-border-color: var(--pattern-badge-border-color, var(--color-line, gainsboro));
     --_pattern-badge-bg: var(--pattern-badge-bg, var(--color-track, gainsboro));
     --_pattern-badge-fg: var(--pattern-badge-fg, var(--color-ink, black));

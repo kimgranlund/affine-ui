@@ -22,23 +22,23 @@ const within = (p, what = 'openDialog') => Promise.race([p, new Promise((_, no) 
 const view = () => document.documentElement;
 
 for (const f of [10, 14, 22]) {
-  await test(`pattern drawer at ${f}px: on the inline-end edge, the full height, as wide as its content plus --dialog-padding each side, children --surface-padding apart, square, border on the inline-start edge`, async () => {
+  await test(`pattern drawer at ${f}px: on the inline-end edge, the full height, as wide as its content plus --levels-dialog-padding each side, children --levels-surface-padding apart, square, border on the inline-start edge`, async () => {
     await mount(markup(f));
     const d = $('d'), scope = d.parentElement, done = openDialog(d);
     await settled();
     try {
-      const box = d.getBoundingClientRect(), r = (id) => $(id).getBoundingClientRect(), st = getComputedStyle(d), dp = token(scope, '--dialog-padding'), bw = token(scope, '--border');
+      const box = d.getBoundingClientRect(), r = (id) => $(id).getBoundingClientRect(), st = getComputedStyle(d), dp = token(scope, '--levels-dialog-padding'), bw = token(scope, '--control-border');
       near(box.right, view().clientWidth, 'flush with the inline-end edge');
       near(box.top, 0, 'top');
       near(box.height, view().clientHeight, 'full height');
       eq(900 + 2 * dp < view().clientWidth - token(scope, '--page-margin'), true, 'the viewport is wide enough that the cap does not bite');
-      near(box.width, 900 + 2 * dp, 'width is its widest content (900px) plus --dialog-padding each side');
+      near(box.width, 900 + 2 * dp, 'width is its widest content (900px) plus --levels-dialog-padding each side');
       near(r('h').left - box.left, dp, 'heading from the inline-start outer edge');
       near(r('h').top - box.top, dp, 'heading from the top outer edge');
       near(r('s').top, r('h').bottom, 'description right under the heading');
-      near(r('b').top - r('s').bottom, token(scope, '--surface-padding'), 'description block to body');
-      near(r('ok').top - r('b').bottom, token(scope, '--surface-padding'), 'body to actions');
-      near(r('ok').left - r('no').right, token(scope, '--row-gap'), 'actions gap');
+      near(r('b').top - r('s').bottom, token(scope, '--levels-surface-padding'), 'description block to body');
+      near(r('ok').top - r('b').bottom, token(scope, '--levels-surface-padding'), 'body to actions');
+      near(r('ok').left - r('no').right, token(scope, '--control-row-gap'), 'actions gap');
       eq([st.borderLeftWidth, st.borderRightWidth, st.borderTopWidth, st.borderBottomWidth], [`${bw}px`, '0px', '0px', '0px'], 'border on the start edge only');
       eq(st.borderTopLeftRadius, '0px', 'square');
     } finally { d.close(); await within(done); }

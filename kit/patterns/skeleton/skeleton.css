@@ -5,8 +5,8 @@
   /* tokens */
   div.skeleton {
     --_pattern-skeleton-bg: var(--pattern-skeleton-bg, var(--color-track, gainsboro));
-    --_pattern-skeleton-radius: var(--pattern-skeleton-radius, var(--control-radius, 0.625em));
-    --_pattern-skeleton-height: var(--pattern-skeleton-height, var(--line-body, 1.5em));
+    --_pattern-skeleton-radius: var(--pattern-skeleton-radius, var(--radius-control, 0.625em));
+    --_pattern-skeleton-height: var(--pattern-skeleton-height, var(--type-line-body, 1.5em));
     --_pattern-skeleton-circle-size: var(--pattern-skeleton-circle-size, var(--control-height, 2.375em));
     --_pattern-skeleton-circle-radius: var(--pattern-skeleton-circle-radius, 50%);
   }

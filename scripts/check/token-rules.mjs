@@ -29,7 +29,7 @@ export function roleSrgba(group, src, role, scheme, depth = 0) {
     if (ld) { let d = 0, at = -1; for (let i = 0; i < ld[1].length; i++) { const ch = ld[1][i]; if (ch === '(') d++; else if (ch === ')') d--; else if (ch === ',' && !d) { at = i; break; } } return pick(scheme === 'light' ? ld[1].slice(0, at) : ld[1].slice(at + 1)); }
     const v = expr.match(/^var\((--[\w-]+)\)$/);
     if (!v) return null;
-    const step = v[1].match(/^--(neutral|accent|critical|warning|success|information)-(a?\d+)$/);
+    const step = v[1].match(/^--color-(neutral|accent|critical|warning|success|information)-(a?\d+)$/);
     if (step) {
       const fam = colorScales[step[1]][scheme === 'light' ? 0 : 1];
       if (step[2][0] === 'a') { const a = src?.[fam]?.alpha?.[step[2]]?.[scheme]; return a?.srgb ? { rgb: a.srgb, alpha: a.alpha } : null; }
@@ -47,7 +47,7 @@ export function roleSrgb(group, src, role, scheme) {
 /** `fg` with `alpha` over the opaque `bg`, each [r, g, b] in 0 to 1, blended in sRGB as the browser does. Not rounded. */
 export const compositeSrgb = (fg, alpha, bg) => fg.map((c, i) => alpha * c + (1 - alpha) * bg[i]);
 /** D113: every text strength of the colour manifest's `strengths` at its step on every ground its `contrast` list pairs it with (kind body or text), in both schemes, as APCA Lc.
- * A strength's `target` is a Lc, or `{ below: <strength> }` (weaker than that strength on the same ground). `strengthScopes` ({ ground, strength, step }) is a ground that redefines a strength in its own scope, as a surface sets `--fill`; there the strength is measured at that step.
+ * A strength's `target` is a Lc, or `{ below: <strength> }` (weaker than that strength on the same ground). `strengthScopes` ({ ground, strength, step }) is a ground that redefines a strength in its own scope, as a surface sets `--color-fill`; there the strength is measured at that step.
  * A ground that is an alpha step (`--color-field`) is composited over each rung its guidance's `on` lists, in sRGB with the source's alpha, and measured over each (L-324); a pair is met only over every rung, and a miss names `over`.
  * `strengthAccepted` ({ strength, ground, over?, scheme, reason }; `over` for an alpha ground) is a miss left to the user, named with its reason; it stops passing when the strength meets its target there.
  * Returns { rows: [{ strength, ground, scheme, lc, target, scoped, ok }], problems }. A miss is a problem unless its ground's scope redefines it to a step that meets the target; a miss with no scope names the ground. */

@@ -6,7 +6,7 @@ import { read } from '../fs.mjs';
 /**
  * The custom-property names a stylesheet reads by `var()`, in the order first read. A scanner, not a pattern: a comment and a quoted string are skipped whole (an escape inside a string too),
  * `var(` is taken in any case, after white space, line breaks or a comment, and nested in another's fallback; the name keeps its case (custom properties are case-sensitive), and a declaration (`--x: …`) is no read.
- * It does not see: a name written with a CSS escape (`var(--\62 order)`, left out), a read in a script (a block's class reading a value), a class in markup (`.ty t-label` reads the type tokens through `type-roles.css`), an `@import`, or a token a page reads.
+ * It does not see: a name written with a CSS escape (`var(--\62 utton-gap)`, left out), a read in a script (a block's class reading a value), a class in markup (`.ty t-label` reads the type tokens through `type-roles.css`), an `@import`, or a token a page reads.
  */
 export function cssReads(css) {
   const out = new Set(), n = css.length;

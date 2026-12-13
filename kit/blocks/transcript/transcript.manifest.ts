@@ -52,14 +52,14 @@ export default defineBlock({
   ],
   provides: [],
   consumes: ["LocaleContext"],
-  tokens: ["--margin"],
+  tokens: ["--control-margin"],
   phrases: [
     { key: "stopped", default: "Stopped" },
     { key: "failed", default: "Failed" },
   ],
   colors: [],
   properties: [
-    { name: "--block-transcript-jump-offset", default: "var(--margin, 0.4375em)", note: "How far the jump button sits above the bottom of the view: one margin. A page with a dock (a composer fixed to the bottom) sets it to the dock's height plus a margin, since the block cannot know it." },
+    { name: "--block-transcript-jump-offset", default: "var(--control-margin, 0.4375em)", note: "How far the jump button sits above the bottom of the view: one margin. A page with a dock (a composer fixed to the bottom) sets it to the dock's height plus a margin, since the block cannot know it." },
   ],
   a11y: {
     role: null,

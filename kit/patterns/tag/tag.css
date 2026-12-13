@@ -5,14 +5,14 @@
 @layer kit {
   /* tokens */
   span.tag {
-    --_pattern-tag-height: var(--pattern-tag-height, var(--nested-height, calc(24em / 14)));
-    --_pattern-tag-padding-inline: var(--pattern-tag-padding-inline, var(--margin, 0.5em));
-    --_pattern-tag-radius: var(--pattern-tag-radius, min(var(--control-radius, calc(10em / 14)), var(--_pattern-tag-height) / 2));
-    --_pattern-tag-font-size: var(--pattern-tag-font-size, var(--text-label, 0.875em));
+    --_pattern-tag-height: var(--pattern-tag-height, var(--small-nested-height, calc(24em / 14)));
+    --_pattern-tag-padding-inline: var(--pattern-tag-padding-inline, var(--control-margin, 0.5em));
+    --_pattern-tag-radius: var(--pattern-tag-radius, min(var(--radius-control, calc(10em / 14)), var(--_pattern-tag-height) / 2));
+    --_pattern-tag-font-size: var(--pattern-tag-font-size, var(--type-label, 0.875em));
     --_pattern-tag-font: var(--pattern-tag-font, var(--font-mono, ui-monospace, Menlo, monospace));
     --_pattern-tag-line-height: var(--pattern-tag-line-height, 1);
-    --_pattern-tag-line-box: var(--pattern-tag-line-box, var(--line-body, calc(24em / 14)));
-    --_pattern-tag-border-width: var(--pattern-tag-border-width, var(--border, 1px));
+    --_pattern-tag-line-box: var(--pattern-tag-line-box, var(--type-line-body, calc(24em / 14)));
+    --_pattern-tag-border-width: var(--pattern-tag-border-width, var(--control-border, 1px));
     --_pattern-tag-border-color: var(--pattern-tag-border-color, var(--color-edge, lightgray));
     --_pattern-tag-bg: var(--pattern-tag-bg, transparent);
     --_pattern-tag-fg: var(--pattern-tag-fg, var(--color-ink, black));

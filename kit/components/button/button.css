@@ -19,20 +19,20 @@
   /* tokens */
   ui-button {
     --_button-height: var(--button-height, var(--control-height, 2.375em));
-    --_button-cell-width: var(--button-cell-width, calc(var(--end-cell-share, 1) * var(--_button-height) - 2 * var(--_button-border-width)));
-    --_button-end-width: var(--button-end-width, calc(var(--end-empty-share, 0.5) * var(--_button-height) - var(--_button-border-width)));
-    --_button-radius: var(--button-radius, var(--control-radius, 0.625em));
-    --_button-corner-shape: var(--button-corner-shape, var(--corner-style, round));
-    --_button-border-width: var(--button-border-width, var(--border, 1px));
-    --_button-border-color: var(--button-border-color, var(--relief-lifted-edge, var(--color-edge, lightgray)));
-    --_button-up-bg: var(--button-up-bg, light-dark(color-mix(in oklab, var(--fill-up, var(--color-over-1, white)) var(--relief-lifted-face), transparent), color-mix(in oklab, var(--fill-up, var(--color-over-1, white)) var(--relief-lifted-face-dark), transparent)));
-    --_button-bg: var(--button-bg, var(--_button-up-bg, var(--relief-lifted-ground, var(--color-over-1, white))));
+    --_button-cell-width: var(--button-cell-width, calc(var(--control-end-cell-share, 1) * var(--_button-height) - 2 * var(--_button-border-width)));
+    --_button-end-width: var(--button-end-width, calc(var(--control-end-empty-share, 0.5) * var(--_button-height) - var(--_button-border-width)));
+    --_button-radius: var(--button-radius, var(--radius-control, 0.625em));
+    --_button-corner-shape: var(--button-corner-shape, var(--radius-corner-style, round));
+    --_button-border-width: var(--button-border-width, var(--control-border, 1px));
+    --_button-border-color: var(--button-border-color, var(--materials-relief-lifted-edge, var(--color-edge, lightgray)));
+    --_button-up-bg: var(--button-up-bg, light-dark(color-mix(in oklab, var(--color-fill-up, var(--color-over-1, white)) var(--materials-relief-lifted-face), transparent), color-mix(in oklab, var(--color-fill-up, var(--color-over-1, white)) var(--materials-relief-lifted-face-dark), transparent)));
+    --_button-bg: var(--button-bg, var(--_button-up-bg, var(--materials-relief-lifted-ground, var(--color-over-1, white))));
     --_button-fg: var(--button-fg, var(--color-ink, black));
-    --_button-focus-ring: var(--button-focus-ring, var(--focus-ring, 2px solid steelblue));
-    --_button-sm-min-width: var(--button-sm-min-width, var(--nested-height, calc(24em / 14)));
-    --_button-sm-font-size: var(--button-sm-font-size, var(--text-label, 0.875em));
+    --_button-focus-ring: var(--button-focus-ring, var(--color-focus-ring, 2px solid steelblue));
+    --_button-sm-min-width: var(--button-sm-min-width, var(--small-nested-height, calc(24em / 14)));
+    --_button-sm-font-size: var(--button-sm-font-size, var(--type-label, 0.875em));
     --_button-primary-bg: var(--button-primary-bg, var(--color-accent, cornflowerblue));
-    --_button-primary-border-color: var(--button-primary-border-color, var(--relief-lifted-solid-edge, var(--_button-primary-bg)));
+    --_button-primary-border-color: var(--button-primary-border-color, var(--materials-relief-lifted-solid-edge, var(--_button-primary-bg)));
     --_button-primary-fg: var(--button-primary-fg, var(--color-on-accent, black));
     --_button-quiet-bg: var(--button-quiet-bg, transparent);
     --_button-quiet-border-color: var(--button-quiet-border-color, transparent);
@@ -44,36 +44,36 @@
     --_button-text-fg: var(--button-text-fg, var(--color-muted, dimgray));
     --_button-text-hover-fg: var(--button-text-hover-fg, var(--color-ink, black));
     --_button-pressed-bg: var(--button-pressed-bg, var(--color-tint, paleturquoise));
-    --_button-pressed-border-color: var(--button-pressed-border-color, var(--relief-lifted-edge, var(--_button-pressed-bg)));
+    --_button-pressed-border-color: var(--button-pressed-border-color, var(--materials-relief-lifted-edge, var(--_button-pressed-bg)));
     --_button-quiet-pressed-bg: var(--button-quiet-pressed-bg, transparent);
     --_button-quiet-pressed-fg: var(--button-quiet-pressed-fg, var(--color-ink, black));
     --_button-quiet-pressed-border-color: var(--button-quiet-pressed-border-color, var(--color-ink, black));
     --_button-hover-bg: var(--button-hover-bg, var(--color-hover, gainsboro));
     --_button-press-bg: var(--button-press-bg, var(--color-press, silver));
     --_button-primary-hover-bg: var(--button-primary-hover-bg, var(--color-accent-hover, cadetblue));
-    --_button-primary-hover-border-color: var(--button-primary-hover-border-color, var(--relief-lifted-solid-edge, var(--_button-primary-hover-bg)));
+    --_button-primary-hover-border-color: var(--button-primary-hover-border-color, var(--materials-relief-lifted-solid-edge, var(--_button-primary-hover-bg)));
     --_button-primary-press-bg: var(--button-primary-press-bg, var(--color-accent-hover, cadetblue));
-    --_button-primary-press-border-color: var(--button-primary-press-border-color, var(--relief-lifted-solid-edge, var(--_button-primary-press-bg)));
+    --_button-primary-press-border-color: var(--button-primary-press-border-color, var(--materials-relief-lifted-solid-edge, var(--_button-primary-press-bg)));
     --_button-quiet-hover-bg: var(--button-quiet-hover-bg, var(--color-hover, gainsboro));
     --_button-quiet-press-bg: var(--button-quiet-press-bg, var(--color-press, silver));
-    --_button-sm-height: var(--button-sm-height, var(--nested-height, calc(24em / 14)));
-    --_button-sm-cell-width: var(--button-sm-cell-width, calc(var(--end-cell-share, 1) * var(--_button-sm-height) - 2 * var(--_button-border-width)));
-    --_button-sm-end-width: var(--button-sm-end-width, calc(var(--end-empty-share, 0.5) * var(--_button-sm-height) - var(--_button-border-width)));
-    --_button-sm-radius: var(--button-sm-radius, var(--nested-radius, calc(3em / 14)));
-    --_button-sm-icon-glyph-size: var(--button-sm-icon-glyph-size, var(--text-label, 1em));
+    --_button-sm-height: var(--button-sm-height, var(--small-nested-height, calc(24em / 14)));
+    --_button-sm-cell-width: var(--button-sm-cell-width, calc(var(--control-end-cell-share, 1) * var(--_button-sm-height) - 2 * var(--_button-border-width)));
+    --_button-sm-end-width: var(--button-sm-end-width, calc(var(--control-end-empty-share, 0.5) * var(--_button-sm-height) - var(--_button-border-width)));
+    --_button-sm-radius: var(--button-sm-radius, var(--radius-nested, calc(3em / 14)));
+    --_button-sm-icon-glyph-size: var(--button-sm-icon-glyph-size, var(--type-label, 1em));
     --_button-font-weight: var(--button-font-weight, 500);
     --_button-line-height: var(--button-line-height, 1);
-    --_button-letter-spacing: var(--button-letter-spacing, var(--label-tracking, 0em));
-    --_button-text-transform: var(--button-text-transform, var(--label-case, none));
+    --_button-letter-spacing: var(--button-letter-spacing, var(--type-label-tracking, 0em));
+    --_button-text-transform: var(--button-text-transform, var(--type-label-case, none));
     --_button-focus-offset: var(--button-focus-offset, 0px);
-    --_button-disabled-opacity: var(--button-disabled-opacity, 0.45);
-    --_button-shadow: var(--button-shadow, var(--relief-lifted-shadow, none));
-    --_button-primary-shadow: var(--button-primary-shadow, var(--relief-lifted-solid-shadow, var(--_button-shadow)));
-    --_button-filter: var(--button-filter, var(--relief-lifted-filter, none));
-    --_button-rim: var(--button-rim, linear-gradient(to bottom right, var(--relief-lifted-lit) calc(50% - var(--relief-lifted-blend) * min(var(--radius-start, calc(var(--_button-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_button-radius))))), var(--radius-end, calc(var(--_button-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_button-radius))))), var(--_button-height) / 2)), var(--relief-lifted-shade) calc(50% + var(--relief-lifted-blend) * min(var(--radius-start, calc(var(--_button-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_button-radius))))), var(--radius-end, calc(var(--_button-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_button-radius))))), var(--_button-height) / 2))) border-box border-area no-repeat,);
-    --_button-primary-rim: var(--button-primary-rim, linear-gradient(to bottom right, var(--relief-lifted-solid-lit) calc(50% - var(--relief-lifted-blend) * min(var(--radius-start, calc(var(--_button-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_button-radius))))), var(--radius-end, calc(var(--_button-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_button-radius))))), var(--_button-height) / 2)), var(--relief-lifted-solid-shade) calc(50% + var(--relief-lifted-blend) * min(var(--radius-start, calc(var(--_button-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_button-radius))))), var(--radius-end, calc(var(--_button-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_button-radius))))), var(--_button-height) / 2))) border-box border-area no-repeat,);
-    --_button-sm-rim: var(--button-sm-rim, linear-gradient(to bottom right, var(--relief-lifted-lit) calc(50% - var(--relief-lifted-blend) * min(calc(var(--_button-sm-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_button-sm-radius)))), var(--_button-sm-height) / 2)), var(--relief-lifted-shade) calc(50% + var(--relief-lifted-blend) * min(calc(var(--_button-sm-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_button-sm-radius)))), var(--_button-sm-height) / 2))) border-box border-area no-repeat,);
-    --_button-sm-primary-rim: var(--button-sm-primary-rim, linear-gradient(to bottom right, var(--relief-lifted-solid-lit) calc(50% - var(--relief-lifted-blend) * min(calc(var(--_button-sm-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_button-sm-radius)))), var(--_button-sm-height) / 2)), var(--relief-lifted-solid-shade) calc(50% + var(--relief-lifted-blend) * min(calc(var(--_button-sm-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_button-sm-radius)))), var(--_button-sm-height) / 2))) border-box border-area no-repeat,);
+    --_button-disabled-opacity: var(--button-disabled-opacity, var(--control-disabled-opacity, 0.45));
+    --_button-shadow: var(--button-shadow, var(--materials-relief-lifted-shadow, none));
+    --_button-primary-shadow: var(--button-primary-shadow, var(--materials-relief-lifted-solid-shadow, var(--_button-shadow)));
+    --_button-filter: var(--button-filter, var(--materials-relief-lifted-filter, none));
+    --_button-rim: var(--button-rim, linear-gradient(to bottom right, var(--materials-relief-lifted-lit) calc(50% - var(--materials-relief-lifted-blend) * min(var(--radius-start, calc(var(--_button-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_button-radius))))), var(--radius-end, calc(var(--_button-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_button-radius))))), var(--_button-height) / 2)), var(--materials-relief-lifted-shade) calc(50% + var(--materials-relief-lifted-blend) * min(var(--radius-start, calc(var(--_button-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_button-radius))))), var(--radius-end, calc(var(--_button-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_button-radius))))), var(--_button-height) / 2))) border-box border-area no-repeat,);
+    --_button-primary-rim: var(--button-primary-rim, linear-gradient(to bottom right, var(--materials-relief-lifted-solid-lit) calc(50% - var(--materials-relief-lifted-blend) * min(var(--radius-start, calc(var(--_button-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_button-radius))))), var(--radius-end, calc(var(--_button-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_button-radius))))), var(--_button-height) / 2)), var(--materials-relief-lifted-solid-shade) calc(50% + var(--materials-relief-lifted-blend) * min(var(--radius-start, calc(var(--_button-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_button-radius))))), var(--radius-end, calc(var(--_button-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_button-radius))))), var(--_button-height) / 2))) border-box border-area no-repeat,);
+    --_button-sm-rim: var(--button-sm-rim, linear-gradient(to bottom right, var(--materials-relief-lifted-lit) calc(50% - var(--materials-relief-lifted-blend) * min(calc(var(--_button-sm-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_button-sm-radius)))), var(--_button-sm-height) / 2)), var(--materials-relief-lifted-shade) calc(50% + var(--materials-relief-lifted-blend) * min(calc(var(--_button-sm-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_button-sm-radius)))), var(--_button-sm-height) / 2))) border-box border-area no-repeat,);
+    --_button-sm-primary-rim: var(--button-sm-primary-rim, linear-gradient(to bottom right, var(--materials-relief-lifted-solid-lit) calc(50% - var(--materials-relief-lifted-blend) * min(calc(var(--_button-sm-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_button-sm-radius)))), var(--_button-sm-height) / 2)), var(--materials-relief-lifted-solid-shade) calc(50% + var(--materials-relief-lifted-blend) * min(calc(var(--_button-sm-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_button-sm-radius)))), var(--_button-sm-height) / 2))) border-box border-area no-repeat,);
   }
   ui-button { box-sizing: border-box; display: inline-block; align-content: center; text-align: center; vertical-align: middle; height: var(--_button-height); padding-inline: 0;
     border: var(--_button-border-width) solid; border-color: var(--_button-border-color);
@@ -130,7 +130,7 @@
   ui-button[variant="quiet"]:not(:state(disabled), [aria-pressed="true"]):active { background: var(--_button-quiet-press-bg); }
   ui-button[aria-pressed="true"] { background-color: var(--_button-pressed-bg); border-color: var(--_button-pressed-border-color); }
   ui-button[variant="quiet"][aria-pressed="true"] { background: var(--_button-quiet-pressed-bg); border-color: var(--_button-quiet-pressed-border-color); color: var(--_button-quiet-pressed-fg); }
-  /* Size sm is the same layout at its own height, --nested-height (L-114): the cell is that height less two borders, an empty end half of it
+  /* Size sm is the same layout at its own height, --small-nested-height (L-114): the cell is that height less two borders, an empty end half of it
      less the border, no padding and no gap. Its text is the label's size, so these lengths are over that height and not the button's. */
   ui-button[size="sm"] { height: var(--_button-sm-height); min-width: var(--_button-sm-min-width); font-size: var(--_button-sm-font-size); border-radius: var(--_button-sm-radius); }
   ui-button[size="sm"]::before, ui-button[size="sm"]::after { unicode-bidi: isolate; line-height: calc(var(--_button-sm-height) - 2 * var(--_button-border-width)); }

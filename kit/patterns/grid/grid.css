@@ -5,10 +5,10 @@
 @layer kit {
   /* tokens */
   ul.grid {
-    --_pattern-grid-cell-width: var(--pattern-grid-cell-width, var(--shell-sidebar-width, 17em));
-    --_pattern-grid-padding: var(--pattern-grid-padding, var(--surface-padding, 1.5em));
-    --_pattern-grid-gap: var(--pattern-grid-gap, var(--field-gap, 0.4375em));
-    --_pattern-grid-rule-width: var(--pattern-grid-rule-width, var(--border, 1px));
+    --_pattern-grid-cell-width: var(--pattern-grid-cell-width, var(--layout-sidebar-width, 17em));
+    --_pattern-grid-padding: var(--pattern-grid-padding, var(--levels-surface-padding, 1.5em));
+    --_pattern-grid-gap: var(--pattern-grid-gap, var(--levels-field-gap, 0.4375em));
+    --_pattern-grid-rule-width: var(--pattern-grid-rule-width, var(--control-border, 1px));
     --_pattern-grid-rule-color: var(--pattern-grid-rule-color, var(--color-line, gainsboro));
     --_pattern-grid-bg: var(--pattern-grid-bg, var(--color-mid, whitesmoke));
   }

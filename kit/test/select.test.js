@@ -1337,7 +1337,7 @@ for (const f of [10, 14, 22]) {
     ic.open = true; await soon();
     // D85: the icon fills the start cell, H square (a row has no border); the text starts at H after it, and at the row's empty end, its radius
     // (half its height; the user, 2026-11-28), without.
-    const [g, p] = optionsOf(ic), icon = g.querySelector('ui-icon'), h = len('var(--control-height)'), E = len('var(--margin)');
+    const [g, p] = optionsOf(ic), icon = g.querySelector('ui-icon'), h = len('var(--control-height)'), E = len('var(--control-margin)');
     const gr = g.getBoundingClientRect(), ir = icon.getBoundingClientRect();
     if (Math.abs(ir.left - gr.left) > 0.02 || Math.abs(ir.width - h) > 0.02 || Math.abs(ir.height - gr.height) > 0.02) throw new Error(`the icon fills its cell: at ${ir.left - gr.left}, ${ir.width} by ${ir.height}`);
     if (Math.abs(textLeft(g) - gr.left - h) > 0.6 || Math.abs(textLeft(p) - p.getBoundingClientRect().left - E) > 0.6) throw new Error(`text: ${textLeft(g) - gr.left} after an icon, ${textLeft(p) - p.getBoundingClientRect().left} without`);
@@ -1375,7 +1375,7 @@ await test('ui-select: the chevron at the small icon size, 10, 14 and 22px: the 
   for (const F of [10, 14, 22]) {
     const w = await mount(`<div class="scope" style="font-size:${F}px;width:400px"><ui-select aria-label="s"><div data-part="list"><ui-option value="a">Alpha</ui-option></div></ui-select><ui-select aria-label="w"><ui-icon name="house"></ui-icon><div data-part="list"><ui-option value="a">Alpha</ui-option></div></ui-select></div>`);
     await settled(); await frames2();
-    const probe = document.createElement('i'); probe.style.cssText = 'position:absolute;width:var(--icon-sm)'; w.append(probe); const sm = probe.getBoundingClientRect().width; probe.remove();
+    const probe = document.createElement('i'); probe.style.cssText = 'position:absolute;width:var(--control-icon-sm)'; w.append(probe); const sm = probe.getBoundingClientRect().width; probe.remove();
     for (const s of w.querySelectorAll('ui-select')) {
       const ch = s.querySelector(':scope > [data-part="chevron"]'), c = ch.getBoundingClientRect(), g = ch.querySelector('svg').getBoundingClientRect(), b = s.getBoundingClientRect();
       const near = (a, e, what) => { if (!(Math.abs(a - e) <= 0.02)) throw new Error(`${F}px: ${what}: expected ${e}, got ${a}`); };

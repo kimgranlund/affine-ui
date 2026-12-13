@@ -205,12 +205,12 @@ const textLeft = (el) => { const n = [...el.childNodes].find((x) => x.nodeType =
 await test('ui-tree: geometry at 10, 14 and 22px: a control-height row, the toggle a slot one margin in, one slot and a gutter per level', async () => {
   for (const f of [10, 14, 22]) {
     await mount(`<div class="scope" style="font-size:${f}px;width:30em">${FILES.replace(/value="(docs|guide)">/g, 'value="$1" expanded>')}</div>`);
-    const w = stage.firstElementChild, H = token(w, '--control-height'), S = token(w, '--slot'), M = token(w, '--margin'), G = token(w, '--gutter');
+    const w = stage.firstElementChild, H = token(w, '--control-height'), S = token(w, '--control-slot'), M = token(w, '--control-margin'), G = token(w, '--control-gutter');
     const box = (el) => el.getBoundingClientRect(), tog = (v) => box(item(v).querySelector(':scope > [data-part="toggle"]'));
     for (const v of ['docs', 'guide', 'deep', 'readme']) {
       near(tog(v).height + 2 * M, H, `${f}px: ${v}'s row is the control height`);
       near(tog(v).width, S, `${f}px: ${v}'s toggle is a slot wide`);
-      near(parseFloat(getComputedStyle(item(v).querySelector(':scope > [data-part="toggle"]'), '::before').width), token(w, '--icon-sm'), `${f}px: ${v}'s caret is the small icon size (L-117)`);
+      near(parseFloat(getComputedStyle(item(v).querySelector(':scope > [data-part="toggle"]'), '::before').width), token(w, '--control-icon-sm'), `${f}px: ${v}'s caret is the small icon size (L-117)`);
       near(tog(v).left - box(item(v)).left, M, `${f}px: ${v}'s toggle is one margin from its start edge`);
       near(textLeft(item(v)) - box(item(v)).left, M + S + G, `${f}px: ${v}'s label sits a gutter after the toggle`);
       const inset = parseFloat(getComputedStyle(item(v)).getPropertyValue('--_tree-item-ground-inset'));

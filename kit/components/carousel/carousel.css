@@ -6,24 +6,24 @@
 @layer kit {
   /* tokens */
   ui-carousel {
-    --_carousel-gap: var(--carousel-gap, var(--margin, 0.4375em));
+    --_carousel-gap: var(--carousel-gap, var(--control-margin, 0.4375em));
     --_carousel-control-size: var(--carousel-control-size, var(--control-height, 2.375em));
-    --_carousel-control-radius: var(--carousel-control-radius, var(--control-radius, 0.625em));
-    --_carousel-glyph-size: var(--carousel-glyph-size, var(--icon-sm, 1em));
+    --_carousel-control-radius: var(--carousel-control-radius, var(--radius-control, 0.625em));
+    --_carousel-glyph-size: var(--carousel-glyph-size, var(--control-icon-sm, 1em));
     --_carousel-fg: var(--carousel-fg, var(--color-ink, black));
-    --_carousel-control-border-width: var(--carousel-control-border-width, var(--border, 1px));
+    --_carousel-control-border-width: var(--carousel-control-border-width, var(--control-border, 1px));
     --_carousel-control-border-color: var(--carousel-control-border-color, var(--color-edge, lightgray));
-    --_carousel-pick-size: var(--carousel-pick-size, var(--slot, 1.5em));
-    --_carousel-dot-size: var(--carousel-dot-size, calc(var(--icon-md, 1.25em) / 2));
+    --_carousel-pick-size: var(--carousel-pick-size, var(--control-slot, 1.5em));
+    --_carousel-dot-size: var(--carousel-dot-size, calc(var(--control-icon-md, 1.25em) / 2));
     --_carousel-dot-radius: var(--carousel-dot-radius, 50%);
     --_carousel-dot-bg: var(--carousel-dot-bg, var(--color-track, gainsboro));
     --_carousel-selected-dot-bg: var(--carousel-selected-dot-bg, var(--color-accent, cornflowerblue));
     --_carousel-control-hover-bg: var(--carousel-control-hover-bg, var(--color-hover, gainsboro));
     --_carousel-control-press-bg: var(--carousel-control-press-bg, var(--color-press, silver));
     --_carousel-hover-dot-bg: var(--carousel-hover-dot-bg, var(--color-press, silver));
-    --_carousel-focus-ring: var(--carousel-focus-ring, var(--focus-ring, 2px solid steelblue));
+    --_carousel-focus-ring: var(--carousel-focus-ring, var(--color-focus-ring, 2px solid steelblue));
     --_carousel-focus-offset: var(--carousel-focus-offset, 0px);
-    --_carousel-disabled-opacity: var(--carousel-disabled-opacity, 0.45);
+    --_carousel-disabled-opacity: var(--carousel-disabled-opacity, var(--control-disabled-opacity, 0.45));
   }
   ui-carousel { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--_carousel-gap); min-width: 0; color: var(--_carousel-fg); }
   ui-carousel[hidden], ui-carousel > [hidden] { display: none !important; }

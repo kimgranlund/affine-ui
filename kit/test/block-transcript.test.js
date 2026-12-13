@@ -209,7 +209,7 @@ await test('block-transcript: hidden: a hidden block and a block with no feed or
 await test('block-transcript: geometry at 10, 14 and 22px: the jump sticks the offset above the bottom of the view, at the middle of the block, over the feed, and showing it moves no scroll', async () => {
   for (const F of [10, 14, 22]) {
     const f = await fixture({ size: F });
-    const M = token(f.w, '--margin');
+    const M = token(f.w, '--control-margin');
     const tall = page().scrollHeight;
     window.scrollTo(0, 0);
     await until(() => jumpShown(f));

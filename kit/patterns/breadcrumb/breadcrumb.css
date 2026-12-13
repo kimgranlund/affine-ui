@@ -4,12 +4,12 @@
 @layer kit {
   /* tokens */
   nav.breadcrumb {
-    --_pattern-breadcrumb-gap: var(--pattern-breadcrumb-gap, var(--gutter, 0.4375em));
+    --_pattern-breadcrumb-gap: var(--pattern-breadcrumb-gap, var(--control-gutter, 0.4375em));
     --_pattern-breadcrumb-fg: var(--pattern-breadcrumb-fg, var(--color-muted, dimgray));
     --_pattern-breadcrumb-current-fg: var(--pattern-breadcrumb-current-fg, var(--color-ink, black));
     --_pattern-breadcrumb-current-font-weight: var(--pattern-breadcrumb-current-font-weight, 600);
     --_pattern-breadcrumb-separator-fg: var(--pattern-breadcrumb-separator-fg, var(--color-edge, lightgray));
-    --_pattern-breadcrumb-focus-ring: var(--pattern-breadcrumb-focus-ring, var(--focus-ring, 2px solid steelblue));
+    --_pattern-breadcrumb-focus-ring: var(--pattern-breadcrumb-focus-ring, var(--color-focus-ring, 2px solid steelblue));
     --_pattern-breadcrumb-focus-offset: var(--pattern-breadcrumb-focus-offset, 0px);
   }
   nav.breadcrumb[hidden] { display: none !important; }

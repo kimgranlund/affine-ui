@@ -30,12 +30,12 @@ for (const f of [10, 14, 22]) {
     for (const id of ['file', 'edit', 'view']) { near(r($(id)).height, ch, `${id} is one control tall`); near(r($(id)).top, r($('b')).top, `${id} in the one row`); }
     near(r($('edit')).left, r($('file')).right, 'bar items touch: no gap');
     near(r($('view')).left, r($('edit')).right, 'and the next');
-    near(textLeft($('file')) - r($('file')).left, 2 * token(w, '--margin'), 'a bar item\'s text is two margins in, where a text control\'s is: the bar sets the item\'s empty end to 2M (D112)');
+    near(textLeft($('file')) - r($('file')).left, 2 * token(w, '--control-margin'), 'a bar item\'s text is two margins in, where a text control\'s is: the bar sets the item\'s empty end to 2M (D112)');
     $('edit').focus();
     await press('ArrowDown');
     await settle(w);
     await frames();
-    near(r($('me')).top, r($('edit')).bottom + token(w, '--margin'), 'the menu one margin under its bar item');
+    near(r($('me')).top, r($('edit')).bottom + token(w, '--control-margin'), 'the menu one margin under its bar item');
     near(r($('me')).left, r($('edit')).left, 'at its start edge');
     await press('Escape');
     await settle(w);

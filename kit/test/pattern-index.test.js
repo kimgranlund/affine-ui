@@ -30,13 +30,13 @@ for (const f of [10, 14, 22]) {
     for (const id of ['hr', 'r1', 'r2', 'r3']) near(h(id), H, `${id} height`);
     near(h('t'), (await (async () => { const c = $('cap').getBoundingClientRect().height; return c; })()) + 4 * H, 'the table is the caption and four rows');
     // the tag and the count are a body line tall in a body line: neither makes its row taller than a text row
-    near(h('tag'), token(w, '--nested-height'), 'tag height');
-    near(h('ct'), token(w, '--nested-height'), 'count height');
+    near(h('tag'), token(w, '--small-nested-height'), 'tag height');
+    near(h('ct'), token(w, '--small-nested-height'), 'count height');
   });
 
   await test(`pattern index at ${f}px: a cell is a line, a margin above and a margin less the border below, a text edge at the sides, the outer cells flush`, async () => {
     await mount(markup(f));
-    const w = $('w'), m = token(w, '--margin'), b = token(w, '--border'), e = token(w, '--text-edge');
+    const w = $('w'), m = token(w, '--control-margin'), b = token(w, '--control-border'), e = token(w, '--control-text-edge');
     for (const id of ['c1', 'c2', 'c3', 'h1', 'h2', 'h3']) {
       const s = css(id);
       near(parseFloat(s.paddingTop), m, `${id} padding above`);
@@ -48,16 +48,16 @@ for (const f of [10, 14, 22]) {
     eq([css('c1').paddingLeft, css('c3').paddingRight, css('h1').paddingLeft, css('h3').paddingRight], ['0px', '0px', '0px', '0px'], 'first and last cell flush');
     near(parseFloat(css('c1').paddingRight), e, 'the first cell keeps its end padding');
     near(parseFloat(css('c3').paddingLeft), e, 'the last cell keeps its start padding');
-    near(parseFloat(css('c1').lineHeight), token(w, '--line-body'), 'a cell is a body line');
-    near(parseFloat(css('h1').lineHeight), token(w, '--line-body'), 'a head cell is a body line');
+    near(parseFloat(css('c1').lineHeight), token(w, '--type-line-body'), 'a cell is a body line');
+    near(parseFloat(css('h1').lineHeight), token(w, '--type-line-body'), 'a head cell is a body line');
   });
 
   await test(`pattern index at ${f}px: the head is muted at label size, the figures mono and tabular, end-aligned`, async () => {
     await mount(markup(f));
     const w = $('w');
-    near(parseFloat(css('h2').fontSize), token(w, '--text-label'), 'head size');
+    near(parseFloat(css('h2').fontSize), token(w, '--type-label'), 'head size');
     eq(css('h2').fontWeight, '500', 'head weight');
-    near(parseFloat(css('c2').fontSize), token(w, '--text-body'), 'body size');
+    near(parseFloat(css('c2').fontSize), token(w, '--type-body'), 'body size');
     const probe = document.createElement('i'); probe.style.fontFamily = 'var(--font-mono, ui-monospace, Menlo, monospace)'; w.append(probe);
     const mono = getComputedStyle(probe).fontFamily; probe.remove();
     eq([css('c3').fontFamily, css('c3').fontVariantNumeric, css('c3').textAlign, css('h3').textAlign, css('c3').direction], [mono, 'tabular-nums', 'end', 'end', 'ltr'], 'figure cell');
@@ -87,14 +87,14 @@ await test('pattern index: the sort arrow follows aria-sort, none and an absent 
   eq([arrow('h2'), css('h2').color, css('h2').whiteSpace], ['"↓"', role($('w'), '--color-ink'), 'nowrap'], 'descending');
   $('h2').setAttribute('aria-sort', 'none');
   eq([arrow('h2'), css('h2').color], ['none', role($('w'), '--color-muted')], 'none');
-  near(parseFloat(css('h1', '::after').marginLeft), token($('w'), '--gutter'), 'the arrow sits a gutter after the text');
+  near(parseFloat(css('h1', '::after').marginLeft), token($('w'), '--control-gutter'), 'the arrow sits a gutter after the text');
 });
 
 await test('pattern index: a row header in the body is drawn as a cell, not as a head', async () => {
   await mount(markup(14));
   const w = $('w');
   eq([css('rh').color, css('rh').fontWeight, css('rh').textAlign], [role(w, '--color-ink'), '400', 'start'], 'colour, weight, alignment');
-  near(parseFloat(css('rh').fontSize), token(w, '--text-body'), 'size');
+  near(parseFloat(css('rh').fontSize), token(w, '--type-body'), 'size');
 });
 
 await test('pattern index: the row under the pointer takes the hover role --color-hover on every cell (L-058), the others do not, and the ground does not move a row', async () => {
@@ -148,7 +148,7 @@ await test('pattern index: a text cell wraps between words by whole lines and ne
   $('w').style.width = '300px';
   $('c1').textContent = Array.from({ length: 40 }, () => 'word').join(' ');
   await settled();
-  const t = $('t'), w = $('w'), H = token(w, '--control-height'), line = token(w, '--line-body');
+  const t = $('t'), w = $('w'), H = token(w, '--control-height'), line = token(w, '--type-line-body');
   eq(t.getBoundingClientRect().width <= 300.02, true, 'words wrap: the table stays inside its container');
   eq(h('r1') > H, true, 'the row grew');
   near((h('r1') - H) / line, Math.round((h('r1') - H) / line), 'by whole lines');
@@ -165,14 +165,14 @@ await test('pattern index: a text cell wraps between words by whole lines and ne
 });
 
 for (const f of [10, 14, 22]) {
-  await test(`pattern index at ${f}px: a column whose heading is data-prose is at least --shell-sidebar-width in a narrow box, and the table grows past the box`, async () => {
+  await test(`pattern index at ${f}px: a column whose heading is data-prose is at least --layout-sidebar-width in a narrow box, and the table grows past the box`, async () => {
     await mount(markup(f));
     const w = $('w');
     w.style.width = '200px';
     $('c2').textContent = Array.from({ length: 30 }, () => 'word').join(' ');
     $('h2').setAttribute('data-prose', '');
     await settled();
-    const min = token(w, '--shell-sidebar-width');
+    const min = token(w, '--layout-sidebar-width');
     eq($('h2').getBoundingClientRect().width >= min - 0.02, true, `the prose column is ${$('h2').getBoundingClientRect().width}, at least ${min}`);
     eq($('t').getBoundingClientRect().width > 200, true, 'the table is wider than its box');
     $('h2').removeAttribute('data-prose');
@@ -184,8 +184,8 @@ for (const f of [10, 14, 22]) {
 // L-011: a default (td[data-tokens]) never breaks inside a name.
 await test('pattern index: a default breaks only after a space, never inside a token, and a token wider than its cell scrolls in the cell', async () => {
   const tok = (t) => t.split(' ').map((x) => `<span data-token>${x}</span>`).join(' ');
-  await mount(`<div class="scope" id="w" style="font-size:14px;width:240px"><table class="index" data-grid id="t"><thead><tr><th scope="col" data-span="10">Default</th></tr></thead><tbody><tr><td data-tokens id="d"><code id="cd">${tok('calc(var(--text-edge, 0.875em) - var(--border, 1px)) + calc(var(--margin, 0.4375em) * 2) + var(--gutter, 1em) + var(--slot, 1.75em)')}</code></td></tr><tr><td data-tokens id="e"><code id="ce">${tok('var(--a-very-long-property-name-that-no-cell-can-hold-anywhere-at-all-ever-more, 1px)')}</code></td></tr></tbody></table></div>`);
-  const line = token($('w'), '--line-body');
+  await mount(`<div class="scope" id="w" style="font-size:14px;width:240px"><table class="index" data-grid id="t"><thead><tr><th scope="col" data-span="10">Default</th></tr></thead><tbody><tr><td data-tokens id="d"><code id="cd">${tok('calc(var(--control-text-edge, 0.875em) - var(--control-border, 1px)) + calc(var(--control-margin, 0.4375em) * 2) + var(--control-gutter, 1em) + var(--control-slot, 1.75em)')}</code></td></tr><tr><td data-tokens id="e"><code id="ce">${tok('var(--a-very-long-property-name-that-no-cell-can-hold-anywhere-at-all-ever-more, 1px)')}</code></td></tr></tbody></table></div>`);
+  const line = token($('w'), '--type-line-body');
   const spans = [...$('cd').querySelectorAll('[data-token]')];
   eq(spans.map((x) => x.getBoundingClientRect().height <= line + 0.02), spans.map(() => true), 'each token is one line: no break inside a name or a call');
   eq($('cd').getBoundingClientRect().height > line + 0.02, true, 'the default wraps between tokens');

@@ -35,14 +35,14 @@ for (const f of [10, 14, 22]) {
     const centres = {};
     for (const id of ['i', 'n', 'm', 'r', 'x']) { centres[id] = mid($(id)); near(centres[id], box.top + box.height / 2, `${id} centre`); }
     near($('w').getBoundingClientRect().height, H, 'a line that holds the chip is H tall (vertical-align)');
-    near(parseFloat(getComputedStyle($('c')).borderTopLeftRadius), token(scopeOf(), '--control-radius'), 'radius');
+    near(parseFloat(getComputedStyle($('c')).borderTopLeftRadius), token(scopeOf(), '--radius-control'), 'radius');
   });
 }
 
 for (const f of [10, 14, 22]) {
   await test(`pattern chip at ${f}px: the media and remove cells are H squares at their ends; an end without a cell is one margin`, async () => {
     await mount(markup(f, chip()));
-    const H = token(scopeOf(), '--control-height'), M = token(scopeOf(), '--margin'), box = $('c').getBoundingClientRect();
+    const H = token(scopeOf(), '--control-height'), M = token(scopeOf(), '--control-margin'), box = $('c').getBoundingClientRect();
     const media = $('i').getBoundingClientRect(), rm = $('r').getBoundingClientRect();
     near(media.width, H, 'media cell width'); near(media.height, H, 'media cell height'); near(media.left - box.left, 0, 'media at the start');
     near(rm.width, H, 'remove cell width'); near(rm.height, H, 'remove cell height'); near(box.right - rm.right, 0, 'remove at the end');
@@ -57,7 +57,7 @@ for (const f of [10, 14, 22]) {
     await mount(markup(f, chip({ media: null, remove: false })));
     nearText($('c').getBoundingClientRect().right - textRange($('m')).right, M, 'meta last: one margin at the end');
     await mount(markup(f, chip({ media: 'img' })));
-    const img = $('i'), ib = img.getBoundingClientRect(), S = token(scopeOf(), '--slot');
+    const img = $('i'), ib = img.getBoundingClientRect(), S = token(scopeOf(), '--control-slot');
     near(ib.width, H, 'image cell width');
     near(img.clientWidth - parseFloat(getComputedStyle(img).paddingLeft) * 2, S, 'the image is one slot square');
   });
@@ -69,7 +69,7 @@ await test('pattern chip: under rtl the cells mirror', async () => {
   near(box.right - media.right, 0, 'media at the right'); near(rm.left - box.left, 0, 'remove at the left'); near(rm.width, H, 'remove cell width');
   nearText(box.right - textRange($('n')).right, H, 'name text starts at H from the right');
   await mount(markup(14, chip({ media: null, meta: '', remove: false }), { dir: 'rtl' }));
-  nearText($('c').getBoundingClientRect().right - textRange($('n')).right, token(scopeOf(), '--margin'), 'one margin at the inline start');
+  nearText($('c').getBoundingClientRect().right - textRange($('n')).right, token(scopeOf(), '--control-margin'), 'one margin at the inline start');
 });
 
 for (const f of [10, 14, 22]) {
@@ -137,8 +137,8 @@ await test('pattern chip: a hidden root and a hidden part are display none and t
   // With the media hidden the name's start is an empty end, one margin; with the remove hidden the end is one margin too.
   await mount(markup(14, chip()));
   $('i').hidden = true; $('r').hidden = true;
-  nearText(textRange($('n')).left - $('c').getBoundingClientRect().left, token(scopeOf(), '--margin'), 'hidden media: name one margin from the start');
-  nearText($('c').getBoundingClientRect().right - textRange($('m')).right, token(scopeOf(), '--margin'), 'hidden remove: meta one margin from the end');
+  nearText(textRange($('n')).left - $('c').getBoundingClientRect().left, token(scopeOf(), '--control-margin'), 'hidden media: name one margin from the start');
+  nearText($('c').getBoundingClientRect().right - textRange($('m')).right, token(scopeOf(), '--control-margin'), 'hidden remove: meta one margin from the end');
 });
 
 await test('pattern chip: a public property set on an ancestor reaches it', async () => {

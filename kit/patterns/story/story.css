@@ -5,30 +5,30 @@
 @layer kit {
   /* tokens */
   section.story {
-    --_pattern-story-gap: var(--pattern-story-gap, var(--surface-padding, 1.5em));
-    --_pattern-story-lede-font-size: var(--pattern-story-lede-font-size, var(--text-title, 1.125em));
-    --_pattern-story-lede-measure: var(--pattern-story-lede-measure, var(--shell-measure, calc(704em / 18)));
+    --_pattern-story-gap: var(--pattern-story-gap, var(--levels-surface-padding, 1.5em));
+    --_pattern-story-lede-font-size: var(--pattern-story-lede-font-size, var(--type-title, 1.125em));
+    --_pattern-story-lede-measure: var(--pattern-story-lede-measure, var(--layout-measure, calc(704em / 18)));
     --_pattern-story-figure-fg: var(--pattern-story-figure-fg, var(--color-muted, dimgray));
     --_pattern-story-prose-fg: var(--pattern-story-prose-fg, var(--color-ink, black));
-    --_pattern-story-figure-font-size: var(--pattern-story-figure-font-size, var(--text-label, 0.875em));
+    --_pattern-story-figure-font-size: var(--pattern-story-figure-font-size, var(--type-label, 0.875em));
     --_pattern-story-formula-font: var(--pattern-story-formula-font, var(--font-mono, ui-monospace, Menlo, monospace));
-    --_pattern-story-formula-font-size: var(--pattern-story-formula-font-size, var(--text-heading, 1.5em));
-    --_pattern-story-formula-padding: var(--pattern-story-formula-padding, var(--surface-padding, 1em));
-    --_pattern-story-formula-rule-width: var(--pattern-story-formula-rule-width, var(--border, 1px));
+    --_pattern-story-formula-font-size: var(--pattern-story-formula-font-size, var(--type-heading, 1.5em));
+    --_pattern-story-formula-padding: var(--pattern-story-formula-padding, var(--levels-surface-padding, 1em));
+    --_pattern-story-formula-rule-width: var(--pattern-story-formula-rule-width, var(--control-border, 1px));
     --_pattern-story-formula-rule-color: var(--pattern-story-formula-rule-color, var(--color-accent, cornflowerblue));
     --_pattern-story-code-font: var(--pattern-story-code-font, var(--font-mono, ui-monospace, Menlo, monospace));
-    --_pattern-story-code-font-size: var(--pattern-story-code-font-size, var(--text-label, 0.875em));
-    --_pattern-story-code-padding: var(--pattern-story-code-padding, var(--surface-padding, calc(24em / 14)));
-    --_pattern-story-code-radius: var(--pattern-story-code-radius, var(--surface-radius, calc(19em / 14)));
-    --_pattern-story-code-border-width: var(--pattern-story-code-border-width, var(--border, 1px));
+    --_pattern-story-code-font-size: var(--pattern-story-code-font-size, var(--type-label, 0.875em));
+    --_pattern-story-code-padding: var(--pattern-story-code-padding, var(--levels-surface-padding, calc(24em / 14)));
+    --_pattern-story-code-radius: var(--pattern-story-code-radius, var(--radius-surface, calc(19em / 14)));
+    --_pattern-story-code-border-width: var(--pattern-story-code-border-width, var(--control-border, 1px));
     --_pattern-story-code-border-color: var(--pattern-story-code-border-color, var(--color-edge, lightgray));
     --_pattern-story-code-bg: var(--pattern-story-code-bg, var(--color-over-1, white));
     --_pattern-story-ruled-bg: var(--pattern-story-ruled-bg, transparent);
     --_pattern-story-ruled-color: var(--pattern-story-ruled-color, var(--color-line, gainsboro));
     --_pattern-story-copy-size: var(--pattern-story-copy-size, var(--control-height, calc(38em / 14)));
-    --_pattern-story-copy-inset: var(--pattern-story-copy-inset, var(--margin, 0.4375em));
-    --_pattern-story-side-min: var(--pattern-story-side-min, var(--shell-sidebar-width, 17em));
-    --_pattern-story-pair-inset: var(--pattern-story-pair-inset, var(--grid-inset, 0.4375em));
+    --_pattern-story-copy-inset: var(--pattern-story-copy-inset, var(--control-margin, 0.4375em));
+    --_pattern-story-side-min: var(--pattern-story-side-min, var(--layout-sidebar-width, 17em));
+    --_pattern-story-pair-inset: var(--pattern-story-pair-inset, var(--page-inset, 0.4375em));
   }
   section.story { box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--_pattern-story-gap); min-width: 0; }
   section.story > [data-part] { min-width: 0; margin: 0; }

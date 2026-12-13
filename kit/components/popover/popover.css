@@ -5,23 +5,23 @@
 @layer kit {
   /* tokens */
   ui-popover {
-    --_popover-padding: var(--popover-padding, calc(var(--surface-padding, 1.5em) - var(--border, 1px)));
-    --_popover-border-width: var(--popover-border-width, var(--border, 1px));
-    --_popover-border-color: var(--popover-border-color, var(--relief-floating-edge, var(--color-edge, lightgray)));
-    --_popover-radius: var(--popover-radius, var(--surface-radius, 1.1875em));
-    --_popover-bg: var(--popover-bg, var(--relief-floating-ground, var(--color-over-2, white)));
+    --_popover-padding: var(--popover-padding, calc(var(--levels-surface-padding, 1.5em) - var(--control-border, 1px)));
+    --_popover-border-width: var(--popover-border-width, var(--control-border, 1px));
+    --_popover-border-color: var(--popover-border-color, var(--materials-relief-floating-edge, var(--color-edge, lightgray)));
+    --_popover-radius: var(--popover-radius, var(--radius-surface, 1.1875em));
+    --_popover-bg: var(--popover-bg, var(--materials-relief-floating-ground, var(--color-over-2, white)));
     --_popover-fg: var(--popover-fg, var(--color-ink, black));
-    --_popover-offset: var(--popover-offset, var(--margin, 0.4375em));
+    --_popover-offset: var(--popover-offset, var(--control-margin, 0.4375em));
     --_popover-max-width: var(--popover-max-width, calc(100vw - 2 * var(--page-margin, 2.375em)));
     --_popover-max-height: var(--popover-max-height, calc(100vh - 2 * var(--page-margin, 2.375em)));
     --_popover-step: var(--popover-step, var(--popup-step, 2.375em));
     --_popover-cap: var(--popover-cap, var(--popup-cap, 28.5em));
-    --_popover-shadow: var(--popover-shadow, var(--relief-floating-shadow, none));
-    --_popover-filter: var(--popover-filter, var(--relief-floating-filter, none));
-    --_popover-rim: var(--popover-rim, linear-gradient(to bottom right, var(--relief-floating-lit) calc(50% - var(--relief-floating-blend) * calc(var(--_popover-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_popover-radius))))), var(--relief-floating-shade) calc(50% + var(--relief-floating-blend) * calc(var(--_popover-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_popover-radius)))))) border-box border-area no-repeat,);
+    --_popover-shadow: var(--popover-shadow, var(--materials-relief-floating-shadow, none));
+    --_popover-filter: var(--popover-filter, var(--materials-relief-floating-filter, none));
+    --_popover-rim: var(--popover-rim, linear-gradient(to bottom right, var(--materials-relief-floating-lit) calc(50% - var(--materials-relief-floating-blend) * calc(var(--_popover-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_popover-radius))))), var(--materials-relief-floating-shade) calc(50% + var(--materials-relief-floating-blend) * calc(var(--_popover-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_popover-radius)))))) border-box border-area no-repeat,);
   }
   /* Its fills, for what sits on it (D80): the dialog level's rung, over-2, and the rungs one up and one down. */
-  ui-popover { --fill: var(--color-over-2); --fill-up: var(--color-over-2); --fill-down: var(--color-over-1); }
+  ui-popover { --color-fill: var(--color-over-2); --color-fill-up: var(--color-over-2); --color-fill-down: var(--color-over-1); }
   /* Closed, and before the element has upgraded and set popover on itself: not drawn. */
   ui-popover:not(:popover-open), ui-popover[hidden] { display: none !important; }
   /* Below, at the trigger's start edge, flipped above when it does not fit. No inset or margin is auto (popup.js). Left to right by an area; right to left

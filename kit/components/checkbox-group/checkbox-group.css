@@ -4,8 +4,8 @@
 @layer kit {
   /* tokens */
   ui-checkbox-group {
-    --_checkbox-group-gap: var(--checkbox-group-gap, var(--field-gap, 0.4375em));
-    --_checkbox-group-disabled-opacity: var(--checkbox-group-disabled-opacity, 0.45);
+    --_checkbox-group-gap: var(--checkbox-group-gap, var(--levels-field-gap, 0.4375em));
+    --_checkbox-group-disabled-opacity: var(--checkbox-group-disabled-opacity, var(--control-disabled-opacity, 0.45));
   }
   ui-checkbox-group { display: flex; flex-direction: column; gap: var(--_checkbox-group-gap); }
   ui-checkbox-group[hidden] { display: none !important; }

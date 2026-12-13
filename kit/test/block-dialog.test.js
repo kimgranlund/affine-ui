@@ -45,8 +45,8 @@ await test('block-dialog: geometry at 10, 14 and 22px: centred above the breakpo
     let f = await fixture({ size: F, style: '--block-dialog-sheet-below:1px' });
     f.bd.open();
     await settle();
-    const R = token(f.w, '--dialog-radius'), B = token(f.w, '--border'), I = token(f.w, '--page-margin'), H = token(f.w, '--control-height');
-    const P = token(f.w, '--dialog-padding'), L = token(f.w, '--line-title'), M = token(f.w, '--margin');
+    const R = token(f.w, '--radius-dialog'), B = token(f.w, '--control-border'), I = token(f.w, '--page-margin'), H = token(f.w, '--control-height');
+    const P = token(f.w, '--levels-dialog-padding'), L = token(f.w, '--type-line-title'), M = token(f.w, '--control-margin');
     let d = f.dlg.getBoundingClientRect();
     near(d.left, vw - d.right, `${F}px centred: as far from the left as from the right`);
     near(d.top, vh - d.bottom, `${F}px centred: as far from the top as from the bottom`);
@@ -85,7 +85,7 @@ await test('block-dialog: a dialog opened by its open attribute is not modal and
   await settle();
   eq([f.dlg.open, f.dlg.matches(':modal'), f.bd.matches(':state(open)')], [true, false, true], 'open, not modal, and the block says open');
   eq(f.dlg.getBoundingClientRect().width < document.documentElement.clientWidth, true, 'not the viewport\'s width');
-  near(px(f.dlg, 'borderBottomLeftRadius'), token(f.w, '--dialog-radius'), 'its bottom corners stay round');
+  near(px(f.dlg, 'borderBottomLeftRadius'), token(f.w, '--radius-dialog'), 'its bottom corners stay round');
   done(f);
 });
 
@@ -204,7 +204,7 @@ for (const [tag, markup] of [['ui-select', '<ui-select id="in" aria-label="In"><
       await settle();
       f.bd.open();
       await settle();
-      const el = f.dlg.querySelector('#in'), M = token(f.w, '--margin');
+      const el = f.dlg.querySelector('#in'), M = token(f.w, '--control-margin');
       el.open = true;
       await wait(120); await settle();
       const list = el.querySelector(':scope > [data-part="list"]'), b = el.getBoundingClientRect(), l = list.getBoundingClientRect();

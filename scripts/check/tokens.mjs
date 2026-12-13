@@ -103,7 +103,7 @@ for (const g of groups) {
     if (!value) return ['the built file declares no --elevation-h3'];
     const layers = topLevel(value), out = [], M = 14 - 9;
     if (layers.length !== H3_AT_14.length) return [`--elevation-h3 has ${layers.length} layers, Massimo's popup ${H3_AT_14.length}`];
-    const length = (t) => (t === '0' ? 0 : Number(/^calc\((-?[\d.e-]+) \* var\(--margin\)\)$/.exec(t)?.[1] ?? NaN) * M);
+    const length = (t) => (t === '0' ? 0 : Number(/^calc\((-?[\d.e-]+) \* var\(--control-margin\)\)$/.exec(t)?.[1] ?? NaN) * M);
     layers.forEach((l, i) => {
       const m = /^0 (0|calc\([^)]*\)\)) (0|calc\([^)]*\)\)) (0|calc\([^)]*\)\)) light-dark\(rgb\([\d ]+\/ ([\d.e-]+)\), rgb\([\d ]+\/ ([\d.e-]+)\)\)$/.exec(l);
       if (!m) { out.push(`layer ${i}: cannot read "${l.slice(0, 80)}"`); return; }
@@ -121,20 +121,20 @@ for (const g of groups) {
   const pinMissed = pinCases.filter(([, ps, w]) => !ps.some((x) => x.includes(w))).map(([what, ps]) => `${what}: ${ps.slice(0, 2).join('; ') || 'nothing'}`);
   check(!pinReal.length && !pinMissed.length && flipped !== built, `tokens/elevation: --elevation-h3 at 14px text equals massimo-v4's popup cast written out apart from the generator: each of its ${H3_AT_14.length} layers' drop, blur and spread in px and alpha in light and dark; the pin bites (${pinCases.length} fixtures: a spread's sign flipped, an alpha off by a digit)`, [...pinReal.slice(0, 4), ...pinMissed].join(' | ') + (pinReal.length ? '. elevationCasts in scripts/theme.mjs no longer gives Massimo\'s cast' : ''));
   const wholeReal = wholeProblems(eg);
-  const guideKind = (name, kind) => ({ ...eg, derived: [...eg.derived, { name, formula: kind === 'shadow' ? '0 calc(0.75 * var(--margin)) 0 0 light-dark(rgb(0 0 0 / 0.1), rgb(0 0 0 / 0.2))' : 'calc(0.75 * var(--margin))', line: '0.75F - 6.75' }], guidance: [...eg.guidance, { tokens: [name], layer: 'semantic', kind, scales: 'F', what: 'x', use: 'x' }] });
+  const guideKind = (name, kind) => ({ ...eg, derived: [...eg.derived, { name, formula: kind === 'shadow' ? '0 calc(0.75 * var(--control-margin)) 0 0 light-dark(rgb(0 0 0 / 0.1), rgb(0 0 0 / 0.2))' : 'calc(0.75 * var(--control-margin))', line: '0.75F - 6.75' }], guidance: [...eg.guidance, { tokens: [name], layer: 'semantic', kind, scales: 'F', what: 'x', use: 'x' }] });
   const swapH3 = (formula) => ({ ...eg, derived: eg.derived.map((d) => (d.name === '--elevation-h3' ? { ...d, formula } : d)) });
   const wholeCases = [
     ['a non-shadow length that is fractional', wholeProblems(guideKind('--elevation-fixture', 'length')), '--elevation-fixture is 0.75px at 10px'],
     ['the same value as a shadow (D82)', wholeProblems(guideKind('--elevation-fixture', 'shadow')), null],
-    ['a shadow length in px', wholeProblems(swapH3(h3.replace(/calc\(0\.046875 \* var\(--margin\)\)/, '0.5px'))), 'is not a multiple of M'],
-    ['a length with no line', wholeProblems({ ...eg, derived: [...eg.derived, { name: '--elevation-fixture', formula: 'var(--margin)' }] }), 'cannot be held whole'],
-    ['a whole line', wholeProblems({ ...eg, derived: [...eg.derived, { name: '--elevation-fixture', formula: 'var(--slot)', line: '2F - 8' }] }), null],
+    ['a shadow length in px', wholeProblems(swapH3(h3.replace(/calc\(0\.046875 \* var\(--control-margin\)\)/, '0.5px'))), 'is not a multiple of M'],
+    ['a length with no line', wholeProblems({ ...eg, derived: [...eg.derived, { name: '--elevation-fixture', formula: 'var(--control-margin)' }] }), 'cannot be held whole'],
+    ['a whole line', wholeProblems({ ...eg, derived: [...eg.derived, { name: '--elevation-fixture', formula: 'var(--control-slot)', line: '2F - 8' }] }), null],
   ];
   const wholeMissed = wholeCases.filter(([, ps, w]) => (w === null ? ps.length : !ps.some((x) => x.includes(w)))).map(([what, ps]) => `${what}: ${ps.slice(0, 2).join('; ') || 'nothing'}`);
   check(!wholeReal.length && !wholeMissed.length && eg.derived.length === 8, `tokens/elevation: every length of the group is whole at 10, 14 and 22px but a shadow's, which may be fractional (D82) and is a multiple of M; the rule bites (${wholeCases.length} fixtures)`, [...wholeReal, ...wholeMissed].slice(0, 4).join(' | '));
 }
 
-// Materials (L-062, D77, D80): every relief role is --relief-<relief>-<aspect> and initial on the root; materials.css's rules are one scope per material, ending at the next region naming one,
+// Materials (L-062, D77, D80): every relief role is --materials-relief-<relief>-<aspect> and initial on the root; materials.css's rules are one scope per material, ending at the next region naming one,
 // on :scope, .scope and ui-tier, each setting every relief role once and nothing else, Flat each to initial. Fixtures: each an edit of the real stylesheet or manifest.
 {
   const schema = await import(at('tokens/manifest.ts'));
@@ -146,27 +146,27 @@ for (const g of groups) {
   const withRole = (name, value) => ({ ...mg, constants: [...mg.constants, { name, default: value }] });
   const cases = [
     ['a material that sets a length', materialProblems(add('physical', 'padding: 3px;'), mg, schema), 'physical sets padding'],
-    ['a material that moves a fill', materialProblems(add('outline', '--fill: var(--color-over-2);'), mg, schema), 'outline sets --fill'],
+    ['a material that moves a fill', materialProblems(add('outline', '--color-fill: var(--color-over-2);'), mg, schema), 'outline sets --color-fill'],
     ['a material that repaints a rung', materialProblems(add('frosted-glass', '--color-over-1: white;'), mg, schema), 'frosted-glass sets --color-over-1'],
-    ['flat with a value', materialProblems(raw.replace(head('flat') + '    --relief-lifted-ground: initial;', head('flat') + '    --relief-lifted-ground: red;'), mg, schema), 'flat sets --relief-lifted-ground to red'],
-    ['a material that leaves a role to its host', materialProblems(raw.replace(/    --relief-floating-filter: initial;\n(  \}\n\}\n\/\* Where an engine)/, '$1'), mg, schema), 'outline sets --relief-floating-filter 0 times'],
+    ['flat with a value', materialProblems(raw.replace(head('flat') + '    --materials-relief-lifted-ground: initial;', head('flat') + '    --materials-relief-lifted-ground: red;'), mg, schema), 'flat sets --materials-relief-lifted-ground to red'],
+    ['a material that leaves a role to its host', materialProblems(raw.replace(/    --materials-relief-floating-filter: initial;\n(  \}\n\}\n\/\* Where an engine)/, '$1'), mg, schema), 'outline sets --materials-relief-floating-filter 0 times'],
     ['a scope that does not stop at a nested material', materialProblems(raw.replace('[data-material="frosted-glass"]) to ([data-material])', '[data-material="frosted-glass"]) to (.x)'), mg, schema), 'frosted-glass: its scope ends at .x'],
     ['a scope on its region only', materialProblems(raw.replace(head('liquid-glass'), head('liquid-glass', ':scope')), mg, schema), 'liquid-glass: its rule is on :scope'],
     ['a material gone', materialProblems(raw.replace(/@scope \(\[data-material="outline"\][\s\S]*?(?=\/\* Where an engine)/, ''), mg, schema), 'outline has no scope'],
     ['a material commented out', materialProblems(raw.replace(/(@scope \(\[data-material="outline"\][\s\S]*?)(?=\/\* Where an engine)/, '/* $1 */'), mg, schema), 'outline has no scope'],
     ['a material named off the list', materialProblems(raw.replace('[data-material="liquid-glass"]', '[data-material="glass"]'), mg, schema), 'names one of'],
-    ['a line inside a lit material\'s edge', materialProblems(raw.replace(/(\[data-material="physical"\][\s\S]*?--relief-lifted-shadow: )/, '$1inset 0 var(--border, 1px) 0 var(--paint-bevel-top), '), mg, schema), 'physical: --relief-lifted-shadow draws a line'],
-    ['a ring inside a flush edge', materialProblems(raw.replace(/(\[data-material="liquid-glass"\][\s\S]*?--relief-flush-shadow: )/, '$1inset 0 0 0 calc(var(--border, 1px) / 2) var(--paint-recess-ring), '), mg, schema), 'liquid-glass: --relief-flush-shadow draws a line'],
-    ['a rim under an edge that is drawn', materialProblems(raw.replace(/(\[data-material="frosted-glass"\][\s\S]*?--relief-floating-edge: )transparent/, '$1var(--color-edge)'), mg, schema), 'frosted-glass: --relief-floating-edge is'],
-    ['a rim with no shade', materialProblems(raw.replace(/(\[data-material="physical"\][\s\S]*?--relief-lifted-shade: )[^;]+/, '$1initial'), mg, schema), 'a rim needs all three'],
+    ['a line inside a lit material\'s edge', materialProblems(raw.replace(/(\[data-material="physical"\][\s\S]*?--materials-relief-lifted-shadow: )/, '$1inset 0 var(--control-border, 1px) 0 var(--materials-paint-bevel-top), '), mg, schema), 'physical: --materials-relief-lifted-shadow draws a line'],
+    ['a ring inside a flush edge', materialProblems(raw.replace(/(\[data-material="liquid-glass"\][\s\S]*?--materials-relief-flush-shadow: )/, '$1inset 0 0 0 calc(var(--control-border, 1px) / 2) var(--materials-paint-recess-ring), '), mg, schema), 'liquid-glass: --materials-relief-flush-shadow draws a line'],
+    ['a rim under an edge that is drawn', materialProblems(raw.replace(/(\[data-material="frosted-glass"\][\s\S]*?--materials-relief-floating-edge: )transparent/, '$1var(--color-edge)'), mg, schema), 'frosted-glass: --materials-relief-floating-edge is'],
+    ['a rim with no shade', materialProblems(raw.replace(/(\[data-material="physical"\][\s\S]*?--materials-relief-lifted-shade: )[^;]+/, '$1initial'), mg, schema), 'a rim needs all three'],
     ['no two-tone border', materialProblems(raw.replace(/@supports not [\s\S]*$/, ''), mg, schema), 'holds 0 blocks'],
-    ['a two-tone border the wrong way round', materialProblems(raw.replace('--relief-floating-edge: var(--relief-floating-lit) var(--relief-floating-shade) var(--relief-floating-shade) var(--relief-floating-lit)', '--relief-floating-edge: var(--relief-floating-shade) var(--relief-floating-lit) var(--relief-floating-lit) var(--relief-floating-shade)'), mg, schema), 'the two-tone block: --relief-floating-edge'],
+    ['a two-tone border the wrong way round', materialProblems(raw.replace('--materials-relief-floating-edge: var(--materials-relief-floating-lit) var(--materials-relief-floating-shade) var(--materials-relief-floating-shade) var(--materials-relief-floating-lit)', '--materials-relief-floating-edge: var(--materials-relief-floating-shade) var(--materials-relief-floating-lit) var(--materials-relief-floating-lit) var(--materials-relief-floating-shade)'), mg, schema), 'the two-tone block: --materials-relief-floating-edge'],
     ['a two-tone border on fewer materials', materialProblems(raw.replace('@scope ([data-material="physical"], ', '@scope ('), mg, schema), 'the two-tone block is on'],
-    ['a relief off the list', materialProblems(raw, withRole('--relief-raised-ground', 'initial'), schema), '--relief-raised-ground: a relief role is'],
-    ['a relief role set on the root', materialProblems(raw, { ...mg, constants: mg.constants.map((c) => (c.name === '--relief-lifted-shadow' ? { ...c, default: 'none' } : c)) }, schema), '--relief-lifted-shadow is none on the root'],
+    ['a relief off the list', materialProblems(raw, withRole('--materials-relief-raised-ground', 'initial'), schema), '--materials-relief-raised-ground: a relief role is'],
+    ['a relief role set on the root', materialProblems(raw, { ...mg, constants: mg.constants.map((c) => (c.name === '--materials-relief-lifted-shadow' ? { ...c, default: 'none' } : c)) }, schema), '--materials-relief-lifted-shadow is none on the root'],
   ];
   const missed = cases.filter(([, ps, w]) => !ps.some((x) => x.includes(w))).map(([what, ps]) => `${what}: ${ps.slice(0, 2).join('; ') || 'nothing'}`);
-  check(!real.length && !missed.length, `tokens/materials: each of the ${schema.MATERIALS.length} materials is one scope that stops at the next region naming one and sets every one of the ${mg.constants.filter((c) => c.name.startsWith('--relief-')).length} relief roles and nothing else (no rung, fill or length; Flat unset), each role initial on the root; the rule bites (${cases.length} fixtures)`, [...real, ...missed].slice(0, 6).join(' | '));
+  check(!real.length && !missed.length, `tokens/materials: each of the ${schema.MATERIALS.length} materials is one scope that stops at the next region naming one and sets every one of the ${mg.constants.filter((c) => c.name.startsWith('--materials-relief-')).length} relief roles and nothing else (no rung, fill or length; Flat unset), each role initial on the root; the rule bites (${cases.length} fixtures)`, [...real, ...missed].slice(0, 6).join(' | '));
 }
 
 // D90: a rim's shade never reads stronger than its light, over the materials' stops (L-128). Fixtures: a stop weakened or strengthened, through the constant, a scheme and a scope.
@@ -174,12 +174,12 @@ for (const g of groups) {
   const raw = await read('tokens/materials/materials.css'), color = await read('tokens/color/color.css');
   const real = shadeProblems(raw, color), swap = (from, to) => { const t = raw.replace(from, to); return t === raw ? { read: 0, problems: ['the fixture changes nothing'] } : shadeProblems(t, color); };
   const cases = [
-    ['the shade before D90', swap('rgb(27 28 32 / 0.05), rgb(0 0 0 / 0.6)', 'rgb(27 28 32 / 0.16), rgb(0 0 0 / 0.6)'), 'physical, light: --relief-lifted-shade reads stronger'],
-    ['a dark light that is weaker than its shade', swap('--paint-bevel-top: light-dark(rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.25))', '--paint-bevel-top: light-dark(rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.03))'), 'physical, dark: --relief-floating-shade reads stronger'],
-    ['a frosted rim the wrong way round', swap(/(\[data-material="frosted-glass"\][\s\S]*?--relief-lifted-lit: )var\(--paint-rim-frosted-top\)(;\s*--relief-lifted-shade: )var\(--paint-rim-frosted-bottom\)/, '$1var(--paint-rim-frosted-bottom)$2var(--paint-rim-frosted-top)'), 'frosted-glass, light: --relief-lifted-shade reads stronger'],
-    ['a solid part\'s shade', swap('--paint-solid-shade: rgb(0 0 0 / 0.3)', '--paint-solid-shade: rgb(0 0 0 / 0.5)'), 'liquid-glass, dark: --relief-lifted-solid-shade reads stronger'],
-    ['a stop this does not read', swap('--paint-solid-lit: rgb(255 255 255 / 0.6)', '--paint-solid-lit: hsl(0 0% 100%)'), 'is not a colour this reads'],
-    ['a shade in a comment', swap('--paint-solid-shade: rgb(0 0 0 / 0.3);', '--paint-solid-shade: rgb(0 0 0 / 0.3); /* --paint-solid-shade: rgb(0 0 0 / 0.9); */'), null],
+    ['the shade before D90', swap('rgb(27 28 32 / 0.05), rgb(0 0 0 / 0.6)', 'rgb(27 28 32 / 0.16), rgb(0 0 0 / 0.6)'), 'physical, light: --materials-relief-lifted-shade reads stronger'],
+    ['a dark light that is weaker than its shade', swap('--materials-paint-bevel-top: light-dark(rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.25))', '--materials-paint-bevel-top: light-dark(rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.03))'), 'physical, dark: --materials-relief-floating-shade reads stronger'],
+    ['a frosted rim the wrong way round', swap(/(\[data-material="frosted-glass"\][\s\S]*?--materials-relief-lifted-lit: )var\(--materials-paint-rim-frosted-top\)(;\s*--materials-relief-lifted-shade: )var\(--materials-paint-rim-frosted-bottom\)/, '$1var(--materials-paint-rim-frosted-bottom)$2var(--materials-paint-rim-frosted-top)'), 'frosted-glass, light: --materials-relief-lifted-shade reads stronger'],
+    ['a solid part\'s shade', swap('--materials-paint-solid-shade: rgb(0 0 0 / 0.3)', '--materials-paint-solid-shade: rgb(0 0 0 / 0.5)'), 'liquid-glass, dark: --materials-relief-lifted-solid-shade reads stronger'],
+    ['a stop this does not read', swap('--materials-paint-solid-lit: rgb(255 255 255 / 0.6)', '--materials-paint-solid-lit: hsl(0 0% 100%)'), 'is not a colour this reads'],
+    ['a shade in a comment', swap('--materials-paint-solid-shade: rgb(0 0 0 / 0.3);', '--materials-paint-solid-shade: rgb(0 0 0 / 0.3); /* --materials-paint-solid-shade: rgb(0 0 0 / 0.9); */'), null],
   ];
   const missed = cases.filter(([, r, want]) => (want === null ? r.problems.length : !r.problems.some((x) => x.includes(want)))).map(([what, r]) => `${what}: ${r.problems.slice(0, 2).join('; ') || 'nothing'}`);
   check(real.read > 0 && !real.problems.length && !missed.length, `tokens/materials: no rim's shade reads stronger than its light, in lightness over each ground a rim can have (D90; ${real.read} comparisons, ${cases.length} fixtures)`, [...(real.read ? [] : ['nothing was read']), ...real.problems, ...missed].slice(0, 6).join(' | '));
@@ -220,29 +220,29 @@ if (!THEME_ERRORS.length) {
     ['a constant that does not exist', themeProblems(edit(() => k('--slot-tilt', '2')), ctx), '--slot-tilt, which is no constant'],
     ['a derived token named as an input', themeProblems(edit(() => k('--control-height', '30px')), ctx), 'a derived token of tokens/control'],
     ['a colour role set directly (D75)', themeProblems(edit(() => k('--color-ink', 'red')), ctx), 'of the colour group'],
-    ['a scale step set directly', themeProblems(edit(() => k('--accent-9', 'red')), ctx), 'of the colour group'],
-    ['a relief role set by a theme, not a material', themeProblems(edit(() => k('--relief-lifted-ground', 'red')), ctx), 'a relief role'],
-    ['a value of the wrong kind', themeProblems(edit(() => k('--slot-offset', '2')), ctx), '--slot-offset is 2, a number; its default -8px is a px'],
-    ['an override equal to its default', themeProblems(edit(() => k('--slot-slope', '2')), ctx), 'is its default'],
-    ['an override with no reason', themeProblems(edit(() => k('--slot-slope', '2.5', ' ')), ctx), 'has no reason'],
+    ['a scale step set directly', themeProblems(edit(() => k('--color-accent-9', 'red')), ctx), 'of the colour group'],
+    ['a relief role set by a theme, not a material', themeProblems(edit(() => k('--materials-relief-lifted-ground', 'red')), ctx), 'a relief role'],
+    ['a value of the wrong kind', themeProblems(edit(() => k('--control-slot-offset', '2')), ctx), '--control-slot-offset is 2, a number; its default -8px is a px'],
+    ['an override equal to its default', themeProblems(edit(() => k('--control-slot-slope', '2')), ctx), 'is its default'],
+    ['an override with no reason', themeProblems(edit(() => k('--control-slot-slope', '2.5', ' ')), ctx), 'has no reason'],
     ['a family the source lacks', themeProblems(edit((t) => ({ colour: { ...t.colour, accent: { light: 'heather', dark: 'violet', reason: 'x' } } })), ctx), '"heather", no family'],
     ['a scale with no dark family (D76)', themeProblems(edit((t) => ({ colour: { ...t.colour, accent: { light: 'violet', reason: 'x' } } })), ctx), 'missing: every theme has both schemes'],
     ['a role named as a scale', themeProblems(edit((t) => ({ colour: { ...t.colour, ink: { light: 'mauve', dark: 'mauve', reason: 'x' } } })), ctx), 'colour names ink, which is no role scale'],
     ['a material off the list', themeProblems(edit(() => ({ material: 'glass' })), ctx), 'material "glass" is none of'],
     ['a material with no reason', themeProblems(edit(() => ({ material: 'physical' })), ctx), 'has no materialReason'],
-    ['an elevation key that is not an elevation constant', themeProblems(edit(() => ({ elevation: { '--slot-slope': { value: '2.5', reason: 'x' } } })), ctx), 'no constant of tokens/elevation'],
+    ['an elevation key that is not an elevation constant', themeProblems(edit(() => ({ elevation: { '--control-slot-slope': { value: '2.5', reason: 'x' } } })), ctx), 'no constant of tokens/elevation'],
     ['an elevation constant under constants', themeProblems(edit(() => k('--elevation-ratio', '3')), ctx), 'goes in the elevation field'],
     ['faces that name no stylesheet', themeProblems(edit(() => ({ faces: { stylesheet: 'tokens/serif.css', reason: 'x' } })), ctx), 'faces names "tokens/serif.css"'],
-    ['a key that is no input (a formula)', themeProblems(edit(() => ({ formulas: { '--slot': 'calc(3 * var(--F))' } })), ctx), 'holds formulas, which is no input'],
-    ['Affine with an override', themeProblems(THEMES.map((t, i) => (i ? t : { ...t, ...k('--slot-slope', '2.5') })), ctx), 'affine overrides an input'],
+    ['a key that is no input (a formula)', themeProblems(edit(() => ({ formulas: { '--control-slot': 'calc(3 * var(--F))' } })), ctx), 'holds formulas, which is no input'],
+    ['Affine with an override', themeProblems(THEMES.map((t, i) => (i ? t : { ...t, ...k('--control-slot-slope', '2.5') })), ctx), 'affine overrides an input'],
     ['Affine not first', themeProblems([...THEMES.slice(1), THEMES[0]], ctx), 'Affine, today\'s inputs, comes first'],
     ['a theme file not in the registry', themeProblems(THEMES.filter((t) => t.id !== 'sage-teal'), ctx), 'sage-teal.theme.ts is not in tokens/themes/registry.ts'],
     ['a registry entry with no file', themeProblems([...THEMES, { ...mv, id: 'ghost' }], ctx), 'lists ghost, which has no file'],
     ['a built file with a role it does not override', themeBuiltProblems(mv, mvCss.replace(/\n\}\n/, '\n  --color-ink: red;\n}\n'), src), 'declares --color-ink, which mauve-violet does not override'],
-    ['a built file with a step not the source\'s', themeBuiltProblems(mv, mvCss.replace(/(--accent-9: light-dark\(oklch\()0\./, '$11.'), src), '--accent-9 is'],
-    ['a built file missing a step', themeBuiltProblems(mv, mvCss.replace(/\n  --neutral-a12:[^\n]*/, ''), src), '--neutral-a12 is not declared'],
+    ['a built file with a step not the source\'s', themeBuiltProblems(mv, mvCss.replace(/(--color-accent-9: light-dark\(oklch\()0\./, '$11.'), src), '--color-accent-9 is'],
+    ['a built file missing a step', themeBuiltProblems(mv, mvCss.replace(/\n  --color-neutral-a12:[^\n]*/, ''), src), '--color-neutral-a12 is not declared'],
     ['a built file with a rule elsewhere', themeBuiltProblems(mv, `${mvCss}\nui-button { padding: 0; }\n`, src), 'has a rule on ui-button'],
-    ['Affine\'s built file with a declaration', themeBuiltProblems(THEMES[0], `${affCss}:root[data-affine-theme="affine"] { --slot-slope: 2.5; }\n`, src), 'which affine does not override'],
+    ['Affine\'s built file with a declaration', themeBuiltProblems(THEMES[0], `${affCss}:root[data-affine-theme="affine"] { --control-slot-slope: 2.5; }\n`, src), 'which affine does not override'],
   ];
   // the jig's change set (kit/blocks/jig/jig.js changeSet()): its changes become constants a theme holds; a set that pins a derived value is refused
   const set = { $schema: 'jig.changeset/1', note: 'a rounder control', changes: [{ path: '/radius/slope', label: 'Slope', from: 1, to: 2, home: 'tokens/radius/radius.css --radius-slope' }, { path: '/radius/offset', label: 'Offset', from: -6, to: -16, home: 'tokens/radius/radius.css --radius-offset' }], overrides: [] };
@@ -255,36 +255,36 @@ if (!THEME_ERRORS.length) {
     if (themeBuiltProblems(t, themeCss(t, { groups, src }), src).length) jigMissed.push(`its built file: ${themeBuiltProblems(t, themeCss(t, { groups, src }), src).slice(0, 2).join('; ')}`);
   } catch (e) { jigMissed.push(`themeFromChangeSet threw: ${e.message}`); }
   try { themeFromChangeSet({ ...set, overrides: [{ target: '--control-height', to: 31 }] }, { id: 'pin', name: 'Pin', sentence: 'x' }, groups); jigMissed.push('a change set with overrides was accepted'); } catch (e) { if (!/inputs only/.test(e.message)) jigMissed.push(`a change set with overrides: ${e.message}`); }
-  // D101: a set made under a theme is that theme's file with the changes over it, never the changes alone; its from is the theme's value (Editorial's --end-empty-share is 1, Affine's 0.5)
+  // D101: a set made under a theme is that theme's file with the changes over it, never the changes alone; its from is the theme's value (Editorial's --control-end-empty-share is 1, Affine's 0.5)
   {
     const ed = THEMES.find((t) => t.id === 'editorial'), edBefore = JSON.stringify(ed);
     const home = (prop) => `tokens/themes/editorial.theme.ts ${prop}`;
     const under = (changes, theme = 'editorial', extra = {}) => ({ $schema: 'jig.changeset/1', note: 'wider empty ends', context: { theme }, changes, overrides: [], ...extra });
     const run = (set) => { try { return themeFromChangeSet(set, { id: 'ignored', name: 'Ignored', sentence: 'Ignored.' }, groups); } catch (e) { return e; } };
-    const moved = run(under([{ path: '/end/empty-share', label: 'Empty', from: 1, to: 1.5, home: home('--end-empty-share') }]));
-    const added = run(under([{ path: '/end/cell-share', label: 'Cell', from: 1, to: 1.5, home: home('--end-cell-share') }]));
-    const back = run(under([{ path: '/end/empty-share', label: 'Empty', from: 1, to: 0.5, home: home('--end-empty-share') }]));
+    const moved = run(under([{ path: '/end/empty-share', label: 'Empty', from: 1, to: 1.5, home: home('--control-end-empty-share') }]));
+    const added = run(under([{ path: '/end/cell-share', label: 'Cell', from: 1, to: 1.5, home: home('--control-end-cell-share') }]));
+    const back = run(under([{ path: '/end/empty-share', label: 'Empty', from: 1, to: 0.5, home: home('--control-end-empty-share') }]));
     const none = run(under([]));
     const elevated = run(under([{ path: '/elevation/ratio', label: 'Ratio', from: 0, to: 3, home: home('--elevation-ratio') }]));
     const fix = (name, ok) => { if (!ok) jigMissed.push(`a set made under Editorial: ${name}`); };
-    fix('a moved constant replaces the theme\'s value', moved?.constants?.['--end-empty-share']?.value === '1.5' && moved.constants['--end-empty-share'].reason === 'wider empty ends');
-    fix('it is Editorial: id, name, sentence, material, faces, colour and the constants it did not move', moved?.id === 'editorial' && moved.name === 'Editorial' && moved.sentence === ed.sentence && moved.material === ed.material && JSON.stringify(moved.faces) === JSON.stringify(ed.faces) && JSON.stringify(moved.colour) === JSON.stringify(ed.colour) && moved.constants['--radius-offset']?.value === '3px' && moved.constants['--label-case']?.value === 'uppercase');
-    fix('a constant the theme lacks is added beside its own', added?.constants?.['--end-cell-share']?.value === '1.5' && added.constants['--end-empty-share']?.value === '1');
-    fix('a constant moved back to its default drops its entry', back?.constants && !('--end-empty-share' in back.constants) && '--label-case' in back.constants);
+    fix('a moved constant replaces the theme\'s value', moved?.constants?.['--control-end-empty-share']?.value === '1.5' && moved.constants['--control-end-empty-share'].reason === 'wider empty ends');
+    fix('it is Editorial: id, name, sentence, material, faces, colour and the constants it did not move', moved?.id === 'editorial' && moved.name === 'Editorial' && moved.sentence === ed.sentence && moved.material === ed.material && JSON.stringify(moved.faces) === JSON.stringify(ed.faces) && JSON.stringify(moved.colour) === JSON.stringify(ed.colour) && moved.constants['--radius-offset']?.value === '3px' && moved.constants['--type-label-case']?.value === 'uppercase');
+    fix('a constant the theme lacks is added beside its own', added?.constants?.['--control-end-cell-share']?.value === '1.5' && added.constants['--control-end-empty-share']?.value === '1');
+    fix('a constant moved back to its default drops its entry', back?.constants && !('--control-end-empty-share' in back.constants) && '--type-label-case' in back.constants);
     fix('with no change it is the theme itself', none?.id === 'editorial' && JSON.stringify(none) === edBefore);
     fix('the result is a theme the registry accepts', !(moved instanceof Error) && !themeProblems(THEMES.map((t) => (t.id === 'editorial' ? moved : t)), ctx).length && !(added instanceof Error) && !themeProblems(THEMES.map((t) => (t.id === 'editorial' ? added : t)), ctx).length && !(back instanceof Error) && !themeProblems(THEMES.map((t) => (t.id === 'editorial' ? back : t)), ctx).length);
-    fix('themeSource is Editorial\'s file with the change: its faces and the moved value', !(moved instanceof Error) && themeSource(moved).includes('editorial-faces.css') && /"--end-empty-share": \{\s*"value": "1.5"/.test(themeSource(moved)) && themeSource(moved).includes('"--label-tracking"'));
+    fix('themeSource is Editorial\'s file with the change: its faces and the moved value', !(moved instanceof Error) && themeSource(moved).includes('editorial-faces.css') && /"--control-end-empty-share": \{\s*"value": "1.5"/.test(themeSource(moved)) && themeSource(moved).includes('"--type-label-tracking"'));
     fix('an elevation constant goes to the elevation field', !(elevated instanceof Error) && elevated.elevation?.['--elevation-ratio']?.value === '3' && !('--elevation-ratio' in (elevated.constants ?? {})));
     fix('the registry\'s own theme is not changed', JSON.stringify(ed) === edBefore);
-    const unknown = run(under([{ path: '/end/empty-share', from: 1, to: 1.5, home: home('--end-empty-share') }], 'no-such-theme'));
+    const unknown = run(under([{ path: '/end/empty-share', from: 1, to: 1.5, home: home('--control-end-empty-share') }], 'no-such-theme'));
     fix('a theme that is none is refused, naming it', unknown instanceof Error && /no-such-theme/.test(unknown.message));
     const fixAffine = (name, ok) => { if (!ok) jigMissed.push(`a set made under Affine: ${name}`); };
-    const aff = run({ $schema: 'jig.changeset/1', note: 'wider empty ends', context: { theme: 'affine' }, changes: [{ path: '/end/empty-share', from: 0.5, to: 1.5, home: 'tokens/control/control.css --end-empty-share' }], overrides: [] });
-    fixAffine('a set made on Affine is as before: a theme of the given id with the changes alone', aff?.id === 'ignored' && Object.keys(aff.constants ?? {}).join() === '--end-empty-share');
+    const aff = run({ $schema: 'jig.changeset/1', note: 'wider empty ends', context: { theme: 'affine' }, changes: [{ path: '/end/empty-share', from: 0.5, to: 1.5, home: 'tokens/control/control.css --control-end-empty-share' }], overrides: [] });
+    fixAffine('a set made on Affine is as before: a theme of the given id with the changes alone', aff?.id === 'ignored' && Object.keys(aff.constants ?? {}).join() === '--control-end-empty-share');
     fixAffine('a set with no change made on Affine is still refused', run({ $schema: 'jig.changeset/1', note: 'x', context: { theme: 'affine' }, changes: [], overrides: [] }) instanceof Error);
     // D105: a change whose from equals its to writes nothing, under every theme. The entries are as the jig writes them: ArrowUp then ArrowDown on Affine's empty share ("was 0.5, now 0.5"), and Editorial's empty share typed to its own 1 ("was 1, now 1").
-    const same = { path: '/end/empty-share', label: 'Empty end', from: 0.5, to: 0.5, home: 'tokens/control/control.css --end-empty-share' };
-    const sameEd = { path: '/end/empty-share', label: 'Empty end', from: 1, to: 1, home: home('--end-empty-share') };
+    const same = { path: '/end/empty-share', label: 'Empty end', from: 0.5, to: 0.5, home: 'tokens/control/control.css --control-end-empty-share' };
+    const sameEd = { path: '/end/empty-share', label: 'Empty end', from: 1, to: 1, home: home('--control-end-empty-share') };
     const mk = (note, theme, changes) => ({ $schema: 'jig.changeset/1', ...(note === undefined ? {} : { note }), context: { theme }, changes, overrides: [] });
     const affMixed = run(mk('rounder', 'affine', [same, { path: '/radius/slope', label: 'Slope', from: 1, to: 2, home: 'tokens/radius/radius.css --radius-slope' }]));
     fixAffine('a change that did not move writes no constant, so the theme passes the registry\'s check', affMixed?.id === 'ignored' && Object.keys(affMixed.constants ?? {}).join() === '--radius-slope' && !themeProblems([...THEMES, affMixed], { ...ctx, files: [...ctx.files, 'ignored.theme.ts'] }).length);
@@ -292,8 +292,8 @@ if (!THEME_ERRORS.length) {
     const kept = run(mk('a note that must not replace Editorial\'s reason', 'editorial', [sameEd]));
     fix('under Editorial an unmoved change keeps the theme\'s value and its own reason, whatever the note says', JSON.stringify(kept) === edBefore);
     fix('under Editorial a set of unmoved changes needs no note', JSON.stringify(run(mk(undefined, 'editorial', [sameEd]))) === edBefore);
-    const mixed = run(mk('wider cells', 'editorial', [sameEd, { path: '/end/cell-share', label: 'Cell', from: 1, to: 1.5, home: home('--end-cell-share') }]));
-    fix('mixed with a real change only the real one is written, with the note', mixed?.constants?.['--end-cell-share']?.reason === 'wider cells' && mixed.constants['--end-empty-share']?.value === ed.constants['--end-empty-share'].value && mixed.constants['--end-empty-share'].reason === ed.constants['--end-empty-share'].reason);
+    const mixed = run(mk('wider cells', 'editorial', [sameEd, { path: '/end/cell-share', label: 'Cell', from: 1, to: 1.5, home: home('--control-end-cell-share') }]));
+    fix('mixed with a real change only the real one is written, with the note', mixed?.constants?.['--control-end-cell-share']?.reason === 'wider cells' && mixed.constants['--control-end-empty-share']?.value === ed.constants['--control-end-empty-share'].value && mixed.constants['--control-end-empty-share'].reason === ed.constants['--control-end-empty-share'].reason);
   }
   // the branches no theme uses yet: an elevation override (its casts generated again on the root, its scopes and its tiers), faces (the @import first), a material (by attribute)
   const elev = { ...mv, id: 'fixture-elevation', colour: {}, elevation: { '--elevation-ratio': { value: '3', reason: 'a fixture' } } };
@@ -309,7 +309,7 @@ if (!THEME_ERRORS.length) {
     !elevCss.includes(`${sel}, ${sel} .scope, ${sel} ui-tier {`) && 'an elevation override builds no casts rule on the root, its scopes and its tiers',
     (!h3Theme || h3Theme === h3Default) && 'an elevation override leaves --elevation-h3 as the default cast',
     themeBuiltProblems(elev, elevCss, src).length && `the elevation theme's own file: ${themeBuiltProblems(elev, elevCss, src)[0]}`,
-    !themeBuiltProblems(elev, elevCss.replace(/(ui-tier \{\n)/, '$1  --slot: 3px;\n'), src).some((x) => x.includes('declares --slot, which is no cast')) && 'a non-cast in the casts rule is not caught',
+    !themeBuiltProblems(elev, elevCss.replace(/(ui-tier \{\n)/, '$1  --control-slot: 3px;\n'), src).some((x) => x.includes('declares --control-slot, which is no cast')) && 'a non-cast in the casts rule is not caught',
     themeProblems([...THEMES, faced], { ...ctx, files: [...ctx.files, 'fixture-faces.theme.ts'] }).length && 'faces naming tokens/fonts.css are refused',
     /@import url\("fonts\.css"\)/.test(facedCss) && 'faces are still a relative @import, which a page that inlines its sheets cannot follow',
     !/^\/\*[\s\S]*?\*\/\n@import url\("https:\/\/fonts\.googleapis\.com\//.test(facedCss) && 'the faces\' absolute @import is not first',
@@ -410,13 +410,13 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.color.srg
   ]);
   const SCALES = { neutral: ['slate', 'sand'], accent: ['blue', 'blue'], critical: ['red', 'red'], warning: ['amber', 'amber'], success: ['green', 'green'], information: ['blue', 'blue'] }; // D34, D67, D71, D74, D79
   const roleWant = Object.entries(SCALES).flatMap(([s, [l, d]]) => [
-    ...Array.from({ length: 12 }, (_, i) => [`--${s}-${i + 1}`, src[l]?.steps?.[i + 1]?.light?.css, src[d]?.steps?.[i + 1]?.dark?.css]),
-    ...Array.from({ length: 12 }, (_, i) => [`--${s}-a${i + 1}`, src[l]?.alpha?.[`a${i + 1}`]?.light?.css, src[d]?.alpha?.[`a${i + 1}`]?.dark?.css]),
+    ...Array.from({ length: 12 }, (_, i) => [`--color-${s}-${i + 1}`, src[l]?.steps?.[i + 1]?.light?.css, src[d]?.steps?.[i + 1]?.dark?.css]),
+    ...Array.from({ length: 12 }, (_, i) => [`--color-${s}-a${i + 1}`, src[l]?.alpha?.[`a${i + 1}`]?.light?.css, src[d]?.alpha?.[`a${i + 1}`]?.dark?.css]),
   ]);
   // The sRGB companion (D78): steps 1 to 12 the source's srgb.css, the alpha steps the same as the default's; every other declaration of it equals the default file's.
   const srgbWant = Object.entries(SCALES).flatMap(([s, [l, d]]) => [
-    ...Array.from({ length: 12 }, (_, i) => [`--${s}-${i + 1}`, src[l]?.steps?.[i + 1]?.light?.srgb?.css, src[d]?.steps?.[i + 1]?.dark?.srgb?.css]),
-    ...roleWant.filter(([n]) => n.startsWith(`--${s}-a`)),
+    ...Array.from({ length: 12 }, (_, i) => [`--color-${s}-${i + 1}`, src[l]?.steps?.[i + 1]?.light?.srgb?.css, src[d]?.steps?.[i + 1]?.dark?.srgb?.css]),
+    ...roleWant.filter(([n]) => n.startsWith(`--color-${s}-a`)),
   ]);
   const palCss = await read('tokens/tokens.palettes.css').catch(() => ''), colCss = await read('tokens/color/color.css'), srgbCss = await read('tokens/tokens.color.srgb.css').catch(() => ''), defCss = await read('tokens/tokens.color.css').catch(() => '');
   const declsOf = (text) => new Map([...stripComments(text).matchAll(/(?:^|[;{\s])(--[\w-]+)\s*:\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
@@ -426,20 +426,20 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.color.srg
   const bump = (text, name) => text.replace(new RegExp(`(${name}:\\s*light-dark\\(oklch\\()0\\.`), '$11.');
   const cases = [
     ['one changed step in tokens.palettes.css', colourSourceProblems(bump(palCss, '--violet-7'), palWant, 'tokens.palettes.css'), '--violet-7 is'],
-    ['one changed step of a semantic scale in color.css', colourSourceProblems(bump(colCss, '--critical-11'), roleWant, 'color.css'), '--critical-11 is'],
-    ['a hex in place of the source\'s css', colourSourceProblems(colCss.replace(/--neutral-12:[^;]+;/, '--neutral-12: light-dark(#101119, #e7e7e0);'), roleWant, 'color.css'), '--neutral-12 is'],
-    ['one changed step in tokens.color.srgb.css', colourSourceProblems(bump(srgbCss, '--warning-3'), srgbWant, 'tokens.color.srgb.css'), '--warning-3 is'],
-    ['the Display P3 value in the sRGB companion', colourSourceProblems(srgbCss.replace(/--accent-9:[^;]+;/, `--accent-9: ${declsOf(defCss).get('--accent-9')};`), srgbWant, 'tokens.color.srgb.css'), '--accent-9 is'],
-    ['a role of the companion that is not the default\'s', companionRest(srgbCss.replace(/--color-ink:[^;]+;/, '--color-ink: var(--neutral-12);')), '--color-ink is'],
+    ['one changed step of a semantic scale in color.css', colourSourceProblems(bump(colCss, '--color-critical-11'), roleWant, 'color.css'), '--color-critical-11 is'],
+    ['a hex in place of the source\'s css', colourSourceProblems(colCss.replace(/--color-neutral-12:[^;]+;/, '--color-neutral-12: light-dark(#101119, #e7e7e0);'), roleWant, 'color.css'), '--color-neutral-12 is'],
+    ['one changed step in tokens.color.srgb.css', colourSourceProblems(bump(srgbCss, '--color-warning-3'), srgbWant, 'tokens.color.srgb.css'), '--color-warning-3 is'],
+    ['the Display P3 value in the sRGB companion', colourSourceProblems(srgbCss.replace(/--color-accent-9:[^;]+;/, `--color-accent-9: ${declsOf(defCss).get('--color-accent-9')};`), srgbWant, 'tokens.color.srgb.css'), '--color-accent-9 is'],
+    ['a role of the companion that is not the default\'s', companionRest(srgbCss.replace(/--color-ink:[^;]+;/, '--color-ink: var(--color-neutral-12);')), '--color-ink is'],
   ];
   const missed = cases.filter(([, ps, w]) => !ps.some((x) => x.includes(w))).map(([what, ps]) => `${what}: ${ps.slice(0, 2).join('; ') || 'nothing'}`);
   check(!missed.length, `tokens/color: the pass-through rule bites (${cases.length} fixtures)`, missed.join(' | '));
 }
-// fonts.css changes nothing unless loaded: no token file declares --font-mono (a page's own stays), --font-display defaults to the body face, and only fonts.css reads --font-display or wires a role to a face.
+// fonts.css changes nothing unless loaded: no token file declares --font-mono (a page's own stays), --type-font-display defaults to the body face, and only fonts.css reads --type-font-display or wires a role to a face.
 {
-  const colorCss = await read('tokens/color/color.css');
+  const colorCss = await read('tokens/type/type.css');
   const fromCss = (name) => new RegExp('^\\s*' + name + ':\\s*([^;]+);', 'm').exec(colorCss)?.[1].trim();
-  const def = (name) => { const m = colorGroup.constants.find((c) => c.name === name)?.default; return m === fromCss(name) ? m : `${m} in the manifest, ${fromCss(name)} in color.css`; };
+  const def = (name) => { const m = groups.find((g) => g.id === 'type').constants.find((c) => c.name === name)?.default; return m === fromCss(name) ? m : `${m} in the manifest, ${fromCss(name)} in type.css`; };
   const declared = [];
   for (const f of await readdir(at('tokens'), { recursive: true })) {
     if (/(^|\/)(dist|node_modules)\//.test(f) || !/\.css$/.test(f) || f === 'fonts.css') continue;
@@ -450,13 +450,13 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.color.srg
   for (const dir of ['tokens', 'kit/components', 'demo', 'jig', 'site']) {
     for (const f of await readdir(at(dir), { recursive: true })) {
       if (/(^|\/)(dist|node_modules)\//.test(f) || !/\.(css|html|js)$/.test(f) || `${dir}/${f}` === 'tokens/fonts.css') continue;
-      if (/var\(\s*--font-display/.test(await read(dir, f))) reads.push(`${dir}/${f}`);
+      if (/var\(\s*--type-font-display/.test(await read(dir, f))) reads.push(`${dir}/${f}`);
     }
   }
   const roles = stripComments(await read('tokens/type/type-roles.css').catch(() => ''));
   const problems = [
     declared.length && `--font-mono is declared in ${declared.join(', ')}: only tokens/fonts.css sets it, so a page's own --font-mono is not outranked`,
-    def('--font-display') !== def('--font-body') && `--font-display defaults to ${def('--font-display')}, not the --font-body default`,
+    def('--type-font-display') !== def('--type-font-body') && `--type-font-display defaults to ${def('--type-font-display')}, not the --type-font-body default`,
     reads.length && `read outside tokens/fonts.css: ${reads.join(', ')}`,
     /font-family/.test(roles) && 'tokens/type/type-roles.css sets font-family: only tokens/fonts.css wires a role to a face',
   ].filter(Boolean);
@@ -470,8 +470,8 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.color.srg
   const decisions = [...(await read('docs/decisions.md')).matchAll(/^\| (D\d+) \|/gm)].map((m) => m[1]);
   const open = registerIds(await read('docs/STATE.md'));
   const typeGroup = groups.find((g) => g.id === 'type');
-  const typeCss = { roles: await read('tokens/type/type-roles.css'), fonts: await read('tokens/fonts.css'), reset: await read('tokens/reset.css'), color: await read('tokens/color/color.css') };
-  const body = colorGroup.constants.find((c) => c.name === '--font-body')?.default;
+  const typeCss = { roles: await read('tokens/type/type-roles.css'), fonts: await read('tokens/fonts.css'), reset: await read('tokens/reset.css'), color: await read('tokens/color/color.css'), type: await read('tokens/type/type.css') };
+  const body = typeGroup.constants.find((c) => c.name === '--type-font-body')?.default;
   const steps = [...(await read('tokens/tokens.palettes.css').catch(() => '')).matchAll(/^\s*(--[\w-]+):/gm)].map((m) => m[1]);
   // Kit stylesheets: components, patterns, blocks and shells. Pages (demo/, site/) are not held to the alias rule.
   const compCss = [];
@@ -497,17 +497,17 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.color.srg
     const moved = (fam, mode, step, oklch) => { const c = structuredClone(src); c[fam].steps[step][mode].srgb.oklch = oklch; return c; };
     const mutate = (fn) => { const g = structuredClone(colorGroup); fn(g); return g; };
     const inkMiss = moved('slate', 'light', '11', [0.75, 0.01, 260]);
-    const tintBad = mutate((g) => { g.constants.find((c) => c.name === '--color-tint').default = 'var(--accent-6)'; g.strengthAccepted = []; });
-    const scoped = mutate((g) => { g.constants.find((c) => c.name === '--color-tint').default = 'var(--accent-6)'; g.strengthAccepted = []; g.strengths = g.strengths.filter((x) => x.role === '--color-muted'); g.strengthScopes = ['--color-muted'].map((strength) => ({ ground: '--color-tint', strength, step: '--neutral-12' })); });
-    const scopedLow = mutate((g) => { g.strengthAccepted = []; g.strengthScopes = [{ ground: '--color-tint', strength: '--color-ink', step: '--neutral-8' }]; });
+    const tintBad = mutate((g) => { g.constants.find((c) => c.name === '--color-tint').default = 'var(--color-accent-6)'; g.strengthAccepted = []; });
+    const scoped = mutate((g) => { g.constants.find((c) => c.name === '--color-tint').default = 'var(--color-accent-6)'; g.strengthAccepted = []; g.strengths = g.strengths.filter((x) => x.role === '--color-muted'); g.strengthScopes = ['--color-muted'].map((strength) => ({ ground: '--color-tint', strength, step: '--color-neutral-12' })); });
+    const scopedLow = mutate((g) => { g.strengthAccepted = []; g.strengthScopes = [{ ground: '--color-tint', strength: '--color-ink', step: '--color-neutral-8' }]; });
     const stale = mutate((g) => { g.strengthAccepted = [...g.strengthAccepted, { strength: '--color-ink', ground: '--color-mid', scheme: 'light', reason: 'x' }]; });
     const none = mutate((g) => { g.strengthAccepted = []; });
     const bad = (r, text) => r.problems.some((p) => p.includes(text));
     check(bad(strengthMeasure(none, inkMiss), '--color-ink on --color-mid (light)') && !bad(strengthMeasure(colorGroup, src), '--color-ink on --color-mid'), 'tokens/color: a palette value moved so ink misses on the mid rung makes the strength line red (fixture), and the real palette does not', strengthMeasure(none, inkMiss).problems.slice(0, 2).join('; '));
     check(bad(strengthMeasure(tintBad, src), '--color-muted on --color-tint') && bad(strengthMeasure(tintBad, src), 'the ground does not redefine it'), 'tokens/color: a ground moved so a strength misses on it, with no scope, makes the line red and names the ground (fixture)');
     check(!strengthMeasure(scoped, src).problems.some((p) => p.includes('--color-tint')) && strengthMeasure(scoped, src).rows.some((r) => r.scoped && r.ok), 'tokens/color: the same ground with a scope that redefines each missed strength at a step that meets its target is green (fixture)', strengthMeasure(scoped, src).problems.filter((p) => p.includes('--color-tint')).slice(0, 2).join('; '));
-    check(bad(strengthMeasure(scopedLow, src), 'though the ground\'s scope redefines it as --neutral-8'), 'tokens/color: a scope whose step does not meet the target is still red (fixture)');
-    const disabledUp = mutate((g) => { g.constants.find((c) => c.name === '--color-disabled').default = 'var(--neutral-9)'; g.strengthAccepted = []; });
+    check(bad(strengthMeasure(scopedLow, src), 'though the ground\'s scope redefines it as --color-neutral-8'), 'tokens/color: a scope whose step does not meet the target is still red (fixture)');
+    const disabledUp = mutate((g) => { g.constants.find((c) => c.name === '--color-disabled').default = 'var(--color-neutral-9)'; g.strengthAccepted = []; });
     check(bad(strengthMeasure(disabledUp, src), '--color-disabled on --color-mid (light)') && bad(strengthMeasure(disabledUp, src), "not below --color-faint's") && !bad(strengthMeasure(none, src), '--color-disabled'), 'tokens/color: disabled moved to neutral 9, above faint (neutral 8), makes the strength line red, and the real palette does not (fixture)', strengthMeasure(disabledUp, src).problems.slice(0, 2).join('; '));
     check(bad(strengthMeasure(stale, src), 'meets its target'), 'tokens/color: an accepted miss that no longer misses is red (fixture)');
     // L-324: an alpha ground (--color-field) is composited over each rung its guidance lists, in sRGB with the source's alpha.
@@ -535,30 +535,61 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.color.srg
   // Retired names (D80, L-066): paper and bench went at the 0.34.0 bump (D71), each for the rung it named. No source under tokens, kit, site, demo, jig, scripts or prototypes names one,
   // in a stylesheet (a CSS escape decoded), a script, a test, a manifest or a page; generated files follow their sources, and this file holds the list and its fixtures.
   // A name built at run time (`--color-${n}`) is not seen. The labels stay in docs/vocabulary.json as hidden labels of the rungs.
-  const RETIRED = [['--color-paper', '--color-mid'], ['--color-bench', '--color-over-1'], ['--color-quiet', '--color-muted']];
+  // The renamed tokens (D173, D185, D187): tokens/renames.json maps each old name to its new one, and the line refuses the old name wherever the sources above read it. `--F` is the one token that keeps a name without its group's id (D187).
+  const RENAMES = JSON.parse(await read('tokens/renames.json'));
+  const RETIRED = [['--color-paper', '--color-mid', 'paper and bench at 0.34.0, quiet in D113'], ['--color-bench', '--color-over-1', 'paper and bench at 0.34.0, quiet in D113'], ['--color-quiet', '--color-muted', 'paper and bench at 0.34.0, quiet in D113'], ...Object.entries(RENAMES).map(([o, n]) => [o, n, 'renamed in 0.43.0, D185'])];
+  const retiredRx = new RegExp(`(?<![\\w-])(?:${RETIRED.map(([o]) => o.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).sort((a, b) => b.length - a.length).join('|')})(?![\\w-])`, 'g');
   const retiredReads = (files) => {
     const out = [];
     for (const [f, text] of files) {
       const plain = text.replace(/\\([0-9a-fA-F]{1,6})\s?|\\([^\n])/g, (_, hex, ch) => (hex ? String.fromCodePoint(Math.min(parseInt(hex, 16) || 0xfffd, 0x10ffff)) : ch)).toLowerCase();
-      for (const [old, now] of RETIRED) if (new RegExp(`${old}(?![\\w-])`).test(plain)) out.push(`${f} names ${old}, retired (paper and bench at 0.34.0, quiet in D113): read ${now}`);
+      for (const m of new Set(plain.match(retiredRx) ?? [])) { const [, now, why] = RETIRED.find(([o]) => o.toLowerCase() === m); out.push(`${f} names ${m}, retired (${why}): read ${now}`); }
     }
     return out;
   };
-  // The folders read, prototypes/ among them since L-068 (a prototype reading var(--color-bench) passed before). `fsys.list(dir)` lists a folder's files recursively, `fsys.read(path)` reads one.
-  const RETIRED_DIRS = ['tokens', 'kit', 'site', 'demo', 'jig', 'scripts', 'prototypes'];
+  // The folders read, prototypes/ among them since L-068 (a prototype reading var(--color-bench) passed before). `fsys.list(dir)` lists a folder's files recursively, `fsys.read(path)` reads one. Not read: the map itself and the news, which say what a release said then.
+  const RETIRED_DIRS = ['tokens', 'kit', 'site', 'demo', 'jig', 'scripts', 'prototypes', 'examples', 'packages', '.claude/agents', '.claude/rules', '.claude/skills'];
+  // and the entry files and the geometry's documents beside them (not docs/decisions.md, docs/STATE.md or docs/loops/: they are the record, and say what a name was)
+  const RETIRED_FILES = ['CLAUDE.md', 'README.md', 'llms.txt', 'docs/model.md', 'docs/lineage.md', 'docs/code-rubric.md', 'docs/language-rubric.md'];
   const retiredSources = async (fsys) => {
     const out = [];
     for (const dir of RETIRED_DIRS) for (const f of await fsys.list(dir)) {
       const path = `${dir}/${f}`;
-      if (!/\.(css|m?js|ts|html|json|md)$/.test(f) || /(^|\/)(node_modules|dist)\//.test(path) || GENERATED.includes(path) || path === 'scripts/check.mjs' || path.startsWith('scripts/check/') || path.startsWith('tokens/color/source/')) continue;
+      if (!/\.(css|m?js|ts|html|json|md)$/.test(f) || /(^|\/)(node_modules|dist)\//.test(path) || GENERATED.includes(path) || path === 'scripts/check.mjs' || path.startsWith('scripts/check/') || path.startsWith('tokens/color/source/') || path === 'tokens/renames.json' || path === 'site/news.mjs') continue;
       out.push([path, await fsys.read(path)]);
     }
+    for (const f of RETIRED_FILES) { const text = await fsys.read(f).catch(() => null); if (text != null) out.push([f, text]); }
     return out;
   };
   const srcFiles = await retiredSources({ list: (d) => readdir(at(d), { recursive: true }).catch(() => []), read: (p) => read(p) });
   const retiredLines = retiredReads(srcFiles);
   const unread = RETIRED_DIRS.filter((d) => !srcFiles.some(([f]) => f.startsWith(`${d}/`)));
-  check(srcFiles.length > 100 && !retiredLines.length && !unread.length, `tokens: no source under ${RETIRED_DIRS.join(', ')} (${srcFiles.length} files) names ${RETIRED.map(([o, n]) => `${o} (now ${n})`).join(' or ')}, retired at the 0.34.0 bump (D80), quiet in D113`, [...retiredLines.slice(0, 8), ...unread.map((d) => `no file was read under ${d}/`)].join('; '));
+  check(srcFiles.length > 100 && !retiredLines.length && !unread.length, `tokens: no source under ${RETIRED_DIRS.join(', ')} (${srcFiles.length} files) names --color-paper, --color-bench or --color-quiet (retired at the 0.34.0 bump, D80, D113) or any of the ${Object.keys(RENAMES).length} names tokens/renames.json maps to a new one (D185)`, [...retiredLines.slice(0, 8), ...unread.map((d) => `no file was read under ${d}/`)].join('; '));
+  {
+    // The map and the tokens: an old name is no token any more, a new name is one, no two old names share a new one, and a name the map keeps (--F) is no key.
+    const olds = Object.keys(RENAMES), news = Object.values(RENAMES);
+    const stillTokens = olds.filter((o) => allTokens.has(o)), notTokens = news.filter((n) => !allTokens.has(n)), shared = news.filter((n, i) => news.indexOf(n) !== i);
+    check(olds.length > 300 && !stillTokens.length && !notTokens.length && !shared.length && !olds.includes('--F'), `tokens/renames.json: ${olds.length} old names, none a token now; each new name is one, no two share it, and --F keeps its name (D185, D187)`, [stillTokens.length && `still tokens: ${stillTokens.slice(0, 5)}`, notTokens.length && `not tokens: ${notTokens.slice(0, 5)}`, shared.length && `shared: ${shared.slice(0, 5)}`].filter(Boolean).join('; '));
+  }
+  {
+    // T1 (docs/code-rubric.md), D185, D187: every token of a group starts with `--<group id>-`, but --F, the registered root size; and no group's id is a component's or a shell's, so no token starts with an owned prefix (D173).
+    const EXEMPT = ['--F'];
+    const owned = new Set([...(await components()).map((c) => c.id), 'shell', 'pattern', 'block']);
+    const prefixProblems = (gs) => [...gs.flatMap((x) => [...x.constants, ...x.derived].filter((t) => !EXEMPT.includes(t.name) && !t.name.startsWith(`--${x.id}-`)).map((t) => `${x.id}: ${t.name} does not start --${x.id}-`)), ...gs.filter((x) => owned.has(x.id)).map((x) => `${x.id}: a group id that a component or a shell owns`)];
+    const real = prefixProblems(groups);
+    const fx = (edit) => { const gs = structuredClone(groups); edit(gs); return prefixProblems(gs); };
+    const cases = [
+      ['a token without its group id', fx((gs) => gs[0].constants.push({ name: '--margin-x', default: '1' })), '--margin-x does not start --control-'],
+      ['a token that is its group id alone', fx((gs) => gs[0].derived.push({ name: '--control', formula: '1' })), '--control does not start --control-'],
+      ['a token with another group\'s id', fx((gs) => gs[0].derived.push({ name: '--type-x', formula: '1' })), '--type-x does not start --control-'],
+      ['a group id a component owns', fx((gs) => { gs[0].id = 'grid'; }), 'a group id that a component or a shell owns'],
+      ['--F in another group', fx((gs) => gs.find((x) => x.id === 'type').constants.push({ name: '--F', default: '1em' })), null],
+      ['a token with its group id', fx((gs) => gs[0].constants.push({ name: '--control-x', default: '1' })), null],
+    ];
+    const wrong = cases.filter(([, got, want]) => (want === null ? got.length : !got.some((p) => p.includes(want)))).map((c) => c[0]);
+    check(!real.length, `tokens: every token of the ${groups.length} groups starts with its group's id and a dash, but --F (D185, D187), and no group id is a component's or a shell's (D173, T1)`, real.slice(0, 6).join('; '));
+    check(!wrong.length, `tokens: the T1 line refuses a token without its group's id, one that is the id alone, another group's, and a group id a component owns, and passes --F anywhere and a token with its id, on fixtures`, `not as expected: ${wrong.join(', ')}`);
+  }
   const retiredCases = [
     ['a stylesheet reading paper', [['kit/components/x/x.css', '@layer kit { x { background: var(--color-paper, whitesmoke); } }']], 'names --color-paper'],
     ['a stylesheet reading bench through an escape', [['kit/patterns/x/x.css', '@layer kit { x { background: var(--color-\\62 ench); } }']], 'names --color-bench'],
@@ -566,16 +597,23 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.color.srg
     ['a test probing bench in a string, upper case', [['kit/test/x.test.js', "probe.style.color = 'VAR(--COLOR-BENCH)';"]], 'names --color-bench'],
     ['a page naming paper in a comment', [['demo/x.html', '<!-- the ground is --color-paper -->']], 'names --color-paper'],
     ['a stylesheet reading quiet', [['kit/components/x/x.css', '@layer kit { x { color: var(--color-quiet, gray); } }']], 'names --color-quiet'],
+    ['a stylesheet reading a renamed token', [['kit/components/x/x.css', '@layer kit { x { font-size: var(--text-body, 1em); } }']], 'names --text-body, retired (renamed in 0.43.0, D185): read --type-body'],
+    ['a renamed token in a comment of a prototype', [['prototypes/x/index.html', '<!-- the gap is --field-gap -->']], 'names --field-gap, retired (renamed in 0.43.0, D185): read --levels-field-gap'],
+    ['a renamed token declared by a page', [['demo/x.css', ':root { --accent-9: red; }']], 'names --accent-9, retired (renamed in 0.43.0, D185): read --color-accent-9'],
+    ['--F, which keeps its name', [['kit/components/x/x.css', '@layer kit { x { font-size: var(--F); } }']], null],
+    ['a component property that starts like a renamed token', [['kit/components/x/x.css', '@layer kit { x { font-size: var(--text-heading-size, 1em); border: var(--button-border, 0); } }']], null],
     ['a longer name that only starts like it', [['site/x.css', 'a { color: var(--color-paperish); background: var(--color-bench-x); }']], null],
   ];
   const retiredMissed = retiredCases.filter(([, files, want]) => { const got = retiredReads(files); return want === null ? got.length : !got.some((p) => p.includes(want)); }).map(([what]) => what);
   // the folders, on a tree in memory: a prototype's page reading bench is gathered and named; a file under a folder the line does not read (docs/) is not
-  const memTree = { 'prototypes/x/index.html': '<style>main { background: var(--color-bench); }</style>', 'docs/x.md': 'the old --color-paper' };
+  const memTree = { 'CLAUDE.md': 'read --slot', '.claude/rules/x.md': 'read --slot', 'prototypes/x/index.html': '<style>main { background: var(--color-bench); }</style>', 'docs/x.md': 'the old --color-paper' };
   const memSources = await retiredSources({ list: async (d) => Object.keys(memTree).filter((p) => p.startsWith(`${d}/`)).map((p) => p.slice(d.length + 1)), read: async (p) => memTree[p] });
   const memLines = retiredReads(memSources);
   if (!memLines.some((p) => p.startsWith('prototypes/x/index.html names --color-bench'))) retiredMissed.push('a prototype page reading bench (in memory) is not read');
   if (memLines.some((p) => p.startsWith('docs/'))) retiredMissed.push('a file under docs/ is read');
-  check(!retiredMissed.length, `tokens: the retired-name line bites (${retiredCases.length + 2} fixtures, a prototype's page among them)`, retiredMissed.join(' | '));
+  if (!memLines.some((p) => p.startsWith('CLAUDE.md names --slot, retired'))) retiredMissed.push('the root CLAUDE.md is not read');
+  if (!memLines.some((p) => p.startsWith('.claude/rules/x.md names --slot'))) retiredMissed.push('a rule under .claude/rules/ is not read');
+  check(!retiredMissed.length, `tokens: the retired-name line bites (${retiredCases.length + 4} fixtures, a prototype's page, the root CLAUDE.md and a rule among them)`, retiredMissed.join(' | '));
   // Fixtures: each breaks one rule in memory; the line passes when each prints its problem. Each takes what it breaks by name and supplies the rest itself, so a valid edit of the tree
   // (an answered question, a removed `guidance`) cannot end the check with a TypeError: a thing not found is a stand-in, and the fixture reports that it printed nothing.
   const g = (id, gs) => gs.find((x) => x.id === id);
@@ -592,10 +630,10 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.color.srg
   const cases = [
     ['a group without a system', edit((gs) => { delete g('motion', gs).system; }), 'tokens/motion: system is undefined'],
     ['a system not in the list', edit((gs) => { g('radius', gs).system = 'layout'; }), 'system is "layout"'],
-    ['the shell group without its layers', edit((gs) => { delete g('shell', gs).layers; }), 'tokens/shell: declares no layers'],
+    ['the layout group without its layers', edit((gs) => { delete g('layout', gs).layers; }), 'tokens/layout: declares no layers'],
     ['the small group with an empty layer list', edit((gs) => { g('small', gs).layers = []; }), 'tokens/small: declares no layers'],
     ['the tiers group without its layers', edit((gs) => { delete g('tiers', gs).layers; }), 'tokens/tiers: declares no layers'],
-    ['the grid group without its layers', edit((gs) => { delete g('grid', gs).layers; }), 'tokens/grid: declares no layers'],
+    ['the page group without its layers', edit((gs) => { delete g('page', gs).layers; }), 'tokens/page: declares no layers'],
     ['control without its primitive layer', dropLayer('control', 'primitive'), 'tokens/control: declares no primitive layer'],
     ['colour without its implementation layer', dropLayer('color', 'implementation'), 'tokens/color: declares no implementation layer'],
     ['colour without its primitive layer (the scales)', dropLayer('color', 'primitive'), 'tokens/color: declares no primitive layer'],
@@ -603,12 +641,12 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.color.srg
     ['type without its semantic layer', dropLayer('type', 'semantic'), 'tokens/type: declares no semantic layer'],
     ['a layer out of stack order', edit((gs) => { g('control', gs).layers.reverse(); }), 'out of stack order'],
     ['a token in a layer its group does not declare', edit((gs) => { g('motion', gs).guidance = [{ tokens: [firstOf(gs, 'motion')], layer: 'primitive', what: 'x', use: 'y' }]; }), 'is not a token layer the group declares'],
-    ['guidance on a token the group lacks', edit((gs) => { guideFor(gs, 'type', '--text-body').tokens.push('--text-huge'); }), 'which is not a token of the group'],
-    ['a token with guidance twice', edit((gs) => { guideFor(gs, 'type', '--text-body').tokens.push('--text-label'); }), '--text-label has guidance twice'],
-    ['a colour token with no guidance', edit((gs) => { guideFor(gs, 'color', '--font-display').tokens = []; }), 'no guidance for --font-display'],
-    ['a semantic type token without use', edit((gs) => { guideFor(gs, 'type', '--leading').use = ' '; }), 'needs what and use'],
+    ['guidance on a token the group lacks', edit((gs) => { guideFor(gs, 'type', '--type-body').tokens.push('--text-huge'); }), 'which is not a token of the group'],
+    ['a token with guidance twice', edit((gs) => { guideFor(gs, 'type', '--type-body').tokens.push('--type-label'); }), '--type-label has guidance twice'],
+    ['a colour token with no guidance', edit((gs) => { guideFor(gs, 'color', '--color-ink').tokens = []; }), 'no guidance for --color-ink'],
+    ['a semantic type token without use', edit((gs) => { guideFor(gs, 'type', '--type-leading').use = ' '; }), 'needs what and use'],
     ['avoid names no token', edit((gs) => { guideFor(gs, 'color', '--color-ink').avoid = [{ when: 'x', instead: '--color-paperish' }]; }), 'which is no token of the color system'],
-    ['avoid names a token of another system', edit((gs) => { guideFor(gs, 'color', '--color-ink').avoid = [{ when: 'x', instead: '--slot' }]; }), 'which is no token of the color system'],
+    ['avoid names a token of another system', edit((gs) => { guideFor(gs, 'color', '--color-ink').avoid = [{ when: 'x', instead: '--control-slot' }]; }), 'which is no token of the color system'],
     ['an on that is no token of the group', edit((gs) => { guideFor(gs, 'color', '--color-ink').on = ['--color-nowhere']; }), 'on names --color-nowhere, which is not a token of the group'],
     ['a question that is not open', edit((gs) => { guideFor(gs, 'color', '--color-mid').question = 'Q0'; }), 'question Q0 is not open'],
     ['a decision not in docs/decisions.md', edit((gs) => { guideFor(gs, 'color', '--color-mid').decision = 'D999'; }), 'decision D999 is not in docs/decisions.md'],
@@ -616,29 +654,29 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.color.srg
     ['a layer id outside the stack', edit((gs) => { g('motion', gs).layers[0].id = 'raw'; }), 'layer "raw" is not one of'],
     ['control without its guidance (the first dozen)', edit((gs) => { g('control', gs).guidance = []; }), '--control-height needs a guidance entry with what and use'],
     ['a motion token with no use', edit((gs) => { guideFor(gs, 'motion', '--motion-easing').use = ''; }), '--motion-easing needs a guidance entry'],
-    ['a geometry token in no guidance entry (L-052)', edit((gs) => { const x = guideFor(gs, 'grid', '--grid-inset'); x.tokens = x.tokens.filter((t) => t !== '--grid-inset'); }), 'tokens/grid: no guidance entry for --grid-inset'],
-    ['a geometry entry with no what (L-052)', edit((gs) => { delete guideFor(gs, 'shell', '--popup-cap').what; }), '--popup-cap: a geometry guidance entry needs what'],
+    ['a geometry token in no guidance entry (L-052)', edit((gs) => { const x = guideFor(gs, 'page', '--page-inset'); x.tokens = x.tokens.filter((t) => t !== '--page-inset'); }), 'tokens/page: no guidance entry for --page-inset'],
+    ['a geometry entry with no what (L-052)', edit((gs) => { delete guideFor(gs, 'popup', '--popup-cap').what; }), '--popup-cap: a geometry guidance entry needs what'],
     ['a motion entry with no scales (L-052)', edit((gs) => { delete guideFor(gs, 'motion', '--motion-busy-duration').scales; }), '--motion-busy-duration: a motion guidance entry needs scales'],
-    ['a materials entry with no scales (L-067)', edit((gs) => { delete guideFor(gs, 'materials', '--paint-outline-line').scales; }), '--paint-outline-line: a color guidance entry needs scales'],
+    ['a materials entry with no scales (L-067)', edit((gs) => { delete guideFor(gs, 'materials', '--materials-paint-outline-line').scales; }), '--materials-paint-outline-line: a color guidance entry needs scales'],
     ['a pair not in contrast', edit((gs) => { guideFor(gs, 'color', '--color-ink').pairs.push('--color-ink on --color-accent'); }), 'which is not an entry of contrast'],
     ['a contrast pair its fg does not list', edit((gs) => { const x = guideFor(gs, 'color', '--color-muted'); x.pairs = x.pairs.slice(1); }), 'the pairs of --color-muted do not list it'],
-    ['a contrast fg that is not a role', edit((gs) => { g('color', gs).contrast.push({ fg: '--neutral-9', ground: '--color-mid', kind: 'text' }); }), 'its fg --neutral-9 is not a role or the ring'],
+    ['a contrast fg that is not a role', edit((gs) => { g('color', gs).contrast.push({ fg: '--color-neutral-9', ground: '--color-mid', kind: 'text' }); }), 'its fg --color-neutral-9 is not a role or the ring'],
     ['a ground missing from on', edit((gs) => { guideFor(gs, 'color', '--color-edge').on = ['--color-mid']; }), 'which its on does not list'],
     ['an on ground with no pair', edit((gs) => { guideFor(gs, 'color', '--color-edge').on.push('--color-tint'); }), '--color-edge: its on lists --color-tint, and contrast has no pair'],
     ['a role with no pair', edit((gs) => { guideFor(gs, 'color', '--color-tint').pairs = []; }), '--color-tint: a role with no pair'],
     ['a pair that does not name its token', edit((gs) => { guideFor(gs, 'color', '--color-critical').pairs.push('--color-ink on --color-mid'); }), 'which does not name it'],
     ['a role given another kind', edit((gs) => { guideFor(gs, 'color', '--color-tint').kind = 'alias'; }), '--color-tint: color.css declares it as role (by its name), the manifest says kind alias'],
-    ['an alias given the kind of a role', edit((gs) => { guideFor(gs, 'color', '--accent-9').kind = 'role'; }), '--accent-9: color.css declares it as alias'],
+    ['an alias given the kind of a role', edit((gs) => { guideFor(gs, 'color', '--color-accent-9').kind = 'role'; }), '--color-accent-9: color.css declares it as alias'],
     ['a role color.css declares and the manifest lacks', edit(() => {}, { ...typeCss, color: typeCss.color + '\n:root { --color-ghost: red; }' }), '--color-ghost: color.css declares it and the manifest has no guidance'],
     ['a role the manifest has and color.css lacks', edit(() => {}, { ...typeCss, color: typeCss.color.replace(/--color-tint\s*:/, '--color-tinx:') }), '--color-tint: the manifest has it as a role; color.css does not declare it'],
     ['a role class missing from type-roles.css', run(groups, { ...typeCss, roles: typeCss.roles.replace(/\.t-title\b/g, '.t-titel') }), 'the manifest\'s t-title is not a class of type-roles.css'],
-    ['a class in type-roles.css that no role names', run(groups, { ...typeCss, roles: typeCss.roles + '\n.t-caption { --_s: var(--text-label); }' }), 'has .t-caption, which is no role'],
+    ['a class in type-roles.css that no role names', run(groups, { ...typeCss, roles: typeCss.roles + '\n.t-caption { --_s: var(--type-label); }' }), 'has .t-caption, which is no role'],
     ['a size line that is not the derived entry\'s', edit((gs) => { roleFor(gs, 'heading').size.line = '2F - 6'; }), 'heading: its line is 2F - 6'],
-    ['a size token that is not a derived entry', edit((gs) => { roleFor(gs, 'display').size.token = '--title-step'; }), 'is not a derived entry'],
-    ['Title pointed at the body size, which is a derived entry', edit((gs) => { Object.assign(roleFor(gs, 'title').size, { token: '--text-body', line: 'F' }); }), 'title: its size token is --text-body, type-roles.css has .t-title read --text-title'],
+    ['a size token that is not a derived entry', edit((gs) => { roleFor(gs, 'display').size.token = '--type-title-step'; }), 'is not a derived entry'],
+    ['Title pointed at the body size, which is a derived entry', edit((gs) => { Object.assign(roleFor(gs, 'title').size, { token: '--type-body', line: 'F' }); }), 'title: its size token is --type-body, type-roles.css has .t-title read --type-title'],
     ['a line height the stylesheet does not make', edit((gs) => { roleFor(gs, 'body').lineHeight = 'size'; }), 'body: lineHeight "size", type-roles.css makes "size + leading"'],
-    ['a role class that sets its own line height', run(groups, { ...typeCss, roles: typeCss.roles.replace('.t-body { --_s: var(--text-body); }', '.t-body { --_s: var(--text-body); line-height: 1; }') }), 'body: lineHeight "size + leading", type-roles.css makes null'],
-    ['a weight the stylesheet does not set', run(groups, { ...typeCss, roles: typeCss.roles.replace('.t-title { --_s: var(--text-title); font-weight: 600; }', '.t-title { color: var(--color-strong, black); --_s: var(--text-title); font-weight: 700; }') }), 'title: weight'],
+    ['a role class that sets its own line height', run(groups, { ...typeCss, roles: typeCss.roles.replace('.t-body { --_s: var(--type-body); }', '.t-body { --_s: var(--type-body); line-height: 1; }') }), 'body: lineHeight "size + leading", type-roles.css makes null'],
+    ['a weight the stylesheet does not set', run(groups, { ...typeCss, roles: typeCss.roles.replace('.t-title { --_s: var(--type-title); font-weight: 600; }', '.t-title { color: var(--color-strong, black); --_s: var(--type-title); font-weight: 700; }') }), 'title: weight'],
     ['fonts.css giving Display another weight', run(groups, { ...typeCss, fonts: typeCss.fonts.replace('font-weight: 800', 'font-weight: 900') }), 'display: weight'],
     ['fonts.css wiring Title to the display face', run(groups, { ...typeCss, fonts: typeCss.fonts.replace('.t-display, .t-heading', '.t-display, .t-title, .t-heading') }), 'title: face'],
     ['a size at 14px off the model', edit((gs) => { roleFor(gs, 'label').sizes.md = 13; }), 'label: md at 14px is 13'],
@@ -650,34 +688,34 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.color.srg
     ['a face whose stack is not its file\'s', edit((gs) => { faceFor(gs, 'ibm-plex-mono').family = 'Courier, monospace'; }), 'face ibm-plex-mono: family'],
     ['a face weight fonts.css does not import', edit((gs) => { faceFor(gs, 'inter-tight').weights = [600, 700]; }), 'face inter-tight: weights'],
     ['a face usedBy that disagrees with the roles', edit((gs) => { faceFor(gs, 'inter').usedBy.push('heading'); }), 'face inter: usedBy'],
-    ['a face declared in a file that does not declare it', edit((gs) => { faceFor(gs, 'inter').declaredIn = 'tokens/fonts.css'; }), 'face inter: tokens/fonts.css does not declare --font-body'],
+    ['a face declared in a file that does not declare it', edit((gs) => { faceFor(gs, 'inter').declaredIn = 'tokens/fonts.css'; }), 'face inter: tokens/fonts.css does not declare --type-font-body'],
     ['a face with no token whose family its file lacks', edit((gs) => { faceFor(gs, 'system-ui').family = 'cursive, serif'; }), 'face system-ui: tokens/reset.css does not declare cursive, serif'],
     ['a face declared in a file the check does not read', edit((gs) => { faceFor(gs, 'inter').declaredIn = 'tokens/nowhere.css'; }), 'face inter: declaredIn tokens/nowhere.css is not a file the check reads'],
-    ['a component reading an alias', run(groups, typeCss, [['kit/components/x/x.css', '@layer kit { x { color: var(--accent-11); } }']]), 'kit/components/x/x.css reads --accent-11'],
+    ['a component reading an alias', run(groups, typeCss, [['kit/components/x/x.css', '@layer kit { x { color: var(--color-accent-11); } }']]), 'kit/components/x/x.css reads --color-accent-11'],
     ['a component reading a scale step, upper case and spaced', run(groups, typeCss, [['kit/components/x/x.css', '@layer kit { x { color: VAR( --Violet-9, red); } }']]), 'reads --violet-9'],
-    ['a pattern reading an alias through a CSS escape', run(groups, typeCss, [['kit/patterns/x/x.css', '@layer kit { x { color: var(--\\61 ccent-9); } }']]), 'kit/patterns/x/x.css reads --accent-9'],
-    ['a block reading a neutral through an escaped dash', run(groups, typeCss, [['kit/blocks/x/x.css', '@layer kit { x { color: var(--neutral\\-3); } }']]), 'kit/blocks/x/x.css reads --neutral-3'],
-    ['a shell setting an alias', run(groups, typeCss, [['kit/shells/x/x.css', '@layer kit { x { --accent-9: red; } }']]), 'kit/shells/x/x.css sets --accent-9'],
-    ['a stylesheet setting a scale step through an escape', run(groups, typeCss, [['kit/components/x/x.css', '@layer kit { x { --\\6e eutral-2: red; } }']]), 'sets --neutral-2'],
-    ['a component reading a step of a status scale', run(groups, typeCss, [['kit/components/x/x.css', '@layer kit { x { color: var(--critical-11); } }']]), 'kit/components/x/x.css reads --critical-11'],
-    ['a pattern reading an alpha step', run(groups, typeCss, [['kit/patterns/x/x.css', '@layer kit { x { background: var(--neutral-a3); } }']]), 'kit/patterns/x/x.css reads --neutral-a3'],
-    ['a block reading a contrast colour', run(groups, typeCss, [['kit/blocks/x/x.css', '@layer kit { x { color: var(--accent-contrast); } }']]), 'kit/blocks/x/x.css reads --accent-contrast'],
+    ['a pattern reading an alias through a CSS escape', run(groups, typeCss, [['kit/patterns/x/x.css', '@layer kit { x { color: var(--color-\\61 ccent-9); } }']]), 'kit/patterns/x/x.css reads --color-accent-9'],
+    ['a block reading a neutral through an escaped dash', run(groups, typeCss, [['kit/blocks/x/x.css', '@layer kit { x { color: var(--color-neutral\\-3); } }']]), 'kit/blocks/x/x.css reads --color-neutral-3'],
+    ['a shell setting an alias', run(groups, typeCss, [['kit/shells/x/x.css', '@layer kit { x { --color-accent-9: red; } }']]), 'kit/shells/x/x.css sets --color-accent-9'],
+    ['a stylesheet setting a scale step through an escape', run(groups, typeCss, [['kit/components/x/x.css', '@layer kit { x { --color-\\6e eutral-2: red; } }']]), 'sets --color-neutral-2'],
+    ['a component reading a step of a status scale', run(groups, typeCss, [['kit/components/x/x.css', '@layer kit { x { color: var(--color-critical-11); } }']]), 'kit/components/x/x.css reads --color-critical-11'],
+    ['a pattern reading an alpha step', run(groups, typeCss, [['kit/patterns/x/x.css', '@layer kit { x { background: var(--color-neutral-a3); } }']]), 'kit/patterns/x/x.css reads --color-neutral-a3'],
+    ['a block reading a contrast colour', run(groups, typeCss, [['kit/blocks/x/x.css', '@layer kit { x { color: var(--color-accent-contrast); } }']]), 'kit/blocks/x/x.css reads --color-accent-contrast'],
     ['a scale step color.css declares and the manifest lacks', edit(() => {}, { ...typeCss, color: typeCss.color + '\n:root { --success-a13: red; }' }), '--success-a13: color.css declares it and the manifest has no guidance'],
-    ['a scale step only in a comment', run(groups, typeCss, [['kit/components/x/x.css', '/* var(--neutral-3) */ @layer kit { x { color: var(--color-ink); } }']]), null],
+    ['a scale step only in a comment', run(groups, typeCss, [['kit/components/x/x.css', '/* var(--color-neutral-3) */ @layer kit { x { color: var(--color-ink); } }']]), null],
     ['a role with no family (L-065)', edit((gs) => { delete guideFor(gs, 'color', '--color-muted').family; }), '--color-muted: a role needs a family'],
     ['a family outside the list', edit((gs) => { guideFor(gs, 'color', '--color-line').family = 'border'; }), '--color-line: a role needs a family, one of'],
-    ['a family on a scale step', edit((gs) => { guideFor(gs, 'color', '--accent-9').family = 'accent'; }), 'only a role, the ring or a fill has a family'],
-    ['the ring with no family', edit((gs) => { delete guideFor(gs, 'color', '--focus-ring').family; }), '--focus-ring: a ring needs a family'],
+    ['a family on a scale step', edit((gs) => { guideFor(gs, 'color', '--color-accent-9').family = 'accent'; }), 'only a role, the ring or a fill has a family'],
+    ['the ring with no family', edit((gs) => { delete guideFor(gs, 'color', '--color-focus-ring').family; }), '--color-focus-ring: a ring needs a family'],
     ['a rung no role names', edit((gs) => { delete guideFor(gs, 'color', '--color-under-2').rung; }), 'rung under-2: 0 roles name it'],
     ['a rung on a role of another name', edit((gs) => { guideFor(gs, 'color', '--color-track').rung = 'under-2'; }), '--color-track: rung under-2 is a role of family ground named --color-<rung>'],
-    ['over-2 darker than over-1 in dark', edit((gs) => { g('color', gs).constants.find((c) => c.name === '--color-over-2').default = 'light-dark(var(--neutral-1), var(--neutral-1))'; }), '--color-over-2 (light 1, dark 1) is darker than over-1'],
-    ['under-1 lighter than mid in light', edit((gs) => { g('color', gs).constants.find((c) => c.name === '--color-under-1').default = 'light-dark(var(--neutral-1), var(--neutral-1))'; }), '--color-mid (light 2, dark 1) is darker than under-1'],
+    ['over-2 darker than over-1 in dark', edit((gs) => { g('color', gs).constants.find((c) => c.name === '--color-over-2').default = 'light-dark(var(--color-neutral-1), var(--color-neutral-1))'; }), '--color-over-2 (light 1, dark 1) is darker than over-1'],
+    ['under-1 lighter than mid in light', edit((gs) => { g('color', gs).constants.find((c) => c.name === '--color-under-1').default = 'light-dark(var(--color-neutral-1), var(--color-neutral-1))'; }), '--color-mid (light 2, dark 1) is darker than under-1'],
     ['a rung that is not two neutral steps', edit((gs) => { g('color', gs).constants.find((c) => c.name === '--color-mid').default = 'light-dark(white, black)'; }), '--color-mid: a rung is light-dark'],
-    ['an alias that is not var() of its role', edit((gs) => { oldAlias(gs).default = 'light-dark(var(--neutral-2), var(--neutral-1))'; }), '--color-old: an alias of --color-mid is exactly var(--color-mid)'],
+    ['an alias that is not var() of its role', edit((gs) => { oldAlias(gs).default = 'light-dark(var(--color-neutral-2), var(--color-neutral-1))'; }), '--color-old: an alias of --color-mid is exactly var(--color-mid)'],
     ['an alias of an alias', edit((gs) => { oldAlias(gs); oldAlias(gs, '--color-older', '--color-old'); }), 'aliasOf names --color-old, which is no role, or is an alias itself'],
     ['an alias with pairs of its own', edit((gs) => { oldAlias(gs); guideFor(gs, 'color', '--color-old').pairs = ['--color-ink on --color-mid']; }), 'an alias kept until a bump has no pairs'],
     ['a contrast pair on an alias', edit((gs) => { oldAlias(gs, '--color-old', '--color-over-1'); g('color', gs).contrast.push({ fg: '--color-ink', ground: '--color-old', kind: 'body' }); }), 'its ground --color-old is an old name of --color-over-1'],
-    ['a fill that is not the page\'s neighbour', edit((gs) => { g('color', gs).constants.find((c) => c.name === '--fill-up').default = 'var(--color-over-2)'; }), '--fill-up is var(--color-over-2) on the root'],
+    ['a fill that is not the page\'s neighbour', edit((gs) => { g('color', gs).constants.find((c) => c.name === '--color-fill-up').default = 'var(--color-over-2)'; }), '--color-fill-up is var(--color-over-2) on the root'],
     ['a level missing from containers', edit((gs) => { g('levels', gs).containers = g('levels', gs).containers.filter((t) => t.level !== 'dialog'); }), 'containers names part, control, field, group, surface, region, page'],
     ['a level\'s edge that is no line role', edit((gs) => { g('levels', gs).containers.find((t) => t.level === 'dialog').edge = '--color-accent'; }), 'dialog\'s edge --color-accent is not a colour role of family line'],
     ['a level\'s rung off the ladder', edit((gs) => { g('levels', gs).containers.find((t) => t.level === 'surface').rung = 'over-3'; }), 'surface\'s rung over-3 is not a rung'],
@@ -754,24 +792,24 @@ const isTokenRead = (name) => allTokens.has(name) || name === '--font-mono';
 /** What is wrong with the fallback of one token read, or null: a colour's is its note in the colour manifest, the focus ring's its default with named colours, a constant's its manifest default. */
 function fallbackProblem(v) {
   // a rim's stops (L-118) and a lifted part's face (L-110): read bare, so that with no material the rim's private name is unset and the surface has no such layer
-  if (v.fallback === null && /^--relief-[a-z]+-((solid-)?(lit|shade|blend)|face(-dark)?)$/.test(v.name)) return null;
+  if (v.fallback === null && /^--materials-relief-[a-z]+-((solid-)?(lit|shade|blend)|face(-dark)?)$/.test(v.name)) return null;
   if (v.fallback === null) return `${v.text} has no fallback`;
-  if (v.name.startsWith('--color-')) return v.fallback !== fallbackOf[v.name] ? `${v.name} falls back to ${v.fallback}, the colour manifest's note says ${fallbackOf[v.name]}` : null;
-  if (v.name === '--focus-ring') return v.fallback !== fallbackOf[v.name] ? `--focus-ring falls back to ${v.fallback}, the colour manifest's note says ${fallbackOf[v.name]}` : null;
   // a fill (L-110) falls back to its page's role, itself with its named colour: var(--color-over-1, white), so it draws with no token file too
   if (FILLS.includes(v.name)) { const role = /^var\((--color-[\w-]+)\)$/.exec(squash(constantDefault.get(v.name) ?? ''))?.[1]; const want = `var(${role}, ${fallbackOf[role]})`; return v.fallback === want ? null : `${v.name} falls back to ${v.fallback}, not ${want}`; }
+  if (v.name.startsWith('--color-')) return v.fallback !== fallbackOf[v.name] ? `${v.name} falls back to ${v.fallback}, the colour manifest's note says ${fallbackOf[v.name]}` : null;
+  if (v.name === '--color-focus-ring') return v.fallback !== fallbackOf[v.name] ? `--color-focus-ring falls back to ${v.fallback}, the colour manifest's note says ${fallbackOf[v.name]}` : null;
   // a relief role (tokens/materials, L-062) is unset on the root (`initial`): a surface's fallback behind it is the surface's own value, not the token's
-  if (constantDefault.has(v.name) && !v.name.startsWith('--font-') && constantDefault.get(v.name) !== 'initial' && v.fallback !== squash(constantDefault.get(v.name))) return `${v.name} falls back to ${v.fallback}, the manifest default is ${constantDefault.get(v.name)}`;
+  if (constantDefault.has(v.name) && !v.name.startsWith('--type-font-') && constantDefault.get(v.name) !== 'initial' && v.fallback !== squash(constantDefault.get(v.name))) return `${v.name} falls back to ${v.fallback}, the manifest default is ${constantDefault.get(v.name)}`;
   return null;
 }
 
 // ---- the token block (kit/CLAUDE.md, Properties; docs/decisions.md D25): every stylesheet of a component with properties holds `/* tokens */` and keeps these rules ----
 /** The states a property may carry between its id and its facet (D149). */
 const STATES = ['hover', 'press', 'focus', 'active', 'selected', 'checked', 'open', 'invalid', 'disabled', 'current'];
-const channels = new Set(['--pn', '--rows', '--popup-x', '--popup-y', '--popup-width', '--popup-space', '--popup-content', '--radius-start', '--radius-end', '--row-radius', '--tw', '--th', '--at']);
+const channels = new Set(['--pn', '--rows', '--popup-x', '--popup-y', '--popup-content', '--radius-start', '--radius-end', '--row-radius', '--tw', '--th', '--at']);
 /**
  * The surfaces of the kit and their container levels (D80, tokens/levels `containers`): each paints its level's rung through `bg`, draws its border through `edge` (null: it draws none, or
- * another stylesheet draws it), and declares the three fills on itself (`selector`, its rule as written). The one place a styling rule declares a token: `--fill`, `--fill-up`, `--fill-down`.
+ * another stylesheet draws it), and declares the three fills on itself (`selector`, its rule as written). The one place a styling rule declares a token: `--color-fill`, `--color-fill-up`, `--color-fill-down`.
  */
 const SURFACES = [
   ['kit/components/card/card.css', 'ui-card', 'surface', '--_card-bg', '--_card-border-color'],
@@ -796,7 +834,7 @@ const SURFACES = [
   ['kit/shells/app/app.css', 'shell-app', 'page', '--_shell-app-bg', null],
   ['kit/shells/app/components/sidebar/sidebar.css', 'shell-app-sidebar', 'region', '--_shell-app-sidebar-bg', '--_shell-app-sidebar-border-color'],
 ].map(([file, selector, level, bg, edge]) => ({ file, selector, level, bg, edge }));
-const FILLS = ['--fill', '--fill-up', '--fill-down'];
+const FILLS = ['--color-fill', '--color-fill-up', '--color-fill-down'];
 const SURFACE_SELECTORS = new Set(SURFACES.map((x) => x.selector));
 const lookProps = new Set(['color', 'background', 'background-color', 'border-color', 'outline', 'outline-offset', 'opacity', 'font-weight', 'font-size', 'font-family', 'line-height', 'letter-spacing', 'text-transform', 'border-radius']);
 /** An em length in a value: any sign, case or exponent (`-1em`, `1EM`, `5e-1em`, `.5em`), not a name that holds the letters (`--gap-1em`) and not rem. */
@@ -925,14 +963,14 @@ const { line1, esb, diskFs, memoryFs, specifiersOf, stringsOf, minifiedOf, tagsW
 }
 
 // The surface ladder's ties (D80): each surface of the kit (SURFACES) paints the rung its container level names in the levels manifest, draws its border in the level's edge role,
-// and declares --fill, --fill-up and --fill-down on its own rule as its rung and the rungs one up and one down. Each layer manifest's level is a container level. Fixtures edit the real stylesheets.
+// and declares --color-fill, --color-fill-up and --color-fill-down on its own rule as its rung and the rungs one up and one down. Each layer manifest's level is a container level. Fixtures edit the real stylesheets.
 {
   const schema = await import(at('tokens/manifest.ts'));
   const levels = groups.find((x) => x.id === 'levels');
   const texts = new Map();
   for (const sf of SURFACES) if (!texts.has(sf.file)) texts.set(sf.file, await read(sf.file).catch(() => null));
   /** The role a private name's block line falls back to: `--_x: var(--x, var(--color-y, …))` gives --color-y, read through a relief role (L-062), whose fallback is the surface's own. */
-  const roleOf = (text, priv) => new RegExp(`${priv}\\s*:\\s*var\\(\\s*--[\\w-]+\\s*,\\s*(?:var\\(\\s*--relief-[\\w-]+\\s*,\\s*)?var\\(\\s*(--[\\w-]+)`).exec(text)?.[1] ?? null;
+  const roleOf = (text, priv) => new RegExp(`${priv}\\s*:\\s*var\\(\\s*--[\\w-]+\\s*,\\s*(?:var\\(\\s*--materials-relief-[\\w-]+\\s*,\\s*)?var\\(\\s*(--[\\w-]+)`).exec(text)?.[1] ?? null;
   const tieProblems = (textOf) => {
     const out = [];
     for (const sf of SURFACES) {
@@ -954,7 +992,7 @@ const { line1, esb, diskFs, memoryFs, specifiersOf, stringsOf, minifiedOf, tagsW
         const edge = roleOf(text, sf.edge);
         if (edge !== tie.edge) out.push(`${sf.selector}: ${sf.edge} defaults to ${edge ?? 'no role'}; the ${sf.level} level's edge is ${tie.edge}`);
       }
-      for (const [n, want] of [['--fill', fills.fill], ['--fill-up', fills.up], ['--fill-down', fills.down]]) if (decls.get(n) !== `var(${want})`) out.push(`${sf.selector}: ${n} is ${decls.get(n) ?? 'unset'}, the ${sf.level} level's is var(${want})`);
+      for (const [n, want] of [['--color-fill', fills.fill], ['--color-fill-up', fills.up], ['--color-fill-down', fills.down]]) if (decls.get(n) !== `var(${want})`) out.push(`${sf.selector}: ${n} is ${decls.get(n) ?? 'unset'}, the ${sf.level} level's is var(${want})`);
     }
     return out;
   };
@@ -962,11 +1000,11 @@ const { line1, esb, diskFs, memoryFs, specifiersOf, stringsOf, minifiedOf, tagsW
   check(!real.length, `kit: each of the ${SURFACES.length} surfaces (${[...new Set(SURFACES.map((x) => x.level))].join(', ')} levels) paints its level's rung, draws its level's edge and sets its fills on itself, as tokens/levels containers says (D80)`, real.slice(0, 6).join('; '));
   const swap = (file, from, to) => (f) => (f === file ? (texts.get(f) ?? '').replace(from, to) : texts.get(f));
   const cases = [
-    ['a card on the page\'s rung', swap('kit/components/card/card.css', '--_card-bg: var(--card-bg, var(--relief-lifted-ground, var(--color-over-1, white)))', '--_card-bg: var(--card-bg, var(--relief-lifted-ground, var(--color-mid, whitesmoke)))'), 'ui-card: --_card-bg defaults to --color-mid; the surface level paints --color-over-1'],
+    ['a card on the page\'s rung', swap('kit/components/card/card.css', '--_card-bg: var(--card-bg, var(--materials-relief-lifted-ground, var(--color-over-1, white)))', '--_card-bg: var(--card-bg, var(--materials-relief-lifted-ground, var(--color-mid, whitesmoke)))'), 'ui-card: --_card-bg defaults to --color-mid; the surface level paints --color-over-1'],
     ['a popover on the page\'s rung (as before L-065)', swap('kit/components/popover/popover.css', 'var(--color-over-2, white)', 'var(--color-mid, whitesmoke)'), 'ui-popover: --_popover-bg defaults to --color-mid; the dialog level paints --color-over-2'],
-    ['a dialog bordered by a line', swap('kit/patterns/dialog/dialog.css', 'var(--pattern-dialog-border-color, var(--relief-floating-edge, var(--color-edge, lightgray)))', 'var(--pattern-dialog-border-color, var(--relief-floating-edge, var(--color-line, gainsboro)))'), 'dialog.dialog: --_pattern-dialog-border-color defaults to --color-line; the dialog level\'s edge is --color-edge'],
-    ['a menu without its fills', swap('kit/components/menu/menu.css', /--fill-up:[^;]+;/, ''), 'ui-menu: --fill-up is unset'],
-    ['a card whose fill-down is the page\'s', swap('kit/components/card/card.css', '--fill-down: var(--color-mid);', '--fill-down: var(--color-under-1);'), 'ui-card: --fill-down is var(--color-under-1), the surface level\'s is var(--color-mid)'],
+    ['a dialog bordered by a line', swap('kit/patterns/dialog/dialog.css', 'var(--pattern-dialog-border-color, var(--materials-relief-floating-edge, var(--color-edge, lightgray)))', 'var(--pattern-dialog-border-color, var(--materials-relief-floating-edge, var(--color-line, gainsboro)))'), 'dialog.dialog: --_pattern-dialog-border-color defaults to --color-line; the dialog level\'s edge is --color-edge'],
+    ['a menu without its fills', swap('kit/components/menu/menu.css', /--color-fill-up:[^;]+;/, ''), 'ui-menu: --color-fill-up is unset'],
+    ['a card whose fill-down is the page\'s', swap('kit/components/card/card.css', '--color-fill-down: var(--color-mid);', '--color-fill-down: var(--color-under-1);'), 'ui-card: --color-fill-down is var(--color-under-1), the surface level\'s is var(--color-mid)'],
     ['the sidebar painting a literal', swap('kit/shells/app/components/sidebar/sidebar.css', 'background: var(--_shell-app-sidebar-rim,) var(--_shell-app-sidebar-bg)', 'background: white'), 'shell-app-sidebar: its ground is white'],
     ['a surface whose rule is gone', swap('kit/patterns/item/item.css', /div\.item \{/g, 'div.items {'), 'no rule `div.item`'],
   ];
@@ -989,7 +1027,7 @@ const { line1, esb, diskFs, memoryFs, specifiersOf, stringsOf, minifiedOf, tagsW
 }
 
 // Relief roles (L-062): each surface that draws a ground, an edge or a cast reads the relief roles of its relief through its own properties: its ground and edge fall back to
-// `--relief-<relief>-ground` and `-edge` before its own value, and it has a shadow (and, lifted or floating, a backdrop filter) of its own whose default is the relief's, drawn on the rule that
+// `--materials-relief-<relief>-ground` and `-edge` before its own value, and it has a shadow (and, lifted or floating, a backdrop filter) of its own whose default is the relief's, drawn on the rule that
 // paints its ground. No kit stylesheet or script names a material. Fixtures edit the real stylesheets.
 const RELIEF_SURFACES = [
   ['kit/components/button/button.css', 'lifted', '--_button-bg', '--_button-border-color'],
@@ -1030,7 +1068,7 @@ const RELIEF_SURFACES = [
   await walkKit('kit');
   const texts = new Map();
   for (const f of kitFiles) texts.set(f, await read(f));
-  /** The var() a private name's block line reads first behind its public name: `--_x: var(--x, var(--relief-y, …))` gives --relief-y. */
+  /** The var() a private name's block line reads first behind its public name: `--_x: var(--x, var(--materials-relief-y, …))` gives --materials-relief-y. */
   const firstIn = (text, priv) => new RegExp(`${priv}\\s*:\\s*var\\(\\s*--[\\w-]+\\s*,\\s*var\\(\\s*(--[\\w-]+)`).exec(text)?.[1] ?? null;
   const lineOf = (text, priv) => new RegExp(`${priv}\\s*:\\s*([^;]+);`).exec(text)?.[1].trim() ?? null;
   let rims = new Set(); // the rims the last reading found sound
@@ -1044,20 +1082,20 @@ const RELIEF_SURFACES = [
       if (!schema.RELIEFS.includes(sf.relief)) { out.push(`${sf.bg}: relief ${sf.relief} is not one of ${schema.RELIEFS.join(', ')}`); continue; }
       for (const [priv, aspect] of [[sf.bg, 'ground'], ...(sf.edge ? [[sf.edge, 'edge']] : [])]) {
         let got = firstIn(text, priv);
-        // A lifted part that is no surface takes the rung above its host first (L-110): its up ground over --fill-up, then the relief's ground.
+        // A lifted part that is no surface takes the rung above its host first (L-110): its up ground over --color-fill-up, then the relief's ground.
         if (aspect === 'ground' && got === priv.replace(/-bg$/, '-up-bg')) {
           const up = lineOf(text, got) ?? '';
-          if (SURFACES.some((x) => x.bg === priv) || sf.relief !== 'lifted' || !/color-mix\(in oklab, var\(--fill-up, .*\) var\(--relief-lifted-face\), transparent\), color-mix\(in oklab, var\(--fill-up, .*\) var\(--relief-lifted-face-dark\), transparent\)/.test(up)) out.push(`${sf.file}: ${got} is not a lifted part's share of its host's --fill-up, in light and in dark`);
+          if (SURFACES.some((x) => x.bg === priv) || sf.relief !== 'lifted' || !/color-mix\(in oklab, var\(--color-fill-up, .*\) var\(--materials-relief-lifted-face\), transparent\), color-mix\(in oklab, var\(--color-fill-up, .*\) var\(--materials-relief-lifted-face-dark\), transparent\)/.test(up)) out.push(`${sf.file}: ${got} is not a lifted part's share of its host's --color-fill-up, in light and in dark`);
           got = new RegExp(`${priv}\\s*:\\s*var\\(\\s*--[\\w-]+\\s*,\\s*var\\(\\s*${got}\\s*,\\s*var\\(\\s*(--[\\w-]+)`).exec(text)?.[1] ?? null;
         }
-        if (got !== `--relief-${sf.relief}-${aspect}`) out.push(`${sf.file}: ${priv} reads ${got ?? 'nothing'} behind its public name, not --relief-${sf.relief}-${aspect}, then its own value`);
+        if (got !== `--materials-relief-${sf.relief}-${aspect}`) out.push(`${sf.file}: ${priv} reads ${got ?? 'nothing'} behind its public name, not --materials-relief-${sf.relief}-${aspect}, then its own value`);
       }
       const own = [['shadow', 'box-shadow'], ...(['lifted', 'floating'].includes(sf.relief) ? [['filter', 'backdrop-filter']] : [])];
       const rule = cssRules(text).find((r) => r.decls.some(([k, v]) => /^background(-color)?$/.test(k) && v.includes(`var(${sf.bg})`)));
       if (!rule) { out.push(`${sf.file}: no rule paints its ground from ${sf.bg}`); continue; }
       for (const [aspect, prop] of own) {
         const priv = sf.bg.replace(/-bg$/, `-${aspect}`), pub = priv.replace(/^--_/, '--');
-        const want = `var(${pub}, var(--relief-${sf.relief}-${aspect}, none))`;
+        const want = `var(${pub}, var(--materials-relief-${sf.relief}-${aspect}, none))`;
         if (lineOf(text, priv) !== want) out.push(`${sf.file}: ${priv} is ${lineOf(text, priv) ?? 'not declared'}, not ${want}`);
         if (!rule.decls.some(([k, v]) => k === prop && v === `var(${priv})`)) out.push(`${sf.file}: \`${rule.selector}\` paints the ground and draws no ${prop}: var(${priv})`);
       }
@@ -1066,7 +1104,7 @@ const RELIEF_SURFACES = [
     for (const sf of RELIEF_SURFACES) {
       const raw = textOf(sf.file);
       if (raw == null || !sf.edge || !['lifted', 'floating'].includes(sf.relief)) continue;
-      const text = stripComments(raw), rim = sf.bg.replace(/-bg$/, '-rim'), line = lineOf(text, rim) ?? 'not declared', R = `--relief-${sf.relief}`;
+      const text = stripComments(raw), rim = sf.bg.replace(/-bg$/, '-rim'), line = lineOf(text, rim) ?? 'not declared', R = `--materials-relief-${sf.relief}`;
       if (!line.startsWith(`var(${rim.replace(/^--_/, '--')}, linear-gradient(to bottom right, var(${R}-lit) `) || !line.includes(`, var(${R}-shade) `) || !line.endsWith(') border-box border-area no-repeat,)')) out.push(`${sf.file}: ${rim} is ${line.slice(0, 120)}, not a layer of var(${R}-lit) and var(${R}-shade) in border-area`);
       const rules = cssRules(text), own = rules.find((r) => r.decls.some(([k, v]) => /^background(-color)?$/.test(k) && v.includes(`var(${sf.bg})`)));
       if (own && !own.decls.some(([k, v]) => k === 'background' && v === `var(${rim},) var(${sf.bg})`)) out.push(`${sf.file}: \`${own.selector}\` paints its ground with no rim, not background: var(${rim},) var(${sf.bg})`);
@@ -1084,7 +1122,7 @@ const RELIEF_SURFACES = [
       if (raw == null) continue;
       for (const r of cssRules(stripComments(raw))) for (const [k, v] of r.decls) {
         if (/^--_[\w-]+-rim$/.test(k)) {
-          const m = /^var\(\s*--[\w-]+-rim\s*,\s*linear-gradient\(\s*to bottom right\s*,\s*var\(--relief-([a-z]+)-((?:solid-)?)lit\) calc\(50% - var\(--relief-([a-z]+)-blend\) \* ([\s\S]+?)\), var\(--relief-([a-z]+)-((?:solid-)?)shade\) calc\(50% \+ var\(--relief-([a-z]+)-blend\) \* ([\s\S]+?)\)\) border-box border-area no-repeat,\)$/.exec(squash(v));
+          const m = /^var\(\s*--[\w-]+-rim\s*,\s*linear-gradient\(\s*to bottom right\s*,\s*var\(--materials-relief-([a-z]+)-((?:solid-)?)lit\) calc\(50% - var\(--materials-relief-([a-z]+)-blend\) \* ([\s\S]+?)\), var\(--materials-relief-([a-z]+)-((?:solid-)?)shade\) calc\(50% \+ var\(--materials-relief-([a-z]+)-blend\) \* ([\s\S]+?)\)\) border-box border-area no-repeat,\)$/.exec(squash(v));
           if (!m || new Set([m[1], m[3], m[5], m[7]]).size !== 1 || m[2] !== m[6] || m[4] !== m[8]) out.push(`${f}: ${k} does not blend its light and its shade by its relief's blend: it is ${squash(v).slice(0, 160)}; where border-area is missing that role is unset and takes the layer away, else the ground goes with it`);
           else rims.add(`${f} ${k}`);
         } else if (/border-area/i.test(v)) out.push(`${f}: \`${r.selector}\` paints in border-area by ${k}: a rim is a private name --_…-rim that reads its relief's roles`);
@@ -1096,20 +1134,20 @@ const RELIEF_SURFACES = [
   const real = reliefProblems((f) => (texts.has(f) ? texts.get(f) : null)), rimCount = rims.size;
   const swap = (file, from, to) => (f) => (f === file ? (texts.get(f) ?? '').replace(from, to) : (texts.has(f) ? texts.get(f) : null));
   const cases = [
-    ['a button that reads the floating ground', swap('kit/components/button/button.css', 'var(--relief-lifted-ground', 'var(--relief-floating-ground'), '--_button-bg reads --relief-floating-ground'],
-    ['a card that falls straight to its rung', swap('kit/components/card/card.css', 'var(--relief-lifted-ground, var(--color-over-1, white))', 'var(--color-over-1, white)'), '--_card-bg reads --color-over-1'],
+    ['a button that reads the floating ground', swap('kit/components/button/button.css', 'var(--materials-relief-lifted-ground', 'var(--materials-relief-floating-ground'), '--_button-bg reads --materials-relief-floating-ground'],
+    ['a card that falls straight to its rung', swap('kit/components/card/card.css', 'var(--materials-relief-lifted-ground, var(--color-over-1, white))', 'var(--color-over-1, white)'), '--_card-bg reads --color-over-1'],
     ['a popover that draws no shadow', swap('kit/components/popover/popover.css', ' box-shadow: var(--_popover-shadow);', ''), 'draws no box-shadow: var(--_popover-shadow)'],
-    ['a dialog whose filter is not the relief\'s', swap('kit/patterns/dialog/dialog.css', 'var(--relief-floating-filter, none)', 'none'), '--_pattern-dialog-filter is var(--pattern-dialog-filter, none)'],
-    ['a text box whose edge reads no relief', swap('kit/components/input/input.css', 'var(--relief-flush-edge, ', 'var(--relief-flush-x, '), '--_input-border-color reads --relief-flush-x'],
-    ['a button that stands on its own rung', swap('kit/components/button/button.css', /var\(--fill-up, var\(--color-over-1, white\)\)/g, 'var(--color-over-1, white)'), '--_button-up-bg is not a lifted part'],
+    ['a dialog whose filter is not the relief\'s', swap('kit/patterns/dialog/dialog.css', 'var(--materials-relief-floating-filter, none)', 'none'), '--_pattern-dialog-filter is var(--pattern-dialog-filter, none)'],
+    ['a text box whose edge reads no relief', swap('kit/components/input/input.css', 'var(--materials-relief-flush-edge, ', 'var(--materials-relief-flush-x, '), '--_input-border-color reads --materials-relief-flush-x'],
+    ['a button that stands on its own rung', swap('kit/components/button/button.css', /var\(--color-fill-up, var\(--color-over-1, white\)\)/g, 'var(--color-over-1, white)'), '--_button-up-bg is not a lifted part'],
     ['a card with no rim', swap('kit/components/card/card.css', 'background: var(--_card-rim,) var(--_card-bg)', 'background: var(--_card-bg)'), 'paints its ground with no rim'],
     ['a hover that drops the rim', swap('kit/components/button/button.css', ':hover { background-color: var(--_button-hover-bg)', ':hover { background: var(--_button-hover-bg)'), 'drops the rim'],
-    ['a popover lit by another relief', swap('kit/components/popover/popover.css', 'var(--relief-floating-lit)', 'var(--relief-lifted-lit)'), '--_popover-rim is'],
+    ['a popover lit by another relief', swap('kit/components/popover/popover.css', 'var(--materials-relief-floating-lit)', 'var(--materials-relief-lifted-lit)'), '--_popover-rim is'],
     ['a rim over the whole ground', swap('kit/patterns/dialog/dialog.css', 'border-box border-area no-repeat', 'border-box no-repeat'), '--_pattern-dialog-rim is'],
-    ['a rim with hard stops, no blend', swap('kit/patterns/drawer/drawer.css', /(--relief-floating-(?:lit|shade)\)) calc\(50% [-+] var\(--relief-floating-blend\) \* 0px\)/g, '$1 50%'), 'drawer.css: --_pattern-drawer-rim does not blend'],
-    ['a rim whose shade alone has no blend', swap('kit/shells/app/components/sidebar/sidebar.css', /(--relief-lifted-shade\)) calc\(50% \+ var\(--relief-lifted-blend\) \* 0px\)/, '$1 50%'), 'sidebar.css: --_shell-app-sidebar-rim does not blend'],
-    ['a variant\'s rim that blends by another relief', swap('kit/components/button/button.css', /(--_button-sm-primary-rim: [^;]*?)--relief-lifted-blend/, '$1--relief-floating-blend'), 'button.css: --_button-sm-primary-rim does not blend'],
-    ['a blend only in a comment', swap('kit/components/card/card.css', /(--_card-dialog-rim: [^;]*?)calc\(50% - (var\(--relief-floating-blend\) \* calc\(var\(--_card-dialog-radius\) \+ var\(--control-height, 2\.375em\) \/ 2 \* \(1 - sign\(var\(--_card-dialog-radius\)\)\)\))\)/, '$1 50% /* $2 */'), 'card.css: --_card-dialog-rim does not blend'],
+    ['a rim with hard stops, no blend', swap('kit/patterns/drawer/drawer.css', /(--materials-relief-floating-(?:lit|shade)\)) calc\(50% [-+] var\(--materials-relief-floating-blend\) \* 0px\)/g, '$1 50%'), 'drawer.css: --_pattern-drawer-rim does not blend'],
+    ['a rim whose shade alone has no blend', swap('kit/shells/app/components/sidebar/sidebar.css', /(--materials-relief-lifted-shade\)) calc\(50% \+ var\(--materials-relief-lifted-blend\) \* 0px\)/, '$1 50%'), 'sidebar.css: --_shell-app-sidebar-rim does not blend'],
+    ['a variant\'s rim that blends by another relief', swap('kit/components/button/button.css', /(--_button-sm-primary-rim: [^;]*?)--materials-relief-lifted-blend/, '$1--relief-floating-blend'), 'button.css: --_button-sm-primary-rim does not blend'],
+    ['a blend only in a comment', swap('kit/components/card/card.css', /(--_card-dialog-rim: [^;]*?)calc\(50% - (var\(--materials-relief-floating-blend\) \* calc\(var\(--_card-dialog-radius\) \+ var\(--control-height, 2\.375em\) \/ 2 \* \(1 - sign\(var\(--_card-dialog-radius\)\)\)\))\)/, '$1 50% /* $2 */'), 'card.css: --_card-dialog-rim does not blend'],
     ['a gradient in border-area with no rim of its own', swap('kit/components/card/card.css', 'background: var(--_card-rim,)', 'background: linear-gradient(red, red) border-box border-area,'), 'paints in border-area by background'],
     ['a component that names a material', swap('kit/components/button/button.css', '@layer kit {', '@layer kit {\n  [data-material="outline"] ui-button { color: red; }'), 'button.css names a material'],
     ['a component script that names one', (f) => (f === 'kit/components/card/card.js' ? `${texts.get(f)}\n// this.closest('[DATA-MATERIAL]')` : (texts.has(f) ? texts.get(f) : null)), 'card.js names a material'],
@@ -1207,7 +1245,7 @@ const RELIEF_SURFACES = [
   const missed = cases.filter(([, r, want]) => (want === null ? r.found.length !== real.found.length : !r.found.some((x) => x.includes(want)))).map(([what, r]) => `${what}: ${r.found.slice(0, 2).join('; ') || 'nothing'}`);
   const noteCases = [
     ['a note naming crimson', notes({ ...color, constants: [...color.constants, { name: '--x', note: 'fallback: crimson' }] }), 'crimson'],
-    ['a focus ring note naming deepskyblue', notes({ ...color, constants: [...color.constants, { name: '--y', default: '2px solid var(--accent-8)', note: 'fallback: 2px solid deepskyblue' }] }), 'deepskyblue'],
+    ['a focus ring note naming deepskyblue', notes({ ...color, constants: [...color.constants, { name: '--y', default: '2px solid var(--color-accent-8)', note: 'fallback: 2px solid deepskyblue' }] }), 'deepskyblue'],
     ['a note naming a listed colour', notes({ ...color, constants: [...color.constants, { name: '--z', note: 'fallback: salmon' }] }), null],
   ].filter(([, r, want]) => (want === null ? r.found.length !== realNotes.found.length : !r.found.some((x) => x.includes(want)))).map(([what, r]) => `${what}: ${r.found.slice(0, 2).join('; ') || 'nothing'}`);
   check(hasGround && !missed.length && !noteCases.length, `kit stylesheets: the named-colour rule bites (${cases.length + 3} fixtures)`, hasGround ? [...missed, ...noteCases].join(' | ') : `${ground} is not in the button's stylesheet: the fixtures need a new anchor`);

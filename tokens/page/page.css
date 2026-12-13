@@ -1,0 +1,15 @@
+/* Page: The page's twelve columns: how many, the gutter (2M), the inset a placed element pads itself by (M, half a gutter) and the page's edge padding in its two steps. The columns have no gap. A column's width is not here: it is a share of the width the page has.
+   Source of truth for this group. Manifest: page.manifest.ts. Do not edit the generated tokens/tokens.*.css; run `npm run build`. */
+:root {
+  --page-columns: 12;
+  --page-factor: 1;  /* x H: content area margin, and the gap between surfaces in it */
+  --page-gutter-factor: 2;  /* x M: the gutter between two columns */
+}
+
+:root, .scope, ui-tier {
+  --page-margin: calc(var(--tiers-base) * var(--page-factor) * var(--control-height));
+  --page-gutter: calc(var(--page-gutter-factor) * var(--control-margin));
+  --page-inset: calc(var(--page-gutter) / 2);  /* half a gutter, M: two neighbours' insets make one gutter */
+  --page-margin-regular: var(--control-slot);  /* the page's edge padding where a sheet's label sits beside its body: S, no tier multiplies it (the user's word of 2026-11-23, "reduce page padding"; the amount is the orchestrator's) */
+  --page-margin-compact: max(var(--page-gutter), calc(var(--control-slot) / 2));  /* the edge padding below that width: one gutter, 2M, floored at half a slot so that at 10px text it is 6px, not the 2px of M's floor (a 2px focus ring and the trigger need room); no tier multiplies it */
+}

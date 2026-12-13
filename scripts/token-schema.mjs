@@ -2,8 +2,8 @@
 // No Node import: kit/test/type-roles.test.js imports `roleSizes` in the browser. The schema: tokens/manifest.ts. The vocabulary: docs/vocabulary.json.
 import { stripCss as stripComments } from './strip.mjs'; // pure, so the browser test may import this file too
 
-/** A step of one of color.css's six semantic scales (D74): `--neutral-3`, `--critical-a9`, `--accent-contrast`. */
-export const SCALE_STEP = /^--(neutral|accent|critical|warning|success|information)-(a?\d+|contrast)$/;
+/** A step of one of color.css's six semantic scales (D74): `--color-neutral-3`, `--color-critical-a9`, `--color-accent-contrast`. */
+export const SCALE_STEP = /^--color-(neutral|accent|critical|warning|success|information)-(a?\d+|contrast)$/;
 
 /**
  * The size of each type role at text size F and tier, by the rules of docs/model.md ("Type"), worked out here apart from the stylesheet:
@@ -27,7 +27,7 @@ export const guideOf = (group) => new Map((group.guidance ?? []).flatMap((g) => 
  * The tokens whose `what` and `use` are held by name, in the geometry and motion groups. Since L-052 every token of those groups is held to an entry with what, use and scales, so this list only names
  * the thirteen every component reads in the line's message. Deleting one entry's sentences, or the entry, fails the line.
  */
-export const GUIDED_BY_NAME = ['--control-height', '--slot', '--margin', '--gutter', '--border', '--row-gap', '--control-radius', '--nested-radius', '--surface-radius', '--dialog-radius', '--page-margin', '--motion-duration', '--motion-easing'];
+export const GUIDED_BY_NAME = ['--control-height', '--control-slot', '--control-margin', '--control-gutter', '--control-border', '--control-row-gap', '--radius-control', '--radius-nested', '--radius-surface', '--radius-dialog', '--page-margin', '--motion-duration', '--motion-easing'];
 
 /**
  * The envelope of every group: a valid `system`; `layers` declared, from the stack, in order, with every layer its tokens need (see below); `guidance` that names the group's tokens once each, in a layer the group declares;
@@ -95,14 +95,14 @@ export function tokenSchemaProblems(groups, { SYSTEMS, LAYERS, TOKEN_KINDS }, { 
  * Colour: every `pairs` entry is a pair of `contrast` that names the token as fg or ground, and every pair is listed by its fg and its ground; both are roles (or the ring);
  * every role and the ring take part in a pair; the ground of each pair a token is the fg of is in its `on`, and each ground its `on` lists is the ground of such a pair, so `on` and the list say the same.
  * With `css` (color.css): the roles are the ones the stylesheet declares, both ways, and each custom property has the kind its name says
- * (`--color-*` a role, `--focus-ring` the ring, a step of a semantic scale (`SCALE_STEP`) an alias, `--font-*` a face); a name of another shape is held to having guidance only.
+ * (`--color-*` a role, `--color-focus-ring` the ring, a step of a semantic scale (`SCALE_STEP`) an alias, `--type-font-*` a face); a name of another shape is held to having guidance only.
  */
 export function colourPairProblems(group, css) {
   const out = [];
   const guide = guideOf(group);
   if (css !== undefined) {
     const declared = [...new Set([...stripComments(css).matchAll(/(?:^|[;{}\s])(--[\w-]+)\s*:/g)].map((m) => m[1]))];
-    const kindOf = (n) => (/^--color-/.test(n) ? 'role' : n === '--focus-ring' ? 'ring' : SCALE_STEP.test(n) ? 'alias' : /^--font-/.test(n) ? 'face' : /^--fill(-up|-down)?$/.test(n) ? 'fill' : null);
+    const kindOf = (n) => (n === '--color-focus-ring' ? 'ring' : /^--color-fill(-up|-down)?$/.test(n) ? 'fill' : SCALE_STEP.test(n) ? 'alias' : /^--color-/.test(n) ? 'role' : null);
     for (const n of declared) {
       const g = guide.get(n), want = kindOf(n);
       if (!g) out.push(`${n}: color.css declares it and the manifest has no guidance for it`);
@@ -131,15 +131,15 @@ export function colourPairProblems(group, css) {
   return out;
 }
 
-/** The neutral steps of a rung's value, `light-dark(var(--neutral-L), var(--neutral-D))`: [L, D], or null for any other shape. */
-const rungSteps = (v) => { const m = /^light-dark\(\s*var\(--neutral-(\d+)\)\s*,\s*var\(--neutral-(\d+)\)\s*\)$/.exec((v ?? '').trim()); return m ? [Number(m[1]), Number(m[2])] : null; };
+/** The neutral steps of a rung's value, `light-dark(var(--color-neutral-L), var(--color-neutral-D))`: [L, D], or null for any other shape. */
+const rungSteps = (v) => { const m = /^light-dark\(\s*var\(--color-neutral-(\d+)\)\s*,\s*var\(--color-neutral-(\d+)\)\s*\)$/.exec((v ?? '').trim()); return m ? [Number(m[1]), Number(m[2])] : null; };
 
 /**
  * The taxonomy (D80, D81): role families, the surface ladder, the old names kept as aliases, the fills and the container levels' ties.
  * `groups` every token group; `schema` tokens/manifest.ts (ROLE_FAMILIES, SURFACE_RUNGS, CONTAINER_LEVELS).
  * Colour: every role, ring and fill names a family of the list, and nothing else does; each rung of SURFACE_RUNGS is the `rung` of exactly one role, `--color-<rung>`, of family ground,
  * whose value is two neutral steps, the light step never darker and the dark step never lighter going up the ladder (a tie is allowed: the source has nothing past step 1);
- * an `aliasOf` names a role that is no alias itself, and the alias's value is exactly `var(<aliasOf>)`; the fills are `--fill`, `--fill-up` and `--fill-down`, the page level's rung and the rungs one up and one down.
+ * an `aliasOf` names a role that is no alias itself, and the alias's value is exactly `var(<aliasOf>)`; the fills are `--color-fill`, `--color-fill-up` and `--color-fill-down`, the page level's rung and the rungs one up and one down.
  * Levels: `containers` names each container level once, in the list's order, its rung one of the ladder or null, its edge a colour role of family line or null.
  */
 export function taxonomyProblems(groups, { ROLE_FAMILIES, SURFACE_RUNGS, CONTAINER_LEVELS }) {
@@ -165,12 +165,12 @@ export function taxonomyProblems(groups, { ROLE_FAMILIES, SURFACE_RUNGS, CONTAIN
     const owners = (color.guidance ?? []).filter((g) => g.rung === r);
     if (owners.length !== 1) { out.push(`rung ${r}: ${owners.length} roles name it, the ladder needs exactly one (--color-${r})`); prev = null; continue; }
     const steps = rungSteps(value.get(`--color-${r}`));
-    if (!steps) { out.push(`--color-${r}: a rung is light-dark(var(--neutral-L), var(--neutral-D)), not ${value.get(`--color-${r}`)}`); prev = null; continue; }
+    if (!steps) { out.push(`--color-${r}: a rung is light-dark(var(--color-neutral-L), var(--color-neutral-D)), not ${value.get(`--color-${r}`)}`); prev = null; continue; }
     if (prev && (steps[0] > prev[1][0] || steps[1] < prev[1][1])) out.push(`--color-${r} (light ${steps[0]}, dark ${steps[1]}) is darker than ${prev[0]} (light ${prev[1][0]}, dark ${prev[1][1]}): over is lighter in both schemes (D81)`);
     prev = [r, steps];
   }
   const fills = (color.guidance ?? []).filter((g) => g.kind === 'fill').flatMap((g) => g.tokens);
-  if (fills.join() !== '--fill,--fill-up,--fill-down') out.push(`the fills are --fill, --fill-up and --fill-down, of kind fill (found ${fills.join(', ') || 'none'})`);
+  if (fills.join() !== '--color-fill,--color-fill-up,--color-fill-down') out.push(`the fills are --color-fill, --color-fill-up and --color-fill-down, of kind fill (found ${fills.join(', ') || 'none'})`);
   const ties = levels.containers ?? [];
   if (ties.map((t) => t.level).join() !== CONTAINER_LEVELS.join()) out.push(`tokens/levels: containers names ${ties.map((t) => t.level).join(', ') || 'nothing'}; it names each container level once, in order: ${CONTAINER_LEVELS.join(', ')}`);
   for (const t of ties) {
@@ -180,7 +180,7 @@ export function taxonomyProblems(groups, { ROLE_FAMILIES, SURFACE_RUNGS, CONTAIN
   }
   const page = ties.find((t) => t.level === 'page')?.rung, at = SURFACE_RUNGS.indexOf(page);
   if (at >= 0) {
-    const want = { '--fill': page, '--fill-up': SURFACE_RUNGS[Math.min(at + 1, SURFACE_RUNGS.length - 1)], '--fill-down': SURFACE_RUNGS[Math.max(at - 1, 0)] };
+    const want = { '--color-fill': page, '--color-fill-up': SURFACE_RUNGS[Math.min(at + 1, SURFACE_RUNGS.length - 1)], '--color-fill-down': SURFACE_RUNGS[Math.max(at - 1, 0)] };
     for (const [n, r] of Object.entries(want)) if (value.has(n) && value.get(n) !== `var(--color-${r})`) out.push(`${n} is ${value.get(n)} on the root; the page paints ${page}, so it is var(--color-${r})`);
   } else out.push('tokens/levels: the page level names no rung of the ladder');
   return out;
@@ -214,7 +214,7 @@ export const typeClasses = (css) => [...new Set([...stripComments(css).matchAll(
  * type-roles.css and fonts.css set; its sizes at 14px are the model's; a modifier's `sets` is its class's declarations; each face's stack is the one its file declares,
  * its weights the ones fonts.css imports, and its usedBy the roles and modifiers that render in it with fonts.css; a role's size token is the one its class's `--_s` reads, its `lineHeight` is what `.ty` sets,
  * and a face's `declaredIn` file declares its token (or, with none, its family). A role's or modifier's `elements` is judgement: no stylesheet says where a class is used.
- * `css` is { roles, fonts, reset, color } (stylesheet texts), `body` the --font-body default.
+ * `css` is { roles, fonts, reset, color } (stylesheet texts), `body` the --type-font-body default.
  */
 export function typeRoleProblems(group, css, body) {
   const out = [];
@@ -226,9 +226,9 @@ export function typeRoleProblems(group, css, body) {
   for (const c of listed) if (!inCss.includes(c)) out.push(`the manifest's ${c} is not a class of type-roles.css`);
   const faceByToken = new Map(faces.filter((f) => f.token).map((f) => [f.token, f.id]));
   const faceOf = (cls, fallback) => { const v = /^var\(\s*(--[\w-]+)/.exec(fonts[cls]?.['font-family'] ?? '')?.[1]; return v ? faceByToken.get(v) ?? `a face of ${v}` : fallback; };
-  const bodyFace = faceByToken.get('--font-body');
+  const bodyFace = faceByToken.get('--type-font-body');
   const ty = /(?:^|[}\s])\.ty\s*\{([^{}]*)\}/.exec(stripComments(css.roles))?.[1] ?? '';
-  const tyLine = /line-height\s*:\s*calc\(\s*var\(--_s\)\s*\+\s*var\(--leading\)\s*\)\s*(;|$)/.test(ty);
+  const tyLine = /line-height\s*:\s*calc\(\s*var\(--_s\)\s*\+\s*var\(--type-leading\)\s*\)\s*(;|$)/.test(ty);
   for (const r of roles) {
     const d = group.derived.find((x) => x.name === r.size?.token);
     if (!d) out.push(`${r.id}: its size ${r.size?.token} is not a derived entry`);
@@ -239,7 +239,7 @@ export function typeRoleProblems(group, css, body) {
     const reads = /^var\(\s*(--[\w-]+)\s*\)$/.exec(plain[r.class]?.['--_s'] ?? '')?.[1];
     if (r.size?.token !== reads) out.push(`${r.id}: its size token is ${r.size?.token}, type-roles.css has .${r.class} read ${reads ?? 'none'} in --_s`);
     const made = tyLine && !plain[r.class]?.['line-height'] ? 'size + leading' : null;
-    if (r.lineHeight !== made) out.push(`${r.id}: lineHeight ${JSON.stringify(r.lineHeight)}, type-roles.css makes ${JSON.stringify(made)} (\`.ty\` sets calc(var(--_s) + var(--leading)) and the class sets no line height)`);
+    if (r.lineHeight !== made) out.push(`${r.id}: lineHeight ${JSON.stringify(r.lineHeight)}, type-roles.css makes ${JSON.stringify(made)} (\`.ty\` sets calc(var(--_s) + var(--type-leading)) and the class sets no line height)`);
     if (r.face?.plain !== bodyFace || r.face?.fonts !== faceOf(r.class, bodyFace)) out.push(`${r.id}: face ${JSON.stringify(r.face)}, the stylesheets give ${bodyFace} without fonts.css and ${faceOf(r.class, bodyFace)} with it`);
     for (const [k, F] of [['sm', 12], ['md', 14], ['lg', 16]]) if (r.sizes?.[k] !== roleSizes(F)[r.id]) out.push(`${r.id}: ${k} at 14px is ${r.sizes?.[k]}, the model gives ${roleSizes(F)[r.id]}`);
     for (const a of r.avoid ?? []) if (![...roles, ...mods].some((x) => x.id === a.instead)) out.push(`${r.id}: avoid names ${a.instead} instead, which is no role or modifier`);
@@ -255,12 +255,12 @@ export function typeRoleProblems(group, css, body) {
   const rootDecl = (text, name) => new RegExp(`${name}\\s*:\\s*([^;]+);`).exec(stripComments(text))?.[1].trim();
   const imported = /@import url\("([^"]+)"\)/.exec(css.fonts)?.[1] ?? '';
   const weightsOf = (family) => { const m = new RegExp(`family=${family.replaceAll(' ', '\\+')}:wght@([\\d;]+)`).exec(imported); return m ? m[1].split(';').map(Number) : []; };
-  const fileOf = { 'tokens/color/color.css': css.color, 'tokens/fonts.css': css.fonts, 'tokens/reset.css': css.reset };
+  const fileOf = { 'tokens/color/color.css': css.color, 'tokens/type/type.css': css.type, 'tokens/fonts.css': css.fonts, 'tokens/reset.css': css.reset };
   for (const f of faces) {
     const file = fileOf[f.declaredIn];
     if (file === undefined) out.push(`face ${f.id}: declaredIn ${f.declaredIn} is not a file the check reads (${Object.keys(fileOf).join(', ')})`);
     else if (f.token ? !new RegExp(`(^|[;{}\\s])${f.token}\\s*:`).test(stripComments(file)) : !stripComments(file).includes(f.family)) out.push(`face ${f.id}: ${f.declaredIn} does not declare ${f.token ?? f.family}`);
-    const declared = f.token === '--font-body' ? body : f.token ? rootDecl(css.fonts, f.token) : /var\(--font-body,\s*([^)]+)\)/.exec(css.reset)?.[1].trim();
+    const declared = f.token === '--type-font-body' ? body : f.token ? rootDecl(css.fonts, f.token) : /var\(--type-font-body,\s*([^)]+)\)/.exec(css.reset)?.[1].trim();
     if (f.family !== declared) out.push(`face ${f.id}: family ${f.family}, its file declares ${declared}`);
     const first = /^"?([^",]+)/.exec(f.family)?.[1];
     if (JSON.stringify(f.weights) !== JSON.stringify(f.token ? weightsOf(first) : [])) out.push(`face ${f.id}: weights ${JSON.stringify(f.weights)}, fonts.css imports ${JSON.stringify(weightsOf(first))}`);
@@ -553,7 +553,7 @@ export const topLevel = (value) => { const out = []; let d = 0, cur = ''; for (c
 
 /**
  * "Do not round" for a group whose lengths are generated (the elevation group, L-061), with the one exception of D82: a shadow is paint and may be fractional.
- * A derived token whose guidance kind is `shadow` is skipped for wholeness, but each of its lengths must still be a line in F: `0` or `calc(<number> * var(--margin))`, a multiple of M; `none` is a shadow too.
+ * A derived token whose guidance kind is `shadow` is skipped for wholeness, but each of its lengths must still be a line in F: `0` or `calc(<number> * var(--control-margin))`, a multiple of M; `none` is a shadow too.
  * Any other derived token must carry a plain `line` (aF + b) that is whole at each of `sizes`; one without a line cannot be held and fails.
  */
 export function wholeProblems(group, sizes = [10, 14, 22]) {
@@ -564,8 +564,8 @@ export function wholeProblems(group, sizes = [10, 14, 22]) {
       if (d.formula === 'none') continue;
       for (const [i, layer] of topLevel(d.formula).entries()) {
         const lengths = layer.replace(/light-dark\([\s\S]*\)$/, '').replace(/^inset\s+/, '').match(/calc\([^()]*\(--[\w-]+\)\)|calc\([^()]*\)|\S+/g) ?? [];
-        const bad = lengths.filter((l) => l !== '0' && !/^calc\(-?\d*\.?\d+(e-?\d+)? \* var\(--margin\)\)$/.test(l));
-        if (bad.length) out.push(`${d.name}, layer ${i + 1}: ${bad.join(' ')} is not a multiple of M: a shadow's lengths may be fractional (D82), but each is a line in F, calc(<number> * var(--margin))`);
+        const bad = lengths.filter((l) => l !== '0' && !/^calc\(-?\d*\.?\d+(e-?\d+)? \* var\(--control-margin\)\)$/.test(l));
+        if (bad.length) out.push(`${d.name}, layer ${i + 1}: ${bad.join(' ')} is not a multiple of M: a shadow's lengths may be fractional (D82), but each is a line in F, calc(<number> * var(--control-margin))`);
       }
       continue;
     }
@@ -602,7 +602,7 @@ export function elevationProblems({ raw, built, casts }) {
 export const RELIEF_ASPECTS = ['ground', 'ground-hover', 'face', 'face-dark', 'edge', 'edge-hover', 'lit', 'shade', 'blend', 'solid-edge', 'solid-lit', 'solid-shade', 'solid-shadow', 'shadow', 'filter'];
 /**
  * Materials (L-062, D77, D80): `css` is tokens/materials/materials.css, `group` its manifest, `schema` { RELIEFS, MATERIALS } from tokens/manifest.ts.
- * Every relief role is `--relief-<relief>-<aspect>`, a relief of RELIEFS and an aspect of RELIEF_ASPECTS, `initial` on the root (unset: a surface's own value). After the `/* rules *\/` comment
+ * Every relief role is `--materials-relief-<relief>-<aspect>`, a relief of RELIEFS and an aspect of RELIEF_ASPECTS, `initial` on the root (unset: a surface's own value). After the `/* rules *\/` comment
  * each material of MATERIALS has exactly one block `@scope ([data-material="<id>"]) to ([data-material])` holding one rule on `:scope, .scope, ui-tier`, which sets every relief role once and
  * nothing else (no rung, no fill, no length, no property a box is laid out by), and Flat sets each to initial. Then one block for an engine with no border-area (L-118, D90): the lit materials'
  * edges in two tones, lit shade shade lit, and no blend. A material sets a relief's lit, shade and blend or none of them; with them its edge is transparent and no shadow of it (nor the well of a
@@ -610,10 +610,10 @@ export const RELIEF_ASPECTS = ['ground', 'ground-hover', 'face', 'face-dark', 'e
  */
 export function materialProblems(css, group, { RELIEFS, MATERIALS }) {
   const out = [];
-  const roles = group.constants.filter((c) => c.name.startsWith('--relief-'));
+  const roles = group.constants.filter((c) => c.name.startsWith('--materials-relief-'));
   for (const c of roles) {
-    const m = /^--relief-([a-z]+)-([a-z]+(?:-[a-z]+)?)$/.exec(c.name);
-    if (!m || !RELIEFS.includes(m[1]) || !RELIEF_ASPECTS.includes(m[2])) out.push(`${c.name}: a relief role is --relief-<relief>-<aspect>, a relief of ${RELIEFS.join(', ')} and an aspect of ${RELIEF_ASPECTS.join(', ')}`);
+    const m = /^--materials-relief-([a-z]+)-([a-z]+(?:-[a-z]+)?)$/.exec(c.name);
+    if (!m || !RELIEFS.includes(m[1]) || !RELIEF_ASPECTS.includes(m[2])) out.push(`${c.name}: a relief role is --materials-relief-<relief>-<aspect>, a relief of ${RELIEFS.join(', ')} and an aspect of ${RELIEF_ASPECTS.join(', ')}`);
     if (c.default !== 'initial') out.push(`${c.name} is ${c.default} on the root: a relief role is initial there, so a surface keeps its own value with no material (Flat)`);
   }
   if (!roles.length) out.push('the group declares no relief role');
@@ -647,13 +647,13 @@ export function materialProblems(css, group, { RELIEFS, MATERIALS }) {
     }
     const d = Object.fromEntries(decls), on = (x) => d[x] !== undefined && d[x] !== 'initial';
     for (const rel of RELIEFS) for (const s of ['', 'solid-']) {
-      const names = [`--relief-${rel}-${s}lit`, `--relief-${rel}-${s}shade`, `--relief-${rel}-blend`];
+      const names = [`--materials-relief-${rel}-${s}lit`, `--materials-relief-${rel}-${s}shade`, `--materials-relief-${rel}-blend`];
       if (!roles.some((r) => r.name === names[0])) continue;
       const set = names.filter(on).length;
       if (set && set !== 3) out.push(`${id} sets ${names.filter(on).join(', ')} and not the rest of ${names.join(', ')}: a rim needs all three`);
-      if (set === 3) { lit.set(id, [...(lit.get(id) ?? []), `--relief-${rel}-${s}`]); if (d[`--relief-${rel}-${s}edge`] !== 'transparent') out.push(`${id}: --relief-${rel}-${s}edge is ${d[`--relief-${rel}-${s}edge`]}, not transparent: its rim is the border`); }
+      if (set === 3) { lit.set(id, [...(lit.get(id) ?? []), `--materials-relief-${rel}-${s}`]); if (d[`--materials-relief-${rel}-${s}edge`] !== 'transparent') out.push(`${id}: --materials-relief-${rel}-${s}edge is ${d[`--materials-relief-${rel}-${s}edge`]}, not transparent: its rim is the border`); }
     }
-    if (lit.has(id)) for (const rel of ['lifted', 'flush', 'floating']) for (const n of [`--relief-${rel}-shadow`, `--relief-${rel}-solid-shadow`]) for (const l of linesIn(d[n] ?? '')) out.push(`${id}: ${n} draws a line inside the edge (${l.slice(0, 80)}): the border is the one stroke (D90)`);
+    if (lit.has(id)) for (const rel of ['lifted', 'flush', 'floating']) for (const n of [`--materials-relief-${rel}-shadow`, `--materials-relief-${rel}-solid-shadow`]) for (const l of linesIn(d[n] ?? '')) out.push(`${id}: ${n} draws a line inside the edge (${l.slice(0, 80)}): the border is the one stroke (D90)`);
     for (const r of roles) { const n = decls.filter(([p]) => p === r.name).length; if (n !== 1) out.push(`${id} sets ${r.name} ${n} times, not once: each material sets every relief role, a value or initial, so a nested region does not inherit its host's`); }
     rest = rest.slice(0, m.index) + ' '.repeat(m[0].length) + rest.slice(m.index + m[0].length);
     re.lastIndex = m.index + m[0].length;
@@ -674,7 +674,7 @@ export function materialProblems(css, group, { RELIEFS, MATERIALS }) {
 }
 
 /**
- * D90: a rim's shade never reads stronger than its light. `materials` and `color` are the groups' stylesheets. For each material scope, scheme and pair of stops (--relief-<relief>-[solid-]lit and -shade),
+ * D90: a rim's shade never reads stronger than its light. `materials` and `color` are the groups' stylesheets. For each material scope, scheme and pair of stops (--materials-relief-<relief>-[solid-]lit and -shade),
  * each stop is laid over each ground a rim can have (mid, over-1 and over-2, a glass face lying between two of them; a solid part's is the accent), and how strongly it reads is how far it moves the ground's
  * lightness (CIE L*), as painted pixels were read for D90. The grounds are the default palette's (the rule is the materials' stops, D62 judges no pair of roles). Returns { read: the comparisons made, problems }.
  */
@@ -704,7 +704,7 @@ export function shadeProblems(materials, color) {
   for (const m of stripComments(materials.slice(Math.max(0, materials.indexOf('\n/* rules */\n')))).matchAll(/@scope\s*\(\s*\[data-material="([^"]+)"\]\s*\)\s*to\s*\([^)]*\)\s*\{\s*[^{}]*\{([^{}]*)\}/g)) {
     const own = new Map([...m[2].matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map((d) => [d[1], d[2].trim()]));
     for (const [name, value] of own) {
-      const stem = /^(--relief-[a-z]+-(?:solid-)?)lit$/.exec(name)?.[1];
+      const stem = /^(--materials-relief-[a-z]+-(?:solid-)?)lit$/.exec(name)?.[1];
       if (!stem || value === 'initial') continue;
       for (const scheme of ['light', 'dark']) for (const ground of stem.endsWith('solid-') ? ['--color-accent'] : ['--color-mid', '--color-over-1', '--color-over-2']) {
         const lit = colour(value, scheme, own), shade = colour(own.get(`${stem}shade`) ?? '', scheme, own), face = colour(`var(${ground})`, scheme, own);
@@ -769,7 +769,7 @@ export function themeProblems(themes, { groups, families, scales, MATERIALS, fil
       if (!want) { out.push(`${t.id}: constants names ${name}, ${derivedOf.has(name) ? `a derived token of tokens/${derivedOf.get(name)}: a theme sets inputs, never a formula's result (D75)` : 'which is no constant of any token group'}`); continue; }
       if (want.group === 'color') { out.push(`${t.id}: constants names ${name}, of the colour group: a role, a step or a face is the system's or its own field's (colour, faces; D75)`); continue; }
       if (want.group === 'elevation') { out.push(`${t.id}: constants names ${name}: an elevation constant goes in the elevation field, whose casts are generated again`); continue; }
-      if (/^--relief-/.test(name)) { out.push(`${t.id}: constants names ${name}, a relief role: a material sets those (D77)`); continue; }
+      if (/^--materials-relief-/.test(name)) { out.push(`${t.id}: constants names ${name}, a relief role: a material sets those (D77)`); continue; }
       override(t, 'constants', name, o, want);
     }
     if (t.faces !== undefined) {
@@ -820,8 +820,8 @@ export function themeBuiltProblems(theme, css, src, faceCss = null) {
   text = text.replace(IMPORT, '');
   const want = new Map();
   for (const [scale, f] of Object.entries(theme.colour ?? {})) {
-    for (let n = 1; n <= 12; n++) want.set(`--${scale}-${n}`, `light-dark(${src?.[f.light]?.steps?.[n]?.light?.css}, ${src?.[f.dark]?.steps?.[n]?.dark?.css})`);
-    for (let n = 1; n <= 12; n++) want.set(`--${scale}-a${n}`, `light-dark(${src?.[f.light]?.alpha?.[`a${n}`]?.light?.css}, ${src?.[f.dark]?.alpha?.[`a${n}`]?.dark?.css})`);
+    for (let n = 1; n <= 12; n++) want.set(`--color-${scale}-${n}`, `light-dark(${src?.[f.light]?.steps?.[n]?.light?.css}, ${src?.[f.dark]?.steps?.[n]?.dark?.css})`);
+    for (let n = 1; n <= 12; n++) want.set(`--color-${scale}-a${n}`, `light-dark(${src?.[f.light]?.alpha?.[`a${n}`]?.light?.css}, ${src?.[f.dark]?.alpha?.[`a${n}`]?.dark?.css})`);
   }
   for (const [n, o] of [...Object.entries(theme.elevation ?? {}), ...Object.entries(theme.constants ?? {})]) want.set(n, o.value);
   const blocks = [...text.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => [m[1].trim(), m[2]]);

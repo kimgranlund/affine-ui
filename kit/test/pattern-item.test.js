@@ -18,21 +18,21 @@ const colorIn = (at, value) => { const i = document.createElement('i'); i.style.
 const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 
 for (const f of [10, 14, 22]) {
-  await test(`pattern item at ${f}px: one line is --control-height tall, --text-edge from the edge to the media, media --gutter before the content, radius --control-radius, description --text-label / --line-label`, async () => {
+  await test(`pattern item at ${f}px: one line is --control-height tall, --control-text-edge from the edge to the media, media --control-gutter before the content, radius --radius-control, description --type-label / --type-line-label`, async () => {
     await mount(markup(f, { description: false }));
     const scope = $('a').parentElement, box = $('a').getBoundingClientRect(), r = (id) => $(id).getBoundingClientRect();
     near(box.height, token(scope, '--control-height'), 'one line height');
-    near(r('m').left - box.left, token(scope, '--text-edge'), 'edge to media');
-    near(r('c').left - r('m').right, token(scope, '--gutter'), 'media to content');
-    near(box.right - r('x').right, token(scope, '--text-edge'), 'actions to the right edge');
-    near(parseFloat(getComputedStyle($('a')).borderTopLeftRadius), token(scope, '--control-radius'), 'radius');
-    near(parseFloat(getComputedStyle($('a')).borderTopWidth), token(scope, '--border'), 'border width');
+    near(r('m').left - box.left, token(scope, '--control-text-edge'), 'edge to media');
+    near(r('c').left - r('m').right, token(scope, '--control-gutter'), 'media to content');
+    near(box.right - r('x').right, token(scope, '--control-text-edge'), 'actions to the right edge');
+    near(parseFloat(getComputedStyle($('a')).borderTopLeftRadius), token(scope, '--radius-control'), 'radius');
+    near(parseFloat(getComputedStyle($('a')).borderTopWidth), token(scope, '--control-border'), 'border width');
     eq(getComputedStyle($('t')).fontWeight, '600', 'title weight');
     await mount(markup(f));
     const ds = getComputedStyle($('d'));
-    near(parseFloat(ds.fontSize), token($('a').parentElement, '--text-label'), 'description size');
-    near(parseFloat(ds.lineHeight), token($('a').parentElement, '--line-label'), 'description line height');
-    near($('a').getBoundingClientRect().height - $('t').getBoundingClientRect().height - $('d').getBoundingClientRect().height, 2 * token($('a').parentElement, '--margin'), 'two lines: the outer edge to each text block is --margin');
+    near(parseFloat(ds.fontSize), token($('a').parentElement, '--type-label'), 'description size');
+    near(parseFloat(ds.lineHeight), token($('a').parentElement, '--type-line-label'), 'description line height');
+    near($('a').getBoundingClientRect().height - $('t').getBoundingClientRect().height - $('d').getBoundingClientRect().height, 2 * token($('a').parentElement, '--control-margin'), 'two lines: the outer edge to each text block is --control-margin');
   });
 }
 

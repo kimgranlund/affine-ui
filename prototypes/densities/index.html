@@ -27,12 +27,12 @@
     <div class="scope bar" style="font-size: 14px">
       <span class="label">Label</span>
       <ui-button data-g="label" data-v="plain" aria-pressed="true">As written</ui-button>
-      <ui-button data-g="label" data-v="caps" aria-pressed="false">Capitals, tracked (--label-case, --label-tracking)</ui-button>
+      <ui-button data-g="label" data-v="caps" aria-pressed="false">Capitals, tracked (--type-label-case, --type-label-tracking)</ui-button>
     </div>
     <div class="scope bar" style="font-size: 14px">
       <span class="label">Ends</span>
       <ui-button data-g="ends" data-v="kit" aria-pressed="true">The kit's (H and H / 2)</ui-button>
-      <ui-button data-g="ends" data-v="wide" aria-pressed="false">Wider than the height (--end-cell-share 1.5, --end-empty-share 1)</ui-button>
+      <ui-button data-g="ends" data-v="wide" aria-pressed="false">Wider than the height (--control-end-cell-share 1.5, --control-end-empty-share 1)</ui-button>
     </div>
     <div class="scope bar" style="font-size: 14px">
       <span class="label">Page</span>
@@ -48,10 +48,10 @@
       <p>Measured in Chromium at 10, 14 and 22px with the tables above, which are live; screenshots read in the dark pane, pill and square, as written and in capitals, with the kit's ends and with wider ones. Not looked at in Firefox or WebKit, or with focus, hover or disabled.</p>
       <ul>
         <li><strong>Yes: a theme can do the picture today.</strong> One margin input moves the height, the icon cell and the empty end together: at 14px text, the border floor gives H 22, an icon cell of 20 and an empty end of 11; Affine 30, 28 and 15; twice the margin 40, 38 and 20. The pill and the square are the radius inputs Soft and Roomy and Square and Dense already ship. Every length is whole at the three sizes.</li>
-        <li><strong>The two inputs scale differently.</strong> <code>--margin-offset</code> moves M by the same pixels at every size (Soft and Roomy: +2px everywhere). <code>--mg</code> multiplies M, so its effect grows with the text: twice the margin adds 1px at 10px, 5px at 14px and 13px at 22px (H 16, 40 and 88). A roomy theme that wants the same feel at every size takes the offset; one that wants big text to breathe more takes the multiplier.</li>
+        <li><strong>The two inputs scale differently.</strong> <code>--control-margin-offset</code> moves M by the same pixels at every size (Soft and Roomy: +2px everywhere). <code>--control-mg</code> multiplies M, so its effect grows with the text: twice the margin adds 1px at 10px, 5px at 14px and 13px at 22px (H 16, 40 and 88). A roomy theme that wants the same feel at every size takes the offset; one that wants big text to breathe more takes the multiplier.</li>
         <li><strong>At small text the margin is already at its floor.</strong> At 10px Affine's M is 1px, the border, so Tight, Square and Dense's and Affine's buttons are the same there (H 14): a theme can make 10px controls roomier, never tighter.</li>
-        <li><strong>Capitals are a theme input now (L-135).</strong> <code>--label-case: uppercase</code> and <code>--label-tracking: 0.16em</code> in the type group, set here on each scope, draw your LABEL rows on the same cells; the button indents a tracked label by its spacing so it stays centred (the label starts 2.24px later at 14px, the empty end column shows it). Only the button reads them.</li>
-        <li><strong>Wider ends are a theme input now (L-135).</strong> <code>--end-empty-share: 1</code> and <code>--end-cell-share: 1.5</code> in the control group, shares of H set here on each scope: the same 30px button is 30px wider, 124 against 94 with an icon, 96 against 66 without. Both stay whole, since H is always even and the shares are steps of 0.5; the check's wholeness line holds a theme to it. Only the button reads them, the other end-cell controls keep H and H / 2.</li>
+        <li><strong>Capitals are a theme input now (L-135).</strong> <code>--type-label-case: uppercase</code> and <code>--type-label-tracking: 0.16em</code> in the type group, set here on each scope, draw your LABEL rows on the same cells; the button indents a tracked label by its spacing so it stays centred (the label starts 2.24px later at 14px, the empty end column shows it). Only the button reads them.</li>
+        <li><strong>Wider ends are a theme input now (L-135).</strong> <code>--control-end-empty-share: 1</code> and <code>--control-end-cell-share: 1.5</code> in the control group, shares of H set here on each scope: the same 30px button is 30px wider, 124 against 94 with an icon, 96 against 66 without. Both stay whole, since H is always even and the shares are steps of 0.5; the check's wholeness line holds a theme to it. Only the button reads them, the other end-cell controls keep H and H / 2.</li>
       </ul>
     </div>
   </section>

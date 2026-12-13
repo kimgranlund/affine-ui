@@ -7,33 +7,33 @@
 @layer kit {
   /* tokens */
   ui-menu {
-    --_menu-offset: var(--menu-offset, var(--margin, 0.4375em));
-    --_menu-padding: var(--menu-padding, var(--inset, 0.375em));
-    --_menu-border-width: var(--menu-border-width, var(--border, 1px));
-    --_menu-border-color: var(--menu-border-color, var(--relief-floating-edge, var(--color-edge, lightgray)));
-    --_menu-radius: var(--menu-radius, var(--control-radius, 0.625em));
-    --_menu-bg: var(--menu-bg, var(--relief-floating-ground, var(--color-over-2, white)));
+    --_menu-offset: var(--menu-offset, var(--control-margin, 0.4375em));
+    --_menu-padding: var(--menu-padding, var(--control-inset, 0.375em));
+    --_menu-border-width: var(--menu-border-width, var(--control-border, 1px));
+    --_menu-border-color: var(--menu-border-color, var(--materials-relief-floating-edge, var(--color-edge, lightgray)));
+    --_menu-radius: var(--menu-radius, var(--radius-control, 0.625em));
+    --_menu-bg: var(--menu-bg, var(--materials-relief-floating-ground, var(--color-over-2, white)));
     --_menu-fg: var(--menu-fg, var(--color-ink, black));
     --_menu-max-width: var(--menu-max-width, calc(100vw - 2 * var(--page-margin, 2.375em)));
     --_menu-max-height: var(--menu-max-height, calc(100vh - 2 * var(--page-margin, 2.375em)));
     --_menu-separator-color: var(--menu-separator-color, var(--color-line, gainsboro));
     --_menu-step: var(--menu-step, var(--popup-step, 2.375em));
     --_menu-cap: var(--menu-cap, var(--popup-cap, 28.5em));
-    --_menu-flush-end-width: var(--menu-flush-end-width, calc(var(--text-edge, 0.875em) - var(--_menu-border-width)));
+    --_menu-flush-end-width: var(--menu-flush-end-width, calc(var(--control-text-edge, 0.875em) - var(--_menu-border-width)));
     --_menu-label-fg: var(--menu-label-fg, var(--color-muted, dimgray));
-    --_menu-label-font-size: var(--menu-label-font-size, var(--text-label, 0.875em));
-    --_menu-label-line-height: var(--menu-label-line-height, var(--line-label, calc(22em / 14)));
+    --_menu-label-font-size: var(--menu-label-font-size, var(--type-label, 0.875em));
+    --_menu-label-line-height: var(--menu-label-line-height, var(--type-line-label, calc(22em / 14)));
     --_menu-label-font-weight: var(--menu-label-font-weight, 500);
     --_menu-label-tracking: var(--menu-label-tracking, 0.16em);
     --_menu-label-text-transform: var(--menu-label-text-transform, uppercase);
-    --_menu-label-start: var(--menu-label-start, var(--margin, calc(0.4375em / 0.875)));
+    --_menu-label-start: var(--menu-label-start, var(--control-margin, calc(0.4375em / 0.875)));
     --_menu-label-marked-start: var(--menu-label-marked-start, var(--control-height, calc(2.375em / 0.875)));
-    --_menu-shadow: var(--menu-shadow, var(--relief-floating-shadow, none));
-    --_menu-filter: var(--menu-filter, var(--relief-floating-filter, none));
-    --_menu-rim: var(--menu-rim, linear-gradient(to bottom right, var(--relief-floating-lit) calc(50% - var(--relief-floating-blend) * calc(var(--_menu-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_menu-radius))))), var(--relief-floating-shade) calc(50% + var(--relief-floating-blend) * calc(var(--_menu-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_menu-radius)))))) border-box border-area no-repeat,);
+    --_menu-shadow: var(--menu-shadow, var(--materials-relief-floating-shadow, none));
+    --_menu-filter: var(--menu-filter, var(--materials-relief-floating-filter, none));
+    --_menu-rim: var(--menu-rim, linear-gradient(to bottom right, var(--materials-relief-floating-lit) calc(50% - var(--materials-relief-floating-blend) * calc(var(--_menu-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_menu-radius))))), var(--materials-relief-floating-shade) calc(50% + var(--materials-relief-floating-blend) * calc(var(--_menu-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_menu-radius)))))) border-box border-area no-repeat,);
   }
   /* Its fills, for what sits on it (D80): the dialog level's rung, over-2, and the rungs one up and one down. */
-  ui-menu { --fill: var(--color-over-2); --fill-up: var(--color-over-2); --fill-down: var(--color-over-1); }
+  ui-menu { --color-fill: var(--color-over-2); --color-fill-up: var(--color-over-2); --color-fill-down: var(--color-over-1); }
   ui-menu:not(:popover-open), ui-menu[hidden], ui-menu > [hidden] { display: none !important; }
   ui-menu {
     position: fixed; position-try-fallbacks: flip-block; inset: 0; margin: 0; margin-top: var(--_menu-offset);

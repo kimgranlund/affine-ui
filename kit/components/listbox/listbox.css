@@ -5,25 +5,25 @@
 @layer kit {
   /* tokens */
   ui-listbox {
-    --_listbox-border-width: var(--listbox-border-width, var(--border, 1px));
-    --_listbox-border-color: var(--listbox-border-color, var(--relief-flush-edge, transparent));
-    --_listbox-radius: var(--listbox-radius, var(--control-radius, 0.625em));
+    --_listbox-border-width: var(--listbox-border-width, var(--control-border, 1px));
+    --_listbox-border-color: var(--listbox-border-color, var(--materials-relief-flush-edge, transparent));
+    --_listbox-radius: var(--listbox-radius, var(--radius-control, 0.625em));
     --_listbox-ring-room: var(--listbox-ring-room, 2px);
-    --_listbox-padding: var(--listbox-padding, max(var(--inset, 0.375em), var(--_listbox-ring-room)));
+    --_listbox-padding: var(--listbox-padding, max(var(--control-inset, 0.375em), var(--_listbox-ring-room)));
     --_listbox-max-height: var(--listbox-max-height, calc(8 * var(--control-height, 2.375em) + 2 * (var(--_listbox-border-width) + var(--_listbox-padding))));
-    --_listbox-bg: var(--listbox-bg, var(--relief-flush-ground, var(--color-field, gainsboro)));
+    --_listbox-bg: var(--listbox-bg, var(--materials-relief-flush-ground, var(--color-field, gainsboro)));
     --_listbox-fg: var(--listbox-fg, var(--color-ink, black));
-    --_listbox-focus-ring: var(--listbox-focus-ring, var(--focus-ring, 2px solid steelblue));
+    --_listbox-focus-ring: var(--listbox-focus-ring, var(--color-focus-ring, 2px solid steelblue));
     --_listbox-focus-offset: var(--listbox-focus-offset, 0px);
     --_listbox-selected-bg: var(--listbox-selected-bg, var(--color-tint, paleturquoise));
-    --_listbox-active-ring: var(--listbox-active-ring, var(--focus-ring, 2px solid steelblue));
+    --_listbox-active-ring: var(--listbox-active-ring, var(--color-focus-ring, 2px solid steelblue));
     --_listbox-active-ring-offset: var(--listbox-active-ring-offset, 0px);
     --_listbox-user-invalid-border-color: var(--listbox-user-invalid-border-color, var(--color-critical, indianred));
-    --_listbox-disabled-opacity: var(--listbox-disabled-opacity, 0.45);
-    --_listbox-flush-end-width: var(--listbox-flush-end-width, calc(var(--text-edge, 0.875em) - var(--_listbox-border-width)));
+    --_listbox-disabled-opacity: var(--listbox-disabled-opacity, var(--control-disabled-opacity, 0.45));
+    --_listbox-flush-end-width: var(--listbox-flush-end-width, calc(var(--control-text-edge, 0.875em) - var(--_listbox-border-width)));
     --_listbox-flush-max-height: var(--listbox-flush-max-height, calc(8 * var(--control-height, 2.375em) + 2 * var(--_listbox-border-width)));
     --_listbox-flush-active-ring-color: var(--listbox-flush-active-ring-color, var(--color-ink, black));
-    --_listbox-shadow: var(--listbox-shadow, var(--relief-flush-shadow, none));
+    --_listbox-shadow: var(--listbox-shadow, var(--materials-relief-flush-shadow, none));
   }
   ui-listbox {
     box-sizing: border-box; display: block; width: max-content; min-width: 0; max-width: 100%; max-height: var(--_listbox-max-height); margin: 0; padding: var(--_listbox-padding);

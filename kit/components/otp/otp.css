@@ -14,24 +14,24 @@
   /* tokens */
   ui-otp {
     --_otp-cell-size: var(--otp-cell-size, var(--control-height, 2.375em));
-    --_otp-gap: var(--otp-gap, var(--margin, 0.4375em));
-    --_otp-border-width: var(--otp-border-width, var(--border, 1px));
-    --_otp-border-color: var(--otp-border-color, var(--relief-flush-edge, transparent));
-    --_otp-hover-border-color: var(--otp-hover-border-color, var(--otp-border-color, var(--relief-flush-edge-hover, transparent)));
-    --_otp-hover-bg: var(--otp-hover-bg, var(--otp-bg, var(--relief-flush-ground-hover, var(--color-field-hover, gainsboro))));
+    --_otp-gap: var(--otp-gap, var(--control-margin, 0.4375em));
+    --_otp-border-width: var(--otp-border-width, var(--control-border, 1px));
+    --_otp-border-color: var(--otp-border-color, var(--materials-relief-flush-edge, transparent));
+    --_otp-hover-border-color: var(--otp-hover-border-color, var(--otp-border-color, var(--materials-relief-flush-edge-hover, transparent)));
+    --_otp-hover-bg: var(--otp-hover-bg, var(--otp-bg, var(--materials-relief-flush-ground-hover, var(--color-field-hover, gainsboro))));
     --_otp-active-border-color: var(--otp-active-border-color, var(--color-accent, cornflowerblue));
-    --_otp-radius: var(--otp-radius, var(--control-radius, 0.625em));
-    --_otp-bg: var(--otp-bg, var(--relief-flush-ground, var(--color-field, gainsboro)));
+    --_otp-radius: var(--otp-radius, var(--radius-control, 0.625em));
+    --_otp-bg: var(--otp-bg, var(--materials-relief-flush-ground, var(--color-field, gainsboro)));
     --_otp-fg: var(--otp-fg, var(--color-ink, black));
     --_otp-text-color: var(--otp-text-color, transparent);
     --_otp-font: var(--otp-font, var(--font-mono, ui-monospace, Menlo, monospace));
-    --_otp-font-size: var(--otp-font-size, var(--text-body, 1em));
+    --_otp-font-size: var(--otp-font-size, var(--type-body, 1em));
     --_otp-placeholder-fg: var(--otp-placeholder-fg, var(--color-faint, darkgray));
     --_otp-user-invalid-border-color: var(--otp-user-invalid-border-color, var(--color-critical, indianred));
-    --_otp-focus-ring: var(--otp-focus-ring, var(--focus-ring, 2px solid steelblue));
+    --_otp-focus-ring: var(--otp-focus-ring, var(--color-focus-ring, 2px solid steelblue));
     --_otp-focus-offset: var(--otp-focus-offset, 0px);
-    --_otp-disabled-opacity: var(--otp-disabled-opacity, 0.45);
-    --_otp-shadow: var(--otp-shadow, var(--relief-flush-shadow, none));
+    --_otp-disabled-opacity: var(--otp-disabled-opacity, var(--control-disabled-opacity, 0.45));
+    --_otp-shadow: var(--otp-shadow, var(--materials-relief-flush-shadow, none));
   }
   ui-otp { box-sizing: border-box; position: relative; display: inline-block; inline-size: max-content; block-size: max-content; contain: paint; color: var(--_otp-fg); font-family: var(--_otp-font); font-size: var(--_otp-font-size); cursor: text; vertical-align: top; }
   ui-otp[hidden] { display: none !important; }

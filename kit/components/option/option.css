@@ -6,11 +6,11 @@
   ui-option {
     --_option-height: var(--option-height, var(--control-height, 2.375em));
     --_option-cell-width: var(--option-cell-width, var(--_option-height));
-    --_option-end-width: var(--option-end-width, var(--margin, 0.4375em));
-    --_option-end-padding-inline: var(--option-end-padding-inline, var(--margin, 0.4375em));
-    --_option-end-gap: var(--option-end-gap, calc(var(--margin, 0.4375em) / 2));
+    --_option-end-width: var(--option-end-width, var(--control-margin, 0.4375em));
+    --_option-end-padding-inline: var(--option-end-padding-inline, var(--control-margin, 0.4375em));
+    --_option-end-gap: var(--option-end-gap, calc(var(--control-margin, 0.4375em) / 2));
     --_option-end-fg: var(--option-end-fg, inherit);
-    --_option-radius: var(--option-radius, var(--row-radius, var(--nested-radius, 0.1875em)));
+    --_option-radius: var(--option-radius, var(--row-radius, var(--radius-nested, 0.1875em)));
     --_option-fg: var(--option-fg, var(--color-ink, black));
     --_option-active-bg: var(--option-active-bg, var(--color-tint, paleturquoise));
     --_option-disabled-fg: var(--option-disabled-fg, var(--color-disabled, lightgray));

@@ -26,14 +26,14 @@ const LAYOUT_UNIT = 1 / 64;
 const nearText = (a, b, what) => { if (!(Math.abs(a - b) <= LAYOUT_UNIT)) throw new Error(`${what}: expected ${b}, got ${a} (to one layout unit, 1/64px)`); };
 const firstLine = (el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getClientRects()[0]; };
 /** The first line box of `el`: a probe as tall as the line, aligned to the line top, is exactly the line box. */
-const lineBox = (el) => { const p = document.createElement("i"); p.style.cssText = "display:inline-block;width:1px;vertical-align:top;height:var(--line-body)"; el.prepend(p); const r = p.getBoundingClientRect(); p.remove(); return r; };
+const lineBox = (el) => { const p = document.createElement("i"); p.style.cssText = "display:inline-block;width:1px;vertical-align:top;height:var(--type-line-body)"; el.prepend(p); const r = p.getBoundingClientRect(); p.remove(); return r; };
 const scopeOf = () => $('w').parentElement;
 const R = (id) => $(id).getBoundingClientRect();
 
 for (const f of [10, 14, 22]) {
   await test(`pattern-turn: geometry at 10, 14 and 22px (${f}px): a person's body is flush to the inline end, at most the measure; a short one is as wide as its text`, async () => {
     await mount(markup(f, turn({ from: 'person', text: TEXT.repeat(6) })));
-    const measure = token(scopeOf(), '--shell-measure'), box = R('t'), body = R('d');
+    const measure = token(scopeOf(), '--layout-measure'), box = R('t'), body = R('d');
     near(measure, 44 * f, 'the measure is 44F');
     near(body.right, box.right, 'flush to the inline end');
     eq(body.width <= measure + 0.01, true, 'at most the measure');
@@ -41,8 +41,8 @@ for (const f of [10, 14, 22]) {
     await mount(markup(f, turn({ from: 'person', text: 'Hi' })));
     const pad = parseFloat(getComputedStyle($('d')).paddingLeft), edge = parseFloat(getComputedStyle($('d')).borderLeftWidth);
     nearText(R("d").width, firstLine($("s")).width + 2 * (pad + edge), 'a short message is its text plus padding and border');
-    near(pad + edge, token(scopeOf(), '--surface-padding'), 'padded by the surface padding');
-    near(parseFloat(getComputedStyle($('d')).borderTopLeftRadius), token(scopeOf(), '--surface-radius'), 'rounded by the surface radius');
+    near(pad + edge, token(scopeOf(), '--levels-surface-padding'), 'padded by the surface padding');
+    near(parseFloat(getComputedStyle($('d')).borderTopLeftRadius), token(scopeOf(), '--radius-surface'), 'rounded by the surface radius');
     eq(getComputedStyle($('d')).backgroundColor !== 'rgba(0, 0, 0, 0)', true, 'a lifted ground');
     await mount(markup(f, turn({ from: 'person', act: true })));
     near(R('b2').right, R('d').right, 'its buttons end at its inline end');
@@ -52,7 +52,7 @@ for (const f of [10, 14, 22]) {
   });
   await test(`pattern-turn: the agent's body is at most the measure with no surface, and the avatar's centre is the first line's centre (${f}px)`, async () => {
     await mount(markup(f, turn({ text: TEXT.repeat(6), act: true })));
-    const measure = token(scopeOf(), '--shell-measure'), H = token(scopeOf(), '--control-height'), gap = token(scopeOf(), '--row-gap'), body = R('d'), av = R('a');
+    const measure = token(scopeOf(), '--layout-measure'), H = token(scopeOf(), '--control-height'), gap = token(scopeOf(), '--control-row-gap'), body = R('d'), av = R('a');
     near(body.width, measure, 'a long message is one measure wide');
     near(av.width, H, 'the avatar is H'); near(av.left, R('t').left, 'avatar at the start');
     near(body.left - av.right, gap, 'a row gap between');
@@ -82,7 +82,7 @@ for (const f of [10, 14, 22]) {
     near(R('b2').left, R('d').left, 'buttons end there');
     await mount(markup(f, turn({ act: true }), { dir: 'rtl' }));
     near(R('a').right, R('t').right, 'agent: avatar at the right');
-    near(R('d').right, R('a').left - token(scopeOf(), '--row-gap'), 'body beside it');
+    near(R('d').right, R('a').left - token(scopeOf(), '--control-row-gap'), 'body beside it');
     near(R('b1').right, R('d').right, 'buttons at the body start');
     const line = lineBox($("s")); near(line.top + line.height / 2, R('a').top + R('a').height / 2, 'centres equal');
   });

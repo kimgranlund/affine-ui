@@ -21,34 +21,34 @@ const css = (id) => getComputedStyle($(id));
 const mono = (w) => { const i = document.createElement('i'); i.style.fontFamily = 'var(--font-mono, ui-monospace, Menlo, monospace)'; w.append(i); const f = getComputedStyle(i).fontFamily; i.remove(); return f; };
 
 for (const f of [10, 14, 22]) {
-  await test(`pattern story at ${f}px: parts are one --surface-padding apart, the lede at --text-title and at most one --shell-measure, the figure muted at --text-label`, async () => {
+  await test(`pattern story at ${f}px: parts are one --levels-surface-padding apart, the lede at --type-title and at most one --layout-measure, the figure muted at --type-label`, async () => {
     await mount(markup(f, '3000px'));
-    const w = $('w'), pad = token(w, '--surface-padding');
+    const w = $('w'), pad = token(w, '--levels-surface-padding');
     for (const [a, b] of [['lede', 'fig'], ['fig', 'fm'], ['fm', 'code']]) near(box(b).top - box(a).bottom, pad, `${a} to ${b}`);
-    near(parseFloat(css('lede').fontSize), token(w, '--text-title'), 'lede size');
-    near(box('lede').width, token(w, '--shell-measure'), 'the lede is one measure wide in a wider story');
-    $('s').style.width = `${token(w, '--shell-measure') / 2}px`;
-    near(box('lede').width, token(w, '--shell-measure') / 2, 'the lede fits a narrower story');
-    near(parseFloat(css('fig').fontSize), token(w, '--text-label'), 'figure size');
+    near(parseFloat(css('lede').fontSize), token(w, '--type-title'), 'lede size');
+    near(box('lede').width, token(w, '--layout-measure'), 'the lede is one measure wide in a wider story');
+    $('s').style.width = `${token(w, '--layout-measure') / 2}px`;
+    near(box('lede').width, token(w, '--layout-measure') / 2, 'the lede fits a narrower story');
+    near(parseFloat(css('fig').fontSize), token(w, '--type-label'), 'figure size');
     eq(css('fig').color, role(w, '--color-muted'), 'figure colour (quiet: structure)');
     eq(css('s').boxShadow, 'none', 'no shadow');
   });
 
-  await test(`pattern story at ${f}px: the formula is mono at --text-heading, padded one --surface-padding, with one --border rule of --color-accent at its start only`, async () => {
+  await test(`pattern story at ${f}px: the formula is mono at --type-heading, padded one --levels-surface-padding, with one --control-border rule of --color-accent at its start only`, async () => {
     await mount(markup(f, '900px'));
-    const w = $('w'), pad = token(w, '--surface-padding'), s = css('fm');
-    near(parseFloat(s.fontSize), token(w, '--text-heading'), 'size');
+    const w = $('w'), pad = token(w, '--levels-surface-padding'), s = css('fm');
+    near(parseFloat(s.fontSize), token(w, '--type-heading'), 'size');
     eq(s.fontFamily, mono(w), 'face');
     for (const side of ['Top', 'Right', 'Bottom', 'Left']) near(parseFloat(s[`padding${side}`]), pad, `padding ${side}`);
-    near(parseFloat(s.borderLeftWidth), token(w, '--border'), 'rule width'); eq([s.borderLeftStyle, s.borderLeftColor], ['solid', role(w, '--color-accent')], 'rule');
+    near(parseFloat(s.borderLeftWidth), token(w, '--control-border'), 'rule width'); eq([s.borderLeftStyle, s.borderLeftColor], ['solid', role(w, '--color-accent')], 'rule');
     eq([s.borderTopWidth, s.borderRightWidth, s.borderBottomWidth], ['0px', '0px', '0px'], 'no other rule');
   });
 
-  await test(`pattern story at ${f}px: the code is on the over-1 rung, ruled --color-edge, --surface-radius, padded one --surface-padding, mono at --text-label, and scrolls sideways`, async () => {
+  await test(`pattern story at ${f}px: the code is on the over-1 rung, ruled --color-edge, --radius-surface, padded one --levels-surface-padding, mono at --type-label, and scrolls sideways`, async () => {
     await mount(markup(f, '300px', '', `<span id="wide" style="display:inline-block;width:900px">a wide line</span>`));
-    const w = $('w'), s = css('code'), pad = token(w, '--surface-padding');
+    const w = $('w'), s = css('code'), pad = token(w, '--levels-surface-padding');
     eq([s.backgroundColor, s.borderTopColor, s.fontFamily, s.overflowX, s.whiteSpace], [role(w, '--color-over-1'), role(w, '--color-edge'), mono(w), 'auto', 'pre'], 'colours, face, overflow');
-    near(parseFloat(s.borderTopWidth), token(w, '--border'), 'border'); near(parseFloat(s.borderTopLeftRadius), token(w, '--surface-radius'), 'radius'); near(parseFloat(s.fontSize), token(w, '--text-label'), 'size');
+    near(parseFloat(s.borderTopWidth), token(w, '--control-border'), 'border'); near(parseFloat(s.borderTopLeftRadius), token(w, '--radius-surface'), 'radius'); near(parseFloat(s.fontSize), token(w, '--type-label'), 'size');
     for (const side of ['Top', 'Right', 'Bottom', 'Left']) near(parseFloat(s[`padding${side}`]), pad, `padding ${side}`);
     eq([$('code').scrollWidth > $('code').clientWidth, box('code').right <= box('s').right + 0.02, document.documentElement.scrollWidth <= document.documentElement.clientWidth], [true, true, true], 'it scrolls inside itself and not the page');
   });
@@ -123,10 +123,10 @@ await test('pattern story: a sample keeps its Copy button inside the code box, i
   const w = $('w'), c = box('cp'), p = box('code');
   eq([c.left >= p.left - 0.02, c.right <= p.right + 0.02, c.top >= p.top - 0.02, c.bottom <= p.bottom + 0.02], [true, true, true, true], `Copy ${c.left}..${c.right} x ${c.top}..${c.bottom} lies inside the code ${p.left}..${p.right} x ${p.top}..${p.bottom}`);
   eq([c.top - p.top <= p.bottom - c.bottom, p.right - c.right <= c.left - p.left], [true, true], 'in the top end corner');
-  near(box('sm').width, token(w, '--shell-measure'), 'a sample is one measure wide in a wider story');
-  near(parseFloat(getComputedStyle($('code'), '::before').height), token(w, '--control-height') + token(w, '--margin'), 'the room kept for the button at the first line is one control and one margin tall');
-  near(c.top - p.top, token(w, '--border') + token(w, '--margin'), 'Copy sits one margin under the code\'s rule');
-  near(p.right - c.right, token(w, '--margin'), 'and one margin in from its end edge');
+  near(box('sm').width, token(w, '--layout-measure'), 'a sample is one measure wide in a wider story');
+  near(parseFloat(getComputedStyle($('code'), '::before').height), token(w, '--control-height') + token(w, '--control-margin'), 'the room kept for the button at the first line is one control and one margin tall');
+  near(c.top - p.top, token(w, '--control-border') + token(w, '--control-margin'), 'Copy sits one margin under the code\'s rule');
+  near(p.right - c.right, token(w, '--control-margin'), 'and one margin in from its end edge');
   $('s').style.width = '300px';
   near(box('sm').width, 300, 'a sample fits a narrower story');
   eq($('code').scrollWidth <= $('code').clientWidth + 0.02, true, 'the ruled code wraps, it does not scroll');
@@ -134,7 +134,7 @@ await test('pattern story: a sample keeps its Copy button inside the code box, i
 const pairMarkup = (width) => `<div class="scope" id="w" style="font-size:14px"><section class="story" data-ruled id="s" aria-label="Test" style="width:${width}px"><div data-part="pair" id="pair"><div data-part="side" id="one"><p data-part="figure" id="f1">Do not</p><div data-part="sample"><pre data-part="code" id="c1" tabindex="0" aria-label="One">one</pre></div></div><div data-part="side" id="two"><p data-part="figure">Do</p><div data-part="sample"><pre data-part="code" id="c2" tabindex="0" aria-label="Two">two</pre></div></div></div></section></div>`;
 await test('pattern story: a pair is two halves side by side while each half is at least a sidebar wide, else one under the other, with no rule between a label and its code', async () => {
   await mount(pairMarkup(1000));
-  const w = $('w'), least = token(w, '--shell-sidebar-width'), inset = token(w, '--grid-inset');
+  const w = $('w'), least = token(w, '--layout-sidebar-width'), inset = token(w, '--page-inset');
   eq([box('one').top, box('two').left], [box('two').top, box('one').right], 'side by side where a half is wider than the least');
   near(box('one').width, 500, 'a half'); near(box('f1').left - box('one').left, inset, 'the label is one inset in');
   eq([css('c1').borderTopWidth, css('c1').paddingTop], ['0px', '0px'], 'no rule between the label and its code');

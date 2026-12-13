@@ -8,11 +8,11 @@ const SIZES = [10, 14, 22];
 // Each density is a theme input on the margin, M = max(mg · (S − F + offset), B), with S = 2F − 8 and B = 1px: the control height H = S + 2M,
 // an end with an icon is H − 2B wide, an empty end H / 2 − B. The values are the inputs a theme file would carry.
 const DENSITIES = [
-  { id: 'tight', name: 'Tight: the margin at the border', inputs: { '--mg': '0' }, why: '--mg: 0. The margin falls to its floor, the border, so the icon cell is the icon slot itself and the icon touches the cell\'s edge: your first two rows. A theme may set it today.' },
-  { id: 'dense', name: 'Square and Dense\'s margin', inputs: { '--margin-offset': '-3px' }, why: '--margin-offset: −3px, as the Square and Dense theme ships: M = F − 11, two pixels under Affine at every size.' },
+  { id: 'tight', name: 'Tight: the margin at the border', inputs: { '--control-mg': '0' }, why: '--control-mg: 0. The margin falls to its floor, the border, so the icon cell is the icon slot itself and the icon touches the cell\'s edge: your first two rows. A theme may set it today.' },
+  { id: 'dense', name: 'Square and Dense\'s margin', inputs: { '--control-margin-offset': '-3px' }, why: '--control-margin-offset: −3px, as the Square and Dense theme ships: M = F − 11, two pixels under Affine at every size.' },
   { id: 'affine', name: 'Affine\'s margin (no theme)', inputs: {}, why: 'No input: M = F − 9 (5px at 14px text), your middle rows.' },
-  { id: 'soft', name: 'Soft and Roomy\'s margin', inputs: { '--margin-offset': '1px' }, why: '--margin-offset: 1px, as the Soft and Roomy theme ships: M = F − 7, two pixels over Affine at every size.' },
-  { id: 'roomy', name: 'Roomy: twice the margin', inputs: { '--mg': '2' }, why: '--mg: 2. Twice Affine\'s margin, 2F − 18 (10px at 14px text): your last two rows. A theme may set it today.' },
+  { id: 'soft', name: 'Soft and Roomy\'s margin', inputs: { '--control-margin-offset': '1px' }, why: '--control-margin-offset: 1px, as the Soft and Roomy theme ships: M = F − 7, two pixels over Affine at every size.' },
+  { id: 'roomy', name: 'Roomy: twice the margin', inputs: { '--control-mg': '2' }, why: '--control-mg: 2. Twice Affine\'s margin, 2F − 18 (10px at 14px text): your last two rows. A theme may set it today.' },
 ];
 const SHAPES = {
   pill: { '--radius-slope': '2', '--radius-offset': '0px' },  // as Soft and Roomy: the clamp at H / 2 makes every control a pill
@@ -20,8 +20,8 @@ const SHAPES = {
   affine: {},
 };
 // Ends wider than the height implies, and capitals: theme inputs since L-135, set on the scope as a theme file would (shares of H in steps of 0.5; the label's case and tracking).
-const WIDE = { '--end-empty-share': '1', '--end-cell-share': '1.5' };
-const CAPS = { '--label-case': 'uppercase', '--label-tracking': '0.16em' };
+const WIDE = { '--control-end-empty-share': '1', '--control-end-cell-share': '1.5' };
+const CAPS = { '--type-label-case': 'uppercase', '--type-label-tracking': '0.16em' };
 
 const state = { shape: 'pill', wide: false, caps: false };
 const style = (o) => Object.entries(o).map(([k, v]) => `${k}: ${v}`).join('; ');
@@ -54,7 +54,7 @@ function measure() {
   for (const sec of host.querySelectorAll('.density')) {
     sec.querySelector('tbody').innerHTML = [...sec.querySelectorAll('.scope')].map((s) => {
       const icon = s.querySelector('[data-m="icon"]'), bare = s.querySelector('[data-m="bare"]');
-      const probe = document.createElement('div'); probe.style.width = 'var(--margin)'; s.append(probe);
+      const probe = document.createElement('div'); probe.style.width = 'var(--control-margin)'; s.append(probe);
       const M = probe.getBoundingClientRect().width; probe.remove();
       const H = icon.getBoundingClientRect().height, cell = icon.querySelector('ui-icon').getBoundingClientRect().width;
       return `<tr><td>${s.dataset.f}px</td><td>${px(M)}</td><td>${px(H)}</td><td>${px(cell)}</td><td>${px(labelStart(bare))}</td><td>${px(labelStart(icon))}</td><td>${px(icon.getBoundingClientRect().width)}</td><td>${px(bare.getBoundingClientRect().width)}</td></tr>`;

@@ -492,8 +492,8 @@ section('packages');
         ['a name with a period', edit((d) => { d.control['a.b'] = d.control[g0]; }), /a name has/],
         ['a token with no type', edit((d) => { delete d.control[g0].$type; }), /is not a type this export uses/],
         ['a hex fallback left as a number', edit((d) => { d.color[oklch].$value.alpha = 2; }), /alpha is a number/],
-        ['a duration in em', edit((d) => { d.motion['motion-duration'].$value.unit = 'em'; }), /unit ms or s/],
-        ['a cubicBezier with x of 2', edit((d) => { d.motion['motion-easing'].$value[2] = 2; }), /x from 0 to 1/],
+        ['a duration in em', edit((d) => { d.motion.duration.$value.unit = 'em'; }), /unit ms or s/],
+        ['a cubicBezier with x of 2', edit((d) => { d.motion.easing.$value[2] = 2; }), /x from 0 to 1/],
         ['a token property the format does not have', edit((d) => { d.control[g0].$unit = 'px'; }), /no property of a token/],
       ];
       const missed = breaks.filter(([, d, say]) => !tryProblems(d).some((p) => say.test(p))).map(([what]) => what);
@@ -510,7 +510,7 @@ section('packages');
       const declared = new Set();
       for (const f of ['geometry', 'color', 'motion']) for (const n of declaredProps(await read('tokens', `tokens.${f}.css`))) declared.add(n);
       const partition = (doc, declaredSet) => {
-        const toks = [...dtcgTokens(doc).keys()].map((p) => ({ path: p, name: `--${p.slice(p.indexOf('.') + 1)}` }));
+        const toks = [...dtcgTokens(doc).keys()].map((p) => ({ path: p, name: p === 'control.F' ? '--F' : `--${p.replace('.', '-')}` }));
         const cssNames = Object.keys(doc.$extensions?.[DTCG_KEY]?.css ?? {});
         const excluded = [...declaredSet].filter((n) => DTCG_EXCLUDES.some((x) => n.startsWith(x.prefix)));
         const all = [...toks.map((t) => t.name), ...cssNames, ...excluded], seen = new Set(), twice = [];
@@ -522,11 +522,11 @@ section('packages');
       const real = schemes.map((s) => (docs[s] ? partition(docs[s], declared) : { twice: ['not JSON'], inNone: [], notDeclared: [], badPath: [] }));
       const bent = (f) => { const d = clone(docs.light), set = new Set(declared); f(d, set); return partition(d, set); };
       const addsOne = bent((d, set) => set.add('--zz-new-token'));
-      const dropsOne = bent((d) => { delete d.control['control-height']; });
-      const twiceOne = bent((d) => { d.$extensions[DTCG_KEY].css['--slot'] = '1px'; });
+      const dropsOne = bent((d) => { delete d.control.height; });
+      const twiceOne = bent((d) => { d.$extensions[DTCG_KEY].css['--control-slot'] = '1px'; });
       const phantom = bent((d) => { d.control['not-a-property'] = d.control.slot; });
       const ok = real.every((r) => !r.twice.length && !r.inNone.length && !r.notDeclared.length && !r.badPath.length);
-      check(ok && addsOne.inNone.includes('--zz-new-token') && dropsOne.inNone.includes('--control-height') && twiceOne.twice.includes('--slot') && phantom.notDeclared.includes('--not-a-property'), `@affine-ui/tokens: the token names are the system files' own properties (tokens.geometry.css, tokens.color.css, tokens.motion.css: ${declared.size}), each a token at <group>.<name>, a css entry of the root's $extensions or a listed exclusion (${DTCG_EXCLUDES.map((x) => x.prefix + '*').join(', ')}), none twice and none lacking; a new property, a dropped token, a token also listed as css and a token no stylesheet declares each fail`, real.map((r, i) => `${schemes[i]}: twice ${r.twice.slice(0, 3)} / in none ${r.inNone.slice(0, 3)} / not declared ${r.notDeclared.slice(0, 3)} / path ${r.badPath.slice(0, 3)}`).join(' | '));
+      check(ok && addsOne.inNone.includes('--zz-new-token') && dropsOne.inNone.includes('--control-height') && twiceOne.twice.includes('--control-slot') && phantom.notDeclared.includes('--control-not-a-property'), `@affine-ui/tokens: the token names are the system files' own properties (tokens.geometry.css, tokens.color.css, tokens.motion.css: ${declared.size}), each a token at <group>.<name>, a css entry of the root's $extensions or a listed exclusion (${DTCG_EXCLUDES.map((x) => x.prefix + '*').join(', ')}), none twice and none lacking; a new property, a dropped token, a token also listed as css and a token no stylesheet declares each fail`, real.map((r, i) => `${schemes[i]}: twice ${r.twice.slice(0, 3)} / in none ${r.inNone.slice(0, 3)} / not declared ${r.notDeclared.slice(0, 3)} / path ${r.badPath.slice(0, 3)}`).join(' | '));
     }
     // 4. the colours: each step's components are the source file's digits, text for text (no conversion, no hex), and each role is a reference to what the built stylesheet points it at
     {
@@ -550,12 +550,12 @@ section('packages');
         }
         return { bad, steps };
       };
-      const css = await read('tokens/tokens.color.css'), roles = [...css.matchAll(/^\s*(--[\w-]+):\s*(?:light-dark\(var\((--[\w-]+)\),\s*var\((--[\w-]+)\)\)|var\((--[\w-]+)\))\s*;/gm)].map((m) => ({ name: m[1], light: m[2] ?? m[4], dark: m[3] ?? m[4] })).filter((r) => /^--(color-|fill)/.test(r.name)); // the colour group's roles: the materials' paints and relief roles are not the colour group's
-      const roleBad = (doc, scheme) => roles.filter((r) => { const t = doc.color?.[r.name.slice(2)]; return !t || t.$value !== `{color.${r[scheme].slice(2)}}`; }).map((r) => r.name);
+      const css = await read('tokens/tokens.color.css'), roles = [...css.matchAll(/^\s*(--[\w-]+):\s*(?:light-dark\(var\((--[\w-]+)\),\s*var\((--[\w-]+)\)\)|var\((--[\w-]+)\))\s*;/gm)].map((m) => ({ name: m[1], light: m[2] ?? m[4], dark: m[3] ?? m[4] })).filter((r) => /^--color-/.test(r.name) && !/^--color-(neutral|accent|critical|warning|success|information)-(a?\d+|contrast)$/.test(r.name)); // the colour group's roles: the materials' paints and relief roles are not the colour group's
+      const roleBad = (doc, scheme) => roles.filter((r) => { const t = doc.color?.[r.name.slice('--color-'.length)]; return !t || t.$value !== `{color.${r[scheme].slice('--color-'.length)}}`; }).map((r) => r.name);
       const real = schemes.map((s) => (docs[s] ? { ...mismatches(docs[s], s), roles: roleBad(docs[s], s) } : { bad: ['not JSON'], steps: 0, roles: [] }));
       const digit = clone(docs.light), a1 = digit.color['accent-4'].$value.components; a1[1] = Number((a1[1] + 0.0001).toFixed(4));
       const hexed = clone(docs.light); hexed.color['accent-4'].$value.hex = '#000000';
-      const rolled = clone(docs.light); rolled.color['color-under-2'].$value = '{color.neutral-3}';
+      const rolled = clone(docs.light); rolled.color['under-2'].$value = '{color.neutral-3}';
       check(real.every((r) => !r.bad.length && !r.roles.length && r.steps === 144) && roles.length > 20 && mismatches(digit, 'light').bad.length === 1 && mismatches(hexed, 'light').bad.length === 1 && roleBad(rolled, 'light').includes('--color-under-2'), `@affine-ui/tokens: in each file the 144 scale steps (the six scales' 1 to 12 and a1 to a12) keep the source file's own digits (OKLCH components, sRGB components and alpha, no hex, none rounded), and each of the ${roles.length} roles is a reference to the step the built stylesheet points it at in that scheme; one digit moved by 0.0001, a hex added and a role pointed elsewhere each fail`, real.flatMap((r) => [...r.bad, ...r.roles]).slice(0, 3).join(' | '));
     }
   }
@@ -675,7 +675,7 @@ section('packages');
       // 1c. the tokens' bin (D171): `affine-ui-theme`, run from the scratch install by its name, writes what the repo's own theme path writes for the same change set, and refuses what that path or the theme rules refuse
       {
         const tokGroups = await tokenGroups();
-        const sound = { $schema: 'jig.changeset/1', base: { version }, context: { theme: 'affine' }, changes: [{ path: 'a', home: 'tokens/control/control.css --slot-slope', from: 2, to: 3 }, { path: 'b', home: 'tokens/elevation/elevation.css --elevation-ratio', from: 2, to: 3 }, { path: 'c', home: 'tokens/control/control.css --border', from: 1, to: 2 }, { path: 'd', home: 'tokens/motion/motion.css --motion-easing', from: 'ease', to: 'linear' }, { path: 'e', home: 'tokens/control/control.css --slot-offset', from: -8, to: -6 }], overrides: [], note: 'Roomier controls' };
+        const sound = { $schema: 'jig.changeset/1', base: { version }, context: { theme: 'affine' }, changes: [{ path: 'a', home: 'tokens/control/control.css --control-slot-slope', from: 2, to: 3 }, { path: 'b', home: 'tokens/elevation/elevation.css --elevation-ratio', from: 2, to: 3 }, { path: 'c', home: 'tokens/control/control.css --control-border', from: 1, to: 2 }, { path: 'd', home: 'tokens/motion/motion.css --motion-easing', from: 'ease', to: 'linear' }, { path: 'e', home: 'tokens/control/control.css --control-slot-offset', from: -8, to: -6 }], overrides: [], note: 'Roomier controls' };
         const scratch = await mkdtemp(join(tmpdir(), 'affine-themebin-'));
         const runBin = (bin, set, args = ['--id', 'mine'], raw = null) => {
           const f = join(scratch, 'set.json'); writeFileSync(f, raw ?? JSON.stringify(set));
@@ -689,20 +689,20 @@ section('packages');
           // The repo's own path: the same set as a theme (themeFromChangeSet) and its stylesheet (themeCss). Only the header's first sentence is the bin's; every byte after it is the repo's.
           const own = themeCss(themeFromChangeSet(sound, { id: 'mine', name: 'mine', sentence: 'A theme of your own, made from a jig change set.' }, tokGroups, []), { groups: tokGroups, src: null });
           const after = (css) => css.slice(css.indexOf('\n   Link it after'));
-          const equal = got.out === got.out.trim() + '\n' && after(got.out) === after(own) && got.out.startsWith('/* GENERATED by affine-ui-theme ') && /--elevation-h3: /.test(got.out) && /--slot-slope: 3;/.test(got.out);
+          const equal = got.out === got.out.trim() + '\n' && after(got.out) === after(own) && got.out.startsWith('/* GENERATED by affine-ui-theme ') && /--elevation-h3: /.test(got.out) && /--control-slot-slope: 3;/.test(got.out);
           // the break: a changed default in the shipped data is a different bin, and must not agree with the repo (a copy of the package, one default edited)
           const bent = join(scratch, 'bent'); await mkdir(join(bent, 'bin'), { recursive: true });
-          const text = await readFile(shipped, 'utf8').catch(() => ''), edited = text.replace(/("name": "--slot-slope",\s*"default": )"2"/, '$1"5"');
+          const text = await readFile(shipped, 'utf8').catch(() => ''), edited = text.replace(/("name": "--control-slot-slope",\s*"default": )"2"/, '$1"5"');
           await writeFile(join(bent, 'bin/theme.mjs'), edited); chmodSync(join(bent, 'bin/theme.mjs'), 0o755); await cp(inTok('package.json'), join(bent, 'package.json'));
           const bentRun = runBin(join(bent, 'bin/theme.mjs'), sound), bentMoved = edited !== text;
-          check(!installError && first === '#!/usr/bin/env node' && got.status === 0 && equal && bentMoved && bentRun.status === 1 && /was 2, and in these tokens it is 5/.test(bentRun.err), `@affine-ui/tokens: \`affine-ui-theme\`, run from the scratch install by its name, writes the repo's own theme stylesheet for a change set (a number, a px, a keyword and an elevation constant, with the casts again), every byte after its header's first sentence equal to \`themeCss\` of \`themeFromChangeSet\`; a copy whose default of --slot-slope is edited refuses the same set (a fixture)`, `${first}; exit ${got.status} ${got.error ?? ''} ${got.err.split('\n')[0]}; ${equal ? '' : 'the output differs from the repo\'s'}; edited copy: ${bentMoved ? `exit ${bentRun.status} ${bentRun.err.split('\n')[0]}` : 'the fixture did not edit the data'}`);
+          check(!installError && first === '#!/usr/bin/env node' && got.status === 0 && equal && bentMoved && bentRun.status === 1 && /was 2, and in these tokens it is 5/.test(bentRun.err), `@affine-ui/tokens: \`affine-ui-theme\`, run from the scratch install by its name, writes the repo's own theme stylesheet for a change set (a number, a px, a keyword and an elevation constant, with the casts again), every byte after its header's first sentence equal to \`themeCss\` of \`themeFromChangeSet\`; a copy whose default of --control-slot-slope is edited refuses the same set (a fixture)`, `${first}; exit ${got.status} ${got.error ?? ''} ${got.err.split('\n')[0]}; ${equal ? '' : 'the output differs from the repo\'s'}; edited copy: ${bentMoved ? `exit ${bentRun.status} ${bentRun.err.split('\n')[0]}` : 'the fixture did not edit the data'}`);
           // refusals: each sound twin with one break exits 1 with its sentence; the sound set exits 0
           const withChange = (c) => ({ ...sound, changes: [...sound.changes, c] }), base = (o) => ({ ...sound, ...o });
           const cases = [
             ['another base version', base({ base: { version: '0.0.1' } }), 'was made against version 0.0.1'],
             ['no base version', base({ base: {} }), 'a base with no version'],
             ['a set made under another theme', base({ context: { theme: 'glass' } }), 'under Affine'],
-            ['a wrong from', withChange({ path: 'w', home: 'tokens/control/control.css --slot-slope', from: 9, to: 4 }), 'says --slot-slope was 9, and in these tokens it is 2'],
+            ['a wrong from', withChange({ path: 'w', home: 'tokens/control/control.css --control-slot-slope', from: 9, to: 4 }), 'says --control-slot-slope was 9, and in these tokens it is 2'],
             ['no from', withChange({ path: 'w', home: 'tokens/control/control.css --radius-slope', to: 4 }), 'has no from'],
             ['overrides', base({ overrides: [{ target: 'x', to: 1 }] }), 'pins 1 derived values'],
             ['no note', base({ note: '' }), 'give a reason'],
@@ -710,7 +710,7 @@ section('packages');
             ['a home that names no constant, with only a home, as the README writes it', withChange({ home: 'tokens/control/control.css --no-such', from: 1, to: 2 }), 'the change --no-such: its home'],
             ['a derived token', withChange({ path: 'w', home: 'tokens/control/control.css --control-height', from: 1, to: 2 }), 'names no constant'],
             ['a value of another kind (themeProblems)', withChange({ path: 'w', home: 'tokens/control/control.css --radius-slope', from: 1, to: 'wide' }), 'the system accepts'],
-            ['a colour constant (themeProblems)', withChange({ path: 'w', home: 'tokens/color/color.css --neutral-1', from: tokGroups.find((g) => g.id === 'color').constants.find((c) => c.name === '--neutral-1').default, to: 'red' }), 'colour group'],
+            ['a colour constant (themeProblems)', withChange({ path: 'w', home: 'tokens/color/color.css --color-neutral-1', from: tokGroups.find((g) => g.id === 'color').constants.find((c) => c.name === '--color-neutral-1').default, to: 'red' }), 'colour group'],
           ];
           const ran = cases.map(([what, set, say]) => [what, say, runBin(installed, set)]);
           const noId = runBin(installed, sound, []), emptyId = runBin(installed, sound, ['--id', 'Not An Id']), twice = runBin(installed, sound, ['--id', 'affine']), junk = runBin(installed, null, ['--id', 'mine'], '{ not json'), flag = runBin(installed, sound, ['--id', 'mine', '--nope']);
@@ -733,9 +733,9 @@ section('packages');
           }
           const have = tableNames(readme), generated = new Set(themeInputs(tokGroups).map((i) => i.name));
           const diff = (a, b) => [...a].filter((x) => !b.has(x));
-          const drop = readme.replace(/^\| `--slot-slope` .*\n/m, ''), plus = readme.replace(/^(\| `--slot-slope` .*\n)/m, '$1| `--neutral-1` | color | `x` | keyword |\n');
+          const drop = readme.replace(/^\| `--control-slot-slope` .*\n/m, ''), plus = readme.replace(/^(\| `--control-slot-slope` .*\n)/m, '$1| `--color-neutral-1` | color | `x` | keyword |\n');
           const mismatch = (text) => diff(tableNames(text), accepted).length + diff(accepted, tableNames(text)).length;
-          check(!installError && accepted.size > 80 && have.size === accepted.size && !mismatch(readme) && !diff(generated, accepted).length && !diff(accepted, generated).length && mismatch(drop) === 1 && mismatch(plus) === 1 && !accepted.has('--neutral-1') && accepted.has('--elevation-ratio') && !/CSS only|no script/.test(readme), `@affine-ui/tokens: its README's table of theme inputs lists the ${accepted.size} constants \`affine-ui-theme\` accepts (each asked of the bin with a value of its default's kind), no colour role, relief role or derived token, and a copy with a row dropped or a colour step added is a mismatch of one (fixtures); the README no longer says "CSS only"`, installError || `the table has ${have.size}, the bin accepts ${accepted.size}: missing ${diff(accepted, have).slice(0, 4)}; extra ${diff(have, accepted).slice(0, 4)}`);
+          check(!installError && accepted.size > 80 && have.size === accepted.size && !mismatch(readme) && !diff(generated, accepted).length && !diff(accepted, generated).length && mismatch(drop) === 1 && mismatch(plus) === 1 && !accepted.has('--color-neutral-1') && accepted.has('--elevation-ratio') && !/CSS only|no script/.test(readme), `@affine-ui/tokens: its README's table of theme inputs lists the ${accepted.size} constants \`affine-ui-theme\` accepts (each asked of the bin with a value of its default's kind), no colour role, relief role or derived token, and a copy with a row dropped or a colour step added is a mismatch of one (fixtures); the README no longer says "CSS only"`, installError || `the table has ${have.size}, the bin accepts ${accepted.size}: missing ${diff(accepted, have).slice(0, 4)}; extra ${diff(have, accepted).slice(0, 4)}`);
         } finally { rmSync(scratch, { recursive: true, force: true }); }
       }
       // 2. the index
@@ -950,7 +950,7 @@ const minified = async (es, text) => (await es.transform(text, { minifyWhitespac
     ['a style attribute a script writes', 'a.js', "el.innerHTML = '<span style=\"margin-bottom: calc(var(--g) * -1)\">';"],
   ];
   const quiet = [
-    ['the formula constant --margin-offset', 'a.css', ':root { --margin-offset: -1px; } :root { --margin: max(calc(var(--mg) * (var(--slot) - var(--F) + var(--margin-offset))), var(--border)); } x { margin-inline-start: var(--margin); }'],
+    ['the formula constant --control-margin-offset', 'a.css', ':root { --control-margin-offset: -1px; } :root { --control-margin: max(calc(var(--control-mg) * (var(--control-slot) - var(--F) + var(--control-margin-offset))), var(--control-border)); } x { margin-inline-start: var(--control-margin); }'],
     ['a commented-out one', 'a.css', '/* x { margin: -1px; } */ x { margin: 0; }'],
     ['a negative custom property no margin reads', 'a.css', 'x { --tilt: -1deg; transform: rotate(var(--tilt)); margin: 0 var(--gap); }'],
     ['a subtraction', 'a.css', 'x { margin-top: calc(var(--a) - 1px); }'],

@@ -25,7 +25,7 @@ await test('ui-tree-item: the caret is centred on its row at 10, 14 and 22px', a
   for (const f of [10, 14, 22]) {
     await mount(`<div class="scope" style="font-size:${f}px;width:30em"><ui-tree aria-label="Files"><ui-tree-item value="docs">Docs<div data-part="group"><ui-tree-item value="g">Guide</ui-tree-item></div></ui-tree-item></ui-tree></div>`);
     const row = stage.querySelector('ui-tree-item[value="docs"]'), toggle = row.querySelector(':scope > [data-part="toggle"]');
-    const w = stage.firstElementChild, I = token(w, '--icon-sm'), H = token(w, '--control-height');
+    const w = stage.firstElementChild, I = token(w, '--control-icon-sm'), H = token(w, '--control-height');
     const rr = row.getBoundingClientRect(), tr = toggle.getBoundingClientRect();
     near(parseFloat(getComputedStyle(toggle, '::before').width), I, `${f}px: the caret is icon-sm`);
     near(tr.top + tr.height / 2 - rr.top, H / 2, `${f}px: the caret's box is centred on the row's line`);
@@ -73,7 +73,7 @@ for (const [tag, glyph, host] of [['calendar', '--calendar-glyph-size', '<ui-cal
   await test(`ui-${tag}: the previous and next carets are the small icon size, centred in their boxes at 10, 14 and 22px`, async () => {
     for (const f of [10, 14, 22]) {
       await mount(`<div class="scope" style="font-size:${f}px;width:30em">${host}</div>`);
-      const F = token(stage.firstElementChild, '--icon-sm'), el = stage.querySelector(`ui-${tag}`);
+      const F = token(stage.firstElementChild, '--control-icon-sm'), el = stage.querySelector(`ui-${tag}`);
       for (const part of ['prev', 'next']) {
         const box = el.querySelector(`:scope > [data-part="${part}"]`), svg = box.querySelector('svg'), b = box.getBoundingClientRect(), g = svg.getBoundingClientRect();
         near(F, f, `${f}px: the small icon is F`);

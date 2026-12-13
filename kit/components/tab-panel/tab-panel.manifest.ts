@@ -28,11 +28,11 @@ export default defineComponent({
   ],
   provides: [],
   consumes: ["TabsContext"],
-  tokens: ["--control-radius"],
+  tokens: ["--radius-control"],
   colors: [],
   properties: [
-    { name: "--tab-panel-radius", default: "var(--control-radius, 0.625em)", note: "The corner of its focus ring." },
-    { name: "--tab-panel-focus-ring", default: "var(--focus-ring, 2px solid steelblue)" },
+    { name: "--tab-panel-radius", default: "var(--radius-control, 0.625em)", note: "The corner of its focus ring." },
+    { name: "--tab-panel-focus-ring", default: "var(--color-focus-ring, 2px solid steelblue)" },
     { name: "--tab-panel-focus-offset", default: "0px" },
   ],
   a11y: {

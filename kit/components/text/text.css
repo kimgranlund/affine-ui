@@ -4,25 +4,25 @@
 @layer kit {
   /* tokens */
   ui-text {
-    --_text-body-size: var(--text-body-size, var(--text-body, 1em));
-    --_text-body-line-height: var(--text-body-line-height, var(--line-body, 1.5em));
-    --_text-caption-size: var(--text-caption-size, var(--text-label, 0.875em));
-    --_text-caption-line-height: var(--text-caption-line-height, var(--line-label, calc(22em / 14)));
+    --_text-body-size: var(--text-body-size, var(--type-body, 1em));
+    --_text-body-line-height: var(--text-body-line-height, var(--type-line-body, 1.5em));
+    --_text-caption-size: var(--text-caption-size, var(--type-label, 0.875em));
+    --_text-caption-line-height: var(--text-caption-line-height, var(--type-line-label, calc(22em / 14)));
     --_text-caption-color: var(--text-caption-color, var(--color-muted, dimgray));
     --_text-heading-color: var(--text-heading-color, var(--color-strong, black));
-    --_text-label-size: var(--text-label-size, var(--text-label, 0.875em));
-    --_text-label-line-height: var(--text-label-line-height, var(--line-label, calc(22em / 14)));
-    --_text-title-size: var(--text-title-size, var(--text-title, 1.125em));
-    --_text-title-line-height: var(--text-title-line-height, var(--line-title, calc(26em / 18)));
+    --_text-label-size: var(--text-label-size, var(--type-label, 0.875em));
+    --_text-label-line-height: var(--text-label-line-height, var(--type-line-label, calc(22em / 14)));
+    --_text-title-size: var(--text-title-size, var(--type-title, 1.125em));
+    --_text-title-line-height: var(--text-title-line-height, var(--type-line-title, calc(26em / 18)));
     --_text-title-weight: var(--text-title-weight, 600);
-    --_text-subheading-size: var(--text-subheading-size, var(--text-subheading, calc(11em / 8)));
-    --_text-subheading-line-height: var(--text-subheading-line-height, calc(var(--text-subheading, 1em) + var(--leading, calc(4em / 11))));
+    --_text-subheading-size: var(--text-subheading-size, var(--type-subheading, calc(11em / 8)));
+    --_text-subheading-line-height: var(--text-subheading-line-height, calc(var(--type-subheading, 1em) + var(--type-leading, calc(4em / 11))));
     --_text-subheading-weight: var(--text-subheading-weight, 600);
-    --_text-heading-size: var(--text-heading-size, var(--text-heading, 1.5em));
-    --_text-heading-line-height: var(--text-heading-line-height, calc(var(--text-heading, 1em) + var(--leading, calc(1em / 3))));
+    --_text-heading-size: var(--text-heading-size, var(--type-heading, 1.5em));
+    --_text-heading-line-height: var(--text-heading-line-height, calc(var(--type-heading, 1em) + var(--type-leading, calc(1em / 3))));
     --_text-heading-weight: var(--text-heading-weight, 600);
-    --_text-display-size: var(--text-display-size, var(--text-display, calc(19em / 8)));
-    --_text-display-line-height: var(--text-display-line-height, calc(var(--text-display, 1em) + var(--leading, calc(4em / 19))));
+    --_text-display-size: var(--text-display-size, var(--type-display, calc(19em / 8)));
+    --_text-display-line-height: var(--text-display-line-height, calc(var(--type-display, 1em) + var(--type-leading, calc(4em / 19))));
     --_text-display-weight: var(--text-display-weight, 600);
     --_text-display-tracking: var(--text-display-tracking, -0.01em);
   }

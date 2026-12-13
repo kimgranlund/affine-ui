@@ -51,7 +51,7 @@ for (const f of [10, 14, 22]) {
   await test(`pattern trace at ${f}px: the caret is one margin from the trailing end, down closed and up open; rtl mirrors`, async () => {
     for (const dir of ['ltr', 'rtl']) {
       await mount(markup(f, step(), { dir }));
-      const M = token(scopeOf(), '--margin'), S = token(scopeOf(), '--slot'), s = R('s'), c = caret().getBoundingClientRect();
+      const M = token(scopeOf(), '--control-margin'), S = token(scopeOf(), '--control-slot'), s = R('s'), c = caret().getBoundingClientRect();
       near(c.width, S, `${dir} caret slot`);
       if (dir === 'ltr') near(s.right - c.right, M, 'ltr: caret one margin from the end');
       else near(c.left - s.left, M, 'rtl: caret one margin from the end (the left)');
@@ -75,7 +75,7 @@ for (const f of [10, 14, 22]) {
       nearText(dir === 'ltr' ? dr.left : dr.right, dir === 'ltr' ? nb.left : nb.right, `${dir}: detail text start equals the name's text start`);
     }
     await mount(markup(f, step({ open: true }), {}));
-    const M = token(scopeOf(), '--margin'), S = token(scopeOf(), '--slot'), G = token(scopeOf(), '--gutter');
+    const M = token(scopeOf(), '--control-margin'), S = token(scopeOf(), '--control-slot'), G = token(scopeOf(), '--control-gutter');
     nearText(textLeft($('n')) - R('s').left, M + S + G, 'the name starts a margin, a slot and a gap in');
   });
 }
@@ -108,7 +108,7 @@ await test('pattern trace: each progress shows its icon, its colour; running is 
   await mount(markup(14, step({ progress: 'running', ic: sp, detail: '' })));
   eq($('li').getAttribute('aria-busy'), 'true', 'running is aria-busy');
   eq($('i').localName, 'ui-spinner', 'running shows the spinner');
-  near(R('i').width, token(scopeOf(), '--slot'), 'the spinner is one slot');
+  near(R('i').width, token(scopeOf(), '--control-slot'), 'the spinner is one slot');
   eq($('s').querySelector('[data-part="caret"]'), null, 'no caret without detail');
   eq(getComputedStyle($('ol')).listStyleType, 'none', 'no markers');
   // The time of a row with no caret lines up with the time of a row with one.

@@ -14,7 +14,7 @@ const aria = (el) => [el.internals.ariaValueNow, el.internals.ariaValueMin, el.i
 await test('ui-progress geometry at 10, 14 and 22px: the slider\'s track thick, fully rounded, the fill the value\'s share at 0, half and full', async () => {
   for (const f of [10, 14, 22]) {
     const wrap = await mount(`<div class="scope" style="font-size:${f}px;width:300px"><ui-progress value="0" aria-label="a"></ui-progress><ui-progress value="50" aria-label="b"></ui-progress><ui-progress value="100" aria-label="c"></ui-progress><ui-progress value="25" max="50" aria-label="d"></ui-progress></div>`);
-    const T = token(wrap, '--range-track-lg');
+    const T = token(wrap, '--small-range-track-lg');
     for (const el of wrap.children) {
       const r = el.getBoundingClientRect();
       near(r.height, T, `${f}px: ${el.getAttribute('aria-label')} is one range track thick`);
@@ -71,7 +71,7 @@ await test('ui-progress: indeterminate, the fill spans the track in dashes that 
   el.removeAttribute('value');
   await el.settled;
   eq(look(), [300, true], 'indeterminate: the whole track, in dashes');
-  const dash = token(wrap, '--range-thumb-width');
+  const dash = token(wrap, '--small-range-thumb-width');
   eq([getComputedStyle(fill).backgroundSize, getComputedStyle(fill).backgroundRepeat, /50%.*50%/.test(getComputedStyle(fill).backgroundImage)], [`${2 * dash}px 100%`, 'repeat-x', true], `one tile of a dash and a gap, each a handle wide (${dash}px), repeated across: ${getComputedStyle(fill).backgroundImage}`);
   const s = getComputedStyle(fill), e = getComputedStyle(el);
   eq([s.animationName, s.animationIterationCount, s.animationTimingFunction, s.animationDuration, e.animationName, s.transitionDuration, e.transitionDuration], ['ui-progress-march', 'infinite', 'linear', '1s', 'none', '0s', '0s'], 'one endless march at an even pace, 1s a period by default, on the fill only; no transition');
@@ -98,7 +98,7 @@ await test('ui-progress: under rtl the march runs leftward, to the inline end', 
   eq(getComputedStyle(fill).animationDirection, 'reverse', 'reversed under rtl');
   const [anim] = document.getAnimations().filter((a) => a.effect?.target === fill);
   anim.pause(); anim.currentTime = 250;
-  const dash = token(wrap, '--range-thumb-width');
+  const dash = token(wrap, '--small-range-thumb-width');
   near(posX(fill), 1.5 * dash, 'a quarter period in, played backward: three quarters of the way, so the dashes move left');
 });
 

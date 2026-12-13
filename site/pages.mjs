@@ -165,12 +165,12 @@ const a11yData = (a, seen) => (a ? { role: seen.take('a11y', `Role: ${a.role ?? 
 /** A manifest's rules as sentences with their ids; a rule some counter-example breaks is shown there, so it is not listed again. */
 const ruleItems = (rules, covered, seen) => (rules ?? []).map((r, i) => (typeof r === 'string' ? { id: '', text: r } : { id: r.id, text: r.text })).filter((r) => !covered.has(r.id)).map((r) => ({ ...r, text: seen.take('rules', r.text) })).filter((r) => r.text);
 
-/** A shadow's far drop, in px for a margin M: the y offset of its last layer, `calc(<k> * var(--margin))` (scripts/lib.mjs elevationCasts), k × M; `none` drops 0. Throws on any other form. */
+/** A shadow's far drop, in px for a margin M: the y offset of its last layer, `calc(<k> * var(--control-margin))` (scripts/lib.mjs elevationCasts), k × M; `none` drops 0. Throws on any other form. */
 export function shadowDrop(formula, M) {
   if (formula === 'none') return 0;
   let d = 0, last = '';
   for (const ch of String(formula)) { if (ch === '(') d++; if (ch === ')') d--; if (ch === ',' && !d) last = ''; else last += ch; }
-  const m = /^\s*(?:inset )?0 (?:calc\((-?[\d.e-]+) \* var\(--margin\)\)|(0)) /.exec(last);
+  const m = /^\s*(?:inset )?0 (?:calc\((-?[\d.e-]+) \* var\(--control-margin\)\)|(0)) /.exec(last);
   if (!m) throw new Error('not a generated shadow');
   return m[2] ? 0 : Number(m[1]) * M;
 }
@@ -178,7 +178,7 @@ export function shadowDrop(formula, M) {
 export const shadowLayers = (formula) => { if (String(formula).trim() === 'none') return []; const out = []; let d = 0, cur = ''; for (const ch of String(formula)) { if (ch === '(') d++; if (ch === ')') d--; if (ch === ',' && !d) { out.push(cur.trim()); cur = ''; } else cur += ch; } return [...out, cur.trim()]; };
 /** One generated layer read back (scripts/lib.mjs elevationCasts): inset or not, its drop, blur and spread as multiples of M, and its light and dark alpha. Throws on any other form. */
 export function shadowLayer(layer) {
-  const len = String.raw`(0|calc\((-?[\d.e-]+) \* var\(--margin\)\))`;
+  const len = String.raw`(0|calc\((-?[\d.e-]+) \* var\(--control-margin\)\))`;
   const m = new RegExp(String.raw`^(inset )?0 ${len} ${len}(?: ${len})? light-dark\(rgb\([\d ]+ \/ ([\d.e-]+)\), rgb\([\d ]+ \/ ([\d.e-]+)\)\)$`).exec(layer.trim());
   if (!m) throw new Error(`not a generated layer: ${layer.slice(0, 60)}`);
   const k = (all, n) => (all === '0' || all === undefined ? 0 : Number(n));
@@ -187,13 +187,13 @@ export function shadowLayer(layer) {
 /** The shadow tokens of a group: those its guidance gives the kind shadow (the elevation group's generated casts, L-061). */
 const shadowsOf = (g) => new Set((g?.guidance ?? []).filter((e) => e.kind === 'shadow').flatMap((e) => e.tokens));
 /** A shadow as the site prints it (L-064): a row of the Casts table, not its formula (450 to 990 characters, which tokens/tokens.geometry.css holds as built): its far drop at 10, 14 and 22px, its count of layers and what it is for (CAST_USE in site/copy.mjs). */
-export const castRows = (g, values) => g.derived.filter((d) => shadowsOf(g).has(d.name)).map((d) => [d.name, ...SIZES.map((F) => figure(shadowDrop(d.formula, values('--margin', F)))), String(shadowLayers(d.formula).length), CAST_USE[d.name.replace(/^--elevation-/, '')] ?? '']);
+export const castRows = (g, values) => g.derived.filter((d) => shadowsOf(g).has(d.name)).map((d) => [d.name, ...SIZES.map((F) => figure(shadowDrop(d.formula, values('--control-margin', F)))), String(shadowLayers(d.formula).length), CAST_USE[d.name.replace(/^--elevation-/, '')] ?? '']);
 /** A table whose first column is a token's name, drawn as a box that never breaks inside (`td[data-tokens]`, the index pattern), so a narrow column scrolls rather than cutting `--elevation-h0` mid-word. */
 const withTokenNames = (tb) => Object.assign(tb, { cells: tb.rows.map((r) => [`<td data-tokens><code><span data-token>${esc(r[0])}</span></code></td>`]) });
 /** Each cast as a specimen: the card's first example at 14px with its shadow property set to the cast, captioned by its height. */
 const castSpecimens = (g, card, prefix) => g.derived.filter((d) => shadowsOf(g).has(d.name)).map((d, i) => ({ markup: withAttr(card.example, 'style', `--card-shadow: var(${d.name})`), size: 14, caption: d.name.replace(/^--elevation-/, ''), suffix: `${prefix}${i + 1}` }));
 
-/** A small calc() evaluator for the geometry tokens at a text size F: every length in px, `1em` is F, unitless numbers as they are. Throws on anything else (a colour, a time). `set` gives a token a value of its own, as a scope that redefines it does (`{ '--tier': 1.5 }` inside a content tier). */
+/** A small calc() evaluator for the geometry tokens at a text size F: every length in px, `1em` is F, unitless numbers as they are. Throws on anything else (a colour, a time). `set` gives a token a value of its own, as a scope that redefines it does (`{ '--tiers-base': 1.5 }` inside a content tier). */
 export function tokenValues(groups) {
   const defs = {};
   for (const g of groups.filter((g) => GEOMETRY(g.id))) { for (const c of g.constants) defs[c.name] = c.default; for (const d of g.derived) defs[d.name] = d.formula; }
@@ -227,19 +227,19 @@ export function tokenValues(groups) {
 }
 
 // ---- the colour and tier stories' read-outs (site/stories/colour-by-role.mjs, three-tiers.mjs): every figure and step from a manifest ----
-/** The step a colour role points at in a mode, named by the source family of that mode: `var(--neutral-2)` is "slate 2" in light and "sand 2" in dark, `var(--critical-11)` "red 11",
- *  `var(--accent-contrast)` "blue contrast" in both modes (D79), `var(--neutral-a3)` "slate a3". The family is the source the colour manifest's note gives for the scale's step 1
+/** The step a colour role points at in a mode, named by the source family of that mode: `var(--color-neutral-2)` is "slate 2" in light and "sand 2" in dark, `var(--color-critical-11)` "red 11",
+ *  `var(--color-accent-contrast)` "blue contrast" in both modes (D79), `var(--color-neutral-a3)` "slate a3". The family is the source the colour manifest's note gives for the scale's step 1
  *  ("source: light slate 1 | dark sand 1"). A role that is `var()` of another role reads that role's step. Any other value is printed as written ("white"). */
 export function stepOf(group, name, mode) {
   const c = group.constants.find((x) => x.name === name);
   let v = String(c?.default ?? '').trim();
   const ld = /^light-dark\(([\s\S]*)\)$/.exec(v);
   if (ld) { let depth = 0, cut = -1; for (let i = 0; i < ld[1].length && cut < 0; i++) { const ch = ld[1][i]; if (ch === '(') depth++; else if (ch === ')') depth--; else if (ch === ',' && !depth) cut = i; } v = (mode === 'light' ? ld[1].slice(0, cut) : ld[1].slice(cut + 1)).trim(); }
-  const role = /^var\((--color-[\w-]+)\)$/.exec(v);
+  const role = /^var\((--color-(?!(?:neutral|accent|critical|warning|success|information)-(?:a?\d+|contrast)\))[\w-]+)\)$/.exec(v);
   if (role && role[1] !== name) return stepOf(group, role[1], mode); // a role that names another (an alias kept until a bump, as paper was mid until 0.34.0): that role's step
-  const step = /^var\(--(neutral|accent|critical|warning|success|information)-(a?\d+|contrast)\)$/.exec(v);
+  const step = /^var\(--color-(neutral|accent|critical|warning|success|information)-(a?\d+|contrast)\)$/.exec(v);
   if (!step) return v;
-  const note = group.constants.find((x) => x.name === `--${step[1]}-1`)?.note ?? '';
+  const note = group.constants.find((x) => x.name === `--color-${step[1]}-1`)?.note ?? '';
   const fam = /source: light (\S+) 1 \| dark (\S+) 1/.exec(note);
   return `${fam ? (mode === 'light' ? fam[1] : fam[2]) : step[1]} ${step[2]}`;
 }
@@ -257,7 +257,7 @@ export function swatchStyle(group, name, ground = null) {
   const p = list.find((x) => x.fg === name);
   return p ? draw(p) : null;
 }
-/** A colour token's name without its stem: `--color-mid` is "mid", `--focus-ring` "focus-ring". */
+/** A colour token's name without its stem: `--color-mid` is "mid", `--color-focus-ring` "focus-ring". */
 export const shortName = (n) => n.replace(/^--(color-)?/, '');
 /** What a pair's foreground is drawn as, in words, by its kind (D62: a kind sets no threshold, since nothing is measured). */
 export const DRAWN_AS = { body: 'Body text', text: 'Other text', large: 'Minor text', border: 'A line, a rail or a fill', focus: 'The focus ring' };
@@ -269,10 +269,10 @@ export function pairRows(group) {
 export function ruleWeights(patterns) {
   return patterns.flatMap((r) => (r.properties ?? []).map((p) => ({ p, m: /^Rule weight (\d+), ([^:]+):/.exec(p.note ?? '') })).filter((x) => x.m).map(({ p, m }) => ({ weight: Number(m[1]), name: p.name, role: /var\((--color-[\w-]+)/.exec(p.default)?.[1] ?? '', where: m[2] }))).sort((a, b) => a.weight - b.weight);
 }
-/** A tier's multiplier and text step, from the tiers group: product is `--tier` and no step; content and brand are `--tier-<id>` and `--tier-<id>-text`. */
-export const tierOf = (values, id, F) => (id === 'product' ? { tier: values('--tier', F), step: 0 } : { tier: values(`--tier-${id}`, F), step: values(`--tier-${id}-text`, F) });
-/** A token inside a tier, at the text size F of the scope around it: the tier sets its own text size (F plus its step) and its multiplier, and `--tier-inner` follows. */
-export const inTier = (values, name, id, F) => { const t = tierOf(values, id, F); return values(name, F + t.step, { '--tier': t.tier }); };
+/** A tier's multiplier and text step, from the tiers group: product is `--tiers-base` and no step; content and brand are `--tiers-<id>` and `--tiers-<id>-text`. */
+export const tierOf = (values, id, F) => (id === 'product' ? { tier: values('--tiers-base', F), step: 0 } : { tier: values(`--tiers-${id}`, F), step: values(`--tiers-${id}-text`, F) });
+/** A token inside a tier, at the text size F of the scope around it: the tier sets its own text size (F plus its step) and its multiplier, and `--tiers-inner` follows. */
+export const inTier = (values, name, id, F) => { const t = tierOf(values, id, F); return values(name, F + t.step, { '--tiers-base': t.tier }); };
 /** A figure as printed: the value to four places with no trailing zeros (a token at a whole F is a whole or a short ratio). */
 export const figure = (v) => (Number.isFinite(v) ? String(Number(v.toFixed(4))) : '');
 
@@ -302,7 +302,7 @@ export function tables(kind, x, { manifest, values, seen = once(), readers = nul
   if (kind === 'tokens') {
     const shadows = new Set((x.guidance ?? []).filter((g) => g.kind === 'shadow').flatMap((g) => g.tokens));
     // a shadow (the elevation group, D82) has no one length: its figure is its far layer's drop, the drop of its last layer, in px
-    const at = (n, F) => { if (!GEOMETRY(x.id)) return ''; try { return figure(shadows.has(n) ? shadowDrop(x.derived.find((d) => d.name === n)?.formula, values('--margin', F)) : values(n, F)); } catch { return ''; } };
+    const at = (n, F) => { if (!GEOMETRY(x.id)) return ''; try { return figure(shadows.has(n) ? shadowDrop(x.derived.find((d) => d.name === n)?.formula, values('--control-margin', F)) : values(n, F)); } catch { return ''; } };
     // a shadow (L-064) is not a row of Derived: its formula is the built token file's, and the Casts table prints it as a summary
     const plain = x.derived.filter((d) => !shadows.has(d.name));
     const derivedTb = t('derived', plain.map((d) => [d.name, printLine(d.line), ...SIZES.map((F) => at(d.name, F)), d.formula]));
@@ -734,9 +734,9 @@ export function sitePagesFrom({ index: registryIndex, catalog, components, patte
 
 /** The markup that draws a relief in the Materials tab's matrix: its component's first example (RELIEF_SPECIMENS in site/copy.mjs) with the attributes it needs. */
 export const reliefMarkup = (components, relief) => { const r = RELIEF_SPECIMENS[relief], m = components.find((x) => x.id === r?.component); if (!m) throw new Error(`site/copy.mjs RELIEF_SPECIMENS: no component for ${relief}`); return Object.entries(r.attrs ?? {}).reduce((k, [n, v]) => withAttr(k, n, v), m.example); };
-/** Who reads a relief's roles: each component whose manifest lists `--relief-<relief>-shadow` among its tokens, then each pattern, block and shell with a property whose default reads it, by the name its page has. */
+/** Who reads a relief's roles: each component whose manifest lists `--materials-relief-<relief>-shadow` among its tokens, then each pattern, block and shell with a property whose default reads it, by the name its page has. */
 export const reliefReaders = ({ components, patterns, blocks, shells }, relief) => {
-  const name = `--relief-${relief}-shadow`, reads = (list) => (list ?? []).some((p) => String(p.default).includes(name));
+  const name = `--materials-relief-${relief}-shadow`, reads = (list) => (list ?? []).some((p) => String(p.default).includes(name));
   return [...components.filter((m) => (m.tokens ?? []).includes(name)).map((m) => m.tag), ...patterns.filter((r) => reads(r.properties)).map((r) => r.selector), ...[...blocks, ...shells].filter((b) => reads(b.properties)).map((b) => b.tag)];
 };
 /**
@@ -760,12 +760,12 @@ function materialsPage({ components, patterns, blocks, shells, tokens, values, m
   spec.push(...casts.markup);
   const cast = elev.derived.find((d) => d.name === `--elevation-${TEARDOWN}`);
   const layers = cast ? shadowLayers(cast.formula) : [];
-  const M = values('--margin', 14);
+  const M = values('--control-margin', 14);
   const layerName = (l, i) => (i === 0 && !shadowLayer(l).inset ? 'contact' : `key ${i}`);
   const layerTb = keep(table('cast-layers', layers.map((l, i) => { const x = shadowLayer(l); return [layerName(l, i), figure(x.drop * M), figure(x.blur * M), figure(x.spread * M), String(x.light), String(x.dark)]; })));
   const apart = specimens([...layers.map((l, i) => ({ markup: withAttr(card.example, 'style', `--card-shadow: ${l}`), size: 14, caption: layerName(l, i), suffix: `l${i + 1}` })), ...(cast ? [{ markup: withAttr(card.example, 'style', `--card-shadow: var(${cast.name})`), size: 14, caption: 'sum', suffix: 'l0' }] : [])]);
   spec.push(...apart.markup);
-  const paintTb = keep(table('paint', mat.constants.filter((c) => c.name.startsWith('--paint-')).map((c) => [c.name, String(c.default), seen.take('paint', c.note ?? '')])));
+  const paintTb = keep(table('paint', mat.constants.filter((c) => c.name.startsWith('--materials-paint-')).map((c) => [c.name, String(c.default), seen.take('paint', c.note ?? '')])));
   const p = (text) => `<p>${rich(text)}</p>`;
   const html = part('materials', 'Materials', tableHtml(settings, 'site-materials'))
     + part('reliefs', 'Reliefs', p(MATERIALS_COPY.reliefs) + tableHtml(reliefTb, 'site-reliefs', reliefTb.cells) + matrix.html)

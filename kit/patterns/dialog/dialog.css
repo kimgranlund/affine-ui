@@ -1,30 +1,30 @@
-/* <dialog class="dialog">: the dialog pattern. A dialog box with ui-card[level="dialog"]'s values: padded --dialog-padding,
-   a column of children one gap (--surface-padding) apart, the heading and its description together in the head part, the actions in a row.
+/* <dialog class="dialog">: the dialog pattern. A dialog box with ui-card[level="dialog"]'s values: padded --levels-dialog-padding,
+   a column of children one gap (--levels-surface-padding) apart, the heading and its description together in the head part, the actions in a row.
    Source of this pattern's look. Contract: dialog.manifest.ts. A page links this file after the CSS of the components inside it; see kit/patterns/CLAUDE.md. */
 
 @layer kit {
   /* tokens */
   dialog.dialog {
-    --_pattern-dialog-padding: var(--pattern-dialog-padding, calc(var(--dialog-padding, 2.375em) - var(--border, 1px)));
-    --_pattern-dialog-radius: var(--pattern-dialog-radius, var(--dialog-radius, 1.625em));
-    --_pattern-dialog-gap: var(--pattern-dialog-gap, var(--surface-padding, 1.5em));
-    --_pattern-dialog-border-width: var(--pattern-dialog-border-width, var(--border, 1px));
-    --_pattern-dialog-border-color: var(--pattern-dialog-border-color, var(--relief-floating-edge, var(--color-edge, lightgray)));
-    --_pattern-dialog-bg: var(--pattern-dialog-bg, var(--relief-floating-ground, var(--color-over-2, white)));
+    --_pattern-dialog-padding: var(--pattern-dialog-padding, calc(var(--levels-dialog-padding, 2.375em) - var(--control-border, 1px)));
+    --_pattern-dialog-radius: var(--pattern-dialog-radius, var(--radius-dialog, 1.625em));
+    --_pattern-dialog-gap: var(--pattern-dialog-gap, var(--levels-surface-padding, 1.5em));
+    --_pattern-dialog-border-width: var(--pattern-dialog-border-width, var(--control-border, 1px));
+    --_pattern-dialog-border-color: var(--pattern-dialog-border-color, var(--materials-relief-floating-edge, var(--color-edge, lightgray)));
+    --_pattern-dialog-bg: var(--pattern-dialog-bg, var(--materials-relief-floating-ground, var(--color-over-2, white)));
     --_pattern-dialog-fg: var(--pattern-dialog-fg, var(--color-ink, black));
-    --_pattern-dialog-heading-font-size: var(--pattern-dialog-heading-font-size, var(--text-title, 1.125em));
-    --_pattern-dialog-heading-line-height: var(--pattern-dialog-heading-line-height, var(--line-title, calc(26em / 18)));
+    --_pattern-dialog-heading-font-size: var(--pattern-dialog-heading-font-size, var(--type-title, 1.125em));
+    --_pattern-dialog-heading-line-height: var(--pattern-dialog-heading-line-height, var(--type-line-title, calc(26em / 18)));
     --_pattern-dialog-heading-font-weight: var(--pattern-dialog-heading-font-weight, 600);
     --_pattern-dialog-heading-fg: var(--pattern-dialog-heading-fg, var(--color-strong, black));
     --_pattern-dialog-description-fg: var(--pattern-dialog-description-fg, var(--color-muted, dimgray));
-    --_pattern-dialog-actions-gap: var(--pattern-dialog-actions-gap, var(--row-gap, 0.875em));
+    --_pattern-dialog-actions-gap: var(--pattern-dialog-actions-gap, var(--control-row-gap, 0.875em));
     --_pattern-dialog-inset: var(--pattern-dialog-inset, var(--page-margin, 2.375em));
-    --_pattern-dialog-shadow: var(--pattern-dialog-shadow, var(--relief-floating-shadow, none));
-    --_pattern-dialog-filter: var(--pattern-dialog-filter, var(--relief-floating-filter, none));
-    --_pattern-dialog-rim: var(--pattern-dialog-rim, linear-gradient(to bottom right, var(--relief-floating-lit) calc(50% - var(--relief-floating-blend) * calc(var(--_pattern-dialog-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_pattern-dialog-radius))))), var(--relief-floating-shade) calc(50% + var(--relief-floating-blend) * calc(var(--_pattern-dialog-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_pattern-dialog-radius)))))) border-box border-area no-repeat,);
+    --_pattern-dialog-shadow: var(--pattern-dialog-shadow, var(--materials-relief-floating-shadow, none));
+    --_pattern-dialog-filter: var(--pattern-dialog-filter, var(--materials-relief-floating-filter, none));
+    --_pattern-dialog-rim: var(--pattern-dialog-rim, linear-gradient(to bottom right, var(--materials-relief-floating-lit) calc(50% - var(--materials-relief-floating-blend) * calc(var(--_pattern-dialog-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_pattern-dialog-radius))))), var(--materials-relief-floating-shade) calc(50% + var(--materials-relief-floating-blend) * calc(var(--_pattern-dialog-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_pattern-dialog-radius)))))) border-box border-area no-repeat,);
   }
   /* Its fills, for what sits on it (D80): the dialog level's rung, over-2, and the rungs one up and one down. */
-  dialog.dialog { --fill: var(--color-over-2); --fill-up: var(--color-over-2); --fill-down: var(--color-over-1); }
+  dialog.dialog { --color-fill: var(--color-over-2); --color-fill-up: var(--color-over-2); --color-fill-down: var(--color-over-1); }
   dialog.dialog { box-sizing: border-box; min-width: 0; overflow: auto;
     max-width: calc(100% - 2 * var(--_pattern-dialog-inset)); max-height: calc(100% - 2 * var(--_pattern-dialog-inset));
     padding: var(--_pattern-dialog-padding); border: var(--_pattern-dialog-border-width) solid; border-color: var(--_pattern-dialog-border-color);

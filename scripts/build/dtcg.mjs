@@ -9,7 +9,7 @@ export const DTCG_KEY = 'io.github.kimgranlund.affine-ui';
 export const DTCG_F = 14;
 /** Properties of the system files that no token carries, by prefix, each with its reason. A partition with the tokens and the `css` entries: no name is in two of them, none is in none. */
 export const DTCG_EXCLUDES = [
-  { prefix: '--relief-', reason: 'a material\'s relief role: unset ("initial") by default and set only by a data-material scope, so it has no value to carry' },
+  { prefix: '--materials-relief-', reason: 'a material\'s relief role: unset ("initial") by default and set only by a data-material scope, so it has no value to carry' },
   { prefix: '--_', reason: 'a private working name of a stylesheet\'s rule, never read outside it' },
 ];
 const DTCG_EASINGS = { ease: [0.25, 0.1, 0.25, 1], 'ease-in': [0.42, 0, 1, 1], 'ease-out': [0, 0, 0.58, 1], 'ease-in-out': [0.42, 0, 0.58, 1] };
@@ -92,6 +92,8 @@ function cssNumber(text, vars) {
   return v;
 }
 /** One scheme's DTCG file as an object. `groups` is `tokenGroups()` (elevation's casts included). */
+/** A token's key in its group (D185 prefixes every name with its group's id, so the path does not say it twice): `--color-accent-4` is `color.accent-4`, `--F` is `control.F`. The CSS name stays in the root's `$extensions` for a token held as CSS. */
+export const dtcgKey = (name, group) => (name === '--F' ? 'F' : name.slice(2 + group.length + 1));
 export function dtcgDocument(groups, scheme) {
   const entries = new Map(); // name -> { group, text, derived, def }
   for (const g of groups) {
@@ -113,9 +115,9 @@ export function dtcgDocument(groups, scheme) {
     if ((m = /^oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*\)$/.exec(t))) return out({ type: 'color', value: { colorSpace: 'oklch', components: [canonical(m[1]), canonical(m[2]), canonical(m[3])] } });
     if ((m = /^color\(\s*srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*\/\s*([\d.]+)\s*\)$/.exec(t))) return out({ type: 'color', value: { colorSpace: 'srgb', components: [canonical(m[1]), canonical(m[2]), canonical(m[3])], alpha: canonical(m[4]) } });
     if (t === 'white') return out({ type: 'color', value: { colorSpace: 'srgb', components: [1, 1, 1] } });
-    if ((m = /^var\(\s*(--[\w-]+)\s*\)$/.exec(t)) && entries.has(m[1]) && classify(m[1]).type === 'color') return out({ type: 'color', value: `{${entries.get(m[1]).group}.${m[1].slice(2)}}` });
-    if ((m = /^(\d+)px\s+(\w+)\s+var\(\s*(--[\w-]+)\s*\)$/.exec(t)) && DTCG_STROKES.includes(m[2]) && entries.has(m[3]) && classify(m[3]).type === 'color') return out({ type: 'border', value: { color: `{${entries.get(m[3]).group}.${m[3].slice(2)}}`, width: { value: Number(m[1]), unit: 'px' }, style: m[2] } });
-    if (name.startsWith('--font-') && /^(?:"[^"]+"|[\w-]+)(?:\s*,\s*(?:"[^"]+"|[\w-]+))*$/.test(t)) return out({ type: 'fontFamily', value: t.split(',').map((x) => x.trim().replace(/^"|"$/g, '')) });
+    if ((m = /^var\(\s*(--[\w-]+)\s*\)$/.exec(t)) && entries.has(m[1]) && classify(m[1]).type === 'color') return out({ type: 'color', value: `{${entries.get(m[1]).group}.${dtcgKey(m[1], entries.get(m[1]).group)}}` });
+    if ((m = /^(\d+)px\s+(\w+)\s+var\(\s*(--[\w-]+)\s*\)$/.exec(t)) && DTCG_STROKES.includes(m[2]) && entries.has(m[3]) && classify(m[3]).type === 'color') return out({ type: 'border', value: { color: `{${entries.get(m[3]).group}.${dtcgKey(m[3], entries.get(m[3]).group)}}`, width: { value: Number(m[1]), unit: 'px' }, style: m[2] } });
+    if (name.startsWith('--type-font-') && /^(?:"[^"]+"|[\w-]+)(?:\s*,\s*(?:"[^"]+"|[\w-]+))*$/.test(t)) return out({ type: 'fontFamily', value: t.split(',').map((x) => x.trim().replace(/^"|"$/g, '')) });
     if (DTCG_EASINGS[t]) return out({ type: 'cubicBezier', value: DTCG_EASINGS[t] });
     // a number or a length: a constant only when it is written as a literal (calc(1 / 3) is not a digit string); a derived token by its evaluation
     let v = null;
@@ -144,7 +146,7 @@ export function dtcgDocument(groups, scheme) {
       if (c.excluded) continue;
       if (c.css !== undefined) { css[name] = c.css; continue; }
       const ext = e.derived ? { formula: e.def.formula, ...(e.def.line ? { line: e.def.line } : {}) } : null;
-      node[name.slice(2)] = { $type: c.type, $value: c.value, ...(ext ? { $extensions: { [DTCG_KEY]: ext } } : {}) };
+      node[dtcgKey(name, g.id)] = { $type: c.type, $value: c.value, ...(ext ? { $extensions: { [DTCG_KEY]: ext } } : {}) };
     }
     if (Object.keys(node).length) doc[g.id] = node;
   }

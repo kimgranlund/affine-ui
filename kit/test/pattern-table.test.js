@@ -21,21 +21,21 @@ const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`
 const textRight = (el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect().right; };
 
 for (const f of [10, 14, 22]) {
-  await test(`pattern table at ${f}px: cells --margin above and below and --text-edge at the sides, a --border rule under each, figures end-aligned in the mono face, a caret on a sorted heading at --gutter`, async () => {
+  await test(`pattern table at ${f}px: cells --control-margin above and below and --control-text-edge at the sides, a --control-border rule under each, figures end-aligned in the mono face, a caret on a sorted heading at --control-gutter`, async () => {
     await mount(markup(f));
     const w = $('w'), c = getComputedStyle($('c1')), fig = $('f1'), fc = getComputedStyle(fig);
-    near(parseFloat(c.paddingTop), token(w, '--margin'), 'padding top');
-    near(parseFloat(c.paddingBottom), token(w, '--margin'), 'padding bottom');
-    near(parseFloat(c.paddingLeft), token(w, '--text-edge'), 'padding left');
-    near(parseFloat(c.paddingRight), token(w, '--text-edge'), 'padding right');
-    near(parseFloat(c.borderBottomWidth), token(w, '--border'), 'rule width');
-    near(parseFloat(getComputedStyle($('hn')).borderBottomWidth), token(w, '--border'), 'heading rule width');
+    near(parseFloat(c.paddingTop), token(w, '--control-margin'), 'padding top');
+    near(parseFloat(c.paddingBottom), token(w, '--control-margin'), 'padding bottom');
+    near(parseFloat(c.paddingLeft), token(w, '--control-text-edge'), 'padding left');
+    near(parseFloat(c.paddingRight), token(w, '--control-text-edge'), 'padding right');
+    near(parseFloat(c.borderBottomWidth), token(w, '--control-border'), 'rule width');
+    near(parseFloat(getComputedStyle($('hn')).borderBottomWidth), token(w, '--control-border'), 'heading rule width');
     eq(c.borderBottomStyle, 'solid', 'rule style');
     eq(parseFloat(c.borderTopWidth) + parseFloat(c.borderLeftWidth) + parseFloat(c.borderRightWidth), 0, 'no other rule');
     // a figure: end-aligned (its text ends one padding from the cell's end), tabular numerals, the mono face
-    near($('f1').getBoundingClientRect().right - textRight(fig), token(w, '--text-edge'), 'figure text from the end edge');
+    near($('f1').getBoundingClientRect().right - textRight(fig), token(w, '--control-text-edge'), 'figure text from the end edge');
     const range = document.createRange(); range.selectNodeContents($('c1'));
-    near(range.getBoundingClientRect().left - $('c1').getBoundingClientRect().left, token(w, '--text-edge'), 'text from the start edge');
+    near(range.getBoundingClientRect().left - $('c1').getBoundingClientRect().left, token(w, '--control-text-edge'), 'text from the start edge');
     eq(fc.fontVariantNumeric, 'tabular-nums', 'tabular figures');
     eq(/monospace/.test(fc.fontFamily), true, `mono face (${fc.fontFamily})`);
     eq([getComputedStyle($('c1')).fontVariantNumeric, /monospace/.test(c.fontFamily)], ['normal', false], 'a text cell is neither');
@@ -50,27 +50,27 @@ for (const f of [10, 14, 22]) {
     eq(['none', 'normal'].includes(getComputedStyle($('hp'), '::before').content), true, 'no grabber without data-grab');
     const masks = [up, down, idle, grab].map((c) => c.maskImage || c.webkitMaskImage);
     eq(masks.every((m) => /^url\("data:image\/svg\+xml,/.test(m)) && new Set(masks).size === 4, true, `four different masks (${masks.map((m) => m.slice(0, 20))})`);
-    near(parseFloat(up.marginLeft), token(w, '--gutter'), 'caret gap');
-    near(parseFloat(grab.marginRight), token(w, '--gutter'), 'grabber gap');
-    for (const c of [up, down, idle, grab]) near(parseFloat(c.width), token(w, '--icon-sm'), 'mark width');
-    for (const c of [up, down, idle, grab]) near(parseFloat(c.height), token(w, '--icon-sm'), 'mark height');
+    near(parseFloat(up.marginLeft), token(w, '--control-gutter'), 'caret gap');
+    near(parseFloat(grab.marginRight), token(w, '--control-gutter'), 'grabber gap');
+    for (const c of [up, down, idle, grab]) near(parseFloat(c.width), token(w, '--control-icon-sm'), 'mark width');
+    for (const c of [up, down, idle, grab]) near(parseFloat(c.height), token(w, '--control-icon-sm'), 'mark height');
     eq(getComputedStyle($('hg')).cursor, 'grab', 'grab cursor');
     // a badge in a row fits its cell
     const b = $('b').getBoundingClientRect(), cell = $('c2').getBoundingClientRect();
     // engines place a collapsed border's half in the cell differently, so the two gaps may differ by the rule's width and no more
     const above = b.top - cell.top - parseFloat(getComputedStyle($('c2')).paddingTop), below = cell.bottom - b.bottom - parseFloat(getComputedStyle($('c2')).paddingBottom);
-    eq(Math.abs(above - below) <= token(w, '--border') + 0.02, true, `badge centred in its cell (gaps ${above} and ${below})`);
+    eq(Math.abs(above - below) <= token(w, '--control-border') + 0.02, true, `badge centred in its cell (gaps ${above} and ${below})`);
   });
 }
 
 for (const f of [10, 14, 22]) {
-  await test(`pattern table at ${f}px: every body row, with a badge or not, is --line-body plus two --margin plus the rule; the same in a .scope as the line of that scope`, async () => {
+  await test(`pattern table at ${f}px: every body row, with a badge or not, is --type-line-body plus two --control-margin plus the rule; the same in a .scope as the line of that scope`, async () => {
     await mount(markup(f));
-    const w = $('w'), want = token(w, '--line-body') + 2 * token(w, '--margin') + token(w, '--border');
+    const w = $('w'), want = token(w, '--type-line-body') + 2 * token(w, '--control-margin') + token(w, '--control-border');
     const rows = [...document.querySelectorAll('#t tbody tr')].map((r) => r.getBoundingClientRect().height);
     near(rows[0], want, 'row with a badge');
     near(rows[1], want, 'text row');
-    near(parseFloat(getComputedStyle($('c1')).lineHeight), token(w, '--line-body'), 'cell line height');
+    near(parseFloat(getComputedStyle($('c1')).lineHeight), token(w, '--type-line-body'), 'cell line height');
   });
 }
 
@@ -133,7 +133,7 @@ for (const f of [10, 14, 22]) {
     const w = $('w');
     near($('hn').getBoundingClientRect().height, $('hp').getBoundingClientRect().height, 'a heading with a button is as tall as one without');
     // the same table with each heading's button unwrapped to its text: the head row and every heading keep their box and their text's place
-    const edge = token(w, '--text-edge'), text = (el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect(); };
+    const edge = token(w, '--control-text-edge'), text = (el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect(); };
     const boxes = () => ['hn', 'hs', 'hz'].map((id) => { const b = $(id).getBoundingClientRect(), t = text($(id)); return [b.width, b.height, t.left, t.width]; });
     const row = () => $('hn').closest('tr').getBoundingClientRect().height, withButtons = [row(), boxes()];
     for (const b of document.querySelectorAll('#t th > button')) b.replaceWith(b.textContent);
@@ -163,7 +163,7 @@ await test('pattern table: Tab stops once on each sortable heading, the th keeps
   eq(clicks, ['bz', 'bz'], 'Enter and Space each press it once');
   $('bn').focus(); await press(tab, tab.replace('Tab', 'Shift+Tab'));
   eq(document.activeElement, $('bn'), 'back on the first');
-  const ring = getComputedStyle($('bn')), want = getComputedStyle(Object.assign(stage.appendChild(document.createElement('i')), { style: 'outline: var(--focus-ring)' }));
+  const ring = getComputedStyle($('bn')), want = getComputedStyle(Object.assign(stage.appendChild(document.createElement('i')), { style: 'outline: var(--color-focus-ring)' }));
   eq([ring.outlineStyle, ring.outlineWidth, ring.outlineColor, ring.outlineOffset], [want.outlineStyle, want.outlineWidth, want.outlineColor, '0px'], 'the focus ring at no offset');
 });
 

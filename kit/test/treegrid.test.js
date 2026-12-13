@@ -234,7 +234,7 @@ const textLeft = (id) => { const r = document.createRange(); r.selectNodeContent
 await test('ui-treegrid: geometry at 10, 14 and 22px: the caret box a slot wide, then a gutter, and one slot and a gutter per level', async () => {
   for (const f of [10, 14, 22]) {
     await mount(`<div class="scope" style="font-size:${f}px;width:50em">${GRID('kit core')}</div>`);
-    const w = stage.firstElementChild, S = token(w, '--slot'), G = token(w, '--gutter'), I = token(w, '--icon-sm');
+    const w = stage.firstElementChild, S = token(w, '--control-slot'), G = token(w, '--control-gutter'), I = token(w, '--control-icon-sm');
     const content = (id) => { const c = $(`#${id}-0`), r = c.getBoundingClientRect(), s = getComputedStyle(c); return r.left + parseFloat(s.borderLeftWidth) + parseFloat(s.paddingLeft); };
     for (const [id, level] of [['kit', 1], ['core', 2], ['roving', 3], ['readme', 1]]) {
       const b = getComputedStyle($(`#${id}-0`), '::before');
@@ -308,7 +308,7 @@ await test('ui-treegrid: each level 2 to 8 is one step in, and a row deeper than
   const chain = Array.from({ length: 12 }, (_, i) => [`n${i + 1}`, i + 1, i < 11 ? `n${i + 1}` : undefined]);
   for (const f of [10, 14, 22]) {
     await mount(`<div class="scope" style="font-size:${f}px;width:60em">${GRID(chain.slice(0, 11).map(([n]) => n).join(' '), chain)}</div>`);
-    const w = stage.firstElementChild, S = token(w, '--slot'), G = token(w, '--gutter'), I = token(w, '--icon-sm');
+    const w = stage.firstElementChild, S = token(w, '--control-slot'), G = token(w, '--control-gutter'), I = token(w, '--control-icon-sm');
     const lead = (n) => parseFloat(getComputedStyle($(`#n${n}-0`), '::before').marginLeft);
     for (let n = 1; n <= 12; n++) near(lead(n), (Math.min(n, 8) - 1) * (S + G) + (S - I) / 2, `${f}px: level ${n}'s caret`);
     eq([$('#n9').getAttribute('data-level'), $('#n12').getAttribute('data-level'), $('#n12').getAttribute('aria-level'), $('#n5').getAttribute('data-level')], ['8', '8', '12', '5'], `${f}px: data-level is the level, at most 8; aria-level is the author's`);

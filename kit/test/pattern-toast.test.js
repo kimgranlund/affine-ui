@@ -27,24 +27,24 @@ const state = async (p) => { const v = await Promise.race([p, task().then(() => 
 const page = (f = 14, before = '') => `<div class="scope" id="w" style="font-size:${f}px">${before}<ui-button id="b">Before</ui-button><section class="toasts" aria-label="Notifications"></section></div>`;
 
 for (const f of [10, 14, 22]) {
-  await test(`pattern-toast: geometry at 10, 14 and 22px (${f}px): --page-margin from the bottom right corner; --margin less the border inside, a control-height button, text --text-edge in, the surface radius, a --border edge`, async () => {
+  await test(`pattern-toast: geometry at 10, 14 and 22px (${f}px): --page-margin from the bottom right corner; --control-margin less the border inside, a control-height button, text --control-text-edge in, the surface radius, a --control-border edge`, async () => {
     await mount(page(f));
     const w = $('w');
     eq([region().matches(':popover-open'), toasts().length], [false, 0], 'empty and not shown first');
     const done = toast('Draft saved.', { action: 'Undo' });
     await frames();
-    const t = toasts()[0], s = getComputedStyle(t), border = token(w, 'var(--border)'), view = document.documentElement;
+    const t = toasts()[0], s = getComputedStyle(t), border = token(w, 'var(--control-border)'), view = document.documentElement;
     eq([region().matches(':popover-open'), region().getAttribute('popover')], [true, 'manual'], 'a shown manual popover');
     near(r(region()).right, view.clientWidth - token(w, 'var(--page-margin)'), 'right: one --page-margin in');
     near(r(region()).bottom, view.clientHeight - token(w, 'var(--page-margin)'), 'bottom: one --page-margin in');
-    near(parseFloat(s.paddingTop), token(w, 'var(--margin)') - border, 'padding');
+    near(parseFloat(s.paddingTop), token(w, 'var(--control-margin)') - border, 'padding');
     near(r(part(t, 'action')).height, token(w, 'var(--control-height)'), 'button height');
     const gapTop = r(part(t, 'action')).top - r(t).top, gapBottom = r(t).bottom - r(part(t, 'action')).bottom;
     near(gapTop, gapBottom, 'the button centred in the row');
-    eq(gapTop >= token(w, 'var(--margin)') - 0.05, true, `the button at least one --margin from the outer edge (${gapTop})`);
-    if (f >= 14) near(gapTop, token(w, 'var(--margin)'), 'where the text line is no taller than a control, exactly one --margin');
-    near(parseFloat(getComputedStyle(part(t, 'content')).paddingLeft) + parseFloat(s.paddingLeft) + border, token(w, 'var(--text-edge)'), 'text --text-edge in');
-    near(parseFloat(s.borderTopLeftRadius), token(w, 'var(--surface-radius)'), 'radius');
+    eq(gapTop >= token(w, 'var(--control-margin)') - 0.05, true, `the button at least one --control-margin from the outer edge (${gapTop})`);
+    if (f >= 14) near(gapTop, token(w, 'var(--control-margin)'), 'where the text line is no taller than a control, exactly one --control-margin');
+    near(parseFloat(getComputedStyle(part(t, 'content')).paddingLeft) + parseFloat(s.paddingLeft) + border, token(w, 'var(--control-text-edge)'), 'text --control-text-edge in');
+    near(parseFloat(s.borderTopLeftRadius), token(w, 'var(--radius-surface)'), 'radius');
     near(parseFloat(s.borderTopWidth), border, 'border');
     near(parseFloat(getComputedStyle(region()).maxWidth), token(w, 'calc(100vw - 2 * var(--page-margin))'), 'max width');
     eq(getComputedStyle(t).boxShadow, 'none', 'no shadow');

@@ -34,9 +34,9 @@ for (const f of [10, 14, 22]) {
     eq([shown(m), m.matches(':state(point)'), document.activeElement.id], [true, true, 'cut'], 'open at a point, on Cut');
     near(r(m).left, r(t).left, 'the target\'s start edge');
     near(r(m).top, r(t).bottom, 'the target\'s bottom');
-    near(parseFloat(getComputedStyle(m).paddingTop), token(w, '--inset'), 'the menu\'s padding');
+    near(parseFloat(getComputedStyle(m).paddingTop), token(w, '--control-inset'), 'the menu\'s padding');
     near(r($('cut')).height, token(w, '--control-height'), 'a row one control tall');
-    near(r($('cut')).top, r(m).top + token(w, '--border') + token(w, '--inset'), 'the first row inside the border and the padding');
+    near(r($('cut')).top, r(m).top + token(w, '--control-border') + token(w, '--control-inset'), 'the first row inside the border and the padding');
     await press('Escape');
     await settle(w);
   });

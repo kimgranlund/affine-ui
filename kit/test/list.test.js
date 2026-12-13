@@ -23,7 +23,7 @@ await test('ui-list geometry at 10, 14 and 22px: a column with the group gap and
     const wrap = await mount(`<div class="scope" style="font-size:${f}px;width:2000px"><ui-list style="--list-max-size:var(--control-height)">${rows(3)}</ui-list><ui-list orientation="horizontal"><div style="width:5000px">Wide</div><div>Short</div></ui-list><ui-list orientation="horizontal" style="width:200px"><div style="width:5000px">Wide</div></ui-list></div>`);
     const [col, row, narrow] = wrap.children;
     await Promise.all([col.settled, row.settled, narrow.settled]);
-    const G = token(wrap, '--group-gap'), R = token(wrap, '--row-gap'), M = token(wrap, '--shell-measure'), H = token(wrap, '--control-height');
+    const G = token(wrap, '--levels-group-gap'), R = token(wrap, '--control-row-gap'), M = token(wrap, '--layout-measure'), H = token(wrap, '--control-height');
     const room = parseFloat(getComputedStyle(col).paddingTop);
     eq([room > 0, getComputedStyle(col).paddingLeft === getComputedStyle(col).paddingTop], [true, true], `${f}px: it pads by the ring's room on every side`);
     const [a, b] = col.children;
@@ -220,7 +220,7 @@ await test('ui-list: a vertical list does not cap its children at the measure (o
   const wrap = await mount(`<div class="scope" style="font-size:14px;width:2000px"><ui-list>${rows(2, 'div', 'height:20px')}</ui-list></div>`);
   const el = wrap.firstElementChild;
   await el.settled;
-  const M = token(wrap, '--shell-measure'), room = parseFloat(getComputedStyle(el).paddingLeft);
+  const M = token(wrap, '--layout-measure'), room = parseFloat(getComputedStyle(el).paddingLeft);
   near(el.firstElementChild.getBoundingClientRect().width, 2000 - 2 * room, 'a child is as wide as the list inside its padding');
   eq(el.firstElementChild.getBoundingClientRect().width > M, true, 'wider than the measure');
 });

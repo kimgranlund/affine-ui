@@ -10,7 +10,7 @@ import { stripCss } from './strip.mjs';
  * q = unit-share x M. A cast at height h (scale s, N key layers) is a contact layer, drop contact-drop x q, blur contact-blur x q, alpha contact / (1 + s), then key layers k = 1 to N,
  * drop y_k = 2s x q x ratio^(k - N), blur blur x y_k, spread -spread x y_k, alpha budget x (1 - decay) x decay^(k - 1) / (1 - decay^N), so the key alphas sum to the budget at every height.
  * A recess (inset-1, inset-2) is N inset layers, drop s x q x ratio^(k - N), blur blur x y_k, no spread, from the inset budget and decay. Every alpha is a light-dark() pair over the scheme's shade.
- * A length is `calc(<coefficient> * var(--margin))`; a coefficient and an alpha are printed at CAST_DIGITS significant digits (L-064): a shadow is paint and may be fractional (D82), and a double's own shortest form prints float noise (0.39999999999999997 for 0.4).
+ * A length is `calc(<coefficient> * var(--control-margin))`; a coefficient and an alpha are printed at CAST_DIGITS significant digits (L-064): a shadow is paint and may be fractional (D82), and a double's own shortest form prints float noise (0.39999999999999997 for 0.4).
  *  Seven is the least that leaves every length coefficient as the formula gives it (0.03515625, 9/256, has seven), so only the alphas lose digits.
  * Returns derived entries `{ name, formula, note, layers }`, h0 to h5 then the insets; `layers` is the layer count a browser reads back. Throws on a missing or malformed constant.
  */
@@ -23,7 +23,7 @@ export function elevationCasts(constants) {
   const keysOf = (key) => { const n = num(key); if (!Number.isInteger(n) || n < 1) throw new Error(`--elevation-${key} is not a whole count of layers`); return n; };
   const share = num('unit-share'), ratio = num('ratio'), blur = num('blur'), spread = num('spread');
   const fig = (x) => Number(x.toPrecision(CAST_DIGITS));
-  const len = (k) => (k === 0 ? '0' : `calc(${fig(k)} * var(--margin))`);
+  const len = (k) => (k === 0 ? '0' : `calc(${fig(k)} * var(--control-margin))`);
   const color = (a) => `light-dark(rgb(${shade('light')} / ${fig(a.light)}), rgb(${shade('dark')} / ${fig(a.dark)}))`;
   const layer = (inset, y, b, sp, a) => `${inset ? 'inset ' : ''}0 ${len(y)} ${len(b)} ${len(sp)} ${color(a)}`;
   const series = (scheme, budget, decay, n) => Array.from({ length: n }, (_, i) => (num(`${scheme}-${budget}`) * (1 - num(`${scheme}-${decay}`)) * num(`${scheme}-${decay}`) ** i) / (1 - num(`${scheme}-${decay}`) ** n));
@@ -70,7 +70,7 @@ export function themeCss(theme, { groups, src, faces = null, origin = null }) {
       const group = /^a/.test(step) ? 'alpha' : 'steps', key = group === 'alpha' ? step : Number(step);
       const l = src?.[f.light]?.[group]?.[key]?.light?.css, d = src?.[f.dark]?.[group]?.[key]?.dark?.css;
       if (!l || !d) throw new Error(`theme ${theme.id}: the source has no ${group === 'alpha' ? step : `step ${step}`} for ${f.light} light or ${f.dark} dark`);
-      decls.push([`--${scale}-${step}`, `light-dark(${l}, ${d})`, step === '1' ? `${scale}: ${f.light} | ${f.dark}, ${f.reason}` : null]);
+      decls.push([`--color-${scale}-${step}`, `light-dark(${l}, ${d})`, step === '1' ? `${scale}: ${f.light} | ${f.dark}, ${f.reason}` : null]);
     }
   }
   for (const [name, o] of [...Object.entries(theme.elevation ?? {}), ...Object.entries(theme.constants ?? {})]) decls.push([name, o.value, o.reason]);

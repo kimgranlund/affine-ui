@@ -32,7 +32,7 @@ await test('ui-tabs geometry at 10, 14 and 22px: tabs a gutter apart, a line one
   for (const f of [10, 14, 22]) {
     const wrap = await mount(`<div class="scope" style="font-size:${f}px;width:40em">${tabs(' value="general"')}</div>`);
     const el = wrap.firstElementChild, list = el.querySelector('[data-part="list"]');
-    const M = token(wrap, '--margin'), G = token(wrap, '--gutter'), B = token(wrap, '--border'), H = token(wrap, '--control-height');
+    const M = token(wrap, '--control-margin'), G = token(wrap, '--control-gutter'), B = token(wrap, '--control-border'), H = token(wrap, '--control-height');
     const [a, b] = [tabOf(el, 'general'), tabOf(el, 'privacy')].map((t) => t.getBoundingClientRect()), l = list.getBoundingClientRect();
     near(b.left - a.right, G, `${f}px: a gutter between two tabs`);
     near(a.height, H, `${f}px: a tab is H tall`);

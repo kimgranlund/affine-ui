@@ -6,12 +6,12 @@ import { eq, test, mount } from './harness.js';
 const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
 const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 const VARIANTS = ['body', 'caption', 'label', 'title', 'subheading', 'heading', 'display'];
-const SIZE = { body: '--text-body', caption: '--text-label', label: '--text-label', title: '--text-title', subheading: '--text-subheading', heading: '--text-heading', display: '--text-display' };
+const SIZE = { body: '--type-body', caption: '--type-label', label: '--type-label', title: '--type-title', subheading: '--type-subheading', heading: '--type-heading', display: '--type-display' };
 
 await test('ui-text geometry at 10, 14 and 22px: each variant has its role\'s size and a line of its size plus the leading', async () => {
   for (const f of [10, 14, 22]) {
     const wrap = await mount(`<div class="scope" style="font-size:${f}px">${VARIANTS.map((v) => `<ui-text variant="${v}">Text</ui-text>`).join('')}<ui-text>Default</ui-text></div>`);
-    const L = token(wrap, '--leading');
+    const L = token(wrap, '--type-leading');
     VARIANTS.forEach((v, i) => {
       const el = wrap.children[i], cs = getComputedStyle(el);
       near(parseFloat(cs.fontSize), token(wrap, SIZE[v]), `${f}px ${v}: its size is the role's`);

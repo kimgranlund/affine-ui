@@ -16,7 +16,7 @@ export function packagedProse(md) {
     .replace(/\btokens\/tokens\.palettes\.css/g, '@affine-ui/tokens/palettes.css')
     .replace(/\bkit\/catalog\.json/g, 'catalog.json')
     .replace(/`tokens\/color\/source\/radix\/`/g, 'the Radix source files')
-    .replace(/\(tokens\/grid\)/g, '(the grid token group)');
+    .replace(/\(tokens\/page\)/g, "(the page token group)");
 }
 /** kit/catalog.md: what a model reads to write markup. The choices first, then what goes inside what, then type, colour, geometry, motion and materials (from the token manifests), then one block per tag. No corrections: wrong markup would prime a model to copy it. */
 export async function catalogText(cat, groups, { packaged = false } = {}) {

@@ -64,39 +64,39 @@ function jig(block, homes, themes, again) {
     { id: "outer", tune: true, title: "Levels 4–5 · Region & page", note: "The sidebar, and the content area next to it." }
   ];
   var CONSTANTS = [
-    { group: "slot", path: "/slot/slope", prop: "--slot-slope", label: "Slope", unitLabel: "×F", unit: "", min: 1, max: 3, step: 0.05 },
-    { group: "slot", path: "/slot/offset", prop: "--slot-offset", label: "Offset", unitLabel: "px", unit: "px", min: -24, max: 8, step: 1 },
-    { group: "stroke", path: "/border-width", prop: "--border", label: "Width", unitLabel: "px", unit: "px", min: 0, max: 4, step: 0.5 },
-    { group: "mg", path: "/mg/amount", prop: "--mg", label: "Amount", hint: "× (S − F + offset)", min: 0, max: 4, step: 0.05 },
-    { group: "mg", path: "/mg/margin-offset", prop: "--margin-offset", label: "Offset", unitLabel: "px", unit: "px", min: -8, max: 8, step: 0.5 },
-    { group: "spacing", path: "/mg/gutter-factor", prop: "--gutter-factor", label: "Gutter ƒ", hint: "× margin · between parts inside a control", min: 0, max: 3, step: 0.25 },
-    { group: "spacing", path: "/mg/row-gap-factor", prop: "--row-gap-factor", label: "Row gap ƒ", hint: "× margin · between controls side by side", min: 0, max: 6, step: 0.5 },
-    { group: "spacing", path: "/mg/row-gap-floor", prop: "--row-gap-floor", label: "Row gap floor", unitLabel: "px", unit: "px", min: 0, max: 12, step: 1, hint: "side-by-side controls never sit closer" },
-    { group: "control", path: "/icon-md-blend", prop: "--icon-md-blend", label: "Icon Md", hint: "0 = sm | 1 = lg", min: 0, max: 1.5, step: 0.05 },
+    { group: "slot", path: "/slot/slope", prop: "--control-slot-slope", label: "Slope", unitLabel: "×F", unit: "", min: 1, max: 3, step: 0.05 },
+    { group: "slot", path: "/slot/offset", prop: "--control-slot-offset", label: "Offset", unitLabel: "px", unit: "px", min: -24, max: 8, step: 1 },
+    { group: "stroke", path: "/border-width", prop: "--control-border", label: "Width", unitLabel: "px", unit: "px", min: 0, max: 4, step: 0.5 },
+    { group: "mg", path: "/mg/amount", prop: "--control-mg", label: "Amount", hint: "× (S − F + offset)", min: 0, max: 4, step: 0.05 },
+    { group: "mg", path: "/mg/margin-offset", prop: "--control-margin-offset", label: "Offset", unitLabel: "px", unit: "px", min: -8, max: 8, step: 0.5 },
+    { group: "spacing", path: "/mg/gutter-factor", prop: "--control-gutter-factor", label: "Gutter ƒ", hint: "× margin · between parts inside a control", min: 0, max: 3, step: 0.25 },
+    { group: "spacing", path: "/mg/row-gap-factor", prop: "--control-row-gap-factor", label: "Row gap ƒ", hint: "× margin · between controls side by side", min: 0, max: 6, step: 0.5 },
+    { group: "spacing", path: "/mg/row-gap-floor", prop: "--control-row-gap-floor", label: "Row gap floor", unitLabel: "px", unit: "px", min: 0, max: 12, step: 1, hint: "side-by-side controls never sit closer" },
+    { group: "control", path: "/icon-md-blend", prop: "--control-icon-md-blend", label: "Icon Md", hint: "0 = sm | 1 = lg", min: 0, max: 1.5, step: 0.05 },
     { group: "radius", path: "/radius/slope", prop: "--radius-slope", label: "Slope", unitLabel: "×F", unit: "", min: 0, max: 3, step: 0.05 },
     { group: "radius", path: "/radius/offset", prop: "--radius-offset", label: "Offset", unitLabel: "px", unit: "px", min: -24, max: 24, step: 1 },
-    { group: "roles", path: "/type/title-step", prop: "--title-step", label: "Title", unitLabel: "+px", unit: "px", min: 0, max: 8, step: 1, hint: "card and dialog titles = F + step" },
-    { group: "roles", path: "/type/label-step", prop: "--label-step", label: "Label", unitLabel: "px", unit: "px", min: -6, max: 0, step: 1, hint: "labels, help text, nested controls = F + step" },
-    { group: "roles", path: "/type/subheading-offset", prop: "--subheading-offset", label: "Sub-head", unitLabel: "px", unit: "px", min: -12, max: 12, step: 1, hint: "sub-heading = S + offset" },
-    { group: "roles", path: "/type/heading-offset", prop: "--heading-offset", label: "Heading", unitLabel: "px", unit: "px", min: -12, max: 12, step: 1, hint: "heading = S + offset" },
-    { group: "roles", path: "/type/display-offset", prop: "--display-offset", label: "Display", unitLabel: "px", unit: "px", min: -30, max: 30, step: 1, hint: "display = 2 × S + offset" },
+    { group: "roles", path: "/type/title-step", prop: "--type-title-step", label: "Title", unitLabel: "+px", unit: "px", min: 0, max: 8, step: 1, hint: "card and dialog titles = F + step" },
+    { group: "roles", path: "/type/label-step", prop: "--type-label-step", label: "Label", unitLabel: "px", unit: "px", min: -6, max: 0, step: 1, hint: "labels, help text, nested controls = F + step" },
+    { group: "roles", path: "/type/subheading-offset", prop: "--type-subheading-offset", label: "Sub-head", unitLabel: "px", unit: "px", min: -12, max: 12, step: 1, hint: "sub-heading = S + offset" },
+    { group: "roles", path: "/type/heading-offset", prop: "--type-heading-offset", label: "Heading", unitLabel: "px", unit: "px", min: -12, max: 12, step: 1, hint: "heading = S + offset" },
+    { group: "roles", path: "/type/display-offset", prop: "--type-display-offset", label: "Display", unitLabel: "px", unit: "px", min: -30, max: 30, step: 1, hint: "display = 2 × S + offset" },
     { group: "type", path: "/type/size-step", prop: "--type-step", label: "Size step", unitLabel: "px", unit: "px", min: 0, max: 4, step: 1, hint: "sm = the scale at F − step, lg at F + step" },
-    { group: "type", path: "/type/role-gap", prop: "--role-gap", label: "Role gap", unitLabel: "px", unit: "px", min: 0, max: 6, step: 1, hint: "least distance between neighbouring roles" },
-    { group: "type", path: "/type/floor", prop: "--text-floor", label: "Floor", unitLabel: "px", unit: "px", min: 6, max: 14, step: 1, hint: "no text is set smaller" },
-    { group: "tiers", path: "/tier/content", prop: "--tier-content", label: "Content", unitLabel: "×", unit: "", min: 1, max: 8, step: 0.5 },
-    { group: "tiers", path: "/tier/brand", prop: "--tier-brand", label: "Brand", unitLabel: "×", unit: "", min: 1, max: 8, step: 0.5 },
-    { group: "tiers", path: "/tier/content-text", prop: "--tier-content-text", label: "Content text", unitLabel: "+px", unit: "px", min: 0, max: 8, step: 1, hint: "F on a content page = product F + this" },
-    { group: "tiers", path: "/tier/brand-text", prop: "--tier-brand-text", label: "Brand text", unitLabel: "+px", unit: "px", min: 0, max: 8, step: 1, hint: "F on a brand page = product F + this" },
-    { group: "small", path: "/mark/corner", prop: "--mark-corner", label: "Corner ƒ", hint: "checkbox corner × mark", min: 0, max: 0.5, step: 0.05 },
-    { group: "field", path: "/field/gap-factor", prop: "--field-gap-factor", label: "Gap ƒ", hint: "× margin", min: 0, max: 4, step: 0.25 },
-    { group: "group", path: "/group/gap-factor", prop: "--group-gap-factor", label: "Gap ƒ", hint: "× height", min: 0, max: 2, step: 0.05 },
-    { group: "surface", path: "/surface/card-factor", prop: "--surface-factor", label: "Card ƒ", hint: "× slot", min: 0, max: 3, step: 0.05 },
-    { group: "surface", path: "/surface/dialog-factor", prop: "--dialog-factor", label: "Dialog ƒ", hint: "× height", min: 0, max: 3, step: 0.05 },
-    { group: "control", path: "/end/cell-share", prop: "--end-cell-share", label: "Button cell ƒ", hint: "× height · a button's icon end; steps of 0.5 keep it whole", min: 0, max: 2, step: 0.5 },
-    { group: "control", path: "/end/empty-share", prop: "--end-empty-share", label: "Button end ƒ", hint: "× height · a button's empty end; steps of 0.5 keep it whole", min: 0, max: 2, step: 0.5 },
-    { group: "radius", path: "/surface/radius-factor", prop: "--surface-radius-factor", label: "Card corner ƒ", hint: "× height · 0.5 is H ÷ 2; share × H must be whole", min: 0, max: 1, step: 0.5 },
-    { group: "radius", path: "/surface/corner-factor", prop: "--corner-factor", label: "Corner step", hint: "× margin · a dialog's corner over a card's", min: 0, max: 3, step: 0.25 },
-    { group: "outer", path: "/region/padding-factor", prop: "--region-factor", label: "Region ƒ", hint: "× slot", min: 0, max: 3, step: 0.25 },
+    { group: "type", path: "/type/role-gap", prop: "--type-role-gap", label: "Role gap", unitLabel: "px", unit: "px", min: 0, max: 6, step: 1, hint: "least distance between neighbouring roles" },
+    { group: "type", path: "/type/floor", prop: "--type-floor", label: "Floor", unitLabel: "px", unit: "px", min: 6, max: 14, step: 1, hint: "no text is set smaller" },
+    { group: "tiers", path: "/tier/content", prop: "--tiers-content", label: "Content", unitLabel: "×", unit: "", min: 1, max: 8, step: 0.5 },
+    { group: "tiers", path: "/tier/brand", prop: "--tiers-brand", label: "Brand", unitLabel: "×", unit: "", min: 1, max: 8, step: 0.5 },
+    { group: "tiers", path: "/tier/content-text", prop: "--tiers-content-text", label: "Content text", unitLabel: "+px", unit: "px", min: 0, max: 8, step: 1, hint: "F on a content page = product F + this" },
+    { group: "tiers", path: "/tier/brand-text", prop: "--tiers-brand-text", label: "Brand text", unitLabel: "+px", unit: "px", min: 0, max: 8, step: 1, hint: "F on a brand page = product F + this" },
+    { group: "small", path: "/mark/corner", prop: "--small-mark-corner", label: "Corner ƒ", hint: "checkbox corner × mark", min: 0, max: 0.5, step: 0.05 },
+    { group: "field", path: "/field/gap-factor", prop: "--levels-field-gap-factor", label: "Gap ƒ", hint: "× margin", min: 0, max: 4, step: 0.25 },
+    { group: "group", path: "/group/gap-factor", prop: "--levels-group-gap-factor", label: "Gap ƒ", hint: "× height", min: 0, max: 2, step: 0.05 },
+    { group: "surface", path: "/surface/card-factor", prop: "--levels-surface-factor", label: "Card ƒ", hint: "× slot", min: 0, max: 3, step: 0.05 },
+    { group: "surface", path: "/surface/dialog-factor", prop: "--levels-dialog-factor", label: "Dialog ƒ", hint: "× height", min: 0, max: 3, step: 0.05 },
+    { group: "control", path: "/end/cell-share", prop: "--control-end-cell-share", label: "Button cell ƒ", hint: "× height · a button's icon end; steps of 0.5 keep it whole", min: 0, max: 2, step: 0.5 },
+    { group: "control", path: "/end/empty-share", prop: "--control-end-empty-share", label: "Button end ƒ", hint: "× height · a button's empty end; steps of 0.5 keep it whole", min: 0, max: 2, step: 0.5 },
+    { group: "radius", path: "/surface/radius-factor", prop: "--radius-surface-factor", label: "Card corner ƒ", hint: "× height · 0.5 is H ÷ 2; share × H must be whole", min: 0, max: 1, step: 0.5 },
+    { group: "radius", path: "/surface/corner-factor", prop: "--radius-corner-factor", label: "Corner step", hint: "× margin · a dialog's corner over a card's", min: 0, max: 3, step: 0.25 },
+    { group: "outer", path: "/region/padding-factor", prop: "--levels-region-factor", label: "Region ƒ", hint: "× slot", min: 0, max: 3, step: 0.25 },
     { group: "outer", path: "/page/margin-factor", prop: "--page-factor", label: "Page ƒ", hint: "× height", min: 0, max: 3, step: 0.25 }
   ];
   /* Which line each level factor multiplies. With snapping on, a factor stops only where the level grows 1, 2 or 4px per px of text. */
@@ -104,37 +104,37 @@ function jig(block, homes, themes, again) {
   CONSTANTS.forEach(function (k) { if (BASES[k.path]) k.base = BASES[k.path]; });
   CONSTANTS.forEach(function (k) { k.name = GROUPS.filter(function (g) { return g.id === k.group; })[0].title + ", " + k.label; });
   var DERIVED = [
-    { target: "--slot", label: "Slot (S)", formula: "slot-slope × F + slot-offset" },
-    { target: "--margin", label: "Margin (edge to slot)", formula: "amount × (S − F + margin offset), at least B" },
-    { target: "--inset", label: "Inset (I)", formula: "margin − B" },
-    { target: "--gutter", label: "Gutter", formula: "gutter factor × margin" },
-    { target: "--row-gap", label: "Gap between controls", formula: "row gap ƒ × margin, at least the floor" },
+    { target: "--control-slot", label: "Slot (S)", formula: "slot-slope × F + slot-offset" },
+    { target: "--control-margin", label: "Margin (edge to slot)", formula: "amount × (S − F + margin offset), at least B" },
+    { target: "--control-inset", label: "Inset (I)", formula: "margin − B" },
+    { target: "--control-gutter", label: "Gutter", formula: "gutter factor × margin" },
+    { target: "--control-row-gap", label: "Gap between controls", formula: "row gap ƒ × margin, at least the floor" },
     { target: "--control-height", label: "Control height (H)", formula: "S + 2 × I + 2 × B" },
-    { target: "--icon-sm", label: "Icon sm", formula: "F" },
-    { target: "--icon-md", label: "Icon md", formula: "F + blend × (S − F)" },
-    { target: "--icon-lg", label: "Icon lg", formula: "S" },
-    { target: "--text-edge", label: "Edge to text", formula: "2 × margin" },
-    { target: "--text-label", label: "Label size", formula: "F + label step, at least the floor" },
-    { target: "--text-title", label: "Title size", formula: "F + title step" },
-    { target: "--text-subheading", label: "Sub-heading size", formula: "S + offset, at least title + role gap" },
-    { target: "--text-heading", label: "Heading size", formula: "S + offset, at least sub-heading + role gap" },
-    { target: "--text-display", label: "Display size", formula: "tier × (2 × S + offset), at least heading + 2 × role gap" },
-    { target: "--leading", label: "Leading", formula: "S − F, added to every size for its line height" },
-    { target: "--mark-sm", label: "Mark sm", formula: "icon sm: F" },
-    { target: "--mark-md", label: "Mark md, the default", formula: "icon md: F + blend × (S − F)" },
-    { target: "--mark-lg", label: "Mark lg", formula: "icon lg: S" },
-    { target: "--switch-width-lg", label: "Switch width lg", formula: "2 × mark lg − 4 × B" },
-    { target: "--nested-height", label: "Nested control height", formula: "S" },
-    { target: "--nested-radius", label: "Nested control radius", formula: "radius − margin" },
-    { target: "--control-radius", label: "Radius", formula: "radius slope × F + radius offset, capped at H ÷ 2" },
-    { target: "--field-gap", label: "Field gap", formula: "field gap ƒ × margin" },
-    { target: "--group-gap", label: "Group gap", formula: "group gap ƒ × H" },
-    { target: "--surface-radius", label: "Card radius", formula: "card corner ƒ × H" },
-    { target: "--dialog-radius", label: "Dialog radius", formula: "card radius + corner step × margin" },
-    { target: "--dialog-padding", label: "Dialog padding", formula: "dialog ƒ × H" },
-    { target: "--region-padding", label: "Sidebar padding", formula: "region ƒ × S" },
+    { target: "--control-icon-sm", label: "Icon sm", formula: "F" },
+    { target: "--control-icon-md", label: "Icon md", formula: "F + blend × (S − F)" },
+    { target: "--control-icon-lg", label: "Icon lg", formula: "S" },
+    { target: "--control-text-edge", label: "Edge to text", formula: "2 × margin" },
+    { target: "--type-label", label: "Label size", formula: "F + label step, at least the floor" },
+    { target: "--type-title", label: "Title size", formula: "F + title step" },
+    { target: "--type-subheading", label: "Sub-heading size", formula: "S + offset, at least title + role gap" },
+    { target: "--type-heading", label: "Heading size", formula: "S + offset, at least sub-heading + role gap" },
+    { target: "--type-display", label: "Display size", formula: "tier × (2 × S + offset), at least heading + 2 × role gap" },
+    { target: "--type-leading", label: "Leading", formula: "S − F, added to every size for its line height" },
+    { target: "--small-mark-sm", label: "Mark sm", formula: "icon sm: F" },
+    { target: "--small-mark-md", label: "Mark md, the default", formula: "icon md: F + blend × (S − F)" },
+    { target: "--small-mark-lg", label: "Mark lg", formula: "icon lg: S" },
+    { target: "--small-switch-width-lg", label: "Switch width lg", formula: "2 × mark lg − 4 × B" },
+    { target: "--small-nested-height", label: "Nested control height", formula: "S" },
+    { target: "--radius-nested", label: "Nested control radius", formula: "radius − margin" },
+    { target: "--radius-control", label: "Radius", formula: "radius slope × F + radius offset, capped at H ÷ 2" },
+    { target: "--levels-field-gap", label: "Field gap", formula: "field gap ƒ × margin" },
+    { target: "--levels-group-gap", label: "Group gap", formula: "group gap ƒ × H" },
+    { target: "--radius-surface", label: "Card radius", formula: "card corner ƒ × H" },
+    { target: "--radius-dialog", label: "Dialog radius", formula: "card radius + corner step × margin" },
+    { target: "--levels-dialog-padding", label: "Dialog padding", formula: "dialog ƒ × H" },
+    { target: "--levels-region-padding", label: "Sidebar padding", formula: "region ƒ × S" },
     { target: "--page-margin", label: "Page margin", formula: "page ƒ × H" },
-    { target: "--surface-padding", label: "Card padding", formula: "card ƒ × S", override: true, min: 0, max: 96 }
+    { target: "--levels-surface-padding", label: "Card padding", formula: "card ƒ × S", override: true, min: 0, max: 96 }
   ];
   /* Phosphor icons, bold weight (MIT licence), on a 256 grid, drawn at sm and by the schematic: assets/bold/<name>-bold.svg of @phosphor-icons/core 2.1.1 (bell, plus, download-simple, magnifying-glass, user, house, heart, caret-right, caret-down, sidebar-simple, check, x). */
   var BELL = "M225.29,165.93C216.61,151,212,129.57,212,104a84,84,0,0,0-168,0c0,25.58-4.59,47-13.27,61.93A20.08,20.08,0,0,0,30.66,186,19.77,19.77,0,0,0,48,196H84.18a44,44,0,0,0,87.64,0H208a19.77,19.77,0,0,0,17.31-10A20.08,20.08,0,0,0,225.29,165.93ZM128,212a20,20,0,0,1-19.6-16h39.2A20,20,0,0,1,128,212ZM54.66,172C63.51,154,68,131.14,68,104a60,60,0,0,1,120,0c0,27.13,4.48,50,13.33,68Z";
@@ -291,17 +291,17 @@ function jig(block, homes, themes, again) {
   }
   /* Where two lines meet, or null when they are parallel. */
   function meet(p, q) { var d = p.a - q.a; return Math.abs(d) < 1e-9 ? null : (q.b - p.b) / d; }
-  var LINE_OF = { "--slot": "S", "--margin": "M", "--inset": "I", "--gutter": "G", "--row-gap": "rowGap", "--control-height": "H", "--icon-sm": "F", "--icon-md": "md", "--icon-lg": "S",
-    "--text-edge": "T", "--text-title": "title", "--text-label": "label", "--text-heading": "heading", "--text-subheading": "sub", "--text-display": "display", "--leading": "lead", "--mark-sm": "F", "--mark-md": "md", "--mark-lg": "mark", "--switch-width-lg": "sw", "--nested-height": "S", "--control-radius": "r", "--field-gap": "fieldGap", "--group-gap": "groupGap", "--surface-padding": "card", "--dialog-padding": "dialog",
-    "--region-padding": "region", "--page-margin": "page" };
+  var LINE_OF = { "--control-slot": "S", "--control-margin": "M", "--control-inset": "I", "--control-gutter": "G", "--control-row-gap": "rowGap", "--control-height": "H", "--control-icon-sm": "F", "--control-icon-md": "md", "--control-icon-lg": "S",
+    "--control-text-edge": "T", "--type-title": "title", "--type-label": "label", "--type-heading": "heading", "--type-subheading": "sub", "--type-display": "display", "--type-leading": "lead", "--small-mark-sm": "F", "--small-mark-md": "md", "--small-mark-lg": "mark", "--small-switch-width-lg": "sw", "--small-nested-height": "S", "--radius-control": "r", "--levels-field-gap": "fieldGap", "--levels-group-gap": "groupGap", "--levels-surface-padding": "card", "--levels-dialog-padding": "dialog",
+    "--levels-region-padding": "region", "--page-margin": "page" };
 
   var CONTRACT = [
-    { id: "R1", text: "H = S + 2 × I + 2 × B", fails: function (v, d) { var want = round(d["--slot"] + 2 * d["--inset"] + 2 * v["/border-width"]); return Math.abs(d["--control-height"] - want) > 0.02 && "H is " + d["--control-height"] + ", not " + want; } },
-    { id: "R2", text: "Icon sizes ascend and icon-lg is the slot", fails: function (v, d) { return (d["--icon-sm"] > d["--icon-md"] || d["--icon-md"] > d["--icon-lg"] || d["--icon-lg"] !== d["--slot"]) && "icons are " + d["--icon-sm"] + ", " + d["--icon-md"] + ", " + d["--icon-lg"] + " with a slot of " + d["--slot"]; } },
+    { id: "R1", text: "H = S + 2 × I + 2 × B", fails: function (v, d) { var want = round(d["--control-slot"] + 2 * d["--control-inset"] + 2 * v["/border-width"]); return Math.abs(d["--control-height"] - want) > 0.02 && "H is " + d["--control-height"] + ", not " + want; } },
+    { id: "R2", text: "Icon sizes ascend and icon-lg is the slot", fails: function (v, d) { return (d["--control-icon-sm"] > d["--control-icon-md"] || d["--control-icon-md"] > d["--control-icon-lg"] || d["--control-icon-lg"] !== d["--control-slot"]) && "icons are " + d["--control-icon-sm"] + ", " + d["--control-icon-md"] + ", " + d["--control-icon-lg"] + " with a slot of " + d["--control-slot"]; } },
     { id: "R3", text: "The slot is never smaller than the text, from 10px to 22px", fails: function (v) {
         var L = lines(v), bad = [LO, HI].filter(function (n) { return val(L.S, n) < n - 1e-9; });
         return bad.length && "at " + bad[0] + "px text the slot is " + round(val(L.S, bad[0])); } }
-    /* No rule on the margin at 10px: the token floors it at the border (--margin), so it is never under zero (D102). */
+    /* No rule on the margin at 10px: the token floors it at the border (--control-margin), so it is never under zero (D102). */
   ];
   var PROPOSED = [
     { id: "P2", text: "H, S and I are whole pixels at every whole font size", fails: function (v) {
@@ -314,15 +314,15 @@ function jig(block, homes, themes, again) {
         var affix = box.querySelector(".affix"), help = field.querySelector(':scope > [data-part="help"]'); if (!help) return "";
         var a = affix.getBoundingClientRect().left + parseFloat(getComputedStyle(affix).paddingLeft) - box.getBoundingClientRect().left;
         var h = help.getBoundingClientRect().left + parseFloat(getComputedStyle(help).paddingLeft) - box.getBoundingClientRect().left;
-        if (Math.abs(a - d["--margin"]) > 0.05) return "the prefix starts " + round(a) + "px in, and the margin is " + d["--margin"];
-        return Math.abs(h - 2 * d["--margin"]) > 0.05 && "the help text starts " + round(h) + "px in, and two margins are " + round(2 * d["--margin"]); } },
+        if (Math.abs(a - d["--control-margin"]) > 0.05) return "the prefix starts " + round(a) + "px in, and the margin is " + d["--control-margin"];
+        return Math.abs(h - 2 * d["--control-margin"]) > 0.05 && "the help text starts " + round(h) + "px in, and two margins are " + round(2 * d["--control-margin"]); } },
     { id: "P7", text: "A mark never outgrows the slot, from 10px to 22px", fails: function (v) {
         var L = lines(v), bad = [LO, HI].filter(function (n) { return val(L.md, n) > val(L.S, n) + 1e-9; });
         return bad.length && "at " + bad[0] + "px the medium mark (icon md) is " + round(val(L.md, bad[0])) + " and the slot is " + round(val(L.S, bad[0])); } },
     { id: "P8", text: "A nested control sits one margin from the top, side and bottom of its host", fails: function (v, d) {
         var inner = $("nested-btn"); if (!inner) return "";
         var a = inner.getBoundingClientRect(), b = inner.parentElement.getBoundingClientRect(), gaps = [a.top - b.top, b.right - a.right, b.bottom - a.bottom].map(round);
-        return gaps.some(function (g) { return Math.abs(g - d["--margin"]) > 0.05; }) && "its gaps are " + gaps.join(", ") + " and the margin is " + d["--margin"]; } },
+        return gaps.some(function (g) { return Math.abs(g - d["--control-margin"]) > 0.05; }) && "its gaps are " + gaps.join(", ") + " and the margin is " + d["--control-margin"]; } },
     { id: "P9", text: "No two type roles share a size within sm, md or lg, from 12px to 22px", fails: function (v) {
         var names = ["Label", "Body", "Title", "Sub-heading", "Heading", "Display"];
         for (var n = 12; n <= HI; n++) { var t = typeScale(v, n);
@@ -538,18 +538,18 @@ function jig(block, homes, themes, again) {
     taken.push(right); return taken.length - 1;
   }
   function draw(d) {
-    var Z = ctx.zoom, n = ctx.fontSize, B = values["/border-width"], slot = d["--slot"], inset = d["--inset"], height = d["--control-height"], radius = Math.min(d["--control-radius"], height / 2);
+    var Z = ctx.zoom, n = ctx.fontSize, B = values["/border-width"], slot = d["--control-slot"], inset = d["--control-inset"], height = d["--control-height"], radius = Math.min(d["--radius-control"], height / 2);
     if (showBase) B = base["/border-width"];
-    var sizes = { sm: d["--icon-sm"], md: d["--icon-md"], lg: d["--icon-lg"] };
+    var sizes = { sm: d["--control-icon-sm"], md: d["--control-icon-md"], lg: d["--control-icon-lg"] };
     /* The label as the button sets it (D94): in the theme's case and tracking, measured from a DOM span that reads the same tokens. A tracked label starts indented by its tracking (the button's text-indent). */
     var cs = getComputedStyle(probeText), track = parseFloat(cs.letterSpacing) || 0, upper = cs.textTransform === "uppercase";
     probeText.textContent = ctx.label;
     var lr = document.createRange(); lr.selectNodeContents(probeText);
     var labelW = lr.getBoundingClientRect().width + track;
-    /* The end-cell box model (D85, D86, D94): no padding. An end with an icon is a cell, --end-cell-share x H less two borders wide and the inside height tall, its glyph centred both ways;
-       an empty end is --end-empty-share x H less one border. Both widths are probed from the host's own tokens, as the button computes them. */
+    /* The end-cell box model (D85, D86, D94): no padding. An end with an icon is a cell, --control-end-cell-share x H less two borders wide and the inside height tall, its glyph centred both ways;
+       an empty end is --control-end-empty-share x H less one border. Both widths are probed from the host's own tokens, as the button computes them. */
     var inside = height - 2 * B;
-    var cellW = Math.max(0, probeLength("calc(var(--end-cell-share) * " + height + "px - " + 2 * B + "px)")), endW = Math.max(0, probeLength("calc(var(--end-empty-share) * " + height + "px - " + B + "px)"));
+    var cellW = Math.max(0, probeLength("calc(var(--control-end-cell-share) * " + height + "px - " + 2 * B + "px)")), endW = Math.max(0, probeLength("calc(var(--control-end-empty-share) * " + height + "px - " + B + "px)"));
     function endPart(pick, dim) { return pick === "none" ? { name: "end", w: endW, dim: dim, kind: "end" } : { name: "cell", w: cellW, dim: dim, kind: "cell", pick: pick }; }
     var parts = [{ name: "border", w: B }, endPart(ctx.leading, "lead"), { name: "label", w: labelW, dim: "label" }, endPart(ctx.trailing, "trail"), { name: "border", w: B }];
     var W = parts.reduce(function (a, p) { return a + p.w; }, 0);
@@ -675,7 +675,7 @@ function jig(block, homes, themes, again) {
     });
     DERIVED.forEach(function (d) {
       var moved = snap.dv[d.target] !== snap.baseDv[d.target];
-      var u = d.unit || " px"; if (lineEls[d.target] && LINE_OF[d.target]) lineEls[d.target].textContent = "= " + fmtLine(LL[LINE_OF[d.target]]) + (d.target === "--control-radius" || d.target === "--margin" || d.target === "--inset" ? " (before its floor or cap)" : "");
+      var u = d.unit || " px"; if (lineEls[d.target] && LINE_OF[d.target]) lineEls[d.target].textContent = "= " + fmtLine(LL[LINE_OF[d.target]]) + (d.target === "--radius-control" || d.target === "--control-margin" || d.target === "--control-inset" ? " (before its floor or cap)" : "");
       if (!d.override) { reads[d.target].text.value = snap.dv[d.target] + u; reads[d.target].was.value = moved ? snap.baseDv[d.target] + u : ""; return; }
       var o = pinned[d.target];
       show(orow.input, o ? o.to : snap.dv[d.target]); orow.was.hidden = !o; reason.hidden = !o;
@@ -691,12 +691,12 @@ function jig(block, homes, themes, again) {
     var px = function (t) { return live[t] + " px"; };
     var gr = function (key) { return r3(LL[key].a) + " px"; };
     [
-      ["0 · Control", px("--margin"), px("--gutter") + " inside, " + px("--row-gap") + " between controls", px("--control-radius"), "margin " + gr("M") + ", height " + gr("H")],
-      ["1 · Field", "none", px("--field-gap"), "none", gr("fieldGap")],
-      ["2 · Group", "none", px("--group-gap"), "none", gr("groupGap")],
-      ["3 · Card", px("--surface-padding"), px("--surface-padding"), px("--surface-radius"), gr("card")],
-      ["3 · Dialog", px("--dialog-padding"), px("--surface-padding"), px("--dialog-radius"), gr("dialog")],
-      ["4 · Sidebar", px("--region-padding"), px("--region-padding") + " rail to list", "none", gr("region")],
+      ["0 · Control", px("--control-margin"), px("--control-gutter") + " inside, " + px("--control-row-gap") + " between controls", px("--radius-control"), "margin " + gr("M") + ", height " + gr("H")],
+      ["1 · Field", "none", px("--levels-field-gap"), "none", gr("fieldGap")],
+      ["2 · Group", "none", px("--levels-group-gap"), "none", gr("groupGap")],
+      ["3 · Card", px("--levels-surface-padding"), px("--levels-surface-padding"), px("--radius-surface"), gr("card")],
+      ["3 · Dialog", px("--levels-dialog-padding"), px("--levels-surface-padding"), px("--radius-dialog"), gr("dialog")],
+      ["4 · Sidebar", px("--levels-region-padding"), px("--levels-region-padding") + " rail to list", "none", gr("region")],
       ["5 · Page (content area)", px("--page-margin"), px("--page-margin") + " between surfaces", "none", gr("page")]
     ].forEach(function (r, i) { for (var c = 0; c < 4; c++) levelCells[i][c].value = r[c + 1]; });
     /* Type showcase: size and line height as the browser computed them. */
@@ -707,7 +707,7 @@ function jig(block, homes, themes, again) {
     /* Tier showcase: the spacing each tier ends up with. */
     ["product", "content", "brand"].forEach(function (id) {
       if (id !== ctx.tier) return;
-      var box = $("tier-" + id), card = box.querySelector("ui-card"), cs = getComputedStyle(card), t = parseFloat(getComputedStyle(box).getPropertyValue("--tier")), gg = parseFloat(getComputedStyle($("tier-product").querySelector(".grp")).rowGap);
+      var box = $("tier-" + id), card = box.querySelector("ui-card"), cs = getComputedStyle(card), t = parseFloat(getComputedStyle(box).getPropertyValue("--tiers-base")), gg = parseFloat(getComputedStyle($("tier-product").querySelector(".grp")).rowGap);
       $("tier-read-" + id).textContent = "text " + round(parseFloat(getComputedStyle(box).fontSize)) + " · ×" + round(t) + " · page margin and section gap " + round(parseFloat(getComputedStyle(box).paddingTop)) + " · card padding " + round(parseFloat(cs.paddingTop) + parseFloat(cs.borderTopWidth)) +
         " · control " + round(box.querySelector("ui-input").getBoundingClientRect().height);
     });

@@ -19,7 +19,7 @@ const rig = async (attrs = '', wrap = '') => {
   await el.settled;
   const log = [];
   for (const type of ['input', 'change']) el.addEventListener(type, () => log.push(`${type}:${el.value}`));
-  const G = token(root, '--gutter'), room = 400 - G;
+  const G = token(root, '--control-gutter'), room = 400 - G;
   const mid = () => { const r = handle.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
   return { el, handle, log, G, room, mid };
 };
@@ -29,7 +29,7 @@ await test('ui-splitter geometry at 10, 14 and 22px: the handle one gutter acros
   for (const f of [10, 14, 22]) {
     const wrap = await mount(`<div class="scope" style="font-size:${f}px;width:400px"><ui-splitter aria-label="a" style="height:100px">${panes}</ui-splitter><ui-splitter aria-label="b" value="30" orientation="vertical" style="height:300px">${panes}</ui-splitter></div>`);
     const [row, col] = wrap.children;
-    const G = token(wrap, '--gutter'), B = token(wrap, '--border');
+    const G = token(wrap, '--control-gutter'), B = token(wrap, '--control-border');
     const h = part(row, 'handle').getBoundingClientRect(), s = part(row, 'start').getBoundingClientRect(), e = part(row, 'end').getBoundingClientRect(), r = row.getBoundingClientRect();
     const room = parseFloat(getComputedStyle(row).getPropertyValue('--_splitter-ring-room'));
     eq(room > 0, true, `${f}px: the handle keeps room for its ring`);

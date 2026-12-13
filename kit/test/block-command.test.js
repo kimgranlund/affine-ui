@@ -62,10 +62,10 @@ await test('block-command: geometry at 10, 14 and 22px: the dialog is one measur
   for (const F of [10, 14, 22]) {
     const f = await fixture({ size: F });
     await open(f);
-    const measure = token(f.w, '--shell-measure'), inset = token(f.w, '--slot'), margin = token(f.w, '--margin'), line = token(f.w, '--line-label'), H = token(f.w, '--control-height'), B = token(f.w, '--border'), S = token(f.w, '--slot');
+    const measure = token(f.w, '--layout-measure'), inset = token(f.w, '--control-slot'), margin = token(f.w, '--control-margin'), line = token(f.w, '--type-line-label'), H = token(f.w, '--control-height'), B = token(f.w, '--control-border'), S = token(f.w, '--control-slot');
     const d = f.dlg.getBoundingClientRect(), box = f.cb.getBoundingClientRect();
     near(d.width, Math.min(measure, document.documentElement.clientWidth - 2 * inset), `${F}px: the dialog is the measure, or what the viewport leaves, less one slot at each side`);
-    near(px(f.dlg, 'borderTopLeftRadius'), token(f.w, '--surface-radius'), `${F}px: the dialog's corner is the surface radius, one level out of a row's`);
+    near(px(f.dlg, 'borderTopLeftRadius'), token(f.w, '--radius-surface'), `${F}px: the dialog's corner is the surface radius, one level out of a row's`);
     eq([px(f.dlg, 'paddingTop'), px(f.dlg, 'paddingLeft')], [0, 0], `${F}px: the dialog has no padding: its parts pad themselves`);
     near(box.height, H + 2 * margin, `${F}px: the field is H + 2M tall (it was H + 2S: too much inset, L-103)`);
     eq([ringOf(f.cb), ringOf(f.text), document.activeElement === f.text], [null, null, true], `${F}px: focus in the field draws no ring: the caret and the open palette show it (the user's word)`);
@@ -73,7 +73,7 @@ await test('block-command: geometry at 10, 14 and 22px: the dialog is one measur
     near(box.width, d.width - 2 * B, `${F}px: the field spans the dialog`);
     eq([px(f.cb, 'borderTopWidth'), px(f.cb, 'borderBottomWidth'), getComputedStyle(f.cb).backgroundColor], [0, 0, 'rgba(0, 0, 0, 0)'], `${F}px: the field has no border and no ground`);
     eq(getComputedStyle(f.cb.querySelector('[data-part="chevron"]')).display, 'none', `${F}px: no chevron`);
-    near(px(f.text, 'fontSize'), token(f.w, '--text-title'), `${F}px: the field's text is the title size`);
+    near(px(f.text, 'fontSize'), token(f.w, '--type-title'), `${F}px: the field's text is the title size`);
     const rule = getComputedStyle(f.cb).boxShadow;
     eq(rule.includes(`0px ${B}px 0px 0px`), true, `${F}px: the field draws a rule one border under it (${rule})`);
     const group = f.cb.querySelector('[role="group"][aria-label="View"]');
@@ -82,7 +82,7 @@ await test('block-command: geometry at 10, 14 and 22px: the dialog is one measur
     near(parseFloat(before.paddingLeft), margin, `${F}px: its text starts one margin in beside the list's margin, where a command's does (D112)`);
     near(parseFloat(getComputedStyle(group).paddingTop), margin, `${F}px: a group starts one margin down`);
     near(parseFloat(before.paddingBottom), margin, `${F}px: and its heading is one margin over its first command`);
-    near(parseFloat(before.fontSize), token(f.w, '--text-label'), `${F}px: the heading is the label size`);
+    near(parseFloat(before.fontSize), token(f.w, '--type-label'), `${F}px: the heading is the label size`);
     const probe = document.createElement('i'); probe.style.color = 'var(--color-muted)'; f.w.append(probe); const quiet = getComputedStyle(probe).color; probe.remove();
     eq(before.color, quiet, `${F}px: the heading is quiet`);
     const row = f.cb.querySelector('ui-option[value="new"]'), r = row.getBoundingClientRect();
@@ -90,7 +90,7 @@ await test('block-command: geometry at 10, 14 and 22px: the dialog is one measur
     near(d.right - B - r.right, margin, `${F}px: and one margin from its other edge`);
     near(r.height, H + margin, `${F}px: a row is H + M tall`);
     near(px(row, 'paddingLeft'), margin, `${F}px: a row's empty start is one margin, the option's own (D112)`);
-    near(px(row, 'borderTopLeftRadius'), token(f.w, '--control-radius'), `${F}px: a row has the control radius`);
+    near(px(row, 'borderTopLeftRadius'), token(f.w, '--radius-control'), `${F}px: a row has the control radius`);
     near(f.text.getBoundingClientRect().left + px(f.text, 'paddingLeft'), r.left + px(row, 'paddingLeft'), `${F}px: the field's text starts where a command's does`);
     eq([getComputedStyle(f.dlg).boxShadow, getComputedStyle(f.bc).boxShadow, getComputedStyle(f.list).boxShadow], ['none', 'none', 'none'], `${F}px: no shadow`);
     eq([px(f.list, 'borderLeftWidth'), getComputedStyle(f.list).backgroundColor], [0, 'rgba(0, 0, 0, 0)'], `${F}px: the list has no border at its sides and no ground: it is flush in the dialog`);
@@ -106,7 +106,7 @@ await test('block-command: the field\'s glyph, the first chip, a group\'s headin
   for (const F of [10, 14, 22]) {
     const f = await fixture({ size: F, cmds: RICH, inside: CLOSE + FILTERS + FOOTER, field: ICON('magnifying-glass') });
     await open(f);
-    const M = token(f.w, '--margin'), S = token(f.w, '--slot'), B = token(f.w, '--border'), H = token(f.w, '--control-height');
+    const M = token(f.w, '--control-margin'), S = token(f.w, '--control-slot'), B = token(f.w, '--control-border'), H = token(f.w, '--control-height');
     const d = f.dlg.getBoundingClientRect(), edge = d.left + B + M;
     const glyph = f.cb.querySelector(':scope > ui-icon').getBoundingClientRect().left;
     const chip = f.dlg.querySelector('[data-part="filters"] > *').getBoundingClientRect().left;
@@ -131,7 +131,7 @@ await test('block-command: with an icon in the field and in the rows, the field\
   for (const F of [10, 14, 22]) {
     const f = await fixture({ size: F, cmds: RICH, inside: CLOSE, field: ICON('magnifying-glass') });
     await open(f);
-    const margin = token(f.w, '--margin'), H = token(f.w, '--control-height'), B = token(f.w, '--border'), S = token(f.w, '--slot');
+    const margin = token(f.w, '--control-margin'), H = token(f.w, '--control-height'), B = token(f.w, '--control-border'), S = token(f.w, '--control-slot');
     const d = f.dlg.getBoundingClientRect(), row = f.cb.querySelector('ui-option[value="new"]'), r = row.getBoundingClientRect();
     const fieldIcon = f.cb.querySelector(':scope > ui-icon').getBoundingClientRect(), rowIcon = row.querySelector('ui-icon').getBoundingClientRect();
     near(fieldIcon.left, rowIcon.left, `${F}px: the field's icon is where a row's icon is`);
@@ -448,7 +448,7 @@ await test('block-command: the palette has a set height, 11H + 15M + 3B, at 10, 
   for (const F of [10, 14, 22]) {
     for (const parts of [FILTERS + FOOTER, '']) {
       const f = await fixture({ size: F, cmds: many, inside: parts });
-      const H = token(f.w, '--control-height'), M = token(f.w, '--margin'), B = token(f.w, '--border'), S = token(f.w, '--slot'), top = token(f.w, '--page-margin');
+      const H = token(f.w, '--control-height'), M = token(f.w, '--control-margin'), B = token(f.w, '--control-border'), S = token(f.w, '--control-slot'), top = token(f.w, '--page-margin');
       const whole = 11 * H + 15 * M + 3 * B, room = document.documentElement.clientHeight - 2 * top, want = Math.min(whole, room);
       const at = `${F}px, ${parts ? 'with filters and footer' : 'bare'}`;
       await open(f);
@@ -541,8 +541,8 @@ await test('block-command: right to left: opens, filters and runs, and the headi
   const f = await fixture({ dir: ' dir="rtl"' });
   await open(f);
   eq(state(f), [true, true, 'text'], 'open');
-  const margin = token(f.w, '--margin'), H = token(f.w, '--control-height');
-  near(parseFloat(getComputedStyle(f.cb.querySelector('[role="group"][aria-label="View"]'), '::before').paddingRight), token(f.w, '--margin'), 'the heading is one margin in from the right, where a command\'s text starts (D112)');
+  const margin = token(f.w, '--control-margin'), H = token(f.w, '--control-height');
+  near(parseFloat(getComputedStyle(f.cb.querySelector('[role="group"][aria-label="View"]'), '::before').paddingRight), token(f.w, '--control-margin'), 'the heading is one margin in from the right, where a command\'s text starts (D112)');
   await type(f, 'zoom i');
   eq(shown(f), ['Zoom in'], 'filtered');
   await press('ArrowDown', 'Enter');
@@ -917,7 +917,7 @@ await test('block-command: a row with an end part has its own label ellipsis and
     const long = 'A command whose name is far too long for the palette\'s row at any size of text';
     const f = await fixture({ size: F, cmds: `<ui-option value="long"><span data-part="label">${long}</span><span data-part="end"><kbd class="kbd">Ctrl</kbd> <kbd class="kbd">Shift</kbd> <kbd class="kbd">N</kbd></span></ui-option><ui-option value="short"><span data-part="label">Short</span><span data-part="end">Note</span></ui-option>` });
     await open(f);
-    const S = token(f.w, '--slot'), gap = token(f.w, '--gutter');
+    const S = token(f.w, '--control-slot'), gap = token(f.w, '--control-gutter');
     for (const [value, ends] of [['long', true], ['short', false]]) {
       const row = f.cb.querySelector(`ui-option[value="${value}"]`), label = row.querySelector(':scope > [data-part="label"]'), end = row.querySelector(':scope > [data-part="end"]');
       eq(!!label, true, `${F}px ${value}: the bare text is a label part`);
@@ -938,7 +938,7 @@ await test('block-command: in a narrow dialog the filters scroll sideways in the
   for (const F of [14, 22]) {
     const f = await fixture({ size: F, cmds: RICH, inside: CLOSE + FILTERS.replace('</ui-toggle-group>', '<ui-button value="a" variant="quiet">Another filter</ui-button><ui-button value="b" variant="quiet">And one more</ui-button></ui-toggle-group>') + '<div data-part="footer"><span><kbd class="kbd">↑</kbd> <kbd class="kbd">↓</kbd> Move</span><span><kbd class="kbd">↵</kbd> Run</span><span><kbd class="kbd">Esc</kbd> Close</span></div>', attrs: ' style="--block-command-width:16em"' });
     await open(f);
-    const H = token(f.w, '--control-height'), M = token(f.w, '--margin'), B = token(f.w, '--border');
+    const H = token(f.w, '--control-height'), M = token(f.w, '--control-margin'), B = token(f.w, '--control-border');
     const filters = f.dlg.querySelector('[data-part="filters"]'), footer = f.dlg.querySelector('[data-part="footer"]');
     eq(getComputedStyle(filters).overflowX, 'auto', `${F}px: the filters scroll sideways`);
     eq(filters.scrollWidth > filters.clientWidth, true, `${F}px: the chips do not fit the dialog, so the row scrolls`);
@@ -948,11 +948,11 @@ await test('block-command: in a narrow dialog the filters scroll sideways in the
     filters.scrollLeft = filters.scrollWidth;
     eq(chips[chips.length - 1].getBoundingClientRect().right <= filters.getBoundingClientRect().right + 0.02, true, `${F}px: scrolled to its end, the last chip is whole`);
     const fr = footer.getBoundingClientRect(), hints = [...footer.children].map((h) => h.getBoundingClientRect());
-    near(fr.height, H + 2 * token(f.w, '--margin') + B, `${F}px: the footer keeps its height`);
+    near(fr.height, H + 2 * token(f.w, '--control-margin') + B, `${F}px: the footer keeps its height`);
     eq(hints[0].bottom <= fr.bottom + 0.02 && hints[0].top >= fr.top - 0.02, true, `${F}px: the first hint is inside the footer`);
     eq(hints.some((h) => h.top >= fr.bottom - 0.02), true, `${F}px: a hint that does not fit wraps below the footer's clip`);
     eq(hints.every((h, i) => i === 0 || h.top >= hints[i - 1].top - 0.02), true, `${F}px: the hints drop in order, the last first`);
-    near(f.dlg.getBoundingClientRect().height, Math.min(11 * H + 15 * token(f.w, '--margin') + 3 * B, document.documentElement.clientHeight - 2 * token(f.w, '--page-margin')), `${F}px: the set height (or what the viewport leaves) does not depend on the width`);
+    near(f.dlg.getBoundingClientRect().height, Math.min(11 * H + 15 * token(f.w, '--control-margin') + 3 * B, document.documentElement.clientHeight - 2 * token(f.w, '--page-margin')), `${F}px: the set height (or what the viewport leaves) does not depend on the width`);
     f.bc.close();
   }
 });
@@ -960,7 +960,7 @@ await test('block-command: in a narrow dialog the filters scroll sideways in the
 await test('block-command: the dialog keeps at most one slot from the viewport\'s sides', async () => {
   const f = await fixture({ size: 22, attrs: ' style="--block-command-width:400em"' });
   await open(f);
-  const S = token(f.w, '--slot'), d = f.dlg.getBoundingClientRect(), vw = document.documentElement.clientWidth;
+  const S = token(f.w, '--control-slot'), d = f.dlg.getBoundingClientRect(), vw = document.documentElement.clientWidth;
   near(d.width, vw - 2 * S, 'a dialog wider than the viewport takes it less one slot at each side');
   f.bc.close();
 });

@@ -17,12 +17,12 @@ const role = (at, name) => { const i = document.createElement('i'); i.style.colo
 const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 
 for (const f of [10, 14, 22]) {
-  await test(`pattern separator at ${f}px: a --border thick rule across its parent, upright it is --border wide and as tall as its row`, async () => {
+  await test(`pattern separator at ${f}px: a --control-border thick rule across its parent, upright it is --control-border wide and as tall as its row`, async () => {
     await mount(markup(f));
     const w = $('w'), h = $('h').getBoundingClientRect(), v = $('v').getBoundingClientRect(), row = $('row').getBoundingClientRect();
-    near(h.height, token(w, '--border'), 'horizontal thickness');
+    near(h.height, token(w, '--control-border'), 'horizontal thickness');
     near(h.width, w.getBoundingClientRect().width, 'horizontal length');
-    near(v.width, token(w, '--border'), 'vertical thickness');
+    near(v.width, token(w, '--control-border'), 'vertical thickness');
     near(v.height, row.height, 'vertical length is its row');
     eq(getComputedStyle($('h')).margin, '0px', 'no margin');
   });

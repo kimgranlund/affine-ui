@@ -3,7 +3,7 @@
 @layer kit {
   /* tokens */
   ui-toggle-group {
-    --_toggle-group-gap: var(--toggle-group-gap, var(--row-gap, 0.875em));
+    --_toggle-group-gap: var(--toggle-group-gap, var(--control-row-gap, 0.875em));
   }
   ui-toggle-group { display: flex; flex-wrap: wrap; align-items: center; gap: var(--_toggle-group-gap); min-width: 0; }
   ui-toggle-group[hidden] { display: none !important; }

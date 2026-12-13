@@ -4,12 +4,12 @@
 @layer kit {
   /* tokens */
   ui-stack {
-    --_stack-gap: var(--stack-gap, var(--group-gap, 1.1875em));
-    --_stack-row-gap: var(--stack-row-gap, var(--row-gap, 0.875em));
-    --_stack-gap-field: var(--stack-gap-field, var(--field-gap, 0.4375em));
-    --_stack-gap-row: var(--stack-gap-row, var(--row-gap, 0.875em));
-    --_stack-gap-surface: var(--stack-gap-surface, var(--surface-padding, 1.5em));
-    --_stack-gap-section: var(--stack-gap-section, var(--section-gap, 1.5em));
+    --_stack-gap: var(--stack-gap, var(--levels-group-gap, 1.1875em));
+    --_stack-row-gap: var(--stack-row-gap, var(--control-row-gap, 0.875em));
+    --_stack-gap-field: var(--stack-gap-field, var(--levels-field-gap, 0.4375em));
+    --_stack-gap-row: var(--stack-gap-row, var(--control-row-gap, 0.875em));
+    --_stack-gap-surface: var(--stack-gap-surface, var(--levels-surface-padding, 1.5em));
+    --_stack-gap-section: var(--stack-gap-section, var(--levels-section-gap, 1.5em));
     --_stack-gap-page: var(--stack-gap-page, var(--page-margin, 2.375em));
   }
   ui-stack { display: flex; flex-direction: column; gap: var(--_stack-gap); min-width: 0; }

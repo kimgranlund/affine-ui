@@ -18,12 +18,12 @@ const colorIn = (at, value) => { const i = document.createElement('i'); i.style.
 const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 
 for (const f of [10, 14, 22]) {
-  await test(`pattern skeleton at ${f}px: a bar --line-body tall and as wide as its scope, radius --control-radius; a circle --control-height square`, async () => {
+  await test(`pattern skeleton at ${f}px: a bar --type-line-body tall and as wide as its scope, radius --radius-control; a circle --control-height square`, async () => {
     await mount(markup(f));
     const scope = $('a').parentElement, a = $('a'), c = $('c'), ra = a.getBoundingClientRect(), rc = c.getBoundingClientRect();
-    near(ra.height, token(scope, '--line-body'), 'bar height');
+    near(ra.height, token(scope, '--type-line-body'), 'bar height');
     near(ra.width, scope.getBoundingClientRect().width, 'bar width');
-    near(parseFloat(getComputedStyle(a).borderTopLeftRadius), token(scope, '--control-radius'), 'bar radius');
+    near(parseFloat(getComputedStyle(a).borderTopLeftRadius), token(scope, '--radius-control'), 'bar radius');
     near(rc.width, token(scope, '--control-height'), 'circle width');
     near(rc.height, token(scope, '--control-height'), 'circle height');
     eq(getComputedStyle(c).borderTopLeftRadius, '50%', 'circle radius');

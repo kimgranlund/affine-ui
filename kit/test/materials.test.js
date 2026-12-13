@@ -28,13 +28,13 @@ await test('materials: under each material a lifted button, a flush text box and
     eq(flat, none, `${at0} Flat paints every surface exactly as no material`);
     // Physical: lit and opaque, the grounds and edges unchanged
     eq([phys['ui-button'].bg, phys['ui-card'].bg], [at('color-mix(in oklab, var(--color-over-1) 100%, transparent)'), none['ui-card'].bg], `${at0} Physical keeps every ground, opaque: a button on the page is one rung over it`);
-    eq([phys['ui-button'].edge, phys['ui-card'].edge], AREA ? [CLEAR, CLEAR] : [at('var(--paint-bevel-top)'), at('var(--paint-bevel-top)')], `${at0} Physical's lifted and floating border is clear under its rim, or the rim's lit tone (D90)`);
+    eq([phys['ui-button'].edge, phys['ui-card'].edge], AREA ? [CLEAR, CLEAR] : [at('var(--materials-paint-bevel-top)'), at('var(--materials-paint-bevel-top)')], `${at0} Physical's lifted and floating border is clear under its rim, or the rim's lit tone (D90)`);
     eq([layers(phys['ui-button'].shadow).some((l) => /inset/.test(l)), layers(phys['ui-button'].shadow).length > 4], [true, true], `${at0} Physical lights a lifted button's inside and casts under it (${phys['ui-button'].shadow})`);
     eq([layers(phys['ui-input'].shadow).some((l) => /inset/.test(l)), layers(phys['ui-card'].shadow).length > 4], [true, true], `${at0} Physical sinks a flush text box into a well and casts a floating card`);
     eq([phys['ui-button'].filter, phys['ui-card'].filter], ['none', 'none'], `${at0} Physical blurs nothing`);
     // The glass materials: a translucent face over a blur, a rim for an edge, a cast; the text box stays solid
     for (const [name, g] of [['Frosted glass', frost], ['Liquid glass', liquid]]) {
-      const rimTop = AREA ? CLEAR : at(`var(--paint-rim-${name === 'Frosted glass' ? 'frosted' : 'clear'}-top)`);
+      const rimTop = AREA ? CLEAR : at(`var(--materials-paint-rim-${name === 'Frosted glass' ? 'frosted' : 'clear'}-top)`);
       eq([alphaOf(g['ui-button'].bg) < 1, alphaOf(g['ui-card'].bg) < 1, g['ui-button'].edge, g['ui-card'].edge], [true, true, rimTop, rimTop], `${at0} ${name} gives a lifted and a floating surface a translucent face and a clear border, or its rim's lit tone (${g['ui-button'].bg})`);
       eq([/blur\(/.test(g['ui-button'].filter), /blur\(/.test(g['ui-card'].filter), layers(g['ui-card'].shadow).length > 6], [true, true, true], `${at0} ${name} blurs the backdrop and draws a glow and a cast (${g['ui-card'].filter})`);
       eq([g['ui-input'].bg, g['ui-input'].filter], [at('var(--color-mid)'), 'none'], `${at0} ${name} leaves a flush text box solid, on its old ground (D146 is Flat's)`);
@@ -62,12 +62,12 @@ await test('materials: the nearest data-material wins, a region naming flat insi
   const st = (sel) => getComputedStyle(document.querySelector(sel));
   const ref = st('#ref > ui-button');
   eq([st('#a').boxShadow, st('#a').backgroundColor], ['none', ref.backgroundColor], 'flat inside physical: no cast, its own ground');
-  eq([st('#b').backgroundColor, st('#b').borderTopColor, st('#b').boxShadow !== 'none'], [getComputedStyle(Object.assign(document.querySelector('#b').appendChild(document.createElement('i')), { style: 'color: color-mix(in oklab, var(--color-over-1) 100%, transparent)' })).color, AREA ? CLEAR : getComputedStyle(Object.assign(document.querySelector('#b').appendChild(document.createElement('i')), { style: 'color: var(--paint-bevel-top)' })).color, true], 'physical inside outline: its own ground, its rim for an edge (D90) and a cast');
+  eq([st('#b').backgroundColor, st('#b').borderTopColor, st('#b').boxShadow !== 'none'], [getComputedStyle(Object.assign(document.querySelector('#b').appendChild(document.createElement('i')), { style: 'color: color-mix(in oklab, var(--color-over-1) 100%, transparent)' })).color, AREA ? CLEAR : getComputedStyle(Object.assign(document.querySelector('#b').appendChild(document.createElement('i')), { style: 'color: var(--materials-paint-bevel-top)' })).color, true], 'physical inside outline: its own ground, its rim for an edge (D90) and a cast');
   eq([st('#c').backdropFilter, st('#c').backgroundColor], ['none', 'rgba(0, 0, 0, 0)'], 'outline inside a scope inside frosted glass: no blur, no ground');
 });
 
 await test('materials: a relief role holding a cast resolves at its own scope\'s size, so a button\'s far layer under Physical drops 0.75 M at 10, 14 and 22px', async () => {
-  await mount(`<div data-material="physical">${[10, 14, 22].map((F) => `<div class="scope" style="font-size:${F}px"><ui-button>${F}</ui-button><i style="display:block;width:var(--margin)"></i></div>`).join('')}</div>`);
+  await mount(`<div data-material="physical">${[10, 14, 22].map((F) => `<div class="scope" style="font-size:${F}px"><ui-button>${F}</ui-button><i style="display:block;width:var(--control-margin)"></i></div>`).join('')}</div>`);
   const got = [...document.querySelectorAll('[data-material] > .scope')].map((s) => {
     const far = layers(getComputedStyle(s.querySelector('ui-button')).boxShadow).at(-1);
     const nums = [...far.replace(/(rgba?|color|oklab|oklch)\([^)]*\)/g, '').matchAll(/(-?[\d.]+)px/g)].map((m) => Number(m[1]));
@@ -78,7 +78,7 @@ await test('materials: a relief role holding a cast resolves at its own scope\'s
 });
 
 await test('materials: a lit surface\'s rim is one layer in its border\'s area, from the lit stop to the shade stop, or the border in those two tones where the engine has no border-area; Flat and Outline have none (D90)', async () => {
-  const RIM = { physical: ['--paint-bevel-top', '--paint-bevel-bottom'], 'frosted-glass': ['--paint-rim-frosted-top', '--paint-rim-frosted-bottom'], 'liquid-glass': ['--paint-rim-clear-top', '--paint-rim-clear-bottom'] };
+  const RIM = { physical: ['--materials-paint-bevel-top', '--materials-paint-bevel-bottom'], 'frosted-glass': ['--materials-paint-rim-frosted-top', '--materials-paint-rim-frosted-bottom'], 'liquid-glass': ['--materials-paint-rim-clear-top', '--materials-paint-rim-clear-bottom'] };
   const parts = '<ui-button>Go</ui-button><ui-button size="sm">Go</ui-button><ui-card><p>Card</p></ui-card><ui-card level="dialog"><p>Card</p></ui-card><ui-button variant="primary">Go</ui-button><ui-button variant="primary" size="sm">Go</ui-button>';
   for (const scheme of ['light', 'dark']) {
     await mount(`<div class="scope" style="font-size:14px;color-scheme:${scheme}">${MATERIALS.map((m) => `<div data-material="${m}">${parts}</div>`).join('')}</div>`);
@@ -87,7 +87,7 @@ await test('materials: a lit surface\'s rim is one layer in its border\'s area, 
     for (const m of MATERIALS) [...document.querySelectorAll(`[data-material="${m}"] > *`)].forEach((el, n) => {
       const st = getComputedStyle(el), what = `${scheme}, ${m}, ${el.outerHTML.slice(0, 44)}`;
       if (!RIM[m]) { eq([st.backgroundImage, st.backgroundClip], ['none', 'border-box'], `${what}: one layer, no rim`); return; }
-      const [lit, shade] = (n > 3 ? ['--paint-solid-lit', '--paint-solid-shade'] : RIM[m]).map((v) => at(`var(${v})`));
+      const [lit, shade] = (n > 3 ? ['--materials-paint-solid-lit', '--materials-paint-solid-shade'] : RIM[m]).map((v) => at(`var(${v})`));
       if (!AREA) { eq([st.backgroundImage, st.borderTopColor, st.borderRightColor, st.borderBottomColor, st.borderLeftColor], ['none', lit, shade, shade, lit], `${what}: the border is lit on the top and left, shaded on the bottom and right`); return; }
       const k = n % 4 === 1 && n > 3 ? null : parseFloat(st.borderTopLeftRadius) / 3;
       const stops = [...st.backgroundImage.matchAll(/calc\(50% ([-+]) ([\d.]+)px\)/g)].map((x) => [x[1], Number(x[2])]);
@@ -127,9 +127,9 @@ await test('materials: a state never drops or covers the wrong part of the rim: 
   link.remove();
 });
 
-await test('materials: under a lit material a default button stands one rung above what it sits on, through its host\'s --fill-up; under Flat, Outline and no material it keeps its own rung (L-110)', async () => {
+await test('materials: under a lit material a default button stands one rung above what it sits on, through its host\'s --color-fill-up; under Flat, Outline and no material it keeps its own rung (L-110)', async () => {
   const button = '<ui-button>Cancel</ui-button>';
-  const hosts = `<div class="page">${button}</div><ui-card class="card"><div data-part="actions">${button}</div></ui-card><ui-card class="dialog" level="dialog"><div data-part="actions">${button}</div></ui-card><div class="own" style="--fill-up: rgb(1, 2, 3)">${button}</div><div class="scoped"><ui-card><div class="scope" style="font-size:22px">${button}</div></ui-card></div>`;
+  const hosts = `<div class="page">${button}</div><ui-card class="card"><div data-part="actions">${button}</div></ui-card><ui-card class="dialog" level="dialog"><div data-part="actions">${button}</div></ui-card><div class="own" style="--color-fill-up: rgb(1, 2, 3)">${button}</div><div class="scoped"><ui-card><div class="scope" style="font-size:22px">${button}</div></ui-card></div>`;
   const UP = { page: 'var(--color-over-1)', card: 'var(--color-over-2)', dialog: 'var(--color-over-2)', own: 'rgb(1, 2, 3)', scoped: 'var(--color-over-2)' };
   const FACE = { physical: ['100%', '100%'], 'frosted-glass': ['56%', '56%'], 'liquid-glass': ['18%', '50%'] };
   for (const scheme of ['light', 'dark']) {
@@ -151,7 +151,7 @@ await test('materials: under a lit material a default button stands one rung abo
 // surface of radius H / 2 would, the card's own corner, so its blend is H / 6 either side; every surface with a radius keeps the blend it had.
 await test('materials: a rim blends at radius 0 over H / 6 either side of its corners, and at a radius above 0 it blends over a third of the radius, as before (L-141)', async () => {
   if (!AREA) return; // the border takes the two tones itself where the engine has no border-area: no blend to read
-  const SQUARE = '--radius-slope:0;--radius-offset:0px;--surface-radius-factor:0;--corner-factor:0';
+  const SQUARE = '--radius-slope:0;--radius-offset:0px;--radius-surface-factor:0;--radius-corner-factor:0';
   const blendOf = (el) => { const m = [...getComputedStyle(el).backgroundImage.matchAll(/calc\(50% ([-+]) ([\d.]+)px\)/g)]; return m.length === 2 ? [Number(m[0][2]), Number(m[1][2])] : getComputedStyle(el).backgroundImage; };
   const near = (a, b) => Math.abs(a - b) < 0.01;
   for (const size of [10, 14, 22]) for (const m of ['physical', 'frosted-glass', 'liquid-glass']) {

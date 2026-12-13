@@ -4,12 +4,12 @@
 @layer kit {
   /* tokens */
   ui-list {
-    --_list-gap: var(--list-gap, var(--group-gap, 1.1875em));
-    --_list-horizontal-gap: var(--list-horizontal-gap, var(--row-gap, 0.875em));
+    --_list-gap: var(--list-gap, var(--levels-group-gap, 1.1875em));
+    --_list-horizontal-gap: var(--list-horizontal-gap, var(--control-row-gap, 0.875em));
     --_list-max-size: var(--list-max-size, none);
-    --_list-item-max-size: var(--list-item-max-size, var(--shell-measure, 44em));
+    --_list-item-max-size: var(--list-item-max-size, var(--layout-measure, 44em));
     --_list-ring-room: var(--list-ring-room, 2px);
-    --_list-focus-ring: var(--list-focus-ring, var(--focus-ring, 2px solid steelblue));
+    --_list-focus-ring: var(--list-focus-ring, var(--color-focus-ring, 2px solid steelblue));
     --_list-focus-offset: var(--list-focus-offset, 0px);
   }
   /* A column that scrolls down once its content passes --list-max-size or the room its container gives it. It pads by the ring's

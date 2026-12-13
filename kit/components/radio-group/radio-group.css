@@ -4,7 +4,7 @@
 @layer kit {
   /* tokens */
   ui-radio-group {
-    --_radio-group-gap: var(--radio-group-gap, var(--field-gap, 0.4375em));
+    --_radio-group-gap: var(--radio-group-gap, var(--levels-field-gap, 0.4375em));
   }
   ui-radio-group { display: flex; flex-direction: column; gap: var(--_radio-group-gap); }
   ui-radio-group[hidden] { display: none !important; }

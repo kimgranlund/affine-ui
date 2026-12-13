@@ -1,22 +1,22 @@
 /* <article class="turn" data-from="person|agent">: the turn pattern (D152), one message of a chat. A grid: an agent's turn is its avatar, then its body as a column at most one measure wide (D157),
    with no surface; a person's turn is its body alone, a lifted surface at the inline end, only as wide as its content, never past the measure or the turn. The actions are a row under the body, at its start (agent) or end (person).
-   The avatar's centre is the centre of the body's first line: the avatar is H tall, the line is one --line-body step, so the body starts (H - line) / 2 lower and its first line then centres on H / 2. No negative margin (D42).
+   The avatar's centre is the centre of the body's first line: the avatar is H tall, the line is one --type-line-body step, so the body starts (H - line) / 2 lower and its first line then centres on H / 2. No negative margin (D42).
    The pattern does not space turns from each other: the transcript does. Source of this pattern's look. Contract: turn.manifest.ts. A page links this file after the CSS of the components inside it; see kit/patterns/CLAUDE.md. */
 
 @layer kit {
   /* tokens */
   article.turn {
-    --_pattern-turn-measure: var(--pattern-turn-measure, var(--shell-measure, 44em));
-    --_pattern-turn-gap: var(--pattern-turn-gap, var(--row-gap, 0.875em));
-    --_pattern-turn-body-gap: var(--pattern-turn-body-gap, var(--group-gap, 1.1875em));
-    --_pattern-turn-actions-gap: var(--pattern-turn-actions-gap, var(--margin, 0.4375em));
+    --_pattern-turn-measure: var(--pattern-turn-measure, var(--layout-measure, 44em));
+    --_pattern-turn-gap: var(--pattern-turn-gap, var(--control-row-gap, 0.875em));
+    --_pattern-turn-body-gap: var(--pattern-turn-body-gap, var(--levels-group-gap, 1.1875em));
+    --_pattern-turn-actions-gap: var(--pattern-turn-actions-gap, var(--control-margin, 0.4375em));
     --_pattern-turn-avatar-height: var(--pattern-turn-avatar-height, var(--control-height, 2.375em));
-    --_pattern-turn-line-height: var(--pattern-turn-line-height, var(--line-body, 1.5em));
-    --_pattern-turn-padding: var(--pattern-turn-padding, calc(var(--surface-padding, 1.5em) - var(--border, 1px)));
-    --_pattern-turn-border-width: var(--pattern-turn-border-width, var(--border, 1px));
-    --_pattern-turn-border-color: var(--pattern-turn-border-color, var(--relief-lifted-edge, var(--color-line, gainsboro)));
-    --_pattern-turn-radius: var(--pattern-turn-radius, var(--surface-radius, 1.1875em));
-    --_pattern-turn-bg: var(--pattern-turn-bg, var(--relief-lifted-ground, var(--color-over-1, white)));
+    --_pattern-turn-line-height: var(--pattern-turn-line-height, var(--type-line-body, 1.5em));
+    --_pattern-turn-padding: var(--pattern-turn-padding, calc(var(--levels-surface-padding, 1.5em) - var(--control-border, 1px)));
+    --_pattern-turn-border-width: var(--pattern-turn-border-width, var(--control-border, 1px));
+    --_pattern-turn-border-color: var(--pattern-turn-border-color, var(--materials-relief-lifted-edge, var(--color-line, gainsboro)));
+    --_pattern-turn-radius: var(--pattern-turn-radius, var(--radius-surface, 1.1875em));
+    --_pattern-turn-bg: var(--pattern-turn-bg, var(--materials-relief-lifted-ground, var(--color-over-1, white)));
     --_pattern-turn-fg: var(--pattern-turn-fg, var(--color-ink, black));
   }
   /* One column; an agent's turn with an avatar has two, the avatar's and the content's. The content column is 1fr with a zero minimum, so a long word wraps and never widens the turn. */

@@ -14,12 +14,12 @@ const token = (at, name) => { const i = document.createElement('i'); i.style.css
 const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 
 for (const f of [10, 14, 22]) {
-  await test(`pattern video at ${f}px: as wide as its scope, 16 to 9, radius --surface-radius, no outline offset`, async () => {
+  await test(`pattern video at ${f}px: as wide as its scope, 16 to 9, radius --radius-surface, no outline offset`, async () => {
     await mount(markup(f));
     const scope = $('v').parentElement, v = $('v'), r = v.getBoundingClientRect(), cs = getComputedStyle(v);
     near(r.width, scope.getBoundingClientRect().width, 'width');
     near(r.height, r.width * 9 / 16, 'height by aspect ratio');
-    near(parseFloat(cs.borderTopLeftRadius), token(scope, '--surface-radius'), 'radius');
+    near(parseFloat(cs.borderTopLeftRadius), token(scope, '--radius-surface'), 'radius');
     eq(cs.outlineOffset, '0px', 'outline offset');
   });
 }

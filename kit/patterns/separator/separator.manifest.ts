@@ -12,10 +12,10 @@ export default definePattern({
   script: null,
   exports: [],
   children: [],
-  tokens: ["--border"],
+  tokens: ["--control-border"],
   colors: ["--color-line"],
   properties: [
-    { name: "--pattern-separator-width", default: "var(--border, 1px)", note: "The rule's thickness, horizontal or vertical." },
+    { name: "--pattern-separator-width", default: "var(--control-border, 1px)", note: "The rule's thickness, horizontal or vertical." },
     { name: "--pattern-separator-color", default: "var(--color-line, gainsboro)" },
   ],
   a11y: { role: "separator", name: "None: a separator has no name.", keys: [] },

@@ -19,9 +19,9 @@ const columns = (n) => new Set(Array.from({ length: n }, (_, i) => Math.round(bo
 const css = (id) => getComputedStyle($(id));
 
 for (const f of [10, 14, 22]) {
-  await test(`pattern grid at ${f}px: cells of at least --shell-sidebar-width fill each row, auto-fill, and share the width`, async () => {
+  await test(`pattern grid at ${f}px: cells of at least --layout-sidebar-width fill each row, auto-fill, and share the width`, async () => {
     await mount(markup(f, '100%'));
-    const w = $('w'), min = token(w, '--shell-sidebar-width'), b = token(w, '--border');
+    const w = $('w'), min = token(w, '--layout-sidebar-width'), b = token(w, '--control-border');
     for (const [k, width] of [[1, min + b - 1], [2, 2 * min + b + 1], [3, 3 * min + b + 1], [4, 4 * min + 2 * b]]) {
       $('g').style.width = `${width}px`;
       eq(columns(5), Math.min(k, 5), `${width}px wide holds ${k} column(s)`);
@@ -33,19 +33,19 @@ for (const f of [10, 14, 22]) {
     near(box('c0').width, min / 2 - b, 'a list narrower than the minimum is one column, held to the list (less its start rule)');
   });
 
-  await test(`pattern grid at ${f}px: a cell is padded one --surface-padding and holds its content one --field-gap apart, on the mid rung`, async () => {
+  await test(`pattern grid at ${f}px: a cell is padded one --levels-surface-padding and holds its content one --levels-field-gap apart, on the mid rung`, async () => {
     await mount(markup(f, `${3 * 2 * 400}px`));
-    const w = $('w'), pad = token(w, '--surface-padding');
+    const w = $('w'), pad = token(w, '--levels-surface-padding');
     const s = css('c0');
     near(parseFloat(s.paddingTop), pad, 'padding above'); near(parseFloat(s.paddingLeft), pad, 'padding at the start'); near(parseFloat(s.paddingBottom), pad, 'padding below'); near(parseFloat(s.paddingRight), pad, 'padding at the end');
-    near(box('p0').top - box('a0').bottom, token(w, '--field-gap'), 'content gap');
+    near(box('p0').top - box('a0').bottom, token(w, '--levels-field-gap'), 'content gap');
     eq(s.backgroundColor, role(w, '--color-mid'), 'on the mid rung');
     eq(css('g').boxShadow, 'none', 'no shadow');
   });
 
-  await test(`pattern grid at ${f}px: one --border rule of --color-line along each cell's end and bottom and the list's top and start, none elsewhere, and the cells touch`, async () => {
+  await test(`pattern grid at ${f}px: one --control-border rule of --color-line along each cell's end and bottom and the list's top and start, none elsewhere, and the cells touch`, async () => {
     await mount(markup(f, '100%'));
-    const w = $('w'), min = token(w, '--shell-sidebar-width'), b = token(w, '--border');
+    const w = $('w'), min = token(w, '--layout-sidebar-width'), b = token(w, '--control-border');
     $('g').style.width = `${3 * min + 3}px`;
     const line = role(w, '--color-line'), s = css('c0'), g = css('g');
     eq([s.borderBottomColor, s.borderRightColor, g.borderTopColor, g.borderLeftColor], [line, line, line, line], 'rule colours');
@@ -70,7 +70,7 @@ for (const scheme of ['light', 'dark']) {
 
 await test('pattern grid: a list of five in rows of three is not squared off: the last row has two cells, the rest is not drawn', async () => {
   await mount(markup(14, '100%'));
-  const min = token($('w'), '--shell-sidebar-width');
+  const min = token($('w'), '--layout-sidebar-width');
   $('g').style.width = `${3 * min + 3}px`;
   eq([columns(5), box('c3').top > box('c0').top, box('c4').top === box('c3').top, box('c4').right < box('g').right - 1], [3, true, true, true], 'two cells in the last row, the third slot left empty');
 });

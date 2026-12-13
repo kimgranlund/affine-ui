@@ -22,7 +22,7 @@ for (const size of [10, 14, 22]) {
   await test(`shell-app at F ${size}: the regions touch, the parts and main's children are one token from their edges`, async () => {
     const scope = await shellAt(size), shell = scope.firstElementChild;
     const side = shell.querySelector('shell-app-sidebar'), main = shell.querySelector('main');
-    const rp = token(shell, '--region-padding'), pm = token(shell, '--page-margin');
+    const rp = token(shell, '--levels-region-padding'), pm = token(shell, '--page-margin');
     if (!(rp > 0 && pm > 0)) throw new Error('a token measured 0');
     const s = side.getBoundingClientRect(), m = main.getBoundingClientRect();
     near(s.right, m.left, 'the sidebar touches main');
@@ -47,7 +47,7 @@ for (const size of [10, 14, 22]) {
   await test(`shell-app at F ${size}: the sidebar is as tall as a taller main, its body fills, its foot stays one padding from the bottom`, async () => {
     const scope = await shellAt(size), shell = scope.firstElementChild, side = shell.querySelector('shell-app-sidebar');
     shell.querySelector('main').append(Object.assign(document.createElement('div'), { style: 'height:300px' }));
-    const rp = token(shell, '--region-padding'), s = side.getBoundingClientRect();
+    const rp = token(shell, '--levels-region-padding'), s = side.getBoundingClientRect();
     near(s.height, shell.getBoundingClientRect().height, 'the sidebar is the shell\'s height');
     const body = side.querySelector('[data-part="body"]'), foot = content(side.querySelector('[data-part="foot"]'));
     near(s.bottom - foot.bottom, rp, 'foot from the bottom');
@@ -102,7 +102,7 @@ for (const size of [10, 14, 22]) {
   const l = lines[size];
   await test(`shell-app at F ${size}: docked (${l.dock}px) at the dock width + 1px, the rail (${l.rail}px) at the dock width (${l.bp}px) and 1px below`, async () => {
     const scope = await shellAt(size, true, '', l.bp + 1), shell = scope.firstElementChild;
-    near(token(shell, '--shell-dock-width'), l.bp, 'the dock width token is 68F - 36');
+    near(token(shell, '--layout-dock-width'), l.bp, 'the dock width token is 68F - 36');
     near(await sidebarWidth(shell, l.bp + 1), l.dock, 'at the dock width + 1px the sidebar is docked, 16F + 16');
     near(await sidebarWidth(shell, l.bp), l.rail, 'at the dock width the sidebar is the rail, 8F - 42');
     near(await sidebarWidth(shell, l.bp - 1), l.rail, '1px below the dock width the sidebar is the rail');

@@ -18,13 +18,13 @@ const colorIn = (at, value) => { const i = document.createElement('i'); i.style.
 const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 
 for (const f of [10, 14, 22]) {
-  await test(`pattern form at ${f}px: fields, the error and the actions --group-gap apart in one column, the actions --row-gap apart`, async () => {
+  await test(`pattern form at ${f}px: fields, the error and the actions --levels-group-gap apart in one column, the actions --control-row-gap apart`, async () => {
     await mount(markup(f));
-    const scope = $('a').parentElement, r = (id) => $(id).getBoundingClientRect(), g = token(scope, '--group-gap');
+    const scope = $('a').parentElement, r = (id) => $(id).getBoundingClientRect(), g = token(scope, '--levels-group-gap');
     near(r('f2').top - r('f1').bottom, g, 'field to field');
     near(r('e').top - r('f2').bottom, g, 'field to error');
     near(r('x').top - r('e').bottom, g, 'error to actions');
-    near(r('b2').left - r('b1').right, token(scope, '--row-gap'), 'actions gap');
+    near(r('b2').left - r('b1').right, token(scope, '--control-row-gap'), 'actions gap');
     near(r('f1').left, r('a').left, 'fields start at the form edge');
     eq(getComputedStyle($('a')).display, 'flex', 'a column');
   });

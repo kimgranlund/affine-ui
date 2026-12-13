@@ -1,4 +1,4 @@
-// A theme sets the card's corner (L-129, D92): --surface-radius is --surface-radius-factor × H, 0.5 by default (D89), and a dialog's is that plus --corner-factor × M.
+// A theme sets the card's corner (L-129, D92): --radius-surface is --radius-surface-factor × H, 0.5 by default (D89), and a dialog's is that plus --radius-corner-factor × M.
 // Each theme's built file is linked here and applied on the root, as a theme only applies there (L-063); the corners are measured on a card, a card at level dialog and the dialog pattern at 10, 14 and 22px.
 import { test, mount } from './harness.js';
 
@@ -25,7 +25,7 @@ const markup = SIZES.map((f) => `<div class="scope" style="font-size:${f}px" dat
 const corner = (el) => parseFloat(getComputedStyle(el).borderTopLeftRadius);
 
 for (const [id, want] of Object.entries(EXPECT)) {
-  await test(`theme corners: under ${id} a card's corner is ${want.card.join(', ')}px and a dialog's ${want.dialog.join(', ')}px at 10, 14 and 22px (the card a theme's --surface-radius-factor × H, the dialog that plus --corner-factor × M)`, async () => {
+  await test(`theme corners: under ${id} a card's corner is ${want.card.join(', ')}px and a dialog's ${want.dialog.join(', ')}px at 10, 14 and 22px (the card a theme's --radius-surface-factor × H, the dialog that plus --radius-corner-factor × M)`, async () => {
     const root = document.documentElement;
     if (id === 'affine') root.removeAttribute('data-affine-theme'); else root.setAttribute('data-affine-theme', id);
     try {

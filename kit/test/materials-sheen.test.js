@@ -1,4 +1,4 @@
-// L-075: under Physical in the dark scheme a lifted or floating part carries a sheen under its top edge (--paint-bevel-sheen, tokens/materials), since a black cast on the dark rung
+// L-075: under Physical in the dark scheme a lifted or floating part carries a sheen under its top edge (--materials-paint-bevel-sheen, tokens/materials), since a black cast on the dark rung
 // does not carry it off its ground. The sheen is an inset white layer that drops q (0.75 M) and fades over 2q; in light it is transparent, and its cast stays the last layer.
 import { eq, test, mount } from './harness.js';
 
@@ -17,7 +17,7 @@ const sheenOf = (shadow, M) => layers(shadow).find((l) => {
 
 await test('materials: under Physical in dark a lifted button and a floating card carry a white sheen under the top edge, q deep, and in light none shows; the cast stays last', async () => {
   for (const F of [10, 14, 22]) {
-    await mount(['light', 'dark'].map((s) => `<div data-material="physical" class="scope" data-s="${s}" style="font-size:${F}px;color-scheme:${s}"><ui-button>Go</ui-button><ui-card level="dialog"><p>Card</p></ui-card><i style="display:block;width:var(--margin)"></i></div>`).join('')
+    await mount(['light', 'dark'].map((s) => `<div data-material="physical" class="scope" data-s="${s}" style="font-size:${F}px;color-scheme:${s}"><ui-button>Go</ui-button><ui-card level="dialog"><p>Card</p></ui-card><i style="display:block;width:var(--control-margin)"></i></div>`).join('')
       + `<div class="scope" data-material="flat" style="font-size:${F}px;color-scheme:dark"><ui-button>Go</ui-button><ui-card level="dialog"><p>Card</p></ui-card></div>`);
     const at = (s) => document.querySelector(`[data-s="${s}"]`);
     const M = at('dark').querySelector('i').getBoundingClientRect().width;

@@ -29,7 +29,7 @@ const mid = (el) => { const b = el.getBoundingClientRect(); return b.top + b.hei
 for (const f of [10, 14, 22]) {
   await test(`pattern nav-item at ${f}px: H tall; icon, label and meta centred on the row; the icon cell H square, the label starts at H, one margin at each end`, async () => {
     await mount(markup(f, row()));
-    const scope = $('w').parentElement, H = token(scope, '--control-height'), M = token(scope, '--margin'), box = $('a').getBoundingClientRect();
+    const scope = $('w').parentElement, H = token(scope, '--control-height'), M = token(scope, '--control-margin'), box = $('a').getBoundingClientRect();
     near(box.height, H, 'row height');
     near(box.width, 240, 'row fills the nav');
     for (const id of ['i', 'l', 'm']) near(mid($(id)), box.top + box.height / 2, `${id} centre (px ${mid($(id))} vs ${box.top + box.height / 2})`);
@@ -42,7 +42,7 @@ for (const f of [10, 14, 22]) {
     nearText(textLeft($('l')) - $('a').getBoundingClientRect().left, M, 'no icon: label text one margin from the start');
     near($('a').getBoundingClientRect().right - $('l').getBoundingClientRect().right, 0, 'no meta: label runs to the end');
     near(mid($('l')), mid($('a')), 'label alone centred');
-    near(parseFloat(getComputedStyle($('a')).borderTopLeftRadius), token($('a').parentElement.parentElement, '--control-radius'), 'radius');
+    near(parseFloat(getComputedStyle($('a')).borderTopLeftRadius), token($('a').parentElement.parentElement, '--radius-control'), 'radius');
   });
 }
 
@@ -57,7 +57,7 @@ for (const f of [10, 14, 22]) {
     near($('a').getBoundingClientRect().height, token($('w').parentElement, '--control-height'), 'still one line tall');
     near(m.getBoundingClientRect().width, short, 'meta width unchanged');
     eq(l.getBoundingClientRect().right <= m.getBoundingClientRect().left + 0.01, true, 'the label ends before the meta');
-    nearText(a.right - textRight(m), token($('w').parentElement, '--margin'), 'meta text stays one margin from the end');
+    nearText(a.right - textRight(m), token($('w').parentElement, '--control-margin'), 'meta text stays one margin from the end');
   });
 }
 

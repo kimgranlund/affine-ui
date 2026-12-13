@@ -7,13 +7,13 @@
 @layer kit {
   /* tokens */
   ui-treegrid {
-    --_treegrid-focus-ring: var(--treegrid-focus-ring, var(--focus-ring, 2px solid steelblue));
+    --_treegrid-focus-ring: var(--treegrid-focus-ring, var(--color-focus-ring, 2px solid steelblue));
     --_treegrid-focus-offset: var(--treegrid-focus-offset, 0px);
-    --_treegrid-indent: var(--treegrid-indent, calc(var(--slot, 1.5em) + var(--gutter, 0.4375em)));
-    --_treegrid-toggle-size: var(--treegrid-toggle-size, var(--slot, 1.5em));
-    --_treegrid-caret-size: var(--treegrid-caret-size, var(--icon-sm, 1em));
+    --_treegrid-indent: var(--treegrid-indent, calc(var(--control-slot, 1.5em) + var(--control-gutter, 0.4375em)));
+    --_treegrid-toggle-size: var(--treegrid-toggle-size, var(--control-slot, 1.5em));
+    --_treegrid-caret-size: var(--treegrid-caret-size, var(--control-icon-sm, 1em));
     --_treegrid-caret-inset: var(--treegrid-caret-inset, calc((var(--_treegrid-toggle-size) - var(--_treegrid-caret-size)) / 2));
-    --_treegrid-gap: var(--treegrid-gap, var(--gutter, 0.4375em));
+    --_treegrid-gap: var(--treegrid-gap, var(--control-gutter, 0.4375em));
     --_treegrid-caret-color: var(--treegrid-caret-color, var(--color-muted, dimgray));
     --_treegrid-expanded-caret-rotate: var(--treegrid-expanded-caret-rotate, 90deg);
   }

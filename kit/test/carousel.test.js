@@ -72,7 +72,7 @@ await test('ui-carousel geometry at 10, 14 and 22px: the controls H square, a pi
   for (const f of [10, 14, 22]) {
     const wrap = await mount(`<div class="scope" style="font-size:${f}px;width:40em">${carousel()}</div>`);
     const el = wrap.querySelector('ui-carousel');
-    const H = token(wrap, '--control-height'), M = token(wrap, '--margin'), Z = token(wrap, '--slot'), I = token(wrap, '--icon-md'), B = token(wrap, '--border');
+    const H = token(wrap, '--control-height'), M = token(wrap, '--control-margin'), Z = token(wrap, '--control-slot'), I = token(wrap, '--control-icon-md'), B = token(wrap, '--control-border');
     const prev = part(el, 'prev').getBoundingClientRect(), next = part(el, 'next').getBoundingClientRect(), s = part(el, 'slides').getBoundingClientRect(), e = el.getBoundingClientRect();
     const pk = picks(el)[0].getBoundingClientRect(), dot = getComputedStyle(picks(el)[0], '::before');
     near(prev.width, H, `${f}px: prev is H wide`); near(prev.height, H, `${f}px: prev is H tall`);
@@ -84,7 +84,7 @@ await test('ui-carousel geometry at 10, 14 and 22px: the controls H square, a pi
     near(s.width, e.width, `${f}px: the slides span the element`);
     near(slideOf(el, 'b').getBoundingClientRect().width, s.width, `${f}px: a slide is the width of the slides part`);
     near(prev.left, e.left, `${f}px: prev at the start`); near(e.right, next.right, `${f}px: next at the end`);
-    near(part(el, "prev").querySelector("svg").getBoundingClientRect().width, token(wrap, "--icon-sm"), `${f}px: the caret is a small icon`);
+    near(part(el, "prev").querySelector("svg").getBoundingClientRect().width, token(wrap, "--control-icon-sm"), `${f}px: the caret is a small icon`);
   }
 });
 

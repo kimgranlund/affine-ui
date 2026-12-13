@@ -7,29 +7,29 @@
   /* tokens */
   ui-disclosure {
     --_disclosure-summary-min-height: var(--disclosure-summary-min-height, var(--control-height, 2.375em));
-    --_disclosure-summary-font-size: var(--disclosure-summary-font-size, var(--text-body, 1em));
-    --_disclosure-summary-line-height: var(--disclosure-summary-line-height, var(--line-body, 1.5em));
-    --_disclosure-summary-padding-inline: var(--disclosure-summary-padding-inline, calc(var(--margin, 0.4375em) + var(--slot, 1.5em) + var(--gutter, 0.4375em)) var(--text-edge, 0.875em));
-    --_disclosure-summary-radius: var(--disclosure-summary-radius, var(--control-radius, 0.625em));
+    --_disclosure-summary-font-size: var(--disclosure-summary-font-size, var(--type-body, 1em));
+    --_disclosure-summary-line-height: var(--disclosure-summary-line-height, var(--type-line-body, 1.5em));
+    --_disclosure-summary-padding-inline: var(--disclosure-summary-padding-inline, calc(var(--control-margin, 0.4375em) + var(--control-slot, 1.5em) + var(--control-gutter, 0.4375em)) var(--control-text-edge, 0.875em));
+    --_disclosure-summary-radius: var(--disclosure-summary-radius, var(--radius-control, 0.625em));
     --_disclosure-summary-font-weight: var(--disclosure-summary-font-weight, inherit);
     --_disclosure-summary-fg: var(--disclosure-summary-fg, var(--color-ink, black));
     --_disclosure-summary-hover-bg: var(--disclosure-summary-hover-bg, var(--color-hover, gainsboro));
     --_disclosure-summary-press-bg: var(--disclosure-summary-press-bg, var(--color-press, silver));
-    --_disclosure-focus-ring: var(--disclosure-focus-ring, var(--focus-ring, 2px solid steelblue));
+    --_disclosure-focus-ring: var(--disclosure-focus-ring, var(--color-focus-ring, 2px solid steelblue));
     --_disclosure-focus-offset: var(--disclosure-focus-offset, 0px);
-    --_disclosure-caret-size: var(--disclosure-caret-size, var(--slot, 1.5em));
-    --_disclosure-caret-margin-inline: var(--disclosure-caret-margin-inline, var(--margin, 0.4375em));
+    --_disclosure-caret-size: var(--disclosure-caret-size, var(--control-slot, 1.5em));
+    --_disclosure-caret-margin-inline: var(--disclosure-caret-margin-inline, var(--control-margin, 0.4375em));
     --_disclosure-caret-margin-block: var(--disclosure-caret-margin-block, calc((var(--_disclosure-summary-min-height) - var(--_disclosure-caret-size)) / 2));
-    --_disclosure-caret-glyph-size: var(--disclosure-caret-glyph-size, var(--icon-sm, 1em));
+    --_disclosure-caret-glyph-size: var(--disclosure-caret-glyph-size, var(--control-icon-sm, 1em));
     --_disclosure-caret-fg: var(--disclosure-caret-fg, var(--color-muted, dimgray));
     --_disclosure-caret-rotate: var(--disclosure-caret-rotate, -90deg);
     --_disclosure-open-caret-rotate: var(--disclosure-open-caret-rotate, 0deg);
     --_disclosure-duration: var(--disclosure-duration, var(--motion-duration, 0.12s));
     --_disclosure-easing: var(--disclosure-easing, var(--motion-easing, ease));
-    --_disclosure-panel-padding-inline-start: var(--disclosure-panel-padding-inline-start, calc(var(--margin, 0.4375em) + var(--slot, 1.5em) + var(--gutter, 0.4375em)));
+    --_disclosure-panel-padding-inline-start: var(--disclosure-panel-padding-inline-start, calc(var(--control-margin, 0.4375em) + var(--control-slot, 1.5em) + var(--control-gutter, 0.4375em)));
     --_disclosure-panel-padding-inline-end: var(--disclosure-panel-padding-inline-end, 0px);
-    --_disclosure-panel-padding-block-end: var(--disclosure-panel-padding-block-end, var(--margin, 0.4375em));
-    --_disclosure-disabled-opacity: var(--disclosure-disabled-opacity, 0.45);
+    --_disclosure-panel-padding-block-end: var(--disclosure-panel-padding-block-end, var(--control-margin, 0.4375em));
+    --_disclosure-disabled-opacity: var(--disclosure-disabled-opacity, var(--control-disabled-opacity, 0.45));
   }
   ui-disclosure { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; }
   ui-disclosure[hidden], ui-disclosure > [hidden] { display: none !important; }

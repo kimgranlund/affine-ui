@@ -17,26 +17,26 @@ const colorIn = (at, value) => { const i = document.createElement('i'); i.style.
 const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 
 for (const f of [10, 14, 22]) {
-  await test(`pattern empty at ${f}px: padding --dialog-padding from the outer edge, the description under the heading, the actions --surface-padding below and --row-gap apart, centred, radius --surface-radius`, async () => {
+  await test(`pattern empty at ${f}px: padding --levels-dialog-padding from the outer edge, the description under the heading, the actions --levels-surface-padding below and --control-row-gap apart, centred, radius --radius-surface`, async () => {
     await mount(markup(f));
     const scope = $('a').parentElement, box = $('a').getBoundingClientRect(), r = (id) => $(id).getBoundingClientRect(), st = getComputedStyle($('a')), hs = getComputedStyle($('h'));
-    near(r('h').top - box.top, token(scope, '--dialog-padding'), 'heading from the top outer edge');
-    near(box.bottom - r('x').bottom, token(scope, '--dialog-padding'), 'actions from the bottom outer edge');
+    near(r('h').top - box.top, token(scope, '--levels-dialog-padding'), 'heading from the top outer edge');
+    near(box.bottom - r('x').bottom, token(scope, '--levels-dialog-padding'), 'actions from the bottom outer edge');
     near(r('d').top, r('h').bottom, 'description right under the heading');
-    near(r('x').top - r('d').bottom, token(scope, '--surface-padding'), 'description to actions');
-    near(r('b2').left - r('b1').right, token(scope, '--row-gap'), 'actions gap');
+    near(r('x').top - r('d').bottom, token(scope, '--levels-surface-padding'), 'description to actions');
+    near(r('b2').left - r('b1').right, token(scope, '--control-row-gap'), 'actions gap');
     near((r('h').left + r('h').right) / 2, (box.left + box.right) / 2, 'heading centred');
     near((r('x').left + r('x').right) / 2, (box.left + box.right) / 2, 'actions centred');
-    near(parseFloat(st.borderTopLeftRadius), token(scope, '--surface-radius'), 'radius');
-    near(parseFloat(st.borderTopWidth), token(scope, '--border'), 'border width');
+    near(parseFloat(st.borderTopLeftRadius), token(scope, '--radius-surface'), 'radius');
+    near(parseFloat(st.borderTopWidth), token(scope, '--control-border'), 'border width');
     eq(st.borderTopStyle, 'dashed', 'dashed');
-    near(parseFloat(hs.fontSize), token(scope, '--text-title'), 'heading size');
-    near(parseFloat(hs.lineHeight), token(scope, '--line-title'), 'heading line height');
+    near(parseFloat(hs.fontSize), token(scope, '--type-title'), 'heading size');
+    near(parseFloat(hs.lineHeight), token(scope, '--type-line-title'), 'heading line height');
     eq(hs.fontWeight, '600', 'heading weight');
     // The media: one gap above the head, the gap of the box (D51), not one resolved on the heading's own text size.
     $('a').insertAdjacentHTML('afterbegin', '<ui-icon id="m" data-part="media" name="tray"></ui-icon>');
     await mount(stage.innerHTML);
-    near($('h').getBoundingClientRect().top - $('m').getBoundingClientRect().bottom, token($('a').parentElement, '--surface-padding'), 'media to head');
+    near($('h').getBoundingClientRect().top - $('m').getBoundingClientRect().bottom, token($('a').parentElement, '--levels-surface-padding'), 'media to head');
   });
 }
 

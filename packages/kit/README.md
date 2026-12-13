@@ -102,14 +102,14 @@ define('x-chips', XChips);
   /* tokens: one private name per line: a public name a page may set, then the derived token, then the fallback */
   x-chips {
     --_x-chips-height: var(--x-chips-height, var(--control-height, 2.375em));
-    --_x-chips-radius: var(--x-chips-radius, var(--control-radius, 0.625em));
-    --_x-chips-gap: var(--x-chips-gap, var(--row-gap, 0.875em));
-    --_x-chips-border-width: var(--x-chips-border-width, var(--border, 1px));
+    --_x-chips-radius: var(--x-chips-radius, var(--radius-control, 0.625em));
+    --_x-chips-gap: var(--x-chips-gap, var(--control-row-gap, 0.875em));
+    --_x-chips-border-width: var(--x-chips-border-width, var(--control-border, 1px));
     --_x-chips-edge: var(--x-chips-edge, var(--color-edge, lightgray));
     --_x-chips-fg: var(--x-chips-fg, var(--color-ink, black));
     --_x-chips-on-bg: var(--x-chips-on-bg, var(--color-accent, cornflowerblue));
     --_x-chips-on-fg: var(--x-chips-on-fg, var(--color-on-accent, black));
-    --_x-chips-focus-ring: var(--x-chips-focus-ring, var(--focus-ring, 2px solid steelblue));
+    --_x-chips-focus-ring: var(--x-chips-focus-ring, var(--color-focus-ring, 2px solid steelblue));
   }
   x-chips { display: flex; gap: var(--_x-chips-gap); overflow-x: auto; }
   x-chips[hidden] { display: none !important; }
@@ -153,7 +153,7 @@ What each part is for:
 - **Fit.** `fit.js` (`fit`, `lengths`) decides a state from a box. `read` measures and writes nothing, and returns a verdict; `write` sets the states from it, each only where it differs. It runs at once, then when the host changes size, when anything under it changes, and when a font loads. `read` must not depend on what `write` sets: if it does, give `neutral` to put the element in the state `read` needs first. `lengths(el)` gives an element's exact lengths in CSS pixels.
 - **Roving focus.** `roving.js` (`roving`, `gridNav`) gives a composite one tab stop, the arrow keys, Home, End and the Page keys. Give `items` only the items that are drawn, and name the `disabled` ones; `orientation`, `wrap` and `mode` shape it (`active` is for a list whose element keeps focus and writes `aria-activedescendant`). In focus mode roving owns the items' `tabindex`. Left and Right follow the text direction.
 - **Mounting.** `this.use(behaviour, options)` mounts a plain function that returns its cleanup, as `roving` and `fit` are. Your own can be one too.
-- **Style.** One file, every rule in a cascade layer of your own so a page's plain rules win (the kit's are in a layer named `kit`), every selector starting at the tag, children by `>`. Put no length literal in it: read `--control-height`, `--control-radius`, `--row-gap` and the other tokens of `@affine-ui/tokens`, each with an `em` fallback equal to its value at 16px text, so the element lays out the same without the token files. A rule that sets `display` beats the browser's `[hidden]`, so keep the `[hidden]` rule. Colours come from the colour tokens the same way.
+- **Style.** One file, every rule in a cascade layer of your own so a page's plain rules win (the kit's are in a layer named `kit`), every selector starting at the tag, children by `>`. Put no length literal in it: read `--control-height`, `--radius-control`, `--control-row-gap` and the other tokens of `@affine-ui/tokens`, each with an `em` fallback equal to its value at 16px text, so the element lays out the same without the token files. A rule that sets `display` beats the browser's `[hidden]`, so keep the `[hidden]` rule. Colours come from the colour tokens the same way.
 - **What you get for free.** The props and their attributes; effects and listeners that stop on disconnect; `settled` (`await el.settled` waits for the effects, the observers and the fits, never the network); the change path and its events; custom states; the role; the locale in force (`this.locale`, `this.phrase(key)`); and, when you grow from `form.js` instead, the form value.
 - **Test it.** Mount it in a real page or form, `await el.settled`, press real keys, and measure with `getBoundingClientRect` at more than one font size: a length that does not scale with the font is a literal.
 

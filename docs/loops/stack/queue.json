@@ -10697,12 +10697,14 @@
       "after": [
         "L-374"
       ],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-13T02:44:55Z",
-      "worktree": ".claude/worktrees/stack-L-378",
       "base": "f50a0345",
       "started": "2026-12-13T20:46:56Z",
-      "before": []
+      "before": [],
+      "checked": "static",
+      "finished": "2026-12-13T23:58:59Z",
+      "commit": "83b0b637"
     },
     {
       "id": "L-379",

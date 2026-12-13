@@ -15,26 +15,26 @@ const role = (at, name) => { const i = document.createElement('i'); i.style.colo
 const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 
 for (const f of [10, 14, 22]) {
-  await test(`pattern tag at ${f}px: --nested-height tall, --margin at each side, the control radius at most half its height, --text-label in the mono face, a --border edge`, async () => {
+  await test(`pattern tag at ${f}px: --small-nested-height tall, --control-margin at each side, the control radius at most half its height, --type-label in the mono face, a --control-border edge`, async () => {
     await mount(markup(f));
     const w = $('w'), probe = document.createElement('i'); probe.style.fontFamily = 'var(--font-mono, ui-monospace, Menlo, monospace)'; w.append(probe);
     const mono = getComputedStyle(probe).fontFamily; probe.remove();
     for (const id of ['n', 'v']) {
       const el = $(id), s = getComputedStyle(el);
-      near(el.getBoundingClientRect().height, token(w, '--nested-height'), `${id} height`);
-      near(parseFloat(s.paddingLeft), token(w, '--margin'), `${id} padding left`);
-      near(parseFloat(s.paddingRight), token(w, '--margin'), `${id} padding right`);
-      near(parseFloat(s.borderTopLeftRadius), Math.min(token(w, '--control-radius'), token(w, '--nested-height') / 2), `${id} radius: a control's, at most half the height`);
-      near(parseFloat(s.fontSize), token(w, '--text-label'), `${id} font size`);
-      near(parseFloat(s.borderTopWidth), token(w, '--border'), `${id} border`);
+      near(el.getBoundingClientRect().height, token(w, '--small-nested-height'), `${id} height`);
+      near(parseFloat(s.paddingLeft), token(w, '--control-margin'), `${id} padding left`);
+      near(parseFloat(s.paddingRight), token(w, '--control-margin'), `${id} padding right`);
+      near(parseFloat(s.borderTopLeftRadius), Math.min(token(w, '--radius-control'), token(w, '--small-nested-height') / 2), `${id} radius: a control's, at most half the height`);
+      near(parseFloat(s.fontSize), token(w, '--type-label'), `${id} font size`);
+      near(parseFloat(s.borderTopWidth), token(w, '--control-border'), `${id} border`);
       eq([s.borderTopStyle, s.fontFamily, s.boxShadow], ['solid', mono, 'none'], `${id} style, face and shadow`);
     }
   });
 
   await test(`pattern tag at ${f}px: a line that holds one is exactly as tall as a plain line, and the tag sits in the middle of it`, async () => {
-    await mount(`<div class="scope" id="w" style="font-size:${f}px"><p id="p" style="margin:0;line-height:var(--line-body)">Plain text</p><p id="q" style="margin:0;line-height:var(--line-body)">Some text <span class="tag" id="e">ui</span> after</p></div>`);
+    await mount(`<div class="scope" id="w" style="font-size:${f}px"><p id="p" style="margin:0;line-height:var(--type-line-body)">Plain text</p><p id="q" style="margin:0;line-height:var(--type-line-body)">Some text <span class="tag" id="e">ui</span> after</p></div>`);
     const w = $('w'), plain = $('p').getBoundingClientRect(), line = $('q').getBoundingClientRect(), e = $('e').getBoundingClientRect();
-    near(plain.height, token(w, '--line-body'), 'plain line');
+    near(plain.height, token(w, '--type-line-body'), 'plain line');
     near(line.height, plain.height, 'line with tag');
     near(e.top - line.top, line.bottom - e.bottom, 'tag centred in its line');
   });
@@ -66,7 +66,7 @@ await test('pattern tag: a public --pattern-tag-* property on an ancestor reache
 
 await test('pattern tag: a height set on it, taller or shorter than a line, leaves its line as tall as a plain line', async () => {
   for (const h of ['8px', '60px']) {
-    await mount(`<div class="scope" id="w" style="font-size:14px;--pattern-tag-height:${h}"><p id="p" style="margin:0;line-height:var(--line-body)">Plain text</p><p id="q" style="margin:0;line-height:var(--line-body)">Some text <span class="tag" id="e">9</span> after</p></div>`);
+    await mount(`<div class="scope" id="w" style="font-size:14px;--pattern-tag-height:${h}"><p id="p" style="margin:0;line-height:var(--type-line-body)">Plain text</p><p id="q" style="margin:0;line-height:var(--type-line-body)">Some text <span class="tag" id="e">9</span> after</p></div>`);
     near($('q').getBoundingClientRect().height, $('p').getBoundingClientRect().height, `a line with a ${h} tag`);
     near($('e').getBoundingClientRect().height, parseFloat(h), 'the height was taken');
   }

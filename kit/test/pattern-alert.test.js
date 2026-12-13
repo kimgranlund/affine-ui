@@ -23,21 +23,21 @@ const colorIn = (at, value) => { const i = document.createElement('i'); i.style.
 const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 
 for (const f of [10, 14, 22]) {
-  await test(`pattern alert at ${f}px: padding --surface-padding from the outer edge, the icon 2F square, --text-edge (2M, D116) before the body, radius --surface-radius, heading --text-title / --line-title / 600, description right under it`, async () => {
+  await test(`pattern alert at ${f}px: padding --levels-surface-padding from the outer edge, the icon 2F square, --control-text-edge (2M, D116) before the body, radius --radius-surface, heading --type-title / --type-line-title / 600, description right under it`, async () => {
     await mount(markup(f));
     const scope = $('a').parentElement, box = $('a').getBoundingClientRect(), r = (id) => $(id).getBoundingClientRect(), st = getComputedStyle($('a')), hs = getComputedStyle($('h'));
-    near(r('i').left - box.left, token(scope, '--surface-padding'), 'icon from the left outer edge');
-    near(r('i').top - box.top, token(scope, '--surface-padding') + (token(scope, '--line-title') - r('i').height) / 2, 'icon from the top outer edge: the padding, moved by the offset (L-338)');
-    near(r('b').left - r('i').right, token(scope, '--text-edge'), 'icon to body: 2M (D116)');
-    near(box.bottom - r('d').bottom, token(scope, '--surface-padding'), 'description from the bottom outer edge');
-    near(parseFloat(st.borderTopLeftRadius), token(scope, '--surface-radius'), 'radius');
-    near(parseFloat(st.borderTopWidth), token(scope, '--border'), 'border width');
+    near(r('i').left - box.left, token(scope, '--levels-surface-padding'), 'icon from the left outer edge');
+    near(r('i').top - box.top, token(scope, '--levels-surface-padding') + (token(scope, '--type-line-title') - r('i').height) / 2, 'icon from the top outer edge: the padding, moved by the offset (L-338)');
+    near(r('b').left - r('i').right, token(scope, '--control-text-edge'), 'icon to body: 2M (D116)');
+    near(box.bottom - r('d').bottom, token(scope, '--levels-surface-padding'), 'description from the bottom outer edge');
+    near(parseFloat(st.borderTopLeftRadius), token(scope, '--radius-surface'), 'radius');
+    near(parseFloat(st.borderTopWidth), token(scope, '--control-border'), 'border width');
     near(r('d').top, r('h').bottom, 'description right under the heading');
-    near(parseFloat(hs.fontSize), token(scope, '--text-title'), 'heading size');
-    near(parseFloat(hs.lineHeight), token(scope, '--line-title'), 'heading line height');
+    near(parseFloat(hs.fontSize), token(scope, '--type-title'), 'heading size');
+    near(parseFloat(hs.lineHeight), token(scope, '--type-line-title'), 'heading line height');
     eq(hs.fontWeight, '600', 'heading weight');
-    near(r('i').width, 2 * token(scope, '--icon-sm'), 'icon box: 2F');
-    near(r('i').height, 2 * token(scope, '--icon-sm'), 'icon box height');
+    near(r('i').width, 2 * token(scope, '--control-icon-sm'), 'icon box: 2F');
+    near(r('i').height, 2 * token(scope, '--control-icon-sm'), 'icon box height');
     near($('i').querySelector('svg')?.getBoundingClientRect().width ?? r('i').width, r('i').width, 'the glyph fills its box');
   });
 }
@@ -51,24 +51,24 @@ const withActions = (f, { hidden = false, wrap = '' } = {}) => `<div class="scop
   + `<div id="x" data-part="actions"${hidden ? ' hidden' : ''}><ui-button id="b1" size="sm">Retry</ui-button><ui-button id="b2" size="sm" variant="quiet">Dismiss</ui-button></div></div></div></div>`;
 
 for (const f of [10, 14, 22]) {
-  await test(`pattern alert at ${f}px: the actions part's top is the description's bottom plus --row-gap, its buttons one --row-gap apart, and the alert keeps the padding below it`, async () => {
+  await test(`pattern alert at ${f}px: the actions part's top is the description's bottom plus --control-row-gap, its buttons one --control-row-gap apart, and the alert keeps the padding below it`, async () => {
     await mount(withActions(f));
-    const scope = $('a').parentElement, gap = token(scope, '--row-gap'), r = (id) => $(id).getBoundingClientRect();
+    const scope = $('a').parentElement, gap = token(scope, '--control-row-gap'), r = (id) => $(id).getBoundingClientRect();
     near(r('x').top, r('d').bottom + gap, 'actions top: the description bottom plus the row gap');
     near(r('b2').left, r('b1').right + gap, 'the buttons one row gap apart');
     near(r('b1').top, r('b2').top, 'the buttons on one row');
-    near(r('a').bottom - r('x').bottom, token(scope, '--surface-padding'), 'the actions are the last box: the padding below them');
+    near(r('a').bottom - r('x').bottom, token(scope, '--levels-surface-padding'), 'the actions are the last box: the padding below them');
     near(r('x').bottom, r('b').bottom, 'the body ends with the actions');
     await mount(withActions(f, { wrap: '--pattern-alert-actions-gap: 7px' }));
     near($('x').getBoundingClientRect().top, $('d').getBoundingClientRect().bottom + 7, 'the public property sets the space above the row');
     near($('b2').getBoundingClientRect().left, $('b1').getBoundingClientRect().right + 7, 'and between the buttons');
   });
 
-  await test(`pattern alert at ${f}px: in a narrow alert the actions row wraps: the second button under the first, one --row-gap below, and the part holds both (L-351)`, async () => {
+  await test(`pattern alert at ${f}px: in a narrow alert the actions row wraps: the second button under the first, one --control-row-gap below, and the part holds both (L-351)`, async () => {
     await mount(withActions(f));
     const room = $('b').getBoundingClientRect().width - ($('b2').getBoundingClientRect().right - $('b1').getBoundingClientRect().left); // the body's width beyond the one row
     await mount(withActions(f).replace(`width:${40 * f}px`, `width:${40 * f - room - 1}px`)); // one pixel too narrow for the buttons side by side
-    const scope = $('a').parentElement, gap = token(scope, '--row-gap'), r = (id) => $(id).getBoundingClientRect();
+    const scope = $('a').parentElement, gap = token(scope, '--control-row-gap'), r = (id) => $(id).getBoundingClientRect();
     near(r('b2').left, r('b1').left, 'the second button starts where the first does');
     near(r('b2').top, r('b1').bottom + gap, 'one row gap under the first');
     near(r('x').bottom, r('b2').bottom, 'the part ends with the wrapped row');
@@ -97,8 +97,8 @@ for (const f of [10, 14, 22]) {
   await test(`pattern alert at ${f}px: the icon's centre is on the centre of the heading's first line, and with no heading on the description's; the height does not grow by the offset (L-338)`, async () => {
     await mount(markup(f, { wrap: `width:${40 * f}px` }));
     const scope = $('a').parentElement, c = (id) => { const b = $(id).getBoundingClientRect(); return (b.top + b.bottom) / 2; };
-    const off = (token(scope, '--line-title') - 2 * token(scope, '--icon-sm')) / 2, h0 = $('a').getBoundingClientRect().height;
-    near(c('i'), $('h').getBoundingClientRect().top + token(scope, '--line-title') / 2, 'icon centre on the heading line centre');
+    const off = (token(scope, '--type-line-title') - 2 * token(scope, '--control-icon-sm')) / 2, h0 = $('a').getBoundingClientRect().height;
+    near(c('i'), $('h').getBoundingClientRect().top + token(scope, '--type-line-title') / 2, 'icon centre on the heading line centre');
     eq(off < 0, true, 'the offset is negative here');
     near($('i').getBoundingClientRect().top, $('b').getBoundingClientRect().top + off, 'icon top: the body top plus the offset');
     eq(parseFloat(getComputedStyle($('a')).paddingTop) + off > 0, true, 'the icon stays inside the alert');

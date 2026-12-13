@@ -22,7 +22,7 @@ for (const f of [10, 14, 22]) {
     const w = await mount(view(f));
     $('m').open = true;
     await settle(w);
-    const H = token(w, '--control-height'), E = token(w, '--margin');
+    const H = token(w, '--control-height'), E = token(w, '--control-margin');
     for (const id of ['plain', 'grid', 'sub']) near(r($(id)).height, H, `${id} height`);
     near(textLeft($('plain')) - r($('plain')).left, E, 'a plain item\'s text is half the row\'s height in (the user, 2026-11-28)');
     eq(getComputedStyle(part($('plain'), 'mark')).display, 'none', 'a plain item shows no mark');
@@ -33,9 +33,9 @@ for (const f of [10, 14, 22]) {
     const chev = r(part($('sub'), 'chevron'));
     near(r($('sub')).right - chev.right, 0, 'the chevron\'s cell ends at the row\'s edge');
     near(chev.width, H, 'the chevron\'s cell is H wide');
-    near(parseFloat(getComputedStyle($('plain')).borderTopLeftRadius), token(w, '--nested-radius'), 'the nested corner');
+    near(parseFloat(getComputedStyle($('plain')).borderTopLeftRadius), token(w, '--radius-nested'), 'the nested corner');
     // L-117: the chevron is the small icon size (F), centred in its cell and on the row's line. Fails on the md glyph.
-    const g = r(part($('sub'), 'chevron').querySelector('svg')), sm = token(w, '--icon-sm'), row = r($('sub'));
+    const g = r(part($('sub'), 'chevron').querySelector('svg')), sm = token(w, '--control-icon-sm'), row = r($('sub'));
     near(sm, f, 'the small icon is F'); near(g.width, sm, 'the chevron glyph is the small icon wide'); near(g.height, sm, 'and as tall');
     near(g.left + g.width / 2, chev.left + chev.width / 2, 'the glyph is centred in its cell, across'); near(g.top + g.height / 2, row.top + row.height / 2, 'and on the row\'s line');
     $('m').open = false;
@@ -113,6 +113,6 @@ await test('ui-menu-item: a radio item draws its dot in CSS, half the glyph, onl
   $('m').open = true;
   await settle(w);
   const dot = (id) => getComputedStyle(part($(id), 'mark'), '::before');
-  near(parseFloat(dot('md').width), token(w, '--icon-md') / 2, 'the dot is half the md glyph');
+  near(parseFloat(dot('md').width), token(w, '--control-icon-md') / 2, 'the dot is half the md glyph');
   eq([dot('md').visibility, dot('s').visibility, getComputedStyle(part($('md'), 'mark').querySelector('svg')).display], ['visible', 'hidden', 'none'], 'shown on the checked radio item, not on the others; no svg');
 });

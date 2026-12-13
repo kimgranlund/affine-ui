@@ -5,7 +5,7 @@
 @layer kit {
   /* tokens */
   block-transcript {
-    --_block-transcript-jump-offset: var(--block-transcript-jump-offset, var(--margin, 0.4375em));
+    --_block-transcript-jump-offset: var(--block-transcript-jump-offset, var(--control-margin, 0.4375em));
   }
   block-transcript { display: grid; grid-template-columns: minmax(0, 1fr); min-inline-size: 0; }
   block-transcript[hidden] { display: none !important; }

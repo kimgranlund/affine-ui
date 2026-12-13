@@ -67,7 +67,7 @@ section('generated');
     ...[...(cat.blocks ?? []), ...(cat.shells ?? [])].flatMap((c) => [...Object.keys(c).filter((k) => !LAYER_ENTRY.includes(k)).map((k) => `${c.tag}.${k}`), ...(c.private ?? []).flatMap((x) => Object.keys(x).filter((k) => !PRIVATE_ENTRY.includes(k)).map((k) => `${x.tag}.${k}`))]),
   ];
   for (const k of strayKeys(JSON.parse(json))) leaks.push(`kit/catalog.json has components ${k}, a key outside the entry's allow-list`);
-  const strayFixture = JSON.parse(json); strayFixture.components[0].tokenList = list.find((m) => m.tag === strayFixture.components[0].tag)?.tokens ?? ['--slot'];
+  const strayFixture = JSON.parse(json); strayFixture.components[0].tokenList = list.find((m) => m.tag === strayFixture.components[0].tag)?.tokens ?? ['--control-slot'];
   check(!strayKeys(JSON.parse(json)).length && strayKeys(strayFixture).join() === `${strayFixture.components[0].tag}.tokenList`, `kit/catalog.json: each component entry holds only the ${ENTRY.length} keys catalogFrom emits, and a fixture with the \`tokens\` field under another key (tokenList) is caught`, `${strayKeys(JSON.parse(json)).join(', ') || 'the fixture with tokenList was not caught'}: catalogFrom in scripts/build/catalog.mjs emits from an allow-list; add a new key to ENTRY here only if it is generated`);
   {
     // the layers' allow-lists, each proved: a pattern, a block, a shell and a private entry each given the manifest's `tokens` under another key, and a pattern's `notes` under its own name, must be caught
@@ -77,7 +77,7 @@ section('generated');
       ['a pattern entry with tokenList', fixture((c) => { c.patterns[0].tokenList = layerData.patterns[0].tokens; }), `${real.patterns[0].selector}.tokenList`],
       ['a block entry with tokenList', fixture((c) => { c.blocks[0].tokenList = layerData.blocks[0].tokens; }), `${real.blocks[0].tag}.tokenList`],
       ['a shell entry with tokenList', fixture((c) => { c.shells[0].tokenList = layerData.shells[0].tokens; }), `${real.shells[0].tag}.tokenList`],
-      ['a private entry with tokenList', fixture((c) => { c.shells[0].private[0].tokenList = ['--slot']; }), `${real.shells[0].private[0]?.tag}.tokenList`],
+      ['a private entry with tokenList', fixture((c) => { c.shells[0].private[0].tokenList = ['--control-slot']; }), `${real.shells[0].private[0]?.tag}.tokenList`],
     ];
     for (const [what, c, want] of cases) if (strayKeys(c).join() !== want) miss.push(`${what}: got ${strayKeys(c).join() || 'nothing'}`);
     const noted = layerData.patterns.find((m) => m.notes.length);
@@ -205,8 +205,8 @@ section('generated');
     ];
     for (const [what, c, text, wantText] of cases) if (!guideProblems(c, text, w).some((x) => x.includes(wantText))) miss.push(`${what} was not caught`);
     // and the derivation alone moved, the catalog untouched: an entry the manifests gain must be missed by the catalog
-    const more = structuredClone(groups); more.find((g) => g.id === 'grid').guidance.push({ tokens: ['--grid-extra'], layer: 'semantic', kind: 'length', scales: 'F', what: 'x', use: 'y' });
-    if (!guideProblems(real, md, wantGuides(more)).some((x) => x.includes('lacks the entry --grid-extra'))) miss.push('an entry the manifests gain alone was not caught');
+    const more = structuredClone(groups); more.find((g) => g.id === 'page').guidance.push({ tokens: ['--page-extra'], layer: 'semantic', kind: 'length', scales: 'F', what: 'x', use: 'y' });
+    if (!guideProblems(real, md, wantGuides(more)).some((x) => x.includes('lacks the entry --page-extra'))) miss.push('an entry the manifests gain alone was not caught');
     check(!miss.length, `kit/catalog.json and kit/catalog.md guidance: a leaked decision, a leaked tokens key, a dropped entry, a changed use, a missing section (motion, materials), a dropped md line (geometry, materials), a renamed md section and an entry the manifests gain alone each fail (${cases.length + 1} fixtures)`, miss.join('; '));
   }
   for (const m of list) {
@@ -308,9 +308,9 @@ section('generated');
   const count = Object.keys(kitCatalog.readBy ?? {}).length, pairs = Object.values(kitCatalog.readBy ?? {}).reduce((n, by) => n + Object.values(by).flat().length, 0);
   check(!found.length, `kit/catalog.json: every component's \`reads\` and the reverse index \`readBy\` equal a second derivation from the stylesheets (${count} tokens, ${pairs} reads by components, patterns, blocks and shells)`, `${found.slice(0, 6).join('; ')}${found.length > 6 ? `; and ${found.length - 6} more` : ''}. readsFrom and cssReads in scripts/build/reads.mjs make them; run \`npm run build\``);
   // the fixtures: each form of a read, both readers; a read in a comment or a string, and a declaration, are no read; a read dropped from the index fails
-  const forms = [['VAR(--slot)', true], ['var(\n  --slot )', true], ['var( /* c */ --slot)', true], ['var(--x, var(--slot, 1em))', true], ['/* var(--slot) */', false], ['content: "var(--slot)"', false], ["content: 'a\\' var(--slot)'", false], ['--slot: 1px', false], ['--x: var(--slotted)', false]];
+  const forms = [['VAR(--control-slot)', true], ['var(\n  --control-slot )', true], ['var( /* c */ --control-slot)', true], ['var(--x, var(--control-slot, 1em))', true], ['/* var(--control-slot) */', false], ['content: "var(--control-slot)"', false], ["content: 'a\\' var(--control-slot)'", false], ['--control-slot: 1px', false], ['--x: var(--slotted)', false]];
   const miss = [];
-  for (const [css, reads] of forms) for (const [who, fn] of [['cssReads', cssReads], ['the second reader', reader]]) if (fn(`a { ${css}; }`).includes('--slot') !== reads) miss.push(`${who} ${reads ? 'misses' : 'counts'} ${JSON.stringify(css)}`);
+  for (const [css, reads] of forms) for (const [who, fn] of [['cssReads', cssReads], ['the second reader', reader]]) if (fn(`a { ${css}; }`).includes('--control-slot') !== reads) miss.push(`${who} ${reads ? 'misses' : 'counts'} ${JSON.stringify(css)}`);
   const dropped = structuredClone(kitCatalog);
   const victim = Object.keys(dropped.readBy).find((t) => dropped.readBy[t].components.length);
   if (victim) { const tag = dropped.readBy[victim].components.shift(); dropped.components.find((c) => c.tag === tag).reads = dropped.components.find((c) => c.tag === tag).reads.filter((x) => x !== victim); }
@@ -324,11 +324,11 @@ section('generated');
   const bb = bt && noBlock.readBy[bt].blocks.shift();
   if (!bt || !readsProblems(noBlock, want).some((p) => p.startsWith(`readBy ${bt} blocks:`) && p.includes(`lacks ${bb}`))) miss.push(`a block dropped from readBy only was not found (${bt} ${bb})`);
   // an escape outside a string: the escaped quote opens no string, so the read after it counts (cssReads only: the second reader's string cut takes that quote for one)
-  if (!cssReads('a\\"b { inline-size: var(--slot); content: "x"; }').includes('--slot')) miss.push('cssReads took an escaped quote outside a string for the start of one and missed the read after it');
-  const commented = await derive((f) => (f === 'kit/components/button/button.css' ? `${texts.get(f)}\n/* var(--shell-measure) */ a { content: "var(--shell-measure)"; }` : texts.get(f)));
+  if (!cssReads('a\\"b { inline-size: var(--control-slot); content: "x"; }').includes('--control-slot')) miss.push('cssReads took an escaped quote outside a string for the start of one and missed the read after it');
+  const commented = await derive((f) => (f === 'kit/components/button/button.css' ? `${texts.get(f)}\n/* var(--layout-measure) */ a { content: "var(--layout-measure)"; }` : texts.get(f)));
   if (readsProblems(kitCatalog, commented).length) miss.push('the second derivation counted a read in a comment or a string');
-  const extra = await derive((f) => (f === 'kit/components/button/button.css' ? `${texts.get(f)}\nui-button { inline-size: var(--shell-measure); }` : texts.get(f)));
-  if (!readsProblems(kitCatalog, extra).some((p) => p.includes('ui-button reads: lacks --shell-measure'))) miss.push('a new read in a stylesheet was not found missing from the catalog');
+  const extra = await derive((f) => (f === 'kit/components/button/button.css' ? `${texts.get(f)}\nui-button { inline-size: var(--layout-measure); }` : texts.get(f)));
+  if (!readsProblems(kitCatalog, extra).some((p) => p.includes('ui-button reads: lacks --layout-measure'))) miss.push('a new read in a stylesheet was not found missing from the catalog');
   check(!miss.length, `kit/catalog.json reads: both readers take each form and skip a comment, a string and a declaration, an escape outside a string, and the comparison catches a dropped read, a new one, a wrong pattern and a dropped block in readBy only (${forms.length * 2 + 6} fixtures)`, miss.join('; '));
   // Not relied on: the query table of the type-roles lane is a record of one day, not a source. No generator or check names it.
   const needle = ['docs', 'loops', 'type-roles'].join('/');

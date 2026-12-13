@@ -8,19 +8,19 @@
   /* tokens */
   figure.code {
     --_pattern-code-bar-height: var(--pattern-code-bar-height, var(--control-height, 2.375em));
-    --_pattern-code-text-edge: var(--pattern-code-text-edge, var(--text-edge, 0.875em));
-    --_pattern-code-bar-end: var(--pattern-code-bar-end, var(--margin, 0.4375em));
-    --_pattern-code-gap: var(--pattern-code-gap, var(--gutter, 0.4375em));
-    --_pattern-code-border-width: var(--pattern-code-border-width, var(--border, 1px));
+    --_pattern-code-text-edge: var(--pattern-code-text-edge, var(--control-text-edge, 0.875em));
+    --_pattern-code-bar-end: var(--pattern-code-bar-end, var(--control-margin, 0.4375em));
+    --_pattern-code-gap: var(--pattern-code-gap, var(--control-gutter, 0.4375em));
+    --_pattern-code-border-width: var(--pattern-code-border-width, var(--control-border, 1px));
     --_pattern-code-border-color: var(--pattern-code-border-color, var(--color-line, gainsboro));
-    --_pattern-code-radius: var(--pattern-code-radius, var(--surface-radius, 1.1875em));
+    --_pattern-code-radius: var(--pattern-code-radius, var(--radius-surface, 1.1875em));
     --_pattern-code-bg: var(--pattern-code-bg, var(--color-under-1, gainsboro));
     --_pattern-code-fg: var(--pattern-code-fg, var(--color-ink, black));
     --_pattern-code-label-fg: var(--pattern-code-label-fg, var(--color-muted, dimgray));
-    --_pattern-code-label-font-size: var(--pattern-code-label-font-size, var(--text-label, 0.875em));
+    --_pattern-code-label-font-size: var(--pattern-code-label-font-size, var(--type-label, 0.875em));
     --_pattern-code-letter-spacing: var(--pattern-code-letter-spacing, normal);
     --_pattern-code-font: var(--pattern-code-font, var(--font-mono, ui-monospace, Menlo, monospace));
-    --_pattern-code-focus-ring: var(--pattern-code-focus-ring, var(--focus-ring, 2px solid steelblue));
+    --_pattern-code-focus-ring: var(--pattern-code-focus-ring, var(--color-focus-ring, 2px solid steelblue));
     --_pattern-code-focus-offset: var(--pattern-code-focus-offset, 0px);
   }
   /* The figure draws the ground, edge and corners and clips nothing: a ring on the pre is drawn outside the pre, over the edge, and no ancestor cuts it (kit/patterns/CLAUDE.md, 11). */

@@ -5,14 +5,14 @@
   /* tokens */
   ui-avatar {
     --_avatar-size: var(--avatar-size, var(--control-height, 2.375em));
-    --_avatar-sm-size: var(--avatar-sm-size, var(--nested-height, 1.5em));
-    --_avatar-lg-size: var(--avatar-lg-size, calc(var(--control-height, 2.375em) + var(--slot, 1.5em)));
+    --_avatar-sm-size: var(--avatar-sm-size, var(--small-nested-height, 1.5em));
+    --_avatar-lg-size: var(--avatar-lg-size, calc(var(--control-height, 2.375em) + var(--control-slot, 1.5em)));
     --_avatar-radius: var(--avatar-radius, 50%);
     --_avatar-bg: var(--avatar-bg, var(--color-track, gainsboro));
     --_avatar-fg: var(--avatar-fg, var(--color-ink, black));
-    --_avatar-font-size: var(--avatar-font-size, var(--text-body, 1em));
-    --_avatar-sm-font-size: var(--avatar-sm-font-size, var(--text-label, 0.875em));
-    --_avatar-lg-font-size: var(--avatar-lg-font-size, var(--text-heading, 1.5em));
+    --_avatar-font-size: var(--avatar-font-size, var(--type-body, 1em));
+    --_avatar-sm-font-size: var(--avatar-sm-font-size, var(--type-label, 0.875em));
+    --_avatar-lg-font-size: var(--avatar-lg-font-size, var(--type-heading, 1.5em));
   }
   ui-avatar { position: relative; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; flex: none; width: var(--_avatar-size); height: var(--_avatar-size); border-radius: var(--_avatar-radius); overflow: hidden; vertical-align: middle; background: var(--_avatar-bg); color: var(--_avatar-fg); user-select: none; -webkit-user-select: none; }
   ui-avatar[size="sm"] { width: var(--_avatar-sm-size); height: var(--_avatar-sm-size); }

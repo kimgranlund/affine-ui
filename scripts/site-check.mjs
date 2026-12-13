@@ -56,7 +56,7 @@ export const said = (key) => { const chord = key.includes('+'); return key.split
 /** The first letter of a sentence after a prefix is lower case unless it starts a name in code or an acronym. */
 const lower = (t) => (/^(`|ui-)/.test(t) || /^[A-Z][A-Z]/.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1));
 
-/** The step a colour role names in a mode, read here a second time from the colour manifest: for a step of a scale (`var(--critical-11)`, `var(--accent-contrast)`, `var(--neutral-a3)`),
+/** The step a colour role names in a mode, read here a second time from the colour manifest: for a step of a scale (`var(--color-critical-11)`, `var(--color-accent-contrast)`, `var(--color-neutral-a3)`),
  *  that mode's family, from the note on the step itself or, for a contrast colour, on the scale's step 9, and the step ("red 11", "blue contrast"); else the value as written. */
 /** A colour swatch's label (L-058), derived a second time from the scale's rule, never from site/pages.mjs: 1 to 8 read step 12, 9 to 12 step 1, but Radix's bright scales carry the
  *  dark end on their solids 9 and 10 (12 in light, 1 in dark); an alpha step reads as its number; a tonal step under 500 reads the ramp's 950, from 500 its 050. */
@@ -69,11 +69,11 @@ const labelTwin = (fam, f, kind, k) => {
 const stepIn = (group, name, mode) => {
   const c = group.constants.find((x) => x.name === name), v = String(c?.default ?? '');
   const pick = v.startsWith('light-dark(') ? (() => { const inner = v.slice('light-dark('.length, -1); let d = 0; for (let i = 0; i < inner.length; i++) { if (inner[i] === '(') d++; else if (inner[i] === ')') d--; else if (inner[i] === ',' && d === 0) return (mode === 'light' ? inner.slice(0, i) : inner.slice(i + 1)).trim(); } return inner; })() : v.trim();
-  const to = pick.match(/^var\((--color-[a-z0-9-]+)\)$/); // a role that names another (an alias kept until a bump, as paper was until 0.34.0) reads that role's step
+  const to = pick.match(/^var\((--color-(?!(?:neutral|accent|critical|warning|success|information)-(?:a?\d+|contrast)\))[a-z0-9-]+)\)$/); // a role that names another (an alias kept until a bump, as paper was until 0.34.0) reads that role's step
   if (to && to[1] !== name) return stepIn(group, to[1], mode);
-  const m = pick.match(/^var\(--([a-z]+)-(a?\d+|contrast)\)$/);
+  const m = pick.match(/^var\(--color-([a-z]+)-(a?\d+|contrast)\)$/);
   if (!m) return pick;
-  const own = group.constants.find((x) => x.name === `--${m[1]}-${m[2] === 'contrast' ? '9' : m[2]}`);
+  const own = group.constants.find((x) => x.name === `--color-${m[1]}-${m[2] === 'contrast' ? '9' : m[2]}`);
   const src = String(own?.note ?? '').match(/source: light ([a-z]+) [a\d]+ \| dark ([a-z]+) [a\d]+/);
   return src ? `${mode === 'light' ? src[1] : src[2]} ${m[2]}` : pick;
 };
@@ -110,7 +110,7 @@ const shadowsIn = (g) => new Set((g.guidance ?? []).filter((e) => e.kind === 'sh
 /** A shadow's layers, cut here a second time at each comma not inside parentheses; `none` is none. */
 export const layersTwin = (formula) => { const v = String(formula).trim(); if (v === 'none') return []; const out = []; let depth = 0, from = 0; for (let i = 0; i < v.length; i++) { if (v[i] === '(') depth++; else if (v[i] === ')') depth--; else if (v[i] === ',' && depth === 0) { out.push(v.slice(from, i).trim()); from = i + 1; } } out.push(v.slice(from).trim()); return out; };
 /** One layer's numbers: the multiples of M of its drop, blur and spread (a bare 0 is none), and its two alphas, by the order they are written. */
-export const numbersTwin = (layer) => { const lens = [...layer.replace(/light-dark\([\s\S]*$/, '').matchAll(/calc\((-?[\d.e-]+) \* var\(--margin\)\)|(?<=\s|^)0(?=\s|$)/g)].map((m) => (m[1] === undefined ? 0 : Number(m[1]))).slice(1); const alphas = [...layer.matchAll(/\/ ([\d.e-]+)\)/g)].map((m) => Number(m[1])); return { drop: lens[0] ?? NaN, blur: lens[1] ?? NaN, spread: lens[2] ?? 0, light: alphas[0], dark: alphas[1] }; };
+export const numbersTwin = (layer) => { const lens = [...layer.replace(/light-dark\([\s\S]*$/, '').matchAll(/calc\((-?[\d.e-]+) \* var\(--control-margin\)\)|(?<=\s|^)0(?=\s|$)/g)].map((m) => (m[1] === undefined ? 0 : Number(m[1]))).slice(1); const alphas = [...layer.matchAll(/\/ ([\d.e-]+)\)/g)].map((m) => Number(m[1])); return { drop: lens[0] ?? NaN, blur: lens[1] ?? NaN, spread: lens[2] ?? 0, light: alphas[0], dark: alphas[1] }; };
 /** The Casts rows of a group (L-064): each shadow's name, its far drop at 10, 14 and 22px as a null cell the browser probes, its count of layers and its use (CAST_USE in site/copy.mjs). */
 const castsTwin = (g) => g.derived.filter((d) => shadowsIn(g).has(d.name)).map((d) => [d.name, null, null, null, `${layersTwin(d.formula).length}`, CAST_USE[d.name.slice('--elevation-'.length)] ?? '']);
 /** The markup with one attribute more on its root, after the others (`style` unless `name` says), escaped as an attribute is. */
@@ -267,15 +267,15 @@ export function expected({ catalog, components, patterns, blocks, shells, tokens
   if (matG && elevG && card && materials.length) {
     once = printOnce();
     const shown = (r) => { const x = RELIEF_SPECIMENS[r]; const m = components.find((c) => c.id === x?.component); return m ? { tag: [m.tag, ...Object.entries(x.attrs ?? {}).map(([n, v]) => `${n}="${v}"`)].join(' '), markup: Object.entries(x.attrs ?? {}).reduce((k, [n, v]) => styled(k, v, n), m.example) } : { tag: '', markup: '' }; };
-    const shadowRead = (r) => { const n = `--relief-${r}-shadow`, by = (list) => (list ?? []).some((p) => `${p.default}`.includes(n)); return [...components.filter((m) => (m.tokens ?? []).includes(n)).map((m) => m.tag), ...patterns.filter((x) => by(x.properties)).map((x) => x.selector), ...blocks.filter((x) => by(x.properties)).map((x) => x.tag), ...shells.filter((x) => by(x.properties)).map((x) => x.tag)]; };
+    const shadowRead = (r) => { const n = `--materials-relief-${r}-shadow`, by = (list) => (list ?? []).some((p) => `${p.default}`.includes(n)); return [...components.filter((m) => (m.tokens ?? []).includes(n)).map((m) => m.tag), ...patterns.filter((x) => by(x.properties)).map((x) => x.selector), ...blocks.filter((x) => by(x.properties)).map((x) => x.tag), ...shells.filter((x) => by(x.properties)).map((x) => x.tag)]; };
     const matRows = materials.map((id) => { const x = MATERIAL_SETTINGS[id] ?? {}; return [id, x.lighting ?? '', x.transmission ?? '', x.delineation ?? '', once('materials', x.what ?? '')]; });
     const reliefRows = reliefs.map((r) => [r, shown(r).tag, shadowRead(r).join(', ')]);
-    const M = lineAt(tokens.flatMap((g) => g.derived).find((d) => d.name === '--margin')?.line, 14);
+    const M = lineAt(tokens.flatMap((g) => g.derived).find((d) => d.name === '--control-margin')?.line, 14);
     const fourPlaces = (v) => String(Number(v.toFixed(4)));
     const torn = elevG.derived.find((d) => d.name === `--elevation-${TEARDOWN}`);
     const tornLayers = torn ? layersTwin(torn.formula) : [];
     const tornRows = tornLayers.map((l, i) => { const n = numbersTwin(l); return [i === 0 && !l.startsWith('inset') ? 'contact' : `key ${i}`, fourPlaces(n.drop * M), fourPlaces(n.blur * M), fourPlaces(n.spread * M), `${n.light}`, `${n.dark}`]; });
-    const paintRows = matG.constants.filter((c) => c.name.startsWith('--paint-')).map((c) => [c.name, `${c.default}`, once('paint', c.note || '')]);
+    const paintRows = matG.constants.filter((c) => c.name.startsWith('--materials-paint-')).map((c) => [c.name, `${c.default}`, once('paint', c.note || '')]);
     const castNames = elevG.derived.filter((d) => shadowsIn(elevG).has(d.name));
     const spec = [
       ...materials.map((id) => ({ size: 14, markup: reliefs.map((r) => shown(r).markup).join(''), caption: id, material: id })),
@@ -603,14 +603,14 @@ export function assetProblems(html, items) {
 }
 
 /** The static lines: the rules hold on the built file and bite on each fixture. */
-/** The grid is gutterless (tokens/grid, L-001): no stylesheet sets a gap from a gutter token on the sheet's grid, a specimens row, an index or the overlay, and each pattern that places elements on the sheet reads --grid-inset. `files` maps a path to its text. */
+/** The grid is gutterless (tokens/page, L-001): no stylesheet sets a gap from a gutter token on the sheet's grid, a specimens row, an index or the overlay, and each pattern that places elements on the sheet reads --page-inset. `files` maps a path to its text. */
 export const gridProblems = (files) => {
   const out = [];
   for (const [path, css] of Object.entries(files)) {
     if (!/^(kit\/patterns\/(sheet|index|specimens)\/|site\/site\.css)/.test(path)) continue;
     for (const m of css.matchAll(/(?<![\w-])((?:column-|row-)?gap)\s*:\s*([^;}]*)/g)) if (/gutter/.test(m[2])) out.push(`${path} sets ${m[1]}: ${m[2].trim().slice(0, 50)}, a gutter on a grid that has none`);
   }
-  for (const id of ['sheet', 'index', 'specimens']) { const css = files[`kit/patterns/${id}/${id}.css`]; if (css !== undefined && !css.includes('--grid-inset')) out.push(`kit/patterns/${id}/${id}.css places elements on the sheet and does not read --grid-inset`); }
+  for (const id of ['sheet', 'index', 'specimens']) { const css = files[`kit/patterns/${id}/${id}.css`]; if (css !== undefined && !css.includes('--page-inset')) out.push(`kit/patterns/${id}/${id}.css places elements on the sheet and does not read --page-inset`); }
   return out;
 };
 
@@ -680,8 +680,8 @@ export async function siteStatic({ check, derived }) {
   check(!p.specimens.length, 'site: every specimen passes validate and no id repeats on a page', `${p.specimens.slice(0, 6).join('; ')}: a specimen is a manifest example with its ids suffixed (suffixIds in site/pages.mjs); fix the example in its manifest, or the suffix`);
   const gridFiles = {};
   for (const f of ['kit/patterns/sheet/sheet.css', 'kit/patterns/index/index.css', 'kit/patterns/specimens/specimens.css', 'site/site.css']) gridFiles[f] = await read(f).catch(() => '');
-  check(!gridProblems(gridFiles).length, 'site: the grid has no gap (no gutter in a gap on the sheet, a specimens row, an index or the overlay) and sheet, index and specimens read --grid-inset', `${gridProblems(gridFiles).join('; ')}. The columns touch (tokens/grid); what is placed on them pads itself by --grid-inset.`);
-  check(gridProblems({ ...gridFiles, 'kit/patterns/sheet/sheet.css': gridFiles['kit/patterns/sheet/sheet.css'] + '\narticle.sheet > [data-part="part"] { column-gap: var(--_pattern-sheet-gutter); }' }).length > 0 && gridProblems({ ...gridFiles, 'kit/patterns/index/index.css': gridFiles['kit/patterns/index/index.css'].replaceAll('--grid-inset', '--x') }).length > 0, 'site: the grid line catches a gutter in a gap and a pattern that does not read --grid-inset', 'gridProblems in scripts/site-check.mjs no longer sees one');
+  check(!gridProblems(gridFiles).length, 'site: the grid has no gap (no gutter in a gap on the sheet, a specimens row, an index or the overlay) and sheet, index and specimens read --page-inset', `${gridProblems(gridFiles).join('; ')}. The columns touch (tokens/page); what is placed on them pads itself by --page-inset.`);
+  check(gridProblems({ ...gridFiles, 'kit/patterns/sheet/sheet.css': gridFiles['kit/patterns/sheet/sheet.css'] + '\narticle.sheet > [data-part="part"] { column-gap: var(--_pattern-sheet-gutter); }' }).length > 0 && gridProblems({ ...gridFiles, 'kit/patterns/index/index.css': gridFiles['kit/patterns/index/index.css'].replaceAll('--page-inset', '--x') }).length > 0, 'site: the grid line catches a gutter in a gap and a pattern that does not read --page-inset', 'gridProblems in scripts/site-check.mjs no longer sees one');
   const samples = markupSamples(data);
   const lost = formatProblems(samples);
   check(!lost.length, `site: the formatter is lossless on every markup the pages print (${samples.length} samples: each example, counter-example, block example and story code): the formatted text parses to the same tree up to white space, and formatting it again changes nothing`, `${lost.slice(0, 4).join('; ')}${lost.length > 4 ? `; and ${lost.length - 4} more` : ''}. The formatter is site/format.mjs`);
@@ -752,7 +752,7 @@ export async function siteStatic({ check, derived }) {
     check(!missed.length, `site: the Theme and Material line catches each fault in its fixtures (${lookCases.map(([w]) => w).join(', ')})`, `not caught: ${missed.join('; ')}. lookProblems in scripts/site-check.mjs`);
   }
   // L-068: each material's three settings derived from what its scope in tokens/materials/materials.css sets, apart from site/copy.mjs: lighting is lit when a lifted or floating shadow holds a
-  // bevel (--paint-bevel-*) or a cast (--elevation-h<n>), else none; transmission is opaque with no backdrop filter, and with one its blur's strength (the --materials-*-blur constant it reads)
+  // bevel (--materials-paint-bevel-*) or a cast (--elevation-h<n>), else none; transmission is opaque with no backdrop filter, and with one its blur's strength (the --materials-*-blur constant it reads)
   // decides: the strongest blur of the five is frosted, a weaker one clear (no threshold is an input anywhere, so the cut is by rank); delineation is line when the lifted ground is
   // transparent (no ground), else fill. Returns { <id>: { lighting, transmission, delineation } } or a problem string per scope it cannot read.
   const materialSettingsFrom = (css) => {
@@ -761,13 +761,13 @@ export async function siteStatic({ check, derived }) {
     const blurs = {};
     for (const [, id, body] of plain.matchAll(/@scope \(\[data-material="([\w-]+)"\]\) to \(\[data-material\]\) \{\s*:scope, \.scope, ui-tier \{([^}]*)\}/g)) {
       const d = Object.fromEntries([...body.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
-      const shadows = ['lifted', 'floating'].map((r) => d[`--relief-${r}-shadow`] ?? '').join(' ');
-      const filters = ['lifted', 'floating'].map((r) => d[`--relief-${r}-filter`] ?? 'initial').filter((f) => f !== 'initial');
+      const shadows = ['lifted', 'floating'].map((r) => d[`--materials-relief-${r}-shadow`] ?? '').join(' ');
+      const filters = ['lifted', 'floating'].map((r) => d[`--materials-relief-${r}-filter`] ?? 'initial').filter((f) => f !== 'initial');
       const blurName = filters.map((f) => /blur\(calc\(var\((--materials-[\w-]+-blur)\)/.exec(f)?.[1]).find(Boolean);
       if (filters.length && !blurName) { problems.push(`${id}: a backdrop filter with no --materials-*-blur constant: ${filters[0].slice(0, 60)}`); continue; }
       if (blurName) { blurs[id] = Number(constants[blurName]); if (!Number.isFinite(blurs[id])) problems.push(`${id}: ${blurName} is no number in :root`); }
-      if (!d['--relief-lifted-ground']) problems.push(`${id}: sets no --relief-lifted-ground`);
-      out[id] = { lighting: /var\(--paint-bevel-|var\(--elevation-h\d/.test(shadows) ? 'lit' : 'none', transmission: 'opaque', delineation: d['--relief-lifted-ground'] === 'transparent' ? 'line' : 'fill' };
+      if (!d['--materials-relief-lifted-ground']) problems.push(`${id}: sets no --materials-relief-lifted-ground`);
+      out[id] = { lighting: /var\(--materials-paint-bevel-|var\(--elevation-h\d/.test(shadows) ? 'lit' : 'none', transmission: 'opaque', delineation: d['--materials-relief-lifted-ground'] === 'transparent' ? 'line' : 'fill' };
     }
     const strongest = Math.max(...Object.values(blurs));
     for (const [id, b] of Object.entries(blurs)) out[id].transmission = b === strongest ? 'frosted' : 'clear';
@@ -788,7 +788,7 @@ export async function siteStatic({ check, derived }) {
     const casts = (elev?.derived ?? []).filter((d) => shadowsIn(elev).has(d.name)).map((d) => d.name.slice('--elevation-'.length));
     if (!casts.length || !same(Object.keys(uses), casts)) out.push(`CAST_USE names ${Object.keys(uses).join(', ')}, the casts are ${casts.join(', ')}`);
     if (!same(Object.keys(specimensBy), RELS)) out.push(`RELIEF_SPECIMENS names ${Object.keys(specimensBy).join(', ')}, RELIEFS ${RELS.join(', ')}`);
-    for (const [r, x] of Object.entries(specimensBy)) { const m = data.components.find((c) => c.id === x.component); if (!m) out.push(`RELIEF_SPECIMENS: ${r} is shown by ${x.component}, which is no component`); else if (!(m.tokens ?? []).includes(`--relief-${r}-shadow`)) out.push(`RELIEF_SPECIMENS: ${m.tag} does not read the ${r} relief's roles (its manifest's tokens lack --relief-${r}-shadow)`); }
+    for (const [r, x] of Object.entries(specimensBy)) { const m = data.components.find((c) => c.id === x.component); if (!m) out.push(`RELIEF_SPECIMENS: ${r} is shown by ${x.component}, which is no component`); else if (!(m.tokens ?? []).includes(`--materials-relief-${r}-shadow`)) out.push(`RELIEF_SPECIMENS: ${m.tag} does not read the ${r} relief's roles (its manifest's tokens lack --materials-relief-${r}-shadow)`); }
     for (const [layer, id] of bento) if (!(layer === 'components' ? data.components : layer === 'patterns' ? data.patterns : []).some((m) => m.id === id)) out.push(`BENTO names ${layer}/${id}, which is no entry`);
     if (!String(TEARDOWN) || !casts.includes(TEARDOWN)) out.push(`TEARDOWN is ${TEARDOWN}, no cast`);
     return out;
@@ -806,7 +806,7 @@ export async function siteStatic({ check, derived }) {
       ['outline written as fill', tabInputProblems({ settings: { ...MATERIAL_SETTINGS, outline: { ...MATERIAL_SETTINGS.outline, delineation: 'fill' } } }), "outline's delineation is fill, but its scope"],
       ['physical written as unlit', tabInputProblems({ settings: { ...MATERIAL_SETTINGS, physical: { ...MATERIAL_SETTINGS.physical, lighting: 'none' } } }), "physical's lighting is none, but its scope"],
       ['frosted glass\'s blur made weaker than liquid glass\'s', tabInputProblems({ css: materialsCss.replace(/(--materials-frosted-blur:\s*)[\d.]+/, '$10.3') }), "liquid-glass's transmission is clear, but its scope in tokens/materials/materials.css draws frosted"],
-      ['flat given a cast', tabInputProblems({ css: materialsCss.replace(/(@scope \(\[data-material="flat"\]\)[\s\S]*?--relief-floating-shadow:\s*)initial/, '$1var(--elevation-h4)') }), "flat's lighting is none, but its scope"],
+      ['flat given a cast', tabInputProblems({ css: materialsCss.replace(/(@scope \(\[data-material="flat"\]\)[\s\S]*?--materials-relief-floating-shadow:\s*)initial/, '$1var(--elevation-h4)') }), "flat's lighting is none, but its scope"],
     ];
     const missed = inputCases.filter(([, ps, w]) => !ps.some((x) => x.includes(w))).map(([what]) => what);
     check(!missed.length, `site: the tabs' input line catches each fault in its fixtures (${inputCases.map(([w]) => w).join(', ')})`, `not caught: ${missed.join('; ')}. tabInputProblems in scripts/site-check.mjs`);
@@ -912,7 +912,7 @@ export async function siteStatic({ check, derived }) {
     ['a reader dropped from a Read by cell', swapIn('/tokens/color', (h) => h.replace(/(data-table="readers"[\s\S]*?)<span data-token><a href="[^"]*">[^<]*<\/a>,<\/span> /, '$1')), data, 'tables', '/tokens/color readers row '], // the first row with two readers or more (L-065: the first rung has one)
     ['a Read by link to another page', swapIn('/tokens/color', (h) => h.replace(/(data-table="readers"[\s\S]*?<span data-token>)<a href="#\/components\/[^"]*">/, '$1<a href="#/components/card">')), data, 'parts', '/tokens/color: Read by links'],
     // the guidance (L-052): an entry's row dropped from a token sheet, and a sheet's whole Guidance part cut, each fail against the second derivation
-    ['a guidance row dropped from a token sheet', swapIn('/tokens/grid', (h) => h.replace(/(data-table="guidance"[\s\S]*?<tbody>)<tr>[\s\S]*?<\/tr>/, '$1')), data, 'tables', '/tokens/grid guidance: '],
+    ['a guidance row dropped from a token sheet', swapIn('/tokens/page', (h) => h.replace(/(data-table="guidance"[\s\S]*?<tbody>)<tr>[\s\S]*?<\/tr>/, '$1')), data, 'tables', '/tokens/page guidance: '],
     ['the Guidance part cut from a token sheet', swapIn('/tokens/motion', (h) => h.replace(cut('guidance'), '')), data, 'tables', '/tokens/motion: no guidance table'],
     // the matrix (L-023): a state's row of three dropped, and a control's part written in by hand, each fail against the second derivation
     ['a state row dropped from the matrix', swapIn('/stories/matrix', (h) => h.replace(/(?:<figure data-part="specimen"><figcaption>disabled, (?:10|14|22)px<\/figcaption>[\s\S]*?<!--\/specimen--><\/div><\/figure>){3}/, '')), data, 'parts', `/stories/matrix: ${matrixCount - 3} specimens, expected ${matrixCount}`],
@@ -1153,8 +1153,8 @@ export const gridWalk = async ({ paths, twin, heads }) => {
     if (!sheet) { out.push({ path, bad: ['no sheet'], n: 0, parts: 0 }); continue; }
     const box = sheet.getBoundingClientRect();
     const px = (v) => { const e = document.createElement('i'); e.style.cssText = `position:absolute;margin-left:${v}`; sheet.append(e); const n = parseFloat(getComputedStyle(e).marginLeft); e.remove(); return n; };
-    const cols = px('var(--grid-columns)') ? Number(getComputedStyle(sheet).getPropertyValue('--grid-columns')) || 12 : 12;
-    const inset = px('var(--grid-inset)');
+    const cols = px('var(--page-columns)') ? Number(getComputedStyle(sheet).getPropertyValue('--page-columns')) || 12 : 12;
+    const inset = px('var(--page-inset)');
     const colw = box.width / cols;
     const lines = Array.from({ length: cols + 1 }, (_, k) => box.left + k * colw);
     const onLine = (x) => lines.some((l) => Math.abs(l - x) <= TOL);
@@ -1168,11 +1168,11 @@ export const gridWalk = async ({ paths, twin, heads }) => {
     const pageBox = document.documentElement.getBoundingClientRect(), x0 = pageBox.left, x1 = pageBox.right, vw = pageBox.width, win = document.documentElement.clientWidth;
     const left = px('var(--site-left)'), right = px('var(--site-right)');
     if (Math.abs(lines[0] + inset - (x0 + left)) > TOL || Math.abs(lines[cols] - inset - (x1 - right)) > TOL) say(`the sheet's text edges run ${lines[0] + inset}..${lines[cols] - inset}, the page padding gives ${x0 + left}..${x1 - right}`);
-    { // the page's padding is the grid's two steps (tokens/grid): the slot from 72 text sizes up, the gutter (floored at half a slot) below it, equal on every side of main and read live, and no tier multiplies it
+    { // the page's padding is the grid's two steps (tokens/page): the slot from 72 text sizes up, the gutter (floored at half a slot) below it, equal on every side of main and read live, and no tier multiplies it
       const mcs = getComputedStyle(document.querySelector('shell-app > main')), rootF = parseFloat(getComputedStyle(document.documentElement).fontSize);
-      const slot = px('var(--slot)'), compactWant = Math.max(px('var(--grid-gutter)'), slot / 2), want = vw < 72 * rootF ? compactWant : slot, step = vw < 72 * rootF ? 'compact' : 'regular';
-      const ins0 = px('var(--grid-inset)'), pads = [parseFloat(mcs.paddingLeft) + ins0, parseFloat(mcs.paddingRight) + ins0, parseFloat(mcs.paddingTop)];
-      if (pads.some((v) => Math.abs(v - want) > TOL)) say(`the page's padding (left, right, top) is ${pads.join(', ')}px, the ${step} step is ${want}px (the slot ${slot}px; the gutter ${px('var(--grid-gutter)')}px)`);
+      const slot = px('var(--control-slot)'), compactWant = Math.max(px('var(--page-gutter)'), slot / 2), want = vw < 72 * rootF ? compactWant : slot, step = vw < 72 * rootF ? 'compact' : 'regular';
+      const ins0 = px('var(--page-inset)'), pads = [parseFloat(mcs.paddingLeft) + ins0, parseFloat(mcs.paddingRight) + ins0, parseFloat(mcs.paddingTop)];
+      if (pads.some((v) => Math.abs(v - want) > TOL)) say(`the page's padding (left, right, top) is ${pads.join(', ')}px, the ${step} step is ${want}px (the slot ${slot}px; the gutter ${px('var(--page-gutter)')}px)`);
       const hcs = getComputedStyle(document.querySelector('shell-app > header')); // one padding for the header and the main, the same properties: the bar and the sheet sit on one box model
       if (hcs.paddingInlineStart !== mcs.paddingInlineStart || hcs.paddingInlineEnd !== mcs.paddingInlineEnd || Math.abs(parseFloat(mcs.paddingInlineStart) + ins0 - want) > TOL) say(`the header's inline padding is ${hcs.paddingInlineStart} / ${hcs.paddingInlineEnd}, the main's ${mcs.paddingInlineStart} / ${mcs.paddingInlineEnd}, the ${step} step less the inset is ${want - ins0}px`);
       if (Math.abs(left - want) > TOL || Math.abs(right - want) > TOL) say(`--site-left and --site-right are ${left} and ${right}px, the ${step} step is ${want}px`);
@@ -1188,14 +1188,14 @@ export const gridWalk = async ({ paths, twin, heads }) => {
       }
       if (step === 'compact') { // a tier on the page's scope must not reach the edge
         document.body.classList.add('tier-content'); await frame();
-        const t = getComputedStyle(document.querySelector('shell-app > main')), tw = Math.max(px('var(--grid-gutter)'), px('var(--slot)') / 2);
-        if (Math.abs(parseFloat(t.paddingLeft) + px('var(--grid-inset)') - tw) > TOL) say(`under a content tier the compact padding is ${t.paddingLeft} + the inset, not ${tw}px: a tier multiplies the page's edge`);
+        const t = getComputedStyle(document.querySelector('shell-app > main')), tw = Math.max(px('var(--page-gutter)'), px('var(--control-slot)') / 2);
+        if (Math.abs(parseFloat(t.paddingLeft) + px('var(--page-inset)') - tw) > TOL) say(`under a content tier the compact padding is ${t.paddingLeft} + the inset, not ${tw}px: a tier multiplies the page's edge`);
         document.body.classList.remove('tier-content'); await frame();
       }
     }
     if (barEl) { const bcs = getComputedStyle(barEl), l = bar.left + parseFloat(bcs.backgroundPositionX), rr = l + bar.width - cut(bcs.backgroundSize); if (Math.abs(l - (lines[0] + inset)) > TOL || Math.abs(rr - (lines[cols] - inset)) > TOL) say(`the bar's rule runs ${l}..${rr}, not ${lines[0] + inset}..${lines[cols] - inset}`); }
     let n = 0, partsSeen = 0;
-    const figmin = px('var(--shell-sidebar-width)');
+    const figmin = px('var(--layout-sidebar-width)');
     const name = (el) => (el.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 24);
     /** The first (or last) text of an element that is drawn, outside a template and a control: the range of its glyph run. */
     const textRect = (el, last = false) => {
@@ -1242,7 +1242,7 @@ export const gridWalk = async ({ paths, twin, heads }) => {
         // an index in block-index has a stage where its Name column's three columns hold a sidebar and the rest of the body holds a preview's width (9H), the block's clamp (L-036, L-037):
         // then the list is a column of names, its Name column alone on its three columns and every other column not drawn, and the stage is the rest of the body
         const bi = tb.closest('block-index'), listCols = spans[0];
-        const staged = !!bi && listCols * colw >= px('var(--shell-sidebar-width)') && (bodyCols - listCols) * colw >= px('calc(9 * var(--control-height))');
+        const staged = !!bi && listCols * colw >= px('var(--layout-sidebar-width)') && (bodyCols - listCols) * colw >= px('calc(9 * var(--control-height))');
         if (bi && bi.matches(':state(staged)') !== staged) say(`the ${id} index is ${bi.matches(':state(staged)') ? '' : 'not '}staged where its ${listCols} columns (${listCols * colw}px) and the body's other ${bodyCols - listCols} say it should ${staged ? '' : 'not '}be`);
         if (staged) {
           spans = spans.map((x, j) => (j === 0 ? x : 0));
@@ -1388,7 +1388,7 @@ export const fitWalk = async ({ paths }) => {
           const rr = parseFloat(getComputedStyle(row[k], '::before').right);
           if (rr !== 0) bad.push(`the rule of "${row[k].querySelector('figcaption')?.textContent}" ends ${rr}px past its figure, and the figures touch`);
         }
-        const lastRule = parseFloat(getComputedStyle(row.at(-1), '::before').right), firstRule = parseFloat(getComputedStyle(row[0], '::before').left), ins = (() => { const e = document.createElement('i'); e.style.cssText = 'position:absolute;margin-left:var(--grid-inset)'; (row[0].closest('[data-specimen]') ? row[0] : document.querySelector('#page article.sheet')).append(e); const n = parseFloat(getComputedStyle(e).marginLeft); e.remove(); return n; })();
+        const lastRule = parseFloat(getComputedStyle(row.at(-1), '::before').right), firstRule = parseFloat(getComputedStyle(row[0], '::before').left), ins = (() => { const e = document.createElement('i'); e.style.cssText = 'position:absolute;margin-left:var(--page-inset)'; (row[0].closest('[data-specimen]') ? row[0] : document.querySelector('#page article.sheet')).append(e); const n = parseFloat(getComputedStyle(e).marginLeft); e.remove(); return n; })();
         if (Math.abs(lastRule - ins) > 1 / 16) bad.push(`the last figure of a row draws its rule ${lastRule}px short of its end, one inset is ${ins}px`);
         if (Math.abs(firstRule - ins) > 1 / 16) bad.push(`the first figure of a row draws its rule from ${firstRule}px, one inset is ${ins}px`);
         if ((i === 0) !== (getComputedStyle(row[0], '::before').display === 'none')) bad.push(i === 0 ? 'the first row of specimens draws a rule under the rule above it' : `row ${i + 1} of specimens draws no rule`);
@@ -1530,7 +1530,7 @@ export const hierarchyWalk = async ({ paths, extent, colour }) => {
       ['a part label', 'article.sheet > section[data-part="part"] > [data-part="label"]', '--color-muted'],
       ['a specimen caption', 'figure[data-part="specimen"] > figcaption', '--color-muted'], ['a paragraph of a body', 'section[data-part="part"] > [data-part="body"] > p', '--color-ink'],
       // L-053: a link in the content is the accent's text step (step 11, as the demo's links), underlined, the user's "Links in the accent colour"; a link's code takes it too
-      ['a link in a part', 'section[data-part="part"] a:any-link:not([data-specimen] *)', '--accent-11'],
+      ['a link in a part', 'section[data-part="part"] a:any-link:not([data-specimen] *)', '--color-accent-11'],
     ];
     for (const [what, sel, role] of classes) {
       const el = sheet.querySelector(sel);
@@ -1550,7 +1550,7 @@ export const hierarchyWalk = async ({ paths, extent, colour }) => {
       const cs = getComputedStyle(parts[1]);
       const pcs = getComputedStyle(parts[1], '::before');
       if (pcs.borderTopColor !== edge || parseFloat(pcs.borderTopWidth) <= 0) say(`a part's rule is ${pcs.borderTopColor} ${pcs.borderTopWidth}, the edge role is ${edge}`);
-      const r = parts[1].getBoundingClientRect(), ins = px('var(--grid-inset)'), ruleL = r.left + parseFloat(pcs.left), ruleR = r.right - parseFloat(pcs.right);
+      const r = parts[1].getBoundingClientRect(), ins = px('var(--page-inset)'), ruleL = r.left + parseFloat(pcs.left), ruleR = r.right - parseFloat(pcs.right);
       if (extent && (Math.abs(ruleL - (box.left + ins)) > 1 / 16 || Math.abs(ruleR - (box.right - ins)) > 1 / 16)) say(`a part's rule runs ${ruleL}..${ruleR}, not from the first column line + the inset to the last column's end - the inset (${box.left + ins}..${box.right - ins})`);
     }
     const ys = [];
@@ -1568,7 +1568,7 @@ export const hierarchyWalk = async ({ paths, extent, colour }) => {
         const tr = t.getBoundingClientRect(), left = tr.left;
         if (!(left > box.left + 1 / 16) || tr.right - left >= box.width - 1 / 16) say(`${t.dataset.table}: a row's rule runs ${left}..${tr.right}, as wide as the sheet ${box.left}..${box.right}`);
         const rcells = [...(rows[0]?.querySelectorAll('td, th') ?? [])];
-        rcells.forEach((c, k) => { const cw = c.getBoundingClientRect().width, got = cw - cut(getComputedStyle(c).backgroundSize), want = cw - (k === 0 ? px('var(--grid-inset)') : 0) - (k === rcells.length - 1 ? px('var(--grid-inset)') : 0); if (Math.abs(got - want) > 1 / 16) say(`${t.dataset.table}: the rule under a cell of "${c.textContent.trim().slice(0, 20)}" is ${got}px wide, it should be ${want}px (the cell's ${cw}px, less one inset at the table's outer ends): the row's rule is broken or crosses an outer inset`); });
+        rcells.forEach((c, k) => { const cw = c.getBoundingClientRect().width, got = cw - cut(getComputedStyle(c).backgroundSize), want = cw - (k === 0 ? px('var(--page-inset)') : 0) - (k === rcells.length - 1 ? px('var(--page-inset)') : 0); if (Math.abs(got - want) > 1 / 16) say(`${t.dataset.table}: the rule under a cell of "${c.textContent.trim().slice(0, 20)}" is ${got}px wide, it should be ${want}px (the cell's ${cw}px, less one inset at the table's outer ends): the row's rule is broken or crosses an outer inset`); });
       }
     }
     for (const c of sheet.querySelectorAll('section.story[data-ruled] > pre[data-part="code"]')) { const r = c.getBoundingClientRect(), cs = getComputedStyle(c); if (parseFloat(cs.borderTopWidth) > 0) ys.push(['a code rule', r.top]); if (parseFloat(cs.borderBottomWidth) > 0) ys.push(['a code rule', r.bottom]); }
@@ -1869,7 +1869,7 @@ export async function siteBrowser({ context, base, name, check, beat = () => {},
   for (const p of GRID_PAGES) if (!paths.includes(p)) gridBad.push(`${p}: a page the grid walk visits is no route`);
   const gridGot = new Map(); for (const g of await Promise.all(gridT.map((t) => t()))) for (const [width, r] of g) gridGot.set(width, r);
   for (const width of GRID_WIDTHS) { const r = gridGot.get(width); tally.n += r.n; tally.parts += r.parts; tally.pages += r.pages; gridBad.push(...r.bad); }
-  check(!gridBad.length, `${name}: at ${GRID_WIDTHS.join(', ')}px every label, paragraph, list item, code block, table cell and specimen of a part sits on the column line its layout gives it (a label on line 1, a body block on line 3 beside or line 1 folded, a table's columns by their spans in that layout, a figure by its columns), a table or figure box is on two lines, none passes column 12, a table that cannot hold its columns scrolls in its body, and the bar and every part share the sheet's edges (${tally.n} elements in ${tally.parts} parts, ${tally.pages} page views)`, `${gridBad.length} off the grid, first: ${gridBad.slice(0, 6).join(' | ')}. The grid is tokens/grid and the sheet pattern's columns; a table's columns are data-span and data-span-folded on its headings (kit/patterns/index, SPANS in site/pages.mjs)`);
+  check(!gridBad.length, `${name}: at ${GRID_WIDTHS.join(', ')}px every label, paragraph, list item, code block, table cell and specimen of a part sits on the column line its layout gives it (a label on line 1, a body block on line 3 beside or line 1 folded, a table's columns by their spans in that layout, a figure by its columns), a table or figure box is on two lines, none passes column 12, a table that cannot hold its columns scrolls in its body, and the bar and every part share the sheet's edges (${tally.n} elements in ${tally.parts} parts, ${tally.pages} page views)`, `${gridBad.length} off the grid, first: ${gridBad.slice(0, 6).join(' | ')}. The grid is tokens/page and the sheet pattern's columns; a table's columns are data-span and data-span-folded on its headings (kit/patterns/index, SPANS in site/pages.mjs)`);
   // 3b2. the bar and the head (L-010, L-053) at 320, 380, 850 and 1340px, on Home, the components page and a component's sheet: the tabs a row where the parts fit, else behind one menu button; one left text edge, the underline on the rule
   const barBad = [], roleBad = [], roleSeen = new Set();
   const { bar: barGot, roles: roleGot } = await barRolesT();
@@ -2079,7 +2079,7 @@ async function siteWiring({ open, base, name, shard = 0, of = 1, beat = () => {}
     const read = () => o.page.evaluate(() => {
       const scopes = [...document.querySelectorAll('#page .scope[data-specimen]:not([data-preview])')];
       const size = (e) => parseFloat(getComputedStyle(e).fontSize);
-      return { n: scopes.length, specimens: scopes.map((s) => ({ size: size(s), tier: getComputedStyle(s).getPropertyValue('--tier').trim(), own: !!s.querySelector('ui-tier'), cap: s.closest('figure')?.querySelector('figcaption')?.textContent ?? null })), h1: size(document.querySelector('#page h1')), bar: size(document.querySelector('.site-bar')), panel: size(document.querySelector('ui-popover.site-settings')), attr: document.documentElement.getAttribute('data-tier'), stored: (() => { try { return JSON.parse(localStorage.getItem('affine-ui-site') ?? '{}').tier ?? null; } catch { return null; } })(), value: document.querySelector('ui-select[data-site="tier"]')?.value };
+      return { n: scopes.length, specimens: scopes.map((s) => ({ size: size(s), tier: getComputedStyle(s).getPropertyValue('--tiers-base').trim(), own: !!s.querySelector('ui-tier'), cap: s.closest('figure')?.querySelector('figcaption')?.textContent ?? null })), h1: size(document.querySelector('#page h1')), bar: size(document.querySelector('.site-bar')), panel: size(document.querySelector('ui-popover.site-settings')), attr: document.documentElement.getAttribute('data-tier'), stored: (() => { try { return JSON.parse(localStorage.getItem('affine-ui-site') ?? '{}').tier ?? null; } catch { return null; } })(), value: document.querySelector('ui-select[data-site="tier"]')?.value };
     });
     const go = async (hash) => { await o.page.evaluate((h) => { location.hash = h; }, hash); await settle(o.page); await settle(o.page); };
     const pick = async (value) => { await o.page.evaluate((v) => { const e = document.querySelector('[data-site="tier"]'); e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); }, value); await settle(o.page); await settle(o.page); };
@@ -2091,8 +2091,8 @@ async function siteWiring({ open, base, name, shard = 0, of = 1, beat = () => {}
         const fixed = /control/.test(b.cap) || /three-tiers/.test(where) || b.own;
         const want = fixed ? b.size : b.size + STEP[t];
         if (Math.abs(g.size - want) > 0.01) bad.push(`${where} specimen "${b.cap}" under ${t}: drawn at ${g.size}px, expected ${want}px`);
-        if (!fixed && t !== 'product' && Math.abs(Number(g.tier) - MULT[t]) > 0.001) bad.push(`${where} specimen "${b.cap}" under ${t}: --tier is ${g.tier}, expected ${MULT[t]}`);
-        if (t === 'product' && !fixed && g.tier !== b.tier) bad.push(`${where} specimen "${b.cap}" under product: --tier is ${g.tier}, the build's is ${b.tier} (the tier class stayed)`);
+        if (!fixed && t !== 'product' && Math.abs(Number(g.tier) - MULT[t]) > 0.001) bad.push(`${where} specimen "${b.cap}" under ${t}: --tiers-base is ${g.tier}, expected ${MULT[t]}`);
+        if (t === 'product' && !fixed && g.tier !== b.tier) bad.push(`${where} specimen "${b.cap}" under product: --tiers-base is ${g.tier}, the build's is ${b.tier} (the tier class stayed)`);
         if (fixed || t === 'product') { if (g.cap !== b.cap) bad.push(`${where} specimen "${b.cap}" under ${t}: captioned "${g.cap}", it should read as under Product`); }
         else if (!(g.cap ?? '').includes(`${want}px`) || !(g.cap ?? '').includes(`(${label(t)})`)) bad.push(`${where} specimen "${b.cap}" under ${t}: captioned "${g.cap}", which does not name ${want}px and (${label(t)})`);
       });
@@ -2477,8 +2477,8 @@ async function siteWiring({ open, base, name, shard = 0, of = 1, beat = () => {}
   // the h1 a navigation focuses is where a screen reader starts: after a key it draws the kit's focus ring, as any focus a keyboard user must see (L-026); after a click none (L-024), so a pointer user sees no ring on a heading
   await line('the focused h1', async () => {
     const o = await fresh('#/components'); const bad = [];
-    const ring = await o.page.evaluate(() => { const p = document.createElement('i'); p.style.outline = 'var(--focus-ring)'; document.getElementById('page').append(p); const cs = getComputedStyle(p), r = `${cs.outlineStyle} ${cs.outlineWidth} ${cs.outlineColor}`; p.remove(); return r; });
-    if (/^none /.test(ring)) bad.push(`the probe for --focus-ring reads ${ring}: the token is not on the page`);
+    const ring = await o.page.evaluate(() => { const p = document.createElement('i'); p.style.outline = 'var(--color-focus-ring)'; document.getElementById('page').append(p); const cs = getComputedStyle(p), r = `${cs.outlineStyle} ${cs.outlineWidth} ${cs.outlineColor}`; p.remove(); return r; });
+    if (/^none /.test(ring)) bad.push(`the probe for --color-focus-ring reads ${ring}: the token is not on the page`);
     const read = () => o.page.evaluate(() => { const a = document.activeElement, cs = getComputedStyle(a); return { h1: a === document.querySelector('#page h1'), outline: `${cs.outlineStyle} ${cs.outlineWidth} ${cs.outlineColor}`, hash: location.hash }; });
     for (const [how, what] of [['a click', 'Patterns'], ['Enter', 'Blocks'], ['a click', 'Tokens'], ['Enter', 'Stories'], ['Enter', 'a row'], ['a click', 'a row']]) {
       if (what === 'a row') { await o.page.evaluate(() => { location.hash = '#/components'; }); await settle(o.page); }
@@ -2489,7 +2489,7 @@ async function siteWiring({ open, base, name, shard = 0, of = 1, beat = () => {}
       if (!r.h1 || !r.outline.startsWith(want)) bad.push(`${how} on ${what} (${r.hash}): focus ${r.h1 ? 'on' : 'not on'} the h1, its outline ${r.outline}; expected on, ${how === 'Enter' ? `the kit's ring, ${ring}` : 'none'}`);
     }
     await done(o, bad);
-    check(!bad.length, `${name}: site: after a navigation by Enter (a bar tab, an index row) the page's h1 has focus and draws the kit's focus ring (--focus-ring), and after a click none`, `${bad.join(' | ')}. The rule is main#page h1[tabindex="-1"] in site/site.css; the focus, with focusVisible from a key since the last navigation, is route() in site/site.js`);
+    check(!bad.length, `${name}: site: after a navigation by Enter (a bar tab, an index row) the page's h1 has focus and draws the kit's focus ring (--color-focus-ring), and after a click none`, `${bad.join(' | ')}. The rule is main#page h1[tabindex="-1"] in site/site.css; the focus, with focusVisible from a key since the last navigation, is route() in site/site.js`);
   });
 
   // the browser's Back and Forward put no input in the page: the ring is decided by the input since the last navigation, so a key before an earlier navigation does not ring the h1 after Back (L-029)
@@ -2524,7 +2524,7 @@ async function siteWiring({ open, base, name, shard = 0, of = 1, beat = () => {}
     const r2 = await at();
     if (r2.head || !/^#\/components\//.test(r2.href ?? '') || r2.href === r1.href) bad.push(`Down from the first row lands on ${r2.tag} ${r2.href}, not the next row's link`);
     // a link's name in code, a row's and a heading's, is the link's accent (L-053): the code inside takes it, not the ink of a name
-    const inks = await o.page.evaluate(() => { const i = document.createElement('i'); i.style.color = 'var(--accent-11)'; document.getElementById('page').append(i); const want = getComputedStyle(i).color; i.remove(); return { want, row: getComputedStyle(document.querySelector('#page block-index tbody td > a[href] > code')).color, head: getComputedStyle(document.querySelector('#page block-index th[scope="rowgroup"] > a[href] > code')).color }; });
+    const inks = await o.page.evaluate(() => { const i = document.createElement('i'); i.style.color = 'var(--color-accent-11)'; document.getElementById('page').append(i); const want = getComputedStyle(i).color; i.remove(); return { want, row: getComputedStyle(document.querySelector('#page block-index tbody td > a[href] > code')).color, head: getComputedStyle(document.querySelector('#page block-index th[scope="rowgroup"] > a[href] > code')).color }; });
     if (inks.row !== inks.want || inks.head !== inks.want) bad.push(`a link's code is ${inks.row} in a row and ${inks.head} in a heading, not accent 11 (${inks.want})`);
     await done(o, bad);
     check(!bad.length, `${name}: site: on Home a group heading's link is a Tab stop (Tab from the filter reaches the Components heading, the next Tab its first row), Down still moves from row to row, and a link's name in code, a row's and a heading's, is accent 11`, `${bad.join(' | ')}. The heading rows are written by indexHtml in site/pages.mjs; the rows' keys are block-index's`);

@@ -31,6 +31,6 @@ The rules are a block's (`kit/blocks/CLAUDE.md`, Author), with these differences
 6. `npm run validate` reads inside a shell and its private components as inside a block (`kit/blocks/CLAUDE.md`).
 7. A page that shows it is `demo/<name>.html` with its own module script: `check` loads every `demo/*.html` and fails on an error or a `ui-`, `block-` or `shell-` tag left undefined.
 
-The App Shell's lengths are tokens in `tokens/shell/`. Docking is a clamp on the shell's first column against `--shell-dock-width`, not a media query and not a script: a media query cannot see F or a tier.
+The App Shell's lengths are tokens in `tokens/layout/`. Docking is a clamp on the shell's first column against `--layout-dock-width`, not a media query and not a script: a media query cannot see F or a tier.
 Inside the sidebar, `@container shell-app-sidebar (width < 8em)` tells the rail from the docked width, since 8F lies between the two at every F. Mark a label `data-rail="hide"` to hide it visually in the rail; keep an icon beside it.
 A shell's test pins the shell's width: the stage's width decides docked or rail.

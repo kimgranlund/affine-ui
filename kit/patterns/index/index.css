@@ -6,13 +6,13 @@
 @layer kit {
   /* tokens */
   table.index {
-    --_pattern-index-border-width: var(--pattern-index-border-width, var(--border, 1px));
+    --_pattern-index-border-width: var(--pattern-index-border-width, var(--control-border, 1px));
     --_pattern-index-line-color: var(--pattern-index-line-color, var(--color-line, gainsboro));
     --_pattern-index-head-line-color: var(--pattern-index-head-line-color, var(--color-edge, lightgray));
-    --_pattern-index-padding-block: var(--pattern-index-padding-block, var(--margin, 0.4375em));
-    --_pattern-index-padding-inline: var(--pattern-index-padding-inline, var(--text-edge, 0.875em));
+    --_pattern-index-padding-block: var(--pattern-index-padding-block, var(--control-margin, 0.4375em));
+    --_pattern-index-padding-inline: var(--pattern-index-padding-inline, var(--control-text-edge, 0.875em));
     --_pattern-index-edge-padding: var(--pattern-index-edge-padding, 0px);
-    --_pattern-index-line-height: var(--pattern-index-line-height, var(--line-body, 1.5em));
+    --_pattern-index-line-height: var(--pattern-index-line-height, var(--type-line-body, 1.5em));
     --_pattern-index-fg: var(--pattern-index-fg, var(--color-ink, black));
     --_pattern-index-hover-bg: var(--pattern-index-hover-bg, var(--color-hover, gainsboro));
     --_pattern-index-press-bg: var(--pattern-index-press-bg, var(--color-press, silver));
@@ -20,22 +20,22 @@
     --_pattern-index-head-fg: var(--pattern-index-head-fg, var(--color-muted, dimgray));
     --_pattern-index-text-fg: var(--pattern-index-text-fg, var(--color-ink, black));
     --_pattern-index-faint-fg: var(--pattern-index-faint-fg, var(--color-faint, darkgray));
-    --_pattern-index-head-font-size: var(--pattern-index-head-font-size, var(--text-label, 0.875em));
+    --_pattern-index-head-font-size: var(--pattern-index-head-font-size, var(--type-label, 0.875em));
     --_pattern-index-head-font-weight: var(--pattern-index-head-font-weight, 500);
-    --_pattern-index-head-padding-block: var(--pattern-index-head-padding-block, var(--margin, 0.5em));
-    --_pattern-index-head-padding-inline: var(--pattern-index-head-padding-inline, var(--text-edge, 1em));
-    --_pattern-index-head-line-height: var(--pattern-index-head-line-height, var(--line-body, calc(24em / 14)));
+    --_pattern-index-head-padding-block: var(--pattern-index-head-padding-block, var(--control-margin, 0.5em));
+    --_pattern-index-head-padding-inline: var(--pattern-index-head-padding-inline, var(--control-text-edge, 1em));
+    --_pattern-index-head-line-height: var(--pattern-index-head-line-height, var(--type-line-body, calc(24em / 14)));
     --_pattern-index-sorted-fg: var(--pattern-index-sorted-fg, var(--color-ink, black));
     --_pattern-index-sort-mark-fg: var(--pattern-index-sort-mark-fg, var(--color-ink, black));
-    --_pattern-index-sort-mark-gap: var(--pattern-index-sort-mark-gap, var(--gutter, 0.5em));
+    --_pattern-index-sort-mark-gap: var(--pattern-index-sort-mark-gap, var(--control-gutter, 0.5em));
     --_pattern-index-caption-fg: var(--pattern-index-caption-fg, var(--color-muted, dimgray));
-    --_pattern-index-caption-font-size: var(--pattern-index-caption-font-size, var(--text-label, 0.875em));
-    --_pattern-index-caption-gap: var(--pattern-index-caption-gap, var(--row-gap, 1em));
-    --_pattern-index-prose-min-width: var(--pattern-index-prose-min-width, var(--shell-sidebar-width, calc(272em / 14)));
+    --_pattern-index-caption-font-size: var(--pattern-index-caption-font-size, var(--type-label, 0.875em));
+    --_pattern-index-caption-gap: var(--pattern-index-caption-gap, var(--control-row-gap, 1em));
+    --_pattern-index-prose-min-width: var(--pattern-index-prose-min-width, var(--layout-sidebar-width, calc(272em / 14)));
     --_pattern-index-columns: var(--pattern-index-columns, 10);
-    --_pattern-index-inset: var(--pattern-index-inset, var(--grid-inset, 0.4375em));
-    --_pattern-index-measure: var(--pattern-index-measure, var(--shell-measure, 44em));
-    --_pattern-index-min-width: var(--pattern-index-min-width, calc(2 * var(--shell-sidebar-width, calc(272em / 14))));
+    --_pattern-index-inset: var(--pattern-index-inset, var(--page-inset, 0.4375em));
+    --_pattern-index-measure: var(--pattern-index-measure, var(--layout-measure, 44em));
+    --_pattern-index-min-width: var(--pattern-index-min-width, calc(2 * var(--layout-sidebar-width, calc(272em / 14))));
   }
   table.index { box-sizing: border-box; width: 100%; border-collapse: separate; border-spacing: 0; color: var(--_pattern-index-fg); }
   table.index > caption { caption-side: top; text-align: start; padding: 0 0 var(--_pattern-index-caption-gap); color: var(--_pattern-index-caption-fg); font-size: var(--_pattern-index-caption-font-size); }
@@ -63,7 +63,7 @@
   @media (hover: hover) { table.index > tbody > tr:has(a[href]):hover > :is(th, td) { background-color: var(--_pattern-index-hover-bg); } }
   table.index > tbody > tr:has(a[href]):active > :is(th, td) { background-color: var(--_pattern-index-press-bg); }
   /* On the grid (data-grid): the table is exactly as wide as the columns it spans, and each heading says how many columns its column takes (data-span, of --pattern-index-columns), so a column is a pure share of the table (N/columns) and a whole number of grid columns.
-     Every cell, the first and the last too, pads itself by --grid-inset on each inline side, so its text begins one inset inside a column line. Layout is fixed, and a table narrower than two sidebars scrolls inside its box.
+     Every cell, the first and the last too, pads itself by --page-inset on each inline side, so its text begins one inset inside a column line. Layout is fixed, and a table narrower than two sidebars scrolls inside its box.
      The rule under a cell is a background over the cell's whole width, so a row's rule is one unbroken line across the table, from the text of its first cell to the end of its last less one inset (flush with the text, as the sheet's rules are); a cell's own border is gone. A text span (data-part="text") keeps to one measure. */
   table.index[data-grid] { table-layout: fixed; inline-size: 100%; min-inline-size: var(--_pattern-index-min-width); }
   table.index[data-grid] :is(th, td), table.index[data-grid] :is(th, td):is(:first-child, :last-child) { padding-inline: var(--_pattern-index-inset); border-bottom-width: 0; overflow-wrap: anywhere; vertical-align: top;

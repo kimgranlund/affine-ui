@@ -10,10 +10,10 @@
 @layer kit {
   /* tokens */
   ui-field {
-    --_field-stack-gap: var(--field-stack-gap, var(--field-gap, 0.4375em));
-    --_field-label-padding-inline: var(--field-label-padding-inline, var(--text-edge, 1em));
-    --_field-label-font-size: var(--field-label-font-size, var(--text-label, 0.875em));
-    --_field-label-line-height: var(--field-label-line-height, var(--line-label, calc(22em / 14)));
+    --_field-stack-gap: var(--field-stack-gap, var(--levels-field-gap, 0.4375em));
+    --_field-label-padding-inline: var(--field-label-padding-inline, var(--control-text-edge, 1em));
+    --_field-label-font-size: var(--field-label-font-size, var(--type-label, 0.875em));
+    --_field-label-line-height: var(--field-label-line-height, var(--type-line-label, calc(22em / 14)));
     --_field-help-fg: var(--field-help-fg, var(--color-muted, dimgray));
     --_field-label-inline-min-height: var(--field-label-inline-min-height, var(--control-height, calc(38em / 14)));
     --_field-label-inline-fg: var(--field-label-inline-fg, var(--color-ink, black));

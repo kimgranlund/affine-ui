@@ -7,19 +7,19 @@
 @layer kit {
   /* tokens */
   block-trigger {
-    --_block-trigger-inset: var(--block-trigger-inset, var(--region-padding, 1.5em));
+    --_block-trigger-inset: var(--block-trigger-inset, var(--levels-region-padding, 1.5em));
     --_block-trigger-size: var(--block-trigger-size, var(--control-height, 2.375em));
     --_block-trigger-panel-max-width: var(--block-trigger-panel-max-width, calc(12 * var(--control-height, 2.375em)));
-    --_block-trigger-panel-gap: var(--block-trigger-panel-gap, var(--margin, 0.4375em));
-    --_block-trigger-panel-padding: var(--block-trigger-panel-padding, calc(var(--surface-padding, 1.5em) - var(--border, 1px)));
-    --_block-trigger-panel-border-width: var(--block-trigger-panel-border-width, var(--border, 1px));
-    --_block-trigger-panel-border-color: var(--block-trigger-panel-border-color, var(--relief-floating-edge, var(--color-edge, lightgray)));
-    --_block-trigger-panel-radius: var(--block-trigger-panel-radius, var(--surface-radius, 1.1875em));
-    --_block-trigger-panel-bg: var(--block-trigger-panel-bg, var(--relief-floating-ground, var(--color-over-2, white)));
+    --_block-trigger-panel-gap: var(--block-trigger-panel-gap, var(--control-margin, 0.4375em));
+    --_block-trigger-panel-padding: var(--block-trigger-panel-padding, calc(var(--levels-surface-padding, 1.5em) - var(--control-border, 1px)));
+    --_block-trigger-panel-border-width: var(--block-trigger-panel-border-width, var(--control-border, 1px));
+    --_block-trigger-panel-border-color: var(--block-trigger-panel-border-color, var(--materials-relief-floating-edge, var(--color-edge, lightgray)));
+    --_block-trigger-panel-radius: var(--block-trigger-panel-radius, var(--radius-surface, 1.1875em));
+    --_block-trigger-panel-bg: var(--block-trigger-panel-bg, var(--materials-relief-floating-ground, var(--color-over-2, white)));
     --_block-trigger-panel-fg: var(--block-trigger-panel-fg, var(--color-ink, black));
-    --_block-trigger-panel-shadow: var(--block-trigger-panel-shadow, var(--relief-floating-shadow, none));
-    --_block-trigger-panel-filter: var(--block-trigger-panel-filter, var(--relief-floating-filter, none));
-    --_block-trigger-panel-rim: var(--block-trigger-panel-rim, linear-gradient(to bottom right, var(--relief-floating-lit) calc(50% - var(--relief-floating-blend) * calc(var(--_block-trigger-panel-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_block-trigger-panel-radius))))), var(--relief-floating-shade) calc(50% + var(--relief-floating-blend) * calc(var(--_block-trigger-panel-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_block-trigger-panel-radius)))))) border-box border-area no-repeat,);
+    --_block-trigger-panel-shadow: var(--block-trigger-panel-shadow, var(--materials-relief-floating-shadow, none));
+    --_block-trigger-panel-filter: var(--block-trigger-panel-filter, var(--materials-relief-floating-filter, none));
+    --_block-trigger-panel-rim: var(--block-trigger-panel-rim, linear-gradient(to bottom right, var(--materials-relief-floating-lit) calc(50% - var(--materials-relief-floating-blend) * calc(var(--_block-trigger-panel-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_block-trigger-panel-radius))))), var(--materials-relief-floating-shade) calc(50% + var(--materials-relief-floating-blend) * calc(var(--_block-trigger-panel-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_block-trigger-panel-radius)))))) border-box border-area no-repeat,);
   }
   /* The browser's popover look is undone: no inset, margin, border, padding, ground or scroll box of its own. */
   block-trigger { position: fixed; inset: auto; margin: 0; padding: 0; border: 0; background: none; color: inherit; overflow: visible; box-shadow: none;
@@ -44,7 +44,7 @@
     overflow: auto; padding: var(--_block-trigger-panel-padding); border: var(--_block-trigger-panel-border-width) solid; border-color: var(--_block-trigger-panel-border-color);
     border-radius: var(--_block-trigger-panel-radius); background: var(--_block-trigger-panel-rim,) var(--_block-trigger-panel-bg); color: var(--_block-trigger-panel-fg); box-shadow: var(--_block-trigger-panel-shadow); backdrop-filter: var(--_block-trigger-panel-filter); }
   /* Its fills, for what sits on it (D80): the dialog level's rung, over-2, and the rungs one up and one down. */
-  block-trigger > [data-part="panel"] { --fill: var(--color-over-2); --fill-up: var(--color-over-2); --fill-down: var(--color-over-1); }
+  block-trigger > [data-part="panel"] { --color-fill: var(--color-over-2); --color-fill-up: var(--color-over-2); --color-fill-down: var(--color-over-1); }
   /* Left to right. At the top, below the handle; at the bottom, above it; at the left or right middle, beside it, running down. */
   block-trigger:dir(ltr):is(:state(top-left), :state(top)) > [data-part="panel"] { position-area: bottom span-right; margin-top: var(--_block-trigger-panel-gap);
     max-width: min(var(--_block-trigger-panel-max-width), calc(100% - var(--_block-trigger-inset))); max-height: calc(100% - var(--_block-trigger-panel-gap) - var(--_block-trigger-inset)); }

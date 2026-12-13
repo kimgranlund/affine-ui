@@ -10,10 +10,10 @@
   /* tokens */
   ol.trace {
     --_pattern-trace-height: var(--pattern-trace-height, var(--control-height, 2.375em));
-    --_pattern-trace-inset: var(--pattern-trace-inset, var(--margin, 0.4375em));
-    --_pattern-trace-icon-size: var(--pattern-trace-icon-size, var(--slot, 1.5em));
-    --_pattern-trace-gap: var(--pattern-trace-gap, var(--gutter, 0.4375em));
-    --_pattern-trace-end: var(--pattern-trace-end, calc(var(--margin, 0.4375em) + var(--slot, 1.5em) + var(--gutter, 0.4375em)));
+    --_pattern-trace-inset: var(--pattern-trace-inset, var(--control-margin, 0.4375em));
+    --_pattern-trace-icon-size: var(--pattern-trace-icon-size, var(--control-slot, 1.5em));
+    --_pattern-trace-gap: var(--pattern-trace-gap, var(--control-gutter, 0.4375em));
+    --_pattern-trace-end: var(--pattern-trace-end, calc(var(--control-margin, 0.4375em) + var(--control-slot, 1.5em) + var(--control-gutter, 0.4375em)));
     --_pattern-trace-name-fg: var(--pattern-trace-name-fg, var(--color-ink, black));
     --_pattern-trace-time-fg: var(--pattern-trace-time-fg, var(--color-muted, dimgray));
     --_pattern-trace-done-fg: var(--pattern-trace-done-fg, var(--color-faint, darkgray));

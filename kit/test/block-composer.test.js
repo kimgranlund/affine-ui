@@ -49,13 +49,13 @@ const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`
 await test('block-composer: geometry at 10, 14 and 22px, default and Glass: the box has a corner a control\'s plus 1.5M and a border; the text area has no border or ground; the row\'s buttons are a control tall (D117), the send and voice buttons round; the buttons\' outer edges (start, end, bottom) are 1.5M from the box\'s outer edge (D118), the text\'s start, end and top 2.5M (D121), every icon-only button in the bar round (D120)', async () => {
   // Glass is a theme (margin offset 0, radius offset 0): its two inputs are set on the scope, as the theme file sets them on the root.
   for (const glass of [false, true]) for (const F of [10, 14, 22]) {
-    const w = await mount(`<div class="scope" style="font-size:${F}px;width:${F * 40}px${glass ? ';--margin-offset:0px;--radius-offset:0px' : ''}"><form id="f">${composer()}</form></div>`);
+    const w = await mount(`<div class="scope" style="font-size:${F}px;width:${F * 40}px${glass ? ';--control-margin-offset:0px;--radius-offset:0px' : ''}"><form id="f">${composer()}</form></div>`);
     await settled(); await wait(0);
     const bc = w.querySelector('#bc'), p = (n) => bc.querySelector(`[data-part="${n}"]`);
     const input = p('input'), add = p('add'), model = p('model'), effort = p('effort'), dictate = p('dictate'), voice = p('voice');
     const tag = `${glass ? 'glass' : 'default'} ${F}`;
     const box = bc.getBoundingClientRect(), cs = getComputedStyle(bc);
-    const B = token(w, '--border'), M = token(w, '--margin'), CR = token(w, '--control-radius'), H = token(w, '--control-height');
+    const B = token(w, '--control-border'), M = token(w, '--control-margin'), CR = token(w, '--radius-control'), H = token(w, '--control-height');
     const E = 1.5 * M;
     near(parseFloat(cs.borderTopWidth), B, `${tag}: border`);
     near(parseFloat(cs.paddingTop), E - B, `${tag}: padding top is 1.5M less the border`);
@@ -189,7 +189,7 @@ await test('block-composer: a menu item\'s description is quiet and sits after i
   eq(getComputedStyle(span).color, muted, 'muted');
   const row = item.getBoundingClientRect(), s = span.getBoundingClientRect();
   if (!(s.top >= row.top - 0.01 && s.bottom <= row.bottom + 0.01)) throw new Error(`the description is off the row's line: ${s.top}..${s.bottom} in ${row.top}..${row.bottom}`);
-  near(parseFloat(getComputedStyle(span).marginInlineStart), token(f.w, '--margin'), 'the gap to the label is one margin');
+  near(parseFloat(getComputedStyle(span).marginInlineStart), token(f.w, '--control-margin'), 'the gap to the label is one margin');
 });
 
 await test('block-composer: the model button names the chosen model and the menu checks it; a pick changes the button, model, the checked item and the next submit; the model prop and the checked attribute choose the first one', async () => {
@@ -260,7 +260,7 @@ await test('block-composer: a button with a label between two icons keeps its wi
     const w = await mount(`<div class="scope" style="font-size:${F}px;width:${F * 60}px"><form>${composer()}</form></div>`);
     await settled(); await wait(0);
     const bc = w.querySelector('#bc'), bar = bc.querySelector('[data-part="bar"]'), model = bc.querySelector('[data-part="model"]');
-    const H = token(w, '--control-height'), CR = token(w, '--control-radius');
+    const H = token(w, '--control-height'), CR = token(w, '--radius-control');
     model.insertAdjacentHTML('afterbegin', ICON('star'));
     const own = document.createElement('ui-button');
     own.innerHTML = `${ICON('star')}Compare models${ICON('caret-down')}`;
@@ -280,7 +280,7 @@ await test('block-composer: a button with a label between two icons keeps its wi
 await test('block-composer: an icon-only button stays square and round where a theme\'s end cell share makes its cell wider than H (aspect-ratio and min-width), the send button once there is text', async () => {
   for (const F of [10, 14, 22]) {
     const f = await fixture({ size: F });
-    f.w.firstElementChild.style.setProperty('--end-cell-share', '1.5');
+    f.w.firstElementChild.style.setProperty('--control-end-cell-share', '1.5');
     await click(f.text); await type('hi'); await wait(30);
     eq(shown(f.send), true, `${F}: the send button is shown with text`);
     const own = document.createElement('ui-button');
@@ -978,7 +978,7 @@ await test('block-composer: attachments, geometry at 10, 14 and 22px: empty it i
     const h0 = none.querySelector('#bc').getBoundingClientRect().height;
     none.remove();
     const empty = await attached([], { size: F });
-    const M = token(empty.w, '--margin'), H = token(empty.w, '--control-height');
+    const M = token(empty.w, '--control-margin'), H = token(empty.w, '--control-height');
     near(empty.bc.getBoundingClientRect().height, h0, `${F}: an empty part leaves the box as it was`);
     eq(getComputedStyle(empty.part).display, 'none', `${F}: an empty part is not drawn`);
     near(empty.part.getBoundingClientRect().height, 0, `${F}: and has no height`);

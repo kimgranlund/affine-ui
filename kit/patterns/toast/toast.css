@@ -9,32 +9,32 @@
   /* tokens */
   section.toasts {
     --_pattern-toast-offset: var(--pattern-toast-offset, var(--page-margin, 2.375em));
-    --_pattern-toast-gap: var(--pattern-toast-gap, var(--gutter, 0.4375em));
+    --_pattern-toast-gap: var(--pattern-toast-gap, var(--control-gutter, 0.4375em));
     --_pattern-toast-max-width: var(--pattern-toast-max-width, calc(100vw - 2 * var(--page-margin, 2.375em)));
     --_pattern-toast-region-bg: var(--pattern-toast-region-bg, transparent);
-    --_pattern-toast-padding: var(--pattern-toast-padding, calc(var(--margin, 0.4375em) - var(--border, 1px)));
-    --_pattern-toast-content-padding: var(--pattern-toast-content-padding, var(--margin, 0.4375em));
-    --_pattern-toast-border-width: var(--pattern-toast-border-width, var(--border, 1px));
-    --_pattern-toast-border-color: var(--pattern-toast-border-color, var(--relief-floating-edge, var(--color-edge, lightgray)));
-    --_pattern-toast-radius: var(--pattern-toast-radius, var(--surface-radius, 1.1875em));
-    --_pattern-toast-bg: var(--pattern-toast-bg, var(--relief-floating-ground, var(--color-over-2, white)));
+    --_pattern-toast-padding: var(--pattern-toast-padding, calc(var(--control-margin, 0.4375em) - var(--control-border, 1px)));
+    --_pattern-toast-content-padding: var(--pattern-toast-content-padding, var(--control-margin, 0.4375em));
+    --_pattern-toast-border-width: var(--pattern-toast-border-width, var(--control-border, 1px));
+    --_pattern-toast-border-color: var(--pattern-toast-border-color, var(--materials-relief-floating-edge, var(--color-edge, lightgray)));
+    --_pattern-toast-radius: var(--pattern-toast-radius, var(--radius-surface, 1.1875em));
+    --_pattern-toast-bg: var(--pattern-toast-bg, var(--materials-relief-floating-ground, var(--color-over-2, white)));
     --_pattern-toast-fg: var(--pattern-toast-fg, var(--color-ink, black));
     --_pattern-toast-critical-border-color: var(--pattern-toast-critical-border-color, var(--color-critical, indianred));
     --_pattern-toast-warning-border-color: var(--pattern-toast-warning-border-color, var(--color-warning, darkgoldenrod));
     --_pattern-toast-success-border-color: var(--pattern-toast-success-border-color, var(--color-success, seagreen));
     --_pattern-toast-information-border-color: var(--pattern-toast-information-border-color, var(--color-information, steelblue));
     --_pattern-toast-button-height: var(--pattern-toast-button-height, var(--control-height, 2.375em));
-    --_pattern-toast-button-padding: var(--pattern-toast-button-padding, calc(var(--text-edge, 0.875em) - var(--border, 1px)));
-    --_pattern-toast-button-radius: var(--pattern-toast-button-radius, var(--control-radius, 0.625em));
+    --_pattern-toast-button-padding: var(--pattern-toast-button-padding, calc(var(--control-text-edge, 0.875em) - var(--control-border, 1px)));
+    --_pattern-toast-button-radius: var(--pattern-toast-button-radius, var(--radius-control, 0.625em));
     --_pattern-toast-button-border-color: var(--pattern-toast-button-border-color, var(--color-edge, lightgray));
     --_pattern-toast-button-bg: var(--pattern-toast-button-bg, transparent);
     --_pattern-toast-button-hover-bg: var(--pattern-toast-button-hover-bg, var(--color-hover, gainsboro));
     --_pattern-toast-button-press-bg: var(--pattern-toast-button-press-bg, var(--color-press, silver));
-    --_pattern-toast-focus-ring: var(--pattern-toast-focus-ring, var(--focus-ring, 2px solid steelblue));
+    --_pattern-toast-focus-ring: var(--pattern-toast-focus-ring, var(--color-focus-ring, 2px solid steelblue));
     --_pattern-toast-focus-offset: var(--pattern-toast-focus-offset, 0px);
-    --_pattern-toast-shadow: var(--pattern-toast-shadow, var(--relief-floating-shadow, none));
-    --_pattern-toast-filter: var(--pattern-toast-filter, var(--relief-floating-filter, none));
-    --_pattern-toast-rim: var(--pattern-toast-rim, linear-gradient(to bottom right, var(--relief-floating-lit) calc(50% - var(--relief-floating-blend) * calc(var(--_pattern-toast-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_pattern-toast-radius))))), var(--relief-floating-shade) calc(50% + var(--relief-floating-blend) * calc(var(--_pattern-toast-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_pattern-toast-radius)))))) border-box border-area no-repeat,);
+    --_pattern-toast-shadow: var(--pattern-toast-shadow, var(--materials-relief-floating-shadow, none));
+    --_pattern-toast-filter: var(--pattern-toast-filter, var(--materials-relief-floating-filter, none));
+    --_pattern-toast-rim: var(--pattern-toast-rim, linear-gradient(to bottom right, var(--materials-relief-floating-lit) calc(50% - var(--materials-relief-floating-blend) * calc(var(--_pattern-toast-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_pattern-toast-radius))))), var(--materials-relief-floating-shade) calc(50% + var(--materials-relief-floating-blend) * calc(var(--_pattern-toast-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_pattern-toast-radius)))))) border-box border-area no-repeat,);
   }
   /* The region: in the corner, a popover or not. No inset or margin is auto, and the popover's own ground, border and padding are taken off. */
   section.toasts { box-sizing: border-box; display: flex; flex-direction: column; align-items: flex-end; gap: var(--_pattern-toast-gap);
@@ -45,7 +45,7 @@
     padding: var(--_pattern-toast-padding); border: var(--_pattern-toast-border-width) solid; border-color: var(--_pattern-toast-border-color);
     border-radius: var(--_pattern-toast-radius); background: var(--_pattern-toast-rim,) var(--_pattern-toast-bg); color: var(--_pattern-toast-fg); box-shadow: var(--_pattern-toast-shadow); backdrop-filter: var(--_pattern-toast-filter); }
   /* Its fills, for what sits on it (D80): the dialog level's rung, over-2, and the rungs one up and one down. */
-  section.toasts > [data-part="toast"] { --fill: var(--color-over-2); --fill-up: var(--color-over-2); --fill-down: var(--color-over-1); }
+  section.toasts > [data-part="toast"] { --color-fill: var(--color-over-2); --color-fill-up: var(--color-over-2); --color-fill-down: var(--color-over-1); }
   section.toasts > [data-part="toast"][data-tone="critical"] { border-color: var(--_pattern-toast-critical-border-color); }
   section.toasts > [data-part="toast"][data-tone="warning"] { border-color: var(--_pattern-toast-warning-border-color); }
   section.toasts > [data-part="toast"][data-tone="success"] { border-color: var(--_pattern-toast-success-border-color); }

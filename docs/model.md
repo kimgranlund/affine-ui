@@ -40,23 +40,23 @@ A form control (button md and sm, input, number, select, combo box, date picker;
 | an affix (icon, chevron, mark, icon button) | H − B, a square inside the border, the affix filling it, glyph exactly on H / 2 (L-100) | `--<id>-cell-width` = H − 2B | 13, 29, 61 |
 | text wider than a square (a unit, a kbd, a text affix, a nested text button) | max(H − B, content + 2M) | content and M on each side, M − B at the edge | at least 13, 29, 61 |
 | nothing (a button) | H / 2, on every corner | `--<id>-end-width` = H / 2 − B | 7, 15, 31 |
-| nothing (input, number, textarea, select, combo box, date picker) | 2M, `--text-edge`, on every corner (D112) | `--<id>-end-width` = 2M − B | 2, 10, 26 |
+| nothing (input, number, textarea, select, combo box, date picker) | 2M, `--control-text-edge`, on every corner (D112) | `--<id>-end-width` = 2M − B | 2, 10, 26 |
 | nothing (an option or a menu item, a row) | M, on every corner (D112) | `--<id>-end-width` = M | 1, 5, 13 |
 
-- **Text (D112, the user, 2026-12-06: "Option D"):** text sits two margins, `--text-edge` (2M = 2F − 18), from the outer edge of what it sits in: a text control's empty end is 2M − B inside the border, a field's label and help take 2M, so they stay on the text's line. Whole pixels at every size; D111's H / 4 and its third exception to "Do not round" are gone. A button's ends are not changed by it.
+- **Text (D112, the user, 2026-12-06: "Option D"):** text sits two margins, `--control-text-edge` (2M = 2F − 18), from the outer edge of what it sits in: a text control's empty end is 2M − B inside the border, a field's label and help take 2M, so they stay on the text's line. Whole pixels at every size; D111's H / 4 and its third exception to "Do not round" are gone. A button's ends are not changed by it.
 - **A button's label** starts at H / 2 or at H − B and has no padding: H / 2 = 2F − 13, 5px further in at every size than a text control's text at 2M − B (D112), on a pill, a rounded box and a square alike (the user, 2026-11-28: "square would still use 1/2 height as margin").
 - **The border:** a cell sits inside it (the user's pick), so the label beside it is at H − B and the glyph is exactly on H / 2 (15 at 14px; L-100). One icon alone sits inline, H − 2B wide, its glyph exactly on H / 2; the label is in inline flow, so bare text and inline elements share one line (L-093).
 - **Rows** have no border: an empty end is one margin M (D112), a cell H. With the list's border and inset (M together) a row's text sits 2M from the list's edge, on the box's text line.
 - **Shape and height:** a cell is H square whatever the corner (pill, square, a `corner-shape` a page sets), since no end reads the radius; a taller control (`--<id>-height` over H at the same text size) widens its cells and its empty ends to its height while the glyph keeps its icon size.
 - **Tracking:** `--button-letter-spacing` sets the label's letter-spacing and the same text-indent, so the space after the last letter is balanced and the letters stay centred; one icon alone has no label, so its indent is 0 and it is the same square under any tracking (L-146).
-- **What a theme sets (D94):** the end widths are shares of the control's height, `--end-cell-share` (1 by default: a cell is H less two borders) and `--end-empty-share` (0.5: an empty end is H / 2 less the border); `--label-case` (none or uppercase) and `--label-tracking` (0em) are the button's label, read at any text size, tracking in em. A button's own `--button-*` property wins over each.
+- **What a theme sets (D94):** the end widths are shares of the control's height, `--control-end-cell-share` (1 by default: a cell is H less two borders) and `--control-end-empty-share` (0.5: an empty end is H / 2 less the border); `--type-label-case` (none or uppercase) and `--type-label-tracking` (0em) are the button's label, read at any text size, tracking in em. A button's own `--button-*` property wins over each.
 
 ## Radius
 
 Control radius r = F − 6, capped at a pill. Each level out adds one margin, each level in removes one:
 nested r − M (3px, constant) · control r · card H / 2 · dialog H / 2 + M (D89). At 14px: 3, 8, 15, 20.
 
-The card's corner is a share of H, `--surface-radius-factor` (0.5, so H / 2), and the dialog's adds `--corner-factor` × M (1): both inputs a theme may set (D92, L-129). The share times H must be whole at every size; at Affine's H, 4F − 26, that means a multiple of 0.5 (H / 4 is F − 6.5): Square and Dense sets both to 0, every control, card and dialog square (a radio's mark and a switch stay round); Editorial sets the card's share to 0 around its 3px controls (the user, D92), its dialog one margin round; a concentric r + M (F − 6) is no share of H.
+The card's corner is a share of H, `--radius-surface-factor` (0.5, so H / 2), and the dialog's adds `--radius-corner-factor` × M (1): both inputs a theme may set (D92, L-129). The share times H must be whole at every size; at Affine's H, 4F − 26, that means a multiple of 0.5 (H / 4 is F − 6.5): Square and Dense sets both to 0, every control, card and dialog square (a radio's mark and a switch stay round); Editorial sets the card's share to 0 around its 3px controls (the user, D92), its dialog one margin round; a concentric r + M (F − 6) is no share of H.
 
 A row in a list (menu, select, listbox, combo box) takes its list's radius less the list's padding and border, never below 0: the channel `--row-radius` (L-108). At the defaults the padding and border make one M, so a row's corner is the nested r − M, and a list a page rounds rounds its rows with it.
 
@@ -83,12 +83,12 @@ Five rungs, under darker and over lighter than the middle in both schemes (D81),
 | Rung | Light | Dark | Painted by |
 |---|---|---|---|
 | under-2 | 4 | 1 | nothing in the kit |
-| under-1 | 3 | 1 | nothing in the kit; the page's `--fill-down` |
+| under-1 | 3 | 1 | nothing in the kit; the page's `--color-fill-down` |
 | mid | 2 | 1 | the page (paper until 0.34.0) |
 | over-1 | 1 | 2 | a surface, a region (bench until 0.34.0) |
 | over-2 | 1 | 3 | a dialog, every popup |
 
-The source has no step lighter than 1 in light nor darker than 1 in dark, so over-2 equals over-1 in light and under-1 and under-2 equal mid in dark: the page and the surfaces keep their grounds. Each surface sets `--fill`, `--fill-up` and `--fill-down` on itself: its rung and the rungs one up and one down, held at the ends. No kit part reads them: a part keeps its own rung wherever it sits, and the fills stay for a page's own use (D84).
+The source has no step lighter than 1 in light nor darker than 1 in dark, so over-2 equals over-1 in light and under-1 and under-2 equal mid in dark: the page and the surfaces keep their grounds. Each surface sets `--color-fill`, `--color-fill-up` and `--color-fill-down` on itself: its rung and the rungs one up and one down, held at the ends. No kit part reads them: a part keeps its own rung wherever it sits, and the fills stay for a page's own use (D84).
 
 ## Text strengths
 
@@ -102,7 +102,7 @@ Five text roles on fixed neutral steps (D113), the same in both schemes:
 | `--color-faint` | 8 | what sits back: a placeholder, a chevron, the calendar's other months, a table's idle caret |
 | `--color-disabled` | 7 | the text of a disabled menu item, option, tree item or pagination link |
 
-`--color-quiet` is gone (its readers read muted, the same step). A selected row's ground, `--color-tint`, is accent 3 in both schemes. Steps are the source's values as they are (D74); a measured target per strength is a later layer.
+The quiet text role is gone (its readers read muted, the same step). A selected row's ground, `--color-tint`, is accent 3 in both schemes. Steps are the source's values as they are (D74); a measured target per strength is a later layer.
 
 ## Type
 
@@ -140,7 +140,7 @@ Six roles. Line height is the size plus one leading, S − F.
 
 ## Fallbacks without the tokens
 
-A component reads each token through its own property with a fallback: `--radio-group-gap: var(--field-gap, 0.4375em)`. A page that links no token file gets the fallback. A fallback is `k·F` for one F, so it equals its token at that size only. The reference is **F = 16**, the browser's own text size: every ratio is k / 16, a page with no tokens at its default size is the system at F = 16, and nothing is rounded.
+A component reads each token through its own property with a fallback: `--radio-group-gap: var(--levels-field-gap, 0.4375em)`. A page that links no token file gets the fallback. A fallback is `k·F` for one F, so it equals its token at that size only. The reference is **F = 16**, the browser's own text size: every ratio is k / 16, a page with no tokens at its default size is the system at F = 16, and nothing is rounded.
 
 | Token | At F = 16 | Fallback |
 |---|---|---|
@@ -171,4 +171,4 @@ A component reads each token through its own property with a fallback: `--radio-
 - **Colours** fall back to a named colour, stated once as `fallback: <name>` in each colour constant's note in `tokens/color/color.manifest.ts`. A named colour ignores the dark scheme. The focus ring's fallback is stated in its own note: `2px solid steelblue`.
 - **Motion** and every other constant fall back to the constant's manifest default.
 - `--font-mono` is no token: only `tokens/fonts.css` declares it, so a component reads it with a monospace fallback and a page's own value stays.
-- **What `check` does with them:** the manifest's `properties` equal the public names its token block reads, in order and with the same defaults; every token read sits in a block line, with a fallback; an `em` is a token's fallback or a listed default; a colour fallback equals its note. For each component that lists `properties` it also renders the manifest `example`, and again with each enum value and boolean set on its root, in two frames at 16px: one with the token files and `reset.css`, one with the component's CSS alone. Every box, padding, border, radius, gap, font size and line height must agree within 0.01px. In the frame with tokens the example sits in a `.scope` at 16px with `line-height: var(--line-body)`; in the other, in a 16px block with `line-height: 1.5em`, which is what `reset.css` gives a page.
+- **What `check` does with them:** the manifest's `properties` equal the public names its token block reads, in order and with the same defaults; every token read sits in a block line, with a fallback; an `em` is a token's fallback or a listed default; a colour fallback equals its note. For each component that lists `properties` it also renders the manifest `example`, and again with each enum value and boolean set on its root, in two frames at 16px: one with the token files and `reset.css`, one with the component's CSS alone. Every box, padding, border, radius, gap, font size and line height must agree within 0.01px. In the frame with tokens the example sits in a `.scope` at 16px with `line-height: var(--type-line-body)`; in the other, in a 16px block with `line-height: 1.5em`, which is what `reset.css` gives a page.

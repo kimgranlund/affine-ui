@@ -18,15 +18,15 @@ const colorIn = (at, value) => { const i = document.createElement('i'); i.style.
 const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 
 for (const f of [10, 14, 22]) {
-  await test(`pattern pagination at ${f}px: each item --control-height tall and at least as wide, --text-edge from its edge to its text, radius --control-radius, items --gutter apart`, async () => {
+  await test(`pattern pagination at ${f}px: each item --control-height tall and at least as wide, --control-text-edge from its edge to its text, radius --radius-control, items --control-gutter apart`, async () => {
     await mount(markup(f));
     const scope = $('n').parentElement, r = (id) => $(id).getBoundingClientRect(), h = token(scope, '--control-height');
     for (const id of ['prev', 'p1', 'p2', 'gap', 'p98', 'next']) { near(r(id).height, h, `${id} height`); eq(r(id).width >= h - 0.02, true, `${id} at least as wide as tall`); }
-    near(r('p2').left - r('p1').right, token(scope, '--gutter'), 'item to item');
+    near(r('p2').left - r('p1').right, token(scope, '--control-gutter'), 'item to item');
     const st = getComputedStyle($('p98'));
-    near(parseFloat(st.paddingLeft) + parseFloat(st.borderLeftWidth), token(scope, '--text-edge'), 'edge to text');
-    near(parseFloat(st.borderTopLeftRadius), token(scope, '--control-radius'), 'radius');
-    near(parseFloat(st.borderTopWidth), token(scope, '--border'), 'border width');
+    near(parseFloat(st.paddingLeft) + parseFloat(st.borderLeftWidth), token(scope, '--control-text-edge'), 'edge to text');
+    near(parseFloat(st.borderTopLeftRadius), token(scope, '--radius-control'), 'radius');
+    near(parseFloat(st.borderTopWidth), token(scope, '--control-border'), 'border width');
     eq(getComputedStyle($('n').firstElementChild).listStyleType, 'none', 'no marker');
   });
 }

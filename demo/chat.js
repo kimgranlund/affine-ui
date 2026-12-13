@@ -101,5 +101,5 @@ composer.addEventListener('tool', (e) => {
 });
 
 // ---- the dock: the jump button sits above it, by its measured height ----
-new ResizeObserver(() => transcript.style.setProperty('--block-transcript-jump-offset', `calc(${dock.getBoundingClientRect().height}px + var(--margin))`)).observe(dock);
+new ResizeObserver(() => transcript.style.setProperty('--block-transcript-jump-offset', `calc(${dock.getBoundingClientRect().height}px + var(--control-margin))`)).observe(dock);
 document.scrollingElement.scrollTo({ top: document.scrollingElement.scrollHeight, behavior: 'instant' });

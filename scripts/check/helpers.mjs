@@ -218,8 +218,9 @@ async function sheetTokenProblems(fs, { m, stem, start, own, base, ids, all, for
   for (const f of base) baseRaws.push({ file: f, raw: (await fs.read(f)) ?? '' });
   const text = [...baseRaws.map((b) => stripComments(b.raw)), stripComments(raw)].join('\n');
   const used = [...new Set(varCalls(text).map((v) => v.name).filter((n) => n.startsWith('--')))];
-  const geometry = used.filter((n) => allTokens.has(n) && !n.startsWith('--color-') && !n.startsWith('--font-') && n !== '--focus-ring');
-  const colors = used.filter((n) => n.startsWith('--color-'));
+  const isFill = (n) => /^--color-fill(-up|-down)?$/.test(n); // a fill and the ring are tokens of the manifest's tokens list, as before D185 (they were not named --color-*)
+  const geometry = used.filter((n) => allTokens.has(n) && (!n.startsWith('--color-') || isFill(n)) && !n.startsWith('--type-font-') && n !== '--color-focus-ring');
+  const colors = used.filter((n) => n.startsWith('--color-') && !isFill(n) && n !== '--color-focus-ring');
   if (!Array.isArray(m.tokens) || !same(geometry, m.tokens)) problems.push(`tokens: ${diff(geometry, m.tokens ?? [])} (first: the stylesheet; second: the manifest)`);
   if (!Array.isArray(m.colors) || !same(colors, m.colors)) problems.push(`colors: ${diff(colors, m.colors ?? [])} (first: the stylesheet; second: the manifest)`);
   if (!Array.isArray(m.properties)) problems.push('the manifest has no `properties` field: list its own properties, an empty list if its stylesheet reads no token');

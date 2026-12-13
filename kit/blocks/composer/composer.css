@@ -10,26 +10,26 @@
 @layer kit {
   /* tokens */
   block-composer {
-    --_block-composer-radius: var(--block-composer-radius, calc(var(--control-radius, 0.625em) + 1.5 * var(--margin, 0.4375em)));
-    --_block-composer-padding: var(--block-composer-padding, calc(1.5 * var(--margin, 0.4375em) - var(--border, 1px)));
-    --_block-composer-text-inset: var(--block-composer-text-inset, var(--margin, 0.4375em));
-    --_block-composer-text-end: var(--block-composer-text-end, var(--inset, 0.375em));
-    --_block-composer-border-width: var(--block-composer-border-width, var(--border, 1px));
-    --_block-composer-border-color: var(--block-composer-border-color, var(--relief-flush-edge, transparent));
-    --_block-composer-bg: var(--block-composer-bg, var(--relief-flush-ground, var(--color-field, gainsboro)));
+    --_block-composer-radius: var(--block-composer-radius, calc(var(--radius-control, 0.625em) + 1.5 * var(--control-margin, 0.4375em)));
+    --_block-composer-padding: var(--block-composer-padding, calc(1.5 * var(--control-margin, 0.4375em) - var(--control-border, 1px)));
+    --_block-composer-text-inset: var(--block-composer-text-inset, var(--control-margin, 0.4375em));
+    --_block-composer-text-end: var(--block-composer-text-end, var(--control-inset, 0.375em));
+    --_block-composer-border-width: var(--block-composer-border-width, var(--control-border, 1px));
+    --_block-composer-border-color: var(--block-composer-border-color, var(--materials-relief-flush-edge, transparent));
+    --_block-composer-bg: var(--block-composer-bg, var(--materials-relief-flush-ground, var(--color-field, gainsboro)));
     --_block-composer-fg: var(--block-composer-fg, var(--color-ink, black));
     --_block-composer-disabled-fg: var(--block-composer-disabled-fg, var(--color-disabled, lightgray));
-    --_block-composer-shadow: var(--block-composer-shadow, var(--relief-flush-shadow, none));
-    --_block-composer-focus-ring: var(--block-composer-focus-ring, var(--focus-ring, 2px solid steelblue));
+    --_block-composer-shadow: var(--block-composer-shadow, var(--materials-relief-flush-shadow, none));
+    --_block-composer-focus-ring: var(--block-composer-focus-ring, var(--color-focus-ring, 2px solid steelblue));
     --_block-composer-focus-offset: var(--block-composer-focus-offset, 0px);
     --_block-composer-round-radius: var(--block-composer-round-radius, 50%);
-    --_block-composer-bar-gap: var(--block-composer-bar-gap, var(--margin, 0.4375em));
+    --_block-composer-bar-gap: var(--block-composer-bar-gap, var(--control-margin, 0.4375em));
     --_block-composer-model-fg: var(--block-composer-model-fg, var(--color-ink, black));
     --_block-composer-effort-fg: var(--block-composer-effort-fg, var(--color-muted, dimgray));
-    --_block-composer-description-gap: var(--block-composer-description-gap, var(--margin, 0.4375em));
+    --_block-composer-description-gap: var(--block-composer-description-gap, var(--control-margin, 0.4375em));
     --_block-composer-description-fg: var(--block-composer-description-fg, var(--color-muted, dimgray));
-    --_block-composer-panel-gap: var(--block-composer-panel-gap, var(--margin, 0.4375em));
-    --_block-composer-attachments-gap: var(--block-composer-attachments-gap, var(--margin, 0.4375em));
+    --_block-composer-panel-gap: var(--block-composer-panel-gap, var(--control-margin, 0.4375em));
+    --_block-composer-attachments-gap: var(--block-composer-attachments-gap, var(--control-margin, 0.4375em));
   }
   block-composer { box-sizing: border-box; display: flex; flex-direction: column; min-width: 0; padding: var(--_block-composer-padding);
     border: var(--_block-composer-border-width) solid var(--_block-composer-border-color); border-radius: var(--_block-composer-radius);

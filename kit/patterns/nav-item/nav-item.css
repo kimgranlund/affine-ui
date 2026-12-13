@@ -6,16 +6,16 @@
   /* tokens */
   a.nav-item {
     --_pattern-nav-item-height: var(--pattern-nav-item-height, var(--control-height, 2.375em));
-    --_pattern-nav-item-end-width: var(--pattern-nav-item-end-width, var(--margin, 0.4375em));
+    --_pattern-nav-item-end-width: var(--pattern-nav-item-end-width, var(--control-margin, 0.4375em));
     --_pattern-nav-item-cell-width: var(--pattern-nav-item-cell-width, var(--_pattern-nav-item-height));
-    --_pattern-nav-item-radius: var(--pattern-nav-item-radius, var(--control-radius, 0.625em));
+    --_pattern-nav-item-radius: var(--pattern-nav-item-radius, var(--radius-control, 0.625em));
     --_pattern-nav-item-fg: var(--pattern-nav-item-fg, var(--color-ink, black));
     --_pattern-nav-item-meta-fg: var(--pattern-nav-item-meta-fg, var(--color-muted, dimgray));
     --_pattern-nav-item-hover-bg: var(--pattern-nav-item-hover-bg, var(--color-hover, gainsboro));
     --_pattern-nav-item-press-bg: var(--pattern-nav-item-press-bg, var(--color-press, silver));
     --_pattern-nav-item-current-bg: var(--pattern-nav-item-current-bg, var(--color-tint, paleturquoise));
     --_pattern-nav-item-current-font-weight: var(--pattern-nav-item-current-font-weight, 500);
-    --_pattern-nav-item-focus-ring: var(--pattern-nav-item-focus-ring, var(--focus-ring, 2px solid steelblue));
+    --_pattern-nav-item-focus-ring: var(--pattern-nav-item-focus-ring, var(--color-focus-ring, 2px solid steelblue));
     --_pattern-nav-item-focus-offset: var(--pattern-nav-item-focus-offset, 0px);
   }
   /* A flex row of H, its parts centred on the row's middle. The label gives way first (its own ellipsis, as an option's); the meta never shrinks. */

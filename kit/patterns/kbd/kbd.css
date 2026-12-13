@@ -5,17 +5,17 @@
 @layer kit {
   /* tokens */
   kbd.kbd {
-    --_pattern-kbd-height: var(--pattern-kbd-height, var(--nested-height, calc(24em / 14)));
-    --_pattern-kbd-padding-inline: var(--pattern-kbd-padding-inline, var(--margin, 0.5em));
-    --_pattern-kbd-border-width: var(--pattern-kbd-border-width, var(--border, 1px));
+    --_pattern-kbd-height: var(--pattern-kbd-height, var(--small-nested-height, calc(24em / 14)));
+    --_pattern-kbd-padding-inline: var(--pattern-kbd-padding-inline, var(--control-margin, 0.5em));
+    --_pattern-kbd-border-width: var(--pattern-kbd-border-width, var(--control-border, 1px));
     --_pattern-kbd-border-color: var(--pattern-kbd-border-color, var(--color-line, gainsboro));
-    --_pattern-kbd-radius: var(--pattern-kbd-radius, min(var(--control-radius, calc(10em / 14)), var(--_pattern-kbd-height) / 2));
+    --_pattern-kbd-radius: var(--pattern-kbd-radius, min(var(--radius-control, calc(10em / 14)), var(--_pattern-kbd-height) / 2));
     --_pattern-kbd-bg: var(--pattern-kbd-bg, var(--color-over-1, white));
     --_pattern-kbd-fg: var(--pattern-kbd-fg, var(--color-muted, dimgray));
-    --_pattern-kbd-font-size: var(--pattern-kbd-font-size, var(--text-label, 0.875em));
+    --_pattern-kbd-font-size: var(--pattern-kbd-font-size, var(--type-label, 0.875em));
     --_pattern-kbd-font-weight: var(--pattern-kbd-font-weight, 500);
     --_pattern-kbd-letter-spacing: var(--pattern-kbd-letter-spacing, normal);
-    --_pattern-kbd-line-box: var(--pattern-kbd-line-box, var(--line-body, calc(24em / 14)));
+    --_pattern-kbd-line-box: var(--pattern-kbd-line-box, var(--type-line-body, calc(24em / 14)));
   }
   /* its own case and spacing, never a label's it sits in (a capitalised, tracked button: D96) */
   kbd.kbd { text-transform: none; letter-spacing: var(--_pattern-kbd-letter-spacing); text-indent: 0; }

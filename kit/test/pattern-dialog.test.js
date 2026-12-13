@@ -25,24 +25,24 @@ const within = (p, what = 'openDialog') => Promise.race([p, new Promise((_, no) 
 const state = async (p) => { let out = 'pending'; p.then((v) => { out = ['resolved', v]; }, (e) => { out = ['rejected', e?.name ?? String(e)]; }); await task(); await task(); return out; };
 
 for (const f of [10, 14, 22]) {
-  await test(`pattern dialog at ${f}px: padding --dialog-padding from the outer edge, radius --dialog-radius, children --surface-padding apart, the description under the heading, actions --row-gap apart, heading --text-title / --line-title / 600`, async () => {
+  await test(`pattern dialog at ${f}px: padding --levels-dialog-padding from the outer edge, radius --radius-dialog, children --levels-surface-padding apart, the description under the heading, actions --control-row-gap apart, heading --type-title / --type-line-title / 600`, async () => {
     await mount(markup(f));
     const d = $('d'), scope = d.parentElement;
     const done = openDialog(d);
     await settled();
     try {
       const r = (id) => $(id).getBoundingClientRect(), box = d.getBoundingClientRect(), st = getComputedStyle(d), hs = getComputedStyle($('h'));
-      near(r('h').left - box.left, token(scope, '--dialog-padding'), 'heading from the left outer edge');
-      near(r('h').top - box.top, token(scope, '--dialog-padding'), 'heading from the top outer edge');
-      near(box.bottom - r('ok').bottom, token(scope, '--dialog-padding'), 'actions from the bottom outer edge');
-      near(parseFloat(st.borderTopLeftRadius), token(scope, '--dialog-radius'), 'radius');
-      near(parseFloat(st.borderTopWidth), token(scope, '--border'), 'border width');
+      near(r('h').left - box.left, token(scope, '--levels-dialog-padding'), 'heading from the left outer edge');
+      near(r('h').top - box.top, token(scope, '--levels-dialog-padding'), 'heading from the top outer edge');
+      near(box.bottom - r('ok').bottom, token(scope, '--levels-dialog-padding'), 'actions from the bottom outer edge');
+      near(parseFloat(st.borderTopLeftRadius), token(scope, '--radius-dialog'), 'radius');
+      near(parseFloat(st.borderTopWidth), token(scope, '--control-border'), 'border width');
       near(r('s').top, r('h').bottom, 'description right under the heading');
-      near(r('b').top - r('s').bottom, token(scope, '--surface-padding'), 'heading block to body');
-      near(r('ok').top - r('b').bottom, token(scope, '--surface-padding'), 'body to actions');
-      near(r('ok').left - r('no').right, token(scope, '--row-gap'), 'actions gap');
-      near(parseFloat(hs.fontSize), token(scope, '--text-title'), 'heading size');
-      near(parseFloat(hs.lineHeight), token(scope, '--line-title'), 'heading line height');
+      near(r('b').top - r('s').bottom, token(scope, '--levels-surface-padding'), 'heading block to body');
+      near(r('ok').top - r('b').bottom, token(scope, '--levels-surface-padding'), 'body to actions');
+      near(r('ok').left - r('no').right, token(scope, '--control-row-gap'), 'actions gap');
+      near(parseFloat(hs.fontSize), token(scope, '--type-title'), 'heading size');
+      near(parseFloat(hs.lineHeight), token(scope, '--type-line-title'), 'heading line height');
       eq(hs.fontWeight, '600', 'heading weight');
       eq([st.backgroundColor, st.borderTopColor, st.color, getComputedStyle($('s')).color], [color('var(--color-over-2)'), color('var(--color-edge)'), color('var(--color-ink)'), color('var(--color-muted)')], 'over-2, edge, ink, muted');
     } finally { d.close(); await within(done); }
@@ -298,7 +298,7 @@ for (const f of [10, 14, 22]) {
     const parts = ['.hd', '.b', '.c1', '.c2', '.a'];
     const read = (h) => { const top = h.getBoundingClientRect().top; return [nameOf(h), q64(h.getBoundingClientRect().height), ...parts.map((s) => q64(h.querySelector(s).getBoundingClientRect().top - top))]; };
     await mount(`<div class="scope" style="font-size:${f}px">${SURFACES(written)}</div>`);
-    const gap = token(stage.firstElementChild, '--surface-padding'), got = [], want = [];
+    const gap = token(stage.firstElementChild, '--levels-surface-padding'), got = [], want = [];
     const ref = hostsIn().map((h) => {
       const r = (s) => h.querySelector(s).getBoundingClientRect(), order = ['.hd', '.b', '.t', '.c1', '.c2', '.a'];
       order.slice(1).forEach((s, i) => { got.push(`${nameOf(h)} ${order[i]} to ${s}: ${q64(r(s).top - r(order[i]).bottom)}`); want.push(`${nameOf(h)} ${order[i]} to ${s}: ${q64(gap)}`); });

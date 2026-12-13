@@ -17,9 +17,9 @@ const colorIn = (at, value) => { const i = document.createElement('i'); i.style.
 const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 
 for (const f of [10, 14, 22]) {
-  await test(`pattern breadcrumb at ${f}px: items in one row --gutter apart, a separator --gutter before each later link, no list marker or margin`, async () => {
+  await test(`pattern breadcrumb at ${f}px: items in one row --control-gutter apart, a separator --control-gutter before each later link, no list marker or margin`, async () => {
     await mount(markup(f));
-    const scope = $('n').parentElement, r = (id) => $(id).getBoundingClientRect(), g = token(scope, '--gutter'), ol = getComputedStyle($('n').firstElementChild);
+    const scope = $('n').parentElement, r = (id) => $(id).getBoundingClientRect(), g = token(scope, '--control-gutter'), ol = getComputedStyle($('n').firstElementChild);
     near(r('l2').left - r('l1').right, g, 'first to second item');
     near(r('l3').left - r('l2').right, g, 'second to third item');
     eq(r('a2').left - r('l2').left > g, true, 'the separator glyph takes room before the link');

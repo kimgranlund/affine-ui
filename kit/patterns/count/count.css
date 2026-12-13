@@ -5,13 +5,13 @@
 @layer kit {
   /* tokens */
   span.count {
-    --_pattern-count-height: var(--pattern-count-height, var(--nested-height, calc(24em / 14)));
-    --_pattern-count-padding-inline: var(--pattern-count-padding-inline, var(--margin, 0.5em));
-    --_pattern-count-font-size: var(--pattern-count-font-size, var(--text-label, 0.875em));
+    --_pattern-count-height: var(--pattern-count-height, var(--small-nested-height, calc(24em / 14)));
+    --_pattern-count-padding-inline: var(--pattern-count-padding-inline, var(--control-margin, 0.5em));
+    --_pattern-count-font-size: var(--pattern-count-font-size, var(--type-label, 0.875em));
     --_pattern-count-font: var(--pattern-count-font, var(--font-mono, ui-monospace, Menlo, monospace));
     --_pattern-count-line-height: var(--pattern-count-line-height, 1);
-    --_pattern-count-line-box: var(--pattern-count-line-box, var(--line-body, calc(24em / 14)));
-    --_pattern-count-border-width: var(--pattern-count-border-width, var(--border, 1px));
+    --_pattern-count-line-box: var(--pattern-count-line-box, var(--type-line-body, calc(24em / 14)));
+    --_pattern-count-border-width: var(--pattern-count-border-width, var(--control-border, 1px));
     --_pattern-count-border-color: var(--pattern-count-border-color, var(--color-edge, lightgray));
     --_pattern-count-bg: var(--pattern-count-bg, transparent);
     --_pattern-count-fg: var(--pattern-count-fg, var(--color-muted, dimgray));

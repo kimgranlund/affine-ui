@@ -15,30 +15,30 @@ const role = (at, name) => { const i = document.createElement('i'); i.style.colo
 const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 
 for (const f of [10, 14, 22]) {
-  await test(`pattern count at ${f}px: --nested-height tall, a pill of half that radius, --margin at each side, --text-label in the mono face with tabular figures, a --border edge`, async () => {
+  await test(`pattern count at ${f}px: --small-nested-height tall, a pill of half that radius, --control-margin at each side, --type-label in the mono face with tabular figures, a --control-border edge`, async () => {
     await mount(markup(f));
     const w = $('w'), probe = document.createElement('i'); probe.style.fontFamily = 'var(--font-mono, ui-monospace, Menlo, monospace)'; w.append(probe);
     const mono = getComputedStyle(probe).fontFamily; probe.remove();
     for (const id of ['n', 'v']) {
       const el = $(id), s = getComputedStyle(el);
-      near(el.getBoundingClientRect().height, token(w, '--nested-height'), `${id} height`);
-      near(parseFloat(s.borderTopLeftRadius), token(w, '--nested-height') / 2, `${id} radius is half its height`);
+      near(el.getBoundingClientRect().height, token(w, '--small-nested-height'), `${id} height`);
+      near(parseFloat(s.borderTopLeftRadius), token(w, '--small-nested-height') / 2, `${id} radius is half its height`);
       eq(s.fontVariantNumeric, 'tabular-nums', `${id} tabular figures`);
-      near(parseFloat(s.paddingLeft), token(w, '--margin'), `${id} padding left`);
-      near(parseFloat(s.paddingRight), token(w, '--margin'), `${id} padding right`);
-      near(parseFloat(s.fontSize), token(w, '--text-label'), `${id} font size`);
-      near(parseFloat(s.borderTopWidth), token(w, '--border'), `${id} border`);
+      near(parseFloat(s.paddingLeft), token(w, '--control-margin'), `${id} padding left`);
+      near(parseFloat(s.paddingRight), token(w, '--control-margin'), `${id} padding right`);
+      near(parseFloat(s.fontSize), token(w, '--type-label'), `${id} font size`);
+      near(parseFloat(s.borderTopWidth), token(w, '--control-border'), `${id} border`);
       eq([s.borderTopStyle, s.fontFamily, s.boxShadow], ['solid', mono, 'none'], `${id} style, face and shadow`);
     }
-    near(parseFloat(getComputedStyle($('n')).minWidth), token(w, '--nested-height'), 'at least as wide as it is tall');
-    eq($('n').getBoundingClientRect().width >= token(w, '--nested-height') - 0.02, true, 'one digit is at least a circle');
-    eq($('v').getBoundingClientRect().width > token(w, '--nested-height'), true, 'five digits are wider than tall');
+    near(parseFloat(getComputedStyle($('n')).minWidth), token(w, '--small-nested-height'), 'at least as wide as it is tall');
+    eq($('n').getBoundingClientRect().width >= token(w, '--small-nested-height') - 0.02, true, 'one digit is at least a circle');
+    eq($('v').getBoundingClientRect().width > token(w, '--small-nested-height'), true, 'five digits are wider than tall');
   });
 
   await test(`pattern count at ${f}px: a line that holds one is exactly as tall as a plain line, and the count sits in the middle of it`, async () => {
-    await mount(`<div class="scope" id="w" style="font-size:${f}px"><p id="p" style="margin:0;line-height:var(--line-body)">Plain text</p><p id="q" style="margin:0;line-height:var(--line-body)">Some text <span class="count" id="e">9</span> after</p></div>`);
+    await mount(`<div class="scope" id="w" style="font-size:${f}px"><p id="p" style="margin:0;line-height:var(--type-line-body)">Plain text</p><p id="q" style="margin:0;line-height:var(--type-line-body)">Some text <span class="count" id="e">9</span> after</p></div>`);
     const w = $('w'), plain = $('p').getBoundingClientRect(), line = $('q').getBoundingClientRect(), e = $('e').getBoundingClientRect();
-    near(plain.height, token(w, '--line-body'), 'plain line');
+    near(plain.height, token(w, '--type-line-body'), 'plain line');
     near(line.height, plain.height, 'line with count');
     near(e.top - line.top, line.bottom - e.bottom, 'count centred in its line');
   });
@@ -70,7 +70,7 @@ await test('pattern count: a public --pattern-count-* property on an ancestor re
 
 await test('pattern count: a height set on it, taller or shorter than a line, leaves its line as tall as a plain line', async () => {
   for (const h of ['8px', '60px']) {
-    await mount(`<div class="scope" id="w" style="font-size:14px;--pattern-count-height:${h}"><p id="p" style="margin:0;line-height:var(--line-body)">Plain text</p><p id="q" style="margin:0;line-height:var(--line-body)">Some text <span class="count" id="e">9</span> after</p></div>`);
+    await mount(`<div class="scope" id="w" style="font-size:14px;--pattern-count-height:${h}"><p id="p" style="margin:0;line-height:var(--type-line-body)">Plain text</p><p id="q" style="margin:0;line-height:var(--type-line-body)">Some text <span class="count" id="e">9</span> after</p></div>`);
     near($('q').getBoundingClientRect().height, $('p').getBoundingClientRect().height, `a line with a ${h} count`);
     near($('e').getBoundingClientRect().height, parseFloat(h), 'the height was taken');
   }

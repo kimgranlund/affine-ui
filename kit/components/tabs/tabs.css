@@ -6,10 +6,10 @@
 @layer kit {
   /* tokens */
   ui-tabs {
-    --_tabs-gap: var(--tabs-gap, var(--margin, 0.4375em));
-    --_tabs-list-gap: var(--tabs-list-gap, var(--gutter, 0.4375em));
-    --_tabs-list-padding-block-end: var(--tabs-list-padding-block-end, var(--margin, 0.4375em));
-    --_tabs-list-border-width: var(--tabs-list-border-width, var(--border, 1px));
+    --_tabs-gap: var(--tabs-gap, var(--control-margin, 0.4375em));
+    --_tabs-list-gap: var(--tabs-list-gap, var(--control-gutter, 0.4375em));
+    --_tabs-list-padding-block-end: var(--tabs-list-padding-block-end, var(--control-margin, 0.4375em));
+    --_tabs-list-border-width: var(--tabs-list-border-width, var(--control-border, 1px));
     --_tabs-list-border-color: var(--tabs-list-border-color, var(--color-line, gainsboro));
     --_tabs-list-ring-room: var(--tabs-list-ring-room, 2px);
   }

@@ -46,10 +46,10 @@ export default defineComponent({
   states: [],
   provides: [],
   consumes: [],
-  tokens: ["--row-gap"],
+  tokens: ["--control-row-gap"],
   colors: [],
   properties: [
-    { name: "--toggle-group-gap", default: "var(--row-gap, 0.875em)", note: "Between the buttons: the gap between controls side by side." },
+    { name: "--toggle-group-gap", default: "var(--control-row-gap, 0.875em)", note: "Between the buttons: the gap between controls side by side." },
   ],
   a11y: { role: "group (on the element); each ui-button keeps role button and gets aria-pressed", name: "aria-label or aria-labelledby on the element. A ui-field does not name it: a field names a form control.", keys: KEYS,
     apgPattern: { name: "Button", url: "https://www.w3.org/WAI/ARIA/apg/patterns/button/" },

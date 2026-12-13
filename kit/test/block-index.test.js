@@ -129,7 +129,7 @@ await test('block-index: focus on a row opens its preview at once, and moving to
   eq(open(f), shown(f, 'select'), 'the select row\'s now');
   await frames();
   const p = box(f.pv), r = box(f.tr('select'));
-  near(p.left, r.right + token(f.w, '--margin'), 'beside the row, one --margin away');
+  near(p.left, r.right + token(f.w, '--control-margin'), 'beside the row, one --control-margin away');
   near(p.top, r.top, 'at the row\'s top');
   near(p.width, 9 * token(f.w, '--control-height'), '9H wide');
   eq([getComputedStyle(f.pv).boxShadow, getComputedStyle(f.bi).boxShadow, getComputedStyle(f.tr('select')).boxShadow], ['none', 'none', 'none'], 'no shadow');
@@ -225,7 +225,7 @@ await test('block-index: in a narrow frame the preview floats over the rows unde
   eq(pv.matches(':popover-open'), false, 'closed before');
   doc.querySelector('a[href="#bi-select"]').focus();
   await new Promise((r) => frame.contentWindow.requestAnimationFrame(() => frame.contentWindow.requestAnimationFrame(r)));
-  const p = pv.getBoundingClientRect(), r = tr.getBoundingClientRect(), n = next.getBoundingClientRect(), gap = token(doc.querySelector('.scope'), '--margin');
+  const p = pv.getBoundingClientRect(), r = tr.getBoundingClientRect(), n = next.getBoundingClientRect(), gap = token(doc.querySelector('.scope'), '--control-margin');
   const at = `preview ${[p.left, p.top, p.width, p.height].map(Math.round)}, row ${[r.left, r.top, r.right, r.bottom].map(Math.round)}, next ${Math.round(n.top)}, frame ${doc.documentElement.clientWidth}x${doc.documentElement.clientHeight}`;
   eq([bi.matches(':state(staged)'), pv.matches(':popover-open'), pv.parentElement.matches('[data-part="stage"]')], [false, true, true], `no stage: a popover, still in the stage part (${at})`);
   near(p.top, r.bottom + gap, `one margin under its row (${at})`);
@@ -385,7 +385,7 @@ await test('block-index on a stage (1000px at 14px: the rest past a sidebar hold
   await frames();
   const st = box(f.stage), t = box(f.bi.querySelector('table'));
   eq(f.bi.matches(':state(staged)'), true, 'staged');
-  const side = token(f.w, '--shell-sidebar-width');
+  const side = token(f.w, '--layout-sidebar-width');
   near(st.width, 1000 - side, 'the stage is the rest of the block');
   near(st.left, t.right, 'beside the table, on its end');
   near(t.width, side, 'the list is a sidebar wide');
@@ -396,7 +396,7 @@ await test('block-index on a stage (1000px at 14px: the rest past a sidebar hold
     await wait(150);
     eq([open(f), f.pv.hasAttribute('popover'), f.pv.parentElement === f.stage, f.pv.querySelector(':scope > [data-part="caption"]')?.textContent], [shownLive(n), false, true, String(n.length)], `${n}: on the stage, in flow, its other cell as the caption`);
     const p = box(f.pv), s2 = box(f.stage);
-    const pad = token(f.w, '--margin');
+    const pad = token(f.w, '--control-margin');
     near(p.left, s2.left + pad, `${n}: at the stage's start, one stage padding in`);
     near(p.top, s2.top + pad, `${n}: at the stage's top, one stage padding in`);
     const cap = f.pv.querySelector(':scope > [data-part="caption"]'), cs = getComputedStyle(cardOf(f.pv));
@@ -427,7 +427,7 @@ await test('block-index on a stage low in its scroller, and at the list\'s end: 
   const names = Array.from({ length: 30 }, (_, i) => `r${i}`);
   const w = await mount(`<div class="scope" style="font-size:14px"><div id="bi-low" style="width:1000px;height:400px;overflow:auto"><div style="height:300px"></div>${block(names.map((n) => row(n)).join(''), { search: false, delay: 60 })}</div></div>`);
   const sc = w.querySelector('#bi-low'), bi = w.querySelector('#bi'), pv = bi.querySelector(':scope > [data-part="stage"] > [data-part="preview"]'), st = bi.querySelector(':scope > [data-part="stage"]');
-  const pad = token(w, '--margin');
+  const pad = token(w, '--control-margin');
   await frames();
   eq(bi.matches(':state(staged)'), true, 'staged');
   const placed = (what) => {
@@ -507,7 +507,7 @@ await test('block-index on a stage: the list is a column of names (each row and 
   await frames();
   eq(f.bi.matches(':state(staged)'), true, 'staged');
   eq([drawnCells(f.table.tHead.rows[0]), drawnCells(f.tr('alpha')), drawnCells(f.tr('beta'))], [[true, false, false], [true, false, false], [true, false, false]], 'the head and each row draw the name only');
-  near(box(f.table).width, token(f.w, '--shell-sidebar-width'), 'the table keeps to the list, not its pattern\'s least width');
+  near(box(f.table).width, token(f.w, '--layout-sidebar-width'), 'the table keeps to the list, not its pattern\'s least width');
   near(box(f.tr('alpha').cells[0]).width, box(f.table).width, 'the name cell is the list\'s whole width');
   near(box(f.bi.querySelector('#bi-h > th')).width, box(f.table).width, 'a group heading across every column is the list\'s width too');
   f.search.focus();
@@ -516,7 +516,7 @@ await test('block-index on a stage: the list is a column of names (each row and 
   eq([f.bi.count, f.tr('beta').hidden, f.tr('alpha').hidden], [1, false, true], '"second", the text of a cell not drawn, still finds beta');
   await drive([{ press: 'Backspace' }, { press: 'Backspace' }, { press: 'Backspace' }, { press: 'Backspace' }, { press: 'Backspace' }, { press: 'Backspace' }]);
   await settled();
-  f.bi.style.setProperty('--block-index-list-min', 'calc(var(--shell-sidebar-width) + 1em)');
+  f.bi.style.setProperty('--block-index-list-min', 'calc(var(--layout-sidebar-width) + 1em)');
   await until(() => !f.bi.matches(':state(staged)'), 1000);
   eq([box(f.stage).width, drawnCells(f.tr('alpha'))], [0, [true, true, true]], 'a list under its least width: no stage, every column drawn, though the rest holds 9H');
   f.bi.style.removeProperty('--block-index-list-min');
@@ -534,7 +534,7 @@ await test('block-index on a stage: the current row shows its other cells as a c
   eq([f.pv.querySelectorAll('[data-part="text"]').length, !!f.pv.querySelector('[data-part="caption"] code')], [0, true], 'the caption copies the cell\'s content, its marks dropped');
   const cap = f.pv.querySelector('[data-part="caption"]'), card = cardOf(f.pv);
   eq(box(cap).bottom <= box(card).top, true, 'the caption is over the card');
-  eq([getComputedStyle(cap.children[0]).color, getComputedStyle(cap.children[1]).color, getComputedStyle(cap.children[1]).fontSize, getComputedStyle(cap.children[0]).fontSize], [role(f.w, '--color-muted'), role(f.w, '--color-muted'), `${token(f.w, '--text-label')}px`, '14px'], 'the sentence muted at the text\'s size, the status muted at the label size');
+  eq([getComputedStyle(cap.children[0]).color, getComputedStyle(cap.children[1]).color, getComputedStyle(cap.children[1]).fontSize, getComputedStyle(cap.children[0]).fontSize], [role(f.w, '--color-muted'), role(f.w, '--color-muted'), `${token(f.w, '--type-label')}px`, '14px'], 'the sentence muted at the text\'s size, the status muted at the label size');
   await press('ArrowDown');
   eq([f.bi.previewRow?.id, captionOf(f.pv), f.pv.querySelector('[data-part="card"]'), onStage(f.pv), f.bi.matches(':state(previewing)')], ['bi-r-beta', ['The second letter.'], null, true, true], 'beta: its caption alone, on the stage');
   eq(getComputedStyle(f.tr('beta').cells[0]).backgroundColor, role(f.w, '--color-tint'), 'beta\'s row is filled');
@@ -554,7 +554,7 @@ await test('block-index on a stage: the group fills the stage less its padding, 
     await frames();
     f.link('alpha').focus();
     await frames();
-    const at = f.w.firstElementChild, p = box(f.pv), s2 = box(f.stage), c = box(cardOf(f.pv)), cap = box(f.pv.querySelector('[data-part="caption"]')), M = token(at, '--margin');
+    const at = f.w.firstElementChild, p = box(f.pv), s2 = box(f.stage), c = box(cardOf(f.pv)), cap = box(f.pv.querySelector('[data-part="caption"]')), M = token(at, '--control-margin');
     near(p.width, s2.width - 2 * M, `${what}: the group is the stage less its padding`);
     near(p.left, s2.left + M, `${what}: one padding in`);
     near(cap.left, p.left, `${what}: the caption at the start`);
@@ -765,7 +765,7 @@ await test('block-index on a stage: a stage that grows with nothing under the bl
   await frames(); await frames();
   f.link('button').focus();
   await frames();
-  const pad = token(f.w, '--margin'), host = box(f.bi).height;
+  const pad = token(f.w, '--control-margin'), host = box(f.bi).height;
   near(box(f.stage).height, 60, 'the stage is 60px tall');
   near(box(f.pv).height, 60 - 2 * pad, 'the group fills the stage less one padding each side');
   f.w.style.setProperty('--block-index-stage-block-size', '90px');

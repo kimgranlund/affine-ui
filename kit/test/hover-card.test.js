@@ -37,19 +37,19 @@ const ada = (f, extra = '') => `<div class="scope" id="w" style="font-size:${f}p
   + `<ui-button id="out" style="position:fixed;top:300px;left:400px">Elsewhere</ui-button></div>`;
 
 for (const f of [10, 14, 22]) {
-  await test(`ui-hover-card: geometry at 10, 14 and 22px (${f}px): one --margin under its trigger at its start edge; surface padding less the border, surface radius, --border edge, capped at the viewport less two page margins`, async () => {
+  await test(`ui-hover-card: geometry at 10, 14 and 22px (${f}px): one --control-margin under its trigger at its start edge; surface padding less the border, surface radius, --control-border edge, capped at the viewport less two page margins`, async () => {
     await mount(ada(f));
     const p = $('p'), t = $('t'), w = $('w');
     eq([...shape(p), r(p).height], [...SHUT, 0], 'closed first: not open, nothing drawn');
     p.open = true;
     await calm(p);
     eq(shape(p), OPEN, 'open after open = true');
-    const s = getComputedStyle(p), border = token(w, 'var(--border)');
-    near(r(p).top, r(t).bottom + token(w, 'var(--margin)'), 'top: one --margin under the trigger');
+    const s = getComputedStyle(p), border = token(w, 'var(--control-border)');
+    near(r(p).top, r(t).bottom + token(w, 'var(--control-margin)'), 'top: one --control-margin under the trigger');
     near(r(p).left, r(t).left, 'left: the trigger\'s start edge');
-    near(parseFloat(s.paddingTop), token(w, 'var(--surface-padding)') - border, 'padding');
+    near(parseFloat(s.paddingTop), token(w, 'var(--levels-surface-padding)') - border, 'padding');
     near(parseFloat(s.borderTopWidth), border, 'border');
-    near(parseFloat(s.borderTopLeftRadius), token(w, 'var(--surface-radius)'), 'radius');
+    near(parseFloat(s.borderTopLeftRadius), token(w, 'var(--radius-surface)'), 'radius');
     near(parseFloat(s.maxWidth), token(w, 'calc(100vw - 2 * var(--page-margin))'), 'max width');
     const paint = (v) => { const i = document.createElement('i'); i.style.color = v; w.append(i); const c = getComputedStyle(i).color; i.remove(); return c; };
     eq([s.boxShadow, s.backgroundColor, s.borderTopColor, s.color], ['none', paint('var(--color-over-2)'), paint('var(--color-edge)'), paint('var(--color-ink)')], 'over-2, the dialog level rung; edge, ink, no shadow');
@@ -98,7 +98,7 @@ await test('ui-hover-card: flipped above near the bottom edge, the pointer cross
   await move(tb.left + 10, tb.top + tb.height / 2);
   await rest(p);
   const pb = r(p);
-  near(pb.bottom, tb.top - token($('w'), 'var(--margin)'), 'flipped above');
+  near(pb.bottom, tb.top - token($('w'), 'var(--control-margin)'), 'flipped above');
   await move(tb.left + 10, tb.top + 2);
   await move(tb.left + 10, (pb.bottom + tb.top) / 2);
   await calm(p);
@@ -218,8 +218,8 @@ await test('ui-hover-card: open at a 16px scope, without the tokens its offset, 
   await calm(p);
   const read = () => { const s = getComputedStyle(p); return [r(p).top - r(t).bottom, parseFloat(s.maxWidth), parseFloat(s.paddingTop), parseFloat(s.borderTopLeftRadius)]; };
   const withTokens = read();
-  near(withTokens[0], token(w, 'var(--margin)'), 'the offset is --margin first');
-  for (const n of ['--margin', '--page-margin', '--border', '--surface-padding', '--surface-radius']) p.style.setProperty(n, 'initial');
+  near(withTokens[0], token(w, 'var(--control-margin)'), 'the offset is --control-margin first');
+  for (const n of ['--control-margin', '--page-margin', '--control-border', '--levels-surface-padding', '--radius-surface']) p.style.setProperty(n, 'initial');
   await frames();
   const without = read();
   withTokens.forEach((x, i) => near(without[i], x, `without the tokens, measure ${i} (offset, max width, padding, radius)`));

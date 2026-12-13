@@ -189,13 +189,13 @@ function frames(where) {
 new MutationObserver(() => { for (const f of /** @type {NodeListOf<HTMLIFrameElement>} */ (main.querySelectorAll('iframe[data-frame]'))) themeFrame(f); }).observe(root0, { attributes: true, attributeFilter: ['data-theme'] });
 
 // Tier (L-194, D114): the live previews only, never the page, the bar or Settings. `html[data-tier]` names it; each preview scope (a specimen's `div.scope[data-specimen]`, not a row's preview) is drawn at its own size plus the tier's text step
-// (`--tier-content-text`, `--tier-brand-text`) with the tier class, which brings the multiplier (the inline size beats the class's own `font-size`, so the step is added here), and its caption names that size and the tier: "16px (Content)".
+// (`--tiers-content-text`, `--tiers-brand-text`) with the tier class, which brings the multiplier (the inline size beats the class's own `font-size`, so the step is added here), and its caption names that size and the tier: "16px (Content)".
 // Left alone: the three-tiers story (its specimens are the tiers), a specimen that holds its own ui-tier (the nesting story: its tier adds its own step, so a caption would be false; L-197) and a caption that states a control's height (it would be false). Product restores the page as the build wrote it.
 const TIER_IDS = ['product', 'content', 'brand'];
 /** @param {ParentNode} where */
 function tierSpecimens(where) {
   const t = root0.getAttribute('data-tier') ?? 'product';
-  const step = t === 'product' ? 0 : parseFloat(getComputedStyle(root0).getPropertyValue(`--tier-${t}-text`)) || 0;
+  const step = t === 'product' ? 0 : parseFloat(getComputedStyle(root0).getPropertyValue(`--tiers-${t}-text`)) || 0;
   const label = `${t[0].toUpperCase()}${t.slice(1)}`;
   for (const scope of /** @type {NodeListOf<HTMLElement>} */ (where.querySelectorAll('.scope[data-specimen]:not([data-preview])'))) {
     const cap = scope.closest('figure')?.querySelector('figcaption');

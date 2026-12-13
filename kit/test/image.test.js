@@ -17,8 +17,8 @@ await test('ui-image geometry at 10, 14 and 22px: each variant\'s box is its lin
     const wrap = await mount(`<div class="scope" style="font-size:${f}px;width:2000px">${VARIANTS.map((v) => `<div><ui-image variant="${v}" src="${wide}" alt=""></ui-image></div>`).join('')}<div style="width:50px"><ui-image src="${wide}" alt=""></ui-image></div></div>`);
     const [icon, avatar, small, medium, large, header, narrow] = [...wrap.children].map((d) => d.firstElementChild);
     await Promise.all([icon, avatar, small, medium, large, header, narrow].map((e) => e.settled));
-    const H = token(wrap, 'var(--control-height)'), S = token(wrap, 'var(--slot)'), U = 2 * H + S, R = token(wrap, 'var(--control-radius)');
-    near(S, token(wrap, 'var(--icon-lg)'), `${f}px: the large icon is the slot`);
+    const H = token(wrap, 'var(--control-height)'), S = token(wrap, 'var(--control-slot)'), U = 2 * H + S, R = token(wrap, 'var(--radius-control)');
+    near(S, token(wrap, 'var(--control-icon-lg)'), `${f}px: the large icon is the slot`);
     eq(box(icon).map((n) => +n.toFixed(2)), [S, S].map((n) => +n.toFixed(2)), `${f}px: an icon is one slot square`);
     near(box(avatar)[0], H, `${f}px: an avatar is one control wide`); near(box(avatar)[1], H, `${f}px: and tall`);
     near(box(small)[0], U, `${f}px: a small feature is one unit (2H + S) wide`); near(box(small)[1], U, `${f}px: and tall`);

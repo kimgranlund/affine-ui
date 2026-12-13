@@ -4,35 +4,35 @@
 @layer kit {
   /* tokens */
   ui-switch {
-    --_switch-gap: var(--switch-gap, var(--gutter, 0.4375em));
-    --_switch-min-height: var(--switch-min-height, max(var(--slot, 1.5em), var(--_switch-track-height)));
-    --_switch-radius: var(--switch-radius, var(--nested-radius, 0.1875em));
-    --_switch-focus-ring: var(--switch-focus-ring, var(--focus-ring, 2px solid steelblue));
-    --_switch-track-width: var(--switch-track-width, var(--switch-width-md, 2.25em));
-    --_switch-track-height: var(--switch-track-height, var(--mark-md, 1.25em));
+    --_switch-gap: var(--switch-gap, var(--control-gutter, 0.4375em));
+    --_switch-min-height: var(--switch-min-height, max(var(--control-slot, 1.5em), var(--_switch-track-height)));
+    --_switch-radius: var(--switch-radius, var(--radius-nested, 0.1875em));
+    --_switch-focus-ring: var(--switch-focus-ring, var(--color-focus-ring, 2px solid steelblue));
+    --_switch-track-width: var(--switch-track-width, var(--small-switch-width-md, 2.25em));
+    --_switch-track-height: var(--switch-track-height, var(--small-mark-md, 1.25em));
     --_switch-track-margin: var(--switch-track-margin, calc((var(--_switch-min-height) - var(--_switch-track-height)) / 2));
-    --_switch-track-padding: var(--switch-track-padding, calc(2 * var(--border, 1px)));
+    --_switch-track-padding: var(--switch-track-padding, calc(2 * var(--control-border, 1px)));
     --_switch-track-radius: var(--switch-track-radius, calc(var(--_switch-track-height) / 2));
     --_switch-track-bg: var(--switch-track-bg, var(--color-track, gainsboro));
     --_switch-duration: var(--switch-duration, var(--motion-duration, 0.12s));
     --_switch-easing: var(--switch-easing, var(--motion-easing, ease));
-    --_switch-thumb-size: var(--switch-thumb-size, var(--switch-thumb-md, 1em));
+    --_switch-thumb-size: var(--switch-thumb-size, var(--small-switch-thumb-md, 1em));
     --_switch-thumb-bg: var(--switch-thumb-bg, white);
     --_switch-thumb-radius: var(--switch-thumb-radius, 50%);
     --_switch-checked-shift: var(--switch-checked-shift, calc(var(--_switch-track-width) - var(--_switch-thumb-size) - 2 * var(--_switch-track-padding)));
-    --_switch-sm-min-height: var(--switch-sm-min-height, max(var(--slot, 1.5em), var(--_switch-sm-track-height)));
-    --_switch-sm-track-width: var(--switch-sm-track-width, var(--switch-width-sm, 1.75em));
-    --_switch-sm-track-height: var(--switch-sm-track-height, var(--mark-sm, 1em));
+    --_switch-sm-min-height: var(--switch-sm-min-height, max(var(--control-slot, 1.5em), var(--_switch-sm-track-height)));
+    --_switch-sm-track-width: var(--switch-sm-track-width, var(--small-switch-width-sm, 1.75em));
+    --_switch-sm-track-height: var(--switch-sm-track-height, var(--small-mark-sm, 1em));
     --_switch-sm-track-margin: var(--switch-sm-track-margin, calc((var(--_switch-sm-min-height) - var(--_switch-sm-track-height)) / 2));
     --_switch-sm-track-radius: var(--switch-sm-track-radius, calc(var(--_switch-sm-track-height) / 2));
-    --_switch-sm-thumb-size: var(--switch-sm-thumb-size, var(--switch-thumb-sm, 0.75em));
+    --_switch-sm-thumb-size: var(--switch-sm-thumb-size, var(--small-switch-thumb-sm, 0.75em));
     --_switch-sm-checked-shift: var(--switch-sm-checked-shift, calc(var(--_switch-sm-track-width) - var(--_switch-sm-thumb-size) - 2 * var(--_switch-track-padding)));
-    --_switch-lg-min-height: var(--switch-lg-min-height, max(var(--slot, 1.5em), var(--_switch-lg-track-height)));
-    --_switch-lg-track-width: var(--switch-lg-track-width, var(--switch-width-lg, 2.75em));
-    --_switch-lg-track-height: var(--switch-lg-track-height, var(--mark-lg, 1.5em));
+    --_switch-lg-min-height: var(--switch-lg-min-height, max(var(--control-slot, 1.5em), var(--_switch-lg-track-height)));
+    --_switch-lg-track-width: var(--switch-lg-track-width, var(--small-switch-width-lg, 2.75em));
+    --_switch-lg-track-height: var(--switch-lg-track-height, var(--small-mark-lg, 1.5em));
     --_switch-lg-track-margin: var(--switch-lg-track-margin, calc((var(--_switch-lg-min-height) - var(--_switch-lg-track-height)) / 2));
     --_switch-lg-track-radius: var(--switch-lg-track-radius, calc(var(--_switch-lg-track-height) / 2));
-    --_switch-lg-thumb-size: var(--switch-lg-thumb-size, var(--switch-thumb-lg, 1.25em));
+    --_switch-lg-thumb-size: var(--switch-lg-thumb-size, var(--small-switch-thumb-lg, 1.25em));
     --_switch-lg-checked-shift: var(--switch-lg-checked-shift, calc(var(--_switch-lg-track-width) - var(--_switch-lg-thumb-size) - 2 * var(--_switch-track-padding)));
     --_switch-checked-track-bg: var(--switch-checked-track-bg, var(--color-accent, cornflowerblue));
     --_switch-hover-track-bg: var(--switch-hover-track-bg, var(--color-press, silver));
@@ -40,7 +40,7 @@
     --_switch-checked-hover-track-bg: var(--switch-checked-hover-track-bg, var(--color-accent-hover, cadetblue));
     --_switch-checked-press-track-bg: var(--switch-checked-press-track-bg, var(--color-accent-hover, cadetblue));
     --_switch-focus-offset: var(--switch-focus-offset, 0px);
-    --_switch-disabled-opacity: var(--switch-disabled-opacity, 0.45);
+    --_switch-disabled-opacity: var(--switch-disabled-opacity, var(--control-disabled-opacity, 0.45));
   }
   ui-switch { gap: var(--_switch-gap); min-height: var(--_switch-min-height); border-radius: var(--_switch-radius); }
   ui-switch:focus-visible { outline: var(--_switch-focus-ring); outline-offset: var(--_switch-focus-offset); }

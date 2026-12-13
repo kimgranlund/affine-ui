@@ -6,15 +6,15 @@
 @layer kit {
   /* tokens */
   ui-image {
-    --_image-icon-size: var(--image-icon-size, var(--icon-lg, 1.5em));
+    --_image-icon-size: var(--image-icon-size, var(--control-icon-lg, 1.5em));
     --_image-avatar-size: var(--image-avatar-size, var(--control-height, 2.375em));
     --_image-avatar-radius: var(--image-avatar-radius, 50%);
-    --_image-small-feature-size: var(--image-small-feature-size, calc(2 * var(--control-height, 2.375em) + var(--slot, 1.5em)));
-    --_image-medium-feature-width: var(--image-medium-feature-width, calc(6 * var(--control-height, 2.375em) + 3 * var(--slot, 1.5em)));
-    --_image-medium-feature-height: var(--image-medium-feature-height, calc(4 * var(--control-height, 2.375em) + 2 * var(--slot, 1.5em)));
-    --_image-large-feature-height: var(--image-large-feature-height, calc(8 * var(--control-height, 2.375em) + 4 * var(--slot, 1.5em)));
-    --_image-header-height: var(--image-header-height, calc(4 * var(--control-height, 2.375em) + 2 * var(--slot, 1.5em)));
-    --_image-radius: var(--image-radius, var(--control-radius, 0.625em));
+    --_image-small-feature-size: var(--image-small-feature-size, calc(2 * var(--control-height, 2.375em) + var(--control-slot, 1.5em)));
+    --_image-medium-feature-width: var(--image-medium-feature-width, calc(6 * var(--control-height, 2.375em) + 3 * var(--control-slot, 1.5em)));
+    --_image-medium-feature-height: var(--image-medium-feature-height, calc(4 * var(--control-height, 2.375em) + 2 * var(--control-slot, 1.5em)));
+    --_image-large-feature-height: var(--image-large-feature-height, calc(8 * var(--control-height, 2.375em) + 4 * var(--control-slot, 1.5em)));
+    --_image-header-height: var(--image-header-height, calc(4 * var(--control-height, 2.375em) + 2 * var(--control-slot, 1.5em)));
+    --_image-radius: var(--image-radius, var(--radius-control, 0.625em));
   }
   /* Medium feature, the default: as wide as its container up to three units, two units tall. No ground: a refused URL draws nothing. */
   ui-image { box-sizing: border-box; display: block; position: relative; overflow: hidden; inline-size: 100%; max-inline-size: var(--_image-medium-feature-width);

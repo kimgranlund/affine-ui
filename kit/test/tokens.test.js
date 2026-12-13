@@ -32,7 +32,7 @@ await test('tokens: the roles are the confirmed steps of the source in each mode
   const show = async (theme, head, tail = '', extra = () => null) => {
     const frame = document.createElement('iframe');
     frame.style.cssText = 'width:300px;height:100px;border:0;display:block';
-    const swatches = names.map((n) => `<i data-role="${n}" style="color:var(--color-${n})"></i>`).join('') + '<i data-role="ring" style="outline:var(--focus-ring)"></i>';
+    const swatches = names.map((n) => `<i data-role="${n}" style="color:var(--color-${n})"></i>`).join('') + '<i data-role="ring" style="outline:var(--color-focus-ring)"></i>';
     frame.srcdoc = `<!doctype html><html data-theme="${theme}"><link rel="stylesheet" href="${new URL('../../tokens/tokens.color.css', import.meta.url).href}">${head}<body>${swatches}${tail}`;
     stage.append(frame);
     await new Promise((r) => frame.addEventListener('load', r, { once: true }));
@@ -50,11 +50,11 @@ await test('tokens: the roles are the confirmed steps of the source in each mode
   eq((await show('light', '')).roles, light, 'the roles in light: slate and blue, from the source; the ladder\'s rungs 4, 3, 2, 1, 1');
   eq((await show('dark', '')).roles, dark, 'the roles in dark: sand and blue, from the source; the ladder\'s rungs 1, 1, 1, 2, 3');
   eq((await show('light', '', '', (d, w) => w.getComputedStyle(d.documentElement).getPropertyValue('--color-bad'))).extra, '', 'the red role is --color-critical, and no --color-bad is left beside it (D66)');
-  const remap = '<style>:root { --accent-9: light-dark(#ff0000, #00ff00); --neutral-11: light-dark(#0000ff, #ffff00); }</style>';
+  const remap = '<style>:root { --color-accent-9: light-dark(#ff0000, #00ff00); --color-neutral-11: light-dark(#0000ff, #ffff00); }</style>';
   eq((await show('light', remap)).roles, { ...light, accent: 'rgb(255, 0, 0)', ink: 'rgb(0, 0, 255)' }, 'a remap on :root moves the accent and the ink in light and nothing else');
   eq((await show('dark', remap)).roles, { ...dark, accent: 'rgb(0, 255, 0)', ink: 'rgb(255, 255, 0)' }, 'the same rule moves them in dark');
-  const pal = `<link rel="stylesheet" href="${new URL('../../tokens/tokens.palettes.css', import.meta.url).href}"><style>:root { --accent-9: var(--violet-9); }</style>`;
-  eq((await show('light', pal)).roles, { ...light, accent: color(step('light', 'violet', 9)) }, 'with tokens.palettes.css, --accent-9: var(--violet-9) makes the accent violet 9 in light');
+  const pal = `<link rel="stylesheet" href="${new URL('../../tokens/tokens.palettes.css', import.meta.url).href}"><style>:root { --color-accent-9: var(--violet-9); }</style>`;
+  eq((await show('light', pal)).roles, { ...light, accent: color(step('light', 'violet', 9)) }, 'with tokens.palettes.css, --color-accent-9: var(--violet-9) makes the accent violet 9 in light');
   eq((await show('dark', pal)).roles, { ...dark, accent: color(step('dark', 'violet', 9)) }, 'and in dark');
   const sub = await show('light', '', '<div id="sub" style="color-scheme:dark;background:var(--color-mid)"></div>', (d, w) => w.getComputedStyle(d.getElementById('sub')).backgroundColor);
   eq(sub.extra, dark.mid, 'a subtree with color-scheme dark in a light page reads the sand mid');
@@ -65,7 +65,7 @@ await test('tokens: tokens.color.srgb.css loads alone, with reset.css, and gives
   const show = async (theme, files) => {
     const frame = document.createElement('iframe');
     frame.style.cssText = 'width:300px;height:100px;border:0;display:block';
-    frame.srcdoc = `<!doctype html><html data-theme="${theme}">${files.map((f) => `<link rel="stylesheet" href="${new URL('../../tokens/' + f, import.meta.url).href}">`).join('')}<body>${names.map((n) => `<i data-role="${n}" style="color:var(--color-${n})"></i>`).join('')}<i data-role="a3" style="color:var(--neutral-a3)"></i>`;
+    frame.srcdoc = `<!doctype html><html data-theme="${theme}">${files.map((f) => `<link rel="stylesheet" href="${new URL('../../tokens/' + f, import.meta.url).href}">`).join('')}<body>${names.map((n) => `<i data-role="${n}" style="color:var(--color-${n})"></i>`).join('')}<i data-role="a3" style="color:var(--color-neutral-a3)"></i>`;
     stage.append(frame);
     await new Promise((r) => frame.addEventListener('load', r, { once: true }));
     try { const w = frame.contentWindow; return { body: w.getComputedStyle(frame.contentDocument.body).backgroundColor, ...Object.fromEntries([...frame.contentDocument.querySelectorAll('i')].map((el) => [el.dataset.role, w.getComputedStyle(el).color])) }; } finally { frame.remove(); }
@@ -105,7 +105,7 @@ await test('tokens: the shell lengths are whole at F = 10, 14 and 22', async () 
     const el = stage.appendChild(document.createElement('div'));
     el.className = 'scope';
     el.style.fontSize = f + 'px';
-    const probes = names.map((n) => { const i = el.appendChild(document.createElement('i')); i.style.cssText = `display:block;width:var(--shell-${n})`; return getComputedStyle(i).width; });
+    const probes = names.map((n) => { const i = el.appendChild(document.createElement('i')); i.style.cssText = `display:block;width:var(--layout-${n})`; return getComputedStyle(i).width; });
     el.remove();
     return probes;
   };
@@ -115,7 +115,7 @@ await test('tokens: the shell lengths are whole at F = 10, 14 and 22', async () 
 });
 
 await test('tokens: the grid gutter and the grid inset (half of it, M) are whole at F = 10, 14 and 22', async () => {
-  const at = (f, token = '--grid-gutter') => {
+  const at = (f, token = '--page-gutter') => {
     const el = stage.appendChild(document.createElement('div'));
     el.className = 'scope';
     el.style.fontSize = f + 'px';
@@ -126,7 +126,7 @@ await test('tokens: the grid gutter and the grid inset (half of it, M) are whole
     return w;
   };
   eq([at(10), at(14), at(22)], ['2px', '10px', '26px'], 'F = 10, 14, 22');
-  eq([at(10, '--grid-inset'), at(14, '--grid-inset'), at(22, '--grid-inset')], ['1px', '5px', '13px'], 'the inset is M: half a gutter, F - 9');
+  eq([at(10, '--page-inset'), at(14, '--page-inset'), at(22, '--page-inset')], ['1px', '5px', '13px'], 'the inset is M: half a gutter, F - 9');
 });
 
 await test('tokens: the page padding steps: regular is the slot, compact the gutter floored at half a slot, and no tier multiplies either', async () => {
@@ -140,9 +140,9 @@ await test('tokens: the page padding steps: regular is the slot, compact the gut
     el.remove();
     return w;
   };
-  eq([10, 14, 22].map((f) => at(f, '--grid-margin-regular')), ['12px', '20px', '36px'], 'regular: S = 2F - 8');
-  eq([10, 14, 22].map((f) => at(f, '--grid-margin-compact')), ['6px', '10px', '26px'], 'compact: 2M, not under half a slot (6px at F = 10, where 2M is 2px)');
-  for (const tier of ['tier-content', 'tier-brand']) eq([at(14, '--grid-margin-regular', 'scope ' + tier), at(14, '--grid-margin-compact', 'scope ' + tier)], ['20px', '10px'], tier + ' leaves the page padding alone');
+  eq([10, 14, 22].map((f) => at(f, '--page-margin-regular')), ['12px', '20px', '36px'], 'regular: S = 2F - 8');
+  eq([10, 14, 22].map((f) => at(f, '--page-margin-compact')), ['6px', '10px', '26px'], 'compact: 2M, not under half a slot (6px at F = 10, where 2M is 2px)');
+  for (const tier of ['tier-content', 'tier-brand']) eq([at(14, '--page-margin-regular', 'scope ' + tier), at(14, '--page-margin-compact', 'scope ' + tier)], ['20px', '10px'], tier + ' leaves the page padding alone');
 });
 
 // A host may wrap a page in a document of its own whose reset paints the body (a published artifact's frame does: body { background: #fff; color: #000 }).
@@ -162,7 +162,7 @@ await test('tokens: the page base paints the body over a host reset that set its
 });
 
 // L-033: a scope's children take the scope's body line (reset.css, @layer base). A length line height inherits as px, so before it a 22px paragraph in a 22px scope sat on the body's 20px lines.
-// The body line is the type group's --text-body + --leading: 12px at F = 10, 20px at 14, 36px at 22 (docs/model.md, Body).
+// The body line is the type group's --type-body + --type-leading: 12px at F = 10, 20px at 14, 36px at 22 (docs/model.md, Body).
 const LINE = { 10: '12px', 14: '20px', 22: '36px' };
 await test('tokens: text in a scope sits on the scope\'s body line, at 10, 14 and 22px, in a ui-tier and in a nested scope', async () => {
   const lh = (id) => getComputedStyle(stage.querySelector('#' + id)).lineHeight;
@@ -201,9 +201,9 @@ await test('tokens: the scope\'s line loses to a later @layer and to an unlayere
 
 await test('tokens: each surface sets the fills of its level on itself, so a part inside a card or a dialog reads its host\'s rungs, not the page\'s (D80)', async () => {
   for (const scheme of ['light', 'dark']) {
-    await mount(`<div class="scope" style="font-size:14px;color-scheme:${scheme}"><i id="p" style="display:block;color:var(--fill);background:var(--fill-up);border-color:var(--fill-down)"></i>`
-      + `<ui-card><i id="c" style="display:block;color:var(--fill);background:var(--fill-up);border-color:var(--fill-down)"></i></ui-card>`
-      + `<ui-card level="dialog"><i id="d" style="display:block;color:var(--fill);background:var(--fill-up);border-color:var(--fill-down)"></i></ui-card></div>`);
+    await mount(`<div class="scope" style="font-size:14px;color-scheme:${scheme}"><i id="p" style="display:block;color:var(--color-fill);background:var(--color-fill-up);border-color:var(--color-fill-down)"></i>`
+      + `<ui-card><i id="c" style="display:block;color:var(--color-fill);background:var(--color-fill-up);border-color:var(--color-fill-down)"></i></ui-card>`
+      + `<ui-card level="dialog"><i id="d" style="display:block;color:var(--color-fill);background:var(--color-fill-up);border-color:var(--color-fill-down)"></i></ui-card></div>`);
     const scope = document.querySelector('.scope');
     const at = (value) => { const i = document.createElement('i'); i.style.color = value; scope.append(i); const c = getComputedStyle(i).color; i.remove(); return c; };
     const read = (id) => { const st = getComputedStyle(document.getElementById(id)); return [st.color, st.backgroundColor, st.borderTopColor]; };
@@ -213,5 +213,5 @@ await test('tokens: each surface sets the fills of its level on itself, so a par
     eq(read('d'), r('over-2', 'over-2', 'over-1'), `${scheme}: in a card at level dialog, over-2 (held at the top), over-2 and over-1`);
     eq([getComputedStyle(document.querySelector('ui-card')).backgroundColor, getComputedStyle(document.querySelector('ui-card[level="dialog"]')).backgroundColor], r('over-1', 'over-2'), `${scheme}: the card paints over-1, at level dialog over-2`);
   }
-  eq(getComputedStyle(document.getElementById('c')).backgroundColor !== getComputedStyle(document.getElementById('p')).backgroundColor, true, 'dark: a card\'s --fill-up is not the page\'s, so the card declares its own');
+  eq(getComputedStyle(document.getElementById('c')).backgroundColor !== getComputedStyle(document.getElementById('p')).backgroundColor, true, 'dark: a card\'s --color-fill-up is not the page\'s, so the card declares its own');
 });

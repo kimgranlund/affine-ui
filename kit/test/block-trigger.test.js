@@ -34,7 +34,7 @@ const forget = () => { try { localStorage.removeItem(KEY); localStorage.removeIt
 for (const size of [10, 14, 22]) {
   await test(`block-trigger at F ${size}: the handle is H square and one inset from the edges at each of the 8 places, in the top layer`, async () => {
     const { scope, t, h } = await at(size);
-    const H = token(scope, '--control-height'), S = token(scope, '--region-padding');
+    const H = token(scope, '--control-height'), S = token(scope, '--levels-region-padding');
     near(H, 4 * size - 26, 'H is 4F - 26');
     near(S, 2 * size - 8, 'S is 2F - 8');
     eq([t.matches(':popover-open'), t.getAttribute('popover'), t.place, statesOf(t)], [true, 'manual', 'bottom-right', ['bottom-right']], 'a manual popover, open, at the default place');
@@ -305,8 +305,8 @@ const SIDE = {
 for (const size of [10, 14, 22]) {
   await test(`block-trigger panel at F ${size}: from each of the 8 places it opens inside the viewport, one margin from the handle on the side away from the edge, at most 12H wide, with no shadow`, async () => {
     const { scope, t, h, panel } = await withPanel(size, `<p>${'Wide words that want one long line, '.repeat(40)}</p>`);
-    const H = token(scope, '--control-height'), M = token(scope, '--margin'), S = token(scope, '--region-padding');
-    near(M, token(t, '--margin'), 'M at the trigger');
+    const H = token(scope, '--control-height'), M = token(scope, '--control-margin'), S = token(scope, '--levels-region-padding');
+    near(M, token(t, '--control-margin'), 'M at the trigger');
     eq([panel.getAttribute('popover'), panel.getAttribute('role'), h.getAttribute('aria-controls') === panel.id, shape(t, h, panel)], ['manual', 'dialog', true, [false, false, 'false']], 'closed: a manual popover, a dialog, controlled by the handle');
     const [w, vh] = view();
     for (const p of PLACES) {
@@ -447,7 +447,7 @@ await test('block-trigger panel: under rtl the top and bottom middles open to th
   for (const dir of ['ltr', 'rtl']) {
     const { scope, t, h, panel } = await withPanel(14, `<p>${'Wide words that want one long line, '.repeat(40)}</p>`);
     scope.setAttribute('dir', dir);
-    const M = token(scope, '--margin'), H = token(scope, '--control-height'), S = token(scope, '--region-padding');
+    const M = token(scope, '--control-margin'), H = token(scope, '--control-height'), S = token(scope, '--levels-region-padding');
     const [w, vh] = view();
     for (const p of PLACES) {
       t.place = p;

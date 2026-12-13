@@ -14,15 +14,15 @@ export default definePattern({
   children: [
     { part: "", by: "author", what: "An ol of li, each holding an a; the last li holds the current page with aria-current=\"page\" (an a without href, or a span)." },
   ],
-  tokens: ["--gutter"],
+  tokens: ["--control-gutter"],
   colors: ["--color-muted","--color-ink","--color-edge"],
   properties: [
-    { name: "--pattern-breadcrumb-gap", default: "var(--gutter, 0.4375em)" },
+    { name: "--pattern-breadcrumb-gap", default: "var(--control-gutter, 0.4375em)" },
     { name: "--pattern-breadcrumb-fg", default: "var(--color-muted, dimgray)" },
     { name: "--pattern-breadcrumb-current-fg", default: "var(--color-ink, black)" },
     { name: "--pattern-breadcrumb-current-font-weight", default: "600" },
     { name: "--pattern-breadcrumb-separator-fg", default: "var(--color-edge, lightgray)" },
-    { name: "--pattern-breadcrumb-focus-ring", default: "var(--focus-ring, 2px solid steelblue)" },
+    { name: "--pattern-breadcrumb-focus-ring", default: "var(--color-focus-ring, 2px solid steelblue)" },
     { name: "--pattern-breadcrumb-focus-offset", default: "0px" },
   ],
   a11y: { role: "navigation", name: "From aria-label on the nav (\"Breadcrumb\").", keys: ["Tab (the browser's: each link is a stop)"] },

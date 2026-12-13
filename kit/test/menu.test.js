@@ -27,14 +27,14 @@ for (const f of [10, 14, 22]) {
     await settle(w);
     await frames();
     const st = getComputedStyle(m);
-    near(r(m).top, r(t).bottom + token(w, '--margin'), 'top: the trigger\'s bottom and a margin');
+    near(r(m).top, r(t).bottom + token(w, '--control-margin'), 'top: the trigger\'s bottom and a margin');
     near(r(m).left, r(t).left, 'left: the trigger\'s');
-    near(parseFloat(st.paddingTop), token(w, '--inset'), 'padding');
-    near(parseFloat(st.borderTopWidth), token(w, '--border'), 'border');
-    near(parseFloat(st.borderTopLeftRadius), token(w, '--control-radius'), 'radius');
+    near(parseFloat(st.paddingTop), token(w, '--control-inset'), 'padding');
+    near(parseFloat(st.borderTopWidth), token(w, '--control-border'), 'border');
+    near(parseFloat(st.borderTopLeftRadius), token(w, '--radius-control'), 'radius');
     near(r($('cut')).height, token(w, '--control-height'), 'a row is one control tall');
-    near(parseFloat(getComputedStyle($('cut')).borderTopLeftRadius), Math.max(0, token(w, '--control-radius') - token(w, '--inset') - token(w, '--border')), 'a row\'s corner is the list\'s less its padding and border');
-    near(r($('cut')).top, r(m).top + token(w, '--border') + token(w, '--inset'), 'the first row sits inside the border and the padding');
+    near(parseFloat(getComputedStyle($('cut')).borderTopLeftRadius), Math.max(0, token(w, '--radius-control') - token(w, '--control-inset') - token(w, '--control-border')), 'a row\'s corner is the list\'s less its padding and border');
+    near(r($('cut')).top, r(m).top + token(w, '--control-border') + token(w, '--control-inset'), 'the first row sits inside the border and the padding');
     $('send').click();
     await settle(w);
     await frames();
@@ -52,7 +52,7 @@ await test('ui-menu: a page that sets the menu\'s radius sets its rows\' corner 
   m.open = true;
   await settle(w);
   await frames();
-  near(parseFloat(getComputedStyle($('cut')).borderTopLeftRadius), 20 - token(w, '--inset') - token(w, '--border'), 'rows follow the list');
+  near(parseFloat(getComputedStyle($('cut')).borderTopLeftRadius), 20 - token(w, '--control-inset') - token(w, '--control-border'), 'rows follow the list');
   m.style.setProperty('--menu-radius', '2px');
   await frames();
   near(parseFloat(getComputedStyle($('cut')).borderTopLeftRadius), 0, 'never negative');
@@ -330,7 +330,7 @@ await test('ui-menu: a trigger replaced under the same id is found when for is s
   await settle(w);
   await frames();
   eq([shown(m), document.activeElement.id, fresh.getAttribute('aria-expanded'), m.getAttribute('aria-labelledby')], [true, 'cut', 'true', 't'], 'the new trigger opens it');
-  near(r(m).top, r(fresh).bottom + token(w, '--margin'), 'under the new trigger');
+  near(r(m).top, r(fresh).bottom + token(w, '--control-margin'), 'under the new trigger');
   m.close();
   await settle(w);
 });
@@ -557,7 +557,7 @@ for (const [at, where, flush] of [['bottom:12px;left:300px;', 'near the bottom',
     s.open = true; await settle(w);
     await frames();
     const st = getComputedStyle(m), edge = parseFloat(st.paddingTop) + parseFloat(st.borderTopWidth);
-    near(r(m).bottom, r(t).top - token(w, '--margin'), `${where}: the menu ends one margin above its trigger`);
+    near(r(m).bottom, r(t).top - token(w, '--control-margin'), `${where}: the menu ends one margin above its trigger`);
     if (flush) near(r(m).left, 0, `${where}: the menu is flush with the viewport's left edge`);
     else near(r(m).right, r(t).right, `${where}: the menu runs from its trigger's right edge`);
     if (flush) near(r(s).left, r(m).right, `${where}: the submenu, flipped to the end side, starts at the outside of the parent's right border`);
@@ -641,17 +641,17 @@ for (const f of [10, 14, 22]) for (const flush of ['', ' flush']) {
     m.open = true;
     await settle(w);
     await frames();
-    const line = token(w, '--line-label');
-    const H = token(w, '--control-height'), M = token(w, '--margin');
+    const line = token(w, '--type-line-label');
+    const H = token(w, '--control-height'), M = token(w, '--control-margin');
     near(textLeft($('l1')), textLeft($('o')), 'radio rows: the label text over "Opus", not over the dot');
     near(textLeft($('l1')) - r($('g1')).left, H, 'radio rows: after the mark cell, H');
     near(textLeft($('l2')), textLeft($('a')), 'plain rows: the label text over "Alpha"');
-    near(textLeft($('l2')) - r($('g2')).left, flush ? token(w, '--text-edge') - 1 : M, 'plain rows: one margin (a flush menu: 2M less the border)');
+    near(textLeft($('l2')) - r($('g2')).left, flush ? token(w, '--control-text-edge') - 1 : M, 'plain rows: one margin (a flush menu: 2M less the border)');
     near(textLeft($('l3')), textLeft($('i')), 'icon rows: the label text over "Gamma", after the icon\'s cell');
     for (const id of ['l1', 'l2', 'l3']) {
       const st = getComputedStyle($(id));
       near(r($(id)).height, line, `${id}: one label line tall`);
-      near(parseFloat(st.fontSize), token(w, "--text-label"), `${id}: the label size`);
+      near(parseFloat(st.fontSize), token(w, "--type-label"), `${id}: the label size`);
       eq([st.textTransform, st.color === getComputedStyle($("o")).color], ["uppercase", false], `${id}: capitals, and not at the rows' ink`);
     }
     near(r($('o')).top, r($('l1')).bottom, 'the first row follows its label with no gap');

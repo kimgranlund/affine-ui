@@ -501,7 +501,7 @@ if (!process.argv.includes('--static')) {
       const eg = groups.find((g) => g.id === 'elevation');
       const want = elevationCasts(eg.constants).map((c) => {
         const layers = c.formula === 'none' ? [] : topLevel(c.formula);
-        const far = layers.length ? Number(/^(?:inset )?0 (?:calc\((-?[\d.e-]+) \* var\(--margin\)\)|0)/.exec(layers[layers.length - 1])?.[1] ?? 0) : 0;
+        const far = layers.length ? Number(/^(?:inset )?0 (?:calc\((-?[\d.e-]+) \* var\(--control-margin\)\)|0)/.exec(layers[layers.length - 1])?.[1] ?? 0) : 0;
         return { name: c.name, layers: c.layers, inset: layers.filter((l) => l.startsWith('inset ')).length, far };
       });
       const measure = (casts, fixture) => page.evaluate(({ casts, fixture }) => {
@@ -547,7 +547,7 @@ if (!process.argv.includes('--static')) {
     // number as `scale`, which holds it as written) in a 14px scope. Each file is read from the built tokens package, the way a tool would; a fixture moves one length by 0.25 and must be named.
     if (!partial || only.has('tokens')) {
       const files = await Promise.all(['light', 'dark'].map(async (s) => [s, JSON.parse(await read(PACKAGES_DIR, 'tokens', `${s}.tokens.json`))]));
-      const measured = (doc) => Object.entries(doc).filter(([k, g]) => !k.startsWith('$') && g && typeof g === 'object').flatMap(([gid, g]) => Object.entries(g).filter(([, t]) => t.$type === 'dimension' || t.$type === 'number').map(([n, t]) => ({ name: `--${n}`, path: `${gid}.${n}`, number: t.$type === 'number', want: t.$type === 'number' ? t.$value : t.$value.value })));
+      const measured = (doc) => Object.entries(doc).filter(([k, g]) => !k.startsWith('$') && g && typeof g === 'object').flatMap(([gid, g]) => Object.entries(g).filter(([, t]) => t.$type === 'dimension' || t.$type === 'number').map(([n, t]) => ({ name: gid === 'control' && n === 'F' ? '--F' : `--${gid}-${n}`, path: `${gid}.${n}`, number: t.$type === 'number', want: t.$type === 'number' ? t.$value : t.$value.value })));
       const lengths = (list) => page.evaluate((list) => {
         const scope = document.createElement('div');
         scope.className = 'scope';
@@ -569,9 +569,9 @@ if (!process.argv.includes('--static')) {
       const real = [];
       for (const [s, doc] of files) real.push(...(await lengths(measured(doc)).catch((e) => [`${s}: threw ${first(e)}`])).map((b) => `${s}: ${b}`));
       const total = files.map(([, d]) => measured(d).length);
-      const moved = measured(files[0][1]).map((t) => (t.path === 'control.control-height' ? { ...t, want: t.want + 0.25 } : t));
+      const moved = measured(files[0][1]).map((t) => (t.path === 'control.height' ? { ...t, want: t.want + 0.25 } : t));
       const caught = await lengths(moved).catch((e) => [`threw ${first(e)}`]);
-      check(!real.length && total.every((n) => n > 150 && n === total[0]) && caught.length === 1 && caught[0].includes('control.control-height: the file says 30.25'), `${name}: tokens/DTCG: each of the ${total[0]} dimension and number tokens of light.tokens.json and of dark.tokens.json equals what the engine computes for the same custom property at F = 14px, exactly; the line bites (control-height moved by 0.25 names itself)`, real.slice(0, 3).join(' | ') || caught.join(' | ') || `${total}`);
+      check(!real.length && total.every((n) => n > 150 && n === total[0]) && caught.length === 1 && caught[0].includes('control.height: the file says 30.25'), `${name}: tokens/DTCG: each of the ${total[0]} dimension and number tokens of light.tokens.json and of dark.tokens.json equals what the engine computes for the same custom property at F = 14px, exactly; the line bites (control-height moved by 0.25 names itself)`, real.slice(0, 3).join(' | ') || caught.join(' | ') || `${total}`);
     }
     // Touch (L-068): a context made with hasTouch (Chromium also isMobile) reports hover: none and takes taps; Firefox takes hasTouch too (Playwright does not support isMobile there),
     // reports hover: none and keeps :hover on a tapped element, as the other two do, so the line runs in all three. A ui-button is tapped and, once :active lets go, must keep its rest look,
@@ -650,13 +650,13 @@ if (!process.argv.includes('--static')) {
       const real = await wholeUnder(list).catch((e) => ({ bad: [`threw ${first(e)}`], read: 0 }));
       const fixture = await wholeUnder([{ id: fixtureTheme.id, css: themeCss(fixtureTheme, { groups, src }) }]).catch((e) => ({ bad: [`threw ${first(e)}`], read: 0 }));
       check(!real.bad.length && real.read > 0, `${name}: tokens/themes: under each of the ${THEMES.length} themes every derived length of the geometry and type groups (${names.length} tokens, ${real.read} reads) at 10, 14 and 22px is whole wherever it is whole with no theme, and the system's own fractions keep their value (${real.base?.length ?? 0} fractional with none: ${(real.base ?? []).join(', ')})`, real.bad.slice(0, 4).join(' | ') + '. A fractional pixel means a theme\'s constant is wrong (Do not round)');
-      check([10, 14, 22].every((F) => fixture.bad.includes(`fixture-fraction: --control-radius is ${F - 6.5}px at ${F}px`)) && fixture.bad.every((b) => b.startsWith('fixture-fraction: --')), `${name}: tokens/themes: the wholeness line bites (a theme with a −6.5px radius offset makes the control radius fractional at 10, 14 and 22px, ${fixture.bad.length} lengths in all, none of them the system's own fractions)`, fixture.bad.slice(0, 4).join(' | ') || 'the fixture passed');
-      // L-135: a share of H for a button's end is whole at every size only in steps of 0.5 (H is always even): a theme that sets 1.5 and 1 passes the same line, one that sets 0.25 fails on --end-cell and --end-empty
-      const shareTheme = (id, cell, empty) => ({ id, name: 'Fixture', sentence: 'x', status: 'experimental', colour: {}, material: 'flat', constants: { '--end-cell-share': { value: cell, reason: 'a fixture' }, '--end-empty-share': { value: empty, reason: 'a fixture' } } });
+      check([10, 14, 22].every((F) => fixture.bad.includes(`fixture-fraction: --radius-control is ${F - 6.5}px at ${F}px`)) && fixture.bad.every((b) => b.startsWith('fixture-fraction: --')), `${name}: tokens/themes: the wholeness line bites (a theme with a −6.5px radius offset makes the control radius fractional at 10, 14 and 22px, ${fixture.bad.length} lengths in all, none of them the system's own fractions)`, fixture.bad.slice(0, 4).join(' | ') || 'the fixture passed');
+      // L-135: a share of H for a button's end is whole at every size only in steps of 0.5 (H is always even): a theme that sets 1.5 and 1 passes the same line, one that sets 0.25 fails on --control-end-cell and --control-end-empty
+      const shareTheme = (id, cell, empty) => ({ id, name: 'Fixture', sentence: 'x', status: 'experimental', colour: {}, material: 'flat', constants: { '--control-end-cell-share': { value: cell, reason: 'a fixture' }, '--control-end-empty-share': { value: empty, reason: 'a fixture' } } });
       const halves = await wholeUnder([{ id: 'fixture-halves', css: themeCss(shareTheme('fixture-halves', '1.5', '1'), { groups, src }) }]).catch((e) => ({ bad: [`threw ${first(e)}`], read: 0 }));
       const quarters = await wholeUnder([{ id: 'fixture-quarters', css: themeCss(shareTheme('fixture-quarters', '0.25', '0.25'), { groups, src }) }]).catch((e) => ({ bad: [`threw ${first(e)}`], read: 0 }));
       check(!halves.bad.length && halves.read > 0, `${name}: tokens/themes: a theme that sets the button's end shares in steps of 0.5 (1.5 and 1) keeps every derived length whole at 10, 14 and 22px`, halves.bad.slice(0, 4).join(' | '));
-      check([10, 14, 22].every((F) => ['--end-cell', '--end-empty'].every((n) => quarters.bad.includes(`fixture-quarters: ${n} is ${(0.25 * (4 * F - 26))}px at ${F}px`))) && quarters.bad.every((b) => b.startsWith('fixture-quarters: --')), `${name}: tokens/themes: the wholeness line bites on a share of 0.25 (--end-cell and --end-empty are fractional at 14px text, ${quarters.bad.length} lengths in all)`, quarters.bad.slice(0, 4).join(' | ') || 'the fixture passed');
+      check([10, 14, 22].every((F) => ['--control-end-cell', '--control-end-empty'].every((n) => quarters.bad.includes(`fixture-quarters: ${n} is ${(0.25 * (4 * F - 26))}px at ${F}px`))) && quarters.bad.every((b) => b.startsWith('fixture-quarters: --')), `${name}: tokens/themes: the wholeness line bites on a share of 0.25 (--control-end-cell and --control-end-empty are fractional at 14px text, ${quarters.bad.length} lengths in all)`, quarters.bad.slice(0, 4).join(' | ') || 'the fixture passed');
       // faces (L-067): the test-only theme fixture-faces (tokens/fonts.css as its faces), its built file inlined as the site inlines it, with no other stylesheet of faces on the page:
       // under its attribute the Display role takes Inter Tight and weight 800; under Affine, and with no theme, it keeps the body face. So the faces load inlined and apply under their theme only.
       const facedTheme = { id: 'fixture-faces', name: 'Fixture', sentence: 'x', status: 'experimental', colour: {}, material: 'flat', faces: { stylesheet: 'tokens/fonts.css', reason: 'a fixture' } };
@@ -689,7 +689,7 @@ if (!process.argv.includes('--static')) {
         // reset.css also gives a scope's children the scope's body line (L-033), the page base's and not the component's: the first frame takes it back in the same layer, so a scope inside an example (specimens) inherits in both frames as before
         const unscoped = '<style>@layer base { :is(.scope, ui-tier) > * { line-height: inherit; } }</style>';
         const frames = {
-          with: `<!doctype html>${sheet(['tokens/tokens.geometry.css', 'tokens/tokens.color.css', 'tokens/tokens.motion.css', 'tokens/reset.css'])}${sheet(c.css)}${base}${unscoped}<body><div class="scope" style="font-size:16px"><div id="host" style="${face}line-height:var(--line-body)"></div></div>`,
+          with: `<!doctype html>${sheet(['tokens/tokens.geometry.css', 'tokens/tokens.color.css', 'tokens/tokens.motion.css', 'tokens/reset.css'])}${sheet(c.css)}${base}${unscoped}<body><div class="scope" style="font-size:16px"><div id="host" style="${face}line-height:var(--type-line-body)"></div></div>`,
           without: `<!doctype html>${sheet(c.css)}${base}<body><div style="font-size:16px"><div id="host" style="${face}line-height:1.5em"></div></div>`,
         };
         const variants = [{}, ...c.props.filter((p) => p.type === 'boolean').map((p) => ({ [p.attribute || p.name.replace(/[A-Z]/g, (ch) => '-' + ch.toLowerCase())]: '' })), ...c.props.filter((p) => p.type === 'enum').flatMap((p) => (p.values || []).map((v) => ({ [p.attribute || p.name.replace(/[A-Z]/g, (ch) => '-' + ch.toLowerCase())]: v })))];
@@ -1229,7 +1229,7 @@ if (!process.argv.includes('--static')) {
         ['a ui-number text part', document.querySelector('ui-number > [data-part="text"]'), 'mono'],
         ['a ui-textarea[mono]', pick('ui-textarea[mono]', () => { const e = document.createElement('ui-textarea'); e.setAttribute('mono', ''); e.setAttribute('aria-label', 'probe'); return e; }), 'mono'],
       ];
-      const out = { body: of('var(--font-body)'), mono: of('ui-monospace, Menlo, monospace'), found: els.map(([what, el, want]) => [what, el ? getComputedStyle(el).fontFamily : null, want]) };
+      const out = { body: of('var(--type-font-body)'), mono: of('ui-monospace, Menlo, monospace'), found: els.map(([what, el, want]) => [what, el ? getComputedStyle(el).fontFamily : null, want]) };
       probes.forEach((e) => e.remove());
       return out;
     });
@@ -1238,14 +1238,14 @@ if (!process.argv.includes('--static')) {
     const pageBase = await page.evaluate(() => {
       const of = (css, prop, host = document.body) => { const p = document.createElement('span'); p.style[prop] = css; host.append(p); const v = getComputedStyle(p)[prop]; p.remove(); return v; };
       const root = getComputedStyle(document.documentElement), body = getComputedStyle(document.body);
-      return { paper: [root.backgroundColor, of('var(--color-mid)', 'backgroundColor')], line: [body.lineHeight, of('var(--line-body)', 'lineHeight')], family: [root.fontFamily, of('var(--font-body)', 'fontFamily')] };
+      return { paper: [root.backgroundColor, of('var(--color-mid)', 'backgroundColor')], line: [body.lineHeight, of('var(--type-line-body)', 'lineHeight')], family: [root.fontFamily, of('var(--type-font-body)', 'fontFamily')] };
     });
     const baseProblems = Object.entries(pageBase).filter(([, [got, want]]) => !got || got !== want).map(([what, [got, want]]) => `${what}: ${got}, expected ${want}`);
     // The command palette's trigger hugs its content (L-024: block-command is display: contents, and the section's column stretched it across the page).
     const hug = await page.evaluate(() => { const b = document.querySelector('#command [data-part="trigger"]'); const w = b.getBoundingClientRect().width; b.style.width = 'max-content'; const own = b.getBoundingClientRect().width; b.style.width = ''; return [w, own]; });
     check(Math.abs(hug[0] - hug[1]) <= 0.5, `${name}: the demo's command palette trigger is as wide as its content`, `it is ${hug[0]}px wide, its content ${hug[1]}px: the trigger's rule in demo/index.html`);
     check(!baseProblems.length, `${name}: the demo has the page base: the root background is the mid rung, its font the body face, the body line height the body line`, baseProblems.join(' | ') + '. The page must link tokens/reset.css after the token files');
-    check(!faceProblems.length, `${name}: the demo keeps the body face on display, heading, subheading and kicker and the monospace fallback on a number's text and a mono textarea`, faceProblems.join(' | ') + '. The demo must not load tokens/fonts.css, --font-display must default to the body face, and --font-mono must be declared nowhere but tokens/fonts.css');
+    check(!faceProblems.length, `${name}: the demo keeps the body face on display, heading, subheading and kicker and the monospace fallback on a number's text and a mono textarea`, faceProblems.join(' | ') + '. The demo must not load tokens/fonts.css, --type-font-display must default to the body face, and --font-mono must be declared nowhere but tokens/fonts.css');
     const demoInputs = await inputsOf(page, cdp);
     // demo/icons.js registers every icon the demo draws and turns the CDN off (D21 stays the kit's default): a page published as one file may not reach it. The route above answers any request, so the line reads the requests and the glyphs.
     // A name with its size: each size draws its own weight (ui-icon's WEIGHTS), so a page registers each weight its icons' sizes ask for.
@@ -1454,7 +1454,7 @@ if (!process.argv.includes('--static')) {
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
       const region = document.querySelector('section.toasts'), items = [...region.querySelectorAll(':scope > [data-part="toast"]')].map((t) => t.getBoundingClientRect());
       const probe = document.createElement('i');
-      probe.style.cssText = 'position:absolute;display:block;width:var(--gutter)';
+      probe.style.cssText = 'position:absolute;display:block;width:var(--control-gutter)';
       region.append(probe);
       const gutter = probe.getBoundingClientRect().width;
       probe.remove();
@@ -1485,7 +1485,7 @@ if (!process.argv.includes('--static')) {
       const themeArgs = await Promise.all(THEMES.map(async (t) => {
         const colourOnly = !exempt(t);
         const expect = Object.entries(t.colour ?? {}).map(([scale, f]) => {
-          const role = roles.find((c) => new RegExp(`^var\\(--${scale}-\\d+\\)$`).test(c.default));
+          const role = roles.find((c) => new RegExp(`^var\\(--color-${scale}-\\d+\\)$`).test(c.default));
           const n = Number(/-(\d+)\)$/.exec(role?.default ?? '')?.[1]);
           return { scale, role: role?.name, light: src[f.light]?.steps?.[n]?.light?.css, dark: src[f.dark]?.steps?.[n]?.dark?.css, kept: { light: f.light === colorScales[scale]?.[0], dark: f.dark === colorScales[scale]?.[1] } };
         });
@@ -1684,7 +1684,7 @@ if (!process.argv.includes('--static')) {
           await target.scrollIntoViewIfNeeded({ timeout: 3000 });
           await target.click({ timeout: 3000 });
           const opened = await solveState();
-          geo = await page.evaluate(() => { const box = document.getElementById('s-target'), probe = box.parentElement.appendChild(document.createElement('div')), margin = (probe.style.height = 'var(--margin)', probe.getBoundingClientRect().height), _ = probe.remove(), list = box.querySelector('[data-part="list"]'), row = box.querySelector('ui-option'), ref = document.getElementById('s-value'), l = list.getBoundingClientRect(), b = box.getBoundingClientRect(); return { row: row.getBoundingClientRect().height, control: ref.getBoundingClientRect().height, box: b.height, margin, below: l.top - b.bottom, above: b.top - l.bottom, side: l.top >= b.bottom - 0.5 ? 'below' : l.bottom <= b.top + 0.5 ? 'above' : 'over it', left: l.left - b.left, inside: l.top >= 0 && l.left >= 0 && l.bottom <= document.documentElement.clientHeight && l.right <= document.documentElement.clientWidth, shown: l.height > 0 }; });
+          geo = await page.evaluate(() => { const box = document.getElementById('s-target'), probe = box.parentElement.appendChild(document.createElement('div')), margin = (probe.style.height = 'var(--control-margin)', probe.getBoundingClientRect().height), _ = probe.remove(), list = box.querySelector('[data-part="list"]'), row = box.querySelector('ui-option'), ref = document.getElementById('s-value'), l = list.getBoundingClientRect(), b = box.getBoundingClientRect(); return { row: row.getBoundingClientRect().height, control: ref.getBoundingClientRect().height, box: b.height, margin, below: l.top - b.bottom, above: b.top - l.bottom, side: l.top >= b.bottom - 0.5 ? 'below' : l.bottom <= b.top + 0.5 ? 'above' : 'over it', left: l.left - b.left, inside: l.top >= 0 && l.left >= 0 && l.bottom <= document.documentElement.clientHeight && l.right <= document.documentElement.clientWidth, shown: l.height > 0 }; });
           const second = page.locator('#s-target ui-option').nth(1);
           const optionValue = await second.getAttribute('value');
           await second.click({ timeout: 3000 });
@@ -1714,7 +1714,7 @@ if (!process.argv.includes('--static')) {
         && !solveError && mouse && mouse.opened && mouse.after.value === mouse.optionValue && mouse.after.value !== before.value && mouse.after.out !== before.out && !mouse.after.open
         && keys && keys.opened && keys.after.value !== mouse.after.value && keys.after.out !== mouse.after.out && !keys.after.open && keys.after.changes === before.changes && mouse.after.changes === before.changes
         && mouse.after.undoOff === before.undoOff && mouse.after.redoOff === before.redoOff && keys.after.undoOff === before.undoOff && keys.after.redoOff === before.redoOff;
-      check(!!geo && geo.shown && geo.row === geo.control && geo.row === geo.box && geo.inside && Math.abs(geo.left) < 1 && geo.margin > 0 && Math.abs((geo.side === 'below' ? geo.below : geo.side === 'above' ? geo.above : NaN) - geo.margin) < 0.02, `${name}: the jig's Solve list opens inside the viewport at the select, one panel margin from it, with rows one panel control tall`, `it opened ${geo?.side}: measured ${JSON.stringify(geo)}. The list must start one panel margin (--margin) below the select's box, or end that far above it (gap below ${geo?.below}, above ${geo?.above}, wanted ${geo?.margin}); it is a descendant of the panel and must read its tokens (row = a panel ui-number's height)`);
+      check(!!geo && geo.shown && geo.row === geo.control && geo.row === geo.box && geo.inside && Math.abs(geo.left) < 1 && geo.margin > 0 && Math.abs((geo.side === 'below' ? geo.below : geo.side === 'above' ? geo.above : NaN) - geo.margin) < 0.02, `${name}: the jig's Solve list opens inside the viewport at the select, one panel margin from it, with rows one panel control tall`, `it opened ${geo?.side}: measured ${JSON.stringify(geo)}. The list must start one panel margin (--control-margin) below the select's box, or end that far above it (gap below ${geo?.below}, above ${geo?.above}, wanted ${geo?.margin}); it is a descendant of the panel and must read its tokens (row = a panel ui-number's height)`);
       check(solved, `${name}: the jig's Solve target is a ui-select, and picking one re-solves`, `before ${JSON.stringify(before)}; mouse ${JSON.stringify(mouse)}; keys ${JSON.stringify(keys)}; Redo after the picks ${JSON.stringify(history)}${solveError ? '; ' + solveError : ''}. #s-target must be a ui-select with at least two ui-option, no native select in the jig, and a pick must run solve() without opening, stepping or undoing anything else: the change count and the Undo and Redo buttons' disabled state (undoOff, redoOff) stay as they were, so a pick must not call remember(). The history itself is read too: the dial change undone before the picks must still be redoable after them (Redo brings the change count to ${before.changes + 1}), so a pick that empties the redo list fails even if the buttons were not repainted`);
       // Tab from the open list: the engine moves focus on from the select to the next control. The option is picked, the list closes, and focus must land in #s-value.
       let tab = null;

@@ -31,7 +31,7 @@ const textLeft = (el) => { const r = document.createRange(); r.setStart(el.first
 for (const f of [10, 14, 22]) {
   await test(`pattern-prose: geometry at 10, 14 and 22px (${f}px): blocks are a group gap apart, a heading has the section gap above and the group gap below, the ends are flush`, async () => {
     await mount(markup(f, doc()));
-    const gap = T('--group-gap'), section = T('--section-gap'), item = T('--margin');
+    const gap = T('--levels-group-gap'), section = T('--levels-section-gap'), item = T('--control-margin');
     const order = ['p1', 'h3', 'p2', 'ul', 'ol', 'h4', 'bq', 'h5', 'fg', 'h6', 'sc', 'hr', 'p9'];
     const headings = new Set(['h3', 'h4', 'h5', 'h6']);
     near(R('p1').top, R('pr').top, 'the first child starts at the container');
@@ -41,40 +41,40 @@ for (const f of [10, 14, 22]) {
       near(b.top - a.bottom, want, `${order[i - 1]} to ${order[i]}`);
     }
     near(R('l2').top - R('l1').bottom, item, 'list items are a margin apart');
-    near(R('nu').top - (R('l1').top + T('--line-body')), item, 'a nested list is a margin under its item\'s text');
-    near(R('hr').height, T('--border'), 'a rule is one border tall');
+    near(R('nu').top - (R('l1').top + T('--type-line-body')), item, 'a nested list is a margin under its item\'s text');
+    near(R('hr').height, T('--control-border'), 'a rule is one border tall');
     near(R('q2').top - R('q1').bottom, gap, 'blocks inside a quote are a group gap apart');
     near(R('q1').top, R('bq').top, 'a quote\'s first child is flush'); near(R('q2').bottom, R('bq').bottom, 'and its last');
     near(R('fg').left, R('pr').left, 'a code block is at the start'); near(R('sc').left, R('pr').left, 'a table part is at the start');
-    for (const id of ['p1', 'p2', 'p9']) near(R(id).height, T('--line-body'), `${id} is one body line`);
+    for (const id of ['p1', 'p2', 'p9']) near(R(id).height, T('--type-line-body'), `${id} is one body line`);
   });
   await test(`pattern-prose: the roles of the headings and the line of each (${f}px)`, async () => {
     await mount(markup(f, doc()));
-    const lead = T('--leading'), cs = (id) => getComputedStyle($(id));
-    near(parseFloat(cs('h3').fontSize), T('--text-subheading'), 'h3 is the sub-heading size');
-    near(parseFloat(cs('h4').fontSize), T('--text-title'), 'h4 is the title size');
-    for (const id of ['h5', 'h6']) near(parseFloat(cs(id).fontSize), T('--text-body'), `${id} is the body size`);
-    near(R('h3').height, T('--text-subheading') + lead, 'h3 is its size plus the leading');
-    near(R('h4').height, T('--text-title') + lead, 'h4 is its size plus the leading');
-    near(R('h5').height, T('--line-body'), 'h5 is a body line');
+    const lead = T('--type-leading'), cs = (id) => getComputedStyle($(id));
+    near(parseFloat(cs('h3').fontSize), T('--type-subheading'), 'h3 is the sub-heading size');
+    near(parseFloat(cs('h4').fontSize), T('--type-title'), 'h4 is the title size');
+    for (const id of ['h5', 'h6']) near(parseFloat(cs(id).fontSize), T('--type-body'), `${id} is the body size`);
+    near(R('h3').height, T('--type-subheading') + lead, 'h3 is its size plus the leading');
+    near(R('h4').height, T('--type-title') + lead, 'h4 is its size plus the leading');
+    near(R('h5').height, T('--type-line-body'), 'h5 is a body line');
     eq([cs('h3').fontWeight, cs('h6').color === color('var(--color-muted)'), cs('h3').color === color('var(--color-strong)')], ['600', true, true], 'weight and colours');
   });
   await test(`pattern-prose: a list's text starts at the slot, a nested list one more, and a quote's at the text edge (${f}px)`, async () => {
     await mount(markup(f, doc()));
-    const slot = T('--slot'), left = R('pr').left;
+    const slot = T('--control-slot'), left = R('pr').left;
     near(R('l1').left, left + slot, 'a list item starts one slot in');
     near(textLeft($('l1')), left + slot, 'the text of a list item starts there');
     near(R('n1').left, left + 2 * slot, 'a nested list is one slot more');
     near(textLeft($('n1')), left + 2 * slot, 'the nested text');
     near(R('o1').left, left + slot, 'an ordered list too');
-    near(textLeft($('q1')), left + T('--text-edge'), 'a quote\'s text starts at the text edge');
-    near(parseFloat(getComputedStyle($('bq')).borderLeftWidth), T('--border'), 'with a rule of one border');
+    near(textLeft($('q1')), left + T('--control-text-edge'), 'a quote\'s text starts at the text edge');
+    near(parseFloat(getComputedStyle($('bq')).borderLeftWidth), T('--control-border'), 'with a rule of one border');
     eq(getComputedStyle($('bq')).color === color('var(--color-muted)'), true, 'a quote is muted');
-    near(R('bq').height, R('q1').height + R('q2').height + T('--group-gap'), 'a quote is its blocks and their gap');
+    near(R('bq').height, R('q1').height + R('q2').height + T('--levels-group-gap'), 'a quote is its blocks and their gap');
     eq(getComputedStyle($('ul')).listStyleType !== 'none' && getComputedStyle($('ul')).listStylePosition, 'outside', 'a bullet hangs outside the text');
     await mount(markup(f, doc(), { dir: 'rtl' }));
-    near(R('pr').right - R('l1').right, T('--slot'), 'under rtl the list indents from the right');
-    near(R('pr').right - R('bq').right, 0, 'a quote is at the right'); near(parseFloat(getComputedStyle($('bq')).borderRightWidth), T('--border'), 'its rule is on the right');
+    near(R('pr').right - R('l1').right, T('--control-slot'), 'under rtl the list indents from the right');
+    near(R('pr').right - R('bq').right, 0, 'a quote is at the right'); near(parseFloat(getComputedStyle($('bq')).borderRightWidth), T('--control-border'), 'its rule is on the right');
   });
   await test(`pattern-prose: a long address wraps inside the prose, a wide table scrolls in its part and the prose does not widen (${f}px)`, async () => {
     const width = 24 * f;
@@ -91,20 +91,20 @@ for (const f of [10, 14, 22]) {
   });
   await test(`pattern-prose: inline code is mono on a quiet ground and costs no line height, and a link has the link colour and a whole ring (${f}px)`, async () => {
     await mount(markup(f, doc({ first: '<p id="p1">Run <code id="c1">npm run check</code> now, and <strong id="st">this</strong> and <em id="em">that</em>, see <a id="a1" href="#x">the page</a>.</p>' })));
-    near(R('p1').height, T('--line-body'), 'a line with code, strong, em and a link is one line');
+    near(R('p1').height, T('--type-line-body'), 'a line with code, strong, em and a link is one line');
     const c = getComputedStyle($('c1'));
     const probe = document.createElement('i'); probe.style.fontFamily = 'var(--font-mono, ui-monospace, Menlo, monospace)'; scopeOf().append(probe); const mono = getComputedStyle(probe).fontFamily; probe.remove();
-    eq([c.fontFamily === mono, c.backgroundColor === color('var(--neutral-a2)'), c.whiteSpace], [true, true, 'normal'], 'code on neutral alpha 2 (D170)');
+    eq([c.fontFamily === mono, c.backgroundColor === color('var(--color-neutral-a2)'), c.whiteSpace], [true, true, 'normal'], 'code on neutral alpha 2 (D170)');
     for (const scheme of ['light', 'dark']) {
       scopeOf().style.colorScheme = scheme;
-      const probe2 = document.createElement('i'); probe2.style.background = 'var(--neutral-a2)'; probe2.style.color = 'var(--color-under-1)'; scopeOf().append(probe2);
+      const probe2 = document.createElement('i'); probe2.style.background = 'var(--color-neutral-a2)'; probe2.style.color = 'var(--color-under-1)'; scopeOf().append(probe2);
       const a2 = getComputedStyle(probe2).backgroundColor, under = getComputedStyle(probe2).color; probe2.remove();
       const cc = getComputedStyle($('c1')), ground = getComputedStyle($('pr')).backgroundColor;
       eq([cc.backgroundColor === a2, cc.backgroundColor !== under, cc.backgroundColor !== ground, cc.color !== a2], [true, true, true, true], `${scheme}: inline code is on neutral alpha 2, which is neither the page ground (--color-under-1) nor the prose's, and its text differs from it`);
     }
     scopeOf().style.colorScheme = '';
-    near(parseFloat(c.fontSize), T('--text-label'), 'inline code is the label size');
-    near(parseFloat(c.paddingLeft), T('--inset'), 'padded by the inset');
+    near(parseFloat(c.fontSize), T('--type-label'), 'inline code is the label size');
+    near(parseFloat(c.paddingLeft), T('--control-inset'), 'padded by the inset');
     eq(getComputedStyle($('c1')).fontFamily !== getComputedStyle($('p1')).fontFamily, true, 'its face is not the paragraph\'s');
     await mount(markup(f, doc()));
     const fc = getComputedStyle(document.querySelector('#fg code')), fcp = parseFloat(fc.paddingLeft);
@@ -118,7 +118,7 @@ for (const f of [10, 14, 22]) {
     $('a1').focus();
     eq(ringOf($('a1')) !== null, true, 'a ring is drawn');
     eq(ringCuts($('a1')), [], 'and no ancestor cuts it');
-    { const want = document.createElement('i'); want.style.outline = 'var(--focus-ring)'; scopeOf().append(want); const w = getComputedStyle(want), g = getComputedStyle($('a1')); eq([g.outlineStyle, g.outlineWidth, g.outlineColor], [w.outlineStyle, w.outlineWidth, w.outlineColor], 'the kit\'s focus ring'); want.remove(); }
+    { const want = document.createElement('i'); want.style.outline = 'var(--color-focus-ring)'; scopeOf().append(want); const w = getComputedStyle(want), g = getComputedStyle($('a1')); eq([g.outlineStyle, g.outlineWidth, g.outlineColor], [w.outlineStyle, w.outlineWidth, w.outlineColor], 'the kit\'s focus ring'); want.remove(); }
     // a word of code that fits the next line moves whole
     await mount(markup(f, doc({ first: `<p id="p1">${'word '.repeat(5)}<code id="c1">fits_on_the_next_line</code></p>` }), { width: 15 * f }));
     const rects = [...$('c1').getClientRects()];
@@ -132,11 +132,11 @@ for (const f of [10, 14, 22]) {
     await drive([{ press: 'Tab' }]);
     $('sc').focus();
     const ringStyle = (el) => { const s = getComputedStyle(el); return [s.outlineStyle, s.outlineWidth, s.outlineColor, s.outlineOffset]; };
-    const want = document.createElement('i'); want.style.outline = 'var(--focus-ring)'; want.style.outlineOffset = '0px'; scopeOf().append(want); const wantRing = ringStyle(want); want.remove();
+    const want = document.createElement('i'); want.style.outline = 'var(--color-focus-ring)'; want.style.outlineOffset = '0px'; scopeOf().append(want); const wantRing = ringStyle(want); want.remove();
     eq(ringOf($('sc')) !== null, true, 'the part has a ring');
     eq(ringStyle($('sc')), wantRing, 'the kit\'s focus ring, on the edge');
     eq(ringCuts($('sc')), [], 'which no ancestor cuts');
-    near(parseFloat(getComputedStyle($('fg')).borderTopLeftRadius), T('--surface-radius'), 'a code block keeps its own radius');
+    near(parseFloat(getComputedStyle($('fg')).borderTopLeftRadius), T('--radius-surface'), 'a code block keeps its own radius');
     near(parseFloat(getComputedStyle($('fg')).marginLeft), 0, 'with no margin at its sides');
   });
 }
@@ -151,6 +151,6 @@ await test('pattern-prose: a hidden root or part is display none with no height'
 
 await test('pattern-prose: a public property set on an ancestor reaches it', async () => {
   await mount(`<div class="scope" style="font-size:14px;--pattern-prose-gap:30px;--pattern-prose-list-indent:50px"><div id="w" style="width:900px">${doc()}</div></div>`);
-  near(R('h3').top - R('p1').bottom, T('--section-gap'), 'the section gap is its own');
+  near(R('h3').top - R('p1').bottom, T('--levels-section-gap'), 'the section gap is its own');
   near(R('ul').top - R('p2').bottom, 30, 'gap'); near(R('l1').left - R('pr').left, 50, 'indent');
 });

@@ -79,28 +79,28 @@
 <style>
   body { margin: 0; }
   main { display: flex; flex-direction: column; gap: var(--page-margin); padding: var(--page-margin); max-width: 60em; margin: 0 auto; }
-  main > section { display: flex; flex-direction: column; gap: var(--surface-padding); min-width: 0; }
+  main > section { display: flex; flex-direction: column; gap: var(--levels-surface-padding); min-width: 0; }
   header p, main > section > p { margin: 0; color: var(--color-muted); max-width: 44em; }
-  .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(18em, 100%), 1fr)); gap: var(--surface-padding); align-items: start; }
-  pre { margin: 0; padding: var(--inset) calc(var(--text-edge) - var(--border)); border: var(--border) solid var(--color-line); border-radius: var(--control-radius);
-        background: var(--color-over-1); font: var(--text-label)/1.5 ui-monospace, Menlo, monospace; overflow: auto; white-space: pre; }
-  .three { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(18em, 100%), 1fr)); gap: var(--surface-padding); align-items: start; }
-  .col { display: flex; flex-direction: column; gap: var(--surface-padding); min-width: 0; }
+  .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(18em, 100%), 1fr)); gap: var(--levels-surface-padding); align-items: start; }
+  pre { margin: 0; padding: var(--control-inset) calc(var(--control-text-edge) - var(--control-border)); border: var(--control-border) solid var(--color-line); border-radius: var(--radius-control);
+        background: var(--color-over-1); font: var(--type-label)/1.5 ui-monospace, Menlo, monospace; overflow: auto; white-space: pre; }
+  .three { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(18em, 100%), 1fr)); gap: var(--levels-surface-padding); align-items: start; }
+  .col { display: flex; flex-direction: column; gap: var(--levels-surface-padding); min-width: 0; }
   .how { color: var(--color-muted); }
   .builds { align-items: stretch; }
   /* Every link in the page's sections, the Structures grid's in its table cells too: a rule scoped to "Recent builds" left those the browser's link colour. The header's are block-nav-menu's. */
-  main > section a[href] { color: var(--accent-11); font-weight: 500; }
+  main > section a[href] { color: var(--color-accent-11); font-weight: 500; }
   /* block-command is display: contents, so its trigger is a flex item of the section's column, which stretches it across: it hugs its content as a button does in a row. */
   #command > block-command > [data-part="trigger"] { align-self: flex-start; }
-  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--row-gap); }
-  .frame { border: var(--border) dashed var(--color-line); border-radius: var(--surface-radius); padding: var(--page-margin); display: flex; flex-direction: column; gap: var(--page-margin); }
+  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--control-row-gap); }
+  .frame { border: var(--control-border) dashed var(--color-line); border-radius: var(--radius-surface); padding: var(--page-margin); display: flex; flex-direction: column; gap: var(--page-margin); }
   ui-tier.frame { display: flex; }
-  .pane { padding: var(--surface-padding); }
+  .pane { padding: var(--levels-surface-padding); }
   /* The two components the demo grows itself (demo.js). A light-DOM component's look is plain CSS on its tag. */
-  demo-tier-note { display: block; color: var(--color-muted); font-size: var(--text-label); line-height: var(--line-label); }
-  demo-rating { display: inline-flex; gap: var(--gutter); height: var(--control-height); align-items: center; border-radius: var(--control-radius); }
-  demo-rating:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
-  demo-rating > button { all: unset; box-sizing: border-box; width: var(--slot); height: var(--slot); border-radius: 50%; border: var(--border) solid var(--color-edge); cursor: pointer; }
+  demo-tier-note { display: block; color: var(--color-muted); font-size: var(--type-label); line-height: var(--type-line-label); }
+  demo-rating { display: inline-flex; gap: var(--control-gutter); height: var(--control-height); align-items: center; border-radius: var(--radius-control); }
+  demo-rating:focus-visible { outline: var(--color-focus-ring); outline-offset: 2px; }
+  demo-rating > button { all: unset; box-sizing: border-box; width: var(--control-slot); height: var(--control-slot); border-radius: 50%; border: var(--control-border) solid var(--color-edge); cursor: pointer; }
   demo-rating > button.on { background: var(--color-accent); border-color: var(--color-accent); }
   demo-rating:state(user-invalid) > button { border-color: var(--color-critical); }
 </style>
@@ -278,7 +278,7 @@
   <section>
     <h2 class="ty t-subheading">Tiers, and a provider</h2>
     <p><code>&lt;ui-tier&gt;</code> sets the text size and the space for a kind of page, and provides its tier as context. The note inside reads it without knowing where it comes from.</p>
-    <ui-radio-group id="tier-pick" value="product" aria-label="Tier" style="flex-direction:row;gap:var(--row-gap)">
+    <ui-radio-group id="tier-pick" value="product" aria-label="Tier" style="flex-direction:row;gap:var(--control-row-gap)">
       <ui-radio value="product">Product</ui-radio><ui-radio value="content">Content</ui-radio><ui-radio value="brand">Brand</ui-radio>
     </ui-radio-group>
     <ui-tier id="tier" class="frame">

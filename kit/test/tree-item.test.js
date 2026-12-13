@@ -34,7 +34,7 @@ const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`
 await test('ui-tree-item: geometry at 10, 14 and 22px: the row a control height; its ground one --tree-item-ground-inset in from each edge (room for the focus ring, D66), its corner the control radius less that; the caret an icon-sm square', async () => {
   for (const f of [10, 14, 22]) {
     await mount(`<div class="scope" style="font-size:${f}px;width:30em">${TREE.replace('value="docs">', 'value="docs" expanded>')}</div>`);
-    const w = stage.firstElementChild, H = token(w, '--control-height'), R = token(w, '--control-radius'), I = token(w, '--icon-sm');
+    const w = stage.firstElementChild, H = token(w, '--control-height'), R = token(w, '--radius-control'), I = token(w, '--control-icon-sm');
     for (const v of ['docs', 'readme']) {
       const g = getComputedStyle(item(v), '::before'), G = parseFloat(getComputedStyle(item(v)).getPropertyValue('--_tree-item-ground-inset')), box = item(v).getBoundingClientRect();
       eq(G > 0, true, `${f}px: ${v}'s ground has an inset`);

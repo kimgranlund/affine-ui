@@ -1,30 +1,30 @@
 /* <dialog class="drawer">: the drawer pattern. A dialog on the inline-end edge of the viewport, the full height of it, as wide as its content (its width is not chosen; it stops --page-margin short of the other edge).
-   Padded --dialog-padding from each outer edge (the start border included), its children one gap (--surface-padding) apart with the heading and its description together in the head part, square, with a border on its inline-start edge only. Its rim's blend is over a radius of 0: it reads the blend all the same, the role that takes the rim away where border-area is missing. Opened by openDialog (kit/core/dialog.js), as a dialog is.
+   Padded --levels-dialog-padding from each outer edge (the start border included), its children one gap (--levels-surface-padding) apart with the heading and its description together in the head part, square, with a border on its inline-start edge only. Its rim's blend is over a radius of 0: it reads the blend all the same, the role that takes the rim away where border-area is missing. Opened by openDialog (kit/core/dialog.js), as a dialog is.
    Source of this pattern's look. Contract: drawer.manifest.ts. A page links this file after the CSS of the components inside it; see kit/patterns/CLAUDE.md. */
 
 @layer kit {
   /* tokens */
   dialog.drawer {
-    --_pattern-drawer-padding: var(--pattern-drawer-padding, var(--dialog-padding, 2.375em));
-    --_pattern-drawer-padding-start: var(--pattern-drawer-padding-start, calc(var(--dialog-padding, 2.375em) - var(--border, 1px)));
-    --_pattern-drawer-gap: var(--pattern-drawer-gap, var(--surface-padding, 1.5em));
-    --_pattern-drawer-border-width: var(--pattern-drawer-border-width, var(--border, 1px));
-    --_pattern-drawer-border-color: var(--pattern-drawer-border-color, var(--relief-floating-edge, var(--color-edge, lightgray)));
-    --_pattern-drawer-bg: var(--pattern-drawer-bg, var(--relief-floating-ground, var(--color-over-2, white)));
+    --_pattern-drawer-padding: var(--pattern-drawer-padding, var(--levels-dialog-padding, 2.375em));
+    --_pattern-drawer-padding-start: var(--pattern-drawer-padding-start, calc(var(--levels-dialog-padding, 2.375em) - var(--control-border, 1px)));
+    --_pattern-drawer-gap: var(--pattern-drawer-gap, var(--levels-surface-padding, 1.5em));
+    --_pattern-drawer-border-width: var(--pattern-drawer-border-width, var(--control-border, 1px));
+    --_pattern-drawer-border-color: var(--pattern-drawer-border-color, var(--materials-relief-floating-edge, var(--color-edge, lightgray)));
+    --_pattern-drawer-bg: var(--pattern-drawer-bg, var(--materials-relief-floating-ground, var(--color-over-2, white)));
     --_pattern-drawer-fg: var(--pattern-drawer-fg, var(--color-ink, black));
-    --_pattern-drawer-heading-font-size: var(--pattern-drawer-heading-font-size, var(--text-title, 1.125em));
-    --_pattern-drawer-heading-line-height: var(--pattern-drawer-heading-line-height, var(--line-title, calc(26em / 18)));
+    --_pattern-drawer-heading-font-size: var(--pattern-drawer-heading-font-size, var(--type-title, 1.125em));
+    --_pattern-drawer-heading-line-height: var(--pattern-drawer-heading-line-height, var(--type-line-title, calc(26em / 18)));
     --_pattern-drawer-heading-font-weight: var(--pattern-drawer-heading-font-weight, 600);
     --_pattern-drawer-heading-fg: var(--pattern-drawer-heading-fg, var(--color-strong, black));
     --_pattern-drawer-description-fg: var(--pattern-drawer-description-fg, var(--color-muted, dimgray));
-    --_pattern-drawer-actions-gap: var(--pattern-drawer-actions-gap, var(--row-gap, 0.875em));
+    --_pattern-drawer-actions-gap: var(--pattern-drawer-actions-gap, var(--control-row-gap, 0.875em));
     --_pattern-drawer-inset: var(--pattern-drawer-inset, var(--page-margin, 2.375em));
-    --_pattern-drawer-shadow: var(--pattern-drawer-shadow, var(--relief-floating-shadow, none));
-    --_pattern-drawer-filter: var(--pattern-drawer-filter, var(--relief-floating-filter, none));
-    --_pattern-drawer-rim: var(--pattern-drawer-rim, linear-gradient(to bottom right, var(--relief-floating-lit) calc(50% - var(--relief-floating-blend) * 0px), var(--relief-floating-shade) calc(50% + var(--relief-floating-blend) * 0px)) border-box border-area no-repeat,);
+    --_pattern-drawer-shadow: var(--pattern-drawer-shadow, var(--materials-relief-floating-shadow, none));
+    --_pattern-drawer-filter: var(--pattern-drawer-filter, var(--materials-relief-floating-filter, none));
+    --_pattern-drawer-rim: var(--pattern-drawer-rim, linear-gradient(to bottom right, var(--materials-relief-floating-lit) calc(50% - var(--materials-relief-floating-blend) * 0px), var(--materials-relief-floating-shade) calc(50% + var(--materials-relief-floating-blend) * 0px)) border-box border-area no-repeat,);
   }
   /* Its fills, for what sits on it (D80): the dialog level's rung, over-2, and the rungs one up and one down. */
-  dialog.drawer { --fill: var(--color-over-2); --fill-up: var(--color-over-2); --fill-down: var(--color-over-1); }
+  dialog.drawer { --color-fill: var(--color-over-2); --color-fill-up: var(--color-over-2); --color-fill-down: var(--color-over-1); }
   dialog.drawer { box-sizing: border-box; position: fixed; inset-block: 0; inset-inline: auto 0; width: max-content; height: auto; min-width: 0; margin: 0; overflow: auto;
     max-width: calc(100% - var(--_pattern-drawer-inset)); max-height: none; padding: var(--_pattern-drawer-padding); padding-inline-start: var(--_pattern-drawer-padding-start);
     border: 0; border-inline-start: var(--_pattern-drawer-border-width) solid; border-color: var(--_pattern-drawer-border-color); border-radius: 0;

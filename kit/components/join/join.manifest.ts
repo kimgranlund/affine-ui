@@ -25,10 +25,10 @@ export default defineComponent({
   states: [],
   provides: [],
   consumes: [],
-  tokens: ["--control-radius"],
+  tokens: ["--radius-control"],
   colors: [],
   properties: [
-    { name: "--join-radius", default: "var(--control-radius, 0.625em)", note: "The radius of the four outer corners: two on the first child and two on the last." },
+    { name: "--join-radius", default: "var(--radius-control, 0.625em)", note: "The radius of the four outer corners: two on the first child and two on the last." },
   ],
   a11y: { role: null, name: "None.", keys: [] },
   example: "<ui-join><ui-input placeholder=\"Work email\" aria-label=\"Work email\"></ui-input><ui-button variant=\"primary\">Invite</ui-button></ui-join>",

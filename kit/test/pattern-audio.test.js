@@ -14,11 +14,11 @@ const token = (at, name) => { const i = document.createElement('i'); i.style.css
 const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 
 for (const f of [10, 14, 22]) {
-  await test(`pattern audio at ${f}px: as wide as its scope, radius --control-radius, no outline offset`, async () => {
+  await test(`pattern audio at ${f}px: as wide as its scope, radius --radius-control, no outline offset`, async () => {
     await mount(markup(f));
     const scope = $('a').parentElement, cs = getComputedStyle($('a'));
     near($('a').getBoundingClientRect().width, scope.getBoundingClientRect().width, 'width');
-    near(parseFloat(cs.borderTopLeftRadius), token(scope, '--control-radius'), 'radius');
+    near(parseFloat(cs.borderTopLeftRadius), token(scope, '--radius-control'), 'radius');
     eq(cs.outlineOffset, '0px', 'outline offset');
   });
 }

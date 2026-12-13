@@ -38,23 +38,23 @@ const save = (f, extra = '', side = 'below') => `<div class="scope" id="w" style
   + `<ui-button id="out" style="position:fixed;top:300px;left:400px">Elsewhere</ui-button></div>`;
 
 for (const f of [10, 14, 22]) {
-  await test(`ui-tooltip: geometry at 10, 14 and 22px (${f}px): by default one --margin over its trigger at its start edge, in the label role's size and line; --margin and --text-edge less the border inside, the control radius, a --border edge, capped at the viewport less two page margins`, async () => {
+  await test(`ui-tooltip: geometry at 10, 14 and 22px (${f}px): by default one --control-margin over its trigger at its start edge, in the label role's size and line; --control-margin and --control-text-edge less the border inside, the control radius, a --control-border edge, capped at the viewport less two page margins`, async () => {
     await mount(save(f, 'top:200px', 'default'));
     const p = $('p'), t = $('t'), w = $('w');
     eq([...shape(p), r(p).height], [...SHUT, 0], 'closed first: not open, nothing drawn');
     p.open = true;
     await calm(p);
     eq(shape(p), OPEN, 'open after open = true');
-    const s = getComputedStyle(p), border = token(w, 'var(--border)');
-    near(r(p).bottom, r(t).top - token(w, 'var(--margin)'), 'bottom: one --margin over the trigger');
-    near(parseFloat(s.fontSize), token(w, 'var(--text-label)'), 'font size: the label role');
-    near(parseFloat(s.lineHeight), token(w, 'var(--line-label)'), 'line height: the label role\'s');
+    const s = getComputedStyle(p), border = token(w, 'var(--control-border)');
+    near(r(p).bottom, r(t).top - token(w, 'var(--control-margin)'), 'bottom: one --control-margin over the trigger');
+    near(parseFloat(s.fontSize), token(w, 'var(--type-label)'), 'font size: the label role');
+    near(parseFloat(s.lineHeight), token(w, 'var(--type-line-label)'), 'line height: the label role\'s');
     eq(parseFloat(s.fontSize) < parseFloat(getComputedStyle(t).fontSize), true, 'smaller than the text around it');
     near(r(p).left, r(t).left, 'left: the trigger\'s start edge');
-    near(parseFloat(s.paddingTop), token(w, 'var(--margin)') - border, 'padding block');
-    near(parseFloat(s.paddingLeft), token(w, 'var(--text-edge)') - border, 'padding inline');
+    near(parseFloat(s.paddingTop), token(w, 'var(--control-margin)') - border, 'padding block');
+    near(parseFloat(s.paddingLeft), token(w, 'var(--control-text-edge)') - border, 'padding inline');
     near(parseFloat(s.borderTopWidth), border, 'border');
-    near(parseFloat(s.borderTopLeftRadius), token(w, 'var(--control-radius)'), 'radius');
+    near(parseFloat(s.borderTopLeftRadius), token(w, 'var(--radius-control)'), 'radius');
     near(parseFloat(s.maxWidth), token(w, 'calc(100vw - 2 * var(--page-margin))'), 'max width');
     const paint = (v) => { const i = document.createElement('i'); i.style.color = v; w.append(i); const c = getComputedStyle(i).color; i.remove(); return c; };
     eq([s.boxShadow, s.backgroundColor, s.borderTopColor, s.color], ['none', paint('var(--color-over-2)'), paint('var(--color-edge)'), paint('var(--color-ink)')], 'over-2, the dialog level rung; edge, ink, no shadow');
@@ -110,7 +110,7 @@ await test('ui-tooltip: flipped above near the bottom edge, the pointer still cr
   await rest(p);
   eq(shape(p), OPEN, 'hover: open');
   const pb = r(p);
-  near(pb.bottom, tb.top - token($('w'), 'var(--margin)'), 'flipped above, the gap mirrored');
+  near(pb.bottom, tb.top - token($('w'), 'var(--control-margin)'), 'flipped above, the gap mirrored');
   await move(tb.left + 10, tb.top + 2);
   await move(tb.left + 10, (pb.bottom + tb.top) / 2);
   await calm(p);
@@ -250,8 +250,8 @@ await test('ui-tooltip: open at a 16px scope, without the tokens its offset, cap
   await calm(p);
   const read = () => { const s = getComputedStyle(p); return [r(p).top - r(t).bottom, parseFloat(s.maxWidth), parseFloat(s.paddingTop), parseFloat(s.paddingLeft), parseFloat(s.borderTopLeftRadius), parseFloat(s.fontSize), parseFloat(s.lineHeight)]; };
   const withTokens = read();
-  near(withTokens[0], token(w, 'var(--margin)'), 'the offset is --margin first');
-  for (const n of ['--margin', '--page-margin', '--border', '--text-edge', '--control-radius', '--text-label', '--line-label']) p.style.setProperty(n, 'initial'); // not cssText: it would drop position-anchor
+  near(withTokens[0], token(w, 'var(--control-margin)'), 'the offset is --control-margin first');
+  for (const n of ['--control-margin', '--page-margin', '--control-border', '--control-text-edge', '--radius-control', '--type-label', '--type-line-label']) p.style.setProperty(n, 'initial'); // not cssText: it would drop position-anchor
   await frames();
   const without = read();
   withTokens.forEach((x, i) => near(without[i], x, `without the tokens, measure ${i} (offset, max width, padding block, padding inline, radius, font size, line height)`));
@@ -273,13 +273,13 @@ await test('ui-tooltip: open under the pointer, a modal dialog opened elsewhere 
   eq(d.open, false, 'one Escape closed the dialog');
 });
 
-await test('ui-tooltip: side="above" opens over the trigger, side="end" to its right and side="start" to its left, one --margin away', async () => {
-  for (const [side, at] of [['above', (p, t, g) => near(r(p).bottom, r(t).top - g, 'above: one --margin over')], ['end', (p, t, g) => { near(r(p).left, r(t).right + g, 'end: one --margin right'); near(r(p).top, r(t).top, 'end: tops aligned'); }], ['start', (p, t, g) => { near(r(p).right, r(t).left - g, 'start: one --margin left'); near(r(p).top, r(t).top, 'start: tops aligned'); }]]) {
+await test('ui-tooltip: side="above" opens over the trigger, side="end" to its right and side="start" to its left, one --control-margin away', async () => {
+  for (const [side, at] of [['above', (p, t, g) => near(r(p).bottom, r(t).top - g, 'above: one --control-margin over')], ['end', (p, t, g) => { near(r(p).left, r(t).right + g, 'end: one --control-margin right'); near(r(p).top, r(t).top, 'end: tops aligned'); }], ['start', (p, t, g) => { near(r(p).right, r(t).left - g, 'start: one --control-margin left'); near(r(p).top, r(t).top, 'start: tops aligned'); }]]) {
     await mount(save(14, 'top:200px;left:300px', side));
     const p = $('p'), t = $('t');
     p.open = true;
     await calm(p);
-    at(p, t, token($('w'), 'var(--margin)'));
+    at(p, t, token($('w'), 'var(--control-margin)'));
   }
 });
 

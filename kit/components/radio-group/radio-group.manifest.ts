@@ -47,10 +47,10 @@ export default defineComponent({
   phrases: [
     { key: "fillIn", default: "Please fill in this field." },
   ],
-  tokens: ["--field-gap"],
+  tokens: ["--levels-field-gap"],
   colors: [],
   properties: [
-    { name: "--radio-group-gap", default: "var(--field-gap, 0.4375em)", note: "The space between the radios." },
+    { name: "--radio-group-gap", default: "var(--levels-field-gap, 0.4375em)", note: "The space between the radios." },
   ],
   a11y: { role: "radiogroup (on the element)", name: "aria-label on the element, or a ui-field around it.", keys: ["Arrow keys move and select"],
     apgPattern: { name: "Radio Group", url: "https://www.w3.org/WAI/ARIA/apg/patterns/radio/" },

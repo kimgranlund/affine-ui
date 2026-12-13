@@ -6,21 +6,21 @@
 @layer kit {
   /* tokens */
   ui-hover-card {
-    --_hover-card-padding: var(--hover-card-padding, calc(var(--surface-padding, 1.5em) - var(--border, 1px)));
-    --_hover-card-border-width: var(--hover-card-border-width, var(--border, 1px));
-    --_hover-card-border-color: var(--hover-card-border-color, var(--relief-floating-edge, var(--color-edge, lightgray)));
-    --_hover-card-radius: var(--hover-card-radius, var(--surface-radius, 1.1875em));
-    --_hover-card-bg: var(--hover-card-bg, var(--relief-floating-ground, var(--color-over-2, white)));
+    --_hover-card-padding: var(--hover-card-padding, calc(var(--levels-surface-padding, 1.5em) - var(--control-border, 1px)));
+    --_hover-card-border-width: var(--hover-card-border-width, var(--control-border, 1px));
+    --_hover-card-border-color: var(--hover-card-border-color, var(--materials-relief-floating-edge, var(--color-edge, lightgray)));
+    --_hover-card-radius: var(--hover-card-radius, var(--radius-surface, 1.1875em));
+    --_hover-card-bg: var(--hover-card-bg, var(--materials-relief-floating-ground, var(--color-over-2, white)));
     --_hover-card-fg: var(--hover-card-fg, var(--color-ink, black));
-    --_hover-card-offset: var(--hover-card-offset, var(--margin, 0.4375em));
+    --_hover-card-offset: var(--hover-card-offset, var(--control-margin, 0.4375em));
     --_hover-card-max-width: var(--hover-card-max-width, calc(100vw - 2 * var(--page-margin, 2.375em)));
     --_hover-card-max-height: var(--hover-card-max-height, calc(100vh - 2 * var(--page-margin, 2.375em)));
-    --_hover-card-shadow: var(--hover-card-shadow, var(--relief-floating-shadow, none));
-    --_hover-card-filter: var(--hover-card-filter, var(--relief-floating-filter, none));
-    --_hover-card-rim: var(--hover-card-rim, linear-gradient(to bottom right, var(--relief-floating-lit) calc(50% - var(--relief-floating-blend) * calc(var(--_hover-card-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_hover-card-radius))))), var(--relief-floating-shade) calc(50% + var(--relief-floating-blend) * calc(var(--_hover-card-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_hover-card-radius)))))) border-box border-area no-repeat,);
+    --_hover-card-shadow: var(--hover-card-shadow, var(--materials-relief-floating-shadow, none));
+    --_hover-card-filter: var(--hover-card-filter, var(--materials-relief-floating-filter, none));
+    --_hover-card-rim: var(--hover-card-rim, linear-gradient(to bottom right, var(--materials-relief-floating-lit) calc(50% - var(--materials-relief-floating-blend) * calc(var(--_hover-card-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_hover-card-radius))))), var(--materials-relief-floating-shade) calc(50% + var(--materials-relief-floating-blend) * calc(var(--_hover-card-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_hover-card-radius)))))) border-box border-area no-repeat,);
   }
   /* Its fills, for what sits on it (D80): the dialog level's rung, over-2, and the rungs one up and one down. */
-  ui-hover-card { --fill: var(--color-over-2); --fill-up: var(--color-over-2); --fill-down: var(--color-over-1); }
+  ui-hover-card { --color-fill: var(--color-over-2); --color-fill-up: var(--color-over-2); --color-fill-down: var(--color-over-1); }
   /* Closed, and before the element has upgraded and set popover on itself: not drawn. */
   ui-hover-card:not(:popover-open), ui-hover-card[hidden] { display: none !important; }
   /* Below, at the trigger's start edge, flipped above when it does not fit. No inset or margin is auto (popup.js). Left to right by an area; right to left

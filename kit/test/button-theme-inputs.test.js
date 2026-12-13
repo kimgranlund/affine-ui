@@ -1,5 +1,5 @@
-// Two theme inputs read by the button (L-135): how wide its ends are, as shares of H (--end-cell-share, --end-empty-share in the control group), and its label's case and tracking
-// (--label-case, --label-tracking in the type group). Set on a scope, read at 10, 14 and 22px; the button's own properties still win; the defaults draw what the button drew before.
+// Two theme inputs read by the button (L-135): how wide its ends are, as shares of H (--control-end-cell-share, --control-end-empty-share in the control group), and its label's case and tracking
+// (--type-label-case, --type-label-tracking in the type group). Set on a scope, read at 10, 14 and 22px; the button's own properties still win; the defaults draw what the button drew before.
 import { eq, test, mount } from './harness.js';
 
 const SIZES = [10, 14, 22], H = { 10: 14, 14: 30, 22: 62 };
@@ -27,8 +27,8 @@ await test('button inputs: with no input the cells are H − 2B and the empty en
   }
 });
 
-await test('button inputs: --end-cell-share and --end-empty-share on a scope set the cells and the empty end as shares of H at 10, 14 and 22px, whole at md', async () => {
-  await mount(markup('--end-cell-share:1.5;--end-empty-share:1'));
+await test('button inputs: --control-end-cell-share and --control-end-empty-share on a scope set the cells and the empty end as shares of H at 10, 14 and 22px, whole at md', async () => {
+  await mount(markup('--control-end-cell-share:1.5;--control-end-empty-share:1'));
   for (const f of SIZES) {
     const r = read(f);
     eq([r.cell, r.empty], [1.5 * H[f] - 2, H[f] - 1], `md at ${f}px`);
@@ -38,12 +38,12 @@ await test('button inputs: --end-cell-share and --end-empty-share on a scope set
 });
 
 await test('button inputs: the button\'s own --button-cell-width and --button-end-width win over the shares', async () => {
-  await mount(markup('--end-cell-share:1.5;--end-empty-share:1', 'style="--button-cell-width:20px;--button-end-width:9px"'));
+  await mount(markup('--control-end-cell-share:1.5;--control-end-empty-share:1', 'style="--button-cell-width:20px;--button-end-width:9px"'));
   for (const f of SIZES) { const r = read(f); eq([r.cell, r.empty], [20, 9], `at ${f}px`); }
 });
 
-await test('button inputs: --label-case and --label-tracking on a scope make the label uppercase and tracked, indented by its spacing, scaling with the text', async () => {
-  await mount(markup('--label-case:uppercase;--label-tracking:0.16em'));
+await test('button inputs: --type-label-case and --type-label-tracking on a scope make the label uppercase and tracked, indented by its spacing, scaling with the text', async () => {
+  await mount(markup('--type-label-case:uppercase;--type-label-tracking:0.16em'));
   for (const f of SIZES) {
     for (const id of ['e', 'i', 't']) {
       const s = getComputedStyle(document.getElementById(id + f)), want = 0.16 * parseFloat(s.fontSize);
@@ -55,7 +55,7 @@ await test('button inputs: --label-case and --label-tracking on a scope make the
 });
 
 await test('button inputs: the button\'s own --button-text-transform and --button-letter-spacing win over the type inputs', async () => {
-  await mount(markup('--label-case:uppercase;--label-tracking:0.16em', 'style="--button-text-transform:none;--button-letter-spacing:0px"'));
+  await mount(markup('--type-label-case:uppercase;--type-label-tracking:0.16em', 'style="--button-text-transform:none;--button-letter-spacing:0px"'));
   for (const f of SIZES) { const s = getComputedStyle(document.getElementById('e' + f)); eq([s.textTransform, sp(s.letterSpacing)], ['none', 0], `at ${f}px`); }
 });
 
@@ -70,7 +70,7 @@ const loneBoxes = (f) => ['m', 'n'].map((p) => {
 await test('button inputs: an icon-only button, md and sm, is the same square under a label tracking as with none, its glyph exactly on its centre, at 10, 14 and 22px', async () => {
   await mount(lone(''));
   const base = SIZES.map(loneBoxes);
-  await mount(lone('--label-case:uppercase;--label-tracking:0.12em'));
+  await mount(lone('--type-label-case:uppercase;--type-label-tracking:0.12em'));
   SIZES.forEach((f, k) => loneBoxes(f).forEach((b, j) => {
     const w = base[k][j], what = `${j ? 'sm' : 'md'} at ${f}px`;
     near(b.w, w.w, `width ${what}`); near(b.h, w.h, `height ${what}`); near(b.w, b.h, `square ${what}`); near(b.dx, 0, `glyph off centre ${what}`);
@@ -107,7 +107,7 @@ await test('button inputs: a kbd, a badge, a tag and a count inside a button und
     link.addEventListener('load', resolve, { once: true }); link.addEventListener('error', () => reject(new Error(`${id}.css did not load`)), { once: true });
     document.head.append(link);
   })));
-  await mount(SIZES.map((f) => `<div class="scope" style="font-size:${f}px;--label-case:uppercase;--label-tracking:0.12em">`
+  await mount(SIZES.map((f) => `<div class="scope" style="font-size:${f}px;--type-label-case:uppercase;--type-label-tracking:0.12em">`
     + `<ui-button id="k${f}">Find<kbd class="kbd">Ctrl</kbd></ui-button><ui-button id="b${f}">Inbox<span class="badge">new</span></ui-button>`
     + `<ui-button id="g${f}">Release<span class="tag">v1.2</span></ui-button><ui-button id="c${f}">Inbox<span class="count">3</span></ui-button></div>`).join(''));
   for (const f of SIZES) {

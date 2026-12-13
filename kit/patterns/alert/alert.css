@@ -4,19 +4,19 @@
 @layer kit {
   /* tokens */
   div.alert {
-    --_pattern-alert-padding: var(--pattern-alert-padding, calc(var(--surface-padding, 1.5em) - var(--border, 1px)));
-    --_pattern-alert-radius: var(--pattern-alert-radius, var(--surface-radius, 1.1875em));
-    --_pattern-alert-gap: var(--pattern-alert-gap, var(--text-edge, 0.875em));
-    --_pattern-alert-actions-gap: var(--pattern-alert-actions-gap, var(--row-gap, 0.875em));
-    --_pattern-alert-icon-size: var(--pattern-alert-icon-size, calc(2 * var(--icon-sm, 1em)));
-    --_pattern-alert-icon-offset: var(--pattern-alert-icon-offset, calc((var(--line-title, calc(26em / 16)) - var(--_pattern-alert-icon-size)) / 2));
-    --_pattern-alert-icon-offset-description: var(--pattern-alert-icon-offset-description, calc((var(--line-body, calc(22em / 16)) - var(--_pattern-alert-icon-size)) / 2));
-    --_pattern-alert-border-width: var(--pattern-alert-border-width, var(--border, 1px));
-    --_pattern-alert-border-color: var(--pattern-alert-border-color, var(--relief-lifted-edge, var(--color-line, gainsboro)));
-    --_pattern-alert-bg: var(--pattern-alert-bg, var(--relief-lifted-ground, var(--color-over-1, white)));
+    --_pattern-alert-padding: var(--pattern-alert-padding, calc(var(--levels-surface-padding, 1.5em) - var(--control-border, 1px)));
+    --_pattern-alert-radius: var(--pattern-alert-radius, var(--radius-surface, 1.1875em));
+    --_pattern-alert-gap: var(--pattern-alert-gap, var(--control-text-edge, 0.875em));
+    --_pattern-alert-actions-gap: var(--pattern-alert-actions-gap, var(--control-row-gap, 0.875em));
+    --_pattern-alert-icon-size: var(--pattern-alert-icon-size, calc(2 * var(--control-icon-sm, 1em)));
+    --_pattern-alert-icon-offset: var(--pattern-alert-icon-offset, calc((var(--type-line-title, calc(26em / 16)) - var(--_pattern-alert-icon-size)) / 2));
+    --_pattern-alert-icon-offset-description: var(--pattern-alert-icon-offset-description, calc((var(--type-line-body, calc(22em / 16)) - var(--_pattern-alert-icon-size)) / 2));
+    --_pattern-alert-border-width: var(--pattern-alert-border-width, var(--control-border, 1px));
+    --_pattern-alert-border-color: var(--pattern-alert-border-color, var(--materials-relief-lifted-edge, var(--color-line, gainsboro)));
+    --_pattern-alert-bg: var(--pattern-alert-bg, var(--materials-relief-lifted-ground, var(--color-over-1, white)));
     --_pattern-alert-fg: var(--pattern-alert-fg, var(--color-ink, black));
-    --_pattern-alert-heading-font-size: var(--pattern-alert-heading-font-size, var(--text-title, 1.125em));
-    --_pattern-alert-heading-line-height: var(--pattern-alert-heading-line-height, var(--line-title, calc(26em / 18)));
+    --_pattern-alert-heading-font-size: var(--pattern-alert-heading-font-size, var(--type-title, 1.125em));
+    --_pattern-alert-heading-line-height: var(--pattern-alert-heading-line-height, var(--type-line-title, calc(26em / 18)));
     --_pattern-alert-heading-font-weight: var(--pattern-alert-heading-font-weight, 600);
     --_pattern-alert-heading-fg: var(--pattern-alert-heading-fg, var(--color-strong, black));
     --_pattern-alert-description-fg: var(--pattern-alert-description-fg, var(--color-muted, dimgray));
@@ -28,17 +28,17 @@
     --_pattern-alert-success-fg: var(--pattern-alert-success-fg, var(--color-success, seagreen));
     --_pattern-alert-information-border-color: var(--pattern-alert-information-border-color, var(--color-information, steelblue));
     --_pattern-alert-information-fg: var(--pattern-alert-information-fg, var(--color-information, steelblue));
-    --_pattern-alert-shadow: var(--pattern-alert-shadow, var(--relief-lifted-shadow, none));
-    --_pattern-alert-filter: var(--pattern-alert-filter, var(--relief-lifted-filter, none));
-    --_pattern-alert-rim: var(--pattern-alert-rim, linear-gradient(to bottom right, var(--relief-lifted-lit) calc(50% - var(--relief-lifted-blend) * calc(var(--_pattern-alert-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_pattern-alert-radius))))), var(--relief-lifted-shade) calc(50% + var(--relief-lifted-blend) * calc(var(--_pattern-alert-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_pattern-alert-radius)))))) border-box border-area no-repeat,);
+    --_pattern-alert-shadow: var(--pattern-alert-shadow, var(--materials-relief-lifted-shadow, none));
+    --_pattern-alert-filter: var(--pattern-alert-filter, var(--materials-relief-lifted-filter, none));
+    --_pattern-alert-rim: var(--pattern-alert-rim, linear-gradient(to bottom right, var(--materials-relief-lifted-lit) calc(50% - var(--materials-relief-lifted-blend) * calc(var(--_pattern-alert-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_pattern-alert-radius))))), var(--materials-relief-lifted-shade) calc(50% + var(--materials-relief-lifted-blend) * calc(var(--_pattern-alert-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_pattern-alert-radius)))))) border-box border-area no-repeat,);
   }
   /* Its fills, for what sits on it (D80): the surface level's rung, over-1, and the rungs one up and one down. */
-  div.alert { --fill: var(--color-over-1); --fill-up: var(--color-over-2); --fill-down: var(--color-mid); }
+  div.alert { --color-fill: var(--color-over-1); --color-fill-up: var(--color-over-2); --color-fill-down: var(--color-mid); }
   div.alert { box-sizing: border-box; display: flex; align-items: flex-start; column-gap: var(--_pattern-alert-gap); min-width: 0;
     padding: var(--_pattern-alert-padding); border: var(--_pattern-alert-border-width) solid; border-color: var(--_pattern-alert-border-color);
     border-radius: var(--_pattern-alert-radius); background: var(--_pattern-alert-rim,) var(--_pattern-alert-bg); color: var(--_pattern-alert-fg); box-shadow: var(--_pattern-alert-shadow); backdrop-filter: var(--_pattern-alert-filter); }
   div.alert[hidden] { display: none !important; }
-  /* The icon is twice the small icon (2F: 1.5 to 2 times the md icon from 10px to 22px text), its glyph filling its box, and stands off the body by 2M, --text-edge (D116; the user, 2026-12-07). */
+  /* The icon is twice the small icon (2F: 1.5 to 2 times the md icon from 10px to 22px text), its glyph filling its box, and stands off the body by 2M, --control-text-edge (D116; the user, 2026-12-07). */
   div.alert > [data-part="icon"] { flex: none; }
   div.alert > ui-icon[data-part="icon"] { --icon-box-size: var(--_pattern-alert-icon-size); --icon-glyph-size: var(--_pattern-alert-icon-size); --icon-sm-glyph-size: var(--_pattern-alert-icon-size); --icon-lg-glyph-size: var(--_pattern-alert-icon-size); }
   /* The icon's centre is on the centre of the body's first line (L-338): the heading's, or with no heading the description's. The offset is (line - icon) / 2, negative when the icon is taller than the line, and moves the icon only (relative, so no box and no height changes; a negative one lifts it into the padding above). */

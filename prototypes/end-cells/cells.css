@@ -26,7 +26,7 @@ section[data-size] > h2 { font-size: 18px; margin: 0 0 12px; padding-bottom: 8px
 
 /* ---- the cells ---- */
 .cells :is(ui-button, ui-input, ui-select, ui-option) {
-  --_b: var(--border);
+  --_b: var(--control-border);
   --_cell: calc(var(--control-height) - var(--_b));
   --_half: calc(var(--control-height) / 2 - var(--_b));
   --_s: var(--_half); --_e: var(--_half);

@@ -24,8 +24,8 @@ The programme strand is the one whose method is D27's. Gerstner's *Designing Pro
 | Few sizes, held | Vignelli | Six type roles, each a line in F, line height size + (S − F) | Built: `docs/model.md`, "Type" |
 | Scale by context, not by hand | Aicher (one identity over many surfaces) | Tiers: text F, F + 2, F + 4, space ×1, ×1.5, ×2 | Built; the multipliers are inputs, not derived; a page's edge never reads the tier (D61) |
 | The rule as structure | Crouwel, Müller-Brockmann (ruled rows) | The border B = 1px, the one length that does not scale, and the line role | Built; B is a fixed input by design |
-| The grid | Müller-Brockmann, Gerstner's mobile grid | Twelve columns that share the page's width, the gutter a token each placed element pads itself with | Built (`tokens/grid/`, D36): the column's width is the one length on a page that is not a line in F |
-| The measure | Müller-Brockmann, Vignelli | A text column's width as a multiple of F | Built: `--shell-measure`, 44F (D33) |
+| The grid | Müller-Brockmann, Gerstner's mobile grid | Twelve columns that share the page's width, the gutter a token each placed element pads itself with | Built (`tokens/page/`, D36): the column's width is the one length on a page that is not a line in F |
+| The measure | Müller-Brockmann, Vignelli | A text column's width as a multiple of F | Built: `--layout-measure`, 44F (D33) |
 | Colour by role | Aicher, the 1977 EPA manual | Thirteen colour roles and the focus ring pointing at steps of a neutral and an accent scale | Built as a choice, not a derivation: the steps are picked from the user's HCT export (D34) |
 | Contrast as a quantity | — | Each role pair's APCA Lc, against the thresholds the user set | Built, then removed at the user's word (D62): a page may swap the palette, so `check` holds that roles are used in the manifest's pairs and measures nothing |
 | Time | — | `--motion-duration` and `--motion-easing` | Literals, not derived |

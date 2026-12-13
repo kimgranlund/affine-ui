@@ -37,7 +37,7 @@ const stops = (f) => [...f.nm.querySelectorAll('a[href], button')].filter((e) =>
 await test('block-nav-menu: geometry at 10, 14 and 22px: links are one control tall, the panel opens one margin under its item, the current link is tinted, no shadow', async () => {
   for (const F of [10, 14, 22]) {
     const w = await mount(`<div class="scope" style="font-size:${F}px">${menu({ prod: { open: true } })}</div>`);
-    const nm = w.querySelector('#nm'), H = token(w, '--control-height'), M = token(w, '--margin');
+    const nm = w.querySelector('#nm'), H = token(w, '--control-height'), M = token(w, '--control-margin');
     near(nm.querySelector('#home').getBoundingClientRect().height, H, `${F}px: a link is H tall`);
     const li = nm.querySelector('#d-prod').parentElement, panel = nm.querySelector('#d-prod > [data-part="panel"]');
     near(panel.getBoundingClientRect().top - nm.querySelector('#s-prod').getBoundingClientRect().bottom, M, `${F}px: the panel is one margin under the summary`);
@@ -57,7 +57,7 @@ await test('block-nav-menu: a link in a panel nests its corner in the panel\'s (
     const want = Math.max(0, px(ps.borderTopLeftRadius) - px(ps.paddingTop) - px(ps.borderTopWidth));
     near(px(cur.borderTopLeftRadius), want, `${F}px: the panel link's corner is the panel's less padding and border`);
     eq(want < px(ps.borderTopLeftRadius), true, `${F}px: the link's corner is tighter than the panel's`);
-    near(px(getComputedStyle(nm.querySelector('#home')).borderTopLeftRadius), token(w, '--control-radius'), `${F}px: a bar link keeps the control radius`);
+    near(px(getComputedStyle(nm.querySelector('#home')).borderTopLeftRadius), token(w, '--radius-control'), `${F}px: a bar link keeps the control radius`);
   }
 });
 
@@ -118,7 +118,7 @@ await test('block-nav-menu: a panel of the bar is a manual popover over an overf
   eq([panel.getAttribute('popover'), panel.matches(':popover-open')], ['manual', true], 'an open panel of the bar is a shown manual popover');
   const clip = w.getBoundingClientRect(), r = panel.getBoundingClientRect();
   eq([r.bottom > clip.bottom + 1, document.elementFromPoint(Math.round(r.left + r.width / 2), Math.round(r.bottom - 4)) !== null && panel.contains(document.elementFromPoint(Math.round(r.left + r.width / 2), Math.round(r.bottom - 4)))], [true, true], 'it reaches below the clipping box, and is what is drawn there');
-  const M = token(w.querySelector('#sc'), '--margin');
+  const M = token(w.querySelector('#sc'), '--control-margin');
   near(r.top - summary.getBoundingClientRect().bottom, M, 'one margin under its summary');
   near(r.left, summary.getBoundingClientRect().left, 'from its summary\'s start edge');
   // The bar reflows (the scope narrows, so the summary moves to another line): the panel follows with no script.
@@ -466,7 +466,7 @@ await test('block-nav-menu: a panel opened in a wide window stays inside the vie
     frame.style.width = '380px';
     await new Promise((res) => frame.contentWindow.requestAnimationFrame(() => frame.contentWindow.requestAnimationFrame(res)));
     await wait(30);
-    const r = panel.getBoundingClientRect(), s1 = summary.getBoundingClientRect(), M = token(doc.querySelector('.scope'), '--margin');
+    const r = panel.getBoundingClientRect(), s1 = summary.getBoundingClientRect(), M = token(doc.querySelector('.scope'), '--control-margin');
     eq([d.hasAttribute('open'), r.left >= -0.5, r.right <= root.clientWidth + 0.5, root.scrollWidth <= root.clientWidth], [true, true, true, true], `${dir}, narrowed to 380px while open: the panel lies inside the viewport (${Math.round(r.left)} to ${Math.round(r.right)} of ${root.clientWidth}), no sideways scroll`);
     near(r.top - s1.bottom, M, `${dir}, narrowed: still one margin under its summary, which moved (${Math.round(s0.top)} to ${Math.round(s1.top)})`);
     frame.remove();

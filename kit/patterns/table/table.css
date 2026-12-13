@@ -1,29 +1,29 @@
-/* <table class="table">: the table pattern. A ruled sheet: a rule in the line colour under every cell, cells padded --margin above and below and
-   --text-edge at the sides, a figure column (data-figure) end-aligned in the mono face with tabular numerals, a Phosphor caret beside the button of a sortable heading (up, down, or up and down when not sorted) and a grabber on a movable one, each a mask of the glyph's own path.
+/* <table class="table">: the table pattern. A ruled sheet: a rule in the line colour under every cell, cells padded --control-margin above and below and
+   --control-text-edge at the sides, a figure column (data-figure) end-aligned in the mono face with tabular numerals, a Phosphor caret beside the button of a sortable heading (up, down, or up and down when not sorted) and a grabber on a movable one, each a mask of the glyph's own path.
    Source of this pattern's look. Contract: table.manifest.ts. A page links this file after the CSS of the components inside it; see kit/patterns/CLAUDE.md. */
 
 @layer kit {
   /* tokens */
   table.table {
-    --_pattern-table-border-width: var(--pattern-table-border-width, var(--border, 1px));
+    --_pattern-table-border-width: var(--pattern-table-border-width, var(--control-border, 1px));
     --_pattern-table-border-color: var(--pattern-table-border-color, var(--color-line, gainsboro));
-    --_pattern-table-padding-block: var(--pattern-table-padding-block, var(--margin, 0.4375em));
-    --_pattern-table-line-height: var(--pattern-table-line-height, var(--line-body, 1.5em));
-    --_pattern-table-padding-inline: var(--pattern-table-padding-inline, var(--text-edge, 0.875em));
+    --_pattern-table-padding-block: var(--pattern-table-padding-block, var(--control-margin, 0.4375em));
+    --_pattern-table-line-height: var(--pattern-table-line-height, var(--type-line-body, 1.5em));
+    --_pattern-table-padding-inline: var(--pattern-table-padding-inline, var(--control-text-edge, 0.875em));
     --_pattern-table-fg: var(--pattern-table-fg, var(--color-ink, black));
     --_pattern-table-head-fg: var(--pattern-table-head-fg, var(--color-muted, dimgray));
     --_pattern-table-head-font-weight: var(--pattern-table-head-font-weight, 500);
     --_pattern-table-sorted-fg: var(--pattern-table-sorted-fg, var(--color-ink, black));
     --_pattern-table-caret-fg: var(--pattern-table-caret-fg, currentcolor);
     --_pattern-table-caret-idle-fg: var(--pattern-table-caret-idle-fg, var(--color-faint, darkgray));
-    --_pattern-table-caret-size: var(--pattern-table-caret-size, var(--icon-sm, 1em));
-    --_pattern-table-caret-gap: var(--pattern-table-caret-gap, var(--gutter, 0.4375em));
+    --_pattern-table-caret-size: var(--pattern-table-caret-size, var(--control-icon-sm, 1em));
+    --_pattern-table-caret-gap: var(--pattern-table-caret-gap, var(--control-gutter, 0.4375em));
     --_pattern-table-grab-fg: var(--pattern-table-grab-fg, var(--color-muted, dimgray));
-    --_pattern-table-grab-gap: var(--pattern-table-grab-gap, var(--gutter, 0.4375em));
-    --_pattern-table-focus-ring: var(--pattern-table-focus-ring, var(--focus-ring, 2px solid steelblue));
+    --_pattern-table-grab-gap: var(--pattern-table-grab-gap, var(--control-gutter, 0.4375em));
+    --_pattern-table-focus-ring: var(--pattern-table-focus-ring, var(--color-focus-ring, 2px solid steelblue));
     --_pattern-table-focus-offset: var(--pattern-table-focus-offset, 0px);
     --_pattern-table-caption-fg: var(--pattern-table-caption-fg, var(--color-muted, dimgray));
-    --_pattern-table-caption-gap: var(--pattern-table-caption-gap, var(--row-gap, 0.875em));
+    --_pattern-table-caption-gap: var(--pattern-table-caption-gap, var(--control-row-gap, 0.875em));
     --_pattern-table-figure-font: var(--pattern-table-figure-font, var(--font-mono, ui-monospace, Menlo, monospace));
   }
   table.table { width: 100%; border-collapse: collapse; border-spacing: 0; color: var(--_pattern-table-fg); }

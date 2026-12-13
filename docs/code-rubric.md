@@ -52,7 +52,7 @@ Score each criterion 0 (breached), 1 (breached with a recorded reason) or 2 (hol
 
 | Id | Criterion | Probe | Must fail | Held by |
 |---|---|---|---|---|
-| T1 | A token name never starts with a component's or a shell's public prefix | token names against `--<component id>-`, `--shell-` | `small.css:17` (`--switch-width-md`) | register question, then check |
+| T1 | A token name never starts with a component's or a shell's public prefix | token names against `--<component id>-`, `--shell-` | `small.css:17` (`--small-switch-width-md`) | register question, then check |
 | T2 | A token group's manifest holds only `TokenGroup`'s fields | per manifest | `color.manifest.ts:209` | check, L-371 |
 
 ## Scripts and checks

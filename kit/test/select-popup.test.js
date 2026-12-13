@@ -17,7 +17,7 @@ const open = async (s) => { s.open = true; await soon(); await frames2(); };
 
 await test('ui-select list: opens under the box at its start edge, one margin down, at least as wide as the box', async () => {
   const w = await mount(`<div class="scope" style="font-size:14px">${sel('s', 3, 'position:fixed;top:60px;left:40px;width:200px')}${sel('n', 3, 'position:fixed;top:60px;left:400px;width:60px', '', 'A rather long option')}</div>`);
-  const [s, n] = [w.querySelector('#s'), w.querySelector('#n')], M = len(w, 'var(--margin)');
+  const [s, n] = [w.querySelector('#s'), w.querySelector('#n')], M = len(w, 'var(--control-margin)');
   for (const [box, wide] of [[s, false], [n, true]]) {
     await open(box);
     const b = box.getBoundingClientRect(), l = listOf(box).getBoundingClientRect();
@@ -32,7 +32,7 @@ await test('ui-select list: opens under the box at its start edge, one margin do
 
 await test('ui-select list: near the bottom of the viewport it flips above the box, one margin up', async () => {
   const w = await mount(`<div class="scope" style="font-size:14px">${sel('s', 3, 'position:fixed;bottom:20px;left:40px;width:200px')}</div>`);
-  const s = w.querySelector('#s'), M = len(w, 'var(--margin)');
+  const s = w.querySelector('#s'), M = len(w, 'var(--control-margin)');
   await open(s);
   const b = s.getBoundingClientRect(), l = listOf(s).getBoundingClientRect();
   near(l.bottom, b.top - M, 'ends one margin above the box'); near(l.left, b.left, 'at its start edge');
@@ -126,7 +126,7 @@ await test('ui-select list: focus moving to another control by a press closes it
 
 await test('ui-select list: a scroll of the page or of a scrolling ancestor keeps it against the box; a box scrolled out of its ancestor closes it', async () => {
   const w = await mount('<div class="scope" style="font-size:14px;margin:20px"><div id="c" style="height:200px;width:300px;overflow:auto"><div style="height:900px;padding-top:50px"><ui-select id="s" aria-label="S"><div data-part="list"><ui-option value="a">A</ui-option><ui-option value="b">B</ui-option></div></ui-select></div></div><div style="height:1500px"></div></div>');
-  const c = w.querySelector('#c'), s = w.querySelector('#s'), M = len(w, 'var(--margin)');
+  const c = w.querySelector('#c'), s = w.querySelector('#s'), M = len(w, 'var(--control-margin)');
   c.scrollIntoView(); await settled();
   await open(s);
   const gap = () => listOf(s).getBoundingClientRect().top - s.getBoundingClientRect().bottom, side = () => listOf(s).getBoundingClientRect().left - s.getBoundingClientRect().left;
@@ -152,7 +152,7 @@ for (const zoom of [0.5, 2]) {
       const [s, f] = [w.querySelector('#s'), w.querySelector('#f')];
       await open(s);
       let b = s.getBoundingClientRect(), l = listOf(s).getBoundingClientRect();
-      const share = len(w, 'var(--margin)') / b.height;
+      const share = len(w, 'var(--control-margin)') / b.height;
       near((l.top - b.bottom) / b.height, share, 'below: the gap against the box height', 0.02); near(l.left - b.left, 0, 'below: the start edge', zoom); eq(l.width >= b.width - 0.01, true, 'at least as wide as the box');
       s.open = false; await soon();
       await open(f);
@@ -292,7 +292,7 @@ for (const kind of POPUPS) {
   });
   await test(`${kind.tag} list: under direction set by CSS alone (no dir attribute) it is placed one margin under the box, from its left edge (as under ltr; Firefox left of its right edge), wider than the box; the dir attribute mirrors it to its right edge`, async () => {
     const w = await mount(`<div class="scope" style="font-size:14px"><div style="direction:rtl">${kind.box('c', 3, 'position:fixed;top:60px;right:300px;width:120px')}</div><div dir="rtl">${kind.box('a', 3, 'position:fixed;top:60px;right:600px;width:120px')}</div></div>`);
-    const [c, a] = [w.querySelector('#c'), w.querySelector('#a')], M = len(w, 'var(--margin)');
+    const [c, a] = [w.querySelector('#c'), w.querySelector('#a')], M = len(w, 'var(--control-margin)');
     for (const box of [c, a]) box.querySelectorAll('ui-option').forEach((o, i) => { o.textContent = 'A rather long option label here ' + i; });
     await open(c);
     let lc = kind.list(c).getBoundingClientRect(), bc = c.getBoundingClientRect();

@@ -27,9 +27,9 @@ await test('ui-otp: geometry at 10, 14 and 22px: each slot is H square, M apart;
     const root = await mount(`<div class="scope" style="font-size:${F}px">${otp(' value="1234" length="4"')}</div>`);
     const el = root.firstElementChild, b = el.getBoundingClientRect(), cells = cellsOf(el);
     near(b.height, H, `${F}px: the element is H tall`);
-    // The caret's room past the last slot: the indent less a character, a gap and a border width. 1ch and --border are probed on the element.
+    // The caret's room past the last slot: the indent less a character, a gap and a border width. 1ch and --control-border are probed on the element.
     const probe = (v) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:${v}`; el.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
-    const room = (H - probe('1ch')) / 2 + M + probe('var(--border)');
+    const room = (H - probe('1ch')) / 2 + M + probe('var(--control-border)');
     near(b.width, 4 * H + 3 * M, `${F}px: four slots and three gaps, and nothing more`);
     near(cells[3].getBoundingClientRect().right, b.right, `${F}px: the element ends at the last slot`);
     cells.forEach((c, i) => {

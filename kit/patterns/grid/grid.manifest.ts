@@ -17,13 +17,13 @@ export default definePattern({
   children: [
     { part: "", by: "author", what: "Its li children, many: the cells. Each holds its own content, laid out one field gap apart; the content's own margins are zeroed." },
   ],
-  tokens: ["--border", "--field-gap", "--shell-sidebar-width", "--surface-padding"],
+  tokens: ["--control-border", "--levels-field-gap", "--layout-sidebar-width", "--levels-surface-padding"],
   colors: ["--color-line", "--color-mid"],
   properties: [
-    { name: "--pattern-grid-cell-width", default: "var(--shell-sidebar-width, 17em)" },
-    { name: "--pattern-grid-padding", default: "var(--surface-padding, 1.5em)" },
-    { name: "--pattern-grid-gap", default: "var(--field-gap, 0.4375em)" },
-    { name: "--pattern-grid-rule-width", default: "var(--border, 1px)" },
+    { name: "--pattern-grid-cell-width", default: "var(--layout-sidebar-width, 17em)" },
+    { name: "--pattern-grid-padding", default: "var(--levels-surface-padding, 1.5em)" },
+    { name: "--pattern-grid-gap", default: "var(--levels-field-gap, 0.4375em)" },
+    { name: "--pattern-grid-rule-width", default: "var(--control-border, 1px)" },
     { name: "--pattern-grid-rule-color", default: "var(--color-line, gainsboro)" },
     { name: "--pattern-grid-bg", default: "var(--color-mid, whitesmoke)" },
   ],

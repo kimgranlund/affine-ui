@@ -108,7 +108,7 @@ export type Material = (typeof MATERIALS)[number];
 export type TokenAvoid = { when: string; instead: string; why?: string };
 
 /**
- * How to use one token, or several that share it (`--neutral-1` to `-12`). `check` holds: every name is a token of the group and sits in one entry only;
+ * How to use one token, or several that share it (`--color-neutral-1` to `-12`). `check` holds: every name is a token of the group and sits in one entry only;
  * `layer` is one of the group's `layers`; in the type and colour groups every token has an entry, and a semantic one has `what` and `use`; an `avoid.instead` names a token that exists; an `on` names a token of the group;
  * in the geometry and motion groups and the materials group every token, constants too, sits in an entry, and every entry has `what`, `use` and `scales` (L-052, L-067): `kit/catalog.md` and each token sheet print them.
  */
@@ -227,7 +227,7 @@ export type TokenGroup = {
   contrast?: ContrastPair[];
   /** Colour group only (D113): the contrast target of each text strength, APCA Lc, each a named input with its reason. `npm run check` measures each strength on every ground the `contrast` list pairs it with. `target` is a Lc, or `{ below }`: weaker than that strength on the same ground. */
   strengths?: { role: string; target: number | { below: string }; reason: string }[];
-  /** Colour group only: a ground that redefines a strength in its own scope, as a surface sets `--fill`; `step` is a scale step (`--neutral-12`), at which the check measures the strength there. */
+  /** Colour group only: a ground that redefines a strength in its own scope, as a surface sets `--color-fill`; `step` is a scale step (`--color-neutral-12`), at which the check measures the strength there. */
   strengthScopes?: { ground: string; strength: string; step: string }[];
   /** Colour group only: a miss of a target on the default palette that is left to the user, each with its reason (`over`: the rung an alpha ground lies over). It stops passing when the strength meets its target there. */
   strengthAccepted?: { strength: string; ground: string; over?: string; scheme: 'light' | 'dark'; reason: string }[];

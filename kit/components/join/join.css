@@ -10,7 +10,7 @@
 @layer kit {
   /* tokens */
   ui-join {
-    --_join-radius: var(--join-radius, var(--control-radius, 0.625em));
+    --_join-radius: var(--join-radius, var(--radius-control, 0.625em));
   }
   ui-join { display: flex; min-width: 0; }
   ui-join[hidden] { display: none !important; }

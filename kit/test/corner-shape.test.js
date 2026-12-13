@@ -1,4 +1,4 @@
-// The controls' corner shape (L-091, D87): --corner-style on a scope sets the corner-shape of a button and the text controls. Round by default; squircle where the engine has corner-shape.
+// The controls' corner shape (L-091, D87): --radius-corner-style on a scope sets the corner-shape of a button and the text controls. Round by default; squircle where the engine has corner-shape.
 import { eq, test, mount } from './harness.js';
 
 const TAGS = ['ui-button', 'ui-input', 'ui-number', 'ui-textarea', 'ui-select', 'ui-combobox', 'ui-date-picker'];
@@ -15,10 +15,10 @@ await test('corner shape: round by default on the button and the text controls',
   TAGS.forEach((t, i) => eq(shape($(`c${i}`)), as('round'), `${t} by default`));
 });
 
-await test('corner shape: --corner-style: squircle on a scope makes every control squircle, the radius unchanged', async () => {
+await test('corner shape: --radius-corner-style: squircle on a scope makes every control squircle, the radius unchanged', async () => {
   await mount(markup(''));
   const before = TAGS.map((_, i) => getComputedStyle($(`c${i}`)).borderTopLeftRadius);
-  await mount(markup('--corner-style:squircle'));
+  await mount(markup('--radius-corner-style:squircle'));
   TAGS.forEach((t, i) => {
     eq(shape($(`c${i}`)), as('squircle'), `${t} under squircle`);
     eq(getComputedStyle($(`c${i}`)).borderTopLeftRadius, before[i], `${t} radius`);
@@ -26,7 +26,7 @@ await test('corner shape: --corner-style: squircle on a scope makes every contro
 });
 
 await test('corner shape: a page sets one control back with its own property', async () => {
-  await mount(markup('--corner-style:squircle').replace('id="c0"', 'id="c0" style="--button-corner-shape:round"'));
+  await mount(markup('--radius-corner-style:squircle').replace('id="c0"', 'id="c0" style="--button-corner-shape:round"'));
   eq(shape($('c0')), as('round'), 'the button, set back');
   eq(shape($('c1')), as('squircle'), 'the input beside it');
 });

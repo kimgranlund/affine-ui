@@ -23,9 +23,9 @@ const frames = (n = 3) => new Promise((resolve) => { const step = (k) => (k ? re
 const mono = (w) => { const i = document.createElement('i'); i.style.fontFamily = 'var(--font-mono, ui-monospace, Menlo, monospace)'; w.append(i); const f = getComputedStyle(i).fontFamily; i.remove(); return f; };
 
 for (const f of [10, 14, 22]) {
-  await test(`pattern specimens at ${f}px: specimens are 3, 3 and 4 of ten columns, touching, each padded one --surface-padding above and below and --grid-inset (not under a ring's reach) at its sides, the --border rule above each drawn by its ::before as wide as its columns`, async () => {
+  await test(`pattern specimens at ${f}px: specimens are 3, 3 and 4 of ten columns, touching, each padded one --levels-surface-padding above and below and --page-inset (not under a ring's reach) at its sides, the --control-border rule above each drawn by its ::before as wide as its columns`, async () => {
     await mount(markup(f, '2000px'));
-    const w = $('w'), inset = Math.max(token(w, '--grid-inset'), 4), pad = token(w, '--surface-padding'), col = 2000 / 10;
+    const w = $('w'), inset = Math.max(token(w, '--page-inset'), 4), pad = token(w, '--levels-surface-padding'), col = 2000 / 10;
     near(box('s1').width, 3 * col, 'the first is three columns'); near(box('s2').width, 3 * col, 'the second is three'); near(box('s3').width, 4 * col, 'the third is four');
     near(box('s2').left - box('s1').right, 0, 'no gap between neighbours'); near(box('s3').right - box('g').left, 2000, 'the row ends at the box');
     const s = css('s1');
@@ -33,7 +33,7 @@ for (const f of [10, 14, 22]) {
     for (const side of ['Right', 'Left']) near(parseFloat(s[`padding${side}`]), inset, `padding ${side}: the grid inset`);
     near(box('x1').left - box('s1').left, inset, 'the exhibit starts one inset inside the figure');
     const q = rule('s1');
-    near(parseFloat(q.borderTopWidth), token(w, '--border'), 'rule width'); eq([q.borderTopStyle, q.borderTopColor, q.right, q.left, s.borderTopWidth, s.borderBottomWidth, s.boxShadow, s.overflowX], ['solid', role(w, '--color-line'), `${token(w, '--grid-inset')}px`, `${token(w, '--grid-inset')}px`, '0px', '0px', 'none', 'visible'], 'a rule above only, as wide as the figure, no border of the figure, no shadow, nothing scrolls');
+    near(parseFloat(q.borderTopWidth), token(w, '--control-border'), 'rule width'); eq([q.borderTopStyle, q.borderTopColor, q.right, q.left, s.borderTopWidth, s.borderBottomWidth, s.boxShadow, s.overflowX], ['solid', role(w, '--color-line'), `${token(w, '--page-inset')}px`, `${token(w, '--page-inset')}px`, '0px', '0px', 'none', 'visible'], 'a rule above only, as wide as the figure, no border of the figure, no shadow, nothing scrolls');
     $('g').style.width = '2000px';
     $('s3').insertAdjacentHTML('afterend', spec(4, '<span>Four</span>'));
     await settled();
@@ -46,18 +46,18 @@ for (const f of [10, 14, 22]) {
     eq([box('s1').width, box('s2').width, box('s3').width, box('s2').top > box('s1').top, box('s3').top > box('s2').top], [300, 300, 300, true, true], 'stacked, each the whole line');
   });
 
-  await test(`pattern specimens at ${f}px: the caption is mono, muted, --text-label, and one --field-gap above the specimen's own scope; the scope is not touched`, async () => {
+  await test(`pattern specimens at ${f}px: the caption is mono, muted, --type-label, and one --levels-field-gap above the specimen's own scope; the scope is not touched`, async () => {
     await mount(markup(f, '2000px'));
     const w = $('w'), s = css('k1');
-    near(parseFloat(s.fontSize), token(w, '--text-label'), 'caption size'); eq([s.fontFamily, s.color], [mono(w), role(w, '--color-muted')], 'caption face and colour');
-    near(box('x1').top - box('k1').bottom, token(w, '--field-gap'), 'caption to specimen');
+    near(parseFloat(s.fontSize), token(w, '--type-label'), 'caption size'); eq([s.fontFamily, s.color], [mono(w), role(w, '--color-muted')], 'caption face and colour');
+    near(box('x1').top - box('k1').bottom, token(w, '--levels-field-gap'), 'caption to specimen');
     near(parseFloat(css('x1').fontSize), 12, 'the specimen keeps its own size');
   });
 
   await test(`pattern specimens at ${f}px: fitSpecimens gives an exhibit wider than its span the whole line, a row of its own, and the rest keep their spans; none is clipped`, async () => {
     await mount(markup(f, '2000px', { inner: ['<div id="wide" style="width:900px">wide</div>', '<span>b</span>', '<span>c</span>'] }));
     const { stop } = fitSpecimens({}, { root: $('g') }); await frames();
-    const inset = Math.max(token($('w'), '--grid-inset'), 4), col = 2000 / 10;
+    const inset = Math.max(token($('w'), '--page-inset'), 4), col = 2000 / 10;
     eq([$('s1').hasAttribute('data-whole'), $('s2').hasAttribute('data-whole'), $('s3').hasAttribute('data-whole')], [true, false, false], 'only the wide exhibit is marked whole');
     near(box('s1').width, 2000, 'it is the whole line'); eq(box('s2').top >= box('s1').bottom - 0.02, true, 'the next starts a row after it');
     near(box('s2').width, 3 * col, 'the others keep their three columns'); near(box('s3').width, 4 * col, 'and four');
@@ -75,7 +75,7 @@ for (const f of [10, 14, 22]) {
     eq([1, 2, 3, 4, 5].map((n) => [$('s' + n).hasAttribute('data-joined'), $('s' + n).hasAttribute('data-first-row')]), [[true, true], [true, true], [false, true], [true, false], [false, false]], 'joined but the last of each row; the first row marked');
     eq([rule('s1').display, rule('s3').display, rule('s4').display, rule('s5').display], ['none', 'none', 'block', 'block'], 'the first row draws no rule, the second does');
     near(box('s4').right, box('s5').left, 'the fourth figure touches the fifth, so the row has one rule');
-    const ins = `${token($('w'), '--grid-inset')}px`;
+    const ins = `${token($('w'), '--page-inset')}px`;
     eq([rule('s4').left, rule('s4').right, rule('s5').left, rule('s5').right], [ins, '0px', '0px', ins], 'a row draws its rule from one inset in at its first figure to one inset short at its last, and from end to end between');
     near(box('s4').left, box('g').left, 'the row starts at the box');
     stop();
@@ -84,7 +84,7 @@ for (const f of [10, 14, 22]) {
   await test(`pattern specimens at ${f}px: without the script a figure marks nothing and every figure draws its own rule`, async () => {
     await mount(markup(f, '1200px'));
     await frames();
-    eq([$('s1').hasAttribute('data-joined'), $('s1').hasAttribute('data-whole'), rule('s1').display, rule('s1').right], [false, false, 'block', `${token($('w'), '--grid-inset')}px`], 'no marks, a rule of its own, one inset in at each end');
+    eq([$('s1').hasAttribute('data-joined'), $('s1').hasAttribute('data-whole'), rule('s1').display, rule('s1').right], [false, false, 'block', `${token($('w'), '--page-inset')}px`], 'no marks, a rule of its own, one inset in at each end');
   });
 
   await test(`pattern specimens at ${f}px: a control flush at the start of a specimen's content keeps its whole focus ring, since the figure clips nothing`, async () => {

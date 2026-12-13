@@ -124,7 +124,7 @@ await test('ui-textarea: rows set the height (60, 110 at 14px); mono is label si
   await settled(); await new Promise((r) => requestAnimationFrame(r));
   eq([h('a'), q('a').style.getPropertyValue('--rows')], [110, '5'], 'rows follows a later write');
   const label = stage.appendChild(document.createElement('i'));
-  label.style.fontSize = 'var(--text-label)';
+  label.style.fontSize = 'var(--type-label)';
   const small = px(label, 'fontSize'); label.remove();
   const mono = px(q('m').querySelector('[data-part="text"]'), 'fontSize'), plain = px(textPart(q('b')), 'fontSize');
   eq([mono, plain, mono < plain, getComputedStyle(q('m')).fontFamily !== getComputedStyle(q('b')).fontFamily, h('m')], [small, 14, true, true, Math.round((5 * 1.5 * small + 10) * 100) / 100], 'mono sets the label size, in the monospace face, on a line and a half');
