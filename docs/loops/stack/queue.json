@@ -1,5 +1,5 @@
 {
-  "next": 387,
+  "next": 388,
   "green": 132,
   "layers": [
     {
@@ -8483,8 +8483,20 @@
       "after": [
         "L-291"
       ],
-      "state": "queued",
-      "asked": "2026-12-10T16:11:28Z"
+      "state": "active",
+      "asked": "2026-12-10T16:11:28Z",
+      "base": "e6ade3c9",
+      "started": "2026-12-13T06:01:40Z",
+      "before": [
+        "kit/blocks/dialog/dialog.css",
+        "kit/blocks/dialog/dialog.manifest.ts",
+        "kit/components/combobox/combobox.css",
+        "kit/components/select/select.css",
+        "kit/components/select/select.js",
+        "kit/core/popup.js",
+        "kit/test/block-dialog.test.js",
+        "kit/test/select-popup.test.js"
+      ]
     },
     {
       "id": "L-295",
@@ -10897,6 +10909,24 @@
       "base": "3327a45e",
       "started": "2026-12-13T05:45:01Z",
       "before": []
+    },
+    {
+      "id": "L-387",
+      "slug": "forced-colours-for-the-five-parts-l-385-",
+      "title": "Forced colours for the five parts L-385's K9 flags: carousel ::before, menu-item mark, radio mark, switch track, tree-item ::before; FORCED_OPEN emptied",
+      "files": [
+        "kit/components/carousel",
+        "kit/components/menu-item",
+        "kit/components/radio",
+        "kit/components/switch",
+        "kit/components/tree-item",
+        "scripts/check/kit.mjs"
+      ],
+      "after": [
+        "L-385"
+      ],
+      "state": "queued",
+      "asked": "2026-12-13T06:01:59Z"
     }
   ],
   "greenCounts": {
