@@ -11020,8 +11020,12 @@
       "after": [
         "L-378"
       ],
-      "state": "queued",
-      "asked": "2026-12-13T21:18:32Z"
+      "state": "active",
+      "asked": "2026-12-13T21:18:32Z",
+      "worktree": ".claude/worktrees/stack-L-389",
+      "base": "c8d33e4e",
+      "started": "2026-12-13T23:59:07Z",
+      "before": []
     },
     {
       "id": "L-390",
