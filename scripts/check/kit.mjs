@@ -9,6 +9,7 @@ import { components, manifestFolders, cssFiles, patterns, blocks, shells, privat
 import { esbuild } from '../build/bundles.mjs';
 import { OWED, OWED_FLAG, owedLine, skipLine, skipsIn, endText, ranProblems, passCounts, fewerThan, endsPassed, exitDrained } from '../gate.mjs'; // what this check's output means to stack.mjs
 import { fails, section, check, same, diff, checkSources } from './shared.mjs';
+import { worktreeProblems } from '../stack-worktree-fixtures.mjs';
 
 export default async function run(S) {
   const { allTokens, blockProblems, emIn, esb, isTokenRead, line1, specifiersOf, stripComments, varCalls } = S;
@@ -389,6 +390,9 @@ for (const c of list) {
   } catch (error) { bad.push(`the throwaway repo: ${line1(error)}`); }
   finally { for (const p of [repo, out, bin, `${repo}-outside`, `${repo}-other`]) rmSync(p, { recursive: true, force: true }); }
   check(!bad.length, 'the gate: `done`, `test` and `batch` refuse a check in which an engine did not run, but WebKit owed on a locked screen (never `batch`); `batch` refuses fewer pass lines than the last green, in all or in one engine, unless --fewer gives a reason, and keeps its whole output; a failed git add commits nothing; the last line names an engine that did not run; a test page ran what it was given (fixtures, run in a throwaway repo)', bad.slice(0, 8).join(' | '));
+  // L-294: a stack layer started with --worktree is built, gated and landed in a tree of its own (scripts/stack-worktree-fixtures.mjs).
+  const wtBad = await worktreeProblems({ stack: at('scripts/stack.mjs'), digest: at('scripts/state-digest.mjs'), env: process.env });
+  check(!wtBad.length, 'stack.mjs worktree stack layers: `start --worktree`, `done` (one commit, the gate run in the worktree, a rebase on HEAD, a conflict, a dirty main tree and a red gate refused with the work kept), `test`, `drop`, `status` and `snapshot --sweep` (fixtures, run in a throwaway repo)', wtBad.slice(0, 6).join(' | '));
 }
 // kit/test/suite.js runs the files it lists, in its order; a test file on disk it does not list runs nowhere. Its FILES are read by running the module itself (bundled by esbuild with
 // harness.js stubbed and no test file in reach, under ?only= so it imports none), not by matching its text; both ways are compared.

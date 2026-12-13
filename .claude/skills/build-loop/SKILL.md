@@ -41,7 +41,7 @@ Pick the agent by the work: a `builder` for a repeated change or a mechanical la
 The repo is public (D135, remote `origin`); a stack layer runs this way (`node scripts/stack.mjs`, D48):
 
 0. `stack.mjs add` queues it with its scope, `stack.mjs start <id>` makes it active.
-1. Brief the `builder` (briefs.md, "A stack layer, to the builder"); it leaves the stack layer uncommitted.
+1. Brief the `builder` (briefs.md, "A stack layer, to the builder"); it leaves the stack layer uncommitted. Builders in parallel need `stack.mjs start <id> --worktree`: each builds in `.claude/worktrees/stack-<id>`, and `done` rebases, gates there and fast-forwards `main` (alone, refusing a dirty scope).
 2. `stack.mjs done <id>`: build and static check, and the tests only when `--only` names them; WebKit is owed on a locked screen. It commits the stack layer.
 3. `stack.mjs batch`: the full check on a clean snapshot, tagged `green-<n>`; on a locked screen it refuses.
 4. The `reviewer`, on the stack layer's range in its own clone (briefs.md, "A stack layer, to the reviewer"). You record its verdict in `docs/STATE.md`.

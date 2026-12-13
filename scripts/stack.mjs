@@ -1,14 +1,18 @@
-// The work stack: sequential, iterative work in ONE tree, the one the dev server serves, with no worktree per piece of work.
+// The work stack: sequential, iterative work, by default in ONE tree, the one the dev server serves; a stack layer started with --worktree is built in a worktree of its own (L-294).
 // A stack layer is one small change with one purpose. It has a folder, docs/loops/stack/<id>-<slug>/ (its brief, in the words it was asked in, and its log),
 // a declared scope (the paths it may touch) and, when done, one commit. The queue, docs/loops/stack/queue.json, holds every stack layer in order.
 // New work is always a new stack layer: nothing is added to one that is active. A change to a base goes in as its own stack layer, and `redo` marks what rests on it.
 // Two stack layers are active together only when their scopes do not overlap. Generated files are not in git (D63): `done` builds them for its checks and commits none.
 //   node scripts/stack.mjs add "<title>" --files a,b [--after L-001,L-002] [--say "<the words it was asked in>"]
-//   node scripts/stack.mjs start <id>                 refuses when an active stack layer's scope overlaps, or one it comes after is not done
+//   node scripts/stack.mjs start <id> [--worktree]    refuses when an active stack layer's scope overlaps, or one it comes after is not done. --worktree makes .claude/worktrees/stack-<id> on the branch stack/<id> from HEAD
+//                                                     (node_modules linked), prints its path and records it: the builder works there, and runs this script from the main checkout, never from the worktree
 //   node scripts/stack.mjs done <id>... [--only a,b] [--only <id>:c]
 //                                                     one or several active stack layers: names validated first, one build, one static check, one run of every name given (a red one prints each FAIL
 //                                                     with its detail, and commits nothing), then one commit per stack layer in order, only its own paths. A name with `<id>:` belongs to that stack layer's record.
 //                                                     Paths in the tested tree that no commit holds (another active stack layer's, or there before) are printed. After a crash, run the same command again.
+//   A worktree stack layer is finished alone (`done <id>`, no other id): its scope's work is committed there as one commit, rebased on HEAD (a conflict is refused with its files, the work kept uncommitted), the build, the static
+//                                                     check and every --only name run in the worktree, then HEAD is fast-forwarded to that commit only if the main tree has no uncommitted change in the scope; the queue, the log and the digest are
+//                                                     folded into it from the main tree, as for any stack layer, and the worktree and its branch are removed. A red gate, or a refusal, leaves the worktree as it was, the work uncommitted. `test` runs in the worktree itself.
 //   node scripts/stack.mjs snapshot <id>              a throwaway worktree of HEAD with only that stack layer's changed, new and deleted paths laid over it; prints its path; commits nothing, touches no queue state
 //   node scripts/stack.mjs snapshot --remove <path>  removes one copy this script made (its folder or its tree; any other path is refused: only an `affine-snap-<id>-*` worktree of this repo) and prunes the record; a builder removes its copies so, never by git
 //   node scripts/stack.mjs snapshot --sweep [--all]   removes every `affine-snap-*` copy whose stack layer is not active (done, dropped or unknown), printing each, but spares a done stack layer's copy made more than a second after it was done (in use); a copy that cannot be removed is named on stderr; --all removes the active ones' too. `done` and `batch` sweep so at their end
@@ -28,7 +32,7 @@
 // Publish only a green tag's kept pages, .green/green-<n>/. Exit 1: refused, and why.
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, appendFileSync, writeFileSync, readFileSync, symlinkSync, rmSync, cpSync, realpathSync, statSync } from 'node:fs';
-import { join, dirname } from 'node:path';
+import { join, dirname, basename } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { writeDigest, digestFor, digestFrom, DIGEST } from './state-digest.mjs'; // docs/STATE.digest.md, rewritten with every write of the queue (L-280)
@@ -60,7 +64,7 @@ const failing = (r, what) => {
   return `${shown.join('\n')}${fails > 12 ? `\n... and ${fails - 12} more FAIL lines` : ''}\nThe whole output: ${file}`;
 };
 const die = (why) => { console.error(`refused: ${why}`); process.exit(1); };
-const BOOLEAN = new Set(['static', 'sweep', 'all']); // flags that take no value
+const BOOLEAN = new Set(['static', 'sweep', 'all', 'worktree']); // flags that take no value
 const VALUED = new Set(['only', 'files', 'after', 'say', 'remove', 'fewer']); // flags that take one
 for (const w of rest) if (w.startsWith('--') && !BOOLEAN.has(w.slice(2)) && !VALUED.has(w.slice(2))) { console.error(`refused: unknown flag ${w}; the flags are ${[...BOOLEAN, ...VALUED].map((f) => `--${f}`).join(', ')}`); process.exit(1); }
 const flag = (name) => { const i = rest.indexOf(`--${name}`); return i < 0 ? null : BOOLEAN.has(name) ? '' : rest[i + 1] ?? ''; };
@@ -98,7 +102,7 @@ export async function keep(from, tag, to = join(root, '.green', tag)) {
   return keepPages(from, to, rows);
 }
 /** The tree's changes, one per path: index and work-tree status letters, the path, and for a rename the old path. */
-const status = () => git(['status', '--porcelain', '-uall']).stdout.split('\n').filter(Boolean).map((line) => { const p = line.slice(3), at = p.indexOf(' -> '); return { x: line[0], y: line[1], path: at < 0 ? p : p.slice(at + 4), orig: at < 0 ? null : p.slice(0, at) }; });
+const status = (cwd = root) => git(['status', '--porcelain', '-uall'], cwd).stdout.split('\n').filter(Boolean).map((line) => { const p = line.slice(3), at = p.indexOf(' -> '); return { x: line[0], y: line[1], path: at < 0 ? p : p.slice(at + 4), orig: at < 0 ? null : p.slice(0, at) }; });
 const changed = () => status().map((e) => e.path);
 /** The commit of a stack layer since it started (its subject begins with its id), or ''. The queue's own `commit` is the hash before the amend, so the log decides. */
 const committedAs = (l) => (l.base ? git(['log', `${l.base}..HEAD`, '--format=%h', `--grep=^${l.id}: `, '-n', '1']).stdout.trim() : '');
@@ -135,6 +139,7 @@ const sweep = (all = false) => {
     if (!all && (active.has(c.layer) || inUse(c, layers.find((l) => l.id === c.layer)))) continue;
     try { dropSnapshot(c.base); gone.push(c); console.log(`removed ${c.layer}'s copy ${c.base}`); } catch (error) { console.error(`could not remove ${c.layer}'s copy ${c.base}: ${error.message.split('\n')[0]}`); }
   }
+  gone.push(...sweepTrees());
   return gone;
 };
 /** A done stack layer's copy made after the stack layer was done is in use by someone (a review's probe, a later test): the copy's birth is more than a second past its `finished`, which is written to the second. A running process is not looked for. */
@@ -162,6 +167,68 @@ const layerSnapshot = (l) => {
   return { base, at, carried };
 };
 
+// A worktree stack layer (L-294): its tree is .claude/worktrees/stack-<id> (loop.mjs's place for a lane's, ignored by git) on the branch stack/<id>, with the checkout's node_modules linked as loop.mjs and `snapshot` do.
+const treeOf = (l) => (l.worktree ? join(root, l.worktree) : null);
+const branchOf = (id) => `stack/${id}`;
+const WORKTREES = '.claude/worktrees';
+/** Removes a worktree stack layer's tree (the node_modules link first, so git never follows it) and its branch. */
+const dropTreeAt = (at, id) => { rmSync(join(at, 'node_modules'), { force: true }); git(['worktree', 'remove', '--force', at]); rmSync(at, { recursive: true, force: true }); git(['worktree', 'prune']); git(['branch', '-D', branchOf(id)]); };
+/** The trees `start --worktree` made that this repo still lists, by stack layer id. */
+const trees = () => {
+  let held; try { held = realpathSync(join(root, WORKTREES)); } catch { return []; }
+  return git(['worktree', 'list', '--porcelain']).stdout.split('\n').filter((l) => l.startsWith('worktree ')).map((l) => l.slice(9))
+    .map((at) => ({ at, m: /^stack-(L-\d+)$/.exec(basename(at)) })).filter((t) => t.m && dirname(t.at) === held).map((t) => ({ at: t.at, layer: t.m[1] }));
+};
+/** Removes the trees of the stack layers not active (done, dropped, unknown); an active one holds its builder's work and stays, `--all` too. */
+const sweepTrees = () => {
+  const active = new Set(read().layers.filter((l) => l.state === 'active').map((l) => l.id)), gone = [];
+  for (const t of trees()) if (!active.has(t.layer)) { dropTreeAt(t.at, t.layer); gone.push(t); console.log(`removed ${t.layer}'s worktree ${t.at}`); }
+  return gone;
+};
+/** The main tree's uncommitted paths in a stack layer's scope or its own folder (its log and brief are the stack's, written in the main tree whatever the stack layer does). */
+const dirtyIn = (l) => { const own = `docs/loops/stack/${l.id}-${l.slug}`; return status().flatMap((e) => [e.path, e.orig].filter(Boolean)).filter((p) => !GENERATED.some((g) => g.test(p)) && (inScope(p, l.files) || (under(p, own) && !/\/(log|brief)\.md$/.test(p)))); };
+/** `done` of one worktree stack layer: commit its scope in its tree, rebase on HEAD, gate there, fast-forward HEAD, then fold the queue, log and digest in from the main tree. See the header. */
+const doneInTree = (q, l, spec) => {
+  const at = treeOf(l), own = `docs/loops/stack/${l.id}-${l.slug}`, queuePath = 'docs/loops/stack/queue.json', tip = () => git(['rev-parse', 'HEAD']).stdout.trim(), wgit = (args) => git(args, at);
+  if (!existsSync(at)) die(`${l.id}'s worktree ${l.worktree} is gone: drop the stack layer, or start it again`);
+  const dirty = () => { const d = dirtyIn(l); if (d.length) die(`the main tree has uncommitted changes in ${l.id}'s scope: ${d.slice(0, 8).join(', ')}${d.length > 8 ? ` and ${d.length - 8} more`: ''}. The fast-forward would overwrite them: commit them or put them back, then run done again`); };
+  const union = [...spec.union], only = union.join(',');
+  if (only) { const names = run('node', ['scripts/check.mjs', '--only', only, '--names-only'], at); if (names.status !== 0) { process.stderr.write(names.stdout + names.stderr); die(`--only ${only} names something check does not know`); } }
+  dirty();
+  // The scope's work goes into one commit, over what the builder left committed too: the tree goes back to the merge base with the changes kept, and everything of the scope is added.
+  wgit(['reset', '-q', '--soft', wgit(['merge-base', tip(), 'HEAD']).stdout.trim()]);
+  const mine = (p) => inScope(p, l.files) || (under(p, own) && !/\/log\.md$/.test(p)), stray = [], paths = new Set();
+  for (const e of status(at)) for (const p of [e.path, e.orig].filter(Boolean)) { if (p === 'node_modules' || GENERATED.some((g) => g.test(p))) continue; if (mine(p)) paths.add(p); else stray.push(p); }
+  if (stray.length) die(`changed in the worktree outside ${l.id}'s scope: ${stray.slice(0, 8).join(', ')}${stray.length > 8 ? ` and ${stray.length - 8} more` : ''}. Widen the scope with a new stack layer, or put them back`);
+  const a = wgit(['add', '-A', '--', ...paths]); if (paths.size && a.status !== 0) die(`git add failed in the worktree: ${a.stderr.trim()}`);
+  const landed = wgit(['merge-base', '--is-ancestor', 'HEAD', tip()]).status === 0 && committedAs(l); // a rerun after the fast-forward, before the record
+  let files;
+  if (wgit(['diff', '--cached', '--quiet']).status === 0) { if (!landed) die(`nothing to commit in ${l.id}'s worktree`); console.log(`${l.id} is already in HEAD at ${landed}: recording it`); files = 0; }
+  else {
+    files = wgit(['diff', '--cached', '--name-only']).stdout.split('\n').filter(Boolean).length;
+    const c = wgit(['commit', '-q', '-m', `${l.id}: ${l.title}\n\n${COAUTHOR}`]); if (c.status !== 0) die(`nothing of ${l.id} was committed: ${(c.stdout + c.stderr).trim()}`);
+  }
+  const uncommit = () => { if (!landed) wgit(['reset', '-q', '--soft', 'HEAD~1']); }; // a refusal or a red gate leaves the work as the builder had it, uncommitted
+  if (!landed) {
+    const r = wgit(['rebase', tip()]);
+    if (r.status !== 0) { const c = wgit(['diff', '--name-only', '--diff-filter=U']).stdout.trim().split('\n').filter(Boolean); wgit(['rebase', '--abort']); uncommit(); die(`${l.id} does not rebase on HEAD: ${c.join(', ') || r.stderr.trim()}. The work is kept uncommitted in ${l.worktree}: bring HEAD's change in by hand, then run done again`); }
+    let webkitOwed = false;
+    const fail = (why, r2, what) => { console.error(failing(r2, `${l.id}-${what}`)); uncommit(); die(why); };
+    const build = run('npm', ['run', 'build'], at); if (build.status !== 0) { process.stderr.write(build.stdout + build.stderr); uncommit(); die('the build failed'); }
+    const stat = run('node', ['scripts/check.mjs', '--static'], at); if (stat.status !== 0) fail('the static check is red', stat, 'static'); if (unrun(stat.stdout)) { uncommit(); die(unrun(stat.stdout)); }
+    if (only) { const part = run('node', ['scripts/check.mjs', '--only', only, OWED_FLAG], at); if (part.status !== 0) fail(`the tests of ${only} are red`, part, 'only'); if (unrun(part.stdout)) { uncommit(); die(unrun(part.stdout)); } webkitOwed = skipsIn(part.stdout).owed; }
+    if (wgit(['rev-parse', 'HEAD~1']).stdout.trim() !== tip()) { uncommit(); die(`HEAD moved while ${l.id} was gated: run done again, which rebases and gates it once more`); }
+    const d = dirtyIn(l); if (d.length) { uncommit(); dirty(); }
+    const ff = git(['merge', '--ff-only', branchOf(l.id)]); if (ff.status !== 0) { uncommit(); die(`HEAD could not be fast-forwarded to ${branchOf(l.id)}: ${(ff.stderr || ff.stdout).trim()}`); }
+    l.checked = (only ? `static, ${only}` : 'static'); if (webkitOwed && only) { l.webkitOwed = true; l.checked += ', WebKit owed'; } else delete l.webkitOwed;
+  } else { l.checked = l.checked ?? 'static'; }
+  l.state = 'done'; l.finished = now(); delete l.worktree; l.commit = git(['rev-parse', '--short', 'HEAD']).stdout.trim(); write(q); log(l, `done: ${l.checked}`);
+  dropTreeAt(at, l.id); // its branch is behind the amend below
+  withCommittedDigest([], () => { git(['add', '-A', '--', queuePath, own, ...digestPaths()]); git(['commit', '--amend', '--no-edit', '--only', '--', queuePath, own, ...digestPaths()]); });
+  l.commit = git(['rev-parse', '--short', 'HEAD']).stdout.trim();
+  console.log(`${l.id} done at ${l.commit}: ${files} files, ${l.checked}; not yet in a green batch${l.webkitOwed ? '; WebKit owed to the batch' : ''}`);
+};
+
 if (cmd === 'add') {
   const [title] = words(); const files = list(flag('files'));
   if (!title) die('a stack layer needs a title');
@@ -178,19 +245,31 @@ if (cmd === 'add') {
   writeFileSync(join(folder(layer), 'log.md'), `| When (UTC) | What |\n|---|---|\n`); log(layer, 'added');
   console.log(`${id} ${title}`);
 } else if (cmd === 'start') {
-  const q = read(); const l = find(q, rest[0]);
+  const q = read(); const l = find(q, words()[0]);
   if (l.state !== 'queued') die(`${l.id} is ${l.state}, not queued`);
   for (const id of l.after) if (find(q, id).state !== 'done') die(`${l.id} comes after ${id}, which is ${find(q, id).state}`);
   const clash = q.layers.find((o) => o.state === 'active' && overlap(o.files, l.files));
   if (clash) die(`${clash.id} is active on paths that overlap (${clash.files.join(', ')}): finish it first, or narrow a scope`);
+  const tree = flag('worktree') !== null ? join(root, WORKTREES, `stack-${l.id}`) : null;
+  if (tree) {
+    if (existsSync(tree) || git(['rev-parse', '--verify', '-q', `refs/heads/${branchOf(l.id)}`]).status === 0) die(`${tree} or the branch ${branchOf(l.id)} exists already: a worktree stack layer left by an earlier start; drop it first`);
+    const made = git(['worktree', 'add', '-b', branchOf(l.id), tree, 'HEAD']); if (made.status !== 0) die(made.stderr.trim());
+    try { symlinkSync(join(root, 'node_modules'), join(tree, 'node_modules')); } catch { /* none to link, or there already */ }
+    l.worktree = join(WORKTREES, `stack-${l.id}`);
+  }
   // What was already changed or untracked when the stack layer started is not its own: `done` leaves it alone (someone's own file, another session's edit).
   l.state = 'active'; l.base = git(['rev-parse', '--short', 'HEAD']).stdout.trim(); l.started = now(); l.before = changed().filter((path) => !under(path, 'docs/loops/stack') && path !== DIGEST); write(q); log(l, `started at ${l.base}`);
-  console.log(`${l.id} active; it may touch ${l.files.join(', ')}`);
+  console.log(tree ? `${tree}\n${l.id} active in that worktree on ${branchOf(l.id)}; it may touch ${l.files.join(', ')}; run this script from the main checkout` : `${l.id} active; it may touch ${l.files.join(', ')}`);
 } else if (cmd === 'done') {
   const ids = [...new Set(words())];
   if (!ids.length) die('name the stack layers to finish: done <id>... [--only a,b | --only <id>:a,b]');
   const q = read(); const layers = ids.map((id) => find(q, id));
   const spec = onlyOf(ids);
+  if (layers.some((l) => l.worktree)) {
+    if (layers.length > 1) die(`${layers.filter((l) => l.worktree).map((l) => l.id).join(', ')} has a worktree: finish it alone, as its build and gate run there`);
+    if (layers[0].state !== 'active') die(`${layers[0].id} is ${layers[0].state}, not active`);
+    doneInTree(q, layers[0], spec); process.exit(0);
+  }
   // A stack layer already committed (a rerun after a crash, or one finished by hand) is skipped when several are named; one that says done and has no commit of its own in the log was never committed: it goes back to active.
   const skipped = [], todo = [];
   for (const l of layers) {
@@ -266,8 +345,9 @@ if (cmd === 'add') {
   }
 } else if (cmd === 'snapshot' || cmd === 'test') {
   const l = find(read(), words()[0] ?? die(`${cmd} <id>: which stack layer`));
-  const snap = layerSnapshot(l);
-  if (cmd === 'snapshot') { console.log(snap.at); console.error(`HEAD plus ${l.id}'s ${snap.carried.length} paths: ${snap.carried.join(', ') || 'none'}; remove it with: node scripts/stack.mjs snapshot --remove ${snap.at}`); }
+  const snap = treeOf(l) ? { at: treeOf(l), carried: [], own: true } : layerSnapshot(l); // a worktree stack layer is its own copy
+  if (cmd === 'snapshot' && snap.own) console.log(snap.at);
+  else if (cmd === 'snapshot') { console.log(snap.at); console.error(`HEAD plus ${l.id}'s ${snap.carried.length} paths: ${snap.carried.join(', ') || 'none'}; remove it with: node scripts/stack.mjs snapshot --remove ${snap.at}`); }
   else {
     // The check runs in the copy and the copy is removed after, red or green; nothing is committed and the queue is not read again or written.
     const only = flag('only'), started = Date.now(); let red = '', owed = false;
@@ -276,12 +356,13 @@ if (cmd === 'add') {
       if (only) { const names = sh(['--only', only, '--names-only']); if (names.status !== 0) red = names.stdout + names.stderr; }
       if (!red && (flag('static') !== null || !only)) { const r = sh(flag('static') !== null ? ['--static'] : []); if (r.status !== 0) red = failing(r, `${l.id}-test-static`); else console.log(`${(r.stdout.match(/^pass/gm) ?? []).length} passes${flag('static') !== null ? ', static' : ', the whole check'}`); }
       if (!red && only) { const r = sh(['--only', only]); if (r.status !== 0) red = failing(r, `${l.id}-test-only`); else console.log(`${(r.stdout.match(/^pass/gm) ?? []).length} passes, --only ${only}`); }
-    } finally { dropSnapshot(snap.base); }
+    } finally { if (!snap.own) dropSnapshot(snap.base); }
     if (red) { console.error(red); die(`${l.id} alone is red (${Math.round((Date.now() - started) / 1000)} s)`); }
-    console.log(`${l.id} alone is green: ${snap.carried.length} paths carried over, ${Math.round((Date.now() - started) / 1000)} s; nothing was committed${owed ? '; WebKit owed to the batch' : ''}`);
+    console.log(`${l.id} alone is green: ${snap.own ? `run in its worktree ${l.worktree}` : `${snap.carried.length} paths carried over`}, ${Math.round((Date.now() - started) / 1000)} s; nothing was committed${owed ? '; WebKit owed to the batch' : ''}`);
   }
 } else if (cmd === 'redo' || cmd === 'drop') {
   const q = read(); const l = find(q, rest[0]); const why = rest[1] ?? die('say why');
+  if (cmd === 'drop' && l.worktree) { dropTreeAt(treeOf(l), l.id); delete l.worktree; console.log(`${l.id}'s worktree and its branch are removed, with what was uncommitted in them`); }
   l.state = cmd === 'redo' ? 'queued' : 'dropped'; l.note = why; write(q); log(l, `${cmd}: ${why}`); console.log(`${l.id} ${l.state}`);
 } else if (cmd === 'undo') {
   const q = read(); const l = find(q, rest[0]);
@@ -333,6 +414,6 @@ if (cmd === 'add') {
   try { sweep(); } catch (error) { console.error(`the copies of stack layers no longer active were not swept: ${error.message.split('\n')[0]}`); } // after the report, so a failed sweep never costs it
 } else if (cmd === 'status') {
   const q = read();
-  for (const l of q.layers) if (l.state !== 'dropped') console.log(`${l.id}  ${l.state.padEnd(7)} ${(l.green ?? (l.commit ? 'not green' : '')).padEnd(10)} ${l.webkitOwed ? '[WebKit owed] ' : ''}${l.title}${l.note ? `  (${l.note})` : ''}`);
+  for (const l of q.layers) if (l.state !== 'dropped') console.log(`${l.id}  ${l.state.padEnd(7)} ${(l.green ?? (l.commit ? 'not green' : '')).padEnd(10)} ${l.webkitOwed ? '[WebKit owed] ' : ''}${l.worktree ? `[worktree ${l.worktree}] ` : ''}${l.title}${l.note ? `  (${l.note})` : ''}`);
   if (!q.layers.length) console.log('the stack is empty');
 } else if (cmd) die(`no command ${cmd}`);
