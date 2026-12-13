@@ -1,5 +1,5 @@
 {
-  "next": 392,
+  "next": 393,
   "green": 133,
   "layers": [
     {
@@ -11051,6 +11051,17 @@
       ],
       "state": "queued",
       "asked": "2026-12-13T23:50:09Z"
+    },
+    {
+      "id": "L-392",
+      "slug": "stack-mjs-gates-a-worktree-whose-builder",
+      "title": "stack.mjs gates a worktree whose builder staged a deletion (git add refused the deleted path)",
+      "files": [
+        "scripts/stack.mjs"
+      ],
+      "after": [],
+      "state": "queued",
+      "asked": "2026-12-13T23:52:56Z"
     }
   ],
   "greenCounts": {
