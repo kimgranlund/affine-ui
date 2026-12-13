@@ -26,6 +26,7 @@ A fix that follows its brief but breaks a recorded decision is a plan defect for
    - A step widened beyond its files, or part of a step missing.
 4. **Prove new checks bite.** For each new test or check, break the thing it guards in the working tree, run it, see it fail, then `git checkout -- .` to restore. A check you could not make fail is a finding. Leave the tree clean.
 5. **Read `docs/STATE.md`**: it must record what was finished, what was found, and anything picked but not confirmed.
+6. **Score the range against `docs/code-rubric.md` and `docs/language-rubric.md`**: a criterion the range breaches anew is a finding; one it already breached is a note.
 
 ## Verdict
 

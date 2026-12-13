@@ -37,7 +37,7 @@ Each folder has its own `CLAUDE.md` with how to use what is in it and how to cha
 | `examples/` | One complete page or file per way in (plain HTML, bundler, agent, theming, JSX), each held equal to its block in `README.md` | `README.md` |
 | `scripts/` | build, check (with the site's lines), serve, validate, and the build-loop's bookkeeping | `scripts/CLAUDE.md` |
 | `.claude/` | The main session's agent (orchestrator), four subagents (planner, builder, reviewer, context-engineer) and the skills `build-loop` (goals as lanes, merged one gate at a time), `review-cycle`, `publish` and `add-component` | `.claude/CLAUDE.md` |
-| `docs/` | `STATE.md` (where work stands), `model.md` (the geometry), `decisions.md` (why), `loops/` (each run's plan, log, result and probes), `registry.ts` (every document's status, every published page's kind), `lineage.md` (a record to act on) | `docs/loops/README.md` |
+| `docs/` | `STATE.md` (where work stands), `model.md` (the geometry), `decisions.md` (why), `code-rubric.md` and `language-rubric.md` (what code and text are held to), `loops/` (each run's plan, log, result and probes), `registry.ts` (every document's status, every published page's kind), `lineage.md` (a record to act on) | `docs/loops/README.md` |
 
 To find what exists, read a registry, not the folders:
 

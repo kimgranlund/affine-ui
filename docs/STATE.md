@@ -431,6 +431,7 @@ Each layer's `result.md` holds its picks (not confirmed unless a decision says s
 - **Publishing by tag (D139, L-299):** `.github/workflows/publish.yml` publishes the three packages when the user pushes `v<version>` on a commit a `green-<n>` tag names; the repository secret `NPM_TOKEN` is set (the user, 2026-12-10). Run five times, 0.40.1 to 0.41.0.
 - **Pages:** the site, demo and jig republished from `green-131` (0.42.0) on 2026-12-12, their hashes in `docs/registry.ts`.
 - ~~**To review**~~: done. Every layer the list named was reviewed on 2026-12-11; the verdicts are in the review lines above.
+- **To review** (light, after the next green batch): L-283 to L-287 and L-371.
 - **Open questions:** Q72 and Q73, in the register.
 - **GitHub page:** a social preview, 1280 by 640, real components in light and dark (needs the user's eye); a homepage once the site is public (today a claude.ai artifact behind sign-in; GitHub Pages from a green copy is a suggestion, not decided).
 - **The author email:** since 2026-12-11 this repo's git email is the GitHub noreply address (the user's); commits before it keep the personal one.
