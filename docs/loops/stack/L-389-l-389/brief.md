@@ -1,6 +1,8 @@
-# L-389: L-389
+# L-389: Select and combobox lists open below when they fit (D186) and never cover the box under rtl or in Firefox's sheet (L-388's third review)
 
 Status: record.
+
+Asked, in these words: "the user, 2026-12-13: \"Below when it fits\" (D186), after L-388's third review failed"
 
 Scope: `kit/components/select`, `kit/components/combobox`, `kit/test`, `kit/blocks/dialog`.
 After: L-378.

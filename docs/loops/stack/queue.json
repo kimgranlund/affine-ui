@@ -10997,7 +10997,7 @@
     {
       "id": "L-389",
       "slug": "l-389",
-      "title": "L-389",
+      "title": "Select and combobox lists open below when they fit (D186) and never cover the box under rtl or in Firefox's sheet (L-388's third review)",
       "files": [
         "kit/components/select",
         "kit/components/combobox",
