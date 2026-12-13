@@ -1,5 +1,5 @@
 {
-  "next": 378,
+  "next": 382,
   "green": 131,
   "layers": [
     {
@@ -10515,13 +10515,16 @@
         "docs/decisions.md"
       ],
       "after": [],
-      "state": "queued",
-      "asked": "2026-12-13T02:34:08Z"
+      "state": "active",
+      "asked": "2026-12-13T02:34:08Z",
+      "base": "00bb465e",
+      "started": "2026-12-13T02:42:13Z",
+      "before": []
     },
     {
       "id": "L-372",
       "slug": "core-primitives-one-copy-each-drawn-item",
-      "title": "Core primitives, one copy each: drawn items and owned items, reveal, the top modal, this.observe, hover intent, the last input's pointer type; every component and block uses them (code rubric K5, K6, K10)",
+      "title": "Core primitives, one copy each: drawn items and owned items, reveal, the top modal, this.observe, hover intent, the last input's pointer type; every component and block uses them (code rubric K5, K6, K10) ; select through anchorPopup and dismissable (D174)",
       "files": [
         "kit/core",
         "kit/components",
@@ -10563,7 +10566,7 @@
     {
       "id": "L-375",
       "slug": "the-check-s-own-work-once-per-run-one-so",
-      "title": "The check's own work once per run: one source snapshot, one package install, one browser per engine, one comment stripper, no line that passes by construction, one printer per line kind (code rubric S1, S5, S6, S7)",
+      "title": "The check's own work once per run: one source snapshot, one package install, one browser per engine, one comment stripper, no line that passes by construction, one printer per line kind (code rubric S1, S5, S6, S7) ; the records line reads the branch from the queue (D182)",
       "files": [
         "scripts"
       ],
@@ -10585,20 +10588,89 @@
     {
       "id": "L-377",
       "slug": "language-rewrites-no-should-in-readmes-a",
-      "title": "Language rewrites: no should in READMEs and manifests, the decision table's rows whole (language rubric)",
+      "title": "Language rewrites: no should in READMEs and manifests, the decision table's rows whole (language rubric) ; dismiss layer (D177), seven options (D179)",
       "files": [
         "README.md",
-        "packages",
-        "kit/components",
-        "kit/patterns",
-        "kit/choices.ts",
-        "tokens/CLAUDE.md",
         "docs/decisions.md",
-        "examples"
+        "docs/vocabulary.json",
+        "examples",
+        "kit/choices.ts",
+        "kit/components",
+        "kit/core",
+        "kit/patterns",
+        "packages",
+        "scripts/check/vocabulary.mjs",
+        "tokens/CLAUDE.md"
       ],
       "after": [],
       "state": "queued",
       "asked": "2026-12-13T02:34:08Z"
+    },
+    {
+      "id": "L-378",
+      "slug": "token-names-with-one-owner-d173-one-disa",
+      "title": "Token names with one owner (D173), one disabled opacity (D176), the popup tokens as their own group (D181)",
+      "files": [
+        "tokens",
+        "kit/components",
+        "kit/patterns",
+        "kit/blocks",
+        "kit/shells",
+        "jig",
+        "scripts/check"
+      ],
+      "after": [
+        "L-374"
+      ],
+      "state": "queued",
+      "asked": "2026-12-13T02:44:55Z"
+    },
+    {
+      "id": "L-379",
+      "slug": "every-popup-exposes-open-and-fires-toggl",
+      "title": "Every popup exposes open and fires toggle: menu, select, combobox, date-picker (D175)",
+      "files": [
+        "kit/components",
+        "kit/test"
+      ],
+      "after": [
+        "L-372"
+      ],
+      "state": "queued",
+      "asked": "2026-12-13T02:44:55Z"
+    },
+    {
+      "id": "L-380",
+      "slug": "rule-weight-not-rule-level-in-the-site-s",
+      "title": "Rule weight, not rule level, in the site's notes and their parser (D178)",
+      "files": [
+        "site",
+        "kit/patterns",
+        "scripts/site-check.mjs",
+        "scripts/check"
+      ],
+      "after": [],
+      "state": "queued",
+      "asked": "2026-12-13T02:44:55Z"
+    },
+    {
+      "id": "L-381",
+      "slug": "page-level-starters-take-options-root-an",
+      "title": "Page-level starters take (options, { root }) and return { stop, settled } (D180)",
+      "files": [
+        "kit/core",
+        "kit/test",
+        "site",
+        "demo",
+        "examples",
+        "README.md",
+        "packages"
+      ],
+      "after": [
+        "L-372"
+      ],
+      "state": "queued",
+      "asked": "2026-12-13T02:44:55Z"
     }
   ],
   "greenCounts": {
