@@ -1,6 +1,6 @@
 {
   "next": 389,
-  "green": 132,
+  "green": 133,
   "layers": [
     {
       "id": "L-001",
@@ -8501,8 +8501,8 @@
       ],
       "finished": "2026-12-13T06:23:28Z",
       "checked": "static, select,select-popup,combobox,popover,menu,date-picker,popup,dismiss,popup-contract,block-dialog, WebKit owed",
-      "webkitOwed": true,
-      "commit": "7318e6a7"
+      "commit": "7318e6a7",
+      "green": "green-133"
     },
     {
       "id": "L-295",
@@ -10566,8 +10566,8 @@
       "before": [],
       "finished": "2026-12-13T03:51:48Z",
       "checked": "static, listbox,tabs,tree,toggle-group,menu,menubar,radio-group,select,combobox,tooltip,hover-card,primitives,block-trigger, WebKit owed",
-      "webkitOwed": true,
-      "commit": "e25fdbd3"
+      "commit": "e25fdbd3",
+      "green": "green-133"
     },
     {
       "id": "L-373",
@@ -10585,9 +10585,9 @@
       "started": "2026-12-13T06:23:41Z",
       "before": [],
       "checked": "static, block-trigger,block-dialog,block-command,block-composer,block-transcript,block-jig,block-index, WebKit owed",
-      "webkitOwed": true,
       "finished": "2026-12-13T06:51:53Z",
-      "commit": "879ca903"
+      "commit": "879ca903",
+      "green": "green-133"
     },
     {
       "id": "L-374",
@@ -10601,8 +10601,12 @@
         "scripts/check"
       ],
       "after": [],
-      "state": "queued",
-      "asked": "2026-12-13T02:34:08Z"
+      "state": "active",
+      "asked": "2026-12-13T02:34:08Z",
+      "worktree": ".claude/worktrees/stack-L-374",
+      "base": "ac7101da",
+      "started": "2026-12-13T18:40:03Z",
+      "before": []
     },
     {
       "id": "L-375",
@@ -10619,8 +10623,8 @@
       "before": [],
       "finished": "2026-12-13T04:18:07Z",
       "checked": "static, button,site, WebKit owed",
-      "webkitOwed": true,
-      "commit": "01316396"
+      "commit": "01316396",
+      "green": "green-133"
     },
     {
       "id": "L-376",
@@ -10640,8 +10644,8 @@
       ],
       "finished": "2026-12-13T05:14:09Z",
       "checked": "static, tokens, WebKit owed",
-      "webkitOwed": true,
-      "commit": "c4669303"
+      "commit": "c4669303",
+      "green": "green-133"
     },
     {
       "id": "L-377",
@@ -10703,8 +10707,8 @@
       "before": [],
       "finished": "2026-12-13T05:44:56Z",
       "checked": "static, menu,select,combobox,date-picker,popover,tooltip,hover-card,select-popup,popup-contract, WebKit owed",
-      "webkitOwed": true,
-      "commit": "234df466"
+      "commit": "234df466",
+      "green": "green-133"
     },
     {
       "id": "L-380",
@@ -10724,8 +10728,8 @@
       "before": [],
       "finished": "2026-12-13T05:29:50Z",
       "checked": "static, site, WebKit owed",
-      "webkitOwed": true,
-      "commit": "bd362dcc"
+      "commit": "bd362dcc",
+      "green": "green-133"
     },
     {
       "id": "L-381",
@@ -10750,9 +10754,9 @@
       "started": "2026-12-13T06:23:40Z",
       "before": [],
       "checked": "static, starters,lens,live,loader,pattern-specimens,pages, WebKit owed",
-      "webkitOwed": true,
       "finished": "2026-12-13T06:43:19Z",
-      "commit": "1a20eeba"
+      "commit": "1a20eeba",
+      "green": "green-133"
     },
     {
       "id": "L-382",
@@ -10798,8 +10802,8 @@
       ],
       "finished": "2026-12-13T04:28:25Z",
       "checked": "static, listbox,tree,tabs,toggle-group,menubar,tooltip,hover-card,popover,calendar,primitives, WebKit owed",
-      "webkitOwed": true,
-      "commit": "435c2826"
+      "commit": "435c2826",
+      "green": "green-133"
     },
     {
       "id": "L-383",
@@ -10826,8 +10830,8 @@
       ],
       "finished": "2026-12-13T05:09:17Z",
       "checked": "static, select,select-popup,combobox,popover,menu,date-picker,popup,dismiss, WebKit owed",
-      "webkitOwed": true,
-      "commit": "32ea0df3"
+      "commit": "32ea0df3",
+      "green": "green-133"
     },
     {
       "id": "L-384",
@@ -10886,8 +10890,8 @@
       ],
       "finished": "2026-12-13T04:37:10Z",
       "checked": "static, tokens, WebKit owed",
-      "webkitOwed": true,
-      "commit": "b15bc99f"
+      "commit": "b15bc99f",
+      "green": "green-133"
     },
     {
       "id": "L-385",
@@ -10908,8 +10912,8 @@
       "before": [],
       "finished": "2026-12-13T06:01:30Z",
       "checked": "static, slider,progress, WebKit owed",
-      "webkitOwed": true,
-      "commit": "b51e118c"
+      "commit": "b51e118c",
+      "green": "green-133"
     },
     {
       "id": "L-386",
@@ -10932,8 +10936,8 @@
       "before": [],
       "finished": "2026-12-13T06:23:27Z",
       "checked": "static, select,select-popup,combobox,popover,menu,date-picker,popup,dismiss,popup-contract,block-dialog, WebKit owed",
-      "webkitOwed": true,
-      "commit": "b8e09335"
+      "commit": "b8e09335",
+      "green": "green-133"
     },
     {
       "id": "L-387",
@@ -10956,9 +10960,9 @@
       "started": "2026-12-13T06:52:07Z",
       "before": [],
       "checked": "static, carousel,menu-item,radio,switch,tree-item, WebKit owed",
-      "webkitOwed": true,
       "finished": "2026-12-13T07:10:13Z",
-      "commit": "f1da3635"
+      "commit": "f1da3635",
+      "green": "green-133"
     },
     {
       "id": "L-388",
@@ -10981,13 +10985,14 @@
       "before": [],
       "checked": "static, select,select-popup,combobox,block-dialog,popup-contract,dismiss,agent-demo",
       "finished": "2026-12-13T18:39:46Z",
-      "commit": "6fe4fcad"
+      "commit": "6fe4fcad",
+      "green": "green-133"
     }
   ],
   "greenCounts": {
-    "total": 10417,
-    "chromium": 3263,
-    "firefox": 3262,
-    "webkit": 3260
+    "total": 10778,
+    "chromium": 3377,
+    "firefox": 3376,
+    "webkit": 3374
   }
 }
