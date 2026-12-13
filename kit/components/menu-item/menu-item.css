@@ -51,4 +51,8 @@
   ui-menu-item:dir(rtl) > [data-part="chevron"] > svg { scale: -1 1; }
   ui-menu-item:state(active), ui-menu-item:state(expanded) { background: var(--_menu-item-active-bg); }
   ui-menu-item:state(disabled) { color: var(--_menu-item-disabled-fg); cursor: default; }
+  /* Forced colours drop a background, so a radio item's dot is drawn in the text colour (the tick is a fill, which they keep). */
+  @media (forced-colors: active) {
+    ui-menu-item[type="radio"] > [data-part="mark"]::before { forced-color-adjust: none; forced-color-adjust: preserve-parent-color; color: inherit; background: currentcolor; }
+  }
 }

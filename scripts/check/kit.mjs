@@ -619,17 +619,9 @@ check(formatTests.status === 0, 'site: the markup formatter (Node tests: real ma
     const painted = new Set(rs.filter((r) => !r.forced && [...r.decl.matchAll(PAINTED)].some((m) => !/^\s*(?:none|transparent)?\s*$/i.test(m[1]))).flatMap((r) => partKeys(r.sel)));
     return [...painted].filter((k) => !texty.has(k) && !named.includes(k));
   };
-  // Parts the widened line flags today and L-385 left to a new layer: each is fixed and removed from the list, and the grounding line below fails when one no longer flags.
-  const FORCED_OPEN = { 'carousel/carousel.css': ['::before'], 'menu-item/menu-item.css': ['mark'], 'radio/radio.css': ['mark'], 'switch/switch.css': ['track'], 'tree-item/tree-item.css': ['::before'] };
-  const k9b = []; const k9stale = [];
-  for (const m of list) for (const f of cssFiles(m)) {
-    const found = forcedPartProblems(await read('kit/components', f).catch(() => ''));
-    const open = FORCED_OPEN[f] ?? [];
-    for (const k of found) if (!open.includes(k)) k9b.push(`kit/components/${f} draws ${k} by a background or a box-shadow and no @media (forced-colors: active) rule names it`);
-    for (const k of open) if (!found.includes(k)) k9stale.push(`${f} ${k}`);
-  }
+  const k9b = [];
+  for (const m of list) for (const f of cssFiles(m)) for (const k of forcedPartProblems(await read('kit/components', f).catch(() => ''))) k9b.push(`kit/components/${f} draws ${k} by a background or a box-shadow and no @media (forced-colors: active) rule names it`);
   check(!k9b.length, 'kit: every part with no text that a background-color, background, box-shadow or mask draws is named by a forced-colours rule (K9)', k9b.join('; '));
-  check(!k9stale.length, 'kit: each part the K9 list leaves open is still flagged (fixed ones leave the list)', k9stale.join('; '));
   {
     const base = 'ui-x > [data-part="thumb"] { background: red; }';
     const forced = '@media (forced-colors: active) { ui-x > [data-part="thumb"] { forced-color-adjust: none; background: Highlight; } }';

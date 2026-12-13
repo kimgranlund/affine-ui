@@ -72,4 +72,10 @@
   ui-switch[size="sm"]:not(:defined, :has(> [data-part="track"]))::before { width: var(--_switch-sm-track-width); height: calc((var(--_switch-sm-track-height) + var(--_switch-sm-thumb-size)) / 2); margin-block: var(--_switch-sm-track-margin) calc(var(--_switch-sm-track-margin) + (var(--_switch-sm-track-height) - var(--_switch-sm-thumb-size)) / 2); }
   ui-switch[size="lg"]:not(:defined, :has(> [data-part="track"]))::before { width: var(--_switch-lg-track-width); height: calc((var(--_switch-lg-track-height) + var(--_switch-lg-thumb-size)) / 2); margin-block: var(--_switch-lg-track-margin) calc(var(--_switch-lg-track-margin) + (var(--_switch-lg-track-height) - var(--_switch-lg-thumb-size)) / 2); }
   @media (prefers-reduced-motion: reduce) { ui-switch > [data-part="track"], ui-switch > [data-part="track"]::before { transition: none; } }
+  /* Forced colours drop the track's ground, so it is a rim; the thumb is a ring at the start when off and solid at the end when on. */
+  @media (forced-colors: active) {
+    ui-switch > [data-part="track"] { border: thin solid currentcolor; padding: calc(var(--_switch-track-padding) - thin); }
+    ui-switch > [data-part="track"]::before { box-sizing: border-box; forced-color-adjust: none; forced-color-adjust: preserve-parent-color; color: inherit; border: thin solid currentcolor; background: none; }
+    ui-switch:state(checked) > [data-part="track"]::before { background: currentcolor; }
+  }
 }

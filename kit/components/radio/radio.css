@@ -67,4 +67,8 @@
   ui-radio:state(checked) > [data-part="mark"]::before { background: var(--_radio-checked-dot-bg); }
   ui-radio:focus-visible { outline: var(--_radio-focus-ring); outline-offset: var(--_radio-focus-offset); }
   ui-radio:is([disabled], :state(disabled)) { opacity: var(--_radio-disabled-opacity); cursor: default; pointer-events: none; }
+  /* Forced colours drop the mark's ground and keep its ring; the dot is drawn in the text colour when checked, so checked and not still differ. */
+  @media (forced-colors: active) {
+    ui-radio:state(checked) > [data-part="mark"]::before { forced-color-adjust: none; forced-color-adjust: preserve-parent-color; color: inherit; background: currentcolor; }
+  }
 }

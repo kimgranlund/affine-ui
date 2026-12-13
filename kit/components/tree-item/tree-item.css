@@ -53,4 +53,9 @@
   ui-tree-item:state(selected) { color: var(--_tree-item-selected-fg); }
   ui-tree-item:state(selected)::before { background: var(--_tree-item-selected-bg); }
   ui-tree-item:state(disabled) { color: var(--_tree-item-disabled-fg); }
+  /* Forced colours drop the row's ground, so a selected row is a rim, and the caret, drawn by a background, keeps the text colour. */
+  @media (forced-colors: active) {
+    ui-tree-item:state(selected)::before { box-sizing: border-box; border: thin solid currentcolor; }
+    ui-tree-item > [data-part="toggle"]::before { forced-color-adjust: none; forced-color-adjust: preserve-parent-color; color: inherit; background: currentcolor; }
+  }
 }

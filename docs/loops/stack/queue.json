@@ -10950,12 +10950,15 @@
       "after": [
         "L-385"
       ],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-13T06:01:59Z",
-      "worktree": ".claude/worktrees/stack-L-387",
       "base": "bb1b32d7",
       "started": "2026-12-13T06:52:07Z",
-      "before": []
+      "before": [],
+      "checked": "static, carousel,menu-item,radio,switch,tree-item, WebKit owed",
+      "webkitOwed": true,
+      "finished": "2026-12-13T07:10:13Z",
+      "commit": "f1da3635"
     },
     {
       "id": "L-388",

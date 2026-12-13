@@ -63,4 +63,9 @@
   ui-carousel:not(:state(disabled)) > :is([data-part="prev"], [data-part="next"]):not([aria-disabled="true"]):active { background: var(--_carousel-control-press-bg); }
   ui-carousel:not(:state(disabled)) > [data-part="picker"] > [role="tab"]:not([aria-selected="true"], [aria-disabled="true"]):active::before { background: var(--_carousel-hover-dot-bg); }
   ui-carousel > :is([data-part="prev"], [data-part="next"]):focus-visible, ui-carousel > [data-part="picker"] > [role="tab"]:focus-visible { outline: var(--_carousel-focus-ring); outline-offset: var(--_carousel-focus-offset); }
+  /* Forced colours drop the dots' ground: each is a ring, and the selected one is solid. */
+  @media (forced-colors: active) {
+    ui-carousel > [data-part="picker"] > [role="tab"]::before { box-sizing: border-box; border: thin solid currentcolor; }
+    ui-carousel > [data-part="picker"] > [role="tab"][aria-selected="true"]::before { forced-color-adjust: none; forced-color-adjust: preserve-parent-color; color: inherit; background: currentcolor; }
+  }
 }
