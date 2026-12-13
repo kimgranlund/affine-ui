@@ -38,8 +38,9 @@
  */
 import { UIFormElement } from '../../core/form.js';
 import { signal, untracked } from '../../core/signals.js';
-import { roving } from '../../core/roving.js';
+import { roving, itemsOf, disabledOf } from '../../core/roving.js';
 import { typeahead } from '../../core/typeahead.js';
+import { reveal } from '../../core/fit.js';
 import { tabStop } from '../shared.js';
 import { SelectContext, optionLabel } from '../option/context.js';
 
@@ -74,9 +75,7 @@ export class UIListbox extends UIFormElement {
   #pressed = false;
 
   /** The options that are drawn, in order: one that is hidden, or in a hidden element inside the listbox, is left out of the keys, the value and items(). Reactive. @returns {HTMLElement[]} */
-  get options() { this.#tick.value; return [...this.querySelectorAll('ui-option')].map((o) => /** @type {HTMLElement} */ (o)).filter((o) => this.#drawn(o)); }
-  /** An option that is not hidden itself and sits in no hidden element inside the listbox. @param {HTMLElement} option */
-  #drawn(option) { for (let el = /** @type {Element | null} */ (option); el && el !== this; el = el.parentElement) if (/** @type {HTMLElement} */ (el).hidden) return false; return true; }
+  get options() { this.#tick.value; return itemsOf(this, 'ui-option'); }
 
   /** A listbox that leaves the document has no focus: one appended again shows no active option until it is focused. */
   disconnectedCallback() { this.#focused.value = false; this.#pressed = false; super.disconnectedCallback(); }
@@ -86,7 +85,7 @@ export class UIListbox extends UIFormElement {
   /** @param {HTMLElement} option */
   #labelOf(option) { return optionLabel(option); }
   /** @param {HTMLElement} option */
-  #off(option) { return /** @type {any} */ (option).disabled ?? option.hasAttribute('disabled'); }
+  #off(option) { return disabledOf(option); }
 
   /** What is kept: the values written, else the value attribute's one value, else none. Reactive. @returns {readonly string[]} */
   #kept() {
@@ -215,13 +214,8 @@ export class UIListbox extends UIFormElement {
     this.#propose([...this.values, ...range], 'list-navigation', event);
   }
 
-  /** Scrolls the listbox, and only it, so that `option` lies inside it with the padding kept clear. @param {HTMLElement} option */
-  #reveal(option) {
-    const pad = parseFloat(getComputedStyle(this).paddingTop) || 0, box = this.getBoundingClientRect(), row = option.getBoundingClientRect();
-    const top = box.top + this.clientTop + pad, bottom = box.top + this.clientTop + this.clientHeight - pad;
-    if (row.top < top) this.scrollTop += row.top - top;
-    else if (row.bottom > bottom) this.scrollTop += row.bottom - bottom;
-  }
+  /** Scrolls the list, and only the list, by the least that shows `option` with the list's padding kept clear (core/fit.js reveal). @param {HTMLElement} option */
+  #reveal(option) { reveal(option, { box: this, axis: 'y', clear: 'padding' }); }
 
   connected() {
     const self = /** @type {any} */ (this);

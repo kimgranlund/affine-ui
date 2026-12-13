@@ -40,6 +40,7 @@
 import { UIElement } from '../../core/element.js';
 import { signal } from '../../core/signals.js';
 import { gridNav } from '../../core/roving.js';
+import { reveal } from '../../core/fit.js';
 
 /** What counts as a control inside a cell. */
 export const FOCUSABLE = 'a[href], button, input, select, textarea, summary, iframe, [tabindex], [contenteditable]:not([contenteditable="false"])';
@@ -55,32 +56,6 @@ export const drawn = (el) => el.isConnected && el.checkVisibility({ visibilityPr
 
 /** The elements whose style or class may hide a row or a cell: the table's own parts, and the grid. gridNav's observer counts a style or class change on these only. */
 const PARTS = new Set(['table', 'caption', 'colgroup', 'thead', 'tbody', 'tfoot', 'tr', 'td', 'th', 'ui-grid', 'ui-treegrid']);
-
-/**
- * Scrolls each scrolling box around an element, and then the page, by the least that puts the whole element inside, on
- * both axes. A scroll offset may be whole pixels (WebKit), so a step is rounded away from zero: the whole cell shows. @param {Element} el
- */
-export const reveal = (el) => {
-  const scrolls = (/** @type {string} */ o) => o === 'auto' || o === 'scroll';
-  for (let box = el.parentElement; box; box = box.parentElement) {
-    if (box === document.documentElement || box === document.body) continue;
-    const s = getComputedStyle(box);
-    const y = scrolls(s.overflowY) && box.scrollHeight > box.clientHeight, x = scrolls(s.overflowX) && box.scrollWidth > box.clientWidth;
-    if (!x && !y) continue;
-    const b = box.getBoundingClientRect(), r = el.getBoundingClientRect();
-    if (y) {
-      const top = b.top + box.clientTop, bottom = top + box.clientHeight;
-      if (r.top < top) box.scrollTop += Math.floor(r.top - top); else if (r.bottom > bottom) box.scrollTop += Math.ceil(r.bottom - bottom);
-    }
-    if (x) {
-      const left = b.left + box.clientLeft, right = left + box.clientWidth;
-      if (r.left < left) box.scrollLeft += Math.floor(r.left - left); else if (r.right > right) box.scrollLeft += Math.ceil(r.right - right);
-    }
-  }
-  const r = el.getBoundingClientRect(), w = document.documentElement.clientWidth, h = document.documentElement.clientHeight;
-  const dy = r.top < 0 ? r.top : r.bottom > h ? r.bottom - h : 0, dx = r.left < 0 ? r.left : r.right > w ? r.right - w : 0;
-  if (dx || dy) window.scrollBy(dx, dy);
-};
 
 export class UIGrid extends UIElement {
   static props = {};
@@ -206,7 +181,7 @@ export class UIGrid extends UIElement {
       const [r, c] = this.#where(cell);
       this.#was = r < 0 ? null : { cell, ctl: event.target === cell ? null : /** @type {HTMLElement} */ (event.target), r, c };
       this.#removed = false;
-      if (event.target === cell) reveal(cell);
+      if (event.target === cell) reveal(cell, { whole: true });
     });
     this.listen(this, 'focusout', (/** @type {FocusEvent} */ event) => {
       const to = /** @type {Node | null} */ (event.relatedTarget);

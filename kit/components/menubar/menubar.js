@@ -23,7 +23,7 @@
  * closes it, before the bar's move (the menu's key handler prevents the key).
  */
 import { UIElement } from '../../core/element.js';
-import { roving } from '../../core/roving.js';
+import { roving, drawnIn, disabledOf } from '../../core/roving.js';
 import { typeahead } from '../../core/typeahead.js';
 
 /** @param {Element} el */
@@ -35,10 +35,10 @@ export class UIMenubar extends UIElement {
 
   /** Its bar items, in order: its ui-menu-item children that are drawn. @returns {HTMLElement[]} */
   #items() {
-    return /** @type {HTMLElement[]} */ ([...this.children].filter((c) => isItem(c) && !c.closest('[hidden]')));
+    return /** @type {HTMLElement[]} */ ([...this.children].filter((c) => isItem(c) && drawnIn(this, c)));
   }
   /** @param {HTMLElement} i */
-  #off(i) { return !!(/** @type {any} */ (i).disabled ?? i.hasAttribute('disabled')); }
+  #off(i) { return disabledOf(i); }
   /** The bar's menu of a bar item, looked up at each use. @param {HTMLElement} item @returns {HTMLElement | null} */
   #menuOf(item) {
     if (!item.id) return null;

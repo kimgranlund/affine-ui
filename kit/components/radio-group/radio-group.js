@@ -21,7 +21,7 @@
  */
 import { UIFormElement } from '../../core/form.js';
 import { createContext } from '../../core/context.js';
-import { roving } from '../../core/roving.js';
+import { roving, itemsOf, disabledOf } from '../../core/roving.js';
 
 /**
  * @typedef {{ value: import('../../core/signals.js').Signal<string>, disabled: { readonly value: boolean }, select: (value: string, how?: { reason: import('../../core/change.js').ChangeReason, event?: Event }) => boolean }} RadioGroup
@@ -39,13 +39,16 @@ export class UIRadioGroup extends UIFormElement {
   #navigating = null;
 
   /** @returns {HTMLElement[]} */
-  #radios() { return [...this.querySelectorAll('ui-radio')].filter((r) => !/** @type {any} */ (r).disabled); }
+  #all() { return itemsOf(this, 'ui-radio', 'ui-radio-group'); }
+
+  /** The radios that are not disabled. @returns {HTMLElement[]} */
+  #radios() { return this.#all().filter((r) => !disabledOf(r)); }
 
   /** The radios an agent may choose among. @returns {{ value: string, label: string, disabled?: boolean }[]} */
   items() {
-    return [...this.querySelectorAll('ui-radio')].map((r) => {
+    return this.#all().map((r) => {
       const radio = /** @type {any} */ (r);
-      return { value: radio.value, label: (r.textContent ?? '').trim(), ...(radio.disabled ? { disabled: true } : {}) };
+      return { value: radio.value, label: (r.textContent ?? '').trim(), ...(disabledOf(r) ? { disabled: true } : {}) };
     });
   }
 
@@ -77,9 +80,9 @@ export class UIRadioGroup extends UIFormElement {
     // in focus mode, wrapping, over Down and Right forward and Up and Left back, Home, End and the Page keys left alone.
     // A radio is skipped while it or the group is disabled. Radios may arrive or leave later: the tab stop follows.
     this.use(roving, {
-      items: () => /** @type {HTMLElement[]} */ ([...this.querySelectorAll('ui-radio')]),
+      items: () => this.#all(),
       orientation: 'both', wrap: true, page: 0, ends: false,
-      disabled: (/** @type {HTMLElement} */ r) => !!(/** @type {any} */ (r).disabled) || this.isDisabled,
+      disabled: (/** @type {HTMLElement} */ r) => disabledOf(r) || this.isDisabled,
       active: { get: () => this.#radios().find((r) => /** @type {any} */ (r).value === self.value) ?? null },
       // The click a native radio group dispatches on the radio an arrow selects: the radio's click listener proposes it.
       onMove: (/** @type {HTMLElement} */ next, /** @type {KeyboardEvent} */ e) => {

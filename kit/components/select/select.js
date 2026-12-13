@@ -47,6 +47,8 @@ import { UIFormElement } from '../../core/form.js';
 import { signal, untracked } from '../../core/signals.js';
 import { tabStop, place, anchored } from '../shared.js';
 import { stepWidth } from '../../core/popup.js';
+import { disabledOf } from '../../core/roving.js';
+import { reveal } from '../../core/fit.js';
 import { CARET_UP_DOWN } from '../icon/marks.js';
 import { SelectContext, optionLabel } from '../option/context.js';
 
@@ -115,7 +117,7 @@ export class UISelect extends UIFormElement {
   /** @param {HTMLElement} option An option that is not upgraded yet is read as an upgraded one reads itself: its value attribute, else its text. */
   #valueOf(option) { const own = /** @type {any} */ (option).value; return own !== undefined ? own : option.getAttribute('value') ?? this.#labelOf(option); }
   /** @param {HTMLElement} option */
-  #off(option) { return /** @type {any} */ (option).disabled ?? option.hasAttribute('disabled'); }
+  #off(option) { return disabledOf(option); }
   /** @param {HTMLElement} option */
   #labelOf(option) { return optionLabel(option); }
 
@@ -311,15 +313,8 @@ export class UISelect extends UIFormElement {
     if (active) this.#pick(active, event); else this.#open.value = false;
   }
 
-  /** Scrolls the list, and only the list, so that `option` lies inside it with the padding kept clear. @param {HTMLElement} option */
-  #reveal(option) {
-    const list = this.list;
-    if (!list) return;
-    const pad = parseFloat(getComputedStyle(list).paddingTop) || 0, box = list.getBoundingClientRect(), row = option.getBoundingClientRect();
-    const top = box.top + list.clientTop + pad, bottom = box.top + list.clientTop + list.clientHeight - pad;
-    if (row.top < top) list.scrollTop += row.top - top;
-    else if (row.bottom > bottom) list.scrollTop += row.bottom - bottom;
-  }
+  /** Scrolls the list, and only the list, by the least that shows `option` with the list's padding kept clear (core/fit.js reveal). @param {HTMLElement} option */
+  #reveal(option) { const list = this.list; if (list) reveal(option, { box: list, axis: 'y', clear: 'padding' }); }
 
   /** Makes `option` the active one and shows it. @param {HTMLElement | undefined} option */
   #moveTo(option) {

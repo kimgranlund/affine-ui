@@ -45,6 +45,7 @@ import { signal } from '../../core/signals.js';
 import { anchorPopup, showPopup, hidePopup, onToggle } from '../../core/popup.js';
 import { disclosure } from '../../core/disclosure.js';
 import { dismissable } from '../../core/dismiss.js';
+import { topModal } from '../../core/modal.js';
 
 /** @typedef {'top-left' | 'top' | 'top-right' | 'right' | 'bottom-right' | 'bottom' | 'bottom-left' | 'left'} Place */
 const PLACES = /** @type {Place[]} */ (['top-left', 'top', 'top-right', 'right', 'bottom-right', 'bottom', 'bottom-left', 'left']);
@@ -213,7 +214,7 @@ export class BlockTrigger extends UIElement {
     this.listen(this.ownerDocument, 'keydown', (/** @type {KeyboardEvent} */ e) => {
       if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing || !this.#open.peek()) return;
       if (panel.querySelector(':popover-open:not([popover="manual"])')) return;
-      const modal = this.ownerDocument.querySelector('dialog:modal');
+      const modal = topModal(this.ownerDocument);
       if (modal && !modal.contains(panel)) return;
       e.preventDefault();
       this.#open.value = false;
@@ -227,7 +228,7 @@ export class BlockTrigger extends UIElement {
       this.#rest.value;
       if (!this.#open.value) return;
       return dismissable(panel, { anchor: handle, escape: false, onDismiss: () => {
-        const doc = this.ownerDocument, modal = /** @type {HTMLDialogElement | null} */ (doc.querySelector('dialog:modal'));
+        const doc = this.ownerDocument, modal = topModal(doc);
         if (modal && !modal.contains(panel)) { this.#under(modal, panel); return; }
         this.#open.value = false;
       } });
@@ -271,7 +272,7 @@ export class BlockTrigger extends UIElement {
     if (!handle.isConnected) return;
     // Under an open modal dialog the handle is inert and cannot take focus: it takes it when the dialog closes. WebKit still has
     // focus on the hidden panel's control at the toggle, and on the dialog's at its close, so neither moment can be read by focus alone.
-    const found = /** @type {HTMLDialogElement | null} */ (a?.closest('dialog:modal') ?? doc.querySelector('dialog:modal'));
+    const found = topModal(doc);
     const modal = found && !found.contains(handle) ? found : null;
     if (!modal) { if (lost(doc) || panel.contains(a)) handle.focus(); return; }
     // The dialog's own focus return aims at the element focused before it opened, which sat in the panel and is hidden now.

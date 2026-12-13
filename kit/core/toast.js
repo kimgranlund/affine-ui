@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * toast.js: toast, the script of the toast pattern (kit/patterns/toast). It imports live.js and locale.js.
+ * toast.js: toast, the script of the toast pattern (kit/patterns/toast). It imports live.js, locale.js and modal.js.
  *
  *   <section class="toasts" aria-label="Notifications"></section>      // the author writes it once, empty
  *   const how = await toast('Draft saved', { action: 'Undo' });       // 'action' | 'dismiss' | 'timeout'
@@ -38,6 +38,7 @@
  */
 import { announce } from './live.js';
 import { phraseAt } from './locale.js';
+import { topModal } from './modal.js';
 
 /** The toast's words (locale.js): the page's table for the nearest lang, else this English. */
 const PHRASES = { dismiss: 'Dismiss' };
@@ -57,13 +58,6 @@ const watching = new WeakMap();
 const before = new WeakMap();
 /** @type {WeakSet<HTMLElement>} */
 const tracked = new WeakSet();
-
-/** @param {Document} doc @returns {HTMLDialogElement | null} the topmost open modal dialog */
-const modalOf = (doc) => {
-  const modals = /** @type {HTMLDialogElement[]} */ ([...doc.querySelectorAll('dialog')].filter((d) => d.matches(':modal')));
-  const focused = doc.activeElement;
-  return modals.findLast((d) => !!focused && d.contains(focused)) ?? modals.at(-1) ?? null;
-};
 
 /** @param {HTMLElement} region */
 const toastsOf = (region) => region.querySelectorAll(':scope > [data-part="toast"]');
@@ -89,7 +83,7 @@ function place(region) {
     goHome(region);
     if (!region.isConnected) { lost.get(region)?.disconnect(); lost.delete(region); watching.get(region)?.abort(); watching.delete(region); return; }
   }
-  const modal = modalOf(doc);
+  const modal = topModal(doc);
   if (modal && !modal.contains(region)) {
     if (!homes.has(region)) { const mark = doc.createComment('section.toasts'); region.before(mark); homes.set(region, mark); }
     modal.append(region);
@@ -116,7 +110,7 @@ function place(region) {
     watching.set(region, stop);
     doc.addEventListener('focusin', () => {
       if (!region.isConnected && !homes.has(region)) { stop.abort(); watching.delete(region); return; }
-      const modal = modalOf(doc);
+      const modal = topModal(doc);
       if ((modal ? !modal.contains(region) : homes.has(region)) || !region.matches(':popover-open')) place(region);
     }, { capture: true, signal: stop.signal });
   } else if (!any && off) { off.abort(); watching.delete(region); }

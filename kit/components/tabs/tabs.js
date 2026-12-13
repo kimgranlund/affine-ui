@@ -42,7 +42,8 @@
 import { UIElement } from '../../core/element.js';
 import { createContext } from '../../core/context.js';
 import { signal, untracked } from '../../core/signals.js';
-import { roving } from '../../core/roving.js';
+import { roving, drawnIn } from '../../core/roving.js';
+import { reveal } from '../../core/fit.js';
 
 /**
  * @typedef {{ selected: { readonly value: HTMLElement | null }, shown: { readonly value: HTMLElement | null },
@@ -68,15 +69,6 @@ const disabledOf = (el) => el.hasAttribute('disabled');
 /** A tab's label: its text. @param {Element} tab */
 const labelOf = (tab) => (tab.textContent ?? '').trim();
 
-/** Scrolls the list, and only the list, by the least that shows the tab and the room its scroll padding keeps for the focus ring. Rects, so it holds under rtl. @param {HTMLElement} list @param {HTMLElement} tab */
-const reveal = (list, tab) => {
-  if (list.scrollWidth <= list.clientWidth && list.scrollHeight <= list.clientHeight) return;
-  const b = list.getBoundingClientRect(), r = tab.getBoundingClientRect(), s = getComputedStyle(list);
-  const left = b.left + list.clientLeft + (parseFloat(s.scrollPaddingLeft) || 0), right = b.left + list.clientLeft + list.clientWidth - (parseFloat(s.scrollPaddingRight) || 0);
-  if (r.left < left) list.scrollLeft += r.left - left;
-  else if (r.right > right) list.scrollLeft += r.right - right;
-};
-
 export class UITabs extends UIElement {
   static props = { value: String, disabled: Boolean };
   /** What an agent sees and may do (AgentDescriptor, ../../core/element.js). */
@@ -95,9 +87,9 @@ export class UITabs extends UIElement {
     return list ? /** @type {HTMLElement[]} */ ([...list.querySelectorAll('ui-tab')].filter((t) => t.closest('ui-tabs') === this)) : [];
   }
 
-  /** The tabs a person can reach: neither the tab nor anything between it and the element is hidden. @returns {HTMLElement[]} */
+  /** The tabs a person can reach: neither the tab nor anything between it and the element is hidden or display: none, and the tab is not visibility: hidden. @returns {HTMLElement[]} */
   #drawn() {
-    return this.#all().filter((t) => { for (let e = /** @type {HTMLElement | null} */ (t); e && e !== this; e = e.parentElement) if (e.hidden) return false; return true; });
+    return this.#all().filter((t) => drawnIn(this, t));
   }
 
   /** @param {any} tab */
@@ -218,7 +210,7 @@ export class UITabs extends UIElement {
     });
 
     // Every way the selected tab changes shows it inside the list.
-    this.effect(() => { const s = selected.value; const list = this.list; if (s && list) reveal(list, s); });
+    this.effect(() => { const s = selected.value; const list = this.list; if (s && list) reveal(s, { box: list, axis: 'x', clear: 'scroll-padding' }); });
 
     this.use(roving, {
       items: () => this.#drawn(),

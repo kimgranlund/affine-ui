@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * live.js: announce, the kit's live regions: a message a screen reader speaks and the screen does not show. It imports nothing.
+ * live.js: announce, the kit's live regions: a message a screen reader speaks and the screen does not show. It imports modal.js.
  *
  *   await announce('Saved');                                   // polite: spoken when the reader is idle
  *   await announce('Connection lost', { politeness: 'assertive' });
@@ -22,6 +22,8 @@
  *   - It holds the regions only through their document; no timer outlives a call, no observer, no frame.
  */
 
+import { topModal } from './modal.js';
+
 /** @typedef {'polite' | 'assertive'} Politeness */
 
 /** @type {WeakMap<Document, Map<Politeness, HTMLElement>>} */
@@ -31,9 +33,7 @@ const watched = new WeakSet();
 
 /** @param {Document} doc @returns {HTMLElement} the topmost open modal dialog, or body */
 const host = (doc) => {
-  const modals = /** @type {HTMLDialogElement[]} */ ([...doc.querySelectorAll('dialog')].filter((d) => d.matches(':modal')));
-  const focused = doc.activeElement;
-  return modals.findLast((d) => !!focused && d.contains(focused)) ?? modals.at(-1) ?? doc.body;
+  return topModal(doc) ?? doc.body;
 };
 
 /** @param {Document} doc */

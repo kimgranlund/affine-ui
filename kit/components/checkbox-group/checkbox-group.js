@@ -25,6 +25,7 @@
  */
 import { UIFormElement } from '../../core/form.js';
 import { signal } from '../../core/signals.js';
+import { disabledOf } from '../../core/roving.js';
 
 /** @param {readonly string[]} a @param {readonly string[]} b */
 const same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
@@ -54,7 +55,7 @@ export class UICheckboxGroup extends UIFormElement {
   /** @param {HTMLElement} box */
   #valueOf(box) { const own = /** @type {any} */ (box).value; return own !== undefined ? own : box.getAttribute('value') ?? 'on'; }
   /** @param {HTMLElement} box */
-  #off(box) { return /** @type {any} */ (box).disabled ?? box.hasAttribute('disabled'); }
+  #off(box) { return disabledOf(box); }
 
   /** What is kept: the values written, else the value attribute's words. Reactive. @returns {readonly string[]} */
   #kept() {

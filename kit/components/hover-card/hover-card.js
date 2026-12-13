@@ -26,6 +26,7 @@ import { UIElement } from '../../core/element.js';
 import { signal } from '../../core/signals.js';
 import { anchorPopup, showPopup, hidePopup, onToggle } from '../../core/popup.js';
 import { dismissable } from '../../core/dismiss.js';
+import { topModal } from '../../core/modal.js';
 
 let made = 0;
 /** Milliseconds a resting pointer waits before it opens: longer than a tooltip's, since a card is larger and covers more of the page, so a
@@ -173,7 +174,7 @@ export class UIHoverCard extends UIElement {
     this.#timer = setTimeout(() => {
       this.#timer = undefined;
       if (!this.isConnected || !this.#over || this.#trigger !== t || !t.isConnected) return;
-      const modal = this.ownerDocument.querySelector('dialog:modal');
+      const modal = topModal(this.ownerDocument);
       if (modal && !modal.contains(this)) return;
       this.#show();
     }, Math.max(0, Number(this.delay) || 0));

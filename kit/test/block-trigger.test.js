@@ -359,6 +359,23 @@ await test('block-trigger panel: a click opens it with focus inside; Escape clos
   eq([shape(t, h, panel), document.activeElement === h], [[false, false, 'false'], true], 'a press outside, on nothing focusable, closes it with focus on the handle');
 });
 
+await test('block-trigger panel: Escape under two stacked modal dialogs, the panel in the lower one, belongs to the top dialog: it closes, and the panel stays open', async () => {
+  const A = await mount('<dialog id="A"><block-trigger storage-key=""><block-trigger-handle data-part="handle" aria-label="Open the settings">+</block-trigger-handle><div data-part="panel" popover aria-label="Settings"><button id="in">In</button></div></block-trigger></dialog><dialog id="B"><button id="b1">In B</button></dialog>');
+  const B = stage.querySelector('#B'), t = A.querySelector('block-trigger'), h = handleOf(t), panel = t.querySelector(':scope > [data-part="panel"]');
+  A.showModal();
+  h.focus();
+  await drive([{ press: 'Enter' }]);
+  await until(() => isOpen(panel), 1000);
+  B.showModal();
+  B.querySelector('#b1').focus();
+  await wait(60);
+  eq([A.open, B.open, isOpen(panel)], [true, true, true], 'both dialogs open, the panel open beneath the top one');
+  await drive([{ press: 'Escape' }]);
+  await wait(100);
+  eq([B.open, A.open, isOpen(panel)], [false, true, true], 'Escape closed the top dialog and left the panel');
+  A.close();
+});
+
 await test('block-trigger panel: a modal dialog opened from inside leaves the panel open beneath; when the dialog closes focus is back inside the panel, and the panel still closes as before', async () => {
   const { t, h, panel } = await withPanel(14, '<button id="first">First</button><button id="show">Show everything</button>');
   const dialog = stage.appendChild(Object.assign(document.createElement('dialog'), { className: 'dialog', innerHTML: '<p>Everything</p><button id="inside">Inside</button><button id="inside2">Also inside</button>' }));

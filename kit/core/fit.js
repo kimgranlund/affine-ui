@@ -5,6 +5,7 @@
  *
  *   fit(host, { read, write, observe?, when?, neutral?, mutations?, box?, inline? }) → cleanup
  *   lengths(el) → the border box, the inside, the paddings and the borders of an element, or null
+ *   reveal(el, { box?, axis?, clear?, whole?, height? }) → void   scrolls by the least that puts `el` inside its scrolling box
  *
  * read(drawn) reads layout and writes nothing (a button's read may take its own private state off and back for the length of the read, never a public one). It returns a verdict (any value; two are the same when Object.is says so, or
  * when both are plain objects or arrays with the same entries), or `undefined`: no verdict, the state stays.
@@ -42,6 +43,16 @@
  * pending, on a connected UIElement. Not covered: a size change the browser has not delivered yet, a host with no box (nothing is
  * pending there), anything after disconnect. It never awaits host.settled itself.
  *
+ * reveal(el, options): the one way to scroll an item into view, by the least amount. With `box`, only that element scrolls; without,
+ * each ancestor that scrolls (overflow auto or scroll, with something to scroll), nearest first, and then the page. It compares an
+ * offset of `el` from the box's edge with the box's own client and scroll metrics, in the box's own pixels: a rect's distance is
+ * divided by the ratio of the box's rect to its lengths(), so a zoom or a scale above the box moves nothing (a rect set against
+ * client* under one under-scrolls below 1 and over-scrolls above it). `axis`: 'x', 'y' or 'both' (default). `clear`: room the box keeps
+ * clear at its edges: 'padding' (its padding, a list's), 'scroll-padding' (its scroll-padding, a tab list's) or 'none' (default).
+ * `height`: how much of `el`, from its top and in its own CSS pixels, has to show (a tree's row, not its group); default the whole
+ * element. `whole`: a step in a box is rounded away from zero, because WebKit keeps a scroll offset whole and a fraction would
+ * leave the edge hidden. The page's step is never rounded, and `clear` and `whole` do not reach it. Rects, so it holds under rtl.
+ *
  * Cleanup: every observer disconnected, the pending frame cancelled, the hold released, nothing written.
  */
 import { effect, untracked } from './signals.js';
@@ -76,6 +87,54 @@ export const lengths = (el) => {
   const width = outer ? w : w + across, height = outer ? h : h + down;
   return { width, height, inside: { width: width - across, height: height - down }, padding, border };
 };
+
+/**
+ * @typedef {object} RevealOptions
+ * @property {HTMLElement} [box]  Scroll only this element.
+ * @property {'x' | 'y' | 'both'} [axis]
+ * @property {'none' | 'padding' | 'scroll-padding'} [clear]
+ * @property {boolean} [whole]
+ * @property {number} [height]
+ */
+
+/** @param {Element} el @param {RevealOptions} [options] */
+export function reveal(el, options = {}) {
+  const { box, axis = 'both', clear = 'none', whole = false, height } = options;
+  const scrolls = (/** @type {string} */ o) => o === 'auto' || o === 'scroll';
+  const step = (/** @type {number} */ d) => (whole ? (d < 0 ? Math.floor(d) : Math.ceil(d)) : d);
+  /** @param {HTMLElement} b @param {boolean} x @param {boolean} y */
+  const within = (b, x, y) => {
+    const l = lengths(b), rb = b.getBoundingClientRect(), r = el.getBoundingClientRect(), s = getComputedStyle(b);
+    if (!l || !rb.width || !rb.height) return;
+    const kx = rb.width / l.width, ky = rb.height / l.height;
+    const room = (/** @type {string} */ side) => (clear === 'padding' ? parseFloat(s.getPropertyValue(`padding-${side}`)) : clear === 'scroll-padding' ? parseFloat(s.getPropertyValue(`scroll-padding-${side}`)) : 0) || 0;
+    if (y) {
+      const top = (r.top - rb.top) / ky - b.clientTop, bottom = height === undefined ? (r.bottom - rb.top) / ky - b.clientTop : top + height;
+      const lo = room('top'), hi = b.clientHeight - room('bottom');
+      const d = top < lo ? top - lo : bottom > hi ? bottom - hi : 0;
+      if (d) b.scrollTop += step(d);
+    }
+    if (x) {
+      const left = (r.left - rb.left) / kx - b.clientLeft, right = (r.right - rb.left) / kx - b.clientLeft;
+      const lo = room('left'), hi = b.clientWidth - room('right');
+      const d = left < lo ? left - lo : right > hi ? right - hi : 0;
+      if (d) b.scrollLeft += step(d);
+    }
+  };
+  const wantX = axis !== 'y', wantY = axis !== 'x';
+  if (box) { within(box, wantX, wantY); return; }
+  const doc = el.ownerDocument;
+  for (let b = el.parentElement; b; b = b.parentElement) {
+    if (b === doc.documentElement || b === doc.body) continue;
+    const s = getComputedStyle(b);
+    const y = wantY && scrolls(s.overflowY) && b.scrollHeight > b.clientHeight, x = wantX && scrolls(s.overflowX) && b.scrollWidth > b.clientWidth;
+    if (x || y) within(/** @type {HTMLElement} */ (b), x, y);
+  }
+  const r = el.getBoundingClientRect(), l = lengths(el), w = doc.documentElement.clientWidth, h = doc.documentElement.clientHeight;
+  const bottom = height === undefined || !l?.height ? r.bottom : r.top + height * (r.height / l.height);
+  const dy = !wantY ? 0 : r.top < 0 ? r.top : bottom > h ? bottom - h : 0, dx = !wantX ? 0 : r.left < 0 ? r.left : r.right > w ? r.right - w : 0;
+  if (dx || dy) el.ownerDocument.defaultView?.scrollBy(dx, dy);
+}
 
 /**
  * @typedef {object} FitOptions

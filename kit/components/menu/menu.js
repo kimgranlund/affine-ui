@@ -33,7 +33,7 @@
 import { UIElement } from '../../core/element.js';
 import { signal, untracked } from '../../core/signals.js';
 import { anchorPopup, showPopup, onToggle, stepWidth } from '../../core/popup.js';
-import { roving } from '../../core/roving.js';
+import { roving, drawnIn, disabledOf } from '../../core/roving.js';
 import { typeahead } from '../../core/typeahead.js';
 import { disclosure } from '../../core/disclosure.js';
 import { dismissable } from '../../core/dismiss.js';
@@ -77,12 +77,12 @@ export class UIMenu extends UIElement {
 
   /** Its own items, in order: children, and children of a div role=group; not a submenu's, and none that is not drawn (its own hidden, or a group's). @returns {HTMLElement[]} */
   #items() {
-    return /** @type {HTMLElement[]} */ ([...this.querySelectorAll(':scope > ui-menu-item, :scope > [role="group"] > ui-menu-item')].filter((i) => { const h = i.closest('[hidden]'); return !h || h === this || !this.contains(h); }));
+    return /** @type {HTMLElement[]} */ ([...this.querySelectorAll(':scope > ui-menu-item, :scope > [role="group"] > ui-menu-item')].filter((i) => drawnIn(this, i)));
   }
   /** The item of this menu an event is on: the nearest item or menu round the target, when it is an item of this one. A target on a submenu's own box (its padding, a separator, a group) is no item of either menu. @param {EventTarget | null} t @returns {HTMLElement | null} */
   #own(t) { const near = t instanceof Element ? t.closest('ui-menu-item, ui-menu') : null; return near && isItem(near) && near.closest('ui-menu') === this ? /** @type {HTMLElement} */ (near) : null; }
   /** @param {HTMLElement} i */
-  #off(i) { return !!(/** @type {any} */ (i).disabled ?? i.hasAttribute('disabled')); }
+  #off(i) { return disabledOf(i); }
 
   /** Whether it is showing. Setting it does nothing while its trigger is disabled. */
   get open() { return this.#open.value; }

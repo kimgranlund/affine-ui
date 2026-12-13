@@ -40,7 +40,7 @@
  */
 import { UIElement } from '../../core/element.js';
 import { signal } from '../../core/signals.js';
-import { roving } from '../../core/roving.js';
+import { roving, drawnIn } from '../../core/roving.js';
 import { press, tabStop } from '../shared.js';
 import { CARET_RIGHT } from '../icon/marks.js';
 
@@ -98,10 +98,7 @@ export class UICarousel extends UIElement {
 
   /** The slides a person can reach: not hidden, not display: none, not visibility: hidden, nor the slides part. @returns {HTMLElement[]} */
   #drawn() {
-    return this.#all().filter((s) => {
-      for (let e = /** @type {HTMLElement | null} */ (s); e && e !== this; e = e.parentElement) if (e.hasAttribute('hidden') || getComputedStyle(e).display === 'none') return false;
-      return getComputedStyle(s).visibility === 'visible';
-    });
+    return this.#all().filter((s) => drawnIn(this, s));
   }
 
   /** The selected slide, by the rule in the header. Reads signals. @returns {HTMLElement | null} */

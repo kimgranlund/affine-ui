@@ -66,6 +66,8 @@ import { UITextElement } from '../text-field/text-field.js';
 import { signal, untracked } from '../../core/signals.js';
 import { anchorPopup, showPopup, stepWidth } from '../../core/popup.js';
 import { dismissable } from '../../core/dismiss.js';
+import { disabledOf } from '../../core/roving.js';
+import { reveal } from '../../core/fit.js';
 import { SelectContext, optionLabel } from '../option/context.js';
 import { CARET_UP_DOWN, X } from '../icon/marks.js';
 
@@ -204,7 +206,7 @@ export class UICombobox extends UITextElement {
   /** @param {HTMLElement} option */
   #labelOf(option) { return optionLabel(option); }
   /** @param {HTMLElement} option */
-  #off(option) { return /** @type {any} */ (option).disabled ?? option.hasAttribute('disabled'); }
+  #off(option) { return disabledOf(option); }
   /** @param {HTMLElement} option @param {string} q */
   #matches(option, q) { return !q || this.#labelOf(option).toLowerCase().includes(q) || this.#valueOf(option).toLowerCase().includes(q); }
   /** Hidden by the author: the option itself (not by this element), or an element between it and the list. @param {HTMLElement} option @param {HTMLElement} list */
@@ -251,17 +253,13 @@ export class UICombobox extends UITextElement {
   }
 
   /** Makes `option` the active one and scrolls the list to show it. @param {HTMLElement} option */
-  #moveTo(option) { this.#active.value = option; this.#reveal(option); }
-
-  /** Scrolls the list, and only the list, so that `option` lies inside it with the padding kept clear. @param {HTMLElement} option */
-  #reveal(option) {
-    const list = this.list;
-    if (!list || !this.#showing(list)) return;
-    const pad = parseFloat(getComputedStyle(list).paddingTop) || 0, box = list.getBoundingClientRect(), row = option.getBoundingClientRect();
-    const top = box.top + list.clientTop + pad, bottom = box.top + list.clientTop + list.clientHeight - pad;
-    if (row.top < top) list.scrollTop += row.top - top;
-    else if (row.bottom > bottom) list.scrollTop += row.bottom - bottom;
+  #moveTo(option) {
+    this.#active.value = option;
+    this.#reveal(option);
   }
+
+  /** Scrolls the list, and only the list, by the least that shows `option` with the list's padding kept clear (core/fit.js reveal). @param {HTMLElement} option */
+  #reveal(option) { const list = this.list; if (list && this.#showing(list)) reveal(option, { box: list, axis: 'y', clear: 'padding' }); }
 
   /** Chooses an option: the list closes, then its value is proposed as the text (not when readonly). @param {HTMLElement} option @param {Event} [event] */
   #choose(option, event) {

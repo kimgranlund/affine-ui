@@ -40,6 +40,16 @@
  *   media query changes no attribute, so it is seen only at the next re-run (a key, a focus or any of the above). Its first
  *   write on an item sets data-tabindex="roving" (tabStop() in components/shared.js writes "kit" or "author"), the mark by which ui-grid knows a kit control's tabindex.
  *
+ *   drawnIn(root, el) → boolean              whether `el` is drawn, judged between it and `root` (root excluded): neither it nor an element above it up
+ *                                  to root has the `hidden` attribute (read as an attribute: a custom element may define the property) or computes display: none, and its own visibility is not hidden or collapse (a root that is itself
+ *                                  visibility: hidden does not hide it). Whatever is above root does not count, so the items of a closed popup,
+ *                                  dialog or panel are still its items and the tab stop is written before it opens.
+ *   itemsOf(root, selector, own?) → HTMLElement[]   the elements below root that match `selector`, that root owns (with `own`, a selector for
+ *                                  the container: the element's nearest `own` ancestor is root, so a nested container's items are not
+ *                                  taken) and that are drawn. What a container hands roving as `items`.
+ *   disabledOf(el) → boolean                 an item's own disabled: its property, else its attribute (an item not upgraded yet has no
+ *                                  property, and its upgrade fires nothing a container observes). A group's own disabled and a fieldset's stay the caller's.
+ *
  *   gridNav(root, options) → cleanup        focus mode only; roving tabindex over the cells.
  *     rows: () => HTMLElement[][]  the cells, row by row. Read at each key.
  *     wrap = false                 Right past a row's last cell goes to the next row's first, Left before its first to the
@@ -67,6 +77,20 @@ const WATCH = { childList: true, subtree: true, attributes: true, attributeFilte
 
 /** Whether an item can take focus now: drawn, not visibility: hidden, in no [inert] subtree. @param {HTMLElement} el */
 const focusable = (el) => el.checkVisibility({ visibilityProperty: true }) && !el.closest('[inert]');
+
+/** @param {Element} root @param {Element} el @returns {boolean} */
+export function drawnIn(root, el) {
+  if (!el.isConnected) return false;
+  for (let e = /** @type {Element | null} */ (el); e && e !== root; e = e.parentElement) if (e.hasAttribute('hidden') || getComputedStyle(e).display === 'none') return false;
+  const own = getComputedStyle(el).visibility;
+  return own === 'visible' || getComputedStyle(root).visibility !== 'visible';
+}
+
+/** @param {Element} root @param {string} selector @param {string} [own] @returns {HTMLElement[]} */
+export const itemsOf = (root, selector, own) => /** @type {HTMLElement[]} */ ([...root.querySelectorAll(selector)].filter((el) => (!own || el.closest(own) === root) && drawnIn(root, el)));
+
+/** @param {Element} el @returns {boolean} */
+export const disabledOf = (el) => { const own = /** @type {any} */ (el).disabled; return typeof own === 'boolean' ? own : el.hasAttribute('disabled'); };
 
 /** Whether the keys mirror where `el` is: its computed direction. Pass what lays the items out (their parent), never an item. @param {Element} el */
 const rtl = (el) => getComputedStyle(el).direction === 'rtl';
