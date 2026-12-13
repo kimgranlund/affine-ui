@@ -44,4 +44,8 @@
   ui-slider[size="lg"] > [data-part="thumb"] { top: calc((var(--_slider-height) - var(--_slider-lg-thumb-height)) / 2); height: var(--_slider-lg-thumb-height); }
   ui-slider:focus-visible { outline: var(--_slider-focus-ring); outline-offset: var(--_slider-focus-offset); border-radius: var(--_slider-focus-radius); }
   ui-slider:state(disabled) { opacity: var(--_slider-disabled-opacity); cursor: default; }
+  /* Under forced colours the browser drops a gradient ground, so the filled track would vanish: keep the kit's own colours on the track, as ui-spinner does. */
+  @media (forced-colors: active) {
+    ui-slider > [data-part="track"] { forced-color-adjust: none; }
+  }
 }

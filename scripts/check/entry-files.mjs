@@ -48,6 +48,7 @@ section('entry files');
     const out = [];
     const lines = text.split('\n').filter((l) => l.trim());
     if (lines.length > maxLines) out.push(`${lines.length} of ${maxLines} lines`);
+    for (const l of lines.filter((l) => /^- /.test(l))) if (!/^- When .+, because /.test(l)) out.push(`a bullet does not read "When …, because …": "${l.slice(0, 60)}…"`);
     const long = lines.filter((l) => l.trim().split(/\s+/).length > maxWords);
     if (long.length) out.push(`${long.length} line(s) over ${maxWords} words`);
     const head = /^---\n([\s\S]*?)\n---/.exec(text)?.[1] ?? '';
@@ -80,6 +81,9 @@ section('entry files');
     const deepFs = memoryFs({ '.claude/rules/a.md': '', 'kit/deep/a/b/c.js': '' });
     if ((await ruleProblems(withGlob('kit/**'), deepFs)).length) missed.push('a trailing ** over a folder of subfolders only');
     if ((await ruleProblems(withGlob('kit/deep/a/**'), deepFs)).length) missed.push('a trailing ** two levels down');
+    const bullets = [];
+    for (const [what, text, red] of [['no When', base + '\n- Record it, because it is old.', true], ['no because', base + '\n- When a thing happens, do it.', true], ['a full line', base + '\n- When a thing happens, do it, because it breaks.', false], ['a because with no When', base + '\n- If a thing happens, do it, because it breaks.', true]]) if (((await ruleProblems(text)).some((p) => /does not read "When/.test(p))) !== red) bullets.push(what);
+    check(!bullets.length, 'rules: a bullet that does not read "When …, because …" is refused, a full one passes, on fixtures', 'not as expected: ' + bullets.join(', '));
     check(!(await ruleProblems(base)).length && !missed.length, 'rules: the budget, the paths front matter and the named-file rule each refuse a break, on fixtures', 'not refused: ' + missed.join(', '));
   }
 }

@@ -2,7 +2,7 @@
 // Used by docs/loops/token-blocks/paint.mjs, which renders two trees with it and compares them. The module reads nothing from a tree
 // (it imports nothing), so the same file serves both; a page passes in what the tree provides.
 //
-//   FROZEN                               the 18 components built before the conformance gate (kit/manifest.ts, A11y): a list that may only shrink.
+//   FROZEN                               the 18 components built before the conformance gate (kit/manifest.ts, A11y), less each given a keymap since (K12): a list that may only shrink.
 //                                        A component outside it adds each of its `examples` as a case, as a layer item does.
 //   cases(manifest)                      the cases of one component, pattern, block, shell or private component (a pattern passes `root`, its selector, for a tag
 //                                        it lacks; STATES and EXTRA hold ui- components only): its example, each boolean on and each enum value, each crossed
@@ -19,7 +19,7 @@
 //   standIns(manifests)                  extra, beside the three (it scans the extras' markup too): { name: pathData } for every icon name in a manifest example, to hand
 //                                        to the tree's own registerIcons, so glyphs exist with setIconSource(null).
 
-export const FROZEN = ['icon', 'button', 'field', 'field-group', 'input', 'select', 'option', 'number', 'textarea', 'slider', 'checkbox', 'switch', 'radio-group', 'radio', 'stack', 'card', 'join', 'tier'];
+export const FROZEN = ['icon', 'button', 'field', 'field-group', 'input', 'option', 'number', 'textarea', 'slider', 'checkbox', 'switch', 'radio', 'stack', 'card', 'join', 'tier'];
 
 const kebab = (n) => n.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase());
 const attrOf = (p) => (typeof p.attribute === 'string' ? p.attribute : kebab(p.name));

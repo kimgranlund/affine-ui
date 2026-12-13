@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * agent.js: the agent bridge. It imports change.js only.
+ * agent.js: the agent bridge. It imports change.js and modal.js.
  * Its shapes, tool names and input schemas are UI SDK's `@stable` ones (vercel-labs/ui at 8060d16, page/agent/agent.ts and
  * page/observe/registry.ts); the code and the tool descriptions are the kit's own.
  *

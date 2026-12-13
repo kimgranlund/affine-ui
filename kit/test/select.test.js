@@ -1403,3 +1403,21 @@ await test('ui-select: an open list\'s first row text is on the box\'s text line
     s.open = false; await soon();
   }
 });
+
+await test('ui-select: geometry at 10, 14 and 22px: the box is H tall, its text starts two margins in (D112), the chevron is a square cell H − 2B wide against the border holding a glyph F across', async () => {
+  for (const F of [10, 14, 22]) {
+    // From the formula (CLAUDE.md): S = 2F − 8, H = 4F − 26, M = (H − S) / 2; nothing is read from the element to make the expectation.
+    const H = 4 * F - 26, M = (H - (2 * F - 8)) / 2, B = 1;
+    const root = await mount(`<div class="scope" style="font-size:${F}px;width:30em"><ui-select aria-label="s" style="width:20em"><div data-part="list"><ui-option value="a">Alpha</ui-option><ui-option value="b">Beta</ui-option></div></ui-select></div>`);
+    const box = root.firstElementChild, val = box.querySelector(':scope > [data-part="value"]'), chevron = box.querySelector(':scope > [data-part="chevron"]');
+    const near = (a, e, what) => { if (!(Math.abs(a - e) <= 0.02)) throw new Error(`${F}px: ${what}: expected ${e}, got ${a}`); };
+    const b = box.getBoundingClientRect(), v = val.getBoundingClientRect(), c = chevron.getBoundingClientRect(), g = chevron.querySelector('svg').getBoundingClientRect();
+    near(b.height, H, 'the box is H tall');
+    near(v.left + px(val, 'paddingLeft') - b.left, 2 * M, 'the text starts two margins from the outer edge');
+    near(c.width, H - 2 * B, 'the chevron cell is H − 2B wide');
+    near(c.height, H - 2 * B, 'and as tall');
+    near(b.right - c.right, B, 'its cell meets the border');
+    near(g.width, F, 'the glyph is F across');
+    near(b.right - (g.left + g.width / 2), H / 2, 'and centred on H / 2 from the end edge');
+  }
+});

@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * fit.js: a state decided from a box. It imports signals. A behaviour: mount it with this.use(fit, options), as roving() is;
+ * fit.js: a state decided from a box. It imports signals.js. A behaviour: mount it with this.use(fit, options), as roving() is;
  * what it returns is its cleanup, which this.use runs on disconnect. A plain element works too (nothing is then held).
  *
  *   fit(host, { read, write, observe?, when?, neutral?, mutations?, box?, inline? }) → cleanup

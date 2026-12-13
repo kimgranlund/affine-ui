@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * roving.js: the arrow-key movement of a composite (a radio group, a menu, tabs, a listbox, a tree, a toolbar) and of a
- * grid. It imports signals. Each is a behaviour: mount it with this.use(roving, options), as press() in
+ * grid. It imports signals.js. Each is a behaviour: mount it with this.use(roving, options), as press() in
  * kit/components/shared.js is; what it returns is its cleanup, which this.use runs on disconnect.
  *
  *   roving(root, options) → cleanup

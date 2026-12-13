@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * form.js: UIFormElement, the base of everything that takes part in a form: fields, toggles, buttons.
- * It imports signals and element.
+ * It imports signals.js and element.js.
  *
  * It is a form-associated custom element, so the platform does the work: the value is submitted under `name`,
  * a <fieldset disabled> disables it, a form reset restores it, <label for> names it, :invalid and

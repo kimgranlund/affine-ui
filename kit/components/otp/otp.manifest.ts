@@ -51,6 +51,7 @@ export default defineComponent({
     { name: "beforechange", when: "Before each new value, before the input that announces it. `detail: { key, value, previous, reason, source, event }`, key `value`; reason `input-change` (typing, paste, drop, composition) or `imperative` (`setValue()`, `clear()`). Cancel it to refuse: the code stays. Never for a property write or a form reset.", detail: "{ key, value, previous, reason, source, event }", value: "event.detail.value" },
     { name: "input", when: "On each user edit, `setValue()` or `clear()`." },
     { name: "change", when: "The user commits (blur, or Enter) after editing, as in ui-input." },
+    { name: "beforeinput", when: "Before each edit, from the text part; it bubbles. Cancel it to refuse the edit." },
   ],
   states: [
     { name: "disabled", means: "Takes no input and is dimmed.", reach: "the disabled attribute, or a disabled fieldset above" },

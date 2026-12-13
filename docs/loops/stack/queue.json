@@ -10515,11 +10515,14 @@
         "docs/decisions.md"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-13T02:34:08Z",
       "base": "00bb465e",
       "started": "2026-12-13T02:42:13Z",
-      "before": []
+      "before": [],
+      "finished": "2026-12-13T03:10:34Z",
+      "checked": "static, select,radio-group,slider,progress,splitter",
+      "commit": "783d0e60"
     },
     {
       "id": "L-372",

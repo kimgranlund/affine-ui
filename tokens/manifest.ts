@@ -225,6 +225,12 @@ export type TokenGroup = {
   rules: string[];
   /** Colour group only: the pairs `npm run check` measures. */
   contrast?: ContrastPair[];
+  /** Colour group only (D113): the contrast target of each text strength, APCA Lc, each a named input with its reason. `npm run check` measures each strength on every ground the `contrast` list pairs it with. `target` is a Lc, or `{ below }`: weaker than that strength on the same ground. */
+  strengths?: { role: string; target: number | { below: string }; reason: string }[];
+  /** Colour group only: a ground that redefines a strength in its own scope, as a surface sets `--fill`; `step` is a scale step (`--neutral-12`), at which the check measures the strength there. */
+  strengthScopes?: { ground: string; strength: string; step: string }[];
+  /** Colour group only: a miss of a target on the default palette that is left to the user, each with its reason (`over`: the rung an alpha ground lies over). It stops passing when the strength meets its target there. */
+  strengthAccepted?: { strength: string; ground: string; over?: string; scheme: 'light' | 'dark'; reason: string }[];
   /** The token system the group belongs to. Required: `check` fails on a group without one. */
   system: TokenSystem;
   /** The group's layers, in stack order. Required: `check` fails on a group that declares none, or lacks one its tokens need (`implementation` always; `semantic` with derived entries, roles or a constant guided as semantic; `primitive` with a constant not guided as semantic, and in the colour system always). */

@@ -29,4 +29,8 @@
     to { background-position: calc(2 * var(--_progress-dash)) 0; }
   }
   ui-progress[hidden], ui-progress > [data-part][hidden] { display: none !important; }
+  /* Under forced colours the browser drops a gradient ground, so the marching dashes would vanish: keep the kit's own colours on them, as ui-spinner does. */
+  @media (forced-colors: active) {
+    ui-progress:state(indeterminate) > [data-part="fill"] { forced-color-adjust: none; }
+  }
 }

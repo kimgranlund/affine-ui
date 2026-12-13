@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * lens.js: startLens, the lens of Liquid Glass (tokens/materials, L-097): it bends what is behind a glass surface near its rounded edge, as a convex pane does.
+ * lens.js: startLens, the lens of Liquid Glass (tokens/materials, L-097): it bends what is behind a glass surface near its rounded edge, as a convex pane does. It imports nothing.
  *
  *   const stop = startLens({ attribute: 'data-<the material attribute>', value: 'liquid-glass' });   // every such surface in the document, now and as the page changes
  *   stop();                     // every surface back to its stylesheet's filter, every filter it made removed

@@ -58,6 +58,7 @@ export default defineComponent({
     { name: "beforechange", when: "Before each new text, before the input that announces it. `detail: { key, value, previous, reason, source, event }`, key `value`; reason `input-change` (typing, paste, drop, composition), `item-press` (a click, Enter or Space on a day) or `imperative` (`setValue()`, `clear()`). Cancel it to refuse: the text stays; a refused choice leaves the calendar closed. Never for a property write, a form reset or the calendar opening or closing. The calendar's own beforechange is stopped at the calendar, and its input and change never fire.", detail: "{ key, value, previous, reason, source, event }", value: "event.detail.value" },
     { name: "input", when: "On each user edit, a choice, `setValue()` or `clear()`." },
     { name: "change", when: "A choice of a day changed the text; or the user commits (blur, Enter in the text) after editing, as in ui-input." },
+    { name: "beforeinput", when: "Before each edit, from the text part; it bubbles. Cancel it to refuse the edit." },
   ],
   states: [
     { name: "disabled", means: "Takes no input, never opens and is dimmed.", reach: "the disabled attribute, or a disabled fieldset above" },

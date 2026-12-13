@@ -10,7 +10,7 @@ import { OWED, OWED_FLAG, owedLine, skipLine, skipsIn, endText, ranProblems, pas
 import { fails, section, check, same, diff, checkSources } from './shared.mjs';
 
 export default async function run(S) {
-  const { allTokens, blockProblems, emIn, esb, isTokenRead, line1, stripComments, varCalls } = S;
+  const { allTokens, blockProblems, emIn, esb, isTokenRead, line1, specifiersOf, stripComments, varCalls } = S;
   let emptyDir = null; // the kit section's own, made when it first needs one (tokens' is the tokens section's: each removes its own at exit)
 // ---- kit: each manifest matches its source, the registry is complete ----
 section('kit');
@@ -538,6 +538,89 @@ check(formatTests.status === 0, 'site: the markup formatter (Node tests: real ma
     for (const f of classes) if (effects.some((g) => glob(g).test(f))) problems.push(`sideEffects reaches the class file ${f}: only define files and css have effects`);
   }
   check(!problems.length, 'package.json exports and sideEffects name only files that exist, exports has ./core/*, ./components/*, ./patterns/*, ./blocks/* and ./shells/*, and sideEffects matches every define file and no class file', problems.join('; '));
+}
+// ---- the architecture review's criteria K8, K9 and K11 (docs/code-rubric.md; L-371): what a base gives its subclasses is in their manifests, a gradient or mask has its forced-colours rule, a core header names its imports ----
+{
+  // K8. What each base's own code gives every subclass, read from the base's source below (the table's names must be written there): the events and states a manifest of a component on that base declares.
+  // Not in the table, on purpose: `invalid` and `user-invalid` (form.js sets them on a button too, which never has a validity, so its manifest holds neither), and the affix states, which only a subclass that sets `static affixes` draws (text-field.js).
+  const INHERITED = {
+    UITextElement: { file: 'kit/components/text-field/text-field.js', events: { beforeinput: /\.listen\(part, 'beforeinput'/ }, states: { empty: /this\.state\('empty'/ } },
+    UIFormElement: { file: 'kit/core/form.js', events: {}, states: { disabled: /this\.state\('disabled'/ } },
+    UIToggleElement: { file: 'kit/components/toggle/toggle.js', events: {}, states: { checked: /this\.state\('checked'/ } },
+  };
+  const inheritedProblems = (m) => {
+    const want = INHERITED[m.base];
+    if (!want) return [];
+    const events = new Set((m.events ?? []).map((e) => e.name)), states = new Set((m.states ?? []).map((s) => (typeof s === 'string' ? s : s.name)));
+    return [...Object.keys(want.events).filter((n) => !events.has(n)).map((n) => `events lacks ${n}`), ...Object.keys(want.states).filter((n) => !states.has(n)).map((n) => `states lacks ${n}`)]
+      .map((x) => `${x}, which ${m.base} gives it (${want.file})`);
+  };
+  const k8 = list.flatMap((m) => inheritedProblems(m).map((p) => `${m.tag}: ${p}`));
+  check(!k8.length, 'kit: each component declares the events and states its base class gives it (K8: UITextElement beforeinput and empty, UIFormElement disabled, UIToggleElement checked)', k8.join('; '));
+  {
+    const grounding = [];
+    for (const [base, t] of Object.entries(INHERITED)) {
+      const code = stripComments(await read(t.file));
+      for (const [n, re] of [...Object.entries(t.events), ...Object.entries(t.states)]) if (!re.test(code)) grounding.push(`${base}'s table names ${n}, which ${t.file} does not write`);
+    }
+    check(!grounding.length && Object.keys(INHERITED).every((b) => list.some((m) => m.base === b)), 'kit: each name the K8 table gives a base is written by that base\'s source, and each base has a component', grounding.join('; '));
+    const probe = { base: 'UITextElement', events: [{ name: 'beforeinput' }], states: [{ name: 'empty' }] };
+    const bad = [['an event missing', { ...probe, events: [] }, /events lacks beforeinput/], ['a state missing', { ...probe, states: [] }, /states lacks empty/], ['a string state is read', { ...probe, states: ['empty'] }, null], ['the toggle base', { base: 'UIToggleElement', events: [], states: [] }, /states lacks checked/], ['the form base', { base: 'UIFormElement', events: [], states: [] }, /states lacks disabled/]]
+      .filter(([, m, want]) => (want ? !inheritedProblems(m).some((p) => want.test(p)) : inheritedProblems(m).length));
+    check(!inheritedProblems(probe).length && !bad.length, 'kit: the K8 rule passes a manifest that holds what its base gives and refuses each one that lacks an event or a state, on fixtures', 'not as expected: ' + bad.map((b) => b[0]).join(', '));
+  }
+
+  // K9. A stylesheet that paints a box with a gradient, a mask or an image in `background`, `background-image`, `mask` or `mask-image` has a forced-colours rule that keeps its colours, as spinner.css has: the browser drops
+  // such a ground and the painted part would vanish. A custom property that holds a gradient (a rim's `--_x-rim`) paints nothing by itself and is not read.
+  const forcedProblems = (css) => {
+    const code = stripComments(css);
+    const paints = [...code.matchAll(/(?<![\w-])(?:-webkit-)?(?:background|background-image|mask|mask-image)\s*:\s*([^;{}]*)/gi)].filter((x) => /(?:gradient|url)\s*\(/i.test(x[1]));
+    if (!paints.length) return [];
+    const kept = /@media\s*\(\s*forced-colors\s*:\s*active\s*\)\s*\{[^@]*?forced-color-adjust\s*:\s*none/i.test(code);
+    return kept ? [] : [`paints with a gradient, a mask or an image (${paints[0][0].trim().slice(0, 40)}…) and has no @media (forced-colors: active) rule with forced-color-adjust: none`];
+  };
+  const k9 = [];
+  for (const m of list) for (const f of cssFiles(m)) { const css = await read('kit/components', f).catch(() => ''); for (const p of forcedProblems(css)) k9.push(`kit/components/${f} ${p}`); }
+  check(!k9.length, 'kit: every component stylesheet that paints with a gradient, a mask or an image in background or mask has a forced-colours rule with forced-color-adjust: none (K9)', k9.join('; '));
+  {
+    const paint = 'ui-x > [data-part="fill"] { background: linear-gradient(to right, red 50%, blue 50%); }';
+    const rule = '@media (forced-colors: active) { ui-x > [data-part="fill"] { forced-color-adjust: none; } }';
+    const cases = [['a gradient with its rule', paint + rule, false], ['a gradient with no rule', paint, true], ['a rule only inside a comment', paint + `/* ${rule} */`, true], ['a spaced, upper-case rule', paint + '@MEDIA ( FORCED-COLORS : ACTIVE ) { ui-x { FORCED-COLOR-ADJUST : NONE; } }', false],
+      ['a mask', 'ui-x::before { mask: radial-gradient(closest-side, transparent 50%, black 50%); }', true], ['a url image', 'ui-x { background-image: url(a.svg); }', true], ['a rim in a custom property only', 'ui-x { --_x-rim: linear-gradient(red, blue); background: var(--_x-rim) red; }', false],
+      ['a rule with no forced-color-adjust', paint + '@media (forced-colors: active) { ui-x { color: red; } }', true], ['a plain background', 'ui-x { background: red; }', false]];
+    const wrong = cases.filter(([, css, red]) => (forcedProblems(css).length > 0) !== red).map((c) => c[0]);
+    check(!wrong.length, 'kit: the K9 rule refuses a gradient, a mask and an image with no forced-colours rule (a commented one, or one without forced-color-adjust, included) and passes a rim held in a custom property, on fixtures', 'not as expected: ' + wrong.join(', '));
+  }
+
+  // K11. A core module's header is "<file>.js: <what>. It imports <a.js, b.js and c.js | nothing>", and names exactly the files the module imports (esbuild reads them: a type import in a comment is none).
+  const headerProblems = (file, text, specs) => {
+    const name = file.split('/').pop();
+    const head = /^(?:\/\/[^\n]*\n)*\s*\/\*\*([\s\S]*?)\*\//.exec(text)?.[1]?.replace(/\n\s*\* ?/g, ' ').replace(/^\s*\* ?/, '').trim();
+    if (head === undefined) return [`${file} has no header comment`];
+    const out = [];
+    if (!head.startsWith(`${name}: `)) out.push(`${file}: the header starts "${head.slice(0, 30)}…", not "${name}: <what it is>."`);
+    const said = /\bIt imports (nothing|[\w-]+(?:\.[\w-]+)*(?:(?:,\s*|,?\s+and\s+)(?!which\b)[\w-]+(?:\.[\w-]+)*)*)/.exec(head);
+    if (!said) { out.push(`${file}: the header has no sentence "It imports …" (a.js, b.js and c.js, or nothing)`); return out; }
+    const named = said[1] === 'nothing' ? [] : said[1].split(/,\s*|,?\s+and\s+/).filter(Boolean);
+    for (const n of named) if (!n.endsWith('.js')) out.push(`${file}: the header writes "${n}", a file is written with its extension (${n}.js)`);
+    const real = [...new Set(specs.map((s) => s.replace(/^\.\//, '')))].sort(), said2 = [...new Set(named)].sort();
+    if (JSON.stringify(real) !== JSON.stringify(said2)) out.push(`${file}: the header says it imports ${said2.join(', ') || 'nothing'}, the code imports ${real.join(', ') || 'nothing'}`);
+    return out;
+  };
+  const coreFiles = (await readdir(at('kit/core'))).filter((f) => f.endsWith('.js')).sort();
+  const k11 = [];
+  for (const f of coreFiles) { const text = await read(`kit/core/${f}`); k11.push(...headerProblems(`kit/core/${f}`, text, await specifiersOf(text, f))); }
+  check(!k11.length, `kit: each of the ${coreFiles.length} kit/core modules has a header "<file>.js: <what>. It imports …" that names exactly the files it imports (K11)`, k11.join('; '));
+  {
+    const hdr = (s) => `// @ts-check\n/**\n * x.js: a thing. ${s}\n */\n`;
+    const cases = [['a true list', hdr('It imports a.js and b.js, which draws.') + "import './a.js';\nimport { y } from './b.js';\n", ['./a.js', './b.js'], false], ['nothing, true', hdr('It imports nothing.'), [], false], ['an import the header omits', hdr('It imports a.js only.'), ['./a.js', './b.js'], true],
+      ['a name the code does not import', hdr('It imports a.js and b.js.'), ['./a.js'], true], ['imports nothing but imports', hdr('It imports nothing.'), ['./a.js'], true], ['no sentence', hdr('Another sentence.'), [], true], ['a name with no extension', hdr('It imports a.'), ['./a.js'], true],
+      ['a header that does not start with the file', '/**\n * A thing. It imports nothing.\n */\n', [], true], ['no header', 'export const x = 1;\n', [], true]];
+    const wrong = cases.filter(([, text, specs, red]) => (headerProblems('kit/core/x.js', text, specs).length > 0) !== red).map((c) => c[0]);
+    check(!wrong.length, 'kit: the K11 rule passes a header that names its imports and refuses one that omits or adds a file, names none, has no sentence or does not start with its file name, on fixtures', 'not as expected: ' + wrong.join(', '));
+    const real = await specifiersOf("import { a } from './a.js';\n/** @type {import('./c.js').T} */\nconst z = import('./d.js'); const u = import(v);\nexport { q } from './e.js';\n", 'x.js');
+    check(JSON.stringify(real.sort()) === JSON.stringify(['./a.js', './d.js', './e.js']), 'kit: the imports K11 compares are read by esbuild: a static import, a literal import() and an export-from count; a type import in a comment and a computed import() do not', `read ${real.join(', ')}`);
+  }
 }
   Object.assign(S, { layerData, list, layerSheets });
 }

@@ -2,7 +2,7 @@
 /**
  * popup.js: the base of every popup the kit floats (popover, tooltip, menu, a row preview, a floating panel). The Popover
  * API puts it in the top layer, CSS anchor positioning places it, and no script places or follows it (stepWidth measures it once, at the open; ui-menu under rtl reads its place once then, below): no listener on
- * scroll or resize, no frame, no observer. It imports nothing.
+ * scroll or resize, no frame, no observer. It imports fit.js.
  *
  *   const release = anchorPopup(panel, button);      // panel: an element with a popover attribute
  *   await showPopup(panel);                           // resolves at the panel's `toggle`

@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * dismiss.js: dismissable, the one stack of open layers (popovers, menus, tooltips) per document, and the three ways
- * a layer is dismissed: Escape, a press outside, focus leaving. Its one import is modal.js.
+ * a layer is dismissed: Escape, a press outside, focus leaving. It imports modal.js only.
  *
  *   this.effect(() => {
  *     if (!this.open) return;

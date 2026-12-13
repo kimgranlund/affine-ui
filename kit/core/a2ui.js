@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * An A2UI adapter (L-208): A2UI basic-catalog component JSON in, Affine markup out. The markup is what `@affine-ui/catalog`'s validator reads; a page inserts it and the loader (loader.js) brings each tag's files.
+ * a2ui.js: an A2UI adapter (L-208): A2UI basic-catalog component JSON in, Affine markup out. The markup is what `@affine-ui/catalog`'s validator reads; a page inserts it and the loader (loader.js) brings each tag's files. It imports media.js.
  *
  *   const { toMarkup } = createA2ui(mapping);          // mapping: @affine-ui/catalog/a2ui.json, `{ components, icons }`, built from kit/a2ui.ts
  *   const { markup, notes } = toMarkup('root', list);  // a component (an object) or an id in `list`, the flat list of components

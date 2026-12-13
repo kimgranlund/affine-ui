@@ -31,6 +31,20 @@ section('records');
   }
   check(!docBad.length, 'docs: every document (.md or .json) is in docs/registry.ts, with the status its third line, or a JSON document\'s status field, states', docBad.join('; '));
 
+  // Each decision row of docs/decisions.md has four cells, # | Decision | Why | Cost, once an escaped pipe (`\|`) is no divider (docs/language-rubric.md; L-371). A status in the Cost cell is allowed for now.
+  const decisionRowProblems = (text) => text.split('\n').filter((l) => /^\| D\d+ \|/.test(l)).flatMap((l) => {
+    const cells = l.replace(/\\\|/g, '\u0001').split('|'), id = /^\| (D\d+) \|/.exec(l)[1];
+    return cells.length === 6 && cells[0] === '' && cells[5].trim() === '' ? [] : [`${id} has ${Math.max(cells.length - 2, 0)} cells, not four (escape a pipe inside a cell as \\|; a row ends with " |")`];
+  });
+  const decisionProblems = decisionRowProblems(await read('docs/decisions.md'));
+  check(!decisionProblems.length, 'docs/decisions.md: every `| D<n> |` row has four cells: the id, the decision, why and the cost', decisionProblems.join('; '));
+  {
+    const row = (s) => `| D1 | a | b | c |${s}`;
+    const wrong = [['a well-formed row', decisionRowProblems(row('')).length === 0], ['a short row', decisionRowProblems('| D1 | a | b |').length === 1], ['two cells', decisionRowProblems('| D1 | a |').length === 1], ['an unescaped pipe', decisionRowProblems('| D1 | a | b|c | d |').length === 1], ['an escaped pipe', decisionRowProblems('| D1 | a \\| b | c | d |').length === 0],
+      ['an empty cost cell', decisionRowProblems('| D1 | a | b | |').length === 0], ['a row with no closing pipe', decisionRowProblems('| D1 | a | b | c').length === 1], ['a header row is not a decision', decisionRowProblems('| # | Decision | Why |').length === 0]].filter((c) => !c[1]).map((c) => c[0]);
+    check(!wrong.length, 'docs/decisions.md: the four-cell rule refuses a short row, an unescaped pipe and an open row, and passes an escaped pipe and an empty cell, on fixtures', 'not as expected: ' + wrong.join(', '));
+  }
+
   // The register: the "Open decisions" section of docs/STATE.md. A reference to a Q id anywhere else must name an entry it holds.
   const state = await read('docs/STATE.md');
   const regText = state.slice(state.indexOf('\n## Open decisions'), state.indexOf('\n## ', state.indexOf('\n## Open decisions') + 4));

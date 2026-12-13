@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * element.js: UIElement, the base every component grows from. It imports signals, html and context.
+ * element.js: UIElement, the base every component grows from. It imports signals.js, html.js, context.js, change.js and locale.js.
  *
  * A component is a light-DOM custom element: the element itself is the control, and its children are the
  * author's. There is no shadow root and no stylesheet in script: a component's CSS is the file beside it.

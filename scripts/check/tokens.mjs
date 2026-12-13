@@ -21,6 +21,18 @@ section('tokens');
 const groups = await tokenGroups();
 const groupFolders = await manifestFolders('tokens');
 check(same(groups.map((g) => g.id), groupFolders), 'tokens/registry.ts lists every group folder', diff(groups.map((g) => g.id), groupFolders));
+{
+  // T2 (docs/code-rubric.md; L-371): a group's manifest holds only the fields `TokenGroup` declares in tokens/manifest.ts (read as text: a type is no value).
+  const typeText = await read('tokens/manifest.ts');
+  const fieldsOf = (text) => { const body = /export type TokenGroup = \{([\s\S]*?)\n\};/.exec(text)?.[1] ?? ''; return [...body.matchAll(/^ {2}(\w+)\??:/gm)].map((m) => m[1]); };
+  const extraKeys = (manifest, fields) => Object.keys(manifest).filter((k) => !fields.includes(k));
+  const fields = fieldsOf(typeText);
+  const extra = groups.flatMap((g) => extraKeys(g, fields).map((k) => `tokens/${g.id}: ${k}`));
+  check(fields.length > 10 && !extra.length, 'tokens: every group manifest holds only the fields TokenGroup declares in tokens/manifest.ts (T2)', extra.length ? `not in TokenGroup: ${extra.join(', ')}; add the field to the type, or take it out` : `TokenGroup read ${fields.length} fields`);
+  const fixture = `export type TokenGroup = {\n  id: string;\n  /** doc */\n  files: string[];\n  extra?: number;\n};\n`;
+  const wrong = [['a field of the type', extraKeys({ id: 1, extra: 2 }, fieldsOf(fixture)).length === 0], ['a field not in the type', extraKeys({ id: 1, other: 2 }, fieldsOf(fixture)).join() === 'other'], ['an optional field is read', fieldsOf(fixture).includes('extra')], ['a field only in a comment is not read', !fieldsOf(fixture.replace('extra?: number;', '/* extra?: number; */')).includes('extra')]].filter((c) => !c[1]).map((c) => c[0]);
+  check(!wrong.length, 'tokens: the T2 rule refuses a manifest field the type does not declare and reads an optional one, on fixtures', 'not as expected: ' + wrong.join(', '));
+}
 const declared = (block) => [...block.matchAll(/^\s*(--[\w-]+):\s*(.+?);/gm)].map((m) => [m[1], m[2]]);
 const declaredAnywhere = (block) => [...block.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2]]);
 const allTokens = new Set();

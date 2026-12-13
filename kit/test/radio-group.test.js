@@ -17,7 +17,7 @@ await test('ui-radio-group: radios find the group by context, one tab stop, arro
   eq(data(f), { plan: 'team' }, 'Space selects');
 });
 
-await test('ui-radio and ui-radio-group: size sm, md and lg at 10, 14 and 22px; a group\'s size reaches its radios by a rule, a radio\'s own wins', async () => {
+await test('ui-radio and ui-radio-group: geometry at 10, 14 and 22px: size sm, md and lg; a group\'s size reaches its radios by a rule, a radio\'s own wins', async () => {
   const read = (el) => { const mark = el.querySelector('[data-part="mark"]'), r = mark.getBoundingClientRect(); return [r2(r.width), r2(r.height), r2(parseFloat(getComputedStyle(mark, '::before').width)), px(mark, 'marginTop'), r2(el.getBoundingClientRect().height)]; };
   for (const F of [10, 14, 22]) {
     const icon = await iconSizes(F);

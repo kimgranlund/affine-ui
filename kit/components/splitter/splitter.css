@@ -33,4 +33,8 @@
   ui-splitter > [data-part="handle"]:active { background-image: linear-gradient(var(--_splitter-hover-line-color), var(--_splitter-hover-line-color)); }
   ui-splitter > [data-part="handle"]:focus-visible { outline: var(--_splitter-focus-ring); outline-offset: var(--_splitter-focus-offset); }
   ui-splitter[hidden], ui-splitter > [data-part][hidden] { display: none !important; }
+  /* Under forced colours the browser drops a gradient ground, so the handle's line would vanish: keep the kit's own colours on it, as ui-spinner does. */
+  @media (forced-colors: active) {
+    ui-splitter > [data-part="handle"] { forced-color-adjust: none; }
+  }
 }
