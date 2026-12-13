@@ -410,19 +410,8 @@ Each layer's `result.md` holds its picks (not confirmed unless a decision says s
 
 ### Tracked (since 2026-12-10, the user's "keep track of ALL other mentioned open tasks and suggestions"): every open task and suggestion, until done or dropped by the user. Strike an item only when it is done, with where.
 
-- **Overnight run (2026-12-11, the user's /goal "complete all open tasks while I sleep"), in order; strike each when done:**
-  1. Gate L-324, L-325. Then a batch, before L-326 changes `stack.mjs`. Then L-326, then L-327 (its scope narrowed to the L-319 to L-321 folders), then a batch.
-  2. Records: STATE lines for L-280, L-322, L-323, L-328. Correct the route trial's "37 consumer" and "sixteen choices". Sync the runs board. Write the L-315 review's learning as a rule (in L-326).
-  3. Reviews, one full check at a time, one fix round each (a second-round finding is recorded, not built):
-     - L-322, driving the erased-time route;
-     - L-312 to L-314;
-     - L-280, L-290, L-323;
-     - L-281, L-289, L-295, L-297 to L-299, L-301 to L-303;
-     - L-324 to L-327.
-  4. The chat plan, filed as a registered document, with its questions in the register by Q id. No chat part is built until the user answers.
-  5. L-283 to L-285 and L-287: build each only if its plan has no question for the user. L-286 (framework dependencies) and L-294 (rewires `stack.mjs`) wait for the user's word.
-  - **The user's, not done overnight:** the push, the tag, a version bump or news, republishing pages, the register's questions.
-- **The next release (the user, 2026-12-11, "Wait for full chat"):** no release until the chat plan is whole: the trace (step 10), the transcript (13), the renderer (14, high-risk review) and the demo page (16), each reviewed; then a green batch in three engines, and the version (0.42.0 proposed), news, push and tag are the user's.
+- ~~**Overnight run (2026-12-11)**~~: done. Its gates, batches, records and reviews are in the review lines above (L-312 to L-314, L-280, L-290, L-323, L-281 to L-303, L-324 to L-329); the chat plan was answered (D152 to D162) and built; L-283 to L-287 wait in the queue.
+- ~~**The next release (the user, 2026-12-11, "Wait for full chat")**~~: done as 0.42.0 (below).
 - **0.42.0 (2026-12-12):** the chat plan is whole (steps 2 to 16) and reviewed: the renderer's high-risk review (fixes L-367), the chat layers' review (fixes L-368); version 0.42.0 and its news in L-369 at 37b7e987. The batch at 37b7e987 ran 7,052 passes, static, Chromium and Firefox, with one FAIL: WebKit not run, the screen locked. The code review ran (L-370). green-131 at 409c2771: 10,283 passes (Chromium 3,230, Firefox 3,229, WebKit 3,227), 0 FAIL. The user pushed `main`, `green-131` and `v0.42.0` (on 409c2771); the pages are republished from green-131. Q72 and Q73 are open in the register; neither blocks the release.
 - **L-370** (2026-12-12): the local code review of origin/main..HEAD (128 commits) found three important bugs and a nit, all fixed: an image inside a link is its alt text, so no `a` is inside an `a` (the badge form `[![b](i)](v)`), and an image opener stays live after a link in its alt; a send from the composer's queue moves no focus; a transcript keeps its Stopped and Failed statuses across a detach. Each test red on the old code in Chromium and Firefox; WebKit owed to the batch. Notes recorded: a menu group keeps its own `aria-labelledby` when a page adds an `aria-label` later; `stack.mjs undo` of a layer that is not the newest commit conflicts on `queue.json`.
 - **Queued layers:** after the first publish, L-283 (behaviour without component CSS), L-284 (own theme: export to theme as a bin), L-285 (tokens as W3C JSON), L-286 (framework examples: React, Vue, Svelte, Astro, Vitest browser mode, a real Vite run, webpack or Rollup; the plain-HTML example rendered by a check line), L-287 (the authoring guide in the kit package).
@@ -434,8 +423,8 @@ Each layer's `result.md` holds its picks (not confirmed unless a decision says s
 - **Released 0.40.2 (2026-12-10):** by the publish workflow's first run on `v0.40.2` (48641616873), on `green-125`: tokens, kit and catalog with provenance; latest on npm about 25 minutes after; a scratch install from the registry validated a page with `npx affine-ui-validate` (exit 0) and holds the new package READMEs. It carries L-305 (D142) and L-304 (D141, the READMEs); the review of L-305 then failed on four languages (L-309).
 - **Publishing by tag (D139, L-299):** `.github/workflows/publish.yml` publishes the three packages when the user pushes `v<version>` on a commit a `green-<n>` tag names; the repository secret `NPM_TOKEN` is set (the user, 2026-12-10). Run five times, 0.40.1 to 0.41.0.
 - **Pages:** the site, demo and jig republished from `green-131` (0.42.0) on 2026-12-12, their hashes in `docs/registry.ts`.
-- **To review:** L-281, L-289, L-295, L-297 to L-299, L-301 to L-303, L-312 to L-314, L-290; L-288, L-291, L-292, L-296, L-307, L-308 and L-319 to L-321 are under review (2026-12-11).
-- **Open questions:** none.
+- ~~**To review**~~: done. Every layer the list named was reviewed on 2026-12-11; the verdicts are in the review lines above.
+- **Open questions:** Q72 and Q73, in the register.
 - **GitHub page:** a social preview, 1280 by 640, real components in light and dark (needs the user's eye); a homepage once the site is public (today a claude.ai artifact behind sign-in; GitHub Pages from a green copy is a suggestion, not decided).
 - **The author email:** since 2026-12-11 this repo's git email is the GitHub noreply address (the user's); commits before it keep the personal one.
 - **From the headless restructure's session (2026-12-10):** built in L-288: four rules under `.claude/rules/`; the root's "No shadow roots, no barrels", "tree-shakeable" and D23's rejected options. L-280 put the digest in context, and L-281 added add-a-component.
