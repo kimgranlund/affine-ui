@@ -11066,8 +11066,9 @@
         "scripts/stack.mjs"
       ],
       "after": [],
-      "state": "queued",
-      "asked": "2026-12-13T23:52:56Z"
+      "state": "dropped",
+      "asked": "2026-12-13T23:52:56Z",
+      "note": "--say"
     }
   ],
   "greenCounts": {
