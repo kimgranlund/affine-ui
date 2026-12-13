@@ -150,13 +150,6 @@ for (const zoom of [0.5, 2]) {
       root.style.zoom = String(zoom);
       const w = await mount(`<div class="scope" style="font-size:14px">${sel('s', 3, 'position:fixed;top:60px;left:40px;width:200px')}${sel('f', 3, 'position:fixed;bottom:20px;left:300px;width:200px')}</div>`);
       const [s, f] = [w.querySelector('#s'), w.querySelector('#f')];
-      // Firefox places every anchored popup under a root zoom of 2 over its anchor (the combobox's list too: a gap of -0.95 of the box's height, L-383). Pinned as it is, so the test goes red when Firefox fixes it.
-      if (zoom > 1 && navigator.userAgent.includes('Firefox')) {
-        await open(s);
-        const over = (listOf(s).getBoundingClientRect().top - s.getBoundingClientRect().bottom) / s.getBoundingClientRect().height;
-        eq(over < 0, true, `Firefox at zoom 2: the list lies over the box, as the engine places it (a gap of ${over.toFixed(2)} box heights; -0.95 at 720 high, -0.49 at 800)`);
-        return;
-      }
       await open(s);
       let b = s.getBoundingClientRect(), l = listOf(s).getBoundingClientRect();
       const share = len(w, 'var(--margin)') / b.height;
@@ -188,28 +181,61 @@ const framed = async (width, height, body, ready) => {
 };
 const midIn = (frame, el) => { const f = frame.getBoundingClientRect(), r = el.getBoundingClientRect(); return [Math.round(f.left + r.left + r.width / 2), Math.round(f.top + r.top + r.height / 2)]; };
 
-// Finding 1: where the list slid over the box, the release of the press that opened it is under the pointer, over a row.
+await test('ui-select list: opened by a script on a box below the fold it stays open, and closes when the box has been in view and leaves it', async () => {
+  const w = await mount(`<div class="scope" style="font-size:14px"><div style="height:${window.innerHeight * 2}px"></div>${sel('s', 3, 'width:200px')}<div style="height:${window.innerHeight * 2}px"></div></div>`);
+  const s = w.querySelector('#s');
+  s.open = true; await soon(); await frames2(); await frames2();
+  eq([s.open, isOpen(s)], [true, true], 'open on a box below the fold, two frames on');
+  s.scrollIntoView({ block: 'center' }); await frames2(); await frames2();
+  eq(s.open, true, 'scrolled into view: still open');
+  window.scrollTo(0, 0); await frames2(); await frames2(); await soon();
+  eq([s.open, isOpen(s)], [false, false], 'scrolled out of view again: closed');
+});
+
+// L-388: the list never covers its box. It opens on the side with more room (position-try-order: most-height) and is capped to that side's room less the gap, so it scrolls inside; the
+// reviewers' fixtures (600 by 300, 740 by 360 at 14px, 1280 by 640 at 16px, 600 by 260) with the box high and low in them. Every row's centre picks, by a click and by a touch tap.
+const FIXTURES = [
+  { w: 600, h: 300, f: 14, n: 12, v: 'v0', left: 0, wide: 300, tops: [120, 200] },
+  { w: 740, h: 360, f: 14, n: 8, v: 'v6', left: 40, wide: 240, tops: [160, 250] },
+  { w: 1280, h: 640, f: 16, n: 10, v: 'v7', left: 40, wide: 240, tops: [300, 480] },
+  { w: 600, h: 260, f: 16, n: 12, v: 'v0', left: 40, wide: 200, tops: [100, 170] },
+];
+/** A touch tap on an element as the browser sends it: pointerdown and pointerup, then the click, on the same element, all at its centre. */
+const tapOn = async (d, el, [x, y]) => {
+  const view = d.defaultView, init = { bubbles: true, cancelable: true, composed: true, clientX: x, clientY: y, pointerType: 'touch', pointerId: 7, isPrimary: true, button: 0, view };
+  el.dispatchEvent(new view.PointerEvent('pointerdown', { ...init, buttons: 1 }));
+  el.dispatchEvent(new view.PointerEvent('pointerup', init));
+  el.dispatchEvent(new view.MouseEvent('click', { bubbles: true, cancelable: true, composed: true, clientX: x, clientY: y, detail: 1, view }));
+  await soon(); await frames2();
+};
 for (const kind of POPUPS) {
-  await test(`${kind.tag} list: a press and release at the same point on the box picks nothing and leaves the list open, even where the list covers the box (600 by 300)`, async () => {
-    const frame = await framed(600, 300, `<div class="scope" style="font-size:14px"><div style="height:120px"></div><div style="width:300px">${kind.box('s', 12, '', 'value="v0"')}</div></div>`, (d) => d.getElementById('s')?.getBoundingClientRect().height > 0);
-    const d = frame.contentDocument, s = d.getElementById('s');
-    const [x, y] = midIn(frame, s), before = s.value;
-    // A select opens on the press, so its release comes up over the list; a combobox opens on the click, after the release, so nothing is under the pointer when it comes up.
-    await drive(kind.opensOnClick ? [{ click: [x, y] }] : [{ down: [x, y] }]); await soon(); await frames2();
-    const list = kind.list(s), l = list.getBoundingClientRect(), f = frame.getBoundingClientRect();
-    const under = d.elementFromPoint(x - f.left, y - f.top)?.closest('ui-option');
-    // The select's list must cover the press point with another row, or the test proves nothing; the combobox's has no release to land on.
-    eq(kind.opensOnClick ? [list.matches(':popover-open')] : [list.matches(':popover-open'), l.top <= y - f.top && y - f.top <= l.bottom, !!under && under.getAttribute('value') !== 'v0'], kind.opensOnClick ? [true] : [true, true, true], 'precondition: the list is open (the select\'s covers the press point, with a row other than the chosen one under it)');
-    if (!kind.opensOnClick) await drive([{ up: [x, y] }]);
-    await soon(); await frames2();
-    eq([list.matches(':popover-open'), s.value], [true, before], 'the release picked nothing and the list stays open');
-  });
+  for (const z of FIXTURES) for (const top of z.tops) {
+    await test(`${kind.tag} list: the list never covers the box and every row's centre picks, on a click and on a tap (${z.w} by ${z.h}, box at ${top})`, async () => {
+      const frame = await framed(z.w, z.h, `<div class="scope" style="font-size:${z.f}px">${kind.box('s', z.n, `position:fixed;top:${top}px;left:${z.left}px;width:${z.wide}px`, kind.opensOnClick ? '' : `value="${z.v}"`)}</div>`, (d) => d.getElementById('s')?.getBoundingClientRect().height > 0);
+      const d = frame.contentDocument, s = d.getElementById('s'), list = kind.list(s), f = frame.getBoundingClientRect(), initial = s.value;
+      const opened = async () => { s.open = true; await soon(); await frames2(); };
+      await opened();
+      const b = s.getBoundingClientRect(), l = list.getBoundingClientRect();
+      eq([list.matches(':popover-open'), l.bottom <= b.top + 0.01 || l.top >= b.bottom - 0.01, l.top >= -0.5, l.bottom <= d.documentElement.clientHeight + 0.5], [true, true, true, true], `open, off the box and inside the viewport (list ${l.top} to ${l.bottom}, box ${b.top} to ${b.bottom}, viewport ${d.documentElement.clientHeight})`);
+      for (const how of ['click', 'tap']) for (let i = 0; i < z.n; i++) {
+        if (!list.matches(':popover-open')) await opened();
+        const row = s.querySelectorAll('ui-option')[i];
+        row.scrollIntoView({ block: 'nearest' }); await frames2();
+        const r = row.getBoundingClientRect(), lr = list.getBoundingClientRect(), top0 = Math.max(r.top, lr.top), bottom0 = Math.min(r.bottom, lr.bottom), y = (top0 + bottom0) / 2, x = r.left + r.width / 2;
+        eq(bottom0 - top0 > 0, true, `the row ${i} is in the list's view`);
+        if (how === 'click') await drive([{ click: [Math.round(f.left + x), Math.round(f.top + y)] }]); else await tapOn(d, d.elementFromPoint(x, y), [x, y]);
+        await soon(); await frames2();
+        eq([list.matches(':popover-open'), s.value], [false, `v${i}`], `a ${how} on the row ${i}'s centre picked it and closed the list`);
+        s.value = initial; await soon();
+      }
+    });
+  }
 }
 
-// Finding 2: every option is reachable where the viewport is shorter than eight rows.
-for (const kind of POPUPS) {
-  await test(`${kind.tag} list: in a viewport shorter than eight rows (600 by 260) the list lies inside it and the first and last options come into view`, async () => {
-    const frame = await framed(600, 260, `<div class="scope" style="font-size:16px">${kind.box('s', 12, 'position:fixed;top:100px;left:40px;width:200px')}</div>`, (d) => d.getElementById('s')?.getBoundingClientRect().height > 0);
+// Finding 2, and the same under [flush] (its own max-height rule: the caps of both are held by the flush run): every option is reachable where the viewport is shorter than eight rows.
+for (const [kind, flush] of POPUPS.flatMap((k) => [[k, ''], [k, 'flush']])) {
+  await test(`${kind.tag}${flush ? '[flush]' : ''} list: in a viewport shorter than eight rows (600 by 260) the list lies inside it and the first and last options come into view`, async () => {
+    const frame = await framed(600, 260, `<div class="scope" style="font-size:16px">${kind.box('s', 12, 'position:fixed;top:100px;left:40px;width:200px', flush)}</div>`, (d) => d.getElementById('s')?.getBoundingClientRect().height > 0);
     const d = frame.contentDocument, s = d.getElementById('s'), vh = d.documentElement.clientHeight;
     s.open = true; await soon(); await frames2();
     const list = kind.list(s), l = list.getBoundingClientRect();
@@ -264,15 +290,22 @@ for (const kind of POPUPS) {
     const lr = kind.list(r).getBoundingClientRect();
     eq([lr.right <= document.documentElement.clientWidth + 0.5, lr.width > r.getBoundingClientRect().width], [true, true], 'a wide list ends inside the viewport');
   });
-  await test(`${kind.tag} list: under direction set by CSS alone (no dir attribute) it is placed as under ltr, one margin under the box; the dir attribute mirrors it`, async () => {
-    const w = await mount(`<div class="scope" style="font-size:14px"><div style="direction:rtl">${kind.box('c', 3, 'position:fixed;top:60px;right:200px;width:120px')}</div><div dir="rtl">${kind.box('a', 3, 'position:fixed;top:60px;right:500px;width:120px')}</div></div>`);
+  await test(`${kind.tag} list: under direction set by CSS alone (no dir attribute) it is placed one margin under the box, from its left edge (as under ltr; Firefox left of its right edge), wider than the box; the dir attribute mirrors it to its right edge`, async () => {
+    const w = await mount(`<div class="scope" style="font-size:14px"><div style="direction:rtl">${kind.box('c', 3, 'position:fixed;top:60px;right:300px;width:120px')}</div><div dir="rtl">${kind.box('a', 3, 'position:fixed;top:60px;right:600px;width:120px')}</div></div>`);
     const [c, a] = [w.querySelector('#c'), w.querySelector('#a')], M = len(w, 'var(--margin)');
+    for (const box of [c, a]) box.querySelectorAll('ui-option').forEach((o, i) => { o.textContent = 'A rather long option label here ' + i; });
     await open(c);
-    near(kind.list(c).getBoundingClientRect().top - c.getBoundingClientRect().bottom, M, 'CSS-only rtl: one margin under the box');
+    let lc = kind.list(c).getBoundingClientRect(), bc = c.getBoundingClientRect();
+    eq(lc.width > bc.width + 1, true, `precondition: the list (${lc.width}) is wider than the box (${bc.width}), so the two edges differ`);
+    near(lc.top - bc.bottom, M, 'CSS-only rtl: one margin under the box');
+    // Pinned as the engines and the kit place it today: Chromium and WebKit from the box's left edge, as under ltr (:dir() reads the attribute). Firefox reads the direction but leaves the list's right edge left of the box's, by 60 of
+    // the 120 it overhangs. It goes red when CSS-only rtl is placed right in Chromium or WebKit, and when Firefox's list drifts past its overhang or to the right of the box's edge.
+    if (navigator.userAgent.includes('Firefox')) { const d = lc.right - bc.right; eq(d <= 0.5 && d >= -(lc.width - bc.width), true, `CSS-only rtl, Firefox: the list's right edge is left of the box's, by no more than the list's overhang (${d})`); }
+    else near(lc.left - bc.left, 0, 'CSS-only rtl: the list starts at the box\'s left edge, as under ltr (:dir() reads the attribute, a known gap)', 0.5);
     c.open = false; await soon();
     await open(a);
     const la = kind.list(a).getBoundingClientRect(), ba = a.getBoundingClientRect();
-    near(kind.list(a).getBoundingClientRect().top - ba.bottom, M, 'dir="rtl": one margin under the box');
+    near(la.top - ba.bottom, M, 'dir="rtl": one margin under the box');
     near(la.right - ba.right, 0, 'dir="rtl": its end edge is the box\'s right edge');
   });
 }

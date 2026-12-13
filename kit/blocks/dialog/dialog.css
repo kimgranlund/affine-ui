@@ -7,8 +7,8 @@
      bottom or the sides, and at most the viewport less one inset at the top. Above that width it is centred, as the pattern places it.
    The switch is a clamp with no media query (a media query does not see F), as the App Shell docks: S = (breakpoint - 100vw) * 99999 is a
    large negative length above the breakpoint and a large positive one below, so clamp(a, a + S, b) is a above it and b below.
-   The dialog is centred with no transform, by auto margins between a top and a bottom inset of 0 (Firefox places an anchored popup inside a transformed ancestor,
-   a select's list, as if untransformed: a gap of 90px). The sheet's top is at 100%, which puts the box's middle on the viewport's bottom edge, and a translate of -50% of its own height
+   The dialog is centred with no transform, by auto margins between a top and a bottom inset of 0: Firefox places an anchored popup inside a transformed ancestor, a select's list,
+   as if untransformed, so under a transform its list sits off by the transform's offset, half the dialog's height. The sheet's top is at 100%, which puts the box's middle on the viewport's bottom edge, and a translate of -50% of its own height
    lifts it flush; so a translate stays in the sheet only, and Firefox still misplaces an anchored list there (the manifest says so). A dialog the author opened by its open attribute (not modal) is left as the pattern draws it.
    Contract: dialog.manifest.ts. */
 

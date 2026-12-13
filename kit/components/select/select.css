@@ -28,6 +28,7 @@
     --_select-list-offset: var(--select-list-offset, var(--margin, 0.4375em));
     --_select-list-padding: var(--select-list-padding, var(--inset, 0.375em));
     --_select-list-max-height: var(--select-list-max-height, calc(8 * var(--control-height, 2.375em) + 2 * var(--margin, 0.4375em)));
+    --_select-list-min-height: var(--select-list-min-height, calc(var(--control-height, 2.375em) + 2 * var(--margin, 0.4375em)));
     --_select-list-border-color: var(--select-list-border-color, var(--relief-floating-edge, var(--color-edge, lightgray)));
     --_select-list-radius: var(--select-list-radius, var(--control-radius, 0.625em));
     --_select-list-bg: var(--select-list-bg, var(--relief-floating-ground, var(--color-over-2, white)));
@@ -40,6 +41,7 @@
     --_select-shadow: var(--select-shadow, var(--relief-flush-shadow, none));
     --_select-list-flush-end-width: var(--select-list-flush-end-width, calc(var(--text-edge, 0.875em) - var(--_select-border-width)));
     --_select-list-flush-max-height: var(--select-list-flush-max-height, calc(8 * var(--control-height, 2.375em) + 2 * var(--_select-border-width)));
+    --_select-list-flush-min-height: var(--select-list-flush-min-height, calc(var(--control-height, 2.375em) + 2 * var(--_select-border-width)));
     --_select-list-shadow: var(--select-list-shadow, var(--relief-floating-shadow, none));
     --_select-list-filter: var(--select-list-filter, var(--relief-floating-filter, none));
     --_select-list-rim: var(--select-list-rim, linear-gradient(to bottom right, var(--relief-floating-lit) calc(50% - var(--relief-floating-blend) * calc(var(--_select-list-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_select-list-radius))))), var(--relief-floating-shade) calc(50% + var(--relief-floating-blend) * calc(var(--_select-list-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_select-list-radius)))))) border-box border-area no-repeat,);
@@ -78,8 +80,11 @@
     overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scroll-padding-block: var(--_select-list-padding); border: var(--_select-border-width) solid; border-color: var(--_select-list-border-color); border-radius: var(--_select-list-radius);
     background: var(--_select-list-rim,) var(--_select-list-bg); color: var(--_select-list-fg); cursor: default; box-shadow: var(--_select-list-shadow); backdrop-filter: var(--_select-list-filter); }
   /* Left to right by an area; right to left by one anchor() inset per axis, mirrored (popup.js: under rtl Firefox misplaces an area): from the box's right edge,
-     flipped above when it does not fit, else flush with the viewport's left edge, and, fitting neither below nor above, ending at the viewport's bottom. */
-  ui-select > [data-part="list"]:dir(ltr) { position-area: bottom span-right; position-try-fallbacks: flip-block; }
+     flipped above when it does not fit, else flush with the viewport's left edge, and, fitting neither below nor above, ending at the viewport's bottom.
+     Left to right the list takes the side with more room (position-try-order) and is capped to that area less the gap (100% of the area), so it never covers its box and scrolls inside. A least height, one row inside its padding, makes a side with less room than that not fit, so WebKit (no position-try-order) flips above there. */
+  ui-select > [data-part="list"]:dir(ltr) { position-area: bottom span-right; position-try-order: most-height; position-try-fallbacks: flip-block;
+    max-height: min(var(--_select-list-max-height), calc(100% - var(--_select-list-offset))); min-height: var(--_select-list-min-height); }
+  ui-select[flush] > [data-part="list"]:dir(ltr) { max-height: min(var(--_select-list-flush-max-height), calc(100% - var(--_select-list-offset))); min-height: var(--_select-list-flush-min-height); }
   ui-select > [data-part="list"]:dir(rtl) { inset: auto; top: anchor(bottom); right: anchor(right); position-try-fallbacks: flip-block, --ui-select-flush, --ui-select-flush flip-block, --ui-select-slide, --ui-select-slide-flush; }
   @position-try --ui-select-flush { right: auto; left: 0; }
   @position-try --ui-select-slide { top: auto; bottom: 0; }

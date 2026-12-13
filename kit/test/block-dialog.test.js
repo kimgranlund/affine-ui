@@ -210,7 +210,7 @@ for (const [tag, markup] of [['ui-select', '<ui-select id="in" aria-label="In"><
       const list = el.querySelector(':scope > [data-part="list"]'), b = el.getBoundingClientRect(), l = list.getBoundingClientRect();
       eq(list.matches(':popover-open'), true, 'open');
       const below = l.top - b.bottom, above = b.top - l.bottom, wrong = !(Math.abs(below - M) <= 0.5 || Math.abs(above - M) <= 0.5);
-      if (mode === 'a sheet' && navigator.userAgent.includes('Firefox')) eq(wrong, true, `Firefox, in a sheet: the list is misplaced by the dialog's translate (${below} under, ${above} over); this goes red when the engine places it right`);
+      if (mode === 'a sheet' && navigator.userAgent.includes('Firefox')) eq(wrong && Math.abs(below - M) <= f.dlg.getBoundingClientRect().height / 2, true, `Firefox, in a sheet: the list is misplaced by the dialog's translate, by no more than half the dialog's height (${below} under, ${above} over); red when the engine places it right and when it gets worse`);
       else eq([wrong, Math.abs(l.left - b.left) <= 0.5], [false, true], `the list is one margin ${M} under or over the box and at its start edge (${below} under, ${above} over)`);
       if (mode === 'centred') near(below, M, 'centred: under the box');
       done(f);

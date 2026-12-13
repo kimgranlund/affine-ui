@@ -28,6 +28,7 @@
     --_combobox-list-offset: var(--combobox-list-offset, var(--margin, 0.4375em));
     --_combobox-list-padding: var(--combobox-list-padding, var(--inset, 0.375em));
     --_combobox-list-max-height: var(--combobox-list-max-height, calc(8 * var(--control-height, 2.375em) + 2 * var(--margin, 0.4375em)));
+    --_combobox-list-min-height: var(--combobox-list-min-height, calc(var(--control-height, 2.375em) + 2 * var(--margin, 0.4375em)));
     --_combobox-list-border-color: var(--combobox-list-border-color, var(--relief-floating-edge, var(--color-edge, lightgray)));
     --_combobox-list-radius: var(--combobox-list-radius, var(--control-radius, 0.625em));
     --_combobox-list-bg: var(--combobox-list-bg, var(--relief-floating-ground, var(--color-over-2, white)));
@@ -41,6 +42,7 @@
     --_combobox-shadow: var(--combobox-shadow, var(--relief-flush-shadow, none));
     --_combobox-list-flush-end-width: var(--combobox-list-flush-end-width, calc(var(--text-edge, 0.875em) - var(--_combobox-border-width)));
     --_combobox-list-flush-max-height: var(--combobox-list-flush-max-height, calc(8 * var(--control-height, 2.375em) + 2 * var(--_combobox-border-width)));
+    --_combobox-list-flush-min-height: var(--combobox-list-flush-min-height, calc(var(--control-height, 2.375em) + 2 * var(--_combobox-border-width)));
     --_combobox-list-shadow: var(--combobox-list-shadow, var(--relief-floating-shadow, none));
     --_combobox-list-filter: var(--combobox-list-filter, var(--relief-floating-filter, none));
     --_combobox-list-rim: var(--combobox-list-rim, linear-gradient(to bottom right, var(--relief-floating-lit) calc(50% - var(--relief-floating-blend) * calc(var(--_combobox-list-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_combobox-list-radius))))), var(--relief-floating-shade) calc(50% + var(--relief-floating-blend) * calc(var(--_combobox-list-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_combobox-list-radius)))))) border-box border-area no-repeat,);
@@ -142,7 +144,9 @@
   ui-combobox > [data-part="list"] { --fill: var(--color-over-2); --fill-up: var(--color-over-2); --fill-down: var(--color-over-1); }
   /* Left to right by an area; right to left by one anchor() inset per axis, mirrored (popup.js: under rtl Firefox misplaces an area): from the box's
      right edge, flipped above when it does not fit, else flush with the viewport's left edge. */
-  ui-combobox:not(:state(embedded)) > [data-part="list"]:dir(ltr) { position-area: bottom span-right; position-try-fallbacks: flip-block; }
+  ui-combobox:not(:state(embedded)) > [data-part="list"]:dir(ltr) { position-area: bottom span-right; position-try-order: most-height; position-try-fallbacks: flip-block;
+    max-height: min(var(--_combobox-list-max-height), calc(100% - var(--_combobox-list-offset))); min-height: var(--_combobox-list-min-height); }
+  ui-combobox[flush]:not(:state(embedded)) > [data-part="list"]:dir(ltr) { max-height: min(var(--_combobox-list-flush-max-height), calc(100% - var(--_combobox-list-offset))); min-height: var(--_combobox-list-flush-min-height); }
   ui-combobox:not(:state(embedded)) > [data-part="list"]:dir(rtl) { inset: auto; top: anchor(bottom); right: anchor(right); position-try-fallbacks: flip-block, --ui-combobox-flush, --ui-combobox-flush flip-block, --ui-combobox-slide, --ui-combobox-slide-flush; }
   @position-try --ui-combobox-flush { right: auto; left: 0; }
   /* Fitting neither below nor above (above nor below), it ends at the viewport's bottom, over its trigger, as the area slides it. */

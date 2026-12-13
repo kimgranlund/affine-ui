@@ -1161,9 +1161,9 @@ await test('ui-select: a list that fits neither below nor above stays inside a s
   const s = doc.getElementById('s'), list = s.querySelector('[data-part="list"]'), view = doc.documentElement.clientHeight;
   eq([view, s.getBoundingClientRect().bottom], [300, 150], 'first: a 300px viewport, the box ends at 150');
   s.open = true; await wait(100);
-  // D174: the list is no longer cut to the room (the anchored placement of every popup): eight rows, slid back into the viewport where it fits neither below nor above.
+  // L-388: the list takes the side with more room (below: 300 less the box's end at 150) less one margin, scrolls inside it and never covers the box.
   const lb = list.getBoundingClientRect();
-  eq([Math.round(lb.height * 100) / 100, lb.top >= -0.5, lb.bottom <= view + 0.5, list.scrollHeight > list.clientHeight], [250, true, true, true], 'eight rows, inside the viewport, scrolling');
+  eq([Math.round(lb.height * 100) / 100, lb.top >= 150 - 0.5, lb.bottom <= view + 0.5, list.scrollHeight > list.clientHeight], [145, true, true, true], 'the room below less one margin, off the box, scrolling');
   s.open = false; await wait(50);
   // Near the bottom the list opens above the box, so its place depends on its height: when options come while it is open it stays against the box.
   const t = doc.getElementById('t'), tl = t.querySelector('[data-part="list"]');

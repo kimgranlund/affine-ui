@@ -10974,12 +10974,14 @@
       "after": [
         "L-386"
       ],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-13T06:52:02Z",
-      "worktree": ".claude/worktrees/stack-L-388",
       "base": "bb1b32d7",
       "started": "2026-12-13T06:52:07Z",
-      "before": []
+      "before": [],
+      "checked": "static, select,select-popup,combobox,block-dialog,popup-contract,dismiss,agent-demo",
+      "finished": "2026-12-13T18:39:46Z",
+      "commit": "6fe4fcad"
     }
   ],
   "greenCounts": {
