@@ -1428,6 +1428,22 @@
         "kit/core/locale.js:3",
         "kit/manifest.ts:263"
       ]
+    },
+    {
+      "scheme": "affine-ui",
+      "id": "rule-weight",
+      "prefLabel": "rule weight",
+      "definition": "How strongly a site note's rule binds a page: the first column of a note's rules table.",
+      "scopeNote": "Not a container level (D80, D178).",
+      "hiddenLabel": [
+        "rule level"
+      ],
+      "related": [
+        "container-level"
+      ],
+      "evidence": [
+        "site/pages.mjs:44"
+      ]
     }
   ]
 }
