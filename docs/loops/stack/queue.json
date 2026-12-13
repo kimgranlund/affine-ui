@@ -1,5 +1,5 @@
 {
-  "next": 390,
+  "next": 391,
   "green": 133,
   "layers": [
     {
@@ -11009,6 +11009,21 @@
       ],
       "state": "queued",
       "asked": "2026-12-13T21:18:32Z"
+    },
+    {
+      "id": "L-390",
+      "slug": "cloud-sessions-a-setup-script-for-claude",
+      "title": "Cloud sessions: a setup script for Claude Code on the web, green tags made by a workflow (the cloud proxy refuses tag pushes), and the docs that say what runs where",
+      "files": [
+        "scripts/cloud-setup.sh",
+        ".github/workflows",
+        "scripts/stack.mjs",
+        ".claude/CLAUDE.md",
+        "scripts/CLAUDE.md"
+      ],
+      "after": [],
+      "state": "queued",
+      "asked": "2026-12-13T21:31:23Z"
     }
   ],
   "greenCounts": {
