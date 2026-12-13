@@ -1,5 +1,5 @@
 {
-  "next": 388,
+  "next": 389,
   "green": 132,
   "layers": [
     {
@@ -10952,6 +10952,23 @@
       ],
       "state": "queued",
       "asked": "2026-12-13T06:01:59Z"
+    },
+    {
+      "id": "L-388",
+      "slug": "the-second-review-of-l-386-no-release-on",
+      "title": "The second review of L-386: no release on a covered box picks, whatever the pointer (touch, pen) or a slip of a pixel, and a second click there; the dialog block centred on whole pixels; the CSS-only rtl pin bites; the flush caps pinned; Firefox in the sheet as before L-383 or to the user",
+      "files": [
+        "kit/components/select",
+        "kit/components/combobox",
+        "kit/blocks/dialog",
+        "kit/blocks/sheet",
+        "kit/test"
+      ],
+      "after": [
+        "L-386"
+      ],
+      "state": "queued",
+      "asked": "2026-12-13T06:52:02Z"
     }
   ],
   "greenCounts": {
