@@ -5,11 +5,17 @@ import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { join, posix, dirname, extname } from 'node:path';
-import { at, read, root, components, esbuild, patterns, blocks } from '../lib.mjs';
-import { catalog, index, tokenGroups } from '../lib.mjs';
-import { THEMES } from '../lib.mjs'; // the themes (L-063) // the elevation group's generated casts (L-061)
-import { packageName, PACKAGES, PACKAGES_DIR, resolveExport, packageReadmeProblems, packageTemplate } from '../lib.mjs'; // the three npm packages (D123, D137)
-import { build, GENERATED } from '../lib.mjs'; // the generated files, not in git (D63)
+import { at, read, root } from '../fs.mjs';
+import { components, patterns, blocks, index } from '../build/registries.mjs';
+import { esbuild } from '../build/bundles.mjs';
+import { catalog } from '../build/catalog.mjs';
+import { tokenGroups } from '../build/tokens.mjs';
+import { THEMES } from '../build/themes.mjs';
+import { packageName, PACKAGES, PACKAGES_DIR } from '../build/package-paths.mjs';
+import { resolveExport } from './package-rules.mjs';
+import { packageReadmeProblems } from './readme-rules.mjs';
+import { packageTemplate } from '../build/packages.mjs';
+import { build, GENERATED } from '../build/outputs.mjs'; // the generated files, not in git (D63)
 import { validate, FLAGS } from '../validate.mjs';
 import { section, check, onlyArg, launchShared } from './shared.mjs';
 import { OWED_FLAG, owedLine } from '../gate.mjs'; // WebKit owed, as browser.mjs says it
@@ -20,7 +26,9 @@ let exampleJsx = null; // the JSX example's bundled page, built in the examples 
 section('examples');
 {
   const { writeFile, mkdir, cp, readdir: readdirAll } = await import('node:fs/promises');
-  const { markdownBlocks, agentSection, llmsFromReadme, exampleProblems, readmeShapeProblems, readmeLinkProblems, cdnProblems, themingProblems, snippetProblems, toolCommands, styleCoverageProblems, resolveExport: resolveExp, EXAMPLE_LOCAL, RAW_PREFIX } = await import('../lib.mjs');
+  const { markdownBlocks, agentSection, llmsFromReadme, RAW_PREFIX } = await import('../build/readme.mjs');
+  const { exampleProblems, readmeShapeProblems, readmeLinkProblems, cdnProblems, themingProblems, snippetProblems, toolCommands, styleCoverageProblems, EXAMPLE_LOCAL } = await import('./readme-rules.mjs');
+  const { resolveExport: resolveExp } = await import('./package-rules.mjs');
   const rootPkg = JSON.parse(await read('package.json')), version = rootPkg.version;
   const readme = (await read('README.md')) ?? '', llms = (await read('llms.txt')) ?? '';
   const list = async (dir) => (await readdirAll(at(dir), { recursive: true, withFileTypes: true }).catch(() => [])).filter((e) => e.isFile()).map((e) => posix.join(dir, posix.relative(at(dir), e.parentPath.split('\\').join('/')), e.name)).sort();
@@ -96,7 +104,7 @@ section('examples');
     ['a catalog file that is not in the package', cdnProblems(flip(readme, `catalog@${version}/index.json`, `catalog@${version}/indexes.json`), version, builtPk), /no file or export/],
   ];
   const cdnBad = cdnFixtures.filter(([, got, re]) => !got.some((p) => re.test(p))).map(([w]) => w);
-  check(!shapeReal.length && !shapeBad.length, `README: its length within the bound readmeShapeProblems holds (lib.mjs), one H1, the H2s in order, no hand-written count, the CLAUDE.md line first in "For coding agents", the raw prefix, package.json's description; ${shapeFixtures.length} fixtures each red`, `${shapeReal.join(' | ')}${shapeBad.length ? `; not caught: ${shapeBad.join(', ')}` : ''}`);
+  check(!shapeReal.length && !shapeBad.length, `README: its length within the bound readmeShapeProblems holds (check/readme-rules.mjs), one H1, the H2s in order, no hand-written count, the CLAUDE.md line first in "For coding agents", the raw prefix, package.json's description; ${shapeFixtures.length} fixtures each red`, `${shapeReal.join(' | ')}${shapeBad.length ? `; not caught: ${shapeBad.join(', ')}` : ''}`);
   check(!linkReal.length && !linkBad.length, `README: each relative link names a file in git (never a generated one); ${linkFixtures.length} fixtures`, `${linkReal.join(' | ')}${linkBad.length ? `; not caught: ${linkBad.join(', ')}` : ''}`);
   check(Object.values(builtPk).every((b) => b.disk.length) && !cdnReal.length && !cdnBad.length && /^0\.\d+\.\d+/.test(version), `README: each CDN address and each @affine-ui/kit specifier it names is a file or an export of the built package, at package.json's version (${version}); ${cdnFixtures.length} fixtures`, `${cdnReal.join(' | ') || (Object.values(builtPk).every((b) => b.disk.length) ? '' : 'dist/packages is not built: npm run build')}${cdnBad.length ? `; not caught: ${cdnBad.join(', ')}` : ''}`);
 
@@ -128,7 +136,7 @@ section('examples');
   ].map(([w, t]) => [w, w === 'the README moved on' ? llmsFromReadme(flip(readme, 'kit/choices.ts', 'kit/choice.ts')) === llms : t === wantLlms]);
   const llmsLinks = [...llms.matchAll(/\]\(([^)\s]+)\)/g)].map((m) => m[1]).filter((u) => u.startsWith(RAW_PREFIX));
   const llmsGone = llmsLinks.filter((u) => !existsSync(at(u.slice(RAW_PREFIX.length).split('#')[0])));
-  check(llms === wantLlms && !llmsGone.length && llmsLinks.length > 5 && llmsFixtures.every(([, equal]) => !equal), `llms.txt equals the README's "For coding agents" with each relative link made a raw address (${llmsFixtures.length} drifted copies each differ), and each address names a file`, llms === wantLlms ? `${llmsGone.join(', ') || 'a fixture still equals it'}` : 'llms.txt differs from what the README gives: regenerate it by hand from the section (node -e "import(\'./scripts/lib.mjs\').then(m=>process.stdout.write(m.llmsFromReadme(require(\'fs\').readFileSync(\'README.md\',\'utf8\'))))")');
+  check(llms === wantLlms && !llmsGone.length && llmsLinks.length > 5 && llmsFixtures.every(([, equal]) => !equal), `llms.txt equals the README's "For coding agents" with each relative link made a raw address (${llmsFixtures.length} drifted copies each differ), and each address names a file`, llms === wantLlms ? `${llmsGone.join(', ') || 'a fixture still equals it'}` : 'llms.txt differs from what the README gives: regenerate it by hand from the section (node -e "import(\'./scripts/build/readme.mjs\').then(m=>process.stdout.write(m.llmsFromReadme(require(\'fs\').readFileSync(\'README.md\',\'utf8\'))))")');
 
   // 4. each page validates, and each local address lands in the built package
   const cat = JSON.parse((await read('kit/catalog.json')) ?? '{}');

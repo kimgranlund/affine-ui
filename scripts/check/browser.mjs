@@ -3,14 +3,17 @@ import { readdir, readFile } from 'node:fs/promises';
 import { cpus } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { inspect } from 'node:util';
-import { PACKAGES_DIR } from '../lib.mjs'; // the built packages, for the kit README's loader page (L-313)
-import { at, read, root, components, sections, colorSource, colorScales, patterns, blocks, shells, elementsFrom, patternItemsFrom } from '../lib.mjs';
+import { PACKAGES_DIR } from '../build/package-paths.mjs'; // the built packages, for the kit README's loader page (L-313)
+import { at, read, root } from '../fs.mjs';
+import { components, patterns, blocks, shells, elementsFrom, patternItemsFrom, index } from '../build/registries.mjs';
+import { sections } from '../build/tokens.mjs';
+import { colorSource, colorScales } from '../build/colour.mjs';
 import { serve, LIVE } from '../serve.mjs';
-import { phraseLiveProblems } from '../lib.mjs'; // phrases (L-228, D127); a page's script (L-251)
-import { index } from '../lib.mjs';
-import { elevationCasts } from '../lib.mjs';
-import { THEMES, themeCss, themeSelector } from '../lib.mjs'; // the themes (L-063) // the elevation group's generated casts (L-061)
-import { build, ICONS_REGISTERED } from '../lib.mjs'; // the generated files, not in git (D63)
+import { phraseLiveProblems } from './schema-rules.mjs'; // phrases (L-228, D127); a page's script (L-251)
+import { elevationCasts, themeCss, themeSelector } from '../theme.mjs';
+import { THEMES } from '../build/themes.mjs';
+import { build } from '../build/outputs.mjs'; // the generated files, not in git (D63)
+import { ICONS_REGISTERED } from '../build/pages.mjs';
 import { parse as parseMarkup, tree as markupTree, validate, layoutOnly } from '../validate.mjs';
 import { OWED_FLAG, owedLine, skipLine, ranProblems, exitDrained } from '../gate.mjs'; // what this check's output means to stack.mjs
 import { preupgradeBrowser } from '../preupgrade-check.mjs'; // boxes before the scripts arrive (kit/test/preupgrade.js)
@@ -1371,7 +1374,7 @@ if (!process.argv.includes('--static')) {
         return { tags: tags.length, undefinedTags: tags.filter((t) => !customElements.get(t)), height, links: document.querySelectorAll('link[rel="stylesheet"]').length, scripts: document.querySelectorAll('script[src]').length };
       });
       const builtProblems = [b.undefinedTags.length && `not defined: ${b.undefinedTags.join(', ')}`, b.height !== 30 && `a ui-button is ${b.height}px tall at 14px text, expected 30`, b.links && `${b.links} stylesheet links left`, b.scripts && `${b.scripts} script with a src left`, requested.length && `requested: ${requested.join(', ')}`, ...builtErrors].filter(Boolean);
-      check(!builtProblems.length && b.tags > 0, `${name}: demo/dist/demo.html loads with no error, defines every ui-* tag it holds (${b.tags} tags), and a ui-button is 30px tall at 14px text`, builtProblems.join(' | ') + '. Run `npm run build`; look at demoHtml() in scripts/lib.mjs: every stylesheet and the script must be inlined');
+      check(!builtProblems.length && b.tags > 0, `${name}: demo/dist/demo.html loads with no error, defines every ui-* tag it holds (${b.tags} tags), and a ui-button is 30px tall at 14px text`, builtProblems.join(' | ') + '. Run `npm run build`; look at demoHtml() in scripts/build/pages.mjs: every stylesheet and the script must be inlined');
       const builtIcons = iconLine(await built.evaluate(iconsOf), iconsAsked);
       check(!builtIcons.length, `${name}: demo/dist/demo.html draws every ui-icon from the page's own icons`, builtIcons.join(' | '));
       // Icons where allowed (L-056, D71): the live demo, served from the source, loads a name it has not registered from the online source (the route above answers it);
@@ -1386,7 +1389,7 @@ if (!process.argv.includes('--static')) {
       };
       const onLive = await unregistered(page), onBuilt = await unregistered(built);
       iconsAsked = iconsAsked.filter((u) => !/\/acorn/.test(u));
-      check(onLive.drawn && onLive.asked && !onBuilt.drawn && !onBuilt.asked, `${name}: an unregistered icon loads from the online source on the live demo and stays blank, unasked, on demo/dist/demo.html`, `live: ${onLive.asked ? 'asked' : 'not asked'}, ${onLive.drawn ? 'drawn' : 'blank'}; built: ${onBuilt.asked ? 'asked' : 'not asked'}, ${onBuilt.drawn ? 'drawn' : 'blank'}. demo/icons.js turns the source off only under the build's <meta name="affine-icons" content="registered"> (demoHtml in scripts/lib.mjs)`);
+      check(onLive.drawn && onLive.asked && !onBuilt.drawn && !onBuilt.asked, `${name}: an unregistered icon loads from the online source on the live demo and stays blank, unasked, on demo/dist/demo.html`, `live: ${onLive.asked ? 'asked' : 'not asked'}, ${onLive.drawn ? 'drawn' : 'blank'}; built: ${onBuilt.asked ? 'asked' : 'not asked'}, ${onBuilt.drawn ? 'drawn' : 'blank'}. demo/icons.js turns the source off only under the build's <meta name="affine-icons" content="registered"> (demoHtml in scripts/build/pages.mjs)`);
       await built.close();
     }
     // Focus rings are not clipped on the demo, and the code field's wrapper is no stray Tab stop. At 1280 and 380px: the code field and the tab panel take focus, and the

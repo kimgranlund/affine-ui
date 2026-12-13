@@ -1,6 +1,6 @@
 // check.mjs's section "entry files": run(S) is called by scripts/check.mjs in the order the sections print. S carries what an earlier section declared that a later one reads.
 import { readFile, readdir } from 'node:fs/promises';
-import { at, read, root } from '../lib.mjs';
+import { at, read, root } from '../fs.mjs';
 import { stripCss, stripJs } from '../strip.mjs';
 import { section, check, checkSources } from './shared.mjs';
 
@@ -17,7 +17,7 @@ section('entry files');
   // The entry runs every section module (L-323): a dropped `await import` would drop a whole section and print nothing. Modules that are not sections are named here.
   // The entry is reprinted by esbuild first (L-343): comments are gone, a call inside a block or after a condition is indented (or folded away when the condition is false), so a call at column 0 of the reprint runs
   // whatever the source's layout; a line commented out, in a block comment, under `if (false)` or after it is not at column 0. With no esbuild the line fails.
-  const NOT_SECTIONS = ['shared.mjs', 'helpers.mjs'];
+  const NOT_SECTIONS = ['shared.mjs', 'helpers.mjs', 'only-names.mjs', 'schema-rules.mjs', 'package-rules.mjs', 'dtcg-rules.mjs', 'readme-rules.mjs', 'token-rules.mjs']; // helpers and rules the sections import (L-376)
   const reprint = async (text) => (await esb?.transform(text, { loader: 'js', format: 'esm', legalComments: 'none' }))?.code ?? null;
   const unrun = (printed, files) => files.filter((f) => f.endsWith('.mjs') && !NOT_SECTIONS.includes(f) && !new RegExp(`^await \\(await import\\("\\./check/${f.replace(/\./g, '\\.')}"\\)\\)\\.default\\(S\\);$`, 'm').test(printed ?? ''));
   const sorted = (list) => [...new Set(list)].sort();

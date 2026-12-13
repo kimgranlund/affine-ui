@@ -1,6 +1,6 @@
 // A jig change set as a theme's stylesheet (D75, D171): the one place the repo's theme path and the tokens package's bin `affine-ui-theme` share their code.
-// It holds the elevation casts, a theme's stylesheet (`themeCss`), its faces and the change set as a theme (`themeFromChangeSet`), moved here from lib.mjs, which re-exports each name; and `themeFromSet`/`themeCli`,
-// the bin's rules: the same functions over `data` (the token groups' constants, as `themeData()` in lib.mjs writes them), so an installed package needs no `.ts` and no repo (Node refuses a `.ts` under node_modules).
+// It holds the elevation casts, a theme's stylesheet (`themeCss`), its faces and the change set as a theme (`themeFromChangeSet`), moved here from scripts/lib.mjs (L-284); and `themeFromSet`/`themeCli`,
+// the bin's rules: the same functions over `data` (the token groups' constants, as `themeData()` in scripts/build/themes.mjs writes them), so an installed package needs no `.ts` and no repo (Node refuses a `.ts` under node_modules).
 // `build` bundles this file with token-schema.mjs into the tokens package's `bin/theme.mjs`; it imports no Node module, so the bin gives it the file reader and the two streams.
 import { themeProblems } from './token-schema.mjs';
 import { stripCss } from './strip.mjs';

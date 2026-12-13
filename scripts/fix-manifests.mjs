@@ -2,7 +2,8 @@
 // A property's default is written twice, in the stylesheet's `/* tokens */` block and in the manifest's `properties`; `check` fails when they differ and this makes the manifest follow the block.
 // It changes only the quoted default of a property that is in both, nothing else in the file; a property in only one of them is reported, never added or removed (exit 1).
 import { readFileSync, writeFileSync } from 'node:fs';
-import { elements, patternItems, at } from './lib.mjs';
+import { elements, patternItems } from './build/registries.mjs';
+import { at } from './fs.mjs';
 import { stripCss as stripComments } from './strip.mjs';
 
 const dry = process.argv.includes('--dry');

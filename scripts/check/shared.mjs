@@ -1,6 +1,6 @@
 // What every section of scripts/check.mjs shares: the failure list, the --only names and the line printers.
 import { readdir } from 'node:fs/promises';
-import { at } from '../lib.mjs';
+import { at } from '../fs.mjs';
 
 export const fails = [], notRun = []; // notRun: the engines a skip line stands for
 // --only a,b | --only=a,b: component ids, layer tags, pattern-<id>, kit/test file names (kit/test/<name>.test.js) and `pages`. Anything else is exit 2, so a typo cannot pass for a run.
@@ -27,3 +27,5 @@ export const same = (a, b) => JSON.stringify([...a].sort()) === JSON.stringify([
 export const diff = (a, b) => `only in the first: ${[...a].filter((x) => !b.includes(x)).join(', ') || 'none'}; only in the second: ${[...b].filter((x) => !a.includes(x)).join(', ') || 'none'}`;
 /** The check's own source: scripts/check.mjs and every section module under scripts/check/ (L-293). A line that reads the check as text reads these. */
 export const checkSources = async () => ['scripts/check.mjs', ...(await readdir(at('scripts/check'))).filter((f) => f.endsWith('.mjs')).sort().map((f) => `scripts/check/${f}`)];
+/** The generators' own source: every module under scripts/build/ (the build, once scripts/lib.mjs was split). A line that reads the generators as text reads these. */
+export const buildSources = async () => (await readdir(at('scripts/build'))).filter((f) => f.endsWith('.mjs')).sort().map((f) => `scripts/build/${f}`);

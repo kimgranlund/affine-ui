@@ -4,7 +4,9 @@ import { readFile, readdir, mkdtemp, realpath } from 'node:fs/promises';
 import { rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { at, read, root, esbuild, elementsFrom, patternItemsFrom } from '../lib.mjs';
+import { at, read, root } from '../fs.mjs';
+import { esbuild } from '../build/bundles.mjs';
+import { elementsFrom, patternItemsFrom } from '../build/registries.mjs';
 import { same, diff } from './shared.mjs';
 
 /** Builds the helpers once, over what the tokens section reads: `dep` is { allTokens, stripComments, squash, cssRules, varCalls, isTokenRead, blockProblems }. Returns what a later section reads through S. */

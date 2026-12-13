@@ -1,16 +1,20 @@
 // check.mjs's section "generated": run(S) is called by scripts/check.mjs in the order the sections print. S carries what an earlier section declared that a later one reads.
 import { isDeepStrictEqual } from 'node:util';
-import { at, read, root, components, jigBundle, esbuild, patterns, blocks, shells, elementsFrom, patternItemsFrom } from '../lib.mjs';
-import { catalog, catalogFrom, catalogJson, catalogText, cssReads, index, indexFrom } from '../lib.mjs';
-import { build } from '../lib.mjs'; // the generated files, not in git (D63)
-import { fails, section, check, same, diff, checkSources } from './shared.mjs';
+import { at, read, root } from '../fs.mjs';
+import { components, patterns, blocks, shells, elementsFrom, patternItemsFrom, index, indexFrom } from '../build/registries.mjs';
+import { jigBundle, esbuild } from '../build/bundles.mjs';
+import { catalog, catalogFrom, catalogJson } from '../build/catalog.mjs';
+import { catalogText } from '../build/catalog-text.mjs';
+import { cssReads } from '../build/reads.mjs';
+import { build } from '../build/outputs.mjs'; // the generated files, not in git (D63)
+import { fails, section, check, same, diff, checkSources, buildSources } from './shared.mjs';
 
 export default async function run(S) {
   const { allTokens, groups, kitCatalog, layerData, list, minifiedOf, specifiersOf, stripComments, tagsWritten, varCalls } = S;
 // ---- generated files: built and held deterministic in the build section; here what they hold ----
 section('generated');
 {
-  // The catalog (scripts/lib.mjs catalog()): neither file holds what it leaves out. Tested by the manifests' own values, so a word in prose cannot pass for one.
+  // The catalog (scripts/build/catalog.mjs catalog()): neither file holds what it leaves out. Tested by the manifests' own values, so a word in prose cannot pass for one.
   const json = await catalogJson(kitCatalog), md = await catalogText(kitCatalog);
   const leaks = [];
   // The layers (L-045): their notes, behaviour, file and class, against the catalog's prose: every example's markup is cut first. Not their property names: a child's or region's `what` names one a page may set (dialog.dialog's --pattern-dialog-gap); the `properties` key itself stays banned below.
@@ -49,7 +53,7 @@ section('generated');
     if (banned(phraseNote).length) miss.push(`a phrase's note was refused: ${banned(phraseNote).join(', ')}`);
     if (!banned({ components: [{ summary: 'x', note: 'n' }] }).length) miss.push('a note beside a component was not caught');
     if (!banned({ blocks: [{ tag: 'block-x', view: 'x.view.js' }] }).length) miss.push('a block\'s view in the catalog was not caught');
-    check(!miss.length && !banned(real).some((l) => l.endsWith('.keymap')), 'kit/catalog.json holds no keymap rows, and a component\'s and a block\'s whole a11y put in it are caught, and a phrase\'s note passes while a note beside a component is caught (4 fixtures)', `${[...banned(real).filter((l) => l.endsWith('.keymap')), ...miss].join('; ')}: catalogFrom and layerCatalog in scripts/lib.mjs pick a11y from an allow-list`);
+    check(!miss.length && !banned(real).some((l) => l.endsWith('.keymap')), 'kit/catalog.json holds no keymap rows, and a component\'s and a block\'s whole a11y put in it are caught, and a phrase\'s note passes while a note beside a component is caught (4 fixtures)', `${[...banned(real).filter((l) => l.endsWith('.keymap')), ...miss].join('; ')}: catalogFrom and layerCatalog in scripts/build/catalog.mjs pick a11y from an allow-list`);
   }
   // a component entry holds only these keys, so a manifest field cannot leak under a name of its own (`tokenList: m.tokens`, L-017)
   const ENTRY = ['tag', 'kinds', 'base', 'status', 'summary', 'use', 'avoid', 'load', 'props', 'children', 'within', 'effects', 'events', 'states', 'a11y', 'rules', 'examples', 'needs', 'joinable', 'readsLocale', 'phrases', 'reads'];
@@ -64,7 +68,7 @@ section('generated');
   ];
   for (const k of strayKeys(JSON.parse(json))) leaks.push(`kit/catalog.json has components ${k}, a key outside the entry's allow-list`);
   const strayFixture = JSON.parse(json); strayFixture.components[0].tokenList = list.find((m) => m.tag === strayFixture.components[0].tag)?.tokens ?? ['--slot'];
-  check(!strayKeys(JSON.parse(json)).length && strayKeys(strayFixture).join() === `${strayFixture.components[0].tag}.tokenList`, `kit/catalog.json: each component entry holds only the ${ENTRY.length} keys catalogFrom emits, and a fixture with the \`tokens\` field under another key (tokenList) is caught`, `${strayKeys(JSON.parse(json)).join(', ') || 'the fixture with tokenList was not caught'}: catalogFrom in scripts/lib.mjs emits from an allow-list; add a new key to ENTRY here only if it is generated`);
+  check(!strayKeys(JSON.parse(json)).length && strayKeys(strayFixture).join() === `${strayFixture.components[0].tag}.tokenList`, `kit/catalog.json: each component entry holds only the ${ENTRY.length} keys catalogFrom emits, and a fixture with the \`tokens\` field under another key (tokenList) is caught`, `${strayKeys(JSON.parse(json)).join(', ') || 'the fixture with tokenList was not caught'}: catalogFrom in scripts/build/catalog.mjs emits from an allow-list; add a new key to ENTRY here only if it is generated`);
   {
     // the layers' allow-lists, each proved: a pattern, a block, a shell and a private entry each given the manifest's `tokens` under another key, and a pattern's `notes` under its own name, must be caught
     const real = JSON.parse(json), miss = [];
@@ -80,7 +84,7 @@ section('generated');
     if (!layerLeaks(JSON.stringify(fixture((c) => { c.patterns.find((x) => x.id === noted.id).summary += ` ${noted.notes[0]}`; })), md).length) miss.push(`a pattern's note (${noted.id}) put in the catalog's json was not caught`);
     if (!layerLeaks(json, `${md}\nSee ${layerData.blocks[0].class}.\n`).length) miss.push('a block\'s class put in the catalog\'s md was not caught');
     if (layerLeaks(json, `${md}\n\`\`\`html\n<x title="${layerData.shells[0].notes[0]}"></x>\n\`\`\`\n`).length) miss.push('a note inside an example\'s markup counted as a leak');
-    check(!miss.length && !strayKeys(real).length, `kit/catalog.json: each pattern, block and shell entry, and each private one under its owner, holds only its allow-list's keys (${PATTERN_ENTRY.length}, ${LAYER_ENTRY.length} and ${PRIVATE_ENTRY.length}), and a leaked field is caught in each (${cases.length + 3} fixtures)`, `${[...strayKeys(real), ...miss].join('; ')}: layerCatalog in scripts/lib.mjs emits from an allow-list`);
+    check(!miss.length && !strayKeys(real).length, `kit/catalog.json: each pattern, block and shell entry, and each private one under its owner, holds only its allow-list's keys (${PATTERN_ENTRY.length}, ${LAYER_ENTRY.length} and ${PRIVATE_ENTRY.length}), and a leaked field is caught in each (${cases.length + 3} fixtures)`, `${[...strayKeys(real), ...miss].join('; ')}: layerCatalog in scripts/build/catalog.mjs emits from an allow-list`);
   }
   {
     // The layers' entries derived a second time from the registries as check read them (never the index): every pattern by its selector, block and shell by its tag, in registry order, each private component under its owner, with its manifest's status, summary, use and avoid
@@ -104,7 +108,7 @@ section('generated');
       return out;
     };
     const real = JSON.parse(json), w = want(layerData), found = layerEntryProblems(real, w);
-    check(!found.length, `kit/catalog.json (schema 2): every pattern, block and shell is an entry, in registry order, with its manifest's status, summary, use, avoid and rules, and its private components under it (${real.patterns.length} patterns, ${real.blocks.length} blocks, ${real.shells.length} shells; derived again from the registries)`, `${found.slice(0, 6).join('; ')}: layerCatalog in scripts/lib.mjs makes them; run \`npm run build\``);
+    check(!found.length, `kit/catalog.json (schema 2): every pattern, block and shell is an entry, in registry order, with its manifest's status, summary, use, avoid and rules, and its private components under it (${real.patterns.length} patterns, ${real.blocks.length} blocks, ${real.shells.length} shells; derived again from the registries)`, `${found.slice(0, 6).join('; ')}: layerCatalog in scripts/build/catalog.mjs makes them; run \`npm run build\``);
     const fx = (edit) => { const c = structuredClone(real); edit(c); return c; }, miss = [];
     const cases = [
       ['a pattern dropped', fx((c) => { c.patterns.pop(); }), 'patterns lacks'],
@@ -185,7 +189,7 @@ section('generated');
     };
     const real = JSON.parse(json), w = wantGuides(groups), found = guideProblems(real, md, w);
     const count = (sys) => w[sys].reduce((s, x) => s + x.entries.length, 0);
-    check(!found.length, `kit/catalog.json and kit/catalog.md: the geometry, motion and materials guidance, every entry of every group (${count('geometry')} geometry, ${count('motion')} motion, ${count('materials')} materials), each from its allow-list, equal a second derivation from the token manifests`, `${found.slice(0, 6).join('; ')}: guideCatalog and catalogText in scripts/lib.mjs make them; run \`npm run build\``);
+    check(!found.length, `kit/catalog.json and kit/catalog.md: the geometry, motion and materials guidance, every entry of every group (${count('geometry')} geometry, ${count('motion')} motion, ${count('materials')} materials), each from its allow-list, equal a second derivation from the token manifests`, `${found.slice(0, 6).join('; ')}: guideCatalog in scripts/build/catalog.mjs and catalogText in scripts/build/catalog-text.mjs make them; run \`npm run build\``);
     const fx = (edit) => { const c = structuredClone(real); edit(c); return c; }, miss = [];
     const firstLine = lineOf(w.geometry[0].entries[0]);
     const cases = [
@@ -211,10 +215,10 @@ section('generated');
     for (const v of values) for (const [name, text] of [['kit/catalog.md', md], ['kit/catalog.json', json]]) if (holds(text, v, m.file, m.class)) leaks.push(`${name} holds ${m.id}'s "${v.slice(0, 40)}"`);
   }
   leaks.push(...layerLeaks(json, md));
-  check(!leaks.length, 'kit/catalog.md and kit/catalog.json hold no behaviour, notes, `tokens` field, properties, file, class or view of any manifest of any layer, and a note only on a prop (built in memory)', `${leaks.slice(0, 8).join('; ')}: catalogFrom in scripts/lib.mjs emits from an allow-list; keep these out of it`);
+  check(!leaks.length, 'kit/catalog.md and kit/catalog.json hold no behaviour, notes, `tokens` field, properties, file, class or view of any manifest of any layer, and a note only on a prop (built in memory)', `${leaks.slice(0, 8).join('; ')}: catalogFrom in scripts/build/catalog.mjs emits from an allow-list; keep these out of it`);
 }
 {
-  // The index (L-018, scripts/lib.mjs indexFrom): every registry entry once, in cascade and registry order. Derived here a second time from the registries as check read them, never from the index.
+  // The index (L-018, scripts/build/registries.mjs indexFrom): every registry entry once, in cascade and registry order. Derived here a second time from the registries as check read them, never from the index.
   /** The entries the registries name, as `{ key, layer, owner, id, name, m }`: token groups, components, patterns, then each block and shell after its private components (owner the owner's tag; name a tag, a pattern's selector or a group's title; m the registry's own manifest). */
   const registryList = (data) => {
     const out = [...data.tokens.map((g) => ({ key: `tokens-${g.id}`, layer: 'tokens', owner: null, id: g.id, name: g.title, m: g })), ...data.components.map((c) => ({ key: c.tag, layer: 'components', owner: null, id: c.id, name: c.tag, m: c })), ...data.patterns.map((r) => ({ key: `pattern-${r.id}`, layer: 'patterns', owner: null, id: r.id, name: r.selector, m: r }))];
@@ -243,7 +247,7 @@ section('generated');
   };
   const indexData = { ...layerData, tokens: groups };
   const want = registryList(indexData), real = S.derived.idx, found = indexProblems(real, want);
-  check(!found.length, `the index lists every registry entry once, in registry order, each with its registry's own manifest, id and name (${real.items.length} entries: ${['tokens', 'components', 'patterns', 'blocks', 'shells', 'private'].map((l) => `${real.items.filter((it) => it.layer === l).length} ${l}`).join(', ')})`, `${found.slice(0, 6).map((p) => p.text).join('; ')}: indexFrom in scripts/lib.mjs builds it from the registries`);
+  check(!found.length, `the index lists every registry entry once, in registry order, each with its registry's own manifest, id and name (${real.items.length} entries: ${['tokens', 'components', 'patterns', 'blocks', 'shells', 'private'].map((l) => `${real.items.filter((it) => it.layer === l).length} ${l}`).join(', ')})`, `${found.slice(0, 6).map((p) => p.text).join('; ')}: indexFrom in scripts/build/registries.mjs builds it from the registries`);
   // the fixtures: each mutates the index alone with the derivation untouched, or the derivation alone with the index untouched
   const miss = [], expect = (name, idx, list, rule) => { if (!indexProblems(idx, list).some((p) => p.rule === rule)) miss.push(`${name} was not caught by the ${rule} rule`); };
   const lastPattern = real.items.findLastIndex((it) => it.layer === 'patterns');
@@ -264,7 +268,7 @@ section('generated');
   check(!miss.length, 'the index fixtures: an entry dropped from the index, one dropped from the registries, a private component listed as public, a block whose tag clashes with a component\'s (in the index, and in the registries alone), a pattern keyed by a tag, two components swapped, a component carrying another manifest, one with a wrong id and one with a wrong name each fail (10 fixtures)', miss.join('; '));
 }
 {
-  // Which element reads which token (L-013): kit/catalog.json's `reads` and `readBy` come from readsFrom in scripts/lib.mjs, a scanner. Derived here a second time from the stylesheets by this file's own var() reader, after comments and strings are cut.
+  // Which element reads which token (L-013): kit/catalog.json's `reads` and `readBy` come from readsFrom in scripts/build/reads.mjs, a scanner. Derived here a second time from the stylesheets by this file's own var() reader, after comments and strings are cut.
   const stripStrings = (css) => css.replace(/"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'/g, '""');
   const reader = (css) => [...new Set(varCalls(stripStrings(stripComments(css))).map((v) => v.name).filter((n) => /^--[\w-]+$/.test(n)))];
   const system = new Set([...allTokens, '--font-mono']);
@@ -302,7 +306,7 @@ section('generated');
   const want = await derive((f) => texts.get(f));
   const found = readsProblems(kitCatalog, want);
   const count = Object.keys(kitCatalog.readBy ?? {}).length, pairs = Object.values(kitCatalog.readBy ?? {}).reduce((n, by) => n + Object.values(by).flat().length, 0);
-  check(!found.length, `kit/catalog.json: every component's \`reads\` and the reverse index \`readBy\` equal a second derivation from the stylesheets (${count} tokens, ${pairs} reads by components, patterns, blocks and shells)`, `${found.slice(0, 6).join('; ')}${found.length > 6 ? `; and ${found.length - 6} more` : ''}. readsFrom and cssReads in scripts/lib.mjs make them; run \`npm run build\``);
+  check(!found.length, `kit/catalog.json: every component's \`reads\` and the reverse index \`readBy\` equal a second derivation from the stylesheets (${count} tokens, ${pairs} reads by components, patterns, blocks and shells)`, `${found.slice(0, 6).join('; ')}${found.length > 6 ? `; and ${found.length - 6} more` : ''}. readsFrom and cssReads in scripts/build/reads.mjs make them; run \`npm run build\``);
   // the fixtures: each form of a read, both readers; a read in a comment or a string, and a declaration, are no read; a read dropped from the index fails
   const forms = [['VAR(--slot)', true], ['var(\n  --slot )', true], ['var( /* c */ --slot)', true], ['var(--x, var(--slot, 1em))', true], ['/* var(--slot) */', false], ['content: "var(--slot)"', false], ["content: 'a\\' var(--slot)'", false], ['--slot: 1px', false], ['--x: var(--slotted)', false]];
   const miss = [];
@@ -329,10 +333,11 @@ section('generated');
   // Not relied on: the query table of the type-roles lane is a record of one day, not a source. No generator or check names it.
   const needle = ['docs', 'loops', 'type-roles'].join('/');
   const names = (text) => text.includes(needle);
-  const sources = ['scripts/lib.mjs', 'scripts/build.mjs', 'scripts/check.mjs', 'scripts/site-check.mjs', 'site/pages.mjs', 'site/copy.mjs', 'site/site.js'];
+  const sources = ['scripts/build/', 'scripts/build.mjs', 'scripts/check.mjs', 'scripts/site-check.mjs', 'site/pages.mjs', 'site/copy.mjs', 'site/site.js'];
   const reliers = [];
-  for (const f of sources) if (names(f === 'scripts/check.mjs' ? (await Promise.all((await checkSources()).map((p) => read(p).catch(() => '')))).join('\n') : await read(f).catch(() => ''))) reliers.push(f);
-  check(!reliers.length && names(`const t = await read('${needle}/result.md');`), `kit/catalog.json reads: no generator or check names ${needle}, whose query table the index replaces (${sources.length} files)`, reliers.length ? `${reliers.join(', ')} names it: derive the reads from the stylesheets (readsFrom in scripts/lib.mjs)` : 'the rule no longer sees a read of that file in a fixture');
+  const joined = async (paths) => (await Promise.all(paths.map((p) => read(p).catch(() => '')))).join('\n'); // a folder is every module in it
+  for (const f of sources) if (names(f === 'scripts/check.mjs' ? await joined(await checkSources()) : f === 'scripts/build/' ? await joined(await buildSources()) : await read(f).catch(() => ''))) reliers.push(f);
+  check(!reliers.length && names(`const t = await read('${needle}/result.md');`), `kit/catalog.json reads: no generator or check names ${needle}, whose query table the index replaces (${sources.length} files)`, reliers.length ? `${reliers.join(', ')} names it: derive the reads from the stylesheets (readsFrom in scripts/build/reads.mjs)` : 'the rule no longer sees a read of that file in a fixture');
 }
 {
   try {
@@ -394,7 +399,7 @@ section('generated');
   };
   const src = await read('jig/jig.src.html');
   const found = jigColours(src);
-  check(!found.length && /\/\*TOKENS:color\*\//.test(src), 'jig/jig.src.html writes no colour of its own and inlines the kit\'s colour tokens (/*TOKENS:color*/)', `${found.length ? `colours: ${[...new Set(found)].join(', ')}; read the kit's roles instead (var(--color-mid), var(--color-ink) …, tokens/color/color.css)` : ''}${/\/\*TOKENS:color\*\//.test(src) ? '' : ' no /*TOKENS:color*/ mark: jigHtml in scripts/lib.mjs fills it with tokens/tokens.color.css'}`);
+  check(!found.length && /\/\*TOKENS:color\*\//.test(src), 'jig/jig.src.html writes no colour of its own and inlines the kit\'s colour tokens (/*TOKENS:color*/)', `${found.length ? `colours: ${[...new Set(found)].join(', ')}; read the kit's roles instead (var(--color-mid), var(--color-ink) …, tokens/color/color.css)` : ''}${/\/\*TOKENS:color\*\//.test(src) ? '' : ' no /*TOKENS:color*/ mark: jigHtml in scripts/build/pages.mjs fills it with tokens/tokens.color.css'}`);
   const wrap = (css) => `<style>${css}</style>`;
   const caught = [':root { --paper: #dfe1ea; }', 'a { color: RGB (1 2 3); }', 'a { background: white; }', 'a { fill: OKLCH(0.5 0.1 200); }'].every((c) => jigColours(wrap(c)).length > 0) && jigColours(wrap('/* #fff */ a { color: var(--color-ink); background: transparent; } b { background: linear-gradient(var(--color-line), var(--color-line)); }')).length === 0;
   check(caught, 'the jig colour line catches a hex, an upper-case and a spaced colour function and a named colour, and passes one in a comment', 'jigColours in scripts/check/generated.mjs');

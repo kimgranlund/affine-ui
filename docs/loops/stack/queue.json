@@ -10605,14 +10605,18 @@
         "scripts"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-13T02:34:08Z",
       "base": "4c59370c",
       "started": "2026-12-13T04:37:17Z",
       "before": [
         "kit/test/suite.js",
         "kit/test/select-popup.test.js"
-      ]
+      ],
+      "finished": "2026-12-13T05:14:09Z",
+      "checked": "static, tokens, WebKit owed",
+      "webkitOwed": true,
+      "commit": "c4669303"
     },
     {
       "id": "L-377",

@@ -2,9 +2,8 @@
 import { readdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { posix } from 'node:path';
-import { at, read, components, patterns, blocks, shells } from '../lib.mjs';
-import { index } from '../lib.mjs';
-import { PROTOTYPES } from '../lib.mjs'; // the prototypes folder's one name (D60)
+import { at, read } from '../fs.mjs';
+import { components, patterns, blocks, shells, index, PROTOTYPES } from '../build/registries.mjs'; // the prototypes folder's one name (D60)
 import { section, check, same } from './shared.mjs';
 import { stripCss, stripJs } from '../strip.mjs';
 
@@ -61,9 +60,9 @@ section('prototypes');
     }
     return out;
   };
-  /** `files`: { path: text } of the system's folders. Every file but a built one (under a dist folder) and the ones that must name the folder (the check, scripts/check.mjs and scripts/check/, and lib.mjs's PROTOTYPES) may not name a path under it: code with its comments stripped, prose as written. */
+  /** `files`: { path: text } of the system's folders. Every file but a built one (under a dist folder) and the ones that must name the folder (the check, scripts/check.mjs and scripts/check/, and scripts/build/registries.mjs's PROTOTYPES) may not name a path under it: code with its comments stripped, prose as written. */
   const REVERSE = ['kit', 'tokens', 'site', 'demo', 'jig', 'scripts'];
-  const EXEMPT = ['scripts/check.mjs', 'scripts/check/', 'scripts/lib.mjs']; // a name ending in / is a folder
+  const EXEMPT = ['scripts/check.mjs', 'scripts/check/', 'scripts/build/registries.mjs']; // a name ending in / is a folder
   const reverseProblems = (files, dir) => {
     const name = new RegExp(`(^|[^\\w-])${dir.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/`, 'i');
     const out = [];
@@ -87,7 +86,7 @@ section('prototypes');
   check(!problems.length, here ? `${PROTOTYPES}/: the registry is well formed (id, name, one sentence, a status of ${STATUSES.join(', ')}, a date, \`became\` only when promoted), each entry has its folder and index.html and each folder its entry, and every page links only kit/, tokens/ or its own files by relative paths that exist (${entries.length} prototypes)` : `${PROTOTYPES}/ is not in the tree: nothing to hold (the folder may move, D60)`, `${problems.slice(0, 6).join('; ')}. ${PROTOTYPES}/CLAUDE.md says how a prototype is made`);
   const sysFiles = await textOf((await Promise.all(REVERSE.map(walkAll))).flat().filter((f) => !/\.(png|jpe?g|gif|webp|woff2?|ico)$/i.test(f)));
   const rev = reverseProblems(sysFiles, PROTOTYPES);
-  check(!rev.length, `nothing in ${REVERSE.join(', ')} imports, links or names a file of ${PROTOTYPES}/ (${Object.keys(sysFiles).length} files; built files and ${EXEMPT.join(' and ')} aside), so the folder can move`, `${rev.slice(0, 6).join('; ')}. Only the site's list reads the registry, through PROTOTYPES and prototypes() in scripts/lib.mjs`);
+  check(!rev.length, `nothing in ${REVERSE.join(', ')} imports, links or names a file of ${PROTOTYPES}/ (${Object.keys(sysFiles).length} files; built files and ${EXEMPT.join(' and ')} aside), so the folder can move`, `${rev.slice(0, 6).join('; ')}. Only the site's list reads the registry, through PROTOTYPES and prototypes() in scripts/build/registries.mjs`);
   // fixtures: each rule on a tree of its own (the real registry and files, one thing changed), red where it should be, and the comment form passing
   const base = { entries: [{ id: 'x', name: 'X', summary: 'Tries x.', status: 'trial', date: '2026-01-01' }], files: { [`${PROTOTYPES}/registry.ts`]: '', [`${PROTOTYPES}/x/index.html`]: '<link rel="stylesheet" href="../../tokens/reset.css"><script type="module" src="../../kit/components/button/button.define.js"></script><script type="module" src="./x.js"></script>', [`${PROTOTYPES}/x/x.js`]: "import '../../kit/core/element.js';" }, exists, dir: PROTOTYPES };
   const withEntry = (edit) => ({ ...base, entries: [edit({ ...base.entries[0] })] });
@@ -125,7 +124,7 @@ section('prototypes');
     ['a name only in a comment', named('tokens/x.css', `/* ${PROTOTYPES}/x */ a { color: red; }`), false],
     ['the site route, which is no file', named('site/copy.mjs', `{ path: '/${PROTOTYPES}' }`), false],
     ['a built file', named('site/dist/site.html', `<a href="/${PROTOTYPES}/x/">x</a>`), false],
-    ['the exempt generator', named('scripts/lib.mjs', `'${PROTOTYPES}/registry.ts'`), false],
+    ['the exempt generator', named('scripts/build/registries.mjs', `'${PROTOTYPES}/registry.ts'`), false],
   ];
   const revMissed = revCases.filter(([, got, red]) => (got.length > 0) !== red).map(([what, got]) => `${what}: ${got[0] ?? 'nothing'}`);
   check(!missed.length && !revMissed.length, `${PROTOTYPES}: both rules bite (${cases.length} fixtures of the registry and links, ${revCases.length} of the reverse), and a link only in a comment passes`, [...missed, ...revMissed].join(' | '));

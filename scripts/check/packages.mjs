@@ -5,14 +5,23 @@ import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { join, posix, dirname } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { colorSource } from '../lib.mjs';
-import { at, read, root, components, esbuild, patterns, blocks, shells } from '../lib.mjs';
-import { catalog, index } from '../lib.mjs';
-import { THEMES } from '../lib.mjs'; // the themes (L-063) // the elevation group's generated casts (L-061)
-import { dtcgFiles, dtcgDocument, dtcgProblems, dtcgTokens, DTCG_KEY, DTCG_EXCLUDES, DTCG_F, declaredProps, colorScales, THEME_BIN, themeFromSet, themeFromChangeSet, themeCss, themeInputs, tokenGroups } from '../lib.mjs'; // the tokens package's bin (D171)
-import { packageLanding, packageName, buildPackages, packageSources, packagePlan, packageGenerated, agentKeys, packageEntries, packageSchemas, loaderTable, withSpecifiers, entrySchema, schemaInstance, jsonSchemaProblems, SCHEMA_IDS, propAttribute, runtimeSpecifier, catalogEntries, PACKAGES, PACKAGES_DIR, packageSetProblems, packageCeilingProblems, packageExportProblems, packageManifestProblems, resolveExport, packDry, elementTypes } from '../lib.mjs'; // the three npm packages (D123, D137)
-import { packagedProse } from '../lib.mjs'; // the packaged catalog.md's prose (L-252)
-import { build, GENERATED } from '../lib.mjs'; // the generated files, not in git (D63)
+import { colorSource, colorScales } from '../build/colour.mjs';
+import { at, read, root } from '../fs.mjs';
+import { components, patterns, blocks, shells, index } from '../build/registries.mjs';
+import { esbuild } from '../build/bundles.mjs';
+import { catalog } from '../build/catalog.mjs';
+import { THEMES, themeFromChangeSet, themeInputs } from '../build/themes.mjs';
+import { dtcgFiles, dtcgDocument, dtcgTokens, DTCG_KEY, DTCG_EXCLUDES, DTCG_F } from '../build/dtcg.mjs';
+import { dtcgProblems } from './dtcg-rules.mjs';
+import { declaredProps, tokenGroups } from '../build/tokens.mjs';
+import { THEME_BIN, packageSources, packagePlan, packageGenerated, agentKeys } from '../build/packages.mjs';
+import { themeFromSet, themeCss } from '../theme.mjs';
+import { packageLanding, packageName, withSpecifiers, runtimeSpecifier, PACKAGES, PACKAGES_DIR } from '../build/package-paths.mjs';
+import { buildPackages, build, GENERATED } from '../build/outputs.mjs'; // the generated files, not in git (D63)
+import { packageEntries, packageSchemas, loaderTable, entrySchema, schemaInstance, SCHEMA_IDS, propAttribute, catalogEntries } from '../build/package-schemas.mjs';
+import { jsonSchemaProblems, packageSetProblems, packageCeilingProblems, packageExportProblems, packageManifestProblems, resolveExport, packDry } from './package-rules.mjs';
+import { elementTypes } from '../build/package-types.mjs';
+import { packagedProse } from '../build/catalog-text.mjs'; // the packaged catalog.md's prose (L-252)
 import { validate } from '../validate.mjs';
 import { fails, section, check, same } from './shared.mjs';
 
@@ -41,7 +50,7 @@ section('packages');
     } finally { rmSync(victim, { recursive: true, force: true }); }
     const left = [...stray, 'node_modules', 'components/linked', 'link-to-file'].filter((f) => lstatSync(join(dir, f), { throwIfNoEntry: false }));
     const besideLeft = ['stray-beside', 'link-beside'].filter((f) => lstatSync(at(PACKAGES_DIR, f), { throwIfNoEntry: false }));
-    check(!left.length && !besideLeft.length && kept && existsSync(join(dir, 'package.json')), 'packages: a build removes a file with no extension or a dotfile left in a package (one inside a folder too), a link to a folder or a file (and keeps what it pointed at), and a folder or link beside the three packages, and keeps the planned files (fixtures)', `left behind: ${[...left, ...besideLeft].join(', ')}${kept ? '' : '; the link\'s target lost its files'}: the prune in buildPackages (scripts/lib.mjs) must remove a link and never follow it`);
+    check(!left.length && !besideLeft.length && kept && existsSync(join(dir, 'package.json')), 'packages: a build removes a file with no extension or a dotfile left in a package (one inside a folder too), a link to a folder or a file (and keeps what it pointed at), and a folder or link beside the three packages, and keeps the planned files (fixtures)', `left behind: ${[...left, ...besideLeft].join(', ')}${kept ? '' : '; the link\'s target lost its files'}: the prune in buildPackages (scripts/build/outputs.mjs) must remove a link and never follow it`);
   }
   // The git line: dist/ is ignored, and a fixture without it is not.
   {
@@ -132,7 +141,7 @@ section('packages');
     const lacks = [...expected[name]].filter((p) => !disk.includes(p));
     const sourceOf = (p) => sourceFor(name, p);
     const unsourced = [...expected[name]].filter((p) => !existsSync(at(sourceOf(p))));
-    check(expected[name].size > ({ tokens: 25, kit: 200, catalog: 100 })[name] && !lacks.length && !unsourced.length, `${name}: it holds each of the ${expected[name].size} files the sources name (${name === 'tokens' ? 'the page base, the three system files and the optional ones, a file per registered theme and per token group, all.css, the two DTCG files' : name === 'kit' ? "every load path of the index, kit/core, each component's class, define file and stylesheet, the JSX runtimes, the two type files" : 'every registry and manifest, choices, a2ui, the two manifest type files, each theme file, the catalog and the validator'}), which the plan did not choose`, lacks.length ? `missing ${lacks.slice(0, 6).join(', ')}${lacks.length > 6 ? ` and ${lacks.length - 6} more` : ''}: a path was dropped from packagePlan (scripts/lib.mjs)` : `the expectation names ${unsourced.slice(0, 4).join(', ') || 'too few files'}, which no source holds`);
+    check(expected[name].size > ({ tokens: 25, kit: 200, catalog: 100 })[name] && !lacks.length && !unsourced.length, `${name}: it holds each of the ${expected[name].size} files the sources name (${name === 'tokens' ? 'the page base, the three system files and the optional ones, a file per registered theme and per token group, all.css, the two DTCG files' : name === 'kit' ? "every load path of the index, kit/core, each component's class, define file and stylesheet, the JSX runtimes, the two type files" : 'every registry and manifest, choices, a2ui, the two manifest type files, each theme file, the catalog and the validator'}), which the plan did not choose`, lacks.length ? `missing ${lacks.slice(0, 6).join(', ')}${lacks.length > 6 ? ` and ${lacks.length - 6} more` : ''}: a path was dropped from packagePlan (scripts/build/packages.mjs)` : `the expectation names ${unsourced.slice(0, 4).join(', ') || 'too few files'}, which no source holds`);
     // The ceiling (L-212): the sources' set above is a floor; every file the package holds is also named by it or by this short list, each with its reason, so a scratch file, an unregistered theme file, a stray manifest or an unimported file in kit/core (named only by an import of a shipped file or by CORE_PUBLIC) cannot ship.
     {
       const allowed = ALLOWED_EXTRA[name];

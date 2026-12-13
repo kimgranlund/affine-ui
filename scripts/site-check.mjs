@@ -2,7 +2,11 @@
 // The static lines read site/dist/site.html as built and hold it to the manifests by a second derivation written here, not by site/pages.mjs, so a fault in the generator cannot pass for its own expectation.
 // Held to the manifests: each route and its tables; per page the title, the h1, the summary, a component's Use part, a pattern's, block's and shell's Notes, which example each specimen shows at which size, the Home and Components indexes' links and each row's preview, and every `#/` link. What no line derives (the markup around those, `site.css`, the order of the parts) rests on its generator alone (the build section holds it deterministic, D63).
 // `siteProblems` is the rule set: check runs it on the real site and on fixtures (a missing route, a dropped row, a swapped cell, a stale cell, a duplicate id, an invalid example, and seven faults of the generator's own), each of which must fail with its own problem. `assetProblems` holds that every registered stylesheet and define file is in the file.
-import { read, siteData, sitePages, siteHtml, siteAssets, catalogFrom, elements, patternItems, PROTOTYPES, ICONS_REGISTERED } from './lib.mjs';
+import { read } from './fs.mjs';
+import { siteData, sitePages, siteHtml, siteAssets } from './build/site-data.mjs';
+import { catalogFrom } from './build/catalog.mjs';
+import { elements, patternItems, PROTOTYPES } from './build/registries.mjs';
+import { ICONS_REGISTERED } from './build/pages.mjs';
 import { parse, validate } from './validate.mjs';
 import { stripCss } from './strip.mjs';
 import { LEDE, LAYERS, TABS, FRAMED, WIDTHS, MATERIAL_SETTINGS, RELIEF_SPECIMENS, CAST_USE, TEARDOWN, BENTO, THEME_META, operableSpecimens } from '../site/copy.mjs';
@@ -256,7 +260,7 @@ export function expected({ catalog, components, patterns, blocks, shells, tokens
     out[`/stories/${st.slug}`] = { page: info(st.title, st.title, st.summary, { storyLinks: blocks.filter((b) => b.link).map((b) => [b.link.text, `#${b.link.to}`]), specimens, codes: blocks.flatMap((b) => (b.code ? [b.code.text] : b.pair ? [b.pair.dont.text, b.pair.do.text] : [])) }), tables: keep(tbs) };
   });
   out['/stories'] = { page: info('Stories', 'Stories', LAYERS.stories), tables: { stories: stories.map((st) => [st.title, sentence(st.summary)]) } };
-  // prototypes (D60): the registry's entries, each name a link to its own page, the folder's address derived here a second time from PROTOTYPES (scripts/lib.mjs) and the id, never read from the generator's href
+  // prototypes (D60): the registry's entries, each name a link to its own page, the folder's address derived here a second time from PROTOTYPES (scripts/build/registries.mjs) and the id, never read from the generator's href
   out['/prototypes'] = { page: info('Prototypes', 'Prototypes', LAYERS.prototypes, { hrefs: prototypes.map((p) => [p.name, `/${PROTOTYPES}/${p.id}/`]) }), tables: { prototypes: prototypes.map((p) => [p.name, sentence(p.summary), p.status]) } };
   // L-064: the Materials tab, derived here a second time from MATERIALS, RELIEFS, the manifests and the two groups, and site/copy.mjs's inputs
   const matG = tokens.find((g) => g.id === 'materials'), elevG = tokens.find((g) => g.id === 'elevation'), card = components.find((m) => m.id === 'card');
@@ -632,7 +636,7 @@ export async function siteStatic({ check, derived }) {
       if (id === 'jig') return /&lt;block-jig\b/.test(docs[0]) && /data-jig=&quot;system&quot;/.test(docs[0]) ? [] : ['jig: the document is not the built jig'];
       return docs[0].includes(esc(b.example)) && docs[0].includes('&lt;script type=&quot;module&quot;&gt;') && !/&lt;link\b|&lt;script [^&]*src=/.test(docs[0]) ? [] : [`${id}: the document does not hold its example and its module script, or links a file`];
     });
-    check(!frameBad.length, `site: each block shown in a frame (${Object.keys(FRAMED).join(', ')}) has its document once in the file, one file with nothing linked`, `${frameBad.join('; ')}. siteFrames and siteHtml in scripts/lib.mjs, <!--FRAMES--> in site/index.html`);
+    check(!frameBad.length, `site: each block shown in a frame (${Object.keys(FRAMED).join(', ')}) has its document once in the file, one file with nothing linked`, `${frameBad.join('; ')}. siteFrames and siteHtml in scripts/build/site-data.mjs, <!--FRAMES--> in site/index.html`);
     // L-064: the Themes tab's document, once in the file: every theme's built file, each example of BENTO, a module script, nothing linked, and no attribute of a theme on its root (site/site.js gives each frame its own)
     const themeDocProblems = (html) => {
       const docs = [...html.matchAll(/<template data-frame-doc="themes" data-srcdoc="([^"]*)"/g)].map((m) => m[1]);
@@ -653,11 +657,11 @@ export async function siteStatic({ check, derived }) {
       ['a stylesheet linked', themeDocProblems(built.replace(/(data-frame-doc="themes" data-srcdoc="[^"]*?)&lt;\/head&gt;/, '$1&lt;link rel=&quot;stylesheet&quot; href=&quot;x.css&quot;&gt;&lt;/head&gt;')), 'links a file'],
     ];
     const tdMissed = tdCases.filter(([, ps, w]) => !ps.some((x) => x.includes(w))).map(([what]) => what);
-    check(!tdReal.length && !tdMissed.length, `site: the Themes tab's document is once in the file, with every theme's built file, the bento's ${BENTO.length} examples and its script, nothing linked, and the rule bites (${tdCases.length} fixtures)`, `${[...tdReal, ...tdMissed.map((w) => `the fixture "${w}" passed`)].join('; ')}. themesFrame and siteFrames in scripts/lib.mjs`);
+    check(!tdReal.length && !tdMissed.length, `site: the Themes tab's document is once in the file, with every theme's built file, the bento's ${BENTO.length} examples and its script, nothing linked, and the rule bites (${tdCases.length} fixtures)`, `${[...tdReal, ...tdMissed.map((w) => `the fixture "${w}" passed`)].join('; ')}. themesFrame and siteFrames in scripts/build/site-data.mjs`);
   }
   // icons where allowed (L-056, D71): the built file carries the registered-only line, the site as the dev server makes it (siteHtml with no option) does not
   const devSite = await siteHtml({ pages: await sitePages(data), assets: { entry: '', styles: '', jig: '' } });
-  check(built.includes(ICONS_REGISTERED) && !devSite.includes(ICONS_REGISTERED), 'site: the built file keeps the online icon source off (its registered-only line) and the site the dev server makes at / does not', `built ${built.includes(ICONS_REGISTERED) ? 'has' : 'lacks'} it, the dev site ${devSite.includes(ICONS_REGISTERED) ? 'has' : 'lacks'} it: ${ICONS_REGISTERED}, written by siteHtml({ registered: true }) in outputs() (scripts/lib.mjs)`);
+  check(built.includes(ICONS_REGISTERED) && !devSite.includes(ICONS_REGISTERED), 'site: the built file keeps the online icon source off (its registered-only line) and the site the dev server makes at / does not', `built ${built.includes(ICONS_REGISTERED) ? 'has' : 'lacks'} it, the dev site ${devSite.includes(ICONS_REGISTERED) ? 'has' : 'lacks'} it: ${ICONS_REGISTERED}, written by siteHtml({ registered: true }) in outputs() (scripts/build/outputs.mjs)`);
   check(!p.routes.length, `site: every registry entry has a page (${routesOf(built).length} pages)`, `${p.routes.join('; ')}: the generator is site/pages.mjs; a registry entry it skips has no page. Run \`npm run build\``);
   check(!p.tables.length, "site: each page's tables equal their manifests", `${p.tables.slice(0, 6).join('; ')}${p.tables.length > 6 ? `; and ${p.tables.length - 6} more` : ''}. The rows come from the manifests (kit/catalog.json for components); look at tables() in site/pages.mjs, then run \`npm run build\``);
   check(!p.parts.length, "site: each page's title, h1, summary, Use, Notes, specimens, index links and row previews equal their manifests, and every # link names a page", `${p.parts.slice(0, 6).join('; ')}${p.parts.length > 6 ? `; and ${p.parts.length - 6} more` : ''}. Look at the page's own function in site/pages.mjs (sitePagesFrom), then run \`npm run build\``);
@@ -672,7 +676,7 @@ export async function siteStatic({ check, derived }) {
     const fixed = spanProblems(built.replace(/(<th scope="col") data-size="[a-z]+"/, '$1 data-size="widest"')).length > 0 && spanProblems(built.replace(/(<th scope="col" data-size="[a-z]+" data-span=")\d+/, '$19')).length > 0;
     check(!bad.length && !wrong.length && fixed, 'site: the mode rule refuses, in pages.mjs and in its twin, a table with no fill, one whose fill folds under two columns and an unknown mode; the two agree on a split fill; and the heading line catches another mode and another span', `${bad.length ? `not refused by both: ${bad.join('; ')}. ` : ''}${wrong.length ? `the two disagree on: ${wrong.join('; ')}. ` : ''}${fixed ? '' : 'spanProblems no longer sees a changed data-size or data-span. '}spansOf in site/pages.mjs, spansTwin in scripts/site-check.mjs`);
   }
-  check(!assets.length, `site: every registered stylesheet and define file is in the file (${items.length} items)`, `${assets.slice(0, 6).join('; ')}. siteAssets in scripts/lib.mjs builds them from the registries; run \`npm run build\``);
+  check(!assets.length, `site: every registered stylesheet and define file is in the file (${items.length} items)`, `${assets.slice(0, 6).join('; ')}. siteAssets in scripts/build/site-data.mjs builds them from the registries; run \`npm run build\``);
   check(!p.specimens.length, 'site: every specimen passes validate and no id repeats on a page', `${p.specimens.slice(0, 6).join('; ')}: a specimen is a manifest example with its ids suffixed (suffixIds in site/pages.mjs); fix the example in its manifest, or the suffix`);
   const gridFiles = {};
   for (const f of ['kit/patterns/sheet/sheet.css', 'kit/patterns/index/index.css', 'kit/patterns/specimens/specimens.css', 'site/site.css']) gridFiles[f] = await read(f).catch(() => '');
@@ -736,7 +740,7 @@ export async function siteStatic({ check, derived }) {
     else { const want = mats.map((m) => [m, m.charAt(0).toUpperCase() + m.slice(1).split('-').join(' '), null]); if (JSON.stringify(mat) !== JSON.stringify(want)) out.push(`Material's options are ${JSON.stringify(mat)}, expected ${JSON.stringify(want)}`); }
     return out;
   };
-  check(!lookProblems(chromeHtml).length, `site: Settings' Theme offers each of the ${data.themes.length} themes (tokens/themes/registry.ts) with the material it draws in, and Material each of the ${MATS.length} materials (MATERIALS)`, `${lookProblems(chromeHtml).join('; ')}. The options are written by siteHtml in scripts/lib.mjs into site/index.html's <!--THEME-OPTIONS--> and <!--MATERIAL-OPTIONS-->`);
+  check(!lookProblems(chromeHtml).length, `site: Settings' Theme offers each of the ${data.themes.length} themes (tokens/themes/registry.ts) with the material it draws in, and Material each of the ${MATS.length} materials (MATERIALS)`, `${lookProblems(chromeHtml).join('; ')}. The options are written by siteHtml in scripts/build/site-data.mjs into site/index.html's <!--THEME-OPTIONS--> and <!--MATERIAL-OPTIONS-->`);
   {
     const lookCases = [
       ['a theme with no option', lookProblems(chromeHtml, [...data.themes, { id: 'x', name: 'X', material: 'flat' }]), "Theme's options"],
@@ -1755,7 +1759,7 @@ export async function siteBrowser({ context, base, name, check, beat = () => {},
   const site = await open(`${base}/site/dist/site.html`);
   const walked = await site.page.evaluate(walk(), { paths, probe: true });
   const loadBad = [...walked.flatMap((r) => [!r.ok && `${r.path}: no template`, !r.rendered && `${r.path}: nothing rendered in main#page`, !r.title && `${r.path}: the title is not the template's`, !r.focused && r.path !== '/' && `${r.path}: the h1 is not focused after the navigation`, r.undefinedTags.length && `${r.path}: not defined: ${r.undefinedTags.join(', ')}`, r.blankIcons?.length && `${r.path}: ui-icon drawn blank: ${[...new Set(r.blankIcons)].join(', ')} (add its path data to registerIcons in site/site.js)`].filter(Boolean)), ...site.errors.map((e) => `error: ${e}`), ...site.requests.map((u) => `requested ${u}`)];
-  check(!loadBad.length, `${name}: site loads every page clean, every tag defined (${walked.length} pages; no request but fonts.css's Google Fonts, answered; no icon from the CDN, and every ui-icon drawn)`, `${loadBad.slice(0, 8).join(' | ')}. The router is site/site.js; a tag's define file comes into the bundle from its registry (siteAssets in scripts/lib.mjs)`);
+  check(!loadBad.length, `${name}: site loads every page clean, every tag defined (${walked.length} pages; no request but fonts.css's Google Fonts, answered; no icon from the CDN, and every ui-icon drawn)`, `${loadBad.slice(0, 8).join(' | ')}. The router is site/site.js; a tag's define file comes into the bundle from its registry (siteAssets in scripts/build/site-data.mjs)`);
 
   // 1a. a material never moves a box (L-062): the card's component sheet under each material, every element's box as with none; a fixture that pads a button under Outline is caught
   {
@@ -1773,7 +1777,7 @@ export async function siteBrowser({ context, base, name, check, beat = () => {},
   // 1a2. the Themes tab (L-064): its one frame opens the themes document under the first theme; a click on each theme's tab puts that theme on the frame's root, and the bento is painted by it: the primary button's ground (the accent) and the card's (a neutral rung)
   //      differ from Affine's for a theme that swaps those scales and equal it for one that swaps none. Its fixture: with the theme taken off the frame's root again, a swapping theme's bento paints as Affine's, so the line reads the root and not the tab.
   if (paths.includes('/themes')) {
-    const { THEMES: themeList } = await import('./lib.mjs');
+    const { THEMES: themeList } = await import('./build/themes.mjs');
     const o = await open(`${base}/site/dist/site.html#/themes`);
     const ready = () => o.page.waitForFunction(() => { const f = document.querySelector('#page iframe[data-frame="themes"]'); return f?.contentDocument?.readyState === 'complete' && f.contentWindow?.customElements.get('ui-card') && f.contentDocument.querySelector('ui-button[variant="primary"]'); }, null, { timeout: 15000 }).catch(() => {});
     await ready();
@@ -1786,7 +1790,7 @@ export async function siteBrowser({ context, base, name, check, beat = () => {},
       await o.page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
       got.push(await read());
     }
-    if (!first.icons || first.blank.length) bad.push(`of the bento's ${first.icons} icons these are blank: ${first.blank.join(', ') || 'there are none'} (siteIcons in scripts/lib.mjs registers them)`);
+    if (!first.icons || first.blank.length) bad.push(`of the bento's ${first.icons} icons these are blank: ${first.blank.join(', ') || 'there are none'} (siteIcons in scripts/build/site-data.mjs registers them)`);
     const base0 = got[0];
     themeList.forEach((t, i) => {
       const g = got[i], swaps = Object.keys(t.colour ?? {});
@@ -1805,7 +1809,7 @@ export async function siteBrowser({ context, base, name, check, beat = () => {},
     }
     if (!fixture) bad.push('the fixture: the frame with its theme taken off its root still paints as that theme, so the line does not read the root');
     await done0(o, bad);
-    check(!bad.length, `${name}: site: the Themes tab's frame opens under ${themeList[0].id}, a click on each of the ${themeList.length} theme tabs puts that theme on the frame's root, and a theme that swaps the accent or the neutrals repaints the bento's primary button or card from Affine's (its fixture: the theme taken off the root paints as Affine)`, `${bad.join(' | ')}. The tab and the frame are themesPage in site/pages.mjs and themesFrame in scripts/lib.mjs; site/site.js writes the chosen tab's attributes on the frame's root`);
+    check(!bad.length, `${name}: site: the Themes tab's frame opens under ${themeList[0].id}, a click on each of the ${themeList.length} theme tabs puts that theme on the frame's root, and a theme that swaps the accent or the neutrals repaints the bento's primary button or card from Affine's (its fixture: the theme taken off the root paints as Affine)`, `${bad.join(' | ')}. The tab and the frame are themesPage in site/pages.mjs and themesFrame in scripts/build/site-data.mjs; site/site.js writes the chosen tab's attributes on the frame's root`);
     beat();
   }
 
@@ -1838,7 +1842,7 @@ export async function siteBrowser({ context, base, name, check, beat = () => {},
     const onBuilt = await probe(`${base}/site/dist/site.html`), onLive = await probe(`${base}/site/live.html`);
     await context.unroute(`${base}/site/live.html`);
     check(builtText.includes(ICONS_REGISTERED) && !onBuilt.drawn && !onBuilt.asked && onLive.drawn && onLive.asked, `${name}: site: an unregistered icon stays blank and unasked on the built file, and loads from the online source where the page may fetch (the same file without the build's registered-only line)`,
-      `built: ${builtText.includes(ICONS_REGISTERED) ? '' : 'no registered-only line, '}${onBuilt.asked ? 'asked' : 'not asked'}, ${onBuilt.drawn ? 'drawn' : 'blank'}; live: ${onLive.asked ? 'asked' : 'not asked'}, ${onLive.drawn ? 'drawn' : 'blank'}. site/site.js turns the source off only under ${ICONS_REGISTERED}, which siteHtml writes for the build (outputs() in scripts/lib.mjs)`);
+      `built: ${builtText.includes(ICONS_REGISTERED) ? '' : 'no registered-only line, '}${onBuilt.asked ? 'asked' : 'not asked'}, ${onBuilt.drawn ? 'drawn' : 'blank'}; live: ${onLive.asked ? 'asked' : 'not asked'}, ${onLive.drawn ? 'drawn' : 'blank'}. site/site.js turns the source off only under ${ICONS_REGISTERED}, which siteHtml writes for the build (outputs() in scripts/build/outputs.mjs)`);
   }
   check(!hashBad.length, `${name}: the site loaded at a hash that is not a route (#p2, #/nowhere) shows Home`, `${hashBad.join(' | ')}. The router is site/site.js: its first call shows Home for any hash`);
 
@@ -1946,7 +1950,7 @@ async function siteWiring({ open, base, name, shard = 0, of = 1, beat = () => {}
   //     both are stored and on the root again after a reload, before anything is chosen; choosing a theme again puts its own material back (Flat: no data-material)
   await line('Settings Theme and Material', async () => {
     const o = await fresh(); const bad = [];
-    const swap = (await import('./lib.mjs')).THEMES.find((t, i) => i > 0 && t.colour?.accent);
+    const swap = (await import('./build/themes.mjs')).THEMES.find((t, i) => i > 0 && t.colour?.accent);
     const state = () => o.page.evaluate(() => { const b = document.querySelector('#page ui-button[variant="primary"]'), cs = b ? getComputedStyle(b) : null; return { theme: document.documentElement.getAttribute('data-affine-theme'), material: document.documentElement.getAttribute('data-material'), bg: cs?.backgroundColor ?? null, shadow: cs?.boxShadow ?? null }; });
     const pick = (site, value) => o.page.evaluate(([s, v]) => { const e = document.querySelector(`[data-site="${s}"]`); e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); }, [site, value]);
     const first = await state();
@@ -1970,7 +1974,7 @@ async function siteWiring({ open, base, name, shard = 0, of = 1, beat = () => {}
     if (s4.theme !== 'affine' || s4.material !== null || s4.shadow !== 'none' || s4.bg !== first.bg) bad.push(`Theme Affine again: theme ${s4.theme}, material ${s4.material}, cast ${s4.shadow}, button ${s4.bg}; expected Affine's own, Flat`);
     await o.page.evaluate(() => { try { localStorage.clear(); } catch {} });
     await done(o, bad);
-    check(!bad.length, `${name}: site: Settings' Theme puts the theme on the root and repaints the page, its Material casts under Physical, both stored and applied again on load, and a theme chosen again brings its own material back`, `${bad.join(' | ')}. Theme and Material are wired in site/site.js; their options are written by siteHtml in scripts/lib.mjs`);
+    check(!bad.length, `${name}: site: Settings' Theme puts the theme on the root and repaints the page, its Material casts under Physical, both stored and applied again on load, and a theme chosen again brings its own material back`, `${bad.join(' | ')}. Theme and Material are wired in site/site.js; their options are written by siteHtml in scripts/build/site-data.mjs`);
   });
 
   // b. the popover under Settings, inside the viewport at 320, 380 and 1340px, its right edge on Settings' (at 1340), no shadow
@@ -2431,7 +2435,7 @@ async function siteWiring({ open, base, name, shard = 0, of = 1, beat = () => {}
       }
       await done(o, bad);
     }
-    check(!bad.length, `${name}: site: ${Object.keys(FRAMED).join(' and ')} are live in a frame on their sheets, the specimen's whole width, defined, on the site's theme and operable`, `${bad.join(' | ')}. The frame is frameHtml in site/pages.mjs, its document siteFrames in scripts/lib.mjs, given by frames() in site/site.js`);
+    check(!bad.length, `${name}: site: ${Object.keys(FRAMED).join(' and ')} are live in a frame on their sheets, the specimen's whole width, defined, on the site's theme and operable`, `${bad.join(' | ')}. The frame is frameHtml in site/pages.mjs, its document siteFrames in scripts/build/site-data.mjs, given by frames() in site/site.js`);
   });
 
   await line('Tune', async () => {
@@ -2466,7 +2470,7 @@ async function siteWiring({ open, base, name, shard = 0, of = 1, beat = () => {}
     const after = await o.page.evaluate(() => ({ open: document.querySelector('dialog.site-tune').open, handle: document.activeElement === document.querySelector('#site-bar-settings') }));
     if (after.open || !after.handle) bad.push(`Escape with focus in the jig (${inFrame}): Tune ${after.open ? 'stays open' : 'closed'}, focus ${after.handle ? 'on' : 'not on'} the handle`);
     await done(o, bad);
-    check(!bad.length, `${name}: site: Tune opens the built jig in an iframe given its srcdoc on the first press, its change set is empty, the dialog does not scroll sideways at 1280px or 380px, the first Escape with the jig's menu open closes the menu only, and the next Escape with focus in the jig closes Tune with focus on the handle`, `${bad.join(' | ')}. The jig is inlined by siteJig in scripts/lib.mjs and given to the iframe by site/site.js`);
+    check(!bad.length, `${name}: site: Tune opens the built jig in an iframe given its srcdoc on the first press, its change set is empty, the dialog does not scroll sideways at 1280px or 380px, the first Escape with the jig's menu open closes the menu only, and the next Escape with focus in the jig closes Tune with focus on the handle`, `${bad.join(' | ')}. The jig is inlined by siteJig in scripts/build/site-data.mjs and given to the iframe by site/site.js`);
   });
 
   // l. a code sample's Copy button copies the text as printed and says "Copied"; a clipboard the browser refuses is "Copy failed", with no error and no unhandled rejection; nothing asks for the clipboard on load

@@ -1,5 +1,5 @@
 // check.mjs's section "before the script": run(S) is called by scripts/check.mjs in the order the sections print. S carries what an earlier section declared that a later one reads.
-import { read } from '../lib.mjs';
+import { read } from '../fs.mjs';
 import { preupgradeStatic } from '../preupgrade-check.mjs'; // boxes before the scripts arrive (kit/test/preupgrade.js)
 import { section, check } from './shared.mjs';
 

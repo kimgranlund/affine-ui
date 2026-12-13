@@ -37,7 +37,7 @@ import { OWED_FLAG, skipsIn, passCounts, fewerThan, endsPassed, END_PASSED } fro
 const root = process.env.STACK_ROOT || join(dirname(fileURLToPath(import.meta.url)), '..');
 const dir = join(root, 'docs/loops/stack');
 const queueFile = join(dir, 'queue.json');
-// The generated paths (GENERATED in lib.mjs) are ignored; one still in the index is removed by `git rm --cached`, which stages its deletion: `done` commits that and never adds one.
+// The generated paths (GENERATED in build/outputs.mjs) are ignored; one still in the index is removed by `git rm --cached`, which stages its deletion: `done` commits that and never adds one.
 /** The co-author line of every commit this script makes. */
 const COAUTHOR = 'Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>';
 /** `done` and `test` pass OWED_FLAG to check.mjs: on a locked screen (and only then) WebKit is a `skip` line saying it is owed, not a FAIL. `batch` never passes it. Every other skip line is a check that did not run, and is refused though the check exits 0. */
@@ -91,9 +91,9 @@ const find = (q, id) => q.layers.find((l) => l.id === id) ?? die(`no stack layer
 const under = (a, b) => a === b || a.startsWith(b.endsWith('/') ? b : `${b}/`);
 export const overlap = (a, b) => a.some((x) => b.some((y) => under(x, y) || under(y, x)));
 const inScope = (path, files) => files.some((f) => under(path, f));
-/** A green batch keeps the generated pages it checked: each docs/registry.ts page of kind generated, from the snapshot `from` into .green/<tag>/, with its hash (keepPages in lib.mjs, the hash the stale line compares). */
+/** A green batch keeps the generated pages it checked: each docs/registry.ts page of kind generated, from the snapshot `from` into .green/<tag>/, with its hash (keepPages in build/outputs.mjs, the hash the stale line compares). */
 export async function keep(from, tag, to = join(root, '.green', tag)) {
-  const { keepPages } = await import('./lib.mjs');
+  const { keepPages } = await import('./build/outputs.mjs');
   const rows = (await import(join(from, 'docs/registry.ts'))).default.pages;
   return keepPages(from, to, rows);
 }

@@ -1,0 +1,115 @@
+// The catalog package's schemas, index and loader table: a JSON Schema per entry, from the catalog.
+import { runtimePath } from './package-paths.mjs';
+import { at } from '../fs.mjs';
+
+// The attributes the validator allows on any element: a copy of scripts/validate.mjs's GLOBAL and FORM_GLOBAL, since lib.mjs cannot import it (validate.mjs imports lib.mjs for --fresh, and the two would wait on each other); check holds the copies equal.
+export const GLOBAL_ATTRS = ['id', 'class', 'style', 'title', 'lang', 'dir', 'hidden', 'tabindex', 'inert', 'accesskey', 'translate', 'draggable', 'popover', 'popovertarget', 'part', 'inputmode', 'enterkeyhint', 'autocapitalize', 'autocorrect', 'spellcheck', 'autofocus', 'role'];
+export const FORM_GLOBAL_ATTRS = ['form'];
+const kebabName = (s) => s.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
+/** The attribute a prop is written as in markup (the validator's rule): its `attribute` when a string, none when `attribute: false`, else its name in kebab-case. */
+export const propAttribute = (p) => (p.attribute === false ? null : p.attribute || kebabName(p.name));
+/**
+ * The JSON Schema (draft 2020-12) of one manifest prop, as its attribute is written: a boolean is a boolean, a number a number, an enum a string of its values. A files prop (a list of File) has no attribute and no schema: it is never passed. The one mapping from a prop to a schema:
+ * the catalog's entry schemas call it, and the JSX element types will (docs/loops/jsx-core/plan.md, J5). Keywords used: type, enum, default, description.
+ */
+export function propSchema(p) {
+  const s = p.type === 'enum' ? { type: 'string', enum: [...p.values] } : { type: p.type };
+  const d = p.default;
+  if ((p.type === 'boolean' && typeof d === 'boolean') || (p.type === 'number' && typeof d === 'number' && Number.isFinite(d)) || ((p.type === 'string' || p.type === 'enum') && typeof d === 'string')) s.default = d;
+  if (p.note) s.description = p.note;
+  return s;
+}
+/** The schemas' key for a catalog entry: its tag, or `pattern-<id>`. */
+export const entryKey = (e) => e.tag ?? `pattern-${e.id}`;
+/**
+ * A JSON Schema for one component, block or shell, from its catalog entry: `{ tag, attributes, children }`, the attributes by name with their type and values, the required ones, any `aria-*` or `data-*`, the global attributes the
+ * validator allows and no other; `children` items name a part (`part`, one of the declared names). A model's constrained output or a tool's input schema; the validator is the full check (it also reads the rules and the nesting).
+ */
+export function entrySchema(entry) {
+  const props = {}, required = [], parts = entry.children.map((c) => c.part).filter(Boolean);
+  for (const p of entry.props) { const a = propAttribute(p); if (a) { props[a] = propSchema(p); if (p.required) required.push(a); } }
+  for (const g of GLOBAL_ATTRS) props[g] ??= {};
+  if ((entry.kinds ?? []).includes('form-control')) for (const g of FORM_GLOBAL_ATTRS) props[g] ??= {};
+  return {
+    $schema: 'https://json-schema.org/draft/2020-12/schema',
+    $id: `@affine-ui/catalog/schemas/${entry.tag}.schema.json`,
+    title: entry.tag,
+    description: entry.summary,
+    type: 'object',
+    properties: {
+      tag: { const: entry.tag },
+      attributes: { type: 'object', properties: props, ...(required.length ? { required } : {}), patternProperties: { '^(aria|data)-[a-z0-9-]+$': { type: 'string' } }, additionalProperties: false },
+      children: { type: 'array', items: { type: 'object', properties: parts.length ? { part: { type: 'string', enum: parts } } : {} } },
+    },
+    required: ['tag'],
+  };
+}
+/**
+ * The instance an element of markup is for `entry`'s schema: `{ tag, attributes, children }`, an attribute read by its prop's type (a boolean present as "" or its own name is true, a number a number when it reads as one, else the text
+ * as written, so the schema refuses it), a child that carries `data-part` as `{ part }`. `node` is a parsed element (scripts/validate.mjs `parse`).
+ */
+export function schemaInstance(entry, node) {
+  const attributes = {};
+  for (const a of node.attrs) {
+    const p = entry.props.find((q) => propAttribute(q) === a.name);
+    attributes[a.name] = !p ? a.value : p.type === 'boolean' ? (a.value === '' || a.value.toLowerCase() === a.name ? true : a.value) : p.type === 'number' ? (a.value.trim() !== '' && Number.isFinite(Number(a.value)) ? Number(a.value) : a.value) : a.value;
+  }
+  const children = node.children.filter((n) => n.type === 'element' && n.attrs.some((a) => a.name === 'data-part')).map((n) => ({ part: n.attrs.find((a) => a.name === 'data-part').value }));
+  return { tag: node.tag, attributes, children };
+}
+/** The validator's ids a per-element schema can refuse: an attribute that is not a prop, a value off its type or its values, a required one missing. Every other id is about nesting, names or text, which only the validator reads. */
+export const SCHEMA_IDS = ['unknown-attribute', 'enum-value', 'number-value', 'boolean-value', 'missing-prop'];
+/** The layers of a catalog as a list of `{ kind, entry, key }`, the components, patterns, blocks and shells. */
+export const catalogEntries = (cat) => [...cat.components.map((e) => ({ kind: 'component', entry: e })), ...cat.patterns.map((e) => ({ kind: 'pattern', entry: e })), ...cat.blocks.map((e) => ({ kind: 'block', entry: e })), ...cat.shells.map((e) => ({ kind: 'shell', entry: e }))].map((x) => ({ ...x, key: entryKey(x.entry) }));
+/** The shortest example of an entry: the one that fits a prompt. */
+const shortExample = (e) => e.examples.map((x) => x.markup).sort((a, b) => a.length - b.length)[0] ?? '';
+/**
+ * The prompt-sized index (schema 1): one row per component, pattern, block and shell with its tag (or selector), `use`, props (attribute, type, values, a default unless it is empty or false), part names, its shortest example, and the files of its full entry and schema.
+ * A model reads this, then fetches one entry by its file.
+ */
+export function packageIndex(cat) {
+  const items = catalogEntries(cat).map(({ kind, entry: e, key }) => ({
+    key, kind, [kind === 'pattern' ? 'selector' : 'tag']: kind === 'pattern' ? e.selector : e.tag, status: e.status, use: e.use,
+    ...(e.props ? { props: e.props.filter((p) => propAttribute(p)).map((p) => ({ name: propAttribute(p), type: p.type, ...(p.values ? { values: p.values } : {}), ...(p.default !== '' && p.default !== false && p.default !== undefined ? { default: p.default } : {}), ...(p.required ? { required: true } : {}) })) } : {}),
+    parts: e.children.map((c) => c.part).filter(Boolean),
+    example: shortExample(e),
+    entry: `entries/${key}.json`,
+    ...(kind === 'pattern' ? {} : { schema: `schemas/${key}.schema.json` }),
+  }));
+  return { schema: 1, version: cat.version, items };
+}
+/** Each entry's own file text, by key: the entry with its kind and the corrections its tag owns. */
+export function packageEntries(cat) {
+  return new Map(catalogEntries(cat).map(({ kind, entry, key }) => [key, { kind, ...entry, ...(cat.corrections[entry.selector ?? entry.tag] ? { corrections: cat.corrections[entry.selector ?? entry.tag] } : {}) }]));
+}
+/** Each component's, block's and shell's schema, by key. */
+export const packageSchemas = (cat) => new Map(catalogEntries(cat).filter((x) => x.kind !== 'pattern').map(({ entry, key }) => [key, entrySchema(entry)]));
+/**
+ * The loader's table (kit/core/loader.js) from the catalog (repo paths): by tag, `{ css, define?, with? }` with paths from the runtime root. A block's or shell's sheets are its used components' and patterns' first, then its private components', then its own;
+ * `with` is a container's items (the components that sit within it or take a context from it) and a block's or shell's used components, so their files are ready before the first one appears. Private components are rows of their own.
+ */
+export function loaderTable(cat) {
+  const comps = new Map(cat.components.map((c) => [c.tag, c])), pats = new Map(cat.patterns.map((p) => [p.id, p]));
+  const rel = (list) => list.map(runtimePath);
+  const unique = (list) => [...new Set(list)];
+  const table = {};
+  for (const c of cat.components) {
+    const items = cat.components.filter((o) => o.tag !== c.tag && ((o.within ?? []).some((w) => w.split(/[\s>]/)[0] === c.tag) || o.needs.some((n) => n.from.includes(c.tag)))).map((o) => o.tag);
+    table[c.tag] = { css: rel(c.load.css), define: runtimePath(c.load.define), ...(items.length ? { with: items } : {}) };
+  }
+  for (const layer of [cat.blocks, cat.shells]) for (const b of layer) {
+    const used = b.uses.components.map((id) => comps.get(`ui-${id}`)).filter(Boolean);
+    table[b.tag] = {
+      css: unique(rel([...used.flatMap((u) => u.load.css), ...b.uses.patterns.flatMap((id) => pats.get(id)?.load.css ?? []), ...b.private.flatMap((x) => x.load.css), ...b.load.css])),
+      define: runtimePath(b.load.define),
+      ...(used.length ? { with: used.map((u) => u.tag) } : {}),
+    };
+    for (const x of b.private) table[x.tag] = { css: rel(x.load.css) };
+  }
+  return table;
+}
+/** The adapter's table (kit/core/a2ui.js `createA2ui`) as the catalog package's `a2ui.json`: kit/a2ui.ts's components and its icon names. */
+export async function a2uiJson() {
+  const m = await import(at('kit/a2ui.ts'));
+  return { schema: 1, components: m.a2uiBasicCatalog, icons: m.materialToPhosphor };
+}

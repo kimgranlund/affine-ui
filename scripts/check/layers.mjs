@@ -1,5 +1,6 @@
 // check.mjs's section "layers": run(S) is called by scripts/check.mjs in the order the sections print. S carries what an earlier section declared that a later one reads.
-import { at, read, root, components, patterns, blocks, shells } from '../lib.mjs';
+import { at, read, root } from '../fs.mjs';
+import { components, patterns, blocks, shells } from '../build/registries.mjs';
 import { fails, section, check, same } from './shared.mjs';
 
 export default async function run(S) {

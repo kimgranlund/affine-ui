@@ -1,7 +1,8 @@
 // The lines that hold the kit's boxes still while its scripts are late (kit/test/preupgrade.js): the static line's rule and the browser part. check.mjs calls both.
 import { readFile, readdir } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
-import { at, components } from './lib.mjs';
+import { at } from './fs.mjs';
+import { components } from './build/registries.mjs';
 import { stripCss as stripComments } from './strip.mjs';
 import { FIXTURE, movesProblems, keyOf } from '../kit/test/preupgrade.js';
 

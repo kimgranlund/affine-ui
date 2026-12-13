@@ -5,13 +5,15 @@ import { readFile } from 'node:fs/promises';
 import { execFile } from 'node:child_process';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { testKit, build } from './lib.mjs';
+import { testKit } from './build/bundles.mjs';
+import { build } from './build/outputs.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
 
-/** A page generated from the source as it is on disk now (`siteHtml`, `demoHtml`, `jigHtml` of lib.mjs). A child process, because this process has the manifests and `site/` modules cached from its first import: a reload must show an edit without a build or a restart. */
-export const freshPage = (fn) => new Promise((resolve, reject) => execFile(process.execPath, ['--input-type=module', '-e', `import { ${fn} } from './scripts/lib.mjs'; process.stdout.write(await ${fn}());`],
+/** A page generated from the source as it is on disk now (`siteHtml`, `demoHtml`, `jigHtml`, each from the module of `PAGE_MODULE`). A child process, because this process has the manifests and `site/` modules cached from its first import: a reload must show an edit without a build or a restart. */
+const PAGE_MODULE = { siteHtml: 'site-data', demoHtml: 'pages', jigHtml: 'pages' };
+export const freshPage = (fn) => new Promise((resolve, reject) => execFile(process.execPath, ['--input-type=module', '-e', `import { ${fn} } from './scripts/build/${PAGE_MODULE[fn]}.mjs'; process.stdout.write(await ${fn}());`],
   { cwd: root, maxBuffer: 256 * 1024 * 1024 }, (error, out, err) => (error ? reject(new Error(err || error.message)) : resolve(out))));
 /** The built pages a live server answers from the source at each request, by path. The root is always live; `check`'s server reads the demo and the jig from what its build wrote, since a child process per request is too slow for its bounds. */
 export const LIVE = { '/demo/dist/demo.html': 'demoHtml', '/jig/dist/jig.html': 'jigHtml' };

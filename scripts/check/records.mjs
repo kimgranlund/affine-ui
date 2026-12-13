@@ -2,9 +2,10 @@
 import { readFile, readdir } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
 import { isDeepStrictEqual } from 'node:util';
-import { at, read, root, blocks } from '../lib.mjs';
-import { catalog } from '../lib.mjs';
-import { build, pageHash, keepPages } from '../lib.mjs'; // the generated files, not in git (D63)
+import { at, read, root } from '../fs.mjs';
+import { blocks } from '../build/registries.mjs';
+import { catalog } from '../build/catalog.mjs';
+import { build, pageHash, keepPages } from '../build/outputs.mjs'; // the generated files, not in git (D63)
 import { derive as deriveBoard, behind as boardBehind, snapshotOf as boardSnapshot, diskFs as boardFs, readSnapshot as boardSynced, SYNCED as BOARD_SYNCED } from '../board.mjs'; // the run board's rows and the register's ids
 import { section, check, same, diff, say } from './shared.mjs';
 import { claudeMarkdown, listDir } from './agents.mjs';
@@ -123,7 +124,7 @@ section('records');
     if (p.kind !== 'generated') continue;
     const bytes = await readFile(at(p.source ?? '')).catch(() => null);
     if (!bytes) { pageBad.push(`${p.title}: its source ${p.source} does not exist`); continue; }
-    const now = pageHash(bytes); // the hash a green batch prints for its kept page (keepPages in scripts/lib.mjs)
+    const now = pageHash(bytes); // the hash a green batch prints for its kept page (keepPages in scripts/build/outputs.mjs)
     if (now !== p.published) say('stale', `${p.title}: ${p.source} is not what was published (${p.published || 'never recorded'}); republish it, then set published: "${now}" in docs/registry.ts`);
   }
   check(!pageBad.length, 'docs/registry.ts: every published page has a url and a kind, a snapshot its date, a generated page its source', pageBad.join('; '));

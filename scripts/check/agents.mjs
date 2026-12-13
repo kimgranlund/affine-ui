@@ -1,7 +1,7 @@
 // check.mjs's section "agents": run(S) is called by scripts/check.mjs in the order the sections print. S carries what an earlier section declared that a later one reads.
 import { readFile, readdir } from 'node:fs/promises';
-import { at, read, root } from '../lib.mjs';
-import { build } from '../lib.mjs'; // the generated files, not in git (D63)
+import { at, read, root } from '../fs.mjs';
+import { build } from '../build/outputs.mjs'; // the generated files, not in git (D63)
 import { section, check, same, diff } from './shared.mjs';
 
 /** The Markdown files that tell an agent what to do, found by folder so a new one is read with no list to edit: a Markdown file directly in each of `.claude/agents`, `.claude/rules` and every folder of `.claude/skills`. `list(dir)` names a folder's entries, and none for a file or a missing folder. */

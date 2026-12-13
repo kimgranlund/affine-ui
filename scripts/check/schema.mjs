@@ -4,13 +4,15 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { pathToFileURL } from 'node:url';
-import { at, read, components, cssFiles, patterns, blocks, shells } from '../lib.mjs';
+import { at, read } from '../fs.mjs';
+import { components, cssFiles, patterns, blocks, shells, index } from '../build/registries.mjs';
 import { stripJs } from '../strip.mjs';
-import { toMarkup, viewProblems, MARKUP_FROM_STRING } from '../lib.mjs'; // a block's view (L-244)
-import { phraseProblems, phraseKeyProblems, phraseLiveProblems, pageScriptProblem } from '../lib.mjs'; // phrases (L-228, D127); a page's script (L-251)
-import { catalog, catalogFrom, catalogText, index } from '../lib.mjs';
-import { GLOBAL_ATTRS, FORM_GLOBAL_ATTRS, propAttribute, catalogEntries } from '../lib.mjs'; // the three npm packages (D123, D137)
-import { build } from '../lib.mjs'; // the generated files, not in git (D63)
+import { toMarkup, viewProblems, MARKUP_FROM_STRING, phraseProblems, phraseKeyProblems, phraseLiveProblems } from './schema-rules.mjs'; // a block's view (L-244) phrases (L-228, D127); a page's script (L-251)
+import { pageScriptProblem } from '../build/site-data.mjs';
+import { catalog, catalogFrom } from '../build/catalog.mjs';
+import { catalogText } from '../build/catalog-text.mjs';
+import { GLOBAL_ATTRS, FORM_GLOBAL_ATTRS, propAttribute, catalogEntries } from '../build/package-schemas.mjs';
+import { build } from '../build/outputs.mjs'; // the generated files, not in git (D63)
 import { parse as parseMarkup, tree as markupTree, validate, report as markupReport, RULES, ADVICE_RULES, BUILT_IN } from '../validate.mjs';
 import { fails, section, check, same, diff } from './shared.mjs';
 
@@ -348,9 +350,9 @@ const a2uiUnknown = (table, known) => table.flatMap((c) => (c.affine.match(/\b(?
     ['a value outside the enum', [{ a2ui: 'Text', tags: ['ui-text'], props: [{ from: 'variant=h1', attr: 'variant', values: { h1: 'giant' } }] }], 'maps to giant'],
   ].filter(([, table, want]) => !a2uiTies(table, byTagKit).some((m) => m.includes(want))).map(([what]) => what);
   check(!ties.length && !tied.length, 'kit/a2ui.ts: each component lists its `tags` (kit tags or selectors) and each `attr` and `values` row names an attribute of one of them and a value of its enum; a table with no tags, an unknown tag, an attribute no tag has or a value off the enum is refused (4 fixtures)', `${ties.slice(0, 4).join('; ')}${tied.length ? `; the fixtures did not fail: ${tied.join(', ')}` : ''}`);
-  // lib.mjs keeps its own copy of the validator's global attributes (the two cannot import each other): the copies are equal
+  // scripts/build/package-schemas.mjs keeps its own copy of the validator's global attributes (the two cannot import each other): the copies are equal
   const validator = await import('../validate.mjs');
-  check(isDeepStrictEqual([...validator.GLOBAL].sort(), [...GLOBAL_ATTRS].sort()) && isDeepStrictEqual([...validator.FORM_GLOBAL], [...FORM_GLOBAL_ATTRS]) && !isDeepStrictEqual([...validator.GLOBAL].sort(), [...GLOBAL_ATTRS, 'nosuch'].sort()), "scripts/lib.mjs: the global attributes its schemas allow (GLOBAL) are the validator's own (GLOBAL and FORM_GLOBAL of scripts/validate.mjs); a copy with one more is not equal (fixture)", 'update the list in lib.mjs to match validate.mjs');
+  check(isDeepStrictEqual([...validator.GLOBAL].sort(), [...GLOBAL_ATTRS].sort()) && isDeepStrictEqual([...validator.FORM_GLOBAL], [...FORM_GLOBAL_ATTRS]) && !isDeepStrictEqual([...validator.GLOBAL].sort(), [...GLOBAL_ATTRS, 'nosuch'].sort()), "scripts/build/package-schemas.mjs: the global attributes its schemas allow (GLOBAL) are the validator's own (GLOBAL and FORM_GLOBAL of scripts/validate.mjs); a copy with one more is not equal (fixture)", 'update the list in scripts/build/package-schemas.mjs to match validate.mjs');
 }
 // The validator proved on a fixture catalog, made in memory by catalogFrom from fixture manifests on the schema (THE TABLE's rows, trimmed), so it does not move as the real manifests change.
 const fx = (id, kinds, o = {}) => ({ id, tag: `ui-${id}`, class: 'X', base: o.base ?? 'UIElement', file: `${id}.js`, css: `${id}.css`, kinds, status: o.status ?? 'stable', summary: id, use: id, props: o.props ?? [], children: o.children ?? [],

@@ -1,6 +1,6 @@
 // check.mjs's section "vocabulary": run(S) is called by scripts/check.mjs in the order the sections print. S carries what an earlier section declared that a later one reads.
-import { at, read, root } from '../lib.mjs';
-import { build } from '../lib.mjs'; // the generated files, not in git (D63)
+import { at, read, root } from '../fs.mjs';
+import { build } from '../build/outputs.mjs'; // the generated files, not in git (D63)
 import { countRenames, QUERIES } from '../rename-counts.mjs';
 import { wordRuleProblems, bareLayerProblems, scriptWords, vocabularyProblems, vocabularyClosure, renameProblems, renameDrift } from '../token-schema.mjs'; // the token schema and the vocabulary
 import { fails, section, check, say } from './shared.mjs';

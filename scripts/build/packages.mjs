@@ -1,0 +1,113 @@
+// What the three npm packages hold (D123): their names, where each file comes from and the rows `buildPackages` writes.
+import { readdirSync, existsSync } from 'node:fs';
+import { at, read, root } from '../fs.mjs';
+import { PACKAGES, PACKAGES_DIR, packageLanding, packageName, withSpecifiers } from './package-paths.mjs';
+import { dtcgFiles, dtcgText } from './dtcg.mjs';
+import { allCss, tokenGroupFile, tokenGroupIds, tokenGroupSheets, tokenGroups } from './tokens.mjs';
+import { themeData, themeInputsTable } from './themes.mjs';
+import { esbuild } from './bundles.mjs';
+import { catalog } from './catalog.mjs';
+import { a2uiJson, loaderTable, packageEntries, packageIndex, packageSchemas } from './package-schemas.mjs';
+import { elementTypes, jsxTypes, reactTypes } from './package-types.mjs';
+import { catalogText } from './catalog-text.mjs';
+
+/** Every repo path (posix, from the root) a package may take a file from: all of kit/ and tokens/, and the validator. Nothing else can land in a package. Read at once, so `outputs()` can list the package files without waiting. */
+export function packageSourcesSync() {
+  const out = ['scripts/validate.mjs', 'LICENSE'];
+  for (const dir of ['kit', 'tokens']) for (const f of readdirSync(at(dir), { recursive: true })) { const p = `${dir}/${f.split('\\').join('/')}`; if (/\.[a-z0-9]+$/i.test(p) && !p.endsWith('.DS_Store')) out.push(p); }
+  return out.sort();
+}
+export const packageSources = async () => packageSourcesSync();
+/**
+ * Which repo file lands where in a package, `[from, to]` each, pure over `files` (the repo paths of packageSources(), with the built token files); the landing of each is `packageLanding`.
+ * tokens: reset.css, fonts.css and the built token files (geometry, color, color.srgb, motion, palettes at the root, themes in themes/); the generated all.css, groups/ and CHANGELOG.md are in packageGenerated.
+ * kit: kit/**.js and .css less kit/test, as core/, components/, patterns/, blocks/ and shells/ (the `kit/` dropped, so every relative import keeps its target).
+ * catalog: scripts/validate.mjs as bin/validate.mjs; the rest of it is generated (packageGenerated).
+ */
+export function packagePlan(name, files) {
+  const licence = files.includes('LICENSE') ? [['LICENSE', 'LICENSE']] : []; // the root's MIT text (D135): npm packs a LICENSE file from the package folder by itself
+  if (name === 'tokens' || name === 'kit') return [...licence, ...files.map((f) => [f, packageLanding(f)]).filter(([, l]) => l && l[0] === name).map(([f, l]) => [f, l[1]])];
+  if (name === 'catalog') {
+    // No .ts (L-208): Node refuses one under node_modules and a browser cannot import it. What the catalog package holds besides the validator is generated JSON and Markdown, from packageGenerated().
+    return [['scripts/validate.mjs', 'bin/validate.mjs']].filter(([f]) => files.includes(f)).concat(licence);
+  }
+  throw new Error(`no package named ${name}`);
+}
+/** The keys of every entry the catalog package gets a file for, from the manifest folders (synchronously, so `outputs()` can list the paths): a component `ui-<id>`, a block `block-<id>`, a shell `shell-<id>`, a pattern `pattern-<id>`; all but a pattern also have a schema. check holds the list against the index. */
+export function agentKeys() {
+  const out = [];
+  for (const [dir, prefix, schema] of [['kit/components', 'ui-', true], ['kit/patterns', 'pattern-', false], ['kit/blocks', 'block-', true], ['kit/shells', 'shell-', true]])
+    for (const e of readdirSync(at(dir), { withFileTypes: true })) if (e.isDirectory() && existsSync(at(dir, e.name, `${e.name}.manifest.ts`))) out.push({ key: `${prefix}${e.name}`, schema });
+  return out;
+}
+/** What the build writes into a package besides copies and the two templates, as paths from the package root. The tokens' all.css and one file per group; the kit's loader table, JSX runtimes and element types; the catalog's catalog, index, A2UI table and one entry file per key and one schema per component, block and shell; a CHANGELOG.md in each. */
+export function packageGenerated(name) {
+  if (name === 'tokens') return ['all.css', 'CHANGELOG.md', 'bin/theme.mjs', ...dtcgFiles(), ...tokenGroupIds().map((id) => `groups/${id}.css`)];
+  if (name === 'kit') return ['core/loader.data.js', 'jsx-runtime.js', 'jsx-dev-runtime.js', 'elements.d.ts', 'react.d.ts', 'CHANGELOG.md'];
+  return ['catalog.json', 'catalog.md', 'index.json', 'a2ui.json', 'jsx.d.ts', 'CHANGELOG.md', ...agentKeys().map((k) => `entries/${k.key}.json`), ...agentKeys().filter((k) => k.schema).map((k) => `schemas/${k.key}.schema.json`)];
+}
+/** The text of a package's own package.json or README, from packages/<folder>/ with the repo's version in place of __VERSION__. */
+export async function packageTemplate(name, file, version) {
+  const text = (await read('packages', name, file)).replaceAll('__VERSION__', version);
+  return name === 'tokens' && file === 'README.md' ? text.replace('__THEME_INPUTS__', themeInputsTable(await tokenGroups())) : text;
+}
+/** The text of `bin/theme.mjs` in the tokens package: the bin's entry bundled with scripts/theme.mjs and the token schema's `themeProblems`, the groups as data, a shebang first; plain JS that imports only `node:fs`. */
+export async function themeBinText() {
+  const es = await esbuild();
+  if (!es) throw new Error('bin/theme.mjs cannot be built: esbuild is not installed');
+  const entry = [
+    "import { readFileSync } from 'node:fs';",
+    "import { themeCli } from './scripts/theme.mjs';",
+    `const data = ${JSON.stringify(themeData(await tokenGroups()))};`,
+    "const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));",
+    "process.exitCode = themeCli(process.argv.slice(2), { data, version, readText: (f) => readFileSync(f, 'utf8'), out: (t) => process.stdout.write(t), err: (t) => process.stderr.write(t) });",
+  ].join('\n');
+  const r = await es.build({ stdin: { contents: entry, resolveDir: root, sourcefile: 'theme-bin.js' }, bundle: true, format: 'esm', platform: 'node', target: 'node18', write: false, legalComments: 'none', banner: { js: '#!/usr/bin/env node\n// GENERATED by the affine-ui build from scripts/theme.mjs and the token groups. Do not edit.' } });
+  return r.outputFiles[0].text;
+}
+/** CHANGELOG.md of a package (D137), from site/news.mjs: one heading per version, newest first, each entry's sentence as written; a line says the versions before 0.40.0 were never published. */
+export async function changelogText(name) {
+  const { news } = await import('../../site/news.mjs');
+  return `# Changelog of ${packageName(name)}
+
+GENERATED by the affine-ui build from site/news.mjs, the same for the three packages (they share one version, D137). Do not edit.
+0.40.0 is the first version published to npm; the earlier entries are the history of the repository.
+
+${news.map((n) => `## ${n.version}\n\n${n.what}\n`).join('\n')}`;
+}
+/** The rows of `outputs()` for the packages: one per file, `[dist/packages/<folder>/<path>, its text]`. `known` is the paths of the rows before them (the built token files and the catalog may not be on disk yet when the list is made), and each row reads its source when it runs, so it comes after the file it copies. */
+export function packageRows(known, cat = catalog) {
+  const files = [...new Set([...packageSourcesSync(), ...known.filter((p) => /^(kit|tokens)\//.test(p))])].sort();
+  const rows = [];
+  let data, sheets; const made = async () => (data ??= (async () => {
+    const c = await cat(), plain = withSpecifiers(c);
+    return { c, cat: plain, index: packageIndex(plain), entries: packageEntries(plain), schemas: packageSchemas(c), a2ui: await a2uiJson(), jsx: jsxTypes(plain), loader: loaderTable(c), md: await catalogText(plain, undefined, { packaged: true }) };
+  })());
+  const groupSheets = () => (sheets ??= tokenGroupSheets());
+  const json = (v) => JSON.stringify(v, null, 2) + '\n';
+  const text = {
+    tokens: { 'all.css': () => allCss(), 'bin/theme.mjs': () => themeBinText(), ...Object.fromEntries(dtcgFiles().map((f) => [f, () => dtcgText(f.slice(0, f.indexOf('.')))])), ...Object.fromEntries(tokenGroupIds().map((id) => [`groups/${id}.css`, async () => tokenGroupFile(id, await groupSheets())])) },
+    kit: {
+      'core/loader.data.js': async () => `// GENERATED by the affine-ui build from each catalog entry's \`load\`: the table kit/core/loader.js takes, by tag. Paths are from the package root. Do not edit.\nexport default ${JSON.stringify((await made()).loader, null, 1)};\n`,
+      'jsx-runtime.js': async () => `// GENERATED by the affine-ui build. The automatic JSX runtime a compiler reads for \`jsxImportSource: "@affine-ui/kit"\`: it appends /jsx-runtime to the source, and the package's exports name that path. Do not edit.\nexport { Fragment, jsx, jsxs } from './core/jsx-runtime.js';\n`,
+      'jsx-dev-runtime.js': async () => `// GENERATED by the affine-ui build. The development runtime (esbuild's jsxDev, Vite's dev mode, TypeScript's react-jsxdev): jsxDEV is jsx, which ignores the arguments after the key. Do not edit.\nexport { Fragment, jsx as jsxDEV } from './core/jsx-runtime.js';\n`,
+      'elements.d.ts': async () => elementTypes((await made()).c),
+      'react.d.ts': async () => reactTypes((await made()).c),
+    },
+    catalog: {
+      'catalog.json': async () => json((await made()).cat), 'catalog.md': async () => (await made()).md, 'index.json': async () => JSON.stringify((await made()).index) + '\n', 'a2ui.json': async () => json((await made()).a2ui), 'jsx.d.ts': async () => (await made()).jsx,
+      ...Object.fromEntries(agentKeys().map(({ key, schema }) => [`entries/${key}.json`, async () => { const e = (await made()).entries.get(key); if (!e) throw new Error(`no catalog entry ${key}: its manifest folder is not in a registry`); return json(e); }])),
+      ...Object.fromEntries(agentKeys().filter((k) => k.schema).map(({ key }) => [`schemas/${key}.schema.json`, async () => { const s = (await made()).schemas.get(key); if (!s) throw new Error(`no schema ${key}`); return json(s); }])),
+    },
+  };
+  for (const name of PACKAGES) {
+    for (const [from, to] of packagePlan(name, files)) rows.push([`${PACKAGES_DIR}/${name}/${to}`, () => read(from)]);
+    for (const [to, fn] of Object.entries(text[name] ?? {})) rows.push([`${PACKAGES_DIR}/${name}/${to}`, fn]);
+    rows.push([`${PACKAGES_DIR}/${name}/CHANGELOG.md`, () => changelogText(name)]);
+    for (const f of ['package.json', 'README.md']) rows.push([`${PACKAGES_DIR}/${name}/${f}`, async () => packageTemplate(name, f, JSON.parse(await read('package.json')).version)]);
+  }
+  return rows;
+}
+/** What a built package may not hold, by its paths (posix, from the package root): a test, a prototype, a script outside the validator, a guide, a source JSON or a built page; the tokens also no script, type file or JSON; the kit also no manifest, registry or catalog, and `.ts` only in elements.d.ts and react.d.ts; the catalog also no stylesheet or script beside its bin. Each problem names the path and the rule. */
+/** The tokens package's one script (D171, amending D137): the bin `affine-ui-theme`. */
+export const THEME_BIN = 'bin/theme.mjs';

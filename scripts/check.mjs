@@ -6,12 +6,12 @@
 //                                   headless, props, examples and reach lines of a and b, and the parser-form line (a component id, a block's, shell's or private component's tag, or pattern-<id>);
 //                                   `pages` adds the demo pages and the jig. Its last line says it was partial; it is never the gate.
 import { fails, notRun, onlyArg, closeShared, section, check } from './check/shared.mjs';
-import { work, workOver } from './lib.mjs';
+import { work, workOver } from './build/work.mjs';
 import { endText, exitDrained } from './gate.mjs'; // what this check's output means to stack.mjs
 
 // Before anything runs: a name this list does not hold is exit 2 at once, with the nearest valid names. `--names-only` stops there (stack.mjs done asks it before it builds).
 if (onlyArg || process.argv.includes('--names-only')) {
-  const { onlyNames, unknownOnly } = await import('./lib.mjs'); const valid = await onlyNames(); const bad = unknownOnly(onlyArg ?? [], valid.all);
+  const { onlyNames, unknownOnly } = await import('./check/only-names.mjs'); const valid = await onlyNames(); const bad = unknownOnly(onlyArg ?? [], valid.all);
   if (!onlyArg?.length || bad.length) {
     console.log(`--only ${(onlyArg ?? []).join(',')}: ${onlyArg?.length ? bad.map((b) => `unknown "${b.name}"${b.suggest.length ? ` (did you mean ${b.suggest.join(', ')}?)` : ''}`).join('; ') : 'names nothing'}. A name is a component id (kit/components/registry.ts), a block's, shell's or private component's tag, pattern-<id>, a file kit/test/<name>.test.js, pages (the demo and the jig), or site.`);
     process.exit(2);
@@ -40,8 +40,8 @@ await (await import('./check/browser.mjs')).default(S);
 
 const { partial, only, onlyFiles } = S;
 await closeShared(); // the browsers the examples and browser sections shared
-// Code rubric S6: each expensive derivation ran once for the run, bar the determinism line's second (lib.mjs `WORK_FLOOR`); a fixture shows the count refuses a third.
+// Code rubric S6: each expensive derivation ran once for the run, bar the determinism line's second (`WORK_FLOOR` in scripts/build/work.mjs); a fixture shows the count refuses a third.
 section('the check\'s own work');
 check(!workOver(work).length, `check: the index, the catalog and the site's assets were each derived at most twice in this run (${work.index}, ${work.catalog}, ${work.siteAssets}): once for the build, once apart for its determinism line`, `${workOver(work).join(', ')}: a section derived one again; read it from S.derived (scripts/check/build.mjs)`);
-check(workOver({ index: 2, catalog: 3, siteAssets: 2 }).join() === 'catalog 3 (floor 2)' && !workOver({ index: 2, catalog: 2, siteAssets: 1 }).length, 'check: a third catalog is over the floor and two are not, on fixtures', 'workOver in scripts/lib.mjs does not tell a third derivation from two');
+check(workOver({ index: 2, catalog: 3, siteAssets: 2 }).join() === 'catalog 3 (floor 2)' && !workOver({ index: 2, catalog: 2, siteAssets: 1 }).length, 'check: a third catalog is over the floor and two are not, on fixtures', 'workOver in scripts/build/work.mjs does not tell a third derivation from two');
 await exitDrained(fails.length ? 1 : 0, endText({ fails, skipped: notRun, partial: !partial ? null : `PARTIAL RUN, NOT THE GATE (--only ${onlyArg.join(',')}): the static sections, ${process.argv.includes('--static') ? 'no browser,' : `test files ${onlyFiles.join(', ') || '(none)'} the parser-form lines and the props, headless, examples and reach lines of the named items${only.has('pages') ? ', and the demo pages and the jig' : ''}; not run: every other test file, the motion and GC lines${only.has('pages') ? '' : ', the demo pages, the jig and the colour-scheme line'}.`} Run npm run check before you finish.` }));

@@ -4,8 +4,9 @@ import { rmSync, readFileSync, mkdirSync, existsSync, chmodSync } from 'node:fs'
 import { tmpdir } from 'node:os';
 import { spawn, spawnSync } from 'node:child_process';
 import { join } from 'node:path';
-import { at, read, root, components, manifestFolders, cssFiles, esbuild, patterns, blocks, shells, privateComponents, elementsFrom, patternItemsFrom, registryLacksDefault } from '../lib.mjs';
-import { index } from '../lib.mjs';
+import { at, read, root } from '../fs.mjs';
+import { components, manifestFolders, cssFiles, patterns, blocks, shells, privateComponents, elementsFrom, patternItemsFrom, registryLacksDefault, index } from '../build/registries.mjs';
+import { esbuild } from '../build/bundles.mjs';
 import { OWED, OWED_FLAG, owedLine, skipLine, skipsIn, endText, ranProblems, passCounts, fewerThan, endsPassed, exitDrained } from '../gate.mjs'; // what this check's output means to stack.mjs
 import { fails, section, check, same, diff, checkSources } from './shared.mjs';
 

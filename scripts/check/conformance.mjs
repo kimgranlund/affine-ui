@@ -1,5 +1,6 @@
 // check.mjs's section "conformance": run(S) is called by scripts/check.mjs in the order the sections print. S carries what an earlier section declared that a later one reads.
-import { at, read, components, patterns } from '../lib.mjs';
+import { at, read } from '../fs.mjs';
+import { components, patterns } from '../build/registries.mjs';
 import { fails, section, check, same } from './shared.mjs';
 import { stripJs } from '../strip.mjs';
 
