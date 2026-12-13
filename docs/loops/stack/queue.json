@@ -10554,7 +10554,7 @@
     {
       "id": "L-373",
       "slug": "blocks-wire-through-listen-effect-hold-a",
-      "title": "Blocks wire through listen, effect, hold and emit, and draw through views (code rubric K3, L2, L3), with their check lines",
+      "title": "Blocks wire through listen, effect, hold and emit, and draw through views (code rubric K3, L2, L3), with their check lines ; the K5 and K6 check line (one drawn, owned and disabled read, one reveal, one top modal)",
       "files": [
         "kit/blocks",
         "kit/shells",
@@ -10605,8 +10605,14 @@
         "scripts"
       ],
       "after": [],
-      "state": "queued",
-      "asked": "2026-12-13T02:34:08Z"
+      "state": "active",
+      "asked": "2026-12-13T02:34:08Z",
+      "base": "4c59370c",
+      "started": "2026-12-13T04:37:17Z",
+      "before": [
+        "kit/test/suite.js",
+        "kit/test/select-popup.test.js"
+      ]
     },
     {
       "id": "L-377",
@@ -10653,7 +10659,9 @@
       "slug": "every-popup-exposes-open-and-fires-toggl",
       "title": "Every popup exposes open and fires toggle: menu, select, combobox, date-picker (D175)",
       "files": [
+        "kit/CLAUDE.md",
         "kit/components",
+        "kit/core/popup.js",
         "kit/test"
       ],
       "after": [

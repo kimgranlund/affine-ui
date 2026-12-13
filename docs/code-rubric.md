@@ -29,12 +29,12 @@ Score each criterion 0 (breached), 1 (breached with a recorded reason) or 2 (hol
 | K2 | A value changes only through `proposeChange`; no component dispatches its own `input` or `change` | `grep -rnE "dispatchEvent\(new (Input)?Event\('(input\|change)'" kit/components kit/blocks` gives 0 | any hit | review (holds today: 40 calls) |
 | K3 | A custom event goes through `this.emit` | `grep -rn "dispatchEvent(new CustomEvent" kit/components kit/blocks` gives 0 | `command.js:216` | queued check |
 | K4 | A listener goes through `this.listen`, or carries an abort signal the element owns | raw `addEventListener` in `kit/components`, `kit/blocks`, read each | `date-picker.js:680` (removed by a timer) | review |
-| K5 | No local copy of a core primitive: whether an item is drawn, revealing an item, the top modal, a children observer | no `#drawn`, `#reveal`, `inZone`, `querySelector('dialog:modal')` outside `kit/core` | `select.js:315`, `trigger.js:216` | queued refactor, then check |
-| K6 | A container's items are the ones it owns and that are drawn (a style, a class or `visibility`, not only `hidden`) | each container's item list through one core helper | `radio-group.js:80` | queued refactor |
-| K7 | Every popup positions through `kit/core/popup.js` and closes through `dismissable` | no import of `place` or `anchored` | `select.js:451` | register question, then check |
+| K5 | No local copy of a core primitive: whether an item is drawn, revealing an item, the top modal, a children observer | no `#drawn`, `#reveal`, `inZone`, `querySelector('dialog:modal')` outside `kit/core` | `select.js:315`, `trigger.js:216` | refactor L-372; check queued (L-373) |
+| K6 | A container's items are the ones it owns and that are drawn (a style, a class or `visibility`, not only `hidden`) | each container's item list through one core helper | `radio-group.js:80` | refactor L-372 |
+| K7 | Every popup positions through `kit/core/popup.js` and closes through `dismissable` | no import of `place` or `anchored` | `select.js:451` | refactor L-383 (select); D174 |
 | K8 | Components on one base declare the same inherited contract in their manifests | per base, events and states a superset of the base's | `combobox.manifest.ts` without `beforeinput` | check, L-371 |
 | K9 | A stylesheet that paints a part with a gradient, mask or image has a `forced-colors` block | per stylesheet | `slider.css:36`, `progress.css:20` | check, L-371 |
-| K10 | No per-instance work that can be shared: an observer, an `Intl` formatter | no `new MutationObserver` or `new Intl.` in a class body outside core helpers or a module cache | `calendar.js:177` | queued refactor |
+| K10 | No per-instance work that can be shared: an observer, an `Intl` formatter | no `new MutationObserver` or `new Intl.` in a class body outside core helpers or a module cache | `calendar.js:177` | refactor L-382 |
 | K11 | A core module's header names exactly what it imports | its "It imports" sentence against its `import` lines | `popup.js` | check, L-371 |
 | K12 | A component on the exemption list of the keymap gate has no keymap | `test/cases.js` exemptions against manifests | select, radio-group | check, L-371 |
 
@@ -59,11 +59,11 @@ Score each criterion 0 (breached), 1 (breached with a recorded reason) or 2 (hol
 
 | Id | Criterion | Probe | Must fail | Held by |
 |---|---|---|---|---|
-| S1 | No check line can pass by construction or only on one branch | no `check(true`; no condition on the branch or platform | `check/vocabulary.mjs:30`, `check/records.mjs:90` | queued check |
+| S1 | No check line can pass by construction or only on one branch | no `check(true`; no condition on the branch or platform | `check/vocabulary.mjs:30`, `check/records.mjs:90` | check, L-375 |
 | S2 | A rule's negative control prints as its own line ending "on fixtures" | no `!real… && !missed…` in one line | `check/tokens.mjs:72` | rule `checks.md` |
 | S3 | A fixture is built in `memoryFs` or `mkdtemp`, never in the tree | no write or link under `at(` or `PACKAGES_DIR` in `scripts/check` | `check/packages.mjs:35` | rule `checks.md` |
 | S4 | A function that computes from files is a pure `xFrom(data)` and a thin loader `x()` | read each export that reads a file | `siteHtml`, `groupCss`, `buildPackages` | rule `scripts.md` |
-| S5 | Comments are stripped by one shared helper | the comment pattern outside it gives 0 | 18 copies; `preupgrade-check.mjs:14` differs | queued refactor, then a rule |
-| S6 | Each expensive derivation runs once per check run | a counter on `catalog()`, `siteAssets()`, `npm pack` | about 11 catalogs, 3 packs | queued refactor |
-| S7 | One printer per line kind | no direct `console.log` of `stale`, `note` or `time` in a section | `check/vocabulary.mjs:29` | queued check |
+| S5 | Comments are stripped by one shared helper | the comment pattern outside it gives 0 | 18 copies; `preupgrade-check.mjs:14` differs | refactor L-375 (`scripts/strip.mjs`) |
+| S6 | Each expensive derivation runs once per check run | a counter on `catalog()`, `siteAssets()`, `npm pack` | about 11 catalogs, 3 packs | refactor L-375 |
+| S7 | One printer per line kind | no direct `console.log` of `stale`, `note` or `time` in a section | `check/vocabulary.mjs:29` | check, L-375 |
 | S8 | A module has one concern | exports clustered by concern | `scripts/lib.mjs`: 188 exports, about 13 concerns | queued refactor |
