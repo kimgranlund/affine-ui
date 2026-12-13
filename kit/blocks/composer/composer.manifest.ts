@@ -100,8 +100,8 @@ export default defineBlock({
   events: [
     { name: "submit", when: "Enter in the text, or the send button, with text typed. Does not bubble (a form around the block hears no submit), cancelable: cancelled, the text stays. `detail: { text, model, effort }`: the text, the chosen model's value and the chosen stop's name. Unless cancelled the text is then cleared and focus is on the text." },
     { name: "tool", when: "An enabled item of the tools menu was chosen. Bubbles, is not cancelable. `detail: { value }`: the item's value." },
-    { name: "dictate", when: "The dictate button was pressed; aria-pressed has already been toggled. Bubbles. `detail: { active }`." },
-    { name: "voice", when: "The voice button was pressed. Bubbles; no detail." },
+    { name: "dictate", when: "The dictate button was pressed; aria-pressed has already been toggled. Bubbles, composed, cancelable (this.emit). `detail: { active }`." },
+    { name: "voice", when: "The voice button was pressed. Bubbles, composed, cancelable (this.emit); no detail." },
     { name: "stop", when: "The stop button was pressed, while `busy` and not disabled. Bubbles, is not cancelable; no detail. The page ends the reply and clears `busy`." },
   ],
   states: [

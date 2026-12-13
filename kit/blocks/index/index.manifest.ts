@@ -12,6 +12,7 @@ export default defineBlock({
   class: "BlockIndex",
   base: "UIElement",
   file: "block-index.js",
+  view: "index.view.js",
   css: "index.css",
   level: "region",
   summary: "A ruled index table whose rows are one Tab stop moved by the arrows, filtered by a search field, each row showing a live preview of what it names when it is pointed at, pressed or focused: on a wide stage beside a narrow list of names, or floating over the rows where there is no room for one.",

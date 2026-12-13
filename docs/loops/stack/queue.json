@@ -10579,12 +10579,15 @@
         "scripts/check"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-13T02:34:08Z",
-      "worktree": ".claude/worktrees/stack-L-373",
       "base": "486d34f1",
       "started": "2026-12-13T06:23:41Z",
-      "before": []
+      "before": [],
+      "checked": "static, block-trigger,block-dialog,block-command,block-composer,block-transcript,block-jig,block-index, WebKit owed",
+      "webkitOwed": true,
+      "finished": "2026-12-13T06:51:53Z",
+      "commit": "879ca903"
     },
     {
       "id": "L-374",

@@ -139,12 +139,12 @@ export class BlockDialog extends UIElement {
 
     this.#sync();
     this.observe(this, { childList: true, subtree: true, attributes: true, attributeFilter: ['open'] }, () => { this.#sync(); });
-  }
-
-  disconnected() {
-    this.#enterDown = false;
-    this.#enterHeld = false;
-    this.#opened = false;
-    this.#opener = null;
+    // The connection's end: what a press and an opening left is dropped.
+    this.effect(() => () => {
+      this.#enterDown = false;
+      this.#enterHeld = false;
+      this.#opened = false;
+      this.#opener = null;
+    });
   }
 }

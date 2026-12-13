@@ -17,7 +17,7 @@ import { UIElement } from '../../core/element.js';
 import { registerIcons } from '../../components/icon/icon.js';
 import { h, mount } from '../../core/jsx.js';
 import { signal } from '../../core/signals.js';
-import { Row, Group, Tune, ReadLine, Hero, Levels, Schematic, Canvas, TABS, Options, StateLines, PlainLines, SolveRows } from './jig.view.js';
+import { Row, Group, Tune, ReadLine, Hero, Levels, Schematic, Canvas, TABS, Options, StateLines, PlainLines, SolveRows, NoneButton } from './jig.view.js';
 
 export class BlockJig extends UIElement {
   static props = {
@@ -737,7 +737,7 @@ function jig(block, homes, themes, again) {
   listen(host, "click", function (e) { var b = e.target.closest("[data-tierpick] ui-button[data-v]"); if (b) { ctx.tier = b.getAttribute("data-v"); update(); } });
   [["c-lead", "leading"], ["c-trail", "trailing"]].forEach(function (g) {
     /* An end may be empty (D94): the group offers none beside the icon sizes, added here when the panel's markup has no such button. */
-    if (!$(g[0]).querySelector('ui-button[data-v="none"]')) { var nb = document.createElement("ui-button"); nb.setAttribute("data-v", "none"); nb.textContent = "none"; $(g[0]).appendChild(nb); }
+    if (!$(g[0]).querySelector('ui-button[data-v="none"]')) { mount(h(NoneButton, null), $(g[0])); }
     listen($(g[0]), "click", function (e) { var b = e.target.closest("ui-button[data-v]"); if (b) { ctx[g[1]] = b.getAttribute("data-v"); update(); } });
   });
   listen($("matrix"), "click", function (e) {

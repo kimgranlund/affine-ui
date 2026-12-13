@@ -1,6 +1,7 @@
 // check.mjs's section "layers": run(S) is called by scripts/check.mjs in the order the sections print. S carries what an earlier section declared that a later one reads.
 import { at, read, root } from '../fs.mjs';
 import { components, patterns, blocks, shells } from '../build/registries.mjs';
+import { stripJs } from '../strip.mjs';
 import { fails, section, check, same } from './shared.mjs';
 
 export default async function run(S) {
@@ -127,5 +128,102 @@ for (const l of await layerLines(diskFs, layerData)) check(l.ok, l.what, l.detai
   }
   // The line names no count: a fault added later does not rename it.
   check(!problems.length, 'layers: the block, shell and pattern rules catch each fault in their fixtures', problems.join('; '));
+}
+{
+  // The architecture review's K3, L2, L3, K5 and K6 (docs/code-rubric.md; L-373), on the source of kit/blocks, kit/shells, kit/components and kit/patterns. Each rule is a function of { path: source }, so a fixture goes through it as the tree does.
+  // A listed exception is a count and a reason; the grounding line fails when the tree holds fewer than listed, so a fixed site leaves the list.
+  const HELD = 'the one timer or frame of the class: its promise is hold()-ed, so settled waits for it, and a cancel ends it';
+  const K3_OPEN = {
+    'kit/blocks/composer/composer.js': { count: 3, why: 'submit does not bubble, so a form around the block hears no submit, and tool and stop are not cancelable (their manifest events say so); this.emit bubbles, composes and is cancelable' },
+    'kit/blocks/transcript/transcript.js': { count: 1, why: 'end is not cancelable (its manifest event says so); this.emit is cancelable' },
+    'kit/blocks/command/command.js': { count: 1, why: 'command is not cancelable (its manifest event says so); this.emit is cancelable' },
+  };
+  const L2_OPEN = {
+    'kit/blocks/index/block-index.js': { setTimeout: 1, requestAnimationFrame: 1, why: `#later, ${HELD}` },
+    'kit/blocks/transcript/transcript.js': { setTimeout: 1, requestAnimationFrame: 1, why: `#later, ${HELD}` },
+    'kit/blocks/trigger/trigger.js': { setTimeout: 1, why: `#later, ${HELD}` },
+  };
+  const K5_OPEN = {
+    'kit/blocks/nav-menu/nav-menu.js': { 'getClientRects().length': 1, why: 'it judges the whole page, not up to a container (kit/core/roving.js drawnIn stops at the container; L-372 left it on purpose)' },
+    'kit/blocks/index/block-index.js': { 'getClientRects().length': 1, 'checkVisibility({ visibilityProperty': 1, why: 'drawn judges the whole page, not up to a container (L-372 left it on purpose), and tabStops lists the Tab stops of the preview, not the items of a keyed container' },
+    'kit/components/grid/grid.js': { 'checkVisibility({ visibilityProperty': 1, why: "drawn is the grid's exported page-wide test (L-372 left it on purpose)" },
+    'kit/components/list/list.js': { 'checkVisibility({ visibilityProperty': 1, why: 'the list reads the boxes of its own rows to follow the end, not the items of a keyed container' },
+    'kit/components/tabs/tabs.js': { 'disabledOf declared': 1, why: "a tab's disabled is read from the attribute, because a member the page has not defined yet has no property (the comment above it in tabs.js)" },
+  };
+  const OWN = { k3: K3_OPEN, l2: L2_OPEN, k5: K5_OPEN };
+  const RE = { 'new CustomEvent': /\bnew CustomEvent\b/g, setTimeout: /\bsetTimeout\b/g, requestAnimationFrame: /\brequestAnimationFrame\b/g, 'getClientRects().length': /\.getClientRects\(\)\.length/g, 'checkVisibility({ visibilityProperty': /\bcheckVisibility\(\{\s*visibilityProperty/g, 'disabledOf declared': /\b(?:const|function)\s+disabledOf\b/g };
+  const count = (src, re) => (src.match(re) ?? []).length;
+  /** Every problem the rules find in `files` (path to source, comments still in: they are stripped here); `own` the exception lists. */
+  const wiringProblems = (files, own = OWN) => {
+    const out = [];
+    for (const [path, raw] of Object.entries(files)) {
+      const src = stripJs(raw), isClass = /^kit\/(blocks|shells)\//.test(path);
+      const allowed = (table, key) => table[path]?.[key] ?? 0;
+      // K3: a custom event goes through this.emit (composed, cancelable, bubbling as every kit event is).
+      if (/^kit\/(blocks|shells|components)\//.test(path)) { const n = count(src, RE['new CustomEvent']); if (n > (own.k3[path]?.count ?? 0)) out.push(`[K3] ${path}: ${n} new CustomEvent where this.emit is the kit's one way to fire an event (K3)`); }
+      // L2 and L3: a block or shell class wires through this.listen, this.effect, this.observe and hold(), and draws through a view.
+      if (isClass) {
+        for (const [what, re] of [['addEventListener', /\baddEventListener\b/g], ['new MutationObserver', /\bnew MutationObserver\b/g], ['a disconnected() method', /^\s*disconnected\s*\(/gm]]) if (count(src, re)) out.push(`[L2] ${path}: ${what}: wire through this.listen, this.effect or this.observe, and end with an effect's cleanup, not a disconnected() (L2)`);
+        for (const what of ['setTimeout', 'requestAnimationFrame']) { const n = count(src, RE[what]); if (n > allowed(own.l2, what)) out.push(`[L2] ${path}: ${n} ${what}, ${allowed(own.l2, what)} listed: a timer or a frame escapes settled; hold() the promise it ends (L2)`); }
+        if (count(src, /\bcreateElement\b/g)) out.push(`[L3] ${path}: createElement in the class: a block draws its markup through a view, h() mounted from <id>.view.js (L3)`);
+      }
+      // K5 and K6: the primitives of kit/core are not written again (drawnIn, itemsOf, disabledOf, reveal, topModal).
+      if (!/^kit\/core\//.test(path)) {
+        if (/\bdialog:modal\b/.test(src)) out.push(`[K5] ${path}: dialog:modal read by hand: topModal(doc) in kit/core/modal.js is the one reading (K5)`);
+        if (/\binZone\b/.test(src)) out.push(`[K5] ${path}: its own inZone: core/popup.js owns the hover zone (K5)`);
+        for (const what of ['getClientRects().length', 'checkVisibility({ visibilityProperty', 'disabledOf declared']) { const n = count(src, RE[what]); if (n > allowed(own.k5, what)) out.push(`[K5] ${path}: ${n} ${what}, ${allowed(own.k5, what)} listed: an item is drawn and enabled by drawnIn, itemsOf and disabledOf in kit/core/roving.js (K5, K6)`); }
+        if (/^\s*#drawn\s*\(/m.test(src) && !/import\s*\{[^}]*\bdrawnIn\b[^}]*\}\s*from\s*'\.\.\/\.\.\/core\/roving\.js'/.test(raw)) out.push(`[K6] ${path}: a #drawn that does not call drawnIn from core/roving.js (K6)`);
+        if (/^\s*#reveal\s*\(/m.test(src) && !/import\s*\{[^}]*\breveal\b[^}]*\}\s*from\s*'\.\.\/\.\.\/core\/fit\.js'/.test(raw)) out.push(`[K5] ${path}: a #reveal that does not call reveal from core/fit.js (K5)`);
+      }
+    }
+    return out;
+  };
+  /** The exceptions the tree no longer needs, or that give no reason, one problem each. */
+  const unusedExceptions = (files, own = OWN) => {
+    const out = [];
+    for (const [path, e] of Object.entries(own.k3)) { if (!e.why) out.push(`${path}: K3 gives no reason`); if (count(stripJs(files[path] ?? ''), RE['new CustomEvent']) < e.count) out.push(`${path}: K3 lists ${e.count} and the file holds fewer`); }
+    for (const [name, table] of [['L2', own.l2], ['K5', own.k5]]) for (const [path, e] of Object.entries(table)) {
+      if (!e.why) out.push(`${path}: ${name} gives no reason`);
+      for (const [k, n] of Object.entries(e)) if (k !== 'why' && count(stripJs(files[path] ?? ''), RE[k]) < n) out.push(`${path}: ${name} lists ${n} ${k} and the file holds fewer`);
+    }
+    return out;
+  };
+  const tree = {};
+  const walk = async (dir) => {
+    for (const f of await diskFs.files(dir)) if (f.endsWith('.js') && !/\.(define|view)\.js$/.test(f)) tree[`${dir}/${f}`] = await diskFs.read(`${dir}/${f}`);
+    for (const d of await diskFs.dirs(dir)) await walk(`${dir}/${d}`);
+  };
+  for (const top of ['kit/blocks', 'kit/shells', 'kit/components', 'kit/patterns']) await walk(top);
+  const found = wiringProblems(tree);
+  const of = (tags) => found.filter((p) => tags.some((t) => p.startsWith(`[${t}]`))).map((p) => p.replace(/^\[\w+\] /, ''));
+  const rules = [['K3', ['K3'], 'no custom event is built by hand in kit/blocks, kit/shells or kit/components beyond its listed sites: this.emit is the one way to fire an event'], ['L2', ['L2'], 'no block or shell class wires an addEventListener, a MutationObserver, a disconnected(), a timer or a frame by hand beyond its listed, held sites: this.listen, this.effect, this.observe and hold()'], ['L3', ['L3'], 'no block or shell class draws with createElement: a view and h() draw'], ['K5/K6', ['K5', 'K6'], 'no dialog:modal read, own inZone, #reveal or #drawn that skips kit/core, and no hand-written drawn test beyond its listed sites, outside kit/core']];
+  for (const [name, tags, what] of rules) check(!of(tags).length, `layers: ${name}: ${what}`, of(tags).join('; '));
+  const stale = unusedExceptions(tree);
+  check(!stale.length, 'layers: each site the K3, L2 and K5 lists leave open is still in the tree, with its reason (a fixed one leaves the list)', stale.join('; '));
+  {
+    const clean = { 'kit/blocks/x/x.js': "class X { connected() { this.listen(this, 'click', () => this.emit('x')); } }\n" };
+    const fixtures = {
+      K3: { faults: [['a raw CustomEvent in a block', { 'kit/blocks/x/x.js': "this.dispatchEvent(new CustomEvent('x'))" }], ['a raw CustomEvent in a component', { 'kit/components/y/y.js': "el.dispatchEvent(new CustomEvent('x'))" }]], passes: [['a CustomEvent only in a comment', { 'kit/components/y/y.js': "// new CustomEvent('x')" }]] },
+      L2: { faults: [['an addEventListener in a block', { 'kit/blocks/x/x.js': "win.addEventListener('scroll', f)" }], ['an addEventListener in a shell', { 'kit/shells/z/z.js': "win.addEventListener('scroll', f)" }], ['a MutationObserver', { 'kit/blocks/x/x.js': 'new MutationObserver(f)' }], ['a disconnected()', { 'kit/blocks/x/x.js': 'class X {\n  disconnected() { this.a = 1; }\n}' }], ['a setTimeout', { 'kit/blocks/x/x.js': 'setTimeout(f)' }], ['a requestAnimationFrame', { 'kit/blocks/x/x.js': 'requestAnimationFrame(f)' }]], passes: [['listeners in a comment', { 'kit/blocks/x/x.js': '/* addEventListener setTimeout */' }], ['a listener in a component', { 'kit/components/y/y.js': "el.addEventListener('x', f)" }]] },
+      L3: { faults: [['a createElement in a block class', { 'kit/blocks/x/x.js': "doc.createElement('p')" }], ['a createElement in a shell class', { 'kit/shells/z/z.js': "doc.createElement('p')" }]], passes: [['a createElement in a component', { 'kit/components/y/y.js': "document.createElement('p')" }]] },
+      'K5/K6': { faults: [['a dialog:modal read', { 'kit/components/y/y.js': "doc.querySelector('dialog:modal')" }], ['a hand-written drawn test', { 'kit/components/y/y.js': '(el) => el.getClientRects().length > 0' }], ['a local disabledOf', { 'kit/components/y/y.js': 'const disabledOf = (el) => el.disabled' }], ['a #reveal that scrolls by hand', { 'kit/components/y/y.js': 'class Y {\n  #reveal(o) { o.scrollIntoView(); }\n}' }], ['a #drawn that skips core', { 'kit/components/y/y.js': 'class Y {\n  #drawn() { return []; }\n}' }]], passes: [['a #reveal that calls core', { 'kit/components/y/y.js': "import { reveal } from '../../core/fit.js';\nclass Y {\n  #reveal(o) { reveal(o, {}); }\n}" }], ['a #drawn that calls core', { 'kit/components/y/y.js': "import { roving, drawnIn } from '../../core/roving.js';\nclass Y {\n  #drawn() { return []; }\n}" }], ['a drawn test in kit/core', { 'kit/core/roving.js': 'el.getClientRects().length; dialog:modal' }]] },
+    };
+    for (const [name, { faults, passes }] of Object.entries(fixtures)) {
+      const wrong = [];
+      const tags = name.split('/');
+      const mine = (f) => wiringProblems(f).filter((p) => tags.some((t) => p.startsWith(`[${t}]`)));
+      if (mine(clean).length) wrong.push('a clean block');
+      for (const [what, f] of faults) if (!mine(f).length) wrong.push(`${what} passed`);
+      for (const [what, f] of passes) if (mine(f).length) wrong.push(`${what} refused`);
+      if (name === 'K3') {
+        const open = { k3: { 'kit/blocks/x/x.js': { count: 1, why: 'r' } }, l2: {}, k5: {} };
+        if (wiringProblems({ 'kit/blocks/x/x.js': "new CustomEvent('a')" }, open).length) wrong.push('a listed CustomEvent refused');
+        if (!wiringProblems({ 'kit/blocks/x/x.js': "new CustomEvent('a'); new CustomEvent('b')" }, open).length) wrong.push('a second CustomEvent beside a listed one passed');
+        if (!unusedExceptions({ 'kit/blocks/x/x.js': 'class X {}' }, open).some((p) => /holds fewer/.test(p))) wrong.push('a listed site that is gone stayed on the list');
+        if (!unusedExceptions({ 'kit/blocks/x/x.js': "new CustomEvent('a')" }, { k3: { 'kit/blocks/x/x.js': { count: 1 } }, l2: {}, k5: {} }).some((p) => /no reason/.test(p))) wrong.push('an exception with no reason passed');
+      }
+      check(!wrong.length, `layers: the ${name} rule refuses ${faults.map((x) => x[0]).join(', ')} and passes ${passes.map((x) => x[0]).join(', ')}, on fixtures`, 'not as expected: ' + wrong.join(', '));
+    }
+  }
 }
 }

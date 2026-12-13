@@ -23,8 +23,8 @@
  *               Enter in the text (not Shift+Enter, not during a composition, not a repeat) or the send button, with text typed. Unless it is
  *               cancelled the text is cleared and focus is on the text.
  *   `tool`      bubbles, detail { value }: a click on an item of the tools menu (not a disabled one).
- *   `dictate`   bubbles, detail { active }: the dictate button was pressed; the block toggles its aria-pressed.
- *   `voice`     bubbles: the voice button was pressed (shown while the text is empty; the send button is shown instead once there is text).
+ *   `dictate`   bubbles, composed, cancelable, detail { active }: the dictate button was pressed; the block toggles its aria-pressed.
+ *   `voice`     bubbles, composed, cancelable: the voice button was pressed (shown while the text is empty; the send button is shown instead once there is text).
  *   `stop`      bubbles, no detail, not cancelable: the stop button was pressed (shown, in the place of send and voice, while `busy`).
  * `busy` (a reply is running): the stop button is shown and send and voice are hidden; Enter in the text queues it instead of sending (D159): the block takes
  * :state(queued), the text stays, "Message queued" is announced, and when `busy` ends `submit` fires once with that text (unless it was edited, which cancels the queue;
@@ -344,12 +344,12 @@ export class BlockComposer extends UIElement {
       const part = button.getAttribute('data-part');
       if (part === 'send') { event.preventDefault(); this.#submit(); }
       else if (part === 'stop') this.dispatchEvent(new CustomEvent('stop', { bubbles: true }));
-      else if (part === 'voice') this.dispatchEvent(new CustomEvent('voice', { bubbles: true }));
+      else if (part === 'voice') this.emit('voice');
       else if (part === 'dictate') {
         const active = button.getAttribute('aria-pressed') !== 'true';
         button.setAttribute('aria-pressed', String(active));
         this.#sync();
-        this.dispatchEvent(new CustomEvent('dictate', { bubbles: true, detail: { active } }));
+        this.emit('dictate', { active });
       } else if (part === 'effort-reset') this.effort = this.#effortAtStart;
     });
     this.listen(this, 'toggle', () => this.#sync(), { capture: true });

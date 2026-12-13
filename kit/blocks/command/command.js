@@ -380,12 +380,12 @@ export class BlockCommand extends UIElement {
     this.effect(() => { this.phrase('noResults'); this.#sayEmpty(this.#dialog?.querySelector(':scope > [data-part="empty"]')); });
     this.#sync();
     this.observe(this, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'open', 'value', 'aria-pressed', 'data-filter', 'readonly'] }, () => { this.#sync(); });
-  }
-
-  disconnected() {
-    this.#enterHeld = false;
-    this.#escapeHeld = false;
-    this.#opened = false;
-    this.#opener = null;
+    // The connection's end: what a press and an opening left is dropped.
+    this.effect(() => () => {
+      this.#enterHeld = false;
+      this.#escapeHeld = false;
+      this.#opened = false;
+      this.#opener = null;
+    });
   }
 }

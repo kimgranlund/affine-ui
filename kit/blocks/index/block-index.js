@@ -65,6 +65,8 @@ import { fit, lengths } from '../../core/fit.js';
 import { anchorPopup } from '../../core/popup.js';
 import { dismissable } from '../../core/dismiss.js';
 import { announce } from '../../core/live.js';
+import { mount } from '../../core/jsx.js';
+import { Caption, Card } from './index.view.js';
 
 /** Drawn now: no `hidden` on it or above it, and a box. @param {Element} el */
 const drawn = (el) => !el.closest('[hidden]') && el.getClientRects().length > 0;
@@ -112,9 +114,9 @@ export class BlockIndex extends UIElement {
   #undismiss = null;
   /** @type {(() => void) | null} Releases the open preview's anchor (floating only). */
   #release = null;
-  /** @type {ReturnType<typeof setTimeout> | undefined} */
+  /** @type {(() => void) | undefined} Cancels the pending open after the hover delay. */
   #openTimer;
-  /** @type {ReturnType<typeof setTimeout> | undefined} */
+  /** @type {(() => void) | undefined} Cancels the pending close after the hover delay. */
   #closeTimer;
   /** Rows the block hid. @type {WeakSet<HTMLTableRowElement>} */
   #hid = new WeakSet();
@@ -183,7 +185,7 @@ export class BlockIndex extends UIElement {
     // A mouse or pen press on a row opens its preview at once (the press's focus on the link would too); a touch press opens nothing, so a
     // finger that scrolls the list opens nothing. The preview never covers its own row, so it cannot take the link's click.
     this.listen(this, 'pointerdown', (/** @type {PointerEvent} */ e) => {
-      clearTimeout(this.#openTimer);
+      this.#openTimer?.();
       if (e.pointerType === 'touch' || e.button !== 0) return;
       const row = rowOf(e.target);
       if (!row || (e.target instanceof Element && e.target.closest('[data-part="preview-button"]'))) return;
@@ -192,7 +194,13 @@ export class BlockIndex extends UIElement {
     // A scroll anywhere (capture: scroll does not bubble) that takes a floating preview's row out of view closes it. A stage keeps its row's.
     this.listen(this.ownerDocument, 'scroll', () => { if (this.#row && !this.#staged && !inView(this.#row)) this.#close(null); }, { capture: true, passive: true });
     // A stage's group follows the part of the stage in the window: refit at each scroll, once a frame.
-    this.effect(() => { let raf = 0; const on = () => { if (!this.#staged || raf) return; raf = requestAnimationFrame(() => { raf = 0; this.#fit(); }); }; const win = this.ownerDocument.defaultView; win?.addEventListener('scroll', on, { capture: true, passive: true }); win?.addEventListener('resize', on, { passive: true }); return () => { cancelAnimationFrame(raf); win?.removeEventListener('scroll', on, { capture: true }); win?.removeEventListener('resize', on); }; });
+    /** @type {(() => void) | null} */
+    let frame = null;
+    const refit = () => { if (!this.#staged || frame) return; frame = this.#later(() => { frame = null; this.#fit(); }); };
+    const win = this.ownerDocument.defaultView;
+    if (win) { this.listen(win, 'scroll', refit, { capture: true, passive: true }); this.listen(win, 'resize', refit, { passive: true }); }
+    // The connection's end: the frame and the timers are dropped and the preview closes.
+    this.effect(() => () => { frame?.(); this.#clearTimers(); this.#close(null); });
     this.listen(this.ownerDocument, 'pointermove', (/** @type {PointerEvent} */ e) => { this.#at = `${e.clientX},${e.clientY}`; }, { capture: true });
     // Escape in the bubble phase of the document, not dismiss.js's capture: a layer open inside the preview (a ui-select's list) takes
     // its Escape first and stops it. preventDefault keeps a modal dialog around the block open; its next Escape is the dialog's.
@@ -233,15 +241,15 @@ export class BlockIndex extends UIElement {
       if (`${e.clientX},${e.clientY}` === this.#at) return;
       const row = rowOf(e.target);
       if (row && row === this.#row) { this.#clearTimers(); return; }
-      clearTimeout(this.#openTimer);
-      if (row) this.#openTimer = setTimeout(() => { if (this.isConnected && drawn(row)) this.#open(row, 'pointer'); }, this.delay);
+      this.#openTimer?.();
+      if (row) this.#openTimer = this.#later(() => { if (this.isConnected && drawn(row)) this.#open(row, 'pointer'); }, this.delay);
       else this.#leave();
     });
     this.listen(this, 'pointerout', (/** @type {PointerEvent} */ e) => {
       if (e.pointerType === 'touch') return;
       const to = /** @type {Node | null} */ (e.relatedTarget);
       if (to && this.contains(to)) return; // pointerover of what it entered decides
-      clearTimeout(this.#openTimer);
+      this.#openTimer?.();
       this.#leave();
     });
   }
@@ -275,15 +283,28 @@ export class BlockIndex extends UIElement {
     this.#fit();
   }
 
-  disconnected() { this.#clearTimers(); this.#close(null); }
+  /**
+   * Runs `run` after `ms` (the next frame with none; a task while the document is hidden, which draws none), and `settled` waits for it.
+   * @param {() => void} run @param {number} [ms] @returns {() => void} Cancels it: the wait ends then too.
+   */
+  #later(run, ms) {
+    let stop = () => {};
+    this.hold(new Promise((resolve) => {
+      const done = () => { stop = () => {}; resolve(undefined); };
+      const fire = () => { done(); run(); };
+      if (ms !== undefined || this.ownerDocument.hidden) { const id = setTimeout(fire, ms ?? 0); stop = () => { clearTimeout(id); done(); }; }
+      else { const id = requestAnimationFrame(fire); stop = () => { cancelAnimationFrame(id); done(); }; }
+    }));
+    return () => stop();
+  }
 
-  #clearTimers() { clearTimeout(this.#openTimer); clearTimeout(this.#closeTimer); }
+  #clearTimers() { this.#openTimer?.(); this.#closeTimer?.(); }
 
   /** The pointer left the rows and the preview: a floating preview it opened closes after the delay; a stage keeps it. */
   #leave() {
     if (this.#by !== 'pointer' || this.#staged) return;
-    clearTimeout(this.#closeTimer);
-    this.#closeTimer = setTimeout(() => { if (this.#by === 'pointer' && !this.#staged) this.#close(null); }, this.delay);
+    this.#closeTimer?.();
+    this.#closeTimer = this.#later(() => { if (this.#by === 'pointer' && !this.#staged) this.#close(null); }, this.delay);
   }
 
   /** The preview part, in the stage; `make` creates the stage and the preview when the author wrote none. @param {boolean} make @returns {HTMLElement | null} */
@@ -321,22 +342,26 @@ export class BlockIndex extends UIElement {
     const own = this.#itemOf(row)?.closest('td, th');
     const doc = this.ownerDocument;
     const lines = [...row.cells].filter((c) => c !== own && (c.textContent ?? '').trim()).map((c) => {
-      const p = doc.createElement('p');
-      for (const n of c.childNodes) p.append(n.cloneNode(true));
-      p.querySelectorAll('template, [data-part="preview-button"]').forEach((x) => x.remove());
-      p.querySelectorAll('[data-part]').forEach((x) => x.removeAttribute('data-part'));
-      return p;
+      const copy = doc.createDocumentFragment();
+      for (const n of c.childNodes) copy.append(n.cloneNode(true));
+      copy.querySelectorAll('template, [data-part="preview-button"]').forEach((x) => x.remove());
+      copy.querySelectorAll('[data-part]').forEach((x) => x.removeAttribute('data-part'));
+      return copy;
     });
     if (!lines.length) return null;
-    const caption = doc.createElement('div');
-    caption.setAttribute('data-part', 'caption');
-    caption.append(...lines);
-    return caption;
+    return this.#draw(Caption({ lines }));
+  }
+
+  /** Mounts a description of the view into a fragment and returns the element it made. @param {unknown} description @returns {HTMLElement | null} */
+  #draw(description) {
+    const from = this.ownerDocument.createDocumentFragment();
+    mount(description, /** @type {any} */ (from));
+    return /** @type {HTMLElement | null} */ (from.firstElementChild);
   }
 
   /** @param {HTMLTableRowElement} row @param {'focus' | 'pointer' | 'press' | 'button'} by */
   #open(row, by) {
-    if (this.#row === row) { if (by !== 'pointer') this.#by = by; clearTimeout(this.#closeTimer); return; }
+    if (this.#row === row) { if (by !== 'pointer') this.#by = by; this.#closeTimer?.(); return; }
     this.#close(null);
     if (!drawn(row)) return;
     const template = /** @type {HTMLTemplateElement | null} */ (row.querySelector('template[data-part="preview"]'));
@@ -347,8 +372,7 @@ export class BlockIndex extends UIElement {
     if (!template && !caption) return;
     const preview = /** @type {HTMLElement} */ (this.#preview(true));
     if (staged) {
-      const card = template ? this.ownerDocument.createElement('div') : null;
-      if (card && template) { card.setAttribute('data-part', 'card'); card.append(template.content.cloneNode(true)); }
+      const card = template ? this.#draw(Card({ content: template.content.cloneNode(true) })) : null;
       preview.replaceChildren(.../** @type {HTMLElement[]} */ ([caption, card].filter(Boolean)));
       // On the stage: in flow, no popover; the stylesheet draws it while the block is previewing.
       preview.removeAttribute('popover');
@@ -376,7 +400,7 @@ export class BlockIndex extends UIElement {
     const held = !!preview && preview.contains(this.ownerDocument.activeElement);
     this.#row = null;
     this.#by = null;
-    clearTimeout(this.#closeTimer);
+    this.#closeTimer?.();
     this.#undismiss?.();
     this.#undismiss = null;
     row.removeAttribute('data-previewed');

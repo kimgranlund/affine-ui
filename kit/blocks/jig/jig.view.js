@@ -24,6 +24,9 @@ export function Row({ id, label, name, min, max, step, unit = '', hint = '', ran
   );
 }
 
+/** The button that leaves an end of the Hero empty (D94), beside the icon sizes. */
+export const NoneButton = () => h('ui-button', { 'data-v': 'none' }, 'none');
+
 /** A group of dials: its title and its one sentence. @param {{ title: string, note: string }} p */
 export const Group = ({ title, note }) => h('div', { class: 'kgroup' }, h('div', { class: 'kg-title' }, title), h('p', { class: 'kg-note' }, note));
 
@@ -246,6 +249,7 @@ export const Canvas = () => [
 ];
 
 export const examples = [
+  { title: 'The button that leaves an end of the hero empty', build: () => NoneButton() },
   { title: 'A dial with a slider', build: () => Row({ id: 'k-slot-slope', label: 'Slope', name: 'Slot, Slope', min: 1, max: 3, step: 0.05, unit: '×F' }) },
   { title: 'The override row, with its reason box', build: () => Row({ id: 'o-surface-padding', label: 'Card padding', name: 'Card padding', min: 0, max: 96, step: 1, hint: 'card ƒ × S · pin to override', range: false, reason: 'Reason for the Card padding override' }) },
   { title: 'A group', build: () => Group({ title: 'Slot', note: 'Moves every size of every component.' }) },

@@ -91,7 +91,7 @@ export class BlockTrigger extends UIElement {
   #avoid = null;
   /** @type {Place | null} The place before the first keyboard move of this Space hold. */
   #keyFrom = null;
-  /** @type {{ off: AbortController } | null} */
+  /** @type {{ down: PointerEvent, box: DOMRect, dragging: boolean } | null} The press on the handle in hand. */
   #press = null;
   #swallow = false;
   /** @type {Place | null} What the states name now. */
@@ -124,31 +124,33 @@ export class BlockTrigger extends UIElement {
     this.#paint(this.shown);
     const doc = this.ownerDocument, win = /** @type {Window} */ (doc.defaultView);
 
+    // A press on the handle: the window's pointer events are heard for the whole connection and read only while a press is held (#press).
     this.listen(this, 'pointerdown', (/** @type {PointerEvent} */ down) => {
       const handle = this.#handle;
       if (!handle || down.button !== 0 || !handle.contains(/** @type {Node} */ (down.target)) || this.#press) return;
-      const box = handle.getBoundingClientRect();
-      const off = new AbortController();
-      this.#press = { off };
-      let dragging = false;
-      const end = () => { off.abort(); this.#press = null; this.style.removeProperty('translate'); this.state('dragging', false); };
-      const inside = (/** @type {PointerEvent} */ e) => e.clientX >= box.left && e.clientX <= box.right && e.clientY >= box.top && e.clientY <= box.bottom;
-      win.addEventListener('pointermove', (/** @type {PointerEvent} */ move) => {
-        if (move.pointerId !== down.pointerId || (!dragging && inside(move))) return;
-        if (!dragging) { dragging = true; this.state('dragging', true); this.#open.value = false; }
-        this.style.translate = `${move.clientX - down.clientX}px ${move.clientY - down.clientY}px`;
-      }, { signal: off.signal });
-      win.addEventListener('pointerup', (/** @type {PointerEvent} */ up) => {
-        if (up.pointerId !== down.pointerId) return;
-        end();
-        if (!dragging) { this.#dodge(); return; } // the press kept #dodge from running: the handle may have taken focus from what it covered
-        this.#swallow = true;
-        setTimeout(() => { this.#swallow = false; });
-        const root = doc.documentElement;
-        this.#move(snap(up.clientX, up.clientY, root.clientWidth, root.clientHeight), 'pointer');
-      }, { signal: off.signal });
-      win.addEventListener('pointercancel', (/** @type {PointerEvent} */ e) => { if (e.pointerId === down.pointerId) { end(); this.#dodge(); } }, { signal: off.signal });
+      this.#press = { down, box: handle.getBoundingClientRect(), dragging: false };
     });
+    const end = () => { this.#press = null; this.style.removeProperty('translate'); this.state('dragging', false); };
+    this.listen(win, 'pointermove', (/** @type {PointerEvent} */ move) => {
+      const press = this.#press;
+      if (!press || move.pointerId !== press.down.pointerId) return;
+      const { box, down } = press;
+      if (!press.dragging && move.clientX >= box.left && move.clientX <= box.right && move.clientY >= box.top && move.clientY <= box.bottom) return;
+      if (!press.dragging) { press.dragging = true; this.state('dragging', true); this.#open.value = false; }
+      this.style.translate = `${move.clientX - down.clientX}px ${move.clientY - down.clientY}px`;
+    });
+    this.listen(win, 'pointerup', (/** @type {PointerEvent} */ up) => {
+      const press = this.#press;
+      if (!press || up.pointerId !== press.down.pointerId) return;
+      const dragged = press.dragging;
+      end();
+      if (!dragged) { this.#dodge(); return; } // the press kept #dodge from running: the handle may have taken focus from what it covered
+      this.#swallow = true;
+      this.#later(() => { this.#swallow = false; });
+      const root = doc.documentElement;
+      this.#move(snap(up.clientX, up.clientY, root.clientWidth, root.clientHeight), 'pointer');
+    });
+    this.listen(win, 'pointercancel', (/** @type {PointerEvent} */ e) => { if (this.#press && e.pointerId === this.#press.down.pointerId) { end(); this.#dodge(); } });
     // The click a drag ends with is not an activation.
     this.listen(this, 'click', (/** @type {MouseEvent} */ e) => { if (!this.#swallow) return; this.#swallow = false; e.preventDefault(); e.stopImmediatePropagation(); }, { capture: true });
 
@@ -164,9 +166,16 @@ export class BlockTrigger extends UIElement {
 
     this.listen(doc, 'focusin', () => this.#dodge());
     // Focus that leaves to nothing fires no focusin: look again a task later, after any focusin of the same move.
-    this.listen(doc, 'focusout', () => { setTimeout(() => { if (this.isConnected) this.#dodge(); }); });
+    this.listen(doc, 'focusout', () => { this.#later(() => { if (this.isConnected) this.#dodge(); }); });
 
     this.#wirePanel();
+    // The connection's end: the panel closes and a press in hand is dropped.
+    this.effect(() => () => { this.#open.value = false; const panel = this.#panelEl; if (panel?.matches(':popover-open')) panel.hidePopover(); this.#press = null; this.style.removeProperty('translate'); this.state('dragging', false); });
+  }
+
+  /** Runs `run` a task later, and `settled` waits for it. @param {() => void} run */
+  #later(run) {
+    this.hold(new Promise((resolve) => { setTimeout(() => { try { run(); } finally { resolve(undefined); } }); }));
   }
 
   /** The panel: anchored to the handle, opened by it, closed by the browser and by dismissable. */
@@ -240,7 +249,7 @@ export class BlockTrigger extends UIElement {
     const doc = this.ownerDocument;
     this.listen(modal, 'close', () => {
       // After the dialog's own focus return (a task later in WebKit), so that a return into the panel stands and only a lost focus is mended.
-      setTimeout(() => {
+      this.#later(() => {
         if (!this.isConnected || !this.#open.peek()) return;
         const now = doc.activeElement, back = this.#lastIn;
         if (lost(doc) || now === panel || modal.contains(now)) {
@@ -292,7 +301,6 @@ export class BlockTrigger extends UIElement {
     if (this.isConnected && this.#open.peek() && !this.#panelEl?.matches(':popover-open')) this.#open.value = false;
   }
 
-  disconnected() { this.#open.value = false; const panel = this.#panelEl; if (panel?.matches(':popover-open')) panel.hidePopover(); this.#press?.off.abort(); this.#press = null; this.style.removeProperty('translate'); this.state('dragging', false); }
 
   /** @param {string} name */
   changed(name) { if (name === 'place' && this.isConnected && !this.#moving) { this.#paint(this.shown); this.#dodge(); } }
