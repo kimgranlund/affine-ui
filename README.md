@@ -43,7 +43,7 @@ Background for a model: [docs/model.md](docs/model.md) (the geometry), [tokens/r
 
 ## Getting started
 
-Five ways in. Each has one complete file under [examples/](examples/), and `npm run check` holds the file and the block here equal. The commands run in your own project after `npm install`; a clone has no install, so a second line points at the built packages in `dist/packages/`.
+Each way in has a folder under [examples/](examples/), and `npm run check` holds each file shown here equal to its block, builds it and runs it. The commands run in your own project after `npm install`; a clone has no install, so a second line points at the built packages in `dist/packages/`.
 
 ### Plain HTML, no build
 
@@ -79,8 +79,6 @@ Pick this for a static page or a CMS template. A page imports each element's def
 
 You should see a primary button reading "Save", 30px tall at 14px text.
 
-Check it: `npm run check:static` builds the package, validates the page and resolves every address above against the built files.
-
 One link per component is the long form. The loader is the short one: it links each tag's stylesheets and imports its define file the first time the tag appears.
 
 ```html
@@ -113,11 +111,9 @@ import '@affine-ui/kit/components/button/button.css';
 import '@affine-ui/kit/components/button/button.define.js';
 ```
 
-With Vite the same `main.js` is the entry and needs no plugin: put `<script type="module" src="/main.js"></script>` in `index.html` in place of the two `dist/` tags of `examples/bundler/index.html`.
+`examples/bundler/index.html` links the two `dist/` files; Vite and Rollup are below.
 
 You should see `dist/main.js` and `dist/main.css`, and `<ui-button variant="primary">Save</ui-button>` drawn as above.
-
-Check it: `npm run check:static` bundles this file through the built `package.json` and fails if the button's define file is missing from the output.
 
 ### An agent
 
@@ -148,8 +144,6 @@ error  unknown-tag  line 2 <ui-selct>: ui-selct is not a kit component
 The command exits 1; from a clone its last line names `kit/catalog.json`. `examples/agent/page.html` is the same page written correctly and exits 0.
 
 You should see the two errors above, naming the element, the rule and what is wrong.
-
-Check it: `npm run check:static` runs the built validator on both files and holds this output equal to what it prints.
 
 ### Theming
 
@@ -194,29 +188,9 @@ The three overrides are an accent step, the corner radius and the border width o
 
 You should see a red primary button with rounder corners, then a larger one in the scope.
 
-Check it: `npm run check:static` holds that each name in the `:root` block is a token the built stylesheets declare, and that the theme page names a registered theme and its file.
-
 ### JSX
 
-Pick this when the page has its own build and you want typed elements. `tsconfig.json` points the compiler at the package's JSX runtime, and `@affine-ui/catalog` supplies the element types.
-
-<!-- file: examples/jsx/tsconfig.json -->
-```json
-{
-  "compilerOptions": {
-    "jsx": "react-jsx",
-    "jsxImportSource": "@affine-ui/kit",
-    "types": ["@affine-ui/catalog/jsx.d.ts"],
-    "module": "esnext",
-    "moduleResolution": "bundler",
-    "target": "es2022",
-    "lib": ["es2022", "dom"],
-    "strict": true,
-    "noEmit": true
-  },
-  "files": ["app.tsx"]
-}
-```
+Pick this when the page has its own build and you want typed elements.
 
 <!-- file: examples/jsx/app.tsx -->
 ```tsx
@@ -239,18 +213,7 @@ const view = (
 mount(view, document.body);
 ```
 
-`styles.css` beside it imports the token files and the stylesheet of each tag the file uses; a `.tsx` cannot import a stylesheet under this `tsconfig.json`.
-
-<!-- file: examples/jsx/styles.css -->
-```css
-@import '@affine-ui/tokens/reset.css';
-@import '@affine-ui/tokens/geometry.css';
-@import '@affine-ui/tokens/color.css';
-@import '@affine-ui/kit/components/button/button.css';
-@import '@affine-ui/kit/components/field/field.css';
-@import '@affine-ui/kit/components/text-field/text-field.css';
-@import '@affine-ui/kit/components/input/input.css';
-```
+`examples/jsx/tsconfig.json` sets `jsxImportSource` to `@affine-ui/kit` and `types` to `@affine-ui/catalog/jsx.d.ts`. A `.tsx` cannot import a stylesheet under it, so `examples/jsx/styles.css` imports the token files and the stylesheet of each tag the file uses.
 
 Bundle both with esbuild's `--jsx=automatic --jsx-import-source=@affine-ui/kit`, then serve the folder with any static server (a module page does not load from a file) and open `examples/jsx/index.html` there, which links `dist/app.js` and `dist/styles.css`. A prop is an attribute, `prop:` sets a property and `on:` listens to an event.
 
@@ -264,7 +227,134 @@ npx esbuild app.tsx styles.css --bundle --outdir=dist --jsx=automatic --jsx-impo
 
 You should see a labelled email field and a primary button, the field and the button 30px tall at 14px text; `tsc` reports a misspelt tag or an attribute value a manifest does not list.
 
-Check it: `npm run check:static` type-checks this file and its `tsconfig.json` against the built packages, runs the commands above, and holds that the stylesheets cover every tag the file uses; `npm run check` loads the bundled page in three engines.
+### Frameworks and tools
+
+Pick one when the page already has a framework or a bundler. Each is a folder under [examples/](examples/) that `npm run check` builds in a scratch project holding the built packages and loads in three engines. In your project, `npm install @affine-ui/kit` and the framework or tool, then run the command named. Nothing in the kit changes for a framework: the define files register the elements, and the framework's own custom-element rules apply.
+
+**React 19** sets a property when the element has one (`value`) and an attribute when it has not, and `onChange` hears the element's `change`. `examples/react/affine.js` imports the stylesheets and define files, `examples/react/main.jsx` mounts it in `examples/react/index.html`, `examples/react/vite.config.mjs` turns on the JSX runtime, and `npx vite build` builds it.
+<!-- file: examples/react/App.jsx -->
+```jsx
+import { useState } from 'react';
+
+export default function App() {
+  const [name, setName] = useState('Ada');
+  return (
+    <>
+      <ui-field label="Name">
+        <ui-input value={name} onChange={(e) => setName(e.target.value)} />
+      </ui-field>
+      <ui-button variant="primary" onClick={() => setName('Ada')}>Reset</ui-button>
+      <output>Hello, {name}</output>
+    </>
+  );
+}
+```
+
+**Vue 3** needs `isCustomElement` for `ui-` tags in `examples/vue/vite.config.mjs` (else it looks for a component), and `.prop` writes a property: `:value.prop`. `examples/vue/affine.js`, `examples/vue/main.js` and `examples/vue/index.html` sit beside it; build with `npx vite build`.
+<!-- file: examples/vue/App.vue -->
+```vue
+<script setup>
+import { ref } from 'vue';
+
+const name = ref('Ada');
+</script>
+
+<template>
+  <ui-field label="Name">
+    <ui-input :value.prop="name" @change="name = $event.target.value" />
+  </ui-field>
+  <ui-button variant="primary" @click="name = 'Ada'">Reset</ui-button>
+  <output>Hello, {{ name }}</output>
+</template>
+```
+
+**Svelte 5** has no `bind:value` on a custom element, so it is `value` and `onchange`; the compiler's accessibility warnings for a custom element are switched off by a comment on the line. `examples/svelte/vite.config.mjs`, `examples/svelte/affine.js`, `examples/svelte/main.js` and `examples/svelte/index.html` sit beside it; `npx vite build`.
+<!-- file: examples/svelte/App.svelte -->
+```svelte
+<script>
+  let name = $state('Ada');
+</script>
+
+<ui-field label="Name">
+  <ui-input value={name} onchange={(e) => (name = e.target.value)}></ui-input>
+</ui-field>
+<!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events: ui-button is a button already -->
+<ui-button variant="primary" onclick={() => (name = 'Ada')}>Reset</ui-button>
+<output>Hello, {name}</output>
+```
+
+**Astro** writes the markup into the page's HTML at build time, and the stylesheets are linked, so the page is laid out before any script: the check blocks scripts and then holds that the upgrade moves no box. Only the define files are a client script. `examples/astro/src/affine.css` is the stylesheet list, `examples/astro/astro.config.mjs` is empty; `npx astro build`.
+<!-- file: examples/astro/src/pages/index.astro -->
+```astro
+---
+import '../affine.css';
+---
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Affine UI, Astro</title>
+  </head>
+  <body>
+    <ui-field label="Name">
+      <ui-input value="Ada"></ui-input>
+    </ui-field>
+    <ui-button variant="primary">Save</ui-button>
+    <script>
+      import '@affine-ui/kit/components/button/button.define.js';
+      import '@affine-ui/kit/components/field/field.define.js';
+      import '@affine-ui/kit/components/input/input.define.js';
+    </script>
+  </body>
+</html>
+```
+
+**Vite** needs no plugin: `examples/vite/main.js` is the bundler's `main.js` and `npx vite build` writes `dist/`.
+<!-- file: examples/vite/index.html -->
+```html
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Affine UI, Vite</title>
+</head>
+<body>
+  <ui-button variant="primary">Save</ui-button>
+  <script type="module" src="/main.js"></script>
+</body>
+</html>
+```
+
+**Rollup**, not webpack: the kit is ES modules with an `exports` map and a `sideEffects` list, which Rollup reads with one resolver plugin, and a stylesheet import needs one plugin; webpack needs a loader pair for it. `examples/rollup/main.js` is the bundler's, `examples/rollup/index.html` links `dist/main.css` and `dist/main.js`; `npx rollup -c`.
+<!-- file: examples/rollup/rollup.config.mjs -->
+```js
+import { nodeResolve } from '@rollup/plugin-node-resolve';
+import css from 'rollup-plugin-import-css';
+
+export default {
+  input: 'main.js',
+  output: { dir: 'dist', format: 'es' },
+  plugins: [nodeResolve(), css({ output: 'main.css' })],
+};
+```
+
+**Vitest** runs the test in the browser, in each engine the config lists, so a component is measured as drawn: `examples/vitest/vitest.config.mjs` names the browsers and `examples/vitest/affine.js` as a setup file; `npx vitest run`.
+<!-- file: examples/vitest/input.test.js -->
+```js
+import { expect, test } from 'vitest';
+import { userEvent } from 'vitest/browser';
+
+test('an input commits what is typed, at control height', async () => {
+  document.body.style.fontSize = '14px';
+  document.body.innerHTML = '<ui-field label="Name"><ui-input></ui-input></ui-field>';
+  const input = document.querySelector('ui-input');
+  const committed = [];
+  input.addEventListener('change', () => committed.push(input.value));
+  expect(input.value).toBe('');
+  await userEvent.type(input.querySelector('[data-part="text"]'), 'Grace{Enter}');
+  expect(committed).toEqual(['Grace']);
+  expect(input.getBoundingClientRect().height).toBe(30);
+});
+```
 
 ## Theming
 

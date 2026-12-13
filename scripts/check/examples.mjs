@@ -1,17 +1,17 @@
 // check.mjs's section "examples": run(S) is called by scripts/check.mjs in the order the sections print. S carries what an earlier section declared that a later one reads.
 import { readFile, readdir, mkdtemp } from 'node:fs/promises';
-import { rmSync, existsSync, symlinkSync, readFileSync, mkdirSync, cpSync, writeFileSync } from 'node:fs';
+import { rmSync, existsSync, symlinkSync, readFileSync, mkdirSync, cpSync, writeFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
-import { join, posix, dirname } from 'node:path';
+import { join, posix, dirname, extname } from 'node:path';
 import { at, read, root, components, esbuild, patterns, blocks } from '../lib.mjs';
 import { catalog, index, tokenGroups } from '../lib.mjs';
 import { THEMES } from '../lib.mjs'; // the themes (L-063) // the elevation group's generated casts (L-061)
 import { packageName, PACKAGES, PACKAGES_DIR, resolveExport, packageReadmeProblems, packageTemplate } from '../lib.mjs'; // the three npm packages (D123, D137)
 import { build, GENERATED } from '../lib.mjs'; // the generated files, not in git (D63)
 import { validate, FLAGS } from '../validate.mjs';
-import { section, check } from './shared.mjs';
+import { section, check, onlyArg } from './shared.mjs';
 
 export default async function run(S) {
 // ---- examples: the README, examples/ and llms.txt (L-277). Each example is a real file; the README's block equals it, and the file works against the built packages ----
@@ -54,8 +54,9 @@ section('examples');
     ['a cdn marker on a file with no local address', exampleProblems(flip(readme, 'examples/bundler/main.js -->', 'examples/bundler/main.js cdn -->'), input), /no .* address to replace/],
     ['a validator block that is not its output', exampleProblems(flip(readme, '2 errors, 0 advice', '1 error, 0 advice'), input), /validator's output/],
     ['a marker with no fence after it', exampleProblems(readme.replace('<!-- file: examples/agent/broken.html -->\n```html', '<!-- file: examples/agent/broken.html -->\n\n```html'), input), /not followed by a code fence/],
-    ['a marker dropped from a folder that keeps another block (the tsconfig block then drifts unseen)', exampleProblems(flip(readme, '<!-- file: examples/jsx/tsconfig.json -->\n', ''), input), /examples\/jsx\/tsconfig\.json is in no block/],
-    ['a stylesheet block of the JSX example with its marker dropped', exampleProblems(flip(readme, '<!-- file: examples/jsx/styles.css -->\n', ''), input), /examples\/jsx\/styles\.css is in no block/],
+    ['a file only named in prose, its path misspelt there (the JSX tsconfig)', exampleProblems(flip(readme, '`examples/jsx/tsconfig.json`', '`examples/jsx/tsconfig.js`'), input), /examples\/jsx\/tsconfig\.json is in no block/],
+    ['a Vue example file only named in prose, its path misspelt there', exampleProblems(flip(readme, '`examples/vue/vite.config.mjs`', '`examples/vue/vite.config.js`'), input), /examples\/vue\/vite\.config\.mjs is in no block/],
+    ['a framework example whose marker is dropped (its folder then has no block)', exampleProblems(flip(readme, '<!-- file: examples/svelte/App.svelte -->\n', ''), input), /examples\/svelte\/ has no block/],
     ['a marker in upper case and spaced, which still counts', exampleProblems(flip(readme, '<!-- file: examples/bundler/main.js -->', '<!--   FILE:   examples/bundler/main.js   -->').replace('import \'@affine-ui/tokens/reset.css\';', 'import \'@affine-ui/tokens/reset.css\'; //'), input), /differs from the file/],
     ['a marker inside a fence, which counts for nothing', markdownBlocks('```md\n<!-- file: x -->\n```\n```js\n1\n```\n').blocks.filter((b) => b.marker).length ? ['a marker inside a fence was read'] : [], null],
     ['a fence that never closes', exampleProblems(`${readme}\n\`\`\`js\nx`, input), /never closes/],
@@ -68,9 +69,9 @@ section('examples');
   const shapeReal = readmeShapeProblems(readme, description);
   const lines = readme.split('\n');
   const shapeFixtures = [
-    ['too short', readmeShapeProblems(lines.slice(0, 120).join('\n'), description), /250 to 350/],
+    ['too short', readmeShapeProblems(lines.slice(0, 120).join('\n'), description), /250 to \d+/],
     ['a heading added', readmeShapeProblems(flip(readme, '## Credits', '## Extra\n\n## Credits'), description), /H2 headings/],
-    ['a count written by hand', readmeShapeProblems(flip(readme, 'Five ways in.', 'Forty-six components, 12 patterns.'), description), /hand-written count/],
+    ['a count written by hand', readmeShapeProblems(flip(readme, 'Each way in has a folder', 'Forty-six components, 12 patterns.'), description), /hand-written count/],
     ['no line about CLAUDE.md', readmeShapeProblems(flip(readme, 'is for changing Affine itself', 'is for something'), description), /changing Affine itself/],
     ['no raw prefix', readmeShapeProblems(flip(readme, RAW_PREFIX, 'https://example.com/'), description), /raw prefix/],
     ['a description the README does not hold', readmeShapeProblems(readme, 'Something else.'), /description/],
@@ -94,7 +95,7 @@ section('examples');
     ['a catalog file that is not in the package', cdnProblems(flip(readme, `catalog@${version}/index.json`, `catalog@${version}/indexes.json`), version, builtPk), /no file or export/],
   ];
   const cdnBad = cdnFixtures.filter(([, got, re]) => !got.some((p) => re.test(p))).map(([w]) => w);
-  check(!shapeReal.length && !shapeBad.length, `README: 250 to 350 lines, one H1, the H2s in order, no hand-written count, the CLAUDE.md line first in "For coding agents", the raw prefix, package.json's description; ${shapeFixtures.length} fixtures each red`, `${shapeReal.join(' | ')}${shapeBad.length ? `; not caught: ${shapeBad.join(', ')}` : ''}`);
+  check(!shapeReal.length && !shapeBad.length, `README: its length within the bound readmeShapeProblems holds (lib.mjs), one H1, the H2s in order, no hand-written count, the CLAUDE.md line first in "For coding agents", the raw prefix, package.json's description; ${shapeFixtures.length} fixtures each red`, `${shapeReal.join(' | ')}${shapeBad.length ? `; not caught: ${shapeBad.join(', ')}` : ''}`);
   check(!linkReal.length && !linkBad.length, `README: each relative link names a file in git (never a generated one); ${linkFixtures.length} fixtures`, `${linkReal.join(' | ')}${linkBad.length ? `; not caught: ${linkBad.join(', ')}` : ''}`);
   check(Object.values(builtPk).every((b) => b.disk.length) && !cdnReal.length && !cdnBad.length && /^0\.\d+\.\d+/.test(version), `README: each CDN address and each @affine-ui/kit specifier it names is a file or an export of the built package, at package.json's version (${version}); ${cdnFixtures.length} fixtures`, `${cdnReal.join(' | ') || (Object.values(builtPk).every((b) => b.disk.length) ? '' : 'dist/packages is not built: npm run build')}${cdnBad.length ? `; not caught: ${cdnBad.join(', ')}` : ''}`);
 
@@ -422,6 +423,168 @@ section('examples');
         check(PACKAGES.every((n) => T[n].length > 800) && !real.length && !notCaught.length && !snipReal.length && !snipBad.length && !loaderReal.length && !loaderBad.length && !!kitHtml && !ranBad.length && !notRed.length, `package READMEs: each of the three (what npm shows) has no literal version in its template and the built one only the package's, names each file and folder its package holds (in a code span that is no specifier) and no file it lacks, resolves each specifier, CDN address and node_modules path, names only the three packages, installs only them, links the repository and the root README each, uses no stale name, and the catalog's names every key of catalog.json and the packages its \`load\` lists, the tokens' the faces fonts.css imports and exactly the themes and token groups registered (${fixtures.length} fixtures, each the one rule's messages alone); each name its blocks import is exported by the built file and each name they call is imported (${snipFixtures.length} fixtures); the kit's loader page takes the loader through its import map to a file of the package, where the loader's \`../\` finds every file of its table (${loaderFixtures.length} fixtures); each command shown (${PACKAGES.reduce((n, k) => n + toolCommands(T[k]).length, 0)}, inline ones too) runs as written offline in the project of the packed packages, the bundles register and style each tag the quick start imports, a validator result the README quotes is the line it prints, and ${mutantsRan.length} mutated commands each fail`, `${real.slice(0, 4).join(' | ')}${notCaught.length ? `; not caught: ${notCaught.join(', ')}` : ''}${snipReal.length ? `; ${snipReal.slice(0, 2).join(' | ')}` : ''}${snipBad.length ? `; snippet not caught: ${snipBad.join(', ')}` : ''}${loaderReal.length ? `; loader page: ${loaderReal.join(' | ')}` : ''}${loaderBad.length ? `; loader page not caught: ${loaderBad.join(', ')}` : ''}${kitHtml ? '' : '; the kit README has no html block with startLoader'}${ranBad.length ? `; ${ranBad.slice(0, 3).join(' | ')}` : ''}${notRed.length ? `; not red: ${notRed.join(', ')}` : ''}`);
       }
     } finally { rmSync(tmp, { recursive: true, force: true }); }
+  }
+  // 8. each tool the README names (L-286): Vite, React, Vue, Svelte, Rollup and Astro build in a scratch project that holds the built packages, as an installed copy does, and the pages and the test they make run in the browser engines
+  {
+    const { execFile } = await import('node:child_process');
+    const TOOLS = { vite: ['vite', 'build'], react: ['vite', 'build'], vue: ['vite', 'build'], svelte: ['vite', 'build'], rollup: ['rollup', '-c'], astro: ['astro', 'build'] };
+    const TAGS = { vite: ['ui-button'], rollup: ['ui-button'], react: ['ui-button', 'ui-field', 'ui-input'], vue: ['ui-button', 'ui-field', 'ui-input'], svelte: ['ui-button', 'ui-field', 'ui-input'], astro: ['ui-button', 'ui-field', 'ui-input'] };
+    const proj = await mkdtemp(join(tmpdir(), 'affine-tools-'));
+    try {
+      // the project's node_modules: the repo's tools linked (one copy of each), the three built packages copied
+      const nm = join(proj, 'node_modules'), repoNm = at('node_modules');
+      mkdirSync(join(nm, '@affine-ui'), { recursive: true });
+      for (const e of existsSync(repoNm) ? readdirSync(repoNm, { withFileTypes: true }) : []) {
+        if (e.name === '@affine-ui') continue;
+        if (e.name.startsWith('@')) { mkdirSync(join(nm, e.name)); for (const c of readdirSync(join(repoNm, e.name))) symlinkSync(join(repoNm, e.name, c), join(nm, e.name, c)); } else symlinkSync(join(repoNm, e.name), join(nm, e.name));
+      }
+      for (const name of PACKAGES) cpSync(builtPk[name].dir, join(nm, packageName(name)), { recursive: true });
+      const tool = (bin) => at('node_modules/.bin', bin);
+      const env = { ...process.env, ASTRO_TELEMETRY_DISABLED: '1', CI: '1', NO_COLOR: '1', FORCE_COLOR: '0', VITE_CONFIG_NATIVE_IGNORE_WARNING: 'true' };
+      const place = (name, variant, patch) => {
+        const dir = join(proj, variant ? `${name}~${variant}` : name);
+        for (const [f, text] of Object.entries(files)) {
+          if (!f.startsWith(`examples/${name}/`)) continue;
+          const rel = f.slice(`examples/${name}/`.length);
+          mkdirSync(dirname(join(dir, rel)), { recursive: true }); writeFileSync(join(dir, rel), patch ? patch(rel, text) : text);
+        }
+        return dir;
+      };
+      const tree = (dir) => (existsSync(dir) ? readdirSync(dir, { recursive: true, withFileTypes: true }) : []).filter((e) => e.isFile()).map((e) => join(e.parentPath, e.name));
+      /** Build one example (a variant is the same files with `patch(relativePath, text)` applied); what it wrote. */
+      const buildExample = (name, variant = '', patch = null) => {
+        const dir = place(name, variant, patch), [bin, ...args] = TOOLS[name], t = Date.now();
+        const r = spawnSync(tool(bin), args, { cwd: dir, encoding: 'utf8', timeout: 120000, env });
+        const out = tree(join(dir, 'dist')), text = (re) => out.filter((f) => re.test(f)).map((f) => readFileSync(f, 'utf8')).join('\n');
+        return { dir, dist: join(dir, 'dist'), status: r.status, error: r.error?.message, log: `${r.stdout}\n${r.stderr}`, seconds: (Date.now() - t) / 1000, js: text(/\.js$/), css: text(/\.css$/), html: text(/\.html$/), count: out.length };
+      };
+      // the bundle registers a tag when its code calls define("ui-x", Class): a tag only named in a template or a JSX element, which has props after it, is not that
+      const defines = (js, tag) => new RegExp(`["'\`]${tag}["'\`]\\s*,\\s*(?:class\\b|[A-Za-z_$][\\w$]*\\s*\\))`).test(js);
+      const missingTools = ['vite', 'react', 'react-dom', 'vue', '@vitejs/plugin-vue', 'svelte', '@sveltejs/vite-plugin-svelte', 'rollup', '@rollup/plugin-node-resolve', 'rollup-plugin-import-css', 'astro', 'vitest', '@vitest/browser-playwright'].filter((t) => !existsSync(at('node_modules', t)));
+      const T = {}, R = {};
+      if (missingTools.length) check(false, 'examples: the framework and tool examples build', `${missingTools.join(', ')} not installed: run npm ci`);
+      else {
+        for (const name of Object.keys(TOOLS)) {
+          const plainTool = name === 'vite' || name === 'rollup', dropped = plainTool ? 'ui-button' : 'ui-input';
+          T[name] = buildExample(name);
+          R[name] = buildExample(name, 'nodefine', (rel, text) => text.replace(new RegExp(`^\\s*import '@affine-ui/kit/components/${dropped.slice(3)}/${dropped.slice(3)}\\.define\\.js';\\n`, 'm'), ''));
+          const g = T[name], tags = TAGS[name], red = R[name], noWarn = !/\(!\)|warn|a11y_/i.test(g.log);
+          const extra = name === 'astro' ? [/<ui-field label="Name">\s*<ui-input value="Ada"/.test(g.html), /<ui-button variant="primary">Save<\/ui-button>/.test(g.html), /<link rel="stylesheet"/.test(g.html), /<script type="module"/.test(g.html)] : [g.css.length > 1000, plainTool || g.html.includes('<div id=')];
+          const ok = g.status === 0 && !g.error && tags.every((t) => defines(g.js, t)) && extra.every(Boolean) && noWarn && red.status === 0 && !defines(red.js, dropped) && tags.filter((t) => t !== dropped).every((t) => defines(red.js, t));
+          check(ok, `examples/${name}: \`${TOOLS[name].join(' ')}\` in a project that holds the built packages ends 0 with no warning in ${g.seconds.toFixed(1)}s and writes ${g.count} files whose script registers ${tags.join(', ')}${name === 'astro' ? ', with the markup in the page\'s own HTML, its stylesheet linked and its script a module' : ''}; a second build without the ${dropped} define import registers the others and not it`, `exit ${g.status} ${g.error ?? ''}; registers: ${tags.map((t) => `${t} ${defines(g.js, t)}`).join(', ')}; extra ${extra.join(',')}; noWarn ${noWarn}; without the import: exit ${red.status}, registers ${dropped} ${defines(red.js, dropped)}; ${g.log.split('\n').filter((l) => /error|warn|\(!\)/i.test(l)).slice(0, 3).join(' | ')}`);
+        }
+      }
+      // every kit and token specifier the new examples name is a file of the built package
+      {
+        const NEW = ['vite', 'react', 'vue', 'svelte', 'astro', 'vitest', 'rollup'];
+        const specs = (text) => [...text.matchAll(/['"]@affine-ui\/(tokens|kit|catalog)\/([^'"]+)['"]/g)].map((m) => [m[1], m[2]]);
+        const bad = (text) => specs(text).filter(([pkg, path]) => !builtPk[pkg]?.disk.includes(path)).map(([pkg, path]) => `${pkg}/${path}`);
+        const real = Object.entries(files).filter(([f]) => NEW.includes(f.split('/')[1])).flatMap(([f, t]) => bad(t).map((x) => `${f}: ${x}`));
+        const n = Object.entries(files).filter(([f]) => NEW.includes(f.split('/')[1])).reduce((a, [, t]) => a + specs(t).length, 0);
+        const fix = [files['examples/vitest/affine.js'].replace('input.define.js', 'inpt.define.js'), files['examples/react/affine.js'].replace('@affine-ui/tokens/color.css', '@affine-ui/tokens/colour.css'), files['examples/astro/src/affine.css'].replace('text-field.css', 'text-fild.css'), files['examples/astro/src/pages/index.astro'].replace('field.define.js', 'fild.define.js')];
+        check(!real.length && n > 30 && fix.every((t) => bad(t).length === 1), `examples: each of the ${n} @affine-ui specifiers in the Vite, React, Vue, Svelte, Astro, Vitest and Rollup examples is a file of the built package (four misspelt ones are each one fault)`, real.join(' | ') || `${n} specifiers; the fixtures give ${fix.map((t) => bad(t).length)}`);
+      }
+
+      // the browser lines: each engine loads what the builds wrote
+      const wantBrowser = !process.argv.includes('--static') && (!onlyArg || onlyArg.includes('pages')) && !missingTools.length && Object.keys(T).length === Object.keys(TOOLS).length;
+      if (wantBrowser) {
+        let pw;
+        for (const from of ['playwright', '/opt/npm-tools/node_modules/playwright/index.js']) { try { pw = await import(from); break; } catch { /* next */ } }
+        const engines = pw?.default ?? pw;
+        const locked = process.platform === 'darwin' && /<key>CGSSessionScreenIsLocked<\/key>\s*<true\/>/.test(spawnSync('ioreg', ['-n', 'Root', '-d1', '-a'], { encoding: 'utf8' }).stdout ?? ''); // browser.mjs says why WebKit did not run
+        // pages, by the path they are served at: a built example, the plain page of the README and a copy of it with its define import gone
+        const dirs = { react: T.react.dist, vue: T.vue.dist, svelte: T.svelte.dist, vite: T.vite.dist, rollup: T.rollup.dir, astro: T.astro.dist, 'react-nodefine': R.react.dist, 'vue-nodefine': R.vue.dist, 'svelte-nodefine': R.svelte.dist, 'vite-nodefine': R.vite.dist, 'rollup-nodefine': R.rollup.dir, 'astro-nodefine': R.astro.dist };
+        const nocss = buildExample('astro', 'nocss', (rel, text) => text.replace(/^@import '@affine-ui\/kit\/components\/input\/input\.css';\n/m, ''));
+        dirs['astro-nocss'] = nocss.dist;
+        const plain = files['examples/plain-html/index.html'], plainRed = plain.replace(/^\s*import '@affine-ui\/kit\/components\/button\/button\.define\.js';\n/m, '');
+        const types = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.json': 'application/json' };
+        const ORIGIN = 'http://repo.affine-tools.test', originOf = (key) => `http://${key}.affine-tools.test`; // one origin per page: a built page asks for /assets/ from its own root
+        const route = async (context) => context.route(/^http:\/\/[\w-]+\.affine-tools\.test\//, async (r) => {
+          const url = new URL(r.request().url()), key = url.hostname.split('.')[0], path = decodeURIComponent(url.pathname);
+          const style = '<style>html{font-size:14px}</style>'; // 14px text, where a button is 30px tall
+          const page = (html) => r.fulfill({ contentType: 'text/html', body: html.replace('</head>', `${style}</head>`) });
+          if (key === 'repo') {
+            if (path === '/examples/plain-html/index.html') return page(plain);
+            if (path === '/examples/plain-html/red.html') return page(plainRed);
+            const pk = /^\/dist\/packages\/(tokens|kit|catalog)\/(.+)$/.exec(path);
+            if (pk && !pk[2].includes('..')) { const body = await readFile(at(PACKAGES_DIR, pk[1], pk[2])).catch(() => null); if (body) return r.fulfill({ contentType: types[extname(pk[2])] ?? 'application/octet-stream', body }); }
+          } else if (dirs[key] && !path.includes('..')) {
+            const file = join(dirs[key], path === '/' ? 'index.html' : path), body = await readFile(file).catch(() => null);
+            if (body) return file.endsWith('.html') ? page(body.toString()) : r.fulfill({ contentType: types[extname(file)] ?? 'application/octet-stream', body });
+          }
+          return r.fulfill({ status: 404, body: '' });
+        });
+        const load = async (context, url, wait = 'ui-button') => {
+          const pg = await context.newPage(), errs = [], bad = [];
+          pg.on('pageerror', (e) => errs.push(e.message));
+          pg.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
+          pg.on('response', (x) => { if (x.status() >= 400) bad.push(`${x.status()} ${new URL(x.url()).pathname}`); });
+          await pg.goto(url);
+          await pg.waitForFunction((tag) => customElements.get(tag), wait, { timeout: 4000 }).catch(() => {});
+          await pg.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+          return { pg, errs, bad };
+        };
+        const boxes = (pg) => pg.evaluate(() => Object.fromEntries(['ui-field', 'ui-input', 'ui-button'].map((t) => { const r = document.querySelector(t)?.getBoundingClientRect(); return [t, r ? [r.x, r.y, r.width, r.height] : null]; })));
+        const buttonOf = (pg) => pg.evaluate(() => ({ defined: !!customElements.get('ui-button'), height: document.querySelector('ui-button')?.getBoundingClientRect().height ?? null }));
+        const flow = async (pg) => {
+          const read = () => pg.evaluate(() => ({ defined: !!customElements.get('ui-input'), value: document.querySelector('ui-input')?.value, out: document.querySelector('output')?.textContent, height: document.querySelector('ui-input')?.getBoundingClientRect().height }));
+          const first = await read();
+          if (!first.defined) return { first };
+          await pg.locator('ui-input [data-part="text"]').focus({ timeout: 4000 });
+          await pg.keyboard.press('ControlOrMeta+a'); await pg.keyboard.type('Grace'); await pg.keyboard.press('Enter');
+          const typed = await read();
+          await pg.locator('ui-button').click({ timeout: 4000 });
+          return { first, typed, reset: await read() };
+        };
+        const flowOk = (f) => f.first?.defined && f.first.value === 'Ada' && f.first.out === 'Hello, Ada' && f.first.height === 30 && f.typed?.value === 'Grace' && f.typed.out === 'Hello, Grace' && f.reset?.value === 'Ada' && f.reset.out === 'Hello, Ada';
+        const vitestRun = async (engine, patch) => {
+          const dir = place('vitest', `${engine}${patch ? '-red' : ''}`, patch), t = Date.now();
+          const r = await new Promise((done) => execFile(tool('vitest'), ['run', '--reporter=json', `--browser.name=${engine}`, `--outputFile=${join(dir, 'out.json')}`], { cwd: dir, encoding: 'utf8', timeout: 120000, env }, (error, stdout, stderr) => done({ status: error ? (typeof error.code === 'number' ? error.code : 1) : 0, stdout, stderr })));
+          let j = {}; try { j = JSON.parse(readFileSync(join(dir, 'out.json'), 'utf8')); } catch { /* the line says it */ }
+          return { status: r.status, passed: j.numPassedTests, failed: j.numFailedTests, seconds: (Date.now() - t) / 1000, log: `${r.stdout}${r.stderr}` };
+        };
+        const outputs = {};
+        const runEngine = async (name) => {
+          const lines = outputs[name] = [], line = (ok, what, detail = '') => lines.push([ok, `${name}: ${what}`, detail]);
+          if (!engines?.[name]) return;
+          if (name === 'webkit' && locked) return;
+          let browser; try { browser = await engines[name].launch(); } catch { return; }
+          try {
+            const context = await browser.newContext(); await route(context);
+            // the plain-HTML example of the README: its define import upgrades the button, and a copy without it does not
+            { const g = await load(context, `${ORIGIN}/examples/plain-html/index.html`), r = await load(context, `${ORIGIN}/examples/plain-html/red.html`);
+              const a = await buttonOf(g.pg), b = await buttonOf(r.pg);
+              line(a.defined && a.height === 30 && !g.errs.length && !g.bad.length && !b.defined, 'examples/plain-html: the page the README gives defines ui-button and draws it 30px tall at 14px text, with no error and no failed request; a copy without its define import leaves it undefined', `page ${JSON.stringify(a)} ${g.errs.concat(g.bad).join('; ')}; copy ${JSON.stringify(b)}`); await g.pg.close(); await r.pg.close(); }
+            // Vite and Rollup: the built page draws the button; the build without the define import does not
+            { const out = [], det = [];
+              for (const n of ['vite', 'rollup']) { const g = await load(context, `${originOf(n)}/index.html`), r = await load(context, `${originOf(`${n}-nodefine`)}/index.html`); const a = await buttonOf(g.pg), b = await buttonOf(r.pg);
+                out.push(a.defined && a.height === 30 && !g.errs.length && !g.bad.length && !b.defined); det.push(`${n}: ${JSON.stringify(a)} ${g.errs.concat(g.bad).join('; ')}, without the import ${JSON.stringify(b)}`); await g.pg.close(); await r.pg.close(); }
+              line(out.every(Boolean), 'examples/vite and examples/rollup: the built page defines ui-button and draws it 30px tall at 14px text, with no error and no failed request; the build without the define import leaves it undefined', det.join(' | ')); }
+            // React, Vue and Svelte: the value is bound to the property, a typed and committed change reaches the state, and a state write reaches the input
+            { const out = [], det = [];
+              for (const n of ['react', 'vue', 'svelte']) { const g = await load(context, `${originOf(n)}/index.html`, 'ui-input'), r = await load(context, `${originOf(`${n}-nodefine`)}/index.html`, 'ui-input');
+                const f = await flow(g.pg), f2 = await flow(r.pg).catch(() => ({ first: { defined: false } }));
+                out.push(flowOk(f) && !g.errs.length && !g.bad.length && !f2.first?.defined); det.push(`${n}: ${JSON.stringify(f)} ${g.errs.concat(g.bad).join('; ')}; without the import ${JSON.stringify(f2.first)}`); await g.pg.close(); await r.pg.close(); }
+              line(out.every(Boolean), 'examples/react, examples/vue and examples/svelte: the input starts at the state (Ada, 30px tall, "Hello, Ada"), what is typed and committed with Enter reaches the state (Grace), the button writes the state back to the input (Ada), with no error; the build without the input define import leaves ui-input undefined', det.join(' | ')); }
+            // Astro: the server HTML is laid out before any script runs, and the upgrade moves no box
+            { const off = await browser.newContext({ javaScriptEnabled: false }); await route(off);
+              const first = async (key) => { const pg = await off.newPage(); await pg.goto(`${originOf(key)}/index.html`); const b = await boxes(pg); await pg.close(); return b; };
+              const before = await first('astro'), without = await first('astro-nocss');
+              const g = await load(context, `${originOf('astro')}/index.html`, 'ui-input'), after = await boxes(g.pg), up = await g.pg.evaluate(() => ['ui-button', 'ui-field', 'ui-input'].map((t) => !!customElements.get(t)));
+              const r = await load(context, `${originOf('astro-nodefine')}/index.html`, 'ui-input'), left = await r.pg.evaluate(() => !!customElements.get('ui-input'));
+              const same = JSON.stringify(before) === JSON.stringify(after);
+              line(before['ui-button']?.[3] === 30 && before['ui-input']?.[3] === 30 && same && up.every(Boolean) && !g.errs.length && !g.bad.length && without['ui-input']?.[3] !== 30 && !left, 'examples/astro: with scripts blocked the server HTML draws the button and the input 30px tall at 14px text, after the scripts upgrade them every box (field, input, button) is exactly where it was, and with no error; a build without the input stylesheet is not 30px before the upgrade, one without the input define import leaves ui-input undefined', `before ${JSON.stringify(before)}; after ${JSON.stringify(after)}; defined ${up}; errors ${g.errs.concat(g.bad).join('; ')}; without the stylesheet ${JSON.stringify(without['ui-input'])}; without the import defined ${left}`);
+              await g.pg.close(); await r.pg.close(); await off.close(); }
+            await context.close();
+            // Vitest browser mode: the test passes in this engine, and with its height assertion broken it fails
+            { const good = await vitestRun(name), red = await vitestRun(name, (rel, text) => rel === 'input.test.js' ? text.replace('.toBe(30)', '.toBe(31)') : text);
+              line(good.status === 0 && good.passed === 1 && !good.failed && red.status !== 0 && red.failed === 1, `examples/vitest: \`vitest run\` in browser mode runs the test in ${name} (one passed, ${good.seconds.toFixed(1)}s), and the same test with a wrong height fails`, `good: exit ${good.status}, passed ${good.passed}, failed ${good.failed} ${good.log.split('\n').slice(0, 3).join(' | ')}; broken: exit ${red.status}, failed ${red.failed}`); }
+          } finally { await browser.close().catch(() => {}); }
+        };
+        if (engines) await Promise.all(['chromium', 'firefox', 'webkit'].map((n) => runEngine(n).catch((e) => { (outputs[n] ??= []).push([false, `${n}: the framework example lines threw`, String(e?.stack ?? e).slice(0, 500)]); })));
+        for (const n of ['chromium', 'firefox', 'webkit']) for (const [ok, what, detail] of outputs[n] ?? []) check(ok, what, detail);
+      }
+    } finally { rmSync(proj, { recursive: true, force: true }); }
   }
 }
   Object.assign(S, { exampleJsx });
