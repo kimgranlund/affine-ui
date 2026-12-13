@@ -46,7 +46,7 @@
 import { UIFormElement } from '../../core/form.js';
 import { signal, untracked } from '../../core/signals.js';
 import { tabStop } from '../shared.js';
-import { anchorPopup, showPopup, stepWidth } from '../../core/popup.js';
+import { anchorPopup, showPopup, stepWidth, relayToggle } from '../../core/popup.js';
 import { dismissable } from '../../core/dismiss.js';
 import { disabledOf } from '../../core/roving.js';
 import { reveal } from '../../core/fit.js';
@@ -71,6 +71,7 @@ export class UISelect extends UIFormElement {
     defaultValue: { type: String, attribute: 'value' },
     placeholder: String,
     flush: Boolean,
+    open: { type: Boolean, attribute: false },
   };
   static resets = [];
   /** What an agent sees and may do (AgentDescriptor, ../../core/element.js). setOpen and close change `open`, which is state, not a change key. */
@@ -346,6 +347,7 @@ export class UISelect extends UIFormElement {
 
   connected() {
     this.#seen = true;
+    this.use(() => relayToggle(this, () => this.list));
     const self = /** @type {any} */ (this);
     const valuePart = /** @type {HTMLElement} */ (this.ensurePart('value'));
     const chevron = /** @type {HTMLElement} */ (this.ensurePart('chevron'));

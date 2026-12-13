@@ -7,6 +7,7 @@
  *   const release = anchorPopup(panel, button);      // panel: an element with a popover attribute
  *   await showPopup(panel);                           // resolves at the panel's `toggle`
  *   const off = onToggle(panel, (open, event) => { … });
+ *   this.use(() => relayToggle(this, () => this.list));   // a host whose popup is a part fires its `toggle` too
  *
  * anchorPopup(popup, anchor) → release
  *   - Names the anchor `--ui-anchor-<n>` (one name per anchor, from a module counter) and sets it as the popup's inline
@@ -35,6 +36,9 @@
  * onToggle(popup, (open, event) => void) → off
  *   - Calls back at every `toggle` of the popup, with open = event.newState === 'open': the kit's own show and hide, and
  *     the browser's light dismiss of a popover="auto" (a press outside, Escape). off() stops it.
+ * relayToggle(host, popupOf) → off
+ *   - For a host whose popup is a part (select, combobox, date-picker): the part's `toggle` is fired again on the host as a ToggleEvent that
+ *     does not bubble, same oldState and newState, once for each show and hide, a page's write or a person's. Nothing else the host hears is relayed.
  * triggerOf(el) → HTMLElement | null
  *   - The element whose id is el's `for`, looked up in el's root node; null with no `for`, no such id or a root with no lookup.
  * inZone(popup, trigger, x, y) → boolean
@@ -82,7 +86,7 @@
  *                                             The gap is a token.
  *   width: max-content; max-width: <cap>; max-height: <cap>;   lengths from tokens. It flips only when its margin box
  *                                             overflows the area: a cap of calc(100% - <gap>) never does, so never flips.
- *                                             It is not `place`'s "more room above": it flips when the box does not fit
+ *                                             It flips when the box does not fit
  *                                             below and does fit above; when it fits neither it is not flipped: it slides
  *                                             back into the viewport and covers its anchor, and taller than the viewport
  *                                             the engines differ.
@@ -196,6 +200,23 @@ export function onToggle(popup, fn) {
   const handler = (/** @type {Event} */ event) => fn(/** @type {ToggleEvent} */ (event).newState === 'open', /** @type {ToggleEvent} */ (event));
   popup.addEventListener('toggle', handler);
   return () => popup.removeEventListener('toggle', handler);
+}
+
+/**
+ * A host whose popup is a part of it (select, combobox, date-picker) fires the part's `toggle` as its own: a non-bubbling ToggleEvent with
+ * the same oldState and newState, so a page hears `toggle` on the element as it does on a popover. @param {HTMLElement} host
+ * @param {() => HTMLElement | null} popupOf @returns {() => void}
+ */
+export function relayToggle(host, popupOf) {
+  /** @param {Event} event */
+  const on = (event) => {
+    const popup = popupOf();
+    if (!popup || popup === host || event.target !== popup) return;
+    const { oldState, newState } = /** @type {ToggleEvent} */ (event);
+    host.dispatchEvent(new ToggleEvent('toggle', { oldState, newState }));
+  };
+  host.addEventListener('toggle', on, { capture: true });
+  return () => host.removeEventListener('toggle', on, { capture: true });
 }
 
 /** @param {Element} el @returns {HTMLElement | null} */

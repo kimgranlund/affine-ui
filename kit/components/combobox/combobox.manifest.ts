@@ -47,6 +47,7 @@ export default defineComponent({
     { name: "flush", type: "boolean", default: false, note: "The list has no padding (D115): its rows run from border to border, square, with an empty end of 2M less the border, so their text is still 2M from the list's outer edge; the list's own corner clips the first and last rows' grounds.", purpose: "config" },
     { name: "multiple", type: "boolean", default: false, note: "Several choices: the text is only the filter and the choice is `values`, an array in the order chosen. A choice toggles an option and keeps the list open; the chosen ones show as removable chips before the text; the form gets one entry per value under `name`; the change key is `values`.", purpose: "config" },
     { name: "embedded", type: "boolean", default: false, attribute: false, note: "A property only, shown as :state(embedded). The list is not a popup: no popover, no anchor, no top layer and no width steps. It hangs under the box, as wide, while open, unless a layer that holds the combobox places it (block-command sets it and lays the list out in its dialog). A press outside or focus leaving does not close it; Escape and Alt+Up do. A pointer moving over an enabled row makes it active.", purpose: "config" },
+    { name: "open", type: "boolean", default: false, attribute: false, note: "A property only: true while the list is showing. Writing it opens or closes it and fires no beforechange; the keys, presses and light dismissals that open and close it set it too.", purpose: "state" },
   ],
   children: [
     { part: "", by: "author", what: "Optional, first: one leading ui-icon (a search glass), decoration hidden from assistive technology, as in ui-input: the start cell, H square from the outer edge, inside the border, its glyph centred; the text starts at H (D85).", accepts: ["icon"], count: "optional" },
@@ -63,6 +64,7 @@ export default defineComponent({
     { name: "input", when: "On each user edit, a choice, `setValue()` or `clear()`; with multiple, each change of the values." },
     { name: "change", when: "With multiple, each change of the values. A choice of an option changed the text; or the user commits (blur, Enter on a closed list) after editing, as in ui-input." },
     { name: "beforeinput", when: "Before each edit, from the text part; it bubbles. Cancel it to refuse the edit." },
+    { name: "toggle", when: "After the list opened or closed, fired on the element itself and not bubbling: `event.oldState` and `event.newState` are `open` or `closed`, and `open` reads the same. A page's write of `open` fires it as a person's does. An embedded list is not a popup and fires none." },
   ],
   states: [
     { name: "disabled", means: "Takes no input, never opens and is dimmed.", reach: "the disabled attribute, or a disabled fieldset above" },

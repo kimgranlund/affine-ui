@@ -30,6 +30,7 @@ export default defineComponent({
     { name: "value", type: "string", default: "", attribute: false, note: "A property only, never written to the DOM: the value of the one chosen option, or '' when none is chosen. Writing it fires no event. The moments at which the choice is made are in this manifest's behaviour, which the catalog leaves out.", purpose: "state" },
     { name: "defaultValue", type: "string", default: "", attribute: "value", note: "The value attribute: the value of the option that has it when the select first has options, and again at a form reset or when the attribute changes. When no option has it, the placeholder or the first enabled option is chosen instead, and an option that has it after the choice is made (during parsing, after it ends) does not take the value over.", purpose: "config" },
     { name: "placeholder", type: "string", default: "", note: "Shown, muted, while no option is chosen. With it, the value starts empty instead of the first option's.", purpose: "content" },
+    { name: "open", type: "boolean", default: false, attribute: false, note: "A property only: true while the list is showing. Writing it opens or closes it and fires no beforechange; the keys, presses and light dismissals that open and close it set it too.", purpose: "state" },
   ],
   children: [
     { part: "", by: "author", what: "Before the list: one ui-icon, which says what kind of value it is.", accepts: ["icon"], count: "optional", order: "first" },
@@ -44,6 +45,7 @@ export default defineComponent({
     { name: "beforechange", when: "Before each new value from a pick or an action, before the input that announces it. `detail: { key, value, previous, reason, source, event }`, key `value`, reason `item-press` (a click on an option, a release over one, Enter, Space, Alt+Up or Tab on the open list) or `imperative` (`setValue()`); `detail.value` is the value the property will read. Cancel it to refuse the pick: `value` stays, the list still closes as after any pick, and no input or change fires. An allowed pick closes the list before input and change, so their listeners may open it again. Never for a property write, a form reset, the choice settling when options arrive or leave, `setOpen()` or `close()`; `open` is not a change key.", detail: "{ key, value, previous, reason, source, event }", value: "event.detail.value" },
     { name: "input", when: "A pick changed the value (a click, Enter, Space, Alt+Up or Tab on the open list, or a mouse release over an option), or `setValue()` or an agent's action did." },
     { name: "change", when: "A pick changed the value, or `setValue()` or an agent's action did." },
+    { name: "toggle", when: "After the list opened or closed, fired on the element itself and not bubbling: `event.oldState` and `event.newState` are `open` or `closed`, and `open` reads the same. A page's write of `open` fires it as a person's does." },
   ],
   states: [
     { name: "disabled", means: "Does not open and takes no pick; it is dimmed.", reach: "the disabled attribute, or a disabled fieldset above" },

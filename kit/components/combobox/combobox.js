@@ -64,7 +64,7 @@
  */
 import { UITextElement } from '../text-field/text-field.js';
 import { signal, untracked } from '../../core/signals.js';
-import { anchorPopup, showPopup, stepWidth } from '../../core/popup.js';
+import { anchorPopup, showPopup, stepWidth, relayToggle } from '../../core/popup.js';
 import { dismissable } from '../../core/dismiss.js';
 import { disabledOf } from '../../core/roving.js';
 import { reveal } from '../../core/fit.js';
@@ -80,7 +80,7 @@ const NONE = Object.freeze(/** @type {string[]} */ ([]));
 
 export class UICombobox extends UITextElement {
   static phrases = { removeChip: 'Remove {label}', selectItem: 'Please select an item in the list.' };
-  static props = { embedded: { type: Boolean, attribute: false }, multiple: Boolean, flush: Boolean };
+  static props = { embedded: { type: Boolean, attribute: false }, multiple: Boolean, flush: Boolean, open: { type: Boolean, attribute: false } };
   /** Its ends take affixes: the base marks :state(affix-start) and :state(affix-end) (../text-field/text-field.js, D85). */
   static ends = true;
   static parts = {
@@ -312,6 +312,7 @@ export class UICombobox extends UITextElement {
 
   connected() {
     const self = /** @type {any} */ (this);
+    this.use(() => relayToggle(this, () => (this.#embedded ? null : this.list)));
     const part = this.textPart;
     put(part, 'aria-autocomplete', 'list');
     const chevron = /** @type {HTMLElement} */ (this.ensurePart('chevron'));

@@ -49,7 +49,7 @@
  */
 import { UITextElement } from '../text-field/text-field.js';
 import { signal, untracked } from '../../core/signals.js';
-import { anchorPopup, showPopup } from '../../core/popup.js';
+import { anchorPopup, showPopup, relayToggle } from '../../core/popup.js';
 import { dismissable } from '../../core/dismiss.js';
 import { parseISO } from '../calendar/calendar.js';
 import { localeAt, langOf } from '../../core/locale.js';
@@ -323,6 +323,7 @@ export class UIDatePicker extends UITextElement {
     max: String,
     weekStart: { type: Number, default: 1, attribute: 'week-start' },
     mode: { type: String, values: ['date', 'datetime', 'time'], default: 'date' },
+    open: { type: Boolean, attribute: false },
   };
   /** The popup's name and the validation messages (locale.js). */
   static phrases = {
@@ -636,6 +637,7 @@ export class UIDatePicker extends UITextElement {
   connected() {
     const self = /** @type {any} */ (this);
     const part = this.textPart, cal = this.calendar;
+    this.use(() => relayToggle(this, () => this.calendar));
     if (!cal.id) cal.id = `ui-date-picker-calendar-${++serial}`;
     put(cal, 'popover', 'manual');
     if (!cal.hasAttribute('role')) cal.setAttribute('role', 'dialog');

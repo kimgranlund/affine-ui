@@ -46,6 +46,7 @@ export default defineComponent({
       time: "A time. Where the nearest lang uses the 12-hour clock (en, ko, hi) it shows and takes h:mm with the locale's AM or PM (9:30 PM; 오후 9:30) and takes hh:mm too; elsewhere hh:mm, 00:00 to 23:59. The value, the form's value, beforechange and the agent are ISO hh:mm on the 24-hour clock in every locale. No calendar and it never opens; the role is textbox. Up and Down step the hour, the minute or AM and PM. min and max are ISO hh:mm.",
     } },
     { name: "weekStart", type: "number", default: 1, attribute: "week-start", note: "The weekday of the calendar's first column, 0 Sunday to 6 Saturday. Its own attribute first, else the page's locale (ui-locale week-start, provideLocale), else 1; an own attribute that is no weekday reads as 1. The picker passes it to its calendar only when the attribute is present.", purpose: "config" },
+    { name: "open", type: "boolean", default: false, attribute: false, note: "A property only: true while the calendar is showing. Writing it opens or closes it and fires no beforechange; the keys, presses and light dismissals that open and close it set it too.", purpose: "state" },
   ],
   children: [
     { part: "calendar", by: "element", what: "The ui-calendar in a manual popover under the box, role dialog named by the phrase chooseDate (\"Choose date\" unless the page's locale table says otherwise; an author's aria-label is kept). Created at the end; an author's own ui-calendar marked data-part=\"calendar\" is used instead. The element writes its value, min, max, week-start and disabled as attributes.", accepts: [] },
@@ -59,6 +60,7 @@ export default defineComponent({
     { name: "input", when: "On each user edit, a choice, `setValue()` or `clear()`." },
     { name: "change", when: "A choice of a day changed the text; or the user commits (blur, Enter in the text) after editing, as in ui-input." },
     { name: "beforeinput", when: "Before each edit, from the text part; it bubbles. Cancel it to refuse the edit." },
+    { name: "toggle", when: "After the calendar opened or closed, fired on the element itself and not bubbling: `event.oldState` and `event.newState` are `open` or `closed`, and `open` reads the same. A page's write of `open` fires it as a person's does." },
   ],
   states: [
     { name: "disabled", means: "Takes no input, never opens and is dimmed.", reach: "the disabled attribute, or a disabled fieldset above" },
