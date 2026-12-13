@@ -22,7 +22,7 @@
  */
 import { UIElement } from '../../core/element.js';
 import { signal } from '../../core/signals.js';
-import { anchorPopup, showPopup, hidePopup, onToggle, stepWidth } from '../../core/popup.js';
+import { anchorPopup, showPopup, hidePopup, onToggle, stepWidth, triggerOf } from '../../core/popup.js';
 import { disclosure } from '../../core/disclosure.js';
 import { dismissable } from '../../core/dismiss.js';
 
@@ -62,8 +62,7 @@ export class UIPopover extends UIElement {
     // The trigger: anchored and disclosed.
     this.effect(() => {
       this.#parsed.value;
-      const root = /** @type {Document | ShadowRoot} */ (this.getRootNode());
-      const t = this.for && typeof root.getElementById === 'function' ? /** @type {HTMLElement | null} */ (root.getElementById(this.for)) : null;
+      const t = triggerOf(this);
       this.#trigger = t;
       if (!t) return;
       const release = anchorPopup(this, t);

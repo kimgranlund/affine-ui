@@ -27,9 +27,12 @@
  *   rendered(first)             after each render() has been written to the DOM.
  *   changed(name, value, old)   synchronously, whenever a prop changes from its property or its attribute.
  *   disconnected()              after the element left the document and everything below was stopped.
- * Everything started through this.effect(), this.listen(), this.provide() or this.consume() stops by itself
+ * Everything started through this.effect(), this.listen(), this.observe(), this.use(), this.provide() or this.consume() stops by itself
  * on disconnect. Nothing needs to be undone by hand. A cleanup that throws is reported, and teardown goes on: every other
  * effect stops, the listeners and behaviours go, the render is undone unless one of its own cleanups throws, and disconnected() runs.
+ *
+ * this.observe(target, init, fn?, { count?, shared? }) → Signal<number>: a MutationObserver owned by the connection, the signal counting its deliveries
+ * (full contract on the method). A component never makes a MutationObserver of its own.
  *
  * `await el.settled` resolves, to undefined, once the effects, the observers' deliveries and the holds the element
  * knows of (hold(promise), for a component) are done; see the getter. It never waits for the network.
@@ -126,6 +129,44 @@ export const define = (tag, ctor) => {
   customElements.define(tag, ctor);
   return true;
 };
+
+/**
+ * The observers `observe(…, true)` shares: one MutationObserver per target and per init, however many elements ask for it.
+ * @type {WeakMap<Node, Map<string, { observer: MutationObserver, members: Set<(records: MutationRecord[]) => void> }>>}
+ */
+const sharedObservers = new WeakMap();
+
+/** @param {MutationObserverInit} init The same init, whatever the order of its filter. */
+const initKey = (init) => JSON.stringify([!!init.childList, !!init.subtree, !!init.attributes, !!init.characterData, !!init.attributeOldValue, !!init.characterDataOldValue, [...(init.attributeFilter ?? [])].sort()]);
+
+/**
+ * Hands `member` the records of the one observer for this target and init, making it the first time. @param {Node} target @param {MutationObserverInit} init
+ * @param {(records: MutationRecord[]) => void} member @returns {{ observer: MutationObserver, stop: () => void }}
+ */
+function joinObserver(target, init, member) {
+  let byInit = sharedObservers.get(target);
+  if (!byInit) sharedObservers.set(target, (byInit = new Map()));
+  const key = initKey(init);
+  let shared = byInit.get(key);
+  if (!shared) {
+    /** @type {Set<(records: MutationRecord[]) => void>} */
+    const members = new Set();
+    const observer = new MutationObserver((records) => { for (const run of [...members]) run(records); });
+    observer.observe(target, init);
+    byInit.set(key, (shared = { observer, members }));
+  }
+  const held = shared;
+  held.members.add(member);
+  return {
+    observer: held.observer,
+    stop: () => {
+      held.members.delete(member);
+      if (held.members.size || byInit.get(key) !== held) return;
+      held.observer.disconnect();
+      byInit.delete(key);
+    },
+  };
+}
 
 /** @type {WeakMap<Function, { props: Record<string, PropOptions>, attributes: Map<string, string> }>} */
 const metas = new WeakMap();
@@ -367,6 +408,38 @@ export class UIElement extends HTMLElement {
   /** @param {EventTarget} target @param {string} type @param {(event: any) => void} handler @param {AddEventListenerOptions} [options] */
   listen(target, type, handler, options) {
     target.addEventListener(type, handler, { ...options, signal: this.#need('listen').abort.signal });
+  }
+
+  /**
+   * A MutationObserver owned by this connection: it watches `target` with `init`, and stops with the element. It returns a signal that
+   * counts the deliveries, for an effect or a computed to read (`this.observe(this, { childList: true })` and read `.value` where the
+   * items are read); `.observer` is the MutationObserver itself, for `takeRecords()` or to watch another target (carousel).
+   * `fn(records)` runs inside each delivery, in the order the observers were made, before the count moves, so the same `settled`
+   * that waits for a mutation observer waits for it; returning `false` leaves that delivery out of the count. A signal in `fn`'s place
+   * `{ count }` names the signal to count in, for a class that reads its own before it connects (a getter). With `{ shared: true }`
+   * the observer is one per `target` and `init` for every element that asks (a root a page's controls all watch for one attribute):
+   * each member's `fn` gets every record and picks its own, and the last to stop disconnects it; never disconnect `.observer` of a
+   * shared one. It needs a connected element.
+   * @param {Node} target @param {MutationObserverInit} init
+   * @param {(records: MutationRecord[]) => unknown} [fn] @param {{ count?: import('./signals.js').Signal<number>, shared?: boolean }} [options]
+   * `.stop()` ends it before the element does: an observer an effect makes returns it as the effect's cleanup.
+   * @returns {import('./signals.js').Signal<number> & { observer: MutationObserver, stop: () => void }}
+   */
+  observe(target, init, fn, { count = signal(0), shared = false } = {}) {
+    const { abort } = this.#need('observe');
+    /** @param {MutationRecord[]} records */
+    const heard = (records) => { if (fn?.(records) !== false) count.value++; };
+    let observer, end;
+    if (shared) ({ observer, stop: end } = joinObserver(target, init, heard));
+    else {
+      observer = new MutationObserver(heard);
+      observer.observe(target, init);
+      end = () => observer.disconnect();
+    }
+    let over = false;
+    const stop = () => { if (over) return; over = true; abort.signal.removeEventListener('abort', stop); end(); };
+    abort.signal.addEventListener('abort', stop);
+    return Object.assign(count, { observer, stop });
   }
 
   /** Mounts a behaviour on this element; it is removed on disconnect. @param {Behaviour} behaviour @param {unknown} [options] */

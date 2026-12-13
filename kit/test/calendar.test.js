@@ -452,3 +452,22 @@ await test('ui-calendar: moving the first column while a day holds focus does no
   eq([here(), window.scrollY], ['2026-11-18', at], 'focus followed the date and the page stayed where it was');
   window.scrollTo(0, 0);
 });
+
+await test('ui-calendar: one set of formatters per language, however often it paints', async () => {
+  const made = [];
+  const Real = Intl.DateTimeFormat;
+  Intl.DateTimeFormat = new Proxy(Real, { construct(target, args, nt) { made.push(args[0]); return Reflect.construct(target, args, nt); } });
+  try {
+    const el = await mount(cal(' lang="is" value="2026-11-18"'));
+    await el.settled;
+    const first = made.length;
+    for (const day of ['2026-11-19', '2026-11-20', '2026-12-01', '2026-11-18']) { el.value = day; await el.settled; }
+    eq([first > 0, made.length - first], [true, 0], 'four more paints of the same language build no formatter');
+    made.length = 0;
+    const de = await mount('<ui-calendar lang="hu" aria-label="Indulás" value="2026-11-18"></ui-calendar>');
+    await de.settled;
+    eq([made.length > 0, made.every((l) => l === 'hu')], [true, true], 'another language builds its own set once');
+  } finally {
+    Intl.DateTimeFormat = Real;
+  }
+});

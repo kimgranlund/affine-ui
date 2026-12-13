@@ -157,14 +157,10 @@ export class UITabs extends UIElement {
       copy();
     };
 
-    this.use((/** @type {HTMLElement} */ root) => {
-      const observer = new MutationObserver(() => { this.#tick.value++; claim(); });
-      observer.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'value', 'disabled', 'data-part'] });
-      const named = new MutationObserver(copy);
-      named.observe(root, { attributes: true, attributeFilter: ['aria-label', 'aria-labelledby'] });
-      claim();
-      return () => { observer.disconnect(); named.disconnect(); release(); };
-    });
+    this.observe(this, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'value', 'disabled', 'data-part'] }, claim, { count: this.#tick });
+    this.observe(this, { attributes: true, attributeFilter: ['aria-label', 'aria-labelledby'] }, copy);
+    claim();
+    this.use(() => release);
     const selected = this.computed(() => this.#selected());
     const shown = this.computed(() => {
       const s = selected.value;

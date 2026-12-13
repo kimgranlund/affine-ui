@@ -90,9 +90,7 @@ export class UIField extends UIElement {
     for (const type of ['input', 'change', 'focusout']) this.listen(this, type, later);
     this.listen(this, 'invalid', later, { capture: true });
     this.listen(this.ownerDocument, 'reset', later, { capture: true });
-    const observer = new MutationObserver(later);
-    observer.observe(this, { childList: true, subtree: true });
-    this.effect(() => () => observer.disconnect());
+    this.observe(this, { childList: true, subtree: true }, later);
 
     // The undefined elements this connection has waited for, once each. A defined tag can still hold one for a moment (the field connects before its children upgrade)
     // or for good (the upgrade threw): waiting again and again for the same one would never end.

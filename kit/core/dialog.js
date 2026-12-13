@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * dialog.js: openDialog, the script of the dialog pattern (kit/patterns/dialog). It imports nothing.
+ * dialog.js: openDialog, the script of the dialog pattern (kit/patterns/dialog). It imports change.js.
  *
  *   const answer = await openDialog(document.querySelector('dialog.dialog'));            // modal
  *   const answer = await openDialog(el, { modal: false });                               // show(), not showModal()
@@ -31,13 +31,10 @@
  *   - A dialog removed while open fires no `close` and stays `open` (Chromium, Firefox and WebKit alike), so the
  *     promise waits until it is put back (now not modal) and closed.
  */
+import { lastInputType } from './change.js';
 
-/** The last input in this window: 'pointer' after a pointerdown, 'key' after a keydown, '' before either. */
-let modality = '';
-if (typeof window !== 'undefined') {
-  window.addEventListener('pointerdown', () => { modality = 'pointer'; }, { capture: true, passive: true });
-  window.addEventListener('keydown', () => { modality = 'key'; }, { capture: true, passive: true });
-}
+/** Whether the last input in this window was a pointer press (a trusted pointerdown since the last trusted keydown): change.js reads both. */
+const afterPress = () => { const type = lastInputType(); return type === 'mouse' || type === 'touch' || type === 'pen'; };
 
 /** @param {HTMLDialogElement} dialog @param {MouseEvent} event whether the event is on the backdrop: on the dialog itself, outside its border box */
 const onBackdrop = (dialog, event) => {
@@ -65,7 +62,7 @@ function backdrop(dialog) {
 
 /** After a pointer press opened it, the focused control shows no ring. @param {HTMLDialogElement} dialog */
 function unring(dialog) {
-  if (modality !== 'pointer') return;
+  if (!afterPress()) return;
   const now = /** @type {HTMLElement | null} */ (dialog.ownerDocument.activeElement);
   // A text-entry control rings on any focus, in every engine, by design: it is left alone (a blur would also mark a required one user-invalid).
   if (!now || now === dialog || !dialog.contains(now) || now.isContentEditable || now.matches('input, textarea, select') || !now.matches(':focus-visible')) return;

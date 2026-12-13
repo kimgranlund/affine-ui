@@ -214,17 +214,18 @@ export class UICarousel extends UIElement {
     });
 
     // The slides part may arrive after connect or be replaced: the observers bump the tick, the effects below follow it.
-    this.use((/** @type {HTMLElement} */ root) => {
-      const watch = new MutationObserver(() => { this.#tick.value++; });
-      watch.observe(root, { childList: true });
-      let part = this.slidesPart;
-      const inner = new MutationObserver(() => { this.#tick.value++; });
-      const attach = () => { inner.disconnect(); part = this.slidesPart; if (part) inner.observe(part, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'value', 'style', 'class', 'aria-label', 'data-part'] }); };
-      attach();
-      const swap = new MutationObserver(() => { if (this.slidesPart !== part) attach(); });
-      swap.observe(root, { childList: true });
-      return () => { watch.disconnect(); inner.disconnect(); swap.disconnect(); };
-    });
+    this.observe(this, { childList: true }, undefined, { count: this.#tick });
+    /** @type {HTMLElement | null} */
+    let part = null;
+    /** @type {{ stop: () => void } | null} */
+    let inner = null;
+    const attach = () => {
+      inner?.stop();
+      part = this.slidesPart;
+      inner = part ? this.observe(part, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'value', 'style', 'class', 'aria-label', 'data-part'] }, undefined, { count: this.#tick }) : null;
+    };
+    attach();
+    this.observe(this, { childList: true }, () => { if (this.slidesPart !== part) attach(); });
 
     const selected = this.computed(() => this.#selected());
     const off = this.computed(() => !!self.disabled);
@@ -308,13 +309,12 @@ export class UICarousel extends UIElement {
       if (again && this.#moving) return;
       this.#go(s, !first.done || again); first.done = true;
     });
-    this.use((/** @type {HTMLElement} */ root) => {
+    this.use(() => {
       const resize = new ResizeObserver(() => { if (!this.#moving) this.#go(selected.value, true); });
       const watch = () => { resize.disconnect(); const part = this.slidesPart; if (part) resize.observe(part); };
       watch();
-      const swap = new MutationObserver(watch);
-      swap.observe(root, { childList: true });
-      return () => { resize.disconnect(); swap.disconnect(); this.#stop(); };
+      this.observe(this, { childList: true }, watch);
+      return () => { resize.disconnect(); this.#stop(); };
     });
 
     // A scroll that settles: scrollend, or the quiet after the last scroll where an engine has none.

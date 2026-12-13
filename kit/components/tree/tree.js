@@ -146,12 +146,8 @@ export class UITree extends UIElement {
 
   connected() {
     const self = /** @type {any} */ (this);
-    // Items and groups added, removed or hidden re-run what reads #tick. It watches no attribute the tree or an item writes.
-    this.use((/** @type {HTMLElement} */ root) => {
-      const observer = new MutationObserver(() => { this.#tick.value++; });
-      observer.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'data-part'] });
-      return () => observer.disconnect();
-    });
+    // Items and groups added, removed or hidden re-run what reads #tick. It watches no attribute the tree or an item writes, and the class and style a page hides an item by.
+    this.observe(this, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'data-part', 'class', 'style'] }, undefined, { count: this.#tick });
 
     const current = this.computed(() => {
       const vis = this.#visible(), on = vis.filter((i) => !this.#off(i));

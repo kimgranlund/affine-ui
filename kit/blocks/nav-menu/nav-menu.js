@@ -173,24 +173,21 @@ export class BlockNavMenu extends UIElement {
     }, { capture: true });
 
     // Every other way a disclosure opens or arrives (a property write, an attribute, markup added): the newest open one stays.
-    this.use(() => {
-      const observer = new MutationObserver((records) => {
-        let opened = null;
-        for (const r of records) {
-          const t = /** @type {HTMLElement} */ (r.target);
-          if (r.type === 'attributes' && t.localName === 'ui-disclosure' && t.hasAttribute('open') && drawn(t)) opened = t;
-          for (const n of r.addedNodes) {
-            if (!(n instanceof Element)) continue;
-            const added = [...(n.matches('ui-disclosure[open]') ? [n] : []), ...n.querySelectorAll('ui-disclosure[open]')].filter(drawn);
-            if (added.length) opened = added[added.length - 1];
-          }
+    this.observe(this, { childList: true, attributes: true, subtree: true, attributeFilter: ['open', 'hidden', 'class', 'style'] }, (records) => {
+      let opened = null;
+      for (const r of records) {
+        const t = /** @type {HTMLElement} */ (r.target);
+        if (r.type === 'attributes' && t.localName === 'ui-disclosure' && t.hasAttribute('open') && drawn(t)) opened = t;
+        for (const n of r.addedNodes) {
+          if (!(n instanceof Element)) continue;
+          const added = [...(n.matches('ui-disclosure[open]') ? [n] : []), ...n.querySelectorAll('ui-disclosure[open]')].filter(drawn);
+          if (added.length) opened = added[added.length - 1];
         }
-        this.#oneEach(opened);
-        reconcile();
-      });
-      observer.observe(this, { childList: true, attributes: true, subtree: true, attributeFilter: ['open', 'hidden', 'class', 'style'] });
-      return () => { observer.disconnect(); for (const off of layers.values()) off(); layers.clear(); for (const off of pops.values()) off(); pops.clear(); };
+      }
+      this.#oneEach(opened);
+      reconcile();
     });
+    this.use(() => () => { for (const off of layers.values()) off(); layers.clear(); for (const off of pops.values()) off(); pops.clear(); });
     this.#oneEach(null);
     reconcile();
   }

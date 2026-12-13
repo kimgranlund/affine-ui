@@ -66,8 +66,6 @@ export class UIOption extends UIElement {
     // Which ends hold something (D85): :state(icon-start) while a ui-icon is a child, :state(end) while an end part is. One effect, one state each.
     this.effect(() => { this.#text.value; this.state('icon-start', !!this.querySelector(':scope > ui-icon')); });
     this.effect(() => { this.#text.value; this.state('end', !!this.querySelector(':scope > [data-part="end"]')); });
-    const watch = new MutationObserver(() => { this.#text.value++; });
-    watch.observe(this, { childList: true, subtree: true, characterData: true });
-    this.effect(() => () => watch.disconnect());
+    this.observe(this, { childList: true, subtree: true, characterData: true }, undefined, { count: this.#text });
   }
 }

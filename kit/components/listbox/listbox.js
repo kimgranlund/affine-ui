@@ -41,6 +41,7 @@ import { signal, untracked } from '../../core/signals.js';
 import { roving, itemsOf, disabledOf } from '../../core/roving.js';
 import { typeahead } from '../../core/typeahead.js';
 import { reveal } from '../../core/fit.js';
+import { heldIn } from '../../core/change.js';
 import { tabStop } from '../shared.js';
 import { SelectContext, optionLabel } from '../option/context.js';
 
@@ -71,14 +72,12 @@ export class UIListbox extends UIFormElement {
   #tick = signal(0);
   /** The last click that reached the listbox, heard in capture: an option's click passes no event to pick. @type {Event | undefined} */
   #click;
-  /** Whether a pointer press is down on the listbox: the focus it gives must not scroll the row under it away. */
-  #pressed = false;
 
   /** The options that are drawn, in order: one that is hidden, or in a hidden element inside the listbox, is left out of the keys, the value and items(). Reactive. @returns {HTMLElement[]} */
   get options() { this.#tick.value; return itemsOf(this, 'ui-option'); }
 
   /** A listbox that leaves the document has no focus: one appended again shows no active option until it is focused. */
-  disconnectedCallback() { this.#focused.value = false; this.#pressed = false; super.disconnectedCallback(); }
+  disconnectedCallback() { this.#focused.value = false; super.disconnectedCallback(); }
 
   /** @param {HTMLElement} option An option not upgraded yet reads its value attribute, else its text. */
   #valueOf(option) { const own = /** @type {any} */ (option).value; return own !== undefined ? own : option.getAttribute('value') ?? this.#labelOf(option); }
@@ -241,9 +240,7 @@ export class UIListbox extends UIFormElement {
       if (active && (!options.includes(active) || this.#off(active))) this.#active.value = null;
     });
 
-    const observer = new MutationObserver(() => { this.#tick.value++; });
-    observer.observe(this, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['value', 'disabled', 'hidden'] });
-    this.effect(() => () => observer.disconnect());
+    this.observe(this, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['value', 'disabled', 'hidden', 'class', 'style'] }, undefined, { count: this.#tick });
 
     const off = (/** @type {HTMLElement} */ o) => this.isDisabled || this.#off(o);
     this.use(roving, { items: () => untracked(() => this.options), mode: 'active', disabled: off,
@@ -254,8 +251,6 @@ export class UIListbox extends UIFormElement {
     this.listen(this, 'click', (event) => { this.#click = event; }, { capture: true });
     // Disabled, a press does not focus it (its tabindex is -1, which a click would still focus).
     this.listen(this, 'mousedown', (/** @type {MouseEvent} */ event) => { if (this.isDisabled) event.preventDefault(); });
-    this.listen(this, 'pointerdown', () => { this.#pressed = true; }, { capture: true });
-    for (const type of ['pointerup', 'pointercancel']) this.listen(this, type, () => { this.#pressed = false; }, { capture: true });
     this.listen(this, 'focusin', (/** @type {FocusEvent} */ event) => {
       if (event.target !== this) return;
       this.#focused.value = true;
@@ -265,7 +260,7 @@ export class UIListbox extends UIFormElement {
       const kept = this.values, start = on.find((o) => kept.includes(this.#valueOf(o))) ?? on[0] ?? null;
       this.#active.value = start;
       // Focus from a press leaves the scroll where it is: the click that follows lands on the row the press was on, and makes it active.
-      if (start && !this.#pressed) this.#reveal(start);
+      if (start && !heldIn(this)) this.#reveal(start);
     });
     this.listen(this, 'focusout', (/** @type {FocusEvent} */ event) => { if (event.target === this) this.#focused.value = false; });
     this.listen(this, 'keydown', (/** @type {KeyboardEvent} */ event) => {

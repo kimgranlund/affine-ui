@@ -365,9 +365,9 @@ export class BlockComposer extends UIElement {
     });
     this.effect(() => {
       const model = this.#part('model');
-      const rewrite = this.#rewrite = new MutationObserver(() => this.#syncModel());
-      if (model) rewrite.observe(model, { childList: true, characterData: true, subtree: true });
-      return () => { rewrite.disconnect(); this.#rewrite = null; };
+      const rewrite = model ? this.observe(model, { childList: true, characterData: true, subtree: true }, () => { this.#syncModel(); }) : null;
+      this.#rewrite = rewrite?.observer ?? null;
+      return () => { rewrite?.stop(); this.#rewrite = null; };
     });
     // The attachments part: which chip holds focus, and its removal.
     this.#chips = this.#chipList();
@@ -383,9 +383,7 @@ export class BlockComposer extends UIElement {
     this.effect(() => {
       const part = this.#part('attachments');
       if (!part) return undefined;
-      const watch = new MutationObserver(() => this.#mended());
-      watch.observe(part, { childList: true, subtree: true });
-      return () => watch.disconnect();
+      return this.observe(part, { childList: true, subtree: true }, () => { this.#mended(); }).stop;
     });
     this.#sync();
   }

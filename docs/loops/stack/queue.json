@@ -10708,7 +10708,7 @@
       "after": [
         "L-372"
       ],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-13T03:12:15Z",
       "base": "0989db7b",
       "started": "2026-12-13T03:51:55Z",
@@ -10736,7 +10736,11 @@
         "scripts/theme.mjs",
         "scripts/token-schema.mjs",
         "scripts/strip.mjs"
-      ]
+      ],
+      "finished": "2026-12-13T04:28:25Z",
+      "checked": "static, listbox,tree,tabs,toggle-group,menubar,tooltip,hover-card,popover,calendar,primitives, WebKit owed",
+      "webkitOwed": true,
+      "commit": "435c2826"
     },
     {
       "id": "L-383",
@@ -10764,8 +10768,50 @@
       "after": [
         "L-375"
       ],
-      "state": "queued",
-      "asked": "2026-12-13T03:44:21Z"
+      "state": "active",
+      "asked": "2026-12-13T03:44:21Z",
+      "base": "44b7521c",
+      "started": "2026-12-13T04:18:16Z",
+      "before": [
+        "kit/blocks/command/command.js",
+        "kit/blocks/composer/composer.js",
+        "kit/blocks/dialog/dialog.js",
+        "kit/blocks/nav-menu/nav-menu.js",
+        "kit/blocks/transcript/transcript.js",
+        "kit/components/accordion/accordion.js",
+        "kit/components/button/button.js",
+        "kit/components/calendar/calendar.js",
+        "kit/components/carousel/carousel.js",
+        "kit/components/checkbox-group/checkbox-group.js",
+        "kit/components/combobox/combobox.js",
+        "kit/components/context-menu/context-menu.js",
+        "kit/components/field/field.js",
+        "kit/components/grid/grid.js",
+        "kit/components/hover-card/hover-card.js",
+        "kit/components/icon/icon.js",
+        "kit/components/input/input.js",
+        "kit/components/listbox/listbox.js",
+        "kit/components/locale/locale.js",
+        "kit/components/menu-item/menu-item.js",
+        "kit/components/menu/menu.js",
+        "kit/components/menubar/menubar.js",
+        "kit/components/number/number.js",
+        "kit/components/option/option.js",
+        "kit/components/popover/popover.js",
+        "kit/components/select/select.js",
+        "kit/components/tabs/tabs.js",
+        "kit/components/text-field/text-field.js",
+        "kit/components/toggle-group/toggle-group.js",
+        "kit/components/tooltip/tooltip.js",
+        "kit/components/tree/tree.js",
+        "kit/core/change.js",
+        "kit/core/dialog.js",
+        "kit/core/element.js",
+        "kit/core/popup.js",
+        "kit/test/calendar.test.js",
+        "kit/test/change.test.js",
+        "kit/test/primitives.test.js"
+      ]
     },
     {
       "id": "L-385",

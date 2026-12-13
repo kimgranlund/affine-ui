@@ -151,12 +151,8 @@ export class UIMenu extends UIElement {
         } else if (ours && !label) { if (group.getAttribute('aria-labelledby') === ours) group.removeAttribute('aria-labelledby'); named.delete(group); }
       }
     };
-    this.effect(() => {
-      nameGroups();
-      const watch = new MutationObserver(nameGroups);
-      watch.observe(this, { childList: true, subtree: true });
-      return () => watch.disconnect();
-    });
+    this.effect(() => { nameGroups(); });
+    this.observe(this, { childList: true, subtree: true }, nameGroups);
 
     // The trigger and its wiring.
     this.effect(() => { self.for; untracked(() => this.#resolve()); });
@@ -286,7 +282,7 @@ export class UIMenu extends UIElement {
     // The focused item removed while open: focus goes to the enabled item now at its place, else the last one before it.
     let focused = /** @type {{ item: HTMLElement, at: number } | null} */ (null);
     this.listen(this, 'focusin', (/** @type {FocusEvent} */ event) => { const item = this.#own(event.target); if (item && event.target === item) focused = { item, at: this.#items().indexOf(item) }; });
-    const gone = new MutationObserver(() => {
+    this.observe(this, { childList: true, subtree: true }, () => {
       if (!focused || focused.item.isConnected && this.contains(focused.item) || !this.#open.peek()) return;
       const a = document.activeElement;
       if (a && a !== document.body && this.#root().contains(a)) return;
@@ -295,8 +291,6 @@ export class UIMenu extends UIElement {
       focused = null;
       to?.focus();
     });
-    gone.observe(this, { childList: true, subtree: true });
-    this.effect(() => () => gone.disconnect());
   }
 
   /** Opens on its first or last enabled item, or moves there when it is open already. @param {'first' | 'last'} start */

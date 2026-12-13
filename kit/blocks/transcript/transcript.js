@@ -118,9 +118,7 @@ export class BlockTranscript extends UIElement {
     this.effect(() => {
       const f = this.#feed;
       if (!f) return undefined;
-      const watch = new MutationObserver(() => this.#markBusy(this.busy));
-      watch.observe(f, { childList: true });
-      return () => watch.disconnect();
+      return this.observe(f, { childList: true }, () => { this.#markBusy(this.busy); }).stop;
     });
     // Each scroll in the page (a scroll does not bubble: captured), and focus into or out of the feed, which stops or resumes the list's following.
     // Read in the frame after, not at once: the list takes the same scroll or focus move in a listener of its own, and its `following` is final only after it.

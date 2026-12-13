@@ -158,11 +158,7 @@ export class UINumber extends UITextElement {
     // The keyboard hint is decimal unless the author wrote their own on the element, which the base copies.
     const hint = () => { if (!this.hasAttribute('inputmode')) put(part, 'inputmode', 'decimal'); };
     this.effect(hint);
-    this.use((root) => {
-      const observer = new MutationObserver(hint);
-      observer.observe(root, { attributes: true, attributeFilter: ['inputmode'] });
-      return () => observer.disconnect();
-    });
+    this.observe(this, { attributes: true, attributeFilter: ['inputmode'] }, hint);
     this.listen(this, 'keydown', (/** @type {KeyboardEvent} */ e) => {
       if (e.target !== part || e.isComposing || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
       e.preventDefault();

@@ -542,30 +542,26 @@ export class UITextElement extends UIFormElement {
     if (this.textFor !== UITextElement.prototype.textFor) this.effect(() => { void this.locale.value; untracked(() => this.#reshow(true)); });
 
     // The names and hints written on the element reach the part, and follow later changes.
-    this.use((root) => {
-      const observer = new MutationObserver(() => this.#copy());
-      observer.observe(root, { attributes: true, attributeFilter: MIRRORED });
-      this.#copy();
-      this.#follow();
-      return () => { observer.disconnect(); this.#unfollow(); };
-    });
+    this.observe(this, { attributes: true, attributeFilter: MIRRORED }, () => this.#copy());
+    this.#copy();
+    this.#follow();
+    this.use(() => () => this.#unfollow());
 
     // Disabled: what is nested in the box is inert, as under a disabled fieldset. Only `inert` the kit wrote is taken off again.
+    /** @type {Set<Element>} */
+    const inerted = new Set();
+    const apply = () => {
+      for (const child of this.children) {
+        if (child !== part && !child.hasAttribute('inert')) { child.setAttribute('inert', ''); inerted.add(child); }
+      }
+      for (const child of inerted) if (child.parentElement !== this) { child.removeAttribute('inert'); inerted.delete(child); }
+    };
     this.effect(() => {
       if (!this.isDisabled) return;
-      /** @type {Set<Element>} */
-      const mine = new Set();
-      const apply = () => {
-        for (const child of this.children) {
-          if (child !== part && !child.hasAttribute('inert')) { child.setAttribute('inert', ''); mine.add(child); }
-        }
-        for (const child of mine) if (child.parentElement !== this) { child.removeAttribute('inert'); mine.delete(child); }
-      };
       apply();
-      const observer = new MutationObserver(apply);
-      observer.observe(this, { childList: true, attributes: true, attributeFilter: ['inert'], subtree: true });
-      return () => { observer.disconnect(); for (const child of mine) child.removeAttribute('inert'); };
+      return () => { for (const child of inerted) child.removeAttribute('inert'); inerted.clear(); };
     });
+    this.observe(this, { childList: true, attributes: true, attributeFilter: ['inert'], subtree: true }, () => { if (this.isDisabled) apply(); });
 
     // Which ends hold an affix (static ends, D85): :state(affix-start) while an element child drawn before the text part is one, :state(affix-end)
     // after it. Not an affix: the text part, a hidden child, a popover (a list), the list, calendar and chips parts, and what draws no box.
@@ -578,12 +574,8 @@ export class UITextElement extends UIFormElement {
         this.state('affix-start', kids.slice(0, Math.max(at, 0)).some(drawn));
         this.state('affix-end', at >= 0 && kids.slice(at + 1).some(drawn));
       };
-      this.use(() => {
-        const observer = new MutationObserver((records) => { if (records.some((r) => r.target === this || (r.type === 'attributes' && r.target.parentElement === this))) mark(); });
-        observer.observe(this, { childList: true, attributes: true, attributeFilter: ['hidden', 'popover', 'data-part'], subtree: true });
-        mark();
-        return () => observer.disconnect();
-      });
+      this.observe(this, { childList: true, attributes: true, attributeFilter: ['hidden', 'popover', 'data-part'], subtree: true }, (records) => { if (records.some((r) => r.target === this || (r.type === 'attributes' && r.target.parentElement === this))) mark(); });
+      mark();
     }
 
     this.listen(part, 'focusin', () => { this.#atFocus = self.value; this.#userEdited = false; });

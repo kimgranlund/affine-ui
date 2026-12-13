@@ -116,9 +116,7 @@ export class UIMenuItem extends UIElement {
     follow();
     // Not its own writes: a record inside the mark or the chevron is skipped, or the observer would see itself.
     const inPart = (/** @type {Node} */ n) => { const el = n instanceof Element ? n : n.parentElement; const part = el?.closest('[data-part]'); return !!part && part.parentElement === this; };
-    const watch = new MutationObserver((records) => { if (records.some((r) => !inPart(r.target) && !(r.type === 'childList' && [...r.addedNodes, ...r.removedNodes].every((n) => n instanceof Element && n.hasAttribute('data-part'))))) follow(); });
-    watch.observe(this, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['aria-label', 'aria-labelledby'] });
-    this.effect(() => () => watch.disconnect());
+    this.observe(this, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['aria-label', 'aria-labelledby'] }, (records) => { if (records.some((r) => !inPart(r.target) && !(r.type === 'childList' && [...r.addedNodes, ...r.removedNodes].every((n) => n instanceof Element && n.hasAttribute('data-part'))))) follow(); });
     // Active while it holds focus.
     this.listen(this, 'focus', () => this.state('active', true));
     this.listen(this, 'blur', () => this.state('active', false));

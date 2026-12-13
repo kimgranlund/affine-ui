@@ -83,7 +83,7 @@ export class UIMenubar extends UIElement {
     // The focused bar item removed: focus goes to the enabled item now at its place, else the nearest one before it.
     let focused = /** @type {{ item: HTMLElement, at: number } | null} */ (null);
     this.listen(this, 'focusin', (/** @type {FocusEvent} */ event) => { const t = /** @type {HTMLElement} */ (event.target), all = this.#items(); if (all.includes(t)) focused = { item: t, at: all.indexOf(t) }; });
-    const gone = new MutationObserver((records) => {
+    this.observe(this, { childList: true }, (records) => {
       // A bar item added or replaced by a script: its menu looks its trigger up again (ui-menu does on a set of `for`, even to the id it has).
       for (const rec of records) for (const n of rec.addedNodes) if (n instanceof HTMLElement && isItem(n) && n.parentElement === this) { const m = this.#menuOf(n); if (m) m.setAttribute('for', n.id); }
       if (!focused || focused.item.isConnected && focused.item.parentElement === this) return;
@@ -94,7 +94,5 @@ export class UIMenubar extends UIElement {
       focused = null;
       to?.focus();
     });
-    gone.observe(this, { childList: true });
-    this.effect(() => () => gone.disconnect());
   }
 }

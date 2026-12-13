@@ -86,6 +86,24 @@ const weekday = (n) => (((n + 4) % 7) + 7) % 7;
 /** The date as a Date at midnight UTC, for Intl with timeZone UTC. @param {number} n */
 const utc = (n) => new Date(n * 86400000);
 let serial = 0;
+/** The formatters of a language, built once: a paint of the month reads them seven times over. @type {Map<string, { number: Intl.NumberFormat, month: Intl.DateTimeFormat, narrow: Intl.DateTimeFormat, long: Intl.DateTimeFormat, full: Intl.DateTimeFormat }>} */
+const formats = new Map();
+/** @param {string | undefined} lang The page's language, or none: the browser's. */
+const formatsOf = (lang) => {
+  let f = formats.get(lang ?? '');
+  if (!f) {
+    const fmt = (/** @type {Intl.DateTimeFormatOptions} */ o) => new Intl.DateTimeFormat(lang, { ...o, calendar: 'gregory', timeZone: 'UTC' });
+    formats.set(lang ?? '', (f = {
+      number: new Intl.NumberFormat(lang, { useGrouping: false }),
+      month: fmt({ month: 'long', year: 'numeric' }),
+      narrow: fmt({ weekday: 'narrow' }),
+      long: fmt({ weekday: 'long' }),
+      full: fmt({ weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }),
+    }));
+  }
+  return f;
+};
+
 /** Phosphor caret-right, bold weight (MIT licence), on a 256 grid: the path of caret-right-bold.svg in @phosphor-icons/core 2.1.1, as ../menu-item/menu-item.js has it. */
 const CARET_RIGHT = 'M184.49,136.49l-80,80a12,12,0,0,1-17-17L159,128,87.51,56.49a12,12,0,1,1,17-17l80,80A12,12,0,0,1,184.49,136.49Z';
 
@@ -173,11 +191,9 @@ export class UICalendar extends UIElement {
     // The day that holds focus now: cells are reused, so when the first column moves the cell keeps focus and the date does not; focus follows the date.
     const heldAt = this.#cells.indexOf(/** @type {HTMLElement} */ (document.activeElement)), held = heldAt < 0 ? null : this.#days[heldAt] ?? null;
     const [y, m] = fromDays(view);
-    const fmt = (/** @type {Intl.DateTimeFormatOptions} */ o) => new Intl.DateTimeFormat(lang, { ...o, calendar: 'gregory', timeZone: 'UTC' });
-    const number = new Intl.NumberFormat(lang, { useGrouping: false });
-    const text = fmt({ month: 'long', year: 'numeric' }).format(utc(view));
+    const { number, month: monthFormat, narrow, long, full } = formatsOf(lang);
+    const text = monthFormat.format(utc(view));
     if (title.textContent !== text) title.textContent = text;
-    const narrow = fmt({ weekday: 'narrow' }), long = fmt({ weekday: 'long' }), full = fmt({ weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
     // 1970-01-04 was a Sunday: day 3.
     for (let c = 0; c < 7; c++) {
       const d = utc(3 + ((start + c) % 7));

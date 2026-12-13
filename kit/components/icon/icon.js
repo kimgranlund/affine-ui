@@ -108,9 +108,7 @@ export class UIIcon extends UIElement {
     // A reconnect after a write the page made while the icon was detached: what is there is no longer the element's own.
     if (this.#hid && this.getAttribute('aria-hidden') !== 'true') this.#hid = false;
     this.#own = this.hasAttribute('aria-hidden') && !this.#hid;
-    const watch = new MutationObserver((records) => { this.#heard(records); this.#named.value++; });
-    watch.observe(this, { attributes: true, attributeFilter: NAMING, childList: true, subtree: true, characterData: true });
-    this.effect(() => () => watch.disconnect());
+    const watch = this.observe(this, { attributes: true, attributeFilter: NAMING, childList: true, subtree: true, characterData: true }, (records) => { this.#heard(records); }, { count: this.#named }).observer;
     this.effect(() => {
       this.#named.value;
       this.#heard(watch.takeRecords());

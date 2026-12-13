@@ -73,13 +73,11 @@ export class UILocale extends UIElement {
     // The part may arrive after the element (a parser reaches it later), be replaced, or have its text edited by a script or an agent.
     // A child script that gains or loses data-part="phrases" (or its type) is a change of the table: its attributes are watched, and only a direct child's counts.
     // A characterData record is the part's own text (only the part is observed for it), whose parent is the script, not this element.
-    this.#observer = new MutationObserver((records) => { if (records.some((r) => r.type === 'characterData' || r.target === this || r.target.parentNode === this)) this.#read(); });
-    this.#observer.observe(this, { childList: true, subtree: true, attributes: true, attributeFilter: ['type', 'data-part'] });
+    this.#observer = this.observe(this, { childList: true, subtree: true, attributes: true, attributeFilter: ['type', 'data-part'] }, (records) => { if (records.some((r) => r.type === 'characterData' || r.target === this || r.target.parentNode === this)) this.#read(); }).observer;
     this.#read();
   }
 
   disconnected() {
-    this.#observer?.disconnect();
     this.#observer = null;
     this.#watched = null;
     this.#seen = null;

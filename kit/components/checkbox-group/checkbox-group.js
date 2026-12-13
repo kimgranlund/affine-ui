@@ -47,8 +47,6 @@ export class UICheckboxGroup extends UIFormElement {
   #chosen = signal(/** @type {readonly string[] | undefined} */ (undefined));
   /** Bumped when a box is added, removed, given a value or disabled, or is defined. */
   #tick = signal(0);
-  /** @type {MutationObserver | undefined} */
-  #observer;
 
   /** The boxes of this group (not of a group inside it), in order. Reactive. @returns {HTMLElement[]} */
   get boxes() { this.#tick.value; return [...this.querySelectorAll('ui-checkbox')].map((b) => /** @type {HTMLElement} */ (b)).filter((b) => b.closest('ui-checkbox-group') === this); }
@@ -161,8 +159,7 @@ export class UICheckboxGroup extends UIFormElement {
       if (box !== this && box.localName === 'ui-checkbox' && box.closest('ui-checkbox-group') === this) event.stopPropagation();
     });
     // The boxes follow the list, and a box that arrives, is defined or changes its value is read again.
-    this.#observer = new MutationObserver(() => { this.#tick.value++; });
-    this.#observer.observe(this, { childList: true, subtree: true, attributes: true, attributeFilter: ['value', 'disabled'] });
+    this.observe(this, { childList: true, subtree: true, attributes: true, attributeFilter: ['value', 'disabled'] }, undefined, { count: this.#tick });
     customElements.whenDefined('ui-checkbox').then(() => { this.#tick.value++; });
     this.effect(() => {
       const values = this.values;
@@ -175,6 +172,4 @@ export class UICheckboxGroup extends UIFormElement {
     });
     this.effect(() => this.publish());
   }
-
-  disconnected() { this.#observer?.disconnect(); }
 }

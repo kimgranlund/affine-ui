@@ -416,20 +416,18 @@ export class UISelect extends UIFormElement {
     // Options come, go, change their text, value or disabled at any time. One that is defined later needs no wait of its own:
     // it is read from its attributes and text before and after (#valueOf), and an upgrade that gives it a value or disabled
     // property writes the attribute, which is a mutation seen here.
-    const observer = new MutationObserver((records) => {
+    this.observe(this, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['value', 'disabled'] }, (records) => {
       const own = (/** @type {Node} */ node) => {
         for (let el = node.nodeType === 1 ? /** @type {Element | null} */ (node) : node.parentElement; el && el !== this; el = el.parentElement) {
           if (el.matches('[data-part="value"], [data-part="chevron"]')) return true;
         }
         return false;
       };
-      if (records.some((r) => !own(r.target))) { this.#settle(); this.#tick.value++; }
-    });
-    observer.observe(this, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['value', 'disabled'] });
+      if (!records.some((r) => !own(r.target))) return false;
+      this.#settle();
+    }, { count: this.#tick });
     // The select's own name, which the list copies: a ui-field writes aria-labelledby after the select has connected.
-    const names = new MutationObserver(() => this.#nameList());
-    names.observe(this, { attributes: true, attributeFilter: ['aria-label', 'aria-labelledby'] });
-    this.effect(() => () => { observer.disconnect(); names.disconnect(); });
+    this.observe(this, { attributes: true, attributeFilter: ['aria-label', 'aria-labelledby'] }, () => this.#nameList());
 
     // Open: show the list in the top layer, place it, keep it placed. All of it stops when it closes or on disconnect.
     this.effect(() => {

@@ -87,13 +87,9 @@ export class UIInput extends UITextElement {
     this.effect(() => this.#default('inputmode', /** @type {Record<string, string>} */ (MODES)[self.type] ?? null));
     this.effect(() => this.#default('spellcheck', self.type === 'text' || self.type === 'search' ? null : 'false'));
     // An author's inputmode or spellcheck on the element wins (the base copies it); when it goes, the type's default returns.
-    this.use((root) => {
-      const observer = new MutationObserver(() => {
-        this.#default('inputmode', /** @type {Record<string, string>} */ (MODES)[self.type] ?? null);
-        this.#default('spellcheck', self.type === 'text' || self.type === 'search' ? null : 'false');
-      });
-      observer.observe(root, { attributes: true, attributeFilter: ['inputmode', 'spellcheck'] });
-      return () => observer.disconnect();
+    this.observe(this, { attributes: true, attributeFilter: ['inputmode', 'spellcheck'] }, () => {
+      this.#default('inputmode', /** @type {Record<string, string>} */ (MODES)[self.type] ?? null);
+      this.#default('spellcheck', self.type === 'text' || self.type === 'search' ? null : 'false');
     });
     this.listen(this, 'mousedown', (/** @type {MouseEvent} */ event) => {
       const own = /** @type {Element} */ (event.target).closest(INTERACTIVE);

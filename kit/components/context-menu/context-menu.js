@@ -43,9 +43,7 @@ export class UIContextMenu extends UIElement {
     // A tab stop on the target, unless the author gave it one; a target added or replaced later gets one too.
     const stop = () => { const t = this.target; if (t && !t.hasAttribute('tabindex')) t.tabIndex = 0; };
     stop();
-    const watch = new MutationObserver(stop);
-    watch.observe(this, { childList: true });
-    this.effect(() => () => watch.disconnect());
+    this.observe(this, { childList: true }, stop);
 
     let fromKey = false, waiting = new AbortController();
     this.listen(this, 'contextmenu', (/** @type {MouseEvent} */ event) => {

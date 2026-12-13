@@ -138,11 +138,7 @@ export class BlockDialog extends UIElement {
     this.listen(this, 'close', (/** @type {Event} */ event) => { if (event.target === this.#dialog && !this.#dialog?.open) this.#finish(); }, { capture: true });
 
     this.#sync();
-    this.use(() => {
-      const observer = new MutationObserver(() => this.#sync());
-      observer.observe(this, { childList: true, subtree: true, attributes: true, attributeFilter: ['open'] });
-      return () => observer.disconnect();
-    });
+    this.observe(this, { childList: true, subtree: true, attributes: true, attributeFilter: ['open'] }, () => { this.#sync(); });
   }
 
   disconnected() {

@@ -69,11 +69,8 @@ export class UIButton extends UIFormElement {
       this.#own();
     });
     // The element's form attribute, written or changed later: the part follows it.
-    this.use(() => {
-      const observer = new MutationObserver(() => this.#own());
-      observer.observe(this, { attributes: true, attributeFilter: ['form'] });
-      return () => observer.disconnect();
-    });
+    // One observer for every button of the root, as text-field's controls share one (core/element.js, `shared`); each takes its own records.
+    this.observe(this.getRootNode(), { subtree: true, attributes: true, attributeFilter: ['form'] }, (records) => { if (records.some((r) => r.target === this)) this.#own(); }, { shared: true });
     // Which edge holds an icon: the first and last children in its row (text that is not white space, an element in flow; not the
     // submit part, a hidden element or one placed out of flow, such as a label a sidebar's rail hides). A style can take a child out
     // of the row with no change to the tree (a container query, an ancestor's class, a rule on aria-busy). That need not change the

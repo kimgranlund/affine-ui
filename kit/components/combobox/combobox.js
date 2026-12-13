@@ -419,11 +419,9 @@ export class UICombobox extends UITextElement {
 
     // Writes in the chips part are this element's own: they bump nothing.
     const mine = (/** @type {Node} */ node) => { const chips = this.querySelector(':scope > [data-part="chips"]'); return !!chips && chips.contains(node); };
-    const observer = new MutationObserver((records) => { if (records.some((r) => r.target !== part && !part.contains(r.target) && !mine(r.target))) this.#tick.value++; });
-    observer.observe(this, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['value', 'disabled', 'hidden', 'data-part'] });
-    const names = new MutationObserver(() => { const list = this.list; if (list) this.#nameList(list); this.#nameList(chevron); });
-    names.observe(part, { attributes: true, attributeFilter: ['aria-label', 'aria-labelledby'] });
-    this.effect(() => () => { observer.disconnect(); names.disconnect(); });
+    this.observe(this, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['value', 'disabled', 'hidden', 'data-part'] },
+      (records) => records.some((r) => r.target !== part && !part.contains(r.target) && !mine(r.target)), { count: this.#tick });
+    this.observe(part, { attributes: true, attributeFilter: ['aria-label', 'aria-labelledby'] }, () => { const list = this.list; if (list) this.#nameList(list); this.#nameList(chevron); });
 
     // Open: the list in the top layer, anchored under the box, and one layer of the document's stack (Escape, a press outside, focus leaving).
     // Embedded: the list is drawn where it is (CSS shows it by the state open), and the element only shows the active option.

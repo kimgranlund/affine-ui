@@ -135,23 +135,20 @@ export class UIToggleGroup extends UIElement {
     });
 
     // Disabled: every button is, as under a disabled fieldset. Only `disabled` the group wrote is taken off again.
+    /** @type {Set<Element>} */
+    const mine = new Set();
+    const apply = () => {
+      for (const b of this.querySelectorAll('ui-button')) if (b.parentElement?.closest('ui-toggle-group') === this && !b.hasAttribute('disabled')) { b.setAttribute('disabled', ''); mine.add(b); }
+      for (const b of mine) if (!this.contains(b)) { b.removeAttribute('disabled'); mine.delete(b); }
+    };
     this.effect(() => {
       if (!self.disabled) return;
-      /** @type {Set<Element>} */
-      const mine = new Set();
-      const apply = () => {
-        for (const b of this.querySelectorAll('ui-button')) if (b.parentElement?.closest('ui-toggle-group') === this && !b.hasAttribute('disabled')) { b.setAttribute('disabled', ''); mine.add(b); }
-        for (const b of mine) if (!this.contains(b)) { b.removeAttribute('disabled'); mine.delete(b); }
-      };
       apply();
-      const observer = new MutationObserver(apply);
-      observer.observe(this, { childList: true, subtree: true });
-      return () => { observer.disconnect(); for (const b of mine) b.removeAttribute('disabled'); };
+      return () => { for (const b of mine) b.removeAttribute('disabled'); mine.clear(); };
     });
+    this.observe(this, { childList: true, subtree: true }, () => { if (self.disabled) apply(); });
 
-    const observer = new MutationObserver(() => { this.#tick.value++; });
-    observer.observe(this, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['value', 'disabled', 'hidden', 'aria-label'] });
-    this.effect(() => () => observer.disconnect());
+    this.observe(this, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['value', 'disabled', 'hidden', 'aria-label'] }, undefined, { count: this.#tick });
 
     // Every button the group owns, an undrawn one named in `disabled`: no move lands on it and its tabindex is -1 (roving.js).
     this.use(roving, { items: () => untracked(() => /** @type {HTMLElement[]} */ ([...this.querySelectorAll('ui-button')]).filter((b) => b.closest('ui-toggle-group') === this)), orientation: 'horizontal', wrap: true, page: 0, disabled: (b) => this.#off(b) || !drawnIn(this, b) });

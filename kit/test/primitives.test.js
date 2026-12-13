@@ -14,6 +14,8 @@ import '../components/menu-item/menu-item.define.js';
 import '../components/menubar/menubar.define.js';
 import '../components/tooltip/tooltip.define.js';
 import '../components/hover-card/hover-card.define.js';
+import { UIElement, define } from '../core/element.js';
+import { effect, signal } from '../core/signals.js';
 import { reveal } from '../core/fit.js';
 import { topModal, behindModal } from '../core/modal.js';
 import { eq, test, mount, drive, press, stage, wait, task } from './harness.js';
@@ -188,4 +190,139 @@ await test('topModal: the dialog holding focus, else the last open in the docume
   eq(topModal(document)?.id, 'B', 'focus on nothing: the last in the document, not the first');
   $('B').close();
   $('A').close();
+});
+
+// ---- L-382: one observer, and what a container's observer must see ----
+
+/** The items that hold a tab stop (tabindex 0) and are not drawn: a hidden item must never be one. */
+const undrawnStops = (items) => items.filter((i) => i.getAttribute('tabindex') === '0' && getComputedStyle(i).display === 'none');
+
+for (const how of ['class', 'style']) {
+  const hide = (el) => { if (how === 'class') el.classList.add('gone'); else el.style.display = 'none'; };
+  for (const [name, html, sel] of [
+    ['toggle group', '<ui-toggle-group aria-label="G"><ui-button value="a">A</ui-button><ui-button value="b">B</ui-button><ui-button value="c">C</ui-button></ui-toggle-group>', 'ui-button'],
+    ['tab list', '<ui-tabs aria-label="T" value="a"><div data-part="list"><ui-tab value="a">A</ui-tab><ui-tab value="b">B</ui-tab><ui-tab value="c">C</ui-tab></div></ui-tabs>', 'ui-tab'],
+    ['menubar', '<ui-menubar aria-label="App"><ui-menu-item id="m1">One</ui-menu-item><ui-menu-item id="m2">Two</ui-menu-item><ui-menu-item id="m3">Three</ui-menu-item></ui-menubar>', 'ui-menu-item'],
+  ]) {
+    await test(`a hide by a ${how} after mount: a ${name} keeps one tab stop, on a drawn item`, async () => {
+      const root = await mount(html);
+      await frames();
+      const items = [...root.querySelectorAll(sel)];
+      hide(items.find((i) => i.getAttribute('tabindex') === '0') ?? items[0]);
+      await settle(root);
+      await frames();
+      eq([undrawnStops(items).length, items.filter((i) => i.getAttribute('tabindex') === '0').length], [0, 1], `${name}: the stop left the item a ${how} hid`);
+    });
+  }
+
+  for (const [name, html, sel] of [
+    ['listbox', '<ui-listbox aria-label="L" value="a"><ui-option value="a">A</ui-option><ui-option value="b">B</ui-option></ui-listbox>', 'ui-option'],
+    ['tree', '<ui-tree aria-label="Tree"><ui-tree-item value="a">A</ui-tree-item><ui-tree-item value="b">B</ui-tree-item></ui-tree>', 'ui-tree-item'],
+  ]) {
+    await test(`a hide by a ${how} after mount: a ${name} drops the active item it hid`, async () => {
+      const root = await mount(html);
+      root.focus();
+      await settle(root);
+      await frames();
+      const a = root.querySelector(sel);
+      eq(a.matches(':state(active)'), true, 'the first item is active');
+      hide(a);
+      await settle(root);
+      await frames();
+      eq([a.matches(':state(active)'), a.id !== '' && root.getAttribute('aria-activedescendant') === a.id], [false, false], `the item a ${how} hid is not active`);
+    });
+  }
+}
+
+class TestObserve extends UIElement {
+  log = [];
+  connected() { this.count = this.observe(this, { childList: true }, (records) => { this.log.push(records.length); return this.skip ? false : undefined; }); }
+}
+define('test-observe', TestObserve);
+
+await test('observe: a signal that counts deliveries, the callback inside each, stopped with the element, and settled waits for it', async () => {
+  const el = await mount('<test-observe></test-observe>');
+  const seen = [];
+  const stop = effect(() => { seen.push(el.count.value); });
+  el.append(document.createElement('i'));
+  await el.settled;
+  eq([el.log, seen], [[1], [0, 1]], 'one delivery: the callback ran, the count moved, both before settled resolved');
+  el.skip = true;
+  el.append(document.createElement('i'));
+  await el.settled;
+  eq([el.log, el.count.peek()], [[1, 1], 1], 'a callback that returns false does not count the delivery');
+  const own = el.querySelector('i');
+  el.remove();
+  await task();
+  el.append(own);
+  await task();
+  eq(el.log.length, 2, 'a removed element hears nothing more');
+  stop();
+});
+
+await test('observe: a signal given as `count` is the one counted, and a disconnected element refuses', async () => {
+  const el = await mount('<test-observe></test-observe>');
+  const mine = signal(10);
+  el.observe(el, { attributes: true }, undefined, { count: mine });
+  el.setAttribute('data-x', '1');
+  await el.settled;
+  eq(mine.peek(), 11, 'the signal given counts the delivery');
+  const lone = document.createElement('test-observe');
+  let threw = false;
+  try { lone.observe(lone, { childList: true }); } catch { threw = true; }
+  eq(threw, true, 'a disconnected element refuses, as effect() and listen() do');
+});
+
+class TestShared extends UIElement {
+  hits = 0;
+  connected() { this.observe(this.getRootNode(), { subtree: true, attributes: true, attributeFilter: ['data-x'] }, (records) => { if (records.some((r) => r.target === this)) this.hits++; }, { shared: true }); }
+}
+define('test-shared', TestShared);
+
+await test('observe: members that ask for a shared observer on one root and one init share one, each hears its own records, and the last to leave stops it', async () => {
+  const Real = window.MutationObserver;
+  let made = 0, live = 0;
+  window.MutationObserver = class extends Real {
+    constructor(fn) { super(fn); made++; live++; }
+    disconnect() { live--; super.disconnect(); }
+  };
+  try {
+    const box = await mount(`<div>${'<test-shared></test-shared>'.repeat(30)}</div>`);
+    const all = [...box.children];
+    eq(made, 1, 'thirty members, one observer');
+    all[3].setAttribute('data-x', '1');
+    await all[3].settled;
+    eq([all[3].hits, all[4].hits], [1, 0], 'a record is the member\'s own');
+    box.remove();
+    await task();
+    await task();
+    eq(live, 0, 'every member gone: the observer is disconnected');
+  } finally {
+    window.MutationObserver = Real;
+  }
+});
+
+await test('pointer type: a script focus after a press elsewhere acts at once (a tooltip opens, a listbox reveals its picked row); the press of its own trigger waits for the hover', async () => {
+  await mount(`<div><ui-button id="o" style="position:fixed;top:20px;left:300px">Other</ui-button><ui-button id="t" style="position:fixed;top:120px;left:40px">Save</ui-button><ui-tooltip id="p" for="t" delay="300">Saves</ui-tooltip>
+    <ui-listbox id="lb" aria-label="L" value="o12" style="position:fixed;top:200px;left:300px;height:120px;overflow:auto">${Array.from({ length: 14 }, (_, i) => `<ui-option value="o${i}">Option ${i}</ui-option>`).join('')}</ui-listbox></div>`);
+  const p = $('p');
+  $('o').addEventListener('click', () => { $('t').focus(); });
+  await drive([{ down: [310, 30] }, { up: [310, 30] }]);
+  await task();
+  eq(p.open, true, 'a click on another element whose handler focuses the trigger: open at once');
+  $('t').blur();
+  p.open = false;
+  await task();
+  $('o').addEventListener('click', () => { $('lb').focus(); }, { once: true });
+  await drive([{ down: [310, 30] }, { up: [310, 30] }]);
+  await task();
+  eq($('lb').scrollTop > 0, true, 'a script focus on the listbox after a press elsewhere reveals the picked row');
+  $('lb').blur();
+  $('lb').scrollTop = 0;
+  await drive([{ down: [20, 400] }, { up: [20, 400] }]);
+  p.open = false;
+  const r = $('t').getBoundingClientRect();
+  await drive([{ down: [Math.round(r.left + 5), Math.round(r.top + 5)] }, { up: [Math.round(r.left + 5), Math.round(r.top + 5)] }]);
+  await wait(60);
+  eq(p.open, false, 'the focus the press of the trigger itself gives waits for the delay');
 });

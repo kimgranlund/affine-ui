@@ -379,11 +379,7 @@ export class BlockCommand extends UIElement {
 
     this.effect(() => { this.phrase('noResults'); this.#sayEmpty(this.#dialog?.querySelector(':scope > [data-part="empty"]')); });
     this.#sync();
-    this.use(() => {
-      const observer = new MutationObserver(() => this.#sync());
-      observer.observe(this, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'open', 'value', 'aria-pressed', 'data-filter', 'readonly'] });
-      return () => observer.disconnect();
-    });
+    this.observe(this, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'open', 'value', 'aria-pressed', 'data-filter', 'readonly'] }, () => { this.#sync(); });
   }
 
   disconnected() {

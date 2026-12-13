@@ -147,11 +147,8 @@ export class UIGrid extends UIElement {
 
   connected() {
     // Rows and cells added, removed or hidden, and a tabindex or a name changed, re-run what reads tick.
-    this.use((/** @type {HTMLElement} */ root) => {
-      const observer = this.#observer = new MutationObserver((records) => this.#onRecords(records));
-      observer.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'style', 'class', 'tabindex', 'aria-label', 'aria-labelledby', 'aria-level', 'data-value', 'data-folded'] });
-      return () => { observer.disconnect(); this.#observer = null; };
-    });
+    this.#observer = this.observe(this, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'style', 'class', 'tabindex', 'aria-label', 'aria-labelledby', 'aria-level', 'data-value', 'data-folded'] }, (records) => { this.#onRecords(records); }).observer;
+    this.use(() => () => { this.#observer = null; });
 
     // The roles, the table's name and the controls' tabindex.
     this.effect(() => {
