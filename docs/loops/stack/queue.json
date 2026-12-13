@@ -10579,8 +10579,12 @@
         "scripts/check"
       ],
       "after": [],
-      "state": "queued",
-      "asked": "2026-12-13T02:34:08Z"
+      "state": "active",
+      "asked": "2026-12-13T02:34:08Z",
+      "worktree": ".claude/worktrees/stack-L-373",
+      "base": "486d34f1",
+      "started": "2026-12-13T06:23:41Z",
+      "before": []
     },
     {
       "id": "L-374",
@@ -10725,19 +10729,24 @@
       "slug": "page-level-starters-take-options-root-an",
       "title": "Page-level starters take (options, { root }) and return { stop, settled } (D180)",
       "files": [
-        "kit/core",
-        "kit/test",
-        "site",
+        "README.md",
         "demo",
         "examples",
-        "README.md",
-        "packages"
+        "kit/core",
+        "kit/patterns/specimens",
+        "kit/test",
+        "packages",
+        "site"
       ],
       "after": [
         "L-372"
       ],
-      "state": "queued",
-      "asked": "2026-12-13T02:44:55Z"
+      "state": "active",
+      "asked": "2026-12-13T02:44:55Z",
+      "worktree": ".claude/worktrees/stack-L-381",
+      "base": "486d34f1",
+      "started": "2026-12-13T06:23:40Z",
+      "before": []
     },
     {
       "id": "L-382",
