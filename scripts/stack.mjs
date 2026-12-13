@@ -200,6 +200,8 @@ const doneInTree = (q, l, spec) => {
   const mine = (p) => inScope(p, l.files) || (under(p, own) && !/\/log\.md$/.test(p)), stray = [], paths = new Set();
   for (const e of status(at)) for (const p of [e.path, e.orig].filter(Boolean)) { if (p === 'node_modules' || GENERATED.some((g) => g.test(p))) continue; if (mine(p)) paths.add(p); else stray.push(p); }
   if (stray.length) die(`changed in the worktree outside ${l.id}'s scope: ${stray.slice(0, 8).join(', ')}${stray.length > 8 ? ` and ${stray.length - 8} more` : ''}. Widen the scope with a new stack layer, or put them back`);
+  // A deletion the builder staged (git mv, git rm) matches no file and no index entry, and `git add` refuses such a path: it is already in the index.
+  for (const p of [...paths]) if (!existsSync(join(at, p)) && !wgit(['ls-files', '--', p]).stdout.trim()) paths.delete(p);
   const a = wgit(['add', '-A', '--', ...paths]); if (paths.size && a.status !== 0) die(`git add failed in the worktree: ${a.stderr.trim()}`);
   const landed = wgit(['merge-base', '--is-ancestor', 'HEAD', tip()]).status === 0 && committedAs(l); // a rerun after the fast-forward, before the record
   let files;
