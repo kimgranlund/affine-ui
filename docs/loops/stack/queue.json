@@ -1,5 +1,5 @@
 {
-  "next": 386,
+  "next": 387,
   "green": 132,
   "layers": [
     {
@@ -10866,6 +10866,23 @@
       ],
       "state": "queued",
       "asked": "2026-12-13T03:44:21Z"
+    },
+    {
+      "id": "L-386",
+      "slug": "the-review-of-l-383-the-anchored-list-ne",
+      "title": "The review of L-383: the anchored list never picks on an unmoved click, every option reachable in a short viewport, Firefox inside the dialog block, the WebKit focus tests, dismissable's routes pinned, the box off the left edge and CSS-only rtl (select and combobox, in the shared path)",
+      "files": [
+        "kit/core/popup.js",
+        "kit/components/select",
+        "kit/components/combobox",
+        "kit/blocks/dialog",
+        "kit/test"
+      ],
+      "after": [
+        "L-379"
+      ],
+      "state": "queued",
+      "asked": "2026-12-13T05:39:08Z"
     }
   ],
   "greenCounts": {
