@@ -10950,8 +10950,12 @@
       "after": [
         "L-385"
       ],
-      "state": "queued",
-      "asked": "2026-12-13T06:01:59Z"
+      "state": "active",
+      "asked": "2026-12-13T06:01:59Z",
+      "worktree": ".claude/worktrees/stack-L-387",
+      "base": "bb1b32d7",
+      "started": "2026-12-13T06:52:07Z",
+      "before": []
     },
     {
       "id": "L-388",
@@ -10967,8 +10971,12 @@
       "after": [
         "L-386"
       ],
-      "state": "queued",
-      "asked": "2026-12-13T06:52:02Z"
+      "state": "active",
+      "asked": "2026-12-13T06:52:02Z",
+      "worktree": ".claude/worktrees/stack-L-388",
+      "base": "bb1b32d7",
+      "started": "2026-12-13T06:52:07Z",
+      "before": []
     }
   ],
   "greenCounts": {
