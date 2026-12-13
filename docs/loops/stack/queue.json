@@ -8163,17 +8163,21 @@
       "files": [
         "kit/test",
         "scripts/check.mjs",
-        "README.md"
+        "README.md",
+        "scripts/check/browser.mjs"
       ],
       "after": [
         "L-282",
         "L-293"
       ],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-10T15:42:49Z",
       "base": "52214909",
       "started": "2026-12-13T00:25:57Z",
-      "before": []
+      "before": [],
+      "finished": "2026-12-13T01:12:36Z",
+      "checked": "static, list,tabs,menu",
+      "commit": "d8ef4393"
     },
     {
       "id": "L-284",
@@ -8189,8 +8193,11 @@
         "L-282",
         "L-293"
       ],
-      "state": "queued",
-      "asked": "2026-12-10T15:42:49Z"
+      "state": "active",
+      "asked": "2026-12-10T15:42:49Z",
+      "base": "3ecb089f",
+      "started": "2026-12-13T00:43:03Z",
+      "before": []
     },
     {
       "id": "L-285",

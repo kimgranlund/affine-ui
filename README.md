@@ -284,6 +284,8 @@ Tokens are in [tokens/](tokens/): constants and derived tokens, one folder per g
 
 Controls need Firefox 136, Chrome 125 or Safari 17.5. Anything that pops up (menus, popovers, tooltips, lists) needs Chrome 129, Firefox 147 or Safari 26. `ui-icon` loads icon files from jsDelivr at run time unless a page registers them.
 
+The keyboard behaviour is headless: with every kit stylesheet off (the tokens still loaded), each component's keymap rows give the same values, focus moves and open states as with them, in all three engines, except `ui-list`, whose scrolling needs its CSS. The check line is "keys follow its keymap with no component stylesheet" (`scripts/check/browser.mjs`); it proves keys, not looks, roles or focus outlines.
+
 ## Changelog
 
 [site/news.mjs](site/news.mjs) lists each version and what changed.

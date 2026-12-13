@@ -240,6 +240,10 @@ const pointerNote = (env) => {
   return ` [the test mouse, read back after each step: ${env.checked} steps${env.framed ? ` (${env.framed} over a frame, not read)` : ''}, ${env.resent} sent again, ${env.faults.length} never landed${f ? ` (first at ${at(f.at)}: sent ${f.sent.map(Math.round)}, the page saw ${f.saw ? f.saw.map(Math.round) : 'none'})` : ''}; ${lock}]`;
 };
 /** The longest the page of the reach lines may take to load, and the longest one component's measuring may take, in ms. There is no bound on the whole part: a new component adds time, not a limit. */
+// Components whose keymap rows cannot run with no stylesheet, each with the reason (L-283, README "headless"); none is skipped silently: the line is not printed for these.
+const HEADLESS_EXCEPTIONS = {
+  'ui-list': 'it scrolls: its rows move the scroll position, and the list is a scroller only because list.css gives it overflow and a bounded box; with no stylesheet it is as tall as its content, nothing overflows and no key can scroll it',
+};
 const REACH_BOUND_MS = 20000;
 /** What a reach case sets on a name, chosen by the name's suffix, first match wins. A radius takes 7px, not 3px: the nested radius is 3px at every size, so 3px would change nothing. */
 const sentinel = (n) => (/-radius$/.test(n) ? '7px' : /-corner-shape$/.test(n) ? 'bevel' : /-focus-ring$/.test(n) ? '3px dotted rgb(1, 2, 3)' : /-(bg|fg|color|fill)$/.test(n) ? 'rgb(1, 2, 3)' : /-opacity$/.test(n) ? '0.5' : /-font-weight$/.test(n) ? '900' : /-text-transform$/.test(n) ? 'lowercase' : /-duration$/.test(n) ? '0.5s' : /-easing$/.test(n) ? 'linear' : /-font$/.test(n) ? 'serif' : /-shadow$/.test(n) ? '0px 0px 0px 3px rgb(1, 2, 3)' : /-filter$/.test(n) ? 'blur(3px)' : /-rim$/.test(n) ? 'linear-gradient(rgb(1, 2, 3), rgb(1, 2, 3)) border-box,' : '3px');
@@ -1974,6 +1978,31 @@ if (!process.argv.includes('--static')) {
         check(!res.roles.size, `${name}: ${m.tag} roles are named and owned`, `${some(res.roles)} (kit/test/conformance.js, roles: a name from aria-labelledby, aria-label, a label or content, never title; the ARIA required owner pairs; every id an aria- attribute names)`);
         if (counted) check(res.tabs === m.a11y.tabStops, `${name}: ${m.tag} has its tab stops`, `Tab passes ${res.tabs} stops inside its example; a11y.tabStops says ${m.a11y.tabStops ?? 'nothing'}`);
         check(!res.focus.length, `${name}: ${m.tag} shows where focus is after each row`, `${some(res.focus)}: the focused element, or an ancestor inside the mount, draws an outline, or an element is :state(active)`);
+        // Headless (L-283): the same rows again with every kit stylesheet off (the tokens stay: they are the system, not a component's CSS, and a page that drops a component's file still has them).
+        // Keys only: roles read `checkVisibility` and focus asks for an outline, both of which need the CSS. A row's keys, values, focus moves and open states must come out as with it.
+        if (layer === 'components' && !HEADLESS_EXCEPTIONS[m.tag]) {
+          const hres = [];
+          const hend = await bounded((async () => {
+            const off = await cp.evaluate(() => { let n = 0; for (const s of document.styleSheets) if (s.href && new URL(s.href).pathname.startsWith('/kit/')) { s.disabled = true; n++; } return n; });
+            if (!off) { hres.push('no kit stylesheet was found to turn off'); return; }
+            try {
+              const withDisabled = (m.props ?? []).some((p) => p.name === 'disabled');
+              for (const [i, row] of m.a11y.keymap.entries()) {
+                for (const disabled of withDisabled ? [false, true] : [false]) {
+                  const r = await cp.evaluate(inPage, { pm, row, disabled });
+                  hres.push(...r.keys.map((f) => `row ${i + 1} (${row.keys.join(' ')})${disabled ? ', disabled' : ''}: ${f}`));
+                }
+              }
+            } finally { await cp.evaluate(() => { for (const s of document.styleSheets) s.disabled = false; }); }
+          })(), REACH_BOUND_MS);
+          if (hend === TIMED_OUT || hend?.error) {
+            abandoned = true;
+            report(false, `${name}: the headless lines timed out at ${m.tag} after ${REACH_BOUND_MS / 1000}s`, `${hend === TIMED_OUT ? `the rows of ${m.tag} did not finish` : first(hend.error)}. The ${name} browser was closed and the other engines ran. ${cerrors.join(' | ')}`);
+            await closeBrowser(browser);
+            break conformance;
+          }
+          check(!hres.length, `${name}: ${m.tag} keys follow its keymap with no component stylesheet`, `${some(hres)}. The same rows pass with the CSS (above), so the behaviour reads the stylesheet: fix the component, or list it in HEADLESS_EXCEPTIONS (scripts/check/browser.mjs) with the reason`);
+        }
       }
       console.log(`time  ${name}: the conformance lines ran ${items.reduce((n, { m }) => n + m.a11y.keymap.length, 0)} rows of ${items.length} components, blocks, shells and private components in ${((Date.now() - confStart) / 1000).toFixed(1)}s`);
       if (ccdp) await ccdp.detach();
