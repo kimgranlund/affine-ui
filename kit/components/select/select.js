@@ -30,8 +30,8 @@
  * the box does not), Enter or Space on the closed box opens it, Escape closes it, a press outside closes it, a click on an
  * enabled option picks it, and so does releasing the mouse over one after the press that opened the list. `open` is a
  * property too, and always says whether the list is showing: the list's own beforetoggle and toggle events, a move of the
- * select and a list part that goes or is replaced close it. The list is placed by place() and kept placed by
- * anchored() (shared.js) only while it is open: both stop when it closes or the element leaves. A box that scrolls out of
+ * select and a list part that goes or is replaced close it. The list is anchored under the box by CSS (anchorPopup, ../../core/popup.js) and
+ * is one layer of the document's stack while open (dismissable, ../../core/dismiss.js: Escape, a press outside, focus leaving); both stop when it closes or the element leaves. A box that scrolls out of
  * view in a scrolling ancestor closes it (an IntersectionObserver, not a fourth listener).
  * The active option (the one aria-activedescendant names, shown as :state(active)) is held in a signal that the
  * SelectContext hands to every option: the pointer and the keys set it, and it starts on the chosen option when the list opens.
@@ -45,8 +45,9 @@
  */
 import { UIFormElement } from '../../core/form.js';
 import { signal, untracked } from '../../core/signals.js';
-import { tabStop, place, anchored } from '../shared.js';
-import { stepWidth } from '../../core/popup.js';
+import { tabStop } from '../shared.js';
+import { anchorPopup, showPopup, stepWidth } from '../../core/popup.js';
+import { dismissable } from '../../core/dismiss.js';
 import { disabledOf } from '../../core/roving.js';
 import { reveal } from '../../core/fit.js';
 import { CARET_UP_DOWN } from '../icon/marks.js';
@@ -91,6 +92,8 @@ export class UISelect extends UIFormElement {
   #active = signal(/** @type {HTMLElement | null} */ (null));
   /** Bumped when an option is added, removed, relabelled, disabled or given a value. */
   #tick = signal(0);
+  /** The Escape keydown that dismissable closed the list with, until this element's own handler has ended it. @type {Event | null} */
+  #escaped = null;
   /** Whether the select has been connected once: before that its value reads live. */
   #seen = false;
   #typed = '';
@@ -271,7 +274,7 @@ export class UISelect extends UIFormElement {
   connectedMoveCallback() {
     if (!this.#open.peek()) return;
     const list = this.list;
-    if (list && list === this.#shown && list.matches(':popover-open')) place(list, this); else this.#open.value = false;
+    if (!(list && list === this.#shown && list.matches(':popover-open'))) this.#open.value = false;
   }
 
   /** Hides the list now, not at the next effect run: a Tab that is about to move focus must not find it. */
@@ -429,7 +432,7 @@ export class UISelect extends UIFormElement {
     // The select's own name, which the list copies: a ui-field writes aria-labelledby after the select has connected.
     this.observe(this, { attributes: true, attributeFilter: ['aria-label', 'aria-labelledby'] }, () => this.#nameList());
 
-    // Open: show the list in the top layer, place it, keep it placed. All of it stops when it closes or on disconnect.
+    // Open: the list in the top layer, anchored under the box, and one layer of the document's stack. All of it stops when it closes or on disconnect.
     this.effect(() => {
       if (!this.#open.value) return;
       return untracked(() => {
@@ -438,30 +441,32 @@ export class UISelect extends UIFormElement {
         // A key that opened the list has already named its active option; any other way in starts on the chosen one.
         let chosen = this.#active.peek();
         if (!chosen) { const picked = this.selected; chosen = picked && !this.#off(picked) ? picked : null; this.#active.value = chosen; }
-        list.showPopover();
+        const release = anchorPopup(list, this);
+        this.hold(showPopup(list).catch(() => {}));
+        if (!list.matches(':popover-open')) { release(); this.#open.value = false; return; }
         this.#shown = list;
         stepWidth(list);
-        place(list, this);
         if (chosen) this.#reveal(chosen);
-        const stop = anchored(list, { anchor: this, close: () => { this.#open.value = false; } });
+        const undismiss = dismissable(list, { anchor: this, onDismiss: (reason, event) => { this.#open.value = false; if (reason === 'escape') this.#escaped = event; } });
         // A box scrolled out of every scrolling ancestor's clip leaves its list drawn where the box was: close it.
         const seen = new IntersectionObserver((entries) => { if (entries.at(-1)?.isIntersecting === false) this.#open.value = false; });
         seen.observe(this);
         return () => {
-          stop();
+          undismiss();
           seen.disconnect();
           this.#shown = null;
           this.#active.value = null;
           if (list.matches(':popover-open')) list.hidePopover();
+          release();
         };
       });
     });
-    // The list's size follows its options while it is open; a list that is no longer showing, or is no longer the author's list part, ends it.
+    // A list that is no longer showing, or is no longer the author's list part, ends it (its width is the open's: stepWidth measures once).
     this.effect(() => {
       this.#tick.value;
       const shown = this.#shown;
       if (!shown || !this.#open.peek()) return;
-      if (shown === this.list && shown.matches(':popover-open')) place(shown, this); else this.#open.value = false;
+      if (!(shown === this.list && shown.matches(':popover-open'))) this.#open.value = false;
     });
     // The browser or the page hides the list (hidePopover(), a removed list part): `open` follows, so a press opens it again at once.
     const follow = (/** @type {Event} */ event) => {
@@ -515,6 +520,8 @@ export class UISelect extends UIFormElement {
       }
       if (key === 'Tab') { if (open) { this.#finish(event); this.#hide(); } return; }
       if (key === 'Escape') {
+        // dismissable took it at the window, before this handler: the key still ends here, as it always did (the page never sees an Escape that closed the list).
+        if (event === this.#escaped) { this.#escaped = null; event.stopPropagation(); return; }
         if (!open) return;
         event.preventDefault();
         event.stopPropagation();
@@ -544,7 +551,7 @@ export class UISelect extends UIFormElement {
       if (open) this.#moveTo(to);
       else this.#openAt(key === 'ArrowDown' ? undefined : to ?? null);
     });
-    // Focus leaving by any route closes the list and drops the typeahead string; a press elsewhere is anchored()'s.
+    // Focus leaving by any route closes the list and drops the typeahead string; a press elsewhere is dismissable's.
     this.listen(this, 'focusout', (/** @type {FocusEvent} */ event) => {
       if (event.relatedTarget instanceof Node && this.contains(event.relatedTarget)) return;
       this.#open.value = false;

@@ -1,6 +1,5 @@
 import { signal, settled } from '../core/signals.js';
 import { html, render, repeat } from '../core/html.js';
-import { place } from '../components/shared.js';
 import { stage, eq, test, data } from './harness.js';
 
 // ---- templates ----

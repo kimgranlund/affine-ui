@@ -1,7 +1,6 @@
 import { settled } from '../core/signals.js';
 /** A length to the nearest sixteenth of a pixel: engines lay out in 1/64, so a third of a pixel reads 26.33 in one and 26.34 in another. */
 const q16 = (v) => Math.round(v * 16) / 16;
-import { place } from '../components/shared.js';
 import { stage, eq, test, mount, px, soon, drive, form, data, key, mid, press, color } from './harness.js';
 
 await test('ui-slider: the element is the slider; keys step, snap and clamp; the form submits, resets and is disabled by a fieldset', async () => {

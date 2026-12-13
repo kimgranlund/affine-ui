@@ -1,6 +1,5 @@
 import { signal, settled } from '../core/signals.js';
 import { html, render, repeat } from '../core/html.js';
-import { place } from '../components/shared.js';
 import { icons } from './icons.js';
 import { stage, pageSheets, eq, test, mount, px, soon, drive, form, data, key, color, mid, listOf, press, selectKit, wait, until, shape, typed, task, mirrored, fastTypeahead, typeaheadExpired } from './harness.js';
 
@@ -146,7 +145,7 @@ await test('ui-select: the list opens under the box one margin away, with contro
   await drive([{ click: mid(s) }]);
   await settled();
   const list = listOf(s), [o0, o1, o2] = optionsOf(s), box = rect(s), l = rect(list), cs = getComputedStyle(list);
-  eq([isOpen(s), list.dataset.side], [true, 'below'], 'open below the box');
+  eq([isOpen(s), list.getBoundingClientRect().top >= s.getBoundingClientRect().bottom], [true, true], 'open below the box');
   eq(r2(l.top - box.bottom), 5, 'the gap from box to list is one margin');
   eq([r2(l.left - box.left), r2(l.width), r2(l.height)], [0, r2(box.width), 100], 'as wide as the box and aligned to it; three rows and the paddings and borders: 90 + 8 + 2');
   eq([rect(o0).height, rect(o1).height, rect(o2).height, r2(rect(o0).top - l.top), r2(rect(o0).left - l.left), r2(l.right - rect(o0).right)], [30, 30, 30, 5, 5, 5], 'rows are a control tall inside the border and one margin of padding');
@@ -230,11 +229,10 @@ await test('ui-select: the open list stays with the box in a scrolled container,
   await drive([{ click: [3, 3] }]);
   await settled();
   eq(isOpen(s), false, 'closed by an outside press');
-  const top = list.style.getPropertyValue('--popup-y');
   box.scrollTop = 0;
   await frames2();
   window.dispatchEvent(new Event('resize'));
-  eq(list.style.getPropertyValue('--popup-y'), top, 'closed: a scroll and a resize place nothing');
+  eq([isOpen(s), list.style.getPropertyValue('position-anchor'), s.style.getPropertyValue('anchor-name')], [false, '', ''], 'closed: a scroll and a resize leave it closed, and the anchor is released');
   // disconnect while open: the browser hides the list; that nothing is left listening is measured in "ui-select: open is whether the list is showing"
   await drive([{ click: mid(s) }]);
   eq(isOpen(s), true, 'open again');
@@ -535,7 +533,7 @@ await test('ui-select: open is whether the list is showing: a move, the page hid
     const base = watch.live();
     const delta = () => watch.live() - base;
     // Opened by property, not focus: a browser that blurs a removed select must not be what closes it.
-    const openIt = async () => { s.blur(); s.open = true; await soon(); eq([shape(s), delta()], [OPEN, 3], 'opened: the list shows, and window scroll, window resize and the document press are the three listeners'); };
+    const openIt = async () => { s.blur(); s.open = true; await soon(); eq([shape(s), delta()], [OPEN, 3], 'opened: the list shows, and the document stack\'s window key, document press and document focus listeners are the three'); };
     eq([shape(s), delta()], [CLOSED, 0], 'first: closed and nothing listening');
     await openIt();
     s.open = false; await soon();
@@ -1148,7 +1146,7 @@ await test('ui-select: the open list sets overscroll-behavior contain, is as wid
   fresh.open = false; await soon();
 });
 
-await test('ui-select: a list is capped by the room in a short viewport, and a box that scrolls out of its container takes its list with it', async () => {
+await test('ui-select: a list that fits neither below nor above stays inside a short viewport, and a box that scrolls out of its container takes its list with it', async () => {
   const frame = document.createElement('iframe');
   const css = (path) => new URL(path, import.meta.url).href;
   frame.style.cssText = 'width:600px;height:300px;border:0;display:block';
@@ -1163,17 +1161,18 @@ await test('ui-select: a list is capped by the room in a short viewport, and a b
   const s = doc.getElementById('s'), list = s.querySelector('[data-part="list"]'), view = doc.documentElement.clientHeight;
   eq([view, s.getBoundingClientRect().bottom], [300, 150], 'first: a 300px viewport, the box ends at 150');
   s.open = true; await wait(100);
-  const lb = list.getBoundingClientRect(), room = view - 150 - 5;
-  eq([list.dataset.side, Math.round(lb.height * 100) / 100, room < 250, list.scrollHeight > list.clientHeight], ['below', room, true, true], 'the list is as tall as the room below the box (less than eight rows), and scrolls');
+  // D174: the list is no longer cut to the room (the anchored placement of every popup): eight rows, slid back into the viewport where it fits neither below nor above.
+  const lb = list.getBoundingClientRect();
+  eq([Math.round(lb.height * 100) / 100, lb.top >= -0.5, lb.bottom <= view + 0.5, list.scrollHeight > list.clientHeight], [250, true, true, true], 'eight rows, inside the viewport, scrolling');
   s.open = false; await wait(50);
-  // Near the bottom the list opens above the box, so its place depends on its height: when options come while it is open it is placed again.
+  // Near the bottom the list opens above the box, so its place depends on its height: when options come while it is open it stays against the box.
   const t = doc.getElementById('t'), tl = t.querySelector('[data-part="list"]');
   const gapAbove = () => Math.round((t.getBoundingClientRect().top - tl.getBoundingClientRect().bottom) * 100) / 100;
   t.open = true; await wait(100);
-  eq([tl.dataset.side, gapAbove(), Math.round(tl.getBoundingClientRect().height)], ['above', 5, 100], 'near the bottom the list opens above the box, one margin away');
+  eq([gapAbove(), Math.round(tl.getBoundingClientRect().height)], [5, 100], 'near the bottom the list opens above the box, one margin away');
   for (const v of ['d', 'e']) { const o = doc.createElement('ui-option'); o.value = v; o.textContent = v.toUpperCase(); tl.append(o); }
   await wait(100);
-  eq([tl.dataset.side, gapAbove(), Math.round(tl.getBoundingClientRect().height)], ['above', 5, 160], 'two options added while it is open: the list grows upwards and stays one margin from the box');
+  eq([gapAbove(), Math.round(tl.getBoundingClientRect().height)], [5, 160], 'two options added while it is open: the list grows upwards and stays one margin from the box');
   t.open = false; await wait(50);
   frame.remove();
   // The box scrolls out of its container: the list does not stay drawn where it was.
@@ -1346,8 +1345,7 @@ for (const f of [10, 14, 22]) {
   });
 }
 
-// L-044: right to left, the list is the mirror of ltr's: place() (components/shared.js) already reads the popup's direction and writes the inline-start inset,
-// so this held before the layer; it stands beside the other popups' rtl tests.
+// L-044: right to left, the list is the mirror of ltr's (since L-383 by the :dir(rtl) insets of select.css, as the other popups'); it stands beside their rtl tests.
 await test('ui-select: under dir=rtl the list is the mirror of ltr\'s: under the box from its right edge, slid inside the viewport at the left edge, flipped above near the bottom', async () => {
   await mirrored('the list', (dir, at) => `<div class="scope" dir="${dir}" style="font-size:14px"><ui-select id="s" aria-label="Region" style="position:fixed;width:120px;${at}"><div data-part="list"><ui-option value="a">Europe and the rest</ui-option><ui-option value="b">Asia</ui-option></div></ui-select></div>`,
     async () => { document.getElementById('s').open = true; return listOf(document.getElementById('s')); });

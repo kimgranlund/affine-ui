@@ -9,7 +9,6 @@ import '../components/number/number.define.js';
 import { settled } from '../core/signals.js';
 import { define } from '../core/element.js';
 import { UIFormElement } from '../core/form.js';
-import { place } from '../components/shared.js';
 import { stage, eq, test, mount, soon, form, data, color, wait, raceTimer } from './harness.js';
 
 await test('ui-field: names and describes its control, and shows the control\'s error in place of the help text', async () => {
