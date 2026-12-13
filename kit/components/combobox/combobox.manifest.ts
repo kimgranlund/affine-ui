@@ -100,6 +100,8 @@ export default defineComponent({
     { name: "--combobox-corner-shape", default: "var(--corner-style, round)", note: "round or squircle (D87); an engine without corner-shape draws round" },
     { name: "--combobox-bg", default: "var(--relief-flush-ground, var(--color-field, gainsboro))" },
     { name: "--combobox-fg", default: "var(--color-ink, black)" },
+    { name: "--combobox-text-font-size", default: "inherit", note: "The text part's size, the box's own unless a page sets one." },
+    { name: "--combobox-text-line-height", default: "inherit", note: "The text part's line, the box's own unless a page sets one; with multiple the chip height still sets it." },
     { name: "--combobox-focus-ring", default: "var(--focus-ring, 2px solid steelblue)", note: "Drawn by the box while the text has focus; the text part draws none." },
     { name: "--combobox-focus-offset", default: "0px" },
     { name: "--combobox-placeholder-fg", default: "var(--color-faint, darkgray)" },

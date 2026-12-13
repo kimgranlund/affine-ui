@@ -38,13 +38,13 @@
   /* Disabled: the text in the role for what cannot be used, the pointer default; the text area and the row's buttons dim themselves. */
   block-composer:state(disabled) { color: var(--_block-composer-disabled-fg); cursor: default; }
   /* A message queued while a reply runs (D159): its text stays in the area, set in italic, until it is sent or edited. */
-  block-composer:state(queued) > ui-textarea > [data-part="text"] { font-style: italic; }
+  block-composer:state(queued) > ui-textarea { --textarea-text-font-style: italic; }
   block-composer:has(> ui-textarea:focus-within) { outline: var(--_block-composer-focus-ring); outline-offset: var(--_block-composer-focus-offset); }
 
   /* The text area: the box's, so no border, ground, ring or handle of its own. */
   block-composer > ui-textarea, block-composer > ui-textarea:focus-within { flex: none; border: 0; border-radius: 0; background: none; box-shadow: none; outline: none; resize: none; }
   @media (hover: hover) { block-composer > ui-textarea:where(:not(:state(disabled), :state(user-invalid))):hover { background: none; } }
-  block-composer > ui-textarea > [data-part="text"], block-composer > ui-textarea:not(:defined, :has(> [data-part="text"]))::before { padding: var(--_block-composer-text-inset) var(--_block-composer-text-inset) var(--_block-composer-text-end); }
+  block-composer > ui-textarea { --textarea-text-padding: var(--_block-composer-text-inset) var(--_block-composer-text-inset) var(--_block-composer-text-end); }
 
   /* The attachments part (D160): chips the page writes, above the text. Drawn only while it holds a chip (:has, no script): empty, it takes neither height nor gap.
      The chips wrap in rows with one gap between them, and one gap lies between the last row and the text; the part's inline padding is the text's own inset (--_block-composer-text-inset),

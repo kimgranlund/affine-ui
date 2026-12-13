@@ -10601,12 +10601,14 @@
         "scripts/check"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-13T02:34:08Z",
-      "worktree": ".claude/worktrees/stack-L-374",
       "base": "ac7101da",
       "started": "2026-12-13T18:40:03Z",
-      "before": []
+      "before": [],
+      "checked": "static, disclosure,combobox,option,textarea,pattern-trace,pattern-alert,pattern-empty,block-command,block-composer,block-nav-menu",
+      "finished": "2026-12-13T20:46:45Z",
+      "commit": "ea0d8dbe"
     },
     {
       "id": "L-375",

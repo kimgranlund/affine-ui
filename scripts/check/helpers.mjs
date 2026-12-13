@@ -210,7 +210,7 @@ function sheetShapeProblems(file, raw, start) {
   return problems;
 }
 /** The token rules every layer stylesheet keeps, as a component's do: tokens and colours read equal the manifest's; properties listed, then a token block on `start` with the stem's names (blockProblems), else no token read. */
-async function sheetTokenProblems(fs, { m, stem, start, own, base, ids, all }) {
+async function sheetTokenProblems(fs, { m, stem, start, own, base, ids, all, foreign }) {
   const problems = [];
   const raw = await fs.read(own);
   if (raw === null) return [`${own} does not exist`];
@@ -225,7 +225,7 @@ async function sheetTokenProblems(fs, { m, stem, start, own, base, ids, all }) {
   if (!Array.isArray(m.properties)) problems.push('the manifest has no `properties` field: list its own properties, an empty list if its stylesheet reads no token');
   else if (!m.properties.length) { const reads = [...new Set(varCalls(stripComments(raw)).map((v) => v.name).filter(isTokenRead))]; if (reads.length) problems.push(`${own} reads tokens (${reads.join(', ')}) and the manifest lists no properties: list them, named --${stem}-<role>`); }
   else if (!raw.includes('/* tokens */')) problems.push(`${own} has no \`/* tokens */\` block: a manifest that lists properties opens its stylesheet with one, on ${start}, names --${stem}-<role> and --_${stem}-<role>`);
-  else problems.push(...blockProblems({ c: { id: stem, tag: start, properties: m.properties }, ids, own: [{ file: own, raw }], base: baseRaws, all }));
+  else problems.push(...blockProblems({ c: { id: stem, tag: start, properties: m.properties }, ids, own: [{ file: own, raw }], base: baseRaws, all, foreign }));
   return problems;
 }
 /** The exact define file of a block, a shell or a private component (a block's and a shell's also import what it uses and its private components, in the manifest's order). */
@@ -268,6 +268,7 @@ async function layerLines(fs, data) {
     line(!problems.length, 'kit/patterns, kit/blocks and kit/shells: each registry, and each private components/registry.ts, lists every folder', problems);
   }
   const stems = [...items.map((e) => e.tag), ...patternList.map((r) => r.key)];
+  const foreign = data.components.map((c) => ({ tag: c.tag, names: new Set((c.properties ?? []).map((p) => p.name)) }));
   const all = [];
   for (const x of [...elementsFrom(data).filter((e) => e.layer === 'components'), ...items, ...patternList]) all.push({ file: x.css.at(-1), raw: (await fs.read(x.css.at(-1))) ?? '' });
   // blocks, shells and their private components
@@ -292,7 +293,7 @@ async function layerLines(fs, data) {
       for (const id of m.uses?.patterns ?? []) if (!patternList.some((r) => r.id === id)) problems.push(`uses names the pattern ${id}, which kit/patterns/registry.ts does not hold`);
     }
     problems.push(...sheetShapeProblems(e.css.at(-1), (await fs.read(e.css.at(-1))) ?? '', m.tag));
-    problems.push(...await sheetTokenProblems(fs, { m, stem: m.tag, start: m.tag, own: e.css.at(-1), base: e.css.slice(0, -1), ids: stems, all: all.filter((f) => f.file !== e.css.at(-1)) }));
+    problems.push(...await sheetTokenProblems(fs, { m, stem: m.tag, start: m.tag, own: e.css.at(-1), base: e.css.slice(0, -1), ids: stems, all: all.filter((f) => f.file !== e.css.at(-1)), foreign }));
     line(!problems.length, `${e.dir}: the manifest matches ${m.file}, ${m.id}.define.js and ${m.css}`, problems);
     if (e.layer === 'private') continue;
     // uses, against what the define file bundles: each component's define file, each private one, each pattern's script
@@ -328,7 +329,7 @@ async function layerLines(fs, data) {
       catch (error) { problems.push(`${m.script} does not bundle: ${line1(error)}`); }
     } else if ((m.exports ?? []).length) problems.push('exports are declared and script is null');
     problems.push(...sheetShapeProblems(r.css[0], (await fs.read(r.css[0])) ?? '', m.selector));
-    problems.push(...await sheetTokenProblems(fs, { m, stem: r.key, start: m.selector, own: r.css[0], base: [], ids: stems, all: all.filter((f) => f.file !== r.css[0]) }));
+    problems.push(...await sheetTokenProblems(fs, { m, stem: r.key, start: m.selector, own: r.css[0], base: [], ids: stems, all: all.filter((f) => f.file !== r.css[0]), foreign }));
     line(!problems.length, `${r.dir}: the manifest matches ${m.css}${m.script ? ` and ${m.script}` : ''}`, problems);
   }
   // pages may not import a private components/ folder: every .js and .mjs under demo, jig and kit/test, and each page's scripts (src, and the body of a module script)

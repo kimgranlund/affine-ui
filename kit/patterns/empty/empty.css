@@ -33,8 +33,7 @@
   /* The gap spaces the children: a p's or a heading's own margins would add to it. A popover or a dialog keeps its own, which places it. */
   div.empty > :not([popover], dialog), div.empty > [data-part="head"] > * { margin-block: 0; }
   /* The media is a display icon, two control heights square (2H), the glyph filling its box, in the muted role: it marks the empty place, the heading names it. */
-  div.empty > ui-icon[data-part="media"] { width: var(--_pattern-empty-media-size); height: var(--_pattern-empty-media-size); color: var(--_pattern-empty-media-fg); }
-  div.empty > ui-icon[data-part="media"] > svg { width: 100%; height: 100%; }
+  div.empty > ui-icon[data-part="media"] { --icon-box-size: var(--_pattern-empty-media-size); --icon-glyph-size: var(--_pattern-empty-media-size); --icon-sm-glyph-size: var(--_pattern-empty-media-size); --icon-lg-glyph-size: var(--_pattern-empty-media-size); color: var(--_pattern-empty-media-fg); }
   div.empty > [data-part="head"] { display: block; min-width: 0; }
   div.empty > [data-part="head"] > [data-part="heading"] { display: block; font-size: var(--_pattern-empty-heading-font-size); line-height: var(--_pattern-empty-heading-line-height); font-weight: var(--_pattern-empty-heading-font-weight); color: var(--_pattern-empty-heading-fg); }
   div.empty > [data-part="head"] > [data-part="description"] { color: var(--_pattern-empty-description-fg); }

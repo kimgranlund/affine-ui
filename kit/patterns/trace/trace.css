@@ -24,24 +24,25 @@
   /* A list with no markers, its rows one under the other with no gap. */
   ol.trace { box-sizing: border-box; display: flex; flex-direction: column; min-width: 0; margin: 0; padding: 0; list-style: none; }
   ol.trace > li { display: block; min-width: 0; margin: 0; padding: 0; }
-  /* The disclosure's own parts, by plain rules: the kit never sets another component's public name (check). The summary's text starts one inset in and its end keeps the caret's slot; the panel's content starts under the name's text. */
-  ol.trace > li > ui-disclosure > [data-part="summary"] { padding-inline: var(--_pattern-trace-inset) var(--_pattern-trace-end); }
-  ol.trace > li > ui-disclosure > [data-part="panel"] { padding-inline-start: calc(var(--_pattern-trace-inset) + var(--_pattern-trace-icon-size) + var(--_pattern-trace-gap)); }
-  /* The caret at the trailing end (D163): an auto margin at its start beats the grid's justify-self, one inset at its end. Closed it points down, open up, in both directions (each rule outranks the component's own, rtl's too). */
-  ol.trace > li > ui-disclosure > [data-part="caret"] { margin-inline: auto var(--_pattern-trace-inset); margin-block: calc((var(--_pattern-trace-height) - var(--_pattern-trace-icon-size)) / 2); rotate: 0deg; }
-  ol.trace > li > ui-disclosure:state(open) > [data-part="caret"] { rotate: 180deg; }
+  /* The disclosure's own public properties, on the disclosure: the summary's text starts one inset in and its end keeps the caret's slot; the panel's content starts under the name's text and stops one inset from the end.
+     The caret at the trailing end (D163): an auto margin at its start beats the grid's justify-self, one inset at its end. Closed it points down, open up, in both directions (under rtl the open turn is written negative, since the component mirrors it). */
+  ol.trace > li > ui-disclosure { --disclosure-summary-min-height: var(--_pattern-trace-height); --disclosure-summary-padding-inline: var(--_pattern-trace-inset) var(--_pattern-trace-end);
+    --disclosure-panel-padding-inline-start: calc(var(--_pattern-trace-inset) + var(--_pattern-trace-icon-size) + var(--_pattern-trace-gap)); --disclosure-panel-padding-inline-end: var(--_pattern-trace-inset);
+    --disclosure-caret-margin-inline: auto var(--_pattern-trace-inset); --disclosure-caret-margin-block: calc((var(--_pattern-trace-height) - var(--_pattern-trace-icon-size)) / 2);
+    --disclosure-caret-rotate: 0deg; --disclosure-open-caret-rotate: 180deg; }
+  ol.trace:dir(rtl) > li > ui-disclosure { --disclosure-open-caret-rotate: -180deg; }
   /* The status icon's colour by progress: the spinner draws its own. */
   ol.trace > li[data-progress="done"] :is([data-part="summary"], [data-part="row"]) > [data-part="icon"] { color: var(--_pattern-trace-done-fg); }
   ol.trace > li[data-progress="failed"] :is([data-part="summary"], [data-part="row"]) > [data-part="icon"] { color: var(--_pattern-trace-failed-fg); }
   ol.trace > li[data-progress="stopped"] :is([data-part="summary"], [data-part="row"]) > [data-part="icon"] { color: var(--_pattern-trace-stopped-fg); }
   /* The row: a summary or a row of its own, a flex line one control tall, the parts centred on it. */
   ol.trace > li > ui-disclosure > [data-part="summary"], ol.trace > li > [data-part="row"] {
-    box-sizing: border-box; display: flex; align-items: center; gap: var(--_pattern-trace-gap); min-width: 0; min-height: var(--_pattern-trace-height); }
-  ol.trace > li > [data-part="row"] { padding-inline: var(--_pattern-trace-inset) var(--_pattern-trace-end); color: var(--_pattern-trace-name-fg); }
+    box-sizing: border-box; display: flex; align-items: center; gap: var(--_pattern-trace-gap); min-width: 0; }
+  ol.trace > li > [data-part="row"] { min-height: var(--_pattern-trace-height); padding-inline: var(--_pattern-trace-inset) var(--_pattern-trace-end); color: var(--_pattern-trace-name-fg); }
   ol.trace > li :is([data-part="summary"], [data-part="row"]) > [data-part="name"] { flex: 1 1 auto; min-width: 0; overflow: clip; text-overflow: ellipsis; white-space: nowrap; }
   ol.trace > li :is([data-part="summary"], [data-part="row"]) > [data-part="time"] { color: var(--_pattern-trace-time-fg); white-space: nowrap; }
   /* The detail: the content under the name, and a thinking step's prose, muted. */
-  ol.trace > li > ui-disclosure > [data-part="panel"] { display: flex; flex-direction: column; align-items: stretch; gap: var(--_pattern-trace-gap); min-width: 0; padding-inline-end: var(--_pattern-trace-inset); }
+  ol.trace > li > ui-disclosure > [data-part="panel"] { display: flex; flex-direction: column; align-items: stretch; gap: var(--_pattern-trace-gap); min-width: 0; }
   ol.trace > li > ui-disclosure > [data-part="panel"] > div.prose[data-tone="muted"] { color: var(--_pattern-trace-thinking-fg); }
   ol.trace[hidden], ol.trace > li[hidden], ol.trace > li > [data-part][hidden] { display: none; }
 }

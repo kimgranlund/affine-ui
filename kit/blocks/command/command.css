@@ -77,15 +77,14 @@
   /* The field: the combobox as a bare line, the list's containing block being the dialog. */
   block-command > dialog.dialog > ui-combobox { position: static; flex: none; height: var(--_block-command-field-height); padding-inline: var(--_block-command-field-padding-inline);
     border: 0; border-radius: 0; background: none; box-shadow: 0 var(--_block-command-rule-width) 0 0 var(--_block-command-rule-color); }
-  /* Its cells are the palette's: a leading icon one cell wide, an empty start half of one (a block may not declare the combobox's own properties); the empty start is one margin, so with the field's padding the text sits 2M in (D112), where a row's does. */
-  block-command > dialog.dialog > ui-combobox > ui-icon { width: var(--_block-command-cell-width); }
+  /* Its cells are the palette's: a leading icon one cell wide, an empty start half of one; the empty start is one margin, so with the field's padding the text sits 2M in (D112), where a row's does. The text takes the field's size and line, through the combobox's own public properties. */
+  block-command > dialog.dialog > ui-combobox { --combobox-cell-width: var(--_block-command-cell-width); --combobox-text-font-size: var(--_block-command-field-font-size); --combobox-text-line-height: var(--_block-command-field-line-height); }
   block-command > dialog.dialog > ui-combobox:not(:state(affix-start))::before { width: var(--_block-command-empty-end-width); }
   /* Its end holds no drawn chevron, so it is an empty end: one margin before the text stops. */
   block-command > dialog.dialog > ui-combobox::after { content: ""; flex: none; width: var(--_block-command-empty-end-width); }
   /* The caret shows focus while the field can be typed in; a read-only field has no caret, so it keeps the combobox's own ring. */
   block-command:state(caret-focus) > dialog.dialog > ui-combobox { outline: none; }
   block-command > dialog.dialog:has(> [data-part="close"]:not([hidden])) > ui-combobox { padding-inline-end: var(--_block-command-field-close-room); }
-  block-command > dialog.dialog > ui-combobox > [data-part="text"] { font-size: var(--_block-command-field-font-size); line-height: var(--_block-command-field-line-height); }
   block-command > dialog.dialog > ui-combobox > [data-part="chevron"] { display: none; }
 
   /* The close part: in the field's row, one margin from the top and the end edge. */
@@ -105,9 +104,8 @@
   block-command > dialog.dialog:has(> [data-part="footer"]:not([hidden])) > [data-part="empty"] { bottom: var(--_block-command-footer-height); }
   block-command > dialog.dialog > ui-combobox > [data-part="list"] { margin: 0; max-height: none; padding: 0 var(--_block-command-list-padding);
     border: 0 solid transparent; border-block-width: var(--_block-command-list-end); border-radius: 0; background: none; box-shadow: none; backdrop-filter: none; scroll-padding-block: 0; }
-  block-command > dialog.dialog > ui-combobox > [data-part="list"] ui-option { height: var(--_block-command-row-height); line-height: var(--_block-command-row-height); border-radius: var(--_block-command-row-radius); }
-  block-command > dialog.dialog > ui-combobox > [data-part="list"] ui-option > [data-part="end"] { color: var(--_block-command-end-fg); }
-  block-command > dialog.dialog > ui-combobox > [data-part="list"] ui-option:state(active) { background: var(--_block-command-active-bg); }
+  /* A row is one control and a margin tall, its end cell one cell wide (the leading icon's), through the option's own public properties. */
+  block-command > dialog.dialog > ui-combobox > [data-part="list"] ui-option { --option-height: var(--_block-command-row-height); --option-cell-width: var(--_block-command-cell-width); --option-radius: var(--_block-command-row-radius); --option-end-fg: var(--_block-command-end-fg); --option-active-bg: var(--_block-command-active-bg); }
 
   /* Groups: a quiet heading one margin under what is above; one with nothing shown is not drawn. */
   block-command [role="group"] { padding-block-start: var(--_block-command-group-gap); }

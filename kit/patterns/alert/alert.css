@@ -39,11 +39,11 @@
     border-radius: var(--_pattern-alert-radius); background: var(--_pattern-alert-rim,) var(--_pattern-alert-bg); color: var(--_pattern-alert-fg); box-shadow: var(--_pattern-alert-shadow); backdrop-filter: var(--_pattern-alert-filter); }
   div.alert[hidden] { display: none !important; }
   /* The icon is twice the small icon (2F: 1.5 to 2 times the md icon from 10px to 22px text), its glyph filling its box, and stands off the body by 2M, --text-edge (D116; the user, 2026-12-07). */
-  div.alert > [data-part="icon"] { flex: none; width: var(--_pattern-alert-icon-size); height: var(--_pattern-alert-icon-size); }
+  div.alert > [data-part="icon"] { flex: none; }
+  div.alert > ui-icon[data-part="icon"] { --icon-box-size: var(--_pattern-alert-icon-size); --icon-glyph-size: var(--_pattern-alert-icon-size); --icon-sm-glyph-size: var(--_pattern-alert-icon-size); --icon-lg-glyph-size: var(--_pattern-alert-icon-size); }
   /* The icon's centre is on the centre of the body's first line (L-338): the heading's, or with no heading the description's. The offset is (line - icon) / 2, negative when the icon is taller than the line, and moves the icon only (relative, so no box and no height changes; a negative one lifts it into the padding above). */
   div.alert > [data-part="icon"] { position: relative; top: var(--_pattern-alert-icon-offset); }
   div.alert:not(:has(> [data-part="body"] > [data-part="heading"])) > [data-part="icon"] { top: var(--_pattern-alert-icon-offset-description); }
-  div.alert > ui-icon[data-part="icon"] > svg { width: 100%; height: 100%; }
   div.alert > [data-part="body"] { flex: 1; min-width: 0; }
   div.alert > [data-part="body"] > * { margin-block: 0; }
   div.alert [data-part="heading"] { display: block; margin: 0; font-size: var(--_pattern-alert-heading-font-size); line-height: var(--_pattern-alert-heading-line-height); font-weight: var(--_pattern-alert-heading-font-weight); color: var(--_pattern-alert-heading-fg); }

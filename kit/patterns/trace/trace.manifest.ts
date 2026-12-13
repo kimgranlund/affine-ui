@@ -68,7 +68,7 @@ export default definePattern({
     { title: "A long name ellipsizes", markup: list(step('done', icon('check', 'Done'), 'Done', 'read_file_with_a_name_much_too_long_for_the_row_it_sits_in_at_any_width', '0.4s', '', code('trace-long'))) },
   ],
   notes: [
-    "The caret is at the trailing end by plain rules on the disclosure's caret part, since the kit's stylesheets never set another component's public names (check): its margin-inline is `auto` then one inset, and an auto margin beats the grid's justify-self; it rotates 0deg (down) closed and 180deg (up) open. ui-disclosure itself is unchanged and keeps its leading caret anywhere else (D163).",
+    "The caret is at the trailing end by the disclosure's own public properties, set on the disclosure (a pattern sets a listed public name on that component's tag and reaches into no part, L1): its caret-margin-inline is `auto` then one inset, and an auto margin beats the grid's justify-self; it rotates 0deg (down) closed and 180deg (up) open. ui-disclosure keeps its leading caret anywhere else (D163).",
     "The rows touch (no gap): they are controls with a ground of their own under the pointer. A step with no detail takes the same height and ends as a summary, so the times line up.",
     "The kit has no stepper, so the avoid names tabs only to say that a person-driven process is not this pattern.",
   ],

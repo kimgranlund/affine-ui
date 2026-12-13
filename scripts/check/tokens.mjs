@@ -693,6 +693,8 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.color.srg
 const squash = (v) => v.replace(/\s+/g, ' ').trim();
 /** Splits a selector list at its top-level commas. */
 const selectorList = (sel) => { const parts = []; let d = 0, s = 0; for (let k = 0; k <= sel.length; k++) { const ch = sel[k]; if (ch === '(' || ch === '[') d++; else if (ch === ')' || ch === ']') d--; if ((ch === ',' && !d) || k === sel.length) { parts.push(sel.slice(s, k).trim()); s = k + 1; } } return parts; };
+/** True when every selector of the list ends at the tag itself (its last compound starts with the tag, any state or attribute after it): the rule sets a property of the element, not of a part inside it (L-374, code rubric L1). */
+const onTag = (sel, tag) => selectorList(sel).every((s) => { let d = 0, at = 0; for (let k = 0; k < s.length; k++) { const ch = s[k]; if (ch === '(' || ch === '[') d++; else if (ch === ')' || ch === ']') d--; else if (!d && /[\s>+~]/.test(ch)) at = k + 1; } const last = s.slice(at).trim(); return last.startsWith(tag) && !/^[\w-]/.test(last.slice(tag.length)); });
 /** A nested selector resolved against its parent, as the browser reads it: `&` is the parent (`:is(…)` for a list), and a selector without `&` is a descendant of it. */
 const nestSelector = (parent, sel) => {
   if (parent === null) return sel;
@@ -805,10 +807,11 @@ const CHANNEL_HOMES = 'only the token block declares one; a styling rule may dec
 const CHANNEL_BEFORE = { textarea: '--rows', splitter: '--pn' };
 const channelBefore = (c, selector, name) => CHANNEL_BEFORE[c.id] === name && selector.split(/,(?![^(]*\))/).every((s) => s.trim().startsWith(c.tag) && /^[^\s>+~]*:not\(:defined[,)][^\s>+~]*$/.test(s.trim()));
 /**
+ * `foreign` is `{ tag, names }` for each component a layer's stylesheet may set the public names of (L-374: a pattern, block or shell sets a listed public name of a component on a rule whose subject is that component's tag, and reaches into no part).
  * The problems of one component whose own stylesheet holds the marker. `own` and `base` are `{ file, raw }` (raw: comments kept); `all` is every component stylesheet in the same shape; `ids` every component id.
  * Rule letters are the plan's (docs/loops/token-blocks/plan.md, S2): first (a), one per line (b), public names (c), private names (d), what rules read (e) and declare (f), defaults (g), look literals (h), base files (i), manifest (j).
  */
-function blockProblems({ c, ids, own, base, all, tokenNames = allTokens }) {
+function blockProblems({ c, ids, own, base, all, tokenNames = allTokens, foreign = [] }) {
   const problems = [];
   const isTok = (n) => tokenNames.has(n) || n === '--font-mono';
   const priv = `--_${c.id}-`;
@@ -863,7 +866,8 @@ function blockProblems({ c, ids, own, base, all, tokenNames = allTokens }) {
     }
     if (name.startsWith('--')) {
       const channel = (join && ['--radius-start', '--radius-end'].includes(name)) || (c.id === 'slider' && r.selector === c.tag && ['--tw', '--th', '--at'].includes(name)) || (['menu', 'listbox', 'select', 'combobox'].includes(c.id) && r.selector === c.tag && name === '--row-radius') || channelBefore(c, r.selector, name);
-      if (publics.has(name)) problems.push(`${at} declares the public name ${name}: the kit never declares one, only the block reads it`);
+      if (foreign.some((f) => f.names.has(name) && onTag(r.selector, f.tag))) { /* a component's own public name, on that component: its manifest lists it */ }
+      else if (publics.has(name)) problems.push(`${at} declares the public name ${name}: the kit never declares one, only the block reads it`);
       else if (name.startsWith(priv)) problems.push(`${at} declares ${name} outside the block`);
       else if (!channel || r.property) problems.push(`${at} declares a custom property: ${CHANNEL_HOMES}`);
       if (r.property) continue;
@@ -880,7 +884,7 @@ function blockProblems({ c, ids, own, base, all, tokenNames = allTokens }) {
   for (const f of all) {
     if (f.file === file || base.some((b) => b.file === f.file)) continue;
     for (const r of cssRules(stripComments(f.raw))) for (const [name] of ruleDecls(r)) {
-      if (publics.has(name)) problems.push(`${f.file} declares the public name ${name} of ${c.tag}: the kit never declares one`);
+      if (publics.has(name)) { if (!(/^kit\/(patterns|blocks|shells)\//.test(f.file) && onTag(r.selector, c.tag))) problems.push(`${f.file} declares the public name ${name} of ${c.tag}: ${/^kit\/(patterns|blocks|shells)\//.test(f.file) ? `a pattern, block or shell sets it only on a rule whose subject is ${c.tag} itself` : 'the kit never declares one'}`); }
       else if (isMine(name)) problems.push(`${f.file} declares ${name}, a private name of ${c.tag}: only its block does`);
     }
   }

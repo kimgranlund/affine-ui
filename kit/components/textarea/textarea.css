@@ -22,6 +22,7 @@
     --_textarea-fg: var(--textarea-fg, var(--color-ink, black));
     --_textarea-focus-ring: var(--textarea-focus-ring, var(--focus-ring, 2px solid steelblue));
     --_textarea-text-padding: var(--textarea-text-padding, var(--inset, 0.375em) calc(var(--text-edge, 0.875em) - var(--border, 1px)));
+    --_textarea-text-font-style: var(--textarea-text-font-style, inherit);
     --_textarea-placeholder-fg: var(--textarea-placeholder-fg, var(--color-faint, darkgray));
     --_textarea-mono-font: var(--textarea-mono-font, var(--font-mono, ui-monospace, Menlo, monospace));
     --_textarea-mono-font-size: var(--textarea-mono-font-size, var(--text-label, 0.875em));
@@ -40,6 +41,7 @@
     background: var(--_textarea-bg); color: var(--_textarea-fg); line-height: var(--_textarea-line-height); cursor: text; box-shadow: var(--_textarea-shadow); }
   ui-textarea > [data-part="text"],
   ui-textarea:not(:defined, :has(> [data-part="text"]))::before { padding: var(--_textarea-text-padding); }
+  ui-textarea > [data-part="text"] { font-style: var(--_textarea-text-font-style); }
   ui-textarea[hidden] { display: none !important; }
   ui-textarea[mono] { line-height: var(--_textarea-mono-line-height); min-height: var(--_textarea-mono-min-height); border-radius: var(--_textarea-mono-radius);
     font-family: var(--_textarea-mono-font); font-size: var(--_textarea-mono-font-size); }

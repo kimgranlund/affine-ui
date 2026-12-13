@@ -5,7 +5,7 @@ import { stripJs } from '../strip.mjs';
 import { fails, section, check, same } from './shared.mjs';
 
 export default async function run(S) {
-  const { budgetLines, diskFs, layerData, layerLines, line1, linkPages, linkProblems, list, memoryFs } = S;
+  const { budgetLines, cssRules, diskFs, layerData, layerLines, line1, linkPages, linkProblems, list, memoryFs, stripComments } = S;
 // ---- layers: patterns, blocks and shells (docs/loops/layers/plan.md, L1), from their registries; then each rule proved on a fixture ----
 section('layers');
 for (const l of await layerLines(diskFs, layerData)) check(l.ok, l.what, l.detail);
@@ -224,6 +224,80 @@ for (const l of await layerLines(diskFs, layerData)) check(l.ok, l.what, l.detai
       }
       check(!wrong.length, `layers: the ${name} rule refuses ${faults.map((x) => x[0]).join(', ')} and passes ${passes.map((x) => x[0]).join(', ')}, on fixtures`, 'not as expected: ' + wrong.join(', '));
     }
+  }
+}
+{
+  // The architecture review's L1 (docs/code-rubric.md; L-374): a pattern, block or shell sets a component's part only through the component's public custom properties, so no rule of its stylesheet that sets a property reaches inside a component (`ui-x > [data-part]`, `ui-x > span`, `ui-x svg`). A rule that declares only custom properties is the way in and is never flagged.
+  // A site that stays is a count and a reason, as K3_OPEN's; the grounding line fails when the tree holds fewer than listed, so a replaced site leaves the list.
+  const L1_OPEN = {
+    'kit/patterns/trace/trace.css': { count: 3, why: "a step's row and detail are laid out by the pattern: the summary is a flex line of icon, name and time and the panel a column its own content fills, and the disclosure has no layout property to name (a display or a flex is a mode, not a length)" },
+    'kit/blocks/command/command.css': { count: 5, why: "the palette turns the combobox's popover list into an inline list under the field (position, inset, margin and surface reset) and draws no chevron: a layout mode that no public custom property of the combobox names" },
+    'kit/blocks/composer/composer.css': { count: 3, why: "the block's own markup inside a component's author children (a menu item's description, the effort popover's row and its slider): unmarked content of the component, not a part it draws" },
+    'kit/blocks/nav-menu/nav-menu.css': { count: 5, why: "the bar turns the disclosure's panel into a dropdown (position, anchoring, the popup surface's box and look) and styles the links the block put in it: a layout mode, and the block's own content" },
+  };
+  /** Splits at the top level only: outside parentheses and brackets, at each character `re` matches. */
+  const splitTop = (text, re) => { const out = []; let depth = 0, from = 0; for (let k = 0; k <= text.length; k++) { const ch = text[k]; if (ch === '(' || ch === '[') depth++; else if (ch === ')' || ch === ']') depth--; if (k === text.length || (!depth && re.test(ch))) { out.push(text.slice(from, k)); from = k + 1; } } return out.map((x) => x.trim()).filter(Boolean); };
+  /** The selectors, by path, of the rules in `sheets` (path to CSS) that set a property inside a component: a compound that is a component's tag with another compound after it. `tags` are the components' tags. */
+  const reachSites = (sheets, tags) => {
+    const out = {};
+    for (const [path, css] of Object.entries(sheets)) for (const r of cssRules(stripComments(css))) {
+      if (r.property || !r.decls.some(([name]) => !name.startsWith('--'))) continue;
+      for (const sel of splitTop(r.selector, /,/)) {
+        const compounds = splitTop(sel, /[\s>+~]/);
+        const at = compounds.findIndex((c) => tags.some((t) => c.startsWith(t) && !/^[\w-]/.test(c.slice(t.length))));
+        if (at >= 0 && at < compounds.length - 1) (out[path] ??= []).push(sel);
+      }
+    }
+    return out;
+  };
+  const reachProblems = (sheets, tags, open = L1_OPEN) => {
+    const sites = reachSites(sheets, tags), out = [];
+    for (const [path, list] of Object.entries(sites)) if (list.length > (open[path]?.count ?? 0)) out.push(`${path}: ${list.length} selector(s) reach into a component, ${open[path]?.count ?? 0} listed: set the component's public custom property on its tag, or add a property to the component (L1). First: \`${list[0]}\``);
+    return out;
+  };
+  const staleSites = (sheets, tags, open = L1_OPEN) => {
+    const sites = reachSites(sheets, tags), out = [];
+    for (const [path, e] of Object.entries(open)) { if (!e.why) out.push(`${path}: L1 gives no reason`); if ((sites[path]?.length ?? 0) < e.count) out.push(`${path}: L1 lists ${e.count} and the file holds ${sites[path]?.length ?? 0}`); }
+    return out;
+  };
+  const sheets = {};
+  for (const layer of ['patterns', 'blocks', 'shells']) for (const d of await diskFs.dirs(`kit/${layer}`)) { const path = `kit/${layer}/${d}/${d}.css`, css = await diskFs.read(path); if (css !== null) sheets[path] = css; }
+  const tags = list.map((c) => c.tag);
+  const reach = reachProblems(sheets, tags);
+  check(!reach.length, 'layers: L1: no pattern, block or shell stylesheet sets a property on a part inside a component beyond its listed sites: a component is restyled through its public custom properties', reach.join('; '));
+  const gone = staleSites(sheets, tags);
+  check(!gone.length, 'layers: each site the L1 list leaves open is still in the tree, with its reason (a replaced one leaves the list)', gone.join('; '));
+  {
+    const T = ['ui-x'], f = (css, path = 'kit/patterns/p/p.css') => ({ [path]: css });
+    const faults = [
+      ['a part by data-part', f('@layer kit { div.p > ui-x > [data-part="y"] { padding: 0; } }')],
+      ['a child by tag', f('@layer kit { ui-x > span { color: red; } }')],
+      ['a descendant', f('@layer kit { ui-x svg { width: 1px; } }')],
+      ['one of a list', f('@layer kit { div.p, ui-x > b { margin: 0; } }')],
+      ['a multi-line list', f('@layer kit {\n  div.p,\n  div.p > ui-x > [data-part="y"] { margin: 0; }\n}')],
+      ['a nested rule', f('@layer kit { ui-x { & > [data-part="y"] { width: 1px; } } }')],
+      ['a rule in a media query', f('@layer kit { @media (hover: hover) { ui-x > i { color: red; } } }')],
+      ['a shell', f('@layer kit { shell-s ui-x > i { color: red; } }', 'kit/shells/s/s.css')],
+      ['a block, beside a custom property', f('@layer kit { ui-x > i { --x-gap: 1px; color: red; } }', 'kit/blocks/b/b.css')],
+    ];
+    const passes = [
+      ['custom properties only, on a part', f('@layer kit { ui-x > [data-part="y"] { --x-gap: 1px; } }')],
+      ['custom properties only, on the tag', f('@layer kit { div.p > ui-x { --x-gap: 1px; } }')],
+      ['the tag as the subject', f('@layer kit { div.p > ui-x { margin: 0; } ui-x:hover { padding: 0; } ui-x[open]::before { content: ""; } }')],
+      ['a component inside :has() or :not()', f('@layer kit { div.p:has(> ui-x > span) > b:not(ui-x i) { margin: 0; } }')],
+      ['a tag that only starts with the component\'s', f('@layer kit { ui-xylophone > b { margin: 0; } }')],
+      ['the selector in a comment', f('/* ui-x > i { margin: 0; } */\n@layer kit { div.p { margin: 0; } }')],
+      ['a name that only holds the tag', f('@layer kit { div.ui-x > b { margin: 0; } }')],
+    ];
+    const wrong = [];
+    for (const [what, sheet] of faults) if (!reachProblems(sheet, T, {}).length) wrong.push(`${what} passed`);
+    for (const [what, sheet] of passes) if (reachProblems(sheet, T, {}).length) wrong.push(`${what} refused`);
+    const one = f('@layer kit { ui-x > i { color: red; } }'), two = f('@layer kit { ui-x > i { color: red; } ui-x > b { color: red; } }'), p = 'kit/patterns/p/p.css';
+    if (reachProblems(one, T, { [p]: { count: 1, why: 'r' } }).length) wrong.push('a listed site refused');
+    if (!reachProblems(two, T, { [p]: { count: 1, why: 'r' } }).length) wrong.push('a second site beside a listed one passed');
+    if (!staleSites(f('@layer kit { div.p { margin: 0; } }'), T, { [p]: { count: 1, why: 'r' } }).some((x) => /holds 0/.test(x))) wrong.push('a listed site that is gone stayed on the list');
+    if (!staleSites(one, T, { [p]: { count: 1 } }).some((x) => /no reason/.test(x))) wrong.push('an exception with no reason passed');
+    check(!wrong.length, `layers: the L1 rule refuses ${faults.map((x) => x[0]).join(', ')} and passes ${passes.map((x) => x[0]).join(', ')}, on fixtures`, 'not as expected: ' + wrong.join(', '));
   }
 }
 }

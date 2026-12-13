@@ -63,6 +63,7 @@ export default defineComponent({
     { name: "--textarea-fg", default: "var(--color-ink, black)" },
     { name: "--textarea-focus-ring", default: "var(--focus-ring, 2px solid steelblue)" },
     { name: "--textarea-text-padding", default: "var(--inset, 0.375em) calc(var(--text-edge, 0.875em) - var(--border, 1px))" },
+    { name: "--textarea-text-font-style", default: "inherit", note: "The text part's style, its own unless a page sets one (a queued message is set in italic by block-composer)." },
     { name: "--textarea-placeholder-fg", default: "var(--color-faint, darkgray)" },
     { name: "--textarea-mono-font", default: "var(--font-mono, ui-monospace, Menlo, monospace)" },
     { name: "--textarea-mono-font-size", default: "var(--text-label, 0.875em)" },

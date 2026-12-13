@@ -20,6 +20,8 @@
     --_combobox-corner-shape: var(--combobox-corner-shape, var(--corner-style, round));
     --_combobox-bg: var(--combobox-bg, var(--relief-flush-ground, var(--color-field, gainsboro)));
     --_combobox-fg: var(--combobox-fg, var(--color-ink, black));
+    --_combobox-text-font-size: var(--combobox-text-font-size, inherit);
+    --_combobox-text-line-height: var(--combobox-text-line-height, inherit);
     --_combobox-focus-ring: var(--combobox-focus-ring, var(--focus-ring, 2px solid steelblue));
     --_combobox-focus-offset: var(--combobox-focus-offset, 0px);
     --_combobox-placeholder-fg: var(--combobox-placeholder-fg, var(--color-faint, darkgray));
@@ -63,6 +65,7 @@
   ui-combobox { --row-radius: max(0px, calc(var(--_combobox-list-radius) - var(--_combobox-list-padding) - var(--_combobox-border-width)));
     box-sizing: border-box; display: flex; align-items: center; min-width: 0; height: var(--_combobox-height); padding-inline: 0;
     border: var(--_combobox-border-width) solid var(--_combobox-border-color); border-radius: var(--_combobox-radius); corner-shape: var(--_combobox-corner-shape); background: var(--_combobox-bg); color: var(--_combobox-fg); cursor: text; box-shadow: var(--_combobox-shadow); }
+  ui-combobox > [data-part="text"] { font-size: var(--_combobox-text-font-size); line-height: var(--_combobox-text-line-height); }
   ui-combobox[hidden], ui-combobox > [hidden] { display: none !important; }
   /* An end that holds nothing: two margins (D112). */
   ui-combobox:not([multiple], :state(affix-start))::before, ui-combobox:not([multiple], :state(affix-end))::after { content: ""; flex: none; width: var(--_combobox-end-width); }

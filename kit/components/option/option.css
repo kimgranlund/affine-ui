@@ -9,6 +9,7 @@
     --_option-end-width: var(--option-end-width, var(--margin, 0.4375em));
     --_option-end-padding-inline: var(--option-end-padding-inline, var(--margin, 0.4375em));
     --_option-end-gap: var(--option-end-gap, calc(var(--margin, 0.4375em) / 2));
+    --_option-end-fg: var(--option-end-fg, inherit);
     --_option-radius: var(--option-radius, var(--row-radius, var(--nested-radius, 0.1875em)));
     --_option-fg: var(--option-fg, var(--color-ink, black));
     --_option-active-bg: var(--option-active-bg, var(--color-tint, paleturquoise));
@@ -36,7 +37,7 @@
   /* A flex row of its own, its items centred on the row's middle, so that a keycap (an inline-flex box that aligns to the top of a line the height of the
      row) sits on the label's line; the keys are spaced by a gap, which the spaces between them no longer make. */
   ui-option > [data-part="end"] { box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: var(--_option-end-gap); flex: none; min-width: var(--_option-cell-width);
-    padding-inline: var(--_option-end-padding-inline); margin-inline-start: auto; white-space: nowrap; }
+    padding-inline: var(--_option-end-padding-inline); margin-inline-start: auto; white-space: nowrap; color: var(--_option-end-fg); }
   ui-option:state(active) { background: var(--_option-active-bg); }
   ui-option:state(selected) { font-weight: var(--_option-selected-font-weight); }
   ui-option:state(disabled) { color: var(--_option-disabled-fg); cursor: default; }

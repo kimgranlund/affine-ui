@@ -41,6 +41,7 @@ export default defineComponent({
     { name: "--option-end-width", default: "var(--margin, 0.4375em)", note: "An end that holds nothing: one margin (D112, which replaced the half height of D85), as the row's padding (a block row keeps its ellipsis). A flush list (D115) sets its rows' ends itself, to 2M less its border." },
     { name: "--option-end-padding-inline", default: "var(--margin, 0.4375em)", note: "On each side of the end part's content: the end cell is its content and this on each side, at least H." },
     { name: "--option-end-gap", default: "calc(var(--margin, 0.4375em) / 2)", note: "Between the items of an end part (the key caps of a shortcut), which are centred on the row's middle." },
+    { name: "--option-end-fg", default: "inherit", note: "The end part's colour (a shortcut, a count), the row's own unless a page sets one." },
     { name: "--option-radius", default: "var(--row-radius, var(--nested-radius, 0.1875em))" },
     { name: "--option-fg", default: "var(--color-ink, black)" },
     { name: "--option-active-bg", default: "var(--color-tint, paleturquoise)" },

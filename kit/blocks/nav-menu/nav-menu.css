@@ -43,14 +43,15 @@
   block-nav-menu a[href] { box-sizing: border-box; display: flex; align-items: center; min-height: var(--_block-nav-menu-link-height); line-height: var(--_block-nav-menu-link-line-height); padding-inline: var(--_block-nav-menu-link-padding-inline);
     border-radius: var(--_block-nav-menu-link-radius); color: var(--_block-nav-menu-link-fg); text-decoration: none; overflow-wrap: anywhere; }
   /* A link or a summary under the pointer, where one can hover, and while held: the scale's hover and press steps; the current page keeps its tint. */
-  @media (hover: hover) { block-nav-menu a[href]:hover, block-nav-menu ui-disclosure:not(:state(disabled)) > [data-part="summary"]:hover { background: var(--_block-nav-menu-hover-bg); } }
-  block-nav-menu a[href]:active, block-nav-menu ui-disclosure:not(:state(disabled)) > [data-part="summary"]:active { background: var(--_block-nav-menu-press-bg); }
+  @media (hover: hover) { block-nav-menu a[href]:hover { background: var(--_block-nav-menu-hover-bg); } }
+  block-nav-menu a[href]:active { background: var(--_block-nav-menu-press-bg); }
+  /* A summary takes the same steps, the focus ring's offset and the current page's weight through the disclosure's own public properties (a disabled one draws neither step: the disclosure holds that). */
+  block-nav-menu ui-disclosure { --disclosure-summary-hover-bg: var(--_block-nav-menu-hover-bg); --disclosure-summary-press-bg: var(--_block-nav-menu-press-bg); --disclosure-focus-offset: var(--_block-nav-menu-focus-offset); }
+  block-nav-menu ui-disclosure:has([aria-current="page"]) { --disclosure-summary-font-weight: var(--_block-nav-menu-current-font-weight); }
   /* In a panel the link's corner nests in the panel's: its radius less the padding and the border (L-108's rule for the lists); a page sets --block-nav-menu-panel-link-radius for it. */
   block-nav-menu ui-disclosure > [data-part="panel"] a[href] { border-radius: var(--_block-nav-menu-panel-link-radius); }
   block-nav-menu a[href]:focus-visible { outline: var(--_block-nav-menu-focus-ring); outline-offset: var(--_block-nav-menu-focus-offset); }
   block-nav-menu a[href][aria-current="page"] { background: var(--_block-nav-menu-current-bg); font-weight: var(--_block-nav-menu-current-font-weight); }
-  block-nav-menu ui-disclosure > [data-part="summary"]:focus-visible { outline-offset: var(--_block-nav-menu-focus-offset); }
-  block-nav-menu ui-disclosure:has([aria-current="page"]) > [data-part="summary"] { font-weight: var(--_block-nav-menu-current-font-weight); }
   block-nav-menu ui-disclosure > [data-part="panel"] { box-sizing: border-box; position: absolute; z-index: 1; width: max-content; inset-block-start: 100%; inset-inline-start: 0; margin: 0; margin-block-start: var(--_block-nav-menu-panel-offset);
     padding: var(--_block-nav-menu-panel-padding); border: var(--_block-nav-menu-panel-border-width) solid; border-color: var(--_block-nav-menu-panel-border-color); border-radius: var(--_block-nav-menu-panel-radius);
     background: var(--_block-nav-menu-panel-rim,) var(--_block-nav-menu-panel-bg); color: var(--_block-nav-menu-panel-fg); box-shadow: var(--_block-nav-menu-panel-shadow); backdrop-filter: var(--_block-nav-menu-panel-filter); }
