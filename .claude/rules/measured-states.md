@@ -3,6 +3,8 @@ paths:
   - "kit/components/**"
   - "kit/blocks/**"
   - "kit/core/**"
+  - "kit/patterns/**"
+  - "kit/shells/**"
   - "kit/test/**"
 ---
 # States decided by measuring

@@ -10,6 +10,8 @@ export default {
     { file: "loops/README.md", status: "maintained" },
     { file: "loops/board.synced.json", status: "maintained" },
     { file: "vocabulary.json", status: "maintained" },
+    { file: "code-rubric.md", status: "maintained" },
+    { file: "language-rubric.md", status: "maintained" },
     { file: "lineage.md", status: "record", date: "2026-11-23", waitsFor: "the derivations it lists as gaps" },
   ],
   pages: [

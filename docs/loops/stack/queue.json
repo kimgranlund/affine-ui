@@ -1,5 +1,5 @@
 {
-  "next": 371,
+  "next": 378,
   "green": 131,
   "layers": [
     {
@@ -10500,6 +10500,105 @@
       "checked": "static",
       "commit": "da893795",
       "green": "green-131"
+    },
+    {
+      "id": "L-371",
+      "slug": "rubric-check-lines-that-hold-today-s-cod",
+      "title": "Rubric check lines that hold today's code: K8 inherited contracts, K9 forced colours with a gradient, K11 core headers, K12 the keymap exemption list, T2 token manifest fields, the rule-line and decision-row forms; each with a fixture that fails, breaches fixed in the same layer",
+      "files": [
+        "scripts/check",
+        "kit/components",
+        "kit/core",
+        "kit/test",
+        "tokens",
+        ".claude/rules",
+        "docs/decisions.md"
+      ],
+      "after": [],
+      "state": "queued",
+      "asked": "2026-12-13T02:34:08Z"
+    },
+    {
+      "id": "L-372",
+      "slug": "core-primitives-one-copy-each-drawn-item",
+      "title": "Core primitives, one copy each: drawn items and owned items, reveal, the top modal, this.observe, hover intent, the last input's pointer type; every component and block uses them (code rubric K5, K6, K10)",
+      "files": [
+        "kit/core",
+        "kit/components",
+        "kit/blocks",
+        "kit/test"
+      ],
+      "after": [],
+      "state": "queued",
+      "asked": "2026-12-13T02:34:08Z"
+    },
+    {
+      "id": "L-373",
+      "slug": "blocks-wire-through-listen-effect-hold-a",
+      "title": "Blocks wire through listen, effect, hold and emit, and draw through views (code rubric K3, L2, L3), with their check lines",
+      "files": [
+        "kit/blocks",
+        "kit/shells",
+        "scripts/check"
+      ],
+      "after": [],
+      "state": "queued",
+      "asked": "2026-12-13T02:34:08Z"
+    },
+    {
+      "id": "L-374",
+      "slug": "patterns-blocks-and-shells-set-a-compone",
+      "title": "Patterns, blocks and shells set a component part only through its public custom properties, with the check line (code rubric L1; 34 selectors today)",
+      "files": [
+        "kit/patterns",
+        "kit/blocks",
+        "kit/shells",
+        "kit/components",
+        "scripts/check"
+      ],
+      "after": [],
+      "state": "queued",
+      "asked": "2026-12-13T02:34:08Z"
+    },
+    {
+      "id": "L-375",
+      "slug": "the-check-s-own-work-once-per-run-one-so",
+      "title": "The check's own work once per run: one source snapshot, one package install, one browser per engine, one comment stripper, no line that passes by construction, one printer per line kind (code rubric S1, S5, S6, S7)",
+      "files": [
+        "scripts"
+      ],
+      "after": [],
+      "state": "queued",
+      "asked": "2026-12-13T02:34:08Z"
+    },
+    {
+      "id": "L-376",
+      "slug": "scripts-lib-mjs-split-by-concern-the-rul",
+      "title": "scripts/lib.mjs split by concern, the rules moved to the check (code rubric S8)",
+      "files": [
+        "scripts"
+      ],
+      "after": [],
+      "state": "queued",
+      "asked": "2026-12-13T02:34:08Z"
+    },
+    {
+      "id": "L-377",
+      "slug": "language-rewrites-no-should-in-readmes-a",
+      "title": "Language rewrites: no should in READMEs and manifests, the decision table's rows whole (language rubric)",
+      "files": [
+        "README.md",
+        "packages",
+        "kit/components",
+        "kit/patterns",
+        "kit/choices.ts",
+        "tokens/CLAUDE.md",
+        "docs/decisions.md",
+        "examples"
+      ],
+      "after": [],
+      "state": "queued",
+      "asked": "2026-12-13T02:34:08Z"
     }
   ],
   "greenCounts": {
