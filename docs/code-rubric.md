@@ -66,4 +66,4 @@ Score each criterion 0 (breached), 1 (breached with a recorded reason) or 2 (hol
 | S5 | Comments are stripped by one shared helper | the comment pattern outside it gives 0 | 18 copies; `preupgrade-check.mjs:14` differs | refactor L-375 (`scripts/strip.mjs`) |
 | S6 | Each expensive derivation runs once per check run | a counter on `catalog()`, `siteAssets()`, `npm pack` | about 11 catalogs, 3 packs | refactor L-375 |
 | S7 | One printer per line kind | no direct `console.log` of `stale`, `note` or `time` in a section | `check/vocabulary.mjs:29` | check, L-375 |
-| S8 | A module has one concern | exports clustered by concern | `scripts/lib.mjs`: 188 exports, about 13 concerns | queued refactor |
+| S8 | A module has one concern | exports clustered by concern | `scripts/lib.mjs`: 188 exports, about 13 concerns | refactor L-376 (lib.mjs into `scripts/fs.mjs` and `scripts/build/`); its layering by check, one concern at review |

@@ -12,7 +12,7 @@ components/<id>/<id>.js           the class: importing it registers nothing; <id
 components/<id>/<id>.css          its look: plain CSS on the tag, in the cascade layer kit
 components/<id>/<id>.manifest.ts  its contract, typed by kit/manifest.ts
 components/toggle/, text-field/   bases, not elements: UIToggleElement (checkbox, switch), UITextElement (input, number, textarea), each with a CSS file; text/ is ui-text
-components/shared.js              press, tabStop, place, anchored; option/context.js: SelectContext (select, listbox); icon/marks.js: the kit's glyphs
+components/shared.js              press, tabStop; option/context.js: SelectContext (select, listbox); icon/marks.js: the kit's glyphs
 choices.ts, a2ui.ts, catalog.json, catalog.md   which to use when; A2UI's 18 components mapped to Affine markup; the catalog is generated, not in git (npm run build)
 test/                 suite.js (FILES) runs each <name>.test.js over harness.js; cases.js (reach cases, FROZEN); conformance.js; beforechange/
 ```
