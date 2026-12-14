@@ -1,5 +1,5 @@
 {
-  "next": 404,
+  "next": 405,
   "green": 136,
   "layers": [
     {
@@ -11358,6 +11358,26 @@
       "finished": "2026-12-14T17:19:10Z",
       "checked": "static, site",
       "commit": "4f61abf"
+    },
+    {
+      "id": "L-404",
+      "slug": "k8-for-button-s-invalid-and-the-affix-st",
+      "title": "K8 for button's invalid and the affix states: a base's conditional states, by its chain",
+      "files": [
+        "scripts/check/kit.mjs",
+        "docs/code-rubric.md"
+      ],
+      "after": [
+        "L-403"
+      ],
+      "state": "done",
+      "asked": "2026-12-14T17:19:52Z",
+      "base": "2028d01",
+      "started": "2026-12-14T17:19:52Z",
+      "before": [],
+      "finished": "2026-12-14T17:29:41Z",
+      "checked": "static",
+      "commit": "abbd6b5"
     }
   ],
   "greenCounts": {

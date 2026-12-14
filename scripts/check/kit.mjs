@@ -585,22 +585,28 @@ check(formatTests.status === 0, 'site: the markup formatter (Node tests: real ma
 }
 // ---- the architecture review's criteria K8, K9 and K11 (docs/code-rubric.md; L-371): what a base gives its subclasses is in their manifests, a gradient or mask has its forced-colours rule, a core header names its imports ----
 {
-  // K8. What each base's own code gives every subclass, read from the base's source below (the table's names must be written there): the events and states a manifest of a component on that base declares.
-  // Not in the table, on purpose: `invalid` and `user-invalid` (form.js sets them on a button too, which never has a validity, so its manifest holds neither), and the affix states, which only a subclass that sets `static affixes` draws (text-field.js).
+  // K8. What each base's own code gives every subclass, read from the base's source below (the table's names must be written there): the events and states a manifest of a component on that base declares,
+  // through its base's chain (UITextElement and UIToggleElement are UIFormElements). A state only some subclasses take has a `when`, read from the subclass's own class source (L-404):
+  // `invalid` and `user-invalid` (form.js) unless the class's problem() is a bare `return null` (ui-button, which no value makes invalid; a page's setCustomValidity still can, as a native submit button's);
+  // the affix states (text-field.js) where the class sets `static ends = true`.
+  const NO_PROBLEM = /\bproblem\(\)\s*\{\s*return null;?\s*\}/, ENDS = /\bstatic ends = true\b/;
   const INHERITED = {
-    UITextElement: { file: 'kit/components/text-field/text-field.js', events: { beforeinput: /\.listen\(part, 'beforeinput'/ }, states: { empty: /this\.state\('empty'/ } },
-    UIFormElement: { file: 'kit/core/form.js', events: {}, states: { disabled: /this\.state\('disabled'/ } },
-    UIToggleElement: { file: 'kit/components/toggle/toggle.js', events: {}, states: { checked: /this\.state\('checked'/ } },
+    UITextElement: { file: 'kit/components/text-field/text-field.js', parent: 'UIFormElement', events: { beforeinput: /\.listen\(part, 'beforeinput'/ }, states: { empty: /this\.state\('empty'/, 'affix-start': /this\.state\('affix-start'/, 'affix-end': /this\.state\('affix-end'/ }, when: { 'affix-start': (src) => ENDS.test(src), 'affix-end': (src) => ENDS.test(src) } },
+    UIFormElement: { file: 'kit/core/form.js', events: {}, states: { disabled: /this\.state\('disabled'/, invalid: /this\.state\('invalid'/, 'user-invalid': /this\.state\('user-invalid'/ }, when: { invalid: (src) => !NO_PROBLEM.test(src), 'user-invalid': (src) => !NO_PROBLEM.test(src) } },
+    UIToggleElement: { file: 'kit/components/toggle/toggle.js', parent: 'UIFormElement', events: {}, states: { checked: /this\.state\('checked'/ } },
   };
-  const inheritedProblems = (m) => {
-    const want = INHERITED[m.base];
-    if (!want) return [];
-    const events = new Set((m.events ?? []).map((e) => e.name)), states = new Set((m.states ?? []).map((s) => (typeof s === 'string' ? s : s.name)));
-    return [...Object.keys(want.events).filter((n) => !events.has(n)).map((n) => `events lacks ${n}`), ...Object.keys(want.states).filter((n) => !states.has(n)).map((n) => `states lacks ${n}`)]
-      .map((x) => `${x}, which ${m.base} gives it (${want.file})`);
+  /** What `m` (a manifest) lacks of its base chain's events and states; `src` is its class's source, comments stripped, which each `when` reads. */
+  const inheritedProblems = (m, src = '') => {
+    const events = new Set((m.events ?? []).map((e) => e.name)), states = new Set((m.states ?? []).map((s) => (typeof s === 'string' ? s : s.name))), out = [];
+    for (let base = m.base; INHERITED[base]; base = INHERITED[base].parent) {
+      const want = INHERITED[base], owed = (n) => !want.when?.[n] || want.when[n](src);
+      out.push(...[...Object.keys(want.events).filter((n) => owed(n) && !events.has(n)).map((n) => `events lacks ${n}`), ...Object.keys(want.states).filter((n) => owed(n) && !states.has(n)).map((n) => `states lacks ${n}`)].map((x) => `${x}, which ${base} gives it (${want.file})`));
+    }
+    return out;
   };
-  const k8 = list.flatMap((m) => inheritedProblems(m).map((p) => `${m.tag}: ${p}`));
-  check(!k8.length, 'kit: each component declares the events and states its base class gives it (K8: UITextElement beforeinput and empty, UIFormElement disabled, UIToggleElement checked)', k8.join('; '));
+  const k8 = [];
+  for (const m of list) k8.push(...inheritedProblems(m, stripComments((await read(`kit/components/${m.id}/${m.file}`)) ?? '')).map((p) => `${m.tag}: ${p}`));
+  check(!k8.length, 'kit: each component declares the events and states its base chain gives it (K8: UITextElement beforeinput, empty and, with static ends, the affix states; UIFormElement disabled and, unless problem() is null, invalid and user-invalid; UIToggleElement checked)', k8.join('; '));
   {
     const grounding = [];
     for (const [base, t] of Object.entries(INHERITED)) {
@@ -608,10 +614,17 @@ check(formatTests.status === 0, 'site: the markup formatter (Node tests: real ma
       for (const [n, re] of [...Object.entries(t.events), ...Object.entries(t.states)]) if (!re.test(code)) grounding.push(`${base}'s table names ${n}, which ${t.file} does not write`);
     }
     check(!grounding.length && Object.keys(INHERITED).every((b) => list.some((m) => m.base === b)), 'kit: each name the K8 table gives a base is written by that base\'s source, and each base has a component', grounding.join('; '));
-    const probe = { base: 'UITextElement', events: [{ name: 'beforeinput' }], states: [{ name: 'empty' }] };
-    const bad = [['an event missing', { ...probe, events: [] }, /events lacks beforeinput/], ['a state missing', { ...probe, states: [] }, /states lacks empty/], ['a string state is read', { ...probe, states: ['empty'] }, null], ['the toggle base', { base: 'UIToggleElement', events: [], states: [] }, /states lacks checked/], ['the form base', { base: 'UIFormElement', events: [], states: [] }, /states lacks disabled/]]
-      .filter(([, m, want]) => (want ? !inheritedProblems(m).some((p) => want.test(p)) : inheritedProblems(m).length));
-    check(!inheritedProblems(probe).length && !bad.length, 'kit: the K8 rule passes a manifest that holds what its base gives and refuses each one that lacks an event or a state, on fixtures', 'not as expected: ' + bad.map((b) => b[0]).join(', '));
+    const form = ['disabled', 'invalid', 'user-invalid'].map((name) => ({ name }));
+    const probe = { base: 'UITextElement', events: [{ name: 'beforeinput' }], states: [{ name: 'empty' }, ...form] };
+    const ends = 'class X extends UITextElement { static ends = true; }', none = 'class B extends UIFormElement { problem() { return null; } }';
+    const affixed = { ...probe, states: [...probe.states, { name: 'affix-start' }, { name: 'affix-end' }] };
+    const cases = [['an event missing', { ...probe, events: [] }, '', /events lacks beforeinput/], ['a state missing', { ...probe, states: form }, '', /states lacks empty/], ['a string state is read', { ...probe, states: ['empty', 'disabled', 'invalid', 'user-invalid'] }, '', null],
+      ['the toggle base', { base: 'UIToggleElement', events: [], states: [{ name: 'checked' }] }, '', /states lacks disabled, which UIFormElement/], ['the toggle base\'s own', { base: 'UIToggleElement', events: [], states: form }, '', /states lacks checked/],
+      ['the form base', { base: 'UIFormElement', events: [], states: [] }, '', /states lacks invalid/], ['a form class whose problem() is null', { base: 'UIFormElement', events: [], states: [{ name: 'disabled' }] }, none, null],
+      ['the same class without its null problem()', { base: 'UIFormElement', events: [], states: [{ name: 'disabled' }] }, 'class B extends UIFormElement { problem() { return this.x; } }', /states lacks user-invalid/],
+      ['an ends class without its affix states', probe, ends, /states lacks affix-start/], ['an ends class with them', affixed, ends, null], ['a class without ends', probe, 'class Y extends UITextElement { static ends = false; }', null]];
+    const bad = cases.filter(([, m, src, want]) => (want ? !inheritedProblems(m, src).some((p) => want.test(p)) : inheritedProblems(m, src).length));
+    check(!inheritedProblems(probe).length && !bad.length, 'kit: the K8 rule passes a manifest that holds what its base chain gives and refuses each one that lacks an event or a state, a conditional state read from its class (affix states with static ends, invalid unless problem() is null), on fixtures', 'not as expected: ' + bad.map((b) => b[0]).join(', '));
   }
 
   // K9. A stylesheet that paints a box with a gradient, a mask or an image in `background`, `background-image`, `mask` or `mask-image` has a forced-colours rule that keeps its colours, as spinner.css has: the browser drops
