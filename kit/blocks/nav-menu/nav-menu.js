@@ -38,9 +38,8 @@
 import { UIElement } from '../../core/element.js';
 import { dismissable } from '../../core/dismiss.js';
 import { anchorPopup } from '../../core/popup.js';
+import { drawnOnPage as drawn } from '../../core/roving.js';
 
-/** Drawn: no `hidden` on it or above it, a box, and not visibility: hidden (a class or a style hides it as well). @param {Element} el */
-const drawn = (el) => !el.closest('[hidden]') && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
 /** The open disclosures that are drawn, in document order. @param {ParentNode} root @returns {HTMLElement[]} */
 const openOnes = (root) => /** @type {HTMLElement[]} */ ([...root.querySelectorAll('ui-disclosure[open]')]).filter(drawn);
 

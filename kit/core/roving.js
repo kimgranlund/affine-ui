@@ -44,6 +44,9 @@
  *                                  to root has the `hidden` attribute (read as an attribute: a custom element may define the property) or computes display: none, and its own visibility is not hidden or collapse (a root that is itself
  *                                  visibility: hidden does not hide it). Whatever is above root does not count, so the items of a closed popup,
  *                                  dialog or panel are still its items and the tab stop is written before it opens.
+ *   drawnOnPage(el) → boolean                whether `el` is drawn on the page, judged up to the document (L-405): connected, no `hidden` attribute on it or above it, and drawn by checkVisibility
+ *                                  with visibility (no display: none above, not visibility: hidden or collapse). Where an element inside a closed dialog or popup must not count (a grid's
+ *                                  cells, a nav menu's open disclosure, an index's preview row); drawnIn, which stops at a container, is what a keyed container hands roving.
  *   itemsOf(root, selector, own?) → HTMLElement[]   the elements below root that match `selector`, that root owns (with `own`, a selector for
  *                                  the container: the element's nearest `own` ancestor is root, so a nested container's items are not
  *                                  taken) and that are drawn. What a container hands roving as `items`.
@@ -85,6 +88,9 @@ export function drawnIn(root, el) {
   const own = getComputedStyle(el).visibility;
   return own === 'visible' || getComputedStyle(root).visibility !== 'visible';
 }
+
+/** @param {Element} el @returns {boolean} */
+export const drawnOnPage = (el) => el.isConnected && !el.closest('[hidden]') && el.checkVisibility({ visibilityProperty: true });
 
 /** @param {Element} root @param {string} selector @param {string} [own] @returns {HTMLElement[]} */
 export const itemsOf = (root, selector, own) => /** @type {HTMLElement[]} */ ([...root.querySelectorAll(selector)].filter((el) => (!own || el.closest(own) === root) && drawnIn(root, el)));

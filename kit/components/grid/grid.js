@@ -39,7 +39,7 @@
  */
 import { UIElement } from '../../core/element.js';
 import { signal } from '../../core/signals.js';
-import { gridNav } from '../../core/roving.js';
+import { gridNav, drawnOnPage } from '../../core/roving.js';
 import { reveal } from '../../core/fit.js';
 
 /** What counts as a control inside a cell. */
@@ -51,8 +51,8 @@ export const attr = (el, name, value) => {
   if (value === null) el.removeAttribute(name); else el.setAttribute(name, value);
 };
 
-/** Drawn: neither it nor anything above it is hidden, display: none, visibility: hidden or visibility: collapse. @param {Element} el */
-export const drawn = (el) => el.isConnected && el.checkVisibility({ visibilityProperty: true });
+/** Drawn on the page (drawnOnPage in ../../core/roving.js): neither it nor anything above it is hidden, display: none, visibility: hidden or visibility: collapse. Kept as this module's export for ui-treegrid and pages. */
+export const drawn = drawnOnPage;
 
 /** The elements whose style or class may hide a row or a cell: the table's own parts, and the grid. gridNav's observer counts a style or class change on these only. */
 const PARTS = new Set(['table', 'caption', 'colgroup', 'thead', 'tbody', 'tfoot', 'tr', 'td', 'th', 'ui-grid', 'ui-treegrid']);

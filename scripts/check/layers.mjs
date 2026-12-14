@@ -168,9 +168,7 @@ for (const l of await layerLines(diskFs, layerData)) check(l.ok, l.what, l.detai
     'kit/blocks/trigger/trigger.js': { setTimeout: 1, why: `#later, ${HELD}` },
   };
   const K5_OPEN = {
-    'kit/blocks/nav-menu/nav-menu.js': { 'getClientRects().length': 1, why: 'it judges the whole page, not up to a container (kit/core/roving.js drawnIn stops at the container; L-372 left it on purpose)' },
-    'kit/blocks/index/block-index.js': { 'getClientRects().length': 1, 'checkVisibility({ visibilityProperty': 1, why: 'drawn judges the whole page, not up to a container (L-372 left it on purpose), and tabStops lists the Tab stops of the preview, not the items of a keyed container' },
-    'kit/components/grid/grid.js': { 'checkVisibility({ visibilityProperty': 1, why: "drawn is the grid's exported page-wide test (L-372 left it on purpose)" },
+    'kit/blocks/index/block-index.js': { 'checkVisibility({ visibilityProperty': 1, why: 'tabStops lists the Tab stops of the preview, not the items of a keyed container (its page-wide drawn is drawnOnPage since L-405)' },
     'kit/components/list/list.js': { 'checkVisibility({ visibilityProperty': 1, why: 'the list reads the boxes of its own rows to follow the end, not the items of a keyed container' },
     'kit/components/tabs/tabs.js': { 'disabledOf declared': 1, why: "a tab's disabled is read from the attribute, because a member the page has not defined yet has no property (the comment above it in tabs.js)" },
   };

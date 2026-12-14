@@ -1,5 +1,5 @@
 {
-  "next": 405,
+  "next": 406,
   "green": 136,
   "layers": [
     {
@@ -11378,6 +11378,30 @@
       "finished": "2026-12-14T17:29:41Z",
       "checked": "static",
       "commit": "abbd6b5"
+    },
+    {
+      "id": "L-405",
+      "slug": "one-page-wide-drawn-test-drawnonpage-in-",
+      "title": "One page-wide drawn test: drawnOnPage in roving.js for grid, block-index and nav-menu",
+      "files": [
+        "kit/core/roving.js",
+        "kit/components/grid/grid.js",
+        "kit/blocks/index/block-index.js",
+        "kit/blocks/nav-menu/nav-menu.js",
+        "scripts/check/layers.mjs",
+        "kit/test/block-index.test.js"
+      ],
+      "after": [
+        "L-404"
+      ],
+      "state": "done",
+      "asked": "2026-12-14T17:30:28Z",
+      "base": "437e7db",
+      "started": "2026-12-14T17:30:28Z",
+      "before": [],
+      "finished": "2026-12-14T17:41:05Z",
+      "checked": "static, block-index,block-nav-menu,grid,treegrid",
+      "commit": "07c76bf"
     }
   ],
   "greenCounts": {

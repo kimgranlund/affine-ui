@@ -23,7 +23,7 @@
  * Rows: one Tab stop. The roving item of a row is the first a[href] of its row (core/roving.js, focus mode): Up, Down,
  * Home, End and the Page keys move between the rows shown (no `hidden` on or above them, not display: none; a closed dialog
  * around the block does not count, so the tab stop is written before it opens); Enter is the link's own. A row that is not drawn (its own
- * `hidden`, an ancestor's, display: none) is never an item, never focused and never matched. Down in the search goes to the first
+ * `hidden`, an ancestor's, display: none; visibility: hidden for its preview, drawnOnPage in core/roving.js) is never an item, never focused and never matched. Down in the search goes to the first
  * drawn row; Up on the first drawn row goes back to the search.
  *
  * Search: each `input` of the search filters the body rows by their text (case-insensitive, white space collapsed, the preview
@@ -60,7 +60,7 @@
  * table's next stop after the row, or, with none, on past the block as the browser goes. State `previewing` while it is open.
  */
 import { UIElement } from '../../core/element.js';
-import { roving } from '../../core/roving.js';
+import { roving, drawnOnPage as drawn } from '../../core/roving.js';
 import { fit, lengths } from '../../core/fit.js';
 import { anchorPopup } from '../../core/popup.js';
 import { dismissable } from '../../core/dismiss.js';
@@ -68,8 +68,6 @@ import { announce } from '../../core/live.js';
 import { mount } from '../../core/jsx.js';
 import { Caption, Card } from './index.view.js';
 
-/** Drawn now: no `hidden` on it or above it, and a box. @param {Element} el */
-const drawn = (el) => !el.closest('[hidden]') && el.getClientRects().length > 0;
 /** Whether any of the row is inside the viewport and every box that clips it (overflow other than visible). @param {Element} row */
 const inView = (row) => {
   const r = row.getBoundingClientRect(), doc = row.ownerDocument;

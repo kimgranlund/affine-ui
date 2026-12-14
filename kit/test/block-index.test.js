@@ -158,6 +158,18 @@ await test('block-index: a mouse opens it after the delay (not at 100 ms, open b
   eq(open(f), CLOSED, 'closed after leaving both');
 });
 
+await test('block-index: a row hidden by visibility while a hover waits opens no preview (drawnOnPage, L-405)', async () => {
+  const f = await fixture();
+  await drive([{ move: away() }]);
+  await drive([{ move: mid(f.link('switch')) }]);
+  eq(open(f), CLOSED, 'nothing open while the delay runs');
+  f.tr('switch').style.visibility = 'hidden';
+  await wait(300);
+  eq(open(f), CLOSED, 'a row made visibility: hidden before the delay ends opens nothing');
+  f.tr('switch').style.visibility = '';
+  await drive([{ move: away() }]);
+});
+
 await test('block-index: a touch over a row opens nothing; the preview button toggles it, and is drawn only where the pointer cannot hover', async () => {
   const f = await fixture();
   const b = f.tr('slider').querySelector('[data-part="preview-button"]');
