@@ -76,7 +76,7 @@ export default defineComponent({
     { name: "--upload-list-padding-inline-end", default: "var(--control-margin, 0.4375em)", note: "After the names, so text ends two margins from the end edge when the clear part is hidden." },
     { name: "--upload-button-height", default: "var(--small-nested-height, calc(24em / 14))", note: "The button and clear parts: nested controls, as a small ui-button. Their fallbacks are over the label's size, their own." },
     { name: "--upload-button-padding-inline", default: "var(--control-margin, 0.5em)" },
-    { name: "--upload-button-radius", default: "var(--radius-nested, calc(3em / 14))" },
+    { name: "--upload-button-radius", default: "var(--radius-nested, calc(7em / 14))" },
     { name: "--upload-button-border-color", default: "var(--color-edge, lightgray)" },
     { name: "--upload-button-bg", default: "var(--color-over-1, white)" },
     { name: "--upload-button-hover-bg", default: "var(--color-hover, gainsboro)", note: "The button's and the clear button's ground under the pointer, where a pointer can hover; not while disabled." },

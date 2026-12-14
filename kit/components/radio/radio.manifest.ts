@@ -39,7 +39,7 @@ export default defineComponent({
   properties: [
     { name: "--radio-gap", default: "var(--control-gutter, 0.4375em)" },
     { name: "--radio-min-height", default: "max(var(--control-slot, 1.5em), var(--_radio-mark-size))" },
-    { name: "--radio-radius", default: "var(--radius-nested, 0.1875em)" },
+    { name: "--radio-radius", default: "var(--radius-nested, 0.4375em)" },
     { name: "--radio-focus-ring", default: "var(--color-focus-ring, 2px solid steelblue)" },
     { name: "--radio-mark-size", default: "var(--small-mark-md, 1.25em)", note: "The mark at the default size, md." },
     { name: "--radio-mark-margin", default: "calc((var(--_radio-min-height) - var(--_radio-mark-size)) / 2)" },

@@ -54,7 +54,7 @@ export default defineComponent({
   properties: [
     { name: "--checkbox-gap", default: "var(--control-gutter, 0.4375em)" },
     { name: "--checkbox-min-height", default: "max(var(--control-slot, 1.5em), var(--_checkbox-mark-size))" },
-    { name: "--checkbox-radius", default: "var(--radius-nested, 0.1875em)" },
+    { name: "--checkbox-radius", default: "var(--radius-nested, 0.4375em)" },
     { name: "--checkbox-focus-ring", default: "var(--color-focus-ring, 2px solid steelblue)" },
     { name: "--checkbox-mark-size", default: "var(--small-mark-md, 1.25em)", note: "The box at the default size, md: between F and S (1.5F − 4)." },
     { name: "--checkbox-mark-margin", default: "calc((var(--_checkbox-min-height) - var(--_checkbox-mark-size)) / 2)" },

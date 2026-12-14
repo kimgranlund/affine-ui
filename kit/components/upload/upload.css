@@ -21,7 +21,7 @@
     --_upload-list-padding-inline-end: var(--upload-list-padding-inline-end, var(--control-margin, 0.4375em));
     --_upload-button-height: var(--upload-button-height, var(--small-nested-height, calc(24em / 14)));
     --_upload-button-padding-inline: var(--upload-button-padding-inline, var(--control-margin, 0.5em));
-    --_upload-button-radius: var(--upload-button-radius, var(--radius-nested, calc(3em / 14)));
+    --_upload-button-radius: var(--upload-button-radius, var(--radius-nested, calc(7em / 14)));
     --_upload-button-border-color: var(--upload-button-border-color, var(--color-edge, lightgray));
     --_upload-button-bg: var(--upload-button-bg, var(--color-over-1, white));
     --_upload-button-hover-bg: var(--upload-button-hover-bg, var(--color-hover, gainsboro));

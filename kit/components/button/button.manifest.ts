@@ -100,7 +100,7 @@ export default defineComponent({
     { name: "--button-sm-height", default: "var(--small-nested-height, calc(24em / 14))", note: "Size sm: its height and corner radius; its ends are cells of its height." },
     { name: "--button-sm-cell-width", default: "calc(var(--control-end-cell-share, 1) * var(--_button-sm-height) - 2 * var(--_button-border-width))", note: "Size sm: an end cell, `--control-end-cell-share` × its height less two borders (by default its height less two borders), a square inside the border, as --button-cell-width is at md (L-114)." },
     { name: "--button-sm-end-width", default: "calc(var(--control-end-empty-share, 0.5) * var(--_button-sm-height) - var(--_button-border-width))", note: "Size sm: an end that holds nothing, `--control-end-empty-share` × its height less the border (by default half its height less the border), as --button-end-width is at md (L-114)." },
-    { name: "--button-sm-radius", default: "var(--radius-nested, calc(3em / 14))" },
+    { name: "--button-sm-radius", default: "var(--radius-nested, calc(7em / 14))" },
     { name: "--button-sm-icon-glyph-size", default: "var(--type-label, 1em)" },
     { name: "--button-font-weight", default: "500" },
     { name: "--button-line-height", default: "1", note: "The label text's own line height. At size md the line is the content box, H less two borders, held by the two ends as struts, so the text and a badge, a key, a spinner or an avatar in the label sit centred on H / 2 (a badge, a key or an avatar is moved half the line down and half its height up, which moves no other box)." },

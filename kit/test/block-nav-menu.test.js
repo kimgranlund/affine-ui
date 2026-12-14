@@ -48,14 +48,14 @@ await test('block-nav-menu: geometry at 10, 14 and 22px: links are one control t
   }
 });
 
-await test('block-nav-menu: a link in a panel nests its corner in the panel\'s (radius less padding and border); a bar link keeps the control radius, at 10, 14 and 22px', async () => {
+await test('block-nav-menu: a link in a panel nests its corner in the panel\'s (D167: radius less padding and border, at least half the radius and the inset); a bar link keeps the control radius, at 10, 14 and 22px', async () => {
   for (const F of [10, 14, 22]) {
     const w = await mount(`<div class="scope" style="font-size:${F}px">${menu({ prod: { open: true } })}</div>`);
     const nm = w.querySelector('#nm'), panel = nm.querySelector('#d-prod > [data-part="panel"]');
     const px = (v) => parseFloat(v);
     const ps = getComputedStyle(panel), cur = getComputedStyle(nm.querySelector('#a-prod-two'));
-    const want = Math.max(0, px(ps.borderTopLeftRadius) - px(ps.paddingTop) - px(ps.borderTopWidth));
-    near(px(cur.borderTopLeftRadius), want, `${F}px: the panel link's corner is the panel's less padding and border`);
+    const R = px(ps.borderTopLeftRadius), inset = px(ps.paddingTop) + px(ps.borderTopWidth), want = Math.min(R, Math.max(R / 2, R - inset, inset)); // D167
+    near(px(cur.borderTopLeftRadius), want, `${F}px: the panel link's corner is the panel's by D167`);
     eq(want < px(ps.borderTopLeftRadius), true, `${F}px: the link's corner is tighter than the panel's`);
     near(px(getComputedStyle(nm.querySelector('#home')).borderTopLeftRadius), token(w, '--radius-control'), `${F}px: a bar link keeps the control radius`);
   }

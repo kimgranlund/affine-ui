@@ -11563,8 +11563,14 @@
         "docs/model.md"
       ],
       "after": [],
-      "state": "queued",
-      "asked": "2026-12-14T20:41:32Z"
+      "state": "done",
+      "asked": "2026-12-14T20:41:32Z",
+      "base": "5427b40a",
+      "started": "2026-12-14T20:51:58Z",
+      "before": [],
+      "checked": "static",
+      "finished": "2026-12-14T21:35:36Z",
+      "commit": "8e58cb34"
     }
   ],
   "greenCounts": {

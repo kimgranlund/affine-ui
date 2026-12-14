@@ -45,7 +45,7 @@ export default definePattern({
     { name: "--pattern-prose-code-font", default: "var(--font-mono, ui-monospace, Menlo, monospace)" },
     { name: "--pattern-prose-code-size", default: "var(--type-label, 0.875em)", note: "Inline code is the label size." },
     { name: "--pattern-prose-code-padding", default: "var(--control-inset, calc(0.375em / 0.875))", note: "At each side of inline code; the fallback is over the code's size at 16px." },
-    { name: "--pattern-prose-code-radius", default: "var(--radius-nested, calc(0.1875em / 0.875))", note: "One level in, r − M: inline code sits inside the line." },
+    { name: "--pattern-prose-code-radius", default: "var(--radius-nested, calc(0.4375em / 0.875))", note: "One level in (D167): inline code sits inside the line, its corner nested in the control radius by the margin." },
     { name: "--pattern-prose-code-bg", default: "var(--color-field, gainsboro)", note: "The field ground, which is neutral alpha 2 (D170): a quiet ground that differs from the page's own in both schemes." },
     { name: "--pattern-prose-fg", default: "var(--color-ink, black)" },
     { name: "--pattern-prose-heading-fg", default: "var(--color-strong, black)" },

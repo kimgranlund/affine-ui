@@ -125,7 +125,7 @@ function jig(block, homes, themes, again) {
     { target: "--small-mark-lg", label: "Mark lg", formula: "icon lg: S" },
     { target: "--small-switch-width-lg", label: "Switch width lg", formula: "2 × mark lg − 4 × B" },
     { target: "--small-nested-height", label: "Nested control height", formula: "S" },
-    { target: "--radius-nested", label: "Nested control radius", formula: "radius − margin" },
+    { target: "--radius-nested", label: "Nested control radius", formula: "radius − margin, at least margin and radius ÷ 2 (0 at no margin)" },
     { target: "--radius-control", label: "Radius", formula: "radius slope × F + radius offset, capped at H ÷ 2" },
     { target: "--levels-field-gap", label: "Field gap", formula: "field gap ƒ × margin" },
     { target: "--levels-group-gap", label: "Group gap", formula: "group gap ƒ × H" },

@@ -6,7 +6,7 @@
   ui-switch {
     --_switch-gap: var(--switch-gap, var(--control-gutter, 0.4375em));
     --_switch-min-height: var(--switch-min-height, max(var(--control-slot, 1.5em), var(--_switch-track-height)));
-    --_switch-radius: var(--switch-radius, var(--radius-nested, 0.1875em));
+    --_switch-radius: var(--switch-radius, var(--radius-nested, 0.4375em));
     --_switch-focus-ring: var(--switch-focus-ring, var(--color-focus-ring, 2px solid steelblue));
     --_switch-track-width: var(--switch-track-width, var(--small-switch-width-md, 2.25em));
     --_switch-track-height: var(--switch-track-height, var(--small-mark-md, 1.25em));

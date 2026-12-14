@@ -5,6 +5,7 @@ import '../components/menu-item/menu-item.define.js';
 import { openDialog } from '../core/dialog.js';
 import { eq, test, mount, drive, mid, press, task, until, mirrored } from './harness.js';
 
+const nest = (R, inset) => (inset === 0 ? 0 : Math.min(R, Math.max(R / 2, R - inset, inset))); // D167: the corner a contained element takes in a container of radius R, inset in
 const $ = (id) => document.getElementById(id);
 const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
 const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
@@ -33,7 +34,7 @@ for (const f of [10, 14, 22]) {
     near(parseFloat(st.borderTopWidth), token(w, '--control-border'), 'border');
     near(parseFloat(st.borderTopLeftRadius), token(w, '--radius-control'), 'radius');
     near(r($('cut')).height, token(w, '--control-height'), 'a row is one control tall');
-    near(parseFloat(getComputedStyle($('cut')).borderTopLeftRadius), Math.max(0, token(w, '--radius-control') - token(w, '--control-inset') - token(w, '--control-border')), 'a row\'s corner is the list\'s less its padding and border');
+    near(parseFloat(getComputedStyle($('cut')).borderTopLeftRadius), nest(token(w, '--radius-control'), token(w, '--control-inset') + token(w, '--control-border')), 'a row\'s corner nests in the list\'s by its padding and border (D167)');
     near(r($('cut')).top, r(m).top + token(w, '--control-border') + token(w, '--control-inset'), 'the first row sits inside the border and the padding');
     $('send').click();
     await settle(w);
@@ -46,16 +47,16 @@ for (const f of [10, 14, 22]) {
   });
 }
 
-await test('ui-menu: a page that sets the menu\'s radius sets its rows\' corner with it (the radius less the padding and the border), and a menu with no room for one leaves square rows', async () => {
+await test('ui-menu: a page that sets the menu\'s radius sets its rows\' corner with it (D167: the radius less the padding and the border, at least half the radius and the inset), and a menu with no room for one never gives its rows more than its own corner', async () => {
   const w = await mount(menu(14, ' style="--menu-radius: 20px"'));
   const m = $('m');
   m.open = true;
   await settle(w);
   await frames();
-  near(parseFloat(getComputedStyle($('cut')).borderTopLeftRadius), 20 - token(w, '--control-inset') - token(w, '--control-border'), 'rows follow the list');
+  near(parseFloat(getComputedStyle($('cut')).borderTopLeftRadius), nest(20, token(w, '--control-inset') + token(w, '--control-border')), 'rows follow the list');
   m.style.setProperty('--menu-radius', '2px');
   await frames();
-  near(parseFloat(getComputedStyle($('cut')).borderTopLeftRadius), 0, 'never negative');
+  near(parseFloat(getComputedStyle($('cut')).borderTopLeftRadius), 2, 'never over the menu\'s own corner (it was 0 before D167)');
   m.open = false;
   await settle(w);
 });

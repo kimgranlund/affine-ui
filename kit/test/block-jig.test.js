@@ -1504,11 +1504,11 @@ const PANEL_SNAPSHOT = `
 <output>20 px</output>
 </div>
 <div class="read">
-<span>Nested control radius<span class="f">radius − margin</span>
+<span>Nested control radius<span class="f">radius − margin, at least margin and radius ÷ 2 (0 at no margin)</span>
 <span class="f ln">
 </span>
 </span>
-<output>3 px</output>
+<output>5 px</output>
 </div>
 <div class="read">
 <span>Radius<span class="f">radius slope × F + radius offset, capped at H ÷ 2</span>

@@ -33,7 +33,7 @@
     --_input-kbd-height: var(--input-kbd-height, var(--small-nested-height, calc(24em / 14)));
     --_input-kbd-padding-inline: var(--input-kbd-padding-inline, var(--control-margin, 0.5em));
     --_input-kbd-border-color: var(--input-kbd-border-color, var(--color-line, gainsboro));
-    --_input-kbd-radius: var(--input-kbd-radius, var(--radius-nested, calc(3em / 14)));
+    --_input-kbd-radius: var(--input-kbd-radius, var(--radius-nested, calc(7em / 14)));
     --_input-kbd-bg: var(--input-kbd-bg, var(--color-over-1, white));
     --_input-kbd-fg: var(--input-kbd-fg, var(--color-muted, dimgray));
     --_input-kbd-font-size: var(--input-kbd-font-size, var(--type-label, 0.875em));

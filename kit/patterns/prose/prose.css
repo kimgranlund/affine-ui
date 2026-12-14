@@ -27,7 +27,7 @@
     --_pattern-prose-code-font: var(--pattern-prose-code-font, var(--font-mono, ui-monospace, Menlo, monospace));
     --_pattern-prose-code-size: var(--pattern-prose-code-size, var(--type-label, 0.875em));
     --_pattern-prose-code-padding: var(--pattern-prose-code-padding, var(--control-inset, calc(0.375em / 0.875)));
-    --_pattern-prose-code-radius: var(--pattern-prose-code-radius, var(--radius-nested, calc(0.1875em / 0.875)));
+    --_pattern-prose-code-radius: var(--pattern-prose-code-radius, var(--radius-nested, calc(0.4375em / 0.875)));
     --_pattern-prose-code-bg: var(--pattern-prose-code-bg, var(--color-field, gainsboro));
     --_pattern-prose-fg: var(--pattern-prose-fg, var(--color-ink, black));
     --_pattern-prose-heading-fg: var(--pattern-prose-heading-fg, var(--color-strong, black));

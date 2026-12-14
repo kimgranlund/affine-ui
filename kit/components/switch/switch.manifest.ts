@@ -54,7 +54,7 @@ export default defineComponent({
   properties: [
     { name: "--switch-gap", default: "var(--control-gutter, 0.4375em)" },
     { name: "--switch-min-height", default: "max(var(--control-slot, 1.5em), var(--_switch-track-height))" },
-    { name: "--switch-radius", default: "var(--radius-nested, 0.1875em)" },
+    { name: "--switch-radius", default: "var(--radius-nested, 0.4375em)" },
     { name: "--switch-focus-ring", default: "var(--color-focus-ring, 2px solid steelblue)" },
     { name: "--switch-track-width", default: "var(--small-switch-width-md, 2.25em)", note: "At the default size, md." },
     { name: "--switch-track-height", default: "var(--small-mark-md, 1.25em)" },

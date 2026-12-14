@@ -31,7 +31,7 @@
     line-height: var(--_tree-item-line-height); color: var(--_tree-item-fg); cursor: default; -webkit-user-select: none; user-select: none; }
   ui-tree-item[hidden] { display: none !important; }
   ui-tree-item::before { content: ""; position: absolute; z-index: -1; inset-inline: var(--_tree-item-ground-inset); top: var(--_tree-item-ground-inset);
-    height: calc(var(--_tree-item-min-height) - 2 * var(--_tree-item-ground-inset)); border-radius: calc(var(--_tree-item-radius) - var(--_tree-item-ground-inset)); }
+    height: calc(var(--_tree-item-min-height) - 2 * var(--_tree-item-ground-inset)); border-radius: calc(sign(var(--_tree-item-ground-inset)) * clamp(var(--_tree-item-radius) / 2, max(var(--_tree-item-radius) - var(--_tree-item-ground-inset), var(--_tree-item-ground-inset)), var(--_tree-item-radius))); }
   ui-tree-item > [data-part="toggle"],
   ui-tree-item:not(:defined, :has(> [data-part="toggle"]))::before { box-sizing: border-box; display: inline-flex; vertical-align: top; align-items: center; justify-content: center;
     width: var(--_tree-item-toggle-size); height: var(--_tree-item-toggle-size); margin-block: var(--_tree-item-toggle-margin);

@@ -59,7 +59,7 @@
     --_button-sm-height: var(--button-sm-height, var(--small-nested-height, calc(24em / 14)));
     --_button-sm-cell-width: var(--button-sm-cell-width, calc(var(--control-end-cell-share, 1) * var(--_button-sm-height) - 2 * var(--_button-border-width)));
     --_button-sm-end-width: var(--button-sm-end-width, calc(var(--control-end-empty-share, 0.5) * var(--_button-sm-height) - var(--_button-border-width)));
-    --_button-sm-radius: var(--button-sm-radius, var(--radius-nested, calc(3em / 14)));
+    --_button-sm-radius: var(--button-sm-radius, var(--radius-nested, calc(7em / 14)));
     --_button-sm-icon-glyph-size: var(--button-sm-icon-glyph-size, var(--type-label, 1em));
     --_button-font-weight: var(--button-font-weight, 500);
     --_button-line-height: var(--button-line-height, 1);

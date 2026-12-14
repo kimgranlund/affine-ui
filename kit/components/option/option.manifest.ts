@@ -42,7 +42,7 @@ export default defineComponent({
     { name: "--option-end-padding-inline", default: "var(--control-margin, 0.4375em)", note: "On each side of the end part's content: the end cell is its content and this on each side, at least H." },
     { name: "--option-end-gap", default: "calc(var(--control-margin, 0.4375em) / 2)", note: "Between the items of an end part (the key caps of a shortcut), which are centred on the row's middle." },
     { name: "--option-end-fg", default: "inherit", note: "The end part's colour (a shortcut, a count), the row's own unless a page sets one." },
-    { name: "--option-radius", default: "var(--row-radius, var(--radius-nested, 0.1875em))" },
+    { name: "--option-radius", default: "var(--row-radius, var(--radius-nested, 0.4375em))" },
     { name: "--option-fg", default: "var(--color-ink, black)" },
     { name: "--option-active-bg", default: "var(--color-tint, paleturquoise)" },
     { name: "--option-disabled-fg", default: "var(--color-disabled, lightgray)" },

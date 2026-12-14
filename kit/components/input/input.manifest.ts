@@ -87,7 +87,7 @@ export default defineComponent({
     { name: "--input-kbd-height", default: "var(--small-nested-height, calc(24em / 14))" },
     { name: "--input-kbd-padding-inline", default: "var(--control-margin, 0.5em)" },
     { name: "--input-kbd-border-color", default: "var(--color-line, gainsboro)" },
-    { name: "--input-kbd-radius", default: "var(--radius-nested, calc(3em / 14))" },
+    { name: "--input-kbd-radius", default: "var(--radius-nested, calc(7em / 14))" },
     { name: "--input-kbd-bg", default: "var(--color-over-1, white)" },
     { name: "--input-kbd-fg", default: "var(--color-muted, dimgray)" },
     { name: "--input-kbd-font-size", default: "var(--type-label, 0.875em)" },

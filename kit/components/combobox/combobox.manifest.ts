@@ -137,7 +137,7 @@ export default defineComponent({
     { name: "--combobox-chip-padding-inline", default: "var(--control-margin, 0.4375em)" },
     { name: "--combobox-chip-glyph-gap", default: "var(--control-inset, 0.375em)", note: "Between a chip's label and its X." },
     { name: "--combobox-chip-glyph-size", default: "var(--control-icon-sm, 1em)" },
-    { name: "--combobox-chip-radius", default: "var(--radius-nested, 0.1875em)" },
+    { name: "--combobox-chip-radius", default: "var(--radius-nested, 0.4375em)" },
     { name: "--combobox-chip-bg", default: "var(--color-track, gainsboro)" },
     { name: "--combobox-chip-fg", default: "var(--color-ink, black)" },
     { name: "--combobox-chip-hover-bg", default: "var(--color-press, silver)", note: "A chip under the pointer, where a pointer can hover; not while disabled." },

@@ -7,7 +7,7 @@
   ui-radio {
     --_radio-gap: var(--radio-gap, var(--control-gutter, 0.4375em));
     --_radio-min-height: var(--radio-min-height, max(var(--control-slot, 1.5em), var(--_radio-mark-size)));
-    --_radio-radius: var(--radio-radius, var(--radius-nested, 0.1875em));
+    --_radio-radius: var(--radio-radius, var(--radius-nested, 0.4375em));
     --_radio-focus-ring: var(--radio-focus-ring, var(--color-focus-ring, 2px solid steelblue));
     --_radio-mark-size: var(--radio-mark-size, var(--small-mark-md, 1.25em));
     --_radio-mark-margin: var(--radio-mark-margin, calc((var(--_radio-min-height) - var(--_radio-mark-size)) / 2));

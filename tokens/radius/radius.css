@@ -4,13 +4,13 @@
   --radius-slope: 1;
   --radius-offset: -6px;  /* radius = slope * F + offset, capped at a pill */
   --radius-surface-factor: 0.5;  /* x H: a surface's corner, half the control height by default (the user, D89); a theme may set it (D92, L-129); share x H must be whole at every size, which at Affine's H, 4F - 26, means a multiple of 0.5 (H / 4 is F - 6.5) */
-  --radius-corner-factor: 1;  /* x M: the radius a dialog adds to a surface's. Nested r - M, control r, surface H / 2, dialog H / 2 + M at the defaults (the user, D89) */
+  --radius-corner-factor: 1;  /* x M: the radius a dialog adds to a surface's. Nested clamp(r / 2, max(r - M, M), r) (D167), control r, surface H / 2, dialog H / 2 + M at the defaults (the user, D89) */
   --radius-corner-style: round;  /* the controls' corner shape: round, or squircle where the engine has corner-shape (Chromium), else round (the user, D87) */
 }
 
 :root, .scope, ui-tier {
   --radius-control: clamp(0px, calc(var(--radius-slope) * var(--F) + var(--radius-offset)), calc(var(--control-height) / 2));
-  --radius-nested: max(0px, calc(var(--radius-control) - var(--control-margin)));  /* one level in: r - M */
+  --radius-nested: min(clamp(var(--radius-control) / 2, max(var(--radius-control) - var(--control-margin), var(--control-margin)), var(--radius-control)), var(--control-margin) * 99999);  /* one level in (D167): clamp(r / 2, max(r - M, M), r), 0 at inset 0 (the 99999 is the dialog switch's trick for a step at 0) */
   --radius-surface: calc(var(--radius-surface-factor) * var(--control-height));  /* one level out: a share of the control height, H / 2 by default (D89) */
   --radius-dialog: calc(var(--radius-surface) + var(--radius-corner-factor) * var(--control-margin));  /* two levels out: surface + corner * M */
 }

@@ -6,7 +6,7 @@
   ui-checkbox {
     --_checkbox-gap: var(--checkbox-gap, var(--control-gutter, 0.4375em));
     --_checkbox-min-height: var(--checkbox-min-height, max(var(--control-slot, 1.5em), var(--_checkbox-mark-size)));
-    --_checkbox-radius: var(--checkbox-radius, var(--radius-nested, 0.1875em));
+    --_checkbox-radius: var(--checkbox-radius, var(--radius-nested, 0.4375em));
     --_checkbox-focus-ring: var(--checkbox-focus-ring, var(--color-focus-ring, 2px solid steelblue));
     --_checkbox-mark-size: var(--checkbox-mark-size, var(--small-mark-md, 1.25em));
     --_checkbox-mark-margin: var(--checkbox-mark-margin, calc((var(--_checkbox-min-height) - var(--_checkbox-mark-size)) / 2));
