@@ -1,5 +1,5 @@
 {
-  "next": 397,
+  "next": 398,
   "green": 134,
   "layers": [
     {
@@ -11168,6 +11168,21 @@
       "finished": "2026-12-14T05:07:11Z",
       "checked": "static",
       "commit": "eb134534"
+    },
+    {
+      "id": "L-397",
+      "slug": "the-full-check-runs-clean-on-linux-d196-",
+      "title": "The full check runs clean on Linux (D196): time bounds scale to the machine, macOS-only tests fixed or stated",
+      "files": [
+        "kit/test",
+        "scripts/check",
+        "scripts/gate.mjs"
+      ],
+      "after": [
+        "L-394"
+      ],
+      "state": "queued",
+      "asked": "2026-12-14T05:08:52Z"
     }
   ],
   "greenCounts": {
