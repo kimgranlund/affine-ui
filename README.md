@@ -77,7 +77,7 @@ Pick this for a static page or a CMS template. A page imports each element's def
 
 `examples/plain-html/index.html` is the same page with the built package in place of the CDN: from a clone run `npm run serve` and open `/examples/plain-html/`. Serve a page; a `file://` page cannot load modules.
 
-You should see a primary button reading "Save", 30px tall at 14px text.
+You see a primary button reading "Save", 30px tall at 14px text.
 
 One link per component is the long form. The loader is the short one: it links each tag's stylesheets and imports its define file the first time the tag appears.
 
@@ -113,7 +113,7 @@ import '@affine-ui/kit/components/button/button.define.js';
 
 `examples/bundler/index.html` links the two `dist/` files; Vite and Rollup are below.
 
-You should see `dist/main.js` and `dist/main.css`, and `<ui-button variant="primary">Save</ui-button>` drawn as above.
+You see `dist/main.js` and `dist/main.css`, and `<ui-button variant="primary">Save</ui-button>` drawn as above.
 
 ### An agent
 
@@ -143,7 +143,7 @@ error  unknown-tag  line 2 <ui-selct>: ui-selct is not a kit component
 
 The command exits 1; from a clone its last line names `kit/catalog.json`. `examples/agent/page.html` is the same page written correctly and exits 0.
 
-You should see the two errors above, naming the element, the rule and what is wrong.
+You see the two errors above, naming the element, the rule and what is wrong.
 
 ### Theming
 
@@ -186,7 +186,7 @@ Pick this to change how the kit looks. Every length derives from the font size o
 
 The three overrides are an accent step, the corner radius and the border width of bordered controls. A `scope` with a font size resizes every length inside it. A theme is a named set of such inputs: link `https://cdn.jsdelivr.net/npm/@affine-ui/tokens@0.42.0/themes/mauve-violet.css` after the token files and put `data-affine-theme="mauve-violet"` on `<html>`, as `examples/theming/theme.html` does. A theme goes on the root only, and it wins over a page's own step overrides.
 
-You should see a red primary button with rounder corners, then a larger one in the scope.
+You see a red primary button with rounder corners, then a larger one in the scope.
 
 ### JSX
 
@@ -225,7 +225,7 @@ npx esbuild app.tsx styles.css --bundle --outdir=dist --jsx=automatic --jsx-impo
 npx esbuild app.tsx styles.css --bundle --outdir=dist --jsx=automatic --jsx-import-source=@affine-ui/kit --alias:@affine-ui/tokens=../../dist/packages/tokens --alias:@affine-ui/kit=../../dist/packages/kit
 ```
 
-You should see a labelled email field and a primary button, the field and the button 30px tall at 14px text; `tsc` reports a misspelt tag or an attribute value a manifest does not list.
+You see a labelled email field and a primary button, the field and the button 30px tall at 14px text; `tsc` reports a misspelt tag or an attribute value a manifest does not list.
 
 ### Frameworks and tools
 

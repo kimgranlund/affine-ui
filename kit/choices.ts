@@ -18,8 +18,8 @@ export const choices: Choice[] = [
     id: 'one-of',
     question: 'The person picks one of several options. How many are there?',
     options: [
-      { when: 'A few, and all of them should be visible at once', use: 'ui-radio-group' },
-      { when: 'Many, or space is short', use: 'ui-select' },
+      { when: 'Seven or fewer, and all of them visible at once', use: 'ui-radio-group' },
+      { when: 'More than seven, or space is short', use: 'ui-select' },
     ],
   },
   {
@@ -41,7 +41,7 @@ export const choices: Choice[] = [
   },
   {
     id: 'label',
-    question: 'A field needs a label. Should it be visible?',
+    question: 'A field needs a label. Is the label visible?',
     options: [
       { when: 'No: the form is short and familiar, and a placeholder or an icon says what goes in', use: 'ui-field layout="hidden"' },
       { when: 'Yes, in every other case', use: 'ui-field' },
@@ -67,14 +67,14 @@ export const choices: Choice[] = [
     id: 'several-of',
     question: 'The person picks several of the listed options. How long is the list?',
     options: [
-      { when: 'A few: every one is drawn as a check box, with an optional least and most, and the answer is a list in the form', use: 'ui-checkbox-group' },
+      { when: 'Seven or fewer: every one is drawn as a check box, with an optional least and most, and the answer is a list in the form', use: 'ui-checkbox-group' },
       { when: 'Short: it stays on the page, at most eight rows tall before it scrolls, and a click or Space toggles each', use: 'ui-listbox multiple' },
       { when: 'Too long to scan: they type to filter it, and the chosen ones show as chips in the box', use: 'ui-combobox multiple' },
     ],
   },
   {
     id: 'list-in-view',
-    question: 'The person picks from a list. Should the list stay in view?',
+    question: 'The person picks from a list. Does the list stay in view?',
     options: [
       { when: 'Yes: it stays on the page, at most eight rows tall before it scrolls, and one or many may be picked', use: 'ui-listbox' },
       { when: 'No: the box shows only the chosen option and the list opens under it', use: 'ui-select' },
@@ -82,7 +82,7 @@ export const choices: Choice[] = [
   },
   {
     id: 'few-in-view',
-    question: 'The person picks among a few options, all in view. What does the pick do?',
+    question: 'The person picks among seven options or fewer, all in view. What does the pick do?',
     options: [
       { when: 'It is one answer, held as a value of the form', use: 'ui-radio-group' },
       { when: 'It acts at once on something on the page, one or many pressed: text alignment, a view mode, formatting', use: 'ui-toggle-group' },

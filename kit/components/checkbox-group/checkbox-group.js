@@ -4,7 +4,7 @@
  *   <ui-checkbox value="basil">Basil</ui-checkbox> <ui-checkbox value="dill">Dill</ui-checkbox> … </ui-checkbox-group>
  * Several choices as one value: the group holds the array of checked values, `values`, and the form gets one entry per value under
  * its `name`. The boxes are the author's ui-checkbox elements, at any depth; the group sets each one's `checked` from its value,
- * and a box inside it should have no `name` of its own (it would be submitted twice).
+ * and a box inside it takes no `name` of its own (it would be submitted twice).
  *
  * `values` changes only through the change path (UIElement.proposeChange, ../../core/element.js), key `values`, a frozen array in box order:
  *   a box's click, or Space on it    the box's own beforechange is taken over: it is cancelled and not heard past the group, and the

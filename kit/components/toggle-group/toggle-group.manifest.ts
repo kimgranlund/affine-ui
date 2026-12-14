@@ -21,7 +21,7 @@ export default defineComponent({
   css: "toggle-group.css",
   kinds: ["group"],
   summary: "A set of toggle buttons: the ui-button elements the author writes inside it are pressed by value, one or many, and it is one tab stop with the arrow keys moving among them.",
-  use: "A choice of one or many among a few options that act at once, shown as buttons in a row: text alignment, a view mode, formatting.",
+  use: "A choice of one or many among seven options or fewer that act at once, shown as buttons in a row: text alignment, a view mode, formatting.",
   avoid: [
     { when: "The pick is one answer, held as a value of a form", instead: "ui-radio-group", why: "A toggle group holds no form value: its buttons act at once and are read as pressed or not, not as one answer to a question." },
   ],

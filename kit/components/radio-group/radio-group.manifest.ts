@@ -12,7 +12,7 @@ export default defineComponent({
   summary: "Holds one value for the radios inside it, at any depth, and is one tab stop.",
   use: "One choice among a few, all visible at once: the radios sit in a column inside it.",
   avoid: [
-    { when: "Many options, or space is short", instead: "ui-select", why: "Every radio is drawn at once, in a column, so many take much room; a select shows only the chosen option until it is opened." },
+    { when: "More than seven options, or space is short", instead: "ui-select", why: "Every radio is drawn at once, in a column, so more than seven take much room; a select shows only the chosen option until it is opened." },
   ],
   status: "stable",
   props: [

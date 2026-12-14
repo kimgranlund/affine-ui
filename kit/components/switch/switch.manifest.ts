@@ -24,7 +24,7 @@ export default defineComponent({
     { name: "size", type: "enum", default: "md", values: ["sm", "md", "lg"], note: "The track is one mark tall, an icon's drawing: F, between F and S, or S. Its width is two marks less four borders, its thumb a mark less four borders. The row stays one slot tall, so only lg fills it.", purpose: "config", valueNotes: {
       sm: "A lighter switch for a dense place: a table row, beside label-sized text: F.",
       md: "The default, as tall as a button's md icon: beside body text in a form or a settings list, and nested in a ui-input: between F and S (1.5F − 4).",
-      lg: "A track that fills its slot, where the switch should carry more weight: S.",
+      lg: "A track that fills its slot, where the switch carries more weight: S.",
     } },
   ],
   children: [

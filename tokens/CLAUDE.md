@@ -72,6 +72,6 @@ Rules for a new value:
 - A token is a line `a·F + b`. It is whole at every whole font size exactly when `a` and `b` are integers. Check the two numbers; do not sample sizes.
 - A rule comparing two lines holds across the range when it holds at both ends (10px and 22px). A floor or cap adds the size where it starts.
 - **No token-driven `line-height` on an element that declares `--F`** (the root, `.scope`, `ui-tier`). Firefox reads `line-height: var(--type-line-body)` there as a cycle through the registered `--F` and voids the tokens that line height reads, and everything built on them. Put it on `body` or on the children: `reset.css` gives a scope's direct children its `--type-line-body` in `@layer base`, below the kit. A literal or an `em` value is fine.
-- A constant the jig should tune also needs a dial: see `jig/CLAUDE.md`.
+- A constant the jig tunes also needs a dial: see `jig/CLAUDE.md`.
 - `color` and `motion` are not geometry. Both are left out of the jig build. Colour is passed through, never judged (D74): `check` holds each step to its source file and every kit stylesheet to the pairs of `contrast` in the colour manifest, which say which role sits on which ground. Reduced motion stays in each component's stylesheet.
 - When a stack layer changes a theme's constants, name `theme-corners` and `tokens` in `done --only`: kit tests pin a theme's lengths, and `geometry` alone does not run them (L-130 was committed red).

@@ -12,9 +12,9 @@ export default defineComponent({
   css: "checkbox-group.css",
   kinds: ["group", "form-control"],
   summary: "Holds the checked values of the ui-checkbox elements inside it as one list, and submits one entry per value under its name.",
-  use: "Several choices among a few, all visible at once, held as one answer of the form: the checked boxes sit in a column inside it, with an optional least and most. A2UI's ChoicePicker with several choices shown as check boxes.",
+  use: "Several choices among seven or fewer, all visible at once, held as one answer of the form: the checked boxes sit in a column inside it, with an optional least and most. A2UI's ChoicePicker with several choices shown as check boxes.",
   avoid: [
-    { when: "Short, and too many to draw every box at once", instead: "ui-listbox multiple", why: "Every box is drawn at once, in a column; a listbox with multiple stays on the page and scrolls inside its own room." },
+    { when: "Short, and more than seven to draw every box at once", instead: "ui-listbox multiple", why: "Every box is drawn at once, in a column; a listbox with multiple stays on the page and scrolls inside its own room." },
     { when: "Too long to scan, so the person types to find them", instead: "ui-combobox multiple", why: "A combobox with multiple filters by what is typed and shows the chosen ones as chips; a checkbox group draws every option." },
   ],
   status: "experimental",

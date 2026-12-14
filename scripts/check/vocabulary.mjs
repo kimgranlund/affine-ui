@@ -120,8 +120,14 @@ section('vocabulary');
   const texts = [];
   for (const f of STACK_TEXTS) texts.push([f, await read(f).catch(() => '')]);
   texts.push(['scripts/stack.mjs', scriptWords(await read('scripts/stack.mjs').catch(() => ''))]);
-  const real = bareLayerProblems(texts);
-  check(texts.every(([, t]) => t.length > 100) && !real.length, `the work stack's word: every "layer" in ${STACK_TEXTS.length} entry files and scripts/stack.mjs's comments and messages takes its compound (a stack layer, a kit layer, a token layer, a cascade layer; D80)`, real.slice(0, 6).join(' | '));
+  // The dismiss layer (D177): kit/core/dismiss.js's comments take the compound (its code and JSDoc types name the parameter `layer`, masked), and a manifest of a component or a pattern takes it where it speaks of the dismiss stack. A manifest's other "layer" (a background layer, a kit layer) is read by nothing yet. kit/blocks is not read yet.
+  const dismissProse = (src) => scriptWords(src).split('\n').filter((l) => !/@|\{/.test(l)).join('\n').replace(/\((layer)[,)]/g, (m) => m.replace('layer', '     ')).replace(/dismiss layers?/gi, (m) => ' '.repeat(m.length));
+  texts.push(['kit/core/dismiss.js', dismissProse(await read('kit/core/dismiss.js').catch(() => ''))]);
+  const manifestTexts = [];
+  for (const dir of ['kit/components', 'kit/patterns']) for (const d of await diskFs.dirs(dir)) for (const f of (await diskFs.files(`${dir}/${d}`)).filter((f) => f.endsWith('.manifest.ts'))) manifestTexts.push([`${dir}/${d}/${f}`, await read(`${dir}/${d}/${f}`).catch(() => '')]);
+  const dismissProblems = (list) => list.flatMap(([where, raw]) => [...String(raw).replace(/dismiss layers?/gi, '').matchAll(/\b(?:topmost|any|stack of|open) layers?\b|\blayers? (?:outside|opened from|that holds|of the dismiss|moves focus)\b/gi)].map((m) => `${where}: "${m[0]}": a bare "layer" for a popup on the dismiss stack; write "dismiss layer" (D177)`));
+  const real = [...bareLayerProblems(texts), ...dismissProblems(manifestTexts)];
+  check(texts.every(([, t]) => t.length > 100) && !real.length, `the work stack's word: every "layer" in ${STACK_TEXTS.length} entry files, scripts/stack.mjs's comments and messages, kit/core/dismiss.js's comments and the component and pattern manifests' dismiss stack takes its compound (a stack layer, a kit layer, a token layer, a cascade layer; D80)`, real.slice(0, 6).join(' | '));
   const b = (text) => bareLayerProblems([['fixture', text]]);
   const cases = [
     ['a bare layer', b('If so it is a layer, not a lane.'), 1],
@@ -132,6 +138,11 @@ section('vocabulary');
     ['code and quotes', b('The `layers` field, `--layer-x`, and "layer" as a word.'), 0],
     ['a message in a script', bareLayerProblems([['fixture.mjs', scriptWords("die(`no layer ${id}`);")]]), 1],
     ['a comment in a script', bareLayerProblems([['fixture.mjs', scriptWords('const a = 1; // every layer in order')]]), 1],
+    ['a bare layer in the dismiss stack\'s comment', bareLayerProblems([['kit/core/dismiss.js', dismissProse('// a layer is dismissed: Escape, a press outside')]]), 1],
+    ['the dismiss layer, and the parameter in code and a type', bareLayerProblems([['kit/core/dismiss.js', dismissProse('// a dismiss layer is dismissed; the stack of dismiss layers, dismissable(layer, {})\n// @property {HTMLElement} layer')]]), 0],
+    ['a manifest\'s bare layer outside the dismiss stack', dismissProblems([['m', 'a background layer with its comma, a kit layer']]), 0],
+    ['a manifest\'s bare layer of the dismiss stack', dismissProblems([['m', 'closes the topmost layer only, before any layer outside']]), 2],
+    ['a manifest\'s dismiss layer', dismissProblems([['m', 'closes the topmost dismiss layer only, before any dismiss layer outside']]), 0],
     ['a field in a script\'s code, and a nested template', bareLayerProblems([['fixture.mjs', scriptWords("const n = q.layers.length; log(`a ${q.layers.map((l) => `${l.id}`).join()} stack layer`);")]]), 0],
   ];
   const missed = cases.filter(([, ps, n]) => ps.length !== n).map(([what, ps, n]) => `${what}: ${ps.length} problems, expected ${n}${ps.length ? `: ${ps[0]}` : ''}`);

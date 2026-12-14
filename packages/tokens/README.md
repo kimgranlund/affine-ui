@@ -21,7 +21,7 @@ import '@affine-ui/tokens/all.css';
 npx esbuild main.js --bundle --outdir=dist
 ```
 
-You should see `dist/main.css` holding the whole system: `--control-height` and the other lengths, the colour roles, motion, the page base, and `@layer base, kit;` ordering the layers. A page with no bundler links the file instead: `<link rel="stylesheet" href="node_modules/@affine-ui/tokens/all.css">`, or `<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@affine-ui/tokens@__VERSION__/all.css">` from the CDN. Every export is its file's path, so a bundler, an import map and a CDN read one specifier.
+You see `dist/main.css` holding the whole system: `--control-height` and the other lengths, the colour roles, motion, the page base, and `@layer base, kit;` ordering the layers. A page with no bundler links the file instead: `<link rel="stylesheet" href="node_modules/@affine-ui/tokens/all.css">`, or `<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@affine-ui/tokens@__VERSION__/all.css">` from the CDN. Every export is its file's path, so a bundler, an import map and a CDN read one specifier.
 
 ## Which file for what
 

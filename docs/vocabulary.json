@@ -653,6 +653,24 @@
     },
     {
       "scheme": "affine-ui",
+      "id": "dismiss-layer",
+      "prefLabel": "dismiss layer",
+      "hiddenLabel": [
+        "layer"
+      ],
+      "definition": "One open popup on a document's dismiss stack (D177): Escape, a press outside and focus leaving dismiss it, topmost first, as kit/core/dismiss.js orders them.",
+      "scopeNote": "Not a top layer: a popup is drawn in the top layer and held on the dismiss stack, two separate things. `check` holds the compound in kit/core/dismiss.js and in the manifests of the components and patterns.",
+      "related": [
+        "top-layer",
+        "kit-layer",
+        "stack-layer"
+      ],
+      "evidence": [
+        "kit/core/dismiss.js"
+      ]
+    },
+    {
+      "scheme": "affine-ui",
       "id": "shadow-layer",
       "prefLabel": "shadow layer",
       "hiddenLabel": [

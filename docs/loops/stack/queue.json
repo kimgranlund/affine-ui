@@ -1,5 +1,5 @@
 {
-  "next": 393,
+  "next": 394,
   "green": 134,
   "layers": [
     {
@@ -10668,8 +10668,14 @@
         "tokens/CLAUDE.md"
       ],
       "after": [],
-      "state": "queued",
-      "asked": "2026-12-13T02:34:08Z"
+      "state": "done",
+      "asked": "2026-12-13T02:34:08Z",
+      "base": "599b34a1",
+      "started": "2026-12-14T02:15:49Z",
+      "before": [],
+      "checked": "static",
+      "finished": "2026-12-14T02:24:25Z",
+      "commit": "6a9e20ed"
     },
     {
       "id": "L-378",
@@ -11086,6 +11092,26 @@
       "state": "dropped",
       "asked": "2026-12-13T23:52:56Z",
       "note": "--say"
+    },
+    {
+      "id": "L-393",
+      "slug": "claude-code-projects-a-sessionstart-hook",
+      "title": "Claude Code Projects: a SessionStart hook for cloud sessions, the start check, the cloud section of the root CLAUDE.md (D191) and a check that holds them",
+      "files": [
+        "CLAUDE.md",
+        ".claude/settings.json",
+        ".claude/CLAUDE.md",
+        "scripts/cloud-setup.sh",
+        "scripts/check/cloud.mjs",
+        "scripts/check.mjs"
+      ],
+      "after": [],
+      "state": "active",
+      "asked": "2026-12-14T02:15:49Z",
+      "worktree": ".claude/worktrees/stack-L-393",
+      "base": "599b34a1",
+      "started": "2026-12-14T02:15:50Z",
+      "before": []
     }
   ],
   "greenCounts": {

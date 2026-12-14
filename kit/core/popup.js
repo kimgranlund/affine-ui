@@ -85,10 +85,12 @@
  *                                             auto to 0 from Chrome 130 to 142, nor in Firefox 147 or Safari 26. The gap is a token.
  *   width: max-content; max-width: <cap>; max-height: min(<cap>, calc(100dvh - <gap>));   lengths from tokens. It flips only when its
  *                                             margin box overflows the area, so a cap of calc(100% - <gap>) never flips. It flips when
- *                                             the box does not fit below and does fit above; when it fits neither it slides back into the
- *                                             viewport and covers its anchor, so a list that scrolls takes the viewport's height less the gap as
- *                                             its cap, which keeps every row reachable (select and combobox). A release where a press
- *                                             went down on the covered anchor is a click on it: ui-select picks nothing then.
+ *                                             the box does not fit below and does fit above; when it fits neither, an area with no further
+ *                                             try slides back into the viewport and covers its anchor. A list that scrolls (select and
+ *                                             combobox, D186) never covers it: its tries after flip-block take the side with more room,
+ *                                             capped to that room less the gap and scrolling inside, with a least height of one row (a try
+ *                                             fits only if its least height does), and its cap is the viewport's height less the gap, so
+ *                                             every row is reachable. WebKit has no position-try-order; there side.js sets the side (D190).
  *   min-width: anchor-size(width);            allowed (to match the anchor's width); anchor-size() in an inset or a
  *                                             margin is not (Chrome 132).
  *   width: min(round(up, var(--popup-content, 0px), <step>), <cap>);   a popup that lists items, after stepWidth: whole steps
@@ -96,7 +98,8 @@
  *                                             max-width the viewport's cap. The round() is the step the user asked for (D59),
  *                                             not a fix for a fraction: every step is a whole length at a whole F.
  * Not to be used, as later than the floor: anchor-scope, showPopover({ source }), popover="hint", position-visibility,
- * position-try-order, flip-x and flip-y, position-anchor: none or normal. Names are unique, so no anchor-scope is needed.
+ * flip-x and flip-y, position-anchor: none or normal. Not used by choice: position-try-order, which would put the roomier side before a side
+ * that fits (the select's list takes the order of its tries instead; select.css). Names are unique, so no anchor-scope is needed.
  * An anchor under a transform or zoom is placed as if untransformed in Firefox and below Chrome 144 and Safari 27: a popup
  * inside an ancestor that carries a transform lands by the transform's offset there (block-dialog is centred by margins for that reason; its sheet keeps a translate).
  * The popup must be a popover (in the top layer), so any element of the document may be its anchor; it need not be a

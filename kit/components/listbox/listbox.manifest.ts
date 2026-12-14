@@ -27,7 +27,7 @@ export default defineComponent({
   css: "listbox.css",
   kinds: ["form-control", "control"],
   summary: "A listbox that is always shown: the element is the control, the ui-option rows the author writes inside it are its choices, one or many selected. It takes part in a form itself and is one tab stop.",
-  use: "A choice of one or many among a list that should stay in view, at most eight rows tall before it scrolls.",
+  use: "A choice of one or many among a list that stays in view, at most eight rows tall before it scrolls.",
   avoid: [
     { when: "Space is short, or only the chosen option needs to show until the person opens the list", instead: "ui-select", why: "A listbox stays open on the page, up to eight rows tall." },
   ],

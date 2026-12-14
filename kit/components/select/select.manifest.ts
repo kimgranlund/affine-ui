@@ -17,9 +17,9 @@ export default defineComponent({
   css: "select.css",
   kinds: ["form-control", "control"],
   summary: "A select. The element is the control: a box with an optional icon, the chosen option's text and a chevron, and a list the author writes that opens under it. It takes part in a form itself.",
-  use: "One choice among many options, or where space is short: the box shows only the chosen option and the list opens under it.",
+  use: "One choice among more than seven options, or where space is short: the box shows only the chosen option and the list opens under it.",
   avoid: [
-    { when: "A few options, and all of them should be visible at once", instead: "ui-radio-group", why: "The list is shut until the box is pressed, so the box shows only the chosen option; a radio group draws every choice." },
+    { when: "Seven options or fewer, all of them visible at once", instead: "ui-radio-group", why: "The list is shut until the box is pressed, so the box shows only the chosen option; a radio group draws every choice." },
   ],
   status: "stable",
   props: [

@@ -24,7 +24,7 @@ export default defineComponent({
     { name: "size", type: "enum", default: "md", values: ["sm", "md", "lg"], note: "The mark is an icon's drawing: F, between F and S, or S. The row stays one slot tall, so only lg fills it.", purpose: "config", valueNotes: {
       sm: "A lighter mark for a dense place: a table row, a compact list, beside label-sized text: F.",
       md: "The default, as tall as a button's md icon: beside body text in a form or a settings list, and nested in an input: between F and S (1.5F − 4).",
-      lg: "A box that fills its slot as an icon's box does, where the mark should carry more weight: S.",
+      lg: "A box that fills its slot as an icon's box does, where the mark carries more weight: S.",
     } },
   ],
   children: [

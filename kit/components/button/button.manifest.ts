@@ -23,8 +23,8 @@ export default defineComponent({
     { name: "variant", type: "enum", default: "default", values: ["default", "primary", "quiet", "text"], purpose: "config", valueNotes: {
       default: "Any action that is not the main one, beside a primary or alone: the over-1 ground, an edge border and ink text.",
       primary: "The one main action of a form, card or dialog; at most one per group: the accent ground and border.",
-      quiet: "A secondary action that should not draw the eye, or an icon-only tool: no ground and no border.",
-      text: "A trigger or action that should read as text in a row of text, such as a model picker or \"Sort by\" (D165): the label and its icons with no ground, border, radius or end padding, still one control tall; muted at rest, ink under the pointer and while held. Not for navigation: a native a belongs there. Icon-only it is the bare icon in its square, with no ground.",
+      quiet: "A secondary action that does not draw the eye, or an icon-only tool: no ground and no border.",
+      text: "A trigger or action that reads as text in a row of text, such as a model picker or \"Sort by\" (D165): the label and its icons with no ground, border, radius or end padding, still one control tall; muted at rest, ink under the pointer and while held. Not for navigation: a native a belongs there. Icon-only it is the bare icon in its square, with no ground.",
     } },
     { name: "type", type: "enum", default: "button", values: ["button", "submit", "reset"], note: "What activation does to the form.", purpose: "config", valueNotes: {
       button: "An action a script handles (open, toggle, delete): activation fires click and does nothing to the form.",
