@@ -11216,7 +11216,8 @@
         "README.md",
         "llms.txt",
         "packages",
-        "demo/index.html"
+        "demo/index.html",
+        "docs/STATE.digest.md"
       ],
       "after": [],
       "state": "active",
