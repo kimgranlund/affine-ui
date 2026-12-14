@@ -169,8 +169,16 @@ await test('ui-textarea: a press anywhere in the box keeps or gives focus to the
   await drive([{ type: 'F' }]);
   eq([t.value, document.activeElement === part, changes.length], ['oQneXYZEF', true, 1], 'a press on the border keeps the focus, caret at the end');
   const size = box.height;
+  // Whether a trusted drag of a native textarea's corner resizes it at all is the engine's: WebKit on Linux does not (L-397, D196). The box has to do what a native one does there.
+  const nat = Object.assign(document.createElement('textarea'), { style: 'position:fixed;left:8px;top:8px;width:200px;height:80px;resize:vertical' });
+  document.body.append(nat);
+  const nb = nat.getBoundingClientRect();
+  await drive([{ down: [nb.right - 4, nb.bottom - 4] }, { move: [nb.right - 4, nb.bottom + 36] }, { up: [nb.right - 4, nb.bottom + 36] }]);
+  const nativeDrags = nat.getBoundingClientRect().height > nb.height + 20;
+  nat.remove();
+  if (/Mac/.test(navigator.platform)) eq(nativeDrags, true, 'the native probe itself drags on macOS, so the line below is held there');
   await drive([{ down: [box.right - 4, box.bottom - 4] }, { move: [box.right - 4, box.bottom + 36] }, { up: [box.right - 4, box.bottom + 36] }]);
-  eq(t.getBoundingClientRect().height > size + 20, true, 'the resize corner still drags the box taller');
+  eq(t.getBoundingClientRect().height > size + 20, nativeDrags, 'the resize corner still drags the box taller, where a native textarea\'s does');
   t.disabled = true;
   await settled();
   part.blur();

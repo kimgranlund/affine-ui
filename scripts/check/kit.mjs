@@ -10,6 +10,7 @@ import { esbuild } from '../build/bundles.mjs';
 import { OWED, OWED_FLAG, owedLine, skipLine, skipsIn, endText, ranProblems, passCounts, fewerThan, endsPassed, exitDrained } from '../gate.mjs'; // what this check's output means to stack.mjs
 import { fails, section, check, same, diff, checkSources } from './shared.mjs';
 import { worktreeProblems } from '../stack-worktree-fixtures.mjs';
+import { suiteStop, suiteFixtures, machineScale } from './suite-bound.mjs'; // when the kit suite part has hung (L-397, D196)
 
 export default async function run(S) {
   const { allTokens, blockProblems, emIn, esb, isTokenRead, line1, specifiersOf, stripComments, varCalls } = S;
@@ -327,14 +328,16 @@ for (const c of list) {
       // 5 (L-326): `batch` sweeps the copies of layers no longer active, after its report lines, and a copy it cannot remove is named without costing the tag or the report.
       await snapQueue(['L-001', 'done'], ['L-002', 'done']); await put(join(repo, 'docs/loops/stack/L-002-a/log.md'), '| When | What |\n'); sh('git', ['add', '-A']); sh('git', ['commit', '-qm', 'queue done']);
       const swept5 = copy('L-001'), stuck = copy('L-002');
-      chmodSync(stuck.base, 0o555);
+      // A read-only folder stops nobody who is root (a container, a cloud session: L-397, D196): there the copy is removed like the first and the sweep has nothing to name, so the fixture expects what it can see.
+      const asRoot = process.getuid?.() === 0;
+      if (!asRoot) chmodSync(stuck.base, 0o555);
       const b = await stack(['batch'], `${enough}${END}`);
-      chmodSync(stuck.base, 0o755);
+      if (!asRoot) chmodSync(stuck.base, 0o755);
       const report = b.text.search(/green-\d+ at /), named = b.text.search(/could not remove L-002's copy/);
       if (b.exit !== 0 || !b.tags) bad.push(`batch, a copy that cannot be removed: exit ${b.exit}, ${b.tags} tags, ${JSON.stringify(b.text.slice(-500))}`);
-      else if (report < 0 || named < 0) bad.push(`batch, a copy that cannot be removed: the report (${report}) or the name of the copy (${named}) is missing: ${b.text.slice(0, 300)}`);
+      else if (report < 0 || (named < 0 && !asRoot)) bad.push(`batch, a copy that cannot be removed: the report (${report}) or the name of the copy (${named}) is missing: ${b.text.slice(0, 300)}`);
       if (alive(swept5) || existsSync(swept5.base)) bad.push("batch does not sweep a done layer's copy");
-      run('snapshot', '--remove', stuck.base);
+      if (!asRoot) run('snapshot', '--remove', stuck.base);
     }
     // L-343: the digest is the stack's own file and a commit never holds one its own sources disagree with. A throwaway repo with a STATE.md and a package.json (the gate's has neither): add A, add B, start A, done A, start B, done B,
     // twice from a clean tree, then the same with an uncommitted edit of STATE.md made before `start` (it stays out of the commits and the digest committed is built from HEAD's STATE.md), then `test`'s copy of a stack layer whose scope holds package.json.
@@ -662,5 +665,10 @@ check(formatTests.status === 0, 'site: the markup formatter (Node tests: real ma
     check(JSON.stringify(real.sort()) === JSON.stringify(['./a.js', './d.js', './e.js']), 'kit: the imports K11 compares are read by esbuild: a static import, a literal import() and an export-from count; a type import in a comment and a computed import() do not', `read ${real.join(', ')}`);
   }
 }
+  // L-397 (D196): the kit suite's bounds are a rule over what was seen, not a clock over the whole part: a slow machine that keeps starting tests passes, a hang, a restart and a stuck tail do not.
+  const wrongBound = suiteFixtures().filter(([, input, want]) => { const got = suiteStop(input); return want === '' ? got !== '' : !got.includes(want); }).map(([what, input]) => `${what}: ${suiteStop(input) || 'sound'}`);
+  check(!wrongBound.length, `kit: the suite's bound stops a page with no test starting, one that loaded again and a stuck tail, and lets a slow run that keeps starting tests, a longer gap and a smaller machine through (${suiteFixtures().length} fixtures)`, wrongBound.join('; '));
+  const browserSrc = await read('scripts/check/browser.mjs');
+  check(/suiteStop\(/.test(browserSrc) && !/SUITE_CAP_MS|SUITE_STALL_MS|SUITE_BOUND_MS/.test(browserSrc) && machineScale(4) === 2 && machineScale(8) === 1 && machineScale(32) === 1, 'kit: the browser section decides a hung suite by suiteStop and holds no clock of its own over the whole part; a machine of 4 cores has twice the bounds of one of 8 or more', 'scripts/check/browser.mjs must call suiteStop (scripts/check/suite-bound.mjs) and not name SUITE_CAP_MS, SUITE_STALL_MS or SUITE_BOUND_MS; machineScale is 8 / cores, at least 1');
   Object.assign(S, { layerData, list, layerSheets });
 }

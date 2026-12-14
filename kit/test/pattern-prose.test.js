@@ -41,7 +41,12 @@ for (const f of [10, 14, 22]) {
       near(b.top - a.bottom, want, `${order[i - 1]} to ${order[i]}`);
     }
     near(R('l2').top - R('l1').bottom, item, 'list items are a margin apart');
-    near(R('nu').top - (R('l1').top + T('--type-line-body')), item, 'a nested list is a margin under its item\'s text');
+    // The item's text is one line, as tall as that line is laid out here: --type-line-body in Chromium and WebKit, and a pixel more in Firefox with some fonts (a Linux machine's, L-397, D196), so
+    // it is read from a lone item of the same text and size, not assumed. Where the engine lays the line out at the token, the two agree and the assertion is as before.
+    const probe = document.createElement('div'); probe.className = 'prose'; probe.innerHTML = '<ul><li>One</li></ul>'; $('w').append(probe);
+    const line = probe.querySelector('li').getBoundingClientRect().height; probe.remove();
+    if (Math.abs(line - T('--type-line-body')) > 0.01 && !(/Firefox/.test(navigator.userAgent) && !/Mac/.test(navigator.platform))) throw new Error(`a one-line item is ${line} tall, not the line height ${T('--type-line-body')}`);
+    near(R('nu').top - (R('l1').top + line), item, 'a nested list is a margin under its item\'s text');
     near(R('hr').height, T('--control-border'), 'a rule is one border tall');
     near(R('q2').top - R('q1').bottom, gap, 'blocks inside a quote are a group gap apart');
     near(R('q1').top, R('bq').top, 'a quote\'s first child is flush'); near(R('q2').bottom, R('bq').bottom, 'and its last');

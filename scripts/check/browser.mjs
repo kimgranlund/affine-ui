@@ -1,6 +1,7 @@
 // check.mjs's section "browser": run(S) is called by scripts/check.mjs in the order the sections print. S carries what an earlier section declared that a later one reads.
 import { readdir, readFile } from 'node:fs/promises';
-import { cpus } from 'node:os';
+import { availableParallelism } from 'node:os';
+import { suiteStop, machineScale, ruleText } from './suite-bound.mjs'; // when the kit suite part has hung (L-397, D196)
 import { spawnSync } from 'node:child_process';
 import { inspect } from 'node:util';
 import { PACKAGES_DIR } from '../build/package-paths.mjs'; // the built packages, for the kit README's loader page (L-313)
@@ -151,12 +152,11 @@ async function dragAlong(page, selector, from, to) {
   } finally { if (down) await page.mouse.up(); }
 }
 /** The longest a browser's kit suite may take, in ms. See scripts/CLAUDE.md for how it was picked. */
-// The kit part's bounds catch a hang, not a slow suite: the suite grows with every component. The page is stalled when no test starts for SUITE_STALL_MS (the slowest test takes about 4s);
-// the checks that follow the suite on that page have SUITE_BOUND_MS; and the whole part has SUITE_CAP_MS, for a page that keeps starting tests and never ends (a test that reloads it).
-const SUITE_BOUND_MS = 60000, SUITE_STALL_MS = 20000, SUITE_CAP_MS = 300000;
-// The kit suite runs in SUITE_SHARDS pages per engine, each its own context, each a contiguous run of kit/test/suite.js's FILES (`?only=`), so the merged results are in the unsplit order. The default is a third of the cores
+// The kit part's bounds catch a hang, not a slow suite: the suite grows with every component and a machine may be slow. The rule, its numbers and its fixtures are in scripts/check/suite-bound.mjs.
+const SUITE_SCALE = machineScale();
+// The kit suite runs in SUITE_SHARDS pages per engine, each its own context, each a contiguous run of kit/test/suite.js's FILES (`?only=`), so the merged results are in the unsplit order. The default is a third of the cores the process may use (a container's quota, not the host's count)
 // (the three engines run at once), 1 to 3; SUITE_SHARDS=1 runs the one page of before. A --only run is never split.
-const SUITE_SHARDS = Math.max(1, Math.min(8, Number(process.env.SUITE_SHARDS) || Math.min(3, Math.floor(cpus().length / 3))));
+const SUITE_SHARDS = Math.max(1, Math.min(8, Number(process.env.SUITE_SHARDS) || Math.min(3, Math.floor(availableParallelism() / 3))));
 const suiteFiles = async () => { const text = await read('kit/test/suite.js'); return [...text.slice(text.indexOf('export const FILES = ['), text.indexOf('];', text.indexOf('export const FILES = [')) ).matchAll(/'([^']+)'/g)].map((m) => m[1]); };
 /** Seconds the slow test files take (Chromium, on a loaded machine), measured with a stopwatch round each `import` in kit/test/suite.js; the rest of the 100 files average 0.4. The split is only as even as these are: a stale figure costs time, never a result. */
 const FILE_SECONDS = { carousel: 18, 'hover-card': 11, tooltip: 9, beforechange: 8, select: 8, 'block-index': 5, 'hover-press': 5, 'block-command': 4, listbox: 4, 'date-picker': 4, combobox: 4, menu: 3, button: 3, popover: 3 };
@@ -172,7 +172,7 @@ const shardsOf = (files, n) => {
   return [...cuts, files.length - 1].map((end, i) => files.slice(i ? cuts[i - 1] + 1 : 0, end + 1));
 };
 /** The longest the demo and the jig may take together on one engine, in ms. */
-const PAGES_BOUND_MS = 180000;
+const PAGES_BOUND_MS = 180000 * SUITE_SCALE; // every bound that catches a hang grows with the machine's smallness (suite-bound.mjs)
 const first = (e) => String(e?.message ?? e).split('\n')[0];
 const TIMED_OUT = Symbol('timed out');
 /** Races work against a timer on this side: a page that hangs never answers Playwright, so no call on it can be trusted to return. The work is left running and its late failure is ignored.
@@ -248,7 +248,7 @@ const pointerNote = (env) => {
 const HEADLESS_EXCEPTIONS = {
   'ui-list': 'it scrolls: its rows move the scroll position, and the list is a scroller only because list.css gives it overflow and a bounded box; with no stylesheet it is as tall as its content, nothing overflows and no key can scroll it',
 };
-const REACH_BOUND_MS = 20000;
+const REACH_BOUND_MS = 20000 * SUITE_SCALE;
 /** What a reach case sets on a name, chosen by the name's suffix, first match wins. A radius takes 7px, not 3px: the nested radius is 3px at every size, so 3px would change nothing. */
 const sentinel = (n) => (/-radius$/.test(n) ? '7px' : /-corner-shape$/.test(n) ? 'bevel' : /-focus-ring$/.test(n) ? '3px dotted rgb(1, 2, 3)' : /-(bg|fg|color|fill)$/.test(n) ? 'rgb(1, 2, 3)' : /-opacity$/.test(n) ? '0.5' : /-font-weight$/.test(n) ? '900' : /-font-style$/.test(n) ? 'italic' : /-text-transform$/.test(n) ? 'lowercase' : /-duration$/.test(n) ? '0.5s' : /-easing$/.test(n) ? 'linear' : /-font$/.test(n) ? 'serif' : /-shadow$/.test(n) ? '0px 0px 0px 3px rgb(1, 2, 3)' : /-filter$/.test(n) ? 'blur(3px)' : /-rim$/.test(n) ? 'linear-gradient(rgb(1, 2, 3), rgb(1, 2, 3)) border-box,' : '3px');
 /** Closes a browser in at most 10s. A close that does not return is left behind: the check ends with process.exit, and Playwright ends the browsers it launched then. */
@@ -394,14 +394,16 @@ if (!process.argv.includes('--static')) {
     // A test that fails between a down and its up leaves the button or a key pressed (WebKit then fails the next pointer test too): the step {release: true} lets up the button and every held key, and the suite sends it before each test.
     await page.exposeFunction('fontsAsked', () => fontsAsked.slice());
     await exposeDrive(page, env);
-    // The suite has a hard bound (SUITE_BOUND_MS, scripts/CLAUDE.md). A page that hangs never answers Playwright, so the bound is a timer on this side: when it fires the engine fails, its browser is closed and the next engine runs.
+    // The suite has a bound (scripts/check/suite-bound.mjs). A page that hangs never answers Playwright, so the bound is a timer on this side: when it fires the engine fails, its browser is closed and the next engine runs.
     // Everything on the suite page (goto, the wait, every evaluate) is inside kitPart, which is raced against the bound below. goto has no timeout of its own: a page that hangs before load must be reported as a timeout, not as a finished suite.
     // For the timeout's message and the `time` line: when the suite page finished, and how often it loaded (a second load is a test that navigated it, a form submit for instance, and the suite then starts over).
     // The suite page, or SUITE_SHARDS of them. The first shard is `page`, which the checks after the suite use; the others have a context each, are closed when the suite ends, and are watched by the stall bound one apiece.
     const shardList = partial ? [null] : shardsOf(await suiteFiles(), SUITE_SHARDS);
-    const kitStart = Date.now(); let suiteMs = null, loads = 0, beat = Date.now();
-    const ownBrowsers = [], shardMs = [], beats = shardList.map(() => Date.now()), shardDone = shardList.map(() => false), shardPages = [page];
-    await page.exposeFunction('suiteBeat', () => { beats[0] = Date.now(); });
+    const kitStart = Date.now(); let suiteMs = null, loads = 0, maxGap = 0;
+    const ownBrowsers = [], shardMs = [], beats = shardList.map(() => Date.now()), started = shardList.map(() => false), shardDone = shardList.map(() => false), shardPages = [page];
+    // The gap between two test starts on one page, for the stall bound; the first start of a page follows its load and imports, so it is no gap.
+    const beatOf = (i) => () => { const t = Date.now(); if (started[i]) maxGap = Math.max(maxGap, t - beats[i]); started[i] = true; beats[i] = t; };
+    await page.exposeFunction('suiteBeat', beatOf(0));
     page.on('load', () => { loads++; });
     // Each page's `given` (the files of its query) against what it says it imported: a file the page passed over is in no result, so no test line of its own could say so.
     const ranBad = [];
@@ -424,7 +426,8 @@ if (!process.argv.includes('--static')) {
           pg.on('pageerror', (e) => errors.push(e.message));
           await pg.exposeFunction('fontsAsked', () => asked.slice());
           await exposeDrive(pg, env);
-          await pg.exposeFunction('suiteBeat', () => { beats[i] = Date.now(); });
+          pg.on('load', () => { loads++; });
+          await pg.exposeFunction('suiteBeat', beatOf(i));
         }
         try { return await suiteOn(pg, `?only=${files.join(',')}`, files); } finally { shardDone[i] = true; shardMs[i] = Date.now() - kitStart; }
       });
@@ -434,7 +437,7 @@ if (!process.argv.includes('--static')) {
       if (listed && JSON.stringify(listed) !== JSON.stringify(shardList.flat())) { errors.push(`the suite was split by scripts/check/browser.mjs over ${shardList.flat().length} files, kit/test/suite.js lists ${listed.length}: its FILES list is read as single-quoted names only (${listed.filter((f) => !shardList.flat().includes(f)).join(', ') || 'none missing'})`); return null; }
       return parts.some((r) => !r) ? null : parts.flat();
     })().catch(() => null);
-    suiteMs = Date.now() - kitStart; beat = Date.now();
+    suiteMs = Date.now() - kitStart;
     if (shardList.length > 1) {
       const tags = layerEls.filter((e) => e.layer === 'components' && named(e)).map((e) => e.tag);
       for (const pg of shardPages.slice(1)) {
@@ -965,8 +968,9 @@ if (!process.argv.includes('--static')) {
             for (let y = Math.floor(g.top); y < Math.ceil(g.bottom); y++) if (!far(y)) for (let x = Math.ceil(g.x0 + 1); x < Math.floor(g.x1 - 1); x++) { const d = cx.getImageData(x, y, 1, 1).data, w = Math.max(Math.abs(d[0] - bg[0]), Math.abs(d[1] - bg[1]), Math.abs(d[2] - bg[2])); sum += w; weighted += w * (y + 0.5); }
             return { sum, y: sum ? weighted / sum : null };
           }, { png, g });
+          // A row of pixels is centred at .5: a label whose middle falls between two rows is 0.5 from both, and a float read of it can be 0.5000x, so the bound is half a pixel and a hundredth (L-397).
           if (!got.sum) rows.push(f + 'px ' + what + ': no caret is drawn before the label');
-          else if (!(Math.abs(got.y - g.mid) <= 0.5)) rows.push(f + 'px ' + what + ': the drawn caret is ' + (got.y - g.mid).toFixed(2) + 'px from its label\'s middle');
+          else if (!(Math.abs(got.y - g.mid) <= 0.5 + 0.01)) rows.push(f + 'px ' + what + ': the drawn caret is ' + (got.y - g.mid).toFixed(2) + 'px from its label\'s middle');
         }
         check(!rows.length, name + ': ui-treegrid: the caret as drawn (its painted pixels) is within half a pixel of its label\'s middle, at 10, 14 and 22px', rows.join('; ') + '. The caret rule in kit/components/treegrid/treegrid.css moves the paint (a clip, a top, a transform) off the box the layout test reads');
       } finally { await cp.close().catch(() => {}); }
@@ -1150,12 +1154,11 @@ if (!process.argv.includes('--static')) {
     }
     await page.close();
     })();
-    // The bound, on this side (a hung page answers nothing): stalled, past the checks' bound, or past the cap.
+    // The bound, on this side (a hung page answers nothing): stalled, a page started over, or the checks after the suite past their bound (scripts/check/suite-bound.mjs).
     let why = '';
     const kitEnd = await new Promise((done) => {
       const timer = setInterval(() => {
-        const quiet = Date.now() - (suiteMs === null ? Math.min(...beats.filter((_, i) => !shardDone[i])) : beat);
-        why = suiteMs === null && quiet > SUITE_STALL_MS ? `no test started for ${SUITE_STALL_MS / 1000}s` : suiteMs !== null && quiet > SUITE_BOUND_MS ? `the checks after the suite took more than ${SUITE_BOUND_MS / 1000}s` : Date.now() - kitStart > SUITE_CAP_MS ? `the whole part took more than ${SUITE_CAP_MS / 1000}s` : '';
+        why = suiteStop({ now: Date.now(), beats: beats.filter((_, i) => !shardDone[i]), suiteEnd: suiteMs === null ? null : kitStart + suiteMs, loads, pages: shardList.length, maxGapMs: maxGap, scale: SUITE_SCALE });
         if (why) { clearInterval(timer); done(TIMED_OUT); }
       }, 250);
       kitPart.then(() => { clearInterval(timer); done(undefined); }, (error) => { clearInterval(timer); done({ error }); });
@@ -1175,14 +1178,14 @@ if (!process.argv.includes('--static')) {
       const at = suiteMs !== null ? null : await Promise.race([stalled.evaluate(() => ({ running: window.running, ran: window.ran })).catch(() => null), new Promise((r) => setTimeout(() => r(null), 2000))]);
       const where = suiteMs !== null ? `The suite page finished in ${(suiteMs / 1000).toFixed(1)}s; the checks that follow it on that page did not.`
         : at?.running ? `The suite page had not finished: ${at.ran} tests were done and "${at.running}" was running.` : 'The suite page had not finished and did not answer when asked which test was running.';
-      const loaded = loads > 1 ? ` The page loaded ${loads} times: a test navigated it (a form that was submitted, for instance), and the suite started over.` : '';
-      report(false, `${name}: kit suite timed out: ${why}`, `the suite page /kit/test/ stopped: a test or a component hangs, usually a loop that never ends or a wait that is never met (a slow suite does not trip this: the bound is ${SUITE_STALL_MS / 1000}s without a test starting, ${SUITE_BOUND_MS / 1000}s for the checks after the suite, ${SUITE_CAP_MS / 1000}s in all). ${where}${loaded} The ${name} browser was closed and the other engines ran. ${errors.join(' | ')}`);
+      const loaded = loads > shardList.length ? ` The suite pages loaded ${loads} times for ${shardList.length}: a test navigated it (a form that was submitted, for instance), and the suite started over.` : '';
+      report(false, `${name}: kit suite timed out: ${why}`, `the suite page /kit/test/ stopped: a test or a component hangs, usually a loop that never ends or a wait that is never met (${ruleText(SUITE_SCALE, maxGap)}). ${where}${loaded} The ${name} browser was closed and the other engines ran. ${errors.join(' | ')}`);
       for (const b of ownBrowsers) await closeBrowser(b);
       await closeBrowser(browser);
       return;
     }
     if (shardList.length > 1) say('time', `${name}: the kit suite ran in ${shardList.length} pages, each ended after ${shardMs.map((ms) => `${(ms / 1000).toFixed(1)}s`).join(', ')}`, console);
-    say('time', `${name}: the kit suite page finished in ${(suiteMs / 1000).toFixed(1)}s and its checks ${((Date.now() - kitStart - suiteMs) / 1000).toFixed(1)}s after${loads > 1 ? `; the page loaded ${loads} times` : ''}`, console);
+    say('time', `${name}: the kit suite page finished in ${(suiteMs / 1000).toFixed(1)}s and its checks ${((Date.now() - kitStart - suiteMs) / 1000).toFixed(1)}s after${loads > shardList.length ? `; the pages loaded ${loads} times` : ''}`, console);
 
     // the demo and the jig, bounded together by PAGES_BOUND_MS: a call on a hung page never returns
     const pagesPart = partial && !only.has('pages') ? Promise.resolve() : (async () => {
@@ -2051,7 +2054,7 @@ if (!process.argv.includes('--static')) {
     if (!abandoned && (!partial || only.has('site'))) {
       // Like the kit part's, the site's bounds catch a hang, not a slow part: it grows with every page. It is stalled when no line and no beat is reported for SITE_STALL_MS
       // (the walks beat once a page; its longest phase without a beat, the row hovers in Firefox, takes about 20s), and has SITE_CAP_MS in all, for a page that keeps reporting and never ends.
-      const SITE_STALL_MS = 120000, SITE_CAP_MS = 600000;
+      const SITE_STALL_MS = 120000 * SUITE_SCALE, SITE_CAP_MS = 600000 * SUITE_SCALE;
       let siteProf = Date.now(), siteBeat = Date.now(), siteLast = 'nothing yet', siteWhere = ''; const siteStart = Date.now();
       const siteCheck = (ok, what, ...rest) => { const t = Date.now(); if (process.env.SITE_PROFILE) say('time', `${name}: site +${((t - siteProf) / 1000).toFixed(1)}s ${what.slice(0, 110)}`, console); siteProf = t; siteBeat = t; siteLast = what; siteWhere = ''; return check(ok, what, ...rest); };
       // a walk over every page prints one line for all of them, so it beats once a page: a beat counts as a line for the stall and prints nothing (L-026)

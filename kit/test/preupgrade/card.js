@@ -5,5 +5,5 @@ export const EXTRA = [
   { title: 'A head the author wrote, with its description', markup: '<ui-card heading="Invite by link"><div data-part="head"><p data-part="description">Anyone with it can join.</p></div><p>The link works once.</p></ui-card>' },
 ];
 export const MOVES = [
-  { title: 'example', shape: 'hug', reason: 'ui-card: a heading in a head the author wrote is one blank line, whose width a selector cannot know (moves at 10px)' },
+  { title: 'example', shape: 'hug', fonts: true, reason: 'ui-card: a heading in a head the author wrote is one blank line, whose width a selector cannot know (moves at 10px, with the fonts of a Mac)' },
 ];

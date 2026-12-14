@@ -93,8 +93,9 @@ await test('ui-context-menu: a right click after the release opens the menu at t
 });
 
 // Chromium and WebKit on macOS fire a trusted contextmenu for a Control+click, at the press, with the button held (measured: pointerdown, contextmenu with
-// buttons 1, pointerup). Firefox fires none for it, so there the press and release are trusted and the contextmenu between them is dispatched.
-const trustedPress = !/Firefox/.test(navigator.userAgent);
+// buttons 1, pointerup). Firefox fires none for it, and no engine does on Linux or Windows, where Control+click is a plain click (L-397, D196): there the press and
+// release are trusted and the contextmenu between them is dispatched, the same order the engines that make one use.
+const trustedPress = !/Firefox/.test(navigator.userAgent) && /Mac/.test(navigator.platform);
 await test(`ui-context-menu: a right click with the button held (macOS order; ${trustedPress ? 'a trusted Control+click' : 'a trusted press and release around a dispatched contextmenu'}) opens after the release at the press's point, and stays open, at the viewport's four corners`, async () => {
   const w = await mount(ctx(14, 'position:fixed;inset:0'));
   const m = $('m'), t = $('t');

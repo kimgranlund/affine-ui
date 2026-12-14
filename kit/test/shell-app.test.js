@@ -84,6 +84,9 @@ await test('shell-app: a body taller than the frame: the sidebar is the frame ta
   const stage = await mount(`<iframe style="width:600px;height:400px;border:0" srcdoc="${`<!doctype html><html><head>${pageSheets()}<style>body{margin:0}</style></head><body><shell-app><shell-app-sidebar><div data-part="head">Head</div><nav data-part="body"><div style="height:1500px">Long</div></nav><div data-part="foot">Foot</div></shell-app-sidebar><main><div style="height:3000px">Tall</div></main></shell-app></body></html>`.replaceAll('"', '&quot;')}"></iframe>`);
   await new Promise((resolve) => { if (stage.contentDocument?.readyState === 'complete' && stage.contentDocument.querySelector('shell-app')) resolve(); else stage.onload = resolve; });
   const win = stage.contentWindow, doc = stage.contentDocument, side = doc.querySelector('shell-app-sidebar'), body = side.querySelector('[data-part="body"]'), foot = side.querySelector('[data-part="foot"]');
+  // The frame is laid out before the scroll (WebKit on Linux, loaded, reads 0 for a while after the load event: L-397): the line below then says what the scroll did.
+  for (let n = 0; n < 120 && side.getBoundingClientRect().height !== 400; n++) await new Promise((r) => setTimeout(r, 25));
+  eq(side.getBoundingClientRect().height, 400, 'the sidebar is the frame\'s height before a scroll');
   win.scrollTo(0, 1600);
   await new Promise((r) => win.requestAnimationFrame(() => r()));
   eq(side.getBoundingClientRect().height, 400, 'the sidebar is the frame\'s height after a scroll');

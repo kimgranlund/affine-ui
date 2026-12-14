@@ -166,6 +166,15 @@ await test('ui-textarea: Undo after erasing by Enter then Backspace brings back 
   await drive([{ type: 'hello' }, { press: 'ControlOrMeta+A' }, { press: 'Delete' }, { press: 'ControlOrMeta+Z' }]); await settled();
   if (first.value !== 'hello') return; // this engine undoes nothing under automation: nothing here can be held
   for (const [name, steps, back] of PATHS) {
+    // On macOS the value is the one listed. Elsewhere it is what a native textarea of the engine gives after the same keys (WebKit on Linux undoes an Enter and Backspaces in other steps; L-397, D196).
+    let want = back;
+    if (!/Mac/.test(navigator.platform)) {
+      const nat = (await mount('<div><textarea id="n" aria-label="n"></textarea></div>')).querySelector('#n');
+      nat.focus(); await settled();
+      for (const step of steps) { await drive([typeof step === 'string' ? { press: step } : step]); await settled(); }
+      await drive([{ press: 'ControlOrMeta+Z' }]); await settled();
+      want = nat.value;
+    }
     const row = await mount('<div class="scope" style="font-size:14px;width:24em"><ui-textarea id="c" placeholder="Reply" aria-label="c" style="width:12em"></ui-textarea></div>');
     await settled(); await new Promise((r) => requestAnimationFrame(r));
     const box = row.querySelector('#c'), part = textPart(box);
@@ -173,7 +182,7 @@ await test('ui-textarea: Undo after erasing by Enter then Backspace brings back 
     for (const step of steps) { await drive([typeof step === 'string' ? { press: step } : step]); await settled(); }
     eq(box.value, '', `${name}: erased`);
     await drive([{ press: 'ControlOrMeta+Z' }]); await settled();
-    eq(box.value, back, `${name}: Undo brings back ${JSON.stringify(back)}`);
+    eq(box.value, want, `${name}: Undo brings back ${JSON.stringify(want)}`);
     await drive([{ press: 'ControlOrMeta+Shift+Z' }]); await settled();
     eq(box.value, '', `${name}: Redo erases again`);
     part.blur();

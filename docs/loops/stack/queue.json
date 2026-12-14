@@ -11193,12 +11193,14 @@
       "after": [
         "L-394"
       ],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-14T05:08:52Z",
-      "worktree": ".claude/worktrees/stack-L-397",
       "base": "8363d548",
       "started": "2026-12-14T07:21:43Z",
-      "before": []
+      "before": [],
+      "checked": "static",
+      "finished": "2026-12-14T10:23:07Z",
+      "commit": "8c505e8b"
     },
     {
       "id": "L-398",

@@ -116,8 +116,14 @@ await test('ui-list: Down and Up scroll by one child, Home and End to the ends, 
   near(skip.scrollTop, 50 + 2 * G, 'an undrawn child is no stop: Down passes the display none one and the invisible one to the next drawn row');
   const inside = await tall('', `<ui-button>Act</ui-button>${rows(8, 'div', 'height:40px')}`);
   inside.firstElementChild.focus();
+  // The list handles a key by preventing its default and scrolling by a row. The browser's own arrow scroll of a focused button is not the list's: Chromium and Firefox on Linux scroll the box under a focused
+  // button by their own steps (L-397, D196), macOS does not, so the scroll is held at 0 there and the list's not having handled the key everywhere.
+  let handled = null;
+  const heard = (e) => { handled = e.defaultPrevented; };
+  document.addEventListener('keydown', heard, { once: true });
   await press('ArrowDown');
-  eq(inside.scrollTop, 0, 'Down on a child inside is the child\'s, not the list\'s');
+  eq(handled, false, 'Down on a child inside: the list did not handle the key (no default prevented)');
+  if (/Mac/.test(navigator.platform)) eq(inside.scrollTop, 0, 'Down on a child inside is the child\'s, not the list\'s');
 });
 
 await test('ui-list: Right and Left scroll a horizontal list by one child, mirrored right to left, and a child\'s own dir does not turn it', async () => {

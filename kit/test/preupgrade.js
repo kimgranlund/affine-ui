@@ -4,7 +4,7 @@
 // baseline row, each in its own form at the same place, so no case moves another; what follows it is measured too. It is read before, after each define file, and settled.
 //
 //   kit/test/preupgrade/<id>.js   one component's: EXTRA [{ title, markup }], cases its manifest lacks, and MOVES [{ title, shape, engines, inside, reason }], the cases that still
-//                                 move (shape "block" or "hug"; engines, all three when left out; inside, a tag: only what is in that element may, its own box and all else hold). No file: no extra case, and nothing moves.
+//                                 move (shape "block" or "hug"; engines, all three when left out; inside, a tag: only what is in that element may, its own box and all else hold; fonts: true, it moves only with the fonts of the Mac the lists were measured on, so off macOS it may not move). No file: no extra case, and nothing moves.
 //   mount(cases, opts)            mounts them; opts { size, dir }. Each case is { id, title, markup, shape, inside }.
 //   read()                        every tracked node's box, relative to its case: what was in the markup, the sibling after a hugging case, the block after it.
 //   ready()                       registers the cases' icons, waits for the fonts and the pictures, and takes the first read.
@@ -160,15 +160,16 @@ export function drop({ id, selector }) {
 export const dead = () => before.map((b) => ({ id: b.id, selector: b.selector, needs: b.boxes.filter(({ x, boxes }) => !x.out && boxes.some((v, k) => !x.within[k] && !sameBox(v, x.last[k]))).map(({ x }) => keyOf(x.c)) }));
 
 /** Node's side: what a component's lists and what moved say of each other. `cases` the component's, `moves` its MOVES, `movedNow` a map of key to what moved, `outside` the same of what moved outside an entry's `inside`, in `engine`. */
-export function movesProblems(id, cases, moves, movedNow, engine, outside = movedNow) {
+/** `platform` is Node's (the lists were measured on 'darwin'); an entry with `fonts: true` moves only with the fonts of that machine, so on another platform it may stand and not move, and still fails on darwin (L-397, D196). */
+export function movesProblems(id, cases, moves, movedNow, engine, outside = movedNow, platform = globalThis.process?.platform) {
   const out = [], listed = new Set();
   for (const m of moves) {
     const at = `kit/test/preupgrade/${id}.js: "${m.title}" ${m.shape}`;
-    if (!SHAPES.includes(m.shape) || !String(m.reason ?? '').trim() || (m.engines ?? []).some((e) => !ENGINES.includes(e)) || (m.inside !== undefined && !/^ui-[a-z-]+$/.test(m.inside))) { out.push(`${at}: an entry is { title, shape: block or hug, engines: of ${ENGINES.join(', ')}, inside: a tag, reason }`); continue; }
+    if (!SHAPES.includes(m.shape) || !String(m.reason ?? '').trim() || (m.engines ?? []).some((e) => !ENGINES.includes(e)) || (m.inside !== undefined && !/^ui-[a-z-]+$/.test(m.inside)) || (m.fonts !== undefined && m.fonts !== true)) { out.push(`${at}: an entry is { title, shape: block or hug, engines: of ${ENGINES.join(', ')}, inside: a tag, fonts: true, reason }`); continue; }
     const of = cases.filter((c) => c.title === m.title && c.shape === m.shape);
     if (!of.length) { out.push(`${at}: the component has no such example or EXTRA`); continue; }
     if (!(m.engines ?? ENGINES).includes(engine)) continue;
-    for (const c of of) { const k = keyOf(c); if (listed.has(k)) out.push(`${at}: listed twice`); listed.add(k); if (!movedNow.has(k)) out.push(`${at}: no longer moves in ${engine}: delete the entry (or the engine)`); else if (m.inside && outside.has(k)) out.push(`${at}: ${outside.get(k)}: more than what is inside ${m.inside} moves`); }
+    for (const c of of) { const k = keyOf(c); if (listed.has(k)) out.push(`${at}: listed twice`); listed.add(k); if (!movedNow.has(k)) { if (!(m.fonts && platform !== 'darwin')) out.push(`${at}: no longer moves in ${engine}: delete the entry (or the engine)`); } else if (m.inside && outside.has(k)) out.push(`${at}: ${outside.get(k)}: more than what is inside ${m.inside} moves`); }
   }
   for (const c of cases) { const k = keyOf(c); if (movedNow.has(k) && !listed.has(k)) out.push(`"${c.title}" ${c.shape}: ${movedNow.get(k)}`); }
   return out;

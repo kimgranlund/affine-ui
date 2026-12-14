@@ -5,6 +5,7 @@ import { at } from './fs.mjs';
 import { components } from './build/registries.mjs';
 import { stripCss as stripComments } from './strip.mjs';
 import { FIXTURE, movesProblems, keyOf } from '../kit/test/preupgrade.js';
+import { machineScale } from './check/suite-bound.mjs'; // a bound that catches a hang grows with the machine's smallness (L-397, D196)
 
 /** One component's lists, by id: { EXTRA, MOVES }. The file is kit/test/preupgrade/<id>.js; a component without one has neither. */
 export async function preupgradeLists() {
@@ -132,7 +133,8 @@ async function casesOf(lists) {
 /** The documents: the text size and direction every case is mounted at, and whether the define files run in reverse order. Each is a page of its own, since a tag is defined once. */
 const DOCS = [{ size: 14, dir: 'ltr' }, { size: 14, dir: 'ltr', reverse: true }, { size: 10, dir: 'ltr' }, { size: 22, dir: 'ltr' }, { size: 14, dir: 'rtl' }];
 /** The longest one document may take without finishing a step, in ms (a whole one takes 1 to 3s). */
-const STALL_MS = 20000;
+// Mounting every example is one step: WebKit takes 11s of it alone on four cores and 52s with the other two engines busy (L-397), so the bound is 60s, and 2 x that on four cores.
+const STALL_MS = 60000 * machineScale();
 
 /** The parts of a closed view (D91): a page without scripting draws each, whatever its state. */
 const CLOSED = 'ui-disclosure > [data-part="panel"], ui-tabs > ui-tab-panel, ui-treegrid > table > tbody > tr';

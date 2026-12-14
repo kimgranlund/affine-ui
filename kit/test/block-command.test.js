@@ -914,7 +914,8 @@ await test('block-command: the shortcut opens the palette from anywhere, only wi
 
 await test('block-command: a row with an end part has its own label ellipsis and keeps the end part whole at the row\'s end; a long label never runs under it', async () => {
   for (const F of [10, 14, 22]) {
-    const long = 'A command whose name is far too long for the palette\'s row at any size of text';
+    // Three sentences: one was wider than the row in the fonts of macOS and narrower than it at 10px in the narrow ones of a Linux machine (L-397), and the row's width is a count of text sizes.
+    const long = Array(3).fill('A command whose name is far too long for the palette\'s row at any size of text').join(' ');
     const f = await fixture({ size: F, cmds: `<ui-option value="long"><span data-part="label">${long}</span><span data-part="end"><kbd class="kbd">Ctrl</kbd> <kbd class="kbd">Shift</kbd> <kbd class="kbd">N</kbd></span></ui-option><ui-option value="short"><span data-part="label">Short</span><span data-part="end">Note</span></ui-option>` });
     await open(f);
     const S = token(f.w, '--control-slot'), gap = token(f.w, '--control-gutter');
