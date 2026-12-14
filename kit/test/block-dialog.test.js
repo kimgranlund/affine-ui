@@ -195,10 +195,10 @@ await test('block-dialog: a dialog the author opened by its open attribute, clos
   eq([f.dlg.open, f.bd.matches(':state(open)'), where()], [false, false, 'trg'], 'closed, focus on the trigger');
 });
 
-// L-386: a popup's list inside the dialog. Firefox places an anchored popup inside a transformed ancestor as if untransformed, so the centred dialog carries no transform.
+// L-386, D194: a popup's list inside the dialog, centred and as a sheet (which translates): the select's and the combobox's list is placed by script from the box's rectangle, so the translate is no cause in any engine.
 for (const [tag, markup] of [['ui-select', '<ui-select id="in" aria-label="In"><div data-part="list"><ui-option value="a">Alpha</ui-option><ui-option value="b">Beta</ui-option></div></ui-select>'], ['ui-combobox', '<ui-combobox id="in" aria-label="In" style="display:block"><div data-part="list"><ui-option value="a">Alpha</ui-option><ui-option value="b">Beta</ui-option></div></ui-combobox>']]) {
   for (const [mode, style] of [['centred', '--block-dialog-sheet-below:1px'], ['a sheet', '--block-dialog-sheet-below:100000px']]) {
-    await test(`block-dialog: ${mode}, a ${tag} inside it opens its list one margin under its box (above it where the sheet leaves no room below); Firefox misplaces it in the sheet only, where the dialog keeps a translate`, async () => {
+    await test(`block-dialog: ${mode}, a ${tag} inside it opens its list one margin under its box (above it where the sheet leaves no room below), in every engine: the script places it from the box's rectangle, so the sheet's translate moves nothing`, async () => {
       const f = await fixture({ style });
       f.dlg.querySelector('[data-part="head"]').after(Object.assign(document.createElement('div'), { innerHTML: markup }).firstElementChild);
       await settle();
@@ -210,8 +210,7 @@ for (const [tag, markup] of [['ui-select', '<ui-select id="in" aria-label="In"><
       const list = el.querySelector(':scope > [data-part="list"]'), b = el.getBoundingClientRect(), l = list.getBoundingClientRect();
       eq(list.matches(':popover-open'), true, 'open');
       const below = l.top - b.bottom, above = b.top - l.bottom, wrong = !(Math.abs(below - M) <= 0.5 || Math.abs(above - M) <= 0.5);
-      if (mode === 'a sheet' && navigator.userAgent.includes('Firefox')) eq(wrong && Math.abs(below - M) <= f.dlg.getBoundingClientRect().height / 2, true, `Firefox, in a sheet: the list is misplaced by the dialog's translate, by no more than half the dialog's height (${below} under, ${above} over); red when the engine places it right and when it gets worse`);
-      else eq([wrong, Math.abs(l.left - b.left) <= 0.5], [false, true], `the list is one margin ${M} under or over the box and at its start edge (${below} under, ${above} over)`);
+      eq([wrong, Math.abs(l.left - b.left) <= 0.5], [false, true], `the list is one margin ${M} under or over the box and at its start edge (${below} under, ${above} over)`);
       if (mode === 'centred') near(below, M, 'centred: under the box');
       done(f);
     });

@@ -533,7 +533,7 @@ await test('ui-select: open is whether the list is showing: a move, the page hid
     const base = watch.live();
     const delta = () => watch.live() - base;
     // Opened by property, not focus: a browser that blurs a removed select must not be what closes it.
-    const openIt = async () => { s.blur(); s.open = true; await soon(); eq([shape(s), delta()], [OPEN, 3], 'opened: the list shows, and the document stack\'s window key, document press and document focus listeners are the three'); };
+    const openIt = async () => { s.blur(); s.open = true; await soon(); eq([shape(s), delta()], [OPEN, 5], 'opened: the list shows, and the document stack\'s window key, document press and document focus listeners and side.js\'s window resize and document scroll (D194) are the five'); };
     eq([shape(s), delta()], [CLOSED, 0], 'first: closed and nothing listening');
     await openIt();
     s.open = false; await soon();
@@ -544,7 +544,7 @@ await test('ui-select: open is whether the list is showing: a move, the page hid
     await soon();
     eq([shape(s), delta()], [CLOSED, 0], 'moved while open: closed, and no listener left');
     await drive([{ click: mid(s) }]); await settled();
-    eq([shape(s), delta()], [OPEN, 3], 'one press opens it again');
+    eq([shape(s), delta()], [OPEN, 5], 'one press opens it again');
     s.open = false; await soon();
     a.append(s);
     await soon();
@@ -554,7 +554,7 @@ await test('ui-select: open is whether the list is showing: a move, the page hid
     await soon();
     eq([shape(s), delta()], [CLOSED, 0], 'the page called hidePopover(): closed, and no listener left');
     await drive([{ click: mid(s) }]); await settled();
-    eq([shape(s), delta()], [OPEN, 3], 'one press opens it again');
+    eq([shape(s), delta()], [OPEN, 5], 'one press opens it again');
     s.open = false; await soon();
     // The list part is taken out and put back, or swapped for another.
     await openIt();
@@ -566,7 +566,7 @@ await test('ui-select: open is whether the list is showing: a move, the page hid
     await soon();
     eq([shape(s), delta()], [CLOSED, 0], 'put back: still closed');
     await drive([{ click: mid(s) }]); await settled();
-    eq([shape(s), delta()], [OPEN, 3], 'one press opens it again');
+    eq([shape(s), delta()], [OPEN, 5], 'one press opens it again');
     s.open = false; await soon();
     await openIt();
     const next = document.createElement('div');
@@ -576,7 +576,7 @@ await test('ui-select: open is whether the list is showing: a move, the page hid
     await soon();
     eq([shape(s), delta(), list.matches(':popover-open'), s.getAttribute('aria-controls') === next.id && next.id !== '', next.getAttribute('role')], [CLOSED, 0, false, true, 'listbox'], 'the list part was replaced: closed, no listener left, and the new list is the box\'s');
     await drive([{ click: mid(s) }]); await settled();
-    eq([shape(s), delta(), next.matches(':popover-open')], [OPEN, 3, true], 'one press opens the new list');
+    eq([shape(s), delta(), next.matches(':popover-open')], [OPEN, 5, true], 'one press opens the new list');
     s.open = false; await soon();
     // Removing the select while open.
     await openIt();

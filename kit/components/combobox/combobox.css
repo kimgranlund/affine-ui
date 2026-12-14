@@ -128,7 +128,8 @@
     padding: var(--_combobox-list-padding); border: var(--_combobox-border-width) solid; border-color: var(--_combobox-list-border-color); border-radius: var(--_combobox-list-radius);
     background: var(--_combobox-list-rim,) var(--_combobox-list-bg); color: var(--_combobox-list-fg); cursor: default; -webkit-user-select: none; user-select: none; box-shadow: var(--_combobox-list-shadow); backdrop-filter: var(--_combobox-list-filter); }
   ui-combobox:not(:state(embedded)) > [data-part="list"] { position: fixed; inset: 0; margin: 0; margin-top: var(--_combobox-list-offset);
-    width: min(round(up, var(--popup-content, 0px), var(--_combobox-list-step)), var(--_combobox-list-cap)); height: max-content; min-width: anchor-size(width); max-width: 100vw; }
+    width: min(round(up, var(--popup-content, 0px), var(--_combobox-list-step)), var(--_combobox-list-cap)); height: max-content; min-height: var(--_combobox-list-min-height); min-width: anchor-size(width); max-width: 100vw; }
+  ui-combobox[flush]:not(:state(embedded)) > [data-part="list"] { min-height: var(--_combobox-list-flush-min-height); }
   /* Embedded: no popup. The box is a positioned row and the list hangs under it, as wide, over what follows, drawn while open; a layer that
      holds the combobox (block-command) places it itself. */
   ui-combobox:state(embedded) { position: relative; }
@@ -138,38 +139,13 @@
   ui-combobox:state(embedded) > [data-part="list"] { position: absolute; inset: 100% 0 auto; margin-top: var(--_combobox-list-offset); z-index: 1; }
   /* Flush (D115): the list has no padding, its square rows run from border to border with an empty end of 2M less the border (so their text stays 2M from the
      list's outer edge), and the list's own corner clips the first and last rows' grounds. The active row's ground is a fill, so no ring is cut. */
-  ui-combobox[flush] > [data-part="list"] { padding: 0; scroll-padding-block: 0; max-height: min(var(--_combobox-list-flush-max-height), calc(100dvh - var(--_combobox-list-offset))); }
+  ui-combobox[flush] > [data-part="list"] { padding: 0; scroll-padding-block: 0; min-height: var(--_combobox-list-flush-min-height); max-height: min(var(--_combobox-list-flush-max-height), calc(100dvh - var(--_combobox-list-offset))); }
   ui-combobox[flush] > [data-part="list"] ui-option { border-radius: 0; }
   ui-combobox[flush] > [data-part="list"] ui-option:not(:state(icon-start)) { padding-inline-start: var(--_combobox-list-flush-end-width); }
   ui-combobox[flush] > [data-part="list"] ui-option:not(:state(end)) { padding-inline-end: var(--_combobox-list-flush-end-width); }
   ui-combobox[flush] > [data-part="list"] ui-option > [data-part="end"] { padding-inline-end: var(--_combobox-list-flush-end-width); }
   /* Its fills, for what sits on it (D80): the dialog level's rung, over-2, and the rungs one up and one down. */
   ui-combobox > [data-part="list"] { --color-fill: var(--color-over-2); --color-fill-up: var(--color-over-2); --color-fill-down: var(--color-over-1); }
-  /* Placement (D186). Left to right by an area; right to left by one anchor() inset per axis, mirrored (popup.js: under rtl Firefox misplaces an area), from the box's right edge, flush with the viewport's
-     left edge where it would run past it. The list opens below when the whole of it, to its row cap, fits there; flips above when it fits only above; and fitting neither takes the side with more room, capped
-     to that room less the gap and scrolling inside it, so it never covers its box. Chromium and Firefox run the tries in that order and the capped ones come last: a try fits only if
-     its least height does, and the lower one asks half of what the box leaves the viewport, so it is taken only where below has at least as much room as above (position-try-order would put the roomier side before a
-     side that fits). WebKit (told by -webkit-nbsp-mode, a property every WebKit port has and Chromium and Firefox lack) re-lays a list from its base rule on every restyle, so a try shorter than the base clamps the list's scroll to 0 at the next hover (probe, WebKit 27.2): there side.js measures the room as the list opens and sets data-side and, where the list fits neither side, its max-height, and the list is one size in every layout (D190). */
-  @supports not (-webkit-nbsp-mode: space) {
-    ui-combobox:not(:state(embedded)) > [data-part="list"]:dir(ltr) { position-area: bottom span-right; position-try-fallbacks: flip-block, --ui-combobox-below, --ui-combobox-above; min-height: var(--_combobox-list-min-height); }
-    ui-combobox[flush]:not(:state(embedded)) > [data-part="list"]:dir(ltr) { position-try-fallbacks: flip-block, --ui-combobox-below-flush, --ui-combobox-above-flush; min-height: var(--_combobox-list-flush-min-height); }
-    ui-combobox:not(:state(embedded)) > [data-part="list"]:dir(rtl) { inset: auto; top: anchor(bottom); right: anchor(right); position-try-fallbacks: flip-block, --ui-combobox-flush, --ui-combobox-flush flip-block, --ui-combobox-below-inset, --ui-combobox-above-inset; }
-  }
-  @supports (-webkit-nbsp-mode: space) {
-    ui-combobox:not(:state(embedded)) > [data-part="list"]:dir(ltr) { position-area: bottom span-right; max-height: min(var(--_combobox-list-max-height), calc(100dvh - var(--_combobox-list-offset))); min-height: var(--_combobox-list-min-height); }
-    ui-combobox[flush]:not(:state(embedded)) > [data-part="list"]:dir(ltr) { max-height: min(var(--_combobox-list-flush-max-height), calc(100dvh - var(--_combobox-list-offset))); min-height: var(--_combobox-list-flush-min-height); }
-    ui-combobox:not(:state(embedded)) > [data-part="list"]:dir(ltr)[data-side="above"] { position-area: top span-right; margin-top: 0; margin-bottom: var(--_combobox-list-offset); }
-    ui-combobox:not(:state(embedded)) > [data-part="list"]:dir(rtl) { inset: auto; top: anchor(bottom); right: anchor(right); position-try-fallbacks: --ui-combobox-flush; max-height: min(var(--_combobox-list-max-height), calc(100dvh - var(--_combobox-list-offset))); }
-    ui-combobox[flush]:not(:state(embedded)) > [data-part="list"]:dir(rtl) { max-height: min(var(--_combobox-list-flush-max-height), calc(100dvh - var(--_combobox-list-offset))); }
-    ui-combobox:not(:state(embedded)) > [data-part="list"]:dir(rtl)[data-side="above"] { top: auto; bottom: anchor(top); margin-top: 0; margin-bottom: var(--_combobox-list-offset); }
-  }
-  @position-try --ui-combobox-below { position-area: bottom span-right; margin-top: var(--_combobox-list-offset); margin-bottom: 0; max-height: min(var(--_combobox-list-max-height), calc(100% - var(--_combobox-list-offset))); min-height: calc((100dvh - anchor-size(height)) / 2 - var(--_combobox-list-offset)); }
-  @position-try --ui-combobox-above { position-area: top span-right; margin-top: 0; margin-bottom: var(--_combobox-list-offset); max-height: min(var(--_combobox-list-max-height), calc(100% - var(--_combobox-list-offset))); }
-  @position-try --ui-combobox-below-flush { position-area: bottom span-right; margin-top: var(--_combobox-list-offset); margin-bottom: 0; max-height: min(var(--_combobox-list-flush-max-height), calc(100% - var(--_combobox-list-offset))); min-height: calc((100dvh - anchor-size(height)) / 2 - var(--_combobox-list-offset)); }
-  @position-try --ui-combobox-above-flush { position-area: top span-right; margin-top: 0; margin-bottom: var(--_combobox-list-offset); max-height: min(var(--_combobox-list-flush-max-height), calc(100% - var(--_combobox-list-offset))); }
-  @position-try --ui-combobox-flush { right: auto; left: 0; }
-  /* Right to left, the capped tries by insets: with an auto height (the popover sheet's is fit-content) two insets stretch the list to the room between the box and the viewport's edge (the list is taller than that room, or it
-     would have fitted). Five entries is all Chromium keeps of a list, so a list that needs the viewport's left edge as well as a cap is not capped. */
-  @position-try --ui-combobox-below-inset { height: auto; top: anchor(bottom); bottom: 0; min-height: calc((100dvh - anchor-size(height)) / 2 - var(--_combobox-list-offset)); }
-  @position-try --ui-combobox-above-inset { height: auto; top: 0; bottom: anchor(top); margin-top: 0; margin-bottom: var(--_combobox-list-offset); }
+  /* Placement (D186, D194): none here. side.js places the open list from the box's measured rectangle, in every engine and direction: below when the whole list fits, above when only there, else the roomier side, capped to its room and scrolling inside
+     (an inline top or bottom, left, max-height; popup.js). Before it runs the list holds the base rule's fixed place; the least height below is one row, so a list filtered to one row is one row tall. */
 }

@@ -11126,12 +11126,14 @@
         "kit/test"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-14T04:03:26Z",
-      "worktree": ".claude/worktrees/stack-L-394",
       "base": "b0f4aa1e",
       "started": "2026-12-14T04:03:27Z",
-      "before": []
+      "before": [],
+      "checked": "static, select,select-popup,combobox,block-dialog,popup-contract,dismiss,agent-demo",
+      "finished": "2026-12-14T05:15:08Z",
+      "commit": "3be3e1ba"
     },
     {
       "id": "L-395",

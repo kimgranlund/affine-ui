@@ -30,7 +30,7 @@
  * the box does not), Enter or Space on the closed box opens it, Escape closes it, a press outside closes it, a click on an
  * enabled option picks it, and so does releasing the mouse over one after the press that opened the list. `open` is a
  * property too, and always says whether the list is showing: the list's own beforetoggle and toggle events, a move of the
- * select and a list part that goes or is replaced close it. The list is anchored under the box by CSS (anchorPopup, ../../core/popup.js) and
+ * select and a list part that goes or is replaced close it. The list is named for the box (anchorPopup, ../../core/popup.js: its minimum width), placed by script (side.js, D194: the room above and below measured, kept while it is open) and
  * is one layer of the document's stack while open (dismissable, ../../core/dismiss.js: Escape, a press outside, focus leaving); both stop when it closes or the element leaves. A box that scrolls out of
  * view in a scrolling ancestor closes it (an IntersectionObserver, not a fourth listener).
  * The active option (the one aria-activedescendant names, shown as :state(active)) is held in a signal that the
@@ -238,8 +238,9 @@ export class UISelect extends UIFormElement {
   /** @param {HTMLElement} option @param {Event} [event] The press or key that picked it. */
   #pick(option, event) {
     if (this.isDisabled || this.#off(option)) return;
-    // A list that lies over its box (a route CSS cannot keep off it: Firefox in a translated sheet) must not take a press that began on the box and ends over it: a release, a click or a tap, a mouse, a touch or a pen, and a slip of any size within the box. Keys carry no point.
-    if (event && this.#boxDown && 'clientX' in event && this.#over(/** @type {MouseEvent} */ (event))) return;
+    // A list that lies over its box (placed there by a page's own rule) must not take a press that began on the box and ends over it: a release, a click or a tap, a mouse, a touch or a pen, and a slip of any size within the box. Keys carry no point, and nor does a
+    // script's option.click(): its point is (0, 0), which the option is not under, so it picks.
+    if (event && this.#boxDown && 'clientX' in event && this.#over(/** @type {MouseEvent} */ (event)) && this.#covers(/** @type {MouseEvent} */ (event), option)) return;
     const text = this.#valueOf(option), next = this.#resolved(text);
     // The value it would have is the one it has: the write still makes the choice (as it always did), and nothing is proposed.
     if (next === this.value) { this.value = text; this.#open.value = false; return; }
@@ -254,6 +255,12 @@ export class UISelect extends UIFormElement {
   #over(event) {
     const r = this.getBoundingClientRect();
     return event.clientX >= r.left && event.clientX <= r.right && event.clientY >= r.top && event.clientY <= r.bottom;
+  }
+
+  /** @param {MouseEvent} event @param {HTMLElement} option @returns {boolean} Whether the option is what lies under the event's point: the list over the box there, not a click that only carries (0, 0). */
+  #covers(event, option) {
+    const at = /** @type {Document | ShadowRoot} */ (this.getRootNode()).elementFromPoint?.(event.clientX, event.clientY);
+    return !!at && option.contains(at);
   }
 
   /** The click now being dispatched on this select, if any: an option's own click listener has no event to pass. @returns {Event | undefined} */

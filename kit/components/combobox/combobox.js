@@ -7,7 +7,7 @@
  * editing, the events and the validity). The element is the form control and the box; its created text part is typed into and carries
  * role combobox, aria-autocomplete="list", aria-expanded, aria-controls and aria-activedescendant. The author writes the list part,
  * <div data-part="list">, holding ui-option elements at any depth; the element gives it role listbox, an id, a name (the element's own) and
- * popover="manual", anchors it under the box by CSS (anchorPopup, ../../core/popup.js) and shows it while open. Nothing is moved or copied.
+ * popover="manual", names the box for it (anchorPopup, ../../core/popup.js: its minimum width), places it by script (../select/side.js, D194) and shows it while open. Nothing is moved or copied.
  * The options read it through SelectContext (../option/context.js), as they read a ui-select or a ui-listbox.
  *
  * The value is the text, as in ui-input: free text, submitted under `name`. Choosing an option writes the option's value into the text,
@@ -425,7 +425,7 @@ export class UICombobox extends UITextElement {
       (records) => records.some((r) => r.target !== part && !part.contains(r.target) && !mine(r.target)), { count: this.#tick });
     this.observe(part, { attributes: true, attributeFilter: ['aria-label', 'aria-labelledby'] }, () => { const list = this.list; if (list) this.#nameList(list); this.#nameList(chevron); });
 
-    // Open: the list in the top layer, anchored under the box, and one layer of the document's stack (Escape, a press outside, focus leaving).
+    // Open: the list in the top layer, placed against the box by script, and one layer of the document's stack (Escape, a press outside, focus leaving).
     // Embedded: the list is drawn where it is (CSS shows it by the state open), and the element only shows the active option.
     this.effect(() => {
       if (!this.#open.value) return;
