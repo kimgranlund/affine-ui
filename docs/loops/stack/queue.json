@@ -1,6 +1,6 @@
 {
   "next": 393,
-  "green": 133,
+  "green": 134,
   "layers": [
     {
       "id": "L-001",
@@ -10608,7 +10608,8 @@
       "before": [],
       "checked": "static, disclosure,combobox,option,textarea,pattern-trace,pattern-alert,pattern-empty,block-command,block-composer,block-nav-menu",
       "finished": "2026-12-13T20:46:45Z",
-      "commit": "ea0d8dbe"
+      "commit": "ea0d8dbe",
+      "green": "green-134"
     },
     {
       "id": "L-375",
@@ -10704,7 +10705,8 @@
       "before": [],
       "checked": "static",
       "finished": "2026-12-13T23:58:59Z",
-      "commit": "83b0b637"
+      "commit": "83b0b637",
+      "green": "green-134"
     },
     {
       "id": "L-379",
@@ -11046,7 +11048,8 @@
       "before": [],
       "checked": "static",
       "finished": "2026-12-14T00:22:28Z",
-      "commit": "6e270752"
+      "commit": "6e270752",
+      "green": "green-134"
     },
     {
       "id": "L-391",
@@ -11078,7 +11081,7 @@
     }
   ],
   "greenCounts": {
-    "total": 10778,
+    "total": 10785,
     "chromium": 3377,
     "firefox": 3376,
     "webkit": 3374
