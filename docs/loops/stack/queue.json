@@ -1,5 +1,5 @@
 {
-  "next": 394,
+  "next": 395,
   "green": 134,
   "layers": [
     {
@@ -11114,6 +11114,20 @@
       "checked": "static",
       "finished": "2026-12-14T02:26:13Z",
       "commit": "00039773"
+    },
+    {
+      "id": "L-394",
+      "slug": "one-script-places-select-s-and-combobox-",
+      "title": "One script places select's and combobox's list in every engine (D194), held by one invariant test of the reviewers' sweeps; fixes L-389's fourth review",
+      "files": [
+        "kit/components/select",
+        "kit/components/combobox",
+        "kit/core/popup.js",
+        "kit/test"
+      ],
+      "after": [],
+      "state": "queued",
+      "asked": "2026-12-14T04:03:26Z"
     }
   ],
   "greenCounts": {
