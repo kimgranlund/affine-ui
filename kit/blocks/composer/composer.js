@@ -36,11 +36,11 @@
  * button returns to the index the block had when it connected.
  * (ui-popover requires a for: write for="" and the block fills it.)
  * Ids: a part button or panel without an id gets one, and a menu or popover with no `for` gets its button's.
- * The model button gives way when the row has no room (D124): when its label is clipped to less than one control height, the block drops the label
+ * The model button gives way when the row has no room (D124): when its label would be clipped (D189), the block drops the label
  * and the button is its caret alone (the button's own :state(icon-only), so round), named by an aria-label holding the model's label (written only where the author
  * wrote none or an empty one; a leading icon goes with the label, and a button with no caret keeps its label); it gets the label back when room returns (a resize, a model pick, a text size change).
  * The decision is core/fit.js's: the label is put back, the model button settles, and the room is read; the verdict is written whether or not it changed, so there is no band
- * (whole at a room of one control height or more, dropped under it). It is refitted at once when the page's label is adopted, and in the frame after the row or any of its
+ * (whole while it fits, dropped when it is clipped). It is refitted at once when the page's label is adopted, and in the frame after the row or any of its
  * buttons, the model button included, changes size; `settled` covers that frame.
  * `attachments` (optional, D160): a div of `span.chip`s the page writes and removes, above the text; drawn only while it holds a chip (CSS, :has). The block moves focus
  * when the focused chip is removed: to the next chip's remove button, else the previous chip's, else the text, so focus never falls to the body. It watches the part with a MutationObserver
@@ -237,7 +237,7 @@ export class BlockComposer extends UIElement {
   }
 
   /**
-   * The label is dropped when, cut with an ellipsis, it would be narrower than one control height. True: drop it; false: keep it whole; undefined: no verdict (no box,
+   * The label is dropped when it would be clipped (D189). True: drop it; false: keep it whole; undefined: no verdict (no box,
    * or a button not defined yet, whose marks are not set).
    */
   #read() {
@@ -246,15 +246,9 @@ export class BlockComposer extends UIElement {
     // A button with no caret has nothing to drop to: it keeps its label (a pick), cut by its ellipsis.
     if (!button.querySelector(':scope > ui-icon')) return false;
     if (!button.matches(':defined')) return undefined;
-    // One coordinate space, the layout's, in fractions of a pixel: computed lengths (offset* and client* are whole pixels, which kept a label a fraction short of a control at 10px,
-    // and a viewport rect is scaled by an ancestor's transform or zoom). A button not drawn has none: no verdict.
-    const l = lengths(button);
-    if (!l) return undefined;
-    // The room is the button's width less its borders and its end cells (a leading icon's too: the label is what is left between them).
-    const icons = [...button.children].filter((c) => c.localName === 'ui-icon');
-    const cell = (/** @type {Element | undefined} */ i, /** @type {string} */ state) => (i && button.matches(`:state(${state})`) ? lengths(i)?.width ?? 0 : 0);
-    const room = l.width - l.border.left - l.border.right - cell(icons.at(-1), 'icon-end') - (icons.length > 1 ? cell(icons[0], 'icon-start') : 0);
-    return button.scrollWidth > button.clientWidth + 0.5 && room < l.height;
+    // A button not drawn has no box: no verdict. Clipped is the browser's own measure (D189), the label put back whole by `neutral` before this read.
+    if (!lengths(button)) return undefined;
+    return button.scrollWidth > button.clientWidth + 0.5;
   }
 
   /** The effort: the button's name, the panel's name, the slider's place. */

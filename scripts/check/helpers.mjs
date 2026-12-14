@@ -299,6 +299,11 @@ async function layerLines(fs, data) {
     if (e.layer === 'private') continue;
     // uses, against what the define file bundles: each component's define file, each private one, each pattern's script
     const usesBad = [];
+    const callsOf = async (r) => {
+      const names = (r.m.exports ?? []).map((x) => x.name), found = new Set();
+      for (const path of [e.file, ...(typeof m.view === 'string' ? [`${e.dir}/${m.view}`] : [])]) { const code = stripComments((await fs.read(path)) ?? ''); for (const n of names) if (new RegExp(`(?<![\\w.$])${n}\\s*\\(`).test(code)) found.add(`${path.split('/').pop()} (${n})`); }
+      return [...found];
+    };
     try {
       const { inputs } = await bundled(fs, e.define);
       const got = componentIds.filter((id) => inputs.has(`kit/components/${id}/${id}.define.js`));
@@ -307,7 +312,10 @@ async function layerLines(fs, data) {
       if (!same(privGot, m.private ?? [])) usesBad.push(`private: ${diff(privGot, m.private ?? [])} (first: what ${e.define} bundles; second: the manifest)`);
       for (const r of patternList.filter((r) => r.script)) {
         const named = (m.uses?.patterns ?? []).includes(r.id), there = inputs.has(r.script);
-        if (named !== there) usesBad.push(named ? `uses names the pattern ${r.id} and ${e.define} does not bundle its script ${r.script}` : `${e.define} bundles ${r.script}, the script of the pattern ${r.id}, and uses does not name it`);
+        // D188: a block may name a pattern for its CSS alone; its script is asked for only where the block's own script calls one of its exports.
+        const calls = named && !there ? await callsOf(r) : [];
+        if (!named && there) usesBad.push(`${e.define} bundles ${r.script}, the script of the pattern ${r.id}, and uses does not name it`);
+        else if (calls.length) usesBad.push(`uses names the pattern ${r.id} and ${e.define} does not bundle its script ${r.script}, which ${calls.join(', ')} calls (import it, or drop the call: a pattern named for its CSS alone needs no script)`);
       }
     } catch (error) { usesBad.push(`${e.define} does not bundle: ${line1(error)}`); }
     line(!usesBad.length, `${e.dir}: uses and private equal what ${m.id}.define.js bundles`, usesBad);

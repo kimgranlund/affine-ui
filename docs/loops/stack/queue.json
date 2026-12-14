@@ -11066,12 +11066,14 @@
       "after": [
         "L-378"
       ],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-13T23:50:09Z",
-      "worktree": ".claude/worktrees/stack-L-391",
       "base": "7b9d165e",
       "started": "2026-12-14T01:37:31Z",
-      "before": []
+      "before": [],
+      "checked": "static, block-composer,block-transcript",
+      "finished": "2026-12-14T02:15:32Z",
+      "commit": "abd5eaf8"
     },
     {
       "id": "L-392",

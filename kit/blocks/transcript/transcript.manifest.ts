@@ -41,7 +41,7 @@ export default defineBlock({
     { part: "jump", required: false, what: "The jump to latest button." },
     { part: "status", required: false, what: "The hidden outcome the block writes in a stopped or failed turn." },
   ],
-  uses: { components: ["list", "button", "icon", "avatar", "disclosure", "spinner"], patterns: ["turn", "trace"] },
+  uses: { components: ["list", "button", "icon", "avatar", "disclosure", "spinner"], patterns: ["turn", "trace", "prose"] },
   private: [],
   events: [
     { name: "end", when: "`end(outcome)` was called. Bubbles, is not cancelable. `detail: { outcome }`: \"done\", \"stopped\" or \"failed\". Fires once per call, after busy is cleared and the status written.", detail: "{ outcome }" },

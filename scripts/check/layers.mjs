@@ -126,6 +126,15 @@ for (const l of await layerLines(diskFs, layerData)) check(l.ok, l.what, l.detai
     const got = await run(map, d).catch((e) => [`threw: ${line1(e)}`]);
     if (!got.some((p) => p.includes(want))) problems.push(`${what}: expected "${want}", got ${got.length ? got.join(' | ') : 'no problem'}`);
   }
+  // D188: a block names a pattern for its CSS alone, with no import and no call of its script: green on both sides of the manifest.
+  {
+    const map = { ...files }; edit('kit/blocks/x/x.js', "import { openNote } from '../../core/note.js';\n", '')(map); edit('kit/blocks/x/x.js', 'openNote(this); ', '')(map);
+    const cssOnly = await run(map, world()).catch((e) => [`threw: ${line1(e)}`]);
+    if (cssOnly.length) problems.push(`a block that names a pattern for its CSS alone (no import, no call) is refused: ${cssOnly.join(' | ')}`);
+    const named = world(); named.blocks[0].uses.patterns = [];
+    const unnamed = await run(map, named).catch((e) => [`threw: ${line1(e)}`]);
+    if (unnamed.length) problems.push(`a block that uses no pattern script and names none is refused: ${unnamed.join(' | ')}`);
+  }
   // The line names no count: a fault added later does not rename it.
   check(!problems.length, 'layers: the block, shell and pattern rules catch each fault in their fixtures', problems.join('; '));
 }
