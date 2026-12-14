@@ -11272,10 +11272,14 @@
     {
       "id": "L-401",
       "slug": "the-gate-s-pass-count-rule-counts-a-stat",
-      "title": "The gate's pass-count rule counts a stated skip, so a Linux batch with L-397's WebKit skip is accepted",
+      "title": "A Linux batch is accepted: stated Linux skips built in gate.mjs pass, pass counts kept per platform, the lane gate alike",
       "files": [
         "scripts/check",
-        "scripts/stack.mjs"
+        "scripts/stack.mjs",
+        "scripts/gate.mjs",
+        "scripts/loop.mjs",
+        "scripts/site-check.mjs",
+        "scripts/CLAUDE.md"
       ],
       "after": [],
       "state": "queued",
