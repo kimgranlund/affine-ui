@@ -118,6 +118,6 @@ registerIcons({
   "warning-circle": "M128,26A102,102,0,1,0,230,128,102.12,102.12,0,0,0,128,26Zm0,192a90,90,0,1,1,90-90A90.1,90.1,0,0,1,128,218Zm-6-82V80a6,6,0,0,1,12,0v56a6,6,0,0,1-12,0Zm16,36a10,10,0,1,1-10-10A10,10,0,0,1,138,172Z",
 }, 'light');
 
-// Icons where allowed (D71): demo/dist/demo.html, the file that is published, carries <meta name="affine-icons" content="registered"> (scripts/lib.mjs), and there an icon not registered above draws nothing rather than asking the CDN,
+// Icons where allowed (D71): demo/dist/demo.html, the file that is published, carries <meta name="affine-icons" content="registered"> (ICONS_REGISTERED, scripts/build/pages.mjs), and there an icon not registered above draws nothing rather than asking the CDN,
 // so a missing one shows in check; the demo served from the source lacks the line and loads a missing icon from the online source.
 if (document.querySelector('meta[name="affine-icons"][content="registered"]')) setIconSource(null);

@@ -2,7 +2,7 @@
 import { runtimePath } from './package-paths.mjs';
 import { at } from '../fs.mjs';
 
-// The attributes the validator allows on any element: a copy of scripts/validate.mjs's GLOBAL and FORM_GLOBAL, since lib.mjs cannot import it (validate.mjs imports lib.mjs for --fresh, and the two would wait on each other); check holds the copies equal.
+// The attributes the validator allows on any element: a copy of scripts/validate.mjs's GLOBAL and FORM_GLOBAL, since the build cannot import it (validate.mjs imports scripts/lib.mjs, which re-exports the build's catalog, for --fresh, and the two would wait on each other); check holds the copies equal.
 export const GLOBAL_ATTRS = ['id', 'class', 'style', 'title', 'lang', 'dir', 'hidden', 'tabindex', 'inert', 'accesskey', 'translate', 'draggable', 'popover', 'popovertarget', 'part', 'inputmode', 'enterkeyhint', 'autocapitalize', 'autocorrect', 'spellcheck', 'autofocus', 'role'];
 export const FORM_GLOBAL_ATTRS = ['form'];
 const kebabName = (s) => s.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();

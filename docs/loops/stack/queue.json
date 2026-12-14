@@ -1,5 +1,5 @@
 {
-  "next": 402,
+  "next": 403,
   "green": 136,
   "layers": [
     {
@@ -11292,6 +11292,52 @@
       "finished": "2026-12-14T10:39:29Z",
       "commit": "edbdb7fa",
       "green": "green-136"
+    },
+    {
+      "id": "L-402",
+      "slug": "the-stale-scripts-lib-mjs-mentions-and-c",
+      "title": "The stale scripts/lib.mjs mentions and code rubric L4: a pattern's uses.components",
+      "files": [
+        "kit/manifest.ts",
+        "scripts/check/helpers.mjs",
+        "scripts/check/layers.mjs",
+        "scripts/check/schema.mjs",
+        "kit/patterns/alert/alert.manifest.ts",
+        "kit/patterns/empty/empty.manifest.ts",
+        "kit/patterns/trace/trace.manifest.ts",
+        "kit/patterns/CLAUDE.md",
+        "docs/code-rubric.md",
+        "scripts/build/package-types.mjs",
+        "scripts/validate.mjs",
+        "scripts/theme.mjs",
+        "tokens/elevation/elevation.manifest.ts",
+        "tokens/elevation/elevation.css",
+        "jig/kit.js",
+        "demo/icons.js",
+        "site/pages.mjs",
+        "site/copy.mjs",
+        "site/frame.css",
+        "site/site.js",
+        "tokens/themes/theme.ts",
+        "scripts/build/package-schemas.mjs"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-14T16:12:35Z",
+      "base": "58606c8",
+      "started": "2026-12-14T16:12:36Z",
+      "before": [
+        "kit/manifest.ts",
+        "kit/patterns/alert/alert.manifest.ts",
+        "kit/patterns/empty/empty.manifest.ts",
+        "kit/patterns/trace/trace.manifest.ts",
+        "scripts/check/helpers.mjs",
+        "scripts/check/layers.mjs",
+        "scripts/check/schema.mjs"
+      ],
+      "finished": "2026-12-14T16:25:18Z",
+      "checked": "static, pattern-trace,pattern-alert,pattern-empty",
+      "commit": "73658c2"
     }
   ],
   "greenCounts": {

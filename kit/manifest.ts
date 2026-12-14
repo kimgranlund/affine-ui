@@ -201,6 +201,8 @@ export type PatternManifest = {
   exports: { name: string; signature: string; what?: string }[];
   /** As a component's: part "" is the unmarked children. A pattern creates nothing, so every child is by "author". */
   children: { part: string; by: 'author'; what: string }[];
+  /** The components its stylesheet styles, by id, as a block's (code rubric L4): `check` holds it equal to the ui- tags its selectors name. Optional: absent, it styles none. */
+  uses?: { components: string[] };
   tokens: string[];
   colors: string[];
   properties: { name: string; default: string; note?: string }[];

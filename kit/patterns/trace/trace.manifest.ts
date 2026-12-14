@@ -42,6 +42,7 @@ export default definePattern({
     { part: "time", by: "author", what: "In the row or the summary, last: a span marked data-part=\"time\", muted, never shrinking." },
     { part: "panel", by: "author", what: "In the ui-disclosure, after the summary: the detail, a figure.code or a div.prose with data-tone=\"muted\" for a thinking step. Its content starts under the name's text." },
   ],
+  uses: { components: ["disclosure"] },
   tokens: ["--control-height", "--control-gutter", "--control-margin", "--control-slot"],
   colors: ["--color-critical", "--color-faint", "--color-ink", "--color-muted"],
   properties: [

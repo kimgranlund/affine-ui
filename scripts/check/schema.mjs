@@ -874,7 +874,7 @@ const PARSER_FORMS = [
 
 // ---- schema, the layers (docs/loops/schema-stages/plan.md, 4a): every pattern, block, shell and private manifest holds only its type's keys, and each field of ENVELOPE it carries has the component's shape ----
 /** The fields of PatternManifest, LayerManifest (ComponentManifest's, with a layer's own) and PrivateManifest (LayerManifest's without regions, uses and private), in kit/manifest.ts. */
-const PATTERN_KEYS = ['id', 'summary', 'use', 'avoid', 'status', 'element', 'selector', 'css', 'script', 'exports', 'children', 'tokens', 'colors', 'properties', 'phrases', 'a11y', 'example', 'examples', 'rules', 'counterExamples', 'notes'];
+const PATTERN_KEYS = ['id', 'summary', 'use', 'avoid', 'status', 'element', 'selector', 'css', 'script', 'exports', 'children', 'uses', 'tokens', 'colors', 'properties', 'phrases', 'a11y', 'example', 'examples', 'rules', 'counterExamples', 'notes'];
 const LAYER_KEYS = [...NEW_KEYS, 'notes', 'level', 'regions', 'uses', 'private', 'view'];
 const PRIVATE_KEYS = LAYER_KEYS.filter((k) => !['regions', 'uses', 'private', 'view'].includes(k));
 const { ENVELOPE } = await import(at('kit/manifest.ts'));

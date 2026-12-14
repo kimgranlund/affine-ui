@@ -1,10 +1,10 @@
 // The site's pages, from the registries and manifests: pure, so build, check and the heavy fixture all call it the same way (site/CLAUDE.md).
 // sitePagesFrom({ index, catalog, components, patterns, blocks, shells, tokens, version, news, stories, prototypes, palettes }) → { routes: [{ path, title, kind, id, sheet, tables: [{ id, columns, rows }], specimens: [markup], html }] }
-//   catalog     kit/catalog.json's shape (lib.mjs catalog()): a component's settings, parts, events, states, accessibility, rules and examples
+//   catalog     kit/catalog.json's shape (catalog() in scripts/build/catalog.mjs): a component's settings, parts, events, states, accessibility, rules and examples
 //   components  the component manifests: their properties, which the catalog leaves out on purpose
 //   patterns, blocks, shells, tokens  their manifests, from the registries
 //   news, stories  site/news.mjs and site/stories/registry.mjs; the words that are inputs are in site/copy.mjs
-//   palettes   the colour source's families (scripts/lib.mjs colorSource), the colour group's primitive layer
+//   palettes   the colour source's families (scripts/build/colour.mjs colorSource), the colour group's primitive layer
 // A row is an array of cell texts; the HTML holds each as the text of its cell, so a cell's textContent (white space collapsed) equals the model.
 
 import { formatMarkup, isMarkup } from './format.mjs';
@@ -165,7 +165,7 @@ const a11yData = (a, seen) => (a ? { role: seen.take('a11y', `Role: ${a.role ?? 
 /** A manifest's rules as sentences with their ids; a rule some counter-example breaks is shown there, so it is not listed again. */
 const ruleItems = (rules, covered, seen) => (rules ?? []).map((r, i) => (typeof r === 'string' ? { id: '', text: r } : { id: r.id, text: r.text })).filter((r) => !covered.has(r.id)).map((r) => ({ ...r, text: seen.take('rules', r.text) })).filter((r) => r.text);
 
-/** A shadow's far drop, in px for a margin M: the y offset of its last layer, `calc(<k> * var(--control-margin))` (scripts/lib.mjs elevationCasts), k × M; `none` drops 0. Throws on any other form. */
+/** A shadow's far drop, in px for a margin M: the y offset of its last layer, `calc(<k> * var(--control-margin))` (scripts/theme.mjs elevationCasts), k × M; `none` drops 0. Throws on any other form. */
 export function shadowDrop(formula, M) {
   if (formula === 'none') return 0;
   let d = 0, last = '';
@@ -176,7 +176,7 @@ export function shadowDrop(formula, M) {
 }
 /** A shadow's layers: its value cut at each comma outside parentheses; `none` has none. */
 export const shadowLayers = (formula) => { if (String(formula).trim() === 'none') return []; const out = []; let d = 0, cur = ''; for (const ch of String(formula)) { if (ch === '(') d++; if (ch === ')') d--; if (ch === ',' && !d) { out.push(cur.trim()); cur = ''; } else cur += ch; } return [...out, cur.trim()]; };
-/** One generated layer read back (scripts/lib.mjs elevationCasts): inset or not, its drop, blur and spread as multiples of M, and its light and dark alpha. Throws on any other form. */
+/** One generated layer read back (scripts/theme.mjs elevationCasts): inset or not, its drop, blur and spread as multiples of M, and its light and dark alpha. Throws on any other form. */
 export function shadowLayer(layer) {
   const len = String.raw`(0|calc\((-?[\d.e-]+) \* var\(--control-margin\)\))`;
   const m = new RegExp(String.raw`^(inset )?0 ${len} ${len}(?: ${len})? light-dark\(rgb\([\d ]+ \/ ([\d.e-]+)\), rgb\([\d ]+ \/ ([\d.e-]+)\)\)$`).exec(layer.trim());
@@ -337,7 +337,7 @@ function guidanceTable(g, seen) {
 /**
  * A group's primitive layer (L-057, D69: the user's "a way of showing the raw primitives"), the part after Read by, which lists only what a kit stylesheet reads. Its lede is the layer's `what`.
  * A geometry or type group: each token its guidance puts in the primitive layer, in the sheet's order (derived, then constants), its raw value (the constant's default, the derived token's formula) and what it feeds: every derived token, of any group, whose formula reads it. A blank Feeds is a primitive no formula reads.
- * The colour group, whose primitive layer is no token of its manifest: the source families of `tokens/color/source/radix/` (`palettes`, scripts/lib.mjs colorSource), three rows a family (steps 1 to 12, a1 to a12, the tonal ramp 050 to 950), each step a swatch drawn by its raw value as tokens/tokens.palettes.css writes it.
+ * The colour group, whose primitive layer is no token of its manifest: the source families of `tokens/color/source/radix/` (`palettes`, scripts/build/colour.mjs colorSource), three rows a family (steps 1 to 12, a1 to a12, the tonal ramp 050 to 950), each step a swatch drawn by its raw value as tokens/tokens.palettes.css writes it.
  * Each swatch's label reads on it by the scale's own rule (L-058; Radix Colors, "Understanding the scale"; nothing is measured, D74): on steps 1 to 8 the family's step 12, on 11 and 12 its
  * step 1, and on the solids 9 and 10 its step 1 too (the source has no contrast step), but on the scales the guide names bright (sky, mint, lime, yellow, amber), which carry dark
  * text on 9, the dark end in both schemes (step 12 in light, step 1 in dark); an alpha step as its number's. A tonal ramp has one value per step and no scheme: a step under 500
@@ -602,7 +602,7 @@ function storyBody(story, ctx) {
 }
 
 export function sitePagesFrom({ index: registryIndex, catalog, components, patterns, blocks, shells, tokens, version, news = [], stories = [], prototypes = [], palettes = {}, materials = [], reliefs = [], themes = [], themeType = '' }) {
-  if (!registryIndex?.items) throw new Error('sitePagesFrom needs the index (scripts/lib.mjs indexFrom): the entries the indexes list come from its items');
+  if (!registryIndex?.items) throw new Error('sitePagesFrom needs the index (scripts/build/registries.mjs indexFrom): the entries the indexes list come from its items');
   const values = tokenValues(tokens);
   const byTag = new Map(catalog.components.map((c) => [c.tag, c]));
   // who has a page, by the name the catalog's readBy gives it: a tag, or a pattern's id
@@ -692,7 +692,7 @@ export function sitePagesFrom({ index: registryIndex, catalog, components, patte
   layerPage('/blocks', 'Blocks and shells', LAYERS.blocks, idx.blocks);
   layerPage('/tokens', 'Tokens', LAYERS.tokens, idx.tokens);
   routes.push(page('/stories', 'Stories', 'grid', '', head('Stories', LAYERS.stories) + part('index', 'Index', tableHtml(storyRows, 'site-index', storyCells), { count: stories.length }), [storyRows], []));
-  // Prototypes (D60): the registry as a list, each name a link to the prototype's own page at the address scripts/lib.mjs gives it (served beside the site, never a route of it); in no other index, and not in the catalog
+  // Prototypes (D60): the registry as a list, each name a link to the prototype's own page at the address scripts/build/registries.mjs gives it (served beside the site, never a route of it); in no other index, and not in the catalog
   const protoRows = table('prototypes', prototypes.map((p) => [p.name, firstSentence(p.summary), p.status]));
   const protoCells = prototypes.map((p) => [`<td><a href="${esc(p.href)}">${esc(p.name)}</a></td>`]);
   routes.push(page('/prototypes', 'Prototypes', 'grid', '', head('Prototypes', LAYERS.prototypes) + part('index', 'Index', `<p>${rich(PROTOTYPES_NOTE)}</p>${tableHtml(protoRows, 'site-index', protoCells)}`, { count: prototypes.length }), [protoRows], []));
@@ -795,7 +795,7 @@ export const themeInputRows = (t) => [
 ];
 /**
  * The Themes tab (L-064, after massimo-v4's Themes page): a ui-tabs with a tab per theme of tokens/themes/registry.ts, each panel its sentence, over one bento (BENTO in site/copy.mjs) live in a frame,
- * since a theme applies on a document's root only (L-063): one document, held once in the file under data-frame-doc="themes", which site/site.js opens under the first theme's attributes and moves to the chosen tab's (themeAttributes, scripts/lib.mjs);
+ * since a theme applies on a document's root only (L-063): one document, held once in the file under data-frame-doc="themes", which site/site.js opens under the first theme's attributes and moves to the chosen tab's (themeAttributes, scripts/theme.mjs);
  * then what a theme sets (the Theme type's members, from its own file) and each theme's inputs. Null without a theme.
  */
 function themesPage({ themes, themeType }) {

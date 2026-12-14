@@ -45,7 +45,7 @@ Score each criterion 0 (breached), 1 (breached with a recorded reason) or 2 (hol
 | L1 | A layer above components sets a component part's box only through the component's public custom properties | no box property under `ui-<x> > [data-part]` in a pattern, block or shell stylesheet | `trace.css:28` | queued check |
 | L2 | A block or shell wires listeners, timers and frames through `this.listen`, `this.effect` and `hold()`, with no hand-written `disconnected()` | count per block class | `trigger.js:135`, `block-index.js:237` | rule `blocks-wiring.md`, queued check |
 | L3 | A block draws its markup through a view, not `createElement` in its class | per block class | `block-index.js:324` | queued check |
-| L4 | A pattern declares the components its stylesheet styles | manifest `uses.components` against the `ui-` tags in its CSS | trace | queued manifest field and check |
+| L4 | A pattern declares the components its stylesheet styles | manifest `uses.components` against the `ui-` tags in its CSS | trace | check line (`patternUsesProblems`, L-402) |
 | L5 | A script lives in its own layer's folder; a component imports no pattern's script | manifest `script:` path, component imports | `toast.manifest.ts:15` | queued refactor |
 
 ## Tokens

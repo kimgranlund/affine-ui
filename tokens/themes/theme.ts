@@ -4,7 +4,7 @@ import type { Material } from '../manifest.ts';
  * The shape of a theme (D75, D76, D77, D81): a named set of values for the system's inputs, and nothing else. One file per theme, tokens/themes/<id>.theme.ts, listed in registry.ts.
  * A theme never adds a token, changes a formula or points a role at another step: those are the system's. It sets only what it changes from the defaults, each override with its reason (D27).
  * Built into tokens/tokens.theme-<id>.css (generated, not in git, D63), under `:root[data-affine-theme="<id>"]`: on the root only, since the colour roles resolve where they are declared.
- * The scheme stays `data-theme` and `light-dark()`, so every theme has both (D76). `themeAttributes()` in scripts/lib.mjs gives the attributes a page sets on its root, the material's among them.
+ * The scheme stays `data-theme` and `light-dark()`, so every theme has both (D76). `themeAttributes()` in scripts/theme.mjs gives the attributes a page sets on its root, the material's among them.
  * `npm run check` holds each theme to this shape and to the inputs that exist (`themeProblems` in scripts/token-schema.mjs).
  */
 

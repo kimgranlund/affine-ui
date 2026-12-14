@@ -110,10 +110,10 @@ registerIcons({
   "stop-circle": "M128,26A102,102,0,1,0,230,128,102.12,102.12,0,0,0,128,26Zm0,192a90,90,0,1,1,90-90A90.1,90.1,0,0,1,128,218ZM160,90H96a6,6,0,0,0-6,6v64a6,6,0,0,0,6,6h64a6,6,0,0,0,6-6V96A6,6,0,0,0,160,90Zm-6,64H102V102h52Z",
 }, 'light');
 
-// Icons where allowed (D71): the file the build publishes may have no network, so it carries <meta name="affine-icons" content="registered"> (scripts/lib.mjs) and an icon not registered above draws nothing rather than asking the CDN;
+// Icons where allowed (D71): the file the build publishes may have no network, so it carries <meta name="affine-icons" content="registered"> (ICONS_REGISTERED, scripts/build/pages.mjs) and an icon not registered above draws nothing rather than asking the CDN;
 // the site the dev server makes at / lacks the line and loads a missing icon from the online source. check fails a blank icon on the built file.
 if (document.querySelector('meta[name="affine-icons"][content="registered"]')) setIconSource(null);
-// The bar's gear (site/index.html) is named only now: the bar is parsed before the bundle runs, and the bundle defines ui-icon before this file (scripts/lib.mjs puts it last), so a name written in the markup would be fetched before the registration above (L-053).
+// The bar's gear (site/index.html) is named only now: the bar is parsed before the bundle runs, and the bundle defines ui-icon before this file (scripts/build/site-data.mjs puts site.js last), so a name written in the markup would be fetched before the registration above (L-053).
 document.querySelector('.site-bar ui-icon[data-site="gear"]')?.setAttribute('name', 'gear');
 const main = /** @type {HTMLElement} */ (document.getElementById('page'));
 let shown = /** @type {string | null} */ (null);
@@ -181,7 +181,7 @@ function frames(where) {
     const doc = document.querySelector(`[data-frame-doc="${frame.dataset.frame}"]`)?.getAttribute('data-srcdoc');
     if (!doc || frame.srcdoc) continue;
     frame.addEventListener('load', () => themeFrame(frame));
-    // a frame of the Themes tab (L-064) opens its document with its theme's attributes on the root, data-frame-affine-theme and data-frame-material (themeAttributes, scripts/lib.mjs), so the theme is there before the first paint: a theme applies on a root only (L-063)
+    // a frame of the Themes tab (L-064) opens its document with its theme's attributes on the root, data-frame-affine-theme and data-frame-material (themeAttributes, scripts/theme.mjs), so the theme is there before the first paint: a theme applies on a root only (L-063)
     const attrs = Object.entries(frame.dataset).filter(([k]) => k !== 'frame' && k.startsWith('frame')).map(([k, v]) => ` data-${k.slice(5).replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`).replace(/^-/, '')}="${String(v).replace(/"/g, '&quot;')}"`).join('');
     frame.srcdoc = attrs ? doc.replace(/<html\b/, `<html${attrs}`) : doc;
   }
@@ -392,7 +392,7 @@ const saved = stored();
 const start = { theme: theme(saved.theme), size: size(within(saved.size, 10, 22, BASE)) };
 if (el('theme')) { el('theme').value = start.theme; el('theme').addEventListener('change', () => store({ theme: theme(el('theme').value) })); }
 
-// Theme and Material (L-064), applied when this runs, as the scheme is: Theme puts data-affine-theme on the root (each theme's file is in the page, scripts/lib.mjs themeSheets), Material data-material (none for Flat, which draws as no material does).
+// Theme and Material (L-064), applied when this runs, as the scheme is: Theme puts data-affine-theme on the root (each theme's file is in the page, scripts/build/site-data.mjs themeSheets), Material data-material (none for Flat, which draws as no material does).
 // The options are the build's, one per theme of tokens/themes/registry.ts (each carrying its own material) and one per material; a stored value that is no option is the first. Stored under "look", since "theme" is the scheme's.
 // A theme draws in its own material until Material is changed; choosing a theme again gives it back its own (the stored material is cleared).
 /** @param {string} name */

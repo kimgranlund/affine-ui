@@ -1,6 +1,6 @@
 /* Elevation: Compound shadows, generated from a few constants: a cast at each height h0 to h5 and two recesses, each length a multiple of M.
    Source of truth for this group. Manifest: elevation.manifest.ts. Do not edit the generated tokens/tokens.*.css; run `npm run build`.
-   The casts are not written here: scripts/lib.mjs (elevationCasts) generates them from these constants into the derived block of tokens/tokens.geometry.css (D82, after massimo-v4's shadows.ts). */
+   The casts are not written here: scripts/theme.mjs (elevationCasts) generates them from these constants into the derived block of tokens/tokens.geometry.css (D82, after massimo-v4's shadows.ts). */
 :root {
   --elevation-unit-share: 0.75;  /* x M: the unit q every shadow length is a multiple of. Massimo's q is 0.75F - 6.75, which is 0.75 M from 10px text up */
   --elevation-ratio: 2;  /* each key layer drops ratio times the one nearer */
@@ -37,5 +37,5 @@
 }
 
 :root, .scope, ui-tier {
-  /* generated: scripts/lib.mjs elevationCasts() writes --elevation-h0 to -h5, -inset-1 and -inset-2 here in tokens/tokens.geometry.css */
+  /* generated: scripts/theme.mjs elevationCasts() writes --elevation-h0 to -h5, -inset-1 and -inset-2 here in tokens/tokens.geometry.css */
 }

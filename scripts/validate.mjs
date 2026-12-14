@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Checks markup against the kit's catalog (kit/catalog.json, made by scripts/lib.mjs `catalog()` from the manifests; the schema is kit/manifest.ts).
+// Checks markup against the kit's catalog (kit/catalog.json, made by `catalog()` in scripts/build/catalog.mjs from the manifests, which scripts/lib.mjs re-exports; the schema is kit/manifest.ts).
 // Pure ES, no dependency: `parse` and `validate` import nothing; check.mjs runs them on every example and counter-example, and the CLI below runs them by hand.
 //
 // npm run validate -- [--fragment] [--fresh] <file|->

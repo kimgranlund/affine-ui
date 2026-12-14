@@ -21,6 +21,7 @@ export default definePattern({
     { part: "description", by: "author", what: "Inside the head, right under the heading: a p marked data-part=\"description\". Optional." },
     { part: "actions", by: "author", what: "A div marked data-part=\"actions\", last, holding ui-button elements in a row. Optional." },
   ],
+  uses: { components: ["icon"] },
   tokens: ["--levels-dialog-padding", "--control-border", "--levels-surface-padding", "--radius-surface", "--type-title", "--type-line-title", "--control-row-gap", "--materials-relief-lifted-ground", "--materials-relief-lifted-edge", "--materials-relief-lifted-shadow", "--materials-relief-lifted-filter", "--control-height", "--materials-relief-lifted-lit", "--materials-relief-lifted-blend", "--materials-relief-lifted-shade"],
   colors: ["--color-strong", "--color-line", "--color-over-1", "--color-ink", "--color-muted", "--color-over-2", "--color-mid"],
   properties: [

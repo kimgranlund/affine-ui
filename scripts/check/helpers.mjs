@@ -209,6 +209,23 @@ function sheetShapeProblems(file, raw, start) {
   for (const m of text.matchAll(/(?<![\w.-])(\d*\.?\d+)px\b/gi)) if (Number(m[1]) > 2) problems.push(`${file}: a ${m[0]} literal: lengths come from tokens`);
   return problems;
 }
+/**
+ * Code rubric L4: a pattern declares the components its stylesheet styles. The ui- tags its selectors name (comments, attribute values and declarations are not selectors; a type selector is read in any case)
+ * equal `uses.components` (ids, as a block's); `uses` is optional, and its absence declares none. Returns one sentence per difference.
+ */
+function patternUsesProblems(m, css, components) {
+  const problems = [], styled = new Set();
+  if (m.uses !== undefined && !(m.uses && Array.isArray(m.uses.components) && Object.keys(m.uses).length === 1 && m.uses.components.every((x) => typeof x === 'string'))) return ['uses must be { components: [ids] }: a pattern bundles no script of another, so it has no uses.patterns'];
+  for (const r of cssRules(stripComments(css))) for (const t of r.selector.replace(/\[[^\]]*\]/g, '').matchAll(/(?<![\w-])ui-[a-z][a-z0-9-]*/gi)) styled.add(t[0].toLowerCase());
+  const declared = m.uses?.components ?? [];
+  for (const tag of styled) {
+    const c = components.find((x) => x.tag === tag);
+    if (!c) problems.push(`${m.css} styles <${tag}>, which kit/components/registry.ts does not hold`);
+    else if (!declared.includes(c.id)) problems.push(`${m.css} styles <${tag}> and uses.components does not name ${c.id}: add it (code rubric L4)`);
+  }
+  for (const id of declared) if (!components.some((x) => x.id === id && styled.has(x.tag))) problems.push(`uses.components names ${id}, which ${m.css} styles in no selector: drop it`);
+  return problems;
+}
 /** The token rules every layer stylesheet keeps, as a component's do: tokens and colours read equal the manifest's; properties listed, then a token block on `start` with the stem's names (blockProblems), else no token read. */
 async function sheetTokenProblems(fs, { m, stem, start, own, base, ids, all, foreign }) {
   const problems = [];
@@ -338,6 +355,7 @@ async function layerLines(fs, data) {
       catch (error) { problems.push(`${m.script} does not bundle: ${line1(error)}`); }
     } else if ((m.exports ?? []).length) problems.push('exports are declared and script is null');
     problems.push(...sheetShapeProblems(r.css[0], (await fs.read(r.css[0])) ?? '', m.selector));
+    problems.push(...patternUsesProblems(m, (await fs.read(r.css[0])) ?? '', data.components));
     problems.push(...await sheetTokenProblems(fs, { m, stem: r.key, start: m.selector, own: r.css[0], base: [], ids: stems, all: all.filter((f) => f.file !== r.css[0]), foreign }));
     line(!problems.length, `${r.dir}: the manifest matches ${m.css}${m.script ? ` and ${m.script}` : ''}`, problems);
   }

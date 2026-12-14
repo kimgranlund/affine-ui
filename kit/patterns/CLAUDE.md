@@ -39,6 +39,7 @@ Rules `check` holds (`scripts/check/layers.mjs`; the rules are `layerLines` in `
 - every folder holds `<id>.manifest.ts`, and the registry, a default export, lists it;
 - the stylesheet is all in `@layer kit`, starts every selector at `selector`, has no `px` above 2, and keeps the token-block rules with the stem `pattern-<id>`;
 - the manifest's tokens, colours and properties equal the stylesheet; the script exports what the manifest declares;
+- `uses.components` names, by id, every component whose `ui-` tag a selector of the stylesheet names, and no other (code rubric L4); absent, it names none;
 - a block or shell that bundles a pattern's script names the pattern in `uses.patterns`, and one that names a pattern with a script bundles it. A CSS-only pattern in `uses` is checked only to exist;
 - a page under `demo/` (and `kit/test/parse.html`) that uses the pattern, its element with its class in the page or its scripts, links its CSS;
 - with `properties`, the pattern lays out the same with and without the token files at 16px (the headless line, from its `example`, so the example must be visible: an `open` dialog).

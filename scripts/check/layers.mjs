@@ -93,6 +93,11 @@ for (const l of await layerLines(diskFs, layerData)) check(l.ok, l.what, l.detai
     ['a pattern script missing an export', null, (d) => { d.patterns[0].exports.push({ name: 'closeNote', signature: '' }); }, 'kit/core/note.js does not export closeNote'],
     ['a pattern selector that is not its element', null, (d) => { d.patterns[0].selector = 'div.note'; }, 'selector div.note does not start at its element aside'],
     ['a pattern rule that does not start at its selector', edit('kit/patterns/note/note.css', 'aside.note > [data-part', 'aside.notes > [data-part'), null, 'the selector `aside.notes > [data-part="title"]` does not start at aside.note'],
+    ...[['a type selector', 'aside.note > ui-button { color: inherit; }'], ['an upper-case type selector', 'aside.note > UI-BUTTON { color: inherit; }'], ['a selector inside :is()', 'aside.note :is(ui-button, b) { color: inherit; }'], ['a second selector of a list', 'aside.note > b, aside.note > ui-button { color: inherit; }']]
+      .map(([how, rule]) => [`a pattern stylesheet styling a component its uses lack, by ${how} (code rubric L4)`, edit('kit/patterns/note/note.css', '\n}\n', `\n  ${rule}\n}\n`), null, 'note.css styles <ui-button> and uses.components does not name button']),
+    ['a pattern uses naming a component its stylesheet does not style', null, (d) => { d.patterns[0].uses = { components: ['card'] }; }, 'uses.components names card, which note.css styles in no selector'],
+    ['a pattern stylesheet styling a tag no registry holds', edit('kit/patterns/note/note.css', '\n}\n', '\n  aside.note > ui-nope { color: inherit; }\n}\n'), null, 'note.css styles <ui-nope>, which kit/components/registry.ts does not hold'],
+    ['a pattern uses with a patterns list', null, (d) => { d.patterns[0].uses = { components: [], patterns: ['note'] }; }, 'uses must be { components: [ids] }'],
     ['a pattern token block with a component stem', edit('kit/patterns/note/note.css', '--_pattern-note-gap: var(--pattern-note-gap,', '--_note-gap: var(--note-gap,'), null, 'is not a private name of pattern-note'],
     ...[['src', `<script type="module" src=${priv}></script>`], ['src in upper case', `<SCRIPT TYPE="MODULE" SRC=${priv}></SCRIPT>`], ['src with spaces', `<script type = "module" src = ${priv} ></script>`], ['src unquoted', '<script src=../kit/shells/y/components/bar/bar.define.js></script>'],
       ['an inline import', `<script type="module">import ${priv};</script>`], ['an inline import()', `<script type="module">await import(${priv});</script>`],
@@ -134,6 +139,16 @@ for (const l of await layerLines(diskFs, layerData)) check(l.ok, l.what, l.detai
     const named = world(); named.blocks[0].uses.patterns = [];
     const unnamed = await run(map, named).catch((e) => [`threw: ${line1(e)}`]);
     if (unnamed.length) problems.push(`a block that uses no pattern script and names none is refused: ${unnamed.join(' | ')}`);
+  }
+  // Code rubric L4: a ui- tag only in a comment or an attribute value is styled by no selector, so a pattern that declares none stays green; one that declares the tag it styles is green too.
+  {
+    const quiet = { ...files }; edit('kit/patterns/note/note.css', '\n}\n', '\n  /* aside.note > ui-button { color: inherit; } */\n  aside.note > [data-part="ui-button"] { font-weight: inherit; }\n}\n')(quiet);
+    const got = await run(quiet, world()).catch((e) => [`threw: ${line1(e)}`]);
+    if (got.length) problems.push(`a pattern naming ui- only in a comment or an attribute value is refused: ${got.join(' | ')}`);
+    const styled = { ...files }; edit('kit/patterns/note/note.css', '\n}\n', '\n  aside.note > ui-button { color: inherit; }\n}\n')(styled);
+    const d = world(); d.patterns[0].uses = { components: ['button'] };
+    const ok = await run(styled, d).catch((e) => [`threw: ${line1(e)}`]);
+    if (ok.length) problems.push(`a pattern that names the component it styles is refused: ${ok.join(' | ')}`);
   }
   // The line names no count: a fault added later does not rename it.
   check(!problems.length, 'layers: the block, shell and pattern rules catch each fault in their fixtures', problems.join('; '));

@@ -35,7 +35,7 @@ export const TABS = [
  *  A width is the one length on a page that is not a line in F (D36), so these are inputs, not tokens. site/index.html writes one option for each, and check holds the two equal. */
 export const WIDTHS = [1280, 768, 380];
 
-/** The blocks whose sheet shows them live in a frame, a document of their own, rather than in the page (D69, L-056: "Render them live in a frame"), each with its reason (D27: a named input). The frame's document is held once in the file (siteFrames in scripts/lib.mjs) and given by site/site.js. */
+/** The blocks whose sheet shows them live in a frame, a document of their own, rather than in the page (D69, L-056: "Render them live in a frame"), each with its reason (D27: a named input). The frame's document is held once in the file (siteFrames in scripts/build/site-data.mjs) and given by site/site.js. */
 export const FRAMED = {
   jig: 'block-jig looks its parts up by id in the whole document, and its example elides its panel, so the frame holds the built jig itself, the document Tune opens.',
   trigger: 'block-trigger floats over the viewport and keeps its place in storage, so in the page it would float over the sheet that documents it; the frame is its viewport, its example the document\'s body.',
