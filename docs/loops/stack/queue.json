@@ -1,5 +1,5 @@
 {
-  "next": 408,
+  "next": 409,
   "green": 136,
   "layers": [
     {
@@ -11444,6 +11444,25 @@
       "finished": "2026-12-14T17:59:18Z",
       "checked": "static, pages",
       "commit": "bb3f7e4"
+    },
+    {
+      "id": "L-408",
+      "slug": "select-and-combobox-gaps-re-measured-sin",
+      "title": "Select and combobox gaps re-measured since L-394: the left edge and both zooms held, Firefox's root-zoom height an engine fault",
+      "files": [
+        "docs/STATE.md"
+      ],
+      "after": [
+        "L-407"
+      ],
+      "state": "done",
+      "asked": "2026-12-14T18:06:35Z",
+      "base": "4786776",
+      "started": "2026-12-14T18:06:38Z",
+      "before": [],
+      "finished": "2026-12-14T18:09:05Z",
+      "checked": "static",
+      "commit": "abe4324"
     }
   ],
   "greenCounts": {
