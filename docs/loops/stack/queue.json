@@ -1,5 +1,5 @@
 {
-  "next": 395,
+  "next": 396,
   "green": 134,
   "layers": [
     {
@@ -11126,8 +11126,28 @@
         "kit/test"
       ],
       "after": [],
-      "state": "queued",
-      "asked": "2026-12-14T04:03:26Z"
+      "state": "active",
+      "asked": "2026-12-14T04:03:26Z",
+      "worktree": ".claude/worktrees/stack-L-394",
+      "base": "b0f4aa1e",
+      "started": "2026-12-14T04:03:27Z",
+      "before": []
+    },
+    {
+      "id": "L-395",
+      "slug": "the-astro-example-s-check-skips-on-linux",
+      "title": "The Astro example's check skips on Linux with a stated line (D195)",
+      "files": [
+        "scripts/check/examples.mjs"
+      ],
+      "after": [],
+      "state": "active",
+      "asked": "2026-12-14T04:39:50Z",
+      "base": "b0f4aa1e",
+      "started": "2026-12-14T04:39:50Z",
+      "before": [
+        "docs/decisions.md"
+      ]
     }
   ],
   "greenCounts": {
