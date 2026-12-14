@@ -4,6 +4,16 @@
 // `siteProblems` is the rule set: check runs it on the real site and on fixtures (a missing route, a dropped row, a swapped cell, a stale cell, a duplicate id, an invalid example, and seven faults of the generator's own), each of which must fail with its own problem. `assetProblems` holds that every registered stylesheet and define file is in the file.
 import { read } from './fs.mjs';
 import { siteFormLine } from './gate.mjs'; // a stated skip (D195, D196)
+/** The least page that shows the engine fault behind siteFormLine (L-403): a form-associated element, required while its contenteditable anchor is empty. In WebKit on Linux, after reportValidity() a click and typing write nothing. */
+export const FORM_BUBBLE_REPRO = `<!doctype html><meta charset="utf-8">
+<form><x-in><span contenteditable="plaintext-only" style="display:inline-block;min-width:200px;border:1px solid"></span></x-in><button>Send</button></form>
+<script>
+customElements.define('x-in', class extends HTMLElement {
+  static formAssociated = true;
+  constructor() { super(); this.i = this.attachInternals(); }
+  connectedCallback() { const s = this.querySelector('span'); const up = () => this.i.setValidity(s.textContent ? {} : { valueMissing: true }, 'Fill this in', s); up(); s.addEventListener('input', up); }
+});
+<\/script>`;
 import { siteData, sitePages, siteHtml, siteAssets } from './build/site-data.mjs';
 import { catalogFrom } from './build/catalog.mjs';
 import { elements, patternItems, PROTOTYPES } from './build/registries.mjs';
@@ -1025,7 +1035,8 @@ const walk = (opts) => async ({ paths, probe, size }) => {
   if (size) document.documentElement.style.fontSize = `${size}px`;
   const out = [];
   for (const path of paths) {
-    location.hash = `#${path}`;
+    // The router runs on hashchange, a task of its own: under load WebKit ran two frames before it, and the walk read the route before (L-403). Wait for it, unless the hash is already there.
+    if (location.hash !== `#${path}`) await new Promise((r) => { addEventListener('hashchange', r, { once: true }); location.hash = `#${path}`; });
     await frame();
     const main = document.getElementById('page');
     await Promise.all([...main.querySelectorAll('*')].map((e) => e.settled));
@@ -1145,7 +1156,7 @@ export const gridWalk = async ({ paths, twin, heads }) => {
   const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   const out = [];
   for (const path of paths) {
-    location.hash = `#${path}`;
+    if (location.hash !== `#${path}`) await new Promise((r) => { addEventListener('hashchange', r, { once: true }); location.hash = `#${path}`; }); // the router's task first (L-403)
     await frame();
     await Promise.all([...document.querySelectorAll('#page *')].map((e) => e.settled));
     await frame();
@@ -1356,7 +1367,7 @@ export const fitWalk = async ({ paths }) => {
   const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   const out = [];
   for (const path of paths) {
-    location.hash = `#${path}`;
+    if (location.hash !== `#${path}`) await new Promise((r) => { addEventListener('hashchange', r, { once: true }); location.hash = `#${path}`; }); // the router's task first (L-403)
     await frame();
     await Promise.all([...document.querySelectorAll('#page *')].map((e) => e.settled));
     await frame(); await frame();
@@ -1416,7 +1427,7 @@ export const barWalk = async ({ paths, tabCount }) => {
   };
   const drawn = (e) => !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
   for (const path of paths) {
-    location.hash = `#${path}`;
+    if (location.hash !== `#${path}`) await new Promise((r) => { addEventListener('hashchange', r, { once: true }); location.hash = `#${path}`; }); // the router's task first (L-403)
     await frame(); await Promise.all([...document.querySelectorAll('#page *')].map((e) => e.settled)); await frame(); await frame();
     const bad = [], say = (m) => bad.push(m);
     const pageBox = document.documentElement.getBoundingClientRect(), x0 = pageBox.left, vw = pageBox.right, win = document.documentElement.clientWidth; // the page's edges: the window's, or the width Settings sets (L-029)
@@ -1513,7 +1524,7 @@ export const hierarchyWalk = async ({ paths, extent, colour }) => {
   const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   const out = [];
   for (const path of paths) {
-    location.hash = `#${path}`;
+    if (location.hash !== `#${path}`) await new Promise((r) => { addEventListener('hashchange', r, { once: true }); location.hash = `#${path}`; }); // the router's task first (L-403)
     await frame();
     await Promise.all([...document.querySelectorAll('#page *')].map((e) => e.settled));
     await frame();
@@ -2658,8 +2669,10 @@ async function siteWiring({ open, base, name, shard = 0, of = 1, beat = () => {}
     await done(o, bad);
     check(!bad.length, `${name}: site: ${claim}`, `${bad.join(' | ')}. The wiring is in site/site.js (the click and submit handlers on #page), the markup the manifest's example`);
   });
-  // D196: in WebKit on Linux a press on the empty email field, after a failed submit, leaves the field taking no typing (keydown arrives, no beforeinput; the selection and the focus are right; a press on a
-  // field with text, or no press, types). A bare focused contenteditable takes a press and types, and three kit fixes of the press did not help. Not solved (L-397), so the line is a stated skip there, and macOS runs it.
+  // D196, L-403: an engine fault of WebKit on Linux, with no kit code in it. Once form.reportValidity() has shown WebKit's validation bubble for a form-associated element whose anchor (setValidity's
+  // third argument) is a contenteditable, a click on that anchor and typing write nothing (keydown arrives, no beforeinput) while the bubble shows; once it hides, each character goes in at the start.
+  // Cancelling `invalid` (no bubble), no anchor, and a native input all type; Chromium and Firefox type. The repro is FORM_BUBBLE_REPRO below (and docs/loops/stack/L-403-*/repro.html); the line
+  // after the form line asserts it still fails, so the stated skip goes once WebKit is fixed.
   const formLine = async (page, bad, toasts) => {
     await page.locator('#page form.form ui-button[type="submit"]').first().click({ timeout: 5000 }); await settle(page);
     if ((await toasts()).length) bad.push(`an empty required email sent anyway (${JSON.stringify(await toasts())})`);
@@ -2667,8 +2680,20 @@ async function siteWiring({ open, base, name, shard = 0, of = 1, beat = () => {}
     const sent = await toasts(); if (sent.length !== 1 || !/me@example\.com/.test(sent[0] ?? '')) bad.push(`a valid submit showed ${JSON.stringify(sent)}, expected one toast naming the email`);
     if (!(await page.evaluate(() => location.hash === '#/patterns/form'))) bad.push('the submit left the page');
   };
-  if (name === 'webkit' && process.platform === 'linux') console.log(siteFormLine());
-  else await operate('form', 'on the form sheet a required email left empty sends nothing, and a valid one shows what it would send on the same page', formLine);
+  if (name === 'webkit' && process.platform === 'linux') {
+    console.log(siteFormLine());
+    await line('the WebKit fault behind the form line', async () => {
+      const o = await fresh(); const bad = [];
+      await o.page.setContent(FORM_BUBBLE_REPRO);
+      await o.page.evaluate(() => /** @type {HTMLFormElement} */ (document.querySelector('form')).reportValidity());
+      await o.page.waitForTimeout(300);
+      await o.page.locator('span').click(); await o.page.keyboard.type('me'); await o.page.waitForTimeout(200);
+      const typed = await o.page.evaluate(() => document.querySelector('span')?.textContent ?? null);
+      if (typed !== '') bad.push(`it typed ${JSON.stringify(typed)}: WebKit takes the typing now, so the fault is fixed; drop siteFormLine from statedLines in scripts/gate.mjs and let the form line run here`);
+      await done(o, bad);
+      check(!bad.length, `${name}: site: the engine fault behind the form sheet's stated skip still reproduces on a page with no kit code (after form.reportValidity(), a contenteditable anchor of a form-associated element takes no typing; D196, L-403)`, bad.join(' | '));
+    });
+  } else await operate('form', 'on the form sheet a required email left empty sends nothing, and a valid one shows what it would send on the same page', formLine);
   await operate('pagination', 'on the pagination sheet Next and a page link move aria-current, and Previous and Next are disabled at the ends', async (page, bad) => {
     const read = () => page.evaluate(() => [...document.querySelector('#page nav.pagination').querySelectorAll('a')].map((a) => `${a.getAttribute('aria-label') ?? a.textContent}${a.hasAttribute('aria-current') ? '*' : ''}${a.getAttribute('aria-disabled') === 'true' ? '!' : ''}`).join(' '));
     const start = await read(); if (start !== 'Previous page! 1* 2 9 Next page') bad.push(`at first: ${start}`);

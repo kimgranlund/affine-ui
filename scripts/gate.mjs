@@ -14,7 +14,7 @@ export const ASTRO_SKIP = 'not built on Linux (D195): the Astro example is prove
 /** The stated skip of the Astro example, its build (`part` empty) or its browser lines (`'browser'`): examples.mjs prints it on Linux. */
 export const astroLine = (part = '') => skipLine(`examples/astro${part ? ` (${part})` : ''}`, ASTRO_SKIP);
 /** The stated skip of WebKit's site form line on Linux (D196): site-check.mjs prints it once per run of that section. */
-export const siteFormLine = () => skipLine('webkit: site form', 'WebKit on Linux takes no typing in the empty email field after a failed submit and a press (D196): the form sheet\'s line is proven on macOS only');
+export const siteFormLine = () => skipLine('webkit: site form', 'WebKit on Linux takes no typing in a contenteditable anchor once form.reportValidity() has shown its bubble, an engine fault with no kit code in it (D196, L-403): the form sheet\'s line is proven on macOS only');
 /** Every line a check may print as a stated skip, and the platform that may print it: a line not equal to one of these is a check that did not run. */
 export const statedLines = (platform = process.platform) => (platform === 'linux' ? [astroLine(), astroLine('browser'), siteFormLine()] : []);
 /** The skip lines of a check's output: `owed`, whether WebKit's owed line is there; `stated`, the stated skips of `platform`; `refused`, every other skip line, each an engine or a check that did not run. */
