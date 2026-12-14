@@ -20,7 +20,7 @@
 //   node scripts/stack.mjs redo <id> "<why>"          a done stack layer whose base moved: back to queued, its commit kept
 //   node scripts/stack.mjs undo <id>                  revert a done stack layer's commit; it goes back to queued
 //   node scripts/stack.mjs drop <id> "<why>"
-//   node scripts/stack.mjs batch [--fewer "<why>"]    the full check on a clean snapshot of HEAD (the check builds first); green tags it `green-<n>` and keeps its built pages
+//   node scripts/stack.mjs batch [--fewer "<why>"] [--no-tag]  the full check on a clean snapshot of HEAD (the check builds first); green tags it `green-<n>` (with --no-tag, or CLAUDE_CODE_REMOTE set, it tags nothing: the record names the tag and the green-tag workflow makes it) and keeps its built pages
 //                                                     in .green/green-<n>/ with the hashes the stale line compares and its whole output (check.log); red lists the stack layers since the last tag.
 //                                                     Fewer pass lines than the last green, in all or in one engine, is refused with no FAIL (a line that did not print either did not run or was lost when the check exited), unless --fewer says why
 //   node scripts/stack.mjs status
@@ -64,7 +64,7 @@ const failing = (r, what) => {
   return `${shown.join('\n')}${fails > 12 ? `\n... and ${fails - 12} more FAIL lines` : ''}\nThe whole output: ${file}`;
 };
 const die = (why) => { console.error(`refused: ${why}`); process.exit(1); };
-const BOOLEAN = new Set(['static', 'sweep', 'all', 'worktree']); // flags that take no value
+const BOOLEAN = new Set(['static', 'sweep', 'all', 'worktree', 'no-tag']); // flags that take no value
 const VALUED = new Set(['only', 'files', 'after', 'say', 'remove', 'fewer']); // flags that take one
 for (const w of rest) if (w.startsWith('--') && !BOOLEAN.has(w.slice(2)) && !VALUED.has(w.slice(2))) { console.error(`refused: unknown flag ${w}; the flags are ${[...BOOLEAN, ...VALUED].map((f) => `--${f}`).join(', ')}`); process.exit(1); }
 const flag = (name) => { const i = rest.indexOf(`--${name}`); return i < 0 ? null : BOOLEAN.has(name) ? '' : rest[i + 1] ?? ''; };
@@ -405,12 +405,15 @@ if (cmd === 'add') {
   try { kept = await keep(at, tag); cpSync(join(at, 'dist/packages'), join(root, '.green', tag, 'packages'), { recursive: true }); } catch (error) { git(['worktree', 'remove', '--force', at]); die(`the batch at ${head} is green, but its pages or packages could not be kept: ${error.message}. Nothing was tagged`); }
   git(['worktree', 'remove', '--force', at]);
   try { cpSync(kept1, join(root, '.green', tag, 'check.log')); } catch (error) { die(`the batch at ${head} is green, but its output could not be kept in .green/${tag}/: ${error.message}. Nothing was tagged`); }
-  const tagged2 = git(['tag', tag, head]); if (tagged2.status) die(`the batch at ${head} is green, but the tag ${tag} could not be made: ${tagged2.stderr.trim()}`);
+  // In a Claude Code session on the web (CLAUDE_CODE_REMOTE is set there) the proxy refuses a tag push: the record's commit carries the number and the green-tag workflow makes the tag (L-390). --no-tag does the same anywhere.
+  const noTag = flag('no-tag') !== null || !!process.env.CLAUDE_CODE_REMOTE;
+  const tagged2 = noTag ? { status: 0 } : git(['tag', tag, head]); if (tagged2.status) die(`the batch at ${head} is green, but the tag ${tag} could not be made: ${tagged2.stderr.trim()}`);
   for (const l of fresh.layers) if (since.includes(l.id) || (l.webkitOwed && l.state === 'done' && owedIds.includes(l.id))) { l.green = tag; if (l.webkitOwed) { delete l.webkitOwed; log(l, `in ${tag}: WebKit ran, no longer owed`); } else log(l, `in ${tag}`); }
   fresh.greenCounts = counts;
   write(fresh); withCommittedDigest([], () => { git(['add', '--', 'docs/loops/stack', ...digestPaths()]); git(['commit', '-m', `${tag}: the full check at ${head}, ${passes} passes${dropped.length ? `\n\nFewer than the last green (${dropped.join('; ')}), by --fewer: ${fewer}` : ''}\n\n${COAUTHOR}`]); });
   rmSync(kept1, { force: true });
   console.log(`${tag} at ${head}: ${passes} passes (chromium ${counts.chromium}, firefox ${counts.firefox}, webkit ${counts.webkit}), 0 FAIL, ${Math.round((Date.now() - started) / 1000)} s; stack layers ${since.join(', ') || 'none'}${dropped.length ? `; fewer than the last green, by --fewer: ${fewer}` : ''}; the whole output is .green/${tag}/check.log`);
+  if (noTag) console.log(`${tag} is not tagged here: push main, and the green-tag workflow tags ${head} with it (.github/workflows/green-tag.yml)`);
   console.log(`the three npm packages, built by the same check: .green/${tag}/packages/tokens, kit and catalog (release the tokens first, then the kit, then the catalog, at the user's word)`);
   console.log(`the pages to publish from ${tag}, with the hash to write as published in docs/registry.ts:\n${kept.map((k) => `  ${k.file}  ${k.hash}  ${k.title}`).join('\n')}`);
   try { sweep(); } catch (error) { console.error(`the copies of stack layers no longer active were not swept: ${error.message.split('\n')[0]}`); } // after the report, so a failed sweep never costs it

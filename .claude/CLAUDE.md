@@ -37,6 +37,7 @@ launch.json                  the dev server for the preview pane (npm run serve)
 - **A stack layer's review:** `/review-cycle` (review, verdict, fix stack layer, batch, push). **A new component:** `/add-component`.
 - **A prototype, not a stack layer or a lane:** an idea not yet decided, or one the user asks to see before deciding, is a folder in `prototypes/` (`prototypes/CLAUDE.md`). It changes nothing in the system; once decided, the item is built as a stack layer or a lane.
 - `batch` runs the full check on a clean snapshot of HEAD (the check builds first) and tags it `green-<n>`. It keeps the pages it checked in .green/green-<n>/ and prints each one's hash: publish only those. Lanes remain for work the user is not waiting on.
+- **In a Claude Code session on the web** (environment setup: `scripts/cloud-setup.sh`, Full network): build, `check`, stack layers and `batch` run; `batch` tags nothing (the proxy refuses a tag push) and `.github/workflows/green-tag.yml` tags the record's commit once `main` is pushed. Artifact pages (`/publish`) and the user's `v<version>` tag stay on the desktop.
 - **Use one agent alone:** ask for it by name, for example "have the reviewer look at the last commit". A new session finds open lanes with `git worktree list`.
 - Agents and skills load when a session starts. After changing one, start a new session.
 

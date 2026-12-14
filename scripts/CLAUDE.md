@@ -20,7 +20,7 @@ board.mjs       the run board's rows derived from the records (lane logs, the st
 | `npm run check:static` | The same without the browser | as above |
 | `node scripts/check.mjs --only a,b` | Per engine, only `kit/test/a.test.js`, `b.test.js` and the props, headless, reach, examples, parser-form and conformance lines of `a`, `b` (a component id, a block or shell tag, `pattern-<id>`, a test file; `pages`, `site`). Ends "PARTIAL RUN, NOT THE GATE". An unknown name exits 2 before anything runs, naming the nearest (`--names-only` stops there; `stack.mjs done` asks it first) | as above |
 | `npm run serve [port]` | Builds, then serves the repo root, port 8080 by default; the site, the built demo and the jig from the source at each request | — |
-| `node scripts/loop.mjs …` | `start`, `sync`, `gate`, `checkpoint`, `review`, `reported`, `finish`, `land`, `now`; each writes a row of `docs/loops/<slug>/log.md` | 1: refused, and why |
+| `node scripts/loop.mjs …`, `stack.mjs batch` | `start`, `sync`, `gate`, `checkpoint`, `review`, `reported`, `finish`, `land`, `now`; each writes a row of `docs/loops/<slug>/log.md`. In a cloud session (`CLAUDE_CODE_REMOTE`, or `--no-tag`) `batch` tags nothing: the `green-tag` workflow does; `cloud-setup.sh` is its setup script | 1: refused, and why |
 
 `gate` refuses a lane with an unfinished merge or a conflict marker, runs the full check and commits only if it is green, with no `skip` and Chromium one line over Firefox and WebKit. `sync` takes `loop/next` in and keeps both sides of `kit/test/suite.js`, `kit/test/index.html` and `kit/test/cases.js`; no generated file is in git to conflict. `finish` merges only the commit the last green gate made.
 
