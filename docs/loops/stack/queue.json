@@ -1,5 +1,5 @@
 {
-  "next": 399,
+  "next": 400,
   "green": 134,
   "layers": [
     {
@@ -11198,8 +11198,32 @@
         "docs/code-rubric.md"
       ],
       "after": [],
-      "state": "queued",
-      "asked": "2026-12-14T06:02:23Z"
+      "state": "active",
+      "asked": "2026-12-14T06:02:23Z",
+      "worktree": ".claude/worktrees/stack-L-398",
+      "base": "1fc1277d",
+      "started": "2026-12-14T06:02:24Z",
+      "before": []
+    },
+    {
+      "id": "L-399",
+      "slug": "version-0-43-0-the-user-s-goal-cut-the-n",
+      "title": "Version 0.43.0 (the user's goal, 'cut the next release'): package.json and the lock, the news entry with every break, README and llms.txt",
+      "files": [
+        "package.json",
+        "package-lock.json",
+        "site/news.mjs",
+        "README.md",
+        "llms.txt",
+        "packages"
+      ],
+      "after": [],
+      "state": "active",
+      "asked": "2026-12-14T06:02:45Z",
+      "worktree": ".claude/worktrees/stack-L-399",
+      "base": "1fc1277d",
+      "started": "2026-12-14T06:02:48Z",
+      "before": []
     }
   ],
   "greenCounts": {
