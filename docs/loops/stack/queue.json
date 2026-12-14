@@ -11190,8 +11190,12 @@
       "after": [
         "L-394"
       ],
-      "state": "queued",
-      "asked": "2026-12-14T05:08:52Z"
+      "state": "active",
+      "asked": "2026-12-14T05:08:52Z",
+      "worktree": ".claude/worktrees/stack-L-397",
+      "base": "8363d548",
+      "started": "2026-12-14T07:21:43Z",
+      "before": []
     },
     {
       "id": "L-398",
