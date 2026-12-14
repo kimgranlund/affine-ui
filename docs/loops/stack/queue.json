@@ -11185,7 +11185,10 @@
       "files": [
         "kit/test",
         "scripts/check",
-        "scripts/gate.mjs"
+        "scripts/gate.mjs",
+        "scripts/preupgrade-check.mjs",
+        "scripts/CLAUDE.md",
+        "scripts/site-check.mjs"
       ],
       "after": [
         "L-394"
