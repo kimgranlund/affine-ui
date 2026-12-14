@@ -18,7 +18,7 @@ import { packageTemplate } from '../build/packages.mjs';
 import { build, GENERATED } from '../build/outputs.mjs'; // the generated files, not in git (D63)
 import { validate, FLAGS } from '../validate.mjs';
 import { section, check, onlyArg, launchShared } from './shared.mjs';
-import { OWED_FLAG, owedLine, skipLine } from '../gate.mjs'; // WebKit owed, as browser.mjs says it
+import { OWED_FLAG, owedLine, astroLine } from '../gate.mjs'; // WebKit owed, as browser.mjs says it
 
 export default async function run(S) {
 // ---- examples: the README, examples/ and llms.txt (L-277). Each example is a real file; the README's block equals it, and the file works against the built packages ----
@@ -443,7 +443,7 @@ section('examples');
     const { execFile } = await import('node:child_process');
     const TOOLS = { vite: ['vite', 'build'], react: ['vite', 'build'], vue: ['vite', 'build'], svelte: ['vite', 'build'], rollup: ['rollup', '-c'], astro: ['astro', 'build'] };
     // D195: `astro build` exits 1 at once on Linux (CI, cloud sessions); there the Astro example is a stated skip, never a pass, and macOS builds and drives it.
-    const ASTRO_OFF = process.platform === 'linux', ASTRO_SKIP = 'not built on Linux (D195): the Astro example is proven on macOS only';
+    const ASTRO_OFF = process.platform === 'linux';
     const TAGS = { vite: ['ui-button'], rollup: ['ui-button'], react: ['ui-button', 'ui-field', 'ui-input'], vue: ['ui-button', 'ui-field', 'ui-input'], svelte: ['ui-button', 'ui-field', 'ui-input'], astro: ['ui-button', 'ui-field', 'ui-input'] };
     const proj = await mkdtemp(join(tmpdir(), 'affine-tools-'));
     try {
@@ -481,7 +481,7 @@ section('examples');
       if (missingTools.length) check(false, 'examples: the framework and tool examples build', `${missingTools.join(', ')} not installed: run npm ci`);
       else {
         for (const name of Object.keys(TOOLS)) {
-          if (name === 'astro' && ASTRO_OFF) { console.log(skipLine('examples/astro', ASTRO_SKIP)); continue; }
+          if (name === 'astro' && ASTRO_OFF) { console.log(astroLine()); continue; }
           const plainTool = name === 'vite' || name === 'rollup', dropped = plainTool ? 'ui-button' : 'ui-input';
           T[name] = buildExample(name);
           R[name] = buildExample(name, 'nodefine', (rel, text) => text.replace(new RegExp(`^\\s*import '@affine-ui/kit/components/${dropped.slice(3)}/${dropped.slice(3)}\\.define\\.js';\\n`, 'm'), ''));
@@ -586,7 +586,7 @@ section('examples');
                 out.push(flowOk(f) && !g.errs.length && !g.bad.length && !f2.first?.defined); det.push(`${n}: ${JSON.stringify(f)} ${g.errs.concat(g.bad).join('; ')}; without the import ${JSON.stringify(f2.first)}`); await g.pg.close(); await r.pg.close(); }
               line(out.every(Boolean), 'examples/react, examples/vue and examples/svelte: the input starts at the state (Ada, 30px tall, "Hello, Ada"), what is typed and committed with Enter reaches the state (Grace), the button writes the state back to the input (Ada), with no error; the build without the input define import leaves ui-input undefined', det.join(' | ')); }
             // Astro: the server HTML is laid out before any script runs, and the upgrade moves no box
-            if (ASTRO_OFF) console.log(skipLine('examples/astro (browser)', ASTRO_SKIP));
+            if (ASTRO_OFF) console.log(astroLine('browser'));
             else { const off = await browser.newContext({ javaScriptEnabled: false }); await route(off);
               const first = async (key) => { const pg = await off.newPage(); await pg.goto(`${originOf(key)}/index.html`); const b = await boxes(pg); await pg.close(); return b; };
               const before = await first('astro'), without = await first('astro-nocss');

@@ -9,11 +9,32 @@ export const OWED = 'WEBKIT OWED';
 export const skipLine = (engine, why) => `skip  ${engine}: ${why}`;
 /** WebKit owed to the batch: the line check.mjs prints. */
 export const owedLine = () => skipLine('webkit', `${OWED}, the macOS session is locked (CGSSessionScreenIsLocked) and ${OWED_FLAG} was given: WebKit was not run; the batch must run it`);
-/** The skip lines of a check's output: `owed`, whether WebKit's owed line is there; `refused`, every other skip line, each an engine or a check that did not run. */
-export const skipsIn = (out) => {
-  const lines = String(out).split('\n').filter((l) => /^skip\b/.test(l)), isOwed = (l) => l === owedLine();
-  return { owed: lines.some(isOwed), refused: lines.filter((l) => !isOwed(l)) };
+/** The words of the Astro example's stated skip (D195): `astro build` exits 1 on Linux. */
+export const ASTRO_SKIP = 'not built on Linux (D195): the Astro example is proven on macOS only';
+/** The stated skip of the Astro example, its build (`part` empty) or its browser lines (`'browser'`): examples.mjs prints it on Linux. */
+export const astroLine = (part = '') => skipLine(`examples/astro${part ? ` (${part})` : ''}`, ASTRO_SKIP);
+/** The stated skip of WebKit's site form line on Linux (D196): site-check.mjs prints it once per run of that section. */
+export const siteFormLine = () => skipLine('webkit: site form', 'WebKit on Linux takes no typing in the empty email field after a failed submit and a press (D196): the form sheet\'s line is proven on macOS only');
+/** Every line a check may print as a stated skip, and the platform that may print it: a line not equal to one of these is a check that did not run. */
+export const statedLines = (platform = process.platform) => (platform === 'linux' ? [astroLine(), astroLine('browser'), siteFormLine()] : []);
+/** The skip lines of a check's output: `owed`, whether WebKit's owed line is there; `stated`, the stated skips of `platform`; `refused`, every other skip line, each an engine or a check that did not run. */
+export const skipsIn = (out, platform = process.platform) => {
+  const lines = String(out).split('\n').filter((l) => /^skip\b/.test(l)), isOwed = (l) => l === owedLine(), allowed = statedLines(platform), isStated = (l) => allowed.includes(l);
+  return { owed: lines.some(isOwed), stated: lines.filter(isStated), refused: lines.filter((l) => !isOwed(l) && !isStated(l)) };
 };
+/** Whether the engines' pass counts `per` ([chromium, firefox, webkit]) keep the gap of a full run, allowing the stated WebKit skip lines of `out`: Chromium one more than Firefox, Firefox one more than WebKit and at most one more for each stated WebKit line. */
+export const engineGapsOk = (per, out, platform = process.platform) => {
+  const lost = skipsIn(out, platform).stated.filter((l) => l.startsWith('skip  webkit')).length;
+  return per[0] === per[1] + 1 && per[1] - per[2] >= 1 && per[1] - per[2] <= 1 + lost;
+};
+/** The last green's counts for `platform` from the queue's `greenCounts`: the flat keys (`total`, `chromium`, `firefox`, `webkit`) are macOS's (darwin, every green before L-401), another platform's are under its own name, and a platform with none stored is null. */
+export const countsOf = (stored, platform = process.platform) => {
+  if (!stored) return null;
+  if (platform === 'darwin') return Number.isFinite(stored.total) ? stored : stored.darwin ?? null;
+  return stored[platform] ?? null;
+};
+/** `stored` with `counts` set for `platform`, the other platforms' kept: darwin's stay the flat keys, so what reads them (the digest) still reads macOS's. */
+export const withCounts = (stored, counts, platform = process.platform) => (platform === 'darwin' ? { ...counts, ...Object.fromEntries(Object.entries(stored ?? {}).filter(([, v]) => v && typeof v === 'object')) } : { ...(stored ?? {}), [platform]: counts });
 /** The text of the last line of a check that passed in full: stack.mjs `batch` tags only an output that ends with it. */
 export const END_PASSED = 'all checks passed';
 /** Whether a check's output ends with the end line of a full pass (blank lines after it aside): a check that was killed, or whose tail was lost, does not. */

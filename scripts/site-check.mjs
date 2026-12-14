@@ -3,7 +3,7 @@
 // Held to the manifests: each route and its tables; per page the title, the h1, the summary, a component's Use part, a pattern's, block's and shell's Notes, which example each specimen shows at which size, the Home and Components indexes' links and each row's preview, and every `#/` link. What no line derives (the markup around those, `site.css`, the order of the parts) rests on its generator alone (the build section holds it deterministic, D63).
 // `siteProblems` is the rule set: check runs it on the real site and on fixtures (a missing route, a dropped row, a swapped cell, a stale cell, a duplicate id, an invalid example, and seven faults of the generator's own), each of which must fail with its own problem. `assetProblems` holds that every registered stylesheet and define file is in the file.
 import { read } from './fs.mjs';
-import { skipLine } from './gate.mjs'; // a stated skip (D195, D196)
+import { siteFormLine } from './gate.mjs'; // a stated skip (D195, D196)
 import { siteData, sitePages, siteHtml, siteAssets } from './build/site-data.mjs';
 import { catalogFrom } from './build/catalog.mjs';
 import { elements, patternItems, PROTOTYPES } from './build/registries.mjs';
@@ -2667,7 +2667,7 @@ async function siteWiring({ open, base, name, shard = 0, of = 1, beat = () => {}
     const sent = await toasts(); if (sent.length !== 1 || !/me@example\.com/.test(sent[0] ?? '')) bad.push(`a valid submit showed ${JSON.stringify(sent)}, expected one toast naming the email`);
     if (!(await page.evaluate(() => location.hash === '#/patterns/form'))) bad.push('the submit left the page');
   };
-  if (name === 'webkit' && process.platform === 'linux') console.log(skipLine(`${name}: site form`, 'WebKit on Linux takes no typing in the empty email field after a failed submit and a press (D196): the form sheet\'s line is proven on macOS only'));
+  if (name === 'webkit' && process.platform === 'linux') console.log(siteFormLine());
   else await operate('form', 'on the form sheet a required email left empty sends nothing, and a valid one shows what it would send on the same page', formLine);
   await operate('pagination', 'on the pagination sheet Next and a page link move aria-current, and Previous and Next are disabled at the ends', async (page, bad) => {
     const read = () => page.evaluate(() => [...document.querySelector('#page nav.pagination').querySelectorAll('a')].map((a) => `${a.getAttribute('aria-label') ?? a.textContent}${a.hasAttribute('aria-current') ? '*' : ''}${a.getAttribute('aria-disabled') === 'true' ? '!' : ''}`).join(' '));

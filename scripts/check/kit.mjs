@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { at, read, root } from '../fs.mjs';
 import { components, manifestFolders, cssFiles, patterns, blocks, shells, privateComponents, elementsFrom, patternItemsFrom, registryLacksDefault, index } from '../build/registries.mjs';
 import { esbuild } from '../build/bundles.mjs';
-import { OWED, OWED_FLAG, owedLine, skipLine, skipsIn, endText, ranProblems, passCounts, fewerThan, endsPassed, exitDrained } from '../gate.mjs'; // what this check's output means to stack.mjs
+import { OWED, OWED_FLAG, owedLine, skipLine, skipsIn, astroLine, siteFormLine, engineGapsOk, countsOf, withCounts, endText, ranProblems, passCounts, fewerThan, endsPassed, exitDrained } from '../gate.mjs'; // what this check's output means to stack.mjs
 import { fails, section, check, same, diff, checkSources } from './shared.mjs';
 import { worktreeProblems } from '../stack-worktree-fixtures.mjs';
 import { suiteStop, suiteFixtures, machineScale } from './suite-bound.mjs'; // when the kit suite part has hung (L-397, D196)
@@ -159,10 +159,30 @@ for (const c of list) {
 {
   const bad = [];
   const said = (what, got, want) => { if (JSON.stringify(got) !== JSON.stringify(want)) bad.push(`${what}: ${JSON.stringify(got)}, want ${JSON.stringify(want)}`); };
-  said('skips: none', skipsIn('pass  a\n  skip in a detail\nskipped'), { owed: false, refused: [] });
-  said('skips: the owed line', skipsIn(`pass  a\n${owedLine()}\n`), { owed: true, refused: [] });
-  said('skips: another engine', skipsIn(`${owedLine()}\n${skipLine('firefox', 'not installed')}`), { owed: true, refused: ['skip  firefox: not installed'] });
+  said('skips: none', skipsIn('pass  a\n  skip in a detail\nskipped'), { owed: false, stated: [], refused: [] });
+  said('skips: the owed line', skipsIn(`pass  a\n${owedLine()}\n`), { owed: true, stated: [], refused: [] });
+  said('skips: another engine', skipsIn(`${owedLine()}\n${skipLine('firefox', 'not installed')}`), { owed: true, stated: [], refused: ['skip  firefox: not installed'] });
   said('skips: a reworded owed line', skipsIn('skip  webkit: owed').owed, false);
+  // L-401: a stated Linux skip (L-397) is accepted on Linux only, and only word for word; the counts are kept per platform and a flat record is macOS's.
+  const stated = [astroLine(), astroLine('browser'), siteFormLine()], gone2 = skipLine('firefox', 'not installed');
+  said('skips: the stated lines on linux', skipsIn(`${stated.join('\n')}\n`, 'linux'), { owed: false, stated, refused: [] });
+  said('skips: the same lines on darwin', skipsIn(stated.join('\n'), 'darwin'), { owed: false, stated: [], refused: stated });
+  said('skips: an engine not installed on linux', skipsIn(`${siteFormLine()}\n${gone2}`, 'linux'), { owed: false, stated: [siteFormLine()], refused: [gone2] });
+  said('skips: a reworded stated line on linux', skipsIn(siteFormLine().replace('D196', 'D197'), 'linux').stated, []);
+  said('skips: the owed line on linux beside a stated one', skipsIn(`${owedLine()}\n${astroLine()}`, 'linux'), { owed: true, stated: [astroLine()], refused: [] });
+  said('gaps: a full run', engineGapsOk([3, 2, 1], ''), true);
+  said('gaps: Chromium and Firefox equal', engineGapsOk([2, 2, 1], ''), false);
+  said('gaps: WebKit short with no stated skip', engineGapsOk([3, 2, 0], '', 'linux'), false);
+  said('gaps: WebKit short by its stated skips', engineGapsOk([6, 5, 3], stated.join('\n'), 'linux'), true);
+  said('gaps: WebKit short by more than its stated skips', engineGapsOk([6, 5, 2], siteFormLine(), 'linux'), false);
+  const flat = { total: 5, chromium: 2, firefox: 2, webkit: 1 }, both = { ...flat, linux: { total: 3, chromium: 1, firefox: 1, webkit: 1 } };
+  said('counts: a flat record is darwin\'s', countsOf(flat, 'darwin'), flat);
+  said('counts: a flat record is not linux\'s', countsOf(flat, 'linux'), null);
+  said('counts: linux\'s own', countsOf(both, 'linux'), both.linux);
+  said('counts: darwin\'s beside linux\'s', countsOf(both, 'darwin'), both);
+  said('counts: none stored', countsOf(undefined, 'linux'), null);
+  said('counts: a linux green keeps darwin\'s', withCounts(flat, both.linux, 'linux'), both);
+  said('counts: a darwin green keeps linux\'s', withCounts(both, flat, 'darwin'), both);
   said('the last line: passed', endText({}), '\nall checks passed');
   said('the last line: failed, partial', endText({ fails: ['x'], partial: 'PARTIAL', skipped: ['webkit'] }), '\n1 failed:\n  x\n\nPARTIAL');
   said('the last line: partial', endText({ partial: 'PARTIAL' }), '\nPARTIAL');
@@ -201,8 +221,9 @@ for (const c of list) {
     sh('git', ['init', '-q']); sh('git', ['add', '-A']); sh('git', ['commit', '-qm', 'base']);
     const stack = async (args, output, path = PATH, kill = false, more = {}) => {
       sh('git', ['reset', '-q', '--hard']); sh('git', ['clean', '-fdq']); await put(out, JSON.stringify({ out: output, kill, err: more.err, blockLog: more.blockLog, noPackages: more.noPackages })); await put(join(repo, 'a/x'), `${output}\n`);
+      if (more.counts) { const qf = join(repo, 'docs/loops/stack/queue.json'), qq = JSON.parse(await readFile(qf, 'utf8')); qq.greenCounts = more.counts; await put(qf, JSON.stringify(qq)); }
       if (more.noCounts) { const qf = join(repo, 'docs/loops/stack/queue.json'), qq = JSON.parse(await readFile(qf, 'utf8')); delete qq.greenCounts; await put(qf, JSON.stringify(qq)); }
-      const before = sh('git', ['rev-parse', 'HEAD']).stdout, r = sh('node', [at('scripts/stack.mjs'), ...args], { PATH: path }), queue = JSON.parse(await readFile(join(repo, 'docs/loops/stack/queue.json'), 'utf8')), q = queue.layers[0], tags = sh('git', ['tag', '--list', 'green-*']).stdout.split('\n').filter(Boolean), packages = await readFile(join(repo, '.green', `green-${tags.length}`, 'packages/kit/package.json'), 'utf8').catch(() => null), kept = await readFile(join(repo, '.green', `green-${tags.length}`, 'check.log'), 'utf8').catch(() => null);
+      const before = sh('git', ['rev-parse', 'HEAD']).stdout, r = sh('node', [at('scripts/stack.mjs'), ...args], { PATH: path, STACK_PLATFORM: more.platform ?? 'darwin' }), queue = JSON.parse(await readFile(join(repo, 'docs/loops/stack/queue.json'), 'utf8')), q = queue.layers[0], tags = sh('git', ['tag', '--list', 'green-*']).stdout.split('\n').filter(Boolean), packages = await readFile(join(repo, '.green', `green-${tags.length}`, 'packages/kit/package.json'), 'utf8').catch(() => null), kept = await readFile(join(repo, '.green', `green-${tags.length}`, 'check.log'), 'utf8').catch(() => null);
       const committed = sh('git', ['rev-parse', 'HEAD']).stdout !== before;
       if (committed) sh('git', ['reset', '-q', '--hard', before.trim()]);
       return { exit: r.status, committed, state: q.state, owed: !!q.webkitOwed, text: r.stdout + r.stderr, tags: tags.length, counts: queue.greenCounts, kept, packages };
@@ -255,6 +276,20 @@ for (const c of list) {
     if (nolog.exit !== 1 || nolog.tags !== warned.tags || !/could not be kept/.test(nolog.text)) bad.push(`batch, the copy of the log fails: exit ${nolog.exit}, ${nolog.tags} tags, ${nolog.text.slice(0, 240)}`);
     const nocounts = await stack(['batch'], `${enough}${END}`, PATH, false, { noCounts: true });
     if (nocounts.exit !== 0 || nocounts.tags !== warned.tags + 1 || !/no counts are stored/.test(nocounts.text) || nocounts.counts?.total !== 2) bad.push(`batch, no counts stored: exit ${nocounts.exit}, ${nocounts.tags} tags, counts ${JSON.stringify(nocounts.counts)}, ${nocounts.text.slice(0, 240)}`);
+    // L-401: on Linux a batch takes L-397's stated skips and compares its counts with Linux's last green, never macOS's; on macOS the same lines are a refusal, and an engine not installed is one everywhere.
+    {
+      const lin = { platform: 'linux' }, said2 = (what, r, exit, text) => { if (r.exit !== exit || (text && !text.test(r.text))) bad.push(`batch, ${what}: exit ${r.exit}, ${r.text.slice(0, 200)}`); };
+      said2('a stated skip on linux', await stack(['batch'], `${enough}\n${stated.join('\n')}${END}`, PATH, false, lin), 0);
+      said2('a stated skip on darwin', await stack(['batch'], `${enough}\n${siteFormLine()}${END}`), 1, /did not run/);
+      said2('an engine not installed on linux', await stack(['batch'], `${enough}\n${siteFormLine()}\n${gone}${END}`, PATH, false, lin), 1, /did not run/);
+      const darwinBig = { total: 9, chromium: 4, firefox: 3, webkit: 2 };
+      const fewerLinux = await stack(['batch'], `pass  a${END}`, PATH, false, { ...lin, counts: { ...darwinBig, linux: { total: 3, chromium: 0, firefox: 0, webkit: 0 } } });
+      said2('fewer than linux\'s last green', fewerLinux, 1, /fewer lines passed/);
+      const moreLinux = await stack(['batch'], `${enough}${END}`, PATH, false, { ...lin, counts: { ...darwinBig, linux: { total: 2, chromium: 1, firefox: 0, webkit: 0 } } });
+      said2('fewer than darwin\'s but not linux\'s last green', moreLinux, 0);
+      if (moreLinux.counts?.total !== 9 || moreLinux.counts?.linux?.total !== 2 || moreLinux.counts?.linux?.chromium !== 1) bad.push(`batch, a linux green keeps darwin's counts and stores its own: ${JSON.stringify(moreLinux.counts)}`);
+      said2('a flat record read as darwin\'s', await stack(['batch'], `pass  a${END}`, PATH, false, { counts: { total: 2, chromium: 1, firefox: 0, webkit: 0 } }), 1, /fewer lines passed/);
+    }
     // L-307: `snapshot --remove` and `--sweep` (L-291) touch only a copy this script made: `affine-snap-<id>-*` directly in the temp folder (here `bin`, the TMPDIR of these runs, so no real copy is in reach), listed by this repo's `git worktree list`.
     {
       const snapQueue = (...rows) => put(join(repo, 'docs/loops/stack/queue.json'), JSON.stringify({ next: 9, green: 0, layers: rows.map(([id, state, finished]) => ({ id, slug: 'a', title: id, files: ['a'], after: [], state, before: [], ...(finished ? { finished } : {}) })) }));

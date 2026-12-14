@@ -36,7 +36,7 @@ import { join, dirname, basename } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { writeDigest, digestFor, digestFrom, DIGEST } from './state-digest.mjs'; // docs/STATE.digest.md, rewritten with every write of the queue (L-280)
-import { OWED_FLAG, skipsIn, passCounts, fewerThan, endsPassed, END_PASSED } from './gate.mjs'; // the flag, what a check's skip lines mean, and its pass lines counted
+import { OWED_FLAG, skipsIn, passCounts, fewerThan, countsOf, withCounts, endsPassed, END_PASSED } from './gate.mjs'; // the flag, what a check's skip lines mean, and its pass lines counted
 
 const root = process.env.STACK_ROOT || join(dirname(fileURLToPath(import.meta.url)), '..');
 const dir = join(root, 'docs/loops/stack');
@@ -45,7 +45,8 @@ const queueFile = join(dir, 'queue.json');
 /** The co-author line of every commit this script makes. */
 const COAUTHOR = 'Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>';
 /** `done` and `test` pass OWED_FLAG to check.mjs: on a locked screen (and only then) WebKit is a `skip` line saying it is owed, not a FAIL. `batch` never passes it. Every other skip line is a check that did not run, and is refused though the check exits 0. */
-const unrun = (out) => { const { refused } = skipsIn(out); return refused.length ? `the check did not run everything: ${refused.join(' | ')}` : null; };
+const PLATFORM = process.env.STACK_PLATFORM || process.platform; // the fixtures drive another platform's stated skips and counts (L-401)
+const unrun = (out) => { const { refused } = skipsIn(out, PLATFORM); return refused.length ? `the check did not run everything: ${refused.join(' | ')}` : null; };
 const GENERATED = [/^tokens\/tokens\.[a-z]+\.css$/, /^kit\/catalog\.(json|md)$/, /^(jig|demo|site)\/dist\//, /^dist\//];
 const [cmd, ...rest] = process.argv.slice(2);
 const now = () => new Date().toISOString().replace(/\.\d+Z$/, 'Z');
@@ -385,9 +386,9 @@ if (cmd === 'add') {
   // The whole output is kept whatever the outcome, so a green batch can be read back: a line that did not print did not run.
   mkdirSync(join(root, '.green'), { recursive: true }); const kept1 = join(root, '.green', `check-${head}.log`); writeFileSync(kept1, out);
   const counts = passCounts(out), passes = counts.total, fails = out.split('\n').filter((line) => /^FAIL/.test(line));
-  // The last green's counts are the queue's (stored by each green batch); with none stored the compare is skipped, and a refusal for fewer lines says so.
+  // The last green's counts on this platform are the queue's (stored by each green batch, per platform: `countsOf`); with none stored the compare is skipped, and a refusal for fewer lines says so.
   const lastTag = q.green ? `green-${q.green}` : '';
-  const last = q.greenCounts ?? null;
+  const last = countsOf(q.greenCounts, PLATFORM);
   const fewer = flag('fewer'), dropped = fewerThan(counts, last);
   const since = q.layers.filter((l) => l.state === 'done' && !l.green).map((l) => l.id);
   const notRun = skipsIn(out).owed ? 'the check did not run everything: WebKit, which a batch runs' : unrun(out);
@@ -409,7 +410,7 @@ if (cmd === 'add') {
   const noTag = flag('no-tag') !== null || !!process.env.CLAUDE_CODE_REMOTE;
   const tagged2 = noTag ? { status: 0 } : git(['tag', tag, head]); if (tagged2.status) die(`the batch at ${head} is green, but the tag ${tag} could not be made: ${tagged2.stderr.trim()}`);
   for (const l of fresh.layers) if (since.includes(l.id) || (l.webkitOwed && l.state === 'done' && owedIds.includes(l.id))) { l.green = tag; if (l.webkitOwed) { delete l.webkitOwed; log(l, `in ${tag}: WebKit ran, no longer owed`); } else log(l, `in ${tag}`); }
-  fresh.greenCounts = counts;
+  fresh.greenCounts = withCounts(fresh.greenCounts, counts, PLATFORM);
   write(fresh); withCommittedDigest([], () => { git(['add', '--', 'docs/loops/stack', ...digestPaths()]); git(['commit', '-m', `${tag}: the full check at ${head}, ${passes} passes${dropped.length ? `\n\nFewer than the last green (${dropped.join('; ')}), by --fewer: ${fewer}` : ''}\n\n${COAUTHOR}`]); });
   rmSync(kept1, { force: true });
   console.log(`${tag} at ${head}: ${passes} passes (chromium ${counts.chromium}, firefox ${counts.firefox}, webkit ${counts.webkit}), 0 FAIL, ${Math.round((Date.now() - started) / 1000)} s; stack layers ${since.join(', ') || 'none'}${dropped.length ? `; fewer than the last green, by --fewer: ${fewer}` : ''}; the whole output is .green/${tag}/check.log`);
