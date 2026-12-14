@@ -11106,12 +11106,14 @@
         "scripts/check.mjs"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-14T02:15:49Z",
-      "worktree": ".claude/worktrees/stack-L-393",
       "base": "599b34a1",
       "started": "2026-12-14T02:15:50Z",
-      "before": []
+      "before": [],
+      "checked": "static",
+      "finished": "2026-12-14T02:26:13Z",
+      "commit": "00039773"
     }
   ],
   "greenCounts": {

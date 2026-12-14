@@ -36,6 +36,7 @@ await (await import('./check/agents.mjs')).default(S);
 await (await import('./check/records.mjs')).default(S);
 await (await import('./check/vocabulary.mjs')).default(S);
 await (await import('./check/entry-files.mjs')).default(S);
+await (await import('./check/cloud.mjs')).default(S);
 await (await import('./check/browser.mjs')).default(S);
 
 const { partial, only, onlyFiles } = S;

@@ -52,3 +52,14 @@ launch.json                  the dev server for the preview pane (npm run serve)
 - **A reviewer's finding blocks only for broken behaviour, a check that cannot fail, or a regression**; a false sentence is a note the orchestrator fixes at once. Change that rule in `agents/reviewer.md` and the skill together.
 - Each agent ends with a fixed report block. The orchestrator reads those blocks and acts on them; no table or script parses them, so a changed block needs no other file.
 - A new kind of work or risk needs a row in one of the skill's tables.
+
+## Cloud sessions
+
+The user works here in Claude Code cloud sessions too (D190, D191, 2026-12-13). A `SessionStart` hook in `.claude/settings.json` runs `scripts/cloud-setup.sh` in single-repository remote sessions; project threads and multi-repository sessions run no hook, so the start check in the root `CLAUDE.md` calls it by hand. The environment's own setup script (apt libraries for the engines, the network hosts) is the user's to paste: its text is in that script's head.
+
+- The `agent` key of `settings.json` may not load in the cloud, and repo `allow` rules do not apply there (`deny` and `ask` do): read `agents/orchestrator.md`, and expect a prompt for `npm run check`.
+- Push (the user's rule, 2026-12-13, D191): a cloud session pushes its own `claude/…` branch and may fast-forward `main` after a green gate, as `stack.mjs done` does locally; never a tag (the proxy refuses them), never a merge, never `--no-verify`. Locally, pushing stays the user's.
+- Gate with `node scripts/stack.mjs batch --no-tag`: it commits the record and `.github/workflows/green-tag.yml` tags it once `main` is pushed.
+- Local-only inputs, absent in the cloud: artifact publishing, the user's `v<version>` tag and the kept copies of green batches (`/publish` needs them). Ask for them; do not guess.
+- A check whose tool is missing reports NOT RUN, never pass; say which engine did not run.
+- Locally, run `git pull` before editing, so cloud work is not overwritten or forked.
