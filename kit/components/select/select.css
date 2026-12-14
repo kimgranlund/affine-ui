@@ -79,16 +79,33 @@
     padding: var(--_select-list-padding); width: min(round(up, var(--popup-content, 0px), var(--_select-list-step)), var(--_select-list-cap)); min-width: anchor-size(width); max-width: 100vw; max-height: min(var(--_select-list-max-height), calc(100dvh - var(--_select-list-offset)));
     overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scroll-padding-block: var(--_select-list-padding); border: var(--_select-border-width) solid; border-color: var(--_select-list-border-color); border-radius: var(--_select-list-radius);
     background: var(--_select-list-rim,) var(--_select-list-bg); color: var(--_select-list-fg); cursor: default; box-shadow: var(--_select-list-shadow); backdrop-filter: var(--_select-list-filter); }
-  /* Left to right by an area; right to left by one anchor() inset per axis, mirrored (popup.js: under rtl Firefox misplaces an area): from the box's right edge,
-     flipped above when it does not fit, else flush with the viewport's left edge, and, fitting neither below nor above, ending at the viewport's bottom.
-     Left to right the list takes the side with more room (position-try-order) and is capped to that area less the gap (100% of the area), so it never covers its box and scrolls inside. A least height, one row inside its padding, makes a side with less room than that not fit, so WebKit (no position-try-order) flips above there. */
-  ui-select > [data-part="list"]:dir(ltr) { position-area: bottom span-right; position-try-order: most-height; position-try-fallbacks: flip-block;
-    max-height: min(var(--_select-list-max-height), calc(100% - var(--_select-list-offset))); min-height: var(--_select-list-min-height); }
-  ui-select[flush] > [data-part="list"]:dir(ltr) { max-height: min(var(--_select-list-flush-max-height), calc(100% - var(--_select-list-offset))); min-height: var(--_select-list-flush-min-height); }
-  ui-select > [data-part="list"]:dir(rtl) { inset: auto; top: anchor(bottom); right: anchor(right); position-try-fallbacks: flip-block, --ui-select-flush, --ui-select-flush flip-block, --ui-select-slide, --ui-select-slide-flush; }
+  /* Placement (D186). Left to right by an area; right to left by one anchor() inset per axis, mirrored (popup.js: under rtl Firefox misplaces an area), from the box's right edge, flush with the viewport's
+     left edge where it would run past it. The list opens below when the whole of it, to its row cap, fits there; flips above when it fits only above; and fitting neither takes the side with more room, capped
+     to that room less the gap and scrolling inside it, so it never covers its box. Chromium and Firefox run the tries in that order and the capped ones come last: a try fits only if
+     its least height does, and the lower one asks half of what the box leaves the viewport, so it is taken only where below has at least as much room as above (position-try-order would put the roomier side before a
+     side that fits). WebKit (told by -webkit-nbsp-mode, a property every WebKit port has and Chromium and Firefox lack) re-lays a list from its base rule on every restyle, so a try shorter than the base clamps the list's scroll to 0 at the next hover (probe, WebKit 27.2): there side.js measures the room as the list opens and sets data-side and, where the list fits neither side, its max-height, and the list is one size in every layout (D190). */
+  @supports not (-webkit-nbsp-mode: space) {
+    ui-select > [data-part="list"]:dir(ltr) { position-area: bottom span-right; position-try-fallbacks: flip-block, --ui-select-below, --ui-select-above; min-height: var(--_select-list-min-height); }
+    ui-select[flush] > [data-part="list"]:dir(ltr) { position-try-fallbacks: flip-block, --ui-select-below-flush, --ui-select-above-flush; min-height: var(--_select-list-flush-min-height); }
+    ui-select > [data-part="list"]:dir(rtl) { inset: auto; top: anchor(bottom); right: anchor(right); position-try-fallbacks: flip-block, --ui-select-flush, --ui-select-flush flip-block, --ui-select-below-inset, --ui-select-above-inset; }
+  }
+  @supports (-webkit-nbsp-mode: space) {
+    ui-select > [data-part="list"]:dir(ltr) { position-area: bottom span-right; max-height: min(var(--_select-list-max-height), calc(100dvh - var(--_select-list-offset))); min-height: var(--_select-list-min-height); }
+    ui-select[flush] > [data-part="list"]:dir(ltr) { max-height: min(var(--_select-list-flush-max-height), calc(100dvh - var(--_select-list-offset))); min-height: var(--_select-list-flush-min-height); }
+    ui-select > [data-part="list"]:dir(ltr)[data-side="above"] { position-area: top span-right; margin-top: 0; margin-bottom: var(--_select-list-offset); }
+    ui-select > [data-part="list"]:dir(rtl) { inset: auto; top: anchor(bottom); right: anchor(right); position-try-fallbacks: --ui-select-flush; max-height: min(var(--_select-list-max-height), calc(100dvh - var(--_select-list-offset))); }
+    ui-select[flush] > [data-part="list"]:dir(rtl) { max-height: min(var(--_select-list-flush-max-height), calc(100dvh - var(--_select-list-offset))); }
+    ui-select > [data-part="list"]:dir(rtl)[data-side="above"] { top: auto; bottom: anchor(top); margin-top: 0; margin-bottom: var(--_select-list-offset); }
+  }
+  @position-try --ui-select-below { position-area: bottom span-right; margin-top: var(--_select-list-offset); margin-bottom: 0; max-height: min(var(--_select-list-max-height), calc(100% - var(--_select-list-offset))); min-height: calc((100dvh - anchor-size(height)) / 2 - var(--_select-list-offset)); }
+  @position-try --ui-select-above { position-area: top span-right; margin-top: 0; margin-bottom: var(--_select-list-offset); max-height: min(var(--_select-list-max-height), calc(100% - var(--_select-list-offset))); }
+  @position-try --ui-select-below-flush { position-area: bottom span-right; margin-top: var(--_select-list-offset); margin-bottom: 0; max-height: min(var(--_select-list-flush-max-height), calc(100% - var(--_select-list-offset))); min-height: calc((100dvh - anchor-size(height)) / 2 - var(--_select-list-offset)); }
+  @position-try --ui-select-above-flush { position-area: top span-right; margin-top: 0; margin-bottom: var(--_select-list-offset); max-height: min(var(--_select-list-flush-max-height), calc(100% - var(--_select-list-offset))); }
   @position-try --ui-select-flush { right: auto; left: 0; }
-  @position-try --ui-select-slide { top: auto; bottom: 0; }
-  @position-try --ui-select-slide-flush { top: auto; bottom: 0; right: auto; left: 0; }
+  /* Right to left, the capped tries by insets: with an auto height (the popover sheet's is fit-content) two insets stretch the list to the room between the box and the viewport's edge (the list is taller than that room, or it
+     would have fitted). Five entries is all Chromium keeps of a list, so a list that needs the viewport's left edge as well as a cap is not capped. */
+  @position-try --ui-select-below-inset { height: auto; top: anchor(bottom); bottom: 0; min-height: calc((100dvh - anchor-size(height)) / 2 - var(--_select-list-offset)); }
+  @position-try --ui-select-above-inset { height: auto; top: 0; bottom: anchor(top); margin-top: 0; margin-bottom: var(--_select-list-offset); }
   /* Flush (D115): the list has no padding, its square rows run from border to border with an empty end of 2M less the border (so their text stays 2M from the
      list's outer edge), and the list's own corner clips the first and last rows' grounds. The rows' active ground is a fill, so no ring is cut. */
   ui-select[flush] > [data-part="list"] { padding: 0; scroll-padding-block: 0; max-height: min(var(--_select-list-flush-max-height), calc(100dvh - var(--_select-list-offset))); }

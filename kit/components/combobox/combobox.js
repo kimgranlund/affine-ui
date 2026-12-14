@@ -65,6 +65,7 @@
 import { UITextElement } from '../text-field/text-field.js';
 import { signal, untracked } from '../../core/signals.js';
 import { anchorPopup, showPopup, stepWidth, relayToggle } from '../../core/popup.js';
+import { sidePopup } from '../select/side.js';
 import { dismissable } from '../../core/dismiss.js';
 import { disabledOf } from '../../core/roving.js';
 import { reveal } from '../../core/fit.js';
@@ -442,11 +443,13 @@ export class UICombobox extends UITextElement {
         this.hold(showPopup(list).catch(() => {}));
         if (!list.matches(':popover-open')) { release(); this.#open.value = false; return; }
         stepWidth(list);
+        const unside = sidePopup(list, this);
         const active = this.#active.peek();
         if (active) this.#reveal(active);
         const undismiss = dismissable(list, { anchor: this, onDismiss: () => { this.#open.value = false; } });
         return () => {
           undismiss();
+          unside();
           this.#active.value = null;
           if (list.matches(':popover-open')) list.hidePopover();
           release();

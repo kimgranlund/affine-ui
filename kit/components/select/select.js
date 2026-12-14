@@ -47,6 +47,7 @@ import { UIFormElement } from '../../core/form.js';
 import { signal, untracked } from '../../core/signals.js';
 import { tabStop } from '../shared.js';
 import { anchorPopup, showPopup, stepWidth, relayToggle } from '../../core/popup.js';
+import { sidePopup } from './side.js';
 import { dismissable } from '../../core/dismiss.js';
 import { disabledOf } from '../../core/roving.js';
 import { reveal } from '../../core/fit.js';
@@ -106,6 +107,8 @@ export class UISelect extends UIFormElement {
   #py = NaN;
   /** Whether the mouse press now down is the one that opened the list: its release over an option picks it. */
   #press = false;
+  /** Whether the last press on the select began on the box, not in its list (a key clears it): what ends inside the box's rectangle then picks no row (D186). */
+  #boxDown = false;
   /** The pointer id of a touch or pen press on the box that has not ended or been cancelled; -1 for none. */
   #tap = -1;
   /** The last click that reached the select, heard in capture: an option's click has no event of its own to pass to the pick. @type {Event | undefined} */
@@ -235,6 +238,8 @@ export class UISelect extends UIFormElement {
   /** @param {HTMLElement} option @param {Event} [event] The press or key that picked it. */
   #pick(option, event) {
     if (this.isDisabled || this.#off(option)) return;
+    // A list that lies over its box (a route CSS cannot keep off it: Firefox in a translated sheet) must not take a press that began on the box and ends over it: a release, a click or a tap, a mouse, a touch or a pen, and a slip of any size within the box. Keys carry no point.
+    if (event && this.#boxDown && 'clientX' in event && this.#over(/** @type {MouseEvent} */ (event))) return;
     const text = this.#valueOf(option), next = this.#resolved(text);
     // The value it would have is the one it has: the write still makes the choice (as it always did), and nothing is proposed.
     if (next === this.value) { this.value = text; this.#open.value = false; return; }
@@ -243,6 +248,12 @@ export class UISelect extends UIFormElement {
     let wrote = false;
     this.proposeChange('value', next, { reason: 'item-press', event, write: (value) => { wrote = true; this.value = value; this.#open.value = false; } });
     if (!wrote) this.#open.value = false;
+  }
+
+  /** @param {MouseEvent} event @returns {boolean} Whether its point is inside the box's rectangle. */
+  #over(event) {
+    const r = this.getBoundingClientRect();
+    return event.clientX >= r.left && event.clientX <= r.right && event.clientY >= r.top && event.clientY <= r.bottom;
   }
 
   /** The click now being dispatched on this select, if any: an option's own click listener has no event to pass. @returns {Event | undefined} */
@@ -448,6 +459,7 @@ export class UISelect extends UIFormElement {
         if (!list.matches(':popover-open')) { release(); this.#open.value = false; return; }
         this.#shown = list;
         stepWidth(list);
+        const unside = sidePopup(list, this);
         if (chosen) this.#reveal(chosen);
         const undismiss = dismissable(list, { anchor: this, onDismiss: (reason, event) => { this.#open.value = false; if (reason === 'escape') this.#escaped = event; } });
         // A box scrolled out of every scrolling ancestor's clip leaves its list drawn where the box was: close it.
@@ -460,6 +472,7 @@ export class UISelect extends UIFormElement {
         seen.observe(this);
         return () => {
           undismiss();
+          unside();
           seen.disconnect();
           this.#shown = null;
           this.#active.value = null;
@@ -494,6 +507,7 @@ export class UISelect extends UIFormElement {
     // opens it on the tap: a press that turns into a scroll ends in pointercancel and opens nothing.
     const touchLike = (/** @type {PointerEvent} */ event) => event.pointerType === 'touch' || event.pointerType === 'pen';
     this.listen(this, 'pointerdown', (/** @type {PointerEvent} */ event) => {
+      this.#boxDown = !inList(event);
       this.#press = false;
       this.#tap = -1;
       if (event.button !== 0 || !event.isPrimary || inList(event)) return;
@@ -517,6 +531,7 @@ export class UISelect extends UIFormElement {
       if (option && this.list?.contains(option)) this.#pick(/** @type {HTMLElement} */ (option), event);
     });
     this.listen(this, 'keydown', (/** @type {KeyboardEvent} */ event) => {
+      this.#boxDown = false;
       if (event.target !== this || this.isDisabled || event.ctrlKey || event.metaKey) return;
       const open = this.#open.peek(), key = event.key;
       if (event.altKey) {

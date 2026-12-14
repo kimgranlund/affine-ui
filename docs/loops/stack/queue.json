@@ -11022,12 +11022,14 @@
       "after": [
         "L-378"
       ],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-13T21:18:32Z",
-      "worktree": ".claude/worktrees/stack-L-389",
       "base": "c8d33e4e",
       "started": "2026-12-13T23:59:07Z",
-      "before": []
+      "before": [],
+      "checked": "static, select,select-popup,combobox,block-dialog,popup-contract,dismiss,agent-demo",
+      "finished": "2026-12-14T01:37:22Z",
+      "commit": "5c62a884"
     },
     {
       "id": "L-390",
