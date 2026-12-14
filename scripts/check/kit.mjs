@@ -186,7 +186,7 @@ for (const c of list) {
   for (const [what, text, want] of tailFixtures) { const code = (await esb?.transform(text, { loader: 'js' }))?.code ?? ''; if (tail(code) !== want) bad.push(`the end-of-check line, fixture "${what}": expected ${want ? 'accepted' : 'refused'}`); }
   const repo = await realpath(await mkdtemp(join(tmpdir(), 'affine-gate-'))), out = join(repo, '..', `${repo.split('/').at(-1)}-out.json`), bin = `${repo}-bin`;
   try {
-    const env = { ...Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_'))), GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1', GIT_AUTHOR_NAME: 'x', GIT_AUTHOR_EMAIL: 'x@example.com', GIT_COMMITTER_NAME: 'x', GIT_COMMITTER_EMAIL: 'x@example.com', STACK_ROOT: repo, GATE_OUT: out, TMPDIR: bin }; // stack.mjs's own logs and copies go there too
+    const env = { ...Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_') && k !== 'CLAUDE_CODE_REMOTE')), GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1', GIT_AUTHOR_NAME: 'x', GIT_AUTHOR_EMAIL: 'x@example.com', GIT_COMMITTER_NAME: 'x', GIT_COMMITTER_EMAIL: 'x@example.com', STACK_ROOT: repo, GATE_OUT: out, TMPDIR: bin }; // stack.mjs's own logs and copies go there too
     const sh = (c, args, more = {}) => spawnSync(c, args, { cwd: repo, encoding: 'utf8', env: { ...env, ...more } });
     const put = async (p, text, mode) => { const { mkdir, writeFile } = await import('node:fs/promises'); await mkdir(join(p, '..'), { recursive: true }); await writeFile(p, text, mode ? { mode } : undefined); };
     const realGit = spawnSync('/bin/sh', ['-c', 'command -v git'], { encoding: 'utf8' }).stdout.trim();

@@ -1,5 +1,5 @@
 {
-  "next": 396,
+  "next": 397,
   "green": 134,
   "layers": [
     {
@@ -11151,6 +11151,23 @@
       "finished": "2026-12-14T04:48:13Z",
       "checked": "static",
       "commit": "60f6b0cb"
+    },
+    {
+      "id": "L-396",
+      "slug": "the-gate-fixture-drops-claude-code-remot",
+      "title": "The gate fixture drops CLAUDE_CODE_REMOTE, so it passes in a cloud session",
+      "files": [
+        "scripts/check/kit.mjs"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-14T05:05:07Z",
+      "base": "e3630fc1",
+      "started": "2026-12-14T05:05:07Z",
+      "before": [],
+      "finished": "2026-12-14T05:07:11Z",
+      "checked": "static",
+      "commit": "eb134534"
     }
   ],
   "greenCounts": {
