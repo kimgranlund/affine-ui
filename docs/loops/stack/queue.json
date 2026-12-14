@@ -11198,12 +11198,14 @@
         "docs/code-rubric.md"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-14T06:02:23Z",
-      "worktree": ".claude/worktrees/stack-L-398",
       "base": "1fc1277d",
       "started": "2026-12-14T06:02:24Z",
-      "before": []
+      "before": [],
+      "checked": "static, select,select-popup,combobox,block-dialog,popup-contract,dismiss,agent-demo",
+      "finished": "2026-12-14T07:09:08Z",
+      "commit": "676422e7"
     },
     {
       "id": "L-399",

@@ -498,3 +498,77 @@ await test('ui-combobox list: filtered to one row it is one row tall and sits ag
     await holds(frame, s, list, `box at ${top}, restored`);
   }
 });
+
+// ---- L-398 (D197): a box that moves by layout alone closes its list; a pinch is placed against the visible band; the guard and the script's parts, each held ----
+// The box in flow at the frame's left, its list below it. Each move below is layout alone: no scroll, no resize of the window, no change of the box's or the list's size.
+const MOVES = {
+  'a block inserted above the box': (d) => { const above = d.createElement('div'); above.style.height = '50px'; d.getElementById('wrap').before(above); },
+  "the box's margin-top": (d) => { d.getElementById('s').style.marginTop = '50px'; },
+  "an ancestor's transform": (d) => { d.getElementById('wrap').style.transform = 'translateY(50px)'; },
+  'the box moved sideways': (d) => { d.getElementById('wrap').style.paddingLeft = '200px'; },
+  "an ancestor's zoom set": (d) => { d.getElementById('wrap').style.zoom = '1.5'; },
+};
+for (const kind of POPUPS) for (const [what, move] of Object.entries(MOVES)) {
+  await test(`${kind.tag} list: ${what} while it is open closes it, and a click on the box picks nothing (D197)`, async () => {
+    const frame = await framed(740, 360, `<div class="scope" style="font-size:14px"><div id="wrap" style="padding:40px">${boxOf(kind.tag, 3, 'width:240px', undefined, 'v1')}</div></div>`, (d) => d.getElementById('s')?.getBoundingClientRect().height > 0);
+    // The frame is brought into the page's view first: a box that left the page's view would close the list on its own (the select's own observer), and the move would go unproved.
+    frame.scrollIntoView({ block: 'start' }); await frames2();
+    const d = frame.contentDocument, s = d.getElementById('s'), list = kind.list(s), f = frame.getBoundingClientRect(), keep = s.value;
+    s.open = true; await soon(); await frames2();
+    eq(list.matches(':popover-open'), true, 'precondition: open');
+    move(d); await frames2(); await frames2(); await soon();
+    eq([s.open, list.matches(':popover-open')], [false, false], `${what}: the list closed with its box`);
+    const r = s.getBoundingClientRect();
+    await drive([{ click: [Math.round(f.left + r.left + r.width / 2), Math.round(f.top + r.top + r.height / 2)] }]); await soon(); await frames2();
+    eq(s.value, keep, 'a click on the box picked nothing');
+  });
+}
+for (const kind of POPUPS) {
+  await test(`${kind.tag} list (dir="rtl"): a box that shrinks, or scrolls with the page, keeps its list and re-places it (D197)`, async () => {
+    // Right to left, the list's end edge is the box's: a box that narrows with its start edge fixed moves that edge, and nothing else changes (the box shrinks inside the rectangle the move watch hugs, so only the size observer sees it; the long row keeps the list's width, so the list's own size observer sees nothing).
+    const frame = await framed(740, 360, `<div class="scope" style="font-size:14px;position:relative;height:1200px" dir="rtl">${boxOf(kind.tag, 3, 'position:absolute;top:80px;right:320px;width:120px', TEXT)}</div>`, (d) => d.getElementById('s')?.getBoundingClientRect().height > 0);
+    frame.scrollIntoView({ block: 'start' }); await frames2();
+    const d = frame.contentDocument, s = d.getElementById('s'), list = kind.list(s), M = len(s.parentElement, 'var(--control-margin)');
+    s.open = true; await soon(); await frames2();
+    const ends = () => list.getBoundingClientRect().right - s.getBoundingClientRect().right;
+    near(ends(), 0, 'opened with its end edge on the box\'s');
+    s.style.left = '300px'; s.style.right = 'auto'; s.style.width = '60px'; await frames2(); await frames2(); await soon();
+    eq(list.matches(':popover-open'), true, 'a box that narrowed did not close its list');
+    near(ends(), 0, 'the list followed the narrowed box');
+    frame.contentWindow.scrollTo(0, 30); await frames2(); await frames2(); await soon();
+    eq(list.matches(':popover-open'), true, 'a scroll did not close it');
+    near(list.getBoundingClientRect().top, s.getBoundingClientRect().bottom + M, 'the list followed the box through the scroll');
+  });
+  await test(`${kind.tag} list: where neither side has a row of room it is held inside the viewport, scrolling (the least height gives way)`, async () => {
+    const frame = await framed(740, 70, `<div class="scope" style="font-size:14px">${boxOf(kind.tag, 12, 'position:fixed;top:18px;left:40px;width:240px')}</div>`, (d) => d.getElementById('s')?.getBoundingClientRect().height > 0);
+    const s = frame.contentDocument.getElementById('s'), list = kind.list(s);
+    s.open = true; await soon(); await frames2(); await frames2();
+    const b = s.getBoundingClientRect(), l = list.getBoundingClientRect();
+    eq([l.top >= b.bottom - 0.5 || l.bottom <= b.top + 0.5, l.top >= -0.5, l.bottom <= frame.clientHeight + 0.5], [true, true, true], `off the box and inside the viewport (list ${l.top}..${l.bottom}, box ${b.top}..${b.bottom}, viewport ${frame.clientHeight})`);
+  });
+  // A pinch zoom shrinks the visual viewport and pans it inside the layout viewport, where a rectangle and a fixed inset are measured. Chromium can pinch a page by CDP, which the suite's pages cannot do (probed by hand, see L-398's result);
+  // here the frame's visualViewport is a stand-in for the pinched one (a 2x pinch of this 740 by 360 frame, panned to 100, 60), so the same placement runs in the three engines.
+  for (const [what, top, left, rows] of [['below', 80, 140, 3], ['above', 190, 140, 3], ['wide, against the visible right edge', 80, 400, 3]]) {
+    await test(`${kind.tag} list: under a pinch of 2 (${what}) it sits one margin from its box inside the visible part of the viewport`, async () => {
+      const frame = await framed(740, 360, `<div class="scope" style="font-size:14px">${boxOf(kind.tag, rows, `position:fixed;top:${top}px;left:${left}px;width:240px`)}</div>`, (d) => d.getElementById('s')?.getBoundingClientRect().height > 0);
+      const d = frame.contentDocument, s = d.getElementById('s'), list = kind.list(s), M = len(s.parentElement, 'var(--control-margin)');
+      const view = { width: 370, height: 180, scale: 2, offsetLeft: 100, offsetTop: 60, addEventListener() {}, removeEventListener() {} };
+      Object.defineProperty(frame.contentWindow, 'visualViewport', { value: view, configurable: true });
+      s.open = true; await soon(); await frames2(); await frames2();
+      const b = s.getBoundingClientRect(), l = list.getBoundingClientRect();
+      eq([l.top >= view.offsetTop - 0.5, l.bottom <= view.offsetTop + view.height + 0.5, l.left >= view.offsetLeft - 0.5, l.right <= view.offsetLeft + view.width + 0.5], [true, true, true, true], `inside the visible band (list ${l.left}..${l.right} x ${l.top}..${l.bottom})`);
+      near(what === 'above' ? b.top - l.bottom : l.top - b.bottom, M, 'one margin from the box on the side that fits');
+      if (what.startsWith('wide')) near(l.left, Math.min(b.left, view.offsetLeft + view.width - l.width), 'its start edge: the box\'s, held inside the visible right edge');
+      else eq(what === 'above' ? l.bottom <= b.top : l.top >= b.bottom, true, 'off the box');
+    });
+  }
+}
+await test('ui-select list: a script\'s option.click() picks, also after a real press on a box that lies over the point (0, 0) a script\'s click carries', async () => {
+  const frame = await framed(740, 360, `<div class="scope" style="font-size:14px">${boxOf('ui-select', 4, 'position:fixed;top:0;left:0;width:240px')}</div>`, (d) => d.getElementById('s')?.getBoundingClientRect().height > 0);
+  const d = frame.contentDocument, s = d.getElementById('s'), f = frame.getBoundingClientRect();
+  eq(s.value, 'v0', 'precondition: v0');
+  await drive([{ click: [Math.round(f.left + 120), Math.round(f.top + 16)] }]); await soon(); await frames2();
+  eq(isOpen(s), true, 'the real press opened the list');
+  s.querySelector('ui-option[value="v3"]').click(); await soon(); await frames2();
+  eq([s.value, isOpen(s)], ['v3', false], 'the script\'s click picked v3 and closed the list');
+});

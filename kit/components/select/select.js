@@ -452,7 +452,7 @@ export class UISelect extends UIFormElement {
     // The select's own name, which the list copies: a ui-field writes aria-labelledby after the select has connected.
     this.observe(this, { attributes: true, attributeFilter: ['aria-label', 'aria-labelledby'] }, () => this.#nameList());
 
-    // Open: the list in the top layer, anchored under the box, and one layer of the document's stack. All of it stops when it closes or on disconnect.
+    // Open: the list in the top layer, placed against the box by script (side.js), and one layer of the document's stack. All of it stops when it closes or on disconnect.
     this.effect(() => {
       if (!this.#open.value) return;
       return untracked(() => {
@@ -466,7 +466,7 @@ export class UISelect extends UIFormElement {
         if (!list.matches(':popover-open')) { release(); this.#open.value = false; return; }
         this.#shown = list;
         stepWidth(list);
-        const unside = sidePopup(list, this);
+        const unside = sidePopup(list, this, () => { this.#open.value = false; });
         if (chosen) this.#reveal(chosen);
         const undismiss = dismissable(list, { anchor: this, onDismiss: (reason, event) => { this.#open.value = false; if (reason === 'escape') this.#escaped = event; } });
         // A box scrolled out of every scrolling ancestor's clip leaves its list drawn where the box was: close it.

@@ -443,7 +443,7 @@ export class UICombobox extends UITextElement {
         this.hold(showPopup(list).catch(() => {}));
         if (!list.matches(':popover-open')) { release(); this.#open.value = false; return; }
         stepWidth(list);
-        const unside = sidePopup(list, this);
+        const unside = sidePopup(list, this, () => { this.#open.value = false; });
         const active = this.#active.peek();
         if (active) this.#reveal(active);
         const undismiss = dismissable(list, { anchor: this, onDismiss: () => { this.#open.value = false; } });
