@@ -128,3 +128,15 @@ export async function packDry(dir) {
   try { const j = JSON.parse(r.stdout)[0]; return { ok: r.status === 0, size: j.size, unpacked: j.unpackedSize, count: j.entryCount, files: j.files.map((f) => f.path).sort() }; }
   catch { return { ok: false, error: (r.stderr || r.stdout || 'no output').split('\n').find((l) => l.trim()) ?? 'no output' }; }
 }
+
+/** The root package's `allowScripts` (npm 11's install-script allowlist, advisory there and enforced from npm 12) against `package-lock.json`: each package the lock marks `hasInstallScript` has one entry `<name>@<version>` at its locked version, with true or false, and no entry names a package or version the lock does not hold, because a bumped dependency would otherwise run (or, enforced, lose) its script unreviewed. */
+export function allowScriptsProblems(pkg, lock) {
+  const out = [], allow = pkg.allowScripts ?? {}, want = new Map();
+  for (const [path, p] of Object.entries(lock.packages ?? {})) if (p.hasInstallScript && path) want.set(`${path.slice(path.lastIndexOf('node_modules/') + 13)}@${p.version}`, path);
+  for (const key of want.keys()) if (!(key in allow)) out.push(`${key} has an install script not covered by allowScripts in package.json`);
+  for (const [key, v] of Object.entries(allow)) {
+    if (!want.has(key)) out.push(`allowScripts names ${key}, which package-lock.json does not hold with an install script`);
+    if (typeof v !== 'boolean') out.push(`allowScripts["${key}"] is ${JSON.stringify(v)}, not true or false`);
+  }
+  return out;
+}

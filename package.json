@@ -51,6 +51,10 @@
     "vitest": "5.1.2",
     "vue": "3.5.46"
   },
+  "allowScripts": {
+    "esbuild@0.27.7": true,
+    "fsevents@2.3.3": true
+  },
   "author": "Kim Granlund",
   "license": "MIT",
   "directories": {

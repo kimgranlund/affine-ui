@@ -1,5 +1,5 @@
 {
-  "next": 409,
+  "next": 410,
   "green": 136,
   "layers": [
     {
@@ -11463,6 +11463,32 @@
       "finished": "2026-12-14T18:09:05Z",
       "checked": "static",
       "commit": "abe4324"
+    },
+    {
+      "id": "L-409",
+      "slug": "allowscripts-covers-esbuild-s-and-fseven",
+      "title": "allowScripts covers esbuild's and fsevents' install scripts at their locked versions, held by a packages line",
+      "files": [
+        "package.json",
+        "scripts/check/package-rules.mjs",
+        "scripts/check/packages.mjs",
+        "docs/STATE.md"
+      ],
+      "after": [
+        "L-408"
+      ],
+      "state": "done",
+      "asked": "2026-12-14T18:10:37Z",
+      "base": "251ef79",
+      "started": "2026-12-14T18:10:37Z",
+      "before": [
+        "package.json",
+        "scripts/check/package-rules.mjs",
+        "scripts/check/packages.mjs"
+      ],
+      "finished": "2026-12-14T18:18:58Z",
+      "checked": "static",
+      "commit": "54128cb"
     }
   ],
   "greenCounts": {

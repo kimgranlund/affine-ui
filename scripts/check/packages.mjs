@@ -19,7 +19,7 @@ import { themeFromSet, themeCss } from '../theme.mjs';
 import { packageLanding, packageName, withSpecifiers, runtimeSpecifier, PACKAGES, PACKAGES_DIR } from '../build/package-paths.mjs';
 import { buildPackages, build, GENERATED } from '../build/outputs.mjs'; // the generated files, not in git (D63)
 import { packageEntries, packageSchemas, loaderTable, entrySchema, schemaInstance, SCHEMA_IDS, propAttribute, catalogEntries } from '../build/package-schemas.mjs';
-import { jsonSchemaProblems, packageSetProblems, packageCeilingProblems, packageExportProblems, packageManifestProblems, resolveExport, packDry } from './package-rules.mjs';
+import { jsonSchemaProblems, packageSetProblems, packageCeilingProblems, packageExportProblems, packageManifestProblems, resolveExport, packDry, allowScriptsProblems } from './package-rules.mjs';
 import { elementTypes } from '../build/package-types.mjs';
 import { packagedProse } from '../build/catalog-text.mjs'; // the packaged catalog.md's prose (L-252)
 import { validate } from '../validate.mjs';
@@ -30,6 +30,23 @@ export default async function run(S) {
 // ---- packages (D123): dist/packages/affine-ui (the runtime) and dist/packages/catalog, each a complete npm package, built from the repo and published from there ----
 section('packages');
 {
+  // Install scripts (L-409): the root's allowScripts covers each locked package with one, at its locked version, and names nothing else.
+  {
+    const pkg = JSON.parse(await read('package.json')), lock = JSON.parse(await read('package-lock.json'));
+    const p = allowScriptsProblems(pkg, lock);
+    check(!p.length, 'packages: allowScripts in package.json covers every install script package-lock.json holds, at its locked version (npm approve-scripts --allow-scripts-pending)', p.join('; '));
+    const L = { packages: { '': {}, 'node_modules/a': { version: '1.0.0', hasInstallScript: true }, 'node_modules/x/node_modules/@s/b': { version: '2.0.0', hasInstallScript: true }, 'node_modules/c': { version: '3.0.0' } } };
+    const good = { 'a@1.0.0': true, '@s/b@2.0.0': false };
+    const faults = {
+      'no allowScripts': {},
+      'a package left out': { 'a@1.0.0': true },
+      'a bumped version': { 'a@0.9.0': true, '@s/b@2.0.0': false },
+      'a package with no install script': { ...good, 'c@3.0.0': true },
+      'a value not true or false': { ...good, 'a@1.0.0': 'yes' },
+    };
+    const missed = [...(allowScriptsProblems({ allowScripts: good }, L).length ? ['the passing fixture'] : []), ...Object.entries(faults).filter(([, a]) => !allowScriptsProblems({ allowScripts: a }, L).length).map(([n]) => n)];
+    check(!missed.length, 'packages: allowScripts refuses a missing package, a bumped version, a stale entry and a non-boolean, on fixtures', 'not refused: ' + missed.join(', '));
+  }
   const version = JSON.parse(await read('package.json')).version;
   const { writeFile, mkdir, cp } = await import('node:fs/promises');
   const diskFiles = async (dir) => (await readdir(dir, { recursive: true, withFileTypes: true })).filter((e) => e.isFile()).map((e) => posix.join(posix.relative(dir, e.parentPath.split('\\').join('/')), e.name)).sort();
