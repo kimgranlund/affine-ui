@@ -1,5 +1,5 @@
 {
-  "next": 400,
+  "next": 401,
   "green": 134,
   "layers": [
     {
@@ -11230,6 +11230,25 @@
       "checked": "static",
       "finished": "2026-12-14T06:12:51Z",
       "commit": "1ca09324"
+    },
+    {
+      "id": "L-400",
+      "slug": "popup-js-s-header-says-what-l-398-built-",
+      "title": "popup.js's header says what L-398 built (D197)",
+      "files": [
+        "kit/core/popup.js"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-14T07:09:12Z",
+      "base": "ad9a6cf1",
+      "started": "2026-12-14T07:09:12Z",
+      "before": [
+        "kit/core/popup.js"
+      ],
+      "finished": "2026-12-14T07:10:57Z",
+      "checked": "static",
+      "commit": "ca339cb3"
     }
   ],
   "greenCounts": {

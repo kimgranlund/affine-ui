@@ -3,7 +3,7 @@
  * popup.js: the base of every popup the kit floats (popover, tooltip, menu, a row preview, a floating panel). The Popover
  * API puts it in the top layer, CSS anchor positioning places it, and no script follows it (stepWidth measures it once, at the open; ui-menu under rtl reads its place once then, below): no listener on
  * scroll or resize, no frame, no observer. The one exception is a select's and a combobox's list (D194): `kit/components/select/side.js` places it from the box's measured rectangle in every engine and keeps it placed while it is open (it
- * listens for a resize and a scroll and observes the list, the box and the options, and stops when the list closes), and anchorPopup only names the box for the list's minimum width. It imports fit.js, modal.js and change.js.
+ * listens for a resize and a scroll, observes the list and the box, closes the list when the box moves by layout alone (D197), and stops when the list closes), and anchorPopup only names the box for the list's minimum width. It imports fit.js, modal.js and change.js.
  *
  *   const release = anchorPopup(panel, button);      // panel: an element with a popover attribute
  *   await showPopup(panel);                           // resolves at the panel's `toggle`
