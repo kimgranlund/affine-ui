@@ -1,5 +1,5 @@
 {
-  "next": 398,
+  "next": 399,
   "green": 134,
   "layers": [
     {
@@ -11185,6 +11185,21 @@
       ],
       "state": "queued",
       "asked": "2026-12-14T05:08:52Z"
+    },
+    {
+      "id": "L-398",
+      "slug": "fixes-for-l-394-s-fifth-review-a-list-cl",
+      "title": "Fixes for L-394's fifth review: a list closes when its box moves (D197), pinch zoom in one coordinate space, the stale sentences, a test for a scripted click",
+      "files": [
+        "kit/components/select",
+        "kit/components/combobox",
+        "kit/blocks/dialog",
+        "kit/test",
+        "docs/code-rubric.md"
+      ],
+      "after": [],
+      "state": "queued",
+      "asked": "2026-12-14T06:02:23Z"
     }
   ],
   "greenCounts": {
