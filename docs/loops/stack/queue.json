@@ -1,5 +1,5 @@
 {
-  "next": 413,
+  "next": 414,
   "green": 138,
   "layers": [
     {
@@ -11572,6 +11572,29 @@
       "finished": "2026-12-14T21:35:36Z",
       "commit": "8e58cb34",
       "green": "green-138"
+    },
+    {
+      "id": "L-413",
+      "slug": "version-0-44-0-the-user-s-cut-0-44-0-pac",
+      "title": "Version 0.44.0 (the user's 'Cut 0.44.0'): package.json and the lock, the news entry, README, llms.txt and the demo's date",
+      "files": [
+        "package.json",
+        "package-lock.json",
+        "site/news.mjs",
+        "README.md",
+        "llms.txt",
+        "packages",
+        "demo/index.html"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-14T22:37:47Z",
+      "base": "3435e494",
+      "started": "2026-12-14T22:37:47Z",
+      "before": [],
+      "finished": "2026-12-14T22:42:44Z",
+      "checked": "static",
+      "commit": "99c0ace0"
     }
   ],
   "greenCounts": {
