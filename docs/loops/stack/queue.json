@@ -1,5 +1,5 @@
 {
-  "next": 410,
+  "next": 411,
   "green": 136,
   "layers": [
     {
@@ -11489,6 +11489,32 @@
       "finished": "2026-12-14T18:18:58Z",
       "checked": "static",
       "commit": "54128cb"
+    },
+    {
+      "id": "L-410",
+      "slug": "three-tests-held-to-the-machine-s-fonts-",
+      "title": "Three tests held to the machine's fonts: the composer's widths measured, the popover's rtl text without a trailing neutral, the reach line's step sentinel 7px",
+      "files": [
+        "kit/test/popover.test.js",
+        "kit/test/block-composer.test.js",
+        "scripts/check/browser.mjs",
+        "docs/STATE.md"
+      ],
+      "after": [
+        "L-409"
+      ],
+      "state": "done",
+      "asked": "2026-12-14T18:52:09Z",
+      "base": "adedab0",
+      "started": "2026-12-14T18:52:09Z",
+      "before": [
+        "kit/test/block-composer.test.js",
+        "kit/test/popover.test.js",
+        "scripts/check/browser.mjs"
+      ],
+      "finished": "2026-12-14T19:09:43Z",
+      "checked": "static",
+      "commit": "1ebeb7c"
     }
   ],
   "greenCounts": {

@@ -352,11 +352,13 @@ for (const f of [10, 14, 22]) {
 // Chromium and WebKit drew it unmirrored): below and above from the trigger's right edge, flush with the viewport's left edge where it would run past it, flipped
 // near the bottom; start is the right of the trigger and end the left, each flipped to the other side when it does not fit.
 await test('ui-popover: under dir=rtl each side is the mirror of ltr\'s: below and above from the trigger\'s right edge, flush at the viewport\'s left, flipped near the bottom; start opens right of the trigger, end left of it', async () => {
+  // The text ends in a letter: a trailing full stop is a neutral that rtl puts in a run of its own, which loses the kerning before it and makes the text about 1px
+  // wider, enough to cross a whole step where a machine's font (Inter, installed) puts the width near one (L-410).
   for (const side of ['', 'above', 'start', 'end']) {
     // Beside the trigger, the bottom case is mid-row: at the start edge's bottom corner an ltr area slides over its trigger instead of flipping, which the
     // rtl insets do not copy (core/popup.js).
     const cases = side === 'start' || side === 'end' ? [MIRROR_CASES[0], MIRROR_CASES[1], ['bottom:20px;left:400px;', 'bottom:20px;right:400px;', 'near the bottom, mid-row']] : MIRROR_CASES;
     await mirrored(`side ${side || 'below'}`, (dir, at) => `<div class="scope" dir="${dir}" style="font-size:14px"><ui-button id="t" style="position:fixed;${at}">Share</ui-button>`
-      + `<ui-popover id="p" for="t" aria-label="Share"${side ? ` side="${side}"` : ''}><p style="margin:0">Anyone with the link can view.</p></ui-popover></div>`, async () => { $('p').open = true; return $('p'); }, cases);
+      + `<ui-popover id="p" for="t" aria-label="Share"${side ? ` side="${side}"` : ''}><p style="margin:0">Anyone with the link can view</p></ui-popover></div>`, async () => { $('p').open = true; return $('p'); }, cases);
   }
 });
