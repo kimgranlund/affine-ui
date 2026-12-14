@@ -11220,12 +11220,14 @@
         "docs/STATE.digest.md"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-14T06:02:45Z",
-      "worktree": ".claude/worktrees/stack-L-399",
       "base": "1fc1277d",
       "started": "2026-12-14T06:02:48Z",
-      "before": []
+      "before": [],
+      "checked": "static",
+      "finished": "2026-12-14T06:12:51Z",
+      "commit": "1ca09324"
     }
   ],
   "greenCounts": {
