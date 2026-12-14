@@ -11215,7 +11215,8 @@
         "site/news.mjs",
         "README.md",
         "llms.txt",
-        "packages"
+        "packages",
+        "demo/index.html"
       ],
       "after": [],
       "state": "active",
