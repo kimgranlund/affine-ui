@@ -1,5 +1,5 @@
 // Tests of the tag pattern (kit/patterns/tag). Lane L4 of the pages plan. A test loads its own CSS; every expected length is a probe of its token, not a literal.
-import { stage, eq, test, mount } from './harness.js';
+import { stage, eq, test, mount, until } from './harness.js';
 
 await new Promise((resolve, reject) => {
   const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL('../patterns/tag/tag.css', import.meta.url).href });
@@ -78,6 +78,9 @@ const frameOf = async (tokens) => {
   const f = Object.assign(document.createElement('iframe'), { srcdoc: `<!doctype html>${links}<body style="margin:0;font-size:16px"><div class="scope" style="font-size:16px"><p id="p" style="margin:0;line-height:24px">Some <span class="tag" id="e">ui</span> after</p></div>` });
   f.style.cssText = 'width:400px;height:100px;border:0;display:block';
   await new Promise((resolve) => { f.addEventListener('load', resolve, { once: true }); stage.append(f); });
+  // Read once the frame's own viewport has its 400px and has painted twice: a WebKit batch under load once read the line wrapped to three in a frame not yet laid out (L-410).
+  await until(() => f.contentDocument?.documentElement.clientWidth === 400, 2000);
+  await new Promise((r) => f.contentWindow.requestAnimationFrame(() => f.contentWindow.requestAnimationFrame(r)));
   const d = f.contentDocument, e = d.getElementById('e'), s = f.contentWindow.getComputedStyle(e);
   return [e.getBoundingClientRect().height, d.getElementById('p').getBoundingClientRect().height, s.paddingLeft, s.borderTopLeftRadius, s.fontSize, s.marginTop];
 };

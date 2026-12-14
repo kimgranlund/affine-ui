@@ -1,5 +1,5 @@
 {
-  "next": 411,
+  "next": 412,
   "green": 136,
   "layers": [
     {
@@ -11515,6 +11515,30 @@
       "finished": "2026-12-14T19:09:43Z",
       "checked": "static",
       "commit": "1ebeb7c"
+    },
+    {
+      "id": "L-411",
+      "slug": "the-count-and-tag-headless-tests-read-th",
+      "title": "The count and tag headless tests read their frame once it is laid out",
+      "files": [
+        "kit/test/pattern-count.test.js",
+        "kit/test/pattern-tag.test.js",
+        "docs/STATE.md"
+      ],
+      "after": [
+        "L-410"
+      ],
+      "state": "done",
+      "asked": "2026-12-14T19:52:40Z",
+      "base": "a902ec7",
+      "started": "2026-12-14T19:52:40Z",
+      "before": [
+        "kit/test/pattern-count.test.js",
+        "kit/test/pattern-tag.test.js"
+      ],
+      "finished": "2026-12-14T19:57:08Z",
+      "checked": "static, pattern-count,pattern-tag",
+      "commit": "284ad39"
     }
   ],
   "greenCounts": {
