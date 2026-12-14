@@ -517,6 +517,10 @@ section('examples');
         }
         const plain = files['examples/plain-html/index.html'], plainRed = plain.replace(/^\s*import '@affine-ui\/kit\/components\/button\/button\.define\.js';\n/m, '');
         const types = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.json': 'application/json' };
+        // The kit README's guide, "Write your own component" (L-287, L-407): its four blocks as the files they name, served beside the built packages as node_modules/@affine-ui/<name>/,
+        // and a copy whose press proposes the value it already holds, so the drive below must see a press change nothing.
+        const guide = guideFiles(await readFile(at('packages/kit/README.md'), 'utf8'));
+        const guideRed = { ...guide, 'x-chips.js': (guide['x-chips.js'] ?? '').replace("this.proposeChange('value', chip.value,", "this.proposeChange('value', this.value,") };
         const ORIGIN = 'http://repo.affine-tools.test', originOf = (key) => `http://${key}.affine-tools.test`; // one origin per page: a built page asks for /assets/ from its own root
         const route = async (context) => context.route(/^http:\/\/[\w-]+\.affine-tools\.test\//, async (r) => {
           const url = new URL(r.request().url()), key = url.hostname.split('.')[0], path = decodeURIComponent(url.pathname);
@@ -527,6 +531,10 @@ section('examples');
             if (path === '/examples/plain-html/red.html') return page(plainRed);
             const pk = /^\/dist\/packages\/(tokens|kit|catalog)\/(.+)$/.exec(path);
             if (pk && !pk[2].includes('..')) { const body = await readFile(at(PACKAGES_DIR, pk[1], pk[2])).catch(() => null); if (body) return r.fulfill({ contentType: types[extname(pk[2])] ?? 'application/octet-stream', body }); }
+          } else if ((key === 'guide' || key === 'guide-red') && !path.includes('..')) {
+            const files = key === 'guide' ? guide : guideRed, name = path === '/' ? 'index.html' : path.slice(1), pk = /^node_modules\/@affine-ui\/(tokens|kit|catalog)\/(.+)$/.exec(name);
+            if (files[name] !== undefined) return name.endsWith('.html') ? page(files[name].includes('</head>') ? files[name] : files[name].replace(/^<!doctype html>/i, '$&<head></head>')) : r.fulfill({ contentType: types[extname(name)] ?? 'text/plain', body: files[name] });
+            if (pk) { const body = await readFile(at(PACKAGES_DIR, pk[1], pk[2])).catch(() => null); if (body) return r.fulfill({ contentType: types[extname(pk[2])] ?? 'application/octet-stream', body }); }
           } else if (dirs[key] && !path.includes('..')) {
             const file = join(dirs[key], path === '/' ? 'index.html' : path), body = await readFile(file).catch(() => null);
             if (body) return file.endsWith('.html') ? page(body.toString()) : r.fulfill({ contentType: types[extname(file)] ?? 'application/octet-stream', body });
@@ -574,6 +582,25 @@ section('examples');
             { const g = await load(context, `${ORIGIN}/examples/plain-html/index.html`), r = await load(context, `${ORIGIN}/examples/plain-html/red.html`);
               const a = await buttonOf(g.pg), b = await buttonOf(r.pg);
               line(a.defined && a.height === 30 && !g.errs.length && !g.bad.length && !b.defined, 'examples/plain-html: the page the README gives defines ui-button and draws it 30px tall at 14px text, with no error and no failed request; a copy without its define import leaves it undefined', `page ${JSON.stringify(a)} ${g.errs.concat(g.bad).join('; ')}; copy ${JSON.stringify(b)}`); await g.pg.close(); await r.pg.close(); }
+            // The kit README's guide (L-407): its page defines x-chips from its own three files and the built kit; the pressed chip is the value, a press proposes the chip's value (a change event,
+            // aria-pressed moved), ArrowLeft moves focus to the chip before, a chip is --control-height tall (30px at 14px text); the copy whose press proposes the old value fails the press.
+            { const drive = async (key) => {
+                const g = await load(context, `${originOf(key)}/index.html`, 'x-chips'), pg = g.pg;
+                const read = () => pg.evaluate(() => { const x = document.querySelector('x-chips'); return { defined: !!customElements.get('x-chips'), role: x?.getAttribute('role') ?? x?.internals?.role ?? null, value: x?.value ?? null, pressed: [...(x?.querySelectorAll('button') ?? [])].map((b) => b.getAttribute('aria-pressed')).join(' '), height: x?.querySelector('button')?.getBoundingClientRect().height ?? null, focus: document.activeElement?.getAttribute('value') ?? null }; });
+                const first = await read();
+                if (!first.defined) { await pg.close(); return { first, errs: g.errs.concat(g.bad) }; }
+                await pg.evaluate(() => { window.changes = 0; document.querySelector('x-chips').addEventListener('change', () => window.changes++); });
+                await pg.locator('x-chips > button[value="l"]').click({ timeout: 4000 });
+                const pressed = { ...(await read()), changes: await pg.evaluate(() => window.changes) };
+                await pg.keyboard.press('ArrowLeft');
+                const moved = await read();
+                await pg.close();
+                return { first, pressed, moved, errs: g.errs.concat(g.bad) };
+              };
+              const ok = (d) => d.first?.defined && d.first.role === 'toolbar' && d.first.value === 'm' && d.first.pressed === 'false true false' && d.first.height === 30 && d.pressed?.value === 'l' && d.pressed.pressed === 'false false true' && d.pressed.changes === 1 && d.moved?.focus === 'm' && !d.errs.length;
+              const files = ['x-chips.js', 'x-chips.define.js', 'x-chips.css', 'index.html'].filter((f) => !guide[f]);
+              const good = await drive('guide'), red = await drive('guide-red');
+              line(!files.length && ok(good) && !ok(red) && red.pressed?.value === 'm', 'packages/kit/README.md, "Write your own component": its class, define file, stylesheet and page, served with the built packages, define x-chips as a toolbar on m, 30px tall at 14px text; a press picks l (one change, aria-pressed moved) and ArrowLeft moves focus to m, with no error; a copy whose press proposes the old value is caught', `${files.length ? `blocks not found: ${files.join(', ')}; ` : ''}${JSON.stringify(good)}; the copy: ${JSON.stringify(red)}`); }
             // Vite and Rollup: the built page draws the button; the build without the define import does not
             { const out = [], det = [];
               for (const n of ['vite', 'rollup']) { const g = await load(context, `${originOf(n)}/index.html`), r = await load(context, `${originOf(`${n}-nodefine`)}/index.html`); const a = await buttonOf(g.pg), b = await buttonOf(r.pg);
@@ -611,3 +638,20 @@ section('examples');
 }
   Object.assign(S, { exampleJsx });
 }
+
+/**
+ * The files of the kit README's guide (L-407): the fenced blocks of its "Write your own component" section, each named by its first comment line (`// x-chips.js: …`, `/* x-chips.css: … *\/`),
+ * and the page as index.html (the html block that writes <x-chips>), its import map pointed at the served node_modules. A block the section lacks is absent.
+ * @param {string} readme @returns {Record<string, string>}
+ */
+export function guideFiles(readme) {
+  const start = readme.indexOf('## Write your own component'), next = start < 0 ? -1 : readme.indexOf('\n## ', start + 1), section = start < 0 ? '' : readme.slice(start, next < 0 ? undefined : next);
+  const out = {};
+  for (const m of section.matchAll(/```(\w+)\n([\s\S]*?)```/g)) {
+    const named = /^(?:\/\/|\/\*)\s*([\w.-]+\.(?:js|css)):/.exec(m[2]);
+    if (named) out[named[1]] = m[2];
+    else if (m[1] === 'html' && /<x-chips\b/.test(m[2])) out['index.html'] = m[2];
+  }
+  return out;
+}
+

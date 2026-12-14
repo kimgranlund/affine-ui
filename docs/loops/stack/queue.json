@@ -1,5 +1,5 @@
 {
-  "next": 407,
+  "next": 408,
   "green": 136,
   "layers": [
     {
@@ -11424,6 +11424,26 @@
       "finished": "2026-12-14T17:48:38Z",
       "checked": "static",
       "commit": "05fd492"
+    },
+    {
+      "id": "L-407",
+      "slug": "the-kit-readme-s-x-chips-guide-held-by-t",
+      "title": "The kit README's x-chips guide, held by the check: its four blocks served from the built packages and driven in three engines",
+      "files": [
+        "scripts/check/examples.mjs",
+        "packages/kit/README.md"
+      ],
+      "after": [
+        "L-406"
+      ],
+      "state": "done",
+      "asked": "2026-12-14T17:49:05Z",
+      "base": "a457d0b",
+      "started": "2026-12-14T17:49:05Z",
+      "before": [],
+      "finished": "2026-12-14T17:59:18Z",
+      "checked": "static, pages",
+      "commit": "bb3f7e4"
     }
   ],
   "greenCounts": {
