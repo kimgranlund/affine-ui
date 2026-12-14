@@ -1,5 +1,5 @@
 {
-  "next": 401,
+  "next": 402,
   "green": 135,
   "layers": [
     {
@@ -11268,6 +11268,18 @@
       "checked": "static",
       "commit": "ca339cb3",
       "green": "green-135"
+    },
+    {
+      "id": "L-401",
+      "slug": "the-gate-s-pass-count-rule-counts-a-stat",
+      "title": "The gate's pass-count rule counts a stated skip, so a Linux batch with L-397's WebKit skip is accepted",
+      "files": [
+        "scripts/check",
+        "scripts/stack.mjs"
+      ],
+      "after": [],
+      "state": "queued",
+      "asked": "2026-12-14T10:23:20Z"
     }
   ],
   "greenCounts": {
