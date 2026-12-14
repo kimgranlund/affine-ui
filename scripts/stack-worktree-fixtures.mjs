@@ -69,7 +69,7 @@ export async function worktreeProblems({ stack, digest, env }) {
     const before = git('rev-parse', 'HEAD'), doneD = stk('done', ids.d);
     say(doneD.status === 1 && /d\.txt/.test(doneD.stderr) && git('rev-parse', 'HEAD') === before, `done, a conflict: exit ${doneD.status}, not refused with the file: ${text(doneD)}`);
     say(!rebasing(tree('d')) && readFileSync(join(tree('d'), 'd.txt'), 'utf8') === 'mine\n' && sh('git', ['rev-list', '--count', `${before}..HEAD`], tree('d')).stdout.trim() !== '' && sh('git', ['status', '--porcelain'], tree('d')).stdout.includes('d.txt'), 'done, a conflict: a rebase is left in progress, or the work is lost or committed');
-    await stk('drop', ids.d, 'conflict probe');
+    await stk('drop', ids.d, 'conflict probe', '--force');
 
     // The main tree changed a path of the scope: refused before the gate, and once put back a rerun lands one commit.
     start('e'); await put(join(tree('e'), 'e.txt'), '1\n'); await put(join(repo, 'e.txt'), '9\n');
@@ -88,7 +88,19 @@ export async function worktreeProblems({ stack, digest, env }) {
     say(red.status === 1 && /FAIL/.test(red.stderr + red.stdout), `test: a red file in the worktree was not seen (exit ${red.status})`);
     await put(join(tree('f'), 'f.txt'), '1\n'); const green = stk('test', ids.f, '--static');
     say(green.status === 0 && /its worktree/.test(green.stdout) && readFileSync(join(tree('f'), 'f.txt'), 'utf8') === '1\n', `test: not green in the worktree: ${text(green)}`);
-    start('h'); stk('drop', ids.h, 'probe');
+    // drop (D201, L-406): uncommitted work, or a commit HEAD lacks, is refused without --force and named; the tree, the branch and the work stay. With --force all goes.
+    const asIn = (at, more = {}) => spawnSync('node', [stack, 'status'], { cwd: repo, encoding: 'utf8', env: { ...e, STACK_ROOT: at, ...more } });
+    const inTree = asIn(tree('f'));
+    say(inTree.status === 1 && new RegExp(`is a git worktree, not the main checkout: run node scripts/stack.mjs from ${repo}`).test(inTree.stderr), `run from inside a worktree: not refused with the main checkout's path (exit ${inTree.status}): ${text(inTree)}`);
+    const real = asIn(join(stack, '..', '..'), { STACK_PLATFORM: 'linux' }), fixture = asIn(repo, { STACK_PLATFORM: 'linux' }); // the script's own checkout, and the throwaway repo
+    say(real.status === 1 && /STACK_PLATFORM is for the fixtures' throwaway repo only/.test(real.stderr) && fixture.status === 0, `STACK_PLATFORM (D203): on the script's own checkout not refused (exit ${real.status}), or refused in the throwaway repo (exit ${fixture.status})`);
+    start('h'); await put(join(tree('h'), 'h.txt'), 'work\n');
+    const kept = stk('drop', ids.h, 'probe');
+    say(kept.status === 1 && /h\.txt/.test(kept.stderr) && /--force/.test(kept.stderr) && existsSync(tree('h')) && readFileSync(join(tree('h'), 'h.txt'), 'utf8') === 'work\n' && state('h').state === 'active', `drop, uncommitted work: not refused with the path and --force, or the work is gone (exit ${kept.status}): ${text(kept)}`);
+    sh('git', ['add', '-A'], tree('h')); sh('git', ['commit', '-qm', 'wip'], tree('h'));
+    const ahead = stk('drop', ids.h, 'probe');
+    say(ahead.status === 1 && /1 commit not on HEAD/.test(ahead.stderr) && existsSync(tree('h')), `drop, a commit HEAD lacks: not refused (exit ${ahead.status}): ${text(ahead)}`);
+    stk('drop', ids.h, 'probe', '--force');
     say(!existsSync(tree('h')) && !/stack\/L-0*8\b/.test(branches()) && !state('h').worktree, 'drop: the worktree or its branch is left');
     start('i'); const q = JSON.parse(readFileSync(join(repo, 'docs/loops/stack/queue.json'), 'utf8')); q.layers.find((l) => l.id === ids.i).state = 'dropped'; await put(join(repo, 'docs/loops/stack/queue.json'), JSON.stringify(q));
     stk('snapshot', '--sweep', '--all');
@@ -97,7 +109,7 @@ export async function worktreeProblems({ stack, digest, env }) {
     // The main tree is changed in the scope while the gate runs (the build writes it): refused before the fast-forward, the work uncommitted.
     start('l'); await put(join(tree('l'), 'l.txt'), '1\n'); await put(`${bin}/dirty`, ''); const during = stk('done', ids.l); await rm(`${bin}/dirty`);
     say(during.status === 1 && /uncommitted changes in \S+'s scope: l\.txt/.test(during.stderr) && sh('git', ['status', '--porcelain'], tree('l')).stdout.includes('l.txt'), `done, the main tree changed during the gate: exit ${during.status}, ${text(during)}`);
-    stk('drop', ids.l, 'probe');
+    stk('drop', ids.l, 'probe', '--force');
 
     // A rerun after the fast-forward and before the record: recorded, not committed twice.
     stk('drop', ids.g, 'not needed'); start('j'); await put(join(tree('j'), 'j.txt'), '2\n'); sh('git', ['add', '-A'], tree('j')); sh('git', ['commit', '-qm', `${ids.j}: Probe j`], tree('j')); sh('git', ['merge', '--ff-only', `stack/${ids.j}`]);

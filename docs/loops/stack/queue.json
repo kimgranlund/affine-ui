@@ -1,5 +1,5 @@
 {
-  "next": 406,
+  "next": 407,
   "green": 136,
   "layers": [
     {
@@ -11402,6 +11402,28 @@
       "finished": "2026-12-14T17:41:05Z",
       "checked": "static, block-index,block-nav-menu,grid,treegrid",
       "commit": "07c76bf"
+    },
+    {
+      "id": "L-406",
+      "slug": "stack-mjs-refused-inside-a-worktree-drop",
+      "title": "stack.mjs: refused inside a worktree; drop keeps a worktree's unlanded work without --force (D201); STACK_PLATFORM only under a throwaway root (D203)",
+      "files": [
+        "scripts/stack.mjs",
+        "scripts/stack-worktree-fixtures.mjs",
+        "scripts/check/kit.mjs",
+        "scripts/CLAUDE.md"
+      ],
+      "after": [
+        "L-405"
+      ],
+      "state": "done",
+      "asked": "2026-12-14T17:41:47Z",
+      "base": "fdff615",
+      "started": "2026-12-14T17:41:47Z",
+      "before": [],
+      "finished": "2026-12-14T17:48:38Z",
+      "checked": "static",
+      "commit": "05fd492"
     }
   ],
   "greenCounts": {

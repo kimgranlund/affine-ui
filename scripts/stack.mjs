@@ -19,7 +19,7 @@
 //   node scripts/stack.mjs test <id> [--only a,b] [--static]   the check in such a copy (the whole check when neither flag is given), then removes the copy: a builder tests its own stack layer, not the tree
 //   node scripts/stack.mjs redo <id> "<why>"          a done stack layer whose base moved: back to queued, its commit kept
 //   node scripts/stack.mjs undo <id>                  revert a done stack layer's commit; it goes back to queued
-//   node scripts/stack.mjs drop <id> "<why>"
+//   node scripts/stack.mjs drop <id> "<why>" [--force]   a worktree stack layer with work that has not landed (uncommitted, or commits HEAD lacks) is refused; --force deletes it (D201)
 //   node scripts/stack.mjs batch [--fewer "<why>"] [--no-tag]  the full check on a clean snapshot of HEAD (the check builds first); green tags it `green-<n>` (with --no-tag, or CLAUDE_CODE_REMOTE set, it tags nothing: the record names the tag and the green-tag workflow makes it) and keeps its built pages
 //                                                     in .green/green-<n>/ with the hashes the stale line compares and its whole output (check.log); red lists the stack layers since the last tag.
 //                                                     Fewer pass lines than the last green, in all or in one engine, is refused with no FAIL (a line that did not print either did not run or was lost when the check exited), unless --fewer says why
@@ -45,7 +45,10 @@ const queueFile = join(dir, 'queue.json');
 /** The co-author line of every commit this script makes. */
 const COAUTHOR = 'Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>';
 /** `done` and `test` pass OWED_FLAG to check.mjs: on a locked screen (and only then) WebKit is a `skip` line saying it is owed, not a FAIL. `batch` never passes it. Every other skip line is a check that did not run, and is refused though the check exits 0. */
-const PLATFORM = process.env.STACK_PLATFORM || process.platform; // the fixtures drive another platform's stated skips and counts (L-401)
+// The fixtures drive another platform's stated skips and counts (L-401); only in their throwaway repo, a STACK_ROOT other than this script's own checkout, never a real gate (D203, L-406).
+const throwaway = (() => { if (!process.env.STACK_ROOT) return false; try { return realpathSync(process.env.STACK_ROOT) !== realpathSync(join(dirname(fileURLToPath(import.meta.url)), '..')); } catch { return false; } })();
+if (process.env.STACK_PLATFORM && !throwaway) { console.error(`refused: STACK_PLATFORM is for the fixtures' throwaway repo only (D203): a real gate uses this machine's platform, ${process.platform}; unset it`); process.exit(1); }
+const PLATFORM = (throwaway && process.env.STACK_PLATFORM) || process.platform;
 const unrun = (out) => { const { refused } = skipsIn(out, PLATFORM); return refused.length ? `the check did not run everything: ${refused.join(' | ')}` : null; };
 const GENERATED = [/^tokens\/tokens\.[a-z]+\.css$/, /^kit\/catalog\.(json|md)$/, /^(jig|demo|site)\/dist\//, /^dist\//];
 const [cmd, ...rest] = process.argv.slice(2);
@@ -65,7 +68,13 @@ const failing = (r, what) => {
   return `${shown.join('\n')}${fails > 12 ? `\n... and ${fails - 12} more FAIL lines` : ''}\nThe whole output: ${file}`;
 };
 const die = (why) => { console.error(`refused: ${why}`); process.exit(1); };
-const BOOLEAN = new Set(['static', 'sweep', 'all', 'worktree', 'no-tag']); // flags that take no value
+// Run only from the main checkout (L-406): from a worktree (a stack layer's, a lane's, a snapshot) `root` is that tree, whose queue and digest are a stale copy, and a commit there lands on its branch, not main.
+{
+  const at = (a) => { const r = git(['rev-parse', '--path-format=absolute', a]); return r.status ? null : realpathSync(r.stdout.trim()); };
+  const own = at('--git-dir'), common = at('--git-common-dir');
+  if (own && common && own !== common) die(`${root} is a git worktree, not the main checkout: run node scripts/stack.mjs from ${dirname(common)}`);
+}
+const BOOLEAN = new Set(['static', 'sweep', 'all', 'worktree', 'no-tag', 'force']); // flags that take no value
 const VALUED = new Set(['only', 'files', 'after', 'say', 'remove', 'fewer']); // flags that take one
 for (const w of rest) if (w.startsWith('--') && !BOOLEAN.has(w.slice(2)) && !VALUED.has(w.slice(2))) { console.error(`refused: unknown flag ${w}; the flags are ${[...BOOLEAN, ...VALUED].map((f) => `--${f}`).join(', ')}`); process.exit(1); }
 const flag = (name) => { const i = rest.indexOf(`--${name}`); return i < 0 ? null : BOOLEAN.has(name) ? '' : rest[i + 1] ?? ''; };
@@ -364,8 +373,13 @@ if (cmd === 'add') {
     console.log(`${l.id} alone is green: ${snap.own ? `run in its worktree ${l.worktree}` : `${snap.carried.length} paths carried over`}, ${Math.round((Date.now() - started) / 1000)} s; nothing was committed${owed ? '; WebKit owed to the batch' : ''}`);
   }
 } else if (cmd === 'redo' || cmd === 'drop') {
-  const q = read(); const l = find(q, rest[0]); const why = rest[1] ?? die('say why');
-  if (cmd === 'drop' && l.worktree) { dropTreeAt(treeOf(l), l.id); delete l.worktree; console.log(`${l.id}'s worktree and its branch are removed, with what was uncommitted in them`); }
+  const q = read(); const l = find(q, rest[0]); const why = rest.slice(1).find((w) => !w.startsWith('--')) ?? die('say why');
+  if (cmd === 'drop' && l.worktree) {
+    // D201: a worktree's work that has not landed (uncommitted paths, the node_modules link aside, and commits HEAD lacks) is deleted only with --force.
+    const at = treeOf(l), paths = git(['status', '--porcelain'], at).stdout.split('\n').filter(Boolean).map((x) => x.slice(3)).filter((x) => x !== 'node_modules'), ahead = Number(git(['rev-list', '--count', `HEAD..${branchOf(l.id)}`]).stdout.trim() || 0);
+    if ((paths.length || ahead) && !rest.includes('--force')) die(`${l.id}'s worktree ${l.worktree} holds work that has not landed (${[paths.length && `uncommitted: ${paths.slice(0, 6).join(', ')}${paths.length > 6 ? ', …' : ''}`, ahead && `${ahead} commit${ahead === 1 ? '' : 's'} not on HEAD`].filter(Boolean).join('; ')}): finish it with done, or drop it with --force to delete it (D201)`);
+    dropTreeAt(at, l.id); delete l.worktree; console.log(`${l.id}'s worktree and its branch are removed${paths.length || ahead ? ', with the work that had not landed (--force)' : ''}`);
+  }
   l.state = cmd === 'redo' ? 'queued' : 'dropped'; l.note = why; write(q); log(l, `${cmd}: ${why}`); console.log(`${l.id} ${l.state}`);
 } else if (cmd === 'undo') {
   const q = read(); const l = find(q, rest[0]);
