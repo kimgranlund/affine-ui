@@ -51,10 +51,11 @@ section('agents');
   const texts = { '.claude/skills/build-loop/SKILL.md': skill, '.claude/CLAUDE.md': await read('.claude/CLAUDE.md').catch(() => '') };
   {
     // The refusals an entry file states are in `permissions.deny` (L-347): each rule is listed with the file that says it, and a rule dropped from the settings turns the line red.
-    const PUSH = 'Pushing and `npm publish` are the user\'s to run (denied in `.claude/settings.json`)';
+    const PUSH = 'A tag push, a force push and `npm publish` are denied in `.claude/settings.json`';
     const STATED = [
       ...['jig/dist/**', 'tokens/tokens.*.css', 'kit/catalog.json', 'kit/catalog.md', 'demo/dist/**', 'site/dist/**', 'dist/**'].map((g) => [`Edit(./${g})`, '.claude/CLAUDE.md', 'edits to every generated file denied']),
-      ['Bash(git push:*)', '.claude/agents/orchestrator.md', PUSH],
+      ['Bash(git push --tags*)', '.claude/agents/orchestrator.md', PUSH],
+      ['Bash(git push --force*)', '.claude/agents/orchestrator.md', PUSH],
       ['Bash(npm publish:*)', '.claude/agents/orchestrator.md', PUSH],
     ];
     const denyProblems = (deny, said) => STATED.flatMap(([rule, file, words]) => [...(deny.includes(rule) ? [] : [`${rule} (stated in ${file}) is not in permissions.deny`]), ...(said[file]?.includes(words) ? [] : [`${file} no longer says "${words.slice(0, 40)}"`])]);
@@ -63,7 +64,7 @@ section('agents');
     const real = denyProblems(deny, said);
     const missed = STATED.filter(([rule]) => { const got = denyProblems(deny.filter((r) => r !== rule), said); return got.length !== 1 || !got[0].startsWith(rule); }).map(([rule]) => rule);
     const quiet = denyProblems(deny, { ...said, '.claude/CLAUDE.md': '' }).length === STATED.filter(([, f]) => f === '.claude/CLAUDE.md').length;
-    check(!real.length && !missed.length && quiet, `.claude/settings.json: permissions.deny holds the ${STATED.length} refusals the entry files state (generated files, git push, npm publish); a fixture dropping each rule, and one dropping a sentence, are red`, real.join('; ') + (missed.length ? `; not caught: ${missed.join(', ')}` : '') + (quiet ? '' : '; a dropped sentence was not caught'));
+    check(!real.length && !missed.length && quiet, `.claude/settings.json: permissions.deny holds the ${STATED.length} refusals the entry files state (generated files, tag and force pushes, npm publish); a fixture dropping each rule, and one dropping a sentence, are red`, real.join('; ') + (missed.length ? `; not caught: ${missed.join(', ')}` : '') + (quiet ? '' : '; a dropped sentence was not caught'));
   }
   for (const [role, kind] of Object.entries(roles)) {
     const text = texts[`.claude/agents/${role}.md`] = await read('.claude/agents', role + '.md').catch(() => '');
