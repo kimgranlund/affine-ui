@@ -11141,13 +11141,16 @@
         "scripts/check/examples.mjs"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-14T04:39:50Z",
       "base": "b0f4aa1e",
       "started": "2026-12-14T04:39:50Z",
       "before": [
         "docs/decisions.md"
-      ]
+      ],
+      "finished": "2026-12-14T04:48:13Z",
+      "checked": "static",
+      "commit": "60f6b0cb"
     }
   ],
   "greenCounts": {
