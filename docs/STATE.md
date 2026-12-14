@@ -467,6 +467,7 @@ Each layer's `result.md` holds its picks (not confirmed unless a decision says s
 - **Limits on parallel work (the user's "address the known limits as well"):** `scripts/check.mjs` is split by section since L-293 (reviewed, pass); stack layers in their own worktrees as L-294 (after L-291); one full check at a time stays, the machine's bound.
 - **The context-engineer (D138):** built in L-290; its first full sweep ran on 2026-12-11 at 0.41.0, ten findings (eight to build, L-325; L-280 first).
 - **Housekeeping:** `snapshot --remove` and `--sweep` since L-291, held by L-307's fixtures; 17 empty older `affine-snap-L-*` folders remain in the system temp folder; `npm ci` warns that esbuild's postinstall is not covered by `allowScripts`.
+- **The claude-code-projects skill (the user, 2026-12-14, "at the end of all this"):** fold this repo's cloud lessons into `~/.claude/skills/claude-code-projects` once 0.43.0 and L-397 are done: the trial's findings (suite time bounds on 4 vCPU, macOS-only browser tests, a fixture inheriting `CLAUDE_CODE_REMOTE`, the deny rule that blocked pushes, the tag workflow), as gotchas and checklist lines.
 - **Outside this repo:** kimgranlund/nonoun-work#111 (the explore-variants Compare fix) is open; its skills copy is committed as b77704c in `~/.claude/skills/explore-variants`, not pushed.
 
 
