@@ -38,7 +38,6 @@
       "Bash(head .env:*)",
       "Bash(tail .env:*)",
       "Bash(less .env:*)",
-      "Bash(git push:*)",
       "Bash(npm publish:*)",
       "Bash(gh repo edit:*)",
       "Bash(gh repo delete:*)",
@@ -49,12 +48,19 @@
       "Bash(*/.env)",
       "Bash(*/.env *)",
       "Bash(*/.env.*)",
-      "Bash(git -C * push*)",
-      "Bash(git -c * push*)",
-      "Bash(env git push*)",
       "Bash(npx npm publish*)",
       "Bash(npm -* publish*)",
-      "Bash(npm --* publish*)"
+      "Bash(npm --* publish*)",
+      "Bash(git push --tags*)",
+      "Bash(git push * --tags*)",
+      "Bash(git push * v[0-9]*)",
+      "Bash(git push * green-*)",
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(git push * --force*)",
+      "Bash(git push * -f *)",
+      "Bash(git push --no-verify*)",
+      "Bash(git push * --no-verify*)"
     ]
   }
 }
