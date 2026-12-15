@@ -396,3 +396,50 @@ await test('ui-listbox: an option\'s end part is not its label: typeahead matche
   eq(el.items().map((i) => i.label), ['New file', 'Open', 'Save'], 'items() names the labels');
   eq([el.setValue('Save'), el.setValue('Save Zed')], [true, false], 'a label names its option; the label with its end part names none');
 });
+
+// L-440 (the user, 2026-12-15: "listbox groups should have kicker-style eyebrow titles", as ui-menu's D166): a group's label part is a kicker that names the group and is no option.
+const grouped = (flush = '') => `<ui-listbox id="lb" aria-label="City"${flush}><div role="group" id="g1"><span data-part="label" id="l1">Europe</span><ui-option id="ams" value="ams">Amsterdam</ui-option><ui-option id="ber" value="ber">Berlin</ui-option></div>`
+  + `<div role="group" id="g2" aria-label="Own name"><span data-part="label" id="l2">Asia</span><ui-option id="tyo" value="tyo">Tokyo</ui-option></div></ui-listbox>`;
+/** Where an element's first text starts, by a range over its text. */
+const textStart = (el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getClientRects()[0].left; };
+for (const F of [10, 14, 22]) for (const flush of ['', ' flush']) {
+  await test(`ui-listbox: a group's label is a kicker over its rows' text (${F}px${flush}): one label line tall, its text where the rows' text starts, the first row right after it`, async () => {
+    const root = await mount(`<div class="scope" style="font-size:${F}px">${grouped(flush)}</div>`);
+    const lb = root.querySelector('#lb'), l1 = root.querySelector('#l1'), ams = root.querySelector('#ams');
+    const probe = document.createElement('i'); probe.style.cssText = 'position:absolute;width:var(--type-line-label)'; root.append(probe); const line = probe.getBoundingClientRect().width;
+    const fs = document.createElement('i'); fs.style.cssText = 'position:absolute;width:var(--type-kicker)'; root.append(fs); const size = fs.getBoundingClientRect().width;
+    eq([getComputedStyle(l1).display, getComputedStyle(l1).textTransform, getComputedStyle(l1).fontWeight], ['block', 'uppercase', '500'], 'a block in capitals at 500');
+    near(parseFloat(getComputedStyle(l1).fontSize), size, 'the label size');
+    near(l1.getBoundingClientRect().height, line, 'one label line tall');
+    near(ams.getBoundingClientRect().top, l1.getBoundingClientRect().bottom, 'the first row right after it');
+    near(textStart(l1), textStart(ams), 'its text starts where the row\'s text does');
+    eq(getComputedStyle(l1).color !== getComputedStyle(ams).color, true, 'muted, not the row\'s ink');
+    eq(lb.scrollWidth <= lb.clientWidth, true, 'the list does not scroll sideways');
+  });
+}
+await test('ui-listbox: a group is named by its label part unless the author named it; the name goes when the label leaves', async () => {
+  const root = await mount(`<div>${grouped()}</div>`), lb = root.querySelector('#lb'); await lb.settled;
+  const g1 = root.querySelector('#g1'), g2 = root.querySelector('#g2');
+  eq([g1.getAttribute('aria-labelledby'), g2.getAttribute('aria-labelledby'), g2.getAttribute('aria-label')], ['l1', null, 'Own name'], 'labelled by its label; the author\'s name kept');
+  root.querySelector('#l1').remove(); await lb.settled;
+  eq(g1.hasAttribute('aria-labelledby'), false, 'taken back when the label leaves');
+  const l = Object.assign(document.createElement('span'), { textContent: 'Again' }); l.dataset.part = 'label'; g1.prepend(l); await lb.settled;
+  eq(g1.getAttribute('aria-labelledby'), l.id, 'given when one arrives, with an id the element wrote');
+  eq(!!l.id, true, 'the label got an id');
+  // The author's aria-labelledby is kept, as their aria-label is (the review of PR 8 found this guard untested).
+  const r2 = await mount(`<div><span id="ext">Elsewhere</span><ui-listbox id="lb2" aria-label="City"><div role="group" id="g3" aria-labelledby="ext"><span data-part="label" id="l3">Europe</span><ui-option value="a">A</ui-option></div></ui-listbox></div>`);
+  await r2.querySelector('#lb2').settled;
+  eq(r2.querySelector('#g3').getAttribute('aria-labelledby'), 'ext', 'an author\'s aria-labelledby stays');
+});
+await test('ui-listbox: a group\'s label is no option: the keys and typeahead skip it, a click on it picks nothing, items() lists no label', async () => {
+  const root = await mount(`<div>${grouped()}</div>`), lb = root.querySelector('#lb'); await lb.settled;
+  eq(lb.items().map((i) => i.value), ['ams', 'ber', 'tyo'], 'items() lists the options only');
+  await drive([{ click: mid(root.querySelector('#l1')) }]); await wait(0);
+  eq([lb.value, selected(lb)], ['', []], 'a click on the label picks nothing');
+  lb.focus(); await keys('Home');
+  eq(active(lb), 'ams', 'Home lands on the first option, not the label');
+  await keys('ArrowDown', 'ArrowDown');
+  eq(active(lb), 'tyo', 'the arrows pass the second label');
+  await keys('Home'); await keys('e');
+  eq(active(lb), 'ams', 'typeahead on the first letter of the label "Europe" does not move to it');
+});

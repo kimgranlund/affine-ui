@@ -42,7 +42,8 @@ export default defineComponent({
     { name: "multiple", type: "boolean", default: false, note: "Many options may be selected: the keys move without selecting, Space and a click toggle, Shift extends, Ctrl+A selects all, and the change key is `values`.", purpose: "config" },
   ],
   children: [
-    { part: "", by: "author", what: "ui-option elements, at any depth: directly, or in a div with role group and its own aria-label. Nothing is moved or copied; an option with the hidden attribute is left out of the keys and the value.", accepts: ["option", "div"], count: "many" },
+    { part: "", by: "author", what: "ui-option elements, at any depth: directly, or in a div with role group, named by its label part or its own aria-label. Nothing is moved or copied; an option with the hidden attribute is left out of the keys and the value.", accepts: ["option", "div"], count: "many" },
+    { part: "label", by: "author", what: "Optional, first in a div role=group (L-440, as ui-menu's D166): a span marked data-part=\"label\" with the group's name as text, drawn as a kicker (label size, capitals, spaced, muted), one label line tall, its text where a plain row's text starts (over rows with a start icon it stays at the row's edge). It is not an option: no keys, no typeahead, no value, not in items(), and a click on it picks nothing. It names its group: the element writes aria-labelledby on the group unless the author gave it an aria-label or aria-labelledby, and takes it back when the label leaves.", accepts: ["text"] },
   ],
   effects: [
     { on: "option", does: "Marks the options whose value is selected, and names the active option with aria-activedescendant and :state(active) while the listbox has focus" },
@@ -63,8 +64,8 @@ export default defineComponent({
     { key: "fillIn", default: "Please fill in this field." },
     { key: "selectItem", default: "Please select an item in the list." },
   ],
-  tokens: ["--control-text-edge", "--control-border", "--control-height", "--radius-control", "--control-inset", "--materials-relief-flush-ground", "--materials-relief-flush-edge", "--materials-relief-flush-shadow", "--control-disabled-opacity"],
-  colors: ["--color-critical", "--color-ink", "--color-tint", "--color-field"],
+  tokens: ["--control-text-edge", "--control-border", "--control-height", "--radius-control", "--control-inset", "--control-margin", "--type-kicker", "--type-line-label", "--materials-relief-flush-ground", "--materials-relief-flush-edge", "--materials-relief-flush-shadow", "--control-disabled-opacity"],
+  colors: ["--color-critical", "--color-ink", "--color-tint", "--color-field", "--color-muted"],
   properties: [
     { name: "--listbox-border-width", default: "var(--control-border, 1px)" },
     { name: "--listbox-border-color", default: "var(--materials-relief-flush-edge, transparent)", note: "The default state; user-invalid has --listbox-user-invalid-border-color." },
@@ -85,6 +86,13 @@ export default defineComponent({
     { name: "--listbox-flush-max-height", default: "calc(8 * var(--control-height, 2.375em) + 2 * var(--_listbox-border-width))", note: "A flush list's cap: eight rows and the border, no padding." },
     { name: "--listbox-flush-active-ring-color", default: "var(--color-ink, black)", note: "A flush list's active option takes an inset line of the ring room's width in this colour instead of the ring, which the list would clip at its sides (rows reach the border)." },
     { name: "--listbox-shadow", default: "var(--materials-relief-flush-shadow, none)", note: "Its shadow: the flush relief's under a material (Physical and the glass materials draw one), none under Flat." },
+    { name: "--listbox-label-fg", default: "var(--color-muted, dimgray)", note: "A group's label part (L-440): its text, muted as the kicker role is." },
+    { name: "--listbox-label-font-size", default: "var(--type-kicker, 0.875em)" },
+    { name: "--listbox-label-line-height", default: "var(--type-line-label, calc(22em / 14))", note: "Its height: one label line. The first row follows with no gap." },
+    { name: "--listbox-label-font-weight", default: "500" },
+    { name: "--listbox-label-tracking", default: "0.16em", note: "No token: the letter spacing the kicker role has, as --menu-label-tracking copies it." },
+    { name: "--listbox-label-text-transform", default: "uppercase" },
+    { name: "--listbox-label-start", default: "var(--control-margin, calc(0.4375em / 0.875))", note: "Where its text starts: a row's empty end, one margin (a flush list uses --listbox-flush-end-width)." },
   ],
   a11y: { role: "listbox (on the element, with a tab stop, aria-activedescendant, aria-multiselectable and aria-required)", name: "A ui-field around it, a label for its id, or aria-label on the element.", keys: KEYS,
     apgPattern: { name: "Listbox", url: "https://www.w3.org/WAI/ARIA/apg/patterns/listbox/" },
@@ -111,8 +119,8 @@ export default defineComponent({
   },
   example: "<ui-listbox name=\"region\" aria-label=\"Region\" value=\"us\"><ui-option value=\"eu\">Europe</ui-option><ui-option value=\"us\">United States</ui-option><ui-option value=\"ca\">Canada</ui-option></ui-listbox>",
   examples: [
-    { title: "Many selected, with a disabled option", markup: "<ui-listbox name=\"toppings\" aria-label=\"Toppings\" multiple><ui-option value=\"a\">Anchovies</ui-option><ui-option value=\"b\">Basil</ui-option><ui-option value=\"c\" disabled>Capers</ui-option></ui-listbox>" },
-    { title: "Options in groups", markup: "<ui-listbox name=\"city\" aria-label=\"City\"><div role=\"group\" aria-label=\"Europe\"><ui-option value=\"ams\">Amsterdam</ui-option><ui-option value=\"ber\">Berlin</ui-option></div><div role=\"group\" aria-label=\"Asia\"><ui-option value=\"tyo\">Tokyo</ui-option></div></ui-listbox>" },
+    { title: "Many may be selected, with a disabled option", markup: "<ui-listbox name=\"toppings\" aria-label=\"Toppings\" multiple><ui-option value=\"a\">Anchovies</ui-option><ui-option value=\"b\">Basil</ui-option><ui-option value=\"c\" disabled>Capers</ui-option></ui-listbox>" },
+    { title: "Options in groups, each named by a visible label", markup: "<ui-listbox name=\"city\" aria-label=\"City\"><div role=\"group\"><span data-part=\"label\">Europe</span><ui-option value=\"ams\">Amsterdam</ui-option><ui-option value=\"ber\">Berlin</ui-option></div><div role=\"group\"><span data-part=\"label\">Asia</span><ui-option value=\"tyo\">Tokyo</ui-option></div></ui-listbox>" },
   ],
   rules: [
     { id: "needs-name", text: "A listbox has no name of its own: put it in a ui-field with a label, or give it aria-label." },

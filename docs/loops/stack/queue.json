@@ -12160,7 +12160,7 @@
       "before": [],
       "finished": "2026-12-15T23:05:41Z",
       "checked": "static, pattern-turn,listbox,pattern-video,pages",
-      "commit": "dd5ee59"
+      "commit": "0a406d2"
     },
     {
       "id": "L-440",
@@ -12174,11 +12174,14 @@
         "docs/decisions.md"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-15T22:57:48Z",
       "base": "ccd6b52",
       "started": "2026-12-15T22:57:48Z",
-      "before": []
+      "before": [],
+      "finished": "2026-12-15T23:05:41Z",
+      "checked": "static, pattern-turn,listbox,pattern-video,pages",
+      "commit": "f82f3a0"
     },
     {
       "id": "L-441",

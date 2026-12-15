@@ -5,6 +5,8 @@
  * </ui-listbox>
  * The element is the listbox (the WAI-ARIA listbox pattern): form-associated, role listbox, one tab stop, always shown. The
  * author writes ui-option elements inside it, at any depth (in a div with role group, say), and nothing is moved or copied.
+ * A group may start with a label, a child marked data-part="label" (L-440, as ui-menu's D166): set as a kicker, not an option (not in the keys, typeahead, value
+ * or items()), and it names its group (aria-labelledby, written here unless the author named the group with aria-label or aria-labelledby, and taken back when the label leaves).
  * Focus stays on the element and the active option is named by aria-activedescendant (roving, active mode, ../../core/roving.js);
  * options take no focus. The options read it through SelectContext (../option/context.js), as they read a ui-select.
  *
@@ -45,6 +47,7 @@ import { heldIn } from '../../core/change.js';
 import { tabStop } from '../shared.js';
 import { SelectContext, optionLabel } from '../option/context.js';
 
+let serial = 0;
 /** @param {Element} el @param {string} name @param {string | null} value */
 const put = (el, name, value) => { if (el.getAttribute(name) !== value) { if (value === null) el.removeAttribute(name); else el.setAttribute(name, value); } };
 /** @param {readonly string[]} a @param {readonly string[]} b */
@@ -241,6 +244,21 @@ export class UIListbox extends UIFormElement {
     });
 
     this.observe(this, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['value', 'disabled', 'hidden', 'class', 'style'] }, undefined, { count: this.#tick });
+
+    // A group's label names it (L-440, as ui-menu's D166), unless the author named the group; the name is taken back when the label leaves.
+    const named = new WeakMap();
+    const nameGroups = () => {
+      for (const group of this.querySelectorAll('[role="group"]')) {
+        if (group.closest('ui-listbox') !== this) continue;
+        const label = group.querySelector(':scope > [data-part="label"]'), ours = named.get(group);
+        if (label && !group.hasAttribute('aria-label') && (!group.hasAttribute('aria-labelledby') || ours)) {
+          if (!label.id) label.id = `ui-listbox-label-${++serial}`;
+          put(group, 'aria-labelledby', label.id); named.set(group, label.id);
+        } else if (ours && !label) { if (group.getAttribute('aria-labelledby') === ours) group.removeAttribute('aria-labelledby'); named.delete(group); }
+      }
+    };
+    this.effect(() => { nameGroups(); });
+    this.observe(this, { childList: true, subtree: true }, nameGroups);
 
     const off = (/** @type {HTMLElement} */ o) => this.isDisabled || this.#off(o);
     this.use(roving, { items: () => untracked(() => this.options), mode: 'active', disabled: off,
