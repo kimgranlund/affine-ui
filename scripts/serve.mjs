@@ -1,4 +1,5 @@
-// A static file server for the demo and the browser tests, node scripts/serve.mjs [port]. It also builds the test kit, /kit/test/kit.iife.js, once per server.
+// A static file server for the demo and the browser tests, node scripts/serve.mjs [port]. It also builds the test kit, /kit/test/kit.iife.js, once per server,
+// and answers POST /api/model, one model request with the key from its environment (model-route.mjs).
 // The generated files are not in git (D63): run as a command, it builds every one first, then answers the site, the built demo and the jig from the source at each request.
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -7,6 +8,7 @@ import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { testKit } from './build/bundles.mjs';
 import { build } from './build/outputs.mjs';
+import { handleModel } from './model-route.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
@@ -28,6 +30,13 @@ export function serve(port = 0, { live = false, fresh = freshPage } = {}) {
     if (made) {
       try { const body = await fresh(made); res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' }); res.end(body); }
       catch (error) { res.writeHead(500, { 'content-type': 'text/plain; charset=utf-8' }); res.end(`${path === '/' ? 'the site' : path} did not build from the source:\n\n${error.message}`); }
+      return;
+    }
+    // One Messages API request for a page of this server, with the key read from this process's environment at each request (model-route.mjs, D215).
+    if (path === '/api/model') {
+      const chunks = []; for await (const c of req) chunks.push(c);
+      const { status, json } = await handleModel({ method: req.method ?? 'GET', headers: req.headers, body: Buffer.concat(chunks).toString('utf8') }, { env: process.env, fetch });
+      res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); res.end(JSON.stringify(json));
       return;
     }
     if (path === '/kit/test/kit.iife.js') {

@@ -1,5 +1,5 @@
 {
-  "next": 430,
+  "next": 431,
   "green": 148,
   "layers": [
     {
@@ -11886,6 +11886,48 @@
       "checked": "static",
       "commit": "163e2e7",
       "green": "green-148"
+    },
+    {
+      "id": "L-430",
+      "slug": "the-chat-and-canvas-prototype-option-f-a",
+      "title": "The Chat and Canvas prototype (option F): a split view on the Compose kernel, with a model route behind npm run serve",
+      "files": [
+        "prototypes/chat-canvas",
+        "prototypes/registry.ts",
+        "prototypes/CLAUDE.md",
+        "scripts/check/prototypes.mjs",
+        "scripts/serve.mjs",
+        "scripts/model-route.mjs",
+        "scripts/test/model-route.test.mjs",
+        "docs/decisions.md",
+        "docs/STATE.md",
+        "scripts/CLAUDE.md"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-15T19:17:49Z",
+      "base": "f98081f",
+      "started": "2026-12-15T19:17:53Z",
+      "before": [
+        "prototypes/CLAUDE.md",
+        "prototypes/registry.ts",
+        "scripts/CLAUDE.md",
+        "scripts/check/prototypes.mjs",
+        "scripts/serve.mjs",
+        "prototypes/chat-canvas/app.js",
+        "prototypes/chat-canvas/canvas.js",
+        "prototypes/chat-canvas/chat-canvas.css",
+        "prototypes/chat-canvas/doc.js",
+        "prototypes/chat-canvas/icons.js",
+        "prototypes/chat-canvas/index.html",
+        "prototypes/chat-canvas/model.js",
+        "prototypes/chat-canvas/tree.js",
+        "scripts/model-route.mjs",
+        "scripts/test/model-route.test.mjs"
+      ],
+      "finished": "2026-12-15T19:21:18Z",
+      "checked": "static",
+      "commit": "04302c4"
     }
   ],
   "greenCounts": {

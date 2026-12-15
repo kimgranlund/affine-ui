@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chat and Canvas · a prototype of Affine UI</title>
+<link rel="stylesheet" href="../../tokens/tokens.geometry.css">
+<link rel="stylesheet" href="../../tokens/tokens.color.css">
+<link rel="stylesheet" href="../../tokens/tokens.motion.css">
+<link rel="stylesheet" href="../../tokens/reset.css">
+<link rel="stylesheet" href="../../kit/components/icon/icon.css">
+<link rel="stylesheet" href="../../kit/components/button/button.css">
+<link rel="stylesheet" href="../../kit/components/card/card.css">
+<link rel="stylesheet" href="../../kit/components/stack/stack.css">
+<link rel="stylesheet" href="../../kit/components/text/text.css">
+<link rel="stylesheet" href="../../kit/components/field/field.css">
+<link rel="stylesheet" href="../../kit/components/text-field/text-field.css">
+<link rel="stylesheet" href="../../kit/components/input/input.css">
+<link rel="stylesheet" href="../../kit/components/textarea/textarea.css">
+<link rel="stylesheet" href="../../kit/components/toggle/toggle.css">
+<link rel="stylesheet" href="../../kit/components/checkbox/checkbox.css">
+<link rel="stylesheet" href="../../kit/components/switch/switch.css">
+<link rel="stylesheet" href="../../kit/components/select/select.css">
+<link rel="stylesheet" href="../../kit/components/option/option.css">
+<link rel="stylesheet" href="../../kit/components/listbox/listbox.css">
+<link rel="stylesheet" href="../../kit/components/popover/popover.css">
+<link rel="stylesheet" href="../../kit/components/menu/menu.css">
+<link rel="stylesheet" href="../../kit/components/menu-item/menu-item.css">
+<link rel="stylesheet" href="../../kit/components/slider/slider.css">
+<link rel="stylesheet" href="../../kit/components/avatar/avatar.css">
+<link rel="stylesheet" href="../../kit/components/disclosure/disclosure.css">
+<link rel="stylesheet" href="../../kit/patterns/chip/chip.css">
+<link rel="stylesheet" href="../../kit/patterns/turn/turn.css">
+<link rel="stylesheet" href="../../kit/blocks/composer/composer.css">
+<link rel="stylesheet" href="chat-canvas.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<div class="shell">
+<header class="top">
+  <h1>Chat and Canvas</h1>
+  <p>Point at the screen, drag it, open an element's properties, or ask the chat. Every change is a Compose line.</p>
+  <span class="cc-status" data-live="false">Loading…</span>
+  <a href="#findings">What this trial found</a>
+</header>
+
+<main id="app" class="app">
+  <section class="cc-tree-pane" aria-label="Outline">
+    <div class="cc-bar"><strong>Outline</strong></div>
+  </section>
+  <span class="cc-resize" data-for="tree" aria-label="Outline width"></span>
+  <section class="cc-pane" aria-label="Canvas">
+    <div class="cc-bar">
+      <ui-button variant="quiet" size="sm" class="tt" aria-pressed="true" aria-label="Show the outline"><ui-icon name="tree-structure"></ui-icon></ui-button>
+      <strong>Checkout</strong>
+      <ui-button variant="quiet" size="sm" class="undo"><ui-icon name="arrow-counter-clockwise"></ui-icon>Undo</ui-button>
+      <ui-button variant="quiet" size="sm" class="cc-chat-toggle" aria-label="Chat"><ui-icon name="chat-circle"></ui-icon></ui-button>
+    </div>
+    <div class="cc-canvas"></div>
+  </section>
+  <span class="cc-resize" data-for="chat" aria-label="Chat width"></span>
+  <section class="cc-chat" aria-label="Chat">
+    <div class="cc-bar"><strong>Chat</strong><ui-button variant="quiet" size="sm" class="cc-chat-close cc-chat-toggle" aria-label="Close the chat"><ui-icon name="x"></ui-icon></ui-button></div>
+    <div class="cc-feed" role="log" aria-label="Conversation"></div>
+    <div class="cc-dock">
+      <block-composer model="sonnet" effort="2" efforts="None,Low,Medium,High">
+        <div data-part="attachments" hidden></div>
+        <ui-textarea data-part="input" aria-label="Message" placeholder="Ask, or describe what to make" rows="1"></ui-textarea>
+        <div data-part="bar">
+          <span class="cc-adds"></span>
+          <ui-button data-part="model" variant="text">Claude Sonnet 5.5<ui-icon name="caret-down" size="sm"></ui-icon></ui-button>
+          <ui-menu data-part="models" aria-label="Model"><div role="group"><span data-part="label">Claude</span><ui-menu-item type="radio" value="opus" data-label="Claude Opus 5.5">Opus 5.5<span>Most capable</span></ui-menu-item><ui-menu-item type="radio" value="sonnet" data-label="Claude Sonnet 5.5" checked>Sonnet 5.5<span>Everyday work</span></ui-menu-item><ui-menu-item type="radio" value="haiku" data-label="Claude Haiku 5.5">Haiku 5.5<span>Fastest</span></ui-menu-item></div></ui-menu>
+          <ui-button data-part="effort" variant="text">Medium</ui-button>
+          <ui-popover data-part="effort-panel" for="" aria-label="Thinking"><div><span data-part="effort-name"></span><ui-button data-part="effort-reset" variant="quiet" size="sm">Reset</ui-button><ui-slider data-part="effort-slider" min="0" max="3" step="1" value="2" aria-label="Thinking"></ui-slider></div></ui-popover>
+          <ui-button data-part="send" variant="primary" aria-label="Send" hidden><ui-icon name="arrow-up"></ui-icon></ui-button>
+          <ui-button data-part="stop" variant="primary" aria-label="Stop" hidden><ui-icon name="stop"></ui-icon></ui-button>
+        </div>
+      </block-composer>
+    </div>
+  </section>
+</main>
+</div>
+
+<section id="findings" class="findings">
+  <h2>What this trial found</h2>
+  <p>Option F of the Chat and Canvas exploration, chosen by the user on 2026-12-15 after two rounds: an outline whose rows open to their properties, a canvas to select and drag on, and a chat whose answers change the screen. All three write lines to one Compose session (<code>compose/session.js</code>), loaded by this prototype alone under a written exception (D215). The build spec, with its 16 cases, is in the exploration's folder of the project files; each case passed here in Chromium, Firefox and WebKit with the stand-in model.</p>
+
+  <h3>Two callers on one document</h3>
+  <p>A Compose session has one caller, set when it is made. This page needs two: the person, whose gestures, Undo and Accept apply at once, and the model, whose edits the policy judges as an agent's (D211). Each answer therefore runs in a session of its own, the agent caller over a replay of the person's script. When the answer ends, its part of that script (a <code># by agent</code> line, the ids it minted, its lines and its proposals) is replayed into the person's session. The history then says who applied each line, a proposal waits there for the person, and no kernel change was needed. A kernel that took a caller per run would make the replay unnecessary.</p>
+  <p>An answer that calls edit twice is two history entries, so one Undo takes back half of it. The model is told to make an answer's changes in one edit call; Discard undoes every entry the answer added, and only while nothing came after it.</p>
+
+  <h3>The model</h3>
+  <p><code>npm run serve</code> answers <code>/api/model</code> (<code>scripts/model-route.mjs</code>). The route reads <code>AFFINE_ANTHROPIC_API_KEY</code> from its own environment at each request, so the key never reaches the page; it accepts Opus, Sonnet and Haiku 5.5 and nothing else, and refuses a request from another origin. A GET says only whether a key is set, which is how the page chooses between the live model and the stand-in before it spends anything. The model gets Compose's four tools (describe, read, plan, edit), and the page runs the tool loop, because the tools act on the document in the page.</p>
+  <p>The composer's thinking stops map to the API as it was documented on 2026-12-15. Low, Medium and High are adaptive thinking at that effort. None turns thinking off where the model allows it: <code>disabled</code> on Haiku, <code>between_tools</code> on Sonnet. Opus 5.5 cannot turn thinking off at any effort, so None there is its lowest effort.</p>
+
+  <h3>What the kit lacked</h3>
+  <ul>
+    <li>A drop indicator and a drag label for moving elements in a laid-out screen: the canvas draws its own.</li>
+    <li>A tree with drag and drop and a property panel per row: <code>ui-tree</code> has no drag, so the outline is the page's own rows.</li>
+    <li>A pane width in lengths: <code>ui-splitter</code> holds a share in percent, and the spec's limits (an outline of 220 to 360px, a chat of 280 to 480px) are lengths, so the two resize handles are the page's own.</li>
+    <li>The Context and Suggestions menus are plain buttons; <code>ui-menu</code> would do once the composer's bar takes another menu beside its own.</li>
+    <li>In a 340px chat with those two menus, the composer's model button has no room for its label and shows only its caret (its <code>compact</code> state, D189).</li>
+    <li>The constants of the token system come from <code>tokens/registry.ts</code>, which a browser cannot import, and the catalog does not list them. So the page's world has no constants, and a <code>token set</code> line is not checked against the system here, as it is in the CLI.</li>
+  </ul>
+
+  <h3>Not verified</h3>
+  <p>No live model call was made while this was built: the session that built it had no key. The route's handling (the key, the models, the origin, the thinking settings) is held by Node tests against a fake upstream, run by <code>npm run check</code>.</p>
+</section>
+</body>
+</html>

@@ -16,6 +16,9 @@ section('prototypes');
   /** A text with its comments gone: HTML's and CSS's block comments everywhere, a `//` line comment only in a script file (in HTML and CSS it starts a protocol-relative address). */
   const stripCode = (path, text) => { const t = text.replace(/<!--[\s\S]*?-->/g, ''); return /\.(m?js|ts)$/i.test(path) ? stripJs(t) : stripCss(t); };
   const KEYS = ['id', 'name', 'summary', 'status', 'date', 'became'];
+  /** The written exceptions to the link rule, by prototype (prototypes/CLAUDE.md, D215): what else in the repo that one prototype alone may load. A name ending in / is a folder. */
+  const EXCEPTIONS = { 'chat-canvas': ['compose/', 'scripts/validate.mjs'] };
+  const excepted = (id, to) => (EXCEPTIONS[id] ?? []).some((e) => (e.endsWith('/') ? to.startsWith(e) : to === e));
   /** The places a text links or imports: html href and src, JS import and from, CSS @import and url(). Comments are stripped first: a comment loads nothing. Any case, spaces around `=` and inside `import (`. */
   const refsIn = (path, text) => {
     // a line comment only in a script file: in HTML and CSS `//` starts a protocol-relative address, which must be seen
@@ -53,7 +56,7 @@ section('prototypes');
       for (const ref of refsIn(path, text)) {
         if (/^[a-z][a-z0-9+.-]*:/i.test(ref) || ref.startsWith('/')) { out.push(`${path} links ${ref}: only a relative path into kit/, tokens/ or its own folder`); continue; }
         const to = posix.normalize(posix.join(posix.dirname(path), ref.split(/[?#]/)[0]));
-        const inside = to.startsWith(home) || /^(kit|tokens)\//.test(to);
+        const inside = to.startsWith(home) || /^(kit|tokens)\//.test(to) || excepted(own[0], to);
         if (!inside) out.push(`${path} links ${ref}, which is ${to}: only kit/, tokens/ and its own folder`);
         else if (!(to.startsWith(home) ? files[to] !== undefined : exists(to))) out.push(`${path} links ${ref}, which is ${to}: not in the tree`);
       }
@@ -61,7 +64,7 @@ section('prototypes');
     return out;
   };
   /** `files`: { path: text } of the system's folders. Every file but a built one (under a dist folder) and the ones that must name the folder (the check, scripts/check.mjs and scripts/check/, and scripts/build/registries.mjs's PROTOTYPES) may not name a path under it: code with its comments stripped, prose as written. */
-  const REVERSE = ['kit', 'tokens', 'site', 'demo', 'jig', 'scripts'];
+  const REVERSE = ['kit', 'tokens', 'site', 'demo', 'jig', 'scripts', 'compose'];
   const EXEMPT = ['scripts/check.mjs', 'scripts/check/', 'scripts/build/registries.mjs']; // a name ending in / is a folder
   const reverseProblems = (files, dir) => {
     const name = new RegExp(`(^|[^\\w-])${dir.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/`, 'i');
@@ -83,7 +86,7 @@ section('prototypes');
   const entries = here ? (await import(at(PROTOTYPES, 'registry.ts'))).default : [];
   const real = { entries, files: protoFiles, exists, dir: PROTOTYPES };
   const problems = here ? prototypeProblems(real) : [];
-  check(!problems.length, here ? `${PROTOTYPES}/: the registry is well formed (id, name, one sentence, a status of ${STATUSES.join(', ')}, a date, \`became\` only when promoted), each entry has its folder and index.html and each folder its entry, and every page links only kit/, tokens/ or its own files by relative paths that exist (${entries.length} prototypes)` : `${PROTOTYPES}/ is not in the tree: nothing to hold (the folder may move, D60)`, `${problems.slice(0, 6).join('; ')}. ${PROTOTYPES}/CLAUDE.md says how a prototype is made`);
+  check(!problems.length, here ? `${PROTOTYPES}/: the registry is well formed (id, name, one sentence, a status of ${STATUSES.join(', ')}, a date, \`became\` only when promoted), each entry has its folder and index.html and each folder its entry, and every page links only kit/, tokens/ or its own files by relative paths that exist, but for the written exceptions (${Object.entries(EXCEPTIONS).map(([k, v]) => `${k}: ${v.join(', ')}`).join('; ')}) (${entries.length} prototypes)` : `${PROTOTYPES}/ is not in the tree: nothing to hold (the folder may move, D60)`, `${problems.slice(0, 6).join('; ')}. ${PROTOTYPES}/CLAUDE.md says how a prototype is made`);
   const sysFiles = await textOf((await Promise.all(REVERSE.map(walkAll))).flat().filter((f) => !/\.(png|jpe?g|gif|webp|woff2?|ico)$/i.test(f)));
   const rev = reverseProblems(sysFiles, PROTOTYPES);
   check(!rev.length, `nothing in ${REVERSE.join(', ')} imports, links or names a file of ${PROTOTYPES}/ (${Object.keys(sysFiles).length} files; built files and ${EXEMPT.join(' and ')} aside), so the folder can move`, `${rev.slice(0, 6).join('; ')}. Only the site's list reads the registry, through PROTOTYPES and prototypes() in scripts/build/registries.mjs`);
@@ -113,7 +116,15 @@ section('prototypes');
     ['a protocol-relative stylesheet', withPage('<link rel="stylesheet" href=//cdn.example/x.css>'), 'only a relative path'],
     ['a protocol-relative url() in a style', withPage('<style>a { background: url(//cdn.example/x.png); }</style>'), 'only a relative path'],
     ['a link only in a comment', withPage('<!-- <link rel="stylesheet" href="https://cdn.example/x.css"> -->'), null],
+    ['an import of compose/ from a prototype with no exception', withPage('<script type="module">import \'../../compose/session.js\';</script>'), 'only kit/, tokens/ and its own folder'],
   ];
+  // the exception: chat-canvas alone may load compose/ and scripts/validate.mjs, and nothing more of scripts/
+  const cc = (js) => ({ ...base, entries: [{ ...base.entries[0], id: 'chat-canvas' }], files: { [`${PROTOTYPES}/registry.ts`]: '', [`${PROTOTYPES}/chat-canvas/index.html`]: '<script type="module" src="./app.js"></script>', [`${PROTOTYPES}/chat-canvas/app.js`]: js } });
+  cases.push(
+    ['chat-canvas importing compose/session.js and scripts/validate.mjs', cc("import '../../compose/session.js'; import '../../scripts/validate.mjs';"), null],
+    ['chat-canvas importing another file of scripts/', cc("import '../../scripts/serve.mjs';"), 'only kit/, tokens/ and its own folder'],
+    ['chat-canvas importing a compose/ file that does not exist', cc("import '../../compose/nothing.js';"), 'not in the tree'],
+  );
   const missed = cases.filter(([, src, want]) => { const got = prototypeProblems(src); return want === null ? got.length : !got.some((p) => p.includes(want)); }).map(([what, src]) => `${what}: ${prototypeProblems(src).slice(0, 2).join('; ') || 'nothing'}`);
   const named = (path, text) => reverseProblems({ [path]: text }, PROTOTYPES);
   const revCases = [
@@ -125,8 +136,14 @@ section('prototypes');
     ['the site route, which is no file', named('site/copy.mjs', `{ path: '/${PROTOTYPES}' }`), false],
     ['a built file', named('site/dist/site.html', `<a href="/${PROTOTYPES}/x/">x</a>`), false],
     ['the exempt generator', named('scripts/build/registries.mjs', `'${PROTOTYPES}/registry.ts'`), false],
+    ['compose importing a prototype', named('compose/x.js', `import '../${PROTOTYPES}/chat-canvas/app.js';`), true],
   ];
   const revMissed = revCases.filter(([, got, red]) => (got.length > 0) !== red).map(([what, got]) => `${what}: ${got[0] ?? 'nothing'}`);
-  check(!missed.length && !revMissed.length, `${PROTOTYPES}: both rules bite (${cases.length} fixtures of the registry and links, ${revCases.length} of the reverse), and a link only in a comment passes`, [...missed, ...revMissed].join(' | '));
+  check(!missed.length && !revMissed.length, `${PROTOTYPES}: both rules bite (${cases.length} fixtures of the registry and links, the exception among them, ${revCases.length} of the reverse), and a link only in a comment passes`, [...missed, ...revMissed].join(' | '));
+  // the model route that chat-canvas calls (scripts/model-route.mjs, D215): its Node tests, with a fake upstream
+  const { spawnSync } = await import('node:child_process');
+  const route = spawnSync(process.execPath, ['--test', '--test-reporter=tap', at('scripts/test/model-route.test.mjs')], { encoding: 'utf8' });
+  const passed = /^# pass (\d+)/m.exec(route.stdout)?.[1] ?? '0';
+  check(route.status === 0 && passed !== '0', `serve's model route: the key is read from the environment at each request and never answered, Fable and any other model refused, another origin refused, thinking None to High mapped per model (${passed} Node tests)`, `node --test scripts/test/model-route.test.mjs: ${(route.stdout + route.stderr).split('\n').filter((l) => /not ok|Error|assert/.test(l)).slice(0, 6).join(' | ')}`);
 }
 }
