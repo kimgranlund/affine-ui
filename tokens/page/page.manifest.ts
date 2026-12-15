@@ -60,6 +60,6 @@ export default defineTokens({
       use: "Where a sheet's label folds above its body; the floor keeps a focus ring inside the page at small text, and the two lines meet at 14px text. No tier multiplies it; the site reads it, no kit stylesheet does." },
     { tokens: ["--page-margin"], layer: "semantic", kind: "length", scales: "F",
       what: "The margin of a content area and the gap between surfaces in it: tier × H.",
-      use: "Around a page's content and between its sections; it grows with the tier. The popups (popover, menu, tooltip, hover card) read it too." },
+      use: "Around a page's content, between its sections, and between cards or other surfaces side by side; it grows with the tier. The popups (popover, menu, tooltip, hover card) read it too." },
   ],
 });

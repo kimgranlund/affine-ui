@@ -18,6 +18,7 @@
     "affine-ui-theme": "./bin/theme.mjs"
   },
   "exports": {
+    "./registry.json": "./registry.json",
     "./reset.css": "./reset.css",
     "./fonts.css": "./fonts.css",
     "./geometry.css": "./geometry.css",
@@ -38,6 +39,7 @@
     "access": "public"
   },
   "files": [
+    "registry.json",
     "*.css",
     "*.tokens.json",
     "bin",

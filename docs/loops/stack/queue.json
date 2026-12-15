@@ -1,5 +1,5 @@
 {
-  "next": 436,
+  "next": 437,
   "green": 150,
   "layers": [
     {
@@ -12066,6 +12066,41 @@
       "finished": "2026-12-15T19:21:39Z",
       "checked": "static",
       "commit": "76b1f90"
+    },
+    {
+      "id": "L-436",
+      "slug": "the-tokens-registry-affine-ui-tokens-reg",
+      "title": "The tokens registry: @affine-ui/tokens/registry.json lists every group with its tokens, values or formulas, guidance and file, and every theme with its attributes and overrides; index.json links it; each DTCG token carries its guide's sentence (issue #4)",
+      "files": [
+        "scripts/build/tokens-registry.mjs",
+        "scripts/build/dtcg.mjs",
+        "scripts/build/package-schemas.mjs",
+        "scripts/build/packages.mjs",
+        "scripts/check/package-rules.mjs",
+        "scripts/check/packages.mjs",
+        "packages/tokens/package.json",
+        "packages/tokens/README.md",
+        "tokens/page/page.manifest.ts"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-15T20:00:31Z",
+      "base": "350493a",
+      "started": "2026-12-15T20:00:31Z",
+      "before": [
+        "packages/tokens/README.md",
+        "packages/tokens/package.json",
+        "scripts/build/dtcg.mjs",
+        "scripts/build/package-schemas.mjs",
+        "scripts/build/packages.mjs",
+        "scripts/check/package-rules.mjs",
+        "scripts/check/packages.mjs",
+        "tokens/page/page.manifest.ts",
+        "scripts/build/tokens-registry.mjs"
+      ],
+      "finished": "2026-12-15T21:04:52Z",
+      "checked": "static",
+      "commit": "e4cd0b9"
     }
   ],
   "greenCounts": {

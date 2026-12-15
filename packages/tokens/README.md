@@ -47,13 +47,14 @@ You see `dist/main.css` holding the same system. Vite, Rollup and the others res
 | `fonts.css` | You want the faces: Inter, Inter Tight and IBM Plex Mono from Google Fonts, linked after the token files. |
 | `themes/<id>.css` | You want one of seven themes (`affine`, `editorial`, `glass`, `mauve-violet`, `sage-teal`, `soft-roomy`, `square-dense`), linked after the token files, with `data-affine-theme="<id>"` on the root. |
 | `groups/<id>.css` | You want one token group alone (`control`, `radius`, `type`, `small`, `levels`, `tiers`, `layout`, `popup`, `page`, `elevation`, `color`, `materials`, `motion`). A group that reads another's properties holds that group first, so each file loads alone and any combination works in any order. Use them or the system files, not both. |
+| `registry.json` | You want what each token is for: every group (its system, layers and file), each token's value or formula and its line in F (`2F - 8`), what it is for, when not to use it and what to use instead, and every theme with the attributes its root needs and what it overrides. |
 | `light.tokens.json`, `dark.tokens.json` | A tool reads the W3C Design Tokens format (Format and Color modules 2025.10), one file per scheme (below). |
 | `bin/theme.mjs` | You want a theme of your own from a jig change set: run it as `npx affine-ui-theme` (below). |
 | `CHANGELOG.md` | You want what changed in each version. |
 
 ## Tokens as DTCG JSON
 
-`light.tokens.json` and `dark.tokens.json` are the tokens in the [W3C Design Tokens format](https://www.designtokens.org/tr/2025.10/format/) (2025.10, value objects), generated from the same manifests as the stylesheets. A token is at `<group>.<name>`, the group's id and the custom property less its dashes: `control.control-height` is `--control-height`.
+`light.tokens.json` and `dark.tokens.json` (each token with its purpose as `$description`, from the same guide as `registry.json`) are the tokens in the [W3C Design Tokens format](https://www.designtokens.org/tr/2025.10/format/) (2025.10, value objects), generated from the same manifests as the stylesheets. A token is at `<group>.<name>`, the group's id and the custom property less its dashes: `control.control-height` is `--control-height`.
 
 - **Lengths are resolved at F = 14px**, the root's default, exact and never rounded (every line in F has a coefficient that is a multiple of 0.25), as `dimension` tokens. A derived token keeps its CSS `formula` and its `line` in F under `$extensions` with the key `io.github.kimgranlund.affine-ui`; a constant carries neither. Durations and the easing are `duration` and `cubicBezier`; a factor is a `number`; the focus ring is a `border`.
 - **Colour steps keep their OKLCH components digit for digit** (no hex), and an alpha step is sRGB with its alpha; a role is a reference (`{color.neutral-9}`), so each file holds one scheme's pick. Themes and palettes are left out.

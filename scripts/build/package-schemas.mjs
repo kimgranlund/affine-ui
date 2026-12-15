@@ -68,8 +68,9 @@ const shortExample = (e) => e.examples.map((x) => x.markup).sort((a, b) => a.len
 export const cdnFolder = (pkg, version) => `${CDN_BASE}${pkg}@${version}/`;
 /** What index.json says it is (D217): the one sentence an agent reads first. */
 export const INDEX_START = 'This file is the entry point to Affine UI: every component, pattern, block and shell, one item each. An item says when to use the part (use), its props, parts and shortest example, what it needs at run time (requires), and the files to load (load: stylesheets in order, then the define module; paths from load.root, the @affine-ui/kit package, or load.cdn; each tag in with is loaded by its own row too). page is a whole page with no bundler that loads any part through the loader, patterns included. For a part\'s full contract read its entry; the packages\' own registries are in registries.';
-/** The registries index.json links (D217): each package's list of what it ships. The tokens' joins with issue #4. */
+/** The registries index.json links (D217): each package's list of what it ships. */
 export const indexRegistries = (version) => ({
+  tokens: { file: '@affine-ui/tokens/registry.json', cdn: `${cdnFolder('@affine-ui/tokens', version)}registry.json` },
   kit: { file: '@affine-ui/kit/registry.json', cdn: `${cdnFolder('@affine-ui/kit', version)}registry.json` },
   catalog: { file: '@affine-ui/catalog/index.json', cdn: `${cdnFolder('@affine-ui/catalog', version)}index.json` },
 });
