@@ -1,5 +1,5 @@
 {
-  "next": 423,
+  "next": 424,
   "green": 145,
   "layers": [
     {
@@ -11789,6 +11789,23 @@
       "checked": "static",
       "commit": "eed2676",
       "green": "green-145"
+    },
+    {
+      "id": "L-423",
+      "slug": "compose-s-check-pins-node-s-tap-reporter",
+      "title": "compose's check pins Node's TAP reporter (found on the desktop, Node 26): its pass count read '# pass N', which Node 26's default spec reporter does not print, so all three lines failed with every test green",
+      "files": [
+        "scripts/check/compose.mjs"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-15T16:13:09Z",
+      "base": "4b0f38b6",
+      "started": "2026-12-15T16:13:10Z",
+      "before": [],
+      "finished": "2026-12-15T16:16:55Z",
+      "checked": "static",
+      "commit": "118cb563"
     }
   ],
   "greenCounts": {
