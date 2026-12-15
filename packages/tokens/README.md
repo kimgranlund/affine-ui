@@ -1,5 +1,7 @@
 # @affine-ui/tokens
 
+**Start at [`@affine-ui/catalog/index.json`](https://cdn.jsdelivr.net/npm/@affine-ui/catalog@__VERSION__/index.json)**: every component, pattern, block and shell, when to use it, the files it loads, what it needs at run time, and a whole page that loads any of them with no bundler.
+
 The token stylesheets of Affine UI: every length is a line of the font size of its scope, with the colour scales, motion, seven themes and the page base. Stylesheets, the tokens as DTCG JSON, and one bin, `affine-ui-theme`, that writes a theme of your own.
 
 ## Quick start: from a CDN, no install

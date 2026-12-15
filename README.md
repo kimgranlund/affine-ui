@@ -21,6 +21,8 @@ npm run serve      # then open http://127.0.0.1:8080/examples/plain-html/
 
 This section is for using the kit. `CLAUDE.md` is for changing Affine itself; you do not need it to write markup.
 
+Start at `@affine-ui/catalog/index.json` (`https://cdn.jsdelivr.net/npm/@affine-ui/catalog@0.45.0/index.json`): every component, pattern, block and shell, when to use it, the files it loads (`load`), what it needs at run time (`requires`), the packages' registries, and `page`, a whole page that loads any part through the loader with no bundler (`examples/plain-html/loader.html`, with the CDN's addresses).
+
 1. Install: `npm install @affine-ui/kit @affine-ui/catalog` (the kit brings `@affine-ui/tokens`). To work on Affine itself, clone the repository, run `npm ci` and `npm run build`: it writes the three packages to `dist/packages/`.
 2. Find the part: [kit/choices.ts](kit/choices.ts) answers "which element for this job" (with the npm package, the `choices` key of the catalog's `catalog.json`); the registries list every element (with the npm package, `index.json`): [components](kit/components/registry.ts), [patterns](kit/patterns/registry.ts), [blocks](kit/blocks/registry.ts), [shells](kit/shells/registry.ts).
 3. Read its manifest. With the npm package, `entries/<tag>.json` in `@affine-ui/catalog` is the whole entry of one element (`entries/ui-button.json`), found through `index.json`. In a clone, `kit/components/<id>/<id>.manifest.ts` (`<id>` is the tag without `ui-`) holds the same: props, parts, states, accessibility and `avoid`, whose `instead` names the element to use; the shape is [kit/manifest.ts](kit/manifest.ts), and how to use a component is [kit/CLAUDE.md](kit/CLAUDE.md). The `.ts` files are for one working on Affine itself.

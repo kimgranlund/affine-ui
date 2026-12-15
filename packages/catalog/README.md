@@ -1,5 +1,7 @@
 # @affine-ui/catalog
 
+**Start at [`@affine-ui/catalog/index.json`](https://cdn.jsdelivr.net/npm/@affine-ui/catalog@__VERSION__/index.json)**: every component, pattern, block and shell, when to use it, the files it loads, what it needs at run time, and a whole page that loads any of them with no bundler.
+
 What a model or a generator reads about `@affine-ui/kit` (same version): a prompt-sized index, one JSON entry and one JSON Schema per component, block and shell, the whole catalog, an A2UI table, element types for JSX and the markup validator. It ships JSON and Markdown, one script and one type file, and no other `.ts`: Node refuses a `.ts` under `node_modules` and a browser cannot import one.
 
 ## Install

@@ -1,5 +1,5 @@
 {
-  "next": 433,
+  "next": 434,
   "green": 150,
   "layers": [
     {
@@ -11977,6 +11977,38 @@
       "finished": "2026-12-15T18:31:11Z",
       "checked": "static, loader,pattern-badge,pattern-table",
       "commit": "8deadf9"
+    },
+    {
+      "id": "L-433",
+      "slug": "index-json-is-the-entry-point-d214-each-",
+      "title": "index.json is the entry point (D217): each item's load (the loader's row), start, registries and a whole no-bundler page; the kit's registry.json; every README and npm description points at index.json (issue #2, gaps 1, 2, 5)",
+      "files": [
+        "scripts/build/package-schemas.mjs",
+        "scripts/build/packages.mjs",
+        "scripts/build/catalog-text.mjs",
+        "scripts/check/packages.mjs",
+        "scripts/check/package-rules.mjs",
+        "scripts/check/readme-rules.mjs",
+        "scripts/check/examples.mjs",
+        "packages/kit/package.json",
+        "packages/tokens/package.json",
+        "packages/catalog/package.json",
+        "packages/kit/README.md",
+        "packages/tokens/README.md",
+        "packages/catalog/README.md",
+        "README.md",
+        "llms.txt",
+        "examples/plain-html/loader.html"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-15T18:39:02Z",
+      "base": "6711812",
+      "started": "2026-12-15T18:39:02Z",
+      "before": [],
+      "finished": "2026-12-15T18:51:08Z",
+      "checked": "static",
+      "commit": "573c80d"
     }
   ],
   "greenCounts": {

@@ -14,11 +14,15 @@ import { THEMES, themeFromChangeSet, themeInputs } from '../build/themes.mjs';
 import { dtcgFiles, dtcgDocument, dtcgTokens, DTCG_KEY, DTCG_EXCLUDES, DTCG_F } from '../build/dtcg.mjs';
 import { dtcgProblems } from './dtcg-rules.mjs';
 import { declaredProps, tokenGroups } from '../build/tokens.mjs';
-import { THEME_BIN, packageSources, packagePlan, packageGenerated, agentKeys } from '../build/packages.mjs';
+import { THEME_BIN, packageSources, packagePlan, packageGenerated, agentKeys, PAGE_EXAMPLE } from '../build/packages.mjs';
+import { toCdnText, CDN_BASE } from '../build/readme.mjs';
+import { entryPointProblems } from './readme-rules.mjs';
+/** index.json's bound (D217): a prompt's size; 64 KB until each item took its load. */
+const INDEX_BOUND = 80 * 1024;
 import { themeFromSet, themeCss } from '../theme.mjs';
 import { packageLanding, packageName, withSpecifiers, runtimeSpecifier, PACKAGES, PACKAGES_DIR } from '../build/package-paths.mjs';
 import { buildPackages, build, GENERATED } from '../build/outputs.mjs'; // the generated files, not in git (D63)
-import { packageEntries, packageSchemas, loaderTable, entrySchema, schemaInstance, SCHEMA_IDS, propAttribute, catalogEntries } from '../build/package-schemas.mjs';
+import { packageEntries, packageSchemas, loaderTable, kitRegistry, INDEX_START, entrySchema, schemaInstance, SCHEMA_IDS, propAttribute, catalogEntries } from '../build/package-schemas.mjs';
 import { jsonSchemaProblems, packageSetProblems, packageCeilingProblems, packageExportProblems, packageManifestProblems, resolveExport, packDry, allowScriptsProblems } from './package-rules.mjs';
 import { elementTypes } from '../build/package-types.mjs';
 import { packagedProse } from '../build/catalog-text.mjs'; // the packaged catalog.md's prose (L-252)
@@ -80,11 +84,11 @@ section('packages');
   // Fixtures for the pure rules, each broken once.
   {
     const bad = [];
-    const ok = ['core/element.js', 'components/button/button.css', 'components/button/button.define.js', 'jsx-runtime.js', 'jsx-dev-runtime.js', 'elements.d.ts', 'react.d.ts', 'package.json', 'README.md', 'CHANGELOG.md'];
+    const ok = ['registry.json', 'core/element.js', 'components/button/button.css', 'components/button/button.define.js', 'jsx-runtime.js', 'jsx-dev-runtime.js', 'elements.d.ts', 'react.d.ts', 'package.json', 'README.md', 'CHANGELOG.md'];
     const okTok = ['reset.css', 'fonts.css', 'geometry.css', 'color.css', 'color.srgb.css', 'motion.css', 'palettes.css', 'all.css', 'themes/glass.css', 'groups/control.css', 'bin/theme.mjs', 'light.tokens.json', 'dark.tokens.json', 'package.json', 'README.md', 'CHANGELOG.md'];
     const okCat = ['catalog.json', 'catalog.md', 'index.json', 'a2ui.json', 'entries/ui-button.json', 'entries/pattern-dialog.json', 'schemas/ui-button.schema.json', 'jsx.d.ts', 'bin/validate.mjs', 'package.json', 'README.md'];
     if (packageSetProblems('kit', ok).length || packageSetProblems('catalog', okCat).length || packageSetProblems('tokens', okTok).length) bad.push('a clean set is refused');
-    for (const [name, path, what] of [['kit', 'test/button.test.js', 'a test folder'], ['kit', 'components/button/button.test.js', 'a test file'], ['kit', 'components/button/button.manifest.ts', 'a manifest in the runtime'], ['kit', 'kit/choices.ts', 'a type file in the runtime'], ['kit', 'catalog.json', 'the catalog in the runtime'], ['kit', 'bin/validate.mjs', 'the validator in the runtime'],
+    for (const [name, path, what] of [['kit', 'test/button.test.js', 'a test folder'], ['kit', 'components/button/button.test.js', 'a test file'], ['kit', 'components/registry.json', 'a registry JSON other than the generated registry.json'], ['kit', 'components/button/button.manifest.ts', 'a manifest in the runtime'], ['kit', 'kit/choices.ts', 'a type file in the runtime'], ['kit', 'catalog.json', 'the catalog in the runtime'], ['kit', 'bin/validate.mjs', 'the validator in the runtime'],
       ['kit', 'prototypes/x/index.html', 'a prototype'], ['kit', 'components/button/CLAUDE.md', 'a guide'], ['kit', 'color/source/radix/blue.json', 'a source JSON'], ['kit', 'site/dist/site.html', 'a built page'], ['catalog', 'scripts/build.mjs', 'a script'], ['catalog', 'bin/other.mjs', 'a second bin script'], ['catalog', 'kit/core/element.js', 'a runtime script in the catalog'], ['catalog', 'kit/components/button/button.css', 'a stylesheet in the catalog'], ['catalog', 'kit/test/x.test.js', 'a test'], ['catalog', 'docs/model.md', 'a doc'], ['catalog', 'kit/manifest.ts', 'a .ts type file in the catalog (L-208)'], ['catalog', 'kit/components/button/button.manifest.ts', 'a .ts manifest in the catalog'], ['catalog', 'tokens/color/source/radix/blue.json', 'a colour source JSON in the catalog'], ['catalog', 'entries/ui-button.ts', 'an entry as .ts'], ['catalog', 'other.d.ts', 'a second .d.ts beside jsx.d.ts'], ['catalog', 'kit/jsx.d.ts', 'jsx.d.ts in a folder'], ['kit', 'jsx.d.ts', 'the catalog\'s type file in the kit'], ['kit', 'other.d.ts', 'a third type file in the kit'], ['kit', 'geometry.css', 'a token stylesheet in the kit'], ['tokens', 'core/signals.js', 'a script in the tokens'], ['tokens', 'bin/other.mjs', 'a second bin script in the tokens (D171)'], ['tokens', 'bin/theme.js', 'a .js bin in the tokens'], ['tokens', 'tokens.json', 'a third DTCG file in the tokens (L-285)'], ['tokens', 'light.json', 'a DTCG file by another name'], ['catalog', 'light.tokens.json', 'a DTCG file in the catalog'], ['kit', 'dark.tokens.json', 'a DTCG file in the kit'], ['kit', 'bin/theme.mjs', 'the theme bin in the kit'], ['catalog', 'bin/theme.mjs', 'the theme bin in the catalog'], ['tokens', 'themes/x.ts', 'a .ts file in the tokens'], ['tokens', 'jsx.d.ts', 'a type file in the tokens'], ['tokens', 'stray.css', 'a stylesheet the tokens do not name'], ['tokens', 'color/source/radix/blue.json', 'a source JSON in the tokens'], ['tokens', 'themes/x/y.css', 'a theme in a folder']])
       if (!packageSetProblems(name, [...({ kit: ok, tokens: okTok, catalog: okCat })[name], path]).some((p) => p.startsWith(path))) bad.push(`${what} (${path}) is not refused`);
     const pk = { exports: { './core/*': './core/*', './a.css': './a.css' }, sideEffects: ['./**/*.define.js', '**/*.css'], files: ['core'], bin: { x: './bin/v.mjs' } };
@@ -125,13 +129,14 @@ section('packages');
     for (const it of S.derived.idx.items) if (['components', 'patterns', 'blocks', 'shells'].includes(it.layer)) { catalogSet.add(`entries/${it.key}.json`); if (it.layer !== 'patterns') catalogSet.add(`schemas/${it.key}.schema.json`); }
     for (const f of ['catalog.json', 'catalog.md', 'index.json', 'a2ui.json', 'jsx.d.ts', 'bin/validate.mjs']) catalogSet.add(f);
     runtime.add('core/loader.data.js');
+    runtime.add('registry.json'); // D217: generated, the kit's own registry
   }
   // Files a package holds that no source line above names, each with its reason (package.json and README.md are the templates under packages/).
   const LICENSE_WHY = 'the root LICENSE, copied by the plan (D135)';
   const ALLOWED_EXTRA = { 'tokens': [['package.json', 'the package template, packages/tokens/'], ['README.md', 'the package template, packages/tokens/'], ['LICENSE', LICENSE_WHY]], 'kit': [['package.json', 'the package template, packages/kit/'], ['README.md', 'the package template, packages/kit/'], ['LICENSE', LICENSE_WHY]], 'catalog': [['package.json', 'the package template, packages/catalog/'], ['README.md', 'the package template, packages/catalog/'], ['LICENSE', LICENSE_WHY]] };
   // What the expected scripts import, transitively: a class file, a base or a shared helper is named by the file that needs it, never by a glob. The runtime's expected set takes it in, so each such file must exist too.
   const closureOf = {};
-  const GEN = (name, p) => (name === 'tokens' ? p === 'all.css' || p === 'CHANGELOG.md' || p === THEME_BIN || dtcgFiles().includes(p) || p.startsWith('groups/') : name === 'kit' ? ['core/loader.data.js', 'jsx-runtime.js', 'jsx-dev-runtime.js', 'elements.d.ts', 'react.d.ts', 'CHANGELOG.md'].includes(p) : p !== 'bin/validate.mjs' && p !== 'package.json' && p !== 'README.md');
+  const GEN = (name, p) => (name === 'tokens' ? p === 'all.css' || p === 'CHANGELOG.md' || p === THEME_BIN || dtcgFiles().includes(p) || p.startsWith('groups/') : name === 'kit' ? ['registry.json', 'core/loader.data.js', 'jsx-runtime.js', 'jsx-dev-runtime.js', 'elements.d.ts', 'react.d.ts', 'CHANGELOG.md'].includes(p) : p !== 'bin/validate.mjs' && p !== 'package.json' && p !== 'README.md');
   // The repo file a package file is copied from (a generated one names package.json, a file that exists).
   const sourceFor = (name, p) => (GEN(name, p) ? 'package.json' : name === 'tokens' ? (/^themes\//.test(p) ? `tokens/tokens.theme-${p.slice(7, -4)}.css` : /^(reset|fonts)\.css$/.test(p) ? `tokens/${p}` : `tokens/tokens.${p}`) : name === 'catalog' ? (p === 'bin/validate.mjs' ? 'scripts/validate.mjs' : p) : `kit/${p}`);
   for (const name of PACKAGES) {
@@ -782,7 +787,57 @@ section('packages');
       const keys = wanted.map((w) => w.key), size = Buffer.byteLength(indexText);
       const untyped = { ...idx, items: idx.items.map((i) => (i.props ? { ...i, props: i.props.map(({ values, ...p }) => ({ ...p, type: 'string' })) } : i)) }, noParts = { ...idx, items: idx.items.map((i) => ({ ...i, parts: ['nonsense'] })) };
       const dropped = { ...idx, items: idx.items.slice(1) }, noUse = { ...idx, items: idx.items.map((i, n) => (n ? i : { ...i, use: '' })) };
-      check(!indexProblems(idx, keys).length && size < 64 * 1024 && indexProblems(dropped, keys).length > 0 && indexProblems(noUse, keys).length > 0 && indexProblems(untyped, keys).some((p) => /type string|has values/.test(p)) && indexProblems(noParts, keys).some((p) => /parts/.test(p)) && idx.items.length === 83 + (keys.length - 83), `@affine-ui/catalog: index.json is ${(size / 1024).toFixed(1)} KB (under 64 KB, a prompt's size), names each of the ${keys.length} components, patterns, blocks and shells of the registries once, each with a use, an example, its entry file, and the props (attribute, type, values) and parts of its catalog entry; an index without one, with an empty use, with every prop a string or with wrong parts is refused (fixtures)`, `${indexProblems(idx, keys).slice(0, 4).join('; ')}${size >= 64 * 1024 ? `; ${size} bytes` : ''}`);
+      check(!indexProblems(idx, keys).length && size < INDEX_BOUND && indexProblems(dropped, keys).length > 0 && indexProblems(noUse, keys).length > 0 && indexProblems(untyped, keys).some((p) => /type string|has values/.test(p)) && indexProblems(noParts, keys).some((p) => /parts/.test(p)) && idx.items.length === 83 + (keys.length - 83), `@affine-ui/catalog: index.json is ${(size / 1024).toFixed(1)} KB (under 80 KB, a prompt's size; raised from 64 KB when each item took its load, D217), names each of the ${keys.length} components, patterns, blocks and shells of the registries once, each with a use, an example, its entry file, and the props (attribute, type, values) and parts of its catalog entry; an index without one, with an empty use, with every prop a string or with wrong parts is refused (fixtures)`, `${indexProblems(idx, keys).slice(0, 4).join('; ')}${size >= INDEX_BOUND ? `; ${size} bytes` : ''}`);
+      // 2b. the entry point (D217): index.json's head and each item's load are the loader's rows; its page is the example made the CDN's, valid, every address a file of the packages;
+      // the kit's registry.json lists every part (private ones too) with the same rows, each file in the runtime. Each rule is broken once on a fixture.
+      {
+        const table = loaderTable(repoCat), version = repoCat.version, kitReg = installError ? { items: [] } : JSON.parse(await readFile(inRun('registry.json'), 'utf8').catch(() => '{"items":[]}'));
+        const pageWant = toCdnText(await read(PAGE_EXAMPLE), version);
+        const headProblems = (x) => {
+          const out = [];
+          if (x.start !== INDEX_START) out.push('start is not the entry sentence');
+          if (x.load?.root !== '@affine-ui/kit/' || x.load?.cdn !== `${CDN_BASE}@affine-ui/kit@${version}/`) out.push('load names no root and CDN folder of the kit at this version');
+          if (x.registries?.kit?.file !== '@affine-ui/kit/registry.json' || x.registries?.catalog?.file !== '@affine-ui/catalog/index.json') out.push('registries do not name the kit\'s registry.json and this file');
+          if (x.page?.html !== pageWant) out.push(`page.html is not ${PAGE_EXAMPLE} with the CDN's addresses`);
+          for (const i of x.items) { const row = table[i.tag ?? i.selector]; if (!row) out.push(`${i.key}: the loader has no row`); else if (JSON.stringify(i.load) !== JSON.stringify(row)) out.push(`${i.key}: load is not the loader's row`); }
+          for (const i of x.items) { const e = wanted.find((w) => w.key === i.key)?.entry; if (JSON.stringify(i.requires ?? null) !== JSON.stringify(e?.requires ?? null)) out.push(`${i.key}: requires is not its catalog entry's`); }
+          return out;
+        };
+        const pageErrors = validate(pageWant, repoCat).errors.map((e) => e.id);
+        const addresses = [...pageWant.matchAll(/https:\/\/cdn\.jsdelivr\.net\/npm\/@affine-ui\/(tokens|kit)@[^/]+\/([^"'\s]+)/g)].map((m) => [m[1], m[2]]);
+        const unresolved = installError ? [] : addresses.filter(([pkgName, f]) => !existsSync((pkgName === 'kit' ? inRun : inTok)(f)));
+        const regProblems = (r) => {
+          const out = [], keys = [...wanted.map((w) => w.key), ...repoCat.blocks.concat(repoCat.shells).flatMap((b) => b.private.map((x) => x.tag))];
+          const have = r.items.map((i) => i.key);
+          for (const k of keys) if (!have.includes(k)) out.push(`${k} is not in registry.json`);
+          if (new Set(have).size !== have.length || have.length !== keys.length) out.push('registry.json names a part twice or one no registry has');
+          for (const i of r.items) { const row = table[i.tag ?? i.selector]; if (JSON.stringify(i.load) !== JSON.stringify(row)) out.push(`${i.key}: load is not the loader's row`); else for (const f of [...row.css, ...(row.define ? [row.define] : [])]) if (!installError && !existsSync(inRun(f))) out.push(`${i.key}: ${f} is not in the kit`); }
+          if (r.start?.file !== '@affine-ui/catalog/index.json' || r.loader?.module !== 'core/loader.js') out.push('registry.json does not say where to start or name the loader');
+          return out;
+        };
+        const firstRow = Object.keys(table)[0];
+        const fx = [
+          ['an item whose load differs', headProblems({ ...idx, items: idx.items.map((i, n) => (n ? i : { ...i, load: { css: [] } })) }), /load is not/],
+          ['a page that is not the example', headProblems({ ...idx, page: { ...idx.page, html: (idx.page?.html ?? '').replace('startLoader(table);', '') } }), /page\.html/],
+          ['no registries', headProblems({ ...idx, registries: {} }), /registries/],
+          ['a registry missing a private component', regProblems({ ...kitReg, items: kitReg.items.filter((i) => i.kind !== 'private') }), /not in registry\.json/],
+          ['a registry row with a file the kit lacks', regProblems({ ...kitReg, items: kitReg.items.map((i, n) => (n ? i : { ...i, load: { ...i.load, css: ['components/gone/gone.css'] } })) }), /load is not|not in the kit/],
+        ].filter(([, got, re]) => !got.some((p) => re.test(p))).map(([w]) => w);
+        const got = [...headProblems(idx), ...regProblems(kitReg), ...pageErrors.map((e) => `page: ${e}`), ...unresolved.map(([pk, f]) => `page: ${pk}/${f} is not a file of the package`)];
+        check(!installError && !got.length && !fx.length && addresses.length >= 4 && !!firstRow, `@affine-ui/catalog: index.json is the entry point (D217): its start, the kit's load root and CDN folder, the registries; each item's load is the loader's row and its requires its entry's; page is ${PAGE_EXAMPLE} with the CDN's addresses (${addresses.length}, each a file of the installed packages), and the validator passes it; @affine-ui/kit's registry.json lists all ${kitReg.items.length} parts, private ones too, each load the loader's row with every file in the kit (${5 - fx.length} of 5 fixtures red)`, [...got.slice(0, 6), ...fx.map((w) => `fixture not caught: ${w}`)].join('; '));
+      }
+      // 2c. every package points at the entry point (D217): the README's first paragraph and the npm description, as installed
+      {
+        const got = [], fx = [];
+        for (const [name, dir] of [['tokens', inTok], ['kit', inRun], ['catalog', inCat]]) {
+          const readme = await readFile(dir('README.md'), 'utf8').catch(() => ''), pkg = JSON.parse(await readFile(dir('package.json'), 'utf8').catch(() => '{}'));
+          got.push(...entryPointProblems(name, readme, pkg));
+          if (!entryPointProblems(name, readme.replace('@affine-ui/catalog/index.json', '@affine-ui/catalog/catalog.md'), pkg).length) fx.push(`${name}: a README naming catalog.md instead`);
+          if (!entryPointProblems(name, readme, { ...pkg, description: 'Affine UI.' }).length) fx.push(`${name}: a description that does not start with it`);
+          if (!entryPointProblems(name, readme, { ...pkg, version: '0.0.1' }).length) fx.push(`${name}: a CDN address at another version`);
+        }
+        check(!installError && !got.length && !fx.length, '@affine-ui/tokens, kit and catalog, as installed: the README\'s first paragraph names @affine-ui/catalog/index.json and its CDN address at the version, and the npm description starts "Start at @affine-ui/catalog/index.json." (D217); a README naming catalog.md, another description and another version each fail (9 fixtures)', [...got, ...fx.map((f) => `fixture not caught: ${f}`)].join('; '));
+      }
       // 3. each entry and schema file is its catalog entry and schema, derived again from the repo's catalog
       const plain = withSpecifiers(repoCat), entries = packageEntries(plain), schemas = packageSchemas(repoCat);
       const filesBad = [];

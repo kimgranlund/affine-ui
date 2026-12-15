@@ -236,3 +236,14 @@ export function themingProblems(pageHtml, themeHtml, { tokenText, themeIds, them
   }
   return problems;
 }
+/**
+ * What keeps a built package from pointing at the entry point (D217): its README's first paragraph under the title names `@affine-ui/catalog/index.json` with the CDN address at the package's version,
+ * and its npm description starts by naming it. `readme` and `pkg` are the built package's README text and package.json object.
+ */
+export function entryPointProblems(name, readme, pkg) {
+  const out = [], first = (readme.split('\n').slice(1).find((l) => l.trim()) ?? '');
+  const cdn = `https://cdn.jsdelivr.net/npm/@affine-ui/catalog@${pkg.version}/index.json`;
+  if (!first.includes('@affine-ui/catalog/index.json') || !first.includes(cdn)) out.push(`${name}: the README's first paragraph does not name @affine-ui/catalog/index.json and ${cdn}`);
+  if (!String(pkg.description ?? '').startsWith('Start at @affine-ui/catalog/index.json.')) out.push(`${name}: the npm description does not start "Start at @affine-ui/catalog/index.json."`);
+  return out;
+}
