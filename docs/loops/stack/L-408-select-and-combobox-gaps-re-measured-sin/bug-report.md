@@ -1,6 +1,6 @@
 # Firefox bug report (L-408): to file at bugzilla.mozilla.org
 
-The user files it; nothing here was sent. Attach `repro.html` from this folder, with `html { zoom: 2 }` added to its style (it is shown without, as the baseline).
+Filed 2026-12-15 as https://bugzilla.mozilla.org/show_bug.cgi?id=2105683. Attach `repro.html` from this folder, with `html { zoom: 2 }` added to its style (it is shown without, as the baseline).
 
 **Product / component:** Core, CSS Parsing and Computation.
 

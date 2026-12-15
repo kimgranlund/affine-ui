@@ -1,6 +1,6 @@
 # WebKit bug report (L-403): to file at bugs.webkit.org
 
-The user files it; nothing here was sent. Attach `repro.html` from this folder.
+Filed 2026-12-15 as https://bugs.webkit.org/show_bug.cgi?id=336176. Attach `repro.html` from this folder.
 
 **Component:** WebKitGTK or WPE (Linux port). Seen only in Playwright's Linux WebKit build; check it once in a WebKitGTK MiniBrowser or Epiphany before filing, and name the port it shows in.
 
