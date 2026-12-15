@@ -208,7 +208,9 @@ const doneInTree = (q, l, spec) => {
   // The scope's work goes into one commit, over what the builder left committed too: the tree goes back to the merge base with the changes kept, and everything of the scope is added.
   wgit(['reset', '-q', '--soft', wgit(['merge-base', tip(), 'HEAD']).stdout.trim()]);
   const mine = (p) => inScope(p, l.files) || (under(p, own) && !/\/log\.md$/.test(p)), stray = [], paths = new Set();
-  for (const e of status(at)) for (const p of [e.path, e.orig].filter(Boolean)) { if (p === 'node_modules' || GENERATED.some((g) => g.test(p))) continue; if (mine(p)) paths.add(p); else stray.push(p); }
+  // The digest is the stack's own file (as in the main tree): what the builder left of it is put back, and it is written below from the rebased commit's sources.
+  wgit(['reset', '-q', '--', DIGEST]); wgit(['checkout', '-q', '--', DIGEST]);
+  for (const e of status(at)) for (const p of [e.path, e.orig].filter(Boolean)) { if (p === 'node_modules' || p === DIGEST || GENERATED.some((g) => g.test(p))) continue; if (mine(p)) paths.add(p); else stray.push(p); }
   if (stray.length) die(`changed in the worktree outside ${l.id}'s scope: ${stray.slice(0, 8).join(', ')}${stray.length > 8 ? ` and ${stray.length - 8} more` : ''}. Widen the scope with a new stack layer, or put them back`);
   // A deletion the builder staged (git mv, git rm) matches no file and no index entry, and `git add` refuses such a path: it is already in the index.
   for (const p of [...paths]) if (!existsSync(join(at, p)) && !wgit(['ls-files', '--', p]).stdout.trim()) paths.delete(p);
@@ -225,12 +227,15 @@ const doneInTree = (q, l, spec) => {
     const r = wgit(['rebase', tip()]);
     if (r.status !== 0) { const c = wgit(['diff', '--name-only', '--diff-filter=U']).stdout.trim().split('\n').filter(Boolean); wgit(['rebase', '--abort']); uncommit(); die(`${l.id} does not rebase on HEAD: ${c.join(', ') || r.stderr.trim()}. The work is kept uncommitted in ${l.worktree}: bring HEAD's change in by hand, then run done again`); }
     let webkitOwed = false;
+    // The digest the gate reads, and the one committed, is the rebased commit's own (its STATE.md, queue and package.json): written and folded into the stack layer's commit.
+    if (existsSync(join(at, DIGEST))) { run('node', ['scripts/state-digest.mjs'], at); if (wgit(['diff', '--quiet', '--', DIGEST]).status !== 0) { wgit(['add', '--', DIGEST]); wgit(['commit', '-q', '--amend', '--no-edit']); } }
     const fail = (why, r2, what) => { console.error(failing(r2, `${l.id}-${what}`)); uncommit(); die(why); };
     const build = run('npm', ['run', 'build'], at); if (build.status !== 0) { process.stderr.write(build.stdout + build.stderr); uncommit(); die('the build failed'); }
     const stat = run('node', ['scripts/check.mjs', '--static'], at); if (stat.status !== 0) fail('the static check is red', stat, 'static'); if (unrun(stat.stdout)) { uncommit(); die(unrun(stat.stdout)); }
     if (only) { const part = run('node', ['scripts/check.mjs', '--only', only, OWED_FLAG], at); if (part.status !== 0) fail(`the tests of ${only} are red`, part, 'only'); if (unrun(part.stdout)) { uncommit(); die(unrun(part.stdout)); } webkitOwed = skipsIn(part.stdout).owed; }
     if (wgit(['rev-parse', 'HEAD~1']).stdout.trim() !== tip()) { uncommit(); die(`HEAD moved while ${l.id} was gated: run done again, which rebases and gates it once more`); }
     const d = dirtyIn(l); if (d.length) { uncommit(); dirty(); }
+    if (digestPaths().length) git(['checkout', 'HEAD', '--', DIGEST]); // the main tree's digest follows the queue's writes; the commit brings its own, and the fold below writes it again
     const ff = git(['merge', '--ff-only', branchOf(l.id)]); if (ff.status !== 0) { uncommit(); die(`HEAD could not be fast-forwarded to ${branchOf(l.id)}: ${(ff.stderr || ff.stdout).trim()}`); }
     l.checked = (only ? `static, ${only}` : 'static'); if (webkitOwed && only) { l.webkitOwed = true; l.checked += ', WebKit owed'; } else delete l.webkitOwed;
   } else { l.checked = l.checked ?? 'static'; }

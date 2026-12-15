@@ -22,13 +22,13 @@ export async function worktreeProblems({ stack, digest, env }) {
   const rebasing = (cwd) => existsSync(join(cwd, sh('git', ['rev-parse', '--git-path', 'rebase-merge'], cwd).stdout.trim()));
   try {
     await put(`${bin}/npm`, '#!/bin/sh\n[ -f "$TMPDIR/dirty" ] && echo 9 > "$STACK_ROOT/l.txt"\nexit 0\n', 0o755);
-    await put(join(repo, 'scripts/check.mjs'), "import { existsSync } from 'node:fs'; if (existsSync('red.txt')) { console.log('FAIL  red.txt is in the folder the check ran in'); process.exit(1); } console.log('pass  x'); process.exit(0);\n");
+    await put(join(repo, 'scripts/check.mjs'), "import { existsSync, readFileSync } from 'node:fs'; if (existsSync('red.txt')) { console.log('FAIL  red.txt is in the folder the check ran in'); process.exit(1); } if (existsSync('docs/STATE.md') && readFileSync('docs/STATE.md', 'utf8').includes('marker-l419') && !readFileSync('docs/STATE.digest.md', 'utf8').includes('marker-l419')) { console.log('FAIL  the digest is behind STATE.md'); process.exit(1); } console.log('pass  x'); process.exit(0);\n");
     await put(join(repo, 'scripts/state-digest.mjs'), await readFile(digest, 'utf8'));
     await put(join(repo, 'package.json'), '{"version":"1.0.0"}\n'); await put(join(repo, '.gitignore'), '.claude/worktrees/\nnode_modules/\n');
     await put(join(repo, 'docs/STATE.md'), '# S\n\n## Open decisions (r)\n\n- none\n\n## Known gaps\n\n### Tracked (t)\n\n- a\n'); await put(join(repo, 'docs/loops/stack/queue.json'), '{"next":1,"green":0,"layers":[]}\n');
     for (const f of 'abcdefghijl') await put(join(repo, `${f}.txt`), '0\n');
     sh('git', ['init', '-q']); sh('git', ['add', '-A']); sh('git', ['commit', '-qm', 'base']);
-    const ids = {}; for (const [name, file] of [['a', 'a.txt'], ['a2', 'a.txt'], ['b', 'b.txt'], ['c', 'c.txt'], ['d', 'd.txt'], ['e', 'e.txt'], ['f', 'f.txt'], ['g', 'g.txt'], ['h', 'h.txt'], ['i', 'i.txt'], ['j', 'j.txt'], ['k', 'a.txt'], ['l', 'l.txt']]) ids[name] = stk('add', `Probe ${name}`, '--files', file).stdout.split(' ')[0];
+    const ids = {}; for (const [name, file] of [['a', 'a.txt'], ['a2', 'a.txt'], ['b', 'b.txt'], ['c', 'c.txt'], ['d', 'd.txt'], ['e', 'e.txt'], ['f', 'f.txt'], ['g', 'g.txt'], ['h', 'h.txt'], ['i', 'i.txt'], ['j', 'j.txt'], ['k', 'a.txt'], ['l', 'l.txt'], ['m', 'docs/STATE.md']]) ids[name] = stk('add', `Probe ${name}`, '--files', file).stdout.split(' ')[0];
     sh('git', ['add', '-A']); sh('git', ['commit', '-qm', 'queued']);
     const tree = (n) => join(repo, '.claude/worktrees', `stack-${ids[n]}`), branches = () => git('branch', '--list', 'stack/*'), count = (from) => Number(git('rev-list', '--count', `${from}..HEAD`)), state = (n) => JSON.parse(readFileSync(join(repo, 'docs/loops/stack/queue.json'), 'utf8')).layers.find((l) => l.id === ids[n]);
     const start = (n) => stk('start', ids[n], '--worktree');
@@ -115,6 +115,12 @@ export async function worktreeProblems({ stack, digest, env }) {
     stk('drop', ids.g, 'not needed'); start('j'); await put(join(tree('j'), 'j.txt'), '2\n'); sh('git', ['add', '-A'], tree('j')); sh('git', ['commit', '-qm', `${ids.j}: Probe j`], tree('j')); sh('git', ['merge', '--ff-only', `stack/${ids.j}`]);
     const landed = git('rev-parse', 'HEAD~1'), rerun = stk('done', ids.j);
     say(rerun.status === 0 && state('j').state === 'done' && count(landed) === 1 && !existsSync(tree('j')) && !branches().includes(ids.j), `done, a rerun after the fast-forward: not recorded alone (exit ${rerun.status}): ${text(rerun)}`);
+
+    // The digest (L-419): a worktree stack layer that changes STATE.md lands with the digest written from its own commit, whether the builder left it stale or rewrote it, and is not refused for it.
+    start('m'); const st = join(tree('m'), 'docs/STATE.md'); await put(st, readFileSync(st, 'utf8') + '- marker-l419\n');
+    await put(join(tree('m'), 'docs/STATE.digest.md'), 'a stale digest\n');
+    const doneM = stk('done', ids.m);
+    say(doneM.status === 0 && git('show', 'HEAD:docs/STATE.digest.md').includes('marker-l419'), `done, a worktree stack layer that changes STATE.md: not landed with the digest of its own commit (exit ${doneM.status}): ${text(doneM)}`);
   } catch (error) { bad.push(`the throwaway repo: ${String(error.message).split('\n')[0]}`); }
   finally { for (const p of [repo, bin]) await rm(p, { recursive: true, force: true }); }
   return bad;

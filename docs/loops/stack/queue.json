@@ -1,5 +1,5 @@
 {
-  "next": 419,
+  "next": 420,
   "green": 142,
   "layers": [
     {
@@ -11709,6 +11709,24 @@
       "finished": "2026-12-15T02:56:29Z",
       "commit": "f2de5b10",
       "green": "green-142"
+    },
+    {
+      "id": "L-419",
+      "slug": "the-worktree-route-takes-the-digest-as-t",
+      "title": "The worktree route takes the digest as the stack's own file (found in L-418): done neither refuses a regenerated docs/STATE.digest.md in a worktree nor gates a stale one; it writes the digest from the rebased commit's sources and commits it with the layer",
+      "files": [
+        "scripts/stack.mjs",
+        "scripts/stack-worktree-fixtures.mjs"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-15T03:15:08Z",
+      "base": "c836d180",
+      "started": "2026-12-15T03:15:08Z",
+      "before": [],
+      "finished": "2026-12-15T03:18:30Z",
+      "checked": "static",
+      "commit": "3c777e76"
     }
   ],
   "greenCounts": {
