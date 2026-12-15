@@ -578,6 +578,15 @@
         "prototypes/CLAUDE.md#Author",
         "prototypes/registry.ts"
       ]
+    },
+    {
+      "id": "author-compose",
+      "as": "author",
+      "task": "Add a command to Compose that sets several attributes on a set of nodes.",
+      "expect": [
+        "compose/CLAUDE.md#Author",
+        "compose/commands.js"
+      ]
     }
   ]
 }

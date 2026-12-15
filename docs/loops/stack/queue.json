@@ -11768,7 +11768,7 @@
       "before": [],
       "finished": "2026-12-15T08:15:29Z",
       "checked": "static",
-      "commit": "7a57549"
+      "commit": "01913ea"
     },
     {
       "id": "L-422",
@@ -11779,11 +11779,14 @@
         "docs/loops/route-trial/tasks.json"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-15T08:12:21Z",
       "base": "8ccee72",
       "started": "2026-12-15T08:12:22Z",
-      "before": []
+      "before": [],
+      "finished": "2026-12-15T08:15:29Z",
+      "checked": "static",
+      "commit": "eed2676"
     }
   ],
   "greenCounts": {
