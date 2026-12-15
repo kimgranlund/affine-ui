@@ -1,6 +1,6 @@
 {
-  "next": 424,
-  "green": 145,
+  "next": 425,
+  "green": 146,
   "layers": [
     {
       "id": "L-001",
@@ -11805,11 +11805,32 @@
       "before": [],
       "finished": "2026-12-15T16:16:55Z",
       "checked": "static",
-      "commit": "118cb563"
+      "commit": "118cb563",
+      "green": "green-146"
+    },
+    {
+      "id": "L-424",
+      "slug": "artifacts-is-the-publish-source-the-user",
+      "title": "artifacts/ is the publish source (the user's 'make all artifacts repo local in artifacts folder', D213): every claude.ai page of docs/registry.ts has its bytes committed at artifacts/<id>/index.html, a row names it as local, check holds rows and folders to each other and a generated page's copy to its published hash, and /publish copies a green batch's page there before uploading from it",
+      "files": [
+        "artifacts",
+        "docs/registry.ts",
+        "scripts/check/records.mjs",
+        ".claude/skills/publish/SKILL.md",
+        "CLAUDE.md",
+        ".claude/CLAUDE.md",
+        "docs/vocabulary.json"
+      ],
+      "after": [],
+      "state": "active",
+      "asked": "2026-12-15T16:20:03Z",
+      "base": "a3900a20",
+      "started": "2026-12-15T16:20:04Z",
+      "before": []
     }
   ],
   "greenCounts": {
-    "total": 11339,
+    "total": 11345,
     "chromium": 3558,
     "firefox": 3557,
     "webkit": 3555,
@@ -11820,5 +11841,5 @@
       "webkit": 3554
     }
   },
-  "greenPlatform": "linux"
+  "greenPlatform": "darwin"
 }
