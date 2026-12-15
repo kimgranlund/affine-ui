@@ -2,13 +2,37 @@
 
 The runtime of Affine UI: light-DOM web components, patterns, blocks and shells, one CSS file each, with element types for TypeScript and JSX. Every length is a line of the font size of its scope; the lengths come from `@affine-ui/tokens`, which this package depends on at the same version, and the kit is headless without them.
 
+## Quick start: from a CDN, no install
+
+A page with no build loads the kit from a CDN. jsDelivr serves each published file at its path in the package, pinned to a version, so one import map entry takes every `@affine-ui/kit/` specifier there. The loader links each tag's stylesheets and imports its define file the first time the tag appears, in the markup or inserted later:
+
+```html
+<!doctype html>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@affine-ui/tokens@__VERSION__/all.css">
+<script type="importmap">
+{ "imports": { "@affine-ui/kit/": "https://cdn.jsdelivr.net/npm/@affine-ui/kit@__VERSION__/" } }
+</script>
+<script type="module">
+  import { startLoader } from '@affine-ui/kit/core/loader.js';
+  import table from '@affine-ui/kit/core/loader.data.js';
+  startLoader(table);
+</script>
+<ui-button variant="primary">Save</ui-button>
+```
+
+Save it as `index.html` and serve the folder over http (`npx serve`, `python3 -m http.server`): you see a primary button, 30px tall at 14px text. The loader finds the files by its own address, so run it as the package's own file, through an import map or from the CDN, and not inside a bundle, which moves it. unpkg serves the same paths (`https://unpkg.com/@affine-ui/kit@__VERSION__/`); a CDN that rewrites modules into its own folders, such as esm.sh, moves the loader away from the files it looks for. Pin the version in every address: the kit and the tokens move together.
+
+Without the loader, a page loads what it uses: each tag's define file and stylesheet, a base's stylesheet first (`text-field.css` before `input.css`), and a child tag's own (`ui-option` for `ui-select`); the catalog's `load` lists them. Every export is its file's path, so a bundler, an import map prefix and a CDN (`https://cdn.jsdelivr.net/npm/@affine-ui/kit@__VERSION__/components/button/button.css`) read one specifier.
+
 ## Install
 
 ```bash
 npm install @affine-ui/kit
 ```
 
-## Quick start
+## Quick start: with a bundler
+
+Import the token files and each component's stylesheet and define file by their bare specifiers. A bundler resolves them through the package's `exports`, and none of them names a folder of your project:
 
 ```js
 // main.js
@@ -23,23 +47,7 @@ import '@affine-ui/kit/components/button/button.define.js';
 npx esbuild main.js --bundle --outdir=dist
 ```
 
-Load `dist/main.js` and `dist/main.css` in a page that holds `<ui-button variant="primary">Save</ui-button>`: you see a primary button, 30px tall at 14px text. Every export is its file's path, so a bundler, an import map prefix and a CDN (`https://cdn.jsdelivr.net/npm/@affine-ui/kit@__VERSION__/components/button/button.css`) read one specifier. A bare `import '@affine-ui/kit/components/button/button.define.js'` needs a bundler or an import map; a page with neither writes the relative path `node_modules/@affine-ui/kit/components/button/button.define.js`.
-
-A page loads what it uses: each tag's define file and stylesheet, a base's stylesheet first (`text-field.css` before `input.css`), and a child tag's own (`ui-option` for `ui-select`); the catalog's `load` lists them. Or let the loader do it: it links each tag's stylesheets and imports its define file the first time the tag appears, in the markup or inserted later. It finds the files by its own address, so run it as the package's own file, through an import map as below or from the CDN, and not inside a bundle, which moves it. Save the page as `index.html` in the project root and serve the folder over http: a module script does not load from a file address in Chrome or Safari.
-
-```html
-<!doctype html>
-<link rel="stylesheet" href="node_modules/@affine-ui/tokens/all.css">
-<script type="importmap">
-{ "imports": { "@affine-ui/kit/": "./node_modules/@affine-ui/kit/" } }
-</script>
-<script type="module">
-  import { startLoader } from '@affine-ui/kit/core/loader.js';
-  import table from '@affine-ui/kit/core/loader.data.js';
-  startLoader(table);
-</script>
-<ui-button variant="primary">Save</ui-button>
-```
+Load `dist/main.js` and `dist/main.css` in a page that holds `<ui-button variant="primary">Save</ui-button>`: you see a primary button, 30px tall at 14px text. Vite takes the same `main.js` with no config: put `<script type="module" src="/main.js"></script>` in `index.html` and it injects the CSS imports; the root README has the Vite, Rollup, React, Vue, Svelte and Astro examples.
 
 ## Which file for what
 
@@ -127,10 +135,10 @@ define('x-chips', XChips);
 
 ```html
 <!doctype html>
-<link rel="stylesheet" href="node_modules/@affine-ui/tokens/all.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@affine-ui/tokens@__VERSION__/all.css">
 <link rel="stylesheet" href="x-chips.css">
 <script type="importmap">
-{ "imports": { "@affine-ui/kit/": "./node_modules/@affine-ui/kit/" } }
+{ "imports": { "@affine-ui/kit/": "https://cdn.jsdelivr.net/npm/@affine-ui/kit@__VERSION__/" } }
 </script>
 <script type="module" src="x-chips.define.js"></script>
 <x-chips aria-label="Size" value="m">
@@ -140,7 +148,7 @@ define('x-chips', XChips);
 </x-chips>
 ```
 
-Serve the folder over http and load the page. Each chip is one control height tall, the row is one tab stop, Left and Right move among the chips, a click sets `value` and fires `beforechange`, then `input` and `change`, and the row notes `crowded` when it scrolls.
+Serve the folder over http and load the page (a bundler takes the same files with the import map left out). Each chip is one control height tall, the row is one tab stop, Left and Right move among the chips, a click sets `value` and fires `beforechange`, then `input` and `change`, and the row notes `crowded` when it scrolls.
 
 What each part is for:
 

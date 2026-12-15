@@ -147,7 +147,7 @@ const STALE_README = [[/\baffine-ui-catalog\b/, 'the old package name affine-ui-
 const README_EXEMPT = ['package.json', 'README.md', 'LICENSE'];
 /**
  * What is wrong with one of the three package READMEs (L-304, D141, L-310), the text as built (`text`, `__VERSION__` filled) and its template (`template`):
- * the template holds no literal version; every version in the text outside a CDN address is `version`; each `@affine-ui/...` specifier and CDN address and each `node_modules/@affine-ui/...` path names a file or export of a built package, and each
+ * the template holds no literal version; every version in the text outside a CDN address is `version`; each `@affine-ui/...` specifier and CDN address names a file or export of a built package, no `node_modules/@affine-ui/...` path is written (a page reads the CDN, a bundler the specifier), and each
  * `@affine-ui/<name>` outside an install line is one of the three; the first cell of a table row names a file or a folder the package holds (`<x>` matches one name, `*` any text, a file's cell the whole name, a folder's what lies under it);
  * every top-level file and folder of the package is named by a code span outside a fence that is no specifier, address or `node_modules` path; an install line names only the three packages and the README installs its own; it links the repository and,
  * apart, the root README; no stale wording; and per package: the catalog names each key of its `catalog.json` and says its `load` names exactly the packages the catalog's entries do, the tokens README names each face `fonts.css` imports and the
@@ -161,7 +161,7 @@ export function packageReadmeProblems(text, ctx) {
   if (/\b\d+\.\d+\.\d+\b/.test(template)) out.push(`the template holds a literal version (${/\b\d+\.\d+\.\d+\b/.exec(template)[0]}): write __VERSION__, which the build fills`);
   for (const m of text.replace(cdn, '').matchAll(/(?<![\d.])v?\d+\.\d+\.\d+(?!\d)/g)) if (m[0] !== version) { out.push(`the version ${m[0]} is not package.json's ${version}`); break; }
   for (const p of cdnProblems(text, version, built)) out.push(p);
-  for (const m of text.matchAll(/node_modules\/@affine-ui\/(tokens|kit|catalog)\/([\w./-]*[\w])/g)) { const b = built[m[1]]; if (!b || !b.disk.includes(m[2])) out.push(`${m[0]} is not a file of the built package`); }
+  for (const m of text.matchAll(/node_modules\/@affine-ui\/[\w./-]*/g)) out.push(`it writes the path ${m[0]}: a page reads the CDN (https://cdn.jsdelivr.net/npm/@affine-ui/<package>@<version>/) and a bundler the bare specifier, never a folder of the reader's project`);
   for (const l of text.split('\n').filter((x) => !/npm install/.test(x))) for (const m of l.replace(cdn, '').matchAll(/@affine-ui\/([\w-]+)/g)) if (!PACKAGES.includes(m[1])) out.push(`it names @affine-ui/${m[1]}, which is not one of the three packages`);
   const glob = (pat) => new RegExp(`^${pat.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/<[^>]+>/g, '[^/]+').replace(/\*/g, '.*')}${pat.endsWith('/') ? '' : '$'}`);
   const rows = outside.filter((l) => /^\|\s*`/.test(l.text));

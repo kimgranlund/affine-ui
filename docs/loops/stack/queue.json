@@ -1,5 +1,5 @@
 {
-  "next": 425,
+  "next": 426,
   "green": 146,
   "layers": [
     {
@@ -11831,6 +11831,34 @@
       "finished": "2026-12-15T16:35:20Z",
       "checked": "static",
       "commit": "a8704f35"
+    },
+    {
+      "id": "L-425",
+      "slug": "package-readmes-show-the-cdn-and-bare-sp",
+      "title": "Package READMEs show the CDN and bare specifiers, never a node_modules path",
+      "files": [
+        "packages/kit/README.md",
+        "packages/tokens/README.md",
+        "scripts/build/readme.mjs",
+        "scripts/check/readme-rules.mjs",
+        "scripts/check/examples.mjs",
+        "docs/STATE.md"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-15T16:59:35Z",
+      "base": "382c6ef",
+      "started": "2026-12-15T16:59:37Z",
+      "before": [
+        "packages/kit/README.md",
+        "packages/tokens/README.md",
+        "scripts/build/readme.mjs",
+        "scripts/check/examples.mjs",
+        "scripts/check/readme-rules.mjs"
+      ],
+      "finished": "2026-12-15T17:14:38Z",
+      "checked": "static",
+      "commit": "dea5cb8"
     }
   ],
   "greenCounts": {

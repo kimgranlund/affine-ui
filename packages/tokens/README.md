@@ -2,6 +2,14 @@
 
 The token stylesheets of Affine UI: every length is a line of the font size of its scope, with the colour scales, motion, seven themes and the page base. Stylesheets, the tokens as DTCG JSON, and one bin, `affine-ui-theme`, that writes a theme of your own.
 
+## Quick start: from a CDN, no install
+
+```html
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@affine-ui/tokens@__VERSION__/all.css">
+```
+
+One link gives a page the whole system: `--control-height` and the other lengths, the colour roles, motion, the page base, and `@layer base, kit;` ordering the layers. jsDelivr serves each published file at its path in the package (unpkg too, at `https://unpkg.com/@affine-ui/tokens@__VERSION__/`), so any file in the table below links the same way. Pin the version, and the same one as the kit's.
+
 ## Install
 
 ```bash
@@ -10,7 +18,7 @@ npm install @affine-ui/tokens
 
 The kit, `@affine-ui/kit`, depends on this package at the same version; the kit is still headless without it.
 
-## Quick start
+## Quick start: with a bundler
 
 ```js
 // main.js
@@ -21,7 +29,7 @@ import '@affine-ui/tokens/all.css';
 npx esbuild main.js --bundle --outdir=dist
 ```
 
-You see `dist/main.css` holding the whole system: `--control-height` and the other lengths, the colour roles, motion, the page base, and `@layer base, kit;` ordering the layers. A page with no bundler links the file instead: `<link rel="stylesheet" href="node_modules/@affine-ui/tokens/all.css">`, or `<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@affine-ui/tokens@__VERSION__/all.css">` from the CDN. Every export is its file's path, so a bundler, an import map and a CDN read one specifier.
+You see `dist/main.css` holding the same system. Vite, Rollup and the others resolve the bare specifier through the package's `exports` the same way: a CSS import in a module, or `@import '@affine-ui/tokens/all.css';` in a stylesheet Vite processes. Every export is its file's path, so a bundler, an import map and a CDN read one specifier.
 
 ## Which file for what
 

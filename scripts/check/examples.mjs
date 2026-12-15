@@ -26,7 +26,7 @@ let exampleJsx = null; // the JSX example's bundled page, built in the examples 
 section('examples');
 {
   const { writeFile, mkdir, cp, readdir: readdirAll } = await import('node:fs/promises');
-  const { markdownBlocks, agentSection, llmsFromReadme, RAW_PREFIX } = await import('../build/readme.mjs');
+  const { markdownBlocks, agentSection, llmsFromReadme, RAW_PREFIX, fromCdnText } = await import('../build/readme.mjs');
   const { exampleProblems, readmeShapeProblems, readmeLinkProblems, cdnProblems, themingProblems, snippetProblems, toolCommands, styleCoverageProblems, EXAMPLE_LOCAL } = await import('./readme-rules.mjs');
   const { resolveExport: resolveExp } = await import('./package-rules.mjs');
   const rootPkg = JSON.parse(await read('package.json')), version = rootPkg.version;
@@ -349,7 +349,7 @@ section('examples');
           ['a version in the prose that is not the package\'s', problemsOf('kit', T.kit.replace(`Version ${V}`, 'Version 0.1.2')), [/the version 0\.1\.2 is not package\.json's/]],
           ['a version in a CDN address that is not the package\'s', problemsOf('tokens', T.tokens.replace(`tokens@${V}`, 'tokens@0.1.2')), [/the version is 0\.1\.2/]],
           ['a CDN path that is not a file', problemsOf('kit', T.kit.replace(`kit@${V}/components/button/button.css`, `kit@${V}/components/button/button-x.css`)), [/no file or export/]],
-          ['a node_modules path that is not a file', problemsOf('kit', T.kit.replace('node_modules/@affine-ui/kit/components/button/button.define.js', 'node_modules/@affine-ui/kit/components/button/gone.define.js')), [/is not a file of the built package/]],
+          ['a node_modules path in a page (the CDN address put back to the old local one)', problemsOf('tokens', T.tokens.replace(`https://cdn.jsdelivr.net/npm/@affine-ui/tokens@${V}/all.css">`, 'node_modules/@affine-ui/tokens/all.css">')), [/writes the path node_modules\/@affine-ui\/tokens\/all\.css/]],
           ['a package name that is not one of the three (jsxImportSource)', problemsOf('catalog', T.catalog.replace('jsxImportSource: "@affine-ui/kit"', 'jsxImportSource: "@affine-ui/kitt"')), [/names @affine-ui\/kitt, which is not one of the three/]],
           ['a table row for a file the package lacks', problemsOf('tokens', T.tokens.replace('| `reset.css` |', '| `ghost.css` | x |\n| `reset.css` |')), [/table names `ghost\.css`/]],
           ['a table cell cut to a prefix of the file name (motion.cs)', problemsOf('tokens', T.tokens.replace('| `motion.css` |', '| `motion.cs` |')), [/table names `motion\.cs`/]],
@@ -390,7 +390,8 @@ section('examples');
         ];
         const snipBad = snipFixtures.filter(([, got, res]) => !exact(got, res)).map(([w]) => w);
         // the kit's loader page, as the README gives it: its import map takes the loader's specifiers to the package's files, the loader finds its table's files against its own address (`../`), and each of them is in the built package
-        const kitHtml = markdownBlocks(T.kit).blocks.find((b) => !b.marker && b.lang === 'html' && /startLoader/.test(b.body))?.body ?? '';
+        // its CDN addresses at the package's version are served offline from the built packages, as ./node_modules/@affine-ui/<package>/ (fromCdnText); an address at another version stays and fails
+        const kitHtml = fromCdnText(markdownBlocks(T.kit).blocks.find((b) => !b.marker && b.lang === 'html' && /startLoader/.test(b.body))?.body ?? '', version);
         const loaderTable = (await import(`${pathToFileURL(join(builtPk.kit.dir, 'core/loader.data.js')).href}?${Date.now()}`)).default;
         const loaderPageProblems = (html, table = loaderTable) => {
           const out = [], pageUrl = 'http://page.test/index.html';
@@ -520,6 +521,7 @@ section('examples');
         // The kit README's guide, "Write your own component" (L-287, L-407): its four blocks as the files they name, served beside the built packages as node_modules/@affine-ui/<name>/,
         // and a copy whose press proposes the value it already holds, so the drive below must see a press change nothing.
         const guide = guideFiles(await readFile(at('packages/kit/README.md'), 'utf8'));
+        if (guide['index.html']) guide['index.html'] = fromCdnText(guide['index.html'].replaceAll('__VERSION__', version), version); // the template's CDN addresses, served from the built packages
         const guideRed = { ...guide, 'x-chips.js': (guide['x-chips.js'] ?? '').replace("this.proposeChange('value', chip.value,", "this.proposeChange('value', this.value,") };
         const ORIGIN = 'http://repo.affine-tools.test', originOf = (key) => `http://${key}.affine-tools.test`; // one origin per page: a built page asks for /assets/ from its own root
         const route = async (context) => context.route(/^http:\/\/[\w-]+\.affine-tools\.test\//, async (r) => {
@@ -641,7 +643,7 @@ section('examples');
 
 /**
  * The files of the kit README's guide (L-407): the fenced blocks of its "Write your own component" section, each named by its first comment line (`// x-chips.js: …`, `/* x-chips.css: … *\/`),
- * and the page as index.html (the html block that writes <x-chips>), its import map pointed at the served node_modules. A block the section lacks is absent.
+ * and the page as index.html (the html block that writes <x-chips>), as written: its CDN addresses are the caller's to serve. A block the section lacks is absent.
  * @param {string} readme @returns {Record<string, string>}
  */
 export function guideFiles(readme) {
