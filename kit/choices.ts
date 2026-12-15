@@ -1,7 +1,7 @@
 /**
  * Which to use: each choice between kit components (or a native element) stated once. A manifest's `avoid` points here: its `instead` is, word for word, the `use` of one option,
  * and the same choice has an option for the manifest's own tag. `npm run check` holds both; `npm run build` writes these into kit/catalog.json and kit/catalog.md.
- * An option's `use` is a tag (`ui-button`), a tag with attributes (`ui-field layout="hidden"`) or a native element described (`a native <a href>`).
+ * An option's `use` is a tag (`ui-button`), a tag with attributes (`ui-field layout="hidden"`), a native element described (`a native <a href>`) or a pattern's selector (`span.badge`, D219).
  */
 export type Choice = { id: string; question: string; options: { when: string; use: string }[] };
 
@@ -175,6 +175,38 @@ export const choices: Choice[] = [
     options: [
       { when: 'On their device: they choose it in the picker or drop it, and the form submits its contents', use: 'ui-upload' },
       { when: 'Online already: they give its address, and the form submits the address', use: 'ui-input' },
+    ],
+  },
+  {
+    id: 'state',
+    question: 'An item shows its state beside its name. What is the state?',
+    options: [
+      { when: 'A word, in a status tone when it is one: Failed, Running, Done', use: 'span.badge' },
+      { when: 'How much of the work is done, when the share is known', use: 'ui-progress' },
+    ],
+  },
+  {
+    id: 'task-list',
+    question: 'A list of tasks or steps, each with its progress. Whose work is it?',
+    options: [
+      { when: "An agent's steps in one chat turn: thinking, tool calls, searches", use: 'ol.trace' },
+      { when: 'Things the person tracks, each with a title, a line and actions of its own', use: 'div.item' },
+    ],
+  },
+  {
+    id: 'several-views',
+    question: 'A page shows several views of one dataset. Does the person see them at once?',
+    options: [
+      { when: 'No: one at a time, switched often', use: 'ui-tabs' },
+      { when: 'Yes: side by side, in as many columns as fit', use: 'ul.grid' },
+    ],
+  },
+  {
+    id: 'metric',
+    question: 'A page shows figures. How does the person read them?',
+    options: [
+      { when: 'One at a time, each a figure with its label: a total, a rate, a count', use: 'dl.metric' },
+      { when: 'Compared across rows and columns', use: 'table.table' },
     ],
   },
 ];

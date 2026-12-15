@@ -40,6 +40,7 @@ import grid from './grid/grid.manifest.ts';
 import story from './story/story.manifest.ts';
 import specimens from './specimens/specimens.manifest.ts';
 import preview from './preview/preview.manifest.ts';
+import metric from './metric/metric.manifest.ts';
 // pages: imports end
 
 // a2ui-parity: imports begin
@@ -89,6 +90,7 @@ export const patterns: PatternManifest[] = [
   story,
   specimens,
   preview,
+  metric,
   // pages: end
 
   // a2ui-parity: begin

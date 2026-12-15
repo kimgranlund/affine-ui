@@ -129,6 +129,11 @@ export type ComponentManifest = {
   /** When to choose something else: `instead` is, word for word, the `use` of an option of a choice in kit/choices.ts that also has an option for this tag. */
   avoid?: { when: string; instead: string; why: string }[];
   status: 'stable' | 'experimental';
+  /**
+   * What it needs at run time beyond its own files (D217): each external host a shipped file of its folder fetches from, and what for. `npm run check` holds the hosts to the `https://` addresses
+   * those files name (comments stripped), both ways. The index and the catalog carry it, so an agent knows before it uses the part that a strict CSP or no network breaks it. Optional.
+   */
+  requires?: { network: { host: string; what: string }[] };
   /** Every prop an author can set, inherited ones included. */
   props: Prop[];
   /**

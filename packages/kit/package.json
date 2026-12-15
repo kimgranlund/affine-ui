@@ -1,7 +1,7 @@
 {
   "name": "@affine-ui/kit",
   "version": "__VERSION__",
-  "description": "Affine UI's runtime: light-DOM web components, patterns, blocks and shells, one CSS file each, with element types for TypeScript and JSX.",
+  "description": "Start at @affine-ui/catalog/index.json. Affine UI's runtime: light-DOM web components, patterns, blocks and shells, one CSS file each, with element types for TypeScript and JSX.",
   "author": "Kim Granlund",
   "license": "MIT",
   "repository": {
@@ -15,6 +15,7 @@
   },
   "type": "module",
   "exports": {
+    "./registry.json": "./registry.json",
     "./core/*": "./core/*",
     "./components/*": "./components/*",
     "./patterns/*": "./patterns/*",
@@ -46,6 +47,7 @@
     "access": "public"
   },
   "files": [
+    "registry.json",
     "core",
     "components",
     "patterns",

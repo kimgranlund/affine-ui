@@ -76,7 +76,7 @@ export function catalogFrom({ index: idx, components: list, patterns: ps, blocks
     return {
       ...pick(m, ['tag']),
       kinds: m.kinds,
-      ...pick(m, ['base', 'status', 'summary', 'use', 'avoid']),
+      ...pick(m, ['base', 'status', 'summary', 'use', 'avoid', 'requires']),
       load: { css: load.css, define: load.define },
       props,
       children: m.children.map((c) => pick(c, ['part', 'by', 'what', 'accepts', 'count', 'order'])),

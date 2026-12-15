@@ -1,5 +1,7 @@
 # @affine-ui/catalog
 
+**Start at [`@affine-ui/catalog/index.json`](https://cdn.jsdelivr.net/npm/@affine-ui/catalog@__VERSION__/index.json)**: every component, pattern, block and shell, when to use it, the files it loads, what it needs at run time, and a whole page that loads any of them with no bundler.
+
 What a model or a generator reads about `@affine-ui/kit` (same version): a prompt-sized index, one JSON entry and one JSON Schema per component, block and shell, the whole catalog, an A2UI table, element types for JSX and the markup validator. It ships JSON and Markdown, one script and one type file, and no other `.ts`: Node refuses a `.ts` under `node_modules` and a browser cannot import one.
 
 ## Install
@@ -28,7 +30,7 @@ It prints one `error` or `advice` line for each finding, with the element, the r
 
 | File | It answers |
 |---|---|
-| `index.json` | Which elements are there, and what is each for? A prompt-sized list of every component, pattern, block and shell: its tag, `use`, props (attribute, type, values, default), parts and one short example, and the files of its full entry and schema. Read this first. |
+| `index.json` | Which elements are there, and what is each for? A prompt-sized list of every component, pattern, block and shell: its tag, `use`, props (attribute, type, values, default), parts, one short example, the files it loads (the loader's row, from `@affine-ui/kit`), what it needs at run time (`requires`) and the files of its full entry and schema; at its head `start`, the packages' `registries` and `page`, a whole page with no bundler. Read this first. |
 | `entries/<tag>.json` | What is this element, whole? One catalog entry (`entries/ui-button.json`, `entries/pattern-dialog.json`), fetched on demand. |
 | `schemas/<tag>.schema.json` | What may I write for this element? A JSON Schema (draft 2020-12) of one component, block or shell: `{ tag, attributes, children }`, for constrained output or a tool's input schema. It covers attributes and part names; the validator reads the rest. |
 | `catalog.json` | Everything, in one file. Its keys: `schema` and `version`; `kinds`, the kinds an element can have; `choices`, the questions that pick an element (each has `options`, a `when` and the tag to `use`); the token guidance, `type`, `color`, `geometry`, `motion` and `materials`; the elements, `components`, `patterns`, `blocks` and `shells`; `readBy`, which elements read each token; `phraseKeys`, the words a component says and their defaults; `corrections`, a wrong markup per tag and rule with its fix. Each element's `load` names the files that draw it, as specifiers of `@affine-ui/kit`, such as `@affine-ui/kit/components/button/button.css`. |

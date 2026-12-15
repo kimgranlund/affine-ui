@@ -56,7 +56,7 @@ section('generated');
     check(!miss.length && !banned(real).some((l) => l.endsWith('.keymap')), 'kit/catalog.json holds no keymap rows, and a component\'s and a block\'s whole a11y put in it are caught, and a phrase\'s note passes while a note beside a component is caught (4 fixtures)', `${[...banned(real).filter((l) => l.endsWith('.keymap')), ...miss].join('; ')}: catalogFrom and layerCatalog in scripts/build/catalog.mjs pick a11y from an allow-list`);
   }
   // a component entry holds only these keys, so a manifest field cannot leak under a name of its own (`tokenList: m.tokens`, L-017)
-  const ENTRY = ['tag', 'kinds', 'base', 'status', 'summary', 'use', 'avoid', 'load', 'props', 'children', 'within', 'effects', 'events', 'states', 'a11y', 'rules', 'examples', 'needs', 'joinable', 'readsLocale', 'phrases', 'reads'];
+  const ENTRY = ['tag', 'kinds', 'base', 'status', 'summary', 'use', 'avoid', 'requires', 'load', 'props', 'children', 'within', 'effects', 'events', 'states', 'a11y', 'rules', 'examples', 'needs', 'joinable', 'readsLocale', 'phrases', 'reads'];
   // and a pattern, block or shell entry (L-045, D54) only these: the check's own lists, not the generator's
   const PATTERN_ENTRY = ['id', 'selector', 'element', 'status', 'summary', 'use', 'avoid', 'load', 'exports', 'children', 'a11y', 'rules', 'examples', 'phrases', 'reads'];
   const LAYER_ENTRY = ['tag', 'level', 'status', 'summary', 'use', 'avoid', 'load', 'uses', 'private', 'props', 'children', 'regions', 'events', 'states', 'a11y', 'rules', 'examples', 'readsLocale', 'phrases', 'reads'];

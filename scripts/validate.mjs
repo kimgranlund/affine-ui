@@ -24,7 +24,8 @@
 //   unknown-part, part-twice, accepts (interactive content a part does not accept: a direct child, or, in an interactive kit element, one held at any depth by elements that are
 //   neither kit elements nor interactive), count, within, context (not reported where `within` already is), native-control (a native input, select, textarea or button inside a kit
 //   element that is not layout-only; not where `accepts` or `nested-interactive` already is), nested-interactive (interactive content in a native <a> or <button>, at any depth through
-//   elements that are not kit elements), created-part (upgraded mode only: a data-created element whose part its kit parent does not declare by "element"), and the named rules
+//   elements that are not kit elements), created-part (upgraded mode only: a data-created element whose part its kit parent does not declare by "element"), pattern-not-loaded (a document, not a fragment,
+//   whose every stylesheet is a tokens or kit file, with no script from a file, that starts no loader (startLoader or an import of core/loader.js), using a pattern whose stylesheet it does not link; templates included, D218), and the named rules
 //   in RULES, applied to the tags and patterns whose manifest lists them (head-holds-title: a heading or description part directly in the surface, not in its head part; needs-alt: no alt attribute, alt="" being decorative, in a fragment too; sortable-heading-holds-button: a th with aria-sort holds one native button and nothing else). Of those, nests-small-controls and icon-only-needs-name look through the same wrappers; needs-text takes aria-label as
 //   the name of any tag but one of kind option (ui-option, ui-radio: their text alone); field-needs-label applies to a field that holds a control.
 //   Advice (does not fail): parse (above), content that is not interactive and not accepted (`accepts`), a broken `order`, a data-part under an element that is not a kit element
@@ -83,7 +84,7 @@ export const RULES = ['icon-only-needs-name', 'needs-name', 'needs-text', 'field
 /** The rules of RULES that give advice and never an error (L-077): a counter-example of one draws that advice alone, and no error. */
 export const ADVICE_RULES = ['option-label-in-part'];
 /** The errors every markup is checked for; a manifest's rule may not take one of these ids, a counter-example may break one. */
-export const BUILT_IN = ['parse', 'unknown-tag', 'unknown-attribute', 'enum-value', 'boolean-value', 'number-value', 'missing-prop', 'unknown-part', 'part-twice', 'accepts', 'count', 'within', 'context', 'native-control', 'nested-interactive', 'created-part'];
+export const BUILT_IN = ['parse', 'unknown-tag', 'unknown-attribute', 'enum-value', 'boolean-value', 'number-value', 'missing-prop', 'unknown-part', 'part-twice', 'accepts', 'count', 'within', 'context', 'native-control', 'nested-interactive', 'created-part', 'pattern-not-loaded'];
 export const ADVICE = ['parse', 'accepts', 'order', 'stray-part', 'experimental'];
 /** A kit element may sit around a page's own native control when its kinds are these. */
 export const layoutOnly = (kinds) => kinds.some((k) => ['field', 'group', 'surface', 'page'].includes(k)) && !kinds.some((k) => ['control', 'form-control', 'part', 'option'].includes(k));
@@ -486,6 +487,30 @@ export function validate(markup, catalog, { fragment = false, upgraded = false }
       } else cut(n);
     }
   };
+  // pattern-not-loaded (D218): a document (never a fragment) that loads the kit by <link> (a tokens or kit stylesheet) must load each pattern it uses: its stylesheet linked, or the loader
+  // started by a script (startLoader, comments stripped), which links it when the pattern appears. A page that inlines its CSS cannot be judged, so it is not. Templates count: their
+  // content is inserted into this document, so a pattern in one needs this document's stylesheet; read before they are cut out below.
+  if (!fragment) {
+    const all = [...walk(root)];
+    const hrefs = all.filter((n) => n.tag === 'link' && /(^|\s)stylesheet(\s|$)/i.test(attr(n, 'rel') ?? '')).map((n) => (attr(n, 'href') ?? '').split(/[?#]/)[0]);
+    // Judged only when every stylesheet is a tokens or kit file and no script comes from a file: a bundle or an external module may load the pattern where this parse cannot see.
+    const affine = (h) => /@affine-ui\/(kit|tokens)[@/]|(^|\/)tokens\/.*\.css$|(^|\/)(components|patterns|blocks|shells)\/[^/]+\/[^/]+\.css$/.test(h);
+    const judged = hrefs.length > 0 && hrefs.every(affine) && !all.some((n) => n.tag === 'script' && has(n, 'src'));
+    const code = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"\w\\])\/\/[^\n]*/g, '$1');
+    const loader = all.some((n) => n.tag === 'script' && /\bstartLoader\s*\(|core\/loader\.js['"]/.test(code(n.children.map((c) => c.text ?? '').join(''))));
+    if (judged && !loader) {
+      const told = new Set();
+      for (const n of all) {
+        const P = layerOf(n);
+        if (!P || !P.el || told.has(P.owner)) continue;
+        const want = (P.entry.load?.css ?? []).map((f) => f.slice(f.indexOf('patterns/')));
+        const missing = want.filter((w) => !hrefs.some((h) => h.endsWith(w)));
+        if (!missing.length) continue;
+        told.add(P.owner);
+        err('pattern-not-loaded', n, `${P.what} is the pattern ${P.owner}, and the page links none of ${missing.join(', ')}: link it from the pattern's load (index.json), or start the loader, which links it when the pattern appears`);
+      }
+    }
+  }
   cut(root);
   for (const [scope, i] of [[root, -1], ...contents.map((c, i) => [c, i])]) {
     if (i >= 0) { fragment = true; upgraded = false; }

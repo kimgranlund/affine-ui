@@ -1,5 +1,6 @@
 // The catalog package's schemas, index and loader table: a JSON Schema per entry, from the catalog.
 import { runtimePath } from './package-paths.mjs';
+import { CDN_BASE } from './readme.mjs';
 import { at } from '../fs.mjs';
 
 // The attributes the validator allows on any element: a copy of scripts/validate.mjs's GLOBAL and FORM_GLOBAL, since the build cannot import it (validate.mjs imports scripts/lib.mjs, which re-exports the build's catalog, for --fresh, and the two would wait on each other); check holds the copies equal.
@@ -63,20 +64,50 @@ export const SCHEMA_IDS = ['unknown-attribute', 'enum-value', 'number-value', 'b
 export const catalogEntries = (cat) => [...cat.components.map((e) => ({ kind: 'component', entry: e })), ...cat.patterns.map((e) => ({ kind: 'pattern', entry: e })), ...cat.blocks.map((e) => ({ kind: 'block', entry: e })), ...cat.shells.map((e) => ({ kind: 'shell', entry: e }))].map((x) => ({ ...x, key: entryKey(x.entry) }));
 /** The shortest example of an entry: the one that fits a prompt. */
 const shortExample = (e) => e.examples.map((x) => x.markup).sort((a, b) => a.length - b.length)[0] ?? '';
+/** A package's folder on the CDN at a version: `https://cdn.jsdelivr.net/npm/@affine-ui/kit@0.45.0/`. */
+export const cdnFolder = (pkg, version) => `${CDN_BASE}${pkg}@${version}/`;
+/** What index.json says it is (D217): the one sentence an agent reads first. */
+export const INDEX_START = 'This file is the entry point to Affine UI: every component, pattern, block and shell, one item each. An item says when to use the part (use), its props, parts and shortest example, what it needs at run time (requires), and the files to load (load: stylesheets in order, then the define module; paths from load.root, the @affine-ui/kit package, or load.cdn; each tag in with is loaded by its own row too). page is a whole page with no bundler that loads any part through the loader, patterns included. For a part\'s full contract read its entry; the packages\' own registries are in registries.';
+/** The registries index.json links (D217): each package's list of what it ships. */
+export const indexRegistries = (version) => ({
+  tokens: { file: '@affine-ui/tokens/registry.json', cdn: `${cdnFolder('@affine-ui/tokens', version)}registry.json` },
+  kit: { file: '@affine-ui/kit/registry.json', cdn: `${cdnFolder('@affine-ui/kit', version)}registry.json` },
+  catalog: { file: '@affine-ui/catalog/index.json', cdn: `${cdnFolder('@affine-ui/catalog', version)}index.json` },
+});
 /**
- * The prompt-sized index (schema 1): one row per component, pattern, block and shell with its tag (or selector), `use`, props (attribute, type, values, a default unless it is empty or false), part names, its shortest example, and the files of its full entry and schema.
+ * The kit's registry.json (D217): every part the kit package ships, private components too, each `{ key, kind, tag | selector, owner?, status, load, requires? }`, load the loader's row (paths from the
+ * package root), and where to start. `table` is `loaderTable` of the same catalog, so the registry, the index and core/loader.data.js are one derivation.
+ */
+export function kitRegistry(cat, table) {
+  const items = [];
+  for (const { kind, entry: e, key } of catalogEntries(cat)) {
+    items.push({ key, kind, ...(kind === 'pattern' ? { selector: e.selector } : { tag: e.tag }), status: e.status, load: table[e.tag ?? e.selector], ...(e.requires ? { requires: e.requires } : {}) });
+    for (const x of e.private ?? []) items.push({ key: x.tag, kind: 'private', tag: x.tag, owner: e.tag, status: x.status, load: table[x.tag] });
+  }
+  return {
+    schema: 1, package: '@affine-ui/kit', version: cat.version,
+    start: { file: '@affine-ui/catalog/index.json', cdn: `${cdnFolder('@affine-ui/catalog', cat.version)}index.json`, why: 'what each part is for, its props, parts and example, and a page that loads it' },
+    loader: { module: 'core/loader.js', table: 'core/loader.data.js' },
+    items,
+  };
+}
+/**
+ * The prompt-sized index (schema 1): one row per component, pattern, block and shell with its tag (or selector), `use`, props (attribute, type, values, a default unless it is empty or false), part names, its run-time needs,
+ * its load (the loader's row: `table`, `loaderTable` of the repo catalog), its shortest example, and the files of its full entry and schema; at its head `start`, `load`'s root and CDN folder, the packages' registries and `page` (D217).
  * A model reads this, then fetches one entry by its file.
  */
-export function packageIndex(cat) {
+export function packageIndex(cat, { table = {}, page = null } = {}) {
   const items = catalogEntries(cat).map(({ kind, entry: e, key }) => ({
     key, kind, [kind === 'pattern' ? 'selector' : 'tag']: kind === 'pattern' ? e.selector : e.tag, status: e.status, use: e.use,
     ...(e.props ? { props: e.props.filter((p) => propAttribute(p)).map((p) => ({ name: propAttribute(p), type: p.type, ...(p.values ? { values: p.values } : {}), ...(p.default !== '' && p.default !== false && p.default !== undefined ? { default: p.default } : {}), ...(p.required ? { required: true } : {}) })) } : {}),
     parts: e.children.map((c) => c.part).filter(Boolean),
+    ...(e.requires ? { requires: e.requires } : {}),
+    ...(table[e.tag ?? e.selector] ? { load: table[e.tag ?? e.selector] } : {}),
     example: shortExample(e),
     entry: `entries/${key}.json`,
     ...(kind === 'pattern' ? {} : { schema: `schemas/${key}.schema.json` }),
   }));
-  return { schema: 1, version: cat.version, items };
+  return { schema: 1, version: cat.version, start: INDEX_START, load: { root: '@affine-ui/kit/', cdn: cdnFolder('@affine-ui/kit', cat.version) }, registries: indexRegistries(cat.version), ...(page ? { page } : {}), items };
 }
 /** Each entry's own file text, by key: the entry with its kind and the corrections its tag owns. */
 export function packageEntries(cat) {
@@ -85,7 +116,7 @@ export function packageEntries(cat) {
 /** Each component's, block's and shell's schema, by key. */
 export const packageSchemas = (cat) => new Map(catalogEntries(cat).filter((x) => x.kind !== 'pattern').map(({ entry, key }) => [key, entrySchema(entry)]));
 /**
- * The loader's table (kit/core/loader.js) from the catalog (repo paths): by tag, `{ css, define?, with? }` with paths from the runtime root. A block's or shell's sheets are its used components' and patterns' first, then its private components', then its own;
+ * The loader's table (kit/core/loader.js) from the catalog (repo paths): by tag, or by selector for a pattern (D218), `{ css, define?, with? }` with paths from the runtime root. A block's or shell's sheets are its used components' and patterns' first, then its private components', then its own;
  * `with` is a container's items (the components that sit within it or take a context from it) and a block's or shell's used components, so their files are ready before the first one appears. Private components are rows of their own.
  */
 export function loaderTable(cat) {
@@ -106,6 +137,8 @@ export function loaderTable(cat) {
     };
     for (const x of b.private) table[x.tag] = { css: rel(x.load.css) };
   }
+  // Patterns (D218): a row by selector with its stylesheets alone; a pattern's script is functions a page calls (openDialog, copyCode), not a side effect to load
+  for (const p of cat.patterns) table[p.selector] = { css: rel(p.load.css) };
   return table;
 }
 /** The adapter's table (kit/core/a2ui.js `createA2ui`) as the catalog package's `a2ui.json`: kit/a2ui.ts's components and its icon names. */

@@ -11,6 +11,9 @@ export default defineComponent({
   kinds: ["part"],
   summary: "A progress bar: the slider's track with a fill in the accent as long as the value's share of max, or, with no value, dashes across it that march to the inline end.",
   use: "How much of a task is done, an upload, a step of a long job, when the share is known; with no value, that work is going on and its length is not known.",
+  avoid: [
+    { when: "The state is a word, not an amount: Failed, Running, Done", instead: "span.badge", why: "A bar says how much; a word in a status tone says which state, and reads the same in any width." },
+  ],
   status: "experimental",
   props: [
     { name: "value", type: "string", default: "", note: "A plain decimal number, held inside 0 and max. Absent, empty or not a number (spaces, hex, words): indeterminate.", purpose: "state" },

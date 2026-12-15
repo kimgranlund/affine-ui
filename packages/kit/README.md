@@ -1,10 +1,12 @@
 # @affine-ui/kit
 
+**Start at [`@affine-ui/catalog/index.json`](https://cdn.jsdelivr.net/npm/@affine-ui/catalog@__VERSION__/index.json)**: every component, pattern, block and shell, when to use it, the files it loads, what it needs at run time, and a whole page that loads any of them with no bundler.
+
 The runtime of Affine UI: light-DOM web components, patterns, blocks and shells, one CSS file each, with element types for TypeScript and JSX. Every length is a line of the font size of its scope; the lengths come from `@affine-ui/tokens`, which this package depends on at the same version, and the kit is headless without them.
 
 ## Quick start: from a CDN, no install
 
-A page with no build loads the kit from a CDN. jsDelivr serves each published file at its path in the package, pinned to a version, so one import map entry takes every `@affine-ui/kit/` specifier there. The loader links each tag's stylesheets and imports its define file the first time the tag appears, in the markup or inserted later:
+A page with no build loads the kit from a CDN. jsDelivr serves each published file at its path in the package, pinned to a version, so one import map entry takes every `@affine-ui/kit/` specifier there. The loader links each tag's stylesheets and imports its define file the first time the tag appears, in the markup or inserted later, and links each pattern's stylesheet the first time its selector matches (`span.badge`), a class added later too:
 
 ```html
 <!doctype html>
@@ -53,6 +55,7 @@ Load `dist/main.js` and `dist/main.css` in a page that holds `<ui-button variant
 
 | File | Use it when |
 |---|---|
+| `registry.json` | You want every part this package ships, each with its kind, tag or selector, status, the files it loads (the loader's row) and what it needs at run time; it names `@affine-ui/catalog/index.json` as the place to start. |
 | `components/<id>/<id>.define.js` and `<id>.css` | You want one component: the define file registers its tag, the stylesheet draws it. |
 | `patterns/<id>/`, `blocks/<id>/`, `shells/<id>/` | You want a layer above the components: markup and CSS on a native element, elements that compose components, the frame of a page. |
 | `core/` | You want shared code: `loader.js` and `loader.data.js` (the table it takes), `a2ui.js` (A2UI component JSON to markup; `createA2ui` takes `@affine-ui/catalog/a2ui.json`), `jsx.js` (`h`, `For`, `mount`), the signals, the agent bridge. |

@@ -140,13 +140,13 @@ export function dtcgDocument(groups, scheme) {
   };
   const css = doc.$extensions[DTCG_KEY].css;
   for (const g of groups) {
-    const node = {};
+    const node = {}, guides = new Map((g.guidance ?? []).flatMap((e) => e.tokens.map((t) => [t, e]))); // what a token is for (D220): its guide's `what`, the registry's words
     for (const name of [...g.constants, ...g.derived].map((x) => x.name)) {
       const c = classify(name), e = entries.get(name);
       if (c.excluded) continue;
       if (c.css !== undefined) { css[name] = c.css; continue; }
       const ext = e.derived ? { formula: e.def.formula, ...(e.def.line ? { line: e.def.line } : {}) } : null;
-      node[dtcgKey(name, g.id)] = { $type: c.type, $value: c.value, ...(ext ? { $extensions: { [DTCG_KEY]: ext } } : {}) };
+      node[dtcgKey(name, g.id)] = { $type: c.type, $value: c.value, ...(guides.get(name)?.what ? { $description: guides.get(name).what } : {}), ...(ext ? { $extensions: { [DTCG_KEY]: ext } } : {}) };
     }
     if (Object.keys(node).length) doc[g.id] = node;
   }

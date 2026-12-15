@@ -7,7 +7,7 @@ export const FILES = [
   'field-group', 'button', 'button-theme-inputs', 'slider', 'number', 'join', 'geometry', 'icon', 'popup', 'drive', 'textarea', 'settled',
   'pattern-dialog', 'shell-app', 'block-jig', 'block-trigger',
   'change', 'beforechange', 'agent', 'agent-demo',
-  'pattern-table', 'pattern-badge', 'pattern-kbd', 'pattern-separator', 'pattern-sheet', 'pattern-index', 'pattern-tag', 'pattern-status', 'pattern-count', 'pattern-grid', 'pattern-story', 'pattern-specimens',
+  'pattern-table', 'pattern-badge', 'pattern-kbd', 'pattern-separator', 'pattern-sheet', 'pattern-index', 'pattern-tag', 'pattern-status', 'pattern-count', 'pattern-metric', 'pattern-grid', 'pattern-story', 'pattern-specimens',
   'popup-anchor', 'select-popup', 'popup-contract',
   'roving', 'typeahead',
   'disclosure-core', 'dismiss', 'live',
