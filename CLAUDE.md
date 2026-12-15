@@ -2,7 +2,7 @@
 
 A UI system in which every length is a line of the font size F of its scope: `S = 2F − 8`, `H = 4F − 26`. Nothing is rounded.
 Two principles (D27 in `docs/decisions.md`): the codebase is the context, and the design system is derived mathematically; a value that is not derived is an input, named once with its reason.
-Four parts, one source of truth each: **tokens** (the system), **kit** (light-DOM web components that read the tokens, one CSS file each, and the patterns, blocks and shells above them), **jig** (a live panel that tunes the tokens against the kit), **site** (Affine's own pages, generated from the registries).
+Five parts, one source of truth each: **tokens** (the system), **kit** (light-DOM web components that read the tokens, one CSS file each, and the patterns, blocks and shells above them), **jig** (a live panel that tunes the tokens against the kit), **site** (Affine's own pages, generated from the registries), **compose** (a command kernel: a design as a document, changed one line at a time, D207).
 
 ## Commands
 
@@ -30,8 +30,8 @@ Each folder has its own `CLAUDE.md` with how to use what is in it and how to cha
 | `tokens/` | The system: constants and derived tokens, one folder per group; `themes/`, named sets of its inputs (D75) | `tokens/CLAUDE.md` |
 | `kit/` | `core/` (signals, templates, base classes, shared behaviour) and `components/` (a class, a CSS file and a manifest each) | `kit/CLAUDE.md` |
 | `kit/patterns/`, `kit/blocks/`, `kit/shells/` | The kit layers above components: markup and CSS on a native element, elements that compose components, the frame of a page | a `CLAUDE.md` in each |
-| `jig/` | The tuning panel, as a source file and a build | `jig/CLAUDE.md` |
-| `demo/` | A page that uses the kit as an app would, and a page for the App Shell | `demo/CLAUDE.md` |
+| `jig/`, `demo/` | The tuning panel, as a source file and a build; a page that uses the kit as an app would, and a page for the App Shell | a `CLAUDE.md` in each |
+| `compose/` | The command kernel: a document of screens and states, its commands, and the doors (CLI, MCP) that run them | `compose/CLAUDE.md` |
 | `site/` | Affine's own site: one generated file, a page per registry entry | `site/CLAUDE.md` |
 | `prototypes/` | Trials of an idea on the kit, before it is decided: a page and a registry entry each, never part of the system; nothing points in, so the folder can move | `prototypes/CLAUDE.md` |
 | `examples/` | One complete page or file per way in (plain HTML, bundler, agent, theming, JSX), each held equal to its block in `README.md` | `README.md` |

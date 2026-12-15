@@ -27,6 +27,7 @@ await (await import('./check/packages.mjs')).default(S);
 await (await import('./check/examples.mjs')).default(S);
 await (await import('./check/layers.mjs')).default(S);
 await (await import('./check/schema.mjs')).default(S);
+await (await import('./check/compose.mjs')).default(S);
 await (await import('./check/before-the-script.mjs')).default(S);
 await (await import('./check/conformance.mjs')).default(S);
 await (await import('./check/generated.mjs')).default(S);

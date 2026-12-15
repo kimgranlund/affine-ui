@@ -1,0 +1,15 @@
+# A checkout in two screens: the script the outcome test replays (session.test.mjs, C3). Every id is given, so it mints only text ids.
+screen add @checkout "Checkout" -- the purchase step
+data set cart {"total":"$40","items":2} ; data set user.email "ada@example.com"
+add ui-stack @form in @checkout
+add h1 @heading "Checkout" in @form
+add p @summary in @form ; bind @summary text=cart.total
+markup "<ui-field data-node=\"email-field\" label=\"Email\"><ui-input data-node=\"email\" name=\"email\" type=\"email\" required></ui-input></ui-field>" in @form
+bind @email value=user.email
+add ui-field @card-field in @form label="Card number" ; add ui-input @card in @card-field name=card +required
+set @card inputmode=numeric -- a number pad on a phone
+add p @problem in @form hidden=hidden
+add ui-button @pay "Pay $40" in @form variant=primary type=submit -- the one main action
+state add @checkout declined ; state set @checkout declined @problem "Your card was declined. Try another." -hidden ; state set @checkout declined @pay "Try again"
+screen add @done "Done" ; add h1 @thanks "Thank you" in @done
+flow add @to-done from @pay to @done -- paying ends the purchase

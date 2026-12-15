@@ -1,0 +1,24 @@
+// check.mjs's section "compose": run(S) is called by scripts/check.mjs in the order the sections print.
+// compose/ is the command kernel (compose/CLAUDE.md): its rules are Node tests, each with a negative control, one file per group of parts.
+import { spawnSync } from 'node:child_process';
+import { readdir } from 'node:fs/promises';
+import { at } from '../fs.mjs';
+import { section, check } from './shared.mjs';
+
+/** What each test file holds, as its check line says it. A file under compose/test/ that this list lacks fails the section, so a new group cannot go unrun. */
+const FILES = {
+  'kernel.test.mjs': 'the kernel (every op returns a new document and its inverse, a step is data, ids hold, only ops.js writes, the gate reads the kit\'s validator, print, diff, tokens)',
+  'session.test.mjs': 'the session (every line parses and prints from one table, one transaction per line with its reason, the policy table, plans keep nothing, the script replays to the same digest, outcomes, describe\'s budget, pipes)',
+  'doors.test.mjs': 'the doors (the CLI and the MCP server hold no rule and end at the same document, both protocol eras, the file replays to its digest)',
+};
+
+export default async function run() {
+section('compose');
+const found = (await readdir(at('compose/test'))).filter((f) => f.endsWith('.test.mjs')).sort();
+check(JSON.stringify(found) === JSON.stringify(Object.keys(FILES).sort()), 'compose: every test file under compose/test/ is run by this section', `on disk: ${found.join(', ')}; listed: ${Object.keys(FILES).join(', ')}`);
+for (const [file, what] of Object.entries(FILES)) {
+  const r = spawnSync(process.execPath, ['--test', at(`compose/test/${file}`)], { encoding: 'utf8' });
+  const passed = Number(/^# pass (\d+)/m.exec(r.stdout)?.[1] ?? 0);
+  check(r.status === 0 && passed > 0, `compose: ${what} (Node tests)`, r.stdout.split('\n').filter((l) => /^not ok/.test(l)).join(' | ') || r.stderr.slice(0, 300) || 'no test ran');
+}
+}

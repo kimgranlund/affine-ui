@@ -1,5 +1,5 @@
 {
-  "next": 421,
+  "next": 423,
   "green": 144,
   "layers": [
     {
@@ -11748,6 +11748,42 @@
       "checked": "static",
       "commit": "c9d5aba",
       "green": "green-144"
+    },
+    {
+      "id": "L-421",
+      "slug": "compose-the-command-kernel-the-user-s-cr",
+      "title": "Compose, the command kernel (the user's 'create the API and commands system'): a document of screens, nodes, states, flows, theme and data, edited only through declared primitive ops that return their inverse; a text spelling parsed and printed from one command table; every transaction gated on the markup validator; a session with history, a script and replay; a section of check with a negative control per part",
+      "files": [
+        "compose",
+        "scripts/check/compose.mjs",
+        "scripts/check.mjs",
+        "scripts/CLAUDE.md",
+        "CLAUDE.md"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-15T08:12:21Z",
+      "base": "8ccee72",
+      "started": "2026-12-15T08:12:21Z",
+      "before": [],
+      "finished": "2026-12-15T08:15:29Z",
+      "checked": "static",
+      "commit": "7a57549"
+    },
+    {
+      "id": "L-422",
+      "slug": "compose-s-records-decisions-d207-to-d212",
+      "title": "Compose's records: decisions D207 to D212 (the user's three picks and L-421's five) and the route trial's author task for compose/CLAUDE.md",
+      "files": [
+        "docs/decisions.md",
+        "docs/loops/route-trial/tasks.json"
+      ],
+      "after": [],
+      "state": "active",
+      "asked": "2026-12-15T08:12:21Z",
+      "base": "8ccee72",
+      "started": "2026-12-15T08:12:22Z",
+      "before": []
     }
   ],
   "greenCounts": {
