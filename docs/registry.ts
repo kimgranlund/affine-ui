@@ -24,7 +24,6 @@ export default {
     { title: "Affine UI Picks Review", local: "artifacts/picks-review/index.html", url: "https://claude.ai/artifact/VuBmrizDjRH3CennSXW9sQ", kind: "snapshot", asOf: "2026-11-24", note: "answered 2026-11-24: D69 to D71; the list with the user's words is docs/loops/picks-review/result.md" },
     { title: "Affine UI (the site)", local: "artifacts/site/index.html", url: "https://claude.ai/artifact/MzEMetgscCcBxdAF5pH3kY", kind: "generated", source: "site/dist/site.html", published: "ce9dea4e5e539beb" },
     { title: "Affine UI Components", local: "artifacts/demo/index.html", url: "https://claude.ai/artifact/X2vnQqZqGa9kiHx31AUmDR", kind: "generated", source: "demo/dist/demo.html", published: "8ded4924cb92a220" },
-    { title: "Affine Geometry Jig, the older page (another account's)", local: "artifacts/jig-older/index.html", url: "https://claude.ai/artifact/WZAH2ymPoseJqyaB5Wi6DD", kind: "snapshot", asOf: "2026-11-21" },
     { title: "Affine Geometry Jig", local: "artifacts/jig/index.html", url: "https://claude.ai/artifact/2o1h3SiPRbUYhgMPcCZsDM", kind: "generated", source: "jig/dist/jig.html", published: "0646fa1406378ed0" },
   ],
 };

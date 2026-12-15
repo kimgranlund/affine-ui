@@ -396,7 +396,7 @@ Each layer's `result.md` holds its picks (not confirmed unless a decision says s
 ## Published pages, and outside this repo
 
 - Every published page that tracks this repo is in `docs/registry.ts` with its kind: live (reads a database, never republished), generated (built from a repo file; `check` prints `stale` when that file has moved on) or snapshot (hand-written, dated). After republishing a generated page, write the hash the `stale` line prints into the registry. The live and snapshot pages have no source in any repo: a session that changes one reads the page back first.
-- The older jig page in the registry is owned by another account and stale since 2026-11-21: it is the user's to delete or keep.
+- The older jig page (another account's, stale since 2026-11-21) is out of `docs/registry.ts` and `artifacts/` (the user's worksheet, 2026-12-15: delete it); deleting the page itself is the user's, on that account.
 - The jig contract checker in the design plugin's ui-kit-inspector skill has not been run since `data-jig-constant` moved onto the `ui-number` element.
 - The `ui-geometry-core` skill still describes radius F − 3 and the old card-corner rule, and lacks type roles, small controls, tiers and row gap. A planned overhaul of the design plugin's `ui-geometry` skill onto this model has not started.
 
@@ -406,16 +406,17 @@ Each layer's `result.md` holds its picks (not confirmed unless a decision says s
 
 - **Publishing by tag (D139, L-299):** `.github/workflows/publish.yml` publishes the three packages when the user pushes `v<version>` on a commit a `green-<n>` tag names; the repository secret `NPM_TOKEN` is set (the user, 2026-12-10). Run five times, 0.40.1 to 0.41.0.
 - **Pages:** the site, demo and jig republished from `green-141` (0.45.0) on 2026-12-15, their hashes in `docs/registry.ts`; the same bytes are public on GitHub Pages (D205).
-- **Open from 2026-12-15:** the user uploads the social preview.
 - **Engine bugs filed (2026-12-15, from the user's account, at their word):** Firefox https://bugzilla.mozilla.org/show_bug.cgi?id=2105683 (L-408, a registered `em` length zoomed twice under CSS `zoom`); WebKit https://bugs.webkit.org/show_bug.cgi?id=336176 (L-403, the Linux port's contenteditable validation anchor; filed as seen only in Playwright's Linux build, not confirmed in WebKitGTK). Watch them: a fix lets L-403's skip and L-408's workaround go.
 - **Open questions:** none; the prose and model-button questions answered 2026-12-13 (D188, D189), built in L-391.
-- **GitHub page:** the social preview is `prototypes/social-preview/` (2026-12-14), real kit components at 1280 by 640; the user picked the dark render, `dark.png`, for the repo's Settings (upload is the user's). The homepage is GitHub Pages (D205, L-414), set 2026-12-15.
+- **GitHub page:** the social preview is `prototypes/social-preview/` (2026-12-14), real kit components at 1280 by 640; the user picked the dark render, `dark.png`, for the repo's Settings, and uploaded it (the user's worksheet, 2026-12-15). The homepage is GitHub Pages (D205, L-414), set 2026-12-15.
 - **The author email:** since 2026-12-11 this repo's git email is the GitHub noreply address (the user's); commits before it keep the personal one.
 - **Housekeeping:** `snapshot --remove` and `--sweep` since L-291, held by L-307's fixtures; the 17 empty `affine-snap-L-*` folders removed (2026-12-14); esbuild's and fsevents' install scripts are in `allowScripts`, held by a packages line (L-409).
-- **Outside this repo:** kimgranlund/nonoun-work#111 (the explore-variants Compare fix) is open; its skills copy is committed as b77704c in `~/.claude/skills/explore-variants`, not pushed.
+- **Outside this repo:** kimgranlund/nonoun-work#111 (the explore-variants Compare fix) is open; its skills copy is committed as b77704c in `~/.claude/skills/explore-variants`, not pushed. Kept open (the user's worksheet, 2026-12-15: "I will update plugins and it should resolve this").
+- **Planned in their own threads (the user's worksheet, 2026-12-15):** the `ui-geometry` overhaul onto this model (see Published pages, and outside this repo); a headless screenshot pass of the kit in the three engines for the user to skim, then the user looks at what it flags (Not verified; next-list item 6).
 
 ### Done since 2026-12-10
 
+- ~~**The open items of 2026-12-15**~~: answered on a worksheet (its feedback kept in the project's files as `open-items/feedback.round-1.json`): the social preview uploaded; nonoun-work#111 kept; the older jig page's row and folder removed; the geometry overhaul and the screenshot pass planned as their own threads.
 - ~~**Overnight run (2026-12-11)**~~: done. Its gates, batches, records and reviews are in the review lines above (L-312 to L-314, L-280, L-290, L-323, L-281 to L-303, L-324 to L-329); the chat plan was answered (D152 to D162) and built; L-283 to L-287 were built on 2026-12-12 and are in green-132.
 - ~~**The next release (the user, 2026-12-11, "Wait for full chat")**~~: done as 0.42.0 (below).
 - **0.42.0 (2026-12-12):** the chat plan is whole (steps 2 to 16) and reviewed: the renderer's high-risk review (fixes L-367), the chat layers' review (fixes L-368); version 0.42.0 and its news in L-369 at 37b7e987. The batch at 37b7e987 ran 7,052 passes, static, Chromium and Firefox, with one FAIL: WebKit not run, the screen locked. The code review ran (L-370). green-131 at 409c2771: 10,283 passes (Chromium 3,230, Firefox 3,229, WebKit 3,227), 0 FAIL. The user pushed `main`, `green-131` and `v0.42.0` (on 409c2771); the pages are republished from green-131. both later answered (D188, D189).
