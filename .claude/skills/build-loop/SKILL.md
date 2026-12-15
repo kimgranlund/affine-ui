@@ -31,7 +31,7 @@ Pick the agent by the work: a `builder` for a repeated change or a mechanical la
 ## The merge queue
 
 1. `node scripts/loop.mjs start <slug>` makes the lane. A lane's agent runs `npm run check:static` and `node scripts/check.mjs --only <id>` while it builds, never the full check: full checks have wall-clock bounds and run one at a time.
-2. When a lane reports, `node scripts/loop.mjs gate <slug> "<message>"`: full check (it builds first), and a commit only if it is green (exit 0, no `skip`, one more pass in Firefox than in WebKit, one more in Chromium than in Firefox). A red gate goes back to the lane's agent with the lines.
+2. When a lane reports, `node scripts/loop.mjs gate <slug> "<message>"`: full check (it builds first), and a commit only if it is green (exit 0, no `skip`, Firefox over WebKit by the lines in `WEBKIT_ABSENT` of `scripts/gate.mjs`, Chromium one over Firefox). A red gate goes back to the lane's agent with the lines.
 3. Fold the result file into `docs/STATE.md` and the registries in the lane, gate again if you changed more than docs, then `node scripts/loop.mjs finish <slug>`: it merges with the undo point, runs the static check and removes the lane. Merge at the user's word; a standing word for the session counts. Never push a `loop/*` branch.
 4. Look, for what a page shows: the demo and the jig in the browser pane, both colour schemes, the console. Say it is one Chromium engine and your own eye.
 5. A lane behind the queue takes `loop/next` in with `node scripts/loop.mjs sync <slug>`, then gates on the merged tree: `finish` refuses a lane that does not hold the current `loop/next`, or whose tip is not its last green gate.
@@ -46,7 +46,7 @@ The repo is public (D135, remote `origin`); a stack layer runs this way (`node s
 3. `stack.mjs batch`: the full check on a clean snapshot, tagged `green-<n>`; on a locked screen it refuses.
 4. The `reviewer`, on the stack layer's range in its own clone (briefs.md, "A stack layer, to the reviewer"). You record its verdict in `docs/STATE.md`.
 5. Findings become a fix stack layer, "Review fixes, L-<n>: ...". A plan defect, or a fix that would break a decision, goes to the user first as a Q id in the register; never build around it.
-6. After a green batch, run Claude's `/code-review` locally on the range since the last push, then give the user the push of `main` and the `green-<n>` tags to run (never the `loop/*` branches): `.claude/settings.json` denies `git push`, `npm publish`, `gh repo edit` and `gh repo delete` to every agent. GitHub runs only the static check (the workflow `.github/workflows/check.yml`, from L-276), and no review.
+6. After a green batch, run Claude's `/code-review` locally on the range since the last push, then give the user the push of `main` and the `green-<n>` tags to run (never the `loop/*` branches): `.claude/settings.json` denies a tag, force or `--no-verify` push and `npm publish` to every agent; locally every push is the user's (D191). GitHub runs the static check (`.github/workflows/check.yml`) and, on tags, the other three workflows; no review.
 
 ## Review, by risk, never waited on
 

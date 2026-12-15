@@ -22,7 +22,7 @@ board.mjs       the run board's rows derived from the records (lane logs, the st
 | `npm run serve [port]` | Builds, then serves the repo root, port 8080 by default; the site, the built demo and the jig from the source at each request | — |
 | `node scripts/loop.mjs …`, `stack.mjs batch` | `start`, `sync`, `gate`, `checkpoint`, `review`, `reported`, `finish`, `land`, `now`; each writes a row of `docs/loops/<slug>/log.md`. In a cloud session (`CLAUDE_CODE_REMOTE`, or `--no-tag`) `batch` tags nothing: the `green-tag` workflow does; `cloud-setup.sh` is its setup script | 1: refused, and why |
 
-`gate` refuses a lane with an unfinished merge or a conflict marker, runs the full check and commits only if it is green, with no `skip` and Chromium one line over Firefox and WebKit. `sync` takes `loop/next` in and keeps both sides of `kit/test/suite.js`, `kit/test/index.html` and `kit/test/cases.js`; no generated file is in git to conflict. `finish` merges only the commit the last green gate made.
+`gate` refuses a lane with an unfinished merge or a conflict marker, runs the full check and commits only if it is green, with no `skip` and its engines' pass counts apart as `WEBKIT_ABSENT` in `scripts/gate.mjs` says. `sync` takes `loop/next` in and keeps both sides of `kit/test/suite.js`, `kit/test/index.html` and `kit/test/cases.js`; no generated file is in git to conflict. `finish` merges only the commit the last green gate made.
 
 What `check` covers, in the order it prints:
 

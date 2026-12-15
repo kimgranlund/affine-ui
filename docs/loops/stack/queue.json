@@ -11672,12 +11672,14 @@
         "scripts/CLAUDE.md"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-15T02:36:12Z",
-      "worktree": ".claude/worktrees/stack-L-417",
       "base": "b8f8561d",
       "started": "2026-12-15T02:36:13Z",
-      "before": []
+      "before": [],
+      "checked": "static",
+      "finished": "2026-12-15T02:58:19Z",
+      "commit": "463865a3"
     },
     {
       "id": "L-418",

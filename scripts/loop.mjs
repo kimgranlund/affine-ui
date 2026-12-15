@@ -66,7 +66,7 @@ if (cmd === 'start') {
   const out = c.stdout + c.stderr, n = (re) => (out.match(re) ?? []).length;
   const per = ['chromium', 'firefox', 'webkit'].map((e) => n(new RegExp(`^pass  ${e}`, 'gm')));
   const summary = `${n(/^pass/gm)} passes (Chromium ${per[0]}, Firefox ${per[1]}, WebKit ${per[2]}), ${n(/^FAIL/gm)} FAIL, ${n(/^skip/gm)} skip, ${n(/^stale/gm)} stale, ${Math.round((Date.now() - t0) / 1000)} s`;
-  const bad = c.status !== 0 || skipsIn(out).refused.length || !engineGapsOk(per, out); // Chromium's garbage collection line, and the lit parts' border under forced colours, which WebKit cannot emulate (L-118)
+  const bad = c.status !== 0 || skipsIn(out).refused.length || !engineGapsOk(per, out); // Chromium one over Firefox (its garbage collection line), Firefox over WebKit by gate.mjs's WEBKIT_ABSENT (L-417)
   if (bad) { log(lane, ['gate', `red: ${summary}`]); console.log(out.split('\n').filter((l) => /^(FAIL|skip)/.test(l) || /^ {8}/.test(l)).slice(0, 40).join('\n')); die(`the gate is red: ${summary}. Nothing was committed`); }
   log(lane, ['gate', `green: ${summary}`]);
   const files = git(['status', '--porcelain', '-z'], lane).stdout.split('\0').filter(Boolean).map((l) => l.slice(3)).filter((f) => f !== 'node_modules');

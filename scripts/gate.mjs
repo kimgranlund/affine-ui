@@ -22,10 +22,15 @@ export const skipsIn = (out, platform = process.platform) => {
   const lines = String(out).split('\n').filter((l) => /^skip\b/.test(l)), isOwed = (l) => l === owedLine(), allowed = statedLines(platform), isStated = (l) => allowed.includes(l);
   return { owed: lines.some(isOwed), stated: lines.filter(isStated), refused: lines.filter((l) => !isOwed(l) && !isStated(l)) };
 };
-/** Whether the engines' pass counts `per` ([chromium, firefox, webkit]) keep the gap of a full run, allowing the stated WebKit skip lines of `out`: Chromium one more than Firefox, Firefox one more than WebKit and at most one more for each stated WebKit line. */
+/** The test lines Chromium and Firefox run and WebKit does not, by design (the engine lacks the feature: no `skip` line is printed, the test is not registered). `engineGapsOk` expects Firefox this many passes over WebKit; a check line holds each `find` (the words of `line` that its `file` holds) (L-417). */
+export const WEBKIT_ABSENT = [
+  { line: 'html and jsx bind alike: a keyed list keeps focus and connected elements through a reorder', find: 'a keyed list keeps focus and connected elements through a reorder', file: 'kit/test/templates.test.js', why: 'WebKit has no Element.moveBefore, and the row runs only where it exists' },
+  { line: "materials: under forced colours each side of a lit part's border", find: "materials: under forced colours each side of a lit part's border", file: 'scripts/check/browser.mjs', why: 'WebKit cannot emulate forced colours (L-118); the check prints a note, not a pass' },
+];
+/** Whether the engines' pass counts `per` ([chromium, firefox, webkit]) keep the gap of a full run, allowing the stated WebKit skip lines of `out`: Chromium one more than Firefox (its garbage collection line), Firefox the WEBKIT_ABSENT lines over WebKit and at most one more for each stated WebKit line. */
 export const engineGapsOk = (per, out, platform = process.platform) => {
-  const lost = skipsIn(out, platform).stated.filter((l) => l.startsWith('skip  webkit')).length;
-  return per[0] === per[1] + 1 && per[1] - per[2] >= 1 && per[1] - per[2] <= 1 + lost;
+  const lost = skipsIn(out, platform).stated.filter((l) => l.startsWith('skip  webkit')).length, base = WEBKIT_ABSENT.length;
+  return per[0] === per[1] + 1 && per[1] - per[2] >= base && per[1] - per[2] <= base + lost;
 };
 /** The last green's counts for `platform` from the queue's `greenCounts`: the flat keys (`total`, `chromium`, `firefox`, `webkit`) are macOS's (darwin, every green before L-401), another platform's are under its own name, and a platform with none stored is null. */
 export const countsOf = (stored, platform = process.platform) => {
