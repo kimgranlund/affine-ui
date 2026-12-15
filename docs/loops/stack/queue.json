@@ -1,5 +1,5 @@
 {
-  "next": 414,
+  "next": 415,
   "green": 140,
   "layers": [
     {
@@ -11596,6 +11596,25 @@
       "checked": "static",
       "commit": "99c0ace0",
       "green": "green-139"
+    },
+    {
+      "id": "L-414",
+      "slug": "github-pages-the-user-s-plan-github-page",
+      "title": "GitHub Pages (the user's 'Plan GitHub Pages'; D205): a pushed v<version> on a green commit serves the site at /, the demo at /demo/ and the jig at /jig/",
+      "files": [
+        ".github/workflows/pages.yml",
+        "README.md",
+        "docs/decisions.md"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-15T01:48:36Z",
+      "base": "6eca7d44",
+      "started": "2026-12-15T01:48:36Z",
+      "before": [],
+      "finished": "2026-12-15T01:50:56Z",
+      "checked": "static",
+      "commit": "71f4d586"
     }
   ],
   "greenCounts": {
