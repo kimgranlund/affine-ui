@@ -1,5 +1,5 @@
 {
-  "next": 417,
+  "next": 419,
   "green": 141,
   "layers": [
     {
@@ -11657,6 +11657,53 @@
       "finished": "2026-12-15T02:30:34Z",
       "checked": "static",
       "commit": "767c9dba"
+    },
+    {
+      "id": "L-417",
+      "slug": "the-lane-gate-s-engine-gap-sweep-finding",
+      "title": "The lane gate's engine gap (sweep finding 1; the user's 'Find the cause first'): name the WebKit lines a macOS full check lacks, then fix the test or the rule; a check line holds engineGapsOk to the queue's stored counts; the rule's sentences in build-loop, builder and scripts/CLAUDE.md, and build-loop's push and CI sentence (finding 3)",
+      "files": [
+        "scripts/gate.mjs",
+        "scripts/check/kit.mjs",
+        "scripts/loop.mjs",
+        "kit/test",
+        ".claude/skills/build-loop/SKILL.md",
+        ".claude/agents/builder.md",
+        "scripts/CLAUDE.md"
+      ],
+      "after": [],
+      "state": "active",
+      "asked": "2026-12-15T02:36:12Z",
+      "worktree": ".claude/worktrees/stack-L-417",
+      "base": "b8f8561d",
+      "started": "2026-12-15T02:36:13Z",
+      "before": []
+    },
+    {
+      "id": "L-418",
+      "slug": "the-context-sweep-s-findings-2-to-9-but-",
+      "title": "The context sweep's findings 2 to 9 but build-loop's (the user's 'Yes, all eight'): the digest's done Tracked items and answered register under ### headings in STATE.md, push wording in review-cycle, publish and STATE, the Pages route in publish and .claude/CLAUDE.md, the route trial's key and its one-task-per-Author check line, FROZEN's count, the dismiss layer compound, the builder brief's worktree field",
+      "files": [
+        "docs/STATE.md",
+        ".claude/skills/review-cycle/SKILL.md",
+        ".claude/skills/publish/SKILL.md",
+        ".claude/CLAUDE.md",
+        "docs/loops/route-trial",
+        "scripts/check/records.mjs",
+        "kit/CLAUDE.md",
+        "CLAUDE.md",
+        ".claude/skills/build-loop/briefs.md",
+        "docs/STATE.digest.md"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-15T02:36:12Z",
+      "base": "b8f8561d",
+      "started": "2026-12-15T02:36:30Z",
+      "before": [],
+      "checked": "static",
+      "finished": "2026-12-15T02:56:29Z",
+      "commit": "f2de5b10"
     }
   ],
   "greenCounts": {

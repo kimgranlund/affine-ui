@@ -229,6 +229,25 @@ section('records');
   const trialBad = trial ? await routeProblems(trial, records, readOrNull, choiceIds) : [['shape', `${trialDir}/tasks.json cannot be read: ${trialWhy}`]];
   check(!trialBad.length, `route trial: every task's answer names an existing file or heading, ids are unique, and each trial record has a row per task (${trial?.tasks?.length ?? 0} tasks, ${records.length} records)`, trialBad.map((p) => p[1]).join('; ') + `. Fix ${trialDir}/tasks.json or the record: an expect entry is a repo path, or a .md path, # and a heading's exact text`);
 
+  // Every folder guide with an "## Author…" heading has a task whose expect names that heading (a guide's way to change it is walked by the trial).
+  const authorHeadings = (text) => { const out = []; let fence = false; for (const line of text.split('\n')) { if (/^\s*(```|~~~)/.test(line)) fence = !fence; else if (!fence) { const m = /^## (Author.*)$/.exec(line); if (m) out.push(m[1].trimEnd()); } } return out; };
+  const authorGaps = (guides, doc) => {
+    const named = new Set((doc?.tasks ?? []).filter((t) => t?.as === 'author').flatMap((t) => (Array.isArray(t.expect) ? t.expect : []).map(String)));
+    return guides.flatMap(([file, text]) => authorHeadings(text).map((h) => `${file}#${h}`)).filter((e) => !named.has(e));
+  };
+  {
+    const guides = [];
+    for (const f of (await entryFiles(diskFs)).filter((f) => f.endsWith('CLAUDE.md'))) guides.push([f, (await readOrNull(f)) ?? '']);
+    const gaps = trial ? authorGaps(guides, trial) : [];
+    check(!gaps.length, 'route trial: every folder CLAUDE.md with an "## Author" heading has an author task whose expect names it', `no task names: ${gaps.join(', ')}. Add one to ${trialDir}/tasks.json, shaped like author-tokens`);
+    const g = [['a.md', '# A\n\n## Author a thing\n\n```\n## Author fenced\n```\n']], task = (e) => ({ tasks: [{ id: 'x', as: 'author', task: 't', expect: e }] });
+    const bad = [];
+    if (authorGaps(g, task(['a.md#Author a thing'])).length) bad.push('a named heading was refused');
+    if (authorGaps(g, task(['a.md#Author fenced'])).join() !== 'a.md#Author a thing') bad.push('an unnamed heading was not the only one refused (a fenced heading counts or the wrong task passed)');
+    if (authorGaps(g, { tasks: [] }).join() !== 'a.md#Author a thing') bad.push('a guide with no task at all was not refused');
+    check(!bad.length, 'route trial: the author-coverage rule refuses a guide heading no task names and passes one it names, ignoring a fenced heading, on fixtures', bad.join('; '));
+  }
+
   // Fixtures, each one change to a sample that passes, each caught by its own rule alone.
   {
     const files = { 'a.md': '# A\n\n## Author\n\n```\n## Fenced\n```\n', 'b.ts': 'x' };

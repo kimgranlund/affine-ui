@@ -53,7 +53,7 @@ A manifest is the contract. To choose between elements, read `kit/choices.ts` (a
 - **No length literals in a component, except a token's fallback in `em` (its value at F = 16) and a listed property's default.** Read derived tokens (`--control-height`, `--control-slot`, `--control-margin`, …). `check` fails on any `px` value above 2 and on any other `em`.
 - **A constant changes in one place**: its group stylesheet in `tokens/<group>/`, and the `default` in that group's manifest, together.
 - **Manifest, class and stylesheet change together** (`check` compares props, defaults, tokens, tag), and **a new component, pattern, block, shell or token group is added to its registry**.
-- **One meaning per word** (`docs/vocabulary.json`, D80): "level" is a container level, "tier" a space tier, and "layer" always takes its compound (token, kit, cascade, top, shadow, stack). `check` holds what it can find.
+- **One meaning per word** (`docs/vocabulary.json`, D80): "level" is a container level, "tier" a space tier, and "layer" always takes its compound (token, kit, cascade, top, dismiss, shadow, stack). `check` holds what it can find.
 - **Do not round.** A fractional pixel means a constant is wrong, not that a `round()` is missing. A fallback is an exact ratio, never truncated digits. Two named exceptions: popup widths take whole steps of a token (D75), and a shadow, paint that moves no box, may be fractional (D82). See `docs/model.md`.
 - Plain ES modules with JSDoc types. No TypeScript outside the manifests, no build step for the kit itself.
 - **Record a decision of the user's by committing it.** A change that only records it in `docs/` may be committed without asking: add files by path and say so in the report.
