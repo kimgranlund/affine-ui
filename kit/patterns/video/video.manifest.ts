@@ -31,5 +31,6 @@ export default definePattern({
     "The pattern runs no script and sets no src. A renderer validates the URL with mediaUrl from kit/core/media.js (the shared media URL check of ui-image) and writes src only when it returns a string.",
     "Write the poster as the poster attribute; the same check applies to it.",
     "A2UI Video: url is src; the width is the container's.",
+    "Chromium draws its own controls over the box with a dark wash (a grey ground fading to black) until a frame or a poster is shown, so its white icons stay legible; the track ground shows there only through a poster. Firefox and WebKit, with no source, draw the ground with their play button (after a source fails, Firefox dims the box and Linux WebKit paints it black). The kit leaves Chromium's wash: taking it off leaves white icons on a light ground (seen 2026-12-15, the screenshot pass).",
   ],
 });

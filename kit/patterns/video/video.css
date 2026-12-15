@@ -1,4 +1,5 @@
 /* <video class="video" controls>: the video pattern. A native player as wide as its container, in a 16 to 9 box on the track ground, with the surface corners and a ring at no offset.
+   In Chromium the browser's controls wash the box dark until a frame or poster shows, to keep their white icons legible; the kit leaves it (video.manifest.ts, notes).
    Runs no script: a renderer checks the URL with mediaUrl (kit/core/media.js) before it writes src. Source of this pattern's look. Contract: video.manifest.ts. A page links this file; see kit/patterns/CLAUDE.md. */
 
 @layer kit {
