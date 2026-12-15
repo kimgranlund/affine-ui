@@ -803,15 +803,22 @@ section('packages');
           for (const i of x.items) { const e = wanted.find((w) => w.key === i.key)?.entry; if (JSON.stringify(i.requires ?? null) !== JSON.stringify(e?.requires ?? null)) out.push(`${i.key}: requires is not its catalog entry's`); }
           return out;
         };
-        const pageErrors = validate(pageWant, repoCat).errors.map((e) => e.id);
-        const addresses = [...pageWant.matchAll(/https:\/\/cdn\.jsdelivr\.net\/npm\/@affine-ui\/(tokens|kit)@[^/]+\/([^"'\s]+)/g)].map((m) => [m[1], m[2]]);
-        const unresolved = installError ? [] : addresses.filter(([pkgName, f]) => !existsSync((pkgName === 'kit' ? inRun : inTok)(f)));
+        // the page: valid, each CDN address and each @affine-ui/kit/ specifier it imports a file of the installed packages, the import map's kit folder the kit's CDN folder at this version
+        const pageAddresses = (html) => [...html.matchAll(/https:\/\/cdn\.jsdelivr\.net\/npm\/@affine-ui\/(tokens|kit)@[^/]+\/([^"'\s]+)/g), ...html.matchAll(/from\s+['"]@affine-ui\/(kit)\/([^'"]+)['"]/g)].map((m) => [m[1], m[2]]);
+        const pageProblems = (html) => [
+          ...validate(html, repoCat).errors.map((e) => `page: ${e.id}`),
+          ...(installError ? [] : pageAddresses(html).filter(([pkgName, f]) => !existsSync((pkgName === 'kit' ? inRun : inTok)(f))).map(([pk, f]) => `page: ${pk}/${f} is not a file of the package`)),
+          ...(html.includes(`"@affine-ui/kit/": "${CDN_BASE}@affine-ui/kit@${version}/"`) ? [] : ['page: its import map does not map @affine-ui/kit/ to the kit\'s CDN folder at this version']),
+        ];
+        const addresses = pageAddresses(pageWant);
         const regProblems = (r) => {
           const out = [], keys = [...wanted.map((w) => w.key), ...repoCat.blocks.concat(repoCat.shells).flatMap((b) => b.private.map((x) => x.tag))];
           const have = r.items.map((i) => i.key);
           for (const k of keys) if (!have.includes(k)) out.push(`${k} is not in registry.json`);
           if (new Set(have).size !== have.length || have.length !== keys.length) out.push('registry.json names a part twice or one no registry has');
-          for (const i of r.items) { const row = table[i.tag ?? i.selector]; if (JSON.stringify(i.load) !== JSON.stringify(row)) out.push(`${i.key}: load is not the loader's row`); else for (const f of [...row.css, ...(row.define ? [row.define] : [])]) if (!installError && !existsSync(inRun(f))) out.push(`${i.key}: ${f} is not in the kit`); }
+          for (const i of r.items) { const row = table[i.tag ?? i.selector]; if (JSON.stringify(i.load) !== JSON.stringify(row)) out.push(`${i.key}: load is not the loader's row`); for (const f of [...(i.load?.css ?? []), ...(i.load?.define ? [i.load.define] : [])]) if (!installError && !existsSync(inRun(f))) out.push(`${i.key}: ${f} is not in the kit`); }
+          // a pattern's row is keyed by its selector, which holds a dot, and no other row's key does: the loader tells them apart by it (D218)
+          for (const i of r.items) if ((i.kind === 'pattern') !== String(i.selector ?? i.tag).includes('.')) out.push(`${i.key}: its key ${i.selector ?? i.tag} ${i.kind === 'pattern' ? 'has no dot, so the loader reads it as a tag' : 'has a dot, so the loader reads it as a selector'}`);
           if (r.start?.file !== '@affine-ui/catalog/index.json' || r.loader?.module !== 'core/loader.js') out.push('registry.json does not say where to start or name the loader');
           return out;
         };
@@ -821,10 +828,18 @@ section('packages');
           ['a page that is not the example', headProblems({ ...idx, page: { ...idx.page, html: (idx.page?.html ?? '').replace('startLoader(table);', '') } }), /page\.html/],
           ['no registries', headProblems({ ...idx, registries: {} }), /registries/],
           ['a registry missing a private component', regProblems({ ...kitReg, items: kitReg.items.filter((i) => i.kind !== 'private') }), /not in registry\.json/],
-          ['a registry row with a file the kit lacks', regProblems({ ...kitReg, items: kitReg.items.map((i, n) => (n ? i : { ...i, load: { ...i.load, css: ['components/gone/gone.css'] } })) }), /load is not|not in the kit/],
+          ['a registry row with a file the kit lacks', regProblems({ ...kitReg, items: kitReg.items.map((i, n) => (n ? i : { ...i, load: { ...i.load, css: ['components/gone/gone.css'] } })) }), /gone\.css is not in the kit/],
+          ['a pattern row whose selector has no dot', regProblems({ ...kitReg, items: kitReg.items.map((i) => (i.kind === 'pattern' && i.selector === 'span.badge' ? { ...i, selector: 'badge' } : i)) }), /has no dot/],
+          ['a start that is not the entry sentence', headProblems({ ...idx, start: 'Read catalog.md.' }), /start is not/],
+          ['a CDN folder at another version', headProblems({ ...idx, load: { ...idx.load, cdn: `${CDN_BASE}@affine-ui/kit@0.0.1/` } }), /CDN folder/],
+          ['ui-icon without its requires', headProblems({ ...idx, items: idx.items.map((i) => (i.key === 'ui-icon' ? (({ requires, ...rest }) => rest)(i) : i)) }), /ui-icon: requires/],
+          ['a page with an unknown tag', pageProblems(pageWant.replace('<ui-button', '<ui-buton').replace('</ui-button>', '</ui-buton>')), /page: unknown-tag/],
+          ['a page that imports a file the kit lacks', pageProblems(pageWant.replace("core/loader.data.js", 'core/loader.gone.js')), /loader\.gone\.js is not a file/],
+          ['a page whose CDN address is no file', pageProblems(pageWant.replace('reset.css', 'resett.css')), /resett\.css is not a file/],
+          ['a page whose import map points elsewhere', pageProblems(pageWant.replace(`@affine-ui/kit@${version}/"`, '@affine-ui/kit@0.0.1/"')), /import map/],
         ].filter(([, got, re]) => !got.some((p) => re.test(p))).map(([w]) => w);
-        const got = [...headProblems(idx), ...regProblems(kitReg), ...pageErrors.map((e) => `page: ${e}`), ...unresolved.map(([pk, f]) => `page: ${pk}/${f} is not a file of the package`)];
-        check(!installError && !got.length && !fx.length && addresses.length >= 4 && !!firstRow, `@affine-ui/catalog: index.json is the entry point (D217): its start, the kit's load root and CDN folder, the registries; each item's load is the loader's row and its requires its entry's; page is ${PAGE_EXAMPLE} with the CDN's addresses (${addresses.length}, each a file of the installed packages), and the validator passes it; @affine-ui/kit's registry.json lists all ${kitReg.items.length} parts, private ones too, each load the loader's row with every file in the kit (${5 - fx.length} of 5 fixtures red)`, [...got.slice(0, 6), ...fx.map((w) => `fixture not caught: ${w}`)].join('; '));
+        const got = [...headProblems(idx), ...regProblems(kitReg), ...pageProblems(pageWant)];
+        check(!installError && !got.length && !fx.length && addresses.length >= 4 && !!firstRow, `@affine-ui/catalog: index.json is the entry point (D217): its start, the kit's load root and CDN folder, the registries; each item's load is the loader's row and its requires its entry's; page is ${PAGE_EXAMPLE} with the CDN's addresses (${addresses.length}, each a file of the installed packages), and the validator passes it; @affine-ui/kit's registry.json lists all ${kitReg.items.length} parts, private ones too, each load the loader's row with every file in the kit (${13 - fx.length} of 13 fixtures red, one per clause)`, [...got.slice(0, 6), ...fx.map((w) => `fixture not caught: ${w}`)].join('; '));
       }
       // 2c. every package points at the entry point (D217): the README's first paragraph and the npm description, as installed
       {

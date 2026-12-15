@@ -6,7 +6,7 @@ The runtime of Affine UI: light-DOM web components, patterns, blocks and shells,
 
 ## Quick start: from a CDN, no install
 
-A page with no build loads the kit from a CDN. jsDelivr serves each published file at its path in the package, pinned to a version, so one import map entry takes every `@affine-ui/kit/` specifier there. The loader links each tag's stylesheets and imports its define file the first time the tag appears, in the markup or inserted later:
+A page with no build loads the kit from a CDN. jsDelivr serves each published file at its path in the package, pinned to a version, so one import map entry takes every `@affine-ui/kit/` specifier there. The loader links each tag's stylesheets and imports its define file the first time the tag appears, in the markup or inserted later, and links each pattern's stylesheet the first time its selector matches (`span.badge`), a class added later too:
 
 ```html
 <!doctype html>

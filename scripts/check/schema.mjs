@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url';
 import { at, read } from '../fs.mjs';
 import { components, cssFiles, patterns, blocks, shells, index } from '../build/registries.mjs';
 import { stripJs } from '../strip.mjs';
-import { requiresProblems } from './schema-rules.mjs'; // run-time needs (D217)
+import { requiresProblems, hostsNamed } from './schema-rules.mjs'; // run-time needs (D217)
 import { toMarkup, viewProblems, MARKUP_FROM_STRING, phraseProblems, phraseKeyProblems, phraseLiveProblems } from './schema-rules.mjs'; // a block's view (L-244) phrases (L-228, D127); a page's script (L-251)
 import { pageScriptProblem } from '../build/site-data.mjs';
 import { catalog, catalogFrom } from '../build/catalog.mjs';
@@ -276,10 +276,15 @@ for (const m of list) {
     ['pattern-not-loaded: a commented-out start', '<link rel="stylesheet" href="tokens/reset.css"><script type="module">/* startLoader(table); */</script><span class="badge">New</span>', {}, ['pattern-not-loaded']],
     ['pattern-not-loaded: in a template', '<link rel="stylesheet" href="tokens/reset.css"><template><span class="badge">New</span></template>', {}, ['pattern-not-loaded']],
     ['pattern-not-loaded: a page that links no kit file', '<link rel="stylesheet" href="site.css"><span class="badge">New</span>', {}, []],
+    ['pattern-not-loaded: an external module script may start the loader', '<link rel="stylesheet" href="tokens/reset.css"><script type="module" src="./app.js"></script><span class="badge">New</span>', {}, []],
+    ['pattern-not-loaded: a bundle stylesheet may hold the pattern', '<link rel="stylesheet" href="tokens/reset.css"><link rel="stylesheet" href="dist/main.css"><span class="badge">New</span>', {}, []],
+    ['pattern-not-loaded: a reset.css that is no tokens file', '<link rel="stylesheet" href="css/reset.css"><span class="badge">New</span>', {}, []],
+    ['pattern-not-loaded: the loader imported under another name', '<link rel="stylesheet" href="tokens/reset.css"><script type="module">import { startLoader as go } from \'@affine-ui/kit/core/loader.js\'; go(t);</script><span class="badge">New</span>', {}, []],
+    ['pattern-not-loaded: a theme file under tokens/ is a tokens file', '<link rel="stylesheet" href="dist/packages/tokens/themes/affine.css"><span class="badge">New</span>', {}, ['pattern-not-loaded']],
     ['pattern-not-loaded: a fragment', '<link rel="stylesheet" href="tokens/reset.css"><span class="badge">New</span>', { fragment: true }, []],
   ];
   const miss = rows.filter(([, m, o, want]) => validate(m, kitCatalog, o).errors.map((e) => e.id).join() !== want.join()).map(([w, m, o]) => `${w}: got ${validate(m, kitCatalog, o).errors.map((e) => e.id).join() || 'nothing'}`);
-  check(!miss.length, 'validator: pattern-not-loaded fails a page that links the kit by <link>, starts no loader and uses a pattern whose stylesheet it does not link, templates included, a commented-out loader too; a linked sheet, a started loader, a page that links no kit file and a fragment pass (7 fixtures)', miss.join('; '));
+  check(!miss.length, 'validator: pattern-not-loaded fails a page that links the kit by <link>, starts no loader and uses a pattern whose stylesheet it does not link, templates included, a commented-out loader too; a linked sheet, a started loader (by name or by its module), a page that links any other stylesheet or loads a script from a file, and a fragment pass (12 fixtures)', miss.join('; '));
 }
 {
   // requires (D217): the shape and the hosts both ways, each fault on a fixture alone
@@ -294,8 +299,24 @@ for (const m of list) {
   ];
   const miss = want.filter(([, m, f, re]) => { const got = requiresProblems(m, f); return got.length !== 1 || !re.test(got[0]); }).map(([w, m, f]) => `${w}: ${requiresProblems(m, f).join(' | ') || 'nothing'}`);
   if (requiresProblems({ requires: net('cdn.example.com') }, js("const u = 'https://cdn.example.com/a';")).length) miss.push('a declared host its script names was flagged');
-  check(!miss.length, 'requires (D217): a component declares each external host a shipped script of its folder fetches from, and only those; an undeclared host, one only a comment names, an upper-case address and two malformed shapes each fail (fixtures)', miss.join('; '));
+  // only a component, which can declare it, may fetch: a host any other shipped kit script names (core, patterns, blocks, shells; tests aside) fails
+  const { readdir } = await import('node:fs/promises');
+  const others = [];
+  for (const dir of ['kit/core', 'kit/patterns', 'kit/blocks', 'kit/shells']) for (const f of (await readdir(at(dir), { recursive: true })).map((x) => String(x).split('\\').join('/')).filter((x) => x.endsWith('.js') && !x.endsWith('.test.js') && !x.includes('/test/'))) {
+    const hosts = hostsNamed(await read(dir, f)); if (hosts.length) others.push(`${dir}/${f} fetches from ${hosts.join(', ')}, and only a component's manifest can declare a host: move the fetch into a component and declare it`);
+  }
+  if (!hostsNamed("fetch('https://example.com/a')").length) miss.push('a host in a script outside a component was not found');
+  miss.push(...others);
+  check(!miss.length, 'requires (D217): no kit script outside a component names an external host; a component declares each external host a shipped script of its folder fetches from, and only those; an undeclared host, one only a comment names, an upper-case address and two malformed shapes each fail (fixtures)', miss.join('; '));
 }
+/** What is wrong with an option's `use`: a kit tag, a registered pattern's selector (D219) or "a native <…>", and nothing else. */
+const optionUseProblems = (c, o, comps, pats) => {
+  const p = [], tag = /^(ui-[a-z-]+)(?:\s|$)/.exec(o.use ?? '')?.[1], selector = /^[a-z][a-z0-9]*\.[\w-]+$/.test(o.use ?? '') ? o.use : null;
+  if (tag && !comps.some((m) => m.tag === tag)) p.push(`choice ${c.id}: ${tag} is not a kit component`);
+  if (selector && !pats.some((m) => m.selector === selector)) p.push(`choice ${c.id}: ${selector} is not a kit pattern's selector`);
+  if (!tag && !selector && !/^a native </.test(o.use ?? '')) p.push(`choice ${c.id}: "${o.use}" is neither a kit tag, a pattern's selector (D219) nor "a native <…>"`);
+  return p;
+};
 {
   const p = [];
   const ids = kitChoices.map((c) => c.id);
@@ -305,10 +326,7 @@ for (const m of list) {
     if (!c.question?.trim() || !Array.isArray(c.options) || c.options.length < 2) p.push(`choice ${c.id} needs a question and two options or more`);
     for (const o of c.options ?? []) {
       if (!o.when?.trim() || !o.use?.trim()) p.push(`choice ${c.id}: an option has no when or use`);
-      const tag = /^(ui-[a-z-]+)(?:\s|$)/.exec(o.use ?? '')?.[1], selector = /^[a-z][a-z0-9]*\.[\w-]+$/.test(o.use ?? '') ? o.use : null;
-      if (tag && !list.some((m) => m.tag === tag)) p.push(`choice ${c.id}: ${tag} is not a kit component`);
-      if (selector && !layerData.patterns.some((m) => m.selector === selector)) p.push(`choice ${c.id}: ${selector} is not a kit pattern's selector`);
-      if (!tag && !selector && !/^a native </.test(o.use ?? '')) p.push(`choice ${c.id}: "${o.use}" is neither a kit tag, a pattern's selector (D219) nor "a native <…>"`);
+      p.push(...optionUseProblems(c, o, list, layerData.patterns));
     }
   }
   check(!p.length, 'kit/choices.ts: each choice has a question and options that name a kit tag, a pattern\'s selector or a native element (each avoid is checked against it in its manifest\'s schema line)', p.join('; '));
@@ -320,6 +338,18 @@ const UNNAMED_CHOICES = [];
 /** The ids of the choices no avoid of `manifests` names, but those in `except`. */
 const unnamedChoices = (choices, manifests, except = []) => choices.filter((ch) => !except.includes(ch.id) && !manifests.some((m) => { const own = m.tag ?? m.selector; return (m.avoid ?? []).some((a) => a.instead !== own
   && ch.options.some((o) => o.use === a.instead) && ch.options.some((o) => o.use === own || o.use.startsWith(own + ' '))); })).map((ch) => ch.id); // a pattern by its selector (D219)
+{
+  // the option rule and the naming rule on patterns (D219): a selector no pattern has is red, a registered one green; a pattern's avoid names a choice by its selector, and one with no option in it does not
+  const ch = { id: 'fx', question: 'Which?', options: [{ when: 'a', use: 'span.badge' }, { when: 'b', use: 'span.tag' }] };
+  const miss = [];
+  if (optionUseProblems(ch, { use: 'span.nope' }, list, layerData.patterns).length !== 1) miss.push('span.nope was not refused');
+  if (optionUseProblems(ch, { use: 'span.badge' }, list, layerData.patterns).length) miss.push('span.badge was refused');
+  if (optionUseProblems(ch, { use: 'span' }, list, layerData.patterns).length !== 1) miss.push('a bare element was not refused');
+  const pat = (selector, instead) => ({ selector, avoid: [{ when: 'x', instead, why: 'y' }] });
+  if (unnamedChoices([ch], [pat('span.badge', 'span.tag')]).length) miss.push('a pattern\'s avoid naming the choice by its selector was not counted');
+  if (!unnamedChoices([ch], [pat('span.count', 'span.tag')]).length) miss.push('a pattern with no option in the choice was counted');
+  check(!miss.length, 'kit/choices.ts: an option may name a registered pattern\'s selector and no other, and a pattern\'s avoid names a choice by its selector only when it has an option there (D219; 5 fixtures)', miss.join('; '));
+}
 {
   const left = unnamedChoices(kitChoices, [...list, ...layerData.patterns], UNNAMED_CHOICES);
   check(!left.length, 'kit/choices.ts: every choice is named by the avoid of a manifest that has an option in it', `no avoid names ${left.join(', ')}: add one to the manifest of the option a consumer would wrongly reach for, its instead the right option's use word for word, or list the choice in UNNAMED_CHOICES in scripts/check/schema.mjs with the reason`);

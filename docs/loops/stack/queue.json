@@ -1,5 +1,5 @@
 {
-  "next": 435,
+  "next": 436,
   "green": 150,
   "layers": [
     {
@@ -12038,6 +12038,34 @@
       "finished": "2026-12-15T19:04:27Z",
       "checked": "static, pattern-metric,pattern-badge,pattern-item,progress,tabs",
       "commit": "cf39aec"
+    },
+    {
+      "id": "L-435",
+      "slug": "the-review-of-issue-2-fable-pattern-not-",
+      "title": "The review of issue #2 (Fable): pattern-not-loaded judges only a page whose every stylesheet is a tokens or kit file and that loads no external script, and finds the loader by its module too; fixtures for each clause of the entry-point and choices checks; requires over every kit script; prose says patterns load",
+      "files": [
+        "scripts/validate.mjs",
+        "scripts/check/schema.mjs",
+        "scripts/check/packages.mjs",
+        "README.md",
+        "llms.txt",
+        "packages/kit/README.md",
+        "packages/catalog/README.md",
+        "kit/CLAUDE.md",
+        "kit/patterns/CLAUDE.md",
+        "kit/manifest.ts"
+      ],
+      "after": [
+        "L-434"
+      ],
+      "state": "done",
+      "asked": "2026-12-15T19:09:47Z",
+      "base": "06bba69",
+      "started": "2026-12-15T19:09:47Z",
+      "before": [],
+      "finished": "2026-12-15T19:21:39Z",
+      "checked": "static",
+      "commit": "76b1f90"
     }
   ],
   "greenCounts": {
