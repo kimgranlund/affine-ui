@@ -22,7 +22,7 @@ A question is open only here: every other file refers to one by its id, and `npm
 
 - **Publishing by tag (D139, L-299):** `.github/workflows/publish.yml` publishes the three packages when the user pushes `v<version>` on a commit a `green-<n>` tag names; the repository secret `NPM_TOKEN` is set (the user, 2026-12-10). Run five times, 0.40.1 to 0.41.0.
 - **Pages:** the site, demo and jig republished from `green-141` (0.45.0) on 2026-12-15, their hashes in `docs/registry.ts`; the same bytes are public on GitHub Pages (D205).
-- **Open from 2026-12-15:** L-417's two builder picks to confirm (the exact-floor list; `gh repo edit`/`delete` out of build-loop's sentence); `stack.mjs done` of a worktree layer refuses the regenerated digest (a fix layer, not built); the user files the two bug reports (`bug-report.md` beside L-403's and L-408's repros) and uploads the social preview.
+- **Open from 2026-12-15:** `stack.mjs done` of a worktree layer refuses the regenerated digest (a fix layer, not built); the user files the two bug reports (`bug-report.md` beside L-403's and L-408's repros) and uploads the social preview.
 - **Open questions:** none; the prose and model-button questions answered 2026-12-13 (D188, D189), built in L-391.
 - **GitHub page:** the social preview is `prototypes/social-preview/` (2026-12-14), real kit components at 1280 by 640; the user picked the dark render, `dark.png`, for the repo's Settings (upload is the user's). The homepage is GitHub Pages (D205, L-414), set 2026-12-15.
 - **The author email:** since 2026-12-11 this repo's git email is the GitHub noreply address (the user's); commits before it keep the personal one.
