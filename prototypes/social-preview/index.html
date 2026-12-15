@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1280">
+<title>Social preview · a prototype of Affine UI</title>
+<script>{ const t = new URLSearchParams(location.search).get('theme'); if (t) document.documentElement.dataset.theme = t; }</script>
+<link rel="stylesheet" href="../../tokens/tokens.geometry.css">
+<link rel="stylesheet" href="../../tokens/tokens.color.css">
+<link rel="stylesheet" href="../../tokens/tokens.motion.css">
+<link rel="stylesheet" href="../../tokens/reset.css">
+<link rel="stylesheet" href="../../tokens/fonts.css">
+<link rel="stylesheet" href="../../kit/components/icon/icon.css">
+<link rel="stylesheet" href="../../kit/components/button/button.css">
+<link rel="stylesheet" href="../../kit/components/card/card.css">
+<link rel="stylesheet" href="../../kit/components/tabs/tabs.css">
+<link rel="stylesheet" href="../../kit/components/tab/tab.css">
+<link rel="stylesheet" href="../../kit/components/tab-panel/tab-panel.css">
+<link rel="stylesheet" href="../../kit/components/field/field.css">
+<link rel="stylesheet" href="../../kit/components/input/input.css">
+<link rel="stylesheet" href="../../kit/components/select/select.css">
+<link rel="stylesheet" href="../../kit/components/option/option.css">
+<link rel="stylesheet" href="../../kit/components/toggle/toggle.css">
+<link rel="stylesheet" href="../../kit/components/switch/switch.css">
+<link rel="stylesheet" href="../../kit/components/checkbox/checkbox.css">
+<link rel="stylesheet" href="../../kit/components/slider/slider.css">
+<script type="module" src="../../kit/components/icon/icon.define.js"></script>
+<script type="module" src="../../kit/components/button/button.define.js"></script>
+<script type="module" src="../../kit/components/card/card.define.js"></script>
+<script type="module" src="../../kit/components/tabs/tabs.define.js"></script>
+<script type="module" src="../../kit/components/tab/tab.define.js"></script>
+<script type="module" src="../../kit/components/tab-panel/tab-panel.define.js"></script>
+<script type="module" src="../../kit/components/field/field.define.js"></script>
+<script type="module" src="../../kit/components/input/input.define.js"></script>
+<script type="module" src="../../kit/components/select/select.define.js"></script>
+<script type="module" src="../../kit/components/option/option.define.js"></script>
+<script type="module" src="../../kit/components/switch/switch.define.js"></script>
+<script type="module" src="../../kit/components/checkbox/checkbox.define.js"></script>
+<script type="module" src="../../kit/components/slider/slider.define.js"></script>
+<style>
+  /* The frame is GitHub's social preview: 1280 by 640, its content kept 64px in from every edge. */
+  html, body { margin: 0; }
+  .frame { box-sizing: border-box; width: 1280px; height: 640px; padding: 64px; overflow: hidden;
+    display: grid; grid-template-columns: 1fr 470px; gap: 72px; align-items: center; }
+  .words { display: grid; gap: 22px; align-content: center; }
+  .kicker { margin: 0; font: 500 15px/1 var(--font-mono, ui-monospace, monospace); letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-muted); }
+  h1 { margin: 0; font: 800 96px/0.95 var(--type-font-display, system-ui, sans-serif); letter-spacing: -0.035em; color: var(--color-strong); }
+  .lede { margin: 0; max-width: 30ch; font-size: 25px; line-height: 1.35; color: var(--color-ink); }
+  .formula { margin: 6px 0 0; display: flex; gap: 28px; font: 500 22px/1 var(--font-mono, ui-monospace, monospace); color: var(--color-accent); }
+  /* One button at six font sizes, every length its own line of F: the claim, drawn. */
+  .ladder { margin-top: 18px; display: flex; align-items: end; gap: 14px; }
+  .ladder figure { margin: 0; display: grid; justify-items: center; gap: 8px; }
+  .ladder figcaption { font: 500 13px/1 var(--font-mono, ui-monospace, monospace); color: var(--color-muted); }
+  .panel { font-size: 16px; }
+  .panel ui-card { width: 100%; box-sizing: border-box; }
+  .stack { display: grid; gap: 16px; }
+  .panel ui-slider { width: 100%; }
+</style>
+</head>
+<body>
+<main class="frame">
+  <section class="words">
+    <p class="kicker">Web components · design tokens</p>
+    <h1>Affine UI</h1>
+    <p class="lede">Every length derives from the font size. Nothing is rounded. No build step.</p>
+    <p class="formula"><span>S = 2F − 8</span><span>H = 4F − 26</span></p>
+    <div class="ladder" aria-label="One button at six font sizes">
+      <figure class="scope" style="font-size: 10px"><ui-button variant="primary">Send</ui-button><figcaption>10</figcaption></figure>
+      <figure class="scope" style="font-size: 12px"><ui-button variant="primary">Send</ui-button><figcaption>12</figcaption></figure>
+      <figure class="scope" style="font-size: 14px"><ui-button variant="primary">Send</ui-button><figcaption>14</figcaption></figure>
+      <figure class="scope" style="font-size: 16px"><ui-button variant="primary">Send</ui-button><figcaption>16</figcaption></figure>
+      <figure class="scope" style="font-size: 18px"><ui-button variant="primary">Send</ui-button><figcaption>18</figcaption></figure>
+      <figure class="scope" style="font-size: 22px"><ui-button variant="primary">Send</ui-button><figcaption>22</figcaption></figure>
+    </div>
+  </section>
+  <section class="panel scope">
+    <ui-card heading="Invite your team">
+      <div class="stack">
+        <ui-tabs aria-label="Invite by" value="email">
+          <div data-part="list"><ui-tab value="email">Email</ui-tab><ui-tab value="link">Link</ui-tab><ui-tab value="domain">Domain</ui-tab></div>
+          <ui-tab-panel value="email">
+            <div class="stack">
+              <ui-field label="Work email"><ui-input name="email" type="email" value="ada@studio.dev"><ui-icon name="envelope-simple"></ui-icon></ui-input></ui-field>
+              <ui-field label="Role"><ui-select name="role" value="editor"><div data-part="list"><ui-option value="viewer">Viewer</ui-option><ui-option value="editor">Editor</ui-option><ui-option value="admin">Admin</ui-option></div></ui-select></ui-field>
+              <ui-switch name="link" checked>Share a link too</ui-switch>
+              <ui-checkbox name="notify" checked>Notify them by email</ui-checkbox>
+              <ui-slider name="seats" min="1" max="20" value="8" aria-label="Seats"></ui-slider>
+            </div>
+          </ui-tab-panel>
+          <ui-tab-panel value="link"><p>Anyone with the link.</p></ui-tab-panel>
+          <ui-tab-panel value="domain"><p>Everyone at your domain.</p></ui-tab-panel>
+        </ui-tabs>
+      </div>
+      <div data-part="actions"><ui-button>Cancel</ui-button><ui-button variant="primary">Send invite</ui-button></div>
+    </ui-card>
+  </section>
+</main>
+<!-- light.png and dark.png beside this page are its renders in Chromium at 1280 by 640, for the repo's Settings, Social preview.
+     What this tries: GitHub's social preview for the repo, 1280 by 640, from real kit components in light and dark (?theme=dark). The left says the claim and draws it: one button at six font sizes. The right is a card a product would ship, at 16px. -->
+</body>
+</html>

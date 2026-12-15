@@ -62,6 +62,13 @@ export const prototypes: Prototype[] = [
     date: '2026-12-12',
     became: 'kit/blocks/transcript',
   },
+  {
+    id: 'social-preview',
+    name: 'Social preview',
+    summary: 'GitHub\'s 1280 by 640 social preview for the repo, made of real kit components in light and dark: the claim, one button at six font sizes, and an invite card at 16px, with its two renders as PNGs beside it.',
+    status: 'trial',
+    date: '2026-12-14',
+  },
 ];
 
 export default prototypes;
