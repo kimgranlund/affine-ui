@@ -596,6 +596,42 @@
         "compose/CLAUDE.md#Author",
         "compose/commands.js"
       ]
+    },
+    {
+      "id": "state-1",
+      "as": "consumer",
+      "task": "An item shows its state beside its name. What is the state? A word, in a status tone when it is one: Failed, Running, Done. Which element do I write?",
+      "expect": [
+        "kit/catalog.md#span.badge",
+        "kit/patterns/badge/badge.manifest.ts"
+      ]
+    },
+    {
+      "id": "task-list-1",
+      "as": "consumer",
+      "task": "A list of tasks or steps, each with its progress. Whose work is it? An agent's steps in one chat turn: thinking, tool calls, searches. Which element do I write?",
+      "expect": [
+        "kit/catalog.md#ol.trace",
+        "kit/patterns/trace/trace.manifest.ts"
+      ]
+    },
+    {
+      "id": "several-views-1",
+      "as": "consumer",
+      "task": "A page shows several views of one dataset. Does the person see them at once? Yes: side by side, in as many columns as fit. Which element do I write?",
+      "expect": [
+        "kit/catalog.md#ul.grid",
+        "kit/patterns/grid/grid.manifest.ts"
+      ]
+    },
+    {
+      "id": "metric-1",
+      "as": "consumer",
+      "task": "A page shows figures. How does the person read them? One at a time, each a figure with its label: a total, a rate, a count. Which element do I write?",
+      "expect": [
+        "kit/catalog.md#dl.metric",
+        "kit/patterns/metric/metric.manifest.ts"
+      ]
     }
   ]
 }

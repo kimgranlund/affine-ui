@@ -6,6 +6,7 @@ export default definePattern({
   summary: "A row: media, a title with a description, and actions. One line of text beside an icon makes it a control height; a ui-button in the actions is a control height itself, so the row is taller than one.",
   use: "For a row in a list of things that each have a title, a line of description and actions of their own: a member, a file, a setting.",
   avoid: [
+    { when: "The rows are an agent's steps in one chat turn", instead: "ol.trace", why: "A trace shows each step's progress and folds its detail, in the order the agent worked." },
     { when: "The rows are named entries a person scans in columns and opens", instead: "table.index", why: "An index lines its columns up and keeps each row one control tall." },
   ],
   status: "experimental",

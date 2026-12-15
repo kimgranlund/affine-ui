@@ -19,6 +19,7 @@ export default defineComponent({
   summary: "A row of ui-tab over the ui-tab-panel of the selected one, one tab stop: the WAI-ARIA tabs pattern, with automatic activation.",
   use: "Several views of one subject, one shown at a time, where a person switches between them often: the sections of a settings page, the formats of one result.",
   avoid: [
+    { when: "The person compares the views side by side", instead: "ul.grid", why: "Tabs show one panel at a time, so two views are never in sight together." },
     { when: "The pick is one answer, held as a value of a form, and shows no panel of its own", instead: "ui-radio-group", why: "Tabs hold no form value: each tab shows its panel, and the rest are hidden." },
   ],
   status: "experimental",

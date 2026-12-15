@@ -1,5 +1,5 @@
 {
-  "next": 434,
+  "next": 435,
   "green": 150,
   "layers": [
     {
@@ -12009,6 +12009,35 @@
       "finished": "2026-12-15T18:51:08Z",
       "checked": "static",
       "commit": "573c80d"
+    },
+    {
+      "id": "L-434",
+      "slug": "status-and-report-pages-kim-s-pick-2026-",
+      "title": "Status and report pages (Kim's pick, 2026-12-15): four choices (state, task-list, several-views, metric) whose options may name a pattern's selector, and the metric pattern, dl.metric (issue #2, gap 4)",
+      "files": [
+        "kit/patterns/metric/metric.css",
+        "kit/patterns/metric/metric.manifest.ts",
+        "kit/patterns/registry.ts",
+        "kit/test/pattern-metric.test.js",
+        "kit/test/suite.js",
+        "kit/choices.ts",
+        "kit/components/progress/progress.manifest.ts",
+        "kit/components/tabs/tabs.manifest.ts",
+        "kit/patterns/item/item.manifest.ts",
+        "kit/patterns/badge/badge.manifest.ts",
+        "kit/patterns/grid/grid.manifest.ts",
+        "scripts/check/schema.mjs",
+        "docs/loops/route-trial/tasks.json"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-15T18:52:44Z",
+      "base": "49095a0",
+      "started": "2026-12-15T18:52:44Z",
+      "before": [],
+      "finished": "2026-12-15T19:04:27Z",
+      "checked": "static, pattern-metric,pattern-badge,pattern-item,progress,tabs",
+      "commit": "cf39aec"
     }
   ],
   "greenCounts": {

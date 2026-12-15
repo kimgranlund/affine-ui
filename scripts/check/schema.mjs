@@ -305,22 +305,23 @@ for (const m of list) {
     if (!c.question?.trim() || !Array.isArray(c.options) || c.options.length < 2) p.push(`choice ${c.id} needs a question and two options or more`);
     for (const o of c.options ?? []) {
       if (!o.when?.trim() || !o.use?.trim()) p.push(`choice ${c.id}: an option has no when or use`);
-      const tag = /^(ui-[a-z-]+)(?:\s|$)/.exec(o.use ?? '')?.[1];
+      const tag = /^(ui-[a-z-]+)(?:\s|$)/.exec(o.use ?? '')?.[1], selector = /^[a-z][a-z0-9]*\.[\w-]+$/.test(o.use ?? '') ? o.use : null;
       if (tag && !list.some((m) => m.tag === tag)) p.push(`choice ${c.id}: ${tag} is not a kit component`);
-      if (!tag && !/^a native </.test(o.use ?? '')) p.push(`choice ${c.id}: "${o.use}" is neither a kit tag nor "a native <…>"`);
+      if (selector && !layerData.patterns.some((m) => m.selector === selector)) p.push(`choice ${c.id}: ${selector} is not a kit pattern's selector`);
+      if (!tag && !selector && !/^a native </.test(o.use ?? '')) p.push(`choice ${c.id}: "${o.use}" is neither a kit tag, a pattern's selector (D219) nor "a native <…>"`);
     }
   }
-  check(!p.length, 'kit/choices.ts: each choice has a question and options that name a kit tag or a native element (each avoid is checked against it in its manifest\'s schema line)', p.join('; '));
+  check(!p.length, 'kit/choices.ts: each choice has a question and options that name a kit tag, a pattern\'s selector or a native element (each avoid is checked against it in its manifest\'s schema line)', p.join('; '));
 }
 // Every choice is named by some manifest's avoid: an avoid names a choice when its instead is the use of one of the choice's options and
 // the choice has an option for the manifest's own tag (the schema line's rule), so a consumer who reaches for the wrong option is told.
 // UNNAMED_CHOICES: a choice left with no avoid on purpose, by id, each with its reason in a comment. None since L-028.
 const UNNAMED_CHOICES = [];
 /** The ids of the choices no avoid of `manifests` names, but those in `except`. */
-const unnamedChoices = (choices, manifests, except = []) => choices.filter((ch) => !except.includes(ch.id) && !manifests.some((m) => (m.avoid ?? []).some((a) => a.instead !== m.tag
-  && ch.options.some((o) => o.use === a.instead) && ch.options.some((o) => o.use === m.tag || o.use.startsWith(m.tag + ' '))))).map((ch) => ch.id);
+const unnamedChoices = (choices, manifests, except = []) => choices.filter((ch) => !except.includes(ch.id) && !manifests.some((m) => { const own = m.tag ?? m.selector; return (m.avoid ?? []).some((a) => a.instead !== own
+  && ch.options.some((o) => o.use === a.instead) && ch.options.some((o) => o.use === own || o.use.startsWith(own + ' '))); })).map((ch) => ch.id); // a pattern by its selector (D219)
 {
-  const left = unnamedChoices(kitChoices, list, UNNAMED_CHOICES);
+  const left = unnamedChoices(kitChoices, [...list, ...layerData.patterns], UNNAMED_CHOICES);
   check(!left.length, 'kit/choices.ts: every choice is named by the avoid of a manifest that has an option in it', `no avoid names ${left.join(', ')}: add one to the manifest of the option a consumer would wrongly reach for, its instead the right option's use word for word, or list the choice in UNNAMED_CHOICES in scripts/check/schema.mjs with the reason`);
   const faults = [];
   const fixture = { id: 'fixture', question: 'Which?', options: [{ when: 'a', use: 'ui-avatar' }, { when: 'b', use: 'ui-spinner' }] };
