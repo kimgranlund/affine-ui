@@ -8,6 +8,13 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 export const DIGEST = 'docs/STATE.digest.md';
 const COMMAND = 'node scripts/state-digest.mjs';
 const n = (v) => Number(v).toLocaleString('en-US');
+const PLATFORM_NAMES = { darwin: 'macOS', linux: 'Linux', win32: 'Windows' };
+/** The newest green's counts: `queue.greenPlatform` names the platform that ran it (none: darwin, every green before L-420), and `greenCounts` keeps darwin's as its flat keys, another platform's under its name, as `countsOf` in gate.mjs reads them (kept here: fixtures copy this file alone). */
+export const greenCountsOf = (stored, platform = 'darwin') => {
+  if (!stored) return null;
+  if (platform === 'darwin') return Number.isFinite(stored.total) ? stored : stored.darwin ?? null;
+  return stored[platform] ?? null;
+};
 
 /** STATE's register: "## Open decisions" up to its "### Settled" sub-section, as records.mjs reads it (the entries and the answered lists). */
 export const registerOf = (state) => {
@@ -28,9 +35,9 @@ const clip = (text, max) => (text.length <= max ? text : `${text.slice(0, text.l
 /** The digest's text from its three sources: package.json (`pkg`), the queue (`queue`) and STATE.md (`state`, a string). */
 export const digest = ({ pkg, queue, state }) => {
   if (typeof pkg?.version !== 'string' || !pkg.version) throw new Error('package.json has no "version"');
-  const c = queue.greenCounts;
+  const platform = queue.greenPlatform ?? 'darwin', c = greenCountsOf(queue.greenCounts, platform);
   const green = queue.green
-    ? `\`green-${queue.green}\`${c ? `: ${n(c.total)} passes (Chromium ${n(c.chromium)}, Firefox ${n(c.firefox)}, WebKit ${n(c.webkit)})` : ', its counts not stored'}; its whole output was kept in \`.green/green-${queue.green}/check.log\` on the machine that ran it`
+    ? `\`green-${queue.green}\`, run on ${PLATFORM_NAMES[platform] ?? platform}${c ? `: ${n(c.total)} passes (Chromium ${n(c.chromium)}, Firefox ${n(c.firefox)}, WebKit ${n(c.webkit)})` : ', its counts not stored'}; its whole output was kept in \`.green/green-${queue.green}/check.log\` on the machine that ran it`
     : 'none yet';
   const open = (queue.layers ?? []).filter((l) => l.state === 'active' || l.state === 'queued');
   const layers = open.length ? open.map((l) => `- ${l.id} (${l.state}): ${clip(l.title, 120)}`).join('\n') : '- none';

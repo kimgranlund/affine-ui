@@ -429,7 +429,7 @@ if (cmd === 'add') {
   const noTag = flag('no-tag') !== null || !!process.env.CLAUDE_CODE_REMOTE;
   const tagged2 = noTag ? { status: 0 } : git(['tag', tag, head]); if (tagged2.status) die(`the batch at ${head} is green, but the tag ${tag} could not be made: ${tagged2.stderr.trim()}`);
   for (const l of fresh.layers) if (since.includes(l.id) || (l.webkitOwed && l.state === 'done' && owedIds.includes(l.id))) { l.green = tag; if (l.webkitOwed) { delete l.webkitOwed; log(l, `in ${tag}: WebKit ran, no longer owed`); } else log(l, `in ${tag}`); }
-  fresh.greenCounts = withCounts(fresh.greenCounts, counts, PLATFORM);
+  fresh.greenCounts = withCounts(fresh.greenCounts, counts, PLATFORM); fresh.greenPlatform = PLATFORM; // the digest prints the counts of the platform that ran the newest green (L-420)
   write(fresh); withCommittedDigest([], () => { git(['add', '--', 'docs/loops/stack', ...digestPaths()]); git(['commit', '-m', `${tag}: the full check at ${head}, ${passes} passes${dropped.length ? `\n\nFewer than the last green (${dropped.join('; ')}), by --fewer: ${fewer}` : ''}\n\n${COAUTHOR}`]); });
   rmSync(kept1, { force: true });
   console.log(`${tag} at ${head}: ${passes} passes (chromium ${counts.chromium}, firefox ${counts.firefox}, webkit ${counts.webkit}), 0 FAIL, ${Math.round((Date.now() - started) / 1000)} s; stack layers ${since.join(', ') || 'none'}${dropped.length ? `; fewer than the last green, by --fewer: ${fewer}` : ''}; the whole output is .green/${tag}/check.log`);

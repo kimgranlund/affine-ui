@@ -1,5 +1,5 @@
 {
-  "next": 420,
+  "next": 421,
   "green": 143,
   "layers": [
     {
@@ -11728,6 +11728,25 @@
       "checked": "static",
       "commit": "3c777e76",
       "green": "green-143"
+    },
+    {
+      "id": "L-420",
+      "slug": "the-digest-names-the-platform-of-the-new",
+      "title": "The digest names the platform of the newest green and prints that platform's counts (found in green-143, run on Linux): it printed macOS's flat counts under a Linux batch's name",
+      "files": [
+        "scripts/stack.mjs",
+        "scripts/state-digest.mjs",
+        "scripts/check/records.mjs"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-15T07:43:41Z",
+      "base": "c680db3",
+      "started": "2026-12-15T07:43:43Z",
+      "before": [],
+      "finished": "2026-12-15T07:48:42Z",
+      "checked": "static",
+      "commit": "c9d5aba"
     }
   ],
   "greenCounts": {
@@ -11741,5 +11760,6 @@
       "firefox": 3556,
       "webkit": 3554
     }
-  }
+  },
+  "greenPlatform": "linux"
 }

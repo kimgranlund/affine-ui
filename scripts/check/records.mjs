@@ -86,7 +86,7 @@ section('records');
     const state = '# S\n\n## Open decisions (r)\n\n- **Q1** (asked 2026-01-01; blocks nothing): x\n\n### Settled\n\n- y\n\n## Known gaps\n\n### Tracked (t)\n\n- a\n\n1. n\n';
     const base = digest({ pkg, queue, state }), stale = [];
     if (behind(base, digest({ pkg, queue, state }))) stale.push('an unchanged digest is refused');
-    for (const [what, input] of [['the version', { pkg: { version: '1.0.1' }, queue, state }], ['the last green', { pkg, queue: { ...queue, green: 4 }, state }], ['its counts', { pkg, queue: { ...queue, greenCounts: { ...queue.greenCounts, total: 31 } }, state }], ['a layer', { pkg, queue: { ...queue, layers: [] }, state }], ['the register', { pkg, queue, state: state.replace('blocks nothing', 'blocks y') }], ['Tracked', { pkg, queue, state: state.replace('- a\n', '- b\n') }]]) if (!behind(base, digest(input))) stale.push(`a digest written before a change of ${what} is accepted`);
+    for (const [what, input] of [['the version', { pkg: { version: '1.0.1' }, queue, state }], ['the last green', { pkg, queue: { ...queue, green: 4 }, state }], ['its counts', { pkg, queue: { ...queue, greenCounts: { ...queue.greenCounts, total: 31 } }, state }], ['its platform', { pkg, queue: { ...queue, greenPlatform: 'linux' }, state }], ['a layer', { pkg, queue: { ...queue, layers: [] }, state }], ['the register', { pkg, queue, state: state.replace('blocks nothing', 'blocks y') }], ['Tracked', { pkg, queue, state: state.replace('- a\n', '- b\n') }]]) if (!behind(base, digest(input))) stale.push(`a digest written before a change of ${what} is accepted`);
     // L-343: Tracked ends at the next heading, not at a numbered line; a missing heading or version is a named problem, never a throw.
     const tracked = (st) => { const text = digest({ pkg, queue, state: st }); return text.slice(text.indexOf('### Tracked')); };
     const withNumbered = state.replace('1. n\n', '1. n\n\n- kept after a numbered line\n\n## After\n\n- outside\n');
@@ -98,7 +98,15 @@ section('records');
       if (got.text !== undefined || !got.problem?.includes(named)) stale.push(`a missing ${what} was not a problem naming ${named}: ${JSON.stringify(got).slice(0, 120)}`);
     }
     if (tryDigest(reader(state)).problem) stale.push('a whole fixture gave a problem');
-    check(!stale.length, 'the state digest: one written before a change of the version, the last green and its counts, a layer, the register or Tracked is refused, an unchanged one is not, on fixtures', stale.join('; '));
+    check(!stale.length, 'the state digest: one written before a change of the version, the last green, its counts or its platform, a layer, the register or Tracked is refused, an unchanged one is not, on fixtures', stale.join('; '));
+    // L-420: green-143 ran on Linux and the digest printed macOS's flat counts under its name.
+    const plat = [], counted = { ...queue.greenCounts, linux: { total: 20, chromium: 7, firefox: 7, webkit: 6 } };
+    const lineOf = (q) => digest({ pkg, queue: q, state }).split('\n').find((l) => l.startsWith('**Last full check'));
+    const onLinux = lineOf({ ...queue, greenCounts: counted, greenPlatform: 'linux' }), onMac = lineOf({ ...queue, greenCounts: counted });
+    if (!onLinux.includes('run on Linux: 20 passes (Chromium 7, Firefox 7, WebKit 6)')) plat.push(`a Linux green printed ${onLinux}`);
+    if (!onMac.includes('run on macOS: 30 passes (Chromium 11, Firefox 10, WebKit 9)')) plat.push(`a green with no platform printed ${onMac}`);
+    if (!lineOf({ ...queue, greenPlatform: 'linux' }).includes('run on Linux, its counts not stored')) plat.push('a Linux green with only macOS counts printed counts');
+    check(!plat.length, "the state digest prints the counts of the platform that ran the newest green (the queue's greenPlatform; none is macOS) and names it, on fixtures", plat.join('; '));
   }
 
   // D182: the line holds on main and on a batch's detached snapshot of it. A stack's queue (docs/loops/stack/queue.json) is main's own record, so a tree that holds one and is on no named branch is main; a named branch (a lane's `loop/<slug>`) is itself.
