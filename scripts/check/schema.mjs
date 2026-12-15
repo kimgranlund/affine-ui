@@ -7,6 +7,7 @@ import { pathToFileURL } from 'node:url';
 import { at, read } from '../fs.mjs';
 import { components, cssFiles, patterns, blocks, shells, index } from '../build/registries.mjs';
 import { stripJs } from '../strip.mjs';
+import { requiresProblems } from './schema-rules.mjs'; // run-time needs (D217)
 import { toMarkup, viewProblems, MARKUP_FROM_STRING, phraseProblems, phraseKeyProblems, phraseLiveProblems } from './schema-rules.mjs'; // a block's view (L-244) phrases (L-228, D127); a page's script (L-251)
 import { pageScriptProblem } from '../build/site-data.mjs';
 import { catalog, catalogFrom } from '../build/catalog.mjs';
@@ -22,7 +23,7 @@ export default async function run(S) {
 section('schema');
 const { KINDS, PROP_TYPES } = await import(at('kit/manifest.ts'));
 const kitChoices = (await import(at('kit/choices.ts'))).default;
-const NEW_KEYS = ['id', 'tag', 'class', 'base', 'file', 'css', 'kinds', 'summary', 'use', 'avoid', 'status', 'props', 'children', 'within', 'effects', 'events', 'states', 'provides', 'consumes', 'phrases', 'tokens', 'colors', 'properties', 'a11y', 'example', 'examples', 'rules', 'counterExamples', 'behaviour'];
+const NEW_KEYS = ['id', 'tag', 'class', 'base', 'file', 'css', 'kinds', 'summary', 'use', 'avoid', 'status', 'requires', 'props', 'children', 'within', 'effects', 'events', 'states', 'provides', 'consumes', 'phrases', 'tokens', 'colors', 'properties', 'a11y', 'example', 'examples', 'rules', 'counterExamples', 'behaviour'];
 const FORMS = ['UIFormElement', 'UITextElement', 'UIToggleElement'];
 /** The kinds an ARIA role implies, and the roles a kind needs (a11y.role's first word; none is a manifest with no role). */
 const ROLE_KINDS = { button: ['action', 'control'], link: ['action'], textbox: ['control'], combobox: ['control'], spinbutton: ['control'], slider: ['control'], checkbox: ['control'], switch: ['control'], radio: ['option', 'control'], option: ['option'], radiogroup: ['group'], group: ['group'] };
@@ -257,11 +258,28 @@ const kitSheets = [];
 for (const o of list) for (const file of cssFiles(o)) if (!kitSheets.some((s) => s.file === file)) kitSheets.push({ file, text: await read('kit/components', file).catch(() => '') });
 for (const file of layerSheets) kitSheets.push({ file, text: await read(file).catch(() => '') });
 const kitCatalog = S.derived.cat;
+/** The scripts a component's folder ships (its .js files, tests aside), for requiresProblems. */
+const folderScripts = async (m) => { const dir = at('kit/components', m.id); const { readdir } = await import('node:fs/promises'); return Promise.all((await readdir(dir)).filter((f) => f.endsWith('.js') && !f.endsWith('.test.js')).map(async (f) => ({ file: `kit/components/${m.id}/${f}`, text: await read('kit/components', m.id, f) }))); };
 for (const m of list) {
-  const bad = schemaProblems(m, { components: list, sheets: kitSheets, choices: kitChoices });
+  const bad = [...schemaProblems(m, { components: list, sheets: kitSheets, choices: kitChoices }), ...requiresProblems(m, await folderScripts(m))];
   check(!bad.length, `kit/${m.id}: the manifest holds to the schema`, bad.join('; '));
   const exBad = exampleProblems(m, kitCatalog);
   check(!exBad.length, `kit/${m.id}: its examples pass the validator and each counter-example fails for its rule alone`, `${exBad.join('; ')} (npm run validate -- --fresh <file> prints the same; scripts/validate.mjs's header says what each id means)`);
+}
+{
+  // requires (D217): the shape and the hosts both ways, each fault on a fixture alone
+  const js = (text) => [{ file: 'f.js', text }], net = (host) => ({ network: [{ host, what: 'Fetches a thing.' }] });
+  const want = [
+    ['a host a script fetches from, undeclared', {}, js("const u = 'https://cdn.example.com/a';"), /does not declare/],
+    ['a declared host no script names', { requires: net('cdn.example.com') }, js('const u = 1;'), /no shipped script/],
+    ['a declared host only a comment names', { requires: net('cdn.example.com') }, js("// const u = 'https://cdn.example.com/a';"), /no shipped script/],
+    ['an upper-case address, undeclared', {}, js("const u = 'HTTPS://CDN.EXAMPLE.COM/a';"), /does not declare/],
+    ['an entry with no what', { requires: { network: [{ host: 'cdn.example.com' }] } }, js(''), /not \{ host, what \}/],
+    ['a key besides network', { requires: { network: [], csp: 'x' } }, js(''), /is not \{ network/],
+  ];
+  const miss = want.filter(([, m, f, re]) => { const got = requiresProblems(m, f); return got.length !== 1 || !re.test(got[0]); }).map(([w, m, f]) => `${w}: ${requiresProblems(m, f).join(' | ') || 'nothing'}`);
+  if (requiresProblems({ requires: net('cdn.example.com') }, js("const u = 'https://cdn.example.com/a';")).length) miss.push('a declared host its script names was flagged');
+  check(!miss.length, 'requires (D217): a component declares each external host a shipped script of its folder fetches from, and only those; an undeclared host, one only a comment names, an upper-case address and two malformed shapes each fail (fixtures)', miss.join('; '));
 }
 {
   const p = [];

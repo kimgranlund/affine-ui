@@ -1,5 +1,5 @@
 {
-  "next": 431,
+  "next": 432,
   "green": 150,
   "layers": [
     {
@@ -11929,6 +11929,31 @@
       "checked": "static",
       "commit": "04302c4",
       "green": "green-149"
+    },
+    {
+      "id": "L-431",
+      "slug": "run-time-needs-as-manifest-data-requires",
+      "title": "Run-time needs as manifest data: requires.network on a component, held to the hosts its shipped files name (issue #2, gap 6)",
+      "files": [
+        "kit/manifest.ts",
+        "kit/components/icon/icon.manifest.ts",
+        "scripts/build/catalog.mjs",
+        "scripts/build/catalog-text.mjs",
+        "scripts/build/package-schemas.mjs",
+        "scripts/check/schema.mjs",
+        "scripts/check/generated.mjs",
+        "scripts/check/schema-rules.mjs",
+        "docs/vocabulary.json"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-15T18:08:40Z",
+      "base": "382c6ef",
+      "started": "2026-12-15T18:08:42Z",
+      "before": [],
+      "finished": "2026-12-15T18:19:44Z",
+      "checked": "static, icon",
+      "commit": "b5124b1"
     }
   ],
   "greenCounts": {

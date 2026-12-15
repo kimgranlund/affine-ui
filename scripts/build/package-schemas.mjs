@@ -72,6 +72,7 @@ export function packageIndex(cat) {
     key, kind, [kind === 'pattern' ? 'selector' : 'tag']: kind === 'pattern' ? e.selector : e.tag, status: e.status, use: e.use,
     ...(e.props ? { props: e.props.filter((p) => propAttribute(p)).map((p) => ({ name: propAttribute(p), type: p.type, ...(p.values ? { values: p.values } : {}), ...(p.default !== '' && p.default !== false && p.default !== undefined ? { default: p.default } : {}), ...(p.required ? { required: true } : {}) })) } : {}),
     parts: e.children.map((c) => c.part).filter(Boolean),
+    ...(e.requires ? { requires: e.requires } : {}),
     example: shortExample(e),
     entry: `entries/${key}.json`,
     ...(kind === 'pattern' ? {} : { schema: `schemas/${key}.schema.json` }),

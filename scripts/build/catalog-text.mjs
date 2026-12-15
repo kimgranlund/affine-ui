@@ -98,6 +98,7 @@ export async function catalogText(cat, groups, { packaged = false } = {}) {
     if (m.readsLocale) L.push(READS_LOCALE);
     for (const e of m.effects ?? []) L.push(`- On ${e.on === '*' ? 'everything inside' : `each ${e.on} inside`}: ${cell(e.does)}.`);
     if (m.joinable) L.push('- Joinable: it may sit in `ui-join`.');
+    for (const n of m.requires?.network ?? []) L.push(`- Needs the network at run time: ${code(n.host)}. ${cell(n.what)}`);
     if (m.events.length) L.push('', 'Events: ' + m.events.map((e) => `${code(e.name)} ${cell(e.when)}${e.value ? ` Value: ${code(e.value)}.` : ''}${e.detail ? ` Detail: ${code(e.detail)}.` : ''}`).join(' '));
     if (m.states.length) L.push('', 'States: ' + m.states.map((s) => `${code(s.name)} ${cell(s.means)} (${cell(s.reach)})`).join('; ') + '.');
     if (m.phrases) L.push('', phraseLine(m, code, cell));

@@ -158,3 +158,27 @@ export async function viewProblems(m, files, load, cat, check) {
   }
   return p;
 }
+/** The external hosts a script's text names in an `https://` address, comments stripped (`stripJs`), any case, sorted. */
+export const hostsNamed = (js) => [...new Set([...stripJs(js).matchAll(/https:\/\/([a-z0-9][a-z0-9.-]*[a-z0-9])/gi)].map((x) => x[1].toLowerCase()))].sort();
+/**
+ * What is wrong with a manifest's `requires` (D217) against the scripts its folder ships (`files`: `[{ file, text }]`): the shape `{ network: [{ host, what }] }`, each host once, and the hosts both ways:
+ * each one a shipped file names is declared, and each declared one is named by a file (a host only a comment names is not fetched).
+ * @param {{ requires?: unknown }} m @param {{ file: string, text: string }[]} files @returns {string[]}
+ */
+export function requiresProblems(m, files) {
+  const p = [], r = /** @type {any} */ (m.requires);
+  const named = new Map();
+  for (const f of files) for (const h of hostsNamed(f.text)) if (!named.has(h)) named.set(h, f.file);
+  const declared = [];
+  if (r !== undefined) {
+    if (!r || typeof r !== 'object' || Array.isArray(r) || !Array.isArray(r.network) || Object.keys(r).some((k) => k !== 'network')) p.push('requires is not { network: [{ host, what }] }');
+    else for (const n of r.network) {
+      if (!n || typeof n.host !== 'string' || !/^[a-z0-9][a-z0-9.-]*[a-z0-9]$/.test(n.host) || typeof n.what !== 'string' || !n.what.trim() || Object.keys(n).some((k) => !['host', 'what'].includes(k))) { p.push(`requires.network has an entry that is not { host, what } with a host name in lower case: ${JSON.stringify(n)}`); continue; }
+      if (declared.includes(n.host)) p.push(`requires.network names ${n.host} twice`);
+      declared.push(n.host);
+    }
+  }
+  for (const [h, file] of named) if (!declared.includes(h)) p.push(`${file} fetches from https://${h}, which requires.network does not declare: add { host: '${h}', what } so an agent knows before it uses the part`);
+  for (const h of declared) if (!named.has(h)) p.push(`requires.network declares ${h}, which no shipped script of the folder names: drop it`);
+  return p;
+}
