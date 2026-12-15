@@ -33,6 +33,7 @@ Each folder has its own `CLAUDE.md` with how to use what is in it and how to cha
 | `jig/`, `demo/` | The tuning panel, as a source file and a build; a page that uses the kit as an app would, and a page for the App Shell | a `CLAUDE.md` in each |
 | `compose/` | The command kernel: a document of screens and states, its commands, and the doors (CLI, MCP) that run them | `compose/CLAUDE.md` |
 | `site/` | Affine's own site: one generated file, a page per registry entry | `site/CLAUDE.md` |
+| `artifacts/` | The bytes of every claude.ai page the repo publishes, one folder per `docs/registry.ts` row: the publish source (D213) | `artifacts/CLAUDE.md` |
 | `prototypes/` | Trials of an idea on the kit, before it is decided: a page and a registry entry each, never part of the system; nothing points in, so the folder can move | `prototypes/CLAUDE.md` |
 | `examples/` | One complete page or file per way in (plain HTML, bundler, agent, theming, JSX), each held equal to its block in `README.md` | `README.md` |
 | `scripts/` | build, check (with the site's lines), serve, validate, and the build-loop's bookkeeping | `scripts/CLAUDE.md` |
@@ -41,8 +42,7 @@ Each folder has its own `CLAUDE.md` with how to use what is in it and how to cha
 
 To find what exists, read a registry, not the folders:
 
-- `tokens/registry.ts`, `kit/components/registry.ts`: every token group and every component. Each has `<id>/<id>.manifest.ts`.
-- `kit/patterns/registry.ts`, `kit/blocks/registry.ts`, `kit/shells/registry.ts`: every pattern, block and shell, the same way.
+- `tokens/registry.ts`, `kit/components/registry.ts`, `kit/patterns/registry.ts`, `kit/blocks/registry.ts`, `kit/shells/registry.ts`: every token group, component, pattern, block and shell. Each has `<id>/<id>.manifest.ts`.
 
 A manifest is the contract. To choose between elements, read `kit/choices.ts` (also the head of `kit/catalog.md`): it names a tag; then read that tag's manifest, `kit/components/<id>/<id>.manifest.ts` with `<id>` the tag without `ui-`, not its source. To generate markup, read `kit/catalog.md` and check it with `npm run validate`.
 

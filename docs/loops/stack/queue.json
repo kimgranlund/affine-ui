@@ -11819,14 +11819,18 @@
         ".claude/skills/publish/SKILL.md",
         "CLAUDE.md",
         ".claude/CLAUDE.md",
-        "docs/vocabulary.json"
+        "docs/vocabulary.json",
+        "docs/loops/route-trial/tasks.json"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-15T16:20:03Z",
       "base": "a3900a20",
       "started": "2026-12-15T16:20:04Z",
-      "before": []
+      "before": [],
+      "finished": "2026-12-15T16:35:20Z",
+      "checked": "static",
+      "commit": "a8704f35"
     }
   ],
   "greenCounts": {

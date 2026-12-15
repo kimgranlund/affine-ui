@@ -571,6 +571,15 @@
       ]
     },
     {
+      "id": "author-artifacts",
+      "as": "author",
+      "task": "Republish the site page from a green batch.",
+      "expect": [
+        "artifacts/CLAUDE.md#Author",
+        "docs/registry.ts"
+      ]
+    },
+    {
       "id": "author-prototypes",
       "as": "author",
       "task": "Try an undecided idea on the kit before it becomes a component.",

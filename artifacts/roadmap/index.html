@@ -1,0 +1,270 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Affine UI Roadmap</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one reading column; status first, then what is left, then the system and the sequence as record. */
+:root {
+  --bg: #f6f7f9; --surface: #ffffff; --ink: #14181f; --muted: #5a6472; --line: #d9dee6;
+  --accent: #1f4fd8; --accent-soft: #e6ecfc;
+  --done: #1d7a4c; --done-soft: #e2f3ea; --now: #a35c00; --now-soft: #fbefd9; --later-soft: #eceff3;
+  --display: "Inter Tight", "Inter", system-ui, sans-serif;
+  --body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f1218; --surface: #171b23; --ink: #e8ebf0; --muted: #9aa4b2; --line: #2a303b;
+  --accent: #8aa7ff; --accent-soft: #1c2747;
+  --done: #6fd3a0; --done-soft: #15301f; --now: #f0b45a; --now-soft: #3a2a10; --later-soft: #1f242d;
+  color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0f1218; --surface: #171b23; --ink: #e8ebf0; --muted: #9aa4b2; --line: #2a303b;
+  --accent: #8aa7ff; --accent-soft: #1c2747;
+  --done: #6fd3a0; --done-soft: #15301f; --now: #f0b45a; --now-soft: #3a2a10; --later-soft: #1f242d;
+  color-scheme: dark }
+
+body { background: var(--bg); color: var(--ink); font: 400 16px/1.6 var(--body);
+  padding-block: 40px 72px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+main { max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 56px; }
+section { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+h1, h2, h3 { font-family: var(--display); font-weight: 600; text-wrap: balance; margin: 0; line-height: 1.2; }
+h1 { font-size: 2.25rem; letter-spacing: -0.01em; }
+h2 { font-size: 1.4rem; }
+h3 { font-size: 1.05rem; }
+p { margin: 0; max-width: 68ch; }
+.lede { font-size: 1.1rem; color: var(--muted); }
+a { color: var(--accent); }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.kicker { font: 500 0.75rem/1 var(--mono); letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); }
+code { font: 0.86em var(--mono); background: var(--later-soft); padding: 0.1em 0.35em; border-radius: 4px; overflow-wrap: anywhere; }
+ul { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 6px; max-width: 68ch; }
+
+.formula { display: flex; flex-wrap: wrap; gap: 12px 32px; align-items: baseline; font-family: var(--mono); }
+.formula b { font-size: 1.25rem; font-weight: 500; color: var(--accent); }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 0.93rem; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font: 500 0.72rem/1.3 var(--mono); letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
+td.num { font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.pill { display: inline-block; font: 500 0.72rem/1 var(--body); letter-spacing: 0.05em; text-transform: uppercase; padding: 5px 8px; border-radius: 999px; white-space: nowrap; }
+.pill.done { background: var(--done-soft); color: var(--done); }
+.pill.now { background: var(--now-soft); color: var(--now); }
+.pill.next { background: var(--accent-soft); color: var(--accent); }
+.pill.later { background: var(--later-soft); color: var(--muted); }
+
+.figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 18px 28px; }
+.figures div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.figures b { font: 600 1.7rem/1.1 var(--display); font-variant-numeric: tabular-nums; }
+.figures span { color: var(--muted); font-size: 0.88rem; }
+
+.principles { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 22px 32px; }
+.principles > div { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.principles p { font-size: 0.95rem; color: var(--muted); }
+
+.stack { display: flex; flex-direction: column; gap: 6px; }
+.layer { display: grid; grid-template-columns: 150px 1fr; gap: 6px 20px; padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; min-width: 0; }
+.layer .name { font: 500 0.95rem var(--mono); color: var(--accent); overflow-wrap: anywhere; }
+.layer p { font-size: 0.93rem; }
+.layer .eg { color: var(--muted); font-size: 0.88rem; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.pair .layer { grid-template-columns: 1fr; }
+.arrow { text-align: center; color: var(--muted); font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; }
+
+ol.seq { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0; counter-reset: s; max-width: none; }
+ol.seq > li { counter-increment: s; display: grid; grid-template-columns: 44px 1fr; gap: 0 16px; padding: 20px 0; border-top: 1px solid var(--line); }
+ol.seq > li::before { content: counter(s); font: 600 1.5rem/1.1 var(--display); color: var(--muted); }
+ol.seq .body { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+ol.seq .head { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+ol.seq p, ol.seq ul { font-size: 0.95rem; }
+
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 28px 40px; }
+.cols > div { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.cols ul { font-size: 0.94rem; }
+footer { color: var(--muted); font-size: 0.85rem; border-top: 1px solid var(--line); padding-top: 18px; }
+@media (max-width: 600px) { h1 { font-size: 1.8rem; } .layer { grid-template-columns: 1fr; } .pair { grid-template-columns: 1fr; } ol.seq > li { grid-template-columns: 30px 1fr; } }
+</style>
+
+<main>
+  <header style="display:flex;flex-direction:column;gap:14px">
+    <span class="kicker">Affine UI · plan and status, 26 November 2026, from the repo at b8dea52</span>
+    <h1>What is built, what is left, and what waits for an answer</h1>
+    <p class="lede">A UI system in which every length is a line of the font size. The eleven goals of the first plan are on <code>main</code>, and so are the layers L-001 to L-057 that followed. What is left is three queued layers and the version bump, one open question, reviews, and looking at the work on screen.</p>
+    <div class="formula"><span><b>S = 2F − 8</b></span><span><b>H = 4F − 26</b></span><span style="color:var(--muted)">F is the font size of the scope. Nothing is rounded.</span></div>
+    <div class="figures">
+      <div><b>0.33.0</b><span>version in <code>package.json</code>; 0.34.0 waits on D71</span></div>
+      <div><b>46</b><span>components, 28 of them since the first 18</span></div>
+      <div><b>23</b><span>patterns, 5 blocks, 1 shell</span></div>
+      <div><b>10</b><span>token groups</span></div>
+      <div><b>7,138</b><span>passes, 0 failing, in three engines (<code>green-31</code>, 6d4c08e)</span></div>
+      <div><b>1</b><span>open question in the register (Q29)</span></div>
+    </div>
+  </header>
+
+  <section>
+    <span class="kicker">Where it stands</span>
+    <h2>Today</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>Part</th><th>State</th><th>Detail</th></tr></thead>
+      <tbody>
+        <tr><td>Tokens</td><td><span class="pill done">On main</span></td><td>Ten groups: control, radius, type, small, levels, tiers, shell, grid, colour, motion. Colour is a pass-through (D74): the 31 families of your nowind export, copied unchanged and written as OKLCH. Six role scales: neutral and accent (slate and sky in light, sand and blue in dark), critical (red), warning (amber), success (green) and information (blue). Nothing measures or tunes contrast (D62, D74). The shell's lengths (D33) and the mark sizes (D35) are lines in F; every geometry and motion token has guidance since L-052.</td></tr>
+        <tr><td>Kit</td><td><span class="pill done">On main</span></td><td>46 components, each a class, a define file, a stylesheet with a token block and a manifest. 23 patterns (the name since D45, in place of recipes). Five blocks: the jig, the floating trigger with its panel (no site page uses it since L-010), the index, the command palette, the navigation menu. One shell, the App Shell. A prototypes folder with its own registry (D60, L-051) holds one example entry.</td></tr>
+        <tr><td>Parity with Aria UI's list</td><td><span class="pill done">On main</span></td><td>Every one of the 58 entries stands for something in a registry but two not needed (aspect-ratio, scroll-area). <code>ui-spinner</code> is built, its 1s turn an interim input (D69); <code>ui-upload</code> is built over a hidden native file input (D57, L-050).</td></tr>
+        <tr><td>The site</td><td><span class="pill done">Published</span></td><td><a href="https://claude.ai/artifact/MzEMetgscCcBxdAF5pH3kY">Affine UI (the site)</a>: one generated file, a page per registry entry, held to the manifests by the check. It has no floating trigger (D43): Settings in the bar holds the scheme, Text size, Width, Show grid, Show everything (the modal index) and Tune (the jig). Published from <code>green-31</code>; the sticky header and the rename of Theme to Scheme came after it and are not on the published page yet.</td></tr>
+        <tr><td>The demo and the jig</td><td><span class="pill done">Published</span></td><td><a href="https://claude.ai/artifact/X2vnQqZqGa9kiHx31AUmDR">Affine UI Components</a> holds an element of every registered component and registers its icons. <a href="https://claude.ai/artifact/2o1h3SiPRbUYhgMPcCZsDM">Affine Geometry Jig</a>. Both republished from <code>green-31</code>.</td></tr>
+        <tr><td>The check</td><td><span class="pill done">Green</span></td><td>The last full run, <code>green-31</code> on a clean snapshot of 6d4c08e: 7,138 passes, 0 failing, 1,450 s. The batch records no per-engine figures or skip count. The commits since (the Scheme rename, the sticky header, records) have had no full run. The static check: 387 passes, 0 failing, 0 skipped.</td></tr>
+        <tr><td>Layer queue</td><td><span class="pill now">Queued</span></td><td>L-058 to L-060, then the 0.34.0 bump (D71). In the working tree L-058 has started and is not committed.</td></tr>
+        <tr><td>Reviews</td><td><span class="pill later">Not done</span></td><td>No reviewer has read the fix lanes themselves (views, pickers, overlays, displays, roving, blocks, dates, carousel, demo, spinner, schema), the layers L-001 to L-011, <code>site-faults</code>, the suite's bound, the test helper or the demo's icons.</td></tr>
+        <tr><td>Looking at it on screen</td><td><span class="pill later">Not done</span></td><td>You looked at the site on 23 November; not since. On 24 November an agent drove the demo and eight site pages headless in three engines and read about 50 of 465 images. Nobody has typed in, dragged or opened a control on screen by hand, and nothing was listened to with a screen reader.</td></tr>
+      </tbody>
+    </table></div>
+    <p>The run board, <a href="https://claude.ai/artifact/3J8GqoN3Zk9QkAiyZ7XjAL">Affine UI Runs</a>, reads its rows from the records and was synced at b8dea52. <a href="https://claude.ai/artifact/MvPmv8xzshicFA17j1LrTr">Affine UI Agent System</a> is a snapshot of 23 November and lacks the layer stack (D48). The answered rounds are on <a href="https://claude.ai/artifact/Tmf6K4tHW27SK9rV1tskjj">Affine UI Open Decisions</a>, <a href="https://claude.ai/artifact/VuBmrizDjRH3CennSXW9sQ">Affine UI Picks Review</a> and <a href="https://claude.ai/artifact/SndZsxLSRcRnGh82Ky139P">Small Control Sizes</a>. All are private until shared.</p>
+  </section>
+
+  <section>
+    <span class="kicker">What is left</span>
+    <h2>In the order I would do it</h2>
+    <ol class="seq">
+      <li><div class="body">
+        <div class="head"><h3>The three queued layers, then 0.34.0</h3><span class="pill now">Queued</span></div>
+        <ul>
+          <li>L-058: hover and press looks from the scales' own rule (Radix steps 3, 4, 5 and 9, 10), drawn by every interactive component.</li>
+          <li>L-059: wide gamut by default: the scales' Display P3 values from your HCT export, with an sRGB companion file.</li>
+          <li>L-060: headless fallback colours from your Medium Chroma named colours.</li>
+          <li>Then the version moves once, to 0.34.0, with all the breaking changes of 24 November in (D71).</li>
+        </ul>
+      </div></li>
+      <li><div class="body">
+        <div class="head"><h3>Answer Q29: what a theme is</h3><span class="pill next">Yours</span></div>
+        <p>You asked for Settings to switch whole themes: colours, geometry, typography, materials, motion. Open: which groups and constants a theme sets, whether materials is a new token group, how a theme is stored and how a page selects one. It blocks a Theme setting on the site and any theme work.</p>
+      </div></li>
+      <li><div class="body">
+        <div class="head"><h3>Look at the kit on screen, in three engines</h3><span class="pill next">Yours or mine</span></div>
+        <p>The first controls and Firefox's failed-submit bubble first, then everything since the colours changed. Every claim past "it paints" rests on the check and on reviewers' probes in headless browsers.</p>
+      </div></li>
+      <li><div class="body">
+        <div class="head"><h3>Review what no reviewer has read</h3><span class="pill later">Then</span></div>
+        <p>Each fix lane has its builder's red-then-green proof and a green full check on the merged tree, and nothing more. The roving-focus fix matters most: nine components share it, and its first fix brought two regressions that a review caught.</p>
+      </div></li>
+      <li><div class="body">
+        <div class="head"><h3>Small things, and choices left to you</h3><span class="pill later">Then</span></div>
+        <ul>
+          <li>The schema stages G, 6b and 6c are answered (D53, D56) and not built.</li>
+          <li>A Tier setting on the site is not built, for the reasons in L-029's record; it is yours to decide.</li>
+          <li>Popup widths step by CSS <code>round(up, …)</code> of a measured width (L-042), a rounding of a count of steps against "nothing is rounded"; yours to settle.</li>
+          <li>The check's native-control line, to be narrowed to <code>ui-field</code> alone as you said on 22 November; <code>ui-disclosure</code>'s native summary button would then fail.</li>
+          <li>The suite's cost stays: its long waits have no duration a test can set without new public surface.</li>
+          <li>A published site opened with a route in its address shows Home; the cause is not found.</li>
+          <li>The branches <code>loop/site-faults</code>, <code>loop/schema-fix</code> and <code>loop/manifest-schema-fix</code> remain, yours to delete or keep.</li>
+        </ul>
+      </div></li>
+    </ol>
+  </section>
+
+  <section>
+    <span class="kicker">The sequence, as it went</span>
+    <h2>Eleven goals, then the layer stack</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>#</th><th>Goal</th><th>State</th><th>What it left</th></tr></thead>
+      <tbody>
+        <tr><td class="num">1</td><td>No native controls (D22)</td><td><span class="pill done">On main</span></td><td>Text, number, textarea, slider and select own their parts. Known gaps recorded, most on a select that is out of the document. Upload is the one named exception (D57).</td></tr>
+        <tr><td class="num">2</td><td>Headless restructure (D23, D24)</td><td><span class="pill done">On main</span></td><td>No barrels, no bundle; class and define split; every component loads without a token file; <code>await el.settled</code>; the layer check.</td></tr>
+        <tr><td class="num">3</td><td>A token block in every stylesheet (D25)</td><td><span class="pill done">On main</span></td><td>A public and a private name per token, one per variant and state.</td></tr>
+        <tr><td class="num">4</td><td>No lingering questions, no stale files</td><td><span class="pill done">On main</span></td><td>The register, a status on every document, a kind for every published page; the check holds all three.</td></tr>
+        <tr><td class="num">5</td><td>Colour (D26, D34, then D74)</td><td><span class="pill done">On main</span></td><td>The Radix package gave way to your HCT export (D34), then to your nowind export as a pass-through in OKLCH (D74, L-041). Contrast is no longer measured (D62).</td></tr>
+        <tr><td class="num">6</td><td>The manifest schema, for generative UI (D30)</td><td><span class="pill done">On main</span></td><td>A validator for markup, a generated catalog a model can read, examples that are tests, sixteen kit-level choices.</td></tr>
+        <tr><td class="num">7</td><td>The change path and the agent bridge (D31)</td><td><span class="pill done">On main</span></td><td>A cancellable <code>beforechange</code> before <code>input</code> and <code>change</code>; snapshot, act and query over live elements.</td></tr>
+        <tr><td class="num">8</td><td>Blocks, patterns and shells (D28, D29, D33)</td><td><span class="pill done">On main</span></td><td>The jig is a block, the dialog a pattern with <code>openDialog</code>, the App Shell a shell whose lengths are tokens.</td></tr>
+        <tr><td class="num">9</td><td>Parity with Aria UI's list (D32)</td><td><span class="pill done">On main</span></td><td>Shared behaviour in core first, a conformance gate, five pilots, then the families: menus, overlays, views, lists and pickers, dates, structures, displays, two blocks, then the spinner and upload.</td></tr>
+        <tr><td class="num">10</td><td>The pages: the site</td><td><span class="pill done">Published</span></td><td>The sheet and page patterns, the index block, the site generated from the registries. The floating trigger was built, then taken off the site (D43).</td></tr>
+        <tr><td class="num">11</td><td>Sizes of the small controls (D35)</td><td><span class="pill done">On main</span></td><td>Check box, radio, switch and range in sm, md and lg; since L-039 medium is the default (D69), and an icon's weight follows its size.</td></tr>
+        <tr><td class="num">12</td><td>The layer stack (D48)</td><td><span class="pill done">On main</span></td><td>L-001 to L-057 done (L-005 and L-031 dropped), each one commit, each batch a full check tagged <code>green-&lt;n&gt;</code>; the pages are published only from a green tag.</td></tr>
+      </tbody>
+    </table></div>
+    <h3>What the reviews caught on 23 November</h3>
+    <p>Every family of the parity waves failed its first review and was fixed in a lane of its own, each fix proven by a test that failed first. The ones worth remembering:</p>
+    <ul>
+      <li>Tabs showed no panel when the tab's script line loaded after the tabs element's.</li>
+      <li>A grid's hidden row could hold its only tab stop; the fix to the shared roving focus then reversed arrow keys on an item with its own direction and hung a grid nested in a grid. A second review caught both.</li>
+      <li>A held Enter on a combobox option chose it and then submitted the form.</li>
+      <li>The calendar labelled days from another calendar in Persian, Thai and Saudi Arabic locales.</li>
+      <li>The command palette never ran a command whose value equalled the typed text.</li>
+      <li>The carousel could not select its last slides when slides were narrower than the frame.</li>
+      <li>The test helper compared any two DOM elements as equal, so ten focus assertions could not fail. They were true; now they can fail.</li>
+      <li>Every icon on the published demo was blank: the frame blocks the icon CDN, which no check could see.</li>
+    </ul>
+  </section>
+
+  <section>
+    <span class="kicker">Guiding concepts</span>
+    <h2>What every decision is measured against</h2>
+    <div class="principles">
+      <div><h3>The codebase is the context (D27)</h3><p>A fresh agent finds what exists in a registry and how to use it in a manifest. The guides hold only what a check cannot say, inside a line budget the check enforces.</p></div>
+      <div><h3>Derived, or a named input (D27)</h3><p>Every length is a line <code>a·F + b</code>. A value that is not derived is an input, named once with its reason: colour, the tier multipliers, motion, the range's rule.</p></div>
+      <div><h3>The manifest is the contract</h3><p>Each token group, component, pattern, block and shell has one. The check compares manifest, class and stylesheet, runs the examples and drives every key a manifest lists.</p></div>
+      <div><h3>Markup is the API</h3><p>Light DOM only. The element is the control, its children are the page's own, and a component never moves, wraps or replaces a child the author wrote.</p></div>
+      <div><h3>The platform does modality</h3><p>Native <code>dialog</code>, the Popover API and CSS anchor positioning. No hand-written focus trap, backdrop or placement script.</p></div>
+      <div><h3>Headless and tree-shakeable</h3><p>A component loads without any token file and a page imports one component's file. Lower layers never import higher ones.</p></div>
+      <div><h3>Verified, not claimed</h3><p>Done means a clean build and a green check in Chromium, Firefox and WebKit. A reviewer on a different model breaks each new check on purpose. Unverified work is listed as such.</p></div>
+      <div><h3>A bound catches a hang</h3><p>A time bound in the check fires on a stall and names what was running. A total that the suite grows into is not a bound, it is a deadline.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <span class="kicker">The system</span>
+    <h2>Layers, from the bottom up</h2>
+    <div class="stack">
+      <div class="layer"><span class="name">site, demo, jig</span><div><p>Pages. The site is generated from the registries; the demo uses the kit as an app would; the jig tunes the constants and hands back a change set. Prototypes, trials of an idea on the kit, sit beside them and nothing imports them.</p></div></div>
+      <div class="arrow">use</div>
+      <div class="layer"><span class="name">kit/shells</span><div><p>The frame of a page. One per page.</p><p class="eg"><code>shell-app</code> with its private sidebar, docking by a <code>clamp()</code> over the shell tokens.</p></div></div>
+      <div class="arrow">uses</div>
+      <div class="pair">
+        <div class="layer"><span class="name">kit/blocks</span><div><p>A composed unit with a purpose, whose regions the author writes.</p><p class="eg"><code>block-jig</code>, <code>block-trigger</code>, <code>block-index</code>, <code>block-command</code>, <code>block-nav-menu</code>.</p></div></div>
+        <div class="layer"><span class="name">kit/patterns</span><div><p>Markup and CSS on a native element, with no element of its own.</p><p class="eg">Dialog, drawer, toast, table, form, empty, and the page patterns: sheet, index, story, specimens, preview.</p></div></div>
+      </div>
+      <div class="arrow">use</div>
+      <div class="layer"><span class="name">kit/components</span><div><p>One control or one WAI-ARIA pattern: 46 of them.</p><p class="eg">Controls, menus, popover and tooltip, tabs and accordion, listbox and combobox, calendar and date picker, grid and tree, carousel, splitter, spinner, upload.</p></div></div>
+      <div class="arrow">uses</div>
+      <div class="layer"><span class="name">kit/core</span><div><p>Signals, templates, base classes, the change path and the agent bridge, and one module per shared behaviour: popup, dismiss, roving focus, typeahead, disclosure, live region, dialog, toast.</p></div></div>
+      <div class="arrow">reads, optionally</div>
+      <div class="layer"><span class="name">tokens</span><div><p><code>reset.css</code>, three token files (geometry, colour, motion), the optional palettes and <code>fonts.css</code>, each loadable alone.</p></div></div>
+    </div>
+  </section>
+
+  <section>
+    <span class="kicker">Record</span>
+    <h2>Decided, open, and not verified</h2>
+    <div class="cols">
+      <div>
+        <h3>Decided by you on 24 November</h3>
+        <ul>
+          <li>The Open Decisions page answered D49 to D67, among them upload over a native file input (D57), a prototypes section (D60), contrast not measured (D62) and generated files out of git (D63). Each is built but the schema stages G, 6b and 6c.</li>
+          <li>The Picks Review settled every pick that changes behaviour (D69): 94 kept, 53 changed, one unsure.</li>
+          <li>Hash routes stay (D70); the version moves once, to 0.34.0; warning takes amber and success green (D71).</li>
+          <li>An index shows a row's preview on a stage beside a narrow list (D72).</li>
+          <li>Step 11 for every status role; the spinner defaults to medium (D73).</li>
+          <li>The kit is a pass-through for colour and never measures contrast (D74).</li>
+        </ul>
+        <h3>Not verified</h3>
+        <ul>
+          <li>Anything by hand on screen, in any engine.</li>
+          <li>Screen readers; real touch and pen; older engines; a real Safari.</li>
+          <li>Right to left: every popup mirrors under <code>dir="rtl"</code> since L-044, tested against its mirror; the trigger's places are not mirrored.</li>
+          <li>The fonts on a real network.</li>
+          <li>The fix lanes and the layers no reviewer has read.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Open, in the register</h3>
+        <ul>
+          <li><strong>Q29</strong> (asked 26 November) What a theme is: which groups and constants it sets, whether materials is a new token group, how it is stored and how a page selects one. Blocks a Theme setting and any theme work. The Settings field once called Theme is now Scheme (light, dark, system).</li>
+        </ul>
+        <p style="font-size:0.94rem">Before Q29 the register was empty: you answered every entry on 24 November. Also yours, outside the register: the Tier setting, the rounding of popup steps, the three old loop branches, and the older jig page owned by another account.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>Source of record in the repository: <code>docs/STATE.md</code> for where work stands and the register, <code>docs/model.md</code> for the geometry, <code>docs/decisions.md</code> for why (D1 to D74), <code>docs/loops/</code> for each lane and layer. This page is a hand-written snapshot of 26 November 2026, with figures from the repo at b8dea52 and its last full check at 6d4c08e (<code>green-31</code>). It does not update itself.</footer>
+</main>
+
+</body></html>

@@ -129,13 +129,20 @@ section('records');
   for (const p of reg.pages) {
     if (!['live', 'generated', 'snapshot'].includes(p.kind) || !/^https:\/\//.test(p.url ?? '')) { pageBad.push(`${p.title}: needs a url and a kind of live, generated or snapshot`); continue; }
     if (p.kind === 'snapshot' && !/^\d{4}-\d\d-\d\d$/.test(p.asOf ?? '')) pageBad.push(`${p.title}: a snapshot needs the date it is as of`);
+    // D213: every page's bytes are committed at artifacts/<id>/index.html, the copy /publish uploads; a generated page's copy is the bytes its published hash names.
+    const local = /^artifacts\/[a-z0-9-]+\/index\.html$/.test(p.local ?? '') ? await readFile(at(p.local)).catch(() => null) : null;
+    if (!local) { pageBad.push(`${p.title}: needs local, artifacts/<id>/index.html, a file that exists (${p.local ?? 'none'})`); continue; }
+    if (p.kind === 'generated' && pageHash(local) !== p.published) pageBad.push(`${p.title}: ${p.local} is not the page published at ${p.published} (it is ${pageHash(local)}); copy the green batch's page there with the hash`);
     if (p.kind !== 'generated') continue;
     const bytes = await readFile(at(p.source ?? '')).catch(() => null);
     if (!bytes) { pageBad.push(`${p.title}: its source ${p.source} does not exist`); continue; }
     const now = pageHash(bytes); // the hash a green batch prints for its kept page (keepPages in scripts/build/outputs.mjs)
     if (now !== p.published) say('stale', `${p.title}: ${p.source} is not what was published (${p.published || 'never recorded'}); republish it, then set published: "${now}" in docs/registry.ts`);
   }
-  check(!pageBad.length, 'docs/registry.ts: every published page has a url and a kind, a snapshot its date, a generated page its source', pageBad.join('; '));
+  const folders = (await readdir(at('artifacts'), { withFileTypes: true }).catch(() => [])).filter((d) => d.isDirectory()).map((d) => `artifacts/${d.name}/index.html`);
+  for (const f of folders) if (!reg.pages.some((p) => p.local === f)) pageBad.push(`${f} is the page of no row of docs/registry.ts`);
+  for (const f of new Set(reg.pages.map((p) => p.local).filter((l, i, a) => a.indexOf(l) !== i))) pageBad.push(`${f} is the local copy of two rows`);
+  check(!pageBad.length, 'docs/registry.ts: every published page has a url, a kind and its committed copy in artifacts/ (D213), a snapshot its date, a generated page its source and a copy at its published hash; every folder of artifacts/ is a row\'s', pageBad.join('; '));
 
   // The run board, "Affine UI Runs" (live): its rows are derived from the records by scripts/board.mjs; only a session can write them, so a board behind is `stale`, not a FAIL.
   {

@@ -1,0 +1,330 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Affine UI Agent System</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one reading column. The loop is drawn as a row of nodes with its commands in a table; the history is a dated list of cause and change. */
+:root {
+  --bg: #f6f7f9; --surface: #ffffff; --ink: #14181f; --muted: #5a6472; --line: #d9dee6;
+  --accent: #1f4fd8; --accent-soft: #e6ecfc;
+  --done: #1d7a4c; --done-soft: #e2f3ea; --now: #a35c00; --now-soft: #fbefd9; --later-soft: #eceff3;
+  --display: "Inter Tight", "Inter", system-ui, sans-serif;
+  --body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f1218; --surface: #171b23; --ink: #e8ebf0; --muted: #9aa4b2; --line: #2a303b;
+  --accent: #8aa7ff; --accent-soft: #1c2747;
+  --done: #6fd3a0; --done-soft: #15301f; --now: #f0b45a; --now-soft: #3a2a10; --later-soft: #1f242d;
+  color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0f1218; --surface: #171b23; --ink: #e8ebf0; --muted: #9aa4b2; --line: #2a303b;
+  --accent: #8aa7ff; --accent-soft: #1c2747;
+  --done: #6fd3a0; --done-soft: #15301f; --now: #f0b45a; --now-soft: #3a2a10; --later-soft: #1f242d;
+  color-scheme: dark }
+
+body { background: var(--bg); color: var(--ink); font: 400 16px/1.6 var(--body);
+  padding-block: 40px 72px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+main { max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 56px; }
+section, header { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+h1, h2, h3 { font-family: var(--display); font-weight: 600; text-wrap: balance; margin: 0; line-height: 1.2; }
+h1 { font-size: 2.25rem; letter-spacing: -0.01em; }
+h2 { font-size: 1.4rem; }
+h3 { font-size: 1.05rem; }
+p { margin: 0; max-width: 68ch; }
+.lede { font-size: 1.1rem; color: var(--muted); }
+a { color: var(--accent); }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.kicker { font: 500 0.75rem/1 var(--mono); letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); }
+code { font: 0.86em var(--mono); background: var(--later-soft); padding: 0.1em 0.35em; border-radius: 4px; overflow-wrap: anywhere; }
+pre { margin: 0; font: 0.84rem/1.55 var(--mono); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow-x: auto; }
+ul { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 6px; max-width: 68ch; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 0.93rem; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font: 500 0.72rem/1.3 var(--mono); letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
+td.k { font-family: var(--mono); font-size: 0.86rem; white-space: nowrap; color: var(--accent); }
+td.n { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.four { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 22px 28px; }
+.four > div { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.four p { font-size: 0.94rem; color: var(--muted); }
+
+.ladder { display: flex; flex-direction: column; gap: 6px; }
+.rung { display: grid; grid-template-columns: 210px 1fr; gap: 6px 20px; padding: 12px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; min-width: 0; }
+.rung .name { font: 500 0.9rem var(--mono); color: var(--accent); overflow-wrap: anywhere; }
+.rung p { font-size: 0.93rem; }
+
+.graph { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; }
+.node { flex: 1 1 130px; display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; min-width: 0; }
+.node b { font: 600 1rem var(--display); }
+.node span { font: 0.78rem var(--mono); color: var(--muted); }
+.to { align-self: center; color: var(--muted); font-family: var(--mono); }
+
+ol.hist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; max-width: none; }
+ol.hist > li { display: grid; grid-template-columns: 96px 1fr; gap: 4px 20px; padding: 18px 0; border-top: 1px solid var(--line); }
+ol.hist .when { font: 0.8rem/1.6 var(--mono); color: var(--muted); }
+ol.hist .body { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+ol.hist p { font-size: 0.95rem; }
+.why { color: var(--muted); }
+.why b { font-weight: 500; color: var(--ink); }
+
+.pill { display: inline-block; font: 500 0.7rem/1 var(--body); letter-spacing: 0.05em; text-transform: uppercase; padding: 5px 8px; border-radius: 999px; white-space: nowrap; }
+.pill.done { background: var(--done-soft); color: var(--done); }
+.pill.now { background: var(--now-soft); color: var(--now); }
+.pill.idea { background: var(--accent-soft); color: var(--accent); }
+footer { color: var(--muted); font-size: 0.85rem; border-top: 1px solid var(--line); padding-top: 18px; }
+@media (max-width: 600px) { h1 { font-size: 1.8rem; } .rung { grid-template-columns: 1fr; } ol.hist > li { grid-template-columns: 1fr; } .to { display: none; } }
+</style>
+
+<main>
+  <header>
+    <span class="kicker">Affine UI · how the repo is worked on · 26 November 2026 · from b8dea52</span>
+    <h1>Layers, lanes, green batches, and a repo that explains itself</h1>
+    <p class="lede">How work on Affine UI is planned, built and reviewed by agents, six days and 1,156 commits in. Work the user is waiting on runs as layers in the one tree the dev server serves, one commit each, with a full check per batch that tags <code>green-&lt;n&gt;</code>. Other goals run as lanes behind a merge queue. This page describes the system at commit b8dea52; the check figures come from the batch <code>green-31</code>, at 6d4c08e.</p>
+    <div class="four">
+      <div><h3>Context first</h3><p>The repo carries its own rules and map in entry files, registries and manifests. An agent reads them; nobody pastes them.</p></div>
+      <div><h3>Layers</h3><p>One small change with one purpose, a declared scope, and one commit, in the main checkout. A batch runs the full check on a clean snapshot and tags it green.</p></div>
+      <div><h3>Lanes</h3><p>For work nobody is waiting on: a goal in its own worktree, sharing no file with another lane, gated one at a time into <code>loop/next</code>.</p></div>
+      <div><h3>Review by risk</h3><p>The reviewer, a different model from the builder, reads merged work in its own worktree. Nobody waits for it. A finding becomes a fix layer or a fix lane.</p></div>
+    </div>
+  </header>
+
+  <section>
+    <span class="kicker">Foundation</span>
+    <h2>The repo is the context</h2>
+    <p>An agent starts every session knowing nothing, and anything it is told in a prompt is lost with that session. So what an agent needs lives in the repository, at the narrowest place that every affected agent reads, and a check fails when it goes stale. The user named this as the first of two principles (D27).</p>
+    <div class="ladder">
+      <div class="rung"><span class="name">CLAUDE.md (root)</span><p>What the system is, the commands, the rules that always apply, the definition of done, and a table of where things are. Loads by itself in every session.</p></div>
+      <div class="rung"><span class="name">&lt;folder&gt;/CLAUDE.md</span><p>One per folder, in two parts: <strong>Consume</strong> (how to use what is here) and <strong>Author</strong> (how to change it). Read before touching that folder. The patterns, blocks, shells and the site each have one.</p></div>
+      <div class="rung"><span class="name">registry.ts</span><p>Every token group, component, pattern, block and shell. “To find what exists, read a registry, not the folders.”</p></div>
+      <div class="rung"><span class="name">&lt;id&gt;.manifest.ts</span><p>The contract of one item: props and when to pick each value, parts and what they accept, events, states, tokens, keys, rules with counter-examples. A component that takes focus also states its keymap, which the check drives.</p></div>
+      <div class="rung"><span class="name">kit/catalog.md</span><p>Generated from the manifests, for a model that writes markup. <code>npm run validate</code> checks markup against it. <code>kit/choices.ts</code> holds the kit-level choices, which the root file names for choosing.</p></div>
+      <div class="rung"><span class="name">docs/STATE.md</span><p>Where work stands: what works and is checked, what is not verified, known gaps, what is next, and the one register of open questions (one entry today, Q29). Imported into the root file, so it loads too.</p></div>
+      <div class="rung"><span class="name">docs/decisions.md</span><p>Why each decision was made, D1 to D74, each with the user's words where there are any, its reason and its cost.</p></div>
+      <div class="rung"><span class="name">docs/loops/&lt;slug&gt;/</span><p>A lane's own record: plan, log (written by <code>scripts/loop.mjs</code>), result, the reviewers' probes, and an ignored shots folder.</p></div>
+      <div class="rung"><span class="name">docs/loops/stack/</span><p>The layer stack: <code>queue.json</code> and a folder per layer with its brief in the words it was asked in, its log and its result.</p></div>
+      <div class="rung"><span class="name">docs/registry.ts</span><p>Every document's status and every published page's kind: live, generated or snapshot. A generated page stores the hash of the file it was published from.</p></div>
+    </div>
+    <h3>Why it is built this way</h3>
+    <ul>
+      <li><strong>One source of truth each.</strong> A rule lives in one file. An agent file names that file and never copies from it.</li>
+      <li><strong>Documentation is checked like code.</strong> <code>npm run check</code> compares each manifest with its class and stylesheet, runs every manifest example through the validator, fails on a path an entry file names that does not exist, and fails an entry file over its line budget.</li>
+      <li><strong>A question is open in one place.</strong> The register in the state file holds each open question by id, with the date and what it blocks. The check fails on a reference to an id the register does not hold.</li>
+      <li><strong>Unverified is a category.</strong> The state file keeps “Not verified” apart from “Works, and is checked”.</li>
+      <li><strong>A pick is recorded as a pick.</strong> Anything an agent chose that the user did not say is marked not confirmed in its result file. On 24 November the user judged all 148 picks that change behaviour: 94 kept, 53 changed, one left unsure (D69).</li>
+      <li><strong>Generated files are not in git</strong> (D63, L-055). <code>npm run build</code> writes them, and <code>check</code> builds first and holds that the build is deterministic. Commits show only what a person or an agent changed.</li>
+      <li><strong>A published page cannot go stale unseen.</strong> The check prints a <code>stale</code> line when a generated page's source has moved on since it was published, and when the Runs board is behind its records.</li>
+    </ul>
+  </section>
+
+  <section>
+    <span class="kicker">Agents</span>
+    <h2>A role each, not a copy of the rules</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>Agent</th><th>Model, effort</th><th>May</th><th>Used for</th><th>Returns</th></tr></thead>
+      <tbody>
+        <tr><td class="k">orchestrator</td><td>opus, high</td><td>Every tool; the only writer of the shared files</td><td>The main session, named by <code>agent</code> in <code>.claude/settings.json</code>. Routes each request: a question or a small change here, work the user waits on as a layer, any other goal as lanes</td><td>Gates and merges one piece at a time, folds results into the state file and the registries, syncs the Runs board, reports to the user.</td></tr>
+        <tr><td class="k">planner</td><td>opus, high</td><td>Read only</td><td>A design nobody knows yet, once, before its lane; a replan after a lane is red at the gate twice</td><td>Ordered steps, each with the manifest change it makes and the check that proves it.</td></tr>
+        <tr><td class="k">builder</td><td>sonnet, medium</td><td>Write in its given directory and the shots folder. No git</td><td>A step, a repeated change, a mechanical lane, and every fix</td><td>Built or blocked; the files changed; each new assertion shown failing once; one learning candidate or none.</td></tr>
+        <tr><td class="k">lane owner</td><td>opus</td><td>Its lane's worktree. No git</td><td>New behaviour in <code>kit/core</code> or a new interactive component; a general agent briefed as a lane owner</td><td>A result file under 40 lines and a report under 200 words.</td></tr>
+        <tr><td class="k">reviewer</td><td>fable, high</td><td>Read only; breaks checks in its own worktree and restores them</td><td>Merged work, by risk</td><td>Pass or fail; findings with file, line and evidence; what it could not prove; one learning candidate or none.</td></tr>
+      </tbody>
+    </table></div>
+    <ul>
+      <li><strong>The contract comes first.</strong> A brief states behaviour as what a page or a test observes, never mechanism (<code>briefs.md</code>).</li>
+      <li><strong>The reviewer is a different model from the builder,</strong> or a review repeats the builder's blind spots. The check fails if they are the same, and fails if the planner or reviewer gains an edit tool.</li>
+      <li><strong>The reviewer must prove each new check bites:</strong> break what it guards, see it fail, restore. A check it cannot make fail is a finding.</li>
+      <li><strong>A finding blocks for three reasons only:</strong> broken behaviour, a check that cannot fail, or a regression. A false sentence is a note the orchestrator fixes at once.</li>
+      <li><strong>Stop and ask, do not pick.</strong> A new geometry number or an open decision goes to the user. A builder that cannot build a step as written reports a plan defect instead of inventing a value.</li>
+    </ul>
+  </section>
+
+  <section>
+    <span class="kicker">Layers</span>
+    <h2>Work the user is waiting on: one tree, one commit a layer</h2>
+    <p>Before starting anything of more than one file, the orchestrator asks whether the user is waiting on the result. If so it is a layer (D48): it runs in the main checkout, the tree the dev server serves, so the user can reload the page and see it. Layers L-001 to L-060 exist: 55 done, 2 dropped, L-058 active and L-059 and L-060 queued.</p>
+    <div class="graph">
+      <div class="node"><b>add</b><span>a title and a scope</span></div><span class="to">→</span>
+      <div class="node"><b>start</b><span>scopes may not overlap</span></div><span class="to">→</span>
+      <div class="node"><b>done</b><span>build, static check, one commit</span></div><span class="to">→</span>
+      <div class="node"><b>batch</b><span>full check, clean snapshot</span></div><span class="to">→</span>
+      <div class="node"><b>green-&lt;n&gt;</b><span>pages kept in .green/</span></div><span class="to">→</span>
+      <div class="node"><b>publish</b><span>at the user's word</span></div>
+    </div>
+    <div class="scroll"><table>
+      <thead><tr><th>Command</th><th>What it does</th><th>What it refuses</th></tr></thead>
+      <tbody>
+        <tr><td class="k">add</td><td>A layer in <code>docs/loops/stack/queue.json</code>, with the paths it may touch, the layers it comes after and the words it was asked in</td><td>A layer with no title or no scope</td></tr>
+        <tr><td class="k">start</td><td>Marks the layer active</td><td>A scope that overlaps an active layer's, or a layer it comes after that is not done</td></tr>
+        <tr><td class="k">done</td><td>Build, static check and the tests named; commits the layer's own paths, never a generated file</td><td></td></tr>
+        <tr><td class="k">redo / undo</td><td>A done layer whose base moved goes back to queued, its commit kept; or its commit is reverted</td><td></td></tr>
+        <tr><td class="k">batch</td><td>The full check on a clean snapshot of HEAD. Green tags it <code>green-&lt;n&gt;</code> and keeps its built pages in <code>.green/green-&lt;n&gt;/</code> with their hashes; red lists the layers since the last tag</td><td></td></tr>
+        <tr><td class="k">status</td><td>The queue as it stands</td><td></td></tr>
+      </tbody>
+    </table></div>
+    <ul>
+      <li><strong>New work is always a new layer.</strong> Nothing is added to an active one; a change to a base is its own layer.</li>
+      <li><strong>Publish only a green tag's kept pages.</strong> Since L-055 the generated files are not in git, so a page is published from <code>.green/green-&lt;n&gt;/</code>. There are 31 green tags, the last <code>green-31</code> on 26 November.</li>
+      <li><strong>A red batch is reported, not hidden.</strong> The state file records two red batches: one on a test rule that was wrong, and one on WebKit's test mouse while the macOS screen was locked.</li>
+    </ul>
+  </section>
+
+  <section>
+    <span class="kicker">Lanes</span>
+    <h2>Everything else: build in parallel, merge one at a time</h2>
+    <p>A goal nobody is waiting on runs as a lane: one goal in its own worktree on a branch <code>loop/&lt;slug&gt;</code>, owned by one agent, sharing no file with another lane. The orchestrator is the merge queue. Every step of the bookkeeping is <code>node scripts/loop.mjs</code>, never git by hand.</p>
+    <div class="graph">
+      <div class="node"><b>lanes</b><span>owners, in parallel</span></div><span class="to">→</span>
+      <div class="node"><b>gate</b><span>one at a time</span></div><span class="to">→</span>
+      <div class="node"><b>loop/next</b><span>merged, static check</span></div><span class="to">→</span>
+      <div class="node"><b>main</b><span>fast-forward</span></div><span class="to">→</span>
+      <div class="node"><b>review</b><span>alongside, by risk</span></div><span class="to">→</span>
+      <div class="node"><b>fix</b><span>back into the queue</span></div>
+    </div>
+    <div class="scroll"><table>
+      <thead><tr><th>Command</th><th>What it does</th><th>What it refuses</th></tr></thead>
+      <tbody>
+        <tr><td class="k">start</td><td>A worktree and a branch for the lane, cut from <code>loop/next</code></td><td>A lane that exists</td></tr>
+        <tr><td class="k">sync</td><td>Takes <code>loop/next</code> into the lane; keeps both sides of the three test lists every lane appends to. No generated file is in git to conflict</td><td>Any other conflict, which is settled by hand</td></tr>
+        <tr><td class="k">gate</td><td>Build and the full check; commits only if green, with no <code>skip</code> and Chromium one line over Firefox and WebKit</td><td>An unfinished merge, a conflict marker, a red check</td></tr>
+        <tr><td class="k">checkpoint</td><td>A commit with no gate, for a review of work that is red on purpose</td><td></td></tr>
+        <tr><td class="k">review / reported</td><td>A detached worktree at the lane's tip for a reviewer; removed when it reports</td><td></td></tr>
+        <tr><td class="k">finish</td><td>Merges the lane into <code>loop/next</code> with its undo point, runs the static check, removes the lane</td><td>A lane whose tip is not its last green gate, or that does not hold the current <code>loop/next</code></td></tr>
+        <tr><td class="k">land</td><td>Fast-forwards <code>main</code> to <code>loop/next</code> and prints the undo point</td><td>Uncommitted tracked changes on <code>main</code></td></tr>
+      </tbody>
+    </table></div>
+    <ul>
+      <li><strong>A lane runs a partial check; full checks run one at a time.</strong> <code>check --only a,b</code> ends “PARTIAL RUN, NOT THE GATE”. The full check at <code>green-31</code> was 7,138 passes, 0 FAIL, in 1,450 seconds, about 24 minutes, in Chromium, Firefox and WebKit.</li>
+      <li><strong>Nobody waits for a review.</strong> A lane merges on a green gate. Its review comes back later, and what it finds is fixed with a test that fails first.</li>
+      <li><strong>A fan-out starts with its machine gate and a pilot.</strong> The rules in <code>check</code> come first, then one reviewed instance, then builders in one message on disjoint files.</li>
+      <li><strong>Caps.</strong> A lane red at the gate twice goes to the planner, once. After that, with the user away, what is left goes under “Known gaps”.</li>
+      <li><strong>The loop never pushes.</strong> Git has no remote. Every merge into <code>loop/next</code> names its undo point, and <code>land</code> prints it.</li>
+    </ul>
+  </section>
+
+  <section>
+    <span class="kicker">Around both</span>
+    <h2>The check, the board, and the user's word</h2>
+    <ul>
+      <li><strong>The check says why it cannot run.</strong> It reads the macOS session's lock and fails WebKit at once with that reason, instead of hanging until a timeout.</li>
+      <li><strong>The Runs board is derived.</strong> “Affine UI Runs” shows every run live. <code>scripts/board.mjs</code> derives its rows from the lane logs, the layer queue and the register (L-032, D64); the orchestrator writes them, and <code>check</code> prints <code>stale</code> while the board is behind.</li>
+      <li><strong>Decisions go to the user on a page.</strong> On 24 November the user answered 27 decisions on “Affine UI Open Decisions” and judged the picks on “Affine UI Picks Review”, pasting the answers back as JSON (D49 to D69).</li>
+      <li><strong>A fresh agent's route is tried.</strong> The route trial (D56) has 47 tasks with answers. Two samples of twelve ran, each agent starting from the root <code>CLAUDE.md</code> alone. The first had 12 of 12 right answers, 5 of 12 by the key as written. The second had 12 of 12 by the key, after which the root file named <code>kit/choices.ts</code> for choosing. 23 tasks are untried.</li>
+      <li><strong>Merging and publishing are at the user's word.</strong> A standing word for the session counts.</li>
+    </ul>
+  </section>
+
+  <section>
+    <span class="kicker">Learning</span>
+    <h2>One line, and only when it earned its place</h2>
+    <p>The entry files are the repo's only memory; git holds the history. A learning is written only when all four of these hold:</p>
+    <div class="scroll"><table>
+      <thead><tr><th>Condition</th><th>What it rules out</th></tr></thead>
+      <tbody>
+        <tr><td><strong>It cost something:</strong> a failed check, a blocking finding, a hit cap, a correction from the user</td><td>Tips and preferences</td></tr>
+        <tr><td><strong>A fresh agent would repeat it:</strong> no entry file, manifest or check message would have told it in time</td><td>What the repo already says</td></tr>
+        <tr><td><strong>It is about a kind of work, not this task:</strong> it reads without the incident</td><td>Incident reports</td></tr>
+        <tr><td><strong>It changes an action:</strong> one line, “when X, do Y, because Z”</td><td>Observations with no consequence</td></tr>
+      </tbody>
+    </table></div>
+    <ul>
+      <li><strong>Budget:</strong> 60 non-blank lines per entry file and 70 words per line. The check fails past either, so adding a line at the budget means deleting or merging one first.</li>
+      <li><strong>A check beats a line.</strong> A line is deleted when a check enforces it, when what it names is gone, or when following it proves it wrong.</li>
+      <li><strong>The builder's and the reviewer's reports carry one candidate;</strong> in the build-loop only the orchestrator writes.</li>
+    </ul>
+    <p>Lessons the reviews of the first parity wave repeated now stand in the Author section of <code>kit/CLAUDE.md</code>, where every agent that builds a component reads them:</p>
+    <pre>An item that is not drawn is never active, focused or picked.
+Moving the active item scrolls its row into view by the least amount.
+With popover="auto", leave Escape to the browser, so it closes the topmost layer.
+A test of a guard uses a fixture where the wrong path lands elsewhere:
+a second user, a third item.</pre>
+  </section>
+
+  <section>
+    <span class="kicker">How and why it changed</span>
+    <h2>Six days, 1,156 commits, 114 record folders and 60 layers</h2>
+    <ol class="hist">
+      <li><span class="when">21 Nov</span><div class="body">
+        <h3>Three agents and a graph with a cap on every edge</h3>
+        <p>Plan, build and test, merge, review. The planner wrote the contract first, the builder made the source match, and the reviewer had to make every new check fail once. Each step ran in its own worktree after the first run swept another session's work onto its branch.</p>
+        <p class="why"><b>Why:</b> the user asked for a plan and an independent review on larger changes, and for the system to improve itself without the entry files growing without bound.</p>
+      </div></li>
+      <li><span class="when">21 to 22 Nov</span><div class="body">
+        <h3>Two long runs showed where it did not converge</h3>
+        <p>“No native controls” took twelve steps and “the headless kit” twenty-one. Independent review found real faults every time. It also never ran out of narrower cases on timing, and most late failures were sentences, not code.</p>
+        <p class="why"><b>What changed:</b> trusted keys and pointers in the browser suite, a time bound per engine, a definition of “blocking”, and a rule that a docs-only record of the user's decision may be committed without asking.</p>
+      </div></li>
+      <li><span class="when">22 Nov</span><div class="body">
+        <h3>Lanes and a merge queue</h3>
+        <p>The ceremony was out of proportion: a full check and a review per step, in sequence, where the steps did not touch each other. The graph was replaced. Goals run as lanes that share no file; the orchestrator gates one lane at a time through a script and never waits for a review. The measure became wall time against one session doing all the work.</p>
+        <p class="why"><b>Shaped by its first failures:</b> a red lane was merged because two commands were chained with a semicolon, so a merge now requires the lane's tip to be its last green gate. A gate committed 15 of 25 files, so it now adds everything or refuses.</p>
+      </div></li>
+      <li><span class="when">22 to 23 Nov</span><div class="body">
+        <h3>What the lanes built, and every pilot's first review</h3>
+        <p>A token block in every stylesheet, the register, colours from the user's export, three layers above components, a manifest schema for generating markup, one change path for every control and an agent bridge on it, then the first wave of parity with a 58-entry reference behind a conformance gate that drives each manifest's keymap. Every pilot failed its first review on real faults; each became a fix lane with a test shown failing first.</p>
+        <p class="why"><b>And the orchestrator's own mistakes became refusals:</b> a merge left conflict markers in a test page that still loaded and passed. The gate now refuses an unfinished merge or a marker.</p>
+      </div></li>
+      <li><span class="when">23 Nov</span><div class="body">
+        <h3>The layer stack</h3>
+        <p>The user, on the lanes: “we keep being 10 times slower than single session work”. A lane per change cost a worktree, a gate and a merge for each small step while the user waited on a page they could reload. Sequential work the user is waiting on now runs as layers in the served tree, with a full check per batch and a green tag to publish from (D48). The first green tag, <code>green-1</code>, is from the same day.</p>
+      </div></li>
+      <li><span class="when">24 Nov</span><div class="body">
+        <h3>The register emptied, the picks judged</h3>
+        <p>The open decisions went to the user on one page of 27 and came back as pasted JSON (D49 to D67). The 148 unconfirmed picks that change behaviour went on a second page; the user kept 94, changed 53 and left one unsure (D69). The first route-trial sample ran the same day.</p>
+        <p class="why"><b>Why:</b> a register of eleven entries, most of them lists of choices made without the user, was a design nobody had confirmed.</p>
+      </div></li>
+      <li><span class="when">25 Nov</span><div class="body">
+        <h3>Generated files out of git; review with fix layers</h3>
+        <p>L-055 stopped committing the nine generated files (D63): the build writes them, a batch keeps the pages it checked in <code>.green/</code>, and pages are published from there. The reviewer read L-044 to L-046, failed L-044 on a WebKit regression under right to left, and its fixes and fixtures were built as L-049. A batch red only because the screen was locked led to the check naming a locked screen.</p>
+      </div></li>
+      <li><span class="when">26 Nov</span><div class="body">
+        <h3>green-31, and one open question</h3>
+        <p>The batch at 6d4c08e passed 7,138 lines and holds every layer to L-057. The user asked for Settings to switch whole themes; what a theme is was opened in the register as Q29. L-058 to L-060 are queued, then the 0.34.0 bump (D71).</p>
+      </div></li>
+    </ol>
+  </section>
+
+  <section>
+    <span class="kicker">What six days showed</span>
+    <h2>Where the system holds, and where it does not</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>Observation</th><th>Evidence</th></tr></thead>
+      <tbody>
+        <tr><td><span class="pill done">Holds</span> Independent review finds what the builder does not</td><td>Reviews of layer ranges failed L-006 (fixed in L-012), L-025 (L-027) and L-044 (L-049), each on a regression the gate had passed.</td></tr>
+        <tr><td><span class="pill done">Holds</span> A green tag means a full check</td><td>31 tags, each a full check on a clean snapshot. The two red batches recorded were caught before tagging and their causes recorded.</td></tr>
+        <tr><td><span class="pill done">Holds</span> A fresh agent can find its way</td><td>Two route-trial samples of twelve, each with 12 of 12 right answers, the second 12 of 12 by the key.</td></tr>
+        <tr><td><span class="pill done">Holds</span> The user's decisions are recorded once</td><td>D1 to D74 in <code>docs/decisions.md</code>; one open question in the register.</td></tr>
+        <tr><td><span class="pill now">Does not</span> The full check grows with the kit</td><td>1,450 seconds at <code>green-31</code>, about 24 minutes. A layer avoids it until the batch; a lane cannot.</td></tr>
+        <tr><td><span class="pill now">Does not</span> Nobody looks</td><td>The user has not looked at the site on screen since 23 November. Builders read screenshots in Chromium only; most claims rest on headless checks (“Not verified” in the state file).</td></tr>
+        <tr><td><span class="pill now">Does not</span> Much is never reviewed</td><td>The layers L-001 to L-011 and every fix lane itself, among others, are listed in the state file as never reviewed.</td></tr>
+        <tr><td><span class="pill now">Does not</span> Snapshots fall behind</td><td>This page and the roadmap are hand-written; both were found stale on 26 November.</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section>
+    <span class="kicker">Improvements</span>
+    <h2>What was changed, and what waits</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>Improvement</th><th>State</th><th>Where, or why not yet</th></tr></thead>
+      <tbody>
+        <tr><td>Lanes in place of steps</td><td><span class="pill done">Done</span></td><td>The <code>build-loop</code> skill and <code>scripts/loop.mjs</code>.</td></tr>
+        <tr><td>Layers for work the user waits on</td><td><span class="pill done">Done</span></td><td><code>scripts/stack.mjs</code>, D48.</td></tr>
+        <tr><td>Generated files out of git, pages published from a green tag</td><td><span class="pill done">Done</span></td><td>D63, L-055; <code>.green/green-&lt;n&gt;/</code>.</td></tr>
+        <tr><td>Put the picks to the user</td><td><span class="pill done">Done</span></td><td>D69; <code>docs/loops/picks-review/result.md</code>.</td></tr>
+        <tr><td>Lessons where builders read them</td><td><span class="pill done">Done</span></td><td>The Author section of <code>kit/CLAUDE.md</code>.</td></tr>
+        <tr><td>A board derived from the records</td><td><span class="pill done">Done</span></td><td><code>scripts/board.mjs</code>, L-032, D64.</td></tr>
+        <tr><td>The check names a locked screen</td><td><span class="pill done">Done</span></td><td><code>scripts/check.mjs</code>.</td></tr>
+        <tr><td>The route trial</td><td><span class="pill now">In part</span></td><td>Two samples of twelve ran; 23 of 47 tasks are untried.</td></tr>
+        <tr><td>Layers L-058 to L-060, then 0.34.0</td><td><span class="pill now">In progress</span></td><td>L-058 active; L-059 and L-060 queued; the bump waits for them (D71).</td></tr>
+        <tr><td>What a theme is</td><td><span class="pill now">Waits</span></td><td>Q29, the user's to answer.</td></tr>
+        <tr><td>A look at the kit on screen in three engines</td><td><span class="pill idea">Next</span></td><td>Item 6 of “Next” in the state file.</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <footer>Sources in the repository: <code>CLAUDE.md</code>, <code>.claude/CLAUDE.md</code>, <code>.claude/agents/</code>, <code>.claude/skills/build-loop/</code>, <code>.claude/settings.json</code> (its <code>agent</code> key), <code>scripts/CLAUDE.md</code>, <code>scripts/stack.mjs</code>, <code>scripts/loop.mjs</code>, <code>docs/STATE.md</code>, <code>docs/decisions.md</code>, <code>docs/loops/</code>, <code>kit/CLAUDE.md</code> and the git history. A hand-written snapshot of 26 November 2026, at commit b8dea52; the check figures are from <code>green-31</code> (6d4c08e). It does not update itself.</footer>
+</main>
+
+</body></html>
