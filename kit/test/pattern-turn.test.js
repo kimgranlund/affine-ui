@@ -66,6 +66,32 @@ for (const f of [10, 14, 22]) {
     await mount(markup(f, turn({ av: false })));
     near(R('d').left, R('t').left, 'with no avatar the body starts at the start');
   });
+  // The manifest's own example writes its message in a p, whose browser margins (1em each side) a flex column does not collapse: the screenshot pass of 2026-12-15 found the first line one F below the avatar's centre.
+  await test(`pattern-turn: a body of paragraphs keeps the avatar on its first line, ends at its last line and spaces its parts by the body gap alone, the browser's p margins dropped (${f}px)`, async () => {
+    const paras = (from) => `<article id="t" class="turn" data-from="${from}" aria-label="x">${from === 'agent' ? avatar : ''}<div id="d" data-part="body"><p id="p1">${TEXT}</p><p id="p2">${TEXT}</p></div></article>`;
+    await mount(markup(f, paras('agent')));
+    const line = lineBox($('p1')), av = R('a');
+    near(line.top + line.height / 2, av.top + av.height / 2, 'agent: avatar centre equals the first line centre');
+    near(R('p2').bottom, R('d').bottom, 'agent: the body ends at its last paragraph');
+    near(R('p2').top - R('p1').bottom, token(scopeOf(), '--levels-group-gap'), 'between paragraphs, the body gap alone');
+    await mount(markup(f, paras('person')));
+    const pad = parseFloat(getComputedStyle($('d')).paddingTop) + parseFloat(getComputedStyle($('d')).borderTopWidth);
+    near(R('p1').top - R('d').top, pad, 'person: the first paragraph starts at the padding');
+    near(R('d').bottom - R('p2').bottom, pad, 'person: the last paragraph ends at the padding');
+  });
+  // The fifth review (Fable, PR 8): zeroing every part's margin also zeroed a popup's or a dialog's, which is what places it.
+  await test(`pattern-turn: a popover or a dialog written straight in the body keeps the margin that places it (${f}px)`, async () => {
+    await mount(markup(f, `<article id="t" class="turn" data-from="agent" aria-label="x">${avatar}<div id="d" data-part="body"><p>${TEXT}</p><div id="pp" popover>Pop</div><dialog id="dl">Dlg</dialog></div></article>`));
+    const pp = $('pp'), dl = /** @type {HTMLDialogElement} */ ($('dl'));
+    pp.showPopover();
+    eq(getComputedStyle(pp).marginTop !== '0px', true, 'the popover keeps its auto margin');
+    eq(pp.getBoundingClientRect().top > 1, true, 'the popover is centred, not at the top edge');
+    pp.hidePopover();
+    dl.showModal();
+    eq(getComputedStyle(dl).marginTop !== '0px', true, 'the dialog keeps its auto margin');
+    eq(dl.getBoundingClientRect().top > 1, true, 'the modal dialog is centred, not at the top edge');
+    dl.close();
+  });
   await test(`pattern-turn: a long word wraps inside the body and the turn never overflows its container (${f}px)`, async () => {
     for (const from of ['person', 'agent']) {
       await mount(markup(f, turn({ from, text: WORD, act: true }), { width: 24 * f }));

@@ -1,5 +1,5 @@
 {
-  "next": 437,
+  "next": 442,
   "green": 152,
   "layers": [
     {
@@ -12107,6 +12107,86 @@
       "checked": "static",
       "commit": "e4cd0b9",
       "green": "green-151"
+    },
+    {
+      "id": "L-437",
+      "slug": "the-turn-s-avatar-centres-on-the-first-l",
+      "title": "The turn's avatar centres on the first line of a body that holds a p (screenshot pass): the body's parts but a popover or dialog lose their block margins, so its gap alone spaces them and a p's first line stays on the avatar",
+      "files": [
+        "kit/patterns/turn/turn.css",
+        "kit/patterns/turn/turn.manifest.ts",
+        "kit/test/pattern-turn.test.js"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-15T22:57:47Z",
+      "base": "ccd6b52",
+      "started": "2026-12-15T22:57:48Z",
+      "before": [],
+      "finished": "2026-12-15T23:05:40Z",
+      "checked": "static, pattern-turn,listbox,pattern-video,pages",
+      "commit": "c9fa73c"
+    },
+    {
+      "id": "L-438",
+      "slug": "the-video-pattern-says-what-chromium-dra",
+      "title": "The video pattern says what Chromium draws (screenshot pass): its own controls wash the ground dark until a frame loads, to keep their white icons legible; the kit leaves it",
+      "files": [
+        "kit/patterns/video/video.manifest.ts",
+        "kit/patterns/video/video.css"
+      ],
+      "after": [],
+      "state": "active",
+      "asked": "2026-12-15T22:57:48Z",
+      "base": "ccd6b52",
+      "started": "2026-12-15T22:57:48Z",
+      "before": []
+    },
+    {
+      "id": "L-439",
+      "slug": "the-demo-s-intro-says-its-icons-are-regi",
+      "title": "The demo's intro says its icons are registered, not loaded from a CDN (screenshot pass)",
+      "files": [
+        "demo/index.html"
+      ],
+      "after": [],
+      "state": "active",
+      "asked": "2026-12-15T22:57:48Z",
+      "base": "ccd6b52",
+      "started": "2026-12-15T22:57:48Z",
+      "before": []
+    },
+    {
+      "id": "L-440",
+      "slug": "a-listbox-group-may-start-with-a-visible",
+      "title": "A listbox group may start with a visible label part set as a kicker (--type-kicker), which names the group (the user's 'listbox groups should have kicker-style eyebrow titles', as ui-menu's D166; D221); the examples show the labels",
+      "files": [
+        "kit/components/listbox/listbox.js",
+        "kit/components/listbox/listbox.css",
+        "kit/components/listbox/listbox.manifest.ts",
+        "kit/test/listbox.test.js",
+        "docs/decisions.md"
+      ],
+      "after": [],
+      "state": "active",
+      "asked": "2026-12-15T22:57:48Z",
+      "base": "ccd6b52",
+      "started": "2026-12-15T22:57:48Z",
+      "before": []
+    },
+    {
+      "id": "L-441",
+      "slug": "records-the-three-engine-screenshot-pass",
+      "title": "Records: the three-engine screenshot pass of 2026-12-15 in STATE's Not verified, and what it found and left (WebKit types backwards after a failed submit, L-403's second face; the user's 'contrast is fine'; the listbox labels' gaps from the review of PR 8)",
+      "files": [
+        "docs/STATE.md"
+      ],
+      "after": [],
+      "state": "active",
+      "asked": "2026-12-15T22:57:48Z",
+      "base": "ccd6b52",
+      "started": "2026-12-15T22:57:48Z",
+      "before": []
     }
   ],
   "greenCounts": {

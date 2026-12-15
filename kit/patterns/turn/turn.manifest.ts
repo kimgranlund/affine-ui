@@ -21,7 +21,7 @@ export default definePattern({
   exports: [],
   children: [
     { part: "avatar", by: "author", what: "A ui-avatar marked data-part=\"avatar\", first. An agent's turn shows it, at the default size, one control tall; a person's has none by default. Its centre is the centre of the body's first line." },
-    { part: "body", by: "author", what: "A div marked data-part=\"body\": a column holding the message (a div.prose, a figure.code, an ol.trace, or plain text), which this pattern does not style. A person's body is the lifted surface." },
+    { part: "body", by: "author", what: "A div marked data-part=\"body\": a column holding the message (a div.prose, a figure.code, an ol.trace, or plain text), which this pattern does not style but for its block margins, which it sets to 0 (but a popover's or a dialog's, which place it) so the body's gap alone spaces its parts and a p's first line stays on the avatar. A person's body is the lifted surface." },
     { part: "actions", by: "author", what: "Optional, after the body: a div marked data-part=\"actions\" holding quiet icon buttons (copy, retry), each with an aria-label. The page wires them. It sits under the body, at its start for an agent and its end for a person." },
   ],
   tokens: ["--control-border", "--control-height", "--levels-group-gap", "--type-line-body", "--control-margin", "--control-row-gap", "--layout-measure", "--levels-surface-padding", "--radius-surface", "--materials-relief-lifted-edge", "--materials-relief-lifted-ground"],
@@ -48,7 +48,7 @@ export default definePattern({
     { title: "A long word wraps inside the body", markup: PERSON.replace('Is the build green?', 'Is https://example.com/a/very/long/address/that/has/no/break/at/all/and/runs/on/and/on/and/on/and/on/and/on/and/on/and/on green?') },
   ],
   notes: [
-    "The avatar's centre is on the first line of the body: the avatar is one control tall (H), the line is one --type-line-body step, so an agent's body is padded (H − line) / 2 at its start and its first line then centres on H / 2. At 10, 14 and 22px text that is 1, 5 and 13px. The body sets its own line height, so a prose part that sets another moves the first line off the avatar.",
+    "The avatar's centre is on the first line of the body: the avatar is one control tall (H), the line is one --type-line-body step, so an agent's body is padded (H − line) / 2 at its start and its first line then centres on H / 2. At 10, 14 and 22px text that is 1, 5 and 13px. The body sets its own line height, so a prose part that sets another moves the first line off the avatar. Each part's block margins are 0 (a flex column does not collapse them), so a p's browser margins neither push the first line down nor add to the gap.",
     "A person's turn sits at the inline end in both directions; an agent's starts at the inline start. The turn never spaces itself from the next: the transcript does.",
   ],
 });
