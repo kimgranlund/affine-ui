@@ -267,6 +267,21 @@ for (const m of list) {
   check(!exBad.length, `kit/${m.id}: its examples pass the validator and each counter-example fails for its rule alone`, `${exBad.join('; ')} (npm run validate -- --fresh <file> prints the same; scripts/validate.mjs's header says what each id means)`);
 }
 {
+  // pattern-not-loaded (D218), on the kit's own catalog (the fixture catalog has no patterns): a document that links a tokens or kit stylesheet and uses a pattern is red, green when its
+  // sheet is linked or a loader starts; a commented-out start and a pattern in a template are red; a page that links no kit file, and a fragment, are not judged
+  const rows = [
+    ['pattern-not-loaded', '<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@affine-ui/tokens@0.45.0/reset.css"><span class="badge">New</span>', {}, ['pattern-not-loaded']],
+    ['pattern-not-loaded: its sheet linked', '<link rel="stylesheet" href="tokens/reset.css"><link rel="stylesheet" href="kit/patterns/badge/badge.css"><span class="badge">New</span>', {}, []],
+    ['pattern-not-loaded: the loader started', '<link rel="stylesheet" href="tokens/reset.css"><script type="module">startLoader(table);</script><span class="badge">New</span>', {}, []],
+    ['pattern-not-loaded: a commented-out start', '<link rel="stylesheet" href="tokens/reset.css"><script type="module">/* startLoader(table); */</script><span class="badge">New</span>', {}, ['pattern-not-loaded']],
+    ['pattern-not-loaded: in a template', '<link rel="stylesheet" href="tokens/reset.css"><template><span class="badge">New</span></template>', {}, ['pattern-not-loaded']],
+    ['pattern-not-loaded: a page that links no kit file', '<link rel="stylesheet" href="site.css"><span class="badge">New</span>', {}, []],
+    ['pattern-not-loaded: a fragment', '<link rel="stylesheet" href="tokens/reset.css"><span class="badge">New</span>', { fragment: true }, []],
+  ];
+  const miss = rows.filter(([, m, o, want]) => validate(m, kitCatalog, o).errors.map((e) => e.id).join() !== want.join()).map(([w, m, o]) => `${w}: got ${validate(m, kitCatalog, o).errors.map((e) => e.id).join() || 'nothing'}`);
+  check(!miss.length, 'validator: pattern-not-loaded fails a page that links the kit by <link>, starts no loader and uses a pattern whose stylesheet it does not link, templates included, a commented-out loader too; a linked sheet, a started loader, a page that links no kit file and a fragment pass (7 fixtures)', miss.join('; '));
+}
+{
   // requires (D217): the shape and the hosts both ways, each fault on a fixture alone
   const js = (text) => [{ file: 'f.js', text }], net = (host) => ({ network: [{ host, what: 'Fetches a thing.' }] });
   const want = [

@@ -1,5 +1,5 @@
 {
-  "next": 432,
+  "next": 433,
   "green": 150,
   "layers": [
     {
@@ -11954,6 +11954,29 @@
       "finished": "2026-12-15T18:19:44Z",
       "checked": "static, icon",
       "commit": "b5124b1"
+    },
+    {
+      "id": "L-432",
+      "slug": "patterns-in-the-loader-kim-s-pick-2026-1",
+      "title": "Patterns in the loader (Kim's pick, 2026-12-15): a row per pattern by its selector, matched by Element.matches and on a class change; the validator's pattern-not-loaded (issue #2, gap 3)",
+      "files": [
+        "kit/core/loader.js",
+        "kit/test/loader.test.js",
+        "scripts/build/package-schemas.mjs",
+        "scripts/build/packages.mjs",
+        "scripts/check/packages.mjs",
+        "scripts/validate.mjs",
+        "scripts/check/schema.mjs"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-15T18:20:01Z",
+      "base": "1aafff7",
+      "started": "2026-12-15T18:20:02Z",
+      "before": [],
+      "finished": "2026-12-15T18:31:11Z",
+      "checked": "static, loader,pattern-badge,pattern-table",
+      "commit": "8deadf9"
     }
   ],
   "greenCounts": {

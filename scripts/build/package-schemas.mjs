@@ -86,7 +86,7 @@ export function packageEntries(cat) {
 /** Each component's, block's and shell's schema, by key. */
 export const packageSchemas = (cat) => new Map(catalogEntries(cat).filter((x) => x.kind !== 'pattern').map(({ entry, key }) => [key, entrySchema(entry)]));
 /**
- * The loader's table (kit/core/loader.js) from the catalog (repo paths): by tag, `{ css, define?, with? }` with paths from the runtime root. A block's or shell's sheets are its used components' and patterns' first, then its private components', then its own;
+ * The loader's table (kit/core/loader.js) from the catalog (repo paths): by tag, or by selector for a pattern (D218), `{ css, define?, with? }` with paths from the runtime root. A block's or shell's sheets are its used components' and patterns' first, then its private components', then its own;
  * `with` is a container's items (the components that sit within it or take a context from it) and a block's or shell's used components, so their files are ready before the first one appears. Private components are rows of their own.
  */
 export function loaderTable(cat) {
@@ -107,6 +107,8 @@ export function loaderTable(cat) {
     };
     for (const x of b.private) table[x.tag] = { css: rel(x.load.css) };
   }
+  // Patterns (D218): a row by selector with its stylesheets alone; a pattern's script is functions a page calls (openDialog, copyCode), not a side effect to load
+  for (const p of cat.patterns) table[p.selector] = { css: rel(p.load.css) };
   return table;
 }
 /** The adapter's table (kit/core/a2ui.js `createA2ui`) as the catalog package's `a2ui.json`: kit/a2ui.ts's components and its icon names. */

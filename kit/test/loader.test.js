@@ -114,3 +114,38 @@ await test('loader: a define file is imported only after the tag\'s stylesheets 
     eq(w.getComputedStyle(d.getElementById('b')).height !== 'auto', true, 'and styled');
   } finally { f.remove(); }
 });
+
+await test('loader: a pattern (D218) in the markup, inserted later, or given its class later, links its stylesheet once; a class no pattern has links nothing', async () => {
+  const f = await frame('<span class="badge" id="a">New</span>');
+  try {
+    const d = f.contentDocument, w = f.contentWindow;
+    eq(links(f, 'patterns/badge/badge.css'), 0, 'before: no badge sheet');
+    const loader = await w.start();
+    await loader.idle();
+    eq(links(f, 'patterns/badge/badge.css'), 1, 'a pattern in the markup at the start');
+    d.body.insertAdjacentHTML('beforeend', '<div><table class="table"><tr><td>1</td></tr></table><span class="badge">2</span></div>');
+    await loader.idle();
+    eq([links(f, 'patterns/table/table.css'), links(f, 'patterns/badge/badge.css')], [1, 1], 'one inserted later, two deep, and a second badge links nothing more');
+    const k = d.createElement('kbd'); d.body.append(k);
+    await loader.idle();
+    eq(links(f, 'patterns/kbd/kbd.css'), 0, 'a kbd with no class is no pattern');
+    const before = d.querySelectorAll('link[rel=stylesheet]').length;
+    k.className = 'nothing-here'; d.getElementById('a').classList.add('other');
+    await loader.idle(); await wait(50);
+    eq(d.querySelectorAll('link[rel=stylesheet]').length, before, 'a class change that makes no pattern links nothing');
+    k.classList.add('kbd');
+    await loader.idle();
+    eq(links(f, 'patterns/kbd/kbd.css'), 1, 'the element that gains the pattern\'s class later');
+    eq([...loader.loaded].includes('kbd.kbd'), true, 'loaded holds the selector');
+  } finally { f.remove(); }
+});
+
+await test('loader: a pattern a block already brings is linked once (by URL), and a pattern element on a block page links nothing twice', async () => {
+  const f = await frame('');
+  try {
+    const d = f.contentDocument, w = f.contentWindow, loader = await w.start();
+    d.body.insertAdjacentHTML('beforeend', '<block-index></block-index><table class="index"><tr><td>x</td></tr></table>');
+    await loader.idle();
+    eq(links(f, 'patterns/index/index.css'), 1, 'block-index uses the index pattern; its sheet is linked once');
+  } finally { f.remove(); }
+});
