@@ -110,7 +110,7 @@
   <header>
     <span class="ty t-label t-kicker">Affine UI</span>
     <h1 class="ty t-heading">Web components for the affine geometry system</h1>
-    <p>Every component on this page is a light-DOM custom element grown from the kit's base classes: the element is the control, none wraps a native input, select or textarea, its children are the page's own, and its look is one CSS file. Sizes come from the font size of the scope they sit in. There is no shadow root, no build step and no dependency. Icons are Phosphor: <code>&lt;ui-icon name&gt;</code> loads each one by name from a CDN.</p>
+    <p>Every component on this page is a light-DOM custom element grown from the kit's base classes: the element is the control, none wraps a native input, select or textarea, its children are the page's own, and its look is one CSS file. Sizes come from the font size of the scope they sit in. There is no shadow root, no build step and no dependency. Icons are Phosphor: <code>&lt;ui-icon name&gt;</code> loads each by name from a CDN, but this page registers the ones it draws, so it loads none.</p>
     <div class="bar"><span id="scheme-label">Scheme</span><ui-select id="scheme" aria-label="Scheme" value="system"><div data-part="list"><ui-option value="system">System</ui-option><ui-option value="light">Light</ui-option><ui-option value="dark">Dark</ui-option></div></ui-select></div>
     <block-nav-menu aria-label="This page">
       <ul>
