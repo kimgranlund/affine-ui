@@ -34,6 +34,7 @@ export function packageSetProblems(name, paths) {
     else if (name === 'kit' && /\.(ts|md|json)$/.test(p) && !['README.md', 'CHANGELOG.md', 'package.json', 'registry.json', ...KIT_TYPES].includes(p)) out.push(`${p}: the kit holds no manifest, catalog or guide, no JSON but its generated registry.json (D217), and no type file but ${KIT_TYPES.join(' and ')}`);
     else if (name === 'kit' && /^(catalog\.|bin\/)/.test(p)) out.push(`${p}: the catalog and the validator are in @affine-ui/catalog`);
     else if (name === 'kit' && /\.css$/.test(p) && !/^(components|patterns|blocks|shells)\//.test(p)) out.push(`${p}: a token stylesheet is in @affine-ui/tokens`);
+    else if (/\.html$/.test(p) && !(name === 'catalog' && /^examples\/[a-z]+(-[a-z]+)*\.html$/.test(p))) out.push(`${p}: the only pages the packages hold are the catalog's examples/<kind>.html (a kind is lower-case words with hyphens), published as source text (L-442)`);
     else if (name === 'catalog' && /\.(css|js)$/.test(p)) out.push(`${p}: the catalog package holds no stylesheet or script besides bin/validate.mjs`);
     else if (name === 'catalog' && /\.md$/.test(p) && !['README.md', 'catalog.md', 'CHANGELOG.md'].includes(p)) out.push(`${p}: a guide is not published`);
   }

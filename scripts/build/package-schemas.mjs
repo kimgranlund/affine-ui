@@ -67,7 +67,7 @@ const shortExample = (e) => e.examples.map((x) => x.markup).sort((a, b) => a.len
 /** A package's folder on the CDN at a version: `https://cdn.jsdelivr.net/npm/@affine-ui/kit@0.45.0/`. */
 export const cdnFolder = (pkg, version) => `${CDN_BASE}${pkg}@${version}/`;
 /** What index.json says it is (D217): the one sentence an agent reads first. */
-export const INDEX_START = 'This file is the entry point to Affine UI: every component, pattern, block and shell, one item each. An item says when to use the part (use), its props, parts and shortest example, what it needs at run time (requires), and the files to load (load: stylesheets in order, then the define module; paths from load.root, the @affine-ui/kit package, or load.cdn; each tag in with is loaded by its own row too). page is a whole page with no bundler that loads any part through the loader, patterns included. For a part\'s full contract read its entry; the packages\' own registries are in registries.';
+export const INDEX_START = 'This file is the entry point to Affine UI: every component, pattern, block and shell, one item each. An item says when to use the part (use), its props, parts and shortest example, what it needs at run time (requires), and the files to load (load: stylesheets in order, then the define module; paths from load.root, the @affine-ui/kit package, or load.cdn; each tag in with is loaded by its own row too). page is a whole page with no bundler that loads any part through the loader, patterns included. examples is whole pages by kind (a form, a settings page, a dashboard, a report, an app frame), each with the parts it uses (uses, keys of items); a file is in this package, and its cdn is the source text to read or paste, never a page that opens. For a part\'s full contract read its entry; the packages\' own registries are in registries.';
 /** The registries index.json links (D217): each package's list of what it ships. */
 export const indexRegistries = (version) => ({
   tokens: { file: '@affine-ui/tokens/registry.json', cdn: `${cdnFolder('@affine-ui/tokens', version)}registry.json` },
@@ -91,12 +91,30 @@ export function kitRegistry(cat, table) {
     items,
   };
 }
+/** An example page's `<title>`, its text as written (the page file is the one home of it). Empty when it has none. */
+export const pageTitle = (html) => /<title>([\s\S]*?)<\/title>/i.exec(html)?.[1].trim() ?? '';
+/**
+ * The keys of the index items a page uses (L-442), in the items' order: an item whose tag is opened in the page's markup, or whose selector (`element.class`) is an element with that class. A pure scan of the open tags of the markup
+ * outside its scripts, styles and comments, names in any case; a private component is no item, so it is left out. check derives it a second time with the validator's own parse and holds the two equal.
+ */
+export function pageUses(html, items) {
+  const markup = html.replace(/<!--[\s\S]*?-->/g, ' ').replace(/<(script|style)\b[\s\S]*?<\/\1\s*>/gi, ' ');
+  const opened = [];
+  for (const m of markup.matchAll(/<([a-zA-Z][\w-]*)((?:"[^"]*"|'[^']*'|[^>"'])*)>/g)) opened.push({ tag: m[1].toLowerCase(), classes: (/\sclass\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(m[2]) ?? []).slice(1).filter((x) => x !== undefined).join(' ').split(/\s+/).filter(Boolean) });
+  return items.filter((i) => {
+    if (i.tag) return opened.some((o) => o.tag === i.tag);
+    const [el, cls] = i.selector.split('.');
+    return opened.some((o) => o.tag === el && o.classes.includes(cls));
+  }).map((i) => i.key);
+}
+/** index.json's `examples` (L-442): `{ kind, title, file, cdn, uses }` per whole page, by kind. `list` is `{ kind, html }`, `html` the page's text as the package holds it; `file` is its path in the package. */
+export const indexExamples = (version, list, items) => [...list].sort((a, b) => (a.kind < b.kind ? -1 : a.kind > b.kind ? 1 : 0)).map(({ kind, html }) => ({ kind, title: pageTitle(html), file: `examples/${kind}.html`, cdn: `${cdnFolder('@affine-ui/catalog', version)}examples/${kind}.html`, uses: pageUses(html, items) }));
 /**
  * The prompt-sized index (schema 1): one row per component, pattern, block and shell with its tag (or selector), `use`, props (attribute, type, values, a default unless it is empty or false), part names, its run-time needs,
  * its load (the loader's row: `table`, `loaderTable` of the repo catalog), its shortest example, and the files of its full entry and schema; at its head `start`, `load`'s root and CDN folder, the packages' registries and `page` (D217).
  * A model reads this, then fetches one entry by its file.
  */
-export function packageIndex(cat, { table = {}, page = null } = {}) {
+export function packageIndex(cat, { table = {}, page = null, examples = [] } = {}) {
   const items = catalogEntries(cat).map(({ kind, entry: e, key }) => ({
     key, kind, [kind === 'pattern' ? 'selector' : 'tag']: kind === 'pattern' ? e.selector : e.tag, status: e.status, use: e.use,
     ...(e.props ? { props: e.props.filter((p) => propAttribute(p)).map((p) => ({ name: propAttribute(p), type: p.type, ...(p.values ? { values: p.values } : {}), ...(p.default !== '' && p.default !== false && p.default !== undefined ? { default: p.default } : {}), ...(p.required ? { required: true } : {}) })) } : {}),
@@ -107,7 +125,7 @@ export function packageIndex(cat, { table = {}, page = null } = {}) {
     entry: `entries/${key}.json`,
     ...(kind === 'pattern' ? {} : { schema: `schemas/${key}.schema.json` }),
   }));
-  return { schema: 1, version: cat.version, start: INDEX_START, load: { root: '@affine-ui/kit/', cdn: cdnFolder('@affine-ui/kit', cat.version) }, registries: indexRegistries(cat.version), ...(page ? { page } : {}), items };
+  return { schema: 1, version: cat.version, start: INDEX_START, load: { root: '@affine-ui/kit/', cdn: cdnFolder('@affine-ui/kit', cat.version) }, registries: indexRegistries(cat.version), ...(page ? { page } : {}), ...(examples.length ? { examples: indexExamples(cat.version, examples, items) } : {}), items };
 }
 /** Each entry's own file text, by key: the entry with its kind and the corrections its tag owns. */
 export function packageEntries(cat) {

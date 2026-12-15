@@ -27,7 +27,7 @@ section('examples');
 {
   const { writeFile, mkdir, cp, readdir: readdirAll } = await import('node:fs/promises');
   const { markdownBlocks, agentSection, llmsFromReadme, RAW_PREFIX, fromCdnText } = await import('../build/readme.mjs');
-  const { exampleProblems, readmeShapeProblems, readmeLinkProblems, cdnProblems, themingProblems, snippetProblems, toolCommands, styleCoverageProblems, EXAMPLE_LOCAL } = await import('./readme-rules.mjs');
+  const { examplePageProblems, exampleProblems, readmeShapeProblems, readmeLinkProblems, cdnProblems, themingProblems, snippetProblems, toolCommands, styleCoverageProblems, EXAMPLE_LOCAL } = await import('./readme-rules.mjs');
   const { resolveExport: resolveExp } = await import('./package-rules.mjs');
   const rootPkg = JSON.parse(await read('package.json')), version = rootPkg.version;
   const readme = (await read('README.md')) ?? '', llms = (await read('llms.txt')) ?? '';
@@ -57,6 +57,7 @@ section('examples');
   const flip = (text, from, to) => text.replace(from, to);
   const fixtures = [
     ['a block edited by one word', exampleProblems(flip(readme, 'Save</ui-button>\n</body>', 'Send</ui-button>\n</body>'), input), /differs from the file/],
+    ['a README that names no examples/pages/report.html (the folder has no block; each file is named in the prose)', exampleProblems(flip(readme, '`examples/pages/report.html`', '`examples/pages/reports.html`'), input), /examples\/pages\/report\.html is in no block/],
     ['a file the marker names that does not exist', exampleProblems(flip(readme, 'examples/plain-html/index.html cdn', 'examples/plain-html/gone.html cdn'), input), /no such example file/],
     ['an example folder no block names', exampleProblems(readme, { ...input, folders: [...folders, 'orphan'] }), /examples\/orphan\/ has no block/],
     ['a CDN version that is not the package\'s', exampleProblems(readme, { ...input, version: '0.38.0' }), /differs from the file/],
@@ -160,6 +161,46 @@ section('examples');
   if (pageMutations.length) pageFaults.push(`the page lines do not catch: ${pageMutations.join(', ')}`);
   const brokenPage = validate('<!doctype html><html lang="en"><head><title>x</title></head><body><ui-buttn></ui-buttn></body></html>', cat).errors.length;
   check(pages.length >= 3 && !pageFaults.length && brokenPage > 0, `examples: each of the ${pages.length} pages under examples/ passes the validator and each stylesheet and module it names is a file of the built package (a fixture with an unknown tag does not)`, pageFaults.join(' | ') || (brokenPage ? 'fewer than three pages' : 'the validator passed the fixture'));
+
+  // 4b. the whole example pages by kind (L-442): the folder holds only <kind>.html; each is a document that loads the kit as examples/plain-html/loader.html does, reads lengths from tokens alone and draws no advice but the three parse lines and one experimental line for each experimental component it uses
+  {
+    const pageFiles = Object.fromEntries(exampleFiles.filter((f) => f.startsWith('examples/pages/')).map((f) => [f.slice('examples/pages/'.length), files[f]]));
+    const loaderText = files['examples/plain-html/loader.html'] ?? '';
+    const adviceOf = (html) => { const r = validate(html, cat); return { errors: r.errors.map((e) => `${e.id} ${e.message}`), advice: r.advice }; };
+    const experimental = new Set(cat.components.filter((c) => c.status === 'experimental').map((c) => c.tag));
+    const problems = (changes, advice = adviceOf, set = experimental) => examplePageProblems({ ...pageFiles, ...changes }, loaderText, advice, set);
+    const withAdvice = (id, message) => (html) => { const r = adviceOf(html); return { ...r, advice: [...r.advice, { id, message }] }; };
+    const some = 'form.html', text = pageFiles[some] ?? '';
+    const real = problems({});
+    const css = (rule) => text.replace('  </style>', `    ${rule}\n  </style>`);
+    const fxAll = [
+      ['a page with no <title>', problems({ [some]: text.replace(/<title>[\s\S]*?<\/title>/, '') }), /no <title>/],
+      ['an empty <title>', problems({ [some]: text.replace(/<title>[\s\S]*?<\/title>/, '<title> </title>') }), /no <title>/],
+      ['a stylesheet link dropped from the head', problems({ [some]: text.replace(/ *<link rel="stylesheet" href="[^"]*geometry\.css">\n/, '') }), /not examples\/plain-html\/loader\.html's/],
+      ['the loader script changed', problems({ [some]: text.replace('startLoader(table);', '') }), /not examples\/plain-html\/loader\.html's/],
+      ['the import map dropped', problems({ [some]: text.replace(/ *<script type="importmap">[\s\S]*?<\/script>\n/, '') }), /not examples\/plain-html\/loader\.html's/],
+      ['a length in px', problems({ [some]: css('main { padding: 24px; }') }), /writes `24px`/],
+      ['a length in upper case', problems({ [some]: css('main { PADDING: 2REM; }') }), /writes `2REM`/],
+      ['a length spaced from its unit', problems({ [some]: css('main { padding: 2 rem; }') }), /writes `2 rem`/],
+      ['a percentage', problems({ [some]: css('main { inline-size: 50%; }') }), /writes `50%`/],
+      ['a multiplier on a token', problems({ [some]: css('main { gap: calc(var(--page-margin) * 2); }') }), /writes/],
+      ['a media query', problems({ [some]: css('@media (min-width: 40em) { main { display: block; } }') }), /writes/],
+      ['a length in a style attribute', problems({ [some]: text.replace('<main>', '<main style="margin: 1em">') }), /writes `1em`/],
+      ['a ui-icon on a page that is not the app', problems({ [some]: text.replace('<main>', '<main><ui-icon name="info"></ui-icon>') }), /holds a ui-icon/],
+      ['an advice for an accepts rule (a p in a ui-field)', problems({ [some]: text.replace('<main>', '<main><ui-field label="a"><ui-input name="a"></ui-input><p>x</p></ui-field>') }), /not exactly the parse lines/],
+      ['an advice for a part outside its element (stray-part)', problems({ [some]: text.replace('<main>', '<main><div data-part="head">x</div>') }), /not exactly the parse lines/],
+      ['an order advice', problems({ [some]: text }, withAdvice('order', 'in ui-tabs, part goes first')), /not exactly the parse lines/],
+      ['an experimental tag the catalog does not hold as experimental', problems({ [some]: text.replace('<main>', '<main><ui-progress value="3" aria-label="a"></ui-progress>') }, adviceOf, new Set()), /not exactly the parse lines/],
+      ['an unknown tag', problems({ [some]: text.replace('<main>', '<main><ui-buton>x</ui-buton>') }), /validator error unknown-tag/],
+      ['a stray notes.txt in the folder', problems({ 'notes.txt': 'x' }), /notes\.txt: a page of the folder is <kind>\.html/],
+      ['a kind in upper case (Form.html)', problems({ 'Form.html': text }), /Form\.html: a page of the folder/],
+    ];
+    const fx = fxAll.filter(([, got, re]) => !got.some((p) => re.test(p))).map(([w]) => w);
+    const greenAll = [['an experimental component with its one line', problems({ [some]: text.replace('<main>', '<main><ui-progress value="3" aria-label="a"></ui-progress>') })], ['a length only in a comment', problems({ [some]: css('/* padding: 2rem; */') })], ['a custom property named like a unit', problems({ [some]: css('main { gap: var(--page-margin); }') })]];
+    const greens = greenAll.filter(([, got]) => got.length).map(([w, got]) => `${w}: ${got[0]}`);
+    const nFx = fxAll.length, nGreen = greenAll.length;
+    check(Object.keys(pageFiles).length >= 5 && !real.length && !fx.length && !greens.length, `examples/pages: each of the ${Object.keys(pageFiles).length} whole pages by kind holds the loader page's import map, links and loader script byte for byte, a title, no length, multiplier or media query in its CSS, no ui-icon but on the app page, and as a document no error and only the parse lines for html, head and body and one experimental line for each experimental component it uses; ${nFx - fx.length} of ${nFx} fixtures red, ${nGreen} green (an experimental component, a comment, a token)`, [...real.slice(0, 6), ...fx.map((w) => `fixture not caught: ${w}`), ...greens.map((g) => `fixture refused: ${g}`)].join(' | '));
+  }
 
   // 5. the theming page's overrides and the theme page
   const themePage = files['examples/theming/theme.html'] ?? '', tokenPage = files['examples/theming/index.html'] ?? '';

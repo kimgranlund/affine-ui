@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en" data-affine-theme="affine">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Projects</title>
+  <script type="importmap">
+    { "imports": { "@affine-ui/kit/": "../../dist/packages/kit/" } }
+  </script>
+  <link rel="stylesheet" href="../../dist/packages/tokens/reset.css">
+  <link rel="stylesheet" href="../../dist/packages/tokens/geometry.css">
+  <link rel="stylesheet" href="../../dist/packages/tokens/color.css">
+  <link rel="stylesheet" href="../../dist/packages/tokens/themes/affine.css">
+  <script type="module">
+    import { startLoader } from '@affine-ui/kit/core/loader.js';
+    import table from '@affine-ui/kit/core/loader.data.js';
+    startLoader(table);
+  </script>
+  <style>
+    body { margin: 0; }
+    header { justify-content: space-between; }
+  </style>
+</head>
+<body>
+  <shell-app>
+    <shell-app-sidebar>
+      <div data-part="head">Affine</div>
+      <nav data-part="body" aria-label="Main">
+        <a class="nav-item" href="#projects" aria-current="page"><ui-icon data-part="icon" name="folder"></ui-icon><span data-part="label" data-rail="hide">Projects</span><span data-part="meta" data-rail="hide">3</span></a>
+        <a class="nav-item" href="#activity"><ui-icon data-part="icon" name="clock"></ui-icon><span data-part="label" data-rail="hide">Activity</span><span data-part="meta" data-rail="hide">12</span></a>
+        <a class="nav-item" href="#team"><ui-icon data-part="icon" name="users"></ui-icon><span data-part="label" data-rail="hide">Team</span></a>
+      </nav>
+      <div data-part="foot"><ui-avatar aria-label="Ada Lovelace"><span data-part="fallback">AL</span></ui-avatar><span data-rail="hide">Ada Lovelace</span></div>
+    </shell-app-sidebar>
+    <header>
+      <h1 class="ty t-heading">Projects</h1>
+      <ui-button variant="primary">New project</ui-button>
+    </header>
+    <main>
+      <ul class="grid" aria-label="Projects">
+        <li><h2 class="ty t-title">Atlas</h2><p>Maps of the kit's parts.</p><p><span class="badge" data-tone="success">Live</span></p></li>
+        <li><h2 class="ty t-title">Harbour</h2><p>The release pipeline.</p><p><span class="badge">Draft</span></p></li>
+        <li><h2 class="ty t-title">Lantern</h2><p>Search over the docs.</p><p><span class="badge" data-tone="accent">New</span></p></li>
+      </ul>
+      <div class="item">
+        <ui-icon data-part="media" name="clock"></ui-icon>
+        <div data-part="content"><span data-part="title">Atlas was published</span><p data-part="description">Ada Lovelace, 2 hours ago</p></div>
+        <div data-part="actions"><a href="#atlas">Open</a></div>
+      </div>
+      <div class="empty">
+        <ui-icon data-part="media" name="tray"></ui-icon>
+        <div data-part="head"><h2 data-part="heading">No archived projects</h2><p data-part="description">Projects you archive appear here.</p></div>
+      </div>
+    </main>
+  </shell-app>
+</body>
+</html>

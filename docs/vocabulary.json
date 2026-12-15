@@ -1462,6 +1462,33 @@
       "evidence": [
         "site/pages.mjs:44"
       ]
+    },
+    {
+      "scheme": "affine-ui",
+      "id": "example-page",
+      "prefLabel": "example page",
+      "definition": "A whole document in examples/pages/ that loads the kit as examples/plain-html/loader.html does and passes the validator as a page: the source of one example kind, published in @affine-ui/catalog as examples/<kind>.html.",
+      "scopeNote": "Not a manifest's `example`, which is a fragment of markup (D55).",
+      "related": [
+        "example-kind"
+      ],
+      "evidence": [
+        "scripts/check/readme-rules.mjs:266"
+      ]
+    },
+    {
+      "scheme": "affine-ui",
+      "id": "example-kind",
+      "prefLabel": "example kind",
+      "definition": "What an example page is a page of: a form, a settings page, a dashboard, a report or an app frame. It is the page file's name, and `kind` in index.json's `examples`.",
+      "scopeNote": "Not a page kind (how a published page tracks the repo), a token kind or a component kind.",
+      "related": [
+        "example-page",
+        "page-kind"
+      ],
+      "evidence": [
+        "scripts/check/readme-rules.mjs:266"
+      ]
     }
   ]
 }

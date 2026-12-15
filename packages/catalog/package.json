@@ -24,6 +24,7 @@
     "./a2ui.json": "./a2ui.json",
     "./entries/*": "./entries/*",
     "./schemas/*": "./schemas/*",
+    "./examples/*": "./examples/*",
     "./jsx.d.ts": "./jsx.d.ts",
     "./bin/validate.mjs": "./bin/validate.mjs"
   },
@@ -45,6 +46,7 @@
     "bin",
     "entries",
     "schemas",
+    "examples",
     "catalog.json",
     "catalog.md",
     "index.json",

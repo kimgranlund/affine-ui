@@ -22,6 +22,7 @@ import { siteBrowser, heavySite, materialWalk, MATERIAL_WALK_FIXTURE } from '../
 import { topLevel } from '../token-schema.mjs'; // the token schema and the vocabulary
 import { fails, notRun, onlyArg, section, checkLine, check, same, say, launchShared } from './shared.mjs';
 import { stripCss } from '../strip.mjs';
+import { fromCdnText } from '../build/readme.mjs'; // a published page served offline from the built packages (L-442)
 
 export default async function run(S) {
   const { FROZEN, PARSER_FORMS, colorGroup, cssRules, diskFs, exampleJsx, groups, kitCatalog, kitLoaderPage, layerData, list } = S;
@@ -1353,6 +1354,73 @@ if (!process.argv.includes('--static')) {
         check(edits.length === 4 && good.defined && good.height === 30 && !good.errs.length && !good.bad.length && !notRed.length, `${name}: the kit README's loader page, served with the built packages as node_modules/@affine-ui/, defines ui-button with no failed request and draws it 30px tall at 14px text, and each of ${edits.length} edits (the call, type="module", the map's place, a map for loader.js alone) leaves it undefined`, `defined ${good.defined}, ${good.height}px at body ${good.font}${good.errs.length ? `, errors ${good.errs.join('; ')}` : ''}${good.bad.length ? `, failed ${good.bad.join(', ')}` : ''}${notRed.length ? `; not red for its reason: ${notRed.join(', ')}` : ''}${edits.length !== 4 ? '; an edit changed nothing: the block moved' : ''}`);
       }
     }
+    // The example pages (L-442): each page index.json lists, as the package publishes it with the CDN's addresses at the version made the page's own ./node_modules/@affine-ui/ (fromCdnText), served from the built packages as the CDN's stand-in.
+    // It loads with no page error, no console error and no response of 400 or more; every component, block and shell tag it uses is defined; every pattern it uses has its stylesheet loaded; and a ui-button with no size is one control height tall.
+    // Each of five fixtures leaves exactly one of those red: a misspelt loader module (an error), a console error of the page's own, a loader table without its pattern rows (a sheet missing, nothing else) and an emptied button stylesheet (the height) and a block wider than 320px (a sideways scroll); every page is loaded at 320px wide and must not scroll sideways.
+    {
+      const fake = 'http://affine-examples.test', types = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.html': 'text/html' };
+      const idx = JSON.parse(await readFile(at(PACKAGES_DIR, 'catalog/index.json'), 'utf8')), version = idx.version, items = new Map(idx.items.map((i) => [i.key, i]));
+      const pages = await Promise.all((idx.examples ?? []).map(async (e) => ({ ...e, html: fromCdnText(await readFile(at(PACKAGES_DIR, 'catalog', e.file), 'utf8'), version) })));
+      /** `over` maps a package file ('kit/core/loader.data.js') to a function from its text to the text served. */
+      const load = async (html, uses, over = {}) => {
+        const pg = await context.newPage(), errs = [], bad = [], got = new Set();
+        await pg.setViewportSize({ width: 320, height: 800 }); // the narrowest width a person uses: the page must not scroll sideways
+        pg.on('pageerror', (e) => errs.push(e.message));
+        pg.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
+        // every request to the fake origin is answered here, so the answer is noted here: a response event is not raised for a failed module in every engine
+        await pg.route(`${fake}/**`, async (r) => {
+          const path = decodeURIComponent(new URL(r.request().url()).pathname), pkg = /^\/node_modules\/@affine-ui\/(tokens|kit|catalog)\/(.+)$/.exec(path);
+          if (path === '/index.html') return r.fulfill({ contentType: 'text/html', body: html });
+          if (pkg && !pkg[2].includes('..')) {
+            let body = await readFile(at(PACKAGES_DIR, pkg[1], pkg[2]), 'utf8').catch(() => null);
+            if (body !== null) { const f = over[`${pkg[1]}/${pkg[2]}`]; if (f) body = f(body); got.add(path); return r.fulfill({ contentType: types[pkg[2].slice(pkg[2].lastIndexOf('.'))] ?? 'application/octet-stream', body }); }
+          }
+          bad.push(`404 ${path}`);
+          return r.fulfill({ status: 404, body: '' });
+        });
+        try {
+          await pg.goto(`${fake}/index.html`);
+          await pg.waitForLoadState('networkidle').catch(() => {});
+          const tags = uses.map((k) => items.get(k)?.tag).filter((t) => t);
+          await pg.waitForFunction((list) => list.every((t) => customElements.get(t)), tags, { timeout: over.fast ? 2500 : 15000 }).catch(() => {});
+          const m = await pg.evaluate(async (list) => {
+            await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+            const button = [...document.querySelectorAll('ui-button')].find((b) => !b.hasAttribute('size'));
+            let height = null, want = null;
+            if (button) {
+              const probe = document.createElement('div');
+              probe.style.height = 'var(--control-height)';
+              button.parentElement.appendChild(probe);
+              want = probe.getBoundingClientRect().height; probe.remove();
+              height = button.getBoundingClientRect().height;
+            }
+            return { undefinedTags: list.filter((t) => !customElements.get(t)), height, want, button: !!button, overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+          }, tags);
+          const sheets = uses.filter((k) => items.get(k)?.kind === 'pattern').flatMap((k) => items.get(k).load.css.map((f) => ({ key: k, path: `/node_modules/@affine-ui/kit/${f}` })));
+          return { ...m, errs, bad, missing: sheets.filter((x) => !got.has(x.path)).map((x) => `${x.key} ${x.path.split('/').pop()}`) };
+        } finally { await pg.close(); }
+      };
+      const sound = (m) => !m.errs.length && !m.bad.length && !m.undefinedTags.length && !m.missing.length && (!m.button || m.height === m.want) && m.overflow <= 0;
+      const results = [];
+      for (const e of pages) results.push([e, await load(e.html, e.uses)]);
+      const problems = results.flatMap(([e, m]) => (sound(m) ? [] : [`${e.kind}: ${[...m.errs.slice(0, 2), ...m.bad.slice(0, 2), ...m.undefinedTags.map((t) => `${t} undefined`), ...m.missing.map((x) => `no stylesheet for ${x}`), ...(m.overflow > 0 ? [`scrolls ${m.overflow}px sideways at 320px`] : []), ...(m.button && m.height !== m.want ? [`a ui-button ${m.height}px tall, control height ${m.want}px`] : [])].join(', ')}`]));
+      // the fixtures run on the first page that holds a pattern and a ui-button with no size
+      const base = results.find(([e, m]) => m.button && e.uses.some((u) => items.get(u)?.kind === 'pattern'))?.[0];
+      let fixtureProblems = ['no page holds a pattern and a ui-button with no size'];
+      if (base) {
+        const patternKeys = new Set(idx.items.filter((i) => i.kind === 'pattern').map((i) => i.selector));
+        const noPatterns = (text) => { const t = JSON.parse(text.replace(/^[^{]*/, '').replace(/;\s*$/, '')); for (const k of Object.keys(t)) if (patternKeys.has(k)) delete t[k]; return `export default ${JSON.stringify(t)};\n`; };
+        const fx = [
+          ['a misspelt loader module', await load(base.html.replace('loader.data.js', 'loader.dat.js'), base.uses, { fast: true }), (m) => m.errs.length > 0 || m.bad.length > 0],
+          ['a console error of the page\'s own', await load(base.html.replace('</body>', '<script>console.error("x")</script></body>'), base.uses), (m) => m.errs.length > 0 && !m.bad.length && !m.undefinedTags.length && !m.missing.length && m.height === m.want],
+          ['a loader table without its pattern rows', await load(base.html, base.uses, { 'kit/core/loader.data.js': noPatterns }), (m) => m.missing.length > 0 && !m.errs.length && !m.bad.length && !m.undefinedTags.length && m.height === m.want],
+          ['a block wider than 320px', await load(base.html.replace('</body>', '<div style="inline-size: 1000px">x</div></body>'), base.uses), (m) => m.overflow > 0 && !m.errs.length && !m.bad.length && !m.undefinedTags.length && !m.missing.length && m.height === m.want],
+          ['an emptied button stylesheet', await load(base.html, base.uses, { 'kit/components/button/button.css': () => '' }), (m) => m.height !== m.want && !m.errs.length && !m.bad.length && !m.undefinedTags.length && !m.missing.length],
+        ];
+        fixtureProblems = fx.filter(([, m, red]) => !red(m)).map(([w, m]) => `fixture not red for its own reason: ${w} (errors ${m.errs.length}, bad ${m.bad.length}, undefined ${m.undefinedTags.length}, missing ${m.missing.length}, height ${m.height} of ${m.want})`);
+      }
+      check(pages.length >= 5 && !problems.length && !fixtureProblems.length, `${name}: each of the ${pages.length} example pages of index.json, served from the built packages as the CDN's stand-in, loads with no page error, console error or response of 400 or more, defines every component, block and shell it uses, loads the stylesheet of every pattern it uses and draws a ui-button with no size one control height tall, at 320px wide and with no sideways scroll; a misspelt loader module, a console error, a loader table without its pattern rows, a block wider than 320px and an emptied button stylesheet each leave the one line red (5 fixtures)`, [...problems, ...fixtureProblems].join(' | '));
+    }
     // The built demo, one file: nothing it needs may come from a link or a module. Same checks as the live page, and a 30px button at 14px text.
     {
       const built = await context.newPage();
@@ -1804,9 +1872,9 @@ if (!process.argv.includes('--static')) {
     })();
     const pagesStart = Date.now();
     const pagesEnd = await bounded(pagesPart, PAGES_BOUND_MS);
-    if (!partial || only.has('pages')) say('time', `${name}: the demo and the jig pages ${pagesEnd === TIMED_OUT || pagesEnd?.error ? 'ended after' : 'took'} ${((Date.now() - pagesStart) / 1000).toFixed(1)}s`, console);
-    if (pagesEnd?.error) { abandoned = true; report(false, `${name}: the demo and the jig failed: ${first(pagesEnd.error)}`, `a call on /demo/ or /jig/dist/jig.html threw before both pages finished (a page that does not load, or closed under the check). The ${name} browser was closed, the reach lines did not run and the other engines ran.`); }
-    else if (pagesEnd === TIMED_OUT) { abandoned = true; report(false, `${name}: the demo and the jig timed out after ${PAGES_BOUND_MS / 1000}s`, `/demo/ or /jig/dist/jig.html did not finish in ${PAGES_BOUND_MS / 1000}s (a normal run takes a few seconds): a page hangs, usually a loop that never ends. Run the page in a browser and look at the console. The ${name} browser was closed, the reach lines did not run and the other engines ran.`); }
+    if (!partial || only.has('pages')) say('time', `${name}: the demo, the jig and the example pages ${pagesEnd === TIMED_OUT || pagesEnd?.error ? 'ended after' : 'took'} ${((Date.now() - pagesStart) / 1000).toFixed(1)}s`, console);
+    if (pagesEnd?.error) { abandoned = true; report(false, `${name}: the demo, the jig and the example pages failed: ${first(pagesEnd.error)}`, `a call on /demo/, /jig/dist/jig.html or an example page threw before they finished (a page that does not load, or closed under the check). The ${name} browser was closed, the reach lines did not run and the other engines ran.`); }
+    else if (pagesEnd === TIMED_OUT) { abandoned = true; report(false, `${name}: the demo, the jig and the example pages timed out after ${PAGES_BOUND_MS / 1000}s`, `/demo/, /jig/dist/jig.html or an example page did not finish in ${PAGES_BOUND_MS / 1000}s (a normal run takes a few seconds): a page hangs, usually a loop that never ends. Run the page in a browser and look at the console. The ${name} browser was closed, the reach lines did not run and the other engines ran.`); }
     reach: if (!abandoned) {
       // Reach (kit/test/cases.js; S3 of docs/loops/token-blocks): each listed property, set inline on the element and on a wrapper, must change a case's snapshot when it should.
       // Its own page: the suite page with its tests replaced by the kit's define files, so it has the suite's stylesheets and none of its state. Each component is one evaluate, bounded on its own.

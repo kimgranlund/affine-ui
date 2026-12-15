@@ -12,6 +12,10 @@ import { a2uiJson, kitRegistry, loaderTable, packageEntries, packageIndex, packa
 import { toCdnText } from './readme.mjs';
 /** The example page index.json carries as `page` (D217), its local addresses made the CDN's at the version. */
 export const PAGE_EXAMPLE = 'examples/plain-html/loader.html';
+/** The folder of whole example pages by kind (L-442): `examples/pages/<kind>.html`, each published in the catalog package as `examples/<kind>.html`. The folder is the list; the build names no kind (the check's ICON_PAGES names the one page that may hold a ui-icon, and the prose that lists the kinds is kept by hand). */
+export const EXAMPLE_PAGES = 'examples/pages';
+/** The kinds of the example pages, read from the folder at once (a name without `.html` is no page; check refuses any other file there), sorted. */
+export const exampleKinds = () => readdirSync(at(EXAMPLE_PAGES)).filter((f) => f.endsWith('.html')).map((f) => f.slice(0, -5)).sort();
 import { elementTypes, jsxTypes, reactTypes } from './package-types.mjs';
 import { catalogText } from './catalog-text.mjs';
 
@@ -48,7 +52,7 @@ export function agentKeys() {
 export function packageGenerated(name) {
   if (name === 'tokens') return ['registry.json', 'all.css', 'CHANGELOG.md', 'bin/theme.mjs', ...dtcgFiles(), ...tokenGroupIds().map((id) => `groups/${id}.css`)];
   if (name === 'kit') return ['registry.json', 'core/loader.data.js', 'jsx-runtime.js', 'jsx-dev-runtime.js', 'elements.d.ts', 'react.d.ts', 'CHANGELOG.md'];
-  return ['catalog.json', 'catalog.md', 'index.json', 'a2ui.json', 'jsx.d.ts', 'CHANGELOG.md', ...agentKeys().map((k) => `entries/${k.key}.json`), ...agentKeys().filter((k) => k.schema).map((k) => `schemas/${k.key}.schema.json`)];
+  return ['catalog.json', 'catalog.md', 'index.json', 'a2ui.json', 'jsx.d.ts', 'CHANGELOG.md', ...exampleKinds().map((k) => `examples/${k}.html`), ...agentKeys().map((k) => `entries/${k.key}.json`), ...agentKeys().filter((k) => k.schema).map((k) => `schemas/${k.key}.schema.json`)];
 }
 /** The text of a package's own package.json or README, from packages/<folder>/ with the repo's version in place of __VERSION__. */
 export async function packageTemplate(name, file, version) {
@@ -85,7 +89,7 @@ export function packageRows(known, cat = catalog) {
   const rows = [];
   let data, sheets; const made = async () => (data ??= (async () => {
     const c = await cat(), plain = withSpecifiers(c);
-    return { c, cat: plain, index: packageIndex(plain, { table: loaderTable(c), page: { from: PAGE_EXAMPLE, html: toCdnText(await read(PAGE_EXAMPLE), plain.version) } }), registry: kitRegistry(plain, loaderTable(c)), entries: packageEntries(plain), schemas: packageSchemas(c), a2ui: await a2uiJson(), jsx: jsxTypes(plain), loader: loaderTable(c), md: await catalogText(plain, undefined, { packaged: true }) };
+    return { c, cat: plain, index: packageIndex(plain, { table: loaderTable(c), page: { from: PAGE_EXAMPLE, html: toCdnText(await read(PAGE_EXAMPLE), plain.version) }, examples: await Promise.all(exampleKinds().map(async (kind) => ({ kind, html: toCdnText(await read(EXAMPLE_PAGES, `${kind}.html`), plain.version) }))) }), registry: kitRegistry(plain, loaderTable(c)), entries: packageEntries(plain), schemas: packageSchemas(c), a2ui: await a2uiJson(), jsx: jsxTypes(plain), loader: loaderTable(c), md: await catalogText(plain, undefined, { packaged: true }) };
   })());
   const groupSheets = () => (sheets ??= tokenGroupSheets());
   const json = (v) => JSON.stringify(v, null, 2) + '\n';
@@ -101,6 +105,7 @@ export function packageRows(known, cat = catalog) {
     },
     catalog: {
       'catalog.json': async () => json((await made()).cat), 'catalog.md': async () => (await made()).md, 'index.json': async () => JSON.stringify((await made()).index) + '\n', 'a2ui.json': async () => json((await made()).a2ui), 'jsx.d.ts': async () => (await made()).jsx,
+      ...Object.fromEntries(exampleKinds().map((kind) => [`examples/${kind}.html`, async () => toCdnText(await read(EXAMPLE_PAGES, `${kind}.html`), (await made()).cat.version)])),
       ...Object.fromEntries(agentKeys().map(({ key, schema }) => [`entries/${key}.json`, async () => { const e = (await made()).entries.get(key); if (!e) throw new Error(`no catalog entry ${key}: its manifest folder is not in a registry`); return json(e); }])),
       ...Object.fromEntries(agentKeys().filter((k) => k.schema).map(({ key }) => [`schemas/${key}.schema.json`, async () => { const s = (await made()).schemas.get(key); if (!s) throw new Error(`no schema ${key}`); return json(s); }])),
     },

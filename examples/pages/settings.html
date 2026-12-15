@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en" data-affine-theme="affine">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Account settings</title>
+  <script type="importmap">
+    { "imports": { "@affine-ui/kit/": "../../dist/packages/kit/" } }
+  </script>
+  <link rel="stylesheet" href="../../dist/packages/tokens/reset.css">
+  <link rel="stylesheet" href="../../dist/packages/tokens/geometry.css">
+  <link rel="stylesheet" href="../../dist/packages/tokens/color.css">
+  <link rel="stylesheet" href="../../dist/packages/tokens/themes/affine.css">
+  <script type="module">
+    import { startLoader } from '@affine-ui/kit/core/loader.js';
+    import table from '@affine-ui/kit/core/loader.data.js';
+    startLoader(table);
+  </script>
+  <style>
+    body { margin: 0; }
+    main { display: grid; gap: var(--page-margin); max-inline-size: var(--layout-measure); margin-inline: auto; padding: var(--page-margin); }
+    main > * { margin: 0; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1 class="ty t-heading">Settings</h1>
+    <ui-tabs aria-label="Settings" value="profile">
+      <div data-part="list">
+        <ui-tab value="profile">Profile</ui-tab>
+        <ui-tab value="notifications">Notifications</ui-tab>
+        <ui-tab value="account">Account</ui-tab>
+      </div>
+      <ui-tab-panel value="profile">
+      <ui-card heading="Profile">
+        <div data-part="head"><p data-part="description">How you appear to the people you work with.</p></div>
+        <form class="form" id="profile" aria-label="Profile">
+          <ui-field label="Display name"><ui-input name="display" value="Ada Lovelace"></ui-input></ui-field>
+          <ui-field label="Email"><ui-input name="email" type="email" value="ada@example.com"></ui-input></ui-field>
+          <ui-field label="Language">
+            <ui-select name="language" value="en">
+              <div data-part="list">
+                <ui-option value="en">English</ui-option>
+                <ui-option value="sv">Swedish</ui-option>
+                <ui-option value="de">German</ui-option>
+              </div>
+            </ui-select>
+          </ui-field>
+        </form>
+        <div data-part="actions">
+          <ui-button type="submit" form="profile" variant="primary">Save profile</ui-button>
+        </div>
+      </ui-card>
+      </ui-tab-panel>
+      <ui-tab-panel value="notifications">
+      <ui-card heading="Notifications">
+        <div data-part="head"><p data-part="description">Choose what reaches your inbox.</p></div>
+        <ui-field-group heading="Email">
+          <ui-switch name="digest" checked>Weekly digest</ui-switch>
+          <ui-switch name="mentions" checked>Mentions</ui-switch>
+          <ui-switch name="product">Product news</ui-switch>
+        </ui-field-group>
+      </ui-card>
+      </ui-tab-panel>
+      <ui-tab-panel value="account">
+      <ui-card heading="Account">
+        <div class="item">
+          <div data-part="content"><span data-part="title">Export your data</span><p data-part="description">A zip of every project you own.</p></div>
+          <div data-part="actions"><ui-button>Export</ui-button></div>
+        </div>
+        <hr class="separator">
+        <div class="item">
+          <div data-part="content"><span data-part="title">Delete account</span><p data-part="description">Removes your projects after 30 days.</p></div>
+          <div data-part="actions"><ui-button>Delete</ui-button></div>
+        </div>
+      </ui-card>
+      </ui-tab-panel>
+    </ui-tabs>
+  </main>
+</body>
+</html>

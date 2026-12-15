@@ -35,7 +35,7 @@ Each folder has its own `CLAUDE.md` with how to use what is in it and how to cha
 | `site/` | Affine's own site: one generated file, a page per registry entry | `site/CLAUDE.md` |
 | `artifacts/` | The bytes of every claude.ai page the repo publishes, one folder per `docs/registry.ts` row: the publish source (D213) | `artifacts/CLAUDE.md` |
 | `prototypes/` | Trials of an idea on the kit, before it is decided: a page and a registry entry each, never part of the system; nothing points in, so the folder can move | `prototypes/CLAUDE.md` |
-| `examples/` | One complete page or file per way in (plain HTML, bundler, agent, theming, JSX), each held equal to its block in `README.md` | `README.md` |
+| `examples/` | One complete page or file per way in (plain HTML, bundler, agent, theming, JSX), each held equal to its block in `README.md`; `pages/`, whole pages by kind, published in the catalog package | `README.md` |
 | `scripts/` | build, check (with the site's lines), serve, validate, and the build-loop's bookkeeping | `scripts/CLAUDE.md` |
 | `.claude/` | The main session's agent (orchestrator), four subagents (planner, builder, reviewer, context-engineer) and the skills `build-loop` (goals as lanes, merged one gate at a time), `review-cycle`, `publish` and `add-component` | `.claude/CLAUDE.md` |
 | `docs/` | `STATE.md` (where work stands), `model.md` (the geometry), `decisions.md` (why), `code-rubric.md` and `language-rubric.md` (what code and text are held to), `loops/` (each run's plan, log, result and probes), `registry.ts` (every document's status, every published page's kind), `lineage.md` (a record to act on) | `docs/loops/README.md` |

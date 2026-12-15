@@ -1,5 +1,5 @@
 {
-  "next": 442,
+  "next": 443,
   "green": 153,
   "layers": [
     {
@@ -12204,6 +12204,37 @@
       "checked": "static, pattern-turn,listbox,pattern-video,pages",
       "commit": "8688c33",
       "green": "green-153"
+    },
+    {
+      "id": "L-442",
+      "slug": "example-pages-by-kind-issue-3-five-whole",
+      "title": "Example pages by kind (issue #3): five whole pages in examples/pages/, published in @affine-ui/catalog as examples/<kind>.html and listed in index.json's examples, each validated as a document and rendered in three engines",
+      "files": [
+        "examples/pages",
+        "scripts/build/packages.mjs",
+        "scripts/build/package-schemas.mjs",
+        "scripts/check/readme-rules.mjs",
+        "scripts/check/examples.mjs",
+        "scripts/check/packages.mjs",
+        "scripts/check/package-rules.mjs",
+        "scripts/check/browser.mjs",
+        "packages/catalog/package.json",
+        "packages/catalog/README.md",
+        "README.md",
+        "llms.txt",
+        "docs/vocabulary.json",
+        "CLAUDE.md",
+        "scripts/CLAUDE.md"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-15T22:05:50Z",
+      "base": "e9df9d6",
+      "started": "2026-12-15T22:05:50Z",
+      "before": [],
+      "finished": "2026-12-15T23:55:53Z",
+      "checked": "static, pages",
+      "commit": "d3c91eb"
     }
   ],
   "greenCounts": {

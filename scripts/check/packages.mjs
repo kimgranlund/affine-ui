@@ -17,17 +17,17 @@ import { declaredProps, tokenGroups } from '../build/tokens.mjs';
 import { guideOf } from '../token-schema.mjs';
 import { THEME_BIN, packageSources, packagePlan, packageGenerated, agentKeys, PAGE_EXAMPLE } from '../build/packages.mjs';
 import { toCdnText, CDN_BASE } from '../build/readme.mjs';
-import { entryPointProblems } from './readme-rules.mjs';
+import { entryPointProblems, expectedAdvice, adviceKey } from './readme-rules.mjs';
 /** index.json's bound (D217): a prompt's size; 64 KB until each item took its load. */
 const INDEX_BOUND = 80 * 1024;
 import { themeFromSet, themeCss, themeAttributes } from '../theme.mjs';
 import { packageLanding, packageName, withSpecifiers, runtimeSpecifier, PACKAGES, PACKAGES_DIR } from '../build/package-paths.mjs';
 import { buildPackages, build, GENERATED } from '../build/outputs.mjs'; // the generated files, not in git (D63)
-import { packageEntries, packageSchemas, loaderTable, kitRegistry, INDEX_START, entrySchema, schemaInstance, SCHEMA_IDS, propAttribute, catalogEntries } from '../build/package-schemas.mjs';
+import { packageEntries, packageSchemas, loaderTable, kitRegistry, INDEX_START, pageTitle, entrySchema, schemaInstance, SCHEMA_IDS, propAttribute, catalogEntries } from '../build/package-schemas.mjs';
 import { jsonSchemaProblems, packageSetProblems, packageCeilingProblems, packageExportProblems, packageManifestProblems, resolveExport, packDry, allowScriptsProblems } from './package-rules.mjs';
 import { elementTypes } from '../build/package-types.mjs';
 import { packagedProse } from '../build/catalog-text.mjs'; // the packaged catalog.md's prose (L-252)
-import { validate } from '../validate.mjs';
+import { validate, parse } from '../validate.mjs';
 import { fails, section, check, same } from './shared.mjs';
 
 export default async function run(S) {
@@ -87,10 +87,10 @@ section('packages');
     const bad = [];
     const ok = ['registry.json', 'core/element.js', 'components/button/button.css', 'components/button/button.define.js', 'jsx-runtime.js', 'jsx-dev-runtime.js', 'elements.d.ts', 'react.d.ts', 'package.json', 'README.md', 'CHANGELOG.md'];
     const okTok = ['registry.json', 'reset.css', 'fonts.css', 'geometry.css', 'color.css', 'color.srgb.css', 'motion.css', 'palettes.css', 'all.css', 'themes/glass.css', 'groups/control.css', 'bin/theme.mjs', 'light.tokens.json', 'dark.tokens.json', 'package.json', 'README.md', 'CHANGELOG.md'];
-    const okCat = ['catalog.json', 'catalog.md', 'index.json', 'a2ui.json', 'entries/ui-button.json', 'entries/pattern-dialog.json', 'schemas/ui-button.schema.json', 'jsx.d.ts', 'bin/validate.mjs', 'package.json', 'README.md'];
+    const okCat = ['catalog.json', 'catalog.md', 'index.json', 'a2ui.json', 'entries/ui-button.json', 'entries/pattern-dialog.json', 'schemas/ui-button.schema.json', 'jsx.d.ts', 'bin/validate.mjs', 'examples/app.html', 'examples/report-long.html', 'package.json', 'README.md'];
     if (packageSetProblems('kit', ok).length || packageSetProblems('catalog', okCat).length || packageSetProblems('tokens', okTok).length) bad.push('a clean set is refused');
     for (const [name, path, what] of [['kit', 'test/button.test.js', 'a test folder'], ['kit', 'components/button/button.test.js', 'a test file'], ['kit', 'components/registry.json', 'a registry JSON other than the generated registry.json'], ['tokens', 'groups/registry.json', 'a tokens registry JSON other than the generated registry.json'], ['kit', 'components/button/button.manifest.ts', 'a manifest in the runtime'], ['kit', 'kit/choices.ts', 'a type file in the runtime'], ['kit', 'catalog.json', 'the catalog in the runtime'], ['kit', 'bin/validate.mjs', 'the validator in the runtime'],
-      ['kit', 'prototypes/x/index.html', 'a prototype'], ['kit', 'components/button/CLAUDE.md', 'a guide'], ['kit', 'color/source/radix/blue.json', 'a source JSON'], ['kit', 'site/dist/site.html', 'a built page'], ['catalog', 'scripts/build.mjs', 'a script'], ['catalog', 'bin/other.mjs', 'a second bin script'], ['catalog', 'kit/core/element.js', 'a runtime script in the catalog'], ['catalog', 'kit/components/button/button.css', 'a stylesheet in the catalog'], ['catalog', 'kit/test/x.test.js', 'a test'], ['catalog', 'docs/model.md', 'a doc'], ['catalog', 'kit/manifest.ts', 'a .ts type file in the catalog (L-208)'], ['catalog', 'kit/components/button/button.manifest.ts', 'a .ts manifest in the catalog'], ['catalog', 'tokens/color/source/radix/blue.json', 'a colour source JSON in the catalog'], ['catalog', 'entries/ui-button.ts', 'an entry as .ts'], ['catalog', 'other.d.ts', 'a second .d.ts beside jsx.d.ts'], ['catalog', 'kit/jsx.d.ts', 'jsx.d.ts in a folder'], ['kit', 'jsx.d.ts', 'the catalog\'s type file in the kit'], ['kit', 'other.d.ts', 'a third type file in the kit'], ['kit', 'geometry.css', 'a token stylesheet in the kit'], ['tokens', 'core/signals.js', 'a script in the tokens'], ['tokens', 'bin/other.mjs', 'a second bin script in the tokens (D171)'], ['tokens', 'bin/theme.js', 'a .js bin in the tokens'], ['tokens', 'tokens.json', 'a third DTCG file in the tokens (L-285)'], ['tokens', 'light.json', 'a DTCG file by another name'], ['catalog', 'light.tokens.json', 'a DTCG file in the catalog'], ['kit', 'dark.tokens.json', 'a DTCG file in the kit'], ['kit', 'bin/theme.mjs', 'the theme bin in the kit'], ['catalog', 'bin/theme.mjs', 'the theme bin in the catalog'], ['tokens', 'themes/x.ts', 'a .ts file in the tokens'], ['tokens', 'jsx.d.ts', 'a type file in the tokens'], ['tokens', 'stray.css', 'a stylesheet the tokens do not name'], ['tokens', 'color/source/radix/blue.json', 'a source JSON in the tokens'], ['tokens', 'themes/x/y.css', 'a theme in a folder']])
+      ['kit', 'prototypes/x/index.html', 'a prototype'], ['kit', 'components/button/CLAUDE.md', 'a guide'], ['kit', 'color/source/radix/blue.json', 'a source JSON'], ['kit', 'site/dist/site.html', 'a built page'], ['catalog', 'scripts/build.mjs', 'a script'], ['catalog', 'bin/other.mjs', 'a second bin script'], ['catalog', 'kit/core/element.js', 'a runtime script in the catalog'], ['catalog', 'kit/components/button/button.css', 'a stylesheet in the catalog'], ['catalog', 'kit/test/x.test.js', 'a test'], ['catalog', 'docs/model.md', 'a doc'], ['catalog', 'kit/manifest.ts', 'a .ts type file in the catalog (L-208)'], ['catalog', 'kit/components/button/button.manifest.ts', 'a .ts manifest in the catalog'], ['catalog', 'tokens/color/source/radix/blue.json', 'a colour source JSON in the catalog'], ['catalog', 'entries/ui-button.ts', 'an entry as .ts'], ['catalog', 'other.d.ts', 'a second .d.ts beside jsx.d.ts'], ['catalog', 'kit/jsx.d.ts', 'jsx.d.ts in a folder'], ['kit', 'jsx.d.ts', 'the catalog\'s type file in the kit'], ['kit', 'other.d.ts', 'a third type file in the kit'], ['kit', 'geometry.css', 'a token stylesheet in the kit'], ['tokens', 'core/signals.js', 'a script in the tokens'], ['tokens', 'bin/other.mjs', 'a second bin script in the tokens (D171)'], ['tokens', 'bin/theme.js', 'a .js bin in the tokens'], ['tokens', 'tokens.json', 'a third DTCG file in the tokens (L-285)'], ['tokens', 'light.json', 'a DTCG file by another name'], ['catalog', 'light.tokens.json', 'a DTCG file in the catalog'], ['kit', 'dark.tokens.json', 'a DTCG file in the kit'], ['kit', 'bin/theme.mjs', 'the theme bin in the kit'], ['catalog', 'bin/theme.mjs', 'the theme bin in the catalog'], ['tokens', 'themes/x.ts', 'a .ts file in the tokens'], ['tokens', 'jsx.d.ts', 'a type file in the tokens'], ['tokens', 'stray.css', 'a stylesheet the tokens do not name'], ['tokens', 'color/source/radix/blue.json', 'a source JSON in the tokens'], ['tokens', 'themes/x/y.css', 'a theme in a folder'], ['catalog', 'examples/App.html', 'a page by a kind in upper case (L-442)'], ['catalog', 'examples/x/y.html', 'a page in a folder of examples'], ['catalog', 'index.html', 'a page at the root of the catalog'], ['kit', 'examples/app.html', 'an example page in the kit'], ['tokens', 'page.html', 'a page in the tokens']])
       if (!packageSetProblems(name, [...({ kit: ok, tokens: okTok, catalog: okCat })[name], path]).some((p) => p.startsWith(path))) bad.push(`${what} (${path}) is not refused`);
     const pk = { exports: { './core/*': './core/*', './a.css': './a.css' }, sideEffects: ['./**/*.define.js', '**/*.css'], files: ['core'], bin: { x: './bin/v.mjs' } };
     const have = ['core/e.js', 'a.css', 'components/b/b.define.js', 'bin/v.mjs'];
@@ -129,6 +129,8 @@ section('packages');
     // The catalog package (L-208) holds generated JSON and Markdown and the validator, no .ts: the files below come from the index, not from agentKeys() or the plan.
     for (const it of S.derived.idx.items) if (['components', 'patterns', 'blocks', 'shells'].includes(it.layer)) { catalogSet.add(`entries/${it.key}.json`); if (it.layer !== 'patterns') catalogSet.add(`schemas/${it.key}.schema.json`); }
     for (const f of ['catalog.json', 'catalog.md', 'index.json', 'a2ui.json', 'jsx.d.ts', 'bin/validate.mjs']) catalogSet.add(f);
+    // The example pages (L-442), from the folder examples/pages/ itself and not from the plan: a page the plan drops is then missing.
+    for (const f of await readdir(at('examples/pages'))) if (f.endsWith('.html')) catalogSet.add(`examples/${f}`);
     runtime.add('core/loader.data.js');
     runtime.add('registry.json'); // D217: generated, the kit's own registry
   }
@@ -789,6 +791,13 @@ section('packages');
       const untyped = { ...idx, items: idx.items.map((i) => (i.props ? { ...i, props: i.props.map(({ values, ...p }) => ({ ...p, type: 'string' })) } : i)) }, noParts = { ...idx, items: idx.items.map((i) => ({ ...i, parts: ['nonsense'] })) };
       const dropped = { ...idx, items: idx.items.slice(1) }, noUse = { ...idx, items: idx.items.map((i, n) => (n ? i : { ...i, use: '' })) };
       check(!indexProblems(idx, keys).length && size < INDEX_BOUND && indexProblems(dropped, keys).length > 0 && indexProblems(noUse, keys).length > 0 && indexProblems(untyped, keys).some((p) => /type string|has values/.test(p)) && indexProblems(noParts, keys).some((p) => /parts/.test(p)) && idx.items.length === 83 + (keys.length - 83), `@affine-ui/catalog: index.json is ${(size / 1024).toFixed(1)} KB (under 80 KB, a prompt's size; raised from 64 KB when each item took its load, D217), names each of the ${keys.length} components, patterns, blocks and shells of the registries once, each with a use, an example, its entry file, and the props (attribute, type, values) and parts of its catalog entry; an index without one, with an empty use, with every prop a string or with wrong parts is refused (fixtures)`, `${indexProblems(idx, keys).slice(0, 4).join('; ')}${size >= INDEX_BOUND ? `; ${size} bytes` : ''}`);
+      // the page: valid, each CDN address and each @affine-ui/kit/ specifier it imports a file of the installed packages, the import map's kit folder the kit's CDN folder at this version
+      const pageAddresses = (html) => [...html.matchAll(/https:\/\/cdn\.jsdelivr\.net\/npm\/@affine-ui\/(tokens|kit)@[^/]+\/([^"'\s]+)/g), ...html.matchAll(/from\s+['"]@affine-ui\/(kit)\/([^'"]+)['"]/g)].map((m) => [m[1], m[2]]);
+      const pageProblems = (html) => [
+        ...validate(html, repoCat).errors.map((e) => `page: ${e.id}`),
+        ...(installError ? [] : pageAddresses(html).filter(([pkgName, f]) => !existsSync((pkgName === 'kit' ? inRun : inTok)(f))).map(([pk, f]) => `page: ${pk}/${f} is not a file of the package`)),
+        ...(html.includes(`"@affine-ui/kit/": "${CDN_BASE}@affine-ui/kit@${version}/"`) ? [] : ['page: its import map does not map @affine-ui/kit/ to the kit\'s CDN folder at this version']),
+      ];
       // 2b. the entry point (D217): index.json's head and each item's load are the loader's rows; its page is the example made the CDN's, valid, every address a file of the packages;
       // the kit's registry.json lists every part (private ones too) with the same rows, each file in the runtime. Each rule is broken once on a fixture.
       {
@@ -804,13 +813,6 @@ section('packages');
           for (const i of x.items) { const e = wanted.find((w) => w.key === i.key)?.entry; if (JSON.stringify(i.requires ?? null) !== JSON.stringify(e?.requires ?? null)) out.push(`${i.key}: requires is not its catalog entry's`); }
           return out;
         };
-        // the page: valid, each CDN address and each @affine-ui/kit/ specifier it imports a file of the installed packages, the import map's kit folder the kit's CDN folder at this version
-        const pageAddresses = (html) => [...html.matchAll(/https:\/\/cdn\.jsdelivr\.net\/npm\/@affine-ui\/(tokens|kit)@[^/]+\/([^"'\s]+)/g), ...html.matchAll(/from\s+['"]@affine-ui\/(kit)\/([^'"]+)['"]/g)].map((m) => [m[1], m[2]]);
-        const pageProblems = (html) => [
-          ...validate(html, repoCat).errors.map((e) => `page: ${e.id}`),
-          ...(installError ? [] : pageAddresses(html).filter(([pkgName, f]) => !existsSync((pkgName === 'kit' ? inRun : inTok)(f))).map(([pk, f]) => `page: ${pk}/${f} is not a file of the package`)),
-          ...(html.includes(`"@affine-ui/kit/": "${CDN_BASE}@affine-ui/kit@${version}/"`) ? [] : ['page: its import map does not map @affine-ui/kit/ to the kit\'s CDN folder at this version']),
-        ];
         const addresses = pageAddresses(pageWant);
         const regProblems = (r) => {
           const out = [], keys = [...wanted.map((w) => w.key), ...repoCat.blocks.concat(repoCat.shells).flatMap((b) => b.private.map((x) => x.tag))];
@@ -897,6 +899,88 @@ section('packages');
         ].filter(([, got, re]) => !got.some((p) => re.test(p))).map(([w]) => w);
         const got = [...coverage(reg), ...descriptions(light)];
         check(!installError && !got.length && !fx.length && props.size > 400 && !!firstName && themeFiles.length >= 7, `@affine-ui/tokens: registry.json (D220) holds each of the ${props.size} public properties of the system files as one group's token in one guide with its purpose and its manifest's value, or formula and line, and each of the ${themeFiles.length} theme files with the root attributes its theme needs; light.tokens.json's ${dtcgTokens(light).size} tokens each carry their guide's what as $description; --page-margin answers "the gap between two cards" (${11 - fx.length} of 11 fixtures red)`, [...got.slice(0, 6), ...fx.map((w) => `fixture not caught: ${w}`)].join('; '));
+      }
+      // 2e. the example pages (L-442): the folder examples/pages/, index.json's `examples` and the installed package's examples/ name the same kinds; each entry's kind, title, file and cdn are right, its `uses` is derived a second time with the
+      // validator's own parse; each installed copy is the source with the CDN's addresses at this version, valid, every address a file of the packages; the installed validator, run on each as a document, exits 0 with the three parse lines and one experimental line for each experimental component it uses.
+      {
+        const kinds = (await readdir(at('examples/pages'))).filter((f) => f.endsWith('.html')).map((f) => f.slice(0, -5)).sort();
+        const sourceOf = Object.fromEntries(await Promise.all(kinds.map(async (k) => [k, await read('examples/pages', `${k}.html`)])));
+        const copyOf = (k) => toCdnText(sourceOf[k], version);
+        const installed = installError ? [] : (await readdir(inCat('examples')).catch(() => [])).filter((f) => f.endsWith('.html')).map((f) => f.slice(0, -5)).sort();
+        const texts = Object.fromEntries(await Promise.all(installed.map(async (k) => [k, await readFile(inCat('examples', `${k}.html`), 'utf8')])));
+        // the second derivation: the elements the validator's parse finds, a tag or an element with the selector's class, over the items in order
+        const usesByParse = (html, items) => {
+          const els = []; const walk = (ns) => { for (const n of ns) if (n.type === 'element') { els.push(n); walk(n.children); } };
+          walk(parse(html).nodes);
+          const has = (el, cls) => els.some((n) => n.tag.toLowerCase() === el && (!cls || (n.attrs.find((a) => a.name.toLowerCase() === 'class')?.value ?? '').split(/\s+/).includes(cls)));
+          return items.filter((i) => (i.tag ? has(i.tag) : has(...i.selector.split('.')))).map((i) => i.key);
+        };
+        const exampleProblems = (list, copies) => {
+          const out = [], listed = (list ?? []).map((e) => e.kind);
+          if (new Set(listed).size !== listed.length) out.push('index.json examples lists a kind twice');
+          if (JSON.stringify(listed) !== JSON.stringify([...listed].sort())) out.push('index.json examples is not sorted by kind');
+          for (const k of kinds) if (!listed.includes(k)) out.push(`${k} is in examples/pages/ and not in index.json examples`);
+          for (const k of listed) if (!kinds.includes(k)) out.push(`index.json examples lists ${k}, which has no source in examples/pages/`);
+          for (const k of kinds) if (!(k in copies)) out.push(`the package holds no examples/${k}.html`);
+          for (const k of Object.keys(copies)) if (!kinds.includes(k)) out.push(`the package holds examples/${k}.html, which has no source in examples/pages/`);
+          for (const e of list ?? []) {
+            if (!kinds.includes(e.kind)) continue;
+            if (e.title !== pageTitle(sourceOf[e.kind]) || !e.title) out.push(`${e.kind}: title is ${JSON.stringify(e.title)}, not the page's <title>`);
+            if (e.file !== `examples/${e.kind}.html`) out.push(`${e.kind}: file is ${e.file}, not examples/${e.kind}.html`);
+            if (e.cdn !== `${CDN_BASE}@affine-ui/catalog@${version}/examples/${e.kind}.html`) out.push(`${e.kind}: cdn is ${e.cdn}, not the catalog's folder at ${version}`);
+            const want = usesByParse(sourceOf[e.kind], idx.items);
+            if (JSON.stringify(e.uses) !== JSON.stringify(want)) out.push(`${e.kind}: uses ${JSON.stringify(e.uses)}, the validator's parse finds ${JSON.stringify(want)}`);
+          }
+          for (const [k, t] of Object.entries(copies)) {
+            if (!kinds.includes(k)) continue;
+            if (t !== copyOf(k)) out.push(`${k}: the package's copy is not the source with the CDN's addresses at ${version} (a local ../../dist/ address, or another version, is left)`);
+            for (const p of pageProblems(t)) out.push(`${k}: ${p}`);
+          }
+          return out;
+        };
+        const edit = (f) => { const l = structuredClone(idx.examples ?? []); f(l); return l; };
+        const k0 = kinds[0], t0 = texts[k0] ?? '';
+        const experimentalTags = new Set(repoCat.components.filter((c) => c.status === 'experimental').map((c) => c.tag));
+        const fixtureAll = [
+          ['a kind missing from the index', exampleProblems(edit((l) => { l.shift(); }), texts), /is in examples\/pages\/ and not in index\.json/],
+          ['a kind the folder lacks', exampleProblems(edit((l) => { l.push({ ...l[0], kind: 'zzz', file: 'examples/zzz.html' }); }), texts), /has no source in examples\/pages\//],
+          ['a title changed', exampleProblems(edit((l) => { l[0].title = 'Other'; }), texts), /not the page's <title>/],
+          ['a uses key dropped', exampleProblems(edit((l) => { l[0].uses.pop(); }), texts), /the validator's parse finds/],
+          ['a uses key added', exampleProblems(edit((l) => { l[0].uses.push('ui-tabs'); }), texts), /the validator's parse finds/],
+          ['a cdn at version 0.0.1', exampleProblems(edit((l) => { l[0].cdn = l[0].cdn.replace(version, '0.0.1'); }), texts), /cdn is/],
+          ['a local address left in the copy', exampleProblems(idx.examples, { ...texts, [k0]: t0.replace(`${CDN_BASE}@affine-ui/kit@${version}/`, '../../dist/packages/kit/') }), /is not the source with the CDN's addresses/],
+          ['a file address that is no file', exampleProblems(idx.examples, { ...texts, [k0]: t0.replace('reset.css', 'resett.css') }), /resett\.css is not a file/],
+          ['a kind listed twice', exampleProblems(edit((l) => { l.push(structuredClone(l[0])); }), texts), /lists a kind twice/],
+          ['a list not sorted by kind', exampleProblems(edit((l) => { l.reverse(); }), texts), /is not sorted by kind/],
+          ['a wrong file', exampleProblems(edit((l) => { l[0].file = `examples/${l[0].kind}.htm`; }), texts), /file is/],
+          ['a package copy with no source', exampleProblems(idx.examples, { ...texts, zzz: t0 }), /which has no source in examples\/pages\//],
+          ['a copy missing from the package', exampleProblems(idx.examples, (({ [k0]: _, ...rest }) => rest)(texts)), /the package holds no examples\//],
+        ];
+        const fixtures = fixtureAll.filter(([, got, re]) => !got.some((p) => re.test(p))).map(([w]) => w), nFixtures = fixtureAll.length + 2;
+        // the installed validator, as a document: exit 0 with the three parse lines and one experimental line for each experimental component it uses, nothing else
+        const bin = inCat('bin/validate.mjs'), scratch = await mkdtemp(join(tmpdir(), 'affine-examples-'));
+        const run = (file, ...flags) => spawnSync(process.execPath, [bin, ...flags, file], { encoding: 'utf8' });
+        const adviceKeys = (r) => r.stdout.split('\n').flatMap((l) => { const m = /^advice (\S+)\s.*?: (.*)$/.exec(l); return m ? [adviceKey(m[1], m[2])] : []; }).sort();
+        const bad = [], neg = [];
+        try {
+          if (!installError) for (const k of installed) { const r = run(inCat('examples', `${k}.html`)), a = adviceKeys(r), want = expectedAdvice(sourceOf[k], experimentalTags); if (r.status !== 0 || JSON.stringify(a) !== JSON.stringify(want)) bad.push(`${k}: exit ${r.status}, advice ${JSON.stringify(a)}, not ${JSON.stringify(want)}`); }
+          const write = (name, text) => { const f = join(scratch, name); writeFileSync(f, text); return f; };
+          const typo = run(write('typo.html', t0.replace(/<main\b/, '<ui-buton></ui-buton><main'))), usesPattern = Object.keys(texts).find((k) => (idx.examples ?? []).find((e) => e.kind === k)?.uses.some((u) => u.startsWith('pattern-'))) ?? k0;
+          const noLoader = (flags) => run(write(`no-loader${flags.length}.html`, (texts[usesPattern] ?? '').replace(/<script type="module">[\s\S]*?<\/script>/, '')), ...flags);
+          const strict = noLoader([]), loose = noLoader(['--fragment']);
+          if (installError || typo.status !== 1 || !/unknown-tag/.test(typo.stdout)) neg.push(`<ui-buton> exits ${typo.status}`);
+          if (strict.status !== 1 || !/pattern-not-loaded/.test(strict.stdout)) neg.push(`${usesPattern} without its loader script exits ${strict.status} as a document, not 1 with pattern-not-loaded`);
+          if (loose.status !== 0) neg.push(`${usesPattern} without its loader script exits ${loose.status} with --fragment, not 0`);
+        } finally { rmSync(scratch, { recursive: true, force: true }); }
+        // the bin's advice count: a page's own advice keys against a different set of experimental tags is red, and the installed bin's lines are read the same way
+        const usesExperimental = kinds.find((k) => expectedAdvice(sourceOf[k], experimentalTags).length > 3) ?? k0;
+        if (!installError) {
+          const real0 = adviceKeys(run(inCat('examples', `${usesExperimental}.html`))), noneExperimental = expectedAdvice(sourceOf[usesExperimental] ?? '', new Set());
+          if (JSON.stringify(real0) === JSON.stringify(noneExperimental)) fixtures.push('the bin\'s advice count: a page with an experimental tag expected with none');
+          if (JSON.stringify(adviceKeys({ stdout: `${run(inCat('examples', `${usesExperimental}.html`)).stdout}advice order  line 9 <ui-tabs>: in ui-tabs, part goes first\n` })) === JSON.stringify(real0)) fixtures.push('the bin\'s advice count: an extra order line');
+        }
+        const got = exampleProblems(idx.examples, texts);
+        check(!installError && kinds.length >= 5 && installed.length === kinds.length && !got.length && !fixtures.length && !bad.length && !neg.length, `@affine-ui/catalog: examples/ holds each of the ${kinds.length} pages of examples/pages/ as installed, with the CDN's addresses at ${version}, each a file of the packages, each valid as a document with exactly the three parse lines and one experimental line for each experimental component it uses from the installed validator; index.json lists them under examples (kind, title, file, cdn, uses) and uses equals the validator's parse; ${nFixtures - fixtures.length} of ${nFixtures} fixtures red, one per clause, and the installed bin exits 1 on <ui-buton> and on a page without its loader script, 0 with --fragment`, [...got.slice(0, 5), ...bad, ...neg, ...fixtures.map((w) => `fixture not caught: ${w}`)].join('; '));
       }
       // 3. each entry and schema file is its catalog entry and schema, derived again from the repo's catalog
       const plain = withSpecifiers(repoCat), entries = packageEntries(plain), schemas = packageSchemas(repoCat);
@@ -999,7 +1083,7 @@ section('packages');
         const readme = await readFile(inCat('README.md'), 'utf8').catch(() => '');
         const pkg = built['catalog'].pkg, disk = built['catalog'].disk;
         const unreached = (p0) => disk.filter((p) => !['package.json', 'README.md', 'LICENSE', 'CHANGELOG.md'].includes(p) && resolveExport(p0, `./${p}`) !== p);
-        const promised = ['index.json', 'entries/', 'schemas/', 'catalog.json', 'catalog.md', 'a2ui.json', 'bin/validate.mjs', 'jsx.d.ts'];
+        const promised = ['index.json', 'entries/', 'schemas/', 'examples/', 'catalog.json', 'catalog.md', 'a2ui.json', 'bin/validate.mjs', 'jsx.d.ts'];
         const unnamed = promised.filter((n) => !readme.includes(n));
         const reaches = (p0) => promised.filter((n) => !n.endsWith('/') && resolveExport(p0, `./${n}`) !== n);
         const noEntries = { exports: { ...pkg.exports } }; delete noEntries.exports['./entries/*'];

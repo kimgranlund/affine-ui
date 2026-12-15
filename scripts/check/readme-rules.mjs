@@ -2,11 +2,14 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { RAW_PREFIX, agentSection, markdownBlocks, toCdnText } from '../build/readme.mjs';
+import { stripCss } from '../strip.mjs';
 import { REPO_URL, resolveExport } from './package-rules.mjs';
 import { PACKAGES, packageName } from '../build/package-paths.mjs';
 
 /** What an example's address starts with where it is served from this repo; the README shows the CDN in its place. */
 export const EXAMPLE_LOCAL = '../../dist/packages/';
+/** The one folder of examples with no README block (L-442): whole pages by kind, each file's path named in the README's prose, which the rule below holds. */
+export const PAGES_FOLDER = 'pages';
 /** The H2 headings of the README, in order. */
 export const README_HEADINGS = ['For coding agents', 'Getting started', 'Theming', 'Reference', 'Browser support', 'Changelog', 'Credits', 'License'];
 /**
@@ -36,7 +39,7 @@ export function exampleProblems(readme, { files, ran, folders, version }) {
       problems.push(`${where}: the block differs from ${kind === 'run' ? 'the validator\'s output' : 'the file'} at its line ${k + 1} (block: ${JSON.stringify(a[k] ?? '(ends)')}, expected: ${JSON.stringify(c[k] ?? '(ends)')})`);
     }
   }
-  for (const f of folders) if (!blocks.some((b) => b.marker?.path.startsWith(`examples/${f}/`))) problems.push(`examples/${f}/ has no block in the README`);
+  for (const f of folders) if (f !== PAGES_FOLDER && !blocks.some((b) => b.marker?.path.startsWith(`examples/${f}/`))) problems.push(`examples/${f}/ has no block in the README`); // the pages are whole documents named one by one in the README's prose, below, not a block each (L-442)
   // every example file is a block's file, or the README names its whole path outside a fence (a dropped marker leaves a file the README no longer holds equal)
   const prose = markdownBlocks(readme).outside.map((l) => l.text).join('\n');
   for (const path of Object.keys(files)) if (path.startsWith('examples/') && !blocks.some((b) => b.marker?.path === path) && !prose.includes(path)) problems.push(`${path} is in no block of the README and its path is named nowhere in it: restore its marker, or name the file`);
@@ -245,5 +248,43 @@ export function entryPointProblems(name, readme, pkg) {
   const cdn = `https://cdn.jsdelivr.net/npm/@affine-ui/catalog@${pkg.version}/index.json`;
   if (!first.includes('@affine-ui/catalog/index.json') || !first.includes(cdn)) out.push(`${name}: the README's first paragraph does not name @affine-ui/catalog/index.json and ${cdn}`);
   if (!String(pkg.description ?? '').startsWith('Start at @affine-ui/catalog/index.json.')) out.push(`${name}: the npm description does not start "Start at @affine-ui/catalog/index.json."`);
+  return out;
+}
+
+/** The lengths a page's own layout may not write (L-442, P7): a number with a CSS length unit, in any case and spaced from it, a percentage, a `*` beside a number, or a media query. A page's layout reads var() of a token and nothing else. */
+const LENGTH_LITERAL = /(?:^|[^\w.-])[+-]?(?:\d+\.?\d*|\.\d+)\s*(?:%|(?:px|em|rem|ex|ch|vw|vh|vmin|vmax|vi|vb|cm|mm|q|in|pt|pc|cqw|cqh|cqi|cqb|svw|svh|dvw|dvh|lvw|lvh)(?![\w-]))|\*\s*[+-]?[\d.]|[\d.]\s*\*|@media|@container/i;
+/** The tags only these pages may hold: ui-icon fetches its glyph from a CDN at run time, so a page of the set that does not need one holds none (P5). */
+export const ICON_PAGES = ['app'];
+/** The parts of a document's head that load the kit: the import map, the stylesheet links and the loader module script, as written, in order. */
+export const loaderParts = (html) => {
+  const head = /<head>([\s\S]*?)<\/head>/i.exec(html)?.[1] ?? '';
+  return [...head.matchAll(/<script\b[^>]*>[\s\S]*?<\/script>|<link\b[^>]*>/gi)].map((m) => m[0]);
+};
+/** The CSS a page writes: each `<style>` block and each `style` attribute, without comments. */
+export const pageCss = (html) => [...[...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map((m) => stripCss(m[1])), ...[...html.matchAll(/\sstyle\s*=\s*(?:"([^"]*)"|'([^']*)')/gi)].map((m) => m[1] ?? m[2])];
+/**
+ * What is wrong with the example pages of `examples/pages/` (L-442): an example page is a whole document, one for each example kind (a form, a settings page, a dashboard, a report, an app frame), its kind the file's name. `files` maps a path in that folder (no folder part: `form.html`) to its text; `loader` is examples/plain-html/loader.html's text; `adviceOf(html)` is the validator's advice
+ * ids and messages for the page read as a document, errors first. Each page: the folder holds only `<kind>.html` with a lower-case kind; a `<title>`; the import map, links and loader script of the plain HTML loader example, byte for byte and in order;
+ * no length, multiplier or media query in its layout CSS (it reads tokens); `ui-icon` only on ICON_PAGES; no error and exactly the advice a document of its tags draws: the three `parse` lines (html, head, body) and one `experimental` line for each experimental component tag it uses (`experimental` is the set of those tags in the catalog, `expectedAdvice`), and no other (no accepts, order or stray-part).
+ */
+/** One advice as a key: `parse html`, `experimental ui-tabs`, or its id alone (`order`). */
+export const adviceKey = (id, message) => id === 'parse' ? `parse ${message.match(/^<(\w+)>/)?.[1]}` : id === 'experimental' ? `experimental ${message.split(' ')[0]}` : id;
+/** The advice keys a document draws when it is as it should be: the three parse lines and an experimental line for each experimental component tag the page uses, sorted. */
+export const expectedAdvice = (html, experimental) => ['parse html', 'parse head', 'parse body', ...new Set([...html.matchAll(/<(ui-[a-z0-9-]+)/gi)].map((m) => m[1].toLowerCase()).filter((t) => experimental.has(t))).values()].map((k) => k.startsWith('parse') ? k : `experimental ${k}`).sort();
+export function examplePageProblems(files, loader, adviceOf, experimental) {
+  const out = [], want = loaderParts(loader);
+  for (const [name, html] of Object.entries(files)) {
+    const kind = name.replace(/\.html$/, '');
+    if (!/^[a-z]+(-[a-z]+)*\.html$/.test(name)) { out.push(`${name}: a page of the folder is <kind>.html, a kind in lower-case words with hyphens (it becomes examples/<kind>.html in the catalog package)`); continue; }
+    if (!/<title>\s*\S[\s\S]*?<\/title>/i.test(html)) out.push(`${name}: no <title> with text`);
+    const got = loaderParts(html);
+    if (JSON.stringify(got) !== JSON.stringify(want)) out.push(`${name}: its head's import map, links and loader script are not examples/plain-html/loader.html's, byte for byte and in order (${got.length} parts, expected ${want.length})`);
+    for (const css of pageCss(html)) { const m = LENGTH_LITERAL.exec(css); if (m) out.push(`${name}: its CSS writes \`${m[0].trim()}\`: a page reads lengths from tokens (var(--page-margin), var(--layout-measure), var(--control-row-gap)), with no unit, multiplier or media query`); }
+    if (/<ui-icon\b/i.test(html) && !ICON_PAGES.includes(kind)) out.push(`${name}: it holds a ui-icon, which only ${ICON_PAGES.join(', ')} may (an icon is fetched from a CDN at run time)`);
+    const { errors, advice } = adviceOf(html);
+    for (const e of errors) out.push(`${name}: validator error ${e}`);
+    const lines = advice.map((a) => adviceKey(a.id, a.message)).sort(), want2 = expectedAdvice(html, experimental);
+    if (JSON.stringify(lines) !== JSON.stringify(want2)) out.push(`${name}: as a document it draws advice ${JSON.stringify(lines)}, not exactly the parse lines for html, head and body and one experimental line for each experimental component it uses (${JSON.stringify(want2)})`);
+  }
   return out;
 }
