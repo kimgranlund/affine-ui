@@ -1,4 +1,4 @@
-/* Type: Six roles, each a line in F, in sm, md and lg. sm and lg are the same scale read at smaller and larger text.
+/* Type: Six roles, each a line in F, in sm, md and lg, and the kicker and code on the label line. sm and lg are the same scale read at smaller and larger text.
    Source of truth for this group. Manifest: type.manifest.ts. Do not edit the generated tokens/tokens.*.css; run `npm run build`. */
 :root {
   --type-title-step: 2px;  /* a card or dialog title is the body size plus this */
@@ -41,6 +41,12 @@
   --type-subheading-lg: max(calc(var(--type-s-lg) + var(--type-subheading-offset)), calc(var(--type-title-lg) + var(--type-role-gap)));
   --type-heading-lg: max(calc(var(--type-s-lg) + var(--type-heading-offset)), calc(var(--type-subheading-lg) + var(--type-role-gap)));
   --type-display-lg: max(calc(var(--tiers-base) * (2 * var(--type-s-lg) + var(--type-display-offset))), calc(var(--type-heading-lg) + 2 * var(--type-role-gap)));
+  --type-kicker-sm: var(--type-label-sm);  /* a kicker is set on the label line: no input of its own */
+  --type-kicker: var(--type-label);
+  --type-kicker-lg: var(--type-label-lg);
+  --type-code-sm: var(--type-label-sm);  /* code, in the mono face, on the label line: no input of its own */
+  --type-code: var(--type-label);
+  --type-code-lg: var(--type-label-lg);
   --type-line-label: calc(var(--type-label) + var(--type-leading));
   --type-line-body: calc(var(--type-body) + var(--type-leading));
   --type-line-title: calc(var(--type-title) + var(--type-leading));

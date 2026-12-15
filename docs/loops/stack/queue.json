@@ -1,5 +1,5 @@
 {
-  "next": 426,
+  "next": 430,
   "green": 147,
   "layers": [
     {
@@ -11861,6 +11861,30 @@
       "checked": "static",
       "commit": "dea5cb8",
       "green": "green-147"
+    },
+    {
+      "id": "L-429",
+      "slug": "kicker-and-code-type-tokens-on-the-label",
+      "title": "Kicker and code type tokens on the label line",
+      "files": [
+        "tokens/type/type.css",
+        "tokens/type/type.manifest.ts",
+        "tokens/type/type-roles.css",
+        "tokens/fonts.css",
+        "tokens/themes/editorial-faces.css",
+        "docs/decisions.md",
+        "docs/STATE.md",
+        "docs/vocabulary.json"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-15T18:41:31Z",
+      "base": "956e938",
+      "started": "2026-12-15T18:41:31Z",
+      "before": [],
+      "finished": "2026-12-15T18:54:08Z",
+      "checked": "static",
+      "commit": "163e2e7"
     }
   ],
   "greenCounts": {
