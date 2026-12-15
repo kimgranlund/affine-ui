@@ -1,5 +1,5 @@
 {
-  "next": 416,
+  "next": 417,
   "green": 141,
   "layers": [
     {
@@ -11640,6 +11640,23 @@
       "checked": "static",
       "commit": "fbf03eda",
       "green": "green-141"
+    },
+    {
+      "id": "L-416",
+      "slug": "pages-actions-on-node-24-the-user-s-bump",
+      "title": "Pages actions on Node 24 (the user's 'Bump Pages actions'): configure-pages v6, upload-pages-artifact v5, deploy-pages v5",
+      "files": [
+        ".github/workflows/pages.yml"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-15T02:28:48Z",
+      "base": "50bee048",
+      "started": "2026-12-15T02:28:48Z",
+      "before": [],
+      "finished": "2026-12-15T02:30:34Z",
+      "checked": "static",
+      "commit": "767c9dba"
     }
   ],
   "greenCounts": {
