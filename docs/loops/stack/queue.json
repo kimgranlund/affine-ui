@@ -1,5 +1,5 @@
 {
-  "next": 446,
+  "next": 447,
   "green": 154,
   "layers": [
     {
@@ -12334,6 +12334,26 @@
       "finished": "2026-12-16T02:56:55Z",
       "checked": "static",
       "commit": "1ff5558"
+    },
+    {
+      "id": "L-446",
+      "slug": "fix-to-l-444-in-a-bundle-the-jig-kit-iif",
+      "title": "Fix to L-444: in a bundle (the jig, kit.iife.js) import.meta.url is no URL, so ICONS threw at load and stopped the whole bundle; ICONS is '' there",
+      "files": [
+        "kit/components/icon",
+        "kit/test/icon.test.js"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-16T03:26:12Z",
+      "base": "73548f9",
+      "started": "2026-12-16T03:26:13Z",
+      "before": [
+        "kit/components/icon/icon.js"
+      ],
+      "finished": "2026-12-16T03:37:12Z",
+      "checked": "static, pages,select,settled,icon,button",
+      "commit": "fa8ead6"
     }
   ],
   "greenCounts": {

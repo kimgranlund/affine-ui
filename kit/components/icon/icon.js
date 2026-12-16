@@ -65,7 +65,8 @@ export const iconsBeside = (/** @type {string} */ url) => {
   root.pathname = parts.join('/');
   return root.href;
 };
-export const ICONS = iconsBeside(import.meta.url);
+// In a bundle import.meta.url may be no URL (esbuild's IIFE leaves it undefined), and a throw here would stop the whole bundle: ICONS is then '', and a page gives the base.
+export const ICONS = (() => { try { return iconsBeside(import.meta.url); } catch { return ''; } })();
 /** @type {string | ((name: string, weight: string) => string) | null} */
 let source = PHOSPHOR;
 /** The base of the icon modules while the source is 'module'. */
