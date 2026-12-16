@@ -7,10 +7,10 @@
  *   lineFor(step) → string     a primitive step as the line that compiles to exactly it (history and the inverse are shown so)
  *
  * A row: `name`, `words`, `summary`, `effect: 'edit'`, the spelling (`params`, `preps`, `keys`, `rest`, `flags`: spell.js), `example`,
- * `compile(args, ctx) → Step[]`, and, on the row that mirrors a primitive, `op` and `from(stepArgs) → args`.
+ * `compile(args, ctx) → Step[]`, and, on the row that mirrors a primitive step, `op` and `from(stepArgs) → args`.
  * `ctx` is `{ doc, world, mint, handles }`: `mint()` gives an id nothing has (the session records it, so a replay makes the same ids);
  * `world.parse` reads markup (scripts/validate.mjs) and `world.a2ui` turns A2UI JSON into markup (kit/core/a2ui.js), where the door gives them.
- * Two kinds of row: one that mirrors a primitive, widened to a set of targets (`remove`, `set`, `move`), and one that composes several
+ * Two kinds of row: one that mirrors a primitive step, widened to a set of targets (`remove`, `set`, `move`), and one that composes several
  * (`add`, `text`, `wrap`, `unwrap`, `duplicate`, `markup`, `a2ui`, `screen duplicate`). Both arrive as primitive steps a person can read.
  */
 import { refuse, screenOf, holds, nextSibling, treeOf } from './document.js';

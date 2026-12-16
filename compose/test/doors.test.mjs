@@ -44,20 +44,7 @@ test('the CLI: a line in, the diff out, exit 0; a refused line exits 1 with a li
   assert.equal((await run([])).code, 2); assert.equal((await run([file])).code, 2);
   assert.ok((await run(['describe', 'wrap'])).out.startsWith('wrap: '));
 });
-test('C1 the same script through the CLI and through the MCP server ends at the same document', async () => {
-  const a = join(dir, 'cli.json'), b = join(dir, 'mcp.json');
-  assert.equal((await run([a, '-'], { stdin: () => CHECKOUT })).code, 0);
-  const mcp = createMcp({ version: 'test', call(tool, input) { const { session } = open(b, { world, caller: 'agent', surface: 'mcp', random: counter() }), r = session.dispatch(tool, input); save(b, session); return r; } });
-  let id = 0;
-  for (const line of CHECKOUT.split('\n').filter((l) => l.trim() && !l.startsWith('#'))) {
-    const [body, why] = line.split(' -- ');
-    const out = mcp.handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name: 'edit', arguments: { lines: body.split(' ; '), why: why ?? 'from the brief' }, _meta: { [V]: MODERN[0] } } });
-    assert.equal(out.result.isError, false, out.result.content[0].text); assert.equal(out.result.resultType, 'complete');
-  }
-  const A = JSON.parse(readFileSync(a, 'utf8')), B = JSON.parse(readFileSync(b, 'utf8'));
-  assert.equal(A.digest, B.digest); assert.deepEqual(A.document, B.document);
-  assert.ok(B.script.includes('# by agent') && !A.script.includes('# by agent'), 'the script says which door\'s caller applied a line');
-});
+// C1, the same lines through every door, is parity.test.mjs: the CLI, the MCP server and the typed JS API.
 test('the MCP door: both eras, a refusal a model can correct, and errors only for what it cannot', async () => {
   const file = join(dir, 'm.json');
   const mcp = createMcp({ version: '9.9.9', call(tool, input) { const { session } = open(file, { world, caller: 'agent', surface: 'mcp', random: counter() }), before = session.script(), r = session.dispatch(tool, input); if (session.script() !== before) save(file, session); return r; } });

@@ -137,3 +137,93 @@ export async function composePages({ context, base, name, check }) {
   check(!problems.length, `${name}: compose's exports drawn: the checkout script's ${pages.length} screens and states (checkout, checkout declined, done), each exported by the kernel with base=/ and drawn at 320px, load with no error or failed request, define each ui-* tag they print (done prints none), load every stylesheet (the token sheets with rules), draw a ui-button one control height tall, do not scroll sideways, draw the state's text and the bound email and no hidden element; the same checkout in ${THEME} with ${TOKEN} ${TOKEN_TO} carries the theme, its constant and the change, which adds its height to the button's`, problems.join(' | '));
   check(fx.length === 13 && !fxProblems.length, `${name}: compose's exports drawn: a misspelt define path, a console error, an emptied button stylesheet, an emptied token stylesheet, a stylesheet link dropped, a block wider than 320px, the declined message styled away, the declined message printed in base, the bound email emptied, [hidden] drawn as a block, the token block dropped, the theme alone measured as the changed token and the theme link dropped each turn their named rule red and no rule outside its list, on fixtures`, fxProblems.join(' | '));
 }
+
+// ---- the published package in a browser (the Compose pure-function API spec, step 5) ----
+// A page with an import map that names only the built packages (dist/packages/, the CDN's stand-in) loads @affine-ui/compose's api.js and world.js, builds its world from the
+// package's world.json and the catalog package, and runs the checkout script, then a line the gate must refuse, through the typed API's functions. Its digest after every line
+// must be Node's for the same calls on the repo's own world (compose/api.js, compose/doors/world.mjs), and every request it makes must be a file of the packages.
+
+/** The checkout script's lines, then one the kit's validator refuses: what both sides run. */
+const apiLines = async () => [...(await readFile(at('compose/test/checkout.script.txt'), 'utf8')).split('\n').filter((l) => l.trim() && !l.startsWith('#')), 'add ui-button @loud "X" in @form variant=loud -- louder'];
+/**
+ * Drives the typed API with compose lines, each stage of a line a call of its command's function with the arguments `parse` reads; a fresh source of ids per line, as a door
+ * that opens its file per act has. Pure over what it is handed, so the same text runs in Node and, as its source, in the page. Returns `{ line, ok, digest }` per line and the tree.
+ */
+function driveApi({ createCompose, world, TABLE, parse, split }, lines) {
+  const counter = () => { let n = 0; return () => (n++ % 1000) / 1000 + 0.0001; };
+  let random = counter();
+  const api = createCompose({ world, caller: 'person', random: () => random() }), out = [];
+  const camel = (w) => w[0] + w.slice(1).map((x) => x[0].toUpperCase() + x.slice(1)).join('');
+  for (const line of lines) {
+    random = counter();
+    const [text, why] = line.split(' -- '), { stages } = split(text);
+    let ok = true;
+    for (const st of stages) {
+      const { command, args } = parse(st.text, TABLE), row = TABLE.find((r) => r.name === command);
+      const r = row.effect === 'read' ? api.read[camel(row.words)](args) : api[camel(row.words)](args, { why });
+      if (!r.ok) { ok = false; break; }
+    }
+    out.push({ line, ok, digest: api.session.digest() });
+  }
+  return { trace: out, tree: api.read.tree().text };
+}
+/** The page: an import map onto the built packages, and the driver. `map` replaces the import map's entries (a fixture drops one). */
+const apiPage = (lines, map = { '@affine-ui/compose/': '/dist/packages/compose/', '@affine-ui/catalog/': '/dist/packages/catalog/', '@affine-ui/kit/': '/dist/packages/kit/' }) => `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>@affine-ui/compose in a page</title>
+<script type="importmap">${JSON.stringify({ imports: map })}</script>
+<script>addEventListener('error', (e) => { window.result ??= { error: String(e.message || e) }; });</script></head><body>
+<script type="module">
+import { createCompose } from '@affine-ui/compose/api.js';
+import { loadWorld } from '@affine-ui/compose/world.js';
+import { TABLE } from '@affine-ui/compose/session.js';
+import { parse, split } from '@affine-ui/compose/spell.js';
+const driveApi = ${driveApi.toString()};
+try { window.result = driveApi({ createCompose, world: await loadWorld(), TABLE, parse, split }, ${JSON.stringify(lines)}); } catch (e) { window.result = { error: String(e && e.stack || e) }; }
+</script></body></html>`;
+/** Node's side: the repo's generated compose/api.js on the repo's world. */
+async function nodeApiTrace(lines) {
+  const { createCompose } = await import(at('compose/api.js')), { TABLE } = await import(at('compose/session.js')), { parse, split } = await import(at('compose/spell.js'));
+  return driveApi({ createCompose, world: await loadWorld(), TABLE, parse, split }, lines);
+}
+/** Loads one page and reads its result and every request it made. `over` maps a served path to a function of its text. */
+async function apiRun(context, base, html, over = {}) {
+  const pg = await context.newPage(), errs = [], asked = [];
+  pg.on('pageerror', (e) => errs.push(e.message));
+  pg.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
+  pg.on('request', (r) => asked.push(new URL(r.url()).pathname));
+  await pg.route(`${base}/__compose/api.html`, (r) => r.fulfill({ contentType: 'text/html', body: html }));
+  for (const [path, f] of Object.entries(over)) await pg.route(`${base}${path}`, async (r) => { const res = await r.fetch(); r.fulfill({ response: res, body: f(await res.text()) }); });
+  try {
+    await pg.goto(`${base}/__compose/api.html`);
+    await pg.waitForFunction(() => window.result !== undefined, null, { timeout: 15000 }).catch(() => {});
+    return { result: await pg.evaluate(() => window.result ?? null), errs, asked };
+  } finally { await pg.close(); }
+}
+/** What is wrong with a page's run against Node's: an error, a request outside the packages, a line whose digest or outcome differs, a refused line applied. */
+function apiFaults(run, want) {
+  const out = [];
+  if (!run.result || run.result.error) out.push(`the page did not run: ${run.result?.error?.split('\n')[0] ?? 'no result'}`);
+  if (run.errs.length) out.push(`page errors: ${run.errs.slice(0, 2).join(' | ')}`);
+  const foreign = run.asked.filter((p) => p !== '/__compose/api.html' && !p.startsWith('/dist/packages/'));
+  if (foreign.length) out.push(`it asked for files outside the packages: ${[...new Set(foreign)].slice(0, 3).join(', ')}`);
+  const got = run.result?.trace ?? [];
+  want.trace.forEach((w, i) => { const g = got[i]; if (!g) return; if (g.digest !== w.digest || g.ok !== w.ok) out.push(`${w.line.slice(0, 50)}: the page ${g.ok ? 'applied' : 'refused'} it at ${g.digest}, Node ${w.ok ? 'applied' : 'refused'} it at ${w.digest}`); });
+  if (got.length !== want.trace.length) out.push(`the page ran ${got.length} lines of ${want.trace.length}`);
+  else if (run.result.tree !== want.tree) out.push('the tree differs from Node\'s');
+  return out;
+}
+/** The browser lines of the published package: the real page, then fixtures that must each turn it red. */
+export async function composeApiPages({ context, base, name, check }) {
+  const lines = await apiLines(), want = await nodeApiTrace(lines);
+  const sound = want.trace.slice(0, -1).every((t) => t.ok) && !want.trace.at(-1).ok && new Set(want.trace.map((t) => t.digest)).size === lines.length - 1;
+  const real = apiFaults(await apiRun(context, base, apiPage(lines)), want);
+  check(sound && !real.length, `${name}: @affine-ui/compose in a page, on its own data: an import map onto the built packages alone loads api.js and world.js, which builds the world from world.json and the catalog package; the checkout script's ${lines.length - 1} lines through the typed API's functions end at Node's digest after each line, its tree is Node's, a line the validator refuses is refused, and every request is a file of the packages`, [...(sound ? [] : ['Node\'s own run did not apply the script and refuse the last line']), ...real].slice(0, 6).join('; '));
+  const fx = [
+    ['a validator that finds nothing (the gate skipped)', apiFaults(await apiRun(context, base, apiPage(lines), { '/dist/packages/catalog/bin/validate.mjs': (t) => t.replace(/export function validate\(/, 'export function validate(markup) { return { errors: [], advice: [] }; }\nfunction validateReal(') }), want), /refused it .* page applied|the page applied it/],
+    ['the API loaded from the repo, not the package', apiFaults(await apiRun(context, base, apiPage(lines).replace("from '@affine-ui/compose/api.js'", "from '/compose/api.js'")), want), /outside the packages/],
+    ['no catalog in the import map', apiFaults(await apiRun(context, base, apiPage(lines, { '@affine-ui/compose/': '/dist/packages/compose/', '@affine-ui/kit/': '/dist/packages/kit/' })), want), /did not run|page errors/],
+    ['one argument spelled wrong', apiFaults(await apiRun(context, base, apiPage(lines), { '/dist/packages/compose/api.js': (t) => t.replace("\"add\": (args, options) => call(\"add\", args, options)", "\"add\": (args, options) => call(\"add\", { ...args, text: args.text && args.text + '!' }, options)") }), want), /the page applied it at/],
+  ];
+  const missed = fx.filter(([, faults, re]) => !faults.some((f) => re.test(f))).map(([what, faults]) => `${what}: ${faults.slice(0, 2).join('; ') || 'no fault'}`);
+  check(!missed.length, `${name}: @affine-ui/compose in a page: a validator that finds nothing, the API loaded from the repo, no catalog in the import map and one argument spelled wrong each turn it red (${fx.length} fixtures)`, missed.join(' | '));
+}

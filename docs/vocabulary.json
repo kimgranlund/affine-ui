@@ -11,6 +11,10 @@
     {
       "id": "affine-ui",
       "definition": "The terms of the Affine UI repository: its tokens, its kit, its manifests and its records."
+    },
+    {
+      "id": "compose",
+      "definition": "The terms of Compose, the command kernel (compose/, D207): a design as a compose document, changed one compose line at a time through a door. Where a word already means something else in the repository, the term takes a compound label."
     }
   ],
   "concepts": [
@@ -435,7 +439,7 @@
       "id": "theme",
       "prefLabel": "theme",
       "definition": "A named set of values for the system's inputs and nothing else (D75): which source family each of the six role scales takes in light and in dark, the material, elevation constants, faces, and any other group constant, each override with its reason. One file per theme, tokens/themes/<id>.theme.ts, listed in tokens/themes/registry.ts and built into tokens/tokens.theme-<id>.css under `:root[data-affine-theme=\"<id>\"]`. Affine is today's inputs, with no override.",
-      "scopeNote": "Never the scheme: `data-theme` is light or dark, `data-affine-theme` the theme, and every theme has both schemes (D76). A theme adds no token, changes no formula and points no role at another step.",
+      "scopeNote": "Never the scheme: `data-theme` is light or dark, `data-affine-theme` the theme, and every theme has both schemes (D76). A theme adds no token, changes no formula and points no role at another step. A compose document names one theme by its id (`theme use glass`): the same concept, not a copy.",
       "related": [
         "material",
         "input",
@@ -445,7 +449,8 @@
       "evidence": [
         "tokens/themes/theme.ts",
         "tokens/themes/registry.ts",
-        "docs/decisions.md"
+        "docs/decisions.md",
+        "compose/commands.js"
       ]
     },
     {
@@ -1488,6 +1493,178 @@
       ],
       "evidence": [
         "scripts/check/readme-rules.mjs:266"
+      ]
+    },
+    {
+      "scheme": "compose",
+      "id": "compose-document",
+      "prefLabel": "compose document",
+      "definition": "The design Compose edits: its screens, nodes, screen states, flows, sample data, theme and token changes, and the digest over them. A file holds it beside the compose script that makes it, and opening the file replays the script (D212).",
+      "scopeNote": "Inside compose/ \"the document\" means this one. Anywhere else write \"compose document\": a document under docs/ has a document status.",
+      "narrower": [
+        "screen",
+        "flow"
+      ],
+      "related": [
+        "document-status",
+        "theme"
+      ],
+      "evidence": [
+        "compose/document.js:3",
+        "compose/CLAUDE.md"
+      ]
+    },
+    {
+      "scheme": "compose",
+      "id": "screen",
+      "prefLabel": "screen",
+      "definition": "One page of a compose document: a tree of nodes, with the screen states it can be printed in.",
+      "broader": [
+        "compose-document"
+      ],
+      "narrower": [
+        "node",
+        "screen-state"
+      ],
+      "evidence": [
+        "compose/document.js"
+      ]
+    },
+    {
+      "scheme": "compose",
+      "id": "node",
+      "prefLabel": "node",
+      "definition": "An element or a text in a screen, addressed by an id no other thing in the compose document has.",
+      "scopeNote": "Never Node, the runtime, which takes its capital. A node's place is its parent and its siblings, never its position.",
+      "broader": [
+        "screen"
+      ],
+      "evidence": [
+        "compose/document.js"
+      ]
+    },
+    {
+      "scheme": "compose",
+      "id": "screen-state",
+      "prefLabel": "screen state",
+      "definition": "A named patch of a screen's nodes and of the sample data, which a screen is printed in: empty, loading, error, declined.",
+      "scopeNote": "Inside compose/ a bare \"state\" is a screen state; an ARIA state or a component state (open, checked, disabled) takes its compound.",
+      "hiddenLabel": [
+        "state"
+      ],
+      "broader": [
+        "screen"
+      ],
+      "related": [
+        "aria-role"
+      ],
+      "evidence": [
+        "compose/document.js"
+      ]
+    },
+    {
+      "scheme": "compose",
+      "id": "flow",
+      "prefLabel": "flow",
+      "definition": "Where an event on a node leads: another screen, in one of its screen states if said.",
+      "broader": [
+        "compose-document"
+      ],
+      "evidence": [
+        "compose/commands.js"
+      ]
+    },
+    {
+      "scheme": "compose",
+      "id": "command",
+      "prefLabel": "command",
+      "definition": "One row of the command table: a write that compiles to primitive steps, or a read; its words, params, keys and flags are how a compose line spells it, and the typed API names a function after it.",
+      "scopeNote": "Command words are public: a saved compose script holds them, so a rename breaks it.",
+      "narrower": [
+        "compose-line"
+      ],
+      "related": [
+        "primitive-step"
+      ],
+      "evidence": [
+        "compose/commands.js",
+        "compose/reads.js"
+      ]
+    },
+    {
+      "scheme": "compose",
+      "id": "compose-line",
+      "prefLabel": "compose line",
+      "definition": "One command as text, or several joined by ; (then) and | (pipe), with its why after --: one transaction, applied whole or refused whole.",
+      "scopeNote": "Inside compose/ \"a line\" is this. Elsewhere a line is a linear function of F (docs/model.md) or one printed result of the check, so write \"compose line\".",
+      "broader": [
+        "command"
+      ],
+      "evidence": [
+        "compose/spell.js:3"
+      ]
+    },
+    {
+      "scheme": "compose",
+      "id": "primitive-step",
+      "prefLabel": "primitive step",
+      "definition": "One entry of OPS (compose/ops.js), the only code that makes a new compose document: a closed argument schema, hints, an example, and a run that returns the new document and its inverse.",
+      "scopeNote": "Never a bare \"primitive\", which is the primitive token layer; `npm run check` holds the compound in Compose's text (the vocabulary section).",
+      "related": [
+        "command",
+        "primitive-layer"
+      ],
+      "evidence": [
+        "compose/ops.js:3"
+      ]
+    },
+    {
+      "scheme": "compose",
+      "id": "door",
+      "prefLabel": "door",
+      "definition": "An entry point to Compose that only translates into compose lines and holds no rule: the CLI, the MCP server, the typed JS API.",
+      "related": [
+        "caller"
+      ],
+      "evidence": [
+        "compose/doors/cli.mjs"
+      ]
+    },
+    {
+      "scheme": "compose",
+      "id": "caller",
+      "prefLabel": "caller",
+      "definition": "Who acts: person, agent or ci. The door sets it, never the compose line; the policy table says what each may do (D211).",
+      "related": [
+        "door",
+        "proposal"
+      ],
+      "evidence": [
+        "compose/policy.js"
+      ]
+    },
+    {
+      "scheme": "compose",
+      "id": "proposal",
+      "prefLabel": "proposal",
+      "definition": "A write held for a person to accept: an agent's edit that touches more than 40 things, or its removal of a screen (D211).",
+      "related": [
+        "caller"
+      ],
+      "evidence": [
+        "compose/session.js"
+      ]
+    },
+    {
+      "scheme": "compose",
+      "id": "world",
+      "prefLabel": "world",
+      "definition": "What a session reads and never writes: the catalog, the validator, the token constants and the themes; in the repository doors/world.mjs reads them, in the package world.json carries them.",
+      "related": [
+        "door"
+      ],
+      "evidence": [
+        "compose/doors/world.mjs"
       ]
     }
   ]

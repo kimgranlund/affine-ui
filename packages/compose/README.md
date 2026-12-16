@@ -2,7 +2,7 @@
 
 **Start at [`@affine-ui/catalog/index.json`](https://cdn.jsdelivr.net/npm/@affine-ui/catalog@__VERSION__/index.json)**: every component, pattern, block and shell, when to use it, the files it loads, what it needs at run time, and a whole page that loads any of them with no bundler.
 
-Compose is the command kernel of Affine UI: a design is a document of screens, nodes, states, flows, sample data and a theme, and every change to it is one line of text. A person, an agent, a script and CI write the same lines, and the kit's validator (from `@affine-ui/catalog`, same version) judges each one before it is kept. It runs in Node, with a CLI and an MCP server over stdio.
+Compose is the command kernel of Affine UI: a design is a document of screens, nodes, states, flows, sample data and a theme, and every change to it is one line of text. A person, an agent, a script and CI write the same lines, and the kit's validator (from `@affine-ui/catalog`, same version) judges each one before it is kept. It runs in Node, with a CLI and an MCP server over stdio, and in Node or a page through its typed API.
 
 ## Install
 
@@ -31,6 +31,22 @@ npx affine-ui-compose design.json mcp
 
 serves the file over stdio with four tools: `describe`, `read`, `plan` and `edit`. Every call is the `agent` caller: an edit gives its why, and one that touches more than 40 things, or removes a screen, becomes a proposal that a person accepts from the CLI (`proposals`, then `accept p1`).
 
+## For a program: the typed API
+
+```js
+import { createCompose } from '@affine-ui/compose/api.js';
+import { loadWorld } from '@affine-ui/compose/doors/world.mjs';
+
+const c = createCompose({ world: await loadWorld(), caller: 'person' });
+c.screenAdd({ id: 'home', name: 'Home' });
+c.add({ tag: 'ui-button', id: 'save', text: 'Save', parent: 'home', attrs: { variant: 'primary' } }, { why: 'the one action' });
+c.read.tree();
+```
+
+In a page, import `loadWorld` from `@affine-ui/compose/world.js` instead, with an import map that maps `@affine-ui/compose/`, `@affine-ui/catalog/` and `@affine-ui/kit/` to the packages' folders; it fetches the catalog and `world.json`.
+
+One function per command, named by its words (`screen add` is `screenAdd`; a read is under `read`), with its arguments by the names `describe <command>` prints. Each call is the same compose line the CLI and the MCP server run, and returns the same result: `ok`, `kind`, `diff`, `error` with a line that works. A refusal is returned, never thrown. `{ plan: true }` says what would change and keeps nothing.
+
 ## Which file for what
 
 | File | What it is |
@@ -40,6 +56,9 @@ serves the file over stdio with four tools: `describe`, `read`, `plan` and `edit
 | `doors/store.mjs` | A document file: opened by replaying its script, saved whole. |
 | `doors/world.mjs` | What a document stands in: the catalog and the validator from `@affine-ui/catalog`, the A2UI adapter from `@affine-ui/kit`, and `world.json`. |
 | `world.json` | The token constants, the themes with their root attributes and what each sets, and the A2UI tables, generated from the repository. |
+| `api.js` | `createCompose`: the typed JS API, one function per command, generated from `registry.json`. |
+| `world.js` | `loadWorld()` for a page or a bundler: `world.json` and the catalog fetched, the validator and the A2UI adapter imported; the twin of `doors/world.mjs`. |
+| `registry.json` | Every command and primitive step as data: its words, arguments, summary and example, and the hashes a script's head carries; generated from the table the CLI and the MCP server read. |
 | `session.js` | `createSession`: run, plan, undo, redo, proposals, the script, `dispatch` for a tool call. |
 | `document.js` | The document's shape, `empty()`, `digest`, `Refusal`. |
 | `ops.js`, `commands.js`, `reads.js` | The primitive steps, the write commands and the read commands, each a table row. |

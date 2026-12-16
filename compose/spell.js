@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * spell.js: the text spelling. One line is one act: `words positionals preposition value key=value +on -off --flag -- why`.
+ * spell.js: the text spelling. One compose line is one act: `words positionals preposition value key=value +on -off --flag -- why`.
  * It imports document.js. It knows no command: `parse` and `spell` read a table (commands.js), so the parser, the printer and `describe` cannot drift apart.
  *
  *   split(text) → { stages, why }           a line cut at `;` (then) and `|` (pipe) outside quotes and brackets; everything after ` -- ` is the why, uncut

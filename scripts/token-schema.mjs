@@ -836,3 +836,18 @@ export function themeBuiltProblems(theme, css, src, faceCss = null) {
   for (const n of got.keys()) if (!want.has(n)) out.push(`${file} declares ${n}, which ${theme.id} does not override: a theme sets only its inputs (D75)`);
   return out;
 }
+
+/**
+ * The Compose terms (the `compose` scheme of docs/vocabulary.json): in Compose's own text, "primitive" is always "primitive step", because a bare
+ * "primitive" is the primitive token layer. `texts` is `[where, text]`; code in backticks is not read. Returns problems, each with its context.
+ * What it cannot read: a bare "state" (a screen state, or an ARIA or component state), "document" (a compose document, or a document under docs/)
+ * and "line" (a compose line, or the geometry's line of F): those are held by their scope notes and by review.
+ */
+export function composeWordProblems(texts) {
+  const out = [];
+  for (const [where, raw] of texts) {
+    const text = String(raw ?? '').replace(/`[^`\n]*`/g, (m) => ' '.repeat(m.length));
+    for (const m of text.matchAll(/\bprimitives?\b(?!\s+steps?\b)/gi)) out.push(`${where}: "${text.slice(Math.max(0, m.index - 30), m.index + 30).replace(/\s+/g, ' ').trim()}": write "primitive step" (a bare "primitive" is the primitive token layer)`);
+  }
+  return out;
+}

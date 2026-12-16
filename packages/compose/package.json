@@ -18,10 +18,13 @@
     "affine-ui-compose": "./doors/cli.mjs"
   },
   "exports": {
+    "./api.js": "./api.js",
+    "./world.js": "./world.js",
     "./session.js": "./session.js",
     "./document.js": "./document.js",
     "./doors/*": "./doors/*",
-    "./world.json": "./world.json"
+    "./world.json": "./world.json",
+    "./registry.json": "./registry.json"
   },
   "dependencies": {
     "@affine-ui/catalog": "__VERSION__",
@@ -38,6 +41,7 @@
     "*.js",
     "doors",
     "world.json",
+    "registry.json",
     "CHANGELOG.md"
   ]
 }

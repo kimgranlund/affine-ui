@@ -33,7 +33,7 @@ export const packageSources = async () => packageSourcesSync();
  * kit: kit/**.js and .css less kit/test, as core/, components/, patterns/, blocks/ and shells/ (the `kit/` dropped, so every relative import keeps its target).
  * catalog: scripts/validate.mjs as bin/validate.mjs; the rest of it is generated (packageGenerated).
  * icons: no repo file lands there; its modules, registry.json and LICENSE (the repo's text and Phosphor's notice) are generated from @phosphor-icons/core (packageGenerated).
- * compose (D225): compose/*.js at the root and compose/doors/cli.mjs, mcp.mjs and store.mjs in doors/; its world.mjs and world.json are generated.
+ * compose (D225): compose/*.js and the generated compose/registry.json at the root, compose/doors/cli.mjs, mcp.mjs and store.mjs in doors/; its world.mjs and world.json are generated.
  */
 export function packagePlan(name, files) {
   if (name === 'icons') return []; // everything in it is generated, its LICENSE too
@@ -58,7 +58,7 @@ export function packageGenerated(name) {
   if (name === 'kit') return ['llms.txt', 'registry.json', 'core/loader.data.js', 'jsx-runtime.js', 'jsx-dev-runtime.js', 'elements.d.ts', 'react.d.ts', 'CHANGELOG.md'];
   if (name === 'icons') return ['llms.txt', 'registry.json', 'LICENSE', 'CHANGELOG.md', ...modulePaths()];
   if (name === 'catalog') return ['llms.txt', 'catalog.json', 'catalog.md', 'index.json', 'a2ui.json', 'jsx.d.ts', 'CHANGELOG.md', ...exampleKinds().map((k) => `examples/${k}.html`), ...agentKeys().map((k) => `entries/${k.key}.json`), ...agentKeys().filter((k) => k.schema).map((k) => `schemas/${k.key}.schema.json`)];
-  if (name === 'compose') return ['llms.txt', 'CHANGELOG.md', 'doors/world.mjs', 'world.json'];
+  if (name === 'compose') return ['llms.txt', 'CHANGELOG.md', 'doors/world.mjs', 'world.js', 'world.json'];
   throw new Error(`no package named ${name}`);
 }
 /** The text of a package's own package.json or README, from packages/<folder>/ with the repo's version in place of __VERSION__. */
@@ -94,7 +94,7 @@ ${news.map((n) => `## ${n.version}\n\n${n.what}\n`).join('\n')}`;
 export const LLMS_FILES = {
   catalog: [['index.json', 'every component, pattern, block and shell: its use, props, parts and example, the files it loads, what it needs at run time; the registries, a whole page with no bundler and example pages by kind'], ['README.md', 'which file is for what, and the validator'], ['catalog.md', 'the whole catalog as one Markdown document, with the choices and the token guidance'], ['bin/validate.mjs', 'the markup validator: npx -p @affine-ui/catalog affine-ui-validate page.html'], ['CHANGELOG.md', 'what changed in each version']],
   kit: [['README.md', 'the quick start from the CDN with the loader, and which file is for what'], ['registry.json', 'every part this package ships, with its kind, status, the files it loads and what it needs at run time'], ['core/loader.js', 'the loader: startLoader(table, { patterns: true }) links and imports each part as it first appears'], ['CHANGELOG.md', 'what changed in each version']],
-  compose: [['README.md', 'the CLI, the MCP server and which file is for what'], ['doors/cli.mjs', 'the bin: npx affine-ui-compose describe lists every command; npx affine-ui-compose design.json mcp serves an agent'], ['session.js', 'createSession, the kernel a program drives'], ['CHANGELOG.md', 'what changed in each version']],
+  compose: [['README.md', 'the CLI, the MCP server, the typed API and which file is for what'], ['api.js', 'createCompose: one function per command, each its compose line, for a program in Node or a page'], ['registry.json', 'every command and primitive step as data: its words, arguments, summary and example, from the table the CLI and the MCP server read'], ['doors/cli.mjs', 'the bin: npx affine-ui-compose describe lists every command; npx affine-ui-compose design.json mcp serves an agent'], ['session.js', 'createSession, the kernel a program drives'], ['CHANGELOG.md', 'what changed in each version']],
   icons: [['README.md', 'the import map that serves ui-icon from modules under a strict CSP, and which file is for what'], ['registry.json', 'every icon name, the weight each size draws and its module path'], ['regular/user.js', 'the user icon at the medium size: each icon and weight is a module like it'], ['CHANGELOG.md', 'what changed in each version']],
   tokens: [['README.md', 'the one-link start (all.css), the themes, and which file is for what'], ['registry.json', 'every token group and token: its value or formula, what it is for, when not to use it, and every theme with its root attributes'], ['all.css', 'every token and the page base in one stylesheet'], ['light.tokens.json', 'the tokens in the W3C Design Tokens format, light; dark.tokens.json the dark'], ['CHANGELOG.md', 'what changed in each version']],
 };
@@ -131,6 +131,36 @@ export async function composeWorldData(version) {
     a2ui: { components: a2.a2uiBasicCatalog, icons: a2.materialToPhosphor },
   };
 }
+/**
+ * The text of @affine-ui/compose's world.js (the Compose pure-function API spec, step 5): the same world as doors/world.mjs for a runtime with fetch and no file system, a page
+ * whose import map (or a bundler) resolves @affine-ui/catalog/ and @affine-ui/kit/: world.json beside it and the catalog's catalog.json are fetched, the validator and the A2UI
+ * adapter imported. Each field is the Node world's; `files` is the same function text.
+ */
+export const composeBrowserWorldText = () => `// @ts-check
+// GENERATED by the affine-ui build: the world of @affine-ui/compose where there is fetch and no file system (a page with an import map, a bundler). doors/world.mjs is its
+// twin for Node. It fetches world.json beside it and @affine-ui/catalog's catalog.json, and imports the validator and the A2UI adapter. Do not edit.
+//   loadWorld({ fetch?, catalog? }) → world, for createCompose({ world }) (api.js)
+import { validate, parse } from '@affine-ui/catalog/bin/validate.mjs';
+import { createA2ui } from '@affine-ui/kit/core/a2ui.js';
+
+/** @param {{ fetch?: typeof fetch, catalog?: string | URL }} [options] catalog: where catalog.json is, when import.meta.resolve cannot find @affine-ui/catalog */
+export async function loadWorld({ fetch: get = globalThis.fetch, catalog: at } = {}) {
+  const json = async (/** @type {string | URL} */ u) => { const r = await get(u); if (!r.ok) throw new Error(\`\${u}: \${r.status}\`); return r.json(); };
+  const data = await json(new URL('./world.json', import.meta.url));
+  const cdn = (/** @type {string} */ pkg, /** @type {string} */ path) => \`https://cdn.jsdelivr.net/npm/@affine-ui/\${pkg}@\${data.version}/\${path}\`;
+  return {
+    catalog: await json(at ?? import.meta.resolve('@affine-ui/catalog/catalog.json')), validate, parse, version: data.version,
+${WORLD_FIELDS}
+  };
+}
+`;
+/** The fields both worlds take from world.json, as code: one text, so the Node world and the browser world cannot differ. */
+const WORLD_FIELDS = `    a2ui: createA2ui(data.a2ui),
+    constants: data.constants, themes: data.themes, themeAttributes: data.themeAttributes, themeConstants: data.themeConstants,
+    files: {
+      tokens: (/** @type {string} */ theme) => ['geometry.css', 'color.css', 'motion.css', ...(theme === 'affine' ? [] : [\`themes/\${theme}.css\`]), 'reset.css'].map((f) => \`@affine-ui/tokens/\${f}\`),
+      href: (/** @type {string} */ spec) => { const m = /^@affine-ui\\/([\\w-]+)\\/(.+)$/.exec(spec); return m ? cdn(m[1], m[2]) : spec; },
+    },`;
 /** The text of an installed @affine-ui/compose's doors/world.mjs (D225): the world from the catalog and kit packages and world.json, and `files`, which makes an export's addresses the packages' files on jsDelivr at the version. */
 export const composeWorldText = () => `// @ts-check
 // GENERATED by the affine-ui build (D225): the world of an installed @affine-ui/compose. compose/doors/world.mjs reads the repository; this reads the published packages:
@@ -148,18 +178,13 @@ export async function loadWorld() {
   const cdn = (/** @type {string} */ pkg, /** @type {string} */ path) => \`https://cdn.jsdelivr.net/npm/@affine-ui/\${pkg}@\${data.version}/\${path}\`;
   return {
     catalog: json(require.resolve('@affine-ui/catalog/catalog.json')), validate, parse, version: data.version,
-    a2ui: createA2ui(data.a2ui),
-    constants: data.constants, themes: data.themes, themeAttributes: data.themeAttributes, themeConstants: data.themeConstants,
-    files: {
-      tokens: (/** @type {string} */ theme) => ['geometry.css', 'color.css', 'motion.css', ...(theme === 'affine' ? [] : [\`themes/\${theme}.css\`]), 'reset.css'].map((f) => \`@affine-ui/tokens/\${f}\`),
-      href: (/** @type {string} */ spec) => { const m = /^@affine-ui\\/([\\w-]+)\\/(.+)$/.exec(spec); return m ? cdn(m[1], m[2]) : spec; },
-    },
+${WORLD_FIELDS}
   };
 }
 `;
 /** The rows of `outputs()` for the packages: one per file, `[dist/packages/<folder>/<path>, its text]`. `known` is the paths of the rows before them (the built token files and the catalog may not be on disk yet when the list is made), and each row reads its source when it runs, so it comes after the file it copies. */
 export function packageRows(known, cat = catalog) {
-  const files = [...new Set([...packageSourcesSync(), ...known.filter((p) => /^(kit|tokens)\//.test(p))])].sort();
+  const files = [...new Set([...packageSourcesSync(), ...known.filter((p) => /^(kit|tokens|compose)\//.test(p))])].sort();
   const rows = [];
   let data, sheets; const made = async () => (data ??= (async () => {
     const c = await cat(), plain = withSpecifiers(c);
@@ -178,7 +203,7 @@ export function packageRows(known, cat = catalog) {
       'react.d.ts': async () => reactTypes((await made()).c),
     },
     icons: { 'registry.json': async () => json(iconsRegistry(JSON.parse(await read('package.json')).version)), LICENSE: async () => licenceText(await read('LICENSE'), sourceLicence()), ...Object.fromEntries(modulePaths().map((p) => [p, () => moduleAt(p)])) },
-    compose: { 'doors/world.mjs': async () => composeWorldText(), 'world.json': async () => json(await composeWorldData(JSON.parse(await read('package.json')).version)) },
+    compose: { 'doors/world.mjs': async () => composeWorldText(), 'world.js': async () => composeBrowserWorldText(), 'world.json': async () => json(await composeWorldData(JSON.parse(await read('package.json')).version)) },
     catalog: {
       'catalog.json': async () => json((await made()).cat), 'catalog.md': async () => (await made()).md, 'index.json': async () => JSON.stringify((await made()).index) + '\n', 'a2ui.json': async () => json((await made()).a2ui), 'jsx.d.ts': async () => (await made()).jsx,
       ...Object.fromEntries(exampleKinds().map((kind) => [`examples/${kind}.html`, async () => toCdnText(await read(EXAMPLE_PAGES, `${kind}.html`), (await made()).cat.version)])),

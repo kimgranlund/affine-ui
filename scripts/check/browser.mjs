@@ -24,7 +24,7 @@ import { fails, notRun, onlyArg, section, checkLine, check, same, say, launchSha
 import { stripCss } from '../strip.mjs';
 import { iconCspLines } from './icon-csp.mjs'; // the icons README's page under a strict content security policy (D223)
 import { fromCdnText } from '../build/readme.mjs'; // a published page served offline from the built packages (L-442)
-import { composePages } from './compose-pages.mjs'; // compose's exported screens drawn (L-443)
+import { composePages, composeApiPages } from './compose-pages.mjs'; // compose's exported screens drawn (L-443); the published package's typed API in a page
 
 export default async function run(S) {
   const { FROZEN, PARSER_FORMS, colorGroup, cssRules, diskFs, exampleJsx, groups, kitCatalog, kitLoaderPage, layerData, list } = S;
@@ -1427,6 +1427,8 @@ if (!process.argv.includes('--static')) {
     }
     // Compose's exported screens (L-443): the kernel's own export of every screen and state, drawn from this server (scripts/check/compose-pages.mjs).
     await composePages({ context, base, name, check });
+    // The published @affine-ui/compose in a page (the Compose pure-function API spec, step 5): its typed API on its own data, at Node's digest after every line.
+    await composeApiPages({ context, base, name, check });
     // The built demo, one file: nothing it needs may come from a link or a module. Same checks as the live page, and a 30px button at 14px text.
     {
       const built = await context.newPage();

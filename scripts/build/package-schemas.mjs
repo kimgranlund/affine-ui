@@ -74,6 +74,7 @@ export const indexRegistries = (version) => ({
   icons: { file: '@affine-ui/icons/registry.json', cdn: `${cdnFolder('@affine-ui/icons', version)}registry.json` },
   kit: { file: '@affine-ui/kit/registry.json', cdn: `${cdnFolder('@affine-ui/kit', version)}registry.json` },
   catalog: { file: '@affine-ui/catalog/index.json', cdn: `${cdnFolder('@affine-ui/catalog', version)}index.json` },
+  compose: { file: '@affine-ui/compose/registry.json', cdn: `${cdnFolder('@affine-ui/compose', version)}registry.json` },
 });
 /**
  * The kit's registry.json (D217): every part the kit package ships, private components too, each `{ key, kind, tag | selector, owner?, status, load, requires? }`, load the loader's row (paths from the

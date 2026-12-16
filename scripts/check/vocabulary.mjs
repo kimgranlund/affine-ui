@@ -2,7 +2,7 @@
 import { at, read, root } from '../fs.mjs';
 import { build } from '../build/outputs.mjs'; // the generated files, not in git (D63)
 import { countRenames, QUERIES } from '../rename-counts.mjs';
-import { wordRuleProblems, bareLayerProblems, scriptWords, vocabularyProblems, vocabularyClosure, renameProblems, renameDrift } from '../token-schema.mjs'; // the token schema and the vocabulary
+import { wordRuleProblems, bareLayerProblems, scriptWords, vocabularyProblems, vocabularyClosure, renameProblems, renameDrift, composeWordProblems } from '../token-schema.mjs'; // the token schema and the vocabulary
 import { fails, section, check, say } from './shared.mjs';
 
 export default async function run(S) {
@@ -147,5 +147,27 @@ section('vocabulary');
   ];
   const missed = cases.filter(([, ps, n]) => ps.length !== n).map(([what, ps, n]) => `${what}: ${ps.length} problems, expected ${n}${ps.length ? `: ${ps[0]}` : ''}`);
   check(!missed.length, `the work stack's word rule bites (${cases.length} fixtures: a bare layer, the layer stack, a possessive, a capital, the compounds, code and quotes, a script's message, comment and code)`, missed.join(' | '));
+}
+
+// The Compose terms (the `compose` scheme, the Compose pure-function API spec): "primitive" is always "primitive step" in Compose's own text: every command's summary and `describe`,
+// every primitive step's summary, and the head comment of every module of compose/ and its doors. A bare "state", "document" or "line" cannot be told apart by a pattern; their scope notes hold them.
+{
+  const { TABLE, createSession } = await import(at('compose/session.js'));
+  const { OPS } = await import(at('compose/ops.js'));
+  const head = (t) => (/^(?:\/\/.*\n|#!.*\n)*\/\*\*[\s\S]*?\*\//.exec(t) ?? [''])[0];
+  const modules = [...(await diskFs.files('compose')).filter((f) => f.endsWith('.js')).map((f) => `compose/${f}`), ...(await diskFs.files('compose/doors')).filter((f) => f.endsWith('.mjs')).map((f) => `compose/doors/${f}`)];
+  const session = createSession({ surface: 'kernel' });
+  const texts = [
+    ...TABLE.map((r) => [`the command ${r.name}`, r.summary]),
+    ...TABLE.map((r) => [`describe ${r.name}`, session.run(`describe ${r.words.join(' ')}`)[0].text ?? '']),
+    ...Object.entries(OPS).map(([n, o]) => [`the primitive step ${n}`, o.summary]),
+  ];
+  for (const f of modules) texts.push([f, head(await read(f))]);
+  const real = composeWordProblems(texts), heads = texts.filter(([w, t]) => w.startsWith('compose/') && t.length < 40).map(([w]) => w);
+  check(TABLE.length > 40 && !heads.length && !real.length, `the Compose terms hold in ${texts.length} texts (${TABLE.length} commands' summaries and describe, ${Object.keys(OPS).length} primitive steps' summaries, the head of ${modules.length} modules of compose/): "primitive" is always "primitive step", a bare "primitive" being the primitive token layer. Not read: a bare "state", "document" or "line", which their scope notes in the compose scheme hold`, [...heads.map((w) => `${w} has no head comment to read`), ...real].slice(0, 6).join(' | '));
+  const cw = (text) => composeWordProblems([['fixture', text]]).length;
+  const cases = [['a bare primitive', cw('the row that mirrors a primitive'), 1], ['primitives', cw('Primitives alone write.'), 1], ['a primitive op', cw('the primitive ops'), 1], ['the compound', cw('a primitive step, two primitive steps'), 0], ['code in backticks', cw('the `primitive` field'), 0]];
+  const missed = cases.filter(([, n, want]) => n !== want).map(([what, n, want]) => `${what}: ${n} problems, expected ${want}`);
+  check(!missed.length, `the Compose terms rule bites (${cases.length} fixtures: a bare primitive, a plural, a primitive op, the compound, code)`, missed.join(' | '));
 }
 }
