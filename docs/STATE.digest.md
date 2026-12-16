@@ -20,7 +20,7 @@ A question is open only here: every other file refers to one by its id, and `npm
 
 ### Tracked (since 2026-12-10, the user's "keep track of ALL other mentioned open tasks and suggestions"): every open task and suggestion, until done or dropped by the user. Strike an item only when it is done, with where.
 
-- **Publishing by tag (D139, L-299):** `.github/workflows/publish.yml` publishes the three packages when the user pushes `v<version>` on a commit a `green-<n>` tag names; the repository secret `NPM_TOKEN` is set (the user, 2026-12-10). Run five times, 0.40.1 to 0.41.0.
+- **Publishing by tag (D139, L-299):** `.github/workflows/publish.yml` publishes the packages, in `PACKAGES`' order (tokens, icons, kit, catalog; D223), when the user pushes `v<version>` on a commit a `green-<n>` tag names; the repository secret `NPM_TOKEN` is set (the user, 2026-12-10). Run five times, 0.40.1 to 0.41.0.
 - **Pages:** the site, demo and jig republished from `green-141` (0.45.0) on 2026-12-15, their hashes in `docs/registry.ts`; the same bytes are public on GitHub Pages (D205).
 - **Engine bugs filed (2026-12-15, from the user's account, at their word):** Firefox https://bugzilla.mozilla.org/show_bug.cgi?id=2105683 (L-408, a registered `em` length zoomed twice under CSS `zoom`); WebKit https://bugs.webkit.org/show_bug.cgi?id=336176 (L-403, the Linux port's contenteditable validation anchor; filed as seen only in Playwright's Linux build, not confirmed in WebKitGTK). Watch them: a fix lets L-403's skip and L-408's workaround go.
 - **Open questions:** none; the prose and model-button questions answered 2026-12-13 (D188, D189), built in L-391.
