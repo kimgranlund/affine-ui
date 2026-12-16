@@ -11,6 +11,7 @@ import { diff, size } from '../diff.js';
 import { freeze, opFaults, nameFaults, writeFaults } from './rules.mjs';
 import { loadWorld } from '../doors/world.mjs';
 import { fixture } from './fixture.mjs';
+import { page } from '../reads.js';
 
 const world = await loadWorld();
 /** What an example needs that the fixture must not hold yet, or must hold first. */
@@ -132,4 +133,17 @@ test('tokens and themes: only a constant is an input, written as its default is;
   assert.throws(() => apply(doc, { op: 'setToken', args: { name: '--control-slot-offset', to: 'big' } }, world), (e) => e.code === 'token');
   assert.throws(() => apply(doc, { op: 'setTheme', args: { id: 'neon' } }, world), (e) => e.code === 'theme' && e.message.includes('glass'));
   assert.equal(apply(doc, { op: 'setTheme', args: { id: 'glass' } }, world).doc.theme.id, 'glass');
+});
+
+test('export: a world that names its files (an installed @affine-ui/compose, D224) has the page link those; a world that names none links the repo paths under base', () => {
+  const doc = fixture(), links = (html) => [...html.matchAll(/(?:href|src)="([^"]+)"/g)].map((m) => m[1]);
+  const repo = links(page(doc, 'checkout', { base: '/' }, world));
+  assert.ok(repo.includes('/tokens/tokens.geometry.css') && repo.includes('/kit/components/button/button.css'), `the repo page links ${repo.join(' ')}`);
+  const cdn = 'https://cdn.example/';
+  const files = { tokens: (theme) => ['@affine-ui/tokens/geometry.css', ...(theme === 'affine' ? [] : [`@affine-ui/tokens/themes/${theme}.css`])], href: (path) => cdn + path.replace(/^@affine-ui\//, '') };
+  const packed = { ...world, files, catalog: { ...world.catalog, components: world.catalog.components.map((e) => ({ ...e, load: e.load && { ...e.load, css: (e.load.css ?? []).map((f) => f.replace(/^kit\//, '@affine-ui/kit/')), define: e.load.define?.replace(/^kit\//, '@affine-ui/kit/') } })) } };
+  const got = links(page(doc, 'checkout', { base: '/' }, packed));
+  assert.deepEqual(got.filter((h) => !h.startsWith(cdn)), [], 'every address is the world\'s');
+  assert.ok(got.includes(`${cdn}tokens/geometry.css`) && got.includes(`${cdn}kit/components/button/button.css`) && got.includes(`${cdn}kit/components/button/button.define.js`), `the packaged page links ${got.join(' ')}`);
+  assert.ok(!got.some((h) => h.includes('tokens/tokens.')), 'no repo token file name');
 });

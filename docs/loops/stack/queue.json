@@ -1,5 +1,5 @@
 {
-  "next": 453,
+  "next": 454,
   "green": 154,
   "layers": [
     {
@@ -12467,6 +12467,27 @@
       "finished": "2026-12-16T03:31:38Z",
       "checked": "static",
       "commit": "861db9c"
+    },
+    {
+      "id": "L-453",
+      "slug": "compose-s-export-takes-its-file-addresse",
+      "title": "Compose's export takes its file addresses from the world when the world names them (world.files: tokens(theme), href(path)), so an installed @affine-ui/compose can write a page of CDN addresses; the repo's world names none and keeps the repo paths under base (D224, step 1)",
+      "files": [
+        "compose/reads.js",
+        "compose/test/kernel.test.mjs"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-16T03:31:43Z",
+      "base": "10b4803",
+      "started": "2026-12-16T03:31:43Z",
+      "before": [
+        "compose/reads.js",
+        "compose/test/kernel.test.mjs"
+      ],
+      "finished": "2026-12-16T03:34:21Z",
+      "checked": "static",
+      "commit": "84334ae"
     }
   ],
   "greenCounts": {
