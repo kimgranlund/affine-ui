@@ -1,5 +1,5 @@
 {
-  "next": 444,
+  "next": 445,
   "green": 155,
   "layers": [
     {
@@ -12258,6 +12258,28 @@
       "checked": "static, pages",
       "commit": "dae1f86",
       "green": "green-155"
+    },
+    {
+      "id": "L-444",
+      "slug": "l-443-s-review-fixes-each-fixture-must-t",
+      "title": "L-443's review fixes: each fixture must turn its named rule red; controls for the layout, email, absent-text and link-count halves; the sentences that said the expectations were derived",
+      "files": [
+        "scripts/check/compose-pages.mjs",
+        "scripts/check/browser.mjs",
+        "docs/STATE.md",
+        "scripts/CLAUDE.md"
+      ],
+      "after": [
+        "L-443"
+      ],
+      "state": "done",
+      "asked": "2026-12-16T02:57:50Z",
+      "base": "59105a1",
+      "started": "2026-12-16T02:57:50Z",
+      "before": [],
+      "finished": "2026-12-16T03:04:37Z",
+      "checked": "static, pages",
+      "commit": "d890148"
     }
   ],
   "greenCounts": {

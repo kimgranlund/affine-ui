@@ -1,8 +1,9 @@
 // check.mjs's section "browser", the pages part: compose's exported screens drawn in an engine (L-443, closing L-421's "Not verified").
 // Every page is the text of the kernel's own `export` read (compose/reads.js `page()`), never hand-written HTML: the checkout script of compose/test/
 // replayed through a session, each of its screens in each of its states, and the same document in a theme with one constant changed. Each is served at
-// <check server>/__compose/<name>.html, and everything it links (tokens/, kit/) from the check's own server, which serves the repo root after the build: base=/.
-// What each page must show is derived here, in Node, from the exported text and the world, so a blank body cannot pass a rule read from the DOM.
+// <check server>/__compose/page.html (each in a page of its own), and everything it links (tokens/, kit/) from the check's own server, which serves the repo root after the build: base=/.
+// What each page must show (its ui-* tags, its stylesheet count, the text drawn and absent, the bound email) is written in SHOWS from the script, by hand, and
+// the theme's attributes and constant come from the world, so a blank body or a page that prints the wrong state cannot pass a rule read from the DOM.
 import { readFile } from 'node:fs/promises';
 import { at } from '../fs.mjs';
 import { createSession } from '../../compose/session.js';
@@ -116,8 +117,9 @@ export async function composePages({ context, base, name, check }) {
   const byId = Object.fromEntries(pages.map((p) => [p.id, p])), cb = byId['checkout-base'], cd = byId['checkout-declined'];
   const fx = [], fxProblems = [];
   if (cb && cd) {
-    const red = (f, rules) => Object.keys(f).length > 0 && Object.keys(f).every((k) => rules.includes(k));
-    fx.push(['a misspelt define path', faultsOf(await draw(context, base, cb.html.replace('button.define.js', 'button.defin.js'), cb.shows, {}, true), cb.shows), ['load', 'tags', 'height', 'drawn']]);
+    /** Red for its own reason: its named rule (the first) is red, and no rule outside the list. */
+    const red = (f, rules) => rules[0] in f && Object.keys(f).every((k) => rules.includes(k));
+    fx.push(['a misspelt define path', faultsOf(await draw(context, base, cb.html.replace('button.define.js', 'button.defin.js'), cb.shows, {}, true), cb.shows), ['tags', 'load', 'height', 'drawn']]);
     fx.push(['a console error of the page\'s own', faultsOf(await draw(context, base, cb.html.replace('</body>', '<script>console.error("x")</script></body>'), cb.shows), cb.shows), ['load']]);
     fx.push(['an emptied button stylesheet', faultsOf(await draw(context, base, cb.html, cb.shows, { '/kit/components/button/button.css': () => '' }), cb.shows), ['height']]);
     fx.push(['an emptied token stylesheet', faultsOf(await draw(context, base, cb.html, cb.shows, { '/tokens/tokens.motion.css': () => '' }), cb.shows), ['sheets']]);
@@ -125,9 +127,13 @@ export async function composePages({ context, base, name, check }) {
     fx.push(['the declined message styled away', faultsOf(await draw(context, base, cd.html.replace('<p>Your card was declined', '<p style="display: none">Your card was declined'), cd.shows), cd.shows), ['drawn']]);
     fx.push(['[hidden] drawn as a block', faultsOf(await draw(context, base, cb.html.replace('</head>', '<style>[hidden] { display: block; }</style></head>'), cb.shows), cb.shows), ['hidden']]);
     fx.push(['the token block dropped', themedRules(mThemedNoBlock, null), ['token']]);
+    fx.push(['the theme alone measured as the changed token', themedRules(mThemed, mThemed), ['layout']]);
+    fx.push(['the bound email emptied', faultsOf(await draw(context, base, cb.html.replace('value="ada@example.com"', 'value=""'), cb.shows), cb.shows), ['drawn']]);
+    fx.push(['the declined message printed in base', faultsOf(await draw(context, base, cb.html.replace('</ui-stack>', '<p>Your card was declined</p></ui-stack>'), cb.shows), cb.shows), ['drawn']]);
+    fx.push(['a stylesheet link dropped', faultsOf(await draw(context, base, cb.html.replace(/\n\s*<link rel="stylesheet" href="\/tokens\/tokens\.motion\.css">/, ''), cb.shows), cb.shows), ['sheets']]);
     fx.push(['the theme link dropped', themedRules(await themeCheck(noThemeLink(themed.html)), null), ['theme', 'sheets']]);
-    for (const [what, f, rules] of fx) if (!red(f, rules)) fxProblems.push(`fixture not red for its own reason: ${what} (red: ${Object.keys(f).join(', ') || 'none'}; expected only ${rules.join(' or ')})`);
+    for (const [what, f, rules] of fx) if (!red(f, rules)) fxProblems.push(`fixture not red for its own reason: ${what} (red: ${Object.keys(f).join(', ') || 'none'}; expected ${rules[0]} red, and none but ${rules.join(', ')})`);
   } else fxProblems.push('no checkout pages for the fixtures');
   check(!problems.length, `${name}: compose's exports drawn: the checkout script's ${pages.length} screens and states (checkout, checkout declined, done), each exported by the kernel with base=/ and drawn at 320px, load with no error or failed request, define each ui-* tag they print (done prints none), load every stylesheet (the token sheets with rules), draw a ui-button one control height tall, do not scroll sideways, draw the state's text and the bound email and no hidden element; the same checkout in ${THEME} with ${TOKEN} ${TOKEN_TO} carries the theme, its constant and the change, which adds its height to the button's`, problems.join(' | '));
-  check(fx.length === 9 && !fxProblems.length, `${name}: compose's exports drawn: a misspelt define path, a console error, an emptied button stylesheet, an emptied token stylesheet, a block wider than 320px, the declined message styled away, [hidden] drawn as a block, the token block dropped and the theme link dropped each leave only their own rule red, on fixtures`, fxProblems.join(' | '));
+  check(fx.length === 13 && !fxProblems.length, `${name}: compose's exports drawn: a misspelt define path, a console error, an emptied button stylesheet, an emptied token stylesheet, a stylesheet link dropped, a block wider than 320px, the declined message styled away, the declined message printed in base, the bound email emptied, [hidden] drawn as a block, the token block dropped, the theme alone measured as the changed token and the theme link dropped each turn their own rule red and no other, on fixtures`, fxProblems.join(' | '));
 }
