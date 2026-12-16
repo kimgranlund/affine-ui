@@ -25,7 +25,7 @@
 //   neither kit elements nor interactive), count, within, context (not reported where `within` already is), native-control (a native input, select, textarea or button inside a kit
 //   element that is not layout-only; not where `accepts` or `nested-interactive` already is), nested-interactive (interactive content in a native <a> or <button>, at any depth through
 //   elements that are not kit elements), created-part (upgraded mode only: a data-created element whose part its kit parent does not declare by "element"), pattern-not-loaded (a document, not a fragment,
-//   whose every stylesheet, linked, preloaded as a style or @imported by an inline style, is a tokens or kit file, with no script from a file and no inline script that imports a module other than a kit file or makes a link, that starts no loader with { patterns: true } (startLoader or an import of core/loader.js, L-444), using a pattern whose stylesheet it does not link; templates included, D218), and the named rules
+//   whose every stylesheet, linked, preloaded as a style or @imported by an inline style, is a tokens or kit file, with no script from a file and no inline script that imports a module other than a kit file or makes a link, that starts no loader with { patterns: true } (startLoader or an import of core/loader.js, L-461), using a pattern whose stylesheet it does not link; templates included, D218), and the named rules
 //   in RULES, applied to the tags and patterns whose manifest lists them (head-holds-title: a heading or description part directly in the surface, not in its head part; needs-alt: no alt attribute, alt="" being decorative, in a fragment too; sortable-heading-holds-button: a th with aria-sort holds one native button and nothing else). Of those, nests-small-controls and icon-only-needs-name look through the same wrappers; needs-text takes aria-label as
 //   the name of any tag but one of kind option (ui-option, ui-radio: their text alone); field-needs-label applies to a field that holds a control.
 //   Advice (does not fail): parse (above), content that is not interactive and not accepted (`accepts`), a broken `order`, a data-part under an element that is not a kit element
@@ -85,7 +85,7 @@ export const RULES = ['icon-only-needs-name', 'needs-name', 'needs-text', 'field
 export const ADVICE_RULES = ['option-label-in-part'];
 /** The errors every markup is checked for; a manifest's rule may not take one of these ids, a counter-example may break one. */
 /**
- * Each loader start in a script's code (comments stripped), as whether it may load patterns (L-452): the calls of `startLoader` and of each name it is imported as. A call is false only when the parse
+ * Each loader start in a script's code (comments stripped), as whether it may load patterns (L-467): the calls of `startLoader` and of each name it is imported as. A call is false only when the parse
  * proves the option off: one argument, or a second that is an object literal with no `patterns` key or one whose value is false, !1 or 0. A script that imports core/loader.js and makes no call it can
  * read counts as one start that may (true). @param {string} t @returns {boolean[]}
  */
@@ -530,7 +530,7 @@ export function validate(markup, catalog, { fragment = false, upgraded = false }
     const code = (t) => block(t).replace(/(^|[^:'"\w\\])\/\/[^\n]*/g, '$1');
     const textOf = (n) => n.children.map((c) => c.text ?? '').join('');
     const bare = (h) => h.split(/[?#]/)[0];
-    // What loads a stylesheet that a parse can see (L-443): a stylesheet link, a link preloaded as a style (a page switches its rel on load), and an inline style's @import.
+    // What loads a stylesheet that a parse can see (L-460): a stylesheet link, a link preloaded as a style (a page switches its rel on load), and an inline style's @import.
     const hrefs = [
       ...all.filter((n) => n.tag === 'link' && (/(^|\s)stylesheet(\s|$)/i.test(attr(n, 'rel') ?? '') || (/(^|\s)preload(\s|$)/i.test(attr(n, 'rel') ?? '') && /^style$/i.test(attr(n, 'as') ?? '')))).map((n) => bare(attr(n, 'href') ?? '')),
       ...all.filter((n) => n.tag === 'style').flatMap((n) => [...block(textOf(n)).matchAll(/@import\s*(?:url\(\s*)?["']?([^"')\s;]+)/gi)].map((m) => bare(m[1]))),
@@ -544,7 +544,7 @@ export function validate(markup, catalog, { fragment = false, upgraded = false }
       || [...t.matchAll(/\bimport\b\s*(?:[^'"`;]*?\bfrom\s*)?['"`]([^'"`]+)['"`]/g)].some((m) => !kitModule(m[1]));
     const scripts = all.filter((n) => n.tag === 'script');
     const judged = hrefs.length > 0 && hrefs.every(affine) && !scripts.some((n) => has(n, 'src') || hidden(code(textOf(n))));
-    // The loader links a pattern's sheet only when started with { patterns: true } (D223). A start counts as loading patterns unless the parse proves it does not (L-452):
+    // The loader links a pattern's sheet only when started with { patterns: true } (D223). A start counts as loading patterns unless the parse proves it does not (L-467):
     // a call with one argument, or a second that is an object literal with no `patterns` key or one set to false, !1 or 0. Options it cannot read (a variable, a shorthand, a name) count.
     const loader = scripts.some((n) => { const t = code(textOf(n)); return /\bstartLoader\s*\(|core\/loader\.js['"]/.test(t) && loaderStarts(t).some((on) => on); });
     if (judged && !loader) {

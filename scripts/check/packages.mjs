@@ -587,7 +587,7 @@ section('packages');
       check(real.every((r) => !r.bad.length && !r.roles.length && r.steps === 144) && roles.length > 20 && mismatches(digit, 'light').bad.length === 1 && mismatches(hexed, 'light').bad.length === 1 && roleBad(rolled, 'light').includes('--color-under-2'), `@affine-ui/tokens: in each file the 144 scale steps (the six scales' 1 to 12 and a1 to a12) keep the source file's own digits (OKLCH components, sRGB components and alpha, no hex, none rounded), and each of the ${roles.length} roles is a reference to the step the built stylesheet points it at in that scheme; one digit moved by 0.0001, a hex added and a role pointed elsewhere each fail`, real.flatMap((r) => [...r.bad, ...r.roles]).slice(0, 3).join(' | '));
     }
   }
-  // @affine-ui/compose (D224, L-454): installed beside the catalog, the kit and the tokens as a project gets them, its bin runs by the link npm makes (node_modules/.bin), describes its commands,
+  // @affine-ui/compose (D224, L-469): installed beside the catalog, the kit and the tokens as a project gets them, its bin runs by the link npm makes (node_modules/.bin), describes its commands,
   // replays the recorded checkout script, exports a page whose every address is a file of the built packages on the CDN at the version and that the validator passes, prints the same markup as the
   // repo's door, and serves the MCP door's four tools; without @affine-ui/catalog installed it cannot run (the dependency is real)
   {

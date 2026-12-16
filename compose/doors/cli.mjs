@@ -54,7 +54,7 @@ export async function cli(argv, { world, out, err, stdin, input, output, random 
   }
 }
 
-// Run as the entry: argv[1] may be a link (npm's node_modules/.bin/affine-ui-compose), so its real path is what this module's URL is compared with (L-455).
+// Run as the entry: argv[1] may be a link (npm's node_modules/.bin/affine-ui-compose), so its real path is what this module's URL is compared with (L-470).
 const { realpathSync } = await import('node:fs'), { pathToFileURL } = await import('node:url');
 const entry = (() => { try { return process.argv[1] ? pathToFileURL(realpathSync(process.argv[1])).href : ''; } catch { return ''; } })();
 if (entry && import.meta.url === entry) {

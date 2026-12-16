@@ -115,7 +115,7 @@ await test('loader: a define file is imported only after the tag\'s stylesheets 
   } finally { f.remove(); }
 });
 
-await test('loader: without { patterns: true } (L-444, Kim\'s pick) a pattern\'s element links nothing, in the markup, inserted later or given its class later; a tag still loads', async () => {
+await test('loader: without { patterns: true } (L-461, Kim\'s pick) a pattern\'s element links nothing, in the markup, inserted later or given its class later; a tag still loads', async () => {
   const f = await frame('<span class="badge">New</span><table class="table"><tr><td>1</td></tr></table>');
   try {
     const d = f.contentDocument, w = f.contentWindow;

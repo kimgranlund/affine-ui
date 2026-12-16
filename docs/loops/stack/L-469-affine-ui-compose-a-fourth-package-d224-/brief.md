@@ -1,4 +1,4 @@
-# L-454: @affine-ui/compose, a fourth package (D224): the kernel and its CLI, MCP and store doors, a world read from @affine-ui/catalog and @affine-ui/kit at the same version plus world.json (constants, themes, the A2UI tables), the bin affine-ui-compose; held by the package checks and by runs of the installed bin (describe, a line, an export of CDN addresses, the MCP door's tools)
+# L-469: @affine-ui/compose, a fourth package (D224): the kernel and its CLI, MCP and store doors, a world read from @affine-ui/catalog and @affine-ui/kit at the same version plus world.json (constants, themes, the A2UI tables), the bin affine-ui-compose; held by the package checks and by runs of the installed bin (describe, a line, an export of CDN addresses, the MCP door's tools)
 
 Status: record.
 

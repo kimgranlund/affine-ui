@@ -1,5 +1,5 @@
 {
-  "next": 456,
+  "next": 471,
   "green": 154,
   "layers": [
     {
@@ -12238,7 +12238,7 @@
       "green": "green-154"
     },
     {
-      "id": "L-443",
+      "id": "L-460",
       "slug": "the-validator-judges-pattern-not-loaded-",
       "title": "The validator judges pattern-not-loaded only on what it can see: an inline style's @import and a preloaded style count as links; an inline script that imports a module or adds a link makes the page unjudged (PR 7 review note 1)",
       "files": [
@@ -12257,7 +12257,7 @@
       "commit": "fe161c2"
     },
     {
-      "id": "L-444",
+      "id": "L-461",
       "slug": "the-loader-links-pattern-stylesheets-onl",
       "title": "The loader links pattern stylesheets only when asked: startLoader(table, { patterns: true }) (Kim's pick on the card, 2026-12-16), so a page already running it keeps its own table.table and div.alert; the examples, the index.json page and the READMEs pass it, and the validator counts only such a start",
       "files": [
@@ -12290,35 +12290,9 @@
       "commit": "b3bb6df"
     },
     {
-      "id": "L-445",
-      "slug": "x",
-      "title": "x",
-      "files": [
-        "x"
-      ],
-      "after": [],
-      "state": "dropped",
-      "asked": "2026-12-16T02:00:36Z",
-      "note": "added by mistake"
-    },
-    {
-      "id": "L-446",
+      "id": "L-462",
       "slug": "the-patterns-guide-says-the-loader-links",
-      "title": "The patterns guide says the loader links a pattern's sheet only when started with { patterns: true } (L-444)",
-      "files": [
-        "kit/patterns/CLAUDE.md"
-      ],
-      "after": [
-        "L-444"
-      ],
-      "state": "dropped",
-      "asked": "2026-12-16T02:00:44Z",
-      "note": "re-added without --after, to be done with L-444"
-    },
-    {
-      "id": "L-447",
-      "slug": "the-patterns-guide-says-the-loader-links",
-      "title": "The patterns guide says the loader links a pattern's sheet only when started with { patterns: true } (L-444)",
+      "title": "The patterns guide says the loader links a pattern's sheet only when started with { patterns: true } (L-461)",
       "files": [
         "kit/patterns/CLAUDE.md"
       ],
@@ -12351,7 +12325,7 @@
       "commit": "6458b16"
     },
     {
-      "id": "L-448",
+      "id": "L-463",
       "slug": "each-package-says-where-to-start-at-its-",
       "title": "Each package says where to start at its CDN root: a generated llms.txt (the start at index.json, this package's files, the other two packages), named in its README; and the root README's agent steps start from the CDN, the install second (agent-affordances A4, A8)",
       "files": [
@@ -12376,9 +12350,9 @@
       "commit": "73ad5d3"
     },
     {
-      "id": "L-449",
+      "id": "L-464",
       "slug": "the-packages-pack-and-export-their-llms-",
-      "title": "The packages pack and export their llms.txt, and the package-file check expects it (L-448's scope)",
+      "title": "The packages pack and export their llms.txt, and the package-file check expects it (L-463's scope)",
       "files": [
         "scripts/check/packages.mjs",
         "packages/kit/package.json",
@@ -12406,7 +12380,7 @@
       "commit": "38f2404"
     },
     {
-      "id": "L-450",
+      "id": "L-465",
       "slug": "the-metric-figure-sits-on-its-own-line-t",
       "title": "The metric figure sits on its own line, --type-heading plus --type-leading, as every role does (line = size + leading), where it sat on the title line and under the editorial theme its 26px text overflowed a 24px line (the review of PR 7, note 3)",
       "files": [
@@ -12425,9 +12399,9 @@
       "commit": "452814b"
     },
     {
-      "id": "L-451",
+      "id": "L-466",
       "slug": "records-d223-the-loader-s-pattern-rows-o",
-      "title": "Records: D223 (the loader's pattern rows opt-in), D224 (Compose published as @affine-ui/compose, to build), L-443 to L-450 in STATE, and what the next release's news must say",
+      "title": "Records: D223 (the loader's pattern rows opt-in), D224 (Compose published as @affine-ui/compose, to build), L-460 to L-465 in STATE, and what the next release's news must say",
       "files": [
         "docs/decisions.md",
         "docs/STATE.md"
@@ -12443,9 +12417,9 @@
       "commit": "b81e7a7"
     },
     {
-      "id": "L-452",
+      "id": "L-467",
       "slug": "the-review-of-l-443-to-l-451-fable-patte",
-      "title": "The review of L-443 to L-451 (Fable): pattern-not-loaded reads a loader start as patterns-off only where the parse proves it (no options, or an object literal with no patterns key or a false one) and leaves every other spelling unjudged; a page's own components/ or core/ module is not a kit file; @import with no space and a minified import are read; the message says { patterns: true }; the catalog's llms.txt says npx -p; README step 1 says from the release after 0.45.0; the llms.txt fixtures print on their own line",
+      "title": "The review of L-460 to L-466 (Fable): pattern-not-loaded reads a loader start as patterns-off only where the parse proves it (no options, or an object literal with no patterns key or a false one) and leaves every other spelling unjudged; a page's own components/ or core/ module is not a kit file; @import with no space and a minified import are read; the message says { patterns: true }; the catalog's llms.txt says npx -p; README step 1 says from the release after 0.45.0; the llms.txt fixtures print on their own line",
       "files": [
         "scripts/validate.mjs",
         "scripts/check/schema.mjs",
@@ -12469,7 +12443,7 @@
       "commit": "861db9c"
     },
     {
-      "id": "L-453",
+      "id": "L-468",
       "slug": "compose-s-export-takes-its-file-addresse",
       "title": "Compose's export takes its file addresses from the world when the world names them (world.files: tokens(theme), href(path)), so an installed @affine-ui/compose can write a page of CDN addresses; the repo's world names none and keeps the repo paths under base (D224, step 1)",
       "files": [
@@ -12490,7 +12464,7 @@
       "commit": "84334ae"
     },
     {
-      "id": "L-454",
+      "id": "L-469",
       "slug": "affine-ui-compose-a-fourth-package-d224-",
       "title": "@affine-ui/compose, a fourth package (D224): the kernel and its CLI, MCP and store doors, a world read from @affine-ui/catalog and @affine-ui/kit at the same version plus world.json (constants, themes, the A2UI tables), the bin affine-ui-compose; held by the package checks and by runs of the installed bin (describe, a line, an export of CDN addresses, the MCP door's tools)",
       "files": [
@@ -12520,7 +12494,7 @@
       "commit": "660040b"
     },
     {
-      "id": "L-455",
+      "id": "L-470",
       "slug": "the-compose-cli-runs-as-its-own-entry-wh",
       "title": "The compose CLI runs as its own entry when started through a link (npm's node_modules/.bin): it compares its URL with the real path of argv[1], where a link's path never matched and the bin printed nothing",
       "files": [

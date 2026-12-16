@@ -273,10 +273,10 @@ for (const m of list) {
     ['pattern-not-loaded', '<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@affine-ui/tokens@0.45.0/reset.css"><span class="badge">New</span>', {}, ['pattern-not-loaded']],
     ['pattern-not-loaded: its sheet linked', '<link rel="stylesheet" href="tokens/reset.css"><link rel="stylesheet" href="kit/patterns/badge/badge.css"><span class="badge">New</span>', {}, []],
     ['pattern-not-loaded: the loader started with patterns', '<link rel="stylesheet" href="tokens/reset.css"><script type="module">startLoader(table, { patterns: true });</script><span class="badge">New</span>', {}, []],
-    ['pattern-not-loaded: the loader started without patterns (L-444)', '<link rel="stylesheet" href="tokens/reset.css"><script type="module">startLoader(table);</script><span class="badge">New</span>', {}, ['pattern-not-loaded']],
+    ['pattern-not-loaded: the loader started without patterns (L-461)', '<link rel="stylesheet" href="tokens/reset.css"><script type="module">startLoader(table);</script><span class="badge">New</span>', {}, ['pattern-not-loaded']],
     ['pattern-not-loaded: the loader started with patterns false', '<link rel="stylesheet" href="tokens/reset.css"><script type="module">startLoader(table, { patterns: false });</script><span class="badge">New</span>', {}, ['pattern-not-loaded']],
     ['pattern-not-loaded: patterns: true only in a comment', '<link rel="stylesheet" href="tokens/reset.css"><script type="module">startLoader(table /* , { patterns: true } */);</script><span class="badge">New</span>', {}, ['pattern-not-loaded']],
-    // L-452 (the review of L-444): a start is patterns-off only where the parse proves it; any other spelling of the option leaves the page unjudged
+    // L-467 (the review of L-461): a start is patterns-off only where the parse proves it; any other spelling of the option leaves the page unjudged
     ['pattern-not-loaded: the option quoted', '<link rel="stylesheet" href="tokens/reset.css"><script type="module">startLoader(table, { "patterns": true });</script><span class="badge">New</span>', {}, []],
     ['pattern-not-loaded: the option single-quoted', '<link rel="stylesheet" href="tokens/reset.css"><script type="module">startLoader(table, { \'patterns\': true });</script><span class="badge">New</span>', {}, []],
     ['pattern-not-loaded: the option as !0', '<link rel="stylesheet" href="tokens/reset.css"><script type="module">startLoader(table,{patterns:!0});</script><span class="badge">New</span>', {}, []],
@@ -298,7 +298,7 @@ for (const m of list) {
     ['pattern-not-loaded: the loader imported under another name', '<link rel="stylesheet" href="tokens/reset.css"><script type="module">import { startLoader as go } from \'@affine-ui/kit/core/loader.js\'; go(t, { patterns: true });</script><span class="badge">New</span>', {}, []],
     ['pattern-not-loaded: a theme file under tokens/ is a tokens file', '<link rel="stylesheet" href="dist/packages/tokens/themes/affine.css"><span class="badge">New</span>', {}, ['pattern-not-loaded']],
     ['pattern-not-loaded: a fragment', '<link rel="stylesheet" href="tokens/reset.css"><span class="badge">New</span>', { fragment: true }, []],
-    // What a parse can see of a page that loads CSS another way (L-443, the review of PR 7): an inline style's @import and a preloaded style are links; an inline script that
+    // What a parse can see of a page that loads CSS another way (L-460, the review of PR 7): an inline style's @import and a preloaded style are links; an inline script that
     // imports a module that is not the kit's, or makes a link, may load the sheet, so the page is not judged
     ['pattern-not-loaded: an inline style @imports its sheet', '<link rel="stylesheet" href="tokens/reset.css"><style>@import url("kit/patterns/badge/badge.css");</style><span class="badge">New</span>', {}, []],
     ['pattern-not-loaded: an inline style @imports its sheet by a bare string', '<link rel="stylesheet" href="tokens/reset.css"><style>@import "kit/patterns/badge/badge.css" layer(kit);</style><span class="badge">New</span>', {}, []],

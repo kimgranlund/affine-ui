@@ -1,4 +1,4 @@
-# L-444: The loader links pattern stylesheets only when asked: startLoader(table, { patterns: true }) (Kim's pick on the card, 2026-12-16), so a page already running it keeps its own table.table and div.alert; the examples, the index.json page and the READMEs pass it, and the validator counts only such a start
+# L-461: The loader links pattern stylesheets only when asked: startLoader(table, { patterns: true }) (Kim's pick on the card, 2026-12-16), so a page already running it keeps its own table.table and div.alert; the examples, the index.json page and the READMEs pass it, and the validator counts only such a start
 
 Status: record.
 

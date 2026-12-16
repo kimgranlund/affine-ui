@@ -33,6 +33,6 @@ export default definePattern({
   example: "<dl class=\"metric\"><div><dt>Passes</dt><dd>11,345</dd></div><div><dt>Failed</dt><dd>0</dd></div><div><dt>Took</dt><dd>4 min</dd></div></dl>",
   notes: [
     "Made for status and report pages (issue #2, D219): a figure with its label, which pages had written as their own markup.",
-    "The label's fallbacks are over 14 and the figure's over 24, their own font sizes at 16px; the figure's line is its size plus the leading, as every type role's (L-450), so under a theme that enlarges the heading it never overflows its line.",
+    "The label's fallbacks are over 14 and the figure's over 24, their own font sizes at 16px; the figure's line is its size plus the leading, as every type role's (L-465), so under a theme that enlarges the heading it never overflows its line.",
   ],
 });

@@ -1,4 +1,4 @@
-# L-448: Each package says where to start at its CDN root: a generated llms.txt (the start at index.json, this package's files, the other two packages), named in its README; and the root README's agent steps start from the CDN, the install second (agent-affordances A4, A8)
+# L-463: Each package says where to start at its CDN root: a generated llms.txt (the start at index.json, this package's files, the other two packages), named in its README; and the root README's agent steps start from the CDN, the install second (agent-affordances A4, A8)
 
 Status: record.
 

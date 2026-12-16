@@ -1,4 +1,4 @@
-# L-449: The packages pack and export their llms.txt, and the package-file check expects it (L-448's scope)
+# L-464: The packages pack and export their llms.txt, and the package-file check expects it (L-463's scope)
 
 Status: record.
 

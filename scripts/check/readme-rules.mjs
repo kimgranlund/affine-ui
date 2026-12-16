@@ -145,7 +145,7 @@ export function cdnProblems(readme, version, built) {
   return problems;
 }
 /**
- * What is wrong with a package's llms.txt (L-448, agent-affordances A4), what a reader who opens the package's CDN root finds first: `text` as built ('' when there is none), `ctx` { name, version, built }.
+ * What is wrong with a package's llms.txt (L-463, agent-affordances A4), what a reader who opens the package's CDN root finds first: `text` as built ('' when there is none), `ctx` { name, version, built }.
  * It opens with `# @affine-ui/<name>` and a `> ` summary line, names the catalog's index.json at the version as the place to start, links each other package's llms.txt at the version,
  * and every CDN address in it is a file of a built package at that version; it writes no node_modules path. Each rule has a message of its own.
  */

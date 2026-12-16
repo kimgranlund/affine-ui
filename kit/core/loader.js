@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * loader.js: the loader (L-208): a page links the token files and starts this once; each `ui-*`, `block-*` or `shell-*` tag that appears, in the markup or inserted later, brings its own files the first time,
- * and, when started with `{ patterns: true }` (L-444), so does each pattern (D218): a key with a `.` is its selector (`span.badge`), matched by `Element.matches`, also when an element gains the class later.
+ * and, when started with `{ patterns: true }` (L-461), so does each pattern (D218): a key with a `.` is its selector (`span.badge`), matched by `Element.matches`, also when an element gains the class later.
  * Without it the pattern rows are skipped, so a page's own `table.table` or `div.alert` keeps its own look. It imports nothing.
  *
  *   import { startLoader } from '@affine-ui/kit/core/loader.js';
