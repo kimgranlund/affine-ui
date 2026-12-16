@@ -1,5 +1,5 @@
 {
-  "next": 474,
+  "next": 475,
   "green": 159,
   "layers": [
     {
@@ -12872,6 +12872,23 @@
       "checked": "static, pages",
       "commit": "855948d",
       "green": "green-159"
+    },
+    {
+      "id": "L-474",
+      "slug": "ui-popover-s-tests-wait-for-the-toggle-t",
+      "title": "ui-popover's tests wait for the toggle the browser queued after its own close (Escape, a press outside) before they read open: WebKit ran that task 46ms after the hide in a serial full check, after calm's two frames, so the modal select line read open true (the coordinator's 'find the root cause'; a late toggle now forced in that line)",
+      "files": [
+        "kit/test/popover.test.js"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-16T06:18:27Z",
+      "base": "b9d7a1b",
+      "started": "2026-12-16T06:18:27Z",
+      "before": [],
+      "finished": "2026-12-16T06:25:50Z",
+      "checked": "static, popover",
+      "commit": "f97ceb9"
     }
   ],
   "greenCounts": {

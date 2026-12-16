@@ -21,7 +21,15 @@ const isOpen = (p) => p.matches(':popover-open');
 /** The popover's shape: the property, the platform, the custom state, the trigger's aria-expanded. */
 const shape = (p) => [p.open, isOpen(p), p.matches(':state(open)'), p.trigger?.getAttribute('aria-expanded') ?? null];
 const OPEN = [true, true, true, 'true'], SHUT = [false, false, false, 'false'];
-const calm = async (p) => { await p.settled; await frames(); await p.settled; };
+// `open` follows the browser's own close (Escape, a press outside) at its toggle, a task that may come after any number of frames
+// (WebKit, 46ms after the hide in a serial full check: L-474), so calm also waits until `open` agrees with :popover-open.
+const calm = async (p) => { await p.settled; await frames(); await p.settled; await until(() => p.open === isOpen(p), 1000); await p.settled; };
+/** Holds each trusted `toggle` of `el` for `ms` and fires it then, as WebKit did in a serial full check, 46ms after its hide (L-474). Returns the undo. */
+const lateToggle = (el, ms) => {
+  const late = (/** @type {ToggleEvent} */ e) => { if (e.target !== el || !e.isTrusted) return; e.stopImmediatePropagation(); setTimeout(() => el.dispatchEvent(new ToggleEvent('toggle', { oldState: e.oldState, newState: e.newState })), ms); };
+  window.addEventListener('toggle', late, true);
+  return () => window.removeEventListener('toggle', late, true);
+};
 const click = async (el) => { await drive([{ click: mid(el) }]); };
 
 const share = (f, extra = '', side = '') => `<div class="scope" id="w" style="font-size:${f}px"><ui-button id="t" style="position:fixed;top:60px;left:40px;${extra}">Share</ui-button>`
@@ -249,10 +257,13 @@ for (const modal of [false, true]) {
     await press('Escape');
     await calm(p);
     eq([listOf(box).matches(':popover-open'), ...shape(p), document.activeElement === box, d ? d.open : null], [false, ...OPEN, true, d ? true : null], 'first Escape: the list closes only');
+    // The browser's close: its toggle is a task, which may run after any number of frames; here it is held 150ms.
+    const undo = lateToggle(p, 150);
     await press('Escape');
     await calm(p);
+    undo();
     await until(() => document.activeElement === t, 500);
-    eq([...shape(p), document.activeElement?.id, d ? d.open : null], [...SHUT, 't', d ? true : null], 'second Escape: the popover closes, focus on the trigger');
+    eq([...shape(p), document.activeElement?.id, d ? d.open : null], [...SHUT, 't', d ? true : null], 'second Escape, its toggle 150ms late: the popover closes, focus on the trigger');
   });
 }
 
