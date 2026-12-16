@@ -12447,7 +12447,7 @@
       "before": [],
       "finished": "2026-12-16T03:33:01Z",
       "checked": "static, pages",
-      "commit": "f9073cb"
+      "commit": "4b3419b"
     },
     {
       "id": "L-451",
@@ -12457,7 +12457,7 @@
         "scripts/check/entry-files.mjs"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-16T03:16:48Z",
       "base": "58c3607",
       "started": "2026-12-16T03:16:48Z",
@@ -12465,7 +12465,10 @@
         "scripts/check/browser.mjs",
         "scripts/check/package-rules.mjs",
         "scripts/check/icon-csp.mjs"
-      ]
+      ],
+      "finished": "2026-12-16T03:33:01Z",
+      "checked": "static, pages",
+      "commit": "1b885de"
     }
   ],
   "greenCounts": {
