@@ -1,5 +1,5 @@
 {
-  "next": 480,
+  "next": 481,
   "green": 161,
   "layers": [
     {
@@ -13014,6 +13014,31 @@
       "finished": "2026-12-16T18:57:03Z",
       "checked": "static",
       "commit": "924ce93"
+    },
+    {
+      "id": "L-480",
+      "slug": "c1-parity-across-three-doors-the-checkou",
+      "title": "C1 parity across three doors: the checkout script through the CLI, the MCP server and the typed JS API at the same digest and the same printed result after every line; four refusals (an unknown id, no place, an added validator error, a line missing its text) with the same code, message and corrected line and no change in each; an agent's screen removal a proposal alike; negative controls: a misspelt JS argument and a door with no gate (the Compose pure-function API spec, step 4)",
+      "files": [
+        "compose/",
+        "scripts/check/compose.mjs"
+      ],
+      "after": [
+        "L-479"
+      ],
+      "state": "done",
+      "asked": "2026-12-16T18:58:49Z",
+      "base": "a1b22f6",
+      "started": "2026-12-16T18:58:49Z",
+      "before": [
+        "compose/test/doors.test.mjs",
+        "compose/test/rules.mjs",
+        "scripts/check/compose.mjs",
+        "compose/test/parity.test.mjs"
+      ],
+      "finished": "2026-12-16T19:02:14Z",
+      "checked": "static",
+      "commit": "1c151a1"
     }
   ],
   "greenCounts": {

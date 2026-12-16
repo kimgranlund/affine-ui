@@ -11,6 +11,7 @@
  *   doorFaults(files)             a door that applies steps, decides policy or reads the op table
  *   budgetFaults(tools, index)    a tool description over its budget or holding an example, an index over its budget
  *   apiFaults(api, commands)      the row-function bijection of api.js: a command with no function, a function with no command
+ *   parityFaults(traces)          doors that differ on one compose line: its digest after, or its text where both doors printed one
  *   registryFaults(reg, table, ops, hashes)   compose/registry.json against the table and OPS: a command or step missing, extra or out of order, a field that differs, a hash that is not the session's
  */
 import { parse } from '../spell.js';
@@ -96,6 +97,23 @@ export function apiFaults(api, commands) {
     const holder = where === 'top' ? api : api.read ?? {};
     for (const [fn, name] of list) if (typeof holder[fn] !== 'function') out.push(`the command ${name} has no function ${where === 'top' ? '' : 'read.'}${fn}`);
     for (const [k, v] of Object.entries(holder)) if (!(where === 'top' && ['session', 'read'].includes(k)) && !list.some(([fn]) => fn === k)) out.push(`${where === 'top' ? '' : 'read.'}${k}${typeof v === 'function' ? ' is a function with no command' : ' is no command'}`);
+  }
+  return out;
+}
+/**
+ * The doors' traces of the same compose lines, `{ door: [{ line, digest, text? }] }`, against the first door's: the same lines in order, the same digest after each, and,
+ * where both carry one, the same text (the rendered result: a diff, or a refusal's code, message and corrected line).
+ * @param {Record<string, { line: string, digest: string, text?: string }[]>} traces
+ */
+export function parityFaults(traces) {
+  const out = [], [[first, base], ...rest] = Object.entries(traces);
+  for (const [door, trace] of rest) {
+    if (trace.length !== base.length) { out.push(`${door} ran ${trace.length} lines, ${first} ${base.length}`); continue; }
+    trace.forEach((t, i) => {
+      if (t.line !== base[i].line) out.push(`line ${i + 1}: ${door} ran ${JSON.stringify(t.line)}, ${first} ${JSON.stringify(base[i].line)}`);
+      else if (t.digest !== base[i].digest) out.push(`${t.line}: ${door} ends at ${t.digest}, ${first} at ${base[i].digest}`);
+      else if (t.text !== undefined && base[i].text !== undefined && t.text !== base[i].text) out.push(`${t.line}: ${door} says ${JSON.stringify(t.text.slice(0, 120))}, ${first} ${JSON.stringify(base[i].text.slice(0, 120))}`);
+    });
   }
   return out;
 }
