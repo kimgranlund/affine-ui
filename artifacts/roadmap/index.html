@@ -924,19 +924,13 @@ body { line-height: var(--type-line-body, 1.5em); }
 <div><dt>Patterns</dt><dd>32</dd></div>
 <div><dt>Blocks and shells</dt><dd>9</dd></div>
 <div><dt>Token groups</dt><dd>13</dd></div>
-<div><dt>Layers done</dt><dd>460</dd></div>
-<div><dt>Layers open</dt><dd>1</dd></div>
+<div><dt>Layers done</dt><dd>461</dd></div>
+<div><dt>Layers open</dt><dd>0</dd></div>
 </dl>
 </header>
 <section>
 <h2>Open work</h2>
-<div class="scroll"><table class="table">
-<caption>Active and queued stack layers</caption>
-<thead><tr><th scope="col">Layer</th><th scope="col">State</th><th scope="col">What</th></tr></thead>
-<tbody>
-<tr><td>L-476</td><td>active</td><td>Roadmap and Agent System as generated pages (the user's 'update Affine UI Runs, Affine UI Roadmap, Affine UI Agent System, Affine UI Components and keep them updated'): docs/dist/roadmap.html and docs/dist/agent-system.html built from the records by scripts/build/record-pages.mjs, their registry rows generated with a source and a published hash, their copies in artifacts/ the built pages</td></tr>
-</tbody>
-</table></div>
+<div class="prose"><p>No stack layer is active or queued.</p></div>
 </section>
 <section>
 <h2>Tracked</h2>
@@ -1285,7 +1279,7 @@ body { line-height: var(--type-line-body, 1.5em); }
 <caption>Newest first, from the queue</caption>
 <thead><tr><th scope="col">Layer</th><th scope="col">Finished</th><th scope="col">State</th><th scope="col">What</th></tr></thead>
 <tbody>
-<tr><td>L-476</td><td></td><td>active</td><td>Roadmap and Agent System as generated pages (the user's 'update Affine UI Runs, Affine UI Roadmap, Affine UI Agent System, Affine UI Components and keep them updated'): docs/dist/roadmap.html and docs/dist/agent-system.html built from the records by scripts/build/record-pages.mjs, their registry rows generated with a source and a published hash, their copies in artifacts/ the built pages</td></tr>
+<tr><td>L-476</td><td>2026-12-16</td><td>done</td><td>Roadmap and Agent System as generated pages (the user's 'update Affine UI Runs, Affine UI Roadmap, Affine UI Agent System, Affine UI Components and keep them updated'): docs/dist/roadmap.html and docs/dist/agent-system.html built from the records by scripts/build/record-pages.mjs, their registry rows generated with a source and a published hash, their copies in artifacts/ the built pages</td></tr>
 <tr><td>L-475</td><td>2026-12-16</td><td>done</td><td>The registry's pages point at their copies published from the AFFINE-UI project (the user's 'ok do that then', to 'add all the artifacts to the Artifacts view'): the artifacts/ pages republished there as new artifacts, the Runs board's database seeded from board.mjs, every url in docs/registry.ts and the board's link in docs/loops/README.md moved to the new links</td></tr>
 <tr><td>L-474</td><td>2026-12-16</td><td>done</td><td>ui-popover's tests wait for the toggle the browser queued after its own close (Escape, a press outside) before they read open: WebKit ran that task 46ms after the hide in a serial full check, after calm's two frames, so the modal select line read open true (the coordinator's 'find the root cause'; a late toggle now forced in that line)</td></tr>
 <tr><td>L-473</td><td>2026-12-16</td><td>done</td><td>PR 10's re-review note: the fixture line and comment say each fixture turns only its own rule red; it turns its named rule red and none outside its list</td></tr>
