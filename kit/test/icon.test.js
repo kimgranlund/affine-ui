@@ -65,7 +65,7 @@ await test('ui-icon: the module source imports the module of the size\'s weight 
   delete window.fetch; // the module source needs no fetch at all
   try {
     setIconSource('module');
-    const el = await mount('<div><ui-icon name="fixture-bell" size="sm" id="s"></ui-icon><ui-icon name="fixture-bell" id="m"></ui-icon><ui-icon name="missing-module" id="n"><svg id="own"></svg></ui-icon><ui-icon name="../modules/regular/fixture-bell" id="p"></ui-icon><ui-icon name="Fixture-Bell" id="u"></ui-icon><ui-icon name="no-d" id="x"></ui-icon><ui-icon name="empty-d" id="y"></ui-icon></div>');
+    const el = await mount('<div><ui-icon name="fixture-bell" size="sm" id="s"></ui-icon><ui-icon name="fixture-bell" id="m"></ui-icon><ui-icon name="missing-module" id="n"><svg id="own"></svg></ui-icon><ui-icon name="../regular/fixture-bell" id="p"></ui-icon><ui-icon name="Fixture-Bell" id="u"></ui-icon><ui-icon name="no-d" id="x"></ui-icon><ui-icon name="empty-d" id="y"></ui-icon></div>');
     const d = (id) => el.querySelector(`#${id} > svg[data-part="glyph"] > path`)?.getAttribute('d') ?? null;
     await until(() => d('s') && d('m')); await wait(300); await soon();
     eq([d('s'), d('m')], ['M0 0h1v1z', 'M0 0h2v2z'], 'sm draws the bold module and md the regular one: two weights, two drawings');

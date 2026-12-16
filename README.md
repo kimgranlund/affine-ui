@@ -8,7 +8,7 @@ A person writes the markup, or a CMS does, or an agent: each `ui-*` element is p
 npm install @affine-ui/kit @affine-ui/catalog   # the kit brings @affine-ui/tokens
 ```
 
-The packages are on npm at 0.45.0 and jsDelivr serves them. To work on Affine itself, clone it:
+`@affine-ui/tokens`, `@affine-ui/kit` and `@affine-ui/catalog` are on npm at 0.45.0 and jsDelivr serves them; `@affine-ui/icons` is published from the release after 0.45.0. To work on Affine itself, clone it:
 
 ```bash
 git clone https://github.com/kimgranlund/affine-ui && cd affine-ui

@@ -1,5 +1,5 @@
 {
-  "next": 452,
+  "next": 453,
   "green": 156,
   "layers": [
     {
@@ -12469,6 +12469,27 @@
       "finished": "2026-12-16T03:33:01Z",
       "checked": "static, pages",
       "commit": "1b885de"
+    },
+    {
+      "id": "L-452",
+      "slug": "the-review-of-issue-1-fable-a-bad-name-t",
+      "title": "The review of issue #1 (Fable): a bad-name test that can fail for the name guard, requires.network's sentence true under the module source, the icons CHANGELOG and README say icons is first published after 0.45.0",
+      "files": [
+        "kit/test/icon.test.js",
+        "kit/components/icon/icon.manifest.ts",
+        "scripts/build/packages.mjs",
+        "README.md",
+        "llms.txt"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-16T03:47:49Z",
+      "base": "46ba03a",
+      "started": "2026-12-16T03:47:49Z",
+      "before": [],
+      "finished": "2026-12-16T03:54:36Z",
+      "checked": "static, icon",
+      "commit": "6490190"
     }
   ],
   "greenCounts": {
