@@ -113,7 +113,7 @@ export async function composePages({ context, base, name, check }) {
   const mThemedNoBlock = await themeCheck(noBlock(themed.html));
   const mThemed = await themeCheck(themed.html);
   for (const [rule, why] of Object.entries(themedRules(mThemed, mThemedNoBlock))) problems.push(`checkout in ${THEME} with ${TOKEN} ${TOKEN_TO} (${rule}): ${why}`);
-  // the negative controls: each must leave exactly its own rule red, every other rule holding
+  // the negative controls: each must turn its named rule (the first of its list) red and no rule outside its list
   const byId = Object.fromEntries(pages.map((p) => [p.id, p])), cb = byId['checkout-base'], cd = byId['checkout-declined'];
   const fx = [], fxProblems = [];
   if (cb && cd) {
@@ -135,5 +135,5 @@ export async function composePages({ context, base, name, check }) {
     for (const [what, f, rules] of fx) if (!red(f, rules)) fxProblems.push(`fixture not red for its own reason: ${what} (red: ${Object.keys(f).join(', ') || 'none'}; expected ${rules[0]} red, and none but ${rules.join(', ')})`);
   } else fxProblems.push('no checkout pages for the fixtures');
   check(!problems.length, `${name}: compose's exports drawn: the checkout script's ${pages.length} screens and states (checkout, checkout declined, done), each exported by the kernel with base=/ and drawn at 320px, load with no error or failed request, define each ui-* tag they print (done prints none), load every stylesheet (the token sheets with rules), draw a ui-button one control height tall, do not scroll sideways, draw the state's text and the bound email and no hidden element; the same checkout in ${THEME} with ${TOKEN} ${TOKEN_TO} carries the theme, its constant and the change, which adds its height to the button's`, problems.join(' | '));
-  check(fx.length === 13 && !fxProblems.length, `${name}: compose's exports drawn: a misspelt define path, a console error, an emptied button stylesheet, an emptied token stylesheet, a stylesheet link dropped, a block wider than 320px, the declined message styled away, the declined message printed in base, the bound email emptied, [hidden] drawn as a block, the token block dropped, the theme alone measured as the changed token and the theme link dropped each turn their own rule red and no other, on fixtures`, fxProblems.join(' | '));
+  check(fx.length === 13 && !fxProblems.length, `${name}: compose's exports drawn: a misspelt define path, a console error, an emptied button stylesheet, an emptied token stylesheet, a stylesheet link dropped, a block wider than 320px, the declined message styled away, the declined message printed in base, the bound email emptied, [hidden] drawn as a block, the token block dropped, the theme alone measured as the changed token and the theme link dropped each turn their named rule red and no rule outside its list, on fixtures`, fxProblems.join(' | '));
 }

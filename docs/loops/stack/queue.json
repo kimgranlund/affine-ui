@@ -1,5 +1,5 @@
 {
-  "next": 473,
+  "next": 474,
   "green": 158,
   "layers": [
     {
@@ -12854,6 +12854,23 @@
       "checked": "static",
       "commit": "73a6aaf",
       "green": "green-158"
+    },
+    {
+      "id": "L-473",
+      "slug": "pr-10-s-re-review-note-the-fixture-line-",
+      "title": "PR 10's re-review note: the fixture line and comment say each fixture turns only its own rule red; it turns its named rule red and none outside its list",
+      "files": [
+        "scripts/check/compose-pages.mjs"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-16T05:32:13Z",
+      "base": "66558e1",
+      "started": "2026-12-16T05:32:14Z",
+      "before": [],
+      "finished": "2026-12-16T05:39:22Z",
+      "checked": "static, pages",
+      "commit": "855948d"
     }
   ],
   "greenCounts": {
