@@ -1,6 +1,6 @@
 name: publish
 
-# A pushed tag v<version> publishes @affine-ui/tokens, @affine-ui/kit, @affine-ui/catalog and @affine-ui/compose to npm, in that order (D139, D224).
+# A pushed tag v<version> publishes the packages of PACKAGES in scripts/build/package-paths.mjs to npm, in that order (D139).
 # It runs only on a commit that a green-<n> tag also names (publish only from a green batch), and only when the tag's
 # version is the one in package.json and in each built package. A version already on npm is skipped, so a rerun is safe.
 # The token is the repository secret NPM_TOKEN: an npm access token that may publish to the @affine-ui scope.
@@ -43,13 +43,14 @@ jobs:
       - run: npm run build
       - run: npm run check:static
 
-      - name: Publish tokens, kit, catalog, compose
+      - name: Publish the packages, in the order of PACKAGES
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           v="${GITHUB_REF_NAME#v}"
           if [ -z "$NODE_AUTH_TOKEN" ]; then echo "::error::the secret NPM_TOKEN is not set"; exit 1; fi
-          for p in tokens kit catalog compose; do
+          packages="$(node --input-type=module -e "import { PACKAGES } from './scripts/build/package-paths.mjs'; console.log(PACKAGES.join(' '))")"
+          for p in $packages; do
             dir="dist/packages/$p"
             name="$(node -p "require('./$dir/package.json').name")"
             ver="$(node -p "require('./$dir/package.json').version")"

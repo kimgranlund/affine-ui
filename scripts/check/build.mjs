@@ -65,8 +65,10 @@ section('build');
   check(!fixBad.length, 'the build: a generator that differs on its second call, a skipped write and a throw are each caught, and two equal builds are not, on fixtures', fixBad.join('; '));
 
   // Every generated path is ignored by git, so no commit carries one again (git check-ignore --no-index reads .gitignore even for a file still in the index).
-  const ignored = (cwd, paths) => spawnSync('git', ['check-ignore', '--no-index', '--', ...paths], { cwd, encoding: 'utf8' }).stdout.split('\n').filter(Boolean);
-  const notIgnored = GENERATED.filter((p) => !ignored(root, GENERATED).includes(p));
+  // One git call for the whole list, read from stdin (L-447): asked once per path it was quadratic, 7 minutes with the icons package's modules.
+  const ignored = (cwd, paths) => new Set(spawnSync('git', ['check-ignore', '--no-index', '--stdin'], { cwd, encoding: 'utf8', input: paths.join('\n') + '\n', maxBuffer: 64 * 1024 * 1024 }).stdout.split('\n').filter(Boolean));
+  const rootIgnored = ignored(root, GENERATED);
+  const notIgnored = GENERATED.filter((p) => !rootIgnored.has(p));
   const fixDir = await mkdtemp(join(tmpdir(), 'affine-ignore-'));
   let fixtureMissed = 'git could not run';
   try {
@@ -74,7 +76,8 @@ section('build');
     if (!spawnSync('git', ['init', '-q'], { cwd: fixDir }).status) {
       const full = await read('.gitignore');
       await writeFile(join(fixDir, '.gitignore'), full.split('\n').filter((l) => l.trim() !== 'site/dist/').join('\n'));
-      fixtureMissed = GENERATED.filter((p) => !ignored(fixDir, GENERATED).includes(p)).join();
+      const fixIgnored = ignored(fixDir, GENERATED);
+      fixtureMissed = GENERATED.filter((p) => !fixIgnored.has(p)).join();
     }
   } finally { rmSync(fixDir, { recursive: true, force: true }); }
   check(!notIgnored.length && fixtureMissed === 'site/dist/site.html', `.gitignore ignores every generated file (${GENERATED.length}), and a fixture without its site/dist/ line leaves site/dist/site.html out`, notIgnored.length ? `not ignored: ${notIgnored.join(', ')}: add each to .gitignore` : `the fixture found "${fixtureMissed}" unignored, not site/dist/site.html`);

@@ -2,6 +2,23 @@
 import { THEME_BIN } from '../build/packages.mjs';
 import { dtcgFiles } from '../build/dtcg.mjs';
 import { packageName } from '../build/package-paths.mjs';
+import { weightList } from '../build/icons.mjs';
+import { stripJs } from '../strip.mjs';
+
+/** What a package-by-package expectation holds for `name`: `branches[name]`, and a throw for a name it has no key for, so a package added to PACKAGES never falls into the last branch of a ternary. */
+export function byPackage(name, branches) {
+  if (!Object.hasOwn(branches, name)) throw new Error(`no branch for the package ${name}`);
+  return branches[name];
+}
+/** The problems of a publish workflow's text: its loop runs over a variable the step sets from `PACKAGES` of scripts/build/package-paths.mjs (so the order and the set have one home), never over a literal list. */
+export function publishWorkflowProblems(text) {
+  const loop = /\bfor\s+\w+\s+in\s+([^;\n]*?)\s*;\s*do\b/.exec(text);
+  if (!loop) return ['no `for <p> in …; do` loop publishes the packages'];
+  const v = /^"?\$\{?(\w+)\}?"?$/.exec(loop[1]);
+  if (!v) return [`the loop runs over ${loop[1]}, not over a variable read from PACKAGES: a package added to scripts/build/package-paths.mjs would not be published`];
+  if (!new RegExp(`^\\s*${v[1]}="?\\$\\(.*scripts/build/package-paths\\.mjs.*\\bPACKAGES\\b`, 'm').test(text)) return [`the loop runs over $${v[1]}, which is not set from PACKAGES of scripts/build/package-paths.mjs`];
+  return [];
+}
 
 /** The problems of `value` against `schema`, for the keywords `entrySchema` emits: type (one name), enum, const, properties, required, patternProperties, additionalProperties (false), items. Not a general validator. Empty list: it conforms. */
 export function jsonSchemaProblems(schema, value, path = '$') {
@@ -21,8 +38,12 @@ export function jsonSchemaProblems(schema, value, path = '$') {
   if (schema.type === 'array' && schema.items) value.forEach((v, i) => out.push(...jsonSchemaProblems(schema.items, v, `${path}[${i}]`)));
   return out;
 }
+/** The files the icons package may hold (D223): one module per weight and icon, `<weight>/<name>.js` with the weights of icon.js's WEIGHTS and a name of lower-case words with hyphens, and its five package files. */
+export const ICONS_FILES = ['registry.json', 'LICENSE', 'README.md', 'CHANGELOG.md', 'package.json'];
+export const iconFileProblem = (p, weights = weightList()) => (ICONS_FILES.includes(p) || new RegExp(`^(?:${weights.join('|')})/[a-z0-9]+(?:-[a-z0-9]+)*\\.js$`).test(p) ? null : `${p}: the icons package holds <weight>/<name>.js for the weights ${weights.join(', ')}, registry.json, LICENSE, README.md, CHANGELOG.md and package.json, and nothing else`);
 export function packageSetProblems(name, paths) {
   const out = [], KIT_TYPES = ['elements.d.ts', 'react.d.ts'];
+  if (name === 'icons') { for (const p of paths) { const why = iconFileProblem(p); if (why) out.push(why); } return out; }
   for (const p of paths) {
     if (/(^|\/)(test|tests|source|node_modules)\//.test(p) || /^(prototypes|docs|site|jig|demo|dist|packages)\//.test(p)) out.push(`${p}: a test, prototype, doc, page, colour source or dependency folder is not published`);
     else if (/(^|\/)(CLAUDE\.md)$/.test(p) || /\.test\.js$/.test(p)) out.push(`${p}: a guide or a test is not published`);
@@ -71,8 +92,8 @@ export function packageExportProblems(pkg, paths) {
   const out = [], has = (g) => { const re = new RegExp('^' + g.replace(/^\.\//, '').replace(/[.+^${}()|[\]\\?]/g, '\\$&').replace(/\*/g, '.+') + '$'); return paths.some((p) => re.test(p)); };
   for (const [key, target] of Object.entries(pkg.exports ?? {})) if (typeof target !== 'string' || !has(target)) out.push(`exports "${key}" names ${JSON.stringify(target)}, which is no file in the package`);
   const effects = pkg.sideEffects;
-  if (effects !== undefined && !Array.isArray(effects)) out.push('sideEffects is not a list');
-  else for (const g of effects ?? []) {
+  if (effects !== undefined && effects !== false && !Array.isArray(effects)) out.push('sideEffects is not a list');
+  else for (const g of (Array.isArray(effects) ? effects : [])) {
     const re = globRe(g), hit = paths.filter((p) => re.test(p));
     if (!hit.length) out.push(`sideEffects ${g} matches no file in the package`);
     for (const p of hit) if (!/\.css$|\.define\.js$/.test(p)) out.push(`sideEffects ${g} reaches ${p}: only a stylesheet or a define file has an effect`);
@@ -114,6 +135,10 @@ export function packageManifestProblems(pkg, folder, version) {
   if (pkg.private) out.push('is private: it could not be released');
   if (pkg.publishConfig?.access !== 'public') out.push('publishConfig.access is not "public": npm treats a scoped package as restricted otherwise');
   if (folder === 'kit' && pkg.dependencies?.[packageName('tokens')] !== version) out.push(`dependencies.${packageName('tokens')} is ${pkg.dependencies?.[packageName('tokens')]}, not exactly ${version}`);
+  if (folder === 'kit' && pkg.peerDependencies?.[packageName('icons')] !== version) out.push(`peerDependencies.${packageName('icons')} is ${pkg.peerDependencies?.[packageName('icons')]}, not exactly ${version}`);
+  if (folder === 'kit' && pkg.peerDependenciesMeta?.[packageName('icons')]?.optional !== true) out.push(`peerDependenciesMeta.${packageName('icons')}.optional is not true: the kit draws with no icon module, and a page without them must install nothing extra`);
+  if (folder === 'icons' && pkg.sideEffects !== false) out.push('sideEffects is not false: every module is data with no effect, and a bundler may drop an import it does not use');
+  if (folder === 'icons' && (pkg.dependencies || pkg.peerDependencies)) out.push('icons depends on nothing: the kit points at it, never the other way');
   if (folder === 'catalog' && pkg.peerDependencies?.[packageName('kit')] !== version) out.push(`peerDependencies.${packageName('kit')} is ${pkg.peerDependencies?.[packageName('kit')]}, not ${version}`);
   if (folder === 'catalog' && pkg.peerDependenciesMeta?.[packageName('kit')]?.optional !== true) out.push(`peerDependenciesMeta.${packageName('kit')}.optional is not true: the validator imports nothing of the kit`);
   if (folder === 'kit' && pkg.peerDependenciesMeta?.['@types/react']?.optional !== true) out.push('peerDependenciesMeta.@types/react.optional is not true: react.d.ts is read only where React is installed, and a page without it must install nothing extra');
@@ -123,10 +148,12 @@ export function packageManifestProblems(pkg, folder, version) {
   out.push(...exportPathProblems(pkg, EXPORT_ALIASES[folder] ?? {}));
   return out;
 }
+/** The most `npm pack --json` may print: it lists every file of a package, and a package of thousands of files outgrows the default 1 MiB. */
+export const PACK_BUFFER = 64 * 1024 * 1024;
 /** `npm pack --dry-run --json` in `dir`: { ok, size (gzipped tarball), unpacked, count, files, error }. */
 export async function packDry(dir) {
   const { spawnSync } = await import('node:child_process');
-  const r = spawnSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], { cwd: dir, encoding: 'utf8' });
+  const r = spawnSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], { cwd: dir, encoding: 'utf8', maxBuffer: PACK_BUFFER });
   try { const j = JSON.parse(r.stdout)[0]; return { ok: r.status === 0, size: j.size, unpacked: j.unpackedSize, count: j.entryCount, files: j.files.map((f) => f.path).sort() }; }
   catch { return { ok: false, error: (r.stderr || r.stdout || 'no output').split('\n').find((l) => l.trim()) ?? 'no output' }; }
 }
@@ -142,3 +169,19 @@ export function allowScriptsProblems(pkg, lock) {
   }
   return out;
 }
+
+/** The one form of dynamic import ui-icon may hold: a bundler must neither follow it nor resolve it, so both its magic comments sit before a plain identifier. */
+const IMPORT_FORM = /\bimport\(\s*\/\*\s*@vite-ignore\s*\*\/\s*\/\*\s*webpackIgnore:\s*true\s*\*\/\s*([A-Za-z_$][\w$]*)\s*\)/g;
+/**
+ * The problems of the built components/icon/icon.js as text: no import.meta (the jig bundles the file as an IIFE, where it is empty), and every dynamic import( is
+ * import(/* @vite-ignore *\/ /* webpackIgnore: true *\/ <identifier>), so no bundler resolves it and no template literal or string builds a path a bundler would glob.
+ * A form inside a comment does not count: the good form is marked before the comments go, and only a marked import( passes.
+ */
+export const iconImportProblems = (text) => {
+  const code = stripJs(text.replace(IMPORT_FORM, 'import(\u0001$1)'));
+  const out = [];
+  if (/\bimport\s*\.\s*meta\b/.test(code)) out.push('import.meta');
+  const total = [...code.matchAll(/\bimport\s*\(/g)].length, good = [...code.matchAll(/\bimport\(\u0001[A-Za-z_$][\w$]*\)/g)].length;
+  if (total !== good) out.push(`${total - good} import( that is not import(/* @vite-ignore */ /* webpackIgnore: true */ <identifier>)`);
+  return out;
+};

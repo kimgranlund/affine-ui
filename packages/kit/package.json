@@ -36,9 +36,13 @@
     "@affine-ui/tokens": "__VERSION__"
   },
   "peerDependencies": {
+    "@affine-ui/icons": "__VERSION__",
     "@types/react": ">=19"
   },
   "peerDependenciesMeta": {
+    "@affine-ui/icons": {
+      "optional": true
+    },
     "@types/react": {
       "optional": true
     }

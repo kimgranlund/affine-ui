@@ -71,6 +71,7 @@ export const INDEX_START = 'This file is the entry point to Affine UI: every com
 /** The registries index.json links (D217): each package's list of what it ships. */
 export const indexRegistries = (version) => ({
   tokens: { file: '@affine-ui/tokens/registry.json', cdn: `${cdnFolder('@affine-ui/tokens', version)}registry.json` },
+  icons: { file: '@affine-ui/icons/registry.json', cdn: `${cdnFolder('@affine-ui/icons', version)}registry.json` },
   kit: { file: '@affine-ui/kit/registry.json', cdn: `${cdnFolder('@affine-ui/kit', version)}registry.json` },
   catalog: { file: '@affine-ui/catalog/index.json', cdn: `${cdnFolder('@affine-ui/catalog', version)}index.json` },
 });

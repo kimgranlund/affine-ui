@@ -12283,6 +12283,223 @@
       "green": "green-156"
     },
     {
+      "id": "L-445",
+      "slug": "packages-by-name-not-by-count-issue-1-st",
+      "title": "Packages by name, not by count (issue #1, step 1): the CDN text, README rules, examples, browser routes, 2c and publish.yml read PACKAGES, so a fourth package is additive",
+      "files": [
+        "scripts/build/readme.mjs",
+        "scripts/check/readme-rules.mjs",
+        "scripts/check/examples.mjs",
+        "scripts/check/browser.mjs",
+        "scripts/check/packages.mjs",
+        "scripts/check/package-rules.mjs",
+        ".github/workflows/publish.yml",
+        "scripts/stack.mjs",
+        "scripts/build/package-paths.mjs",
+        "scripts/build/packages.mjs",
+        "scripts/build/outputs.mjs",
+        "scripts/build.mjs",
+        "README.md",
+        "llms.txt"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-16T01:22:07Z",
+      "base": "14a038a",
+      "started": "2026-12-16T01:22:07Z",
+      "before": [],
+      "finished": "2026-12-16T01:36:15Z",
+      "checked": "static",
+      "commit": "3a3065b",
+      "green": "green-157"
+    },
+    {
+      "id": "L-446",
+      "slug": "the-affine-ui-icons-package-issue-1-step",
+      "title": "The @affine-ui/icons package (issue #1, step 2): Phosphor 2.1.1's path data as one ES module per icon and weight, a registry.json, Kim's MIT text then Phosphor's notice, built from a pinned devDependency; index.json links it; the kit peers on it, optional and exact",
+      "files": [
+        "package.json",
+        "package-lock.json",
+        "scripts/build/icons.mjs",
+        "scripts/build/package-paths.mjs",
+        "scripts/build/packages.mjs",
+        "scripts/build/package-schemas.mjs",
+        "scripts/build/outputs.mjs",
+        "packages/icons",
+        "packages/kit/package.json",
+        "packages/kit/README.md",
+        "packages/catalog/README.md",
+        "README.md",
+        "llms.txt",
+        "scripts/check/package-rules.mjs",
+        "scripts/check/packages.mjs",
+        "scripts/check/examples.mjs",
+        "scripts/check/readme-rules.mjs"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-16T01:36:24Z",
+      "base": "d11c3ca",
+      "started": "2026-12-16T01:36:24Z",
+      "before": [],
+      "finished": "2026-12-16T02:21:45Z",
+      "checked": "static",
+      "commit": "24f95db",
+      "green": "green-157"
+    },
+    {
+      "id": "L-447",
+      "slug": "the-gitignore-line-asks-git-once-not-onc",
+      "title": "The gitignore line asks git once, not once per generated file (quadratic with the icons package's 4,541 files: 7 minutes)",
+      "files": [
+        "scripts/check/build.mjs"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-16T02:15:18Z",
+      "base": "d11c3ca",
+      "started": "2026-12-16T02:15:18Z",
+      "before": [
+        "README.md",
+        "llms.txt",
+        "package-lock.json",
+        "package.json",
+        "packages/catalog/README.md",
+        "packages/kit/README.md",
+        "packages/kit/package.json",
+        "scripts/build/package-paths.mjs",
+        "scripts/build/package-schemas.mjs",
+        "scripts/build/packages.mjs",
+        "scripts/check/examples.mjs",
+        "scripts/check/package-rules.mjs",
+        "scripts/check/packages.mjs",
+        "packages/icons/README.md",
+        "packages/icons/package.json",
+        "scripts/build/icons.mjs"
+      ],
+      "finished": "2026-12-16T02:21:46Z",
+      "checked": "static",
+      "commit": "1c6cc95",
+      "green": "green-157"
+    },
+    {
+      "id": "L-448",
+      "slug": "ui-icon-s-module-source-issue-1-step-3-s",
+      "title": "ui-icon's module source (issue #1, step 3): setIconSource('module') imports @affine-ui/icons/<weight>/<name>.js through the page's import map, once per name and weight, never fetches; a change of source asks again for each icon not yet drawn",
+      "files": [
+        "kit/components/icon",
+        "kit/test/icon.test.js",
+        "kit/test/index.html",
+        "kit/test/icons"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-16T02:21:51Z",
+      "base": "417f093",
+      "started": "2026-12-16T02:21:52Z",
+      "before": [],
+      "finished": "2026-12-16T03:07:40Z",
+      "checked": "static, icon",
+      "commit": "5557f23",
+      "green": "green-157"
+    },
+    {
+      "id": "L-449",
+      "slug": "the-catalog-readme-s-load-rule-reads-the",
+      "title": "The catalog README's load rule reads the packages the entries' load fields name, not every package their prose mentions (ui-icon's text now names @affine-ui/icons)",
+      "files": [
+        "scripts/check/examples.mjs"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-16T02:57:40Z",
+      "base": "417f093",
+      "started": "2026-12-16T02:57:40Z",
+      "before": [
+        "kit/components/icon/icon.js",
+        "kit/components/icon/icon.manifest.ts",
+        "kit/test/icon.test.js",
+        "kit/test/icons/fixture-bell.svg",
+        "kit/test/index.html",
+        "kit/test/icons/fixture-svg-bell.svg",
+        "kit/test/icons/modules/bold/fixture-bell.js",
+        "kit/test/icons/modules/bold/fixture-late.js",
+        "kit/test/icons/modules/light/fixture-bell.js",
+        "kit/test/icons/modules/regular/empty-d.js",
+        "kit/test/icons/modules/regular/fixture-bell.js",
+        "kit/test/icons/modules/regular/no-d.js"
+      ],
+      "finished": "2026-12-16T03:07:41Z",
+      "checked": "static, icon",
+      "commit": "21778e6",
+      "green": "green-157"
+    },
+    {
+      "id": "L-450",
+      "slug": "the-icons-under-a-strict-csp-issue-1-ste",
+      "title": "The icons under a strict CSP (issue #1, steps 4 and 5): in three engines, the icons README page draws user at sm, md and lg from @affine-ui/icons with connect-src 'self', the default source draws nothing there, an unknown name asks once; the built icon.js keeps a runtime import of an identifier",
+      "files": [
+        "scripts/check/icon-csp.mjs",
+        "scripts/check/browser.mjs",
+        "scripts/check/packages.mjs",
+        "scripts/check/package-rules.mjs"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-16T03:07:47Z",
+      "base": "58c3607",
+      "started": "2026-12-16T03:07:47Z",
+      "before": [],
+      "finished": "2026-12-16T03:33:01Z",
+      "checked": "static, pages",
+      "commit": "4b3419b",
+      "green": "green-157"
+    },
+    {
+      "id": "L-451",
+      "slug": "check-mjs-s-section-list-knows-icon-csp-",
+      "title": "check.mjs's section list knows icon-csp.mjs is a helper, not a section (L-450)",
+      "files": [
+        "scripts/check/entry-files.mjs"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-16T03:16:48Z",
+      "base": "58c3607",
+      "started": "2026-12-16T03:16:48Z",
+      "before": [
+        "scripts/check/browser.mjs",
+        "scripts/check/package-rules.mjs",
+        "scripts/check/icon-csp.mjs"
+      ],
+      "finished": "2026-12-16T03:33:01Z",
+      "checked": "static, pages",
+      "commit": "1b885de",
+      "green": "green-157"
+    },
+    {
+      "id": "L-452",
+      "slug": "the-review-of-issue-1-fable-a-bad-name-t",
+      "title": "The review of issue #1 (Fable): a bad-name test that can fail for the name guard, requires.network's sentence true under the module source, the icons CHANGELOG and README say icons is first published after 0.45.0",
+      "files": [
+        "kit/test/icon.test.js",
+        "kit/components/icon/icon.manifest.ts",
+        "scripts/build/packages.mjs",
+        "README.md",
+        "llms.txt"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-16T03:47:49Z",
+      "base": "46ba03a",
+      "started": "2026-12-16T03:47:49Z",
+      "before": [],
+      "finished": "2026-12-16T03:54:36Z",
+      "checked": "static, icon",
+      "commit": "6490190",
+      "green": "green-157"
+    },
+    {
       "id": "L-460",
       "slug": "the-validator-judges-pattern-not-loaded-",
       "title": "The validator judges pattern-not-loaded only on what it can see: an inline style's @import and a preloaded style count as links; an inline script that imports a module or adds a link makes the page unjudged (PR 7 review note 1)",
@@ -12299,8 +12516,7 @@
       "before": [],
       "finished": "2026-12-16T01:53:49Z",
       "checked": "static",
-      "commit": "fe161c2",
-      "green": "green-157"
+      "commit": "fe161c2"
     },
     {
       "id": "L-461",
@@ -12333,8 +12549,7 @@
       "before": [],
       "finished": "2026-12-16T02:14:16Z",
       "checked": "static, loader",
-      "commit": "b3bb6df",
-      "green": "green-157"
+      "commit": "b3bb6df"
     },
     {
       "id": "L-462",
@@ -12369,8 +12584,7 @@
       ],
       "finished": "2026-12-16T02:14:17Z",
       "checked": "static, loader",
-      "commit": "6458b16",
-      "green": "green-157"
+      "commit": "6458b16"
     },
     {
       "id": "L-463",
@@ -12395,8 +12609,7 @@
       "before": [],
       "finished": "2026-12-16T02:26:00Z",
       "checked": "static",
-      "commit": "73ad5d3",
-      "green": "green-157"
+      "commit": "73ad5d3"
     },
     {
       "id": "L-464",
@@ -12426,8 +12639,7 @@
       ],
       "finished": "2026-12-16T02:26:01Z",
       "checked": "static",
-      "commit": "38f2404",
-      "green": "green-157"
+      "commit": "38f2404"
     },
     {
       "id": "L-465",
@@ -12446,8 +12658,7 @@
       "before": [],
       "finished": "2026-12-16T02:35:17Z",
       "checked": "static, pattern-metric",
-      "commit": "452814b",
-      "green": "green-157"
+      "commit": "452814b"
     },
     {
       "id": "L-466",
@@ -12465,8 +12676,7 @@
       "before": [],
       "finished": "2026-12-16T02:38:25Z",
       "checked": "static",
-      "commit": "b81e7a7",
-      "green": "green-157"
+      "commit": "b81e7a7"
     },
     {
       "id": "L-467",
@@ -12492,8 +12702,7 @@
       ],
       "finished": "2026-12-16T03:31:38Z",
       "checked": "static",
-      "commit": "861db9c",
-      "green": "green-157"
+      "commit": "861db9c"
     },
     {
       "id": "L-468",
@@ -12514,8 +12723,7 @@
       ],
       "finished": "2026-12-16T03:34:21Z",
       "checked": "static",
-      "commit": "84334ae",
-      "green": "green-157"
+      "commit": "84334ae"
     },
     {
       "id": "L-469",
@@ -12545,8 +12753,7 @@
       "before": [],
       "finished": "2026-12-16T03:49:20Z",
       "checked": "static",
-      "commit": "660040b",
-      "green": "green-157"
+      "commit": "660040b"
     },
     {
       "id": "L-470",
@@ -12569,8 +12776,7 @@
       ],
       "finished": "2026-12-16T03:49:21Z",
       "checked": "static",
-      "commit": "dc9c91e",
-      "green": "green-157"
+      "commit": "dc9c91e"
     },
     {
       "id": "L-471",
@@ -12601,8 +12807,7 @@
       "before": [],
       "finished": "2026-12-16T04:37:38Z",
       "checked": "static",
-      "commit": "e9ee847",
-      "green": "green-157"
+      "commit": "e9ee847"
     }
   ],
   "greenCounts": {
@@ -12611,10 +12816,10 @@
     "firefox": 3557,
     "webkit": 3555,
     "linux": {
-      "total": 11448,
-      "chromium": 3586,
-      "firefox": 3585,
-      "webkit": 3583
+      "total": 11480,
+      "chromium": 3592,
+      "firefox": 3591,
+      "webkit": 3589
     }
   },
   "greenPlatform": "linux"

@@ -67,6 +67,8 @@ Load `dist/main.js` and `dist/main.css` in a page that holds `<ui-button variant
 
 The manifests, the catalog and the markup validator are in `@affine-ui/catalog`.
 
+`ui-icon` draws a name it was not given from a Phosphor SVG file on jsDelivr. `@affine-ui/icons`, an optional peer, holds the same icons as ES modules for a page that allows no such fetch (`setIconSource('module')`) and for a bundler; install both at the same version.
+
 ## Write your own component
 
 A component is a custom element on the kit's base class, `UIElement` from `element.js` in the core folder (it also exports `define`). The element is the control, its children are the page's own, and it has no shadow root, so its look is one stylesheet that reads the tokens. A small one has three files and a page. This one, `x-chips`, is a row of chips: the author writes the buttons, the element marks the pressed one, moves focus among them with the arrow keys, and notes when the row is wider than its room.

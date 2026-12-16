@@ -1,0 +1,34 @@
+{
+  "name": "@affine-ui/icons",
+  "version": "__VERSION__",
+  "description": "Start at @affine-ui/catalog/index.json. The icons of Affine UI's ui-icon as ES modules: Phosphor's path data in the bold, regular and light weights, one two-line module per icon, for a page that allows no fetch of SVG files and for a bundler.",
+  "author": "Kim Granlund",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kimgranlund/affine-ui.git",
+    "directory": "packages/icons"
+  },
+  "homepage": "https://github.com/kimgranlund/affine-ui#readme",
+  "bugs": {
+    "url": "https://github.com/kimgranlund/affine-ui/issues"
+  },
+  "type": "module",
+  "exports": {
+    "./registry.json": "./registry.json",
+    "./bold/*": "./bold/*",
+    "./regular/*": "./regular/*",
+    "./light/*": "./light/*"
+  },
+  "sideEffects": false,
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "registry.json",
+    "bold",
+    "regular",
+    "light",
+    "CHANGELOG.md"
+  ]
+}
