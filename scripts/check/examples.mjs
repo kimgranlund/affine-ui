@@ -102,6 +102,8 @@ section('examples');
     ['a renamed CDN path', cdnProblems(flip(readme, 'components/button/button.css', 'components/button/button-x.css'), version, builtPk), /no file or export/],
     ['a CDN version that is not the package\'s', cdnProblems(readme, '0.1.0', builtPk), /the version is/],
     ['a specifier the exports do not reach', cdnProblems(`${readme}\n\`@affine-ui/kit/nothing/here.js\`\n`, version, builtPk), /no file or export/],
+    ['a package that is not built (@affine-ui/nope, as a specifier)', cdnProblems(`${readme}\n\`@affine-ui/nope/x.js\`\n`, version, builtPk), /no built package nope/],
+    ['a package that is not built (@affine-ui/nope, as a CDN address)', cdnProblems(`${readme}\nhttps://cdn.jsdelivr.net/npm/@affine-ui/nope@${version}/x.js\n`, version, builtPk), /no built package nope/],
     ['a catalog file that is not in the package', cdnProblems(flip(readme, `catalog@${version}/index.json`, `catalog@${version}/indexes.json`), version, builtPk), /no file or export/],
   ];
   const cdnBad = cdnFixtures.filter(([, got, re]) => !got.some((p) => re.test(p))).map(([w]) => w);
@@ -273,8 +275,8 @@ section('examples');
     const tmp = await mkdtemp(join(tmpdir(), 'affine-readme-'));
     npmCache = join(tmp, 'npm-cache');
     try {
-      // the project: the three packed tarballs installed offline, with the example files an adopter has copied in
-      // the install the packages section made (S.installed: the three tarballs packed and installed once), copied into this project; its dependencies name the tarballs by absolute path
+      // the project: the packed tarballs of every package installed offline, with the example files an adopter has copied in
+      // the install the packages section made (S.installed: a tarball of each package packed and installed once), copied into this project; its dependencies name the tarballs by absolute path
       const proj = join(tmp, 'project'); await mkdir(proj, { recursive: true });
       const from = S.installed?.dir;
       let inst;
@@ -340,7 +342,7 @@ section('examples');
       }
 
       // the loader snippet and any other block that imports from the kit: each name it imports is exported, each name it calls is imported
-      const exportsOf = (spec) => { const m = /^@affine-ui\/(tokens|kit|catalog)\/(.+)$/.exec(spec); if (!m) return null; const b = builtPk[m[1]], to = b.disk.includes(m[2]) ? m[2] : resolveExp(b.pkg, `./${m[2]}`); if (!to || !b.disk.includes(to)) return null; const src = readFileSync(join(b.dir, to), 'utf8'); return [...src.matchAll(/export\s+(?:async\s+)?(?:function\*?|const|let|class)\s+([\w$]+)/g)].map((x) => x[1]).concat([...src.matchAll(/export\s*\{([^}]*)\}/g)].flatMap((x) => x[1].split(',').map((s) => s.trim().split(/\s+as\s+/).pop()))).concat(/export\s+default\b/.test(src) ? ['default'] : []); };
+      const exportsOf = (spec) => { const m = /^@affine-ui\/([\w-]+)\/(.+)$/.exec(spec); if (!m || !builtPk[m[1]]) return null; const b = builtPk[m[1]], to = b.disk.includes(m[2]) ? m[2] : resolveExp(b.pkg, `./${m[2]}`); if (!to || !b.disk.includes(to)) return null; const src = readFileSync(join(b.dir, to), 'utf8'); return [...src.matchAll(/export\s+(?:async\s+)?(?:function\*?|const|let|class)\s+([\w$]+)/g)].map((x) => x[1]).concat([...src.matchAll(/export\s*\{([^}]*)\}/g)].flatMap((x) => x[1].split(',').map((s) => s.trim().split(/\s+as\s+/).pop()))).concat(/export\s+default\b/.test(src) ? ['default'] : []); };
       const snipReal = snippetProblems(readme, exportsOf);
       const snipFixtures = [
         ['a misspelt call', snippetProblems(flip(readme, 'startLoader(table)', 'startLoder(table)'), exportsOf), /calls startLoder\(\)/],
@@ -370,7 +372,7 @@ section('examples');
       exampleJsx = { index: indexHtml, js: rd('dist/app.js'), css: rd('dist/styles.css'), lessCss: less.status === 0 ? rd('dist-less/less.css') : '' };
       check(!!exampleJsx.js && exampleJsx.css.length > 1000 && /\.\/dist\/app\.js/.test(indexHtml) && /\.\/dist\/styles\.css/.test(indexHtml) && !!exampleJsx.lessCss && exampleJsx.lessCss.length < exampleJsx.css.length, 'examples/jsx: index.html links the dist/app.js and dist/styles.css the README\'s command writes, and a variant bundle without the input stylesheet is smaller (the browser line loads both)', `app.js ${exampleJsx.js.length} bytes, styles.css ${exampleJsx.css.length}, variant ${exampleJsx.lessCss.length}`);
 
-      // the three package READMEs (L-304, D141): what npm shows. Held as the root README is: each named file is in the built package, each version is the package's, each command runs as written (offline, in the project above), no stale wording.
+      // the package READMEs (L-304, D141): what npm shows. Held as the root README is: each named file is in the built package, each version is the package's, each command runs as written (offline, in the project above), no stale wording.
       {
         const catJson = JSON.parse(readFileSync(join(builtPk.catalog.dir, 'catalog.json'), 'utf8'));
         const loadPackages = [...new Set(JSON.stringify([catJson.components, catJson.patterns, catJson.blocks, catJson.shells]).match(/@affine-ui\/(\w+)\//g)?.map((x) => x.slice('@affine-ui/'.length, -1)) ?? [])];
@@ -391,19 +393,22 @@ section('examples');
           ['a version in a CDN address that is not the package\'s', problemsOf('tokens', T.tokens.replace(`tokens@${V}`, 'tokens@0.1.2')), [/the version is 0\.1\.2/]],
           ['a CDN path that is not a file', problemsOf('kit', T.kit.replace(`kit@${V}/components/button/button.css`, `kit@${V}/components/button/button-x.css`)), [/no file or export/]],
           ['a node_modules path in a page (the CDN address put back to the old local one)', problemsOf('tokens', T.tokens.replace(`https://cdn.jsdelivr.net/npm/@affine-ui/tokens@${V}/all.css">`, 'node_modules/@affine-ui/tokens/all.css">')), [/writes the path node_modules\/@affine-ui\/tokens\/all\.css/]],
-          ['a package name that is not one of the three (jsxImportSource)', problemsOf('catalog', T.catalog.replace('jsxImportSource: "@affine-ui/kit"', 'jsxImportSource: "@affine-ui/kitt"')), [/names @affine-ui\/kitt, which is not one of the three/]],
+          ['a package name that is not one of the packages (jsxImportSource)', problemsOf('catalog', T.catalog.replace('jsxImportSource: "@affine-ui/kit"', 'jsxImportSource: "@affine-ui/kitt"')), [/names @affine-ui\/kitt, which is not one of the packages/]],
           ['a table row for a file the package lacks', problemsOf('tokens', T.tokens.replace('| `reset.css` |', '| `ghost.css` | x |\n| `reset.css` |')), [/table names `ghost\.css`/]],
           ['a table cell cut to a prefix of the file name (motion.cs)', problemsOf('tokens', T.tokens.replace('| `motion.css` |', '| `motion.cs` |')), [/table names `motion\.cs`/]],
           ['a file of the package no row names', problemsOf('kit', dropRow(T.kit, 'react.d.ts')), [/react\.d\.ts and its README does not name/]],
           ['a folder named only inside a specifier (the core/ row dropped)', problemsOf('kit', dropRow(T.kit, 'core/')), [/holds core\/ and its README does not name/]],
-          ['an install line for another package', problemsOf('kit', `${T.kit}\nnpm install @affine-ui/nope\n`), [/an install line names @affine-ui\/nope, which is not one of the three/]],
+          ['an install line for another package', problemsOf('kit', `${T.kit}\nnpm install @affine-ui/nope\n`), [/an install line names @affine-ui\/nope, which is not one of the packages/]],
           ['no install line for the package\'s own', problemsOf('kit', T.kit.replace('npm install @affine-ui/kit', 'npm install')), [/no install line names @affine-ui\/kit/]],
           ['no repository link', problemsOf('tokens', T.tokens.replace('[the repository](https://github.com/kimgranlund/affine-ui)', '[the repository](https://example.com)')), [/does not link the repository/]],
           ['no root README link', problemsOf('tokens', T.tokens.replace('(https://github.com/kimgranlund/affine-ui#readme)', '(https://example.com/readme)')), [/does not link the root README/]],
           ['stale wording: the old package name', problemsOf('catalog', `${T.catalog}\nSee affine-ui-catalog.`), [/stale wording: the old package name/]],
           ['stale wording: a path of the old unscoped package', problemsOf('catalog', `${T.catalog}\nSee affine-ui/kit/x.`), [/stale wording: a path of the old unscoped package/]],
           ['stale wording: an old token file name', problemsOf('catalog', `${T.catalog}\nSee tokens.geometry.css.`), [/stale wording: an old token file name/]],
-          ['stale wording: a count of packages', problemsOf('catalog', `${T.catalog}\nBoth packages.`), [/stale wording: a count of packages/]],
+          ['stale wording: a count of packages', problemsOf('catalog', `${T.catalog}\nBoth packages.`), [/stale wording: a spelled count of packages/]],
+          ['stale wording: "three packages" (the count changes when one is added)', problemsOf('kit', `${T.kit}\nThe three packages.\n`), [/stale wording: a spelled count of packages/]],
+          ['stale wording: "four packages"', problemsOf('kit', `${T.kit}\nThe four packages.\n`), [/stale wording: a spelled count of packages/]],
+          ['stale wording: "two npm packages"', problemsOf('kit', `${T.kit}\nThe two npm packages.\n`), [/stale wording: a spelled count of packages/]],
           ['stale wording: the "From 0.39.0" list (and its version)', problemsOf('kit', `${T.kit}\n## From 0.39.0\n`), [/stale wording: the "From 0\.39\.0" list/, /the version 0\.39\.0 is not/]],
           ['a catalog key not named', problemsOf('catalog', T.catalog.replaceAll('`choices`', 'choices')), [/key choices/]],
           ['a load sentence naming the tokens', problemsOf('catalog', T.catalog.replace('as specifiers of `@affine-ui/kit`', 'as specifiers of `@affine-ui/kit` and `@affine-ui/tokens`')), [/says a `load` names/]],
@@ -417,7 +422,8 @@ section('examples');
           ['an export the catalog\'s row gives its validator that it does not have', problemsOf('catalog', T.catalog.replace('(`parse`, `validate`, `report`)', '(`parse`, `check`, `report`)')), [/says bin\/validate\.mjs exports check/]],
           ['a file in a table\'s second cell that the package lacks', problemsOf('catalog', T.catalog.replace('`entries/ui-button.json`', '`entries/ui-buton.json`')), [/a table cell after the first names `entries\/ui-buton\.json`/]],
           ['a version written with a v that is not the package\'s', problemsOf('kit', `${T.kit}\nSince v0.39.0.\n`), [/the version v0\.39\.0 is not package\.json's/]],
-          ['a count of "2 packages"', problemsOf('kit', `${T.kit}\nThe 2 packages.\n`), [/stale wording: a count of packages/]],
+          ['a count of "2 packages"', problemsOf('kit', `${T.kit}\nThe 2 packages.\n`), [/stale wording: a spelled count of packages/]],
+          ['a count of "4 packages"', problemsOf('kit', `${T.kit}\nThe 4 packages.\n`), [/stale wording: a spelled count of packages/]],
           ['an install line for the old unscoped package', problemsOf('kit', `${T.kit}\nnpm install affine-ui\n`), [/an install line names affine-ui, the old unscoped package/]],
           ['a misspelt token group id', problemsOf('tokens', T.tokens.replace('`materials`', '`material`')), [/groups\/<id>\.css row lists the token groups/]],
         ];
@@ -476,7 +482,7 @@ section('examples');
         for (const f of ['examples/bundler/main.js', 'examples/agent/page.html']) await put(proj, f); // the example files back, for the lines after
         const notRed = mutantsRan.filter(([, red]) => !red).map(([w]) => w);
         const ranBad = PACKAGES.flatMap((name) => ran[name].map((p) => `${name}: ${p}`));
-        check(PACKAGES.every((n) => T[n].length > 800) && !real.length && !notCaught.length && !snipReal.length && !snipBad.length && !loaderReal.length && !loaderBad.length && !!kitHtml && !ranBad.length && !notRed.length, `package READMEs: each of the three (what npm shows) has no literal version in its template and the built one only the package's, names each file and folder its package holds (in a code span that is no specifier) and no file it lacks, resolves each specifier, CDN address and node_modules path, names only the three packages, installs only them, links the repository and the root README each, uses no stale name, and the catalog's names every key of catalog.json and the packages its \`load\` lists, the tokens' the faces fonts.css imports and exactly the themes and token groups registered (${fixtures.length} fixtures, each the one rule's messages alone); each name its blocks import is exported by the built file and each name they call is imported (${snipFixtures.length} fixtures); the kit's loader page takes the loader through its import map to a file of the package, where the loader's \`../\` finds every file of its table (${loaderFixtures.length} fixtures); each command shown (${PACKAGES.reduce((n, k) => n + toolCommands(T[k]).length, 0)}, inline ones too) runs as written offline in the project of the packed packages, the bundles register and style each tag the quick start imports, a validator result the README quotes is the line it prints, and ${mutantsRan.length} mutated commands each fail`, `${real.slice(0, 4).join(' | ')}${notCaught.length ? `; not caught: ${notCaught.join(', ')}` : ''}${snipReal.length ? `; ${snipReal.slice(0, 2).join(' | ')}` : ''}${snipBad.length ? `; snippet not caught: ${snipBad.join(', ')}` : ''}${loaderReal.length ? `; loader page: ${loaderReal.join(' | ')}` : ''}${loaderBad.length ? `; loader page not caught: ${loaderBad.join(', ')}` : ''}${kitHtml ? '' : '; the kit README has no html block with startLoader'}${ranBad.length ? `; ${ranBad.slice(0, 3).join(' | ')}` : ''}${notRed.length ? `; not red: ${notRed.join(', ')}` : ''}`);
+        check(PACKAGES.every((n) => T[n].length > 800) && !real.length && !notCaught.length && !snipReal.length && !snipBad.length && !loaderReal.length && !loaderBad.length && !!kitHtml && !ranBad.length && !notRed.length, `package READMEs: each (what npm shows) has no literal version in its template and the built one only the package's, names each file and folder its package holds (in a code span that is no specifier) and no file it lacks, resolves each specifier, CDN address and node_modules path, names only the packages, installs only them, links the repository and the root README each, uses no stale name, and the catalog's names every key of catalog.json and the packages its \`load\` lists, the tokens' the faces fonts.css imports and exactly the themes and token groups registered (${fixtures.length} fixtures, each the one rule's messages alone); each name its blocks import is exported by the built file and each name they call is imported (${snipFixtures.length} fixtures); the kit's loader page takes the loader through its import map to a file of the package, where the loader's \`../\` finds every file of its table (${loaderFixtures.length} fixtures); each command shown (${PACKAGES.reduce((n, k) => n + toolCommands(T[k]).length, 0)}, inline ones too) runs as written offline in the project of the packed packages, the bundles register and style each tag the quick start imports, a validator result the README quotes is the line it prints, and ${mutantsRan.length} mutated commands each fail`, `${real.slice(0, 4).join(' | ')}${notCaught.length ? `; not caught: ${notCaught.join(', ')}` : ''}${snipReal.length ? `; ${snipReal.slice(0, 2).join(' | ')}` : ''}${snipBad.length ? `; snippet not caught: ${snipBad.join(', ')}` : ''}${loaderReal.length ? `; loader page: ${loaderReal.join(' | ')}` : ''}${loaderBad.length ? `; loader page not caught: ${loaderBad.join(', ')}` : ''}${kitHtml ? '' : '; the kit README has no html block with startLoader'}${ranBad.length ? `; ${ranBad.slice(0, 3).join(' | ')}` : ''}${notRed.length ? `; not red: ${notRed.join(', ')}` : ''}`);
       }
     } finally { rmSync(tmp, { recursive: true, force: true }); }
   }
@@ -489,7 +495,7 @@ section('examples');
     const TAGS = { vite: ['ui-button'], rollup: ['ui-button'], react: ['ui-button', 'ui-field', 'ui-input'], vue: ['ui-button', 'ui-field', 'ui-input'], svelte: ['ui-button', 'ui-field', 'ui-input'], astro: ['ui-button', 'ui-field', 'ui-input'] };
     const proj = await mkdtemp(join(tmpdir(), 'affine-tools-'));
     try {
-      // the project's node_modules: the repo's tools linked (one copy of each), the three built packages copied
+      // the project's node_modules: the repo's tools linked (one copy of each), each built package copied
       const nm = join(proj, 'node_modules'), repoNm = at('node_modules');
       mkdirSync(join(nm, '@affine-ui'), { recursive: true });
       for (const e of existsSync(repoNm) ? readdirSync(repoNm, { withFileTypes: true }) : []) {
@@ -536,7 +542,7 @@ section('examples');
       // every kit and token specifier the new examples name is a file of the built package
       {
         const NEW = ['vite', 'react', 'vue', 'svelte', 'astro', 'vitest', 'rollup'];
-        const specs = (text) => [...text.matchAll(/['"]@affine-ui\/(tokens|kit|catalog)\/([^'"]+)['"]/g)].map((m) => [m[1], m[2]]);
+        const specs = (text) => [...text.matchAll(/['"]@affine-ui\/([\w-]+)\/([^'"]+)['"]/g)].map((m) => [m[1], m[2]]);
         const bad = (text) => specs(text).filter(([pkg, path]) => !builtPk[pkg]?.disk.includes(path)).map(([pkg, path]) => `${pkg}/${path}`);
         const real = Object.entries(files).filter(([f]) => NEW.includes(f.split('/')[1])).flatMap(([f, t]) => bad(t).map((x) => `${f}: ${x}`));
         const n = Object.entries(files).filter(([f]) => NEW.includes(f.split('/')[1])).reduce((a, [, t]) => a + specs(t).length, 0);
@@ -572,10 +578,10 @@ section('examples');
           if (key === 'repo') {
             if (path === '/examples/plain-html/index.html') return page(plain);
             if (path === '/examples/plain-html/red.html') return page(plainRed);
-            const pk = /^\/dist\/packages\/(tokens|kit|catalog)\/(.+)$/.exec(path);
+            const pk = /^\/dist\/packages\/([\w-]+)\/(.+)$/.exec(path);
             if (pk && !pk[2].includes('..')) { const body = await readFile(at(PACKAGES_DIR, pk[1], pk[2])).catch(() => null); if (body) return r.fulfill({ contentType: types[extname(pk[2])] ?? 'application/octet-stream', body }); }
           } else if ((key === 'guide' || key === 'guide-red') && !path.includes('..')) {
-            const files = key === 'guide' ? guide : guideRed, name = path === '/' ? 'index.html' : path.slice(1), pk = /^node_modules\/@affine-ui\/(tokens|kit|catalog)\/(.+)$/.exec(name);
+            const files = key === 'guide' ? guide : guideRed, name = path === '/' ? 'index.html' : path.slice(1), pk = /^node_modules\/@affine-ui\/([\w-]+)\/(.+)$/.exec(name);
             if (files[name] !== undefined) return name.endsWith('.html') ? page(files[name].includes('</head>') ? files[name] : files[name].replace(/^<!doctype html>/i, '$&<head></head>')) : r.fulfill({ contentType: types[extname(name)] ?? 'text/plain', body: files[name] });
             if (pk) { const body = await readFile(at(PACKAGES_DIR, pk[1], pk[2])).catch(() => null); if (body) return r.fulfill({ contentType: types[extname(pk[2])] ?? 'application/octet-stream', body }); }
           } else if (dirs[key] && !path.includes('..')) {

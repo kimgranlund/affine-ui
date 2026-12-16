@@ -16,7 +16,7 @@ import { dtcgProblems } from './dtcg-rules.mjs';
 import { declaredProps, tokenGroups } from '../build/tokens.mjs';
 import { guideOf } from '../token-schema.mjs';
 import { THEME_BIN, packageSources, packagePlan, packageGenerated, agentKeys, PAGE_EXAMPLE } from '../build/packages.mjs';
-import { toCdnText, CDN_BASE } from '../build/readme.mjs';
+import { toCdnText, fromCdnText, CDN_BASE } from '../build/readme.mjs';
 import { entryPointProblems, expectedAdvice, adviceKey } from './readme-rules.mjs';
 /** index.json's bound (D217): a prompt's size; 64 KB until each item took its load. */
 const INDEX_BOUND = 80 * 1024;
@@ -24,7 +24,7 @@ import { themeFromSet, themeCss, themeAttributes } from '../theme.mjs';
 import { packageLanding, packageName, withSpecifiers, runtimeSpecifier, PACKAGES, PACKAGES_DIR } from '../build/package-paths.mjs';
 import { buildPackages, build, GENERATED } from '../build/outputs.mjs'; // the generated files, not in git (D63)
 import { packageEntries, packageSchemas, loaderTable, kitRegistry, INDEX_START, pageTitle, entrySchema, schemaInstance, SCHEMA_IDS, propAttribute, catalogEntries } from '../build/package-schemas.mjs';
-import { jsonSchemaProblems, packageSetProblems, packageCeilingProblems, packageExportProblems, packageManifestProblems, resolveExport, packDry, allowScriptsProblems } from './package-rules.mjs';
+import { jsonSchemaProblems, packageSetProblems, packageCeilingProblems, packageExportProblems, packageManifestProblems, resolveExport, packDry, allowScriptsProblems, PACK_BUFFER, byPackage, publishWorkflowProblems } from './package-rules.mjs';
 import { elementTypes } from '../build/package-types.mjs';
 import { packagedProse } from '../build/catalog-text.mjs'; // the packaged catalog.md's prose (L-252)
 import { validate, parse } from '../validate.mjs';
@@ -112,10 +112,35 @@ section('packages');
     if (packageManifestProblems({ ...soundPkg('kit'), exports: { './jsx-runtime.js': './jsx-runtime.js', './jsx-dev-runtime.js': './jsx-dev-runtime.js', './jsx-runtime': './jsx-runtime.js', './jsx-dev-runtime': './jsx-dev-runtime.js' } }, 'kit', version).length) bad.push('the two listed JSX aliases are refused');
     check(!bad.length, 'packages: the file-set, exports, sideEffects, resolution and package.json rules each catch a break on a fixture, and refuse nothing sound', bad.join('; '));
   }
+  // The names of the packages have one home, PACKAGES (L-445): the publish workflow, the CDN text and every per-package branch read it, so a package added there needs no other list.
+  {
+    const wf = await read('.github/workflows/publish.yml');
+    const real = publishWorkflowProblems(wf);
+    check(!real.length, 'packages: .github/workflows/publish.yml publishes PACKAGES in order (its loop runs over a variable set from scripts/build/package-paths.mjs, never a literal list)', real.join('; '));
+    const sound = 'packages="$(node --input-type=module -e "import { PACKAGES } from \'./scripts/build/package-paths.mjs\'; console.log(PACKAGES.join(\' \'))")"\nfor p in $packages; do\n  echo "$p"\ndone\n';
+    const faults = [
+      ['the old literal loop', wf.replace(/for p in \$packages; do/, 'for p in tokens kit catalog; do')],
+      ['a loop over a variable nothing sets', 'for p in $packages; do\n  echo "$p"\ndone\n'],
+      ['a variable set from a literal list', 'packages="tokens kit catalog"\nfor p in $packages; do\n  echo "$p"\ndone\n'],
+      ['no loop at all', 'echo ./dist/packages/kit\n'],
+      ['a loop over a quoted list', 'for p in "tokens kit catalog" ; do\n  echo "$p"\ndone\n'],
+    ];
+    const missed = [...(publishWorkflowProblems(sound).length ? ['the sound loop (refused)'] : []), ...faults.filter(([, t]) => !publishWorkflowProblems(t).length).map(([w]) => w)];
+    check(!missed.length, `packages: the publish workflow's loop rule refuses ${faults.length} faults (the old literal loop, an unset variable, a literal variable, no loop, a quoted list) and passes the sound one, on fixtures`, `not as expected: ${missed.join(', ')}`);
+    // the CDN text: a fourth name goes both ways
+    const v = '1.2.3', local = '../../dist/packages/zz/a.css', cdn = `${CDN_BASE}${packageName('zz')}@${v}/a.css`;
+    const trip = [['toCdnText on a package no list names', toCdnText(local, v) === cdn], ['fromCdnText on it, at the version', fromCdnText(cdn, v) === './node_modules/@affine-ui/zz/a.css'], ['fromCdnText leaves another version', fromCdnText(cdn, '9.9.9') === cdn], ['toCdnText leaves a path that is no package folder', toCdnText('../../dist/other/zz/a.css', v) === '../../dist/other/zz/a.css']].filter(([, ok]) => !ok).map(([w]) => w);
+    check(!trip.length, 'packages: toCdnText and fromCdnText take any package name (a fourth, zz, goes to the CDN and back to ./node_modules/@affine-ui/zz/), on fixtures', trip.join(', '));
+    // every per-package branch names its packages and throws on another (a fifth name never falls into the last branch)
+    const throws = (f) => { try { f(); return false; } catch { return true; } };
+    const gen = PACKAGES.every((n) => !throws(() => packageGenerated(n)));
+    const unknown = [['packageGenerated', () => packageGenerated('zz')], ['packagePlan', () => packagePlan('zz', sources)], ['byPackage', () => byPackage('zz', { tokens: 1, kit: 2, catalog: 3 })], ['byPackage on a prototype key', () => byPackage('toString', { tokens: 1, kit: 2, catalog: 3 })]].filter(([, f]) => !throws(f)).map(([w]) => w);
+    check(gen && !unknown.length && byPackage('kit', { tokens: 1, kit: 2, catalog: 3 }) === 2, 'packages: packageGenerated, packagePlan and byPackage each throw on a package name no branch holds and answer the packages of PACKAGES, on fixtures', `${gen ? '' : 'a package of PACKAGES threw; '}${unknown.length ? `did not throw: ${unknown.join(', ')}` : ''}`);
+  }
   // What each package must hold, derived from the sources and not from `packagePlan` (L-211): a file the plan drops is then missing, where a set taken from the plan itself agrees with it.
   // kit/core files no shipped file imports but the package exports on purpose (`./core/*`), each with its reason; nothing else in that folder ships unimported.
   const CORE_PUBLIC = { 'agent.js': 'the agent bridge (createAgent, D31): a page imports it as @affine-ui/kit/core/agent.js to expose its controls to an agent; no kit file does', 'lens.js': 'startLens, Liquid Glass\'s refraction (L-097): a page that picks the material starts it itself (the demo and the site do); no kit file does', 'jsx.js': 'the JSX runtime (h, For, mount): a page imports it as @affine-ui/kit/core/jsx.js, and a block may import it for h() (D128)', 'jsx-runtime.js': 'the automatic JSX runtime (jsx, jsxs, Fragment over h, J4): a page\'s compiler imports it as @affine-ui/kit/jsx-runtime (jsxImportSource); no kit file does', 'loader.js': 'startLoader (L-208): a page starts it with the generated core/loader.data.js; no kit file does', 'prose.js': 'renderProse (L-363, D153): a page imports it as @affine-ui/kit/core/prose.js to write Markdown into a div.prose; no kit file does', 'a2ui.js': 'createA2ui (L-208): A2UI JSON to markup, given the catalog package\'s a2ui.json; no kit file does' };
-  const expected = { tokens: new Set(), kit: new Set(), catalog: new Set() };
+  const expected = Object.fromEntries(PACKAGES.map((n) => [n, new Set()]));
   {
     const runtime = expected['kit'], catalogSet = expected['catalog'], tokenSet = expected['tokens'];
     for (const item of S.derived.idx.items) for (const p of [...item.load.css, item.load.define, item.load.script]) if (p) { const l = packageLanding(p); if (!l) throw new Error(`${p} lands in no package`); expected[l[0]].add(l[1]); }
@@ -136,12 +161,20 @@ section('packages');
   }
   // Files a package holds that no source line above names, each with its reason (package.json and README.md are the templates under packages/).
   const LICENSE_WHY = 'the root LICENSE, copied by the plan (D135)';
-  const ALLOWED_EXTRA = { 'tokens': [['package.json', 'the package template, packages/tokens/'], ['README.md', 'the package template, packages/tokens/'], ['LICENSE', LICENSE_WHY]], 'kit': [['package.json', 'the package template, packages/kit/'], ['README.md', 'the package template, packages/kit/'], ['LICENSE', LICENSE_WHY]], 'catalog': [['package.json', 'the package template, packages/catalog/'], ['README.md', 'the package template, packages/catalog/'], ['LICENSE', LICENSE_WHY]] };
+  const ALLOWED_EXTRA = Object.fromEntries(PACKAGES.map((n) => [n, [['package.json', `the package template, packages/${n}/`], ['README.md', `the package template, packages/${n}/`], ['LICENSE', LICENSE_WHY]]]));
   // What the expected scripts import, transitively: a class file, a base or a shared helper is named by the file that needs it, never by a glob. The runtime's expected set takes it in, so each such file must exist too.
   const closureOf = {};
-  const GEN = (name, p) => (name === 'tokens' ? p === 'registry.json' || p === 'all.css' || p === 'CHANGELOG.md' || p === THEME_BIN || dtcgFiles().includes(p) || p.startsWith('groups/') : name === 'kit' ? ['registry.json', 'core/loader.data.js', 'jsx-runtime.js', 'jsx-dev-runtime.js', 'elements.d.ts', 'react.d.ts', 'CHANGELOG.md'].includes(p) : p !== 'bin/validate.mjs' && p !== 'package.json' && p !== 'README.md');
+  const GEN = (name, p) => byPackage(name, {
+    tokens: () => p === 'registry.json' || p === 'all.css' || p === 'CHANGELOG.md' || p === THEME_BIN || dtcgFiles().includes(p) || p.startsWith('groups/'),
+    kit: () => ['registry.json', 'core/loader.data.js', 'jsx-runtime.js', 'jsx-dev-runtime.js', 'elements.d.ts', 'react.d.ts', 'CHANGELOG.md'].includes(p),
+    catalog: () => p !== 'bin/validate.mjs' && p !== 'package.json' && p !== 'README.md',
+  })();
   // The repo file a package file is copied from (a generated one names package.json, a file that exists).
-  const sourceFor = (name, p) => (GEN(name, p) ? 'package.json' : name === 'tokens' ? (/^themes\//.test(p) ? `tokens/tokens.theme-${p.slice(7, -4)}.css` : /^(reset|fonts)\.css$/.test(p) ? `tokens/${p}` : `tokens/tokens.${p}`) : name === 'catalog' ? (p === 'bin/validate.mjs' ? 'scripts/validate.mjs' : p) : `kit/${p}`);
+  const sourceFor = (name, p) => (GEN(name, p) ? 'package.json' : byPackage(name, {
+    tokens: () => (/^themes\//.test(p) ? `tokens/tokens.theme-${p.slice(7, -4)}.css` : /^(reset|fonts)\.css$/.test(p) ? `tokens/${p}` : `tokens/tokens.${p}`),
+    kit: () => `kit/${p}`,
+    catalog: () => (p === 'bin/validate.mjs' ? 'scripts/validate.mjs' : p),
+  })());
   for (const name of PACKAGES) {
     const named = new Set(expected[name]);
     const queue = [...named].filter((f) => /\.(js|ts)$/.test(f) && f !== 'bin/validate.mjs');
@@ -166,11 +199,11 @@ section('packages');
     const lacks = [...expected[name]].filter((p) => !disk.includes(p));
     const sourceOf = (p) => sourceFor(name, p);
     const unsourced = [...expected[name]].filter((p) => !existsSync(at(sourceOf(p))));
-    check(expected[name].size > ({ tokens: 25, kit: 200, catalog: 100 })[name] && !lacks.length && !unsourced.length, `${name}: it holds each of the ${expected[name].size} files the sources name (${name === 'tokens' ? 'the page base, the three system files and the optional ones, a file per registered theme and per token group, all.css, the two DTCG files' : name === 'kit' ? "every load path of the index, kit/core, each component's class, define file and stylesheet, the JSX runtimes, the two type files" : 'every registry and manifest, choices, a2ui, the two manifest type files, each theme file, the catalog and the validator'}), which the plan did not choose`, lacks.length ? `missing ${lacks.slice(0, 6).join(', ')}${lacks.length > 6 ? ` and ${lacks.length - 6} more` : ''}: a path was dropped from packagePlan (scripts/build/packages.mjs)` : `the expectation names ${unsourced.slice(0, 4).join(', ') || 'too few files'}, which no source holds`);
+    check(expected[name].size > byPackage(name, { tokens: 25, kit: 200, catalog: 100 }) && !lacks.length && !unsourced.length, `${name}: it holds each of the ${expected[name].size} files the sources name (${byPackage(name, { tokens: 'the page base, the three system files and the optional ones, a file per registered theme and per token group, all.css, the two DTCG files', kit: "every load path of the index, kit/core, each component's class, define file and stylesheet, the JSX runtimes, the two type files", catalog: 'every registry and manifest, choices, a2ui, the two manifest type files, each theme file, the catalog and the validator' })}), which the plan did not choose`, lacks.length ? `missing ${lacks.slice(0, 6).join(', ')}${lacks.length > 6 ? ` and ${lacks.length - 6} more` : ''}: a path was dropped from packagePlan (scripts/build/packages.mjs)` : `the expectation names ${unsourced.slice(0, 4).join(', ') || 'too few files'}, which no source holds`);
     // The ceiling (L-212): the sources' set above is a floor; every file the package holds is also named by it or by this short list, each with its reason, so a scratch file, an unregistered theme file, a stray manifest or an unimported file in kit/core (named only by an import of a shipped file or by CORE_PUBLIC) cannot ship.
     {
       const allowed = ALLOWED_EXTRA[name];
-      const base = [...disk], strays = name === 'kit' ? ['components/button/scratch-notes.js', 'core/scratch.js', 'scratch.d.ts'] : name === 'tokens' ? ['themes/retired.css', 'groups/retired.css', 'stray.css'] : ['kit/draft.manifest.ts'];
+      const base = [...disk], strays = byPackage(name, { kit: ['components/button/scratch-notes.js', 'core/scratch.js', 'scratch.d.ts'], tokens: ['themes/retired.css', 'groups/retired.css', 'stray.css'], catalog: ['kit/draft.manifest.ts'] });
       const named = closureOf[name];
       const noReason = packageCeilingProblems([], new Set(), [['x/', ''], ['y', '  ']]).length === 2 && !packageCeilingProblems([], new Set(), [['x/', 'because']]).length;
       const ceiling = packageCeilingProblems(disk, named, allowed);
@@ -647,7 +680,7 @@ section('packages');
     try {
       const tarballs = [];
       for (const name of PACKAGES) {
-        const p = spawnSync('npm', ['pack', built[name].dir, '--pack-destination', inst, '--ignore-scripts', '--json'], { encoding: 'utf8' });
+        const p = spawnSync('npm', ['pack', built[name].dir, '--pack-destination', inst, '--ignore-scripts', '--json'], { encoding: 'utf8', maxBuffer: PACK_BUFFER });
         try { tarballs.push(join(inst, JSON.parse(p.stdout)[0].filename)); } catch { installError = `npm pack ${name}: ${(p.stderr || p.stdout).split('\n')[0]}`; }
       }
       if (!installError) {
@@ -684,7 +717,7 @@ section('packages');
             if (src) { await cp(built['catalog'].dir, src, { recursive: true }); const f = join(src, 'package.json'), pk = JSON.parse(await readFile(f, 'utf8')); delete pk.peerDependenciesMeta; await writeFile(f, JSON.stringify(pk)); }
             // the catalog tarball packed above is the unchanged package; only the copy without its optional-peer marker is packed again
             let tgz = stripMeta || installError ? null : tarballs[PACKAGES.indexOf('catalog')];
-            if (!tgz) { const pack = spawnSync('npm', ['pack', src ?? built['catalog'].dir, '--pack-destination', dir, '--ignore-scripts', '--json'], { encoding: 'utf8' }); tgz = join(dir, JSON.parse(pack.stdout)[0].filename); }
+            if (!tgz) { const pack = spawnSync('npm', ['pack', src ?? built['catalog'].dir, '--pack-destination', dir, '--ignore-scripts', '--json'], { encoding: 'utf8', maxBuffer: PACK_BUFFER }); tgz = join(dir, JSON.parse(pack.stdout)[0].filename); }
             const use = join(dir, 'use');
             await mkdir(use); await writeFile(join(use, 'package.json'), JSON.stringify({ name: 'scratch', private: true, type: 'module' }));
             const i = spawnSync('npm', ['install', '--offline', '--ignore-scripts', '--no-audit', '--no-fund', '--no-package-lock', tgz], { cwd: use, encoding: 'utf8', timeout: 180000 });
@@ -848,14 +881,15 @@ section('packages');
       // 2c. every package points at the entry point (D217): the README's first paragraph and the npm description, as installed
       {
         const got = [], fx = [];
-        for (const [name, dir] of [['tokens', inTok], ['kit', inRun], ['catalog', inCat]]) {
+        for (const name of PACKAGES) {
+          const dir = (...p) => join(instRoot, '@affine-ui', name, ...p);
           const readme = await readFile(dir('README.md'), 'utf8').catch(() => ''), pkg = JSON.parse(await readFile(dir('package.json'), 'utf8').catch(() => '{}'));
           got.push(...entryPointProblems(name, readme, pkg));
           if (!entryPointProblems(name, readme.replace('@affine-ui/catalog/index.json', '@affine-ui/catalog/catalog.md'), pkg).length) fx.push(`${name}: a README naming catalog.md instead`);
           if (!entryPointProblems(name, readme, { ...pkg, description: 'Affine UI.' }).length) fx.push(`${name}: a description that does not start with it`);
           if (!entryPointProblems(name, readme, { ...pkg, version: '0.0.1' }).length) fx.push(`${name}: a CDN address at another version`);
         }
-        check(!installError && !got.length && !fx.length, '@affine-ui/tokens, kit and catalog, as installed: the README\'s first paragraph names @affine-ui/catalog/index.json and its CDN address at the version, and the npm description starts "Start at @affine-ui/catalog/index.json." (D217); a README naming catalog.md, another description and another version each fail (9 fixtures)', [...got, ...fx.map((f) => `fixture not caught: ${f}`)].join('; '));
+        check(!installError && !got.length && !fx.length, 'every package, as installed: the README\'s first paragraph names @affine-ui/catalog/index.json and its CDN address at the version, and the npm description starts "Start at @affine-ui/catalog/index.json." (D217); a README naming catalog.md, another description and another version each fail (9 fixtures)', [...got, ...fx.map((f) => `fixture not caught: ${f}`)].join('; '));
       }
       // 2d. the tokens' registry.json (D220), as installed: every public property the system files declare (not a private --_ name) is a token of one group and in one guide with its purpose;
       // every theme file of themes/ has an entry and every entry its file, with the attributes its root needs; each DTCG token's $description is its manifest guide's what; the card gap is answered

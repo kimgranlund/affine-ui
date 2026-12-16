@@ -1,5 +1,5 @@
 {
-  "next": 445,
+  "next": 446,
   "green": 156,
   "layers": [
     {
@@ -12281,6 +12281,36 @@
       "checked": "static, pages",
       "commit": "d890148",
       "green": "green-156"
+    },
+    {
+      "id": "L-445",
+      "slug": "packages-by-name-not-by-count-issue-1-st",
+      "title": "Packages by name, not by count (issue #1, step 1): the CDN text, README rules, examples, browser routes, 2c and publish.yml read PACKAGES, so a fourth package is additive",
+      "files": [
+        "scripts/build/readme.mjs",
+        "scripts/check/readme-rules.mjs",
+        "scripts/check/examples.mjs",
+        "scripts/check/browser.mjs",
+        "scripts/check/packages.mjs",
+        "scripts/check/package-rules.mjs",
+        ".github/workflows/publish.yml",
+        "scripts/stack.mjs",
+        "scripts/build/package-paths.mjs",
+        "scripts/build/packages.mjs",
+        "scripts/build/outputs.mjs",
+        "scripts/build.mjs",
+        "README.md",
+        "llms.txt"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-16T01:22:07Z",
+      "base": "14a038a",
+      "started": "2026-12-16T01:22:07Z",
+      "before": [],
+      "finished": "2026-12-16T01:36:15Z",
+      "checked": "static",
+      "commit": "3a3065b"
     }
   ],
   "greenCounts": {

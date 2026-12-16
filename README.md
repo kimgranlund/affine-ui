@@ -8,12 +8,12 @@ A person writes the markup, or a CMS does, or an agent: each `ui-*` element is p
 npm install @affine-ui/kit @affine-ui/catalog   # the kit brings @affine-ui/tokens
 ```
 
-The three packages are on npm at 0.45.0 and jsDelivr serves them. To work on Affine itself, clone it:
+The packages are on npm at 0.45.0 and jsDelivr serves them. To work on Affine itself, clone it:
 
 ```bash
 git clone https://github.com/kimgranlund/affine-ui && cd affine-ui
 npm ci
-npm run build      # writes dist/packages/tokens, dist/packages/kit and dist/packages/catalog
+npm run build      # writes the packages to dist/packages/<name>
 npm run serve      # then open http://127.0.0.1:8080/examples/plain-html/
 ```
 
@@ -23,7 +23,7 @@ This section is for using the kit. `CLAUDE.md` is for changing Affine itself; yo
 
 Start at `@affine-ui/catalog/index.json` (`https://cdn.jsdelivr.net/npm/@affine-ui/catalog@0.45.0/index.json`): every component, pattern, block and shell with its `use`, props, parts and example; from the release after 0.45.0 also the files each loads (`load`), what it needs at run time (`requires`), the packages' registries, and `page`, a whole page that loads any part through the loader with no bundler (`examples/plain-html/loader.html`, with the CDN's addresses); and `examples`, whole pages by kind that pass the validator, each the source text to read or paste: `examples/pages/app.html`, `examples/pages/dashboard.html`, `examples/pages/form.html`, `examples/pages/report.html`, `examples/pages/settings.html`.
 
-1. Install: `npm install @affine-ui/kit @affine-ui/catalog` (the kit brings `@affine-ui/tokens`). To work on Affine itself, clone the repository, run `npm ci` and `npm run build`: it writes the three packages to `dist/packages/`.
+1. Install: `npm install @affine-ui/kit @affine-ui/catalog` (the kit brings `@affine-ui/tokens`). To work on Affine itself, clone the repository, run `npm ci` and `npm run build`: it writes the packages to `dist/packages/`.
 2. Find the part: [kit/choices.ts](kit/choices.ts) answers "which element for this job" (with the npm package, the `choices` key of the catalog's `catalog.json`); the registries list every element (with the npm package, `index.json`): [components](kit/components/registry.ts), [patterns](kit/patterns/registry.ts), [blocks](kit/blocks/registry.ts), [shells](kit/shells/registry.ts).
 3. Read its manifest. With the npm package, `entries/<tag>.json` in `@affine-ui/catalog` is the whole entry of one element (`entries/ui-button.json`), found through `index.json`. In a clone, `kit/components/<id>/<id>.manifest.ts` (`<id>` is the tag without `ui-`) holds the same: props, parts, states, accessibility and `avoid`, whose `instead` names the element to use; the shape is [kit/manifest.ts](kit/manifest.ts), and how to use a component is [kit/CLAUDE.md](kit/CLAUDE.md). The `.ts` files are for one working on Affine itself.
 4. Generate UI as data: `@affine-ui/catalog` holds `index.json` (prompt-sized, read it first), `entries/<tag>.json` (one element), `schemas/<tag>.schema.json` (one JSON Schema per component, block and shell), `catalog.json` and `catalog.md` (the whole catalog, with its `choices` and the token guidance), and `a2ui.json`, an A2UI table that `@affine-ui/kit/core/a2ui.js` turns into markup. They are generated, so they are in the built package and not in git ([the catalog package](packages/catalog/README.md), [the kit package](packages/kit/README.md), [the tokens package](packages/tokens/README.md)).
@@ -367,7 +367,7 @@ Tokens are in [tokens/](tokens/): constants and derived tokens, one folder per g
 - [kit/CLAUDE.md](kit/CLAUDE.md): using and writing a component, a pattern, a block, a shell.
 - [kit/choices.ts](kit/choices.ts): which element for which job.
 - [tokens/registry.ts](tokens/registry.ts): every token group.
-- [packages/tokens/README.md](packages/tokens/README.md), [packages/kit/README.md](packages/kit/README.md) and [packages/catalog/README.md](packages/catalog/README.md): the three packages.
+- [packages/tokens/README.md](packages/tokens/README.md), [packages/kit/README.md](packages/kit/README.md) and [packages/catalog/README.md](packages/catalog/README.md): the packages.
 - [docs/decisions.md](docs/decisions.md): why it is as it is. [docs/STATE.md](docs/STATE.md): where work stands.
 - The catalog (`kit/catalog.md`), the component pages and the demo are generated: `npm run build`, then `npm run serve` serves the site at `/` and the demo at `/demo/`.
 - Working on Affine itself with Claude Code: start from [CLAUDE.md](CLAUDE.md).

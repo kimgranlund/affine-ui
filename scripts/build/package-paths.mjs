@@ -1,4 +1,4 @@
-// Where a repo file lands in the three npm packages (D123, D137) and the address a page imports it by.
+// Where a repo file lands in the npm packages (D123, D137) and the address a page imports it by.
 
 /** The packages, in the order they are built (D137), each by its folder under dist/packages/ and packages/: `tokens` the token CSS, `kit` the runtime that depends on it, `catalog` what agents and generators read. The npm name is `packageName(folder)`. */
 export const PACKAGES = ['tokens', 'kit', 'catalog'];

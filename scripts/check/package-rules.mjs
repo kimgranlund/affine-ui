@@ -3,6 +3,21 @@ import { THEME_BIN } from '../build/packages.mjs';
 import { dtcgFiles } from '../build/dtcg.mjs';
 import { packageName } from '../build/package-paths.mjs';
 
+/** What a package-by-package expectation holds for `name`: `branches[name]`, and a throw for a name it has no key for, so a package added to PACKAGES never falls into the last branch of a ternary. */
+export function byPackage(name, branches) {
+  if (!Object.hasOwn(branches, name)) throw new Error(`no branch for the package ${name}`);
+  return branches[name];
+}
+/** The problems of a publish workflow's text: its loop runs over a variable the step sets from `PACKAGES` of scripts/build/package-paths.mjs (so the order and the set have one home), never over a literal list. */
+export function publishWorkflowProblems(text) {
+  const loop = /\bfor\s+\w+\s+in\s+([^;\n]*?)\s*;\s*do\b/.exec(text);
+  if (!loop) return ['no `for <p> in …; do` loop publishes the packages'];
+  const v = /^"?\$\{?(\w+)\}?"?$/.exec(loop[1]);
+  if (!v) return [`the loop runs over ${loop[1]}, not over a variable read from PACKAGES: a package added to scripts/build/package-paths.mjs would not be published`];
+  if (!new RegExp(`^\\s*${v[1]}="?\\$\\(.*scripts/build/package-paths\\.mjs.*\\bPACKAGES\\b`, 'm').test(text)) return [`the loop runs over $${v[1]}, which is not set from PACKAGES of scripts/build/package-paths.mjs`];
+  return [];
+}
+
 /** The problems of `value` against `schema`, for the keywords `entrySchema` emits: type (one name), enum, const, properties, required, patternProperties, additionalProperties (false), items. Not a general validator. Empty list: it conforms. */
 export function jsonSchemaProblems(schema, value, path = '$') {
   const out = [], type = (v) => (Array.isArray(v) ? 'array' : v === null ? 'null' : typeof v);
@@ -122,10 +137,12 @@ export function packageManifestProblems(pkg, folder, version) {
   out.push(...exportPathProblems(pkg, EXPORT_ALIASES[folder] ?? {}));
   return out;
 }
+/** The most `npm pack --json` may print: it lists every file of a package, and a package of thousands of files outgrows the default 1 MiB. */
+export const PACK_BUFFER = 64 * 1024 * 1024;
 /** `npm pack --dry-run --json` in `dir`: { ok, size (gzipped tarball), unpacked, count, files, error }. */
 export async function packDry(dir) {
   const { spawnSync } = await import('node:child_process');
-  const r = spawnSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], { cwd: dir, encoding: 'utf8' });
+  const r = spawnSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], { cwd: dir, encoding: 'utf8', maxBuffer: PACK_BUFFER });
   try { const j = JSON.parse(r.stdout)[0]; return { ok: r.status === 0, size: j.size, unpacked: j.unpackedSize, count: j.entryCount, files: j.files.map((f) => f.path).sort() }; }
   catch { return { ok: false, error: (r.stderr || r.stdout || 'no output').split('\n').find((l) => l.trim()) ?? 'no output' }; }
 }

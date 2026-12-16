@@ -1323,7 +1323,7 @@ if (!process.argv.includes('--static')) {
         pg.on('pageerror', (e) => errs.push(e.message));
         pg.on('response', (r) => { const path = new URL(r.url()).pathname; if (r.status() >= 400) bad.push(`${r.status()} ${path}`); else got.push(path); });
         await pg.route(`${fake}/**`, async (r) => {
-          const path = decodeURIComponent(new URL(r.request().url()).pathname), pkg = /^\/node_modules\/@affine-ui\/(tokens|kit|catalog)\/(.+)$/.exec(path);
+          const path = decodeURIComponent(new URL(r.request().url()).pathname), pkg = /^\/node_modules\/@affine-ui\/([\w-]+)\/(.+)$/.exec(path);
           if (path === '/index.html') return r.fulfill({ contentType: 'text/html', body: html });
           if (pkg && !pkg[2].includes('..')) { const body = await readFile(at(PACKAGES_DIR, pkg[1], pkg[2])).catch(() => null); if (body) return r.fulfill({ contentType: types[pkg[2].slice(pkg[2].lastIndexOf('.'))] ?? 'application/octet-stream', body }); }
           return r.fulfill({ status: 404, body: '' });
@@ -1370,7 +1370,7 @@ if (!process.argv.includes('--static')) {
         pg.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
         // every request to the fake origin is answered here, so the answer is noted here: a response event is not raised for a failed module in every engine
         await pg.route(`${fake}/**`, async (r) => {
-          const path = decodeURIComponent(new URL(r.request().url()).pathname), pkg = /^\/node_modules\/@affine-ui\/(tokens|kit|catalog)\/(.+)$/.exec(path);
+          const path = decodeURIComponent(new URL(r.request().url()).pathname), pkg = /^\/node_modules\/@affine-ui\/([\w-]+)\/(.+)$/.exec(path);
           if (path === '/index.html') return r.fulfill({ contentType: 'text/html', body: html });
           if (pkg && !pkg[2].includes('..')) {
             let body = await readFile(at(PACKAGES_DIR, pkg[1], pkg[2]), 'utf8').catch(() => null);

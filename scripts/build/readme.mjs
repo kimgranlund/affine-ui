@@ -4,9 +4,9 @@ import { packageName } from './package-paths.mjs';
 export const RAW_PREFIX = 'https://raw.githubusercontent.com/kimgranlund/affine-ui/main/';
 export const CDN_BASE = 'https://cdn.jsdelivr.net/npm/';
 /** An example file's text with each local package address (`../../dist/packages/kit/`) made the CDN's at `version` (`https://cdn.jsdelivr.net/npm/@affine-ui/kit@0.40.0/`). */
-export const toCdnText = (text, version) => text.replace(/\.\.\/\.\.\/dist\/packages\/(tokens|kit|catalog)\//g, (_, f) => `${CDN_BASE}${packageName(f)}@${version}/`);
+export const toCdnText = (text, version) => text.replace(/\.\.\/\.\.\/dist\/packages\/([\w-]+)\//g, (_, f) => `${CDN_BASE}${packageName(f)}@${version}/`);
 /** A package README's page served offline: each CDN address of a package at `version` made the page's own `./node_modules/@affine-ui/<package>/`, which a check serves from the built package (the CDN's stand-in). An address at another version is left, so it fails to load. */
-export const fromCdnText = (text, version) => text.replace(/https:\/\/cdn\.jsdelivr\.net\/npm\/@affine-ui\/(tokens|kit|catalog)@([^/\s"']+)\//g, (m, f, v) => (v === version ? `./node_modules/@affine-ui/${f}/` : m));
+export const fromCdnText = (text, version) => text.replace(/https:\/\/cdn\.jsdelivr\.net\/npm\/@affine-ui\/([\w-]+)@([^/\s"']+)\//g, (m, f, v) => (v === version ? `./node_modules/@affine-ui/${f}/` : m));
 const MARKER = /^<!--\s*(file|run):\s*(\S+?)(?:\s+(cdn))?\s*-->\s*$/i;
 /**
  * The fenced blocks of a markdown text. A block's marker is the comment line directly before its opening fence: `<!-- file: path -->`, `<!-- file: path cdn -->` or `<!-- run: path -->` (any case, any spacing).
