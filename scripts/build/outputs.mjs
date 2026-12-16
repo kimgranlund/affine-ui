@@ -13,6 +13,7 @@ import { catalogText } from './catalog-text.mjs';
 import { packageRows } from './packages.mjs';
 import { at, read } from '../fs.mjs';
 import { PACKAGES, PACKAGES_DIR } from './package-paths.mjs';
+import { roadmapHtml, agentSystemHtml } from './record-pages.mjs'; // the Roadmap and Agent System pages, from the records (L-476)
 
 /** Every file the build writes, in the order it writes them, each with the function that makes its text. One index, one catalog and one set of site assets are made for every row (or taken from the caller: the check makes them once and hands them on). Nothing runs until a function is called. */
 export function outputs({ idx: haveIdx, cat: haveCat, data: haveData, assets: haveAssets } = {}) {
@@ -34,7 +35,11 @@ export function outputs({ idx: haveIdx, cat: haveCat, data: haveData, assets: ha
     ['kit/catalog.md', async () => catalogText(await cat())],
     ['site/dist/site.html', async () => siteHtml({ registered: true, pages: await sitePages(await data()), assets: await assets() })],
   ];
-  return [...base, ...packageRows(base.map(([path]) => path), cat)];
+  const records = [
+    ['docs/dist/roadmap.html', () => roadmapHtml()],
+    ['docs/dist/agent-system.html', () => agentSystemHtml()],
+  ];
+  return [...base, ...packageRows(base.map(([path]) => path), cat), ...records];
 }
 /** The paths of every generated file: the list `.gitignore` must ignore and `check` reads. */
 export const GENERATED = outputs().map(([path]) => path);

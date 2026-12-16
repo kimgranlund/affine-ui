@@ -1,5 +1,5 @@
 {
-  "next": 476,
+  "next": 477,
   "green": 160,
   "layers": [
     {
@@ -12909,6 +12909,33 @@
       "finished": "2026-12-16T07:32:00Z",
       "checked": "static",
       "commit": "e649aa9"
+    },
+    {
+      "id": "L-476",
+      "slug": "roadmap-and-agent-system-as-generated-pa",
+      "title": "Roadmap and Agent System as generated pages (the user's 'update Affine UI Runs, Affine UI Roadmap, Affine UI Agent System, Affine UI Components and keep them updated'): docs/dist/roadmap.html and docs/dist/agent-system.html built from the records by scripts/build/record-pages.mjs, their registry rows generated with a source and a published hash, their copies in artifacts/ the built pages",
+      "files": [
+        "scripts/build/record-pages.mjs",
+        "scripts/build/outputs.mjs",
+        ".gitignore",
+        "CLAUDE.md",
+        "scripts/CLAUDE.md",
+        "scripts/build.mjs",
+        "docs/registry.ts",
+        "artifacts/roadmap",
+        "artifacts/agent-system",
+        "docs/STATE.md",
+        ".claude/skills/publish/SKILL.md"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-16T07:32:06Z",
+      "base": "6feb9f9",
+      "started": "2026-12-16T07:32:06Z",
+      "before": [],
+      "finished": "2026-12-16T07:37:46Z",
+      "checked": "static",
+      "commit": "f207203"
     }
   ],
   "greenCounts": {

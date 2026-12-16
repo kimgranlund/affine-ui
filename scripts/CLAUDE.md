@@ -15,7 +15,7 @@ board.mjs       the run board's rows derived from the records (lane logs, the st
 
 | Command | Does | Exit |
 |---|---|---|
-| `npm run build` | `tokens/tokens.geometry.css`, `tokens/tokens.color.css`, `tokens/tokens.color.srgb.css`, `tokens/tokens.motion.css`, `tokens/tokens.palettes.css`, `tokens/tokens.theme-<id>.css`, `kit/catalog.json`, `kit/catalog.md`, `jig/dist/jig.html`, `demo/dist/demo.html`, `site/dist/site.html`, then the three npm packages in `dist/packages/` (D123) | 0 · 1, naming each file that does not build |
+| `npm run build` | `tokens/tokens.geometry.css`, `tokens/tokens.color.css`, `tokens/tokens.color.srgb.css`, `tokens/tokens.motion.css`, `tokens/tokens.palettes.css`, `tokens/tokens.theme-<id>.css`, `kit/catalog.json`, `kit/catalog.md`, `jig/dist/jig.html`, `demo/dist/demo.html`, `site/dist/site.html`, `docs/dist/roadmap.html`, `docs/dist/agent-system.html` (from the records, `build/record-pages.mjs`), then the three npm packages in `dist/packages/` (D123) | 0 · 1, naming each file that does not build |
 | `npm run check` | All checks below. Read every line: `skip` means an engine was not installed, so that engine is unverified; `stale` a published page behind its source | 0 passed · 1 a check failed · 2 could not run |
 | `npm run check:static` | The same without the browser | as above |
 | `node scripts/check.mjs --only a,b` | Per engine, only `kit/test/a.test.js`, `b.test.js` and the props, headless, reach, examples, parser-form and conformance lines of `a`, `b` (a component id, a block or shell tag, `pattern-<id>`, a test file; `pages`, `site`). Ends "PARTIAL RUN, NOT THE GATE". An unknown name exits 2 before anything runs, naming the nearest (`--names-only` stops there; `stack.mjs done` asks it first) | as above |
