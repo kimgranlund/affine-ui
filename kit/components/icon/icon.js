@@ -5,7 +5,9 @@
  * The weight follows the size (WEIGHTS): sm is bold, md regular, lg light, so a glyph's stroke reads alike at its three sizes.
  * The element draws an icon as an svg it creates (data-part="glyph"). A registered name is drawn at once: one registered
  * for the size's weight, else one registered with no weight, which draws at every size. Any other name is a Phosphor
- * icon name: the file of its weight is fetched once from the icon source, and drawn when it arrives.
+ * icon name: the file of its weight is fetched once from the icon source (the CDN by default), and drawn when it arrives.
+ * With setIconSource('module') the source is a module instead: import('@affine-ui/icons/<weight>/<name>.js') once per
+ * weight and name, resolved by the page's import map or a bundler, and its exported d is registered. That path makes no fetch.
  * With no name, or a name that cannot be loaded, it draws nothing and leaves its children alone, so an author
  * can put their own svg inside.
  * The host is decoration unless something can name it or reach it: it writes aria-hidden="true" on itself only when it has
@@ -57,16 +59,39 @@ let source = PHOSPHOR;
 /** @type {Set<string>} What was asked for, as weight/name: one request each, and a failed one is not retried. */
 const asked = new Set();
 
+/** The module source's specifier prefix: the package @affine-ui/icons, resolved by the page's import map or a bundler (no host, no version here). */
+const MODULES = '@affine-ui/icons/';
+/** Bumped by setIconSource: the draw effect reads it, so a change of source asks again for every icon not yet drawn. */
+const sourceChanged = signal(0);
+
 /**
  * Where an unregistered name is loaded from: a base URL (the file is base + name + '.svg', one file for every weight),
- * a function from a name and a weight to a URL (your own host, or another set's files), or null to load nothing.
+ * a function from a name and a weight to a URL (your own host, or another set's files), the string 'module' (the module
+ * <weight>/<name>.js of @affine-ui/icons by import(), which needs an import map or a bundler, and no fetch), or null to load nothing.
+ * A change of source asks again for every icon not yet drawn; a drawn icon keeps its drawing.
  * @param {string | ((name: string, weight: string) => string) | null} next
  */
-export const setIconSource = (next) => { source = next; asked.clear(); };
+export const setIconSource = (next) => { source = next; asked.clear(); sourceChanged.value++; };
+
+/** Imports one icon module and registers its d. Nothing else of the module is used. @param {string} name @param {string} weight */
+const loadModule = (name, weight) => {
+  // The weight alone is the key: the module is the file of that weight, and never drawn at another.
+  if (asked.has(`${weight}/${name}`)) return;
+  asked.add(`${weight}/${name}`);
+  try {
+    const spec = `${MODULES}${weight}/${name}.js`;
+    import(/* @vite-ignore */ /* webpackIgnore: true */ spec).then((m) => {
+      const d = m?.d;
+      if (typeof d === 'string' && d && !(name in (registry.peek()[weight] ?? {}))) registerIcons({ [name]: d }, weight);
+    }).catch(() => {});
+  } catch { /* a specifier the engine refuses: nothing is drawn */ }
+};
 
 /** Fetches one icon and registers its path data. Only the d of each path is kept: fetched markup is never inserted. @param {string} name @param {string} weight */
 const load = (name, weight) => {
-  if (!source || !NAME.test(name) || typeof fetch !== 'function') return;
+  if (!source || !NAME.test(name)) return;
+  if (source === 'module') return loadModule(name, weight);
+  if (typeof fetch !== 'function') return;
   // A base URL serves one file whatever the weight, so it is asked for once and drawn at every size.
   const key = typeof source === 'function' ? weight : ANY;
   if (asked.has(`${key}/${name}`)) return;
@@ -117,6 +142,7 @@ export class UIIcon extends UIElement {
       else if (!this.#hid) { this.setAttribute('aria-hidden', 'true'); this.#hid = true; watch.takeRecords(); }
     });
     this.effect(() => {
+      sourceChanged.value;
       const self = /** @type {any} */ (this), name = self.name;
       const weight = WEIGHTS[/** @type {keyof typeof WEIGHTS} */ (self.size)] ?? WEIGHTS.md, all = registry.value;
       const d = all[weight]?.[name] ?? all[ANY]?.[name];

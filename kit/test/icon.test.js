@@ -11,24 +11,78 @@ await test('ui-icon: an unregistered name is loaded once from the icon source, a
   const until = async (fn) => { for (let i = 0; i < 200 && !fn(); i++) await new Promise((r) => setTimeout(r, 10)); };
   try {
     setIconSource(new URL('./icons/', import.meta.url).href);
-    const el = await mount('<div><ui-icon name="fixture-bell" id="a"></ui-icon><ui-icon name="fixture-bell" id="b"></ui-icon><ui-icon name="plus" id="c"></ui-icon><ui-icon name="no-such-icon" id="d"><svg id="own"></svg></ui-icon><ui-icon name="../icons/fixture-bell" id="e"></ui-icon><ui-icon name="Fixture-Bell" id="f"></ui-icon></div>');
+    const el = await mount('<div><ui-icon name="fixture-svg-bell" id="a"></ui-icon><ui-icon name="fixture-svg-bell" id="b"></ui-icon><ui-icon name="plus" id="c"></ui-icon><ui-icon name="no-such-icon" id="d"><svg id="own"></svg></ui-icon><ui-icon name="../icons/fixture-svg-bell" id="e"></ui-icon><ui-icon name="Fixture-Svg-Bell" id="f"></ui-icon></div>');
     const d = (id) => el.querySelector(`#${id} > svg[data-part="glyph"] > path`)?.getAttribute('d') ?? null;
     eq([d('a'), d('c') === icons.plus], [null, true], 'first: a registered icon is drawn at once, a loaded one not yet');
     await until(() => d('a') && d('b'));
     await landed();
     eq([d('a') === icons.bell, d('b') === icons.bell], [true, true], 'both icons draw the path of the file');
-    eq([...asked].sort(), ['fixture-bell.svg', 'no-such-icon.svg'], 'one request per name, and none for a registered name or for a name that is not an icon name');
+    eq([...asked].sort(), ['fixture-svg-bell.svg', 'no-such-icon.svg'], 'one request per name, and none for a registered name or for a name that is not an icon name');
     eq([d('d'), !!el.querySelector('#d > #own'), d('e'), d('f')], [null, true, null, null], 'a failed load draws nothing and leaves the children alone');
-    setIconSource((name) => new URL(`./icons/fixture-bell.svg?as=${name}`, import.meta.url).href);
+    setIconSource((name) => new URL(`./icons/fixture-svg-bell.svg?as=${name}`, import.meta.url).href);
     const other = await mount('<ui-icon name="by-function"></ui-icon>');
     await until(() => other.querySelector('path'));
-    eq([other.querySelector('path')?.getAttribute('d') === icons.bell, asked.at(-1)], [true, 'fixture-bell.svg?as=by-function'], 'a source can be a function from a name to a URL');
+    eq([other.querySelector('path')?.getAttribute('d') === icons.bell, asked.includes('fixture-svg-bell.svg?as=by-function')], [true, true], 'a source can be a function from a name to a URL (and a change of source asks again for the icons not yet drawn)');
     setIconSource(null);
     asked.length = 0;
     const off = await mount('<ui-icon name="never-asked"></ui-icon>');
     await landed();
     eq([asked.length, off.children.length], [0, 0], 'with no source nothing is asked for');
   } finally { window.fetch = real; setIconSource(null); }
+});
+
+// L-448 (issue #1, step 3): the module source. The page's import map (index.html) sends @affine-ui/icons/ to ./icons/modules/.
+// T2: a change of source asks again for every icon not yet drawn; a drawn icon keeps its drawing, and null asks nothing.
+await test('ui-icon: a change of source asks again for each icon not yet drawn, and a drawn icon keeps its drawing (null, base, function, PHOSPHOR, module)', async () => {
+  const real = window.fetch, urls = [];
+  window.fetch = (url) => { urls.push(String(url)); return Promise.resolve(new Response('', { status: 404 })); };
+  const path = (el) => el.querySelector(':scope > svg[data-part="glyph"] > path')?.getAttribute('d') ?? null;
+  try {
+    setIconSource(null);
+    registerIcons({ 'matrix-drawn': 'M0 0h9v9z' });
+    const wrap = await mount('<div><ui-icon name="matrix-undrawn"></ui-icon><ui-icon name="matrix-drawn"></ui-icon><ui-icon name="fixture-bell" size="lg"></ui-icon></div>');
+    const [undrawn, drawn, bell] = wrap.children;
+    await soon(); await soon();
+    eq([urls.length, path(undrawn), path(drawn), path(bell)], [0, null, 'M0 0h9v9z', null], 'with the source null nothing is asked, and the registered icon is drawn');
+    const next = async (to) => { urls.length = 0; setIconSource(to); await soon(); await soon(); await soon(); return [...urls].sort(); };
+    eq(await next(null), [], 'null again asks nothing');
+    eq(await next('https://icons.invalid/'), ['https://icons.invalid/matrix-undrawn.svg', 'https://icons.invalid/fixture-bell.svg'].sort(), 'a base asks again for each undrawn icon, and not for the drawn one');
+    eq(await next((name, weight) => `https://icons.invalid/${weight}/${name}`), ['https://icons.invalid/regular/matrix-undrawn', 'https://icons.invalid/light/fixture-bell'].sort(), 'a function asks again, in each icon\'s weight');
+    eq(await next(PHOSPHOR), [`${'https://cdn.jsdelivr.net/npm/@phosphor-icons/core@2.1.1/assets/'}light/fixture-bell-light.svg`, `https://cdn.jsdelivr.net/npm/@phosphor-icons/core@2.1.1/assets/regular/matrix-undrawn.svg`].sort(), 'PHOSPHOR asks again');
+    urls.length = 0; setIconSource('module');
+    await until(() => path(bell)); await soon();
+    eq([urls.length, path(bell), path(undrawn), path(drawn)], [0, 'M0 0h3v3z', null, 'M0 0h9v9z'], 'module draws the undrawn icon from the module of its weight, with no fetch; the drawn one keeps its drawing');
+  } finally { window.fetch = real; setIconSource(null); }
+});
+
+// T1: the module source never fetches, draws only a name of its own weight, and a failure draws nothing.
+await test('ui-icon: the module source imports the module of the size\'s weight with no fetch, and bad names, failed imports and a d that is not a string draw nothing', async () => {
+  const real = window.fetch, rejected = [];
+  const onReject = (e) => rejected.push(e.reason);
+  window.addEventListener('unhandledrejection', onReject);
+  let fetched = 0;
+  window.fetch = (...a) => { fetched++; return real(...a); };
+  delete window.fetch; // the module source needs no fetch at all
+  try {
+    setIconSource('module');
+    const el = await mount('<div><ui-icon name="fixture-bell" size="sm" id="s"></ui-icon><ui-icon name="fixture-bell" id="m"></ui-icon><ui-icon name="missing-module" id="n"><svg id="own"></svg></ui-icon><ui-icon name="../modules/regular/fixture-bell" id="p"></ui-icon><ui-icon name="Fixture-Bell" id="u"></ui-icon><ui-icon name="no-d" id="x"></ui-icon><ui-icon name="empty-d" id="y"></ui-icon></div>');
+    const d = (id) => el.querySelector(`#${id} > svg[data-part="glyph"] > path`)?.getAttribute('d') ?? null;
+    await until(() => d('s') && d('m')); await wait(300); await soon();
+    eq([d('s'), d('m')], ['M0 0h1v1z', 'M0 0h2v2z'], 'sm draws the bold module and md the regular one: two weights, two drawings');
+    eq([d('n'), !!el.querySelector('#n > #own'), d('p'), d('u'), d('x'), d('y')], [null, true, null, null, null, null], 'a missing module, a name that is not an icon name and a module with no d draw nothing; an author svg stays');
+    // An empty d registered would shadow a drawing the page registers for every weight.
+    registerIcons({ 'empty-d': 'M0 0h6v6z' });
+    await el.querySelector('#y').settled;
+    eq(d('y'), 'M0 0h6v6z', 'an empty d was not registered');
+    // A drawing the page registers while the import is in flight is not overwritten.
+    const late = document.createElement('ui-icon');
+    late.setAttribute('name', 'fixture-late'); late.setAttribute('size', 'sm');
+    el.append(late);
+    registerIcons({ 'fixture-late': 'M0 0h5v5z' }, 'bold');
+    await wait(300); await late.settled;
+    eq(late.querySelector('path')?.getAttribute('d'), 'M0 0h5v5z', 'a name registered meanwhile keeps its own drawing');
+    eq([fetched, rejected.length], [0, 0], 'no fetch was made and no promise was left rejected');
+  } finally { window.fetch = real; window.removeEventListener('unhandledrejection', onReject); setIconSource(null); }
 });
 
 await test('ui-icon: settled does not wait for an icon file that never arrives', async () => {

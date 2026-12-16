@@ -1,5 +1,5 @@
 {
-  "next": 448,
+  "next": 450,
   "green": 156,
   "layers": [
     {
@@ -12378,6 +12378,53 @@
       "finished": "2026-12-16T02:21:46Z",
       "checked": "static",
       "commit": "1c6cc95"
+    },
+    {
+      "id": "L-448",
+      "slug": "ui-icon-s-module-source-issue-1-step-3-s",
+      "title": "ui-icon's module source (issue #1, step 3): setIconSource('module') imports @affine-ui/icons/<weight>/<name>.js through the page's import map, once per name and weight, never fetches; a change of source asks again for each icon not yet drawn",
+      "files": [
+        "kit/components/icon",
+        "kit/test/icon.test.js",
+        "kit/test/index.html",
+        "kit/test/icons"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-16T02:21:51Z",
+      "base": "417f093",
+      "started": "2026-12-16T02:21:52Z",
+      "before": [],
+      "finished": "2026-12-16T03:07:40Z",
+      "checked": "static, icon",
+      "commit": "6cd2c3b"
+    },
+    {
+      "id": "L-449",
+      "slug": "the-catalog-readme-s-load-rule-reads-the",
+      "title": "The catalog README's load rule reads the packages the entries' load fields name, not every package their prose mentions (ui-icon's text now names @affine-ui/icons)",
+      "files": [
+        "scripts/check/examples.mjs"
+      ],
+      "after": [],
+      "state": "active",
+      "asked": "2026-12-16T02:57:40Z",
+      "base": "417f093",
+      "started": "2026-12-16T02:57:40Z",
+      "before": [
+        "kit/components/icon/icon.js",
+        "kit/components/icon/icon.manifest.ts",
+        "kit/test/icon.test.js",
+        "kit/test/icons/fixture-bell.svg",
+        "kit/test/index.html",
+        "kit/test/icons/fixture-svg-bell.svg",
+        "kit/test/icons/modules/bold/fixture-bell.js",
+        "kit/test/icons/modules/bold/fixture-late.js",
+        "kit/test/icons/modules/light/fixture-bell.js",
+        "kit/test/icons/modules/regular/empty-d.js",
+        "kit/test/icons/modules/regular/fixture-bell.js",
+        "kit/test/icons/modules/regular/no-d.js"
+      ]
     }
   ],
   "greenCounts": {
