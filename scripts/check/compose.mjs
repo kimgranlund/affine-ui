@@ -9,6 +9,7 @@ import { section, check } from './shared.mjs';
 const FILES = {
   'kernel.test.mjs': 'the kernel (every op returns a new document and its inverse, a step is data, ids hold, only ops.js writes, the gate reads the kit\'s validator, print, diff, tokens)',
   'session.test.mjs': 'the session (every line parses and prints from one table, one transaction per line with its reason, the policy table, plans keep nothing, the script replays to the same digest, outcomes, describe\'s budget, pipes)',
+  'registry.test.mjs': 'compose/registry.json (every command and primitive step of the table and OPS, in order, field for field, with both hashes; a row added and not built is a fault)',
   'doors.test.mjs': 'the doors (the CLI and the MCP server hold no rule and end at the same document, both protocol eras, the file replays to its digest)',
 };
 

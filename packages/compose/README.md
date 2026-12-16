@@ -40,6 +40,7 @@ serves the file over stdio with four tools: `describe`, `read`, `plan` and `edit
 | `doors/store.mjs` | A document file: opened by replaying its script, saved whole. |
 | `doors/world.mjs` | What a document stands in: the catalog and the validator from `@affine-ui/catalog`, the A2UI adapter from `@affine-ui/kit`, and `world.json`. |
 | `world.json` | The token constants, the themes with their root attributes and what each sets, and the A2UI tables, generated from the repository. |
+| `registry.json` | Every command and primitive step as data: its words, arguments, summary and example, and the hashes a script's head carries; generated from the table the CLI and the MCP server read. |
 | `session.js` | `createSession`: run, plan, undo, redo, proposals, the script, `dispatch` for a tool call. |
 | `document.js` | The document's shape, `empty()`, `digest`, `Refusal`. |
 | `ops.js`, `commands.js`, `reads.js` | The primitive steps, the write commands and the read commands, each a table row. |

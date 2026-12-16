@@ -1,5 +1,5 @@
 {
-  "next": 478,
+  "next": 479,
   "green": 161,
   "layers": [
     {
@@ -12958,6 +12958,36 @@
       "finished": "2026-12-16T18:45:00Z",
       "checked": "static",
       "commit": "cff8b96"
+    },
+    {
+      "id": "L-478",
+      "slug": "compose-registry-json-every-command-and-",
+      "title": "compose/registry.json: every command and primitive step as data, generated from the command table and OPS with both hashes, packed in @affine-ui/compose and linked from index.json's registries; a Node test holds it to the table, red when a row or a field is missing (the Compose pure-function API spec, step 2)",
+      "files": [
+        "scripts/build/compose-api.mjs",
+        "scripts/build/outputs.mjs",
+        "scripts/build/packages.mjs",
+        "scripts/build/package-paths.mjs",
+        "scripts/build/package-schemas.mjs",
+        "scripts/check/packages.mjs",
+        "scripts/check/package-rules.mjs",
+        "scripts/check/compose.mjs",
+        "packages/compose",
+        "compose/",
+        ".gitignore",
+        "CLAUDE.md"
+      ],
+      "after": [
+        "L-477"
+      ],
+      "state": "done",
+      "asked": "2026-12-16T18:45:40Z",
+      "base": "99e845f",
+      "started": "2026-12-16T18:45:40Z",
+      "before": [],
+      "finished": "2026-12-16T18:50:41Z",
+      "checked": "static",
+      "commit": "979f446"
     }
   ],
   "greenCounts": {

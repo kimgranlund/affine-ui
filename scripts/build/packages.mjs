@@ -33,7 +33,7 @@ export const packageSources = async () => packageSourcesSync();
  * kit: kit/**.js and .css less kit/test, as core/, components/, patterns/, blocks/ and shells/ (the `kit/` dropped, so every relative import keeps its target).
  * catalog: scripts/validate.mjs as bin/validate.mjs; the rest of it is generated (packageGenerated).
  * icons: no repo file lands there; its modules, registry.json and LICENSE (the repo's text and Phosphor's notice) are generated from @phosphor-icons/core (packageGenerated).
- * compose (D225): compose/*.js at the root and compose/doors/cli.mjs, mcp.mjs and store.mjs in doors/; its world.mjs and world.json are generated.
+ * compose (D225): compose/*.js and the generated compose/registry.json at the root, compose/doors/cli.mjs, mcp.mjs and store.mjs in doors/; its world.mjs and world.json are generated.
  */
 export function packagePlan(name, files) {
   if (name === 'icons') return []; // everything in it is generated, its LICENSE too
@@ -94,7 +94,7 @@ ${news.map((n) => `## ${n.version}\n\n${n.what}\n`).join('\n')}`;
 export const LLMS_FILES = {
   catalog: [['index.json', 'every component, pattern, block and shell: its use, props, parts and example, the files it loads, what it needs at run time; the registries, a whole page with no bundler and example pages by kind'], ['README.md', 'which file is for what, and the validator'], ['catalog.md', 'the whole catalog as one Markdown document, with the choices and the token guidance'], ['bin/validate.mjs', 'the markup validator: npx -p @affine-ui/catalog affine-ui-validate page.html'], ['CHANGELOG.md', 'what changed in each version']],
   kit: [['README.md', 'the quick start from the CDN with the loader, and which file is for what'], ['registry.json', 'every part this package ships, with its kind, status, the files it loads and what it needs at run time'], ['core/loader.js', 'the loader: startLoader(table, { patterns: true }) links and imports each part as it first appears'], ['CHANGELOG.md', 'what changed in each version']],
-  compose: [['README.md', 'the CLI, the MCP server and which file is for what'], ['doors/cli.mjs', 'the bin: npx affine-ui-compose describe lists every command; npx affine-ui-compose design.json mcp serves an agent'], ['session.js', 'createSession, the kernel a program drives'], ['CHANGELOG.md', 'what changed in each version']],
+  compose: [['README.md', 'the CLI, the MCP server and which file is for what'], ['registry.json', 'every command and primitive step as data: its words, arguments, summary and example, from the table the CLI and the MCP server read'], ['doors/cli.mjs', 'the bin: npx affine-ui-compose describe lists every command; npx affine-ui-compose design.json mcp serves an agent'], ['session.js', 'createSession, the kernel a program drives'], ['CHANGELOG.md', 'what changed in each version']],
   icons: [['README.md', 'the import map that serves ui-icon from modules under a strict CSP, and which file is for what'], ['registry.json', 'every icon name, the weight each size draws and its module path'], ['regular/user.js', 'the user icon at the medium size: each icon and weight is a module like it'], ['CHANGELOG.md', 'what changed in each version']],
   tokens: [['README.md', 'the one-link start (all.css), the themes, and which file is for what'], ['registry.json', 'every token group and token: its value or formula, what it is for, when not to use it, and every theme with its root attributes'], ['all.css', 'every token and the page base in one stylesheet'], ['light.tokens.json', 'the tokens in the W3C Design Tokens format, light; dark.tokens.json the dark'], ['CHANGELOG.md', 'what changed in each version']],
 };
@@ -159,7 +159,7 @@ export async function loadWorld() {
 `;
 /** The rows of `outputs()` for the packages: one per file, `[dist/packages/<folder>/<path>, its text]`. `known` is the paths of the rows before them (the built token files and the catalog may not be on disk yet when the list is made), and each row reads its source when it runs, so it comes after the file it copies. */
 export function packageRows(known, cat = catalog) {
-  const files = [...new Set([...packageSourcesSync(), ...known.filter((p) => /^(kit|tokens)\//.test(p))])].sort();
+  const files = [...new Set([...packageSourcesSync(), ...known.filter((p) => /^(kit|tokens|compose)\//.test(p))])].sort();
   const rows = [];
   let data, sheets; const made = async () => (data ??= (async () => {
     const c = await cat(), plain = withSpecifiers(c);

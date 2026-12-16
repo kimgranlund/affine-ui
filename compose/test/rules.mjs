@@ -10,6 +10,7 @@
  *   writeFaults(files)            a module other than ops.js that makes a document (spreads one)
  *   doorFaults(files)             a door that applies steps, decides policy or reads the op table
  *   budgetFaults(tools, index)    a tool description over its budget or holding an example, an index over its budget
+ *   registryFaults(reg, table, ops, hashes)   compose/registry.json against the table and OPS: a command or step missing, extra or out of order, a field that differs, a hash that is not the session's
  */
 import { parse } from '../spell.js';
 
@@ -56,5 +57,29 @@ export function budgetFaults(tools, index) {
   for (const t of tools) { if (t.description.length > BUDGET.tool) out.push(`the tool ${t.name}'s description is ${t.description.length} characters, over ${BUDGET.tool}`); if (/@\w|--\s|"\w+"/.test(t.description)) out.push(`the tool ${t.name}'s description holds an example: examples load through describe`); }
   if (JSON.stringify(tools).length > BUDGET.tools * 2) out.push(`the tool list is ${JSON.stringify(tools).length} characters, over ${BUDGET.tools * 2}`);
   if (index.length > BUDGET.index) out.push(`the describe index is ${index.length} characters, over ${BUDGET.index}`);
+  return out;
+}
+/**
+ * compose/registry.json against the live table, read field by field here and not through the build's code: every row is a command in the same order with the same
+ * spelling (words, params, preps, keys, rest, flags), effect, summary, needs, example and op; every op a step with the same summary, args, hints, inverse and example.
+ * @param {any} reg @param {any[]} table @param {Record<string, any>} ops @param {{ tableHash: string, opsHash: string }} hashes
+ */
+export function registryFaults(reg, table, ops, hashes) {
+  const out = [], same = (/** @type {any} */ a, /** @type {any} */ b) => JSON.stringify(a) === JSON.stringify(b);
+  if (reg?.tableHash !== hashes.tableHash) out.push(`tableHash is ${reg?.tableHash}, the session's is ${hashes.tableHash}`);
+  if (reg?.opsHash !== hashes.opsHash) out.push(`opsHash is ${reg?.opsHash}, the ops' is ${hashes.opsHash}`);
+  const cmds = reg?.commands ?? [], steps = reg?.ops ?? [];
+  if (!same(cmds.map((/** @type {any} */ c) => c.name), table.map((r) => r.name))) out.push(`the commands are not the table's rows in order: ${table.map((r) => r.name).filter((n) => !cmds.some((/** @type {any} */ c) => c.name === n)).join(', ') || 'order or extras differ'}`);
+  for (const r of table) {
+    const c = cmds.find((/** @type {any} */ x) => x.name === r.name);
+    if (!c) continue;
+    for (const f of ['words', 'effect', 'summary', 'needs', 'params', 'preps', 'keys', 'rest', 'flags', 'example', 'op']) if (!same(c[f], r[f])) out.push(`${r.name}: ${f} is ${JSON.stringify(c[f])}, the row's is ${JSON.stringify(r[f])}`);
+  }
+  if (!same(steps.map((/** @type {any} */ s) => s.name), Object.keys(ops))) out.push(`the ops are not OPS in order: ${Object.keys(ops).filter((n) => !steps.some((/** @type {any} */ s) => s.name === n)).join(', ') || 'order or extras differ'}`);
+  for (const [name, op] of Object.entries(ops)) {
+    const s = steps.find((/** @type {any} */ x) => x.name === name);
+    if (!s) continue;
+    for (const f of ['summary', 'args', 'hints', 'inverse', 'example']) if (!same(s[f], op[f])) out.push(`the step ${name}: ${f} differs from OPS`);
+  }
   return out;
 }
