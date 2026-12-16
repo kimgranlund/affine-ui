@@ -1,0 +1,133 @@
+// check.mjs's section "browser", the pages part: compose's exported screens drawn in an engine (L-443, closing L-421's "Not verified").
+// Every page is the text of the kernel's own `export` read (compose/reads.js `page()`), never hand-written HTML: the checkout script of compose/test/
+// replayed through a session, each of its screens in each of its states, and the same document in a theme with one constant changed. Each is served at
+// <check server>/__compose/<name>.html, and everything it links (tokens/, kit/) from the check's own server, which serves the repo root after the build: base=/.
+// What each page must show is derived here, in Node, from the exported text and the world, so a blank body cannot pass a rule read from the DOM.
+import { readFile } from 'node:fs/promises';
+import { at } from '../fs.mjs';
+import { createSession } from '../../compose/session.js';
+import { loadWorld } from '../../compose/doors/world.mjs';
+
+const THEME = 'soft-roomy', TOKEN = '--control-margin-offset', TOKEN_TO = '2px';
+/** H grows two pixels per pixel of the margin offset (H = S + 2M, docs/model.md). */
+const H_PER_MARGIN_PX = 2;
+/** What each screen in each state prints of the checkout script (compose/test/checkout.script.txt): text drawn, text absent. */
+const SHOWS = {
+  'checkout-base': { drawn: ['Checkout', '$40', 'Pay $40'], absent: ['Your card was declined', 'Try again'], email: 'ada@example.com', tags: ['ui-button', 'ui-field', 'ui-input', 'ui-stack'], links: 9, button: true },
+  'checkout-declined': { drawn: ['Checkout', '$40', 'Your card was declined. Try another.', 'Try again'], absent: ['Pay $40'], email: 'ada@example.com', tags: ['ui-button', 'ui-field', 'ui-input', 'ui-stack'], links: 9, button: true },
+  'done-base': { drawn: ['Thank you'], absent: ['Checkout'], email: null, tags: [], links: 4, button: false },
+};
+
+/** The exported pages, in Node: `{ pages: [{ id, html, shows }], themed: { html, attrs, constant: [name, value] }, faults }`. */
+export async function composeExports() {
+  const world = await loadWorld(), script = await readFile(at('compose/test/checkout.script.txt'), 'utf8'), faults = [];
+  const session = (extra = '') => {
+    const s = createSession({ world, caller: 'ci', surface: 'ci' });
+    for (const r of s.run(script + extra)) if (!r.ok) faults.push(`${r.line}: ${r.error?.message}`);
+    return s;
+  };
+  const exported = (s, screen, state) => { const [r] = s.run(`export @${screen} state=${state} base=/`); if (!r.ok) faults.push(`export @${screen} state=${state}: ${r.error?.message}`); return r.text ?? ''; };
+  const plain = session(), pages = [];
+  for (const sc of plain.doc.screens) for (const state of ['base', ...Object.keys(sc.states)]) pages.push({ id: `${sc.id}-${state}`, html: exported(plain, sc.id, state), shows: SHOWS[`${sc.id}-${state}`] });
+  const themed = session(`\ntheme use ${THEME} ; token set ${TOKEN.slice(2)} ${TOKEN_TO} -- a roomier margin than the theme's own`);
+  const own = world.themeConstants[THEME], constant = Object.entries(own).find(([k]) => k !== TOKEN); // a constant the theme sets that the document does not
+  return { pages, faults, themed: { html: exported(themed, 'checkout', 'base'), attrs: world.themeAttributes[THEME], constant, themeOffset: own[TOKEN] } };
+}
+
+/** Draws one page in `context` at 320px wide and measures it. `over` maps a served path ('/kit/components/button/button.css') to a function of its text. */
+async function draw(context, base, html, shows, over = {}, fast = false, props = [TOKEN]) {
+  const pg = await context.newPage(), errs = [], bad = [];
+  await pg.setViewportSize({ width: 320, height: 800 });
+  pg.on('pageerror', (e) => errs.push(e.message));
+  pg.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
+  pg.on('response', (r) => { if (r.status() >= 400) bad.push(`${r.status()} ${new URL(r.url()).pathname}`); });
+  pg.on('requestfailed', (r) => bad.push(`failed ${new URL(r.url()).pathname}`));
+  await pg.route(`${base}/__compose/page.html`, (r) => r.fulfill({ contentType: 'text/html', body: html }));
+  for (const [path, f] of Object.entries(over)) await pg.route(`${base}${path}`, async (r) => { const res = await r.fetch(); r.fulfill({ response: res, body: f(await res.text()) }); });
+  try {
+    await pg.goto(`${base}/__compose/page.html`);
+    await pg.waitForLoadState('networkidle').catch(() => {});
+    await pg.waitForFunction((list) => list.every((t) => customElements.get(t)), shows.tags, { timeout: fast ? 2500 : 15000 }).catch(() => {});
+    const m = await pg.evaluate(async ({ shows, props }) => {
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const body = [...document.body.querySelectorAll('*')];
+      const bodyTags = [...new Set(body.map((e) => e.localName).filter((t) => t.startsWith('ui-')))].sort();
+      const links = [...document.querySelectorAll('link[rel=stylesheet]')];
+      const emptySheets = links.filter((l) => { const h = l.getAttribute('href'); if (!l.sheet) return true; return h.startsWith('/tokens/') && !l.sheet.cssRules.length; }).map((l) => l.getAttribute('href'));
+      const box = (e) => { const r = e.getBoundingClientRect(); return e.getClientRects().length > 0 && r.width > 0 && r.height > 0; };
+      const ownText = (e) => [...e.childNodes].filter((n) => n.nodeType === 3).map((n) => n.data).join('').trim();
+      const notDrawn = shows.drawn.filter((t) => !body.some((e) => ownText(e) === t && box(e)));
+      const present = shows.absent.filter((t) => document.body.textContent.includes(t));
+      const hiddenDrawn = body.filter((e) => e.hasAttribute('hidden') && (e.getClientRects().length > 0 || getComputedStyle(e).display !== 'none')).map((e) => e.localName);
+      const button = body.find((e) => e.localName === 'ui-button' && !e.hasAttribute('size'));
+      let height = null, want = null;
+      if (button) { const probe = document.createElement('div'); probe.style.height = 'var(--control-height)'; button.parentElement.appendChild(probe); want = probe.getBoundingClientRect().height; probe.remove(); height = button.getBoundingClientRect().height; }
+      const email = document.querySelector('ui-input[name=email]');
+      const root = getComputedStyle(document.documentElement), attrs = Object.fromEntries([...document.documentElement.attributes].map((a) => [a.name, a.value]));
+      return { bodyTags, undefinedTags: shows.tags.filter((t) => !customElements.get(t)), links: links.length, emptySheets, notDrawn, present, hiddenDrawn, height, want, button: !!button, email: email ? email.value : null,
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth, attrs, props: props.map((n) => root.getPropertyValue(n).trim()) };
+    }, { shows, props });
+    return { ...m, errs, bad };
+  } finally { await pg.close(); }
+}
+
+/** The faults of one measured page against what it shows: each a short phrase, keyed by the rule it breaks. */
+function faultsOf(m, shows) {
+  const f = {};
+  if (m.errs.length || m.bad.length) f.load = [...m.errs.slice(0, 2), ...m.bad.slice(0, 2)].join('; ');
+  if (m.undefinedTags.length || m.bodyTags.join() !== shows.tags.join()) f.tags = `tags ${m.bodyTags.join(',') || 'none'}, expected ${shows.tags.join(',') || 'none'}; undefined ${m.undefinedTags.join(',') || 'none'}`;
+  if (m.links !== shows.links || m.emptySheets.length) f.sheets = `${m.links} stylesheets of ${shows.links}; empty or unloaded ${m.emptySheets.join(', ') || 'none'}`;
+  if (shows.button !== m.button || (m.button && m.height !== m.want)) f.height = m.button ? `a ui-button ${m.height}px tall, control height ${m.want}px` : 'no ui-button with no size';
+  if (m.overflow > 0) f.overflow = `scrolls ${m.overflow}px sideways at 320px`;
+  if (m.notDrawn.length || m.present.length || m.email !== shows.email) f.drawn = `not drawn: ${m.notDrawn.join(' | ') || 'none'}; present but not printed: ${m.present.join(' | ') || 'none'}; email ${m.email} of ${shows.email}`;
+  if (m.hiddenDrawn.length) f.hidden = `hidden yet drawn: ${m.hiddenDrawn.join(', ')}`;
+  return f;
+}
+
+/** The pass or FAIL line for one engine. `context` is that engine's browser context, `base` the check's server. */
+export async function composePages({ context, base, name, check }) {
+  const { pages, faults, themed } = await composeExports();
+  const problems = [...faults], results = new Map();
+  for (const p of pages) {
+    if (!p.shows) { problems.push(`${p.id}: no SHOWS entry in scripts/check/compose-pages.mjs`); continue; }
+    const m = await draw(context, base, p.html, p.shows); results.set(p.id, m);
+    for (const [rule, why] of Object.entries(faultsOf(m, p.shows))) problems.push(`${p.id} (${rule}): ${why}`);
+  }
+  if (pages.length !== 3) problems.push(`${pages.length} exported pages, expected 3 (checkout base and declined, done)`);
+  // the theme and the token: the page carries the theme's attributes, the theme's own constant and the document's changed one, and the change reaches layout
+  const checkoutShows = { ...SHOWS['checkout-base'], links: 10 };
+  const plainH = results.get('checkout-base')?.height ?? null;
+  const themeCheck = (html) => draw(context, base, html, checkoutShows, {}, false, [TOKEN, themed.constant[0]]);
+  const themedRules = (m, mNoBlock) => {
+    const f = faultsOf(m, checkoutShows);
+    const missing = Object.entries(themed.attrs).filter(([k, v]) => m.attrs[k] !== String(v)).map(([k]) => k);
+    if (missing.length || m.props[1] !== String(themed.constant[1]).trim()) f.theme = `theme attributes missing ${missing.join(', ') || 'none'}; ${themed.constant[0]} ${m.props[1] || 'unset'}, the theme's ${themed.constant[1]}`;
+    if (m.props[0] !== TOKEN_TO) f.token = `${TOKEN} ${m.props[0] || 'unset'}, set to ${TOKEN_TO}`;
+    const step = H_PER_MARGIN_PX * (parseFloat(TOKEN_TO) - parseFloat(themed.themeOffset));
+    if (mNoBlock && (mNoBlock.height === plainH || m.height - mNoBlock.height !== step)) f.layout = `ui-button ${plainH}px plain, ${mNoBlock.height}px in the theme alone, ${m.height}px with ${TOKEN} ${TOKEN_TO}: expected the theme to change it and the token to add ${step}px`;
+    return f;
+  };
+  const noBlock = (h) => h.replace(/\n\s*<style>:root\[data-affine-theme=[^\n]*<\/style>/, '');
+  const noThemeLink = (h) => h.replace(/\n\s*<link rel="stylesheet" href="\/tokens\/tokens\.theme-[^"]*">/, '');
+  const mThemedNoBlock = await themeCheck(noBlock(themed.html));
+  const mThemed = await themeCheck(themed.html);
+  for (const [rule, why] of Object.entries(themedRules(mThemed, mThemedNoBlock))) problems.push(`checkout in ${THEME} with ${TOKEN} ${TOKEN_TO} (${rule}): ${why}`);
+  // the negative controls: each must leave exactly its own rule red, every other rule holding
+  const byId = Object.fromEntries(pages.map((p) => [p.id, p])), cb = byId['checkout-base'], cd = byId['checkout-declined'];
+  const fx = [], fxProblems = [];
+  if (cb && cd) {
+    const red = (f, rules) => Object.keys(f).length > 0 && Object.keys(f).every((k) => rules.includes(k));
+    fx.push(['a misspelt define path', faultsOf(await draw(context, base, cb.html.replace('button.define.js', 'button.defin.js'), cb.shows, {}, true), cb.shows), ['load', 'tags', 'height', 'drawn']]);
+    fx.push(['a console error of the page\'s own', faultsOf(await draw(context, base, cb.html.replace('</body>', '<script>console.error("x")</script></body>'), cb.shows), cb.shows), ['load']]);
+    fx.push(['an emptied button stylesheet', faultsOf(await draw(context, base, cb.html, cb.shows, { '/kit/components/button/button.css': () => '' }), cb.shows), ['height']]);
+    fx.push(['an emptied token stylesheet', faultsOf(await draw(context, base, cb.html, cb.shows, { '/tokens/tokens.motion.css': () => '' }), cb.shows), ['sheets']]);
+    fx.push(['a block wider than 320px', faultsOf(await draw(context, base, cb.html.replace('</body>', '<div style="inline-size: 1000px">x</div></body>'), cb.shows), cb.shows), ['overflow']]);
+    fx.push(['the declined message styled away', faultsOf(await draw(context, base, cd.html.replace('<p>Your card was declined', '<p style="display: none">Your card was declined'), cd.shows), cd.shows), ['drawn']]);
+    fx.push(['[hidden] drawn as a block', faultsOf(await draw(context, base, cb.html.replace('</head>', '<style>[hidden] { display: block; }</style></head>'), cb.shows), cb.shows), ['hidden']]);
+    fx.push(['the token block dropped', themedRules(mThemedNoBlock, null), ['token']]);
+    fx.push(['the theme link dropped', themedRules(await themeCheck(noThemeLink(themed.html)), null), ['theme', 'sheets']]);
+    for (const [what, f, rules] of fx) if (!red(f, rules)) fxProblems.push(`fixture not red for its own reason: ${what} (red: ${Object.keys(f).join(', ') || 'none'}; expected only ${rules.join(' or ')})`);
+  } else fxProblems.push('no checkout pages for the fixtures');
+  check(!problems.length, `${name}: compose's exports drawn: the checkout script's ${pages.length} screens and states (checkout, checkout declined, done), each exported by the kernel with base=/ and drawn at 320px, load with no error or failed request, define each ui-* tag they print (done prints none), load every stylesheet (the token sheets with rules), draw a ui-button one control height tall, do not scroll sideways, draw the state's text and the bound email and no hidden element; the same checkout in ${THEME} with ${TOKEN} ${TOKEN_TO} carries the theme, its constant and the change, which adds its height to the button's`, problems.join(' | '));
+  check(fx.length === 9 && !fxProblems.length, `${name}: compose's exports drawn: a misspelt define path, a console error, an emptied button stylesheet, an emptied token stylesheet, a block wider than 320px, the declined message styled away, [hidden] drawn as a block, the token block dropped and the theme link dropped each leave only their own rule red, on fixtures`, fxProblems.join(' | '));
+}

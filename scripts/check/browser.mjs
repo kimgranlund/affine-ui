@@ -23,6 +23,7 @@ import { topLevel } from '../token-schema.mjs'; // the token schema and the voca
 import { fails, notRun, onlyArg, section, checkLine, check, same, say, launchShared } from './shared.mjs';
 import { stripCss } from '../strip.mjs';
 import { fromCdnText } from '../build/readme.mjs'; // a published page served offline from the built packages (L-442)
+import { composePages } from './compose-pages.mjs'; // compose's exported screens drawn (L-443)
 
 export default async function run(S) {
   const { FROZEN, PARSER_FORMS, colorGroup, cssRules, diskFs, exampleJsx, groups, kitCatalog, kitLoaderPage, layerData, list } = S;
@@ -1421,6 +1422,8 @@ if (!process.argv.includes('--static')) {
       }
       check(pages.length >= 5 && !problems.length && !fixtureProblems.length, `${name}: each of the ${pages.length} example pages of index.json, served from the built packages as the CDN's stand-in, loads with no page error, console error or response of 400 or more, defines every component, block and shell it uses, loads the stylesheet of every pattern it uses and draws a ui-button with no size one control height tall, at 320px wide and with no sideways scroll; a misspelt loader module, a console error, a loader table without its pattern rows, a block wider than 320px and an emptied button stylesheet each leave the one line red (5 fixtures)`, [...problems, ...fixtureProblems].join(' | '));
     }
+    // Compose's exported screens (L-443): the kernel's own export of every screen and state, drawn from this server (scripts/check/compose-pages.mjs).
+    await composePages({ context, base, name, check });
     // The built demo, one file: nothing it needs may come from a link or a module. Same checks as the live page, and a 30px button at 14px text.
     {
       const built = await context.newPage();
@@ -1872,9 +1875,9 @@ if (!process.argv.includes('--static')) {
     })();
     const pagesStart = Date.now();
     const pagesEnd = await bounded(pagesPart, PAGES_BOUND_MS);
-    if (!partial || only.has('pages')) say('time', `${name}: the demo, the jig and the example pages ${pagesEnd === TIMED_OUT || pagesEnd?.error ? 'ended after' : 'took'} ${((Date.now() - pagesStart) / 1000).toFixed(1)}s`, console);
-    if (pagesEnd?.error) { abandoned = true; report(false, `${name}: the demo, the jig and the example pages failed: ${first(pagesEnd.error)}`, `a call on /demo/, /jig/dist/jig.html or an example page threw before they finished (a page that does not load, or closed under the check). The ${name} browser was closed, the reach lines did not run and the other engines ran.`); }
-    else if (pagesEnd === TIMED_OUT) { abandoned = true; report(false, `${name}: the demo, the jig and the example pages timed out after ${PAGES_BOUND_MS / 1000}s`, `/demo/, /jig/dist/jig.html or an example page did not finish in ${PAGES_BOUND_MS / 1000}s (a normal run takes a few seconds): a page hangs, usually a loop that never ends. Run the page in a browser and look at the console. The ${name} browser was closed, the reach lines did not run and the other engines ran.`); }
+    if (!partial || only.has('pages')) say('time', `${name}: the demo, the jig, the example pages and compose's exports ${pagesEnd === TIMED_OUT || pagesEnd?.error ? 'ended after' : 'took'} ${((Date.now() - pagesStart) / 1000).toFixed(1)}s`, console);
+    if (pagesEnd?.error) { abandoned = true; report(false, `${name}: the demo, the jig, the example pages and compose's exports failed: ${first(pagesEnd.error)}`, `a call on /demo/, /jig/dist/jig.html or an example page threw before they finished (a page that does not load, or closed under the check). The ${name} browser was closed, the reach lines did not run and the other engines ran.`); }
+    else if (pagesEnd === TIMED_OUT) { abandoned = true; report(false, `${name}: the demo, the jig, the example pages and compose's exports timed out after ${PAGES_BOUND_MS / 1000}s`, `/demo/, /jig/dist/jig.html or an example page did not finish in ${PAGES_BOUND_MS / 1000}s (a normal run takes a few seconds): a page hangs, usually a loop that never ends. Run the page in a browser and look at the console. The ${name} browser was closed, the reach lines did not run and the other engines ran.`); }
     reach: if (!abandoned) {
       // Reach (kit/test/cases.js; S3 of docs/loops/token-blocks): each listed property, set inline on the element and on a wrapper, must change a case's snapshot when it should.
       // Its own page: the suite page with its tests replaced by the kit's define files, so it has the suite's stylesheets and none of its state. Each component is one evaluate, bounded on its own.
