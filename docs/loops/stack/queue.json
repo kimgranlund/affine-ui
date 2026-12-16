@@ -12984,7 +12984,7 @@
       ],
       "finished": "2026-12-16T19:01:46Z",
       "checked": "static",
-      "commit": "2a0a8d4"
+      "commit": "3513dd2"
     },
     {
       "id": "L-478",
@@ -13008,7 +13008,7 @@
         "docs/loops/route-trial/tasks.json"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-16T18:58:48Z",
       "base": "8b1a838",
       "started": "2026-12-16T18:58:48Z",
@@ -13029,7 +13029,10 @@
         ".github/workflows/stale.yml",
         "scripts/lane-gate.mjs",
         "scripts/test/lane-gate.test.mjs"
-      ]
+      ],
+      "finished": "2026-12-16T19:01:47Z",
+      "checked": "static",
+      "commit": "285e40d"
     }
   ],
   "greenCounts": {
