@@ -1,5 +1,5 @@
 /* <ui-combobox>: a text box, as ui-input's, and the author's list of ui-option rows, which opens under it in the top layer.
-   Source of this component's look. Contract: combobox.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md.
+   Source of this component's look. Contract: combobox.manifest.ts. A page links this file, after its base's; see kit/CONTEXT.md.
    The text part's own rules are in ../text-field/text-field.css, the rows' in ../option/option.css. The list is placed by CSS anchor positioning
    (../../core/popup.js states what it must carry): under the box at its start edge, at least as wide, above it when it does not fit below.
    Its padding is one margin inside the border (the inset and the border), so a row, one margin in, has its text 2M from the

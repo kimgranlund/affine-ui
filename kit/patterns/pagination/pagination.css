@@ -1,5 +1,5 @@
 /* <nav class="pagination">: the pagination pattern. A row of control-height links or buttons, one of them aria-current="page"; an aria-disabled one, and a span (the gap marker), is muted.
-   Source of this pattern's look. Contract: pagination.manifest.ts. A page links this file; see kit/patterns/CLAUDE.md. */
+   Source of this pattern's look. Contract: pagination.manifest.ts. A page links this file; see kit/patterns/CONTEXT.md. */
 
 @layer kit {
   /* tokens */

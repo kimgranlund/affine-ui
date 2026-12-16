@@ -1,5 +1,5 @@
 {
-  "next": 480,
+  "next": 481,
   "green": 162,
   "layers": [
     {
@@ -13035,6 +13035,41 @@
       "checked": "static",
       "commit": "285e40d",
       "green": "green-162"
+    },
+    {
+      "id": "L-480",
+      "slug": "folder-guides-split-into-index-md-and-co",
+      "title": "Folder guides split into INDEX.md and CONTEXT.md, routed from the root AGENTS.md",
+      "files": [
+        "CLAUDE.md",
+        "AGENTS.md",
+        ".claude",
+        ".github",
+        "artifacts/CLAUDE.md",
+        "artifacts/INDEX.md",
+        "artifacts/CONTEXT.md",
+        "compose",
+        "demo",
+        "jig",
+        "kit",
+        "prototypes",
+        "scripts",
+        "site",
+        "tokens",
+        "docs",
+        "README.md",
+        "llms.txt",
+        "examples"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-16T19:59:47Z",
+      "base": "09b45d1",
+      "started": "2026-12-16T19:59:48Z",
+      "before": [],
+      "finished": "2026-12-16T20:17:48Z",
+      "checked": "static",
+      "commit": "b9c77bf"
     }
   ],
   "greenCounts": {

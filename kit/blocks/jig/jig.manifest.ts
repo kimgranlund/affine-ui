@@ -1,6 +1,6 @@
 import { defineBlock } from '../../manifest.ts';
 
-/** <block-jig>, the tuning jig. Consuming and authoring rules: ../CLAUDE.md; the jig's own contract: jig/CLAUDE.md. */
+/** <block-jig>, the tuning jig. Consuming and authoring rules: ../CONTEXT.md; the jig's own contract: jig/CONTEXT.md. */
 export default defineBlock({
   id: "jig",
   tag: "block-jig",
@@ -45,7 +45,7 @@ export default defineBlock({
   example: "<block-jig sha256=\"…\" version=\"…\"><aside data-part=\"panel\" class=\"jig\" data-jig=\"system\">…</aside><main data-part=\"stage\" class=\"stage\"><div id=\"host\" data-jig-canvas></div></main><script type=\"application/json\" data-part=\"homes\">{}</script></block-jig>",
   notes: [
     "The theme picker applies a theme as a page would, data-affine-theme on the root and on the canvas (and its material on the canvas): the dials start from that theme's constants, and picking one keeps a dial the user moved and the overrides, gives an unmoved dial the new theme's value, and is one step Undo reverses. A change set's context.theme names it; an unknown id is refused. Faces are not applied (no request). The theme's colour reaches the whole page, panel included, since the roles are declared on the root.",
-    "It sets window.jig = { changeSet, importSet } on connect; jig/CLAUDE.md states what they return.",
+    "It sets window.jig = { changeSet, importSet } on connect; jig/CONTEXT.md states what they return.",
     "With no panel or no stage it does nothing: no icons registered, no window.jig, no listener.",
     "Its look is its page's: jig.css is display: contents, so the regions are the page's grid items; the palette, faces and panel CSS stay in jig/jig.src.html.",
     "It looks its parts up by id in the document, so a page holds one block-jig.",

@@ -1,5 +1,5 @@
 /* <hr class="separator">: the separator pattern, a rule in the line colour at the border width. [aria-orientation="vertical"] turns it upright:
-   it takes the height of the row it sits in. Source of this pattern's look. Contract: separator.manifest.ts. A page links this file; see kit/patterns/CLAUDE.md. */
+   it takes the height of the row it sits in. Source of this pattern's look. Contract: separator.manifest.ts. A page links this file; see kit/patterns/CONTEXT.md. */
 
 @layer kit {
   /* tokens */

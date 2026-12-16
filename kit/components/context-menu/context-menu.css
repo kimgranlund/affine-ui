@@ -1,5 +1,5 @@
 /* <ui-context-menu>: a block around its target part and its ui-menu; it draws only the target's focus ring. The menu is ui-menu's, opened at a point.
-   Source of this component's look. Contract: context-menu.manifest.ts. A page links this file after menu.css and menu-item.css; see kit/CLAUDE.md. */
+   Source of this component's look. Contract: context-menu.manifest.ts. A page links this file after menu.css and menu-item.css; see kit/CONTEXT.md. */
 
 @layer kit {
   /* tokens */

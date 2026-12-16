@@ -1,6 +1,6 @@
 import { defineBlock } from '../../manifest.ts';
 
-/** <block-dialog>, a trigger that opens a dialog (A2UI's Modal). Consuming and authoring rules: ../CLAUDE.md */
+/** <block-dialog>, a trigger that opens a dialog (A2UI's Modal). Consuming and authoring rules: ../CONTEXT.md */
 const CLOSE = `<ui-button data-part="close" variant="quiet" aria-label="Close"><ui-icon name="x"></ui-icon></ui-button>`;
 const SHARE = (open = '', close = CLOSE) => `<block-dialog><ui-button data-part="trigger">Share</ui-button><dialog data-part="dialog" class="dialog"${open} aria-labelledby="block-dialog-h"><div data-part="head"><h2 data-part="heading" id="block-dialog-h">Share this page</h2><p data-part="description">Anyone with the link can view it.</p></div><p>The link opens the page as it is now.</p><form method="dialog" data-part="actions"><ui-button type="submit" value="cancel">Cancel</ui-button><ui-button type="submit" variant="primary" value="copy">Copy link</ui-button></form>${close}</dialog></block-dialog>`;
 /** The close part as the dialog's only control: Enter opens the dialog with focus on it. */

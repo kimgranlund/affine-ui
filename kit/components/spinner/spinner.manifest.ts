@@ -1,6 +1,6 @@
 import { defineComponent } from '../../manifest.ts';
 
-/** <ui-spinner>. Authoring and consuming rules: ../../CLAUDE.md */
+/** <ui-spinner>. Authoring and consuming rules: ../../CONTEXT.md */
 export default defineComponent({
   id: "spinner",
   tag: "ui-spinner",

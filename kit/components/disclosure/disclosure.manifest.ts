@@ -7,7 +7,7 @@ const summary = '[data-part="summary"]', panel = '[data-part="panel"]';
 const shut = { attrs: { [summary]: { "aria-expanded": "true" }, [panel]: { hidden: null } }, states: { open: true }, changes: 1 };
 const closes = { attrs: { [summary]: { "aria-expanded": "false" }, [panel]: { hidden: "" } }, states: { open: false }, changes: 1 };
 
-/** <ui-disclosure>. Authoring and consuming rules: ../../CLAUDE.md */
+/** <ui-disclosure>. Authoring and consuming rules: ../../CONTEXT.md */
 export default defineComponent({
   id: "disclosure",
   tag: "ui-disclosure",

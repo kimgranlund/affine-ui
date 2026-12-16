@@ -1,25 +1,6 @@
-# compose/
+# compose/ context
 
-The command kernel (D207): a design is a document of screens, nodes, states, flows, sample data and a theme, and every change to it is one line of text that compiles to primitive steps. A person, an agent, a script and CI write the same lines; the kit's validator judges each one before it is kept.
-
-```
-document.js      the document's shape, `empty()`, `digest`, the tree and path helpers, `Refusal`
-ops.js           `OPS`: the primitive steps, each with a schema, hints, an example and `run`, which returns the new document and its inverse
-commands.js      `EDITS`: the write commands, each a table row that compiles to primitive steps
-reads.js         `READS`: the read commands (tree, show, find, check, export, catalog, choose, describe, …)
-spell.js         the line grammar: `parse(text, table)` and `spell(command, args, table)`, each the other's inverse
-select.js        targets: `@id`, `$handle`, `@scope >> tag[attr=value]`, joined by `+`, `&` and `-`
-print.js         a screen in a state as markup, with the line of every node
-gate.js          the validator's findings on every screen and state, by node id; `added(before, after)`
-diff.js          one diff format, for a plan, a proposal and a history entry
-policy.js        who may do what (`POLICY`, `decide`), the settings, the doors and what each can do
-session.js       `createSession`: run, plan, undo, redo, proposals, the script, replay, `dispatch` for a tool call
-doors/world.mjs  what a session reads from the repo: the catalog, the validator, the constants, the themes
-doors/store.mjs  a document file: opened by replaying its script, saved whole
-doors/cli.mjs    `node compose/doors/cli.mjs <file> '<line>'`, `--plan`, `-` for a script on stdin, `mcp`, `describe`
-doors/mcp.mjs    the MCP server over stdio, four tools (describe, read, plan, edit), hand-written (D209)
-test/            Node tests, with `rules.mjs` (what every table row is held to) and a recorded script
-```
+How to use and change what is in compose/; what is there is in `compose/INDEX.md`. The root `AGENTS.md` routes here: read this file before editing a file in compose/.
 
 ## Consume
 
@@ -30,7 +11,7 @@ test/            Node tests, with `rules.mjs` (what every table row is held to) 
 - **The gate** refuses a transaction that adds a validator error on any screen in any state, with the kit's own fix; an error that was there before does not block (D210). `check` lists what stands.
 - **Callers** are `person`, `agent` and `ci`, set by the door, never by the line. An agent gives a why on every write; its edit that touches more than 40 things and its screen removal become proposals (`proposals`, `accept p1`), which only a person accepts (D211).
 - **A file** is `{ format: "affine-ui.compose/1", digest, document, script }`. The script is the record: opening replays it and refuses a file whose document does not match (D212). Edit a file through a door, never by hand.
-- **Tokens:** `token set` takes a constant of `tokens/registry.ts` and refuses a derived token; `theme export` prints the jig's change set format, which `jig/CLAUDE.md` says how to apply (D208).
+- **Tokens:** `token set` takes a constant of `tokens/registry.ts` and refuses a derived token; `theme export` prints the jig's change set format, which `jig/CONTEXT.md` says how to apply (D208).
 - **Bindings and states** resolve at print time: `bind` reads the sample data, a state patches nodes and data, and `show` or `export` writes plain markup for one screen in one state (D207).
 - **As an MCP server:** `node compose/doors/cli.mjs <file> mcp`. Every call is the `agent` caller; a person accepts its proposals through the CLI.
 - **Without a clone** (D225): `@affine-ui/compose` is this folder as a package, its bin `affine-ui-compose` the CLI; its world comes from `@affine-ui/catalog`, `@affine-ui/kit` and a generated `world.json`, and an export's addresses are the packages on jsDelivr.

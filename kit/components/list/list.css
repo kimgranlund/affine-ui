@@ -1,5 +1,5 @@
 /* <ui-list>: a list of the author's children that scrolls in one direction, a column by default, a row with orientation="horizontal".
-   Source of this component's look. Contract: list.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
+   Source of this component's look. Contract: list.manifest.ts. A page links this file, after its base's; see kit/CONTEXT.md. */
 
 @layer kit {
   /* tokens */

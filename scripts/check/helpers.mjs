@@ -123,16 +123,39 @@ function scriptsOf(html) {
 /** The stylesheet links of a page, comments removed, each href from the root. */
 const linksOf = (page, html) => [...html.replace(/<!--[\s\S]*?-->/g, '').matchAll(/<link\b([^>]*)>/gi)].map((m) => Object.fromEntries([...m[1].matchAll(/([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g)].map((a) => [a[1].toLowerCase(), a[2] ?? a[3] ?? a[4] ?? ''])))
   .filter((a) => a.rel?.toLowerCase().split(/\s+/).includes('stylesheet') && a.href).map((a) => landsAt(page, a.href.startsWith('/') || /^\w+:/.test(a.href) ? a.href : './' + a.href.replace(/^\.\//, ''))).filter((p) => typeof p === 'string');
-/** Every entry file inside the budget: every CLAUDE.md at any depth (not under node_modules, .git, dist or .claude/worktrees, where other checkouts live), each agent, each skill's
- *  SKILL.md and the other .md files beside it (the build-loop's briefs.md), and docs/loops/README.md, which every lane reads. */
-async function entryFiles(fs) {
+/** Folder entry files (D228): a folder's INDEX.md (what is in it) and CONTEXT.md (how to use and change it). Only the root holds CLAUDE.md and AGENTS.md. */
+const FOLDER_ENTRIES = ['INDEX.md', 'CONTEXT.md'], ROOT_ENTRIES = ['AGENTS.md', 'CLAUDE.md'];
+/** The folders a walk of the repo's entry files enters: not node_modules, .git, dist or .claude/worktrees, where other checkouts live. */
+const skipEntryDir = (p) => /(^|\/)(node_modules|\.git|dist)$/.test(p) || p === '.claude/worktrees';
+/** Every file of `names` in a folder below the root, by path, walked as entryFiles walks. */
+async function folderFiles(fs, names) {
   const out = [];
-  const skip = (p) => /(^|\/)(node_modules|\.git|dist)$/.test(p) || p === '.claude/worktrees';
   const walk = async (dir) => {
-    if ((await fs.files(dir)).includes('CLAUDE.md')) out.push(dir ? `${dir}/CLAUDE.md` : 'CLAUDE.md');
-    for (const d of await fs.dirs(dir)) { const p = dir ? `${dir}/${d}` : d; if (!skip(p)) await walk(p); }
+    if (dir) for (const f of await fs.files(dir)) if (names.includes(f)) out.push(`${dir}/${f}`);
+    for (const d of await fs.dirs(dir)) { const p = dir ? `${dir}/${d}` : d; if (!skipEntryDir(p)) await walk(p); }
   };
   await walk('');
+  return out;
+}
+/** What breaks the entry layout (D228), from the files: a CLAUDE.md or AGENTS.md below the root; a folder with one of INDEX.md and CONTEXT.md but not the other;
+ *  a CONTEXT.md or INDEX.md the root AGENTS.md (`agents`, its text) does not name in backticks on a table row, so nothing routes an agent to it. */
+async function entryLayoutProblems(fs, agents) {
+  const out = [];
+  for (const f of await folderFiles(fs, ROOT_ENTRIES)) out.push(`${f}: only the root holds ${f.split('/').pop()}; a folder's guide is its INDEX.md and CONTEXT.md`);
+  const found = await folderFiles(fs, FOLDER_ENTRIES), dirs = new Set(found.map((f) => f.slice(0, f.lastIndexOf('/'))));
+  const rows = (agents ?? '').split('\n').filter((l) => /^\|/.test(l)).join('\n');
+  for (const d of dirs) for (const n of FOLDER_ENTRIES) {
+    const f = `${d}/${n}`;
+    if (!found.includes(f)) out.push(`${d}/ holds ${FOLDER_ENTRIES.find((x) => x !== n)} and no ${n}`);
+    else if (!rows.includes('`' + f + '`')) out.push(`${f} has no row in the root AGENTS.md table ("Where things are"), so nothing routes an agent to it`);
+  }
+  return out;
+}
+/** Every entry file inside the budget: the root AGENTS.md and CLAUDE.md, every folder INDEX.md and CONTEXT.md at any depth (not under node_modules, .git, dist or .claude/worktrees), each agent, each skill's
+ *  SKILL.md and the other .md files beside it (the build-loop's briefs.md), and docs/loops/README.md, which every lane reads. */
+async function entryFiles(fs) {
+  const here = await fs.files('');
+  const out = [...ROOT_ENTRIES.filter((f) => here.includes(f)), ...(await folderFiles(fs, FOLDER_ENTRIES))];
   out.push(...(await fs.files('.claude/agents')).map((f) => `.claude/agents/${f}`));
   for (const s of await fs.dirs('.claude/skills')) { const here = await fs.files(`.claude/skills/${s}`); if (here.includes('SKILL.md')) out.push(...['SKILL.md', ...here.filter((f) => f.endsWith('.md') && f !== 'SKILL.md')].map((f) => `.claude/skills/${s}/${f}`)); }
   if ((await fs.files('docs/loops')).includes('README.md')) out.push('docs/loops/README.md');
@@ -147,7 +170,7 @@ async function budgetLines(fs, maxLines, maxWords) {
     const lines = text.split('\n').filter((l) => l.trim());
     const long = lines.filter((l) => l.trim().split(/\s+/).length > maxWords);
     out.push({ file, ok: lines.length <= maxLines && !long.length, what: `${file}: ${lines.length} of ${maxLines} lines`,
-      detail: lines.length > maxLines ? `${lines.length - maxLines} over: delete or merge a line before adding one (CLAUDE.md, Learning)` : `${long.length} line(s) over ${maxWords} words, starting "${long[0]?.trim().slice(0, 50)}"` });
+      detail: lines.length > maxLines ? `${lines.length - maxLines} over: delete or merge a line before adding one (AGENTS.md, Learning)` : `${long.length} line(s) over ${maxWords} words, starting "${long[0]?.trim().slice(0, 50)}"` });
   }
   return out;
 }
@@ -435,5 +458,5 @@ async function linkPages(fs) {
   }
   return pages;
 }
-  return { line1, esb, diskFs, memoryFs, specifiersOf, stringsOf, minifiedOf, tagsWritten, entryFiles, budgetLines, negativeMarginProblems, layerLines, linkProblems, linkPages };
+  return { line1, esb, diskFs, memoryFs, specifiersOf, stringsOf, minifiedOf, tagsWritten, entryFiles, entryLayoutProblems, budgetLines, negativeMarginProblems, layerLines, linkProblems, linkPages };
 }

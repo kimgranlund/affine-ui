@@ -1,7 +1,7 @@
 /* <ui-calendar>: a month of days. A header row (previous, the month and year, next) of one control's height, then the weekday names and six
    weeks, each cell `--control-height` square. The chosen day is on the accent ground; today has a border in the edge colour; the days of the
    months before and after fill the first and last weeks in the faint text role.
-   Source of this component's look. Contract: calendar.manifest.ts. A page links this file; see kit/CLAUDE.md. */
+   Source of this component's look. Contract: calendar.manifest.ts. A page links this file; see kit/CONTEXT.md. */
 @layer kit {
   /* tokens */
   ui-calendar {

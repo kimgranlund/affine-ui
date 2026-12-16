@@ -22,7 +22,7 @@ const charBox = (el, i) => {
 
 await test('ui-otp: geometry at 10, 14 and 22px: each slot is H square, M apart; the character at index i is centred in slot i', async () => {
   for (const F of [10, 14, 22]) {
-    // From the formula (CLAUDE.md): S = 2F − 8, H = 4F − 26, M = (H − S) / 2; nothing is read from the element to make the expectation.
+    // From the formula (AGENTS.md): S = 2F − 8, H = 4F − 26, M = (H − S) / 2; nothing is read from the element to make the expectation.
     const H = 4 * F - 26, M = (H - (2 * F - 8)) / 2;
     const root = await mount(`<div class="scope" style="font-size:${F}px">${otp(' value="1234" length="4"')}</div>`);
     const el = root.firstElementChild, b = el.getBoundingClientRect(), cells = cellsOf(el);

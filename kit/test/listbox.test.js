@@ -15,7 +15,7 @@ const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`
 
 await test('ui-listbox: geometry at 10, 14 and 22px: rows H tall inside M (border and inset), n·H + 2M up to eight rows, then 8H + 2M and it scrolls to the last row', async () => {
   for (const F of [10, 14, 22]) {
-    // From the formula (CLAUDE.md): S = 2F − 8, H = 4F − 26, M = (H − S) / 2; nothing is read from the element to make the expectation.
+    // From the formula (AGENTS.md): S = 2F − 8, H = 4F − 26, M = (H − S) / 2; nothing is read from the element to make the expectation.
     const H = 4 * F - 26, M = (H - (2 * F - 8)) / 2;
     const three = opts(REGIONS.slice(0, 3)), twelve = opts('abcdefghijkl'.split('').map((c) => [c, c.toUpperCase()]));
     const root = await mount(`<div class="scope" style="font-size:${F}px"><ui-listbox id="s" aria-label="S">${three}</ui-listbox><ui-listbox id="l" aria-label="L">${twelve}</ui-listbox></div>`);

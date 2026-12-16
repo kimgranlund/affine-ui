@@ -1,6 +1,6 @@
 import { defineTokens } from '../manifest.ts';
 
-/** Popup. Authoring and consuming rules: ../CLAUDE.md */
+/** Popup. Authoring and consuming rules: ../CONTEXT.md */
 export default defineTokens({
   id: "popup",
   title: "Popup",

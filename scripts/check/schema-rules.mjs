@@ -119,7 +119,7 @@ export function toMarkup(v) {
   };
   return one(v);
 }
-/** The core modules a view may import, by the specifier it writes from kit/blocks/<id>/ (the layer rule of kit/CLAUDE.md: a view is DOM-free). */
+/** The core modules a view may import, by the specifier it writes from kit/blocks/<id>/ (the layer rule of kit/CONTEXT.md: a view is DOM-free). */
 export const VIEW_IMPORTS = ['../../core/jsx.js', '../../core/signals.js', '../../core/bind.js'];
 /** A block's class or view may not build markup from a string (J6). `outerHTML` only as an assignment: reading it writes nothing. */
 export const MARKUP_FROM_STRING = /\binnerHTML\b|\bouterHTML\s*=(?!=)|\binsertAdjacentHTML\b|\bcreateContextualFragment\b|\bDOMParser\b/;

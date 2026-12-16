@@ -16,10 +16,10 @@ Twelve fresh agents (Explore, sonnet), each told to start from the root `CLAUDE.
 | over-the-page-2 | yes | no: no manifest | catalog |
 | rows-3 | yes | no: "Which to use" only | registry, catalog, manifest |
 | date-1 | yes | no: no catalog heading | registry, manifest |
-| author-tokens | yes | yes | `tokens/CLAUDE.md` |
-| author-patterns | yes | yes | `kit/patterns/CLAUDE.md` |
-| author-blocks | yes | yes | `kit/blocks/CLAUDE.md` |
-| author-shells | yes | yes | `kit/shells/CLAUDE.md`, `kit/blocks/CLAUDE.md` |
+| author-tokens | yes | yes | `tokens/CONTEXT.md` |
+| author-patterns | yes | yes | `kit/patterns/CONTEXT.md` |
+| author-blocks | yes | yes | `kit/blocks/CONTEXT.md` |
+| author-shells | yes | yes | `kit/shells/CONTEXT.md`, `kit/blocks/CONTEXT.md` |
 
 Twelve of twelve wrote the right element or named every file to change. By the key's rule as written (an answer names every `expect` entry) five of twelve match, under D56's bar of ten.
 
@@ -35,5 +35,5 @@ The `expect` sentence in `tasks.json`: a consumer answer matches when it writes 
 
 - 35 tasks untried; `check` cannot hold a sample's record (it wants all 47 rows).
 - No agent ran `npm run validate`; each said so.
-- Several agents said `kit/CLAUDE.md` reached them from the harness, not by their own read, so "from the root file alone" was not strictly held.
+- Several agents said `kit/CONTEXT.md` reached them from the harness, not by their own read, so "from the root file alone" was not strictly held.
 - One model, one run a task.

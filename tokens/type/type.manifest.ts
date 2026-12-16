@@ -1,6 +1,6 @@
 import { defineTokens } from '../manifest.ts';
 
-/** Type. Authoring and consuming rules: ../CLAUDE.md */
+/** Type. Authoring and consuming rules: ../CONTEXT.md */
 export default defineTokens({
   id: "type",
   title: "Type",

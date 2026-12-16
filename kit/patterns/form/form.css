@@ -1,5 +1,5 @@
 /* <form class="form">: the form pattern. A column of fields and field groups --levels-group-gap apart, an optional error summary in the critical colour, and the actions in a row last.
-   Source of this pattern's look. Contract: form.manifest.ts. A page links this file after the CSS of the components inside it; see kit/patterns/CLAUDE.md. */
+   Source of this pattern's look. Contract: form.manifest.ts. A page links this file after the CSS of the components inside it; see kit/patterns/CONTEXT.md. */
 
 @layer kit {
   /* tokens */

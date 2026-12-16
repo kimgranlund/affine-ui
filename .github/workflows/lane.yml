@@ -1,6 +1,6 @@
 name: lane
 
-# The required check `lane` (D226, `.github/CLAUDE.md`): whether a pull request into main may merge without Kim. It runs
+# The required check `lane` (D226, `.github/CONTEXT.md`): whether a pull request into main may merge without Kim. It runs
 # `scripts/lane-gate.mjs` as main has it (a pull request cannot loosen its own gate; the first one, which adds it, runs its own),
 # on the pull request's live state, read from the API at each run, so a change of body, label or draft state is judged again.
 # It labels a pull request it holds for Kim `needs-human`, and takes the label off once it passes.

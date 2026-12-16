@@ -1,6 +1,6 @@
 import { definePattern } from '../../manifest.ts';
 
-/** <span class="tag">. Authoring and consuming rules: ../CLAUDE.md */
+/** <span class="tag">. Authoring and consuming rules: ../CONTEXT.md */
 export default definePattern({
   id: "tag",
   summary: "A name in the mono face, one nested control tall: a margin at each side, a line of the edge colour, no fill. Its margin makes its box one body line, so a line that holds one is no taller than a plain line.",

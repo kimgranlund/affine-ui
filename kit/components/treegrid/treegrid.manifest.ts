@@ -7,7 +7,7 @@ const open = files('kit');
 const first = 'tbody tr:nth-child(1) td:nth-child(1)', core = 'tbody tr:nth-child(2) td:nth-child(1)';
 const row = (n: number) => `tbody tr:nth-child(${n})`;
 
-/** <ui-treegrid>. Authoring and consuming rules: ../../CLAUDE.md */
+/** <ui-treegrid>. Authoring and consuming rules: ../../CONTEXT.md */
 export default defineComponent({
   id: "treegrid",
   tag: "ui-treegrid",

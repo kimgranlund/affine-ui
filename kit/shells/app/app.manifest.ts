@@ -1,6 +1,6 @@
 import { defineShell } from '../../manifest.ts';
 
-/** <shell-app>. Authoring and consuming rules: ../CLAUDE.md */
+/** <shell-app>. Authoring and consuming rules: ../CONTEXT.md */
 export default defineShell({
   id: "app",
   tag: "shell-app",

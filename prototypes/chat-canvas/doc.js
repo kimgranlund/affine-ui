@@ -1,5 +1,5 @@
 // The document side of the trial: the world a Compose session stands in, the generated screen it starts from, and how the page names what is in it.
-// Loaded by app.js. compose/ and scripts/validate.mjs are this prototype's written exception (prototypes/CLAUDE.md, D215).
+// Loaded by app.js. compose/ and scripts/validate.mjs are this prototype's written exception (prototypes/CONTEXT.md, D215).
 import { createSession } from '../../compose/session.js';
 import { validate, parse } from '../../scripts/validate.mjs';
 

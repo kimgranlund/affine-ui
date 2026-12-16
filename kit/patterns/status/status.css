@@ -1,6 +1,6 @@
 /* <span class="status">: the status pattern. A black circle and a word, in the text's own size. data-status="experimental" lights the circle in the accent and the word in ink; any other value, or none, is stable: both muted.
    The circle is generated and its alternative text is empty, so the word alone is read. No length: the circle is followed by a no-break space. Source of this pattern's look. Contract: status.manifest.ts.
-   A page links this file; see kit/patterns/CLAUDE.md. */
+   A page links this file; see kit/patterns/CONTEXT.md. */
 
 @layer kit {
   /* tokens */

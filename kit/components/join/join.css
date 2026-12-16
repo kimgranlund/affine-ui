@@ -5,7 +5,7 @@
    two right ones, and the joint drops a right border left to right and a left border right to left. A child the patterns count as
    undrawn (a style, template, script, link, meta, datalist or dialog; the hidden, popover or data-kit-live attribute) is not in the
    row: it is never the first or the last, and none of this is set on it (an open ui-menu keeps its own corners and borders).
-   Source of this component's look. Contract: join.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
+   Source of this component's look. Contract: join.manifest.ts. A page links this file, after its base's; see kit/CONTEXT.md. */
 
 @layer kit {
   /* tokens */

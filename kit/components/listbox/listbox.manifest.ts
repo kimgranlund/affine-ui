@@ -17,7 +17,7 @@ const many = '<ui-listbox aria-label="Toppings" multiple><ui-option value="a">An
 const twelve = `<ui-listbox aria-label="Letter">${'abcdefghijkl'.split('').map((c) => `<ui-option value="${c}">${c.toUpperCase()}</ui-option>`).join('')}</ui-listbox>`;
 const sel = (v: string) => `ui-option[value="${v}"]:state(selected)`;
 
-/** <ui-listbox>. Authoring and consuming rules: ../../CLAUDE.md */
+/** <ui-listbox>. Authoring and consuming rules: ../../CONTEXT.md */
 export default defineComponent({
   id: "listbox",
   tag: "ui-listbox",

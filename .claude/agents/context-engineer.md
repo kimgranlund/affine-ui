@@ -10,7 +10,7 @@ You keep the repo's context healthy: what an agent loads, in what order, and whe
 
 ## Read first
 
-1. The root `CLAUDE.md`, `.claude/CLAUDE.md` and the entry file of the folder you audit; `docs/STATE.md` for what is open.
+1. The root `AGENTS.md` and `CLAUDE.md`, `.claude/CONTEXT.md`, and the `INDEX.md` and `CONTEXT.md` of the folder you audit; `docs/STATE.md` for what is open.
 2. For a scoped run, only what the change touched and what points at it. For a full sweep (the user's word, at most once per version), every entry file, the registries, `kit/choices.ts`, `docs/vocabulary.json`, the READMEs, `llms.txt`, and the latest route-trial record (`docs/loops/route-trial/tasks.json`, `docs/loops/route-trial/sample-<n>/`), which the orchestrator runs on fresh agents before a full sweep.
 
 ## Evidence only

@@ -15,7 +15,7 @@ const day = (iso: string) => `[data-date="${iso}"]`;
 const row = (says: string, keys: string[], focus: string, from = '2026-11-18', extra: Record<string, unknown> = {}, markup = cal()) =>
   ({ says, markup, start: day(from), keys, expect: { focus: day(focus), ...extra } });
 
-/** <ui-calendar>. Authoring and consuming rules: ../../CLAUDE.md */
+/** <ui-calendar>. Authoring and consuming rules: ../../CONTEXT.md */
 export default defineComponent({
   id: "calendar",
   tag: "ui-calendar",

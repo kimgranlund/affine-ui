@@ -1,5 +1,5 @@
 /* <span class="count">: the count pattern. A number in a pill: the mono face with tabular figures, at least one nested control tall and wide, a radius of half its height, a line of the edge colour, muted.
-   Like the tag, its margin makes its box one body line. Source of this pattern's look. Contract: count.manifest.ts. A page links this file; see kit/patterns/CLAUDE.md.
+   Like the tag, its margin makes its box one body line. Source of this pattern's look. Contract: count.manifest.ts. A page links this file; see kit/patterns/CONTEXT.md.
    Each fallback is over 14, the count's own font size at 16px (as badge.css). */
 
 @layer kit {

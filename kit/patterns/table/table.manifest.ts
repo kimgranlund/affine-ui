@@ -1,6 +1,6 @@
 import { definePattern } from '../../manifest.ts';
 
-/** <table class="table">. Authoring and consuming rules: ../CLAUDE.md */
+/** <table class="table">. Authoring and consuming rules: ../CONTEXT.md */
 export default definePattern({
   id: "table",
   summary: "A native table drawn as a ruled sheet: a line rule under every cell, figures end-aligned in the mono face with tabular numerals, a Phosphor caret on a sortable heading and a grabber on a movable one.",

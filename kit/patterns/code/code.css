@@ -2,7 +2,7 @@
    The label's text and the code's text start on one line (D112): the bar and the pre are both padded by the text edge inside the same border. Copy's end is one margin from the edge.
    The bar's rule is the pre's top border, so the bar is exactly H and its parts are centred on its middle. Nothing in it clips: the pre's focus ring (on its edge, D66) is whole.
    No highlighter (D155): `data-language` is the page's hook. Source of this pattern's look. Contract: code.manifest.ts; the script is kit/core/copy.js.
-   A page links this file after the CSS of the components inside it; see kit/patterns/CLAUDE.md. */
+   A page links this file after the CSS of the components inside it; see kit/patterns/CONTEXT.md. */
 
 @layer kit {
   /* tokens */
@@ -23,7 +23,7 @@
     --_pattern-code-focus-ring: var(--pattern-code-focus-ring, var(--color-focus-ring, 2px solid steelblue));
     --_pattern-code-focus-offset: var(--pattern-code-focus-offset, 0px);
   }
-  /* The figure draws the ground, edge and corners and clips nothing: a ring on the pre is drawn outside the pre, over the edge, and no ancestor cuts it (kit/patterns/CLAUDE.md, 11). */
+  /* The figure draws the ground, edge and corners and clips nothing: a ring on the pre is drawn outside the pre, over the edge, and no ancestor cuts it (kit/patterns/CONTEXT.md, 11). */
   figure.code { box-sizing: border-box; display: block; margin: 0; max-inline-size: 100%; min-inline-size: 0; border: var(--_pattern-code-border-width) solid var(--_pattern-code-border-color);
     border-radius: var(--_pattern-code-radius); background: var(--_pattern-code-bg); color: var(--_pattern-code-fg); }
   /* The bar: H tall, its parts on its middle. The language starts at the text edge, Copy ends one margin in. */

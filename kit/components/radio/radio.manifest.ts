@@ -1,6 +1,6 @@
 import { defineComponent } from '../../manifest.ts';
 
-/** <ui-radio>. Authoring and consuming rules: ../../CLAUDE.md */
+/** <ui-radio>. Authoring and consuming rules: ../../CONTEXT.md */
 export default defineComponent({
   id: "radio",
   tag: "ui-radio",

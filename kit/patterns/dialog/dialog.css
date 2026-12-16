@@ -1,6 +1,6 @@
 /* <dialog class="dialog">: the dialog pattern. A dialog box with ui-card[level="dialog"]'s values: padded --levels-dialog-padding,
    a column of children one gap (--levels-surface-padding) apart, the heading and its description together in the head part, the actions in a row.
-   Source of this pattern's look. Contract: dialog.manifest.ts. A page links this file after the CSS of the components inside it; see kit/patterns/CLAUDE.md. */
+   Source of this pattern's look. Contract: dialog.manifest.ts. A page links this file after the CSS of the components inside it; see kit/patterns/CONTEXT.md. */
 
 @layer kit {
   /* tokens */

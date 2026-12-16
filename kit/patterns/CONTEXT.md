@@ -1,14 +1,6 @@
-# kit/patterns/
+# kit/patterns/ context
 
-Markup and CSS patterns with no element of their own: a native element and a class (`<dialog class="dialog">`), styled by one stylesheet, sometimes with a script that drives it. Blocks, shells and pages use them; a component never does.
-
-```
-registry.ts             every pattern
-<id>/<id>.css           its look: plain CSS in the cascade layer `kit`, every selector starting at its selector
-<id>/<id>.manifest.ts   its contract, typed by PatternManifest (kit/manifest.ts)
-```
-
-A pattern's script, if it has one, lives in `kit/core/` (the dialog's is `kit/core/dialog.js`): the manifest's `script` names it from the root.
+How to use and change what is in kit/patterns/; what is there is in `kit/patterns/INDEX.md`. The root `AGENTS.md` routes here: read this file before editing a file in kit/patterns/.
 
 ## Consume
 
@@ -21,9 +13,9 @@ A pattern's script, if it has one, lives in `kit/core/` (the dialog's is `kit/co
 
 1. Make `<id>/<id>.css` and `<id>/<id>.manifest.ts` (`definePattern` from `kit/manifest.ts`), and add the manifest to `registry.ts`. `status: "experimental"` (D52; the user promotes) and a `use` sentence are required; an `avoid`'s `instead` names an option's `use` in `kit/choices.ts`, a kit tag or a pattern's selector (`LayerAvoid`).
 2. `element` is the native tag; `selector` starts with it (`dialog.dialog`). Every rule sits inside `@layer kit` and every selector starts at `selector`.
-3. Properties, as a component's (`kit/CLAUDE.md`, Properties), but on `selector` and with the stem `pattern-<id>`: the first rule in `@layer kit` is `/* tokens */` and one rule on `selector`, one `--_pattern-<id>-<role>: var(--pattern-<id>-<role>, <default>);` per line. The `pattern-` stem keeps clear of tokens such as `--levels-dialog-padding`.
+3. Properties, as a component's (`kit/CONTEXT.md`, Properties), but on `selector` and with the stem `pattern-<id>`: the first rule in `@layer kit` is `/* tokens */` and one rule on `selector`, one `--_pattern-<id>-<role>: var(--pattern-<id>-<role>, <default>);` per line. The `pattern-` stem keeps clear of tokens such as `--levels-dialog-padding`.
 4. `tokens` and `colors` list what the stylesheet reads; `properties` lists the public names with their defaults, or is empty if the stylesheet reads no token.
-   A rule that must change a component's part sets the component's public custom property on its tag, as a block's (`kit/blocks/CLAUDE.md`, Author, 4); `check` fails a property set under `ui-x > [data-part]`.
+   A rule that must change a component's part sets the component's public custom property on its tag, as a block's (`kit/blocks/CONTEXT.md`, Author, 4); `check` fails a property set under `ui-x > [data-part]`.
 5. A `script` exports every name in `exports`; `check` reads its exports with esbuild. Every child is `by: "author"`, the one value `PatternManifest` allows, also a part the script creates (the toast's, made by `toast()`): its `what` says what makes it.
 6. When a pattern's part sets its own font size, write its length fallbacks as `calc(Nem / size)`, because a fallback resolves on the part, not the root; or pin the part's size by a property of its own, as the sheet's label does (`--pattern-sheet-label-font-size`).
 7. When a pattern draws an inline box as tall as the line, test the height of a line that holds it, because `vertical-align: middle` grows that line by a different fraction in each engine.

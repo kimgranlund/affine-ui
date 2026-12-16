@@ -206,7 +206,7 @@
       ],
       "evidence": [
         "tokens/color/color.css:2",
-        "tokens/CLAUDE.md:23"
+        "tokens/CONTEXT.md:23"
       ]
     },
     {
@@ -561,7 +561,7 @@
       ],
       "evidence": [
         "tokens/manifest.ts:41",
-        "tokens/CLAUDE.md:27"
+        "tokens/CONTEXT.md:27"
       ]
     },
     {
@@ -584,7 +584,7 @@
       ],
       "evidence": [
         "tokens/registry.ts:1",
-        "tokens/CLAUDE.md:18"
+        "tokens/CONTEXT.md:18"
       ]
     },
     {
@@ -647,8 +647,8 @@
         "stack-layer"
       ],
       "evidence": [
-        "kit/CLAUDE.md",
-        "kit/blocks/CLAUDE.md"
+        "kit/CONTEXT.md",
+        "kit/blocks/CONTEXT.md"
       ]
     },
     {
@@ -1276,7 +1276,7 @@
       ],
       "evidence": [
         "tokens/manifest.ts:188",
-        "tokens/CLAUDE.md:27"
+        "tokens/CONTEXT.md:27"
       ]
     },
     {
@@ -1377,7 +1377,7 @@
         "component-status"
       ],
       "evidence": [
-        "prototypes/CLAUDE.md:3",
+        "prototypes/CONTEXT.md:3",
         "prototypes/registry.ts:1"
       ]
     },

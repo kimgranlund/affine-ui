@@ -1,5 +1,5 @@
 /* <ui-input>: a text control and its box: a start, the text, an end (D85, docs/model.md "End cells").
-   Source of this component's look. Contract: input.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
+   Source of this component's look. Contract: input.manifest.ts. A page links this file, after its base's; see kit/CONTEXT.md. */
 
 /* What is written before the text part is at the start, what is written after it at the end; the box has no padding and no gap. Each affix
    is a cell: an icon's box is H less two borders at the edge, a square inside the border (L-100), so the text

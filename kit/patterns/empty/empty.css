@@ -1,5 +1,5 @@
 /* <div class="empty">: the empty pattern. A dashed box, centred: an optional media part, the head part (a heading and a description right under it) and actions in a row, one gap apart. Shown where a list or a page has nothing yet.
-   Source of this pattern's look. Contract: empty.manifest.ts. A page links this file after the CSS of the components inside it; see kit/patterns/CLAUDE.md. */
+   Source of this pattern's look. Contract: empty.manifest.ts. A page links this file after the CSS of the components inside it; see kit/patterns/CONTEXT.md. */
 
 @layer kit {
   /* tokens */

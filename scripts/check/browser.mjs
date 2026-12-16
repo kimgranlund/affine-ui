@@ -18,7 +18,7 @@ import { ICONS_REGISTERED } from '../build/pages.mjs';
 import { parse as parseMarkup, tree as markupTree, validate, layoutOnly } from '../validate.mjs';
 import { OWED_FLAG, owedLine, skipLine, ranProblems, exitDrained } from '../gate.mjs'; // what this check's output means to stack.mjs
 import { preupgradeBrowser } from '../preupgrade-check.mjs'; // boxes before the scripts arrive (kit/test/preupgrade.js)
-import { siteBrowser, heavySite, materialWalk, MATERIAL_WALK_FIXTURE } from '../site-check.mjs'; // site: the site's lines (site/CLAUDE.md)
+import { siteBrowser, heavySite, materialWalk, MATERIAL_WALK_FIXTURE } from '../site-check.mjs'; // site: the site's lines (site/CONTEXT.md)
 import { topLevel } from '../token-schema.mjs'; // the token schema and the vocabulary
 import { fails, notRun, onlyArg, section, checkLine, check, same, say, launchShared } from './shared.mjs';
 import { stripCss } from '../strip.mjs';
@@ -154,7 +154,7 @@ async function dragAlong(page, selector, from, to) {
     await page.mouse.move(x(to), y, { steps: 3 });
   } finally { if (down) await page.mouse.up(); }
 }
-/** The longest a browser's kit suite may take, in ms. See scripts/CLAUDE.md for how it was picked. */
+/** The longest a browser's kit suite may take, in ms. See scripts/CONTEXT.md for how it was picked. */
 // The kit part's bounds catch a hang, not a slow suite: the suite grows with every component and a machine may be slow. The rule, its numbers and its fixtures are in scripts/check/suite-bound.mjs.
 const SUITE_SCALE = machineScale();
 // The kit suite runs in SUITE_SHARDS pages per engine, each its own context, each a contiguous run of kit/test/suite.js's FILES (`?only=`), so the merged results are in the unsplit order. The default is a third of the cores the process may use (a container's quota, not the host's count)
@@ -1705,7 +1705,7 @@ if (!process.argv.includes('--static')) {
       const changes = await page.evaluate(() => window.jig.changeSet().changes);
       const refused = await page.evaluate(() => { const set = window.jig.changeSet(); set.base.sha256 = '0'.repeat(64); set.base.version = 'x'; return window.jig.importSet(JSON.stringify(set)).length > 0; });
       check(jig.kind === 'system' && jig.canvas && jig.constants > 0, `${name}: the jig has its markers (${jig.constants} constants)`, `kind ${jig.kind}, canvas ${jig.canvas}, ${jig.constants} data-jig-constant elements: the jig needs data-jig on its root, a data-jig-canvas, and a data-jig-constant on each constant's ui-number`);
-      check(!jig.notNumber.length, `${name}: every data-jig-constant sits on a ui-number element, not on its text part`, `found on: ${jig.notNumber.join(', ')}. Put the marker on the ui-number (jig/CLAUDE.md)`);
+      check(!jig.notNumber.length, `${name}: every data-jig-constant sits on a ui-number element, not on its text part`, `found on: ${jig.notNumber.join(', ')}. Put the marker on the ui-number (jig/CONTEXT.md)`);
       check(jig.clean && jig.sha, `${name}: the jig's change set is empty at load and its base hash is stamped`);
       check(changes.length === 1 && /^tokens\//.test(changes[0].home), `${name}: ArrowUp makes one change, and its home is a token file`, JSON.stringify(changes).slice(0, 200));
       check(refused, `${name}: the jig refuses a change set made against another base`);
@@ -1715,7 +1715,7 @@ if (!process.argv.includes('--static')) {
       check(ui > 0 && strays.length === 0, `${name}: the only native elements a kit component makes are ui-button's hidden submit and ui-upload's hidden file input; every other native control inside a ui-* is the page's, in layout-only elements (a part a component made carries data-created)`, ui ? `${strays.length} found, ${[...new Set(strays)].join(', ')}. A native button, input, select or textarea may sit only in ${[...LAYOUT_TAGS].join(', ')}; the ones allowed in any other are a hidden button[type=submit] directly in a ui-button (decision D22) and a created, hidden input[type=file] directly in a ui-upload (D57). One marked (made by a component) was made by a kit class, whatever its parent: look for a button, input, select or textarea in a component's static parts` : 'no ui-* element found on either page');
       check(n > 0 && !demoInputs.problems.length && !jigInputs.problems.length, `${name}: every ui-input, ui-number, ui-textarea, ui-slider and ui-select on the demo and the jig exposes one named textbox, spinbutton, slider or combobox (${n}; ${copies} not on screen, read on a copy; a slider and a select are read from ${name === 'chromium' ? "the browser's accessibility tree, and the element for a name" : 'the element: only Chromium gives a page driver the accessibility tree (CDP), so Firefox and WebKit read the internals role and the accname order from the element'})`, n ? [...demoInputs.problems, ...jigInputs.problems].join(' | ') + '. Expected one named textbox, spinbutton, slider or combobox on each: give it an aria-label, an aria-labelledby or a label for it (a title does not name it); look at the element named before the colon' : 'no ui-input, ui-number, ui-textarea, ui-slider or ui-select found on either page');
       check(jig.control === 30, `${name}: a canvas button is 30px tall at 14px text`, `it is ${jig.control}`);
-      check(!jig.voided.length, `${name}: every scope in the jig resolves its tokens`, `--control-height is empty on: ${jig.voided.join(', ')}. A scope must not take line-height from a token (tokens/CLAUDE.md)`);
+      check(!jig.voided.length, `${name}: every scope in the jig resolves its tokens`, `--control-height is empty on: ${jig.voided.join(', ')}. A scope must not take line-height from a token (tokens/CONTEXT.md)`);
       for (const [size, list] of Object.entries(jig.rules)) check(!list.length, `${name}: no jig rule fails at ${size}px text`, list.join(' | '));
       // Undo belongs to the text while typing in one of the jig's text controls, and to the jig otherwise. The dial change from ArrowUp above is still there.
       const note = () => page.evaluate(() => document.getElementById('note').value);
@@ -1729,7 +1729,7 @@ if (!process.argv.includes('--static')) {
       const dialFocused = await page.evaluate(() => { const d = document.querySelector('[data-jig-constant]'); if (!d) return false; d.focus(); return true; });
       if (dialFocused) await page.keyboard.press('ControlOrMeta+Z');
       const dial = await count();
-      check(dialFocused && dial === 0, `${name}: undo outside a text control undoes the dial change`, dialFocused ? `${dial} changes remain after undo with a dial focused` : 'the jig has no [data-jig-constant] element to focus, so undo outside a text control was not tried. Each constant\'s ui-number needs the marker (jig/CLAUDE.md)');
+      check(dialFocused && dial === 0, `${name}: undo outside a text control undoes the dial change`, dialFocused ? `${dial} changes remain after undo with a dial focused` : 'the jig has no [data-jig-constant] element to focus, so undo outside a text control was not tried. Each constant\'s ui-number needs the marker (jig/CONTEXT.md)');
       // A trusted press low in a text box, below its text, must leave focus in that box's text part (the box is a column its text part fills; a block box left the press on the element itself).
       const areas = await page.evaluate(() => { const all = [...document.querySelectorAll('ui-textarea')]; const onScreen = (a) => { const r = a.getBoundingClientRect(); return a.checkVisibility() && r.width > 0 && r.height > 0 && r.right > 0 && r.left < innerWidth; }; const seen = all.find(onScreen); if (seen) seen.setAttribute('data-t-area', ''); return { all: all.length, shown: !!seen }; });
       let low = null, lowError = '';

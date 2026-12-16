@@ -1,6 +1,6 @@
 import { defineComponent } from '../../manifest.ts';
 
-/** <ui-input>. Authoring and consuming rules: ../../CLAUDE.md */
+/** <ui-input>. Authoring and consuming rules: ../../CONTEXT.md */
 export default defineComponent({
   id: "input",
   tag: "ui-input",

@@ -1,6 +1,6 @@
 import { defineComponent } from '../../manifest.ts';
 
-/** <ui-stack>. Authoring and consuming rules: ../../CLAUDE.md */
+/** <ui-stack>. Authoring and consuming rules: ../../CONTEXT.md */
 export default defineComponent({
   id: "stack",
   tag: "ui-stack",

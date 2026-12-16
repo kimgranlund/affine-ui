@@ -1,6 +1,6 @@
 import { defineComponent } from '../../manifest.ts';
 
-/** <ui-popover>. Authoring and consuming rules: ../../CLAUDE.md. The pilot of the overlays family (docs/loops/parity/plan.md, F1). */
+/** <ui-popover>. Authoring and consuming rules: ../../CONTEXT.md. The pilot of the overlays family (docs/loops/parity/plan.md, F1). */
 export default defineComponent({
   id: "popover",
   tag: "ui-popover",

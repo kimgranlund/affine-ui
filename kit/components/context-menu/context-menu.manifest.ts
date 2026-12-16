@@ -13,7 +13,7 @@ const at = (v: string) => `ui-menu-item[value="${v}"]`;
 const open = { "ui-menu:state(open)": true, "ui-menu:state(point)": true };
 const shut = { "ui-menu:state(open)": false, "ui-menu:state(point)": false };
 
-/** <ui-context-menu>. Authoring and consuming rules: ../../CLAUDE.md */
+/** <ui-context-menu>. Authoring and consuming rules: ../../CONTEXT.md */
 export default defineComponent({
   id: "context-menu",
   tag: "ui-context-menu",

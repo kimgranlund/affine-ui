@@ -1,6 +1,6 @@
 import { definePattern } from '../../manifest.ts';
 
-/** <dl class="metric">. Authoring and consuming rules: ../CLAUDE.md */
+/** <dl class="metric">. Authoring and consuming rules: ../CONTEXT.md */
 export default definePattern({
   id: "metric",
   summary: "Figures, each with its label: a group per figure, the label muted in the label role above the figure in the heading size with tabular figures, the groups in a row that wraps.",

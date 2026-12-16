@@ -1,5 +1,5 @@
 /* <dl class="metric">: the metric pattern (D219). Figures, each with its label: a group per figure, its label (dt) in the label role and muted above its figure (dd) in the heading size with tabular
-   figures on its own line (its size plus the leading, as every role), the groups in a row that wraps, a group gap apart, a field gap between rows. Source of this pattern's look. Contract: metric.manifest.ts. A page links this file; see kit/patterns/CLAUDE.md.
+   figures on its own line (its size plus the leading, as every role), the groups in a row that wraps, a group gap apart, a field gap between rows. Source of this pattern's look. Contract: metric.manifest.ts. A page links this file; see kit/patterns/CONTEXT.md.
    The label's fallbacks are over 14 and the figure's over 24, their own font sizes at 16px. */
 
 @layer kit {
