@@ -47,6 +47,7 @@
     "access": "public"
   },
   "files": [
+    "llms.txt",
     "registry.json",
     "core",
     "components",

@@ -123,9 +123,9 @@ section('packages');
     for (const f of Object.keys(CORE_PUBLIC)) runtime.add(`core/${f}`);
     for (const c of await components()) for (const f of [`${c.id}.js`, `${c.id}.define.js`, `${c.id}.css`]) if (existsSync(at('kit/components', c.id, f))) runtime.add(`components/${c.id}/${f}`);
     // The tokens package (D137), from the token registry and the theme registry, never from the plan: the page base, the three system files, the optional files, a file per theme and per group, all.css.
-    for (const f of ['registry.json', 'reset.css', 'fonts.css', 'geometry.css', 'color.css', 'color.srgb.css', 'motion.css', 'palettes.css', 'all.css', 'CHANGELOG.md', THEME_BIN, ...dtcgFiles(), ...THEMES.map((t) => `themes/${t.id}.css`), ...groups.map((g) => `groups/${g.id}.css`)]) tokenSet.add(f);
-    for (const f of ['jsx-runtime.js', 'jsx-dev-runtime.js', 'elements.d.ts', 'react.d.ts', 'CHANGELOG.md']) runtime.add(f);
-    catalogSet.add('CHANGELOG.md');
+    for (const f of ['registry.json', 'reset.css', 'fonts.css', 'geometry.css', 'color.css', 'color.srgb.css', 'motion.css', 'palettes.css', 'all.css', 'CHANGELOG.md', 'llms.txt', THEME_BIN, ...dtcgFiles(), ...THEMES.map((t) => `themes/${t.id}.css`), ...groups.map((g) => `groups/${g.id}.css`)]) tokenSet.add(f);
+    for (const f of ['jsx-runtime.js', 'jsx-dev-runtime.js', 'elements.d.ts', 'react.d.ts', 'CHANGELOG.md', 'llms.txt']) runtime.add(f);
+    catalogSet.add('CHANGELOG.md'); catalogSet.add('llms.txt');
     // The catalog package (L-208) holds generated JSON and Markdown and the validator, no .ts: the files below come from the index, not from agentKeys() or the plan.
     for (const it of S.derived.idx.items) if (['components', 'patterns', 'blocks', 'shells'].includes(it.layer)) { catalogSet.add(`entries/${it.key}.json`); if (it.layer !== 'patterns') catalogSet.add(`schemas/${it.key}.schema.json`); }
     for (const f of ['catalog.json', 'catalog.md', 'index.json', 'a2ui.json', 'jsx.d.ts', 'bin/validate.mjs']) catalogSet.add(f);
@@ -139,7 +139,7 @@ section('packages');
   const ALLOWED_EXTRA = { 'tokens': [['package.json', 'the package template, packages/tokens/'], ['README.md', 'the package template, packages/tokens/'], ['LICENSE', LICENSE_WHY]], 'kit': [['package.json', 'the package template, packages/kit/'], ['README.md', 'the package template, packages/kit/'], ['LICENSE', LICENSE_WHY]], 'catalog': [['package.json', 'the package template, packages/catalog/'], ['README.md', 'the package template, packages/catalog/'], ['LICENSE', LICENSE_WHY]] };
   // What the expected scripts import, transitively: a class file, a base or a shared helper is named by the file that needs it, never by a glob. The runtime's expected set takes it in, so each such file must exist too.
   const closureOf = {};
-  const GEN = (name, p) => (name === 'tokens' ? p === 'registry.json' || p === 'all.css' || p === 'CHANGELOG.md' || p === THEME_BIN || dtcgFiles().includes(p) || p.startsWith('groups/') : name === 'kit' ? ['registry.json', 'core/loader.data.js', 'jsx-runtime.js', 'jsx-dev-runtime.js', 'elements.d.ts', 'react.d.ts', 'CHANGELOG.md'].includes(p) : p !== 'bin/validate.mjs' && p !== 'package.json' && p !== 'README.md');
+  const GEN = (name, p) => (p === 'llms.txt' || (name === 'tokens' ? p === 'registry.json' || p === 'all.css' || p === 'CHANGELOG.md' || p === THEME_BIN || dtcgFiles().includes(p) || p.startsWith('groups/') : name === 'kit' ? ['registry.json', 'core/loader.data.js', 'jsx-runtime.js', 'jsx-dev-runtime.js', 'elements.d.ts', 'react.d.ts', 'CHANGELOG.md'].includes(p) : p !== 'bin/validate.mjs' && p !== 'package.json' && p !== 'README.md'));
   // The repo file a package file is copied from (a generated one names package.json, a file that exists).
   const sourceFor = (name, p) => (GEN(name, p) ? 'package.json' : name === 'tokens' ? (/^themes\//.test(p) ? `tokens/tokens.theme-${p.slice(7, -4)}.css` : /^(reset|fonts)\.css$/.test(p) ? `tokens/${p}` : `tokens/tokens.${p}`) : name === 'catalog' ? (p === 'bin/validate.mjs' ? 'scripts/validate.mjs' : p) : `kit/${p}`);
   for (const name of PACKAGES) {
@@ -1082,7 +1082,7 @@ section('packages');
       {
         const readme = await readFile(inCat('README.md'), 'utf8').catch(() => '');
         const pkg = built['catalog'].pkg, disk = built['catalog'].disk;
-        const unreached = (p0) => disk.filter((p) => !['package.json', 'README.md', 'LICENSE', 'CHANGELOG.md'].includes(p) && resolveExport(p0, `./${p}`) !== p);
+        const unreached = (p0) => disk.filter((p) => !['package.json', 'README.md', 'LICENSE', 'CHANGELOG.md', 'llms.txt'].includes(p) && resolveExport(p0, `./${p}`) !== p);
         const promised = ['index.json', 'entries/', 'schemas/', 'examples/', 'catalog.json', 'catalog.md', 'a2ui.json', 'bin/validate.mjs', 'jsx.d.ts'];
         const unnamed = promised.filter((n) => !readme.includes(n));
         const reaches = (p0) => promised.filter((n) => !n.endsWith('/') && resolveExport(p0, `./${n}`) !== n);

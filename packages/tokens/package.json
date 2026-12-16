@@ -39,6 +39,7 @@
     "access": "public"
   },
   "files": [
+    "llms.txt",
     "registry.json",
     "*.css",
     "*.tokens.json",

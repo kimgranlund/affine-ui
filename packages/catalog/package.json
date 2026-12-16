@@ -43,6 +43,7 @@
     "access": "public"
   },
   "files": [
+    "llms.txt",
     "bin",
     "entries",
     "schemas",

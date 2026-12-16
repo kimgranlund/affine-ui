@@ -12373,7 +12373,7 @@
       "before": [],
       "finished": "2026-12-16T02:26:00Z",
       "checked": "static",
-      "commit": "401d2d3"
+      "commit": "73ad5d3"
     },
     {
       "id": "L-449",
@@ -12386,7 +12386,7 @@
         "packages/catalog/package.json"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-16T02:20:44Z",
       "base": "4023402",
       "started": "2026-12-16T02:20:44Z",
@@ -12400,7 +12400,10 @@
         "scripts/check/examples.mjs",
         "scripts/check/package-rules.mjs",
         "scripts/check/readme-rules.mjs"
-      ]
+      ],
+      "finished": "2026-12-16T02:26:01Z",
+      "checked": "static",
+      "commit": "38f2404"
     }
   ],
   "greenCounts": {
