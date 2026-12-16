@@ -13,7 +13,7 @@ A pattern's script, if it has one, lives in `kit/core/` (the dialog's is `kit/co
 ## Consume
 
 - Read `<id>/<id>.manifest.ts` or its `### <selector>` in `kit/catalog.md`'s Patterns section (generated, D54): `use`, `avoid`, `status`, `element`, `selector`, `children` (the `data-part` children you write), `exports`, `a11y`, `rules`, `example`. `npm run validate` holds the markup to them.
-- Link the token files, then `kit/patterns/<id>/<id>.css` after the CSS of the components inside it, or start the loader, which links it when the selector first matches (D218). Write the markup as the `example` shows: the element, its class and its parts.
+- Link the token files, then `kit/patterns/<id>/<id>.css` after the CSS of the components inside it, or start the loader with `{ patterns: true }`, which links it when the selector first matches (D218, L-444). Write the markup as the `example` shows: the element, its class and its parts.
 - If it has a `script`, import the names in `exports` from that file. Nothing registers a tag.
 - Restyle by its public names (`--pattern-<id>-<role>`) on the element or any ancestor, or by plain CSS outside a layer.
 
