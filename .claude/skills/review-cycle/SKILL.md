@@ -32,5 +32,5 @@ You are the orchestrator. This skill orders the steps; the rules are where each 
 ## Push
 
 1. After a green batch run `/code-review` locally on the range since the last push (D135; never a GitHub app or workflow). Its real findings go through this skill again, as a fix stack layer.
-2. Locally, pushing is the user's (D191); a tag push is denied in `.claude/settings.json`. Give the user the exact commands: `git push origin main`, then `git push origin green-<n>` for each new tag. Never a `loop/*` branch.
-3. Once the user says it is pushed, record the pushed tags in `docs/STATE.md`'s Tracked list.
+2. Main moves by pull request (D226, `.github/CLAUDE.md`): push the `claude/…` branch, open the pull request with its `Lane:` line and turn on auto-merge; `green-tag` tags the record once it merges. A tag push is denied in `.claude/settings.json`. Never a `loop/*` branch.
+3. Once it merges, record the tags in `docs/STATE.md`'s Tracked list.

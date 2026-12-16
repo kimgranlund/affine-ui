@@ -1,6 +1,6 @@
 {
-  "next": 477,
-  "green": 161,
+  "next": 480,
+  "green": 162,
   "layers": [
     {
       "id": "L-001",
@@ -12938,6 +12938,103 @@
       "checked": "static",
       "commit": "f207203",
       "green": "green-161"
+    },
+    {
+      "id": "L-477",
+      "slug": "main-by-pull-request-the-lane-gate-its-w",
+      "title": "Main by pull request: the lane gate, its workflows, the template and the ruleset (D226)",
+      "files": [
+        ".github/CLAUDE.md",
+        ".github/pull_request_template.md",
+        ".github/rulesets/main.json",
+        ".github/workflows/lane.yml",
+        ".github/workflows/stale.yml",
+        "scripts/lane-gate.mjs",
+        "scripts/test/lane-gate.test.mjs",
+        "scripts/check/agents.mjs",
+        "scripts/CLAUDE.md",
+        ".claude/CLAUDE.md",
+        ".claude/agents/orchestrator.md",
+        ".claude/skills/build-loop/SKILL.md",
+        ".claude/skills/review-cycle/SKILL.md",
+        "docs/decisions.md",
+        "docs/STATE.md"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-16T18:55:13Z",
+      "base": "8b1a838",
+      "started": "2026-12-16T18:55:18Z",
+      "before": [
+        ".claude/CLAUDE.md",
+        ".claude/agents/orchestrator.md",
+        ".claude/skills/build-loop/SKILL.md",
+        ".claude/skills/review-cycle/SKILL.md",
+        "docs/STATE.md",
+        "docs/decisions.md",
+        "scripts/CLAUDE.md",
+        "scripts/check/agents.mjs",
+        ".github/CLAUDE.md",
+        ".github/pull_request_template.md",
+        ".github/rulesets/main.json",
+        ".github/workflows/lane.yml",
+        ".github/workflows/stale.yml",
+        "scripts/lane-gate.mjs",
+        "scripts/test/lane-gate.test.mjs"
+      ],
+      "finished": "2026-12-16T19:01:46Z",
+      "checked": "static",
+      "commit": "3513dd2",
+      "green": "green-162"
+    },
+    {
+      "id": "L-478",
+      "slug": "the-route-trial-s-author-task-for-github",
+      "title": "The route trial's author task for .github/CLAUDE.md, and Kim's numbering answer recorded (D227)",
+      "files": [
+        "docs/loops/route-trial/tasks.json"
+      ],
+      "after": [
+        "L-477"
+      ],
+      "state": "dropped",
+      "asked": "2026-12-16T18:58:45Z",
+      "note": "start refuses a stack layer after an active one; added with no --after"
+    },
+    {
+      "id": "L-479",
+      "slug": "the-route-trial-s-author-task-for-github",
+      "title": "The route trial's author task for .github/CLAUDE.md (D226)",
+      "files": [
+        "docs/loops/route-trial/tasks.json"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-16T18:58:48Z",
+      "base": "8b1a838",
+      "started": "2026-12-16T18:58:48Z",
+      "before": [
+        ".claude/CLAUDE.md",
+        ".claude/agents/orchestrator.md",
+        ".claude/skills/build-loop/SKILL.md",
+        ".claude/skills/review-cycle/SKILL.md",
+        "docs/STATE.md",
+        "docs/decisions.md",
+        "docs/loops/route-trial/tasks.json",
+        "scripts/CLAUDE.md",
+        "scripts/check/agents.mjs",
+        ".github/CLAUDE.md",
+        ".github/pull_request_template.md",
+        ".github/rulesets/main.json",
+        ".github/workflows/lane.yml",
+        ".github/workflows/stale.yml",
+        "scripts/lane-gate.mjs",
+        "scripts/test/lane-gate.test.mjs"
+      ],
+      "finished": "2026-12-16T19:01:47Z",
+      "checked": "static",
+      "commit": "285e40d",
+      "green": "green-162"
     }
   ],
   "greenCounts": {
@@ -12946,7 +13043,7 @@
     "firefox": 3557,
     "webkit": 3555,
     "linux": {
-      "total": 11492,
+      "total": 11494,
       "chromium": 3593,
       "firefox": 3592,
       "webkit": 3590

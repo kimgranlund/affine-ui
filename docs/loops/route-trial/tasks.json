@@ -598,6 +598,16 @@
       ]
     },
     {
+      "id": "author-github",
+      "as": "author",
+      "task": "Add a path that always waits for Kim before a pull request into main may merge.",
+      "expect": [
+        ".github/CLAUDE.md#Author",
+        "scripts/lane-gate.mjs",
+        "scripts/test/lane-gate.test.mjs"
+      ]
+    },
+    {
       "id": "state-1",
       "as": "consumer",
       "task": "An item shows its state beside its name. What is the state? A word, in a status tone when it is one: Failed, Running, Done. Which element do I write?",

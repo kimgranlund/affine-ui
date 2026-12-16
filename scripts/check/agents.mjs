@@ -121,4 +121,11 @@ section('agents');
     check(!bad.length, `agents: the named-file rule refuses a missing path, a missing script, a missing folder and a missing path under .claude/ in each of the ${Object.keys(texts).length} files it reads, on fixtures`, bad.join('; '));
   }
 }
+// the lane gate (scripts/lane-gate.mjs, D226): the required check `lane` runs it on every pull request into main; its Node tests plant each fault it holds
+{
+  const { spawnSync } = await import('node:child_process');
+  const gate = spawnSync(process.execPath, ['--test', '--test-reporter=tap', at('scripts/test/lane-gate.test.mjs')], { encoding: 'utf8' });
+  const passed = /^# pass (\d+)/m.exec(gate.stdout)?.[1] ?? '0';
+  check(gate.status === 0 && passed !== '0', `the lane gate holds a pull request with no lane, a deep lane or a human path without human-ok, code with no green record on its commit, a taken green number and code or a merge after the record (${passed} Node tests)`, `node --test scripts/test/lane-gate.test.mjs: ${(gate.stdout + gate.stderr).split('\n').filter((l) => /not ok|Error|assert/.test(l)).slice(0, 6).join(' | ')}`);
+}
 }
