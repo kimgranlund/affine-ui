@@ -1,4 +1,4 @@
-// The generated files, `outputs()`: the build writes each whose bytes change (none is in git, D63), keeps a green batch's pages and builds the three packages into dist/packages/.
+// The generated files, `outputs()`: the build writes each whose bytes change (none is in git, D63), keeps a green batch's pages and builds the four packages into dist/packages/.
 import { createHash } from 'node:crypto';
 import { readFile, readdir } from 'node:fs/promises';
 import { join, relative } from 'node:path';
@@ -81,7 +81,7 @@ export async function keepPages(from, to, rows) {
   }
   return out;
 }
-/** Writes the three packages into dist/packages/ (the same rows `build()` writes, each file only when its bytes differ; with `built`, the result of a `build()` of these rows, it only prunes) and removes the files and folders a path left. Returns { [name]: the paths written or kept }. */
+/** Writes the four packages into dist/packages/ (the same rows `build()` writes, each file only when its bytes differ; with `built`, the result of a `build()` of these rows, it only prunes) and removes the files and folders a path left. Returns { [name]: the paths written or kept }. */
 export async function buildPackages({ rows: given, built: have, shared } = {}) {
   const { rm } = await import('node:fs/promises');
   const rows = (given ?? outputs(shared)).filter(([p]) => p.startsWith(`${PACKAGES_DIR}/`));
@@ -89,7 +89,7 @@ export async function buildPackages({ rows: given, built: have, shared } = {}) {
   const failed = Object.entries(built).filter(([p, r]) => p.startsWith(`${PACKAGES_DIR}/`) && r.error);
   if (failed.length) throw new Error(`${failed[0][0]} does not build: ${failed[0][1].error.message}`);
   const out = {};
-  // Whatever sits beside the three packages in dist/packages/ goes (a link is removed, never followed).
+  // Whatever sits beside the four packages in dist/packages/ goes (a link is removed, never followed).
   for (const e of await readdir(at(PACKAGES_DIR), { withFileTypes: true }).catch(() => [])) if (!PACKAGES.includes(e.name)) await rm(at(PACKAGES_DIR, e.name), { recursive: true, force: true });
   for (const name of PACKAGES) {
     const dir = at(PACKAGES_DIR, name), want = new Set(rows.filter(([p]) => p.startsWith(`${PACKAGES_DIR}/${name}/`)).map(([p]) => p.slice(`${PACKAGES_DIR}/${name}/`.length)));

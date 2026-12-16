@@ -368,7 +368,7 @@ Tokens are in [tokens/](tokens/): constants and derived tokens, one folder per g
 - [kit/CLAUDE.md](kit/CLAUDE.md): using and writing a component, a pattern, a block, a shell.
 - [kit/choices.ts](kit/choices.ts): which element for which job.
 - [tokens/registry.ts](tokens/registry.ts): every token group.
-- [packages/tokens/README.md](packages/tokens/README.md), [packages/kit/README.md](packages/kit/README.md) [packages/catalog/README.md](packages/catalog/README.md) and [packages/compose/README.md](packages/compose/README.md): the four packages.
+- [packages/tokens/README.md](packages/tokens/README.md), [packages/kit/README.md](packages/kit/README.md), [packages/catalog/README.md](packages/catalog/README.md) and [packages/compose/README.md](packages/compose/README.md): the four packages.
 - [docs/decisions.md](docs/decisions.md): why it is as it is. [docs/STATE.md](docs/STATE.md): where work stands.
 - The catalog (`kit/catalog.md`), the component pages and the demo are generated: `npm run build`, then `npm run serve` serves the site at `/` and the demo at `/demo/`.
 - Working on Affine itself with Claude Code: start from [CLAUDE.md](CLAUDE.md).

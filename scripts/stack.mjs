@@ -434,7 +434,7 @@ if (cmd === 'add') {
   rmSync(kept1, { force: true });
   console.log(`${tag} at ${head}: ${passes} passes (chromium ${counts.chromium}, firefox ${counts.firefox}, webkit ${counts.webkit}), 0 FAIL, ${Math.round((Date.now() - started) / 1000)} s; stack layers ${since.join(', ') || 'none'}${dropped.length ? `; fewer than the last green, by --fewer: ${fewer}` : ''}; the whole output is .green/${tag}/check.log`);
   if (noTag) console.log(`${tag} is not tagged here: push main, and the green-tag workflow tags ${head} with it (.github/workflows/green-tag.yml)`);
-  console.log(`the three npm packages, built by the same check: .green/${tag}/packages/tokens, kit and catalog (release the tokens first, then the kit, then the catalog, at the user's word)`);
+  console.log(`the four npm packages, built by the same check: .green/${tag}/packages/tokens, kit, catalog and compose (release them in that order, at the user's word)`);
   console.log(`the pages to publish from ${tag}, with the hash to write as published in docs/registry.ts:\n${kept.map((k) => `  ${k.file}  ${k.hash}  ${k.title}`).join('\n')}`);
   try { sweep(); } catch (error) { console.error(`the copies of stack layers no longer active were not swept: ${error.message.split('\n')[0]}`); } // after the report, so a failed sweep never costs it
 } else if (cmd === 'status') {

@@ -18,7 +18,7 @@ import { createMcp, serveStdio } from './mcp.mjs';
 import { createSession, render } from '../session.js';
 import { Refusal } from '../document.js';
 
-const USAGE = 'compose <file> \'<line>\' | compose <file> --plan \'<line>\' | compose <file> - | compose <file> mcp | compose describe [topic]';
+const USAGE = 'affine-ui-compose <file> \'<line>\' | affine-ui-compose <file> --plan \'<line>\' | affine-ui-compose <file> - | affine-ui-compose <file> mcp | affine-ui-compose describe [topic]';
 
 /** @param {string[]} argv @param {{ world: any, out: (s: string) => void, err: (s: string) => void, stdin?: () => string, input?: any, output?: any, random?: () => number }} io @returns {Promise<number>} */
 export async function cli(argv, { world, out, err, stdin, input, output, random }) {

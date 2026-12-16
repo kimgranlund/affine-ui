@@ -273,8 +273,8 @@ section('examples');
     const tmp = await mkdtemp(join(tmpdir(), 'affine-readme-'));
     npmCache = join(tmp, 'npm-cache');
     try {
-      // the project: the three packed tarballs installed offline, with the example files an adopter has copied in
-      // the install the packages section made (S.installed: the three tarballs packed and installed once), copied into this project; its dependencies name the tarballs by absolute path
+      // the project: the packed tarballs installed offline, with the example files an adopter has copied in
+      // the install the packages section made (S.installed: the tarballs packed and installed once), copied into this project; its dependencies name the tarballs by absolute path
       const proj = join(tmp, 'project'); await mkdir(proj, { recursive: true });
       const from = S.installed?.dir;
       let inst;
@@ -308,7 +308,7 @@ section('examples');
           const cwd = mode === 'clone' ? root : mode === 'alias' ? join(clone, 'examples', file === 'main.js' ? 'bundler' : 'jsx') : proj;
           if (mode === 'alias') { for (const d of ['bundler', 'jsx']) mkdirSync(join(clone, 'examples', d), { recursive: true }); for (const [f, d] of [['main.js', 'bundler'], ['app.tsx', 'jsx'], ['styles.css', 'jsx']]) cpSync(join(proj, f), join(clone, 'examples', d, f)); }
           const r = sh(cmd, cwd), where = `\`${cmd.slice(0, 90)}\``;
-          if (tool === 'compose') { if (r.status !== 0) problems.push(`${where} exits ${r.status}: ${(r.stderr || r.stdout).split('\n')[0]}`); continue; } // D224: each compose line, in order, in the project
+          if (tool === 'compose') { if (r.status !== 0) problems.push(`${where} exits ${r.status}: ${(r.stderr || r.stdout).split('\n')[0]}`); else if (/ describe\b/.test(cmd) && !r.stdout.trim()) problems.push(`${where} prints nothing`); continue; } // D224: each compose line, in order, in the project
           if (tool === 'validate') {
             const want = /broken\.html/.test(cmd) ? 1 : 0;
             if (r.status !== want) { problems.push(`${where} exits ${r.status}, not ${want}: ${(r.stderr || r.stdout).split('\n')[0]}`); continue; }
@@ -371,7 +371,7 @@ section('examples');
       exampleJsx = { index: indexHtml, js: rd('dist/app.js'), css: rd('dist/styles.css'), lessCss: less.status === 0 ? rd('dist-less/less.css') : '' };
       check(!!exampleJsx.js && exampleJsx.css.length > 1000 && /\.\/dist\/app\.js/.test(indexHtml) && /\.\/dist\/styles\.css/.test(indexHtml) && !!exampleJsx.lessCss && exampleJsx.lessCss.length < exampleJsx.css.length, 'examples/jsx: index.html links the dist/app.js and dist/styles.css the README\'s command writes, and a variant bundle without the input stylesheet is smaller (the browser line loads both)', `app.js ${exampleJsx.js.length} bytes, styles.css ${exampleJsx.css.length}, variant ${exampleJsx.lessCss.length}`);
 
-      // the three package READMEs (L-304, D141): what npm shows. Held as the root README is: each named file is in the built package, each version is the package's, each command runs as written (offline, in the project above), no stale wording.
+      // the four package READMEs (L-304, D141): what npm shows. Held as the root README is: each named file is in the built package, each version is the package's, each command runs as written (offline, in the project above), no stale wording.
       {
         const catJson = JSON.parse(readFileSync(join(builtPk.catalog.dir, 'catalog.json'), 'utf8'));
         const loadPackages = [...new Set(JSON.stringify([catJson.components, catJson.patterns, catJson.blocks, catJson.shells]).match(/@affine-ui\/(\w+)\//g)?.map((x) => x.slice('@affine-ui/'.length, -1)) ?? [])];
@@ -392,12 +392,12 @@ section('examples');
           ['a version in a CDN address that is not the package\'s', problemsOf('tokens', T.tokens.replace(`tokens@${V}`, 'tokens@0.1.2')), [/the version is 0\.1\.2/]],
           ['a CDN path that is not a file', problemsOf('kit', T.kit.replace(`kit@${V}/components/button/button.css`, `kit@${V}/components/button/button-x.css`)), [/no file or export/]],
           ['a node_modules path in a page (the CDN address put back to the old local one)', problemsOf('tokens', T.tokens.replace(`https://cdn.jsdelivr.net/npm/@affine-ui/tokens@${V}/all.css">`, 'node_modules/@affine-ui/tokens/all.css">')), [/writes the path node_modules\/@affine-ui\/tokens\/all\.css/]],
-          ['a package name that is not one of the three (jsxImportSource)', problemsOf('catalog', T.catalog.replace('jsxImportSource: "@affine-ui/kit"', 'jsxImportSource: "@affine-ui/kitt"')), [/names @affine-ui\/kitt, which is not one of the three/]],
+          ['a package name that is not one of the four (jsxImportSource)', problemsOf('catalog', T.catalog.replace('jsxImportSource: "@affine-ui/kit"', 'jsxImportSource: "@affine-ui/kitt"')), [/names @affine-ui\/kitt, which is not one of the four/]],
           ['a table row for a file the package lacks', problemsOf('tokens', T.tokens.replace('| `reset.css` |', '| `ghost.css` | x |\n| `reset.css` |')), [/table names `ghost\.css`/]],
           ['a table cell cut to a prefix of the file name (motion.cs)', problemsOf('tokens', T.tokens.replace('| `motion.css` |', '| `motion.cs` |')), [/table names `motion\.cs`/]],
           ['a file of the package no row names', problemsOf('kit', dropRow(T.kit, 'react.d.ts')), [/react\.d\.ts and its README does not name/]],
           ['a folder named only inside a specifier (the core/ row dropped)', problemsOf('kit', dropRow(T.kit, 'core/')), [/holds core\/ and its README does not name/]],
-          ['an install line for another package', problemsOf('kit', `${T.kit}\nnpm install @affine-ui/nope\n`), [/an install line names @affine-ui\/nope, which is not one of the three/]],
+          ['an install line for another package', problemsOf('kit', `${T.kit}\nnpm install @affine-ui/nope\n`), [/an install line names @affine-ui\/nope, which is not one of the four/]],
           ['no install line for the package\'s own', problemsOf('kit', T.kit.replace('npm install @affine-ui/kit', 'npm install')), [/no install line names @affine-ui\/kit/]],
           ['no repository link', problemsOf('tokens', T.tokens.replace('[the repository](https://github.com/kimgranlund/affine-ui)', '[the repository](https://example.com)')), [/does not link the repository/]],
           ['no root README link', problemsOf('tokens', T.tokens.replace('(https://github.com/kimgranlund/affine-ui#readme)', '(https://example.com/readme)')), [/does not link the root README/]],
@@ -472,12 +472,13 @@ section('examples');
           ['the result the validator prints, quoted wrongly', 'catalog', T.catalog.replace('`0 errors, 0 advice`', '`no errors found`')],
           ['a bundle command naming a missing file', 'kit', T.kit.replace('npx esbuild main.js', 'npx esbuild mian.js')],
           ['a quick start that does not import the button\'s stylesheet', 'kit', T.kit.replace("import '@affine-ui/kit/components/button/button.css';\n", '')],
+          ['a compose describe that prints nothing', 'compose', T.compose.replace('npx affine-ui-compose describe\n', 'npx affine-ui-compose describe > /dev/null\n'), /prints nothing/],
           ['a quick start importing a stylesheet that is not there', 'tokens', T.tokens.replace("'@affine-ui/tokens/all.css'", "'@affine-ui/tokens/all.cs'")],
         ].map(([w, name, text, why = /./]) => { asHtml(text); return [w, text !== T[name] && runOf(name, text).some((p) => why.test(p))]; });
         for (const f of ['examples/bundler/main.js', 'examples/agent/page.html']) await put(proj, f); // the example files back, for the lines after
         const notRed = mutantsRan.filter(([, red]) => !red).map(([w]) => w);
         const ranBad = PACKAGES.flatMap((name) => ran[name].map((p) => `${name}: ${p}`));
-        check(PACKAGES.every((n) => T[n].length > 800) && !real.length && !notCaught.length && !snipReal.length && !snipBad.length && !loaderReal.length && !loaderBad.length && !!kitHtml && !ranBad.length && !notRed.length, `package READMEs: each of the three (what npm shows) has no literal version in its template and the built one only the package's, names each file and folder its package holds (in a code span that is no specifier) and no file it lacks, resolves each specifier, CDN address and node_modules path, names only the three packages, installs only them, links the repository and the root README each, uses no stale name, and the catalog's names every key of catalog.json and the packages its \`load\` lists, the tokens' the faces fonts.css imports and exactly the themes and token groups registered (${fixtures.length} fixtures, each the one rule's messages alone); each name its blocks import is exported by the built file and each name they call is imported (${snipFixtures.length} fixtures); the kit's loader page takes the loader through its import map to a file of the package, where the loader's \`../\` finds every file of its table (${loaderFixtures.length} fixtures); each command shown (${PACKAGES.reduce((n, k) => n + toolCommands(T[k]).length, 0)}, inline ones too) runs as written offline in the project of the packed packages, the bundles register and style each tag the quick start imports, a validator result the README quotes is the line it prints, and ${mutantsRan.length} mutated commands each fail`, `${real.slice(0, 4).join(' | ')}${notCaught.length ? `; not caught: ${notCaught.join(', ')}` : ''}${snipReal.length ? `; ${snipReal.slice(0, 2).join(' | ')}` : ''}${snipBad.length ? `; snippet not caught: ${snipBad.join(', ')}` : ''}${loaderReal.length ? `; loader page: ${loaderReal.join(' | ')}` : ''}${loaderBad.length ? `; loader page not caught: ${loaderBad.join(', ')}` : ''}${kitHtml ? '' : '; the kit README has no html block with startLoader'}${ranBad.length ? `; ${ranBad.slice(0, 3).join(' | ')}` : ''}${notRed.length ? `; not red: ${notRed.join(', ')}` : ''}`);
+        check(PACKAGES.every((n) => T[n].length > 800) && !real.length && !notCaught.length && !snipReal.length && !snipBad.length && !loaderReal.length && !loaderBad.length && !!kitHtml && !ranBad.length && !notRed.length, `package READMEs: each of the four (what npm shows) has no literal version in its template and the built one only the package's, names each file and folder its package holds (in a code span that is no specifier) and no file it lacks, resolves each specifier, CDN address and node_modules path, names only the four packages, installs only them, links the repository and the root README each, uses no stale name, and the catalog's names every key of catalog.json and the packages its \`load\` lists, the tokens' the faces fonts.css imports and exactly the themes and token groups registered (${fixtures.length} fixtures, each the one rule's messages alone); each name its blocks import is exported by the built file and each name they call is imported (${snipFixtures.length} fixtures); the kit's loader page takes the loader through its import map to a file of the package, where the loader's \`../\` finds every file of its table (${loaderFixtures.length} fixtures); each command shown (${PACKAGES.reduce((n, k) => n + toolCommands(T[k]).length, 0)}, inline ones too) runs as written offline in the project of the packed packages, the bundles register and style each tag the quick start imports, a validator result the README quotes is the line it prints, and ${mutantsRan.length} mutated commands each fail`, `${real.slice(0, 4).join(' | ')}${notCaught.length ? `; not caught: ${notCaught.join(', ')}` : ''}${snipReal.length ? `; ${snipReal.slice(0, 2).join(' | ')}` : ''}${snipBad.length ? `; snippet not caught: ${snipBad.join(', ')}` : ''}${loaderReal.length ? `; loader page: ${loaderReal.join(' | ')}` : ''}${loaderBad.length ? `; loader page not caught: ${loaderBad.join(', ')}` : ''}${kitHtml ? '' : '; the kit README has no html block with startLoader'}${ranBad.length ? `; ${ranBad.slice(0, 3).join(' | ')}` : ''}${notRed.length ? `; not red: ${notRed.join(', ')}` : ''}`);
         // each package's llms.txt (L-463): what a reader of its CDN root finds first; a fixture per rule, each red with exactly its own message
         {
           const llms = Object.fromEntries(PACKAGES.map((n) => { try { return [n, readFileSync(join(builtPk[n].dir, 'llms.txt'), 'utf8')]; } catch { return [n, '']; } }));
@@ -496,7 +497,7 @@ section('examples');
           ];
           const lBad = lFix.filter(([, got, res]) => !exact(got, res)).map(([w, got]) => `${w}: ${got.join(' | ') || 'nothing'}`);
           check(!lReal.length, `package llms.txt: each package holds one at its root that names ${idx.replace(version, '<version>')} as the start, links every other package's llms.txt, and names only files of the built packages at the version`, lReal.join(' | '));
-          check(!lBad.length, `package llms.txt: a missing file, another heading, no summary, the start dropped, a link to another package dropped, a missing file, another version and a node_modules path are each red for their rule alone, ${lFix.length} on fixtures`, `not caught: ${lBad.join('; ')}`);
+          check(!lBad.length, `package llms.txt: a missing llms.txt, another heading, no summary, the start dropped, a link to another package dropped, a link to a file the package lacks, another version and a node_modules path are each red for their rule alone, ${lFix.length} on fixtures`, `not caught: ${lBad.join('; ')}`);
         }
       }
     } finally { rmSync(tmp, { recursive: true, force: true }); }
@@ -510,7 +511,7 @@ section('examples');
     const TAGS = { vite: ['ui-button'], rollup: ['ui-button'], react: ['ui-button', 'ui-field', 'ui-input'], vue: ['ui-button', 'ui-field', 'ui-input'], svelte: ['ui-button', 'ui-field', 'ui-input'], astro: ['ui-button', 'ui-field', 'ui-input'] };
     const proj = await mkdtemp(join(tmpdir(), 'affine-tools-'));
     try {
-      // the project's node_modules: the repo's tools linked (one copy of each), the three built packages copied
+      // the project's node_modules: the repo's tools linked (one copy of each), the built packages copied
       const nm = join(proj, 'node_modules'), repoNm = at('node_modules');
       mkdirSync(join(nm, '@affine-ui'), { recursive: true });
       for (const e of existsSync(repoNm) ? readdirSync(repoNm, { withFileTypes: true }) : []) {

@@ -539,7 +539,7 @@ export function validate(markup, catalog, { fragment = false, upgraded = false }
     // module or a script may load the pattern where this parse cannot see.
     const affine = (h) => /@affine-ui\/(kit|tokens)[@/]|(^|\/)tokens\/.*\.css$|(^|\/)(components|patterns|blocks|shells)\/[^/]+\/[^/]+\.css$/.test(h);
     // A kit module: the package's specifier, or a repo or built package path under kit/ (a page's own ./components/app.js is not one).
-    const kitModule = (s) => /@affine-ui\/kit\/|(^|\/)kit\/(components|patterns|blocks|shells|core)\/[^'"]+\.js$/.test(s);
+    const kitModule = (s) => /@affine-ui\/kit[@/]|(^|\/)kit\/(components|patterns|blocks|shells|core)\/[^'"]+\.js$/.test(s);
     const hidden = (t) => /\bimport\s*\(/.test(t) || /createElement\s*\(\s*['"`]link['"`]|<link\b|adoptedStyleSheets/i.test(t)
       || [...t.matchAll(/\bimport\b\s*(?:[^'"`;]*?\bfrom\s*)?['"`]([^'"`]+)['"`]/g)].some((m) => !kitModule(m[1]));
     const scripts = all.filter((n) => n.tag === 'script');

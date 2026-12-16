@@ -1,5 +1,5 @@
 {
-  "next": 471,
+  "next": 472,
   "green": 156,
   "layers": [
     {
@@ -12560,6 +12560,37 @@
       "finished": "2026-12-16T03:49:21Z",
       "checked": "static",
       "commit": "dc9c91e"
+    },
+    {
+      "id": "L-471",
+      "slug": "the-landing-review-s-notes-on-the-agent-",
+      "title": "The landing review's notes on the agent-affordances layers: four packages wherever three were named (publish skill, batch message, build comments, README checks), a pinned CDN kit module counts as the kit's, the compose README's describe must print, D224 says one bin, the CLI usage names affine-ui-compose",
+      "files": [
+        ".claude/skills/publish/SKILL.md",
+        "scripts/stack.mjs",
+        "scripts/build/packages.mjs",
+        "scripts/build.mjs",
+        "scripts/build/outputs.mjs",
+        "scripts/CLAUDE.md",
+        "scripts/check/examples.mjs",
+        "scripts/check/readme-rules.mjs",
+        "README.md",
+        "llms.txt",
+        "docs/decisions.md",
+        "docs/STATE.md",
+        "compose/doors/cli.mjs",
+        "scripts/validate.mjs",
+        "scripts/check/schema.mjs"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-16T04:27:19Z",
+      "base": "ba49d55",
+      "started": "2026-12-16T04:27:24Z",
+      "before": [],
+      "finished": "2026-12-16T04:37:38Z",
+      "checked": "static",
+      "commit": "e9ee847"
     }
   ],
   "greenCounts": {
