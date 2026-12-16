@@ -1,5 +1,5 @@
 {
-  "next": 445,
+  "next": 446,
   "green": 154,
   "layers": [
     {
@@ -12316,6 +12316,24 @@
       "finished": "2026-12-16T02:52:37Z",
       "checked": "static, icon",
       "commit": "a894ad5"
+    },
+    {
+      "id": "L-445",
+      "slug": "records-d223-the-icons-package-and-setic",
+      "title": "Records: D223 (the icons package and setIconSource('module')), L-444 (issue #1)",
+      "files": [
+        "docs/decisions.md",
+        "docs/STATE.md"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-16T02:52:56Z",
+      "base": "a8cc437",
+      "started": "2026-12-16T02:52:56Z",
+      "before": [],
+      "finished": "2026-12-16T02:56:55Z",
+      "checked": "static",
+      "commit": "1ff5558"
     }
   ],
   "greenCounts": {
