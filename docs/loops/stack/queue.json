@@ -12343,7 +12343,7 @@
       "before": [],
       "finished": "2026-12-16T02:21:45Z",
       "checked": "static",
-      "commit": "0efdc21"
+      "commit": "24f95db"
     },
     {
       "id": "L-447",
@@ -12353,7 +12353,7 @@
         "scripts/check/build.mjs"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-16T02:15:18Z",
       "base": "d11c3ca",
       "started": "2026-12-16T02:15:18Z",
@@ -12374,7 +12374,10 @@
         "packages/icons/README.md",
         "packages/icons/package.json",
         "scripts/build/icons.mjs"
-      ]
+      ],
+      "finished": "2026-12-16T02:21:46Z",
+      "checked": "static",
+      "commit": "1c6cc95"
     }
   ],
   "greenCounts": {
