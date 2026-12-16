@@ -1,6 +1,6 @@
 {
   "next": 471,
-  "green": 154,
+  "green": 156,
   "layers": [
     {
       "id": "L-001",
@@ -12238,6 +12238,51 @@
       "green": "green-154"
     },
     {
+      "id": "L-443",
+      "slug": "compose-s-exported-screens-drawn-in-thre",
+      "title": "Compose's exported screens drawn in three engines (L-421's Not verified): every screen and state of the checkout fixture, and a themed one, exported through the kernel and drawn at 320px, with nine negative controls",
+      "files": [
+        "scripts/check/compose-pages.mjs",
+        "scripts/check/browser.mjs",
+        "docs/STATE.md",
+        "scripts/CLAUDE.md",
+        "scripts/check/entry-files.mjs"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-16T01:45:22Z",
+      "base": "14a038a",
+      "started": "2026-12-16T01:45:22Z",
+      "before": [],
+      "finished": "2026-12-16T02:06:11Z",
+      "checked": "static, pages",
+      "commit": "dae1f86",
+      "green": "green-155"
+    },
+    {
+      "id": "L-444",
+      "slug": "l-443-s-review-fixes-each-fixture-must-t",
+      "title": "L-443's review fixes: each fixture must turn its named rule red; controls for the layout, email, absent-text and link-count halves; the sentences that said the expectations were derived",
+      "files": [
+        "scripts/check/compose-pages.mjs",
+        "scripts/check/browser.mjs",
+        "docs/STATE.md",
+        "scripts/CLAUDE.md"
+      ],
+      "after": [
+        "L-443"
+      ],
+      "state": "done",
+      "asked": "2026-12-16T02:57:50Z",
+      "base": "59105a1",
+      "started": "2026-12-16T02:57:50Z",
+      "before": [],
+      "finished": "2026-12-16T03:04:37Z",
+      "checked": "static, pages",
+      "commit": "d890148",
+      "green": "green-156"
+    },
+    {
       "id": "L-460",
       "slug": "the-validator-judges-pattern-not-loaded-",
       "title": "The validator judges pattern-not-loaded only on what it can see: an inline style's @import and a preloaded style count as links; an inline script that imports a module or adds a link makes the page unjudged (PR 7 review note 1)",
@@ -12523,10 +12568,10 @@
     "firefox": 3557,
     "webkit": 3555,
     "linux": {
-      "total": 11430,
-      "chromium": 3583,
-      "firefox": 3582,
-      "webkit": 3580
+      "total": 11436,
+      "chromium": 3585,
+      "firefox": 3584,
+      "webkit": 3582
     }
   },
   "greenPlatform": "linux"
