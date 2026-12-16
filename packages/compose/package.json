@@ -19,6 +19,7 @@
   },
   "exports": {
     "./api.js": "./api.js",
+    "./world.js": "./world.js",
     "./session.js": "./session.js",
     "./document.js": "./document.js",
     "./doors/*": "./doors/*",

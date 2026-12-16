@@ -170,7 +170,7 @@ section('packages');
     for (const w of Object.values(iconWeights())) for (const f of await readdir(at('node_modules/@phosphor-icons/core/assets', w))) if (f.endsWith('.svg')) expected['icons'].add(`${w}/${f.slice(0, -4).replace(new RegExp(`-${w}$`), '')}.js`);
     // The compose package (D225), from the folder itself: every module of the kernel, the three doors it copies, and what the build writes (its world and world.json, llms.txt, CHANGELOG.md).
     for (const f of await readdir(at('compose'))) if (f.endsWith('.js')) expected.compose.add(f);
-    for (const f of ['doors/cli.mjs', 'doors/mcp.mjs', 'doors/store.mjs', 'doors/world.mjs', 'world.json', 'registry.json', 'llms.txt', 'CHANGELOG.md']) expected.compose.add(f);
+    for (const f of ['doors/cli.mjs', 'doors/mcp.mjs', 'doors/store.mjs', 'doors/world.mjs', 'world.js', 'world.json', 'registry.json', 'llms.txt', 'CHANGELOG.md']) expected.compose.add(f);
   }
   // Files a package holds that no source line above names, each with its reason (package.json and README.md are the templates under packages/).
   const LICENSE_WHY = 'the root LICENSE, copied by the plan (D135)';
@@ -182,7 +182,7 @@ section('packages');
     kit: () => ['registry.json', 'core/loader.data.js', 'jsx-runtime.js', 'jsx-dev-runtime.js', 'elements.d.ts', 'react.d.ts', 'CHANGELOG.md'].includes(p),
     icons: () => ['registry.json', 'LICENSE', 'CHANGELOG.md'].includes(p),
     catalog: () => p !== 'bin/validate.mjs' && p !== 'package.json' && p !== 'README.md',
-    compose: () => ['CHANGELOG.md', 'doors/world.mjs', 'world.json', 'registry.json'].includes(p),
+    compose: () => ['CHANGELOG.md', 'doors/world.mjs', 'world.js', 'world.json', 'registry.json'].includes(p),
   })();
   // The repo file a package file is copied from (a generated one names package.json, a file that exists).
   const sourceFor = (name, p) => (GEN(name, p) ? 'package.json' : byPackage(name, {

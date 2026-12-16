@@ -1,5 +1,5 @@
 {
-  "next": 481,
+  "next": 482,
   "green": 161,
   "layers": [
     {
@@ -13039,6 +13039,31 @@
       "finished": "2026-12-16T19:02:14Z",
       "checked": "static",
       "commit": "1c151a1"
+    },
+    {
+      "id": "L-481",
+      "slug": "the-published-affine-ui-compose-in-a-bro",
+      "title": "The published @affine-ui/compose in a browser, on its own data: the package gains world.js, a world from world.json and the catalog package for a page with an import map (the Node world.mjs's twin, generated), and a browser line per engine loads api.js from the built packages alone, runs the checkout script through the JS API's functions and ends at Node's digest after every line; negative controls (the Compose pure-function API spec, step 5)",
+      "files": [
+        "scripts/build/packages.mjs",
+        "scripts/check/packages.mjs",
+        "scripts/check/package-rules.mjs",
+        "packages/compose",
+        "scripts/check/compose-pages.mjs",
+        "scripts/check/browser.mjs",
+        "compose/CLAUDE.md"
+      ],
+      "after": [
+        "L-480"
+      ],
+      "state": "done",
+      "asked": "2026-12-16T19:02:45Z",
+      "base": "4a72e8d",
+      "started": "2026-12-16T19:02:46Z",
+      "before": [],
+      "finished": "2026-12-16T19:08:50Z",
+      "checked": "static",
+      "commit": "63be11b"
     }
   ],
   "greenCounts": {
