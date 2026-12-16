@@ -1,5 +1,5 @@
 {
-  "next": 454,
+  "next": 456,
   "green": 154,
   "layers": [
     {
@@ -12488,6 +12488,56 @@
       "finished": "2026-12-16T03:34:21Z",
       "checked": "static",
       "commit": "84334ae"
+    },
+    {
+      "id": "L-454",
+      "slug": "affine-ui-compose-a-fourth-package-d224-",
+      "title": "@affine-ui/compose, a fourth package (D224): the kernel and its CLI, MCP and store doors, a world read from @affine-ui/catalog and @affine-ui/kit at the same version plus world.json (constants, themes, the A2UI tables), the bin affine-ui-compose; held by the package checks and by runs of the installed bin (describe, a line, an export of CDN addresses, the MCP door's tools)",
+      "files": [
+        "scripts/build/package-paths.mjs",
+        "scripts/build/packages.mjs",
+        "scripts/build/readme.mjs",
+        "packages/compose/package.json",
+        "packages/compose/README.md",
+        "scripts/check/readme-rules.mjs",
+        "scripts/check/packages.mjs",
+        "scripts/check/package-rules.mjs",
+        "scripts/check/examples.mjs",
+        ".github/workflows/publish.yml",
+        "README.md",
+        "llms.txt",
+        "compose/CLAUDE.md",
+        "compose/doors/world.mjs"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-16T03:34:43Z",
+      "base": "497e083",
+      "started": "2026-12-16T03:34:43Z",
+      "before": [],
+      "finished": "2026-12-16T03:49:20Z",
+      "checked": "static",
+      "commit": "b4705b9"
+    },
+    {
+      "id": "L-455",
+      "slug": "the-compose-cli-runs-as-its-own-entry-wh",
+      "title": "The compose CLI runs as its own entry when started through a link (npm's node_modules/.bin): it compares its URL with the real path of argv[1], where a link's path never matched and the bin printed nothing",
+      "files": [
+        "compose/doors/cli.mjs"
+      ],
+      "after": [],
+      "state": "active",
+      "asked": "2026-12-16T03:38:46Z",
+      "base": "497e083",
+      "started": "2026-12-16T03:38:46Z",
+      "before": [
+        "scripts/build/package-paths.mjs",
+        "scripts/build/packages.mjs",
+        "scripts/check/packages.mjs",
+        "packages/compose/README.md",
+        "packages/compose/package.json"
+      ]
     }
   ],
   "greenCounts": {

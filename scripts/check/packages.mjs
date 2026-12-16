@@ -115,7 +115,7 @@ section('packages');
   // What each package must hold, derived from the sources and not from `packagePlan` (L-211): a file the plan drops is then missing, where a set taken from the plan itself agrees with it.
   // kit/core files no shipped file imports but the package exports on purpose (`./core/*`), each with its reason; nothing else in that folder ships unimported.
   const CORE_PUBLIC = { 'agent.js': 'the agent bridge (createAgent, D31): a page imports it as @affine-ui/kit/core/agent.js to expose its controls to an agent; no kit file does', 'lens.js': 'startLens, Liquid Glass\'s refraction (L-097): a page that picks the material starts it itself (the demo and the site do); no kit file does', 'jsx.js': 'the JSX runtime (h, For, mount): a page imports it as @affine-ui/kit/core/jsx.js, and a block may import it for h() (D128)', 'jsx-runtime.js': 'the automatic JSX runtime (jsx, jsxs, Fragment over h, J4): a page\'s compiler imports it as @affine-ui/kit/jsx-runtime (jsxImportSource); no kit file does', 'loader.js': 'startLoader (L-208): a page starts it with the generated core/loader.data.js; no kit file does', 'prose.js': 'renderProse (L-363, D153): a page imports it as @affine-ui/kit/core/prose.js to write Markdown into a div.prose; no kit file does', 'a2ui.js': 'createA2ui (L-208): A2UI JSON to markup, given the catalog package\'s a2ui.json; no kit file does' };
-  const expected = { tokens: new Set(), kit: new Set(), catalog: new Set() };
+  const expected = { tokens: new Set(), kit: new Set(), catalog: new Set(), compose: new Set() };
   {
     const runtime = expected['kit'], catalogSet = expected['catalog'], tokenSet = expected['tokens'];
     for (const item of S.derived.idx.items) for (const p of [...item.load.css, item.load.define, item.load.script]) if (p) { const l = packageLanding(p); if (!l) throw new Error(`${p} lands in no package`); expected[l[0]].add(l[1]); }
@@ -133,15 +133,18 @@ section('packages');
     for (const f of await readdir(at('examples/pages'))) if (f.endsWith('.html')) catalogSet.add(`examples/${f}`);
     runtime.add('core/loader.data.js');
     runtime.add('registry.json'); // D217: generated, the kit's own registry
+    // The compose package (D224), from the folder itself: every module of the kernel, the three doors it copies, and what the build writes (its world and world.json, llms.txt, CHANGELOG.md).
+    for (const f of await readdir(at('compose'))) if (f.endsWith('.js')) expected.compose.add(f);
+    for (const f of ['doors/cli.mjs', 'doors/mcp.mjs', 'doors/store.mjs', 'doors/world.mjs', 'world.json', 'llms.txt', 'CHANGELOG.md']) expected.compose.add(f);
   }
   // Files a package holds that no source line above names, each with its reason (package.json and README.md are the templates under packages/).
   const LICENSE_WHY = 'the root LICENSE, copied by the plan (D135)';
-  const ALLOWED_EXTRA = { 'tokens': [['package.json', 'the package template, packages/tokens/'], ['README.md', 'the package template, packages/tokens/'], ['LICENSE', LICENSE_WHY]], 'kit': [['package.json', 'the package template, packages/kit/'], ['README.md', 'the package template, packages/kit/'], ['LICENSE', LICENSE_WHY]], 'catalog': [['package.json', 'the package template, packages/catalog/'], ['README.md', 'the package template, packages/catalog/'], ['LICENSE', LICENSE_WHY]] };
+  const ALLOWED_EXTRA = { 'tokens': [['package.json', 'the package template, packages/tokens/'], ['README.md', 'the package template, packages/tokens/'], ['LICENSE', LICENSE_WHY]], 'kit': [['package.json', 'the package template, packages/kit/'], ['README.md', 'the package template, packages/kit/'], ['LICENSE', LICENSE_WHY]], 'catalog': [['package.json', 'the package template, packages/catalog/'], ['README.md', 'the package template, packages/catalog/'], ['LICENSE', LICENSE_WHY]] , 'compose': [['package.json', 'the package template, packages/compose/'], ['README.md', 'the package template, packages/compose/'], ['LICENSE', LICENSE_WHY]] };
   // What the expected scripts import, transitively: a class file, a base or a shared helper is named by the file that needs it, never by a glob. The runtime's expected set takes it in, so each such file must exist too.
   const closureOf = {};
-  const GEN = (name, p) => (p === 'llms.txt' || (name === 'tokens' ? p === 'registry.json' || p === 'all.css' || p === 'CHANGELOG.md' || p === THEME_BIN || dtcgFiles().includes(p) || p.startsWith('groups/') : name === 'kit' ? ['registry.json', 'core/loader.data.js', 'jsx-runtime.js', 'jsx-dev-runtime.js', 'elements.d.ts', 'react.d.ts', 'CHANGELOG.md'].includes(p) : p !== 'bin/validate.mjs' && p !== 'package.json' && p !== 'README.md'));
+  const GEN = (name, p) => (p === 'llms.txt' || (name === 'compose' ? ['CHANGELOG.md', 'doors/world.mjs', 'world.json'].includes(p) : name === 'tokens' ? p === 'registry.json' || p === 'all.css' || p === 'CHANGELOG.md' || p === THEME_BIN || dtcgFiles().includes(p) || p.startsWith('groups/') : name === 'kit' ? ['registry.json', 'core/loader.data.js', 'jsx-runtime.js', 'jsx-dev-runtime.js', 'elements.d.ts', 'react.d.ts', 'CHANGELOG.md'].includes(p) : p !== 'bin/validate.mjs' && p !== 'package.json' && p !== 'README.md'));
   // The repo file a package file is copied from (a generated one names package.json, a file that exists).
-  const sourceFor = (name, p) => (GEN(name, p) ? 'package.json' : name === 'tokens' ? (/^themes\//.test(p) ? `tokens/tokens.theme-${p.slice(7, -4)}.css` : /^(reset|fonts)\.css$/.test(p) ? `tokens/${p}` : `tokens/tokens.${p}`) : name === 'catalog' ? (p === 'bin/validate.mjs' ? 'scripts/validate.mjs' : p) : `kit/${p}`);
+  const sourceFor = (name, p) => (GEN(name, p) ? 'package.json' : name === 'tokens' ? (/^themes\//.test(p) ? `tokens/tokens.theme-${p.slice(7, -4)}.css` : /^(reset|fonts)\.css$/.test(p) ? `tokens/${p}` : `tokens/tokens.${p}`) : name === 'catalog' ? (p === 'bin/validate.mjs' ? 'scripts/validate.mjs' : p) : name === 'compose' ? `compose/${p}` : `kit/${p}`);
   for (const name of PACKAGES) {
     const named = new Set(expected[name]);
     const queue = [...named].filter((f) => /\.(js|ts)$/.test(f) && f !== 'bin/validate.mjs');
@@ -166,7 +169,7 @@ section('packages');
     const lacks = [...expected[name]].filter((p) => !disk.includes(p));
     const sourceOf = (p) => sourceFor(name, p);
     const unsourced = [...expected[name]].filter((p) => !existsSync(at(sourceOf(p))));
-    check(expected[name].size > ({ tokens: 25, kit: 200, catalog: 100 })[name] && !lacks.length && !unsourced.length, `${name}: it holds each of the ${expected[name].size} files the sources name (${name === 'tokens' ? 'the page base, the three system files and the optional ones, a file per registered theme and per token group, all.css, the two DTCG files' : name === 'kit' ? "every load path of the index, kit/core, each component's class, define file and stylesheet, the JSX runtimes, the two type files" : 'every registry and manifest, choices, a2ui, the two manifest type files, each theme file, the catalog and the validator'}), which the plan did not choose`, lacks.length ? `missing ${lacks.slice(0, 6).join(', ')}${lacks.length > 6 ? ` and ${lacks.length - 6} more` : ''}: a path was dropped from packagePlan (scripts/build/packages.mjs)` : `the expectation names ${unsourced.slice(0, 4).join(', ') || 'too few files'}, which no source holds`);
+    check(expected[name].size > ({ tokens: 25, kit: 200, catalog: 100, compose: 15 })[name] && !lacks.length && !unsourced.length, `${name}: it holds each of the ${expected[name].size} files the sources name (${name === 'tokens' ? 'the page base, the three system files and the optional ones, a file per registered theme and per token group, all.css, the two DTCG files' : name === 'kit' ? "every load path of the index, kit/core, each component's class, define file and stylesheet, the JSX runtimes, the two type files" : name === 'compose' ? 'every module of compose/, its three doors and its generated world' : 'every registry and manifest, choices, a2ui, the two manifest type files, each theme file, the catalog and the validator'}), which the plan did not choose`, lacks.length ? `missing ${lacks.slice(0, 6).join(', ')}${lacks.length > 6 ? ` and ${lacks.length - 6} more` : ''}: a path was dropped from packagePlan (scripts/build/packages.mjs)` : `the expectation names ${unsourced.slice(0, 4).join(', ') || 'too few files'}, which no source holds`);
     // The ceiling (L-212): the sources' set above is a floor; every file the package holds is also named by it or by this short list, each with its reason, so a scratch file, an unregistered theme file, a stray manifest or an unimported file in kit/core (named only by an import of a shipped file or by CORE_PUBLIC) cannot ship.
     {
       const allowed = ALLOWED_EXTRA[name];
@@ -583,6 +586,68 @@ section('packages');
       const rolled = clone(docs.light); rolled.color['under-2'].$value = '{color.neutral-3}';
       check(real.every((r) => !r.bad.length && !r.roles.length && r.steps === 144) && roles.length > 20 && mismatches(digit, 'light').bad.length === 1 && mismatches(hexed, 'light').bad.length === 1 && roleBad(rolled, 'light').includes('--color-under-2'), `@affine-ui/tokens: in each file the 144 scale steps (the six scales' 1 to 12 and a1 to a12) keep the source file's own digits (OKLCH components, sRGB components and alpha, no hex, none rounded), and each of the ${roles.length} roles is a reference to the step the built stylesheet points it at in that scheme; one digit moved by 0.0001, a hex added and a role pointed elsewhere each fail`, real.flatMap((r) => [...r.bad, ...r.roles]).slice(0, 3).join(' | '));
     }
+  }
+  // @affine-ui/compose (D224, L-454): installed beside the catalog, the kit and the tokens as a project gets them, its bin runs by the link npm makes (node_modules/.bin), describes its commands,
+  // replays the recorded checkout script, exports a page whose every address is a file of the built packages on the CDN at the version and that the validator passes, prints the same markup as the
+  // repo's door, and serves the MCP door's four tools; without @affine-ui/catalog installed it cannot run (the dependency is real)
+  {
+    const C = built['compose'];
+    const install = async (names) => {
+      const tmp = await mkdtemp(join(tmpdir(), 'affine-compose-'));
+      for (const n of names) if (built[n]) await cp(built[n].dir, join(tmp, 'node_modules/@affine-ui', n), { recursive: true });
+      const bin = join(tmp, 'node_modules/.bin/affine-ui-compose');
+      await mkdir(dirname(bin), { recursive: true });
+      const target = C?.pkg?.bin?.['affine-ui-compose'];
+      if (target) { symlinkSync(join('..', '@affine-ui/compose', target), bin); chmodSync(join(tmp, 'node_modules/@affine-ui/compose', target), 0o755); }
+      return { tmp, bin };
+    };
+    const runBin = (bin, args, input, cwd) => spawnSync(bin, args, { cwd, input, encoding: 'utf8', timeout: 60000, env: { ...process.env, PATH: `${dirname(process.execPath)}:${process.env.PATH}` } });
+    const script = await read('compose/test/checkout.script.txt');
+    const body = (html) => /<body>([\s\S]*)<\/body>/.exec(html ?? '')?.[1] ?? '';
+    const got = {};
+    if (C && existsSync(C.dir)) {
+      const { tmp, bin } = await install(['tokens', 'kit', 'catalog', 'compose']);
+      try {
+        got.describe = runBin(bin, ['describe'], '', tmp);
+        got.replay = runBin(bin, ['design.json', '-'], script, tmp);
+        got.export = runBin(bin, ['design.json', 'export @checkout'], '', tmp);
+        const init = { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'check', version: '1' } } };
+        const list = { jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} };
+        got.mcp = runBin(bin, ['design.json', 'mcp'], `${JSON.stringify(init)}\n${JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' })}\n${JSON.stringify(list)}\n`, tmp);
+      } finally { rmSync(tmp, { recursive: true, force: true }); }
+      const { tmp: lone, bin: loneBin } = await install(['compose']);
+      try { got.alone = runBin(loneBin, ['describe'], '', lone); } finally { rmSync(lone, { recursive: true, force: true }); }
+    }
+    // the repo's own door on the same script, for the markup the two must share
+    const repoTmp = await mkdtemp(join(tmpdir(), 'affine-compose-repo-'));
+    let repoExport;
+    try {
+      const cliPath = at('compose/doors/cli.mjs');
+      spawnSync(process.execPath, [cliPath, join(repoTmp, 'design.json'), '-'], { input: script, encoding: 'utf8' });
+      repoExport = spawnSync(process.execPath, [cliPath, join(repoTmp, 'design.json'), 'export @checkout'], { encoding: 'utf8' });
+    } finally { rmSync(repoTmp, { recursive: true, force: true }); }
+    const page = got.export?.stdout ?? '';
+    const addresses = [...page.matchAll(/(?:href|src)="([^"]+)"/g)].map((m) => m[1]);
+    const notCdn = addresses.filter((a) => !a.startsWith(`https://cdn.jsdelivr.net/npm/@affine-ui/`));
+    const { cdnProblems } = await import('./readme-rules.mjs');
+    const unresolved = cdnProblems(addresses.join('\n'), version, built);
+    const pageErrors = page ? validate(page, JSON.parse(await readFile(join(built.catalog.dir, 'catalog.json'), 'utf8'))).errors.map((e) => `${e.id}: ${e.message}`) : ['no page'];
+    const tools = (() => { try { return got.mcp.stdout.split('\n').filter(Boolean).map((l) => JSON.parse(l)).find((m) => m.id === 2)?.result?.tools?.map((t) => t.name) ?? []; } catch { return []; } })();
+    const faults = [
+      ...(!C ? ['no built package dist/packages/compose'] : []),
+      ...(C && C.pkg.name !== '@affine-ui/compose' ? [`its name is ${C.pkg.name}`] : []),
+      ...(C && !['catalog', 'kit'].every((n) => C.pkg.dependencies?.[`@affine-ui/${n}`] === version) ? ['it does not depend on @affine-ui/catalog and @affine-ui/kit at the version'] : []),
+      ...(got.describe?.status !== 0 || !/\badd\b/.test(got.describe?.stdout ?? '') ? [`describe by the .bin link: exit ${got.describe?.status} ${(got.describe?.stderr ?? '').slice(0, 200)}`] : []),
+      ...(got.replay?.status !== 0 ? [`the checkout script: exit ${got.replay?.status} ${(got.replay?.stderr ?? '').slice(0, 200)}`] : []),
+      ...(got.export?.status !== 0 ? [`export: exit ${got.export?.status} ${(got.export?.stderr ?? '').slice(0, 200)}`] : []),
+      ...(addresses.length < 5 || notCdn.length ? [`the page's addresses are not all on the CDN: ${notCdn.slice(0, 3).join(', ') || `only ${addresses.length}`}`] : []),
+      ...unresolved.map((p) => `the page: ${p}`),
+      ...pageErrors.map((e) => `the page does not validate: ${e}`),
+      ...(!repoExport || repoExport.status !== 0 || body(repoExport.stdout) !== body(page) || !body(page).trim() ? ['the page\'s markup is not the repo door\'s for the same script'] : []),
+      ...(JSON.stringify([...tools].sort()) !== JSON.stringify(['describe', 'edit', 'plan', 'read']) ? [`the MCP door lists ${tools.join(', ') || 'no tools'}: ${(got.mcp?.stderr ?? '').slice(0, 200)}`] : []),
+      ...(got.alone && got.alone.status === 0 ? ['without @affine-ui/catalog installed it still ran: the dependency is not real'] : []),
+    ];
+    check(!faults.length, `@affine-ui/compose: installed with the catalog, the kit and the tokens, its bin affine-ui-compose runs by its .bin link: describe, the recorded checkout script, an export whose ${addresses.length} addresses are files of the built packages on the CDN at ${version} and whose page passes the validator with the repo door's markup, and the MCP door's four tools; installed alone it cannot run`, faults.join('; '));
   }
   // the catalog package: its registries import from their own folder, and its validator bin runs on a sample and a counter-example
   {

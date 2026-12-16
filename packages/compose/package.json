@@ -1,0 +1,43 @@
+{
+  "name": "@affine-ui/compose",
+  "version": "__VERSION__",
+  "description": "Start at @affine-ui/catalog/index.json. Compose, Affine UI's command kernel: a design as a document of screens and states, changed one line of text at a time and checked by the kit's validator, with a CLI and an MCP server over stdio.",
+  "author": "Kim Granlund",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kimgranlund/affine-ui.git",
+    "directory": "packages/compose"
+  },
+  "homepage": "https://github.com/kimgranlund/affine-ui#readme",
+  "bugs": {
+    "url": "https://github.com/kimgranlund/affine-ui/issues"
+  },
+  "type": "module",
+  "bin": {
+    "affine-ui-compose": "./doors/cli.mjs"
+  },
+  "exports": {
+    "./session.js": "./session.js",
+    "./document.js": "./document.js",
+    "./doors/*": "./doors/*",
+    "./world.json": "./world.json"
+  },
+  "dependencies": {
+    "@affine-ui/catalog": "__VERSION__",
+    "@affine-ui/kit": "__VERSION__"
+  },
+  "engines": {
+    "node": ">=22.18"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "llms.txt",
+    "*.js",
+    "doors",
+    "world.json",
+    "CHANGELOG.md"
+  ]
+}

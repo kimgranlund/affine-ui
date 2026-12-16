@@ -33,6 +33,7 @@ test/            Node tests, with `rules.mjs` (what every table row is held to) 
 - **Tokens:** `token set` takes a constant of `tokens/registry.ts` and refuses a derived token; `theme export` prints the jig's change set format, which `jig/CLAUDE.md` says how to apply (D208).
 - **Bindings and states** resolve at print time: `bind` reads the sample data, a state patches nodes and data, and `show` or `export` writes plain markup for one screen in one state (D207).
 - **As an MCP server:** `node compose/doors/cli.mjs <file> mcp`. Every call is the `agent` caller; a person accepts its proposals through the CLI.
+- **Without a clone** (D224): `@affine-ui/compose` is this folder as a package, its bin `affine-ui-compose` the CLI; its world comes from `@affine-ui/catalog`, `@affine-ui/kit` and a generated `world.json`, and an export's addresses are the packages on jsDelivr.
 
 ## Author
 
@@ -43,7 +44,7 @@ test/            Node tests, with `rules.mjs` (what every table row is held to) 
 - **A refusal teaches:** `refuse(code, message, teach)` names what is valid and shows a corrected line. A filter that matches nothing is a refusal, never an empty success.
 - **A document holds no script:** no `on*`, `style` or `srcdoc` attribute, no script URL, none of `REFUSED_TAGS` (D209). The kit's tokens style it.
 - **An op is named verbNoun** with a verb of `VERBS` in `test/rules.mjs`; a command is a verb, or a noun and a verb. Saved scripts hold command words, so a rename breaks them: treat the words as public.
-- **The kernel imports nothing outside `compose/`.** Only `doors/world.mjs` reads the repo, so the package can carry a world built from data.
+- **The kernel imports nothing outside `compose/`.** Only `doors/world.mjs` reads the repo; the package replaces it with one built from data (`composeWorldText` in `scripts/build/packages.mjs`), so a new field of the world goes in both.
 - **The MCP door** answers both protocol eras (`server/discover` for 2026-07-28, `initialize` before it); check modelcontextprotocol.io before changing it, and date the check in the file's head.
 - **Each test has its negative control.** A new guard gets a test that fails when the guard is removed; a new test file goes in `FILES` of `scripts/check/compose.mjs`, which fails on one it does not list.
 - Then `npm run build && npm run check`.

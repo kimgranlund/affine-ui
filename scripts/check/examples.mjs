@@ -308,6 +308,7 @@ section('examples');
           const cwd = mode === 'clone' ? root : mode === 'alias' ? join(clone, 'examples', file === 'main.js' ? 'bundler' : 'jsx') : proj;
           if (mode === 'alias') { for (const d of ['bundler', 'jsx']) mkdirSync(join(clone, 'examples', d), { recursive: true }); for (const [f, d] of [['main.js', 'bundler'], ['app.tsx', 'jsx'], ['styles.css', 'jsx']]) cpSync(join(proj, f), join(clone, 'examples', d, f)); }
           const r = sh(cmd, cwd), where = `\`${cmd.slice(0, 90)}\``;
+          if (tool === 'compose') { if (r.status !== 0) problems.push(`${where} exits ${r.status}: ${(r.stderr || r.stdout).split('\n')[0]}`); continue; } // D224: each compose line, in order, in the project
           if (tool === 'validate') {
             const want = /broken\.html/.test(cmd) ? 1 : 0;
             if (r.status !== want) { problems.push(`${where} exits ${r.status}, not ${want}: ${(r.stderr || r.stdout).split('\n')[0]}`); continue; }
@@ -340,7 +341,7 @@ section('examples');
       }
 
       // the loader snippet and any other block that imports from the kit: each name it imports is exported, each name it calls is imported
-      const exportsOf = (spec) => { const m = /^@affine-ui\/(tokens|kit|catalog)\/(.+)$/.exec(spec); if (!m) return null; const b = builtPk[m[1]], to = b.disk.includes(m[2]) ? m[2] : resolveExp(b.pkg, `./${m[2]}`); if (!to || !b.disk.includes(to)) return null; const src = readFileSync(join(b.dir, to), 'utf8'); return [...src.matchAll(/export\s+(?:async\s+)?(?:function\*?|const|let|class)\s+([\w$]+)/g)].map((x) => x[1]).concat([...src.matchAll(/export\s*\{([^}]*)\}/g)].flatMap((x) => x[1].split(',').map((s) => s.trim().split(/\s+as\s+/).pop()))).concat(/export\s+default\b/.test(src) ? ['default'] : []); };
+      const exportsOf = (spec) => { const m = /^@affine-ui\/(tokens|kit|catalog|compose)\/(.+)$/.exec(spec); if (!m) return null; const b = builtPk[m[1]], to = b.disk.includes(m[2]) ? m[2] : resolveExp(b.pkg, `./${m[2]}`); if (!to || !b.disk.includes(to)) return null; const src = readFileSync(join(b.dir, to), 'utf8'); return [...src.matchAll(/export\s+(?:async\s+)?(?:function\*?|const|let|class)\s+([\w$]+)/g)].map((x) => x[1]).concat([...src.matchAll(/export\s*\{([^}]*)\}/g)].flatMap((x) => x[1].split(',').map((s) => s.trim().split(/\s+as\s+/).pop()))).concat(/export\s+default\b/.test(src) ? ['default'] : []); };
       const snipReal = snippetProblems(readme, exportsOf);
       const snipFixtures = [
         ['a misspelt call', snippetProblems(flip(readme, 'startLoader(table,', 'startLoder(table,'), exportsOf), /calls startLoder\(\)/],
@@ -556,7 +557,7 @@ section('examples');
       // every kit and token specifier the new examples name is a file of the built package
       {
         const NEW = ['vite', 'react', 'vue', 'svelte', 'astro', 'vitest', 'rollup'];
-        const specs = (text) => [...text.matchAll(/['"]@affine-ui\/(tokens|kit|catalog)\/([^'"]+)['"]/g)].map((m) => [m[1], m[2]]);
+        const specs = (text) => [...text.matchAll(/['"]@affine-ui\/(tokens|kit|catalog|compose)\/([^'"]+)['"]/g)].map((m) => [m[1], m[2]]);
         const bad = (text) => specs(text).filter(([pkg, path]) => !builtPk[pkg]?.disk.includes(path)).map(([pkg, path]) => `${pkg}/${path}`);
         const real = Object.entries(files).filter(([f]) => NEW.includes(f.split('/')[1])).flatMap(([f, t]) => bad(t).map((x) => `${f}: ${x}`));
         const n = Object.entries(files).filter(([f]) => NEW.includes(f.split('/')[1])).reduce((a, [, t]) => a + specs(t).length, 0);
@@ -595,7 +596,7 @@ section('examples');
             const pk = /^\/dist\/packages\/(tokens|kit|catalog)\/(.+)$/.exec(path);
             if (pk && !pk[2].includes('..')) { const body = await readFile(at(PACKAGES_DIR, pk[1], pk[2])).catch(() => null); if (body) return r.fulfill({ contentType: types[extname(pk[2])] ?? 'application/octet-stream', body }); }
           } else if ((key === 'guide' || key === 'guide-red') && !path.includes('..')) {
-            const files = key === 'guide' ? guide : guideRed, name = path === '/' ? 'index.html' : path.slice(1), pk = /^node_modules\/@affine-ui\/(tokens|kit|catalog)\/(.+)$/.exec(name);
+            const files = key === 'guide' ? guide : guideRed, name = path === '/' ? 'index.html' : path.slice(1), pk = /^node_modules\/@affine-ui\/(tokens|kit|catalog|compose)\/(.+)$/.exec(name);
             if (files[name] !== undefined) return name.endsWith('.html') ? page(files[name].includes('</head>') ? files[name] : files[name].replace(/^<!doctype html>/i, '$&<head></head>')) : r.fulfill({ contentType: types[extname(name)] ?? 'text/plain', body: files[name] });
             if (pk) { const body = await readFile(at(PACKAGES_DIR, pk[1], pk[2])).catch(() => null); if (body) return r.fulfill({ contentType: types[extname(pk[2])] ?? 'application/octet-stream', body }); }
           } else if (dirs[key] && !path.includes('..')) {

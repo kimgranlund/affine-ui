@@ -68,14 +68,14 @@ export function snippetProblems(readme, exportsOf) {
   return problems;
 }
 /**
- * The commands the README shows that run a tool: a line of a code fence, or a code span, that starts \`npx\` or \`npm run\` (after an optional \`cat <file> |\`) and names validate or esbuild.
+ * The commands the README shows that run a tool: a line of a code fence, or a code span, that starts \`npx\` or \`npm run\` (after an optional \`cat <file> |\`) and names validate, esbuild or affine-ui-compose (D224).
  * Each is `{ cmd, tool, mode }`: mode is `alias` when it points esbuild at the built packages, `fetch` for \`npx -p\`, `clone` for \`npm run validate\`, else `project`.
  */
 export function toolCommands(readme) {
   const found = new Set();
-  for (const b of markdownBlocks(readme).blocks) for (const l of b.body.split('\n')) { const s = l.trim(); if (/^(?:cat \S+ \| )?(npx|npm run) .*(validat|esbuild)/.test(s)) found.add(s); }
-  for (const l of markdownBlocks(readme).outside) for (const m of l.text.matchAll(/`((?:cat \S+ \| )?(?:npx|npm run) [^`]*(?:validat|esbuild)[^`]*)`/g)) found.add(m[1]);
-  return [...found].map((cmd) => ({ cmd, tool: /esbuild/.test(cmd) ? 'esbuild' : 'validate', mode: /^npm run /.test(cmd) ? 'clone' : /--alias:/.test(cmd) ? 'alias' : /^npx -p /.test(cmd) ? 'fetch' : 'project' }));
+  for (const b of markdownBlocks(readme).blocks) for (const l of b.body.split('\n')) { const s = l.trim(); if (/^(?:cat \S+ \| )?(npx|npm run) .*(validat|esbuild|affine-ui-compose)/.test(s)) found.add(s); }
+  for (const l of markdownBlocks(readme).outside) for (const m of l.text.matchAll(/`((?:cat \S+ \| )?(?:npx|npm run) [^`]*(?:validat|esbuild|affine-ui-compose)[^`]*)`/g)) found.add(m[1]);
+  return [...found].map((cmd) => ({ cmd, tool: /affine-ui-compose/.test(cmd) ? 'compose' : /esbuild/.test(cmd) ? 'esbuild' : 'validate', mode: /^npm run /.test(cmd) ? 'clone' : /--alias:/.test(cmd) ? 'alias' : /^npx -p /.test(cmd) ? 'fetch' : 'project' }));
 }
 /** The stylesheets an example's \`styles.css\` imports (in order) against what the catalog's \`load.css\` lists ask of each tag the app uses. \`tags\` come from the app's source. */
 export function styleCoverageProblems(stylesCss, appSource, catalog) {
@@ -131,13 +131,13 @@ export function cdnProblems(readme, version, built) {
     const to = resolveExport(b.pkg, `./${path}`);
     return to && b.disk.includes(to) ? null : `${name} has no file or export ${path}`;
   };
-  for (const m of readme.matchAll(/https:\/\/cdn\.jsdelivr\.net\/npm\/@affine-ui\/(tokens|kit|catalog)@([^/\s"'`)<>]+)\/([^\s"'`)<>]*)/g)) {
+  for (const m of readme.matchAll(/https:\/\/cdn\.jsdelivr\.net\/npm\/@affine-ui\/(tokens|kit|catalog|compose)@([^/\s"'`)<>]+)\/([^\s"'`)<>]*)/g)) {
     const [url, name, v, path] = m;
     if (seen.has(url)) continue; seen.add(url);
     if (v !== version) problems.push(`${url}: the version is ${v}, package.json says ${version}`);
     const why = land(name, path); if (why) problems.push(`${url}: ${why}`);
   }
-  for (const m of readme.matchAll(/(?<![\w/@.:-])@affine-ui\/(tokens|kit|catalog)\/([\w./-]*[\w])/g)) {
+  for (const m of readme.matchAll(/(?<![\w/@.:-])@affine-ui\/(tokens|kit|catalog|compose)\/([\w./-]*[\w])/g)) {
     const [spec, name, path] = m;
     if (seen.has(spec)) continue; seen.add(spec);
     const why = land(name, path); if (why) problems.push(`${spec}: ${why}`);
