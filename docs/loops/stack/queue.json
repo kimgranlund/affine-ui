@@ -1,5 +1,5 @@
 {
-  "next": 450,
+  "next": 452,
   "green": 156,
   "layers": [
     {
@@ -12428,6 +12428,44 @@
       "finished": "2026-12-16T03:07:41Z",
       "checked": "static, icon",
       "commit": "21778e6"
+    },
+    {
+      "id": "L-450",
+      "slug": "the-icons-under-a-strict-csp-issue-1-ste",
+      "title": "The icons under a strict CSP (issue #1, steps 4 and 5): in three engines, the icons README page draws user at sm, md and lg from @affine-ui/icons with connect-src 'self', the default source draws nothing there, an unknown name asks once; the built icon.js keeps a runtime import of an identifier",
+      "files": [
+        "scripts/check/icon-csp.mjs",
+        "scripts/check/browser.mjs",
+        "scripts/check/packages.mjs",
+        "scripts/check/package-rules.mjs"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-16T03:07:47Z",
+      "base": "58c3607",
+      "started": "2026-12-16T03:07:47Z",
+      "before": [],
+      "finished": "2026-12-16T03:33:01Z",
+      "checked": "static, pages",
+      "commit": "f9073cb"
+    },
+    {
+      "id": "L-451",
+      "slug": "check-mjs-s-section-list-knows-icon-csp-",
+      "title": "check.mjs's section list knows icon-csp.mjs is a helper, not a section (L-450)",
+      "files": [
+        "scripts/check/entry-files.mjs"
+      ],
+      "after": [],
+      "state": "active",
+      "asked": "2026-12-16T03:16:48Z",
+      "base": "58c3607",
+      "started": "2026-12-16T03:16:48Z",
+      "before": [
+        "scripts/check/browser.mjs",
+        "scripts/check/package-rules.mjs",
+        "scripts/check/icon-csp.mjs"
+      ]
     }
   ],
   "greenCounts": {

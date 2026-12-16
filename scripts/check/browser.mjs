@@ -22,6 +22,7 @@ import { siteBrowser, heavySite, materialWalk, MATERIAL_WALK_FIXTURE } from '../
 import { topLevel } from '../token-schema.mjs'; // the token schema and the vocabulary
 import { fails, notRun, onlyArg, section, checkLine, check, same, say, launchShared } from './shared.mjs';
 import { stripCss } from '../strip.mjs';
+import { iconCspLines } from './icon-csp.mjs'; // the icons README's page under a strict content security policy (D223)
 import { fromCdnText } from '../build/readme.mjs'; // a published page served offline from the built packages (L-442)
 import { composePages } from './compose-pages.mjs'; // compose's exported screens drawn (L-443)
 
@@ -1355,6 +1356,8 @@ if (!process.argv.includes('--static')) {
         check(edits.length === 4 && good.defined && good.height === 30 && !good.errs.length && !good.bad.length && !notRed.length, `${name}: the kit README's loader page, served with the built packages as node_modules/@affine-ui/, defines ui-button with no failed request and draws it 30px tall at 14px text, and each of ${edits.length} edits (the call, type="module", the map's place, a map for loader.js alone) leaves it undefined`, `defined ${good.defined}, ${good.height}px at body ${good.font}${good.errs.length ? `, errors ${good.errs.join('; ')}` : ''}${good.bad.length ? `, failed ${good.bad.join(', ')}` : ''}${notRed.length ? `; not red for its reason: ${notRed.join(', ')}` : ''}${edits.length !== 4 ? '; an edit changed nothing: the block moved' : ''}`);
       }
     }
+    // The icons package under a strict content security policy (D223, scripts/check/icon-csp.mjs): run with `--only pages`.
+    await iconCspLines({ browser, name, check, note: (text) => say('note', text, console) });
     // The example pages (L-442): each page index.json lists, as the package publishes it with the CDN's addresses at the version made the page's own ./node_modules/@affine-ui/ (fromCdnText), served from the built packages as the CDN's stand-in.
     // It loads with no page error, no console error and no response of 400 or more; every component, block and shell tag it uses is defined; every pattern it uses has its stylesheet loaded; and a ui-button with no size is one control height tall.
     // Each of five fixtures leaves exactly one of those red: a misspelt loader module (an error), a console error of the page's own, a loader table without its pattern rows (a sheet missing, nothing else) and an emptied button stylesheet (the height) and a block wider than 320px (a sideways scroll); every page is loaded at 320px wide and must not scroll sideways.

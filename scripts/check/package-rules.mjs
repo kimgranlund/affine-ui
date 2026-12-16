@@ -3,6 +3,7 @@ import { THEME_BIN } from '../build/packages.mjs';
 import { dtcgFiles } from '../build/dtcg.mjs';
 import { packageName } from '../build/package-paths.mjs';
 import { weightList } from '../build/icons.mjs';
+import { stripJs } from '../strip.mjs';
 
 /** What a package-by-package expectation holds for `name`: `branches[name]`, and a throw for a name it has no key for, so a package added to PACKAGES never falls into the last branch of a ternary. */
 export function byPackage(name, branches) {
@@ -167,3 +168,19 @@ export function allowScriptsProblems(pkg, lock) {
   }
   return out;
 }
+
+/** The one form of dynamic import ui-icon may hold: a bundler must neither follow it nor resolve it, so both its magic comments sit before a plain identifier. */
+const IMPORT_FORM = /\bimport\(\s*\/\*\s*@vite-ignore\s*\*\/\s*\/\*\s*webpackIgnore:\s*true\s*\*\/\s*([A-Za-z_$][\w$]*)\s*\)/g;
+/**
+ * The problems of the built components/icon/icon.js as text: no import.meta (the jig bundles the file as an IIFE, where it is empty), and every dynamic import( is
+ * import(/* @vite-ignore *\/ /* webpackIgnore: true *\/ <identifier>), so no bundler resolves it and no template literal or string builds a path a bundler would glob.
+ * A form inside a comment does not count: the good form is marked before the comments go, and only a marked import( passes.
+ */
+export const iconImportProblems = (text) => {
+  const code = stripJs(text.replace(IMPORT_FORM, 'import(\u0001$1)'));
+  const out = [];
+  if (/\bimport\s*\.\s*meta\b/.test(code)) out.push('import.meta');
+  const total = [...code.matchAll(/\bimport\s*\(/g)].length, good = [...code.matchAll(/\bimport\(\u0001[A-Za-z_$][\w$]*\)/g)].length;
+  if (total !== good) out.push(`${total - good} import( that is not import(/* @vite-ignore */ /* webpackIgnore: true */ <identifier>)`);
+  return out;
+};
