@@ -1,6 +1,6 @@
 # compose/
 
-The command kernel (D207): a design is a document of screens, nodes, states, flows, sample data and a theme, and every change to it is one line of text that compiles to primitive steps. A person, an agent, a script and CI write the same lines; the kit's validator judges each one before it is kept.
+The command kernel (D207): a design is a compose document of screens, nodes, states, flows, sample data and a theme, and every change to it is one line of text that compiles to primitive steps. A person, an agent, a script and CI write the same lines; the kit's validator judges each one before it is kept.
 
 ```
 document.js      the document's shape, `empty()`, `digest`, the tree and path helpers, `Refusal`

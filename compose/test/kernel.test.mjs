@@ -1,4 +1,4 @@
-// The kernel: action as data (A1), one declaration per action (A2), stable addressing (A4), names (A5), primitives alone write (B1), the gate.
+// The kernel: action as data (A1), one declaration per action (A2), stable addressing (A4), names (A5), primitive steps alone write (B1), the gate.
 // Each `test` names the part of the app-as-cli audit it holds, and each has a negative control: a fixture the same rule must refuse.
 import test from 'node:test';
 import assert from 'node:assert/strict';

@@ -1,5 +1,5 @@
 {
-  "next": 477,
+  "next": 478,
   "green": 161,
   "layers": [
     {
@@ -12938,6 +12938,26 @@
       "checked": "static",
       "commit": "f207203",
       "green": "green-161"
+    },
+    {
+      "id": "L-477",
+      "slug": "compose-terms-a-compose-scheme-in-docs-v",
+      "title": "Compose terms: a compose scheme in docs/vocabulary.json (the spec's terms, a compound label where a word already means something else: compose document, screen state, primitive step, compose line), theme reused, and the vocabulary section holds 'primitive' as 'primitive step' in Compose's text (the Compose pure-function API spec, step 1)",
+      "files": [
+        "docs/vocabulary.json",
+        "scripts/check/vocabulary.mjs",
+        "scripts/token-schema.mjs",
+        "compose/"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-16T18:33:05Z",
+      "base": "8b1a838",
+      "started": "2026-12-16T18:33:06Z",
+      "before": [],
+      "finished": "2026-12-16T18:45:00Z",
+      "checked": "static",
+      "commit": "cff8b96"
     }
   ],
   "greenCounts": {
