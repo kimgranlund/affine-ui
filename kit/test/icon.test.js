@@ -1,7 +1,7 @@
 import { settled } from '../core/signals.js';
-import { setIconSource, registerIcons, PHOSPHOR, WEIGHTS } from '../components/icon/icon.js';
+import { setIconSource, registerIcons, PHOSPHOR, WEIGHTS, ICONS, iconsBeside } from '../components/icon/icon.js';
 import { icons } from './icons.js';
-import { eq, test, mount, soon, data, wait, until, raceTimer } from './harness.js';
+import { eq, test, mount, soon, data, wait, until, raceTimer, stage, pageSheets } from './harness.js';
 
 await test('ui-icon: an unregistered name is loaded once from the icon source, a registered one asks nothing, and a failed one draws nothing', async () => {
   const asked = [], pending = [], real = window.fetch;
@@ -255,4 +255,67 @@ await test('ui-icon: a page\'s aria-hidden survives a move in one task, and a wr
   for (const el of [a, b, c]) el.setAttribute('aria-label', 'Named');
   await soon();
   eq([a, b, c].map((el) => el.getAttribute('aria-hidden')), ['true', 'false', null], 'the page\'s write in the move\'s task and the one made detached are kept; the element\'s own write is removed when a moved icon is named');
+});
+
+// Issue #1: under a CSP whose connect-src leaves jsDelivr out and whose script-src names the kit's host (a Claude artifact's), fetch is blocked and import() is not.
+// Each case is a fresh frame, so its icon.js is a module of its own with an empty registry. The frame's CSP allows scripts from this origin, which serves
+// the kit and the built icons/ (the repo's stand-in for jsDelivr's @affine-ui/kit@X beside @affine-ui/icons@X); jsDelivr is not in it, so the default source is refused.
+const cspFrame = async (call, body) => {
+  const icon = new URL('../components/icon/icon.js', import.meta.url).href, define = new URL('../components/icon/icon.define.js', import.meta.url).href;
+  // The host is named, as an artifact names jsDelivr: Firefox does not take 'self' in a srcdoc frame for its parent's origin, and refuses the kit's own modules.
+  const csp = `default-src 'self'; connect-src ${location.origin}; script-src ${location.origin} 'unsafe-inline'; style-src 'self' 'unsafe-inline'`;
+  const frame = Object.assign(document.createElement('iframe'), { srcdoc: `<!doctype html><meta http-equiv="Content-Security-Policy" content="${csp}">${pageSheets()}<script>window.blocked = []; document.addEventListener('securitypolicyviolation', (e) => window.blocked.push(e.effectiveDirective));</script><script type="module">import { setIconSource } from '${icon}'; ${call}; await import('${define}'); window.ready = true;</script><body><div class="scope" style="font-size:16px">${body}</div>` });
+  stage.replaceChildren(frame);
+  await until(() => frame.contentWindow?.ready, 5000);
+  return frame;
+};
+const glyphs = (frame) => [...frame.contentDocument.querySelectorAll('ui-icon')].map((i) => i.querySelector(':scope > svg[data-part="glyph"] > path')?.getAttribute('d') ?? null);
+const importsOf = (frame) => frame.contentWindow.performance.getEntriesByType('resource').map((e) => e.name).filter((n) => n.startsWith(ICONS));
+
+await test("ui-icon: setIconSource('module') draws each size in its weight from @affine-ui/icons where a CSP blocks fetch, and the default source draws nothing there", async () => {
+  eq(ICONS, new URL('/icons/', location.href).href, "in the repo the modules are the built icons/ beside kit/");
+  const want = await Promise.all(['bold', 'regular', 'light'].map(async (w) => (await import(`${ICONS}${w}/user.js`)).d));
+  eq([want[1] === icons.user, want[0] !== want[1], want[2] !== want[1]], [true, true, true], 'the regular module is Phosphor\'s regular user (the hand-copied path in icons.js), and bold and light differ from it');
+  const three = '<ui-icon name="user" size="sm"></ui-icon><ui-icon name="user"></ui-icon><ui-icon name="user" size="lg"></ui-icon>';
+  const fetched = await cspFrame('', three);
+  try {
+    eq(await until(() => fetched.contentWindow.blocked.includes('connect-src')), true, 'the default source asks jsDelivr, and the CSP blocks it');
+    await wait(100);
+    eq(glyphs(fetched), [null, null, null], 'negative control: with the default source nothing draws');
+  } finally { fetched.remove(); }
+  const imported = await cspFrame("setIconSource('module')", three);
+  try {
+    await until(() => glyphs(imported).every(Boolean));
+    eq(glyphs(imported).map((d) => want.indexOf(d)), [0, 1, 2], "with 'module': sm draws the bold module, md the regular, lg the light");
+    eq([imported.contentWindow.blocked.filter((d) => /^(connect|script)-src/.test(d)).length, importsOf(imported).map((n) => n.slice(ICONS.length)).sort()], [0, ['bold/user.js', 'light/user.js', 'regular/user.js']], 'one import per weight, and nothing the CSP blocks');
+  } finally { imported.remove(); }
+});
+
+await test("ui-icon: with setIconSource('module') a name that is no icon draws nothing, makes one import request and is not retried", async () => {
+  const frame = await cspFrame("setIconSource('module')", '<ui-icon name="no-such-icon"><svg id="own"></svg></ui-icon><ui-icon name="no-such-icon"></ui-icon>');
+  try {
+    await until(() => importsOf(frame).length > 0);
+    await wait(150);
+    const doc = frame.contentDocument;
+    doc.querySelector('.scope').insertAdjacentHTML('beforeend', '<ui-icon name="no-such-icon"></ui-icon>');
+    await wait(150);
+    eq([importsOf(frame).map((n) => n.slice(ICONS.length)), glyphs(frame), !!doc.querySelector('ui-icon > #own')], [['regular/no-such-icon.js'], [null, null, null], true], 'two icons and a third added after the failure: one request, nothing drawn, the author\'s children kept');
+  } finally { frame.remove(); }
+});
+
+await test('ui-icon: the icons package is found beside the kit at the kit\'s version, wherever the kit is served from', async () => {
+  const at = (root) => iconsBeside(`${root}components/icon/icon.js`);
+  eq([
+    at('https://cdn.jsdelivr.net/npm/@affine-ui/kit@0.46.0/'),
+    at('https://unpkg.com/@affine-ui/kit@0.46.0/'),
+    at('http://localhost:5173/node_modules/@affine-ui/kit/'),
+    at('http://127.0.0.1:8080/kit/'),
+    at('https://example.com/assets/'),
+  ], [
+    'https://cdn.jsdelivr.net/npm/@affine-ui/icons@0.46.0/',
+    'https://unpkg.com/@affine-ui/icons@0.46.0/',
+    'http://localhost:5173/node_modules/@affine-ui/icons/',
+    'http://127.0.0.1:8080/icons/',
+    'https://example.com/icons/',
+  ], 'kit@<v> becomes icons@<v>, kit becomes icons, and any other root a sibling icons/');
 });

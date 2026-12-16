@@ -36,6 +36,7 @@ export function packageSetProblems(name, paths) {
     else if (name === 'kit' && /\.css$/.test(p) && !/^(components|patterns|blocks|shells)\//.test(p)) out.push(`${p}: a token stylesheet is in @affine-ui/tokens`);
     else if (/\.html$/.test(p) && !(name === 'catalog' && /^examples\/[a-z]+(-[a-z]+)*\.html$/.test(p))) out.push(`${p}: the only pages the packages hold are the catalog's examples/<kind>.html (a kind is lower-case words with hyphens), published as source text (L-442)`);
     else if (name === 'catalog' && /\.(css|js)$/.test(p)) out.push(`${p}: the catalog package holds no stylesheet or script besides bin/validate.mjs`);
+    else if (name === 'icons' && !/^(bold|regular|light)\/[a-z0-9]+(-[a-z0-9]+)*\.js$|^(LICENSE|README\.md|CHANGELOG\.md|package\.json)$/.test(p)) out.push(`${p}: the icons package holds <weight>/<name>.js in bold, regular and light, its LICENSE, README.md, CHANGELOG.md and package.json, and nothing else (issue #1)`);
     else if (name === 'catalog' && /\.md$/.test(p) && !['README.md', 'catalog.md', 'CHANGELOG.md'].includes(p)) out.push(`${p}: a guide is not published`);
   }
   return out;

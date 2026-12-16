@@ -1,0 +1,32 @@
+{
+  "name": "@affine-ui/icons",
+  "version": "__VERSION__",
+  "description": "Start at @affine-ui/catalog/index.json. The Phosphor 2.1.1 icons ui-icon draws, one ES module per icon and weight (bold, regular, light), for setIconSource('module') where a CSP blocks fetch.",
+  "author": "Kim Granlund",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kimgranlund/affine-ui.git",
+    "directory": "packages/icons"
+  },
+  "homepage": "https://github.com/kimgranlund/affine-ui#readme",
+  "bugs": {
+    "url": "https://github.com/kimgranlund/affine-ui/issues"
+  },
+  "type": "module",
+  "exports": {
+    "./bold/*": "./bold/*",
+    "./regular/*": "./regular/*",
+    "./light/*": "./light/*"
+  },
+  "sideEffects": [],
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "bold",
+    "regular",
+    "light",
+    "CHANGELOG.md"
+  ]
+}

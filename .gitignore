@@ -13,6 +13,7 @@ tokens/tokens.palettes.css
 tokens/tokens.theme-*.css
 kit/catalog.json
 kit/catalog.md
+/icons/
 jig/dist/
 demo/dist/
 site/dist/

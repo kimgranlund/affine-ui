@@ -1,4 +1,4 @@
-// The generated files, `outputs()`: the build writes each whose bytes change (none is in git, D63), keeps a green batch's pages and builds the three packages into dist/packages/.
+// The generated files, `outputs()`: the build writes each whose bytes change (none is in git, D63), keeps a green batch's pages and builds the four packages into dist/packages/.
 import { createHash } from 'node:crypto';
 import { readFile, readdir } from 'node:fs/promises';
 import { join, relative } from 'node:path';
@@ -11,6 +11,7 @@ import { THEMES, themeFile } from './themes.mjs';
 import { demoHtml, jigHtml } from './pages.mjs';
 import { catalogText } from './catalog-text.mjs';
 import { packageRows } from './packages.mjs';
+import { iconRows, ICONS_DIR } from './icons.mjs';
 import { at, read } from '../fs.mjs';
 import { PACKAGES, PACKAGES_DIR } from './package-paths.mjs';
 
@@ -33,6 +34,7 @@ export function outputs({ idx: haveIdx, cat: haveCat, data: haveData, assets: ha
     ['kit/catalog.json', async () => catalogJson(await cat())],
     ['kit/catalog.md', async () => catalogText(await cat())],
     ['site/dist/site.html', async () => siteHtml({ registered: true, pages: await sitePages(await data()), assets: await assets() })],
+    ...iconRows(), // icons/<weight>/<name>.js (issue #1), before the packages: @affine-ui/icons copies them
   ];
   return [...base, ...packageRows(base.map(([path]) => path), cat)];
 }
@@ -81,7 +83,7 @@ export async function keepPages(from, to, rows) {
   }
   return out;
 }
-/** Writes the three packages into dist/packages/ (the same rows `build()` writes, each file only when its bytes differ; with `built`, the result of a `build()` of these rows, it only prunes) and removes the files and folders a path left. Returns { [name]: the paths written or kept }. */
+/** Writes the four packages into dist/packages/ (the same rows `build()` writes, each file only when its bytes differ; with `built`, the result of a `build()` of these rows, it only prunes) and removes the files and folders a path left. Returns { [name]: the paths written or kept }. */
 export async function buildPackages({ rows: given, built: have, shared } = {}) {
   const { rm } = await import('node:fs/promises');
   const rows = (given ?? outputs(shared)).filter(([p]) => p.startsWith(`${PACKAGES_DIR}/`));
@@ -89,7 +91,10 @@ export async function buildPackages({ rows: given, built: have, shared } = {}) {
   const failed = Object.entries(built).filter(([p, r]) => p.startsWith(`${PACKAGES_DIR}/`) && r.error);
   if (failed.length) throw new Error(`${failed[0][0]} does not build: ${failed[0][1].error.message}`);
   const out = {};
-  // Whatever sits beside the three packages in dist/packages/ goes (a link is removed, never followed).
+  // The repo's icons/ (issue #1) holds only what a row makes: a module a row no longer makes goes, so no package or page reads it.
+  const iconPaths = new Set(GENERATED.filter((p) => p.startsWith(`${ICONS_DIR}/`)));
+  for (const e of await readdir(at(ICONS_DIR), { recursive: true, withFileTypes: true }).catch(() => [])) { const p = relative(at(), join(e.parentPath, e.name)).split('\\').join('/'); if (!e.isDirectory() && !iconPaths.has(p)) await rm(at(p), { force: true }); }
+  // Whatever sits beside the four packages in dist/packages/ goes (a link is removed, never followed).
   for (const e of await readdir(at(PACKAGES_DIR), { withFileTypes: true }).catch(() => [])) if (!PACKAGES.includes(e.name)) await rm(at(PACKAGES_DIR, e.name), { recursive: true, force: true });
   for (const name of PACKAGES) {
     const dir = at(PACKAGES_DIR, name), want = new Set(rows.filter(([p]) => p.startsWith(`${PACKAGES_DIR}/${name}/`)).map(([p]) => p.slice(`${PACKAGES_DIR}/${name}/`.length)));

@@ -149,10 +149,10 @@ const STALE_README = [[/\baffine-ui-catalog\b/, 'the old package name affine-ui-
 /** Files a package README need not name: the package's own metadata and licence. */
 const README_EXEMPT = ['package.json', 'README.md', 'LICENSE'];
 /**
- * What is wrong with one of the three package READMEs (L-304, D141, L-310), the text as built (`text`, `__VERSION__` filled) and its template (`template`):
+ * What is wrong with one of the four package READMEs (L-304, D141, L-310), the text as built (`text`, `__VERSION__` filled) and its template (`template`):
  * the template holds no literal version; every version in the text outside a CDN address is `version`; each `@affine-ui/...` specifier and CDN address names a file or export of a built package, no `node_modules/@affine-ui/...` path is written (a page reads the CDN, a bundler the specifier), and each
- * `@affine-ui/<name>` outside an install line is one of the three; the first cell of a table row names a file or a folder the package holds (`<x>` matches one name, `*` any text, a file's cell the whole name, a folder's what lies under it);
- * every top-level file and folder of the package is named by a code span outside a fence that is no specifier, address or `node_modules` path; an install line names only the three packages and the README installs its own; it links the repository and,
+ * `@affine-ui/<name>` outside an install line is one of the four; the first cell of a table row names a file or a folder the package holds (`<x>` matches one name, `*` any text, a file's cell the whole name, a folder's what lies under it);
+ * every top-level file and folder of the package is named by a code span outside a fence that is no specifier, address or `node_modules` path; an install line names only the four packages and the README installs its own; it links the repository and,
  * apart, the root README; no stale wording; and per package: the catalog names each key of its `catalog.json` and says its `load` names exactly the packages the catalog's entries do, the tokens README names each face `fonts.css` imports and the
  * rows for `themes/<id>.css` and `groups/<id>.css` list exactly the registered ids. Each rule has a message of its own, so a fixture can name one.
  * `ctx`: { name, version, template, built (a package name to { pkg, disk }), catalogKeys, loadPackages (the package names every `load` holds), fontFamilies, themeIds, groupIds }.
@@ -165,7 +165,7 @@ export function packageReadmeProblems(text, ctx) {
   for (const m of text.replace(cdn, '').matchAll(/(?<![\d.])v?\d+\.\d+\.\d+(?!\d)/g)) if (m[0] !== version) { out.push(`the version ${m[0]} is not package.json's ${version}`); break; }
   for (const p of cdnProblems(text, version, built)) out.push(p);
   for (const m of text.matchAll(/node_modules\/@affine-ui\/[\w./-]*/g)) out.push(`it writes the path ${m[0]}: a page reads the CDN (https://cdn.jsdelivr.net/npm/@affine-ui/<package>@<version>/) and a bundler the bare specifier, never a folder of the reader's project`);
-  for (const l of text.split('\n').filter((x) => !/npm install/.test(x))) for (const m of l.replace(cdn, '').matchAll(/@affine-ui\/([\w-]+)/g)) if (!PACKAGES.includes(m[1])) out.push(`it names @affine-ui/${m[1]}, which is not one of the three packages`);
+  for (const l of text.split('\n').filter((x) => !/npm install/.test(x))) for (const m of l.replace(cdn, '').matchAll(/@affine-ui\/([\w-]+)/g)) if (!PACKAGES.includes(m[1])) out.push(`it names @affine-ui/${m[1]}, which is not one of the four packages`);
   const glob = (pat) => new RegExp(`^${pat.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/<[^>]+>/g, '[^/]+').replace(/\*/g, '.*')}${pat.endsWith('/') ? '' : '$'}`);
   const rows = outside.filter((l) => /^\|\s*`/.test(l.text));
   for (const { text: row } of rows) for (const m of (row.split('|')[1] ?? '').matchAll(/`([^`]+)`/g)) {
@@ -200,7 +200,7 @@ export function packageReadmeProblems(text, ctx) {
   for (const m of text.matchAll(/jsxImportSource:\s*"@affine-ui\/([\w-]+)"/g)) { const b = built[m[1]]; if (b && !(resolveExport(b.pkg, './jsx-runtime') && b.disk.includes(resolveExport(b.pkg, './jsx-runtime')))) out.push(`jsxImportSource names @affine-ui/${m[1]}, which has no jsx-runtime export`); }
   // a quick start that imports a component's stylesheet imports the three token files its size depends on (a ui-button is 30px at 14px text with them; 38px without geometry.css)
   for (const b of blocks) { if (b.marker || !/^(js|javascript)$/.test(b.lang) || !/@affine-ui\/kit\/components\/[\w-]+\/[\w-]+\.css/.test(b.body)) continue; for (const f of ['reset', 'geometry', 'color']) if (!b.body.includes(`@affine-ui/tokens/${f}.css`)) out.push(`the quick start at README line ${b.line} imports a component stylesheet and not @affine-ui/tokens/${f}.css`); }
-  for (const m of text.matchAll(/npm install\s+(?:-\w+\s+)*([^\n`]+)/g)) for (const spec of m[1].trim().split(/\s+/).filter((x) => x.startsWith('@affine-ui/'))) if (!PACKAGES.some((n) => packageName(n) === spec)) out.push(`an install line names ${spec}, which is not one of the three packages`);
+  for (const m of text.matchAll(/npm install\s+(?:-\w+\s+)*([^\n`]+)/g)) for (const spec of m[1].trim().split(/\s+/).filter((x) => x.startsWith('@affine-ui/'))) if (!PACKAGES.some((n) => packageName(n) === spec)) out.push(`an install line names ${spec}, which is not one of the four packages`);
   for (const m of text.matchAll(/npm install\s+(?:-\w+\s+)*([^\n`]+)/g)) for (const spec of m[1].trim().split(/\s+/).filter((x) => /^affine-ui(?:-[\w-]+)?(?:@\S*)?$/.test(x))) out.push(`an install line names ${spec}, the old unscoped package`);
   if (!new RegExp(`npm install[^\\n]*${packageName(name).replace('/', '\\/')}(?![\\w/-])`).test(text)) out.push(`no install line names ${packageName(name)}`);
   if (!text.includes(`(${REPO_URL})`)) out.push(`it does not link the repository (${REPO_URL})`);

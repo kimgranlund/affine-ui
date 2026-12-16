@@ -21,13 +21,13 @@ You are the orchestrator. Publish only at the user's word, and only from a green
 
 ## Packages (D137)
 
-Three packages at one version: `@affine-ui/tokens`, `@affine-ui/kit`, `@affine-ui/catalog`, released in that order and always all three, since each pins its siblings' exact version (a release of one alone breaks an install beside the others), each a folder under `.green/green-<n>/packages/`.
+Four packages at one version: `@affine-ui/tokens`, `@affine-ui/kit`, `@affine-ui/catalog`, `@affine-ui/icons` (from 0.46.0, issue #1), released in that order and always all four, since each pins its siblings' exact version and `setIconSource('module')` reads the icons at the kit's (a release of one alone breaks an install or a page beside the others), each a folder under `.green/green-<n>/packages/`. The first release of `@affine-ui/icons` creates it in the scope: `NPM_TOKEN` must be allowed to.
 
 1. The user's, before: the npm org `affine-ui` exists and they are logged in (`npm whoami`). Ask; do not guess.
 2. Never a version already on the registry: `npm view <name> versions` for each. The version is in the root `package.json` and each package's; a bump is its own stack layer, at the user's word.
 3. In each package folder: `npm pack --dry-run`, and read its file list against the package's README and D137.
-4. A scratch install: `npm pack` the three into a scratch folder, install them into an empty project there, and load a page of a token file, one component and the catalog's validator. Report what ran.
-5. By tag (D139): once the batch's `green-<n>` tag is pushed, the user pushes `v<version>` on the same commit (`git tag v<version> green-<n>`, then `git push origin v<version>`). `.github/workflows/publish.yml` checks the version and the green tag, builds, runs the static check and publishes the three in order with the `NPM_TOKEN` secret.
+4. A scratch install: `npm pack` the four into a scratch folder, install them into an empty project there, and load a page of a token file, one component and the catalog's validator. Report what ran.
+5. By tag (D139): once the batch's `green-<n>` tag is pushed, the user pushes `v<version>` on the same commit (`git tag v<version> green-<n>`, then `git push origin v<version>`). `.github/workflows/publish.yml` checks the version and the green tag, builds, runs the static check and publishes the four in order with the `NPM_TOKEN` secret.
    The same tag deploys the site, demo and jig to GitHub Pages (`.github/workflows/pages.yml`, D205); the `github-pages` environment must allow `v*`. Confirm both runs.
 6. By hand, the fallback: `npm publish` and a tag push are denied to agents by `.claude/settings.json` (a guard rail, not a guarantee: a prefixed form can slip past it). Give the user the exact commands, one per package, in order, each `cd` into its folder under `.green/green-<n>/packages/` and `npm publish --access public`. Each may ask for a 2FA code; the user types it.
 7. When the user says it is done, confirm with `npm view <name> version`, record the published version and the tag it came from in `docs/STATE.md` (a "Released <version>" item under "Done since 2026-12-10"), and add the news entry's release if `site/news.mjs` waits for it.

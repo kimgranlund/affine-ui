@@ -5,7 +5,8 @@
  * The weight follows the size (WEIGHTS): sm is bold, md regular, lg light, so a glyph's stroke reads alike at its three sizes.
  * The element draws an icon as an svg it creates (data-part="glyph"). A registered name is drawn at once: one registered
  * for the size's weight, else one registered with no weight, which draws at every size. Any other name is a Phosphor
- * icon name: the file of its weight is fetched once from the icon source, and drawn when it arrives.
+ * icon name: the file of its weight is fetched once from the icon source, and drawn when it arrives; with setIconSource('module'), its module
+ * in @affine-ui/icons (<weight>/<name>.js, generated from Phosphor) is imported instead, for a page whose CSP blocks fetch but allows scripts from the kit's host.
  * With no name, or a name that cannot be loaded, it draws nothing and leaves its children alone, so an author
  * can put their own svg inside.
  * The host is decoration unless something can name it or reach it: it writes aria-hidden="true" on itself only when it has
@@ -52,21 +53,48 @@ const INSIDE = '[aria-label]:not([aria-label=""]), [aria-labelledby], [title]:no
 const HOST = `${INSIDE}, [role], [aria-describedby], [aria-description]`;
 const NAMING = ['aria-label', 'aria-labelledby', 'aria-hidden', 'aria-describedby', 'aria-description', 'title', 'alt', 'tabindex', 'role', 'href', 'type'];
 const NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+/**
+ * Where setIconSource('module') imports from by default: the folder of @affine-ui/icons beside the kit's own, at the kit's version.
+ * The kit's root (two folders up from this file) named kit or kit@<version> becomes icons or icons@<version>, so @affine-ui/kit@0.46.0 on jsDelivr reads
+ * @affine-ui/icons@0.46.0 there, node_modules/@affine-ui/kit reads node_modules/@affine-ui/icons, and the repo's kit/ its built icons/. Any other root
+ * (a bundle moves this file) gets a sibling folder named icons: pass the base yourself there. iconsBeside(url) is the rule, for the URL of a file two folders below the root.
+ */
+export const iconsBeside = (/** @type {string} */ url) => {
+  const root = new URL('../../', url), parts = root.pathname.split('/'), m = /^kit(@[^/]+)?$/.exec(parts.at(-2) ?? '');
+  parts.splice(-2, 1, `icons${m?.[1] ?? ''}`);
+  root.pathname = parts.join('/');
+  return root.href;
+};
+export const ICONS = iconsBeside(import.meta.url);
 /** @type {string | ((name: string, weight: string) => string) | null} */
 let source = PHOSPHOR;
+/** The base of the icon modules while the source is 'module'. */
+let modules = ICONS;
 /** @type {Set<string>} What was asked for, as weight/name: one request each, and a failed one is not retried. */
 const asked = new Set();
 
 /**
  * Where an unregistered name is loaded from: a base URL (the file is base + name + '.svg', one file for every weight),
- * a function from a name and a weight to a URL (your own host, or another set's files), or null to load nothing.
- * @param {string | ((name: string, weight: string) => string) | null} next
+ * a function from a name and a weight to a URL (your own host, or another set's files), 'module' to import the module
+ * base + '<weight>/<name>.js' of @affine-ui/icons (each exports `d`, its path data) instead of fetching a file, for a page whose CSP blocks fetch
+ * but allows scripts from the kit's host, or null to load nothing. The base of 'module' is ICONS unless given.
+ * @param {string | ((name: string, weight: string) => string) | null} next @param {string} [base]
  */
-export const setIconSource = (next) => { source = next; asked.clear(); };
+export const setIconSource = (next, base = ICONS) => { source = next; modules = base; asked.clear(); };
 
-/** Fetches one icon and registers its path data. Only the d of each path is kept: fetched markup is never inserted. @param {string} name @param {string} weight */
+/** Fetches one icon, or imports its module, and registers its path data. Only the d of each path is kept: fetched markup is never inserted. @param {string} name @param {string} weight */
 const load = (name, weight) => {
-  if (!source || !NAME.test(name) || typeof fetch !== 'function') return;
+  if (!source || !NAME.test(name)) return;
+  if (source === 'module') {
+    if (asked.has(`${weight}/${name}`)) return;
+    asked.add(`${weight}/${name}`);
+    import(/* @vite-ignore */ /* webpackIgnore: true */ `${modules}${weight}/${name}.js`).then((m) => {
+      const d = typeof m?.d === 'string' ? m.d : '';
+      if (d && !(name in (registry.peek()[weight] ?? {}))) registerIcons({ [name]: d }, weight);
+    }).catch(() => {});
+    return;
+  }
+  if (typeof fetch !== 'function') return;
   // A base URL serves one file whatever the weight, so it is asked for once and drawn at every size.
   const key = typeof source === 'function' ? weight : ANY;
   if (asked.has(`${key}/${name}`)) return;

@@ -1,5 +1,5 @@
 {
-  "next": 443,
+  "next": 445,
   "green": 154,
   "layers": [
     {
@@ -12236,6 +12236,86 @@
       "checked": "static, pages",
       "commit": "d3c91eb",
       "green": "green-154"
+    },
+    {
+      "id": "L-443",
+      "slug": "icons-as-modules-issue-1-phosphor-2-1-1-",
+      "title": "Icons as modules (issue #1): Phosphor 2.1.1 path data generated as one ES module per icon and weight in the kit package's icons/, and setIconSource('module') loads them with import() where a CSP blocks fetch",
+      "files": [
+        "kit/components/icon",
+        "kit/test",
+        "scripts/build",
+        "scripts/check",
+        "scripts/CLAUDE.md",
+        "scripts/stack.mjs",
+        "kit/CLAUDE.md",
+        "package.json",
+        "package-lock.json",
+        ".gitignore",
+        "packages/kit/README.md",
+        "README.md",
+        "llms.txt",
+        "docs/vocabulary.json"
+      ],
+      "after": [],
+      "state": "dropped",
+      "asked": "2026-12-16T01:44:11Z",
+      "base": "14a038a",
+      "started": "2026-12-16T01:44:13Z",
+      "before": [
+        "package-lock.json",
+        "package.json"
+      ],
+      "note": "Kim chose a new @affine-ui/icons package over the kit's icons/ (decision card, 2026-12-16); rebuilt as a new stack layer with that scope"
+    },
+    {
+      "id": "L-444",
+      "slug": "icons-as-modules-issue-1-a-fourth-packag",
+      "title": "Icons as modules (issue #1): a fourth package, @affine-ui/icons, with Phosphor 2.1.1's path data as one ES module per icon and weight, and setIconSource('module') in ui-icon imports them, beside the kit at its version, where a CSP blocks fetch",
+      "files": [
+        "kit/components/icon",
+        "kit/test",
+        "scripts/build",
+        "scripts/check",
+        "scripts/CLAUDE.md",
+        "scripts/stack.mjs",
+        "scripts/build.mjs",
+        "kit/CLAUDE.md",
+        "package.json",
+        "package-lock.json",
+        ".gitignore",
+        "packages",
+        ".github/workflows/publish.yml",
+        "README.md",
+        "llms.txt",
+        "docs/vocabulary.json",
+        "CLAUDE.md",
+        "site/news.mjs",
+        ".claude/skills/publish/SKILL.md"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-16T01:48:02Z",
+      "base": "14a038a",
+      "started": "2026-12-16T01:48:02Z",
+      "before": [
+        ".github/workflows/publish.yml",
+        ".gitignore",
+        "kit/components/icon/icon.js",
+        "package-lock.json",
+        "package.json",
+        "scripts/build.mjs",
+        "scripts/build/outputs.mjs",
+        "scripts/build/package-paths.mjs",
+        "scripts/build/packages.mjs",
+        "scripts/stack.mjs",
+        "packages/icons/README.md",
+        "packages/icons/package.json",
+        "scripts/build/icons.mjs"
+      ],
+      "finished": "2026-12-16T02:52:37Z",
+      "checked": "static, icon",
+      "commit": "a894ad5"
     }
   ],
   "greenCounts": {

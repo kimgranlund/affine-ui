@@ -66,7 +66,8 @@ section('build');
 
   // Every generated path is ignored by git, so no commit carries one again (git check-ignore --no-index reads .gitignore even for a file still in the index).
   const ignored = (cwd, paths) => spawnSync('git', ['check-ignore', '--no-index', '--', ...paths], { cwd, encoding: 'utf8' }).stdout.split('\n').filter(Boolean);
-  const notIgnored = GENERATED.filter((p) => !ignored(root, GENERATED).includes(p));
+  const said = new Set(ignored(root, GENERATED)); // one git call for the whole list: the icon modules made it 9,500 paths (issue #1), and a call per path was quadratic
+  const notIgnored = GENERATED.filter((p) => !said.has(p));
   const fixDir = await mkdtemp(join(tmpdir(), 'affine-ignore-'));
   let fixtureMissed = 'git could not run';
   try {
@@ -74,7 +75,7 @@ section('build');
     if (!spawnSync('git', ['init', '-q'], { cwd: fixDir }).status) {
       const full = await read('.gitignore');
       await writeFile(join(fixDir, '.gitignore'), full.split('\n').filter((l) => l.trim() !== 'site/dist/').join('\n'));
-      fixtureMissed = GENERATED.filter((p) => !ignored(fixDir, GENERATED).includes(p)).join();
+      const fixSaid = new Set(ignored(fixDir, GENERATED)); fixtureMissed = GENERATED.filter((p) => !fixSaid.has(p)).join();
     }
   } finally { rmSync(fixDir, { recursive: true, force: true }); }
   check(!notIgnored.length && fixtureMissed === 'site/dist/site.html', `.gitignore ignores every generated file (${GENERATED.length}), and a fixture without its site/dist/ line leaves site/dist/site.html out`, notIgnored.length ? `not ignored: ${notIgnored.join(', ')}: add each to .gitignore` : `the fixture found "${fixtureMissed}" unignored, not site/dist/site.html`);

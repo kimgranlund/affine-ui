@@ -1,7 +1,7 @@
-// Where a repo file lands in the three npm packages (D123, D137) and the address a page imports it by.
+// Where a repo file lands in the four npm packages (D123, D137) and the address a page imports it by.
 
-/** The packages, in the order they are built (D137), each by its folder under dist/packages/ and packages/: `tokens` the token CSS, `kit` the runtime that depends on it, `catalog` what agents and generators read. The npm name is `packageName(folder)`. */
-export const PACKAGES = ['tokens', 'kit', 'catalog'];
+/** The packages, in the order they are built (D137), each by its folder under dist/packages/ and packages/: `tokens` the token CSS, `kit` the runtime that depends on it, `catalog` what agents and generators read, `icons` the icon modules ui-icon imports with setIconSource('module') (issue #1, Kim 2026-12-16). The npm name is `packageName(folder)`. */
+export const PACKAGES = ['tokens', 'kit', 'catalog', 'icons'];
 /** The npm scope (D136, D137): the package in folder `kit` is `@affine-ui/kit`. */
 export const packageName = (folder) => `@affine-ui/${folder}`;
 /** Where the build writes them. */
@@ -15,6 +15,7 @@ export function packageLanding(path) {
   let m;
   if (/^kit\/.+\.(js|css)$/.test(path) && !path.startsWith('kit/test/')) return ['kit', path.slice(4)];
   if (path === 'tokens/reset.css' || path === 'tokens/fonts.css') return ['tokens', path.slice(7)];
+  if (/^icons\/[a-z]+\/[a-z0-9-]+\.js$/.test(path)) return ['icons', path.slice(6)];
   if ((m = /^tokens\/tokens\.theme-([\w-]+)\.css$/.exec(path))) return ['tokens', `themes/${m[1]}.css`];
   if ((m = /^tokens\/tokens\.([\w.]+)\.css$/.exec(path))) return ['tokens', `${m[1]}.css`];
   return null;

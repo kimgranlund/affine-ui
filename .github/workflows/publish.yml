@@ -43,13 +43,13 @@ jobs:
       - run: npm run build
       - run: npm run check:static
 
-      - name: Publish tokens, kit, catalog
+      - name: Publish tokens, kit, catalog, icons
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           v="${GITHUB_REF_NAME#v}"
           if [ -z "$NODE_AUTH_TOKEN" ]; then echo "::error::the secret NPM_TOKEN is not set"; exit 1; fi
-          for p in tokens kit catalog; do
+          for p in tokens kit catalog icons; do
             dir="dist/packages/$p"
             name="$(node -p "require('./$dir/package.json').name")"
             ver="$(node -p "require('./$dir/package.json').version")"

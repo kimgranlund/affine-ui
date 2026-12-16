@@ -50,7 +50,7 @@ const throwaway = (() => { if (!process.env.STACK_ROOT) return false; try { retu
 if (process.env.STACK_PLATFORM && !throwaway) { console.error(`refused: STACK_PLATFORM is for the fixtures' throwaway repo only (D203): a real gate uses this machine's platform, ${process.platform}; unset it`); process.exit(1); }
 const PLATFORM = (throwaway && process.env.STACK_PLATFORM) || process.platform;
 const unrun = (out) => { const { refused } = skipsIn(out, PLATFORM); return refused.length ? `the check did not run everything: ${refused.join(' | ')}` : null; };
-const GENERATED = [/^tokens\/tokens\.[a-z]+\.css$/, /^kit\/catalog\.(json|md)$/, /^(jig|demo|site)\/dist\//, /^dist\//];
+const GENERATED = [/^tokens\/tokens\.[a-z]+\.css$/, /^kit\/catalog\.(json|md)$/, /^icons\//, /^(jig|demo|site)\/dist\//, /^dist\//];
 const [cmd, ...rest] = process.argv.slice(2);
 const now = () => new Date().toISOString().replace(/\.\d+Z$/, 'Z');
 const run = (c, args, cwd = root) => spawnSync(c, args, { cwd, encoding: 'utf8', maxBuffer: 1 << 28 });
@@ -434,7 +434,7 @@ if (cmd === 'add') {
   rmSync(kept1, { force: true });
   console.log(`${tag} at ${head}: ${passes} passes (chromium ${counts.chromium}, firefox ${counts.firefox}, webkit ${counts.webkit}), 0 FAIL, ${Math.round((Date.now() - started) / 1000)} s; stack layers ${since.join(', ') || 'none'}${dropped.length ? `; fewer than the last green, by --fewer: ${fewer}` : ''}; the whole output is .green/${tag}/check.log`);
   if (noTag) console.log(`${tag} is not tagged here: push main, and the green-tag workflow tags ${head} with it (.github/workflows/green-tag.yml)`);
-  console.log(`the three npm packages, built by the same check: .green/${tag}/packages/tokens, kit and catalog (release the tokens first, then the kit, then the catalog, at the user's word)`);
+  console.log(`the four npm packages, built by the same check: .green/${tag}/packages/tokens, kit, catalog and icons (release the tokens first, then the kit, the catalog and the icons, at the user's word)`);
   console.log(`the pages to publish from ${tag}, with the hash to write as published in docs/registry.ts:\n${kept.map((k) => `  ${k.file}  ${k.hash}  ${k.title}`).join('\n')}`);
   try { sweep(); } catch (error) { console.error(`the copies of stack layers no longer active were not swept: ${error.message.split('\n')[0]}`); } // after the report, so a failed sweep never costs it
 } else if (cmd === 'status') {
