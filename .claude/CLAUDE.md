@@ -58,8 +58,8 @@ launch.json                  the dev server for the preview pane (npm run serve)
 The user works here in Claude Code cloud sessions too (D190, D191, 2026-12-13). A `SessionStart` hook in `.claude/settings.json` runs `scripts/cloud-setup.sh` in single-repository remote sessions; project threads and multi-repository sessions run no hook, so the start check in the root `CLAUDE.md` calls it by hand. The environment's own setup script (apt libraries for the engines, the network hosts) is the user's to paste: its text is in that script's head.
 
 - The `agent` key of `settings.json` may not load in the cloud, and repo `allow` rules do not apply there (`deny` and `ask` do): read `agents/orchestrator.md`, and expect a prompt for `npm run check`.
-- Push (the user's rule, 2026-12-13, D191): a cloud session pushes its own `claude/…` branch and may fast-forward `main` after a green gate, as `stack.mjs done` does locally; never a tag (the proxy refuses them), never a merge, never `--no-verify`. Locally, pushing stays the user's.
-- Gate with `node scripts/stack.mjs batch --no-tag`: it commits the record and `.github/workflows/green-tag.yml` tags it once `main` is pushed.
+- Push (D226, amending D191): a session pushes its own `claude/…` branch and opens a pull request into main with auto-merge on; GitHub merges it when `static` and `lane` pass (`.github/CLAUDE.md`). Never a push to main, a tag (the proxy refuses them), a merge by hand or `--no-verify`.
+- Gate with `node scripts/stack.mjs batch --no-tag` as the branch's last code commit: `lane` reads its record, and `.github/workflows/green-tag.yml` tags it once the pull request merges.
 - Local-only inputs, absent in the cloud: artifact publishing, the user's `v<version>` tag and the kept copies of green batches (`/publish` needs them). Ask for them; do not guess.
 - A check whose tool is missing reports NOT RUN, never pass; say which engine did not run.
 - Locally, run `git pull` before editing, so cloud work is not overwritten or forked.

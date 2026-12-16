@@ -1,0 +1,56 @@
+name: lane
+
+# The required check `lane` (D226, `.github/CLAUDE.md`): whether a pull request into main may merge without Kim. It runs
+# `scripts/lane-gate.mjs` as main has it (a pull request cannot loosen its own gate; the first one, which adds it, runs its own),
+# on the pull request's live state, read from the API at each run, so a change of body, label or draft state is judged again.
+# It labels a pull request it holds for Kim `needs-human`, and takes the label off once it passes.
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened, labeled, unlabeled, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: write   # the needs-human label
+
+concurrency:
+  group: lane-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  lane:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22.18
+      - name: The gate, as main has it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set +e -u   # the gate's own exit is read below, after the label
+          git fetch -q origin main
+          base="$(git rev-parse origin/main)"
+          mkdir -p "$RUNNER_TEMP/gate"
+          if git cat-file -e origin/main:scripts/lane-gate.mjs 2>/dev/null; then
+            git show origin/main:scripts/lane-gate.mjs > "$RUNNER_TEMP/gate/lane-gate.mjs"
+          else
+            echo "main has no lane gate yet: this pull request's own runs"; cp scripts/lane-gate.mjs "$RUNNER_TEMP/gate/lane-gate.mjs"
+          fi
+          gh api "repos/$REPO/pulls/$PR" > "$RUNNER_TEMP/pr.json"
+          git ls-remote --tags origin 'green-*' > "$RUNNER_TEMP/tags.txt"
+          node "$RUNNER_TEMP/gate/lane-gate.mjs" --base "$base" --head "$HEAD" --pr "$RUNNER_TEMP/pr.json" --green-tags "$RUNNER_TEMP/tags.txt" | tee "$RUNNER_TEMP/out.txt"
+          status="${PIPESTATUS[0]}"
+          if grep -q 'waiting on Kim' "$RUNNER_TEMP/out.txt"; then
+            gh api -X POST "repos/$REPO/issues/$PR/labels" -f 'labels[]=needs-human' >/dev/null || true
+          else
+            gh api -X DELETE "repos/$REPO/issues/$PR/labels/needs-human" >/dev/null 2>&1 || true
+          fi
+          exit "$status"
