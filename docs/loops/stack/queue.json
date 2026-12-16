@@ -1,5 +1,5 @@
 {
-  "next": 450,
+  "next": 451,
   "green": 154,
   "layers": [
     {
@@ -12404,6 +12404,25 @@
       "finished": "2026-12-16T02:26:01Z",
       "checked": "static",
       "commit": "38f2404"
+    },
+    {
+      "id": "L-450",
+      "slug": "the-metric-figure-sits-on-its-own-line-t",
+      "title": "The metric figure sits on its own line, --type-heading plus --type-leading, as every role does (line = size + leading), where it sat on the title line and under the editorial theme its 26px text overflowed a 24px line (the review of PR 7, note 3)",
+      "files": [
+        "kit/patterns/metric/metric.css",
+        "kit/patterns/metric/metric.manifest.ts",
+        "kit/test/pattern-metric.test.js"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-16T02:26:24Z",
+      "base": "3e4855b",
+      "started": "2026-12-16T02:26:24Z",
+      "before": [],
+      "finished": "2026-12-16T02:35:17Z",
+      "checked": "static, pattern-metric",
+      "commit": "452814b"
     }
   ],
   "greenCounts": {

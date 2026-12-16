@@ -1,5 +1,5 @@
 /* <dl class="metric">: the metric pattern (D219). Figures, each with its label: a group per figure, its label (dt) in the label role and muted above its figure (dd) in the heading size with tabular
-   figures, the groups in a row that wraps, a group gap apart, a field gap between rows. Source of this pattern's look. Contract: metric.manifest.ts. A page links this file; see kit/patterns/CLAUDE.md.
+   figures on its own line (its size plus the leading, as every role), the groups in a row that wraps, a group gap apart, a field gap between rows. Source of this pattern's look. Contract: metric.manifest.ts. A page links this file; see kit/patterns/CLAUDE.md.
    The label's fallbacks are over 14 and the figure's over 24, their own font sizes at 16px. */
 
 @layer kit {
@@ -11,7 +11,7 @@
     --_pattern-metric-label-line-height: var(--pattern-metric-label-line-height, var(--type-line-label, calc(22em / 14)));
     --_pattern-metric-label-fg: var(--pattern-metric-label-fg, var(--color-muted, dimgray));
     --_pattern-metric-value-font-size: var(--pattern-metric-value-font-size, var(--type-heading, 1.5em));
-    --_pattern-metric-value-line-height: var(--pattern-metric-value-line-height, var(--type-line-title, calc(26em / 24)));
+    --_pattern-metric-value-line-height: var(--pattern-metric-value-line-height, calc(var(--type-heading, 1em) + var(--type-leading, calc(1em / 3))));
     --_pattern-metric-value-fg: var(--pattern-metric-value-fg, var(--color-ink, black));
   }
   dl.metric { box-sizing: border-box; display: flex; flex-wrap: wrap; column-gap: var(--_pattern-metric-gap); row-gap: var(--_pattern-metric-row-gap); margin: 0; padding: 0; min-width: 0; }

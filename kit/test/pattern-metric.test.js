@@ -15,13 +15,13 @@ const role = (at, name) => { const i = document.createElement('i'); i.style.colo
 const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`${what}: expected ${b}, got ${a}`); };
 
 for (const f of [10, 14, 22]) {
-  await test(`pattern metric at ${f}px: each label --type-label on a --type-line-label line above its figure, the figure --type-heading on a --type-line-title line with tabular figures, the groups --levels-group-gap apart`, async () => {
+  await test(`pattern metric at ${f}px: each label --type-label on a --type-line-label line above its figure, the figure --type-heading on its own line, --type-heading plus --type-leading (L-450), with tabular figures, the groups --levels-group-gap apart`, async () => {
     await mount(markup(f));
     const w = $('w'), l = $('l1'), v = $('v1'), ls = getComputedStyle(l), vs = getComputedStyle(v);
     near(parseFloat(ls.fontSize), token(w, '--type-label'), 'label size');
     near(l.getBoundingClientRect().height, token(w, '--type-line-label'), 'label line');
     near(parseFloat(vs.fontSize), token(w, '--type-heading'), 'figure size');
-    near(v.getBoundingClientRect().height, token(w, '--type-line-title'), 'figure line');
+    near(v.getBoundingClientRect().height, token(w, '--type-heading') + token(w, '--type-leading'), 'figure line: its size plus the leading');
     eq(vs.fontVariantNumeric, 'tabular-nums', 'tabular figures');
     near(v.getBoundingClientRect().top, l.getBoundingClientRect().bottom, 'the figure sits right under its label');
     eq([ls.marginLeft, vs.marginLeft, vs.marginInlineStart], ['0px', '0px', '0px'], 'no indent of a dd');
