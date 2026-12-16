@@ -494,7 +494,8 @@ section('examples');
             ['a node_modules path', lp('kit', `${llms.kit}\nnode_modules/@affine-ui/kit/core/loader.js\n`), [/writes the path node_modules/]],
           ];
           const lBad = lFix.filter(([, got, res]) => !exact(got, res)).map(([w, got]) => `${w}: ${got.join(' | ') || 'nothing'}`);
-          check(!lReal.length && !lBad.length, `package llms.txt: each of the three packages holds one at its root that names ${idx.replace(version, '<version>')} as the start, links the other two's llms.txt, and names only files of the built packages at the version; ${lFix.length} fixtures each red for its rule alone`, `${lReal.join(' | ')}${lBad.length ? `; not caught: ${lBad.join('; ')}` : ''}`);
+          check(!lReal.length, `package llms.txt: each package holds one at its root that names ${idx.replace(version, '<version>')} as the start, links every other package's llms.txt, and names only files of the built packages at the version`, lReal.join(' | '));
+          check(!lBad.length, `package llms.txt: a missing file, another heading, no summary, the start dropped, a link to another package dropped, a missing file, another version and a node_modules path are each red for their rule alone, ${lFix.length} on fixtures`, `not caught: ${lBad.join('; ')}`);
         }
       }
     } finally { rmSync(tmp, { recursive: true, force: true }); }

@@ -1,5 +1,5 @@
 {
-  "next": 452,
+  "next": 453,
   "green": 154,
   "layers": [
     {
@@ -12441,6 +12441,32 @@
       "finished": "2026-12-16T02:38:25Z",
       "checked": "static",
       "commit": "b81e7a7"
+    },
+    {
+      "id": "L-452",
+      "slug": "the-review-of-l-443-to-l-451-fable-patte",
+      "title": "The review of L-443 to L-451 (Fable): pattern-not-loaded reads a loader start as patterns-off only where the parse proves it (no options, or an object literal with no patterns key or a false one) and leaves every other spelling unjudged; a page's own components/ or core/ module is not a kit file; @import with no space and a minified import are read; the message says { patterns: true }; the catalog's llms.txt says npx -p; README step 1 says from the release after 0.45.0; the llms.txt fixtures print on their own line",
+      "files": [
+        "scripts/validate.mjs",
+        "scripts/check/schema.mjs",
+        "scripts/check/examples.mjs",
+        "scripts/build/packages.mjs",
+        "README.md",
+        "llms.txt",
+        "docs/STATE.md"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-16T03:28:12Z",
+      "base": "d76e61c",
+      "started": "2026-12-16T03:28:12Z",
+      "before": [
+        "compose/reads.js",
+        "compose/test/kernel.test.mjs"
+      ],
+      "finished": "2026-12-16T03:31:38Z",
+      "checked": "static",
+      "commit": "861db9c"
     }
   ],
   "greenCounts": {

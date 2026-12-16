@@ -84,6 +84,40 @@ export const RULES = ['icon-only-needs-name', 'needs-name', 'needs-text', 'field
 /** The rules of RULES that give advice and never an error (L-077): a counter-example of one draws that advice alone, and no error. */
 export const ADVICE_RULES = ['option-label-in-part'];
 /** The errors every markup is checked for; a manifest's rule may not take one of these ids, a counter-example may break one. */
+/**
+ * Each loader start in a script's code (comments stripped), as whether it may load patterns (L-452): the calls of `startLoader` and of each name it is imported as. A call is false only when the parse
+ * proves the option off: one argument, or a second that is an object literal with no `patterns` key or one whose value is false, !1 or 0. A script that imports core/loader.js and makes no call it can
+ * read counts as one start that may (true). @param {string} t @returns {boolean[]}
+ */
+function loaderStarts(t) {
+  const names = new Set(['startLoader']);
+  for (const m of t.matchAll(/\bstartLoader\s+as\s+([A-Za-z_$][\w$]*)/g)) names.add(m[1]);
+  const out = [];
+  for (const m of t.matchAll(/(?<![\w$.])([A-Za-z_$][\w$]*)\s*\(/g)) {
+    if (!names.has(m[1]) || /\bfunction\s*$/.test(t.slice(0, m.index))) continue;
+    // the arguments, split at the commas outside brackets and strings
+    const args = []; let depth = 0, cur = '', i = m.index + m[0].length, q = '';
+    for (; i < t.length; i++) {
+      const c = t[i];
+      if (q) { cur += c; if (c === '\\') { cur += t[++i] ?? ''; continue; } if (c === q) q = ''; continue; }
+      if (c === '"' || c === "'" || c === '`') { q = c; cur += c; continue; }
+      if (c === '(' || c === '{' || c === '[') depth++;
+      if (c === ')' || c === '}' || c === ']') { if (depth === 0) break; depth--; }
+      if (c === ',' && depth === 0) { args.push(cur.trim()); cur = ''; continue; }
+      cur += c;
+    }
+    if (cur.trim()) args.push(cur.trim());
+    if (args.length < 2) { out.push(false); continue; }
+    const opt = args[1];
+    if (!/^\{[\s\S]*\}$/.test(opt)) { out.push(true); continue; }
+    const body = opt.slice(1, -1);
+    if (/\.\.\./.test(body)) { out.push(true); continue; }
+    const key = /(?:^|,)\s*(?:patterns|"patterns"|'patterns')\s*(?::\s*([^,]*?)\s*)?(?=,|$)/.exec(body);
+    out.push(!!key && !(key[1] !== undefined && /^(false|!1|0)$/.test(key[1])));
+  }
+  return out.length ? out : [true];
+}
+
 export const BUILT_IN = ['parse', 'unknown-tag', 'unknown-attribute', 'enum-value', 'boolean-value', 'number-value', 'missing-prop', 'unknown-part', 'part-twice', 'accepts', 'count', 'within', 'context', 'native-control', 'nested-interactive', 'created-part', 'pattern-not-loaded'];
 export const ADVICE = ['parse', 'accepts', 'order', 'stray-part', 'experimental'];
 /** A kit element may sit around a page's own native control when its kinds are these. */
@@ -488,28 +522,31 @@ export function validate(markup, catalog, { fragment = false, upgraded = false }
     }
   };
   // pattern-not-loaded (D218): a document (never a fragment) that loads the kit by <link> (a tokens or kit stylesheet) must load each pattern it uses: its stylesheet linked, or the loader
-  // started by a script (startLoader, comments stripped), which links it when the pattern appears. A page that inlines its CSS cannot be judged, so it is not. Templates count: their
+  // started by a script with { patterns: true } (startLoader, comments stripped; D223), which links it when the pattern appears. A page that inlines its CSS cannot be judged, so it is not. Templates count: their
   // content is inserted into this document, so a pattern in one needs this document's stylesheet; read before they are cut out below.
   if (!fragment) {
     const all = [...walk(root)];
-    const code = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"\w\\])\/\/[^\n]*/g, '$1');
+    const block = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '');
+    const code = (t) => block(t).replace(/(^|[^:'"\w\\])\/\/[^\n]*/g, '$1');
     const textOf = (n) => n.children.map((c) => c.text ?? '').join('');
     const bare = (h) => h.split(/[?#]/)[0];
     // What loads a stylesheet that a parse can see (L-443): a stylesheet link, a link preloaded as a style (a page switches its rel on load), and an inline style's @import.
     const hrefs = [
       ...all.filter((n) => n.tag === 'link' && (/(^|\s)stylesheet(\s|$)/i.test(attr(n, 'rel') ?? '') || (/(^|\s)preload(\s|$)/i.test(attr(n, 'rel') ?? '') && /^style$/i.test(attr(n, 'as') ?? '')))).map((n) => bare(attr(n, 'href') ?? '')),
-      ...all.filter((n) => n.tag === 'style').flatMap((n) => [...textOf(n).replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/@import\s+(?:url\(\s*)?["']?([^"')\s;]+)/gi)].map((m) => bare(m[1]))),
+      ...all.filter((n) => n.tag === 'style').flatMap((n) => [...block(textOf(n)).matchAll(/@import\s*(?:url\(\s*)?["']?([^"')\s;]+)/gi)].map((m) => bare(m[1]))),
     ];
     // Judged only when every stylesheet is a tokens or kit file and no script comes from a file, or imports a module that is not a kit file, or makes a link: a bundle, an external
     // module or a script may load the pattern where this parse cannot see.
     const affine = (h) => /@affine-ui\/(kit|tokens)[@/]|(^|\/)tokens\/.*\.css$|(^|\/)(components|patterns|blocks|shells)\/[^/]+\/[^/]+\.css$/.test(h);
-    const kitModule = (s) => /@affine-ui\/kit\/|(^|\/)(components|patterns|blocks|shells|core)\/[^'"]+\.js$/.test(s);
+    // A kit module: the package's specifier, or a repo or built package path under kit/ (a page's own ./components/app.js is not one).
+    const kitModule = (s) => /@affine-ui\/kit\/|(^|\/)kit\/(components|patterns|blocks|shells|core)\/[^'"]+\.js$/.test(s);
     const hidden = (t) => /\bimport\s*\(/.test(t) || /createElement\s*\(\s*['"`]link['"`]|<link\b|adoptedStyleSheets/i.test(t)
-      || [...t.matchAll(/\bimport\s+(?:[^'"`;]*?\bfrom\s*)?['"`]([^'"`]+)['"`]/g)].some((m) => !kitModule(m[1]));
+      || [...t.matchAll(/\bimport\b\s*(?:[^'"`;]*?\bfrom\s*)?['"`]([^'"`]+)['"`]/g)].some((m) => !kitModule(m[1]));
     const scripts = all.filter((n) => n.tag === 'script');
     const judged = hrefs.length > 0 && hrefs.every(affine) && !scripts.some((n) => has(n, 'src') || hidden(code(textOf(n))));
-    // The loader links a pattern's sheet only when started with { patterns: true } (L-444, Kim's pick): a start without it loads tags alone.
-    const loader = scripts.some((n) => { const t = code(textOf(n)); return /\bstartLoader\s*\(|core\/loader\.js['"]/.test(t) && /\bpatterns\s*:\s*true\b/.test(t); });
+    // The loader links a pattern's sheet only when started with { patterns: true } (D223). A start counts as loading patterns unless the parse proves it does not (L-452):
+    // a call with one argument, or a second that is an object literal with no `patterns` key or one set to false, !1 or 0. Options it cannot read (a variable, a shorthand, a name) count.
+    const loader = scripts.some((n) => { const t = code(textOf(n)); return /\bstartLoader\s*\(|core\/loader\.js['"]/.test(t) && loaderStarts(t).some((on) => on); });
     if (judged && !loader) {
       const told = new Set();
       for (const n of all) {
@@ -519,7 +556,7 @@ export function validate(markup, catalog, { fragment = false, upgraded = false }
         const missing = want.filter((w) => !hrefs.some((h) => h.endsWith(w)));
         if (!missing.length) continue;
         told.add(P.owner);
-        err('pattern-not-loaded', n, `${P.what} is the pattern ${P.owner}, and the page links none of ${missing.join(', ')}: link it from the pattern's load (index.json), or start the loader, which links it when the pattern appears`);
+        err('pattern-not-loaded', n, `${P.what} is the pattern ${P.owner}, and the page links none of ${missing.join(', ')}: link it from the pattern's load (index.json), or start the loader with { patterns: true }, which links it when the pattern appears`);
       }
     }
   }
