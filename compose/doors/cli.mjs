@@ -54,7 +54,10 @@ export async function cli(argv, { world, out, err, stdin, input, output, random 
   }
 }
 
-if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href) {
+// Run as the entry: argv[1] may be a link (npm's node_modules/.bin/affine-ui-compose), so its real path is what this module's URL is compared with (L-455).
+const { realpathSync } = await import('node:fs'), { pathToFileURL } = await import('node:url');
+const entry = (() => { try { return process.argv[1] ? pathToFileURL(realpathSync(process.argv[1])).href : ''; } catch { return ''; } })();
+if (entry && import.meta.url === entry) {
   const { readFileSync } = await import('node:fs');
   const { loadWorld } = await import('./world.mjs');
   process.exitCode = await cli(process.argv.slice(2), { world: await loadWorld(), out: (s) => process.stdout.write(s), err: (s) => process.stderr.write(s), stdin: () => readFileSync(0, 'utf8'), input: process.stdin, output: process.stdout });

@@ -12517,7 +12517,7 @@
       "before": [],
       "finished": "2026-12-16T03:49:20Z",
       "checked": "static",
-      "commit": "b4705b9"
+      "commit": "660040b"
     },
     {
       "id": "L-455",
@@ -12527,7 +12527,7 @@
         "compose/doors/cli.mjs"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-16T03:38:46Z",
       "base": "497e083",
       "started": "2026-12-16T03:38:46Z",
@@ -12537,7 +12537,10 @@
         "scripts/check/packages.mjs",
         "packages/compose/README.md",
         "packages/compose/package.json"
-      ]
+      ],
+      "finished": "2026-12-16T03:49:21Z",
+      "checked": "static",
+      "commit": "dc9c91e"
     }
   ],
   "greenCounts": {
