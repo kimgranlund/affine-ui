@@ -46,7 +46,7 @@ The repo is public (D135, remote `origin`); a stack layer runs this way (`node s
 3. `stack.mjs batch`: the full check on a clean snapshot, tagged `green-<n>`; on a locked screen it refuses.
 4. The `reviewer`, on the stack layer's range in its own clone (briefs.md, "A stack layer, to the reviewer"). You record its verdict in `docs/STATE.md`.
 5. Findings become a fix stack layer, "Review fixes, L-<n>: ...". A plan defect, or a fix that would break a decision, goes to the user first as a Q id in the register; never build around it.
-6. After a green batch, run Claude's `/code-review` locally on the range since the last push, then give the user the push of `main` and the `green-<n>` tags to run (never the `loop/*` branches): `.claude/settings.json` denies a tag, force or `--no-verify` push and `npm publish` to every agent; locally every push is the user's (D191). GitHub runs the static check (`.github/workflows/check.yml`) and, on tags, the other three workflows; no review.
+6. After a green batch, run Claude's `/code-review` locally on the range since the last push, then open a pull request into main from a `claude/…` branch with auto-merge on (`.github/CLAUDE.md`, D226; never the `loop/*` branches): `.claude/settings.json` denies a tag, force or `--no-verify` push and `npm publish` to every agent. GitHub runs `static` and `lane`, merges, and `green-tag` tags the record.
 
 ## Review, by risk, never waited on
 
