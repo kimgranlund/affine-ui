@@ -220,7 +220,7 @@ section('packages');
     // The ceiling (L-212): the sources' set above is a floor; every file the package holds is also named by it or by this short list, each with its reason, so a scratch file, an unregistered theme file, a stray manifest or an unimported file in kit/core (named only by an import of a shipped file or by CORE_PUBLIC) cannot ship.
     {
       const allowed = ALLOWED_EXTRA[name];
-      const base = [...disk], strays = byPackage(name, { kit: ['components/button/scratch-notes.js', 'core/scratch.js', 'scratch.d.ts'], tokens: ['themes/retired.css', 'groups/retired.css', 'stray.css'], icons: ['regular/scratch.js', 'fill/user.js', 'bold/user.svg'], catalog: ['kit/draft.manifest.ts'] });
+      const base = [...disk], strays = byPackage(name, { kit: ['components/button/scratch-notes.js', 'core/scratch.js', 'scratch.d.ts'], tokens: ['themes/retired.css', 'groups/retired.css', 'stray.css'], icons: ['regular/scratch.js', 'fill/user.js', 'bold/user.svg'], catalog: ['kit/draft.manifest.ts'], compose: ['scratch.js', 'doors/debug.mjs', 'test/kernel.test.mjs'] });
       const named = closureOf[name];
       const noReason = packageCeilingProblems([], new Set(), [['x/', ''], ['y', '  ']]).length === 2 && !packageCeilingProblems([], new Set(), [['x/', 'because']]).length;
       const ceiling = packageCeilingProblems(disk, named, allowed);

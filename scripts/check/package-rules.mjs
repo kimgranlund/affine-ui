@@ -38,16 +38,16 @@ export function jsonSchemaProblems(schema, value, path = '$') {
   if (schema.type === 'array' && schema.items) value.forEach((v, i) => out.push(...jsonSchemaProblems(schema.items, v, `${path}[${i}]`)));
   return out;
 }
-/** The files the icons package may hold (D223): one module per weight and icon, `<weight>/<name>.js` with the weights of icon.js's WEIGHTS and a name of lower-case words with hyphens, and its five package files. */
-export const ICONS_FILES = ['registry.json', 'LICENSE', 'README.md', 'CHANGELOG.md', 'package.json'];
-export const iconFileProblem = (p, weights = weightList()) => (ICONS_FILES.includes(p) || new RegExp(`^(?:${weights.join('|')})/[a-z0-9]+(?:-[a-z0-9]+)*\\.js$`).test(p) ? null : `${p}: the icons package holds <weight>/<name>.js for the weights ${weights.join(', ')}, registry.json, LICENSE, README.md, CHANGELOG.md and package.json, and nothing else`);
+/** The files the icons package may hold (D223): one module per weight and icon, `<weight>/<name>.js` with the weights of icon.js's WEIGHTS and a name of lower-case words with hyphens, and its six package files. */
+export const ICONS_FILES = ['llms.txt', 'registry.json', 'LICENSE', 'README.md', 'CHANGELOG.md', 'package.json'];
+export const iconFileProblem = (p, weights = weightList()) => (ICONS_FILES.includes(p) || new RegExp(`^(?:${weights.join('|')})/[a-z0-9]+(?:-[a-z0-9]+)*\\.js$`).test(p) ? null : `${p}: the icons package holds <weight>/<name>.js for the weights ${weights.join(', ')}, llms.txt, registry.json, LICENSE, README.md, CHANGELOG.md and package.json, and nothing else`);
 export function packageSetProblems(name, paths) {
   const out = [], KIT_TYPES = ['elements.d.ts', 'react.d.ts'];
   if (name === 'icons') { for (const p of paths) { const why = iconFileProblem(p); if (why) out.push(why); } return out; }
   for (const p of paths) {
     if (/(^|\/)(test|tests|source|node_modules)\//.test(p) || /^(prototypes|docs|site|jig|demo|dist|packages)\//.test(p)) out.push(`${p}: a test, prototype, doc, page, colour source or dependency folder is not published`);
     else if (/(^|\/)(CLAUDE\.md)$/.test(p) || /\.test\.js$/.test(p)) out.push(`${p}: a guide or a test is not published`);
-    else if (name === 'compose') { if (!/^[\w-]+\.js$|^doors\/(cli|mcp|store|world)\.mjs$|^(world\.json|llms\.txt|CHANGELOG\.md|README\.md|package\.json|LICENSE)$/.test(p)) out.push(`${p}: the compose package holds the kernel's .js files at its root, doors/cli.mjs, mcp.mjs, store.mjs and the generated world.mjs, world.json, llms.txt and CHANGELOG.md (D224)`); }
+    else if (name === 'compose') { if (!/^[\w-]+\.js$|^doors\/(cli|mcp|store|world)\.mjs$|^(world\.json|llms\.txt|CHANGELOG\.md|README\.md|package\.json|LICENSE)$/.test(p)) out.push(`${p}: the compose package holds the kernel's .js files at its root, doors/cli.mjs, mcp.mjs, store.mjs and the generated world.mjs, world.json, llms.txt and CHANGELOG.md (D225)`); }
     else if (/^scripts\//.test(p) || (/(^|\/)[^/]+\.mjs$/.test(p) && !(name === 'catalog' && p === 'bin/validate.mjs') && !(name === 'tokens' && p === THEME_BIN))) out.push(`${p}: the only scripts the packages hold are the catalog's bin/validate.mjs and the tokens' ${THEME_BIN} (D171)`);
     else if (name === 'catalog' && /\.ts$/.test(p) && p !== 'jsx.d.ts') out.push(`${p}: the catalog package ships JSON, not .ts (Node refuses a .ts under node_modules and a browser cannot import one); its one type file is the generated jsx.d.ts`);
     else if (/\.json$/.test(p) && !(p === 'package.json' || ((name === 'kit' || name === 'tokens') && p === 'registry.json') || (name === 'tokens' && dtcgFiles().includes(p)) || (name === 'catalog' && (['catalog.json', 'index.json', 'a2ui.json'].includes(p) || /^entries\/[^/]+\.json$/.test(p) || /^schemas\/[^/]+\.schema\.json$/.test(p))))) out.push(`${p}: a source JSON is not published (only package.json, the kit's and the tokens' generated registry.json, in the tokens the two DTCG files, and in the catalog catalog.json, index.json, a2ui.json, entries/ and schemas/)`);

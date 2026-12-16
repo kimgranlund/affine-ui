@@ -522,7 +522,7 @@ export function validate(markup, catalog, { fragment = false, upgraded = false }
     }
   };
   // pattern-not-loaded (D218): a document (never a fragment) that loads the kit by <link> (a tokens or kit stylesheet) must load each pattern it uses: its stylesheet linked, or the loader
-  // started by a script with { patterns: true } (startLoader, comments stripped; D223), which links it when the pattern appears. A page that inlines its CSS cannot be judged, so it is not. Templates count: their
+  // started by a script with { patterns: true } (startLoader, comments stripped; D224), which links it when the pattern appears. A page that inlines its CSS cannot be judged, so it is not. Templates count: their
   // content is inserted into this document, so a pattern in one needs this document's stylesheet; read before they are cut out below.
   if (!fragment) {
     const all = [...walk(root)];
@@ -544,7 +544,7 @@ export function validate(markup, catalog, { fragment = false, upgraded = false }
       || [...t.matchAll(/\bimport\b\s*(?:[^'"`;]*?\bfrom\s*)?['"`]([^'"`]+)['"`]/g)].some((m) => !kitModule(m[1]));
     const scripts = all.filter((n) => n.tag === 'script');
     const judged = hrefs.length > 0 && hrefs.every(affine) && !scripts.some((n) => has(n, 'src') || hidden(code(textOf(n))));
-    // The loader links a pattern's sheet only when started with { patterns: true } (D223). A start counts as loading patterns unless the parse proves it does not (L-467):
+    // The loader links a pattern's sheet only when started with { patterns: true } (D224). A start counts as loading patterns unless the parse proves it does not (L-467):
     // a call with one argument, or a second that is an object literal with no `patterns` key or one set to false, !1 or 0. Options it cannot read (a variable, a shorthand, a name) count.
     const loader = scripts.some((n) => { const t = code(textOf(n)); return /\bstartLoader\s*\(|core\/loader\.js['"]/.test(t) && loaderStarts(t).some((on) => on); });
     if (judged && !loader) {

@@ -84,7 +84,7 @@ export function page(doc, screen, { state = 'base', base = '/' } = {}, world) {
   for (const p of catalog.patterns ?? []) if (classes.has(p.selector)) load(p);
   const esc = (/** @type {string} */ t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
   const theme = doc.theme.id, attrs = Object.entries(world.themeAttributes?.[theme] ?? { 'data-affine-theme': theme }).map(([k, v]) => ` ${k}="${esc(String(v))}"`).join('');
-  // Where the files are (D224): a world that names them (an installed package: specifiers to CDN addresses) says so; else the repo's paths under base.
+  // Where the files are (D225): a world that names them (an installed package: specifiers to CDN addresses) says so; else the repo's paths under base.
   const tokenFiles = world.files?.tokens ?? ((/** @type {string} */ id) => ['tokens/tokens.geometry.css', 'tokens/tokens.color.css', 'tokens/tokens.motion.css', ...(id === 'affine' ? [] : [`tokens/tokens.theme-${id}.css`]), 'tokens/reset.css']);
   const href = world.files?.href ?? ((/** @type {string} */ f) => base + f);
   const tokens = Object.entries(doc.theme.tokens);

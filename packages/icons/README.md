@@ -71,6 +71,7 @@ npx esbuild main.js --bundle --outdir=dist
 | `regular/<name>.js` | You want an icon at the medium size. |
 | `light/<name>.js` | You want an icon at the large size. |
 | `CHANGELOG.md` | You want what changed in each version. |
+| `llms.txt` | You read the CDN folder and want where to start: the catalog's index first, then this package's main files and the other packages' `llms.txt`. |
 
 Every export is its file's path, so a bundler, an import map prefix and a CDN read one specifier. The names are Phosphor's icon names in lower case with hyphens; `registry.json` lists them all.
 

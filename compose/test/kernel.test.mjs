@@ -135,7 +135,7 @@ test('tokens and themes: only a constant is an input, written as its default is;
   assert.equal(apply(doc, { op: 'setTheme', args: { id: 'glass' } }, world).doc.theme.id, 'glass');
 });
 
-test('export: a world that names its files (an installed @affine-ui/compose, D224) has the page link those; a world that names none links the repo paths under base', () => {
+test('export: a world that names its files (an installed @affine-ui/compose, D225) has the page link those; a world that names none links the repo paths under base', () => {
   const doc = fixture(), links = (html) => [...html.matchAll(/(?:href|src)="([^"]+)"/g)].map((m) => m[1]);
   const repo = links(page(doc, 'checkout', { base: '/' }, world));
   assert.ok(repo.includes('/tokens/tokens.geometry.css') && repo.includes('/kit/components/button/button.css'), `the repo page links ${repo.join(' ')}`);

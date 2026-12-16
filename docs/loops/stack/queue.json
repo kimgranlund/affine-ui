@@ -1,5 +1,5 @@
 {
-  "next": 472,
+  "next": 473,
   "green": 157,
   "layers": [
     {
@@ -12808,6 +12808,39 @@
       "finished": "2026-12-16T04:37:38Z",
       "checked": "static",
       "commit": "e9ee847"
+    },
+    {
+      "id": "L-472",
+      "slug": "the-merge-with-the-icons-package-compose",
+      "title": "The merge with the icons package: compose is the fifth package (D225, after icons' D223; the loader's patterns decision is D224), icons gets an llms.txt like every package, and the compose ceiling has its own stray fixtures",
+      "files": [
+        "compose/CLAUDE.md",
+        "compose/reads.js",
+        "compose/test/kernel.test.mjs",
+        "packages/icons/README.md",
+        "packages/icons/package.json",
+        "scripts/check/package-rules.mjs",
+        "scripts/check/packages.mjs",
+        "scripts/validate.mjs"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-16T05:06:20Z",
+      "base": "11e800c",
+      "started": "2026-12-16T05:06:20Z",
+      "before": [
+        "compose/CLAUDE.md",
+        "compose/reads.js",
+        "compose/test/kernel.test.mjs",
+        "packages/icons/README.md",
+        "packages/icons/package.json",
+        "scripts/check/package-rules.mjs",
+        "scripts/check/packages.mjs",
+        "scripts/validate.mjs"
+      ],
+      "finished": "2026-12-16T05:08:58Z",
+      "checked": "static",
+      "commit": "73a6aaf"
     }
   ],
   "greenCounts": {
