@@ -1,6 +1,6 @@
 import { defineComponent } from '../../manifest.ts';
 
-/** <ui-slider>. Authoring and consuming rules: ../../CLAUDE.md */
+/** <ui-slider>. Authoring and consuming rules: ../../INDEX.md */
 export default defineComponent({
   id: "slider",
   tag: "ui-slider",

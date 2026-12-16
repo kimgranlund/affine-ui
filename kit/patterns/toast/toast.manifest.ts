@@ -1,6 +1,6 @@
 import { definePattern } from '../../manifest.ts';
 
-/** <section class="toasts">. Authoring and consuming rules: ../CLAUDE.md. The toast pattern of the overlays family (docs/loops/parity/plan.md, F1). */
+/** <section class="toasts">. Authoring and consuming rules: ../INDEX.md. The toast pattern of the overlays family (docs/loops/parity/plan.md, F1). */
 export default definePattern({
   id: "toast",
   summary: "A region in the corner of the viewport that shows short messages over the page, each with an optional action and a dismiss button, filled by `await toast(content, { action, timeout })`, which resolves to how it ended. Each message is announced.",

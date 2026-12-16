@@ -1,6 +1,6 @@
 import { definePattern } from '../../manifest.ts';
 
-/** <div class="skeleton">. Authoring and consuming rules: ../CLAUDE.md */
+/** <div class="skeleton">. Authoring and consuming rules: ../INDEX.md */
 export default definePattern({
   id: "skeleton",
   summary: "A placeholder for content that has not arrived: a track-coloured bar one body line tall, or with data-shape=\"circle\" a control-height disc. It does not move.",

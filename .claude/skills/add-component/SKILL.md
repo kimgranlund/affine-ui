@@ -1,11 +1,11 @@
 ---
 name: add-component
-description: Adds one new component (a ui-* tag) to the kit as a stack layer - a checklist naming every file it touches, routed to kit/CLAUDE.md's Author steps. Use for "add a <name> component" or "build ui-<name>". Not for a pattern, block, shell or token group (their own CLAUDE.md), changing an existing component, or choosing which component a page uses (kit/choices.ts).
+description: Adds one new component (a ui-* tag) to the kit as a stack layer - a checklist naming every file it touches, routed to kit/INDEX.md's Author steps. Use for "add a <name> component" or "build ui-<name>". Not for a pattern, block, shell or token group (their own CLAUDE.md), changing an existing component, or choosing which component a page uses (kit/choices.ts).
 ---
 
 # add-component
 
-You are the orchestrator. The rules are `kit/CLAUDE.md` ("Author a component" and the rules under it); this is the list of files the stack layer touches, so its scope and the builder's brief name each.
+You are the orchestrator. The rules are `kit/INDEX.md` ("Author a component" and the rules under it); this is the list of files the stack layer touches, so its scope and the builder's brief name each.
 
 ## Before
 
@@ -15,18 +15,18 @@ You are the orchestrator. The rules are `kit/CLAUDE.md` ("Author a component" an
 
 ## The scope, `<id>` the tag without `ui-`
 
-- `kit/components/<id>/`: `<id>.js` (the class on its base), `<id>.define.js`, `<id>.css`, `<id>.manifest.ts`, copied from the nearest folder `kit/CLAUDE.md` names.
+- `kit/components/<id>/`: `<id>.js` (the class on its base), `<id>.define.js`, `<id>.css`, `<id>.manifest.ts`, copied from the nearest folder `kit/INDEX.md` names.
 - `kit/components/registry.ts`: its row.
 - `kit/test/<id>.test.js`, listed in `kit/test/suite.js`; its CSS linked in `kit/test/index.html`.
 - `kit/test/beforechange/` with `<id>.js`, when its `static agent` has a key.
 - `kit/test/preupgrade/` with `<id>.js`, when the element adds a part before which a box moves (the Before the script rule).
-- `demo/index.html`: an element of it (`demo/CLAUDE.md`); its icons in `demo/icons.js`.
-- `kit/choices.ts`: an option where it answers a choice, and the `avoid`s that send to it (`kit/CLAUDE.md`, the schema line of `scripts/CLAUDE.md`).
+- `demo/index.html`: an element of it (`demo/INDEX.md`); its icons in `demo/icons.js`.
+- `kit/choices.ts`: an option where it answers a choice, and the `avoid`s that send to it (`kit/INDEX.md`, the schema line of `scripts/INDEX.md`).
 - `package.json` only if `sideEffects` would miss its define file.
 
 ## Brief and gate
 
-1. Brief the `builder` with "A stack layer, to the builder" in `.claude/skills/build-loop/briefs.md`: SCOPE the list above, READ `kit/CLAUDE.md`, the base class's file in `kit/core/`, the nearest folder's manifest, the decisions it leans on; WHAT TO BUILD as behaviour.
+1. Brief the `builder` with "A stack layer, to the builder" in `.claude/skills/build-loop/briefs.md`: SCOPE the list above, READ `kit/INDEX.md`, the base class's file in `kit/core/`, the nearest folder's manifest, the decisions it leans on; WHAT TO BUILD as behaviour.
 2. The builder runs `npm run build`, `npm run check:static`, `npm run validate` on the manifest's examples, and `node scripts/check.mjs --only <id>`.
 3. `node scripts/stack.mjs done <L-n>`, then `node scripts/stack.mjs batch`.
 4. A new interactive component is high risk: review it (`.claude/skills/review-cycle/SKILL.md`). Record it in `docs/STATE.md` with its picks, as not reviewed until then.

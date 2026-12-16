@@ -7,7 +7,7 @@ const across = (attrs = '') => `<ui-list orientation="horizontal"${attrs} style=
 const KEY_AXIS = "Down and Up on a vertical list, Right and Left on a horizontal one (mirrored right to left), scroll it by one child";
 const KEY_ENDS = "Home and End scroll it to its start and its end";
 
-/** <ui-list>. Authoring and consuming rules: ../../CLAUDE.md */
+/** <ui-list>. Authoring and consuming rules: ../../INDEX.md */
 export default defineComponent({
   id: "list",
   tag: "ui-list",

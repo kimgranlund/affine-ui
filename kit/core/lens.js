@@ -7,7 +7,7 @@
  *
  * startLens({ attribute, value }, { root = document } = {}) → { stop, settled }  (D180)
  *   `settled` resolves after the first scan (at once where the lens is unsupported); `stop()` is safe twice and settles a scan not yet made. `root` is the document or the element whose surfaces are lensed.
- *   The page names the material (the kit names none: a component reads its relief's roles, and the page picks the material, tokens/CLAUDE.md):
+ *   The page names the material (the kit names none: a component reads its relief's roles, and the page picks the material, tokens/INDEX.md):
  *   `attribute` is the attribute a region names its material by, `value` Liquid Glass's name in it.
  *   - Where: an element whose nearest region with `attribute` (itself included) has `value`, and whose own computed `backdrop-filter` is not
  *     `none`: the lifted and floating surfaces the material gives a backdrop filter (tokens/materials/materials.css), and nothing else, so a

@@ -1,6 +1,6 @@
 import { defineTokens } from '../manifest.ts';
 
-/** Container levels. Authoring and consuming rules: ../CLAUDE.md */
+/** Container levels. Authoring and consuming rules: ../INDEX.md */
 export default defineTokens({
   id: "levels",
   title: "Container levels",

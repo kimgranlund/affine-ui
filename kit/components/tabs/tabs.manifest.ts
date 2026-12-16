@@ -7,7 +7,7 @@ const example = tabs();
 const at = (v: string) => `ui-tab[value=${v}]`;
 const picked = (v: string) => ({ [at(v)]: { "aria-selected": "true" }, [`ui-tab-panel[value=${v}]`]: { hidden: null } });
 
-/** <ui-tabs>. Authoring and consuming rules: ../../CLAUDE.md */
+/** <ui-tabs>. Authoring and consuming rules: ../../INDEX.md */
 export default defineComponent({
   id: "tabs",
   tag: "ui-tabs",

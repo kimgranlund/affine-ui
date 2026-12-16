@@ -1,6 +1,6 @@
 import { defineTokens } from '../manifest.ts';
 
-/** Colour. Authoring and consuming rules: ../CLAUDE.md */
+/** Colour. Authoring and consuming rules: ../INDEX.md */
 export default defineTokens({
   id: "color",
   title: "Colour",

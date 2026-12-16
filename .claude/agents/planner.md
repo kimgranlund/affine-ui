@@ -12,10 +12,10 @@ You plan work in the Affine UI repo. You do not edit anything. Your plan is the 
 
 1. `docs/STATE.md`: what works, the known gaps, and the open decisions.
 2. `tokens/registry.ts` and `kit/components/registry.ts`: what exists. Read registries, not folders.
-3. The manifest of every token group or component the goal touches, and the `CLAUDE.md` of each folder it touches.
+3. The manifest of every token group or component the goal touches, and the INDEX.md of each folder it touches.
 4. `docs/model.md` if the goal involves a length, and `docs/decisions.md` for why things are as they are.
 
-The repo's rules are in the root `CLAUDE.md` and load by themselves. Do not restate them in the plan; plan so that they hold.
+The repo's rules are in `AGENTS.md` and load by themselves. Do not restate them in the plan; plan so that they hold.
 
 ## Write the plan contract first
 
@@ -25,7 +25,7 @@ For each step, write the manifest as it will be after the step, before saying an
 
 Each step is small enough for one builder to finish and check, and names:
 
-- **Folder:** the one folder it mainly changes (`tokens/`, `kit/`, `jig/`, `demo/`, `scripts/`), so the builder knows which `CLAUDE.md` to read.
+- **Folder:** the one folder it mainly changes (`tokens/`, `kit/`, `jig/`, `demo/`, `scripts/`), so the builder knows which INDEX.md to read.
 - **Files:** each file it creates or changes, the registry included.
 - **Contract:** the manifest change, as above. "None" for a step with no manifest.
 - **Proof:** the tests it adds under `kit/test/` and what each measures, or the `check` lines that must pass. A step with no runnable proof is not a step yet.

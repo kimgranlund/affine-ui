@@ -18,7 +18,7 @@ const many = cities(' name="cities" multiple');
 const at = (c: string) => `ui-option[value="${c}"]`;
 const text = '[data-part="text"]';
 
-/** <ui-combobox>. Authoring and consuming rules: ../../CLAUDE.md */
+/** <ui-combobox>. Authoring and consuming rules: ../../INDEX.md */
 export default defineComponent({
   id: "combobox",
   tag: "ui-combobox",

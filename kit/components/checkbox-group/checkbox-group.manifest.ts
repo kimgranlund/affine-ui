@@ -2,7 +2,7 @@ import { defineComponent } from '../../manifest.ts';
 
 const boxes = '<ui-checkbox value="basil">Basil</ui-checkbox><ui-checkbox value="dill">Dill</ui-checkbox><ui-checkbox value="sage">Sage</ui-checkbox>';
 
-/** <ui-checkbox-group>. Authoring and consuming rules: ../../CLAUDE.md */
+/** <ui-checkbox-group>. Authoring and consuming rules: ../../INDEX.md */
 export default defineComponent({
   id: "checkbox-group",
   tag: "ui-checkbox-group",

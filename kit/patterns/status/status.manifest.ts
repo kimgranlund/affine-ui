@@ -1,6 +1,6 @@
 import { definePattern } from '../../manifest.ts';
 
-/** <span class="status">. Authoring and consuming rules: ../CLAUDE.md */
+/** <span class="status">. Authoring and consuming rules: ../INDEX.md */
 export default definePattern({
   id: "status",
   summary: "A black circle and a word: stable is muted, experimental is a circle in the accent and the word in ink. No length: the circle is followed by a no-break space.",

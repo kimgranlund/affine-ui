@@ -1,7 +1,7 @@
 import { defineTokens } from '../manifest.ts';
 
 /**
- * Elevation. Authoring and consuming rules: ../CLAUDE.md
+ * Elevation. Authoring and consuming rules: ../INDEX.md
  * `derived` is empty here on purpose: `scripts/theme.mjs` (`elevationCasts`) and `scripts/build/tokens.mjs` (`withGenerated`) generate the casts from `constants` and every reader of the groups sees them (D82). Change a constant here and in elevation.css together.
  */
 export default defineTokens({

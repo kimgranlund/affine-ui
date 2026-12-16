@@ -7,7 +7,7 @@ const KEYS = [
   "Disabled options are skipped",
 ];
 
-/** <ui-select>. Authoring and consuming rules: ../../CLAUDE.md */
+/** <ui-select>. Authoring and consuming rules: ../../INDEX.md */
 export default defineComponent({
   id: "select",
   tag: "ui-select",

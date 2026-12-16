@@ -2,7 +2,7 @@
    (the toggle's end margin, up to --tree-item-label-start), then the label on one line, cut with an ellipsis when it is wider than the row. Its group follows, indented by a slot and a gutter, shown while
    it is expanded. The row's ground is a ::before inside the row, one --tree-item-ground-inset in from each edge of it, so a tint or a ring never covers
    the child items, and the tree's focus ring, drawn on the ground at no offset (D66), lies inside the row's own clip and above no neighbour's ground.
-   Source of this component's look. Contract: tree-item.manifest.ts. A page links this file, after tree.css; see kit/CLAUDE.md. */
+   Source of this component's look. Contract: tree-item.manifest.ts. A page links this file, after tree.css; see kit/INDEX.md. */
 
 @layer kit {
   /* tokens */

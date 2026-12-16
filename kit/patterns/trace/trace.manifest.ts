@@ -19,7 +19,7 @@ const ALL = list(
   + step('running', spinner, 'Running', 'search_files', '2s'),
 );
 
-/** <ol class="trace">. Authoring and consuming rules: ../CLAUDE.md */
+/** <ol class="trace">. Authoring and consuming rules: ../INDEX.md */
 export default definePattern({
   id: "trace",
   summary: "The steps an agent took, one row each, one control height tall: a status icon or a spinner, the name, an outcome badge on a failed or stopped step, the time. A step with detail is a disclosure whose summary is the row, its caret at the trailing end; a step with none is a row with no caret.",

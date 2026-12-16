@@ -1,5 +1,5 @@
 @property --site-column { syntax: '<length>'; inherits: true; initial-value: 0px; }
-/* The site's own rules (site/CLAUDE.md): only what no pattern owns. In the layer `site`, after `kit`, so it beats the kit and loses to any unlayered rule.
+/* The site's own rules (site/INDEX.md): only what no pattern owns. In the layer `site`, after `kit`, so it beats the kit and loses to any unlayered rule.
    It styles no pattern class (.sheet, .index, .tag, .status, .count, .grid, .story, .specimens): the pattern lanes own those. No length literal. */
 @layer site {
   /* The page has no margin of its own: its edges are the page margin, as the grid overlay draws them (the browser's 8px body margin would shift the sheet from it). */

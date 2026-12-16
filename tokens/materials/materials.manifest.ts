@@ -1,7 +1,7 @@
 import { defineTokens } from '../manifest.ts';
 
 /**
- * Materials. Authoring and consuming rules: ../CLAUDE.md
+ * Materials. Authoring and consuming rules: ../INDEX.md
  * `constants` mirrors the :root block of materials.css; the five material scopes after its `/* rules *\/` comment are held by `check` (each sets every relief role, and nothing else).
  */
 export default defineTokens({

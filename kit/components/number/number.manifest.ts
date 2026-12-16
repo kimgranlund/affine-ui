@@ -1,6 +1,6 @@
 import { defineComponent } from '../../manifest.ts';
 
-/** <ui-number>. Authoring and consuming rules: ../../CLAUDE.md */
+/** <ui-number>. Authoring and consuming rules: ../../INDEX.md */
 export default defineComponent({
   id: "number",
   tag: "ui-number",

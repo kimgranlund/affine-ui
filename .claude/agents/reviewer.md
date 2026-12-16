@@ -18,8 +18,8 @@ A fix that follows its brief but breaks a recorded decision is a plan defect for
 
 1. **Read the plan's contracts**, then the manifests in the diff. Each manifest must say what its step's contract says. Read the manifest before the source.
 2. **Run it yourself:** `npm run build`, then `npm run check`. The build must leave the tree unchanged (`git status --short` empty, `node_modules` aside): a change means a generated file was stale or edited by hand. The check must exit 0 with no `skip` line and the per-engine differences `docs/STATE.md` names.
-3. **Read the diff** (`git diff <range>`) against the rules in the root `CLAUDE.md` and the `CLAUDE.md` of each folder touched. What `check` cannot see is yours to see:
-   - A token-driven `line-height` on an element that declares `--F` (`tokens/CLAUDE.md`).
+3. **Read the diff** (`git diff <range>`) against the rules in `AGENTS.md` and the INDEX.md of each folder touched. What `check` cannot see is yours to see:
+   - A token-driven `line-height` on an element that declares `--F` (`tokens/INDEX.md`).
    - A new geometry number nobody confirmed, or an item from "Open decisions" in `docs/STATE.md` decided silently.
    - A test that cannot fail: one that asserts what it just set, or measures nothing.
    - A component with a shadow root, or one that moves, wraps or removes a child the author wrote, or a demo using anything but public surface.
@@ -50,6 +50,6 @@ Screenshots go in the brief's SHOTS, the shots folder beside the lane's record i
 VERDICT   pass | fail
 CHECK     the exit code, the pass count per engine, every FAIL or skip line verbatim
 FINDINGS  numbered; each: blocking or note, file:line, what is wrong, evidence, "builder" or "plan defect"
-LEARNING  "none", or one candidate for an entry file or a rule as "when X, do Y, because Z" (root CLAUDE.md, Learning). Do not write it yourself
+LEARNING  "none", or one candidate for an entry file or a rule as "when X, do Y, because Z" (AGENTS.md, Learning). Do not write it yourself
 UNPROVEN  new checks you could not make fail, or parts you could not verify, and why
 ```

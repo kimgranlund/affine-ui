@@ -1,6 +1,6 @@
 /* <ui-tab>: one row H tall, its text two margins in from each end, on the tint ground while selected. Its text size is its own
    property. The focus ring is drawn on its edge (no offset, D66).
-   Source of this component's look. Contract: tab.manifest.ts. A page links tabs.css, then this file; see kit/CLAUDE.md. */
+   Source of this component's look. Contract: tab.manifest.ts. A page links tabs.css, then this file; see kit/INDEX.md. */
 
 @layer kit {
   /* tokens */

@@ -1,6 +1,6 @@
 import { definePattern } from '../../manifest.ts';
 
-/** <form class="form">. Authoring and consuming rules: ../CLAUDE.md */
+/** <form class="form">. Authoring and consuming rules: ../INDEX.md */
 export default definePattern({
   id: "form",
   summary: "A form laid out as a column: fields and field groups a group-gap apart, an optional error summary, the actions last.",

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The repository script of a Claude Code cloud session (L-393). Idempotent and safe locally: it installs only what is missing and changes nothing else.
 # A SessionStart hook runs it in single-repository sessions (.claude/settings.json); in a project thread or a multi-repository session no hook runs,
-# so the entry's start check calls it by hand (CLAUDE.md). It exits non-zero and lists what failed.
+# so the entry's start check calls it by hand (AGENTS.md). It exits non-zero and lists what failed.
 #
 # The ENVIRONMENT setup script is the user's to paste (it runs as root, within five minutes, with no variables, before the repository is known to be cloned).
 # Its whole text, independent of the repository; the version is playwright-core's in package-lock.json (`check` holds the two equal):

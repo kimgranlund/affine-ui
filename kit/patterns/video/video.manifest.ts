@@ -1,6 +1,6 @@
 import { definePattern } from '../../manifest.ts';
 
-/** <video class="video" controls>. Authoring and consuming rules: ../CLAUDE.md */
+/** <video class="video" controls>. Authoring and consuming rules: ../INDEX.md */
 export default definePattern({
   id: "video",
   summary: "A native video player as wide as its container, in a 16 to 9 box on the track ground (the poster area), with the surface corners and the browser's own controls, seeking included.",

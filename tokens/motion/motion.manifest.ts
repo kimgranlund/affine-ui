@@ -1,6 +1,6 @@
 import { defineTokens } from '../manifest.ts';
 
-/** Motion. Authoring and consuming rules: ../CLAUDE.md */
+/** Motion. Authoring and consuming rules: ../INDEX.md */
 export default defineTokens({
   id: "motion",
   title: "Motion",

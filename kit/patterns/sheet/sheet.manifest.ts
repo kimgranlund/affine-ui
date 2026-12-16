@@ -1,6 +1,6 @@
 import { definePattern } from '../../manifest.ts';
 
-/** <article class="sheet">. Authoring and consuming rules: ../CLAUDE.md */
+/** <article class="sheet">. Authoring and consuming rules: ../INDEX.md */
 export default definePattern({
   id: "sheet",
   summary: "A page drawn as a ruled sheet on twelve fluid columns (tokens/page): a head, then parts, each a label of two columns beside a body of ten, one rule between neighbours. A part folds to label above body when its label would be narrower than 12F, with no media query.",

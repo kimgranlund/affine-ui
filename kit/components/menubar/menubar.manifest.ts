@@ -16,7 +16,7 @@ const at = (v: string) => `ui-menu-item[value="${v}"]`;
 const menu = (id: string) => `ui-menu[for="k-${id}"]:state(open)`;
 const none = { [menu('file')]: false, [menu('edit')]: false, [menu('view')]: false };
 
-/** <ui-menubar>. Authoring and consuming rules: ../../CLAUDE.md */
+/** <ui-menubar>. Authoring and consuming rules: ../../INDEX.md */
 export default defineComponent({
   id: "menubar",
   tag: "ui-menubar",

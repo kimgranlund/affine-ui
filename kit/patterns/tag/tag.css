@@ -1,6 +1,6 @@
 /* <span class="tag">: the tag pattern. A name in the mono face, one nested control tall, a margin at each side, a line of the edge colour, no fill.
    Its margin makes its box exactly one body line, so a line (and an index row) that holds one is no taller than a line without. Source of this pattern's look. Contract: tag.manifest.ts.
-   A page links this file; see kit/patterns/CLAUDE.md. Each fallback is over 14, the tag's own font size at 16px (as badge.css). */
+   A page links this file; see kit/patterns/INDEX.md. Each fallback is over 14, the tag's own font size at 16px (as badge.css). */
 
 @layer kit {
   /* tokens */

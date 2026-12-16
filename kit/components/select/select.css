@@ -1,5 +1,5 @@
 /* <ui-select>: the element is the select. A box with an optional icon, the chosen text and a chevron, and a list the author wrote that opens under it.
-   Source of this component's look. Contract: select.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
+   Source of this component's look. Contract: select.manifest.ts. A page links this file, after its base's; see kit/INDEX.md. */
 
 /* Three columns on one row (D85, docs/model.md "End cells"): a start cell, the value, an end cell. The chevron's end is a square cell inside
    the border (the column H less two borders, the glyph centred in it, L-100); so is the start when an

@@ -4,7 +4,7 @@ const PANEL = "<block-trigger storage-key=\"\"><block-trigger-handle data-part=\
 
 const PLACES = ["top-left", "top", "top-right", "right", "bottom-right", "bottom", "bottom-left", "left"];
 
-/** <block-trigger>, the floating trigger. Consuming and authoring rules: ../CLAUDE.md */
+/** <block-trigger>, the floating trigger. Consuming and authoring rules: ../INDEX.md */
 export default defineBlock({
   id: "trigger",
   tag: "block-trigger",

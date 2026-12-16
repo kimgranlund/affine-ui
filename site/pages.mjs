@@ -1,4 +1,4 @@
-// The site's pages, from the registries and manifests: pure, so build, check and the heavy fixture all call it the same way (site/CLAUDE.md).
+// The site's pages, from the registries and manifests: pure, so build, check and the heavy fixture all call it the same way (site/INDEX.md).
 // sitePagesFrom({ index, catalog, components, patterns, blocks, shells, tokens, version, news, stories, prototypes, palettes }) → { routes: [{ path, title, kind, id, sheet, tables: [{ id, columns, rows }], specimens: [markup], html }] }
 //   catalog     kit/catalog.json's shape (catalog() in scripts/build/catalog.mjs): a component's settings, parts, events, states, accessibility, rules and examples
 //   components  the component manifests: their properties, which the catalog leaves out on purpose

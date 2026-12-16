@@ -15,7 +15,7 @@ You are the orchestrator. Publish only at the user's word, and only from a green
 ## Pages
 
 1. Each generated page is a row of `docs/registry.ts` (kind generated): its artifact's URL, its source file, its `local` copy in `artifacts/` (D213) and the hash it was published at. `npm run check` prints a `stale` line for each page behind its source.
-2. Copy `.green/green-<n>/<file>` to the row's `local` (`artifacts/<id>/index.html`) and write the hash the batch printed into `published`; `check:static` must pass (it holds the copy to the hash). Commit both by path (the root `CLAUDE.md`, Record a decision).
+2. Copy `.green/green-<n>/<file>` to the row's `local` (`artifacts/<id>/index.html`) and write the hash the batch printed into `published`; `check:static` must pass (it holds the copy to the hash). Commit both by path (`AGENTS.md`, Record a decision).
 3. Read the artifact (its slug from the URL) for its live version, then upload the page from its `local` path with `publish_files`, with that version as the base. A live or snapshot page changes only at the user's word, the same way: edit its copy in `artifacts/`, commit, upload.
 4. Update the "Pages:" item of the Tracked list in `docs/STATE.md`.
 5. Kept updated (the user, 2026-12-15): after each green batch, republish every generated page its `stale` line names, Roadmap and Agent System included, without asking, and write the Runs board's rows (`docs/loops/README.md`, The run board).

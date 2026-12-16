@@ -2,7 +2,7 @@ import { definePrivateComponent } from '../../../../manifest.ts';
 
 const PANEL = "<block-trigger storage-key=\"\"><block-trigger-handle data-part=\"handle\" aria-label=\"Open the menu\">+</block-trigger-handle><div data-part=\"panel\" popover aria-label=\"Settings\"><ui-button>Theme</ui-button></div></block-trigger>";
 
-/** <block-trigger-handle>. Private to <block-trigger>; authoring and consuming rules: ../../../CLAUDE.md */
+/** <block-trigger-handle>. Private to <block-trigger>; authoring and consuming rules: ../../../INDEX.md */
 export default definePrivateComponent({
   id: "handle",
   tag: "block-trigger-handle",

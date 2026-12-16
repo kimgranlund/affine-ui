@@ -4,7 +4,7 @@ Status: maintained.
 
 What a change to Affine UI's code is held to, beyond what `npm run check` already holds. Each criterion names its probe and a case that must fail; "held by" says where it is enforced today: a check line, a review, or a queued stack layer that will make it a check line. A criterion held by review only is one a reviewer reads by hand until its check lands.
 
-The criteria come from the architecture review of 2026-12-12 (five read-only passes: kit/core, components, the layers above with the tokens, scripts and checks, and language; the findings with their file:line evidence are in `docs/loops/arch-review/result.md`). A criterion is added only from a finding, as a rule is (root `CLAUDE.md`, Learning).
+The criteria come from the architecture review of 2026-12-12 (five read-only passes: kit/core, components, the layers above with the tokens, scripts and checks, and language; the findings with their file:line evidence are in `docs/loops/arch-review/result.md`). A criterion is added only from a finding, as a rule is (`AGENTS.md`, Learning).
 
 ## How a review runs
 

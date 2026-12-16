@@ -9,7 +9,7 @@ You are the orchestrator, in the main session (`agents/orchestrator.md`, declare
 
 What 2026-11-22 showed: the orchestrator is the serial bottleneck and the source of the slips, agents are fast when one owns a piece of work whole, and a fan-out is safe only after its machine gate exists. So you coordinate and do not build: you cut the work into lanes that share no file, give each to one agent, and merge what comes back, one gate at a time.
 
-Rules live in the root `CLAUDE.md`, the folder `CLAUDE.md` files and the manifests; agents read them. Briefs follow `.claude/skills/build-loop/briefs.md`. All bookkeeping is `node scripts/loop.mjs`: never make or remove a worktree, commit, merge or write a time by hand.
+Rules live in `AGENTS.md`, the folder INDEX.md files and the manifests; agents read them. Briefs follow `.claude/skills/build-loop/briefs.md`. All bookkeeping is `node scripts/loop.mjs`: never make or remove a worktree, commit, merge or write a time by hand.
 
 **Before starting a lane, ask whether the user is waiting on the result.** If so it is a stack layer, not a lane: one purpose, in the served tree, through `node scripts/stack.mjs` (`add`, `start`, `done`); a `batch` at a pause gives the full check, the tag and the pages to publish from (`.claude/CLAUDE.md`).
 

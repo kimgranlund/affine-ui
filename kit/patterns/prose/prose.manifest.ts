@@ -4,7 +4,7 @@ const CODE = '<figure class="code" data-language="js"><figcaption data-part="bar
 const TABLE = '<div data-part="scroll" role="region" aria-label="Checks by engine" tabindex="0"><table class="table"><thead><tr><th scope="col">Engine</th><th scope="col" data-figure>Passes</th></tr></thead><tbody><tr><td>Chromium</td><td data-figure>2,983</td></tr><tr><td>Firefox</td><td data-figure>2,982</td></tr></tbody></table></div>';
 const FULL = `<div class="prose"><p>The build is <strong>green</strong>: every check passed, as <em>noted</em> in <a href="https://example.com/checks">the checks page</a>, and <code>npm run check</code> exits 0.</p><h3>What ran</h3><ul><li>Tokens<ul><li>Geometry</li><li>Colour</li></ul></li><li>Kit</li></ul><ol><li>Build</li><li>Check</li></ol><h4>Details</h4><blockquote><p>Nothing is rounded.</p></blockquote><h5>Command</h5>${CODE}<h6>Results</h6>${TABLE}<hr><p>That is all.</p></div>`;
 
-/** <div class="prose">. Authoring and consuming rules: ../CLAUDE.md */
+/** <div class="prose">. Authoring and consuming rules: ../INDEX.md */
 export default definePattern({
   id: "prose",
   summary: "Generated or rich text set as plain HTML: paragraphs, lists, h3 to h6, quotes, rules, links, inline code, strong and em, with a code block and a table nested. Blocks are a group gap apart, a heading takes the section gap above, a list's text starts one slot in.",

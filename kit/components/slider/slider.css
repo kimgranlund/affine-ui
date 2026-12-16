@@ -1,6 +1,6 @@
 /* <ui-slider>: a track that breaks around a pill handle, both drawn by the element, both the accent where filled.
    Its size (sm, md the default, lg) follows the mark of that size by rule N: the handle half the mark tall, as wide as the inset; the track (mark - 8px) / 3.
-   Source of this component's look. Contract: slider.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
+   Source of this component's look. Contract: slider.manifest.ts. A page links this file, after its base's; see kit/INDEX.md. */
 
 /* --pn is the value as a share of the range; slider.js keeps it on the element. The thumb's centre is at tw/2 + share × (100% − tw). */
 @layer kit {

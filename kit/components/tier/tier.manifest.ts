@@ -1,6 +1,6 @@
 import { defineComponent } from '../../manifest.ts';
 
-/** <ui-tier>. Authoring and consuming rules: ../../CLAUDE.md */
+/** <ui-tier>. Authoring and consuming rules: ../../INDEX.md */
 export default defineComponent({
   id: "tier",
   tag: "ui-tier",

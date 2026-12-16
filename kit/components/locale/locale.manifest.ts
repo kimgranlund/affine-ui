@@ -1,6 +1,6 @@
 import { defineComponent } from '../../manifest.ts';
 
-/** <ui-locale>. Authoring and consuming rules: ../../CLAUDE.md */
+/** <ui-locale>. Authoring and consuming rules: ../../INDEX.md */
 export default defineComponent({
   id: "locale",
   tag: "ui-locale",

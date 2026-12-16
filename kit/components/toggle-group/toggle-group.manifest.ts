@@ -11,7 +11,7 @@ const group = (attrs = '', off = '') => `<ui-toggle-group aria-label="Align"${at
 const at = (v: string) => `ui-button[value="${v}"]`;
 const pressed = (v: string, on: boolean) => ({ [at(v)]: { "aria-pressed": on ? "true" : "false" } });
 
-/** <ui-toggle-group>. Authoring and consuming rules: ../../CLAUDE.md */
+/** <ui-toggle-group>. Authoring and consuming rules: ../../INDEX.md */
 export default defineComponent({
   id: "toggle-group",
   tag: "ui-toggle-group",

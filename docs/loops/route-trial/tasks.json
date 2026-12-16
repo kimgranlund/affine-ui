@@ -471,7 +471,7 @@
       "as": "author",
       "task": "Change the value of a constant in the radius token group.",
       "expect": [
-        "tokens/CLAUDE.md#Author",
+        "tokens/INDEX.md#Author",
         "tokens/radius/radius.css",
         "tokens/radius/radius.manifest.ts"
       ]
@@ -481,7 +481,7 @@
       "as": "author",
       "task": "Add a new component to the kit.",
       "expect": [
-        "kit/CLAUDE.md#Author a component",
+        "kit/INDEX.md#Author a component",
         "kit/manifest.ts",
         "kit/components/registry.ts",
         "kit/test/index.html",
@@ -494,7 +494,7 @@
       "as": "author",
       "task": "Add a new pattern: markup and CSS on a native element.",
       "expect": [
-        "kit/patterns/CLAUDE.md#Author a pattern",
+        "kit/patterns/INDEX.md#Author a pattern",
         "kit/manifest.ts",
         "kit/patterns/registry.ts",
         "kit/test/suite.js"
@@ -505,7 +505,7 @@
       "as": "author",
       "task": "Add a new block that composes kit components.",
       "expect": [
-        "kit/blocks/CLAUDE.md#Author a block",
+        "kit/blocks/INDEX.md#Author a block",
         "kit/manifest.ts",
         "kit/blocks/registry.ts",
         "kit/test/suite.js"
@@ -516,8 +516,8 @@
       "as": "author",
       "task": "Add a new shell: the frame of a page.",
       "expect": [
-        "kit/shells/CLAUDE.md#Author a shell",
-        "kit/blocks/CLAUDE.md#Author a block",
+        "kit/shells/INDEX.md#Author a shell",
+        "kit/blocks/INDEX.md#Author a block",
         "kit/shells/registry.ts",
         "kit/test/suite.js"
       ]
@@ -527,7 +527,7 @@
       "as": "author",
       "task": "Add a dial to the jig for a new token constant.",
       "expect": [
-        "jig/CLAUDE.md#Author",
+        "jig/INDEX.md#Author",
         "kit/blocks/jig/jig.js"
       ]
     },
@@ -536,7 +536,7 @@
       "as": "author",
       "task": "Show a newly added component on the demo page.",
       "expect": [
-        "demo/CLAUDE.md#Author",
+        "demo/INDEX.md#Author",
         "demo/index.html",
         "demo/demo.js"
       ]
@@ -546,7 +546,7 @@
       "as": "author",
       "task": "Change the columns of a table on the site's sheets.",
       "expect": [
-        "site/CLAUDE.md#Author",
+        "site/INDEX.md#Author",
         "site/pages.mjs",
         "scripts/site-check.mjs"
       ]
@@ -556,7 +556,7 @@
       "as": "author",
       "task": "Add a new generated file to the build.",
       "expect": [
-        "scripts/CLAUDE.md#Author",
+        "scripts/INDEX.md#Author",
         "scripts/build/outputs.mjs",
         ".gitignore"
       ]
@@ -575,7 +575,7 @@
       "as": "author",
       "task": "Republish the site page from a green batch.",
       "expect": [
-        "artifacts/CLAUDE.md#Author",
+        "artifacts/INDEX.md#Author",
         "docs/registry.ts"
       ]
     },
@@ -584,7 +584,7 @@
       "as": "author",
       "task": "Try an undecided idea on the kit before it becomes a component.",
       "expect": [
-        "prototypes/CLAUDE.md#Author",
+        "prototypes/INDEX.md#Author",
         "prototypes/registry.ts"
       ]
     },
@@ -593,7 +593,7 @@
       "as": "author",
       "task": "Add a command to Compose that sets several attributes on a set of nodes.",
       "expect": [
-        "compose/CLAUDE.md#Author",
+        "compose/INDEX.md#Author",
         "compose/commands.js"
       ]
     },

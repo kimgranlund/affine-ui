@@ -1,5 +1,5 @@
 /* <ui-number>: a value box: a unit or an icon in a start cell, and a number set right; an end with nothing is two margins (D112, docs/model.md "End cells").
-   Source of this component's look. Contract: number.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md.
+   Source of this component's look. Contract: number.manifest.ts. A page links this file, after its base's; see kit/INDEX.md.
    The text part's own rules (white-space, the placeholder, scrolling) are in ../text-field/text-field.css.
    The block declares each token as a private name over its public one, with its value at 16px as the fallback (docs/model.md).
    The rules read the private names only. */

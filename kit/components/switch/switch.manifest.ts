@@ -1,6 +1,6 @@
 import { defineComponent } from '../../manifest.ts';
 
-/** <ui-switch>. Authoring and consuming rules: ../../CLAUDE.md */
+/** <ui-switch>. Authoring and consuming rules: ../../INDEX.md */
 export default defineComponent({
   id: "switch",
   tag: "ui-switch",

@@ -1,6 +1,6 @@
 import { definePattern } from '../../manifest.ts';
 
-/** <div class="preview">. Authoring and consuming rules: ../CLAUDE.md */
+/** <div class="preview">. Authoring and consuming rules: ../INDEX.md */
 export default definePattern({
   id: "preview",
   summary: "A live specimen of a row, alone or under a caption: nine controls wide, on the over-2 rung with an edge line, the surface radius and padding, and no shadow under Flat. In flow it stands where it is put (block-index's stage); as a manual popover anchored to a row it sits to the right of the row (to the left under rtl; its bottom on the row's when the room below is short), else under or over the row at its end side, over the rows.",

@@ -1,6 +1,6 @@
 import { defineComponent } from '../../manifest.ts';
 
-/** <ui-option>. Authoring and consuming rules: ../../CLAUDE.md */
+/** <ui-option>. Authoring and consuming rules: ../../INDEX.md */
 export default defineComponent({
   id: "option",
   tag: "ui-option",

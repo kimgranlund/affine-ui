@@ -32,7 +32,7 @@ test/            Node tests, with `rules.mjs` (what every table row is held to) 
 - **The gate** refuses a transaction that adds a validator error on any screen in any state, with the kit's own fix; an error that was there before does not block (D210). `check` lists what stands.
 - **Callers** are `person`, `agent` and `ci`, set by the door, never by the line. An agent gives a why on every write; its edit that touches more than 40 things and its screen removal become proposals (`proposals`, `accept p1`), which only a person accepts (D211).
 - **A file** is `{ format: "affine-ui.compose/1", digest, document, script }`. The script is the record: opening replays it and refuses a file whose document does not match (D212). Edit a file through a door, never by hand.
-- **Tokens:** `token set` takes a constant of `tokens/registry.ts` and refuses a derived token; `theme export` prints the jig's change set format, which `jig/CLAUDE.md` says how to apply (D208).
+- **Tokens:** `token set` takes a constant of `tokens/registry.ts` and refuses a derived token; `theme export` prints the jig's change set format, which `jig/INDEX.md` says how to apply (D208).
 - **Bindings and states** resolve at print time: `bind` reads the sample data, a state patches nodes and data, and `show` or `export` writes plain markup for one screen in one state (D207).
 - **From JS:** `createCompose` in `api.js`: `c.add({ tag, id, parent, attrs }, { why })` runs the line `add` spells and returns its Result; arguments take the row's names (`describe add`), so `in` is `parent`.
 - **As an MCP server:** `node compose/doors/cli.mjs <file> mcp`. Every call is the `agent` caller; a person accepts its proposals through the CLI.

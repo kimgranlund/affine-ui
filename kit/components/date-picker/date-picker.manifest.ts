@@ -16,7 +16,7 @@ const text = '[data-part="text"]';
 const day = (iso: string) => `ui-calendar [data-part="day"][data-date="${iso}"]`;
 const cal = '[data-part="calendar"]';
 
-/** <ui-date-picker>. Authoring and consuming rules: ../../CLAUDE.md */
+/** <ui-date-picker>. Authoring and consuming rules: ../../INDEX.md */
 export default defineComponent({
   id: "date-picker",
   tag: "ui-date-picker",

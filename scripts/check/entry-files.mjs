@@ -6,13 +6,36 @@ import { section, check, checkSources } from './shared.mjs';
 
 export default async function run(S) {
   const { budgetLines, diskFs, memoryFs, esb } = S;
-// ---- entry files: each stays inside the budget the root CLAUDE.md states ----
+// ---- entry files: each stays inside the budget AGENTS.md states ----
 section('entry files');
 {
-  const budget = /(\d+) non-blank lines per entry file, (\d+) words per line/.exec(await read('CLAUDE.md'));
-  check(!!budget, 'CLAUDE.md states the budget for entry files', 'the Learning section must say "N non-blank lines per entry file, M words per line"');
+  const budget = /(\d+) non-blank lines per entry file, (\d+) words per line/.exec(await read('AGENTS.md'));
+  check(!!budget, 'AGENTS.md states the budget for entry files', 'the Learning section must say "N non-blank lines per entry file, M words per line"');
   const [maxLines, maxWords] = budget ? [+budget[1], +budget[2]] : [0, 0];
   for (const l of await budgetLines(diskFs, maxLines, maxWords)) check(l.ok, l.what, l.detail);
+
+  // D230: AGENTS.md routes and the root CLAUDE.md only imports it (bare, at the start of a line, outside code: Claude Code skips an import in code);
+  // no folder has a CLAUDE.md but .claude/ (Claude Code's own) and .github/ (its guide moves with that folder's owner), so a folder's INDEX.md is the one home.
+  {
+    const KEEP = ['CLAUDE.md', '.claude/CLAUDE.md', '.github/CLAUDE.md'];
+    const entryProblems = async (fs) => {
+      const out = [], files = await S.entryFiles(fs), claude = (await fs.read('CLAUDE.md')) ?? '';
+      if ((await fs.read('AGENTS.md')) === null) out.push('AGENTS.md is missing');
+      const prose = claude.replace(/^ {0,3}(```|~~~)[\s\S]*?(^ {0,3}\1[^\n]*$|(?![\s\S]))/gm, '').replace(/<!--[\s\S]*?(-->|(?![\s\S]))/g, '');
+      if (!/^@AGENTS\.md\s*$/m.test(prose)) out.push('CLAUDE.md does not import AGENTS.md on a line of its own, outside code');
+      for (const f of files.filter((f) => f.endsWith('CLAUDE.md') && !KEEP.includes(f))) out.push(`${f}: a folder keeps its guide in INDEX.md, not CLAUDE.md`);
+      return out;
+    };
+    const real = await entryProblems(diskFs);
+    check(!real.length, 'entry files: AGENTS.md routes, the root CLAUDE.md imports it, and no folder has a CLAUDE.md (D230)', real.join('; '));
+    const world = { 'AGENTS.md': '# A\n', 'CLAUDE.md': '# C\n\n@AGENTS.md\n', 'kit/INDEX.md': '# kit\n' };
+    const cases = [['the world as written', world, 0], ['AGENTS.md missing', { ...world, 'AGENTS.md': undefined }, 1], ['no import', { ...world, 'CLAUDE.md': '# C\n\nRead AGENTS.md.\n' }, 1],
+      ['the import in a fence', { ...world, 'CLAUDE.md': '# C\n\n```\n@AGENTS.md\n```\n' }, 1], ['the import in a comment', { ...world, 'CLAUDE.md': '# C\n\n<!--\n@AGENTS.md\n-->\n' }, 1],
+      ['the import indented', { ...world, 'CLAUDE.md': '# C\n\n    @AGENTS.md\n' }, 1], ['a folder CLAUDE.md', { ...world, 'kit/CLAUDE.md': '# kit\n' }, 1], ['.claude/CLAUDE.md', { ...world, '.claude/CLAUDE.md': '# c\n' }, 0]];
+    const missed = [];
+    for (const [what, map, want] of cases) { const m = Object.fromEntries(Object.entries(map).filter(([, v]) => v !== undefined)); if ((await entryProblems(memoryFs(m))).length !== want) missed.push(what); }
+    check(!missed.length, `entry files: the D230 rule refuses a missing AGENTS.md, a missing or hidden import and a folder CLAUDE.md, and passes the world and .claude/CLAUDE.md (${cases.length} fixtures)`, missed.join('; '));
+  }
 
   // The entry runs every section module (L-323): a dropped `await import` would drop a whole section and print nothing. Modules that are not sections are named here.
   // The entry is reprinted by esbuild first (L-343): comments are gone, a call inside a block or after a condition is indented (or folded away when the condition is false), so a call at column 0 of the reprint runs

@@ -1,5 +1,5 @@
 /* <audio class="audio" controls>: the audio pattern. A native player as wide as its container, with the control radius and a ring at no offset. Its height is the browser's.
-   Runs no script: a renderer checks the URL with mediaUrl (kit/core/media.js) before it writes src. Source of this pattern's look. Contract: audio.manifest.ts. A page links this file; see kit/patterns/CLAUDE.md. */
+   Runs no script: a renderer checks the URL with mediaUrl (kit/core/media.js) before it writes src. Source of this pattern's look. Contract: audio.manifest.ts. A page links this file; see kit/patterns/INDEX.md. */
 
 @layer kit {
   /* tokens */

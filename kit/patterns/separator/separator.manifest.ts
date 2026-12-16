@@ -1,6 +1,6 @@
 import { definePattern } from '../../manifest.ts';
 
-/** <hr class="separator">. Authoring and consuming rules: ../CLAUDE.md */
+/** <hr class="separator">. Authoring and consuming rules: ../INDEX.md */
 export default definePattern({
   id: "separator",
   summary: "A rule in the line colour at the border width. With aria-orientation=\"vertical\" it stands upright and takes the height of its row.",

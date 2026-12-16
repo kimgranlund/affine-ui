@@ -2,8 +2,8 @@
    with a figure.code and a table.table in a scroll part nested as they are. Every block is a body line of --type-line-body; the blocks are spaced by the group gap, a heading takes the section gap above it, and a list's text starts one slot in
    (S, the room an icon takes in a row, so a marker takes the room an icon would; a nested list one slot more). A quote's text starts at the text edge, 2M (D112), its rule inside it.
    Only a top margin is set, on every block but the first, so the first child's top and the last child's bottom are the container's and the prose sits flush in a turn's body. The prose sets no width: the turn does.
-   The sizes of h3 and h4 differ from the body's, so each fallback that is a length in em is divided by its size over 16 (kit/patterns/CLAUDE.md, 6).
-   Source of this pattern's look. Contract: prose.manifest.ts. A page links this file after the CSS of the components inside it (figure.code, table.table); see kit/patterns/CLAUDE.md. */
+   The sizes of h3 and h4 differ from the body's, so each fallback that is a length in em is divided by its size over 16 (kit/patterns/INDEX.md, 6).
+   Source of this pattern's look. Contract: prose.manifest.ts. A page links this file after the CSS of the components inside it (figure.code, table.table); see kit/patterns/INDEX.md. */
 
 @layer kit {
   /* tokens */

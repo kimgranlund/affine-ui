@@ -1,5 +1,5 @@
 /* <kbd class="kbd">: the kbd pattern, a key hint with the values of ui-input's kbd: one nested control tall, a margin at each side, a line border, muted.
-   Source of this pattern's look. Contract: kbd.manifest.ts. A page links this file; see kit/patterns/CLAUDE.md.
+   Source of this pattern's look. Contract: kbd.manifest.ts. A page links this file; see kit/patterns/INDEX.md.
    Each fallback is over 14, the key's own font size at 16px (as ui-input's kbd). */
 
 @layer kit {

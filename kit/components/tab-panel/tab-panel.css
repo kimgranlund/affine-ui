@@ -1,5 +1,5 @@
 /* <ui-tab-panel>: a block, shown while its tab is selected. A tab stop, so its focus ring follows its corner.
-   Source of this component's look. Contract: tab-panel.manifest.ts. A page links tabs.css, then this file; see kit/CLAUDE.md. */
+   Source of this component's look. Contract: tab-panel.manifest.ts. A page links tabs.css, then this file; see kit/INDEX.md. */
 
 @layer kit {
   /* tokens */

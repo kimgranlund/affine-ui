@@ -1,7 +1,7 @@
 /* <table class="index">: the index pattern, a ruled list of what exists. Every row is one control tall (--control-height) wherever it holds text, a tag or a count: a cell is one body line between a margin above and a margin less a border below, its rule inside its box.
    Cells are padded one text edge at each side and the first and last of a row sit flush, so the text lines up with the sheet's; the head is muted at label size over a rule of the edge colour; a column marked data-figure is end-aligned and its
    body cells are mono with tabular figures; a sorted heading (aria-sort) is ink with an arrow after it, in ink; a row that holds a link takes the hover step under the pointer and the press step while held; a row with none does not. A text cell wraps at word boundaries only, so a word longer than its column widens the table (put it in a box that scrolls: a sheet's body); a head cell and a figure cell never wrap; a column whose heading is marked data-prose is at least a sidebar wide. Parts: the caption, the head (thead) and the body (tbody).
-   The head cells set their own font size, so their fallbacks are over 14, the label at 16px (as badge.css). Source of this pattern's look. Contract: index.manifest.ts. A page links this file; see kit/patterns/CLAUDE.md. */
+   The head cells set their own font size, so their fallbacks are over 14, the label at 16px (as badge.css). Source of this pattern's look. Contract: index.manifest.ts. A page links this file; see kit/patterns/INDEX.md. */
 
 @layer kit {
   /* tokens */

@@ -3,7 +3,7 @@ import { definePattern } from '../../manifest.ts';
 const media = (kind: 'icon' | 'img' | null) => kind === 'icon' ? '<ui-icon data-part="media" name="file"></ui-icon>' : kind === 'img' ? '<img data-part="media" alt="" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">' : '';
 const chip = (m: 'icon' | 'img' | null, meta: boolean, remove: boolean) => `<span class="chip">${media(m)}<span data-part="name">report.pdf</span>${meta ? '<span data-part="meta">2 MB</span>' : ''}${remove ? '<button type="button" data-part="remove" aria-label="Remove report.pdf"><ui-icon name="x"></ui-icon></button>' : ''}</span>`;
 
-/** <span class="chip">. Authoring and consuming rules: ../CLAUDE.md */
+/** <span class="chip">. Authoring and consuming rules: ../INDEX.md */
 export default definePattern({
   id: "chip",
   summary: "A quiet filled label for a thing, such as a file or a person, one control height tall: an optional media in a cell H square, a name that ellipsizes at one line, a muted meta that never shrinks, and an optional remove button in a cell H square at the inline end.",

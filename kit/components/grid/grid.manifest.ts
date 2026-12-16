@@ -7,7 +7,7 @@ const long = table(Array.from({ length: 14 }, (_, i) => row(420 - i)).join(''));
 const links = table('<tr><td>412</td><td><a href="#b412">main</a></td><td data-figure>62s</td></tr><tr><td>411</td><td><a href="#b411">loop/grid</a></td><td data-figure>58s</td></tr><tr><td>410</td><td><a href="#b410">loop/tree</a></td><td data-figure>70s</td></tr>');
 const mid = "tbody tr:nth-child(2) td:nth-child(2)";
 
-/** <ui-grid>. Authoring and consuming rules: ../../CLAUDE.md */
+/** <ui-grid>. Authoring and consuming rules: ../../INDEX.md */
 export default defineComponent({
   id: "grid",
   tag: "ui-grid",

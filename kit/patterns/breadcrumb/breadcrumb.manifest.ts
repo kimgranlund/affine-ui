@@ -1,6 +1,6 @@
 import { definePattern } from '../../manifest.ts';
 
-/** <nav class="breadcrumb">. Authoring and consuming rules: ../CLAUDE.md */
+/** <nav class="breadcrumb">. Authoring and consuming rules: ../INDEX.md */
 export default definePattern({
   id: "breadcrumb",
   summary: "The path to the current page: a nav holding an ordered list of links, a slash between them, the last one the current page.",

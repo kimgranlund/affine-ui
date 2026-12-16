@@ -1,6 +1,6 @@
 import { definePattern } from '../../manifest.ts';
 
-/** <table class="index">. Authoring and consuming rules: ../CLAUDE.md */
+/** <table class="index">. Authoring and consuming rules: ../INDEX.md */
 export default definePattern({
   id: "index",
   summary: "A native table drawn as a ruled index: rows one control tall, a muted head over an edge rule, mono tabular figures, an arrow on the sorted heading, the scale's hover ground under the pointer. The first and last cell of a row sit flush.",

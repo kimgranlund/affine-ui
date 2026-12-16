@@ -4,7 +4,7 @@ const AGENT = '<article class="turn" data-from="agent" aria-label="Assistant sai
 const PERSON = '<article class="turn" data-from="person" aria-label="You said"><div data-part="body"><p>Is the build green?</p></div></article>';
 const ACTIONS = '<div data-part="actions"><ui-button variant="quiet" size="sm" aria-label="Copy"><ui-icon name="copy"></ui-icon></ui-button><ui-button variant="quiet" size="sm" aria-label="Edit"><ui-icon name="pencil-simple"></ui-icon></ui-button></div>';
 
-/** <article class="turn">. Authoring and consuming rules: ../CLAUDE.md */
+/** <article class="turn">. Authoring and consuming rules: ../INDEX.md */
 export default definePattern({
   id: "turn",
   summary: "One message of a chat: an agent's turn is its avatar and a column of the message at most one measure wide, with no surface, the avatar centred on the body's first line; a person's turn is a lifted surface at the inline end, as wide as its text, never past the measure.",

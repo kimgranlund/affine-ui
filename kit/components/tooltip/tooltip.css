@@ -1,5 +1,5 @@
 /* <ui-tooltip>: a short text that describes its trigger, in the top layer, anchored to the trigger by CSS (kit/core/popup.js states what this file must carry).
-   Source of this component's look. Contract: tooltip.manifest.ts. A page links this file; see kit/CLAUDE.md.
+   Source of this component's look. Contract: tooltip.manifest.ts. A page links this file; see kit/INDEX.md.
    A sibling of ui-popover (its token block, closed rule and placement rules). Its hover bridge is in tooltip.js, from the pointer's place:
    no box covers its text, which the pointer hits and selects.
    Its text is the label role, one step under the body text around it. The tooltip sets that size on itself, so an em fallback here resolves

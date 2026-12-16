@@ -19,13 +19,13 @@ npm run serve      # then open http://127.0.0.1:8080/examples/plain-html/
 
 ## For coding agents
 
-This section is for using the kit. `CLAUDE.md` is for changing Affine itself; you do not need it to write markup.
+This section is for using the kit. `AGENTS.md` is for changing Affine itself; you do not need it to write markup.
 
 Start at `@affine-ui/catalog/index.json` (`https://cdn.jsdelivr.net/npm/@affine-ui/catalog@0.45.0/index.json`): every component, pattern, block and shell with its `use`, props, parts and example; from the release after 0.45.0 also the files each loads (`load`), what it needs at run time (`requires`), the registries of the packages (tokens, icons and kit), and `page`, a whole page that loads any part through the loader with no bundler (`examples/plain-html/loader.html`, with the CDN's addresses); and `examples`, whole pages by kind that pass the validator, each the source text to read or paste: `examples/pages/app.html`, `examples/pages/dashboard.html`, `examples/pages/form.html`, `examples/pages/report.html`, `examples/pages/settings.html`.
 
 1. Load it: a page needs no install. From the release after 0.45.0, copy `page` from `index.json` (or `https://cdn.jsdelivr.net/npm/@affine-ui/catalog@0.45.0/examples/form.html`, a whole page): its import map and links read `https://cdn.jsdelivr.net/npm/@affine-ui/kit@0.45.0/` and `https://cdn.jsdelivr.net/npm/@affine-ui/tokens@0.45.0/`, and each package's `llms.txt` there says where to start. With a bundler, `npm install @affine-ui/kit @affine-ui/catalog` (the kit brings `@affine-ui/tokens`). To work on Affine itself, clone the repository, run `npm ci` and `npm run build`: it writes the packages to `dist/packages/`.
 2. Find the part: [kit/choices.ts](kit/choices.ts) answers "which element for this job" (with the npm package, the `choices` key of the catalog's `catalog.json`); the registries list every element (with the npm package, `index.json`): [components](kit/components/registry.ts), [patterns](kit/patterns/registry.ts), [blocks](kit/blocks/registry.ts), [shells](kit/shells/registry.ts).
-3. Read its manifest. With the npm package, `entries/<tag>.json` in `@affine-ui/catalog` is the whole entry of one element (`entries/ui-button.json`), found through `index.json`. In a clone, `kit/components/<id>/<id>.manifest.ts` (`<id>` is the tag without `ui-`) holds the same: props, parts, states, accessibility and `avoid`, whose `instead` names the element to use; the shape is [kit/manifest.ts](kit/manifest.ts), and how to use a component is [kit/CLAUDE.md](kit/CLAUDE.md). The `.ts` files are for one working on Affine itself.
+3. Read its manifest. With the npm package, `entries/<tag>.json` in `@affine-ui/catalog` is the whole entry of one element (`entries/ui-button.json`), found through `index.json`. In a clone, `kit/components/<id>/<id>.manifest.ts` (`<id>` is the tag without `ui-`) holds the same: props, parts, states, accessibility and `avoid`, whose `instead` names the element to use; the shape is [kit/manifest.ts](kit/manifest.ts), and how to use a component is [kit/INDEX.md](kit/INDEX.md). The `.ts` files are for one working on Affine itself.
 4. Generate UI as data: `@affine-ui/catalog` holds `index.json` (prompt-sized, read it first), `entries/<tag>.json` (one element), `schemas/<tag>.schema.json` (one JSON Schema per component, block and shell), `catalog.json` and `catalog.md` (the whole catalog, with its `choices` and the token guidance), and `a2ui.json`, an A2UI table that `@affine-ui/kit/core/a2ui.js` turns into markup. They are generated, so they are in the built package and not in git ([the catalog package](packages/catalog/README.md), [the kit package](packages/kit/README.md), [the tokens package](packages/tokens/README.md), [the icons package](packages/icons/README.md)).
 5. Check what you wrote: in a project run `npm install -D @affine-ui/catalog`, then `npx affine-ui-validate --fragment page.html`; without the install, `npx -p @affine-ui/catalog affine-ui-validate --fragment page.html` fetches it. From a clone run `npm run validate -- --fragment examples/agent/page.html`. It prints one line per finding with the element, the rule and what is wrong, and exits 0 with no error, 1 with an error, 2 if it could not run (the source is [scripts/validate.mjs](scripts/validate.mjs)). `--fragment` reports neither `within` nor `needs-name`: validate a whole page, without it, to see those two.
 6. Design by lines (from the release after 0.45.0): `npx -p @affine-ui/compose affine-ui-compose describe` lists the commands of Compose, the command kernel; `npx -p @affine-ui/compose affine-ui-compose design.json mcp` serves a design file to an agent over MCP, four tools (describe, read, plan, edit), each edit checked by the validator ([the compose package](packages/compose/README.md)).
@@ -38,7 +38,7 @@ Rules, each checkable by the validator unless it says it is a judgement:
 - Name every control: wrap it in `ui-field` with a `label`, or give it an `aria-label` (`field-needs-label`, `needs-name`).
 - Put no native `input`, `select`, `textarea` or `button` inside a kit element (`native-control`).
 - Pick the element by [kit/choices.ts](kit/choices.ts), not by habit: a judgement, the validator cannot tell.
-- Read a length from a token (`--control-height`, `--control-margin`), never a literal: a judgement; see [tokens/CLAUDE.md](tokens/CLAUDE.md).
+- Read a length from a token (`--control-height`, `--control-margin`), never a literal: a judgement; see [tokens/INDEX.md](tokens/INDEX.md).
 
 Without a clone, fetch any committed file at `https://raw.githubusercontent.com/kimgranlund/affine-ui/main/<path>`. The raw route serves only files in git. `kit/catalog.md`, `kit/catalog.json` and the token CSS are generated by `npm run build` and are not in git; the CDN serves the built package at `https://cdn.jsdelivr.net/npm/@affine-ui/catalog@0.45.0/index.json` and `https://cdn.jsdelivr.net/npm/@affine-ui/catalog@0.45.0/catalog.md`.
 
@@ -361,17 +361,17 @@ test('an input commits what is typed, at control height', async () => {
 
 ## Theming
 
-Tokens are in [tokens/](tokens/): constants and derived tokens, one folder per group, and `themes/`, the named sets of inputs. [tokens/CLAUDE.md](tokens/CLAUDE.md) says how a page uses them, how to remap a colour step and how a theme is built. The geometry, S = 2F − 8 and H = 4F − 26 for a font size F, is in [docs/model.md](docs/model.md). A jig tunes the tokens against the kit and writes a theme: `npm run serve`, then `/jig/dist/jig.html`.
+Tokens are in [tokens/](tokens/): constants and derived tokens, one folder per group, and `themes/`, the named sets of inputs. [tokens/INDEX.md](tokens/INDEX.md) says how a page uses them, how to remap a colour step and how a theme is built. The geometry, S = 2F − 8 and H = 4F − 26 for a font size F, is in [docs/model.md](docs/model.md). A jig tunes the tokens against the kit and writes a theme: `npm run serve`, then `/jig/dist/jig.html`.
 
 ## Reference
 
-- [kit/CLAUDE.md](kit/CLAUDE.md): using and writing a component, a pattern, a block, a shell.
+- [kit/INDEX.md](kit/INDEX.md): using and writing a component, a pattern, a block, a shell.
 - [kit/choices.ts](kit/choices.ts): which element for which job.
 - [tokens/registry.ts](tokens/registry.ts): every token group.
 - [packages/tokens/README.md](packages/tokens/README.md), [packages/icons/README.md](packages/icons/README.md), [packages/kit/README.md](packages/kit/README.md), [packages/catalog/README.md](packages/catalog/README.md) and [packages/compose/README.md](packages/compose/README.md): the packages.
 - [docs/decisions.md](docs/decisions.md): why it is as it is. [docs/STATE.md](docs/STATE.md): where work stands.
 - The catalog (`kit/catalog.md`), the component pages and the demo are generated: `npm run build`, then `npm run serve` serves the site at `/` and the demo at `/demo/`.
-- Working on Affine itself with Claude Code: start from [CLAUDE.md](CLAUDE.md).
+- Working on Affine itself with Claude Code: start from [AGENTS.md](AGENTS.md) (Claude Code reads it through `CLAUDE.md`).
 
 ## Browser support
 

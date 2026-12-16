@@ -1,6 +1,6 @@
 import { defineComponent } from '../../manifest.ts';
 
-/** <ui-field-group>. Authoring and consuming rules: ../../CLAUDE.md */
+/** <ui-field-group>. Authoring and consuming rules: ../../INDEX.md */
 export default defineComponent({
   id: "field-group",
   tag: "ui-field-group",

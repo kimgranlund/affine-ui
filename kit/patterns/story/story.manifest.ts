@@ -1,6 +1,6 @@
 import { definePattern } from '../../manifest.ts';
 
-/** <section class="story">. Authoring and consuming rules: ../CLAUDE.md */
+/** <section class="story">. Authoring and consuming rules: ../INDEX.md */
 export default definePattern({
   id: "story",
   summary: "A short argument: a lede at title size and at most one measure wide, a muted figure caption, a formula in mono with an accent rule at its start, and code on the over-1 rung that scrolls sideways. One surface padding between parts.",

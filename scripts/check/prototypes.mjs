@@ -8,7 +8,7 @@ import { section, check, same } from './shared.mjs';
 import { stripCss, stripJs } from '../strip.mjs';
 
 export default async function run(S) {
-// ---- prototypes (D60, prototypes/CLAUDE.md): a light check. The registry is well formed and matches its folders; a prototype links only the kit and the tokens (and its own files) by relative paths that exist;
+// ---- prototypes (D60, prototypes/INDEX.md): a light check. The registry is well formed and matches its folders; a prototype links only the kit and the tokens (and its own files) by relative paths that exist;
 // and nothing in the system names the folder, so that it can move. Pure functions over a file source, so the disk and the fixtures go through the same code.
 section('prototypes');
 {
@@ -16,7 +16,7 @@ section('prototypes');
   /** A text with its comments gone: HTML's and CSS's block comments everywhere, a `//` line comment only in a script file (in HTML and CSS it starts a protocol-relative address). */
   const stripCode = (path, text) => { const t = text.replace(/<!--[\s\S]*?-->/g, ''); return /\.(m?js|ts)$/i.test(path) ? stripJs(t) : stripCss(t); };
   const KEYS = ['id', 'name', 'summary', 'status', 'date', 'became'];
-  /** The written exceptions to the link rule, by prototype (prototypes/CLAUDE.md, D215): what else in the repo that one prototype alone may load. A name ending in / is a folder. */
+  /** The written exceptions to the link rule, by prototype (prototypes/INDEX.md, D215): what else in the repo that one prototype alone may load. A name ending in / is a folder. */
   const EXCEPTIONS = { 'chat-canvas': ['compose/', 'scripts/validate.mjs'] };
   const excepted = (id, to) => (EXCEPTIONS[id] ?? []).some((e) => (e.endsWith('/') ? to.startsWith(e) : to === e));
   /** The places a text links or imports: html href and src, JS import and from, CSS @import and url(). Comments are stripped first: a comment loads nothing. Any case, spaces around `=` and inside `import (`. */
@@ -131,7 +131,7 @@ section('prototypes');
     ['a kit import', named('kit/core/x.js', `import '../../${PROTOTYPES}/x/x.js';`), true],
     ['a spaced dynamic import in the site', named('site/x.js', `await import ( '../${PROTOTYPES}/registry.ts' );`), true],
     ['an upper-case link in the demo', named('demo/x.html', `<a HREF="../${PROTOTYPES.toUpperCase()}/x/">x</a>`), true],
-    ['a guide that names a file', named('jig/CLAUDE.md', `See \`${PROTOTYPES}/x/index.html\`.`), true],
+    ['a guide that names a file', named('jig/INDEX.md', `See \`${PROTOTYPES}/x/index.html\`.`), true],
     ['a name only in a comment', named('tokens/x.css', `/* ${PROTOTYPES}/x */ a { color: red; }`), false],
     ['the site route, which is no file', named('site/copy.mjs', `{ path: '/${PROTOTYPES}' }`), false],
     ['a built file', named('site/dist/site.html', `<a href="/${PROTOTYPES}/x/">x</a>`), false],

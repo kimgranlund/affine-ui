@@ -15,8 +15,8 @@ How each kind of text in this repo is phrased, so a reader, human or agent, take
 
 | Kind | Form | Breach | Probe | Held by |
 |---|---|---|---|---|
-| A rule line (`.claude/rules/`) | "When X, do Y, because Z." (root `CLAUDE.md`, Learning) | no trigger; no "because" | each bullet against `/^- When .+, because /` | check, L-371 |
-| An instruction (`CLAUDE.md`, an agent, a skill) | the imperative, or a present-tense fact | "should"; a duty in the passive with no doer | `grep -rn "\bshould\b"` over the entry files | review |
+| A rule line (`.claude/rules/`) | "When X, do Y, because Z." (`AGENTS.md`, Learning) | no trigger; no "because" | each bullet against `/^- When .+, because /` | check, L-371 |
+| An instruction (an entry file, an agent, a skill) | the imperative, or a present-tense fact | "should"; a duty in the passive with no doer | `grep -rn "\bshould\b"` over the entry files | review |
 | A manifest's `use`, an `avoid`'s `when` | a noun phrase naming the situation; an `instead` is exactly a choice's `use` | a boundary in words with no number ("a few", "many", "short") | the vague-quantity probe over `use` and `when` | register question on `kit/choices.ts`, then check |
 | A manifest note | "The <thing>: <fact>." with its decision or stack layer id | bare "layer", "level" or "tier" | `bareLayerProblems` and `WORD_RULES` (`scripts/check/vocabulary.mjs`) | check over the entry files today; manifests queued |
 | A decision row (`docs/decisions.md`) | four cells: the decision, why (who, when, their words), what it cost | a short row; a status in the Cost cell; an unescaped pipe in a cell | cell count per `\| D<n> \|` row | check, L-371 (four cells; a status in Cost still allowed) |

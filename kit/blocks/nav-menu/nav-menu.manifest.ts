@@ -2,7 +2,7 @@ import { defineBlock } from '../../manifest.ts';
 
 const ITEMS = `<ul><li><a href="#home" aria-current="page">Home</a></li><li><ui-disclosure><button data-part="summary" type="button">Products</button><ul data-part="panel"><li><a href="#alpha">Alpha</a></li><li><a href="#beta">Beta</a></li></ul></ui-disclosure></li><li><ui-disclosure><button data-part="summary" type="button">Company</button><ul data-part="panel"><li><a href="#about">About</a></li><li><a href="#jobs">Jobs</a></li></ul></ui-disclosure></li></ul>`;
 
-/** <block-nav-menu>, the disclosure navigation menu. Consuming and authoring rules: ../CLAUDE.md */
+/** <block-nav-menu>, the disclosure navigation menu. Consuming and authoring rules: ../INDEX.md */
 export default defineBlock({
   id: "nav-menu",
   tag: "block-nav-menu",

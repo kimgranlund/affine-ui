@@ -1,4 +1,4 @@
-/** The private components of <block-trigger> (kit/blocks/CLAUDE.md). Add one here when you add its folder; `npm run check` fails on a folder that is missing. */
+/** The private components of <block-trigger> (kit/blocks/INDEX.md). Add one here when you add its folder; `npm run check` fails on a folder that is missing. */
 import type { PrivateManifest } from '../../../manifest.ts';
 import handleManifest from './handle/handle.manifest.ts';
 

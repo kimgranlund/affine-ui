@@ -1,6 +1,6 @@
 import { defineTokens } from '../manifest.ts';
 
-/** Layout. Authoring and consuming rules: ../CLAUDE.md */
+/** Layout. Authoring and consuming rules: ../INDEX.md */
 export default defineTokens({
   id: "layout",
   title: "Layout",

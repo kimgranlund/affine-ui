@@ -1,5 +1,5 @@
 /* <nav class="breadcrumb">: the breadcrumb pattern. A list of links in a row, a slash between them, the current page in ink and not a link.
-   Source of this pattern's look. Contract: breadcrumb.manifest.ts. A page links this file; see kit/patterns/CLAUDE.md. */
+   Source of this pattern's look. Contract: breadcrumb.manifest.ts. A page links this file; see kit/patterns/INDEX.md. */
 
 @layer kit {
   /* tokens */

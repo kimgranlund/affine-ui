@@ -1,6 +1,6 @@
 import { defineComponent } from '../../manifest.ts';
 
-/** <ui-textarea>. Authoring and consuming rules: ../../CLAUDE.md */
+/** <ui-textarea>. Authoring and consuming rules: ../../INDEX.md */
 export default defineComponent({
   id: "textarea",
   tag: "ui-textarea",

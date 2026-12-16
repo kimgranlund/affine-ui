@@ -12,7 +12,7 @@ const KEY_RTL = "Under right-to-left, Left selects the next slide and Right the 
 const KEY_ENDS = "Home and End on the picker select the first and last slide";
 const KEY_TAB = "Tab goes from the previous control to the picker's selected tab, then to the next control";
 
-/** <ui-carousel>. Authoring and consuming rules: ../../CLAUDE.md */
+/** <ui-carousel>. Authoring and consuming rules: ../../INDEX.md */
 export default defineComponent({
   id: "carousel",
   tag: "ui-carousel",

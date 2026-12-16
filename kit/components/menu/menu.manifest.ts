@@ -19,7 +19,7 @@ const at = (v: string) => `ui-menu-item[value="${v}"]`;
 const open = { "ui-menu:state(open)": true };
 const shut = { "ui-menu:state(open)": false };
 
-/** <ui-menu>. Authoring and consuming rules: ../../CLAUDE.md */
+/** <ui-menu>. Authoring and consuming rules: ../../INDEX.md */
 export default defineComponent({
   id: "menu",
   tag: "ui-menu",

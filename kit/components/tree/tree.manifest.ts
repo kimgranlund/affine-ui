@@ -3,7 +3,7 @@ import { defineComponent } from '../../manifest.ts';
 const files = "<ui-tree aria-label=\"Files\" value=\"docs\"><ui-tree-item value=\"docs\">Docs<div data-part=\"group\"><ui-tree-item value=\"guide\">Guide</ui-tree-item><ui-tree-item value=\"api\">API</ui-tree-item></div></ui-tree-item><ui-tree-item value=\"readme\">Readme</ui-tree-item><ui-tree-item value=\"license\">License</ui-tree-item></ui-tree>";
 const open = files.replace('<ui-tree-item value="docs">', '<ui-tree-item value="docs" expanded>');
 
-/** <ui-tree>. Authoring and consuming rules: ../../CLAUDE.md */
+/** <ui-tree>. Authoring and consuming rules: ../../INDEX.md */
 export default defineComponent({
   id: "tree",
   tag: "ui-tree",

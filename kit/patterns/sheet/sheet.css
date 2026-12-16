@@ -4,7 +4,7 @@
    The head may be laid the same way: a head that holds a label first and a body after it; a head that holds neither pads itself the same. The label takes the text size of its part (--pattern-sheet-label-font-size), so an em fallback resolves the same on the part, the label and the body whatever element the label is.
    A part laid label and body has no block padding of its own: the label and the body carry the part padding above and below (the label's below only beside its body, the same clamp as its basis), so the body's box is the part's height and its scroll box does not clip a focus ring above or below.
    The body is ten columns and scrolls sideways inside itself; it pads nothing at its sides. What it holds pads itself by the inset (a margin at each side), so prose and a control start one inset inside the column line and a focus ring has that inset of room; a table on the grid, a row of specimens, an index block and a story are the body's whole columns, box to box, with no margin, and pad their own cells, figures and parts (a story's parts pad themselves the same way). Prose in a body keeps to one measure; a table is as wide as its content, at most the body less its two insets. Source of this pattern's look. Contract: sheet.manifest.ts.
-   A page links this file after the CSS of the components inside it; see kit/patterns/CLAUDE.md. */
+   A page links this file after the CSS of the components inside it; see kit/patterns/INDEX.md. */
 
 @layer kit {
   /* tokens */

@@ -123,13 +123,16 @@ function scriptsOf(html) {
 /** The stylesheet links of a page, comments removed, each href from the root. */
 const linksOf = (page, html) => [...html.replace(/<!--[\s\S]*?-->/g, '').matchAll(/<link\b([^>]*)>/gi)].map((m) => Object.fromEntries([...m[1].matchAll(/([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g)].map((a) => [a[1].toLowerCase(), a[2] ?? a[3] ?? a[4] ?? ''])))
   .filter((a) => a.rel?.toLowerCase().split(/\s+/).includes('stylesheet') && a.href).map((a) => landsAt(page, a.href.startsWith('/') || /^\w+:/.test(a.href) ? a.href : './' + a.href.replace(/^\.\//, ''))).filter((p) => typeof p === 'string');
-/** Every entry file inside the budget: every CLAUDE.md at any depth (not under node_modules, .git, dist or .claude/worktrees, where other checkouts live), each agent, each skill's
+/** Every entry file inside the budget: the root AGENTS.md and CLAUDE.md, every INDEX.md, CONTEXT.md and CLAUDE.md at any depth (not under node_modules, .git, dist or .claude/worktrees, where other checkouts live), each agent, each skill's
  *  SKILL.md and the other .md files beside it (the build-loop's briefs.md), and docs/loops/README.md, which every lane reads. */
+/** The names an entry file has (D230): AGENTS.md at the root routes, CLAUDE.md imports it, and each folder has an INDEX.md and, where it has a domain, a CONTEXT.md. */
+const ENTRY_NAMES = ['AGENTS.md', 'CLAUDE.md', 'INDEX.md', 'CONTEXT.md'];
 async function entryFiles(fs) {
   const out = [];
   const skip = (p) => /(^|\/)(node_modules|\.git|dist)$/.test(p) || p === '.claude/worktrees';
   const walk = async (dir) => {
-    if ((await fs.files(dir)).includes('CLAUDE.md')) out.push(dir ? `${dir}/CLAUDE.md` : 'CLAUDE.md');
+    const here = await fs.files(dir);
+    for (const name of ENTRY_NAMES) if (here.includes(name) && (dir || name !== 'INDEX.md')) out.push(dir ? `${dir}/${name}` : name);
     for (const d of await fs.dirs(dir)) { const p = dir ? `${dir}/${d}` : d; if (!skip(p)) await walk(p); }
   };
   await walk('');
@@ -147,7 +150,7 @@ async function budgetLines(fs, maxLines, maxWords) {
     const lines = text.split('\n').filter((l) => l.trim());
     const long = lines.filter((l) => l.trim().split(/\s+/).length > maxWords);
     out.push({ file, ok: lines.length <= maxLines && !long.length, what: `${file}: ${lines.length} of ${maxLines} lines`,
-      detail: lines.length > maxLines ? `${lines.length - maxLines} over: delete or merge a line before adding one (CLAUDE.md, Learning)` : `${long.length} line(s) over ${maxWords} words, starting "${long[0]?.trim().slice(0, 50)}"` });
+      detail: lines.length > maxLines ? `${lines.length - maxLines} over: delete or merge a line before adding one (AGENTS.md, Learning)` : `${long.length} line(s) over ${maxWords} words, starting "${long[0]?.trim().slice(0, 50)}"` });
   }
   return out;
 }

@@ -1,6 +1,6 @@
 import { defineComponent } from '../../manifest.ts';
 
-/** <ui-tooltip>. Authoring and consuming rules: ../../CLAUDE.md. A sibling of ui-popover in the overlays family (docs/loops/parity/plan.md, F1). */
+/** <ui-tooltip>. Authoring and consuming rules: ../../INDEX.md. A sibling of ui-popover in the overlays family (docs/loops/parity/plan.md, F1). */
 export default defineComponent({
   id: "tooltip",
   tag: "ui-tooltip",

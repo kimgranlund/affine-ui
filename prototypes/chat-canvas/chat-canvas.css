@@ -1,5 +1,5 @@
 /* The page's own look: the three panes, the canvas's marks, the tree and the chat's records. Every class is the page's own (cc-, cv-); the kit's
-   parts are styled by the kit's stylesheets, linked before this one. A prototype's own code is bound by no rule of the kit (prototypes/CLAUDE.md). */
+   parts are styled by the kit's stylesheets, linked before this one. A prototype's own code is bound by no rule of the kit (prototypes/INDEX.md). */
 :root { font-size: 14px; --cc-flash: color-mix(in oklab, var(--color-accent) 22%, transparent); --mono: ui-monospace, SFMono-Regular, Menlo, monospace; }
 * { box-sizing: border-box; min-width: 0; }
 body { margin: 0; background: var(--color-mid); color: var(--color-ink); }

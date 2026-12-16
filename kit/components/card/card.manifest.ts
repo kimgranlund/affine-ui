@@ -1,6 +1,6 @@
 import { defineComponent } from '../../manifest.ts';
 
-/** <ui-card>. Authoring and consuming rules: ../../CLAUDE.md */
+/** <ui-card>. Authoring and consuming rules: ../../INDEX.md */
 export default defineComponent({
   id: "card",
   tag: "ui-card",

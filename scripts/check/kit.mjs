@@ -48,7 +48,7 @@ for (const c of list) {
   for (const m of (source + styles).matchAll(/(?<![\w-])(\d+(?:\.\d+)?)px/g)) if (!['0', '1', '2'].includes(m[1])) problems.push(`a ${m[1]}px literal: lengths come from tokens`);
   if (!Array.isArray(c.properties)) problems.push('the manifest has no `properties` field: list the component\'s own properties, an empty list if its stylesheet reads no token');
   else if (!c.properties.length) for (const f of files) { const reads = [...new Set(varCalls(f.text).map((v) => v.name).filter(isTokenRead))]; if (reads.length) problems.push(`${f.file.split('/').pop()} reads tokens (${reads.join(', ')}) and the manifest lists no properties: list them`); }
-  if (Array.isArray(c.properties) && c.properties.length && !marked) problems.push(`${c.css} has no \`/* tokens */\` block: a component that lists properties opens its stylesheet with one (kit/CLAUDE.md, Properties)`);
+  if (Array.isArray(c.properties) && c.properties.length && !marked) problems.push(`${c.css} has no \`/* tokens */\` block: a component that lists properties opens its stylesheet with one (kit/INDEX.md, Properties)`);
   check(!problems.length, `kit/${c.id}: the manifest matches ${c.file} and ${c.css}`, problems.join('; '));
   if (marked && Array.isArray(c.properties)) {
     const raws = files.map((f) => ({ file: f.file, raw: f.raw }));

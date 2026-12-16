@@ -1,6 +1,6 @@
 import { definePattern } from '../../manifest.ts';
 
-/** <kbd class="kbd">. Authoring and consuming rules: ../CLAUDE.md */
+/** <kbd class="kbd">. Authoring and consuming rules: ../INDEX.md */
 export default definePattern({
   id: "kbd",
   summary: "A key hint, drawn with the values of ui-input's kbd: one nested control tall, a line border, muted text.",

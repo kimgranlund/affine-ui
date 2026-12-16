@@ -2,7 +2,7 @@ import { definePattern } from '../../manifest.ts';
 
 const row = (current: boolean, rail: boolean) => `<a class="nav-item" href="#chats"${current ? ' aria-current="page"' : ''}><ui-icon data-part="icon" name="file"></ui-icon><span data-part="label"${rail ? ' data-rail="hide"' : ''}>Planning the launch</span><span data-part="meta"${rail ? ' data-rail="hide"' : ''}>2h</span></a>`;
 
-/** <a class="nav-item">. Authoring and consuming rules: ../CLAUDE.md */
+/** <a class="nav-item">. Authoring and consuming rules: ../INDEX.md */
 export default definePattern({
   id: "nav-item",
   summary: "A link row one control height tall: an icon in a cell H square, a label that ellipsizes at one line, and a meta at the inline end. The current page takes the selected row's tint; in the App Shell's rail only the icon shows.",

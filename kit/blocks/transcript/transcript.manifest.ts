@@ -11,7 +11,7 @@ const KEYS = [
   "Tab reaches the jump button, shown only while the feed is not following and has content after the view; Enter or Space on it scrolls to the end and follows again (the button's own keys)",
 ];
 
-/** <block-transcript>, the conversation of a chat: a following live log of turns and a jump to the latest. Consuming and authoring rules: ../CLAUDE.md */
+/** <block-transcript>, the conversation of a chat: a following live log of turns and a jump to the latest. Consuming and authoring rules: ../INDEX.md */
 export default defineBlock({
   id: "transcript",
   tag: "block-transcript",

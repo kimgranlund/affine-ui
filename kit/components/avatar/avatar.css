@@ -1,5 +1,5 @@
 /* <ui-avatar>: an image or its fallback text in a circle one control tall (size sm: one slot; lg: a control and a slot, H + S).
-   Source of this component's look. Contract: avatar.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
+   Source of this component's look. Contract: avatar.manifest.ts. A page links this file, after its base's; see kit/INDEX.md. */
 
 @layer kit {
   /* tokens */

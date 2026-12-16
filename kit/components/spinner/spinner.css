@@ -1,5 +1,5 @@
 /* <ui-spinner>: a slot-square box, as an icon's, with a ring centred in it that turns: the mark size of `size` (md, the default, like every sized control), one range track thick, in the track colour with a quarter in the accent; slower under reduced motion.
-   Source of this component's look. Contract: spinner.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
+   Source of this component's look. Contract: spinner.manifest.ts. A page links this file, after its base's; see kit/INDEX.md. */
 
 /* The ring is the element's ::before, so the box the page lays out never moves; only the ring turns. It is a conic ground (the accent quarter at the block start, the track
    colour for the rest) cut to a ring by a radial mask one track thick and clipped to the circle of its square (a mask's last stop alone left the corners painted in WebKit): a border would be snapped to whole pixels, and the track is a fraction at most sizes. */

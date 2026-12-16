@@ -1,6 +1,6 @@
 import { defineComponent } from '../../manifest.ts';
 
-/** <ui-icon>. Authoring and consuming rules: ../../CLAUDE.md */
+/** <ui-icon>. Authoring and consuming rules: ../../INDEX.md */
 export default defineComponent({
   id: "icon",
   tag: "ui-icon",

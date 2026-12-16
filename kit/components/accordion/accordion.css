@@ -1,5 +1,5 @@
 /* <ui-accordion>: its member disclosures in one column, touching; each draws itself (disclosure.css).
-   Source of this component's look. Contract: accordion.manifest.ts. A page links disclosure.css, then this file; see kit/CLAUDE.md. */
+   Source of this component's look. Contract: accordion.manifest.ts. A page links disclosure.css, then this file; see kit/INDEX.md. */
 
 @layer kit {
   ui-accordion { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; }

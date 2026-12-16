@@ -1,5 +1,5 @@
 /* <div class="alert">: the alert pattern. A bordered box with an optional icon and a body of heading and description; neutral, or with data-tone="critical", "warning",
-   "success" or "information" that status role on its border, its icon and its heading. Source of this pattern's look. Contract: alert.manifest.ts. A page links this file after the CSS of the components inside it; see kit/patterns/CLAUDE.md. */
+   "success" or "information" that status role on its border, its icon and its heading. Source of this pattern's look. Contract: alert.manifest.ts. A page links this file after the CSS of the components inside it; see kit/patterns/INDEX.md. */
 
 @layer kit {
   /* tokens */

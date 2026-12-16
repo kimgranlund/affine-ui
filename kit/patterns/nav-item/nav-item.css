@@ -1,6 +1,6 @@
 /* <a class="nav-item">: the nav row pattern. A link one control height tall: an optional icon in a cell H square, a label that ellipsizes at one line, an optional meta cell at the inline end.
    Its ends follow the listbox's rows (D112): an empty end is one margin, a leading icon is a cell H square so the text starts at H, the meta is a cell of its own. The current page takes the selected row's tint (D113).
-   Source of this pattern's look. Contract: nav-item.manifest.ts. A page links this file after the CSS of the components inside it; see kit/patterns/CLAUDE.md. */
+   Source of this pattern's look. Contract: nav-item.manifest.ts. A page links this file after the CSS of the components inside it; see kit/patterns/INDEX.md. */
 
 @layer kit {
   /* tokens */
@@ -33,7 +33,7 @@
     a.nav-item:not([aria-current="page"]):active { background: var(--_pattern-nav-item-press-bg); }
   }
   a.nav-item[aria-current="page"] { background: var(--_pattern-nav-item-current-bg); font-weight: var(--_pattern-nav-item-current-font-weight); }
-  /* The ring at offset 0 (D66); a scrolling nav pads itself as the sidebar's body does, so it clips none (kit/patterns/CLAUDE.md, 11). */
+  /* The ring at offset 0 (D66); a scrolling nav pads itself as the sidebar's body does, so it clips none (kit/patterns/INDEX.md, 11). */
   a.nav-item:focus-visible { outline: var(--_pattern-nav-item-focus-ring); outline-offset: var(--_pattern-nav-item-focus-offset); }
   /* In the sidebar's rail (narrower than 8em, as sidebar.css) the label and meta, marked data-rail="hide", leave the flow: only the icon cell is left, so the row is a square of H. */
   @container shell-app-sidebar (width < 8em) {

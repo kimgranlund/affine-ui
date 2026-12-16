@@ -1,7 +1,7 @@
 /* <span class="chip">: the chip pattern. A quiet filled label for a thing (a file, a person), one control height tall: an optional media in a cell H square, a name that ellipsizes at one line,
    an optional muted meta that never shrinks, and an optional remove button in a cell H square at the inline end. Its ends follow the listbox's rows (D112): an end with no cell is one margin,
    an end with a cell is that cell, so the text starts at H after a media and the glyph of a remove button sits in the middle of its cell. Non-interactive: the page wires the remove.
-   Source of this pattern's look. Contract: chip.manifest.ts. A page links this file after the CSS of the components inside it; see kit/patterns/CLAUDE.md. */
+   Source of this pattern's look. Contract: chip.manifest.ts. A page links this file after the CSS of the components inside it; see kit/patterns/INDEX.md. */
 
 @layer kit {
   /* tokens */

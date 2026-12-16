@@ -1,6 +1,6 @@
 /* <ui-card>: a surface padded S, its children one gap (S) apart; the description sits right under the heading, both in the head part.
    It paints its container level's rung (D80, tokens/levels containers): over-1 with a line at level card, over-2 with an edge at level dialog, and sets the fills on itself.
-   Source of this component's look. Contract: card.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
+   Source of this component's look. Contract: card.manifest.ts. A page links this file, after its base's; see kit/INDEX.md. */
 
 @layer kit {
   /* tokens */

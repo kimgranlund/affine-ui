@@ -1,7 +1,7 @@
 /* <article class="turn" data-from="person|agent">: the turn pattern (D152), one message of a chat. A grid: an agent's turn is its avatar, then its body as a column at most one measure wide (D157),
    with no surface; a person's turn is its body alone, a lifted surface at the inline end, only as wide as its content, never past the measure or the turn. The actions are a row under the body, at its start (agent) or end (person).
    The avatar's centre is the centre of the body's first line: the avatar is H tall, the line is one --type-line-body step, so the body starts (H - line) / 2 lower and its first line then centres on H / 2. No negative margin (D42).
-   The body's parts lose their block margins, so its gap alone spaces them. The pattern does not space turns from each other: the transcript does. Source of this pattern's look. Contract: turn.manifest.ts. A page links this file after the CSS of the components inside it; see kit/patterns/CLAUDE.md. */
+   The body's parts lose their block margins, so its gap alone spaces them. The pattern does not space turns from each other: the transcript does. Source of this pattern's look. Contract: turn.manifest.ts. A page links this file after the CSS of the components inside it; see kit/patterns/INDEX.md. */
 
 @layer kit {
   /* tokens */
