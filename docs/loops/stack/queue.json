@@ -1,5 +1,5 @@
 {
-  "next": 482,
+  "next": 483,
   "green": 161,
   "layers": [
     {
@@ -13064,6 +13064,27 @@
       "finished": "2026-12-16T19:08:50Z",
       "checked": "static",
       "commit": "63be11b"
+    },
+    {
+      "id": "L-482",
+      "slug": "records-of-l-477-to-l-481-the-compose-pu",
+      "title": "Records of L-477 to L-481, the Compose pure-function API: D226 (the API's picks: arguments by the rows' names, a target as text, an unknown argument refused, no multi-command transaction yet) and D227 ('compose line', a compound the spec did not call for), docs/STATE.md, scripts/CLAUDE.md's generated files and browser part",
+      "files": [
+        "docs/decisions.md",
+        "docs/STATE.md",
+        "scripts/CLAUDE.md"
+      ],
+      "after": [
+        "L-481"
+      ],
+      "state": "done",
+      "asked": "2026-12-16T19:09:09Z",
+      "base": "bcaf262",
+      "started": "2026-12-16T19:09:09Z",
+      "before": [],
+      "finished": "2026-12-16T19:12:55Z",
+      "checked": "static",
+      "commit": "fd71724"
     }
   ],
   "greenCounts": {
