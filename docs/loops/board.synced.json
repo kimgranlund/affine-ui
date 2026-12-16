@@ -94,7 +94,7 @@
     "runs/site-wiring": "24cfaaf49732f2ed",
     "runs/sizes-fix": "9efbf22f8fbb636c",
     "runs/spinner-fix": "10bd0b7aed91649a",
-    "runs/stack": "22c1c652bf3802a8",
+    "runs/stack": "8875eb2f13f7ad1d",
     "runs/structures": "8e692a165ac82ee6",
     "runs/structures-2": "f9fced2d9ff866b9",
     "runs/structures-2-fix": "2e96b4d8ba7153e4",
@@ -573,6 +573,15 @@
     "steps/stack.L-473": "cb5e2b9243e337fa",
     "steps/stack.L-474": "6dc3784bde768db9",
     "steps/stack.L-475": "199ab7f659d8a381",
-    "steps/stack.L-476": "179270809126c183"
+    "steps/stack.L-476": "179270809126c183",
+    "steps/stack.L-477": "ce4c4d3c67cb29d5",
+    "steps/stack.L-478": "60d111b3a52f2041",
+    "steps/stack.L-479": "60728bf7c85dbdfa",
+    "steps/stack.L-480": "d8e24de7ba741fd9",
+    "steps/stack.L-481": "f3632f0e2c747370",
+    "steps/stack.L-482": "f2bd5d20dfb92f2d",
+    "steps/stack.L-483": "7d56855c78aaf846",
+    "steps/stack.L-484": "af91cc9d5d4aefaa",
+    "steps/stack.L-485": "eda5bc627efab097"
   }
 }
