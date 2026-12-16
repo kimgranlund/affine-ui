@@ -144,6 +144,22 @@ export function cdnProblems(readme, version, built) {
   }
   return problems;
 }
+/**
+ * What is wrong with a package's llms.txt (L-448, agent-affordances A4), what a reader who opens the package's CDN root finds first: `text` as built ('' when there is none), `ctx` { name, version, built }.
+ * It opens with `# @affine-ui/<name>` and a `> ` summary line, names the catalog's index.json at the version as the place to start, links each other package's llms.txt at the version,
+ * and every CDN address in it is a file of a built package at that version; it writes no node_modules path. Each rule has a message of its own.
+ */
+export function packageLlmsProblems(text, { name, version, built }) {
+  if (!text) return [`@affine-ui/${name} has no llms.txt at its root: a reader of its CDN folder finds no start`];
+  const out = [], cdn = (pkg, path) => `https://cdn.jsdelivr.net/npm/@affine-ui/${pkg}@${version}/${path}`, lines = text.split('\n');
+  if (lines[0] !== `# @affine-ui/${name}`) out.push(`its first line is not "# @affine-ui/${name}"`);
+  if (!lines.some((l) => /^> \S/.test(l))) out.push('it has no "> " line that says what the package is');
+  if (!text.includes(`(${cdn('catalog', 'index.json')})`)) out.push(`it does not link ${cdn('catalog', 'index.json')}, the place to start`);
+  for (const other of PACKAGES.filter((n) => n !== name)) if (!text.includes(`(${cdn(other, 'llms.txt')})`)) out.push(`it does not link ${cdn(other, 'llms.txt')}`);
+  for (const p of cdnProblems(text, version, built)) out.push(p);
+  for (const m of text.matchAll(/node_modules\/@affine-ui\/[\w./-]*/g)) out.push(`it writes the path ${m[0]}: write its CDN address`);
+  return out;
+}
 /** A word of the old names a package README must not use: the unpublished `affine-ui` and `affine-ui-catalog` packages, the old token file names, a count of packages. */
 const STALE_README = [[/\baffine-ui-catalog\b/, 'the old package name affine-ui-catalog'], [/(?<![@\w.-])affine-ui\/(?:kit|tokens|catalog)\b/, 'a path of the old unscoped package affine-ui'], [/\btokens\.(?:geometry|color|motion|palettes|theme)\b/, 'an old token file name (tokens.geometry.css is geometry.css)'], [/\b(?:two|both|2) packages\b/i, 'a count of packages that is not three'], [/\bFrom 0\.39\.0\b/, 'the "From 0.39.0" list, which lives in the CHANGELOG']];
 /** Files a package README need not name: the package's own metadata and licence. */

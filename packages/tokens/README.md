@@ -50,6 +50,7 @@ You see `dist/main.css` holding the same system. Vite, Rollup and the others res
 | `registry.json` | You want what each token is for: every group (its system, layers and file), each token's value or formula and its line in F (`2F - 8`), what it is for, when not to use it and what to use instead, and every theme with the attributes its root needs and what it overrides. |
 | `light.tokens.json`, `dark.tokens.json` | A tool reads the W3C Design Tokens format (Format and Color modules 2025.10), one file per scheme (below). |
 | `bin/theme.mjs` | You want a theme of your own from a jig change set: run it as `npx affine-ui-theme` (below). |
+| `llms.txt` | You read the CDN folder and want where to start: the catalog's index first, then this package's main files and the other packages' `llms.txt`. |
 | `CHANGELOG.md` | You want what changed in each version. |
 
 ## Tokens as DTCG JSON

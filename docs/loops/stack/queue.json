@@ -1,5 +1,5 @@
 {
-  "next": 448,
+  "next": 450,
   "green": 154,
   "layers": [
     {
@@ -12349,6 +12349,58 @@
       "finished": "2026-12-16T02:14:17Z",
       "checked": "static, loader",
       "commit": "6458b16"
+    },
+    {
+      "id": "L-448",
+      "slug": "each-package-says-where-to-start-at-its-",
+      "title": "Each package says where to start at its CDN root: a generated llms.txt (the start at index.json, this package's files, the other two packages), named in its README; and the root README's agent steps start from the CDN, the install second (agent-affordances A4, A8)",
+      "files": [
+        "scripts/build/packages.mjs",
+        "scripts/check/readme-rules.mjs",
+        "scripts/check/examples.mjs",
+        "scripts/check/package-rules.mjs",
+        "packages/kit/README.md",
+        "packages/tokens/README.md",
+        "packages/catalog/README.md",
+        "README.md",
+        "llms.txt"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-16T02:14:45Z",
+      "base": "4023402",
+      "started": "2026-12-16T02:14:45Z",
+      "before": [],
+      "finished": "2026-12-16T02:26:00Z",
+      "checked": "static",
+      "commit": "401d2d3"
+    },
+    {
+      "id": "L-449",
+      "slug": "the-packages-pack-and-export-their-llms-",
+      "title": "The packages pack and export their llms.txt, and the package-file check expects it (L-448's scope)",
+      "files": [
+        "scripts/check/packages.mjs",
+        "packages/kit/package.json",
+        "packages/tokens/package.json",
+        "packages/catalog/package.json"
+      ],
+      "after": [],
+      "state": "active",
+      "asked": "2026-12-16T02:20:44Z",
+      "base": "4023402",
+      "started": "2026-12-16T02:20:44Z",
+      "before": [
+        "README.md",
+        "llms.txt",
+        "packages/catalog/README.md",
+        "packages/kit/README.md",
+        "packages/tokens/README.md",
+        "scripts/build/packages.mjs",
+        "scripts/check/examples.mjs",
+        "scripts/check/package-rules.mjs",
+        "scripts/check/readme-rules.mjs"
+      ]
     }
   ],
   "greenCounts": {

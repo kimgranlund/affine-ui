@@ -39,6 +39,7 @@ It prints one `error` or `advice` line for each finding, with the element, the r
 | `a2ui.json` | How does the A2UI basic catalog map to Affine, and which icon names exist? `@affine-ui/kit/core/a2ui.js` reads it. |
 | `jsx.d.ts` | Are my JSX tags and props right? Element types for every `ui-`, `block-` and `shell-` tag with its attributes, `prop:` and `on:` keys. Add `/// <reference types="@affine-ui/catalog/jsx.d.ts" />` beside `jsx: "react-jsx"` and `jsxImportSource: "@affine-ui/kit"` (`react-jsxdev` works too), or `jsxFactory: "h"` with `h` imported from `@affine-ui/kit/core/jsx.js`. A tag that is not in a manifest is an error; a hyphenated attribute name is not checked, since TypeScript exempts it. For React's own JSX, use `@affine-ui/kit/react.d.ts`. |
 | `bin/validate.mjs` | Is this markup valid? The validator as a module (`parse`, `validate`, `report`), pure ES for Node and a browser, and the command `affine-ui-validate`, the same file. It reads `catalog.json` beside it. |
+| `llms.txt` | Where do I start? The catalog's index first, then this package's main files and the other packages' `llms.txt`. |
 | `CHANGELOG.md` | What changed in each version. |
 
 ## More

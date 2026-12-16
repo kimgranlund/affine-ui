@@ -13,7 +13,7 @@ import { tokenGroups } from '../build/tokens.mjs';
 import { THEMES } from '../build/themes.mjs';
 import { packageName, PACKAGES, PACKAGES_DIR } from '../build/package-paths.mjs';
 import { resolveExport } from './package-rules.mjs';
-import { packageReadmeProblems } from './readme-rules.mjs';
+import { packageReadmeProblems, packageLlmsProblems } from './readme-rules.mjs';
 import { packageTemplate } from '../build/packages.mjs';
 import { build, GENERATED } from '../build/outputs.mjs'; // the generated files, not in git (D63)
 import { validate, FLAGS } from '../validate.mjs';
@@ -477,6 +477,25 @@ section('examples');
         const notRed = mutantsRan.filter(([, red]) => !red).map(([w]) => w);
         const ranBad = PACKAGES.flatMap((name) => ran[name].map((p) => `${name}: ${p}`));
         check(PACKAGES.every((n) => T[n].length > 800) && !real.length && !notCaught.length && !snipReal.length && !snipBad.length && !loaderReal.length && !loaderBad.length && !!kitHtml && !ranBad.length && !notRed.length, `package READMEs: each of the three (what npm shows) has no literal version in its template and the built one only the package's, names each file and folder its package holds (in a code span that is no specifier) and no file it lacks, resolves each specifier, CDN address and node_modules path, names only the three packages, installs only them, links the repository and the root README each, uses no stale name, and the catalog's names every key of catalog.json and the packages its \`load\` lists, the tokens' the faces fonts.css imports and exactly the themes and token groups registered (${fixtures.length} fixtures, each the one rule's messages alone); each name its blocks import is exported by the built file and each name they call is imported (${snipFixtures.length} fixtures); the kit's loader page takes the loader through its import map to a file of the package, where the loader's \`../\` finds every file of its table (${loaderFixtures.length} fixtures); each command shown (${PACKAGES.reduce((n, k) => n + toolCommands(T[k]).length, 0)}, inline ones too) runs as written offline in the project of the packed packages, the bundles register and style each tag the quick start imports, a validator result the README quotes is the line it prints, and ${mutantsRan.length} mutated commands each fail`, `${real.slice(0, 4).join(' | ')}${notCaught.length ? `; not caught: ${notCaught.join(', ')}` : ''}${snipReal.length ? `; ${snipReal.slice(0, 2).join(' | ')}` : ''}${snipBad.length ? `; snippet not caught: ${snipBad.join(', ')}` : ''}${loaderReal.length ? `; loader page: ${loaderReal.join(' | ')}` : ''}${loaderBad.length ? `; loader page not caught: ${loaderBad.join(', ')}` : ''}${kitHtml ? '' : '; the kit README has no html block with startLoader'}${ranBad.length ? `; ${ranBad.slice(0, 3).join(' | ')}` : ''}${notRed.length ? `; not red: ${notRed.join(', ')}` : ''}`);
+        // each package's llms.txt (L-448): what a reader of its CDN root finds first; a fixture per rule, each red with exactly its own message
+        {
+          const llms = Object.fromEntries(PACKAGES.map((n) => { try { return [n, readFileSync(join(builtPk[n].dir, 'llms.txt'), 'utf8')]; } catch { return [n, '']; } }));
+          const lp = (name, text = llms[name]) => packageLlmsProblems(text, { name, version, built: builtPk });
+          const lReal = PACKAGES.flatMap((n) => lp(n).map((p) => `${n}: ${p}`));
+          const idx = `https://cdn.jsdelivr.net/npm/@affine-ui/catalog@${version}/index.json`;
+          const lFix = [
+            ['no llms.txt', lp('kit', ''), [/has no llms\.txt/]],
+            ['another heading', lp('kit', llms.kit.replace('# @affine-ui/kit', '# Affine UI')), [/first line is not/]],
+            ['no summary line', lp('tokens', llms.tokens.split('\n').filter((l) => !l.startsWith('> ')).join('\n')), [/no "> " line/]],
+            ['the start at index.json dropped', lp('kit', llms.kit.replaceAll(`(${idx})`, '(https://example.com/)')), [/does not link .*index\.json/]],
+            ['a link to another package dropped', lp('catalog', llms.catalog.replaceAll(`kit@${version}/llms.txt`, `kit@${version}/README.md`)), [/does not link .*kit@.*llms\.txt/]],
+            ['a link to a file the package lacks', lp('tokens', `${llms.tokens}\n- [x](https://cdn.jsdelivr.net/npm/@affine-ui/tokens@${version}/ghost.css)\n`), [/no file or export ghost\.css/]],
+            ['a link at another version', lp('kit', `${llms.kit}\n- [x](https://cdn.jsdelivr.net/npm/@affine-ui/kit@0.1.2/README.md)\n`), [/the version is 0\.1\.2/]],
+            ['a node_modules path', lp('kit', `${llms.kit}\nnode_modules/@affine-ui/kit/core/loader.js\n`), [/writes the path node_modules/]],
+          ];
+          const lBad = lFix.filter(([, got, res]) => !exact(got, res)).map(([w, got]) => `${w}: ${got.join(' | ') || 'nothing'}`);
+          check(!lReal.length && !lBad.length, `package llms.txt: each of the three packages holds one at its root that names ${idx.replace(version, '<version>')} as the start, links the other two's llms.txt, and names only files of the built packages at the version; ${lFix.length} fixtures each red for its rule alone`, `${lReal.join(' | ')}${lBad.length ? `; not caught: ${lBad.join('; ')}` : ''}`);
+        }
       }
     } finally { rmSync(tmp, { recursive: true, force: true }); }
   }

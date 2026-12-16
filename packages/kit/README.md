@@ -62,6 +62,7 @@ Load `dist/main.js` and `dist/main.css` in a page that holds `<ui-button variant
 | `jsx-runtime.js` and `jsx-dev-runtime.js` | You compile JSX with `jsxImportSource: "@affine-ui/kit"` (development mode reads the second). The exports `./jsx-runtime` and `./jsx-dev-runtime` have no extension because a compiler appends them to the import source; they are the only exports not named by their file's path. |
 | `elements.d.ts` | You write TypeScript: `"types": ["@affine-ui/kit/elements.d.ts"]` gives `document.createElement('ui-button')` its type and each element its properties. Only the properties a manifest lists are typed: methods and custom events are not, and a named import from a kit module has no types. |
 | `react.d.ts` | You write React: it adds every tag to React's `JSX.IntrinsicElements` (with `@types/react` 19, an optional peer). Element types for this package's own JSX are in `@affine-ui/catalog/jsx.d.ts`. |
+| `llms.txt` | You read the CDN folder and want where to start: the catalog's index first, then this package's main files and the other packages' `llms.txt`. |
 | `CHANGELOG.md` | You want what changed in each version, the move from the unpublished `affine-ui` package included. |
 
 The manifests, the catalog and the markup validator are in `@affine-ui/catalog`.
