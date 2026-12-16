@@ -1,5 +1,5 @@
 {
-  "next": 475,
+  "next": 476,
   "green": 160,
   "layers": [
     {
@@ -12890,6 +12890,25 @@
       "checked": "static, popover",
       "commit": "f97ceb9",
       "green": "green-160"
+    },
+    {
+      "id": "L-475",
+      "slug": "the-registry-s-pages-point-at-their-copi",
+      "title": "The registry's pages point at their copies published from the AFFINE-UI project (the user's 'ok do that then', to 'add all the artifacts to the Artifacts view'): the artifacts/ pages republished there as new artifacts, the Runs board's database seeded from board.mjs, every url in docs/registry.ts and the board's link in docs/loops/README.md moved to the new links",
+      "files": [
+        "docs/registry.ts",
+        "docs/loops/README.md",
+        "docs/STATE.md"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-16T07:24:48Z",
+      "base": "b43e0c8",
+      "started": "2026-12-16T07:24:49Z",
+      "before": [],
+      "finished": "2026-12-16T07:32:00Z",
+      "checked": "static",
+      "commit": "e649aa9"
     }
   ],
   "greenCounts": {

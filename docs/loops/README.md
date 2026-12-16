@@ -19,7 +19,7 @@ One folder per lane of the build-loop (`.claude/CLAUDE.md`), on the lane's branc
 
 ## The run board
 
-"Affine UI Runs", https://claude.ai/artifact/3J8GqoN3Zk9QkAiyZ7XjAL, shows every run live: waiting on the user, now, queued, done. It reads two collections of its own database, which only an orchestrator session can write (`ArtifactData`). `scripts/board.mjs` derives the rows from the records (each lane's log that `scripts/loop.mjs` wrote, `docs/loops/stack/queue.json` and the stack layers' logs, the register in `docs/STATE.md`), and `check` prints `stale` while the board is behind `docs/loops/board.synced.json`.
+"Affine UI Runs", https://claude.ai/artifact/4VBSsBcDCc2mbuFjGsESXn, shows every run live: waiting on the user, now, queued, done. It reads two collections of its own database, which only an orchestrator session can write (`ArtifactData`). `scripts/board.mjs` derives the rows from the records (each lane's log that `scripts/loop.mjs` wrote, `docs/loops/stack/queue.json` and the stack layers' logs, the register in `docs/STATE.md`), and `check` prints `stale` while the board is behind `docs/loops/board.synced.json`.
 
 ```
 runs/<slug>          title, order, state (queued | running | waiting | done), node, step (in hand),
