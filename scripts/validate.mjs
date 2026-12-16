@@ -25,7 +25,7 @@
 //   neither kit elements nor interactive), count, within, context (not reported where `within` already is), native-control (a native input, select, textarea or button inside a kit
 //   element that is not layout-only; not where `accepts` or `nested-interactive` already is), nested-interactive (interactive content in a native <a> or <button>, at any depth through
 //   elements that are not kit elements), created-part (upgraded mode only: a data-created element whose part its kit parent does not declare by "element"), pattern-not-loaded (a document, not a fragment,
-//   whose every stylesheet is a tokens or kit file, with no script from a file, that starts no loader (startLoader or an import of core/loader.js), using a pattern whose stylesheet it does not link; templates included, D218), and the named rules
+//   whose every stylesheet, linked, preloaded as a style or @imported by an inline style, is a tokens or kit file, with no script from a file and no inline script that imports a module other than a kit file or makes a link, that starts no loader (startLoader or an import of core/loader.js), using a pattern whose stylesheet it does not link; templates included, D218), and the named rules
 //   in RULES, applied to the tags and patterns whose manifest lists them (head-holds-title: a heading or description part directly in the surface, not in its head part; needs-alt: no alt attribute, alt="" being decorative, in a fragment too; sortable-heading-holds-button: a th with aria-sort holds one native button and nothing else). Of those, nests-small-controls and icon-only-needs-name look through the same wrappers; needs-text takes aria-label as
 //   the name of any tag but one of kind option (ui-option, ui-radio: their text alone); field-needs-label applies to a field that holds a control.
 //   Advice (does not fail): parse (above), content that is not interactive and not accepted (`accepts`), a broken `order`, a data-part under an element that is not a kit element
@@ -492,12 +492,23 @@ export function validate(markup, catalog, { fragment = false, upgraded = false }
   // content is inserted into this document, so a pattern in one needs this document's stylesheet; read before they are cut out below.
   if (!fragment) {
     const all = [...walk(root)];
-    const hrefs = all.filter((n) => n.tag === 'link' && /(^|\s)stylesheet(\s|$)/i.test(attr(n, 'rel') ?? '')).map((n) => (attr(n, 'href') ?? '').split(/[?#]/)[0]);
-    // Judged only when every stylesheet is a tokens or kit file and no script comes from a file: a bundle or an external module may load the pattern where this parse cannot see.
-    const affine = (h) => /@affine-ui\/(kit|tokens)[@/]|(^|\/)tokens\/.*\.css$|(^|\/)(components|patterns|blocks|shells)\/[^/]+\/[^/]+\.css$/.test(h);
-    const judged = hrefs.length > 0 && hrefs.every(affine) && !all.some((n) => n.tag === 'script' && has(n, 'src'));
     const code = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"\w\\])\/\/[^\n]*/g, '$1');
-    const loader = all.some((n) => n.tag === 'script' && /\bstartLoader\s*\(|core\/loader\.js['"]/.test(code(n.children.map((c) => c.text ?? '').join(''))));
+    const textOf = (n) => n.children.map((c) => c.text ?? '').join('');
+    const bare = (h) => h.split(/[?#]/)[0];
+    // What loads a stylesheet that a parse can see (L-443): a stylesheet link, a link preloaded as a style (a page switches its rel on load), and an inline style's @import.
+    const hrefs = [
+      ...all.filter((n) => n.tag === 'link' && (/(^|\s)stylesheet(\s|$)/i.test(attr(n, 'rel') ?? '') || (/(^|\s)preload(\s|$)/i.test(attr(n, 'rel') ?? '') && /^style$/i.test(attr(n, 'as') ?? '')))).map((n) => bare(attr(n, 'href') ?? '')),
+      ...all.filter((n) => n.tag === 'style').flatMap((n) => [...textOf(n).replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/@import\s+(?:url\(\s*)?["']?([^"')\s;]+)/gi)].map((m) => bare(m[1]))),
+    ];
+    // Judged only when every stylesheet is a tokens or kit file and no script comes from a file, or imports a module that is not a kit file, or makes a link: a bundle, an external
+    // module or a script may load the pattern where this parse cannot see.
+    const affine = (h) => /@affine-ui\/(kit|tokens)[@/]|(^|\/)tokens\/.*\.css$|(^|\/)(components|patterns|blocks|shells)\/[^/]+\/[^/]+\.css$/.test(h);
+    const kitModule = (s) => /@affine-ui\/kit\/|(^|\/)(components|patterns|blocks|shells|core)\/[^'"]+\.js$/.test(s);
+    const hidden = (t) => /\bimport\s*\(/.test(t) || /createElement\s*\(\s*['"`]link['"`]|<link\b|adoptedStyleSheets/i.test(t)
+      || [...t.matchAll(/\bimport\s+(?:[^'"`;]*?\bfrom\s*)?['"`]([^'"`]+)['"`]/g)].some((m) => !kitModule(m[1]));
+    const scripts = all.filter((n) => n.tag === 'script');
+    const judged = hrefs.length > 0 && hrefs.every(affine) && !scripts.some((n) => has(n, 'src') || hidden(code(textOf(n))));
+    const loader = scripts.some((n) => /\bstartLoader\s*\(|core\/loader\.js['"]/.test(code(textOf(n))));
     if (judged && !loader) {
       const told = new Set();
       for (const n of all) {

@@ -1,5 +1,5 @@
 {
-  "next": 443,
+  "next": 444,
   "green": 154,
   "layers": [
     {
@@ -12236,6 +12236,25 @@
       "checked": "static, pages",
       "commit": "d3c91eb",
       "green": "green-154"
+    },
+    {
+      "id": "L-443",
+      "slug": "the-validator-judges-pattern-not-loaded-",
+      "title": "The validator judges pattern-not-loaded only on what it can see: an inline style's @import and a preloaded style count as links; an inline script that imports a module or adds a link makes the page unjudged (PR 7 review note 1)",
+      "files": [
+        "scripts/validate.mjs",
+        "scripts/check/schema.mjs",
+        "kit/core/loader.js"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-16T01:43:59Z",
+      "base": "14a038a",
+      "started": "2026-12-16T01:44:02Z",
+      "before": [],
+      "finished": "2026-12-16T01:53:49Z",
+      "checked": "static",
+      "commit": "fe161c2"
     }
   ],
   "greenCounts": {
