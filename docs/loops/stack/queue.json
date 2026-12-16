@@ -1,5 +1,5 @@
 {
-  "next": 481,
+  "next": 487,
   "green": 163,
   "layers": [
     {
@@ -13038,6 +13038,159 @@
     },
     {
       "id": "L-480",
+      "slug": "compose-terms-a-compose-scheme-in-docs-v",
+      "title": "Compose terms: a compose scheme in docs/vocabulary.json (the spec's terms, a compound label where a word already means something else: compose document, screen state, primitive step, compose line), theme reused, and the vocabulary section holds 'primitive' as 'primitive step' in Compose's text (the Compose pure-function API spec, step 1)",
+      "files": [
+        "docs/vocabulary.json",
+        "scripts/check/vocabulary.mjs",
+        "scripts/token-schema.mjs",
+        "compose/"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-16T18:33:05Z",
+      "base": "8b1a838",
+      "started": "2026-12-16T18:33:06Z",
+      "before": [],
+      "finished": "2026-12-16T18:45:00Z",
+      "checked": "static",
+      "commit": "cff8b96",
+      "green": "green-163"
+    },
+    {
+      "id": "L-481",
+      "slug": "compose-registry-json-every-command-and-",
+      "title": "compose/registry.json: every command and primitive step as data, generated from the command table and OPS with both hashes, packed in @affine-ui/compose and linked from index.json's registries; a Node test holds it to the table, red when a row or a field is missing (the Compose pure-function API spec, step 2)",
+      "files": [
+        "scripts/build/compose-api.mjs",
+        "scripts/build/outputs.mjs",
+        "scripts/build/packages.mjs",
+        "scripts/build/package-paths.mjs",
+        "scripts/build/package-schemas.mjs",
+        "scripts/check/packages.mjs",
+        "scripts/check/package-rules.mjs",
+        "scripts/check/compose.mjs",
+        "packages/compose",
+        "compose/",
+        ".gitignore",
+        "CLAUDE.md"
+      ],
+      "after": [
+        "L-480"
+      ],
+      "state": "done",
+      "asked": "2026-12-16T18:45:40Z",
+      "base": "99e845f",
+      "started": "2026-12-16T18:45:40Z",
+      "before": [],
+      "finished": "2026-12-16T18:50:41Z",
+      "checked": "static",
+      "commit": "979f446",
+      "green": "green-163"
+    },
+    {
+      "id": "L-482",
+      "slug": "compose-api-js-the-typed-js-api-generate",
+      "title": "compose/api.js: the typed JS API, generated from compose/registry.json with nothing written by hand: createCompose({ world, caller }) and one function per command (reads under read), each spelling its arguments with spell() and returning exactly the Result its compose line returns, a refusal returned and not thrown; JSDoc types per command; an api surface in the policy; a Node test holds the row-function bijection (the Compose pure-function API spec, step 3)",
+      "files": [
+        "scripts/build/compose-api.mjs",
+        "scripts/build/outputs.mjs",
+        "scripts/check/compose.mjs",
+        "scripts/check/packages.mjs",
+        "packages/compose",
+        "compose/",
+        ".gitignore",
+        "CLAUDE.md"
+      ],
+      "after": [
+        "L-481"
+      ],
+      "state": "done",
+      "asked": "2026-12-16T18:51:20Z",
+      "base": "1fdeb02",
+      "started": "2026-12-16T18:51:20Z",
+      "before": [],
+      "finished": "2026-12-16T18:57:03Z",
+      "checked": "static",
+      "commit": "924ce93",
+      "green": "green-163"
+    },
+    {
+      "id": "L-483",
+      "slug": "c1-parity-across-three-doors-the-checkou",
+      "title": "C1 parity across three doors: the checkout script through the CLI, the MCP server and the typed JS API at the same digest and the same printed result after every line; four refusals (an unknown id, no place, an added validator error, a line missing its text) with the same code, message and corrected line and no change in each; an agent's screen removal a proposal alike; negative controls: a misspelt JS argument and a door with no gate (the Compose pure-function API spec, step 4)",
+      "files": [
+        "compose/",
+        "scripts/check/compose.mjs"
+      ],
+      "after": [
+        "L-482"
+      ],
+      "state": "done",
+      "asked": "2026-12-16T18:58:49Z",
+      "base": "a1b22f6",
+      "started": "2026-12-16T18:58:49Z",
+      "before": [
+        "compose/test/doors.test.mjs",
+        "compose/test/rules.mjs",
+        "scripts/check/compose.mjs",
+        "compose/test/parity.test.mjs"
+      ],
+      "finished": "2026-12-16T19:02:14Z",
+      "checked": "static",
+      "commit": "1c151a1",
+      "green": "green-163"
+    },
+    {
+      "id": "L-484",
+      "slug": "the-published-affine-ui-compose-in-a-bro",
+      "title": "The published @affine-ui/compose in a browser, on its own data: the package gains world.js, a world from world.json and the catalog package for a page with an import map (the Node world.mjs's twin, generated), and a browser line per engine loads api.js from the built packages alone, runs the checkout script through the JS API's functions and ends at Node's digest after every line; negative controls (the Compose pure-function API spec, step 5)",
+      "files": [
+        "scripts/build/packages.mjs",
+        "scripts/check/packages.mjs",
+        "scripts/check/package-rules.mjs",
+        "packages/compose",
+        "scripts/check/compose-pages.mjs",
+        "scripts/check/browser.mjs",
+        "compose/CLAUDE.md"
+      ],
+      "after": [
+        "L-483"
+      ],
+      "state": "done",
+      "asked": "2026-12-16T19:02:45Z",
+      "base": "4a72e8d",
+      "started": "2026-12-16T19:02:46Z",
+      "before": [],
+      "finished": "2026-12-16T19:08:50Z",
+      "checked": "static",
+      "commit": "63be11b",
+      "green": "green-163"
+    },
+    {
+      "id": "L-485",
+      "slug": "records-of-l-480-to-l-484-the-compose-pu",
+      "title": "Records of L-480 to L-484, the Compose pure-function API: D228 (the API's picks: arguments by the rows' names, a target as text, an unknown argument refused, no multi-command transaction yet) and D229 ('compose line', a compound the spec did not call for), docs/STATE.md, scripts/CLAUDE.md's generated files and browser part",
+      "files": [
+        "docs/decisions.md",
+        "docs/STATE.md",
+        "scripts/CLAUDE.md"
+      ],
+      "after": [
+        "L-484"
+      ],
+      "state": "done",
+      "asked": "2026-12-16T19:09:09Z",
+      "base": "bcaf262",
+      "started": "2026-12-16T19:09:09Z",
+      "before": [],
+      "finished": "2026-12-16T19:12:55Z",
+      "checked": "static",
+      "commit": "fd71724",
+      "green": "green-163"
+    },
+    {
+      "id": "L-486",
       "slug": "folder-guides-split-into-index-md-and-co",
       "title": "Folder guides split into INDEX.md and CONTEXT.md, routed from the root AGENTS.md",
       "files": [
@@ -13069,8 +13222,7 @@
       "before": [],
       "finished": "2026-12-16T20:17:48Z",
       "checked": "static",
-      "commit": "b9c77bf",
-      "green": "green-163"
+      "commit": "b9c77bf"
     }
   ],
   "greenCounts": {
@@ -13079,10 +13231,10 @@
     "firefox": 3557,
     "webkit": 3555,
     "linux": {
-      "total": 11512,
-      "chromium": 3593,
-      "firefox": 3592,
-      "webkit": 3590
+      "total": 11505,
+      "chromium": 3595,
+      "firefox": 3594,
+      "webkit": 3592
     }
   },
   "greenPlatform": "linux"

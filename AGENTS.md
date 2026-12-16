@@ -23,7 +23,7 @@ Node 22.18 or later (it runs the `.ts` manifests directly). No framework and no 
 
 ## Where things are
 
-Only the root holds `AGENTS.md` and `CLAUDE.md` (D228). A folder with its own rules holds `INDEX.md` (what is in it) and `CONTEXT.md` (how to use and change it: Consume, Author).
+Only the root holds `AGENTS.md` and `CLAUDE.md` (D230). A folder with its own rules holds `INDEX.md` (what is in it) and `CONTEXT.md` (how to use and change it: Consume, Author).
 **Nothing loads them by itself: before editing a file in a folder below, read its `CONTEXT.md`, and each one above it in this table**; read `INDEX.md` to find a file there. `check` fails on a folder `CLAUDE.md` or `AGENTS.md`, and on a `CONTEXT.md` this table does not route.
 
 | Folder | Holds | Index | Context |
@@ -53,7 +53,7 @@ A manifest is the contract. To choose between elements, read `kit/choices.ts` (a
 
 ## Rules that always apply
 
-- **Never edit a generated file**: `tokens/tokens.*.css`, `kit/catalog.json`, `kit/catalog.md`, `jig/dist/**`, `demo/dist/**`, `site/dist/**`, `docs/dist/**` (the Roadmap and Agent System pages), `dist/**` (the npm packages). None is in git (D63): a clone runs `npm run build` (`check` and `serve` build first). Edit the source and build.
+- **Never edit a generated file**: `tokens/tokens.*.css`, `kit/catalog.json`, `kit/catalog.md`, `jig/dist/**`, `demo/dist/**`, `site/dist/**`, `docs/dist/**` (the Roadmap and Agent System pages), `compose/registry.json`, `compose/api.js`, `dist/**` (the npm packages). None is in git (D63): a clone runs `npm run build` (`check` and `serve` build first). Edit the source and build.
 - **No shadow roots, no barrels.** A component is a light-DOM element styled by the CSS file beside it (`kit/CONTEXT.md`); importing its class registers nothing, its `.define.js` registers its tag, and a page loads what it uses (tree-shakeable, D23).
 - **No length literals in a component, except a token's fallback in `em` (its value at F = 16) and a listed property's default.** Read derived tokens (`--control-height`, `--control-slot`, `--control-margin`, …). `check` fails on any `px` value above 2 and on any other `em`.
 - **A constant changes in one place**: its group stylesheet in `tokens/<group>/`, and the `default` in that group's manifest, together.

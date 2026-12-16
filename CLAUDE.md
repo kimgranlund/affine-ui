@@ -1,6 +1,6 @@
 # Affine UI
 
-Claude Code's entry. The repo's instructions are in `AGENTS.md`, which every agent reads; this file imports it, the orchestrator's guide and the state digest, so they load at session start (D228).
+Claude Code's entry. The repo's instructions are in `AGENTS.md`, which every agent reads; this file imports it, the orchestrator's guide and the state digest, so they load at session start (D230).
 
 @AGENTS.md
 

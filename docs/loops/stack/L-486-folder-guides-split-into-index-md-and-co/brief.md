@@ -1,4 +1,4 @@
-# L-480: Folder guides split into INDEX.md and CONTEXT.md, routed from the root AGENTS.md
+# L-486: Folder guides split into INDEX.md and CONTEXT.md, routed from the root AGENTS.md
 
 Status: record.
 

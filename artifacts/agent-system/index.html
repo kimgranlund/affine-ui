@@ -922,7 +922,7 @@ body { line-height: var(--type-line-body, 1.5em); }
 <div><dt>Agents</dt><dd>5</dd></div>
 <div><dt>Skills</dt><dd>4</dd></div>
 <div><dt>Path rules</dt><dd>7</dd></div>
-<div><dt>Stack layers</dt><dd>466</dd></div>
+<div><dt>Stack layers</dt><dd>475</dd></div>
 <div><dt>Lanes run</dt><dd>105</dd></div>
 </dl>
 </header>
@@ -1046,9 +1046,9 @@ body { line-height: var(--type-line-body, 1.5em); }
 <ul>
 <li>The <code>agent</code> key of <code>settings.json</code> may not load in the cloud, and repo <code>allow</code> rules do not apply there (<code>deny</code> and <code>ask</code> do): read <code>agents/orchestrator.md</code>, and expect a prompt for <code>npm run check</code>.
 </li>
-<li>Push (the user's rule, 2026-12-13, D191): a cloud session pushes its own <code>claude/…</code> branch and may fast-forward <code>main</code> after a green gate, as <code>stack.mjs done</code> does locally; never a tag (the proxy refuses them), never a merge, never <code>--no-verify</code>. Locally, pushing stays the user's.
+<li>Push (D226, amending D191): a session pushes its own <code>claude/…</code> branch and opens a pull request into main with auto-merge on; GitHub merges it when <code>static</code> and <code>lane</code> pass (<code>.github/CLAUDE.md</code>). Never a push to main, a tag (the proxy refuses them), a merge by hand or <code>--no-verify</code>.
 </li>
-<li>Gate with <code>node scripts/stack.mjs batch --no-tag</code>: it commits the record and <code>.github/workflows/green-tag.yml</code> tags it once <code>main</code> is pushed.
+<li>Gate with <code>node scripts/stack.mjs batch --no-tag</code> as the branch's last code commit: <code>lane</code> reads its record, and <code>.github/workflows/green-tag.yml</code> tags it once the pull request merges.
 </li>
 <li>Local-only inputs, absent in the cloud: artifact publishing, the user's <code>v&lt;version&gt;</code> tag and the kept copies of green batches (<code>/publish</code> needs them). Ask for them; do not guess.
 </li>

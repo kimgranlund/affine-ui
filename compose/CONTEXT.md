@@ -13,7 +13,9 @@ How to use and change what is in compose/; what is there is in `compose/INDEX.md
 - **A file** is `{ format: "affine-ui.compose/1", digest, document, script }`. The script is the record: opening replays it and refuses a file whose document does not match (D212). Edit a file through a door, never by hand.
 - **Tokens:** `token set` takes a constant of `tokens/registry.ts` and refuses a derived token; `theme export` prints the jig's change set format, which `jig/CONTEXT.md` says how to apply (D208).
 - **Bindings and states** resolve at print time: `bind` reads the sample data, a state patches nodes and data, and `show` or `export` writes plain markup for one screen in one state (D207).
+- **From JS:** `createCompose` in `api.js`: `c.add({ tag, id, parent, attrs }, { why })` runs the line `add` spells and returns its Result; arguments take the row's names (`describe add`), so `in` is `parent`.
 - **As an MCP server:** `node compose/doors/cli.mjs <file> mcp`. Every call is the `agent` caller; a person accepts its proposals through the CLI.
+- **In a page:** `@affine-ui/compose/world.js` (generated, the package's) is `doors/world.mjs`'s twin with fetch and an import map; the check's browser part runs the checkout script through `api.js` from the built packages in three engines, at Node's digest.
 - **Without a clone** (D225): `@affine-ui/compose` is this folder as a package, its bin `affine-ui-compose` the CLI; its world comes from `@affine-ui/catalog`, `@affine-ui/kit` and a generated `world.json`, and an export's addresses are the packages on jsDelivr.
 
 ## Author

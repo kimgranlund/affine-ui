@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * document.js: the document compose edits, and the pure helpers that read it. It imports nothing.
+ * document.js: the compose document (the design compose edits; in compose/ "the document"), and the pure helpers that read it. It imports nothing.
  *
  *   empty(name) → Doc                 a document with no screen
  *   digest(doc) → string              16 hex digits over the canonical JSON (keys sorted): equal documents, equal digests
@@ -20,7 +20,7 @@
  * @typedef {{ id: string, parent: string, tag: string, attrs: Record<string, string | true>, children: string[], bind?: Bind }} ElementNode
  * @typedef {{ id: string, parent: string, text: string }} TextNode
  * @typedef {ElementNode | TextNode} Node
- * @typedef {{ attrs?: Record<string, string | true | null>, text?: string, hidden?: boolean }} Patch   what a state changes on one node
+ * @typedef {{ attrs?: Record<string, string | true | null>, text?: string, hidden?: boolean }} Patch   what a screen state changes on one node
  * @typedef {{ patches: Record<string, Patch>, data: Record<string, unknown> }} State
  * @typedef {{ id: string, name: string, children: string[], states: Record<string, State> }} Screen
  * @typedef {{ id: string, from: string, on: string, to: string, state?: string }} Flow   `from` a node, `on` its event, `to` a screen, in `state`

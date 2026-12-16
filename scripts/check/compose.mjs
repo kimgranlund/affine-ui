@@ -9,7 +9,10 @@ import { section, check } from './shared.mjs';
 const FILES = {
   'kernel.test.mjs': 'the kernel (every op returns a new document and its inverse, a step is data, ids hold, only ops.js writes, the gate reads the kit\'s validator, print, diff, tokens)',
   'session.test.mjs': 'the session (every line parses and prints from one table, one transaction per line with its reason, the policy table, plans keep nothing, the script replays to the same digest, outcomes, describe\'s budget, pipes)',
-  'doors.test.mjs': 'the doors (the CLI and the MCP server hold no rule and end at the same document, both protocol eras, the file replays to its digest)',
+  'registry.test.mjs': 'compose/registry.json (every command and primitive step of the table and OPS, in order, field for field, with both hashes; a row added and not built is a fault)',
+  'api.test.mjs': 'compose/api.js (generated from the registry: one function per command and a command per function, a call returns what its compose line returns for every command\'s example, a refusal returns, TypeScript finds the wrong calls)',
+  'doors.test.mjs': 'the doors (the CLI and the MCP server hold no rule, both protocol eras, the file replays to its digest)',
+  'parity.test.mjs': 'C1 parity (the checkout script through the CLI, the MCP server and the JS API at the same digest after every line, the same refusals with the same teaching, an agent\'s screen removal a proposal in each; a misspelt argument and a door with no gate turn it red)',
 };
 
 export default async function run() {

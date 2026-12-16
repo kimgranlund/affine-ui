@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * ops.js: the primitive ops, the only code that makes a new document. It imports document.js.
+ * ops.js: the primitive steps (each an op), the only code that makes a new document. It imports document.js.
  *
  *   OPS                       { [name]: Op }, in the order `describe` lists them
  *   apply(doc, step, world?) → { doc, inverse, warnings }     never writes its input; `inverse` is the steps that, applied in order, give `doc` back

@@ -123,7 +123,7 @@ function scriptsOf(html) {
 /** The stylesheet links of a page, comments removed, each href from the root. */
 const linksOf = (page, html) => [...html.replace(/<!--[\s\S]*?-->/g, '').matchAll(/<link\b([^>]*)>/gi)].map((m) => Object.fromEntries([...m[1].matchAll(/([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g)].map((a) => [a[1].toLowerCase(), a[2] ?? a[3] ?? a[4] ?? ''])))
   .filter((a) => a.rel?.toLowerCase().split(/\s+/).includes('stylesheet') && a.href).map((a) => landsAt(page, a.href.startsWith('/') || /^\w+:/.test(a.href) ? a.href : './' + a.href.replace(/^\.\//, ''))).filter((p) => typeof p === 'string');
-/** Folder entry files (D228): a folder's INDEX.md (what is in it) and CONTEXT.md (how to use and change it). Only the root holds CLAUDE.md and AGENTS.md. */
+/** Folder entry files (D230): a folder's INDEX.md (what is in it) and CONTEXT.md (how to use and change it). Only the root holds CLAUDE.md and AGENTS.md. */
 const FOLDER_ENTRIES = ['INDEX.md', 'CONTEXT.md'], ROOT_ENTRIES = ['AGENTS.md', 'CLAUDE.md'];
 /** The folders a walk of the repo's entry files enters: not node_modules, .git, dist or .claude/worktrees, where other checkouts live. */
 const skipEntryDir = (p) => /(^|\/)(node_modules|\.git|dist)$/.test(p) || p === '.claude/worktrees';
@@ -137,7 +137,7 @@ async function folderFiles(fs, names) {
   await walk('');
   return out;
 }
-/** What breaks the entry layout (D228), from the files: a CLAUDE.md or AGENTS.md below the root; a folder with one of INDEX.md and CONTEXT.md but not the other;
+/** What breaks the entry layout (D230), from the files: a CLAUDE.md or AGENTS.md below the root; a folder with one of INDEX.md and CONTEXT.md but not the other;
  *  a CONTEXT.md or INDEX.md the root AGENTS.md (`agents`, its text) does not name in backticks on a table row, so nothing routes an agent to it. */
 async function entryLayoutProblems(fs, agents) {
   const out = [];

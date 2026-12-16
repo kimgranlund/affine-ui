@@ -5,7 +5,7 @@ How to use and change what is in .claude/; what is there is in `.claude/INDEX.md
 ## What loads when
 
 - **Always, at session start:** the root `CLAUDE.md`, which imports `AGENTS.md`, this file and `docs/STATE.digest.md` (generated: the version, last green, register, Tracked and open stack layers; `docs/STATE.md` is read on demand, by part); the memory index, the skill listing and the agent descriptions. Another agent reads `AGENTS.md` alone.
-- **On reading a file in a folder:** the file under `.claude/rules/` whose `paths:` globs match the file read, written or edited; dropped on compaction until a matching file is touched again. A folder's `CONTEXT.md` loads by nothing: `AGENTS.md`, "Where things are", routes an agent to read it before editing there (D228).
+- **On reading a file in a folder:** the file under `.claude/rules/` whose `paths:` globs match the file read, written or edited; dropped on compaction until a matching file is touched again. A folder's `CONTEXT.md` loads by nothing: `AGENTS.md`, "Where things are", routes an agent to read it before editing there (D230).
 - **On use:** a skill's body when it is invoked, an agent's body when it is delegated to. A subagent gets the same entry files and loads rules as it reads, not the conversation; a brief names the `CONTEXT.md` files its task touches.
 - A lesson about a kind of work goes in a rule whose `paths:` name the code it is about, not in the folder where the review sat; `npm run check` holds the rules to the entry-file budget.
 

@@ -52,6 +52,7 @@ export const SURFACES = /** @type {Record<string, Record<(typeof CAPABILITIES)[n
   cli: { files: true, catalog: true, tokens: true },
   mcp: { files: true, catalog: true, tokens: true },
   ci: { files: true, catalog: true, tokens: true },
+  api: { files: false, catalog: true, tokens: true }, // the typed JS door (api.js): the world its caller hands in, no disk
 });
 /** @param {string} surface @param {string[]} [needs] @returns {string[]} */
 export const missing = (surface, needs = []) => needs.filter((n) => !SURFACES[surface]?.[/** @type {(typeof CAPABILITIES)[number]} */ (n)]);

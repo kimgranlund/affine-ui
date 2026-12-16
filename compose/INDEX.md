@@ -1,6 +1,6 @@
 # compose/
 
-The command kernel (D207): a design is a document of screens, nodes, states, flows, sample data and a theme, and every change to it is one line of text that compiles to primitive steps. A person, an agent, a script and CI write the same lines; the kit's validator judges each one before it is kept.
+The command kernel (D207): a design is a compose document of screens, nodes, states, flows, sample data and a theme, and every change to it is one line of text that compiles to primitive steps. A person, an agent, a script and CI write the same lines; the kit's validator judges each one before it is kept.
 
 ```
 document.js      the document's shape, `empty()`, `digest`, the tree and path helpers, `Refusal`
@@ -14,6 +14,8 @@ gate.js          the validator's findings on every screen and state, by node id;
 diff.js          one diff format, for a plan, a proposal and a history entry
 policy.js        who may do what (`POLICY`, `decide`), the settings, the doors and what each can do
 session.js       `createSession`: run, plan, undo, redo, proposals, the script, replay, `dispatch` for a tool call
+api.js           generated (D63) from registry.json: `createCompose({ world, caller })`, one function per command (reads under `read`), each its compose line
+registry.json    generated (D63): every command and primitive step as data, from `TABLE` and `OPS`; the package ships it, index.json links it
 doors/world.mjs  what a session reads from the repo: the catalog, the validator, the constants, the themes
 doors/store.mjs  a document file: opened by replaying its script, saved whole
 doors/cli.mjs    `node compose/doors/cli.mjs <file> '<line>'`, `--plan`, `-` for a script on stdin, `mcp`, `describe`

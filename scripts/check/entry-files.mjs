@@ -15,11 +15,11 @@ section('entry files');
   const [maxLines, maxWords] = budget ? [+budget[1], +budget[2]] : [0, 0];
   for (const l of await budgetLines(diskFs, maxLines, maxWords)) check(l.ok, l.what, l.detail);
 
-  // D228: only the root holds CLAUDE.md and AGENTS.md; a folder's guide is an INDEX.md and a CONTEXT.md, each named on a row of the root AGENTS.md table, the route an agent follows
+  // D230: only the root holds CLAUDE.md and AGENTS.md; a folder's guide is an INDEX.md and a CONTEXT.md, each named on a row of the root AGENTS.md table, the route an agent follows
   // (nothing loads them by themselves). The root CLAUDE.md imports AGENTS.md, so Claude Code loads the table at session start.
   {
     const layout = await entryLayoutProblems(diskFs, agents);
-    check(!layout.length, 'entry files: only the root holds CLAUDE.md and AGENTS.md, each folder guide is an INDEX.md and a CONTEXT.md, and the root AGENTS.md table routes each (D228)', layout.join('; '));
+    check(!layout.length, 'entry files: only the root holds CLAUDE.md and AGENTS.md, each folder guide is an INDEX.md and a CONTEXT.md, and the root AGENTS.md table routes each (D230)', layout.join('; '));
     const claude = await read('CLAUDE.md').catch(() => '');
     check(/^@AGENTS\.md\s*$/m.test(claude), 'the root CLAUDE.md imports AGENTS.md on a line of its own, so Claude Code loads the routes at session start', 'add a line "@AGENTS.md" to the root CLAUDE.md, outside a code span');
     const row = '| `kit/` | k | `kit/INDEX.md` | `kit/CONTEXT.md` |';

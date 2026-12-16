@@ -170,7 +170,7 @@ section('packages');
     for (const w of Object.values(iconWeights())) for (const f of await readdir(at('node_modules/@phosphor-icons/core/assets', w))) if (f.endsWith('.svg')) expected['icons'].add(`${w}/${f.slice(0, -4).replace(new RegExp(`-${w}$`), '')}.js`);
     // The compose package (D225), from the folder itself: every module of the kernel, the three doors it copies, and what the build writes (its world and world.json, llms.txt, CHANGELOG.md).
     for (const f of await readdir(at('compose'))) if (f.endsWith('.js')) expected.compose.add(f);
-    for (const f of ['doors/cli.mjs', 'doors/mcp.mjs', 'doors/store.mjs', 'doors/world.mjs', 'world.json', 'llms.txt', 'CHANGELOG.md']) expected.compose.add(f);
+    for (const f of ['doors/cli.mjs', 'doors/mcp.mjs', 'doors/store.mjs', 'doors/world.mjs', 'world.js', 'world.json', 'registry.json', 'llms.txt', 'CHANGELOG.md']) expected.compose.add(f);
   }
   // Files a package holds that no source line above names, each with its reason (package.json and README.md are the templates under packages/).
   const LICENSE_WHY = 'the root LICENSE, copied by the plan (D135)';
@@ -182,7 +182,7 @@ section('packages');
     kit: () => ['registry.json', 'core/loader.data.js', 'jsx-runtime.js', 'jsx-dev-runtime.js', 'elements.d.ts', 'react.d.ts', 'CHANGELOG.md'].includes(p),
     icons: () => ['registry.json', 'LICENSE', 'CHANGELOG.md'].includes(p),
     catalog: () => p !== 'bin/validate.mjs' && p !== 'package.json' && p !== 'README.md',
-    compose: () => ['CHANGELOG.md', 'doors/world.mjs', 'world.json'].includes(p),
+    compose: () => ['CHANGELOG.md', 'doors/world.mjs', 'world.js', 'world.json', 'registry.json'].includes(p),
   })();
   // The repo file a package file is copied from (a generated one names package.json, a file that exists).
   const sourceFor = (name, p) => (GEN(name, p) ? 'package.json' : byPackage(name, {
@@ -1007,7 +1007,7 @@ section('packages');
           const out = [];
           if (x.start !== INDEX_START) out.push('start is not the entry sentence');
           if (x.load?.root !== '@affine-ui/kit/' || x.load?.cdn !== `${CDN_BASE}@affine-ui/kit@${version}/`) out.push('load names no root and CDN folder of the kit at this version');
-          if (x.registries?.tokens?.file !== '@affine-ui/tokens/registry.json' || x.registries?.icons?.file !== '@affine-ui/icons/registry.json' || x.registries?.kit?.file !== '@affine-ui/kit/registry.json' || x.registries?.catalog?.file !== '@affine-ui/catalog/index.json') out.push('registries do not name the tokens\', the icons\' and the kit\'s registry.json and this file');
+          if (x.registries?.tokens?.file !== '@affine-ui/tokens/registry.json' || x.registries?.icons?.file !== '@affine-ui/icons/registry.json' || x.registries?.kit?.file !== '@affine-ui/kit/registry.json' || x.registries?.catalog?.file !== '@affine-ui/catalog/index.json' || x.registries?.compose?.file !== '@affine-ui/compose/registry.json') out.push('registries do not name the tokens\', the icons\', the kit\'s and compose\'s registry.json and this file');
           if (x.page?.html !== pageWant) out.push(`page.html is not ${PAGE_EXAMPLE} with the CDN's addresses`);
           for (const i of x.items) { const row = table[i.tag ?? i.selector]; if (!row) out.push(`${i.key}: the loader has no row`); else if (JSON.stringify(i.load) !== JSON.stringify(row)) out.push(`${i.key}: load is not the loader's row`); }
           for (const i of x.items) { const e = wanted.find((w) => w.key === i.key)?.entry; if (JSON.stringify(i.requires ?? null) !== JSON.stringify(e?.requires ?? null)) out.push(`${i.key}: requires is not its catalog entry's`); }
@@ -1032,6 +1032,7 @@ section('packages');
           ['no registries', headProblems({ ...idx, registries: {} }), /registries/],
           ['no icons registry', headProblems({ ...idx, registries: (({ icons, ...rest }) => rest)(idx.registries ?? {}) }), /registries/],
           ['no tokens registry', headProblems({ ...idx, registries: (({ tokens, ...rest }) => rest)(idx.registries ?? {}) }), /registries/],
+          ['no compose registry', headProblems({ ...idx, registries: (({ compose, ...rest }) => rest)(idx.registries ?? {}) }), /registries/],
           ['a registry missing a private component', regProblems({ ...kitReg, items: kitReg.items.filter((i) => i.kind !== 'private') }), /not in registry\.json/],
           ['a registry row with a file the kit lacks', regProblems({ ...kitReg, items: kitReg.items.map((i, n) => (n ? i : { ...i, load: { ...i.load, css: ['components/gone/gone.css'] } })) }), /gone\.css is not in the kit/],
           ['a pattern row whose selector has no dot', regProblems({ ...kitReg, items: kitReg.items.map((i) => (i.kind === 'pattern' && i.selector === 'span.badge' ? { ...i, selector: 'badge' } : i)) }), /has no dot/],
