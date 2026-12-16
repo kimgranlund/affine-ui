@@ -1,6 +1,6 @@
 ---
 name: add-component
-description: Adds one new component (a ui-* tag) to the kit as a stack layer - a checklist naming every file it touches, routed to kit/INDEX.md's Author steps. Use for "add a <name> component" or "build ui-<name>". Not for a pattern, block, shell or token group (their own CLAUDE.md), changing an existing component, or choosing which component a page uses (kit/choices.ts).
+description: Adds one new component (a ui-* tag) to the kit as a stack layer - a checklist naming every file it touches, routed to kit/INDEX.md's Author steps. Use for "add a <name> component" or "build ui-<name>". Not for a pattern, block, shell or token group (the INDEX.md of its folder), changing an existing component, or choosing which component a page uses (kit/choices.ts).
 ---
 
 # add-component

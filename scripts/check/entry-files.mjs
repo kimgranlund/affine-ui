@@ -24,17 +24,24 @@ section('entry files');
       const prose = claude.replace(/^ {0,3}(```|~~~)[\s\S]*?(^ {0,3}\1[^\n]*$|(?![\s\S]))/gm, '').replace(/<!--[\s\S]*?(-->|(?![\s\S]))/g, '');
       if (!/^@AGENTS\.md\s*$/m.test(prose)) out.push('CLAUDE.md does not import AGENTS.md on a line of its own, outside code');
       for (const f of files.filter((f) => f.endsWith('CLAUDE.md') && !KEEP.includes(f))) out.push(`${f}: a folder keeps its guide in INDEX.md, not CLAUDE.md`);
+      for (const f of files.filter((f) => f === 'CONTEXT.md' || f.endsWith('/CONTEXT.md'))) { // a CONTEXT.md is found only through its folder's INDEX.md, which links it
+        const index = f.replace(/CONTEXT\.md$/, 'INDEX.md'), text = ((await fs.read(index)) ?? '').replace(/^ {0,3}(```|~~~)[\s\S]*?(^ {0,3}\1[^\n]*$|(?![\s\S]))/gm, '');
+        if (!/\]\(\.?\/?CONTEXT\.md\)/.test(text)) out.push(`${f}: ${index} does not link it ([…](CONTEXT.md))`);
+      }
       return out;
     };
     const real = await entryProblems(diskFs);
-    check(!real.length, 'entry files: AGENTS.md routes, the root CLAUDE.md imports it, and no folder has a CLAUDE.md (D230)', real.join('; '));
+    check(!real.length, 'entry files: AGENTS.md routes, the root CLAUDE.md imports it, no folder has a CLAUDE.md, and each CONTEXT.md is linked by its INDEX.md (D230)', real.join('; '));
     const world = { 'AGENTS.md': '# A\n', 'CLAUDE.md': '# C\n\n@AGENTS.md\n', 'kit/INDEX.md': '# kit\n' };
     const cases = [['the world as written', world, 0], ['AGENTS.md missing', { ...world, 'AGENTS.md': undefined }, 1], ['no import', { ...world, 'CLAUDE.md': '# C\n\nRead AGENTS.md.\n' }, 1],
       ['the import in a fence', { ...world, 'CLAUDE.md': '# C\n\n```\n@AGENTS.md\n```\n' }, 1], ['the import in a comment', { ...world, 'CLAUDE.md': '# C\n\n<!--\n@AGENTS.md\n-->\n' }, 1],
-      ['the import indented', { ...world, 'CLAUDE.md': '# C\n\n    @AGENTS.md\n' }, 1], ['a folder CLAUDE.md', { ...world, 'kit/CLAUDE.md': '# kit\n' }, 1], ['.claude/CLAUDE.md', { ...world, '.claude/CLAUDE.md': '# c\n' }, 0]];
+      ['the import indented', { ...world, 'CLAUDE.md': '# C\n\n    @AGENTS.md\n' }, 1], ['a folder CLAUDE.md', { ...world, 'kit/CLAUDE.md': '# kit\n' }, 1], ['.claude/CLAUDE.md', { ...world, '.claude/CLAUDE.md': '# c\n' }, 0],
+      ['.github/CLAUDE.md', { ...world, '.github/CLAUDE.md': '# g\n' }, 0], ['a CONTEXT.md its INDEX.md links', { ...world, 'kit/INDEX.md': '# kit\n\nSee [the words](CONTEXT.md).\n', 'kit/CONTEXT.md': '# c\n' }, 0],
+      ['a CONTEXT.md its INDEX.md does not link', { ...world, 'kit/CONTEXT.md': '# c\n' }, 1], ['a CONTEXT.md linked only in a fence', { ...world, 'kit/INDEX.md': '# kit\n\n```\n[w](CONTEXT.md)\n```\n', 'kit/CONTEXT.md': '# c\n' }, 1],
+      ['a CONTEXT.md with no INDEX.md', { ...world, 'tokens/CONTEXT.md': '# c\n' }, 1]];
     const missed = [];
     for (const [what, map, want] of cases) { const m = Object.fromEntries(Object.entries(map).filter(([, v]) => v !== undefined)); if ((await entryProblems(memoryFs(m))).length !== want) missed.push(what); }
-    check(!missed.length, `entry files: the D230 rule refuses a missing AGENTS.md, a missing or hidden import and a folder CLAUDE.md, and passes the world and .claude/CLAUDE.md (${cases.length} fixtures)`, missed.join('; '));
+    check(!missed.length, `entry files: the D230 rule refuses a missing AGENTS.md, a missing or hidden import, a folder CLAUDE.md and an unlinked CONTEXT.md, and passes the world, .claude/ and .github/ CLAUDE.md and a linked CONTEXT.md (${cases.length} fixtures)`, missed.join('; '));
   }
 
   // The entry runs every section module (L-323): a dropped `await import` would drop a whole section and print nothing. Modules that are not sections are named here.

@@ -4,7 +4,7 @@ import { readdir, stat } from 'node:fs/promises';
 import { at, read, root } from '../fs.mjs';
 import { section, check } from './shared.mjs';
 
-/** The problems of a cloud setup, from what it is: `settings` (parsed), `script` (the text of scripts/cloud-setup.sh), `mode` (its git mode), `skills` ({ folder: has a SKILL.md }), `entry` (the root CLAUDE.md), `pinned` (playwright-core's version in package-lock.json). */
+/** The problems of a cloud setup, from what it is: `settings` (parsed), `script` (the text of scripts/cloud-setup.sh), `mode` (its git mode), `skills` ({ folder: has a SKILL.md }), `entry` (the root AGENTS.md), `pinned` (playwright-core's version in package-lock.json). */
 export const cloudProblems = ({ settings, script, mode, skills, entry, pinned }) => {
   const out = [];
   const hooks = (settings.hooks?.SessionStart ?? []).flatMap((g) => g.hooks ?? []);
