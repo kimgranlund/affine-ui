@@ -272,14 +272,17 @@ for (const m of list) {
   const rows = [
     ['pattern-not-loaded', '<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@affine-ui/tokens@0.45.0/reset.css"><span class="badge">New</span>', {}, ['pattern-not-loaded']],
     ['pattern-not-loaded: its sheet linked', '<link rel="stylesheet" href="tokens/reset.css"><link rel="stylesheet" href="kit/patterns/badge/badge.css"><span class="badge">New</span>', {}, []],
-    ['pattern-not-loaded: the loader started', '<link rel="stylesheet" href="tokens/reset.css"><script type="module">startLoader(table);</script><span class="badge">New</span>', {}, []],
-    ['pattern-not-loaded: a commented-out start', '<link rel="stylesheet" href="tokens/reset.css"><script type="module">/* startLoader(table); */</script><span class="badge">New</span>', {}, ['pattern-not-loaded']],
+    ['pattern-not-loaded: the loader started with patterns', '<link rel="stylesheet" href="tokens/reset.css"><script type="module">startLoader(table, { patterns: true });</script><span class="badge">New</span>', {}, []],
+    ['pattern-not-loaded: the loader started without patterns (L-444)', '<link rel="stylesheet" href="tokens/reset.css"><script type="module">startLoader(table);</script><span class="badge">New</span>', {}, ['pattern-not-loaded']],
+    ['pattern-not-loaded: the loader started with patterns false', '<link rel="stylesheet" href="tokens/reset.css"><script type="module">startLoader(table, { patterns: false });</script><span class="badge">New</span>', {}, ['pattern-not-loaded']],
+    ['pattern-not-loaded: patterns: true only in a comment', '<link rel="stylesheet" href="tokens/reset.css"><script type="module">startLoader(table /* , { patterns: true } */);</script><span class="badge">New</span>', {}, ['pattern-not-loaded']],
+    ['pattern-not-loaded: a commented-out start', '<link rel="stylesheet" href="tokens/reset.css"><script type="module">/* startLoader(table, { patterns: true }); */</script><span class="badge">New</span>', {}, ['pattern-not-loaded']],
     ['pattern-not-loaded: in a template', '<link rel="stylesheet" href="tokens/reset.css"><template><span class="badge">New</span></template>', {}, ['pattern-not-loaded']],
     ['pattern-not-loaded: a page that links no kit file', '<link rel="stylesheet" href="site.css"><span class="badge">New</span>', {}, []],
     ['pattern-not-loaded: an external module script may start the loader', '<link rel="stylesheet" href="tokens/reset.css"><script type="module" src="./app.js"></script><span class="badge">New</span>', {}, []],
     ['pattern-not-loaded: a bundle stylesheet may hold the pattern', '<link rel="stylesheet" href="tokens/reset.css"><link rel="stylesheet" href="dist/main.css"><span class="badge">New</span>', {}, []],
     ['pattern-not-loaded: a reset.css that is no tokens file', '<link rel="stylesheet" href="css/reset.css"><span class="badge">New</span>', {}, []],
-    ['pattern-not-loaded: the loader imported under another name', '<link rel="stylesheet" href="tokens/reset.css"><script type="module">import { startLoader as go } from \'@affine-ui/kit/core/loader.js\'; go(t);</script><span class="badge">New</span>', {}, []],
+    ['pattern-not-loaded: the loader imported under another name', '<link rel="stylesheet" href="tokens/reset.css"><script type="module">import { startLoader as go } from \'@affine-ui/kit/core/loader.js\'; go(t, { patterns: true });</script><span class="badge">New</span>', {}, []],
     ['pattern-not-loaded: a theme file under tokens/ is a tokens file', '<link rel="stylesheet" href="dist/packages/tokens/themes/affine.css"><span class="badge">New</span>', {}, ['pattern-not-loaded']],
     ['pattern-not-loaded: a fragment', '<link rel="stylesheet" href="tokens/reset.css"><span class="badge">New</span>', { fragment: true }, []],
     // What a parse can see of a page that loads CSS another way (L-443, the review of PR 7): an inline style's @import and a preloaded style are links; an inline script that
@@ -297,7 +300,7 @@ for (const m of list) {
     ['pattern-not-loaded: an import in a comment', '<link rel="stylesheet" href="tokens/reset.css"><script type="module">// import \'./app.js\';\n</script><span class="badge">New</span>', {}, ['pattern-not-loaded']],
   ];
   const miss = rows.filter(([, m, o, want]) => validate(m, kitCatalog, o).errors.map((e) => e.id).join() !== want.join()).map(([w, m, o]) => `${w}: got ${validate(m, kitCatalog, o).errors.map((e) => e.id).join() || 'nothing'}`);
-  check(!miss.length, 'validator: pattern-not-loaded fails a page that links the kit by <link>, starts no loader and uses a pattern whose stylesheet it does not link, templates included, a commented-out loader too; a linked sheet, a started loader (by name or by its module), a page that links any other stylesheet or loads a script from a file, and a fragment pass; an @import in an inline style and a preloaded style count as links, and an inline script that imports a module that is not a kit file or makes a link leaves the page unjudged (23 fixtures)', miss.join('; '));
+  check(!miss.length, 'validator: pattern-not-loaded fails a page that links the kit by <link>, starts no loader and uses a pattern whose stylesheet it does not link, templates included, a commented-out loader too; a linked sheet, a loader started with { patterns: true } (by name or by its module), a page that links any other stylesheet or loads a script from a file, and a fragment pass; an @import in an inline style and a preloaded style count as links, and an inline script that imports a module that is not a kit file or makes a link leaves the page unjudged (26 fixtures)', miss.join('; '));
 }
 {
   // requires (D217): the shape and the hosts both ways, each fault on a fixture alone

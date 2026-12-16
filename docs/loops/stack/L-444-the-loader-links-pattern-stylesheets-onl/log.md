@@ -1,0 +1,5 @@
+| When (UTC) | What |
+|---|---|
+| 2026-12-16T01:54:18Z | added |
+| 2026-12-16T01:54:18Z | started at 42d3e9d |
+| 2026-12-16T02:14:16Z | done: static, loader |

@@ -25,7 +25,7 @@
 //   neither kit elements nor interactive), count, within, context (not reported where `within` already is), native-control (a native input, select, textarea or button inside a kit
 //   element that is not layout-only; not where `accepts` or `nested-interactive` already is), nested-interactive (interactive content in a native <a> or <button>, at any depth through
 //   elements that are not kit elements), created-part (upgraded mode only: a data-created element whose part its kit parent does not declare by "element"), pattern-not-loaded (a document, not a fragment,
-//   whose every stylesheet, linked, preloaded as a style or @imported by an inline style, is a tokens or kit file, with no script from a file and no inline script that imports a module other than a kit file or makes a link, that starts no loader (startLoader or an import of core/loader.js), using a pattern whose stylesheet it does not link; templates included, D218), and the named rules
+//   whose every stylesheet, linked, preloaded as a style or @imported by an inline style, is a tokens or kit file, with no script from a file and no inline script that imports a module other than a kit file or makes a link, that starts no loader with { patterns: true } (startLoader or an import of core/loader.js, L-444), using a pattern whose stylesheet it does not link; templates included, D218), and the named rules
 //   in RULES, applied to the tags and patterns whose manifest lists them (head-holds-title: a heading or description part directly in the surface, not in its head part; needs-alt: no alt attribute, alt="" being decorative, in a fragment too; sortable-heading-holds-button: a th with aria-sort holds one native button and nothing else). Of those, nests-small-controls and icon-only-needs-name look through the same wrappers; needs-text takes aria-label as
 //   the name of any tag but one of kind option (ui-option, ui-radio: their text alone); field-needs-label applies to a field that holds a control.
 //   Advice (does not fail): parse (above), content that is not interactive and not accepted (`accepts`), a broken `order`, a data-part under an element that is not a kit element
@@ -508,7 +508,8 @@ export function validate(markup, catalog, { fragment = false, upgraded = false }
       || [...t.matchAll(/\bimport\s+(?:[^'"`;]*?\bfrom\s*)?['"`]([^'"`]+)['"`]/g)].some((m) => !kitModule(m[1]));
     const scripts = all.filter((n) => n.tag === 'script');
     const judged = hrefs.length > 0 && hrefs.every(affine) && !scripts.some((n) => has(n, 'src') || hidden(code(textOf(n))));
-    const loader = scripts.some((n) => /\bstartLoader\s*\(|core\/loader\.js['"]/.test(code(textOf(n))));
+    // The loader links a pattern's sheet only when started with { patterns: true } (L-444, Kim's pick): a start without it loads tags alone.
+    const loader = scripts.some((n) => { const t = code(textOf(n)); return /\bstartLoader\s*\(|core\/loader\.js['"]/.test(t) && /\bpatterns\s*:\s*true\b/.test(t); });
     if (judged && !loader) {
       const told = new Set();
       for (const n of all) {

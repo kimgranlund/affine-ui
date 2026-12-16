@@ -81,13 +81,13 @@ Pick this for a static page or a CMS template. A page imports each element's def
 
 You see a primary button reading "Save", 30px tall at 14px text.
 
-One link per component is the long form. The loader is the short one: it links each tag's stylesheets and imports its define file the first time the tag appears, and links each pattern's stylesheet the first time its selector matches.
+One link per component is the long form. The loader is the short one: it links each tag's stylesheets and imports its define file the first time the tag appears, and, with `{ patterns: true }`, links each pattern's stylesheet the first time its selector matches; without it, a page's own `table.table` or `div.alert` keeps its own look.
 
 ```html
 <script type="module">
   import { startLoader } from '@affine-ui/kit/core/loader.js';
   import table from '@affine-ui/kit/core/loader.data.js';
-  startLoader(table);
+  startLoader(table, { patterns: true });
 </script>
 ```
 

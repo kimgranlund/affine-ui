@@ -177,7 +177,7 @@ section('examples');
       ['a page with no <title>', problems({ [some]: text.replace(/<title>[\s\S]*?<\/title>/, '') }), /no <title>/],
       ['an empty <title>', problems({ [some]: text.replace(/<title>[\s\S]*?<\/title>/, '<title> </title>') }), /no <title>/],
       ['a stylesheet link dropped from the head', problems({ [some]: text.replace(/ *<link rel="stylesheet" href="[^"]*geometry\.css">\n/, '') }), /not examples\/plain-html\/loader\.html's/],
-      ['the loader script changed', problems({ [some]: text.replace('startLoader(table);', '') }), /not examples\/plain-html\/loader\.html's/],
+      ['the loader script changed', problems({ [some]: text.replace('startLoader(table, { patterns: true });', '') }), /not examples\/plain-html\/loader\.html's/],
       ['the import map dropped', problems({ [some]: text.replace(/ *<script type="importmap">[\s\S]*?<\/script>\n/, '') }), /not examples\/plain-html\/loader\.html's/],
       ['a length in px', problems({ [some]: css('main { padding: 24px; }') }), /writes `24px`/],
       ['a length in upper case', problems({ [some]: css('main { PADDING: 2REM; }') }), /writes `2REM`/],
@@ -343,7 +343,7 @@ section('examples');
       const exportsOf = (spec) => { const m = /^@affine-ui\/(tokens|kit|catalog)\/(.+)$/.exec(spec); if (!m) return null; const b = builtPk[m[1]], to = b.disk.includes(m[2]) ? m[2] : resolveExp(b.pkg, `./${m[2]}`); if (!to || !b.disk.includes(to)) return null; const src = readFileSync(join(b.dir, to), 'utf8'); return [...src.matchAll(/export\s+(?:async\s+)?(?:function\*?|const|let|class)\s+([\w$]+)/g)].map((x) => x[1]).concat([...src.matchAll(/export\s*\{([^}]*)\}/g)].flatMap((x) => x[1].split(',').map((s) => s.trim().split(/\s+as\s+/).pop()))).concat(/export\s+default\b/.test(src) ? ['default'] : []); };
       const snipReal = snippetProblems(readme, exportsOf);
       const snipFixtures = [
-        ['a misspelt call', snippetProblems(flip(readme, 'startLoader(table)', 'startLoder(table)'), exportsOf), /calls startLoder\(\)/],
+        ['a misspelt call', snippetProblems(flip(readme, 'startLoader(table,', 'startLoder(table,'), exportsOf), /calls startLoder\(\)/],
         ['an import the file does not export', snippetProblems(flip(readme, '{ startLoader }', '{ startLoadr }'), exportsOf), /does not export startLoadr/],
         ['an import of a file that is not there', snippetProblems(flip(readme, 'core/loader.data.js', 'core/loader.datas.js'), exportsOf), /not a file of the built package/],
       ];

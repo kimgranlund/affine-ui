@@ -1,5 +1,5 @@
 {
-  "next": 444,
+  "next": 448,
   "green": 154,
   "layers": [
     {
@@ -12255,6 +12255,97 @@
       "finished": "2026-12-16T01:53:49Z",
       "checked": "static",
       "commit": "fe161c2"
+    },
+    {
+      "id": "L-444",
+      "slug": "the-loader-links-pattern-stylesheets-onl",
+      "title": "The loader links pattern stylesheets only when asked: startLoader(table, { patterns: true }) (Kim's pick on the card, 2026-12-16), so a page already running it keeps its own table.table and div.alert; the examples, the index.json page and the READMEs pass it, and the validator counts only such a start",
+      "files": [
+        "kit/core/loader.js",
+        "kit/test/loader.test.js",
+        "scripts/validate.mjs",
+        "scripts/check/schema.mjs",
+        "scripts/check/examples.mjs",
+        "scripts/check/packages.mjs",
+        "scripts/check/browser.mjs",
+        "examples/plain-html/loader.html",
+        "examples/pages/app.html",
+        "examples/pages/dashboard.html",
+        "examples/pages/form.html",
+        "examples/pages/report.html",
+        "examples/pages/settings.html",
+        "README.md",
+        "packages/kit/README.md",
+        "kit/CLAUDE.md",
+        "llms.txt"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-16T01:54:18Z",
+      "base": "42d3e9d",
+      "started": "2026-12-16T01:54:18Z",
+      "before": [],
+      "finished": "2026-12-16T02:14:16Z",
+      "checked": "static, loader",
+      "commit": "fa0b19b"
+    },
+    {
+      "id": "L-445",
+      "slug": "x",
+      "title": "x",
+      "files": [
+        "x"
+      ],
+      "after": [],
+      "state": "dropped",
+      "asked": "2026-12-16T02:00:36Z",
+      "note": "added by mistake"
+    },
+    {
+      "id": "L-446",
+      "slug": "the-patterns-guide-says-the-loader-links",
+      "title": "The patterns guide says the loader links a pattern's sheet only when started with { patterns: true } (L-444)",
+      "files": [
+        "kit/patterns/CLAUDE.md"
+      ],
+      "after": [
+        "L-444"
+      ],
+      "state": "dropped",
+      "asked": "2026-12-16T02:00:44Z",
+      "note": "re-added without --after, to be done with L-444"
+    },
+    {
+      "id": "L-447",
+      "slug": "the-patterns-guide-says-the-loader-links",
+      "title": "The patterns guide says the loader links a pattern's sheet only when started with { patterns: true } (L-444)",
+      "files": [
+        "kit/patterns/CLAUDE.md"
+      ],
+      "after": [],
+      "state": "active",
+      "asked": "2026-12-16T02:08:59Z",
+      "base": "42d3e9d",
+      "started": "2026-12-16T02:08:59Z",
+      "before": [
+        "README.md",
+        "examples/pages/app.html",
+        "examples/pages/dashboard.html",
+        "examples/pages/form.html",
+        "examples/pages/report.html",
+        "examples/pages/settings.html",
+        "examples/plain-html/loader.html",
+        "kit/CLAUDE.md",
+        "kit/core/loader.js",
+        "kit/patterns/CLAUDE.md",
+        "kit/test/loader.test.js",
+        "packages/kit/README.md",
+        "scripts/check/browser.mjs",
+        "scripts/check/examples.mjs",
+        "scripts/check/packages.mjs",
+        "scripts/check/schema.mjs",
+        "scripts/validate.mjs"
+      ]
     }
   ],
   "greenCounts": {

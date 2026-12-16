@@ -828,7 +828,7 @@ section('packages');
         const firstRow = Object.keys(table)[0];
         const fx = [
           ['an item whose load differs', headProblems({ ...idx, items: idx.items.map((i, n) => (n ? i : { ...i, load: { css: [] } })) }), /load is not/],
-          ['a page that is not the example', headProblems({ ...idx, page: { ...idx.page, html: (idx.page?.html ?? '').replace('startLoader(table);', '') } }), /page\.html/],
+          ['a page that is not the example', headProblems({ ...idx, page: { ...idx.page, html: (idx.page?.html ?? '').replace('startLoader(table, { patterns: true });', '') } }), /page\.html/],
           ['no registries', headProblems({ ...idx, registries: {} }), /registries/],
           ['no tokens registry', headProblems({ ...idx, registries: (({ tokens, ...rest }) => rest)(idx.registries ?? {}) }), /registries/],
           ['a registry missing a private component', regProblems({ ...kitReg, items: kitReg.items.filter((i) => i.kind !== 'private') }), /not in registry\.json/],

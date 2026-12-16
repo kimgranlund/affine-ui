@@ -1344,7 +1344,7 @@ if (!process.argv.includes('--static')) {
         const h = kitLoaderPage.html, map = /<script type="importmap">[\s\S]*?<\/script>\n?/.exec(h)?.[0] ?? '';
         // each edit leaves ui-button undefined for its own reason, which the line reads: a page error (a module script that cannot import, a specifier the map does not take), or both loader modules fetched and nothing started
         const edits = [
-          ['the startLoader(table) call removed', h.replace(/ *startLoader\(table\);\n/, ''), (m) => m.loaded && !m.errs.length],
+          ['the startLoader(table) call removed', h.replace(/ *startLoader\(table, \{ patterns: true \}\);\n/, ''), (m) => m.loaded && !m.errs.length],
           ['type="module" dropped', h.replace('<script type="module">', '<script>'), (m) => m.errs.length > 0],
           ['the import map after the module script', h.replace(map, '').replace('<ui-button', `${map}<ui-button`), (m) => m.errs.length > 0],
           ['an import map covering only loader.js', h.replace(/"@affine-ui\/kit\/": "[^"]*"/, '"@affine-ui/kit/core/loader.js": "./node_modules/@affine-ui/kit/core/loader.js"'), (m) => m.errs.length > 0],
