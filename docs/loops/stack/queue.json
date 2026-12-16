@@ -1,5 +1,5 @@
 {
-  "next": 451,
+  "next": 452,
   "green": 154,
   "layers": [
     {
@@ -12423,6 +12423,24 @@
       "finished": "2026-12-16T02:35:17Z",
       "checked": "static, pattern-metric",
       "commit": "452814b"
+    },
+    {
+      "id": "L-451",
+      "slug": "records-d223-the-loader-s-pattern-rows-o",
+      "title": "Records: D223 (the loader's pattern rows opt-in), D224 (Compose published as @affine-ui/compose, to build), L-443 to L-450 in STATE, and what the next release's news must say",
+      "files": [
+        "docs/decisions.md",
+        "docs/STATE.md"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-16T02:35:42Z",
+      "base": "d7af587",
+      "started": "2026-12-16T02:35:42Z",
+      "before": [],
+      "finished": "2026-12-16T02:38:25Z",
+      "checked": "static",
+      "commit": "b81e7a7"
     }
   ],
   "greenCounts": {
