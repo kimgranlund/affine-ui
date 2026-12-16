@@ -1,5 +1,5 @@
 {
-  "next": 486,
+  "next": 487,
   "green": 163,
   "layers": [
     {
@@ -13188,6 +13188,40 @@
       "checked": "static",
       "commit": "fd71724",
       "green": "green-163"
+    },
+    {
+      "id": "L-486",
+      "slug": "the-icons-beside-the-kit-d230-seticonsou",
+      "title": "The icons beside the kit (D230): setIconSource('module') reads @affine-ui/icons from the folder beside the kit's at its version (kit@X is icons@X) when no import map or bundler resolves @affine-ui/icons/, so a CDN page needs no import map line for it",
+      "files": [
+        "kit/components/icon",
+        "kit/test/icon.test.js",
+        "scripts/check/icon-csp.mjs",
+        "scripts/check/package-rules.mjs",
+        "scripts/check/packages.mjs",
+        "packages/icons/README.md",
+        "docs/decisions.md",
+        "docs/STATE.md"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-16T20:49:44Z",
+      "base": "75f191d",
+      "started": "2026-12-16T20:49:44Z",
+      "before": [
+        "docs/STATE.md",
+        "docs/decisions.md",
+        "kit/components/icon/icon.js",
+        "kit/components/icon/icon.manifest.ts",
+        "kit/test/icon.test.js",
+        "packages/icons/README.md",
+        "scripts/check/icon-csp.mjs",
+        "scripts/check/package-rules.mjs",
+        "scripts/check/packages.mjs"
+      ],
+      "finished": "2026-12-16T20:58:03Z",
+      "checked": "static, icon,pages",
+      "commit": "ed04e52"
     }
   ],
   "greenCounts": {

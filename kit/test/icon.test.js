@@ -1,5 +1,5 @@
 import { settled } from '../core/signals.js';
-import { setIconSource, registerIcons, PHOSPHOR, WEIGHTS } from '../components/icon/icon.js';
+import { setIconSource, registerIcons, PHOSPHOR, WEIGHTS, iconsBeside } from '../components/icon/icon.js';
 import { icons } from './icons.js';
 import { eq, test, mount, soon, data, wait, until, raceTimer } from './harness.js';
 
@@ -309,4 +309,22 @@ await test('ui-icon: a page\'s aria-hidden survives a move in one task, and a wr
   for (const el of [a, b, c]) el.setAttribute('aria-label', 'Named');
   await soon();
   eq([a, b, c].map((el) => el.getAttribute('aria-hidden')), ['true', 'false', null], 'the page\'s write in the move\'s task and the one made detached are kept; the element\'s own write is removed when a moved icon is named');
+});
+
+// D230: with no import map entry, the module source reads @affine-ui/icons beside the kit at its version. (The map wins where there is one: index.html's, and icon-csp's (E).)
+await test("ui-icon: iconsBeside finds @affine-ui/icons beside the kit at the kit's version, wherever the kit is served from", async () => {
+  const at = (root) => iconsBeside(`${root}components/icon/icon.js`);
+  eq([
+    at('https://cdn.jsdelivr.net/npm/@affine-ui/kit@0.46.0/'),
+    at('https://unpkg.com/@affine-ui/kit@0.46.0/'),
+    at('http://localhost:5173/node_modules/@affine-ui/kit/'),
+    at('http://127.0.0.1:8080/kit/'),
+    at('https://example.com/assets/'),
+  ], [
+    'https://cdn.jsdelivr.net/npm/@affine-ui/icons@0.46.0/',
+    'https://unpkg.com/@affine-ui/icons@0.46.0/',
+    'http://localhost:5173/node_modules/@affine-ui/icons/',
+    'http://127.0.0.1:8080/icons/',
+    'https://example.com/icons/',
+  ], 'kit@<v> becomes icons@<v>, kit becomes icons, and any other root a sibling icons/');
 });

@@ -12,16 +12,13 @@ npm install @affine-ui/kit @affine-ui/icons
 
 ## Quick start: from a CDN, no install
 
-The kit's loader page, with one more import map entry for this package and the icon source set to the modules, before the loader starts. A name that is not registered is then imported from `@affine-ui/icons/<weight>/<name>.js` and drawn; nothing is fetched as SVG:
+The kit's loader page, with the icon source set to the modules before the loader starts. A name that is not registered is then imported from this package beside the kit, at the kit's version (`@affine-ui/kit@__VERSION__` reads `@affine-ui/icons@__VERSION__`), and drawn; nothing is fetched as SVG, and the page needs no import map entry for this package:
 
 ```html
 <!doctype html>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@affine-ui/tokens@__VERSION__/all.css">
 <script type="importmap">
-{ "imports": {
-  "@affine-ui/kit/": "https://cdn.jsdelivr.net/npm/@affine-ui/kit@__VERSION__/",
-  "@affine-ui/icons/": "https://cdn.jsdelivr.net/npm/@affine-ui/icons@__VERSION__/"
-} }
+{ "imports": { "@affine-ui/kit/": "https://cdn.jsdelivr.net/npm/@affine-ui/kit@__VERSION__/" } }
 </script>
 <script type="module">
   import { startLoader } from '@affine-ui/kit/core/loader.js';
@@ -35,7 +32,7 @@ The kit's loader page, with one more import map entry for this package and the i
 <ui-icon name="user" size="lg"></ui-icon>
 ```
 
-Pin the version in every address: the kit and the icons move together. Without the import map entry the source finds nothing and `ui-icon` draws nothing.
+Pin the version in every address: the kit and the icons move together. To take the icons from elsewhere, add an import map entry for `@affine-ui/icons/`: when the page's import map (or a bundler) resolves it, `ui-icon` imports `@affine-ui/icons/<weight>/<name>.js` through it instead. A kit installed in `node_modules` finds the icons installed beside it; where a bundle has moved the kit's files, map the package or register the icons as below.
 
 ## Quick start: with a bundler
 
