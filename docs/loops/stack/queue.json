@@ -12397,7 +12397,7 @@
       "before": [],
       "finished": "2026-12-16T03:07:40Z",
       "checked": "static, icon",
-      "commit": "6cd2c3b"
+      "commit": "5557f23"
     },
     {
       "id": "L-449",
@@ -12407,7 +12407,7 @@
         "scripts/check/examples.mjs"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-16T02:57:40Z",
       "base": "417f093",
       "started": "2026-12-16T02:57:40Z",
@@ -12424,7 +12424,10 @@
         "kit/test/icons/modules/regular/empty-d.js",
         "kit/test/icons/modules/regular/fixture-bell.js",
         "kit/test/icons/modules/regular/no-d.js"
-      ]
+      ],
+      "finished": "2026-12-16T03:07:41Z",
+      "checked": "static, icon",
+      "commit": "21778e6"
     }
   ],
   "greenCounts": {

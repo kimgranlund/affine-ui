@@ -375,7 +375,7 @@ section('examples');
       // the package READMEs (L-304, D141): what npm shows. Held as the root README is: each named file is in the built package, each version is the package's, each command runs as written (offline, in the project above), no stale wording.
       {
         const catJson = JSON.parse(readFileSync(join(builtPk.catalog.dir, 'catalog.json'), 'utf8'));
-        const loadPackages = [...new Set(JSON.stringify([catJson.components, catJson.patterns, catJson.blocks, catJson.shells]).match(/@affine-ui\/(\w+)\//g)?.map((x) => x.slice('@affine-ui/'.length, -1)) ?? [])];
+        const loadPackages = [...new Set(JSON.stringify([catJson.components, catJson.patterns, catJson.blocks, catJson.shells].flat().map((e) => e?.load ?? null)).match(/@affine-ui\/(\w+)\//g)?.map((x) => x.slice('@affine-ui/'.length, -1)) ?? [])];
         const fontFamilies = [...(readFileSync(join(builtPk.tokens.dir, 'fonts.css'), 'utf8').match(/family=([A-Za-z+]+)/g) ?? [])].map((x) => x.slice(7).replaceAll('+', ' '));
         const templates = {}, texts = {};
         for (const name of PACKAGES) { templates[name] = (await readFile(at('packages', name, 'README.md'), 'utf8').catch(() => '')); texts[name] = await readFile(join(builtPk[name].dir, 'README.md'), 'utf8').catch(() => ''); }
