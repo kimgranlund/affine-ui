@@ -21,12 +21,12 @@ npm run serve      # then open http://127.0.0.1:8080/examples/plain-html/
 
 This section is for using the kit. `CLAUDE.md` is for changing Affine itself; you do not need it to write markup.
 
-Start at `@affine-ui/catalog/index.json` (`https://cdn.jsdelivr.net/npm/@affine-ui/catalog@0.45.0/index.json`): every component, pattern, block and shell with its `use`, props, parts and example; from the release after 0.45.0 also the files each loads (`load`), what it needs at run time (`requires`), the packages' registries, and `page`, a whole page that loads any part through the loader with no bundler (`examples/plain-html/loader.html`, with the CDN's addresses); and `examples`, whole pages by kind that pass the validator, each the source text to read or paste: `examples/pages/app.html`, `examples/pages/dashboard.html`, `examples/pages/form.html`, `examples/pages/report.html`, `examples/pages/settings.html`.
+Start at `@affine-ui/catalog/index.json` (`https://cdn.jsdelivr.net/npm/@affine-ui/catalog@0.45.0/index.json`): every component, pattern, block and shell with its `use`, props, parts and example; from the release after 0.45.0 also the files each loads (`load`), what it needs at run time (`requires`), the registries of the packages (tokens, icons and kit), and `page`, a whole page that loads any part through the loader with no bundler (`examples/plain-html/loader.html`, with the CDN's addresses); and `examples`, whole pages by kind that pass the validator, each the source text to read or paste: `examples/pages/app.html`, `examples/pages/dashboard.html`, `examples/pages/form.html`, `examples/pages/report.html`, `examples/pages/settings.html`.
 
 1. Install: `npm install @affine-ui/kit @affine-ui/catalog` (the kit brings `@affine-ui/tokens`). To work on Affine itself, clone the repository, run `npm ci` and `npm run build`: it writes the packages to `dist/packages/`.
 2. Find the part: [kit/choices.ts](kit/choices.ts) answers "which element for this job" (with the npm package, the `choices` key of the catalog's `catalog.json`); the registries list every element (with the npm package, `index.json`): [components](kit/components/registry.ts), [patterns](kit/patterns/registry.ts), [blocks](kit/blocks/registry.ts), [shells](kit/shells/registry.ts).
 3. Read its manifest. With the npm package, `entries/<tag>.json` in `@affine-ui/catalog` is the whole entry of one element (`entries/ui-button.json`), found through `index.json`. In a clone, `kit/components/<id>/<id>.manifest.ts` (`<id>` is the tag without `ui-`) holds the same: props, parts, states, accessibility and `avoid`, whose `instead` names the element to use; the shape is [kit/manifest.ts](kit/manifest.ts), and how to use a component is [kit/CLAUDE.md](kit/CLAUDE.md). The `.ts` files are for one working on Affine itself.
-4. Generate UI as data: `@affine-ui/catalog` holds `index.json` (prompt-sized, read it first), `entries/<tag>.json` (one element), `schemas/<tag>.schema.json` (one JSON Schema per component, block and shell), `catalog.json` and `catalog.md` (the whole catalog, with its `choices` and the token guidance), and `a2ui.json`, an A2UI table that `@affine-ui/kit/core/a2ui.js` turns into markup. They are generated, so they are in the built package and not in git ([the catalog package](packages/catalog/README.md), [the kit package](packages/kit/README.md), [the tokens package](packages/tokens/README.md)).
+4. Generate UI as data: `@affine-ui/catalog` holds `index.json` (prompt-sized, read it first), `entries/<tag>.json` (one element), `schemas/<tag>.schema.json` (one JSON Schema per component, block and shell), `catalog.json` and `catalog.md` (the whole catalog, with its `choices` and the token guidance), and `a2ui.json`, an A2UI table that `@affine-ui/kit/core/a2ui.js` turns into markup. They are generated, so they are in the built package and not in git ([the catalog package](packages/catalog/README.md), [the kit package](packages/kit/README.md), [the tokens package](packages/tokens/README.md), [the icons package](packages/icons/README.md)).
 5. Check what you wrote: in a project run `npm install -D @affine-ui/catalog`, then `npx affine-ui-validate --fragment page.html`; without the install, `npx -p @affine-ui/catalog affine-ui-validate --fragment page.html` fetches it. From a clone run `npm run validate -- --fragment examples/agent/page.html`. It prints one line per finding with the element, the rule and what is wrong, and exits 0 with no error, 1 with an error, 2 if it could not run (the source is [scripts/validate.mjs](scripts/validate.mjs)). `--fragment` reports neither `within` nor `needs-name`: validate a whole page, without it, to see those two.
 
 Rules, each checkable by the validator unless it says it is a judgement:
@@ -367,14 +367,14 @@ Tokens are in [tokens/](tokens/): constants and derived tokens, one folder per g
 - [kit/CLAUDE.md](kit/CLAUDE.md): using and writing a component, a pattern, a block, a shell.
 - [kit/choices.ts](kit/choices.ts): which element for which job.
 - [tokens/registry.ts](tokens/registry.ts): every token group.
-- [packages/tokens/README.md](packages/tokens/README.md), [packages/kit/README.md](packages/kit/README.md) and [packages/catalog/README.md](packages/catalog/README.md): the packages.
+- [packages/tokens/README.md](packages/tokens/README.md), [packages/icons/README.md](packages/icons/README.md), [packages/kit/README.md](packages/kit/README.md) and [packages/catalog/README.md](packages/catalog/README.md): the packages.
 - [docs/decisions.md](docs/decisions.md): why it is as it is. [docs/STATE.md](docs/STATE.md): where work stands.
 - The catalog (`kit/catalog.md`), the component pages and the demo are generated: `npm run build`, then `npm run serve` serves the site at `/` and the demo at `/demo/`.
 - Working on Affine itself with Claude Code: start from [CLAUDE.md](CLAUDE.md).
 
 ## Browser support
 
-Controls need Firefox 136, Chrome 125 or Safari 17.5. Anything that pops up (menus, popovers, tooltips, lists) needs Chrome 129, Firefox 147 or Safari 26. `ui-icon` loads icon files from jsDelivr at run time unless a page registers them.
+Controls need Firefox 136, Chrome 125 or Safari 17.5. Anything that pops up (menus, popovers, tooltips, lists) needs Chrome 129, Firefox 147 or Safari 26. `ui-icon` loads icon files from jsDelivr at run time unless a page registers them; from the release after 0.45.0, a page whose policy allows no such fetch can take them from `@affine-ui/icons` as modules (its README).
 
 The keyboard behaviour is headless: with every kit stylesheet off (the tokens still loaded), each component's keymap rows give the same values, focus moves and open states as with them, in all three engines, except `ui-list`, whose scrolling needs its CSS. The check line is "keys follow its keymap with no component stylesheet" (`scripts/check/browser.mjs`); it proves keys, not looks, roles or focus outlines.
 
@@ -384,7 +384,7 @@ The keyboard behaviour is headless: with every kit stylesheet off (the tokens st
 
 ## Credits
 
-The signals kernel is from the design plugin's ui-frameworks kit. Icons are [Phosphor](https://phosphoricons.com) (MIT). The colour scales are the Radix Colors, remade in HCT.
+The signals kernel is from the design plugin's ui-frameworks kit. Icons are [Phosphor](https://phosphoricons.com) (MIT); `@affine-ui/icons` ships their path data with Phosphor's notice after ours in its `LICENSE`. The colour scales are the Radix Colors, remade in HCT.
 
 ## License
 

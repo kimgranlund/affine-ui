@@ -21,10 +21,11 @@ import { entryPointProblems, expectedAdvice, adviceKey } from './readme-rules.mj
 /** index.json's bound (D217): a prompt's size; 64 KB until each item took its load. */
 const INDEX_BOUND = 80 * 1024;
 import { themeFromSet, themeCss, themeAttributes } from '../theme.mjs';
-import { packageLanding, packageName, withSpecifiers, runtimeSpecifier, PACKAGES, PACKAGES_DIR } from '../build/package-paths.mjs';
+import { packageLanding, packageName, withSpecifiers, runtimeSpecifier, PACKAGES, COPIED_PACKAGES, PACKAGES_DIR } from '../build/package-paths.mjs';
+import { iconWeights, sourceVersion, assetFile, pathData, sourceLicence, copyrightLine, licenceText, LICENCE_INTRO, SOURCE_PACKAGE, moduleText } from '../build/icons.mjs';
 import { buildPackages, build, GENERATED } from '../build/outputs.mjs'; // the generated files, not in git (D63)
 import { packageEntries, packageSchemas, loaderTable, kitRegistry, INDEX_START, pageTitle, entrySchema, schemaInstance, SCHEMA_IDS, propAttribute, catalogEntries } from '../build/package-schemas.mjs';
-import { jsonSchemaProblems, packageSetProblems, packageCeilingProblems, packageExportProblems, packageManifestProblems, resolveExport, packDry, allowScriptsProblems, PACK_BUFFER, byPackage, publishWorkflowProblems } from './package-rules.mjs';
+import { jsonSchemaProblems, packageSetProblems, packageCeilingProblems, packageExportProblems, packageManifestProblems, resolveExport, packDry, allowScriptsProblems, PACK_BUFFER, byPackage, publishWorkflowProblems, iconFileProblem } from './package-rules.mjs';
 import { elementTypes } from '../build/package-types.mjs';
 import { packagedProse } from '../build/catalog-text.mjs'; // the packaged catalog.md's prose (L-252)
 import { validate, parse } from '../validate.mjs';
@@ -88,7 +89,13 @@ section('packages');
     const ok = ['registry.json', 'core/element.js', 'components/button/button.css', 'components/button/button.define.js', 'jsx-runtime.js', 'jsx-dev-runtime.js', 'elements.d.ts', 'react.d.ts', 'package.json', 'README.md', 'CHANGELOG.md'];
     const okTok = ['registry.json', 'reset.css', 'fonts.css', 'geometry.css', 'color.css', 'color.srgb.css', 'motion.css', 'palettes.css', 'all.css', 'themes/glass.css', 'groups/control.css', 'bin/theme.mjs', 'light.tokens.json', 'dark.tokens.json', 'package.json', 'README.md', 'CHANGELOG.md'];
     const okCat = ['catalog.json', 'catalog.md', 'index.json', 'a2ui.json', 'entries/ui-button.json', 'entries/pattern-dialog.json', 'schemas/ui-button.schema.json', 'jsx.d.ts', 'bin/validate.mjs', 'examples/app.html', 'examples/report-long.html', 'package.json', 'README.md'];
-    if (packageSetProblems('kit', ok).length || packageSetProblems('catalog', okCat).length || packageSetProblems('tokens', okTok).length) bad.push('a clean set is refused');
+    const okIcons = ['registry.json', 'LICENSE', 'README.md', 'CHANGELOG.md', 'package.json', 'bold/user.js', 'bold/arrow-left.js', 'regular/user.js', 'light/user.js'];
+    if (packageSetProblems('kit', ok).length || packageSetProblems('catalog', okCat).length || packageSetProblems('tokens', okTok).length || packageSetProblems('icons', okIcons).length) bad.push('a clean set is refused');
+    // the icons package (D223): a weight icon.js does not draw, a file that is no module, a name off the pattern, a test, a script or a page
+    for (const [path, what] of [['fill/user.js', 'a weight icon.js does not draw'], ['duotone/user.js', 'another weight'], ['bold/user.svg', 'an SVG file'], ['bold/User.js', 'a name in upper case'], ['bold/user_alt.js', 'a name with an underscore'], ['bold/a/b.js', 'a module in a folder'], ['bold/user.mjs', 'a .mjs module'], ['bold/user.d.ts', 'a type file'], ['user.js', 'a module at the root'], ['test/user.js', 'a test folder'], ['bin/x.mjs', 'a script'], ['index.html', 'a page'], ['core/signals.js', 'a kit file']]) {
+      if (!packageSetProblems('icons', [...okIcons, path]).some((x) => x.startsWith(`${path}:`))) bad.push(`${what} (${path}) is not refused in the icons package`);
+    }
+    if (iconFileProblem('thin/user.js', ['bold', 'regular', 'light']) === null || iconFileProblem('thin/user.js', ['bold', 'regular', 'light', 'thin']) !== null) bad.push('the icons weights are not the ones given');
     for (const [name, path, what] of [['kit', 'test/button.test.js', 'a test folder'], ['kit', 'components/button/button.test.js', 'a test file'], ['kit', 'components/registry.json', 'a registry JSON other than the generated registry.json'], ['tokens', 'groups/registry.json', 'a tokens registry JSON other than the generated registry.json'], ['kit', 'components/button/button.manifest.ts', 'a manifest in the runtime'], ['kit', 'kit/choices.ts', 'a type file in the runtime'], ['kit', 'catalog.json', 'the catalog in the runtime'], ['kit', 'bin/validate.mjs', 'the validator in the runtime'],
       ['kit', 'prototypes/x/index.html', 'a prototype'], ['kit', 'components/button/CLAUDE.md', 'a guide'], ['kit', 'color/source/radix/blue.json', 'a source JSON'], ['kit', 'site/dist/site.html', 'a built page'], ['catalog', 'scripts/build.mjs', 'a script'], ['catalog', 'bin/other.mjs', 'a second bin script'], ['catalog', 'kit/core/element.js', 'a runtime script in the catalog'], ['catalog', 'kit/components/button/button.css', 'a stylesheet in the catalog'], ['catalog', 'kit/test/x.test.js', 'a test'], ['catalog', 'docs/model.md', 'a doc'], ['catalog', 'kit/manifest.ts', 'a .ts type file in the catalog (L-208)'], ['catalog', 'kit/components/button/button.manifest.ts', 'a .ts manifest in the catalog'], ['catalog', 'tokens/color/source/radix/blue.json', 'a colour source JSON in the catalog'], ['catalog', 'entries/ui-button.ts', 'an entry as .ts'], ['catalog', 'other.d.ts', 'a second .d.ts beside jsx.d.ts'], ['catalog', 'kit/jsx.d.ts', 'jsx.d.ts in a folder'], ['kit', 'jsx.d.ts', 'the catalog\'s type file in the kit'], ['kit', 'other.d.ts', 'a third type file in the kit'], ['kit', 'geometry.css', 'a token stylesheet in the kit'], ['tokens', 'core/signals.js', 'a script in the tokens'], ['tokens', 'bin/other.mjs', 'a second bin script in the tokens (D171)'], ['tokens', 'bin/theme.js', 'a .js bin in the tokens'], ['tokens', 'tokens.json', 'a third DTCG file in the tokens (L-285)'], ['tokens', 'light.json', 'a DTCG file by another name'], ['catalog', 'light.tokens.json', 'a DTCG file in the catalog'], ['kit', 'dark.tokens.json', 'a DTCG file in the kit'], ['kit', 'bin/theme.mjs', 'the theme bin in the kit'], ['catalog', 'bin/theme.mjs', 'the theme bin in the catalog'], ['tokens', 'themes/x.ts', 'a .ts file in the tokens'], ['tokens', 'jsx.d.ts', 'a type file in the tokens'], ['tokens', 'stray.css', 'a stylesheet the tokens do not name'], ['tokens', 'color/source/radix/blue.json', 'a source JSON in the tokens'], ['tokens', 'themes/x/y.css', 'a theme in a folder'], ['catalog', 'examples/App.html', 'a page by a kind in upper case (L-442)'], ['catalog', 'examples/x/y.html', 'a page in a folder of examples'], ['catalog', 'index.html', 'a page at the root of the catalog'], ['kit', 'examples/app.html', 'an example page in the kit'], ['tokens', 'page.html', 'a page in the tokens']])
       if (!packageSetProblems(name, [...({ kit: ok, tokens: okTok, catalog: okCat })[name], path]).some((p) => p.startsWith(path))) bad.push(`${what} (${path}) is not refused`);
@@ -102,10 +109,10 @@ section('packages');
     if (resolveExport(pk, './core/signals.js') !== 'core/signals.js' || resolveExport(pk, './a.css') !== 'a.css') bad.push('resolveExport misses a pattern or an exact key');
     if (resolveExport(pk, './components/b/b.css') !== null || resolveExport({ exports: { './core/*': './core/*' } }, './core/x/y.js') !== 'core/x/y.js') bad.push('resolveExport resolves a name no key holds, or cuts a nested path');
     // package.json: a sound one per package is accepted; each break is caught once (D137): name, version, privacy, licence, author, public access, the kit's exact tokens dependency, the catalog's optional kit peer, the sideEffects, an export named other than its path.
-    const soundPkg = (f) => ({ name: packageName(f), version, type: 'module', author: 'Kim Granlund', license: 'MIT', description: 'd', repository: { type: 'git', url: 'git+https://github.com/kimgranlund/affine-ui.git', directory: `packages/${f}` }, publishConfig: { access: 'public' }, sideEffects: ['**/*.css'], exports: { './a.css': './a.css', ...(f === 'kit' ? { './jsx-runtime': './jsx-runtime.js', './jsx-runtime.js': './jsx-runtime.js', './jsx-dev-runtime': './jsx-dev-runtime.js', './jsx-dev-runtime.js': './jsx-dev-runtime.js' } : {}) }, ...(f === 'kit' ? { dependencies: { [packageName('tokens')]: version }, peerDependencies: { '@types/react': '>=19' }, peerDependenciesMeta: { '@types/react': { optional: true } } } : {}), ...(f === 'catalog' ? { peerDependencies: { [packageName('kit')]: version }, peerDependenciesMeta: { [packageName('kit')]: { optional: true } } } : {}) });
+    const soundPkg = (f) => ({ name: packageName(f), version, type: 'module', author: 'Kim Granlund', license: 'MIT', description: 'd', repository: { type: 'git', url: 'git+https://github.com/kimgranlund/affine-ui.git', directory: `packages/${f}` }, publishConfig: { access: 'public' }, sideEffects: f === 'icons' ? false : ['**/*.css'], exports: { './a.css': './a.css', ...(f === 'kit' ? { './jsx-runtime': './jsx-runtime.js', './jsx-runtime.js': './jsx-runtime.js', './jsx-dev-runtime': './jsx-dev-runtime.js', './jsx-dev-runtime.js': './jsx-dev-runtime.js' } : {}) }, ...(f === 'kit' ? { dependencies: { [packageName('tokens')]: version }, peerDependencies: { [packageName('icons')]: version, '@types/react': '>=19' }, peerDependenciesMeta: { [packageName('icons')]: { optional: true }, '@types/react': { optional: true } } } : {}), ...(f === 'catalog' ? { peerDependencies: { [packageName('kit')]: version }, peerDependenciesMeta: { [packageName('kit')]: { optional: true } } } : {}) });
     for (const f of PACKAGES) if (packageManifestProblems(soundPkg(f), f, version).length) bad.push(`a sound package.json of ${f} is refused: ${packageManifestProblems(soundPkg(f), f, version)[0]}`);
     const kitNames = packageName('kit');
-    for (const [what, f, change] of [['a wrong name', 'kit', (p) => { p.name = 'x'; }], ['no repository (npm refuses provenance)', 'tokens', (p) => { delete p.repository; }], ['another directory', 'catalog', (p) => { p.repository.directory = 'packages/kit'; }], ['the old unscoped name', 'catalog', (p) => { p.name = 'affine-ui-catalog'; }], ['a version other than the repo\'s', 'kit', (p) => { p.version = '0.0.1'; }], ['private', 'kit', (p) => { p.private = true; }], ['no licence', 'tokens', (p) => { delete p.license; }], ['no author', 'kit', (p) => { delete p.author; }], ['another author', 'catalog', (p) => { p.author = 'Someone'; }], ['no public access', 'tokens', (p) => { delete p.publishConfig; }], ['no sideEffects in the kit', 'kit', (p) => { delete p.sideEffects; }], ['sideEffects without the stylesheets in the tokens', 'tokens', (p) => { p.sideEffects = ['./x.js']; }], ['the kit without its tokens dependency', 'kit', (p) => { delete p.dependencies; }], ['the kit\'s tokens dependency as a range', 'kit', (p) => { p.dependencies[packageName('tokens')] = `^${version}`; }], ['a catalog peer at another version', 'catalog', (p) => { p.peerDependencies[kitNames] = '0.0.1'; }], ['a catalog peer that is not optional', 'catalog', (p) => { delete p.peerDependenciesMeta; }], ['a required @types/react peer in the kit', 'kit', (p) => { delete p.peerDependenciesMeta; }], ['no @types/react peer in the kit', 'kit', (p) => { delete p.peerDependencies; delete p.peerDependenciesMeta; }], ['an export named other than its file', 'tokens', (p) => { p.exports['./geometry.css'] = './tokens.geometry.css'; }], ['an alias not on the list', 'kit', (p) => { p.exports['./jsx'] = './jsx-runtime.js'; }], ['a listed alias without its own key', 'kit', (p) => { p.exports = { './jsx-runtime': './jsx-runtime.js', './jsx-dev-runtime': './jsx-dev-runtime.js' }; }], ['a listed alias gone', 'kit', (p) => { p.exports = { './jsx-runtime.js': './jsx-runtime.js' }; }]]) {
+    for (const [what, f, change] of [['a wrong name', 'kit', (p) => { p.name = 'x'; }], ['no repository (npm refuses provenance)', 'tokens', (p) => { delete p.repository; }], ['another directory', 'catalog', (p) => { p.repository.directory = 'packages/kit'; }], ['the old unscoped name', 'catalog', (p) => { p.name = 'affine-ui-catalog'; }], ['a version other than the repo\'s', 'kit', (p) => { p.version = '0.0.1'; }], ['private', 'kit', (p) => { p.private = true; }], ['no licence', 'tokens', (p) => { delete p.license; }], ['no author', 'kit', (p) => { delete p.author; }], ['another author', 'catalog', (p) => { p.author = 'Someone'; }], ['no public access', 'tokens', (p) => { delete p.publishConfig; }], ['no sideEffects in the kit', 'kit', (p) => { delete p.sideEffects; }], ['sideEffects without the stylesheets in the tokens', 'tokens', (p) => { p.sideEffects = ['./x.js']; }], ['the kit without its tokens dependency', 'kit', (p) => { delete p.dependencies; }], ['the kit\'s tokens dependency as a range', 'kit', (p) => { p.dependencies[packageName('tokens')] = `^${version}`; }], ['a catalog peer at another version', 'catalog', (p) => { p.peerDependencies[kitNames] = '0.0.1'; }], ['a catalog peer that is not optional', 'catalog', (p) => { delete p.peerDependenciesMeta; }], ['a required @types/react peer in the kit', 'kit', (p) => { delete p.peerDependenciesMeta; }], ['no @types/react peer in the kit', 'kit', (p) => { delete p.peerDependencies; delete p.peerDependenciesMeta; }], ['an export named other than its file', 'tokens', (p) => { p.exports['./geometry.css'] = './tokens.geometry.css'; }], ['an alias not on the list', 'kit', (p) => { p.exports['./jsx'] = './jsx-runtime.js'; }], ['a listed alias without its own key', 'kit', (p) => { p.exports = { './jsx-runtime': './jsx-runtime.js', './jsx-dev-runtime': './jsx-dev-runtime.js' }; }], ['a listed alias gone', 'kit', (p) => { p.exports = { './jsx-runtime.js': './jsx-runtime.js' }; }], ['icons whose sideEffects is true', 'icons', (p) => { p.sideEffects = true; }], ['icons with a sideEffects list', 'icons', (p) => { p.sideEffects = ['**/*.js']; }], ['icons that depend on a package', 'icons', (p) => { p.dependencies = { [packageName('tokens')]: version }; }], ['icons with a peer', 'icons', (p) => { p.peerDependencies = { [kitNames]: version }; }], ['the kit without the icons peer', 'kit', (p) => { delete p.peerDependencies[packageName('icons')]; }], ['the kit\'s icons peer at another version', 'kit', (p) => { p.peerDependencies[packageName('icons')] = '0.0.1'; }], ['the kit\'s icons peer that is not optional', 'kit', (p) => { delete p.peerDependenciesMeta[packageName('icons')]; }]]) {
       const q = soundPkg(f); if (f === 'kit') q.exports = { './jsx-runtime.js': './jsx-runtime.js', './jsx-dev-runtime.js': './jsx-dev-runtime.js', './jsx-runtime': './jsx-runtime.js', './jsx-dev-runtime': './jsx-dev-runtime.js' }; change(q);
       if (!packageManifestProblems(q, f, version).length) bad.push(`${what} is not caught`);
     }
@@ -135,7 +142,7 @@ section('packages');
     const throws = (f) => { try { f(); return false; } catch { return true; } };
     const gen = PACKAGES.every((n) => !throws(() => packageGenerated(n)));
     const unknown = [['packageGenerated', () => packageGenerated('zz')], ['packagePlan', () => packagePlan('zz', sources)], ['byPackage', () => byPackage('zz', { tokens: 1, kit: 2, catalog: 3 })], ['byPackage on a prototype key', () => byPackage('toString', { tokens: 1, kit: 2, catalog: 3 })]].filter(([, f]) => !throws(f)).map(([w]) => w);
-    check(gen && !unknown.length && byPackage('kit', { tokens: 1, kit: 2, catalog: 3 }) === 2, 'packages: packageGenerated, packagePlan and byPackage each throw on a package name no branch holds and answer the packages of PACKAGES, on fixtures', `${gen ? '' : 'a package of PACKAGES threw; '}${unknown.length ? `did not throw: ${unknown.join(', ')}` : ''}`);
+    check(gen && !unknown.length && byPackage('kit', { tokens: 1, icons: 4, kit: 2, catalog: 3 }) === 2, 'packages: packageGenerated, packagePlan and byPackage each throw on a package name no branch holds and answer the packages of PACKAGES, on fixtures', `${gen ? '' : 'a package of PACKAGES threw; '}${unknown.length ? `did not throw: ${unknown.join(', ')}` : ''}`);
   }
   // What each package must hold, derived from the sources and not from `packagePlan` (L-211): a file the plan drops is then missing, where a set taken from the plan itself agrees with it.
   // kit/core files no shipped file imports but the package exports on purpose (`./core/*`), each with its reason; nothing else in that folder ships unimported.
@@ -158,26 +165,31 @@ section('packages');
     for (const f of await readdir(at('examples/pages'))) if (f.endsWith('.html')) catalogSet.add(`examples/${f}`);
     runtime.add('core/loader.data.js');
     runtime.add('registry.json'); // D217: generated, the kit's own registry
+    // The icons package (D223), from the installed Phosphor assets read here, not from iconNames() or the plan: every file of each weight's folder is one module of that weight, its name the file's without the weight's suffix.
+    for (const f of ['registry.json', 'LICENSE', 'CHANGELOG.md']) expected['icons'].add(f);
+    for (const w of Object.values(iconWeights())) for (const f of await readdir(at('node_modules/@phosphor-icons/core/assets', w))) if (f.endsWith('.svg')) expected['icons'].add(`${w}/${f.slice(0, -4).replace(new RegExp(`-${w}$`), '')}.js`);
   }
   // Files a package holds that no source line above names, each with its reason (package.json and README.md are the templates under packages/).
   const LICENSE_WHY = 'the root LICENSE, copied by the plan (D135)';
-  const ALLOWED_EXTRA = Object.fromEntries(PACKAGES.map((n) => [n, [['package.json', `the package template, packages/${n}/`], ['README.md', `the package template, packages/${n}/`], ['LICENSE', LICENSE_WHY]]]));
+  const ALLOWED_EXTRA = Object.fromEntries(PACKAGES.map((n) => [n, [['package.json', `the package template, packages/${n}/`], ['README.md', `the package template, packages/${n}/`], ...(n === 'icons' ? [] : [['LICENSE', LICENSE_WHY]])]]));
   // What the expected scripts import, transitively: a class file, a base or a shared helper is named by the file that needs it, never by a glob. The runtime's expected set takes it in, so each such file must exist too.
   const closureOf = {};
   const GEN = (name, p) => byPackage(name, {
     tokens: () => p === 'registry.json' || p === 'all.css' || p === 'CHANGELOG.md' || p === THEME_BIN || dtcgFiles().includes(p) || p.startsWith('groups/'),
     kit: () => ['registry.json', 'core/loader.data.js', 'jsx-runtime.js', 'jsx-dev-runtime.js', 'elements.d.ts', 'react.d.ts', 'CHANGELOG.md'].includes(p),
+    icons: () => ['registry.json', 'LICENSE', 'CHANGELOG.md'].includes(p),
     catalog: () => p !== 'bin/validate.mjs' && p !== 'package.json' && p !== 'README.md',
   })();
   // The repo file a package file is copied from (a generated one names package.json, a file that exists).
   const sourceFor = (name, p) => (GEN(name, p) ? 'package.json' : byPackage(name, {
     tokens: () => (/^themes\//.test(p) ? `tokens/tokens.theme-${p.slice(7, -4)}.css` : /^(reset|fonts)\.css$/.test(p) ? `tokens/${p}` : `tokens/tokens.${p}`),
     kit: () => `kit/${p}`,
+    icons: () => { const m = /^([a-z]+)\/(.+)\.js$/.exec(p); if (!m) throw new Error(`${p} is no module of the icons package`); return `node_modules/@phosphor-icons/core/assets/${m[1]}/${assetFile(m[2], m[1])}`; },
     catalog: () => (p === 'bin/validate.mjs' ? 'scripts/validate.mjs' : p),
   })());
   for (const name of PACKAGES) {
     const named = new Set(expected[name]);
-    const queue = [...named].filter((f) => /\.(js|ts)$/.test(f) && f !== 'bin/validate.mjs');
+    const queue = name === 'icons' ? [] : [...named].filter((f) => /\.(js|ts)$/.test(f) && f !== 'bin/validate.mjs'); // an icon module imports nothing
     while (queue.length) {
       const f = queue.pop(), text = await readFile(at(sourceFor(name, f)), 'utf8').catch(() => '');
       for (const m of text.matchAll(/(?:from|import)\s*['"](\.{1,2}\/[^'"]+\.(?:js|ts))['"]/g)) { const t = posix.normalize(posix.join(posix.dirname(f), m[1])); if (!named.has(t)) { named.add(t); queue.push(t); } }
@@ -199,11 +211,11 @@ section('packages');
     const lacks = [...expected[name]].filter((p) => !disk.includes(p));
     const sourceOf = (p) => sourceFor(name, p);
     const unsourced = [...expected[name]].filter((p) => !existsSync(at(sourceOf(p))));
-    check(expected[name].size > byPackage(name, { tokens: 25, kit: 200, catalog: 100 }) && !lacks.length && !unsourced.length, `${name}: it holds each of the ${expected[name].size} files the sources name (${byPackage(name, { tokens: 'the page base, the three system files and the optional ones, a file per registered theme and per token group, all.css, the two DTCG files', kit: "every load path of the index, kit/core, each component's class, define file and stylesheet, the JSX runtimes, the two type files", catalog: 'every registry and manifest, choices, a2ui, the two manifest type files, each theme file, the catalog and the validator' })}), which the plan did not choose`, lacks.length ? `missing ${lacks.slice(0, 6).join(', ')}${lacks.length > 6 ? ` and ${lacks.length - 6} more` : ''}: a path was dropped from packagePlan (scripts/build/packages.mjs)` : `the expectation names ${unsourced.slice(0, 4).join(', ') || 'too few files'}, which no source holds`);
+    check(expected[name].size > byPackage(name, { tokens: 25, icons: 4000, kit: 200, catalog: 100 }) && !lacks.length && !unsourced.length, `${name}: it holds each of the ${expected[name].size} files the sources name (${byPackage(name, { tokens: 'the page base, the three system files and the optional ones, a file per registered theme and per token group, all.css, the two DTCG files', kit: "every load path of the index, kit/core, each component's class, define file and stylesheet, the JSX runtimes, the two type files", icons: 'one module for each icon of each weight in the installed Phosphor assets, registry.json and the LICENSE', catalog: 'every registry and manifest, choices, a2ui, the two manifest type files, each theme file, the catalog and the validator' })}), which the plan did not choose`, lacks.length ? `missing ${lacks.slice(0, 6).join(', ')}${lacks.length > 6 ? ` and ${lacks.length - 6} more` : ''}: a path was dropped from packagePlan (scripts/build/packages.mjs)` : `the expectation names ${unsourced.slice(0, 4).join(', ') || 'too few files'}, which no source holds`);
     // The ceiling (L-212): the sources' set above is a floor; every file the package holds is also named by it or by this short list, each with its reason, so a scratch file, an unregistered theme file, a stray manifest or an unimported file in kit/core (named only by an import of a shipped file or by CORE_PUBLIC) cannot ship.
     {
       const allowed = ALLOWED_EXTRA[name];
-      const base = [...disk], strays = byPackage(name, { kit: ['components/button/scratch-notes.js', 'core/scratch.js', 'scratch.d.ts'], tokens: ['themes/retired.css', 'groups/retired.css', 'stray.css'], catalog: ['kit/draft.manifest.ts'] });
+      const base = [...disk], strays = byPackage(name, { kit: ['components/button/scratch-notes.js', 'core/scratch.js', 'scratch.d.ts'], tokens: ['themes/retired.css', 'groups/retired.css', 'stray.css'], icons: ['regular/scratch.js', 'fill/user.js', 'bold/user.svg'], catalog: ['kit/draft.manifest.ts'] });
       const named = closureOf[name];
       const noReason = packageCeilingProblems([], new Set(), [['x/', ''], ['y', '  ']]).length === 2 && !packageCeilingProblems([], new Set(), [['x/', 'because']]).length;
       const ceiling = packageCeilingProblems(disk, named, allowed);
@@ -221,6 +233,62 @@ section('packages');
       check(!got.length && !sound.length && fx.every((f) => f.length === 1), `${name}: it holds the MIT LICENSE under Kim Granlund and its package.json names that author (D135); a fixture without the file, without the author, or with another name is refused`, `${got.join('; ')}${sound.length ? `; the sound fixture is refused: ${sound}` : ''}${fx.every((f) => f.length === 1) ? '' : '; a fixture was not refused exactly once'}`);
     }
     check(!packageManifestProblems(built[name].pkg, name, version).length && !packageExportProblems(built[name].pkg, disk).length, `${name}: its package.json has its name, the repo's version ${version}, a licence and module type, and every exports, sideEffects, files and bin entry names a file it holds`, [...packageManifestProblems(built[name].pkg, name, version), ...packageExportProblems(built[name].pkg, disk)].join('; '));
+  }
+  // The icons package (D223): its pin, its modules, its licence and its exports, each broken once on a fixture.
+  {
+    const icons = built['icons'], weights = iconWeights(), list = [...new Set(Object.values(weights))];
+    // 1. the pin: the source package is a devDependency at one exact version that icon.js's CDN folder, the lock and the installed copy all name
+    const pinProblems = ({ dev, folder, lock, installed }) => [...(/^\d+\.\d+\.\d+$/.test(dev ?? '') ? [] : [`the devDependency is ${JSON.stringify(dev)}, not one exact version`]), ...(folder === dev ? [] : [`icon.js names ${folder} and package.json ${dev}`]), ...(lock === dev ? [] : [`package-lock.json holds ${lock}, package.json ${dev}`]), ...(installed === dev ? [] : [`${installed} is installed, package.json says ${dev}: npm ci`])];
+    const pin = { dev: JSON.parse(await read('package.json')).devDependencies?.[SOURCE_PACKAGE], folder: sourceVersion(), lock: JSON.parse(await read('package-lock.json')).packages?.[`node_modules/${SOURCE_PACKAGE}`]?.version, installed: JSON.parse(await readFile(at('node_modules', SOURCE_PACKAGE, 'package.json'), 'utf8').catch(() => '{}')).version };
+    const pinFx = [['a range', { ...pin, dev: `^${pin.dev}` }], ['icon.js at another version', { ...pin, folder: '0.0.1' }], ['the lock at another version', { ...pin, lock: '0.0.1' }], ['another version installed', { ...pin, installed: '0.0.1' }]].filter(([, p]) => !pinProblems(p).length).map(([w]) => w);
+    check(!pinProblems(pin).length, `icons: ${SOURCE_PACKAGE} is an exact devDependency at ${pin.dev}, the version icon.js's CDN folder, package-lock.json and node_modules all name`, pinProblems(pin).join('; '));
+    check(!pinFx.length, 'icons: the pin rule refuses a range, icon.js, the lock and the install each at another version (4 fixtures), on fixtures', pinFx.map((w) => `not caught: ${w}`).join('; '));
+    // 2. the modules: each is a header that names its source file and a `d` equal to a second parse of that SVG (the tag's attributes read one by one, where the build matches one pattern)
+    const dOf = (svg) => { const out = []; for (let i = svg.indexOf('<path'); i >= 0; i = svg.indexOf('<path', i + 1)) { const tag = svg.slice(i, svg.indexOf('>', i)); const a = tag.search(/\sd="/); if (a < 0) return null; const from = a + 4; out.push(tag.slice(from, tag.indexOf('"', from))); } return out.length ? out.join(' ') : null; };
+    const copyright = copyrightLine(await sourceLicence());
+    const moduleProblems = (text, svg, name, w) => {
+      const lines = text.split('\n'), want = dOf(svg), head = `// GENERATED by the affine-ui build from ${SOURCE_PACKAGE} ${pin.folder}, assets/${w}/${assetFile(name, w)}. MIT, ${copyright} (LICENSE). Do not edit.`;
+      return [...(lines.length === 3 && lines[2] === '' ? [] : ['not two lines']), ...(lines[0] === head ? [] : [`its first line is not "${head.slice(0, 70)}…"`]), ...(want !== null && lines[1] === `export const d = ${JSON.stringify(want)};` ? [] : ['its d is not the SVG\'s'])];
+    };
+    const svgA = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M1,2L3,4Z"/></svg>', svgTwo = '<svg viewBox="0 0 256 256"><path d="M1,2Z"/><path d="M5,6Z"/></svg>', svgFill = '<svg viewBox="0 0 256 256"><path fill="currentColor" d="M7,8Z"/></svg>';
+    const mk = (svg, name, w) => moduleText(svg, name, w, { version: pin.folder, licence: `${copyright}\n` });
+    const modFx = [
+      ['a sound module', mk(svgA, 'x', 'bold'), svgA, 'x', 'bold', false],
+      ['two paths joined by a space', mk(svgTwo, 'x', 'regular'), svgTwo, 'x', 'regular', false],
+      ['a path with a fill attribute', mk(svgFill, 'x', 'light'), svgFill, 'x', 'light', false],
+      ['two paths, only the first kept', mk(svgTwo, 'x', 'regular').replace(' M5,6Z', ''), svgTwo, 'x', 'regular', true],
+      ['a d off by one character', mk(svgA, 'x', 'bold').replace('L3,4Z', 'L3,5Z'), svgA, 'x', 'bold', true],
+      ['the fill value as the d', mk(svgFill, 'x', 'light').replace('M7,8Z', 'currentColor'), svgFill, 'x', 'light', true],
+      ['a header that names another file', mk(svgA, 'x', 'bold').replace('x-bold.svg', 'y-bold.svg'), svgA, 'x', 'bold', true],
+      ['a header that names another weight', mk(svgA, 'x', 'bold').replace('assets/bold/', 'assets/regular/'), svgA, 'x', 'bold', true],
+      ['an import in the module', `import 'x';\n${mk(svgA, 'x', 'bold')}`, svgA, 'x', 'bold', true],
+    ];
+    const modBad = modFx.filter(([, text, svg, n, w, red]) => (moduleProblems(text, svg, n, w).length > 0) !== red).map(([w]) => w);
+    const modules = [...expected['icons']].filter((p) => p.endsWith('.js')), modReal = [];
+    for (const p of modules) {
+      const [w, file] = p.split('/'), name = file.slice(0, -3);
+      const bad = moduleProblems(await readFile(join(icons.dir, p), 'utf8').catch(() => ''), await readFile(at('node_modules/@phosphor-icons/core/assets', w, assetFile(name, w)), 'utf8'), name, w);
+      if (bad.length) modReal.push(`${p}: ${bad.join(', ')}`);
+    }
+    const pairs = new Set(modules.map((p) => p.slice(p.indexOf('/') + 1)));
+    check(modules.length === pairs.size * list.length && modules.length > 4000 && !modReal.length && !/https?:|import\b/.test(await readFile(join(icons.dir, 'bold/user.js'), 'utf8')), `icons: each of the ${modules.length} modules (${pairs.size} icons in ${list.join(', ')}) is a GENERATED line that names its Phosphor file, the pinned version and the licence, and \`export const d\` equal to a second parse of that SVG, with no import and no address`, modReal.slice(0, 4).join('; '));
+    check(!modBad.length, `icons: the module rule accepts a sound module, two paths joined by a space and a path with a fill attribute, and refuses two paths with one kept, a d off by one character, the fill value as the d, a header that names another file or weight, and an import (${modFx.length} fixtures), on fixtures`, modBad.join('; '));
+    // 3. the LICENSE: the repo's MIT text under its author, one line that says the next notice covers the icon path data, then Phosphor's notice byte for byte (its line endings kept)
+    const rootText = await readFile(at('LICENSE'), 'utf8'), theirs = await sourceLicence();
+    const licProblems = (text, repo = rootText, notice = theirs) => {
+      const base = repo.replace(/\n*$/, '\n'), at0 = text.startsWith(base), tail = text.endsWith(notice), middle = at0 && tail ? text.slice(base.length, text.length - notice.length) : null;
+      return [...(at0 ? [] : ['it does not begin with the repo\'s LICENSE']), ...(tail ? [] : ['it does not end with Phosphor\'s notice byte for byte']), ...(middle === `\n${LICENCE_INTRO}\n\n` ? [] : at0 && tail ? [`between them it holds ${JSON.stringify(middle)}, not one line that introduces the notice`] : []), ...(/icon path data/.test(LICENCE_INTRO) && !LICENCE_INTRO.includes('\n') ? [] : ['the introducing line is not one line about the icon path data']), ...(notice.includes('Copyright (c) 2023 Phosphor Icons') && /\bMIT\b/.test(notice) ? [] : ['the notice is not Phosphor\'s MIT text'])];
+    };
+    const licText = await readFile(join(icons.dir, 'LICENSE'), 'utf8').catch(() => '');
+    const licFx = [['no Phosphor notice', rootText], ['the notice with its line endings changed', licenceText(rootText, theirs.replaceAll('\r\n', '\n'))], ['no introducing line', `${rootText}\n${theirs}`], ['Phosphor\'s notice alone', theirs], ['the repo\'s text altered', licenceText(rootText.replace('Kim Granlund', 'Someone'), theirs)], ['a notice cut short', licenceText(rootText, theirs.slice(0, -40))]].filter(([, t]) => !licProblems(t).length).map(([w]) => w);
+    check(!licProblems(licText).length && !licProblems(licenceText(rootText, theirs)).length, `icons: its LICENSE is the repo's MIT text under Kim Granlund, one line that says the next notice covers the icon path data, then Phosphor's notice (${copyright}) byte for byte`, licProblems(licText).join('; '));
+    check(!licFx.length, "icons: the LICENSE rule refuses no notice, a notice with its line endings changed, no introducing line, the notice alone, the repo's text altered and a notice cut short (6 fixtures), on fixtures", licFx.map((w) => `not caught: ${w}`).join('; '));
+    // 4. the exports: a subpath for each weight's folder and the registry, each a folder of modules; a package.json without one refuses
+    const exportProblems = (pkg) => [...list.flatMap((w) => (pkg.exports?.[`./${w}/*`] === `./${w}/*` ? [] : [`exports has no ./${w}/*`])), ...(pkg.exports?.['./registry.json'] === './registry.json' ? [] : ['exports has no ./registry.json']), ...Object.keys(pkg.exports ?? {}).filter((k) => k !== './registry.json' && !list.some((w) => k === `./${w}/*`)).map((k) => `exports names ${k}, which is neither a weight's folder nor the registry`)];
+    const noLight = JSON.parse(JSON.stringify(icons.pkg)); delete noLight.exports['./light/*'];
+    const extra = JSON.parse(JSON.stringify(icons.pkg)); extra.exports['./fill/*'] = './fill/*';
+    check(!exportProblems(icons.pkg).length, `icons: its package.json exports ./registry.json and one folder for each of the ${list.length} weights icon.js draws (${list.join(', ')}), and no other`, exportProblems(icons.pkg).join('; '));
+    check(exportProblems(noLight).length === 1 && exportProblems(extra).length === 1, 'icons: the exports rule refuses a package.json without ./light/* and one with ./fill/* (2 fixtures), on fixtures', 'a fixture was not refused exactly once');
   }
   // npm pack: each package packs, to exactly the files on disk; its sizes are printed (gzipped tarball, unpacked, files)
   {
@@ -306,7 +374,7 @@ section('packages');
     const run = async (patch) => {
       const tmp = await mkdtemp(join(tmpdir(), 'affine-tsc-'));
       try {
-        for (const name of PACKAGES) await cp(built[name].dir, join(tmp, 'node_modules', packageName(name)), { recursive: true });
+        for (const name of COPIED_PACKAGES) await cp(built[name].dir, join(tmp, 'node_modules', packageName(name)), { recursive: true });
         if (patch) await patch(join(tmp, 'node_modules'));
         const problems = [];
         for (const mode of ['automatic', 'classic', 'dev']) {
@@ -379,7 +447,7 @@ section('packages');
     const run = async (patch) => {
       const tmp = await mkdtemp(join(tmpdir(), 'affine-elements-'));
       try {
-        for (const name of PACKAGES) await cp(built[name].dir, join(tmp, 'node_modules', packageName(name)), { recursive: true });
+        for (const name of COPIED_PACKAGES) await cp(built[name].dir, join(tmp, 'node_modules', packageName(name)), { recursive: true });
         await cp(reactTypes0, join(tmp, 'node_modules/@types/react'), { recursive: true }); await cp(csstype, join(tmp, 'node_modules/csstype'), { recursive: true });
         if (patch) await patch(join(tmp, 'node_modules/@affine-ui/kit'));
         const problems = [];
@@ -447,7 +515,7 @@ section('packages');
     const run = async (cell, patch) => {
       const tmp = await mkdtemp(join(tmpdir(), 'affine-both-'));
       try {
-        for (const name of PACKAGES) await cp(built[name].dir, join(tmp, 'node_modules', packageName(name)), { recursive: true });
+        for (const name of COPIED_PACKAGES) await cp(built[name].dir, join(tmp, 'node_modules', packageName(name)), { recursive: true });
         await cp(reactTypes0, join(tmp, 'node_modules/@types/react'), { recursive: true }); await cp(csstype, join(tmp, 'node_modules/csstype'), { recursive: true });
         if (patch) await patch(join(tmp, 'node_modules/@affine-ui'));
         const files = { 'both-good.tsx': cell.good, 'both-bad.tsx': 'export const z = <ui-selct />;\n' };
@@ -730,6 +798,29 @@ section('packages');
         const real = await alone(false), noMeta = await alone(true);
         check(!installError && resolved.n >= 8 && !(resolved.bad ?? ['x']).length && kitDep[packageName('tokens')] === version && existsSync(inTok('all.css')) && real.installed && !real.hasKit && real.binOk && real.modOk && !(noMeta.installed && !noMeta.hasKit), `@affine-ui/tokens: installed beside the kit (which depends on it at exactly ${version}) each of its ${resolved.n} exports, a wildcard by a sample, resolves in Node to the file of that path; @affine-ui/catalog installed alone, with no kit, runs its bin and imports its validator, and one packed without peerDependenciesMeta does not install alone (a fixture)`, installError || `${JSON.stringify(resolved)}; kit depends on ${JSON.stringify(kitDep)}; alone ${JSON.stringify(real)}; without the meta ${JSON.stringify(noMeta)}`);
       }
+      // 1b-icons. the icons package as a consumer meets it (D223): Node imports a module through its export name and gets `d`, a weight icon.js does not draw is not exported, and registry.json names exactly the modules of each weight
+      {
+        const w = iconWeights(), list = [...new Set(Object.values(w))], sample = 'user';
+        const code = `import { readdirSync, readFileSync } from 'node:fs'; import { fileURLToPath } from 'node:url'; const out = { d: {}, names: {} };
+          for (const w of ${JSON.stringify(list)}) { out.d[w] = (await import('@affine-ui/icons/' + w + '/${sample}.js')).d; out.names[w] = readdirSync(fileURLToPath(new URL('./' + w + '/', import.meta.resolve('@affine-ui/icons/registry.json')))).map((f) => f.replace(/\\.js$/, '')).sort(); }
+          for (const [k, spec] of [['fill', '@affine-ui/icons/fill/${sample}.js'], ['svg', '@affine-ui/icons/bold/${sample}.svg']]) { try { await import(spec); out[k] = 'imported'; } catch (e) { out[k] = e.code; } }
+          out.registry = JSON.parse(readFileSync(fileURLToPath(import.meta.resolve('@affine-ui/icons/registry.json')), 'utf8')); console.log(JSON.stringify(out));`;
+        const r = installError ? { stdout: '', stderr: installError } : spawnSync(process.execPath, ['--input-type=module', '-e', code], { cwd: inst, encoding: 'utf8', maxBuffer: PACK_BUFFER });
+        let got = null; try { got = JSON.parse(r.stdout); } catch { /* reported below */ }
+        const want = Object.fromEntries(await Promise.all(list.map(async (x) => [x, pathData(await readFile(at('node_modules/@phosphor-icons/core/assets', x, assetFile(sample, x)), 'utf8'))])));
+        const consumerProblems = (g) => !g ? [`the probe printed no JSON: ${(r.stderr || r.stdout).split('\n').find((l) => l.trim()) ?? 'nothing'}`] : [
+          ...list.filter((x) => g.d?.[x] !== want[x]).map((x) => `@affine-ui/icons/${x}/${sample}.js does not export the path data of ${x}`),
+          ...(new Set(Object.values(g.d ?? {})).size === list.length ? [] : ['the weights of one icon give the same path data']),
+          ...(g.fill === 'ERR_PACKAGE_PATH_NOT_EXPORTED' ? [] : [`a weight icon.js does not draw resolves (${g.fill})`]),
+          ...(g.svg === 'ERR_MODULE_NOT_FOUND' ? [] : [`an SVG path resolves to a file (${g.svg})`]),
+          ...list.filter((x) => JSON.stringify(g.names?.[x]) !== JSON.stringify(g.registry?.names)).map((x) => `registry.json names are not the files of ${x}/`),
+        ];
+        const clone = () => JSON.parse(JSON.stringify(got ?? {}));
+        const fx = [['no probe', consumerProblems(null)], ['a weight with another weight\'s path data', consumerProblems({ ...clone(), d: { ...got?.d, light: got?.d?.bold } })], ['the fill weight exported', consumerProblems({ ...clone(), fill: 'imported' })], ['an SVG exported', consumerProblems({ ...clone(), svg: 'imported' })], ['a registry missing a name', consumerProblems({ ...clone(), registry: { ...got?.registry, names: (got?.registry?.names ?? []).slice(1) } })], ['a file the registry lacks', consumerProblems({ ...clone(), names: { ...got?.names, regular: [...(got?.names?.regular ?? []), 'zzz'] } })]].filter(([, p]) => !p.length).map(([x]) => x);
+        const real = consumerProblems(got);
+        check(!installError && !real.length && got?.registry?.names?.length > 1000, `@affine-ui/icons: installed from its tarball, Node imports @affine-ui/icons/<weight>/${sample}.js for ${list.join(', ')} by its export name and gets \`d\`, the path data of the Phosphor file (three different values); a weight icon.js does not draw is not exported (ERR_PACKAGE_PATH_NOT_EXPORTED) and an SVG path is no file (ERR_MODULE_NOT_FOUND); registry.json's ${got?.registry?.names?.length ?? 0} names are the files of each weight's folder`, real.slice(0, 5).join('; '));
+        check(!fx.length, '@affine-ui/icons: the consumer rule refuses no probe, one weight with another\'s path data, the fill weight exported, an SVG exported, a registry missing a name and a file the registry lacks (6 fixtures), on fixtures', fx.map((x) => `not caught: ${x}`).join('; '));
+      }
       // 1c. the tokens' bin (D171): `affine-ui-theme`, run from the scratch install by its name, writes what the repo's own theme path writes for the same change set, and refuses what that path or the theme rules refuse
       {
         const tokGroups = await tokenGroups();
@@ -840,7 +931,7 @@ section('packages');
           const out = [];
           if (x.start !== INDEX_START) out.push('start is not the entry sentence');
           if (x.load?.root !== '@affine-ui/kit/' || x.load?.cdn !== `${CDN_BASE}@affine-ui/kit@${version}/`) out.push('load names no root and CDN folder of the kit at this version');
-          if (x.registries?.tokens?.file !== '@affine-ui/tokens/registry.json' || x.registries?.kit?.file !== '@affine-ui/kit/registry.json' || x.registries?.catalog?.file !== '@affine-ui/catalog/index.json') out.push('registries do not name the tokens\' and the kit\'s registry.json and this file');
+          if (x.registries?.tokens?.file !== '@affine-ui/tokens/registry.json' || x.registries?.icons?.file !== '@affine-ui/icons/registry.json' || x.registries?.kit?.file !== '@affine-ui/kit/registry.json' || x.registries?.catalog?.file !== '@affine-ui/catalog/index.json') out.push('registries do not name the tokens\', the icons\' and the kit\'s registry.json and this file');
           if (x.page?.html !== pageWant) out.push(`page.html is not ${PAGE_EXAMPLE} with the CDN's addresses`);
           for (const i of x.items) { const row = table[i.tag ?? i.selector]; if (!row) out.push(`${i.key}: the loader has no row`); else if (JSON.stringify(i.load) !== JSON.stringify(row)) out.push(`${i.key}: load is not the loader's row`); }
           for (const i of x.items) { const e = wanted.find((w) => w.key === i.key)?.entry; if (JSON.stringify(i.requires ?? null) !== JSON.stringify(e?.requires ?? null)) out.push(`${i.key}: requires is not its catalog entry's`); }
@@ -863,6 +954,7 @@ section('packages');
           ['an item whose load differs', headProblems({ ...idx, items: idx.items.map((i, n) => (n ? i : { ...i, load: { css: [] } })) }), /load is not/],
           ['a page that is not the example', headProblems({ ...idx, page: { ...idx.page, html: (idx.page?.html ?? '').replace('startLoader(table);', '') } }), /page\.html/],
           ['no registries', headProblems({ ...idx, registries: {} }), /registries/],
+          ['no icons registry', headProblems({ ...idx, registries: (({ icons, ...rest }) => rest)(idx.registries ?? {}) }), /registries/],
           ['no tokens registry', headProblems({ ...idx, registries: (({ tokens, ...rest }) => rest)(idx.registries ?? {}) }), /registries/],
           ['a registry missing a private component', regProblems({ ...kitReg, items: kitReg.items.filter((i) => i.kind !== 'private') }), /not in registry\.json/],
           ['a registry row with a file the kit lacks', regProblems({ ...kitReg, items: kitReg.items.map((i, n) => (n ? i : { ...i, load: { ...i.load, css: ['components/gone/gone.css'] } })) }), /gone\.css is not in the kit/],
@@ -876,7 +968,7 @@ section('packages');
           ['a page whose import map points elsewhere', pageProblems(pageWant.replace(`@affine-ui/kit@${version}/"`, '@affine-ui/kit@0.0.1/"')), /import map/],
         ].filter(([, got, re]) => !got.some((p) => re.test(p))).map(([w]) => w);
         const got = [...headProblems(idx), ...regProblems(kitReg), ...pageProblems(pageWant)];
-        check(!installError && !got.length && !fx.length && addresses.length >= 4 && !!firstRow, `@affine-ui/catalog: index.json is the entry point (D217): its start, the kit's load root and CDN folder, the registries; each item's load is the loader's row and its requires its entry's; page is ${PAGE_EXAMPLE} with the CDN's addresses (${addresses.length}, each a file of the installed packages), and the validator passes it; @affine-ui/kit's registry.json lists all ${kitReg.items.length} parts, private ones too, each load the loader's row with every file in the kit (${14 - fx.length} of 14 fixtures red, one per clause)`, [...got.slice(0, 6), ...fx.map((w) => `fixture not caught: ${w}`)].join('; '));
+        check(!installError && !got.length && !fx.length && addresses.length >= 4 && !!firstRow, `@affine-ui/catalog: index.json is the entry point (D217): its start, the kit's load root and CDN folder, the registries; each item's load is the loader's row and its requires its entry's; page is ${PAGE_EXAMPLE} with the CDN's addresses (${addresses.length}, each a file of the installed packages), and the validator passes it; @affine-ui/kit's registry.json lists all ${kitReg.items.length} parts, private ones too, each load the loader's row with every file in the kit (${15 - fx.length} of 15 fixtures red, one per clause)`, [...got.slice(0, 6), ...fx.map((w) => `fixture not caught: ${w}`)].join('; '));
       }
       // 2c. every package points at the entry point (D217): the README's first paragraph and the npm description, as installed
       {
@@ -889,7 +981,7 @@ section('packages');
           if (!entryPointProblems(name, readme, { ...pkg, description: 'Affine UI.' }).length) fx.push(`${name}: a description that does not start with it`);
           if (!entryPointProblems(name, readme, { ...pkg, version: '0.0.1' }).length) fx.push(`${name}: a CDN address at another version`);
         }
-        check(!installError && !got.length && !fx.length, 'every package, as installed: the README\'s first paragraph names @affine-ui/catalog/index.json and its CDN address at the version, and the npm description starts "Start at @affine-ui/catalog/index.json." (D217); a README naming catalog.md, another description and another version each fail (9 fixtures)', [...got, ...fx.map((f) => `fixture not caught: ${f}`)].join('; '));
+        check(!installError && !got.length && !fx.length, 'every package, as installed: the README\'s first paragraph names @affine-ui/catalog/index.json and its CDN address at the version, and the npm description starts "Start at @affine-ui/catalog/index.json." (D217); a README naming catalog.md, another description and another version each fail (12 fixtures)', [...got, ...fx.map((f) => `fixture not caught: ${f}`)].join('; '));
       }
       // 2d. the tokens' registry.json (D220), as installed: every public property the system files declare (not a private --_ name) is a token of one group and in one guide with its purpose;
       // every theme file of themes/ has an entry and every entry its file, with the attributes its root needs; each DTCG token's $description is its manifest guide's what; the card gap is answered

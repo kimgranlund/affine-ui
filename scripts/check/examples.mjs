@@ -11,7 +11,7 @@ import { esbuild } from '../build/bundles.mjs';
 import { catalog } from '../build/catalog.mjs';
 import { tokenGroups } from '../build/tokens.mjs';
 import { THEMES } from '../build/themes.mjs';
-import { packageName, PACKAGES, PACKAGES_DIR } from '../build/package-paths.mjs';
+import { packageName, PACKAGES, COPIED_PACKAGES, PACKAGES_DIR } from '../build/package-paths.mjs';
 import { resolveExport } from './package-rules.mjs';
 import { packageReadmeProblems } from './readme-rules.mjs';
 import { packageTemplate } from '../build/packages.mjs';
@@ -222,7 +222,7 @@ section('examples');
     const scratch = async (patchModules, work) => {
       const tmp = await mkdtemp(join(tmpdir(), 'affine-example-'));
       try {
-        for (const name of PACKAGES) await cp(builtPk[name].dir, join(tmp, 'node_modules', packageName(name)), { recursive: true });
+        for (const name of COPIED_PACKAGES) await cp(builtPk[name].dir, join(tmp, 'node_modules', packageName(name)), { recursive: true });
         if (patchModules) await patchModules(join(tmp, 'node_modules'));
         return await work(tmp);
       } finally { rmSync(tmp, { recursive: true, force: true }); }
@@ -502,7 +502,7 @@ section('examples');
         if (e.name === '@affine-ui') continue;
         if (e.name.startsWith('@')) { mkdirSync(join(nm, e.name)); for (const c of readdirSync(join(repoNm, e.name))) symlinkSync(join(repoNm, e.name, c), join(nm, e.name, c)); } else symlinkSync(join(repoNm, e.name), join(nm, e.name));
       }
-      for (const name of PACKAGES) cpSync(builtPk[name].dir, join(nm, packageName(name)), { recursive: true });
+      for (const name of COPIED_PACKAGES) cpSync(builtPk[name].dir, join(nm, packageName(name)), { recursive: true });
       const tool = (bin) => at('node_modules/.bin', bin);
       const env = { ...process.env, ASTRO_TELEMETRY_DISABLED: '1', CI: '1', NO_COLOR: '1', FORCE_COLOR: '0', VITE_CONFIG_NATIVE_IGNORE_WARNING: 'true' };
       const place = (name, variant, patch) => {

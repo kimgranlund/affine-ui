@@ -1,7 +1,9 @@
 // Where a repo file lands in the npm packages (D123, D137) and the address a page imports it by.
 
-/** The packages, in the order they are built (D137), each by its folder under dist/packages/ and packages/: `tokens` the token CSS, `kit` the runtime that depends on it, `catalog` what agents and generators read. The npm name is `packageName(folder)`. */
-export const PACKAGES = ['tokens', 'kit', 'catalog'];
+/** The packages, in dependency order (D137), each by its folder under dist/packages/ and packages/: `tokens` the token CSS, `icons` the icon path data as modules (the kit's optional peer, so it publishes before the kit points at it), `kit` the runtime that depends on the tokens, `catalog` what agents and generators read. The npm name is `packageName(folder)`. */
+export const PACKAGES = ['tokens', 'icons', 'kit', 'catalog'];
+/** The packages a scratch project copies whole: all but `icons`, which holds thousands of files that only the lines about it read. A line that needs the icons names PACKAGES. */
+export const COPIED_PACKAGES = PACKAGES.filter((n) => n !== 'icons');
 /** The npm scope (D136, D137): the package in folder `kit` is `@affine-ui/kit`. */
 export const packageName = (folder) => `@affine-ui/${folder}`;
 /** Where the build writes them. */

@@ -10,6 +10,7 @@ import { esbuild } from './bundles.mjs';
 import { catalog } from './catalog.mjs';
 import { a2uiJson, kitRegistry, loaderTable, packageEntries, packageIndex, packageSchemas } from './package-schemas.mjs';
 import { toCdnText } from './readme.mjs';
+import { iconsRegistry, licenceText, moduleAt, modulePaths, sourceLicence } from './icons.mjs';
 /** The example page index.json carries as `page` (D217), its local addresses made the CDN's at the version. */
 export const PAGE_EXAMPLE = 'examples/plain-html/loader.html';
 /** The folder of whole example pages by kind (L-442): `examples/pages/<kind>.html`, each published in the catalog package as `examples/<kind>.html`. The folder is the list; the build names no kind (the check's ICON_PAGES names the one page that may hold a ui-icon, and the prose that lists the kinds is kept by hand). */
@@ -31,8 +32,10 @@ export const packageSources = async () => packageSourcesSync();
  * tokens: reset.css, fonts.css and the built token files (geometry, color, color.srgb, motion, palettes at the root, themes in themes/); the generated all.css, groups/ and CHANGELOG.md are in packageGenerated.
  * kit: kit/**.js and .css less kit/test, as core/, components/, patterns/, blocks/ and shells/ (the `kit/` dropped, so every relative import keeps its target).
  * catalog: scripts/validate.mjs as bin/validate.mjs; the rest of it is generated (packageGenerated).
+ * icons: no repo file lands there; its modules, registry.json and LICENSE (the repo's text and Phosphor's notice) are generated from @phosphor-icons/core (packageGenerated).
  */
 export function packagePlan(name, files) {
+  if (name === 'icons') return []; // everything in it is generated, its LICENSE too
   const licence = files.includes('LICENSE') ? [['LICENSE', 'LICENSE']] : []; // the root's MIT text (D135): npm packs a LICENSE file from the package folder by itself
   if (name === 'tokens' || name === 'kit') return [...licence, ...files.map((f) => [f, packageLanding(f)]).filter(([, l]) => l && l[0] === name).map(([f, l]) => [f, l[1]])];
   if (name === 'catalog') {
@@ -52,6 +55,7 @@ export function agentKeys() {
 export function packageGenerated(name) {
   if (name === 'tokens') return ['registry.json', 'all.css', 'CHANGELOG.md', 'bin/theme.mjs', ...dtcgFiles(), ...tokenGroupIds().map((id) => `groups/${id}.css`)];
   if (name === 'kit') return ['registry.json', 'core/loader.data.js', 'jsx-runtime.js', 'jsx-dev-runtime.js', 'elements.d.ts', 'react.d.ts', 'CHANGELOG.md'];
+  if (name === 'icons') return ['registry.json', 'LICENSE', 'CHANGELOG.md', ...modulePaths()];
   if (name === 'catalog') return ['catalog.json', 'catalog.md', 'index.json', 'a2ui.json', 'jsx.d.ts', 'CHANGELOG.md', ...exampleKinds().map((k) => `examples/${k}.html`), ...agentKeys().map((k) => `entries/${k.key}.json`), ...agentKeys().filter((k) => k.schema).map((k) => `schemas/${k.key}.schema.json`)];
   throw new Error(`no package named ${name}`);
 }
@@ -104,6 +108,7 @@ export function packageRows(known, cat = catalog) {
       'elements.d.ts': async () => elementTypes((await made()).c),
       'react.d.ts': async () => reactTypes((await made()).c),
     },
+    icons: { 'registry.json': async () => json(iconsRegistry(JSON.parse(await read('package.json')).version)), LICENSE: async () => licenceText(await read('LICENSE'), sourceLicence()), ...Object.fromEntries(modulePaths().map((p) => [p, () => moduleAt(p)])) },
     catalog: {
       'catalog.json': async () => json((await made()).cat), 'catalog.md': async () => (await made()).md, 'index.json': async () => JSON.stringify((await made()).index) + '\n', 'a2ui.json': async () => json((await made()).a2ui), 'jsx.d.ts': async () => (await made()).jsx,
       ...Object.fromEntries(exampleKinds().map((kind) => [`examples/${kind}.html`, async () => toCdnText(await read(EXAMPLE_PAGES, `${kind}.html`), (await made()).cat.version)])),

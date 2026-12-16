@@ -10,7 +10,7 @@ What a model or a generator reads about `@affine-ui/kit` (same version): a promp
 npm install -D @affine-ui/catalog
 ```
 
-The peer dependency on `@affine-ui/kit` at the same version is optional: the validator imports nothing of the kit, and the peer is there so a project that has both keeps them in step.
+The peer dependency on `@affine-ui/kit` at the same version is optional: the validator imports nothing of the kit, and the peer is there so a project that has both keeps them in step. `index.json` also links the `registry.json` of `@affine-ui/tokens`, `@affine-ui/icons` and the kit, so an agent finds each package's own list from here.
 
 ## Quick start
 

@@ -1,5 +1,5 @@
 {
-  "next": 446,
+  "next": 448,
   "green": 156,
   "layers": [
     {
@@ -12311,6 +12311,70 @@
       "finished": "2026-12-16T01:36:15Z",
       "checked": "static",
       "commit": "3a3065b"
+    },
+    {
+      "id": "L-446",
+      "slug": "the-affine-ui-icons-package-issue-1-step",
+      "title": "The @affine-ui/icons package (issue #1, step 2): Phosphor 2.1.1's path data as one ES module per icon and weight, a registry.json, Kim's MIT text then Phosphor's notice, built from a pinned devDependency; index.json links it; the kit peers on it, optional and exact",
+      "files": [
+        "package.json",
+        "package-lock.json",
+        "scripts/build/icons.mjs",
+        "scripts/build/package-paths.mjs",
+        "scripts/build/packages.mjs",
+        "scripts/build/package-schemas.mjs",
+        "scripts/build/outputs.mjs",
+        "packages/icons",
+        "packages/kit/package.json",
+        "packages/kit/README.md",
+        "packages/catalog/README.md",
+        "README.md",
+        "llms.txt",
+        "scripts/check/package-rules.mjs",
+        "scripts/check/packages.mjs",
+        "scripts/check/examples.mjs",
+        "scripts/check/readme-rules.mjs"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-16T01:36:24Z",
+      "base": "d11c3ca",
+      "started": "2026-12-16T01:36:24Z",
+      "before": [],
+      "finished": "2026-12-16T02:21:45Z",
+      "checked": "static",
+      "commit": "0efdc21"
+    },
+    {
+      "id": "L-447",
+      "slug": "the-gitignore-line-asks-git-once-not-onc",
+      "title": "The gitignore line asks git once, not once per generated file (quadratic with the icons package's 4,541 files: 7 minutes)",
+      "files": [
+        "scripts/check/build.mjs"
+      ],
+      "after": [],
+      "state": "active",
+      "asked": "2026-12-16T02:15:18Z",
+      "base": "d11c3ca",
+      "started": "2026-12-16T02:15:18Z",
+      "before": [
+        "README.md",
+        "llms.txt",
+        "package-lock.json",
+        "package.json",
+        "packages/catalog/README.md",
+        "packages/kit/README.md",
+        "packages/kit/package.json",
+        "scripts/build/package-paths.mjs",
+        "scripts/build/package-schemas.mjs",
+        "scripts/build/packages.mjs",
+        "scripts/check/examples.mjs",
+        "scripts/check/package-rules.mjs",
+        "scripts/check/packages.mjs",
+        "packages/icons/README.md",
+        "packages/icons/package.json",
+        "scripts/build/icons.mjs"
+      ]
     }
   ],
   "greenCounts": {
