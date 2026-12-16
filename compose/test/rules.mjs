@@ -10,6 +10,7 @@
  *   writeFaults(files)            a module other than ops.js that makes a document (spreads one)
  *   doorFaults(files)             a door that applies steps, decides policy or reads the op table
  *   budgetFaults(tools, index)    a tool description over its budget or holding an example, an index over its budget
+ *   apiFaults(api, commands)      the row-function bijection of api.js: a command with no function, a function with no command
  *   registryFaults(reg, table, ops, hashes)   compose/registry.json against the table and OPS: a command or step missing, extra or out of order, a field that differs, a hash that is not the session's
  */
 import { parse } from '../spell.js';
@@ -80,6 +81,21 @@ export function registryFaults(reg, table, ops, hashes) {
     const s = steps.find((/** @type {any} */ x) => x.name === name);
     if (!s) continue;
     for (const f of ['summary', 'args', 'hints', 'inverse', 'example']) if (!same(s[f], op[f])) out.push(`the step ${name}: ${f} differs from OPS`);
+  }
+  return out;
+}
+/**
+ * api.js against the registry's commands: each command that reads is a function under `read`, each other one a function at the top, named by its words in camel case,
+ * and nothing else is a function there (`session` is the one other key). Derived here, not by the generator's `jsName`.
+ * @param {any} api a Compose from createCompose @param {{ name: string, words: string[], effect: string }[]} commands
+ */
+export function apiFaults(api, commands) {
+  const out = [], camel = (/** @type {string[]} */ w) => w[0] + w.slice(1).map((x) => x[0].toUpperCase() + x.slice(1)).join('');
+  const want = { top: commands.filter((c) => c.effect !== 'read').map((c) => [camel(c.words), c.name]), read: commands.filter((c) => c.effect === 'read').map((c) => [camel(c.words), c.name]) };
+  for (const [where, list] of Object.entries(want)) {
+    const holder = where === 'top' ? api : api.read ?? {};
+    for (const [fn, name] of list) if (typeof holder[fn] !== 'function') out.push(`the command ${name} has no function ${where === 'top' ? '' : 'read.'}${fn}`);
+    for (const [k, v] of Object.entries(holder)) if (!(where === 'top' && ['session', 'read'].includes(k)) && !list.some(([fn]) => fn === k)) out.push(`${where === 'top' ? '' : 'read.'}${k}${typeof v === 'function' ? ' is a function with no command' : ' is no command'}`);
   }
   return out;
 }

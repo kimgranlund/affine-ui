@@ -14,6 +14,7 @@ gate.js          the validator's findings on every screen and state, by node id;
 diff.js          one diff format, for a plan, a proposal and a history entry
 policy.js        who may do what (`POLICY`, `decide`), the settings, the doors and what each can do
 session.js       `createSession`: run, plan, undo, redo, proposals, the script, replay, `dispatch` for a tool call
+api.js           generated (D63) from registry.json: `createCompose({ world, caller })`, one function per command (reads under `read`), each its compose line
 registry.json    generated (D63): every command and primitive step as data, from `TABLE` and `OPS`; the package ships it, index.json links it
 doors/world.mjs  what a session reads from the repo: the catalog, the validator, the constants, the themes
 doors/store.mjs  a document file: opened by replaying its script, saved whole
@@ -33,6 +34,7 @@ test/            Node tests, with `rules.mjs` (what every table row is held to) 
 - **A file** is `{ format: "affine-ui.compose/1", digest, document, script }`. The script is the record: opening replays it and refuses a file whose document does not match (D212). Edit a file through a door, never by hand.
 - **Tokens:** `token set` takes a constant of `tokens/registry.ts` and refuses a derived token; `theme export` prints the jig's change set format, which `jig/CLAUDE.md` says how to apply (D208).
 - **Bindings and states** resolve at print time: `bind` reads the sample data, a state patches nodes and data, and `show` or `export` writes plain markup for one screen in one state (D207).
+- **From JS:** `createCompose` in `api.js`: `c.add({ tag, id, parent, attrs }, { why })` runs the line `add` spells and returns its Result; arguments take the row's names (`describe add`), so `in` is `parent`.
 - **As an MCP server:** `node compose/doors/cli.mjs <file> mcp`. Every call is the `agent` caller; a person accepts its proposals through the CLI.
 - **Without a clone** (D225): `@affine-ui/compose` is this folder as a package, its bin `affine-ui-compose` the CLI; its world comes from `@affine-ui/catalog`, `@affine-ui/kit` and a generated `world.json`, and an export's addresses are the packages on jsDelivr.
 

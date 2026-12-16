@@ -1,5 +1,5 @@
 {
-  "next": 479,
+  "next": 480,
   "green": 161,
   "layers": [
     {
@@ -12988,6 +12988,32 @@
       "finished": "2026-12-16T18:50:41Z",
       "checked": "static",
       "commit": "979f446"
+    },
+    {
+      "id": "L-479",
+      "slug": "compose-api-js-the-typed-js-api-generate",
+      "title": "compose/api.js: the typed JS API, generated from compose/registry.json with nothing written by hand: createCompose({ world, caller }) and one function per command (reads under read), each spelling its arguments with spell() and returning exactly the Result its compose line returns, a refusal returned and not thrown; JSDoc types per command; an api surface in the policy; a Node test holds the row-function bijection (the Compose pure-function API spec, step 3)",
+      "files": [
+        "scripts/build/compose-api.mjs",
+        "scripts/build/outputs.mjs",
+        "scripts/check/compose.mjs",
+        "scripts/check/packages.mjs",
+        "packages/compose",
+        "compose/",
+        ".gitignore",
+        "CLAUDE.md"
+      ],
+      "after": [
+        "L-478"
+      ],
+      "state": "done",
+      "asked": "2026-12-16T18:51:20Z",
+      "base": "1fdeb02",
+      "started": "2026-12-16T18:51:20Z",
+      "before": [],
+      "finished": "2026-12-16T18:57:03Z",
+      "checked": "static",
+      "commit": "924ce93"
     }
   ],
   "greenCounts": {

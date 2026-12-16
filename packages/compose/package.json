@@ -18,6 +18,7 @@
     "affine-ui-compose": "./doors/cli.mjs"
   },
   "exports": {
+    "./api.js": "./api.js",
     "./session.js": "./session.js",
     "./document.js": "./document.js",
     "./doors/*": "./doors/*",

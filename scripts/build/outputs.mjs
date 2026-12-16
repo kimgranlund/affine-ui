@@ -14,7 +14,7 @@ import { packageRows } from './packages.mjs';
 import { at, read } from '../fs.mjs';
 import { PACKAGES, PACKAGES_DIR } from './package-paths.mjs';
 import { roadmapHtml, agentSystemHtml } from './record-pages.mjs';
-import { composeRegistry } from './compose-api.mjs'; // Compose's command table as data (the Compose pure-function API spec) // the Roadmap and Agent System pages, from the records (L-476)
+import { composeRegistry, composeApiText } from './compose-api.mjs'; // Compose's command table as data (the Compose pure-function API spec) // the Roadmap and Agent System pages, from the records (L-476)
 
 /** Every file the build writes, in the order it writes them, each with the function that makes its text. One index, one catalog and one set of site assets are made for every row (or taken from the caller: the check makes them once and hands them on). Nothing runs until a function is called. */
 export function outputs({ idx: haveIdx, cat: haveCat, data: haveData, assets: haveAssets } = {}) {
@@ -36,6 +36,7 @@ export function outputs({ idx: haveIdx, cat: haveCat, data: haveData, assets: ha
     ['kit/catalog.md', async () => catalogText(await cat())],
     ['site/dist/site.html', async () => siteHtml({ registered: true, pages: await sitePages(await data()), assets: await assets() })],
     ['compose/registry.json', async () => JSON.stringify(composeRegistry(JSON.parse(await read('package.json')).version), null, 2) + '\n'],
+    ['compose/api.js', async () => composeApiText(composeRegistry(JSON.parse(await read('package.json')).version))],
   ];
   const records = [
     ['docs/dist/roadmap.html', () => roadmapHtml()],
