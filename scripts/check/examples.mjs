@@ -309,7 +309,10 @@ section('examples');
           const file = /(page|broken)\.html|main\.js|app\.tsx/.exec(cmd)?.[0] ?? '';
           const cwd = mode === 'clone' ? root : mode === 'alias' ? join(clone, 'examples', file === 'main.js' ? 'bundler' : 'jsx') : proj;
           if (mode === 'alias') { for (const d of ['bundler', 'jsx']) mkdirSync(join(clone, 'examples', d), { recursive: true }); for (const [f, d] of [['main.js', 'bundler'], ['app.tsx', 'jsx'], ['styles.css', 'jsx']]) cpSync(join(proj, f), join(clone, 'examples', d, f)); }
-          const r = sh(cmd, cwd), where = `\`${cmd.slice(0, 90)}\``;
+          const where = `\`${cmd.slice(0, 90)}\``;
+          // The preview door serves until stopped: its bin is run (exec'd, so the stop reaches it, as npx's child would not be) for a few seconds, and passes when it said where it serves and was still serving when stopped.
+          if (tool === 'compose' && / preview\b/.test(cmd)) { const p = spawnSync('bash', ['-c', `exec ${cmd.replace(/^npx /, './node_modules/.bin/')}`], { cwd, encoding: 'utf8', timeout: 6000, env: { ...process.env, PATH: `${at('node_modules/.bin')}:${process.env.PATH}` } }); if (p.status !== null || !/^preview of .*: http:\/\/127\.0\.0\.1:\d+\//m.test(p.stdout)) problems.push(`${where} did not keep serving: exit ${p.status}, ${(p.stderr || p.stdout).split('\n')[0]}`); continue; }
+          const r = sh(cmd, cwd);
           if (tool === 'compose') { if (r.status !== 0) problems.push(`${where} exits ${r.status}: ${(r.stderr || r.stdout).split('\n')[0]}`); else if (/ describe\b/.test(cmd) && !r.stdout.trim()) problems.push(`${where} prints nothing`); continue; } // D225: each compose line, in order, in the project
           if (tool === 'validate') {
             const want = /broken\.html/.test(cmd) ? 1 : 0;

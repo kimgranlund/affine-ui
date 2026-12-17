@@ -23,8 +23,8 @@ const CHECKOUT = readFileSync(new URL('./checkout.script.txt', import.meta.url),
 const V = 'io.modelcontextprotocol/protocolVersion';
 
 test('D2 a door holds no rule: none applies steps, decides policy or reads the op table; one that does is named', () => {
-  const at = new URL('../doors/', import.meta.url), files = Object.fromEntries(readdirSync(at).filter((f) => f !== 'world.mjs').map((f) => [`compose/doors/${f}`, readFileSync(new URL(f, at), 'utf8')]));
-  assert.deepEqual(Object.keys(files).sort(), ['compose/doors/cli.mjs', 'compose/doors/mcp.mjs', 'compose/doors/store.mjs']);
+  const at = new URL('../doors/', import.meta.url), files = Object.fromEntries(readdirSync(at).filter((f) => f.endsWith('.mjs') && f !== 'world.mjs').map((f) => [`compose/doors/${f}`, readFileSync(new URL(f, at), 'utf8')]));
+  assert.deepEqual(Object.keys(files).sort(), ['compose/doors/cli.mjs', 'compose/doors/mcp.mjs', 'compose/doors/preview.mjs', 'compose/doors/store.mjs']);
   assert.deepEqual(doorFaults(files), []);
   assert.equal(doorFaults({ 'compose/doors/x.mjs': 'import { decide } from \'../policy.js\';\nif (decide(caller, act).verdict) applyAll(doc, steps);' }).length, 3);
   for (const [path, text] of Object.entries(files)) assert.ok(text.split('\n').length < 90, `${path} is ${text.split('\n').length} lines: a door stays small`);

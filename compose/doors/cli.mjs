@@ -7,6 +7,7 @@
  *   node compose/doors/cli.mjs <file> --plan '<line>' say what the line would change; keep nothing
  *   node compose/doors/cli.mjs <file> -               lines from the standard input, each its own transaction; stops at the first refused
  *   node compose/doors/cli.mjs <file> mcp             serve the file to an agent over stdio (caller: agent), until the input ends
+ *   node compose/doors/cli.mjs <file> preview [--port=N]   a live page of every screen in every state on 127.0.0.1 (4180), redrawn on each change, until stopped
  *   node compose/doors/cli.mjs describe [topic]       the commands, with no file
  *
  * Give the line as one quoted argument: a shell strips the quotes of `"Save"`, and the line needs them. Several arguments are joined by spaces.
@@ -15,13 +16,14 @@
  */
 import { open, save } from './store.mjs';
 import { createMcp, serveStdio } from './mcp.mjs';
+import { createPreview, servePreview } from './preview.mjs';
 import { createSession, render } from '../session.js';
 import { Refusal } from '../document.js';
 
-const USAGE = 'affine-ui-compose <file> \'<line>\' | affine-ui-compose <file> --plan \'<line>\' | affine-ui-compose <file> - | affine-ui-compose <file> mcp | affine-ui-compose describe [topic]';
+const USAGE = 'affine-ui-compose <file> \'<line>\' | affine-ui-compose <file> --plan \'<line>\' | affine-ui-compose <file> - | affine-ui-compose <file> mcp | affine-ui-compose <file> preview [--port=N] | affine-ui-compose describe [topic]';
 
-/** @param {string[]} argv @param {{ world: any, out: (s: string) => void, err: (s: string) => void, stdin?: () => string, input?: any, output?: any, random?: () => number }} io @returns {Promise<number>} */
-export async function cli(argv, { world, out, err, stdin, input, output, random }) {
+/** @param {string[]} argv @param {{ world: any, out: (s: string) => void, err: (s: string) => void, stdin?: () => string, input?: any, output?: any, random?: () => number, served?: (s: { url: string, close: () => Promise<void> }) => any }} io @returns {Promise<number>} */
+export async function cli(argv, { world, out, err, stdin, input, output, random, served }) {
   const args = argv.filter((a) => a !== '--plan'), plan = args.length !== argv.length;
   if (!args.length || args[0] === '--help' || args[0] === '-h') { (args.length ? out : err)(`${USAGE}\n`); return args.length ? 0 : 2; }
   if (args[0] === 'describe') { const r = createSession({ world, surface: 'cli' }).run(args.join(' '))[0]; (r.ok ? out : err)(render(r) + '\n'); return r.ok ? 0 : 1; }
@@ -32,6 +34,14 @@ export async function cli(argv, { world, out, err, stdin, input, output, random 
       open(file, { world, caller: 'agent', surface: 'mcp', random }); // refuse a broken file before serving it
       const mcp = createMcp({ version: world.version ?? '0.0.0', call(tool, toolInput) { const { session } = open(file, { world, caller: 'agent', surface: 'mcp', random }), before = session.script(), r = session.dispatch(tool, toolInput); if (session.script() !== before) save(file, session); return r; } });
       await serveStdio(mcp, { input, output });
+      return 0;
+    }
+    if (rest[0] === 'preview' && rest.length <= 2 && (rest.length === 1 || /^--port=\d+$/.test(rest[1]))) {
+      open(file, { world, caller: 'ci', surface: 'ci', random }); // refuse a broken file before serving it
+      // A checkout's world links /tokens/ and /kit/ under base=/, so the door serves those folders; an installed package's world names CDN addresses.
+      const s = await servePreview(createPreview({ file, world, root: world.files ? null : new URL('../../', import.meta.url) }), { port: rest[1] ? Number(rest[1].slice(7)) : 4180 });
+      out(`preview of ${file}: ${s.url}\nit redraws whenever the file changes; stop with Ctrl+C\n`);
+      await served?.(s);
       return 0;
     }
     const { session, notes } = open(file, { world, caller: 'person', surface: 'cli', random });

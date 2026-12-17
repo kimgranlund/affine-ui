@@ -1,5 +1,5 @@
 {
-  "next": 491,
+  "next": 492,
   "green": 168,
   "layers": [
     {
@@ -13335,6 +13335,39 @@
       "checked": "static",
       "commit": "d76b786",
       "green": "green-168"
+    },
+    {
+      "id": "L-491",
+      "slug": "compose-preview-door-affine-ui-compose-f",
+      "title": "Compose preview door: affine-ui-compose <file> preview, a live page of every screen in every state that redraws on each change",
+      "files": [
+        "compose/doors/preview.mjs",
+        "compose/doors/preview.html",
+        "compose/doors/cli.mjs",
+        "compose/test/preview.test.mjs",
+        "compose/test/doors.test.mjs",
+        "scripts/check/compose.mjs",
+        "scripts/build/packages.mjs",
+        "scripts/check/package-rules.mjs",
+        "scripts/check/packages.mjs",
+        "compose/INDEX.md",
+        "compose/CONTEXT.md",
+        "docs/decisions.md",
+        "scripts/check/vocabulary.mjs",
+        "scripts/build/package-paths.mjs",
+        "packages/compose/README.md",
+        "scripts/check/examples.mjs",
+        "docs/STATE.md"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-17T23:16:43Z",
+      "base": "c9f96ee",
+      "started": "2026-12-17T23:16:46Z",
+      "before": [],
+      "finished": "2026-12-17T23:42:41Z",
+      "checked": "static",
+      "commit": "86de3d2"
     }
   ],
   "greenCounts": {

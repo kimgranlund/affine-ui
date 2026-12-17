@@ -31,6 +31,15 @@ npx affine-ui-compose design.json mcp
 
 serves the file over stdio with four tools: `describe`, `read`, `plan` and `edit`. Every call is the `agent` caller: an edit gives its why, and one that touches more than 40 things, or removes a screen, becomes a proposal that a person accepts from the CLI (`proposals`, then `accept p1`).
 
+## Design by prompting: Claude Code and the live preview
+
+```bash
+claude mcp add affine-compose -- npx affine-ui-compose design.json mcp
+npx affine-ui-compose design.json preview
+```
+
+The first line gives Claude Code (or any MCP client, with its own command) the four tools on `design.json`; the second serves a page on this machine, port 4180 (it prints the address), that draws every screen of the file in every state and redraws whenever the file changes, whoever changed it. Then ask in words: "a sign-up screen with email, password and a primary button, and an error state". Each edit the agent makes is checked against the kit before it is kept, and the page shows it at once, with who made it and why. `--port=N` serves on another port; Ctrl+C stops it.
+
 ## For a program: the typed API
 
 ```js
@@ -51,8 +60,9 @@ One function per command, named by its words (`screen add` is `screenAdd`; a rea
 
 | File | What it is |
 |---|---|
-| `doors/cli.mjs` | The bin `affine-ui-compose`: argv becomes lines; `mcp` serves the MCP door. |
+| `doors/cli.mjs` | The bin `affine-ui-compose`: argv becomes lines; `mcp` serves the MCP door; `preview` the live page. |
 | `doors/mcp.mjs` | The MCP server over stdio, both protocol eras. |
+| `doors/preview.mjs`, `doors/preview.html` | `preview`: a local page of every screen in every state, redrawn on each change of the file. |
 | `doors/store.mjs` | A document file: opened by replaying its script, saved whole. |
 | `doors/world.mjs` | What a document stands in: the catalog and the validator from `@affine-ui/catalog`, the A2UI adapter from `@affine-ui/kit`, and `world.json`. |
 | `world.json` | The token constants, the themes with their root attributes and what each sets, and the A2UI tables, generated from the repository. |

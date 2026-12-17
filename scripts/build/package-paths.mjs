@@ -20,7 +20,7 @@ export function packageLanding(path) {
   if ((m = /^tokens\/tokens\.theme-([\w-]+)\.css$/.exec(path))) return ['tokens', `themes/${m[1]}.css`];
   if ((m = /^tokens\/tokens\.([\w.]+)\.css$/.exec(path))) return ['tokens', `${m[1]}.css`];
   // compose (D225): the kernel at the root and its doors, all but the repo's world.mjs, whose place the package's generated world takes; never a test
-  if (/^compose\/[\w-]+\.js$/.test(path) || /^compose\/doors\/(cli|mcp|store)\.mjs$/.test(path) || path === 'compose/registry.json') return ['compose', path.slice(8)];
+  if (/^compose\/[\w-]+\.js$/.test(path) || /^compose\/doors\/(cli|mcp|store|preview)\.mjs$/.test(path) || path === 'compose/doors/preview.html' || path === 'compose/registry.json') return ['compose', path.slice(8)];
   return null;
 }
 /** A repo path of the kit or the tokens as the path inside its package: `kit/core/dialog.js` is `core/dialog.js`, `tokens/tokens.geometry.css` is `geometry.css`. */
