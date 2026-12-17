@@ -7,7 +7,8 @@
  * for the size's weight, else one registered with no weight, which draws at every size. Any other name is a Phosphor
  * icon name: the file of its weight is fetched once from the icon source (the CDN by default), and drawn when it arrives.
  * With setIconSource('module') the source is a module instead: import('@affine-ui/icons/<weight>/<name>.js') once per
- * weight and name, resolved by the page's import map or a bundler, and its exported d is registered. That path makes no fetch.
+ * weight and name, resolved by the page's import map or a bundler, or else from the folder beside the kit at its version (D231),
+ * and its exported d is registered. That path makes no fetch.
  * With no name, or a name that cannot be loaded, it draws nothing and leaves its children alone, so an author
  * can put their own svg inside.
  * The host is decoration unless something can name it or reach it: it writes aria-hidden="true" on itself only when it has
@@ -61,13 +62,36 @@ const asked = new Set();
 
 /** The module source's specifier prefix: the package @affine-ui/icons, resolved by the page's import map or a bundler (no host, no version here). */
 const MODULES = '@affine-ui/icons/';
+/**
+ * The folder of @affine-ui/icons beside the kit that `url` (a file two folders below the kit's root, as this one) belongs to, at the kit's version (D231):
+ * a root named kit@<version> is read as icons@<version>, so @affine-ui/kit@0.46.0 on jsDelivr or unpkg finds @affine-ui/icons@0.46.0 there; one named kit
+ * (node_modules/@affine-ui/kit, the repo's kit/) finds icons beside it; any other root (a file a bundle moved) a sibling folder named icons.
+ * @param {string} url
+ */
+export const iconsBeside = (url) => {
+  const root = new URL('../../', url), parts = root.pathname.split('/'), m = /^kit(@[^/]+)?$/.exec(parts.at(-2) ?? '');
+  parts.splice(-2, 1, `icons${m?.[1] ?? ''}`);
+  root.pathname = parts.join('/');
+  return root.href;
+};
+/** This kit's icons folder; '' where import.meta.url is no URL (a bundle may leave it undefined, and a throw here would stop the whole bundle). */
+const BESIDE = (() => { try { return iconsBeside(import.meta.url); } catch { return ''; } })();
+/** @type {string | null} Where the modules are imported from, chosen at the first import: MODULES when the page's import map (or a bundler) resolves it, else BESIDE, else MODULES. */
+let modulesAt = null;
+const moduleBase = () => {
+  if (modulesAt !== null) return modulesAt;
+  let mapped = false;
+  try { mapped = typeof import.meta.resolve === 'function' && !!import.meta.resolve(MODULES); } catch { /* no import map entry: a bare specifier does not resolve */ }
+  return (modulesAt = mapped || !BESIDE ? MODULES : BESIDE);
+};
 /** Bumped by setIconSource: the draw effect reads it, so a change of source asks again for every icon not yet drawn. */
 const sourceChanged = signal(0);
 
 /**
  * Where an unregistered name is loaded from: a base URL (the file is base + name + '.svg', one file for every weight),
  * a function from a name and a weight to a URL (your own host, or another set's files), the string 'module' (the module
- * <weight>/<name>.js of @affine-ui/icons by import(), which needs an import map or a bundler, and no fetch), or null to load nothing.
+ * <weight>/<name>.js of @affine-ui/icons by import(), and no fetch: through the page's import map or a bundler when either resolves
+ * @affine-ui/icons/, else from the folder beside the kit at its version, D231), or null to load nothing.
  * A change of source asks again for every icon not yet drawn; a drawn icon keeps its drawing.
  * @param {string | ((name: string, weight: string) => string) | null} next
  */
@@ -79,7 +103,7 @@ const loadModule = (name, weight) => {
   if (asked.has(`${weight}/${name}`)) return;
   asked.add(`${weight}/${name}`);
   try {
-    const spec = `${MODULES}${weight}/${name}.js`;
+    const spec = `${moduleBase()}${weight}/${name}.js`;
     import(/* @vite-ignore */ /* webpackIgnore: true */ spec).then((m) => {
       const d = m?.d;
       if (typeof d === 'string' && d && !(name in (registry.peek()[weight] ?? {}))) registerIcons({ [name]: d }, weight);
