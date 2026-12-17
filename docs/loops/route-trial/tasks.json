@@ -642,6 +642,17 @@
         "kit/catalog.md#dl.metric",
         "kit/patterns/metric/metric.manifest.ts"
       ]
+    },
+    {
+      "id": "author-session",
+      "as": "author",
+      "task": "Pick up the work in a fresh session: find where it stands, what is open, and any operating fact you need before starting.",
+      "expect": [
+        "AGENTS.md",
+        "docs/STATE.digest.md",
+        ".claude/CONTEXT.md#Facts",
+        "docs/STATE.md#Next, in the order I would do them"
+      ]
     }
   ]
 }

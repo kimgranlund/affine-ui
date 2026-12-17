@@ -47,3 +47,12 @@ The user works here in Claude Code cloud sessions too (D190, D191, 2026-12-13). 
 - Local-only inputs, absent in the cloud: artifact publishing, the user's `v<version>` tag and the kept copies of green batches (`/publish` needs them). Ask for them; do not guess.
 - A check whose tool is missing reports NOT RUN, never pass; say which engine did not run.
 - Locally, run `git pull` before editing, so cloud work is not overwritten or forked.
+
+## Facts
+
+Operating facts that fit no other file, while the project's memory is off: one line each, with its source and date. A rule goes in an entry file or `docs/decisions.md`, where work stands in `docs/STATE.md`; past fifteen lines, move one to its home. Check them before a thread resolves.
+
+- The published pages and the Runs board belong to the AFFINE-UI project: from the AFFINE project their links answer "not found", so a publish makes a new page and changes its `url` in `docs/registry.ts` in the same commit (checked 2026-12-17).
+- Fable's usage limit was reached until 2026-12-23: a deep lane's review waits for it, or Kim is asked (the handoff of 2026-12-17).
+- The design plugin's skills (`/design:fill-worksheet`, `/design:explore-variants`, the `ui-*` skills) load from the account, not the repo: without the plugin, the rules that name them cannot be followed (the handoff of 2026-12-17).
+- In a cloud session only `gh api` (REST) reaches GitHub; `gh pr` and GraphQL are refused (the session's GitHub notes, 2026-12-17).
