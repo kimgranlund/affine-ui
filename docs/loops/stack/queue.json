@@ -1,5 +1,5 @@
 {
-  "next": 490,
+  "next": 491,
   "green": 167,
   "layers": [
     {
@@ -13307,6 +13307,33 @@
       "checked": "static",
       "commit": "16fa5cd",
       "green": "green-167"
+    },
+    {
+      "id": "L-490",
+      "slug": "the-lane-gate-merges-without-kim-and-mar",
+      "title": "The lane gate merges without Kim and marks gate paths for audit (D232)",
+      "files": [
+        "scripts/lane-gate.mjs",
+        "scripts/test/lane-gate.test.mjs",
+        "scripts/check/agents.mjs",
+        ".github/workflows/lane.yml",
+        ".github/workflows/audit.yml",
+        ".github/CONTEXT.md",
+        ".github/INDEX.md",
+        ".github/pull_request_template.md",
+        "docs/decisions.md",
+        "docs/STATE.md",
+        "docs/STATE.digest.md"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-17T22:14:40Z",
+      "base": "53845e1",
+      "started": "2026-12-17T22:14:49Z",
+      "before": [],
+      "finished": "2026-12-17T22:31:33Z",
+      "checked": "static",
+      "commit": "d76b786"
     }
   ],
   "greenCounts": {

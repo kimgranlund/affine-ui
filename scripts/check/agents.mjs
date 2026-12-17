@@ -126,6 +126,6 @@ section('agents');
   const { spawnSync } = await import('node:child_process');
   const gate = spawnSync(process.execPath, ['--test', '--test-reporter=tap', at('scripts/test/lane-gate.test.mjs')], { encoding: 'utf8' });
   const passed = /^# pass (\d+)/m.exec(gate.stdout)?.[1] ?? '0';
-  check(gate.status === 0 && passed !== '0', `the lane gate holds a pull request with no lane, a deep lane or a human path without human-ok, code with no green record on its commit, a taken green number and code or a merge after the record (${passed} Node tests)`, `node --test scripts/test/lane-gate.test.mjs: ${(gate.stdout + gate.stderr).split('\n').filter((l) => /not ok|Error|assert/.test(l)).slice(0, 6).join(' | ')}`);
+  check(gate.status === 0 && passed !== '0', `the lane gate holds a pull request with no lane or code with no green record on its commit, marks the deep lane and an audit path for audit and holds neither (D232), and holds a taken green number and code or a merge after the record (${passed} Node tests)`, `node --test scripts/test/lane-gate.test.mjs: ${(gate.stdout + gate.stderr).split('\n').filter((l) => /not ok|Error|assert/.test(l)).slice(0, 6).join(' | ')}`);
 }
 }

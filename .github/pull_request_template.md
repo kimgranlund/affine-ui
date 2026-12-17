@@ -1,5 +1,5 @@
 Lane: standard
-<!-- quick (at most three files: a record, copy, a one-file fix), standard (one component, module or record set) or deep (architecture, the gate, CI, the stack, tokens, the kit's core, the kernel; waits on Kim). The `lane` check reads this line (D226, .github/CONTEXT.md). -->
+<!-- quick (at most three files: a record, copy, a one-file fix), standard (one component, module or record set) or deep (architecture, the gate, CI, the stack, tokens, the kit's core, the kernel; one independent review before it opens, and Kim audits it after the merge, D232). The `lane` check reads this line (D226, .github/CONTEXT.md). -->
 
 ## What it does
 
