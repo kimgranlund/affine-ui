@@ -5,14 +5,15 @@
  * what it shows comes from lines (`export`, `check`) run as the `ci` caller on the `ci` surface; it runs no line that writes.
  *
  *   createPreview({ file, world, root? }) → { handle({ method, url }) → { status, type, body }, digest() → string }
- *   servePreview(preview, { port?, host?, every? }) → Promise<{ url, close() }>   127.0.0.1 only; GET /events streams the digest each time it changes
+ *   servePreview(preview, { port?, host?, every? }) → Promise<{ url, close() }>   127.0.0.1 only; GET /events streams a hash of the file each time it changes
  *
- * Routes: `/` the page (preview.html beside this file), `/state.json` what it draws (name, digest, screens and states, check, the last change,
+ * Only the Host 127.0.0.1 or localhost at its port is answered. Routes: `/` the page (preview.html beside this file), `/state.json` what it draws (name, digest, screens and states, check, the last change,
  * proposals), `/screen/<id>?state=<s>` that screen's export, or the refusal as a page with status 422, and, when `root` is given (a checkout, whose
  * exports link `/tokens/…` and `/kit/…`), those two folders' files. An installed package's world names CDN addresses, so it gives no root.
  */
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
+import { createHash } from 'node:crypto';
 import { open } from './store.mjs';
 
 const TYPES = { '.css': 'text/css', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.html': 'text/html' };
@@ -32,13 +33,18 @@ export function createPreview({ file, world, root = null }) {
   /** @param {{ method: string, url: string }} req @returns {{ status: number, type: string, body: string | Buffer }} */
   function handle({ method, url }) {
     if (method !== 'GET' && method !== 'HEAD') return { status: 405, type: 'text/plain', body: 'GET only' };
-    const u = new URL(url, 'http://preview'), path = decodeURIComponent(u.pathname);
+    const u = new URL(url, 'http://preview');
+    let path;
+    try { path = decodeURIComponent(u.pathname); } catch { return { status: 400, type: 'text/plain', body: 'a malformed escape in the path' }; }
     try {
       if (path === '/') return { status: 200, type: 'text/html', body: readFileSync(new URL('./preview.html', import.meta.url)) };
       if (path === '/state.json') return { status: 200, type: 'application/json', body: JSON.stringify(state(session())) };
       const screen = /^\/screen\/([\w-]+)$/.exec(path);
       if (screen) {
-        const st = u.searchParams.get('state') ?? 'base', r = read(session(), `export @${screen[1]}${st === 'base' ? '' : ` state=${st}`} base=/`);
+        // The state must be one of the screen's, by name, so a query cannot add words to the line (a base=, a why): the review of L-491.
+        const s = session(), st = u.searchParams.get('state') ?? 'base', known = s.doc.screens.find((/** @type {any} */ x) => x.id === screen[1]);
+        if (st !== 'base' && !(known && Object.hasOwn(known.states, st))) return { status: 404, type: 'text/plain', body: known ? `@${screen[1]} has no such state; its states: base${Object.keys(known.states).map((n) => `, ${n}`).join('')}` : `no screen @${screen[1]}` };
+        const r = read(s, `export @${screen[1]}${st === 'base' ? '' : ` state=${st}`} base=/`);
         return r.ok ? { status: 200, type: 'text/html', body: r.text } : { status: 422, type: 'text/html', body: page(`@${screen[1]}`, `refused (${r.error.code}): ${r.error.message}${r.error.teach ? `\ntry: ${r.error.teach}` : ''}`) };
       }
       if (root && /^\/(tokens|kit)\/[\w./-]+$/.test(path) && !path.split('/').includes('..')) {
@@ -50,8 +56,8 @@ export function createPreview({ file, world, root = null }) {
       return { status: 500, type: 'text/html', body: page('refused', `refused (${/** @type {any} */ (e).code ?? 'error'}): ${/** @type {any} */ (e).message}`) };
     }
   }
-  /** The file's digest as saved, or "" with no file: what /events compares. */
-  const digest = () => { try { return existsSync(file) ? String(JSON.parse(readFileSync(file, 'utf8')).digest ?? '') : ''; } catch { return 'unreadable'; } };
+  /** A hash of the file's bytes, or "" with no file: what /events compares. Not the document's digest, which a proposal or a rejection leaves as it was. */
+  const digest = () => { try { return existsSync(file) ? createHash('sha256').update(readFileSync(file)).digest('hex').slice(0, 16) : ''; } catch { return 'unreadable'; } };
   return { handle, digest };
 }
 
@@ -61,6 +67,9 @@ export function servePreview(preview, { port = 4180, host = '127.0.0.1', every =
   let seen = preview.digest();
   const timer = setInterval(() => { const d = preview.digest(); if (d !== seen) { seen = d; for (const s of streams) s.write(`data: ${d}\n\n`); } }, every);
   const server = createServer((req, res) => {
+    // Only this machine's names for the server: a page on another name that resolves here (DNS rebinding) is refused.
+    const port = /** @type {import('node:net').AddressInfo} */ (server.address()).port;
+    if (![`127.0.0.1:${port}`, `localhost:${port}`].includes(req.headers.host ?? '')) { res.writeHead(403, { 'content-type': 'text/plain' }); res.end('this preview answers only 127.0.0.1 and localhost'); return; }
     if (req.url === '/events') {
       res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', connection: 'keep-alive' });
       res.write(`data: ${seen}\n\n`); streams.add(res); req.on('close', () => streams.delete(res)); return;

@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { createHash } from 'node:crypto';
 import { cli } from '../doors/cli.mjs';
 import { createPreview } from '../doors/preview.mjs';
 import { loadWorld } from '../doors/world.mjs';
@@ -19,6 +20,7 @@ const root = new URL('../../', import.meta.url);
 const file = join(dir, 'checkout.compose.json');
 assert.equal((await run([file, '-'], { stdin: () => CHECKOUT })).code, 0);
 const get = (p, url) => p.handle({ method: 'GET', url });
+const bytes = (f) => createHash('sha256').update(readFileSync(f)).digest('hex').slice(0, 16);
 
 test('the page and its state: every screen in every state, the last change with who made it and why, and what the validator says', () => {
   const p = createPreview({ file, world, root });
@@ -67,7 +69,7 @@ test('a document with no file yet is an empty one, and a broken file is a refusa
   assert.equal(r.status, 500); assert.ok(String(r.body).includes('refused (file)'));
 });
 
-test('served: /events sends the digest at once, then each new digest when another door changes the file; the CLI starts it and refuses a broken file', async () => {
+test('served: /events sends a hash of the file at once, then each new one when another door changes the file; the CLI starts it and refuses a broken file', async () => {
   const own = join(dir, 'live.compose.json'); writeFileSync(own, readFileSync(file));
   let code = -1;
   /** @type {{ url: string, close: () => Promise<void> } | undefined} */ let server;
@@ -77,9 +79,9 @@ test('served: /events sends the digest at once, then each new digest when anothe
   try {
     const res = await fetch(new URL('events', server.url)), reader = res.body.getReader(), decoder = new TextDecoder();
     const next = () => Promise.race([(async () => { let text = ''; while (!text.includes('\n\n')) text += decoder.decode((await reader.read()).value); return text.trim().replace(/^data: /, ''); })(), new Promise((_, no) => setTimeout(() => no(new Error('no digest came in 5 seconds')), 5000).unref())]);
-    assert.equal(await next(), JSON.parse(readFileSync(own, 'utf8')).digest);
+    assert.equal(await next(), bytes(own));
     assert.equal((await run([own, 'add ui-button @back "Back" in @form variant=quiet -- a way back'])).code, 0);
-    assert.equal(await next(), JSON.parse(readFileSync(own, 'utf8')).digest);
+    assert.equal(await next(), bytes(own));
     const s = await (await fetch(new URL('state.json', server.url))).json();
     assert.equal(s.last.why, 'a way back');
     assert.ok((await (await fetch(new URL('screen/checkout', server.url))).text()).includes('Back'));
@@ -88,4 +90,41 @@ test('served: /events sends the digest at once, then each new digest when anothe
   const broken = join(dir, 'broken2.compose.json'); writeFileSync(broken, '{"format":"nope"}');
   const r = await run([broken, 'preview']);
   assert.equal(r.code, 2); assert.ok(r.err.includes('refused (file)'));
+});
+
+test('a state is one of the screen\'s states, or 404: a query cannot add words to the export line (the review of L-491)', () => {
+  const p = createPreview({ file, world, root });
+  for (const bad of ['declined base=https://evil.example/ --', 'declined%20base=https://evil.example/%20--', 'nope', 'Declined']) {
+    const r = get(p, `/screen/checkout?state=${bad}`);
+    assert.equal(r.status, 404, bad); assert.ok(!String(r.body).includes('evil.example'), bad);
+  }
+  assert.equal(get(p, '/screen/checkout?state=declined').status, 200);
+});
+
+test('a path with a malformed escape is a 400, not a throw (the review of L-491)', () => {
+  const p = createPreview({ file, world, root });
+  for (const bad of ['/kit/%', '/%E0%A4%A', '/screen/%zz']) assert.equal(p.handle({ method: 'GET', url: bad }).status, 400, bad);
+});
+
+test('served: a proposal, which leaves the document as it was, still redraws; a request for another Host is refused (the review of L-491)', async () => {
+  const { open, save } = await import('../doors/store.mjs');
+  const { request } = await import('node:http');
+  const own = join(dir, 'proposal.compose.json'); writeFileSync(own, readFileSync(file));
+  /** @type {{ url: string, close: () => Promise<void> } | undefined} */ let server;
+  assert.equal((await run([own, 'preview', '--port=0'], { served: (s) => { server = s; } })).code, 0);
+  try {
+    const res = await fetch(new URL('events', server.url)), reader = res.body.getReader(), decoder = new TextDecoder();
+    const next = () => Promise.race([(async () => { let text = ''; while (!text.includes('\n\n')) text += decoder.decode((await reader.read()).value); return text.trim(); })(), new Promise((_, no) => setTimeout(() => no(new Error('no event came in 5 seconds')), 5000).unref())]);
+    await next();
+    const { session } = open(own, { world, caller: 'agent', surface: 'mcp', random: counter() }), before = session.digest();
+    assert.equal(session.run('screen remove @done -- not needed')[0].kind, 'proposed'); assert.equal(session.digest(), before);
+    save(own, session);
+    await next();
+    assert.equal((await (await fetch(new URL('state.json', server.url))).json()).proposals, 1);
+    await reader.cancel();
+    const port = new URL(server.url).port;
+    const status = (host) => new Promise((done, no) => { const q = request({ host: '127.0.0.1', port, path: '/state.json', headers: { host } }, (r) => { r.resume(); done(r.statusCode); }); q.on('error', no); q.end(); });
+    assert.equal(await status('evil.example'), 403); assert.equal(await status(`evil.example:${port}`), 403);
+    assert.equal(await status(`127.0.0.1:${port}`), 200); assert.equal(await status(`localhost:${port}`), 200);
+  } finally { await server.close(); }
 });

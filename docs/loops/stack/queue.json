@@ -1,5 +1,5 @@
 {
-  "next": 492,
+  "next": 493,
   "green": 168,
   "layers": [
     {
@@ -13368,6 +13368,27 @@
       "finished": "2026-12-17T23:42:41Z",
       "checked": "static",
       "commit": "86de3d2"
+    },
+    {
+      "id": "L-492",
+      "slug": "the-preview-review-s-fixes-a-state-must-",
+      "title": "The preview review's fixes: a state must be one of the screen's, a malformed path is a 400, a proposal or rejection redraws, a foreign Host is refused",
+      "files": [
+        "compose/doors/preview.mjs",
+        "compose/test/preview.test.mjs",
+        "docs/STATE.md"
+      ],
+      "after": [
+        "L-491"
+      ],
+      "state": "done",
+      "asked": "2026-12-17T23:47:42Z",
+      "base": "c87de2b",
+      "started": "2026-12-17T23:47:42Z",
+      "before": [],
+      "finished": "2026-12-17T23:55:40Z",
+      "checked": "static",
+      "commit": "5cb2deb"
     }
   ],
   "greenCounts": {
