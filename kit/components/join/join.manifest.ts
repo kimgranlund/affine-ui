@@ -1,6 +1,6 @@
 import { defineComponent } from '../../manifest.ts';
 
-/** <ui-join>. Authoring and consuming rules: ../../CLAUDE.md */
+/** <ui-join>. Authoring and consuming rules: ../../CONTEXT.md */
 export default defineComponent({
   id: "join",
   tag: "ui-join",

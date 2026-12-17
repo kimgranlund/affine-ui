@@ -11,7 +11,7 @@
  * sets window.jig = { changeSet(), importSet(text) } and starts listening; every listener stops on disconnect (UIElement.listen).
  * A reconnect starts again from the base. The look is the page's: jig.css only makes the element display: contents.
  * The script below is the page's former inline script, moved unchanged but for its seams (base, homes, icons, listeners, reconnect).
- * It reads and prints token values, which a block may (kit/blocks/CLAUDE.md). jig/CLAUDE.md names the parts you will touch.
+ * It reads and prints token values, which a block may (kit/blocks/CONTEXT.md). jig/CONTEXT.md names the parts you will touch.
  */
 import { UIElement } from '../../core/element.js';
 import { registerIcons } from '../../components/icon/icon.js';
@@ -192,7 +192,7 @@ function jig(block, homes, themes, again) {
       if (withOverrides && overrides[d.target]) host.style.setProperty(d.target, overrides[d.target].to + "px"); else host.style.removeProperty(d.target);
     });
   }
-  /* A theme as a page applies it (tokens/CLAUDE.md): data-affine-theme on the root, which carries its colour to the roles declared there, and on the host, where the built jig declares its constants, so the
+  /* A theme as a page applies it (tokens/CONTEXT.md): data-affine-theme on the root, which carries its colour to the roles declared there, and on the host, where the built jig declares its constants, so the
      theme's file for the host beats them; its material on the host, the canvas. Affine is no attributes. */
   function themeOf(id) { return themes.filter(function (t) { return t.id === id; })[0]; }
   /* Affine is no attributes, so it is a theme whether or not the page lists any: the block always accepts its own export. */

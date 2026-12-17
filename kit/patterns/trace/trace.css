@@ -4,7 +4,7 @@
    and an auto margin beats the grid's justify-self, so the caret goes to the end. The row's end keeps the caret's slot also in a row with no caret, so every time lines up.
    The panel's content starts at the name's text start (D112): the row's start inset, the icon's slot and the gap. A thinking step's panel holds a div.prose with data-tone="muted" (D156); this sheet sets that prose's colour.
    The rows touch: they are controls with a ground of their own under the pointer, and the list has no gap between them.
-   Source of this pattern's look. Contract: trace.manifest.ts. A page links this file after the CSS of the components inside it; see kit/patterns/CLAUDE.md. */
+   Source of this pattern's look. Contract: trace.manifest.ts. A page links this file after the CSS of the components inside it; see kit/patterns/CONTEXT.md. */
 
 @layer kit {
   /* tokens */

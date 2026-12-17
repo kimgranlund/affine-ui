@@ -4,7 +4,7 @@ const figure = (inner: string, language = 'js') => `<figure class="code" data-la
 const SHORT = 'export function parseDuration(text) {\n  return 0;\n}';
 const LONG = 'const message = &quot;a line of code longer than a block, which scrolls sideways and never wraps onto a second line&quot;;';
 
-/** <figure class="code">. Authoring and consuming rules: ../CLAUDE.md */
+/** <figure class="code">. Authoring and consuming rules: ../CONTEXT.md */
 export default definePattern({
   id: "code",
   summary: "A block of code: a bar one control height tall holding the language and a Copy button, over a pre that scrolls sideways and never wraps. `await copyCode(figure)` writes the code's text to the clipboard and announces \"Copied\" or \"Copy failed\".",

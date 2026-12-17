@@ -6,7 +6,7 @@
    "id": "click-1",
    "opened": [
     "CLAUDE.md",
-    "kit/CLAUDE.md",
+    "kit/CONTEXT.md",
     "kit/catalog.md"
    ],
    "answer": "A native <a href>; ui-button is for something that happens on the page. Used kit/catalog.md#Which to use.",
@@ -16,7 +16,7 @@
    "id": "on-off-2",
    "opened": [
     "CLAUDE.md",
-    "kit/CLAUDE.md",
+    "kit/CONTEXT.md",
     "kit/components/registry.ts",
     "kit/choices.ts",
     "kit/components/switch/switch.manifest.ts",
@@ -39,7 +39,7 @@
    "id": "label-1",
    "opened": [
     "CLAUDE.md",
-    "kit/CLAUDE.md",
+    "kit/CONTEXT.md",
     "kit/catalog.md"
    ],
    "answer": "<ui-field label=\"Search\" layout=\"hidden\"> around a ui-input. Used kit/catalog.md#Which to use and kit/catalog.md#ui-field.",
@@ -49,7 +49,7 @@
    "id": "type-or-pick-1",
    "opened": [
     "CLAUDE.md",
-    "kit/CLAUDE.md",
+    "kit/CONTEXT.md",
     "kit/components/registry.ts",
     "kit/choices.ts",
     "kit/components/combobox/combobox.manifest.ts"
@@ -81,7 +81,7 @@
    "id": "date-1",
    "opened": [
     "CLAUDE.md",
-    "kit/CLAUDE.md",
+    "kit/CONTEXT.md",
     "kit/components/registry.ts",
     "kit/components/date-picker/date-picker.manifest.ts"
    ],
@@ -92,48 +92,48 @@
    "id": "author-tokens",
    "opened": [
     "CLAUDE.md",
-    "tokens/CLAUDE.md",
+    "tokens/CONTEXT.md",
     "tokens/radius/radius.css",
     "tokens/radius/radius.manifest.ts",
-    "jig/CLAUDE.md"
+    "jig/CONTEXT.md"
    ],
-   "answer": "Edit the constant in tokens/radius/radius.css and its default in tokens/radius/radius.manifest.ts together, check the jig dial, build, check. Used tokens/CLAUDE.md#Author.",
+   "answer": "Edit the constant in tokens/radius/radius.css and its default in tokens/radius/radius.manifest.ts together, check the jig dial, build, check. Used tokens/CONTEXT.md#Author.",
    "match": true
   },
   {
    "id": "author-patterns",
    "opened": [
     "CLAUDE.md",
-    "kit/patterns/CLAUDE.md",
+    "kit/patterns/CONTEXT.md",
     "kit/patterns/registry.ts"
    ],
-   "answer": "A folder with <id>.css and <id>.manifest.ts (definePattern from kit/manifest.ts), a line in kit/patterns/registry.ts, kit/test/pattern-<id>.test.js in kit/test/suite.js, build, check. Used kit/patterns/CLAUDE.md#Author a pattern.",
+   "answer": "A folder with <id>.css and <id>.manifest.ts (definePattern from kit/manifest.ts), a line in kit/patterns/registry.ts, kit/test/pattern-<id>.test.js in kit/test/suite.js, build, check. Used kit/patterns/CONTEXT.md#Author a pattern.",
    "match": true
   },
   {
    "id": "author-blocks",
    "opened": [
     "CLAUDE.md",
-    "kit/blocks/CLAUDE.md",
+    "kit/blocks/CONTEXT.md",
     "kit/blocks/registry.ts",
-    "kit/CLAUDE.md",
+    "kit/CONTEXT.md",
     "kit/blocks/nav-menu/nav-menu.manifest.ts",
     "kit/blocks/nav-menu/nav-menu.define.js"
    ],
-   "answer": "Class, define file, CSS and manifest (defineBlock from kit/manifest.ts) in kit/blocks/<id>/, an entry in kit/blocks/registry.ts, a test in kit/test/suite.js, build, check. Used kit/blocks/CLAUDE.md#Author a block.",
+   "answer": "Class, define file, CSS and manifest (defineBlock from kit/manifest.ts) in kit/blocks/<id>/, an entry in kit/blocks/registry.ts, a test in kit/test/suite.js, build, check. Used kit/blocks/CONTEXT.md#Author a block.",
    "match": true
   },
   {
    "id": "author-shells",
    "opened": [
     "CLAUDE.md",
-    "kit/shells/CLAUDE.md",
+    "kit/shells/CONTEXT.md",
     "kit/shells/registry.ts",
-    "kit/blocks/CLAUDE.md",
-    "tokens/CLAUDE.md",
-    "demo/CLAUDE.md"
+    "kit/blocks/CONTEXT.md",
+    "tokens/CONTEXT.md",
+    "demo/CONTEXT.md"
    ],
-   "answer": "Class, define file, CSS and manifest in kit/shells/<id>/, private components, an entry in kit/shells/registry.ts, a test in kit/test/suite.js, a demo page, build, check. Used kit/shells/CLAUDE.md#Author a shell and kit/blocks/CLAUDE.md#Author a block.",
+   "answer": "Class, define file, CSS and manifest in kit/shells/<id>/, private components, an entry in kit/shells/registry.ts, a test in kit/test/suite.js, a demo page, build, check. Used kit/shells/CONTEXT.md#Author a shell and kit/blocks/CONTEXT.md#Author a block.",
    "match": true
   }
  ]

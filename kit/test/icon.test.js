@@ -311,7 +311,7 @@ await test('ui-icon: a page\'s aria-hidden survives a move in one task, and a wr
   eq([a, b, c].map((el) => el.getAttribute('aria-hidden')), ['true', 'false', null], 'the page\'s write in the move\'s task and the one made detached are kept; the element\'s own write is removed when a moved icon is named');
 });
 
-// D230: with no import map entry, the module source reads @affine-ui/icons beside the kit at its version. (The map wins where there is one: index.html's, and icon-csp's (E).)
+// D231: with no import map entry, the module source reads @affine-ui/icons beside the kit at its version. (The map wins where there is one: index.html's, and icon-csp's (E).)
 await test("ui-icon: iconsBeside finds @affine-ui/icons beside the kit at the kit's version, wherever the kit is served from", async () => {
   const at = (root) => iconsBeside(`${root}components/icon/icon.js`);
   eq([

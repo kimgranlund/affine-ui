@@ -2,7 +2,7 @@
 
 Status: maintained.
 
-One folder per lane of the build-loop (`.claude/CLAUDE.md`), on the lane's branch and merged with it; a fix lane after a review is named `…-fix`. It is the lane's record: what a later session, or the next goal, needs from it.
+One folder per lane of the build-loop (`.claude/CONTEXT.md`), on the lane's branch and merged with it; a fix lane after a review is named `…-fix`. It is the lane's record: what a later session, or the next goal, needs from it.
 
 ```
 <slug>/plan.md     the planner's plan, when the goal had one, and each replan under a dated heading

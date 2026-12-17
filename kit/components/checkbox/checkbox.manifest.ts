@@ -1,6 +1,6 @@
 import { defineComponent } from '../../manifest.ts';
 
-/** <ui-checkbox>. Authoring and consuming rules: ../../CLAUDE.md */
+/** <ui-checkbox>. Authoring and consuming rules: ../../CONTEXT.md */
 export default defineComponent({
   id: "checkbox",
   tag: "ui-checkbox",

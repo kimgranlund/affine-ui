@@ -1,6 +1,6 @@
 import { definePattern } from '../../manifest.ts';
 
-/** <dialog class="dialog">. Authoring and consuming rules: ../CLAUDE.md */
+/** <dialog class="dialog">. Authoring and consuming rules: ../CONTEXT.md */
 export default definePattern({
   id: "dialog",
   summary: "A native dialog with ui-card[level=\"dialog\"]'s look, opened by `await openDialog(el)`, which resolves to its returnValue.",

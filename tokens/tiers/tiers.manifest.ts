@@ -1,6 +1,6 @@
 import { defineTokens } from '../manifest.ts';
 
-/** Space tiers. Authoring and consuming rules: ../CLAUDE.md */
+/** Space tiers. Authoring and consuming rules: ../CONTEXT.md */
 export default defineTokens({
   id: "tiers",
   title: "Space tiers",

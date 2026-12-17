@@ -58,7 +58,7 @@ section('records');
   if (new Set(ids).size !== ids.length) qBad.push(`an id is used twice: ${ids.join(', ')}`);
   for (const m of open.matchAll(/^[-*] \*\*(?!Q\d+\*\* \(.*?\): )[^\n]{0,40}/gm)) qBad.push(`an entry without an id and a head: "${m[0]}"`);
   const elsewhere = [['docs/STATE.md', state.replace(open, open.replace(/^- \*\*Q\d+\*\* /gm, '- '))]]; // the whole file but the entries' own ids: the settled part and an entry's text are scanned too
-  for (const f of [...new Set(['CLAUDE.md', '.claude/CLAUDE.md', 'kit/CLAUDE.md', 'tokens/CLAUDE.md', 'scripts/CLAUDE.md', 'jig/CLAUDE.md', 'demo/CLAUDE.md', ...(await entryFiles(diskFs)).filter((f) => f.endsWith('CLAUDE.md')), ...(await claudeMarkdown(listDir))]), 'docs/registry.ts', ...reg.docs.filter((d) => d.file !== 'STATE.md').map((d) => `docs/${d.file}`)]) elsewhere.push([f, await read(f).catch(() => '')]);
+  for (const f of [...new Set(['CLAUDE.md', 'AGENTS.md', '.claude/CONTEXT.md', 'kit/CONTEXT.md', 'tokens/CONTEXT.md', 'scripts/CONTEXT.md', 'jig/CONTEXT.md', 'demo/CONTEXT.md', ...(await entryFiles(diskFs)).filter((f) => /(^|\/)(CLAUDE|AGENTS|INDEX|CONTEXT)\.md$/.test(f)), ...(await claudeMarkdown(listDir))]), 'docs/registry.ts', ...reg.docs.filter((d) => d.file !== 'STATE.md').map((d) => `docs/${d.file}`)]) elsewhere.push([f, await read(f).catch(() => '')]);
   const qRefs = (pairs, open) => pairs.flatMap(([f, text]) => [...text.matchAll(/(?<![\w-])Q(\d+)(?![\w-])/g)].filter((m) => !open.includes(`Q${m[1]}`)).map((m) => `${f} refers to Q${m[1]}, which the register does not hold (answered, or never asked)`));
   qBad.push(...qRefs(elsewhere, ids));
   check(!qBad.length, 'docs/STATE.md: every open question has an id, the date asked and what it blocks, and no file refers to one that is not open', [...new Set(qBad)].join('; '));
@@ -252,9 +252,9 @@ section('records');
   };
   {
     const guides = [];
-    for (const f of (await entryFiles(diskFs)).filter((f) => f.endsWith('CLAUDE.md'))) guides.push([f, (await readOrNull(f)) ?? '']);
+    for (const f of (await entryFiles(diskFs)).filter((f) => f.endsWith('/CONTEXT.md'))) guides.push([f, (await readOrNull(f)) ?? '']);
     const gaps = trial ? authorGaps(guides, trial) : [];
-    check(!gaps.length, 'route trial: every folder CLAUDE.md with an "## Author" heading has an author task whose expect names it', `no task names: ${gaps.join(', ')}. Add one to ${trialDir}/tasks.json, shaped like author-tokens`);
+    check(!gaps.length, 'route trial: every folder CONTEXT.md with an "## Author" heading has an author task whose expect names it', `no task names: ${gaps.join(', ')}. Add one to ${trialDir}/tasks.json, shaped like author-tokens`);
     const g = [['a.md', '# A\n\n## Author a thing\n\n```\n## Author fenced\n```\n']], task = (e) => ({ tasks: [{ id: 'x', as: 'author', task: 't', expect: e }] });
     const bad = [];
     if (authorGaps(g, task(['a.md#Author a thing'])).length) bad.push('a named heading was refused');

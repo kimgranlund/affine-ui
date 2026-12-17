@@ -20,7 +20,7 @@ const sideways = "Left and Right Arrow move the handle of a horizontal splitter 
 const upDown = "Up and Down Arrow move the handle of a vertical splitter one step";
 const ends = "Home and End move the handle to min and to the last step at or under max";
 
-/** <ui-splitter>. Authoring and consuming rules: ../../CLAUDE.md */
+/** <ui-splitter>. Authoring and consuming rules: ../../CONTEXT.md */
 export default defineComponent({
   id: "splitter",
   tag: "ui-splitter",

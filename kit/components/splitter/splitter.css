@@ -1,5 +1,5 @@
 /* <ui-splitter>: two panes and a handle between them, one gutter wide, with a line one border thick down its middle.
-   Source of this component's look. Contract: splitter.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
+   Source of this component's look. Contract: splitter.manifest.ts. A page links this file, after its base's; see kit/CONTEXT.md. */
 
 /* --pn is value / 100; splitter.js keeps it on the element. The start track is that share of the room the handle leaves. */
 @layer kit {

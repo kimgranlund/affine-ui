@@ -5,7 +5,7 @@ const TABLE = `<table class="index" data-part="table" aria-label="Everything"><t
 const TRY = `<table class="index" data-part="table" aria-label="Everything"><tbody><tr><td><a href="#/components/button">button</a><template data-part="preview"><ui-button>Try it</ui-button></template><ui-button data-part="preview-button" tabindex="-1" size="sm">Preview</ui-button></td></tr>${ROW('select')}</tbody></table>`;
 const EXAMPLE = `<block-index><ui-input data-part="search" type="search" aria-label="Filter"></ui-input>${TABLE}<div data-part="stage"><div class="preview" data-part="preview" popover="manual"></div></div></block-index>`;
 
-/** <block-index>, the index with a row preview. Consuming and authoring rules: ../CLAUDE.md */
+/** <block-index>, the index with a row preview. Consuming and authoring rules: ../CONTEXT.md */
 export default defineBlock({
   id: "index",
   tag: "block-index",

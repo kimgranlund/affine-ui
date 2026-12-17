@@ -6,7 +6,7 @@
    has room above or below it for its border and padding. It floats over the rows below or above it, at their end side, so the names at their start stay
    in reach of a pointer moving down the list; it does not push them. Without a popover attribute it is drawn in flow, one gap under what precedes it (a specimen on a page, the headless line, a stage).
    With a caption part or a card part (block-index's stage) it is a bare group, the caption over the card, and the card takes its look.
-   Source of this pattern's look. Contract: preview.manifest.ts. A page links this file; see kit/patterns/CLAUDE.md. */
+   Source of this pattern's look. Contract: preview.manifest.ts. A page links this file; see kit/patterns/CONTEXT.md. */
 
 @layer kit {
   /* tokens */

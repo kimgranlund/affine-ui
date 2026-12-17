@@ -4,7 +4,7 @@ import { readdir, stat } from 'node:fs/promises';
 import { at, read, root } from '../fs.mjs';
 import { section, check } from './shared.mjs';
 
-/** The problems of a cloud setup, from what it is: `settings` (parsed), `script` (the text of scripts/cloud-setup.sh), `mode` (its git mode), `skills` ({ folder: has a SKILL.md }), `entry` (the root CLAUDE.md), `pinned` (playwright-core's version in package-lock.json). */
+/** The problems of a cloud setup, from what it is: `settings` (parsed), `script` (the text of scripts/cloud-setup.sh), `mode` (its git mode), `skills` ({ folder: has a SKILL.md }), `entry` (the root AGENTS.md, which the root CLAUDE.md imports), `pinned` (playwright-core's version in package-lock.json). */
 export const cloudProblems = ({ settings, script, mode, skills, entry, pinned }) => {
   const out = [];
   const hooks = (settings.hooks?.SessionStart ?? []).flatMap((g) => g.hooks ?? []);
@@ -20,7 +20,7 @@ export const cloudProblems = ({ settings, script, mode, skills, entry, pinned })
   if (!env) out.push('scripts/cloud-setup.sh does not carry the environment script with install-deps for the three engines');
   else if (env !== pinned) out.push(`the environment script pins playwright@${env}, package-lock.json holds ${pinned}`);
   for (const [dir, has] of Object.entries(skills)) if (!has) out.push(`.claude/skills/${dir} has no SKILL.md, so the skill does not load`);
-  if (!/CLAUDE_CODE_REMOTE/.test(entry) || !/node_modules/.test(entry) || !/bash scripts\/cloud-setup\.sh/.test(entry)) out.push('CLAUDE.md does not state the cloud start check (CLAUDE_CODE_REMOTE, node_modules, bash scripts/cloud-setup.sh)');
+  if (!/CLAUDE_CODE_REMOTE/.test(entry) || !/node_modules/.test(entry) || !/bash scripts\/cloud-setup\.sh/.test(entry)) out.push('AGENTS.md does not state the cloud start check (CLAUDE_CODE_REMOTE, node_modules, bash scripts/cloud-setup.sh)');
   return out;
 };
 
@@ -36,11 +36,11 @@ section('cloud');
   const skills = Object.fromEntries(await Promise.all(skillDirs.map(async (d) => [d, !!(await stat(at(`.claude/skills/${d}/SKILL.md`)).catch(() => null))])));
   const lock = JSON.parse(await read('package-lock.json'));
   const base = {
-    settings: JSON.parse(await read('.claude/settings.json')), script, mode, skills, entry: await read('CLAUDE.md'),
+    settings: JSON.parse(await read('.claude/settings.json')), script, mode, skills, entry: await read('AGENTS.md'),
     pinned: lock.packages?.['node_modules/playwright-core']?.version,
   };
   const p = cloudProblems(base);
-  check(!p.length, 'cloud: a gated SessionStart hook, an executable scripts/cloud-setup.sh, loadable skills, the start check in CLAUDE.md', p.join('; '));
+  check(!p.length, 'cloud: a gated SessionStart hook, an executable scripts/cloud-setup.sh, loadable skills, the start check in AGENTS.md', p.join('; '));
   // Fixtures: the same setup passes, then each fault turns its own problem on.
   const good = { settings: { hooks: { SessionStart: [{ hooks: [{ type: 'command', command: '[ "$CLAUDE_CODE_REMOTE" = "true" ] && bash "$CLAUDE_PROJECT_DIR/scripts/cloud-setup.sh" || true', timeout: 600 }] }] } }, script: '#!/usr/bin/env bash\n# npx -y playwright@1.2.3 install-deps chromium firefox webkit\n', mode: '100755', skills: { a: true }, entry: 'CLAUDE_CODE_REMOTE node_modules bash scripts/cloud-setup.sh', pinned: '1.2.3' };
   const faults = {

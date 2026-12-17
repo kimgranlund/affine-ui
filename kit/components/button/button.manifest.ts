@@ -1,6 +1,6 @@
 import { defineComponent } from '../../manifest.ts';
 
-/** <ui-button>. Authoring and consuming rules: ../../CLAUDE.md */
+/** <ui-button>. Authoring and consuming rules: ../../CONTEXT.md */
 export default defineComponent({
   id: "button",
   tag: "ui-button",

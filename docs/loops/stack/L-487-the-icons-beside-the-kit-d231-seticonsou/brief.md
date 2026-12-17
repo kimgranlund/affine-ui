@@ -1,4 +1,4 @@
-# L-486: The icons beside the kit (D230): setIconSource('module') reads @affine-ui/icons from the folder beside the kit's at its version (kit@X is icons@X) when no import map or bundler resolves @affine-ui/icons/, so a CDN page needs no import map line for it
+# L-487: The icons beside the kit (D231): setIconSource('module') reads @affine-ui/icons from the folder beside the kit's at its version (kit@X is icons@X) when no import map or bundler resolves @affine-ui/icons/, so a CDN page needs no import map line for it
 
 Status: record.
 

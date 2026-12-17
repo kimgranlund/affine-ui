@@ -1,4 +1,4 @@
-/** Every prototype (prototypes/CLAUDE.md): a trial of an idea on the kit, never part of the system. Add an entry when you add its folder; `npm run check` fails on an entry with no `<id>/index.html` and on a folder with no entry.
+/** Every prototype (prototypes/CONTEXT.md): a trial of an idea on the kit, never part of the system. Add an entry when you add its folder; `npm run check` fails on an entry with no `<id>/index.html` and on a folder with no entry.
  *  The type is declared here and imports nothing, so the folder can move outside the repo with no edit. */
 
 /** Where a prototype stands. A closed list:

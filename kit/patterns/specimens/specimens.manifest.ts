@@ -1,6 +1,6 @@
 import { definePattern } from '../../manifest.ts';
 
-/** <div class="specimens">. Authoring and consuming rules: ../CLAUDE.md */
+/** <div class="specimens">. Authoring and consuming rules: ../CONTEXT.md */
 export default definePattern({
   id: "specimens",
   summary: "Exhibits on the columns of the box they are in, counted as ten: three, three and four columns wide, touching, in rows of three. Each specimen is padded one surface padding above and below and --page-inset at each inline side. A row of them sits under one rule, from its first figure to its last. A specimen wider than its span takes a row to itself (the script). A specimen may start with a mono caption that sits outside the specimen's own scope.",

@@ -16,7 +16,7 @@ const checked = (v: string) => `${at(v)}:state(checked)`;
 const sub = 'ui-menu-item[value="zoom"] > ui-menu:state(open)';
 const top = 'fieldset > ui-menu:state(open)';
 
-/** <ui-menu-item>. Authoring and consuming rules: ../../CLAUDE.md */
+/** <ui-menu-item>. Authoring and consuming rules: ../../CONTEXT.md */
 export default defineComponent({
   id: "menu-item",
   tag: "ui-menu-item",

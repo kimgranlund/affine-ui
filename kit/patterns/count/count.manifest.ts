@@ -1,6 +1,6 @@
 import { definePattern } from '../../manifest.ts';
 
-/** <span class="count">. Authoring and consuming rules: ../CLAUDE.md */
+/** <span class="count">. Authoring and consuming rules: ../CONTEXT.md */
 export default definePattern({
   id: "count",
   summary: "A number in a pill: mono with tabular figures, at least one nested control tall and wide, a radius of half its height, a line of the edge colour, muted. Its margin makes its box one body line.",

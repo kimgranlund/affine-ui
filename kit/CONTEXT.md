@@ -1,28 +1,13 @@
-# kit/
+# kit/ context
 
-Light-DOM web components that read the tokens. The element is the control, its children are the page's own, and its look is one CSS file. No shadow root, no dependency, no build step for the modules.
-
-```
-core/                 one file per concern; each opens with a comment that documents its whole surface: read that, not the body; what to drive before a fix to stateful behaviour is done is in `.claude/rules/`, loaded when a file under `kit/components/`, `kit/blocks/`, `kit/core/` or `kit/test/` is read (each rule's `paths:` says which)
-  signals.js html.js jsx.js context.js      state and scopes; templates (jsx.js: h, For, mount, written to the DOM only through bind.js; JSX needs a compile step, which jsx-runtime.js serves a page's, D128); provide and consume
-  element.js form.js change.js agent.js     UIElement and define; UIFormElement; beforechange, withSource; the agent bridge (D31)
-  popup.js dismiss.js modal.js roving.js fit.js typeahead.js disclosure.js live.js   shared behaviour (D32); dialog.js, toast.js: the dialog's and the toast's pattern scripts; loader.js: `startLoader(table)` (the package's core/loader.data.js) links and imports each tag's files as it first appears, a container's items too, and, started with `{ patterns: true }` (L-461), links each pattern's stylesheet when its selector first matches (D218); a2ui.js: A2UI JSON to markup
-components/registry.ts            every component; patterns/, blocks/, shells/: the layers above, each with its CLAUDE.md
-components/<id>/<id>.js           the class: importing it registers nothing; <id>.define.js registers its tag
-components/<id>/<id>.css          its look: plain CSS on the tag, in the cascade layer kit
-components/<id>/<id>.manifest.ts  its contract, typed by kit/manifest.ts
-components/toggle/, text-field/   bases, not elements: UIToggleElement (checkbox, switch), UITextElement (input, number, textarea), each with a CSS file; text/ is ui-text
-components/shared.js              press, tabStop; option/context.js: SelectContext (select, listbox); icon/marks.js: the kit's glyphs
-choices.ts, a2ui.ts, catalog.json, catalog.md   which to use when; A2UI's 18 components mapped to Affine markup; the catalog is generated, not in git (npm run build)
-test/                 suite.js (FILES) runs each <name>.test.js over harness.js; cases.js (reach cases, FROZEN); conformance.js; beforechange/
-```
+How to use and change what is in kit/; what is there is in `kit/INDEX.md`. The root `AGENTS.md` routes here: read this file before editing a file in kit/.
 
 ## Consume
 
 ```html
 <link rel="stylesheet" href="tokens/tokens.geometry.css">
 <link rel="stylesheet" href="tokens/tokens.color.css">  <!-- Display P3; tokens/tokens.color.srgb.css instead (or after) for sRGB -->
-<link rel="stylesheet" href="tokens/tokens.motion.css">  <!-- a theme: tokens/tokens.theme-<id>.css after these (tokens/CLAUDE.md) -->
+<link rel="stylesheet" href="tokens/tokens.motion.css">  <!-- a theme: tokens/tokens.theme-<id>.css after these (tokens/CONTEXT.md) -->
 <link rel="stylesheet" href="tokens/reset.css">
 <link rel="stylesheet" href="kit/components/<id>/<id>.css">
 <script type="module" src="kit/components/<id>/<id>.define.js"></script>
@@ -42,7 +27,7 @@ test/                 suite.js (FILES) runs each <name>.test.js over harness.js;
 2. Copy the nearest folder: `checkbox/` for a control with a created mark, `input/` for typed text (add the tag to `text-field/text-field.css`, which selects by tag), `slider/` for a control that draws its parts, `listbox/` for a list with an active item, `popover/` or `menu/` for a top-layer popup, `tree/` with `tree-item/` or `radio-group/` with `radio/` for a provider and its items, `disclosure/`, `card/`, `stack/` for CSS only.
 3. Write `<id>/<id>.js` (the class, which registers nothing), `<id>/<id>.define.js`, `<id>/<id>.css` and `<id>/<id>.manifest.ts`. List every prop, inherited ones included. Fill the schema in `manifest.ts`: `kinds` (held to `a11y.role`), `use`, structured `children`, a counter-example per rule.
    If it takes focus, fill `a11y.apgPattern`, `tabStops` and `keymap` (`KeyRow`): `check` runs every row in three engines with trusted keys, then again disabled, and reads names, owners, Tab stops and the focus ring. A sentence a row cannot prove (a held key, a timer) goes in `behaviour`. A state the reach lines cannot reach alone takes a `drive`.
-4. Add it to `components/registry.ts`, between its lane's two lines if it has a section, link its CSS in `test/index.html` (the suite's and reach lines' page), and put an element of it on `demo/index.html` (`demo/CLAUDE.md`; `check` fails without).
+4. Add it to `components/registry.ts`, between its lane's two lines if it has a section, link its CSS in `test/index.html` (the suite's and reach lines' page), and put an element of it on `demo/index.html` (`demo/CONTEXT.md`; `check` fails without).
 5. Test it in `test/<id>.test.js`, listed in `test/suite.js`: it imports its own define file (`harness.js` defines only the 18 built before the conformance gate: `FROZEN`'s 16, select and radio-group), mounts in a real `<form>` or scope, and has one test named "geometry at 10, 14 and 22px". Type, press and drag through `drive(...)`: a synthetic event is untrusted. The suite cancels `invalid`.
    A control whose `static agent` has a key also gets `test/beforechange/<id>.js` (rows as `test/beforechange.test.js` describes; it imports its define file). A sandboxed frame cannot load modules from the test server (no CORS): load `kit/test/kit.iife.js` and report by `postMessage`. While building, `npm run check:static` and `node scripts/check.mjs --only <id>`; then `npm run build && npm run check`.
 

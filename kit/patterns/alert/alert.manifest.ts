@@ -1,6 +1,6 @@
 import { definePattern } from '../../manifest.ts';
 
-/** <div class="alert">. Authoring and consuming rules: ../CLAUDE.md */
+/** <div class="alert">. Authoring and consuming rules: ../CONTEXT.md */
 export default definePattern({
   id: "alert",
   summary: "A bordered box with an optional icon and a body of heading and description, neutral or in a status tone (critical, warning, success, information). It carries role alert (urgent) or status (polite).",

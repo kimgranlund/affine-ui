@@ -46,7 +46,7 @@ export function packageSetProblems(name, paths) {
   if (name === 'icons') { for (const p of paths) { const why = iconFileProblem(p); if (why) out.push(why); } return out; }
   for (const p of paths) {
     if (/(^|\/)(test|tests|source|node_modules)\//.test(p) || /^(prototypes|docs|site|jig|demo|dist|packages)\//.test(p)) out.push(`${p}: a test, prototype, doc, page, colour source or dependency folder is not published`);
-    else if (/(^|\/)(CLAUDE\.md)$/.test(p) || /\.test\.js$/.test(p)) out.push(`${p}: a guide or a test is not published`);
+    else if (/(^|\/)(CLAUDE|AGENTS|INDEX|CONTEXT)\.md$/.test(p) || /\.test\.js$/.test(p)) out.push(`${p}: a guide or a test is not published`);
     else if (name === 'compose') { if (!/^[\w-]+\.js$|^doors\/(cli|mcp|store|world)\.mjs$|^(world\.json|registry\.json|llms\.txt|CHANGELOG\.md|README\.md|package\.json|LICENSE)$/.test(p)) out.push(`${p}: the compose package holds the kernel's .js files at its root, doors/cli.mjs, mcp.mjs, store.mjs and the generated world.mjs, world.json, registry.json, llms.txt and CHANGELOG.md (D225)`); }
     else if (/^scripts\//.test(p) || (/(^|\/)[^/]+\.mjs$/.test(p) && !(name === 'catalog' && p === 'bin/validate.mjs') && !(name === 'tokens' && p === THEME_BIN))) out.push(`${p}: the only scripts the packages hold are the catalog's bin/validate.mjs and the tokens' ${THEME_BIN} (D171)`);
     else if (name === 'catalog' && /\.ts$/.test(p) && p !== 'jsx.d.ts') out.push(`${p}: the catalog package ships JSON, not .ts (Node refuses a .ts under node_modules and a browser cannot import one); its one type file is the generated jsx.d.ts`);
@@ -173,14 +173,14 @@ export function allowScriptsProblems(pkg, lock) {
 /** The one form of dynamic import ui-icon may hold: a bundler must neither follow it nor resolve it, so both its magic comments sit before a plain identifier. */
 const IMPORT_FORM = /\bimport\(\s*\/\*\s*@vite-ignore\s*\*\/\s*\/\*\s*webpackIgnore:\s*true\s*\*\/\s*([A-Za-z_$][\w$]*)\s*\)/g;
 /**
- * The problems of the built components/icon/icon.js as text: import.meta only inside a try { … } catch with no brace in its block (the jig bundles the file as an IIFE, where it is empty, D230), and every dynamic import( is
+ * The problems of the built components/icon/icon.js as text: import.meta only inside a try { … } catch with no brace in its block (the jig bundles the file as an IIFE, where it is empty, D231), and every dynamic import( is
  * import(/* @vite-ignore *\/ /* webpackIgnore: true *\/ <identifier>), so no bundler resolves it and no template literal or string builds a path a bundler would glob.
  * A form inside a comment does not count: the good form is marked before the comments go, and only a marked import( passes.
  */
 export const iconImportProblems = (text) => {
   const code = stripJs(text.replace(IMPORT_FORM, 'import(\u0001$1)'));
   const out = [];
-  // import.meta only inside a try whose block holds no brace (D230): an IIFE bundle leaves it empty, so a read of it there must be caught, never stop the bundle.
+  // import.meta only inside a try whose block holds no brace (D231): an IIFE bundle leaves it empty, so a read of it there must be caught, never stop the bundle.
   if (/\bimport\s*\.\s*meta\b/.test(code.replace(/\btry\s*\{[^{}]*\}\s*catch\b/g, 'try{}catch'))) out.push('import.meta outside a try');
   const total = [...code.matchAll(/\bimport\s*\(/g)].length, good = [...code.matchAll(/\bimport\(\u0001[A-Za-z_$][\w$]*\)/g)].length;
   if (total !== good) out.push(`${total - good} import( that is not import(/* @vite-ignore */ /* webpackIgnore: true */ <identifier>)`);

@@ -1,6 +1,6 @@
 import { definePattern } from '../../manifest.ts';
 
-/** <dialog class="drawer">. Authoring and consuming rules: ../CLAUDE.md */
+/** <dialog class="drawer">. Authoring and consuming rules: ../CONTEXT.md */
 export default definePattern({
   id: "drawer",
   summary: "A dialog on the inline-end edge, the full height, as wide as its content, opened by `await openDialog(el)` like a dialog and resolving to its returnValue.",

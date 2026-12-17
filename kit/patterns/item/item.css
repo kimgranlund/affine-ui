@@ -1,5 +1,5 @@
 /* <div class="item">: the item pattern. A row: an optional media part, a content part with a title and a description, and an optional actions part. One line tall it is a control height.
-   Source of this pattern's look. Contract: item.manifest.ts. A page links this file after the CSS of the components inside it; see kit/patterns/CLAUDE.md. */
+   Source of this pattern's look. Contract: item.manifest.ts. A page links this file after the CSS of the components inside it; see kit/patterns/CONTEXT.md. */
 
 @layer kit {
   /* tokens */

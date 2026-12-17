@@ -1,6 +1,6 @@
 import { definePattern } from '../../manifest.ts';
 
-/** <audio class="audio" controls>. Authoring and consuming rules: ../CLAUDE.md */
+/** <audio class="audio" controls>. Authoring and consuming rules: ../CONTEXT.md */
 export default definePattern({
   id: "audio",
   summary: "A native audio player as wide as its container, with the control radius and the browser's own controls, seeking included.",

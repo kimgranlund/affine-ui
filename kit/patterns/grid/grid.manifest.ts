@@ -1,6 +1,6 @@
 import { definePattern } from '../../manifest.ts';
 
-/** <ul class="grid">. Authoring and consuming rules: ../CLAUDE.md */
+/** <ul class="grid">. Authoring and consuming rules: ../CONTEXT.md */
 export default definePattern({
   id: "grid",
   summary: "A list drawn as cells of at least a sidebar's width that fill each row, each on the mid rung and padded one surface padding, ruled by one border width.",

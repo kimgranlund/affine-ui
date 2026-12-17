@@ -9,9 +9,9 @@ You are the orchestrator, in the main session (`agents/orchestrator.md`, declare
 
 What 2026-11-22 showed: the orchestrator is the serial bottleneck and the source of the slips, agents are fast when one owns a piece of work whole, and a fan-out is safe only after its machine gate exists. So you coordinate and do not build: you cut the work into lanes that share no file, give each to one agent, and merge what comes back, one gate at a time.
 
-Rules live in the root `CLAUDE.md`, the folder `CLAUDE.md` files and the manifests; agents read them. Briefs follow `.claude/skills/build-loop/briefs.md`. All bookkeeping is `node scripts/loop.mjs`: never make or remove a worktree, commit, merge or write a time by hand.
+Rules live in the root `AGENTS.md`, the folder `CONTEXT.md` files and the manifests; agents read them. Briefs follow `.claude/skills/build-loop/briefs.md`. All bookkeeping is `node scripts/loop.mjs`: never make or remove a worktree, commit, merge or write a time by hand.
 
-**Before starting a lane, ask whether the user is waiting on the result.** If so it is a stack layer, not a lane: one purpose, in the served tree, through `node scripts/stack.mjs` (`add`, `start`, `done`); a `batch` at a pause gives the full check, the tag and the pages to publish from (`.claude/CLAUDE.md`).
+**Before starting a lane, ask whether the user is waiting on the result.** If so it is a stack layer, not a lane: one purpose, in the served tree, through `node scripts/stack.mjs` (`add`, `start`, `done`); a `batch` at a pause gives the full check, the tag and the pages to publish from (`.claude/CONTEXT.md`).
 
 ## Lanes
 
@@ -46,7 +46,7 @@ The repo is public (D135, remote `origin`); a stack layer runs this way (`node s
 3. `stack.mjs batch`: the full check on a clean snapshot, tagged `green-<n>`; on a locked screen it refuses.
 4. The `reviewer`, on the stack layer's range in its own clone (briefs.md, "A stack layer, to the reviewer"). You record its verdict in `docs/STATE.md`.
 5. Findings become a fix stack layer, "Review fixes, L-<n>: ...". A plan defect, or a fix that would break a decision, goes to the user first as a Q id in the register; never build around it.
-6. After a green batch, run Claude's `/code-review` locally on the range since the last push, then open a pull request into main from a `claude/…` branch with auto-merge on (`.github/CLAUDE.md`, D226; never the `loop/*` branches): `.claude/settings.json` denies a tag, force or `--no-verify` push and `npm publish` to every agent. GitHub runs `static` and `lane`, merges, and `green-tag` tags the record.
+6. After a green batch, run Claude's `/code-review` locally on the range since the last push, then open a pull request into main from a `claude/…` branch with auto-merge on (`.github/CONTEXT.md`, D226; never the `loop/*` branches): `.claude/settings.json` denies a tag, force or `--no-verify` push and `npm publish` to every agent. GitHub runs `static` and `lane`, merges, and `green-tag` tags the record.
 
 ## Review, by risk, never waited on
 

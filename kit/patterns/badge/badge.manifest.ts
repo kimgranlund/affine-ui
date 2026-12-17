@@ -1,6 +1,6 @@
 import { definePattern } from '../../manifest.ts';
 
-/** <span class="badge">. Authoring and consuming rules: ../CLAUDE.md */
+/** <span class="badge">. Authoring and consuming rules: ../CONTEXT.md */
 export default definePattern({
   id: "badge",
   summary: "A short label one nested control tall: a status, a tag or a count. data-tone=\"accent\" colours it; \"critical\", \"warning\", \"success\" or \"information\" gives it that status tone.",

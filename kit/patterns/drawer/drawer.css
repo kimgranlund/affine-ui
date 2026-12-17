@@ -1,6 +1,6 @@
 /* <dialog class="drawer">: the drawer pattern. A dialog on the inline-end edge of the viewport, the full height of it, as wide as its content (its width is not chosen; it stops --page-margin short of the other edge).
    Padded --levels-dialog-padding from each outer edge (the start border included), its children one gap (--levels-surface-padding) apart with the heading and its description together in the head part, square, with a border on its inline-start edge only. Its rim's blend is over a radius of 0: it reads the blend all the same, the role that takes the rim away where border-area is missing. Opened by openDialog (kit/core/dialog.js), as a dialog is.
-   Source of this pattern's look. Contract: drawer.manifest.ts. A page links this file after the CSS of the components inside it; see kit/patterns/CLAUDE.md. */
+   Source of this pattern's look. Contract: drawer.manifest.ts. A page links this file after the CSS of the components inside it; see kit/patterns/CONTEXT.md. */
 
 @layer kit {
   /* tokens */

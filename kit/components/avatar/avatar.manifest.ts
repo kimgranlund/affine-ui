@@ -1,6 +1,6 @@
 import { defineComponent } from '../../manifest.ts';
 
-/** <ui-avatar>. Authoring and consuming rules: ../../CLAUDE.md */
+/** <ui-avatar>. Authoring and consuming rules: ../../CONTEXT.md */
 export default defineComponent({
   id: "avatar",
   tag: "ui-avatar",

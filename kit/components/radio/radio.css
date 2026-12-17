@@ -1,6 +1,6 @@
 /* <ui-radio>: a round mark, an icon size (sm F, md between F and S, the default, lg S), centred in a slot-sized box, before the label.
    Its size is its own attribute, else its group's: a radio with no size of its own (neither attribute nor property) inside ui-radio-group[size] takes the group's, by the rules below.
-   Source of this component's look. Contract: radio.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
+   Source of this component's look. Contract: radio.manifest.ts. A page links this file, after its base's; see kit/CONTEXT.md. */
 
 @layer kit {
   /* tokens */

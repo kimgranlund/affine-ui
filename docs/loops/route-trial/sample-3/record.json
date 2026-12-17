@@ -1,6 +1,6 @@
 {
  "status": "Status: record.",
- "note": "match by the key's rule as it stood when the trial ran (a consumer answer writes the element its catalog heading names and names at least one entry; an author answer names every entry). Answers are summaries; the full replies were not kept. 'opened' lists the files each agent said it opened; kit/CLAUDE.md was also loaded into most agents' context by the harness, which a reader outside Claude Code would not get.",
+ "note": "match by the key's rule as it stood when the trial ran (a consumer answer writes the element its catalog heading names and names at least one entry; an author answer names every entry). Answers are summaries; the full replies were not kept. 'opened' lists the files each agent said it opened; kit/CONTEXT.md was also loaded into most agents' context by the harness, which a reader outside Claude Code would not get.",
  "rows": [
   {
    "id": "click-2",
@@ -119,7 +119,7 @@
    "opened": [
     "CLAUDE.md",
     "kit/choices.ts",
-    "kit/CLAUDE.md",
+    "kit/CONTEXT.md",
     "kit/components/tabs/tabs.manifest.ts"
    ],
    "answer": "ui-tabs with ui-tab and ui-tab-panel, aria-label.",
@@ -221,18 +221,18 @@
    "id": "author-jig",
    "opened": [
     "CLAUDE.md",
-    "jig/CLAUDE.md"
+    "jig/CONTEXT.md"
    ],
-   "answer": "kit/blocks/jig/jig.js (a CONSTANTS entry, lines(), a DERIVED row), and the token group if the constant is new; from jig/CLAUDE.md, Author.",
+   "answer": "kit/blocks/jig/jig.js (a CONSTANTS entry, lines(), a DERIVED row), and the token group if the constant is new; from jig/CONTEXT.md, Author.",
    "match": true
   },
   {
    "id": "author-claude",
    "opened": [
     "CLAUDE.md",
-    ".claude/CLAUDE.md"
+    ".claude/CONTEXT.md"
    ],
-   "answer": ".claude/agents/builder.md and .claude/skills/build-loop/SKILL.md, maybe briefs.md; from .claude/CLAUDE.md, Author.",
+   "answer": ".claude/agents/builder.md and .claude/skills/build-loop/SKILL.md, maybe briefs.md; from .claude/CONTEXT.md, Author.",
    "match": true
   }
  ]

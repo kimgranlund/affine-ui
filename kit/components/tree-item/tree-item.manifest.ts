@@ -2,7 +2,7 @@ import { defineComponent } from '../../manifest.ts';
 
 const files = "<ui-tree aria-label=\"Files\" value=\"docs\"><ui-tree-item value=\"docs\">Docs<div data-part=\"group\"><ui-tree-item value=\"guide\">Guide</ui-tree-item><ui-tree-item value=\"api\">API</ui-tree-item></div></ui-tree-item><ui-tree-item value=\"readme\">Readme</ui-tree-item></ui-tree>";
 
-/** <ui-tree-item>. Authoring and consuming rules: ../../CLAUDE.md */
+/** <ui-tree-item>. Authoring and consuming rules: ../../CONTEXT.md */
 export default defineComponent({
   id: "tree-item",
   tag: "ui-tree-item",

@@ -1,5 +1,5 @@
 /* <ui-button>: H tall, an end at each side and the label between them, one line of inline content (D85, D86, docs/model.md "End cells").
-   Source of this component's look. Contract: button.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
+   Source of this component's look. Contract: button.manifest.ts. A page links this file, after its base's; see kit/CONTEXT.md. */
 
 /* The label is the author's children as they are, in normal inline flow (L-093): text and inline elements mixed in any order on one line,
    the spaces between them kept, as in a paragraph. A grid or a flex box would make each text run and each element an item of its own and drop

@@ -34,7 +34,7 @@ export async function iconCspLines({ browser, name, check, note }) {
   const kit = join(at(PACKAGES_DIR), 'kit'), iconsDir = join(at(PACKAGES_DIR), 'icons');
   const readme = await readFile(join(iconsDir, 'README.md'), 'utf8').catch(() => '');
   const page = htmlBlock(readme);
-  if (!page || !page.includes(SETTER) || MAP_LINE.test(page) || !KIT_ENTRY.test(page)) { check(false, `${name}: the icons README's loader page draws ui-icon under a strict content security policy`, "dist/packages/icons/README.md has no html block with setIconSource('module'); and the kit's import map entry and none for @affine-ui/icons/, which the page no longer needs (D230) (npm run build)"); return; }
+  if (!page || !page.includes(SETTER) || MAP_LINE.test(page) || !KIT_ENTRY.test(page)) { check(false, `${name}: the icons README's loader page draws ui-icon under a strict content security policy`, "dist/packages/icons/README.md has no html block with setIconSource('module'); and the kit's import map entry and none for @affine-ui/icons/, which the page no longer needs (D231) (npm run build)"); return; }
   const kitVersion = /@affine-ui\/kit@([\w.+-]+)\//.exec(page)?.[1];
   const want = {};
   for (const w of ['bold', 'regular', 'light']) want[w] = dOf(await readFile(join(iconsDir, w, 'user.js'), 'utf8').catch(() => ''));
@@ -117,7 +117,7 @@ export async function iconCspLines({ browser, name, check, note }) {
   const a = await load(page);
   const aIcons = a.seen.modules.filter((f) => /^(bold|regular|light)\/user\.js$/.test(f));
   check(drawn(a, 'sm', 'bold') && drawn(a, 'md', 'regular') && drawn(a, 'lg', 'light') && a.seen.modules.length === 3 && !!kitVersion && a.seen.versions.every((v) => v === kitVersion) && aIcons.length === 3 && new Set(aIcons).size === 3 && !a.seen.svg.length && !a.seen.other.length && !closed(a).length && !a.errors.length,
-    `${name}: the icons README's page, served with a policy that fetches only its own origin (connect-src 'self', scripts and styles from jsDelivr's /npm/), draws ui-icon user in bold at sm, regular at md and light at lg from the d of the package's modules, with no import map entry for them: 3 module requests of @affine-ui/icons at the kit's version (D230), no SVG request and no connect-src or script-src violation`,
+    `${name}: the icons README's page, served with a policy that fetches only its own origin (connect-src 'self', scripts and styles from jsDelivr's /npm/), draws ui-icon user in bold at sm, regular at md and light at lg from the d of the package's modules, with no import map entry for them: 3 module requests of @affine-ui/icons at the kit's version (D231), no SVG request and no connect-src or script-src violation`,
     `sm ${drawn(a, 'sm', 'bold')}, md ${drawn(a, 'md', 'regular')}, lg ${drawn(a, 'lg', 'light')}; module requests ${JSON.stringify(a.seen.modules)} at ${JSON.stringify(a.seen.versions)} (the kit's ${kitVersion}), svg ${JSON.stringify(a.seen.svg)}, others ${JSON.stringify(a.seen.other)}; violations ${JSON.stringify(a.violations)}; page errors ${JSON.stringify(a.errors)}`);
 
   // (B) without setIconSource('module'): the default source fetches SVG from jsDelivr, which the policy refuses; (C) the same policy with jsDelivr in connect-src, one token more: it draws

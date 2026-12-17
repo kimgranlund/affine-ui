@@ -1,27 +1,10 @@
-# tokens/
+# tokens/ context
 
-The system itself. Everything else in the repo reads these values.
-
-```
-registry.ts                every group, in load order
-manifest.ts                the shape of a group manifest
-<group>/<group>.css        SOURCE: the group's constants and derived tokens
-<group>/<group>.manifest.ts   the group's contract: each token, its formula, its line in F, its rules
-tokens.geometry.css        GENERATED, not in git (D63; npm run build): every group but color and motion. Never edit.
-tokens.color.css           GENERATED: the color and materials groups. Never edit.
-tokens.color.srgb.css      GENERATED: the same with each scale step in sRGB, the companion (D78). Never edit.
-tokens.motion.css          GENERATED: the motion group. Never edit.
-reset.css                  SOURCE: the page base (font, background, colour, the body's line height and a scope's); loads alone
-fonts.css                  SOURCE: optional, loads Inter Tight and IBM Plex Mono from Google Fonts and wires type roles to them
-tokens.palettes.css        GENERATED, optional: every family of color/source/radix/. Never edit.
-themes/                    SOURCE: theme.ts (the shape), registry.ts, <id>.theme.ts; each built into tokens.theme-<id>.css, GENERATED
-```
-
-Groups: `control`, `radius`, `type`, `small`, `levels`, `tiers`, `layout`, `popup`, `page`, `elevation`, `color`, `materials`, `motion`. Every token starts `--<group id>-`, but `--F` (D185); `renames.json` maps each old name to its new one. Geometry: `docs/model.md`.
+How to use and change what is in tokens/; what is there is in `tokens/INDEX.md`. The root `AGENTS.md` routes here: read this file before editing a file in tokens/.
 
 ## Consume
 
-- A page links `tokens.geometry.css`, `tokens.color.css`, `tokens.motion.css` and `reset.css`, in that order, and each component's CSS file (see `kit/CLAUDE.md`). They then work anywhere on it. Each token file loads alone: every `var()` in them has a fallback or names a property of its own file. A colour fallback is the name in the colour manifest's `note`.
+- A page links `tokens.geometry.css`, `tokens.color.css`, `tokens.motion.css` and `reset.css`, in that order, and each component's CSS file (see `kit/CONTEXT.md`). They then work anywhere on it. Each token file loads alone: every `var()` in them has a fallback or names a property of its own file. A colour fallback is the name in the colour manifest's `note`.
 - **Colour** is a pass-through (D74): each step is its source file's own `css` (OKLCH) in `color/source/radix/<family>.json`, from the user's HCT boards (D78). Six scales (`color/color.manifest.ts`): neutral slate | sand, accent blue, critical, warning, success, information, each `-1`…`12`, `-a1`…`a12` and `-contrast`. To change one, remap a step on `:root` for both modes, after `tokens.color.css`: `:root { --color-accent-9: light-dark(#e5484d, #ff6369); }`. `data-theme` on the root forces a mode.
 - **Wide gamut by default:** steps 1 to 12 are the Display P3 boards' values (an sRGB screen maps them); to stay in sRGB link `tokens.color.srgb.css` instead of `tokens.color.css`, or after it: the sRGB boards' steps, every role the same. Alpha steps are sRGB in both.
 - **Another family:** link the optional `tokens.palettes.css` after `tokens.color.css`; each of the 31 (steps in Display P3, tonal ramps from the nowind export) is `--<family>-1`…`12` and `-a1`…`a12` per mode, and `-050`…`950`. Then remap: `:root { --color-accent-9: var(--violet-9); }`. The JSON is the build's input only; edit neither it nor the CSS.
@@ -72,6 +55,6 @@ Rules for a new value:
 - A token is a line `a·F + b`. It is whole at every whole font size exactly when `a` and `b` are integers. Check the two numbers; do not sample sizes.
 - A rule comparing two lines holds across the range when it holds at both ends (10px and 22px). A floor or cap adds the size where it starts.
 - **No token-driven `line-height` on an element that declares `--F`** (the root, `.scope`, `ui-tier`). Firefox reads `line-height: var(--type-line-body)` there as a cycle through the registered `--F` and voids the tokens that line height reads, and everything built on them. Put it on `body` or on the children: `reset.css` gives a scope's direct children its `--type-line-body` in `@layer base`, below the kit. A literal or an `em` value is fine.
-- A constant the jig tunes also needs a dial: see `jig/CLAUDE.md`.
+- A constant the jig tunes also needs a dial: see `jig/CONTEXT.md`.
 - `color` and `motion` are not geometry. Both are left out of the jig build. Colour is passed through, never judged (D74): `check` holds each step to its source file and every kit stylesheet to the pairs of `contrast` in the colour manifest, which say which role sits on which ground. Reduced motion stays in each component's stylesheet.
 - When a stack layer changes a theme's constants, name `theme-corners` and `tokens` in `done --only`: kit tests pin a theme's lengths, and `geometry` alone does not run them (L-130 was committed red).

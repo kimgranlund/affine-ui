@@ -1,6 +1,6 @@
 /* <table class="table">: the table pattern. A ruled sheet: a rule in the line colour under every cell, cells padded --control-margin above and below and
    --control-text-edge at the sides, a figure column (data-figure) end-aligned in the mono face with tabular numerals, a Phosphor caret beside the button of a sortable heading (up, down, or up and down when not sorted) and a grabber on a movable one, each a mask of the glyph's own path.
-   Source of this pattern's look. Contract: table.manifest.ts. A page links this file after the CSS of the components inside it; see kit/patterns/CLAUDE.md. */
+   Source of this pattern's look. Contract: table.manifest.ts. A page links this file after the CSS of the components inside it; see kit/patterns/CONTEXT.md. */
 
 @layer kit {
   /* tokens */

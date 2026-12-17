@@ -16,24 +16,24 @@ The one miss is over-the-page-1. Its agent wrote `ui-tooltip`, the right element
 | Task | Decided by |
 |---|---|
 | All 21 consumer tasks | `kit/choices.ts` |
-| author-jig | `jig/CLAUDE.md`, Author |
-| author-claude | `.claude/CLAUDE.md`, Author |
+| author-jig | `jig/CONTEXT.md`, Author |
+| author-claude | `.claude/CONTEXT.md`, Author |
 
 ## Reading
 
 - **The root routes to a choice; it did not say a manifest comes next.** Six consumers said that `kit/choices.ts` gives only a tag. Several also said the manifest's path drops the `ui-` prefix, which they had to guess or grep. One consumer stopped at the tag.
   - Fixed with this record: the root's manifest line now says that `kit/choices.ts` names the tag, and then to read that tag's manifest at `kit/components/<id>/<id>.manifest.ts`, where `<id>` is the tag without `ui-`.
-- **"The skill's table" named no file.** `.claude/CLAUDE.md`'s report-block line now names `skills/build-loop/SKILL.md`. author-claude guessed it right.
+- **"The skill's table" named no file.** `.claude/CONTEXT.md`'s report-block line now names `skills/build-loop/SKILL.md`. author-claude guessed it right.
 - **Said, not changed:**
   - `kit/catalog.md` is generated, so it is absent before a build. It holds no markup example, only the structure.
   - Three consumers wanted the question id of `kit/choices.ts` named in the root. A reader greps for the wording, which works.
   - author-jig asked who adds a constant that is new to `tokens/`. The root's "a constant changes in one place" answers it, but the jig guide does not point there.
   - The `rows` choice mentions levels, but `ui-grid`'s option sends nested rows on to `ui-treegrid` only through the next options.
-  - A container's item define files (the tree's item, the radio group's radio) are in `kit/CLAUDE.md`, which most agents received from the harness rather than opened.
+  - A container's item define files (the tree's item, the radio group's radio) are in `kit/CONTEXT.md`, which most agents received from the harness rather than opened.
 
 ## Left
 
 - No agent ran `npm run validate`.
 - One model and one run a task.
-- The harness loaded `kit/CLAUDE.md` into most agents' context unasked, so the trial over-states what a reader outside Claude Code finds.
+- The harness loaded `kit/CONTEXT.md` into most agents' context unasked, so the trial over-states what a reader outside Claude Code finds.
 - The two fixes are not yet tried by a fresh agent.

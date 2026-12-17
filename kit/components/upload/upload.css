@@ -1,5 +1,5 @@
 /* <ui-upload>: H tall, an input's box with a dashed edge; the button and clear parts are nested controls one margin from the outer edge.
-   Source of this component's look. Contract: upload.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
+   Source of this component's look. Contract: upload.manifest.ts. A page links this file, after its base's; see kit/CONTEXT.md. */
 
 /* The box pads its inset, so a nested control (S tall) sits one margin from the outer edge, as an icon box in a button does.
    The chosen names fill the room between the two parts and end in an ellipsis; they keep a margin before the end edge, two in all.
