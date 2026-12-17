@@ -2,7 +2,7 @@ import { defineComponent } from '../../manifest.ts';
 
 const example = "<ui-tabs aria-label=\"Settings\" value=\"general\"><div data-part=\"list\"><ui-tab value=\"general\">General</ui-tab><ui-tab value=\"privacy\">Privacy</ui-tab><ui-tab value=\"billing\">Billing</ui-tab></div><ui-tab-panel value=\"general\"><p>Name and language.</p></ui-tab-panel><ui-tab-panel value=\"privacy\"><p>Who sees your profile.</p></ui-tab-panel><ui-tab-panel value=\"billing\"><p>Plan and invoices.</p></ui-tab-panel></ui-tabs>";
 
-/** <ui-tab>. Authoring and consuming rules: ../../CLAUDE.md */
+/** <ui-tab>. Authoring and consuming rules: ../../CONTEXT.md */
 export default defineComponent({
   id: "tab",
   tag: "ui-tab",

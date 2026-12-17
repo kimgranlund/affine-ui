@@ -1,6 +1,6 @@
 import { defineTokens } from '../manifest.ts';
 
-/** Radius. Authoring and consuming rules: ../CLAUDE.md */
+/** Radius. Authoring and consuming rules: ../CONTEXT.md */
 export default defineTokens({
   id: "radius",
   title: "Radius",

@@ -1,6 +1,6 @@
 import { definePattern } from '../../manifest.ts';
 
-/** <nav class="pagination">. Authoring and consuming rules: ../CLAUDE.md */
+/** <nav class="pagination">. Authoring and consuming rules: ../CONTEXT.md */
 export default definePattern({
   id: "pagination",
   summary: "Page links: a nav holding a list of links or buttons, one of them the current page, previous and next ones that may be disabled.",

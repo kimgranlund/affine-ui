@@ -1,5 +1,5 @@
 /* <ui-checkbox-group>: its check boxes in a column, one field gap apart.
-   Source of this component's look. Contract: checkbox-group.manifest.ts. A page links this file, after checkbox.css; see kit/CLAUDE.md. */
+   Source of this component's look. Contract: checkbox-group.manifest.ts. A page links this file, after checkbox.css; see kit/CONTEXT.md. */
 
 @layer kit {
   /* tokens */

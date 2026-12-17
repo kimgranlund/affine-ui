@@ -1,5 +1,5 @@
 /* <ui-listbox>: a list that is always shown, its ui-option rows one control tall inside one margin of padding (the border counted), at most eight rows tall.
-   Source of this component's look. Contract: listbox.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md.
+   Source of this component's look. Contract: listbox.manifest.ts. A page links this file, after its base's; see kit/CONTEXT.md.
    The rows are ui-option's own (option.css): this file adds the selected ground and the active ring, which a select's list has no use for. */
 
 @layer kit {

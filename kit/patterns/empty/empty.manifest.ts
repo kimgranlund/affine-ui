@@ -1,6 +1,6 @@
 import { definePattern } from '../../manifest.ts';
 
-/** <div class="empty">. Authoring and consuming rules: ../CLAUDE.md */
+/** <div class="empty">. Authoring and consuming rules: ../CONTEXT.md */
 export default definePattern({
   id: "empty",
   summary: "What a list or a page shows when it has nothing yet: a dashed box, centred, with a heading, a line of help and the way to fill it.",

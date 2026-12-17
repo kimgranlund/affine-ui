@@ -1,5 +1,5 @@
 /* <ui-toggle-group>: the author's ui-button elements in a row, one row gap apart; each draws its own pressed look (button.css, aria-pressed).
-   Source of this component's look. Contract: toggle-group.manifest.ts. A page links this file, after button.css; see kit/CLAUDE.md. */
+   Source of this component's look. Contract: toggle-group.manifest.ts. A page links this file, after button.css; see kit/CONTEXT.md. */
 @layer kit {
   /* tokens */
   ui-toggle-group {

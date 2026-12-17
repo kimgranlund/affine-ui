@@ -1,5 +1,5 @@
 /* <ui-hover-card>: a card of more about its trigger (a person, a link, a row), in the top layer, anchored to the trigger by CSS (kit/core/popup.js states what this file must carry).
-   Source of this component's look. Contract: hover-card.manifest.ts. A page links this file; see kit/CLAUDE.md.
+   Source of this component's look. Contract: hover-card.manifest.ts. A page links this file; see kit/CONTEXT.md.
    A sibling of ui-popover (its token block, look, caps, closed rule and placement rules). Its hover bridge is in hover-card.js, from the
    pointer's place: no box covers what is inside, which the pointer presses. */
 

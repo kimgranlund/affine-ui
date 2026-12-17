@@ -99,7 +99,7 @@ export function readmeShapeProblems(readme, description) {
   if (h2.join('|') !== README_HEADINGS.join('|')) problems.push(`the README's H2 headings are ${h2.join(', ') || 'none'}; they must be ${README_HEADINGS.join(', ')}`);
   for (const l of outside) { const m = /\b\d[\d,]*\s+(components?|patterns?|blocks?|shells?|tokens?|themes?|families|elements|tags|files|groups)\b/i.exec(l.text); if (m) problems.push(`README line ${l.line}: a hand-written count ("${m[0]}"): counts live in generated files`); }
   const section = agentSection(readme), first = section.slice(1).find((l) => l.trim());
-  if (!first || !first.includes('`CLAUDE.md` is for changing Affine itself')) problems.push('the first line of "For coding agents" must say that `CLAUDE.md` is for changing Affine itself');
+  if (!first || !first.includes('`AGENTS.md` is for changing Affine itself')) problems.push('the first line of "For coding agents" must say that `AGENTS.md` is for changing Affine itself');
   if (!section.join('\n').includes(RAW_PREFIX)) problems.push(`"For coding agents" must give the raw prefix ${RAW_PREFIX}`);
   const one = outside.find((l) => /^Affine UI is /.test(l.text))?.text ?? '';
   if (!description || !one.toLowerCase().includes(description.toLowerCase())) problems.push('the README\'s "Affine UI is …" line must hold package.json\'s description');

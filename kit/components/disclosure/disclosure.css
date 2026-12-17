@@ -1,7 +1,7 @@
 /* <ui-disclosure>: one column. Row one is the summary, H tall, its text one margin, a slot and a gutter from the start; the caret, a slot,
    lies over that row one margin in and lets a press through. Row two is the panel, its content under the summary's text.
    The summary's text size is its own property, so a heading around it gives structure, not size. In RTL the caret turns the other way.
-   Source of this component's look. Contract: disclosure.manifest.ts. A page links this file; see kit/CLAUDE.md. */
+   Source of this component's look. Contract: disclosure.manifest.ts. A page links this file; see kit/CONTEXT.md. */
 
 @layer kit {
   /* tokens */

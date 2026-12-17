@@ -1,6 +1,6 @@
 import { definePattern } from '../../manifest.ts';
 
-/** <div class="item">. Authoring and consuming rules: ../CLAUDE.md */
+/** <div class="item">. Authoring and consuming rules: ../CONTEXT.md */
 export default definePattern({
   id: "item",
   summary: "A row: media, a title with a description, and actions. One line of text beside an icon makes it a control height; a ui-button in the actions is a control height itself, so the row is taller than one.",

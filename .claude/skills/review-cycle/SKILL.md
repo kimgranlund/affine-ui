@@ -17,7 +17,7 @@ You are the orchestrator. This skill orders the steps; the rules are where each 
 
 1. Record the verdict in `docs/STATE.md`, as the reviews before it are written there: pass or fail per stack layer, the blocking findings, the notes, what held, the full check's count. You alone write that file (`.claude/agents/orchestrator.md`).
 2. A false sentence: fix it at once, yourself, in a docs-only commit, or in the fix stack layer when it sits in its files.
-3. A blocking finding (broken behaviour, a check that cannot fail, a regression; `.claude/CLAUDE.md`, Author):
+3. A blocking finding (broken behaviour, a check that cannot fail, a regression; `.claude/CONTEXT.md`, Author):
    - A plan defect, or a fix that would break a decision in `docs/decisions.md`: put it to the user first, as a Q id in the register of `docs/STATE.md` (dated, with what it blocks). Never build around it.
    - Otherwise: `node scripts/stack.mjs add "Review fixes, L-<n>: <what>" --files <scope> --after L-<n>`, with the user's words in `--say` when they gave any ("Yes, build fixes").
 4. Notes that are not blocking stay in the record; they go into a fix stack layer only at the user's word.
@@ -32,5 +32,5 @@ You are the orchestrator. This skill orders the steps; the rules are where each 
 ## Push
 
 1. After a green batch run `/code-review` locally on the range since the last push (D135; never a GitHub app or workflow). Its real findings go through this skill again, as a fix stack layer.
-2. Main moves by pull request (D226, `.github/CLAUDE.md`): push the `claude/…` branch, open the pull request with its `Lane:` line and turn on auto-merge; `green-tag` tags the record once it merges. A tag push is denied in `.claude/settings.json`. Never a `loop/*` branch.
+2. Main moves by pull request (D226, `.github/CONTEXT.md`): push the `claude/…` branch, open the pull request with its `Lane:` line and turn on auto-merge; `green-tag` tags the record once it merges. A tag push is denied in `.claude/settings.json`. Never a `loop/*` branch.
 3. Once it merges, record the tags in `docs/STATE.md`'s Tracked list.

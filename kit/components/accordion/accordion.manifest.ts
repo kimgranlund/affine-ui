@@ -5,7 +5,7 @@ const example = `<ui-accordion>${member('Shipping', 'Orders leave the warehouse 
 
 const first = 'ui-disclosure:nth-child(1) [data-part="summary"]', second = 'ui-disclosure:nth-child(2) [data-part="summary"]';
 
-/** <ui-accordion>. Authoring and consuming rules: ../../CLAUDE.md */
+/** <ui-accordion>. Authoring and consuming rules: ../../CONTEXT.md */
 export default defineComponent({
   id: "accordion",
   tag: "ui-accordion",

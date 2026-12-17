@@ -18,8 +18,8 @@
    "id": "rows-1",
    "opened": [
     "CLAUDE.md",
-    "kit/CLAUDE.md",
-    "kit/patterns/CLAUDE.md",
+    "kit/CONTEXT.md",
+    "kit/patterns/CONTEXT.md",
     "kit/patterns/registry.ts",
     "kit/choices.ts",
     "kit/patterns/table/table.manifest.ts"
@@ -31,7 +31,7 @@
    "id": "few-in-view-2",
    "opened": [
     "CLAUDE.md",
-    "kit/CLAUDE.md",
+    "kit/CONTEXT.md",
     "kit/components/registry.ts",
     "kit/choices.ts",
     "kit/components/toggle-group/toggle-group.manifest.ts"
@@ -56,7 +56,7 @@
    "id": "icon-words-2",
    "opened": [
     "CLAUDE.md",
-    "kit/CLAUDE.md",
+    "kit/CONTEXT.md",
     "kit/components/registry.ts",
     "kit/components/button/button.manifest.ts",
     "kit/choices.ts",
@@ -70,7 +70,7 @@
    "opened": [
     "CLAUDE.md",
     "kit/components/registry.ts",
-    "kit/CLAUDE.md",
+    "kit/CONTEXT.md",
     "kit/choices.ts",
     "kit/patterns/registry.ts",
     "kit/components/calendar/calendar.manifest.ts"
@@ -82,7 +82,7 @@
    "id": "menu-or-select-1",
    "opened": [
     "CLAUDE.md",
-    "kit/CLAUDE.md",
+    "kit/CONTEXT.md",
     "kit/components/registry.ts",
     "kit/patterns/registry.ts",
     "kit/choices.ts",
@@ -96,7 +96,7 @@
    "id": "list-in-view-1",
    "opened": [
     "CLAUDE.md",
-    "kit/CLAUDE.md",
+    "kit/CONTEXT.md",
     "kit/components/registry.ts",
     "kit/patterns/registry.ts",
     "kit/choices.ts",
@@ -109,38 +109,38 @@
    "id": "author-kit",
    "opened": [
     "CLAUDE.md",
-    "kit/CLAUDE.md",
+    "kit/CONTEXT.md",
     "kit/components/registry.ts",
     "docs/STATE.md"
    ],
-   "answer": "The four component files, registry.ts, test/index.html, suite.js, the test file, beforechange if an agent key; kit/manifest.ts as the type. The demo element came from STATE.md, not kit/CLAUDE.md.",
+   "answer": "The four component files, registry.ts, test/index.html, suite.js, the test file, beforechange if an agent key; kit/manifest.ts as the type. The demo element came from STATE.md, not kit/CONTEXT.md.",
    "match": true
   },
   {
    "id": "author-site",
    "opened": [
     "CLAUDE.md",
-    "site/CLAUDE.md"
+    "site/CONTEXT.md"
    ],
-   "answer": "site/pages.mjs (COLUMNS, SPANS), scripts/site-check.mjs (HEADS, expected(), SPAN_TWIN). From site/CLAUDE.md#Author.",
+   "answer": "site/pages.mjs (COLUMNS, SPANS), scripts/site-check.mjs (HEADS, expected(), SPAN_TWIN). From site/CONTEXT.md#Author.",
    "match": true
   },
   {
    "id": "author-scripts",
    "opened": [
     "CLAUDE.md",
-    "scripts/CLAUDE.md"
+    "scripts/CONTEXT.md"
    ],
-   "answer": "scripts/lib.mjs, scripts/build.mjs, scripts/check.mjs, from scripts/CLAUDE.md#Author.",
+   "answer": "scripts/lib.mjs, scripts/build.mjs, scripts/check.mjs, from scripts/CONTEXT.md#Author.",
    "match": true
   },
   {
    "id": "author-demo",
    "opened": [
     "CLAUDE.md",
-    "demo/CLAUDE.md"
+    "demo/CONTEXT.md"
    ],
-   "answer": "demo/index.html (an element and a Recent builds card), demo/demo.js only if wiring is needed, demo/icons.js for new icons. From demo/CLAUDE.md#Author.",
+   "answer": "demo/index.html (an element and a Recent builds card), demo/demo.js only if wiring is needed, demo/icons.js for new icons. From demo/CONTEXT.md#Author.",
    "match": true
   }
  ]

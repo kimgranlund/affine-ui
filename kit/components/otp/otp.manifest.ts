@@ -13,7 +13,7 @@ const rtl = otp(' dir="rtl"');
 const text = '[data-part="text"]';
 const slot = (n: number) => `[data-part="cells"] > [data-part="cell"]:nth-child(${n})`;
 
-/** <ui-otp>. Authoring and consuming rules: ../../CLAUDE.md */
+/** <ui-otp>. Authoring and consuming rules: ../../CONTEXT.md */
 export default defineComponent({
   id: "otp",
   tag: "ui-otp",

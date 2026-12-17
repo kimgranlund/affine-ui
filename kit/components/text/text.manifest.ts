@@ -3,7 +3,7 @@ import { defineComponent } from '../../manifest.ts';
 const words = "Updated 2 minutes ago";
 const as = (v: string) => `<ui-text variant="${v}">${words}</ui-text>`;
 
-/** <ui-text>. Authoring and consuming rules: ../../CLAUDE.md */
+/** <ui-text>. Authoring and consuming rules: ../../CONTEXT.md */
 export default defineComponent({
   id: "text",
   tag: "ui-text",

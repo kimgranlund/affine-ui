@@ -1,6 +1,6 @@
 import { defineComponent } from '../../manifest.ts';
 
-/** <ui-progress>. Authoring and consuming rules: ../../CLAUDE.md */
+/** <ui-progress>. Authoring and consuming rules: ../../CONTEXT.md */
 export default defineComponent({
   id: "progress",
   tag: "ui-progress",

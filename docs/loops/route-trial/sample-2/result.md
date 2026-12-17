@@ -12,15 +12,15 @@ Twelve of twelve wrote the right element or named every file to change, and each
 |---|---|
 | over-the-page-4, rows-1, few-in-view-2, icon-words-2, date-2, menu-or-select-1, list-in-view-1 | `kit/choices.ts` |
 | sections-2 | `kit/catalog.md`, "Which to use" |
-| author-kit | `kit/CLAUDE.md`, Author a component |
+| author-kit | `kit/CONTEXT.md`, Author a component |
 | author-site, author-scripts, author-demo | the folder's `CLAUDE.md`, Author |
 
 ## Reading
 
 The answers are right; two routes were found by luck:
 
-- **`kit/choices.ts` was named nowhere a consumer starts.** Seven of eight consumers decided by it, and every one reached it through a single line of `kit/CLAUDE.md`'s folder tree; the root said "read a registry", and a registry lists names with nothing to choose by. Fixed with this record: the root's manifest line now says to read `kit/choices.ts` (also the head of `kit/catalog.md`) to choose between elements.
-- **A new component's demo element** is required by `check` but was not in `kit/CLAUDE.md`'s steps; author-kit found it in `docs/STATE.md`. Fixed: step 4 names it.
+- **`kit/choices.ts` was named nowhere a consumer starts.** Seven of eight consumers decided by it, and every one reached it through a single line of `kit/CONTEXT.md`'s folder tree; the root said "read a registry", and a registry lists names with nothing to choose by. Fixed with this record: the root's manifest line now says to read `kit/choices.ts` (also the head of `kit/catalog.md`) to choose between elements.
+- **A new component's demo element** is required by `check` but was not in `kit/CONTEXT.md`'s steps; author-kit found it in `docs/STATE.md`. Fixed: step 4 names it.
 
 Also said, not changed: a dialog or a table is a pattern, which a consumer looking in the component registry does not find (`kit/choices.ts` covers it); the button manifest names no route to a description (the tooltip); `status: "experimental"` is not explained to a consumer; a container's item define files are listed for four containers only (`ui-toggle-group` needs `ui-button`'s, `ui-accordion` `ui-disclosure`'s).
 

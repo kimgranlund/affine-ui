@@ -1,5 +1,5 @@
 /* <ui-text>: text in one of the type roles, picked by variant: body (the default), caption (the label role in the muted colour), label, title, subheading, heading, display.
-   Source of this component's look. Contract: text.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md.
+   Source of this component's look. Contract: text.manifest.ts. A page links this file, after its base's; see kit/CONTEXT.md.
    A line height that falls back is written in the element's own em (the size is 1em of itself), so the fallback is an exact line at 16px. */
 @layer kit {
   /* tokens */

@@ -35,7 +35,7 @@ await test('ui-toggle-group: geometry at 10, 14 and 22px: a group of size sm but
 
 await test('ui-toggle-group: geometry at 10, 14 and 22px: the buttons sit one row gap (2M, at least 4px) apart, each H tall', async () => {
   for (const F of [10, 14, 22]) {
-    // From the formula (CLAUDE.md): S = 2F − 8, H = 4F − 26, M = (H − S) / 2, the row gap max(2M, 4); nothing is read from the element.
+    // From the formula (AGENTS.md): S = 2F − 8, H = 4F − 26, M = (H − S) / 2, the row gap max(2M, 4); nothing is read from the element.
     const H = 4 * F - 26, M = (H - (2 * F - 8)) / 2, gap = Math.max(2 * M, 4);
     const root = await mount(`<div class="scope" style="font-size:${F}px">${group(' value="c"')}</div>`);
     const [a, b, c] = [...root.querySelectorAll('ui-button')].map((x) => x.getBoundingClientRect());

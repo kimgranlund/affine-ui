@@ -1,6 +1,6 @@
 import { defineComponent } from '../../manifest.ts';
 
-/** <ui-hover-card>. Authoring and consuming rules: ../../CLAUDE.md. A sibling of ui-popover in the overlays family (docs/loops/parity/plan.md, F1). */
+/** <ui-hover-card>. Authoring and consuming rules: ../../CONTEXT.md. A sibling of ui-popover in the overlays family (docs/loops/parity/plan.md, F1). */
 export default defineComponent({
   id: "hover-card",
   tag: "ui-hover-card",

@@ -1,5 +1,5 @@
 /* <ui-field>: a label, a control and its help, one field gap apart.
-   Source of this component's look. Contract: field.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
+   Source of this component's look. Contract: field.manifest.ts. A page links this file, after its base's; see kit/CONTEXT.md. */
 
 /* The label and the help start two margins in (D112), where a text control's text starts after its empty end (D86), so they line up
    with it; the fallback is over 14, their own size.

@@ -46,7 +46,7 @@ export function packageSetProblems(name, paths) {
   if (name === 'icons') { for (const p of paths) { const why = iconFileProblem(p); if (why) out.push(why); } return out; }
   for (const p of paths) {
     if (/(^|\/)(test|tests|source|node_modules)\//.test(p) || /^(prototypes|docs|site|jig|demo|dist|packages)\//.test(p)) out.push(`${p}: a test, prototype, doc, page, colour source or dependency folder is not published`);
-    else if (/(^|\/)(CLAUDE\.md)$/.test(p) || /\.test\.js$/.test(p)) out.push(`${p}: a guide or a test is not published`);
+    else if (/(^|\/)(CLAUDE|AGENTS|INDEX|CONTEXT)\.md$/.test(p) || /\.test\.js$/.test(p)) out.push(`${p}: a guide or a test is not published`);
     else if (name === 'compose') { if (!/^[\w-]+\.js$|^doors\/(cli|mcp|store|world)\.mjs$|^(world\.json|registry\.json|llms\.txt|CHANGELOG\.md|README\.md|package\.json|LICENSE)$/.test(p)) out.push(`${p}: the compose package holds the kernel's .js files at its root, doors/cli.mjs, mcp.mjs, store.mjs and the generated world.mjs, world.json, registry.json, llms.txt and CHANGELOG.md (D225)`); }
     else if (/^scripts\//.test(p) || (/(^|\/)[^/]+\.mjs$/.test(p) && !(name === 'catalog' && p === 'bin/validate.mjs') && !(name === 'tokens' && p === THEME_BIN))) out.push(`${p}: the only scripts the packages hold are the catalog's bin/validate.mjs and the tokens' ${THEME_BIN} (D171)`);
     else if (name === 'catalog' && /\.ts$/.test(p) && p !== 'jsx.d.ts') out.push(`${p}: the catalog package ships JSON, not .ts (Node refuses a .ts under node_modules and a browser cannot import one); its one type file is the generated jsx.d.ts`);

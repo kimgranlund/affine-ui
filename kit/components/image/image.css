@@ -1,5 +1,5 @@
 /* <ui-image>: an image from a checked URL in a box of one of six sizes, each a line in F, the picture scaled into it by fit.
-   Source of this component's look. Contract: image.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md.
+   Source of this component's look. Contract: image.manifest.ts. A page links this file, after its base's; see kit/CONTEXT.md.
    The feature unit is 2H + S (10F − 60: 100px at 16px text): a small feature is one unit square, a medium one up to three units wide
    and two tall, a large one four tall, a header two tall. */
 

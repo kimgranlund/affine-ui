@@ -5,14 +5,38 @@ import { stripCss, stripJs } from '../strip.mjs';
 import { section, check, checkSources } from './shared.mjs';
 
 export default async function run(S) {
-  const { budgetLines, diskFs, memoryFs, esb } = S;
-// ---- entry files: each stays inside the budget the root CLAUDE.md states ----
+  const { budgetLines, entryLayoutProblems, diskFs, memoryFs, esb } = S;
+// ---- entry files: each stays inside the budget the root AGENTS.md states ----
 section('entry files');
 {
-  const budget = /(\d+) non-blank lines per entry file, (\d+) words per line/.exec(await read('CLAUDE.md'));
-  check(!!budget, 'CLAUDE.md states the budget for entry files', 'the Learning section must say "N non-blank lines per entry file, M words per line"');
+  const agents = await read('AGENTS.md').catch(() => '');
+  const budget = /(\d+) non-blank lines per entry file, (\d+) words per line/.exec(agents);
+  check(!!budget, 'AGENTS.md states the budget for entry files', 'the Learning section of the root AGENTS.md must say "N non-blank lines per entry file, M words per line"');
   const [maxLines, maxWords] = budget ? [+budget[1], +budget[2]] : [0, 0];
   for (const l of await budgetLines(diskFs, maxLines, maxWords)) check(l.ok, l.what, l.detail);
+
+  // D230: only the root holds CLAUDE.md and AGENTS.md; a folder's guide is an INDEX.md and a CONTEXT.md, each named on a row of the root AGENTS.md table, the route an agent follows
+  // (nothing loads them by themselves). The root CLAUDE.md imports AGENTS.md, so Claude Code loads the table at session start.
+  {
+    const layout = await entryLayoutProblems(diskFs, agents);
+    check(!layout.length, 'entry files: only the root holds CLAUDE.md and AGENTS.md, each folder guide is an INDEX.md and a CONTEXT.md, and the root AGENTS.md table routes each (D230)', layout.join('; '));
+    const claude = await read('CLAUDE.md').catch(() => '');
+    check(/^@AGENTS\.md\s*$/m.test(claude), 'the root CLAUDE.md imports AGENTS.md on a line of its own, so Claude Code loads the routes at session start', 'add a line "@AGENTS.md" to the root CLAUDE.md, outside a code span');
+    const row = '| `kit/` | k | `kit/INDEX.md` | `kit/CONTEXT.md` |';
+    const tree = { 'AGENTS.md': '', 'CLAUDE.md': '', 'kit/INDEX.md': '', 'kit/CONTEXT.md': '', 'kit/core/x.js': '', 'node_modules/p/CLAUDE.md': '', '.claude/worktrees/w/kit/CLAUDE.md': '' };
+    const at2 = (extra, drop = []) => { const m = { ...tree, ...extra }; for (const d of drop) delete m[d]; return memoryFs(m); };
+    const cases = [['the fixture as written', at2({}), row, null],
+      ['a folder CLAUDE.md', at2({ 'kit/core/CLAUDE.md': '' }), row, 'kit/core/CLAUDE.md: only the root'],
+      ['a folder AGENTS.md', at2({ 'kit/AGENTS.md': '' }), row, 'kit/AGENTS.md: only the root'],
+      ['a CONTEXT.md with no INDEX.md', at2({}, ['kit/INDEX.md']), row, 'kit/ holds CONTEXT.md and no INDEX.md'],
+      ['an INDEX.md with no CONTEXT.md', at2({}, ['kit/CONTEXT.md']), row, 'kit/ holds INDEX.md and no CONTEXT.md'],
+      ['a CONTEXT.md with no row', at2({}), row.replace(' `kit/CONTEXT.md` ', ' x '), 'kit/CONTEXT.md has no row'],
+      ['a CONTEXT.md named only in prose', at2({}), row.replace(' `kit/CONTEXT.md` ', ' x ') + '\nRead `kit/CONTEXT.md` first.', 'kit/CONTEXT.md has no row'],
+      ['a new folder guide with no row', at2({ 'site/INDEX.md': '', 'site/CONTEXT.md': '' }), row, 'site/CONTEXT.md has no row']];
+    const missed = [];
+    for (const [what, fs, text, want] of cases) { const got = await entryLayoutProblems(fs, text); if (want ? !got.some((p) => p.startsWith(want)) : got.length) missed.push(`${what}: ${got.join('; ') || 'nothing'}`); }
+    check(!missed.length, `entry files: the layout line refuses a folder CLAUDE.md or AGENTS.md, a half guide and a guide with no row, and passes one routed (${cases.length} fixtures), on fixtures`, missed.join(' | '));
+  }
 
   // The entry runs every section module (L-323): a dropped `await import` would drop a whole section and print nothing. Modules that are not sections are named here.
   // The entry is reprinted by esbuild first (L-343): comments are gone, a call inside a block or after a condition is indented (or folded away when the condition is false), so a call at column 0 of the reprint runs

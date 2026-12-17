@@ -1,6 +1,6 @@
 import { defineComponent } from '../../manifest.ts';
 
-/** <ui-field>. Authoring and consuming rules: ../../CLAUDE.md */
+/** <ui-field>. Authoring and consuming rules: ../../CONTEXT.md */
 export default defineComponent({
   id: "field",
   tag: "ui-field",

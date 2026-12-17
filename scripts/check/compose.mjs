@@ -1,5 +1,5 @@
 // check.mjs's section "compose": run(S) is called by scripts/check.mjs in the order the sections print.
-// compose/ is the command kernel (compose/CLAUDE.md): its rules are Node tests, each with a negative control, one file per group of parts.
+// compose/ is the command kernel (compose/CONTEXT.md): its rules are Node tests, each with a negative control, one file per group of parts.
 import { spawnSync } from 'node:child_process';
 import { readdir } from 'node:fs/promises';
 import { at } from '../fs.mjs';

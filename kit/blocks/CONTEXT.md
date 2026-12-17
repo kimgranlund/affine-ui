@@ -1,16 +1,6 @@
-# kit/blocks/
+# kit/blocks/ context
 
-A block is a light-DOM element that composes components into one piece of a page; `registry.ts` lists them, among them `block-jig` (the jig's script) and `block-trigger` (the floating trigger, with its private `block-trigger-handle`). The page writes its regions as `data-part` children; the block wires them.
-
-```
-registry.ts                         every block
-<id>/<id>.js                        the class: importing it registers nothing
-<id>/<id>.define.js                 registers it, after the define files of what it uses and of its private components
-<id>/<id>.css                       its look, in the cascade layer `kit`
-<id>/<id>.manifest.ts               its contract, typed by LayerManifest (kit/manifest.ts)
-<id>/components/registry.ts         its private components, if it has any
-<id>/components/<c>/                one private component: a class, a define file, a CSS file and a manifest, as in kit/components
-```
+How to use and change what is in kit/blocks/; what is there is in `kit/blocks/INDEX.md`. The root `AGENTS.md` routes here: read this file before editing a file in kit/blocks/.
 
 ## Consume
 
@@ -24,8 +14,8 @@ registry.ts                         every block
 1. The tag is `block-<id>`. Make the four files and add the manifest to `registry.ts` (`defineBlock` from `kit/manifest.ts`). `status: "experimental"` (D52) and `use` are required, on a private component too; an `avoid` is a pattern's (`LayerAvoid`).
 2. The define file is exactly, in this order: `// @ts-check`, `/** Registers <block-<id>>. */`, the import of `define` from `../../core/element.js`, one `import '../../components/<c>/<c>.define.js';` per `uses.components` entry in its order, one `import './components/<p>/<p>.define.js';` per `private` entry, the class import, `define('block-<id>', <Class>);`. A component's define file registers only its own tag; a block's brings what it uses.
 3. `uses.components` and `private` equal the define files the block's define file bundles (esbuild, so a comment counts for nothing). A pattern whose `script` is bundled must be in `uses.patterns`.
-4. CSS as a component's (`kit/CLAUDE.md`): all in `@layer kit`, every selector starting at the tag, no `px` above 2. Properties are `--block-<id>-<role>`, private `--_block-<id>-<role>`, in a `/* tokens */` block on the tag.
-   When a rule must change a component's part, set the component's public custom property on its tag (`block-x > ui-y { --y-gap: … }`, a name its manifest lists), never a property under `ui-y > [data-part]`: `check` fails one (L1, with a counted list of the layout modes no property names), because a part's box is the component's own (`kit/CLAUDE.md`, Parts).
+4. CSS as a component's (`kit/CONTEXT.md`): all in `@layer kit`, every selector starting at the tag, no `px` above 2. Properties are `--block-<id>-<role>`, private `--_block-<id>-<role>`, in a `/* tokens */` block on the tag.
+   When a rule must change a component's part, set the component's public custom property on its tag (`block-x > ui-y { --y-gap: … }`, a name its manifest lists), never a property under `ui-y > [data-part]`: `check` fails one (L1, with a counted list of the layout modes no property names), because a part's box is the component's own (`kit/CONTEXT.md`, Parts).
 5. The class may read and print token values (the jig does), so `var(--` and lengths in its script are allowed; no shadow root, no slot, no `define` in the class.
 6. A private component is tagged `block-<id>-<c>`, with properties `--block-<id>-<c>-<role>`. Its define file imports `define` from `../../../../core/element.js`. Its class follows a component's rules: no `var(--`, no `px` above 2. A second user means promoting it to `kit/components`.
 7. Test it in `kit/test/block-<id>.test.js` (in `kit/test/suite.js`), loading its own CSS. `--only block-<id>` runs that file, its props, headless and keymap lines, and those of its private components. When a block hears a user's choice through a component's `beforechange`, test the choice whose value equals the current value, because `proposeChange` fires nothing when the value does not change.

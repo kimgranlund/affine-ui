@@ -12,7 +12,7 @@ const CLOSE = `<ui-button data-part="close" variant="quiet" aria-label="Close"><
 const PALETTE = (open = '') => `<block-command><ui-button data-part="trigger"><ui-icon name="magnifying-glass"></ui-icon>Search</ui-button><dialog data-part="dialog" class="dialog"${open} aria-label="Commands"><ui-combobox aria-label="Command" placeholder="Search commands"><ui-icon name="magnifying-glass"></ui-icon>${LIST}</ui-combobox>${CLOSE}${FILTERS}${FOOTER}</dialog></block-command>`;
 const BARE = `<block-command><ui-button data-part="trigger">Commands</ui-button><dialog data-part="dialog" class="dialog" open aria-label="Commands"><ui-combobox aria-label="Command" placeholder="Type a command"><div data-part="list"><ui-option value="new">New file</ui-option><ui-option value="open">Open file</ui-option><ui-option value="quit">Quit</ui-option></div></ui-combobox></dialog></block-command>`;
 
-/** <block-command>, the command palette. Consuming and authoring rules: ../CLAUDE.md */
+/** <block-command>, the command palette. Consuming and authoring rules: ../CONTEXT.md */
 const KEYS = [
   "Enter or a click on the trigger opens the palette: focus is in the combobox's text, every command listed",
   "Typing filters the commands to those whose label or value contains the text and makes the first active; Down and Up move the active command, wrapping, and skip disabled ones (the combobox's keys); a pointer moving over a command makes it active",

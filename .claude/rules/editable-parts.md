@@ -6,7 +6,7 @@ paths:
 ---
 # Editable parts
 
-What to drive before a fix to an editable part (a text control's `contenteditable` part) is called done. Each line is a review that failed once; `kit/CLAUDE.md` says how a component is built.
+What to drive before a fix to an editable part (a text control's `contenteditable` part) is called done. Each line is a review that failed once; `kit/CONTEXT.md` says how a component is built.
 
 - When a fix writes to an editable part from its input handler, drive Undo after it in Chromium, because a script's write is not on the browser's undo stack.
 - When a fix changes `white-space` on an editable part for a passing state, drive a space, Enter and a multi-line paste as the first edit in WebKit, because the rule shapes the text that edit writes.

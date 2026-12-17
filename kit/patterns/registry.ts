@@ -1,4 +1,4 @@
-/** Every pattern of the kit (kit/patterns/CLAUDE.md). Add a pattern here when you add its folder; `npm run check` fails on a folder that is missing. */
+/** Every pattern of the kit (kit/patterns/CONTEXT.md). Add a pattern here when you add its folder; `npm run check` fails on a folder that is missing. */
 import type { PatternManifest } from '../manifest.ts';
 import dialog from './dialog/dialog.manifest.ts';
 

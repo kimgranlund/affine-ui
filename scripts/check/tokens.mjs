@@ -356,7 +356,7 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.color.srg
   const stripped = needing.length ? bareReads(each[needing[0]].replace(sheets[sheets[needing[0]].needs[0]].css.trim(), '')) : [];
   const parts = { 'geometry.css': await pk('geometry.css'), 'color.css': await pk('color.css'), 'motion.css': await pk('motion.css'), 'reset.css': await pk('reset.css') };
   const all = await pk('all.css'), allReal = allCssProblems(all, parts);
-  // The parts, held from outside the constant allCssProblems loops over: tokens/CLAUDE.md's order of the page's links, and each part's text in the built file (a part dropped from ALL_CSS_PARTS leaves it out of both the file and the loop).
+  // The parts, held from outside the constant allCssProblems loops over: tokens/CONTEXT.md's order of the page's links, and each part's text in the built file (a part dropped from ALL_CSS_PARTS leaves it out of both the file and the loop).
   const WANT_PARTS = ['geometry.css', 'color.css', 'motion.css', 'reset.css'];
   const bodyOf = (t) => (t ?? '').trim().replace(/^\/\* GENERATED[^\n]*\*\/\n?/, '').trim();
   const partsBad = [...(JSON.stringify(ALL_CSS_PARTS) === JSON.stringify(WANT_PARTS) ? [] : [`ALL_CSS_PARTS is ${ALL_CSS_PARTS.join(', ')}, not ${WANT_PARTS.join(', ')}`]), ...WANT_PARTS.filter((p) => !bodyOf(parts[p]) || !all.includes(bodyOf(parts[p]))).map((p) => `all.css does not hold ${p}`)];
@@ -550,7 +550,7 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.color.srg
   // The folders read, prototypes/ among them since L-068 (a prototype reading var(--color-bench) passed before). `fsys.list(dir)` lists a folder's files recursively, `fsys.read(path)` reads one. Not read: the map itself and the news, which say what a release said then.
   const RETIRED_DIRS = ['tokens', 'kit', 'site', 'demo', 'jig', 'scripts', 'prototypes', 'examples', 'packages', '.claude/agents', '.claude/rules', '.claude/skills'];
   // and the entry files and the geometry's documents beside them (not docs/decisions.md, docs/STATE.md or docs/loops/: they are the record, and say what a name was)
-  const RETIRED_FILES = ['CLAUDE.md', 'README.md', 'llms.txt', 'docs/model.md', 'docs/lineage.md', 'docs/code-rubric.md', 'docs/language-rubric.md'];
+  const RETIRED_FILES = ['CLAUDE.md', 'AGENTS.md', '.claude/CONTEXT.md', 'README.md', 'llms.txt', 'docs/model.md', 'docs/lineage.md', 'docs/code-rubric.md', 'docs/language-rubric.md'];
   const retiredSources = async (fsys) => {
     const out = [];
     for (const dir of RETIRED_DIRS) for (const f of await fsys.list(dir)) {
@@ -606,14 +606,15 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.color.srg
   ];
   const retiredMissed = retiredCases.filter(([, files, want]) => { const got = retiredReads(files); return want === null ? got.length : !got.some((p) => p.includes(want)); }).map(([what]) => what);
   // the folders, on a tree in memory: a prototype's page reading bench is gathered and named; a file under a folder the line does not read (docs/) is not
-  const memTree = { 'CLAUDE.md': 'read --slot', '.claude/rules/x.md': 'read --slot', 'prototypes/x/index.html': '<style>main { background: var(--color-bench); }</style>', 'docs/x.md': 'the old --color-paper' };
+  const memTree = { 'CLAUDE.md': 'read --slot', 'AGENTS.md': 'read --slot', '.claude/rules/x.md': 'read --slot', 'prototypes/x/index.html': '<style>main { background: var(--color-bench); }</style>', 'docs/x.md': 'the old --color-paper' };
   const memSources = await retiredSources({ list: async (d) => Object.keys(memTree).filter((p) => p.startsWith(`${d}/`)).map((p) => p.slice(d.length + 1)), read: async (p) => memTree[p] });
   const memLines = retiredReads(memSources);
   if (!memLines.some((p) => p.startsWith('prototypes/x/index.html names --color-bench'))) retiredMissed.push('a prototype page reading bench (in memory) is not read');
   if (memLines.some((p) => p.startsWith('docs/'))) retiredMissed.push('a file under docs/ is read');
   if (!memLines.some((p) => p.startsWith('CLAUDE.md names --slot, retired'))) retiredMissed.push('the root CLAUDE.md is not read');
+  if (!memLines.some((p) => p.startsWith('AGENTS.md names --slot, retired'))) retiredMissed.push('the root AGENTS.md is not read');
   if (!memLines.some((p) => p.startsWith('.claude/rules/x.md names --slot'))) retiredMissed.push('a rule under .claude/rules/ is not read');
-  check(!retiredMissed.length, `tokens: the retired-name line bites (${retiredCases.length + 4} fixtures, a prototype's page, the root CLAUDE.md and a rule among them)`, retiredMissed.join(' | '));
+  check(!retiredMissed.length, `tokens: the retired-name line bites (${retiredCases.length + 5} fixtures, a prototype's page, the root CLAUDE.md and AGENTS.md and a rule among them)`, retiredMissed.join(' | '));
   // Fixtures: each breaks one rule in memory; the line passes when each prints its problem. Each takes what it breaks by name and supplies the rest itself, so a valid edit of the tree
   // (an answered question, a removed `guidance`) cannot end the check with a TypeError: a thing not found is a stand-in, and the fixture reports that it printed nothing.
   const g = (id, gs) => gs.find((x) => x.id === id);
@@ -727,7 +728,7 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.color.srg
   check(!missed.length, `tokens: the schema, colour-pair, type-role and alias-read rules each bite (${cases.length} fixtures)`, missed.join(' | '));
 }
 
-// ---- component properties: the rules a stylesheet with `properties` keeps (kit/CLAUDE.md, docs/model.md "Fallbacks without the tokens") ----
+// ---- component properties: the rules a stylesheet with `properties` keeps (kit/CONTEXT.md, docs/model.md "Fallbacks without the tokens") ----
 const squash = (v) => v.replace(/\s+/g, ' ').trim();
 /** Splits a selector list at its top-level commas. */
 const selectorList = (sel) => { const parts = []; let d = 0, s = 0; for (let k = 0; k <= sel.length; k++) { const ch = sel[k]; if (ch === '(' || ch === '[') d++; else if (ch === ')' || ch === ']') d--; if ((ch === ',' && !d) || k === sel.length) { parts.push(sel.slice(s, k).trim()); s = k + 1; } } return parts; };
@@ -803,7 +804,7 @@ function fallbackProblem(v) {
   return null;
 }
 
-// ---- the token block (kit/CLAUDE.md, Properties; docs/decisions.md D25): every stylesheet of a component with properties holds `/* tokens */` and keeps these rules ----
+// ---- the token block (kit/CONTEXT.md, Properties; docs/decisions.md D25): every stylesheet of a component with properties holds `/* tokens */` and keeps these rules ----
 /** The states a property may carry between its id and its facet (D149). */
 const STATES = ['hover', 'press', 'focus', 'active', 'selected', 'checked', 'open', 'invalid', 'disabled', 'current'];
 const channels = new Set(['--pn', '--rows', '--popup-x', '--popup-y', '--popup-content', '--radius-start', '--radius-end', '--row-radius', '--tw', '--th', '--at']);
@@ -933,7 +934,7 @@ function blockProblems({ c, ids, own, base, all, tokenNames = allTokens, foreign
   return [...new Set(problems)];
 }
 
-const { line1, esb, diskFs, memoryFs, specifiersOf, stringsOf, minifiedOf, tagsWritten, entryFiles, budgetLines, negativeMarginProblems, layerLines, linkProblems, linkPages } = await layerHelpers({ allTokens, stripComments, squash, cssRules, varCalls, isTokenRead, blockProblems }); // scripts/check/helpers.mjs (L-323)
+const { line1, esb, diskFs, memoryFs, specifiersOf, stringsOf, minifiedOf, tagsWritten, entryFiles, entryLayoutProblems, budgetLines, negativeMarginProblems, layerLines, linkProblems, linkPages } = await layerHelpers({ allTokens, stripComments, squash, cssRules, varCalls, isTokenRead, blockProblems }); // scripts/check/helpers.mjs (L-323)
 
 // Role pairing (D62, scripts/token-schema.mjs rolePairProblems): no contrast is measured, since a page may swap the colours under the roles; every kit stylesheet draws a role
 // only on a ground the colour manifest's `contrast` list pairs it with, where one declaration block sets both. Fixtures edit the real stylesheets and the real list.
@@ -1325,5 +1326,5 @@ const HOVER_ONLY = /^@media\s+(?:(?:only\s+)?(?:all|screen)\s+and\s+)?(?:\([^()]
     const bad = cases.filter(([, got, want]) => (want === null ? got !== null : !(Array.isArray(got) ? got : []).some((p) => p.includes(want)))).map(([what, got, want]) => `${what}: ${want === null ? got : `wanted "${want}", got ${Array.isArray(got) ? got.join(' | ') || 'no problem' : got}`}`);
     check(!bad.length, `kit stylesheets: a token block's fallback may name the component's own listed public name and no other (${cases.length} fixtures, each refusal with its own message)`, bad.join(' ; '));
   }
-  Object.assign(S, { allTokens, blockProblems, emIn, esb, isTokenRead, line1, stripComments, varCalls, diskFs, groups, linkPages, linkProblems, negativeMarginProblems, budgetLines, layerLines, memoryFs, cssRules, stringsOf, minifiedOf, specifiersOf, tagsWritten, entryFiles, colorGroup });
+  Object.assign(S, { allTokens, blockProblems, emIn, esb, isTokenRead, line1, stripComments, varCalls, diskFs, groups, linkPages, linkProblems, negativeMarginProblems, budgetLines, layerLines, memoryFs, cssRules, stringsOf, minifiedOf, specifiersOf, tagsWritten, entryFiles, entryLayoutProblems, colorGroup });
 }

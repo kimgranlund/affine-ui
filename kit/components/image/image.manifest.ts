@@ -4,7 +4,7 @@ import { defineComponent } from '../../manifest.ts';
 const pic = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='30'%3E%3Crect width='40' height='30' fill='teal'/%3E%3Crect y='12' width='40' height='6' fill='khaki'/%3E%3C/svg%3E";
 const img = (attrs: string) => `<ui-image src="${pic}"${attrs}></ui-image>`;
 
-/** <ui-image>. Authoring and consuming rules: ../../CLAUDE.md */
+/** <ui-image>. Authoring and consuming rules: ../../CONTEXT.md */
 export default defineComponent({
   id: "image",
   tag: "ui-image",

@@ -36,7 +36,7 @@ const clicksOn = (el) => {
 
 await test('ui-upload geometry at 10, 14 and 22px: the box H tall, the button and clear parts S tall and one margin from the outer edges, the names between', async () => {
   for (const F of [10, 14, 22]) {
-    // From the formula (CLAUDE.md): S = 2F − 8, H = 4F − 26, M = (H − S) / 2; nothing is read from the element to make the expectation.
+    // From the formula (AGENTS.md): S = 2F − 8, H = 4F − 26, M = (H − S) / 2; nothing is read from the element to make the expectation.
     const S = 2 * F - 8, H = 4 * F - 26, M = (H - S) / 2;
     const root = await mount(`<div class="scope" style="font-size:${F}px;width:${40 * F}px">${upload(' multiple')}</div>`);
     const el = root.firstElementChild, b = el.getBoundingClientRect();

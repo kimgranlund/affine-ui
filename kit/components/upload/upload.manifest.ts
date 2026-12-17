@@ -6,7 +6,7 @@ const KEY_TAB = "Tab stops once, on the button: the drop area takes no stop of i
 const upload = (extra = '') => `<ui-upload name="files" aria-label="Attachments"${extra}></ui-upload>`;
 const button = 'ui-upload > [data-part="button"]';
 
-/** <ui-upload>. Authoring and consuming rules: ../../CLAUDE.md */
+/** <ui-upload>. Authoring and consuming rules: ../../CONTEXT.md */
 export default defineComponent({
   id: "upload",
   tag: "ui-upload",

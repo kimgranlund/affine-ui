@@ -1,7 +1,7 @@
 /* <ui-carousel>: a grid of three columns. Row one is the slides, one scroll-snap row, each slide the whole width; row two is the previous control at the
    start, the picker (one slot-sized tab per slide, a dot in each, wrapping in the room) between, and the next control at the end, one margin under the slides.
    The previous control draws the next one's caret mirrored, and both turn under rtl.
-   Source of this component's look. Contract: carousel.manifest.ts. A page links this file; see kit/CLAUDE.md. */
+   Source of this component's look. Contract: carousel.manifest.ts. A page links this file; see kit/CONTEXT.md. */
 
 @layer kit {
   /* tokens */
