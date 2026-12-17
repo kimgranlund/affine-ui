@@ -20,8 +20,15 @@ section('entry files');
   {
     const layout = await entryLayoutProblems(diskFs, agents);
     check(!layout.length, 'entry files: only the root holds CLAUDE.md and AGENTS.md, each folder guide is an INDEX.md and a CONTEXT.md, and the root AGENTS.md table routes each (D230)', layout.join('; '));
+    // Claude Code skips an import inside a fenced block or a code span, so a fence or an HTML comment around the line hides it; an indented line is a code block.
+    const imports = (text) => /^@AGENTS\.md\s*$/m.test(text.replace(/^ {0,3}(```|~~~)[\s\S]*?(^ {0,3}\1[^\n]*$|(?![\s\S]))/gm, '').replace(/<!--[\s\S]*?(-->|(?![\s\S]))/g, ''));
     const claude = await read('CLAUDE.md').catch(() => '');
-    check(/^@AGENTS\.md\s*$/m.test(claude), 'the root CLAUDE.md imports AGENTS.md on a line of its own, so Claude Code loads the routes at session start', 'add a line "@AGENTS.md" to the root CLAUDE.md, outside a code span');
+    check(imports(claude), 'the root CLAUDE.md imports AGENTS.md on a line of its own, outside a fence or a comment, so Claude Code loads the routes at session start', 'add a line "@AGENTS.md" to the root CLAUDE.md, at the start of a line and outside code and comments');
+    const importCases = [['the import as written', '# A\n\n@AGENTS.md\n', true], ['no import', '# A\n\nRead AGENTS.md.\n', false], ['the import in a fence', '# A\n\n```\n@AGENTS.md\n```\n', false],
+      ['the import in a tilde fence', '# A\n\n~~~\n@AGENTS.md\n~~~\n', false], ['the import in a comment', '# A\n\n<!--\n@AGENTS.md\n-->\n', false], ['the import indented', '# A\n\n    @AGENTS.md\n', false],
+      ['the import after a closed fence', '# A\n\n```\nx\n```\n\n@AGENTS.md\n', true]];
+    const importMissed = importCases.filter(([, text, want]) => imports(text) !== want).map(([what]) => what);
+    check(!importMissed.length, `entry files: the import line refuses a missing import and one hidden in a fence, a comment or an indent, and passes one after a closed fence (${importCases.length} fixtures)`, importMissed.join('; '));
     const row = '| `kit/` | k | `kit/INDEX.md` | `kit/CONTEXT.md` |';
     const tree = { 'AGENTS.md': '', 'CLAUDE.md': '', 'kit/INDEX.md': '', 'kit/CONTEXT.md': '', 'kit/core/x.js': '', 'node_modules/p/CLAUDE.md': '', '.claude/worktrees/w/kit/CLAUDE.md': '' };
     const at2 = (extra, drop = []) => { const m = { ...tree, ...extra }; for (const d of drop) delete m[d]; return memoryFs(m); };
