@@ -13,6 +13,7 @@ export default {
     { file: "code-rubric.md", status: "maintained" },
     { file: "language-rubric.md", status: "maintained" },
     { file: "lineage.md", status: "record", date: "2026-11-23", waitsFor: "the derivations it lists as gaps" },
+    { file: "HANDOFF.md", status: "record", date: "2026-12-17", waitsFor: "the next session to pick the work up" },
   ],
   pages: [
     { title: "Small Control Sizes", local: "artifacts/small-control-sizes/index.html", url: "https://claude.ai/artifact/Fai2N8tbutZHkxnHbbDrRS", kind: "snapshot", asOf: "2026-11-23", note: "an answered design round: built as D35 and L-039; its embedded token copy is of that day" },
