@@ -1,5 +1,5 @@
 {
-  "next": 488,
+  "next": 489,
   "green": 165,
   "layers": [
     {
@@ -13259,6 +13259,31 @@
       "checked": "static, icon,pages",
       "commit": "b7f74fd",
       "green": "green-165"
+    },
+    {
+      "id": "L-488",
+      "slug": "version-0-46-0-the-user-s-cut-0-46-0-now",
+      "title": "Version 0.46.0 (the user's 'Cut 0.46.0 now'): package.json and the lock, the news entry, README, llms.txt, the demo's date and the changelog's first-release line",
+      "files": [
+        "package.json",
+        "package-lock.json",
+        "site/news.mjs",
+        "README.md",
+        "llms.txt",
+        "demo/index.html",
+        "scripts/build/packages.mjs",
+        "docs/STATE.md",
+        "kit/components/icon/icon.manifest.ts"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-17T17:29:20Z",
+      "base": "7843028",
+      "started": "2026-12-17T17:29:20Z",
+      "before": [],
+      "finished": "2026-12-17T17:37:02Z",
+      "checked": "static",
+      "commit": "53acbe6"
     }
   ],
   "greenCounts": {
