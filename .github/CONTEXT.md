@@ -9,7 +9,6 @@ How to use and change what is in .github/; what is there is in `.github/INDEX.md
 - **More than records** (anything outside `docs/`, `*.md` and `artifacts/`): the branch ends with `node scripts/stack.mjs batch --no-tag`'s record, right on the commit it checked. After it, only records; a merge of main or a code commit means batch again.
 - **Kim's paths** wait for the label `human-ok`, which only Kim adds, whatever the lane: `.github/`, `.claude/settings.json`, `package.json`, `package-lock.json`, `packages/`, `scripts/stack.mjs`, `scripts/gate.mjs`, `scripts/check.mjs`, `scripts/check/`, `scripts/lane-gate.mjs`, `kit/core/`, `tokens/`, and the Compose kernel (`compose/*.js`). The gate labels such a pull request `needs-human`.
 - **Held**: read the `lane` check's `held:` lines; each says what to do. A conflict with main: merge main in, then batch again.
-- Until Kim has imported the ruleset, open pull requests as drafts: auto-merge with no required check does not wait for CI.
 
 ## Author
 
