@@ -20,15 +20,33 @@ section('entry files');
   {
     const layout = await entryLayoutProblems(diskFs, agents);
     check(!layout.length, 'entry files: only the root holds CLAUDE.md and AGENTS.md, each folder guide is an INDEX.md and a CONTEXT.md, and the root AGENTS.md table routes each (D230)', layout.join('; '));
-    // Claude Code skips an import inside a fenced block or a code span, so a fence or an HTML comment around the line hides it; an indented line is a code block.
-    const imports = (text) => /^@AGENTS\.md\s*$/m.test(text.replace(/^ {0,3}(```|~~~)[\s\S]*?(^ {0,3}\1[^\n]*$|(?![\s\S]))/gm, '').replace(/<!--[\s\S]*?(-->|(?![\s\S]))/g, ''));
+    // Claude Code skips an import inside code or a comment, so the file is read line by line as CommonMark reads it: a fence (its character and length; a backtick fence's info string holds
+    // no backtick, else the line opens a code span) and an HTML comment block (from a line that starts "<!--" to the line holding "-->", or the end) hide a line; an indented line is a code block.
+    const imports = (text) => {
+      let fence = null, comment = false;
+      for (const line of text.split(/\r\n|\r|\n/)) {
+        if (comment) { comment = !line.includes('-->'); continue; }
+        if (fence) { const close = /^ {0,3}(`{3,}|~{3,})[ \t]*$/.exec(line); if (close && close[1][0] === fence[0] && close[1].length >= fence.length) fence = null; continue; }
+        const open = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
+        if (open && !(open[1][0] === '`' && open[2].includes('`'))) { fence = open[1]; continue; }
+        if (/^ {0,3}<!--/.test(line)) { comment = !line.slice(line.indexOf('<!--') + 4).includes('-->'); continue; }
+        if (/^@AGENTS\.md[ \t]*$/.test(line)) return true;
+      }
+      return false;
+    };
     const claude = await read('CLAUDE.md').catch(() => '');
     check(imports(claude), 'the root CLAUDE.md imports AGENTS.md on a line of its own, outside a fence or a comment, so Claude Code loads the routes at session start', 'add a line "@AGENTS.md" to the root CLAUDE.md, at the start of a line and outside code and comments');
     const importCases = [['the import as written', '# A\n\n@AGENTS.md\n', true], ['no import', '# A\n\nRead AGENTS.md.\n', false], ['the import in a fence', '# A\n\n```\n@AGENTS.md\n```\n', false],
-      ['the import in a tilde fence', '# A\n\n~~~\n@AGENTS.md\n~~~\n', false], ['the import in a comment', '# A\n\n<!--\n@AGENTS.md\n-->\n', false], ['the import indented', '# A\n\n    @AGENTS.md\n', false],
-      ['the import after a closed fence', '# A\n\n```\nx\n```\n\n@AGENTS.md\n', true]];
+      ['the import in a tilde fence', '# A\n\n~~~\n@AGENTS.md\n~~~\n', false], ['the import in a comment', '# A\n\n<!--\nx\n@AGENTS.md\n-->\n', false], ['the import indented', '# A\n\n    @AGENTS.md\n', false],
+      ['the import after a closed fence', '# A\n\n```\nx\n```\n\n@AGENTS.md\n', true],
+      ['the import after an unclosed "<!--" in a sentence', 'A comment opens with <!-- and is dropped.\n\n@AGENTS.md\n', true], ['the import after a "<!--" in a code span', 'Keep it outside a `<!--` comment.\n\n@AGENTS.md\n', true],
+      ['the import after a line that starts with a code span', '```npm run check``` must exit 0.\n\n@AGENTS.md\n', true], ['the import after a 4-tick fence holding a 3-tick line', '````\n```\n````\n\n@AGENTS.md\n', true],
+      ['the import after a fence line inside a closed comment', '<!--\n```\n-->\n\n@AGENTS.md\n', true], ['the import after a closer indented three spaces', '```\nx\n   ```\n@AGENTS.md\n', true], ['the import after a one-line comment', '<!-- x -->\n@AGENTS.md\n', true], ['the import with CRLF line ends', '# A\r\n\r\n@AGENTS.md\r\n', true],
+      ['the import in a 4-tick fence quoting a fence', '````md\n```\n@AGENTS.md\n```\n````\n', false], ['the import in an unclosed fence', '# A\n\n```\n@AGENTS.md\n', false],
+      ['the import in an unclosed comment', '# A\n\n<!-- note\n@AGENTS.md\n', false], ['the import in a backtick fence with a tilde line', '```\n~~~\n@AGENTS.md\n```\n', false],
+      ['the import in a fence indented three spaces', '   ```\n@AGENTS.md\n   ```\n', false]];
     const importMissed = importCases.filter(([, text, want]) => imports(text) !== want).map(([what]) => what);
-    check(!importMissed.length, `entry files: the import line refuses a missing import and one hidden in a fence, a comment or an indent, and passes one after a closed fence (${importCases.length} fixtures)`, importMissed.join('; '));
+    check(!importMissed.length, `entry files: the import line refuses a missing import and one hidden in a fence, a comment or an indent, and passes one after a closed fence or comment, a code span or a longer fence (${importCases.length} fixtures), on fixtures`, importMissed.join('; '));
     const row = '| `kit/` | k | `kit/INDEX.md` | `kit/CONTEXT.md` |';
     const tree = { 'AGENTS.md': '', 'CLAUDE.md': '', 'kit/INDEX.md': '', 'kit/CONTEXT.md': '', 'kit/core/x.js': '', 'node_modules/p/CLAUDE.md': '', '.claude/worktrees/w/kit/CLAUDE.md': '' };
     const at2 = (extra, drop = []) => { const m = { ...tree, ...extra }; for (const d of drop) delete m[d]; return memoryFs(m); };
