@@ -147,3 +147,30 @@ test('export: a world that names its files (an installed @affine-ui/compose, D22
   assert.ok(got.includes(`${cdn}tokens/geometry.css`) && got.includes(`${cdn}kit/components/button/button.css`) && got.includes(`${cdn}kit/components/button/button.define.js`), `the packaged page links ${got.join(' ')}`);
   assert.ok(!got.some((h) => h.includes('tokens/tokens.')), 'no repo token file name');
 });
+
+test('a state that shows a node takes away the hidden attribute its base gives it, so state set --show is no empty patch (L-506)', () => {
+  const doc = applyAll(fixture(), [
+    { op: 'insertTree', args: { parent: 'orders', tree: { id: 'none', tag: 'p', attrs: { hidden: true, class: 'note' }, children: [{ id: 'none-text', text: 'No orders yet' }] } } },
+    { op: 'setPatch', args: { screen: 'orders', state: 'empty', node: 'none', patch: { hidden: false } } },
+  ], world).doc;
+  assert.equal(print(doc, 'orders').markup, '<p hidden class="note">No orders yet</p>', 'the base keeps its hidden attribute');
+  assert.equal(print(doc, 'orders', { state: 'empty' }).markup, '<p class="note">No orders yet</p>', 'the state that shows it draws it');
+  const hiddenAgain = applyAll(doc, [{ op: 'setPatch', args: { screen: 'orders', state: 'empty', node: 'none', patch: { hidden: false, attrs: { hidden: true } } } }], world).doc;
+  assert.equal(print(hiddenAgain, 'orders', { state: 'empty' }).markup, '<p class="note" hidden>No orders yet</p>', 'an attribute the patch itself sets is the patch\'s word');
+});
+
+test('export: a screen framed by a shell takes the whole page, with no margin on the body; a screen without one keeps the body as it is (L-506)', () => {
+  const shell = applyAll(fixture(), [{ op: 'insertTree', args: { parent: 'home', tree: { id: 'app', tag: 'shell-app', children: [{ id: 'main', tag: 'main', children: [{ id: 'hi', tag: 'p', children: [{ id: 'hi-text', text: 'Hi' }] }] }] } } }], world).doc;
+  const margin = /<style>body \{ margin: 0; \}<\/style>/;
+  assert.match(page(shell, 'home', { base: '/' }, world), margin);
+  assert.doesNotMatch(page(shell, 'checkout', { base: '/' }, world), margin);
+});
+
+test('export: a pattern\'s script is named for the page\'s own code only where no block that lists the pattern holds it (L-506)', () => {
+  const dialog = (id) => ({ id, tag: 'dialog', attrs: { class: 'dialog', 'aria-label': 'Share' }, children: [{ id: `${id}-p`, tag: 'p', children: [{ id: `${id}-t`, text: 'Share' }] }] });
+  const inBlock = applyAll(fixture(), [{ op: 'insertTree', args: { parent: 'home', tree: { id: 'share', tag: 'block-dialog', children: [{ id: 'trigger', tag: 'ui-button', attrs: { 'data-part': 'trigger' }, children: [{ id: 'trigger-t', text: 'Share' }] }, { ...dialog('box'), attrs: { ...dialog('box').attrs, 'data-part': 'dialog' } }] } } }], world).doc;
+  const note = /<!-- pattern scripts a page's own code imports: ([^>]*) -->/;
+  assert.doesNotMatch(page(inBlock, 'home', { base: '/' }, world), note, 'block-dialog wires its dialog');
+  const bare = applyAll(inBlock, [{ op: 'insertTree', args: { parent: 'home', tree: dialog('loose') } }], world).doc;
+  assert.equal(note.exec(page(bare, 'home', { base: '/' }, world))?.[1], 'kit/core/dialog.js', 'a dialog no block holds needs the page\'s code');
+});

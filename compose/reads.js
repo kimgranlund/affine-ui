@@ -12,7 +12,7 @@
  * `world` gives the catalog (`describe <tag>`, `catalog`, `choose`, `check`), the constants and themes (`tokens`, `theme`), `version`.
  */
 import { refuse, screenOf, owner, subtree, getPath } from './document.js';
-import { print } from './print.js';
+import { print, resolve } from './print.js';
 import { findings } from './gate.js';
 import { targets } from './select.js';
 import { word } from './spell.js';
@@ -81,7 +81,16 @@ export function page(doc, screen, { state = 'base', base = '/' } = {}, world) {
   /** @type {string[]} */ const css = [], defines = [], scripts = [];
   const load = (/** @type {any} */ e) => { for (const f of e.load?.css ?? []) if (!css.includes(f)) css.push(f); if (e.load?.define && !defines.includes(e.load.define)) defines.push(e.load.define); if (e.load?.script && !scripts.includes(e.load.script)) scripts.push(e.load.script); };
   for (const layer of ['components', 'blocks', 'shells']) for (const e of catalog[layer] ?? []) { if (used.has(e.tag)) load(e); for (const p of e.private ?? []) if (used.has(p.tag)) load(p); }
-  for (const p of catalog.patterns ?? []) if (classes.has(p.selector)) load(p);
+  // A pattern's script is the page's own code to call (openDialog, toast, …), except where a block that lists the pattern holds the element: the block wires it.
+  const blockUses = new Map((catalog.blocks ?? []).map((/** @type {any} */ e) => [e.tag, e.uses?.patterns ?? []])), loose = new Set();
+  const idOf = new Map((catalog.patterns ?? []).map((/** @type {any} */ p) => [p.selector, p.id]));
+  /** @param {import('./print.js').Resolved[]} list @param {Set<string>} held pattern ids a block around these nodes wires */
+  const walk = (list, held) => { for (const n of list) { if (!('tag' in n)) continue; if (typeof n.attrs.class === 'string') for (const k of n.attrs.class.split(/\s+/)) if (!held.has(idOf.get(`${n.tag}.${k}`))) loose.add(`${n.tag}.${k}`); walk(n.children, blockUses.has(n.tag) ? new Set([...held, ...blockUses.get(n.tag)]) : held); } };
+  const { tree } = resolve(doc, screen, state);
+  walk(tree, new Set());
+  for (const p of catalog.patterns ?? []) if (classes.has(p.selector)) load(loose.has(p.selector) ? p : { load: { css: p.load?.css } });
+  // A shell is the frame of a page (kit/shells): the screen it frames takes the whole viewport, so the page's body keeps no margin of its own.
+  const shells = new Set((catalog.shells ?? []).map((/** @type {any} */ e) => e.tag)), framed = tree.some((n) => 'tag' in n && shells.has(n.tag));
   const esc = (/** @type {string} */ t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
   const theme = doc.theme.id, attrs = Object.entries(world.themeAttributes?.[theme] ?? { 'data-affine-theme': theme }).map(([k, v]) => ` ${k}="${esc(String(v))}"`).join('');
   // Where the files are (D225): a world that names them (an installed package: specifiers to CDN addresses) says so; else the repo's paths under base.
@@ -90,6 +99,7 @@ export function page(doc, screen, { state = 'base', base = '/' } = {}, world) {
   const tokens = Object.entries(doc.theme.tokens);
   return ['<!doctype html>', `<html lang="en"${attrs}>`, '<head>', '  <meta charset="utf-8">', '  <meta name="viewport" content="width=device-width, initial-scale=1">', `  <title>${esc(doc.name)}: ${esc(s.name)}${state === 'base' ? '' : `, ${esc(state)}`}</title>`,
     ...[...tokenFiles(theme), ...css].map((f) => `  <link rel="stylesheet" href="${esc(href(f))}">`),
+    ...(framed ? ['  <style>body { margin: 0; }</style>'] : []),
     ...(tokens.length ? [`  <style>:root[data-affine-theme="${esc(theme)}"] { ${tokens.map(([k, v]) => `${k}: ${v.replace(/[;{}<]/g, '')};`).join(' ')} }</style>`] : []),
     ...defines.map((f) => `  <script type="module" src="${esc(href(f))}"></script>`),
     ...(scripts.length ? [`  <!-- pattern scripts a page's own code imports: ${scripts.join(', ')} -->`] : []),

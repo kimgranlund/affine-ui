@@ -1,5 +1,5 @@
 {
-  "next": 500,
+  "next": 507,
   "green": 175,
   "layers": [
     {
@@ -13591,6 +13591,29 @@
       "checked": "static",
       "commit": "a037465",
       "green": "green-175"
+    },
+    {
+      "id": "L-506",
+      "slug": "compose-s-exports-draw-a-shell-a-block-a",
+      "title": "Compose's exports draw a shell, a block and patterns: an app fixture drawn in three engines; state set --show draws a node its base hides; a shell's export takes the whole page; no script note for a pattern its block wires",
+      "files": [
+        "compose/print.js",
+        "compose/reads.js",
+        "compose/test/app.script.txt",
+        "compose/test/kernel.test.mjs",
+        "scripts/check/compose-pages.mjs",
+        "compose/CONTEXT.md",
+        "compose/INDEX.md"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-18T21:24:57Z",
+      "base": "0424969",
+      "started": "2026-12-18T21:25:26Z",
+      "before": [],
+      "finished": "2026-12-18T21:42:18Z",
+      "checked": "static, pages",
+      "commit": "a5f4d00"
     }
   ],
   "greenCounts": {
