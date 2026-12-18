@@ -21,6 +21,12 @@ const file = join(dir, 'checkout.compose.json');
 assert.equal((await run([file, '-'], { stdin: () => CHECKOUT })).code, 0);
 const get = (p, url) => p.handle({ method: 'GET', url });
 const bytes = (f) => createHash('sha256').update(readFileSync(f)).digest('hex').slice(0, 16);
+/** Every wait on a stream is raced against five seconds, the connection's too, so a server that sends nothing fails the test instead of hanging the check (Fable's review of L-491). */
+const within = (p, what) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error(`${what}: nothing in 5 seconds`)), 5000).unref())]);
+const events = async (url) => {
+  const res = await within(fetch(new URL('events', url)), 'the connection to /events'), reader = res.body.getReader(), decoder = new TextDecoder();
+  return { next: () => within((async () => { let text = ''; while (!text.includes('\n\n')) text += decoder.decode((await reader.read()).value); return text.trim().replace(/^data: /, ''); })(), 'an event'), close: () => reader.cancel() };
+};
 
 test('the page and its state: every screen in every state, the last change with who made it and why, and what the validator says', () => {
   const p = createPreview({ file, world, root });
@@ -77,15 +83,15 @@ test('served: /events sends a hash of the file at once, then each new one when a
   code = started.code;
   assert.equal(code, 0); assert.ok(server); assert.match(started.out, /^preview of .*: http:\/\/127\.0\.0\.1:\d+\//);
   try {
-    const res = await fetch(new URL('events', server.url)), reader = res.body.getReader(), decoder = new TextDecoder();
-    const next = () => Promise.race([(async () => { let text = ''; while (!text.includes('\n\n')) text += decoder.decode((await reader.read()).value); return text.trim().replace(/^data: /, ''); })(), new Promise((_, no) => setTimeout(() => no(new Error('no digest came in 5 seconds')), 5000).unref())]);
+    const { next, close } = await events(server.url);
     assert.equal(await next(), bytes(own));
     assert.equal((await run([own, 'add ui-button @back "Back" in @form variant=quiet -- a way back'])).code, 0);
     assert.equal(await next(), bytes(own));
     const s = await (await fetch(new URL('state.json', server.url))).json();
     assert.equal(s.last.why, 'a way back');
     assert.ok((await (await fetch(new URL('screen/checkout', server.url))).text()).includes('Back'));
-    await reader.cancel();
+    assert.equal((await fetch(new URL('kit/components/button/button.css', server.url))).status, 200, 'from a checkout, the CLI serves its /kit/ (Fable\'s review of L-491)');
+    await close();
   } finally { await server.close(); }
   const broken = join(dir, 'broken2.compose.json'); writeFileSync(broken, '{"format":"nope"}');
   const r = await run([broken, 'preview']);
@@ -113,18 +119,28 @@ test('served: a proposal, which leaves the document as it was, still redraws; a 
   /** @type {{ url: string, close: () => Promise<void> } | undefined} */ let server;
   assert.equal((await run([own, 'preview', '--port=0'], { served: (s) => { server = s; } })).code, 0);
   try {
-    const res = await fetch(new URL('events', server.url)), reader = res.body.getReader(), decoder = new TextDecoder();
-    const next = () => Promise.race([(async () => { let text = ''; while (!text.includes('\n\n')) text += decoder.decode((await reader.read()).value); return text.trim(); })(), new Promise((_, no) => setTimeout(() => no(new Error('no event came in 5 seconds')), 5000).unref())]);
+    const { next, close } = await events(server.url);
     await next();
     const { session } = open(own, { world, caller: 'agent', surface: 'mcp', random: counter() }), before = session.digest();
     assert.equal(session.run('screen remove @done -- not needed')[0].kind, 'proposed'); assert.equal(session.digest(), before);
     save(own, session);
     await next();
     assert.equal((await (await fetch(new URL('state.json', server.url))).json()).proposals, 1);
-    await reader.cancel();
+    await close();
     const port = new URL(server.url).port;
     const status = (host) => new Promise((done, no) => { const q = request({ host: '127.0.0.1', port, path: '/state.json', headers: { host } }, (r) => { r.resume(); done(r.statusCode); }); q.on('error', no); q.end(); });
     assert.equal(await status('evil.example'), 403); assert.equal(await status(`evil.example:${port}`), 403);
     assert.equal(await status(`127.0.0.1:${port}`), 200); assert.equal(await status(`localhost:${port}`), 200);
   } finally { await server.close(); }
+});
+
+test('a port in use, or one that is no port, is a refusal that names another, not a stack trace (Fable\'s review of L-491)', async () => {
+  /** @type {{ url: string, close: () => Promise<void> } | undefined} */ let server;
+  assert.equal((await run([file, 'preview', '--port=0'], { served: (s) => { server = s; } })).code, 0);
+  try {
+    const port = Number(new URL(server.url).port), busy = await run([file, 'preview', `--port=${port}`]);
+    assert.equal(busy.code, 2); assert.ok(busy.err.includes(`refused (port): port ${port} is in use`) && busy.err.includes(`--port=${port + 1}`), busy.err);
+  } finally { await server.close(); }
+  const bad = await run([file, 'preview', '--port=99999']);
+  assert.equal(bad.code, 2); assert.ok(bad.err.includes('refused (port)'), bad.err);
 });

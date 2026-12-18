@@ -21,7 +21,7 @@ section('compose');
 const found = (await readdir(at('compose/test'))).filter((f) => f.endsWith('.test.mjs')).sort();
 check(JSON.stringify(found) === JSON.stringify(Object.keys(FILES).sort()), 'compose: every test file under compose/test/ is run by this section', `on disk: ${found.join(', ')}; listed: ${Object.keys(FILES).join(', ')}`);
 for (const [file, what] of Object.entries(FILES)) {
-  const r = spawnSync(process.execPath, ['--test', '--test-reporter=tap', at(`compose/test/${file}`)], { encoding: 'utf8' });
+  const r = spawnSync(process.execPath, ['--test', '--test-reporter=tap', at(`compose/test/${file}`)], { encoding: 'utf8', timeout: 300000 }); // a test that hangs fails the line, never the check
   const passed = Number(/^# pass (\d+)/m.exec(r.stdout)?.[1] ?? 0);
   check(r.status === 0 && passed > 0, `compose: ${what} (Node tests)`, r.stdout.split('\n').filter((l) => /^not ok/.test(l)).join(' | ') || r.stderr.slice(0, 300) || 'no test ran');
 }

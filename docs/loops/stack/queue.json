@@ -1,5 +1,5 @@
 {
-  "next": 493,
+  "next": 494,
   "green": 168,
   "layers": [
     {
@@ -13389,6 +13389,32 @@
       "finished": "2026-12-17T23:55:40Z",
       "checked": "static",
       "commit": "5cb2deb"
+    },
+    {
+      "id": "L-493",
+      "slug": "the-preview-review-s-notes-a-stream-test",
+      "title": "The preview review's notes: a stream test that cannot hang, the checkout root tested, a port in use is a refusal, the page shows a refused file",
+      "files": [
+        "compose/doors/preview.mjs",
+        "compose/doors/preview.html",
+        "compose/doors/cli.mjs",
+        "compose/test/preview.test.mjs",
+        "scripts/check/compose.mjs",
+        "scripts/check/packages.mjs",
+        "docs/decisions.md",
+        "docs/STATE.md"
+      ],
+      "after": [
+        "L-492"
+      ],
+      "state": "done",
+      "asked": "2026-12-18T00:09:33Z",
+      "base": "576ab0a",
+      "started": "2026-12-18T00:09:34Z",
+      "before": [],
+      "finished": "2026-12-18T00:19:16Z",
+      "checked": "static",
+      "commit": "a932236"
     }
   ],
   "greenCounts": {

@@ -8,7 +8,7 @@
  *   servePreview(preview, { port?, host?, every? }) → Promise<{ url, close() }>   127.0.0.1 only; GET /events streams a hash of the file each time it changes
  *
  * Only the Host 127.0.0.1 or localhost at its port is answered. Routes: `/` the page (preview.html beside this file), `/state.json` what it draws (name, digest, screens and states, check, the last change,
- * proposals), `/screen/<id>?state=<s>` that screen's export, or the refusal as a page with status 422, and, when `root` is given (a checkout, whose
+ * proposals), `/screen/<id>?state=<s>` that screen's export (a state it does not have is a 404), or the refusal as a page with status 422, and, when `root` is given (a checkout, whose
  * exports link `/tokens/…` and `/kit/…`), those two folders' files. An installed package's world names CDN addresses, so it gives no root.
  */
 import { readFileSync, existsSync, statSync } from 'node:fs';
@@ -78,7 +78,7 @@ export function servePreview(preview, { port = 4180, host = '127.0.0.1', every =
     res.writeHead(r.status, { 'content-type': `${r.type}; charset=utf-8`, 'cache-control': 'no-store' }); res.end(req.method === 'HEAD' ? undefined : r.body);
   });
   return new Promise((resolve, reject) => {
-    server.once('error', reject);
+    server.once('error', (e) => { clearInterval(timer); reject(e); });
     server.listen(port, host, () => {
       const a = /** @type {import('node:net').AddressInfo} */ (server.address());
       resolve({ url: `http://${host}:${a.port}/`, close: () => new Promise((done) => { clearInterval(timer); for (const s of streams) s.end(); server.close(() => done()); server.closeAllConnections(); }) });

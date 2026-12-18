@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- preview.html: the page of the preview door (preview.mjs). It draws /state.json: the document's name, its last change and who made it, what
-     the kit's validator says, and every screen in every state as its own export in a frame; it draws again on each digest /events sends. -->
+     the kit's validator says, and every screen in every state as its own export in a frame; it draws again on each hash of the file /events sends. A refused file is shown as its refusal. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -44,7 +44,9 @@
   width.addEventListener('change', setWidth); setWidth();
 
   async function draw() {
-    const s = await (await fetch('/state.json', { cache: 'no-store' })).json();
+    const res = await fetch('/state.json', { cache: 'no-store' });
+    if (!res.ok) { $('check').textContent = new DOMParser().parseFromString(await res.text(), 'text/html').body.textContent.trim(); $('screens').replaceChildren(); return; }
+    const s = await res.json();
     $('name').textContent = s.name ?? 'Compose preview';
     document.title = `${s.name}: preview`;
     $('last').textContent = s.last ? `last change by ${s.last.by}${s.last.why ? `: ${s.last.why}` : ''}` : '';

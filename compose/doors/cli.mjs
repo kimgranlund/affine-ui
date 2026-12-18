@@ -39,7 +39,10 @@ export async function cli(argv, { world, out, err, stdin, input, output, random,
     if (rest[0] === 'preview' && rest.length <= 2 && (rest.length === 1 || /^--port=\d+$/.test(rest[1]))) {
       open(file, { world, caller: 'ci', surface: 'ci', random }); // refuse a broken file before serving it
       // A checkout's world links /tokens/ and /kit/ under base=/, so the door serves those folders; an installed package's world names CDN addresses.
-      const s = await servePreview(createPreview({ file, world, root: world.files ? null : new URL('../../', import.meta.url) }), { port: rest[1] ? Number(rest[1].slice(7)) : 4180 });
+      const port = rest[1] ? Number(rest[1].slice(7)) : 4180;
+      if (port > 65535) { err(`refused (port): ${port} is no port; give one from 1 to 65535, or --port=0 for any free one\n`); return 2; }
+      const s = await servePreview(createPreview({ file, world, root: world.files ? null : new URL('../../', import.meta.url) }), { port }).catch((e) => { if (e.code !== 'EADDRINUSE') throw e; err(`refused (port): port ${port} is in use, perhaps by another preview; try --port=${port + 1}\n`); return null; });
+      if (!s) return 2;
       out(`preview of ${file}: ${s.url}\nit redraws whenever the file changes; stop with Ctrl+C\n`);
       await served?.(s);
       return 0;
