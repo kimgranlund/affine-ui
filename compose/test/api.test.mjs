@@ -116,3 +116,18 @@ test('transaction: what cannot be one line is refused before anything runs: no e
   assert.equal(c.session.digest(), before, 'nothing was kept: refusals and plans');
   assert.throws(() => c.transaction(() => { throw new TypeError('the caller\'s own'); }), TypeError, 'an error of the caller\'s own is not swallowed');
 });
+
+test('transaction: a stage the function caught still refuses the whole, and an async function\'s late call is no unhandled rejection (the review of L-509)', async () => {
+  const c = createCompose({ world, caller: 'person', random: counter() }), before = c.session.digest();
+  const caught = c.transaction((t) => { t.screenAdd({ id: 'home', name: 'Home' }); try { t.add({ tag: 'p', id: 'x', parent: 'home', bogus: 1 }); } catch { /* the caller went on */ } }, { why: 'half' });
+  assert.deepEqual([caught.ok, caught.error?.code], [false, 'unknown-key']);
+  assert.equal(c.session.digest(), before, 'the first stage was not applied alone');
+  const stray = []; const seen = (e) => stray.push(e); process.on('unhandledRejection', seen);
+  try {
+    const r = c.transaction(async (t) => { await null; t.screenAdd({ id: 'late', name: 'Late' }); });
+    assert.deepEqual([r.ok, r.error?.code], [false, 'transaction']);
+    await new Promise((done) => setTimeout(done, 20));
+  } finally { process.off('unhandledRejection', seen); }
+  assert.deepEqual(stray, [], 'the late call\'s refusal was handled');
+  assert.equal(c.session.digest(), before);
+});

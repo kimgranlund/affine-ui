@@ -117,15 +117,23 @@ export function createCompose({ world = {}, caller = 'person', doc, settings, ra
    */
   function transaction(build, { why, plan = false } = {}) {
     if (typeof build !== 'function') return refused('', new Refusal('transaction', 'transaction takes a function that calls the edits on its argument', 'c.transaction((t) => { t.add({ tag: "ui-button", id: "save", parent: "actions" }); }, { why: "…" })'));
-    /** @type {string[]} */ const stages = []; let open = true;
+    /** @type {string[]} */ const stages = []; let open = true; /** @type {Refusal | undefined} */ let broken;
     /** @type {any} */ const t = Object.fromEntries(EDIT_NAMES.map(([fn, name]) => [fn, (/** @type {any} */ args = {}, /** @type {any} */ options) => {
       if (!open) throw new Refusal('transaction', \`t.\${fn} was called after its transaction ended: call the edits inside the function\`);
-      if (options !== undefined) throw new Refusal('transaction', \`t.\${fn} takes no options: the why and plan are the transaction's\`);
-      stages.push(spelled(name, args));
+      try {
+        if (options !== undefined) throw new Refusal('transaction', \`t.\${fn} takes no options: the why and plan are the transaction's\`);
+        stages.push(spelled(name, args));
+      } catch (e) { if (e instanceof Refusal) broken ??= e; throw e; }
     }]));
     try {
       const out = build(t);
-      if (out !== null && typeof out === 'object' && typeof (/** @type {any} */ (out)).then === 'function') throw new Refusal('transaction', 'the function returned a promise: a transaction is built at once, so make the calls without await');
+      if (out !== null && typeof out === 'object' && typeof (/** @type {any} */ (out)).then === 'function') {
+        // The refusal below is the answer: a Refusal the async function meets later (a late call) is not left unhandled.
+        (/** @type {any} */ (out)).then(undefined, (/** @type {unknown} */ e) => { if (!(e instanceof Refusal)) throw e; });
+        throw new Refusal('transaction', 'the function returned a promise: a transaction is built at once, so make the calls without await');
+      }
+      // A stage refused is the whole refused, even when the function caught it and went on.
+      if (broken) throw broken;
       if (!stages.length) throw new Refusal('transaction', 'the function called no edit, so there is nothing to apply');
       return session.run(\`\${stages.join(' ; ')}\${because(why)}\`, { plan })[0];
     } catch (e) { if (e instanceof Refusal) return refused(stages.join(' ; '), e); throw e; } finally { open = false; }

@@ -232,7 +232,12 @@ test('field add: a kind of answer makes its control in a labelled field, inside 
   assert.equal(code('field add yes @y "Y" in @signup help="no"'), 'field', 'a checkbox has no help');
   assert.equal(code('field add text @f-text "Again" in @signup'), 'id-taken');
   assert.equal(code('form add @signup "Again" in @home'), 'id-taken');
+  assert.equal(code('form add @blank "  " in @home'), 'form', 'a form with no name, and a submit with no words (the review of L-510)');
+  assert.equal(code('form add @blank "Blank" in @home submit=" "'), 'form', 'a submit with no words');
   ok('field add text @last "Last" after @signup-actions'); assert.equal(s.doc.nodes.signup.children.at(-1), 'last-field', 'a place said is kept');
+  ok('field add choice @season "Season" in @signup options="Été,Hiver,夏,冬,C++,C#"');
+  const vals = [...s.run('show @season')[0].text.matchAll(/value="([^"]*)"/g)].map((m) => m[1]);
+  assert.deepEqual(vals, ['été', 'hiver', '夏', '冬', 'c', 'c-2'], 'an option keeps its words in any script, and no two share a value (the review of L-510)');
 });
 
 test('layout app: a screen framed as an app keeps what it held in main, one undo takes the frame away, and a framed screen is refused (L-510)', () => {
@@ -250,6 +255,11 @@ test('layout app: a screen framed as an app keeps what it held in main, one undo
   assert.deepEqual(s.doc.nodes['orders-app'].children, ['orders-header', 'orders-main'], 'no sidebar unless asked');
   assert.match(s.run('show @orders-header')[0].text, /All orders/);
   assert.match(s.run('export @orders base=/')[0].text, /<style>body \{ margin: 0; \}<\/style>/, 'the frame is a page\'s');
+  ok('screen add @plain "Plain"'); ok('add main @own in @plain'); ok('add header @top in @plain');
+  const nested = s.run('layout app @plain')[0];
+  assert.deepEqual([nested.error?.code, nested.error?.teach], ['layout', 'unwrap @own ; layout app @plain -- the frame\'s own main'], 'a screen\'s own main would sit inside the frame\'s (the review of L-510)');
+  ok('remove @own'); assert.equal(s.run('layout app @plain')[0].error?.code, 'layout', 'a header of its own too');
+  ok('screen remove @plain');
   const replay = createSession({ world, caller: 'person', surface: 'ci', script: s.script() });
   assert.equal(replay.digest(), s.digest(), 'the script replays to the same document');
 });

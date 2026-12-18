@@ -91,8 +91,10 @@ const CONTROLS = {
 };
 /** An id for a part a composite command makes: `<id>-<part>` when nothing has it, else a minted one. @param {Ctx} ctx @param {string} want */
 const own = (ctx, want) => (/^[A-Za-z][\w-]*$/.test(want) && !holds(ctx.doc, want) ? want : ctx.mint());
-/** The value of an option written as its words: lower case, words joined by dashes. @param {string} text */
-const slug = (text) => text.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'option';
+/** The value of an option written as its words: lower case, words (in any script) joined by dashes. @param {string} text */
+const slug = (text) => text.trim().toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'option';
+/** The options' values, each its slug, made unique with `-2`, `-3`, … where two would read alike (of two options with one value a select keeps the first). @param {string[]} options */
+const values = (options) => { const used = new Set(); return options.map((o) => { let v = slug(o); for (let n = 2; used.has(v); n++) v = `${slug(o)}-${n}`; used.add(v); return v; }); };
 
 /** @type {Edit[]} */
 export const EDITS = [
@@ -186,10 +188,10 @@ export const EDITS = [
       if (c.options && !options.length) refuse('field', `a ${a.type} field needs its options: options="First,Second"`, `field add ${a.type} @${a.id} ${JSON.stringify(a.label)} in @form options="Small,Large"`);
       if (!c.options && options.length) refuse('field', `a ${a.type} field takes no options: a choice or one-of field does`);
       if (c.inside && a.help !== undefined) refuse('field', `a ${a.type} field is its own label and has no help: write it in the label, or use a field of another kind`);
-      const attrs = { name: a.id, ...('type' in c ? { type: c.type } : {}), ...(a.attrs ?? {}) };
+      const attrs = { name: a.id, ...('type' in c ? { type: c.type } : {}), ...(a.attrs ?? {}) }, vals = values(options);
       /** @type {Tree[]} */ const children = c.inside ? [{ id: ctx.mint(), text: a.label }] : !c.options ? [] : c.options === 'ui-option'
-        ? [{ id: own(ctx, `${a.id}-list`), tag: 'div', attrs: { 'data-part': 'list' }, children: options.map((o) => ({ id: ctx.mint(), tag: 'ui-option', attrs: { value: slug(o) }, children: [{ id: ctx.mint(), text: o }] })) }]
-        : options.map((o) => ({ id: ctx.mint(), tag: c.options, attrs: { value: slug(o) }, children: [{ id: ctx.mint(), text: o }] }));
+        ? [{ id: own(ctx, `${a.id}-list`), tag: 'div', attrs: { 'data-part': 'list' }, children: options.map((o, i) => ({ id: ctx.mint(), tag: 'ui-option', attrs: { value: vals[i] }, children: [{ id: ctx.mint(), text: o }] })) }]
+        : options.map((o, i) => ({ id: ctx.mint(), tag: c.options, attrs: { value: vals[i] }, children: [{ id: ctx.mint(), text: o }] }));
       /** @type {Tree} */ const control = { id: a.id, tag: c.tag, attrs, ...(children.length ? { children } : {}) };
       /** @type {Tree} */ const tree = c.inside ? control : { id: own(ctx, `${a.id}-field`), tag: 'ui-field', attrs: { label: a.label, ...(a.help !== undefined ? { help: String(a.help) } : {}) }, children: [control] };
       let at = place(ctx, a, this.example);
@@ -206,6 +208,8 @@ export const EDITS = [
     compile(a, ctx) {
       if (holds(ctx.doc, a.id)) refuse('id-taken', `@${a.id} is already in this document: a form needs a new id`, this.example);
       const submit = a.submit === undefined ? a.label : String(a.submit);
+      if (!String(a.label).trim()) refuse('form', 'a form needs words for its name: its label names it, and its submit button when no submit= is given', this.example);
+      if (!submit.trim()) refuse('form', 'the submit button needs words: give submit="…", or leave it out to use the label', this.example);
       return [{ op: 'insertTree', args: { ...place(ctx, a, this.example), tree: { id: a.id, tag: 'form', attrs: { class: 'form', 'aria-label': a.label }, children: [
         { id: own(ctx, `${a.id}-actions`), tag: 'div', attrs: { 'data-part': 'actions' }, children: [{ id: own(ctx, `${a.id}-submit`), tag: 'ui-button', attrs: { type: 'submit', variant: 'primary' }, children: [{ id: ctx.mint(), text: submit }] }] }] } } }];
     } },
@@ -217,6 +221,8 @@ export const EDITS = [
       const shells = new Set((ctx.world.catalog?.shells ?? [{ tag: 'shell-app' }]).map((/** @type {any} */ e) => e.tag));
       const framed = s.children.find((k) => { const n = ctx.doc.nodes[k]; return 'tag' in n && shells.has(n.tag); });
       if (framed) refuse('layout', `@${a.screen} is already framed by @${framed}: change that frame, or unwrap it first`);
+      const landmark = s.children.find((k) => { const n = ctx.doc.nodes[k]; return 'tag' in n && (n.tag === 'main' || n.tag === 'header'); });
+      if (landmark) refuse('layout', `@${a.screen} already holds a ${/** @type {any} */ (ctx.doc.nodes[landmark]).tag} (@${landmark}), which would end up inside the frame's main: the frame makes its own header and main`, `unwrap @${landmark} ; layout app @${a.screen} -- the frame's own main`);
       const id = own(ctx, `${a.screen}-app`), main = own(ctx, `${a.screen}-main`), title = a.title === undefined ? s.name : String(a.title);
       /** @type {Tree[]} */ const parts = [
         ...(a.sidebar ? [{ id: own(ctx, `${a.screen}-sidebar`), tag: 'shell-app-sidebar', children: [{ id: ctx.mint(), tag: 'div', attrs: { 'data-part': 'head' }, children: [{ id: ctx.mint(), text: ctx.doc.name }] }, { id: own(ctx, `${a.screen}-nav`), tag: 'nav', attrs: { 'data-part': 'body', 'aria-label': 'Sections' } }] }] : []),
