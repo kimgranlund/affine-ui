@@ -1,5 +1,5 @@
 {
-  "next": 515,
+  "next": 516,
   "green": 175,
   "layers": [
     {
@@ -13656,6 +13656,25 @@
       "finished": "2026-12-18T23:54:56Z",
       "checked": "static, popup-room,popover,tooltip,hover-card",
       "commit": "c3b9526"
+    },
+    {
+      "id": "L-515",
+      "slug": "facts-fable-s-monthly-cap-chromium-s-fiv",
+      "title": "Facts: Fable's monthly cap; Chromium's five position tries",
+      "files": [
+        ".claude/CONTEXT.md"
+      ],
+      "after": [
+        "L-514"
+      ],
+      "state": "done",
+      "asked": "2026-12-18T23:55:05Z",
+      "base": "6013579",
+      "started": "2026-12-18T23:55:05Z",
+      "before": [],
+      "finished": "2026-12-18T23:58:13Z",
+      "checked": "static",
+      "commit": "f023654"
     }
   ],
   "greenCounts": {
