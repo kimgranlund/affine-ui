@@ -208,3 +208,48 @@ test('state set\'s example, the one describe teaches, is a line the kit accepts 
   const [r] = s.run(`${row.example.split(' -- ')[0]} -- the example as taught`);
   assert.ok(r.ok, `${row.example}: ${r.error?.message}`);
 });
+
+test('field add: a kind of answer makes its control in a labelled field, inside a form before its actions; the kinds, options and help are held (L-510, Kim\'s pick 2026-12-18)', () => {
+  const s = createSession({ world, caller: 'person', surface: 'ci' }), ok = (line) => { const [r] = s.run(line); assert.ok(r.ok, `${line}: ${r.error?.message}`); };
+  ok('screen add @home "Home"'); ok('form add @signup "Create your account" in @home submit="Sign up"');
+  const kinds = { text: 'ui-input', email: 'ui-input', url: 'ui-input', tel: 'ui-input', search: 'ui-input', number: 'ui-number', long: 'ui-textarea', date: 'ui-date-picker', code: 'ui-otp', file: 'ui-upload', choice: 'ui-select', 'one-of': 'ui-radio-group', yes: 'ui-checkbox', toggle: 'ui-switch' };
+  for (const [kind, tag] of Object.entries(kinds)) {
+    ok(`field add ${kind} @f-${kind} "A ${kind}" in @signup${['choice', 'one-of'].includes(kind) ? ' options="Small,Team plan"' : ''}`);
+    const n = s.doc.nodes[`f-${kind}`], host = s.doc.nodes[n.parent];
+    assert.equal(n.tag, tag, kind); assert.equal(n.attrs.name, `f-${kind}`);
+    if (['yes', 'toggle'].includes(kind)) assert.equal(n.parent, 'signup', `${kind} is its own label`); else assert.deepEqual([host.tag, host.attrs.label], ['ui-field', `A ${kind}`]);
+  }
+  assert.equal(s.doc.nodes['f-email'].attrs.type, 'email'); assert.equal(s.doc.nodes['f-text'].attrs.type, undefined);
+  assert.deepEqual(s.doc.nodes.signup.children.at(-1), 'signup-actions', 'every field went before the actions');
+  assert.match(s.run('show @f-choice')[0].text, /<ui-option value="team-plan">Team plan<\/ui-option>/);
+  assert.match(s.run('show @f-one-of')[0].text, /<ui-radio value="small">Small<\/ui-radio>/);
+  assert.match(s.run('show @signup-actions')[0].text, /<ui-button type="submit" variant="primary">Sign up<\/ui-button>/);
+  const code = (line) => s.run(line)[0].error?.code;
+  assert.equal(code('field add password @pw "Password" in @signup'), 'field');
+  assert.match(s.run('field add password @pw "Password" in @signup')[0].error.message, /the kinds are text, email/);
+  assert.equal(code('field add choice @c "C" in @signup'), 'field', 'a choice needs options');
+  assert.equal(code('field add text @t "T" in @signup options="A,B"'), 'field', 'a text field takes none');
+  assert.equal(code('field add yes @y "Y" in @signup help="no"'), 'field', 'a checkbox has no help');
+  assert.equal(code('field add text @f-text "Again" in @signup'), 'id-taken');
+  assert.equal(code('form add @signup "Again" in @home'), 'id-taken');
+  ok('field add text @last "Last" after @signup-actions'); assert.equal(s.doc.nodes.signup.children.at(-1), 'last-field', 'a place said is kept');
+});
+
+test('layout app: a screen framed as an app keeps what it held in main, one undo takes the frame away, and a framed screen is refused (L-510)', () => {
+  const s = createSession({ world, caller: 'person', surface: 'ci' }), ok = (line) => { const [r] = s.run(line); assert.ok(r.ok, `${line}: ${r.error?.message}`); };
+  ok('screen add @orders "Orders"'); ok('add p @hello "Hello" in @orders'); ok('add ui-button @go "Go" in @orders');
+  const before = s.digest();
+  ok('layout app @orders --sidebar -- the frame');
+  assert.deepEqual(s.doc.screens[0].children, ['orders-app']);
+  assert.deepEqual(s.doc.nodes['orders-app'].children, ['orders-sidebar', 'orders-header', 'orders-main']);
+  assert.deepEqual(s.doc.nodes['orders-main'].children, ['hello', 'go']);
+  assert.match(s.run('show @orders-header')[0].text, /<h1>Orders<\/h1>/);
+  assert.equal(s.run('layout app @orders')[0].error?.code, 'layout');
+  ok('undo'); assert.equal(s.digest(), before);
+  ok('layout app @orders title="All orders"');
+  assert.deepEqual(s.doc.nodes['orders-app'].children, ['orders-header', 'orders-main'], 'no sidebar unless asked');
+  assert.match(s.run('show @orders-header')[0].text, /All orders/);
+  assert.match(s.run('export @orders base=/')[0].text, /<style>body \{ margin: 0; \}<\/style>/, 'the frame is a page\'s');
+  const replay = createSession({ world, caller: 'person', surface: 'ci', script: s.script() });
+  assert.equal(replay.digest(), s.digest(), 'the script replays to the same document');
+});
