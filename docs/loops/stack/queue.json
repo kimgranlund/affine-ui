@@ -13511,6 +13511,34 @@
       "green": "green-170"
     },
     {
+      "id": "L-497",
+      "slug": "the-demo-at-380px-no-sideways-scroll-at-",
+      "title": "The demo at 380px: no sideways scroll at 14 or 22px text; a table's notes say the page scrolls a wide one",
+      "files": [
+        "demo/index.html",
+        "kit/test/demo-narrow.test.js",
+        "kit/test/suite.js",
+        "kit/patterns/table/table.manifest.ts",
+        "docs/STATE.md"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-18T17:30:56Z",
+      "base": "8603a19",
+      "started": "2026-12-18T17:30:59Z",
+      "before": [
+        "demo/index.html",
+        "docs/STATE.md",
+        "kit/patterns/table/table.manifest.ts",
+        "kit/test/suite.js",
+        "kit/test/demo-narrow.test.js"
+      ],
+      "finished": "2026-12-18T17:42:00Z",
+      "checked": "static, demo-narrow,pages,pattern-table",
+      "commit": "18ce961",
+      "green": "green-171"
+    },
+    {
       "id": "L-498",
       "slug": "renumber-on-sync-d227-stack-mjs-sync-bri",
       "title": "Renumber on sync (D227): stack.mjs sync brings main into a branch and renumbers the branch's own stack layers, green records and D entries past main's",
@@ -13569,10 +13597,10 @@
     "firefox": 3557,
     "webkit": 3555,
     "linux": {
-      "total": 11533,
-      "chromium": 3597,
-      "firefox": 3596,
-      "webkit": 3594
+      "total": 11538,
+      "chromium": 3599,
+      "firefox": 3598,
+      "webkit": 3596
     }
   },
   "greenPlatform": "linux"
