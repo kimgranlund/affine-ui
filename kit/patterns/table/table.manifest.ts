@@ -58,5 +58,6 @@ export default definePattern({
     "A caret is a CSS mask of Phosphor's bold path, not a character, so it is not in the heading's name. A heading with no aria-sort shows none. The pattern sorts nothing and moves nothing.",
     "data-grab is the name of the look: the grabber and a grab cursor on the heading. The pattern does not move a column; the page supplies the drag and a keyboard way to do the same (WCAG 2.5.7).",
     "A cell with a vertical mark only (a badge) is as tall as its padding and the badge: no row height is set.",
+    "A table is as wide as its columns need, and the pattern never makes it scroll: some engines tie a table's role to its display. One wider than its line (six columns at 380px and 14px text) makes the page scroll sideways, so the page puts it in a box of its own that scrolls sideways and pads by a focus ring's reach, as the sheet's body and the demo's wide boxes do.",
   ],
 });
