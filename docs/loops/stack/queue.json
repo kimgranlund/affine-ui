@@ -1,5 +1,5 @@
 {
-  "next": 504,
+  "next": 505,
   "green": 175,
   "layers": [
     {
@@ -13611,6 +13611,29 @@
       "finished": "2026-12-18T23:19:12Z",
       "checked": "static",
       "commit": "9ec0dbc"
+    },
+    {
+      "id": "L-504",
+      "slug": "svg-path-data-is-told-from-prose-by-its-",
+      "title": "SVG path data is told from prose by its opener and moveto number (code review of L-503)",
+      "files": [
+        "scripts/renumber.mjs",
+        "scripts/test/renumber.test.mjs"
+      ],
+      "after": [
+        "L-503"
+      ],
+      "state": "done",
+      "asked": "2026-12-18T23:23:51Z",
+      "base": "3dbe09a",
+      "started": "2026-12-18T23:23:51Z",
+      "before": [
+        "scripts/renumber.mjs",
+        "scripts/test/renumber.test.mjs"
+      ],
+      "finished": "2026-12-18T23:27:00Z",
+      "checked": "static",
+      "commit": "dfcb346"
     }
   ],
   "greenCounts": {

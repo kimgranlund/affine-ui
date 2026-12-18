@@ -208,9 +208,10 @@ test('a superseded record that keeps its number still loses its local tag', () =
 
 // The findings of the code review of L-498 (L-503), each a test that failed first.
 test('an id-shaped token in SVG path data or a hex colour is left alone; an id at a sentence\'s end or in a folder is not', () => {
-  for (const s of ['M 0 0 L-097 5', 'M0,0 L-097,5', 'M0 0 L-097-5', 'M0 0 L-097.5 5', 'fill="#D33"', 'color: #D33;']) assert.equal(mapText(s, maps), s, s);
+  for (const s of ['d="M 0 0 L-097 5"', "path('M0,0 L-097,5')", 'd="M0 0 L-097-5"', 'd="M-1.5 0\n L-097.5 5"', 'fill="#D33"', 'color: #D33;']) assert.equal(mapText(s, maps), s, s);
   assert.equal(mapText('See L-097. Then L-098-renumber/ and D33.', maps), 'See L-101. Then L-102-renumber/ and D36.');
   assert.equal(mapText('from L-097 5 files, since L-098 11H, Map L-097,2', maps), 'from L-101 5 files, since L-102 11H, Map L-101,2', 'prose followed by a number is not path data');
+  for (const s of ['# Mass\n\n- L-097 done', 'Mac, L-097 is next', 'MSc at L-097', 'M\n- L-097', '"Mac, L-097', '(M L-097)', 'Size M 5, L-097']) assert.equal(mapText(s, maps), s.replace('L-097', 'L-101'), `prose that opens with M is not path data: ${s}`);
 });
 
 test('a record whose checked commit the rewrite kept loses its local tag when its number moves', () => {

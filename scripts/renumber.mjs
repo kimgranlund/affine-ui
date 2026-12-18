@@ -43,11 +43,11 @@ const KINDS = [
   { key: 'green', re: /(?<![\w-])green-(\d+)(?![\w])/g, out: (n) => `green-${n}` },
 ];
 const PATH = /[MLHVCSQTAZmlhvcsqtaz\d.,\s+-]/;
-/** Whether `at` stands in SVG path data (`d="M 0 0 L-500 30"`): the run of path characters before it opens with a moveto that follows no letter or digit. A lineto to a negative x reads as a stack layer's id. */
+/** Whether `at` stands in SVG path data (`d="M 0 0 L-500 30"`, `path('M0 0L-500 30')`): the run of path characters before it is a moveto and its number, opened by a quote or `(`. A lineto to a negative x reads as a stack layer's id. */
 export const inPath = (text, at) => {
   let i = at; while (i > 0 && PATH.test(text[i - 1])) i--;
   while (i < at && /\s/.test(text[i])) i++;
-  return i < at && /[Mm]/.test(text[i]) && !/[A-Za-z0-9]/.test(text[i - 1] ?? '');
+  return /^[Mm]\s*[-+.]?\d/.test(text.slice(i, at)) && /["'`(]/.test(text[i - 1] ?? '');
 };
 /** A text with its own ids replaced, each kind in one pass (so a chain, n to n + 1 and n + 1 to n + 2, never maps a number twice). @param {string} text @param {{ L: Map<number, number>, D: Map<number, number>, green: Map<number, number> }} maps */
 export const mapText = (text, maps) => KINDS.reduce((t, k) => (maps[k.key]?.size ? t.replace(k.re, (all, n, at, whole) => (maps[k.key].has(Number(n)) && !k.skip?.(whole, at) ? k.out(maps[k.key].get(Number(n))) : all)) : t), text);
