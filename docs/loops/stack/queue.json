@@ -1,5 +1,5 @@
 {
-  "next": 497,
+  "next": 499,
   "green": 170,
   "layers": [
     {
@@ -13509,6 +13509,31 @@
       "checked": "static",
       "commit": "4c49187",
       "green": "green-170"
+    },
+    {
+      "id": "L-498",
+      "slug": "renumber-on-sync-d227-stack-mjs-sync-bri",
+      "title": "Renumber on sync (D227): stack.mjs sync brings main into a branch and renumbers the branch's own stack layers, green records and D entries past main's",
+      "files": [
+        "scripts/stack.mjs",
+        "scripts/renumber.mjs",
+        "scripts/test/renumber.test.mjs",
+        "scripts/check/agents.mjs",
+        "scripts/CONTEXT.md",
+        "scripts/INDEX.md",
+        ".github/CONTEXT.md",
+        "docs/decisions.md",
+        "docs/STATE.md"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-18T16:59:16Z",
+      "base": "8603a19",
+      "started": "2026-12-18T16:59:16Z",
+      "before": [],
+      "finished": "2026-12-18T17:24:03Z",
+      "checked": "static",
+      "commit": "095e03b"
     }
   ],
   "greenCounts": {
