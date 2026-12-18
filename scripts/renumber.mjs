@@ -7,6 +7,7 @@ export const QUEUE = 'docs/loops/stack/queue.json';
 /** Records whose conflicts sync joins when both sides only add lines (main's first): the decisions' table and STATE's lists. */
 export const JOINED = ['docs/decisions.md', 'docs/STATE.md'];
 const RECORD = /^green-(\d+): the full check at ([0-9a-f]{7,40})/;
+const SUPERSEDED = /^green-(\d+) \(superseded by sync, D227\): the full check at /;
 
 /** How a rewritten record reads: its tree is no longer the one the check ran on, so it stops being a record (no workflow tags it, the lane gate never takes it) and the branch batches again. */
 export const supersede = (n, sha) => `green-${n} (superseded by sync, D227): the full check at ${sha}`;
@@ -16,8 +17,10 @@ export const isRecord = (subject) => RECORD.test(subject);
 export const layerNumbers = (q) => (q?.layers ?? []).map((l) => Number(/^L-(\d+)$/.exec(l.id)?.[1])).filter(Number.isFinite);
 /** The `D` numbers `docs/decisions.md` defines: a table row each, `| D<n> |`; a mention elsewhere defines nothing. */
 export const decisionIds = (text) => [...(text ?? '').matchAll(/^\| D(\d+) \|/gm)].map((m) => Number(m[1]));
-/** The `green-<n>` numbers of the records among commit subjects. */
-export const greenIds = (subjects) => subjects.map((s) => RECORD.exec(s)?.[1]).filter(Boolean).map(Number);
+/** The `green-<n>` numbers of the records among commit subjects; with `superseded`, those a sync superseded too (a branch's burned number stays its own, so a later sync moves it past main's). */
+export const greenIds = (subjects, superseded = false) => subjects.map((s) => (RECORD.exec(s) ?? (superseded ? SUPERSEDED.exec(s) : null))?.[1]).filter(Boolean).map(Number);
+/** Whether a commit subject is a sync's own merge message, which is left as it was written. */
+export const isSync = (subject) => /^sync: /.test(subject);
 
 /**
  * The map from the branch's own numbers to new ones: none when every own number is past main's highest (nothing collides, nothing moves),
@@ -39,7 +42,7 @@ const KINDS = [
   { key: 'D', re: /(?<![\w-])D(\d+)(?![\w])/g, out: (n) => `D${n}` },
   { key: 'green', re: /(?<![\w-])green-(\d+)(?![\w])/g, out: (n) => `green-${n}` },
 ];
-/** A text with its own ids replaced, each kind in one pass (so L-498 to L-499 and L-499 to L-499 never make L-499 twice). @param {string} text @param {{ L: Map<number, number>, D: Map<number, number>, green: Map<number, number> }} maps */
+/** A text with its own ids replaced, each kind in one pass (so a chain, n to n + 1 and n + 1 to n + 2, never maps a number twice). @param {string} text @param {{ L: Map<number, number>, D: Map<number, number>, green: Map<number, number> }} maps */
 export const mapText = (text, maps) => KINDS.reduce((t, k) => (maps[k.key]?.size ? t.replace(k.re, (all, n) => (maps[k.key].has(Number(n)) ? k.out(maps[k.key].get(Number(n))) : all)) : t), text);
 /** The new short hash of a commit the rewrite moved, as long as the one given; the one given when the rewrite never saw it. @param {Map<string, string>} shas full old to full new */
 export const mapSha = (sha, shas) => { if (!sha) return sha; for (const [from, to] of shas) if (from.startsWith(sha) || sha.startsWith(from)) return to.slice(0, sha.length); return sha; };
@@ -79,7 +82,8 @@ export function mergeQueues(base, ours, theirs) {
     layers.push(o);
   }
   const queue = { ...theirs, ...ours, layers, next: Math.max(theirs.next ?? 1, ours.next ?? 1, ...layerNumbers({ layers }).map((n) => n + 1)), green: Math.max(theirs.green ?? 0, ours.green ?? 0) };
-  if (theirs.greenCounts || ours.greenCounts) queue.greenCounts = higher(ours.greenCounts, theirs.greenCounts);
+  // A side that kept the base's counts takes the other's (a count main lowered by --fewer stays lowered); both changed, the larger per line.
+  if (theirs.greenCounts || ours.greenCounts) queue.greenCounts = same(ours.greenCounts, base.greenCounts) ? theirs.greenCounts : same(theirs.greenCounts, base.greenCounts) ? ours.greenCounts : higher(ours.greenCounts, theirs.greenCounts);
   if (theirs.greenPlatform || ours.greenPlatform) queue.greenPlatform = (ours.green ?? 0) > (theirs.green ?? 0) ? ours.greenPlatform ?? theirs.greenPlatform : theirs.greenPlatform ?? ours.greenPlatform;
   return { queue, conflicts };
 }
@@ -133,7 +137,7 @@ export function rewrite(git, { range, base, maps, index }) {
     const raw = must(['cat-file', 'commit', c]), cut = raw.indexOf('\n\n'), head = raw.slice(0, cut), message = raw.slice(cut + 2);
     const who = (k) => { const m = new RegExp(`^${k} (.*) <(.*)> (\\d+ [+-]\\d{4})$`, 'm').exec(head); return m ? { name: m[1], email: m[2], date: `@${m[3]}` } : null; };
     const newParents = parents.map((p) => shas.get(p) ?? p);
-    let newMessage = mapText(message, maps).replace(RECORD, (all, n, sha) => supersede(n, sha));
+    let newMessage = isSync(message) ? message : mapText(message, maps).replace(RECORD, (all, n, sha) => supersede(n, sha));
     const oldTree = must(['rev-parse', `${c}^{tree}`]).trim();
     if (newTree === oldTree && newMessage === message && newParents.every((p, i) => p === parents[i])) { shas.set(c, c); tip = c; continue; }
     const a = who('author'), k = who('committer');

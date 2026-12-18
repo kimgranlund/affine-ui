@@ -25,7 +25,7 @@
 //                                                     Fewer pass lines than the last green, in all or in one engine, is refused with no FAIL (a line that did not print either did not run or was lost when the check exited), unless --fewer says why
 //   node scripts/stack.mjs sync [<ref>]               renumber on sync (D227, scripts/renumber.mjs): on a branch with a clean tree and no active stack layer, <ref> (origin/main, fetched, by default) is merged in after
 //                                                     the branch's own stack layers, green-<n> records and D entries move past <ref>'s when any collides: its own commits are rewritten (folders, the queue, every text file
-//                                                     it changed, messages; a record names its rewritten commit), local tags and .green/ follow; the queue is merged as JSON, decisions' and STATE's added rows joined, the digest
+//                                                     it changed, messages; a record is superseded and keeps the hash it checked, its local tag deleted, its .green/ folder moved with its number); the queue is merged as JSON, decisions' and STATE's added rows joined, the digest
 //                                                     written again; another conflict stops with its files named. Then batch again, and push with --force-with-lease when commits were rewritten
 //   node scripts/stack.mjs status
 // Every write of the queue also rewrites the working tree's docs/STATE.digest.md from the tree's sources (scripts/state-digest.mjs; the root CLAUDE.md imports it in place of STATE.md). `done`, `undo` and `batch` commit instead a digest built from the sources as the commit holds them:
@@ -464,10 +464,10 @@ if (cmd === 'add') {
   const maps = {
     L: R.renumberMap(R.layerNumbers({ layers: qHead.layers.filter((l) => !baseIds.has(l.id)) }), [...R.layerNumbers(qMain), (qMain.next ?? 1) - 1]),
     D: (() => { const b = new Set(R.decisionIds(show(base, 'docs/decisions.md'))); return R.renumberMap(R.decisionIds(show('HEAD', 'docs/decisions.md')).filter((n) => !b.has(n)), R.decisionIds(show(main, 'docs/decisions.md'))); })(),
-    green: R.renumberMap(R.greenIds(subjects([`${main}..HEAD`])), [...R.greenIds(subjects([main])), qMain.green ?? 0]),
+    green: R.renumberMap(R.greenIds(subjects([`${main}..HEAD`]), true), [...R.greenIds(subjects([main])), qMain.green ?? 0]),
   };
   const moved = [...maps.L].map(([a, b]) => `L-${String(a).padStart(3, '0')} → L-${String(b).padStart(3, '0')}`).concat([...maps.D].map(([a, b]) => `D${a} → D${b}`), [...maps.green].map(([a, b]) => `green-${a} → green-${b}`));
-  const old = git(['rev-parse', 'HEAD']).stdout.trim();
+  const old = git(['rev-parse', 'HEAD']).stdout.trim(), records = R.greenIds(subjects([`${main}..HEAD`]));
   if (moved.length) {
     const range = git(['rev-list', '--reverse', '--topo-order', '--parents', `${main}..HEAD`]).stdout.split('\n').filter(Boolean).map((l) => l.split(' '));
     const index = join(mkdtempSync(join(tmpdir(), 'affine-sync-')), 'index');
@@ -476,12 +476,17 @@ if (cmd === 'add') {
     git(['reset', '-q', '--hard', out.tip]);
     // A desktop batch tags its record and keeps its pages under its number. The record is superseded: its local tag, on a commit the rewrite replaced, is deleted;
     // its kept pages move with its number, the highest first so a chain (171 to 172, 172 to 173) never meets its own next folder.
-    for (const [a] of maps.green) { const at = git(['rev-parse', '--verify', '-q', `refs/tags/green-${a}^{commit}`]).stdout.trim(); if (at && out.shas.has(at) && out.shas.get(at) !== at) git(['tag', '-d', `green-${a}`]); }
+    for (const a of records) { const at = git(['rev-parse', '--verify', '-q', `refs/tags/green-${a}^{commit}`]).stdout.trim(); if (at && out.shas.has(at) && out.shas.get(at) !== at) git(['tag', '-d', `green-${a}`]); }
     for (const [a, b] of [...maps.green].sort((x, y) => y[1] - x[1])) {
       const from = join(root, '.green', `green-${a}`), to = join(root, '.green', `green-${b}`);
       if (existsSync(from) && !existsSync(to)) { cpSync(from, to, { recursive: true }); rmSync(from, { recursive: true, force: true }); }
     }
-    console.log(`renumbered: ${moved.join(', ')}; ${range.length} commits rewritten. ${branch} was at ${old.slice(0, 7)}: git reset --hard ${old.slice(0, 7)} undoes it`);
+    // What git ignores in an own stack layer's folder (its shots) follows the folder to its new number.
+    for (const l of qHead.layers.filter((x) => maps.L.has(Number(x.id.slice(2))))) {
+      const from = join(dir, `${l.id}-${l.slug}`), to = join(dir, `L-${String(maps.L.get(Number(l.id.slice(2)))).padStart(3, '0')}-${l.slug}`);
+      if (existsSync(from) && existsSync(to)) { cpSync(from, to, { recursive: true, force: false, errorOnExist: false }); rmSync(from, { recursive: true, force: true }); }
+    }
+    console.log(`renumbered: ${moved.join(', ')}; ${range.length} commits rewritten. ${branch} was at ${old.slice(0, 7)}: git reset --hard ${old.slice(0, 7)} undoes the commits (a deleted tag and a moved .green/ folder stay)`);
   } else console.log(`no number of ${branch} collides with ${ref}'s: nothing renumbered`);
   const message = `sync: ${ref} (${main.slice(0, 7)}) into ${branch}${moved.length ? `; renumbered ${moved.join(', ')}` : ''} (D227)\n\n${COAUTHOR}`;
   const m = git(['merge', '--no-ff', '--no-commit', '-m', message, main]);
@@ -498,8 +503,8 @@ if (cmd === 'add') {
   }
   if (existsSync(join(root, DIGEST)) && !unmerged().includes('docs/STATE.md')) { try { writeDigest(root, merged.queue); git(['add', '--', DIGEST]); } catch (error) { console.error(`the digest was not written: ${error.message}`); } }
   const left = unmerged().filter((p) => p !== DIGEST || unmerged().includes('docs/STATE.md'));
-  if (left.length) die(`${ref} is merged in but for conflicts in ${left.join(', ')}: resolve them, run node scripts/state-digest.mjs, git add them and git commit --no-edit, then batch again. ${moved.length ? `The renumbering is kept (${branch} was at ${old.slice(0, 7)})` : 'Nothing was renumbered'}`);
-  const c = git(['commit', '-q', '--no-edit']); if (c.status !== 0) die(`the merge could not be committed: ${(c.stdout + c.stderr).trim()}`);
+  if (left.length) die(`${ref} is merged in but for conflicts in ${left.join(', ')}: resolve them, run node scripts/state-digest.mjs, git add them and git commit (keep the prepared message, without git's # Conflicts lines), then batch again. ${moved.length ? `The renumbering is kept (${branch} was at ${old.slice(0, 7)})` : 'Nothing was renumbered'}`);
+  const c = git(['commit', '-q', '-m', message]); // not --no-edit: git's "# Conflicts" note would follow the trailer if (c.status !== 0) die(`the merge could not be committed: ${(c.stdout + c.stderr).trim()}`);
   console.log(`${ref} merged into ${branch} at ${git(['rev-parse', '--short', 'HEAD']).stdout.trim()}. Batch again (D227): node scripts/stack.mjs batch${process.env.CLAUDE_CODE_REMOTE ? ' --no-tag' : ''}${moved.length ? `; then push with git push --force-with-lease origin ${branch}, as its commits were rewritten` : ''}`);
 } else if (cmd === 'status') {
   const q = read();

@@ -10,49 +10,55 @@ import { renumberMap, mapText, mapQueue, mergeQueues, joinAdditions, decisionIds
 
 const scripts = join(dirname(fileURLToPath(import.meta.url)), '..');
 
-test('own numbers all past main\'s highest are kept', () => assert.equal(renumberMap([5, 6], [1, 2, 4]).size, 0));
+test('own numbers all past main\'s highest are kept, gaps and all', () => assert.equal(renumberMap([6, 8], [1, 2, 4]).size, 0));
+// Id-shaped fixtures stay below the base's counters when it was written: a sync rewrites the branch's own files, this one too.
 test('own numbers that main took move, in order, past main\'s highest', () => assert.deepEqual([...renumberMap([3, 4], [1, 2, 3, 4, 5])], [[3, 6], [4, 7]]));
 test('an own number below main\'s highest moves though main never used it', () => assert.deepEqual([...renumberMap([3, 9], [1, 2, 7])], [[3, 8], [9, 9]].filter(([a, b]) => a !== b)));
 test('no own numbers, no map', () => assert.equal(renumberMap([], [1, 2]).size, 0));
 
-const maps = { L: new Map([[497, 501], [498, 502]]), D: new Map([[233, 236]]), green: new Map([[171, 173]]) };
+const maps = { L: new Map([[97, 101], [98, 102]]), D: new Map([[33, 36]]), green: new Map([[71, 73]]) };
 test('a text\'s own ids are replaced in one pass, never twice', () => {
-  const m = { L: new Map([[497, 498], [498, 499]]), D: new Map(), green: new Map() };
-  assert.equal(mapText('L-498 then L-499', m), 'L-499 then L-499');
+  const m = { L: new Map([[97, 98], [98, 99]]), D: new Map(), green: new Map() };
+  assert.equal(mapText('L-097 then L-098', m), 'L-098 then L-099');
 });
 test('each kind is replaced where it stands as a word: a folder, a tag, a row', () => {
-  assert.equal(mapText('docs/loops/stack/L-498-renumber/ and .green/green-173/ and | D233 | and D233\'s and (L-499)', maps), 'docs/loops/stack/L-501-renumber/ and .green/green-174/ and | D236 | and D236\'s and (L-502)');
+  assert.equal(mapText('docs/loops/stack/L-097-renumber/ and .green/green-71/ and | D33 | and D33\'s and (L-098)', maps), 'docs/loops/stack/L-101-renumber/ and .green/green-73/ and | D36 | and D36\'s and (L-102)');
 });
 test('an id inside a longer word or number is left alone', () => {
-  for (const s of ['#D233AA', 'L-4970', 'XL-497', 'D2330', 'agreen-171', 'green-1710', 'ID233']) assert.equal(mapText(s, maps), s, s);
+  for (const s of ['#D33AA', 'L-0970', 'XL-097', 'D330', 'agreen-71', 'green-1710', 'ID33']) assert.equal(mapText(s, maps), s, s);
 });
-test('a number not in the map is left alone', () => assert.equal(mapText('L-496 D232 green-170', maps), 'L-496 D232 green-170'));
+test('a number not in the map is left alone', () => assert.equal(mapText('L-096 D32 green-70', maps), 'L-096 D32 green-70'));
 
 const layer = (id, over = {}) => ({ id, slug: id.toLowerCase(), title: id, files: [], after: [], state: 'done', ...over });
 test('a queue is mapped: ids, after, green marks, the counters and the commits', () => {
-  const q = { next: 499, green: 171, layers: [layer('L-496', { green: 'green-170' }), layer('L-498', { commit: 'aaaaaaa', green: 'green-173' }), layer('L-499', { after: ['L-498'], commit: 'bbbbbbb' })] };
+  const q = { next: 99, green: 71, layers: [layer('L-096', { green: 'green-70' }), layer('L-097', { commit: 'aaaaaaa', green: 'green-71' }), layer('L-098', { after: ['L-097'], commit: 'bbbbbbb' })] };
   const out = JSON.parse(mapQueue(JSON.stringify(q, null, 2) + '\n', maps, new Map([['aaaaaaa0000', 'ccccccc1111']])));
-  assert.deepEqual(out.layers.map((l) => l.id), ['L-496', 'L-501', 'L-502']);
-  assert.equal(out.next, 503); assert.equal(out.green, 173);
-  assert.deepEqual(out.layers[2].after, ['L-501']); assert.equal(out.layers[1].green, 'green-174'); assert.equal(out.layers[0].green, 'green-170');
+  assert.deepEqual(out.layers.map((l) => l.id), ['L-096', 'L-101', 'L-102']);
+  assert.equal(out.next, 103); assert.equal(out.green, 73);
+  assert.deepEqual(out.layers[2].after, ['L-101']); assert.equal(out.layers[1].green, 'green-73'); assert.equal(out.layers[0].green, 'green-70');
   assert.equal(out.layers[1].commit, 'ccccccc', 'a commit the rewrite moved is named by its new hash, as short');
   assert.equal(out.layers[2].commit, 'bbbbbbb', 'a commit the rewrite did not see is kept');
-  const gone = JSON.parse(mapQueue(JSON.stringify(q), maps, new Map(), new Set([173])));
-  assert.equal(gone.layers[1].green, undefined, 'a superseded record\'s mark is dropped'); assert.equal(gone.layers[0].green, 'green-170', 'another is kept');
+  const gone = JSON.parse(mapQueue(JSON.stringify(q), maps, new Map(), new Set([73])));
+  assert.equal(gone.layers[1].green, undefined, 'a superseded record\'s mark is dropped'); assert.equal(gone.layers[0].green, 'green-70', 'another is kept');
 });
 test('a queue with nothing to map keeps its counters', () => {
-  const q = { next: 498, green: 170, layers: [layer('L-498')] };
+  const q = { next: 98, green: 70, layers: [layer('L-097')] };
   assert.deepEqual(JSON.parse(mapQueue(JSON.stringify(q), { L: new Map(), D: new Map(), green: new Map() }, new Map())), q);
 });
 
 test('queues merge: main\'s layers, then the branch\'s own; counters and counts the highest', () => {
-  const base = { next: 497, green: 170, layers: [layer('L-496')] };
-  const theirs = { next: 499, green: 172, greenPlatform: 'linux', greenCounts: { total: 5, linux: { total: 10, chromium: 4 } }, layers: [layer('L-496'), layer('L-498'), layer('L-499')] };
-  const ours = { next: 501, green: 173, greenPlatform: 'linux', greenCounts: { total: 6, linux: { total: 9, chromium: 5 } }, layers: [layer('L-496'), layer('L-499'), layer('L-500')] };
+  const base = { next: 97, green: 70, layers: [layer('L-096')] };
+  const theirs = { next: 99, green: 72, greenPlatform: 'linux', greenCounts: { total: 5, linux: { total: 10, chromium: 4 } }, layers: [layer('L-096'), layer('L-097'), layer('L-098')] };
+  const ours = { next: 101, green: 73, greenPlatform: 'linux', greenCounts: { total: 6, linux: { total: 9, chromium: 5 } }, layers: [layer('L-096'), layer('L-099'), layer('L-100')] };
   const { queue, conflicts } = mergeQueues(base, ours, theirs);
-  assert.deepEqual(queue.layers.map((l) => l.id), ['L-496', 'L-498', 'L-499', 'L-499', 'L-500']);
-  assert.equal(queue.next, 501); assert.equal(queue.green, 173); assert.deepEqual(conflicts, []);
+  assert.deepEqual(queue.layers.map((l) => l.id), ['L-096', 'L-097', 'L-098', 'L-099', 'L-100']);
+  assert.equal(queue.next, 101); assert.equal(queue.green, 73); assert.deepEqual(conflicts, []);
   assert.deepEqual(queue.greenCounts, { total: 6, linux: { total: 10, chromium: 5 } });
+});
+test('the stored counts merge three ways: a side that kept the base\'s takes the other\'s, so a count main lowered on purpose stays lowered', () => {
+  const q = (n, counts) => ({ next: 1, green: n, layers: [], greenCounts: counts });
+  assert.deepEqual(mergeQueues(q(1, { total: 100 }), q(1, { total: 100 }), q(2, { total: 90 })).queue.greenCounts, { total: 90 });
+  assert.deepEqual(mergeQueues(q(1, { total: 100 }), q(3, { total: 80 }), q(2, { total: 100 })).queue.greenCounts, { total: 80 });
 });
 test('a base-era layer is merged three ways: the side that changed it wins, main when both did', () => {
   const base = { next: 3, green: 0, layers: [layer('L-001'), layer('L-002'), layer('L-003')] };
@@ -68,7 +74,7 @@ test('an own layer whose id main holds is refused, not dropped', () => {
 });
 
 const conflict = (ours, base, theirs) => `a\n<<<<<<< ours\n${ours}||||||| base\n${base}=======\n${theirs}>>>>>>> theirs\nz\n`;
-test('a conflict that only adds lines on both sides is joined, main\'s first', () => assert.equal(joinAdditions(conflict('| D236 |\n', '', '| D233 |\n| D234 |\n')), 'a\n| D233 |\n| D234 |\n| D236 |\nz\n'));
+test('a conflict that only adds lines on both sides is joined, main\'s first', () => assert.equal(joinAdditions(conflict('| D36 |\n', '', '| D33 |\n| D34 |\n')), 'a\n| D33 |\n| D34 |\n| D36 |\nz\n'));
 test('a conflict that edits a line is left for a person', () => assert.equal(joinAdditions(conflict('x2\n', 'x\n', 'x3\n')), null));
 test('a file without a conflict is returned as it is', () => assert.equal(joinAdditions('a\nb\n'), 'a\nb\n'));
 
@@ -80,7 +86,7 @@ test('the ids are read where they are defined', () => {
 });
 
 // End to end: main and a branch both took L-003, D2 and green-1 after the base; the branch syncs.
-const repoWith = () => {
+const repoWith = ({ mainBatch = true } = {}) => {
   const repo = realpathSync(mkdtempSync(join(tmpdir(), 'affine-sync-')));
   const env = { ...Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_') && k !== 'CLAUDE_CODE_REMOTE')), GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1', GIT_AUTHOR_NAME: 'x', GIT_AUTHOR_EMAIL: 'x@example.com', GIT_COMMITTER_NAME: 'x', GIT_COMMITTER_EMAIL: 'x@example.com', STACK_ROOT: repo };
   const sh = (c, args) => spawnSync(c, args, { cwd: repo, encoding: 'utf8', env });
@@ -94,7 +100,7 @@ const repoWith = () => {
   put('package.json', '{"version":"1.0.0"}\n'); put('.gitignore', '.claude/worktrees/\nnode_modules/\n.green/\n');
   put('docs/STATE.md', '# S\n\n## Open decisions (r)\n\n- none\n\n## Known gaps\n\n### Tracked (t)\n\n- a\n');
   put('docs/decisions.md', '# D\n\n| Id | What |\n|---|---|\n| D1 | first |\n');
-  put('code.txt', 'one\ntwo\nthree\n');
+  put('code.txt', 'one\ntwo\nthree\n'); put('future.txt', 'L-003 is planned\n');
   const l1 = layer('L-001', { files: ['code.txt'] }), l2 = layer('L-002', { files: ['code.txt'] });
   queue({ next: 3, green: 0, layers: [l1, l2] }); put('docs/loops/stack/L-001-l-001/log.md', '| x | added |\n'); put('docs/loops/stack/L-002-l-002/log.md', '| x | added |\n');
   sh('node', ['scripts/state-digest.mjs']); git('init', '-q', '-b', 'main'); commit('base');
@@ -102,22 +108,23 @@ const repoWith = () => {
   put('main.txt', 'L-003 is main\'s\n'); put('docs/decisions.md', `${get('docs/decisions.md')}| D2 | main's |\n`);
   put('docs/loops/stack/L-003-main/log.md', '| x | main\'s L-003 |\n'); queue({ next: 4, green: 0, layers: [l1, l2, layer('L-003', { slug: 'main', files: ['main.txt'] })] });
   const m3 = commit('L-003: main\'s');
-  queue({ next: 4, green: 1, layers: [l1, l2, layer('L-003', { slug: 'main', files: ['main.txt'], green: 'green-1' })] }); commit(`green-1: the full check at ${m3.slice(0, 7)}, 9 passes`);
+  if (mainBatch) { queue({ next: 4, green: 1, layers: [l1, l2, layer('L-003', { slug: 'main', files: ['main.txt'], green: 'green-1' })] }); commit(`green-1: the full check at ${m3.slice(0, 7)}, 9 passes`); }
   // the branch, from the base: its own L-003 (code, its folder, D2), green-1
-  git('checkout', '-q', '-b', 'claude/x', 'HEAD~2');
+  git('checkout', '-q', '-b', 'claude/x', mainBatch ? 'HEAD~2' : 'HEAD~1');
   put('code.txt', 'one\ntwo\nthree\nL-003 and D2 wrote this\n'); put('docs/decisions.md', `${get('docs/decisions.md')}| D2 | the branch's, after D1 |\n`);
   put('docs/loops/stack/L-003-own/brief.md', '# L-003: own\n\nSee D2.\n'); queue({ next: 4, green: 0, layers: [l1, l2, layer('L-003', { slug: 'own', files: ['code.txt'] })] });
   const b3 = commit('L-003: own, by D2');
   queue({ next: 4, green: 1, layers: [l1, l2, layer('L-003', { slug: 'own', files: ['code.txt'], commit: b3.slice(0, 7), green: 'green-1' })] }); put('docs/loops/stack/L-003-own/log.md', '| x | in green-1 |\n');
   commit(`green-1: the full check at ${b3.slice(0, 7)}, 9 passes`);
   git('tag', 'green-1', b3); mkdirSync(join(repo, '.green/green-1'), { recursive: true });
+  put('docs/loops/stack/L-003-own/shots/a.png', 'ignored\n'); put('.gitignore', `${get('.gitignore')}docs/loops/**/shots/\n`); commit('ignore shots');
   return { repo, git, put, get, stack, sh };
 };
 
 test('sync renumbers the branch\'s own layer, decision and record past main\'s, and merges main in', () => {
-  const { repo, git, get, stack } = repoWith();
+  const { repo, git, get, put, stack } = repoWith();
   try {
-    const old = git('rev-parse', 'HEAD');
+    const old = git('rev-parse', 'HEAD'), when = git('log', '-1', '--format=%an %ae %aI %cI', 'HEAD~2');
     const r = stack('sync', 'main'); assert.equal(r.status, 0, r.stdout + r.stderr);
     assert.match(r.stdout, /L-003 → L-004/); assert.match(r.stdout, /D2 → D3/); assert.match(r.stdout, /green-1 → green-2/); assert.match(r.stdout, new RegExp(old.slice(0, 7)));
     const q = JSON.parse(get('docs/loops/stack/queue.json'));
@@ -136,12 +143,23 @@ test('sync renumbers the branch\'s own layer, decision and record past main\'s, 
     assert.ok(record[1], 'the record is renumbered and superseded: no workflow tags a tree no check ran on');
     assert.ok(!git('log', '--format=%s', 'main..HEAD').split('\n').some((s) => /^green-\d+: the full check/.test(s)), 'no record is left for the green-tag workflow');
     assert.match(git('log', '-1', '--format=%s', record[1]), /^L-004: own, by D3$/);
+    assert.equal(git('log', '-1', '--format=%an %ae %aI %cI', record[1]), when, 'the rewrite keeps the author and both dates');
+    assert.equal(get('future.txt'), 'L-003 is planned\n', 'a file the branch never changed is not mapped, though it names an own id');
+    assert.ok(existsSync(join(repo, 'docs/loops/stack/L-004-own/shots/a.png')) && !existsSync(join(repo, 'docs/loops/stack/L-003-own')), 'ignored files follow their folder');
+    assert.ok(!git('log', '-1', '--format=%B', 'HEAD').includes('# Conflicts'), 'the merge message is ours, with its trailer last');
+    assert.match(git('log', '-1', '--format=%B', 'HEAD').trim(), /Co-Authored-By: [^\n]+$/);
     assert.equal(git('rev-parse', 'HEAD^2'), git('rev-parse', 'main'), 'main is merged in');
     assert.equal(git('status', '--porcelain'), '', 'the tree is clean after');
     assert.equal(git('tag', '--list', 'green-*'), '', 'the superseded record\'s local tag is deleted, never moved to a tree no check ran on');
     assert.ok(existsSync(join(repo, '.green/green-2')) && !existsSync(join(repo, '.green/green-1')), 'the kept batch moves with its number');
     assert.match(get('docs/STATE.digest.md'), /green-2/, 'the digest is written again from the merged queue');
     const again = stack('sync', 'main'); assert.equal(again.status, 0, again.stderr); assert.match(again.stdout, /already holds main/);
+    // main then takes green-2, the number the superseded record burned: a second sync moves the branch's past it, and leaves the first sync's message as it was.
+    git('checkout', '-q', 'main'); put('docs/loops/stack/queue.json', JSON.stringify({ ...JSON.parse(get('docs/loops/stack/queue.json')), green: 2 }, null, 2) + '\n'); git('commit', '-qam', `green-2: the full check at ${git('rev-parse', '--short=7', 'HEAD')}, 9 passes`); git('checkout', '-q', 'claude/x');
+    const first = git('log', '-1', '--format=%s', 'HEAD');
+    const second = stack('sync', 'main'); assert.equal(second.status, 0, second.stdout + second.stderr); assert.match(second.stdout, /green-2 → green-3/);
+    assert.match(get('docs/loops/stack/L-004-own/log.md'), /in green-3/);
+    assert.ok(git('log', '--format=%s', 'main..HEAD').split('\n').includes(first), 'a sync\'s own message is not renumbered again');
   } finally { rmSync(repo, { recursive: true, force: true }); }
 });
 
@@ -176,5 +194,14 @@ test('a chain of kept batches (green-1 to 2, green-2 to 3) moves the highest fir
     const r = stack('sync', 'main'); assert.equal(r.status, 0, r.stdout + r.stderr); assert.match(r.stdout, /green-1 → green-2, green-2 → green-3/);
     assert.equal(readFileSync(join(repo, '.green/green-2/which'), 'utf8'), 'one\n'); assert.equal(readFileSync(join(repo, '.green/green-3/which'), 'utf8'), 'two\n');
     assert.ok(!existsSync(join(repo, '.green/green-1')));
+  } finally { rmSync(repo, { recursive: true, force: true }); }
+});
+
+test('a superseded record that keeps its number still loses its local tag', () => {
+  const { repo, git, stack } = repoWith({ mainBatch: false });
+  try {
+    const r = stack('sync', 'main'); assert.equal(r.status, 0, r.stdout + r.stderr); assert.doesNotMatch(r.stdout, /green-1 →/);
+    assert.equal(git('tag', '--list', 'green-*'), '');
+    assert.ok(git('log', '--format=%s', 'main..HEAD').split('\n').some((s) => s.startsWith('green-1 (superseded by sync, D227)')));
   } finally { rmSync(repo, { recursive: true, force: true }); }
 });

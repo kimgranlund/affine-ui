@@ -1,5 +1,5 @@
 {
-  "next": 499,
+  "next": 500,
   "green": 170,
   "layers": [
     {
@@ -13534,6 +13534,33 @@
       "finished": "2026-12-18T17:24:03Z",
       "checked": "static",
       "commit": "095e03b"
+    },
+    {
+      "id": "L-499",
+      "slug": "fable-s-review-of-renumber-on-sync-fixtu",
+      "title": "Fable's review of renumber on sync: fixtures sync cannot rewrite, the keep-past rule tested, a superseded record's tag deleted and its number kept own, the merge message clean, the counts floor three ways, ignored files follow their folder, true sentences, renumber.mjs audited",
+      "files": [
+        "scripts/stack.mjs",
+        "scripts/renumber.mjs",
+        "scripts/test/renumber.test.mjs",
+        "scripts/lane-gate.mjs",
+        "scripts/test/lane-gate.test.mjs",
+        "scripts/CONTEXT.md",
+        "docs/decisions.md",
+        "docs/STATE.md",
+        ".claude/CONTEXT.md"
+      ],
+      "after": [
+        "L-498"
+      ],
+      "state": "done",
+      "asked": "2026-12-18T17:55:48Z",
+      "base": "e519180",
+      "started": "2026-12-18T17:55:48Z",
+      "before": [],
+      "finished": "2026-12-18T18:05:09Z",
+      "checked": "static",
+      "commit": "a037465"
     }
   ],
   "greenCounts": {
