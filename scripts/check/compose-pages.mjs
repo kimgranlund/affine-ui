@@ -73,7 +73,7 @@ async function draw(context, base, html, shows, over = {}, fast = false, props =
       const body = [...document.body.querySelectorAll('*')];
       const bodyTags = [...new Set(body.map((e) => e.localName).filter((t) => t.startsWith('ui-')))].sort();
       const links = [...document.querySelectorAll('link[rel=stylesheet]')];
-      const emptySheets = links.filter((l) => { const h = l.getAttribute('href'); if (!l.sheet) return true; return h.startsWith('/tokens/') && !l.sheet.cssRules.length; }).map((l) => l.getAttribute('href'));
+      const emptySheets = links.filter((l) => { const h = l.getAttribute('href'); if (!l.sheet) return true; try { return h.startsWith('/tokens/') && !l.sheet.cssRules.length; } catch { return true; } }).map((l) => l.getAttribute('href'));
       const box = (e) => { const r = e.getBoundingClientRect(); return e.getClientRects().length > 0 && r.width > 0 && r.height > 0; };
       const ownText = (e) => [...e.childNodes].filter((n) => n.nodeType === 3).map((n) => n.data).join('').trim();
       const notDrawn = shows.drawn.filter((t) => !body.some((e) => ownText(e) === t && box(e)));
@@ -151,7 +151,7 @@ export async function composePages({ context, base, name, check }) {
     fx.push(['the declined message printed in base', faultsOf(await draw(context, base, cb.html.replace('</ui-stack>', '<p>Your card was declined</p></ui-stack>'), cb.shows), cb.shows), ['drawn']]);
     fx.push(['a stylesheet link dropped', faultsOf(await draw(context, base, cb.html.replace(/\n\s*<link rel="stylesheet" href="\/tokens\/tokens\.motion\.css">/, ''), cb.shows), cb.shows), ['sheets']]);
     fx.push(['the theme link dropped', themedRules(await themeCheck(noThemeLink(themed.html)), null), ['theme', 'sheets']]);
-    for (const [what, f, rules] of fx) if (!red(f, rules)) fxProblems.push(`fixture not red for its own reason: ${what} (red: ${Object.keys(f).join(', ') || 'none'}; expected ${rules[0]} red, and none but ${rules.join(', ')})`);
+    for (const [what, f, rules] of fx) if (!red(f, rules)) fxProblems.push(`fixture not red for its own reason: ${what} (red: ${Object.keys(f).join(', ') || 'none'}; expected ${rules[0]} red, and none but ${rules.join(', ')})${f.load ? `: ${String(f.load).slice(0, 200)}` : ''}`);
   } else fxProblems.push('no checkout pages for the fixtures');
   check(!problems.length, `${name}: compose's exports drawn: the checkout script's ${pages.length} screens and states (checkout, checkout declined, done), each exported by the kernel with base=/ and drawn at 320px, load with no error or failed request, define each ui-* tag they print (done prints none), load every stylesheet (the token sheets with rules), draw a ui-button one control height tall, do not scroll sideways, draw the state's text and the bound email and no hidden element; the same checkout in ${THEME} with ${TOKEN} ${TOKEN_TO} carries the theme, its constant and the change, which adds its height to the button's`, problems.join(' | '));
   check(fx.length === 13 && !fxProblems.length, `${name}: compose's exports drawn: a misspelt define path, a console error, an emptied button stylesheet, an emptied token stylesheet, a stylesheet link dropped, a block wider than 320px, the declined message styled away, the declined message printed in base, the bound email emptied, [hidden] drawn as a block, the token block dropped, the theme alone measured as the changed token and the theme link dropped each turn their named rule red and no rule outside its list, on fixtures`, fxProblems.join(' | '));
