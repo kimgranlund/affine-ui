@@ -33,7 +33,7 @@ export const packageSources = async () => packageSourcesSync();
  * kit: kit/**.js and .css less kit/test, as core/, components/, patterns/, blocks/ and shells/ (the `kit/` dropped, so every relative import keeps its target).
  * catalog: scripts/validate.mjs as bin/validate.mjs; the rest of it is generated (packageGenerated).
  * icons: no repo file lands there; its modules, registry.json and LICENSE (the repo's text and Phosphor's notice) are generated from @phosphor-icons/core (packageGenerated).
- * compose (D225): compose/*.js and the generated compose/registry.json at the root, compose/doors/cli.mjs, mcp.mjs, store.mjs, preview.mjs and preview.html in doors/; its world.mjs and world.json are generated.
+ * compose (D225): compose/*.js and the generated compose/registry.json at the root, compose/doors/cli.mjs, mcp.mjs, store.mjs, preview.mjs, preview.html, chat.mjs and model.mjs in doors/; its world.mjs and world.json are generated.
  */
 export function packagePlan(name, files) {
   if (name === 'icons') return []; // everything in it is generated, its LICENSE too

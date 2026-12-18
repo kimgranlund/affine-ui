@@ -168,9 +168,9 @@ section('packages');
     // The icons package (D223), from the installed Phosphor assets read here, not from iconNames() or the plan: every file of each weight's folder is one module of that weight, its name the file's without the weight's suffix.
     for (const f of ['registry.json', 'LICENSE', 'CHANGELOG.md', 'llms.txt']) expected['icons'].add(f);
     for (const w of Object.values(iconWeights())) for (const f of await readdir(at('node_modules/@phosphor-icons/core/assets', w))) if (f.endsWith('.svg')) expected['icons'].add(`${w}/${f.slice(0, -4).replace(new RegExp(`-${w}$`), '')}.js`);
-    // The compose package (D225), from the folder itself: every module of the kernel, the four doors and the preview's page it copies, and what the build writes (its world and world.json, llms.txt, CHANGELOG.md).
+    // The compose package (D225), from the folder itself: every module of the kernel, the six doors and the preview's page it copies, and what the build writes (its world and world.json, llms.txt, CHANGELOG.md).
     for (const f of await readdir(at('compose'))) if (f.endsWith('.js')) expected.compose.add(f);
-    for (const f of ['doors/cli.mjs', 'doors/mcp.mjs', 'doors/store.mjs', 'doors/preview.mjs', 'doors/preview.html', 'doors/world.mjs', 'world.js', 'world.json', 'registry.json', 'llms.txt', 'CHANGELOG.md']) expected.compose.add(f);
+    for (const f of ['doors/cli.mjs', 'doors/mcp.mjs', 'doors/store.mjs', 'doors/preview.mjs', 'doors/preview.html', 'doors/chat.mjs', 'doors/model.mjs', 'doors/world.mjs', 'world.js', 'world.json', 'registry.json', 'llms.txt', 'CHANGELOG.md']) expected.compose.add(f);
   }
   // Files a package holds that no source line above names, each with its reason (package.json and README.md are the templates under packages/).
   const LICENSE_WHY = 'the root LICENSE, copied by the plan (D135)';

@@ -1,5 +1,5 @@
 {
-  "next": 494,
+  "next": 495,
   "green": 169,
   "layers": [
     {
@@ -13418,6 +13418,41 @@
       "checked": "static",
       "commit": "a932236",
       "green": "green-169"
+    },
+    {
+      "id": "L-494",
+      "slug": "compose-chat-one-model-loop-in-the-local",
+      "title": "Compose chat: one model loop in the local process (doors/model.mjs), affine-ui-compose <file> chat in the terminal and in the preview page, the key read only there",
+      "files": [
+        "compose/doors/model.mjs",
+        "compose/doors/chat.mjs",
+        "compose/doors/preview.mjs",
+        "compose/doors/preview.html",
+        "compose/doors/cli.mjs",
+        "compose/test/chat.test.mjs",
+        "compose/test/doors.test.mjs",
+        "scripts/check/compose.mjs",
+        "scripts/build/package-paths.mjs",
+        "scripts/build/packages.mjs",
+        "scripts/check/package-rules.mjs",
+        "scripts/check/packages.mjs",
+        "packages/compose/README.md",
+        "compose/INDEX.md",
+        "compose/CONTEXT.md",
+        "docs/decisions.md",
+        "docs/STATE.md"
+      ],
+      "after": [
+        "L-493"
+      ],
+      "state": "done",
+      "asked": "2026-12-18T00:41:27Z",
+      "base": "8152cf7",
+      "started": "2026-12-18T00:41:27Z",
+      "before": [],
+      "finished": "2026-12-18T00:59:11Z",
+      "checked": "static",
+      "commit": "7653aef"
     }
   ],
   "greenCounts": {

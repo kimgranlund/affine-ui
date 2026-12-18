@@ -20,6 +20,8 @@ doors/world.mjs  what a session reads from the repo: the catalog, the validator,
 doors/store.mjs  a document file: opened by replaying its script, saved whole
 doors/cli.mjs    `node compose/doors/cli.mjs <file> '<line>'`, `--plan`, `-` for a script on stdin, `mcp`, `describe`
 doors/mcp.mjs    the MCP server over stdio, four tools (describe, read, plan, edit), hand-written (D209)
+doors/model.mjs  the chat's model loop: words in, the Messages API's tool loop over the four tools as the agent, the key read here only (D233)
+doors/chat.mjs   `<file> chat`: the preview with a chat panel, and a prompt in the terminal; `/line` is the person's own (D233)
 doors/preview.mjs  `<file> preview`: a local page (preview.html) of every screen in every state, redrawn when the file changes (D233)
 test/            Node tests, with `rules.mjs` (what every table row is held to) and a recorded script
 ```
