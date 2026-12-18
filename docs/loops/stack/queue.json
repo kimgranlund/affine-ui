@@ -1,5 +1,5 @@
 {
-  "next": 505,
+  "next": 506,
   "green": 175,
   "layers": [
     {
@@ -13634,6 +13634,29 @@
       "finished": "2026-12-18T23:27:00Z",
       "checked": "static",
       "commit": "dfcb346"
+    },
+    {
+      "id": "L-505",
+      "slug": "the-review-s-notes-on-l-500-the-parking-",
+      "title": "The review's notes on L-503: the parking folder goes, origin ahead is refused, a failed fetch is said, messages name the new branch",
+      "files": [
+        "scripts/stack.mjs",
+        "scripts/test/renumber.test.mjs"
+      ],
+      "after": [
+        "L-504"
+      ],
+      "state": "done",
+      "asked": "2026-12-18T23:35:49Z",
+      "base": "caa893e",
+      "started": "2026-12-18T23:35:49Z",
+      "before": [
+        "scripts/stack.mjs",
+        "scripts/test/renumber.test.mjs"
+      ],
+      "finished": "2026-12-18T23:38:59Z",
+      "checked": "static",
+      "commit": "29f2ef0"
     }
   ],
   "greenCounts": {

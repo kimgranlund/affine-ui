@@ -35,7 +35,7 @@
 // "WebKit owed to the batch"). `batch` never passes it, refuses on a locked screen, prints the owed stack layers, and a green batch clears their mark. Commits end with COAUTHOR.
 // Publish only a green tag's kept pages, .green/green-<n>/. Exit 1: refused, and why.
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, appendFileSync, writeFileSync, readFileSync, symlinkSync, rmSync, cpSync, realpathSync, statSync, renameSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, appendFileSync, writeFileSync, readFileSync, symlinkSync, rmSync, cpSync, realpathSync, statSync, renameSync, rmdirSync } from 'node:fs';
 import { join, dirname, basename, resolve, relative } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -471,8 +471,9 @@ if (cmd === 'add') {
   const records = subjects([`${main}..HEAD`]).map((s) => /^green-(\d+): the full check at ([0-9a-f]{7,40})/.exec(s)).filter(Boolean).map(([, n, sha]) => ({ n: Number(n), sha }));
   // The branch as origin holds it, if it does: commits already pushed cannot be replaced by a plain push, and a force push is refused (.claude/settings.json).
   const hasOrigin = git(['remote', 'get-url', 'origin']).status === 0;
-  if (hasOrigin) git(['fetch', '-q', 'origin', branch]);
+  if (hasOrigin) { const f = git(['fetch', '-q', 'origin', branch]); if (f.status !== 0 && !/couldn't find remote ref/i.test(f.stderr)) console.error(`git fetch origin ${branch} failed (${f.stderr.trim().split('\n')[0]}): what origin holds is read from the last fetch`); }
   const pushed = hasOrigin ? git(['rev-parse', '--verify', '-q', `refs/remotes/origin/${branch}^{commit}`]).stdout.trim() : '';
+  if (pushed && git(['merge-base', '--is-ancestor', pushed, old]).status !== 0) die(`origin/${branch} has commits ${branch} lacks: pull them first (git merge origin/${branch}), then sync`);
   let into = branch;
   if (moved.length) {
     const range = git(['rev-list', '--reverse', '--topo-order', '--parents', `${main}..HEAD`]).stdout.split('\n').filter(Boolean).map((l) => l.split(' '));
@@ -501,7 +502,7 @@ if (cmd === 'add') {
     if (moving.length) mkdirSync(parked, { recursive: true });
     for (const [a] of moving) renameSync(join(root, '.green', `green-${a}`), join(parked, `green-${a}`));
     for (const [a, b] of moving) { const to = join(root, '.green', `green-${b}`); if (existsSync(to)) console.error(`.green/green-${b} is not the branch's: its kept batch green-${a} stays in ${relative(root, parked)}/green-${a}`); else renameSync(join(parked, `green-${a}`), to); }
-    if (moving.length) try { rmSync(parked); } catch { /* a folder left there is named above */ }
+    if (moving.length) try { rmdirSync(parked); } catch { /* not empty: a folder left there is named above */ }
     // What git ignores in an own stack layer's folder (its shots) follows the folder to its new number.
     for (const l of qHead.layers.filter((x) => maps.L.has(Number(x.id.slice(2))))) {
       const from = join(dir, `${l.id}-${l.slug}`), to = join(dir, `L-${String(maps.L.get(Number(l.id.slice(2)))).padStart(3, '0')}-${l.slug}`);
@@ -511,7 +512,7 @@ if (cmd === 'add') {
   } else console.log(`no number of ${branch} collides with ${ref}'s: nothing renumbered`);
   const message = `sync: ${ref} (${main.slice(0, 7)}) into ${into}${moved.length ? `; renumbered ${moved.join(', ')}` : ''} (D227)\n\n${COAUTHOR}`;
   const m = git(['merge', '--no-ff', '--no-commit', '-m', message, main]);
-  if (m.status !== 0 && !existsSync(resolve(root, git(['rev-parse', '--git-path', 'MERGE_HEAD']).stdout.trim()))) die(`git merge ${ref} did not start: ${(m.stdout + m.stderr).trim()}${moved.length ? ` (the renumbering is kept; ${branch} was at ${old.slice(0, 7)})` : ''}`);
+  if (m.status !== 0 && !existsSync(resolve(root, git(['rev-parse', '--git-path', 'MERGE_HEAD']).stdout.trim()))) die(`git merge ${ref} did not start: ${(m.stdout + m.stderr).trim()}${moved.length ? ` (the renumbering is kept on ${into}; ${branch} was at ${old.slice(0, 7)})` : ''}`);
   const unmerged = () => git(['diff', '--name-only', '--diff-filter=U']).stdout.split('\n').filter(Boolean);
   // The queue is merged as JSON, whatever git made of it; the joined records' blocks that only add lines are joined; the digest is written again from the merged sources.
   const merged = R.mergeQueues(JSON.parse(show(base, R.QUEUE) ?? '{"next":1,"green":0,"layers":[]}'), json('HEAD'), qMain);
@@ -524,7 +525,7 @@ if (cmd === 'add') {
   }
   if (existsSync(join(root, DIGEST)) && !unmerged().includes('docs/STATE.md')) { try { writeDigest(root, merged.queue); git(['add', '--', DIGEST]); } catch (error) { console.error(`the digest was not written: ${error.message}`); } }
   const left = unmerged().filter((p) => p !== DIGEST || unmerged().includes('docs/STATE.md'));
-  if (left.length) die(`${ref} is merged in but for conflicts in ${left.join(', ')}: resolve them, run node scripts/state-digest.mjs, git add them and git commit (keep the prepared message, without git's # Conflicts lines), then batch again. ${moved.length ? `The renumbering is kept (${branch} was at ${old.slice(0, 7)})` : 'Nothing was renumbered'}`);
+  if (left.length) die(`${ref} is merged in but for conflicts in ${left.join(', ')}: resolve them, run node scripts/state-digest.mjs, git add them and git commit (keep the prepared message, without git's # Conflicts lines), then batch again. ${moved.length ? `The renumbering is kept on ${into} (${branch} was at ${old.slice(0, 7)})` : 'Nothing was renumbered'}`);
   // not --no-edit: git's "# Conflicts" note would follow the trailer
   const c = git(['commit', '-q', '-m', message]);
   if (c.status !== 0) die(`the merge could not be committed: ${(c.stdout + c.stderr).trim()}. ${ref} is merged in the index: fix the cause and git commit, then batch again`);

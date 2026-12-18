@@ -233,6 +233,7 @@ test('kept batches that move down (green-4 to 3, green-5 to 4) each reach their 
     const r = stack('sync', 'main'); assert.equal(r.status, 0, r.stdout + r.stderr); assert.match(r.stdout, /green-1 → green-2, green-4 → green-3, green-5 → green-4/);
     assert.deepEqual([2, 3, 4].map((n) => readFileSync(join(repo, `.green/green-${n}/which`), 'utf8')), ['1\n', '4\n', '5\n']);
     assert.ok(!existsSync(join(repo, '.green/green-1')) && !existsSync(join(repo, '.green/green-5')));
+    assert.deepEqual(readdirSync(join(repo, '.green')).filter((f) => f.startsWith('.sync-')), [], 'the parking folder goes');
   } finally { rmSync(repo, { recursive: true, force: true }); }
 });
 
@@ -256,6 +257,9 @@ test('a pushed branch whose commits sync rewrote moves to a new branch, so a pla
     assert.equal(git('rev-parse', 'claude/x'), old, 'the pushed branch is left as it was');
     assert.match(r.stdout, /git push -u origin claude\/x-r2/);
     const p = sh('git', ['push', '-q', 'origin', 'claude/x-r2']); assert.equal(p.status, 0, p.stderr);
+    // origin ahead of the branch (another session pushed): refused, nothing rewritten.
+    git('checkout', '-q', 'claude/x'); git('commit', '-q', '--allow-empty', '-m', 'pushed elsewhere'); git('push', '-q', 'origin', 'claude/x'); git('reset', '-q', '--hard', 'HEAD~1');
+    const ahead = stack('sync', 'main'); assert.equal(ahead.status, 1, ahead.stdout); assert.match(ahead.stderr, /pull them first/); assert.equal(git('rev-parse', 'HEAD'), old);
     // A branch whose pushed commits the sync kept is pushed as it is.
     const plain = repoWith({ mainBatch: false });
     try {
