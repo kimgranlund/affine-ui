@@ -76,3 +76,34 @@ for (const [family, { markup, open }] of Object.entries(FAMILIES)) {
     });
   }
 }
+
+// The marks: under rtl flush with the viewport's left edge where the trigger is nearer it than the popup's width; cleared at every close (open = false,
+// and removal while open, which fires no toggle); never set beside the trigger (side start or end), which this rule does not place.
+const capped = (el) => ['capped', 'capped-above', 'capped-flush'].filter((s) => el.matches(`:state(${s})`));
+for (const family of ['popover', 'hover-card', 'tooltip']) {
+  const { markup, open } = FAMILIES[family];
+  await test(`popup-room: ${family} (dir="rtl") near the left edge, capped, is flush with the viewport's left edge; the marks clear when it closes and when it is removed while open`, async () => {
+    const vh = document.documentElement.clientHeight, tall = Math.round(vh * 0.8);
+    const wide = markup(`top:${Math.round(vh / 3)}px;left:4px;`, tall).replace('Tall.</div>', 'Tall.</div><div style="width:24em"></div>');
+    await mount(`<div class="scope" dir="rtl" style="font-size:14px">${wide}</div>`);
+    const p = await open(), t = document.getElementById('t');
+    await settle(p);
+    const pb = r(p), tb = r(t);
+    eq([capped(p), pb.top >= tb.bottom - 0.05], [['capped', 'capped-flush'], true], `capped below, flush (popup ${pb.left}..${pb.right}, trigger ${tb.left}..${tb.right})`);
+    near(pb.left, 0, 'flush with the viewport\'s left edge');
+    p.open = false;
+    await until(() => !p.matches(':popover-open'), 1000); await frames();
+    eq(capped(p), [], 'open = false clears the marks');
+    p.open = true; await settle(p);
+    eq(capped(p).includes('capped'), true, 'open again: capped again');
+    p.remove();
+    eq(capped(p), [], 'removed while open: the marks are cleared');
+  });
+  await test(`popup-room: ${family} with side="start" is never marked capped, however tall`, async () => {
+    const vh = document.documentElement.clientHeight;
+    await mount(`<div class="scope" style="font-size:14px">${markup(`top:${Math.round(vh / 3)}px;left:600px;`, Math.round(vh * 0.8)).replace(' for="t"', ' for="t" side="start"')}</div>`);
+    const p = await open();
+    await settle(p);
+    eq(capped(p), [], 'beside the trigger: no mark');
+  });
+}
