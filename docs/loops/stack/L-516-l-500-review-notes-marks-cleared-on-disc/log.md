@@ -1,0 +1,5 @@
+| When (UTC) | What |
+|---|---|
+| 2026-12-18T23:27:03Z | added |
+| 2026-12-18T23:27:03Z | started at 5253733 |
+| 2026-12-18T23:54:57Z | done: static, popup-room,popover,tooltip,hover-card |

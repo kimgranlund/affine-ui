@@ -136,7 +136,7 @@ export class UITooltip extends UIElement {
     });
   }
 
-  disconnectedCallback() { this.#hover?.reset(); this.open = false; super.disconnectedCallback(); }
+  disconnectedCallback() { pinRoom(this, null); this.#hover?.reset(); this.open = false; super.disconnectedCallback(); }
 
   /** Opens it, after reading the live state: a popover the browser closed with no toggle left `open` true. */
   #show() {

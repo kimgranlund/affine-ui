@@ -108,7 +108,7 @@ export class UIPopover extends UIElement {
     });
   }
 
-  disconnectedCallback() { this.open = false; super.disconnectedCallback(); }
+  disconnectedCallback() { pinRoom(this, null); this.open = false; super.disconnectedCallback(); }
 
   #flip() {
     const was = this.open;

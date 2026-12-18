@@ -1,5 +1,5 @@
 {
-  "next": 516,
+  "next": 517,
   "green": 175,
   "layers": [
     {
@@ -13630,6 +13630,32 @@
       "finished": "2026-12-18T23:14:02Z",
       "checked": "static, popup-room,popover,tooltip,hover-card,menu,menu-item,context-menu,menubar,date-picker,popup-contract,popup-anchor",
       "commit": "894767f"
+    },
+    {
+      "id": "L-516",
+      "slug": "l-500-review-notes-marks-cleared-on-disc",
+      "title": "L-515 review notes: marks cleared on disconnect, flush/close/side tests, manifest sentences",
+      "files": [
+        "kit/components/popover/popover.js",
+        "kit/components/hover-card/hover-card.js",
+        "kit/components/tooltip/tooltip.js",
+        "kit/components/popover/popover.manifest.ts",
+        "kit/components/hover-card/hover-card.manifest.ts",
+        "kit/components/tooltip/tooltip.manifest.ts",
+        "kit/test/popup-room.test.js",
+        "docs/STATE.md"
+      ],
+      "after": [
+        "L-515"
+      ],
+      "state": "done",
+      "asked": "2026-12-18T23:27:03Z",
+      "base": "7ba92b1",
+      "started": "2026-12-18T23:27:03Z",
+      "before": [],
+      "finished": "2026-12-18T23:54:56Z",
+      "checked": "static, popup-room,popover,tooltip,hover-card",
+      "commit": "c3b9526"
     }
   ],
   "greenCounts": {
