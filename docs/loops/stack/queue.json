@@ -1,6 +1,6 @@
 {
-  "next": 500,
-  "green": 175,
+  "next": 503,
+  "green": 176,
   "layers": [
     {
       "id": "L-001",
@@ -13591,6 +13591,80 @@
       "checked": "static",
       "commit": "a037465",
       "green": "green-175"
+    },
+    {
+      "id": "L-500",
+      "slug": "block-trigger-s-dismissal-is-back-test-w",
+      "title": "block-trigger's dismissal-is-back test waits for the panel to re-arm, not for focus (the Chromium flake of green-160 and green-172)",
+      "files": [
+        "kit/test/block-trigger.test.js"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-18T21:38:12Z",
+      "base": "0424969",
+      "started": "2026-12-18T21:38:18Z",
+      "before": [
+        "kit/test/block-trigger.test.js",
+        "scripts/CONTEXT.md",
+        "scripts/check/compose-pages.mjs",
+        "scripts/check/compose.mjs",
+        "scripts/test/compose-route.test.mjs"
+      ],
+      "finished": "2026-12-18T21:48:30Z",
+      "checked": "static, block-trigger",
+      "commit": "9e9e4c6",
+      "green": "green-176"
+    },
+    {
+      "id": "L-501",
+      "slug": "compose-pages-a-dropped-connection-in-a-",
+      "title": "compose pages: a dropped connection in a rewritten file's route is fetched again, and a lasting one is a FAIL line, not a crash (PR 34's ECONNRESET)",
+      "files": [
+        "scripts/check/compose-pages.mjs",
+        "scripts/check/compose.mjs",
+        "scripts/test/compose-route.test.mjs",
+        "scripts/CONTEXT.md"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-18T21:38:12Z",
+      "base": "0424969",
+      "started": "2026-12-18T21:38:18Z",
+      "before": [
+        "kit/test/block-trigger.test.js",
+        "scripts/CONTEXT.md",
+        "scripts/check/compose-pages.mjs",
+        "scripts/check/compose.mjs",
+        "scripts/test/compose-route.test.mjs"
+      ],
+      "finished": "2026-12-18T21:48:31Z",
+      "checked": "static",
+      "commit": "560ce47",
+      "green": "green-176"
+    },
+    {
+      "id": "L-502",
+      "slug": "compose-pages-an-aborted-sheet-counts-as",
+      "title": "compose pages: an aborted sheet counts as unloaded and the draw fixtures' line names the load fault (Fable's review of L-501)",
+      "files": [
+        "scripts/check/compose-pages.mjs",
+        "docs/STATE.md",
+        "docs/loops/stack/L-501-compose-pages-a-dropped-connection-in-a-/result.md"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-18T22:23:33Z",
+      "base": "0510c83",
+      "started": "2026-12-18T22:23:33Z",
+      "before": [
+        "docs/STATE.md",
+        "scripts/check/compose-pages.mjs"
+      ],
+      "finished": "2026-12-18T22:37:51Z",
+      "checked": "static",
+      "commit": "7686849",
+      "green": "green-176"
     }
   ],
   "greenCounts": {
@@ -13599,7 +13673,7 @@
     "firefox": 3557,
     "webkit": 3555,
     "linux": {
-      "total": 11539,
+      "total": 11540,
       "chromium": 3599,
       "firefox": 3598,
       "webkit": 3596
