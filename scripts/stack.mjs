@@ -23,6 +23,10 @@
 //   node scripts/stack.mjs batch [--fewer "<why>"] [--no-tag]  the full check on a clean snapshot of HEAD (the check builds first); green tags it `green-<n>` (with --no-tag, or CLAUDE_CODE_REMOTE set, it tags nothing: the record names the tag and the green-tag workflow makes it) and keeps its built pages
 //                                                     in .green/green-<n>/ with the hashes the stale line compares and its whole output (check.log); red lists the stack layers since the last tag.
 //                                                     Fewer pass lines than the last green, in all or in one engine, is refused with no FAIL (a line that did not print either did not run or was lost when the check exited), unless --fewer says why
+//   node scripts/stack.mjs sync [<ref>]               renumber on sync (D227, scripts/renumber.mjs): on a branch with a clean tree and no active stack layer, <ref> (origin/main, fetched, by default) is merged in after
+//                                                     the branch's own stack layers, green-<n> records and D entries move past <ref>'s when any collides: its own commits are rewritten (folders, the queue, every text file
+//                                                     it changed, messages; a record is superseded and keeps the hash it checked, its local tag deleted, its .green/ folder moved with its number); the queue is merged as JSON, decisions' and STATE's added rows joined, the digest
+//                                                     written again; another conflict stops with its files named. Then batch again, and push with --force-with-lease when commits were rewritten
 //   node scripts/stack.mjs status
 // Every write of the queue also rewrites the working tree's docs/STATE.digest.md from the tree's sources (scripts/state-digest.mjs; the root CLAUDE.md imports it in place of STATE.md). `done`, `undo` and `batch` commit instead a digest built from the sources as the commit holds them:
 // STATE.md and package.json as HEAD has them (or as the commit itself writes them, when a scope holds one) and the queue being committed, so an uncommitted edit of STATE.md is never in a commit and no commit holds a digest its own sources disagree with.
@@ -32,7 +36,7 @@
 // Publish only a green tag's kept pages, .green/green-<n>/. Exit 1: refused, and why.
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, appendFileSync, writeFileSync, readFileSync, symlinkSync, rmSync, cpSync, realpathSync, statSync } from 'node:fs';
-import { join, dirname, basename } from 'node:path';
+import { join, dirname, basename, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { PACKAGES } from './build/package-paths.mjs'; // the packages a batch keeps, in the order they are released
@@ -438,6 +442,70 @@ if (cmd === 'add') {
   console.log(`the npm packages, built by the same check: ${PACKAGES.map((n) => `.green/${tag}/packages/${n}`).join(', ')} (release them in that order, ${PACKAGES.join(', then ')}, at the user's word)`);
   console.log(`the pages to publish from ${tag}, with the hash to write as published in docs/registry.ts:\n${kept.map((k) => `  ${k.file}  ${k.hash}  ${k.title}`).join('\n')}`);
   try { sweep(); } catch (error) { console.error(`the copies of stack layers no longer active were not swept: ${error.message.split('\n')[0]}`); } // after the report, so a failed sweep never costs it
+} else if (cmd === 'sync') {
+  // Renumber on sync (D227): the branch's own stack layers, records and D entries move past main's (scripts/renumber.mjs), then main is merged in. See the header.
+  const R = await import('./renumber.mjs');
+  const ref = words()[0] ?? 'origin/main';
+  const branch = git(['symbolic-ref', '--short', '-q', 'HEAD']).stdout.trim();
+  if (!branch) die('HEAD is detached: sync runs on a branch');
+  if (branch === ref.replace(/^origin\//, '') || branch === 'main') die(`you are on ${branch}: sync brings main into a branch; main is the one others sync to`);
+  if (existsSync(resolve(root, git(['rev-parse', '--git-path', 'MERGE_HEAD']).stdout.trim()))) die('a merge is in progress: finish it (git commit) or abort it (git merge --abort) first');
+  const dirty = changed(); if (dirty.length) die(`uncommitted changes: ${dirty.slice(0, 8).join(', ')}${dirty.length > 8 ? ` and ${dirty.length - 8} more` : ''}. Sync rewrites the branch: commit them or put them back first`);
+  const active = read().layers.filter((l) => l.state === 'active'); if (active.length) die(`${active.map((l) => l.id).join(', ')} is active: finish it (done) or drop it first, as its number may change`);
+  if (ref.startsWith('origin/')) { const f = git(['fetch', '-q', 'origin', ref.slice(7)]); if (f.status !== 0) die(`git fetch origin ${ref.slice(7)} failed: ${f.stderr.trim()}`); }
+  const main = git(['rev-parse', '--verify', '-q', `${ref}^{commit}`]).stdout.trim() || die(`no commit ${ref}`);
+  const base = git(['merge-base', 'HEAD', main]).stdout.trim() || die(`HEAD and ${ref} share no history`);
+  if (base === main) { console.log(`${branch} already holds ${ref} (${main.slice(0, 7)}): nothing to sync`); process.exit(0); }
+  const show = (at, p) => { const r = git(['show', `${at}:${p}`]); return r.status === 0 ? r.stdout : null; };
+  const json = (at) => JSON.parse(show(at, R.QUEUE) ?? '{"next":1,"green":0,"layers":[]}');
+  // The branch's own: what HEAD holds and the merge base does not (main may hold the same number for its own work: that is the collision).
+  const [qMain, qHead] = [json(main), json('HEAD')], baseIds = new Set(json(base).layers.map((l) => l.id));
+  const subjects = (range) => git(['log', '--format=%s', ...range]).stdout.split('\n');
+  const maps = {
+    L: R.renumberMap(R.layerNumbers({ layers: qHead.layers.filter((l) => !baseIds.has(l.id)) }), [...R.layerNumbers(qMain), (qMain.next ?? 1) - 1]),
+    D: (() => { const b = new Set(R.decisionIds(show(base, 'docs/decisions.md'))); return R.renumberMap(R.decisionIds(show('HEAD', 'docs/decisions.md')).filter((n) => !b.has(n)), R.decisionIds(show(main, 'docs/decisions.md'))); })(),
+    green: R.renumberMap(R.greenIds(subjects([`${main}..HEAD`]), true), [...R.greenIds(subjects([main])), qMain.green ?? 0]),
+  };
+  const moved = [...maps.L].map(([a, b]) => `L-${String(a).padStart(3, '0')} → L-${String(b).padStart(3, '0')}`).concat([...maps.D].map(([a, b]) => `D${a} → D${b}`), [...maps.green].map(([a, b]) => `green-${a} → green-${b}`));
+  const old = git(['rev-parse', 'HEAD']).stdout.trim(), records = R.greenIds(subjects([`${main}..HEAD`]));
+  if (moved.length) {
+    const range = git(['rev-list', '--reverse', '--topo-order', '--parents', `${main}..HEAD`]).stdout.split('\n').filter(Boolean).map((l) => l.split(' '));
+    const index = join(mkdtempSync(join(tmpdir(), 'affine-sync-')), 'index');
+    let out; try { out = R.rewrite(R.gitIn(root), { range, base, maps, index }); } catch (error) { die(`the rewrite failed, nothing moved: ${error.message}`); } finally { rmSync(dirname(index), { recursive: true, force: true }); }
+    const u = git(['update-ref', `refs/heads/${branch}`, out.tip, old]); if (u.status !== 0) die(`${branch} could not be moved to ${out.tip}: ${u.stderr.trim()}`);
+    git(['reset', '-q', '--hard', out.tip]);
+    // A desktop batch tags its record and keeps its pages under its number. The record is superseded: its local tag, on a commit the rewrite replaced, is deleted;
+    // its kept pages move with its number, the highest first so a chain (171 to 172, 172 to 173) never meets its own next folder.
+    for (const a of records) { const at = git(['rev-parse', '--verify', '-q', `refs/tags/green-${a}^{commit}`]).stdout.trim(); if (at && out.shas.has(at) && out.shas.get(at) !== at) git(['tag', '-d', `green-${a}`]); }
+    for (const [a, b] of [...maps.green].sort((x, y) => y[1] - x[1])) {
+      const from = join(root, '.green', `green-${a}`), to = join(root, '.green', `green-${b}`);
+      if (existsSync(from) && !existsSync(to)) { cpSync(from, to, { recursive: true }); rmSync(from, { recursive: true, force: true }); }
+    }
+    // What git ignores in an own stack layer's folder (its shots) follows the folder to its new number.
+    for (const l of qHead.layers.filter((x) => maps.L.has(Number(x.id.slice(2))))) {
+      const from = join(dir, `${l.id}-${l.slug}`), to = join(dir, `L-${String(maps.L.get(Number(l.id.slice(2)))).padStart(3, '0')}-${l.slug}`);
+      if (existsSync(from) && existsSync(to)) { cpSync(from, to, { recursive: true, force: false, errorOnExist: false }); rmSync(from, { recursive: true, force: true }); }
+    }
+    console.log(`renumbered: ${moved.join(', ')}; ${range.length} commits rewritten. ${branch} was at ${old.slice(0, 7)}: git reset --hard ${old.slice(0, 7)} undoes the commits (a deleted tag and a moved .green/ folder stay)`);
+  } else console.log(`no number of ${branch} collides with ${ref}'s: nothing renumbered`);
+  const message = `sync: ${ref} (${main.slice(0, 7)}) into ${branch}${moved.length ? `; renumbered ${moved.join(', ')}` : ''} (D227)\n\n${COAUTHOR}`;
+  const m = git(['merge', '--no-ff', '--no-commit', '-m', message, main]);
+  if (m.status !== 0 && !existsSync(resolve(root, git(['rev-parse', '--git-path', 'MERGE_HEAD']).stdout.trim()))) die(`git merge ${ref} did not start: ${(m.stdout + m.stderr).trim()}${moved.length ? ` (the renumbering is kept; ${branch} was at ${old.slice(0, 7)})` : ''}`);
+  const unmerged = () => git(['diff', '--name-only', '--diff-filter=U']).stdout.split('\n').filter(Boolean);
+  // The queue is merged as JSON, whatever git made of it; the joined records' blocks that only add lines are joined; the digest is written again from the merged sources.
+  const merged = R.mergeQueues(JSON.parse(show(base, R.QUEUE) ?? '{"next":1,"green":0,"layers":[]}'), json('HEAD'), qMain);
+  writeFileSync(queueFile, JSON.stringify(merged.queue, null, 2) + '\n'); git(['add', '--', R.QUEUE]);
+  if (merged.conflicts.length) console.log(`changed on both sides, main's kept: ${merged.conflicts.join(', ')}`);
+  for (const p of R.JOINED.filter((f) => unmerged().includes(f))) {
+    const scratch = mkdtempSync(join(tmpdir(), 'affine-join-')), stage = (n) => { const f = join(scratch, String(n)); writeFileSync(f, git(['show', `:${n}:${p}`]).stdout); return f; };
+    const three = run('git', ['merge-file', '-p', '--diff3', '-L', 'ours', '-L', 'base', '-L', 'theirs', stage(2), stage(1), stage(3)]); rmSync(scratch, { recursive: true, force: true });
+    const joined = R.joinAdditions(three.stdout); if (joined !== null) { writeFileSync(join(root, p), joined); git(['add', '--', p]); console.log(`joined ${p}: both sides only added lines, main's first`); }
+  }
+  if (existsSync(join(root, DIGEST)) && !unmerged().includes('docs/STATE.md')) { try { writeDigest(root, merged.queue); git(['add', '--', DIGEST]); } catch (error) { console.error(`the digest was not written: ${error.message}`); } }
+  const left = unmerged().filter((p) => p !== DIGEST || unmerged().includes('docs/STATE.md'));
+  if (left.length) die(`${ref} is merged in but for conflicts in ${left.join(', ')}: resolve them, run node scripts/state-digest.mjs, git add them and git commit (keep the prepared message, without git's # Conflicts lines), then batch again. ${moved.length ? `The renumbering is kept (${branch} was at ${old.slice(0, 7)})` : 'Nothing was renumbered'}`);
+  const c = git(['commit', '-q', '-m', message]); // not --no-edit: git's "# Conflicts" note would follow the trailer if (c.status !== 0) die(`the merge could not be committed: ${(c.stdout + c.stderr).trim()}`);
+  console.log(`${ref} merged into ${branch} at ${git(['rev-parse', '--short', 'HEAD']).stdout.trim()}. Batch again (D227): node scripts/stack.mjs batch${process.env.CLAUDE_CODE_REMOTE ? ' --no-tag' : ''}${moved.length ? `; then push with git push --force-with-lease origin ${branch}, as its commits were rewritten` : ''}`);
 } else if (cmd === 'status') {
   const q = read();
   for (const l of q.layers) if (l.state !== 'dropped') console.log(`${l.id}  ${l.state.padEnd(7)} ${(l.green ?? (l.commit ? 'not green' : '')).padEnd(10)} ${l.webkitOwed ? '[WebKit owed] ' : ''}${l.worktree ? `[worktree ${l.worktree}] ` : ''}${l.title}${l.note ? `  (${l.note})` : ''}`);

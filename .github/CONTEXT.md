@@ -9,7 +9,7 @@ How to use and change what is in .github/; what is there is in `.github/INDEX.md
 - **More than records** (anything outside `docs/`, `*.md` and `artifacts/`): the branch ends with `node scripts/stack.mjs batch --no-tag`'s record, right on the commit it checked. After it, only records; a merge of main or a code commit means batch again.
 - **Audit paths merge first; Kim audits after (D232):** no label holds a pull request. The deep lane, or a non-Markdown file under a path of `AUDIT` in `scripts/lane-gate.mjs` (the gate, CI, the stack and check scripts, `package.json`, `package-lock.json`, `packages/`, `.claude/settings.json`, `kit/core/`, `tokens/`, the Compose kernel), gets the label `audit`; `workflows/audit.yml` lists the merged ones daily on the issue "Daily audit", then labels them `audited`.
 - Such a pull request gets its one independent review, by a model other than the builder's, before it opens, and gives the verdict in its body.
-- **Held**: read the `lane` check's `held:` lines; each says what to do. A conflict with main: merge main in, then batch again.
+- **Held**: read the `lane` check's `held:` lines; each says what to do. A conflict with main, or a number main took: `node scripts/stack.mjs sync`, then batch again (D227).
 
 ## Author
 

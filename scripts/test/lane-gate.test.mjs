@@ -25,7 +25,7 @@ test('the deep lane merges without Kim and is marked for audit (D232)', () => {
   assert.ok(v.ok && v.audit, JSON.stringify(v));
 });
 test('an audit path merges without Kim and is marked for audit, in each lane and with any labels (D232)', () => {
-  const files = ['.github/workflows/check.yml', '.github/rulesets/main.json', 'package.json', 'package-lock.json', 'packages/kit/package.json', 'scripts/stack.mjs', 'scripts/gate.mjs', 'scripts/check.mjs', 'scripts/lane-gate.mjs', 'scripts/check/agents.mjs', 'kit/core/signals.js', 'tokens/geometry/geometry.css', 'compose/kernel.js', '.claude/settings.json'];
+  const files = ['.github/workflows/check.yml', '.github/rulesets/main.json', 'package.json', 'package-lock.json', 'packages/kit/package.json', 'scripts/stack.mjs', 'scripts/renumber.mjs', 'scripts/gate.mjs', 'scripts/check.mjs', 'scripts/lane-gate.mjs', 'scripts/check/agents.mjs', 'kit/core/signals.js', 'tokens/geometry/geometry.css', 'compose/kernel.js', '.claude/settings.json'];
   for (const f of files) for (const lane of ['standard', 'deep']) for (const labels of [[], ['human-ok']]) {
     const v = decide(code({ body: `Lane: ${lane}`, labels, files: [f], commits: [{ sha: P, parents: ['0'], subject: 'x', files: [f] }, { sha: R, parents: [P], subject: `green-162: the full check at ${P}`, files: [] }] }));
     assert.ok(v.ok && v.audit, `${f} ${lane} ${labels}: ${JSON.stringify(v)}`);

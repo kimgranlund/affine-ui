@@ -53,6 +53,6 @@ The user works here in Claude Code cloud sessions too (D190, D191, 2026-12-13). 
 Operating facts that fit no other file, while the project's memory is off: one line each, with its source and date. A rule goes in an entry file or `docs/decisions.md`, where work stands in `docs/STATE.md`; past fifteen lines, move one to its home. Check them before a thread resolves.
 
 - The site, demo, jig, Roadmap and Agent System pages live in the AFFINE project since 2026-12-18 (green-172, PR 32): `/publish` updates them at their `docs/registry.ts` links. The snapshot pages and the Runs board still belong to the AFFINE-UI project and answer "not found" from here: a publish of one makes a new page and changes its `url` in the same commit (checked 2026-12-18).
-- Fable is reachable again: it ran two independent reviews on 2026-12-18, so a deep lane's review uses it (this thread, 2026-12-18; the cap noted in the handoff of 2026-12-17 has lifted).
+- Fable has no usage cap (Kim, 2026-12-18): use it sparingly, for the one independent review of deep work and open forks, never routine edits.
 - The design plugin's skills (`/design:fill-worksheet`, `/design:explore-variants`, the `ui-*` skills) load from the account, not the repo: without the plugin, the rules that name them cannot be followed (the handoff of 2026-12-17).
 - In a cloud session only `gh api` (REST) reaches GitHub; `gh pr` and GraphQL are refused (the session's GitHub notes, 2026-12-17).

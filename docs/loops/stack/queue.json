@@ -1,6 +1,6 @@
 {
-  "next": 498,
-  "green": 172,
+  "next": 500,
+  "green": 175,
   "layers": [
     {
       "id": "L-001",
@@ -13537,6 +13537,60 @@
       "checked": "static, demo-narrow,pages,pattern-table",
       "commit": "18ce961",
       "green": "green-171"
+    },
+    {
+      "id": "L-498",
+      "slug": "renumber-on-sync-d227-stack-mjs-sync-bri",
+      "title": "Renumber on sync (D227): stack.mjs sync brings main into a branch and renumbers the branch's own stack layers, green records and D entries past main's",
+      "files": [
+        "scripts/stack.mjs",
+        "scripts/renumber.mjs",
+        "scripts/test/renumber.test.mjs",
+        "scripts/check/agents.mjs",
+        "scripts/CONTEXT.md",
+        "scripts/INDEX.md",
+        ".github/CONTEXT.md",
+        "docs/decisions.md",
+        "docs/STATE.md"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-18T16:59:16Z",
+      "base": "8603a19",
+      "started": "2026-12-18T16:59:16Z",
+      "before": [],
+      "finished": "2026-12-18T17:24:03Z",
+      "checked": "static",
+      "commit": "095e03b",
+      "green": "green-175"
+    },
+    {
+      "id": "L-499",
+      "slug": "fable-s-review-of-renumber-on-sync-fixtu",
+      "title": "Fable's review of renumber on sync: fixtures sync cannot rewrite, the keep-past rule tested, a superseded record's tag deleted and its number kept own, the merge message clean, the counts floor three ways, ignored files follow their folder, true sentences, renumber.mjs audited",
+      "files": [
+        "scripts/stack.mjs",
+        "scripts/renumber.mjs",
+        "scripts/test/renumber.test.mjs",
+        "scripts/lane-gate.mjs",
+        "scripts/test/lane-gate.test.mjs",
+        "scripts/CONTEXT.md",
+        "docs/decisions.md",
+        "docs/STATE.md",
+        ".claude/CONTEXT.md"
+      ],
+      "after": [
+        "L-498"
+      ],
+      "state": "done",
+      "asked": "2026-12-18T17:55:48Z",
+      "base": "e519180",
+      "started": "2026-12-18T17:55:48Z",
+      "before": [],
+      "finished": "2026-12-18T18:05:09Z",
+      "checked": "static",
+      "commit": "a037465",
+      "green": "green-175"
     }
   ],
   "greenCounts": {
@@ -13545,7 +13599,7 @@
     "firefox": 3557,
     "webkit": 3555,
     "linux": {
-      "total": 11538,
+      "total": 11539,
       "chromium": 3599,
       "firefox": 3598,
       "webkit": 3596

@@ -8,8 +8,8 @@ import { readFileSync } from 'node:fs';
 
 /** The lanes a pull request's body names on a line `Lane: <lane>` (`.github/pull_request_template.md`). */
 export const LANES = ['quick', 'standard', 'deep'];
-/** Paths Kim audits after the merge (D232: merge first, audit later; they no longer wait for Kim), whatever the lane: the gate itself, CI, the stack and the check, the published packages' manifests, the kit's core, the tokens (the system) and the Compose kernel. Markdown under them is a record, not audited. */
-export const AUDIT = [/^\.github\//, /^\.claude\/settings\.json$/, /^package(-lock)?\.json$/, /^packages\//, /^scripts\/(lane-gate|stack|gate|check)\.mjs$/, /^scripts\/check\//, /^kit\/core\//, /^tokens\//, /^compose\/[^/]+\.js$/];
+/** Paths Kim audits after the merge (D232: merge first, audit later; they no longer wait for Kim), whatever the lane: the gate itself, CI, the stack (with its renumbering, which rewrites a branch's history) and the check, the published packages' manifests, the kit's core, the tokens (the system) and the Compose kernel. Markdown under them is a record, not audited. */
+export const AUDIT = [/^\.github\//, /^\.claude\/settings\.json$/, /^package(-lock)?\.json$/, /^packages\//, /^scripts\/(lane-gate|stack|gate|check|renumber)\.mjs$/, /^scripts\/check\//, /^kit\/core\//, /^tokens\//, /^compose\/[^/]+\.js$/];
 /** Paths a record changes: docs and Markdown anywhere, and the published pages' bytes. A pull request of only these needs no green batch. */
 export const RECORD = [/^docs\//, /\.md$/, /^artifacts\//];
 /** The label `.github/workflows/lane.yml` puts on a pull request the gate marks for audit; `.github/workflows/audit.yml` lists the merged ones each day. */
