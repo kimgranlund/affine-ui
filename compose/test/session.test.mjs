@@ -200,3 +200,11 @@ test('the compound commands arrive as primitive steps: markup, wrap, unwrap, dup
   assert.equal(round.run('show @copy --ids')[0].text, s.run('show @checkout --ids')[0].text, 'a printed screen imports to the same ids and prints the same');
   assert.equal(render(s.run('text @form "x"')[0]).includes('try: text @'), true);
 });
+
+test('state set\'s example, the one describe teaches, is a line the kit accepts on a screen in that state (L-507: an agent copied +invalid and the kit refused it)', () => {
+  const row = TABLE.find((r) => r.name === 'state set'), s = createSession({ world, caller: 'agent', doc: fixture() });
+  const [, , , state] = row.example.split(' ');
+  assert.ok(s.run(`state add @checkout ${state} -- the example's state`)[0].ok);
+  const [r] = s.run(`${row.example.split(' -- ')[0]} -- the example as taught`);
+  assert.ok(r.ok, `${row.example}: ${r.error?.message}`);
+});

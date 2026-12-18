@@ -1,5 +1,5 @@
 {
-  "next": 507,
+  "next": 508,
   "green": 175,
   "layers": [
     {
@@ -13614,6 +13614,24 @@
       "finished": "2026-12-18T21:42:18Z",
       "checked": "static, pages",
       "commit": "a5f4d00"
+    },
+    {
+      "id": "L-507",
+      "slug": "an-agent-s-run-against-the-mcp-door-reco",
+      "title": "An agent's run against the MCP door, recorded: a sign-up screen in two edits; state set's example is one the kit accepts",
+      "files": [
+        "compose/commands.js",
+        "compose/test/session.test.mjs"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-18T21:44:11Z",
+      "base": "a98fc36",
+      "started": "2026-12-18T21:44:11Z",
+      "before": [],
+      "finished": "2026-12-18T21:47:37Z",
+      "checked": "static",
+      "commit": "23787b3"
     }
   ],
   "greenCounts": {
