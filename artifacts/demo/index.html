@@ -4285,7 +4285,14 @@ body { line-height: var(--type-line-body, 1.5em); }
 </style>
 <style>
   body { margin: 0; }
-  main { display: flex; flex-direction: column; gap: var(--page-margin); padding: var(--page-margin); max-width: 60em; margin: 0 auto; }
+  main { display: flex; flex-direction: column; gap: var(--page-margin); padding: var(--demo-margin, var(--page-margin)); max-width: 60em; margin: 0 auto; }
+  /* Below the main's own measure the edge padding is the compact one, one gutter, as on the site (its D41 fold): a margin of H each side, and H again inside a frame, leaves a 380px window with 22px text four control heights of line. */
+  html { container: demo-page / inline-size; }
+  /* There too an inline label column gives way to its control: four control heights, or half the field where that is less (field.css: a page sets --field-label-column). */
+  @container demo-page (width < 60em) { main, .frame { --demo-margin: var(--page-margin-compact); } main { --field-label-column: min(calc(4 * var(--control-height)), 50%); } }
+  /* What no narrow line can hold (a calendar is seven control heights, a six-box code six and their gaps) scrolls inside its own box there, never the page. The box pads by the compact margin,
+     at least a focus ring's reach, so it cuts no ring (demo/CONTEXT.md); padding, not a margin given back, is how a length is returned here (D42). */
+  @container demo-page (width < 60em) { .wide { overflow-x: auto; padding: var(--page-margin-compact); } }
   main > section { display: flex; flex-direction: column; gap: var(--levels-surface-padding); min-width: 0; }
   header p, main > section > p { margin: 0; color: var(--color-muted); max-width: 44em; }
   .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(18em, 100%), 1fr)); gap: var(--levels-surface-padding); align-items: start; }
@@ -4300,7 +4307,7 @@ body { line-height: var(--type-line-body, 1.5em); }
   /* block-command is display: contents, so its trigger is a flex item of the section's column, which stretches it across: it hugs its content as a button does in a row. */
   #command > block-command > [data-part="trigger"] { align-self: flex-start; }
   .bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--control-row-gap); }
-  .frame { border: var(--control-border) dashed var(--color-line); border-radius: var(--radius-surface); padding: var(--page-margin); display: flex; flex-direction: column; gap: var(--page-margin); }
+  .frame { border: var(--control-border) dashed var(--color-line); border-radius: var(--radius-surface); padding: var(--demo-margin, var(--page-margin)); display: flex; flex-direction: column; gap: var(--page-margin); }
   ui-tier.frame { display: flex; }
   .pane { padding: var(--levels-surface-padding); }
   /* The two components the demo grows itself (demo.js). A light-DOM component's look is plain CSS on its tag. */
@@ -4485,7 +4492,7 @@ body { line-height: var(--type-line-body, 1.5em); }
   <section>
     <h2 class="ty t-subheading">Tiers, and a provider</h2>
     <p><code>&lt;ui-tier&gt;</code> sets the text size and the space for a kind of page, and provides its tier as context. The note inside reads it without knowing where it comes from.</p>
-    <ui-radio-group id="tier-pick" value="product" aria-label="Tier" style="flex-direction:row;gap:var(--control-row-gap)">
+    <ui-radio-group id="tier-pick" value="product" aria-label="Tier" style="flex-direction:row;flex-wrap:wrap;gap:var(--control-row-gap)">
       <ui-radio value="product">Product</ui-radio><ui-radio value="content">Content</ui-radio><ui-radio value="brand">Brand</ui-radio>
     </ui-radio-group>
     <ui-tier id="tier" class="frame">
@@ -4506,7 +4513,7 @@ body { line-height: var(--type-line-body, 1.5em); }
     <p><code>&lt;ui-locale&gt;</code> draws no box. Its table gives the words the kit says itself, here the calendar's month controls, to what is inside it, per language. The language is the nearest <code>lang</code>, the kit ships English only, and a table is the page's own.</p>
     <ui-locale>
       <script type="application/json" data-part="phrases">{"fr":{"previousMonth":"Mois précédent","nextMonth":"Mois suivant"}}</script>
-      <div class="two">
+      <div class="two wide">
         <div lang="fr"><ui-calendar aria-label="Jour" value="2026-12-04"></ui-calendar></div>
         <div lang="en"><ui-calendar aria-label="Day" value="2026-12-04"></ui-calendar></div>
       </div>
@@ -4662,7 +4669,7 @@ body { line-height: var(--type-line-body, 1.5em); }
     <ui-card heading="Badges and toasts">
       <div data-part="head"><p data-part="description">A badge in each tone. The button shows a toast in each tone, newest last; only the critical one is read out at once, the others politely.</p></div>
       <div class="bar"><span class="badge">Draft</span><span class="badge" data-tone="critical">Failed</span><span class="badge" data-tone="warning">Expiring</span><span class="badge" data-tone="success">Passed</span><span class="badge" data-tone="information">Beta</span></div>
-      <div class="bar"><ui-button id="tones-btn">Show a toast in each tone</ui-button></div>
+      <div class="bar"><ui-button id="tones-btn">Show each tone</ui-button></div>
     </ui-card>
     <div class="two">
       <div class="alert" role="status"><ui-icon data-part="icon" name="info"></ui-icon><div data-part="body"><h3 data-part="heading">Draft kept</h3><p data-part="description">Nothing is published until you say so.</p></div></div>
@@ -4749,7 +4756,7 @@ body { line-height: var(--type-line-body, 1.5em); }
   <section id="dates">
     <h2 class="ty t-subheading">Dates and codes</h2>
     <p>A calendar on the page, a date picker that types or chooses a date, and a one-time code. The picker and the code are form controls: the form on the right reads them with its other fields.</p>
-    <div class="two">
+    <div class="two wide">
       <ui-card heading="Calendar">
         <div data-part="head"><p data-part="description">The arrow keys move by day and week, Page keys by month.</p></div>
         <ui-calendar id="cal" aria-label="Day" value="2026-12-04"></ui-calendar>
@@ -4775,7 +4782,7 @@ body { line-height: var(--type-line-body, 1.5em); }
   <section id="structures">
     <h2 class="ty t-subheading">Structures</h2>
     <p>A grid and a treegrid sit on the page's own native table, drawn by the table and index patterns. One tab stop; the arrows move cell by cell; Enter goes into the control a cell holds, Escape back out. In the treegrid a row takes focus too: Left from a row's first cell goes to the row, where Right opens it, Left closes it and Enter does either.</p>
-    <div class="two">
+    <div class="two wide">
       <ui-grid aria-label="Builds">
         <table class="table"><caption>Recent builds</caption><thead><tr><th scope="col">Build</th><th scope="col">Branch</th><th scope="col" data-figure>Time</th></tr></thead>
         <tbody><tr><td>412</td><td><a href="#structures">main</a></td><td data-figure>62s</td></tr><tr><td>411</td><td><a href="#structures">loop/grid</a></td><td data-figure>58s</td></tr><tr><td>410</td><td><a href="#structures">loop/tree</a></td><td data-figure>70s</td></tr></tbody></table>
@@ -4855,6 +4862,7 @@ body { line-height: var(--type-line-body, 1.5em); }
   <section id="composer">
     <h2 class="ty t-subheading">Composer</h2>
     <p>A <code>&lt;block-composer&gt;</code> is the box a prompt is written in. The text grows with its lines (Shift+Enter breaks one, Enter sends); the plus opens the tools, the model button the models, the effort button a stepped slider; the voice button gives way to send once there is text.</p>
+    <div class="wide">
     <block-composer id="composer-demo" model="opus" effort="1" efforts="Low,Medium,High">
       <ui-textarea data-part="input" aria-label="Message" placeholder="Ask anything" rows="1"></ui-textarea>
       <div data-part="bar">
@@ -4869,6 +4877,7 @@ body { line-height: var(--type-line-body, 1.5em); }
         <ui-button data-part="send" variant="primary" aria-label="Send" hidden><ui-icon name="arrow-up"></ui-icon></ui-button>
       </div>
     </block-composer>
+    </div>
     <span id="composer-out" class="ty t-label how" aria-live="polite"></span>
   </section>
 
