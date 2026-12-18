@@ -182,7 +182,7 @@ export const EDITS = [
     params: [{ name: 'type', kind: 'word' }, { name: 'id', kind: 'id' }, { name: 'label', kind: 'text' }], preps: PLACE, keys: { options: 'options', help: 'help' }, rest: 'attrs',
     example: 'field add email @email "Work email" in @signup +required help="We send the invite there"',
     compile(a, ctx) {
-      const c = Object.hasOwn(CONTROLS, a.type) ? CONTROLS[/** @type {keyof CONTROLS} */ (a.type)] : refuse('field', `${a.type} is no kind of field: the kinds are ${Object.keys(CONTROLS).join(', ')}`, this.example);
+      const c = Object.hasOwn(CONTROLS, a.type) ? CONTROLS[/** @type {keyof typeof CONTROLS} */ (a.type)] : refuse('field', `${a.type} is no kind of field: the kinds are ${Object.keys(CONTROLS).join(', ')}`, this.example);
       if (holds(ctx.doc, a.id)) refuse('id-taken', `@${a.id} is already in this document: a field needs a new id`, this.example);
       const options = a.options === undefined ? [] : String(a.options).split(',').map((o) => o.trim()).filter(Boolean);
       if (c.options && !options.length) refuse('field', `a ${a.type} field needs its options: options="First,Second"`, `field add ${a.type} @${a.id} ${JSON.stringify(a.label)} in @form options="Small,Large"`);
@@ -224,6 +224,7 @@ export const EDITS = [
       const landmark = s.children.find((k) => { const n = ctx.doc.nodes[k]; return 'tag' in n && (n.tag === 'main' || n.tag === 'header'); });
       if (landmark) refuse('layout', `@${a.screen} already holds a ${/** @type {any} */ (ctx.doc.nodes[landmark]).tag} (@${landmark}), which would end up inside the frame's main: the frame makes its own header and main`, `unwrap @${landmark} ; layout app @${a.screen} -- the frame's own main`);
       const id = own(ctx, `${a.screen}-app`), main = own(ctx, `${a.screen}-main`), title = a.title === undefined ? s.name : String(a.title);
+      if (!title.trim()) refuse('layout', 'the header\'s title needs words: give title="…", or leave it out to use the screen\'s name', this.example);
       /** @type {Tree[]} */ const parts = [
         ...(a.sidebar ? [{ id: own(ctx, `${a.screen}-sidebar`), tag: 'shell-app-sidebar', children: [{ id: ctx.mint(), tag: 'div', attrs: { 'data-part': 'head' }, children: [{ id: ctx.mint(), text: ctx.doc.name }] }, { id: own(ctx, `${a.screen}-nav`), tag: 'nav', attrs: { 'data-part': 'body', 'aria-label': 'Sections' } }] }] : []),
         { id: own(ctx, `${a.screen}-header`), tag: 'header', children: [{ id: own(ctx, `${a.screen}-title`), tag: 'h1', children: [{ id: ctx.mint(), text: title }] }] },

@@ -1,5 +1,5 @@
 {
-  "next": 512,
+  "next": 513,
   "green": 178,
   "layers": [
     {
@@ -13742,6 +13742,25 @@
       "finished": "2026-12-18T23:35:54Z",
       "checked": "static",
       "commit": "cb1402d6"
+    },
+    {
+      "id": "L-512",
+      "slug": "the-independent-review-of-l-503-to-l-505",
+      "title": "The independent review of L-509 to L-511: a part id taken earlier in the line is minted, tested with a replay; form add's blank label held alone; layout app refuses a blank title; a JSDoc type; true sentences in D228 and D235",
+      "files": [
+        "compose/commands.js",
+        "compose/test/session.test.mjs",
+        "docs/decisions.md"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-18T23:42:56Z",
+      "base": "98c93c99",
+      "started": "2026-12-18T23:42:56Z",
+      "before": [],
+      "finished": "2026-12-18T23:46:23Z",
+      "checked": "static",
+      "commit": "c0ce89ec"
     }
   ],
   "greenCounts": {

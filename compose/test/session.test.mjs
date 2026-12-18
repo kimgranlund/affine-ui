@@ -263,3 +263,17 @@ test('layout app: a screen framed as an app keeps what it held in main, one undo
   const replay = createSession({ world, caller: 'person', surface: 'ci', script: s.script() });
   assert.equal(replay.digest(), s.digest(), 'the script replays to the same document');
 });
+
+test('field add and layout app: a part id an earlier stage of the same line took is minted, recorded in the script, and replays to the same document; a blank label or title is refused (L-512)', () => {
+  const s = createSession({ world, caller: 'person', surface: 'ci' }), ok = (line) => { const [r] = s.run(line); assert.ok(r.ok, `${line}: ${r.error?.message}`); };
+  ok('screen add @home "Home"');
+  ok('add div @e-field in @home ; field add text @e "E" in @home');
+  const field = s.doc.nodes.e.parent;
+  assert.notEqual(field, 'e-field', 'the wanted id was taken by the first stage'); assert.equal(s.doc.nodes[field].tag, 'ui-field');
+  ok('screen add @h "H"'); ok('add div @h-app in @h ; add div @h-main in @h ; layout app @h');
+  assert.ok(!['h-app', 'h-main'].includes(s.doc.screens.find((x) => x.id === 'h').children[0]), 'the frame took minted ids');
+  let n = 0; const replay = createSession({ world, caller: 'person', surface: 'ci', script: s.script(), random: () => (n++ % 97) / 97 });
+  assert.equal(replay.digest(), s.digest(), 'the script records the minted ids');
+  assert.equal(s.run('form add @x "  " in @home submit="Go"')[0].error?.code, 'form');
+  assert.equal(s.run('layout app @home title="  "')[0].error?.code, 'layout');
+});
