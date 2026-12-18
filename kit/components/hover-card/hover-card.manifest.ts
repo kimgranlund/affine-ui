@@ -39,6 +39,9 @@ export default defineComponent({
   ],
   states: [
     { name: "open", means: "It is showing beside its trigger.", reach: "the pointer resting on the trigger for `delay` ms, focus on the trigger, or the open property; closed by the pointer leaving both while neither holds focus, Escape, a press outside, focus moving outside, the open property or close()" },
+    { name: "capped", means: "It fits neither below nor above its trigger, so it takes the side with more room, one gap off its trigger, capped to the viewport's edge there, scrolling inside; never over its trigger (L-515). Read at the open. Not with side start or end.", reach: "opened where it is taller than the room both below and above its trigger, until it closes" },
+    { name: "capped-above", means: "With capped: the room above its trigger is the larger, so it stands above it.", reach: "capped, with its trigger nearer the viewport's bottom" },
+    { name: "capped-flush", means: "With capped, under dir=\"rtl\": flush with the viewport's left edge, as its fallbacks put it.", reach: "capped under dir=\"rtl\", with its trigger nearer the left edge than its width" },
   ],
   provides: [],
   consumes: [],

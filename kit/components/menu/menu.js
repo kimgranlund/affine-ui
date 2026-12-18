@@ -5,7 +5,8 @@
  * The APG menu button and menu. The element is the menu: role menu, popover="auto", placed by CSS anchor positioning
  * (../../core/popup.js) under its trigger, the element whose id is `for`, or, for a submenu (a ui-menu inside a ui-menu-item),
  * at the end of that item (mirrored under :dir(rtl): from the trigger's right edge, a submenu to the left; under rtl the place its
- * fallbacks reach is read at the open and marked :state(flush), :state(above) or :state(slide), which menu.css makes its own rule). It holds ui-menu-item elements, hr separators and div role=group, and nothing in it is moved or copied.
+ * fallbacks reach is read at the open and marked :state(flush), :state(above) or :state(capped), which menu.css makes its own rule; left to right, a menu that
+ * fits neither below nor above is marked capped, and above where it has more room, at the open, L-515). It holds ui-menu-item elements, hr separators and div role=group, and nothing in it is moved or copied.
  * A group may start with a label, a child marked data-part="label" (D166): set as a kicker, not an item (no focus, not in roving or typeahead), and it names its group
  * (aria-labelledby, written here unless the author named the group with aria-label or aria-labelledby, and taken back when the label leaves).
  *
@@ -39,8 +40,8 @@ import { disclosure } from '../../core/disclosure.js';
 import { dismissable } from '../../core/dismiss.js';
 
 let serial = 0;
-/** The states #pin writes under rtl, the place its fallbacks would reach (menu.css). */
-const PINS = ['flush', 'above', 'slide'];
+/** The states #pin writes at the open, the place its fallbacks would reach (menu.css): flush and above under rtl, capped (with above) in both directions. */
+const PINS = ['flush', 'above', 'capped'];
 /** @param {Element} el @param {string} name @param {string | null} value */
 const put = (el, name, value) => { if (el.getAttribute(name) !== value) { if (value === null) el.removeAttribute(name); else el.setAttribute(name, value); } };
 /** @param {Element} t */
@@ -218,7 +219,8 @@ export class UIMenu extends UIElement {
         if (!this.matches(':popover-open')) { release(); this.#endPoint(); this.#open.value = false; return; }
         stepWidth(this);
         // Under rtl its fallbacks' place becomes its own rule (menu.css): read where they put it and mark it, so no fallback is in use.
-        const pinned = !point && !!anchor && !this.matches(':state(end)') && this.matches(':dir(rtl)');
+        // Left to right only a menu that covers its trigger is marked (capped, and above where it has more room; L-515).
+        const pinned = !point && !!anchor && !this.matches(':state(end)');
         if (pinned) this.#pin(/** @type {HTMLElement} */ (anchor));
         if (point) {
           const r = this.getBoundingClientRect(), w = document.documentElement.clientWidth, h = document.documentElement.clientHeight;
@@ -315,14 +317,16 @@ export class UIMenu extends UIElement {
     if (attribute === 'for' && this.isConnected) this.#resolve();
   }
 
-  /** Under rtl, at the open: where its fallbacks put it against its trigger, as states. Flush: its right edge is not the trigger's. Above: it ends
-   * above the trigger's top. Slide: neither below the trigger's bottom nor above. @param {HTMLElement} anchor */
+  /** At the open: where its fallbacks put it against its trigger, as states (menu.css turns each into its own rule). Under rtl, flush: its right edge is not
+   * the trigger's; above: it ends above the trigger's top. In both directions, capped: it fits neither side, so a fallback slid it over its trigger; it takes
+   * the side with more room instead, above with above, running to the viewport's edge there (L-515); so does one that runs past the viewport's top or bottom. @param {HTMLElement} anchor */
   #pin(anchor) {
-    const a = anchor.getBoundingClientRect(), m = this.getBoundingClientRect();
-    const above = m.bottom <= a.top, below = m.top >= a.bottom;
-    this.state('flush', Math.abs(m.right - a.right) > 0.5);
-    this.state('above', above && !below);
-    this.state('slide', !above && !below);
+    const a = anchor.getBoundingClientRect(), m = this.getBoundingClientRect(), h = document.documentElement.clientHeight;
+    const above = m.bottom <= a.top + 0.5, below = m.top >= a.bottom - 0.5, rtl = this.matches(':dir(rtl)');
+    if (rtl) this.state('flush', Math.abs(m.right - a.right) > 0.5);
+    const capped = (!above && !below) || m.top < -0.5 || m.bottom > h + 0.5;
+    this.state('capped', capped);
+    this.state('above', capped ? a.top > h - a.bottom : rtl && above && !below);
   }
 
   #endPoint() {

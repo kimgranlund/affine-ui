@@ -1,5 +1,5 @@
 {
-  "next": 500,
+  "next": 516,
   "green": 175,
   "layers": [
     {
@@ -13591,6 +13591,45 @@
       "checked": "static",
       "commit": "a037465",
       "green": "green-175"
+    },
+    {
+      "id": "L-515",
+      "slug": "popups-never-cover-their-anchors-fitting",
+      "title": "Popups never cover their anchors: fitting neither side, the roomier side, capped",
+      "files": [
+        "kit/core/popup.js",
+        "kit/components/popover/popover.css",
+        "kit/components/hover-card/hover-card.css",
+        "kit/components/tooltip/tooltip.css",
+        "kit/components/menu/menu.css",
+        "kit/components/menu/menu.js",
+        "kit/components/date-picker/date-picker.css",
+        "kit/test/popup-room.test.js",
+        "kit/test/suite.js",
+        "kit/test/hover-card.test.js",
+        "kit/test/menu.test.js",
+        "kit/test/harness.js",
+        "docs/STATE.md",
+        "docs/decisions.md",
+        "kit/components/menu/menu.manifest.ts",
+        "kit/components/popover/popover.js",
+        "kit/components/hover-card/hover-card.js",
+        "kit/components/tooltip/tooltip.js",
+        "kit/components/date-picker/date-picker.js",
+        "kit/components/popover/popover.manifest.ts",
+        "kit/components/hover-card/hover-card.manifest.ts",
+        "kit/components/tooltip/tooltip.manifest.ts",
+        "kit/components/date-picker/date-picker.manifest.ts"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-18T21:25:52Z",
+      "base": "0424969",
+      "started": "2026-12-18T21:25:56Z",
+      "before": [],
+      "finished": "2026-12-18T23:14:02Z",
+      "checked": "static, popup-room,popover,tooltip,hover-card,menu,menu-item,context-menu,menubar,date-picker,popup-contract,popup-anchor",
+      "commit": "894767f"
     }
   ],
   "greenCounts": {

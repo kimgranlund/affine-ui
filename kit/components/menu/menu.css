@@ -50,11 +50,17 @@
   ui-menu:dir(rtl):not(:state(end), :state(point)) { inset: auto; top: anchor(bottom); right: anchor(right); position-try-fallbacks: flip-block, --ui-menu-flush, --ui-menu-flush flip-block, --ui-menu-slide, --ui-menu-slide-flush; }
   @position-try --ui-menu-flush { right: auto; left: 0; }
   @position-try --ui-menu-slide-flush { top: auto; bottom: 0; right: auto; left: 0; }
-  /* The place those fallbacks reach, as its own rule: menu.js reads it at the open and marks it (flush, above, slide), so the menu stands there with no fallback in use,
-     and a submenu anchored inside it is placed from where it is (WebKit places a box anchored inside a popup that a fallback moved as if that popup were at its base place). */
+  /* The place those fallbacks reach, as its own rule: menu.js reads it at the open and marks it (flush, above), so the menu stands there with no fallback in use,
+     and a submenu anchored inside it is placed from where it is (WebKit places a box anchored inside a popup that a fallback moved as if that popup were at its base place).
+     Fitting neither below nor above, where a fallback slid it over its trigger, menu.js marks it capped instead (L-515, core/popup.js), in both directions: the side with
+     more room (above with above), from one gap off the trigger to the viewport's edge, scrolling inside. Read at the open, not tried: Chromium tries five fallbacks at most,
+     and WebKit places a submenu as if its menu stood where a tried place would put it, even where none fits. */
   ui-menu:dir(rtl):not(:state(end), :state(point)):state(flush) { right: auto; left: 0; }
   ui-menu:dir(rtl):not(:state(end), :state(point)):state(above) { top: auto; bottom: anchor(top); margin-top: 0; margin-bottom: var(--_menu-offset); }
-  ui-menu:dir(rtl):not(:state(end), :state(point)):state(slide) { top: auto; bottom: 0; }
+  ui-menu:dir(rtl):not(:state(end), :state(point)):state(capped) { top: anchor(bottom); bottom: 0; height: auto; max-height: none; margin-top: var(--_menu-offset); margin-bottom: 0; }
+  ui-menu:dir(rtl):not(:state(end), :state(point)):state(capped):state(above) { top: 0; bottom: anchor(top); margin-top: 0; margin-bottom: var(--_menu-offset); }
+  ui-menu:dir(ltr):not(:state(end), :state(point)):state(capped) { position-try-fallbacks: none; margin-top: var(--_menu-offset); max-height: calc(100% - var(--_menu-offset)); }
+  ui-menu:dir(ltr):not(:state(end), :state(point)):state(capped):state(above) { position-area: top span-right; margin-top: 0; margin-bottom: var(--_menu-offset); }
   /* At least as wide as its trigger (a button, a bar item); a submenu and a menu at a point have no opener to match. */
   ui-menu:not(:state(end), :state(point)) { min-width: anchor-size(width); }
   ui-menu:state(end):not(:state(point)) {
