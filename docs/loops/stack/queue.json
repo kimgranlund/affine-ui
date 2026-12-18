@@ -1,5 +1,5 @@
 {
-  "next": 500,
+  "next": 504,
   "green": 175,
   "layers": [
     {
@@ -13591,6 +13591,26 @@
       "checked": "static",
       "commit": "a037465",
       "green": "green-175"
+    },
+    {
+      "id": "L-503",
+      "slug": "renumber-on-sync-five-review-findings-co",
+      "title": "Renumber on sync: five review findings (commit status, tag, .green order, no force push, SVG and hex)",
+      "files": [
+        "scripts/stack.mjs",
+        "scripts/renumber.mjs",
+        "scripts/test/renumber.test.mjs",
+        "scripts/CONTEXT.md"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-18T23:09:15Z",
+      "base": "0424969",
+      "started": "2026-12-18T23:09:15Z",
+      "before": [],
+      "finished": "2026-12-18T23:19:12Z",
+      "checked": "static",
+      "commit": "9ec0dbc"
     }
   ],
   "greenCounts": {
