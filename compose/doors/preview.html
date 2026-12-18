@@ -74,6 +74,7 @@
       for (const state of screen.states) {
         const fig = document.createElement('figure'), cap = document.createElement('figcaption'), frame = document.createElement('iframe');
         cap.textContent = state; frame.title = `${screen.name}, ${state}`;
+        frame.sandbox = 'allow-scripts'; // no origin of its own: a script in an export cannot post to /chat as the person (the review of L-494)
         frame.src = `/screen/${encodeURIComponent(screen.id)}?state=${encodeURIComponent(state)}&v=${s.digest}`;
         fig.append(cap, frame); row.append(fig);
       }
@@ -83,7 +84,7 @@
 
   // The chat, when this preview was started by `chat`: words go to the model in the local process (it holds the key), "/line" is the person's own.
   const say = (text, kind) => { const d = document.createElement('div'); d.className = `msg ${kind}`; d.textContent = text; $('log').append(d); d.scrollIntoView({ block: 'end' }); };
-  fetch('/chat').then((r) => { if (r.ok) document.body.classList.add('chat'); }).catch(() => {});
+  fetch('/chat').then((r) => r.json()).then((m) => { if (m.ready) document.body.classList.add('chat'); }).catch(() => {});
   $('text').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('ask').requestSubmit(); } });
   $('ask').addEventListener('submit', async (e) => {
     e.preventDefault();

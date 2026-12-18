@@ -147,3 +147,45 @@ test('a broken file is refused before the chat starts', async () => {
   const r = await run([broken, 'chat'], { env: { ANTHROPIC_API_KEY: KEY } });
   assert.equal(r.code, 2); assert.ok(r.err.includes('refused (file)'));
 });
+
+test('a reply with no content, or one cut off in a tool call, is not kept, so the next request is still valid (the review of L-494)', async () => {
+  const file = fresh();
+  const send = upstream([turn([], 'refusal'), turn([use('cut', 'edit', { lines: ['screen add @a "A"'] })], 'max_tokens'), turn([{ type: 'text', text: 'ok' }], 'end_turn')]);
+  const chat = createChat({ file, world, key: KEY, fetch: send });
+  await chat.ask('one'); await chat.ask('two'); await chat.ask('three');
+  const last = send.sent[2].body.messages;
+  assert.ok(last.every((m) => m.role !== 'assistant' || (Array.isArray(m.content) && m.content.length && m.content.every((b) => b.type !== 'tool_use'))), JSON.stringify(last));
+  assert.deepEqual(open(file, { world, caller: 'person', surface: 'cli' }).session.doc.screens, [], 'a cut tool call is not run');
+});
+
+test('a conversation past its budget starts fresh, and the answer says so; the document keeps everything (the review of L-494)', async () => {
+  const file = fresh(), big = 'x'.repeat(300000);
+  const send = upstream([turn([{ type: 'text', text: big }], 'end_turn'), turn([{ type: 'text', text: big }], 'end_turn'), turn([{ type: 'text', text: 'fresh' }], 'end_turn')]);
+  const chat = createChat({ file, world, key: KEY, fetch: send });
+  await chat.ask('one'); await chat.ask('two');
+  const r = await chat.ask('three');
+  assert.deepEqual(send.sent[2].body.messages, [{ role: 'user', content: 'three' }]);
+  assert.ok(r.say.includes('starts fresh'), r.say);
+});
+
+test('a /line on a file that no longer replays is a refusal in the terminal and on the page, and the chat goes on (the review of L-494)', async () => {
+  const file = fresh(), input = new PassThrough();
+  /** @type {any} */ let server;
+  const done = run([file, 'chat', '--port=0'], { env: { ANTHROPIC_API_KEY: KEY }, fetch: upstream(SIGNUP()), input, served: (s) => { server = s; } });
+  while (!server) await new Promise((r) => setTimeout(r, 10));
+  writeFileSync(file, '{"format":"affine-ui.compose/1","script":"# x\\nnot a line","digest":"x"}');
+  try {
+    const r = await within(fetch(new URL('chat', server.url), { method: 'POST', headers: { 'content-type': 'application/json', origin: server.url.replace(/\/$/, '') }, body: JSON.stringify({ text: '/undo' }) }));
+    assert.equal(r.status, 422); assert.ok((await r.json()).say.includes('refused (file)'));
+    input.write('/undo\n'); input.end('/tree\n');
+  } finally { input.end(); }
+  const out = await done;
+  assert.equal(out.code, 0); assert.equal(out.out.split('refused (file)').length - 1, 2, out.out);
+});
+
+test('a bad port for the chat is a refusal, as for the preview (the review of L-494)', async () => {
+  for (const port of ['70000', 'abc', '-1']) {
+    const r = await run([fresh(), 'chat', `--port=${port}`], { env: { ANTHROPIC_API_KEY: KEY } });
+    assert.equal(r.code, 2, port); assert.ok(r.err.includes('refused (port)'), r.err);
+  }
+});

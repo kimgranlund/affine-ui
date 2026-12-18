@@ -60,6 +60,14 @@ test('it serves the checkout\'s /tokens/ and /kit/ files and nothing else: not a
   assert.equal(get(createPreview({ file, world }), '/kit/components/button/button.css').status, 404, 'an installed package\'s world gives no root');
 });
 
+test('the frames are sandboxed without their own origin, so a script in an export cannot post as the person; the kit files they load answer CORS (the review of L-494)', () => {
+  const p = createPreview({ file, world, root });
+  const page = String(get(p, '/').body);
+  assert.match(page, /frame\.sandbox = 'allow-scripts'/); assert.ok(!page.includes('allow-same-origin'));
+  assert.deepEqual(JSON.parse(String(get(p, '/chat').body)), { ready: false }, 'a preview without a chat says so, with no 404');
+  assert.equal(get(p, '/kit/components/button/button.css').cors, '*', 'a module script from a frame of origin null needs it');
+});
+
 test('it writes nothing: the file is the same bytes after every route, and a request that is not GET is refused', () => {
   const p = createPreview({ file, world, root }), before = readFileSync(file, 'utf8');
   for (const url of ['/', '/state.json', '/screen/checkout', '/screen/checkout?state=declined', '/screen/nowhere', '/kit/core/base.js']) get(p, url);

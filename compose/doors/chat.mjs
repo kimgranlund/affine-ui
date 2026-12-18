@@ -14,12 +14,15 @@ import { createInterface } from 'node:readline';
 import { open, save } from './store.mjs';
 import { createPreview, servePreview } from './preview.mjs';
 import { render } from '../session.js';
+import { Refusal } from '../document.js';
 
 /** The person's own line on the file. @param {string} file @param {any} world @param {string} line */
 export function personLine(file, world, line) {
-  const { session } = open(file, { world, caller: 'person', surface: 'cli' }), before = session.script(), results = session.run(line);
-  if (session.script() !== before) save(file, session);
-  return { ok: results.every((r) => r.ok), text: results.map(render).join('\n') };
+  try {
+    const { session } = open(file, { world, caller: 'person', surface: 'cli' }), before = session.script(), results = session.run(line);
+    if (session.script() !== before) save(file, session);
+    return { ok: results.every((r) => r.ok), text: results.map(render).join('\n') };
+  } catch (e) { if (!(e instanceof Refusal)) throw e; return { ok: false, text: `refused (${e.code}): ${e.message}` }; } // a file that no longer replays: the chat goes on
 }
 
 /** @param {{ ask: (text: string, o?: any) => Promise<any>, busy: () => boolean }} chat @param {(line: string) => { ok: boolean, text: string }} run */

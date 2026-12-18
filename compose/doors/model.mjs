@@ -19,7 +19,7 @@ export const MODELS = { sonnet: 'claude-sonnet-5-5', opus: 'claude-opus-5-5', ha
 export const EFFORTS = ['low', 'medium', 'high'];
 export const UPSTREAM = 'https://api.anthropic.com/v1/messages';
 const FALLBACK_BETA = 'server-side-fallback-2026-07-01';
-const MAX_TURNS = 12;
+const MAX_TURNS = 12, BUDGET = 400000; // characters of conversation before the next message starts it fresh
 /** A chat that cannot start or answer: a Refusal, so a door reports it as one (code `chat`). */
 export class ChatError extends Refusal { /** @param {string} message */ constructor(message) { super('chat', message); } }
 
@@ -49,7 +49,9 @@ export function createChat({ file, world, key, model = 'sonnet', effort = 'mediu
   async function ask(text, { onStep } = {}) {
     if (running) throw new ChatError('the model is still answering the last message');
     running = true;
-    const start = messages.length, steps = [];
+    // A long conversation starts fresh: the document is the state, so the model reads it again through its tools (the review of L-494).
+    const fresh = JSON.stringify(messages).length > BUDGET && messages.splice(0).length > 0;
+    const start = messages.length, steps = [], note = fresh ? '(The conversation had grown long, so it starts fresh; the document keeps everything.)\n' : '';
     try {
       messages.push({ role: 'user', content: text });
       let say = '';
@@ -58,10 +60,12 @@ export function createChat({ file, world, key, model = 'sonnet', effort = 'mediu
         const res = await send(UPSTREAM, { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', ...(fallback ? { 'anthropic-beta': FALLBACK_BETA } : {}) }, body: JSON.stringify(body) });
         const r = await res.json().catch(() => ({ error: { message: `the API answered ${res.status} with no JSON` } }));
         if (!res.ok) throw new ChatError(`the API answered ${res.status}: ${r.error?.message ?? 'no message'}`);
-        messages.push({ role: 'assistant', content: r.content });
+        // A reply that ends without tool_use keeps no tool call (one cut off by max_tokens has no result), and an empty one is not kept: either would make every later request invalid.
+        const kept = r.stop_reason === 'tool_use' ? r.content : r.content.filter((/** @type {any} */ b) => b.type !== 'tool_use');
+        if (kept.length) messages.push({ role: 'assistant', content: kept });
         say = r.content.filter((/** @type {any} */ b) => b.type === 'text').map((/** @type {any} */ b) => b.text).join('\n').trim() || say;
-        if (r.stop_reason === 'refusal') return { say: 'The model declined this request.', steps, source: r.model ?? id };
-        if (r.stop_reason !== 'tool_use') return { say: say || 'Done.', steps, source: r.model ?? id };
+        if (r.stop_reason === 'refusal') return { say: `${note}The model declined this request.`, steps, source: r.model ?? id };
+        if (r.stop_reason !== 'tool_use') return { say: note + (say || 'Done.'), steps, source: r.model ?? id };
         const results = [];
         for (const b of r.content.filter((/** @type {any} */ x) => x.type === 'tool_use')) {
           /** @type {any} */ let out;
@@ -72,7 +76,7 @@ export function createChat({ file, world, key, model = 'sonnet', effort = 'mediu
         }
         messages.push({ role: 'user', content: results });
       }
-      return { say: `${say ? `${say}\n` : ''}(stopped after ${MAX_TURNS} rounds of tool calls)`, steps, source: id };
+      return { say: `${note}${say ? `${say}\n` : ''}(stopped after ${MAX_TURNS} rounds of tool calls)`, steps, source: id };
     } catch (e) {
       messages.length = start; // a turn that failed leaves no half of itself in the conversation
       throw e;

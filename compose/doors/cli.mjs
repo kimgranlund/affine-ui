@@ -52,7 +52,6 @@ export async function cli(argv, { world, out, err, stdin, input, output, random,
     if (rest[0] === 'preview' && rest.length <= 2 && (rest.length === 1 || /^--port=\d+$/.test(rest[1]))) {
       open(file, { world, caller: 'ci', surface: 'ci', random }); // refuse a broken file before serving it
       const port = rest[1] ? Number(rest[1].slice(7)) : 4180;
-      if (port > 65535) { err(`refused (port): ${port} is no port; give one from 1 to 65535, or --port=0 for any free one\n`); return 2; }
       const s = await servePreview(createPreview({ file, world, root }), { port });
       out(`preview of ${file}: ${s.url}\nit redraws whenever the file changes; stop with Ctrl+C\n`);
       await served?.(s);

@@ -1,5 +1,5 @@
 {
-  "next": 495,
+  "next": 496,
   "green": 169,
   "layers": [
     {
@@ -13453,6 +13453,33 @@
       "finished": "2026-12-18T00:59:11Z",
       "checked": "static",
       "commit": "7653aef"
+    },
+    {
+      "id": "L-495",
+      "slug": "the-chat-review-s-fixes-a-reply-with-no-",
+      "title": "The chat review's fixes: a reply with no content or a cut tool call is not kept, a long conversation starts fresh, a /line on a broken file is a refusal, a bad port is refused in one place, the frames are sandboxed",
+      "files": [
+        "compose/doors/model.mjs",
+        "compose/doors/chat.mjs",
+        "compose/doors/cli.mjs",
+        "compose/doors/preview.mjs",
+        "compose/doors/preview.html",
+        "compose/test/chat.test.mjs",
+        "compose/test/preview.test.mjs",
+        "docs/STATE.md",
+        "docs/decisions.md"
+      ],
+      "after": [
+        "L-494"
+      ],
+      "state": "done",
+      "asked": "2026-12-18T01:03:55Z",
+      "base": "00e4dc0",
+      "started": "2026-12-18T01:03:55Z",
+      "before": [],
+      "finished": "2026-12-18T01:14:37Z",
+      "checked": "static",
+      "commit": "f331485"
     }
   ],
   "greenCounts": {
