@@ -12,6 +12,7 @@ const FILES = {
   'registry.test.mjs': 'compose/registry.json (every command and primitive step of the table and OPS, in order, field for field, with both hashes; a row added and not built is a fault)',
   'api.test.mjs': 'compose/api.js (generated from the registry: one function per command and a command per function, a call returns what its compose line returns for every command\'s example, a refusal returns, TypeScript finds the wrong calls)',
   'doors.test.mjs': 'the doors (the CLI and the MCP server hold no rule, both protocol eras, the file replays to its digest)',
+  'preview.test.mjs': 'the preview door (every screen in every state as its export line\'s page, the last change and the validator, a change through another door sent on /events, nothing written, only /tokens/ and /kit/ served and never above them)',
   'parity.test.mjs': 'C1 parity (the checkout script through the CLI, the MCP server and the JS API at the same digest after every line, the same refusals with the same teaching, an agent\'s screen removal a proposal in each; a misspelt argument and a door with no gate turn it red)',
 };
 
@@ -20,7 +21,7 @@ section('compose');
 const found = (await readdir(at('compose/test'))).filter((f) => f.endsWith('.test.mjs')).sort();
 check(JSON.stringify(found) === JSON.stringify(Object.keys(FILES).sort()), 'compose: every test file under compose/test/ is run by this section', `on disk: ${found.join(', ')}; listed: ${Object.keys(FILES).join(', ')}`);
 for (const [file, what] of Object.entries(FILES)) {
-  const r = spawnSync(process.execPath, ['--test', '--test-reporter=tap', at(`compose/test/${file}`)], { encoding: 'utf8' });
+  const r = spawnSync(process.execPath, ['--test', '--test-reporter=tap', at(`compose/test/${file}`)], { encoding: 'utf8', timeout: 300000 }); // a test that hangs fails the line, never the check
   const passed = Number(/^# pass (\d+)/m.exec(r.stdout)?.[1] ?? 0);
   check(r.status === 0 && passed > 0, `compose: ${what} (Node tests)`, r.stdout.split('\n').filter((l) => /^not ok/.test(l)).join(' | ') || r.stderr.slice(0, 300) || 'no test ran');
 }

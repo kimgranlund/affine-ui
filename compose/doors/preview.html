@@ -1,0 +1,76 @@
+<!doctype html>
+<!-- preview.html: the page of the preview door (preview.mjs). It draws /state.json: the document's name, its last change and who made it, what
+     the kit's validator says, and every screen in every state as its own export in a frame; it draws again on each hash of the file /events sends. A refused file is shown as its refusal. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compose preview</title>
+<style>
+  :root { color-scheme: light dark; font: 14px/1.45 system-ui, sans-serif; }
+  body { margin: 0; background: Canvas; color: CanvasText; }
+  header { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: baseline; padding: 10px 16px; background: Canvas; border-bottom: 1px solid color-mix(in srgb, CanvasText 15%, transparent); }
+  h1 { margin: 0; font-size: 16px; }
+  .muted { opacity: .65; }
+  #live { font-variant-numeric: tabular-nums; }
+  #live[data-on="false"] { color: #b00; }
+  main { padding: 16px; display: grid; gap: 24px; }
+  section h2 { margin: 0 0 8px; font-size: 14px; }
+  .states { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+  figure { margin: 0; }
+  figcaption { font-size: 12px; margin-bottom: 4px; }
+  iframe { display: block; width: var(--w, 390px); height: 560px; border: 1px solid color-mix(in srgb, CanvasText 20%, transparent); border-radius: 8px; background: white; }
+  pre { margin: 0; white-space: pre-wrap; font: 12px/1.5 ui-monospace, monospace; }
+  #check:empty, #last:empty { display: none; }
+  .empty { padding: 24px; border: 1px dashed color-mix(in srgb, CanvasText 30%, transparent); border-radius: 8px; }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="name">Compose preview</h1>
+  <span id="live" class="muted" data-on="false">connecting</span>
+  <span id="last" class="muted"></span>
+  <label class="muted">width <select id="width"><option>320</option><option selected>390</option><option>768</option><option>1280</option></select></label>
+</header>
+<main>
+  <pre id="check"></pre>
+  <div id="screens"></div>
+</main>
+<script type="module">
+  const $ = (id) => document.getElementById(id);
+  const width = $('width');
+  width.value = localStorage.getItem('compose-preview-width') ?? '390';
+  const setWidth = () => { document.documentElement.style.setProperty('--w', `${width.value}px`); localStorage.setItem('compose-preview-width', width.value); };
+  width.addEventListener('change', setWidth); setWidth();
+
+  async function draw() {
+    const res = await fetch('/state.json', { cache: 'no-store' });
+    if (!res.ok) { $('check').textContent = new DOMParser().parseFromString(await res.text(), 'text/html').body.textContent.trim(); $('screens').replaceChildren(); return; }
+    const s = await res.json();
+    $('name').textContent = s.name ?? 'Compose preview';
+    document.title = `${s.name}: preview`;
+    $('last').textContent = s.last ? `last change by ${s.last.by}${s.last.why ? `: ${s.last.why}` : ''}` : '';
+    $('check').textContent = [s.proposals ? `${s.proposals} proposal${s.proposals === 1 ? '' : 's'} waiting: run proposals, then accept or reject` : '', s.check && !/^0 errors, 0 advice$/.test(s.check.trim()) ? s.check : ''].filter(Boolean).join('\n');
+    const host = $('screens');
+    if (!s.screens?.length) { host.innerHTML = '<p class="empty">No screen yet. Add one with a line, such as: screen add @home "Home"</p>'; return; }
+    host.replaceChildren(...s.screens.map((screen) => {
+      const sec = document.createElement('section');
+      const h = document.createElement('h2'); h.textContent = `${screen.name} (@${screen.id})`; sec.append(h);
+      const row = document.createElement('div'); row.className = 'states';
+      for (const state of screen.states) {
+        const fig = document.createElement('figure'), cap = document.createElement('figcaption'), frame = document.createElement('iframe');
+        cap.textContent = state; frame.title = `${screen.name}, ${state}`;
+        frame.src = `/screen/${encodeURIComponent(screen.id)}?state=${encodeURIComponent(state)}&v=${s.digest}`;
+        fig.append(cap, frame); row.append(fig);
+      }
+      sec.append(row); return sec;
+    }));
+  }
+
+  const events = new EventSource('/events');
+  events.onopen = () => { $('live').textContent = 'live'; $('live').dataset.on = 'true'; };
+  events.onerror = () => { $('live').textContent = 'not connected: is the preview still running?'; $('live').dataset.on = 'false'; };
+  events.onmessage = () => draw().catch((e) => { $('check').textContent = String(e); });
+</script>
+</body>
+</html>

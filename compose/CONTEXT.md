@@ -15,6 +15,7 @@ How to use and change what is in compose/; what is there is in `compose/INDEX.md
 - **Bindings and states** resolve at print time: `bind` reads the sample data, a state patches nodes and data, and `show` or `export` writes plain markup for one screen in one state (D207).
 - **From JS:** `createCompose` in `api.js`: `c.add({ tag, id, parent, attrs }, { why })` runs the line `add` spells and returns its Result; arguments take the row's names (`describe add`), so `in` is `parent`.
 - **As an MCP server:** `node compose/doors/cli.mjs <file> mcp`. Every call is the `agent` caller; a person accepts its proposals through the CLI.
+- **Design by prompting (D233):** `node compose/doors/cli.mjs <file> preview` serves http://127.0.0.1:4180/, every screen in every state as its export, redrawn whenever the file changes; with the MCP door added to Claude Code, a person asks in words and watches. The preview only reads.
 - **In a page:** `@affine-ui/compose/world.js` (generated, the package's) is `doors/world.mjs`'s twin with fetch and an import map; the check's browser part runs the checkout script through `api.js` from the built packages in three engines, at Node's digest.
 - **Without a clone** (D225): `@affine-ui/compose` is this folder as a package, its bin `affine-ui-compose` the CLI; its world comes from `@affine-ui/catalog`, `@affine-ui/kit` and a generated `world.json`, and an export's addresses are the packages on jsDelivr.
 
