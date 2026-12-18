@@ -35,6 +35,9 @@ export default defineComponent({
   ],
   states: [
     { name: "open", means: "It is showing beside its trigger.", reach: "a click on the trigger (Enter or Space on it), or the open property; closed by a click on the trigger, Escape, a press outside, focus leaving it, another auto popover opening, the open property or close()", drive: { keys: ["Enter"] } },
+    { name: "capped", means: "It fits neither below nor above its trigger, so it takes the side with more room, one gap off its trigger, capped to the viewport's edge there, scrolling inside; never over its trigger (L-513). Read at the open. Not with side start or end.", reach: "opened where it is taller than the room both below and above its trigger, until it closes" },
+    { name: "capped-above", means: "With capped: the room above its trigger is the larger, so it stands above it.", reach: "capped, with its trigger nearer the viewport's bottom" },
+    { name: "capped-flush", means: "With capped, under dir=\"rtl\": flush with the viewport's left edge, as its fallbacks put it.", reach: "capped under dir=\"rtl\", with its trigger nearer the left edge than its width" },
   ],
   provides: [],
   consumes: [],

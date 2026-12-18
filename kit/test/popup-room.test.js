@@ -1,0 +1,78 @@
+// popup-room: a popup that fits neither below nor above its anchor never covers it (L-513; core/popup.js). It takes the side with more room, capped to
+// that room less its gap, and scrolls inside; left to right (an area) and right to left (anchor() insets), for every family that floats by core/popup.js
+// and is placed by CSS: popover, hover card, tooltip, menu, the date picker's calendar. A select's and a combobox's list place by script (D194; select-popup).
+// Each case is placed so the wrong side lands elsewhere: the anchor sits a third of the way down (more room below) or two thirds (more room above).
+import '../components/button/button.define.js';
+import '../components/popover/popover.define.js';
+import '../components/hover-card/hover-card.define.js';
+import '../components/tooltip/tooltip.define.js';
+import '../components/menu/menu.define.js';
+import '../components/menu-item/menu-item.define.js';
+import '../components/calendar/calendar.define.js';
+import '../components/date-picker/date-picker.define.js';
+import { eq, test, mount, until } from './harness.js';
+
+const r = (el) => el.getBoundingClientRect();
+const frames = () => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
+const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.05)) throw new Error(`${what}: expected ${b}, got ${a}`); };
+
+/** Each family: its markup around a trigger `t` (content `tall` px high, or rows enough for it), and how it opens; returns the popup. */
+const FAMILIES = {
+  popover: {
+    markup: (at, tall) => `<ui-button id="t" style="position:fixed;${at}">Open</ui-button><ui-popover id="p" for="t" aria-label="Tall"><div style="height:${tall}px">Tall.</div></ui-popover>`,
+    open: async () => { const p = document.getElementById('p'); p.open = true; return p; },
+  },
+  'hover-card': {
+    markup: (at, tall) => `<ui-button id="t" style="position:fixed;${at}">Ada</ui-button><ui-hover-card id="p" for="t"><div style="height:${tall}px">Tall.</div></ui-hover-card>`,
+    open: async () => { const p = document.getElementById('p'); p.open = true; return p; },
+  },
+  tooltip: {
+    markup: (at, tall) => `<ui-button id="t" style="position:fixed;${at}">Save</ui-button><ui-tooltip id="p" for="t"><div style="height:${tall}px">Tall.</div></ui-tooltip>`,
+    open: async () => { const p = document.getElementById('p'); p.open = true; return p; },
+  },
+  menu: {
+    markup: (at, tall) => `<ui-button id="t" style="position:fixed;${at}">Edit</ui-button><ui-menu id="p" for="t">${'<ui-menu-item>Row</ui-menu-item>'.repeat(Math.ceil(tall / 20))}</ui-menu>`,
+    open: async () => { const p = document.getElementById('p'); p.open = true; return p; },
+  },
+  // The calendar's height is its grid's: the font size is raised until it is taller than either side's room.
+  'date-picker': {
+    markup: (at) => `<ui-date-picker id="t" aria-label="Departure" value="2026-11-18" style="position:fixed;width:12em;${at}"></ui-date-picker>`,
+    open: async () => { const d = document.getElementById('t'); d.open = true; return d.querySelector('[data-part="calendar"]'); },
+  },
+};
+
+const place = (dir, top) => `top:${top}px;${dir === 'rtl' ? 'right' : 'left'}:40px;`;
+const settle = async (p) => { await frames(); await until(() => p.matches(':popover-open'), 1000); await frames(); await frames(); };
+
+for (const [family, { markup, open }] of Object.entries(FAMILIES)) {
+  for (const dir of ['ltr', 'rtl']) {
+    await test(`popup-room: ${family}${dir === 'rtl' ? ' (dir="rtl")' : ''} fitting neither below nor above takes the side with more room, capped to it less its gap, and never covers its anchor`, async () => {
+      const vh = document.documentElement.clientHeight, vw = document.documentElement.clientWidth;
+      const tall = Math.round(vh * 0.8);
+      let F = 14;
+      if (family === 'date-picker') { // measure the calendar once at 14px, then scale its font size so it stands 0.8 of the viewport
+        await mount(`<div class="scope" dir="${dir}" style="font-size:14px">${markup(place(dir, 20))}</div>`);
+        const cal = await open(); await settle(cal); await document.getElementById('t').settled; await frames();
+        const h = r(cal).height;
+        if (!(h > 100)) throw new Error(`the calendar at 14px measured ${h}px`);
+        F = Math.ceil(14 * tall / h);
+      }
+      for (const [where, top, want] of [['a third of the way down', Math.round(vh / 3), 'below'], ['two thirds of the way down', Math.round(vh * 2 / 3), 'above']]) {
+        await mount(`<div class="scope" dir="${dir}" style="font-size:${F}px">${markup(place(dir, top), tall)}</div>`);
+        const p = await open(), t = document.getElementById('t');
+        await settle(p);
+        const pb = r(p), tb = r(t), st = getComputedStyle(p);
+        const side = pb.top >= tb.bottom - 0.05 ? 'below' : pb.bottom <= tb.top + 0.05 ? 'above' : 'COVER';
+        const label = `${where}: popup ${pb.top}..${pb.bottom}, anchor ${tb.top}..${tb.bottom}, viewport ${vw} x ${vh}`;
+        eq([side, pb.top >= -0.05, pb.bottom <= vh + 0.05, pb.left >= -0.05, pb.right <= vw + 0.05], [want, true, true, true, true], `${label}: on the roomier side, inside the viewport`);
+        // Capped to that side's room: its gap from the anchor is its own margin, and it reaches the viewport's edge, so it scrolls the rest.
+        if (want === 'below') { near(pb.top, tb.bottom + parseFloat(st.marginTop), `${label}: one gap under its anchor`); near(pb.bottom, vh, `${label}: down to the viewport's bottom`); }
+        else { near(pb.bottom, tb.top - parseFloat(st.marginBottom), `${label}: one gap over its anchor`); near(pb.top, 0, `${label}: up to the viewport's top`); }
+        eq(p.scrollHeight > p.clientHeight, true, `${label}: its content scrolls inside it`);
+        if (dir === 'rtl') near(pb.right, tb.right, `${label}: from its anchor's right edge`);
+        else near(pb.left, tb.left, `${label}: from its anchor's left edge`);
+        p.hidePopover();
+      }
+    });
+  }
+}

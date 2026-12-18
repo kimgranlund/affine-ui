@@ -566,7 +566,7 @@ for (const [at, where, flush] of [['bottom:12px;left:300px;', 'near the bottom',
     near(r(s).top, r($('send')).top - edge, `${where}: the submenu's first row is level with its item`);
   });
 }
-await test('ui-menu: under dir=rtl a menu that fits neither below nor above its trigger slides up to end at the viewport\'s bottom, and its submenu sits beside its item, its first row level with it', async () => {
+await test('ui-menu: under dir=rtl a menu that fits neither below nor above its trigger runs from it to the viewport\'s bottom, capped, never over it, and its submenu sits beside its item, its first row level with it (L-513)', async () => {
   const vh = document.documentElement.clientHeight, rows = Math.ceil(0.6 * vh / 30);
   const w = await mount(`<div class="scope" dir="rtl" style="font-size:14px"><ui-button id="t" style="position:fixed;top:calc(50vh - 19px);left:300px">Edit</ui-button><ui-menu id="m" for="t"><ui-menu-item id="send">Send to<ui-menu id="s"><ui-menu-item>Mail</ui-menu-item><ui-menu-item>Chat</ui-menu-item></ui-menu></ui-menu-item>${'<ui-menu-item>Row</ui-menu-item>'.repeat(rows)}</ui-menu></div>`);
   const m = $('m'), s = $('s'), t = $('t');
@@ -574,7 +574,8 @@ await test('ui-menu: under dir=rtl a menu that fits neither below nor above its 
   s.open = true; await settle(w);
   await frames();
   const st = getComputedStyle(m), edge = parseFloat(st.paddingTop) + parseFloat(st.borderTopWidth);
-  eq([r(m).top < r(t).bottom, r(m).bottom > r(t).top], [true, true], 'it fits neither side, so it covers its trigger');
+  eq([m.matches(':state(capped)'), m.matches(':state(above)')], [true, false], 'it fits neither side: capped, below, where the room is (equal, as the trigger is mid-viewport)');
+  near(r(m).top, r(t).bottom + token(w, '--control-margin'), 'the menu starts one margin under its trigger');
   near(r(m).bottom, vh, 'the menu ends at the viewport\'s bottom');
   near(r(m).right, r(t).right, 'the menu runs from its trigger\'s right edge');
   near(r(s).right, r(m).left, 'the submenu ends at the outside of the parent\'s left border');

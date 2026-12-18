@@ -24,7 +24,7 @@
  */
 import { UIElement } from '../../core/element.js';
 import { signal } from '../../core/signals.js';
-import { anchorPopup, showPopup, hidePopup, onToggle, triggerOf, hoverIntent } from '../../core/popup.js';
+import { anchorPopup, showPopup, hidePopup, onToggle, triggerOf, hoverIntent, pinRoom } from '../../core/popup.js';
 import { dismissable } from '../../core/dismiss.js';
 
 let made = 0;
@@ -93,6 +93,7 @@ export class UIHoverCard extends UIElement {
         this.hold(showPopup(this).catch(() => { this.open = false; }));
         // Shown at once, or not at all: a cancelled beforetoggle fires no toggle, so `open` is put back here.
         if (!this.matches(':popover-open')) this.open = false;
+        else if (!['start', 'end'].includes(this.getAttribute('side') ?? '')) pinRoom(this, this, triggerOf(this));
       } else {
         this.#held ||= this.contains(this.ownerDocument.activeElement);
         this.hold(hidePopup(this).catch(() => {}));
@@ -102,6 +103,7 @@ export class UIHoverCard extends UIElement {
     this.use(() => onToggle(this, () => {
       const open = this.matches(':popover-open');
       if (this.open !== open) this.open = open;
+      if (!open) pinRoom(this, null);
       if (!open) this.#refocus();
     }));
     this.listen(this, 'focusin', () => { this.#held = true; });
