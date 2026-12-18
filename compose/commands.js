@@ -194,7 +194,7 @@ export const EDITS = [
     params: [{ name: 'screen', kind: 'id' }, { name: 'name', kind: 'word' }], example: 'state add @orders empty', from: (s) => ({ screen: s.screen, name: s.name }), compile: (a) => [{ op: 'addState', args: { screen: a.screen, name: a.name } }] },
   { name: 'state remove', words: ['state', 'remove'], effect: 'edit', op: 'removeState', summary: 'Take a state off a screen.',
     params: [{ name: 'screen', kind: 'id' }, { name: 'name', kind: 'word' }], example: 'state remove @orders empty', from: (s) => ({ screen: s.screen, name: s.name }), compile: (a) => [{ op: 'removeState', args: { screen: a.screen, name: a.name } }] },
-  { name: 'state set', words: ['state', 'set'], effect: 'edit', op: 'setPatch', summary: 'In one state, say how nodes differ: attributes, other text, --hide. It replaces what the state said of them before.',
+  { name: 'state set', words: ['state', 'set'], effect: 'edit', op: 'setPatch', summary: 'In one state, say how nodes differ: attributes, other text, --hide, or --show for a node the base hides. It replaces what the state said of them before.',
     params: [{ name: 'screen', kind: 'id' }, { name: 'name', kind: 'word' }, { name: 'targets', kind: 'target' }, { name: 'text', kind: 'text', optional: true }], rest: 'attrs', flags: { hide: 'boolean', show: 'boolean' },
     example: 'state set @checkout error @pay "Try again" variant=quiet -- the card was declined',
     from: (s) => ({ screen: s.screen, name: s.state, targets: one(s.node), ...(s.patch.text !== undefined ? { text: s.patch.text } : {}), ...(s.patch.attrs ? { attrs: s.patch.attrs } : {}), ...(s.patch.hidden === true ? { hide: true } : s.patch.hidden === false ? { show: true } : {}) }),

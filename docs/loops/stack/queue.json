@@ -1,5 +1,5 @@
 {
-  "next": 508,
+  "next": 509,
   "green": 175,
   "layers": [
     {
@@ -13632,6 +13632,29 @@
       "finished": "2026-12-18T21:47:37Z",
       "checked": "static",
       "commit": "23787b3"
+    },
+    {
+      "id": "L-508",
+      "slug": "fable-s-review-of-l-500-and-l-501-a-patt",
+      "title": "Fable's review of L-506 and L-507: a pattern's script note is kept inside a block (a block lists patterns it does not wire); only a top-level shell frames the page; a --show patch reads as shown; the app line holds every kit sheet it links; true sentences",
+      "files": [
+        "compose/reads.js",
+        "compose/commands.js",
+        "compose/test/kernel.test.mjs",
+        "scripts/check/compose-pages.mjs",
+        "compose/CONTEXT.md",
+        "docs/STATE.md",
+        "docs/decisions.md"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-18T22:16:06Z",
+      "base": "95b6956",
+      "started": "2026-12-18T22:16:06Z",
+      "before": [],
+      "finished": "2026-12-18T22:26:29Z",
+      "checked": "static",
+      "commit": "455f5e5"
     }
   ],
   "greenCounts": {

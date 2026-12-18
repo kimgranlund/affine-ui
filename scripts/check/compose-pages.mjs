@@ -145,8 +145,8 @@ export async function composePages({ context, base, name, check }) {
 // pattern's sheet must be linked and match an element of the page, every custom element must be defined, and the shell must fill the viewport with the sidebar beside main.
 
 const APP_SHOWS = {
-  base: { elements: ['block-dialog', 'shell-app', 'shell-app-sidebar', 'ui-button'], patterns: ['a.nav-item', 'dialog.dialog', 'div.alert', 'span.badge', 'table.table'], drawn: ['Shop', 'Orders', 'Customers', 'Export', 'Two orders today', 'A-1', '$40', 'Paid', 'A-2', '$12', 'Open'], absent: ['No orders yet'], rows: 2 },
-  empty: { elements: ['block-dialog', 'shell-app', 'shell-app-sidebar', 'ui-button'], patterns: ['a.nav-item', 'dialog.dialog', 'div.empty'], drawn: ['Shop', 'Orders', 'Export', 'No orders yet', 'Orders appear here when a customer pays.'], absent: ['Two orders today', 'A-1', 'Paid'], rows: 0 },
+  base: { kitSheets: ['/kit/components/button/button.css', '/kit/blocks/dialog/dialog.css', '/kit/shells/app/app.css', '/kit/shells/app/components/sidebar/sidebar.css'], elements: ['block-dialog', 'shell-app', 'shell-app-sidebar', 'ui-button'], patterns: ['a.nav-item', 'dialog.dialog', 'div.alert', 'span.badge', 'table.table'], drawn: ['Shop', 'Orders', 'Customers', 'Export', 'Two orders today', 'A-1', '$40', 'Paid', 'A-2', '$12', 'Open'], absent: ['No orders yet'], rows: 2 },
+  empty: { kitSheets: ['/kit/components/button/button.css', '/kit/blocks/dialog/dialog.css', '/kit/shells/app/app.css', '/kit/shells/app/components/sidebar/sidebar.css'], elements: ['block-dialog', 'shell-app', 'shell-app-sidebar', 'ui-button'], patterns: ['a.nav-item', 'dialog.dialog', 'div.empty'], drawn: ['Shop', 'Orders', 'Export', 'No orders yet', 'Orders appear here when a customer pays.'], absent: ['Two orders today', 'A-1', 'Paid'], rows: 0 },
 };
 
 /** The app script's pages, in Node: `{ pages: [{ state, html }], faults, catalog }`. */
@@ -182,6 +182,11 @@ async function drawApp(context, base, html, shows, catalog, width = 1024, over =
       /** Every style rule of a sheet, through layers, media and supports. */
       const rules = (list) => [...list].flatMap((r) => (r.selectorText !== undefined ? [r, ...rules(r.cssRules ?? [])] : r.cssRules ? rules(r.cssRules) : []));
       const links = [...document.querySelectorAll('link[rel=stylesheet]')];
+      // every kit sheet the page links (a component's, a block's, a shell's and its private part's) must hold a rule that applies to the page
+      const kitUnapplied = links.map((l) => l.getAttribute('href')).filter((h) => h.startsWith('/kit/') && !Object.values(sheets).includes(h)).filter((h) => {
+        const l = links.find((x) => x.getAttribute('href') === h);
+        return !l.sheet || !rules(l.sheet.cssRules).some((r) => { try { return document.querySelector(r.selectorText) !== null; } catch { return false; } });
+      });
       const unapplied = Object.entries(sheets).filter(([sel, href]) => {
         const l = links.find((x) => x.getAttribute('href') === href);
         if (!l?.sheet || !document.querySelector(sel)) return true;
@@ -193,7 +198,7 @@ async function drawApp(context, base, html, shows, catalog, width = 1024, over =
       const present = shows.absent.filter((t) => body.some((e) => ownText(e) === t && box(e)));
       const hiddenDrawn = body.filter((e) => e.hasAttribute('hidden') && e.getClientRects().length > 0).map((e) => e.localName);
       const rect = (sel) => { const e = document.querySelector(sel); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, right: r.right }; };
-      return { elements, undefinedTags, unapplied, notDrawn, present, hiddenDrawn, rows: document.querySelectorAll('table.table tbody tr').length,
+      return { elements, undefinedTags, unapplied, kitUnapplied, kitLinks: links.map((l) => l.getAttribute('href')).filter((h) => h.startsWith('/kit/')), notDrawn, present, hiddenDrawn, rows: document.querySelectorAll('table.table tbody tr').length,
         shell: rect('shell-app'), side: rect('shell-app-sidebar'), main: rect('main'), vw: document.documentElement.clientWidth, overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth };
     }, { shows, sheets });
     return { ...m, errs, bad };
@@ -206,6 +211,8 @@ function appFaults(m, shows) {
   if (m.errs.length || m.bad.length) f.load = [...m.errs.slice(0, 2), ...m.bad.slice(0, 2)].join('; ');
   if (m.undefinedTags.length || m.elements.join() !== shows.elements.join()) f.elements = `elements ${m.elements.join(',') || 'none'}, expected ${shows.elements.join(',')}; undefined ${m.undefinedTags.join(',') || 'none'}`;
   if (m.unapplied.length) f.patterns = `no rule of the sheet applies, or the sheet is not linked: ${m.unapplied.join(', ')}`;
+  const missing = (shows.kitSheets ?? []).filter((h) => !m.kitLinks.includes(h));
+  if (m.kitUnapplied.length || missing.length) f.sheets = `kit sheets with no rule that applies: ${m.kitUnapplied.join(', ') || 'none'}; not linked: ${missing.join(', ') || 'none'}`;
   if (!m.shell || m.shell.x !== 0 || m.shell.y !== 0 || m.shell.w !== m.vw) f.frame = `shell-app at ${m.shell ? `${m.shell.x},${m.shell.y}, ${m.shell.w}px wide` : 'nowhere'} in a ${m.vw}px viewport: expected 0,0 and the viewport's width`;
   if (!m.side || !m.main || m.side.right > m.main.x) f.sidebar = `sidebar ${m.side ? `ends at ${m.side.right}` : 'missing'}, main ${m.main ? `starts at ${m.main.x}` : 'missing'}: expected the sidebar beside main`;
   if (m.overflow > 0) f.overflow = `scrolls ${m.overflow}px sideways`;
@@ -229,11 +236,13 @@ async function composeAppPages({ context, base, name, check }) {
     fx.push(['the nav-item pattern sheet unlinked', appFaults(await drawApp(context, base, b.replace(/\n\s*<link rel="stylesheet" href="\/kit\/patterns\/nav-item\/nav-item\.css">/, ''), APP_SHOWS.base, catalog), APP_SHOWS.base), ['patterns']]);
     fx.push(['the block-dialog define misspelt', appFaults(await drawApp(context, base, b.replace('dialog.define.js', 'dialog.defin.js'), APP_SHOWS.base, catalog), APP_SHOWS.base), ['elements', 'load']]);
     fx.push(['the empty state still hidden', appFaults(await drawApp(context, base, e.replace('<div class="empty">', '<div class="empty" hidden>'), APP_SHOWS.empty, catalog), APP_SHOWS.empty), ['drawn']]);
-    fx.push(['the shell sheet emptied', appFaults(await drawApp(context, base, b, APP_SHOWS.base, catalog, 1024, { '/kit/shells/app/app.css': () => '' }), APP_SHOWS.base), ['sidebar', 'frame', 'drawn', 'overflow']]);
+    fx.push(['the sidebar\'s sheet unlinked', appFaults(await drawApp(context, base, b.replace(/\n\s*<link rel="stylesheet" href="\/kit\/shells\/app\/components\/sidebar\/sidebar\.css">/, ''), APP_SHOWS.base, catalog), APP_SHOWS.base), ['sheets', 'sidebar', 'drawn', 'overflow']]);
+    fx.push(['the block-dialog sheet emptied', appFaults(await drawApp(context, base, b, APP_SHOWS.base, catalog, 1024, { '/kit/blocks/dialog/dialog.css': () => '' }), APP_SHOWS.base), ['sheets', 'drawn']]);
+    fx.push(['the shell sheet emptied', appFaults(await drawApp(context, base, b, APP_SHOWS.base, catalog, 1024, { '/kit/shells/app/app.css': () => '' }), APP_SHOWS.base), ['sidebar', 'frame', 'drawn', 'overflow', 'sheets']]);
     for (const [what, f, rules] of fx) if (!red(f, rules)) fxProblems.push(`fixture not red for its own reason: ${what} (red: ${Object.keys(f).join(', ') || 'none'}; expected ${rules[0]} red, and none but ${rules.join(', ')})`);
   } else fxProblems.push('no app pages for the fixtures');
-  check(!problems.length, `${name}: compose's exports drawn: the app script's screen (a shell-app with its sidebar, a block-dialog, and the alert, table, badge, empty and nav-item patterns), in base and empty at 1024px and in base at 320px, loads with no error, defines every custom element it prints, links each pattern's sheet with a rule that applies, fills the viewport from its corner with the sidebar beside main, draws each state's text and rows and no hidden element, and does not scroll sideways`, problems.join(' | '));
-  check(fx.length === 6 && !fxProblems.length, `${name}: compose's exports drawn: the body margin rule dropped, the table pattern sheet emptied, the nav-item pattern sheet unlinked, the block-dialog define misspelt, the empty state still hidden and the shell sheet emptied each turn their named rule red and no rule outside its list, on fixtures`, fxProblems.join(' | '));
+  check(!problems.length, `${name}: compose's exports drawn: the app script's screen (a shell-app with its sidebar, a block-dialog, and the alert, table, badge, empty and nav-item patterns), in base and empty at 1024px and in base at 320px, loads with no error, defines every custom element it prints, links each pattern's sheet and each kit sheet of its elements (the button's, the block's, the shell's and its sidebar's) with a rule that applies, fills the viewport from its corner with the sidebar beside main, draws each state's text and rows and no hidden element, and does not scroll sideways`, problems.join(' | '));
+  check(fx.length === 8 && !fxProblems.length, `${name}: compose's exports drawn: the body margin rule dropped, the table pattern sheet emptied, the nav-item pattern sheet unlinked, the block-dialog define misspelt, the empty state still hidden, the sidebar's sheet unlinked, the block-dialog sheet emptied and the shell sheet emptied each turn their named rule red and no rule outside its list, on fixtures`, fxProblems.join(' | '));
 }
 
 // ---- the published package in a browser (the Compose pure-function API spec, step 5) ----

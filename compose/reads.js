@@ -81,15 +81,10 @@ export function page(doc, screen, { state = 'base', base = '/' } = {}, world) {
   /** @type {string[]} */ const css = [], defines = [], scripts = [];
   const load = (/** @type {any} */ e) => { for (const f of e.load?.css ?? []) if (!css.includes(f)) css.push(f); if (e.load?.define && !defines.includes(e.load.define)) defines.push(e.load.define); if (e.load?.script && !scripts.includes(e.load.script)) scripts.push(e.load.script); };
   for (const layer of ['components', 'blocks', 'shells']) for (const e of catalog[layer] ?? []) { if (used.has(e.tag)) load(e); for (const p of e.private ?? []) if (used.has(p.tag)) load(p); }
-  // A pattern's script is the page's own code to call (openDialog, toast, …), except where a block that lists the pattern holds the element: the block wires it.
-  const blockUses = new Map((catalog.blocks ?? []).map((/** @type {any} */ e) => [e.tag, e.uses?.patterns ?? []])), loose = new Set();
-  const idOf = new Map((catalog.patterns ?? []).map((/** @type {any} */ p) => [p.selector, p.id]));
-  /** @param {import('./print.js').Resolved[]} list @param {Set<string>} held pattern ids a block around these nodes wires */
-  const walk = (list, held) => { for (const n of list) { if (!('tag' in n)) continue; if (typeof n.attrs.class === 'string') for (const k of n.attrs.class.split(/\s+/)) if (!held.has(idOf.get(`${n.tag}.${k}`))) loose.add(`${n.tag}.${k}`); walk(n.children, blockUses.has(n.tag) ? new Set([...held, ...blockUses.get(n.tag)]) : held); } };
+  for (const p of catalog.patterns ?? []) if (classes.has(p.selector)) load(p);
+  // A shell is the frame of a page (kit/shells): a screen whose top-level node is one takes the whole viewport, so the page's body keeps no margin of
+  // its own. A shell inside another element is a specimen, sized by what holds it.
   const { tree } = resolve(doc, screen, state);
-  walk(tree, new Set());
-  for (const p of catalog.patterns ?? []) if (classes.has(p.selector)) load(loose.has(p.selector) ? p : { load: { css: p.load?.css } });
-  // A shell is the frame of a page (kit/shells): the screen it frames takes the whole viewport, so the page's body keeps no margin of its own.
   const shells = new Set((catalog.shells ?? []).map((/** @type {any} */ e) => e.tag)), framed = tree.some((n) => 'tag' in n && shells.has(n.tag));
   const esc = (/** @type {string} */ t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
   const theme = doc.theme.id, attrs = Object.entries(world.themeAttributes?.[theme] ?? { 'data-affine-theme': theme }).map(([k, v]) => ` ${k}="${esc(String(v))}"`).join('');
@@ -136,7 +131,7 @@ export const READS = [
     run(a, { doc }) {
       const s = screenOf(doc, a.screen) ?? refuse('unknown-id', `@${a.screen} is no screen of this document`);
       const out = ['base: the screen as built'];
-      for (const [name, st] of Object.entries(s.states)) { out.push(`${name}:`); for (const [node, p] of Object.entries(st.patches)) out.push(`  @${node}${p.hidden ? ' hidden' : ''}${p.text !== undefined ? ` text ${JSON.stringify(clip(p.text))}` : ''}${Object.entries(p.attrs ?? {}).map(([k, v]) => (v === null ? ` -${k}` : v === true ? ` +${k}` : ` ${k}=${word(v)}`)).join('')}`); if (Object.keys(st.data).length) out.push(`  data ${clip(JSON.stringify(st.data), 160)}`); }
+      for (const [name, st] of Object.entries(s.states)) { out.push(`${name}:`); for (const [node, p] of Object.entries(st.patches)) out.push(`  @${node}${p.hidden ? ' hidden' : p.hidden === false ? ' shown' : ''}${p.text !== undefined ? ` text ${JSON.stringify(clip(p.text))}` : ''}${Object.entries(p.attrs ?? {}).map(([k, v]) => (v === null ? ` -${k}` : v === true ? ` +${k}` : ` ${k}=${word(v)}`)).join('')}`); if (Object.keys(st.data).length) out.push(`  data ${clip(JSON.stringify(st.data), 160)}`); }
       return { text: capped(out) };
     } },
   { name: 'flows', words: ['flows'], effect: 'read', summary: 'Every flow: from which node of which screen, on which event, to which screen and state.', example: 'flows',

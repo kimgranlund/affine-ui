@@ -166,11 +166,22 @@ test('export: a screen framed by a shell takes the whole page, with no margin on
   assert.doesNotMatch(page(shell, 'checkout', { base: '/' }, world), margin);
 });
 
-test('export: a pattern\'s script is named for the page\'s own code only where no block that lists the pattern holds it (L-506)', () => {
-  const dialog = (id) => ({ id, tag: 'dialog', attrs: { class: 'dialog', 'aria-label': 'Share' }, children: [{ id: `${id}-p`, tag: 'p', children: [{ id: `${id}-t`, text: 'Share' }] }] });
-  const inBlock = applyAll(fixture(), [{ op: 'insertTree', args: { parent: 'home', tree: { id: 'share', tag: 'block-dialog', children: [{ id: 'trigger', tag: 'ui-button', attrs: { 'data-part': 'trigger' }, children: [{ id: 'trigger-t', text: 'Share' }] }, { ...dialog('box'), attrs: { ...dialog('box').attrs, 'data-part': 'dialog' } }] } } }], world).doc;
+test('export: a pattern\'s script is named for the page\'s own code wherever the pattern is, inside a block too: a block lists patterns it does not wire (L-508, Fable\'s review of L-506)', () => {
   const note = /<!-- pattern scripts a page's own code imports: ([^>]*) -->/;
-  assert.doesNotMatch(page(inBlock, 'home', { base: '/' }, world), note, 'block-dialog wires its dialog');
-  const bare = applyAll(inBlock, [{ op: 'insertTree', args: { parent: 'home', tree: dialog('loose') } }], world).doc;
-  assert.equal(note.exec(page(bare, 'home', { base: '/' }, world))?.[1], 'kit/core/dialog.js', 'a dialog no block holds needs the page\'s code');
+  const inTranscript = applyAll(fixture(), [{ op: 'insertTree', args: { parent: 'home', tree: { id: 'chat', tag: 'block-transcript', children: [{ id: 'feed', tag: 'ui-list', attrs: { 'data-part': 'feed', 'aria-label': 'Conversation' }, children: [{ id: 'turn', tag: 'article', attrs: { class: 'turn', 'data-from': 'agent', 'aria-label': 'Assistant said' }, children: [{ id: 'turn-body', tag: 'div', attrs: { 'data-part': 'body' }, children: [{ id: 'words', tag: 'div', attrs: { class: 'prose' }, children: [{ id: 'words-p', tag: 'p', children: [{ id: 'words-t', text: 'Hello' }] }] }] }] }] }] } } }], world).doc;
+  assert.equal(note.exec(page(inTranscript, 'home', { base: '/' }, world))?.[1], 'kit/core/prose.js', 'block-transcript lists prose and bundles no script of it');
+  const inDialog = applyAll(fixture(), [{ op: 'insertTree', args: { parent: 'home', tree: { id: 'share', tag: 'block-dialog', children: [{ id: 'trigger', tag: 'ui-button', attrs: { 'data-part': 'trigger' }, children: [{ id: 'trigger-t', text: 'Share' }] }, { id: 'box', tag: 'dialog', attrs: { class: 'dialog', 'data-part': 'dialog', 'aria-label': 'Share' } }] } } }], world).doc;
+  assert.equal(note.exec(page(inDialog, 'home', { base: '/' }, world))?.[1], 'kit/core/dialog.js');
+});
+
+test('export: only a shell at the top of the screen frames the page; a shell inside another element is a specimen and the body keeps its margin (L-508)', () => {
+  const nested = applyAll(fixture(), [{ op: 'insertTree', args: { parent: 'home', tree: { id: 'box', tag: 'div', children: [{ id: 'app', tag: 'shell-app', children: [{ id: 'main', tag: 'main', children: [{ id: 'hi', tag: 'p', children: [{ id: 'hi-text', text: 'Hi' }] }] }] }] } } }], world).doc;
+  assert.doesNotMatch(page(nested, 'home', { base: '/' }, world), /<style>body \{ margin: 0; \}<\/style>/);
+});
+
+test('states: a patch that shows a node reads as shown, so the listing says what the state changes (L-508)', async () => {
+  const { createSession } = await import('../session.js');
+  const s = createSession({ world, caller: 'person', doc: fixture() });
+  assert.ok(s.run('state set @checkout busy @title --show -- the heading the base hides')[0].ok);
+  assert.match(s.run('states @checkout')[0].text, /@title shown/);
 });
