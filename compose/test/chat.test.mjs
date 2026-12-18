@@ -189,3 +189,28 @@ test('a bad port for the chat is a refusal, as for the preview (the review of L-
     assert.equal(r.code, 2, port); assert.ok(r.err.includes('refused (port)'), r.err);
   }
 });
+
+test('a reply cut off inside a tool call, after a thinking block, says so and keeps nothing; a reply with no content is a refusal (Fable\'s review of L-495)', async () => {
+  const file = fresh();
+  const send = upstream([turn([{ type: 'thinking', thinking: '', signature: 's' }, use('cut', 'edit', { lines: ['screen add @a "A"'] })], 'max_tokens'), turn([{ type: 'text', text: 'ok' }], 'end_turn'), { status: 200, json: { stop_reason: 'end_turn' } }]);
+  const chat = createChat({ file, world, key: KEY, fetch: send });
+  const r = await chat.ask('one');
+  assert.match(r.say, /cut off/); assert.ok(!r.say.includes('Done.'), r.say);
+  await chat.ask('two');
+  assert.deepEqual(send.sent[1].body.messages, [{ role: 'user', content: 'one' }, { role: 'user', content: 'two' }], 'no assistant message of a lone thinking block');
+  await assert.rejects(chat.ask('three'), (e) => e instanceof ChatError && /no content/.test(e.message));
+});
+
+test('a body over 64 KiB is a 413; a misspelt chat flag is named (Fable\'s review of L-495)', async () => {
+  const file = fresh(), input = new PassThrough();
+  /** @type {any} */ let server;
+  const done = run([file, 'chat', '--port=0'], { env: { ANTHROPIC_API_KEY: KEY }, fetch: upstream([]), input, served: (s) => { server = s; } });
+  while (!server) await new Promise((r) => setTimeout(r, 10));
+  try {
+    const r = await within(fetch(new URL('chat', server.url), { method: 'POST', headers: { 'content-type': 'application/json', origin: server.url.replace(/\/$/, '') }, body: JSON.stringify({ text: 'x'.repeat(70000) }) }));
+    assert.equal(r.status, 413);
+  } finally { input.end(); }
+  assert.equal((await done).code, 0);
+  const typo = await run([fresh(), 'chat', '--modle=opus'], { env: { ANTHROPIC_API_KEY: KEY } });
+  assert.equal(typo.code, 2); assert.ok(typo.err.includes('--modle=opus') && typo.err.includes('--model='), typo.err);
+});

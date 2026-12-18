@@ -1,5 +1,5 @@
 {
-  "next": 496,
+  "next": 497,
   "green": 169,
   "layers": [
     {
@@ -13480,6 +13480,32 @@
       "finished": "2026-12-18T01:14:37Z",
       "checked": "static",
       "commit": "f331485"
+    },
+    {
+      "id": "L-496",
+      "slug": "fable-s-review-of-the-chat-frames-allow-",
+      "title": "Fable's review of the chat: frames allow forms, a reply cut off in a tool call says so and keeps no lone thinking, a body over 64 KiB is a 413, a reply with no content is a refusal, a misspelt chat flag is named, the prompt names no number",
+      "files": [
+        "compose/doors/model.mjs",
+        "compose/doors/chat.mjs",
+        "compose/doors/cli.mjs",
+        "compose/doors/preview.html",
+        "compose/test/chat.test.mjs",
+        "compose/test/preview.test.mjs",
+        "docs/STATE.md",
+        "docs/decisions.md"
+      ],
+      "after": [
+        "L-495"
+      ],
+      "state": "done",
+      "asked": "2026-12-18T01:24:59Z",
+      "base": "a54f18e",
+      "started": "2026-12-18T01:24:59Z",
+      "before": [],
+      "finished": "2026-12-18T01:30:48Z",
+      "checked": "static",
+      "commit": "4c49187"
     }
   ],
   "greenCounts": {

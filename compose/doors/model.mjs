@@ -28,7 +28,7 @@ Tools: describe (the commands and the kit; call it first), read (lines that only
 - Make each request's changes in as few edit calls as you can, with why set to the person's request in a few words.
 - Give every new element an @id of plain words, and refer to elements by their @id.
 - Choose elements with choose and describe <tag>; use only what the kit has. If an edit is refused, read its message and its try line, fix the lines and try again.
-- An edit that touches over 40 things, or removes a screen, becomes a proposal the person accepts; say so when it happens.
+- A large edit, or one that removes a screen, becomes a proposal the person accepts; say so when it happens.
 - Then answer in one or two plain sentences: what you changed and where. No markdown.`;
 
 /** @param {Record<string, string | undefined>} env */
@@ -60,12 +60,14 @@ export function createChat({ file, world, key, model = 'sonnet', effort = 'mediu
         const res = await send(UPSTREAM, { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', ...(fallback ? { 'anthropic-beta': FALLBACK_BETA } : {}) }, body: JSON.stringify(body) });
         const r = await res.json().catch(() => ({ error: { message: `the API answered ${res.status} with no JSON` } }));
         if (!res.ok) throw new ChatError(`the API answered ${res.status}: ${r.error?.message ?? 'no message'}`);
+        if (!Array.isArray(r.content)) throw new ChatError(`the API answered ${res.status} with no content`);
         // A reply that ends without tool_use keeps no tool call (one cut off by max_tokens has no result), and an empty one is not kept: either would make every later request invalid.
         const kept = r.stop_reason === 'tool_use' ? r.content : r.content.filter((/** @type {any} */ b) => b.type !== 'tool_use');
-        if (kept.length) messages.push({ role: 'assistant', content: kept });
+        if (kept.some((/** @type {any} */ b) => b.type !== 'thinking')) messages.push({ role: 'assistant', content: kept }); // a lone thinking block is no answer
+        const cut = r.stop_reason === 'max_tokens' && r.content.some((/** @type {any} */ b) => b.type === 'tool_use');
         say = r.content.filter((/** @type {any} */ b) => b.type === 'text').map((/** @type {any} */ b) => b.text).join('\n').trim() || say;
         if (r.stop_reason === 'refusal') return { say: `${note}The model declined this request.`, steps, source: r.model ?? id };
-        if (r.stop_reason !== 'tool_use') return { say: note + (say || 'Done.'), steps, source: r.model ?? id };
+        if (r.stop_reason !== 'tool_use') return { say: note + (cut ? `${say ? `${say}\n` : ''}(the answer was cut off before its edit ran: ask again, perhaps for less at once)` : say || 'Done.'), steps, source: r.model ?? id };
         const results = [];
         for (const b of r.content.filter((/** @type {any} */ x) => x.type === 'tool_use')) {
           /** @type {any} */ let out;

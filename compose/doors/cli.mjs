@@ -41,7 +41,8 @@ export async function cli(argv, { world, out, err, stdin, input, output, random,
     }
     // A checkout's world links /tokens/ and /kit/ under base=/, so the preview serves those folders; an installed package's world names CDN addresses.
     const root = world.files ? null : new URL('../../', import.meta.url), flags = Object.fromEntries(rest.slice(1).map((a) => /^--(model|effort|port)=(.+)$/.exec(a)?.slice(1) ?? ['bad', a]));
-    if (rest[0] === 'chat' && !flags.bad) {
+    if (rest[0] === 'chat' && flags.bad) { err(`refused (chat): ${flags.bad} is no flag of chat; its flags are --model=, --effort= and --port=\n`); return 2; }
+    if (rest[0] === 'chat') {
       open(file, { world, caller: 'agent', surface: 'mcp', random }); // refuse a broken file before serving it
       const key = keyFrom(env);
       if (!key) { err('refused (key): the chat needs an Anthropic API key in this shell: set AFFINE_ANTHROPIC_API_KEY or ANTHROPIC_API_KEY; without one, use preview with an agent through mcp\n'); return 2; }

@@ -35,10 +35,11 @@ export function chatRoute(chat, run) {
     if (req.method !== 'POST') { reply(405, { error: 'GET or POST only' }); return true; }
     if (req.headers.origin !== `http://${req.headers.host}`) { reply(403, { error: 'only a page of this preview may send a message' }); return true; }
     if (!/^application\/json\b/.test(req.headers['content-type'] ?? '')) { reply(415, { error: 'send JSON: { "text": "…" }' }); return true; }
-    let body = '';
+    let body = '', over = false;
     req.setEncoding('utf8');
-    req.on('data', (c) => { body += c; if (body.length > 65536) req.destroy(); });
+    req.on('data', (c) => { if (!over) body += c; if (body.length > 65536) over = true; });
     req.on('end', async () => {
+      if (over) return reply(413, { error: 'a message is at most 64 KiB' });
       /** @type {any} */ let m; try { m = JSON.parse(body); } catch { return reply(400, { error: 'the body is not JSON' }); }
       const text = typeof m?.text === 'string' ? m.text.trim() : '';
       if (!text) return reply(400, { error: 'say something: { "text": "…" }' });

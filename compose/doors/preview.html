@@ -74,7 +74,7 @@
       for (const state of screen.states) {
         const fig = document.createElement('figure'), cap = document.createElement('figcaption'), frame = document.createElement('iframe');
         cap.textContent = state; frame.title = `${screen.name}, ${state}`;
-        frame.sandbox = 'allow-scripts'; // no origin of its own: a script in an export cannot post to /chat as the person (the review of L-494)
+        frame.sandbox = 'allow-scripts allow-forms'; // no origin of its own: a script in an export cannot post to /chat as the person (the review of L-494)
         frame.src = `/screen/${encodeURIComponent(screen.id)}?state=${encodeURIComponent(state)}&v=${s.digest}`;
         fig.append(cap, frame); row.append(fig);
       }
