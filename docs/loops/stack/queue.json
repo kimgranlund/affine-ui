@@ -1,6 +1,6 @@
 {
-  "next": 494,
-  "green": 169,
+  "next": 497,
+  "green": 170,
   "layers": [
     {
       "id": "L-001",
@@ -13418,6 +13418,97 @@
       "checked": "static",
       "commit": "a932236",
       "green": "green-169"
+    },
+    {
+      "id": "L-494",
+      "slug": "compose-chat-one-model-loop-in-the-local",
+      "title": "Compose chat: one model loop in the local process (doors/model.mjs), affine-ui-compose <file> chat in the terminal and in the preview page, the key read only there",
+      "files": [
+        "compose/doors/model.mjs",
+        "compose/doors/chat.mjs",
+        "compose/doors/preview.mjs",
+        "compose/doors/preview.html",
+        "compose/doors/cli.mjs",
+        "compose/test/chat.test.mjs",
+        "compose/test/doors.test.mjs",
+        "scripts/check/compose.mjs",
+        "scripts/build/package-paths.mjs",
+        "scripts/build/packages.mjs",
+        "scripts/check/package-rules.mjs",
+        "scripts/check/packages.mjs",
+        "packages/compose/README.md",
+        "compose/INDEX.md",
+        "compose/CONTEXT.md",
+        "docs/decisions.md",
+        "docs/STATE.md"
+      ],
+      "after": [
+        "L-493"
+      ],
+      "state": "done",
+      "asked": "2026-12-18T00:41:27Z",
+      "base": "8152cf7",
+      "started": "2026-12-18T00:41:27Z",
+      "before": [],
+      "finished": "2026-12-18T00:59:11Z",
+      "checked": "static",
+      "commit": "7653aef",
+      "green": "green-170"
+    },
+    {
+      "id": "L-495",
+      "slug": "the-chat-review-s-fixes-a-reply-with-no-",
+      "title": "The chat review's fixes: a reply with no content or a cut tool call is not kept, a long conversation starts fresh, a /line on a broken file is a refusal, a bad port is refused in one place, the frames are sandboxed",
+      "files": [
+        "compose/doors/model.mjs",
+        "compose/doors/chat.mjs",
+        "compose/doors/cli.mjs",
+        "compose/doors/preview.mjs",
+        "compose/doors/preview.html",
+        "compose/test/chat.test.mjs",
+        "compose/test/preview.test.mjs",
+        "docs/STATE.md",
+        "docs/decisions.md"
+      ],
+      "after": [
+        "L-494"
+      ],
+      "state": "done",
+      "asked": "2026-12-18T01:03:55Z",
+      "base": "00e4dc0",
+      "started": "2026-12-18T01:03:55Z",
+      "before": [],
+      "finished": "2026-12-18T01:14:37Z",
+      "checked": "static",
+      "commit": "f331485",
+      "green": "green-170"
+    },
+    {
+      "id": "L-496",
+      "slug": "fable-s-review-of-the-chat-frames-allow-",
+      "title": "Fable's review of the chat: frames allow forms, a reply cut off in a tool call says so and keeps no lone thinking, a body over 64 KiB is a 413, a reply with no content is a refusal, a misspelt chat flag is named, the prompt names no number",
+      "files": [
+        "compose/doors/model.mjs",
+        "compose/doors/chat.mjs",
+        "compose/doors/cli.mjs",
+        "compose/doors/preview.html",
+        "compose/test/chat.test.mjs",
+        "compose/test/preview.test.mjs",
+        "docs/STATE.md",
+        "docs/decisions.md"
+      ],
+      "after": [
+        "L-495"
+      ],
+      "state": "done",
+      "asked": "2026-12-18T01:24:59Z",
+      "base": "a54f18e",
+      "started": "2026-12-18T01:24:59Z",
+      "before": [],
+      "finished": "2026-12-18T01:30:48Z",
+      "checked": "static",
+      "commit": "4c49187",
+      "green": "green-170"
     }
   ],
   "greenCounts": {
@@ -13426,7 +13517,7 @@
     "firefox": 3557,
     "webkit": 3555,
     "linux": {
-      "total": 11531,
+      "total": 11532,
       "chromium": 3597,
       "firefox": 3596,
       "webkit": 3594

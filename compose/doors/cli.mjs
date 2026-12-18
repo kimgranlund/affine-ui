@@ -8,6 +8,7 @@
  *   node compose/doors/cli.mjs <file> -               lines from the standard input, each its own transaction; stops at the first refused
  *   node compose/doors/cli.mjs <file> mcp             serve the file to an agent over stdio (caller: agent), until the input ends
  *   node compose/doors/cli.mjs <file> preview [--port=N]   a live page of every screen in every state on 127.0.0.1 (4180), redrawn on each change, until stopped
+ *   node compose/doors/cli.mjs <file> chat [--model=sonnet|opus|haiku] [--effort=low|medium|high] [--port=N]   the preview with a chat, and a prompt here (D233)
  *   node compose/doors/cli.mjs describe [topic]       the commands, with no file
  *
  * Give the line as one quoted argument: a shell strips the quotes of `"Save"`, and the line needs them. Several arguments are joined by spaces.
@@ -17,13 +18,15 @@
 import { open, save } from './store.mjs';
 import { createMcp, serveStdio } from './mcp.mjs';
 import { createPreview, servePreview } from './preview.mjs';
+import { createChat, keyFrom } from './model.mjs';
+import { startChat } from './chat.mjs';
 import { createSession, render } from '../session.js';
 import { Refusal } from '../document.js';
 
-const USAGE = 'affine-ui-compose <file> \'<line>\' | affine-ui-compose <file> --plan \'<line>\' | affine-ui-compose <file> - | affine-ui-compose <file> mcp | affine-ui-compose <file> preview [--port=N] | affine-ui-compose describe [topic]';
+const USAGE = 'affine-ui-compose <file> \'<line>\' | affine-ui-compose <file> --plan \'<line>\' | affine-ui-compose <file> - | affine-ui-compose <file> mcp | affine-ui-compose <file> preview [--port=N] | affine-ui-compose <file> chat [--model=M] [--effort=E] [--port=N] | affine-ui-compose describe [topic]';
 
-/** @param {string[]} argv @param {{ world: any, out: (s: string) => void, err: (s: string) => void, stdin?: () => string, input?: any, output?: any, random?: () => number, served?: (s: { url: string, close: () => Promise<void> }) => any }} io @returns {Promise<number>} */
-export async function cli(argv, { world, out, err, stdin, input, output, random, served }) {
+/** @param {string[]} argv @param {{ world: any, out: (s: string) => void, err: (s: string) => void, stdin?: () => string, input?: any, output?: any, random?: () => number, env?: Record<string, string | undefined>, fetch?: typeof fetch, served?: (s: { url: string, close: () => Promise<void> }) => any }} io @returns {Promise<number>} */
+export async function cli(argv, { world, out, err, stdin, input, output, random, env = {}, fetch, served }) {
   const args = argv.filter((a) => a !== '--plan'), plan = args.length !== argv.length;
   if (!args.length || args[0] === '--help' || args[0] === '-h') { (args.length ? out : err)(`${USAGE}\n`); return args.length ? 0 : 2; }
   if (args[0] === 'describe') { const r = createSession({ world, surface: 'cli' }).run(args.join(' '))[0]; (r.ok ? out : err)(render(r) + '\n'); return r.ok ? 0 : 1; }
@@ -36,13 +39,21 @@ export async function cli(argv, { world, out, err, stdin, input, output, random,
       await serveStdio(mcp, { input, output });
       return 0;
     }
+    // A checkout's world links /tokens/ and /kit/ under base=/, so the preview serves those folders; an installed package's world names CDN addresses.
+    const root = world.files ? null : new URL('../../', import.meta.url), flags = Object.fromEntries(rest.slice(1).map((a) => /^--(model|effort|port)=(.+)$/.exec(a)?.slice(1) ?? ['bad', a]));
+    if (rest[0] === 'chat' && flags.bad) { err(`refused (chat): ${flags.bad} is no flag of chat; its flags are --model=, --effort= and --port=\n`); return 2; }
+    if (rest[0] === 'chat') {
+      open(file, { world, caller: 'agent', surface: 'mcp', random }); // refuse a broken file before serving it
+      const key = keyFrom(env);
+      if (!key) { err('refused (key): the chat needs an Anthropic API key in this shell: set AFFINE_ANTHROPIC_API_KEY or ANTHROPIC_API_KEY; without one, use preview with an agent through mcp\n'); return 2; }
+      const chat = createChat({ file, world, key, model: flags.model, effort: flags.effort, fetch, random });
+      await startChat({ file, world, chat, port: flags.port ? Number(flags.port) : undefined, root, input, output: { write: out }, served });
+      return 0;
+    }
     if (rest[0] === 'preview' && rest.length <= 2 && (rest.length === 1 || /^--port=\d+$/.test(rest[1]))) {
       open(file, { world, caller: 'ci', surface: 'ci', random }); // refuse a broken file before serving it
-      // A checkout's world links /tokens/ and /kit/ under base=/, so the door serves those folders; an installed package's world names CDN addresses.
       const port = rest[1] ? Number(rest[1].slice(7)) : 4180;
-      if (port > 65535) { err(`refused (port): ${port} is no port; give one from 1 to 65535, or --port=0 for any free one\n`); return 2; }
-      const s = await servePreview(createPreview({ file, world, root: world.files ? null : new URL('../../', import.meta.url) }), { port }).catch((e) => { if (e.code !== 'EADDRINUSE') throw e; err(`refused (port): port ${port} is in use, perhaps by another preview; try --port=${port + 1}\n`); return null; });
-      if (!s) return 2;
+      const s = await servePreview(createPreview({ file, world, root }), { port });
       out(`preview of ${file}: ${s.url}\nit redraws whenever the file changes; stop with Ctrl+C\n`);
       await served?.(s);
       return 0;
@@ -62,7 +73,7 @@ export async function cli(argv, { world, out, err, stdin, input, output, random,
     return code;
   } catch (e) {
     if (!(e instanceof Refusal)) throw e;
-    err(`refused (${e.code}): ${e.message}\n`);
+    err(`refused (${e.code}): ${e.message}${e.teach ? `; try ${e.teach}` : ''}\n`);
     return 2;
   }
 }
@@ -73,5 +84,5 @@ const entry = (() => { try { return process.argv[1] ? pathToFileURL(realpathSync
 if (entry && import.meta.url === entry) {
   const { readFileSync } = await import('node:fs');
   const { loadWorld } = await import('./world.mjs');
-  process.exitCode = await cli(process.argv.slice(2), { world: await loadWorld(), out: (s) => process.stdout.write(s), err: (s) => process.stderr.write(s), stdin: () => readFileSync(0, 'utf8'), input: process.stdin, output: process.stdout });
+  process.exitCode = await cli(process.argv.slice(2), { world: await loadWorld(), env: process.env, out: (s) => process.stdout.write(s), err: (s) => process.stderr.write(s), stdin: () => readFileSync(0, 'utf8'), input: process.stdin, output: process.stdout });
 }

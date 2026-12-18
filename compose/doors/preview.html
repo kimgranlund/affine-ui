@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- preview.html: the page of the preview door (preview.mjs). It draws /state.json: the document's name, its last change and who made it, what
-     the kit's validator says, and every screen in every state as its own export in a frame; it draws again on each hash of the file /events sends. A refused file is shown as its refusal. -->
+     the kit's validator says, and every screen in every state as its own export in a frame (and, from `chat`, a chat panel); it draws again on each hash of the file /events sends. A refused file is shown as its refusal. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -22,6 +22,16 @@
   iframe { display: block; width: var(--w, 390px); height: 560px; border: 1px solid color-mix(in srgb, CanvasText 20%, transparent); border-radius: 8px; background: white; }
   pre { margin: 0; white-space: pre-wrap; font: 12px/1.5 ui-monospace, monospace; }
   #check:empty, #last:empty { display: none; }
+  body.chat main { margin-right: 360px; }
+  #chat { display: none; position: fixed; top: 0; right: 0; bottom: 0; width: 360px; flex-direction: column; border-left: 1px solid color-mix(in srgb, CanvasText 15%, transparent); background: Canvas; z-index: 2; }
+  body.chat #chat { display: flex; }
+  #log { flex: 1; overflow: auto; padding: 12px; display: grid; gap: 10px; align-content: start; }
+  .msg { white-space: pre-wrap; }
+  .msg.me { justify-self: end; max-width: 85%; padding: 6px 10px; border-radius: 10px; background: color-mix(in srgb, CanvasText 8%, transparent); }
+  .msg.step { font: 12px/1.4 ui-monospace, monospace; opacity: .7; }
+  .msg.err { color: #b00; }
+  #ask { display: grid; gap: 6px; padding: 12px; border-top: 1px solid color-mix(in srgb, CanvasText 15%, transparent); }
+  #ask textarea { font: inherit; min-height: 64px; resize: vertical; }
   .empty { padding: 24px; border: 1px dashed color-mix(in srgb, CanvasText 30%, transparent); border-radius: 8px; }
 </style>
 </head>
@@ -36,6 +46,10 @@
   <pre id="check"></pre>
   <div id="screens"></div>
 </main>
+<aside id="chat" aria-label="Chat">
+  <div id="log" role="log" aria-live="polite"></div>
+  <form id="ask"><textarea id="text" placeholder="Say what to design. A line starting with / is your own: /undo" aria-label="Message"></textarea><button id="send">Send</button></form>
+</aside>
 <script type="module">
   const $ = (id) => document.getElementById(id);
   const width = $('width');
@@ -60,12 +74,30 @@
       for (const state of screen.states) {
         const fig = document.createElement('figure'), cap = document.createElement('figcaption'), frame = document.createElement('iframe');
         cap.textContent = state; frame.title = `${screen.name}, ${state}`;
+        frame.sandbox = 'allow-scripts allow-forms'; // no origin of its own: a script in an export cannot post to /chat as the person (the review of L-494)
         frame.src = `/screen/${encodeURIComponent(screen.id)}?state=${encodeURIComponent(state)}&v=${s.digest}`;
         fig.append(cap, frame); row.append(fig);
       }
       sec.append(row); return sec;
     }));
   }
+
+  // The chat, when this preview was started by `chat`: words go to the model in the local process (it holds the key), "/line" is the person's own.
+  const say = (text, kind) => { const d = document.createElement('div'); d.className = `msg ${kind}`; d.textContent = text; $('log').append(d); d.scrollIntoView({ block: 'end' }); };
+  fetch('/chat').then((r) => r.json()).then((m) => { if (m.ready) document.body.classList.add('chat'); }).catch(() => {});
+  $('text').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('ask').requestSubmit(); } });
+  $('ask').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const text = $('text').value.trim();
+    if (!text || $('send').disabled) return;
+    say(text, 'me'); $('text').value = ''; $('send').disabled = true; $('send').textContent = 'Working…';
+    try {
+      const r = await fetch('/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text }) }), m = await r.json();
+      for (const st of m.steps ?? []) say(`${st.ok ? '·' : '✗'} ${st.tool}${st.input?.lines ? `: ${st.input.lines.join(' ; ')}` : st.input?.line ? `: ${st.input.line}` : ''}`, 'step');
+      say(m.say ?? m.error ?? `answered ${r.status}`, r.ok ? 'them' : 'err');
+    } catch (err) { say(String(err), 'err'); }
+    finally { $('send').disabled = false; $('send').textContent = 'Send'; $('text').focus(); }
+  });
 
   const events = new EventSource('/events');
   events.onopen = () => { $('live').textContent = 'live'; $('live').dataset.on = 'true'; };

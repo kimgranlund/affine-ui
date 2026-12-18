@@ -40,6 +40,8 @@ npx affine-ui-compose design.json preview
 
 The first line gives Claude Code (or any MCP client, with its own command) the four tools on `design.json`; the second serves a page on this machine, port 4180 (it prints the address), that draws every screen of the file in every state and redraws whenever the file changes, whoever changed it. Then ask in words: "a sign-up screen with email, password and a primary button, and an error state". Each edit the agent makes is checked against the kit before it is kept, and the page shows it at once, with who made it and why. `--port=N` serves on another port; Ctrl+C stops it.
 
+Without an agent, the chat brings its own: with an Anthropic API key in the shell (`ANTHROPIC_API_KEY`), `affine-ui-compose design.json chat` serves the same page with a chat panel and takes your words in the terminal too. The model (Sonnet at medium effort; `--model=opus|haiku`, `--effort=low|high`) edits as an agent, so its large edits wait for you; a message that starts with `/` is your own line, such as `/undo` or `/accept p1`. The key is read by that process alone and never reaches the page.
+
 ## For a program: the typed API
 
 ```js
@@ -60,8 +62,9 @@ One function per command, named by its words (`screen add` is `screenAdd`; a rea
 
 | File | What it is |
 |---|---|
-| `doors/cli.mjs` | The bin `affine-ui-compose`: argv becomes lines; `mcp` serves the MCP door; `preview` the live page. |
+| `doors/cli.mjs` | The bin `affine-ui-compose`: argv becomes lines; `mcp` serves the MCP door; `preview` the live page; `chat` the page with a chat. |
 | `doors/mcp.mjs` | The MCP server over stdio, both protocol eras. |
+| `doors/chat.mjs`, `doors/model.mjs` | `chat`: the chat in the terminal and the page, and its model loop over the four tools. |
 | `doors/preview.mjs`, `doors/preview.html` | `preview`: a local page of every screen in every state, redrawn on each change of the file. |
 | `doors/store.mjs` | A document file: opened by replaying its script, saved whole. |
 | `doors/world.mjs` | What a document stands in: the catalog and the validator from `@affine-ui/catalog`, the A2UI adapter from `@affine-ui/kit`, and `world.json`. |

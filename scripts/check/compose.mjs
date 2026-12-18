@@ -13,6 +13,7 @@ const FILES = {
   'api.test.mjs': 'compose/api.js (generated from the registry: one function per command and a command per function, a call returns what its compose line returns for every command\'s example, a refusal returns, TypeScript finds the wrong calls)',
   'doors.test.mjs': 'the doors (the CLI and the MCP server hold no rule, both protocol eras, the file replays to its digest)',
   'preview.test.mjs': 'the preview door (every screen in every state as its export line\'s page, the last change and the validator, a change through another door sent on /events, nothing written, only /tokens/ and /kit/ served and never above them)',
+  'chat.test.mjs': 'the chat (the model loop against a stand-in API: the edit lands as the agent\'s with its why, the policy and the gate hold, a refusal and an API error, one message at a time; the terminal and the page: /lines are the person\'s, another origin or a non-JSON body refused, the key in no response)',
   'parity.test.mjs': 'C1 parity (the checkout script through the CLI, the MCP server and the JS API at the same digest after every line, the same refusals with the same teaching, an agent\'s screen removal a proposal in each; a misspelt argument and a door with no gate turn it red)',
 };
 
