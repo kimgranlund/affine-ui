@@ -13613,7 +13613,7 @@
       ],
       "finished": "2026-12-18T21:48:30Z",
       "checked": "static, block-trigger",
-      "commit": "44aea21"
+      "commit": "9e9e4c6"
     },
     {
       "id": "L-501",
@@ -13626,7 +13626,7 @@
         "scripts/CONTEXT.md"
       ],
       "after": [],
-      "state": "active",
+      "state": "done",
       "asked": "2026-12-18T21:38:12Z",
       "base": "0424969",
       "started": "2026-12-18T21:38:18Z",
@@ -13636,7 +13636,10 @@
         "scripts/check/compose-pages.mjs",
         "scripts/check/compose.mjs",
         "scripts/test/compose-route.test.mjs"
-      ]
+      ],
+      "finished": "2026-12-18T21:48:31Z",
+      "checked": "static",
+      "commit": "560ce47"
     }
   ],
   "greenCounts": {

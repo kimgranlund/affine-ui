@@ -35,6 +35,25 @@ export async function composeExports() {
   return { pages, faults, themed: { html: exported(themed, 'checkout', 'base'), attrs: world.themeAttributes[THEME], constant, themeOffset: own[TOKEN] } };
 }
 
+/**
+ * Answers a route with the served file, its text changed by `f`. Under the full run's load the check server's socket can drop (`route.fetch: read ECONNRESET`),
+ * and a throw inside a route handler is unhandled: it ended the whole check instead of failing a line. So the fetch is tried up to `tries` times, and one that
+ * stays dropped aborts the request and is pushed to `errs`, a fault of that page, never an exception.
+ * @param {{ fetch(): Promise<{ text(): Promise<string> }>, fulfill(o: object): Promise<void>, abort(): Promise<void>, request(): { url(): string } }} route
+ * @param {(text: string) => string} f @param {string[]} errs
+ */
+export async function rewrite(route, f, errs, tries = 3) {
+  for (let i = 1; ; i++) {
+    try { const res = await route.fetch(); await route.fulfill({ response: res, body: f(await res.text()) }); return; }
+    catch (e) {
+      if (i < tries) continue;
+      errs.push(`${new URL(route.request().url()).pathname} not served after ${tries} tries: ${String(e instanceof Error ? e.message : e).split('\n')[0]}`);
+      await route.abort().catch(() => {});
+      return;
+    }
+  }
+}
+
 /** Draws one page in `context` at 320px wide and measures it. `over` maps a served path ('/kit/components/button/button.css') to a function of its text. */
 async function draw(context, base, html, shows, over = {}, fast = false, props = [TOKEN]) {
   const pg = await context.newPage(), errs = [], bad = [];
@@ -44,7 +63,7 @@ async function draw(context, base, html, shows, over = {}, fast = false, props =
   pg.on('response', (r) => { if (r.status() >= 400) bad.push(`${r.status()} ${new URL(r.url()).pathname}`); });
   pg.on('requestfailed', (r) => bad.push(`failed ${new URL(r.url()).pathname}`));
   await pg.route(`${base}/__compose/page.html`, (r) => r.fulfill({ contentType: 'text/html', body: html }));
-  for (const [path, f] of Object.entries(over)) await pg.route(`${base}${path}`, async (r) => { const res = await r.fetch(); r.fulfill({ response: res, body: f(await res.text()) }); });
+  for (const [path, f] of Object.entries(over)) await pg.route(`${base}${path}`, (r) => rewrite(r, f, errs));
   try {
     await pg.goto(`${base}/__compose/page.html`);
     await pg.waitForLoadState('networkidle').catch(() => {});
@@ -192,7 +211,7 @@ async function apiRun(context, base, html, over = {}) {
   pg.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
   pg.on('request', (r) => asked.push(new URL(r.url()).pathname));
   await pg.route(`${base}/__compose/api.html`, (r) => r.fulfill({ contentType: 'text/html', body: html }));
-  for (const [path, f] of Object.entries(over)) await pg.route(`${base}${path}`, async (r) => { const res = await r.fetch(); r.fulfill({ response: res, body: f(await res.text()) }); });
+  for (const [path, f] of Object.entries(over)) await pg.route(`${base}${path}`, (r) => rewrite(r, f, errs));
   try {
     await pg.goto(`${base}/__compose/api.html`);
     await pg.waitForFunction(() => window.result !== undefined, null, { timeout: 15000 }).catch(() => {});
