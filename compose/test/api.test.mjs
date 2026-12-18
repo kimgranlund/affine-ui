@@ -80,3 +80,39 @@ test('each command\'s JSDoc type names exactly the places its compose line has: 
   }
   assert.deepEqual(faults, []);
 });
+
+test('transaction: the edits a function calls on t run as one line, with one why and one undo; a refused stage applies none (L-509, Kim\'s pick 2026-12-18)', () => {
+  const c = createCompose({ world, caller: 'agent', random: counter() });
+  const r = c.transaction((t) => {
+    t.screenAdd({ id: 'home', name: 'Home' });
+    t.add({ tag: 'ui-stack', id: 'actions', parent: 'home' });
+    t.add({ tag: 'ui-button', id: 'save', text: 'Save', parent: 'actions', attrs: { variant: 'primary' } });
+    t.set({ targets: '@save', attrs: { size: 'sm' } });
+  }, { why: 'the first screen and its action' });
+  assert.ok(r.ok, r.error?.message);
+  assert.equal(c.session.history().length, 1, 'one entry for the four edits');
+  const [entry] = c.session.history();
+  assert.match(entry.line, /^screen add @home "Home" ; add ui-stack @actions in @home ; add ui-button @save "Save" in @actions variant=primary ; set @save size=sm -- the first screen and its action$/);
+  assert.equal(c.session.doc.nodes.save.attrs.size, 'sm');
+  assert.ok(c.undo().ok);
+  assert.equal(c.session.doc.screens.length, 0, 'one undo takes all four back');
+
+  const before = c.session.digest();
+  const bad = c.transaction((t) => { t.screenAdd({ id: 'home', name: 'Home' }); t.add({ tag: 'ui-button', id: 'loud', parent: 'home', attrs: { variant: 'loud' } }); }, { why: 'too loud' });
+  assert.equal(bad.ok, false); assert.equal(c.session.digest(), before, 'the kit refused the second stage, so the first was not kept');
+});
+
+test('transaction: what cannot be one line is refused before anything runs: no edit, a promise, options on a stage, a read, an unknown argument, a late call (L-509)', () => {
+  const c = createCompose({ world, caller: 'person', random: counter() }), before = c.session.digest();
+  const code = (r) => [r.ok, r.error?.code];
+  assert.deepEqual(code(c.transaction(() => {})), [false, 'transaction']);
+  assert.deepEqual(code(c.transaction(async (t) => { t.screenAdd({ id: 'a', name: 'A' }); })), [false, 'transaction']);
+  assert.deepEqual(code(c.transaction((t) => { t.screenAdd({ id: 'a', name: 'A' }, { why: 'x' }); })), [false, 'transaction']);
+  assert.deepEqual(code(c.transaction('screen add @a "A"')), [false, 'transaction']);
+  assert.equal(c.transaction((t) => { assert.equal(t.tree, undefined, 'no read'); assert.equal(t.undo, undefined, 'no session command'); t.screenAdd({ id: 'a', name: 'A' }); }, { plan: true }).ok, true);
+  assert.deepEqual(code(c.transaction((t) => { t.screenAdd({ id: 'a', name: 'A', in: 'x' }); })), [false, 'unknown-key']);
+  let late; c.transaction((t) => { late = t; t.screenAdd({ id: 'b', name: 'B' }); }, { plan: true });
+  assert.throws(() => late.screenAdd({ id: 'c', name: 'C' }), (e) => e.code === 'transaction');
+  assert.equal(c.session.digest(), before, 'nothing was kept: refusals and plans');
+  assert.throws(() => c.transaction(() => { throw new TypeError('the caller\'s own'); }), TypeError, 'an error of the caller\'s own is not swallowed');
+});

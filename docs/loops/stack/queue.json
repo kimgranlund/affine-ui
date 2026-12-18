@@ -1,5 +1,5 @@
 {
-  "next": 509,
+  "next": 511,
   "green": 178,
   "layers": [
     {
@@ -13655,6 +13655,61 @@
       "finished": "2026-12-18T22:26:29Z",
       "checked": "static",
       "commit": "455f5e5"
+    },
+    {
+      "id": "L-509",
+      "slug": "compose-s-js-transaction-d234-c-transact",
+      "title": "Compose's JS transaction (D234): c.transaction((t) => { … }, { why }) runs the edits t takes as one line, one why, one undo",
+      "files": [
+        "scripts/build/compose-api.mjs",
+        "compose/test/api.test.mjs",
+        "compose/test/rules.mjs"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-18T23:15:32Z",
+      "base": "77d93756",
+      "started": "2026-12-18T23:15:32Z",
+      "before": [
+        "compose/CONTEXT.md",
+        "compose/commands.js",
+        "compose/test/api.test.mjs",
+        "compose/test/rules.mjs",
+        "compose/test/session.test.mjs",
+        "docs/STATE.md",
+        "docs/decisions.md",
+        "scripts/build/compose-api.mjs"
+      ],
+      "finished": "2026-12-18T23:18:55Z",
+      "checked": "static",
+      "commit": "110f0a63"
+    },
+    {
+      "id": "L-510",
+      "slug": "compose-s-composite-commands-d235-field-",
+      "title": "Compose's composite commands (D235): field add, form add, layout app; records of L-509 and L-510",
+      "files": [
+        "compose/commands.js",
+        "compose/test/session.test.mjs",
+        "compose/CONTEXT.md",
+        "docs/decisions.md",
+        "docs/STATE.md"
+      ],
+      "after": [],
+      "state": "active",
+      "asked": "2026-12-18T23:15:32Z",
+      "base": "77d93756",
+      "started": "2026-12-18T23:15:32Z",
+      "before": [
+        "compose/CONTEXT.md",
+        "compose/commands.js",
+        "compose/test/api.test.mjs",
+        "compose/test/rules.mjs",
+        "compose/test/session.test.mjs",
+        "docs/STATE.md",
+        "docs/decisions.md",
+        "scripts/build/compose-api.mjs"
+      ]
     }
   ],
   "greenCounts": {
