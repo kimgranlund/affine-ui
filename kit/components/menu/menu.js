@@ -5,8 +5,8 @@
  * The APG menu button and menu. The element is the menu: role menu, popover="auto", placed by CSS anchor positioning
  * (../../core/popup.js) under its trigger, the element whose id is `for`, or, for a submenu (a ui-menu inside a ui-menu-item),
  * at the end of that item (mirrored under :dir(rtl): from the trigger's right edge, a submenu to the left; under rtl the place its
- * fallbacks reach is read at the open and marked :state(flush), :state(above) or :state(capped), which menu.css makes its own rule; left to right, a menu that
- * fits neither below nor above is marked capped, and above where it has more room, at the open, L-516). It holds ui-menu-item elements, hr separators and div role=group, and nothing in it is moved or copied.
+ * fallbacks reach is read at the open, and again while it is open (D239), and marked :state(flush), :state(above) or :state(capped), which menu.css makes its own rule; left to right, a menu that
+ * fits neither below nor above is marked capped, and above where it has more room, L-516). It holds ui-menu-item elements, hr separators and div role=group, and nothing in it is moved or copied.
  * A group may start with a label, a child marked data-part="label" (D166): set as a kicker, not an item (no focus, not in roving or typeahead), and it names its group
  * (aria-labelledby, written here unless the author named the group with aria-label or aria-labelledby, and taken back when the label leaves).
  *
@@ -33,14 +33,14 @@
  */
 import { UIElement } from '../../core/element.js';
 import { signal, untracked } from '../../core/signals.js';
-import { anchorPopup, showPopup, onToggle, stepWidth } from '../../core/popup.js';
+import { anchorPopup, showPopup, onToggle, stepWidth, followRoom } from '../../core/popup.js';
 import { roving, drawnIn, disabledOf } from '../../core/roving.js';
 import { typeahead } from '../../core/typeahead.js';
 import { disclosure } from '../../core/disclosure.js';
 import { dismissable } from '../../core/dismiss.js';
 
 let serial = 0;
-/** The states #pin writes at the open, the place its fallbacks would reach (menu.css): flush and above under rtl, capped (with above) in both directions. */
+/** The states #pin writes at the open and after, the place its fallbacks would reach (menu.css): flush and above under rtl, capped (with above) in both directions. */
 const PINS = ['flush', 'above', 'capped'];
 /** @param {Element} el @param {string} name @param {string | null} value */
 const put = (el, name, value) => { if (el.getAttribute(name) !== value) { if (value === null) el.removeAttribute(name); else el.setAttribute(name, value); } };
@@ -222,6 +222,7 @@ export class UIMenu extends UIElement {
         // Left to right only a menu that covers its trigger is marked (capped, and above where it has more room; L-516).
         const pinned = !point && !!anchor && !this.matches(':state(end)');
         if (pinned) this.#pin(/** @type {HTMLElement} */ (anchor));
+        const unfollow = pinned ? followRoom(this, /** @type {HTMLElement} */ (anchor), () => this.#pin(/** @type {HTMLElement} */ (anchor))) : null;
         if (point) {
           const r = this.getBoundingClientRect(), w = document.documentElement.clientWidth, h = document.documentElement.clientHeight;
           // Under rtl its right edge is at the point, so it runs to the left of it (its own :dir(), as its CSS reads it).
@@ -235,6 +236,7 @@ export class UIMenu extends UIElement {
         const first = this.#start === 'last' ? on.at(-1) : on[0];
         if (first) this.#focus(first);
         return () => {
+          unfollow?.();
           undismiss();
           release();
           if (this.matches(':popover-open')) this.hidePopover();
@@ -317,13 +319,15 @@ export class UIMenu extends UIElement {
     if (attribute === 'for' && this.isConnected) this.#resolve();
   }
 
-  /** At the open: where its fallbacks put it against its trigger, as states (menu.css turns each into its own rule). Under rtl, flush: its right edge is not
+  /** At the open, and again while it is open (followRoom, D239): where its fallbacks put it against its trigger, as states (menu.css turns each into its own rule). Under rtl, flush: its right edge is not
    * the trigger's; above: it ends above the trigger's top. In both directions, capped: it fits neither side, so a fallback slid it over its trigger; it takes
    * the side with more room instead, above with above, running to the viewport's edge there (L-516); so does one that runs past the viewport's top or bottom. @param {HTMLElement} anchor */
   #pin(anchor) {
+    for (const p of PINS) this.state(p, false);
     const a = anchor.getBoundingClientRect(), m = this.getBoundingClientRect(), h = document.documentElement.clientHeight;
     const above = m.bottom <= a.top + 0.5, below = m.top >= a.bottom - 0.5, rtl = this.matches(':dir(rtl)');
-    const capped = (!above && !below) || m.top < -0.5 || m.bottom > h + 0.5;
+    const seen = a.bottom > 0 && a.top < h; // a trigger scrolled out of view has no side to take
+    const capped = seen && ((!above && !below) || m.top < -0.5 || m.bottom > h + 0.5);
     // Capped, flush is also read from its width: where no try fit, its base place runs past the left edge (L-519).
     if (rtl) this.state('flush', Math.abs(m.right - a.right) > 0.5 || (capped && m.width > a.right + 0.5));
     this.state('capped', capped);

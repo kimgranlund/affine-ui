@@ -1,5 +1,5 @@
 {
-  "next": 521,
+  "next": 522,
   "green": 190,
   "layers": [
     {
@@ -14124,6 +14124,41 @@
       "checked": "static",
       "commit": "8f93e75",
       "green": "green-190"
+    },
+    {
+      "id": "L-521",
+      "slug": "popups-keep-off-their-anchors-while-open",
+      "title": "Popups keep off their anchors while open: the room read again when content, the anchor or the window changes size, or the page scrolls",
+      "files": [
+        "kit/core/popup.js",
+        "kit/components/menu/menu.js",
+        "kit/components/popover/popover.manifest.ts",
+        "kit/components/hover-card/hover-card.manifest.ts",
+        "kit/components/tooltip/tooltip.manifest.ts",
+        "kit/components/menu/menu.manifest.ts",
+        "kit/components/date-picker/date-picker.manifest.ts",
+        "kit/test/popup-room.test.js",
+        "docs/STATE.md",
+        "docs/decisions.md",
+        "kit/components/popover/popover.css",
+        "kit/components/hover-card/hover-card.css",
+        "kit/components/tooltip/tooltip.css",
+        "kit/components/menu/menu.css",
+        "kit/components/date-picker/date-picker.css",
+        "kit/components/popover/popover.js",
+        "kit/components/hover-card/hover-card.js",
+        "kit/components/tooltip/tooltip.js"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-19T07:44:45Z",
+      "base": "f5967b4e",
+      "started": "2026-12-19T07:45:04Z",
+      "before": [],
+      "finished": "2026-12-19T08:49:08Z",
+      "checked": "static, popup-room, WebKit owed",
+      "webkitOwed": true,
+      "commit": "53bf03b0"
     }
   ],
   "greenCounts": {

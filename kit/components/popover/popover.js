@@ -85,12 +85,14 @@ export class UIPopover extends UIElement {
         this.#held = false;
         this.hold(showPopup(this).catch(() => { this.open = false; }));
         // Shown at once, or not at all: a cancelled beforetoggle fires no toggle, so `open` is put back here.
-        if (this.matches(':popover-open')) { stepWidth(this); if (!['start', 'end'].includes(this.getAttribute('side') ?? '')) pinRoom(this, this, this.#trigger); this.#focusIn(); } else this.open = false;
+        if (this.matches(':popover-open')) { stepWidth(this); this.#room(); this.#focusIn(); } else this.open = false;
       } else {
         this.#held ||= this.contains(this.ownerDocument.activeElement);
         this.hold(hidePopup(this).catch(() => {}));
       }
     });
+    // `for` or `side` changed while it is open: its room is read against the trigger, and at the side, it has now.
+    this.effect(() => { this.#parsed.value; this.for; this.side; if (this.matches(':popover-open')) this.#room(); });
     // The live state, not event.newState: a toggle is a task, and the state may have moved on since it was queued.
     this.use(() => onToggle(this, () => {
       const open = this.matches(':popover-open');
@@ -107,6 +109,9 @@ export class UIPopover extends UIElement {
       return dismissable(this, { anchor: this.#trigger ?? undefined, escape: false, onDismiss: () => { this.open = false; } });
     });
   }
+
+  /** Its room read against its trigger, and followed while it is open (core/popup.js, D239); at side start or end there is no cap, so neither. */
+  #room() { pinRoom(this, ['start', 'end'].includes(this.getAttribute('side') ?? '') ? null : this, this.#trigger); }
 
   disconnectedCallback() { pinRoom(this, null); this.open = false; super.disconnectedCallback(); }
 
