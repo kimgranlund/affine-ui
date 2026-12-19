@@ -63,10 +63,10 @@
   ui-date-picker > [data-part="calendar"]:dir(ltr) { position-area: bottom span-right; position-try-fallbacks: flip-block; }
   ui-date-picker > [data-part="calendar"]:dir(rtl) { inset: auto; top: anchor(bottom); right: anchor(right); position-try-fallbacks: flip-block, --ui-date-picker-flush, --ui-date-picker-flush flip-block, --ui-date-picker-slide, --ui-date-picker-slide-flush; }
   @position-try --ui-date-picker-flush { right: auto; left: 0; }
-  /* Fitting neither below nor above (above nor below), it ends at the viewport's bottom, over its trigger, as the area slides it, for the one read at the open (below). */
+  /* Fitting neither below nor above (above nor below), it ends at the viewport's bottom, over its trigger, as the area slides it, for the read at the open and after (below). */
   @position-try --ui-date-picker-slide { top: auto; bottom: 0; }
   @position-try --ui-date-picker-slide-flush { top: auto; bottom: 0; right: auto; left: 0; }
-  /* Fitting neither below nor above (L-516, core/popup.js pinRoom): read at the open and marked, so no fallback slides it over its trigger. It takes the
+  /* Fitting neither below nor above (L-516, core/popup.js pinRoom): read at the open, and again while it is open (D239), and marked, so no fallback slides it over its trigger. It takes the
      side with more room, one gap off the trigger, capped to the viewport's edge there, and scrolls inside; under rtl flush with the left edge where its
      fallbacks put it so. Not a position try: Chromium tries five fallbacks at most, and these would be the sixth and seventh under rtl. */
   ui-date-picker:state(capped) > [data-part="calendar"]:dir(ltr) { position-try-fallbacks: none; position-area: bottom span-right; margin: var(--_date-picker-popup-offset) 0 0 0; max-height: calc(100% - var(--_date-picker-popup-offset)); overflow: auto; }

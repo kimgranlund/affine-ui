@@ -1,8 +1,8 @@
 // @ts-check
 /**
  * popup.js: the base of every popup the kit floats (popover, tooltip, menu, a row preview, a floating panel). The Popover
- * API puts it in the top layer, CSS anchor positioning places it, and no script follows it (stepWidth measures it once, at the open; pinRoom reads once then whether it covers its anchor; ui-menu under rtl reads its place once then, below): no listener on
- * scroll or resize, no frame, no observer. The one exception is a select's and a combobox's list (D194): `kit/components/select/side.js` places it from the box's measured rectangle in every engine and keeps it placed while it is open (it
+ * API puts it in the top layer, CSS anchor positioning places it, and no script places it: stepWidth measures it once, at the open; pinRoom (ui-menu's #pin) reads whether it covers its anchor and marks it, for its CSS to place, at the open and again while it is open
+ * (followRoom, below). The one popup a script places is a select's and a combobox's list (D194): `kit/components/select/side.js` places it from the box's measured rectangle in every engine and keeps it placed while it is open (it
  * listens for a resize and a scroll, observes the list and the box, closes the list when the box moves by layout alone (D197), and stops when the list closes), and anchorPopup only names the box for the list's minimum width. It imports fit.js, modal.js and change.js.
  *
  *   const release = anchorPopup(panel, button);      // panel: an element with a popover attribute
@@ -32,7 +32,15 @@
  *     fallbacks slid it or left it at its base), marks the host :state(capped), :state(capped-above) where the room above the anchor is the larger,
  *     and, under rtl, :state(capped-flush) where it is not at its anchor's right edge or is wider than the room left of it. Else clears them; with no popup it only clears (call it at the close).
  *   - Not a position try: Chromium tries five fallbacks at most (an rtl family already has five), and WebKit places a box anchored inside a popup as
- *     if that popup stood where a tried place would put it, even where none fits. Read once: content that grows while it is open is not re-read.
+ *     if that popup stood where a tried place would put it, even where none fits.
+ *   - Never marked while its anchor is wholly above or below the viewport.
+ *   - Read again while it is open, through followRoom, until pinRoom(host, null) or the popup's close. Called again, it follows the anchor it is given
+ *     (a host calls it when its `for` or `side` changes while it is open).
+ * followRoom(popup, anchor, read) → stop   (D239)
+ *   - Calls read() in the next frame, once however many causes, when the popup, its content or the anchor changes size, the window resizes, or anything scrolls but the popup's
+ *     own content; never on a closed popup or a disconnected anchor. The popup, and each scroller inside it, keeps its scroll offset through a read. read() clears its marks, measures where
+ *     the CSS then puts the popup and marks it again, in one task, so nothing between is painted. stop() removes the observers and the listeners.
+ *   - Not heard: an anchor moved by layout alone, at one size (content inserted above it): the CSS moves the popup with it, and its room is read at the next cause.
  * stepWidth(popup) → number
  *   - The one measurement of its width a popup that lists items takes (D59): call it in the task that showed it, right after showPopup (or
  *     showPopover) and before anything that reads its size. It reads the popup's border box, through `lengths()` of `fit.js` (computed, in the popup's own CSS pixels: a zoom or scale on an ancestor changes none of it), at `width: max-content` with no
@@ -94,7 +102,7 @@
  *                                             margin box overflows the area, so a cap of calc(100% - <gap>) never flips. It flips when
  *                                             the box does not fit below and does fit above; when it fits neither, an area with no further
  *                                             try slides back into the viewport and covers its anchor, so the host calls pinRoom at the
- *                                             open and its CSS turns the marks into the roomier side, capped (D236). A list that scrolls (select and
+ *                                             open (which reads again while it is open) and its CSS turns the marks into the roomier side, capped (D236). A list that scrolls (select and
  *                                             combobox, D186) is not placed this way: side.js places it by script, from the box's rectangle (D194), in every engine.
  *   min-width: anchor-size(width);            allowed (to match the anchor's width); anchor-size() in an inset or a
  *                                             margin is not (Chrome 132).
@@ -199,6 +207,36 @@ export function stepWidth(popup) {
   return width;
 }
 
+/**
+ * Reads a popup's room again while it is open (D239). @param {HTMLElement} popup @param {Element} anchor @param {() => void} read
+ * @returns {() => void}
+ */
+export function followRoom(popup, anchor, read) {
+  const doc = popup.ownerDocument, win = /** @type {Window & typeof globalThis} */ (doc.defaultView);
+  let frame = 0;
+  const later = () => {
+    frame ||= win.requestAnimationFrame(() => {
+      frame = 0;
+      if (!popup.matches(':popover-open') || !anchor.isConnected) return;
+      // Unmarked for the measure, the popup and a scroller inside it may be taller, and their offsets clamped: each is put back.
+      const held = [popup, ...popup.querySelectorAll('*')].filter((el) => el.scrollTop !== 0).map((el) => /** @type {const} */ ([el, el.scrollTop]));
+      read();
+      for (const [el, top] of held) if (el.scrollTop !== top) el.scrollTop = top;
+    });
+  };
+  const size = new ResizeObserver(later), off = new AbortController();
+  // Its children too: capped under rtl it fills its side (both insets), so content that shrinks inside changes no size of its own.
+  const watch = () => { size.disconnect(); for (const el of [popup, anchor, ...popup.children]) size.observe(el); };
+  const content = new MutationObserver((records) => { if (records.some((r) => r.target === popup && r.type === 'childList')) watch(); later(); });
+  watch(); content.observe(popup, { childList: true, characterData: true, subtree: true });
+  win.addEventListener('resize', later, { signal: off.signal });
+  doc.addEventListener('scroll', (event) => { if (!(event.target instanceof Node && popup.contains(event.target))) later(); }, { capture: true, passive: true, signal: off.signal });
+  return () => { size.disconnect(); content.disconnect(); off.abort(); if (frame) win.cancelAnimationFrame(frame); frame = 0; };
+}
+
+/** @type {WeakMap<object, () => void>} what stops following each host's popup */
+const following = new WeakMap();
+
 /** The states pinRoom writes on a host (L-516). */
 export const ROOM = /** @type {const} */ (['capped', 'capped-above', 'capped-flush']);
 
@@ -207,13 +245,22 @@ export const ROOM = /** @type {const} */ (['capped', 'capped-above', 'capped-flu
  * than the viewport, where no try fits), because it fits neither below nor above, is marked
  * :state(capped) on its host, with :state(capped-above) where the room above the anchor is the larger and, under rtl, :state(capped-flush) where its
  * fallbacks put it flush with the viewport's left edge. The host's CSS turns those into the place: on that side, one gap off the anchor, capped to the
- * viewport's edge, scrolling inside, with no fallback. Read once, as stepWidth: nothing follows it while it is open. pinRoom(host, null, …) clears them.
+ * viewport's edge, scrolling inside, with no fallback. Read again while it is open (followRoom, D239). pinRoom(host, null) stops that and clears them.
  * @param {{ state: (name: string, on: boolean) => void }} host @param {HTMLElement | null} popup @param {Element | null} [anchor]
  */
 export function pinRoom(host, popup, anchor) {
+  following.get(host)?.();
+  following.delete(host);
+  if (!popup || !anchor || !popup.matches(':popover-open')) { for (const s of ROOM) host.state(s, false); return; }
+  readRoom(host, popup, anchor);
+  following.set(host, followRoom(popup, anchor, () => readRoom(host, popup, anchor)));
+}
+
+/** One read: clears the marks, so the popup stands where its fallbacks put it, and marks it from there. @param {{ state: (name: string, on: boolean) => void }} host @param {HTMLElement} popup @param {Element} anchor */
+function readRoom(host, popup, anchor) {
   for (const s of ROOM) host.state(s, false);
-  if (!popup || !anchor || !popup.matches(':popover-open')) return;
   const a = anchor.getBoundingClientRect(), m = popup.getBoundingClientRect(), h = popup.ownerDocument.documentElement.clientHeight;
+  if (a.bottom <= 0 || a.top >= h) return; // scrolled out of view, it has no side to take: the popup goes with it, as the CSS has it
   if ((m.top >= a.bottom - 0.5 || m.bottom <= a.top + 0.5) && m.top >= -0.5 && m.bottom <= h + 0.5) return;
   host.state('capped', true);
   host.state('capped-above', a.top > h - a.bottom);
