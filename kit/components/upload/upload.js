@@ -9,6 +9,7 @@
  *
  * Parts, in this order: `button` (a span with role button, the one tab stop; the author's own, else created with the words
  * "Choose file" or "Choose files"), `list` (the chosen files' names, polite live text; while empty it draws `placeholder`, a hint),
+ * `count` (how many files, "3 files", shown while there are two or more: the names may be cut where the row ends, the count never is),
  * `clear` (a span with role button, "Clear", shown while files are listed, a tab stop then) and `file` (the hidden input).
  * The element is a group and takes no focus: the drop area is not a tab stop of its own.
  *
@@ -52,7 +53,7 @@ const carriesFiles = (event) => !!event.dataTransfer && [...event.dataTransfer.t
 
 export class UIUpload extends UIFormElement {
   static role = 'group';
-  static phrases = { chooseFile: 'Choose file', chooseFiles: 'Choose files', clearFiles: 'Clear', fileMissing: 'Please choose a file.', filesMissing: 'Please choose one or more files.' };
+  static phrases = { chooseFile: 'Choose file', chooseFiles: 'Choose files', clearFiles: 'Clear', fileCount: { one: '{count} file', other: '{count} files' }, fileMissing: 'Please choose a file.', filesMissing: 'Please choose one or more files.' };
   /** What an agent sees and may do (AgentDescriptor, ../../core/element.js): an agent cannot give files, so its one action is clear(). */
   static agent = Object.freeze({ component: 'upload', key: 'value', state: Object.freeze(['accept', 'multiple', 'required']), actions: Object.freeze(['clear']) });
   static props = {
@@ -64,6 +65,7 @@ export class UIUpload extends UIFormElement {
   static parts = {
     button: { tag: 'span', at: /** @type {const} */ ('start'), attrs: { role: 'button' } },
     list: { tag: 'span', at: /** @type {const} */ ('end'), attrs: { 'aria-live': 'polite' } },
+    count: { tag: 'span', at: /** @type {const} */ ('end'), attrs: { hidden: '' } },
     clear: { tag: 'span', at: /** @type {const} */ ('end'), attrs: { role: 'button', hidden: '' } },
     file: { tag: 'input', at: /** @type {const} */ ('end'), attrs: { type: 'file', hidden: '', tabindex: '-1', 'aria-hidden': 'true' } },
   };
@@ -145,6 +147,7 @@ export class UIUpload extends UIFormElement {
     const self = /** @type {any} */ (this);
     const button = /** @type {HTMLElement} */ (this.ensurePart('button'));
     const list = /** @type {HTMLElement} */ (this.ensurePart('list'));
+    const count = /** @type {HTMLElement} */ (this.ensurePart('count'));
     const clear = /** @type {HTMLElement} */ (this.ensurePart('clear'));
     const input = /** @type {HTMLInputElement} */ (this.ensurePart('file'));
     // An author's part that is a kit element (a ui-button) has its own role, keys and tab stop: the element gives those to a plain one only.
@@ -177,6 +180,12 @@ export class UIUpload extends UIFormElement {
     // The hint, drawn in the list part while it is empty (its CSS), so it gives way to the names and ends in an ellipsis as they do.
     this.effect(() => { if (list.getAttribute('data-placeholder') !== self.placeholder) list.setAttribute('data-placeholder', self.placeholder); });
     this.effect(() => { if (input.multiple !== !!self.multiple) input.multiple = !!self.multiple; });
+    // How many, while there are two or more: the names may be cut, so the count says what the row cannot show. Plural by the locale.
+    this.effect(() => {
+      const n = this.value.length, words = n > 1 ? this.phrase('fileCount', { count: n }) : '';
+      if (count.textContent !== words) count.textContent = words;
+      if (count.hidden !== n < 2) count.hidden = n < 2;
+    });
     // The names, as text; the clear part only while there is something to clear.
     this.effect(() => {
       const files = this.value;
