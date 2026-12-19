@@ -283,9 +283,9 @@ await test('ui-field error: the control\'s own message comes first once the pers
 });
 
 await test('ui-field error: it follows the control, a native one by aria-invalid, and an aria-invalid the author wrote is never touched', async () => {
-  const f = await form('<ui-field label="A" error="No." id="a"><input name="a"></ui-field><ui-field label="B" error="No." id="b"><input name="b" aria-invalid="spelling"></ui-field><ui-field label="C" error="No." id="c"><ui-input name="c" value="1"></ui-input></ui-field><ui-field label="D" error="No." id="d"><ui-select name="d"><div data-part="list"><ui-option value="1">One</ui-option></div></ui-select></ui-field>');
+  const f = await form('<ui-field label="A" error="No." id="a"><input name="a"></ui-field><ui-field label="B" error="No." id="b"><input name="b" aria-invalid="spelling"></ui-field><ui-field label="C" error="No." id="c"><ui-input name="c" value="1"></ui-input></ui-field><ui-field label="D" error="No." id="d"><ui-select name="d"><div data-part="list"><ui-option value="1">One</ui-option></div></ui-select></ui-field><ui-field label="E" error="No." id="e"><input name="e" aria-invalid="true"></ui-field>');
   await soon();
-  const [a, b, c, d] = ['a', 'b', 'c', 'd'].map((id) => f.querySelector(`#${id}`));
+  const [a, b, c, d, e] = ['a', 'b', 'c', 'd', 'e'].map((id) => f.querySelector(`#${id}`));
   const native = a.querySelector('input'), wrote = b.querySelector('input'), first = c.querySelector('ui-input'), select = d.querySelector('ui-select');
   eq([native.getAttribute('aria-invalid'), wrote.getAttribute('aria-invalid'), select.matches(':state(user-invalid)')], ['true', 'spelling', true], 'native, the author\'s own, and a select');
   const next = document.createElement('ui-input'); next.name = 'c2';
@@ -294,9 +294,10 @@ await test('ui-field error: it follows the control, a native one by aria-invalid
   f.append(first);
   await soon();
   eq([next.matches(':state(user-invalid)'), first.matches(':state(user-invalid)')], [true, false], 'the control that took its place is marked, the one that left is not');
-  for (const x of [a, b, c, d]) x.error = '';
+  for (const x of [a, b, c, d, e]) x.error = '';
   await soon();
   eq([native.hasAttribute('aria-invalid'), wrote.getAttribute('aria-invalid'), next.matches(':state(user-invalid)'), select.matches(':state(user-invalid)')], [false, 'spelling', false, false], 'an empty error is none');
+  eq(e.querySelector('input').getAttribute('aria-invalid'), 'true', 'an author\'s own "true" stays, though it reads as the field\'s would');
 });
 
 await test('ui-field error: a field that leaves the document takes its mark off the control, and puts it back when it returns', async () => {
