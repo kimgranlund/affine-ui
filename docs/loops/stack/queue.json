@@ -13593,6 +13593,326 @@
       "green": "green-175"
     },
     {
+      "id": "L-500",
+      "slug": "block-trigger-s-dismissal-is-back-test-w",
+      "title": "block-trigger's dismissal-is-back test waits for the panel to re-arm, not for focus (the Chromium flake of green-160 and green-172)",
+      "files": [
+        "kit/test/block-trigger.test.js"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-18T21:38:12Z",
+      "base": "0424969",
+      "started": "2026-12-18T21:38:18Z",
+      "before": [
+        "kit/test/block-trigger.test.js",
+        "scripts/CONTEXT.md",
+        "scripts/check/compose-pages.mjs",
+        "scripts/check/compose.mjs",
+        "scripts/test/compose-route.test.mjs"
+      ],
+      "finished": "2026-12-18T21:48:30Z",
+      "checked": "static, block-trigger",
+      "commit": "9e9e4c6",
+      "green": "green-176"
+    },
+    {
+      "id": "L-501",
+      "slug": "compose-pages-a-dropped-connection-in-a-",
+      "title": "compose pages: a dropped connection in a rewritten file's route is fetched again, and a lasting one is a FAIL line, not a crash (PR 34's ECONNRESET)",
+      "files": [
+        "scripts/check/compose-pages.mjs",
+        "scripts/check/compose.mjs",
+        "scripts/test/compose-route.test.mjs",
+        "scripts/CONTEXT.md"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-18T21:38:12Z",
+      "base": "0424969",
+      "started": "2026-12-18T21:38:18Z",
+      "before": [
+        "kit/test/block-trigger.test.js",
+        "scripts/CONTEXT.md",
+        "scripts/check/compose-pages.mjs",
+        "scripts/check/compose.mjs",
+        "scripts/test/compose-route.test.mjs"
+      ],
+      "finished": "2026-12-18T21:48:31Z",
+      "checked": "static",
+      "commit": "560ce47",
+      "green": "green-176"
+    },
+    {
+      "id": "L-502",
+      "slug": "compose-pages-an-aborted-sheet-counts-as",
+      "title": "compose pages: an aborted sheet counts as unloaded and the draw fixtures' line names the load fault (Fable's review of L-501)",
+      "files": [
+        "scripts/check/compose-pages.mjs",
+        "docs/STATE.md",
+        "docs/loops/stack/L-501-compose-pages-a-dropped-connection-in-a-/result.md"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-18T22:23:33Z",
+      "base": "0510c83",
+      "started": "2026-12-18T22:23:33Z",
+      "before": [
+        "docs/STATE.md",
+        "scripts/check/compose-pages.mjs"
+      ],
+      "finished": "2026-12-18T22:37:51Z",
+      "checked": "static",
+      "commit": "7686849",
+      "green": "green-176"
+    },
+    {
+      "id": "L-503",
+      "slug": "renumber-on-sync-five-review-findings-co",
+      "title": "Renumber on sync: five review findings (commit status, tag, .green order, no force push, SVG and hex)",
+      "files": [
+        "scripts/stack.mjs",
+        "scripts/renumber.mjs",
+        "scripts/test/renumber.test.mjs",
+        "scripts/CONTEXT.md"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-18T23:09:15Z",
+      "base": "0424969",
+      "started": "2026-12-18T23:09:15Z",
+      "before": [],
+      "finished": "2026-12-18T23:19:12Z",
+      "checked": "static",
+      "commit": "9ec0dbc",
+      "green": "green-177"
+    },
+    {
+      "id": "L-504",
+      "slug": "svg-path-data-is-told-from-prose-by-its-",
+      "title": "SVG path data is told from prose by its opener and moveto number (code review of L-503)",
+      "files": [
+        "scripts/renumber.mjs",
+        "scripts/test/renumber.test.mjs"
+      ],
+      "after": [
+        "L-503"
+      ],
+      "state": "done",
+      "asked": "2026-12-18T23:23:51Z",
+      "base": "3dbe09a",
+      "started": "2026-12-18T23:23:51Z",
+      "before": [
+        "scripts/renumber.mjs",
+        "scripts/test/renumber.test.mjs"
+      ],
+      "finished": "2026-12-18T23:27:00Z",
+      "checked": "static",
+      "commit": "dfcb346",
+      "green": "green-177"
+    },
+    {
+      "id": "L-505",
+      "slug": "the-review-s-notes-on-l-500-the-parking-",
+      "title": "The review's notes on L-503: the parking folder goes, origin ahead is refused, a failed fetch is said, messages name the new branch",
+      "files": [
+        "scripts/stack.mjs",
+        "scripts/test/renumber.test.mjs"
+      ],
+      "after": [
+        "L-504"
+      ],
+      "state": "done",
+      "asked": "2026-12-18T23:35:49Z",
+      "base": "caa893e",
+      "started": "2026-12-18T23:35:49Z",
+      "before": [
+        "scripts/stack.mjs",
+        "scripts/test/renumber.test.mjs"
+      ],
+      "finished": "2026-12-18T23:38:59Z",
+      "checked": "static",
+      "commit": "29f2ef0",
+      "green": "green-177"
+    },
+    {
+      "id": "L-506",
+      "slug": "compose-s-exports-draw-a-shell-a-block-a",
+      "title": "Compose's exports draw a shell, a block and patterns: an app fixture drawn in three engines; state set --show draws a node its base hides; a shell's export takes the whole page; no script note for a pattern its block wires",
+      "files": [
+        "compose/print.js",
+        "compose/reads.js",
+        "compose/test/app.script.txt",
+        "compose/test/kernel.test.mjs",
+        "scripts/check/compose-pages.mjs",
+        "compose/CONTEXT.md",
+        "compose/INDEX.md"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-18T21:24:57Z",
+      "base": "0424969",
+      "started": "2026-12-18T21:25:26Z",
+      "before": [],
+      "finished": "2026-12-18T21:42:18Z",
+      "checked": "static, pages",
+      "commit": "a5f4d00",
+      "green": "green-180"
+    },
+    {
+      "id": "L-507",
+      "slug": "an-agent-s-run-against-the-mcp-door-reco",
+      "title": "An agent's run against the MCP door, recorded: a sign-up screen in two edits; state set's example is one the kit accepts",
+      "files": [
+        "compose/commands.js",
+        "compose/test/session.test.mjs"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-18T21:44:11Z",
+      "base": "a98fc36",
+      "started": "2026-12-18T21:44:11Z",
+      "before": [],
+      "finished": "2026-12-18T21:47:37Z",
+      "checked": "static",
+      "commit": "23787b3",
+      "green": "green-180"
+    },
+    {
+      "id": "L-508",
+      "slug": "fable-s-review-of-l-500-and-l-501-a-patt",
+      "title": "Fable's review of L-506 and L-507: a pattern's script note is kept inside a block (a block lists patterns it does not wire); only a top-level shell frames the page; a --show patch reads as shown; the app line holds every kit sheet it links; true sentences",
+      "files": [
+        "compose/reads.js",
+        "compose/commands.js",
+        "compose/test/kernel.test.mjs",
+        "scripts/check/compose-pages.mjs",
+        "compose/CONTEXT.md",
+        "docs/STATE.md",
+        "docs/decisions.md"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-18T22:16:06Z",
+      "base": "95b6956",
+      "started": "2026-12-18T22:16:06Z",
+      "before": [],
+      "finished": "2026-12-18T22:26:29Z",
+      "checked": "static",
+      "commit": "455f5e5",
+      "green": "green-180"
+    },
+    {
+      "id": "L-509",
+      "slug": "compose-s-js-transaction-d234-c-transact",
+      "title": "Compose's JS transaction (D234): c.transaction((t) => { … }, { why }) runs the edits t takes as one line, one why, one undo",
+      "files": [
+        "scripts/build/compose-api.mjs",
+        "compose/test/api.test.mjs",
+        "compose/test/rules.mjs"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-18T23:15:32Z",
+      "base": "77d93756",
+      "started": "2026-12-18T23:15:32Z",
+      "before": [
+        "compose/CONTEXT.md",
+        "compose/commands.js",
+        "compose/test/api.test.mjs",
+        "compose/test/rules.mjs",
+        "compose/test/session.test.mjs",
+        "docs/STATE.md",
+        "docs/decisions.md",
+        "scripts/build/compose-api.mjs"
+      ],
+      "finished": "2026-12-18T23:18:55Z",
+      "checked": "static",
+      "commit": "d021e0e0",
+      "green": "green-180"
+    },
+    {
+      "id": "L-510",
+      "slug": "compose-s-composite-commands-d235-field-",
+      "title": "Compose's composite commands (D235): field add, form add, layout app; records of L-509 and L-510",
+      "files": [
+        "compose/commands.js",
+        "compose/test/session.test.mjs",
+        "compose/CONTEXT.md",
+        "docs/decisions.md",
+        "docs/STATE.md"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-18T23:15:32Z",
+      "base": "77d93756",
+      "started": "2026-12-18T23:15:32Z",
+      "before": [
+        "compose/CONTEXT.md",
+        "compose/commands.js",
+        "compose/test/api.test.mjs",
+        "compose/test/rules.mjs",
+        "compose/test/session.test.mjs",
+        "docs/STATE.md",
+        "docs/decisions.md",
+        "scripts/build/compose-api.mjs"
+      ],
+      "finished": "2026-12-18T23:18:56Z",
+      "checked": "static",
+      "commit": "ccb45750",
+      "green": "green-180"
+    },
+    {
+      "id": "L-511",
+      "slug": "the-code-review-of-l-503-and-l-504-a-cau",
+      "title": "The code review of L-509 and L-510: a caught stage still refuses the transaction; an async function's late call is handled; option values unique in any script; layout app refuses a screen with its own main or header; form add refuses blank words",
+      "files": [
+        "scripts/build/compose-api.mjs",
+        "compose/commands.js",
+        "compose/test/api.test.mjs",
+        "compose/test/session.test.mjs",
+        "docs/STATE.md",
+        ".claude/CONTEXT.md"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-18T23:32:27Z",
+      "base": "9ea4fd59",
+      "started": "2026-12-18T23:32:27Z",
+      "before": [
+        ".claude/CONTEXT.md",
+        "compose/commands.js",
+        "compose/test/api.test.mjs",
+        "compose/test/session.test.mjs",
+        "docs/STATE.md",
+        "scripts/build/compose-api.mjs"
+      ],
+      "finished": "2026-12-18T23:35:54Z",
+      "checked": "static",
+      "commit": "cb1402d6",
+      "green": "green-180"
+    },
+    {
+      "id": "L-512",
+      "slug": "the-independent-review-of-l-503-to-l-505",
+      "title": "The independent review of L-509 to L-511: a part id taken earlier in the line is minted, tested with a replay; form add's blank label held alone; layout app refuses a blank title; a JSDoc type; true sentences in D228 and D235",
+      "files": [
+        "compose/commands.js",
+        "compose/test/session.test.mjs",
+        "docs/decisions.md"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-18T23:42:56Z",
+      "base": "98c93c99",
+      "started": "2026-12-18T23:42:56Z",
+      "before": [],
+      "finished": "2026-12-18T23:46:23Z",
+      "checked": "static",
+      "commit": "c0ce89ec",
+      "green": "green-180"
+    },
+    {
       "id": "L-516",
       "slug": "popups-never-cover-their-anchors-fitting",
       "title": "Popups never cover their anchors: fitting neither side, the roomier side, capped",

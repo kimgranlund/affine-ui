@@ -205,3 +205,77 @@ test('a superseded record that keeps its number still loses its local tag', () =
     assert.ok(git('log', '--format=%s', 'main..HEAD').split('\n').some((s) => s.startsWith('green-1 (superseded by sync, D227)')));
   } finally { rmSync(repo, { recursive: true, force: true }); }
 });
+
+// The findings of the code review of L-498 (L-503), each a test that failed first.
+test('an id-shaped token in SVG path data or a hex colour is left alone; an id at a sentence\'s end or in a folder is not', () => {
+  for (const s of ['d="M 0 0 L-097 5"', "path('M0,0 L-097,5')", 'd="M0 0 L-097-5"', 'd="M-1.5 0\n L-097.5 5"', 'fill="#D33"', 'color: #D33;']) assert.equal(mapText(s, maps), s, s);
+  assert.equal(mapText('See L-097. Then L-098-renumber/ and D33.', maps), 'See L-101. Then L-102-renumber/ and D36.');
+  assert.equal(mapText('from L-097 5 files, since L-098 11H, Map L-097,2', maps), 'from L-101 5 files, since L-102 11H, Map L-101,2', 'prose followed by a number is not path data');
+  for (const s of ['# Mass\n\n- L-097 done', 'Mac, L-097 is next', 'MSc at L-097', 'M\n- L-097', '"Mac, L-097', '(M L-097)', 'Size M 5, L-097']) assert.equal(mapText(s, maps), s.replace('L-097', 'L-101'), `prose that opens with M is not path data: ${s}`);
+});
+
+test('a record whose checked commit the rewrite kept loses its local tag when its number moves', () => {
+  const { repo, git, put, stack } = repoWith();
+  try {
+    git('checkout', '-q', '-b', 'claude/y', 'main~2'); put('plain.txt', 'no ids here\n'); git('add', '-A'); git('commit', '-qm', 'plain');
+    const checked = git('rev-parse', 'HEAD'); git('commit', '-q', '--allow-empty', '-m', `green-1: the full check at ${checked.slice(0, 7)}, 9 passes`); git('tag', '-f', 'green-1', checked);
+    const r = stack('sync', 'main'); assert.equal(r.status, 0, r.stdout + r.stderr); assert.match(r.stdout, /green-1 → green-2/);
+    assert.equal(git('rev-parse', 'HEAD^1~1'), checked, 'the checked commit kept its hash');
+    assert.equal(git('tag', '--list', 'green-*'), '', 'main owns green-1 now: the branch\'s local tag goes');
+  } finally { rmSync(repo, { recursive: true, force: true }); }
+});
+
+test('kept batches that move down (green-4 to 3, green-5 to 4) each reach their new number', () => {
+  const { repo, git, stack } = repoWith();
+  try {
+    for (const n of [4, 5]) git('commit', '-q', '--allow-empty', '-m', `green-${n}: the full check at ${git('rev-parse', '--short=7', 'HEAD')}, 9 passes`);
+    for (const n of [1, 4, 5]) { mkdirSync(join(repo, `.green/green-${n}`), { recursive: true }); writeFileSync(join(repo, `.green/green-${n}/which`), `${n}\n`); }
+    const r = stack('sync', 'main'); assert.equal(r.status, 0, r.stdout + r.stderr); assert.match(r.stdout, /green-1 → green-2, green-4 → green-3, green-5 → green-4/);
+    assert.deepEqual([2, 3, 4].map((n) => readFileSync(join(repo, `.green/green-${n}/which`), 'utf8')), ['1\n', '4\n', '5\n']);
+    assert.ok(!existsSync(join(repo, '.green/green-1')) && !existsSync(join(repo, '.green/green-5')));
+    assert.deepEqual(readdirSync(join(repo, '.green')).filter((f) => f.startsWith('.sync-')), [], 'the parking folder goes');
+  } finally { rmSync(repo, { recursive: true, force: true }); }
+});
+
+test('a merge commit that fails is a refusal, not a report of success', () => {
+  const { repo, git, stack } = repoWith();
+  try {
+    const hook = join(repo, '.git/hooks/pre-commit'); writeFileSync(hook, '#!/bin/sh\nexit 1\n', { mode: 0o755 });
+    const r = stack('sync', 'main'); assert.equal(r.status, 1, r.stdout); assert.match(r.stderr, /could not be committed/); assert.doesNotMatch(r.stdout, /merged into/);
+  } finally { rmSync(repo, { recursive: true, force: true }); }
+});
+
+test('a pushed branch whose commits sync rewrote moves to a new branch, so a plain push carries it: no force push', () => {
+  const { repo, git, stack, sh } = repoWith();
+  const remote = realpathSync(mkdtempSync(join(tmpdir(), 'affine-remote-')));
+  try {
+    sh('git', ['init', '-q', '--bare', remote]); git('remote', 'add', 'origin', remote); git('push', '-q', 'origin', 'claude/x');
+    const old = git('rev-parse', 'claude/x');
+    const r = stack('sync', 'main'); assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.doesNotMatch(r.stdout + r.stderr, /--force|-f /);
+    assert.equal(git('symbolic-ref', '--short', 'HEAD'), 'claude/x-r2', 'the rewritten history is a new branch');
+    assert.equal(git('rev-parse', 'claude/x'), old, 'the pushed branch is left as it was');
+    assert.match(r.stdout, /git push -u origin claude\/x-r2/);
+    const p = sh('git', ['push', '-q', 'origin', 'claude/x-r2']); assert.equal(p.status, 0, p.stderr);
+    // origin ahead of the branch (another session pushed): refused, nothing rewritten.
+    git('checkout', '-q', 'claude/x'); git('commit', '-q', '--allow-empty', '-m', 'pushed elsewhere'); git('push', '-q', 'origin', 'claude/x'); git('reset', '-q', '--hard', 'HEAD~1');
+    const ahead = stack('sync', 'main'); assert.equal(ahead.status, 1, ahead.stdout); assert.match(ahead.stderr, /pull them first/); assert.equal(git('rev-parse', 'HEAD'), old);
+    // A branch whose pushed commits the sync kept is pushed as it is.
+    const plain = repoWith({ mainBatch: false });
+    try {
+      sh('git', ['-C', plain.repo, 'remote', 'add', 'origin', remote]);
+      plain.git('checkout', '-q', '-b', 'claude/z', 'main'); plain.put('z.txt', 'z\n'); plain.git('add', '-A'); plain.git('commit', '-qm', 'z'); plain.git('push', '-q', 'origin', 'claude/z');
+      plain.git('checkout', '-q', 'main'); plain.put('m.txt', 'm\n'); plain.git('add', '-A'); plain.git('commit', '-qm', 'm'); plain.git('checkout', '-q', 'claude/z');
+      const s = plain.stack('sync', 'main'); assert.equal(s.status, 0, s.stdout + s.stderr); assert.equal(plain.git('symbolic-ref', '--short', 'HEAD'), 'claude/z');
+    } finally { rmSync(plain.repo, { recursive: true, force: true }); }
+  } finally { rmSync(repo, { recursive: true, force: true }); rmSync(remote, { recursive: true, force: true }); }
+});
+
+test('main\'s tag of a number the branch also recorded stays: only a tag on the commit the branch\'s record names is the branch\'s', () => {
+  const { repo, git, stack } = repoWith();
+  try {
+    const mains = git('rev-parse', 'main~1'); git('tag', '-f', 'green-1', mains);
+    const r = stack('sync', 'main'); assert.equal(r.status, 0, r.stdout + r.stderr); assert.match(r.stdout, /green-1 → green-2/);
+    assert.equal(git('rev-parse', 'green-1^{commit}'), mains);
+  } finally { rmSync(repo, { recursive: true, force: true }); }
+});

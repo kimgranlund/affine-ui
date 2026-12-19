@@ -81,6 +81,21 @@ const outermost = (ctx, parts) => { const set = ids(ctx, parts), has = new Set(s
 /** @param {string} id */
 const one = (id) => [{ id }];
 
+
+/** The control `field add` makes for a type, and the input type it writes: one table, so describe and the refusal list the same words. */
+const CONTROLS = {
+  text: { tag: 'ui-input' }, email: { tag: 'ui-input', type: 'email' }, url: { tag: 'ui-input', type: 'url' }, tel: { tag: 'ui-input', type: 'tel' }, search: { tag: 'ui-input', type: 'search' },
+  number: { tag: 'ui-number' }, long: { tag: 'ui-textarea' }, date: { tag: 'ui-date-picker' }, code: { tag: 'ui-otp' }, file: { tag: 'ui-upload' },
+  choice: { tag: 'ui-select', options: 'ui-option' }, 'one-of': { tag: 'ui-radio-group', options: 'ui-radio' },
+  yes: { tag: 'ui-checkbox', inside: true }, toggle: { tag: 'ui-switch', inside: true },
+};
+/** An id for a part a composite command makes: `<id>-<part>` when nothing has it, else a minted one. @param {Ctx} ctx @param {string} want */
+const own = (ctx, want) => (/^[A-Za-z][\w-]*$/.test(want) && !holds(ctx.doc, want) ? want : ctx.mint());
+/** The value of an option written as its words: lower case, words (in any script) joined by dashes. @param {string} text */
+const slug = (text) => text.trim().toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'option';
+/** The options' values, each its slug, made unique with `-2`, `-3`, … where two would read alike (of two options with one value a select keeps the first). @param {string[]} options */
+const values = (options) => { const used = new Set(); return options.map((o) => { let v = slug(o); for (let n = 2; used.has(v); n++) v = `${slug(o)}-${n}`; used.add(v); return v; }); };
+
 /** @type {Edit[]} */
 export const EDITS = [
   { name: 'add', words: ['add'], effect: 'edit', summary: 'Add one element, with text in it if given. The id is yours to give; without one it gets one.',
@@ -163,6 +178,60 @@ export const EDITS = [
   { name: 'unbind', words: ['unbind'], effect: 'edit', summary: 'Take an element\'s bind away.',
     params: [{ name: 'id', kind: 'id' }], example: 'unbind @row', compile: (a) => [{ op: 'setBind', args: { id: a.id, bind: null } }] },
 
+  { name: 'field add', words: ['field', 'add'], effect: 'edit', summary: `Add a labelled control for a kind of answer: ${Object.keys(CONTROLS).join(', ')}. The id is the control's; in a form, it goes before the actions.`,
+    params: [{ name: 'type', kind: 'word' }, { name: 'id', kind: 'id' }, { name: 'label', kind: 'text' }], preps: PLACE, keys: { options: 'options', help: 'help' }, rest: 'attrs',
+    example: 'field add email @email "Work email" in @signup +required help="We send the invite there"',
+    compile(a, ctx) {
+      const c = Object.hasOwn(CONTROLS, a.type) ? CONTROLS[/** @type {keyof typeof CONTROLS} */ (a.type)] : refuse('field', `${a.type} is no kind of field: the kinds are ${Object.keys(CONTROLS).join(', ')}`, this.example);
+      if (holds(ctx.doc, a.id)) refuse('id-taken', `@${a.id} is already in this document: a field needs a new id`, this.example);
+      const options = a.options === undefined ? [] : String(a.options).split(',').map((o) => o.trim()).filter(Boolean);
+      if (c.options && !options.length) refuse('field', `a ${a.type} field needs its options: options="First,Second"`, `field add ${a.type} @${a.id} ${JSON.stringify(a.label)} in @form options="Small,Large"`);
+      if (!c.options && options.length) refuse('field', `a ${a.type} field takes no options: a choice or one-of field does`);
+      if (c.inside && a.help !== undefined) refuse('field', `a ${a.type} field is its own label and has no help: write it in the label, or use a field of another kind`);
+      const attrs = { name: a.id, ...('type' in c ? { type: c.type } : {}), ...(a.attrs ?? {}) }, vals = values(options);
+      /** @type {Tree[]} */ const children = c.inside ? [{ id: ctx.mint(), text: a.label }] : !c.options ? [] : c.options === 'ui-option'
+        ? [{ id: own(ctx, `${a.id}-list`), tag: 'div', attrs: { 'data-part': 'list' }, children: options.map((o, i) => ({ id: ctx.mint(), tag: 'ui-option', attrs: { value: vals[i] }, children: [{ id: ctx.mint(), text: o }] })) }]
+        : options.map((o, i) => ({ id: ctx.mint(), tag: c.options, attrs: { value: vals[i] }, children: [{ id: ctx.mint(), text: o }] }));
+      /** @type {Tree} */ const control = { id: a.id, tag: c.tag, attrs, ...(children.length ? { children } : {}) };
+      /** @type {Tree} */ const tree = c.inside ? control : { id: own(ctx, `${a.id}-field`), tag: 'ui-field', attrs: { label: a.label, ...(a.help !== undefined ? { help: String(a.help) } : {}) }, children: [control] };
+      let at = place(ctx, a, this.example);
+      const host = ctx.doc.nodes[at.parent];
+      if (a.before === undefined && a.after === undefined && host && 'tag' in host && host.tag === 'form') {
+        const actions = host.children.find((k) => { const n = ctx.doc.nodes[k]; return 'tag' in n && n.attrs['data-part'] === 'actions'; });
+        if (actions) at = { parent: at.parent, before: actions };
+      }
+      return [{ op: 'insertTree', args: { ...at, tree } }];
+    } },
+  { name: 'form add', words: ['form', 'add'], effect: 'edit', summary: 'Add a form (the form pattern) named by its text, with its actions part and a submit button; field add puts fields before the actions.',
+    params: [{ name: 'id', kind: 'id' }, { name: 'label', kind: 'text' }], preps: PLACE, keys: { submit: 'submit' },
+    example: 'form add @signup "Create your account" in @home submit="Sign up"',
+    compile(a, ctx) {
+      if (holds(ctx.doc, a.id)) refuse('id-taken', `@${a.id} is already in this document: a form needs a new id`, this.example);
+      const submit = a.submit === undefined ? a.label : String(a.submit);
+      if (!String(a.label).trim()) refuse('form', 'a form needs words for its name: its label names it, and its submit button when no submit= is given', this.example);
+      if (!submit.trim()) refuse('form', 'the submit button needs words: give submit="…", or leave it out to use the label', this.example);
+      return [{ op: 'insertTree', args: { ...place(ctx, a, this.example), tree: { id: a.id, tag: 'form', attrs: { class: 'form', 'aria-label': a.label }, children: [
+        { id: own(ctx, `${a.id}-actions`), tag: 'div', attrs: { 'data-part': 'actions' }, children: [{ id: own(ctx, `${a.id}-submit`), tag: 'ui-button', attrs: { type: 'submit', variant: 'primary' }, children: [{ id: ctx.mint(), text: submit }] }] }] } } }];
+    } },
+  { name: 'layout app', words: ['layout', 'app'], effect: 'edit', summary: 'Frame a screen as an app: a shell-app with a header that holds its title, a main that takes what the screen held, and with --sidebar a sidebar.',
+    params: [{ name: 'screen', kind: 'id' }], keys: { title: 'title' }, flags: { sidebar: 'boolean' },
+    example: 'layout app @orders --sidebar -- the shop\'s frame',
+    compile(a, ctx) {
+      const s = screenOf(ctx.doc, a.screen) ?? refuse('unknown-id', `@${a.screen} is no screen of this document; screens lists them`, this.example);
+      const shells = new Set((ctx.world.catalog?.shells ?? [{ tag: 'shell-app' }]).map((/** @type {any} */ e) => e.tag));
+      const framed = s.children.find((k) => { const n = ctx.doc.nodes[k]; return 'tag' in n && shells.has(n.tag); });
+      if (framed) refuse('layout', `@${a.screen} is already framed by @${framed}: change that frame, or unwrap it first`);
+      const landmark = s.children.find((k) => { const n = ctx.doc.nodes[k]; return 'tag' in n && (n.tag === 'main' || n.tag === 'header'); });
+      if (landmark) refuse('layout', `@${a.screen} already holds a ${/** @type {any} */ (ctx.doc.nodes[landmark]).tag} (@${landmark}), which would end up inside the frame's main: the frame makes its own header and main`, `unwrap @${landmark} ; layout app @${a.screen} -- the frame's own main`);
+      const id = own(ctx, `${a.screen}-app`), main = own(ctx, `${a.screen}-main`), title = a.title === undefined ? s.name : String(a.title);
+      if (!title.trim()) refuse('layout', 'the header\'s title needs words: give title="…", or leave it out to use the screen\'s name', this.example);
+      /** @type {Tree[]} */ const parts = [
+        ...(a.sidebar ? [{ id: own(ctx, `${a.screen}-sidebar`), tag: 'shell-app-sidebar', children: [{ id: ctx.mint(), tag: 'div', attrs: { 'data-part': 'head' }, children: [{ id: ctx.mint(), text: ctx.doc.name }] }, { id: own(ctx, `${a.screen}-nav`), tag: 'nav', attrs: { 'data-part': 'body', 'aria-label': 'Sections' } }] }] : []),
+        { id: own(ctx, `${a.screen}-header`), tag: 'header', children: [{ id: own(ctx, `${a.screen}-title`), tag: 'h1', children: [{ id: ctx.mint(), text: title }] }] },
+        { id: main, tag: 'main' }];
+      return [{ op: 'insertTree', args: { parent: s.id, before: s.children[0] ?? null, tree: { id, tag: 'shell-app', children: parts } } }, ...s.children.map((k) => ({ op: 'moveNode', args: { id: k, parent: main, before: null } }))];
+    } },
+
   { name: 'screen add', words: ['screen', 'add'], effect: 'edit', op: 'addScreen', summary: 'Add an empty screen.',
     params: [{ name: 'id', kind: 'id' }, { name: 'name', kind: 'text' }], preps: { before: PLACE.before }, example: 'screen add @checkout "Checkout" -- the purchase step',
     from: (s) => ({ id: s.id, name: s.name, ...(s.before ? { before: s.before } : {}) }),
@@ -194,9 +263,9 @@ export const EDITS = [
     params: [{ name: 'screen', kind: 'id' }, { name: 'name', kind: 'word' }], example: 'state add @orders empty', from: (s) => ({ screen: s.screen, name: s.name }), compile: (a) => [{ op: 'addState', args: { screen: a.screen, name: a.name } }] },
   { name: 'state remove', words: ['state', 'remove'], effect: 'edit', op: 'removeState', summary: 'Take a state off a screen.',
     params: [{ name: 'screen', kind: 'id' }, { name: 'name', kind: 'word' }], example: 'state remove @orders empty', from: (s) => ({ screen: s.screen, name: s.name }), compile: (a) => [{ op: 'removeState', args: { screen: a.screen, name: a.name } }] },
-  { name: 'state set', words: ['state', 'set'], effect: 'edit', op: 'setPatch', summary: 'In one state, say how nodes differ: attributes, other text, --hide. It replaces what the state said of them before.',
+  { name: 'state set', words: ['state', 'set'], effect: 'edit', op: 'setPatch', summary: 'In one state, say how nodes differ: attributes, other text, --hide, or --show for a node the base hides. It replaces what the state said of them before.',
     params: [{ name: 'screen', kind: 'id' }, { name: 'name', kind: 'word' }, { name: 'targets', kind: 'target' }, { name: 'text', kind: 'text', optional: true }], rest: 'attrs', flags: { hide: 'boolean', show: 'boolean' },
-    example: 'state set @checkout error @email "Not an address" +invalid',
+    example: 'state set @checkout error @pay "Try again" variant=quiet -- the card was declined',
     from: (s) => ({ screen: s.screen, name: s.state, targets: one(s.node), ...(s.patch.text !== undefined ? { text: s.patch.text } : {}), ...(s.patch.attrs ? { attrs: s.patch.attrs } : {}), ...(s.patch.hidden === true ? { hide: true } : s.patch.hidden === false ? { show: true } : {}) }),
     compile(a, ctx) {
       if (a.hide && a.show) refuse('parse', '--hide and --show are two answers: give one', this.example);

@@ -147,3 +147,41 @@ test('export: a world that names its files (an installed @affine-ui/compose, D22
   assert.ok(got.includes(`${cdn}tokens/geometry.css`) && got.includes(`${cdn}kit/components/button/button.css`) && got.includes(`${cdn}kit/components/button/button.define.js`), `the packaged page links ${got.join(' ')}`);
   assert.ok(!got.some((h) => h.includes('tokens/tokens.')), 'no repo token file name');
 });
+
+test('a state that shows a node takes away the hidden attribute its base gives it, so state set --show is no empty patch (L-506)', () => {
+  const doc = applyAll(fixture(), [
+    { op: 'insertTree', args: { parent: 'orders', tree: { id: 'none', tag: 'p', attrs: { hidden: true, class: 'note' }, children: [{ id: 'none-text', text: 'No orders yet' }] } } },
+    { op: 'setPatch', args: { screen: 'orders', state: 'empty', node: 'none', patch: { hidden: false } } },
+  ], world).doc;
+  assert.equal(print(doc, 'orders').markup, '<p hidden class="note">No orders yet</p>', 'the base keeps its hidden attribute');
+  assert.equal(print(doc, 'orders', { state: 'empty' }).markup, '<p class="note">No orders yet</p>', 'the state that shows it draws it');
+  const hiddenAgain = applyAll(doc, [{ op: 'setPatch', args: { screen: 'orders', state: 'empty', node: 'none', patch: { hidden: false, attrs: { hidden: true } } } }], world).doc;
+  assert.equal(print(hiddenAgain, 'orders', { state: 'empty' }).markup, '<p class="note" hidden>No orders yet</p>', 'an attribute the patch itself sets is the patch\'s word');
+});
+
+test('export: a screen framed by a shell takes the whole page, with no margin on the body; a screen without one keeps the body as it is (L-506)', () => {
+  const shell = applyAll(fixture(), [{ op: 'insertTree', args: { parent: 'home', tree: { id: 'app', tag: 'shell-app', children: [{ id: 'main', tag: 'main', children: [{ id: 'hi', tag: 'p', children: [{ id: 'hi-text', text: 'Hi' }] }] }] } } }], world).doc;
+  const margin = /<style>body \{ margin: 0; \}<\/style>/;
+  assert.match(page(shell, 'home', { base: '/' }, world), margin);
+  assert.doesNotMatch(page(shell, 'checkout', { base: '/' }, world), margin);
+});
+
+test('export: a pattern\'s script is named for the page\'s own code wherever the pattern is, inside a block too: a block lists patterns it does not wire (L-508, Fable\'s review of L-506)', () => {
+  const note = /<!-- pattern scripts a page's own code imports: ([^>]*) -->/;
+  const inTranscript = applyAll(fixture(), [{ op: 'insertTree', args: { parent: 'home', tree: { id: 'chat', tag: 'block-transcript', children: [{ id: 'feed', tag: 'ui-list', attrs: { 'data-part': 'feed', 'aria-label': 'Conversation' }, children: [{ id: 'turn', tag: 'article', attrs: { class: 'turn', 'data-from': 'agent', 'aria-label': 'Assistant said' }, children: [{ id: 'turn-body', tag: 'div', attrs: { 'data-part': 'body' }, children: [{ id: 'words', tag: 'div', attrs: { class: 'prose' }, children: [{ id: 'words-p', tag: 'p', children: [{ id: 'words-t', text: 'Hello' }] }] }] }] }] }] } } }], world).doc;
+  assert.equal(note.exec(page(inTranscript, 'home', { base: '/' }, world))?.[1], 'kit/core/prose.js', 'block-transcript lists prose and bundles no script of it');
+  const inDialog = applyAll(fixture(), [{ op: 'insertTree', args: { parent: 'home', tree: { id: 'share', tag: 'block-dialog', children: [{ id: 'trigger', tag: 'ui-button', attrs: { 'data-part': 'trigger' }, children: [{ id: 'trigger-t', text: 'Share' }] }, { id: 'box', tag: 'dialog', attrs: { class: 'dialog', 'data-part': 'dialog', 'aria-label': 'Share' } }] } } }], world).doc;
+  assert.equal(note.exec(page(inDialog, 'home', { base: '/' }, world))?.[1], 'kit/core/dialog.js');
+});
+
+test('export: only a shell at the top of the screen frames the page; a shell inside another element is a specimen and the body keeps its margin (L-508)', () => {
+  const nested = applyAll(fixture(), [{ op: 'insertTree', args: { parent: 'home', tree: { id: 'box', tag: 'div', children: [{ id: 'app', tag: 'shell-app', children: [{ id: 'main', tag: 'main', children: [{ id: 'hi', tag: 'p', children: [{ id: 'hi-text', text: 'Hi' }] }] }] }] } } }], world).doc;
+  assert.doesNotMatch(page(nested, 'home', { base: '/' }, world), /<style>body \{ margin: 0; \}<\/style>/);
+});
+
+test('states: a patch that shows a node reads as shown, so the listing says what the state changes (L-508)', async () => {
+  const { createSession } = await import('../session.js');
+  const s = createSession({ world, caller: 'person', doc: fixture() });
+  assert.ok(s.run('state set @checkout busy @title --show -- the heading the base hides')[0].ok);
+  assert.match(s.run('states @checkout')[0].text, /@title shown/);
+});

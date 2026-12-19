@@ -80,3 +80,54 @@ test('each command\'s JSDoc type names exactly the places its compose line has: 
   }
   assert.deepEqual(faults, []);
 });
+
+test('transaction: the edits a function calls on t run as one line, with one why and one undo; a refused stage applies none (L-509, Kim\'s pick 2026-12-18)', () => {
+  const c = createCompose({ world, caller: 'agent', random: counter() });
+  const r = c.transaction((t) => {
+    t.screenAdd({ id: 'home', name: 'Home' });
+    t.add({ tag: 'ui-stack', id: 'actions', parent: 'home' });
+    t.add({ tag: 'ui-button', id: 'save', text: 'Save', parent: 'actions', attrs: { variant: 'primary' } });
+    t.set({ targets: '@save', attrs: { size: 'sm' } });
+  }, { why: 'the first screen and its action' });
+  assert.ok(r.ok, r.error?.message);
+  assert.equal(c.session.history().length, 1, 'one entry for the four edits');
+  const [entry] = c.session.history();
+  assert.match(entry.line, /^screen add @home "Home" ; add ui-stack @actions in @home ; add ui-button @save "Save" in @actions variant=primary ; set @save size=sm -- the first screen and its action$/);
+  assert.equal(c.session.doc.nodes.save.attrs.size, 'sm');
+  assert.ok(c.undo().ok);
+  assert.equal(c.session.doc.screens.length, 0, 'one undo takes all four back');
+
+  const before = c.session.digest();
+  const bad = c.transaction((t) => { t.screenAdd({ id: 'home', name: 'Home' }); t.add({ tag: 'ui-button', id: 'loud', parent: 'home', attrs: { variant: 'loud' } }); }, { why: 'too loud' });
+  assert.equal(bad.ok, false); assert.equal(c.session.digest(), before, 'the kit refused the second stage, so the first was not kept');
+});
+
+test('transaction: what cannot be one line is refused before anything runs: no edit, a promise, options on a stage, a read, an unknown argument, a late call (L-509)', () => {
+  const c = createCompose({ world, caller: 'person', random: counter() }), before = c.session.digest();
+  const code = (r) => [r.ok, r.error?.code];
+  assert.deepEqual(code(c.transaction(() => {})), [false, 'transaction']);
+  assert.deepEqual(code(c.transaction(async (t) => { t.screenAdd({ id: 'a', name: 'A' }); })), [false, 'transaction']);
+  assert.deepEqual(code(c.transaction((t) => { t.screenAdd({ id: 'a', name: 'A' }, { why: 'x' }); })), [false, 'transaction']);
+  assert.deepEqual(code(c.transaction('screen add @a "A"')), [false, 'transaction']);
+  assert.equal(c.transaction((t) => { assert.equal(t.tree, undefined, 'no read'); assert.equal(t.undo, undefined, 'no session command'); t.screenAdd({ id: 'a', name: 'A' }); }, { plan: true }).ok, true);
+  assert.deepEqual(code(c.transaction((t) => { t.screenAdd({ id: 'a', name: 'A', in: 'x' }); })), [false, 'unknown-key']);
+  let late; c.transaction((t) => { late = t; t.screenAdd({ id: 'b', name: 'B' }); }, { plan: true });
+  assert.throws(() => late.screenAdd({ id: 'c', name: 'C' }), (e) => e.code === 'transaction');
+  assert.equal(c.session.digest(), before, 'nothing was kept: refusals and plans');
+  assert.throws(() => c.transaction(() => { throw new TypeError('the caller\'s own'); }), TypeError, 'an error of the caller\'s own is not swallowed');
+});
+
+test('transaction: a stage the function caught still refuses the whole, and an async function\'s late call is no unhandled rejection (the review of L-509)', async () => {
+  const c = createCompose({ world, caller: 'person', random: counter() }), before = c.session.digest();
+  const caught = c.transaction((t) => { t.screenAdd({ id: 'home', name: 'Home' }); try { t.add({ tag: 'p', id: 'x', parent: 'home', bogus: 1 }); } catch { /* the caller went on */ } }, { why: 'half' });
+  assert.deepEqual([caught.ok, caught.error?.code], [false, 'unknown-key']);
+  assert.equal(c.session.digest(), before, 'the first stage was not applied alone');
+  const stray = []; const seen = (e) => stray.push(e); process.on('unhandledRejection', seen);
+  try {
+    const r = c.transaction(async (t) => { await null; t.screenAdd({ id: 'late', name: 'Late' }); });
+    assert.deepEqual([r.ok, r.error?.code], [false, 'transaction']);
+    await new Promise((done) => setTimeout(done, 20));
+  } finally { process.off('unhandledRejection', seen); }
+  assert.deepEqual(stray, [], 'the late call\'s refusal was handled');
+  assert.equal(c.session.digest(), before);
+});

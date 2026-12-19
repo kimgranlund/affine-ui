@@ -12,7 +12,7 @@
  * `world` gives the catalog (`describe <tag>`, `catalog`, `choose`, `check`), the constants and themes (`tokens`, `theme`), `version`.
  */
 import { refuse, screenOf, owner, subtree, getPath } from './document.js';
-import { print } from './print.js';
+import { print, resolve } from './print.js';
 import { findings } from './gate.js';
 import { targets } from './select.js';
 import { word } from './spell.js';
@@ -82,6 +82,10 @@ export function page(doc, screen, { state = 'base', base = '/' } = {}, world) {
   const load = (/** @type {any} */ e) => { for (const f of e.load?.css ?? []) if (!css.includes(f)) css.push(f); if (e.load?.define && !defines.includes(e.load.define)) defines.push(e.load.define); if (e.load?.script && !scripts.includes(e.load.script)) scripts.push(e.load.script); };
   for (const layer of ['components', 'blocks', 'shells']) for (const e of catalog[layer] ?? []) { if (used.has(e.tag)) load(e); for (const p of e.private ?? []) if (used.has(p.tag)) load(p); }
   for (const p of catalog.patterns ?? []) if (classes.has(p.selector)) load(p);
+  // A shell is the frame of a page (kit/shells): a screen whose top-level node is one takes the whole viewport, so the page's body keeps no margin of
+  // its own. A shell inside another element is a specimen, sized by what holds it.
+  const { tree } = resolve(doc, screen, state);
+  const shells = new Set((catalog.shells ?? []).map((/** @type {any} */ e) => e.tag)), framed = tree.some((n) => 'tag' in n && shells.has(n.tag));
   const esc = (/** @type {string} */ t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
   const theme = doc.theme.id, attrs = Object.entries(world.themeAttributes?.[theme] ?? { 'data-affine-theme': theme }).map(([k, v]) => ` ${k}="${esc(String(v))}"`).join('');
   // Where the files are (D225): a world that names them (an installed package: specifiers to CDN addresses) says so; else the repo's paths under base.
@@ -90,6 +94,7 @@ export function page(doc, screen, { state = 'base', base = '/' } = {}, world) {
   const tokens = Object.entries(doc.theme.tokens);
   return ['<!doctype html>', `<html lang="en"${attrs}>`, '<head>', '  <meta charset="utf-8">', '  <meta name="viewport" content="width=device-width, initial-scale=1">', `  <title>${esc(doc.name)}: ${esc(s.name)}${state === 'base' ? '' : `, ${esc(state)}`}</title>`,
     ...[...tokenFiles(theme), ...css].map((f) => `  <link rel="stylesheet" href="${esc(href(f))}">`),
+    ...(framed ? ['  <style>body { margin: 0; }</style>'] : []),
     ...(tokens.length ? [`  <style>:root[data-affine-theme="${esc(theme)}"] { ${tokens.map(([k, v]) => `${k}: ${v.replace(/[;{}<]/g, '')};`).join(' ')} }</style>`] : []),
     ...defines.map((f) => `  <script type="module" src="${esc(href(f))}"></script>`),
     ...(scripts.length ? [`  <!-- pattern scripts a page's own code imports: ${scripts.join(', ')} -->`] : []),
@@ -126,7 +131,7 @@ export const READS = [
     run(a, { doc }) {
       const s = screenOf(doc, a.screen) ?? refuse('unknown-id', `@${a.screen} is no screen of this document`);
       const out = ['base: the screen as built'];
-      for (const [name, st] of Object.entries(s.states)) { out.push(`${name}:`); for (const [node, p] of Object.entries(st.patches)) out.push(`  @${node}${p.hidden ? ' hidden' : ''}${p.text !== undefined ? ` text ${JSON.stringify(clip(p.text))}` : ''}${Object.entries(p.attrs ?? {}).map(([k, v]) => (v === null ? ` -${k}` : v === true ? ` +${k}` : ` ${k}=${word(v)}`)).join('')}`); if (Object.keys(st.data).length) out.push(`  data ${clip(JSON.stringify(st.data), 160)}`); }
+      for (const [name, st] of Object.entries(s.states)) { out.push(`${name}:`); for (const [node, p] of Object.entries(st.patches)) out.push(`  @${node}${p.hidden ? ' hidden' : p.hidden === false ? ' shown' : ''}${p.text !== undefined ? ` text ${JSON.stringify(clip(p.text))}` : ''}${Object.entries(p.attrs ?? {}).map(([k, v]) => (v === null ? ` -${k}` : v === true ? ` +${k}` : ` ${k}=${word(v)}`)).join('')}`); if (Object.keys(st.data).length) out.push(`  data ${clip(JSON.stringify(st.data), 160)}`); }
       return { text: capped(out) };
     } },
   { name: 'flows', words: ['flows'], effect: 'read', summary: 'Every flow: from which node of which screen, on which event, to which screen and state.', example: 'flows',
