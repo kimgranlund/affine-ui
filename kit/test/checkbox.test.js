@@ -145,3 +145,50 @@ await test('ui-checkbox: under the pointer or held on a link in its label the ma
     eq(looks, { box: [rest[0], rest[0], true], on: [rest[1], rest[1], true] }, 'on the link the mark is at rest, unchecked and checked; on the text it changes');
   } finally { document.removeEventListener('click', hear); await drive([{ move: [0, 0] }]); }
 });
+
+// ---- indeterminate: some of what the box stands for is on ----
+
+const ICON = (box) => box.querySelector('[data-part="mark"] path').getAttribute('d').slice(0, 8);
+const mixed = (box) => [box.checked, box.indeterminate, box.internals.ariaChecked, box.matches(':state(indeterminate)')];
+
+await test('ui-checkbox indeterminate: it reads as mixed and draws a dash on the accent ground, and the value and validity stay those of checked', async () => {
+  const f = await form('<ui-checkbox name="all" indeterminate>All</ui-checkbox><ui-checkbox name="both" checked indeterminate>Both</ui-checkbox><ui-checkbox name="on" checked>On</ui-checkbox><ui-checkbox name="must" indeterminate required>Must</ui-checkbox>');
+  await settled();
+  const [all, both, on, must] = f.querySelectorAll('ui-checkbox');
+  const ground = (box) => getComputedStyle(box.querySelector('[data-part="mark"]')).backgroundColor;
+  eq([mixed(all), mixed(both), mixed(on)], [[false, true, 'mixed', true], [true, true, 'mixed', true], [true, false, 'true', false]], 'checked, indeterminate, aria-checked and the state');
+  eq([ICON(all) === ICON(both), ICON(all) === ICON(on), ground(all) === ground(on), ground(both) === ground(on)], [true, false, true, true], 'a dash, not a tick, on the ground of a checked box');
+  eq([data(f), must.validity.valueMissing], [{ both: 'on', on: 'on' }, true], 'the form reads checked alone, as a native check box does');
+  all.indeterminate = false; on.indeterminate = true;
+  await settled();
+  eq([mixed(all), mixed(on), ICON(all) === ICON(on)], [[false, false, 'false', false], [true, true, 'mixed', true], false], 'a script sets and clears it');
+  f.remove();
+});
+
+await test('ui-checkbox indeterminate: a press or an action ends it and flips checked, with one input and one change; a refused one leaves it; a reset brings it back', async () => {
+  const f = await form('<ui-checkbox name="a" indeterminate>A</ui-checkbox><ui-checkbox name="b" checked indeterminate>B</ui-checkbox>');
+  await settled();
+  const [a, b] = f.querySelectorAll('ui-checkbox');
+  const heard = [];
+  for (const type of ['beforechange', 'input', 'change']) f.addEventListener(type, (e) => heard.push([type, e.target.checked, e.target.indeterminate]));
+  const refuse = (e) => e.preventDefault();
+  a.addEventListener('beforechange', refuse);
+  a.click(); a.setChecked(true);
+  await settled();
+  eq([mixed(a), heard.filter(([type]) => type !== 'beforechange')], [[false, true, 'mixed', true], []], 'refused: still mixed, nothing announced');
+  a.removeEventListener('beforechange', refuse); heard.length = 0;
+  await drive([{ click: mid(a) }]);
+  key(b, ' ');
+  await settled();
+  eq([mixed(a), mixed(b)], [[true, false, 'true', false], [false, false, 'false', false]], 'a click checks the one, Space clears the other');
+  eq(heard, [['beforechange', false, true], ['input', true, false], ['change', true, false], ['beforechange', true, true], ['input', false, false], ['change', false, false]], 'a listener reads both as they are then');
+  f.reset();
+  await settled();
+  eq([mixed(a), mixed(b)], [[false, true, 'mixed', true], [true, true, 'mixed', true]], 'reset: as the page wrote them');
+  heard.length = 0;
+  eq([a.setChecked(false), mixed(a).slice(0, 2), b.toggle(), mixed(b).slice(0, 2), a.setChecked(false)], [true, [false, false], true, [false, false], false], 'setChecked to the value it has ends the mixed state; a second call changes nothing');
+  eq(heard.map(([type]) => type), ['beforechange', 'input', 'change'], 'only the toggle changed a value');
+  a.indeterminate = true; a.disabled = true;
+  await settled();
+  eq([a.setChecked(false), a.indeterminate], [false, true], 'disabled: an action leaves it');
+});

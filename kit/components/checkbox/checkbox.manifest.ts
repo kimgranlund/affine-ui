@@ -21,6 +21,7 @@ export default defineComponent({
     { name: "disabled", type: "boolean", default: false, note: "Also true when a fieldset above is disabled: read isDisabled.", purpose: "state" },
     { name: "required", type: "boolean", default: false, note: "While set, the checkbox is invalid until it is checked: the form is not submitted and the message reads \"Please turn this on to continue.\".", purpose: "state" },
     { name: "checked", type: "boolean", default: false, purpose: "state" },
+    { name: "indeterminate", type: "boolean", default: false, note: "Some of what the box stands for is on: a \"select all\" over a partly selected list. A dash in place of the tick, read as mixed. The page sets it; a press ends it. The form still reads checked alone.", purpose: "state" },
     { name: "size", type: "enum", default: "md", values: ["sm", "md", "lg"], note: "The mark is an icon's drawing: F, between F and S, or S. The row stays one slot tall, so only lg fills it.", purpose: "config", valueNotes: {
       sm: "A lighter mark for a dense place: a table row, a compact list, beside label-sized text: F.",
       md: "The default, as tall as a button's md icon: beside body text in a form or a settings list, and nested in an input: between F and S (1.5F − 4).",
@@ -28,7 +29,7 @@ export default defineComponent({
     } },
   ],
   children: [
-    { part: "mark", by: "element", what: "The box and its tick, before the label." },
+    { part: "mark", by: "element", what: "The box and its tick, or its dash while indeterminate, before the label." },
     { part: "", by: "author", what: "The label: text and icons, and a link (\"I agree to the terms\"), which keeps its own click and its own tab stop.", accepts: ["text", "icon", "a"], count: "many" },
   ],
   effects: [],
@@ -39,6 +40,7 @@ export default defineComponent({
   ],
   states: [
     { name: "checked", means: "The box is ticked: the mark takes the accent ground and the value is submitted.", reach: "the checked attribute or property, the person's press, setChecked() or toggle()" },
+    { name: "indeterminate", means: "Some of what the box stands for is on: a dash on the accent ground, aria-checked mixed. The value submitted is still checked's.", reach: "the indeterminate attribute or property; a press, toggle() or setChecked() ends it, and a form reset brings back the state the page gave it" },
     { name: "disabled", means: "Takes no press and is dimmed.", reach: "the disabled attribute, or a disabled fieldset above" },
     { name: "invalid", means: "The checkbox is required and not checked, or a script set a custom message.", reach: "set by the element from required and checked, or by a script's setCustomValidity()" },
     { name: "user-invalid", means: "The checkbox is invalid and the person has been told: after a change, a failed submit or a script's checkValidity().", reach: "set by the element itself, not by the page" },
@@ -79,7 +81,7 @@ export default defineComponent({
     { name: "--checkbox-checked-mark-border-color", default: "var(--color-accent, cornflowerblue)" },
     { name: "--checkbox-hover-mark-bg", default: "var(--color-hover, gainsboro)", note: "The mark's ground under the pointer, where a pointer can hover (`@media (hover: hover)`); not while disabled." },
     { name: "--checkbox-press-mark-bg", default: "var(--color-press, silver)", note: "The mark's ground while a pointer holds it (`:active`)." },
-    { name: "--checkbox-checked-hover-mark-bg", default: "var(--color-accent-hover, cadetblue)", note: "Checked: the mark's ground and border under the pointer and while held, the accent's hover step; the scale names no pressed solid, so a press keeps it." },
+    { name: "--checkbox-checked-hover-mark-bg", default: "var(--color-accent-hover, cadetblue)", note: "Checked or indeterminate: the mark's ground and border under the pointer and while held, the accent's hover step; the scale names no pressed solid, so a press keeps it." },
     { name: "--checkbox-checked-hover-mark-border-color", default: "var(--color-accent-hover, cadetblue)" },
     { name: "--checkbox-checked-press-mark-bg", default: "var(--color-accent-hover, cadetblue)" },
     { name: "--checkbox-checked-press-mark-border-color", default: "var(--color-accent-hover, cadetblue)" },
@@ -91,6 +93,7 @@ export default defineComponent({
   examples: [
     { title: "Required: the form is not submitted until it is checked", markup: "<ui-checkbox name=\"terms\" required>I agree to the terms</ui-checkbox>" },
     { title: "No visible text: aria-label names it", markup: "<ui-checkbox name=\"mute\" aria-label=\"Mute\"></ui-checkbox>" },
+    { title: "Select all, over a list where some are selected", markup: "<ui-checkbox name=\"all\" indeterminate>Select all</ui-checkbox>" },
     { title: "A small box in a dense list", markup: "<ui-checkbox name=\"done\" size=\"sm\">Done</ui-checkbox>" },
     { title: "A large box that fills its slot", markup: "<ui-checkbox name=\"backup\" size=\"lg\">Back up nightly</ui-checkbox>" },
     { title: "A link in the label: a click or Enter on it follows it and leaves the box as it was", markup: "<ui-checkbox name=\"terms\" required>I agree to the <a href=\"/terms\">terms</a></ui-checkbox>" },
@@ -102,6 +105,7 @@ export default defineComponent({
     { title: "A checkbox with no label", markup: "<ui-checkbox name=\"updates\"></ui-checkbox>", breaks: "needs-text", fix: "<ui-checkbox name=\"updates\">Email me updates</ui-checkbox>" },
   ],
   behaviour: [
+    "Indeterminate: a press flips checked and ends it, with the same beforechange, input and change as any press; refused, the box stays indeterminate. setChecked() to the value checked already has ends it and fires nothing, since the value is the same. The page keeps a \"select all\" in step: it sets indeterminate and checked on the box from the items, and the items from its change.",
     "A click on its text or its mark toggles it. A click whose target is, or is inside, an interactive element in it (a link, a native control, anything with a tabindex) is that element's: it does not toggle and is not prevented, so a link in the label is followed. Space and Enter on such an element are its own too.",
     "A link in its label is a tab stop of its own, after the box: Tab reaches the box, then the link; Enter or a click follows it and the box keeps its state. While the pointer is on the link, or holds it, the mark keeps its rest ground, so the box does not look as if it would toggle. In a disabled box the link still takes its click and its tab stop: only the box is disabled. The link's text is part of the box's name (\"I agree to the terms\"); though ARIA makes a checkbox's children presentational, Chromium keeps a focusable element inside one in its accessibility tree as its own link node (read there, L-515; Firefox's and WebKit's trees and screen readers not read). Prefer one short link: every interactive element inside is one more tab stop inside the control.",
   ],
