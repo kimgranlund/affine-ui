@@ -36,14 +36,21 @@ export function renumberMap(own, taken) {
 }
 
 const pad = (n) => String(n).padStart(3, '0');
-// Each kind where it stands as a word: not after a letter, digit, `_` or `-`, not before one of those but `-` (a stack layer's folder is `L-<n>-<slug>`).
+// Each kind where it stands as a word: not after a letter, digit, `_` or `-`, not before one of those but `-` (a stack layer's folder is `L-<n>-<slug>`); `D` not after `#` (a hex colour, `#D234`).
 const KINDS = [
-  { key: 'L', re: /(?<![\w-])L-(\d{3,})(?![\w])/g, out: (n) => `L-${pad(n)}` },
-  { key: 'D', re: /(?<![\w-])D(\d+)(?![\w])/g, out: (n) => `D${n}` },
+  { key: 'L', re: /(?<![\w-])L-(\d{3,})(?![\w])/g, out: (n) => `L-${pad(n)}`, skip: (text, at) => inPath(text, at) },
+  { key: 'D', re: /(?<![\w#-])D(\d+)(?![\w])/g, out: (n) => `D${n}` },
   { key: 'green', re: /(?<![\w-])green-(\d+)(?![\w])/g, out: (n) => `green-${n}` },
 ];
+const PATH = /[MLHVCSQTAZmlhvcsqtaz\d.,\s+-]/;
+/** Whether `at` stands in SVG path data (`d="M 0 0 L-500 30"`, `path('M0 0L-500 30')`): the run of path characters before it is a moveto and its number, opened by a quote or `(`. A lineto to a negative x reads as a stack layer's id. */
+export const inPath = (text, at) => {
+  let i = at; while (i > 0 && PATH.test(text[i - 1])) i--;
+  while (i < at && /\s/.test(text[i])) i++;
+  return /^[Mm]\s*[-+.]?\d/.test(text.slice(i, at)) && /["'`(]/.test(text[i - 1] ?? '');
+};
 /** A text with its own ids replaced, each kind in one pass (so a chain, n to n + 1 and n + 1 to n + 2, never maps a number twice). @param {string} text @param {{ L: Map<number, number>, D: Map<number, number>, green: Map<number, number> }} maps */
-export const mapText = (text, maps) => KINDS.reduce((t, k) => (maps[k.key]?.size ? t.replace(k.re, (all, n) => (maps[k.key].has(Number(n)) ? k.out(maps[k.key].get(Number(n))) : all)) : t), text);
+export const mapText = (text, maps) => KINDS.reduce((t, k) => (maps[k.key]?.size ? t.replace(k.re, (all, n, at, whole) => (maps[k.key].has(Number(n)) && !k.skip?.(whole, at) ? k.out(maps[k.key].get(Number(n))) : all)) : t), text);
 /** The new short hash of a commit the rewrite moved, as long as the one given; the one given when the rewrite never saw it. @param {Map<string, string>} shas full old to full new */
 export const mapSha = (sha, shas) => { if (!sha) return sha; for (const [from, to] of shas) if (from.startsWith(sha) || sha.startsWith(from)) return to.slice(0, sha.length); return sha; };
 
