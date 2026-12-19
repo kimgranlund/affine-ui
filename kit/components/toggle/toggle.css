@@ -6,4 +6,6 @@
     cursor: pointer; -webkit-user-select: none; user-select: none; }
   :is(ui-checkbox, ui-switch)[hidden] { display: none !important; }
   :is(ui-checkbox, ui-switch):state(disabled) { cursor: default; pointer-events: none; }
+  /* Disabled, the control takes no pointer, but a link in its label is still followed by a click, as by Enter from its own tab stop (L-515). */
+  :is(ui-checkbox, ui-switch):state(disabled) :is(a[href], area[href]) { pointer-events: auto; }
 }

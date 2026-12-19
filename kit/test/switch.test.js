@@ -1,4 +1,5 @@
-import { eq, test, mount, data, px, iconSizes, r2 } from './harness.js';
+import { settled } from '../core/signals.js';
+import { eq, test, mount, data, px, iconSizes, r2, form, drive, mid } from './harness.js';
 
 await test('ui-switch: the track and its thumb change state over the motion tokens: 0.12s, ease', async () => {
   const sw = await mount('<ui-switch>Public</ui-switch>');
@@ -53,4 +54,74 @@ await test('ui-switch: the knob is white, on and off, in light and in dark', asy
     for (const sw of row.children) got.push(getComputedStyle(sw.querySelector('[data-part="track"]'), '::before').backgroundColor);
   }
   eq(got, Array(4).fill('rgb(255, 255, 255)'), 'off and on, light then dark');
+});
+
+// A link in the label is the page's own link: a tab stop after the switch, followed by a click or Enter (which toggles a switch from the switch itself), and the switch neither toggles nor looks as if it would.
+await test('ui-switch: a link in its label is a tab stop after the switch; a trusted click or Enter follows it, Space leaves the switch alone, and a disabled switch still lets it be clicked', async () => {
+  const f = await form('<button type="button" id="switch-link-before">before</button><ui-switch name="terms" id="box">I agree to the <a href="#switch-link-terms" id="ln">terms</a></ui-switch>');
+  const box = f.querySelector('#box'), ln = f.querySelector('#ln'), start = location.href;
+  let changes = 0; f.addEventListener('change', () => changes++);
+  try {
+    const tab = /AppleWebKit/.test(navigator.userAgent) && !/Chrome|Chromium|Firefox/.test(navigator.userAgent) ? 'Alt+Tab' : 'Tab'; // Safari's default on macOS: plain Tab skips links, Option+Tab reaches them
+    f.querySelector('#switch-link-before').focus();
+    await drive([{ press: tab }]);
+    const first = document.activeElement?.id;
+    await drive([{ press: tab }]);
+    eq([first, document.activeElement?.id], ['box', 'ln'], 'Tab reaches the switch, then the link in its label');
+    await drive([{ press: 'Enter' }]); await settled();
+    eq([location.hash, box.checked, changes], ['#switch-link-terms', false, 0], 'Enter on the link follows it and does not toggle');
+    history.replaceState(null, '', start);
+    ln.focus(); await drive([{ press: ' ' }]); await settled();
+    eq([box.checked, changes], [false, 0], 'Space on the link does not toggle the switch');
+    await drive([{ click: mid(ln) }]); await settled();
+    eq([location.hash, box.checked, changes], ['#switch-link-terms', false, 0], 'a click on the link follows it and does not toggle');
+    history.replaceState(null, '', start);
+    box.focus(); await drive([{ press: ' ' }]); await settled();
+    eq([box.checked, changes], [true, 1], 'Space on the switch still toggles it');
+    await drive([{ press: 'Enter' }]); await settled();
+    eq([box.checked, changes], [false, 2], 'Enter on the switch itself toggles it');
+    box.disabled = true; await settled();
+    await drive([{ click: mid(ln) }]); await settled();
+    eq([location.hash, box.checked, changes], ['#switch-link-terms', false, 2], 'disabled, the switch takes no click but the link in it is still followed by one');
+  } finally { history.replaceState(null, '', start); }
+});
+
+await test('ui-switch: under the pointer or held on a link in its label the track keeps its rest ground; on the label text it takes the hover and press grounds', async () => {
+  const f = await form('<ui-switch name="terms" id="box">I agree to the <a href="#switch-link-look" id="ln">terms</a></ui-switch><ui-switch name="on" id="on" checked>Keep <a href="#switch-link-look2" id="ln2">this</a></ui-switch>');
+  const hear = (e) => e.preventDefault();
+  document.addEventListener('click', hear);
+  try {
+    // The track's ground moves over --motion-duration: read it at rest.
+    const ground = async (id) => { const el = f.querySelector(`#${id} > [data-part="track"]`); await Promise.all(el.getAnimations().map((a) => a.finished.catch(() => {}))); return getComputedStyle(el).backgroundColor; };
+    await drive([{ move: [0, 0] }]); await settled();
+    const rest = [await ground('box'), await ground('on')];
+    const text = (id) => { const b = f.querySelector(`#${id} > [data-part="track"]`).getBoundingClientRect(); return [Math.round(b.right + 4), Math.round(b.top + b.height / 2)]; };
+    const looks = {};
+    for (const [id, link] of [['box', 'ln'], ['on', 'ln2']]) {
+      await drive([{ move: mid(f.querySelector(`#${link}`)) }]); await settled();
+      const overLink = await ground(id);
+      await drive([{ down: mid(f.querySelector(`#${link}`)) }]); await settled();
+      const heldLink = await ground(id);
+      await drive([{ release: true }, { move: text(id) }]); await settled();
+      const overText = await ground(id);
+      await drive([{ move: [0, 0] }]); await settled();
+      looks[id] = [overLink, heldLink, overText !== await ground(id)];
+    }
+    eq(looks, { box: [rest[0], rest[0], true], on: [rest[1], rest[1], true] }, 'on the link the track is at rest, unchecked and checked; on the text it changes');
+  } finally { document.removeEventListener('click', hear); await drive([{ move: [0, 0] }]); }
+});
+
+// The rule that lets a disabled control's link be clicked must hold on a touch screen too, where no (hover: hover) rule applies.
+await test('a link in the label of a disabled ui-switch or ui-checkbox takes a click where nothing can hover', async () => {
+  const f = await form('<ui-switch name="a" disabled>Use <a href="#switch-link-a" id="a">this</a></ui-switch><ui-checkbox name="b" disabled>Agree to <a href="#switch-link-b" id="b">that</a></ui-checkbox>');
+  const start = location.href, off = [];
+  const walk = (rules) => { for (const r of rules) { if (r instanceof CSSMediaRule && /hover:\s*hover/.test(r.media.mediaText)) off.push([r.media, r.media.mediaText]); else if (r.cssRules) walk(r.cssRules); } };
+  for (const sheet of document.styleSheets) if (/\/(switch|checkbox|toggle)\.css/.test(sheet.href ?? '')) walk(sheet.cssRules);
+  try {
+    eq(off.length, 2, 'the switch and the checkbox each have one block of hover rules to turn off');
+    for (const [media] of off) media.mediaText = 'not all';
+    const got = [];
+    for (const id of ['a', 'b']) { history.replaceState(null, '', start); await drive([{ click: mid(f.querySelector(`#${id}`)) }]); await settled(); got.push(location.hash); }
+    eq(got, ['#switch-link-a', '#switch-link-b'], 'each link is followed');
+  } finally { for (const [media, text] of off) media.mediaText = text; history.replaceState(null, '', start); }
 });
