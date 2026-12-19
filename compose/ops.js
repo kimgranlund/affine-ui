@@ -318,7 +318,7 @@ export const OPS = {
     summary: 'In one state, change one node: attributes over its own, other text, or hidden; null clears the patch.',
     args: schema({ screen: idArg, state: { type: 'string' }, node: idArg, patch: { type: ['object', 'null'] } }, ['screen', 'state', 'node', 'patch']),
     hints: { readOnly: false, destructive: false, idempotent: true },
-    example: { op: 'setPatch', args: { screen: 'checkout', state: 'error', node: 'email', patch: { attrs: { invalid: true } } } },
+    example: { op: 'setPatch', args: { screen: 'checkout', state: 'error', node: 'email-field', patch: { attrs: { error: 'That email is already taken.' } } } },
     run(doc, { screen, state, node, patch }) {
       const st = needState(doc, screen, state), target = needNode(doc, node);
       if (owner(doc, node)?.id !== screen) refuse('patch', `@${node} is not in @${screen}: a state patches the nodes of its own screen`);

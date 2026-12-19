@@ -7,4 +7,7 @@ export const EXTRA = [
   { title: 'Hidden by its group', markup: '<ui-field-group layout="hidden"><ui-field label="A hidden label wider than what it names"><span>kim</span></ui-field></ui-field-group>' },
   { title: 'Its own label and help parts', markup: '<ui-field label="Email" help="Yours."><label data-part="label">Email</label><span>kim</span><div data-part="help">Yours.</div></ui-field>' },
   { title: 'Its own label and help parts, inline', markup: '<ui-field layout="inline" label="Email" help="Yours."><label data-part="label">Email</label><span>kim</span><div data-part="help">Yours.</div></ui-field>' },
+  { title: 'An error in the place of the help', markup: '<ui-field label="Work email" help="Short." error="That email is already taken by another account."><span>kim</span></ui-field>' },
+  { title: 'An error with no help, inline by its group', markup: '<ui-field-group layout="inline"><ui-field label="Email" error="That email is already taken."><span>kim</span></ui-field></ui-field-group>' },
+  { title: 'A long error, inline, wraps beside its control and not in the label column', markup: '<ui-field layout="inline" error="That email is already taken by another account. Sign in to it instead, or write another address here."><span>kim</span></ui-field>' },
 ];
