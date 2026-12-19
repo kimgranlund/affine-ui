@@ -26,4 +26,8 @@ for (const [file, what] of Object.entries(FILES)) {
   const passed = Number(/^# pass (\d+)/m.exec(r.stdout)?.[1] ?? 0);
   check(r.status === 0 && passed > 0, `compose: ${what} (Node tests)`, r.stdout.split('\n').filter((l) => /^not ok/.test(l)).join(' | ') || r.stderr.slice(0, 300) || 'no test ran');
 }
+// The browser lines' own route (scripts/check/compose-pages.mjs `rewrite`): a dropped socket once ended the whole check (PR 34).
+const route = spawnSync(process.execPath, ['--test', '--test-reporter=tap', at('scripts/test/compose-route.test.mjs')], { encoding: 'utf8', timeout: 60000 });
+const routed = Number(/^# pass (\d+)/m.exec(route.stdout)?.[1] ?? 0);
+check(route.status === 0 && routed > 0, `compose: the pages' route that rewrites a served file fetches again after a dropped connection, and one that stays dropped is a fault of its page, never a throw that ends the check (${routed} Node tests)`, route.stdout.split('\n').filter((l) => /^not ok/.test(l)).join(' | ') || route.stderr.slice(0, 300) || 'no test ran');
 }

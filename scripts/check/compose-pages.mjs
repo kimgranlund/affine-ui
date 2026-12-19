@@ -35,6 +35,25 @@ export async function composeExports() {
   return { pages, faults, themed: { html: exported(themed, 'checkout', 'base'), attrs: world.themeAttributes[THEME], constant, themeOffset: own[TOKEN] } };
 }
 
+/**
+ * Answers a route with the served file, its text changed by `f`. Under the full run's load the check server's socket can drop (`route.fetch: read ECONNRESET`),
+ * and a throw inside a route handler is unhandled: it ended the whole check instead of failing a line. So the fetch is tried up to `tries` times, and one that
+ * stays dropped aborts the request and is pushed to `errs`, a fault of that page, never an exception.
+ * @param {{ fetch(): Promise<{ text(): Promise<string> }>, fulfill(o: object): Promise<void>, abort(): Promise<void>, request(): { url(): string } }} route
+ * @param {(text: string) => string} f @param {string[]} errs
+ */
+export async function rewrite(route, f, errs, tries = 3) {
+  for (let i = 1; ; i++) {
+    try { const res = await route.fetch(); await route.fulfill({ response: res, body: f(await res.text()) }); return; }
+    catch (e) {
+      if (i < tries) continue;
+      errs.push(`${new URL(route.request().url()).pathname} not served after ${tries} tries: ${String(e instanceof Error ? e.message : e).split('\n')[0]}`);
+      await route.abort().catch(() => {});
+      return;
+    }
+  }
+}
+
 /** Draws one page in `context` at 320px wide and measures it. `over` maps a served path ('/kit/components/button/button.css') to a function of its text. */
 async function draw(context, base, html, shows, over = {}, fast = false, props = [TOKEN]) {
   const pg = await context.newPage(), errs = [], bad = [];
@@ -44,7 +63,7 @@ async function draw(context, base, html, shows, over = {}, fast = false, props =
   pg.on('response', (r) => { if (r.status() >= 400) bad.push(`${r.status()} ${new URL(r.url()).pathname}`); });
   pg.on('requestfailed', (r) => bad.push(`failed ${new URL(r.url()).pathname}`));
   await pg.route(`${base}/__compose/page.html`, (r) => r.fulfill({ contentType: 'text/html', body: html }));
-  for (const [path, f] of Object.entries(over)) await pg.route(`${base}${path}`, async (r) => { const res = await r.fetch(); r.fulfill({ response: res, body: f(await res.text()) }); });
+  for (const [path, f] of Object.entries(over)) await pg.route(`${base}${path}`, (r) => rewrite(r, f, errs));
   try {
     await pg.goto(`${base}/__compose/page.html`);
     await pg.waitForLoadState('networkidle').catch(() => {});
@@ -54,7 +73,7 @@ async function draw(context, base, html, shows, over = {}, fast = false, props =
       const body = [...document.body.querySelectorAll('*')];
       const bodyTags = [...new Set(body.map((e) => e.localName).filter((t) => t.startsWith('ui-')))].sort();
       const links = [...document.querySelectorAll('link[rel=stylesheet]')];
-      const emptySheets = links.filter((l) => { const h = l.getAttribute('href'); if (!l.sheet) return true; return h.startsWith('/tokens/') && !l.sheet.cssRules.length; }).map((l) => l.getAttribute('href'));
+      const emptySheets = links.filter((l) => { const h = l.getAttribute('href'); if (!l.sheet) return true; try { return h.startsWith('/tokens/') && !l.sheet.cssRules.length; } catch { return true; } }).map((l) => l.getAttribute('href'));
       const box = (e) => { const r = e.getBoundingClientRect(); return e.getClientRects().length > 0 && r.width > 0 && r.height > 0; };
       const ownText = (e) => [...e.childNodes].filter((n) => n.nodeType === 3).map((n) => n.data).join('').trim();
       const notDrawn = shows.drawn.filter((t) => !body.some((e) => ownText(e) === t && box(e)));
@@ -132,10 +151,117 @@ export async function composePages({ context, base, name, check }) {
     fx.push(['the declined message printed in base', faultsOf(await draw(context, base, cb.html.replace('</ui-stack>', '<p>Your card was declined</p></ui-stack>'), cb.shows), cb.shows), ['drawn']]);
     fx.push(['a stylesheet link dropped', faultsOf(await draw(context, base, cb.html.replace(/\n\s*<link rel="stylesheet" href="\/tokens\/tokens\.motion\.css">/, ''), cb.shows), cb.shows), ['sheets']]);
     fx.push(['the theme link dropped', themedRules(await themeCheck(noThemeLink(themed.html)), null), ['theme', 'sheets']]);
-    for (const [what, f, rules] of fx) if (!red(f, rules)) fxProblems.push(`fixture not red for its own reason: ${what} (red: ${Object.keys(f).join(', ') || 'none'}; expected ${rules[0]} red, and none but ${rules.join(', ')})`);
+    for (const [what, f, rules] of fx) if (!red(f, rules)) fxProblems.push(`fixture not red for its own reason: ${what} (red: ${Object.keys(f).join(', ') || 'none'}; expected ${rules[0]} red, and none but ${rules.join(', ')})${f.load ? `: ${String(f.load).slice(0, 200)}` : ''}`);
   } else fxProblems.push('no checkout pages for the fixtures');
   check(!problems.length, `${name}: compose's exports drawn: the checkout script's ${pages.length} screens and states (checkout, checkout declined, done), each exported by the kernel with base=/ and drawn at 320px, load with no error or failed request, define each ui-* tag they print (done prints none), load every stylesheet (the token sheets with rules), draw a ui-button one control height tall, do not scroll sideways, draw the state's text and the bound email and no hidden element; the same checkout in ${THEME} with ${TOKEN} ${TOKEN_TO} carries the theme, its constant and the change, which adds its height to the button's`, problems.join(' | '));
   check(fx.length === 13 && !fxProblems.length, `${name}: compose's exports drawn: a misspelt define path, a console error, an emptied button stylesheet, an emptied token stylesheet, a stylesheet link dropped, a block wider than 320px, the declined message styled away, the declined message printed in base, the bound email emptied, [hidden] drawn as a block, the token block dropped, the theme alone measured as the changed token and the theme link dropped each turn their named rule red and no rule outside its list, on fixtures`, fxProblems.join(' | '));
+  await composeAppPages({ context, base, name, check });
+}
+
+// ---- an app screen: a shell, a block and patterns (L-506) ----
+// compose/test/app.script.txt replayed and exported as the checkout is: a shell-app with its sidebar, a block-dialog in the header, and the alert, table, badge, empty and
+// nav-item patterns in main, in its base and its empty state. What each page holds and draws is written here from the script; the rest is read from the catalog, so a
+// pattern's sheet must be linked and match an element of the page, every custom element must be defined, and the shell must fill the viewport with the sidebar beside main.
+
+const APP_SHOWS = {
+  base: { kitSheets: ['/kit/components/button/button.css', '/kit/blocks/dialog/dialog.css', '/kit/shells/app/app.css', '/kit/shells/app/components/sidebar/sidebar.css'], elements: ['block-dialog', 'shell-app', 'shell-app-sidebar', 'ui-button'], patterns: ['a.nav-item', 'dialog.dialog', 'div.alert', 'span.badge', 'table.table'], drawn: ['Shop', 'Orders', 'Customers', 'Export', 'Two orders today', 'A-1', '$40', 'Paid', 'A-2', '$12', 'Open'], absent: ['No orders yet'], rows: 2 },
+  empty: { kitSheets: ['/kit/components/button/button.css', '/kit/blocks/dialog/dialog.css', '/kit/shells/app/app.css', '/kit/shells/app/components/sidebar/sidebar.css'], elements: ['block-dialog', 'shell-app', 'shell-app-sidebar', 'ui-button'], patterns: ['a.nav-item', 'dialog.dialog', 'div.empty'], drawn: ['Shop', 'Orders', 'Export', 'No orders yet', 'Orders appear here when a customer pays.'], absent: ['Two orders today', 'A-1', 'Paid'], rows: 0 },
+};
+
+/** The app script's pages, in Node: `{ pages: [{ state, html }], faults, catalog }`. */
+export async function composeAppExports() {
+  const world = await loadWorld(), script = await readFile(at('compose/test/app.script.txt'), 'utf8'), faults = [];
+  const s = createSession({ world, caller: 'ci', surface: 'ci' });
+  for (const r of s.run(script)) if (!r.ok) faults.push(`${r.line.slice(0, 60)}: ${r.error?.message}`);
+  const pages = [];
+  for (const sc of s.doc.screens) for (const state of ['base', ...Object.keys(sc.states)]) { const [r] = s.run(`export @${sc.id} state=${state} base=/`); if (!r.ok) faults.push(`export @${sc.id} state=${state}: ${r.error?.message}`); pages.push({ id: `${sc.id}-${state}`, state, html: r.text ?? '' }); }
+  return { pages, faults, catalog: world.catalog };
+}
+
+/** Draws one app page at `width` and measures it against the catalog's files. */
+async function drawApp(context, base, html, shows, catalog, width = 1024, over = {}) {
+  const pg = await context.newPage(), errs = [], bad = [];
+  await pg.setViewportSize({ width, height: 700 });
+  pg.on('pageerror', (e) => errs.push(e.message));
+  pg.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
+  pg.on('response', (r) => { if (r.status() >= 400) bad.push(`${r.status()} ${new URL(r.url()).pathname}`); });
+  pg.on('requestfailed', (r) => bad.push(`failed ${new URL(r.url()).pathname}`));
+  await pg.route(`${base}/__compose/app.html`, (r) => r.fulfill({ contentType: 'text/html', body: html }));
+  for (const [path, f] of Object.entries(over)) await pg.route(`${base}${path}`, async (r) => { const res = await r.fetch(); r.fulfill({ response: res, body: f(await res.text()) }); });
+  const sheets = Object.fromEntries(shows.patterns.map((sel) => [sel, '/' + (catalog.patterns.find((p) => p.selector === sel)?.load?.css?.[0] ?? `missing/${sel}`)]));
+  try {
+    await pg.goto(`${base}/__compose/app.html`);
+    await pg.waitForLoadState('networkidle').catch(() => {});
+    await pg.waitForFunction((list) => list.every((t) => customElements.get(t)), shows.elements, { timeout: 15000 }).catch(() => {});
+    const m = await pg.evaluate(async ({ shows, sheets }) => {
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const body = [...document.body.querySelectorAll('*')];
+      const elements = [...new Set(body.map((e) => e.localName).filter((t) => t.includes('-')))].sort();
+      const undefinedTags = elements.filter((t) => !customElements.get(t));
+      /** Every style rule of a sheet, through layers, media and supports. */
+      const rules = (list) => [...list].flatMap((r) => (r.selectorText !== undefined ? [r, ...rules(r.cssRules ?? [])] : r.cssRules ? rules(r.cssRules) : []));
+      const links = [...document.querySelectorAll('link[rel=stylesheet]')];
+      // every kit sheet the page links (a component's, a block's, a shell's and its private part's) must hold a rule that applies to the page
+      const kitUnapplied = links.map((l) => l.getAttribute('href')).filter((h) => h.startsWith('/kit/') && !Object.values(sheets).includes(h)).filter((h) => {
+        const l = links.find((x) => x.getAttribute('href') === h);
+        return !l.sheet || !rules(l.sheet.cssRules).some((r) => { try { return document.querySelector(r.selectorText) !== null; } catch { return false; } });
+      });
+      const unapplied = Object.entries(sheets).filter(([sel, href]) => {
+        const l = links.find((x) => x.getAttribute('href') === href);
+        if (!l?.sheet || !document.querySelector(sel)) return true;
+        return !rules(l.sheet.cssRules).some((r) => { try { return document.querySelector(r.selectorText) !== null; } catch { return false; } });
+      }).map(([sel]) => sel);
+      const box = (e) => { const r = e.getBoundingClientRect(); return e.getClientRects().length > 0 && r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden'; };
+      const ownText = (e) => [...e.childNodes].filter((n) => n.nodeType === 3).map((n) => n.data).join('').trim();
+      const notDrawn = shows.drawn.filter((t) => !body.some((e) => ownText(e) === t && box(e) && !e.closest('dialog:not([open])')));
+      const present = shows.absent.filter((t) => body.some((e) => ownText(e) === t && box(e)));
+      const hiddenDrawn = body.filter((e) => e.hasAttribute('hidden') && e.getClientRects().length > 0).map((e) => e.localName);
+      const rect = (sel) => { const e = document.querySelector(sel); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, right: r.right }; };
+      return { elements, undefinedTags, unapplied, kitUnapplied, kitLinks: links.map((l) => l.getAttribute('href')).filter((h) => h.startsWith('/kit/')), notDrawn, present, hiddenDrawn, rows: document.querySelectorAll('table.table tbody tr').length,
+        shell: rect('shell-app'), side: rect('shell-app-sidebar'), main: rect('main'), vw: document.documentElement.clientWidth, overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+    }, { shows, sheets });
+    return { ...m, errs, bad };
+  } finally { await pg.close(); }
+}
+
+/** The faults of one app page, keyed by the rule each breaks. */
+function appFaults(m, shows) {
+  const f = {};
+  if (m.errs.length || m.bad.length) f.load = [...m.errs.slice(0, 2), ...m.bad.slice(0, 2)].join('; ');
+  if (m.undefinedTags.length || m.elements.join() !== shows.elements.join()) f.elements = `elements ${m.elements.join(',') || 'none'}, expected ${shows.elements.join(',')}; undefined ${m.undefinedTags.join(',') || 'none'}`;
+  if (m.unapplied.length) f.patterns = `no rule of the sheet applies, or the sheet is not linked: ${m.unapplied.join(', ')}`;
+  const missing = (shows.kitSheets ?? []).filter((h) => !m.kitLinks.includes(h));
+  if (m.kitUnapplied.length || missing.length) f.sheets = `kit sheets with no rule that applies: ${m.kitUnapplied.join(', ') || 'none'}; not linked: ${missing.join(', ') || 'none'}`;
+  if (!m.shell || m.shell.x !== 0 || m.shell.y !== 0 || m.shell.w !== m.vw) f.frame = `shell-app at ${m.shell ? `${m.shell.x},${m.shell.y}, ${m.shell.w}px wide` : 'nowhere'} in a ${m.vw}px viewport: expected 0,0 and the viewport's width`;
+  if (!m.side || !m.main || m.side.right > m.main.x) f.sidebar = `sidebar ${m.side ? `ends at ${m.side.right}` : 'missing'}, main ${m.main ? `starts at ${m.main.x}` : 'missing'}: expected the sidebar beside main`;
+  if (m.overflow > 0) f.overflow = `scrolls ${m.overflow}px sideways`;
+  if (m.notDrawn.length || m.present.length || m.rows !== shows.rows) f.drawn = `not drawn: ${m.notDrawn.join(' | ') || 'none'}; drawn but not printed: ${m.present.join(' | ') || 'none'}; ${m.rows} rows of ${shows.rows}`;
+  if (m.hiddenDrawn.length) f.hidden = `hidden yet drawn: ${m.hiddenDrawn.join(', ')}`;
+  return f;
+}
+
+/** The pass or FAIL lines for one engine: the app screen in its two states at 1024px and its base at 320px, then the fixtures. */
+async function composeAppPages({ context, base, name, check }) {
+  const { pages, faults, catalog } = await composeAppExports(), problems = [...faults];
+  const byState = Object.fromEntries(pages.map((p) => [p.state, p]));
+  if (pages.length !== 2 || !byState.base || !byState.empty) problems.push(`${pages.length} exported app pages (${pages.map((p) => p.id).join(', ')}), expected orders in base and empty`);
+  for (const p of pages) for (const [rule, why] of Object.entries(appFaults(await drawApp(context, base, p.html, APP_SHOWS[p.state] ?? APP_SHOWS.base, catalog), APP_SHOWS[p.state] ?? APP_SHOWS.base))) problems.push(`${p.id} (${rule}): ${why}`);
+  if (byState.base) for (const [rule, why] of Object.entries(appFaults(await drawApp(context, base, byState.base.html, APP_SHOWS.base, catalog, 320), APP_SHOWS.base))) problems.push(`orders-base at 320px (${rule}): ${why}`);
+  const fx = [], fxProblems = [], b = byState.base?.html ?? '', e = byState.empty?.html ?? '';
+  const red = (f, rules) => rules[0] in f && Object.keys(f).every((k) => rules.includes(k));
+  if (b && e) {
+    fx.push(['the body margin rule dropped', appFaults(await drawApp(context, base, b.replace('<style>body { margin: 0; }</style>', ''), APP_SHOWS.base, catalog), APP_SHOWS.base), ['frame', 'overflow']]);
+    fx.push(['the table pattern sheet emptied', appFaults(await drawApp(context, base, b, APP_SHOWS.base, catalog, 1024, { '/kit/patterns/table/table.css': () => '' }), APP_SHOWS.base), ['patterns']]);
+    fx.push(['the nav-item pattern sheet unlinked', appFaults(await drawApp(context, base, b.replace(/\n\s*<link rel="stylesheet" href="\/kit\/patterns\/nav-item\/nav-item\.css">/, ''), APP_SHOWS.base, catalog), APP_SHOWS.base), ['patterns']]);
+    fx.push(['the block-dialog define misspelt', appFaults(await drawApp(context, base, b.replace('dialog.define.js', 'dialog.defin.js'), APP_SHOWS.base, catalog), APP_SHOWS.base), ['elements', 'load']]);
+    fx.push(['the empty state still hidden', appFaults(await drawApp(context, base, e.replace('<div class="empty">', '<div class="empty" hidden>'), APP_SHOWS.empty, catalog), APP_SHOWS.empty), ['drawn']]);
+    fx.push(['the sidebar\'s sheet unlinked', appFaults(await drawApp(context, base, b.replace(/\n\s*<link rel="stylesheet" href="\/kit\/shells\/app\/components\/sidebar\/sidebar\.css">/, ''), APP_SHOWS.base, catalog), APP_SHOWS.base), ['sheets', 'sidebar', 'drawn', 'overflow']]);
+    fx.push(['the block-dialog sheet emptied', appFaults(await drawApp(context, base, b, APP_SHOWS.base, catalog, 1024, { '/kit/blocks/dialog/dialog.css': () => '' }), APP_SHOWS.base), ['sheets', 'drawn']]);
+    fx.push(['the shell sheet emptied', appFaults(await drawApp(context, base, b, APP_SHOWS.base, catalog, 1024, { '/kit/shells/app/app.css': () => '' }), APP_SHOWS.base), ['sidebar', 'frame', 'drawn', 'overflow', 'sheets']]);
+    for (const [what, f, rules] of fx) if (!red(f, rules)) fxProblems.push(`fixture not red for its own reason: ${what} (red: ${Object.keys(f).join(', ') || 'none'}; expected ${rules[0]} red, and none but ${rules.join(', ')})`);
+  } else fxProblems.push('no app pages for the fixtures');
+  check(!problems.length, `${name}: compose's exports drawn: the app script's screen (a shell-app with its sidebar, a block-dialog, and the alert, table, badge, empty and nav-item patterns), in base and empty at 1024px and in base at 320px, loads with no error, defines every custom element it prints, links each pattern's sheet and each kit sheet of its elements (the button's, the block's, the shell's and its sidebar's) with a rule that applies, fills the viewport from its corner with the sidebar beside main, draws each state's text and rows and no hidden element, and does not scroll sideways`, problems.join(' | '));
+  check(fx.length === 8 && !fxProblems.length, `${name}: compose's exports drawn: the body margin rule dropped, the table pattern sheet emptied, the nav-item pattern sheet unlinked, the block-dialog define misspelt, the empty state still hidden, the sidebar's sheet unlinked, the block-dialog sheet emptied and the shell sheet emptied each turn their named rule red and no rule outside its list, on fixtures`, fxProblems.join(' | '));
 }
 
 // ---- the published package in a browser (the Compose pure-function API spec, step 5) ----
@@ -192,7 +318,7 @@ async function apiRun(context, base, html, over = {}) {
   pg.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
   pg.on('request', (r) => asked.push(new URL(r.url()).pathname));
   await pg.route(`${base}/__compose/api.html`, (r) => r.fulfill({ contentType: 'text/html', body: html }));
-  for (const [path, f] of Object.entries(over)) await pg.route(`${base}${path}`, async (r) => { const res = await r.fetch(); r.fulfill({ response: res, body: f(await res.text()) }); });
+  for (const [path, f] of Object.entries(over)) await pg.route(`${base}${path}`, (r) => rewrite(r, f, errs));
   try {
     await pg.goto(`${base}/__compose/api.html`);
     await pg.waitForFunction(() => window.result !== undefined, null, { timeout: 15000 }).catch(() => {});

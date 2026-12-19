@@ -47,6 +47,7 @@ export function argFields(c) {
 /** compose/api.js, from the registry alone: one function per command, each `call(name, args, options)`, which spells the line and runs it. Nothing in it is written by hand in the repo. */
 export function composeApiText(reg) {
   const edits = reg.commands.filter((c) => c.effect !== 'read'), reads = reg.commands.filter((c) => c.effect === 'read');
+  const txEdits = reg.commands.filter((c) => c.effect === 'edit');
   const typedef = (c) => {
     const fields = argFields(c);
     return `/**\n * ${doc(c.summary)}\n * @typedef {${fields.length ? `{ ${fields.map(([n, t, o]) => `${n}${o ? '?' : ''}: ${t}`).join(', ')} }` : 'Record<string, never>'}} ${pascal(c.words)}Args\n${fields.map(([n, , , note]) => ` *   ${n}: ${doc(note)}`).join('\n')}${fields.length ? '\n' : ''} */`;
@@ -63,6 +64,7 @@ export function composeApiText(reg) {
  *   createCompose({ world?, caller?, doc?, settings?, random?, script? }) → Compose
  *
  * One function per command, named by its words in camel case (\`screen duplicate\` → \`screenDuplicate\`); a read is under \`read\` (\`read.tree()\`).
+ * \`transaction(build, options)\` runs the edits \`build\` calls on its argument as one line (\`a ; b\`): one why, one undo, all or none.
  * A call is its compose line: the arguments are spelled by spell() (the inverse of parse()), the why and \`plan\` come as options, and the result is
  * the session's Result for that line, exactly as the CLI and the MCP server get it. A refusal is a Result with ok false, never a throw.
  * The caller (person, agent or ci) is set once, here, as a door sets it; the surface is \`api\`: no files, the world the caller hands in.
@@ -77,7 +79,14 @@ import { Refusal } from './document.js';
 
 ${reg.commands.map(typedef).join('\n')}
 
+/**
+ * The argument of a transaction's function: each edit as on the API, which adds a stage and returns nothing.
+ * @typedef {{ ${txEdits.map((c) => `${jsName(c.words)}: (args${argFields(c).some(([, , o]) => !o) ? '' : '?'}: ${pascal(c.words)}Args) => void`).join(', ')} }} Transaction
+ */
+
 const ROWS = new Map(TABLE.map((r) => [r.name, r]));
+/** The edits a transaction takes, as [function name, command]: the rows whose effect is edit. */
+const EDIT_NAMES = ${JSON.stringify(txEdits.map((c) => [jsName(c.words), c.name]))};
 const PLACES = (/** @type {any} */ r) => [...(r.params ?? []).map((/** @type {any} */ p) => p.name), ...Object.values(r.preps ?? {}).map((/** @type {any} */ p) => p.name), ...Object.values(r.keys ?? {}), ...(r.rest ? [r.rest] : []), ...Object.keys(r.flags ?? {}).filter((f) => f !== 'plan')];
 /** @param {string} line @param {any} e @returns {Result} */
 const refused = (line, e) => ({ ok: false, line, kind: 'refused', error: { code: e.code, message: e.message, ...(e.teach ? { teach: e.teach } : {}) } });
@@ -86,19 +95,54 @@ const refused = (line, e) => ({ ok: false, line, kind: 'refused', error: { code:
 export function createCompose({ world = {}, caller = 'person', doc, settings, random, script } = {}) {
   const session = createSession({ world, caller, surface: 'api', ...(doc ? { doc } : {}), ...(settings ? { settings } : {}), ...(random ? { random } : {}), ...(script ? { script } : {}) });
   /** @param {string} name @param {Record<string, any>} [args] @param {Options} [options] @returns {Result} */
-  function call(name, args = {}, { why, plan = false } = {}) {
+  /** A command and its arguments as its compose line, the why left out; a Refusal is thrown. @param {string} name @param {Record<string, any>} args @returns {string} */
+  function spelled(name, args) {
     const row = ROWS.get(name), places = PLACES(row), a = { ...args };
     const stray = Object.keys(a).filter((k) => !places.includes(k));
-    if (stray.length) return refused('', new Refusal('unknown-key', \`\${name} takes no \${stray.join(', ')}: it takes \${places.join(', ') || 'nothing'}\`, row.example));
+    if (stray.length) throw new Refusal('unknown-key', \`\${name} takes no \${stray.join(', ')}: it takes \${places.join(', ') || 'nothing'}\`, row.example);
+    for (const p of row.params ?? []) if (p.kind === 'target' && typeof a[p.name] === 'string') a[p.name] = parse(\`find \${a[p.name]}\`, TABLE).args.targets;
+    return spell(name, a, TABLE);
+  }
+  /** @param {unknown} why */
+  const because = (why) => { const reason = typeof why === 'string' ? why.replace(/\\s+/g, ' ').trim() : ''; return reason ? \` -- \${reason}\` : ''; };
+  /** @param {string} name @param {Record<string, any>} [args] @param {Options} [options] @returns {Result} */
+  function call(name, args = {}, { why, plan = false } = {}) {
+    try { return session.run(\`\${spelled(name, args)}\${because(why)}\`, { plan })[0]; } catch (e) { if (e instanceof Refusal) return refused('', e); throw e; }
+  }
+  /**
+   * Several edits as one transaction (D228's gap; Kim's pick 2026-12-18): \`build\` calls the edits on \`t\` as on the API, with the same names and
+   * arguments and no options; each is spelled, in order, and the stages run as one line (\`a ; b\`) with one why: all are applied, or none, and one
+   * undo takes them back. \`build\` runs at once and must not be async; a stage that cannot be spelled refuses the whole, and nothing runs.
+   * @param {(t: Transaction) => void} build @param {Options} [options] @returns {Result}
+   */
+  function transaction(build, { why, plan = false } = {}) {
+    if (typeof build !== 'function') return refused('', new Refusal('transaction', 'transaction takes a function that calls the edits on its argument', 'c.transaction((t) => { t.add({ tag: "ui-button", id: "save", parent: "actions" }); }, { why: "…" })'));
+    /** @type {string[]} */ const stages = []; let open = true; /** @type {Refusal | undefined} */ let broken;
+    /** @type {any} */ const t = Object.fromEntries(EDIT_NAMES.map(([fn, name]) => [fn, (/** @type {any} */ args = {}, /** @type {any} */ options) => {
+      if (!open) throw new Refusal('transaction', \`t.\${fn} was called after its transaction ended: call the edits inside the function\`);
+      try {
+        if (options !== undefined) throw new Refusal('transaction', \`t.\${fn} takes no options: the why and plan are the transaction's\`);
+        stages.push(spelled(name, args));
+      } catch (e) { if (e instanceof Refusal) broken ??= e; throw e; }
+    }]));
     try {
-      for (const p of row.params ?? []) if (p.kind === 'target' && typeof a[p.name] === 'string') a[p.name] = parse(\`find \${a[p.name]}\`, TABLE).args.targets;
-      const reason = typeof why === 'string' ? why.replace(/\\s+/g, ' ').trim() : '';
-      return session.run(\`\${spell(name, a, TABLE)}\${reason ? \` -- \${reason}\` : ''}\`, { plan })[0];
-    } catch (e) { if (e instanceof Refusal) return refused('', e); throw e; }
+      const out = build(t);
+      if (out !== null && typeof out === 'object' && typeof (/** @type {any} */ (out)).then === 'function') {
+        // The refusal below is the answer: a Refusal the async function meets later (a late call) is not left unhandled.
+        (/** @type {any} */ (out)).then(undefined, (/** @type {unknown} */ e) => { if (!(e instanceof Refusal)) throw e; });
+        throw new Refusal('transaction', 'the function returned a promise: a transaction is built at once, so make the calls without await');
+      }
+      // A stage refused is the whole refused, even when the function caught it and went on.
+      if (broken) throw broken;
+      if (!stages.length) throw new Refusal('transaction', 'the function called no edit, so there is nothing to apply');
+      return session.run(\`\${stages.join(' ; ')}\${because(why)}\`, { plan })[0];
+    } catch (e) { if (e instanceof Refusal) return refused(stages.join(' ; '), e); throw e; } finally { open = false; }
   }
   return {
     /** The session behind the calls: \`doc\`, \`digest()\`, \`script()\`, \`history()\`, \`proposals()\`, \`save()\`, and \`run(line)\` for a compose line as text. */
     session,
+    /** Several edits as one transaction, one why and one undo: \`c.transaction((t) => { t.add({ … }); t.set({ … }); }, { why })\`. */
+    transaction,
 ${edits.map((c) => fn(c, false)).join('\n')}
     /** The reads: each changes nothing. */
     read: {
