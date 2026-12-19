@@ -532,7 +532,7 @@ export class UITextElement extends UIFormElement {
     this.effect(() => { setAttr(part, 'aria-disabled', this.isDisabled ? 'true' : null); });
     this.effect(() => { setAttr(part, 'aria-readonly', self.readonly ? 'true' : null); });
     this.effect(() => { setAttr(part, 'aria-required', self.required ? 'true' : null); });
-    this.effect(() => { setAttr(part, 'aria-invalid', this.showsInvalid ? 'true' : null); });
+    this.effect(() => { setAttr(part, 'aria-invalid', this.drawsInvalid ? 'true' : null); });
     this.effect(() => { setAttr(part, 'data-placeholder', self.placeholder || null); });
     this.effect(() => { setAttr(part, 'aria-placeholder', part.getAttribute('role') === 'textbox' && self.placeholder ? self.placeholder : null); });
     this.effect(() => { this.state('empty', self.value === ''); });
