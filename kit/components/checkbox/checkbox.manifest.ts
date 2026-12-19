@@ -29,7 +29,7 @@ export default defineComponent({
   ],
   children: [
     { part: "mark", by: "element", what: "The box and its tick, before the label." },
-    { part: "", by: "author", what: "The label.", accepts: ["text", "icon"], count: "many" },
+    { part: "", by: "author", what: "The label: text and icons, and a link (\"I agree to the terms\"), which keeps its own click and its own tab stop.", accepts: ["text", "icon", "a"], count: "many" },
   ],
   effects: [],
   events: [
@@ -86,13 +86,14 @@ export default defineComponent({
     { name: "--checkbox-focus-offset", default: "0px" },
     { name: "--checkbox-disabled-opacity", default: "var(--control-disabled-opacity, 0.45)" },
   ],
-  a11y: { role: "checkbox (on the element)", name: "Its text, or aria-label on the element.", keys: ["Space toggles"] },
+  a11y: { role: "checkbox (on the element)", name: "Its text, a link's in it included, or aria-label on the element.", keys: ["Space toggles"] },
   example: "<ui-checkbox name=\"updates\" checked>Email me updates</ui-checkbox>",
   examples: [
     { title: "Required: the form is not submitted until it is checked", markup: "<ui-checkbox name=\"terms\" required>I agree to the terms</ui-checkbox>" },
     { title: "No visible text: aria-label names it", markup: "<ui-checkbox name=\"mute\" aria-label=\"Mute\"></ui-checkbox>" },
     { title: "A small box in a dense list", markup: "<ui-checkbox name=\"done\" size=\"sm\">Done</ui-checkbox>" },
     { title: "A large box that fills its slot", markup: "<ui-checkbox name=\"backup\" size=\"lg\">Back up nightly</ui-checkbox>" },
+    { title: "A link in the label: a click or Enter on it follows it and leaves the box as it was", markup: "<ui-checkbox name=\"terms\" required>I agree to the <a href=\"/terms\">terms</a></ui-checkbox>" },
   ],
   rules: [
     { id: "needs-text", text: "A checkbox needs a name: write its label inside it, or give it aria-label." },
@@ -101,6 +102,7 @@ export default defineComponent({
     { title: "A checkbox with no label", markup: "<ui-checkbox name=\"updates\"></ui-checkbox>", breaks: "needs-text", fix: "<ui-checkbox name=\"updates\">Email me updates</ui-checkbox>" },
   ],
   behaviour: [
-    "A click on its text or its mark toggles it. A click whose target is, or is inside, an interactive element in it (a link, a native control, anything with a tabindex) is that element's: it does not toggle and is not prevented. Its label still accepts text and icons only: its children are presentational to assistive technology, so a link inside would not be announced; put the link beside it.",
+    "A click on its text or its mark toggles it. A click whose target is, or is inside, an interactive element in it (a link, a native control, anything with a tabindex) is that element's: it does not toggle and is not prevented, so a link in the label is followed. Space and Enter on such an element are its own too.",
+    "A link in its label is a tab stop of its own, after the box: Tab reaches the box, then the link; Enter or a click follows it and the box keeps its state. While the pointer is on the link, or holds it, the mark keeps its rest ground, so the box does not look as if it would toggle. In a disabled box the link still takes its click and its tab stop: only the box is disabled. The link's text is part of the box's name (\"I agree to the terms\"); though ARIA makes a checkbox's children presentational, Chromium keeps a focusable element inside one in its accessibility tree as its own link node (read there, L-515; Firefox's and WebKit's trees and screen readers not read). Prefer one short link: every interactive element inside is one more tab stop inside the control.",
   ],
 });
