@@ -199,7 +199,7 @@ export function stepWidth(popup) {
   return width;
 }
 
-/** The states pinRoom writes on a host (L-513). */
+/** The states pinRoom writes on a host (L-515). */
 export const ROOM = /** @type {const} */ (['capped', 'capped-above', 'capped-flush']);
 
 /**
@@ -217,7 +217,7 @@ export function pinRoom(host, popup, anchor) {
   if ((m.top >= a.bottom - 0.5 || m.bottom <= a.top + 0.5) && m.top >= -0.5 && m.bottom <= h + 0.5) return;
   host.state('capped', true);
   host.state('capped-above', a.top > h - a.bottom);
-  // From its width, not only from where the fallbacks left it: taller than the viewport no try fits, and its base place runs past the left edge (L-516).
+  // From its width, not only from where the fallbacks left it: taller than the viewport no try fits, and its base place runs past the left edge (L-518).
   host.state('capped-flush', popup.matches(':dir(rtl)') && (Math.abs(m.right - a.right) > 0.5 || m.width > a.right + 0.5));
 }
 

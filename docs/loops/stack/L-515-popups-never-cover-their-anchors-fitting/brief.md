@@ -1,4 +1,4 @@
-# L-513: Popups never cover their anchors: fitting neither side, the roomier side, capped
+# L-515: Popups never cover their anchors: fitting neither side, the roomier side, capped
 
 Status: record.
 
