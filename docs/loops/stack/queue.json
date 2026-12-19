@@ -1,5 +1,5 @@
 {
-  "next": 522,
+  "next": 523,
   "green": 190,
   "layers": [
     {
@@ -14159,6 +14159,34 @@
       "checked": "static, popup-room, WebKit owed",
       "webkitOwed": true,
       "commit": "53bf03b0"
+    },
+    {
+      "id": "L-522",
+      "slug": "a-field-s-error-a-message-the-page-knows",
+      "title": "A field's error: a message the page knows draws the control as invalid",
+      "files": [
+        "kit/core/form.js",
+        "kit/components/text-field/text-field.js",
+        "kit/components/field/field.js",
+        "kit/components/field/field.css",
+        "kit/components/field/field.manifest.ts",
+        "kit/test/field.test.js",
+        "kit/test/preupgrade/field.js",
+        "compose/ops.js",
+        "docs/STATE.md",
+        "docs/decisions.md"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-19T20:50:51Z",
+      "base": "dd10606e",
+      "started": "2026-12-19T21:32:01Z",
+      "before": [],
+      "finished": "2026-12-19T21:40:09Z",
+      "checked": "static, field,input,select, WebKit owed",
+      "commit": "d955392c",
+      "note": "its independent review: the guard for an author's aria-invalid=\"true\" had no test; a manifest sentence",
+      "webkitOwed": true
     }
   ],
   "greenCounts": {
