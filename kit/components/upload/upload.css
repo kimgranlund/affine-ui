@@ -3,6 +3,8 @@
 
 /* The box pads its inset, so a nested control (S tall) sits one margin from the outer edge, as an icon box in a button does.
    The chosen names fill the room between the two parts and end in an ellipsis; they keep a margin before the end edge, two in all.
+   With two or more, the count part follows them, whole: the list grows from nothing into the room left, so the names give way first;
+   only in a row too narrow for the two parts and the count is the count cut too, so the clear part stays inside the box.
    While empty the list part draws the placeholder, the hint, in the muted colour; it gives way to the names. The hidden file input is never drawn.
    The nested parts read the button's small size: their fallbacks are over their own font size, the label's 14 at 16. */
 @layer kit {
@@ -40,8 +42,9 @@
   ui-upload { box-sizing: border-box; display: flex; align-items: center; gap: var(--_upload-gap); min-width: 0; height: var(--_upload-height); padding-inline: var(--_upload-padding-inline);
     border: var(--_upload-border-width) var(--_upload-border-style) var(--_upload-border-color); border-radius: var(--_upload-radius);
     background: var(--_upload-bg); color: var(--_upload-fg); white-space: nowrap; }
-  ui-upload[hidden], ui-upload > [data-part="clear"][hidden], ui-upload > [data-part="file"] { display: none !important; }
-  ui-upload > [data-part="list"] { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; padding-inline-end: var(--_upload-list-padding-inline-end); }
+  ui-upload[hidden], ui-upload > :is([data-part="count"], [data-part="clear"])[hidden], ui-upload > [data-part="file"] { display: none !important; }
+  ui-upload > [data-part="list"] { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; padding-inline-end: var(--_upload-list-padding-inline-end); }
+  ui-upload > [data-part="count"] { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   ui-upload:state(empty) > [data-part="list"]::before { content: attr(data-placeholder); color: var(--_upload-placeholder-fg); }
   ui-upload > :is([data-part="button"], [data-part="clear"]) { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; flex: none;
     height: var(--_upload-button-height); padding-inline: var(--_upload-button-padding-inline); border: var(--_upload-border-width) solid var(--_upload-button-border-color); border-radius: var(--_upload-button-radius);

@@ -1,5 +1,5 @@
 {
-  "next": 506,
+  "next": 514,
   "green": 177,
   "layers": [
     {
@@ -13734,6 +13734,25 @@
       "checked": "static",
       "commit": "29f2ef0",
       "green": "green-177"
+    },
+    {
+      "id": "L-513",
+      "slug": "ui-upload-counts-the-files-it-holds-seve",
+      "title": "ui-upload counts the files it holds: several chosen, a count part says how many, never cut",
+      "files": [
+        "kit/components/upload",
+        "kit/test/upload.test.js",
+        "docs/STATE.md"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-19T00:07:13Z",
+      "base": "af35c0f",
+      "started": "2026-12-19T00:07:19Z",
+      "before": [],
+      "finished": "2026-12-19T00:32:22Z",
+      "checked": "static, upload",
+      "commit": "84889ae"
     }
   ],
   "greenCounts": {

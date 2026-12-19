@@ -61,14 +61,15 @@ await test('ui-upload geometry at 10, 14 and 22px: the box H tall, the button an
     await settled();
     const nc = part(n, 'clear').getBoundingClientRect();
     near(nb.right - nc.right, M, `${F}px narrow: long names, the clear part still ends one margin from the end edge`);
-    eq(nl.getBoundingClientRect().right <= nc.left, true, `${F}px narrow: the names end before it`);
+    const ncount = part(n, 'count').getBoundingClientRect();
+    eq([nl.getBoundingClientRect().right <= ncount.left + 0.02, ncount.right <= nc.left + 0.02], [true, true], `${F}px narrow: the names, then the count, end before it`);
   }
 });
 
 await test('ui-upload: the parts, in order; one tab stop, the button; the hidden input has no name and is never drawn', async () => {
   const el = await mount(upload(' placeholder="or drop them here"'));
   const kids = [...el.childNodes].map((n) => (n.nodeType === 3 ? `text:${n.textContent}` : n.getAttribute('data-part')));
-  eq(kids, ['button', 'list', 'clear', 'file'], 'button first, then list, clear and file');
+  eq(kids, ['button', 'list', 'count', 'clear', 'file'], 'button first, then list, count, clear and file');
   const list = part(el, 'list'), hint = () => getComputedStyle(list, '::before').content;
   eq([el.matches(':state(empty)'), hint()], [true, '"or drop them here"'], 'empty: the list part draws the placeholder');
   el.value = [file('a.txt')]; await settled();
@@ -83,6 +84,29 @@ await test('ui-upload: the parts, in order; one tab stop, the button; the hidden
   eq([part(own, 'button').textContent, part(own, 'button').hasAttribute('data-created'), part(own, 'file').accept], ['Attach the report', false, '.pdf'], 'an author\'s button keeps its words; accept reaches the input');
   const hidden = await mount(upload(' hidden'));
   eq(getComputedStyle(hidden).display, 'none', 'hidden is not drawn');
+});
+
+await test('ui-upload: several files, a count part says how many and is never cut, where the names are; one file or none, it is not drawn; plural by the locale (L-513)', async () => {
+  for (const F of [10, 14, 22]) {
+    const root = await mount(`<div class="scope" style="font-size:${F}px;width:${24 * F}px">${upload(' multiple')}</div>`);
+    const el = root.firstElementChild, count = part(el, 'count');
+    eq([!!count, count?.hasAttribute('data-created'), count?.getBoundingClientRect().width], [true, true, 0], `${F}px: a created count part, not drawn while empty`);
+    el.value = [file('a.txt')]; await settled();
+    eq(count.getBoundingClientRect().width, 0, `${F}px: one file, the name alone, no count`);
+    el.value = [file('build-2026-11-25-full-log.txt'), file('integration-report.txt'), file('screenshot.png')]; await settled();
+    const list = part(el, 'list'), c = count.getBoundingClientRect(), b = el.getBoundingClientRect(), clear = part(el, 'clear').getBoundingClientRect();
+    eq([list.scrollWidth > list.clientWidth, count.textContent, c.width > 0, count.scrollWidth <= count.clientWidth], [true, '3 files', true, true], `${F}px: the names are cut, the count is whole`);
+    eq([c.left >= list.getBoundingClientRect().right - 0.02, c.right <= clear.left + 0.02, clear.right <= b.right], [true, true, true], `${F}px: the count sits after the names, before the clear part, inside the box`);
+    eq(list.textContent, 'build-2026-11-25-full-log.txt, integration-report.txt, screenshot.png', `${F}px: the list part still holds every name, for the live region`);
+  }
+  const host = await mount('<div lang="fr"></div>');
+  provideLocale(host, { phrases: { fr: { fileCount: { one: '{count} fichier', other: '{count} fichiers' } } } }, new AbortController().signal);
+  host.innerHTML = upload(' multiple'); await settled();
+  const el = host.firstElementChild;
+  el.value = [file('a.txt'), file('b.txt')]; await settled();
+  eq(part(el, 'count').textContent, '2 fichiers', 'a page\'s table, by plural category');
+  el.value = null; await settled();
+  eq([part(el, 'count').hidden, part(el, 'count').textContent], [true, ''], 'emptied: hidden, no words');
 });
 
 await test('ui-upload: a trusted click, Enter and Space on the button each give the hidden input one click, with user activation; disabled, none', async () => {
