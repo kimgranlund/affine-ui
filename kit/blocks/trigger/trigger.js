@@ -38,6 +38,7 @@
  * A modal dialog that opens while it is open (from inside it or not) leaves it open beneath, inert by the browser's rule: the
  * focus the dialog takes and the presses on it dismiss nothing. When that dialog closes, the panel's dismissal is back, and focus
  * goes back into the panel, to the element that last had focus there, if focus is nowhere, on the panel or still in the dialog.
+ * A dialog removed from the document, or moved in it, while open counts as closed: it is modal no more, and fires no close event.
  * `:state(open)` is set while it is open.
  */
 import { UIElement } from '../../core/element.js';
@@ -244,10 +245,22 @@ export class BlockTrigger extends UIElement {
     });
   }
 
+  /**
+   * Runs `run` once, when an open modal dialog closes, or when it is removed from the document or moved in it, which ends its being
+   * modal with no close event. A close() is left to its event, which comes after the dialog's own focus return.
+   * @param {HTMLDialogElement} modal @param {() => void} run
+   */
+  #whenShut(modal, run) {
+    let over = false;
+    const end = () => { if (over) return; over = true; gone.stop(); run(); };
+    const gone = this.observe(this.ownerDocument, { childList: true, subtree: true }, () => { if (!modal.isConnected || (modal.open && !modal.matches(':modal'))) end(); });
+    this.listen(modal, 'close', end, { once: true });
+  }
+
   /** The panel stayed open under a modal dialog: when it closes, the dismissal comes back and focus goes back into the panel. @param {HTMLDialogElement} modal @param {HTMLElement} panel */
   #under(modal, panel) {
     const doc = this.ownerDocument;
-    this.listen(modal, 'close', () => {
+    this.#whenShut(modal, () => {
       // After the dialog's own focus return (a task later in WebKit), so that a return into the panel stands and only a lost focus is mended.
       this.#later(() => {
         if (!this.isConnected || !this.#open.peek()) return;
@@ -257,7 +270,7 @@ export class BlockTrigger extends UIElement {
         }
         this.#rest.value++;
       });
-    }, { once: true });
+    });
   }
 
   /** A click on the handle: open or close. #open, not :popover-open: a press on the handle light-dismisses the panel before this click (its toggle comes after). */
@@ -285,12 +298,10 @@ export class BlockTrigger extends UIElement {
     const modal = found && !found.contains(handle) ? found : null;
     if (!modal) { if (lost(doc) || panel.contains(a)) handle.focus(); return; }
     // The dialog's own focus return aims at the element focused before it opened, which sat in the panel and is hidden now.
-    // Listened for once, through this connection: a disconnect drops it.
+    // Waited for once, through this connection: a disconnect drops it.
     if (!this.isConnected) return;
     const owed = () => { const now = doc.activeElement; return handle.isConnected && now !== handle && (lost(doc) || panel.contains(now) || modal.contains(now)); };
-    this.listen(modal, 'close', () => {
-      if (owed()) handle.focus();
-    }, { once: true });
+    this.#whenShut(modal, () => { if (owed()) handle.focus(); });
   }
 
   connectedCallback() {

@@ -435,6 +435,50 @@ await test('block-trigger panel: a modal dialog opened from inside leaves the pa
   dialog.remove();
 });
 
+/** The panel open with focus on its second button, under a modal dialog a script opened. */
+const underModal = async () => {
+  const { t, h, panel } = await withPanel(14, '<button id="first">First</button><button id="show">Show everything</button>');
+  h.focus();
+  await drive([{ press: 'Enter' }]);
+  await until(() => isOpen(panel), 1000);
+  panel.querySelector('#show').focus();
+  const box = stage.appendChild(document.createElement('div'));
+  const dialog = box.appendChild(Object.assign(document.createElement('dialog'), { innerHTML: '<button id="inside">Inside</button>' }));
+  dialog.showModal();
+  await until(() => dialog.contains(document.activeElement), 1000);
+  await wait(30);
+  eq([dialog.contains(document.activeElement), isOpen(panel)], [true, true], 'the dialog holds focus; the panel is open beneath it');
+  return { t, h, panel, dialog };
+};
+// A dialog taken out of the document while open fires no close event.
+for (const [how, take] of /** @type {const} */ ([
+  ['removed', (dialog) => dialog.remove()],
+  ['removed with what holds it', (dialog) => dialog.parentElement.remove()],
+  ['moved, which ends its being modal', (dialog) => stage.prepend(dialog)],
+])) await test(`block-trigger panel: an open modal dialog ${how} gives the panel its focus and its dismissal back, as a close does`, async () => {
+  const { t, panel, dialog } = await underModal();
+  take(dialog);
+  await until(() => document.activeElement?.id === 'show', 1000);
+  await t.settled;
+  eq([document.activeElement?.id, isOpen(panel)], ['show', true], 'focus is back on the last control in the panel, the panel open');
+  dialog.remove();
+  const [w, vh] = view(), [x, y] = [Math.round(w / 2), Math.round(vh / 2)];
+  await drive([{ down: [x, y] }, { up: [x, y] }]);
+  await until(() => !isOpen(panel), 1000);
+  eq(isOpen(panel), false, 'a press outside closes the panel');
+});
+
+await test('block-trigger panel: closed under a modal dialog, it gives focus to the handle when that dialog is removed', async () => {
+  const { t, h, panel, dialog } = await underModal();
+  h.click();
+  await until(() => !isOpen(panel), 1000);
+  await t.settled;
+  eq([isOpen(panel), dialog.open], [false, true], 'a script closed the panel; the dialog is still open');
+  dialog.remove();
+  await until(() => document.activeElement === h, 1000);
+  eq(document.activeElement === h, true, 'the dialog is gone: focus is on the handle');
+});
+
 await test('block-trigger panel: Escape closes it with focus on nothing, after a press on its text', async () => {
   const { t, h, panel } = await withPanel(14, '<p id="words">Words in the panel</p><button>Inside</button>');
   h.focus();
