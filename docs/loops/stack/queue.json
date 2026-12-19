@@ -1,6 +1,6 @@
 {
-  "next": 503,
-  "green": 176,
+  "next": 506,
+  "green": 177,
   "layers": [
     {
       "id": "L-001",
@@ -13665,6 +13665,75 @@
       "checked": "static",
       "commit": "7686849",
       "green": "green-176"
+    },
+    {
+      "id": "L-503",
+      "slug": "renumber-on-sync-five-review-findings-co",
+      "title": "Renumber on sync: five review findings (commit status, tag, .green order, no force push, SVG and hex)",
+      "files": [
+        "scripts/stack.mjs",
+        "scripts/renumber.mjs",
+        "scripts/test/renumber.test.mjs",
+        "scripts/CONTEXT.md"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-18T23:09:15Z",
+      "base": "0424969",
+      "started": "2026-12-18T23:09:15Z",
+      "before": [],
+      "finished": "2026-12-18T23:19:12Z",
+      "checked": "static",
+      "commit": "9ec0dbc",
+      "green": "green-177"
+    },
+    {
+      "id": "L-504",
+      "slug": "svg-path-data-is-told-from-prose-by-its-",
+      "title": "SVG path data is told from prose by its opener and moveto number (code review of L-503)",
+      "files": [
+        "scripts/renumber.mjs",
+        "scripts/test/renumber.test.mjs"
+      ],
+      "after": [
+        "L-503"
+      ],
+      "state": "done",
+      "asked": "2026-12-18T23:23:51Z",
+      "base": "3dbe09a",
+      "started": "2026-12-18T23:23:51Z",
+      "before": [
+        "scripts/renumber.mjs",
+        "scripts/test/renumber.test.mjs"
+      ],
+      "finished": "2026-12-18T23:27:00Z",
+      "checked": "static",
+      "commit": "dfcb346",
+      "green": "green-177"
+    },
+    {
+      "id": "L-505",
+      "slug": "the-review-s-notes-on-l-500-the-parking-",
+      "title": "The review's notes on L-503: the parking folder goes, origin ahead is refused, a failed fetch is said, messages name the new branch",
+      "files": [
+        "scripts/stack.mjs",
+        "scripts/test/renumber.test.mjs"
+      ],
+      "after": [
+        "L-504"
+      ],
+      "state": "done",
+      "asked": "2026-12-18T23:35:49Z",
+      "base": "caa893e",
+      "started": "2026-12-18T23:35:49Z",
+      "before": [
+        "scripts/stack.mjs",
+        "scripts/test/renumber.test.mjs"
+      ],
+      "finished": "2026-12-18T23:38:59Z",
+      "checked": "static",
+      "commit": "29f2ef0",
+      "green": "green-177"
     }
   ],
   "greenCounts": {
