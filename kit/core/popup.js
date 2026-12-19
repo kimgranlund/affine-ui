@@ -30,7 +30,7 @@
  * pinRoom(host, popup, anchor), pinRoom(host, null)   (popover, hover card, tooltip, the date picker's calendar; ui-menu does the same in #pin; D236)
  *   - At the open, after showPopup and stepWidth: when the popup covers its anchor, or runs past the viewport's top or bottom (no try fit, so the
  *     fallbacks slid it or left it at its base), marks the host :state(capped), :state(capped-above) where the room above the anchor is the larger,
- *     and, under rtl, :state(capped-flush) where it is not at its anchor's right edge. Else clears them; with no popup it only clears (call it at the close).
+ *     and, under rtl, :state(capped-flush) where it is not at its anchor's right edge or is wider than the room left of it. Else clears them; with no popup it only clears (call it at the close).
  *   - Not a position try: Chromium tries five fallbacks at most (an rtl family already has five), and WebKit places a box anchored inside a popup as
  *     if that popup stood where a tried place would put it, even where none fits. Read once: content that grows while it is open is not re-read.
  * stepWidth(popup) → number
@@ -217,7 +217,8 @@ export function pinRoom(host, popup, anchor) {
   if ((m.top >= a.bottom - 0.5 || m.bottom <= a.top + 0.5) && m.top >= -0.5 && m.bottom <= h + 0.5) return;
   host.state('capped', true);
   host.state('capped-above', a.top > h - a.bottom);
-  host.state('capped-flush', popup.matches(':dir(rtl)') && Math.abs(m.right - a.right) > 0.5);
+  // From its width, not only from where the fallbacks left it: taller than the viewport no try fits, and its base place runs past the left edge (L-518).
+  host.state('capped-flush', popup.matches(':dir(rtl)') && (Math.abs(m.right - a.right) > 0.5 || m.width > a.right + 0.5));
 }
 
 /**

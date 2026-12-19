@@ -107,3 +107,20 @@ for (const family of ['popover', 'hover-card', 'tooltip']) {
     eq(capped(p), [], 'beside the trigger: no mark');
   });
 }
+
+// Taller than the whole viewport no fallback fits, so it stays at its base place, from the trigger's right edge: flush is read from its width, not from where
+// the fallbacks left it, or under rtl near the left edge it would run off the viewport with no fallback to bring it back (L-518).
+// The tooltip, which has no height cap of its own (a popover's, a hover card's and a menu's stop short of the viewport, so a try still places them).
+for (const family of ['tooltip']) {
+  const { markup, open } = FAMILIES[family];
+  await test(`popup-room: ${family} (dir="rtl") taller than the viewport near its left edge is capped flush with that edge, inside the viewport`, async () => {
+    const vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight, tall = Math.round(vh * 1.3);
+    const html = markup(`top:${Math.round(vh / 3)}px;left:4px;`, tall).replace(/<\/ui-(tooltip|menu)>$/, (end) => (family === 'tooltip' ? '<div style="width:20em"></div>' : '<ui-menu-item>A row long enough to be wider than the room</ui-menu-item>') + end);
+    await mount(`<div class="scope" dir="rtl" style="font-size:14px">${html}</div>`);
+    const p = await open(), t = document.getElementById('t');
+    await settle(p);
+    const pb = r(p), tb = r(t);
+    eq([pb.left >= -0.05, pb.right <= vw + 0.05, pb.top >= -0.05, pb.bottom <= vh + 0.05, pb.top >= tb.bottom - 0.05 || pb.bottom <= tb.top + 0.05], [true, true, true, true, true], `inside the viewport, off the trigger (popup ${pb.left}..${pb.right} x ${pb.top}..${pb.bottom})`);
+    near(pb.left, 0, 'flush with the viewport\'s left edge');
+  });
+}
