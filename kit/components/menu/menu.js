@@ -323,8 +323,9 @@ export class UIMenu extends UIElement {
   #pin(anchor) {
     const a = anchor.getBoundingClientRect(), m = this.getBoundingClientRect(), h = document.documentElement.clientHeight;
     const above = m.bottom <= a.top + 0.5, below = m.top >= a.bottom - 0.5, rtl = this.matches(':dir(rtl)');
-    if (rtl) this.state('flush', Math.abs(m.right - a.right) > 0.5);
     const capped = (!above && !below) || m.top < -0.5 || m.bottom > h + 0.5;
+    // Capped, flush is also read from its width: where no try fit, its base place runs past the left edge (L-516).
+    if (rtl) this.state('flush', Math.abs(m.right - a.right) > 0.5 || (capped && m.width > a.right + 0.5));
     this.state('capped', capped);
     this.state('above', capped ? a.top > h - a.bottom : rtl && above && !below);
   }

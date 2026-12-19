@@ -1,5 +1,5 @@
 {
-  "next": 516,
+  "next": 517,
   "green": 175,
   "layers": [
     {
@@ -13675,6 +13675,29 @@
       "finished": "2026-12-18T23:58:13Z",
       "checked": "static",
       "commit": "f023654"
+    },
+    {
+      "id": "L-516",
+      "slug": "code-review-of-l-500-rtl-flush-from-the-",
+      "title": "Code review of L-513: rtl flush from the geometry; the calendar capped before its focus",
+      "files": [
+        "kit/core/popup.js",
+        "kit/components/menu/menu.js",
+        "kit/components/date-picker/date-picker.js",
+        "kit/test/popup-room.test.js",
+        "docs/STATE.md"
+      ],
+      "after": [
+        "L-515"
+      ],
+      "state": "done",
+      "asked": "2026-12-19T00:14:29Z",
+      "base": "4f37606",
+      "started": "2026-12-19T00:14:29Z",
+      "before": [],
+      "finished": "2026-12-19T00:29:47Z",
+      "checked": "static, popup-room,date-picker",
+      "commit": "13a21f2"
     }
   ],
   "greenCounts": {
