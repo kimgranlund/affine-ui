@@ -255,7 +255,7 @@ await test('ui-hover-card: open under the pointer, a modal dialog opened elsewhe
   eq(d.open, false, 'one Escape closed the dialog');
 });
 
-await test('ui-hover-card: a card that fits neither below nor above takes the side with more room, capped, never over its trigger, and stays open with the pointer there (L-513)', async () => {
+await test('ui-hover-card: a card that fits neither below nor above takes the side with more room, capped, never over its trigger, and stays open with the pointer there (L-516)', async () => {
   const vh = document.documentElement.clientHeight;
   await mount(`<div class="scope" style="font-size:14px"><ui-button id="t" style="position:fixed;top:${Math.round(vh / 2 - 15)}px;left:40px">Ada</ui-button><ui-hover-card id="p" for="t"><div style="height:${Math.round(vh * 0.7)}px">Tall.</div></ui-hover-card></div>`);
   const p = $('p'), t = $('t');
@@ -446,7 +446,7 @@ await test('ui-hover-card: under dir=rtl each side is the mirror of ltr\'s: belo
   }
 });
 
-await test('ui-hover-card: under dir=rtl a card that fits neither below nor above takes the side with more room, capped, never over its trigger, as in ltr (L-513)', async () => {
+await test('ui-hover-card: under dir=rtl a card that fits neither below nor above takes the side with more room, capped, never over its trigger, as in ltr (L-516)', async () => {
   const vh = document.documentElement.clientHeight;
   await mount(`<div class="scope" dir="rtl" style="font-size:14px"><ui-button id="t" style="position:fixed;top:${Math.round(vh / 2 - 15)}px;right:40px">Ada</ui-button><ui-hover-card id="p" for="t"><div style="height:${Math.round(vh * 0.7)}px">Tall.</div></ui-hover-card></div>`);
   const p = $('p'), t = $('t');

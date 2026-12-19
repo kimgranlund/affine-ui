@@ -712,7 +712,7 @@ export class UIDatePicker extends UITextElement {
         // Each open shows the text's date, else today, wherever the person last moved the grid.
         /** @type {any} */ (cal).reveal?.();
         // showPopover() has run: the calendar is drawn now, so focus moves at once, not at the toggle (a key typed straight after the open must reach the days).
-        // Capped before focus moves in, so the focused day is revealed in the calendar as it will stand (a capped one scrolls; L-517).
+        // Capped before focus moves in, so the focused day is revealed in the calendar as it will stand (a capped one scrolls; L-519).
         pinRoom(this, cal, this);
         if (into) this.#focusCalendar();
         const undismiss = dismissable(cal, {

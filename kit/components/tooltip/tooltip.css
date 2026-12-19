@@ -52,7 +52,7 @@
   @position-try --ui-tooltip-slide { top: auto; bottom: 0; }
   @position-try --ui-tooltip-slide-flush { top: auto; bottom: 0; right: auto; left: 0; }
   @position-try --ui-tooltip-up { top: auto; bottom: 0; }
-  /* Fitting neither below nor above (L-513, core/popup.js pinRoom): read at the open and marked, so no fallback slides it over its trigger. It takes the
+  /* Fitting neither below nor above (L-516, core/popup.js pinRoom): read at the open and marked, so no fallback slides it over its trigger. It takes the
      side with more room, one gap off the trigger, capped to the viewport's edge there, and scrolls inside; under rtl flush with the left edge where its
      fallbacks put it so. Not a position try: Chromium tries five fallbacks at most, and these would be the sixth and seventh under rtl. */
   ui-tooltip:dir(ltr):not([side="start"], [side="end"]):state(capped) { position-try-fallbacks: none; position-area: bottom span-right; margin: var(--_tooltip-offset) 0 0 0; max-height: calc(100% - var(--_tooltip-offset)); overflow: auto; }

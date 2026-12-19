@@ -566,7 +566,7 @@ for (const [at, where, flush] of [['bottom:12px;left:300px;', 'near the bottom',
     near(r(s).top, r($('send')).top - edge, `${where}: the submenu's first row is level with its item`);
   });
 }
-await test('ui-menu: under dir=rtl a menu that fits neither below nor above its trigger runs from it to the viewport\'s bottom, capped, never over it, and its submenu sits beside its item, its first row level with it (L-513)', async () => {
+await test('ui-menu: under dir=rtl a menu that fits neither below nor above its trigger runs from it to the viewport\'s bottom, capped, never over it, and its submenu sits beside its item, its first row level with it (L-516)', async () => {
   const vh = document.documentElement.clientHeight, rows = Math.ceil(0.6 * vh / 30);
   const w = await mount(`<div class="scope" dir="rtl" style="font-size:14px"><ui-button id="t" style="position:fixed;top:calc(50vh - 19px);left:300px">Edit</ui-button><ui-menu id="m" for="t"><ui-menu-item id="send">Send to<ui-menu id="s"><ui-menu-item>Mail</ui-menu-item><ui-menu-item>Chat</ui-menu-item></ui-menu></ui-menu-item>${'<ui-menu-item>Row</ui-menu-item>'.repeat(rows)}</ui-menu></div>`);
   const m = $('m'), s = $('s'), t = $('t');

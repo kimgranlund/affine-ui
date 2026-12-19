@@ -1,4 +1,4 @@
-// popup-room: a popup that fits neither below nor above its anchor never covers it (L-513; core/popup.js). It takes the side with more room, capped to
+// popup-room: a popup that fits neither below nor above its anchor never covers it (L-516; core/popup.js). It takes the side with more room, capped to
 // that room less its gap, and scrolls inside; left to right (an area) and right to left (anchor() insets), for every family that floats by core/popup.js
 // and is placed by CSS: popover, hover card, tooltip, menu, the date picker's calendar. A select's and a combobox's list place by script (D194; select-popup).
 // Each case is placed so the wrong side lands elsewhere: the anchor sits a third of the way down (more room below) or two thirds (more room above).
@@ -109,7 +109,7 @@ for (const family of ['popover', 'hover-card', 'tooltip']) {
 }
 
 // Taller than the whole viewport no fallback fits, so it stays at its base place, from the trigger's right edge: flush is read from its width, not from where
-// the fallbacks left it, or under rtl near the left edge it would run off the viewport with no fallback to bring it back (L-517).
+// the fallbacks left it, or under rtl near the left edge it would run off the viewport with no fallback to bring it back (L-519).
 // The tooltip, which has no height cap of its own (a popover's, a hover card's and a menu's stop short of the viewport, so a try still places them).
 for (const family of ['tooltip']) {
   const { markup, open } = FAMILIES[family];
