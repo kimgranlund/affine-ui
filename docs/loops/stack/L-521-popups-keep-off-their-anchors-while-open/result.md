@@ -7,7 +7,7 @@ Asked: "Reposition popups when their content grows or the window resizes" (Kim, 
 - `followRoom` in `kit/core/popup.js`: the room is read again in the next frame after the popup, its content or its anchor changes size, the window resizes, or anything but the popup's own content scrolls. `pinRoom` and ui-menu's `#pin` run through it; the CSS still places the popup.
 - Popover, hover card and tooltip read again when `for` or `side` changes while they are open.
 
-## Picks, not confirmed
+## Picks, confirmed by the user 2026-12-19 (D239)
 
 A page scroll counts as a cause. The popup, and a scroller inside it, keeps its scroll offset. A popup whose anchor is wholly above or below the viewport is never capped. A menu stays on the trigger it opened from when its `for` changes.
 
