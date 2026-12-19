@@ -1,6 +1,6 @@
 {
-  "next": 516,
-  "green": 183,
+  "next": 520,
+  "green": 188,
   "layers": [
     {
       "id": "L-001",
@@ -13930,7 +13930,7 @@
       "finished": "2026-12-19T00:32:22Z",
       "checked": "static, upload",
       "commit": "84889ae",
-      "green": "green-181"
+      "green": "green-184"
     },
     {
       "id": "L-514",
@@ -13952,7 +13952,7 @@
       "finished": "2026-12-19T00:59:21Z",
       "checked": "static, upload",
       "commit": "fe53e97",
-      "green": "green-181"
+      "green": "green-184"
     },
     {
       "id": "L-515",
@@ -13974,6 +13974,117 @@
       "checked": "static",
       "commit": "cec771b",
       "green": "green-183"
+    },
+    {
+      "id": "L-516",
+      "slug": "popups-never-cover-their-anchors-fitting",
+      "title": "Popups never cover their anchors: fitting neither side, the roomier side, capped",
+      "files": [
+        "kit/core/popup.js",
+        "kit/components/popover/popover.css",
+        "kit/components/hover-card/hover-card.css",
+        "kit/components/tooltip/tooltip.css",
+        "kit/components/menu/menu.css",
+        "kit/components/menu/menu.js",
+        "kit/components/date-picker/date-picker.css",
+        "kit/test/popup-room.test.js",
+        "kit/test/suite.js",
+        "kit/test/hover-card.test.js",
+        "kit/test/menu.test.js",
+        "kit/test/harness.js",
+        "docs/STATE.md",
+        "docs/decisions.md",
+        "kit/components/menu/menu.manifest.ts",
+        "kit/components/popover/popover.js",
+        "kit/components/hover-card/hover-card.js",
+        "kit/components/tooltip/tooltip.js",
+        "kit/components/date-picker/date-picker.js",
+        "kit/components/popover/popover.manifest.ts",
+        "kit/components/hover-card/hover-card.manifest.ts",
+        "kit/components/tooltip/tooltip.manifest.ts",
+        "kit/components/date-picker/date-picker.manifest.ts"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-18T21:25:52Z",
+      "base": "0424969",
+      "started": "2026-12-18T21:25:56Z",
+      "before": [],
+      "finished": "2026-12-18T23:14:02Z",
+      "checked": "static, popup-room,popover,tooltip,hover-card,menu,menu-item,context-menu,menubar,date-picker,popup-contract,popup-anchor",
+      "commit": "894767f",
+      "green": "green-188"
+    },
+    {
+      "id": "L-517",
+      "slug": "l-500-review-notes-marks-cleared-on-disc",
+      "title": "L-516 review notes: marks cleared on disconnect, flush/close/side tests, manifest sentences",
+      "files": [
+        "kit/components/popover/popover.js",
+        "kit/components/hover-card/hover-card.js",
+        "kit/components/tooltip/tooltip.js",
+        "kit/components/popover/popover.manifest.ts",
+        "kit/components/hover-card/hover-card.manifest.ts",
+        "kit/components/tooltip/tooltip.manifest.ts",
+        "kit/test/popup-room.test.js",
+        "docs/STATE.md"
+      ],
+      "after": [
+        "L-516"
+      ],
+      "state": "done",
+      "asked": "2026-12-18T23:27:03Z",
+      "base": "091313d",
+      "started": "2026-12-18T23:27:03Z",
+      "before": [],
+      "finished": "2026-12-18T23:54:56Z",
+      "checked": "static, popup-room,popover,tooltip,hover-card",
+      "commit": "c3b9526",
+      "green": "green-188"
+    },
+    {
+      "id": "L-518",
+      "slug": "facts-fable-s-monthly-cap-chromium-s-fiv",
+      "title": "Facts: Fable's monthly cap; Chromium's five position tries",
+      "files": [
+        ".claude/CONTEXT.md"
+      ],
+      "after": [
+        "L-517"
+      ],
+      "state": "done",
+      "asked": "2026-12-18T23:55:05Z",
+      "base": "a8c5fd5",
+      "started": "2026-12-18T23:55:05Z",
+      "before": [],
+      "finished": "2026-12-18T23:58:13Z",
+      "checked": "static",
+      "commit": "f023654",
+      "green": "green-188"
+    },
+    {
+      "id": "L-519",
+      "slug": "code-review-of-l-500-rtl-flush-from-the-",
+      "title": "Code review of L-516: rtl flush from the geometry; the calendar capped before its focus",
+      "files": [
+        "kit/core/popup.js",
+        "kit/components/menu/menu.js",
+        "kit/components/date-picker/date-picker.js",
+        "kit/test/popup-room.test.js",
+        "docs/STATE.md"
+      ],
+      "after": [
+        "L-518"
+      ],
+      "state": "done",
+      "asked": "2026-12-19T00:14:29Z",
+      "base": "3cd5a01",
+      "started": "2026-12-19T00:14:29Z",
+      "before": [],
+      "finished": "2026-12-19T00:29:47Z",
+      "checked": "static, popup-room,date-picker",
+      "commit": "13a21f2",
+      "green": "green-188"
     }
   ],
   "greenCounts": {
@@ -13982,10 +14093,10 @@
     "firefox": 3557,
     "webkit": 3555,
     "linux": {
-      "total": 11555,
-      "chromium": 3604,
-      "firefox": 3603,
-      "webkit": 3601
+      "total": 11606,
+      "chromium": 3621,
+      "firefox": 3620,
+      "webkit": 3618
     }
   },
   "greenPlatform": "linux"

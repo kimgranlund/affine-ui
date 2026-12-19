@@ -22,7 +22,7 @@
  */
 import { UIElement } from '../../core/element.js';
 import { signal } from '../../core/signals.js';
-import { anchorPopup, showPopup, hidePopup, onToggle, stepWidth, triggerOf } from '../../core/popup.js';
+import { anchorPopup, showPopup, hidePopup, onToggle, stepWidth, triggerOf, pinRoom } from '../../core/popup.js';
 import { disclosure } from '../../core/disclosure.js';
 import { dismissable } from '../../core/dismiss.js';
 
@@ -85,7 +85,7 @@ export class UIPopover extends UIElement {
         this.#held = false;
         this.hold(showPopup(this).catch(() => { this.open = false; }));
         // Shown at once, or not at all: a cancelled beforetoggle fires no toggle, so `open` is put back here.
-        if (this.matches(':popover-open')) { stepWidth(this); this.#focusIn(); } else this.open = false;
+        if (this.matches(':popover-open')) { stepWidth(this); if (!['start', 'end'].includes(this.getAttribute('side') ?? '')) pinRoom(this, this, this.#trigger); this.#focusIn(); } else this.open = false;
       } else {
         this.#held ||= this.contains(this.ownerDocument.activeElement);
         this.hold(hidePopup(this).catch(() => {}));
@@ -95,7 +95,7 @@ export class UIPopover extends UIElement {
     this.use(() => onToggle(this, () => {
       const open = this.matches(':popover-open');
       if (this.open !== open) this.open = open;
-      if (!open) this.#refocus();
+      if (!open) { pinRoom(this, null); this.#refocus(); }
     }));
     this.listen(this, 'focusin', () => { this.#held = true; });
     this.effect(() => { this.state('open', this.open); });
@@ -108,7 +108,7 @@ export class UIPopover extends UIElement {
     });
   }
 
-  disconnectedCallback() { this.open = false; super.disconnectedCallback(); }
+  disconnectedCallback() { pinRoom(this, null); this.open = false; super.disconnectedCallback(); }
 
   #flip() {
     const was = this.open;

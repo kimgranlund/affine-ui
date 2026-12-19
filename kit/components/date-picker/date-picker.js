@@ -49,7 +49,7 @@
  */
 import { UITextElement } from '../text-field/text-field.js';
 import { signal, untracked } from '../../core/signals.js';
-import { anchorPopup, showPopup, relayToggle } from '../../core/popup.js';
+import { anchorPopup, showPopup, relayToggle, pinRoom } from '../../core/popup.js';
 import { dismissable } from '../../core/dismiss.js';
 import { parseISO } from '../calendar/calendar.js';
 import { localeAt, langOf } from '../../core/locale.js';
@@ -712,6 +712,8 @@ export class UIDatePicker extends UITextElement {
         // Each open shows the text's date, else today, wherever the person last moved the grid.
         /** @type {any} */ (cal).reveal?.();
         // showPopover() has run: the calendar is drawn now, so focus moves at once, not at the toggle (a key typed straight after the open must reach the days).
+        // Capped before focus moves in, so the focused day is revealed in the calendar as it will stand (a capped one scrolls; L-519).
+        pinRoom(this, cal, this);
         if (into) this.#focusCalendar();
         const undismiss = dismissable(cal, {
           anchor: this,
@@ -720,6 +722,7 @@ export class UIDatePicker extends UITextElement {
         return () => {
           undismiss();
           if (cal.matches(':popover-open')) cal.hidePopover();
+          pinRoom(this, null);
           release();
         };
       });
