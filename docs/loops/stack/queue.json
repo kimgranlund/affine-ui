@@ -1,6 +1,6 @@
 {
   "next": 516,
-  "green": 180,
+  "green": 182,
   "layers": [
     {
       "id": "L-001",
@@ -13939,10 +13939,10 @@
     "firefox": 3557,
     "webkit": 3555,
     "linux": {
-      "total": 11546,
-      "chromium": 3601,
-      "firefox": 3600,
-      "webkit": 3598
+      "total": 11552,
+      "chromium": 3603,
+      "firefox": 3602,
+      "webkit": 3600
     }
   },
   "greenPlatform": "linux"
