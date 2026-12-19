@@ -36,7 +36,7 @@ When a step changes what a page looks like, take screenshots at the widths a per
 Save them in the shots folder beside your record, the brief's SHOTS (`docs/loops/<slug>/shots/`, a stack layer's under `docs/loops/stack/`), in the main checkout: git ignores it, and it outlives a worktree. It is the one place outside your directory you may write (in the stack: besides your own snapshot copies); name each file by page, width and engine.
 
 **In the stack** (`node scripts/stack.mjs`; the brief says so): you work in the main tree, so mutate only in `node scripts/stack.mjs snapshot <id>` copies, never in it. Remove each copy you made with `node scripts/stack.mjs snapshot --remove <path>` (never git; `snapshot --sweep` removes every copy of a stack layer not active).
-Show each new test red on the old code and name the engines it was red in. Run the static check by `node scripts/stack.mjs test <id> --static` and your own tests by `node scripts/stack.mjs test <id> --only a,b` (its copy, built there, not the tree); the full check is the batch's.
+Show each new test red on the old code, in Chromium unless the fault is one engine's (D238), and name the engines it was red in. Run the static check by `node scripts/stack.mjs test <id> --static` and your own tests by `node scripts/stack.mjs test <id> --only a,b` (its copy, built there, not the tree); the full check runs nightly on main (D237).
 If the brief gives a worktree (`node scripts/stack.mjs start --worktree`), work and run `test` there, not in a copy, and run `node scripts/stack.mjs` by its main-checkout path, never from the worktree: `done` lands it.
 On a locked screen `test` owes WebKit (a `skip` line) and `batch` refuses: say so, and do not report WebKit as run.
 

@@ -121,12 +121,19 @@ section('agents');
     check(!bad.length, `agents: the named-file rule refuses a missing path, a missing script, a missing folder and a missing path under .claude/ in each of the ${Object.keys(texts).length} files it reads, on fixtures`, bad.join('; '));
   }
 }
-// the lane gate (scripts/lane-gate.mjs, D226): the required check `lane` runs it on every pull request into main; its Node tests plant each fault it holds
+// the lane gate (scripts/lane-gate.mjs, D226, D237): the required check `lane` runs it on every pull request into main; its Node tests plant each fault it holds
 {
   const { spawnSync } = await import('node:child_process');
   const gate = spawnSync(process.execPath, ['--test', '--test-reporter=tap', at('scripts/test/lane-gate.test.mjs')], { encoding: 'utf8' });
   const passed = /^# pass (\d+)/m.exec(gate.stdout)?.[1] ?? '0';
-  check(gate.status === 0 && passed !== '0', `the lane gate holds a pull request with no lane or code with no green record on its commit, marks the deep lane and an audit path for audit and holds neither (D232), and holds a taken green number and code or a merge after the record (${passed} Node tests)`, `node --test scripts/test/lane-gate.test.mjs: ${(gate.stdout + gate.stderr).split('\n').filter((l) => /not ok|Error|assert/.test(l)).slice(0, 6).join(' | ')}`);
+  check(gate.status === 0 && passed !== '0', `the lane gate holds a pull request with no lane, or one carrying a stack layer twice under two numbers (a renumbered history merged back, D227), marks the deep lane and an audit path for audit and holds neither (D232), and asks no green record but refuses a taken green number (D237) (${passed} Node tests)`, `node --test scripts/test/lane-gate.test.mjs: ${(gate.stdout + gate.stderr).split('\n').filter((l) => /not ok|Error|assert/.test(l)).slice(0, 6).join(' | ')}`);
+}
+// the check of what a pull request touched (scripts/touched.mjs, D237): its Node tests map each kind of path to its `--only` names and a shared base to the full check
+{
+  const { spawnSync } = await import('node:child_process');
+  const t = spawnSync(process.execPath, ['--test', '--test-reporter=tap', at('scripts/test/touched.test.mjs')], { encoding: 'utf8' });
+  const passed = /^# pass (\d+)/m.exec(t.stdout)?.[1] ?? '0';
+  check(t.status === 0 && passed !== '0', `touched.mjs maps a component, a test file, a pattern, a block, a shell, the demo and the site to their --only names, records to the static check, and kit/core, tokens and the suite's harness to the full check (${passed} Node tests)`, `node --test scripts/test/touched.test.mjs: ${(t.stdout + t.stderr).split('\n').filter((l) => /not ok|Error|assert/.test(l)).slice(0, 6).join(' | ')}`);
 }
 // renumber on sync (scripts/renumber.mjs, D227): its rules' Node tests plant each fault, and drive `stack.mjs sync` in a throwaway repo of two branches that took the same numbers
 {

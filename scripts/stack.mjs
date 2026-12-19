@@ -26,7 +26,7 @@
 //   node scripts/stack.mjs sync [<ref>]               renumber on sync (D227, scripts/renumber.mjs): on a branch with a clean tree and no active stack layer, <ref> (origin/main, fetched, by default) is merged in after
 //                                                     the branch's own stack layers, green-<n> records and D entries move past <ref>'s when any collides: its own commits are rewritten (folders, the queue, every text file
 //                                                     it changed, messages; a record is superseded and keeps the hash it checked, its local tag deleted, its .green/ folder moved with its number); the queue is merged as JSON, decisions' and STATE's added rows joined, the digest
-//                                                     written again; another conflict stops with its files named. Then batch again and push: when origin holds commits the rewrite replaced, the rewritten history is a new branch <branch>-r<n> (a force push is refused), whose pull request replaces the old one
+//                                                     written again; another conflict stops with its files named. Then push (no batch: the tests of what it touched, D237): when origin holds commits the rewrite replaced, the rewritten history is a new branch <branch>-r<n> (a force push is refused), whose pull request replaces the old one; never merge it back (the lane gate holds that)
 //   node scripts/stack.mjs status
 // Every write of the queue also rewrites the working tree's docs/STATE.digest.md from the tree's sources (scripts/state-digest.mjs; the root CLAUDE.md imports it in place of STATE.md). `done`, `undo` and `batch` commit instead a digest built from the sources as the commit holds them:
 // STATE.md and package.json as HEAD has them (or as the commit itself writes them, when a scope holds one) and the queue being committed, so an uncommitted edit of STATE.md is never in a commit and no commit holds a digest its own sources disagree with.
@@ -525,12 +525,12 @@ if (cmd === 'add') {
   }
   if (existsSync(join(root, DIGEST)) && !unmerged().includes('docs/STATE.md')) { try { writeDigest(root, merged.queue); git(['add', '--', DIGEST]); } catch (error) { console.error(`the digest was not written: ${error.message}`); } }
   const left = unmerged().filter((p) => p !== DIGEST || unmerged().includes('docs/STATE.md'));
-  if (left.length) die(`${ref} is merged in but for conflicts in ${left.join(', ')}: resolve them, run node scripts/state-digest.mjs, git add them and git commit (keep the prepared message, without git's # Conflicts lines), then batch again. ${moved.length ? `The renumbering is kept on ${into} (${branch} was at ${old.slice(0, 7)})` : 'Nothing was renumbered'}`);
+  if (left.length) die(`${ref} is merged in but for conflicts in ${left.join(', ')}: resolve them, run node scripts/state-digest.mjs, git add them and git commit (keep the prepared message, without git's # Conflicts lines), then push. ${moved.length ? `The renumbering is kept on ${into} (${branch} was at ${old.slice(0, 7)})` : 'Nothing was renumbered'}`);
   // not --no-edit: git's "# Conflicts" note would follow the trailer
   const c = git(['commit', '-q', '-m', message]);
-  if (c.status !== 0) die(`the merge could not be committed: ${(c.stdout + c.stderr).trim()}. ${ref} is merged in the index: fix the cause and git commit, then batch again`);
+  if (c.status !== 0) die(`the merge could not be committed: ${(c.stdout + c.stderr).trim()}. ${ref} is merged in the index: fix the cause and git commit, then push`);
   const push = into === branch ? `git push -u origin ${into}` : `git push -u origin ${into}, open its pull request and close ${branch}'s (a force push is refused; the old branch keeps the old numbers)`;
-  console.log(`${ref} merged into ${into} at ${git(['rev-parse', '--short', 'HEAD']).stdout.trim()}. Batch again (D227): node scripts/stack.mjs batch${process.env.CLAUDE_CODE_REMOTE ? ' --no-tag' : ''}; then push with ${push}`);
+  console.log(`${ref} merged into ${into} at ${git(['rev-parse', '--short', 'HEAD']).stdout.trim()}. Push with ${push}; no batch (D237)`);
 } else if (cmd === 'status') {
   const q = read();
   for (const l of q.layers) if (l.state !== 'dropped') console.log(`${l.id}  ${l.state.padEnd(7)} ${(l.green ?? (l.commit ? 'not green' : '')).padEnd(10)} ${l.webkitOwed ? '[WebKit owed] ' : ''}${l.worktree ? `[worktree ${l.worktree}] ` : ''}${l.title}${l.note ? `  (${l.note})` : ''}`);

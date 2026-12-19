@@ -3,8 +3,8 @@ Lane: standard
 
 ## What it does
 
-## Layers and green batch
-<!-- Each stack layer (L-…) and the green-<n> record the branch ends with. A pull request of only records (docs/, *.md, artifacts/) needs none. -->
+## What ran
+<!-- What node scripts/touched.mjs ran (static, --only names, or full) and its result (D237). Deep work: its stack layers (L-…) and the independent review's verdict. -->
 
 ## What still needs Kim
 <!-- Steps only Kim can take, or "nothing". -->
