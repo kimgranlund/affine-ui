@@ -29,7 +29,7 @@ export default defineComponent({
   ],
   children: [
     { part: "track", by: "element", what: "The track, before the label. Its thumb is drawn by the stylesheet." },
-    { part: "", by: "author", what: "The label.", accepts: ["text", "icon"], count: "many" },
+    { part: "", by: "author", what: "The label: text and icons, and a link, which keeps its own click and its own tab stop.", accepts: ["text", "icon", "a"], count: "many" },
   ],
   effects: [],
   events: [
@@ -90,12 +90,13 @@ export default defineComponent({
     { name: "--switch-focus-offset", default: "0px" },
     { name: "--switch-disabled-opacity", default: "var(--control-disabled-opacity, 0.45)" },
   ],
-  a11y: { role: "switch (on the element)", name: "Its text, or aria-label on the element.", keys: ["Space and Enter toggle"] },
+  a11y: { role: "switch (on the element)", name: "Its text, a link's in it included, or aria-label on the element.", keys: ["Space and Enter toggle"] },
   example: "<ui-switch name=\"public\">Public profile</ui-switch>",
   examples: [
     { title: "On from the start", markup: "<ui-switch name=\"notify\" checked>Notifications</ui-switch>" },
     { title: "No visible text: aria-label names it", markup: "<ui-switch name=\"dark\" aria-label=\"Dark mode\"></ui-switch>" },
     { title: "A track that fills its slot", markup: "<ui-switch name=\"wifi\" size=\"lg\" checked>Wi-Fi</ui-switch>" },
+    { title: "A link in the label: a click or Enter on it follows it and leaves the switch as it was", markup: "<ui-switch name=\"usage\">Share <a href=\"/usage-data\">usage data</a></ui-switch>" },
   ],
   rules: [
     { id: "needs-text", text: "A switch needs a name: write its label inside it, or give it aria-label." },
@@ -104,6 +105,7 @@ export default defineComponent({
     { title: "A switch with no label", markup: "<ui-switch name=\"public\"></ui-switch>", breaks: "needs-text", fix: "<ui-switch name=\"public\">Public profile</ui-switch>" },
   ],
   behaviour: [
-    "A click on its text or its track toggles it. A click whose target is, or is inside, an interactive element in it (a link, a native control, anything with a tabindex) is that element's: it does not toggle and is not prevented. Its label still accepts text and icons only: its children are presentational to assistive technology, so a link inside would not be announced; put the link beside it.",
+    "A click on its text or its track toggles it. A click whose target is, or is inside, an interactive element in it (a link, a native control, anything with a tabindex) is that element's: it does not toggle and is not prevented, so a link in the label is followed. Space and Enter on such an element are its own too.",
+    "A link in its label is a tab stop of its own, after the switch: Tab reaches the switch, then the link; Enter or a click follows it and the switch keeps its state. While the pointer is on the link, or holds it, the track keeps its rest ground, so the switch does not look as if it would toggle. In a disabled switch the link still takes its click and its tab stop: only the switch is disabled. The link's text is part of the switch's name. ARIA makes a switch's children presentational, yet Chromium keeps the link in its accessibility tree as its own node (Firefox's and WebKit's trees and screen readers not read); where the link must be found by everyone, put it beside the switch. Prefer one short link: every interactive element inside is one more tab stop inside the control.",
   ],
 });

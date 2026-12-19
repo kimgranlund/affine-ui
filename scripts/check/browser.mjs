@@ -1539,10 +1539,16 @@ if (!process.argv.includes('--static')) {
       const gutter = probe.getBoundingClientRect().width;
       probe.remove();
       const gap = items.length > 1 ? items[1].top - items[0].bottom : null, set = getComputedStyle(region).rowGap;
-      region.replaceChildren();
-      return { count: items.length, gap, gutter, set };
+      // Dismiss, not strip: a stripped toast keeps its timer, the region stays open, and the timeout lands later, in another line's walk.
+      for (const b of region.querySelectorAll(':scope > [data-part="toast"] [data-part="dismiss"]')) b.click();
+      await new Promise((r) => setTimeout(r));
+      const out = document.querySelector('#overlay-out'), said = out.textContent;
+      out.textContent = '';
+      return { count: items.length, gap, gutter, set, open: region.matches(':popover-open'), said, out: out.textContent };
     });
     check(toasts.count === 2 && toasts.gap !== null && Math.abs(toasts.gap - toasts.gutter) < 0.02, `${name}: on the demo two toasts sit one gutter apart, the toast pattern's gap, and the page's own section rule does not reach them`, `${toasts.count} toasts, ${toasts.gap}px apart (the region's row gap reads ${toasts.set}), the gutter is ${toasts.gutter}px`);
+    // The toasts end before the walks below (the nightly of 2026-12-19): one left to its 8 s timeout closes the region and writes #overlay-out mid-walk, which moves boxes.
+    check(!toasts.open && toasts.out === '' && toasts.said === 'The toast ended by: dismiss', `${name}: the demo's toast line leaves the page as it found it: its toasts dismissed, section.toasts closed and #overlay-out empty, so no timer ends a toast during the material and theme walks`, `section.toasts is ${toasts.open ? 'still open' : 'closed'}, the toast said "${toasts.said}", #overlay-out reads "${toasts.out}"`);
     // A material never moves a box (L-062): every element of the demo, its popover open inside its card, under each material as with none; a fixture that pads a button under Outline is caught.
     {
       const { MATERIALS } = await import(at('tokens/manifest.ts'));

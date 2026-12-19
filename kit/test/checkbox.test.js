@@ -100,10 +100,11 @@ await test('ui-checkbox: a link in its label is a tab stop after the box; a trus
   const box = f.querySelector('#box'), ln = f.querySelector('#ln'), start = location.href;
   let changes = 0; f.addEventListener('change', () => changes++);
   try {
+    const tab = /AppleWebKit/.test(navigator.userAgent) && !/Chrome|Chromium|Firefox/.test(navigator.userAgent) ? 'Alt+Tab' : 'Tab'; // Safari's default on macOS: plain Tab skips links, Option+Tab reaches them
     f.querySelector('#l513-before').focus();
-    await drive([{ press: 'Tab' }]);
+    await drive([{ press: tab }]);
     const first = document.activeElement?.id;
-    await drive([{ press: 'Tab' }]);
+    await drive([{ press: tab }]);
     eq([first, document.activeElement?.id], ['box', 'ln'], 'Tab reaches the box, then the link in its label');
     await drive([{ press: 'Enter' }]); await settled();
     eq([location.hash, box.checked, changes], ['#l513-terms', false, 0], 'Enter on the link follows it and does not toggle');
