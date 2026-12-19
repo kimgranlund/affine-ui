@@ -13,6 +13,8 @@
  * A click whose target is, or is inside, an interactive descendant (a link, a native button or form control, an element with a tabindex,
  * a kit form control, or editable content) is that element's: it does not toggle and is not prevented, so a link still navigates.
  * A click on the element's own text or its mark toggles.
+ * A subclass with a mixed state declares the prop `indeterminate` (ui-checkbox): it reads as aria-checked="mixed" whatever `checked` is, a press or an
+ * action that changes `checked` ends it, and setChecked to the value `checked` has ends it alone, firing nothing: the value is the same.
  * A subclass declares `static agent` with its own `component`; key, state and actions are the same for both.
  */
 import { UIFormElement } from '../../core/form.js';
@@ -37,9 +39,18 @@ export class UIToggleElement extends UIFormElement {
   /** @param {string | File | FormData | null} state */
   restore(state) { /** @type {any} */ (this).checked = state != null; }
 
+  /** Proposes `checked`; written, it ends the mixed state in the same step, so a listener reads both as they now are. @param {boolean} checked @param {{ reason: 'press' | 'imperative', event?: Event }} how */
+  #propose(checked, how) {
+    const self = /** @type {any} */ (this);
+    return this.proposeChange('checked', checked, { ...how, write: (next) => { self.checked = next; if (self.indeterminate) self.indeterminate = false; } });
+  }
+
   /** An action: proposes `checked`, reason `imperative`. @param {boolean} checked @returns {boolean} True if it changed. */
   setChecked(checked) {
-    return !this.isDisabled && this.proposeChange('checked', !!checked, { reason: 'imperative' });
+    const self = /** @type {any} */ (this);
+    if (this.isDisabled) return false;
+    if (self.indeterminate && self.checked === !!checked) { self.indeterminate = false; return true; }
+    return this.#propose(!!checked, { reason: 'imperative' });
   }
 
   /** An action: proposes the other state, reason `imperative`. @returns {boolean} True if it changed. */
@@ -59,13 +70,13 @@ export class UIToggleElement extends UIFormElement {
     this.use(press, { disabled: () => this.isDisabled, enter: this.internals.role === 'switch' });
     this.effect(() => tabStop(this, this.isDisabled));
     this.effect(() => {
-      this.internals.ariaChecked = String(self.checked);
+      this.internals.ariaChecked = self.indeterminate ? 'mixed' : String(self.checked);
       this.state('checked', self.checked);
     });
     // A press: press() turns Space (and Enter on a switch) into this click, so the click is the one place a user toggles it.
     this.listen(this, 'click', (event) => {
       if (this.#ownedInside(/** @type {Node} */ (event.target))) return;
-      if (!this.isDisabled) this.proposeChange('checked', !self.checked, { reason: 'press', event });
+      if (!this.isDisabled) this.#propose(!self.checked, { reason: 'press', event });
     });
   }
 }
