@@ -23,5 +23,5 @@ doors/mcp.mjs    the MCP server over stdio, four tools (describe, read, plan, ed
 doors/model.mjs  the chat's model loop: words in, the Messages API's tool loop over the four tools as the agent, the key read here only (D233)
 doors/chat.mjs   `<file> chat`: the preview with a chat panel, and a prompt in the terminal; `/line` is the person's own (D233)
 doors/preview.mjs  `<file> preview`: a local page (preview.html) of every screen in every state, redrawn when the file changes (D233)
-test/            Node tests, with `rules.mjs` (what every table row is held to) and a recorded script
+test/            Node tests, with `rules.mjs` (what every table row is held to) and two recorded scripts: `checkout.script.txt` (a form, two screens) and `app.script.txt` (a shell, a block and patterns), each drawn by the check in three engines
 ```

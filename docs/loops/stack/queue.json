@@ -1,6 +1,6 @@
 {
-  "next": 506,
-  "green": 177,
+  "next": 513,
+  "green": 180,
   "layers": [
     {
       "id": "L-001",
@@ -13734,6 +13734,183 @@
       "checked": "static",
       "commit": "29f2ef0",
       "green": "green-177"
+    },
+    {
+      "id": "L-506",
+      "slug": "compose-s-exports-draw-a-shell-a-block-a",
+      "title": "Compose's exports draw a shell, a block and patterns: an app fixture drawn in three engines; state set --show draws a node its base hides; a shell's export takes the whole page; no script note for a pattern its block wires",
+      "files": [
+        "compose/print.js",
+        "compose/reads.js",
+        "compose/test/app.script.txt",
+        "compose/test/kernel.test.mjs",
+        "scripts/check/compose-pages.mjs",
+        "compose/CONTEXT.md",
+        "compose/INDEX.md"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-18T21:24:57Z",
+      "base": "0424969",
+      "started": "2026-12-18T21:25:26Z",
+      "before": [],
+      "finished": "2026-12-18T21:42:18Z",
+      "checked": "static, pages",
+      "commit": "a5f4d00",
+      "green": "green-180"
+    },
+    {
+      "id": "L-507",
+      "slug": "an-agent-s-run-against-the-mcp-door-reco",
+      "title": "An agent's run against the MCP door, recorded: a sign-up screen in two edits; state set's example is one the kit accepts",
+      "files": [
+        "compose/commands.js",
+        "compose/test/session.test.mjs"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-18T21:44:11Z",
+      "base": "a98fc36",
+      "started": "2026-12-18T21:44:11Z",
+      "before": [],
+      "finished": "2026-12-18T21:47:37Z",
+      "checked": "static",
+      "commit": "23787b3",
+      "green": "green-180"
+    },
+    {
+      "id": "L-508",
+      "slug": "fable-s-review-of-l-500-and-l-501-a-patt",
+      "title": "Fable's review of L-506 and L-507: a pattern's script note is kept inside a block (a block lists patterns it does not wire); only a top-level shell frames the page; a --show patch reads as shown; the app line holds every kit sheet it links; true sentences",
+      "files": [
+        "compose/reads.js",
+        "compose/commands.js",
+        "compose/test/kernel.test.mjs",
+        "scripts/check/compose-pages.mjs",
+        "compose/CONTEXT.md",
+        "docs/STATE.md",
+        "docs/decisions.md"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-18T22:16:06Z",
+      "base": "95b6956",
+      "started": "2026-12-18T22:16:06Z",
+      "before": [],
+      "finished": "2026-12-18T22:26:29Z",
+      "checked": "static",
+      "commit": "455f5e5",
+      "green": "green-180"
+    },
+    {
+      "id": "L-509",
+      "slug": "compose-s-js-transaction-d234-c-transact",
+      "title": "Compose's JS transaction (D234): c.transaction((t) => { … }, { why }) runs the edits t takes as one line, one why, one undo",
+      "files": [
+        "scripts/build/compose-api.mjs",
+        "compose/test/api.test.mjs",
+        "compose/test/rules.mjs"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-18T23:15:32Z",
+      "base": "77d93756",
+      "started": "2026-12-18T23:15:32Z",
+      "before": [
+        "compose/CONTEXT.md",
+        "compose/commands.js",
+        "compose/test/api.test.mjs",
+        "compose/test/rules.mjs",
+        "compose/test/session.test.mjs",
+        "docs/STATE.md",
+        "docs/decisions.md",
+        "scripts/build/compose-api.mjs"
+      ],
+      "finished": "2026-12-18T23:18:55Z",
+      "checked": "static",
+      "commit": "d021e0e0",
+      "green": "green-180"
+    },
+    {
+      "id": "L-510",
+      "slug": "compose-s-composite-commands-d235-field-",
+      "title": "Compose's composite commands (D235): field add, form add, layout app; records of L-509 and L-510",
+      "files": [
+        "compose/commands.js",
+        "compose/test/session.test.mjs",
+        "compose/CONTEXT.md",
+        "docs/decisions.md",
+        "docs/STATE.md"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-18T23:15:32Z",
+      "base": "77d93756",
+      "started": "2026-12-18T23:15:32Z",
+      "before": [
+        "compose/CONTEXT.md",
+        "compose/commands.js",
+        "compose/test/api.test.mjs",
+        "compose/test/rules.mjs",
+        "compose/test/session.test.mjs",
+        "docs/STATE.md",
+        "docs/decisions.md",
+        "scripts/build/compose-api.mjs"
+      ],
+      "finished": "2026-12-18T23:18:56Z",
+      "checked": "static",
+      "commit": "ccb45750",
+      "green": "green-180"
+    },
+    {
+      "id": "L-511",
+      "slug": "the-code-review-of-l-503-and-l-504-a-cau",
+      "title": "The code review of L-509 and L-510: a caught stage still refuses the transaction; an async function's late call is handled; option values unique in any script; layout app refuses a screen with its own main or header; form add refuses blank words",
+      "files": [
+        "scripts/build/compose-api.mjs",
+        "compose/commands.js",
+        "compose/test/api.test.mjs",
+        "compose/test/session.test.mjs",
+        "docs/STATE.md",
+        ".claude/CONTEXT.md"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-18T23:32:27Z",
+      "base": "9ea4fd59",
+      "started": "2026-12-18T23:32:27Z",
+      "before": [
+        ".claude/CONTEXT.md",
+        "compose/commands.js",
+        "compose/test/api.test.mjs",
+        "compose/test/session.test.mjs",
+        "docs/STATE.md",
+        "scripts/build/compose-api.mjs"
+      ],
+      "finished": "2026-12-18T23:35:54Z",
+      "checked": "static",
+      "commit": "cb1402d6",
+      "green": "green-180"
+    },
+    {
+      "id": "L-512",
+      "slug": "the-independent-review-of-l-503-to-l-505",
+      "title": "The independent review of L-509 to L-511: a part id taken earlier in the line is minted, tested with a replay; form add's blank label held alone; layout app refuses a blank title; a JSDoc type; true sentences in D228 and D235",
+      "files": [
+        "compose/commands.js",
+        "compose/test/session.test.mjs",
+        "docs/decisions.md"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-18T23:42:56Z",
+      "base": "98c93c99",
+      "started": "2026-12-18T23:42:56Z",
+      "before": [],
+      "finished": "2026-12-18T23:46:23Z",
+      "checked": "static",
+      "commit": "c0ce89ec",
+      "green": "green-180"
     }
   ],
   "greenCounts": {
@@ -13742,10 +13919,10 @@
     "firefox": 3557,
     "webkit": 3555,
     "linux": {
-      "total": 11540,
-      "chromium": 3599,
-      "firefox": 3598,
-      "webkit": 3596
+      "total": 11546,
+      "chromium": 3601,
+      "firefox": 3600,
+      "webkit": 3598
     }
   },
   "greenPlatform": "linux"

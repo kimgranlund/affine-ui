@@ -96,7 +96,7 @@ export function apiFaults(api, commands) {
   for (const [where, list] of Object.entries(want)) {
     const holder = where === 'top' ? api : api.read ?? {};
     for (const [fn, name] of list) if (typeof holder[fn] !== 'function') out.push(`the command ${name} has no function ${where === 'top' ? '' : 'read.'}${fn}`);
-    for (const [k, v] of Object.entries(holder)) if (!(where === 'top' && ['session', 'read'].includes(k)) && !list.some(([fn]) => fn === k)) out.push(`${where === 'top' ? '' : 'read.'}${k}${typeof v === 'function' ? ' is a function with no command' : ' is no command'}`);
+    for (const [k, v] of Object.entries(holder)) if (!(where === 'top' && ['session', 'read', 'transaction'].includes(k)) && !list.some(([fn]) => fn === k)) out.push(`${where === 'top' ? '' : 'read.'}${k}${typeof v === 'function' ? ' is a function with no command' : ' is no command'}`);
   }
   return out;
 }

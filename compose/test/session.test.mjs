@@ -200,3 +200,80 @@ test('the compound commands arrive as primitive steps: markup, wrap, unwrap, dup
   assert.equal(round.run('show @copy --ids')[0].text, s.run('show @checkout --ids')[0].text, 'a printed screen imports to the same ids and prints the same');
   assert.equal(render(s.run('text @form "x"')[0]).includes('try: text @'), true);
 });
+
+test('state set\'s example, the one describe teaches, is a line the kit accepts on a screen in that state (L-507: an agent copied +invalid and the kit refused it)', () => {
+  const row = TABLE.find((r) => r.name === 'state set'), s = createSession({ world, caller: 'agent', doc: fixture() });
+  const [, , , state] = row.example.split(' ');
+  assert.ok(s.run(`state add @checkout ${state} -- the example's state`)[0].ok);
+  const [r] = s.run(`${row.example.split(' -- ')[0]} -- the example as taught`);
+  assert.ok(r.ok, `${row.example}: ${r.error?.message}`);
+});
+
+test('field add: a kind of answer makes its control in a labelled field, inside a form before its actions; the kinds, options and help are held (L-510, Kim\'s pick 2026-12-18)', () => {
+  const s = createSession({ world, caller: 'person', surface: 'ci' }), ok = (line) => { const [r] = s.run(line); assert.ok(r.ok, `${line}: ${r.error?.message}`); };
+  ok('screen add @home "Home"'); ok('form add @signup "Create your account" in @home submit="Sign up"');
+  const kinds = { text: 'ui-input', email: 'ui-input', url: 'ui-input', tel: 'ui-input', search: 'ui-input', number: 'ui-number', long: 'ui-textarea', date: 'ui-date-picker', code: 'ui-otp', file: 'ui-upload', choice: 'ui-select', 'one-of': 'ui-radio-group', yes: 'ui-checkbox', toggle: 'ui-switch' };
+  for (const [kind, tag] of Object.entries(kinds)) {
+    ok(`field add ${kind} @f-${kind} "A ${kind}" in @signup${['choice', 'one-of'].includes(kind) ? ' options="Small,Team plan"' : ''}`);
+    const n = s.doc.nodes[`f-${kind}`], host = s.doc.nodes[n.parent];
+    assert.equal(n.tag, tag, kind); assert.equal(n.attrs.name, `f-${kind}`);
+    if (['yes', 'toggle'].includes(kind)) assert.equal(n.parent, 'signup', `${kind} is its own label`); else assert.deepEqual([host.tag, host.attrs.label], ['ui-field', `A ${kind}`]);
+  }
+  assert.equal(s.doc.nodes['f-email'].attrs.type, 'email'); assert.equal(s.doc.nodes['f-text'].attrs.type, undefined);
+  assert.deepEqual(s.doc.nodes.signup.children.at(-1), 'signup-actions', 'every field went before the actions');
+  assert.match(s.run('show @f-choice')[0].text, /<ui-option value="team-plan">Team plan<\/ui-option>/);
+  assert.match(s.run('show @f-one-of')[0].text, /<ui-radio value="small">Small<\/ui-radio>/);
+  assert.match(s.run('show @signup-actions')[0].text, /<ui-button type="submit" variant="primary">Sign up<\/ui-button>/);
+  const code = (line) => s.run(line)[0].error?.code;
+  assert.equal(code('field add password @pw "Password" in @signup'), 'field');
+  assert.match(s.run('field add password @pw "Password" in @signup')[0].error.message, /the kinds are text, email/);
+  assert.equal(code('field add choice @c "C" in @signup'), 'field', 'a choice needs options');
+  assert.equal(code('field add text @t "T" in @signup options="A,B"'), 'field', 'a text field takes none');
+  assert.equal(code('field add yes @y "Y" in @signup help="no"'), 'field', 'a checkbox has no help');
+  assert.equal(code('field add text @f-text "Again" in @signup'), 'id-taken');
+  assert.equal(code('form add @signup "Again" in @home'), 'id-taken');
+  assert.equal(code('form add @blank "  " in @home'), 'form', 'a form with no name, and a submit with no words (the review of L-510)');
+  assert.equal(code('form add @blank "Blank" in @home submit=" "'), 'form', 'a submit with no words');
+  ok('field add text @last "Last" after @signup-actions'); assert.equal(s.doc.nodes.signup.children.at(-1), 'last-field', 'a place said is kept');
+  ok('field add choice @season "Season" in @signup options="Été,Hiver,夏,冬,C++,C#"');
+  const vals = [...s.run('show @season')[0].text.matchAll(/value="([^"]*)"/g)].map((m) => m[1]);
+  assert.deepEqual(vals, ['été', 'hiver', '夏', '冬', 'c', 'c-2'], 'an option keeps its words in any script, and no two share a value (the review of L-510)');
+});
+
+test('layout app: a screen framed as an app keeps what it held in main, one undo takes the frame away, and a framed screen is refused (L-510)', () => {
+  const s = createSession({ world, caller: 'person', surface: 'ci' }), ok = (line) => { const [r] = s.run(line); assert.ok(r.ok, `${line}: ${r.error?.message}`); };
+  ok('screen add @orders "Orders"'); ok('add p @hello "Hello" in @orders'); ok('add ui-button @go "Go" in @orders');
+  const before = s.digest();
+  ok('layout app @orders --sidebar -- the frame');
+  assert.deepEqual(s.doc.screens[0].children, ['orders-app']);
+  assert.deepEqual(s.doc.nodes['orders-app'].children, ['orders-sidebar', 'orders-header', 'orders-main']);
+  assert.deepEqual(s.doc.nodes['orders-main'].children, ['hello', 'go']);
+  assert.match(s.run('show @orders-header')[0].text, /<h1>Orders<\/h1>/);
+  assert.equal(s.run('layout app @orders')[0].error?.code, 'layout');
+  ok('undo'); assert.equal(s.digest(), before);
+  ok('layout app @orders title="All orders"');
+  assert.deepEqual(s.doc.nodes['orders-app'].children, ['orders-header', 'orders-main'], 'no sidebar unless asked');
+  assert.match(s.run('show @orders-header')[0].text, /All orders/);
+  assert.match(s.run('export @orders base=/')[0].text, /<style>body \{ margin: 0; \}<\/style>/, 'the frame is a page\'s');
+  ok('screen add @plain "Plain"'); ok('add main @own in @plain'); ok('add header @top in @plain');
+  const nested = s.run('layout app @plain')[0];
+  assert.deepEqual([nested.error?.code, nested.error?.teach], ['layout', 'unwrap @own ; layout app @plain -- the frame\'s own main'], 'a screen\'s own main would sit inside the frame\'s (the review of L-510)');
+  ok('remove @own'); assert.equal(s.run('layout app @plain')[0].error?.code, 'layout', 'a header of its own too');
+  ok('screen remove @plain');
+  const replay = createSession({ world, caller: 'person', surface: 'ci', script: s.script() });
+  assert.equal(replay.digest(), s.digest(), 'the script replays to the same document');
+});
+
+test('field add and layout app: a part id an earlier stage of the same line took is minted, recorded in the script, and replays to the same document; a blank label or title is refused (L-512)', () => {
+  const s = createSession({ world, caller: 'person', surface: 'ci' }), ok = (line) => { const [r] = s.run(line); assert.ok(r.ok, `${line}: ${r.error?.message}`); };
+  ok('screen add @home "Home"');
+  ok('add div @e-field in @home ; field add text @e "E" in @home');
+  const field = s.doc.nodes.e.parent;
+  assert.notEqual(field, 'e-field', 'the wanted id was taken by the first stage'); assert.equal(s.doc.nodes[field].tag, 'ui-field');
+  ok('screen add @h "H"'); ok('add div @h-app in @h ; add div @h-main in @h ; layout app @h');
+  assert.ok(!['h-app', 'h-main'].includes(s.doc.screens.find((x) => x.id === 'h').children[0]), 'the frame took minted ids');
+  let n = 0; const replay = createSession({ world, caller: 'person', surface: 'ci', script: s.script(), random: () => (n++ % 97) / 97 });
+  assert.equal(replay.digest(), s.digest(), 'the script records the minted ids');
+  assert.equal(s.run('form add @x "  " in @home submit="Go"')[0].error?.code, 'form');
+  assert.equal(s.run('layout app @home title="  "')[0].error?.code, 'layout');
+});
