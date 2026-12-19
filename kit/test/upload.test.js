@@ -63,6 +63,7 @@ await test('ui-upload geometry at 10, 14 and 22px: the box H tall, the button an
     near(nb.right - nc.right, M, `${F}px narrow: long names, the clear part still ends one margin from the end edge`);
     const ncount = part(n, 'count').getBoundingClientRect();
     eq([nl.getBoundingClientRect().right <= ncount.left + 0.02, ncount.right <= nc.left + 0.02], [true, true], `${F}px narrow: the names, then the count, end before it`);
+    eq([nl.clientWidth > 0, nl.getBoundingClientRect().width > parseFloat(getComputedStyle(nl).paddingInlineEnd) + 0.02], [true, true], `${F}px narrow: some of the names still show beside the count (L-514)`);
   }
 });
 

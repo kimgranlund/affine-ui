@@ -75,6 +75,7 @@ export default defineComponent({
     { name: "--upload-bg", default: "var(--color-mid, whitesmoke)" },
     { name: "--upload-fg", default: "var(--color-ink, black)", note: "The chosen names." },
     { name: "--upload-placeholder-fg", default: "var(--color-faint, darkgray)", note: "The placeholder, while empty." },
+    { name: "--upload-list-basis", default: "var(--control-height, 2.375em)", note: "The room the names start from, one control tall, before they grow into the rest of the row: with several files the count takes its room only after this, and in a row too narrow for both they give way together, so the names never vanish." },
     { name: "--upload-list-padding-inline-end", default: "var(--control-margin, 0.4375em)", note: "After the names, so text ends two margins from the end edge when the clear part is hidden." },
     { name: "--upload-button-height", default: "var(--small-nested-height, calc(24em / 14))", note: "The button and clear parts: nested controls, as a small ui-button. Their fallbacks are over the label's size, their own." },
     { name: "--upload-button-padding-inline", default: "var(--control-margin, 0.5em)" },
