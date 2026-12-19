@@ -2779,13 +2779,16 @@ tbody tr { cursor: pointer; }
   ui-checkbox[size="lg"]:not(:defined, :has(> [data-part="mark"]))::before { width: var(--_checkbox-lg-mark-size); height: calc((var(--_checkbox-lg-mark-size) + var(--_checkbox-lg-glyph-size)) / 2); margin: var(--_checkbox-lg-mark-margin); margin-block-end: calc(var(--_checkbox-lg-mark-margin) + (var(--_checkbox-lg-mark-size) - var(--_checkbox-lg-glyph-size)) / 2); }
   ui-checkbox:state(checked) > [data-part="mark"] { background: var(--_checkbox-checked-mark-bg); border-color: var(--_checkbox-checked-mark-border-color); color: var(--_checkbox-checked-fg); }
   /* Under the pointer, where one can hover, and while held: the mark takes the scale's hover and press steps, a checked one the accent's hover step
-     (the scale names no pressed solid). A disabled one draws neither. */
+     (the scale names no pressed solid). A disabled one draws neither, nor does one whose pointer is on a link or other control in its label,
+     whose click is that element's and does not toggle (L-515; the set is toggle.js's OWN_CLICK: a kit control inside matches it by its tab stop or its editable text). */
   @media (hover: hover) {
-    ui-checkbox:not(:state(disabled)):hover > [data-part="mark"] { background: var(--_checkbox-hover-mark-bg); }
-    ui-checkbox:state(checked):not(:state(disabled)):hover > [data-part="mark"] { background: var(--_checkbox-checked-hover-mark-bg); border-color: var(--_checkbox-checked-hover-mark-border-color); }
+    /* A disabled box takes no pointer (toggle.css), but a link in its label is still followed by a click, as by Enter from its own tab stop (L-515). */
+  ui-checkbox:state(disabled) :is(a[href], area[href]) { pointer-events: auto; }
+  ui-checkbox:not(:state(disabled), :has(:is(a[href], area[href], button, input, select, textarea, summary, [tabindex], [contenteditable]:not([contenteditable="false"])):hover)):hover > [data-part="mark"] { background: var(--_checkbox-hover-mark-bg); }
+    ui-checkbox:state(checked):not(:state(disabled), :has(:is(a[href], area[href], button, input, select, textarea, summary, [tabindex], [contenteditable]:not([contenteditable="false"])):hover)):hover > [data-part="mark"] { background: var(--_checkbox-checked-hover-mark-bg); border-color: var(--_checkbox-checked-hover-mark-border-color); }
   }
-  ui-checkbox:not(:state(disabled)):active > [data-part="mark"] { background: var(--_checkbox-press-mark-bg); }
-  ui-checkbox:state(checked):not(:state(disabled)):active > [data-part="mark"] { background: var(--_checkbox-checked-press-mark-bg); border-color: var(--_checkbox-checked-press-mark-border-color); }
+  ui-checkbox:not(:state(disabled), :has(:is(a[href], area[href], button, input, select, textarea, summary, [tabindex], [contenteditable]:not([contenteditable="false"])):active)):active > [data-part="mark"] { background: var(--_checkbox-press-mark-bg); }
+  ui-checkbox:state(checked):not(:state(disabled), :has(:is(a[href], area[href], button, input, select, textarea, summary, [tabindex], [contenteditable]:not([contenteditable="false"])):active)):active > [data-part="mark"] { background: var(--_checkbox-checked-press-mark-bg); border-color: var(--_checkbox-checked-press-mark-border-color); }
 }
 
 /* <ui-switch>: the track is one mark tall (an icon size: sm F, md between F and S, the default, lg S), in a slot-tall row; the thumb is the track's own. Row, cursor and hidden come from toggle.css.
