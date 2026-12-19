@@ -3,6 +3,8 @@
 
 /* The box pads its inset, so a nested control (S tall) sits one margin from the outer edge, as an icon box in a button does.
    The chosen names fill the room between the two parts and end in an ellipsis; they keep a margin before the end edge, two in all.
+   With two or more, the count part follows them, whole: the list grows from nothing into the room left, so the names give way first;
+   the list starts from one control height of room and grows into the rest, so the names are cut first; in a row too narrow for that, the names and the count give way together, and the clear part stays inside the box.
    While empty the list part draws the placeholder, the hint, in the muted colour; it gives way to the names. The hidden file input is never drawn.
    The nested parts read the button's small size: their fallbacks are over their own font size, the label's 14 at 16. */
 @layer kit {
@@ -18,6 +20,7 @@
     --_upload-bg: var(--upload-bg, var(--color-mid, whitesmoke));
     --_upload-fg: var(--upload-fg, var(--color-ink, black));
     --_upload-placeholder-fg: var(--upload-placeholder-fg, var(--color-faint, darkgray));
+    --_upload-list-basis: var(--upload-list-basis, var(--control-height, 2.375em));
     --_upload-list-padding-inline-end: var(--upload-list-padding-inline-end, var(--control-margin, 0.4375em));
     --_upload-button-height: var(--upload-button-height, var(--small-nested-height, calc(24em / 14)));
     --_upload-button-padding-inline: var(--upload-button-padding-inline, var(--control-margin, 0.5em));
@@ -40,8 +43,9 @@
   ui-upload { box-sizing: border-box; display: flex; align-items: center; gap: var(--_upload-gap); min-width: 0; height: var(--_upload-height); padding-inline: var(--_upload-padding-inline);
     border: var(--_upload-border-width) var(--_upload-border-style) var(--_upload-border-color); border-radius: var(--_upload-radius);
     background: var(--_upload-bg); color: var(--_upload-fg); white-space: nowrap; }
-  ui-upload[hidden], ui-upload > [data-part="clear"][hidden], ui-upload > [data-part="file"] { display: none !important; }
-  ui-upload > [data-part="list"] { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; padding-inline-end: var(--_upload-list-padding-inline-end); }
+  ui-upload[hidden], ui-upload > :is([data-part="count"], [data-part="clear"])[hidden], ui-upload > [data-part="file"] { display: none !important; }
+  ui-upload > [data-part="list"] { flex: 1 1 var(--_upload-list-basis); min-width: 0; overflow: hidden; text-overflow: ellipsis; padding-inline-end: var(--_upload-list-padding-inline-end); }
+  ui-upload > [data-part="count"] { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   ui-upload:state(empty) > [data-part="list"]::before { content: attr(data-placeholder); color: var(--_upload-placeholder-fg); }
   ui-upload > :is([data-part="button"], [data-part="clear"]) { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; flex: none;
     height: var(--_upload-button-height); padding-inline: var(--_upload-button-padding-inline); border: var(--_upload-border-width) solid var(--_upload-button-border-color); border-radius: var(--_upload-button-radius);
@@ -51,7 +55,7 @@
   ui-upload:not(:defined, :has(> [data-part="button"]))::before { content: "Choose file" / ""; box-sizing: border-box; display: flex; align-items: center; flex: none; height: var(--_upload-button-height);
     padding-inline: calc(var(--_upload-button-padding-inline) + var(--_upload-border-width)); color: var(--_upload-button-fg); font-size: var(--_upload-button-font-size); font-weight: var(--_upload-button-font-weight); line-height: var(--_upload-button-line-height); }
   ui-upload[multiple]:not(:defined, :has(> [data-part="button"]))::before { content: "Choose files" / ""; }
-  ui-upload:not(:defined, :has(> [data-part="list"]))::after { content: attr(placeholder) / ""; flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; padding-inline-end: var(--_upload-list-padding-inline-end); color: var(--_upload-placeholder-fg); }
+  ui-upload:not(:defined, :has(> [data-part="list"]))::after { content: attr(placeholder) / ""; flex: 1 1 var(--_upload-list-basis); min-width: 0; overflow: hidden; text-overflow: ellipsis; padding-inline-end: var(--_upload-list-padding-inline-end); color: var(--_upload-placeholder-fg); }
   /* The button and the clear button under the pointer, where one can hover, and while held: the scale's hover and press steps; not while disabled. */
   @media (hover: hover) { ui-upload:not(:state(disabled)) > :is([data-part="button"], [data-part="clear"]):hover { background: var(--_upload-button-hover-bg); } }
   ui-upload:not(:state(disabled)) > :is([data-part="button"], [data-part="clear"]):active { background: var(--_upload-button-press-bg); }
