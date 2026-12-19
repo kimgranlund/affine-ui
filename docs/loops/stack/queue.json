@@ -1,6 +1,6 @@
 {
-  "next": 515,
-  "green": 181,
+  "next": 516,
+  "green": 183,
   "layers": [
     {
       "id": "L-001",
@@ -13953,6 +13953,27 @@
       "checked": "static, upload",
       "commit": "fe53e97",
       "green": "green-181"
+    },
+    {
+      "id": "L-515",
+      "slug": "a-link-inside-a-checkbox-s-label-accepte",
+      "title": "A link inside a checkbox's label: accepted, a tab stop, followed without toggling",
+      "files": [
+        "kit/components/checkbox/checkbox.manifest.ts",
+        "kit/components/checkbox/checkbox.css",
+        "kit/test/checkbox.test.js",
+        "docs/STATE.md"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-19T00:46:51Z",
+      "base": "3298fab",
+      "started": "2026-12-19T00:46:54Z",
+      "before": [],
+      "finished": "2026-12-19T01:08:52Z",
+      "checked": "static",
+      "commit": "cec771b",
+      "green": "green-183"
     }
   ],
   "greenCounts": {
@@ -13961,10 +13982,10 @@
     "firefox": 3557,
     "webkit": 3555,
     "linux": {
-      "total": 11549,
-      "chromium": 3602,
-      "firefox": 3601,
-      "webkit": 3599
+      "total": 11555,
+      "chromium": 3604,
+      "firefox": 3603,
+      "webkit": 3601
     }
   },
   "greenPlatform": "linux"

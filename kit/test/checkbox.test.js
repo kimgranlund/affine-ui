@@ -93,3 +93,54 @@ await test('ui-checkbox: a trusted click on each kind of interactive element ins
     eq(Object.fromEntries(names.map((n, i) => [n, boxes[i].checked])), Object.fromEntries(names.map((n) => [n, n === 'plain' || n === 'contenteditable="false"'])), 'each interactive kind keeps its click, the label text toggles');
   } finally { document.removeEventListener('click', hear); }
 });
+
+// L-515: a link in the label is the page's own link: a tab stop after the box, followed by a click or Enter, and the box neither toggles nor looks as if it would.
+await test('ui-checkbox: a link in its label is a tab stop after the box; a trusted click or Enter follows it, Space leaves the box alone, and a disabled box still lets it be clicked', async () => {
+  const f = await form('<button type="button" id="l513-before">before</button><ui-checkbox name="terms" id="box">I agree to the <a href="#l513-terms" id="ln">terms</a></ui-checkbox>');
+  const box = f.querySelector('#box'), ln = f.querySelector('#ln'), start = location.href;
+  let changes = 0; f.addEventListener('change', () => changes++);
+  try {
+    f.querySelector('#l513-before').focus();
+    await drive([{ press: 'Tab' }]);
+    const first = document.activeElement?.id;
+    await drive([{ press: 'Tab' }]);
+    eq([first, document.activeElement?.id], ['box', 'ln'], 'Tab reaches the box, then the link in its label');
+    await drive([{ press: 'Enter' }]); await settled();
+    eq([location.hash, box.checked, changes], ['#l513-terms', false, 0], 'Enter on the link follows it and does not toggle');
+    history.replaceState(null, '', start);
+    ln.focus(); await drive([{ press: ' ' }]); await settled();
+    eq([box.checked, changes], [false, 0], 'Space on the link does not toggle the box');
+    await drive([{ click: mid(ln) }]); await settled();
+    eq([location.hash, box.checked, changes], ['#l513-terms', false, 0], 'a click on the link follows it and does not toggle');
+    history.replaceState(null, '', start);
+    box.focus(); await drive([{ press: ' ' }]); await settled();
+    eq([box.checked, changes], [true, 1], 'Space on the box still toggles it');
+    box.disabled = true; await settled();
+    await drive([{ click: mid(ln) }]); await settled();
+    eq([location.hash, box.checked, changes], ['#l513-terms', true, 1], 'disabled, the box takes no click but the link in it is still followed by one');
+  } finally { history.replaceState(null, '', start); }
+});
+
+await test('ui-checkbox: under the pointer or held on a link in its label the mark keeps its rest ground; on the label text it takes the hover and press grounds', async () => {
+  const f = await form('<ui-checkbox name="terms" id="box">I agree to the <a href="#l513-look" id="ln">terms</a></ui-checkbox><ui-checkbox name="on" id="on" checked>Keep <a href="#l513-look2" id="ln2">this</a></ui-checkbox>');
+  const hear = (e) => e.preventDefault();
+  document.addEventListener('click', hear);
+  try {
+    const ground = (id) => getComputedStyle(f.querySelector(`#${id} > [data-part="mark"]`)).backgroundColor;
+    await drive([{ move: [0, 0] }]); await settled();
+    const rest = [ground('box'), ground('on')];
+    const text = (id) => { const b = f.querySelector(`#${id} > [data-part="mark"]`).getBoundingClientRect(); return [Math.round(b.right + 4), Math.round(b.top + b.height / 2)]; };
+    const looks = {};
+    for (const [id, link] of [['box', 'ln'], ['on', 'ln2']]) {
+      await drive([{ move: mid(f.querySelector(`#${link}`)) }]); await settled();
+      const overLink = ground(id);
+      await drive([{ down: mid(f.querySelector(`#${link}`)) }]); await settled();
+      const heldLink = ground(id);
+      await drive([{ release: true }, { move: text(id) }]); await settled();
+      const overText = ground(id);
+      await drive([{ move: [0, 0] }]); await settled();
+      looks[id] = [overLink, heldLink, overText !== ground(id)];
+    }
+    eq(looks, { box: [rest[0], rest[0], true], on: [rest[1], rest[1], true] }, 'on the link the mark is at rest, unchecked and checked; on the text it changes');
+  } finally { document.removeEventListener('click', hear); await drive([{ move: [0, 0] }]); }
+});
