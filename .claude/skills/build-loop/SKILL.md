@@ -11,7 +11,7 @@ What 2026-11-22 showed: the orchestrator is the serial bottleneck and the source
 
 Rules live in the root `AGENTS.md`, the folder `CONTEXT.md` files and the manifests; agents read them. Briefs follow `.claude/skills/build-loop/briefs.md`. All bookkeeping is `node scripts/loop.mjs`: never make or remove a worktree, commit, merge or write a time by hand.
 
-**Before starting a lane, ask whether the user is waiting on the result.** If so it is a stack layer, not a lane: one purpose, in the served tree, through `node scripts/stack.mjs` (`add`, `start`, `done`); a `batch` at a pause gives the full check, the tag and the pages to publish from (`.claude/CONTEXT.md`).
+**Before starting a lane, ask whether the user is waiting on the result.** If so it is a stack layer, not a lane: one purpose, in the served tree, through `node scripts/stack.mjs` (`add`, `start`, `done`); `node scripts/touched.mjs` checks what it touched, the nightly session the whole (D237); a `batch` before a release gives the tag and the pages to publish from (`.claude/CONTEXT.md`).
 
 ## Lanes
 
@@ -36,17 +36,16 @@ Pick the agent by the work: a `builder` for a repeated change or a mechanical la
 4. Look, for what a page shows: the demo and the jig in the browser pane, both colour schemes, the console. Say it is one Chromium engine and your own eye.
 5. A lane behind the queue takes `loop/next` in with `node scripts/loop.mjs sync <slug>`, then gates on the merged tree: `finish` refuses a lane that does not hold the current `loop/next`, or whose tip is not its last green gate.
 
-## The stack layer's cycle (add, start, build, done, batch, review)
+## The stack layer's cycle (add, start, build, review, done, push)
 
-The repo is public (D135, remote `origin`); a stack layer runs this way (`node scripts/stack.mjs`, D48):
+The repo is public (D135, remote `origin`); a stack layer runs this way (`node scripts/stack.mjs`, D48). Quick and Standard work takes none: one commit, its message the record (D238).
 
 0. `stack.mjs add` queues it with its scope, `stack.mjs start <id>` makes it active.
 1. Brief the `builder` (briefs.md, "A stack layer, to the builder"); it leaves the stack layer uncommitted. Builders in parallel need `stack.mjs start <id> --worktree`: each builds in `.claude/worktrees/stack-<id>`, and `done` rebases, gates there and fast-forwards `main` (alone, refusing a dirty scope).
-2. `stack.mjs done <id>`: build and static check, and the tests only when `--only` names them; WebKit is owed on a locked screen. It commits the stack layer.
-3. `stack.mjs batch`: the full check on a clean snapshot, tagged `green-<n>`; on a locked screen it refuses.
-4. The `reviewer`, on the stack layer's range in its own clone (briefs.md, "A stack layer, to the reviewer"). You record its verdict in `docs/STATE.md`.
-5. Findings become a fix stack layer, "Review fixes, L-<n>: ...". A plan defect, or a fix that would break a decision, goes to the user first as a Q id in the register; never build around it.
-6. After a green batch, run Claude's `/code-review` locally on the range since the last push, then open a pull request into main from a `claude/…` branch with auto-merge on (`.github/CONTEXT.md`, D226; never the `loop/*` branches): `.claude/settings.json` denies a tag, force or `--no-verify` push and `npm publish` to every agent. GitHub runs `static` and `lane`, merges, and `green-tag` tags the record.
+2. `/code-review` on the uncommitted diff; its findings are fixed in this stack layer, never a new one (D238).
+3. `node scripts/touched.mjs --dry` names the tests: `stack.mjs done <id> --only <names>` runs the build, static check and those tests (a full plan: `stack.mjs test <id>` first); it commits the stack layer. No batch (D237). Deep work then gets the `reviewer` on that commit (briefs.md, "A stack layer, to the reviewer"); its blocking findings go back into the same stack layer by `redo`, `start`, `done` (`/review-cycle`).
+4. A plan defect, or a fix that would break a decision, goes to the user first as a Q id in the register; never build around it.
+5. Open a pull request into main from a `claude/…` branch with auto-merge on (`.github/CONTEXT.md`, D226; never the `loop/*` branches): `.claude/settings.json` denies a tag, force or `--no-verify` push and `npm publish` to every agent. GitHub runs `static` and `lane`, then merges.
 
 ## Review, by risk, never waited on
 

@@ -1,6 +1,6 @@
 {
-  "next": 520,
-  "green": 189,
+  "next": 521,
+  "green": 190,
   "layers": [
     {
       "id": "L-001",
@@ -14085,6 +14085,45 @@
       "checked": "static, popup-room,date-picker",
       "commit": "13a21f2",
       "green": "green-188"
+    },
+    {
+      "id": "L-520",
+      "slug": "touched-tests-per-pull-request-the-full-",
+      "title": "Touched tests per pull request, the full check nightly; review findings fixed inside the stack layer (D237, D238)",
+      "files": [
+        ".github/CONTEXT.md",
+        ".github/INDEX.md",
+        ".github/pull_request_template.md",
+        "scripts/lane-gate.mjs",
+        "scripts/test/lane-gate.test.mjs",
+        "scripts/check/agents.mjs",
+        "scripts/stack.mjs",
+        "scripts/CONTEXT.md",
+        "AGENTS.md",
+        "INSTRUCTIONS.md",
+        ".claude/CONTEXT.md",
+        ".claude/skills/review-cycle/SKILL.md",
+        ".claude/skills/build-loop/SKILL.md",
+        ".claude/skills/add-component/SKILL.md",
+        ".claude/agents/builder.md",
+        "docs/decisions.md",
+        "docs/STATE.md",
+        "scripts/touched.mjs",
+        "scripts/test/touched.test.mjs",
+        "scripts/INDEX.md",
+        "scripts/check.mjs",
+        ".claude/skills/build-loop/briefs.md"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-19T05:54:05Z",
+      "base": "dc8dbda",
+      "started": "2026-12-19T05:54:05Z",
+      "before": [],
+      "finished": "2026-12-19T06:23:42Z",
+      "checked": "static",
+      "commit": "8f93e75",
+      "green": "green-190"
     }
   ],
   "greenCounts": {
@@ -14093,7 +14132,7 @@
     "firefox": 3557,
     "webkit": 3555,
     "linux": {
-      "total": 11606,
+      "total": 11607,
       "chromium": 3621,
       "firefox": 3620,
       "webkit": 3618
