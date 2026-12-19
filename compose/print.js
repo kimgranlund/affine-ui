@@ -6,7 +6,8 @@
  *   print(doc, screen, { state?, ids?, only? }) → { markup, lines, problems }   `only`: a node's id, to print that node alone (every copy an `each` made)
  *   dataFor(doc, screen, state?) → the data that state reads: the document's, with the state's own over it (objects merged, lists replaced)
  *
- * A state's patch on a node: `hidden` leaves it out, `attrs` go over its own (null takes one away), `text` replaces its text, or an element's children.
+ * A state's patch on a node: `hidden` true leaves it out, false takes away the `hidden` attribute the base gives it (`state set --show`), `attrs` go over
+ * its own (null takes one away; one the patch sets is its own word, `hidden` too), `text` replaces its text, or an element's children.
  * A bind on an element: `each` writes one copy per item of a list, and below it `$item` and `$index` are paths; `attrs` writes a value per
  * attribute (false and null leave it out, true writes it bare); `text` replaces its children with the value. A patch is applied after a bind.
  * A path that leads nowhere, or an `each` that is no list, is a problem `{ node, code: 'binding', message }` and writes nothing.
@@ -59,6 +60,7 @@ export function resolve(doc, screen, state = 'base') {
         const v = read(path, sc);
         if (v === undefined) miss(path, name); else if (v === false || v === null) delete attrs[name]; else attrs[name] = v === true ? true : typeof v === 'object' ? JSON.stringify(v) : String(v);
       }
+      if (patch.hidden === false) delete attrs.hidden;
       for (const [name, v] of Object.entries(patch.attrs ?? {})) { if (v === null) delete attrs[name]; else attrs[name] = v; }
       /** @type {Resolved[]} */ let children;
       if (patch.text !== undefined) children = [{ id: `${id}:text`, text: patch.text }];

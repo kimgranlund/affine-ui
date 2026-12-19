@@ -1,0 +1,14 @@
+# An app screen in a shell, with a block and patterns: the script the browser check draws beside the checkout (scripts/check/compose-pages.mjs).
+screen add @orders "Orders" -- the list a shop keeps
+document rename "Shop"
+data set orders [{"id":"A-1","total":"$40","state":"Paid"},{"id":"A-2","total":"$12","state":"Open"}]
+add shell-app @app in @orders
+markup "<shell-app-sidebar data-node=\"sidebar\"><div data-part=\"head\">Shop</div><nav data-part=\"body\" aria-label=\"Sections\"><a class=\"nav-item\" data-node=\"nav-orders\" href=\"#orders\" aria-current=\"page\"><span data-part=\"label\">Orders</span></a><a class=\"nav-item\" href=\"#customers\"><span data-part=\"label\">Customers</span></a></nav></shell-app-sidebar>" in @app
+add header @top in @app ; add h1 @title "Orders" in @top
+add main @body in @app
+markup "<div class=\"alert\" data-node=\"note\" role=\"status\"><div data-part=\"body\"><h2 data-part=\"heading\">Two orders today</h2><p data-part=\"description\">One is still open.</p></div></div>" in @body
+markup "<table class=\"table\" data-node=\"list\"><caption>Orders</caption><thead><tr><th scope=\"col\">Order</th><th scope=\"col\" data-figure>Total</th><th scope=\"col\">State</th></tr></thead><tbody data-node=\"rows\"><tr data-node=\"row\"><td data-node=\"row-id\"></td><td data-node=\"row-total\" data-figure></td><td><span class=\"badge\" data-node=\"row-state\"></span></td></tr></tbody></table>" in @body
+bind @row each=orders ; bind @row-id text=$item.id ; bind @row-total text=$item.total ; bind @row-state text=$item.state
+markup "<div class=\"empty\" data-node=\"none\" hidden><div data-part=\"head\"><h2 data-part=\"heading\">No orders yet</h2><p data-part=\"description\">Orders appear here when a customer pays.</p></div></div>" in @body
+markup "<block-dialog data-node=\"export\"><ui-button data-part=\"trigger\">Export</ui-button><dialog data-part=\"dialog\" class=\"dialog\" aria-labelledby=\"export-h\"><div data-part=\"head\"><h2 data-part=\"heading\" id=\"export-h\">Export the orders</h2></div><p>A CSV of every order.</p><form method=\"dialog\" data-part=\"actions\"><ui-button type=\"submit\" value=\"cancel\">Cancel</ui-button><ui-button type=\"submit\" variant=\"primary\" value=\"export\">Export</ui-button></form></dialog></block-dialog>" in @top
+state add @orders empty ; state data @orders empty orders [] ; state set @orders empty @note --hide ; state set @orders empty @list --hide ; state set @orders empty @none --show

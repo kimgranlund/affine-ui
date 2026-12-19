@@ -406,7 +406,13 @@ await test('block-trigger panel: a modal dialog opened from inside leaves the pa
   panel.querySelector('#first').focus();
   dialog.showModal(); await wait(30);
   eq([dialog.contains(document.activeElement), isOpen(panel)], [true, true], 'a script\'s showModal: the panel stays open');
+  // Focus coming back is no sign that the dismissal is: Chromium and Firefox return it inside close() itself, and the panel mounts its dismissal again
+  // a task after the dialog's close event (#under). A press sent before that lands on no dismiss layer (green-160, green-172, PR 34): wait for the close
+  // event, then for the block's held work, the remount among it.
+  const shut = new Promise((resolve) => dialog.addEventListener('close', resolve, { once: true }));
   document.activeElement.blur(); dialog.close();
+  await shut;
+  await t.settled;
   await until(() => document.activeElement?.id === 'first', 1000);
   eq([document.activeElement?.id, isOpen(panel)], ['first', true], 'closed with focus on nothing: focus is back on the last control in the panel');
   const [x, y] = [Math.round(w / 2), Math.round(vh / 2)];
