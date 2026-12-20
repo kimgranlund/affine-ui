@@ -612,7 +612,7 @@ if (!process.argv.includes('--static')) {
     // Taps on popups (2026-12-20, "Real touch" in docs/STATE.md, Not verified): in a touch context, as above, a tap opens a menu and a tapped item is clicked and closes it,
     // a tap opens a popover and one away closes it, a tap toggles a listbox option, a tap picks a tree item, and a tap on the trigger block's handle opens its panel and one away
     // closes it. Each read is taken before its tap too and must differ, so a state no tap reached fails.
-    if (!partial || ['hover-press', 'menu', 'popover', 'listbox', 'tree', 'block-trigger'].some((n) => only.has(n))) {
+    if (!partial || ['hover-press', 'button', 'input', 'menu', 'menu-item', 'popover', 'listbox', 'option', 'tree', 'tree-item', 'block-trigger', 'block-trigger-handle'].some((n) => only.has(n))) {
       const what = `${name}: a tap, in a touch context, opens a menu and clicks its item, opens and dismisses a popover and the trigger block's panel, toggles a listbox option and picks a tree item`;
       const touch = await browser.newContext({ hasTouch: true, ...(name === 'chromium' ? { isMobile: true } : {}) });
       try {
