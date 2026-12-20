@@ -255,6 +255,34 @@ await test('ui-listbox: a ui-field names it', async () => {
 
 // Review fixes (docs/loops/listbox-fix): the first press, an option with an empty value, options in a hidden group, a reconnect,
 // and the lines no test guarded (Cmd+A, a held Space, typed keys never extending).
+await test('ui-listbox: multiple mode: a click, Space, Shift with an arrow and Ctrl+A keep the kept values whose option is hidden or absent; a script\'s write sets the whole selection', async () => {
+  const el = await mount(`<ui-listbox aria-label="Toppings" multiple>${opts([['a', 'Anchovies'], ['b', 'Basil'], ['c', 'Capers'], ['d', 'Dill']])}</ui-listbox>`), log = changes(el);
+  const at = (v) => el.querySelector(`ui-option[value="${v}"]`), settle = async () => { await el.settled; await wait(0); };
+  const back = async () => { at('b').hidden = false; el.insertAdjacentHTML('beforeend', '<ui-option value="zz">Zed</ui-option>'); await settle(); };
+  const away = async () => { at('b').hidden = true; el.querySelector('ui-option[value="zz"]')?.remove(); await settle(); };
+  el.values = ['a', 'b', 'zz'];
+  await settle(); await away();
+  eq(el.values, ['a'], 'Basil hidden and Zed absent: neither is read');
+  await drive([{ click: mid(at('c')) }]); await settle();
+  eq([el.values, log.at(-1)], [['a', 'c'], '["a","c"]'], 'a click on Capers: the event lists what is read');
+  await back();
+  eq(el.values, ['a', 'b', 'c', 'zz'], 'a click: the hidden and the absent value were kept');
+  await away(); el.focus(); await keys('Home', 'Space'); await settle();
+  eq(el.values, ['c'], 'Space on Anchovies releases it');
+  await back();
+  eq(el.values, ['b', 'c', 'zz'], 'Space: the hidden and the absent value were kept');
+  await away(); await keys('Home', 'Shift+ArrowDown'); await settle();
+  eq(el.values, ['a', 'c'], 'Shift with Down from Anchovies adds the next drawn option');
+  await back();
+  eq(el.values, ['a', 'b', 'c', 'zz'], 'Shift with an arrow: the hidden and the absent value were kept');
+  el.values = ['b', 'zz']; await away(); await keys('Control+a'); await settle();
+  eq(el.values, ['a', 'c', 'd'], 'Ctrl+A selects every drawn option');
+  await back();
+  eq(el.values, ['a', 'b', 'c', 'd', 'zz'], 'Ctrl+A: the hidden and the absent value were kept');
+  await away(); el.setValues(['d']); await settle(); await back();
+  eq(el.values, ['d'], 'setValues writes the whole selection');
+});
+
 const LETTERS = 'abcdefghijklmnopqrstuvwxy'.split('').map((c) => [c, c.toUpperCase()]);
 // drive() has no wheel step: the list is scrolled by script, which leaves it as a wheel does (scrolled, unfocused). WebKit off screen
 // may hit-test a press against the scroll it had before (the press lands on the listbox, not a row) until the pointer moves over it.

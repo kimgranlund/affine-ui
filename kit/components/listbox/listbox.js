@@ -23,10 +23,10 @@
  *           the active option and a click selects the clicked one (reason `item-press`). A refusal leaves the selection; the active option moves.
  *   multiple: the keys above move the active option only; Space toggles it and a click toggles the clicked one (`item-press`); Shift
  *           with a move selects every enabled option from where it was to where it lands (`list-navigation`); Ctrl+A or Cmd+A selects
- *           every enabled option (`list-navigation`).
+ *           every enabled option (`list-navigation`). Each keeps a kept value whose option is hidden or absent, as in ui-toggle-group.
  *   setValue(valueOrLabel)  an action, reason `imperative`: selects that option alone (by value, else by label ignoring case).
  *   setValues(list)         an action, reason `imperative`: selects the options the list names (each by value, else by label); in single
- *                           mode the first. Both return true if the selection changed, false when disabled, naming no enabled option, no change or refused.
+ *                           mode the first, and set the whole selection. Both return true if the selection changed, false when disabled, naming no enabled option, no change or refused.
  * A property write, a form reset, the value attribute and options coming or going fire nothing. `items()` lists the options for an agent.
  * The form gets the value (single), or one entry per selected value under `name` (multiple); nothing when none is selected. Required:
  * an empty `value` in single mode (none, or an option whose value is '', as in ui-select), none selected in multiple mode, is valueMissing.
@@ -167,7 +167,10 @@ export class UIListbox extends UIFormElement {
     }
     const next = Object.freeze(order);
     if (same(next, this.values)) return false;
-    return this.proposeChange('values', next, { reason: /** @type {any} */ (reason), event });
+    // A person's change (a click, a key) keeps the values it did not touch whose option is hidden or absent, as in ui-toggle-group; a write
+    // by a script or an agent sets the whole selection.
+    const write = reason === 'imperative' ? undefined : () => { const drawn = new Set(this.options.map((o) => this.#valueOf(o))); this.#chosen.value = Object.freeze([...this.#kept().filter((v) => !drawn.has(v)), ...next]); };
+    return this.proposeChange('values', next, { reason: /** @type {any} */ (reason), event, write });
   }
 
   /** The option a value or a label names (a value first, a label ignoring case after), or null. @param {string} text */
