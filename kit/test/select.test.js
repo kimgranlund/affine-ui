@@ -1419,3 +1419,84 @@ await test('ui-select: geometry at 10, 14 and 22px: the box is H tall, its text 
     near(b.right - (g.left + g.width / 2), H / 2, 'and centred on H / 2 from the end edge');
   }
 });
+
+const days = (attrs = '') => `<ui-select name="day" aria-label="Days"${attrs} multiple><div data-part="list"><ui-option value="mon">Monday</ui-option><ui-option value="tue">Tuesday</ui-option><ui-option value="wed" disabled>Wednesday</ui-option><ui-option value="thu">Thursday</ui-option></div></ui-select>`;
+const boxText = (box) => box.querySelector(':scope > [data-part="value"]').textContent;
+const entries = (f, name) => new FormData(f).getAll(name);
+
+await test('ui-select multiple: a press toggles an option and the list stays open; the box names them in option order; the form gets an entry each; a reset returns to the attribute', async () => {
+  const f = await form(days(' placeholder="Any day" required'));
+  const box = f.querySelector('ui-select'), [mon, tue, wed, thu] = optionsOf(box), log = [];
+  box.addEventListener('beforechange', (e) => log.push([e.detail.key, [...e.detail.value], e.detail.reason]));
+  box.addEventListener('change', () => log.push(['change', entries(f, 'day')]));
+  eq([box.values, box.value, boxText(box), entries(f, 'day'), box.validity.valueMissing, box.validationMessage, listOf(box).getAttribute('aria-multiselectable')], [[], '', 'Any day', [], true, 'Please select an item in the list.', 'true'], 'nothing chosen at first');
+  await drive([{ click: mid(box) }]); await settled();
+  await drive([{ click: mid(thu) }]); await settled();
+  eq([isOpen(box), box.values, boxText(box), thu.internals.ariaSelected, box.checkValidity()], [true, ['thu'], 'Thursday', 'true', true], 'one chosen, the list open');
+  await drive([{ click: mid(mon) }, { click: mid(wed) }]); await settled();
+  eq([isOpen(box), box.values, box.value, boxText(box), entries(f, 'day')], [true, ['mon', 'thu'], 'mon', 'Monday, Thursday', ['mon', 'thu']], 'in option order, whatever order they were chosen in; a disabled one is not taken');
+  await drive([{ move: mid(tue) }]); await settled();
+  eq([getComputedStyle(mon).backgroundColor === color('var(--color-track)'), getComputedStyle(tue).backgroundColor === color('var(--color-track)')], [true, false], 'a chosen row keeps its own ground, the row under the pointer its tint');
+  await drive([{ click: mid(thu) }]); await settled();
+  eq([isOpen(box), box.values, thu.internals.ariaSelected], [true, ['mon'], 'false'], 'a second press takes it out');
+  eq(log, [['values', ['thu'], 'item-press'], ['change', ['thu']], ['values', ['mon', 'thu'], 'item-press'], ['change', ['mon', 'thu']], ['values', ['mon'], 'item-press'], ['change', ['mon']]], 'one change each');
+  await drive([{ click: mid(box) }]); await settled();
+  eq([isOpen(box), box.values], [false, ['mon']], 'a press on the box closes it and keeps the choice');
+  f.reset(); await soon();
+  eq([box.values, boxText(box), entries(f, 'day')], [[], 'Any day', []], 'a reset empties it');
+  box.setAttribute('value', 'tue'); await soon();
+  eq([box.values, boxText(box)], [['tue'], 'Tuesday'], 'the value attribute is its start');
+  box.values = ['mon']; f.reset(); await soon();
+  eq(box.values, ['tue'], 'and what a reset returns to');
+});
+
+await test('ui-select multiple: the keys: Enter and Space toggle, Alt+Up, Tab and Escape close and toggle nothing; a refused toggle changes nothing and the list stays; a release after the opening press toggles', async () => {
+  const f = await form(`${days()}<span id="after" tabindex="0">after</span>`), box = f.querySelector('ui-select'), [mon, tue] = optionsOf(box);
+  eq([box.values, boxText(box)], [[], ''], 'no placeholder: still nothing is chosen for the person');
+  box.focus();
+  await press('ArrowDown', 'ArrowDown', 'Enter'); await settled();
+  eq([isOpen(box), box.values], [true, ['mon']], 'Enter toggles the active option');
+  await press('ArrowDown', 'Space', 'Space', 'Space'); await settled();
+  eq([isOpen(box), box.values], [true, ['mon', 'tue']], 'Space three times: in, out, in');
+  await press('End', 'Alt+ArrowUp'); await settled();
+  eq([isOpen(box), box.values], [false, ['mon', 'tue']], 'Alt+Up closes and toggles nothing');
+  await press('ArrowDown'); await settled();
+  eq([isOpen(box), box.getAttribute('aria-activedescendant') === mon.id], [true, true], 'it opens on the first chosen option');
+  await press('End', 'Escape'); await settled();
+  eq([isOpen(box), box.values], [false, ['mon', 'tue']], 'Escape');
+  await press('ArrowDown', 'End', 'Tab'); await settled();
+  eq([isOpen(box), box.values, document.activeElement?.id], [false, ['mon', 'tue'], 'after'], 'Tab closes it, toggles nothing and moves on');
+  box.addEventListener('beforechange', (e) => e.preventDefault(), { once: true });
+  await drive([{ click: mid(box) }]); await settled();
+  await drive([{ click: mid(tue) }]); await settled();
+  eq([isOpen(box), box.values], [true, ['mon', 'tue']], 'refused: as it was, the list open');
+  await press('Escape'); await settled();
+  const at = mid(box); await drive([{ down: at }]); await settled();
+  await drive([{ move: mid(tue) }, { up: mid(tue) }]); await settled();
+  eq([isOpen(box), box.values], [true, ['mon']], 'a press on the box released over an option toggles it once');
+  await press('Escape');
+});
+
+await test('ui-select multiple: written values, setValues and setValue, options that come and go, what the browser restores, and multiple turned off', async () => {
+  const f = await form(days()), box = f.querySelector('ui-select'), log = [];
+  box.addEventListener('beforechange', (e) => log.push([e.detail.key, e.detail.reason])); box.addEventListener('change', () => log.push('change'));
+  box.values = ['thu', 'fri', 'mon', 'mon']; await soon();
+  eq([box.values, Object.isFrozen(box.values), log], [['mon', 'thu'], true, []], 'a write: option order, each once, an unknown one not read, no event');
+  listOf(box).insertAdjacentHTML('beforeend', '<ui-option value="fri">Friday</ui-option>'); await soon();
+  eq([box.values, boxText(box), entries(f, 'day')], [['mon', 'thu', 'fri'], 'Monday, Thursday, Friday', ['mon', 'thu', 'fri']], 'an option that arrives with a kept value is chosen');
+  optionsOf(box)[0].remove(); await soon();
+  eq([box.values, entries(f, 'day')], [['thu', 'fri'], ['thu', 'fri']], 'one that leaves takes its value out');
+  eq([box.setValues(['friday', 'tue', 'wed', 'none']), box.values], [true, ['tue', 'fri']], 'setValues: by value or label, without the disabled and the unknown');
+  eq([box.setValues(['none']), box.setValues(['tue', 'fri']), box.values], [false, false, ['tue', 'fri']], 'naming nothing, or the same: no change');
+  eq([box.setValue('Thursday'), box.values, box.setValues([]), box.values], [true, ['thu'], true, []], 'setValue chooses that one alone; an empty list empties it');
+  eq(log.filter((l) => l !== 'change'), [['values', 'imperative'], ['values', 'imperative'], ['values', 'imperative']], 'each an action');
+  const kept = new FormData(); kept.append('day', 'tue'); kept.append('day', 'fri');
+  box.formStateRestoreCallback(kept, 'restore'); await soon();
+  eq(box.values, ['tue', 'fri'], 'restored');
+  const other = await mount('<ui-select aria-label="One" value="b"><div data-part="list"><ui-option value="a">A</ui-option><ui-option value="b">B</ui-option></div></ui-select>');
+  eq([other.values, other.setValues(['a']), listOf(other).hasAttribute('aria-multiselectable')], [['b'], false, false], 'single: values holds the one, setValues does nothing');
+  other.multiple = true; await soon(); other.values = ['a', 'b']; await soon();
+  eq(boxText(other), 'A, B', 'multiple turned on');
+  other.multiple = false; await soon();
+  eq([other.values, boxText(other), listOf(other).hasAttribute('aria-multiselectable')], [['b'], 'B', false], 'and off: the one choice again');
+});
