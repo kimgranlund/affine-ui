@@ -544,3 +544,51 @@ await test('ui-slider: right to left, one thumb and two: the mirror of left to r
     eq(Math.abs(first() - 10) <= 1, true, 'a press a tenth from the right edge is a tenth');
   }
 });
+
+await test('ui-slider vertical: the horizontal one on its side, at every size and 10, 14 and 22px, one handle and two, in both directions of text', async () => {
+  for (const F of [10, 14, 22]) for (const size of ['sm', 'md', 'lg']) for (const dir of ['ltr', 'rtl']) for (const more of ['value="25"', 'range value="25/60"']) {
+    const root = await mount(`<div class="scope" style="font-size:${F}px"><ui-slider size="${size}" aria-label="h" ${more}></ui-slider><div dir="${dir}"><ui-slider orientation="vertical" size="${size}" aria-label="v" ${more}></ui-slider></div></div>`);
+    await settled();
+    const [h, v] = root.querySelectorAll('ui-slider'), a = h.getBoundingClientRect(), b = v.getBoundingClientRect();
+    const parts = more.startsWith('range') ? ['track', 'thumb', 'low'] : ['track', 'thumb'], at = (el, p) => el.querySelector(`:scope > [data-part="${p}"]`).getBoundingClientRect();
+    eq([b.width, b.height], [a.height, a.width], 'one control wide, as tall as the other is wide');
+    // Along it (from the min, the length), then across it (from the edge, the thickness).
+    eq(parts.map((p) => { const r = at(v, p); return [b.bottom - r.bottom, r.height, r.left - b.left, r.width].map(q16); }), parts.map((p) => { const r = at(h, p); return [r.left - a.left, r.width, r.top - a.top, r.height].map(q16); }), `${F}px ${size} ${dir} ${more}`);
+    const paint = (el) => getComputedStyle(el.querySelector('[data-part="track"]'));
+    eq([paint(v).backgroundImage, paint(v).transform], [paint(h).backgroundImage.replace('to right', 'to top'), 'none'], 'the fill runs up');
+  }
+});
+
+await test('ui-slider vertical: a press and a drag are read up the height, the keys are not mirrored right to left, and it says it is vertical', async () => {
+  for (const dir of ['ltr', 'rtl']) {
+    const root = await mount(`<div dir="${dir}"><ui-slider orientation="vertical" value="50" aria-label="Treble"></ui-slider></div>`), el = root.firstElementChild;
+    await settled();
+    el.scrollIntoView({ block: 'center' });
+    const b = el.getBoundingClientRect(), x = Math.round(b.left + b.width / 2), y = (share) => Math.round(b.bottom - b.height * share), log = [], near = (n) => Math.abs(Number(el.value) - n) <= 2;
+    for (const type of ['input', 'change']) el.addEventListener(type, () => log.push(type));
+    eq([el.internals.ariaOrientation, getComputedStyle(el).touchAction], ['vertical', 'pan-x'], 'its orientation; a sideways swipe scrolls');
+    await drive([{ down: [x, y(0.2)] }]); await settled();
+    eq([near(20), log], [true, ['input']], `${dir}: a press a fifth up is 20: ${el.value}`);
+    await drive([{ move: [x, y(0.8)] }, { up: [x, y(0.8)] }]); await settled();
+    eq([near(80), log], [true, ['input', 'input', 'change']], `${dir}: dragged up to 80: ${el.value}`);
+    el.value = '50'; el.focus();
+    for (const [key, want] of [['ArrowUp', '51'], ['ArrowRight', '52'], ['ArrowDown', '51'], ['ArrowLeft', '50'], ['Home', '0'], ['End', '100']]) { await drive([{ press: key }]); eq([key, el.value], [key, want], dir); }
+    el.orientation = 'horizontal'; await settled();
+    eq([el.internals.ariaOrientation, getComputedStyle(el).touchAction, el.getBoundingClientRect().width > el.getBoundingClientRect().height], [null, 'pan-y', true], 'and back');
+  }
+});
+
+await test('ui-slider vertical range: each handle says it is vertical, and a press takes the nearer one', async () => {
+  const root = await mount('<div><ui-slider orientation="vertical" range value="20/80" aria-label="Band"></ui-slider></div>'), el = root.firstElementChild;
+  await settled();
+  el.scrollIntoView({ block: 'center' });
+  const [low, high] = ends(el), b = el.getBoundingClientRect(), way = () => [el.internals.ariaOrientation, ...[low, high].map((t) => t.getAttribute('aria-orientation'))];
+  eq(way(), [null, 'vertical', 'vertical'], 'the group has none, its sliders have');
+  const press = async (share) => { await drive([{ click: [Math.round(b.left + b.width / 2), Math.round(b.bottom - b.height * share)] }]); await settled(); return el.value.split('/').map(Number); };
+  const one = await press(0.3); eq([Math.abs(one[0] - 30) <= 2, one[1], document.activeElement === low], [true, 80, true], 'near the bottom, the low end');
+  const two = await press(0.95); eq([two[0], Math.abs(two[1] - 95) <= 2, document.activeElement === high], [one[0], true, true], 'near the top, the high end');
+  el.range = false; await settled();
+  eq([el.internals.ariaOrientation, high.hasAttribute('aria-orientation')], ['vertical', false], 'without range the element says it');
+  el.range = true; await settled();
+  eq(ends(el).map((t) => t.getAttribute('aria-orientation')), ['vertical', 'vertical'], 'and a handle made again says it too');
+});

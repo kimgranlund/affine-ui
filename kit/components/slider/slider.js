@@ -14,6 +14,7 @@
  * The class keeps one custom property on the element, --pn: the value as a share of the range, which the track
  * and the thumb are drawn from.
  * Right to left (the computed direction) the range runs from the right edge: the track, the thumbs, the press and Left and Right are mirrored; Up, Down, the Page keys, Home and End are not.
+ * `orientation="vertical"` stands it up, the min at the bottom, in either direction of text: the press is read up the height, Up and Right are more, and touch-action is pan-x.
  * Keys: Right and Up one step more, Left and Down one less, Page Up and Page Down ten steps, Home and End the ends.
  * A press anywhere jumps the thumb there and captures the pointer; input fires on each change while moving, and
  * change once on release, only if the value differs from the last one committed (or at once for a key). A cancelled pointer
@@ -57,11 +58,12 @@ export class UISlider extends UIFormElement {
     step: { type: Number, default: 1 },
     size: { type: String, values: ['sm', 'md', 'lg'], default: 'md' },
     range: Boolean,
+    orientation: { type: String, values: ['horizontal', 'vertical'], default: 'horizontal' },
   };
   static phrases = { lowEnd: 'Minimum', highEnd: 'Maximum' };
   static resets = [];
   /** What an agent sees and may do (AgentDescriptor, ../../core/element.js). A drag is reported once, at its change. */
-  static agent = Object.freeze({ component: 'slider', key: 'value', state: Object.freeze(['min', 'max', 'step', 'range']), actions: Object.freeze(['setValue', 'increment', 'decrement']), commits: Object.freeze(['value']) });
+  static agent = Object.freeze({ component: 'slider', key: 'value', state: Object.freeze(['min', 'max', 'step', 'range', 'orientation']), actions: Object.freeze(['setValue', 'increment', 'decrement']), commits: Object.freeze(['value']) });
   static parts = {
     low: { tag: 'span', at: /** @type {const} */ ('start'), attrs: { role: 'slider' } },
     track: { tag: 'span', at: /** @type {const} */ ('end'), attrs: { 'aria-hidden': 'true' } },
@@ -177,7 +179,9 @@ export class UISlider extends UIFormElement {
     const self = /** @type {any} */ (this);
     /** @param {HTMLElement} el @param {Record<string, string | null>} attrs */
     const set = (el, attrs) => { for (const [k, v] of Object.entries(attrs)) if (v === null) el.removeAttribute(k); else if (el.getAttribute(k) !== v) el.setAttribute(k, v); };
-    const rtl = () => getComputedStyle(this).direction === 'rtl';
+    const upright = () => self.orientation === 'vertical';
+    // Standing up, the range runs from the bottom whatever the direction of the text.
+    const rtl = () => !upright() && getComputedStyle(this).direction === 'rtl';
     const lowThumb = () => /** @type {HTMLElement | null} */ (this.querySelector(':scope > [data-part="low"]'));
     // One thumb: the element is the slider and its tab stop. Two: it is their group, and each thumb is a slider with a tab stop.
     this.effect(() => {
@@ -207,6 +211,12 @@ export class UISlider extends UIFormElement {
       if (low) set(low, { 'aria-valuenow': String(lo), 'aria-valuemin': String(min), 'aria-valuemax': String(hi) });
       set(thumb, { 'aria-valuenow': String(hi), 'aria-valuemin': String(lo), 'aria-valuemax': String(max) });
     });
+    this.effect(() => {
+      const way = upright() ? 'vertical' : null, two = self.range, low = two ? lowThumb() : null;
+      this.internals.ariaOrientation = two ? null : way;
+      if (low) set(low, { 'aria-orientation': way });
+      set(thumb, { 'aria-orientation': two ? way : null });
+    });
     // Focus sent to a range itself, by its label or a script, goes to its low end.
     this.listen(this, 'focus', () => { if (self.range && !this.isDisabled) lowThumb()?.focus(); });
 
@@ -229,10 +239,11 @@ export class UISlider extends UIFormElement {
     let low = null;
     /** @param {PointerEvent} event @param {'track-press' | 'drag'} reason */
     const follow = (event, reason) => {
-      const box = this.getBoundingClientRect(), width = thumb.getBoundingClientRect().width;
-      if (box.width === 0) return; // hidden, or not laid out: there is no track to read a position from
-      const from = rtl() ? box.right - event.clientX : event.clientX - box.left;
-      const share = box.width > width ? (from - width / 2) / (box.width - width) : 0;
+      const box = this.getBoundingClientRect(), handle = thumb.getBoundingClientRect(), up = upright();
+      const length = up ? box.height : box.width, thick = up ? handle.height : handle.width;
+      if (length === 0) return; // hidden, or not laid out: there is no track to read a position from
+      const from = up ? box.bottom - event.clientY : rtl() ? box.right - event.clientX : event.clientX - box.left;
+      const share = length > thick ? (from - thick / 2) / (length - thick) : 0;
       const { min, max } = this.#range, at = min + Math.min(1, Math.max(0, share)) * (max - min);
       if (self.range && low === null) {
         const [lo, hi] = this.#ends(), n = this.#snap(at);
