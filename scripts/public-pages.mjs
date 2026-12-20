@@ -72,6 +72,8 @@ const SKIP = new Set(['test', 'node_modules']);
 /** Writes the whole folder anew at `out`. @param {string} out an absolute path outside every folder it copies */
 export async function layPages(out) {
   if (root.startsWith(join(out, '/')) || resolve(out) === resolve(root)) throw new Error(`${out} holds the repo: name a folder of its own`);
+  const there = await readdir(out).catch(() => []);
+  if (there.length && !there.includes('.nojekyll')) throw new Error(`${out} holds other files: name an empty folder, or one this script wrote`);
   const list = await publicPages();
   await rm(out, { recursive: true, force: true });
   await mkdir(out, { recursive: true });

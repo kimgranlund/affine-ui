@@ -2,7 +2,7 @@
 // It needs the built files (npm run build); check builds them first. A request a script makes by a name it computes is not seen here: a browser walk of the folder is.
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { existsSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
@@ -61,6 +61,13 @@ test('each page has its own address, and the index links every one', async () =>
 });
 test('no source, test or secret is in it', async () => {
   for (const f of ['kit/test', 'kit/registry.ts', 'kit/components/button/button.manifest.ts', '.env', 'demo/dist', 'node_modules']) assert.ok(!existsSync(join(dir, f)), f);
+});
+test('a folder that holds other files is refused, not emptied', async () => {
+  const other = await mkdtemp(join(tmpdir(), 'affine-other-'));
+  await writeFile(join(other, 'keep.txt'), 'kept');
+  await assert.rejects(layPages(other), /holds other files/);
+  assert.ok(existsSync(join(other, 'keep.txt')));
+  await rm(other, { recursive: true, force: true });
 });
 test('a file taken away is caught', async () => {
   await rm(join(dir, 'kit/components/button/button.css'));

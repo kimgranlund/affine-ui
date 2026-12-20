@@ -1973,6 +1973,9 @@ async function siteWiring({ open, base, name, shard = 0, of = 1, beat = () => {}
     };
     for (const how of ['the shortcut', 'the button']) { const s = await run(how, 'ui-slider'); if (s.open || s.hash !== '#/components/slider' || s.focus !== 'h1') bad.push(`${how}, "ui-slider", Enter: open ${s.open}, at ${s.hash}, focus on ${s.focus}; expected closed, #/components/slider and its h1`); }
     for (const scheme of ['dark', 'light']) { const s = await run('the shortcut', `Use the ${scheme}`); if (s.scheme !== scheme || (await o.page.evaluate(() => document.querySelector('ui-select[data-site="theme"]').value)) !== scheme) bad.push(`"Use the ${scheme} scheme" left the page ${s.scheme}`); }
+    await o.page.evaluate(() => document.querySelector('[data-site="everything"]').click()); await settle(o.page);
+    const over = await run('the shortcut', 'ui-switch'), all = await o.page.evaluate(() => document.querySelector('dialog.site-everything').open);
+    if (all || over.hash !== '#/components/switch' || over.focus !== 'h1') bad.push(`over Show everything, "ui-switch", Enter: that dialog open ${all}, at ${over.hash}, focus on ${over.focus}; expected closed, #/components/switch and its h1`);
     await o.page.click('#site-bar-search', { timeout: 5000 }); await settle(o.page); await o.page.keyboard.press('Escape'); await settle(o.page);
     const shut = await state(); if (shut.open || shut.id !== 'site-bar-search') bad.push(`Escape: open ${shut.open}, focus on ${shut.id || shut.focus}; expected closed and site-bar-search`);
     await done(o, bad);

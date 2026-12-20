@@ -483,7 +483,12 @@ el('tune')?.addEventListener('click', () => {
 // A route goes as a tab does, and its h1 takes the focus; the route already shown has no hashchange, so its h1 is focused here. A page beside the site opens in this tab on the public site, and in a new one elsewhere (the dev server, a claude.ai frame), where this tab is not its neighbour.
 document.querySelector('block-command[data-site="palette"]')?.addEventListener('command', (e) => {
   const value = String(/** @type {CustomEvent} */ (e).detail.value);
-  if (value.startsWith('#/')) { if ((location.hash || '#/') === value) focusHead(cause()); else location.hash = value; return; }
+  if (value.startsWith('#/')) {
+    const go = () => { if ((location.hash || '#/') === value) focusHead(cause()); else location.hash = value; };
+    // Opened over "Show everything", the page picked is behind that dialog: it closes first, as for a row of its own.
+    if (everything?.open) { everything.addEventListener('close', () => { setTimeout(go); }, { once: true }); everything.close('go'); } else go();
+    return;
+  }
   if (value.startsWith('scheme:')) { const v = theme(value.slice(7)); store({ theme: v }); if (el('theme')) el('theme').value = v; return; }
   const a = document.createElement('a');
   a.href = value;
