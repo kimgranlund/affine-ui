@@ -17,7 +17,7 @@
  *     item, round the ends, and its menu opens on its first item (a bar item with no menu just takes focus). Left in a submenu
  *     closes the submenu and Right on an item with a submenu opens it (mirrored under rtl): the menu's, as before.
  *   - The mouse moved onto another enabled bar item while a bar menu is open: that menu closes and the item's opens, as the arrows do. A bar item with no menu, a touch and a pen change nothing;
- *     with no menu open a move does nothing: a click opens the first.
+ *     with no menu open a move does nothing: a click opens the first. The first click on a bar item the mouse switched to keeps its menu open; the next closes it.
  *   - The focused bar item removed: focus moves to the enabled item now at its place, else the nearest one before.
  *   - A bar item added or replaced by a script: the bar sets `for` again on the menu whose `for` is its id, so the menu wires to it.
  * Under a computed direction rtl the bar's Left and Right are logical (roving's rule: Left is next), and so is the move between
@@ -52,8 +52,12 @@ export class UIMenubar extends UIElement {
     return null;
   }
 
+  /** The bar item whose menu the mouse opened by moving there: its next click, the one the person was on the way to make, keeps it open. @type {HTMLElement | null} */
+  #swept = null;
+
   /** Closes the bar's open menu and opens another bar item's, if it has one. @param {HTMLElement} menu @param {HTMLElement} to */
   #switch(menu, to) {
+    this.#swept = null;
     // Focus first, so the open chain closes on focus leaving it (core/dismiss.js) and focus is never on a hidden item.
     to.focus();
     /** @type {any} */ (menu).close();
@@ -93,7 +97,15 @@ export class UIMenubar extends UIElement {
       const t = event.target, to = t instanceof Element ? this.#items().find((i) => i.contains(t)) : undefined;
       const open = /** @type {HTMLElement | undefined} */ ([...this.children].find((c) => c.localName === 'ui-menu' && /** @type {any} */ (c).open));
       const next = to && !this.#off(to) ? this.#menuOf(to) : null;
-      if (to && open && next && next !== open) this.#switch(open, to);
+      if (to && open && next && next !== open) { this.#switch(open, to); this.#swept = to; }
+    });
+    // After the menu's own click (this one bubbles from its trigger), which closed it.
+    this.listen(this, 'click', (/** @type {MouseEvent} */ event) => {
+      const item = this.#swept;
+      if (!item || !(event.target instanceof Node)) return;
+      this.#swept = null;
+      const menu = this.#menuOf(item);
+      if (item.contains(event.target) && menu) /** @type {any} */ (menu).open = true;
     });
 
     // The focused bar item removed: focus goes to the enabled item now at its place, else the nearest one before it.

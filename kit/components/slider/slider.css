@@ -30,15 +30,16 @@
   ui-slider {
     position: relative; box-sizing: border-box; display: inline-block; width: var(--_slider-width); min-width: 0; height: var(--_slider-height); vertical-align: middle; cursor: pointer; touch-action: pan-y; user-select: none; -webkit-user-select: none;
     --tw: var(--_slider-thumb-width); --th: var(--_slider-track-height);
-    --at: calc(var(--tw) / 2 + var(--pn, 0.5) * (100% - var(--tw))); --al: calc(var(--tw) / 2 + var(--pl, 0) * (100% - var(--tw))); --way: to right; }
-  ui-slider:dir(rtl) { --way: to left; }
+    --at: calc(var(--tw) / 2 + var(--pn, 0.5) * (100% - var(--tw))); }
   ui-slider[hidden] { display: none !important; }
   ui-slider > [data-part="track"] { position: absolute; inset-inline: 0; top: calc((var(--_slider-height) - var(--th)) / 2); height: var(--th); border-radius: calc(var(--th) / 2); pointer-events: none;
-    background: linear-gradient(var(--way), var(--_slider-fill) 0, var(--_slider-fill) calc(var(--at) - var(--tw)), transparent calc(var(--at) - var(--tw)), transparent calc(var(--at) + var(--tw)), var(--_slider-track-bg) calc(var(--at) + var(--tw)), var(--_slider-track-bg) 100%); box-shadow: var(--_slider-track-shadow); }
+    background: linear-gradient(to right, var(--_slider-fill) 0, var(--_slider-fill) calc(var(--at) - var(--tw)), transparent calc(var(--at) - var(--tw)), transparent calc(var(--at) + var(--tw)), var(--_slider-track-bg) calc(var(--at) + var(--tw)), var(--_slider-track-bg) 100%); box-shadow: var(--_slider-track-shadow); }
   ui-slider > :is([data-part="thumb"], [data-part="low"]) { position: absolute; top: calc((var(--_slider-height) - var(--_slider-thumb-height)) / 2); inset-inline-start: calc(var(--pn, 0.5) * (100% - var(--tw))); width: var(--tw); height: var(--_slider-thumb-height); border-radius: var(--_slider-thumb-radius); background: var(--_slider-thumb-bg); pointer-events: none; }
+  /* Right to left the fill runs from the right: the track is the mirror of itself. */
+  ui-slider:dir(rtl) > [data-part="track"] { transform: scaleX(-1); }
   /* A range: two handles, the fill between them; the track breaks around each. */
   ui-slider > [data-part="low"] { inset-inline-start: calc(var(--pl, 0) * (100% - var(--tw))); }
-  ui-slider[range] > [data-part="track"] { background-image: linear-gradient(var(--way), var(--_slider-track-bg) 0, var(--_slider-track-bg) calc(var(--al) - var(--tw)), transparent calc(var(--al) - var(--tw)), transparent calc(var(--al) + var(--tw)), var(--_slider-fill) calc(var(--al) + var(--tw)), var(--_slider-fill) calc(var(--at) - var(--tw)), transparent calc(var(--at) - var(--tw)), transparent calc(var(--at) + var(--tw)), var(--_slider-track-bg) calc(var(--at) + var(--tw)), var(--_slider-track-bg) 100%); }
+  ui-slider[range] > [data-part="track"] { background-image: linear-gradient(to right, var(--_slider-track-bg) 0, var(--_slider-track-bg) calc(var(--tw) / 2 + var(--pl, 0) * (100% - var(--tw)) - var(--tw)), transparent calc(var(--tw) / 2 + var(--pl, 0) * (100% - var(--tw)) - var(--tw)), transparent calc(var(--tw) / 2 + var(--pl, 0) * (100% - var(--tw)) + var(--tw)), var(--_slider-fill) calc(var(--tw) / 2 + var(--pl, 0) * (100% - var(--tw)) + var(--tw)), var(--_slider-fill) calc(var(--at) - var(--tw)), transparent calc(var(--at) - var(--tw)), transparent calc(var(--at) + var(--tw)), var(--_slider-track-bg) calc(var(--at) + var(--tw)), var(--_slider-track-bg) 100%); }
   /* The handle under the pointer, where one can hover, and while held or dragged: the accent's hover step (the scale names no pressed solid); not while disabled. */
   @media (hover: hover) { ui-slider:not(:state(disabled)):hover > :is([data-part="thumb"], [data-part="low"]) { background: var(--_slider-hover-thumb-bg); } }
   ui-slider:not(:state(disabled)):active > :is([data-part="thumb"], [data-part="low"]) { background: var(--_slider-press-thumb-bg); }
@@ -55,8 +56,8 @@
      forced colour gives currentcolor), and show the unfilled track as a rim of that colour. A thumb's hover and press rules set a ground of their own, so each is answered. */
   @media (forced-colors: active) {
     ui-slider > [data-part="track"] { forced-color-adjust: none; forced-color-adjust: preserve-parent-color; color: inherit; box-sizing: border-box; border: thin solid currentcolor;
-      background-image: linear-gradient(var(--way), currentcolor 0, currentcolor calc(var(--at) - var(--tw)), transparent calc(var(--at) - var(--tw))); }
-    ui-slider[range] > [data-part="track"] { background-image: linear-gradient(var(--way), transparent calc(var(--al) + var(--tw)), currentcolor calc(var(--al) + var(--tw)), currentcolor calc(var(--at) - var(--tw)), transparent calc(var(--at) - var(--tw))); }
+      background-image: linear-gradient(to right, currentcolor 0, currentcolor calc(var(--at) - var(--tw)), transparent calc(var(--at) - var(--tw))); }
+    ui-slider[range] > [data-part="track"] { background-image: linear-gradient(to right, transparent calc(var(--tw) / 2 + var(--pl, 0) * (100% - var(--tw)) + var(--tw)), currentcolor calc(var(--tw) / 2 + var(--pl, 0) * (100% - var(--tw)) + var(--tw)), currentcolor calc(var(--at) - var(--tw)), transparent calc(var(--at) - var(--tw))); }
     ui-slider > :is([data-part="thumb"], [data-part="low"]) { forced-color-adjust: none; forced-color-adjust: preserve-parent-color; color: inherit; background: currentcolor; }
     @media (hover: hover) { ui-slider:not(:state(disabled)):hover > :is([data-part="thumb"], [data-part="low"]) { background: currentcolor; } }
     ui-slider:not(:state(disabled)):active > :is([data-part="thumb"], [data-part="low"]) { background: currentcolor; }

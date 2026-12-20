@@ -211,6 +211,7 @@ export class UISlider extends UIFormElement {
     this.listen(this, 'focus', () => { if (self.range && !this.isDisabled) lowThumb()?.focus(); });
 
     this.listen(this, 'keydown', (/** @type {KeyboardEvent} */ event) => {
+      this.state('pressed', false);
       const low = event.target === lowThumb();
       if (!(self.range ? low || event.target === thumb : event.target === this) || this.isDisabled || event.altKey || event.ctrlKey || event.metaKey) return;
       const { min, max, step } = this.#range, now = this.#ends()[low ? 0 : 1], ahead = rtl() ? -step : step;
@@ -220,7 +221,6 @@ export class UISlider extends UIFormElement {
       }[/** @type {string} */ (event.key)];
       if (to === undefined) return;
       event.preventDefault();
-      this.state('pressed', false);
       if (this.#propose(this.#moved(to, low), 'step-key', event) && before !== '') before = this.value;
     });
 
@@ -278,7 +278,7 @@ export class UISlider extends UIFormElement {
     });
     // The press has put focus on a thumb: the browser's own default would take it from there to the page.
     this.listen(this, 'mousedown', (/** @type {MouseEvent} */ event) => { if (self.range) event.preventDefault(); });
-    this.listen(this, 'focusout', () => this.state('pressed', false));
+    this.listen(this, 'focusout', (/** @type {FocusEvent} */ event) => { if (!(event.relatedTarget instanceof Node && this.contains(event.relatedTarget))) this.state('pressed', false); });
     this.listen(this, 'pointerup', release);
     this.listen(this, 'pointercancel', cancel);
     // A capture taken away by script or by the browser ends the drag; release is a no-op after a pointerup or a cancel.

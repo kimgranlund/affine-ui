@@ -1835,7 +1835,7 @@ await test('ui-date-picker range: the first day leaves the calendar open and the
   await keys('ArrowRight', 'Enter');
   eq([isOpen(el), el.value, log], [true, '2026-11-10/2026-11-12', []], 'the first day: still open, nothing proposed');
   await keys('ArrowDown', 'Enter');
-  eq([isOpen(el), el.value, textOf(el).textContent, new FormData(root.querySelector('form')).get('s'), here(), log], [false, '2026-11-11/2026-11-18', '2026-11-11 – 2026-11-18', '2026-11-11/2026-11-18', 'text', [['beforechange', true], ['input', true], ['change', true]]], 'the second closes it');
+  eq([isOpen(el), el.value, textOf(el).textContent, new FormData(el.form).get('s'), here(), log], [false, '2026-11-11/2026-11-18', '2026-11-11 – 2026-11-18', '2026-11-11/2026-11-18', 'text', [['beforechange', true], ['input', true], ['change', true]]], 'the second closes it');
   await keys('ArrowDown', 'Enter', 'Escape', 'ArrowDown');
   eq([isOpen(el), el.value, calOf(el).querySelectorAll('[aria-selected="true"]').length], [true, '2026-11-11/2026-11-18', 8], 'closed between the two, it opens on the value again');
 });

@@ -490,7 +490,7 @@ const ends = (el) => ['low', 'thumb'].map((p) => el.querySelector(`:scope > [dat
 const spoken = (t) => ['role', 'aria-label', 'aria-valuemin', 'aria-valuenow', 'aria-valuemax'].map((a) => t.getAttribute(a));
 
 await test('ui-slider range: a group of two named sliders; Tab visits both, a key moves one and stops at the other, and the form submits low/high', async () => {
-  const root = await mount('<form><ui-slider name="p" range value="20/80" aria-label="Price"></ui-slider></form>'), el = root.querySelector('ui-slider');
+  const root = await mount('<div><form><ui-slider name="p" range value="20/80" aria-label="Price"></ui-slider></form></div>'), el = root.querySelector('ui-slider');
   await settled();
   const [low, high] = ends(el), got = () => new FormData(root.querySelector('form')).get('p');
   eq([el.internals.role, el.internals.ariaValueNow, spoken(low), spoken(high), got()], ['group', null, ['slider', 'Minimum', '0', '20', '80'], ['slider', 'Maximum', '20', '80', '100'], '20/80'], 'roles, names and limits');
@@ -519,19 +519,21 @@ await test('ui-slider range: a press takes the nearer handle and its focus with 
   await drive([{ move: [x(w * 0.95), y] }, { up: [x(w * 0.95), y] }]); await settled();
   eq([a.value, log.at(-1)], ['80/80', 'change:80/80'], 'dragged past the high end, it stops there; one change on release');
   await drive([{ down: [x(w * 0.9), y] }, { up: [x(w * 0.9), y] }]); await settled();
-  eq([n()[0], Math.abs(n()[1] - 90) <= 1, document.activeElement === high], [80, true, true], 'from one place, a press after them moves the high end');
+  eq([n()[0], Math.abs(n()[1] - 90) <= 1, document.activeElement === high, getComputedStyle(high).outlineStyle], [80, true, true, 'none'], 'from one place, a press after them moves the high end, with no ring as focus passes from the low one');
   a.value = '50/50'; await settled();
   await drive([{ down: [x(w * 0.1), y] }, { up: [x(w * 0.1), y] }]); await settled();
   eq([Math.abs(n()[0] - 10) <= 1, n()[1], document.activeElement === low], [true, 50, true], 'and one before them the low end');
+  await drive([{ press: 'Tab' }]); await settled();
+  eq([document.activeElement === high, getComputedStyle(high).outlineStyle !== 'none'], [true, true], 'a key brings the ring back');
 });
 
 await test('ui-slider: right to left, one thumb and two: the mirror of left to right, in the drawing, the press and Left and Right; Up and Home are not mirrored', async () => {
   for (const [attrs, part] of [['value="25"', 'thumb'], ['range value="25/60"', 'low']]) {
-    const root = await mount(['ltr', 'rtl'].map((d) => `<div dir="${d}" style="width:300px"><ui-slider id="${d}" aria-label="a" ${attrs}></ui-slider></div>`).join(''));
+    const root = await mount('<div>' + ['ltr', 'rtl'].map((d) => `<div dir="${d}" style="width:300px"><ui-slider id="${d}" aria-label="a" ${attrs}></ui-slider></div>`).join('') + '</div>');
     await settled();
     const [l, t] = ['ltr', 'rtl'].map((d) => root.querySelector(`#${d}`)), of = (el) => el.querySelector(`[data-part="${part}"]`).getBoundingClientRect(), b = (el) => el.getBoundingClientRect();
     eq(q16(b(t).right - of(t).right), q16(of(l).left - b(l).left), 'the handle is as far from the right edge');
-    eq([getComputedStyle(t.querySelector('[data-part="track"]')).backgroundImage.includes('to left'), getComputedStyle(l.querySelector('[data-part="track"]')).backgroundImage.includes('to left')], [true, false], 'the fill runs from the right');
+    eq([t, l].map((s) => getComputedStyle(s.querySelector('[data-part="track"]')).transform), ['matrix(-1, 0, 0, 1, 0, 0)', 'none'], 'the fill runs from the right');
     const first = () => Number(t.value.split('/')[0]);
     t.focus();
     await drive([{ press: 'ArrowLeft' }]); eq(first(), 26, 'Left is more');

@@ -282,6 +282,12 @@ await test('ui-menubar: the mouse over another bar item switches the open menu, 
   eq([openOnes(w), document.activeElement.id], [['me'], 'copy'], 'into its menu: it stays');
   await over('file');
   eq([openOnes(w), document.activeElement.id], [['mf'], 'new'], 'and back');
+  await over('edit');
+  await drive([{ click: mid($('edit')) }]); await settle(w); await frames();
+  eq([openOnes(w), document.activeElement.id], [['me'], 'cut'], 'a click there keeps it open');
+  await drive([{ click: mid($('edit')) }]); await settle(w); await frames();
+  eq(openOnes(w), [], 'and the next closes it');
+  await drive([{ click: mid($('file')) }]); await settle(w); await frames();
   await drive([{ press: 'ArrowDown' }, { press: 'ArrowRight' }]); await settle(w); await frames();
   eq(openOnes(w), ['mf', 'mx'], 'a submenu open');
   $('edit').disabled = true; await settle(w);
