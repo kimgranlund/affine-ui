@@ -115,6 +115,8 @@ registerIcons({
 if (document.querySelector('meta[name="affine-icons"][content="registered"]')) setIconSource(null);
 // The bar's gear (site/index.html) is named only now: the bar is parsed before the bundle runs, and the bundle defines ui-icon before this file (scripts/build/site-data.mjs puts site.js last), so a name written in the markup would be fetched before the registration above (L-053).
 document.querySelector('.site-bar ui-icon[data-site="gear"]')?.setAttribute('name', 'gear');
+for (const i of document.querySelectorAll('.site-bar ui-icon[data-site="search"]')) i.setAttribute('name', 'magnifying-glass');
+document.querySelector('.site-bar ui-icon[data-site="x"]')?.setAttribute('name', 'x');
 const main = /** @type {HTMLElement} */ (document.getElementById('page'));
 let shown = /** @type {string | null} */ (null);
 /** Stops the specimens' measuring of the page shown (kit/core/specimens.js): a specimen wider than its span takes a row of its own, and a row draws one rule. */
@@ -475,4 +477,16 @@ el('tune')?.addEventListener('click', () => {
     frame.srcdoc = frame.dataset.srcdoc;
   }
   openDialog(tune);
+});
+
+// The palette (D241; its markup is in site/index.html, its commands paletteHtml's in site/pages.mjs): `command` comes after the dialog has closed and focus is back on what opened it.
+// A route goes as a tab does, and its h1 takes the focus; the route already shown has no hashchange, so its h1 is focused here. A page beside the site opens in this tab on the public site, and in a new one elsewhere (the dev server, a claude.ai frame), where this tab is not its neighbour.
+document.querySelector('block-command[data-site="palette"]')?.addEventListener('command', (e) => {
+  const value = String(/** @type {CustomEvent} */ (e).detail.value);
+  if (value.startsWith('#/')) { if ((location.hash || '#/') === value) focusHead(cause()); else location.hash = value; return; }
+  if (value.startsWith('scheme:')) { const v = theme(value.slice(7)); store({ theme: v }); if (el('theme')) el('theme').value = v; return; }
+  const a = document.createElement('a');
+  a.href = value;
+  if (a.origin !== location.origin) { a.target = '_blank'; a.rel = 'noopener'; }
+  a.click();
 });

@@ -1,0 +1,97 @@
+// The public pages (D241): everything this repo publishes to GitHub Pages, as one list, and the folder it is served from. `node scripts/public-pages.mjs [folder]` writes it (default _pages), after `npm run build`.
+// .github/workflows/pages.yml runs it on a release tag; the site's palette (Mod+K) and the index at pages/ read the same list, so a page added here is found in both.
+// The folder keeps the repo's own layout under the site: a page served from its source (a demo, an example, a trial) finds kit/, tokens/ and the packages at the relative address it has in the repo. Every address is relative, since Pages serves the folder under /affine-ui/.
+// Left out: the live Runs board (kind `live` in docs/registry.ts), whose data is in its claude.ai artifact.
+import { cp, mkdir, readdir, rm, writeFile } from 'node:fs/promises';
+import { basename, dirname, extname, join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { at, read, root } from './fs.mjs';
+import { PROTOTYPES, prototypes } from './build/registries.mjs';
+
+/** Where GitHub Pages serves the folder. */
+export const PUBLIC = 'https://kimgranlund.github.io/affine-ui/';
+const esc = (s) => String(s).replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+const titleOf = async (file) => { const t = /<title>([^<]*)<\/title>/.exec(await read(file))?.[1]?.trim(); if (!t) throw new Error(`${file} has no <title>`); return t; };
+
+/** The pages beside the site: `{ group, title, what, path, from }`, `path` where it is served (a folder ends in /) and `from` the file in the repo. @returns {Promise<{ group: string, title: string, what: string, path: string, from: string }[]>} */
+export async function publicPages() {
+  const { pages } = (await import('../docs/registry.ts')).default;
+  const id = (p) => basename(dirname(p.local));
+  const examples = (await readdir(at('examples/pages'))).filter((f) => f.endsWith('.html')).sort();
+  return [
+    { group: 'Demos', title: 'Components demo', what: 'Every component on one page, wired as an app would.', path: 'demo/', from: 'demo/dist/demo.html' },
+    { group: 'Demos', title: 'Agent chat demo', what: 'A chat built only from the catalog, with a scripted reply.', path: 'demo/chat.html', from: 'demo/chat.html' },
+    { group: 'Demos', title: 'App Shell demo', what: 'A page frame with a sidebar that docks and overlays.', path: 'demo/shell.html', from: 'demo/shell.html' },
+    { group: 'Demos', title: 'Geometry jig', what: 'Tune the constants on live components and copy the change.', path: 'jig/', from: 'jig/dist/jig.html' },
+    ...await Promise.all(examples.map(async (f) => ({ group: 'Example pages', title: await titleOf(`examples/pages/${f}`), what: `A whole ${basename(f, '.html')} page in plain HTML.`, path: `examples/pages/${f}`, from: `examples/pages/${f}` }))),
+    ...(await prototypes()).map((p) => ({ group: 'Prototypes', title: p.name, what: p.summary, path: p.href, from: `${PROTOTYPES}/${p.id}/index.html` })),
+    ...pages.filter((p) => p.source?.startsWith('docs/dist/')).map((p) => ({ group: 'Records', title: p.title, what: 'Written from the repo at each release.', path: `${id(p)}/`, from: p.source })),
+    ...pages.filter((p) => p.kind === 'snapshot').map((p) => ({ group: 'Records', title: p.title, what: `A design round, as it was on ${p.asOf}.`, path: `${id(p)}/`, from: p.local })),
+  ];
+}
+
+/** The index at pages/: the list, by group, drawn with the kit. @param {Awaited<ReturnType<typeof publicPages>>} list @param {string} version */
+export const indexHtml = (list, version) => {
+  const groups = [...new Set(list.map((p) => p.group))];
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Affine UI pages</title>
+${['tokens/reset.css', 'tokens/tokens.geometry.css', 'tokens/tokens.color.css', 'kit/patterns/item/item.css'].map((f) => `<link rel="stylesheet" href="../${f}">`).join('\n')}
+<style>
+  body { margin: 0; }
+  main { display: grid; gap: var(--page-margin); max-inline-size: var(--layout-measure); margin-inline: auto; padding: var(--page-margin); }
+  section { display: grid; gap: var(--control-margin); }
+  h1, h2, p { margin: 0; }
+  a { color: var(--color-accent-11); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1 class="ty t-heading">Affine UI pages</h1>
+    <p>Everything published with version ${esc(version)}. <a href="../">The site</a> has a page for each component, pattern, block and token.</p>
+  </header>
+${groups.map((g) => `  <section aria-label="${esc(g)}">
+    <h2 class="ty t-title">${esc(g)}</h2>
+${list.filter((p) => p.group === g).map((p) => `    <div class="item"><div data-part="content"><a data-part="title" href="../${esc(p.path)}">${esc(p.title)}</a><p data-part="description">${esc(p.what)}</p></div></div>`).join('\n')}
+  </section>`).join('\n')}
+</main>
+</body>
+</html>
+`;
+};
+
+/** What a page served from its source loads: folders of the repo, by the file kinds a browser asks for. */
+const RUNTIME = ['kit', 'tokens', 'compose', 'dist/packages/kit', 'dist/packages/tokens', 'demo', PROTOTYPES, 'examples/pages'];
+const SERVED = new Set(['.html', '.css', '.js', '.mjs', '.json', '.svg', '.png', '.woff2']);
+const SKIP = new Set(['test', 'node_modules']);
+
+/** Writes the whole folder anew at `out`. @param {string} out an absolute path outside every folder it copies */
+export async function layPages(out) {
+  if (root.startsWith(join(out, '/')) || resolve(out) === resolve(root)) throw new Error(`${out} holds the repo: name a folder of its own`);
+  const list = await publicPages();
+  await rm(out, { recursive: true, force: true });
+  await mkdir(out, { recursive: true });
+  for (const dir of RUNTIME) await cp(at(dir), join(out, dir), { recursive: true, filter: (f) => { const name = basename(f), ext = extname(name); return !SKIP.has(name) && !(dir === 'demo' && name === 'dist') && (!ext || SERVED.has(ext)) && !name.startsWith('.'); } });
+  for (const f of ['scripts/validate.mjs']) await cp(at(f), join(out, f)); // the one exception of D215 loads it
+  const put = async (from, path) => { const to = join(out, path.endsWith('/') || !path ? `${path}index.html` : path); await mkdir(dirname(to), { recursive: true }); await cp(at(from), to); };
+  await put('site/dist/site.html', '');
+  for (const p of list) await put(p.from, p.path);
+  await mkdir(join(out, 'pages'), { recursive: true });
+  await writeFile(join(out, 'pages/index.html'), indexHtml(list, JSON.parse(await read('package.json')).version));
+  await writeFile(join(out, '.nojekyll'), '');
+  return list;
+}
+
+async function main() {
+  const { readFile } = await import('node:fs/promises');
+  const { pageHash } = await import('./build/outputs.mjs');
+  const out = resolve(process.argv[2] ?? '_pages'), list = await layPages(out);
+  // each page's hash, to compare with docs/registry.ts and the batch
+  for (const p of [{ path: '' }, ...list, { path: 'pages/' }]) { const f = join(out, p.path.endsWith('/') || !p.path ? `${p.path}index.html` : p.path); console.log(`${pageHash(await readFile(f))} /${p.path}`); }
+}
+// Not awaited: outputs.mjs reaches this module again through the site's build, and a top-level await in that circle never settles.
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main().catch((e) => { console.error(e); process.exitCode = 1; });

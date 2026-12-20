@@ -27,7 +27,7 @@ export const shells = () => registry('kit/shells/registry.ts');
 /** The one place outside check.mjs that names the folder: from the repo root, or, once it moves, wherever it is. */
 export const PROTOTYPES = 'prototypes';
 /** The registry's entries, each with the address its page is served at by `npm run serve` (its folder, with a trailing slash, which the server answers with its index.html); [] when the folder is not here. */
-export const prototypes = async () => (await registry(`${PROTOTYPES}/registry.ts`)).map((p) => ({ ...p, href: `/${PROTOTYPES}/${p.id}/` }));
+export const prototypes = async () => (await registry(`${PROTOTYPES}/registry.ts`)).map((p) => ({ ...p, href: `${PROTOTYPES}/${p.id}/` }));
 /** The private components of every block and shell folder that has a components/registry.ts: `{ layer, owner, dir, list }`, dir from the root (kit/shells/app/components). Folders, not manifests, so a folder its owner forgot is found. */
 export async function privateComponents() {
   const out = [];

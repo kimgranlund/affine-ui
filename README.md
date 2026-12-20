@@ -4,6 +4,8 @@ Affine UI is web components and design tokens where every length derives from th
 
 A person writes the markup, or a CMS does, or an agent: each `ui-*` element is plain HTML in the light DOM, styled by one CSS file, and a validator checks the result against the same manifests the components are built from.
 
+See it live: [the site](https://kimgranlund.github.io/affine-ui/) (⌘K or Ctrl+K finds any page) and [every demo, example and prototype](https://kimgranlund.github.io/affine-ui/pages/).
+
 ```bash
 npm install @affine-ui/kit @affine-ui/catalog   # the kit brings @affine-ui/tokens
 ```

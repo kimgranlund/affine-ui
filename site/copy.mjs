@@ -16,8 +16,8 @@ export const LAYERS = {
   prototypes: 'Trials of an idea on the kit, before it is decided: none is part of the system, and nothing here depends on one.',
 };
 
-/** What the Prototypes page says of its links (D60): a prototype's page is its own file, served by `npm run serve` at its folder, and the published single file cannot carry it. Written for this site. */
-export const PROTOTYPES_NOTE = 'Each name opens the prototype\'s own page, which `npm run serve` serves beside this site. On the published single-file site the page is not there: the list is what was tried and where it stands, and the findings are in the repo.';
+/** What the Prototypes page says of its links (D60): a prototype's page is its own file beside the site, on GitHub Pages (D241) and under `npm run serve`; a copy of the site as one file cannot carry it. Written for this site. */
+export const PROTOTYPES_NOTE = 'Each name opens the prototype\'s own page, which is beside this site on GitHub Pages and under `npm run serve`. In a copy of the site as one file the page is not there: the list is what was tried and where it stands.';
 
 /** The tabs of the bar, in order: the label, the route and the route's first segments that mark it current (`/shells/…` is under Blocks). Home has no tab: the wordmark is its link (L-010). */
 export const TABS = [

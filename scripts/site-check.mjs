@@ -2,7 +2,7 @@
 // The static lines read site/dist/site.html as built and hold it to the manifests by a second derivation written here, not by site/pages.mjs, so a fault in the generator cannot pass for its own expectation.
 // Held to the manifests: each route and its tables; per page the title, the h1, the summary, a component's Use part, a pattern's, block's and shell's Notes, which example each specimen shows at which size, the Home and Components indexes' links and each row's preview, and every `#/` link. What no line derives (the markup around those, `site.css`, the order of the parts) rests on its generator alone (the build section holds it deterministic, D63).
 // `siteProblems` is the rule set: check runs it on the real site and on fixtures (a missing route, a dropped row, a swapped cell, a stale cell, a duplicate id, an invalid example, and seven faults of the generator's own), each of which must fail with its own problem. `assetProblems` holds that every registered stylesheet and define file is in the file.
-import { read } from './fs.mjs';
+import { at, read } from './fs.mjs';
 import { siteFormLine } from './gate.mjs'; // a stated skip (D195, D196)
 /** The least page that shows the engine fault behind siteFormLine (L-403): a form-associated element, required while its contenteditable anchor is empty. In WebKit on Linux, after reportValidity() a click and typing write nothing. */
 export const FORM_BUBBLE_REPRO = `<!doctype html><meta charset="utf-8">
@@ -272,7 +272,7 @@ export function expected({ catalog, components, patterns, blocks, shells, tokens
   });
   out['/stories'] = { page: info('Stories', 'Stories', LAYERS.stories), tables: { stories: stories.map((st) => [st.title, sentence(st.summary)]) } };
   // prototypes (D60): the registry's entries, each name a link to its own page, the folder's address derived here a second time from PROTOTYPES (scripts/build/registries.mjs) and the id, never read from the generator's href
-  out['/prototypes'] = { page: info('Prototypes', 'Prototypes', LAYERS.prototypes, { hrefs: prototypes.map((p) => [p.name, `/${PROTOTYPES}/${p.id}/`]) }), tables: { prototypes: prototypes.map((p) => [p.name, sentence(p.summary), p.status]) } };
+  out['/prototypes'] = { page: info('Prototypes', 'Prototypes', LAYERS.prototypes, { hrefs: prototypes.map((p) => [p.name, `${PROTOTYPES}/${p.id}/`]) }), tables: { prototypes: prototypes.map((p) => [p.name, sentence(p.summary), p.status]) } };
   // L-064: the Materials tab, derived here a second time from MATERIALS, RELIEFS, the manifests and the two groups, and site/copy.mjs's inputs
   const matG = tokens.find((g) => g.id === 'materials'), elevG = tokens.find((g) => g.id === 'elevation'), card = components.find((m) => m.id === 'card');
   if (matG && elevG && card && materials.length) {
@@ -739,6 +739,26 @@ export async function siteStatic({ check, derived }) {
   };
   check(!tierProblems(chromeHtml).length, "site: Settings' Tier offers Product, Content and Brand", `${tierProblems(chromeHtml).join('; ')}. The options are written in site/index.html`);
   check(tierProblems(chromeHtml.replace('data-site="tier"', 'data-site="x"')).length > 0 && tierProblems(chromeHtml.replace('<ui-option value="brand">Brand', '<ui-option value="brand">Big')).length > 0, "site: the Tier line catches a missing select and a renamed option", 'tierProblems in scripts/site-check.mjs no longer sees one');
+  // D241: the palette (Mod+K) offers every route once under its title, every page published beside the site at its public address, and the scheme. The published pages are derived here a second time, from the folders and docs/registry.ts
+  const { readdir: listDir } = await import('node:fs/promises');
+  const { PUBLIC } = await import('./public-pages.mjs');
+  const registryPages = (await import('../docs/registry.ts')).default.pages, folderOf = (p) => `${p.local.split('/').at(-2)}/`;
+  const beside = ['demo/', 'demo/chat.html', 'demo/shell.html', 'jig/', 'pages/', ...(await listDir(at('examples/pages'))).filter((f) => f.endsWith('.html')).map((f) => `examples/pages/${f}`),
+    ...(await listDir(at(PROTOTYPES), { withFileTypes: true })).filter((e) => e.isDirectory()).map((e) => `${PROTOTYPES}/${e.name}/`), ...registryPages.filter((p) => p.kind === 'snapshot' || /roadmap|agent-system/.test(p.source ?? '')).map(folderOf)].map((p) => PUBLIC + p);
+  const unescape = (t) => t.replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&quot;', '"').replaceAll('&amp;', '&');
+  const routeTitles = new Map([...built.matchAll(/<template data-route="([^"]*)" data-title="([^"]*)">/g)].map((m) => [`#${m[1]}`, unescape(m[2]).replace(/ · Affine UI$/, '')]));
+  const paletteProblems = (html) => {
+    const part = /<block-command data-site="palette" shortcut="Mod\+K">([\s\S]*?)<\/block-command>/.exec(html)?.[1];
+    if (part == null) return ['no block-command[data-site="palette"] with shortcut="Mod+K" in the bar'];
+    const got = [...part.matchAll(/<ui-option value="([^"]*)">([^<]*)<\/ui-option>/g)].map((m) => [unescape(m[1]), unescape(m[2])]), values = got.map(([v]) => v), out = [];
+    for (const [v, t] of routeTitles) { const o = got.find(([x]) => x === v); if (!o) out.push(`no command for ${v}`); else if (o[1] !== t) out.push(`${v} is "${o[1]}", its page "${t}"`); }
+    for (const v of beside) if (!values.includes(v)) out.push(`no command for ${v}`);
+    const known = new Set([...routeTitles.keys(), ...beside, 'scheme:light', 'scheme:dark', 'scheme:system']);
+    for (const [i, v] of values.entries()) { if (!known.has(v)) out.push(`${v} is no page`); if (values.indexOf(v) !== i) out.push(`${v} is offered twice`); }
+    return out;
+  };
+  check(routeTitles.size > 50 && !paletteProblems(chromeHtml).length, `site: the palette offers each of the ${routeTitles.size} routes by its title and each of the ${beside.length} pages published beside the site, once`, `${paletteProblems(chromeHtml).slice(0, 6).join('; ')}. The commands are paletteHtml in site/pages.mjs, the published pages publicPages in scripts/public-pages.mjs`);
+  check([chromeHtml.replace('shortcut="Mod+K"', ''), chromeHtml.replace('<ui-option value="#/stories">Stories</ui-option>', ''), chromeHtml.replace('<ui-option value="#/stories">Stories<', '<ui-option value="#/stories">Tales<'), chromeHtml.replace(`${PUBLIC}jig/`, `${PUBLIC}gig/`)].every((h) => h !== chromeHtml && paletteProblems(h).length > 0), 'site: the palette line catches a missing shortcut, a route with no command, another title and another address', 'paletteProblems in scripts/site-check.mjs no longer sees one, or its fixture changes nothing');
   // L-064: Settings' Theme and Material: an option per theme of tokens/themes/registry.ts, in order, its value the id, its text the name, carrying the theme's material; and one per material of MATERIALS, its text the id in words, first letter capital (written here a second time)
   const { MATERIALS: MATS, RELIEFS: RELS } = await import('../tokens/manifest.ts');
   const lookProblems = (html, themes = data.themes, mats = MATS) => {
@@ -990,7 +1010,7 @@ export async function siteStatic({ check, derived }) {
     if (!got.some((x) => x.includes(wantText))) faults.push(`${what}: expected "${wantText}" among the ${kind} problems, got ${got.length ? got.slice(0, 3).join(' | ') : 'none'}`);
   }
   // the Prototypes list (D60), on a registry of its own, so the fixtures bite whatever the folder holds or wherever it has gone: a row dropped, a link to another address, and a generator that writes the address its own way (the expectation derives it from PROTOTYPES and the id)
-  const protoData = { ...data, prototypes: [{ id: 'x', name: 'X', summary: 'Tries x.', status: 'trial', date: '2026-01-01', href: `/${PROTOTYPES}/x/` }] };
+  const protoData = { ...data, prototypes: [{ id: 'x', name: 'X', summary: 'Tries x.', status: 'trial', date: '2026-01-01', href: `${PROTOTYPES}/x/` }] };
   const protoBuilt = await siteHtml({ pages: sitePagesFrom(protoData), assets: siteParts });
   const protoCases = [
     ['a prototype row dropped', protoBuilt.replace(/(data-table="prototypes"[\s\S]*?<tbody>)<tr>[\s\S]*?<\/tr>/, '$1'), 'tables', '/prototypes prototypes: '],
@@ -1941,6 +1961,23 @@ async function siteWiring({ open, base, name, shard = 0, of = 1, beat = () => {}
   // a throw inside one line (a click that times out) is a FAIL of that line, and the next runs
   const line = async (label, fn) => { at++; const to = load.indexOf(Math.min(...load)); load[to] += WIRING_COST[label] ?? 1; if (to !== shard) return; try { await fn(); } catch (e) { check(false, `${name}: site: ${label} ran to its end`, `${String(e.message).split('\n').slice(0, 3).join(' / ')}. In siteWiring, scripts/site-check.mjs`); } beat(`the wiring line "${label}"`); };
   const done = async (o, bad) => { bad.push(...o.errors.map((e) => `error: ${e}`), ...o.requests.map((u) => `requested ${u}`)); await o.page.close(); };
+
+  // D241: the palette opens by its shortcut and by its button; a command picked by Enter shows that page with the focus on its h1, also when the page is the one shown; the scheme changes and is kept; Escape gives the focus back
+  await line('the palette', async () => {
+    const o = await fresh(); const bad = [];
+    const state = () => o.page.evaluate(() => ({ open: document.querySelector('block-command[data-site="palette"] > dialog').open, hash: location.hash, focus: document.activeElement?.localName, id: document.activeElement?.id, scheme: document.documentElement.getAttribute('data-theme') }));
+    const run = async (how, words) => {
+      if (how === 'the shortcut') await o.page.keyboard.press('ControlOrMeta+k'); else await o.page.click('#site-bar-search', { timeout: 5000 });
+      await settle(o.page); if (!(await state()).open) bad.push(`${how} opened no palette`);
+      await o.page.keyboard.type(words); await settle(o.page); await o.page.keyboard.press('Enter'); await settle(o.page); await settle(o.page); return state();
+    };
+    for (const how of ['the shortcut', 'the button']) { const s = await run(how, 'ui-slider'); if (s.open || s.hash !== '#/components/slider' || s.focus !== 'h1') bad.push(`${how}, "ui-slider", Enter: open ${s.open}, at ${s.hash}, focus on ${s.focus}; expected closed, #/components/slider and its h1`); }
+    for (const scheme of ['dark', 'light']) { const s = await run('the shortcut', `Use the ${scheme}`); if (s.scheme !== scheme || (await o.page.evaluate(() => document.querySelector('ui-select[data-site="theme"]').value)) !== scheme) bad.push(`"Use the ${scheme} scheme" left the page ${s.scheme}`); }
+    await o.page.click('#site-bar-search', { timeout: 5000 }); await settle(o.page); await o.page.keyboard.press('Escape'); await settle(o.page);
+    const shut = await state(); if (shut.open || shut.id !== 'site-bar-search') bad.push(`Escape: open ${shut.open}, focus on ${shut.id || shut.focus}; expected closed and site-bar-search`);
+    await done(o, bad);
+    check(!bad.length, `${name}: site: the palette opens by Mod+K and its button, a page picked is shown with its h1 focused, the scheme changes, and Escape gives the focus back`, `${bad.join(' | ')}. The palette is block-command[data-site="palette"] in site/index.html, its commands run in site/site.js`);
+  });
 
   // a. Settings opens by Enter and by a click, Escape closes it and focus returns to Settings
   await line('Settings opens and closes', async () => {

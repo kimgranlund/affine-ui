@@ -15,6 +15,15 @@
       <a href="#/" class="ty t-title">Affine</a>
       <block-nav-menu aria-label="Site"><!--TABS--></block-nav-menu>
       <div class="site-end">
+        <!-- The palette (D241): Mod+K or this button opens it on every page of the site, the public pages beside it and the scheme. The build writes its commands (paletteHtml in site/pages.mjs) and site.js runs the one picked. -->
+        <block-command data-site="palette" shortcut="Mod+K">
+          <ui-button id="site-bar-search" data-part="trigger" variant="quiet" aria-label="Search" aria-keyshortcuts="Meta+K Control+K"><ui-icon data-site="search"></ui-icon></ui-button>
+          <dialog data-part="dialog" class="dialog" aria-label="Search">
+            <ui-combobox aria-label="Search" placeholder="Search pages and commands"><ui-icon data-site="search"></ui-icon><div data-part="list"><!--PALETTE--></div></ui-combobox>
+            <ui-button data-part="close" variant="quiet" aria-label="Close"><ui-icon data-site="x"></ui-icon></ui-button>
+            <div data-part="footer"><span><kbd class="kbd">↑</kbd> <kbd class="kbd">↓</kbd> Move</span><span><kbd class="kbd">↵</kbd> Open</span><span><kbd class="kbd">Esc</kbd> Close</span></div>
+          </dialog>
+        </block-command>
         <ui-button id="site-bar-settings" variant="quiet" data-site="settings" aria-label="Settings"><ui-icon data-site="gear"></ui-icon></ui-button>
         <span class="ty t-label site-version">__VERSION__</span>
       </div>
