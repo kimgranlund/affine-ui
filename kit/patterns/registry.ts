@@ -4,6 +4,7 @@ import dialog from './dialog/dialog.manifest.ts';
 
 // recipes-pages: imports begin
 import table from './table/table.manifest.ts';
+import scroller from './scroller/scroller.manifest.ts';
 import badge from './badge/badge.manifest.ts';
 import kbd from './kbd/kbd.manifest.ts';
 import separator from './separator/separator.manifest.ts';
@@ -57,6 +58,7 @@ export const patterns: PatternManifest[] = [
   // One section per lane of the parity goal (docs/loops/parity/plan.md): a lane writes only between its own two lines, so lanes never touch.
   // recipes-pages: begin
   table,
+  scroller,
   badge,
   kbd,
   separator,

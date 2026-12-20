@@ -20,8 +20,6 @@
     body { margin: 0; }
     main { display: grid; gap: var(--page-margin); max-inline-size: var(--layout-measure); margin-inline: auto; padding: var(--page-margin); }
     main > * { margin: 0; }
-    [data-scroll] { overflow-x: auto; }
-    [data-scroll]:focus-visible { outline: var(--color-focus-ring); }
   </style>
 </head>
 <body>
@@ -60,7 +58,7 @@
         <div data-part="actions"><span class="badge">Not started</span></div>
       </div>
     </ui-card>
-    <div data-scroll role="region" aria-label="Last five builds" tabindex="0">
+    <div class="scroller" role="region" aria-label="Last five builds" tabindex="0">
     <table class="table">
       <caption>Last five builds</caption>
       <thead>
