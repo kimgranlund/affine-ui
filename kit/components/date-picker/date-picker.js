@@ -45,8 +45,10 @@
  * Tab from the text with the calendar open goes into it: its two month controls and its day are three Tab stops before the next field.
  * `open` is a property and a state, not a change key: writing it opens or closes; it fires no event. The calendar follows the browser's live
  * :popover-open, never event.newState. The calendar leaves the tab order while closed (display: none).
- * No trigger button: the kit has no calendar glyph yet (icon/marks.js), so a press in the box, or Down, opens it.
+ * The trigger part, created at the end, is the calendar's button: a span with role button, tabindex="-1" (out of the tab order: the keyboard has Down), named as the calendar is (chooseDate). A press on it
+ * opens the calendar, or closes an open one, and leaves the focus in the text. In mode time it is hidden.
  */
+import { CALENDAR } from '../icon/marks.js';
 import { UITextElement } from '../text-field/text-field.js';
 import { signal, untracked } from '../../core/signals.js';
 import { anchorPopup, showPopup, relayToggle, pinRoom } from '../../core/popup.js';
@@ -333,7 +335,10 @@ export class UIDatePicker extends UITextElement {
     dateUnder: 'Please choose {date} or a later date.', dateOver: 'Please choose {date} or an earlier date.',
     formDay: 'dd', formMonth: 'mm', formYear: 'yyyy',
   };
-  static parts = { text: { tag: 'span', at: /** @type {const} */ ('end'), attrs: { role: 'combobox', 'aria-haspopup': 'dialog' } } };
+  static parts = {
+    text: { tag: 'span', at: /** @type {const} */ ('end'), attrs: { role: 'combobox', 'aria-haspopup': 'dialog' } },
+    trigger: { tag: 'span', at: /** @type {const} */ ('end'), attrs: { role: 'button', tabindex: '-1', 'aria-haspopup': 'dialog' } },
+  };
   /** What an agent sees and may do (AgentDescriptor, ../../core/element.js); setValue and clear are UITextElement's. `open` is state. */
   static agent = Object.freeze({ component: 'date-picker', key: 'value', state: Object.freeze(['open', 'min', 'max', 'placeholder', 'required']), actions: Object.freeze(['setValue', 'clear']) });
 
@@ -633,6 +638,8 @@ export class UIDatePicker extends UITextElement {
 
   /** What the kit last wrote as the popup's name (a field, so a reconnect remembers it). @type {string | null} */
   #popupName = null;
+  /** The same for the trigger's name. @type {string | null} */
+  #triggerName = null;
 
   connected() {
     const self = /** @type {any} */ (this);
@@ -648,6 +655,18 @@ export class UIDatePicker extends UITextElement {
         if (now === null || now === this.#popupName) { cal.setAttribute('aria-label', text); this.#popupName = text; }
       });
     }
+
+    const trigger = /** @type {HTMLElement} */ (this.ensurePart('trigger'));
+    if (!trigger.firstChild) trigger.innerHTML = `<svg viewBox="0 0 256 256" aria-hidden="true" focusable="false"><path d="${CALENDAR}"></path></svg>`;
+    put(trigger, 'aria-controls', cal.id);
+    if (!trigger.hasAttribute('aria-labelledby')) {
+      this.effect(() => {
+        const text = this.phrase('chooseDate'), now = trigger.getAttribute('aria-label');
+        if (now === null || now === this.#triggerName) { trigger.setAttribute('aria-label', text); this.#triggerName = text; }
+      });
+    }
+    this.effect(() => { const time = self.mode === 'time'; if (trigger.hidden !== time) trigger.hidden = time; });
+    this.effect(() => put(trigger, 'aria-expanded', String(this.#open.value)));
 
     // The calendar shows what the text says, its limits and its week start: attributes only.
     this.effect(() => {
@@ -729,7 +748,7 @@ export class UIDatePicker extends UITextElement {
     });
     this.listen(this, 'toggle', (/** @type {Event} */ event) => { if (event.target === cal) this.#live(); }, { capture: true });
 
-    // A press in the box focuses the text and opens the calendar; a press in the calendar is its own.
+    // A press in the box focuses the text and opens the calendar (on the trigger it closes an open one); a press in the calendar is its own.
     this.listen(this, 'mousedown', (/** @type {MouseEvent} */ event) => {
       if (event.button !== 0 || this.isDisabled) return;
       const target = /** @type {Node} */ (event.target);
@@ -738,7 +757,10 @@ export class UIDatePicker extends UITextElement {
       if (target !== part) { event.preventDefault(); this.focus(); }
     });
     this.listen(this, 'click', (/** @type {MouseEvent} */ event) => {
-      if (this.isDisabled || cal.contains(/** @type {Node} */ (event.target))) return;
+      const target = /** @type {Node} */ (event.target);
+      if (this.isDisabled || cal.contains(target)) return;
+      this.#live();
+      if (trigger.contains(target) && this.#open.peek()) { this.#open.value = false; return; }
       this.#show(false);
     });
 

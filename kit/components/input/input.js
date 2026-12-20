@@ -12,7 +12,7 @@
  * Its ends are cells, as a button's (D85): an affix fills a cell, an end with nothing is the corner's width; the text part has no padding.
  * `type` is text, email, url, tel or search. It sets the keyboard hint (inputmode) and spell checking the way
  * a native input does, unless the author wrote their own on the element; email and url also check the value.
- * `pattern` is a regular expression the whole value must match. There is no password type: use a native input.
+ * `pattern` is a regular expression the whole value must match. There is no password type: use the password pattern, a native input.
  * The stylesheet reads the element's states (:state(disabled), :state(user-invalid), :state(empty)); this class
  * moves the focus to the text on a press elsewhere in the box.
  */

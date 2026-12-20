@@ -4,6 +4,7 @@ import dialog from './dialog/dialog.manifest.ts';
 
 // recipes-pages: imports begin
 import table from './table/table.manifest.ts';
+import scroller from './scroller/scroller.manifest.ts';
 import badge from './badge/badge.manifest.ts';
 import kbd from './kbd/kbd.manifest.ts';
 import separator from './separator/separator.manifest.ts';
@@ -43,6 +44,8 @@ import preview from './preview/preview.manifest.ts';
 import metric from './metric/metric.manifest.ts';
 // pages: imports end
 
+import password from './password/password.manifest.ts';
+
 // a2ui-parity: imports begin
 import video from './video/video.manifest.ts';
 import audio from './audio/audio.manifest.ts';
@@ -50,10 +53,12 @@ import audio from './audio/audio.manifest.ts';
 
 export const patterns: PatternManifest[] = [
   dialog,
+  password,
 
   // One section per lane of the parity goal (docs/loops/parity/plan.md): a lane writes only between its own two lines, so lanes never touch.
   // recipes-pages: begin
   table,
+  scroller,
   badge,
   kbd,
   separator,

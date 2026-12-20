@@ -40,6 +40,14 @@ export const choices: Choice[] = [
     ],
   },
   {
+    id: 'one-line',
+    question: 'The person types one line of text. Is it a secret?',
+    options: [
+      { when: 'Yes: a password, at sign in or when they choose a new one', use: 'input.password' },
+      { when: 'No: a name, an email address, a URL, a search', use: 'ui-input' },
+    ],
+  },
+  {
     id: 'label',
     question: 'A field needs a label. Is the label visible?',
     options: [

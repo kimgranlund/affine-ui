@@ -15,6 +15,7 @@ const ydmTest = (name, fn) => test(name, async () => { if (noYdm) return; await 
 
 const picker = (attrs = ' value="2026-11-18"') => `<ui-date-picker aria-label="Departure" name="d"${attrs}></ui-date-picker>`;
 const calOf = (el) => el.querySelector(':scope > [data-part="calendar"]');
+const triggerOf = (el) => el.querySelector(':scope > [data-part="trigger"]');
 const isOpen = (el) => calOf(el).matches(':popover-open');
 const day = (el, iso) => calOf(el).querySelector(`[data-part="day"][data-date="${iso}"]`);
 const here = () => document.activeElement?.getAttribute?.('data-date') ?? document.activeElement?.getAttribute?.('data-part') ?? null;
@@ -23,7 +24,7 @@ const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`
 /** Every beforechange, input and change that reaches the document from the element or inside it (bubbling, so a calendar's, stopped at the calendar, is not heard): [type, target is the picker]. */
 const heard = (el, log = []) => { for (const t of ['beforechange', 'input', 'change']) document.addEventListener(t, (e) => { if (el.contains(e.target)) log.push([t, e.target === el]); }, { signal: AbortSignal.timeout(20000) }); return log; };
 
-await test('ui-date-picker: geometry at 10, 14 and 22px: the box is H tall with its text two margins in (D85); the calendar opens M below it at its start edge, the days M in, 8H + 2M tall', async () => {
+await test('ui-date-picker: geometry at 10, 14 and 22px: the box is H tall with its text two margins in and its button in an end cell (D85); the calendar opens M below it at its start edge, the days M in, 8H + 2M tall', async () => {
   for (const F of [10, 14, 22]) {
     // From the formula (AGENTS.md): S = 2F − 8, H = 4F − 26, M = (H − S) / 2; nothing is read from the element to make the expectation.
     const H = 4 * F - 26, M = (H - (2 * F - 8)) / 2, E = 2 * M; // E: an empty end, two margins from the outer edge (D112)
@@ -33,7 +34,12 @@ await test('ui-date-picker: geometry at 10, 14 and 22px: the box is H tall with 
     const b = el.getBoundingClientRect();
     near(b.height, H, `${F}px: the box is H`);
     near(part.getBoundingClientRect().left + parseFloat(getComputedStyle(part).paddingLeft) - b.left, E, `${F}px: the text starts two margins from the outer edge`);
-    near(b.right - part.getBoundingClientRect().right, E, `${F}px: and ends at it`);
+    const trigger = triggerOf(el), t = trigger.getBoundingClientRect(), glyph = trigger.querySelector('svg').getBoundingClientRect(), B = parseFloat(getComputedStyle(el).borderTopWidth);
+    near(t.width, H - 2 * B, `${F}px: the button fills the end cell, H less two borders`); near(t.height, H - 2 * B, `${F}px: a square`);
+    near(t.right, b.right - B, `${F}px: at the end edge`);
+    near(t.left - part.getBoundingClientRect().right, 0, `${F}px: the text ends where it starts`);
+    near(b.right - (glyph.left + glyph.width / 2), H / 2, `${F}px: its glyph on H / 2`); near(glyph.top + glyph.height / 2 - b.top, H / 2, `${F}px: and on the middle of the box`);
+    near(glyph.width, F, `${F}px: at the small icon size`);
     el.focus();
     await keys('ArrowDown');
     eq(isOpen(el), true, `${F}px: Down opens it`);
@@ -481,6 +487,34 @@ await test('ui-date-picker: mode time on the 24-hour clock (lang en-GB): Up and 
   eq(el.value, '10:28', 'readonly steps nothing');
 });
 
+await test('ui-date-picker: the button: named and out of the tab order, a press opens the calendar and the next closes it, the focus in the text; disabled, readonly and in mode time it opens nothing', async () => {
+  const f = await mount(`<div lang="en">${picker()}<span id="after" tabindex="0">after</span></div>`);
+  const el = f.querySelector('ui-date-picker'), trigger = triggerOf(el), attr = (n) => trigger.getAttribute(n);
+  eq([attr('role'), attr('tabindex'), attr('aria-label'), attr('aria-haspopup'), attr('aria-controls') === calOf(el).id, attr('aria-expanded')], ['button', '-1', 'Choose date', 'dialog', true, 'false'], 'what it is');
+  const log = heard(el);
+  await drive([{ click: mid(trigger) }]); await wait(40); await settled();
+  eq([isOpen(el), here(), attr('aria-expanded')], [true, 'text', 'true'], 'a press opens the calendar, the focus in the text');
+  await drive([{ click: mid(trigger) }]); await wait(40); await settled();
+  eq([isOpen(el), here(), attr('aria-expanded')], [false, 'text', 'false'], 'the next press closes it');
+  eq([log, el.value], [[], '2026-11-18'], 'neither changes the value');
+  await keys('Tab');
+  eq(document.activeElement?.id, 'after', 'Tab from the text passes it by');
+  for (const name of ['readonly', 'disabled']) {
+    el.setAttribute(name, ''); await settled();
+    await drive([{ click: mid(trigger) }]); await wait(40); await settled();
+    eq([isOpen(el), trigger.getBoundingClientRect().width > 0], [false, true], `${name}: drawn, and opens nothing`);
+    el.removeAttribute(name); await settled();
+  }
+  el.mode = 'time'; await settled(); eq([trigger.hidden, getComputedStyle(trigger).display], [true, 'none'], 'mode time has no calendar, so no button');
+  el.mode = 'date'; await settled(); eq(trigger.hidden, false, 'and mode date has it again');
+});
+
+await test('ui-date-picker: a name the page gave its button stays, and the locale\'s phrase names the kit\'s own', async () => {
+  const f = await mount('<div lang="en"><ui-date-picker aria-label="Departure"><span data-part="trigger" role="button" tabindex="-1" aria-label="Open">+</span></ui-date-picker></div>');
+  const el = f.querySelector('ui-date-picker');
+  eq([triggerOf(el).getAttribute('aria-label'), triggerOf(el).textContent, el.querySelectorAll('[data-part="trigger"]').length], ['Open', '+', 1], 'the author\'s part is used as written');
+});
+
 await test('ui-date-picker: mode time: geometry at 10, 14 and 22px is the date box\'s: H tall, the text two margins in', async () => {
   for (const F of [10, 14, 22]) {
     const H = 4 * F - 26, M = (H - (2 * F - 8)) / 2, E = 2 * M;
@@ -488,6 +522,8 @@ await test('ui-date-picker: mode time: geometry at 10, 14 and 22px is the date b
     const el = root.firstElementChild, part = textOf(el), b = el.getBoundingClientRect();
     near(b.height, H, `${F}px: H`);
     near(part.getBoundingClientRect().left + parseFloat(getComputedStyle(part).paddingLeft) - b.left, E, `${F}px: text two margins in`);
+    near(b.right - part.getBoundingClientRect().right, E, `${F}px: and ends two margins from the end, with no button`);
+    eq(triggerOf(el).getBoundingClientRect().width, 0, `${F}px: the button is hidden`);
   }
 });
 

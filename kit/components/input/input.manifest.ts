@@ -12,6 +12,7 @@ export default defineComponent({
   summary: "A single-line text control and its box: icons, affixes and nested controls sit inside it, around a text part the element creates.",
   use: "A single line of text the person types: a name, an email address, a URL, a search, or an identifier made of digits (a phone number, a card number).",
   avoid: [
+    { when: "A password or another secret", instead: "input.password", why: "It shows what is typed, and neither the browser nor a password manager fills or saves it." },
     { when: "A quantity that can be stepped up and down", instead: "ui-number", why: "It has no step, min or max: the arrow keys do not change its value and it does not check that the text is a number." },
     { when: "A short code the person copies from a message, a verification code or a PIN", instead: "ui-otp", why: "It shows no slots: the person cannot see how many characters the code has or which one they are on." },
   ],
@@ -125,6 +126,6 @@ export default defineComponent({
     "While the control is disabled, by its own disabled or a fieldset's, every element child except the text part is made inert, as a disabled fieldset does its controls: a nested ui-button or ui-switch takes no press, key or Tab and fires nothing, and leaves the accessibility tree. The kit writes inert only on a child that has none, follows children added meanwhile, and removes only its own when the control is enabled again.",
     "email and url are submitted without the spaces around them; the value property and the text keep what was typed.",
     "A press anywhere in the box that is not on a control of its own moves the focus to the text, as a native input's padding does: before the text (its empty start, a leading icon or text affix) the caret goes to the start, after it to the end, and above or below the line to under the press; the start is on the right under rtl. A <label for> puts it at the end.",
-    "There is no password type: use a native input for a password, so the browser and password managers protect it.",
+    "There is no password type: use the password pattern (input.password), a native input, so the browser and password managers protect it.",
   ],
 });

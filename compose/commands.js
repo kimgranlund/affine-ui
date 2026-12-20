@@ -85,6 +85,7 @@ const one = (id) => [{ id }];
 /** The control `field add` makes for a type, and the input type it writes: one table, so describe and the refusal list the same words. */
 const CONTROLS = {
   text: { tag: 'ui-input' }, email: { tag: 'ui-input', type: 'email' }, url: { tag: 'ui-input', type: 'url' }, tel: { tag: 'ui-input', type: 'tel' }, search: { tag: 'ui-input', type: 'search' },
+  password: { tag: 'input', type: 'password', pattern: 'password' },
   number: { tag: 'ui-number' }, long: { tag: 'ui-textarea' }, date: { tag: 'ui-date-picker' }, code: { tag: 'ui-otp' }, file: { tag: 'ui-upload' },
   choice: { tag: 'ui-select', options: 'ui-option' }, 'one-of': { tag: 'ui-radio-group', options: 'ui-radio' },
   yes: { tag: 'ui-checkbox', inside: true }, toggle: { tag: 'ui-switch', inside: true },
@@ -188,7 +189,7 @@ export const EDITS = [
       if (c.options && !options.length) refuse('field', `a ${a.type} field needs its options: options="First,Second"`, `field add ${a.type} @${a.id} ${JSON.stringify(a.label)} in @form options="Small,Large"`);
       if (!c.options && options.length) refuse('field', `a ${a.type} field takes no options: a choice or one-of field does`);
       if (c.inside && a.help !== undefined) refuse('field', `a ${a.type} field is its own label and has no help: write it in the label, or use a field of another kind`);
-      const attrs = { name: a.id, ...('type' in c ? { type: c.type } : {}), ...(a.attrs ?? {}) }, vals = values(options);
+      const attrs = { ...(c.pattern ? { class: c.pattern } : {}), name: a.id, ...('type' in c ? { type: c.type } : {}), ...(a.attrs ?? {}) }, vals = values(options);
       /** @type {Tree[]} */ const children = c.inside ? [{ id: ctx.mint(), text: a.label }] : !c.options ? [] : c.options === 'ui-option'
         ? [{ id: own(ctx, `${a.id}-list`), tag: 'div', attrs: { 'data-part': 'list' }, children: options.map((o, i) => ({ id: ctx.mint(), tag: 'ui-option', attrs: { value: vals[i] }, children: [{ id: ctx.mint(), text: o }] })) }]
         : options.map((o, i) => ({ id: ctx.mint(), tag: c.options, attrs: { value: vals[i] }, children: [{ id: ctx.mint(), text: o }] }));
