@@ -20,15 +20,22 @@
  *     the message, and `settled` resolves. So a region made by this call is in the tree before its text arrives, and
  *     a message equal to the last one is still a change, and is announced again. A later call replaces the text of an
  *     earlier one that has not been spoken: to keep both, await the first's `settled`.
- *   - It holds the regions only through their document; its one timer ends with the write or `stop()`, no observer, no frame.
+ *   - A modal that opens makes the rest of the page inert, and a reader may then drop a message it has not spoken. So a message
+ *     written less than REPEAT ago when a modal opens is written once more inside it; an older one is taken as spoken.
+ *   - It holds the regions only through their document; a write keeps one timer, and for REPEAT after it a second one and the
+ *     observer of modal.js, which end with `stop()` or the next message of that politeness; no frame.
  */
 
-import { topModal } from './modal.js';
+import { onModalOpen, topModal } from './modal.js';
 
 /** @typedef {'polite' | 'assertive'} Politeness */
 
 /** @type {WeakMap<Document, Map<Politeness, HTMLElement>>} */
 const regions = new WeakMap();
+/** How long after its write a message is taken as maybe not spoken yet, in ms: about the time a reader takes to say a short one. */
+const REPEAT = 1000;
+/** @type {WeakMap<HTMLElement, () => void>} ends the wait for a modal of each region's last message */
+const waits = new WeakMap();
 /** @type {WeakSet<HTMLDialogElement>} */
 const watched = new WeakSet();
 
@@ -51,6 +58,25 @@ const place = (region) => {
 };
 
 /**
+ * For REPEAT after a write: a modal that opens has the message written again inside it, once. Returns what ends the wait, a rewrite not yet made included.
+ * @param {HTMLElement} region @param {string} text
+ */
+const follow = (region, text) => {
+  const end = () => { clearTimeout(timer); stop(); if (waits.get(region) === end) waits.delete(region); };
+  let timer = setTimeout(end, REPEAT);
+  const stop = onModalOpen(region.ownerDocument, () => {
+    stop();
+    clearTimeout(timer);
+    const held = region.textContent === text;
+    place(region);
+    // Not moved (it was in that dialog already): nothing was lost.
+    timer = setTimeout(() => { end(); if (held && !region.textContent) { place(region); region.textContent = text; } });
+  });
+  waits.set(region, end);
+  return end;
+};
+
+/**
  * @param {unknown} message
  * @param {{ politeness?: Politeness, root?: ParentNode & Node }} [options]
  * @returns {{ stop: () => void, settled: Promise<void> }}
@@ -68,18 +94,19 @@ export function announce(message, { politeness = 'polite', root = document } = {
     region.setAttribute('aria-atomic', 'true');
     map.set(politeness, region);
   }
+  waits.get(region)?.();
   region.textContent = '';
   place(region);
   const text = String(message), at = region;
   /** @type {() => void} */ let done = () => {};
   const settled = new Promise((resolve) => { done = () => resolve(undefined); });
-  let written = false;
-  /** @type {ReturnType<typeof setTimeout> | 0} */ let timer = setTimeout(() => { timer = 0; place(at); at.textContent = text; written = true; done(); });
+  let written = false, unfollow = () => {};
+  /** @type {ReturnType<typeof setTimeout> | 0} */ let timer = setTimeout(() => { timer = 0; place(at); at.textContent = text; written = true; unfollow = follow(at, text); done(); });
   return {
     settled,
     stop() {
       if (timer) { clearTimeout(timer); timer = 0; done(); }
-      else if (written) { written = false; if (at.textContent === text) at.textContent = ''; }
+      else if (written) { written = false; unfollow(); if (at.textContent === text) at.textContent = ''; }
     },
   };
 }

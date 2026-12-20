@@ -624,6 +624,11 @@ export function materialProblems(css, group, { RELIEFS, MATERIALS }) {
   // The two-tone block, for an engine with no border-area, taken out before the materials' own scopes are read.
   const two = [...rest.matchAll(/@supports\s+not\s+\(\s*background-clip\s*:\s*border-area\s*\)\s*\{\s*@scope\s*\(([^)]*)\)\s*to\s*\(([^)]*)\)\s*\{\s*([^{}]*?)\s*\{([^{}]*)\}\s*\}\s*\}/g)];
   for (const t of two) rest = rest.replace(t[0], '');
+  // The reduced-transparency block: every material that filters its backdrop, made solid. Taken out too.
+  const solid = [...rest.matchAll(/@media\s+\(\s*prefers-reduced-transparency\s*:\s*reduce\s*\)\s*\{\s*@scope\s*\(([^)]*)\)\s*to\s*\(([^)]*)\)\s*\{\s*([^{}]*?)\s*\{([^{}]*)\}\s*\}\s*\}/g)];
+  for (const t of solid) rest = rest.replace(t[0], '');
+  /** @type {string[]} the materials whose lifted or floating surface filters its backdrop */
+  const glass = [];
   /** A shadow's layers that draw a line: inset, with no blur. */
   const linesIn = (v) => {
     const out2 = []; let depth = 0, cur = '';
@@ -646,6 +651,7 @@ export function materialProblems(css, group, { RELIEFS, MATERIALS }) {
       else if (id === 'flat' && v !== 'initial') out.push(`flat sets ${p} to ${v}: Flat leaves every relief role unset (initial), so each surface draws its own`);
     }
     const d = Object.fromEntries(decls), on = (x) => d[x] !== undefined && d[x] !== 'initial';
+    if (['lifted', 'floating'].some((rel) => on(`--materials-relief-${rel}-filter`))) glass.push(id);
     for (const rel of RELIEFS) for (const s of ['', 'solid-']) {
       const names = [`--materials-relief-${rel}-${s}lit`, `--materials-relief-${rel}-${s}shade`, `--materials-relief-${rel}-blend`];
       if (!roles.some((r) => r.name === names[0])) continue;
@@ -668,6 +674,16 @@ export function materialProblems(css, group, { RELIEFS, MATERIALS }) {
     const want = {};
     for (const stems of lit.values()) for (const s of stems) { want[`${s}edge`] = `var(${s}lit) var(${s}shade) var(${s}shade) var(${s}lit)`; want[`${s.replace('-solid-', '-')}blend`] = 'initial'; }
     for (const k of new Set([...Object.keys(want), ...Object.keys(got)])) if (got[k] !== want[k]) out.push(`the two-tone block: ${k} is ${got[k] ?? 'unset'}, not ${want[k] ?? 'for this block to set'}`);
+  }
+  if (glass.length && solid.length !== 1) out.push(`materials.css holds ${solid.length} blocks \`@media (prefers-reduced-transparency: reduce)\`, not one: a glass surface is solid there`);
+  for (const t of solid) {
+    const ids = [...t[1].matchAll(/\[data-material="([^"]+)"\]/g)].map((x) => x[1]);
+    if (ids.join() !== glass.join()) out.push(`the reduced-transparency block is on ${ids.join(', ')}, not on the materials that filter their backdrop, ${glass.join(', ')}`);
+    if (t[2].trim() !== '[data-material]' || t[3].replace(/\s+/g, ' ').trim() !== ':scope, .scope, ui-tier') out.push('the reduced-transparency block is not a scope that ends at ([data-material]) on `:scope, .scope, ui-tier`, as a material is');
+    const got = Object.fromEntries([...t[4].matchAll(/([^:;\s][^:;]*?)\s*:\s*([^;]+);?/g)].map((x) => [x[1].trim(), x[2].trim()]));
+    const L = '--materials-relief-lifted-', F = '--materials-relief-floating-';
+    const want = { [`${L}ground`]: 'var(--color-over-2)', [`${L}face`]: '100%', [`${L}face-dark`]: '100%', [`${L}filter`]: 'initial', [`${F}ground`]: 'var(--color-over-2)', [`${F}filter`]: 'initial' };
+    for (const k of new Set([...Object.keys(want), ...Object.keys(got)])) if (got[k] !== want[k]) out.push(`the reduced-transparency block: ${k} is ${got[k] ?? 'unset'}, not ${want[k] ?? 'for this block to set'}`);
   }
   if (rest.trim()) out.push(`materials.css holds something after its rules comment that is not a material scope: ${rest.trim().slice(0, 60)}`);
   return out;

@@ -240,3 +240,17 @@
     }
   }
 }
+/* Where the reader asks for less transparency, a glass surface is solid: its face is the whole of its rung and nothing behind it is filtered. Its rim, its sheen and its cast stay, since they are paint on it.
+   kit/core/lens.js takes its lens back by the same query. */
+@media (prefers-reduced-transparency: reduce) {
+  @scope ([data-material="frosted-glass"], [data-material="liquid-glass"]) to ([data-material]) {
+    :scope, .scope, ui-tier {
+      --materials-relief-lifted-ground: var(--color-over-2);
+      --materials-relief-lifted-face: 100%;
+      --materials-relief-lifted-face-dark: 100%;
+      --materials-relief-lifted-filter: initial;
+      --materials-relief-floating-ground: var(--color-over-2);
+      --materials-relief-floating-filter: initial;
+    }
+  }
+}

@@ -27,18 +27,19 @@
  *     the top layer over the page. Outside an open modal <dialog> everything is inert, so while one is open the region is moved
  *     to the end of the topmost (the one that holds focus, else the last), and shown again over it; it goes back to where the
  *     author wrote it, or into the next modal still open, when that dialog closes. It is placed at each call, at the `close` of
- *     the dialog it is in, and at each focus change while it holds a toast (a modal that opens moves focus into itself).
- *     A modal opened by a page that moves no focus covers the region until the next of those. While it is in a dialog, a
+ *     the dialog it is in, and while it holds a toast at each focus change and when a modal opens, whoever opens it and
+ *     whether or not focus moves (modal.js, onModalOpen). While it is in a dialog, a
  *     MutationObserver on the document brings it back where it was written if it leaves the document (the dialog removed, with or
  *     without a close, or its content rendered again: then into the dialog again while it is still open), with its toasts, whose
  *     promises settle when they are answered or time out. When the place it was written has left the document too, the page
  *     removed it: it stays out, and its toasts' promises do not settle.
  *   - It holds a timer per toast with a timeout, a `close` listener per dialog it was moved into, and one focusin listener on the
- *     document per region while it holds a toast, and one MutationObserver while the region is in a dialog; no frame.
+ *     document and one MutationObserver for a modal that opens per region while it holds a toast, and one MutationObserver while
+ *     the region is in a dialog; no frame.
  */
 import { announce } from './live.js';
 import { phraseAt } from './locale.js';
-import { topModal } from './modal.js';
+import { onModalOpen, topModal } from './modal.js';
 
 /** The toast's words (locale.js): the page's table for the nearest lang, else this English. */
 const PHRASES = { dismiss: 'Dismiss' };
@@ -52,7 +53,7 @@ const TONES = /** @type {const} */ (['critical', 'warning', 'success', 'informat
 const homes = new WeakMap();
 /** @type {WeakSet<HTMLDialogElement>} */
 const watched = new WeakSet();
-/** @type {WeakMap<HTMLElement, AbortController>} the focusin listener of each region that holds a toast */
+/** @type {WeakMap<HTMLElement, AbortController>} the focusin listener and the modal observer of each region that holds a toast */
 const watching = new WeakMap();
 /** @type {WeakMap<HTMLElement, Element>} the element that had focus before focus entered the region */
 const before = new WeakMap();
@@ -103,16 +104,18 @@ function place(region) {
   const open = region.matches(':popover-open');
   if (any && !open) region.showPopover();
   else if (!any && open) region.hidePopover();
-  // While it holds a toast: a modal that opens takes focus, so each focus change places it again.
+  // While it holds a toast: each focus change, and each modal that opens (its focus event may not arrive), places it again.
   let off = watching.get(region);
   if (any && !off) {
     const stop = off = new AbortController();
     watching.set(region, stop);
-    doc.addEventListener('focusin', () => {
+    const follow = () => {
       if (!region.isConnected && !homes.has(region)) { stop.abort(); watching.delete(region); return; }
       const modal = topModal(doc);
       if ((modal ? !modal.contains(region) : homes.has(region)) || !region.matches(':popover-open')) place(region);
-    }, { capture: true, signal: stop.signal });
+    };
+    doc.addEventListener('focusin', follow, { capture: true, signal: stop.signal });
+    stop.signal.addEventListener('abort', onModalOpen(doc, follow), { once: true });
   } else if (!any && off) { off.abort(); watching.delete(region); }
 }
 

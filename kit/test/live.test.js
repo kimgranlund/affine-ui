@@ -3,7 +3,7 @@
 import { announce } from '../core/live.js';
 import { openDialog } from '../core/dialog.js';
 import { settled } from '../core/signals.js';
-import { eq, test, mount, press, task } from './harness.js';
+import { eq, test, mount, press, task, until, wait } from './harness.js';
 
 const regionsOf = (p) => [...document.querySelectorAll(`[data-kit-live="${p}"]`)];
 const within = (p, ms = 2000) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error(`did not settle in ${ms} ms`)), ms))]);
@@ -80,4 +80,35 @@ await test('announce: with two modal dialogs open, the region goes into the one 
     await task();
     eq(region.parentElement === document.body, true, 'in body once both close');
   } finally { if (d2.open) d2.close(); if (d1.open) d1.close(); }
+});
+
+await test('announce: a message written just before a modal dialog opens is written again inside it, once; one a second old is not, nor one stopped', async () => {
+  await mount('<div><dialog id="d"><p>Working</p></dialog></div>');
+  const d = /** @type {HTMLDialogElement} */ (document.getElementById('d'));
+  const added = [], watch = new MutationObserver((rs) => { for (const r of rs) for (const n of r.addedNodes) if (n.nodeType === 3) added.push(n.textContent); });
+  try {
+    await announce('Saved').settled;
+    const region = regionsOf('polite')[0];
+    watch.observe(region, { childList: true });
+    d.showModal();
+    await until(() => region.parentElement === d && region.textContent === 'Saved', 1000);
+    await task();
+    eq(added, ['Saved'], 'written once more, as a change inside the dialog');
+    d.close();
+    await until(() => region.parentElement === document.body, 1000);
+    await task();
+    eq(region.textContent, '', 'not repeated when the dialog closes');
+    const gone = announce('Stopped');
+    await gone.settled;
+    gone.stop();
+    d.showModal();
+    await task(); await task();
+    eq(region.textContent, '', 'a stopped message is not written again');
+    d.close();
+    await announce('Old').settled;
+    await wait(1100);
+    d.showModal();
+    await task(); await task();
+    eq(region.parentElement === d && region.textContent === 'Old', false, 'a message a second old is not repeated');
+  } finally { watch.disconnect(); if (d.open) d.close(); }
 });

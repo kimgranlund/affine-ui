@@ -1,6 +1,7 @@
 // Tests of the item pattern (kit/patterns/item). Lane L9, recipes-rest, of docs/loops/parity/plan.md.
 // A test loads its own CSS: kit/test/index.html links components only.
 import { eq, test, mount } from './harness.js';
+import '../components/button/button.define.js';
 
 await new Promise((resolve, reject) => {
   const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL('../patterns/item/item.css', import.meta.url).href });
@@ -33,6 +34,21 @@ for (const f of [10, 14, 22]) {
     near(parseFloat(ds.fontSize), token($('a').parentElement, '--type-label'), 'description size');
     near(parseFloat(ds.lineHeight), token($('a').parentElement, '--type-line-label'), 'description line height');
     near($('a').getBoundingClientRect().height - $('t').getBoundingClientRect().height - $('d').getBoundingClientRect().height, 2 * token($('a').parentElement, '--control-margin'), 'two lines: the outer edge to each text block is --control-margin');
+  });
+}
+
+for (const f of [10, 14, 22]) {
+  await test(`pattern item at ${f}px: a sm button in the actions keeps a one-line row one control tall; a button beside a title and a description adds nothing`, async () => {
+    const button = (size) => `<ui-button id="b1"${size} aria-label="Download"><ui-icon name="download"></ui-icon></ui-button>`;
+    const put = async (size, description) => { await mount(markup(f, { description }).replace('<ui-icon id="b1" name="download"></ui-icon>', button(size))); return $('a').getBoundingClientRect().height; };
+    const one = await put(' size="sm"', false), H = token($('a').parentElement, '--control-height');
+    near(one, H, 'one line, a sm button');
+    const a = $('a').getBoundingClientRect(), b = $('b1').getBoundingClientRect();
+    near(b.top - a.top, a.bottom - b.bottom, 'the button is centred');
+    near(await put('', false), H + 2 * token($('a').parentElement, '--control-margin'), 'one line, a md button: a control and a margin each side');
+    const two = await put('', true);
+    await mount(markup(f));
+    near(two, $('a').getBoundingClientRect().height, 'two lines: a md button');
   });
 }
 

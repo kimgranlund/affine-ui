@@ -176,6 +176,29 @@ await test('pattern-toast: a modal dialog that opens while a toast shows takes t
   d.close();
 });
 
+for (const [what, inside, quiet] of [['with nothing to focus in it', '<p>Working</p>', false], ['in a window whose focus events do not arrive (behind another window)', '<ui-button id="in">Inside</ui-button>', true]]) {
+  await test(`pattern-toast: a page that opens a modal dialog by script, ${what}, has the toast over it`, async () => {
+    await mount(`${page()}<dialog id="d">${inside}</dialog>`);
+    const d = $('d'), deaf = new AbortController();
+    if (quiet) addEventListener('focusin', (e) => e.stopImmediatePropagation(), { capture: true, signal: deaf.signal });
+    try {
+      const one = toast('Shown first', { action: 'Undo' });
+      await frames();
+      eq([region().parentElement === d, region().matches(':popover-open')], [false, true], 'in the page, shown');
+      d.showModal();
+      await until(() => region().parentElement === d, 1000);
+      await frames();
+      const act = part(toasts()[0], 'action');
+      eq([region().matches(':popover-open'), document.elementFromPoint(...mid(act)) === act], [true, true], 'shown over the dialog');
+      d.close();
+      await until(() => region().parentElement !== d, 1000);
+      eq([region().parentElement === $('w'), region().matches(':popover-open')], [true, true], 'back where it was written, still shown');
+      act.click();
+      eq(await one, 'action', 'operable');
+    } finally { deaf.abort(); if (d.open) d.close(); }
+  });
+}
+
 const still = '<div class="scope" style="font-size:14px"><section class="toasts" aria-label="Notifications"><div data-part="toast" id="t"><div data-part="content" id="c">Saved.</div><button type="button" data-part="dismiss" id="x">Dismiss</button></div></section></div>';
 for (const [what, id] of [['a hidden button part', 'x'], ['a hidden content part', 'c'], ['a hidden toast', 't']]) {
   await test(`pattern-toast: ${what} is not drawn`, async () => {
