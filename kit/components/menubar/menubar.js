@@ -16,6 +16,8 @@
  *   - Left and Right inside an open menu that no submenu took: the chain closes, focus moves to the previous or next enabled bar
  *     item, round the ends, and its menu opens on its first item (a bar item with no menu just takes focus). Left in a submenu
  *     closes the submenu and Right on an item with a submenu opens it (mirrored under rtl): the menu's, as before.
+ *   - The mouse moved onto another enabled bar item while a bar menu is open: that menu closes and the item's opens, as the arrows do. A bar item with no menu, a touch and a pen change nothing;
+ *     with no menu open a move does nothing: a click opens the first.
  *   - The focused bar item removed: focus moves to the enabled item now at its place, else the nearest one before.
  *   - A bar item added or replaced by a script: the bar sets `for` again on the menu whose `for` is its id, so the menu wires to it.
  * Under a computed direction rtl the bar's Left and Right are logical (roving's rule: Left is next), and so is the move between
@@ -50,6 +52,15 @@ export class UIMenubar extends UIElement {
     return null;
   }
 
+  /** Closes the bar's open menu and opens another bar item's, if it has one. @param {HTMLElement} menu @param {HTMLElement} to */
+  #switch(menu, to) {
+    // Focus first, so the open chain closes on focus leaving it (core/dismiss.js) and focus is never on a hidden item.
+    to.focus();
+    /** @type {any} */ (menu).close();
+    const next = this.#menuOf(to);
+    if (next) /** @type {any} */ (next).open = true;
+  }
+
   connected() {
     this.use(roving, { items: () => this.#items(), orientation: 'horizontal', wrap: true, page: 0, mode: 'focus', disabled: (/** @type {HTMLElement} */ i) => this.#off(i) });
     this.use(typeahead, { items: () => this.#items(), disabled: (/** @type {HTMLElement} */ i) => this.#off(i), label: (/** @type {any} */ i) => i.label ?? (i.textContent ?? '').trim(), onMatch: (/** @type {HTMLElement} */ i) => i.focus() });
@@ -73,11 +84,16 @@ export class UIMenubar extends UIElement {
       const on = items.filter((i) => !this.#off(i) || i === from), at = on.indexOf(from);
       const to = on[(at + (forward ? 1 : -1) + on.length) % on.length];
       if (!to || to === from) return;
-      // Focus first, so the open chain closes on focus leaving it (core/dismiss.js) and focus is never on a hidden item.
-      to.focus();
-      /** @type {any} */ (menu).close();
-      const next = this.#menuOf(to);
-      if (next) /** @type {any} */ (next).open = true;
+      this.#switch(menu, to);
+    });
+
+    this.listen(this, 'pointermove', (/** @type {PointerEvent} */ event) => {
+      // A bar that moved under a resting mouse is not a move, as in ui-menu.
+      if (event.pointerType !== 'mouse' || (event.movementX === 0 && event.movementY === 0)) return;
+      const t = event.target, to = t instanceof Element ? this.#items().find((i) => i.contains(t)) : undefined;
+      const open = /** @type {HTMLElement | undefined} */ ([...this.children].find((c) => c.localName === 'ui-menu' && /** @type {any} */ (c).open));
+      const next = to && !this.#off(to) ? this.#menuOf(to) : null;
+      if (to && open && next && next !== open) this.#switch(open, to);
     });
 
     // The focused bar item removed: focus goes to the enabled item now at its place, else the nearest one before it.
