@@ -165,6 +165,7 @@ await test('agent-demo: one act per action changes each keyed control, and a bef
   for (const el of els.filter((e) => KEYED[e.localName])) {
     const key = KEYED[el.localName], { ref } = entry.get(el);
     for (const action of ACTIONS[entry.get(el).component]) {
+      if (action === 'setValues' && el.multiple === false) continue; // a control of one value refuses it, as its manifest says; the rows of beforechange drive it with `multiple`
       const args = argsFor(el, action), before = el[key];
       const states = el.constructor.agent.state ?? [], stateBefore = Object.fromEntries(states.map((k) => [k, el[k]]));
       const heard = [];

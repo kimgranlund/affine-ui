@@ -47,9 +47,9 @@ export default defineShell({
     { name: "--shell-app-header-border-color", default: "var(--color-line, gainsboro)" },
   ],
   a11y: { role: null, name: "None. The landmarks are the author's own elements and the sidebar's: the header is the page's banner and main its main, natively; the sidebar is complementary; a nav in it is the navigation.", keys: [] },
-  example: "<shell-app style=\"--shell-app-min-height: auto\"><shell-app-sidebar><div data-part=\"head\">Affine</div><nav data-part=\"body\">Home</nav></shell-app-sidebar><header><strong>Overview</strong></header><main><p>One</p><p>Two</p></main></shell-app>",
+  example: "<shell-app style=\"--shell-app-min-height: auto\"><shell-app-sidebar><div data-part=\"head\">A<span data-rail=\"hide\">ffine</span></div><nav data-part=\"body\">H<span data-rail=\"hide\">ome</span></nav></shell-app-sidebar><header><strong>Overview</strong></header><main><p>One</p><p>Two</p></main></shell-app>",
   examples: [
-    { title: "Narrower than the dock width: the sidebar is the rail", markup: "<div style=\"inline-size: 20em\"><shell-app style=\"--shell-app-min-height: auto\"><shell-app-sidebar><div data-part=\"head\">Affine</div><nav data-part=\"body\">Home</nav></shell-app-sidebar><header><strong>Overview</strong></header><main><p>One</p><p>Two</p></main></shell-app></div>" },
+    { title: "Narrower than the dock width: the sidebar is the rail", markup: "<div style=\"inline-size: 20em\"><shell-app style=\"--shell-app-min-height: auto\"><shell-app-sidebar><div data-part=\"head\">A<span data-rail=\"hide\">ffine</span></div><nav data-part=\"body\">H<span data-rail=\"hide\">ome</span></nav></shell-app-sidebar><header><strong>Overview</strong></header><main><p>One</p><p>Two</p></main></shell-app></div>" },
   ],
   notes: [
     "The sidebar and main touch with no gap: the sidebar's own end border is the only line between them.",
