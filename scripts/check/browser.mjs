@@ -609,6 +609,58 @@ if (!process.argv.includes('--static')) {
       } catch (e) { check(false, `${name}: a tapped ui-button keeps its rest look in a touch context (hover: none)`, `threw ${first(e)}`); }
       finally { await touch.close(); }
     }
+    // Taps on popups (2026-12-20, "Real touch" in docs/STATE.md, Not verified): in a touch context, as above, a tap opens a menu and a tapped item is clicked and closes it,
+    // a tap opens a popover and one away closes it, a tap toggles a listbox option, a tap picks a tree item, and a tap on the trigger block's handle opens its panel and one away
+    // closes it. Each read is taken before its tap too and must differ, so a state no tap reached fails.
+    if (!partial || ['hover-press', 'button', 'input', 'menu', 'menu-item', 'popover', 'listbox', 'option', 'tree', 'tree-item', 'block-trigger', 'block-trigger-handle'].some((n) => only.has(n))) {
+      const what = `${name}: a tap, in a touch context, opens a menu and clicks its item, opens and dismisses a popover and the trigger block's panel, toggles a listbox option and picks a tree item`;
+      const touch = await browser.newContext({ hasTouch: true, ...(name === 'chromium' ? { isMobile: true } : {}) });
+      try {
+        await touch.route(/^(?:[a-z][a-z0-9+.-]*:)?\/\/fonts\.(?:googleapis|gstatic)\.com\//i, (r) => r.abort());
+        await touch.route(/^https:\/\/cdn\.jsdelivr\.net\//, (r) => r.abort());
+        const ids = ['button', 'menu', 'menu-item', 'popover', 'input', 'listbox', 'option', 'tree', 'tree-item'], url = `${base}/kit/test/touch-popups.html`;
+        const head = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">${['geometry', 'color', 'motion'].map((g) => `<link rel="stylesheet" href="../../tokens/tokens.${g}.css">`).join('')}<link rel="stylesheet" href="../../tokens/reset.css">`
+          + ids.map((i) => `<link rel="stylesheet" href="../components/${i}/${i}.css"><script type="module" src="../components/${i}/${i}.define.js"></script>`).join('')
+          + '<link rel="stylesheet" href="../blocks/trigger/components/handle/handle.css"><link rel="stylesheet" href="../blocks/trigger/trigger.css"><script type="module" src="../blocks/trigger/trigger.define.js"></script>';
+        const body = '<body style="margin:0"><div class="scope" style="font-size:16px;padding:16px;display:grid;gap:16px;justify-items:start">'
+          + '<div><ui-button id="file-menu">File</ui-button><ui-menu for="file-menu"><ui-menu-item value="new">New</ui-menu-item><ui-menu-item value="open">Open</ui-menu-item></ui-menu></div>'
+          + '<div><ui-button id="reply">Reply</ui-button><ui-popover for="reply" aria-label="Quick reply"><ui-input name="reply" aria-label="Message"></ui-input></ui-popover></div>'
+          + '<ui-listbox id="lb" aria-label="Toppings" multiple><ui-option value="a">Anchovies</ui-option><ui-option value="b">Basil</ui-option></ui-listbox>'
+          + '<ui-tree id="tr" aria-label="Files"><ui-tree-item value="docs" expanded>Docs<div data-part="group"><ui-tree-item value="guide">Guide</ui-tree-item></div></ui-tree-item><ui-tree-item value="readme">Readme</ui-tree-item></ui-tree>'
+          + '<block-trigger storage-key=""><block-trigger-handle data-part="handle" aria-label="Open the menu">+</block-trigger-handle><div data-part="panel" popover aria-label="Settings"><ui-button>Theme</ui-button></div></block-trigger>'
+          + '<p id="away" style="margin-block-start:12em">away</p></div>';
+        await touch.route(url, (r) => r.fulfill({ contentType: 'text/html', body: head + body }));
+        const tp = await touch.newPage(), errors = [];
+        tp.on('pageerror', (e) => errors.push(first(e)));
+        await tp.goto(url);
+        await tp.waitForFunction(() => ['ui-menu', 'ui-menu-item', 'ui-popover', 'ui-listbox', 'ui-tree', 'ui-tree-item', 'block-trigger'].every((t) => customElements.get(t)), null, { timeout: 10000 });
+        await tp.evaluate(() => { /** @type {any} */ (window).clicked = []; document.addEventListener('click', (e) => { const item = e.target instanceof Element ? e.target.closest('ui-menu-item') : null; if (item) /** @type {any} */ (window).clicked.push(item.getAttribute('value')); }, true); });
+        const rest = () => tp.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 120)))));
+        const panel = '() => document.querySelector("block-trigger > [data-part=panel]").matches(":popover-open")';
+        const steps = [
+          ['a tap on File opens its menu', '#file-menu', () => document.querySelector('ui-menu').open, true],
+          ['a tap on New clicks it and closes the menu', 'ui-menu-item[value="new"]', () => [document.querySelector('ui-menu').open, /** @type {any} */ (window).clicked.join()], [false, 'new']],
+          ['a tap on Reply opens its popover', '#reply', () => document.querySelector('ui-popover').open, true],
+          ['a tap away closes it', '#away', () => document.querySelector('ui-popover').open, false],
+          ['a tap on Basil selects it', 'ui-option[value="b"]', () => document.querySelector('#lb').values.join(), 'b'],
+          ['a second tap on Basil releases it', 'ui-option[value="b"]', () => document.querySelector('#lb').values.join(), ''],
+          ['a tap on Guide picks it', 'ui-tree-item[value="guide"]', () => document.querySelector('#tr').value, 'guide'],
+          ["a tap on the trigger's handle opens its panel", 'block-trigger-handle', panel, true],
+          ['a tap away closes it', '#away', panel, false],
+        ];
+        const bad = [];
+        for (const [said, target, read, want] of steps) {
+          const fn = typeof read === 'string' ? read : `(${read})`;
+          const before = await tp.evaluate(fn => (0, eval)(fn)(), fn);
+          // The tree item holds its group: tap its own line, not the middle of its box.
+          await tp.tap(target, target.startsWith('ui-tree-item') ? { position: { x: 40, y: 8 } } : undefined); await rest();
+          const after = await tp.evaluate(fn => (0, eval)(fn)(), fn);
+          if (JSON.stringify(after) !== JSON.stringify(want) || JSON.stringify(after) === JSON.stringify(before)) bad.push(`${said}: read ${JSON.stringify(before)} before and ${JSON.stringify(after)} after, expected ${JSON.stringify(want)}`);
+        }
+        check(!bad.length && !errors.length, what, [...bad, ...errors.map((e) => `page error: ${e}`)].slice(0, 4).join('; '));
+      } catch (e) { check(false, what, `threw ${first(e)}`); }
+      finally { await touch.close(); }
+    }
     // Themes (L-063): under each theme, its built file on the page and data-affine-theme on the root, every derived length of the geometry and type groups (not a shadow, D82) read in a scope
     // at 10, 14 and 22px stays whole wherever it is whole with no theme: the system's own fractions (the marks' and the range's small lengths, D35) are listed with no theme and not held.
     // The fixture is a theme whose control radius offset is −6.5px, built by themeCss: its radius is fractional at every size.
