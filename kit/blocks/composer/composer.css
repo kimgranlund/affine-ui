@@ -58,6 +58,8 @@
   block-composer > [data-part="bar"] > [data-part="model"] { margin-inline-start: auto; flex-shrink: 1; overflow: hidden; text-overflow: ellipsis; }
   /* The label dropped (:state(compact), D124): the caret alone, which the button's own :state(icon-only) makes square and round below; it keeps its width. */
   block-composer:state(compact) > [data-part="bar"] > [data-part="model"] { flex-shrink: 0; }
+  /* Where the row is still too long (large text on a phone), the effort gives way next, its name cut with an ellipsis, so the send button stays in the box. */
+  block-composer:state(compact) > [data-part="bar"] > [data-part="effort"] { flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   /* A leading icon goes with the label (a pick, L-215): the dropped button is its caret alone, one cell and not two. The button's mark sees the icon leave the row. */
   block-composer:state(compact) > [data-part="bar"] > [data-part="model"] > ui-icon:not(:last-of-type) { display: none; }
   /* The model and effort buttons are the text variant (D165): muted at rest, ink under the pointer. The model reads at ink at rest and the effort stays the quieter of the two, each by its own colour, which the button's hover and press rules, set under a more specific selector, turn to ink. */

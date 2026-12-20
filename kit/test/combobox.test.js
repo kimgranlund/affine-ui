@@ -1046,3 +1046,70 @@ await test('ui-combobox: locale, a chip is named "Remove <label>" with no provid
   await settle(el);
   eq(chipsOf(el).map((c) => c.getAttribute('aria-label')), ['Remove Berlin', 'Remove Bern'], 'a table for another language: the default');
 });
+
+const rest = (el) => textOf(el).getAttribute('data-completion');
+await test('ui-combobox complete: the rest of the first option that starts with the text is drawn, not typed; it follows the keys and the text, and goes with the list', async () => {
+  const root = await mount(`<div>${box(' complete name="c"', ['Bamberg', 'Amsterdam', ['Amiens', ' disabled'], 'Ambato', 'New York'])}${box('', ['Amsterdam'])}</div>`), [el, plain] = root.children;
+  el.focus();
+  await keys('a', 'm'); await settle(el);
+  eq([el.value, active(el), descendant(el), rest(el), textOf(el).textContent], ['am', 'Amsterdam', 'Amsterdam', 'sterdam', 'am'], 'Amsterdam before Bamberg, which only contains it; the value is what was typed');
+  const drawn = getComputedStyle(textOf(el), '::after');
+  eq([drawn.content.includes('sterdam'), drawn.color === getComputedStyle(textOf(el)).color], [true, false], 'drawn, fainter than the text');
+  await keys('ArrowDown'); await settle(el);
+  eq([active(el), rest(el)], ['Ambato', 'bato'], 'Down, past the disabled one');
+  await keys('ArrowDown'); await settle(el);
+  eq([active(el), rest(el)], ['Bamberg', null], 'nothing for one that only contains it');
+  await keys('b'); await settle(el);
+  eq([active(el), rest(el)], ['Ambato', 'ato'], 'typed on');
+  await keys('Backspace'); await settle(el);
+  eq([el.value, active(el), rest(el)], ['am', 'Amsterdam', 'sterdam'], 'and back');
+  await keys('Escape'); await settle(el);
+  eq([el.value, rest(el)], ['am', null], 'closed: the text as typed');
+  await keys('ControlOrMeta+a', 'n', 'e', 'w'); await settle(el);
+  eq(rest(el), ' York', 'a space is kept');
+  plain.focus();
+  await keys('a'); await settle(plain);
+  eq([el.value, rest(el), active(plain), rest(plain)], ['new', null, 'Amsterdam', null], 'leaving keeps what was typed; without the attribute nothing is drawn');
+});
+
+await test('ui-combobox complete: Right or End at the end of the text takes it, with the option\'s capitals and one change; elsewhere they move the caret; a refusal leaves the text; Undo does not bring the drawn text in', async () => {
+  for (const [dir, ahead, back] of [['ltr', 'ArrowRight', 'ArrowLeft'], ['rtl', 'ArrowLeft', 'ArrowRight']]) {
+    const root = await mount(`<div dir="${dir}">${box(' complete', dir === 'rtl' ? ['אמסטרדם'] : CITIES)}</div>`), el = root.firstElementChild, log = changes(el), want = dir === 'rtl' ? 'אמסטרדם' : 'Copenhagen', typed = want.slice(0, 2).toLowerCase();
+    el.focus();
+    await drive([{ type: typed }]); await settle(el);
+    eq([el.value, rest(el)], [typed, want.slice(2)], `${dir}: drawn`);
+    await keys(back); await settle(el);
+    eq([rest(el), active(el), el.value], [null, null, typed], `${dir}: ${back} moves the caret and lets go`);
+    await keys('Alt+ArrowUp', 'ArrowDown'); await settle(el);
+    eq(rest(el), want.slice(2), `${dir}: active again by a key`);
+    await keys(ahead); await settle(el);
+    eq([el.value, log], [typed, []], `${dir}: ${ahead} before the last character only moves`);
+    await keys('ArrowDown', ahead); await settle(el);
+    eq([el.value, rest(el), isOpen(el), log], [want, null, false, [want]], `${dir}: at the end it takes it`);
+    await drive([{ type: 'x' }]); await settle(el);
+    eq(el.value, `${want}x`, `${dir}: the caret is at the end`);
+  }
+  const root = await mount(`<div>${box(' complete')}</div>`), el = root.firstElementChild;
+  el.addEventListener(BEFORECHANGE, (e) => { if (e.detail.reason === 'item-press') e.preventDefault(); });
+  el.focus();
+  await keys('c', 'End'); await settle(el);
+  eq([el.value, isOpen(el), rest(el)], ['c', false, null], 'refused: the text stays');
+  await keys('Backspace', 'ControlOrMeta+z'); await settle(el);
+  eq(CITIES.includes(el.value), false, 'Undo brings back typed text only');
+});
+
+await test('ui-combobox complete: nothing with multiple, when it is turned off, or after the element leaves', async () => {
+  const root = await mount(`<div>${box(' complete multiple')}${box(' complete')}</div>`), [many, one] = root.children;
+  many.focus();
+  await keys('c'); await settle(many);
+  eq([active(many), rest(many)], ['Copenhagen', null], 'multiple');
+  one.focus();
+  await keys('c'); await settle(one);
+  eq(rest(one), 'openhagen', 'drawn');
+  one.complete = false; await settle(one);
+  eq(rest(one), null, 'off');
+  one.complete = true; await settle(one);
+  eq(rest(one), 'openhagen', 'on');
+  one.remove(); await wait(0);
+  eq(rest(one), null, 'gone with the element');
+});

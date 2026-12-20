@@ -4,7 +4,7 @@ import { drive } from '../harness.js';
 
 /** What `static agent` must hold on each tag of this file. */
 export const agents = {
-  'ui-slider': { component: 'slider', key: 'value', state: ['min', 'max', 'step', 'range'], actions: ['setValue', 'increment', 'decrement'], commits: ['value'] },
+  'ui-slider': { component: 'slider', key: 'value', state: ['min', 'max', 'step', 'range', 'orientation'], actions: ['setValue', 'increment', 'decrement'], commits: ['value'] },
 };
 
 const markup = '<ui-slider aria-label="Size"></ui-slider>';
@@ -65,6 +65,7 @@ const rows = [
   { name: "ui-slider: an agent's decrement()", markup, key: 'value', state, action: ['decrement'], changes: [{ value: '49', previous: '50', reason: 'imperative', source: 'agent' }] },
   { name: "ui-slider: a script's decrement()", markup, key: 'value', state, action: ['decrement'], as: null, changes: [{ value: '49', previous: '50', reason: 'imperative', source: 'programmatic' }] },
   { name: 'ui-slider range: a key on the low handle', markup: '<ui-slider range aria-label="Price" value="20/80"></ui-slider>', key: 'value', state: (el) => [el.value, el.style.getPropertyValue('--pl'), el.style.getPropertyValue('--pn')], gesture: key('ArrowRight'), changes: [{ value: '21/80', previous: '20/80', reason: 'step-key', source: 'keyboard' }] },
+  { name: 'ui-slider vertical: a mouse press at the top', markup: '<ui-slider orientation="vertical" aria-label="Size"></ui-slider>', key: 'value', state, gesture: (el) => { el.scrollIntoView(); const b = el.getBoundingClientRect(); return drive([{ click: [Math.round(b.left + b.width / 2), Math.round(b.top + 1)] }]); }, changes: [{ value: '100', previous: '50', reason: 'track-press', source: 'mouse' }] },
   { name: "ui-slider range: an agent's setValue", markup: '<ui-slider range aria-label="Price" value="20/80"></ui-slider>', key: 'value', state, action: ['setValue', '30/60'], changes: [{ value: '30/60', previous: '20/80', reason: 'imperative', source: 'agent' }] },
   { name: 'ui-slider: setValue to a value that snaps to the one it has is no change', markup, key: 'value', state, action: ['setValue', 50.2], changes: [] },
   { name: 'ui-slider: increment at max is no change', markup: '<ui-slider aria-label="Size" value="100"></ui-slider>', key: 'value', state, action: ['increment'], changes: [] },

@@ -1362,7 +1362,7 @@ export const gridWalk = async ({ paths, twin, heads }) => {
 };
 
 /** Specimens fit their rows (docs/loops/site-faults, item 1): in the page, per route, every specimen's content is inside its figure; one wider than its span is alone on a row (the whole body); and a row of specimens draws one rule, from the first figure's start to the last figure's end (item 3).
- *  Returns `{ path, bad, tight }`: `bad` the sentences that are wrong, `tight` the specimens wider than even the whole line, which overflow into the part's scroll box and which nothing can fit. */
+ *  Returns `{ path, bad, tight }`: `bad` the sentences that are wrong, `tight` the specimens wider than even the whole line, which overflow into the part's scroll box, or which hold a scroller of their own. */
 export const fitWalk = async ({ paths }) => {
   const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   const out = [];
@@ -1892,7 +1892,7 @@ export async function siteBrowser({ context, base, name, check, beat = () => {},
   for (const g of await Promise.all(fitT.map((t) => t()))) { fitBad.push(...g.bad); fitTight.push(...g.tight); }
   check(!fitBad.length, `${name}: at 380, 768, 1280 and 2000px no specimen is clipped or scrolls its box, a specimen wider than its span is alone on a row of the whole line, and a row of specimens draws one rule from its first figure to its last (${paths.length} pages)`, `${fitBad.length} wrong, first: ${fitBad.slice(0, 4).join(' | ')}. The script is kit/core/specimens.js, called by site/site.js`);
   const tightWide = fitTight.filter((m) => !/ at (380|768)px: /.test(m));
-  check(!tightWide.length, `${name}: from 1280px up no specimen is wider than the whole line (at 380 and 768px ${fitTight.length} exhibits are, the 22px calendar and the app shell among them: nothing can fit them, so the part's body scrolls inside itself)`, `${tightWide.length} too wide for a line of the sheet, first: ${tightWide.slice(0, 6).join(' | ')}`);
+  check(!tightWide.length, `${name}: from 1280px up no specimen is wider than the whole line (at 380 and 768px ${fitTight.length} exhibits are or hold a scroller: a table, a code and six square slots at 22px text; the part's body, or the exhibit's own scroller, scrolls inside itself)`, `${tightWide.length} too wide for a line of the sheet, first: ${tightWide.slice(0, 6).join(' | ')}`);
   // 3c. the text roles and the rule weights, on three sheets in both schemes, with the label beside the body (1280, 2000) and folded above it (820)
   roleBad.push(...roleGot.bad); roleGot.seen.forEach((x) => roleSeen.add(x));
   for (const need of ['a table head', 'a row name', 'prose in a cell', 'a part label', 'a specimen caption', 'a paragraph of a body', 'a link in a part']) if (!roleSeen.has(need)) roleBad.push(`no element of the class "${need}" on any of the three sheets: the line read nothing`);

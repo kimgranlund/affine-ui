@@ -38,6 +38,10 @@
  * follows the browser's live :popover-open: a list hidden by the page or by leaving the document is closed. items() lists the shown options.
  * An option's label is its text less an end part's (optionLabel, ../option/context.js): the filter and items() read it.
  *
+ * `complete` (a boolean prop and attribute; nothing with `multiple`): while the list is open and the active option's value starts with the text, ignoring case, the rest of
+ * it is drawn after the text (data-completion on the text part, read by the stylesheet), so it is never in the value, the undo stack or a copy. Typing then makes the first shown enabled option
+ * that starts with the text active, before one that only contains it. Right (Left in a right-to-left box) or End with the caret at the end chooses it, as Enter does.
+ *
  * `embedded` (a boolean property, no attribute; :state(embedded)): the list is not a popup. It gets no popover attribute (one this element wrote is taken off), is not anchored,
  * stepped or put in the top layer, and is drawn where the page's CSS puts it (block-command lays it out in its dialog), shown while open.
  * It is no layer of the dismiss stack: a press outside or focus leaving does not close it; Escape on the text closes it, unless a handler
@@ -81,7 +85,7 @@ const NONE = Object.freeze(/** @type {string[]} */ ([]));
 
 export class UICombobox extends UITextElement {
   static phrases = { removeChip: 'Remove {label}', selectItem: 'Please select an item in the list.' };
-  static props = { embedded: { type: Boolean, attribute: false }, multiple: Boolean, flush: Boolean, open: { type: Boolean, attribute: false } };
+  static props = { embedded: { type: Boolean, attribute: false }, multiple: Boolean, complete: Boolean, flush: Boolean, open: { type: Boolean, attribute: false } };
   /** Its ends take affixes: the base marks :state(affix-start) and :state(affix-end) (../text-field/text-field.js, D85). */
   static ends = true;
   static parts = {
@@ -290,6 +294,24 @@ export class UICombobox extends UITextElement {
     this.#named.add(list);
   }
 
+  /** What `complete` adds to the text: the rest of a value that starts with it, ignoring case; '' for any other. @param {HTMLElement | null} option */
+  #rest(option) {
+    const self = /** @type {any} */ (this), text = self.value;
+    if (!option || !self.complete || this.#multiple || !text) return '';
+    const v = this.#valueOf(option);
+    return v.length > text.length && v.slice(0, text.length).toLowerCase() === text.toLowerCase() ? v.slice(text.length) : '';
+  }
+
+  /** Whether the caret is after the last character of the text, with nothing selected. */
+  #caretLast() {
+    const at = getSelection(), part = this.textPart;
+    if (!at?.isCollapsed || !at.anchorNode || !part.contains(at.anchorNode)) return false;
+    const after = document.createRange();
+    after.selectNodeContents(part);
+    after.setStart(at.anchorNode, at.anchorOffset);
+    return after.toString() === '';
+  }
+
   /** The text part's input event whose edit the change path refused: its text is put back, so the list does not open. @type {Event | null} */
   #refused = null;
 
@@ -305,7 +327,7 @@ export class UICombobox extends UITextElement {
   #edited(event) {
     if (event === this.#refused) { this.#refused = null; return; }
     if (!this.editable || this.#composing.peek()) return;
-    const first = this.#query() ? this.#enabled()[0] ?? null : null;
+    const on = this.#query() ? this.#enabled() : [], first = on.find((o) => this.#rest(o)) ?? on[0] ?? null;
     this.#active.value = first;
     this.#open.value = this.options.length > 0 && this.ownerDocument.activeElement === this.textPart;
     if (first) this.#reveal(first);
@@ -354,6 +376,9 @@ export class UICombobox extends UITextElement {
     this.effect(() => { this.state('chosen', this.values.length > 0); });
     this.effect(() => { put(part, 'aria-expanded', String(this.#open.value)); put(chevron, 'aria-expanded', String(this.#open.value)); this.state('open', this.#open.value); });
     this.effect(() => { const a = shown.value, onList = this.#listFocused.value; put(part, 'aria-activedescendant', a?.id && !onList ? a.id : null); });
+    // The rest of the active option, for the stylesheet to draw after the text; none while a composition runs.
+    this.effect(() => { void this.#tick.value; put(part, 'data-completion', this.#composing.value ? null : this.#rest(shown.value) || null); });
+    this.effect(() => () => put(part, 'data-completion', null));
     // An embedded list takes focus (by script, or by a layer's Tab): its own aria-activedescendant names the active option while it has focus.
     this.effect(() => {
       const list = this.list, embedded = this.#embedded, a = shown.value, onList = this.#listFocused.value;
@@ -567,6 +592,12 @@ export class UICombobox extends UITextElement {
       }
       // Escape: an open popup took it already (dismissable, in the capture phase). An open embedded list closes here. Closed, it is left alone: the text stays.
       if (key === 'Escape' && open && this.#embedded) { event.preventDefault(); this.#open.value = false; return; }
+      // At the end of the text, a key that goes on takes the completion.
+      if (open && !event.shiftKey && (key === 'End' || key === (this.matches(':dir(rtl)') ? 'ArrowLeft' : 'ArrowRight')) && this.#rest(active) && this.#caretLast()) {
+        event.preventDefault();
+        this.#choose(/** @type {HTMLElement} */ (active), event);
+        return;
+      }
       if (key === 'ArrowLeft' || key === 'ArrowRight' || key === 'Home' || key === 'End') this.#active.value = null;
     });
   }

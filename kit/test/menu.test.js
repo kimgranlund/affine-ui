@@ -704,7 +704,8 @@ for (const f of [10, 14, 22]) for (const flush of ['', ' flush']) {
     near(textLeft($('l1')), textLeft($('o')), 'radio rows: the label text over "Opus", not over the dot');
     near(textLeft($('l1')) - r($('g1')).left, H, 'radio rows: after the mark cell, H');
     near(textLeft($('l2')), textLeft($('a')), 'plain rows: the label text over "Alpha"');
-    near(textLeft($('l2')) - r($('g2')).left, flush ? token(w, '--control-text-edge') - 1 : M, 'plain rows: one margin (a flush menu: 2M less the border)');
+    near(textLeft($('l2')) - r($('g2')).left, H, 'plain rows beside marked ones: after the empty cell, H');
+    near(textLeft($('i')), textLeft($('a')), 'one text edge through the menu');
     near(textLeft($('l3')), textLeft($('i')), 'icon rows: the label text over "Gamma", after the icon\'s cell');
     for (const id of ['l1', 'l2', 'l3']) {
       const st = getComputedStyle($(id));
@@ -712,6 +713,34 @@ for (const f of [10, 14, 22]) for (const flush of ['', ' flush']) {
       near(parseFloat(st.fontSize), token(w, "--type-label"), `${id}: the label size`);
       eq([st.textTransform, st.color === getComputedStyle($("o")).color], ["uppercase", false], `${id}: capitals, and not at the rows' ink`);
     }
+    // With no marked row in the menu, plain rows and their label start after one margin.
+    for (const id of ['g1', 'g3']) $(id).remove();
+    await settle(w);
+    near(textLeft($('a')) - r($('g2')).left, flush ? token(w, '--control-text-edge') - 1 : M, 'a menu of plain rows: one margin (a flush menu: 2M less the border)');
+    near(textLeft($('l2')), textLeft($('a')), 'and its label with them');
+  });
+  await test(`ui-menu: rows with a mark, an icon, both or neither start their text on one edge (${f}px${flush})`, async () => {
+    const row = (id, attrs, icon) => `<ui-menu-item id="${id}"${attrs}>${icon ? '<ui-icon name="plus"></ui-icon>' : ''}Row</ui-menu-item>`;
+    const w = await mount(`<div class="scope" id="w" style="font-size:${f}px;padding:40px"><ui-button id="t">View</ui-button><ui-menu id="m" for="t"${flush}>${row('p', '')}${row('c', ' type="checkbox"')}<div role="group" aria-label="More">${row('n', '', true)}${row('q', '')}</div>${row('b', ' type="checkbox"', true)}</ui-menu></div>`);
+    $('m').open = true;
+    await settle(w);
+    await frames();
+    const H = token(w, '--control-height'), starts = (...ids) => ids.map((id) => Math.round((textLeft($(id)) - r($(id)).left) * 4) / 4), want = (n, k) => Array(k).fill(Math.round(n * H * 4) / 4);
+    const icon = (id) => r($(id).querySelector('ui-icon')).left - r($(id)).left;
+    eq(starts('p', 'c', 'n', 'q', 'b'), want(2, 5), 'one row holds both: every text after two cells');
+    near(icon('n'), icon('b'), 'the icons in one column');
+    $('b').remove();
+    await settle(w);
+    eq(starts('p', 'c', 'n', 'q'), want(1, 4), 'none holds both: after one');
+    near(icon('n'), 0, 'the icon in the first cell again');
+  });
+}
+for (const f of [10, 14, 22]) for (const flush of ['', ' flush']) {
+  await test(`ui-menu: a group's rows follow its label (${f}px${flush}), each one control tall`, async () => {
+    const w = await mount(labelled(f, flush));
+    $('m').open = true;
+    await settle(w);
+    const H = token(w, '--control-height');
     near(r($('o')).top, r($('l1')).bottom, 'the first row follows its label with no gap');
     near(r($('o')).height, H, 'a row is still one control tall');
     eq(parseFloat(getComputedStyle($('l1')).letterSpacing) > 0, true, 'tracked');

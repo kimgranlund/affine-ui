@@ -7,6 +7,7 @@
   /* tokens */
   ui-slider {
     --_slider-width: var(--slider-width, 12em);
+    --_slider-vertical-height: var(--slider-vertical-height, 12em);
     --_slider-height: var(--slider-height, var(--control-height, 2.375em));
     --_slider-thumb-width: var(--slider-thumb-width, var(--small-range-thumb-width, 0.375em));
     --_slider-track-height: var(--slider-track-height, var(--small-range-track-md, 0.25em));
@@ -47,6 +48,16 @@
   ui-slider[size="sm"] > :is([data-part="thumb"], [data-part="low"]) { top: calc((var(--_slider-height) - var(--_slider-sm-thumb-height)) / 2); height: var(--_slider-sm-thumb-height); }
   ui-slider[size="lg"] > [data-part="track"] { top: calc((var(--_slider-height) - var(--_slider-lg-track-height)) / 2); height: var(--_slider-lg-track-height); border-radius: calc(var(--_slider-lg-track-height) / 2); }
   ui-slider[size="lg"] > :is([data-part="thumb"], [data-part="low"]) { top: calc((var(--_slider-height) - var(--_slider-lg-thumb-height)) / 2); height: var(--_slider-lg-thumb-height); }
+  /* Standing up: the same drawing on its side, one control wide, the min at the bottom in either direction of text. */
+  ui-slider[orientation="vertical"] { width: var(--_slider-height); height: var(--_slider-vertical-height); touch-action: pan-x; }
+  ui-slider[orientation="vertical"] > [data-part="track"] { inset: 0 auto 0 calc((var(--_slider-height) - var(--th)) / 2); width: var(--th); height: auto; transform: none; background-image: linear-gradient(to top, var(--_slider-fill) 0, var(--_slider-fill) calc(var(--at) - var(--tw)), transparent calc(var(--at) - var(--tw)), transparent calc(var(--at) + var(--tw)), var(--_slider-track-bg) calc(var(--at) + var(--tw)), var(--_slider-track-bg) 100%); }
+  ui-slider[orientation="vertical"] > :is([data-part="thumb"], [data-part="low"]) { inset: auto auto calc(var(--pn, 0.5) * (100% - var(--tw))) calc((var(--_slider-height) - var(--_slider-thumb-height)) / 2); width: var(--_slider-thumb-height); height: var(--tw); }
+  ui-slider[orientation="vertical"] > [data-part="low"] { bottom: calc(var(--pl, 0) * (100% - var(--tw))); }
+  ui-slider[orientation="vertical"][range] > [data-part="track"] { background-image: linear-gradient(to top, var(--_slider-track-bg) 0, var(--_slider-track-bg) calc(var(--tw) / 2 + var(--pl, 0) * (100% - var(--tw)) - var(--tw)), transparent calc(var(--tw) / 2 + var(--pl, 0) * (100% - var(--tw)) - var(--tw)), transparent calc(var(--tw) / 2 + var(--pl, 0) * (100% - var(--tw)) + var(--tw)), var(--_slider-fill) calc(var(--tw) / 2 + var(--pl, 0) * (100% - var(--tw)) + var(--tw)), var(--_slider-fill) calc(var(--at) - var(--tw)), transparent calc(var(--at) - var(--tw)), transparent calc(var(--at) + var(--tw)), var(--_slider-track-bg) calc(var(--at) + var(--tw)), var(--_slider-track-bg) 100%); }
+  ui-slider[orientation="vertical"][size="sm"] > [data-part="track"] { left: calc((var(--_slider-height) - var(--_slider-sm-track-height)) / 2); width: var(--_slider-sm-track-height); height: auto; }
+  ui-slider[orientation="vertical"][size="sm"] > :is([data-part="thumb"], [data-part="low"]) { left: calc((var(--_slider-height) - var(--_slider-sm-thumb-height)) / 2); width: var(--_slider-sm-thumb-height); height: var(--tw); }
+  ui-slider[orientation="vertical"][size="lg"] > [data-part="track"] { left: calc((var(--_slider-height) - var(--_slider-lg-track-height)) / 2); width: var(--_slider-lg-track-height); height: auto; }
+  ui-slider[orientation="vertical"][size="lg"] > :is([data-part="thumb"], [data-part="low"]) { left: calc((var(--_slider-height) - var(--_slider-lg-thumb-height)) / 2); width: var(--_slider-lg-thumb-height); height: var(--tw); }
   ui-slider:focus-visible { outline: var(--_slider-focus-ring); outline-offset: var(--_slider-focus-offset); border-radius: var(--_slider-focus-radius); }
   /* A range draws the ring on the handle that has focus, not after a press (a script put focus there). */
   ui-slider > :is([data-part="thumb"], [data-part="low"]):focus { outline: none; }
@@ -58,6 +69,8 @@
     ui-slider > [data-part="track"] { forced-color-adjust: none; forced-color-adjust: preserve-parent-color; color: inherit; box-sizing: border-box; border: thin solid currentcolor;
       background-image: linear-gradient(to right, currentcolor 0, currentcolor calc(var(--at) - var(--tw)), transparent calc(var(--at) - var(--tw))); }
     ui-slider[range] > [data-part="track"] { background-image: linear-gradient(to right, transparent calc(var(--tw) / 2 + var(--pl, 0) * (100% - var(--tw)) + var(--tw)), currentcolor calc(var(--tw) / 2 + var(--pl, 0) * (100% - var(--tw)) + var(--tw)), currentcolor calc(var(--at) - var(--tw)), transparent calc(var(--at) - var(--tw))); }
+    ui-slider[orientation="vertical"] > [data-part="track"] { background-image: linear-gradient(to top, currentcolor 0, currentcolor calc(var(--at) - var(--tw)), transparent calc(var(--at) - var(--tw))); }
+    ui-slider[orientation="vertical"][range] > [data-part="track"] { background-image: linear-gradient(to top, transparent calc(var(--tw) / 2 + var(--pl, 0) * (100% - var(--tw)) + var(--tw)), currentcolor calc(var(--tw) / 2 + var(--pl, 0) * (100% - var(--tw)) + var(--tw)), currentcolor calc(var(--at) - var(--tw)), transparent calc(var(--at) - var(--tw))); }
     ui-slider > :is([data-part="thumb"], [data-part="low"]) { forced-color-adjust: none; forced-color-adjust: preserve-parent-color; color: inherit; background: currentcolor; }
     @media (hover: hover) { ui-slider:not(:state(disabled)):hover > :is([data-part="thumb"], [data-part="low"]) { background: currentcolor; } }
     ui-slider:not(:state(disabled)):active > :is([data-part="thumb"], [data-part="low"]) { background: currentcolor; }
