@@ -1,5 +1,5 @@
 // Tests of the scroller pattern (kit/patterns/scroller): a box that scrolls sideways around a wide table, so its page does not. A test loads its own CSS.
-import { stage, eq, test, mount, press } from './harness.js';
+import { stage, eq, test, mount, press, drive } from './harness.js';
 
 for (const id of ['table', 'scroller']) await new Promise((resolve, reject) => {
   const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL(`../patterns/${id}/${id}.css`, import.meta.url).href });
@@ -40,8 +40,10 @@ await test('pattern scroller: a Tab stop with the focus ring, scrolled by Right;
   eq(document.activeElement?.id, 's', 'Tab reaches the box');
   const ring = getComputedStyle($('s')), want = getComputedStyle(Object.assign(stage.appendChild(document.createElement('i')), { style: 'outline: var(--color-focus-ring)' }));
   eq([ring.outlineStyle, ring.outlineWidth, ring.outlineColor, ring.outlineOffset], [want.outlineStyle, want.outlineWidth, want.outlineColor, '0px'], 'the focus ring at no offset');
-  await press('ArrowRight', 'ArrowRight');
+  // Held until it scrolls, as a person holds a key: WebKit animates the scroll and stops it at the key's release, so a press let go at once may move nothing.
+  await drive([{ keydown: 'ArrowRight' }]);
   for (let i = 0; i < 100 && !$('s').scrollLeft; i++) await new Promise((r) => setTimeout(r, 20));
+  await drive([{ keyup: 'ArrowRight' }]);
   eq($('s').scrollLeft > 0, true, 'Right scrolls it');
   eq(getComputedStyle($('t')).display, 'table', 'the table is still drawn as one');
 });
