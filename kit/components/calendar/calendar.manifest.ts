@@ -7,6 +7,7 @@ const KEYS = [
   "Home and End move to the first and last day of the week",
   "Page Down and Page Up move to the same day of the next and previous month; with Shift, of the next and previous year",
   "Enter and Space choose the focused day",
+  "With range, the first Enter or Space starts the range and the second ends it; Escape between the two drops the start",
 ];
 
 // 2026-11-01 is a Sunday, so with the week starting on Monday the first week holds six cells of October's tail: a ragged month.
@@ -24,8 +25,8 @@ export default defineComponent({
   file: "calendar.js",
   css: "calendar.css",
   kinds: ["control"],
-  summary: "One month of days as a grid, with previous and next month controls: the APG date grid. The value is an ISO date, yyyy-mm-dd.",
-  use: "Choosing a day from a month on the page itself, or inside a date picker's popup.",
+  summary: "One month of days as a grid, with previous and next month controls: the APG date grid. The value is an ISO date, yyyy-mm-dd; with range, a first and a last one with a slash between.",
+  use: "Choosing a day, or with range a first and a last day, from a month on the page itself, or inside a date picker's popup.",
   avoid: [
     { when: "The date is one value of a form", instead: "ui-date-picker", why: "A calendar holds no form value, so nothing is submitted, and the person cannot type the date." },
   ],
@@ -36,6 +37,7 @@ export default defineComponent({
     { name: "max", type: "string", default: "", note: "The last day that may be chosen, an ISO date; empty for none.", purpose: "config" },
     { name: "weekStart", type: "number", default: 1, attribute: "week-start", note: "The weekday of the first column, 0 Sunday to 6 Saturday. Its own attribute first, else the page's locale (ui-locale week-start, provideLocale), else 1; an own attribute that is no weekday reads as 1, Monday. A day that has focus keeps it when the first column moves.", purpose: "config" },
     { name: "disabled", type: "boolean", default: false, note: "Nothing can be chosen or moved: the days and the month controls leave the tab order.", purpose: "state" },
+    { name: "range", type: "boolean", default: false, note: "Two days are chosen, the first and the last: the value is yyyy-mm-dd/yyyy-mm-dd, the first not after the last.", purpose: "config" },
   ],
   children: [
     { part: "prev", by: "element", what: "The previous month control: a span with role button; a created control is named by the phrase previousMonth / nextMonth; an author's own prev or next is never named by the kit: its content or its own aria-label names it. Created first.", accepts: [] },
@@ -64,7 +66,7 @@ export default defineComponent({
     { key: "nextMonth", default: "Next month" },
   ],
   tokens: ["--control-border", "--control-height", "--radius-control", "--control-disabled-opacity", "--control-icon-sm"],
-  colors: ["--color-accent", "--color-edge", "--color-faint", "--color-hover", "--color-ink", "--color-muted", "--color-on-accent", "--color-press", "--color-strong"],
+  colors: ["--color-accent", "--color-edge", "--color-faint", "--color-hover", "--color-ink", "--color-muted", "--color-on-accent", "--color-press", "--color-strong", "--color-track"],
   properties: [
     { name: "--calendar-cell-size", default: "var(--control-height, 2.375em)", note: "A day's width and height, a weekday header's, and each month control's." },
     { name: "--calendar-radius", default: "var(--radius-control, 0.625em)" },
@@ -78,6 +80,8 @@ export default defineComponent({
     { name: "--calendar-press-bg", default: "var(--color-press, silver)", note: "The same while a pointer holds it (`:active`)." },
     { name: "--calendar-selected-bg", default: "var(--color-accent, cornflowerblue)", note: "The chosen day's ground." },
     { name: "--calendar-selected-fg", default: "var(--color-on-accent, black)" },
+    { name: "--calendar-range-bg", default: "var(--color-track, gainsboro)", note: "With range, the days between its ends; also, while it is being chosen, the end pointed at." },
+    { name: "--calendar-range-fg", default: "var(--color-ink, black)" },
     { name: "--calendar-title-font-weight", default: "600" },
     { name: "--calendar-glyph-size", default: "var(--control-icon-sm, 1em)", note: "The month controls' caret." },
     { name: "--calendar-focus-ring", default: "var(--color-focus-ring, 2px solid steelblue)" },
@@ -108,12 +112,15 @@ export default defineComponent({
       row(KEYS[3], ["Shift+PageUp"], "2025-11-18"),
       row(KEYS[4], ["Enter"], "2026-11-19", "2026-11-19", { changes: 1, attrs: { [day("2026-11-19")]: { "aria-selected": "true" } } }),
       row(KEYS[4], ["Space"], "2026-11-19", "2026-11-19", { changes: 1, attrs: { [day("2026-11-19")]: { "aria-selected": "true" } } }),
+      row(KEYS[5], ["Enter", "ArrowRight", "ArrowRight", "Enter"], "2026-11-20", "2026-11-18", { changes: 1, attrs: { [day("2026-11-19")]: { "aria-selected": "true", "data-range": "middle" } } }, cal(' range', '2026-11-18/2026-11-18')),
+      row(KEYS[5], ["Enter", "ArrowRight", "Escape"], "2026-11-19", "2026-11-18", { changes: 0, attrs: { [day("2026-11-20")]: { "aria-selected": "true", "data-range": "end" } } }, cal(' range', '2026-11-18/2026-11-20')),
       row(KEYS[0], ["ArrowRight"], "2026-11-20", "2026-11-19", { changes: 0 }, cal(' max="2026-11-20"')),
     ],
   },
   example: cal(),
   examples: [
     { title: "Limited to a range, weeks starting on Sunday", markup: cal(' min="2026-11-10" max="2026-12-20" week-start="0"') },
+    { title: "A first and a last day (range)", markup: cal(' range', '2026-11-10/2026-11-19') },
     { title: "In another language", markup: `<div lang="de">${cal()}</div>` },
   ],
   rules: [],
@@ -124,6 +131,7 @@ export default defineComponent({
     "The grid has one tab stop, the day that holds focus: the chosen day, else today, else the nearest allowed day. The two month controls are stops of their own, so Tab visits three. A standalone calendar is entered by Tab at its previous-month control; focus() lands on the day. Picked, not confirmed: the plan said gridNav, which moves by index in a row and so lands on the wrong weekday in the short first and last week of a month; every move here is by date, and the tab stop is written by the element.",
     "A day of the month before or after fills the first and last weeks, its number in the faint text role (shown dimmed, as the user asked: picks review, calendar-other-month): it is aria-hidden, has no tabindex and no hover, a press on it does nothing, and it is never focused, chosen or a tab stop; the keys reach that day in its own month, as before. Not selectable is the builder's pick. A move that would land outside min and max, or outside 0001-01-01 to 9999-12-31, stops at the nearest allowed day. Moving across a month changes the month shown and focus stays in the grid, on the cell that now holds the date; the month controls move the view with focus where it was (on the control), and the day that holds the tab stop is the same day of that month, or its last. A control is disabled (aria-disabled, off the tab order) when no allowed day lies in the month it leads to.",
     "Enter or Space on a day, or a click, chooses it: beforechange (reason item-press), then input and change. A day outside min and max, or any day while disabled, chooses nothing, by key, click or setValue(). Choosing the chosen day is no change. A held Enter chooses once.",
+    "With range the first day chosen starts the range and proposes nothing; the second ends it, before the first or after it, and proposes both in order; the same day twice is a range of one day. Until then the days from the start to the one under the mouse, else the one with focus, are on the range's ground and only the start is aria-selected; the next choice, Escape, a written value or reveal() ends that. The grid is aria-multiselectable, and every day of the range is aria-selected. Days outside min and max can be neither end. A value of one date shows as that day, a pair out of order as none. Picked, not confirmed: a reversed choice is put in order, since both days were pointed at.",
     "A value written by a script that is a real date outside min and max is kept; it shows chosen and disabled only when its month is the one shown (the grid stays inside the limits); a text that is not a real date (2026-02-30, 2026-2-3) selects nothing. Writing value, min or max brings the grid to the month of the value, else of today, clamped into the limits.",
     "Day numbers, weekday names and the month title come from Intl in the language of the nearest lang attribute, else the document's, always in the Gregorian calendar (the grid is Gregorian; a Persian or Buddhist title would name another day); the numerals are the language's. The weekday headers show the narrow name and carry the long one as aria-label. A created control is named by the phrase previousMonth / nextMonth (English, or the page's table for that language: provideLocale or ui-locale), and a table change renames it live; an author's own prev or next is never named by the kit: its content or its own aria-label names it.",
     "Under direction rtl Right and Left are mirrored, the previous control is on the right and the carets turn round.",

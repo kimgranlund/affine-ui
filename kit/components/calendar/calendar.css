@@ -17,6 +17,8 @@
     --_calendar-press-bg: var(--calendar-press-bg, var(--color-press, silver));
     --_calendar-selected-bg: var(--calendar-selected-bg, var(--color-accent, cornflowerblue));
     --_calendar-selected-fg: var(--calendar-selected-fg, var(--color-on-accent, black));
+    --_calendar-range-bg: var(--calendar-range-bg, var(--color-track, gainsboro));
+    --_calendar-range-fg: var(--calendar-range-fg, var(--color-ink, black));
     --_calendar-title-font-weight: var(--calendar-title-font-weight, 600);
     --_calendar-glyph-size: var(--calendar-glyph-size, var(--control-icon-sm, 1em));
     --_calendar-focus-ring: var(--calendar-focus-ring, var(--color-focus-ring, 2px solid steelblue));
@@ -60,6 +62,11 @@
   ui-calendar [data-part="day"][aria-selected="true"] { background: var(--_calendar-selected-bg); color: var(--_calendar-selected-fg); }
   ui-calendar [data-part="day"][aria-disabled="true"] { opacity: var(--_calendar-disabled-opacity); cursor: default; background: none; }
   ui-calendar [data-part="day"][aria-disabled="true"][aria-selected="true"] { background: var(--_calendar-selected-bg); }
+  /* A range: its days on one ground, joined across the week; its ends, where they are chosen, on the accent, round at the outer side. */
+  ui-calendar [data-part="day"][data-range] { background: var(--_calendar-range-bg); color: var(--_calendar-range-fg); border-radius: 0; }
+  ui-calendar [data-part="day"][data-range="start"] { border-start-start-radius: var(--_calendar-radius); border-end-start-radius: var(--_calendar-radius); }
+  ui-calendar [data-part="day"][data-range="end"] { border-start-end-radius: var(--_calendar-radius); border-end-end-radius: var(--_calendar-radius); }
+  ui-calendar [data-part="day"]:is([data-range="start"], [data-range="end"])[aria-selected="true"] { background: var(--_calendar-selected-bg); color: var(--_calendar-selected-fg); }
   ui-calendar > [data-part="prev"]:focus-visible, ui-calendar > [data-part="next"]:focus-visible, ui-calendar [data-part="day"]:focus-visible { outline: var(--_calendar-focus-ring); outline-offset: var(--_calendar-focus-offset); }
   ui-calendar:state(disabled) { opacity: var(--_calendar-disabled-opacity); }
 }

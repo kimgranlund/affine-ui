@@ -26,6 +26,10 @@
  * Mode datetime under `dates: "locale"` shows the date's text, Intl's own joining text and the time in the clock in force (12/8/2026, 9:30 PM; 8.12.2026, 21:30 under de); it reads that form or ISO with a T, and
  * the value is yyyy-mm-ddThh:mm; typed text is read again when `dates` or `hourCycle` change, and a change of the clock leaves the picker's own text on screen (D142), so an edit of a 12-hour text under h23 reads as a time, and of a 24-hour text under h12.
  *
+ * Mode range takes a first and a last date: the value is an ISO 8601 interval, yyyy-mm-dd/yyyy-mm-dd, and the text shows the two, as ISO or in the language's form under its dates, with an en dash between
+ * (10.11.2026 – 14.11.2026). It reads two whole dates with a dash of any kind, a tilde or a slash between, white space around it optional. A last date before the first is kept and invalid, never put in order: a typed
+ * year may be the mistake. The calendar has `range`: its first day chosen leaves it open, its second closes it.
+ *
  * Its value changes through the change path (UIElement.proposeChange, ../../core/element.js), key `value`:
  *   typing, paste, drop, composition, setValue(), clear()   as in ui-input (reason `input-change` or `imperative`).
  *   choosing a day     a click on it, or Enter or Space while it has focus: the calendar closes and focus returns to the text, then beforechange
@@ -45,7 +49,7 @@
  * Tab from the text with the calendar open goes into it: its two month controls and its day are three Tab stops before the next field.
  * `open` is a property and a state, not a change key: writing it opens or closes; it fires no event. The calendar follows the browser's live
  * :popover-open, never event.newState. The calendar leaves the tab order while closed (display: none).
- * The trigger part, created at the end, is the calendar's button: a span with role button, tabindex="-1" (out of the tab order: the keyboard has Down), named as the calendar is (chooseDate). A press on it
+ * The trigger part, created at the end, is the calendar's button: a span with role button, tabindex="-1" (out of the tab order: the keyboard has Down), named as the calendar is (chooseDate, or chooseDates in mode range). A press on it
  * opens the calendar, or closes an open one, and leaves the focus in the text. In mode time it is hidden.
  */
 import { CALENDAR } from '../icon/marks.js';
@@ -53,7 +57,7 @@ import { UITextElement } from '../text-field/text-field.js';
 import { signal, untracked } from '../../core/signals.js';
 import { anchorPopup, showPopup, relayToggle, pinRoom } from '../../core/popup.js';
 import { dismissable } from '../../core/dismiss.js';
-import { parseISO } from '../calendar/calendar.js';
+import { parseISO, parsePair } from '../calendar/calendar.js';
 import { localeAt, langOf } from '../../core/locale.js';
 
 /** `HH:mm` on the 24-hour clock as minutes since midnight, else null. @param {string} text @returns {number | null} */
@@ -151,11 +155,12 @@ const split = (mode, text, clock) => {
     const d = m ? parseISO(m[1]) : null, t = m ? parseTime(m[2]) : null;
     return { ok: d !== null && t !== null, date: d, time: t };
   }
+  if (mode === 'range') { const pair = parsePair(text); return { ok: pair !== null && pair[0] <= pair[1], date: pair?.[0] ?? null, time: null, last: pair?.[1] ?? null }; }
   const d = parseISO(text);
   return { ok: d !== null, date: d, time: null };
 };
 /** The yyyy-mm-dd at the start of a text, for the calendar: the text itself in date mode (the calendar reads what is no date as nothing), its date part in datetime mode, null otherwise. @param {string} mode @param {string} text */
-const dateOf = (mode, text) => (mode === 'time' ? null : mode === 'date' ? text || null : (/^\d{4}-\d{2}-\d{2}(?=T|$)/.exec(text)?.[0] ?? null));
+const dateOf = (mode, text) => (mode === 'time' ? null : mode === 'date' || mode === 'range' ? text || null : (/^\d{4}-\d{2}-\d{2}(?=T|$)/.exec(text)?.[0] ?? null));
 
 
 /** Bidi marks Intl wraps separators in (ar, fa, he): never part of the text shown or read. */
@@ -298,6 +303,18 @@ const timeInText = (text, lang, clock, form) => {
   }
   return null;
 };
+/** What may stand between the two dates of a range: a dash of any kind, a tilde or a slash. The dates use some of them too: only a split with a whole date, its year in four digits, on each side reads, and there is one at most. */
+const BETWEEN = /\s*[-\u2010-\u2015/~\u301C\uFF5E]\s*/gu;
+/** The ISO interval a text of two dates means, in the order typed, else null. @param {string} text @param {DateForm | null} form */
+const readRange = (text, form) => {
+  if (text.length > MAX_DATETIME) return null;
+  const one = (/** @type {string} */ part) => (form ? dateIn(part, form) : parseISO(part) !== null ? part : null);
+  for (const gap of text.matchAll(BETWEEN)) {
+    const from = one(text.slice(0, gap.index).trim()), to = from === null ? null : one(text.slice(gap.index + gap[0].length).trim());
+    if (to !== null) return `${from}/${to}`;
+  }
+  return null;
+};
 /** No date and time a person types is longer: a longer text is read as nothing, so a paste costs nothing to refuse. */
 const MAX_DATETIME = 64;
 /** @type {Map<string, RegExp>} */
@@ -324,15 +341,16 @@ export class UIDatePicker extends UITextElement {
     min: String,
     max: String,
     weekStart: { type: Number, default: 1, attribute: 'week-start' },
-    mode: { type: String, values: ['date', 'datetime', 'time'], default: 'date' },
+    mode: { type: String, values: ['date', 'datetime', 'time', 'range'], default: 'date' },
     open: { type: Boolean, attribute: false },
   };
   /** The popup's name and the validation messages (locale.js). */
   static phrases = {
-    chooseDate: 'Choose date', amOrPm: '{am} or {pm}',
+    chooseDate: 'Choose date', chooseDates: 'Choose a first and a last date', amOrPm: '{am} or {pm}',
     timeBad: 'Please enter a time as {form}.', dateTimeBad: 'Please enter a date and time as {form}.', dateBad: 'Please enter a date as {form}.',
     timeUnder: 'Please choose {time} or a later time.', timeOver: 'Please choose {time} or an earlier time.',
     dateUnder: 'Please choose {date} or a later date.', dateOver: 'Please choose {date} or an earlier date.',
+    rangeBad: 'Please enter a first and a last date as {form}.', rangeOrder: 'Please enter a last date on or after the first.',
     formDay: 'dd', formMonth: 'mm', formYear: 'yyyy',
   };
   static parts = {
@@ -458,7 +476,9 @@ export class UIDatePicker extends UITextElement {
         const m = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})$/.exec(value);
         return m && parseISO(m[1]) !== null && parseTime(m[2]) !== null ? writeDateTime(m[1], m[2], form, langOf(this), this.#clock) : value;
       }
-      return form && parseISO(value) !== null ? writeDate(value, form) : value;
+      const one = (/** @type {string} */ date) => (form ? writeDate(date, form) : date);
+      if (/** @type {any} */ (this).mode === 'range' && parsePair(value)) return value.split('/').map(one).join(' – ');
+      return parseISO(value) !== null ? one(value) : value;
     }
     const t = parseTime(value);
     return t === null ? value : writeTime(t, this.#clock);
@@ -474,12 +494,14 @@ export class UIDatePicker extends UITextElement {
   /** The seam: in mode time a text that reads as a time in the locale's clock (or ISO) gives ISO HH:mm; in mode date under the locale's dates ISO text or the language's form gives ISO yyyy-mm-dd (bidi marks removed); other text is the value as it is (and invalid). @param {string} text */
   valueFor(text) {
     if (/** @type {any} */ (this).mode === 'time') return this.#timeFor(text);
-    const form = this.#dateForm;
-    if (!form) return text;
+    const form = this.#dateForm, range = /** @type {any} */ (this).mode === 'range';
+    if (!form && !range) return text;
     // Its own text first, then ISO, then the language's form (D132): in the languages that write year-day-month with hyphens only the first keeps what the picker wrote.
     const own = this.#wrote;
     if (text !== '' && text === own.text && own.mode === /** @type {any} */ (this).mode) return own.value;
     const clean = noBidi(text);
+    if (range) return readRange(clean, form) ?? text;
+    if (!form) return text;
     if (/** @type {any} */ (this).mode === 'datetime') {
       // D148: text the person edited from the picker's own (its date part unchanged or one digit off) keeps the date the picker wrote, as long as the picker's text still starts with the date in this language's form.
       const mine = this.#ownDate(form);
@@ -542,6 +564,10 @@ export class UIDatePicker extends UITextElement {
     if (value === '') return null;
     const anchor = this.querySelector(':scope > [data-part="text"]') ?? undefined;
     const mode = self.mode, clock = this.#clock, parts = split(mode, value, clock);
+    if (mode === 'range' && !parts.ok) {
+      const form = this.#dateFormText();
+      return { flags: { badInput: true }, message: parts.date === null ? this.phrase('rangeBad', { form: `${form} – ${form}` }) : this.phrase('rangeOrder'), anchor };
+    }
     if (!parts.ok) return { flags: { badInput: true }, message: mode === 'time' ? this.phrase('timeBad', { form: formOf(clock, this.phrase('amOrPm', { am: clock.am, pm: clock.pm })) }) : mode === 'datetime' ? this.phrase('dateTimeBad', { form: this.#dateTimeFormText() }) : this.phrase('dateBad', { form: this.#dateFormText() }), anchor };
     if (mode === 'time') {
       const lo = parseTime(self.min), hi = parseTime(self.max);
@@ -551,7 +577,7 @@ export class UIDatePicker extends UITextElement {
     }
     const n = parts.date, lo = parseISO(dateOf(mode, self.min) ?? ''), hi = parseISO(dateOf(mode, self.max) ?? '');
     if (lo !== null && n < lo) return { flags: { rangeUnderflow: true }, message: this.phrase('dateUnder', { date: this.#limitText(self.min) }), anchor };
-    if (hi !== null && n > hi) return { flags: { rangeOverflow: true }, message: this.phrase('dateOver', { date: this.#limitText(self.max) }), anchor };
+    if (hi !== null && (parts.last ?? n) > hi) return { flags: { rangeOverflow: true }, message: this.phrase('dateOver', { date: this.#limitText(self.max) }), anchor };
     return null;
   }
 
@@ -633,6 +659,8 @@ export class UIDatePicker extends UITextElement {
       if (mine && clean === mine.text) return mine.date;
       if (parseISO(clean) === null) { const alone = readDate(clean, form); if (alone !== null) return alone; }
     }
+    // A first date typed alone is the day the calendar opens on.
+    if (self.mode === 'range' && form && value === this.#typed) return dateIn(noBidi(value), form) ?? dateOf(self.mode, value);
     return dateOf(self.mode, value);
   }
 
@@ -651,7 +679,7 @@ export class UIDatePicker extends UITextElement {
     // The popup's name: the page's phrase, written over the kit's own last write only; an author's name is kept.
     if (!cal.hasAttribute('aria-labelledby')) {
       this.effect(() => {
-        const text = this.phrase('chooseDate'), now = cal.getAttribute('aria-label');
+        const text = this.phrase(self.mode === 'range' ? 'chooseDates' : 'chooseDate'), now = cal.getAttribute('aria-label');
         if (now === null || now === this.#popupName) { cal.setAttribute('aria-label', text); this.#popupName = text; }
       });
     }
@@ -661,7 +689,7 @@ export class UIDatePicker extends UITextElement {
     put(trigger, 'aria-controls', cal.id);
     if (!trigger.hasAttribute('aria-labelledby')) {
       this.effect(() => {
-        const text = this.phrase('chooseDate'), now = trigger.getAttribute('aria-label');
+        const text = this.phrase(self.mode === 'range' ? 'chooseDates' : 'chooseDate'), now = trigger.getAttribute('aria-label');
         if (now === null || now === this.#triggerName) { trigger.setAttribute('aria-label', text); this.#triggerName = text; }
       });
     }
@@ -670,6 +698,7 @@ export class UIDatePicker extends UITextElement {
 
     // The calendar shows what the text says, its limits and its week start: attributes only.
     this.effect(() => {
+      put(cal, 'range', self.mode === 'range' ? '' : null);
       put(cal, 'value', this.#shownDate());
       put(cal, 'min', dateOf(self.mode, self.min));
       put(cal, 'max', dateOf(self.mode, self.max));

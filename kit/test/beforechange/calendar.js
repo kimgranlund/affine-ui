@@ -3,7 +3,7 @@ import '../../components/calendar/calendar.define.js';
 import { drive, mid } from '../harness.js';
 
 export const agents = {
-  'ui-calendar': { component: 'calendar', key: 'value', state: ['min', 'max', 'weekStart', 'disabled'], actions: ['setValue', 'clear'] },
+  'ui-calendar': { component: 'calendar', key: 'value', state: ['min', 'max', 'weekStart', 'disabled', 'range'], actions: ['setValue', 'clear'] },
 };
 
 const box = (extra = ' value="2026-11-18"') => `<ui-calendar lang="en" aria-label="Departure"${extra}></ui-calendar>`;
@@ -25,5 +25,9 @@ export default [
   { name: 'ui-calendar: setValue outside min and max, or of no date, is no change', markup: box(' value="2026-11-18" min="2026-11-10" max="2026-11-20"'), key: 'value', state, action: ['setValue', '2026-11-25'], changes: [], returns: false },
   { name: 'ui-calendar: Enter on a day outside min and max is no change', markup: box(' value="2026-11-18" max="2026-11-19"'), key: 'value', state, gesture: async (el) => { el.focus(); await drive([{ press: 'ArrowRight' }]); at(el, '2026-11-21').focus(); await drive([{ press: 'Enter' }]); }, changes: [] },
   { name: 'ui-calendar: disabled, a key, a click and setValue change nothing', markup: box(' value="2026-11-18" disabled'), key: 'value', state, gesture: async (el) => { at(el, '2026-11-19').click(); el.setValue('2026-11-20'); }, changes: [] },
+  { name: 'ui-calendar range: the second day proposes both, in order', markup: box(' range value="2026-11-18/2026-11-18"'), key: 'value', state, gesture: keys('Enter', 'ArrowLeft', 'Enter'), changes: [to('2026-11-17/2026-11-18', '2026-11-18/2026-11-18', 'item-press', 'keyboard')] },
+  { name: 'ui-calendar range: the first day alone proposes nothing', markup: box(' range value="2026-11-18/2026-11-18"'), key: 'value', state, gesture: keys('ArrowRight', 'Enter', 'Escape'), changes: [] },
+  { name: "ui-calendar range: an agent's setValue", markup: box(' range'), key: 'value', state, action: ['setValue', '2026-11-30/2026-12-02'], changes: [to('2026-11-30/2026-12-02', '', 'imperative', 'agent')] },
+  { name: 'ui-calendar range: setValue out of order, or of one date, is no change', markup: box(' range'), key: 'value', state, gesture: (el) => { el.setValue('2026-12-02/2026-11-30'); el.setValue('2026-12-02'); }, changes: [] },
   { name: 'ui-calendar: a property write and the value attribute fire nothing', markup: box(), key: 'value', state, gesture: (el) => { el.value = '2026-11-22'; el.setAttribute('value', '2026-11-23'); }, changes: [] },
 ];

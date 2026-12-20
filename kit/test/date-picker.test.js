@@ -1823,3 +1823,31 @@ await ydmTest('ui-date-picker datetime: a script\'s write of an unreadable text 
   await drive([{ type: '30' }]); await settled();
   eq(el.value, '2026-10-12T21:30', 'the picker wrote nothing of this text: ISO first, 12 October');
 });
+
+const stay = (attrs = '', lang = 'en') => `<form lang="${lang}"><ui-date-picker aria-label="Stay" name="s" mode="range"${attrs}></ui-date-picker></form>`;
+
+await test('ui-date-picker range: the first day leaves the calendar open and the second closes it: one change, ISO in the form, the two dates in the text', async () => {
+  const root = await mount(stay(' value="2026-11-10/2026-11-12"')), el = root.querySelector('ui-date-picker'), log = heard(el);
+  eq([textOf(el).textContent, calOf(el).getAttribute('value'), calOf(el).hasAttribute('range'), el.validity.valid, calOf(el).getAttribute('aria-label')], ['2026-11-10 – 2026-11-12', '2026-11-10/2026-11-12', true, true, 'Choose a first and a last date'], 'shown');
+  el.focus();
+  await keys('ArrowDown');
+  eq([isOpen(el), here()], [true, '2026-11-10'], 'open on the first day');
+  await keys('ArrowRight', 'Enter');
+  eq([isOpen(el), el.value, log], [true, '2026-11-10/2026-11-12', []], 'the first day: still open, nothing proposed');
+  await keys('ArrowDown', 'Enter');
+  eq([isOpen(el), el.value, textOf(el).textContent, new FormData(root.querySelector('form')).get('s'), here(), log], [false, '2026-11-11/2026-11-18', '2026-11-11 – 2026-11-18', '2026-11-11/2026-11-18', 'text', [['beforechange', true], ['input', true], ['change', true]]], 'the second closes it');
+  await keys('ArrowDown', 'Enter', 'Escape', 'ArrowDown');
+  eq([isOpen(el), el.value, calOf(el).querySelectorAll('[aria-selected="true"]').length], [true, '2026-11-11/2026-11-18', 8], 'closed between the two, it opens on the value again');
+});
+
+await test('ui-date-picker range: two typed dates read with any dash, a tilde or a slash between, as ISO and in eight languages\' own forms; one date, a wrong order and the limits are invalid', async () => {
+  const root = await mount(stay(' min="2026-11-01" max="2026-12-31"')), el = root.querySelector('ui-date-picker');
+  for (const sep of [' – ', '-', ' - ', '—', '/', ' / ', '~']) { await typeIn(el, `2026-11-10${sep}2026-11-14`); eq([sep, el.value, el.validity.valid], [sep, '2026-11-10/2026-11-14', true], 'read'); }
+  for (const [text, flag, message] of [['2026-11-10', 'badInput', 'Please enter a first and a last date as yyyy-mm-dd – yyyy-mm-dd.'], ['2026-11-14 – 2026-11-10', 'badInput', 'Please enter a last date on or after the first.'], ['2026-10-31 – 2026-11-10', 'rangeUnderflow', 'Please choose 2026-11-01 or a later date.'], ['2026-12-30 – 2027-01-01', 'rangeOverflow', 'Please choose 2026-12-31 or an earlier date.']]) {
+    await typeIn(el, text); eq([text, el.validity[flag], el.validationMessage], [text, true, message], 'refused');
+  }
+  for (const lang of ['en', 'de', 'ko', 'ja', 'fr-CA', 'es', 'sv', 'ar']) {
+    const there = (await withLocale({ dates: 'locale' }, stay(' value="2026-11-02/2026-12-10"', lang))).querySelector('ui-date-picker'), shown = textOf(there).textContent;
+    for (const sep of [' – ', '-', '/']) { await typeIn(there, shown.replace(' – ', sep)); eq([lang, sep, there.value, there.validity.valid], [lang, sep, '2026-11-02/2026-12-10', true], `${shown} reads back`); }
+  }
+});
