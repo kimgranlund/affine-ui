@@ -812,5 +812,15 @@ function themesPage({ themes, themeType }) {
   return { html, tables: [sets, inputs].filter((tb) => tb.rows.length), specimens: tabs.markup };
 }
 
+/** The palette's commands (D241), grouped: every route of the site (its value the route's hash), each page published beside the site (its value the public address) and the scheme. The check derives them again (paletteOf in scripts/site-check.mjs). */
+export const paletteHtml = ({ routes }, beside = [], base = '') => {
+  const name = (r) => r.title.replace(/ · Affine UI$/, '');
+  const of = (...kinds) => routes.filter((r) => kinds.includes(r.kind)).map((r) => [`#${r.path}`, name(r)]);
+  const groups = [['Go to', of('home', 'grid', 'materials', 'themes')], ['Components', of('component')], ['Patterns', of('pattern')], ['Blocks and shells', of('block', 'shell')], ['Tokens', of('tokens')], ['Stories', of('story')],
+    ...[...new Set(beside.map((p) => p.group))].map((g) => [g, beside.filter((p) => p.group === g).map((p) => [base + p.path, p.title])]),
+    ['Scheme', [['scheme:light', 'Use the light scheme'], ['scheme:dark', 'Use the dark scheme'], ['scheme:system', 'Follow the system scheme']]]];
+  return groups.filter(([, list]) => list.length).map(([g, list]) => `<div role="group" aria-label="${esc(g)}">${list.map(([value, label]) => `<ui-option value="${esc(value)}">${esc(label)}</ui-option>`).join('')}</div>`).join('');
+};
+
 /** Every page as a template, for site/index.html's PAGES mark. A route's template ends with a comment of its own, so a reader can cut the file per route without parsing it. */
 export const templatesHtml = ({ routes }) => routes.map((r) => `<template data-route="${esc(r.path)}" data-title="${esc(r.title)}">${r.html}</template><!--/route-->`).join('\n');

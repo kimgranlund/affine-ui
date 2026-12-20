@@ -1,9 +1,10 @@
 name: pages
 
-# A pushed tag v<version> deploys the built site to GitHub Pages: site.html at /, demo.html at /demo/ and jig.html at
-# /jig/ (D205). As publish.yml, it runs only on a commit that a green-<n> tag also names, and only when the tag's version
-# is package.json's, so the public site matches the packages on npm. Run by hand (workflow_dispatch) on a release tag
-# for a first deploy. Pages must be on, with "GitHub Actions" as its source (the repository's Settings, Pages).
+# A pushed tag v<version> deploys the public pages to GitHub Pages: the site at /, the demos, the jig, the example pages, the
+# prototypes, the records and their index at /pages/ (D205, D241; the list is publicPages in scripts/public-pages.mjs).
+# As publish.yml, it runs only on a commit that a green-<n> tag also names, and only when the tag's version is
+# package.json's, so the public site matches the packages on npm. Run by hand (workflow_dispatch) on a release tag for a
+# first deploy. Pages must be on, with "GitHub Actions" as its source (the repository's Settings, Pages).
 
 on:
   push:
@@ -46,13 +47,7 @@ jobs:
       - run: npm run check:static
 
       - name: Lay out the pages, and print each one's hash (compare with docs/registry.ts and the batch)
-        run: |
-          mkdir -p _pages/demo _pages/jig
-          cp site/dist/site.html _pages/index.html
-          cp demo/dist/demo.html _pages/demo/index.html
-          cp jig/dist/jig.html _pages/jig/index.html
-          touch _pages/.nojekyll
-          for f in _pages/index.html _pages/demo/index.html _pages/jig/index.html; do echo "$f $(sha256sum "$f" | cut -c1-16)"; done
+        run: node scripts/public-pages.mjs _pages
 
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5

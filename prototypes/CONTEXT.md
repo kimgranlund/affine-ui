@@ -5,7 +5,7 @@ How to use and change what is in prototypes/; what is there is in `prototypes/IN
 ## Consume
 
 - **What it is for:** its findings. Read a prototype to learn what was tried and what happened, then build the decided thing the usual way. Never copy its markup into the kit as a contract: the manifest is the contract.
-- **See one:** `npm run serve`, then the site's Prototypes tab, which lists the registry and links each page. The published single-file site cannot carry a prototype's page: there the tab is the list alone.
+- **See one:** `npm run serve`, then the site's Prototypes tab, which lists the registry and links each page. GitHub Pages serves each page beside the site, from its source (D241); the site's claude.ai copy is one file, and there the tab is the list alone.
 - **Never reference one from new work.** The kit, the tokens, the site's own pages, the demo, the jig and the checks never import, link or name a file in this folder. A consumer's markup comes from `kit/catalog.md`, never from here. The only readers are the site's list of this registry and the check that keeps the folder movable.
 - **Status** is closed: `example` (shows the shape, tries nothing), `trial` (an idea being tried), `promoted` (it became a registry item; `became` names that item's folder), `dropped` (not taken, kept for its findings).
 

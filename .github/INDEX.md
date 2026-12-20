@@ -8,7 +8,7 @@ workflows/lane.yml         the lane gate, `scripts/lane-gate.mjs` as main has it
 workflows/stale.yml        labels a pull request open over 48 hours `stale`; it never closes or merges
 workflows/audit.yml        daily, the merged pull requests labelled `audit` on the issue "Daily audit", then `audited` (D232)
 workflows/green-tag.yml    tags each `green-<n>` record that reaches main on the commit it names (L-390)
-workflows/publish.yml      the npm packages, on Kim's `v<version>` tag (D139); pages.yml the site to GitHub Pages (D205)
+workflows/publish.yml      the npm packages, on Kim's `v<version>` tag (D139); pages.yml the public pages to GitHub Pages (D205, D241)
 rulesets/main.json         main's rules, imported by Kim: a pull request, `static` and `lane`, merge commits only, no force push, no deletion
 pull_request_template.md   the `Lane:` line the gate reads
 ```

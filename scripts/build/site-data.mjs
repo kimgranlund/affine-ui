@@ -1,4 +1,5 @@
 // The site (site/dist/site.html): the data its pages are made from, the assets and frames it inlines and the file itself.
+import { PUBLIC, publicPages } from '../public-pages.mjs';
 import { themeAttributes } from '../theme.mjs';
 import { at, read, root } from '../fs.mjs';
 import { blocks, components, elements, index, patternItems, patterns, prototypes, shells } from './registries.mjs';
@@ -152,7 +153,7 @@ export function pageScriptProblem(templates) {
 }
 /** site/dist/site.html: site/index.html with its marks filled. `pages` defaults to the repo's; check builds a fixture site through the same function with its own pages. */
 export async function siteHtml({ pages, assets, version, registered = false } = {}) {
-  const { templatesHtml, tabsHtml } = await import('../../site/pages.mjs');
+  const { templatesHtml, tabsHtml, paletteHtml } = await import('../../site/pages.mjs');
   const { entry, styles, jig, frames } = assets ?? await siteAssets();
   const p = pages ?? await sitePages();
   const v = version ?? JSON.parse(await read('package.json')).version;
@@ -164,6 +165,7 @@ export async function siteHtml({ pages, assets, version, registered = false } = 
   out = fill(out, '<!--STYLES-->', styles);
   out = fill(out, '<!--PAGES-->', templates);
   out = fill(out, '<!--TABS-->', tabsHtml());
+  out = fill(out, '<!--PALETTE-->', paletteHtml(p, [...await publicPages(), { group: 'Records', title: 'All published pages', path: 'pages/' }], PUBLIC));
   // Settings' Theme and Material (L-064): an option per theme of tokens/themes/registry.ts, carrying the material it draws in, and one per material of MATERIALS
   const { MATERIALS } = await import(at('tokens/manifest.ts'));
   const attrEsc = (t) => String(t).replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');

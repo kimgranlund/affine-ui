@@ -21,6 +21,8 @@ compose/registry.json
 compose/api.js
 # The two npm packages the build writes (D123): publish from dist/packages/<name>.
 /dist/
+# The folder GitHub Pages serves (node scripts/public-pages.mjs).
+/_pages/
 # The pages a green batch checked, kept by tag to publish from (node scripts/stack.mjs batch).
 .green/
 # An example built by its README command (examples/bundler, examples/jsx).

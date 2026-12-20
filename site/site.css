@@ -109,6 +109,8 @@
   .site-bar block-nav-menu > ul > li > a[href][aria-current="page"] { box-shadow: inset 0 calc(-2 * var(--control-border)) 0 var(--color-ink); }
   /* The end group: Settings, then the version in the faint role and the mono face, the last thing on the line. */
   .site-bar > .site-end { margin-inline-start: auto; display: flex; align-items: center; column-gap: var(--control-slot); min-block-size: var(--site-bar-row); white-space: nowrap; }
+  /* Search and Settings are one pair of icon buttons, a margin apart: at 320px the bar is still one line. */
+  .site-bar > .site-end #site-bar-search { margin-inline-end: calc(var(--control-margin) - var(--control-slot)); }
   .site-bar > .site-end > .site-version { color: var(--color-faint); font-family: var(--font-mono, ui-monospace, Menlo, monospace); }
   /* Folded (L-053, the user's "A menu button"): the tabs are not drawn in the row; one menu button stands for them after the wordmark, block-nav-menu's disclosure item, whose panel lists them one a line under it in the top layer, each a link of the block's own look (the bar's overrides above are for the row only).
      Unfolded, the menu item is not drawn. The button is the disclosure's summary, its caret at the start, in the quiet role as the tabs are. */
