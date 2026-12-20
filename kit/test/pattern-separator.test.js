@@ -28,6 +28,14 @@ for (const f of [10, 14, 22]) {
   });
 }
 
+await test('pattern separator: across a flex column and a grid that centre their items', async () => {
+  for (const css of ['display:flex;flex-direction:column;align-items:center', 'display:grid;justify-items:center']) {
+    const box = await mount(`<div class="scope" style="font-size:14px;width:200px;${css}"><span>a</span><hr class="separator"><span>b</span></div>`);
+    const r = box.querySelector('hr').getBoundingClientRect();
+    eq([r.width, r.height], [200, 1], css);
+  }
+});
+
 for (const scheme of ['light', 'dark']) {
   await test(`pattern separator in ${scheme}: --color-line, both orientations`, async () => {
     await mount(markup(14, `color-scheme:${scheme}`));

@@ -8,7 +8,7 @@
    the element, past its end edge, so with every slot filled the caret at the end is inside the part, nothing overflows it and it never scrolls (the
    characters stay in their slots). The element clips it (contain: paint: what lies past its padding box is neither drawn nor scrollable overflow, and
    unlike overflow: clip the room is not counted as content the element hides), so its border box is the slots' and its focus ring lies on them at
-   offset 0, and nothing of it reaches past them: the caret after a full code lies in the clipped room and is not drawn. Its size is max-content both ways, so a
+   offset 0, and nothing of it reaches past them: the caret after a full code lies in the clipped room and is not drawn. Its width is the slots' own, so a
    parent that stretches its children (ui-field's column, a grid) does not widen the box, and the ring, past the slots. */
 @layer kit {
   /* tokens */
@@ -33,23 +33,26 @@
     --_otp-disabled-opacity: var(--otp-disabled-opacity, var(--control-disabled-opacity, 0.45));
     --_otp-shadow: var(--otp-shadow, var(--materials-relief-flush-shadow, none));
   }
-  ui-otp { box-sizing: border-box; position: relative; display: inline-block; inline-size: max-content; block-size: max-content; contain: paint; color: var(--_otp-fg); font-family: var(--_otp-font); font-size: var(--_otp-font-size); cursor: text; vertical-align: top; }
+  /* As wide as its slots at their full size, and no wider than its container: there the slots share its width and keep their height. --pn is one slot's share (1 / length, written by the script). It is a size
+     container, so the text over the slots reads the width it got. */
+  ui-otp { box-sizing: border-box; position: relative; display: inline-block; inline-size: calc((var(--_otp-cell-size) + var(--_otp-gap)) / var(--pn, calc(1 / 6)) - var(--_otp-gap)); max-inline-size: 100%; container-type: inline-size; block-size: max-content; contain: paint; color: var(--_otp-fg); font-family: var(--_otp-font); font-size: var(--_otp-font-size); cursor: text; vertical-align: top; }
   ui-otp[hidden] { display: none !important; }
   ui-otp > [data-part="cells"] { display: flex; gap: var(--_otp-gap); }
   /* Before the script: the room of the slots it makes, nothing drawn: six, length's default, or as many as `length` says where an engine reads a number from an attribute. */
-  ui-otp:not(:defined, :has(> [data-part="cells"]))::before { content: ""; display: block; width: calc(6 * var(--_otp-cell-size) + 5 * var(--_otp-gap)); height: var(--_otp-cell-size); }
+  ui-otp[length]:not(:defined) { inline-size: max-content; container-type: normal; }
+  ui-otp:not(:defined, :has(> [data-part="cells"]))::before { content: ""; display: block; max-width: 100%; width: calc(6 * var(--_otp-cell-size) + 5 * var(--_otp-gap)); height: var(--_otp-cell-size); }
   @supports (width: attr(x type(<length>))) {
     ui-otp[length]:not(:defined, :has(> [data-part="cells"]))::before { width: calc(attr(length type(<number>), 6) * (var(--_otp-cell-size) + var(--_otp-gap)) - var(--_otp-gap)); }
   }
-  ui-otp > [data-part="cells"] > [data-part="cell"] { box-sizing: border-box; flex: none; display: grid; place-items: center; width: var(--_otp-cell-size); height: var(--_otp-cell-size);
+  ui-otp > [data-part="cells"] > [data-part="cell"] { box-sizing: border-box; flex: 0 1 auto; min-width: 0; display: grid; place-items: center; width: var(--_otp-cell-size); height: var(--_otp-cell-size);
     border: var(--_otp-border-width) solid var(--_otp-border-color); border-radius: var(--_otp-radius); background: var(--_otp-bg); box-shadow: var(--_otp-shadow); }
   ui-otp > [data-part="cells"] > [data-part="cell"][data-placeholder]::before { content: attr(data-placeholder) / ""; color: var(--_otp-placeholder-fg); }
   /* Under the pointer, where one can hover: each box takes the field hover ground under Flat and the scale's hovered border under a material that draws an edge (D145); the active box, a disabled code and an invalid one keep their own. */
   @media (hover: hover) { ui-otp:where(:not(:state(disabled), :state(user-invalid))):hover > [data-part="cells"] > [data-part="cell"] { border-color: var(--_otp-hover-border-color); background: var(--_otp-hover-bg); } }
   ui-otp:focus-within > [data-part="cells"] > [data-part="cell"][data-active] { border-color: var(--_otp-active-border-color); }
-  ui-otp > [data-part="text"] { position: absolute; top: 0; bottom: 0; left: 0; width: calc(100% + (var(--_otp-cell-size) - 1ch) / 2 + var(--_otp-gap) + var(--_otp-border-width));
-    padding: 0; padding-left: calc((var(--_otp-cell-size) - 1ch) / 2); overflow: hidden; direction: ltr; unicode-bidi: bidi-override;
-    line-height: var(--_otp-cell-size); letter-spacing: calc(var(--_otp-cell-size) + var(--_otp-gap) - 1ch); color: var(--_otp-text-color); caret-color: var(--_otp-fg); }
+  ui-otp > [data-part="text"] { position: absolute; top: 0; bottom: 0; left: 0; width: calc(100% + ((100cqi + var(--_otp-gap)) * var(--pn, calc(1 / 6)) - var(--_otp-gap) - 1ch) / 2 + var(--_otp-gap) + var(--_otp-border-width));
+    padding: 0; padding-left: calc(((100cqi + var(--_otp-gap)) * var(--pn, calc(1 / 6)) - var(--_otp-gap) - 1ch) / 2); overflow: hidden; direction: ltr; unicode-bidi: bidi-override;
+    line-height: var(--_otp-cell-size); letter-spacing: calc((100cqi + var(--_otp-gap)) * var(--pn, calc(1 / 6)) - 1ch); color: var(--_otp-text-color); caret-color: var(--_otp-fg); }
   /* Right to left: the slots run from the right (the flex row follows the direction); the text, still laid out left to right, is mirrored about its
      centre and set from the right edge, so character i lies over slot i from the right. The keys are mirrored with it in otp.js. */
   ui-otp:dir(rtl) > [data-part="text"] { left: auto; right: 0; transform: scaleX(-1); }

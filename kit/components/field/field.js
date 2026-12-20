@@ -14,9 +14,11 @@
  * form-associated element that is not a ui-button (ui-checkbox, ui-switch, ui-radio-group, a kit text control).
  * layout puts the label above the control (stacked), beside it (inline) or out of sight (hidden: it still names
  * the control). Left at auto, a field takes the layout of the ui-field-group around it; field.css does that.
+ * An inline field less than two label columns wide is `narrow` and drawn stacked: decided by core/fit.js, read with the state off.
  */
 import { UIElement } from '../../core/element.js';
 import { signal } from '../../core/signals.js';
+import { fit, lengths } from '../../core/fit.js';
 
 const CONTROL = 'input:not([type="hidden"]), select, textarea';
 const NATIVE = 'input, select, textarea';
@@ -111,8 +113,26 @@ export class UIField extends UIElement {
     this.#marked = control;
   }
 
+  /** Less than two label columns wide, so the control would get less room than its label; read while it is drawn inline. More than a pixel less: a column set to half the field is a fraction off it.
+   *  A box sized by its content (a popover, a row) may be that small with room to spare, so the private :state(asking) asks for a control as wide as the label, for the length of the read: a box that grows to give it is not narrow. */
+  #narrow() {
+    const s = getComputedStyle(this);
+    const short = () => { const width = lengths(this)?.inside.width; return width !== undefined && 2 * parseFloat(s.gridTemplateColumns) - width > 1; };
+    if (s.display !== 'grid' || !short()) return false;
+    this.state('asking', true);
+    try { return short(); } finally { this.state('asking', false); }
+  }
+
   connected() {
     const self = /** @type {any} */ (this);
+    // Inline, by its own layout or a group's: only then is the field measured. Each group around it is heard, whichever sets the layout.
+    const groups = signal(0);
+    for (let g = this.parentElement?.closest('ui-field-group'); g; g = g.parentElement?.closest('ui-field-group')) this.observe(g, { attributes: true, attributeFilter: ['layout'] }, undefined, { count: groups, shared: true });
+    const inline = this.computed(() => { groups.value; return self.layout === 'inline' || (self.layout === 'auto' && !!this.closest('ui-field-group[layout="inline"]')); });
+    this.effect(() => {
+      if (!inline.value) { this.state('narrow', false); return; }
+      return fit(this, { neutral: () => this.state('narrow', false), read: () => this.#narrow(), write: (narrow) => this.state('narrow', narrow), mutations: { attributes: true, attributeFilter: ['style', 'class'] } });
+    });
     const later = () => queueMicrotask(() => { this.#tick.value++; });
     for (const type of ['input', 'change', 'focusout']) this.listen(this, type, later);
     this.listen(this, 'invalid', later, { capture: true });

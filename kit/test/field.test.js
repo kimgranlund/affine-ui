@@ -170,6 +170,61 @@ await test('ui-field inline: labels sit beside controls, which line up whatever 
   eq([await column('', ''), await column('', '--field-label-column:50px'), await column('--field-label-column:50px', ''), await column('--field-label-width:100px', '')], [120, 50, 50, 120], 'the column: 4H with nothing set; the field\'s own property sets it; an ancestor\'s value reaches the field; the old --field-label-width does not');
 });
 
+// An inline field under two label columns (8H) is drawn stacked, by its own width: the boundary itself is inline.
+await test('ui-field inline: less than two label columns wide it is drawn stacked, and goes back, at 10, 14 and 22px', async () => {
+  for (const F of [10, 14, 22]) {
+    const col = 4 * (4 * F - 26);
+    const root = await mount(`<div class="scope" style="font-size:${F}px;width:${2 * col}px"><ui-field-group layout="inline"><ui-field label="Region" help="Help"><ui-input></ui-input></ui-field><ui-field id="acts"><div><ui-button>Go</ui-button></div></ui-field></ui-field-group></div>`);
+    const [field, acts] = root.querySelectorAll('ui-field');
+    const look = async () => {
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); await field.settled; await acts.settled;
+      const f = field.getBoundingClientRect(), b = field.querySelector('ui-input').getBoundingClientRect(), l = field.querySelector('[data-part="label"]').getBoundingClientRect(), h = field.querySelector('[data-part="help"]').getBoundingClientRect(), g = acts.firstElementChild.getBoundingClientRect();
+      return [field.matches(':state(narrow)'), b.left - f.left, b.top >= l.bottom, b.width === f.width, h.left === b.left, g.left - f.left];
+    };
+    const inline = [false, col, false, false, true, col], stacked = [true, 0, true, true, true, 0];
+    eq(await look(), inline, `${F}px, at two columns`);
+    root.style.width = `${2 * col - 2}px`;
+    eq(await look(), stacked, `${F}px, under two columns`);
+    root.style.width = `${2 * col}px`;
+    eq(await look(), inline, `${F}px, back at two columns`);
+  }
+});
+
+await test('ui-field inline: narrow follows the layout, a group\'s included, the column, a transform and a box shown later', async () => {
+  const frames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  const root = await mount('<div class="scope" style="font-size:14px;width:200px"><ui-field-group layout="stacked"><ui-field label="Region"><ui-input></ui-input></ui-field></ui-field-group></div>');
+  const group = root.firstElementChild, field = group.firstElementChild, narrow = async () => { await frames(); await field.settled; return field.matches(':state(narrow)'); };
+  eq(await narrow(), false, 'a stacked field is never narrow');
+  group.layout = 'inline';
+  eq(await narrow(), true, 'the group turned inline');
+  field.style.setProperty('--field-label-column', '50%');
+  eq(await narrow(), false, 'a column of half the field stays inline');
+  field.style.setProperty('--field-label-column', '40px');
+  eq([await narrow(), field.querySelector('ui-input').getBoundingClientRect().left - field.getBoundingClientRect().left], [false, 40], 'a narrower column fits');
+  field.style.removeProperty('--field-label-column');
+  eq(await narrow(), true, 'the default column again');
+  field.layout = 'hidden';
+  eq(await narrow(), false, 'its own layout wins');
+  field.layout = 'inline';
+  eq(await narrow(), true, 'inline by its own layout');
+  root.style.cssText += ';width:400px;transform:scale(0.5)';
+  eq(await narrow(), false, 'a scaled ancestor changes nothing: 400px of its own');
+  root.style.display = 'none'; root.style.width = '200px';
+  await frames();
+  root.style.display = '';
+  eq(await narrow(), true, 'shown later, at 200px');
+  // A box sized by its content has the room it can grow to: none needed, the field stays inline and as small; capped under two columns, it stacks and holds still.
+  const shrink = await mount('<div class="scope" style="font-size:14px;width:max-content"><ui-field label="On" layout="inline"><div style="width:60px">x</div></ui-field></div>');
+  const f = shrink.firstElementChild, seen = [];
+  const look = async () => { await frames(); await f.settled; seen.push([f.matches(':state(narrow)'), f.matches(':state(asking)'), f.getBoundingClientRect().width]); };
+  await look();
+  eq(seen, [[false, false, 180]], 'room to grow: inline, and no wider than it was');
+  shrink.style.maxWidth = '150px';
+  seen.length = 0;
+  for (let i = 0; i < 4; i++) await look();
+  eq(seen.map((x) => x.slice(0, 2)), [[true, false], [true, false], [true, false], [true, false]], 'capped: stacked, and no flipping');
+});
+
 await test('ui-field: settled does not wait for an element that is never defined', async () => {
   const f = await mount('<ui-field label="L"><x-settled-never></x-settled-never></ui-field>');
   eq(customElements.get('x-settled-never'), undefined, 'first: the element is not defined');

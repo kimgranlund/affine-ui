@@ -388,7 +388,7 @@ export function tablesIn(html) {
   return out;
 }
 /** A route's specimens as written in the file: the markup inside each `div.scope[data-specimen]`, up to its end mark (an example may hold a figure of its own). */
-export const specimensIn = (html) => [...html.matchAll(/<div class="scope" style="font-size: [\d.]+px" data-specimen>([\s\S]*?)<!--\/specimen--><\/div><\/figure>/g)].map((m) => m[1]);
+export const specimensIn = (html) => [...html.matchAll(/<div class="scope(?: scroller)?" style="font-size: [\d.]+px"(?: role="region" aria-label="[^"]*" tabindex="0")? data-specimen>([\s\S]*?)<!--\/specimen--><\/div><\/figure>/g)].map((m) => m[1]);
 
 const unesc = (s) => s.replaceAll('&quot;', '"').replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&amp;', '&');
 const SUFFIX = /-(?:[sh](?:10|14|22)|e\d+|m\d+s(?:10|14|22))(?=["\s])/g;
@@ -457,7 +457,7 @@ function pageProblems(r, w, out, routePaths, version) {
     if (!got) say('no Rules part');
     else if (JSON.stringify(got) !== JSON.stringify(w.rules.map((x) => squash(strip(x))))) say(`rules ${JSON.stringify(got).slice(0, 140)}, expected ${JSON.stringify(w.rules.map((x) => squash(strip(x)))).slice(0, 140)}`);
   } else if (rulesPart) say('a Rules part no manifest calls for (a rule a counter-example shows is not listed again)');
-  const figures = [...r.html.matchAll(/(?:<figure data-part="specimen"([^>]*)>)?(?:<figcaption>([^<]*)<\/figcaption>)?<div class="scope" style="font-size: ([\d.]+)px" data-specimen>([\s\S]*?)<!--\/specimen--><\/div><\/figure>/g)].map((m) => ({ operate: /data-operate="([^"]*)"/.exec(m[1] ?? '')?.[1] ?? null, material: /data-material="([^"]*)"/.exec(m[1] ?? '')?.[1] ?? null, caption: m[2], size: Number(m[3]), markup: m[4].replace(SUFFIX, '') }));
+  const figures = [...r.html.matchAll(/(?:<figure data-part="specimen"([^>]*)>)?(?:<figcaption>([^<]*)<\/figcaption>)?<div class="scope(?: scroller)?" style="font-size: ([\d.]+)px"(?: role="region" aria-label="[^"]*" tabindex="0")? data-specimen>([\s\S]*?)<!--\/specimen--><\/div><\/figure>/g)].map((m) => ({ operate: /data-operate="([^"]*)"/.exec(m[1] ?? '')?.[1] ?? null, material: /data-material="([^"]*)"/.exec(m[1] ?? '')?.[1] ?? null, caption: m[2], size: Number(m[3]), markup: m[4].replace(SUFFIX, '') }));
   if (figures.length !== w.specimens.length) say(`${figures.length} specimens, expected ${w.specimens.length}`);
   // a block live in a frame (FRAMED, L-056): its one frame, named by its tag, inside a specimen; the document it shows is held by the file (frameDocProblems)
   const iframes = els.filter((n) => n.tag === 'iframe');
@@ -476,7 +476,7 @@ function pageProblems(r, w, out, routePaths, version) {
   // an interaction row's specimen (L-057) is marked to operate, data-operate="hover", "press" or "focus", which the browser line drives; no other specimen is
   w.specimens.forEach((s, i) => { const g = figures[i]; if (g && s.operate !== undefined && g.operate !== s.operate) say(`specimen ${i + 1} (${g.caption ?? ''}) is marked to operate as ${g.operate ?? 'nothing'}, expected ${s.operate ?? 'nothing'}`); });
   // the code shown on the page is the markup the manifest or the story holds, character for character
-  const bareNodes = parse(r.html.replace(/<div class="scope" style="font-size: [\d.]+px" data-specimen>[\s\S]*?<!--\/specimen--><\/div>/g, '')).nodes;
+  const bareNodes = parse(r.html.replace(/<div class="scope(?: scroller)?" style="font-size: [\d.]+px"(?: role="region" aria-label="[^"]*" tabindex="0")? data-specimen>[\s\S]*?<!--\/specimen--><\/div>/g, '')).nodes;
   const shown = elementsIn(bareNodes).filter((n) => n.tag === 'pre' && attr(n, 'data-part') === 'code').map((n) => textOf(n));
   const wantCodes = w.codes.map(printed);
   if (JSON.stringify(shown) !== JSON.stringify(wantCodes)) say(`${shown.length} code samples ${JSON.stringify(shown.map((c) => c.slice(0, 40)))}, expected ${wantCodes.length} ${JSON.stringify(wantCodes.map((c) => c.slice(0, 40)))}`);
@@ -1386,6 +1386,7 @@ export const fitWalk = async ({ paths }) => {
         // wider than its room: it overflows, or an element inside it that scrolls or clips holds more than it shows (a tab list)
         const inner = [ex, ...ex.querySelectorAll('*')].map((d) => { if (d === ex) return d.scrollWidth - d.clientWidth; const cs = getComputedStyle(d); return cs.overflowX !== 'visible' && d.clientWidth > 2 && cs.scrollSnapType === 'none' && cs.textOverflow !== 'ellipsis' ? d.scrollWidth - d.clientWidth : 0; });
         const over = Math.max(...inner);
+        if (inner[0] > 1 && getComputedStyle(ex).overflowX === 'visible') bad.push(`the specimen "${cap}" is ${inner[0]}px wider than its line, so its part scrolls sideways`);
         const alone = rows.find((r) => r.includes(f)).length === 1 && f.getBoundingClientRect().width >= br.width - 1;
         if (over > 1) { if (alone) tight.push(`${cap} (${over}px more than it shows)`); else bad.push(`the specimen "${cap}" is wider than its span (${over}px more than it shows) and is not alone on a row of the whole line`); }
         if (f.scrollWidth > f.clientWidth + 1 && getComputedStyle(f).overflowX !== 'visible') bad.push(`the specimen "${cap}" scrolls or clips its box`);
@@ -1890,9 +1891,9 @@ export async function siteBrowser({ context, base, name, check, beat = () => {},
   // 3d. specimens fit their rows at 380, 768, 1280 and 2000px: nothing clipped, an exhibit wider than its span alone on a row, one rule per row of specimens
   const fitBad = [], fitTight = [];
   for (const g of await Promise.all(fitT.map((t) => t()))) { fitBad.push(...g.bad); fitTight.push(...g.tight); }
-  check(!fitBad.length, `${name}: at 380, 768, 1280 and 2000px no specimen is clipped or scrolls its box, a specimen wider than its span is alone on a row of the whole line, and a row of specimens draws one rule from its first figure to its last (${paths.length} pages)`, `${fitBad.length} wrong, first: ${fitBad.slice(0, 4).join(' | ')}. The script is kit/core/specimens.js, called by site/site.js`);
+  check(!fitBad.length, `${name}: at 380, 768, 1280 and 2000px no specimen is clipped, scrolls its box or is wider than its line (a table scrolls in a box of its own), a specimen wider than its span is alone on a row of the whole line, and a row of specimens draws one rule from its first figure to its last (${paths.length} pages)`, `${fitBad.length} wrong, first: ${fitBad.slice(0, 4).join(' | ')}. The script is kit/core/specimens.js, called by site/site.js`);
   const tightWide = fitTight.filter((m) => !/ at (380|768)px: /.test(m));
-  check(!tightWide.length, `${name}: from 1280px up no specimen is wider than the whole line (at 380 and 768px ${fitTight.length} exhibits are or hold a scroller: a table, a code and six square slots at 22px text; the part's body, or the exhibit's own scroller, scrolls inside itself)`, `${tightWide.length} too wide for a line of the sheet, first: ${tightWide.slice(0, 6).join(' | ')}`);
+  check(!tightWide.length, `${name}: from 1280px up no specimen is wider than the whole line (at 380 and 768px ${fitTight.length} exhibits are or hold a box that scrolls inside itself: a table, a code)`, `${tightWide.length} too wide for a line of the sheet, first: ${tightWide.slice(0, 6).join(' | ')}`);
   // 3c. the text roles and the rule weights, on three sheets in both schemes, with the label beside the body (1280, 2000) and folded above it (820)
   roleBad.push(...roleGot.bad); roleGot.seen.forEach((x) => roleSeen.add(x));
   for (const need of ['a table head', 'a row name', 'prose in a cell', 'a part label', 'a specimen caption', 'a paragraph of a body', 'a link in a part']) if (!roleSeen.has(need)) roleBad.push(`no element of the class "${need}" on any of the three sheets: the line read nothing`);

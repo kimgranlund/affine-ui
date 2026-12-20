@@ -476,9 +476,11 @@ const code = (text, name) => `<div data-part="sample"><pre data-part="code" tabi
 const codes = (name, list) => `<section class="story" data-ruled aria-label="${esc(name)}">${list.map((c) => code(c.markup, c.title)).join('')}</section>`;
 
 /** Specimens of one example at each size, or each example at one size: `div.specimens > figure[data-part=specimen] > figcaption + div.scope`. Returns the html and the markup of each specimen as written. */
+/** An exhibit that is a table: its box is the scroller pattern, so on a narrow page the table scrolls there and not its part. */
+const SCROLLS = /^\s*<(?:table|ui-grid)[\s>]/;
 function specimens(list) {
   const out = [];
-  const figures = list.map(({ markup, size, caption, suffix, operate, material, wide }) => { const m = suffixIds(markup, suffix); out.push(m); return `<figure data-part="specimen"${wide ? ' data-wide' : ''}${material ? ` data-material="${esc(material)}"` : ''}${operate ? ` data-operate="${esc(operate)}"` : ''}><figcaption>${esc(caption)}</figcaption><div class="scope" style="font-size: ${size}px" data-specimen>${m}<!--/specimen--></div></figure>`; });
+  const figures = list.map(({ markup, size, caption, suffix, operate, material, wide }) => { const m = suffixIds(markup, suffix); out.push(m); return `<figure data-part="specimen"${wide ? ' data-wide' : ''}${material ? ` data-material="${esc(material)}"` : ''}${operate ? ` data-operate="${esc(operate)}"` : ''}><figcaption>${esc(caption)}</figcaption><div class="${SCROLLS.test(m) ? 'scope scroller' : 'scope'}" style="font-size: ${size}px"${SCROLLS.test(m) ? ` role="region" aria-label="Example: ${esc(caption)}" tabindex="0"` : ''} data-specimen>${m}<!--/specimen--></div></figure>`; });
   return { html: `<div class="specimens">${figures.join('')}</div>`, markup: out };
 }
 /** A block live in a frame (FRAMED): one specimen the whole line wide (data-wide), its exhibit an iframe named by its tag; site/site.js gives it its document, held once in the file under [data-frame-doc="<id>"]. */
