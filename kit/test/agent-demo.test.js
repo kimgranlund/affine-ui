@@ -11,7 +11,7 @@ const started = performance.now();
 /** What each kind lets an agent do, written out: a descriptor that loses an action fails here, not silently. */
 const ACTIONS = {
   input: ['setValue', 'clear'], textarea: ['setValue', 'clear'], 'number-input': ['setValue', 'increment', 'decrement', 'clear'],
-  select: ['setValue', 'setOpen', 'close'], slider: ['setValue', 'increment', 'decrement'], checkbox: ['setChecked', 'toggle'], switch: ['setChecked', 'toggle'],
+  select: ['setValue', 'setValues', 'setOpen', 'close'], slider: ['setValue', 'increment', 'decrement'], checkbox: ['setChecked', 'toggle'], switch: ['setChecked', 'toggle'],
   'radio-group': ['setValue', 'select'], button: ['press'],
   // The kinds of the sections since (menus to the command palette): what each lets an agent do, as its descriptor says today.
   disclosure: ['setOpen', 'toggle'], 'menu-item': ['setChecked', 'press'], tabs: ['setValue', 'select'], carousel: ['setValue', 'select'], listbox: ['setValue', 'setValues'],
