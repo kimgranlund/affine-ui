@@ -3,7 +3,7 @@ import { definePattern } from '../../manifest.ts';
 /** <div class="item">. Authoring and consuming rules: ../CONTEXT.md */
 export default definePattern({
   id: "item",
-  summary: "A row: media, a title with a description, and actions. One line of text beside an icon makes it a control height; a ui-button in the actions is a control height itself, so the row is taller than one.",
+  summary: "A row: media, a title with a description, and actions. One line of text beside an icon makes it a control height; so does a ui-button size=\"sm\" in the actions, where a default one, a control height itself, makes a one-line row taller.",
   use: "For a row in a list of things that each have a title, a line of description and actions of their own: a member, a file, a setting.",
   avoid: [
     { when: "The rows are an agent's steps in one chat turn", instead: "ol.trace", why: "A trace shows each step's progress and folds its detail, in the order the agent worked." },
@@ -20,7 +20,7 @@ export default definePattern({
     { part: "content", by: "author", what: "A div marked data-part=\"content\" holding the title and the description." },
     { part: "title", by: "author", what: "Inside the content: an element marked data-part=\"title\"." },
     { part: "description", by: "author", what: "Inside the content: a p marked data-part=\"description\", under the title. Optional." },
-    { part: "actions", by: "author", what: "A div marked data-part=\"actions\", last, holding ui-button elements in a row. Optional." },
+    { part: "actions", by: "author", what: "A div marked data-part=\"actions\", last, holding ui-button elements in a row: size=\"sm\" in a row with no description, so it stays one control tall; either size beside a title and a description. Optional." },
   ],
   tokens: ["--control-height", "--control-margin", "--control-border", "--control-text-edge", "--control-gutter", "--radius-control", "--type-label", "--type-line-label", "--control-row-gap", "--type-line-body", "--materials-relief-lifted-ground", "--materials-relief-lifted-edge", "--materials-relief-lifted-shadow", "--materials-relief-lifted-filter", "--materials-relief-lifted-lit", "--materials-relief-lifted-blend", "--materials-relief-lifted-shade"],
   colors: ["--color-line", "--color-over-1", "--color-ink", "--color-muted", "--color-over-2", "--color-mid"],
@@ -45,5 +45,8 @@ export default definePattern({
   ],
   a11y: { role: null, name: "None. Put it in a list (ul or ol with li) when there are several.", keys: [] },
   example: "<div class=\"item\"><ui-icon data-part=\"media\" name=\"file\"></ui-icon><div data-part=\"content\"><span data-part=\"title\">Report.pdf</span><p data-part=\"description\">2 pages, edited today</p></div><div data-part=\"actions\"><ui-button aria-label=\"Download report\"><ui-icon name=\"download\"></ui-icon></ui-button></div></div>",
+  examples: [
+    { title: "One line, a small button", markup: "<div class=\"item\"><ui-icon data-part=\"media\" name=\"file\"></ui-icon><div data-part=\"content\"><span data-part=\"title\">Report.pdf</span></div><div data-part=\"actions\"><ui-button size=\"sm\">Open</ui-button></div></div>" },
+  ],
   notes: [],
 });

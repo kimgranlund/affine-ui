@@ -45,7 +45,7 @@ A group stylesheet has exactly this shape, and `scripts/build/tokens.mjs` parses
 
 **Elevation is generated:** its casts are written by `elevationCasts` in `scripts/theme.mjs` from the group's constants into `tokens.geometry.css`; `elevation.css` and its manifest hold the constants only. Change a constant in both, then build. A shadow may be fractional (D82); use a cast as `box-shadow: var(--elevation-h3)`.
 
-**A material is a scope** in `materials/materials.css` after `/* rules */`: `@scope ([data-material="<id>"]) to ([data-material])` on `:scope, .scope, ui-tier` (a cast resolves where declared), setting each relief role to a value or `initial`.
+**A material is a scope** in `materials/materials.css` after `/* rules */`: `@scope ([data-material="<id>"]) to ([data-material])` on `:scope, .scope, ui-tier` (a cast resolves where declared), setting each relief role to a value or `initial`. One that filters its backdrop also joins the `prefers-reduced-transparency` block, where its faces are solid.
 
 **Add a theme:** `tokens/themes/<id>.theme.ts` (copy a swap) holding only the inputs it changes, each with its reason, then a line of `registry.ts`; `check` refuses a role, a step, a derived token, a default and a value of another kind. A jig change set becomes one through `themeFromChangeSet` (`scripts/theme.mjs`) and `themeSource` (`scripts/build/themes.mjs`).
 

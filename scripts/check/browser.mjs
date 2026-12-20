@@ -1000,6 +1000,31 @@ if (!process.argv.includes('--static')) {
       } finally { await cp.close().catch(() => {}); }
     }
     if (!only || only.has('materials')) {
+      // Reduced transparency: the glass materials are solid. Only Chromium's protocol sets the preference (Playwright has no option for it); the fixture is the same page without it, which must be see-through. Firefox and WebKit do not know the query (neither of its values matches, 2026-12-20): glass stays see-through there.
+      const cdp = name === 'chromium' ? await context.newPage() : null;
+      if (cdp) try {
+        const session = await context.newCDPSession(cdp);
+        await cdp.setContent(['tokens/tokens.geometry.css', 'tokens/tokens.color.css', 'tokens/tokens.theme-glass.css', 'kit/components/button/button.css', 'kit/components/card/card.css', 'kit/components/menu/menu.css'].map((p) => `<link rel="stylesheet" href="${base}/${p}">`).join('')
+          + ['frosted-glass', 'liquid-glass'].map((m) => `<div class="scope" data-material="${m}" style="font-size:14px"><ui-button>Go</ui-button><ui-card>Lifted</ui-card><ui-card level="dialog">Floating</ui-card><ui-menu style="display:block">Menu</ui-menu></div>`).join(''), { waitUntil: 'load' });
+        await cdp.evaluate(() => { document.documentElement.dataset.affineTheme = 'glass'; });
+        const faces = async (scheme, value) => {
+          await session.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: scheme }, { name: 'prefers-reduced-transparency', value }] });
+          return cdp.evaluate(() => {
+            const cx = new OffscreenCanvas(1, 1).getContext('2d', { willReadFrequently: true });
+            const alpha = (c) => { cx.clearRect(0, 0, 1, 1); cx.fillStyle = c; cx.fillRect(0, 0, 1, 1); return cx.getImageData(0, 0, 1, 1).data[3]; };
+            return { on: matchMedia('(prefers-reduced-transparency: reduce)').matches, rows: [...document.querySelectorAll('[data-material] > *')].map((el) => { const s = getComputedStyle(el); return { what: `${el.parentElement.dataset.material} ${el.localName}${el.getAttribute('level') ? ' floating' : ''}`, alpha: alpha(s.backgroundColor), filter: s.backdropFilter }; }) };
+          });
+        };
+        const bad = [];
+        for (const scheme of ['light', 'dark']) {
+          const less = await faces(scheme, 'reduce'), plain = await faces(scheme, 'no-preference');
+          if (!less.on || plain.on || less.rows.length !== 8) bad.push(`${scheme}: the preference was not set, or ${less.rows.length} of 8 surfaces were read`);
+          for (const r of less.rows) if (r.alpha !== 255 || r.filter !== 'none') bad.push(`${scheme}: ${r.what} has alpha ${r.alpha} of 255 and backdrop-filter ${r.filter}`);
+          for (const r of plain.rows) if (r.alpha === 255) bad.push(`${scheme}: with no preference ${r.what} is already solid: the line reads nothing`);
+        }
+        check(!bad.length, `${name}: materials: under prefers-reduced-transparency a button, a card, a dialog surface and a menu are solid and unfiltered under both glass materials, light and dark, in the Glass theme; see-through without it`, `${bad.slice(0, 6).join('; ')}. The @media (prefers-reduced-transparency: reduce) block in tokens/materials/materials.css must come last and set the faces to the whole rung`);
+      } finally { await cdp.close().catch(() => {}); }
+      else say('note', `${name}: ${await page.evaluate(() => ['reduce', 'no-preference'].some((v) => matchMedia(`(prefers-reduced-transparency: ${v})`).matches)) ? 'knows prefers-reduced-transparency now and nothing here sets it: its solid glass is not tested' : 'does not know prefers-reduced-transparency, so glass stays see-through there'}`, console);
       // L-118 (D90): the rim is the border, one stroke. Read from painted pixels at 3x, each edge's midpoint (mean of five points along it) at half a border width of depth, then at 1.5 to 4.5: under each
       // lit material, in both schemes, a card, a default button and a primary button are brighter in the middle of the top and left stroke than just inside it; an input's stroke is its own edge colour; and on no edge
       // is there a second line within three border widths inside the stroke (a depth brighter, or darker, than the depths on both sides of it, or a bright one beside the stroke that ends at once where a falloff fades). The fixture draws the look before L-118 (a clear edge, an inset lit line inside it).
