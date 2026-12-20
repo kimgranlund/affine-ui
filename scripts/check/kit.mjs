@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { at, read, root } from '../fs.mjs';
 import { components, manifestFolders, cssFiles, patterns, blocks, shells, privateComponents, elementsFrom, patternItemsFrom, registryLacksDefault, index } from '../build/registries.mjs';
 import { esbuild } from '../build/bundles.mjs';
-import { OWED, OWED_FLAG, owedLine, skipLine, skipsIn, astroLine, siteFormLine, engineGapsOk, WEBKIT_ABSENT, countsOf, withCounts, endText, ranProblems, passCounts, fewerThan, endsPassed, exitDrained } from '../gate.mjs'; // what this check's output means to stack.mjs
+import { OWED, OWED_FLAG, owedLine, skipLine, skipsIn, astroLine, siteFormLine, engineGapsOk, CHROMIUM_ONLY, WEBKIT_ABSENT, countsOf, withCounts, endText, ranProblems, passCounts, fewerThan, endsPassed, exitDrained } from '../gate.mjs'; // what this check's output means to stack.mjs
 import { fails, section, check, same, diff, checkSources } from './shared.mjs';
 import { worktreeProblems } from '../stack-worktree-fixtures.mjs';
 import { suiteStop, suiteFixtures, machineScale } from './suite-bound.mjs'; // when the kit suite part has hung (L-397, D196)
@@ -170,12 +170,13 @@ for (const c of list) {
   said('skips: an engine not installed on linux', skipsIn(`${siteFormLine()}\n${gone2}`, 'linux'), { owed: false, stated: [siteFormLine()], refused: [gone2] });
   said('skips: a reworded stated line on linux', skipsIn(siteFormLine().replace('D196', 'D197'), 'linux').stated, []);
   said('skips: the owed line on linux beside a stated one', skipsIn(`${owedLine()}\n${astroLine()}`, 'linux'), { owed: true, stated: [astroLine()], refused: [] });
-  said('gaps: a full run', engineGapsOk([5, 4, 2], ''), true);
+  said('gaps: a full run', engineGapsOk([6, 4, 2], ''), true);
+  said('gaps: Chromium one over Firefox, the rule before the reduced-transparency line', engineGapsOk([5, 4, 2], ''), false);
   said('gaps: Chromium and Firefox equal', engineGapsOk([4, 4, 2], ''), false);
-  said('gaps: Firefox one over WebKit, the rule before L-417', engineGapsOk([4, 3, 2], ''), false);
-  said('gaps: WebKit short with no stated skip', engineGapsOk([5, 4, 1], '', 'linux'), false);
-  said('gaps: WebKit short by its stated skips', engineGapsOk([6, 5, 2], stated.join('\n'), 'linux'), true);
-  said('gaps: WebKit short by more than its stated skips', engineGapsOk([6, 5, 1], siteFormLine(), 'linux'), false);
+  said('gaps: Firefox one over WebKit, the rule before L-417', engineGapsOk([5, 3, 2], ''), false);
+  said('gaps: WebKit short with no stated skip', engineGapsOk([6, 4, 1], '', 'linux'), false);
+  said('gaps: WebKit short by its stated skips', engineGapsOk([7, 5, 2], stated.join('\n'), 'linux'), true);
+  said('gaps: WebKit short by more than its stated skips', engineGapsOk([7, 5, 1], siteFormLine(), 'linux'), false);
   const flat = { total: 5, chromium: 2, firefox: 2, webkit: 1 }, both = { ...flat, linux: { total: 3, chromium: 1, firefox: 1, webkit: 1 } };
   said('counts: a flat record is darwin\'s', countsOf(flat, 'darwin'), flat);
   said('counts: a flat record is not linux\'s', countsOf(flat, 'linux'), null);
@@ -430,12 +431,13 @@ for (const c of list) {
   } catch (error) { bad.push(`the throwaway repo: ${line1(error)}`); }
   finally { for (const p of [repo, out, bin, `${repo}-outside`, `${repo}-other`]) rmSync(p, { recursive: true, force: true }); }
   check(!bad.length, 'the gate: `done`, `test` and `batch` refuse a check in which an engine did not run, but WebKit owed on a locked screen (never `batch`); `batch` refuses fewer pass lines than the last green, in all or in one engine, unless --fewer gives a reason, and keeps its whole output; a failed git add commits nothing; the last line names an engine that did not run; a test page ran what it was given (fixtures, run in a throwaway repo)', bad.slice(0, 8).join(' | '));
-  // L-417: the last green's counts, as the queue stores them, are a full run to the lane gate, on each platform stored (the rule once expected a gap of one while two lines were WebKit's by design).
+  // L-417: the last green's counts, as the queue stores them, are a full run to the lane gate, for the platform that ran the newest green: another platform's are of an older green, which may lack a line added since (the rule once expected a gap of one while two lines were WebKit's by design).
   {
-    const stored = JSON.parse(await read('docs/loops/stack/queue.json')).greenCounts, refused = [];
-    for (const platform of ['darwin', 'linux']) { const c = countsOf(stored, platform); if (c && !engineGapsOk([c.chromium, c.firefox, c.webkit], '', platform)) refused.push(`${platform}: Chromium ${c.chromium}, Firefox ${c.firefox}, WebKit ${c.webkit}`); }
-    check(!refused.length && countsOf(stored, 'darwin'), 'the lane gate takes the last green batch\'s pass counts (queue.json greenCounts) for a full run, on each platform stored', refused.join('; ') || 'no counts for darwin');
+    const { greenCounts: stored, greenPlatform: newest = 'darwin' } = JSON.parse(await read('docs/loops/stack/queue.json')), refused = [];
+    for (const platform of [newest]) { const c = countsOf(stored, platform); if (c && !engineGapsOk([c.chromium, c.firefox, c.webkit], '', platform)) refused.push(`${platform}: Chromium ${c.chromium}, Firefox ${c.firefox}, WebKit ${c.webkit}`); }
+    check(!refused.length && countsOf(stored, newest), 'the lane gate takes the last green batch\'s pass counts (queue.json greenCounts) for a full run, on the platform that ran it', refused.join('; ') || `no counts for ${newest}`);
   }
+  { const gone = []; for (const { line, find, file } of CHROMIUM_ONLY) if (!(await read(file)).includes(find)) gone.push(`${file}: ${line}`); check(!gone.length, `the gate's Chromium-only lines (${CHROMIUM_ONLY.length}) are each in the file that holds them`, gone.join('; ')); }
   // L-417: each test line WebKit lacks by design is in the file that holds it, so the expected gap names real lines.
   { const gone = []; for (const { line, find, file } of WEBKIT_ABSENT) if (!(await read(file)).includes(find)) gone.push(`${file}: ${line}`);
     check(!gone.length, `the gate's WebKit-absent lines (${WEBKIT_ABSENT.length}) are each in the file that holds them`, gone.join('; ')); }

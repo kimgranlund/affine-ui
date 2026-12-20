@@ -27,10 +27,15 @@ export const WEBKIT_ABSENT = [
   { line: 'html and jsx bind alike: a keyed list keeps focus and connected elements through a reorder', find: 'a keyed list keeps focus and connected elements through a reorder', file: 'kit/test/templates.test.js', why: 'WebKit has no Element.moveBefore, and the row runs only where it exists' },
   { line: "materials: under forced colours each side of a lit part's border", find: "materials: under forced colours each side of a lit part's border", file: 'scripts/check/browser.mjs', why: 'WebKit cannot emulate forced colours (L-118); the check prints a note, not a pass' },
 ];
-/** Whether the engines' pass counts `per` ([chromium, firefox, webkit]) keep the gap of a full run, allowing the stated WebKit skip lines of `out`: Chromium one more than Firefox (its garbage collection line), Firefox the WEBKIT_ABSENT lines over WebKit and at most one more for each stated WebKit line. */
+/** The lines Chromium alone runs, by design: `engineGapsOk` expects it this many passes over Firefox; a check line holds each `find` as it does WEBKIT_ABSENT's. */
+export const CHROMIUM_ONLY = [
+  { line: 'a removed ui-field waiting on an element that is never defined is collected', find: 'waiting on an element that is never defined is collected', file: 'scripts/check/browser.mjs', why: 'only Chromium lets a test ask for a garbage collection' },
+  { line: 'materials: under prefers-reduced-transparency a button, a card, a dialog surface and a menu are solid', find: 'materials: under prefers-reduced-transparency a button', file: 'scripts/check/browser.mjs', why: 'Firefox and WebKit do not know the query; the check prints a note, not a pass' },
+];
+/** Whether the engines' pass counts `per` ([chromium, firefox, webkit]) keep the gap of a full run, allowing the stated WebKit skip lines of `out`: Chromium the CHROMIUM_ONLY lines over Firefox, Firefox the WEBKIT_ABSENT lines over WebKit and at most one more for each stated WebKit line. */
 export const engineGapsOk = (per, out, platform = process.platform) => {
   const lost = skipsIn(out, platform).stated.filter((l) => l.startsWith('skip  webkit')).length, base = WEBKIT_ABSENT.length;
-  return per[0] === per[1] + 1 && per[1] - per[2] >= base && per[1] - per[2] <= base + lost;
+  return per[0] === per[1] + CHROMIUM_ONLY.length && per[1] - per[2] >= base && per[1] - per[2] <= base + lost;
 };
 /** The last green's counts for `platform` from the queue's `greenCounts`: the flat keys (`total`, `chromium`, `firefox`, `webkit`) are macOS's (darwin, every green before L-401), another platform's are under its own name, and a platform with none stored is null. */
 export const countsOf = (stored, platform = process.platform) => {
