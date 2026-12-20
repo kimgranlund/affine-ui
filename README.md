@@ -8,7 +8,7 @@ A person writes the markup, or a CMS does, or an agent: each `ui-*` element is p
 npm install @affine-ui/kit @affine-ui/catalog   # the kit brings @affine-ui/tokens
 ```
 
-`@affine-ui/tokens`, `@affine-ui/icons`, `@affine-ui/kit`, `@affine-ui/catalog` and `@affine-ui/compose` are on npm at 0.47.0 and jsDelivr serves them. To work on Affine itself, clone it:
+`@affine-ui/tokens`, `@affine-ui/icons`, `@affine-ui/kit`, `@affine-ui/catalog` and `@affine-ui/compose` are on npm at 0.47.1 and jsDelivr serves them. To work on Affine itself, clone it:
 
 ```bash
 git clone https://github.com/kimgranlund/affine-ui && cd affine-ui
@@ -21,9 +21,9 @@ npm run serve      # then open http://127.0.0.1:8080/examples/plain-html/
 
 This section is for using the kit. `AGENTS.md` is for changing Affine itself; you do not need it to write markup.
 
-Start at `@affine-ui/catalog/index.json` (`https://cdn.jsdelivr.net/npm/@affine-ui/catalog@0.47.0/index.json`): every component, pattern, block and shell with its `use`, props, parts and example; also the files each loads (`load`), what it needs at run time (`requires`), the registries of the packages (tokens, icons and kit), and `page`, a whole page that loads any part through the loader with no bundler (`examples/plain-html/loader.html`, with the CDN's addresses); and `examples`, whole pages by kind that pass the validator, each the source text to read or paste: `examples/pages/app.html`, `examples/pages/dashboard.html`, `examples/pages/form.html`, `examples/pages/report.html`, `examples/pages/settings.html`.
+Start at `@affine-ui/catalog/index.json` (`https://cdn.jsdelivr.net/npm/@affine-ui/catalog@0.47.1/index.json`): every component, pattern, block and shell with its `use`, props, parts and example; also the files each loads (`load`), what it needs at run time (`requires`), the registries of the packages (tokens, icons and kit), and `page`, a whole page that loads any part through the loader with no bundler (`examples/plain-html/loader.html`, with the CDN's addresses); and `examples`, whole pages by kind that pass the validator, each the source text to read or paste: `examples/pages/app.html`, `examples/pages/dashboard.html`, `examples/pages/form.html`, `examples/pages/report.html`, `examples/pages/settings.html`.
 
-1. Load it: a page needs no install. Copy `page` from `index.json` (or `https://cdn.jsdelivr.net/npm/@affine-ui/catalog@0.47.0/examples/form.html`, a whole page): its import map and links read `https://cdn.jsdelivr.net/npm/@affine-ui/kit@0.47.0/` and `https://cdn.jsdelivr.net/npm/@affine-ui/tokens@0.47.0/`, and each package's `llms.txt` there says where to start. With a bundler, `npm install @affine-ui/kit @affine-ui/catalog` (the kit brings `@affine-ui/tokens`). To work on Affine itself, clone the repository, run `npm ci` and `npm run build`: it writes the packages to `dist/packages/`.
+1. Load it: a page needs no install. Copy `page` from `index.json` (or `https://cdn.jsdelivr.net/npm/@affine-ui/catalog@0.47.1/examples/form.html`, a whole page): its import map and links read `https://cdn.jsdelivr.net/npm/@affine-ui/kit@0.47.1/` and `https://cdn.jsdelivr.net/npm/@affine-ui/tokens@0.47.1/`, and each package's `llms.txt` there says where to start. With a bundler, `npm install @affine-ui/kit @affine-ui/catalog` (the kit brings `@affine-ui/tokens`). To work on Affine itself, clone the repository, run `npm ci` and `npm run build`: it writes the packages to `dist/packages/`.
 2. Find the part: [kit/choices.ts](kit/choices.ts) answers "which element for this job" (with the npm package, the `choices` key of the catalog's `catalog.json`); the registries list every element (with the npm package, `index.json`): [components](kit/components/registry.ts), [patterns](kit/patterns/registry.ts), [blocks](kit/blocks/registry.ts), [shells](kit/shells/registry.ts).
 3. Read its manifest. With the npm package, `entries/<tag>.json` in `@affine-ui/catalog` is the whole entry of one element (`entries/ui-button.json`), found through `index.json`. In a clone, `kit/components/<id>/<id>.manifest.ts` (`<id>` is the tag without `ui-`) holds the same: props, parts, states, accessibility and `avoid`, whose `instead` names the element to use; the shape is [kit/manifest.ts](kit/manifest.ts), and how to use a component is [kit/CONTEXT.md](kit/CONTEXT.md). The `.ts` files are for one working on Affine itself.
 4. Generate UI as data: `@affine-ui/catalog` holds `index.json` (prompt-sized, read it first), `entries/<tag>.json` (one element), `schemas/<tag>.schema.json` (one JSON Schema per component, block and shell), `catalog.json` and `catalog.md` (the whole catalog, with its `choices` and the token guidance), and `a2ui.json`, an A2UI table that `@affine-ui/kit/core/a2ui.js` turns into markup. They are generated, so they are in the built package and not in git ([the catalog package](packages/catalog/README.md), [the kit package](packages/kit/README.md), [the tokens package](packages/tokens/README.md), [the icons package](packages/icons/README.md)).
@@ -40,7 +40,7 @@ Rules, each checkable by the validator unless it says it is a judgement:
 - Pick the element by [kit/choices.ts](kit/choices.ts), not by habit: a judgement, the validator cannot tell.
 - Read a length from a token (`--control-height`, `--control-margin`), never a literal: a judgement; see [tokens/CONTEXT.md](tokens/CONTEXT.md).
 
-Without a clone, fetch any committed file at `https://raw.githubusercontent.com/kimgranlund/affine-ui/main/<path>`. The raw route serves only files in git. `kit/catalog.md`, `kit/catalog.json` and the token CSS are generated by `npm run build` and are not in git; the CDN serves the built package at `https://cdn.jsdelivr.net/npm/@affine-ui/catalog@0.47.0/index.json` and `https://cdn.jsdelivr.net/npm/@affine-ui/catalog@0.47.0/catalog.md`.
+Without a clone, fetch any committed file at `https://raw.githubusercontent.com/kimgranlund/affine-ui/main/<path>`. The raw route serves only files in git. `kit/catalog.md`, `kit/catalog.json` and the token CSS are generated by `npm run build` and are not in git; the CDN serves the built package at `https://cdn.jsdelivr.net/npm/@affine-ui/catalog@0.47.1/index.json` and `https://cdn.jsdelivr.net/npm/@affine-ui/catalog@0.47.1/catalog.md`.
 
 Background for a model: [docs/model.md](docs/model.md) (the geometry), [tokens/registry.ts](tokens/registry.ts) (every token group), [llms.txt](llms.txt) (this section, as a file).
 
@@ -61,13 +61,13 @@ Pick this for a static page or a CMS template. A page imports each element's def
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Affine UI, plain HTML</title>
   <script type="importmap">
-    { "imports": { "@affine-ui/kit/": "https://cdn.jsdelivr.net/npm/@affine-ui/kit@0.47.0/" } }
+    { "imports": { "@affine-ui/kit/": "https://cdn.jsdelivr.net/npm/@affine-ui/kit@0.47.1/" } }
   </script>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@affine-ui/tokens@0.47.0/reset.css">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@affine-ui/tokens@0.47.0/geometry.css">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@affine-ui/tokens@0.47.0/color.css">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@affine-ui/tokens@0.47.0/themes/affine.css">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@affine-ui/kit@0.47.0/components/button/button.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@affine-ui/tokens@0.47.1/reset.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@affine-ui/tokens@0.47.1/geometry.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@affine-ui/tokens@0.47.1/color.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@affine-ui/tokens@0.47.1/themes/affine.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@affine-ui/kit@0.47.1/components/button/button.css">
   <script type="module">
     import '@affine-ui/kit/components/button/button.define.js';
   </script>
@@ -161,12 +161,12 @@ Pick this to change how the kit looks. Every length derives from the font size o
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Affine UI, tokens</title>
   <script type="importmap">
-    { "imports": { "@affine-ui/kit/": "https://cdn.jsdelivr.net/npm/@affine-ui/kit@0.47.0/" } }
+    { "imports": { "@affine-ui/kit/": "https://cdn.jsdelivr.net/npm/@affine-ui/kit@0.47.1/" } }
   </script>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@affine-ui/tokens@0.47.0/reset.css">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@affine-ui/tokens@0.47.0/geometry.css">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@affine-ui/tokens@0.47.0/color.css">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@affine-ui/kit@0.47.0/components/button/button.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@affine-ui/tokens@0.47.1/reset.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@affine-ui/tokens@0.47.1/geometry.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@affine-ui/tokens@0.47.1/color.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@affine-ui/kit@0.47.1/components/button/button.css">
   <style>
     :root {
       --color-accent-9: light-dark(#e5484d, #ff6369);
@@ -187,7 +187,7 @@ Pick this to change how the kit looks. Every length derives from the font size o
 </html>
 ```
 
-The three overrides are an accent step, the corner radius and the border width of bordered controls. A `scope` with a font size resizes every length inside it. A theme is a named set of such inputs: link `https://cdn.jsdelivr.net/npm/@affine-ui/tokens@0.47.0/themes/mauve-violet.css` after the token files and put `data-affine-theme="mauve-violet"` on `<html>`, as `examples/theming/theme.html` does. A theme goes on the root only, and it wins over a page's own step overrides.
+The three overrides are an accent step, the corner radius and the border width of bordered controls. A `scope` with a font size resizes every length inside it. A theme is a named set of such inputs: link `https://cdn.jsdelivr.net/npm/@affine-ui/tokens@0.47.1/themes/mauve-violet.css` after the token files and put `data-affine-theme="mauve-violet"` on `<html>`, as `examples/theming/theme.html` does. A theme goes on the root only, and it wins over a page's own step overrides.
 
 You see a red primary button with rounder corners, then a larger one in the scope.
 
