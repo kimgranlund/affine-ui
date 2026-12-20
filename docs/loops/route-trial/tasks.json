@@ -393,6 +393,18 @@
       ]
     },
     {
+      "id": "several-of-4",
+      "as": "consumer",
+      "task": "The person picks several of the listed options. How long is the list? Short enough to scan, but there is no room to keep it on the page: it opens under a box that names the chosen ones in one line. Which element do I write?",
+      "expect": [
+        "kit/catalog.md#ui-select",
+        "kit/components/select/select.manifest.ts"
+      ],
+      "mustName": [
+        "multiple"
+      ]
+    },
+    {
       "id": "one-after-another-1",
       "as": "consumer",
       "task": "Several children sit one after another in a column or a row. Does their room hold them all? Yes: they fit, and the page grows to hold them. Which element do I write?",

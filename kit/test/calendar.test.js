@@ -471,3 +471,32 @@ await test('ui-calendar: one set of formatters per language, however often it pa
     Intl.DateTimeFormat = Real;
   }
 });
+
+const ranged = (el) => days(el).filter((c) => c.dataset.range).map((c) => `${c.dataset.date.slice(8)} ${c.dataset.range}`);
+
+await test('ui-calendar range: the mouse picks the first and the last day: the days between follow the pointer, only the start is selected until the second press, and a reversed pick is put in order', async () => {
+  const el = (await mount(wrap(' range value="2026-11-02/2026-11-04"'))).firstElementChild, out = log(el);
+  eq([ranged(el), chosen(el), el.querySelector('[role="grid"]').getAttribute('aria-multiselectable')], [['02 start', '03 middle', '04 end'], ['2026-11-02', '2026-11-03', '2026-11-04'], 'true'], 'the value is drawn');
+  await drive([{ click: mid(day(el, '2026-11-18')) }, { move: mid(day(el, '2026-11-20')) }]); await el.settled;
+  eq([ranged(el), chosen(el), el.value, out], [['18 start', '19 middle', '20 end'], ['2026-11-18'], '2026-11-02/2026-11-04', []], 'one day pressed, two along: marked, not chosen');
+  await drive([{ move: mid(day(el, '2026-11-16')) }]); await el.settled;
+  eq([ranged(el), chosen(el)], [['16 start', '17 middle', '18 end'], ['2026-11-18']], 'before the start: the start is the end');
+  await drive([{ click: mid(day(el, '2026-11-16')) }]); await el.settled;
+  eq([el.value, chosen(el).length, out], ['2026-11-16/2026-11-18', 3, [['before', '2026-11-16/2026-11-18', 'item-press'], ['change', '2026-11-16/2026-11-18']]], 'one change, in order');
+});
+
+await test('ui-calendar range: across months by keys the focus stays on the day that ended it; the same day twice is one day; a day outside min and max ends nothing; a written value drops the start', async () => {
+  const el = (await mount(wrap(' range value="2026-11-30/2026-11-30" max="2026-12-10"'))).firstElementChild;
+  el.focus();
+  eq([ranged(el), chosen(el)], [[], ['2026-11-30']], 'one day, no ends to join');
+  await keys('Enter', 'ArrowDown', 'Enter');
+  eq([el.value, here(), el.querySelector('[data-part="title"]').textContent], ['2026-11-30/2026-12-07', '2026-12-07', 'December 2026'], 'ended in December, where the focus is');
+  eq([ranged(el)[0], ranged(el).at(-1)], ['01 middle', '07 end'], 'the month shows its part of the range');
+  await keys('Enter');
+  day(el, '2026-12-12').click(); await el.settled;
+  eq([el.value, chosen(el)], ['2026-11-30/2026-12-07', ['2026-12-07']], 'a day past max ends nothing: still choosing');
+  el.value = '2026-12-01/2026-12-02'; await el.settled;
+  eq(chosen(el), ['2026-12-01', '2026-12-02'], 'a written value drops the start');
+  el.value = '2026-12-02/2026-12-01'; await el.settled;
+  eq(chosen(el), [], 'out of order is none');
+});

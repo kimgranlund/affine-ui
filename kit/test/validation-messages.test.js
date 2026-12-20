@@ -108,6 +108,8 @@ const CASES2 = [
   ['least', `<ui-checkbox-group id="least" aria-label="a" min="2" value="a">${boxes}</ui-checkbox-group>`, 'Please choose at least 2.'],
   ['most', `<ui-checkbox-group id="most" aria-label="a" max="1" value="a b">${boxes}</ui-checkbox-group>`, 'Please choose at most 1.'],
   ['dateBad', '<ui-date-picker id="dateBad" aria-label="a" value="x"></ui-date-picker>', 'Please enter a date as yyyy-mm-dd.'],
+  ['rangeBad', '<ui-date-picker id="rangeBad" aria-label="a" mode="range" value="x"></ui-date-picker>', 'Please enter a first and a last date as yyyy-mm-dd – yyyy-mm-dd.'],
+  ['rangeOrder', '<ui-date-picker id="rangeOrder" aria-label="a" mode="range" value="2026-11-14/2026-11-10"></ui-date-picker>', 'Please enter a last date on or after the first.'],
   ['dateTimeBad', '<ui-date-picker id="dateTimeBad" aria-label="a" mode="datetime" value="x"></ui-date-picker>', 'Please enter a date and time as yyyy-mm-ddThh:mm.'],
   ['dateUnder', '<ui-date-picker id="dateUnder" aria-label="a" min="2026-05-01" value="2026-04-01"></ui-date-picker>', 'Please choose 2026-05-01 or a later date.'],
   ['dateOver', '<ui-date-picker id="dateOver" aria-label="a" max="2026-05-01" value="2026-06-01"></ui-date-picker>', 'Please choose 2026-05-01 or an earlier date.'],
@@ -118,12 +120,12 @@ const CASES2 = [
 const FR2 = {
   selectItem: 'Choisissez un élément.', fileMissing: 'Choisissez un fichier.', filesMissing: 'Choisissez des fichiers.',
   otpShort: 'Saisissez les {slots} caractères ({count} saisis).', chooseOne: 'Choisissez-en au moins un.', chooseAtLeast: 'Au moins {min}.', chooseAtMost: 'Au plus {max}.',
-  amOrPm: '{am} ou {pm}', timeBad: 'Heure : {form}.', dateTimeBad: 'Date et heure : {form}.', dateBad: 'Date : {form}.',
+  amOrPm: '{am} ou {pm}', timeBad: 'Heure : {form}.', dateTimeBad: 'Date et heure : {form}.', dateBad: 'Date : {form}.', rangeBad: 'Deux dates : {form}.', rangeOrder: 'La fin avant le début.',
   timeUnder: 'Dès {time}.', timeOver: "Jusqu'à {time}.", dateUnder: 'Dès le {date}.', dateOver: "Jusqu'au {date}.",
 };
 const FR2_SAYS = {
   listbox: FR2.selectItem, combobox: FR2.selectItem, file: FR2.fileMissing, files: FR2.filesMissing, otp: 'Saisissez les 6 caractères (2 saisis).',
-  one: FR2.chooseOne, least: 'Au moins 2.', most: 'Au plus 1.', dateBad: 'Date : yyyy-mm-dd.', dateTimeBad: 'Date et heure : yyyy-mm-ddThh:mm.',
+  one: FR2.chooseOne, least: 'Au moins 2.', most: 'Au plus 1.', dateBad: 'Date : yyyy-mm-dd.', rangeBad: 'Deux dates : yyyy-mm-dd – yyyy-mm-dd.', rangeOrder: 'La fin avant le début.', dateTimeBad: 'Date et heure : yyyy-mm-ddThh:mm.',
   dateUnder: 'Dès le 2026-05-01.', dateOver: "Jusqu'au 2026-05-01.", timeBad: 'Heure : h:mm AM ou PM.', timeUnder: 'Dès 9:00 AM.', timeOver: 'Jusqu\'à 9:00 AM.',
 };
 const EN2 = Object.fromEntries(CASES2.map(([id, , en]) => [id, en]));

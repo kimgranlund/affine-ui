@@ -41,6 +41,10 @@
  * pick and close; Tab picks, closes and lets focus go on; Escape closes. Moving changes no value, only a pick does.
  * Typeahead: typed characters build a string that is cleared 500 ms after the last key (or on blur, disable and
  * disconnect: the timer is stopped each time); the same character again steps through the options that start with it.
+ * `multiple` (a boolean prop and attribute): several options, the listbox multi-selectable. The choice is `values`, a frozen array in option order, each once, kept as ui-listbox keeps it: by value (a value no option has is kept and not read),
+ * from the value attribute's one value until something is chosen; `value` is its first, or ''. Nothing is chosen for the person: with no placeholder too it starts empty. A pick (click, Enter, Space, a release) toggles the option, key `values`,
+ * reason `item-press`, and the list stays open; Alt+Up and Tab close it and toggle nothing. The box shows the chosen options' texts with a comma between, cut with an ellipsis. The form gets one entry per value; required means none chosen.
+ * setValues(list), an action (reason `imperative`), chooses the options a list of values or labels names; setValue(text) the one it names alone.
  * Focus leaving the select closes the list. The list scrolls itself, never the page, to show the active option.
  */
 import { UIFormElement } from '../../core/form.js';
@@ -58,6 +62,10 @@ import { SelectContext, optionLabel } from '../option/context.js';
 export { SelectContext };
 
 let serial = 0;
+/** @type {readonly string[]} */
+const NONE = Object.freeze([]);
+/** @param {readonly string[]} a @param {readonly string[]} b */
+const same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
 /** How long a typeahead string lives after its last key, in ms. */
 const TYPEAHEAD = 500;
 /** How many options Page Up and Page Down move. */
@@ -71,12 +79,14 @@ export class UISelect extends UIFormElement {
     value: { type: String, attribute: false },
     defaultValue: { type: String, attribute: 'value' },
     placeholder: String,
+    multiple: Boolean,
     flush: Boolean,
     open: { type: Boolean, attribute: false },
   };
   static resets = [];
-  /** What an agent sees and may do (AgentDescriptor, ../../core/element.js). setOpen and close change `open`, which is state, not a change key. */
-  static agent = Object.freeze({ component: 'select', key: 'value', state: Object.freeze(['open', 'placeholder', 'required']), actions: Object.freeze(['setValue', 'setOpen', 'close']), items: 'items' });
+  static phrases = { selectItem: 'Please select an item in the list.' };
+  /** What an agent sees and may do (AgentDescriptor, ../../core/element.js). With `multiple` the change key is `values`, listed under state. setOpen and close change `open`, which is state, not a change key. */
+  static agent = Object.freeze({ component: 'select', key: 'value', state: Object.freeze(['open', 'placeholder', 'required', 'values', 'multiple']), actions: Object.freeze(['setValue', 'setValues', 'setOpen', 'close']), items: 'items' });
   static parts = {
     value: { tag: 'span', at: /** @type {const} */ ('end') },
     chevron: { tag: 'span', at: /** @type {const} */ ('end'), attrs: { 'aria-hidden': 'true' } },
@@ -89,6 +99,8 @@ export class UISelect extends UIFormElement {
    * @type {import('../../core/signals.js').Signal<{ option: HTMLElement, value: string } | null | undefined>}
    */
   #choice = signal(/** @type {{ option: HTMLElement, value: string } | null | undefined} */ (undefined));
+  /** With `multiple`: the values written, or undefined to follow the value attribute. @type {import('../../core/signals.js').Signal<readonly string[] | undefined>} */
+  #many = signal(/** @type {readonly string[] | undefined} */ (undefined));
   #open = signal(false);
   /** @type {import('../../core/signals.js').Signal<HTMLElement | null>} */
   #active = signal(/** @type {HTMLElement | null} */ (null));
@@ -151,14 +163,59 @@ export class UISelect extends UIFormElement {
     return there ? choice : this.#wrap(this.#fallback(options));
   }
 
-  /** The value as a string. Reactive. With options, it is the value of the chosen option, or '' when none is chosen. */
+  get #multiple() { return !!(/** @type {any} */ (this).multiple); }
+
+  /** The values of the chosen options, in option order, each once: with `multiple` any number, else the one chosen option's, or none. Reactive. Writing it fires no event. @returns {readonly string[]} */
+  get values() {
+    if (!this.#multiple) { const one = this.selected; return one ? Object.freeze([this.#valueOf(one)]) : NONE; }
+    const kept = this.#many.value ?? (this.hasAttribute('value') ? [/** @type {any} */ (this).defaultValue] : NONE);
+    return kept.length ? this.#ordered(kept) : NONE;
+  }
+  set values(list) {
+    const next = [...(list ?? [])].map(String);
+    if (!this.#multiple) { this.value = next[0] ?? ''; return; }
+    // The stored list is kept when its contents are equal, so a signal bound to this property settles.
+    const now = this.#many.peek();
+    if (!now || !same(now, next)) this.#many.value = Object.freeze(next);
+    this.publish();
+  }
+
+  /** Those of a list of values that an option has, in option order, each once. @param {readonly string[]} list @returns {readonly string[]} */
+  #ordered(list) { return Object.freeze(this.options.map((o) => this.#valueOf(o)).filter((v, i, all) => all.indexOf(v) === i && list.includes(v))); }
+
+  /** With `multiple`: proposes a new choice, key `values`. @param {readonly string[]} list @param {import('../../core/change.js').ChangeReason} reason @param {Event} [event] */
+  #propose(list, reason, event) {
+    if (this.isDisabled) return false;
+    const next = this.#ordered(list);
+    if (same(next, this.values)) return false;
+    return this.proposeChange('values', next, { reason, event, write: (v) => { this.values = v; } });
+  }
+
+  /** @returns {string | File | FormData | null} */
+  formValue() {
+    if (!this.#multiple) return super.formValue();
+    const values = this.values, name = /** @type {any} */ (this).name;
+    if (!values.length) return null;
+    const data = new FormData();
+    if (name) for (const v of values) data.append(name, v);
+    return data;
+  }
+
+  problem() {
+    if (!this.#multiple) return super.problem();
+    return /** @type {any} */ (this).required && !this.values.length ? { flags: { valueMissing: true }, message: this.phrase('selectItem') } : null;
+  }
+
+  /** The value as a string (with `multiple`, the first of the values). Reactive. With options, it is the value of the chosen option, or '' when none is chosen. */
   get value() {
+    if (this.#multiple) return this.values[0] ?? '';
     const options = this.options, choice = this.#choice.value;
     if (!options.length) return this.#written.value ?? (this.hasAttribute('value') ? /** @type {any} */ (this).defaultValue : '');
     return this.#resolve(options, choice)?.value ?? '';
   }
   set value(value) {
     const text = value == null ? '' : String(value);
+    if (this.#multiple) { this.values = [text]; return; }
     untracked(() => {
       const options = this.options;
       if (!options.length) { this.#written.value = text; this.#choice.value = undefined; }
@@ -198,6 +255,7 @@ export class UISelect extends UIFormElement {
   attributeChangedCallback(attribute, before, text) {
     super.attributeChangedCallback(attribute, before, text);
     if (attribute !== 'value' || before === text) return;
+    this.#many.value = undefined;
     this.#written.value = null;
     this.#choice.value = undefined;
     // The observer below is stopped while the select is out of the document: one that has been connected makes the choice now.
@@ -218,17 +276,24 @@ export class UISelect extends UIFormElement {
     return this.#byValue(options, String(text)) ?? options.find((o) => this.#labelOf(o).toLowerCase() === want) ?? null;
   }
 
-  /** The option the value names, or null. Reactive. @returns {HTMLElement | null} */
-  get selected() { const options = this.options, choice = this.#choice.value; return options.length ? this.#resolve(options, choice)?.option ?? null : null; }
+  /** The option the value names (with `multiple`, the first chosen one), or null. Reactive. @returns {HTMLElement | null} */
+  get selected() {
+    if (this.#multiple) { const first = this.values[0]; return first === undefined ? null : this.#byValue(this.options, first); }
+    const options = this.options, choice = this.#choice.value; return options.length ? this.#resolve(options, choice)?.option ?? null : null;
+  }
 
   /** Whether the list is open. Setting it does nothing while disabled or with no list. */
   get open() { return this.#open.value; }
   set open(open) { this.#open.value = !!open && !this.isDisabled && !!this.list; }
 
   /** @param {string | File | FormData | null} state */
-  restore(state) { if (typeof state === 'string') this.value = state; }
+  restore(state) {
+    if (typeof state === 'string') this.value = state;
+    else if (this.#multiple) this.values = state instanceof FormData ? /** @type {string[]} */ (state.getAll(/** @type {any} */ (this).name).filter((v) => typeof v === 'string')) : NONE;
+  }
 
   formResetCallback() {
+    this.#many.value = undefined;
     this.#written.value = null;
     this.#choice.value = undefined;
     this.#settle();
@@ -241,7 +306,10 @@ export class UISelect extends UIFormElement {
     // A list that lies over its box (placed there by a page's own rule) must not take a press that began on the box and ends over it: a release, a click or a tap, a mouse, a touch or a pen, and a slip of any size within the box. Keys carry no point, and nor does a
     // script's option.click(): its point is (0, 0), which the option is not under, so it picks.
     if (event && this.#boxDown && 'clientX' in event && this.#over(/** @type {MouseEvent} */ (event)) && this.#covers(/** @type {MouseEvent} */ (event), option)) return;
-    const text = this.#valueOf(option), next = this.#resolved(text);
+    const text = this.#valueOf(option);
+    // Toggled into or out of the values; the list stays open.
+    if (this.#multiple) { const now = this.values; this.#propose(now.includes(text) ? now.filter((v) => v !== text) : [...now, text], 'item-press', event); return; }
+    const next = this.#resolved(text);
     // The value it would have is the one it has: the write still makes the choice (as it always did), and nothing is proposed.
     if (next === this.value) { this.value = text; this.#open.value = false; return; }
     // The list closes inside the write, before input and change, as it always did, so their listeners may open it again. When the write
@@ -271,7 +339,16 @@ export class UISelect extends UIFormElement {
     if (this.isDisabled) return false;
     const option = this.#find(text);
     if (!option || this.#off(option)) return false;
+    if (this.#multiple) return this.#propose([this.#valueOf(option)], 'imperative');
     return this.proposeChange('value', this.#resolved(this.#valueOf(option)), { reason: 'imperative' });
+  }
+
+  /** An action, with `multiple`: chooses the options a list of values or labels names, reason `imperative`; disabled and unknown ones are left out. Without `multiple`, or naming nothing it can choose while the list is not empty, false.
+   *  @param {string[]} list @returns {boolean} True if the values changed. */
+  setValues(list) {
+    if (!this.#multiple || this.isDisabled) return false;
+    const found = [...(list ?? [])].map((t) => this.#find(String(t))).filter((o) => o && !this.#off(o)).map((o) => this.#valueOf(/** @type {HTMLElement} */ (o)));
+    return !found.length && list?.length ? false : this.#propose(found, 'imperative');
   }
 
   /** An action: opens or closes the list. @param {boolean} open @returns {boolean} True if it changed. */
@@ -379,9 +456,9 @@ export class UISelect extends UIFormElement {
       this.listen(document, 'readystatechange', () => { this.#settle(); parsed.resolve(undefined); });
     }
 
-    const selected = this.computed(() => this.selected);
+    const selected = this.computed(() => this.selected), values = this.computed(() => this.values);
     this.provide(SelectContext, {
-      isSelected: (option) => selected.value === option,
+      isSelected: (option) => (this.#multiple ? values.value.includes(this.#valueOf(option)) : selected.value === option),
       active: this.#active,
       disabled: this.computed(() => this.isDisabled),
       pick: (option) => this.#pick(option, this.#clicking()),
@@ -398,7 +475,9 @@ export class UISelect extends UIFormElement {
 
     this.effect(() => tabStop(this, this.isDisabled));
     this.effect(() => {
-      const chosen = this.selected, text = chosen ? this.#labelOf(chosen) : self.placeholder;
+      const chosen = this.selected, options = this.options;
+      // With `multiple`, the texts of the chosen options with a comma between.
+      const text = !chosen ? self.placeholder : this.#multiple ? this.values.map((v) => this.#labelOf(/** @type {HTMLElement} */ (this.#byValue(options, v)))).join(', ') : this.#labelOf(chosen);
       if (valuePart.textContent !== text) valuePart.textContent = text;
       this.state('placeholder', !chosen);
       // The chosen text is the combobox's value; the placeholder is not a value and is not announced as one.
@@ -415,6 +494,7 @@ export class UISelect extends UIFormElement {
       if (list) {
         put(list, 'role', 'listbox');
         put(list, 'popover', 'manual');
+        put(list, 'aria-multiselectable', this.#multiple ? 'true' : null);
         if (!list.id) list.id = `ui-select-list-${++serial}`;
         this.#nameList();
       }
@@ -544,10 +624,10 @@ export class UISelect extends UIFormElement {
       if (event.altKey) {
         // Only Alt+Down (open, without moving) and Alt+Up (pick and close) are the pattern's; other Alt keys are the browser's.
         if (key === 'ArrowDown') { event.preventDefault(); if (!open) this.#openAt(undefined); }
-        else if (key === 'ArrowUp' && open) { event.preventDefault(); this.#finish(event); }
+        else if (key === 'ArrowUp' && open) { event.preventDefault(); if (this.#multiple) this.#open.value = false; else this.#finish(event); }
         return;
       }
-      if (key === 'Tab') { if (open) { this.#finish(event); this.#hide(); } return; }
+      if (key === 'Tab') { if (open) { if (this.#multiple) this.#open.value = false; else this.#finish(event); this.#hide(); } return; }
       if (key === 'Escape') {
         // dismissable took it at the window, before this handler: the key still ends here, as it always did (the page never sees an Escape that closed the list).
         if (event === this.#escaped) { this.#escaped = null; event.stopPropagation(); return; }

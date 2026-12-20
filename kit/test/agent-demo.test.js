@@ -11,7 +11,7 @@ const started = performance.now();
 /** What each kind lets an agent do, written out: a descriptor that loses an action fails here, not silently. */
 const ACTIONS = {
   input: ['setValue', 'clear'], textarea: ['setValue', 'clear'], 'number-input': ['setValue', 'increment', 'decrement', 'clear'],
-  select: ['setValue', 'setOpen', 'close'], slider: ['setValue', 'increment', 'decrement'], checkbox: ['setChecked', 'toggle'], switch: ['setChecked', 'toggle'],
+  select: ['setValue', 'setValues', 'setOpen', 'close'], slider: ['setValue', 'increment', 'decrement'], checkbox: ['setChecked', 'toggle'], switch: ['setChecked', 'toggle'],
   'radio-group': ['setValue', 'select'], button: ['press'],
   // The kinds of the sections since (menus to the command palette): what each lets an agent do, as its descriptor says today.
   disclosure: ['setOpen', 'toggle'], 'menu-item': ['setChecked', 'press'], tabs: ['setValue', 'select'], carousel: ['setValue', 'select'], listbox: ['setValue', 'setValues'],
@@ -165,6 +165,7 @@ await test('agent-demo: one act per action changes each keyed control, and a bef
   for (const el of els.filter((e) => KEYED[e.localName])) {
     const key = KEYED[el.localName], { ref } = entry.get(el);
     for (const action of ACTIONS[entry.get(el).component]) {
+      if (action === 'setValues' && el.multiple === false) continue; // a control of one value refuses it, as its manifest says; the rows of beforechange drive it with `multiple`
       const args = argsFor(el, action), before = el[key];
       const states = el.constructor.agent.state ?? [], stateBefore = Object.fromEntries(states.map((k) => [k, el[k]]));
       const heard = [];

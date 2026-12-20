@@ -10,7 +10,7 @@ export default defineComponent({
   css: "slider.css",
   kinds: ["form-control", "control"],
   summary: "A slider. The element is the control: it draws a track that breaks around a pill handle, the accent where filled, and takes part in a form itself.",
-  use: "A number the person sets by dragging within a range, where the exact figure matters less than the position: volume, size, a threshold.",
+  use: "A number the person sets by dragging within a range, where the exact figure matters less than the position: volume, size, a threshold. With range, a lowest and a highest number: a price filter.",
   status: "stable",
   props: [
     { name: "name", type: "string", default: "", note: "The key the value is submitted under.", purpose: "id" },
@@ -21,6 +21,7 @@ export default defineComponent({
     { name: "min", type: "number", default: 0, purpose: "config" },
     { name: "max", type: "number", default: 100, purpose: "config" },
     { name: "step", type: "number", default: 1, purpose: "config" },
+    { name: "range", type: "boolean", default: false, note: "Two thumbs, a lowest and a highest number: the value is low/high, as in 20/80. An end that is missing or no number is min or max, and two out of order are put in order.", purpose: "config" },
     { name: "size", type: "enum", default: "md", values: ["sm", "md", "lg"], note: "Rule N: the handle is half the mark of the same size tall (F, between F and S, or S) and as wide as the inset; the track is (mark - 8px) / 3. The slider stays one control tall and as wide, so the whole row takes the press.", purpose: "config", valueNotes: {
       sm: "A lighter range for a dense place, or beside sm checkboxes and radios: a handle half of F.",
       md: "The default: beside default checkboxes, radios and switches, a handle half a button's md icon tall.",
@@ -28,6 +29,7 @@ export default defineComponent({
     } },
   ],
   children: [
+    { part: "low", by: "element", what: "With range only: the handle of the low end, at the start, a slider with its own tab stop. The thumb is then the high end's, a slider too." },
     { part: "track", by: "element", what: "The track, at the end, aria-hidden, fully rounded. It breaks one thumb-width around the thumb." },
     { part: "thumb", by: "element", what: "The handle: a full pill, at the end, aria-hidden." },
   ],
@@ -39,12 +41,15 @@ export default defineComponent({
   ],
   states: [
     { name: "disabled", means: "Takes no input, ends a drag in progress and is dimmed.", reach: "the disabled attribute, or a disabled fieldset above" },
+    { name: "pressed", means: "With range: a pointer put focus on a handle, so no focus ring is drawn.", reach: "a press; gone at the next key or when focus leaves" },
     { name: "invalid", means: "A script set a custom message: a slider always has a value, so required alone never makes it invalid.", reach: "only by a script's setCustomValidity()" },
     { name: "user-invalid", means: "The slider is invalid and the person has been told: after a change, a failed submit or a script's checkValidity().", reach: "set by the element itself, not by the page" },
   ],
   provides: [],
   consumes: ["LocaleContext"],
   phrases: [
+    { key: "lowEnd", default: "Minimum" },
+    { key: "highEnd", default: "Maximum" },
     { key: "fillIn", default: "Please fill in this field." },
   ],
   tokens: ["--control-height", "--radius-control", "--control-disabled-opacity", "--small-range-thumb-lg", "--small-range-thumb-md", "--small-range-thumb-sm", "--small-range-thumb-width", "--small-range-track-lg", "--small-range-track-md", "--small-range-track-sm", "--materials-relief-recessed-ground", "--materials-relief-recessed-shadow"],
@@ -71,11 +76,12 @@ export default defineComponent({
     { name: "--slider-disabled-opacity", default: "var(--control-disabled-opacity, 0.45)", note: "While disabled." },
     { name: "--slider-track-shadow", default: "var(--materials-relief-recessed-shadow, none)", note: "Its shadow: the recessed relief's under a material (Physical and the glass materials draw one), none under Flat." },
   ],
-  a11y: { role: "slider (on the element, with aria-valuenow, aria-valuemin and aria-valuemax)", name: "A ui-field around it, a label for its id, or aria-label on the element.", keys: ["Right and Up one step more, Left and Down one less", "Page Up and Page Down ten steps", "Home and End to min and max"] },
+  a11y: { role: "slider (on the element, with aria-valuenow, aria-valuemin and aria-valuemax); with range the element is a group of two sliders, named by the phrases lowEnd and highEnd", name: "A ui-field around it, a label for its id, or aria-label on the element.", keys: ["Right and Up one step more, Left and Down one less; right to left, Left is more and Right less", "Page Up and Page Down ten steps", "Home and End to min and max", "With range, Tab goes to the low handle, then the high one; each moves alone and stops at the other"] },
   example: "<ui-slider name=\"size\" min=\"10\" max=\"22\" value=\"14\" aria-label=\"Font size\"></ui-slider>",
   examples: [
     { title: "In a field: the field names it", markup: "<ui-field label=\"Volume\"><ui-slider name=\"volume\"></ui-slider></ui-field>" },
     { title: "A heavier range beside large marks", markup: "<ui-slider name=\"zoom\" size=\"lg\" aria-label=\"Zoom\"></ui-slider>" },
+    { title: "A lowest and a highest number (range)", markup: "<ui-slider name=\"price\" range max=\"500\" step=\"10\" value=\"120/340\" aria-label=\"Price\"></ui-slider>" },
     { title: "A coarser step", markup: "<ui-slider name=\"level\" min=\"0\" max=\"10\" step=\"2\" value=\"4\" aria-label=\"Level\"></ui-slider>" },
   ],
   rules: [
@@ -89,7 +95,8 @@ export default defineComponent({
     "A press anywhere on the element jumps the thumb there and captures the pointer; the element sets touch-action: pan-y: a vertical swipe on it scrolls the page, a horizontal drag moves the thumb. The press focuses it through the browser's own default, so a mouse press draws no focus ring and a Tab does.",
     "The drag ends when the primary button is released, when the element becomes disabled (nothing more fires from that drag, whether a move, a cancel, a release or a lost capture comes next, and the value stays the dragged one, not the last committed), or at a lost pointer capture (for example a script's releasePointerCapture). A pointercancel, which is a touch the browser took for a scroll, ends it too but fires no change: the value returns to the last committed one, and if the press had fired input, one input carries the restored value, so the last input heard is always the value.",
     "A move while the slider has no width (hidden mid-drag) changes nothing; the release still commits a change if the value moved before.",
-    "Left to right only: a right-to-left page does not mirror it.",
+    "Right to left, by the computed direction, it runs from the right edge: the fill, the handles, the press and the Left and Right keys are mirrored.",
+    "With range a press moves the nearer handle, or, where both stand at one place, the one on the side pressed, and focus goes to it. A handle stops at the other and never passes it. The form submits the one text, low/high. increment() and decrement() move the high end.",
     "step=\"any\" is not supported: a step of 0 or less, or one that is not a number, is 1.",
     "Page Up and Page Down move ten steps, where a native range moves one.",
     "Writing value = '' returns to the value attribute, not to the middle.",

@@ -32,10 +32,14 @@
  * view a month with the focus on the same day of it, and focus stays on the control. They are disabled when no allowed day lies in that
  * month. Under direction rtl the previous control is on the right.
  *
+ * Range. With `range` the value is a first and a last day, yyyy-mm-dd/yyyy-mm-dd (an ISO 8601 interval), the first not after the last. The first day chosen starts it and proposes nothing;
+ * the second, before it or after it or the same day, ends it and proposes the pair in order. Between the two the days from the start to the day under the mouse, else the day with focus, are
+ * marked (data-range), and only the start is aria-selected; Escape, a written value or reveal() drops the start. A value that is one date shows as that one day.
+ *
  * Change path. Choosing a day is `proposeChange('value', iso, { reason: 'item-press', event })`: beforechange, then input and change, key
  * `value`. The same day is no change. setValue(text) and clear() are the actions (reason `imperative`): setValue takes an ISO date inside
  * min and max and returns false for any other text. A property write, a form reset (the element is no form control) fire nothing.
- * States: disabled. Marks on the cells (for the stylesheet): aria-selected, aria-disabled, data-today.
+ * States: disabled. Marks on the cells (for the stylesheet): aria-selected, aria-disabled, data-today, data-range (start, middle or end; none on a range of one day).
  */
 import { UIElement } from '../../core/element.js';
 import { signal, untracked } from '../../core/signals.js';
@@ -69,6 +73,11 @@ export const parseISO = (text) => {
   if (y < 1) return null;
   const n = toDays(y, mo, d), back = fromDays(n);
   return back[0] === y && back[1] === mo && back[2] === d ? n : null;
+};
+/** The two day numbers of an ISO interval, yyyy-mm-dd/yyyy-mm-dd, in the order written, or null when either is no real date. @param {string} text @returns {[number, number] | null} */
+export const parsePair = (text) => {
+  const [a, b, more] = text.split('/'), from = parseISO(a), to = b === undefined || more !== undefined ? null : parseISO(b);
+  return from === null || to === null ? null : [from, to];
 };
 /** The first and last day the element knows: 0001-01-01 and 9999-12-31, the range parseISO reads and the four-digit year of an ISO date holds. */
 const FIRST = toDays(1, 1, 1), LAST = toDays(9999, 12, 31);
@@ -114,6 +123,7 @@ export class UICalendar extends UIElement {
     max: String,
     weekStart: { type: Number, default: 1, attribute: 'week-start' },
     disabled: Boolean,
+    range: Boolean,
   };
   static parts = {
     prev: { tag: 'span', at: /** @type {const} */ ('start'), attrs: { role: 'button' } },
@@ -124,12 +134,16 @@ export class UICalendar extends UIElement {
   /** The words of the two month controls (locale.js): the page's table for the nearest lang, else this English. */
   static phrases = { previousMonth: 'Previous month', nextMonth: 'Next month' };
   /** What an agent sees and may do (AgentDescriptor, ../../core/element.js). */
-  static agent = Object.freeze({ component: 'calendar', key: 'value', state: Object.freeze(['min', 'max', 'weekStart', 'disabled']), actions: Object.freeze(['setValue', 'clear']) });
+  static agent = Object.freeze({ component: 'calendar', key: 'value', state: Object.freeze(['min', 'max', 'weekStart', 'disabled', 'range']), actions: Object.freeze(['setValue', 'clear']) });
 
   /** The day that holds the tab stop and where the keys start, as a day number; always inside the month shown. */
   #focus = signal(/** @type {number | null} */ (null));
   /** The month shown: its first day, as a day number. */
   #view = signal(/** @type {number | null} */ (null));
+  /** With `range`, the day that starts the range being chosen, until the second day ends it. */
+  #from = signal(/** @type {number | null} */ (null));
+  /** The day under the mouse while a range is being chosen: its end, as far as the person has pointed. */
+  #over = signal(/** @type {number | null} */ (null));
   /** The 42 day cells, row by row, and the 7 column headers. @type {HTMLElement[]} */
   #cells = [];
   /** @type {HTMLElement[]} */
@@ -164,6 +178,12 @@ export class UICalendar extends UIElement {
   #fallback() {
     const t = new Date();
     return this.#clamp(toDays(t.getFullYear(), t.getMonth() + 1, t.getDate()));
+  }
+
+  /** The chosen days, first and last: one day twice without `range`, or where the value is one date; null when the value is none, or a pair out of order. @returns {[number, number] | null} */
+  #span() {
+    const self = /** @type {any} */ (this), pair = self.range ? parsePair(self.value) : null, one = parseISO(self.value);
+    return pair ? (pair[0] <= pair[1] ? pair : null) : one === null ? null : [one, one];
   }
 
   /** Where Intl reads names from. */
@@ -204,7 +224,10 @@ export class UICalendar extends UIElement {
     }
     const lead = (weekday(view) - start + 7) % 7, length = monthLength(y, m);
     const [py, pm] = fromDays(view - 1), before = monthLength(py, pm);
-    const selected = parseISO(/** @type {any} */ (this).value), today = (() => { const t = new Date(); return toDays(t.getFullYear(), t.getMonth() + 1, t.getDate()); })();
+    // The chosen span; while a range is being chosen, the days from its start to the one pointed at, of which only the start is selected.
+    const from = this.#from.value, to = this.#over.value ?? focus ?? from;
+    const span = from === null ? this.#span() : /** @type {[number, number]} */ ([Math.min(from, /** @type {number} */ (to)), Math.max(from, /** @type {number} */ (to))]);
+    const today = (() => { const t = new Date(); return toDays(t.getFullYear(), t.getMonth() + 1, t.getDate()); })();
     this.#days = [];
     for (let i = 0; i < 42; i++) {
       const cell = this.#cells[i], day = i - lead + 1, real = day >= 1 && day <= length;
@@ -215,7 +238,9 @@ export class UICalendar extends UIElement {
       if (cell.textContent !== shown) cell.textContent = shown;
       put(cell, 'aria-hidden', real ? null : 'true');
       put(cell, 'aria-label', real ? full.format(utc(/** @type {number} */ (n))) : null);
-      put(cell, 'aria-selected', real ? String(n === selected) : null);
+      const inside = n !== null && span !== null && n >= span[0] && n <= span[1];
+      put(cell, 'aria-selected', real ? String(from === null ? inside : n === from) : null);
+      put(cell, 'data-range', !inside || span[0] === span[1] ? null : n === span[0] ? 'start' : n === span[1] ? 'end' : 'middle');
       put(cell, 'aria-disabled', real && (off || !this.#allowed(/** @type {number} */ (n))) ? 'true' : null);
       put(cell, 'data-today', real && n === today ? '' : null);
       put(cell, 'data-date', real ? isoOf(/** @type {number} */ (n)) : null);
@@ -248,8 +273,7 @@ export class UICalendar extends UIElement {
 
   /** The day the grid starts on: the selection, else today, clamped. */
   #home() {
-    const selected = parseISO(/** @type {any} */ (this).value);
-    return this.#clamp(selected ?? this.#fallback());
+    return this.#clamp(this.#span()?.[0] ?? this.#fallback());
   }
 
   /** Puts focus on the tab stop's day. @param {FocusOptions} [options] */
@@ -262,17 +286,30 @@ export class UICalendar extends UIElement {
   }
 
   /** Brings the grid back to the value's month (else today's, clamped) with the tab stop on that day, wherever the person had moved it. A date picker calls it each time it opens. */
-  reveal() { untracked(() => this.#show(parseISO(/** @type {any} */ (this).value) ?? this.#fallback())); }
+  reveal() { untracked(() => { this.#drop(); this.#show(this.#home()); }); }
+
+  /** Forgets the start of a range being chosen. */
+  #drop() { this.#from.value = null; this.#over.value = null; }
 
   /** @param {number} n @param {Event} [event] */
   #choose(n, event) {
     if (this.disabled || !this.#allowed(n)) return false;
-    return this.proposeChange('value', isoOf(n), { reason: 'item-press', event });
+    if (!(/** @type {any} */ (this).range)) return this.proposeChange('value', isoOf(n), { reason: 'item-press', event });
+    const from = this.#from.peek();
+    if (from === null) { this.#over.value = null; this.#from.value = n; return false; }
+    this.#drop();
+    return this.proposeChange('value', `${isoOf(Math.min(from, n))}/${isoOf(Math.max(from, n))}`, { reason: 'item-press', event });
   }
 
-  /** An action: chooses an ISO date, reason `imperative`. @param {string} text @returns {boolean} True if the value changed. */
+  /** An action: chooses an ISO date, or with `range` two with a slash between, the first not after the last; reason `imperative`. @param {string} text @returns {boolean} True if the value changed. */
   setValue(text) {
-    const n = parseISO(String(text ?? ''));
+    text = String(text ?? '');
+    if (/** @type {any} */ (this).range) {
+      const pair = parsePair(text);
+      if (!pair || pair[0] > pair[1] || this.disabled || !pair.every((d) => this.#allowed(d))) return false;
+      return this.proposeChange('value', text, { reason: 'imperative' });
+    }
+    const n = parseISO(text);
     if (n === null || this.disabled || !this.#allowed(n)) return false;
     return this.proposeChange('value', isoOf(n), { reason: 'imperative' });
   }
@@ -320,11 +357,13 @@ export class UICalendar extends UIElement {
     // The month shown and the focus follow the value: a new value, written by anyone, brings the grid to its month.
     this.effect(() => {
       void [self.min, self.max]; // a new limit clamps the day that holds focus
-      const selected = parseISO(self.value);
-      untracked(() => this.#show(selected ?? this.#fallback()));
+      void [self.value, self.range];
+      // The end of a range just chosen keeps the focus and its month: the grid does not jump back to the start.
+      untracked(() => { const span = this.#span(), focus = this.#focus.peek(); this.#drop(); this.#show(span && span[1] === focus ? focus : this.#home()); });
     });
+    this.effect(() => put(grid, 'aria-multiselectable', self.range ? 'true' : null));
     // Everything drawn: the limits, the week start, the disabled state and the value, each re-paints.
-    this.effect(() => { void [self.value, self.min, self.max, self.weekStart, this.#own.value, this.locale.value.weekStart, self.disabled, this.#view.value, this.#focus.value]; untracked(() => this.#paint()); });
+    this.effect(() => { void [self.value, self.min, self.max, self.weekStart, this.#own.value, this.locale.value.weekStart, self.disabled, this.#view.value, this.#focus.value, this.#from.value, this.#over.value]; untracked(() => this.#paint()); });
     this.effect(() => { this.state('disabled', self.disabled); });
 
     // A press on a day chooses it; a press on a month control moves the view. The focus a press gives moves the tab stop.
@@ -338,6 +377,13 @@ export class UICalendar extends UIElement {
       if (i < 0 || !this.#real(i) || this.disabled) return;
       this.#choose(/** @type {number} */ (this.#days[i]), event);
     });
+    // The range being chosen follows the mouse; a key gives it back to the day with focus.
+    this.listen(grid, 'pointermove', (/** @type {PointerEvent} */ event) => {
+      if (this.#from.peek() === null || event.pointerType !== 'mouse' || (event.movementX === 0 && event.movementY === 0)) return;
+      const n = this.#days[this.#cells.indexOf(/** @type {HTMLElement} */ (event.target))] ?? null;
+      if (n !== null && this.#allowed(n)) this.#over.value = n;
+    });
+    this.listen(grid, 'pointerleave', () => { this.#over.value = null; });
     /** @param {number} by */
     const step = (by) => {
       const view = this.#view.peek(), focus = this.#focus.peek();
@@ -359,6 +405,7 @@ export class UICalendar extends UIElement {
       const i = this.#cells.indexOf(/** @type {HTMLElement} */ (event.target));
       if (i < 0 || !this.#real(i)) return;
       const n = /** @type {number} */ (this.#days[i]), k = event.key;
+      if (k === 'Escape' && this.#from.peek() !== null) { event.preventDefault(); this.#drop(); return; }
       if ((k === 'Enter' || k === ' ') && !event.shiftKey) {
         event.preventDefault();
         this.#choose(n, event);
@@ -380,6 +427,7 @@ export class UICalendar extends UIElement {
       else return;
       event.preventDefault();
       to = this.#clamp(to);
+      this.#over.value = null;
       if (to === n) return;
       this.#show(to);
       this.#cellOf(to)?.focus();

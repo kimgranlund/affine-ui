@@ -268,3 +268,37 @@ await test('ui-menubar: under dir=rtl a bar menu is the mirror of ltr\'s (from i
   await press('Escape');
   await settle(w);
 });
+
+await test('ui-menubar: the mouse over another bar item switches the open menu, from a submenu too; with none open, over a disabled one or one with no menu it does nothing', async () => {
+  const w = await mount(bar());
+  const over = async (id) => { await drive([{ move: mid($(id)) }]); await settle(w); await frames(); };
+  await over('file'); await over('edit');
+  eq(openOnes(w), [], 'none open: a move opens nothing');
+  await drive([{ click: mid($('file')) }]); await settle(w); await frames();
+  eq(openOnes(w), ['mf'], 'File open');
+  await over('edit');
+  eq([openOnes(w), document.activeElement.id], [['me'], 'cut'], 'over Edit: File shut, Edit open on its first item');
+  await over('copy');
+  eq([openOnes(w), document.activeElement.id], [['me'], 'copy'], 'into its menu: it stays');
+  await over('file');
+  eq([openOnes(w), document.activeElement.id], [['mf'], 'new'], 'and back');
+  await over('edit');
+  await drive([{ click: mid($('edit')) }]); await settle(w); await frames();
+  eq([openOnes(w), document.activeElement.id], [['me'], 'cut'], 'a click there keeps it open');
+  await drive([{ click: mid($('edit')) }]); await settle(w); await frames();
+  eq(openOnes(w), [], 'and the next closes it');
+  await drive([{ click: mid($('file')) }]); await settle(w); await frames();
+  await drive([{ press: 'ArrowDown' }, { press: 'ArrowRight' }]); await settle(w); await frames();
+  eq(openOnes(w), ['mf', 'mx'], 'a submenu open');
+  $('edit').disabled = true; await settle(w);
+  await over('edit');
+  eq(openOnes(w), ['mf', 'mx'], 'over a disabled one: no switch');
+  $('mv').remove();
+  await over('view');
+  eq(openOnes(w), ['mf', 'mx'], 'over one with no menu: no switch');
+  $('edit').disabled = false; await settle(w);
+  await over('edit');
+  eq([openOnes(w), document.activeElement.id], [['me'], 'cut'], 'the whole chain shuts');
+  await drive([{ press: 'Escape' }]); await settle(w);
+  eq([openOnes(w), document.activeElement.id], [[], 'edit'], 'Escape comes back to the bar item under the mouse');
+});

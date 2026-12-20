@@ -3,7 +3,7 @@
 import '../components/menu/menu.define.js';
 import '../components/menu-item/menu-item.define.js';
 import { openDialog } from '../core/dialog.js';
-import { eq, test, mount, drive, mid, press, task, until, mirrored } from './harness.js';
+import { eq, test, mount, drive, mid, press, task, until, wait, mirrored } from './harness.js';
 
 const nest = (R, inset) => (inset === 0 ? 0 : Math.min(R, Math.max(R / 2, R - inset, inset))); // D167: the corner a contained element takes in a container of radius R, inset in
 const $ = (id) => document.getElementById(id);
@@ -315,6 +315,62 @@ await test('ui-menu: the pointer on a sibling item closes an open submenu alone'
   await settle(w);
   await frames();
   eq([shown(s), shown(m), document.activeElement.id, $('send').getAttribute('aria-expanded')], [false, true, 'cut', 'false'], 'the pointer on a sibling: the submenu closes, the menu stays');
+});
+
+const hoverMenu = (dir = 'ltr') => `<div class="scope" id="w" dir="${dir}" style="font-size:14px;padding:40px 240px"><ui-button id="t">Edit</ui-button><ui-menu id="m" for="t"><ui-menu-item id="cut">Cut</ui-menu-item>
+  <ui-menu-item id="send">Send to<ui-menu id="s"><ui-menu-item id="mail">Mail</ui-menu-item><ui-menu-item id="chat">Chat</ui-menu-item><ui-menu-item id="post">Post</ui-menu-item><ui-menu-item id="fax">Fax</ui-menu-item></ui-menu></ui-menu-item>
+  <ui-menu-item id="off" disabled>Off<ui-menu id="so"><ui-menu-item>Never</ui-menu-item></ui-menu></ui-menu-item><ui-menu-item id="print">Print</ui-menu-item><ui-menu-item id="save">Save</ui-menu-item></ui-menu></div>`;
+/** Moves on the straight line between two points, 4px or less a step. */
+const line = ([ax, ay], [bx, by]) => { const n = Math.ceil(Math.hypot(bx - ax, by - ay) / 4); return Array.from({ length: n }, (_, i) => ({ move: [ax + (bx - ax) * (i + 1) / n, ay + (by - ay) * (i + 1) / n] })); };
+
+await test('ui-menu: a mouse resting on an item opens its submenu with focus still on the item; one that passes by, or rests on a disabled item, opens none; a click then goes into it', async () => {
+  const w = await mount(hoverMenu());
+  const m = $('m'), s = $('s');
+  await drive([{ move: [1, 1] }]);
+  m.open = true; await settle(w);
+  let opened = 0; s.addEventListener('toggle', () => { opened++; });
+  await drive([{ move: mid($('cut')) }, { move: mid($('send')) }, { move: mid($('print')) }]);
+  await wait(250); await settle(w);
+  eq([shown(s), opened, document.activeElement.id], [false, 0, 'print'], 'passing over it opens nothing');
+  await drive([{ move: mid($('off')) }]);
+  await wait(250); await settle(w);
+  eq([shown($('so')), document.activeElement.id], [false, 'print'], 'nor does a disabled item');
+  await drive([{ move: mid($('send')) }]);
+  eq(await until(() => shown(s)), true, 'resting on it opens the submenu'); await settle(w);
+  eq([document.activeElement.id, $('send').getAttribute('aria-expanded'), $('send').matches(':state(expanded)')], ['send', 'true', true], 'focus stays on the item');
+  await drive([{ click: mid($('send')) }]); await settle(w);
+  eq([shown(s), document.activeElement.id], [true, 'mail'], 'a click moves into it, and does not close it');
+  await press('ArrowLeft'); await settle(w); await wait(250);
+  eq([shown(s), shown(m), document.activeElement.id], [false, true, 'send'], 'Left closes it, and the mouse that has not moved does not open it again');
+  await press('ArrowRight'); await settle(w);
+  eq([shown(s), document.activeElement.id], [true, 'mail'], 'Right opens it on its first item, as before');
+  m.open = false; await settle(w);
+});
+
+for (const dir of ['ltr', 'rtl']) await test(`ui-menu: ${dir}: a mouse may cut across other items on its way to the open submenu; one that goes straight down, or rests on the way, gives the item under it the focus and the submenu closes`, async () => {
+  const w = await mount(hoverMenu(dir));
+  const m = $('m'), s = $('s'), open = async () => { await drive([{ move: mid($('cut')) }, { move: mid($('send')) }]); eq(await until(() => shown(s)), true, 'open'); await settle(w); await frames(); };
+  m.open = true; await settle(w);
+  await open();
+  const seen = new Set(), track = (e) => { const i = e.target.closest?.('ui-menu-item'); if (i) seen.add(i.id); };
+  document.addEventListener('pointermove', track);
+  await drive(line(mid($('send')), mid($('fax'))));
+  document.removeEventListener('pointermove', track);
+  await settle(w); await wait(350); await settle(w);
+  eq([seen.has('off') || seen.has('print'), shown(s), document.activeElement.id], [true, true, 'fax'], 'across another row, and into the submenu');
+  await drive([{ move: mid($('cut')) }]); await settle(w); await frames();
+  eq([shown(s), document.activeElement.id], [false, 'cut'], 'back on a sibling: closed at once');
+  await open();
+  await drive(line(mid($('send')), mid($('save')))); await settle(w); await frames();
+  eq([shown(s), document.activeElement.id], [false, 'save'], 'straight down: closed');
+  await open();
+  // Part of the way, and stopped on Print.
+  const a = mid($('send')), b = mid($('fax')), p = r($('print')), k = (p.top + 4 - a[1]) / (b[1] - a[1]);
+  await drive(line(a, [a[0] + (b[0] - a[0]) * k, p.top + 4])); await settle(w);
+  eq(shown(s), true, 'on the way it is open');
+  eq(await until(() => !shown(s)), true, 'resting there closes it');
+  eq(document.activeElement.id, 'print', 'and the item under the mouse has the focus');
+  m.open = false; await settle(w);
 });
 
 await test('ui-menu: a trigger replaced under the same id is found when for is set again, even to the same id', async () => {

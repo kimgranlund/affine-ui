@@ -30,6 +30,8 @@
  * modal dialog stays open. Tab closes the whole chain: focus goes to the root's trigger, and the Tab moves on from there.
  * A press outside, or focus leaving the menu, its trigger and its submenus, closes it (../../core/dismiss.js, escape off; the
  * browser's light dismiss of popover="auto" too). A pointer moving over an enabled item focuses it.
+ * A mouse resting on an item with a submenu opens the submenu (OPEN_AFTER) and leaves focus on the item: a click, Enter or Right then moves into it. On its way to an open
+ * submenu the pointer may cross the items between: while it is inside the triangle from where it left the submenu's item to the submenu's near side they take no focus, so it stays open; stopped there (GIVE_UP_AFTER) the item under it takes over.
  */
 import { UIElement } from '../../core/element.js';
 import { signal, untracked } from '../../core/signals.js';
@@ -40,6 +42,17 @@ import { disclosure } from '../../core/disclosure.js';
 import { dismissable } from '../../core/dismiss.js';
 
 let serial = 0;
+/** How long a mouse stays on an item before its submenu opens, in ms: long enough that a pointer passing down the menu opens none, short enough to feel at once. An input. */
+const OPEN_AFTER = 100;
+/** How long a pointer that was heading for an open submenu may rest on another item before that item takes over, in ms: a slow hand's pause on the way. An input. */
+const GIVE_UP_AFTER = 300;
+/** Whether going from `a` to `b` heads for the box: `a` lies beside it, and `b` inside the triangle from `a` to the two ends of the box's near side. @param {{ x: number, y: number }} a @param {{ x: number, y: number }} b @param {DOMRect} box */
+const headsFor = (a, b, box) => {
+  const side = a.x <= box.left ? box.left : a.x >= box.right ? box.right : null;
+  if (side === null || side === a.x) return false;
+  const t = (b.x - a.x) / (side - a.x); // how far across, 0 at a, 1 at the box's side
+  return t > 0 && t <= 1 && b.y >= a.y + (box.top - a.y) * t && b.y <= a.y + (box.bottom - a.y) * t;
+};
 /** The states #pin writes at the open and after, the place its fallbacks would reach (menu.css): flush and above under rtl, capped (with above) in both directions. */
 const PINS = ['flush', 'above', 'capped'];
 /** @param {Element} el @param {string} name @param {string | null} value */
@@ -61,8 +74,8 @@ export class UIMenu extends UIElement {
   static agent = Object.freeze({ component: 'menu', state: Object.freeze(['open']), actions: Object.freeze(['setOpen', 'close']), items: 'items' });
 
   #open = signal(false);
-  /** Where focus starts when it opens: the first or the last enabled item. */
-  #start = /** @type {'first' | 'last'} */ ('first');
+  /** Where focus starts when it opens: the first or the last enabled item, or nowhere new (a submenu a resting pointer opened: focus stays on its item). */
+  #start = /** @type {'first' | 'last' | 'none'} */ ('first');
   /** A point from openAt, null when anchored. @type {{ x: number, y: number } | null} */
   #point = null;
   /** What held focus when it was opened at a point. @type {HTMLElement | null} */
@@ -178,7 +191,13 @@ export class UIMenu extends UIElement {
             // A press on the trigger of an open menu: the light dismiss has hidden it at the release, but `open` follows only at its
             // toggle event, a task later, so it still reads true here and the click closes, not reopens.
             const was = this.#open.peek();
-            if (sub) { if (!this.#open.peek()) this.#openOn('first'); else this.#items().find((i) => !this.#off(i))?.focus(); return; }
+            if (sub) {
+              if (!was) { this.#openOn('first'); return; }
+              // The same for an open submenu: the press on its item, outside its box, has hidden it. It is shown again where it stood (its anchor and its layer are still set).
+              if (!this.matches(':popover-open')) showPopup(this).catch(() => {});
+              this.#items().find((i) => !this.#off(i))?.focus();
+              return;
+            }
             if (was) this.#hide(); else this.#openOn('first');
           },
         });
@@ -233,7 +252,7 @@ export class UIMenu extends UIElement {
         }
         const undismiss = dismissable(this, { anchor: anchor ?? undefined, escape: false, onDismiss: () => this.#hide() });
         const on = this.#items().filter((i) => !this.#off(i));
-        const first = this.#start === 'last' ? on.at(-1) : on[0];
+        const first = this.#start === 'none' ? null : this.#start === 'last' ? on.at(-1) : on[0];
         if (first) this.#focus(first);
         return () => {
           unfollow?.();
@@ -277,11 +296,32 @@ export class UIMenu extends UIElement {
       this.#closeAfterClick();
     });
     // The pointer moving over an enabled item focuses it; a press on the menu's own padding or a separator keeps focus where it is.
+    // A mouse resting on an item opens its submenu; one heading for an open submenu keeps it open across the items between (`from` is the last place an item took focus from).
+    let resting = 0, aiming = 0, waits = /** @type {HTMLElement | null} */ (null), from = /** @type {{ x: number, y: number } | null} */ (null);
+    const stop = () => { clearTimeout(resting); clearTimeout(aiming); resting = aiming = 0; waits = null; };
+    const here = (/** @type {HTMLElement} */ item) => this.#open.peek() && item.isConnected && !this.#off(item) && item.matches(':hover');
+    const rest = (/** @type {HTMLElement} */ item) => {
+      const sub = /** @type {any} */ (item).submenu;
+      if (waits === item || !(sub instanceof UIMenu) || sub.open) return;
+      waits = item;
+      resting = setTimeout(() => { waits = null; if (here(item) && document.activeElement === item && !sub.open) { sub.#point = null; sub.#start = 'none'; sub.#open.value = true; } }, OPEN_AFTER);
+    };
+    this.listen(this, 'pointerleave', () => { stop(); from = null; });
+    this.listen(this, 'keydown', stop, { capture: true });
+    this.effect(() => { if (!this.#open.value) { stop(); from = null; } });
+    this.use(() => stop);
     this.listen(this, 'pointermove', (/** @type {PointerEvent} */ event) => {
       // A mouse that did not move (the menu opened or scrolled under a resting pointer) is not a move, as for ui-option.
       if (event.pointerType === 'mouse' && event.movementX === 0 && event.movementY === 0) return;
-      const item = this.#own(event.target);
-      if (item && !this.#off(item) && document.activeElement !== item) this.#focus(item);
+      const item = this.#own(event.target), was = from, at = { x: event.clientX, y: event.clientY };
+      if (item !== waits) stop(); else clearTimeout(aiming);
+      if (!item || this.#off(item)) { from = at; return; }
+      const take = () => { from = at; if (document.activeElement !== item) this.#focus(item); if (event.pointerType === 'mouse') rest(item); };
+      if (event.pointerType === 'mouse' && was) {
+        const open = this.#items().find((i) => i !== item && /** @type {any} */ (i).submenu?.open);
+        if (open && headsFor(was, at, /** @type {any} */ (open).submenu.getBoundingClientRect())) { aiming = setTimeout(() => { if (here(item)) take(); }, GIVE_UP_AFTER); return; }
+      }
+      take();
     });
     this.listen(this, 'mousedown', (/** @type {MouseEvent} */ event) => { if (event.target instanceof Element && event.target.closest('ui-menu') === this && !this.#own(event.target)) event.preventDefault(); });
     // The focused item removed while open: focus goes to the enabled item now at its place, else the last one before it.

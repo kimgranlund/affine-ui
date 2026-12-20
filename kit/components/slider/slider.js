@@ -13,12 +13,17 @@
  * number reads as the middle. A form reset returns to the attribute. Writing it fires no event.
  * The class keeps one custom property on the element, --pn: the value as a share of the range, which the track
  * and the thumb are drawn from.
+ * Right to left (the computed direction) the range runs from the right edge: the track, the thumbs, the press and Left and Right are mirrored; Up, Down, the Page keys, Home and End are not.
  * Keys: Right and Up one step more, Left and Down one less, Page Up and Page Down ten steps, Home and End the ends.
  * A press anywhere jumps the thumb there and captures the pointer; input fires on each change while moving, and
  * change once on release, only if the value differs from the last one committed (or at once for a key). A cancelled pointer
  * (pointercancel: the browser took the touch for a scroll) puts the value back to the last one committed, fires one input for it if the press fired any, and no change; a
  * lost pointer capture ends the drag like a release. The element sets touch-action: pan-y. A press takes
  * focus from the browser, not from a script call: a script focus() after a pointer press would draw the focus ring.
+ *
+ * With `range` there are two thumbs, a low end and a high end, and the value is both, low/high ("20/80"), as the date picker writes its two dates. The element is then a group with no tab stop, and
+ * each thumb is a slider with its own (data-part="low", made for it, before "thumb"), named by a phrase; focus sent to the element (a label, a script) goes to the low one. An end that is not written is
+ * the end of the range, and two ends out of order are put in order. A press moves the nearer thumb and takes focus to it; neither passes the other, by pointer or by key. --pl is the low end's share.
  *
  * Its value changes only through the change path (UIElement.proposeChange, ../../core/element.js), key `value`, passed the snapped value:
  *   a key                         beforechange with reason `step-key`, then input and change;
@@ -51,11 +56,14 @@ export class UISlider extends UIFormElement {
     max: { type: Number, default: 100 },
     step: { type: Number, default: 1 },
     size: { type: String, values: ['sm', 'md', 'lg'], default: 'md' },
+    range: Boolean,
   };
+  static phrases = { lowEnd: 'Minimum', highEnd: 'Maximum' };
   static resets = [];
   /** What an agent sees and may do (AgentDescriptor, ../../core/element.js). A drag is reported once, at its change. */
-  static agent = Object.freeze({ component: 'slider', key: 'value', state: Object.freeze(['min', 'max', 'step']), actions: Object.freeze(['setValue', 'increment', 'decrement']), commits: Object.freeze(['value']) });
+  static agent = Object.freeze({ component: 'slider', key: 'value', state: Object.freeze(['min', 'max', 'step', 'range']), actions: Object.freeze(['setValue', 'increment', 'decrement']), commits: Object.freeze(['value']) });
   static parts = {
+    low: { tag: 'span', at: /** @type {const} */ ('start'), attrs: { role: 'slider' } },
     track: { tag: 'span', at: /** @type {const} */ ('end'), attrs: { 'aria-hidden': 'true' } },
     thumb: { tag: 'span', at: /** @type {const} */ ('end'), attrs: { 'aria-hidden': 'true' } },
   };
@@ -80,12 +88,29 @@ export class UISlider extends UIFormElement {
     return Math.min(max, Math.max(min, snapped));
   }
 
+  /** The two ends a text means, snapped and in order; an end that is no number is the range's own. @param {string} text @returns {[number, number]} */
+  #pair(text) {
+    const { min, max } = this.#range, [a, b] = text.split('/').map((t) => parse(t.trim()));
+    const lo = this.#snap(Number.isFinite(a) ? a : min), hi = this.#snap(Number.isFinite(b) ? b : max);
+    return lo <= hi ? [lo, hi] : [hi, lo];
+  }
+
+  /** The ends shown: the two of a range, or the range's start and the value. @returns {[number, number]} */
+  #ends() { return /** @type {any} */ (this).range ? this.#pair(this.value) : [this.#range.min, Number(this.value)]; }
+
+  /** The value with one end moved to a number, held at the other end; without `range`, the number. @param {number} number @param {boolean} low */
+  #moved(number, low) {
+    if (!(/** @type {any} */ (this).range)) return String(this.#snap(number));
+    const [lo, hi] = this.#ends(), n = this.#snap(number);
+    return low ? `${Math.min(n, hi)}/${hi}` : `${lo}/${Math.max(n, lo)}`;
+  }
+
   /** The value as a string: what was written, else the value attribute, else the middle; snapped. */
   get value() {
     const self = /** @type {any} */ (this);
     const written = self.prop('value').value, given = self.defaultValue;
-    const text = written !== '' ? written : given;
-    return String(this.#snap(parse(String(text))));
+    const text = String(written !== '' ? written : given);
+    return self.range ? this.#pair(text).join('/') : String(this.#snap(parse(text)));
   }
   set value(value) { this._write('value', value == null ? '' : value); }
 
@@ -100,23 +125,22 @@ export class UISlider extends UIFormElement {
   }
 
   /**
-   * Proposes the snapped value for a number: false if it is no change, or refused.
-   * @param {number} number @param {import('../../core/change.js').ChangeReason} reason @param {Event} [event] @param {'commit' | 'input'} [announce]
+   * Proposes a value already snapped: false if it is no change, or refused.
+   * @param {string} next @param {import('../../core/change.js').ChangeReason} reason @param {Event} [event] @param {'commit' | 'input'} [announce]
    */
-  #propose(number, reason, event, announce = 'commit') {
-    const next = String(this.#snap(number));
+  #propose(next, reason, event, announce = 'commit') {
     if (next === this.value) return false;
     return this.proposeChange('value', next, { reason, event, announce });
   }
 
-  /** An action: proposes a value (a number or its text), snapped, reason `imperative`. @param {unknown} value @returns {boolean} True if it changed. */
-  setValue(value) { return !this.isDisabled && this.#propose(parse(String(value)), 'imperative'); }
+  /** An action: proposes a value (a number or its text; with `range` low/high), snapped, reason `imperative`. @param {unknown} value @returns {boolean} True if it changed. */
+  setValue(value) { return !this.isDisabled && this.#propose(/** @type {any} */ (this).range ? this.#pair(String(value)).join('/') : String(this.#snap(parse(String(value)))), 'imperative'); }
 
-  /** An action: one step more. @returns {boolean} True if it changed. */
-  increment() { return !this.isDisabled && this.#propose(Number(this.value) + this.#range.step, 'imperative'); }
+  /** An action: one step more, of the high end with `range`. @returns {boolean} True if it changed. */
+  increment() { return !this.isDisabled && this.#propose(this.#moved(this.#ends()[1] + this.#range.step, false), 'imperative'); }
 
-  /** An action: one step less. @returns {boolean} True if it changed. */
-  decrement() { return !this.isDisabled && this.#propose(Number(this.value) - this.#range.step, 'imperative'); }
+  /** An action: one step less, of the high end with `range`. @returns {boolean} True if it changed. */
+  decrement() { return !this.isDisabled && this.#propose(this.#moved(this.#ends()[1] - this.#range.step, false), 'imperative'); }
 
   /** Ends a drag at once, without an event; set by connected(). @type {() => void} */
   #endDrag = () => {};
@@ -150,36 +174,72 @@ export class UISlider extends UIFormElement {
       heard = false;
       try { this.releasePointerCapture(held); } catch { /* the pointer has gone */ }
     };
-    this.effect(() => tabStop(this, this.isDisabled));
+    const self = /** @type {any} */ (this);
+    /** @param {HTMLElement} el @param {Record<string, string | null>} attrs */
+    const set = (el, attrs) => { for (const [k, v] of Object.entries(attrs)) if (v === null) el.removeAttribute(k); else if (el.getAttribute(k) !== v) el.setAttribute(k, v); };
+    const rtl = () => getComputedStyle(this).direction === 'rtl';
+    const lowThumb = () => /** @type {HTMLElement | null} */ (this.querySelector(':scope > [data-part="low"]'));
+    // One thumb: the element is the slider and its tab stop. Two: it is their group, and each thumb is a slider with a tab stop.
     this.effect(() => {
-      const { min, max } = this.#range, value = Number(this.value);
-      const share = String(max > min ? (value - min) / (max - min) : 0);
-      if (this.style.getPropertyValue('--pn') !== share) this.style.setProperty('--pn', share);
-      this.internals.ariaValueNow = this.value;
-      this.internals.ariaValueMin = String(min);
-      this.internals.ariaValueMax = String(max);
+      const two = self.range, off = this.isDisabled;
+      this.internals.role = two ? 'group' : 'slider';
+      if (!two) {
+        lowThumb()?.remove();
+        set(thumb, { role: null, tabindex: null, 'aria-hidden': 'true', 'aria-label': null, 'aria-disabled': null, 'aria-valuenow': null, 'aria-valuemin': null, 'aria-valuemax': null });
+        tabStop(this, off);
+        return;
+      }
+      const low = /** @type {HTMLElement} */ (this.ensurePart('low'));
+      for (const [el, name] of /** @type {const} */ ([[low, 'lowEnd'], [thumb, 'highEnd']])) set(el, { role: 'slider', tabindex: off ? null : '0', 'aria-hidden': null, 'aria-label': this.phrase(name), 'aria-disabled': off ? 'true' : null });
+      if (off) this.removeAttribute('tabindex'); else this.tabIndex = -1;
     });
+    this.effect(() => {
+      const { min, max } = this.#range, two = self.range, [lo, hi] = this.#ends();
+      const share = (/** @type {number} */ n) => String(max > min ? (n - min) / (max - min) : 0);
+      const put = (/** @type {string} */ name, /** @type {string} */ to) => { if (this.style.getPropertyValue(name) !== to) this.style.setProperty(name, to); };
+      put('--pn', share(hi));
+      if (two) put('--pl', share(lo)); else this.style.removeProperty('--pl');
+      this.internals.ariaValueNow = two ? null : this.value;
+      this.internals.ariaValueMin = two ? null : String(min);
+      this.internals.ariaValueMax = two ? null : String(max);
+      if (!two) return;
+      const low = lowThumb();
+      if (low) set(low, { 'aria-valuenow': String(lo), 'aria-valuemin': String(min), 'aria-valuemax': String(hi) });
+      set(thumb, { 'aria-valuenow': String(hi), 'aria-valuemin': String(lo), 'aria-valuemax': String(max) });
+    });
+    // Focus sent to a range itself, by its label or a script, goes to its low end.
+    this.listen(this, 'focus', () => { if (self.range && !this.isDisabled) lowThumb()?.focus(); });
 
     this.listen(this, 'keydown', (/** @type {KeyboardEvent} */ event) => {
-      if (event.target !== this || this.isDisabled || event.altKey || event.ctrlKey || event.metaKey) return;
-      const { min, max, step } = this.#range, now = Number(this.value);
+      this.state('pressed', false);
+      const low = event.target === lowThumb();
+      if (!(self.range ? low || event.target === thumb : event.target === this) || this.isDisabled || event.altKey || event.ctrlKey || event.metaKey) return;
+      const { min, max, step } = this.#range, now = this.#ends()[low ? 0 : 1], ahead = rtl() ? -step : step;
       const to = {
-        ArrowRight: now + step, ArrowUp: now + step, ArrowLeft: now - step, ArrowDown: now - step,
+        ArrowRight: now + ahead, ArrowUp: now + step, ArrowLeft: now - ahead, ArrowDown: now - step,
         PageUp: now + 10 * step, PageDown: now - 10 * step, Home: min, End: max,
       }[/** @type {string} */ (event.key)];
       if (to === undefined) return;
       event.preventDefault();
-      if (this.#propose(to, 'step-key', event) && before !== '') before = this.value;
+      if (this.#propose(this.#moved(to, low), 'step-key', event) && before !== '') before = this.value;
     });
 
     // A press jumps the thumb under the pointer, and the pointer is held until release.
+    /** With `range`, the end the pointer holds: true the low one, null until it is known (both at one place, and the pointer on it). @type {boolean | null} */
+    let low = null;
     /** @param {PointerEvent} event @param {'track-press' | 'drag'} reason */
     const follow = (event, reason) => {
       const box = this.getBoundingClientRect(), width = thumb.getBoundingClientRect().width;
       if (box.width === 0) return; // hidden, or not laid out: there is no track to read a position from
-      const share = box.width > width ? (event.clientX - box.left - width / 2) / (box.width - width) : 0;
-      const { min, max } = this.#range;
-      if (this.#propose(min + Math.min(1, Math.max(0, share)) * (max - min), reason, event, 'input')) heard = true;
+      const from = rtl() ? box.right - event.clientX : event.clientX - box.left;
+      const share = box.width > width ? (from - width / 2) / (box.width - width) : 0;
+      const { min, max } = this.#range, at = min + Math.min(1, Math.max(0, share)) * (max - min);
+      if (self.range && low === null) {
+        const [lo, hi] = this.#ends(), n = this.#snap(at);
+        if (lo !== hi) low = Math.abs(at - lo) < Math.abs(at - hi); else if (n !== lo) low = n < lo;
+        (low === false ? thumb : lowThumb())?.focus();
+      }
+      if (this.#propose(this.#moved(at, low === true), reason, event, 'input')) heard = true;
     };
     const release = () => {
       if (before === '') return;
@@ -204,6 +264,8 @@ export class UISlider extends UIFormElement {
       before = this.value;
       heard = false;
       held = event.pointerId;
+      low = null;
+      this.state('pressed', self.range);
       try { this.setPointerCapture(event.pointerId); } catch { /* a pointer that has gone */ }
       follow(event, 'track-press');
     });
@@ -214,6 +276,9 @@ export class UISlider extends UIFormElement {
       if (!(event.buttons & 1)) { release(); return; }
       follow(event, 'drag');
     });
+    // The press has put focus on a thumb: the browser's own default would take it from there to the page.
+    this.listen(this, 'mousedown', (/** @type {MouseEvent} */ event) => { if (self.range) event.preventDefault(); });
+    this.listen(this, 'focusout', (/** @type {FocusEvent} */ event) => { if (!(event.relatedTarget instanceof Node && this.contains(event.relatedTarget))) this.state('pressed', false); });
     this.listen(this, 'pointerup', release);
     this.listen(this, 'pointercancel', cancel);
     // A capture taken away by script or by the browser ends the drag; release is a no-op after a pointerup or a cancel.

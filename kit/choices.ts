@@ -77,6 +77,7 @@ export const choices: Choice[] = [
     options: [
       { when: 'Seven or fewer: every one is drawn as a check box, with an optional least and most, and the answer is a list in the form', use: 'ui-checkbox-group' },
       { when: 'Short: it stays on the page, at most eight rows tall before it scrolls, and a click or Space toggles each', use: 'ui-listbox multiple' },
+      { when: 'Short enough to scan, but there is no room to keep it on the page: it opens under a box that names the chosen ones in one line', use: 'ui-select multiple' },
       { when: 'Too long to scan: they type to filter it, and the chosen ones show as chips in the box', use: 'ui-combobox multiple' },
     ],
   },

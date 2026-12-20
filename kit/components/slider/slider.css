@@ -34,23 +34,32 @@
   ui-slider[hidden] { display: none !important; }
   ui-slider > [data-part="track"] { position: absolute; inset-inline: 0; top: calc((var(--_slider-height) - var(--th)) / 2); height: var(--th); border-radius: calc(var(--th) / 2); pointer-events: none;
     background: linear-gradient(to right, var(--_slider-fill) 0, var(--_slider-fill) calc(var(--at) - var(--tw)), transparent calc(var(--at) - var(--tw)), transparent calc(var(--at) + var(--tw)), var(--_slider-track-bg) calc(var(--at) + var(--tw)), var(--_slider-track-bg) 100%); box-shadow: var(--_slider-track-shadow); }
-  ui-slider > [data-part="thumb"] { position: absolute; top: calc((var(--_slider-height) - var(--_slider-thumb-height)) / 2); left: calc(var(--pn, 0.5) * (100% - var(--tw))); width: var(--tw); height: var(--_slider-thumb-height); border-radius: var(--_slider-thumb-radius); background: var(--_slider-thumb-bg); pointer-events: none; }
+  ui-slider > :is([data-part="thumb"], [data-part="low"]) { position: absolute; top: calc((var(--_slider-height) - var(--_slider-thumb-height)) / 2); inset-inline-start: calc(var(--pn, 0.5) * (100% - var(--tw))); width: var(--tw); height: var(--_slider-thumb-height); border-radius: var(--_slider-thumb-radius); background: var(--_slider-thumb-bg); pointer-events: none; }
+  /* Right to left the fill runs from the right: the track is the mirror of itself. */
+  ui-slider:dir(rtl) > [data-part="track"] { transform: scaleX(-1); }
+  /* A range: two handles, the fill between them; the track breaks around each. */
+  ui-slider > [data-part="low"] { inset-inline-start: calc(var(--pl, 0) * (100% - var(--tw))); }
+  ui-slider[range] > [data-part="track"] { background-image: linear-gradient(to right, var(--_slider-track-bg) 0, var(--_slider-track-bg) calc(var(--tw) / 2 + var(--pl, 0) * (100% - var(--tw)) - var(--tw)), transparent calc(var(--tw) / 2 + var(--pl, 0) * (100% - var(--tw)) - var(--tw)), transparent calc(var(--tw) / 2 + var(--pl, 0) * (100% - var(--tw)) + var(--tw)), var(--_slider-fill) calc(var(--tw) / 2 + var(--pl, 0) * (100% - var(--tw)) + var(--tw)), var(--_slider-fill) calc(var(--at) - var(--tw)), transparent calc(var(--at) - var(--tw)), transparent calc(var(--at) + var(--tw)), var(--_slider-track-bg) calc(var(--at) + var(--tw)), var(--_slider-track-bg) 100%); }
   /* The handle under the pointer, where one can hover, and while held or dragged: the accent's hover step (the scale names no pressed solid); not while disabled. */
-  @media (hover: hover) { ui-slider:not(:state(disabled)):hover > [data-part="thumb"] { background: var(--_slider-hover-thumb-bg); } }
-  ui-slider:not(:state(disabled)):active > [data-part="thumb"] { background: var(--_slider-press-thumb-bg); }
+  @media (hover: hover) { ui-slider:not(:state(disabled)):hover > :is([data-part="thumb"], [data-part="low"]) { background: var(--_slider-hover-thumb-bg); } }
+  ui-slider:not(:state(disabled)):active > :is([data-part="thumb"], [data-part="low"]) { background: var(--_slider-press-thumb-bg); }
   ui-slider[size="sm"] > [data-part="track"] { top: calc((var(--_slider-height) - var(--_slider-sm-track-height)) / 2); height: var(--_slider-sm-track-height); border-radius: calc(var(--_slider-sm-track-height) / 2); }
-  ui-slider[size="sm"] > [data-part="thumb"] { top: calc((var(--_slider-height) - var(--_slider-sm-thumb-height)) / 2); height: var(--_slider-sm-thumb-height); }
+  ui-slider[size="sm"] > :is([data-part="thumb"], [data-part="low"]) { top: calc((var(--_slider-height) - var(--_slider-sm-thumb-height)) / 2); height: var(--_slider-sm-thumb-height); }
   ui-slider[size="lg"] > [data-part="track"] { top: calc((var(--_slider-height) - var(--_slider-lg-track-height)) / 2); height: var(--_slider-lg-track-height); border-radius: calc(var(--_slider-lg-track-height) / 2); }
-  ui-slider[size="lg"] > [data-part="thumb"] { top: calc((var(--_slider-height) - var(--_slider-lg-thumb-height)) / 2); height: var(--_slider-lg-thumb-height); }
+  ui-slider[size="lg"] > :is([data-part="thumb"], [data-part="low"]) { top: calc((var(--_slider-height) - var(--_slider-lg-thumb-height)) / 2); height: var(--_slider-lg-thumb-height); }
   ui-slider:focus-visible { outline: var(--_slider-focus-ring); outline-offset: var(--_slider-focus-offset); border-radius: var(--_slider-focus-radius); }
+  /* A range draws the ring on the handle that has focus, not after a press (a script put focus there). */
+  ui-slider > :is([data-part="thumb"], [data-part="low"]):focus { outline: none; }
+  ui-slider:not(:state(pressed)) > :is([data-part="thumb"], [data-part="low"]):focus-visible { outline: var(--_slider-focus-ring); outline-offset: var(--_slider-focus-offset); z-index: 1; }
   ui-slider:state(disabled) { opacity: var(--_slider-disabled-opacity); cursor: default; }
   /* Under forced colours the browser replaces every ground with the page's, so the filled track (a gradient) and the thumb (a background colour) would vanish, as the table's mark would: keep their paint, in the page's text colour (CanvasText, which the parent's
      forced colour gives currentcolor), and show the unfilled track as a rim of that colour. A thumb's hover and press rules set a ground of their own, so each is answered. */
   @media (forced-colors: active) {
     ui-slider > [data-part="track"] { forced-color-adjust: none; forced-color-adjust: preserve-parent-color; color: inherit; box-sizing: border-box; border: thin solid currentcolor;
       background-image: linear-gradient(to right, currentcolor 0, currentcolor calc(var(--at) - var(--tw)), transparent calc(var(--at) - var(--tw))); }
-    ui-slider > [data-part="thumb"] { forced-color-adjust: none; forced-color-adjust: preserve-parent-color; color: inherit; background: currentcolor; }
-    @media (hover: hover) { ui-slider:not(:state(disabled)):hover > [data-part="thumb"] { background: currentcolor; } }
-    ui-slider:not(:state(disabled)):active > [data-part="thumb"] { background: currentcolor; }
+    ui-slider[range] > [data-part="track"] { background-image: linear-gradient(to right, transparent calc(var(--tw) / 2 + var(--pl, 0) * (100% - var(--tw)) + var(--tw)), currentcolor calc(var(--tw) / 2 + var(--pl, 0) * (100% - var(--tw)) + var(--tw)), currentcolor calc(var(--at) - var(--tw)), transparent calc(var(--at) - var(--tw))); }
+    ui-slider > :is([data-part="thumb"], [data-part="low"]) { forced-color-adjust: none; forced-color-adjust: preserve-parent-color; color: inherit; background: currentcolor; }
+    @media (hover: hover) { ui-slider:not(:state(disabled)):hover > :is([data-part="thumb"], [data-part="low"]) { background: currentcolor; } }
+    ui-slider:not(:state(disabled)):active > :is([data-part="thumb"], [data-part="low"]) { background: currentcolor; }
   }
 }
