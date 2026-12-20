@@ -77,6 +77,8 @@ export class UIOtp extends UITextElement {
       const n = this.slots;
       while (box.children.length < n) { const c = document.createElement('span'); c.setAttribute('data-part', 'cell'); box.append(c); }
       while (box.children.length > n) /** @type {Element} */ (box.lastElementChild).remove();
+      const share = String(1 / n);
+      if (this.style.getPropertyValue('--pn') !== share) this.style.setProperty('--pn', share);
     });
     this.effect(() => {
       const value = /** @type {string} */ (self.value), holder = /** @type {string} */ (self.placeholder), n = this.slots;

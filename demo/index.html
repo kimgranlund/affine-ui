@@ -82,8 +82,7 @@
   main { display: flex; flex-direction: column; gap: var(--page-margin); padding: var(--demo-margin, var(--page-margin)); max-width: 60em; margin: 0 auto; }
   /* Below the main's own measure the edge padding is the compact one, one gutter, as on the site (its D41 fold): a margin of H each side, and H again inside a frame, leaves a 380px window with 22px text four control heights of line. */
   html { container: demo-page / inline-size; }
-  /* There too an inline label column gives way to its control: four control heights, or half the field where that is less (field.css: a page sets --field-label-column). */
-  @container demo-page (width < 60em) { main, .frame { --demo-margin: var(--page-margin-compact); } main { --field-label-column: min(calc(4 * var(--control-height)), 50%); } }
+  @container demo-page (width < 60em) { main, .frame { --demo-margin: var(--page-margin-compact); } }
   /* What no narrow line can hold (a calendar is seven control heights, a six-box code six and their gaps) scrolls inside its own box there, never the page. The box pads by the compact margin,
      at least a focus ring's reach, so it cuts no ring (demo/CONTEXT.md); padding, not a margin given back, is how a length is returned here (D42). */
   @container demo-page (width < 60em) { .wide { overflow-x: auto; padding: var(--page-margin-compact); } }

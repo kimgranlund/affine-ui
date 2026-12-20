@@ -22,5 +22,6 @@ export default definePattern({
   example: "<hr class=\"separator\">",
   notes: [
     "A vertical one needs a flex or grid row to stretch in (align-self: stretch); alone it has no height.",
+    "A horizontal one is as wide as its column, one that centres its items included. Under forced colours it takes the text's colour.",
   ],
 });

@@ -17,7 +17,7 @@ const charBox = (el, i) => {
   r.setStart(t, i); r.setEnd(t, i + 1);
   const b = r.getBoundingClientRect(), spacing = parseFloat(getComputedStyle(part).letterSpacing) || 0;
   // The range's box includes the letter spacing after the glyph; the glyph is what is centred.
-  return { left: b.left, width: b.width - spacing };
+  return { left: b.left, right: b.right, width: b.width - spacing };
 };
 
 await test('ui-otp: geometry at 10, 14 and 22px: each slot is H square, M apart; the character at index i is centred in slot i', async () => {
@@ -44,6 +44,24 @@ await test('ui-otp: geometry at 10, 14 and 22px: each slot is H square, M apart;
     near(part.left, b.left, `${F}px: the text starts at the first slot`);
     near(part.width, b.width + room, `${F}px: the text is as wide as the slots and the caret's room past them`);
     near(part.height, H, `${F}px: and is as tall`);
+  }
+});
+
+await test('ui-otp: in a container narrower than its slots they share its width, keep their height and gap, and each character stays in its slot, at 10, 14 and 22px, both directions', async () => {
+  for (const F of [10, 14, 22]) for (const dir of ['ltr', 'rtl']) {
+    const H = 4 * F - 26, M = (H - (2 * F - 8)) / 2, W = 4 * H, at = `${F}px ${dir}`;
+    const root = await mount(`<div class="scope" dir="${dir}" style="font-size:${F}px;width:${W}px">${otp(' value="123456"').replace('length="4"', 'length="6"')}</div>`);
+    const el = root.firstElementChild, b = el.getBoundingClientRect(), cells = cellsOf(el), slot = (W - 5 * M) / 6;
+    near(b.width, W, `${at}: as wide as its container`);
+    cells.forEach((c, i) => {
+      const r = c.getBoundingClientRect(), ch = charBox(el, i);
+      near(r.width, slot, `${at}: slot ${i} wide`);
+      near(r.height, H, `${at}: slot ${i} tall`);
+      near(dir === 'ltr' ? ch.left + ch.width / 2 : charBox(el, i).right - ch.width / 2, r.left + r.width / 2, `${at}: character ${i} is centred in its slot`, dir === 'ltr' ? 0.5 : 1); // WebKit snaps a text rect to whole pixels before the mirror, so there both its ends are off
+    });
+    eq([textOf(el).scrollWidth - textOf(el).clientWidth <= 1, textOf(el).scrollLeft], [true, 0], `${at}: the text does not scroll`);
+    root.style.width = `${8 * H}px`;
+    near(el.getBoundingClientRect().width, 6 * H + 5 * M, `${at}: with room, its slots at full size`);
   }
 });
 

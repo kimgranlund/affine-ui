@@ -7,6 +7,9 @@
     --_pattern-separator-width: var(--pattern-separator-width, var(--control-border, 1px));
     --_pattern-separator-color: var(--pattern-separator-color, var(--color-line, gainsboro));
   }
-  hr.separator { box-sizing: border-box; display: block; margin: 0; border: 0; width: auto; height: var(--_pattern-separator-width); background: var(--_pattern-separator-color); color: inherit; }
+  /* Stretched, so a column that centres its items (a flex column, a grid) does not draw it 0px wide: it has no content to be as wide as. */
+  hr.separator { box-sizing: border-box; display: block; align-self: stretch; justify-self: stretch; margin: 0; border: 0; width: auto; height: var(--_pattern-separator-width); background: var(--_pattern-separator-color); color: inherit; }
   hr.separator[aria-orientation="vertical"] { display: inline-block; align-self: stretch; width: var(--_pattern-separator-width); height: auto; }
+  /* Under forced colours the browser replaces a ground with the page's, and the rule would vanish: keep its paint, in the page's text colour (CanvasText, which the parent's forced colour gives currentcolor). */
+  @media (forced-colors: active) { hr.separator { forced-color-adjust: none; forced-color-adjust: preserve-parent-color; background: currentcolor; } }
 }

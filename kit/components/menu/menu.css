@@ -88,6 +88,8 @@
   ui-menu:has(> ui-menu-item:is([type="checkbox"], [type="radio"]):state(icon-start), > [role="group"] > ui-menu-item:is([type="checkbox"], [type="radio"]):state(icon-start)) > ui-menu-item:not([type="checkbox"], [type="radio"]) > ui-icon, ui-menu:has(> ui-menu-item:is([type="checkbox"], [type="radio"]):state(icon-start), > [role="group"] > ui-menu-item:is([type="checkbox"], [type="radio"]):state(icon-start)) > [role="group"] > ui-menu-item:not([type="checkbox"], [type="radio"]) > ui-icon { inset-inline-start: var(--_menu-marked-start); }
   ui-menu[flush] > hr { margin: 0; }
   ui-menu > hr { box-sizing: border-box; display: block; height: var(--_menu-border-width); margin: var(--_menu-padding) 0; border: 0; background: var(--_menu-separator-color); color: inherit; }
+  /* Under forced colours the browser replaces a ground with the page's: keep the line's paint, in the menu's text colour. */
+  @media (forced-colors: active) { ui-menu > hr { forced-color-adjust: none; forced-color-adjust: preserve-parent-color; background: currentcolor; } }
   ui-menu > [role="group"] { display: block; }
   /* A group's label (D166), set as a kicker as ui-field-group's heading is: the label size, capitals, spaced, muted; one line-label tall, with the first item right after it. Its text starts where
      the rows' text starts: after one margin in a menu of plain rows (a flush menu's empty end for them), and after the mark's or the icon's cell in a menu with a row that holds one, so it stands over "Opus"

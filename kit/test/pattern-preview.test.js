@@ -30,6 +30,11 @@ for (const f of [10, 14, 22]) {
   });
 }
 
+await test('pattern preview: in flow it is no wider than its line', async () => {
+  const box = await mount('<div class="scope" style="font-size:22px;width:300px"><div class="preview"><p>Text</p></div></div>');
+  near(box.firstElementChild.getBoundingClientRect().width, 300, 'nine controls are 558px');
+});
+
 await test('pattern preview: with a caption and a card it is a bare group, the caption over the card one gap apart, the card with the look; the sentence muted, the status muted at the label size; a long caption adds no width', async () => {
   const long = 'A sentence long enough to run past nine control heights on one line if it could set the width of the group it sits in.';
   const w = await mount(`<div class="scope" style="font-size:14px"><div class="preview" id="pv" style="width:max-content"><div data-part="caption"><p>${long}</p><p>stable</p></div><div data-part="card"><div style="width:200px">Specimen</div></div></div></div>`);

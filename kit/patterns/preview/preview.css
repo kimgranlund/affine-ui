@@ -36,6 +36,8 @@
     margin: var(--_pattern-preview-gap) 0 0; max-height: var(--_pattern-preview-max-height); overflow: auto;
     padding: var(--_pattern-preview-padding); border: var(--_pattern-preview-border-width) solid; border-color: var(--_pattern-preview-border-color);
     border-radius: var(--_pattern-preview-radius); background: var(--_pattern-preview-rim,) var(--_pattern-preview-bg); color: var(--_pattern-preview-fg); box-shadow: var(--_pattern-preview-shadow); backdrop-filter: var(--_pattern-preview-filter); }
+  /* In flow its cap is also the line it stands on. */
+  div.preview:not([popover]) { max-width: min(100%, var(--_pattern-preview-max-width)); }
   /* With a caption or a card part (block-index's stage fills it so) the preview is a bare group: the caption over the card, one gap apart, and the card takes
      the look (the edge, the radius, the ground, the padding). The caption adds nothing to the group's width (contain: inline-size): the group is as wide as
      the card's content wants, and the caption wraps inside it. Its first line (a row's sentence) is muted at the text's size, the others (a status, a value) muted at the label size. */

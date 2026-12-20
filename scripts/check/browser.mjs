@@ -859,6 +859,26 @@ if (!process.argv.includes('--static')) {
       } else say('note', `${name}: forced colours cannot be emulated here, so the spinner's forced-colours ring is not tested`, console);
       await page.emulateMedia({ forcedColors: null }).catch(() => {});
     }
+    if (named({ key: 'pattern-separator', layer: 'patterns' })) {
+      // A rule drawn by its ground vanishes where forced colours replace grounds, and a computed style cannot say so in every engine: read from a screenshot. Chromium and Firefox force the palette; Playwright's WebKit matches the query and forces none.
+      const sp = await context.newPage();
+      try {
+        await sp.emulateMedia({ forcedColors: 'active' }).catch(() => {});
+        await sp.setContent(['tokens/tokens.geometry.css', 'tokens/tokens.color.css', 'kit/patterns/separator/separator.css', 'kit/components/menu/menu.css'].map((p) => `<link rel="stylesheet" href="${base}/${p}">`).join('')
+          + '<style>body { margin: 0; background: Canvas; } #row { display: flex; height: 40px; } ui-menu { inset: 200px auto auto 100px !important; width: 100px !important; }</style><div class="scope" style="font-size:14px;width:200px;padding:20px"><hr class="separator" id="h"><div id="row"><i style="width:20px"></i><hr class="separator" aria-orientation="vertical" id="v"></div><ui-menu popover="manual"><hr id="m"></ui-menu></div>', { waitUntil: 'load' });
+        const marks = await sp.evaluate(() => (document.querySelector('ui-menu').showPopover(), { forced: matchMedia('(forced-colors: active)').matches, at: ['h', 'v', 'm'].map((id) => { const r = document.getElementById(id).getBoundingClientRect(); return { id, x: r.left + r.width / 2, y: r.top + r.height / 2 }; }) }));
+        if (marks.forced) {
+          const png = (await sp.screenshot()).toString('base64');
+          const lost = await sp.evaluate(async ({ png, at }) => {
+            const bmp = await createImageBitmap(await (await fetch('data:image/png;base64,' + png)).blob());
+            const cx = new OffscreenCanvas(bmp.width, bmp.height).getContext('2d'); cx.drawImage(bmp, 0, 0);
+            const px = (x, y) => [...cx.getImageData(Math.floor(x), Math.floor(y), 1, 1).data], ground = px(1, 1);
+            return at.filter((m) => px(m.x, m.y).every((v, i) => Math.abs(v - ground[i]) <= 12)).map((m) => m.id);
+          }, { png, at: marks.at });
+          check(!lost.length, `${name}: under forced colours the separator, level and upright, and a menu's hr are still drawn`, `not drawn: ${lost.join(', ')} (h level, v upright, m the menu's). The @media (forced-colors: active) rules in separator.css and menu.css must keep the rule's paint`);
+        } else say('note', `${name}: forced colours cannot be emulated here, so the separators under them are not tested`, console);
+      } finally { await sp.close().catch(() => {}); }
+    }
     if (named({ key: 'pattern-table', layer: 'patterns' })) {
       // L-072: the table's marks (the sort carets, ascending, descending and unsorted, and the grabber) are masks, so a computed style cannot say what they paint. Read from a screenshot of a table at 22px
       // text, light and dark, and under forced colours (Chromium and Firefox force the palette; Playwright's WebKit matches the forced-colors query and forces no colour: there this line holds the rule's order and `currentcolor`, not the forced palette): each mark paints in its own box, as a glyph and not a filled square (a mask lost leaves a square), and nothing in the 3px beside it.

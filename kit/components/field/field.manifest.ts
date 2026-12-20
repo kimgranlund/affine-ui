@@ -22,7 +22,7 @@ export default defineComponent({
     { name: "layout", type: "enum", default: "auto", values: ["auto", "stacked", "inline", "hidden"], note: "Label above, beside, or out of sight. auto takes the layout of the ui-field-group around it, else stacked.", purpose: "config", valueNotes: {
       auto: "The default: the field takes the layout of the ui-field-group around it, else stacked. Leaving the attribute out does the same.",
       stacked: "A label above its control: the usual form, and the one for a long label or a narrow space.",
-      inline: "A label beside its control, in a column shared by every field, so the controls line up: a settings form of short labels.",
+      inline: "A label beside its control, in a column shared by every field, so the controls line up: a settings form of short labels. In a narrow space it is drawn stacked.",
       hidden: "A short, familiar form where a placeholder or an icon says what goes in: the label is clipped out of sight and still names the control. A leading ui-icon in the control only shows what goes in: it is decoration, hidden from assistive technology.",
     } },
   ],
@@ -37,6 +37,8 @@ export default defineComponent({
   events: [],
   states: [
     { name: "invalid", means: "The control inside is invalid and the person has been told, or the field has an error: the help part shows the message, in the critical colour.", reach: "set by the field itself, not by the page" },
+    { name: "narrow", means: "An inline field with less than two label columns of room, whose control would get less than its label: it is drawn stacked until it has the room.", reach: "set by the field itself, not by the page" },
+    { name: "asking", means: "Private, never read by a page: on only for the length of a read, while the field asks its box for a control as wide as the label.", reach: "set by the field itself, not by the page" },
   ],
   provides: [],
   consumes: [],
@@ -74,7 +76,7 @@ export default defineComponent({
   behaviour: [
     "The control is the first native input (not hidden), select or textarea inside, or the first form-associated element that is not a ui-button, outside any field nested in it.",
     "Inline: the label is regular weight and muted, so the values lead, and starts at the field's edge, under the group's title. The label column is four control heights wide for every field, so controls line up. Set --field-label-column on one field or on any ancestor, a group or a form included. A longer label wraps.",
-    "Inline does not fall back to stacked in a narrow container.",
+    "Inline falls back to stacked where the field has less than two label columns of room (8 control heights by default), so the control never gets less than its label, and goes back when it has the room. In a box sized by its content the room is what the box can grow to. Each field decides by its own width, so the fields of one column change together. A column of at most half the field (--field-label-column: 50%) never falls back. Before the script runs it is drawn inline.",
     "Hidden: the label is clipped, not removed, so it still names the control. Give the control a placeholder or a leading icon. Suited to short, familiar forms.",
     "The label's for: written only when the label has none, and changed only while it still holds the value the field wrote, so it follows the current control; a for the author wrote is never touched, wherever it points. A control the field gave an aria-labelledby loses it when the field names another.",
     "A field waits once per connection for each element that is not defined yet, so an element whose upgrade failed does not keep it looking again; it names the control that worked. `settled` does not wait for an element that is not defined yet.",
