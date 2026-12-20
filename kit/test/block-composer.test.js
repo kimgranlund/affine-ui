@@ -1186,3 +1186,15 @@ await test('block-composer: a queued message sent when busy ends moves no focus;
   eq([f.log.filter((e) => e[0] === 'submit').length, f.input.contains(document.activeElement)], [2, true], 'sent by Enter: focus on the text');
   f.w.remove();
 });
+
+await test('block-composer: at 22px text in a phone\'s width the send button stays in the box: the model drops to its caret, then the effort is cut', async () => {
+  const w = await mount(`<div class="scope" style="font-size:22px;width:360px">${composer()}</div>`), bc = w.querySelector('block-composer');
+  eq(await compactIn(bc, true), true, 'compact');
+  await settled();
+  const box = bc.getBoundingClientRect(), pad = parseFloat(getComputedStyle(bc).paddingRight), bar = bc.querySelector(':scope > [data-part="bar"]'), effort = bar.querySelector(':scope > [data-part="effort"]');
+  const drawn = [...bar.children].map((b) => b.getBoundingClientRect()).filter((r) => r.width);
+  eq([Math.max(...drawn.map((r) => r.right)) <= box.right - pad + 0.6, effort.scrollWidth > effort.clientWidth, effort.getBoundingClientRect().width > 0], [true, true, true], 'inside the padding, the effort cut and still there');
+  w.style.width = '900px';
+  eq(await compactIn(bc, false), true, 'wider: not compact');
+  eq(effort.scrollWidth <= effort.clientWidth + 1, true, 'and the effort whole');
+});

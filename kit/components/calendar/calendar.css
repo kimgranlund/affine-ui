@@ -25,7 +25,7 @@
     --_calendar-focus-offset: var(--calendar-focus-offset, 0px);
     --_calendar-disabled-opacity: var(--calendar-disabled-opacity, var(--control-disabled-opacity, 0.45));
   }
-  ui-calendar { box-sizing: border-box; display: inline-grid; grid-template-columns: var(--_calendar-cell-size) minmax(0, 1fr) var(--_calendar-cell-size); width: calc(7 * var(--_calendar-cell-size)); align-items: center; color: var(--_calendar-fg); }
+  ui-calendar { box-sizing: border-box; display: inline-grid; grid-template-columns: var(--_calendar-cell-size) minmax(0, 1fr) var(--_calendar-cell-size); width: calc(7 * var(--_calendar-cell-size)); max-width: 100%; align-items: center; color: var(--_calendar-fg); }
   /* Before the script: the room of what it makes, nothing drawn: the header row, the weekdays and six weeks, and a box that ends where the previous control's glyph does, the calendar's baseline. */
   ui-calendar:not(:defined, :has(> [data-part="grid"])) { height: calc(8 * var(--_calendar-cell-size)); }
   ui-calendar:not(:defined, :has(> [data-part="grid"]))::before { content: ""; grid-row: 1; grid-column: 1; align-self: start; height: calc((var(--_calendar-cell-size) + var(--_calendar-glyph-size)) / 2); }
@@ -44,7 +44,8 @@
   ui-calendar > [data-part="grid"] { grid-row: 2; grid-column: 1 / -1; display: block; }
   ui-calendar > [data-part="grid"][hidden] { display: none !important; }
   ui-calendar [data-part="row"] { display: flex; }
-  ui-calendar [data-part="weekday"], ui-calendar [data-part="day"] { box-sizing: border-box; flex: none; display: grid; place-items: center; width: var(--_calendar-cell-size); height: var(--_calendar-cell-size);
+  /* In a box narrower than seven cells the days share its width, as tall as before. */
+  ui-calendar [data-part="weekday"], ui-calendar [data-part="day"] { box-sizing: border-box; flex: 0 1 auto; min-width: 0; display: grid; place-items: center; width: var(--_calendar-cell-size); height: var(--_calendar-cell-size);
     border: var(--_calendar-border-width) solid transparent; border-radius: var(--_calendar-radius); font-variant-numeric: tabular-nums; outline: none; -webkit-user-select: none; user-select: none; }
   ui-calendar [data-part="weekday"] { color: var(--_calendar-muted-fg); }
   ui-calendar [data-part="day"] { cursor: pointer; }

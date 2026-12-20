@@ -500,3 +500,12 @@ await test('ui-calendar range: across months by keys the focus stays on the day 
   el.value = '2026-12-02/2026-12-01'; await el.settled;
   eq(chosen(el), [], 'out of order is none');
 });
+
+await test('ui-calendar: in a box narrower than seven cells its days share the width, each still one control tall, and nothing sticks out; in a wide one a day is square', async () => {
+  for (const [width, cell] of [[280, 40], [600, 62]]) {
+    const root = await mount(`<div class="scope" style="font-size:22px;width:${width}px"><ui-calendar aria-label="Day" value="2026-11-18"></ui-calendar></div>`), el = root.firstElementChild;
+    await el.settled;
+    const b = el.getBoundingClientRect(), days = [...el.querySelectorAll('[data-part="day"], [data-part="weekday"]')].map((d) => d.getBoundingClientRect());
+    eq([Math.round(b.width), days.every((d) => Math.abs(d.width - cell) < 0.1 && Math.abs(d.height - 62) < 0.1), Math.max(...days.map((d) => d.right)) <= b.right + 0.1, el.scrollWidth <= el.clientWidth + 1], [7 * cell, true, true, true], `${width}px`);
+  }
+});
