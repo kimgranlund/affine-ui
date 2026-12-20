@@ -26,7 +26,7 @@
  *                      CSS anchor positioning places it under its summary and keeps it there through a resize or a scroll, flipping to
  *                      the other side and sliding inside the viewport when it does not fit (nav-menu.css). No script measures it.
  *   inside the screen  a panel nested in a panel stays a box under its item, measured when it opens: no wider than the viewport,
- *                      shifted inline by what it would run over (a resize while it is open does not move it).
+ *                      shifted inline by what it would run over, and measured again on each resize of the window while it is open.
  *   arrow keys         the APG example's optional keys, on a link or a summary of one list (the bar, or a panel's list), with no change to
  *                      the Tab order: Down and Right (Left under rtl) to the next item, Up and Left to the previous, stopping at the ends;
  *                      Home and End to the first and last. Down or Right on the summary of an open panel goes to the first item in it.
@@ -129,6 +129,12 @@ export class BlockNavMenu extends UIElement {
       }
       this.state('open', open.length > 0);
     };
+
+    // A nested panel is a box CSS cannot keep inside the screen: measured again on each resize of the window while it is open.
+    const win = this.ownerDocument.defaultView;
+    if (win) this.listen(win, 'resize', () => {
+      for (const d of openOnes(this)) { const panel = /** @type {HTMLElement | null} */ (d.querySelector(':scope > [data-part="panel"]')); if (panel && !pops.has(panel)) fit(panel); }
+    });
 
     // A disclosure opened by the change path: its write is done and its input is about to fire, so the others close first.
     this.listen(this, 'input', (/** @type {Event} */ event) => {

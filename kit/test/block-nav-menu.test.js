@@ -473,6 +473,31 @@ await test('block-nav-menu: a panel opened in a wide window stays inside the vie
   }
 });
 
+await test('block-nav-menu: a nested panel opened in a wide window is fitted again when the window narrows, and when it widens, in both directions', async () => {
+  const kit = new URL('../blocks/nav-menu/nav-menu.define.js', import.meta.url).href;
+  const long = 'A rather long label that has to wrap somewhere, and then goes on past the width of a phone, and further, and further still';
+  const nested = `<li><ui-disclosure id="d-top"><button data-part="summary" type="button">Products</button><ul data-part="panel"><li><a href="#p">P one</a></li>`
+    + `<li><ui-disclosure id="d-sub"><button data-part="summary" type="button">More</button><ul data-part="panel" style="inline-size:max-content"><li><a href="#x">${long}</a></li></ul></ui-disclosure></li></ul></ui-disclosure></li>`;
+  for (const dir of ['ltr', 'rtl']) {
+    const frame = Object.assign(document.createElement('iframe'), { srcdoc: `<!doctype html>${pageSheets()}<script type="module" src="${kit}"></script><body style="margin:0"><div class="scope" dir="${dir}" style="font-size:14px"><block-nav-menu id="nm" aria-label="Main"><ul><li><a href="#h">Home</a></li>${nested}</ul></block-nav-menu></div>` });
+    frame.style.cssText = 'display:block;width:1200px;height:600px;border:0';
+    stage.replaceChildren(frame);
+    await until(() => frame.contentWindow?.customElements?.get('block-nav-menu') && frame.contentDocument.querySelector('#d-sub')?.settled, 8000);
+    const doc = frame.contentDocument, root = doc.documentElement, top = doc.querySelector('#d-top'), sub = doc.querySelector('#d-sub'), panel = sub.querySelector('[data-part="panel"]');
+    const frames = () => new Promise((res) => frame.contentWindow.requestAnimationFrame(() => frame.contentWindow.requestAnimationFrame(res)));
+    top.open = true; await top.settled; sub.open = true; await sub.settled; await wait(30); await sub.settled;
+    const inside = (what) => { const r = panel.getBoundingClientRect(); eq([r.left >= -0.5, r.right <= root.clientWidth + 0.5], [true, true], `${dir}, ${what}: the nested panel lies inside the viewport (${Math.round(r.left)} to ${Math.round(r.right)} of ${root.clientWidth})`); return r; };
+    const wide = inside('opened at 1200px');
+    frame.style.width = '380px'; await frames(); await wait(30);
+    eq(sub.hasAttribute('open'), true, `${dir}: still open after the narrowing`);
+    inside('narrowed to 380px while open');
+    frame.style.width = '1200px'; await frames(); await wait(30);
+    const again = inside('widened to 1200px again');
+    eq(Math.abs(again.width - wide.width) < 0.5, true, `${dir}, widened again: as wide as it opened (${Math.round(wide.width)}), not held at the narrow width (${Math.round(again.width)})`);
+    frame.remove();
+  }
+});
+
 await test('block-nav-menu: a disclosure that is not upgraded yet is closed by its attribute, as the page is parsed', async () => {
   const el = new URL('../core/element.js', import.meta.url).href, cls = new URL('../blocks/nav-menu/nav-menu.js', import.meta.url).href;
   const frame = Object.assign(document.createElement('iframe'), { srcdoc: `<!doctype html>${pageSheets()}<body style="margin:0"><div class="scope" style="font-size:14px"><block-nav-menu id="nm" aria-label="Main"><ul>`
