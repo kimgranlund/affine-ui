@@ -485,3 +485,60 @@ await test('ui-slider: at every size a press, a drag and the keys work the same:
     eq([log, a.value], [[`input:${at(x(90)) + 1}`, `change:${at(x(90)) + 1}`, 'input:0', 'change:0'], '0'], `${size}: the keys step and jump`);
   }
 });
+
+const ends = (el) => ['low', 'thumb'].map((p) => el.querySelector(`:scope > [data-part="${p}"]`));
+const spoken = (t) => ['role', 'aria-label', 'aria-valuemin', 'aria-valuenow', 'aria-valuemax'].map((a) => t.getAttribute(a));
+
+await test('ui-slider range: a group of two named sliders; Tab visits both, a key moves one and stops at the other, and the form submits low/high', async () => {
+  const root = await mount('<form><ui-slider name="p" range value="20/80" aria-label="Price"></ui-slider></form>'), el = root.querySelector('ui-slider');
+  await settled();
+  const [low, high] = ends(el), got = () => new FormData(root.querySelector('form')).get('p');
+  eq([el.internals.role, el.internals.ariaValueNow, spoken(low), spoken(high), got()], ['group', null, ['slider', 'Minimum', '0', '20', '80'], ['slider', 'Maximum', '20', '80', '100'], '20/80'], 'roles, names and limits');
+  el.focus();
+  eq(document.activeElement === low, true, 'focus sent to the element goes to the low end');
+  await drive([{ press: 'PageUp' }]); await settled();
+  eq([el.value, spoken(high)[2]], ['30/80', '30'], 'the low end moved, and limits the high one');
+  await drive([{ press: 'End' }]); await settled();
+  eq(el.value, '80/80', 'it stops at the high end');
+  await drive([{ press: 'Tab' }, { press: 'Home' }, { press: 'End' }]); await settled();
+  eq([document.activeElement === high, el.value], [true, '80/100'], 'Tab goes to the high end, which stops at the low one');
+  await drive([{ press: 'Shift+Tab' }]);
+  eq([document.activeElement === low, getComputedStyle(low).outlineStyle !== 'none', getComputedStyle(high).outlineStyle], [true, true, 'none'], 'back to the low end, which alone has the ring');
+  for (const [text, want] of [['60/10', '10/60'], ['', '20/80'], ['40', '40/100'], ['/70', '0/70'], ['-5/300', '0/100']]) { el.value = text; eq([text, el.value], [text, want], 'read'); }
+  el.disabled = true; await settled();
+  eq([low.tabIndex, high.tabIndex, el.hasAttribute('tabindex')], [-1, -1, false], 'disabled: no tab stop');
+  el.disabled = false; el.range = false; el.value = '40'; await settled();
+  eq([el.internals.role, el.tabIndex, el.value, ends(el)[0], high.hasAttribute('role'), high.getAttribute('aria-hidden')], ['slider', 0, '40', null, false, 'true'], 'without range it is one slider again');
+});
+
+await test('ui-slider range: a press takes the nearer handle and its focus with no ring; a drag stops at the other; two at one place part by the side pressed', async () => {
+  const { a, log, x, y, box } = await sliderRig('range value="20/80"');
+  const [low, high] = ends(a), w = box.width, n = () => a.value.split('/').map(Number);
+  await drive([{ down: [x(w * 0.3), y] }]); await settled();
+  eq([Math.abs(n()[0] - 30) <= 1, n()[1], document.activeElement === low, getComputedStyle(low).outlineStyle, log.length], [true, 80, true, 'none', 1], 'the low end comes to the press');
+  await drive([{ move: [x(w * 0.95), y] }, { up: [x(w * 0.95), y] }]); await settled();
+  eq([a.value, log.at(-1)], ['80/80', 'change:80/80'], 'dragged past the high end, it stops there; one change on release');
+  await drive([{ down: [x(w * 0.9), y] }, { up: [x(w * 0.9), y] }]); await settled();
+  eq([n()[0], Math.abs(n()[1] - 90) <= 1, document.activeElement === high], [80, true, true], 'from one place, a press after them moves the high end');
+  a.value = '50/50'; await settled();
+  await drive([{ down: [x(w * 0.1), y] }, { up: [x(w * 0.1), y] }]); await settled();
+  eq([Math.abs(n()[0] - 10) <= 1, n()[1], document.activeElement === low], [true, 50, true], 'and one before them the low end');
+});
+
+await test('ui-slider: right to left, one thumb and two: the mirror of left to right, in the drawing, the press and Left and Right; Up and Home are not mirrored', async () => {
+  for (const [attrs, part] of [['value="25"', 'thumb'], ['range value="25/60"', 'low']]) {
+    const root = await mount(['ltr', 'rtl'].map((d) => `<div dir="${d}" style="width:300px"><ui-slider id="${d}" aria-label="a" ${attrs}></ui-slider></div>`).join(''));
+    await settled();
+    const [l, t] = ['ltr', 'rtl'].map((d) => root.querySelector(`#${d}`)), of = (el) => el.querySelector(`[data-part="${part}"]`).getBoundingClientRect(), b = (el) => el.getBoundingClientRect();
+    eq(q16(b(t).right - of(t).right), q16(of(l).left - b(l).left), 'the handle is as far from the right edge');
+    eq([getComputedStyle(t.querySelector('[data-part="track"]')).backgroundImage.includes('to left'), getComputedStyle(l.querySelector('[data-part="track"]')).backgroundImage.includes('to left')], [true, false], 'the fill runs from the right');
+    const first = () => Number(t.value.split('/')[0]);
+    t.focus();
+    await drive([{ press: 'ArrowLeft' }]); eq(first(), 26, 'Left is more');
+    await drive([{ press: 'ArrowRight' }, { press: 'ArrowRight' }]); eq(first(), 24, 'Right is less');
+    await drive([{ press: 'ArrowUp' }]); eq(first(), 25, 'Up is more');
+    await drive([{ press: 'Home' }]); eq(first(), 0, 'Home is the min');
+    await drive([{ click: [Math.round(b(t).right - b(t).width * 0.1), Math.round(b(t).top + b(t).height / 2)] }]);
+    eq(Math.abs(first() - 10) <= 1, true, 'a press a tenth from the right edge is a tenth');
+  }
+});
