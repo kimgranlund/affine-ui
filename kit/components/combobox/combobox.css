@@ -24,6 +24,7 @@
     --_combobox-text-line-height: var(--combobox-text-line-height, inherit);
     --_combobox-focus-ring: var(--combobox-focus-ring, var(--color-focus-ring, 2px solid steelblue));
     --_combobox-focus-offset: var(--combobox-focus-offset, 0px);
+    --_combobox-completion-fg: var(--combobox-completion-fg, var(--color-faint, darkgray));
     --_combobox-placeholder-fg: var(--combobox-placeholder-fg, var(--color-faint, darkgray));
     --_combobox-user-invalid-border-color: var(--combobox-user-invalid-border-color, var(--color-critical, indianred));
     --_combobox-disabled-opacity: var(--combobox-disabled-opacity, var(--control-disabled-opacity, 0.45));
@@ -75,6 +76,8 @@
   ui-combobox > [data-part="chevron"] > svg { width: var(--_combobox-chevron-glyph-size); height: var(--_combobox-chevron-glyph-size); fill: currentColor; }
   /* A leading icon, as ui-input's: the start cell, H square from the outer edge, inside the border; the text starts at H. */
   ui-combobox > ui-icon { flex: none; width: var(--_combobox-cell-width); color: var(--_combobox-icon-fg); }
+  /* The rest of the active option (complete), after the text: drawn, never typed, and silent, the active option being announced already. */
+  ui-combobox > [data-part="text"][data-completion]::after { content: attr(data-completion) / ""; color: var(--_combobox-completion-fg); pointer-events: none; }
   ui-combobox:state(empty) > [data-part="text"]::before { color: var(--_combobox-placeholder-fg); }
   /* Before the script: the start is a cell where an icon is written; while the text part and the chevron the script makes are not there yet, the end's box stands for
      both, with the value or the placeholder. */

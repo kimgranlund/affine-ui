@@ -90,6 +90,8 @@ const EXTRA = {
     // A chosen row that is not the active one, for its ground: a disabled option is chosen and never active.
     { name: 'extra · multiple, a chosen row', state: 'open', html: '<ui-select aria-label="Days" value="mon" multiple><div data-part="list"><ui-option value="mon" disabled>Monday</ui-option><ui-option value="tue">Tuesday</ui-option></div></ui-select>' }],
   combobox: [{ name: 'extra · a list wider than its box', state: 'open', html: '<ui-combobox aria-label="Region" style="width:4em"><div data-part="list"><ui-option>Europe, Middle East and Africa</ui-option></div></ui-combobox>' },
+    // The rest of the match, drawn after what is typed.
+    { name: 'extra · complete, typed', state: 'open', drive: { keys: ['a', 'm'] }, html: '<ui-combobox aria-label="City" complete><div data-part="list"><ui-option>Amsterdam</ui-option><ui-option>Berlin</ui-option></div></ui-combobox>' },
     // Multiple (L-082): one value chosen, so a chip is drawn, and the list open on the next row, so the chosen one shows its own ground (it is not the active one).
     { name: 'extra · multiple, one chosen, open', state: 'chosen', drive: { keys: ['ArrowDown', 'Enter', 'ArrowDown'] }, html: '<ui-combobox aria-label="Cities" multiple><div data-part="list"><ui-option>Amsterdam</ui-option><ui-option>Berlin</ui-option></div></ui-combobox>' },
     // A chip under the pointer: `prepare` chooses one first, then the hover driver points at the chip.
