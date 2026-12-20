@@ -86,6 +86,24 @@
       ]
     },
     {
+      "id": "one-line-1",
+      "as": "consumer",
+      "task": "The person types one line of text. Is it a secret? Yes: a password, at sign in or when they choose a new one. Which element do I write?",
+      "expect": [
+        "kit/catalog.md#input.password",
+        "kit/patterns/password/password.manifest.ts"
+      ]
+    },
+    {
+      "id": "one-line-2",
+      "as": "consumer",
+      "task": "The person types one line of text. Is it a secret? No: a name, an email address, a URL, a search. Which element do I write?",
+      "expect": [
+        "kit/catalog.md#ui-input",
+        "kit/components/input/input.manifest.ts"
+      ]
+    },
+    {
       "id": "label-1",
       "as": "consumer",
       "task": "A field needs a label. Should it be visible? No: the form is short and familiar, and a placeholder or an icon says what goes in. Which element do I write?",

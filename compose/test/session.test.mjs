@@ -212,7 +212,7 @@ test('state set\'s example, the one describe teaches, is a line the kit accepts 
 test('field add: a kind of answer makes its control in a labelled field, inside a form before its actions; the kinds, options and help are held (L-510, Kim\'s pick 2026-12-18)', () => {
   const s = createSession({ world, caller: 'person', surface: 'ci' }), ok = (line) => { const [r] = s.run(line); assert.ok(r.ok, `${line}: ${r.error?.message}`); };
   ok('screen add @home "Home"'); ok('form add @signup "Create your account" in @home submit="Sign up"');
-  const kinds = { text: 'ui-input', email: 'ui-input', url: 'ui-input', tel: 'ui-input', search: 'ui-input', number: 'ui-number', long: 'ui-textarea', date: 'ui-date-picker', code: 'ui-otp', file: 'ui-upload', choice: 'ui-select', 'one-of': 'ui-radio-group', yes: 'ui-checkbox', toggle: 'ui-switch' };
+  const kinds = { text: 'ui-input', email: 'ui-input', url: 'ui-input', tel: 'ui-input', search: 'ui-input', password: 'input', number: 'ui-number', long: 'ui-textarea', date: 'ui-date-picker', code: 'ui-otp', file: 'ui-upload', choice: 'ui-select', 'one-of': 'ui-radio-group', yes: 'ui-checkbox', toggle: 'ui-switch' };
   for (const [kind, tag] of Object.entries(kinds)) {
     ok(`field add ${kind} @f-${kind} "A ${kind}" in @signup${['choice', 'one-of'].includes(kind) ? ' options="Small,Team plan"' : ''}`);
     const n = s.doc.nodes[`f-${kind}`], host = s.doc.nodes[n.parent];
@@ -220,13 +220,14 @@ test('field add: a kind of answer makes its control in a labelled field, inside 
     if (['yes', 'toggle'].includes(kind)) assert.equal(n.parent, 'signup', `${kind} is its own label`); else assert.deepEqual([host.tag, host.attrs.label], ['ui-field', `A ${kind}`]);
   }
   assert.equal(s.doc.nodes['f-email'].attrs.type, 'email'); assert.equal(s.doc.nodes['f-text'].attrs.type, undefined);
+  assert.deepEqual([s.doc.nodes['f-password'].attrs.class, s.doc.nodes['f-password'].attrs.type], ['password', 'password'], 'a password is the pattern: a native input');
   assert.deepEqual(s.doc.nodes.signup.children.at(-1), 'signup-actions', 'every field went before the actions');
   assert.match(s.run('show @f-choice')[0].text, /<ui-option value="team-plan">Team plan<\/ui-option>/);
   assert.match(s.run('show @f-one-of')[0].text, /<ui-radio value="small">Small<\/ui-radio>/);
   assert.match(s.run('show @signup-actions')[0].text, /<ui-button type="submit" variant="primary">Sign up<\/ui-button>/);
   const code = (line) => s.run(line)[0].error?.code;
-  assert.equal(code('field add password @pw "Password" in @signup'), 'field');
-  assert.match(s.run('field add password @pw "Password" in @signup')[0].error.message, /the kinds are text, email/);
+  assert.equal(code('field add colour @c "Colour" in @signup'), 'field');
+  assert.match(s.run('field add colour @c "Colour" in @signup')[0].error.message, /the kinds are text, email/);
   assert.equal(code('field add choice @c "C" in @signup'), 'field', 'a choice needs options');
   assert.equal(code('field add text @t "T" in @signup options="A,B"'), 'field', 'a text field takes none');
   assert.equal(code('field add yes @y "Y" in @signup help="no"'), 'field', 'a checkbox has no help');

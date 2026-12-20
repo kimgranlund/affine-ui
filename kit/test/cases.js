@@ -298,6 +298,8 @@ export function snapshot(host) {
       const st = win.getComputedStyle(el, pseudo);
       if (st.content !== 'none' && st.content !== 'normal') (item.pseudo ??= {})[pseudo] = valuesOf(st, names);
     }
+    // A native text box's placeholder has no content to read, and a stylesheet may colour it (the password pattern).
+    if (el.matches('input, textarea')) (item.pseudo ??= {})['::placeholder'] = valuesOf(win.getComputedStyle(el, '::placeholder'), names);
     return item;
   });
   return { names, items };

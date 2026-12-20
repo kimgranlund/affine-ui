@@ -43,6 +43,8 @@ import preview from './preview/preview.manifest.ts';
 import metric from './metric/metric.manifest.ts';
 // pages: imports end
 
+import password from './password/password.manifest.ts';
+
 // a2ui-parity: imports begin
 import video from './video/video.manifest.ts';
 import audio from './audio/audio.manifest.ts';
@@ -50,6 +52,7 @@ import audio from './audio/audio.manifest.ts';
 
 export const patterns: PatternManifest[] = [
   dialog,
+  password,
 
   // One section per lane of the parity goal (docs/loops/parity/plan.md): a lane writes only between its own two lines, so lanes never touch.
   // recipes-pages: begin
