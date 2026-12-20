@@ -51,7 +51,7 @@ export default defineComponent({
   states: [
     { name: "active", means: "It holds focus: the row is tinted.", reach: "its menu's keys, typeahead, the pointer moving over it, or the menu opening on it", drive: { keys: ["ArrowDown"] } },
     { name: "checked", means: "A checkbox or radio item that is checked: its mark shows.", reach: "a click, Space or Enter on it, setChecked(true), or the checked attribute", drive: { attrs: { type: "checkbox", checked: "" } } },
-    { name: "expanded", means: "Its submenu is open: the row is tinted.", reach: "Right, Enter, Space or a click on it; until the submenu closes" },
+    { name: "expanded", means: "Its submenu is open: the row is tinted.", reach: "Right, Enter, Space, a click on it or a mouse resting on it; until the submenu closes" },
     { name: "disabled", means: "Skipped and muted.", reach: "the disabled attribute", drive: { attrs: { disabled: "" } } },
     { name: "icon-start", means: "It holds a ui-icon: a start cell, H square, holds it (after the mark's cell on a checkable item) (D85).", reach: "a ui-icon written inside" },
     { name: "submenu", means: "It holds a submenu: the end is the chevron's cell.", reach: "a ui-menu written inside, last" },
