@@ -791,13 +791,191 @@ await test('ui-select: a select taken out of the document makes its choice when 
   list.prepend(Object.assign(document.createElement('ui-option'), { value: 'n', textContent: 'N' })); await soon();
   eq(s.value, 'a', 'out of the document: the attribute chose the first enabled option, and an option prepended a task later moves nothing');
   list.querySelector('ui-option').disabled = true; await soon();
-  eq(s.value, 'a', 'and nor does disabling it');
+  // Disabling the chosen option is what tells a made choice from a live read: read live, the first enabled option would now be n.
+  const a = list.querySelector('ui-option[value=a]'), n = list.querySelector('ui-option[value=n]');
+  n.disabled = false; a.disabled = true; await soon();
+  eq(s.value, 'a', 'and nor does disabling the chosen option, with an enabled option before it: the choice made out of the document holds');
+  a.disabled = false; n.disabled = true; await soon();
   f.append(s); await soon();
   eq([s.value, s.querySelector(':scope > [data-part="value"]').textContent, data(f).s], ['a', 'A', 'a'], 'after connecting again');
   // An ancestor marked data-part="value" does not make the select ignore its own mutations.
   const outer = document.createElement('div'); outer.dataset.part = 'value'; f.append(outer); outer.append(s); await soon();
   s.querySelector('ui-option[value=c]').remove(); s.querySelector('ui-option[value=a]').remove(); await soon();
   eq([s.value, s.querySelector(':scope > [data-part="value"]').textContent, data(f).s], ['b', 'B', 'b'], 'under a data-part="value" ancestor: the chosen option left, the first enabled one is chosen and shown');
+});
+
+const freshOptions = (values) => values.map((v) => Object.assign(document.createElement('ui-option'), { value: v, textContent: v.toUpperCase() }));
+const shownOf = (s) => s.querySelector(':scope > [data-part="value"]').textContent;
+const selectedOf = (s) => optionsOf(s).map((o) => o.matches(':state(selected)'));
+
+await test('ui-select: a select never connected reads live after a change of the value attribute: an option with the value that arrives after it is chosen when it connects', async () => {
+  const s = document.createElement('ui-select');
+  s.name = 's'; s.setAttribute('aria-label', 'S');
+  s.innerHTML = '<div data-part="list"><ui-option value="a">A</ui-option><ui-option value="b">B</ui-option></div>';
+  s.setAttribute('value', 'zzz');
+  eq(s.value, 'a', 'never connected, no option has the attribute\'s value: read live, the first enabled option');
+  listOf(s).append(...freshOptions(['zzz']));
+  eq(s.value, 'zzz', 'an option with it arrives: still read live, so it names that option (no choice was made at the attribute)');
+  const f = await form('');
+  f.append(s); await soon();
+  eq([s.value, shownOf(s), data(f).s], ['zzz', 'ZZZ', 'zzz'], 'connected: the choice is made then, on the attribute\'s option');
+});
+
+await test('ui-select: an await between a change of the value attribute and a list rebuild splits them: the choice is made against the old list, and the rebuild is then its option leaving', async () => {
+  const f = await form(selectKit('s', 'S', [['a', 'A'], ['b', 'B']], 'value="b"'));
+  const s = f.querySelector('ui-select');
+  s.setAttribute('value', 'y');
+  await null;
+  listOf(s).replaceChildren(...freshOptions(['x', 'y', 'z']));
+  await soon();
+  eq([s.value, shownOf(s), data(f).s], ['x', 'X', 'x'], 'after the await the observer had chosen a (no option had y); the rebuild took a away: the first enabled option, not the attribute\'s y');
+});
+
+await test('ui-select: a pick of a later duplicate whose first twin is disabled chooses the first enabled twin and never marks the disabled one; with the first twin enabled, the first is chosen', async () => {
+  const f = await form(`<ui-select id="d" name="d" aria-label="D"><div data-part="list"><ui-option value="a">A</ui-option><ui-option value="x" disabled>X1</ui-option><ui-option value="x">X2</ui-option><ui-option value="x">X3</ui-option></div></ui-select>
+    <ui-select id="e" name="e" aria-label="E" value="x"><div data-part="list"><ui-option value="x" disabled>X1</ui-option><ui-option value="x">X2</ui-option></div></ui-select>
+    <ui-select id="g" name="g" aria-label="G"><div data-part="list"><ui-option value="a">A</ui-option><ui-option value="x">X1</ui-option><ui-option value="x">X2</ui-option></div></ui-select>
+    <ui-select id="k" name="k" aria-label="K"><div data-part="list"><ui-option value="a">A</ui-option><ui-option value="x" disabled>X1</ui-option><ui-option value="x">X2</ui-option></div></ui-select>`);
+  const q = (id) => f.querySelector('#' + id);
+  const d = q('d'), log = [];
+  d.addEventListener('change', () => log.push(d.value));
+  d.open = true; optionsOf(d)[3].click(); await soon();
+  eq([d.value, selectedOf(d), shownOf(d), data(f).d, log], ['x', [false, false, true, false], 'X2', 'x', ['x']], 'a click on the third twin: the first enabled twin is chosen, not the disabled first one');
+  const e = q('e');
+  eq([e.value, selectedOf(e)], ['x', [true, false]], 'e: the attribute names the disabled twin: it is chosen (held)');
+  e.addEventListener('change', () => log.push('e'));
+  e.open = true; optionsOf(e)[1].click(); await soon();
+  eq([e.value, selectedOf(e), shownOf(e), data(f).e, log.includes('e'), e.open], ['x', [false, true], 'X2', 'x', false, false], 'a click on the enabled twin, the value already x: the mark moves to it, no event, the list closes');
+  const g = q('g');
+  g.open = true; optionsOf(g)[2].click(); await soon();
+  eq([g.value, selectedOf(g), shownOf(g)], ['x', [false, true, false], 'X1'], 'g: both twins enabled: a pick of the later one chooses the first (held)');
+  // The keys take the same path: Down to the enabled twin and Enter.
+  const k = q('k');
+  k.focus();
+  await drive([{ press: 'Home' }, { press: 'ArrowDown' }, { press: 'Enter' }]); await soon();
+  eq([k.value, selectedOf(k), shownOf(k)], ['x', [false, false, true], 'X2'], 'k: Enter on the enabled twin: it is chosen, not the disabled first one');
+});
+
+await test('ui-select: a chosen option with no value attribute keeps the choice when it is relabelled, and its value follows its text; a value written to it or an attribute removed still counts as gone', async () => {
+  const f = await form(`<ui-select id="t" name="t" aria-label="T"><div data-part="list"><ui-option>One</ui-option><ui-option>Two</ui-option><ui-option>Three</ui-option></div></ui-select>
+    <ui-select id="v" name="v" aria-label="V" value="b"><div data-part="list"><ui-option value="a">A</ui-option><ui-option value="b">B</ui-option></div></ui-select>`);
+  const t = f.querySelector('#t'), v = f.querySelector('#v'), [, two, three] = optionsOf(t);
+  t.open = true; two.click(); await soon();
+  eq([t.value, data(f).t], ['Two', 'Two'], 'first: Two picked');
+  two.textContent = 'Deux'; await soon();
+  eq([t.value, selectedOf(t), shownOf(t), data(f).t], ['Deux', [false, true, false], 'Deux', 'Deux'], 'relabelled: still chosen, and the value, the shown text and the form follow the text');
+  two.firstChild.data = 'Zwei'; await soon();
+  eq([t.value, selectedOf(t), shownOf(t), data(f).t], ['Zwei', [false, true, false], 'Zwei', 'Zwei'], 'its text node changed: the same');
+  t.value = 'Three'; await soon();
+  three.textContent = 'Drei'; await soon();
+  eq([t.value, selectedOf(t), data(f).t], ['Drei', [false, false, true], 'Drei'], 'a written choice too');
+  three.value = 'drei'; await soon();
+  eq([t.value, selectedOf(t), data(f).t], ['One', [true, false, false], 'One'], 'a value written to the chosen option is its own value changing: the first enabled option');
+  optionsOf(v)[1].removeAttribute('value'); await soon();
+  eq([v.value, data(f).v], ['a', 'a'], 'v: the chosen option\'s value attribute removed (its value is now its text): gone, the first enabled option');
+});
+
+await test('ui-select: a list rebuilt with fresh elements in one task keeps a chosen value its new options have; across tasks, or a twin that stays, it is the option leaving', async () => {
+  const ways = {
+    replaceChildren: (s) => listOf(s).replaceChildren(...freshOptions(['a', 'b', 'c'])),
+    innerHTML: (s) => { listOf(s).innerHTML = ['a', 'b', 'c'].map((x) => `<ui-option value="${x}">${x.toUpperCase()}</ui-option>`).join(''); },
+    'a replaced list part': (s) => { const list = document.createElement('div'); list.dataset.part = 'list'; list.append(...freshOptions(['a', 'b', 'c'])); listOf(s).replaceWith(list); },
+  };
+  const bad = [];
+  for (const [way, rebuild] of Object.entries(ways)) for (const attrs of ['', 'placeholder="Pick"']) {
+    for (const how of ['pick', 'write']) {
+      const f = await form(selectKit('s', 'S', [['a', 'A'], ['b', 'B'], ['c', 'C']], attrs)), s = f.querySelector('ui-select');
+      if (how === 'pick') { s.open = true; optionsOf(s)[1].click(); } else s.value = 'b';
+      await soon();
+      s.open = false; await soon();
+      rebuild(s); await soon();
+      const got = [s.value, shownOf(s), data(f).s, selectedOf(s)];
+      if (JSON.stringify(got) !== JSON.stringify(['b', 'B', 'b', [false, true, false]])) bad.push(`${way}, ${attrs || 'no placeholder'}, ${how}: got ${JSON.stringify(got)}`);
+    }
+  }
+  eq(bad, [], 'every way of rebuilding, with and without a placeholder, after a pick or a write: b is kept, on the fresh b');
+  // Across tasks: b removed, a new b a task later: the option left (held, finding 5).
+  for (const [attrs, want] of [['', 'a'], ['placeholder="Pick"', '']]) {
+    const f = await form(selectKit('s', 'S', [['a', 'A'], ['b', 'B']], attrs)), s = f.querySelector('ui-select');
+    s.value = 'b'; await soon();
+    optionsOf(s)[1].remove(); await soon();
+    listOf(s).append(...freshOptions(['b'])); await soon();
+    eq([s.value, data(f).s], [want, want], `across tasks (${attrs || 'no placeholder'}): the chosen option left, and a new b does not bring it back`);
+  }
+  // The chosen option removed while an older twin with its value stays: the option leaving, as the manifest says (no option was added with it).
+  const f = await form(selectKit('s', 'S', [['a', 'A'], ['b', 'B1'], ['b', 'B2']])), s = f.querySelector('ui-select');
+  s.value = 'b'; await soon();
+  eq(selectedOf(s), [false, true, false], 'twin: the first b chosen');
+  optionsOf(s)[1].remove(); await soon();
+  eq([s.value, shownOf(s), data(f).s], ['a', 'A', 'a'], 'twin: the chosen b removed, the other b stays: the first enabled option');
+});
+
+await test('ui-select: with every option disabled and no placeholder nothing is chosen until an option can be: one enabled, or an enabled one added, is chosen; with a placeholder none stays', async () => {
+  const f = await form(`${selectKit('n', 'N', [['a', 'A', 1], ['b', 'B', 1]])}${selectKit('m', 'M', [['a', 'A', 1], ['b', 'B', 1]])}${selectKit('p', 'P', [['a', 'A', 1], ['b', 'B', 1]], 'placeholder="Pick"')}${selectKit('r', 'R', [['a', 'A'], ['b', 'B']], 'placeholder="Pick"')}${selectKit('w', 'W', [['a', 'A', 1], ['b', 'B']])}`);
+  const q = (id) => f.querySelector('#' + id);
+  eq([q('n').value, q('m').value, q('p').value], ['', '', ''], 'first: all disabled, nothing chosen');
+  optionsOf(q('n'))[1].disabled = false; await soon();
+  eq([q('n').value, shownOf(q('n')), data(f).n, selectedOf(q('n'))], ['b', 'B', 'b', [false, true]], 'no placeholder: b enabled is chosen');
+  optionsOf(q('n'))[0].disabled = false; await soon();
+  eq(q('n').value, 'b', 'then enabling a changes nothing: a choice is made');
+  listOf(q('m')).append(...freshOptions(['c'])); await soon();
+  eq([q('m').value, data(f).m], ['c', 'c'], 'no placeholder: an enabled option added is chosen');
+  optionsOf(q('p'))[1].disabled = false; await soon();
+  eq([q('p').value, shownOf(q('p'))], ['', 'Pick'], 'a placeholder: none stays');
+  // A choice of none with a placeholder is not a want of options: the placeholder removed changes nothing, as before.
+  const r = q('r');
+  eq(r.value, '', 'r: a placeholder, nothing chosen');
+  r.removeAttribute('placeholder'); await soon();
+  eq([r.value, data(f).r], ['', ''], 'r: the placeholder removed: still none');
+  // The chosen option goes and every other is disabled: none; then one is enabled: it is chosen.
+  const w = q('w');
+  eq(w.value, 'b', 'w: the first enabled option');
+  optionsOf(w)[1].remove(); await soon();
+  eq(w.value, '', 'w: it goes, the rest disabled: none');
+  optionsOf(w)[0].disabled = false; await soon();
+  eq([w.value, data(f).w], ['a', 'a'], 'w: a enabled: chosen');
+});
+
+await test('ui-select: after a change of the value attribute .value and the form\'s value agree in the same task: in the document, in a form out of it, and with multiple', async () => {
+  const f = await form(`${selectKit('s', 'S', [['a', 'A'], ['b', 'B'], ['c', 'C']], 'value="b"')}${selectKit('m', 'M', [['a', 'A'], ['b', 'B'], ['c', 'C']], 'multiple value="a"')}`);
+  const s = f.querySelector('#s'), m = f.querySelector('#m');
+  s.setAttribute('value', 'c');
+  eq([s.value, new FormData(f).get('s')], ['c', 'c'], 'no await: the value and the form agree');
+  s.setAttribute('value', 'zzz');
+  eq([s.value, new FormData(f).get('s')], ['a', 'a'], 'an attribute no option has: the first enabled option in both');
+  m.setAttribute('value', 'b');
+  eq([m.values, new FormData(f).getAll('m')], [['b'], ['b']], 'multiple: the values and the form agree');
+  await soon();
+  f.remove(); await soon();
+  s.setAttribute('value', 'b');
+  eq([s.value, new FormData(f).get('s')], ['b', 'b'], 'a form out of the document: the same');
+});
+
+await test('ui-select: the list hidden with no beforetoggle the select hears closes it: open follows the toggle event', async () => {
+  const f = await form(selectKit('s', 'S', [['a', 'A'], ['b', 'B']])), s = f.querySelector('ui-select'), list = listOf(s);
+  // A page listener that stops beforetoggle above the select, in capture: only the toggle event reaches the select.
+  const stop = (e) => { if (e.target === list) e.stopPropagation(); };
+  document.addEventListener('beforetoggle', stop, true);
+  try {
+    s.open = true; await soon();
+    eq([s.open, isOpen(s)], [true, true], 'open');
+    list.hidePopover(); await soon();
+    eq([isOpen(s), s.open, s.getAttribute('aria-expanded'), s.matches(':state(open)')], [false, false, 'false', false], 'hidden by the page: open follows the toggle event');
+    s.open = true; await soon();
+    eq([s.open, isOpen(s)], [true, true], 'and it opens again at once');
+  } finally { document.removeEventListener('beforetoggle', stop, true); }
+});
+
+await test('ui-select: an option\'s own text observer: an end part or an icon added to an option later is marked', async () => {
+  const f = await form(selectKit('s', 'S', [['a', 'A'], ['b', 'B']])), s = f.querySelector('ui-select'), [a] = optionsOf(s);
+  await soon();
+  eq([a.matches(':state(end)'), a.matches(':state(icon-start)')], [false, false], 'first: neither');
+  const end = Object.assign(document.createElement('span'), { textContent: 'note' });
+  end.dataset.part = 'end';
+  a.append(end);
+  a.prepend(document.createElement('ui-icon'));
+  await soon();
+  eq([a.matches(':state(end)'), end.getAttribute('aria-hidden'), a.matches(':state(icon-start)')], [true, 'true', true], 'added after connect: the option marks its end, hides it, and marks its icon');
 });
 
 await test('ui-select: markup parsed after the kit is defined (the bundle as a classic script in head) waits for its later options', async () => {
