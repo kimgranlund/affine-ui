@@ -1646,6 +1646,8 @@ export const materialWalk = () => async ({ materials, open = [], extra = '' }) =
 export const MATERIAL_WALK_FIXTURE = '@scope ([data-material="outline"]) to ([data-material]) { ui-button { padding-inline-start: 9px; } }';
 
 /** How many of the site's walks and wiring shards run at once in one engine (the engines run at once too). */
+/** What a failed line's page says about its mouse, after the first problem: how many moves were read back, sent again and never landed. @param {{ mouse?: { moves: number, resent: number, lost: string[] } }} o */
+const mouseNote = (o) => (o.mouse?.moves ? ` [the mouse, read back after each move: ${o.mouse.moves} moves, ${o.mouse.resent} sent again, ${o.mouse.lost.length} never landed${o.mouse.lost.length ? ` (first: ${o.mouse.lost[0]})` : ''}]` : '');
 export const SITE_PARALLEL = 6;
 /** A queue that runs at most `limit` async functions at once, in the order given; each call resolves with its function's result. */
 export const pool = (limit) => {
@@ -1669,13 +1671,31 @@ export async function siteBrowser({ context, base, name, check, beat = () => {},
     page.on('console', (m) => { if (m.type() === 'error' && !/net::ERR_FAILED|Failed to load resource/.test(m.text())) errors.push(m.text()); });
     const allowed = allowedFor(url.split('#')[0]);
     page.on('request', (r) => { if (!allowed(r.url())) requests.push(r.url()); });
+    // As the kit suite's pointer (exposeDrive, L-257): each mouse move is read back where the page saw it and sent again, up to three times 100ms apart, when it landed off by
+    // more than a pixel, because WebKit's test mouse has landed a row off (2026-12-20: two pointer lines of the site red in WebKit, each passing alone). A move over a frame is not
+    // read (the frame's window sees it). A failed line says what the mouse did (done).
+    await page.addInitScript(() => { const p = /** @type {any} */ (window).__pointer = [NaN, NaN]; for (const t of ['mousemove', 'mousedown', 'mouseup']) window.addEventListener(t, (e) => { p[0] = e.clientX; p[1] = e.clientY; }, true); });
+    const mouse = { moves: 0, resent: 0, lost: /** @type {string[]} */ ([]) }, send = page.mouse.move.bind(page.mouse);
+    page.mouse.move = async (x, y, options) => {
+      await send(x, y, options);
+      const seen = () => page.evaluate(([px, py]) => document.elementFromPoint(px, py)?.tagName === 'IFRAME' ? null : /** @type {any} */ (window).__pointer?.slice() ?? null, [x, y]).catch(() => null);
+      let saw = await seen();
+      if (!saw) return;
+      mouse.moves++;
+      for (let i = 1; i <= 3 && !(Math.abs(saw[0] - x) <= 1 && Math.abs(saw[1] - y) <= 1); i++) {
+        await page.waitForTimeout(100); await send(x, y); saw = await seen();
+        if (!saw) return;
+        if (Math.abs(saw[0] - x) <= 1 && Math.abs(saw[1] - y) <= 1) { mouse.resent++; return; }
+        if (i === 3) mouse.lost.push(`sent ${Math.round(x)},${Math.round(y)}, the page saw ${saw.map(Math.round)}`);
+      }
+    };
     await page.goto(url);
     await page.waitForFunction(() => customElements.get('shell-app'), null, { timeout: 15000 }).catch(() => {});
-    return { page, errors, requests };
+    return { page, errors, requests, mouse };
   };
   const open = openIn(context);
 
-  const done0 = async (o, bad) => { bad.push(...o.errors.map((e) => `error: ${e}`), ...o.requests.map((u) => `requested ${u}`)); await o.page.close(); };
+  const done0 = async (o, bad) => { bad.push(...o.errors.map((e) => `error: ${e}`), ...o.requests.map((u) => `requested ${u}`)); if (bad.length) bad[0] += mouseNote(o); await o.page.close(); };
   // The walks that need nothing from one another run at once, each on a page of its own in a context of its own (its own storage), at most SITE_PARALLEL together, started first so that the long ones
   // overlap the loading lines below; the wiring lines run in three shards, each in a browser of its own (pages of one Firefox share a mouse session). Their checks are made after, in the order the lines always printed.
   const siteUrl = `${base}/site/dist/site.html`;
@@ -1960,7 +1980,7 @@ async function siteWiring({ open, base, name, shard = 0, of = 1, beat = () => {}
   };
   // a throw inside one line (a click that times out) is a FAIL of that line, and the next runs
   const line = async (label, fn) => { at++; const to = load.indexOf(Math.min(...load)); load[to] += WIRING_COST[label] ?? 1; if (to !== shard) return; try { await fn(); } catch (e) { check(false, `${name}: site: ${label} ran to its end`, `${String(e.message).split('\n').slice(0, 3).join(' / ')}. In siteWiring, scripts/site-check.mjs`); } beat(`the wiring line "${label}"`); };
-  const done = async (o, bad) => { bad.push(...o.errors.map((e) => `error: ${e}`), ...o.requests.map((u) => `requested ${u}`)); await o.page.close(); };
+  const done = async (o, bad) => { bad.push(...o.errors.map((e) => `error: ${e}`), ...o.requests.map((u) => `requested ${u}`)); if (bad.length) bad[0] += mouseNote(o); await o.page.close(); };
 
   // D241: the palette opens by its shortcut and by its button; a command picked by Enter shows that page with the focus on its h1, also when the page is the one shown; the scheme changes and is kept; Escape gives the focus back
   await line('the palette', async () => {
