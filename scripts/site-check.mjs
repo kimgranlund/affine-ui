@@ -20,7 +20,7 @@ import { elements, patternItems, PROTOTYPES } from './build/registries.mjs';
 import { ICONS_REGISTERED } from './build/pages.mjs';
 import { parse, validate } from './validate.mjs';
 import { stripCss } from './strip.mjs';
-import { LEDE, LAYERS, TABS, FRAMED, WIDTHS, MATERIAL_SETTINGS, RELIEF_SPECIMENS, CAST_USE, TEARDOWN, BENTO, THEME_META, operableSpecimens } from '../site/copy.mjs';
+import { LEDE, LAYERS, TABS, FRAMED, WIDTHS, COMPOSE_WAYS, MATERIAL_SETTINGS, RELIEF_SPECIMENS, CAST_USE, TEARDOWN, BENTO, THEME_META, operableSpecimens } from '../site/copy.mjs';
 import { formatMarkup, isMarkup } from '../site/format.mjs';
 import { tree } from './validate.mjs';
 
@@ -39,6 +39,8 @@ export const HEADS = {
   // L-064: a shadow's summary, the Materials tab and the Themes tab
   casts: ['Token', '10', '14', '22', 'Layers', 'Used for'], materials: ['Material', 'Lighting', 'Transmission', 'Delineation', 'What it does'], reliefs: ['Relief', 'Shown by', 'Read by'],
   'cast-layers': ['Layer', 'Drop', 'Blur', 'Spread', 'Light', 'Dark'], paint: ['Token', 'Value', 'Note'], 'theme-sets': ['Input', 'What it sets'], 'theme-inputs': ['Theme', 'Input', 'Value', 'Reason'],
+  // the Compose tab, from compose/registry.json
+  'compose-edits': ['Command', 'Function', 'Line', 'What it does'], 'compose-reads': ['Command', 'Function', 'Line', 'What it does'], 'compose-history': ['Command', 'Function', 'Line', 'What it does'], 'compose-steps': ['Step', 'Undone by', 'Arguments', 'What it does'],
 };
 
 /** A line such as `4F - 26` or `F - 9` at a text size F, read by a pattern of its own (the page's evaluator reads the formulas). */
@@ -129,7 +131,7 @@ const styled = (markup, value, name = 'style') => markup.replace(/^(<[^>]*?)>/, 
 
 /** The routes and tables the manifests call for, derived here a second time: `{ path: { page, tables: { id: rows } } }`. A `null` cell is a figure the browser line probes against the live tokens.
  *  It never reads `data.index` (L-020): every index row's name, summary, status, layer and path, and each head's summary, come from the manifests and registries. It does read `data.catalog`, which is built from the index's `m`; `check` holds each item's `m` to the registry's own (L-022). */
-export function expected({ catalog, components, patterns, blocks, shells, tokens, version, news = [], stories = [], prototypes = [], palettes = {}, materials = [], reliefs = [], themes = [], themeType = '' }) {
+export function expected({ catalog, components, patterns, blocks, shells, tokens, version, news = [], stories = [], prototypes = [], palettes = {}, materials = [], reliefs = [], themes = [], themeType = '', compose = null }) {
   const out = {};
   const keep = (o) => Object.fromEntries(Object.entries(o).filter(([, rows]) => rows.length).map(([id, rows]) => {
     const from = DROP.includes(id) ? HEADS[id].map((_, j) => j).filter((j) => !rows.every((r) => r[j] === '')) : HEADS[id].map((_, j) => j);
@@ -320,6 +322,26 @@ export function expected({ catalog, components, patterns, blocks, shells, tokens
     const textOfSentence = (x) => enc(x).replace(/`([^`]+)`/g, '<code>$1</code>');
     const bentoTwin = `<ui-tabs aria-label="Themes" value="${enc(themes[0].id)}" data-site="themes"><div data-part="list">${themes.map((t) => `<ui-tab value="${enc(t.id)}" ${rootOf(t, 'data-root-')}>${enc(t.name)}</ui-tab>`).join('')}</div>${themes.map((t) => `<ui-tab-panel value="${enc(t.id)}"><p>${textOfSentence(t.sentence)}</p></ui-tab-panel>`).join('')}</ui-tabs><iframe data-frame="themes" ${rootOf(themes[0], 'data-frame-')} title="The bento, live, in the theme of the chosen tab"></iframe>`;
     out['/themes'] = { page: info('Themes', 'Themes', LAYERS.themes, { specimens: [{ size: 14, markup: bentoTwin, caption: 'The bento, live in a frame' }], frames: ['themes'], themeFrames: [[themes[0].id, themes[0].material !== 'flat' ? themes[0].material : null]], themeTabs: themes.map((t) => [t.id, t.name, t.id, t.material !== 'flat' ? t.material : null]) }), tables: keep({ 'theme-sets': setRows, 'theme-inputs': inputRows }) };
+  }
+  // the Compose tab, from the registry, spelled here a second time: a param as <word>, @id or "text", a prep with its word, a key as key=…, the rest, every flag but --plan; a read's function under read
+  if (compose?.commands?.length) {
+    once = printOnce();
+    once('head', LAYERS.compose);
+    for (const t of COMPOSE_WAYS) once('ways', t);
+    const shape = (p) => ({ id: '@' + p.name, text: `"${p.name}"` })[p.kind] ?? `<${p.name}>`;
+    const spelled = (c) => {
+      const out = [...c.words];
+      for (const p of c.params ?? []) out.push(p.optional ? `[${shape(p)}]` : shape(p));
+      for (const [w, p] of Object.entries(c.preps ?? {})) out.push(`[${w} ${shape(p)}]`);
+      for (const k of Object.keys(c.keys ?? {})) out.push(`[${k}=…]`);
+      if (c.rest === 'paths') out.push('[key=path …]'); else if (c.rest) out.push('[attr=value …]');
+      for (const [f, k] of Object.entries(c.flags ?? {})) if (f !== 'plan') out.push(k === 'boolean' ? `[--${f}]` : k === 'handle' ? `[--${f}=$name]` : `[--${f}=…]`);
+      return out.join(' ');
+    };
+    const fn = (c) => { const [w, ...more] = c.words; const n = w + more.map((x) => x[0].toUpperCase() + x.slice(1)).join(''); return c.effect === 'read' ? `read.${n}()` : `${n}()`; };
+    const rowsOf = (id, keepIt) => compose.commands.filter(keepIt).map((c) => [c.name, fn(c), spelled(c), once(id, c.example ? `${c.summary} For example \`${c.example}\`.` : c.summary)]);
+    const stepsOf = () => (compose.ops ?? []).map((op) => [op.name, op.inverse ?? '', Object.keys(op.args?.properties ?? {}).map((k) => ((op.args.required ?? []).includes(k) ? k : `${k}?`)).join(', '), once('compose-steps', op.summary ?? '')]);
+    out['/compose'] = { page: info('Compose', 'Compose', LAYERS.compose), tables: keep({ 'compose-edits': rowsOf('compose-edits', (c) => c.effect === 'edit'), 'compose-reads': rowsOf('compose-reads', (c) => c.effect === 'read'), 'compose-history': rowsOf('compose-history', (c) => c.effect !== 'edit' && c.effect !== 'read'), 'compose-steps': stepsOf() }) };
   }
   // home
   const height = tokens.find((g) => g.id === 'control')?.derived.find((d) => d.name === '--control-height');
@@ -1128,6 +1150,7 @@ export const SIZE_TWIN = {
   primitives: ['token', 'wide', 'fill'], palettes: ['name', 'fill'],
   casts: ['wide', 'hug', 'hug', 'hug', 'hug', 'fill'], materials: ['wide', 'wide', 'wide', 'wide', 'fill'], reliefs: ['name', 'name', 'fill'], 'cast-layers': ['fill', 'hug', 'hug', 'hug', 'wide', 'wide'],
   paint: ['token', 'widest', 'fill'], 'theme-sets': ['name', 'fill'], 'theme-inputs': ['name', 'name', 'wide', 'fill'],
+  'compose-edits': ['name', 'name', 'fill', 'fill'], 'compose-reads': ['name', 'name', 'fill', 'fill'], 'compose-history': ['name', 'name', 'fill', 'fill'], 'compose-steps': ['name', 'name', 'fill', 'fill'],
 };
 /** A table's modes as spans, `[beside, folded]`, by the rule written a second time; a list it cannot resolve gives its problem as a string instead. */
 export const spansTwin = (modes) => {
