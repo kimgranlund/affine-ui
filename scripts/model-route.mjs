@@ -18,6 +18,9 @@ const MAX_BODY = 4 * 1024 * 1024;
 /** The key, by its two names (D242): AFFINE_ANTHROPIC_API_KEY first, so a machine whose shell holds another ANTHROPIC_API_KEY can give this server its own. */
 export const keyOf = (env) => env.AFFINE_ANTHROPIC_API_KEY || env.ANTHROPIC_API_KEY || null;
 
+/** A Host header naming this machine: 127.0.0.1, localhost or [::1], with or without a port. Anything else is a name that resolves here only by DNS rebinding, whose page could then read the key file or spend the key (the audit of PR 72, 2026-12-21). */
+export const localHost = (host) => typeof host === 'string' && /^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/.test(host);
+
 export class RouteError extends Error {
   /** @param {number} status @param {string} message */
   constructor(status, message) { super(message); this.status = status; }
@@ -59,6 +62,7 @@ export function requestFor(input) {
  */
 export async function handleModel(req, { env, fetch }) {
   try {
+    if (!localHost(req.headers.host)) throw new RouteError(403, `a request for the host ${req.headers.host} is refused: this route answers 127.0.0.1, localhost and [::1] only`);
     // GET says whether a key is set, so a page can say which model answers before it spends anything; it never says more of the key.
     if (req.method === 'GET') return { status: 200, json: { ready: Boolean(keyOf(env)), models: MODELS, thinking: THINKING } };
     if (req.method !== 'POST') throw new RouteError(405, 'GET or POST only');
