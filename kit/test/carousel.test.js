@@ -5,6 +5,9 @@ import '../components/carousel/carousel.define.js';
 import { BEFORECHANGE } from '../core/change.js';
 import { eq, test, mount, drive, mid, press, stage, wait, until, raceTimer } from './harness.js';
 import { nameOf } from './conformance.js';
+import { signal } from '../core/signals.js';
+import { UIElement, define } from '../core/element.js';
+import { provideLocale } from '../core/locale.js';
 
 const S = [['a', 'First'], ['b', 'Second'], ['c', 'Third']];
 const slides = (items = S, extra = {}) => items.map(([v, t]) => `<figure value="${v}"${extra[v] ?? ''}><p>${t}</p></figure>`).join('');
@@ -48,7 +51,18 @@ const many = (n) => LET.slice(0, n).map((v) => [v, `Slide ${v}`]);
 /** n slides, each w wide (so the last ones cannot reach the inline-start edge). */
 const wide = (n, w, attrs = ' value="a"', width = '30em') => carousel(attrs, { items: many(n), width, extra: Object.fromEntries(many(n).map(([v]) => [v, ` style="width:${w}"`])) });
 /** Past the settle, and past the scrollend a frame or more behind it. */
-const quiet = async (el, ms = 200) => { await settle(el); await wait(ms); await settle(el); };
+// Not a fixed wait: the slides part must be idle for min(ms, IDLE) ms, so a scroll or scrollend that arrives late (a smooth glide, a frame behind) puts it off again.
+// IDLE is the element's own quiet (120 ms, `QUIET` in carousel.js) and a margin; `ms` stays the bound a call may ask for less than.
+const IDLE = 150;
+const quiet = async (el, ms = 200) => {
+  await settle(el);
+  const slides = part(el, 'slides'), idle = Math.min(ms, IDLE);
+  let last = performance.now();
+  const bump = () => { last = performance.now(); };
+  slides.addEventListener('scroll', bump); slides.addEventListener('scrollend', bump);
+  try { while (performance.now() - last < idle) await wait(10); } finally { slides.removeEventListener('scroll', bump); slides.removeEventListener('scrollend', bump); }
+  await settle(el);
+};
 /** The beforechange events as [value, reason]. */
 const bc = (l) => l.filter((x) => x[0] === BEFORECHANGE).map((x) => x.slice(1));
 const changes = (l) => l.filter((x) => x[0] === 'change').length;
@@ -58,7 +72,7 @@ await test('ui-carousel geometry at 10, 14 and 22px: the controls H square, a pi
   for (const f of [10, 14, 22]) {
     const wrap = await mount(`<div class="scope" style="font-size:${f}px;width:40em">${carousel()}</div>`);
     const el = wrap.querySelector('ui-carousel');
-    const H = token(wrap, '--control-height'), M = token(wrap, '--margin'), Z = token(wrap, '--slot'), I = token(wrap, '--icon-md'), B = token(wrap, '--border');
+    const H = token(wrap, '--control-height'), M = token(wrap, '--control-margin'), Z = token(wrap, '--control-slot'), I = token(wrap, '--control-icon-md'), B = token(wrap, '--control-border');
     const prev = part(el, 'prev').getBoundingClientRect(), next = part(el, 'next').getBoundingClientRect(), s = part(el, 'slides').getBoundingClientRect(), e = el.getBoundingClientRect();
     const pk = picks(el)[0].getBoundingClientRect(), dot = getComputedStyle(picks(el)[0], '::before');
     near(prev.width, H, `${f}px: prev is H wide`); near(prev.height, H, `${f}px: prev is H tall`);
@@ -70,7 +84,7 @@ await test('ui-carousel geometry at 10, 14 and 22px: the controls H square, a pi
     near(s.width, e.width, `${f}px: the slides span the element`);
     near(slideOf(el, 'b').getBoundingClientRect().width, s.width, `${f}px: a slide is the width of the slides part`);
     near(prev.left, e.left, `${f}px: prev at the start`); near(e.right, next.right, `${f}px: next at the end`);
-    near(part(el, 'prev').querySelector('svg').getBoundingClientRect().width, I, `${f}px: the caret is an md icon`);
+    near(part(el, "prev").querySelector("svg").getBoundingClientRect().width, token(wrap, "--control-icon-sm"), `${f}px: the caret is a small icon`);
   }
 });
 
@@ -549,3 +563,52 @@ await test('ui-carousel: slides hidden before the selected one are put right at 
 });
 
 window.matchMedia = realMatchMedia;
+
+// ---- The names as phrases (L-231, D127): a page's table for the nearest lang, followed live; an author's own words stay.
+class CarouselLocale extends UIElement {
+  /** @type {import('../core/signals.js').Signal<any>} */
+  source = signal({});
+  #stop = new AbortController();
+  connected() { provideLocale(this, this.source, this.#stop.signal); }
+  disconnected() { this.#stop.abort(); }
+}
+define('carousel-locale', CarouselLocale);
+const FR = { fr: { carouselRole: 'carrousel', slideRole: 'diapositive', slideLabel: 'Diapositive {n}', previousSlide: 'Précédente', nextSlide: 'Suivante', slidePicker: 'Diapositives' } };
+const names = (el) => ({
+  role: el.internals.ariaRoleDescription, prev: part(el, 'prev').getAttribute('aria-label'), next: part(el, 'next').getAttribute('aria-label'), picker: part(el, 'picker').getAttribute('aria-label'),
+  slides: [...part(el, 'slides').children].map((s) => [s.getAttribute('aria-roledescription'), s.getAttribute('aria-label')]), picks: picks(el).map((p) => p.getAttribute('aria-label')),
+});
+
+await test('ui-carousel: with no provider the names are today\'s English, whatever the lang', async () => {
+  const wrap = await mount(`<div lang="fr">${carousel()}</div>`), el = wrap.querySelector('ui-carousel');
+  await settle(el);
+  eq(names(el), { role: 'carousel', prev: 'Previous slide', next: 'Next slide', picker: 'Slides', slides: S.map((_, i) => ['slide', `Slide ${i + 1}`]), picks: S.map((_, i) => `Slide ${i + 1}`) }, 'English');
+  eq(el.items().map((i) => i.label), ['Slide 1', 'Slide 2', 'Slide 3'], 'items');
+});
+
+await test('ui-carousel: under a table for its lang every name is translated, items() too, a live change follows, and an author\'s own names stay', async () => {
+  const wrap = await mount(`<carousel-locale lang="fr"><div style="width:30em"><ui-carousel aria-label="Photos" value="a"><div data-part="slides"><figure value="a" aria-label="Alpha" aria-roledescription="vue">A</figure><figure value="b">B</figure><figure value="c">C</figure></div><span data-part="prev" aria-label="Retour"></span></ui-carousel></div></carousel-locale>`);
+  const prov = wrap.matches('carousel-locale') ? wrap : wrap.querySelector('carousel-locale'), el = prov.querySelector('ui-carousel');
+  await settle(el);
+  eq(names(el).role + names(el).next, 'carouselSuivante'.replace('carousel', 'carousel').replace('Suivante', 'Next slide'), 'English before the table');
+  prov.source.value = { phrases: FR };
+  await settle(el); await settle(el);
+  eq(names(el), { role: 'carrousel', prev: 'Retour', next: 'Suivante', picker: 'Diapositives', slides: [['vue', 'Alpha'], ['diapositive', 'Diapositive 2'], ['diapositive', 'Diapositive 3']], picks: ['Alpha', 'Diapositive 2', 'Diapositive 3'] }, 'translated, the author\'s kept');
+  eq(el.items().map((i) => i.label), ['Alpha', 'Diapositive 2', 'Diapositive 3'], 'items use slideLabel');
+  eq(el.setValue('Diapositive 3'), true, 'an agent reaches a slide by its translated label');
+  prov.source.value = { phrases: { fr: { ...FR.fr, slideLabel: 'Vue {n}', nextSlide: 'Plus' } } };
+  await settle(el); await settle(el);
+  eq([names(el).next, names(el).slides[1][1], names(el).picks[2]], ['Plus', 'Vue 2', 'Vue 3'], 'a live change renames what the kit wrote');
+  prov.source.value = {};
+  await settle(el); await settle(el);
+  eq(names(el).next + names(el).slides[2][1], 'Next slideSlide 3', 'back to English');
+});
+
+await test('ui-carousel: items() names a slide that has no aria-label by the phrase, in the page\'s language, when the kit has not written one yet', async () => {
+  const wrap = await mount(`<carousel-locale lang="fr"><div style="width:30em"><ui-carousel aria-label="Photos" value="a"><div data-part="slides"><figure value="a" aria-labelledby="t">A</figure><figure value="b" aria-labelledby="t">B</figure></div></ui-carousel><span id="t">T</span></div></carousel-locale>`);
+  const prov = wrap.matches('carousel-locale') ? wrap : wrap.querySelector('carousel-locale'), el = prov.querySelector('ui-carousel');
+  prov.source.value = { phrases: FR };
+  await settle(el); await settle(el);
+  eq([...el.querySelectorAll('figure')].map((f) => f.hasAttribute('aria-label')), [false, false], 'the kit writes no label on a slide with aria-labelledby');
+  eq(el.items().map((i) => i.label), ['Diapositive 1', 'Diapositive 2'], 'the phrase is the fallback');
+});

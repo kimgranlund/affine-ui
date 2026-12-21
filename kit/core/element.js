@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * element.js: UIElement, the base every component grows from. It imports signals, html and context.
+ * element.js: UIElement, the base every component grows from. It imports signals.js, html.js, context.js, change.js and locale.js.
  *
  * A component is a light-DOM custom element: the element itself is the control, and its children are the
  * author's. There is no shadow root and no stylesheet in script: a component's CSS is the file beside it.
@@ -16,8 +16,9 @@
  *   define('ui-counter', Counter);
  *
  * Parts: a child marked data-part="name". The author may write it; ensurePart(name) returns theirs, or creates
- * the one declared in `static parts` at the start or the end of the element, marked data-created. A component never moves, wraps or
- * removes a child the author wrote.
+ * the one declared in `static parts` at the start or the end of the element, marked data-created. A part declared `in` another
+ * part (`{ in: 'head' }`) is looked for and created among that part's children, the container ensured first. A component never
+ * moves, wraps or removes a child the author wrote.
  * render() is optional, for an element whose content is all its own: it writes after any children already there.
  *
  * Lifecycle, in order:
@@ -26,8 +27,12 @@
  *   rendered(first)             after each render() has been written to the DOM.
  *   changed(name, value, old)   synchronously, whenever a prop changes from its property or its attribute.
  *   disconnected()              after the element left the document and everything below was stopped.
- * Everything started through this.effect(), this.listen(), this.provide() or this.consume() stops by itself
- * on disconnect. Nothing needs to be undone by hand.
+ * Everything started through this.effect(), this.listen(), this.observe(), this.use(), this.provide() or this.consume() stops by itself
+ * on disconnect. Nothing needs to be undone by hand. A cleanup that throws is reported, and teardown goes on: every other
+ * effect stops, the listeners and behaviours go, the render is undone unless one of its own cleanups throws, and disconnected() runs.
+ *
+ * this.observe(target, init, fn?, { count?, shared? }) → Signal<number>: a MutationObserver owned by the connection, the signal counting its deliveries
+ * (full contract on the method). A component never makes a MutationObserver of its own.
  *
  * `await el.settled` resolves, to undefined, once the effects, the observers' deliveries and the holds the element
  * knows of (hold(promise), for a component) are done; see the getter. It never waits for the network.
@@ -67,6 +72,7 @@ import { signal, computed, effect, scope, untracked, settled, scheduled } from '
 import { render } from './html.js';
 import { provide, consume } from './context.js';
 import { BEFORECHANGE, resolveSource, withSource } from './change.js';
+import { LocaleContext, localeAt, langOf, phraseIn } from './locale.js';
 
 /**
  * @typedef {object} AgentDescriptor
@@ -109,8 +115,8 @@ const coerce = (p, value) => {
 };
 
 /**
- * @typedef {{ tag?: string, at?: 'start' | 'end', attrs?: Record<string, string> }} PartDefinition
- *   A child the element creates when the author wrote none: a plain element, never another component.
+ * @typedef {{ tag?: string, at?: 'start' | 'end', attrs?: Record<string, string>, in?: string }} PartDefinition
+ *   A child the element creates when the author wrote none: a plain element, never another component. `in`: the part it sits in.
  * @typedef {(root: HTMLElement, options?: any) => () => void} Behaviour A plain function that returns its cleanup.
  */
 
@@ -123,6 +129,44 @@ export const define = (tag, ctor) => {
   customElements.define(tag, ctor);
   return true;
 };
+
+/**
+ * The observers `observe(…, true)` shares: one MutationObserver per target and per init, however many elements ask for it.
+ * @type {WeakMap<Node, Map<string, { observer: MutationObserver, members: Set<(records: MutationRecord[]) => void> }>>}
+ */
+const sharedObservers = new WeakMap();
+
+/** @param {MutationObserverInit} init The same init, whatever the order of its filter. */
+const initKey = (init) => JSON.stringify([!!init.childList, !!init.subtree, !!init.attributes, !!init.characterData, !!init.attributeOldValue, !!init.characterDataOldValue, [...(init.attributeFilter ?? [])].sort()]);
+
+/**
+ * Hands `member` the records of the one observer for this target and init, making it the first time. @param {Node} target @param {MutationObserverInit} init
+ * @param {(records: MutationRecord[]) => void} member @returns {{ observer: MutationObserver, stop: () => void }}
+ */
+function joinObserver(target, init, member) {
+  let byInit = sharedObservers.get(target);
+  if (!byInit) sharedObservers.set(target, (byInit = new Map()));
+  const key = initKey(init);
+  let shared = byInit.get(key);
+  if (!shared) {
+    /** @type {Set<(records: MutationRecord[]) => void>} */
+    const members = new Set();
+    const observer = new MutationObserver((records) => { for (const run of [...members]) run(records); });
+    observer.observe(target, init);
+    byInit.set(key, (shared = { observer, members }));
+  }
+  const held = shared;
+  held.members.add(member);
+  return {
+    observer: held.observer,
+    stop: () => {
+      held.members.delete(member);
+      if (held.members.size || byInit.get(key) !== held) return;
+      held.observer.disconnect();
+      byInit.delete(key);
+    },
+  };
+}
 
 /** @type {WeakMap<Function, { props: Record<string, PropOptions>, attributes: Map<string, string> }>} */
 const metas = new WeakMap();
@@ -158,6 +202,22 @@ function metaOf(ctor) {
   return meta;
 }
 
+/** @type {WeakMap<Promise<undefined>, UIElement>} The element each pending period of `settled` belongs to. */
+const periods = new WeakMap();
+
+/** @type {WeakMap<Function, Record<string, import('./locale.js').PhraseDeclaration>>} */
+const phraseTables = new WeakMap();
+/** The phrases of a class and every base class, the nearest class winning. @param {typeof UIElement} ctor */
+function phrasesOf(ctor) {
+  let table = phraseTables.get(ctor);
+  if (!table) {
+    const parent = Object.getPrototypeOf(ctor);
+    table = { ...(parent && parent !== HTMLElement && 'phrases' in parent ? phrasesOf(parent) : {}), ...(Object.hasOwn(ctor, 'phrases') ? ctor.phrases : {}) };
+    phraseTables.set(ctor, table);
+  }
+  return table;
+}
+
 export class UIElement extends HTMLElement {
   /** @type {Record<string, PropDeclaration>} Merged with the props of every base class. */
   static props = {};
@@ -167,6 +227,8 @@ export class UIElement extends HTMLElement {
   static role = null;
   /** @type {AgentDescriptor | null} What an agent may see and do; null: the element is not offered to one. */
   static agent = null;
+  /** @type {Record<string, import('./locale.js').PhraseDeclaration>} The words the element says: a key and its English default, merged with every base class's (locale.js). */
+  static phrases = {};
 
   static get observedAttributes() { return [...metaOf(this).attributes.keys()]; }
 
@@ -191,6 +253,8 @@ export class UIElement extends HTMLElement {
   #wake = null;
   /** @type {Map<string, number>} How many times the change path has written each key: a nested proposal shows as a new count. */
   #written = new Map();
+  /** @type {import('./signals.js').Computed<import('./locale.js').Locale> | null} The locale, consumed on first use and owned by this connection. */
+  #locale = null;
   /** Reads of `settled` while its period was pending: a period that was read during a round goes round again. */
   #reads = 0;
 
@@ -219,8 +283,10 @@ export class UIElement extends HTMLElement {
    * @param {string} name @returns {HTMLElement | null}
    */
   ensurePart(name) {
-    for (const child of this.children) if (child.getAttribute('data-part') === name) return /** @type {HTMLElement} */ (child);
     const definition = /** @type {typeof UIElement} */ (this.constructor).parts[name];
+    const holder = definition?.in ? this.ensurePart(definition.in) : this;
+    if (!holder) return null;
+    for (const child of holder.children) if (child.getAttribute('data-part') === name) return /** @type {HTMLElement} */ (child);
     if (!definition) return null;
     const tag = definition.tag ?? 'span';
     if (tag.includes('-')) throw new Error(`${this.localName}: the part "${name}" must be a plain element, not <${tag}>`);
@@ -228,7 +294,7 @@ export class UIElement extends HTMLElement {
     created.setAttribute('data-part', name);
     created.setAttribute('data-created', '');
     for (const [attribute, value] of Object.entries(definition.attrs ?? {})) created.setAttribute(attribute, value);
-    if (definition.at === 'start') this.prepend(created); else this.append(created);
+    if (definition.at === 'start') holder.prepend(created); else holder.append(created);
     return created;
   }
 
@@ -299,16 +365,12 @@ export class UIElement extends HTMLElement {
     // A move inside one task (append elsewhere) arrives as disconnect then connect: wait a microtask before tearing down.
     queueMicrotask(() => {
       if (this.isConnected || !this.#scope) return;
-      try {
-        this.#scope.dispose();
-        this.#abort?.abort();
-        this.#unrender?.();
-      } finally {
-        // An effect cleanup that throws still ends the period and clears the holds; its error surfaces as before.
-        this.#scope = this.#abort = this.#unrender = null;
-        this.#holds.clear();
-        this.#wake?.();
-      }
+      // Each step is guarded on its own: one that throws is reported, and the rest still run.
+      const steps = [() => this.#scope?.dispose(), () => this.#abort?.abort(), () => this.#unrender?.()];
+      for (const step of steps) { try { step(); } catch (error) { reportError(error); } }
+      this.#scope = this.#abort = this.#unrender = this.#locale = null;
+      this.#holds.clear();
+      this.#wake?.();
       this.disconnected();
     });
   }
@@ -348,6 +410,38 @@ export class UIElement extends HTMLElement {
     target.addEventListener(type, handler, { ...options, signal: this.#need('listen').abort.signal });
   }
 
+  /**
+   * A MutationObserver owned by this connection: it watches `target` with `init`, and stops with the element. It returns a signal that
+   * counts the deliveries, for an effect or a computed to read (`this.observe(this, { childList: true })` and read `.value` where the
+   * items are read); `.observer` is the MutationObserver itself, for `takeRecords()` or to watch another target (carousel).
+   * `fn(records)` runs inside each delivery, in the order the observers were made, before the count moves, so the same `settled`
+   * that waits for a mutation observer waits for it; returning `false` leaves that delivery out of the count. A signal in `fn`'s place
+   * `{ count }` names the signal to count in, for a class that reads its own before it connects (a getter). With `{ shared: true }`
+   * the observer is one per `target` and `init` for every element that asks (a root a page's controls all watch for one attribute):
+   * each member's `fn` gets every record and picks its own, and the last to stop disconnects it; never disconnect `.observer` of a
+   * shared one. It needs a connected element.
+   * @param {Node} target @param {MutationObserverInit} init
+   * @param {(records: MutationRecord[]) => unknown} [fn] @param {{ count?: import('./signals.js').Signal<number>, shared?: boolean }} [options]
+   * `.stop()` ends it before the element does: an observer an effect makes returns it as the effect's cleanup.
+   * @returns {import('./signals.js').Signal<number> & { observer: MutationObserver, stop: () => void }}
+   */
+  observe(target, init, fn, { count = signal(0), shared = false } = {}) {
+    const { abort } = this.#need('observe');
+    /** @param {MutationRecord[]} records */
+    const heard = (records) => { if (fn?.(records) !== false) count.value++; };
+    let observer, end;
+    if (shared) ({ observer, stop: end } = joinObserver(target, init, heard));
+    else {
+      observer = new MutationObserver(heard);
+      observer.observe(target, init);
+      end = () => observer.disconnect();
+    }
+    let over = false;
+    const stop = () => { if (over) return; over = true; abort.signal.removeEventListener('abort', stop); end(); };
+    abort.signal.addEventListener('abort', stop);
+    return Object.assign(count, { observer, stop });
+  }
+
   /** Mounts a behaviour on this element; it is removed on disconnect. @param {Behaviour} behaviour @param {unknown} [options] */
   use(behaviour, options) {
     this.#need('use').abort.signal.addEventListener('abort', behaviour(this, options), { once: true });
@@ -358,9 +452,25 @@ export class UIElement extends HTMLElement {
     return provide(this, context, value, this.#need('provide').abort.signal);
   }
 
-  /** The nearest provider's value above this element, as a computed; the context's fallback when there is none. @template T @param {import('./context.js').Context<T>} context */
+  /** The nearest provider's value above this element, as a computed owned by this connection; the context's fallback when there is none. @template T @param {import('./context.js').Context<T>} context */
   consume(context) {
-    return consume(this, context, this.#need('consume').abort.signal);
+    const { scope, abort } = this.#need('consume');
+    return scope.run(() => consume(this, context, abort.signal));
+  }
+
+  /** The locale in force here, as a computed owned by this connection (read `.value` in an effect to follow it). Needs a connected element. */
+  get locale() {
+    return (this.#locale ??= this.consume(LocaleContext));
+  }
+
+  /**
+   * One of the element's phrases (`static phrases`, locale.js): the page's table for the nearest `lang`, else the class's English.
+   * Read in an effect or a template it follows a change of the locale; unconnected it is a one-time read. An unknown key throws.
+   * @param {string} key @param {Record<string, unknown>} [params]
+   */
+  phrase(key, params) {
+    const locale = this.#scope ? this.locale.value : localeAt(this);
+    return phraseIn(locale, langOf(this), key, params, phrasesOf(/** @type {typeof UIElement} */ (this.constructor)));
   }
 
   /**
@@ -426,6 +536,10 @@ export class UIElement extends HTMLElement {
    * hands out never resolves before the effects and observers started by what came before the read have run. Reads stop, rounds
    * stop. A period ends when the element is torn down after leaving (holds are cleared then), never by a reconnect: a read on
    * the element once it is back starts a new period. A disconnected element is settled at once. It never waits for the network.
+   * Limits: a loop that awaits `settled` until something a task makes true (`while (!cond) await el.settled`, or `.then(again)`)
+   * never yields to that task, because the period is made of microtasks: wait for a task or a frame there. It waits for no
+   * observer but a MutationObserver (ui-select's IntersectionObserver is not waited for). A promise derived from it
+   * (`el.settled.then(f)`) is not told from any other promise, so hold() cannot refuse it.
    * @returns {Promise<undefined>}
    */
   get settled() {
@@ -452,6 +566,7 @@ export class UIElement extends HTMLElement {
       }
       return undefined;
     })());
+    periods.set(period, this);
     return period;
   }
 
@@ -460,16 +575,35 @@ export class UIElement extends HTMLElement {
    * as effect() and listen() do, and it throws a TypeError for anything that is not a promise (nothing is added then). A thenable is adopted once, as Promise.resolve does: one that throws is a rejection, released and reported. Holds clear on
    * disconnect. The release holds the element weakly, so a promise that outlives a removed element does not keep it. A rejection is
    * released and then reported again as unhandled: hold cannot tell whether the author handled it, and does not hide it.
+   * It throws a TypeError, and adds nothing, for this element's own pending `settled` and for any element's `settled` whose holds
+   * lead back to this element (a wait that would never end); holding another element's `settled` one way is allowed. A promise
+   * derived from `settled` is not detected.
    * @param {Promise<unknown>} promise
    */
   hold(promise) {
     this.#need('hold');
     if (typeof /** @type {any} */ (promise)?.then !== 'function') throw new TypeError(`${this.localName}: hold() needs a promise`);
     const held = Promise.resolve(promise);
+    if (this.#leadsBack(held, new Set())) throw new TypeError(`${this.localName}: hold() would wait for its own settled`);
     this.#holds.add(held);
     const ref = new WeakRef(this);
     const release = () => { ref.deref()?.#holds.delete(held); };
     held.then(release, (reason) => { release(); throw reason; });
+  }
+
+  /**
+   * Whether `promise` is a pending period of this element, or of one whose holds lead back to this element.
+   * @param {Promise<unknown>} promise @param {Set<UIElement>} seen
+   * @returns {boolean}
+   */
+  #leadsBack(promise, seen) {
+    const owner = periods.get(/** @type {Promise<undefined>} */ (promise));
+    if (!owner || owner.#period !== promise) return false;
+    if (owner === this) return true;
+    if (seen.has(owner)) return false;
+    seen.add(owner);
+    for (const next of owner.#holds) if (this.#leadsBack(next, seen)) return true;
+    return false;
   }
 
   /** @param {string} what */

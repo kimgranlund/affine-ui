@@ -1,0 +1,6 @@
+<!doctype html><style>
+@property --F { syntax: '<length>'; inherits: true; initial-value: 0px; }
+html { font-size: 14px; }
+#a { --F: 1em; height: calc(4 * var(--F) - 26px); width: 10px; background: red; }
+#b { --G: 1em; height: calc(4 * var(--G) - 26px); width: 10px; background: blue; }
+</style><div id="a"></div><div id="b"></div>

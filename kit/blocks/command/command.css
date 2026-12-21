@@ -1,33 +1,127 @@
-/* <block-command>: a command palette. Its dialog is the dialog recipe, one measure wide, holding a ui-combobox whose list is the commands.
-   The block draws a group's aria-label as its heading and hides a group with no command shown (data-empty, written by the block).
-   The heading is a ::before at the label size, so its em fallbacks are written over 14px (the label at 16px): calc(7em / 14) is one margin.
-   The dialog hangs one --page-margin from the top, not centred, and the list is capped by the room under the box (100% of the area the combobox
-   places it in, less one gap above and one below), so it always fits below the text being typed and never slides over it.
-   The list is the combobox's own popover under the box. No shadow anywhere: an edge, a gap and the ground. Contract: command.manifest.ts. */
+/* <block-command>: a command palette. Its dialog is the dialog pattern, one measure wide, a set height, its corner the surface radius, and holds,
+   top to bottom: the field, the filters, the list and the footer. Everything sits one margin (M) in from the dialog's sides (the user, L-103: "too much padding/inset now";
+   it was one slot, S, since 2026-11-27).
+   The field is the ui-combobox as a bare line across the dialog's top, H + 2M tall: no border, no ground, no chevron and, while it can be typed in, no focus ring (the user:
+   "don't use focus rect on input field focus": the caret and the open palette show focus), its text at the title size, its leading icon and
+   its text where a command's icon and text are, and a rule in the line role under it. The ends are cells (D85, D86, docs/model.md "End cells")
+   at the control height H, not at a row's H + M, whose half is a fractional pixel wherever M is odd: a row keeps the option's own cells (an icon
+   cell H, an empty end H / 2) in its H + M height, and the field pads by the list's margin and gives the combobox the same (--block-command-cell-width
+   for its icon cell, half of it for an empty end, also the end before the close room, since its chevron is not drawn). A row's text and the
+   field's then start M + H / 2 in, or M + H after an icon. The close part, a quiet icon button, is centred in the
+   field's row, one M from the end edge.
+   The filters (a ui-toggle-group) sit one M in and one M under the rule, on one line that scrolls sideways where the chips do not fit (a wrapped row would change the set height; the scroll bar is hidden, the chips are Tab stops).
+   The dialog keeps one slot from the viewport's sides at most (--block-command-inset), so a narrow screen gives it room.
+   The list is the combobox's embedded list, placed by this sheet: flush in the dialog from under the field (and the filters) to the footer (or
+   the dialog's bottom), no border or ground of its own, the rows one M in from each side and one M from its ends, where its transparent border
+   keeps rows scrolled under it off the rule. A row is H + M tall with the control radius; the active one is filled with the hover ground
+   (neutral, as both references), and an end part is muted. A group's aria-label is its heading, a quiet label one M under the group above and
+   one M over its first row; a group with no command shown is hidden (data-empty, written by the block).
+   The empty part, while :state(empty), is one quiet row in the list's place. The footer is H + 2M under a rule, its key hints quiet, one M in; hints that do not fit on its one line wrap to a line below the footer's clip, so the first ones stay (the essential ones: move, run).
+   The set height: the dialog's two borders, the field (H + 2M), the filters (H + M), the list's eight rows inside a margin at each end
+   (8(H + M) + 2M) and the footer (H + 2M + B): 11H + 15M + 3B, whichever parts are written, so the list takes what a missing part leaves.
+   It hangs one --page-margin from the top, and on a short viewport it is capped at the viewport less a top on each side, the list with it.
+   The field's text is at the title size, so a fallback that resolves on it is written over 18 (the title at 16px text); a group heading's is a
+   ::before at the label size, written over 14. No shadow under Flat: an edge and the ground; a material that casts gives the dialog its own.
+   Contract: command.manifest.ts. */
 
 @layer kit {
   /* tokens */
   block-command {
-    --_block-command-width: var(--block-command-width, var(--shell-measure, 44em));
-    --_block-command-padding: var(--block-command-padding, calc(var(--surface-padding, 1.5em) - var(--border, 1px)));
+    --_block-command-width: var(--block-command-width, var(--layout-measure, 44em));
+    --_block-command-height: var(--block-command-height, calc(11 * var(--control-height, 2.375em) + 15 * var(--control-margin, 0.4375em) + 3 * var(--control-border, 1px)));
     --_block-command-top: var(--block-command-top, var(--page-margin, 2.375em));
-    --_block-command-list-max-height: var(--block-command-list-max-height, calc(8 * var(--control-height, 2.375em) + 2 * var(--margin, 0.4375em)));
-    --_block-command-list-gap: var(--block-command-list-gap, var(--margin, 0.4375em));
-    --_block-command-group-gap: var(--block-command-group-gap, var(--margin, 0.4375em));
-    --_block-command-group-padding-inline: var(--block-command-group-padding-inline, var(--margin, calc(7em / 14)));
-    --_block-command-group-font-size: var(--block-command-group-font-size, var(--text-label, 0.875em));
-    --_block-command-group-line-height: var(--block-command-group-line-height, var(--line-label, calc(22em / 14)));
+    --_block-command-inset: var(--block-command-inset, var(--control-slot, 1.5em));
+    --_block-command-radius: var(--block-command-radius, var(--radius-surface, 1.1875em));
+    --_block-command-field-height: var(--block-command-field-height, calc(var(--control-height, 2.375em) + 2 * var(--control-margin, 0.4375em)));
+    --_block-command-field-padding-inline: var(--block-command-field-padding-inline, var(--control-margin, 0.4375em));
+    --_block-command-field-close-room: var(--block-command-field-close-room, calc(var(--control-height, 2.375em) + var(--control-margin, 0.4375em)));
+    --_block-command-field-font-size: var(--block-command-field-font-size, var(--type-title, 1.125em));
+    --_block-command-field-line-height: var(--block-command-field-line-height, var(--type-line-title, calc(26em / 18)));
+    --_block-command-rule-width: var(--block-command-rule-width, var(--control-border, 1px));
+    --_block-command-rule-color: var(--block-command-rule-color, var(--color-line, gainsboro));
+    --_block-command-close-inset: var(--block-command-close-inset, var(--control-margin, 0.4375em));
+    --_block-command-filters-height: var(--block-command-filters-height, calc(var(--control-height, 2.375em) + var(--control-margin, 0.4375em)));
+    --_block-command-filters-padding: var(--block-command-filters-padding, var(--control-margin, 0.4375em));
+    --_block-command-list-padding: var(--block-command-list-padding, var(--control-margin, 0.4375em));
+    --_block-command-list-end: var(--block-command-list-end, var(--control-margin, 0.4375em));
+    --_block-command-row-height: var(--block-command-row-height, calc(var(--control-height, 2.375em) + var(--control-margin, 0.4375em)));
+    --_block-command-empty-end-width: var(--block-command-empty-end-width, var(--control-margin, 0.4375em));
+    --_block-command-cell-width: var(--block-command-cell-width, var(--control-height, 2.375em));
+    --_block-command-row-radius: var(--block-command-row-radius, var(--radius-control, 0.625em));
+    --_block-command-active-bg: var(--block-command-active-bg, var(--color-hover, gainsboro));
+    --_block-command-end-fg: var(--block-command-end-fg, var(--color-muted, dimgray));
+    --_block-command-group-gap: var(--block-command-group-gap, var(--control-margin, 0.4375em));
+    --_block-command-group-padding-inline: var(--block-command-group-padding-inline, var(--control-margin, calc(7em / 14)));
+    --_block-command-group-padding-bottom: var(--block-command-group-padding-bottom, var(--control-margin, calc(7em / 14)));
+    --_block-command-group-font-size: var(--block-command-group-font-size, var(--type-label, 0.875em));
+    --_block-command-group-line-height: var(--block-command-group-line-height, var(--type-line-label, calc(22em / 14)));
     --_block-command-group-font-weight: var(--block-command-group-font-weight, 500);
     --_block-command-group-fg: var(--block-command-group-fg, var(--color-muted, dimgray));
+    --_block-command-empty-padding-inline: var(--block-command-empty-padding-inline, calc(2 * var(--control-margin, 0.4375em)));
+    --_block-command-empty-line-height: var(--block-command-empty-line-height, calc(var(--control-height, 2.375em) + var(--control-margin, 0.4375em)));
+    --_block-command-empty-fg: var(--block-command-empty-fg, var(--color-muted, dimgray));
+    --_block-command-footer-height: var(--block-command-footer-height, calc(var(--control-height, 2.375em) + 2 * var(--control-margin, 0.4375em) + var(--control-border, 1px)));
+    --_block-command-footer-padding-inline: var(--block-command-footer-padding-inline, var(--control-margin, 0.4375em));
+    --_block-command-footer-gap: var(--block-command-footer-gap, var(--control-row-gap, 0.875em));
+    --_block-command-footer-hint-gap: var(--block-command-footer-hint-gap, var(--control-margin, 0.4375em));
+    --_block-command-footer-fg: var(--block-command-footer-fg, var(--color-muted, dimgray));
   }
   block-command { display: contents; box-shadow: none; }
   block-command[hidden] { display: none !important; }
-  block-command > dialog.dialog { box-sizing: border-box; width: var(--_block-command-width); padding: var(--_block-command-padding); box-shadow: none;
-    margin-block: var(--_block-command-top) auto; }
-  block-command > dialog.dialog > ui-combobox { box-shadow: none; }
-  block-command > dialog.dialog > ui-combobox > [data-part="list"] { max-height: min(var(--_block-command-list-max-height), calc(100% - 2 * var(--_block-command-list-gap))); }
+
+  /* The dialog: no padding (the parts pad themselves), a column, clipped, so the field's ring shows only its lower edge. */
+  block-command > dialog.dialog { box-sizing: border-box; width: var(--_block-command-width); height: var(--_block-command-height); max-height: calc(100% - 2 * var(--_block-command-top)); max-width: calc(100% - 2 * var(--_block-command-inset));
+    padding: 0; margin-block: var(--_block-command-top) auto; overflow: hidden; border-radius: var(--_block-command-radius); }
+  block-command > dialog.dialog[open] { display: flex; flex-direction: column; gap: 0; }
+
+  /* The field: the combobox as a bare line, the list's containing block being the dialog. */
+  block-command > dialog.dialog > ui-combobox { position: static; flex: none; height: var(--_block-command-field-height); padding-inline: var(--_block-command-field-padding-inline);
+    border: 0; border-radius: 0; background: none; box-shadow: 0 var(--_block-command-rule-width) 0 0 var(--_block-command-rule-color); }
+  /* Its cells are the palette's: a leading icon one cell wide, an empty start half of one; the empty start is one margin, so with the field's padding the text sits 2M in (D112), where a row's does. The text takes the field's size and line, through the combobox's own public properties. */
+  block-command > dialog.dialog > ui-combobox { --combobox-cell-width: var(--_block-command-cell-width); --combobox-text-font-size: var(--_block-command-field-font-size); --combobox-text-line-height: var(--_block-command-field-line-height); }
+  block-command > dialog.dialog > ui-combobox:not(:state(affix-start))::before { width: var(--_block-command-empty-end-width); }
+  /* Its end holds no drawn chevron, so it is an empty end: one margin before the text stops. */
+  block-command > dialog.dialog > ui-combobox::after { content: ""; flex: none; width: var(--_block-command-empty-end-width); }
+  /* The caret shows focus while the field can be typed in; a read-only field has no caret, so it keeps the combobox's own ring. */
+  block-command:state(caret-focus) > dialog.dialog > ui-combobox { outline: none; }
+  block-command > dialog.dialog:has(> [data-part="close"]:not([hidden])) > ui-combobox { padding-inline-end: var(--_block-command-field-close-room); }
+  block-command > dialog.dialog > ui-combobox > [data-part="chevron"] { display: none; }
+
+  /* The close part: in the field's row, one margin from the top and the end edge. */
+  block-command > dialog.dialog > [data-part="close"] { position: absolute; top: var(--_block-command-close-inset); inset-inline-end: var(--_block-command-close-inset); }
+
+  /* The filters: one line, one margin in and under the rule. */
+  block-command > dialog.dialog > [data-part="filters"] { box-sizing: border-box; flex: none; flex-wrap: nowrap; height: var(--_block-command-filters-height);
+    padding: var(--_block-command-filters-padding) var(--_block-command-filters-padding) 0; overflow-x: auto; scrollbar-width: none; }
+  block-command > dialog.dialog > [data-part="filters"]::-webkit-scrollbar { display: none; }
+  block-command > dialog.dialog > [data-part="filters"] > * { flex: none; }
+
+  /* The list and the empty line: in the list's place, from under the field (and the filters) to the footer (or the dialog's bottom). */
+  block-command > dialog.dialog > ui-combobox > [data-part="list"], block-command > dialog.dialog > [data-part="empty"] { position: absolute; inset: var(--_block-command-field-height) 0 0; }
+  block-command > dialog.dialog:has(> [data-part="filters"]:not([hidden])) > ui-combobox > [data-part="list"],
+  block-command > dialog.dialog:has(> [data-part="filters"]:not([hidden])) > [data-part="empty"] { top: calc(var(--_block-command-field-height) + var(--_block-command-filters-height)); }
+  block-command > dialog.dialog:has(> [data-part="footer"]:not([hidden])) > ui-combobox > [data-part="list"],
+  block-command > dialog.dialog:has(> [data-part="footer"]:not([hidden])) > [data-part="empty"] { bottom: var(--_block-command-footer-height); }
+  block-command > dialog.dialog > ui-combobox > [data-part="list"] { margin: 0; max-height: none; padding: 0 var(--_block-command-list-padding);
+    border: 0 solid transparent; border-block-width: var(--_block-command-list-end); border-radius: 0; background: none; box-shadow: none; backdrop-filter: none; scroll-padding-block: 0; }
+  /* A row is one control and a margin tall, its end cell one cell wide (the leading icon's), through the option's own public properties. */
+  block-command > dialog.dialog > ui-combobox > [data-part="list"] ui-option { --option-height: var(--_block-command-row-height); --option-cell-width: var(--_block-command-cell-width); --option-radius: var(--_block-command-row-radius); --option-end-fg: var(--_block-command-end-fg); --option-active-bg: var(--_block-command-active-bg); }
+
+  /* Groups: a quiet heading one margin under what is above; one with nothing shown is not drawn. */
   block-command [role="group"] { padding-block-start: var(--_block-command-group-gap); }
   block-command [role="group"][data-empty] { display: none; }
   block-command [role="group"][aria-label]::before { content: attr(aria-label); display: block; padding-inline: var(--_block-command-group-padding-inline);
-    color: var(--_block-command-group-fg); font-size: var(--_block-command-group-font-size); line-height: var(--_block-command-group-line-height); font-weight: var(--_block-command-group-font-weight); }
+    padding-block-end: var(--_block-command-group-padding-bottom); color: var(--_block-command-group-fg); font-size: var(--_block-command-group-font-size); line-height: var(--_block-command-group-line-height); font-weight: var(--_block-command-group-font-weight); }
+
+  /* The empty line: drawn only while nothing is shown, where the first row would be. */
+  block-command > dialog.dialog > [data-part="empty"] { bottom: auto; margin: 0; padding: var(--_block-command-list-end) var(--_block-command-empty-padding-inline) 0;
+    line-height: var(--_block-command-empty-line-height); color: var(--_block-command-empty-fg); }
+  block-command:not(:state(empty)) > dialog.dialog > [data-part="empty"] { display: none; }
+
+  /* The footer: at the bottom under a rule, one control tall, its hints on one line. */
+  block-command > dialog.dialog > [data-part="footer"] > * { display: flex; align-items: center; gap: var(--_block-command-footer-hint-gap); height: calc(var(--_block-command-footer-height) - var(--_block-command-rule-width)); }
+  block-command > dialog.dialog > [data-part="footer"] { box-sizing: border-box; display: flex; flex: none; align-items: center; gap: var(--_block-command-footer-gap);
+    flex-wrap: wrap; align-content: flex-start; column-gap: var(--_block-command-footer-gap); row-gap: 0;
+    height: var(--_block-command-footer-height); margin-block-start: auto; padding-inline: var(--_block-command-footer-padding-inline); overflow: hidden; white-space: nowrap;
+    border-block-start: var(--_block-command-rule-width) solid var(--_block-command-rule-color); color: var(--_block-command-footer-fg); }
 }

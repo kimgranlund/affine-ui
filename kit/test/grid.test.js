@@ -1,6 +1,6 @@
 // Tests of ui-grid (kit/components/grid): the first sibling of the structures family in docs/loops/parity/plan.md. Keys and clicks are
 // trusted, through drive(). Each assertion states the opposite first where there is one. The fixtures have three rows and three columns
-// at least and start from a middle cell, so a wrong path lands somewhere else. The table recipes' CSS is loaded here.
+// at least and start from a middle cell, so a wrong path lands somewhere else. The table patterns' CSS is loaded here.
 import '../components/grid/grid.define.js';
 import '../components/treegrid/treegrid.define.js';
 import '../components/tabs/tabs.define.js';
@@ -11,7 +11,7 @@ import { settled } from '../core/signals.js';
 
 for (const id of ['table', 'index']) {
   await new Promise((resolve, reject) => {
-    const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL(`../recipes/${id}/${id}.css`, import.meta.url).href });
+    const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL(`../patterns/${id}/${id}.css`, import.meta.url).href });
     link.addEventListener('load', resolve, { once: true });
     link.addEventListener('error', () => reject(new Error(`${id}.css did not load`)), { once: true });
     document.head.append(link);
@@ -185,13 +185,15 @@ await test('ui-grid: under direction rtl, Right and Left are mirrored', async ()
   eq(cell(2, 1).getBoundingClientRect().left < cell(2, 0).getBoundingClientRect().left, true, 'the next cell is drawn to the left');
 });
 
-await test('ui-grid: the focused cell draws the ring inside itself; no other cell does', async () => {
+await test('ui-grid: the focused cell draws the ring on its own edge (no offset, D66), and --grid-focus-offset moves it; no other cell does', async () => {
   await mount(around(GRID));
   eq(getComputedStyle(cell(2, 1)).outlineStyle, 'none', 'no ring before focus');
   await into();
   await keys('ArrowDown', 'ArrowDown', 'ArrowRight');
   const st = getComputedStyle(cell(2, 1));
-  eq([at(), st.outlineStyle !== 'none', parseFloat(st.outlineOffset) < 0, getComputedStyle(cell(2, 0)).outlineStyle], ['c2-1', true, true, 'none'], 'a ring on the focused cell, inside it');
+  eq([at(), st.outlineStyle !== 'none', st.outlineOffset, getComputedStyle(cell(2, 0)).outlineStyle], ['c2-1', true, '0px', 'none'], 'a ring on the focused cell, on its edge');
+  cell(2, 1).closest('ui-grid').style.setProperty('--grid-focus-offset', '-2px');
+  eq(getComputedStyle(cell(2, 1)).outlineOffset, '-2px', 'a page\'s offset moves it inside');
 });
 
 await test('ui-grid: a hidden grid is not drawn', async () => {
@@ -342,7 +344,11 @@ await test('ui-grid: a grid or a treegrid in a cell settles, is one stop of the 
     for (let i = 0; i < 4 && at() !== 'after'; i++) { await keys('Tab'); seen.push(at() === 'after' ? 'after' : /^(td|th)$/.test(document.activeElement.localName) ? (document.activeElement.id.startsWith('i') ? 'inner' : 'cell') : 'other'); }
     eq(seen, ['cell', 'after'], `${tag} in a cell: Tab order is the outer first cell, then after`);
     await focusOn(cell(2, 1)); await keys('Enter');
-    eq(at(), 'i0', `${tag} in a cell: Enter goes into it, to its first cell`);
+    if (tag === 'ui-treegrid') {
+      // A treegrid's rows take focus (L-043), and its first focusable item is its first row: Enter lands there.
+      eq([document.activeElement.localName, document.activeElement.contains($('#i0'))], ['tr', true], `${tag} in a cell: Enter goes into it, to its first row`);
+      await keys('ArrowRight'); eq(at(), 'i0', `${tag} in a cell: Right from the row (a leaf) to its first cell`);
+    } else eq(at(), 'i0', `${tag} in a cell: Enter goes into it, to its first cell`);
     await keys('ArrowRight'); eq(at(), 'i1', `${tag} in a cell: the inner grid's own keys work`);
     await keys('Escape'); eq(at(), 'c2-1', `${tag} in a cell: Escape back to the outer cell`);
   }

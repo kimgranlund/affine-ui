@@ -1,46 +1,154 @@
 /* <ui-combobox>: a text box, as ui-input's, and the author's list of ui-option rows, which opens under it in the top layer.
-   Source of this component's look. Contract: combobox.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md.
-   The text part's own rules are in ../text/text.css, the rows' in ../option/option.css. The list is placed by CSS anchor positioning
+   Source of this component's look. Contract: combobox.manifest.ts. A page links this file, after its base's; see kit/CONTEXT.md.
+   The text part's own rules are in ../text-field/text-field.css, the rows' in ../option/option.css. The list is placed by CSS anchor positioning
    (../../core/popup.js states what it must carry): under the box at its start edge, at least as wide, above it when it does not fit below.
-   Its padding is one margin inside the border, so a row's text, one margin in, lines up with the box's text, two margins in. */
+   Its padding is one margin inside the border (the inset and the border), so a row, one margin in, has its text 2M from the
+   list's edge, on the box's text line (D112). The ends are cells (D85, docs/model.md "End cells"): the chevron part, created after the text, fills an
+   end cell H square from the outer edge (its press area), and so does a leading icon, each inside the border; a start with nothing is two margins (D112). The box has
+   no padding of its own; the element marks which ends hold an affix (:state(affix-start), :state(affix-end), ../text-field/text-field.js). */
 @layer kit {
   /* tokens */
   ui-combobox {
     --_combobox-height: var(--combobox-height, var(--control-height, 2.375em));
-    --_combobox-padding-inline: var(--combobox-padding-inline, var(--inset, 0.375em));
-    --_combobox-border-width: var(--combobox-border-width, var(--border, 1px));
-    --_combobox-border-color: var(--combobox-border-color, var(--color-edge, lightgray));
-    --_combobox-radius: var(--combobox-radius, var(--control-radius, 0.625em));
-    --_combobox-bg: var(--combobox-bg, var(--color-paper, whitesmoke));
+    --_combobox-cell-width: var(--combobox-cell-width, calc(var(--_combobox-height) - 2 * var(--_combobox-border-width)));
+    --_combobox-end-width: var(--combobox-end-width, calc(var(--control-text-edge, 0.875em) - var(--_combobox-border-width)));
+    --_combobox-border-width: var(--combobox-border-width, var(--control-border, 1px));
+    --_combobox-border-color: var(--combobox-border-color, var(--materials-relief-flush-edge, transparent));
+    --_combobox-hover-border-color: var(--combobox-hover-border-color, var(--combobox-border-color, var(--materials-relief-flush-edge-hover, transparent)));
+    --_combobox-hover-bg: var(--combobox-hover-bg, var(--combobox-bg, var(--materials-relief-flush-ground-hover, var(--color-field-hover, gainsboro))));
+    --_combobox-radius: var(--combobox-radius, var(--radius-control, 0.625em));
+    --_combobox-corner-shape: var(--combobox-corner-shape, var(--radius-corner-style, round));
+    --_combobox-bg: var(--combobox-bg, var(--materials-relief-flush-ground, var(--color-field, gainsboro)));
     --_combobox-fg: var(--combobox-fg, var(--color-ink, black));
-    --_combobox-focus-ring: var(--combobox-focus-ring, var(--focus-ring, 2px solid deepskyblue));
-    --_combobox-focus-offset: var(--combobox-focus-offset, 2px);
-    --_combobox-text-padding-inline: var(--combobox-text-padding-inline, var(--margin, 0.4375em));
-    --_combobox-placeholder-fg: var(--combobox-placeholder-fg, var(--color-muted, dimgray));
-    --_combobox-user-invalid-border-color: var(--combobox-user-invalid-border-color, var(--color-bad, crimson));
-    --_combobox-disabled-opacity: var(--combobox-disabled-opacity, 0.45);
-    --_combobox-list-offset: var(--combobox-list-offset, var(--margin, 0.4375em));
-    --_combobox-list-padding: var(--combobox-list-padding, var(--inset, 0.375em));
-    --_combobox-list-max-height: var(--combobox-list-max-height, calc(8 * var(--control-height, 2.375em) + 2 * var(--margin, 0.4375em)));
-    --_combobox-list-border-color: var(--combobox-list-border-color, var(--color-edge, lightgray));
-    --_combobox-list-radius: var(--combobox-list-radius, var(--control-radius, 0.625em));
-    --_combobox-list-bg: var(--combobox-list-bg, var(--color-paper, whitesmoke));
+    --_combobox-text-font-size: var(--combobox-text-font-size, inherit);
+    --_combobox-text-line-height: var(--combobox-text-line-height, inherit);
+    --_combobox-focus-ring: var(--combobox-focus-ring, var(--color-focus-ring, 2px solid steelblue));
+    --_combobox-focus-offset: var(--combobox-focus-offset, 0px);
+    --_combobox-completion-fg: var(--combobox-completion-fg, var(--color-faint, darkgray));
+    --_combobox-placeholder-fg: var(--combobox-placeholder-fg, var(--color-faint, darkgray));
+    --_combobox-user-invalid-border-color: var(--combobox-user-invalid-border-color, var(--color-critical, indianred));
+    --_combobox-disabled-opacity: var(--combobox-disabled-opacity, var(--control-disabled-opacity, 0.45));
+    --_combobox-list-offset: var(--combobox-list-offset, var(--control-margin, 0.4375em));
+    --_combobox-list-padding: var(--combobox-list-padding, var(--control-inset, 0.375em));
+    --_combobox-list-max-height: var(--combobox-list-max-height, calc(8 * var(--control-height, 2.375em) + 2 * var(--control-margin, 0.4375em)));
+    --_combobox-list-min-height: var(--combobox-list-min-height, calc(var(--control-height, 2.375em) + 2 * var(--control-margin, 0.4375em)));
+    --_combobox-list-border-color: var(--combobox-list-border-color, var(--materials-relief-floating-edge, var(--color-edge, lightgray)));
+    --_combobox-list-radius: var(--combobox-list-radius, var(--radius-control, 0.625em));
+    --_combobox-list-bg: var(--combobox-list-bg, var(--materials-relief-floating-ground, var(--color-over-2, white)));
     --_combobox-list-fg: var(--combobox-list-fg, var(--color-ink, black));
+    --_combobox-list-step: var(--combobox-list-step, var(--popup-step, 2.375em));
+    --_combobox-list-cap: var(--combobox-list-cap, var(--popup-cap, 28.5em));
+    --_combobox-icon-fg: var(--combobox-icon-fg, var(--color-muted, dimgray));
+    --_combobox-chevron-size: var(--combobox-chevron-size, var(--control-slot, 1.5em));
+    --_combobox-chevron-fg: var(--combobox-chevron-fg, var(--color-faint, darkgray));
+    --_combobox-chevron-glyph-size: var(--combobox-chevron-glyph-size, var(--control-icon-sm, 1em));
+    --_combobox-shadow: var(--combobox-shadow, var(--materials-relief-flush-shadow, none));
+    --_combobox-list-flush-end-width: var(--combobox-list-flush-end-width, calc(var(--control-text-edge, 0.875em) - var(--_combobox-border-width)));
+    --_combobox-list-flush-max-height: var(--combobox-list-flush-max-height, calc(8 * var(--control-height, 2.375em) + 2 * var(--_combobox-border-width)));
+    --_combobox-list-flush-min-height: var(--combobox-list-flush-min-height, calc(var(--control-height, 2.375em) + 2 * var(--_combobox-border-width)));
+    --_combobox-list-shadow: var(--combobox-list-shadow, var(--materials-relief-floating-shadow, none));
+    --_combobox-list-filter: var(--combobox-list-filter, var(--materials-relief-floating-filter, none));
+    --_combobox-list-rim: var(--combobox-list-rim, linear-gradient(to bottom right, var(--materials-relief-floating-lit) calc(50% - var(--materials-relief-floating-blend) * calc(var(--_combobox-list-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_combobox-list-radius))))), var(--materials-relief-floating-shade) calc(50% + var(--materials-relief-floating-blend) * calc(var(--_combobox-list-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_combobox-list-radius)))))) border-box border-area no-repeat,);
+    --_combobox-multiple-padding-block: var(--combobox-multiple-padding-block, var(--control-inset, 0.375em));
+    --_combobox-multiple-row-gap: var(--combobox-multiple-row-gap, var(--control-gutter, 0.4375em));
+    --_combobox-multiple-text-min-width: var(--combobox-multiple-text-min-width, calc(2 * var(--control-height, 2.375em)));
+    --_combobox-multiple-selected-bg: var(--combobox-multiple-selected-bg, var(--color-track, gainsboro));
+    --_combobox-chip-height: var(--combobox-chip-height, var(--small-nested-height, 1.5em));
+    --_combobox-chip-gap: var(--combobox-chip-gap, var(--control-gutter, 0.4375em));
+    --_combobox-chip-padding-inline: var(--combobox-chip-padding-inline, var(--control-margin, 0.4375em));
+    --_combobox-chip-glyph-gap: var(--combobox-chip-glyph-gap, var(--control-inset, 0.375em));
+    --_combobox-chip-glyph-size: var(--combobox-chip-glyph-size, var(--control-icon-sm, 1em));
+    --_combobox-chip-radius: var(--combobox-chip-radius, var(--radius-nested, 0.4375em));
+    --_combobox-chip-bg: var(--combobox-chip-bg, var(--color-track, gainsboro));
+    --_combobox-chip-fg: var(--combobox-chip-fg, var(--color-ink, black));
+    --_combobox-chip-hover-bg: var(--combobox-chip-hover-bg, var(--color-press, silver));
   }
-  ui-combobox { box-sizing: border-box; display: flex; align-items: center; min-width: 0; height: var(--_combobox-height); padding-inline: var(--_combobox-padding-inline);
-    border: var(--_combobox-border-width) solid var(--_combobox-border-color); border-radius: var(--_combobox-radius); background: var(--_combobox-bg); color: var(--_combobox-fg); cursor: text; }
+  ui-combobox { --row-radius: calc(sign(calc(var(--_combobox-list-padding) + var(--_combobox-border-width))) * clamp(var(--_combobox-list-radius) / 2, max(var(--_combobox-list-radius) - calc(var(--_combobox-list-padding) + var(--_combobox-border-width)), calc(var(--_combobox-list-padding) + var(--_combobox-border-width))), var(--_combobox-list-radius)));
+    box-sizing: border-box; display: flex; align-items: center; min-width: 0; height: var(--_combobox-height); padding-inline: 0;
+    border: var(--_combobox-border-width) solid var(--_combobox-border-color); border-radius: var(--_combobox-radius); corner-shape: var(--_combobox-corner-shape); background: var(--_combobox-bg); color: var(--_combobox-fg); cursor: text; box-shadow: var(--_combobox-shadow); }
+  ui-combobox > [data-part="text"] { font-size: var(--_combobox-text-font-size); line-height: var(--_combobox-text-line-height); }
   ui-combobox[hidden], ui-combobox > [hidden] { display: none !important; }
-  ui-combobox > [data-part="text"] { padding-inline: var(--_combobox-text-padding-inline); }
+  /* An end that holds nothing: two margins (D112). */
+  ui-combobox:not([multiple], :state(affix-start))::before, ui-combobox:not([multiple], :state(affix-end))::after { content: ""; flex: none; width: var(--_combobox-end-width); }
+  /* The chevron: the end cell, H square from the outer edge, filled as its press area, its glyph centred in it. */
+  ui-combobox > [data-part="chevron"] { box-sizing: border-box; flex: none; align-self: stretch; display: grid; place-items: center; width: var(--_combobox-cell-width);
+    color: var(--_combobox-chevron-fg); cursor: default; }
+  ui-combobox > [data-part="chevron"] > svg { width: var(--_combobox-chevron-glyph-size); height: var(--_combobox-chevron-glyph-size); fill: currentColor; }
+  /* A leading icon, as ui-input's: the start cell, H square from the outer edge, inside the border; the text starts at H. */
+  ui-combobox > ui-icon { flex: none; width: var(--_combobox-cell-width); color: var(--_combobox-icon-fg); }
+  /* The rest of the active option (complete), after the text: drawn, never typed, and silent, the active option being announced already. */
+  ui-combobox > [data-part="text"][data-completion]::after { content: attr(data-completion) / ""; color: var(--_combobox-completion-fg); pointer-events: none; }
   ui-combobox:state(empty) > [data-part="text"]::before { color: var(--_combobox-placeholder-fg); }
+  /* Before the script: the start is a cell where an icon is written; while the text part and the chevron the script makes are not there yet, the end's box stands for
+     both, with the value or the placeholder. */
+  ui-combobox:not(:defined, [multiple]):has(> :not([data-part], [data-part="text"] ~ *, [hidden], [popover]))::before { content: none; }
+  ui-combobox:not(:defined, [multiple], :has(> [data-part="chevron"]))::after { width: var(--_combobox-cell-width); }
+  ui-combobox:not(:defined, [multiple], :has(> [data-part="text"]))::after { content: attr(placeholder) "\200b" / ""; box-sizing: border-box; flex: 1 1 auto; width: auto; min-width: 0; padding-inline-end: var(--_combobox-cell-width); overflow: hidden; white-space: pre; color: var(--_combobox-placeholder-fg); }
+  ui-combobox:not(:defined) > [data-part="text"]:empty::before { content: "\200b" / ""; }
+  ui-combobox[value]:not([value=""], :defined, [multiple], :has(> [data-part="text"]))::after { content: attr(value) "\200b" / ""; color: inherit; }
   ui-combobox:focus-within { outline: var(--_combobox-focus-ring); outline-offset: var(--_combobox-focus-offset); }
+  /* Under the pointer, where one can hover: the ground takes the field hover ground under Flat and the scale's hovered border under a material that draws an edge (D145); a disabled or invalid box keeps its own. */
+  @media (hover: hover) { ui-combobox:where(:not(:state(disabled), :state(user-invalid))):hover { border-color: var(--_combobox-hover-border-color); background: var(--_combobox-hover-bg); } }
   ui-combobox:state(user-invalid) { border-color: var(--_combobox-user-invalid-border-color); }
   ui-combobox:state(disabled) { opacity: var(--_combobox-disabled-opacity); cursor: default; }
 
+  /* Multiple: the box grows by lines. Each line is one nested height (a chip, the slot-square icon and chevron, the text on a line that tall)
+     one inset inside the border, so a box of one line is H (S + 2M) and each more line adds S and the row gap. The chips part draws no box
+     of its own: its chips are the box's flex items, each one chip gap before the next item, and the text keeps a least width before it wraps.
+     A wrapped line cannot start in a cell, so the icon and the chevron are slot boxes, not cells. The chevron is out of the wrapping flow
+     (L-095): placed on the first line two margins from the end edge, by the box's own :dir(), while the box's end padding keeps its column
+     clear on every line, so the chips and the text wrap before it and it never takes a line of its own. Every line starts two margins from
+     the start edge and ends there too, or two margins and a slot from it while the chevron is drawn (:state(affix-end)). The icon stays
+     in the flow, first, one chip gap before what follows. */
+  ui-combobox[multiple] { position: relative; height: auto; min-height: var(--_combobox-height); flex-wrap: wrap; row-gap: var(--_combobox-multiple-row-gap); padding-block: var(--_combobox-multiple-padding-block);
+    padding-inline: var(--_combobox-end-width); }
+  ui-combobox[multiple]:state(affix-end) { padding-inline-end: calc(var(--_combobox-end-width) + var(--_combobox-chevron-size)); }
+  ui-combobox[multiple] > :is(ui-icon, [data-part="chevron"]) { align-self: center; width: var(--_combobox-chevron-size); height: var(--_combobox-chevron-size); padding-inline: 0; }
+  ui-combobox[multiple] > ui-icon { margin-inline-end: var(--_combobox-chip-gap); }
+  ui-combobox[multiple] > [data-part="chevron"] { position: absolute; top: calc(var(--_combobox-multiple-padding-block) + (var(--_combobox-chip-height) - var(--_combobox-chevron-size)) / 2); }
+  ui-combobox[multiple]:not(:defined, :has(> [data-part="chevron"])) { padding-inline-end: calc(var(--_combobox-end-width) + var(--_combobox-chevron-size)); }
+  ui-combobox[multiple]:not(:defined, :has(> [data-part="text"]))::after { content: attr(placeholder) "\200b" / ""; flex: 1 1 var(--_combobox-multiple-text-min-width); min-width: 0; overflow: hidden; white-space: pre; line-height: var(--_combobox-chip-height); color: var(--_combobox-placeholder-fg); }
+  ui-combobox[multiple]:dir(ltr) > [data-part="chevron"] { right: var(--_combobox-end-width); }
+  ui-combobox[multiple]:dir(rtl) > [data-part="chevron"] { left: var(--_combobox-end-width); }
+  /* The text keeps its least width on a line with chips, else it wraps to a line of its own, where it shrinks to the line (its min-width is
+     text-field.css's 0); after an icon its least gives way to the room beside the icon, so an empty box is one line at any width. */
+  ui-combobox[multiple] > [data-part="text"] { flex: 1 1 var(--_combobox-multiple-text-min-width); line-height: var(--_combobox-chip-height); }
+  ui-combobox[multiple]:has(> ui-icon) > [data-part="text"] { flex-basis: min(var(--_combobox-multiple-text-min-width), calc(100% - var(--_combobox-chevron-size) - var(--_combobox-chip-gap))); }
+  ui-combobox > [data-part="chips"] { display: contents; }
+  ui-combobox > [data-part="chips"] > [role="button"] { box-sizing: border-box; display: inline-flex; align-items: center; gap: var(--_combobox-chip-glyph-gap); flex: none; min-width: 0; max-width: 100%;
+    height: var(--_combobox-chip-height); padding-inline: var(--_combobox-chip-padding-inline); margin-inline-end: var(--_combobox-chip-gap); border-radius: var(--_combobox-chip-radius);
+    background: var(--_combobox-chip-bg); color: var(--_combobox-chip-fg); line-height: var(--_combobox-chip-height); white-space: nowrap; cursor: default; }
+  ui-combobox > [data-part="chips"] > [role="button"] > span { min-width: 0; overflow: clip; text-overflow: ellipsis; }
+  ui-combobox > [data-part="chips"] > [role="button"] > svg { flex: none; width: var(--_combobox-chip-glyph-size); height: var(--_combobox-chip-glyph-size); fill: currentColor; }
+  @media (hover: hover) { ui-combobox:not(:state(disabled)) > [data-part="chips"] > [role="button"]:hover { background: var(--_combobox-chip-hover-bg); } }
+  /* A chosen option keeps its own ground in the list; the active one keeps the tint. */
+  ui-combobox[multiple] > [data-part="list"] ui-option:state(selected):not(:state(active)) { background: var(--_combobox-multiple-selected-bg); }
+
   /* The list: closed, and before the element has made it a popover, it is not drawn. No inset or margin is auto (popup.js). */
-  ui-combobox > [data-part="list"]:not(:popover-open) { display: none; }
-  ui-combobox > [data-part="list"] { box-sizing: border-box; position: fixed; position-area: bottom span-right; position-try-fallbacks: flip-block;
-    inset: 0; margin: 0; margin-top: var(--_combobox-list-offset); width: max-content; height: max-content; min-width: anchor-size(width); max-width: 100vw;
-    max-height: var(--_combobox-list-max-height); overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scroll-padding-block: var(--_combobox-list-padding);
-    padding: var(--_combobox-list-padding); border: var(--_combobox-border-width) solid var(--_combobox-list-border-color); border-radius: var(--_combobox-list-radius);
-    background: var(--_combobox-list-bg); color: var(--_combobox-list-fg); cursor: default; -webkit-user-select: none; user-select: none; }
+  ui-combobox:not(:state(embedded)) > [data-part="list"]:not(:popover-open) { display: none; }
+  ui-combobox > [data-part="list"] { box-sizing: border-box;
+    max-height: min(var(--_combobox-list-max-height), calc(100dvh - var(--_combobox-list-offset))); overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scroll-padding-block: var(--_combobox-list-padding);
+    padding: var(--_combobox-list-padding); border: var(--_combobox-border-width) solid; border-color: var(--_combobox-list-border-color); border-radius: var(--_combobox-list-radius);
+    background: var(--_combobox-list-rim,) var(--_combobox-list-bg); color: var(--_combobox-list-fg); cursor: default; -webkit-user-select: none; user-select: none; box-shadow: var(--_combobox-list-shadow); backdrop-filter: var(--_combobox-list-filter); }
+  ui-combobox:not(:state(embedded)) > [data-part="list"] { position: fixed; inset: 0; margin: 0; margin-top: var(--_combobox-list-offset);
+    width: min(round(up, var(--popup-content, 0px), var(--_combobox-list-step)), var(--_combobox-list-cap)); height: max-content; min-height: var(--_combobox-list-min-height); min-width: anchor-size(width); max-width: 100vw; }
+  ui-combobox[flush]:not(:state(embedded)) > [data-part="list"] { min-height: var(--_combobox-list-flush-min-height); }
+  /* Embedded: no popup. The box is a positioned row and the list hangs under it, as wide, over what follows, drawn while open; a layer that
+     holds the combobox (block-command) places it itself. */
+  ui-combobox:state(embedded) { position: relative; }
+  /* An embedded list with focus shows it by its active row (focus arriving makes one active), not by an outline around the whole list. */
+  ui-combobox:state(embedded) > [data-part="list"]:focus { outline: none; }
+  ui-combobox:state(embedded):not(:state(open)) > [data-part="list"] { display: none; }
+  ui-combobox:state(embedded) > [data-part="list"] { position: absolute; inset: 100% 0 auto; margin-top: var(--_combobox-list-offset); z-index: 1; }
+  /* Flush (D115): the list has no padding, its square rows run from border to border with an empty end of 2M less the border (so their text stays 2M from the
+     list's outer edge), and the list's own corner clips the first and last rows' grounds. The active row's ground is a fill, so no ring is cut. */
+  ui-combobox[flush] > [data-part="list"] { padding: 0; scroll-padding-block: 0; min-height: var(--_combobox-list-flush-min-height); max-height: min(var(--_combobox-list-flush-max-height), calc(100dvh - var(--_combobox-list-offset))); }
+  ui-combobox[flush] > [data-part="list"] ui-option { border-radius: 0; }
+  ui-combobox[flush] > [data-part="list"] ui-option:not(:state(icon-start)) { padding-inline-start: var(--_combobox-list-flush-end-width); }
+  ui-combobox[flush] > [data-part="list"] ui-option:not(:state(end)) { padding-inline-end: var(--_combobox-list-flush-end-width); }
+  ui-combobox[flush] > [data-part="list"] ui-option > [data-part="end"] { padding-inline-end: var(--_combobox-list-flush-end-width); }
+  /* Its fills, for what sits on it (D80): the dialog level's rung, over-2, and the rungs one up and one down. */
+  ui-combobox > [data-part="list"] { --color-fill: var(--color-over-2); --color-fill-up: var(--color-over-2); --color-fill-down: var(--color-over-1); }
+  /* Placement (D186, D194): none here. side.js places the open list from the box's measured rectangle, in every engine and direction: below when the whole list fits, above when only there, else the roomier side, capped to its room and scrolling inside
+     (an inline top or bottom, left, max-height; popup.js). Before it runs the list holds the base rule's fixed place; the least height below is one row, so a list filtered to one row is one row tall. */
 }

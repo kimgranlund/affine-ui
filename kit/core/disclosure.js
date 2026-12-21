@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * disclosure.js: disclosure, the trigger half of anything that shows and hides a target (a disclosure, a popover,
- * a menu button). It imports signals.
+ * a menu button). It imports signals.js.
  *
  *   connected() {
  *     const summary = this.ensurePart('summary'), panel = this.ensurePart('panel');

@@ -22,7 +22,7 @@ for (const size of [10, 14, 22]) {
   await test(`shell-app at F ${size}: the regions touch, the parts and main's children are one token from their edges`, async () => {
     const scope = await shellAt(size), shell = scope.firstElementChild;
     const side = shell.querySelector('shell-app-sidebar'), main = shell.querySelector('main');
-    const rp = token(shell, '--region-padding'), pm = token(shell, '--page-margin');
+    const rp = token(shell, '--levels-region-padding'), pm = token(shell, '--page-margin');
     if (!(rp > 0 && pm > 0)) throw new Error('a token measured 0');
     const s = side.getBoundingClientRect(), m = main.getBoundingClientRect();
     near(s.right, m.left, 'the sidebar touches main');
@@ -47,7 +47,7 @@ for (const size of [10, 14, 22]) {
   await test(`shell-app at F ${size}: the sidebar is as tall as a taller main, its body fills, its foot stays one padding from the bottom`, async () => {
     const scope = await shellAt(size), shell = scope.firstElementChild, side = shell.querySelector('shell-app-sidebar');
     shell.querySelector('main').append(Object.assign(document.createElement('div'), { style: 'height:300px' }));
-    const rp = token(shell, '--region-padding'), s = side.getBoundingClientRect();
+    const rp = token(shell, '--levels-region-padding'), s = side.getBoundingClientRect();
     near(s.height, shell.getBoundingClientRect().height, 'the sidebar is the shell\'s height');
     const body = side.querySelector('[data-part="body"]'), foot = content(side.querySelector('[data-part="foot"]'));
     near(s.bottom - foot.bottom, rp, 'foot from the bottom');
@@ -84,6 +84,9 @@ await test('shell-app: a body taller than the frame: the sidebar is the frame ta
   const stage = await mount(`<iframe style="width:600px;height:400px;border:0" srcdoc="${`<!doctype html><html><head>${pageSheets()}<style>body{margin:0}</style></head><body><shell-app><shell-app-sidebar><div data-part="head">Head</div><nav data-part="body"><div style="height:1500px">Long</div></nav><div data-part="foot">Foot</div></shell-app-sidebar><main><div style="height:3000px">Tall</div></main></shell-app></body></html>`.replaceAll('"', '&quot;')}"></iframe>`);
   await new Promise((resolve) => { if (stage.contentDocument?.readyState === 'complete' && stage.contentDocument.querySelector('shell-app')) resolve(); else stage.onload = resolve; });
   const win = stage.contentWindow, doc = stage.contentDocument, side = doc.querySelector('shell-app-sidebar'), body = side.querySelector('[data-part="body"]'), foot = side.querySelector('[data-part="foot"]');
+  // The frame is laid out before the scroll (WebKit on Linux, loaded, reads 0 for a while after the load event: L-397): the line below then says what the scroll did.
+  for (let n = 0; n < 120 && side.getBoundingClientRect().height !== 400; n++) await new Promise((r) => setTimeout(r, 25));
+  eq(side.getBoundingClientRect().height, 400, 'the sidebar is the frame\'s height before a scroll');
   win.scrollTo(0, 1600);
   await new Promise((r) => win.requestAnimationFrame(() => r()));
   eq(side.getBoundingClientRect().height, 400, 'the sidebar is the frame\'s height after a scroll');
@@ -102,7 +105,7 @@ for (const size of [10, 14, 22]) {
   const l = lines[size];
   await test(`shell-app at F ${size}: docked (${l.dock}px) at the dock width + 1px, the rail (${l.rail}px) at the dock width (${l.bp}px) and 1px below`, async () => {
     const scope = await shellAt(size, true, '', l.bp + 1), shell = scope.firstElementChild;
-    near(token(shell, '--shell-dock-width'), l.bp, 'the dock width token is 68F - 36');
+    near(token(shell, '--layout-dock-width'), l.bp, 'the dock width token is 68F - 36');
     near(await sidebarWidth(shell, l.bp + 1), l.dock, 'at the dock width + 1px the sidebar is docked, 16F + 16');
     near(await sidebarWidth(shell, l.bp), l.rail, 'at the dock width the sidebar is the rail, 8F - 42');
     near(await sidebarWidth(shell, l.bp - 1), l.rail, '1px below the dock width the sidebar is the rail');
@@ -137,6 +140,24 @@ for (const size of [10, 14, 22]) {
     eq([c.display !== 'none', c.visibility, label.closest('[aria-hidden="true"]'), go.textContent.trim(), label.getClientRects().length > 0], [true, 'visible', null, 'Reports', true], 'in the rail the label is rendered, not hidden from the tree, and in the link text');
     await sidebarWidth(shell, l.bp + 1);
     eq(seen().pos, 'static', 'docked again, it is shown again');
+  });
+}
+
+for (const size of [10, 14, 22]) {
+  const l = lines[size];
+  await test(`shell-app at F ${size}: in the rail data-rail="remove" takes a control out of the page (no box, no focus) and "hide" keeps it, docked both show`, async () => {
+    const scope = await shellAt(size, true, '', l.bp + 1), shell = scope.firstElementChild, nav = shell.querySelector('nav');
+    nav.innerHTML = '<label id="k" data-rail="hide">Keep <input id="ki"></label><label id="r" data-rail="remove">Drop <input id="ri"></label>';
+    await settled();
+    const ki = nav.querySelector('#ki'), ri = nav.querySelector('#ri'), k = nav.querySelector('#k'), r = nav.querySelector('#r');
+    const focusable = (el) => { el.focus(); const on = document.activeElement === el; el.blur(); return on; };
+    eq([focusable(ki), focusable(ri), r.getClientRects().length > 0], [true, true, true], 'docked, both are shown and focusable');
+    await sidebarWidth(shell, l.bp);
+    eq([getComputedStyle(r).display, ri.getClientRects().length, focusable(ri)], ['none', 0, false], 'in the rail the removed control has no box and takes no focus');
+    const c = getComputedStyle(k);
+    eq([c.display !== 'none', c.visibility, k.closest('[aria-hidden="true"]'), focusable(ki), k.textContent.trim()], [true, 'visible', null, true, 'Keep'], 'in the rail the hidden control keeps its focus and its name');
+    await sidebarWidth(shell, l.bp + 1);
+    eq(getComputedStyle(r).display !== 'none', true, 'docked again, the removed control is shown again');
   });
 }
 
@@ -212,4 +233,33 @@ await test('shell-app: a header\'s content is vertically centred in it', async (
   near(c.top - h.top, h.bottom - line - c.bottom, 'equal space above and below the content');
   const m = main.getBoundingClientRect(), s = shell.getBoundingClientRect(), side = shell.querySelector('shell-app-sidebar').getBoundingClientRect();
   eq([h.left, h.right, m.left, m.right], [side.right, s.right, side.right, s.right], 'header and main share the second column');
+});
+
+await test('shell-app: landmarks: the sidebar is complementary where the shell is the page\'s frame, and has no role inside a page\'s own landmark; header and main stay native', async () => {
+  const sidebar = '<shell-app-sidebar><div data-part="head">Affine</div><nav data-part="body" aria-label="Sections">Home</nav><div data-part="foot">Help</div></shell-app-sidebar>';
+  const top = await mount(`<div><shell-app style="--shell-app-min-height:auto">${sidebar}<header>Overview</header><main>One</main></shell-app></div>`);
+  const side = top.querySelector('shell-app-sidebar');
+  eq([side.internals.role, side.hasAttribute('role'), top.querySelector('shell-app').internals.role ?? null], ['complementary', false, null], 'at the top: the sidebar is complementary through its internals; the shell has no role');
+  eq([top.querySelector('shell-app > header').localName, top.querySelector('shell-app > main').localName, !!top.querySelector('shell-app > header').closest('article, aside, main, nav, section')], ['header', 'main', false], 'the header is a header in no sectioning element, so the page\'s banner, and main is main');
+  for (const outer of ['main', 'article', 'section', 'nav', 'aside', 'div role="region" aria-label="R"', 'div role="main"']) {
+    const tag = outer.split(' ')[0];
+    const inside = await mount(`<${outer}><shell-app style="--shell-app-min-height:auto">${sidebar}<header>Overview</header><main>One</main></shell-app></${tag}>`);
+    eq(inside.querySelector('shell-app-sidebar').internals.role ?? null, null, `inside ${outer}: no role, as a header there is no banner`);
+  }
+  const own = await mount(`<div><shell-app style="--shell-app-min-height:auto">${sidebar.replace('<shell-app-sidebar>', '<shell-app-sidebar role="navigation" aria-label="App">')}<main>One</main></shell-app></div>`);
+  eq(own.querySelector('shell-app-sidebar').getAttribute('role'), 'navigation', 'an author\'s own role is the one exposed (an attribute beats the internals)');
+  // Moved into a main in one task, it drops the role; back at the top it takes it again.
+  const again = await mount(`<div><shell-app style="--shell-app-min-height:auto">${sidebar}<main>One</main></shell-app><main id="into"></main></div>`);
+  const into = again.querySelector('#into');
+  eq(again.querySelector('shell-app-sidebar').internals.role, 'complementary', 'first: at the top');
+  into.append(again.querySelector('shell-app')); await settled();
+  eq(into.querySelector('shell-app-sidebar').internals.role ?? null, null, 'moved into a main: no role');
+  again.prepend(into.querySelector('shell-app')); await settled();
+  eq(again.querySelector(':scope > shell-app > shell-app-sidebar').internals.role, 'complementary', 'moved back: complementary again');
+});
+
+await test('shell-app: the sidebar\'s head reads strong, not the ink it would inherit (L-196, D113)', async () => {
+  const scope = await shellAt(14), head = scope.querySelector('shell-app-sidebar > [data-part="head"]');
+  const role = (name) => { const i = document.createElement('i'); i.style.color = `var(${name})`; scope.append(i); const c = getComputedStyle(i).color; i.remove(); return c; };
+  eq([getComputedStyle(head).color, role('--color-strong') === role('--color-ink')], [role('--color-strong'), false], 'strong, which differs from ink');
 });

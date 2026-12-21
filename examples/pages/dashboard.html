@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en" data-affine-theme="affine">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Build status</title>
+  <script type="importmap">
+    { "imports": { "@affine-ui/kit/": "../../dist/packages/kit/" } }
+  </script>
+  <link rel="stylesheet" href="../../dist/packages/tokens/reset.css">
+  <link rel="stylesheet" href="../../dist/packages/tokens/geometry.css">
+  <link rel="stylesheet" href="../../dist/packages/tokens/color.css">
+  <link rel="stylesheet" href="../../dist/packages/tokens/themes/affine.css">
+  <script type="module">
+    import { startLoader } from '@affine-ui/kit/core/loader.js';
+    import table from '@affine-ui/kit/core/loader.data.js';
+    startLoader(table, { patterns: true });
+  </script>
+  <style>
+    body { margin: 0; }
+    main { display: grid; gap: var(--page-margin); max-inline-size: var(--layout-measure); margin-inline: auto; padding: var(--page-margin); }
+    main > * { margin: 0; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1 class="ty t-heading">Builds</h1>
+    <dl class="metric">
+      <div><dt>Passed</dt><dd>1,284</dd></div>
+      <div><dt>Failed</dt><dd>3</dd></div>
+      <div><dt>Median time</dt><dd>4 min</dd></div>
+    </dl>
+    <ui-card heading="Running now">
+      <div class="item">
+        <div data-part="content"><span data-part="title">main</span><p data-part="description">Started 2 minutes ago</p></div>
+        <div data-part="actions"><span class="badge" data-tone="accent">Running</span></div>
+      </div>
+      <div class="item">
+        <div data-part="content"><span data-part="title">release-0.46</span><p data-part="description">Waiting for a runner</p></div>
+        <div data-part="actions"><span class="badge">Queued</span></div>
+      </div>
+      <div class="item">
+        <div data-part="content"><span data-part="title">fix-focus-ring</span><p data-part="description">Failed in the check step</p></div>
+        <div data-part="actions"><span class="badge" data-tone="critical">Failed</span></div>
+      </div>
+    </ui-card>
+    <ui-card heading="Release tasks">
+      <div class="item">
+        <div data-part="content"><span data-part="title">Write the changelog</span><p data-part="description">3 of 4 sections done</p><ui-progress value="75" aria-label="Changelog progress"></ui-progress></div>
+        <div data-part="actions"><span class="badge" data-tone="accent">In progress</span></div>
+      </div>
+      <div class="item">
+        <div data-part="content"><span data-part="title">Update the screenshots</span><p data-part="description">1 of 5 pages done</p><ui-progress value="20" aria-label="Screenshots progress"></ui-progress></div>
+        <div data-part="actions"><span class="badge" data-tone="accent">In progress</span></div>
+      </div>
+      <div class="item">
+        <div data-part="content"><span data-part="title">Tag the release</span><p data-part="description">Waits for the checks</p><ui-progress value="0" aria-label="Tag progress"></ui-progress></div>
+        <div data-part="actions"><span class="badge">Not started</span></div>
+      </div>
+    </ui-card>
+    <div class="scroller" role="region" aria-label="Last five builds" tabindex="0">
+    <table class="table">
+      <caption>Last five builds</caption>
+      <thead>
+        <tr><th scope="col">Branch</th><th scope="col">Result</th><th scope="col" data-figure>Minutes</th><th scope="col" data-figure>Checks</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>main</td><td><span class="badge" data-tone="success">Passed</span></td><td data-figure>4.2</td><td data-figure>11,343</td></tr>
+        <tr><td>release-0.45</td><td><span class="badge" data-tone="success">Passed</span></td><td data-figure>4.6</td><td data-figure>11,343</td></tr>
+        <tr><td>fix-focus-ring</td><td><span class="badge" data-tone="critical">Failed</span></td><td data-figure>2.1</td><td data-figure>312</td></tr>
+        <tr><td>docs-links</td><td><span class="badge" data-tone="success">Passed</span></td><td data-figure>3.9</td><td data-figure>11,340</td></tr>
+        <tr><td>theme-glass</td><td><span class="badge">Cancelled</span></td><td data-figure>1.0</td><td data-figure>0</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </main>
+</body>
+</html>

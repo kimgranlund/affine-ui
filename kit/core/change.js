@@ -31,6 +31,12 @@
  * dispatched" is the event's own eventPhase, which the browser sets back to NONE when its dispatch ends.
  *   lastPointerType()         the type of the last trusted pointerdown, as a ChangeSource, or null before any: read-only,
  *                             for a test (a drop reads it, and a mouse-only driver cannot tell it from the fallback).
+ * The one place the kit asks what the last input was (L-382); the same capture listeners answer all three:
+ *   lastInputType()           the last trusted pointerdown's type (`mouse`, `touch`, `pen`) or the last trusted keydown's (`keyboard`),
+ *                             whichever came later; null before either. A script's focus after a press reads the press: ask pressedIn.
+ *   pressedIn(el)             true while the task of a trusted pointerdown whose target is `el` or inside it: the focus that press gives
+ *                             arrives in the task (a script's focus a task later does not read it).
+ *   heldIn(el)                true from a trusted pointerdown on `el` or inside it until that pointer's pointerup or pointercancel.
  */
 
 export const BEFORECHANGE = 'beforechange';
@@ -65,11 +71,29 @@ let lastPointer = null;
 /** @type {{ timeStamp: number, source: ChangeSource } | null} The last trusted click on a label that had a source of its own. */
 let labelClick = null;
 
+/** @type {ChangeSource | null} The type of the last trusted pointer press or key: `keyboard` after a keydown. */
+let lastInput = null;
+
+/** @type {Node | null} The target of the trusted pointerdown whose task is still running. */
+let pressing = null;
+
+/** @type {Node | null} The target of the trusted pointerdown whose pointer is still down. */
+let held = null;
+
 /** @type {WeakMap<Event, ChangeSource>} A click a label forwarded, with the source of the label's click. */
 const forwarded = new WeakMap();
 
 /** @returns {ChangeSource | null} */
 export const lastPointerType = () => lastPointer;
+
+/** @returns {ChangeSource | null} */
+export const lastInputType = () => lastInput;
+
+/** Whether `el` or something in it took a trusted pointerdown in this task. @param {Node} el */
+export const pressedIn = (el) => !!pressing && el.contains(pressing);
+
+/** Whether `el` or something in it took a trusted pointerdown whose pointer has not been released. @param {Node} el */
+export const heldIn = (el) => !!held && el.contains(held);
 
 /** @param {string} type @returns {ChangeSource} */
 const pointerSource = (type) => (type === 'touch' || type === 'pen' || type === 'mouse' ? type : 'mouse');
@@ -86,7 +110,13 @@ if (typeof window !== 'undefined') {
       labelClick = own ? { timeStamp: event.timeStamp, source: own } : null;
     }
     active = new WeakRef(event);
-    if (event.type === 'pointerdown' && 'pointerType' in event && /** @type {PointerEvent} */ (event).pointerType) lastPointer = pointerSource(/** @type {PointerEvent} */ (event).pointerType);
+    if (event.type === 'pointerdown') {
+      if ('pointerType' in event && /** @type {PointerEvent} */ (event).pointerType) lastInput = lastPointer = pointerSource(/** @type {PointerEvent} */ (event).pointerType);
+      const target = /** @type {Node | null} */ (event.target instanceof Node ? event.target : null);
+      held = pressing = target;
+      setTimeout(() => { if (pressing === target) pressing = null; });
+    } else if (event.type === 'keydown') lastInput = 'keyboard';
+    else if (event.type === 'pointerup' || event.type === 'pointercancel') held = null;
   };
   for (const type of ['keydown', 'keyup', 'pointerdown', 'pointerup', 'pointercancel', 'mousedown', 'mouseup', 'click', 'touchstart', 'touchend']) {
     window.addEventListener(type, seen, { capture: true });

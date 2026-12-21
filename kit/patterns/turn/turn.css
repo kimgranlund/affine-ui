@@ -1,0 +1,40 @@
+/* <article class="turn" data-from="person|agent">: the turn pattern (D152), one message of a chat. A grid: an agent's turn is its avatar, then its body as a column at most one measure wide (D157),
+   with no surface; a person's turn is its body alone, a lifted surface at the inline end, only as wide as its content, never past the measure or the turn. The actions are a row under the body, at its start (agent) or end (person).
+   The avatar's centre is the centre of the body's first line: the avatar is H tall, the line is one --type-line-body step, so the body starts (H - line) / 2 lower and its first line then centres on H / 2. No negative margin (D42).
+   The body's parts lose their block margins, so its gap alone spaces them. The pattern does not space turns from each other: the transcript does. Source of this pattern's look. Contract: turn.manifest.ts. A page links this file after the CSS of the components inside it; see kit/patterns/CONTEXT.md. */
+
+@layer kit {
+  /* tokens */
+  article.turn {
+    --_pattern-turn-measure: var(--pattern-turn-measure, var(--layout-measure, 44em));
+    --_pattern-turn-gap: var(--pattern-turn-gap, var(--control-row-gap, 0.875em));
+    --_pattern-turn-body-gap: var(--pattern-turn-body-gap, var(--levels-group-gap, 1.1875em));
+    --_pattern-turn-actions-gap: var(--pattern-turn-actions-gap, var(--control-margin, 0.4375em));
+    --_pattern-turn-avatar-height: var(--pattern-turn-avatar-height, var(--control-height, 2.375em));
+    --_pattern-turn-line-height: var(--pattern-turn-line-height, var(--type-line-body, 1.5em));
+    --_pattern-turn-padding: var(--pattern-turn-padding, calc(var(--levels-surface-padding, 1.5em) - var(--control-border, 1px)));
+    --_pattern-turn-border-width: var(--pattern-turn-border-width, var(--control-border, 1px));
+    --_pattern-turn-border-color: var(--pattern-turn-border-color, var(--materials-relief-lifted-edge, var(--color-line, gainsboro)));
+    --_pattern-turn-radius: var(--pattern-turn-radius, var(--radius-surface, 1.1875em));
+    --_pattern-turn-bg: var(--pattern-turn-bg, var(--materials-relief-lifted-ground, var(--color-over-1, white)));
+    --_pattern-turn-fg: var(--pattern-turn-fg, var(--color-ink, black));
+  }
+  /* One column; an agent's turn with an avatar has two, the avatar's and the content's. The content column is 1fr with a zero minimum, so a long word wraps and never widens the turn. */
+  article.turn { box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; margin: 0; padding: 0; color: var(--_pattern-turn-fg); }
+  article.turn[data-from="agent"]:has(> [data-part="avatar"]:not([hidden])) { grid-template-columns: auto minmax(0, 1fr); column-gap: var(--_pattern-turn-gap); }
+  article.turn > [data-part="avatar"] { grid-column: 1; grid-row: 1; }
+  /* The body: a column of the author's parts; none is styled here but for its block margins (next rule). Text wraps anywhere, so no word is wider than the body. */
+  article.turn > [data-part="body"] { box-sizing: border-box; grid-row: 1; display: flex; flex-direction: column; align-items: flex-start; gap: var(--_pattern-turn-body-gap);
+    max-inline-size: min(100%, var(--_pattern-turn-measure)); margin: 0; line-height: var(--_pattern-turn-line-height); overflow-wrap: anywhere; }
+  /* The body's parts are spaced by its gap alone: a part's own block margins (a p's 1em from the browser) would add to the gap in a flex column, where margins do not collapse, and the first part's would push the first line off the avatar. A popover or a dialog keeps its own, which places it (as in dialog.css). */
+  article.turn > [data-part="body"] > :not([popover], dialog) { margin-block: 0; }
+  /* An agent: the body is the content column; its first line centres on the avatar. */
+  article.turn[data-from="agent"] > [data-part="body"] { grid-column: -2; justify-self: start; padding-block-start: calc((var(--_pattern-turn-avatar-height) - var(--_pattern-turn-line-height)) / 2); }
+  article.turn[data-from="agent"] > [data-part="actions"] { grid-column: -2; justify-self: start; }
+  /* A person: a lifted surface at the inline end. */
+  article.turn[data-from="person"] > [data-part="body"] { grid-column: 1; justify-self: end; padding: var(--_pattern-turn-padding); border: var(--_pattern-turn-border-width) solid var(--_pattern-turn-border-color);
+    border-radius: var(--_pattern-turn-radius); background: var(--_pattern-turn-bg); }
+  article.turn[data-from="person"] > [data-part="actions"] { grid-column: 1; justify-self: end; }
+  article.turn > [data-part="actions"] { grid-row: 2; display: flex; align-items: center; gap: var(--_pattern-turn-actions-gap); min-inline-size: 0; max-inline-size: 100%; }
+  article.turn[hidden], article.turn > [data-part][hidden] { display: none; }
+}

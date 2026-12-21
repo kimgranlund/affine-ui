@@ -1,3 +1,4 @@
+import '../components/icon/icon.define.js';
 import { settled } from '../core/signals.js';
 import { eq, test, mount, px, soon, drive, form, data, key, color, textOf, press, textPart, typed, changesOn, userInvalid } from './harness.js';
 
@@ -8,13 +9,13 @@ await test('ui-input: the element is the form control and the text part its text
   eq([data(f), f.checkValidity(), box.children.length, box.lastElementChild === part, part.getAttribute('role'), part.getAttribute('aria-label'), part.textContent, box.querySelector('input, textarea, select'), box.internals.role], [{ email: 'a@b.co' }, true, 1, true, 'textbox', 'Email', 'a@b.co', null, null], 'first: one text part at the end, the textbox, named from the element, and no native control');
   box.value = 'nope';
   await settled();
-  eq([data(f), box.validity.typeMismatch, f.checkValidity(), getComputedStyle(box).borderTopColor === color('var(--color-edge)'), part.textContent], [{ email: 'nope' }, true, false, true, 'nope'], 'an invalid value, not yet shown');
+  eq([data(f), box.validity.typeMismatch, f.checkValidity(), getComputedStyle(box).borderTopColor === 'rgba(0, 0, 0, 0)', part.textContent], [{ email: 'nope' }, true, false, true, 'nope'], 'an invalid value, not yet shown');
   f.requestSubmit();
   await settled();
-  eq([box.matches(':state(user-invalid)'), getComputedStyle(box).borderTopColor === color('var(--color-bad)'), part.getAttribute('aria-invalid')], [true, true, 'true'], 'shown after a failed submit');
+  eq([box.matches(':state(user-invalid)'), getComputedStyle(box).borderTopColor === color('var(--color-critical)'), part.getAttribute('aria-invalid')], [true, true, 'true'], 'shown after a failed submit');
   f.reset();
   await settled();
-  eq([box.value, box.matches(':state(user-invalid)'), getComputedStyle(box).borderTopColor === color('var(--color-edge)'), part.getAttribute('aria-invalid')], ['a@b.co', false, true, null], 'reset');
+  eq([box.value, box.matches(':state(user-invalid)'), getComputedStyle(box).borderTopColor === 'rgba(0, 0, 0, 0)', part.getAttribute('aria-invalid')], ['a@b.co', false, true, null], 'reset');
   part.blur();
   eq(document.activeElement === part, false, 'the text starts unfocused');
   box.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
@@ -71,10 +72,12 @@ await test('ui-input: a trailing kbd and a nested button sit after an author-wri
   eq([[...a.children].map((el) => el.localName), [...b.children].map((el) => el.localName), [...c.children].map((el) => el.localName), a.querySelectorAll('[data-created]').length, b.querySelectorAll('[data-created]').length], [['ui-icon', 'span', 'kbd'], ['span', 'ui-button'], ['span', 'span'], 0, 0], 'the author\'s part stays where it was written; a missing one is created at the end');
   eq([rect(part(a)).right <= rect(q('#k')).left, rect(q('#k')).height, r2(rect(a).right - rect(q('#k')).right), part(a).getAttribute('role'), a.querySelectorAll('[data-part="text"]').length], [true, 20, 5, 'textbox', 1], 'a key hint after the text: nested height, one margin from the end');
   const shown = (box) => getComputedStyle(part(box), '::before');
-  eq([shown(a).content.startsWith('"Search"'), shown(a).content.endsWith('/ ""'), shown(a).color === color('var(--color-muted)'), shown(b).content], [true, true, true, 'none'], 'the placeholder is drawn, muted, while empty, and not once there is a value');
+  eq([shown(a).content.startsWith('"Search"'), shown(a).content.endsWith('/ ""'), shown(a).color === color('var(--color-faint)'), shown(b).content], [true, true, true, 'none'], 'the placeholder is drawn, faint, while empty, and not once there is a value');
   const n = q('#n');
-  eq([rect(n).height, r2(rect(n).top - rect(b).top), r2(rect(b).bottom - rect(n).bottom), r2(rect(b).right - rect(n).right), r2(rect(part(b)).left - rect(b).left + px(part(b), 'paddingLeft'))], [20, 5, 5, 5, 10], 'a nested button is one margin from top, bottom and end; the text keeps two margins at the start');
-  eq([rect(part(c)).left >= rect(q('#aff')).right && rect(q('#aff')).left > rect(c).left, r2(rect(q('#aff')).left - rect(c).left + px(q('#aff'), 'paddingLeft')), part(c).getAttribute('role')], [true, 10, 'textbox'], 'a leading affix sits two margins in, and the created part follows it');
+  eq([rect(n).height, r2(rect(n).top - rect(b).top), r2(rect(b).bottom - rect(n).bottom), r2(rect(b).right - rect(n).right), r2(rect(part(b)).left - rect(b).left + px(part(b), 'paddingLeft'))], [20, 5, 5, 5, 10], 'a nested button with text is one margin from top, bottom and end; the empty start is two margins, so the text starts at 2M (D112)');
+  { const range = document.createRange(); range.selectNodeContents([...n.childNodes].find((x) => x.nodeType === 3)); const tr = range.getBoundingClientRect();
+    eq([r2(tr.left - rect(n).left), r2(rect(n).right - tr.right), r2(rect(n).width - tr.width)], [10, 10, 20], 'the nested button is cells too (L-114): its label starts and ends half its height (S / 2) from its edge, with no padding'); }
+  eq([rect(part(c)).left >= rect(q('#aff')).right && rect(q('#aff')).left > rect(c).left, r2(rect(q('#aff')).left - rect(c).left + px(q('#aff'), 'paddingLeft')), part(c).getAttribute('role')], [true, 5, 'textbox'], 'a leading text affix is a cell, its text one margin in (D85: content and a margin each side, wider than a square here), and the created part follows it');
 });
 
 await test('ui-input: an email or a URL is submitted without the spaces around it; text keeps them, and the value stays as typed', async () => {
@@ -248,14 +251,53 @@ await test('ui-input: a label added is followed by the time settled resolves, no
   eq(part.getAttribute('aria-labelledby') === label.id && label.id !== '', true, 'after the await it is named by the label');
 });
 
-await test('ui-input: a nested ui-switch fits the input at 10, 14 and 22px: size="sm" (the rule) and md centred in the slot, the default (what an author gets) filling it', async () => {
+// L-039: a nested switch or checkbox keeps the default, md ("Medium (default is respected)"); sm still fits, and lg fills the slot.
+await test('ui-input: a nested ui-switch or ui-checkbox fits the input at 10, 14 and 22px: the default (md) and sm centred in the slot, lg filling it', async () => {
   for (const F of [10, 14, 22]) {
-    const S = 2 * F - 8, M = Math.max(F - 9, 1), H = 4 * F - 26;
-    for (const [attr, m, inset] of [[' size="sm"', F, (S - F) / 2], [' size="md"', 1.5 * F - 4, (S - (1.5 * F - 4)) / 2], ['', S, 0]]) {
-      const box = await mount(`<div class="scope" style="font-size:${F}px;width:400px"><ui-input aria-label="Find" value="x"><span data-part="text"></span><ui-switch${attr} checked aria-label="Match case"></ui-switch></ui-input></div>`);
-      const el = box.firstElementChild, track = el.querySelector('ui-switch > [data-part="track"]'), r = (e) => e.getBoundingClientRect(), r2 = (v) => Math.round(v * 100) / 100;
-      eq([r2(r(el).height), r2(r(track).height), r2(r(track).width), r2(r(track).top - r(el).top), r2(r(el).bottom - r(track).bottom), r2(r(el).right - r(track).right)],
-        [H, r2(m), r2(2 * m - 4), r2(M + inset), r2(M + inset), r2(M + inset)], `${F}px,${attr || ' no size'}: input height, track height and width, and the track's distance from the top, bottom and end (a margin, then half of what it leaves of the slot)`);
+    const S = 2 * F - 8, M = Math.max(F - 9, 1), H = 4 * F - 26, md = 1.5 * F - 4;
+    for (const [tag, attr, m, inset] of [['ui-switch', '', md, (S - md) / 2], ['ui-switch', ' size="md"', md, (S - md) / 2], ['ui-switch', ' size="sm"', F, (S - F) / 2], ['ui-switch', ' size="lg"', S, 0],
+      ['ui-checkbox', '', md, (S - md) / 2], ['ui-checkbox', ' size="sm"', F, (S - F) / 2], ['ui-checkbox', ' size="lg"', S, 0]]) {
+      const box = await mount(`<div class="scope" style="font-size:${F}px;width:400px"><ui-input aria-label="Find" value="x"><span data-part="text"></span><${tag}${attr} checked aria-label="Match case"></${tag}></ui-input></div>`);
+      const el = box.firstElementChild, mark = el.querySelector(`${tag} > [data-part]`), r = (e) => e.getBoundingClientRect(), r2 = (v) => Math.round(v * 100) / 100;
+      eq([r2(r(el).height), r2(r(mark).height), r2(r(mark).width), r2(r(mark).top - r(el).top), r2(r(el).bottom - r(mark).bottom), r2(r(el).right - r(mark).right)],
+        [H, r2(m), r2(tag === 'ui-switch' ? 2 * m - 4 : m), r2(M + inset), r2(M + inset), r2(M + inset)], `${F}px, ${tag}${attr || ' with no size'}: input height, the track's or box's height and width, and its distance from the top, bottom and end (a margin, then half of what it leaves of the slot)`);
     }
   }
+});
+
+// L-025: only the element's own change marks it: a nested control's bubbles past.
+await test('ui-input: a nested control\'s change does not mark the box: a required empty input stays unmarked when its switch toggles, and its own commit marks it', async () => {
+  const f = await form('<ui-input name="q" required aria-label="Find"><span data-part="text"></span><ui-switch size="sm" aria-label="Match case"></ui-switch></ui-input>');
+  const q = f.querySelector('ui-input'), sw = q.querySelector('ui-switch');
+  sw.click();
+  await settled();
+  eq([sw.checked, q.matches(':state(invalid)'), q.matches(':state(user-invalid)'), q.internals.ariaInvalid], [true, true, false, null], 'the switch toggled; the input is invalid and not marked');
+  q.setValue('x'); q.clear();
+  await settled();
+  eq([q.matches(':state(user-invalid)'), q.internals.ariaInvalid], [true, 'true'], 'its own commit marks it');
+});
+
+// L-093, D85: an icon at either end is a cell H square from the outer edge, inside the border: H less two borders at the edge, before or after the text.
+await test('ui-input: an icon written after the text is a cell as wide as one written before it, H − 2B (a square inside the border), at 10, 14 and 22px', async () => {
+  for (const F of [10, 14, 22]) {
+    const H = 4 * F - 26;
+    const row = await mount(`<div class="scope" style="font-size:${F}px;width:300px"><ui-input id="s" aria-label="s"><ui-icon name="user"></ui-icon><span data-part="text"></span></ui-input><ui-input id="e" aria-label="e"><span data-part="text"></span><ui-icon name="user"></ui-icon></ui-input></div>`);
+    await soon();
+    const w = (id) => row.querySelector(`#${id} > ui-icon`).getBoundingClientRect().width;
+    const box = row.querySelector('#e').getBoundingClientRect(), icon = row.querySelector('#e > ui-icon').getBoundingClientRect();
+    eq([w('s'), w('e'), box.right - 1 - icon.right], [H - 2, H - 2, 0], `${F}px: the start icon and the end icon are each H − 2B wide, the end one flush with the border`);
+  }
+});
+
+await test('ui-input: a leading icon is aria-hidden and adds nothing to the control\'s computed name, even inside the label that names it; a named icon stays exposed', async () => {
+  const f = await form('<label id="l319-lab"><ui-icon name="envelope-simple"></ui-icon> Work email</label><ui-input id="a" aria-labelledby="l319-lab"><ui-icon name="envelope-simple"></ui-icon></ui-input><ui-input id="b" aria-label="Search"><ui-icon name="magnifying-glass" aria-label="Search icon"></ui-icon></ui-input>');
+  await soon();
+  const a = f.querySelector('#a'), b = f.querySelector('#b');
+  const fromContent = (n) => (n.nodeType === 3 ? n.data : n.nodeType !== 1 || n.getAttribute('aria-hidden') === 'true' ? '' : n.getAttribute('aria-label') || [...n.childNodes].map(fromContent).join(''));
+  const computedName = (el) => ((/** @type {any} */ (el)).computedName ?? (el.getAttribute('aria-labelledby') ?? '').split(' ').filter(Boolean).map((id) => fromContent(document.getElementById(id))).join(' ') ?? '').replace(/\s+/g, ' ').trim() || el.getAttribute('aria-label');
+  eq([a.querySelector('ui-icon').getAttribute('aria-hidden'), computedName(a.querySelector('[data-part="text"]') ?? a)], ['true', 'Work email'], 'hidden, and the name is the label\'s text with the icon in it adding nothing');
+  eq(b.querySelector('ui-icon').hasAttribute('aria-hidden'), false, 'a named icon is exposed');
+  b.querySelector('ui-icon').removeAttribute('aria-label');
+  await soon();
+  eq(b.querySelector('ui-icon').getAttribute('aria-hidden'), 'true', 'and hidden again once it has no name');
 });

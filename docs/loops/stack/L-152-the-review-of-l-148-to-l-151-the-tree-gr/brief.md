@@ -1,0 +1,11 @@
+# L-152: The review of L-148 to L-151: the tree grid caret's test reads where the caret is drawn
+
+SCOPE    kit/components/treegrid, kit/test/carets-line.test.js (never git; never docs/STATE.md; another layer, L-153, is editing scripts/ at the same time)
+SHOTS    docs/loops/stack/L-152-the-review-of-l-148-to-l-151-the-tree-gr/shots/ in the main checkout
+FINDING  (the reviewer, blocking, L-148) kit/test/carets-line.test.js:43 and :63. Both tests read the stand-in's middle (`pr.top + pr.height / 2`); the caret is painted at the box's top edge (the clip at kit/components/treegrid/treegrid.css:38-39 is centred on y = 0). Mutation: delete `line-height: 0` (treegrid.css:27); `node scripts/check.mjs --only treegrid,carets-line` stays exit 0, 601 passes. Painted at 3x with that mutation, every shape, three engines: the caret sits 7.0 to 7.5px above its label at 10px, 11.1 to 11.9px at 14px, 20.3 to 21.0px at 22px.
+PROBES   /private/tmp/claude-501/-Users-kimba-Projects-affine-ui/5cac1aa8-49de-451c-b3fb-4f891249116d/scratchpad/review-148/probes/probe-148.mjs, probe-148-no-lh0.mjs, mutate.mjs (read only)
+DONE     Every row of carets-line.test.js that holds the tree grid's caret measures the place the caret is drawn, so deleting `line-height: 0` from the caret rule, or any change that moves the drawn caret off its label's middle by more than half a pixel, turns a row red in three engines. What is drawn does not change.
+KEEP     The other mutations the reviewer ran stay red: the old rule (`vertical-align: top; margin-block-start: 0.5lh`), `content: ""`, `vertical-align: middle`. L-143's text row and L-148's six shapes stay green unmutated.
+TEST     Show the `line-height: 0` deletion green before your change and red after, in three engines (`node scripts/stack.mjs test L-152 --only treegrid,carets-line`), and the unmutated run green.
+NOTES    Also in your scope, the reviewer's sentence: treegrid.css:28's comment "the middle of the label's first line, whatever else the line holds" gains "for a label in the cell's own font" (a label set larger than its cell's font now sits off: that is a question for the user, not yours). The stand-in's text parse keeping " / " is harmless; leave it unless your change touches it.
+RESULT   docs/loops/stack/L-152-the-review-of-l-148-to-l-151-the-tree-gr/result.md under 40 lines, then a report under 200 words.

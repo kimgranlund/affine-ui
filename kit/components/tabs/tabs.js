@@ -19,25 +19,31 @@
  * The selected tab: the drawn, enabled tab whose value is `value`, else the first drawn, enabled tab, else none. The `value`
  * property reads the selected tab's value (what was written when there is no such tab); a write is kept, so a tab that later
  * matches is selected. The panel of the selected tab is shown; every other panel of this element is `hidden`. A tab removed,
- * hidden or disabled, or a tab added, moves the selection by the same rule, silently.
+ * hidden or disabled, or a tab added, moves the selection by the same rule. When the selected tab is removed, hidden, disabled or
+ * given another value and another is selected, the element fires input then change (as a pick does; no beforechange, since the
+ * tab is gone), and where the written value named that tab it now names the new one. A tab added, a value that names no tab
+ * (it waits) and its tab arriving later move the selection silently.
  * Focus is roving() (../../core/roving.js) in focus mode: one tab stop, the selected tab; Left and Right (swapped under
  * `direction: rtl`) move to the previous and next enabled drawn tab, wrapping; Home and End to the first and last. A move
  * selects the tab it lands on (automatic activation); a refused move leaves focus on that tab and the selection, its panel and
  * the tab stop where they were. Tab from the selected tab goes to its panel (ui-tab-panel is a tab stop).
- * Every way the selected tab changes scrolls it into view inside the list, by the least that shows it; this never scrolls the
+ * Every way the selected tab changes scrolls it into view inside the list, by the least that shows it and the list's scroll padding (room for the
+ * focus ring, tabs.css); this never scrolls the
  * page (a key move's focus() is the browser's own, which may).
  * A pointer press on a tab focuses it without scrolling, and the click selects it.
  * The value changes only through the change path (UIElement.proposeChange, ../../core/element.js), key `value`:
  *   an arrow key, Home or End      beforechange with reason `list-navigation` and the key's event, then input and change;
  *   a click on a tab, or Enter or Space on one (ui-tab mounts `press`)   reason `item-press` and the event;
  *   select(value), setValue(value or label)   the actions a script or an agent calls: reason `imperative`, no event.
- * An action returns true if the value changed, false if disabled, unmatched, unchanged or refused. A property write fires nothing.
+ * An action returns true if the value changed, false if disabled, unmatched, unchanged or refused. A property write fires nothing;
+ * a selection that moves because its tab went fires input and change (above).
  * While disabled it has no tab stop among its tabs and nothing moves or selects; every tab reads as disabled.
  */
 import { UIElement } from '../../core/element.js';
 import { createContext } from '../../core/context.js';
-import { signal } from '../../core/signals.js';
-import { roving } from '../../core/roving.js';
+import { signal, untracked } from '../../core/signals.js';
+import { roving, drawnIn } from '../../core/roving.js';
+import { reveal } from '../../core/fit.js';
 
 /**
  * @typedef {{ selected: { readonly value: HTMLElement | null }, shown: { readonly value: HTMLElement | null },
@@ -63,15 +69,6 @@ const disabledOf = (el) => el.hasAttribute('disabled');
 /** A tab's label: its text. @param {Element} tab */
 const labelOf = (tab) => (tab.textContent ?? '').trim();
 
-/** Scrolls the list, and only the list, by the least that shows the tab. Rects, so it holds under rtl. @param {HTMLElement} list @param {HTMLElement} tab */
-const reveal = (list, tab) => {
-  if (list.scrollWidth <= list.clientWidth && list.scrollHeight <= list.clientHeight) return;
-  const b = list.getBoundingClientRect(), r = tab.getBoundingClientRect();
-  const left = b.left + list.clientLeft, right = left + list.clientWidth;
-  if (r.left < left) list.scrollLeft += r.left - left;
-  else if (r.right > right) list.scrollLeft += r.right - right;
-};
-
 export class UITabs extends UIElement {
   static props = { value: String, disabled: Boolean };
   /** What an agent sees and may do (AgentDescriptor, ../../core/element.js). */
@@ -90,9 +87,9 @@ export class UITabs extends UIElement {
     return list ? /** @type {HTMLElement[]} */ ([...list.querySelectorAll('ui-tab')].filter((t) => t.closest('ui-tabs') === this)) : [];
   }
 
-  /** The tabs a person can reach: neither the tab nor anything between it and the element is hidden. @returns {HTMLElement[]} */
+  /** The tabs a person can reach: neither the tab nor anything between it and the element is hidden or display: none, and the tab is not visibility: hidden. @returns {HTMLElement[]} */
   #drawn() {
-    return this.#all().filter((t) => { for (let e = /** @type {HTMLElement | null} */ (t); e && e !== this; e = e.parentElement) if (e.hidden) return false; return true; });
+    return this.#all().filter((t) => drawnIn(this, t));
   }
 
   /** @param {any} tab */
@@ -160,14 +157,10 @@ export class UITabs extends UIElement {
       copy();
     };
 
-    this.use((/** @type {HTMLElement} */ root) => {
-      const observer = new MutationObserver(() => { this.#tick.value++; claim(); });
-      observer.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'value', 'disabled', 'data-part'] });
-      const named = new MutationObserver(copy);
-      named.observe(root, { attributes: true, attributeFilter: ['aria-label', 'aria-labelledby'] });
-      claim();
-      return () => { observer.disconnect(); named.disconnect(); release(); };
-    });
+    this.observe(this, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'value', 'disabled', 'data-part'] }, claim, { count: this.#tick });
+    this.observe(this, { attributes: true, attributeFilter: ['aria-label', 'aria-labelledby'] }, copy);
+    claim();
+    this.use(() => release);
     const selected = this.computed(() => this.#selected());
     const shown = this.computed(() => {
       const s = selected.value;
@@ -192,8 +185,28 @@ export class UITabs extends UIElement {
       }
     });
 
+    // The selection moved by itself: the selected tab was removed, hidden, disabled or given another value, and another is selected.
+    // It is announced as a pick is, input then change, with no beforechange (the tab is gone, so it cannot be refused). Where the
+    // written value named the tab that went, the new tab's value is written, so the old tab coming back does not take the selection
+    // again; a written value that named no tab keeps waiting. A tab added, a property write and a key or click move it otherwise.
+    /** @type {{ tab: HTMLElement, value: string } | null} */
+    let was = null;
+    this.effect(() => {
+      const s = selected.value, raw = this.prop('value').value;
+      const before = was;
+      was = s ? { tab: s, value: valueOf(s) } : null;
+      if (!before || !s || s === before.tab) return;
+      const on = this.#drawn().filter((t) => !disabledOf(t));
+      const gone = !on.includes(before.tab) || valueOf(before.tab) !== before.value;
+      if (!gone || valueOf(s) === before.value) return;
+      untracked(() => {
+        if (raw === before.value) this._write('value', valueOf(s));
+        this.announce('commit');
+      });
+    });
+
     // Every way the selected tab changes shows it inside the list.
-    this.effect(() => { const s = selected.value; const list = this.list; if (s && list) reveal(list, s); });
+    this.effect(() => { const s = selected.value; const list = this.list; if (s && list) reveal(s, { box: list, axis: 'x', clear: 'scroll-padding' }); });
 
     this.use(roving, {
       items: () => this.#drawn(),

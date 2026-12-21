@@ -1,10 +1,10 @@
 // @ts-check
 /**
- * agent.js: the agent bridge. It imports change.js only.
+ * agent.js: the agent bridge. It imports change.js and modal.js.
  * Its shapes, tool names and input schemas are UI SDK's `@stable` ones (vercel-labs/ui at 8060d16, page/agent/agent.ts and
  * page/observe/registry.ts); the code and the tool descriptions are the kit's own.
  *
- *   createAgent({ allow?, timeout = 300000, root = document }) → { snapshot, act, query, subscribe }
+ *   createAgent({ allow?, timeout = 300000, root = document, limit = 100 }) → { snapshot, act, query, subscribe }
  *   agentTools        [snapshot, act, query]: { name, description, inputSchema }, UI SDK's names and schemas.
  *   registerTools(agent, { allow }) → unregister   hands the three to document.modelContext.registerTool (WebMCP).
  *
@@ -15,7 +15,7 @@
  * and a `button` (descriptor kind) inside another listed element, which gives that element `buttons` and `press(text)`.
  * One not shown is not listed, queried or found: a step that names it by ref, label, item or kind fails as for a name
  * that is not on the page. One scrolled out of view is shown. Inert content (`inert` on it or above it, UI SDK's rule;
- * and, ours, everything outside an open modal dialog) is listed as disabled: no actions, so no step runs on it.
+ * and, ours, everything outside the open modal dialog that blocks the page, modal.js) is listed as disabled: no actions, so no step runs on it.
  *
  * Refs. `c<n>`, from one counter for the whole module, minted the first time an element is seen, held in a WeakMap: every
  * agent and every subscribe sees the same ref, and it survives snapshots, moves and a removal followed by re-adding.
@@ -41,6 +41,10 @@
  *       data-agent-confirm   with or without text: `confirm` shows it trimmed, cut at 200, "This needs a person." when
  *                            empty, and the distinct marks over the element and its buttons joined by "; " (UI SDK's
  *                            marks.ts); see act.
+ *
+ * `limit` is one number for three bounds: the most components snapshot and query return, and the most fields act's values hold
+ * (the 100 below are its default). A positive integer or Infinity; anything else throws a TypeError naming it. registerTools reads it
+ * from the agent it is given, so a page chooses once.
  *
  * snapshot() → AgentComponent[]: at most 100; past that, the open ones (`open: true`) are kept, the rest fill up in order,
  *   and the list ends with { ref: 'more', component: 'more', more: <left out>, use: 'query', actions: [] }.
@@ -71,7 +75,8 @@
  *     whose items match text (only those items); at most 100, then the `more` entry.
  * subscribe(listener) → unsubscribe
  *   - One ObservedChange { ref, component, id, key, value, previous, reason, source, label? } per beforechange on a listed
- *     element that was not refused, once its dispatch has ended (a microtask, or the element's next change event, whichever
+ *     element (shown, not in data-agent-hidden, read when the beforechange is dispatched; an inert one, listed as disabled,
+ *     counts; one not shown is not heard, and nothing is checked again at change) that was not refused, once its dispatch has ended (a microtask, or the element's next change event, whichever
  *     comes first). id is the element's id, or its ref without one. A key in the descriptor's `commits` is reported once, at
  *     the element's change, with `previous` from before the interaction; one that ends where it began is not reported.
  *     An interaction on a `commits` key whose next beforechange does not start from the last value heard (it ended with
@@ -84,6 +89,7 @@
  *     It returns a function that aborts the signal, which unregisters them.
  */
 import { BEFORECHANGE, withSource } from './change.js';
+import { behindModal } from './modal.js';
 
 /**
  * @typedef {import('./element.js').AgentDescriptor} AgentDescriptor
@@ -95,7 +101,7 @@ import { BEFORECHANGE, withSource } from './change.js';
  * @typedef {{ ref: string, component: string, id: string, key: string, value: unknown, previous: unknown, reason: string, source: string, label?: string }} ObservedChange
  */
 
-/** The most components snapshot and query return, and the most fields act's values hold. */
+/** The default `limit`: the most components snapshot and query return, and the most fields act's values hold. */
 const LIMIT = 100;
 /** The most items query's within returns. */
 const ITEMS = 50;
@@ -143,10 +149,11 @@ const VISIBLE = { visibilityProperty: true, checkVisibilityCSS: true };
 const isShown = (el) => (typeof el.checkVisibility === 'function' ? el.checkVisibility(VISIBLE) : !el.closest('[hidden]')) && !el.closest('[aria-hidden="true"]');
 /**
  * Takes nothing from a person, so nothing from an agent: `inert` on it or above it (UI SDK's isInert), or outside an open
- * modal dialog, which makes the rest of the page inert without the attribute (ours: UI SDK reads only the attribute).
+ * modal dialog that blocks the page (ours: UI SDK reads only the attribute; modal.js says which dialog blocks, so with two
+ * modals the top one's controls act and the lower one's and the page's read disabled).
  * @param {Element} el
  */
-const isInert = (el) => !!el.closest('[inert]') || [...el.ownerDocument.querySelectorAll('dialog')].some((d) => d.matches(':modal') && !d.contains(el));
+const isInert = (el) => !!el.closest('[inert]') || behindModal(el);
 const isSecret = (/** @type {Element} */ el) => inMark(el, '[data-agent-secret]') || SECRET.test(`${el.getAttribute('type')} ${el.getAttribute('autocomplete')}`);
 /**
  * The confirm text over any of `els`, as UI SDK's marks.ts: each mark trimmed, cut at 200, "This needs a person." when
@@ -340,9 +347,10 @@ async function ask(/** @type {Allow[]} */ checks, /** @type {AgentAction} */ ste
 const allowing = new WeakMap();
 
 /**
- * @param {{ allow?: Allow, timeout?: number, root?: Document | Element }} [options]
+ * @param {{ allow?: Allow, timeout?: number, root?: Document | Element, limit?: number }} [options]
  */
-export function createAgent({ allow, timeout = 300000, root = document } = {}) {
+export function createAgent({ allow, timeout = 300000, root = document, limit = LIMIT } = {}) {
+  if (limit !== Infinity && !(Number.isInteger(limit) && limit > 0)) throw new TypeError(`createAgent: limit must be a positive integer or Infinity, not ${typeof limit === 'symbol' ? String(limit) : JSON.stringify(limit) ?? String(limit)}.`);
   const listed = () => scan(root);
   const onPage = (/** @type {Element} */ el) => el.isConnected && root.contains(el) && !isHidden(el) && isShown(el);
 
@@ -498,7 +506,7 @@ export function createAgent({ allow, timeout = 300000, root = document } = {}) {
       fields.push({ name: `${ref} ${nameOf(el) || d.component}`, value: shown(el, d.key, state[d.key]), first: touched.has(ref) || !was || differs(was.state[d.key], state[d.key]) });
     }
     const kept = new Set(fields.filter((f) => f.first));
-    for (const f of fields) if (kept.size < LIMIT) kept.add(f);
+    for (const f of fields) if (kept.size < limit) kept.add(f);
     /** @type {Record<string, unknown>} */
     const out = {};
     for (const f of fields) if (kept.has(f)) out[f.name] = f.value;
@@ -568,14 +576,14 @@ export function createAgent({ allow, timeout = 300000, root = document } = {}) {
         if (items.length) found.push(withItems(c, items));
       }
     }
-    return found.length > LIMIT ? [...found.slice(0, LIMIT), moreOf(found.length - LIMIT)] : found;
+    return found.length > limit ? [...found.slice(0, limit), moreOf(found.length - limit)] : found;
   };
 
   const snapshot = () => {
     const all = listed().map(describe);
-    if (all.length <= LIMIT) return all;
+    if (all.length <= limit) return all;
     const open = new Set(all.filter((c) => c.open === true));
-    const rest = all.filter((c) => !open.has(c)).slice(0, Math.max(0, LIMIT - open.size));
+    const rest = all.filter((c) => !open.has(c)).slice(0, Math.max(0, limit - open.size));
     const kept = new Set([...open, ...rest]);
     return [...all.filter((c) => kept.has(c)), moreOf(all.length - kept.size)];
   };
@@ -616,7 +624,7 @@ export function createAgent({ allow, timeout = 300000, root = document } = {}) {
     const onBefore = (event) => {
       const e = /** @type {CustomEvent} */ (event);
       const el = e.target;
-      if (!(el instanceof Element) || !descriptorOf(el) || !root.contains(el) || isHidden(el) || !e.detail) return;
+      if (!(el instanceof Element) || !descriptorOf(el) || !root.contains(el) || isHidden(el) || !isShown(el) || !e.detail) return;
       pending.add(e);
       queueMicrotask(() => settle(e));
     };

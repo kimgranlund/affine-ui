@@ -7,39 +7,55 @@
 <!--STYLES-->
 </head>
 <body>
+<!-- The one region the pattern sheets' toast specimens write to (toast() in kit/core/toast.js, wired in site.js): empty until one is fired. -->
+<section class="toasts" aria-label="Notifications"></section>
 <shell-app>
-  <header>
+  <header class="scope tier-product">
     <div class="site-bar">
       <a href="#/" class="ty t-title">Affine</a>
       <block-nav-menu aria-label="Site"><!--TABS--></block-nav-menu>
-      <span class="ty t-label t-kicker">__VERSION__</span>
+      <div class="site-end">
+        <!-- The palette (D241): Mod+K or this button opens it on every page of the site, the public pages beside it and the scheme. The build writes its commands (paletteHtml in site/pages.mjs) and site.js runs the one picked. -->
+        <block-command data-site="palette" shortcut="Mod+K">
+          <ui-button id="site-bar-search" data-part="trigger" variant="quiet" aria-label="Search" aria-keyshortcuts="Meta+K Control+K"><ui-icon data-site="search"></ui-icon></ui-button>
+          <dialog data-part="dialog" class="dialog" aria-label="Search">
+            <ui-combobox aria-label="Search" placeholder="Search pages and commands"><ui-icon data-site="search"></ui-icon><div data-part="list"><!--PALETTE--></div></ui-combobox>
+            <ui-button data-part="close" variant="quiet" aria-label="Close"><ui-icon data-site="x"></ui-icon></ui-button>
+            <div data-part="footer"><span><kbd class="kbd">↑</kbd> <kbd class="kbd">↓</kbd> Move</span><span><kbd class="kbd">↵</kbd> Open</span><span><kbd class="kbd">Esc</kbd> Close</span></div>
+          </dialog>
+        </block-command>
+        <ui-button id="site-bar-settings" variant="quiet" data-site="settings" aria-label="Settings"><ui-icon data-site="gear"></ui-icon></ui-button>
+        <span class="ty t-label site-version">__VERSION__</span>
+      </div>
     </div>
   </header>
   <main id="page"></main>
 </shell-app>
 <div class="site-grid" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-<!-- The trigger (kit/blocks/trigger): its panel holds the page's controls. The two dialogs sit outside the panel, so opening one closes the panel and its close puts focus back on the handle. -->
-<block-trigger>
-  <block-trigger-handle data-part="handle" aria-label="Open the settings"></block-trigger-handle>
-  <div data-part="panel" popover aria-label="Settings">
-    <ui-stack>
-      <ui-field label="Theme"><ui-select name="theme" data-site="theme"><div data-part="list"><ui-option value="system">System</ui-option><ui-option value="light">Light</ui-option><ui-option value="dark">Dark</ui-option></div></ui-select></ui-field>
-      <ui-field label="Text size" help="14px"><ui-slider name="text-size" min="10" max="22" value="14" data-site="size"></ui-slider></ui-field>
-      <ui-field label="Show grid"><ui-switch name="grid" data-site="grid"></ui-switch></ui-field>
-      <ui-button data-site="everything">Show everything</ui-button>
-      <ui-button data-site="tune">Tune</ui-button>
-    </ui-stack>
-  </div>
-</block-trigger>
+<!-- The Settings item in the bar, a gear named Settings (L-053), opens this popover (kit/components/popover): the page's controls. Width's options are WIDTHS in site/copy.mjs, which check holds them to; Theme's and Material's are written by the build from tokens/themes/registry.ts and MATERIALS (L-064). The two dialogs sit outside it; opening one closes it and its close puts focus back on Settings. -->
+<ui-popover class="site-settings scope tier-product" for="site-bar-settings" aria-label="Settings">
+  <ui-stack>
+    <ui-field label="Scheme" layout="inline"><ui-select name="theme" data-site="theme"><div data-part="list"><ui-option value="system">System</ui-option><ui-option value="light">Light</ui-option><ui-option value="dark">Dark</ui-option></div></ui-select></ui-field>
+    <ui-field label="Theme" layout="inline"><ui-select name="look" data-site="look"><div data-part="list"><!--THEME-OPTIONS--></div></ui-select></ui-field>
+    <ui-field label="Material" layout="inline"><ui-select name="material" data-site="material"><div data-part="list"><!--MATERIAL-OPTIONS--></div></ui-select></ui-field>
+    <ui-field label="Text size" layout="inline" help="14px"><ui-slider name="text-size" min="10" max="22" value="14" data-site="size"></ui-slider></ui-field>
+    <ui-field label="Tier" layout="inline" help="Live previews only"><ui-select name="tier" data-site="tier"><div data-part="list"><ui-option value="product">Product</ui-option><ui-option value="content">Content</ui-option><ui-option value="brand">Brand</ui-option></div></ui-select></ui-field>
+    <ui-field label="Width" layout="inline"><ui-select name="width" data-site="width"><div data-part="list"><ui-option value="full">Full</ui-option><ui-option value="1280">1280px</ui-option><ui-option value="768">768px</ui-option><ui-option value="380">380px</ui-option></div></ui-select></ui-field>
+    <ui-field label="Show grid" layout="inline"><ui-switch name="grid" data-site="grid" aria-label="Show grid"></ui-switch></ui-field>
+    <ui-button data-site="everything">Show everything</ui-button>
+    <ui-button data-site="tune">Tune</ui-button>
+  </ui-stack>
+</ui-popover>
 <dialog class="dialog site-everything" data-site="everything-dialog" aria-labelledby="site-everything-h">
-  <h2 data-part="heading" id="site-everything-h">Everything</h2>
+  <div data-part="head"><h2 data-part="heading" id="site-everything-h">Everything</h2></div>
   <form method="dialog" data-part="actions"><ui-button type="submit" value="close">Close</ui-button></form>
 </dialog>
 <dialog class="dialog site-tune" data-site="tune-dialog" aria-labelledby="site-tune-h">
-  <h2 data-part="heading" id="site-tune-h">Tune</h2>
-  <iframe title="The jig" data-srcdoc="__JIG__"></iframe>
+  <div data-part="head"><h2 data-part="heading" id="site-tune-h">Tune</h2></div>
+  <iframe title="The jig" data-frame-doc="jig" data-srcdoc="__JIG__"></iframe>
   <form method="dialog" data-part="actions"><ui-button type="submit" value="close">Close</ui-button></form>
 </dialog>
+<!--FRAMES-->
 <!--PAGES-->
 <script type="module">/*ENTRY*/</script>
 </body>

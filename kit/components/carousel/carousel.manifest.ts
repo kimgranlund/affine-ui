@@ -12,7 +12,7 @@ const KEY_RTL = "Under right-to-left, Left selects the next slide and Right the 
 const KEY_ENDS = "Home and End on the picker select the first and last slide";
 const KEY_TAB = "Tab goes from the previous control to the picker's selected tab, then to the next control";
 
-/** <ui-carousel>. Authoring and consuming rules: ../../CLAUDE.md */
+/** <ui-carousel>. Authoring and consuming rules: ../../CONTEXT.md */
 export default defineComponent({
   id: "carousel",
   tag: "ui-carousel",
@@ -23,10 +23,13 @@ export default defineComponent({
   kinds: ["group"],
   summary: "A row of slides that scroll and snap, with previous and next controls and a picker of tabs under them: the WAI-ARIA tabbed carousel, with no automatic rotation.",
   use: "A few slides of one subject (photos, steps, cards) shown one at a time, where a person moves along them. Not for content they must all see: use a list or a grid.",
+  avoid: [
+    { when: "Views of one subject, each named, that the person switches between often", instead: "ui-tabs", why: "Its picker is a row of dots that show no names, so the person cannot see which view a dot opens." },
+  ],
   status: "experimental",
   props: [
-    { name: "value", type: "string", default: "", note: "The value of the selected slide: its value attribute, else its 1-based place among the slides. When no drawn slide has the value written, the first drawn slide is selected and the written value is kept for a slide that later matches.", role: "state" },
-    { name: "disabled", type: "boolean", default: false, note: "No tab stop among its controls; nothing moves or selects, and the slides do not scroll by hand. The selected slide stays.", role: "state" },
+    { name: "value", type: "string", default: "", note: "The value of the selected slide: its value attribute, else its 1-based place among the slides. When no drawn slide has the value written, the first drawn slide is selected and the written value is kept for a slide that later matches.", purpose: "state" },
+    { name: "disabled", type: "boolean", default: false, note: "No tab stop among its controls; nothing moves or selects, and the slides do not scroll by hand. The selected slide stays.", purpose: "state" },
   ],
   children: [
     { part: "slides", by: "author", what: "The slides: its direct children, each with a value attribute (else its place counts). It is a live region (aria-live polite, unless the author wrote one) and not a tab stop. Each slide gets role tabpanel and aria-roledescription slide where it has none, and is inert while it is not the selected slide." },
@@ -46,31 +49,42 @@ export default defineComponent({
     { name: "disabled", means: "Takes no key, click or hand scroll.", reach: "the disabled attribute" },
   ],
   provides: [],
-  consumes: [],
-  tokens: ["--border", "--control-height", "--control-radius", "--icon-md", "--margin", "--slot"],
-  colors: ["--color-accent", "--color-edge", "--color-ink", "--color-track"],
+  consumes: ["LocaleContext"],
+  phrases: [
+    { key: "carouselRole", default: "carousel" },
+    { key: "slideRole", default: "slide" },
+    { key: "slideLabel", default: "Slide {n}", params: ["n"] },
+    { key: "previousSlide", default: "Previous slide" },
+    { key: "nextSlide", default: "Next slide" },
+    { key: "slidePicker", default: "Slides" },
+  ],
+  tokens: ["--control-border", "--control-height", "--radius-control", "--control-disabled-opacity", "--control-icon-md", "--control-icon-sm", "--control-margin", "--control-slot"],
+  colors: ["--color-accent", "--color-edge", "--color-hover", "--color-ink", "--color-press", "--color-track"],
   properties: [
-    { name: "--carousel-gap", default: "var(--margin, 0.4375em)", note: "Between the slides and the row of controls, and between the controls and the picker." },
+    { name: "--carousel-gap", default: "var(--control-margin, 0.4375em)", note: "Between the slides and the row of controls, and between the controls and the picker." },
     { name: "--carousel-control-size", default: "var(--control-height, 2.375em)", note: "The previous and next controls, square." },
-    { name: "--carousel-control-radius", default: "var(--control-radius, 0.625em)" },
-    { name: "--carousel-glyph-size", default: "var(--icon-md, 1.25em)", note: "The caret in a control." },
+    { name: "--carousel-control-radius", default: "var(--radius-control, 0.625em)" },
+    { name: "--carousel-glyph-size", default: "var(--control-icon-sm, 1em)", note: "The caret in a control." },
     { name: "--carousel-fg", default: "var(--color-ink, black)" },
-    { name: "--carousel-control-border-width", default: "var(--border, 1px)" },
+    { name: "--carousel-control-border-width", default: "var(--control-border, 1px)" },
     { name: "--carousel-control-border-color", default: "var(--color-edge, lightgray)" },
-    { name: "--carousel-pick-size", default: "var(--slot, 1.5em)", note: "One pick's box, square." },
-    { name: "--carousel-dot-size", default: "calc(var(--icon-md, 1.25em) / 2)", note: "The dot in a pick." },
+    { name: "--carousel-pick-size", default: "var(--control-slot, 1.5em)", note: "One pick's box, square." },
+    { name: "--carousel-dot-size", default: "calc(var(--control-icon-md, 1.25em) / 2)", note: "The dot in a pick." },
     { name: "--carousel-dot-radius", default: "50%" },
     { name: "--carousel-dot-bg", default: "var(--color-track, gainsboro)" },
-    { name: "--carousel-selected-dot-bg", default: "var(--color-accent, skyblue)" },
-    { name: "--carousel-focus-ring", default: "var(--focus-ring, 2px solid deepskyblue)" },
-    { name: "--carousel-focus-offset", default: "2px", note: "Outside the control or the pick." },
-    { name: "--carousel-disabled-opacity", default: "0.45" },
+    { name: "--carousel-selected-dot-bg", default: "var(--color-accent, cornflowerblue)" },
+    { name: "--carousel-control-hover-bg", default: "var(--color-hover, gainsboro)", note: "The previous and next controls' ground under the pointer, where a pointer can hover; not while disabled." },
+    { name: "--carousel-control-press-bg", default: "var(--color-press, silver)", note: "The same while a pointer holds one (`:active`)." },
+    { name: "--carousel-hover-dot-bg", default: "var(--color-press, silver)", note: "A dot that is not selected, under the pointer and while held: it rests on the track role, step 4, the scale's hover step, so it takes the next, the press step." },
+    { name: "--carousel-focus-ring", default: "var(--color-focus-ring, 2px solid steelblue)" },
+    { name: "--carousel-focus-offset", default: "0px", note: "On the element's own edge by default (D66); a negative value draws it inside, where a clipping ancestor or a neighbour cannot cover it." },
+    { name: "--carousel-disabled-opacity", default: "var(--control-disabled-opacity, 0.45)" },
   ],
   a11y: {
     role: "group (the element, with aria-roledescription carousel); the picker part is a tablist, each pick a tab, each slide a tabpanel",
     name: "aria-label or aria-labelledby on the element; the controls are named Previous slide and Next slide, each pick by its slide's aria-label or Slide N.",
     keys: [KEY_BUTTONS, KEY_ARROWS, KEY_RTL, KEY_ENDS, KEY_TAB],
-    pattern: { name: "Carousel", url: "https://www.w3.org/WAI/ARIA/apg/patterns/carousel/" },
+    apgPattern: { name: "Carousel", url: "https://www.w3.org/WAI/ARIA/apg/patterns/carousel/" },
     tabStops: 3,
     keymap: [
       { says: KEY_BUTTONS, start: part('next'), keys: ["Enter"], expect: { focus: part('next'), attrs: sel(2), changes: 1 } },

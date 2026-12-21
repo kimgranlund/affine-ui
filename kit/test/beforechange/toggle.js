@@ -3,7 +3,7 @@ import { drive, mid } from '../harness.js';
 
 /** What `static agent` must hold on each tag of this file. */
 export const agents = {
-  'ui-checkbox': { component: 'checkbox', key: 'checked', state: ['required'], actions: ['setChecked', 'toggle'] },
+  'ui-checkbox': { component: 'checkbox', key: 'checked', state: ['indeterminate', 'required'], actions: ['setChecked', 'toggle'] },
   'ui-switch': { component: 'switch', key: 'checked', state: ['required'], actions: ['setChecked', 'toggle'] },
 };
 
