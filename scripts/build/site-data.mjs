@@ -10,6 +10,7 @@ import { THEMES, themeFile } from './themes.mjs';
 import { work } from './work.mjs';
 import { esbuild, kitCss } from './bundles.mjs';
 import { jigHtml, registeredOnly } from './pages.mjs';
+import { composeRegistry } from './compose-api.mjs';
 
 /** Everything the site's pages are made from, read from the registries (`idx` and `cat`, an index and a catalog already made, are taken as they are); the catalog is built in memory, so a manifest change reaches the site on the same build. `index` is the index (`index()`), from whose items the pages' indexes take their entries (L-020); site-check.mjs never derives from it. */
 export async function siteData({ idx, cat } = {}) {
@@ -19,7 +20,7 @@ export async function siteData({ idx, cat } = {}) {
   // L-064: the Materials and Themes tabs read the closed lists of materials and reliefs, every theme with the attributes a page sets for it, and the Theme type's own text
   const ix = idx ?? await index();
   return { index: ix, catalog: cat ?? await catalog({ idx: ix }), components: await components(), patterns: await patterns(), blocks: await blocks(), shells: await shells(), tokens: await tokenGroups(), version: JSON.parse(await read('package.json')).version, news, stories, prototypes: await prototypes(), palettes: await colorSource(),
-    materials: [...MATERIALS], reliefs: [...RELIEFS], themes: THEMES.map((t) => ({ ...t, attrs: themeAttributes(t) })), themeType: await read('tokens/themes/theme.ts') };
+    materials: [...MATERIALS], reliefs: [...RELIEFS], themes: THEMES.map((t) => ({ ...t, attrs: themeAttributes(t) })), themeType: await read('tokens/themes/theme.ts'), compose: composeRegistry(JSON.parse(await read('package.json')).version) };
 }
 /** The site's pages as data and HTML: `{ routes }` (site/pages.mjs). */
 export async function sitePages(data) {

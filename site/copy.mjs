@@ -13,8 +13,16 @@ export const LAYERS = {
   stories: 'Short arguments with live specimens.',
   materials: 'What a surface is made of, set by the nearest data-material: its relief takes a ground, an edge, a cast and a backdrop from it, and no box moves.',
   themes: 'Named sets of the system\'s inputs, each built into a stylesheet of its own: colour families, a material, and any constant a theme changes.',
+  compose: 'A design as a document, changed one line at a time: every command of `@affine-ui/compose`, from its registry, with the function the typed API gives it.',
   prototypes: 'Trials of an idea on the kit, before it is decided: none is part of the system, and nothing here depends on one.',
 };
+
+/** What the Compose page says before its tables: the three ways a line is run. Written for this site; the tables are the registry's (compose/registry.json). */
+export const COMPOSE_WAYS = [
+  'Every change to a design is one line: the command\'s words, then its arguments, as each row\'s Line spells them (`@id` an id, `"…"` text, `[…]` optional). A person, an agent, a script and CI write the same lines, and the kit\'s validator judges each one before it applies.',
+  'In a terminal, `npx affine-ui-compose design.json \'<line>\'` runs one line, `--plan` shows what it would change, and `describe` lists every command. `mcp` serves the same lines to an agent as four tools: describe, read, plan and edit.',
+  'In JavaScript, `createCompose({ world, caller })` from `@affine-ui/compose/api.js` gives one function per command, named in each row\'s Function, taking the line\'s arguments as one object; a read is under `read`. `c.transaction((t) => { … }, { why })` runs several as one line and one undo.',
+];
 
 /** What the Prototypes page says of its links (D60): a prototype's page is its own file beside the site, on GitHub Pages (D241) and under `npm run serve`; a copy of the site as one file cannot carry it. Written for this site. */
 export const PROTOTYPES_NOTE = 'Each name opens the prototype\'s own page, which is beside this site on GitHub Pages and under `npm run serve`. In a copy of the site as one file the page is not there: the list is what was tried and where it stands.';
@@ -27,6 +35,7 @@ export const TABS = [
   { label: 'Tokens', path: '/tokens', under: ['tokens'] },
   { label: 'Materials', path: '/materials', under: ['materials'] },
   { label: 'Themes', path: '/themes', under: ['themes'] },
+  { label: 'Compose', path: '/compose', under: ['compose'] },
   { label: 'Stories', path: '/stories', under: ['stories'] },
   { label: 'Prototypes', path: '/prototypes', under: ['prototypes'] },
 ];
