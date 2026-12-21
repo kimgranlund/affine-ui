@@ -2,7 +2,7 @@
 // Keys are trusted, through drive(). Each group asserts the opposite state first, so a driver that does nothing fails.
 import '../components/listbox/listbox.define.js';
 import { BEFORECHANGE } from '../core/change.js';
-import { eq, test, mount, drive, mid, wait, form } from './harness.js';
+import { eq, test, mount, drive, mid, wait, form, ringCuts, fastTypeahead, typeaheadExpired } from './harness.js';
 
 const opts = (list) => list.map(([v, t, extra = '']) => `<ui-option value="${v}"${extra}>${t}</ui-option>`).join('');
 const REGIONS = [['eu', 'Europe'], ['us', 'United States'], ['ca', 'Canada'], ['cl', 'Chile']];
@@ -15,25 +15,29 @@ const near = (a, b, what) => { if (!(Math.abs(a - b) <= 0.02)) throw new Error(`
 
 await test('ui-listbox: geometry at 10, 14 and 22px: rows H tall inside M (border and inset), n·H + 2M up to eight rows, then 8H + 2M and it scrolls to the last row', async () => {
   for (const F of [10, 14, 22]) {
-    // From the formula (CLAUDE.md): S = 2F − 8, H = 4F − 26, M = (H − S) / 2; nothing is read from the element to make the expectation.
+    // From the formula (AGENTS.md): S = 2F − 8, H = 4F − 26, M = (H − S) / 2; nothing is read from the element to make the expectation.
     const H = 4 * F - 26, M = (H - (2 * F - 8)) / 2;
     const three = opts(REGIONS.slice(0, 3)), twelve = opts('abcdefghijkl'.split('').map((c) => [c, c.toUpperCase()]));
     const root = await mount(`<div class="scope" style="font-size:${F}px"><ui-listbox id="s" aria-label="S">${three}</ui-listbox><ui-listbox id="l" aria-label="L">${twelve}</ui-listbox></div>`);
     const s = root.querySelector('#s'), l = root.querySelector('#l');
-    near(s.getBoundingClientRect().height, 3 * H + 2 * M, `${F}px: three rows`);
-    near(l.getBoundingClientRect().height, 8 * H + 2 * M, `${F}px: twelve rows, capped at eight`);
+    // The padding is never under --listbox-ring-room (L-038, D66: the active option's ring at no offset needs the ring's width inside the scroll box): a row sits
+    // E = the border plus the larger of the inset and that room from the outer edge, which is M at 14 and 22px and B + room at 10px, where the inset (M − B) is 0.
+    const B = parseFloat(getComputedStyle(s).borderTopWidth), room = parseFloat(getComputedStyle(s).getPropertyValue('--_listbox-ring-room')), E = B + Math.max(M - B, room);
+    eq([room > 0, F === 10 ? E > M : E === M], [true, true], `${F}px: the ring room raises the padding at 10px only`);
+    near(s.getBoundingClientRect().height, 3 * H + 2 * E, `${F}px: three rows`);
+    near(l.getBoundingClientRect().height, 8 * H + 2 * E, `${F}px: twelve rows, capped at eight`);
     // Scrolled to the end, the last row sits M above the outer edge, as the first sits M below it at the start. At 10px the row's
     // line height is the body's 20px, inherited into the scope (measured: the scope sets no line height of its own), taller than
     // H = 14, so the last row's text overflows it by 3px and the end scrolls that much further; a ui-select's list at 10px measures
     // the same. There the last row is in view, at least M above the edge.
     l.scrollTop = l.scrollHeight;
     const lb = l.getBoundingClientRect(), last = l.querySelector('ui-option:last-child').getBoundingClientRect();
-    const gap = lb.bottom - last.bottom, what = `${F}px: scrolled to the end, the last row ends M above the edge (scrollHeight ${l.scrollHeight}, clientHeight ${l.clientHeight})`;
-    if (F === 10) { if (!(gap >= M - 0.02 && gap <= M + 3.02)) throw new Error(`${what}: expected ${M} to ${M + 3}, got ${gap}`); } else near(gap, M, what);
+    const gap = lb.bottom - last.bottom, what = `${F}px: scrolled to the end, the last row ends E above the edge (scrollHeight ${l.scrollHeight}, clientHeight ${l.clientHeight})`;
+    if (F === 10) { if (!(gap >= E - 0.02 && gap <= E + 3.02)) throw new Error(`${what}: expected ${E} to ${E + 3}, got ${gap}`); } else near(gap, E, what);
     const box = s.getBoundingClientRect(), first = s.querySelector('ui-option').getBoundingClientRect();
     near(first.height, H, `${F}px: a row is H`);
-    near(first.top - box.top, M, `${F}px: the first row sits M below the outer edge`);
-    near(first.left - box.left, M, `${F}px: a row sits M in from the outer edge`);
+    near(first.top - box.top, E, `${F}px: the first row sits E below the outer edge`);
+    near(first.left - box.left, E, `${F}px: a row sits E in from the outer edge`);
   }
 });
 
@@ -113,18 +117,19 @@ await test('ui-listbox: Page Down and Page Up move ten, clamped, and select in s
 });
 
 await test('ui-listbox: typeahead moves to a match, and the same letter steps on; a letter then Space toggles nothing', async () => {
+  fastTypeahead();
   const el = await mount(`<ui-listbox aria-label="R" value="eu">${opts(REGIONS)}</ui-listbox>`);
   el.focus();
   await keys('c');
   eq([active(el), el.value], ['ca', 'ca'], 'c: Canada, selected');
   await keys('c');
   eq([active(el), el.value], ['cl', 'cl'], 'c again steps to Chile');
-  await wait(600);
+  await typeaheadExpired();
   const m = await mount(`<ui-listbox aria-label="T" multiple>${opts([['a', 'Anchovies'], ['b', 'Basil'], ['c', 'Bay']])}</ui-listbox>`);
   m.focus();
   await keys('b', 'Space');
   eq([active(m), selected(m)], ['b', []], 'multiple: b moves without selecting, and Space joins the live string');
-  await wait(600);
+  await typeaheadExpired();
   await keys('Space');
   eq(selected(m), ['b'], 'Space once the string is gone toggles');
 });
@@ -250,6 +255,34 @@ await test('ui-listbox: a ui-field names it', async () => {
 
 // Review fixes (docs/loops/listbox-fix): the first press, an option with an empty value, options in a hidden group, a reconnect,
 // and the lines no test guarded (Cmd+A, a held Space, typed keys never extending).
+await test('ui-listbox: multiple mode: a click, Space, Shift with an arrow and Ctrl+A keep the kept values whose option is hidden or absent; a script\'s write sets the whole selection', async () => {
+  const el = await mount(`<ui-listbox aria-label="Toppings" multiple>${opts([['a', 'Anchovies'], ['b', 'Basil'], ['c', 'Capers'], ['d', 'Dill']])}</ui-listbox>`), log = changes(el);
+  const at = (v) => el.querySelector(`ui-option[value="${v}"]`), settle = async () => { await el.settled; await wait(0); };
+  const back = async () => { at('b').hidden = false; el.insertAdjacentHTML('beforeend', '<ui-option value="zz">Zed</ui-option>'); await settle(); };
+  const away = async () => { at('b').hidden = true; el.querySelector('ui-option[value="zz"]')?.remove(); await settle(); };
+  el.values = ['a', 'b', 'zz'];
+  await settle(); await away();
+  eq(el.values, ['a'], 'Basil hidden and Zed absent: neither is read');
+  await drive([{ click: mid(at('c')) }]); await settle();
+  eq([el.values, log.at(-1)], [['a', 'c'], '["a","c"]'], 'a click on Capers: the event lists what is read');
+  await back();
+  eq(el.values, ['a', 'b', 'c', 'zz'], 'a click: the hidden and the absent value were kept');
+  await away(); el.focus(); await keys('Home', 'Space'); await settle();
+  eq(el.values, ['c'], 'Space on Anchovies releases it');
+  await back();
+  eq(el.values, ['b', 'c', 'zz'], 'Space: the hidden and the absent value were kept');
+  await away(); await keys('Home', 'Shift+ArrowDown'); await settle();
+  eq(el.values, ['a', 'c'], 'Shift with Down from Anchovies adds the next drawn option');
+  await back();
+  eq(el.values, ['a', 'b', 'c', 'zz'], 'Shift with an arrow: the hidden and the absent value were kept');
+  el.values = ['b', 'zz']; await away(); await keys('Control+a'); await settle();
+  eq(el.values, ['a', 'c', 'd'], 'Ctrl+A selects every drawn option');
+  await back();
+  eq(el.values, ['a', 'b', 'c', 'd', 'zz'], 'Ctrl+A: the hidden and the absent value were kept');
+  await away(); el.setValues(['d']); await settle(); await back();
+  eq(el.values, ['d'], 'setValues writes the whole selection');
+});
+
 const LETTERS = 'abcdefghijklmnopqrstuvwxy'.split('').map((c) => [c, c.toUpperCase()]);
 // drive() has no wheel step: the list is scrolled by script, which leaves it as a wheel does (scrolled, unfocused). WebKit off screen
 // may hit-test a press against the scroll it had before (the press lands on the listbox, not a row) until the pointer moves over it.
@@ -359,3 +392,82 @@ await test('ui-listbox: Cmd+A selects all in multiple mode, a held Space acts on
   eq([active(el), selected(el)], ['c', []], 'a typed capital (Shift held) moves and selects nothing');
 });
 
+
+// D66: the active option's ring is drawn at no offset; the listbox scrolls and so clips, and its padding is at least --listbox-ring-room (the inset is 1px at 10px text).
+await test('ui-listbox: the active option\'s ring, at no offset, is whole inside the list, at the first option and scrolled to the last, at 10, 14 and 22px', async () => {
+  const opts = Array.from({ length: 12 }, (_, i) => `<ui-option value="o${i}">Option ${i}</ui-option>`).join('');
+  for (const f of [10, 14, 22]) {
+    await mount(`<div class="scope" style="font-size:${f}px"><button id="b0">before</button><ui-listbox aria-label="Pick" value="o3">${opts}</ui-listbox></div>`);
+    document.getElementById('b0').focus();
+    await keys('Tab');
+    for (const [k, v] of [['Home', 'o0'], ['End', 'o11']]) {
+      await keys(k);
+      const o = document.querySelector(`ui-option[value="${v}"]`);
+      eq(o.matches(':state(active)'), true, `${f}px: ${k} makes ${v} active`);
+      eq(ringCuts(o), [], `${f}px: the ring of ${v} is whole`);
+    }
+  }
+});
+
+await test('ui-listbox: an option\'s end part is not its label: typeahead matches the label alone, items() and setValue read the label', async () => {
+  fastTypeahead();
+  const el = await mount('<ui-listbox aria-label="Command"><ui-option value="new"><span data-part="label">New file</span><span data-part="end">Ctrl N</span></ui-option><ui-option value="open"><span data-part="label">Open</span><span data-part="end">Ctrl O</span></ui-option><ui-option value="save"><span data-part="label">Save</span><span data-part="end">Zed</span></ui-option></ui-listbox>');
+  el.focus();
+  await keys('z');
+  eq(active(el), 'new', 'z, an end part\'s first letter, matches nothing: the active option stays');
+  await typeaheadExpired();
+  await keys('o');
+  eq(active(el), 'open', 'o matches the label Open');
+  await typeaheadExpired();
+  await keys('c');
+  eq(active(el), 'open', 'c, the first letter of two end parts, matches nothing');
+  eq(el.items().map((i) => i.label), ['New file', 'Open', 'Save'], 'items() names the labels');
+  eq([el.setValue('Save'), el.setValue('Save Zed')], [true, false], 'a label names its option; the label with its end part names none');
+});
+
+// L-440 (the user, 2026-12-15: "listbox groups should have kicker-style eyebrow titles", as ui-menu's D166): a group's label part is a kicker that names the group and is no option.
+const grouped = (flush = '') => `<ui-listbox id="lb" aria-label="City"${flush}><div role="group" id="g1"><span data-part="label" id="l1">Europe</span><ui-option id="ams" value="ams">Amsterdam</ui-option><ui-option id="ber" value="ber">Berlin</ui-option></div>`
+  + `<div role="group" id="g2" aria-label="Own name"><span data-part="label" id="l2">Asia</span><ui-option id="tyo" value="tyo">Tokyo</ui-option></div></ui-listbox>`;
+/** Where an element's first text starts, by a range over its text. */
+const textStart = (el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getClientRects()[0].left; };
+for (const F of [10, 14, 22]) for (const flush of ['', ' flush']) {
+  await test(`ui-listbox: a group's label is a kicker over its rows' text (${F}px${flush}): one label line tall, its text where the rows' text starts, the first row right after it`, async () => {
+    const root = await mount(`<div class="scope" style="font-size:${F}px">${grouped(flush)}</div>`);
+    const lb = root.querySelector('#lb'), l1 = root.querySelector('#l1'), ams = root.querySelector('#ams');
+    const probe = document.createElement('i'); probe.style.cssText = 'position:absolute;width:var(--type-line-label)'; root.append(probe); const line = probe.getBoundingClientRect().width;
+    const fs = document.createElement('i'); fs.style.cssText = 'position:absolute;width:var(--type-kicker)'; root.append(fs); const size = fs.getBoundingClientRect().width;
+    eq([getComputedStyle(l1).display, getComputedStyle(l1).textTransform, getComputedStyle(l1).fontWeight], ['block', 'uppercase', '500'], 'a block in capitals at 500');
+    near(parseFloat(getComputedStyle(l1).fontSize), size, 'the label size');
+    near(l1.getBoundingClientRect().height, line, 'one label line tall');
+    near(ams.getBoundingClientRect().top, l1.getBoundingClientRect().bottom, 'the first row right after it');
+    near(textStart(l1), textStart(ams), 'its text starts where the row\'s text does');
+    eq(getComputedStyle(l1).color !== getComputedStyle(ams).color, true, 'muted, not the row\'s ink');
+    eq(lb.scrollWidth <= lb.clientWidth, true, 'the list does not scroll sideways');
+  });
+}
+await test('ui-listbox: a group is named by its label part unless the author named it; the name goes when the label leaves', async () => {
+  const root = await mount(`<div>${grouped()}</div>`), lb = root.querySelector('#lb'); await lb.settled;
+  const g1 = root.querySelector('#g1'), g2 = root.querySelector('#g2');
+  eq([g1.getAttribute('aria-labelledby'), g2.getAttribute('aria-labelledby'), g2.getAttribute('aria-label')], ['l1', null, 'Own name'], 'labelled by its label; the author\'s name kept');
+  root.querySelector('#l1').remove(); await lb.settled;
+  eq(g1.hasAttribute('aria-labelledby'), false, 'taken back when the label leaves');
+  const l = Object.assign(document.createElement('span'), { textContent: 'Again' }); l.dataset.part = 'label'; g1.prepend(l); await lb.settled;
+  eq(g1.getAttribute('aria-labelledby'), l.id, 'given when one arrives, with an id the element wrote');
+  eq(!!l.id, true, 'the label got an id');
+  // The author's aria-labelledby is kept, as their aria-label is (the review of PR 8 found this guard untested).
+  const r2 = await mount(`<div><span id="ext">Elsewhere</span><ui-listbox id="lb2" aria-label="City"><div role="group" id="g3" aria-labelledby="ext"><span data-part="label" id="l3">Europe</span><ui-option value="a">A</ui-option></div></ui-listbox></div>`);
+  await r2.querySelector('#lb2').settled;
+  eq(r2.querySelector('#g3').getAttribute('aria-labelledby'), 'ext', 'an author\'s aria-labelledby stays');
+});
+await test('ui-listbox: a group\'s label is no option: the keys and typeahead skip it, a click on it picks nothing, items() lists no label', async () => {
+  const root = await mount(`<div>${grouped()}</div>`), lb = root.querySelector('#lb'); await lb.settled;
+  eq(lb.items().map((i) => i.value), ['ams', 'ber', 'tyo'], 'items() lists the options only');
+  await drive([{ click: mid(root.querySelector('#l1')) }]); await wait(0);
+  eq([lb.value, selected(lb)], ['', []], 'a click on the label picks nothing');
+  lb.focus(); await keys('Home');
+  eq(active(lb), 'ams', 'Home lands on the first option, not the label');
+  await keys('ArrowDown', 'ArrowDown');
+  eq(active(lb), 'tyo', 'the arrows pass the second label');
+  await keys('Home'); await keys('e');
+  eq(active(lb), 'ams', 'typeahead on the first letter of the label "Europe" does not move to it');
+});

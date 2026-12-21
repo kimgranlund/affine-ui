@@ -1,4 +1,4 @@
-// The conformance gate, as a page module (it imports nothing, like cases.js): what scripts/check.mjs runs, per engine, for every component whose
+// The conformance gate, as a page module (it imports nothing, like cases.js): what scripts/check.mjs runs, per engine, for every component, block and private component whose
 // manifest has `a11y.keymap` (kit/manifest.ts, KeyRow), and what kit/test/conformance.test.js proves on fixtures.
 //
 //   frame(host)                              a stop before and a stop after the host (spans with tabindex 0, data-conf), made once.
@@ -15,7 +15,8 @@
 //                                            so check.mjs can read the name from Chromium's tree as well.
 //   tabStops(host, drive)                    the number of Tab stops inside the host, counted with trusted Tab from the stop before.
 //   focusShown(host)                         a fault when focus is in the host and neither it nor an ancestor inside the host draws an outline,
-//                                            and no element in the host is :state(active); else null.
+//                                            and no element in the host is :state(active); else null. An editable element focused inside an
+//                                            element with :state(caret-focus) passes: that layer draws its focus as the caret (block-command's field).
 
 /** Roles whose name the author must give, or that come from content (ARIA 1.2, "name required"). */
 export const NEEDS_NAME = new Set(['button', 'checkbox', 'combobox', 'dialog', 'alertdialog', 'grid', 'link', 'listbox', 'menuitem', 'menuitemcheckbox', 'menuitemradio', 'option', 'radio', 'radiogroup', 'slider', 'spinbutton', 'switch', 'tab', 'tabpanel', 'textbox', 'tree', 'treegrid', 'treeitem']);
@@ -50,7 +51,9 @@ const textOf = (el) => {
   walk(el);
   return t.replace(/\s+/g, ' ').trim();
 };
-const shown = (el) => el.checkVisibility({ visibilityProperty: true }) && !el.closest('[aria-hidden="true"], [inert]');
+// An element outside an open modal dialog is out of the accessibility tree (Chromium ignores it), as one in [inert] is (L-092).
+const blockedByModal = (el) => { const modal = el.ownerDocument.querySelector('dialog:modal'); return !!modal && !modal.contains(el); };
+const shown = (el) => el.checkVisibility({ visibilityProperty: true }) && !el.closest('[aria-hidden="true"], [inert]') && !blockedByModal(el);
 
 /** The accessible name, by the accname order as far as the kit needs it: aria-labelledby, aria-label, labels, then content for a role named by it. Never title. */
 export function nameOf(el) {
@@ -127,6 +130,7 @@ export function focusShown(host) {
   if (!a || !host.contains(a)) return null;
   for (let el = a; el && host.contains(el); el = el.parentElement) { const st = getComputedStyle(el); if (st.outlineStyle !== 'none' && parseFloat(st.outlineWidth) > 0) return null; }
   if (host.querySelector(':state(active)')) return null;
+  if ((a.isContentEditable || a.matches('input, textarea')) && a.parentElement?.closest(':state(caret-focus)') && host.contains(a.parentElement.closest(':state(caret-focus)'))) return null;
   return `focus is on <${a.localName}>, which draws no outline, and nothing is :state(active)`;
 }
 

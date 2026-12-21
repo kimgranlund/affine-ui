@@ -15,7 +15,7 @@ await test('ui-tab-panel geometry at 10, 14 and 22px: as wide as the tabs elemen
     near(r.width, el.getBoundingClientRect().width, `${f}px: full width`);
     near(c.left - r.left, 0, `${f}px: content at its start edge`);
     near(c.top - r.top, 0, `${f}px: content at its top`);
-    near(parseFloat(getComputedStyle(p).borderTopLeftRadius), token(wrap, '--control-radius'), `${f}px: the radius`);
+    near(parseFloat(getComputedStyle(p).borderTopLeftRadius), token(wrap, '--radius-control'), `${f}px: the radius`);
   }
 });
 

@@ -1,4 +1,18 @@
 {
+  "agent": "orchestrator",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ \"$CLAUDE_CODE_REMOTE\" = \"true\" ] && bash \"$CLAUDE_PROJECT_DIR/scripts/cloud-setup.sh\" || true",
+            "timeout": 600
+          }
+        ]
+      }
+    ]
+  },
   "permissions": {
     "allow": [
       "Bash(npm run build)",
@@ -8,10 +22,45 @@
       "Bash(node scripts/check.mjs:*)"
     ],
     "deny": [
-      "Read(./kit/dist/**)",
-      "Edit(./kit/dist/**)",
       "Edit(./jig/dist/**)",
-      "Edit(./tokens/tokens.css)"
+      "Edit(./tokens/tokens.*.css)",
+      "Edit(./kit/catalog.json)",
+      "Edit(./kit/catalog.md)",
+      "Edit(./demo/dist/**)",
+      "Edit(./site/dist/**)",
+      "Edit(./dist/**)",
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Edit(./.env)",
+      "Edit(./.env.*)",
+      "Bash(cat .env:*)",
+      "Bash(cat .env.*:*)",
+      "Bash(head .env:*)",
+      "Bash(tail .env:*)",
+      "Bash(less .env:*)",
+      "Bash(npm publish:*)",
+      "Bash(gh repo edit:*)",
+      "Bash(gh repo delete:*)",
+      "Bash(* .env)",
+      "Bash(* .env *)",
+      "Bash(* .env.*)",
+      "Bash(* ./.env*)",
+      "Bash(*/.env)",
+      "Bash(*/.env *)",
+      "Bash(*/.env.*)",
+      "Bash(npx npm publish*)",
+      "Bash(npm -* publish*)",
+      "Bash(npm --* publish*)",
+      "Bash(git push --tags*)",
+      "Bash(git push * --tags*)",
+      "Bash(git push * v[0-9]*)",
+      "Bash(git push * green-*)",
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(git push * --force*)",
+      "Bash(git push * -f *)",
+      "Bash(git push --no-verify*)",
+      "Bash(git push * --no-verify*)"
     ]
   }
 }

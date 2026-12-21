@@ -1,30 +1,63 @@
 /* <ui-tooltip>: a short text that describes its trigger, in the top layer, anchored to the trigger by CSS (kit/core/popup.js states what this file must carry).
-   Source of this component's look. Contract: tooltip.manifest.ts. A page links this file; see kit/CLAUDE.md.
+   Source of this component's look. Contract: tooltip.manifest.ts. A page links this file; see kit/CONTEXT.md.
    A sibling of ui-popover (its token block, closed rule and placement rules). Its hover bridge is in tooltip.js, from the pointer's place:
-   no box covers its text, which the pointer hits and selects. */
+   no box covers its text, which the pointer hits and selects.
+   Its text is the label role, one step under the body text around it. The tooltip sets that size on itself, so an em fallback here resolves
+   over the label's 14px at 16px text: each is written as its 16px value over 14 (the tokens themselves are the scope's, unchanged). */
 
 @layer kit {
   /* tokens */
   ui-tooltip {
-    --_tooltip-padding-block: var(--tooltip-padding-block, calc(var(--margin, 0.4375em) - var(--border, 1px)));
-    --_tooltip-padding-inline: var(--tooltip-padding-inline, calc(var(--text-edge, 0.875em) - var(--border, 1px)));
-    --_tooltip-border-width: var(--tooltip-border-width, var(--border, 1px));
-    --_tooltip-border-color: var(--tooltip-border-color, var(--color-edge, lightgray));
-    --_tooltip-radius: var(--tooltip-radius, var(--control-radius, 0.625em));
-    --_tooltip-bg: var(--tooltip-bg, var(--color-paper, whitesmoke));
+    --_tooltip-font-size: var(--tooltip-font-size, var(--type-label, 0.875em));
+    --_tooltip-line-height: var(--tooltip-line-height, var(--type-line-label, calc(22em / 14)));
+    --_tooltip-padding-block: var(--tooltip-padding-block, calc(var(--control-margin, calc(7em / 14)) - var(--control-border, 1px)));
+    --_tooltip-padding-inline: var(--tooltip-padding-inline, calc(var(--control-text-edge, 1em) - var(--control-border, 1px)));
+    --_tooltip-border-width: var(--tooltip-border-width, var(--control-border, 1px));
+    --_tooltip-border-color: var(--tooltip-border-color, var(--materials-relief-floating-edge, var(--color-edge, lightgray)));
+    --_tooltip-radius: var(--tooltip-radius, var(--radius-control, calc(10em / 14)));
+    --_tooltip-bg: var(--tooltip-bg, var(--materials-relief-floating-ground, var(--color-over-2, white)));
     --_tooltip-fg: var(--tooltip-fg, var(--color-ink, black));
-    --_tooltip-offset: var(--tooltip-offset, var(--margin, 0.4375em));
-    --_tooltip-max-width: var(--tooltip-max-width, calc(100vw - 2 * var(--page-margin, 2.375em)));
+    --_tooltip-offset: var(--tooltip-offset, var(--control-margin, calc(7em / 14)));
+    --_tooltip-max-width: var(--tooltip-max-width, calc(100vw - 2 * var(--page-margin, calc(38em / 14))));
+    --_tooltip-shadow: var(--tooltip-shadow, var(--materials-relief-floating-shadow, none));
+    --_tooltip-filter: var(--tooltip-filter, var(--materials-relief-floating-filter, none));
+    --_tooltip-rim: var(--tooltip-rim, linear-gradient(to bottom right, var(--materials-relief-floating-lit) calc(50% - var(--materials-relief-floating-blend) * calc(var(--_tooltip-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_tooltip-radius))))), var(--materials-relief-floating-shade) calc(50% + var(--materials-relief-floating-blend) * calc(var(--_tooltip-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_tooltip-radius)))))) border-box border-area no-repeat,);
   }
+  /* Its fills, for what sits on it (D80): the dialog level's rung, over-2, and the rungs one up and one down. */
+  ui-tooltip { --color-fill: var(--color-over-2); --color-fill-up: var(--color-over-2); --color-fill-down: var(--color-over-1); }
   /* Closed, and before the element has upgraded and set popover on itself: not drawn. */
   ui-tooltip:not(:popover-open), ui-tooltip[hidden] { display: none !important; }
-  /* Below, at the trigger's start edge, flipped above when it does not fit. No inset or margin is auto (popup.js). */
-  ui-tooltip { box-sizing: border-box; display: block; position: fixed; position-area: bottom span-right; position-try-fallbacks: flip-block;
-    inset: 0; margin: 0; margin-top: var(--_tooltip-offset); width: max-content; height: max-content; max-width: var(--_tooltip-max-width);
-    padding: var(--_tooltip-padding-block) var(--_tooltip-padding-inline); border: var(--_tooltip-border-width) solid var(--_tooltip-border-color);
-    border-radius: var(--_tooltip-radius); background: var(--_tooltip-bg); color: var(--_tooltip-fg); }
-  ui-tooltip[side="above"] { position-area: top span-right; margin-top: 0; margin-bottom: var(--_tooltip-offset); }
-  /* start and end are left and right: position-area takes physical keywords only at the floor, so right to left is not mirrored. */
-  ui-tooltip[side="start"] { position-area: left span-bottom; position-try-fallbacks: flip-inline; margin-top: 0; margin-right: var(--_tooltip-offset); }
-  ui-tooltip[side="end"] { position-area: right span-bottom; position-try-fallbacks: flip-inline; margin-top: 0; margin-left: var(--_tooltip-offset); }
+  /* Above, at the trigger's start edge, flipped below when it does not fit. No inset or margin is auto (popup.js). Left to right by an area; right to left
+     by one anchor() inset per axis, mirrored (popup.js: under rtl Firefox misplaces an area): from the trigger's right edge, flipped, else flush with the
+     viewport's left edge. */
+  ui-tooltip { box-sizing: border-box; display: block; position: fixed;
+    inset: 0; margin: 0; margin-bottom: var(--_tooltip-offset); width: max-content; height: max-content; max-width: var(--_tooltip-max-width);
+    font-size: var(--_tooltip-font-size); line-height: var(--_tooltip-line-height);
+    padding: var(--_tooltip-padding-block) var(--_tooltip-padding-inline); border: var(--_tooltip-border-width) solid; border-color: var(--_tooltip-border-color);
+    border-radius: var(--_tooltip-radius); background: var(--_tooltip-rim,) var(--_tooltip-bg); color: var(--_tooltip-fg); box-shadow: var(--_tooltip-shadow); backdrop-filter: var(--_tooltip-filter); }
+  ui-tooltip:dir(ltr) { position-area: top span-right; position-try-fallbacks: flip-block; }
+  ui-tooltip:dir(ltr)[side="below"] { position-area: bottom span-right; margin-bottom: 0; margin-top: var(--_tooltip-offset); }
+  /* start and end are the inline sides: left and right in ltr, right and left in rtl. */
+  ui-tooltip:dir(ltr)[side="start"] { position-area: left span-bottom; position-try-fallbacks: flip-inline; margin-bottom: 0; margin-right: var(--_tooltip-offset); }
+  ui-tooltip:dir(ltr)[side="end"] { position-area: right span-bottom; position-try-fallbacks: flip-inline; margin-bottom: 0; margin-left: var(--_tooltip-offset); }
+  ui-tooltip:dir(rtl) { inset: auto; bottom: anchor(top); right: anchor(right); position-try-fallbacks: flip-block, --ui-tooltip-flush, --ui-tooltip-flush flip-block, --ui-tooltip-slide, --ui-tooltip-slide-flush; }
+  ui-tooltip:dir(rtl)[side="below"] { bottom: auto; top: anchor(bottom); margin-bottom: 0; margin-top: var(--_tooltip-offset); }
+  /* Beside it, its top at the trigger's, flipped to the other side when it does not fit, and ending at the viewport's bottom when it runs past it. */
+  ui-tooltip:dir(rtl)[side="start"] { bottom: auto; right: auto; top: anchor(top); left: anchor(right); margin-bottom: 0; margin-left: var(--_tooltip-offset);
+    position-try-fallbacks: flip-inline, --ui-tooltip-up, --ui-tooltip-up flip-inline; }
+  ui-tooltip:dir(rtl)[side="end"] { bottom: auto; top: anchor(top); right: anchor(left); margin-bottom: 0; margin-right: var(--_tooltip-offset);
+    position-try-fallbacks: flip-inline, --ui-tooltip-up, --ui-tooltip-up flip-inline; }
+  @position-try --ui-tooltip-flush { right: auto; left: 0; }
+  /* Fitting neither below nor above (above nor below), it ends at the viewport's bottom, over its trigger, as the area slides it, for the read at the open and after (below). */
+  @position-try --ui-tooltip-slide { top: auto; bottom: 0; }
+  @position-try --ui-tooltip-slide-flush { top: auto; bottom: 0; right: auto; left: 0; }
+  @position-try --ui-tooltip-up { top: auto; bottom: 0; }
+  /* Fitting neither below nor above (L-516, core/popup.js pinRoom): read at the open, and again while it is open (D239), and marked, so no fallback slides it over its trigger. It takes the
+     side with more room, one gap off the trigger, capped to the viewport's edge there, and scrolls inside; under rtl flush with the left edge where its
+     fallbacks put it so. Not a position try: Chromium tries five fallbacks at most, and these would be the sixth and seventh under rtl. */
+  ui-tooltip:dir(ltr):not([side="start"], [side="end"]):state(capped) { position-try-fallbacks: none; position-area: bottom span-right; margin: var(--_tooltip-offset) 0 0 0; max-height: calc(100% - var(--_tooltip-offset)); overflow: auto; }
+  ui-tooltip:dir(ltr):not([side="start"], [side="end"]):state(capped-above) { position-area: top span-right; margin: 0 0 var(--_tooltip-offset) 0; }
+  ui-tooltip:dir(rtl):not([side="start"], [side="end"]):state(capped) { position-try-fallbacks: none; inset: auto; top: anchor(bottom); bottom: 0; right: anchor(right); margin: var(--_tooltip-offset) 0 0 0; height: auto; max-height: none; overflow: auto; }
+  ui-tooltip:dir(rtl):not([side="start"], [side="end"]):state(capped-above) { top: 0; bottom: anchor(top); margin: 0 0 var(--_tooltip-offset) 0; }
+  ui-tooltip:dir(rtl):not([side="start"], [side="end"]):state(capped-flush) { right: auto; left: 0; }
 }

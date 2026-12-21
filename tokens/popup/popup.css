@@ -1,0 +1,10 @@
+/* Popup: The steps of a popup's width: its step, the count of steps and the widest.
+   Source of truth for this group. Manifest: popup.manifest.ts. Do not edit the generated tokens/tokens.*.css; run `npm run build`. */
+:root {
+  --popup-step-count: 12;  /* the widest step of a popup's width, in control heights: a menu or list of about 30 characters at the body size */
+}
+
+:root, .scope, ui-tier {
+  --popup-step: var(--control-height);  /* a popup's width grows in whole steps of this (D59) */
+  --popup-cap: calc(var(--popup-step-count) * var(--popup-step));  /* the widest step: past it an item is cut with an ellipsis (D67) */
+}

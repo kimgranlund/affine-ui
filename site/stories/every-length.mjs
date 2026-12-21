@@ -1,4 +1,4 @@
-// A story: its source is this file (site/stories/registry.mjs lists it). Blocks: lede, p, figure, formula (text; `backticks` print as code), code ({ kind: 'html' | 'css' | 'sh', text, title }), specimens ({ markup, caption, size }), live ('geometry'), table ({ component, id }).
+// A story: its source is this file (site/stories/registry.mjs lists it). Blocks: lede, p, figure, formula (text; `backticks` print as code), link ({ to: '/components/button', text, then }: a link to a site page, its words, then a sentence; `to` must be a route, which `check` holds), code ({ kind: 'html' | 'css' | 'sh', text, title, from }: a css sample with `from` is that file's text, and every name a css sample reads is declared, which `check` holds), specimens ({ markup, caption, size }), live ('geometry'), table ({ component, id }), roles, contrast, ruleWeights (colour-by-role.mjs), tiers ({ size, markup with {tier}, tokens }) pair ({ lede, dont, do }), and unshown with a part { matrix: true } (size-by-state.mjs).
 export default {
   slug: 'every-length',
   title: 'Every length is a line',
@@ -15,13 +15,13 @@ export default {
       { live: 'geometry' },
     ] },
     { id: 'whole', label: 'Whole pixels', blocks: [
-      { p: 'The slopes and offsets are integers, so every length is a whole number of pixels at every whole F. Nothing is rounded: a fractional pixel means a constant is wrong, not that a `round()` is missing.' },
-      { code: { kind: 'css', title: 'The height of a control, in tokens/control', text: '--control-height: calc(var(--slot) + 2 * var(--margin));' } },
+      { p: 'The slopes and offsets are integers, so a line gives a whole number of pixels at every whole F. A length that multiplies a line (a tier, the middle icon size, a fluid column) can land between pixels and stays there. Nothing is rounded: a fractional pixel means a constant is wrong, not that a `round()` is missing.' },
+      { code: { kind: 'css', title: 'The height of a control, in tokens/control', from: 'tokens/control/control.css', text: '--control-height: calc(var(--control-slot) + 2 * var(--control-margin));' } },
     ] },
   ],
   // The live block's markup and the tokens it reads out (the lines are the manifests': the check reads them again).
   live: {
     markup: '<ui-button variant="primary">Save</ui-button> <ui-input aria-label="Name" placeholder="Name"></ui-input>',
-    tokens: ['--slot', '--margin', '--inset', '--gutter', '--control-height', '--control-radius'],
+    tokens: ['--control-slot', '--control-margin', '--control-inset', '--control-gutter', '--control-height', '--radius-control'],
   },
 };

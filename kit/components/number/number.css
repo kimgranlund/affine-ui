@@ -1,6 +1,6 @@
-/* <ui-number>: a value box: a unit two margins from the edge, or an icon box one margin from it, and a number set right.
-   Source of this component's look. Contract: number.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md.
-   The text part's own rules (white-space, the placeholder, scrolling) are in ../text/text.css.
+/* <ui-number>: a value box: a unit or an icon in a start cell, and a number set right; an end with nothing is two margins (D112, docs/model.md "End cells").
+   Source of this component's look. Contract: number.manifest.ts. A page links this file, after its base's; see kit/CONTEXT.md.
+   The text part's own rules (white-space, the placeholder, scrolling) are in ../text-field/text-field.css.
    The block declares each token as a private name over its public one, with its value at 16px as the fallback (docs/model.md).
    The rules read the private names only. */
 
@@ -8,33 +8,53 @@
   /* tokens */
   ui-number {
     --_number-height: var(--number-height, var(--control-height, 2.375em));
-    --_number-gap: var(--number-gap, var(--gutter, 0.4375em));
-    --_number-padding-inline: var(--number-padding-inline, calc(var(--text-edge, 0.875em) - var(--border, 1px)));
-    --_number-icon-padding-start: var(--number-icon-padding-start, var(--inset, 0.375em));
-    --_number-border-width: var(--number-border-width, var(--border, 1px));
-    --_number-border-color: var(--number-border-color, var(--color-edge, lightgray));
-    --_number-radius: var(--number-radius, var(--control-radius, 0.625em));
-    --_number-bg: var(--number-bg, var(--color-paper, whitesmoke));
+    --_number-cell-width: var(--number-cell-width, calc(var(--_number-height) - 2 * var(--_number-border-width)));
+    --_number-end-width: var(--number-end-width, calc(var(--control-text-edge, 0.875em) - var(--_number-border-width)));
+    --_number-unit-min-width: var(--number-unit-min-width, calc(var(--control-height, calc(38em / 14)) - 2 * var(--control-border, 1px)));
+    --_number-unit-padding-inline: var(--number-unit-padding-inline, var(--control-margin, 0.5em));
+    --_number-border-width: var(--number-border-width, var(--control-border, 1px));
+    --_number-border-color: var(--number-border-color, var(--materials-relief-flush-edge, transparent));
+    --_number-hover-border-color: var(--number-hover-border-color, var(--number-border-color, var(--materials-relief-flush-edge-hover, transparent)));
+    --_number-hover-bg: var(--number-hover-bg, var(--number-bg, var(--materials-relief-flush-ground-hover, var(--color-field-hover, gainsboro))));
+    --_number-radius: var(--number-radius, var(--radius-control, 0.625em));
+    --_number-corner-shape: var(--number-corner-shape, var(--radius-corner-style, round));
+    --_number-bg: var(--number-bg, var(--materials-relief-flush-ground, var(--color-field, gainsboro)));
     --_number-fg: var(--number-fg, var(--color-ink, black));
-    --_number-focus-ring: var(--number-focus-ring, var(--focus-ring, 2px solid deepskyblue));
-    --_number-unit-font-size: var(--number-unit-font-size, var(--text-label, 0.875em));
+    --_number-focus-ring: var(--number-focus-ring, var(--color-focus-ring, 2px solid steelblue));
+    --_number-unit-font-size: var(--number-unit-font-size, var(--type-label, 0.875em));
     --_number-unit-fg: var(--number-unit-fg, var(--color-muted, dimgray));
     --_number-text-font: var(--number-text-font, var(--font-mono, ui-monospace, Menlo, monospace));
-    --_number-placeholder-fg: var(--number-placeholder-fg, var(--color-muted, dimgray));
+    --_number-placeholder-fg: var(--number-placeholder-fg, var(--color-faint, darkgray));
     --_number-icon-fg: var(--number-icon-fg, var(--color-muted, dimgray));
-    --_number-user-invalid-border-color: var(--number-user-invalid-border-color, var(--color-bad, crimson));
-    --_number-focus-offset: var(--number-focus-offset, 2px);
-    --_number-disabled-opacity: var(--number-disabled-opacity, 0.45);
+    --_number-user-invalid-border-color: var(--number-user-invalid-border-color, var(--color-critical, indianred));
+    --_number-focus-offset: var(--number-focus-offset, 0px);
+    --_number-disabled-opacity: var(--number-disabled-opacity, var(--control-disabled-opacity, 0.45));
+    --_number-shadow: var(--number-shadow, var(--materials-relief-flush-shadow, none));
   }
-  ui-number { box-sizing: border-box; display: flex; align-items: center; gap: var(--_number-gap); min-width: 0; height: var(--_number-height); padding-inline: var(--_number-padding-inline);
-    border: var(--_number-border-width) solid var(--_number-border-color); border-radius: var(--_number-radius); background: var(--_number-bg); color: var(--_number-fg); cursor: text; }
+  ui-number { box-sizing: border-box; display: flex; align-items: center; gap: 0; min-width: 0; height: var(--_number-height); padding-inline: 0;
+    border: var(--_number-border-width) solid var(--_number-border-color); background: var(--_number-bg);
+    border-radius: var(--radius-start, var(--_number-radius)) var(--radius-end, var(--_number-radius)) var(--radius-end, var(--_number-radius)) var(--radius-start, var(--_number-radius)); corner-shape: var(--_number-corner-shape); color: var(--_number-fg); cursor: text; box-shadow: var(--_number-shadow); }
   ui-number[hidden], ui-number > [hidden] { display: none !important; }
-  ui-number:has(> ui-icon) { padding-inline-start: var(--_number-icon-padding-start); }
-  ui-number > ui-icon { color: var(--_number-icon-fg); }
-  ui-number > [data-part="unit"] { font-size: var(--_number-unit-font-size); color: var(--_number-unit-fg); white-space: nowrap; }
-  ui-number > [data-part="text"] { font-family: var(--_number-text-font); font-variant-numeric: tabular-nums; text-align: right; }
+  /* An end that holds nothing (no unit, no icon; always the end): two margins. The element marks the ends (../text-field/text-field.js). */
+  ui-number:not(:state(affix-start))::before, ui-number:not(:state(affix-end))::after { content: ""; flex: none; width: var(--_number-end-width); }
+  /* The icon, in place of a unit: a cell H square from the outer edge, inside the border, its glyph centred in it. */
+  ui-number > ui-icon { flex: none; width: var(--_number-cell-width); color: var(--_number-icon-fg); }
+  /* The unit (first, at the outer edge): its text and one margin on each side, one border less at the edge, at least a square. It is the
+     label's size, so its lengths have names of their own, with fallbacks over 14 (docs/model.md). */
+  ui-number > [data-part="unit"],
+  ui-number[unit]:not([unit=""], :defined, :has(> [data-part="unit"]))::before { box-sizing: border-box; flex: none; min-width: var(--_number-unit-min-width); padding-inline: calc(var(--_number-unit-padding-inline) - var(--_number-border-width)) var(--_number-unit-padding-inline);
+    text-align: center; font-size: var(--_number-unit-font-size); color: var(--_number-unit-fg); white-space: nowrap; }
+  ui-number > [data-part="text"],
+  ui-number:not(:defined, :has(> [data-part="text"]))::after { font-family: var(--_number-text-font); font-variant-numeric: tabular-nums; text-align: right; }
   ui-number:state(empty) > [data-part="text"]::before { color: var(--_number-placeholder-fg); }
+  /* Before the script: the start holds the unit, by its attribute, or the icon's cell; while the text part the script makes is not there yet, the end's box stands for it. */
+  ui-number:not(:defined):has(> :not([data-part="text"], [data-part="text"] ~ *, [hidden]))::before { content: none; }
+  ui-number[unit]:not([unit=""], :defined, :has(> [data-part="unit"]))::before { content: attr(unit) / ""; width: auto; }
+  ui-number:not(:defined, :has(> [data-part="text"]))::after { content: attr(placeholder) "\200b" / ""; box-sizing: border-box; flex: 1 1 auto; width: auto; min-width: 0; padding-inline-end: var(--_number-end-width); overflow: hidden; white-space: pre; color: var(--_number-placeholder-fg); }
+  ui-number[value]:not([value=""], :defined, :has(> [data-part="text"]))::after { content: attr(value) "\200b" / ""; color: inherit; }
   ui-number:focus-within { outline: var(--_number-focus-ring); outline-offset: var(--_number-focus-offset); }
+  /* Under the pointer, where one can hover: the ground takes the field hover ground under Flat and the scale's hovered border under a material that draws an edge (D145); a disabled or invalid box keeps its own. */
+  @media (hover: hover) { ui-number:where(:not(:state(disabled), :state(user-invalid))):hover { border-color: var(--_number-hover-border-color); background: var(--_number-hover-bg); } }
   ui-number:state(user-invalid) { border-color: var(--_number-user-invalid-border-color); }
   ui-number:state(disabled) { opacity: var(--_number-disabled-opacity); cursor: default; }
 }

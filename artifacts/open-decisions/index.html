@@ -1,0 +1,1002 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Affine UI Open Decisions</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: one reading column; a decision is a group of options, each shown as what it would do, with one text-size control shared by the drawn ones. */
+:root {
+  --bg: #eaebf1; --panel: #f6f6fa; --ink: #101119; --muted: #383a43; --quiet: #6f717c;
+  --line: #c7c9d5; --fill: #dfe1ea; --focus: #007e99; --good: #00606f; --bad: #7b0011;
+  --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --f: 14px;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #1e1e1b; --panel: #272723; --ink: #e7e7e0; --muted: #d2d2ca; --quiet: #a3a39c;
+  --line: #45443e; --fill: #35352f; --focus: #55a5ff; --good: #86beff; --bad: #ffbebb; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #1e1e1b; --panel: #272723; --ink: #e7e7e0; --muted: #d2d2ca; --quiet: #a3a39c;
+  --line: #45443e; --fill: #35352f; --focus: #55a5ff; --good: #86beff; --bad: #ffbebb; color-scheme: dark }
+
+body { background: var(--bg); color: var(--ink); font: 400 15px/1.55 var(--sans);
+  padding-block: 40px 72px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.page { max-width: 780px; margin-inline: auto; display: grid; gap: 40px; }
+h1 { font: 600 28px/1.2 var(--sans); margin: 0; text-wrap: balance; }
+h2 { font: 600 19px/1.25 var(--sans); margin: 0; text-wrap: balance; }
+h3 { font: 600 16px/1.3 var(--sans); margin: 0; }
+p { margin: 0; max-width: 66ch; }
+.lede { color: var(--muted); }
+.kicker { font: 500 12px/1.2 var(--mono); color: var(--quiet); letter-spacing: 0.06em; text-transform: uppercase; }
+header.top, .opt, .opt-head, .moment, .moment-head { display: grid; gap: 12px; }
+.opt { gap: 14px; } .opt-head { gap: 6px; }
+.moment { gap: 28px; padding-block-start: 28px; border-block-start: 2px solid var(--ink); scroll-margin-top: 12px; }
+.moment-head { gap: 8px; }
+.group-title { font: 600 22px/1.2 var(--sans); margin: 0; padding-block-start: 12px; }
+.mine { color: var(--good); font-weight: 600; }
+.control { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 12px 16px; background: var(--panel); border-radius: 14px; position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; border: 1px solid var(--line); }
+.control b { font-weight: 500; }
+.control button { font: 500 13px/1 var(--mono); padding: 8px 12px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; }
+.control button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.control span { color: var(--quiet); font-size: 13px; }
+.stage { background: var(--panel); border-radius: 16px; padding: 16px; overflow-x: auto; }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px 24px; }
+.facts div { display: grid; gap: 2px; align-content: start; }
+.facts b { font: 500 12px/1.3 var(--mono); color: var(--quiet); letter-spacing: 0.04em; text-transform: uppercase; }
+.facts span { color: var(--muted); font-size: 14px; }
+.tablewrap { overflow-x: auto; background: var(--panel); border-radius: 16px; padding: 8px 16px; }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+th, td { text-align: start; padding: 9px 12px 9px 0; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--muted); }
+tr:last-child td { border-bottom: 0; }
+th { font: 500 12px/1.3 var(--mono); color: var(--quiet); letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap; }
+td:first-child { font-weight: 500; color: var(--ink); }
+td a { color: inherit; }
+details.tech { font-size: 13px; color: var(--quiet); }
+details.tech summary { cursor: pointer; font: 500 12px/1.3 var(--mono); letter-spacing: 0.04em; text-transform: uppercase; }
+details.tech p { margin-block-start: 6px; }
+button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+ul.plain { margin: 0; padding-inline-start: 18px; color: var(--muted); display: grid; gap: 6px; }
+
+/* specimens */
+.moves { margin: 0; padding-inline-start: 20px; display: grid; gap: 6px; font-size: 14px; color: var(--muted); }
+.moves code, .stage code, .cases code { font: 13px/1.4 var(--mono); color: var(--ink); }
+pre.code { margin: 0; font: 13px/1.5 var(--mono); color: var(--ink); white-space: pre-wrap; }
+.cases { display: grid; gap: 14px; }
+.case { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 16px; align-items: center; }
+.case small { color: var(--quiet); font-size: 13px; }
+.case .verdict { font: 500 12px/1.3 var(--mono); grid-column: 1 / -1; }
+.ok { color: var(--good); } .no { color: var(--bad); }
+.join { display: flex; font-size: var(--f); }
+.join i { font-style: normal; border: 1px solid var(--ink); padding: calc(var(--f) * 0.45) calc(var(--f) * 0.9); margin-inline-start: -1px; background: var(--bg); line-height: 1.2; }
+.join i:first-child { margin-inline-start: 0; }
+.join i.l { border-top-left-radius: calc(var(--f) - 6px); border-bottom-left-radius: calc(var(--f) - 6px); }
+.join i.r { border-top-right-radius: calc(var(--f) - 6px); border-bottom-right-radius: calc(var(--f) - 6px); }
+.join i.dbl { border-inline-start-width: 3px; }
+.join i.open-l { border-left-color: transparent; } .join i.open-r { border-right-color: transparent; }
+.card { font-size: var(--f); border: 1px solid var(--quiet); border-radius: calc(var(--f) - 6px); padding: calc(var(--f) * 1.2); display: grid; gap: 0; max-width: 34em; background: var(--bg); }
+.card > * { margin: 0; line-height: 1.45; }
+.card .h { font-weight: 600; font-size: 1.15em; }
+.card .d { color: var(--quiet); }
+.card .g { margin-block-start: calc(var(--f) * 1); }
+.card .btn { justify-self: start; border: 1px solid var(--ink); border-radius: calc(var(--f) - 6px); padding: calc(var(--f) * 0.35) calc(var(--f) * 0.8); }
+.phone { display: flex; height: 44px; border: 1px solid var(--quiet); border-radius: 6px; overflow: hidden; max-width: 380px; font: 12px/44px var(--mono); }
+.phone .m { background: var(--fill); color: var(--quiet); text-align: center; white-space: nowrap; overflow: hidden; }
+.phone .c { flex: 1; text-align: center; min-width: 0; white-space: nowrap; }
+.cols { display: flex; height: 36px; border: 1px solid var(--quiet); max-width: 320px; }
+.cols i { flex: 1; border-inline-start: 1px solid var(--line); } .cols i:first-child { border: 0; }
+.sw { display: flex; flex-wrap: wrap; gap: 12px; }
+.sw div { padding: 14px; border-radius: 8px; display: grid; gap: 8px; font: 12px/1.3 var(--mono); min-width: 150px; }
+.sw span { display: block; height: 30px; border-radius: 8px; border: 1px solid; }
+
+/*@begin feedback.css*/
+/* Feedback capture. Reads --fb-panel, --fb-fill, --fb-ink, --fb-muted, --fb-quiet, --fb-focus and --fb-bg, each falling back to the page's token of the same name without the prefix. */
+.fb { display: grid; gap: 10px; padding: 14px 16px; background: var(--fb-panel, var(--panel)); border-radius: 14px; margin: 0; }
+.fb-row { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 6px 12px; align-items: start; }
+.fb-l { font: 500 12px/26px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--fb-quiet, var(--quiet)); letter-spacing: 0.04em; text-transform: uppercase; }
+.fb-set { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.fb-pill { position: relative; display: inline-flex; cursor: pointer; }
+.fb-pill input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.fb-pill span { font-family: inherit; font-weight: 500; font-size: 13px; line-height: 26px; padding: 0 10px; border-radius: 8px; background: var(--fb-fill, var(--fill)); color: var(--fb-muted, var(--muted)); white-space: nowrap; }
+.fb-pill:hover span { color: var(--fb-ink, var(--ink)); }
+.fb-pill input:checked + span { background: var(--fb-ink, var(--ink)); color: var(--fb-panel, var(--panel)); }
+.fb-pill input:focus-visible + span { outline: 2px solid var(--fb-focus, var(--focus)); outline-offset: 2px; }
+.fb textarea, .fb-json textarea { width: 100%; box-sizing: border-box; min-width: 0; font: inherit; font-size: 14px; line-height: 1.45; color: var(--fb-ink, var(--ink)); background: var(--fb-fill, var(--fill)); border: 0; border-radius: 8px; padding: 8px 10px; resize: vertical; }
+.fb textarea::placeholder { color: var(--fb-quiet, var(--quiet)); }
+.fb textarea:focus-visible, .fb-json textarea:focus-visible { outline: 2px solid var(--fb-focus, var(--focus)); outline-offset: 2px; }
+.fb-overall { display: grid; gap: 14px; }
+.fb-overall h2 { margin: 0; }
+.fb-sum { color: var(--fb-muted, var(--muted)); margin: 0; }
+.fb-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.fb-actions button { font-family: inherit; font-weight: 500; font-size: 14px; line-height: 36px; padding: 0 16px; border: 0; border-radius: 10px; cursor: pointer; background: var(--fb-fill, var(--fill)); color: var(--fb-ink, var(--ink)); }
+.fb-actions .fb-copy { background: var(--fb-ink, var(--ink)); color: var(--fb-panel, var(--panel)); }
+.fb-actions button:focus-visible { outline: 2px solid var(--fb-focus, var(--focus)); outline-offset: 2px; }
+.fb-status { color: var(--fb-muted, var(--muted)); font-size: 14px; }
+.fb-json summary { cursor: pointer; color: var(--fb-muted, var(--muted)); font-size: 14px; }
+.fb-json textarea { margin-top: 8px; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
+@media (max-width: 520px) { .fb-row { grid-template-columns: minmax(0, 1fr); } .fb-l { line-height: 1.4; } }
+
+/* Compare: every variant of one moment side by side, live, in a modal dialog. */
+.fb-cmp-open, .fb-cmp-all, .fb-cmp-head button { font-family: inherit; font-weight: 500; font-size: 13px; line-height: 28px; padding: 0 12px; border: 0; border-radius: 8px; cursor: pointer; background: var(--fb-fill, var(--fill)); color: var(--fb-ink, var(--ink)); }
+.fb-cmp-open { position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: 16px; z-index: 10; line-height: 36px; padding: 0 16px; border-radius: 10px; background: var(--fb-ink, var(--ink)); color: var(--fb-panel, var(--panel)); }
+.fb-cmp-all { justify-self: start; align-self: start; }
+.fb-cmp-head button[aria-pressed="true"] { background: var(--fb-ink, var(--ink)); color: var(--fb-panel, var(--panel)); }
+.fb-cmp-open:focus-visible, .fb-cmp-all:focus-visible, .fb-cmp :focus-visible { outline: 2px solid var(--fb-focus, var(--focus)); outline-offset: 2px; }
+.fb-cmp { width: calc(100vw - 32px); height: calc(100dvh - 32px); max-width: none; max-height: none; box-sizing: border-box; padding: 0; border: 0; border-radius: 16px; background: var(--fb-bg, var(--bg, var(--fb-fill, var(--fb-fill, var(--fill))))); color: var(--fb-ink, var(--ink)); }
+.fb-cmp[open] { display: grid; grid-template-rows: auto auto minmax(0, 1fr); }
+.fb-cmp::backdrop { background: rgb(0 0 0 / 0.5); }
+.fb-cmp [hidden] { display: none; }
+.fb-cmp-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 12px 16px 8px; }
+.fb-cmp-head h2 { margin: 0; font-size: 17px; }
+.fb-cmp-head label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--fb-muted, var(--muted)); }
+.fb-cmp-head select { font: inherit; font-size: 13px; line-height: 28px; height: 28px; padding: 0 8px; border: 0; border-radius: 8px; background: var(--fb-fill, var(--fill)); color: var(--fb-ink, var(--ink)); }
+.fb-cmp-head input[type=range] { width: 140px; accent-color: var(--fb-focus, var(--focus)); }
+.fb-cmp-controls { display: contents; }
+.fb-cmp-group { display: inline-flex; gap: 4px; }
+.fb-cmp-close { margin-inline-start: auto; }
+.fb-cmp-count { margin: 0; max-width: none; padding: 0 16px 8px; font-size: 13px; color: var(--fb-muted, var(--muted)); }
+.fb-cmp-track { display: flex; align-items: flex-start; gap: 16px; overflow: auto; padding: 4px 16px 16px; scroll-snap-type: x proximity; scroll-padding-inline: 16px; overscroll-behavior: contain; }
+.fb-cmp-card { flex: 0 0 auto; display: grid; gap: 8px; max-width: calc(100vw - 64px); scroll-snap-align: start; }
+.fb-cmp-card > header { contain: inline-size; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 14px; }
+.fb-cmp-meta { font: 500 12px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--fb-quiet, var(--quiet)); }
+.fb-cmp-body { min-width: 240px; }
+@media (max-width: 600px) { .fb-cmp-track { flex-direction: column; align-items: stretch; scroll-snap-type: none; } .fb-cmp-card { max-width: none; } }
+.fb-rounds { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.fb-rounds-n { font-size: 13px; color: var(--fb-muted, var(--muted)); }
+.fb-this-round [data-fb-older] { display: none !important; }
+/*@end feedback.css*/
+</style>
+
+<div class="page" data-explore data-round="1" data-pick="one"
+     data-question="What should Affine UI do at each open decision?"
+     data-verdicts="pick:Choose this,unsure:Not sure,no:Not this"
+     data-aspects="Easy to undo,Simple to explain,Keeps the rules whole">
+
+  <header class="top">
+    <span class="kicker">Affine UI · the register of 24 November 2026, after the last unattended run</span>
+    <h1>Every decision that is waiting on you, with the options for each</h1>
+    <p class="lede">While you were away I built what had one right answer and wrote down what did not. This page holds each open decision once. Choose one option per decision; skip any you want to leave open. My pick is marked on each, with the reason. At the end, copy the feedback and paste it into the chat.</p>
+    <p class="lede">Where an option changes how something looks, it is drawn. The text-size buttons below redraw those at 10, 14 and 22 pixel text, the three sizes the project checks. The drawings are hand-built for this page, not the kit's own components.</p>
+  </header>
+
+  <div class="control" data-fb-control-group="text size" role="group" aria-label="Text size of the drawn examples">
+    <b>Text size</b>
+    <button type="button" data-f="10" aria-pressed="false">10 px</button>
+    <button type="button" data-f="14" aria-pressed="true">14 px</button>
+    <button type="button" data-f="22" aria-pressed="false">22 px</button>
+    <span>redraws the examples that are drawn</span>
+  </div>
+
+  <section class="opt">
+    <div class="opt-head"><span class="kicker">All at once</span><h2>The decisions, my pick for each, and what the answer frees</h2></div>
+    <div class="tablewrap"><table id="summary">
+      <thead><tr><th>Decision</th><th>My pick</th><th>An answer frees</th></tr></thead><tbody></tbody>
+    </table></div>
+  </section>
+
+  <div id="moments" style="display:grid;gap:56px"></div>
+
+  <section class="opt">
+    <div class="opt-head"><span class="kicker">Not a choice</span><h2>Two things only you can do</h2></div>
+    <ul class="plain">
+      <li><b>Look at it on screen.</b> Nobody has looked by eye since your report of 23 November. Start with typing in the text controls and a failed form submit in a real Firefox, then the site's bar, the component pages, the three new stories and the size-by-state page. Everything else rests on automatic checks in three headless browsers.</li>
+      <li><b>The older tuning-panel page</b> published from another account is out of date since 21 November. Delete it or keep it; I cannot.</li>
+    </ul>
+  </section>
+</div>
+
+<script>
+// ---- small drawing helpers; every drawn example reads --f, the text size ----
+const J = (segs) => '<div class="join">' + segs.map(s => `<i class="${s[1] || ''}">${s[0]}</i>`).join('') + '</div>';
+const C = (label, small, drawing, good, verdict) =>
+  `<div class="case"><div><div>${label}</div><small>${small}</small></div>${drawing}<div class="verdict ${good ? 'ok' : 'no'}">${verdict}</div></div>`;
+const moves = (a) => '<ol class="moves">' + a.map(x => `<li>${x}</li>`).join('') + '</ol>';
+const code = (t) => `<pre class="code">${t.replace(/</g, '&lt;')}</pre>`;
+const card = (rows) => '<div class="card">' + rows.map(r => `<div class="${r[0]}">${r[1]}</div>`).join('') + '</div>';
+const phone = (kind) => `<div class="phone" data-phone="${kind}"></div>`;
+const cols = (n) => `<div class="cols">${'<i></i>'.repeat(n)}</div><p class="lede" style="font-size:13px;margin-top:8px">${n} columns across a 320 pixel phone: each ${Math.round(320 / n)} pixels wide.</p>`;
+const sw = (list) => '<div class="sw">' + list.map(s => `<div style="background:${s.bg};color:${s.fg}"><span style="border-color:${s.edge}"></span>${s.label}</div>`).join('') + '</div>';
+
+const GOOD_J = J([['Day', 'l'], ['Week'], ['Month', 'r']]);
+const GOOD_J_RTL = J([['Month', 'l'], ['Week'], ['Day', 'r']]);
+
+// ---- the decisions ----
+const GROUPS = [
+ { title: 'These change how something behaves today', moments: [
+  { id: 'join-direction', q: 'A row of joined buttons: what decides which end is rounded?',
+    why: 'Joined controls share borders and round only the two outer corners. A review found that a button with its own text direction got its round corners on the inside. The fix made the row follow the direction written on it in the markup. The price: a direction set only by a style sheet, or vertical writing, is no longer followed. No way was found to have both with styles alone.',
+    frees: 'Nothing is blocked; it settles which behaviour pages may rely on',
+    tech: 'Register Q27. Since L-027 the join reads its own :dir() and the corners are physical; before it the corners were logical on each child. --radius-start and --radius-end are a child\'s left and right corners in both directions.',
+    aspects: 'Right for right-to-left pages,Right for odd markup,Simple to explain',
+    read: 'Direction in the markup is how every page I know of says right to left, so I would keep today\'s rule and state the limit.',
+    options: [
+     { id: 'join-markup', rec: 1, name: 'The direction written in the markup decides', how: 'The row looks at the direction attribute on itself or an ancestor. This is what is built now.',
+       spec: '<div class="cases">' +
+        C('Right to left, written in the markup', 'the usual way', GOOD_J_RTL, 1, 'Correct') +
+        C('One button carries its own direction', 'what the review found', GOOD_J, 1, 'Correct') +
+        C('Direction set only by a style sheet', 'or vertical writing', J([['Month', 'r open-l'], ['Week', 'dbl'], ['Day', 'l open-r']]), 0, 'Wrong: round corners inside, outer border missing, the joint doubled') + '</div>',
+       keeps: 'A child with its own direction cannot bend the row. Checked in three browsers.', gives: 'A row whose direction comes only from a style is drawn wrong.', breaks: 'A page sets <code>direction: rtl</code> in CSS with no attribute, or uses vertical writing.' },
+     { id: 'join-layout', name: 'The direction the row is actually laid out in decides', how: 'Each button rounds its own start or end, whatever made the row run that way. This is what it did before the fix.',
+       spec: '<div class="cases">' +
+        C('Right to left, written in the markup', 'the usual way', GOOD_J_RTL, 1, 'Correct') +
+        C('One button carries its own direction', 'what the review found', J([['Day', 'l'], ['Week'], ['Month', 'l']]), 0, 'Wrong: that button rounds its inner corners') +
+        C('Direction set only by a style sheet', 'or vertical writing', GOOD_J_RTL, 1, 'Correct') + '</div>',
+       keeps: 'Any way of setting direction works, vertical writing included.', gives: 'The fault the review failed comes back.', breaks: 'A button inside the row has its own direction, for example a label in Arabic inside an English page.' },
+     { id: 'join-script', name: 'A script reads the real direction and tells the row', how: 'The row\'s script reads the computed direction and marks the row; the styles follow the mark.',
+       spec: '<div class="cases">' +
+        C('Right to left, written in the markup', 'the usual way', GOOD_J_RTL, 1, 'Correct') +
+        C('One button carries its own direction', 'what the review found', GOOD_J, 1, 'Correct') +
+        C('Direction set only by a style sheet', 'or vertical writing', GOOD_J_RTL, 1, 'Correct, once the script has run') + '</div>',
+       keeps: 'All three cases come out right.', gives: 'A layout that is pure styling today starts to need a script, and nothing tells a script when a style changes direction later.', breaks: 'A style sheet flips direction after load (a language switch by class): the row stays as it was until something else redraws it.', depends: 'Assumed, not built: that reading the computed direction once at connect is enough in practice.' } ] },
+
+  { id: 'submit-default', q: 'A submit button outside its form: does Enter in a field press it?',
+    why: 'A kit button placed outside a form can name the form it submits. I made such a button count as the form\'s default button, so Enter in one of the form\'s fields submits through it. A native browser button does the same. It was built without asking you.',
+    frees: 'Nothing is blocked; it is the pick most likely to surprise an existing page',
+    tech: 'Register Q28, first item. ui-button type="submit" form="x"; built in L-025 and driven with a real Enter key in L-027.',
+    aspects: 'Matches the browser,No surprise for existing pages,Simple to explain',
+    read: 'Keep it: the kit\'s rule is to behave as the native control does.',
+    options: [
+     { id: 'submit-native', rec: 1, name: 'Yes, as a native button does', how: 'Built now. Enter in a field of the form submits it through the outside button.',
+       spec: moves(['A page has a search form in its header and a kit Submit button in the footer that names it.', 'The person types in the field and presses Enter.', '<b>The form submits</b>, and the button\'s own name and value go with it.']),
+       keeps: 'The same behaviour a page gets from a native button in that place.', gives: 'A page that put a button outside the form to avoid submit on Enter now gets it.', breaks: 'Someone relied on the older behaviour; none is known in this repo.' },
+     { id: 'submit-inside-only', name: 'No, only a button inside the form is the default', how: 'Go back to before: the outside button submits when pressed, and Enter ignores it.',
+       spec: moves(['The same page: a form in the header, its Submit button in the footer.', 'The person presses Enter in the field.', '<b>Nothing happens</b> unless another submit button is inside the form.']),
+       keeps: 'Nothing changes for a page written against the earlier kit.', gives: 'The kit button differs from the native one, and a form whose only button is outside cannot be submitted from the keyboard in a field.', breaks: 'A form relies on Enter and has its only button outside.' } ] },
+
+  { id: 'heading-gap', q: 'Cards, dialogs, drawers and empty states: how is the space between their parts made?',
+    why: 'A title and the sentence under it sit together with no gap; everything else gets one gap. The project forbids negative margins, and without one no single styling rule spaces every kind of content. Today\'s rule works for elements and misses plain text typed straight into the surface.',
+    frees: 'How four surfaces space their children',
+    tech: 'Register Q21. Built in L-006 as an !important margin on each drawn child after a drawn one; it cannot see bare text or a display: contents wrapper. D42 forbids negative margins.',
+    aspects: 'Spaces any content,No markup change,Keeps the rules whole',
+    read: 'A wrapper around title and sentence: one small markup change buys a rule with no exception.',
+    options: [
+     { id: 'gap-refuse', name: 'Keep today\'s rule and refuse plain text there', how: 'Each part pushes itself off the one before. The markup checker rejects text typed straight into the surface.',
+       spec: '<div class="cases">' + card([['h', 'Delete project'], ['d', 'This removes its files for everyone.'], ['g', 'Type the project\'s name to confirm.'], ['g btn', 'Delete']]) + '<div class="verdict ok">Elements: spaced</div>' + card([['h', 'Delete project'], ['d', 'This removes its files for everyone.'], ['', 'Plain text typed here sits tight against the line above.'], ['g btn', 'Delete']]) + '<div class="verdict no">Plain text: no gap, and the checker says so</div></div>',
+       keeps: 'No markup changes anywhere. Already built and checked.', gives: 'Plain text and transparent wrappers stay unspaced; authors must wrap text in a paragraph.', breaks: 'A page streams or types bare text into a card.' },
+     { id: 'gap-wrapper', rec: 1, name: 'Wrap the title and its sentence in one part', how: 'The surface spaces its children with one gap. The title and sentence live inside a header part, so no pair needs cancelling.',
+       spec: '<div class="cases">' + card([['h', 'Delete project'], ['d', 'This removes its files for everyone.'], ['g', 'Type the project\'s name to confirm.'], ['g', 'Plain text typed here is spaced like anything else.'], ['g btn', 'Delete']]) + '<div class="verdict ok">Everything spaced, plain text too</div>' + code('<header>\n  <h2>Delete project</h2>\n  <p>This removes its files for everyone.</p>\n</header>') + '</div>',
+       keeps: 'One gap, no exception, no negative margin.', gives: 'The markup of three patterns changes, and every page that uses a dialog, drawer or empty state must add the wrapper. The card can create its own.', breaks: 'Existing markup is not migrated: its title and sentence get a gap between them.' },
+     { id: 'gap-negative', name: 'Allow this one negative margin', how: 'One gap for everything, and the sentence pulls itself up to its title. An exception to the rule, named once.',
+       spec: '<div class="cases">' + card([['h', 'Delete project'], ['d', 'This removes its files for everyone.'], ['g', 'Type the project\'s name to confirm.'], ['g', 'Plain text typed here is spaced like anything else.'], ['g btn', 'Delete']]) + '<div class="verdict ok">Everything spaced, no markup change</div></div>',
+       keeps: 'Any content is spaced and no page changes its markup.', gives: 'The rule "no negative margins" gains its first exception, and the check that enforces it needs an allow-list.', breaks: 'The exception is copied elsewhere, which is what the rule was written to stop.' } ] },
+ ] },
+
+ { title: 'These unblock the schema work', moments: [
+  { id: 'layer-status', q: 'What status do the 23 patterns, 5 blocks and the shell carry?',
+    why: 'Components say whether they are stable or experimental. Patterns, blocks and the shell say nothing, so their pages show an empty status.',
+    frees: 'Filling in the shared description on patterns, blocks and shells',
+    tech: 'Register Q22, stage 4d of docs/loops/schema-stages/plan.md.',
+    aspects: 'True to what was reviewed,Easy to undo,Simple to explain',
+    read: 'All experimental: promoting later is cheap, and nobody has looked at these on screen.',
+    options: [
+     { id: 'status-all-exp', rec: 1, name: 'All experimental', how: 'Every pattern, block and the shell says experimental until you promote one.',
+       spec: moves(['29 items gain one word each.', 'The site shows "experimental" beside each.', 'You promote one by changing that word after looking at it.']),
+       keeps: 'No claim that anything is finished.', gives: 'The dialog, reviewed and fixed, reads the same as a pattern nobody reviewed.', breaks: 'Someone reads "experimental" as "do not use" for the dialog.' },
+     { id: 'status-reviewed-stable', name: 'The reviewed five stable, the rest experimental', how: 'The dialog, table, badge, keyboard key and separator were reviewed and fixed; they say stable.',
+       spec: moves(['Five patterns say stable, 24 items say experimental.', 'The site shows the difference.', 'A change to a stable one is treated as breaking from then on.']),
+       keeps: 'The status says what a review found.', gives: '"Stable" then rests on an agent\'s review, not on your look.', breaks: 'One of the five changes shape after you look at it.' } ] },
+
+  { id: 'token-status', q: 'Does a group of tokens carry a status too?',
+    why: 'The same shared description could give each of the ten token groups a status word.',
+    frees: 'Part of the same stage',
+    tech: 'Register Q22, second half.',
+    aspects: 'Tells a reader something,Simple to explain,Easy to undo',
+    read: 'No status: a token group that is shipped is used by everything, so the word would say nothing.',
+    options: [
+     { id: 'token-no-status', rec: 1, name: 'No status on token groups', how: 'Only things a page places (components, patterns, blocks, shells) carry one.',
+       spec: moves(['Token pages show no status.', 'The site check stops expecting one there.']),
+       keeps: 'One fewer word to keep true.', gives: 'A new, unsettled token group cannot say so.', breaks: 'You add a token group you want marked as a trial.' },
+     { id: 'token-status-yes', name: 'Token groups carry a status', how: 'Each of the ten groups says stable or experimental.',
+       spec: moves(['Ten groups gain a word; nine would say stable.', 'The grid group, new this month, could say experimental.']),
+       keeps: 'Every item on the site reads the same way.', gives: 'Ten more words to maintain, most of them the same.', breaks: 'A component marked stable reads a token group marked experimental.' } ] },
+
+  { id: 'who-writes', q: 'Who writes the new guidance sentences?',
+    why: 'The next stages need "use this when" and "avoid this when" sentences for 29 items, counter-examples, and guidance for four token groups. For the earlier 175 sentences you said: they stand unless I object.',
+    frees: 'Three schema stages and guidance for four token groups',
+    tech: 'Register Q23; the earlier answer is D47.',
+    aspects: 'Costs me little time,The words are mine,Simple to explain',
+    read: 'Drafts stand unless you object, as before, with the full list on one page for you to read.',
+    options: [
+     { id: 'write-stand', rec: 1, name: 'Builders draft; the sentences stand unless you object', how: 'As you ruled for the first 175. Every new sentence is listed in one record.',
+       spec: moves(['An agent drafts about 100 sentences from the code and the examples.', 'They go into the manifests and onto the site.', 'You read the list when you like and strike what is wrong.']),
+       keeps: 'The work is not blocked on you.', gives: 'Guidance on the site that you have not read.', breaks: 'A draft states a rule you disagree with and a page is built on it first.' },
+     { id: 'write-confirm', name: 'Builders draft; nothing lands until you confirm', how: 'The drafts wait on a page like this one; only confirmed sentences go in.',
+       spec: moves(['An agent drafts the sentences onto a review page.', 'You keep, edit or strike each.', 'Only then do they enter the manifests.']),
+       keeps: 'Every published sentence is one you read.', gives: 'About 100 judgements from you before the stage can finish.', breaks: 'The review page waits for weeks and the stage with it.' },
+     { id: 'write-you', name: 'You write them', how: 'The fields stay empty until you fill them.',
+       spec: moves(['I prepare the empty fields and a list of what each needs.', 'You write.', 'The check then requires them.']),
+       keeps: 'The voice is yours throughout.', gives: 'The most of your time, on sentences that mostly restate the code.', breaks: 'The fields stay empty and the stage never closes.' } ] },
+
+  { id: 'catalog-layers', q: 'Does the machine-readable catalog list patterns, blocks and shells?',
+    why: 'The catalog a model reads to write markup lists components only. It is a public file of the package, so adding to it is a visible change.',
+    frees: 'Stage 5b',
+    tech: 'Register Q24, first half. kit/catalog.json, whose schema field would go from 1 to 2; kit/catalog.md gains three sections.',
+    aspects: 'A model finds everything in one place,Does not disturb readers of the file,Simple to explain',
+    read: 'Add them to the one catalog: the point of it is that a model reads one file.',
+    options: [
+     { id: 'catalog-one', rec: 1, name: 'Yes, in the same catalog', how: 'Three new lists in the same file, and its version number goes up.',
+       spec: code('{ "schema": 2,\n  "components": [ … 45 … ],\n  "patterns":   [ … 23 … ],\n  "blocks":     [ … 5 … ],\n  "shells":     [ … 1 … ] }'),
+       keeps: 'One file answers "what exists and how do I write it".', gives: 'Anything that reads the file and checks its version must accept the new one.', breaks: 'An outside reader pinned to version 1; none is known.' },
+     { id: 'catalog-second', name: 'Yes, in a second file beside it', how: 'The catalog stays as it is; a new file lists the layers above components.',
+       spec: code('kit/catalog.json         components, unchanged\nkit/catalog.layers.json  patterns, blocks, shells'),
+       keeps: 'The existing file does not change by one byte.', gives: 'Two files to read and to keep in step.', breaks: 'A model reads only the first and never learns a dialog pattern exists.' },
+     { id: 'catalog-leave', name: 'No, components only', how: 'Patterns, blocks and shells stay described on the site and in their own files.',
+       spec: moves(['Nothing changes.', 'A model that needs a pattern reads the site or the pattern\'s own file.']),
+       keeps: 'No change to a public file.', gives: 'Generated markup keeps missing the patterns, as today.', breaks: 'A model writes a dialog from scratch because the catalog never named the pattern.' } ] },
+
+  { id: 'index-form', q: 'The one list of everything: computed when needed, or a file in the repo?',
+    why: 'A single list of all 86 items now feeds the catalog and the site. I built it as a function that computes the list each time.',
+    frees: 'Part of the same stage',
+    tech: 'Register Q24, second half. indexFrom() and index() in scripts/lib.mjs.',
+    aspects: 'Cannot go out of date,Readable without running anything,Simple to explain',
+    read: 'Keep the function: a file is one more generated thing that can fall behind.',
+    options: [
+     { id: 'index-function', rec: 1, name: 'Computed when needed', how: 'As built. Nothing is written to disk.',
+       spec: moves(['The build asks for the list and gets it fresh.', 'The check derives it a second way and compares.']),
+       keeps: 'It cannot be stale.', gives: 'A person or model cannot open it as a file.', breaks: 'A tool outside the repo wants the list without running the build.' },
+     { id: 'index-file', name: 'A generated file in the repo', how: 'The build writes the list to a file that is committed.',
+       spec: code('kit/index.json   86 items, written by the build'),
+       keeps: 'Anything can read it.', gives: 'One more generated file to keep current and to review in every change.', breaks: 'Someone edits it by hand.' } ] },
+
+  { id: 'validator-reach', q: 'How far does the markup checker look?',
+    why: 'The checker knows components. It does not recognise a pattern (a dialog, a table) and does not look inside blocks or shells. Every component must ship one wrong example with its fix; patterns and blocks need not.',
+    frees: 'Stage 4b',
+    tech: 'Register Q25. scripts/validate.mjs; a pattern would be recognised by its element and class.',
+    aspects: 'Catches real mistakes,Little new writing,No false alarms',
+    read: 'Recognise patterns and look inside, with wrong examples optional at first.',
+    options: [
+     { id: 'validator-full', name: 'Recognise everything, and require a wrong example from each', how: 'Patterns, blocks and shells are checked like components, and each must show one mistake and its fix.',
+       spec: moves(['The checker learns 23 patterns, 5 blocks, 1 shell.', '29 wrong examples are written (see "Who writes").', 'Existing examples may start failing and must be fixed.']),
+       keeps: 'One standard for every layer.', gives: 'The most writing, and a wave of new failures to sort.', breaks: 'A pattern has no meaningful mistake to show and gets an invented one.' },
+     { id: 'validator-optional', rec: 1, name: 'Recognise everything; wrong examples where they exist', how: 'The checker looks at patterns and inside blocks and shells. A wrong example is checked when one is written, not demanded.',
+       spec: moves(['The checker learns the same 29 items.', 'Rules are added where a real mistake is known.', 'Requiring them can come later.']),
+       keeps: 'Generated markup for a dialog or table gets checked.', gives: 'Layers stay uneven: some with rules, some without.', breaks: '"Later" never comes and the gap is forgotten.' },
+     { id: 'validator-leave', name: 'Leave it at components', how: 'The checker stays as it is.',
+       spec: moves(['Nothing changes.', 'A wrong dialog passes the checker as long as its buttons are right.']),
+       keeps: 'No new failures.', gives: 'A third of the system is unchecked markup.', breaks: 'A model writes a table without its required parts and nothing says so.' } ] },
+
+  { id: 'route-trial', q: 'The trial of whether a fresh agent can find its way: how big?',
+    why: 'The repo claims its files are enough context. The trial gives fresh agents one task each and records what they opened and whether they answered right. 47 tasks and their answers are written; no trial has run.',
+    frees: 'The trial itself',
+    tech: 'Register Q26. docs/loops/route-trial/tasks.json: 37 consumer tasks, 10 author tasks. The sample size, the model and the bar below are my proposals, not measured.',
+    aspects: 'Tells us something real,Cheap to run,Simple to explain',
+    read: 'A sample first: it shows whether the trial itself works before paying for all 47.',
+    options: [
+     { id: 'trial-all', name: 'All 47, starting from every guide file, results recorded with no pass mark', how: 'One fresh agent per task, on the builder\'s model.',
+       spec: moves(['47 agents run, about 47 short sessions (estimate).', 'Each row records files opened, the answer, and match or miss.', 'You read the misses and decide what to fix.']),
+       keeps: 'Every kind of task is covered once.', gives: 'The largest cost, before we know the tasks are well worded.', breaks: 'Many misses turn out to be badly worded tasks.' },
+     { id: 'trial-sample', rec: 1, name: 'A sample of 12, starting from the root guide alone, pass at 10 of 12', how: 'Eight consumer and four author tasks, chosen to cover each layer.',
+       spec: moves(['12 agents run.', 'The root guide alone is the hardest fair start.', 'Under 10 right: fix the route and run the 12 again before widening.']),
+       keeps: 'A quick, cheap answer to "does the route work at all".', gives: '35 tasks untried.', breaks: 'The 12 happen to be the easy ones.' },
+     { id: 'trial-skip', name: 'Do not run it', how: 'The task list stays as a record; the claim stays unmeasured.',
+       spec: moves(['Nothing runs.', 'The stage is closed as "not done by choice".']),
+       keeps: 'No cost.', gives: 'The first principle of the project stays an untested claim.', breaks: 'A new agent cannot find its way and nobody learns why.' } ] },
+ ] },
+
+ { title: 'These decide what gets built next', moments: [
+  { id: 'upload', q: 'A file upload control: how?',
+    why: 'Upload is the one entry of the reference list of 58 that is not built. A browser only opens its file picker from a native file input, and the kit\'s rule is to wrap no native control.',
+    frees: 'Building upload',
+    tech: 'Register Q17. D22 is the no-native-control rule.',
+    aspects: 'Works in every browser,Keeps the rules whole,Looks like the rest of the kit',
+    read: 'A kit button with an invisible native input behind it: the exception is as small as it can be.',
+    options: [
+     { id: 'upload-visible', name: 'Show the browser\'s own file input, styled where it allows', how: 'The native control is the control. An open exception to the rule.',
+       spec: moves(['The element holds a real file input, visible.', 'Its button text and look follow the browser, mostly.', 'Forms submit the files with no kit code.']),
+       keeps: 'Everything a browser does for files, free.', gives: 'It does not look like a kit control, and differs per browser.', breaks: 'A design needs it to match the buttons beside it.' },
+     { id: 'upload-hidden', rec: 1, name: 'A kit button and drop area, with a hidden native input doing the picking', how: 'The person sees kit parts. A native input exists only to open the picker and hold the files.',
+       spec: moves(['The element draws a kit button and a list of chosen files.', 'Pressing it clicks an invisible native input.', 'The files go into the form through the kit\'s form support.']),
+       keeps: 'The kit\'s look and its form behaviour.', gives: 'A narrow, named exception to "no native control", and more kit code to test.', breaks: 'A browser refuses a scripted click on a hidden input in some context.', depends: 'Assumed: the hidden-input click works in the three engines the check runs; not tried.' },
+     { id: 'upload-none', name: 'Do not build it', how: 'A page that needs upload uses the browser\'s input inside a kit field.',
+       spec: moves(['Nothing is built.', 'The list of 58 stays one short, on purpose.']),
+       keeps: 'The rule has no exception.', gives: 'Every page solves upload on its own.', breaks: 'The first real app needs it.' } ] },
+
+  { id: 'status-colours', q: 'Colours for success, warning and information?',
+    why: 'The palette has one status colour: bad (red). Alerts and toasts are neutral or bad only.',
+    frees: 'Coloured alerts, toasts and badges',
+    tech: 'Register Q17, the list "For the register". Colour is a named input (D34), so each new role is your choice of a scale and a step.',
+    aspects: 'Needed by real pages,Few inputs to choose,Simple to explain',
+    read: 'Wait for the first real page that needs one.',
+    options: [
+     { id: 'colours-add', name: 'Add three roles now', how: 'Success, warning and information each get a colour from the palette you exported, in light and dark.',
+       spec: moves(['You choose three scales (for example green, amber, blue).', 'Six new measured contrast pairs at least.', 'Alert, toast and badge gain three tones each.']),
+       keeps: 'Parity with what other kits offer.', gives: 'Three more inputs that are judgement, not derived.', breaks: 'A tone fails contrast on one ground and joins the exceptions list.' },
+     { id: 'colours-wait', rec: 1, name: 'Stay with neutral and bad until a page needs more', how: 'Nothing is added.',
+       spec: moves(['Nothing changes.', 'The first page that needs a success state brings the question back with a real case.']),
+       keeps: 'No colour chosen without a use.', gives: 'A success message looks like any neutral one.', breaks: 'A demo needs a warning and fakes it.' } ] },
+
+  { id: 'timings', q: 'Durations (a spinner\'s turn, a tooltip\'s wait, how long a toast stays): where do they live?',
+    why: 'Each is a value somebody picked. The spinner turns once a second as a stand-in; tooltips have no delay; a toast stays 8 seconds on the demo.',
+    frees: 'Closing the stand-in values',
+    tech: 'Register Q17. --spinner-turn-duration is 1s, an interim input; the motion token group holds one duration and one easing.',
+    aspects: 'One place to change,Each value fits its job,Simple to explain',
+    read: 'Keep them on each component, named with their reason: a spinner\'s period and a toast\'s stay are not the same kind of time.',
+    options: [
+     { id: 'timings-per', rec: 1, name: 'Each component keeps its own, named with its reason', how: 'As today, with the stand-in values confirmed or changed by you one by one.',
+       spec: code('spinner turn     1 s    you confirm or change\ntooltip wait     0      you confirm or change\ntoast stay       page decides (8 s on the demo)'),
+       keeps: 'A page changes one without moving the others.', gives: 'No single dial for "make everything calmer".', breaks: 'Five components each grow a slightly different delay.' },
+     { id: 'timings-tokens', name: 'A small set of shared time tokens', how: 'The motion group gains named times (quick, wait, linger) that components read.',
+       spec: code('quick    the existing transition time\nwait     tooltip and hover-card delay\nlinger   toast stay\nturn     spinner period'),
+       keeps: 'One place to tune the feel.', gives: 'Four new inputs to name and justify, and unlike lengths they derive from nothing.', breaks: 'Two components share a token but want different times.' } ] },
+
+  { id: 'popup-widths', q: 'How wide is a menu, a list or a popover?',
+    why: 'Today a popup is as wide as its content, capped by the window.',
+    frees: 'Closing the question for the popup family',
+    tech: 'Register Q17. max-content capped by the viewport; no token caps a popup\'s width or height.',
+    aspects: 'Lines up with the grid,Never cuts content,Simple to explain',
+    read: 'Leave it as content width until a page shows a ragged result.',
+    options: [
+     { id: 'popup-content', rec: 1, name: 'As wide as its content', how: 'As built.',
+       spec: moves(['A menu with short items is narrow; one long item makes it wide.', 'The window is the only cap.']),
+       keeps: 'Nothing is ever cut off.', gives: 'Popups do not line up with anything.', breaks: 'One very long option makes a menu span the screen.' },
+     { id: 'popup-steps', name: 'Widths in steps of the control height', how: 'A popup is at least as wide as what opened it and grows in whole steps up to a cap.',
+       spec: moves(['A menu is 6, 8 or 12 control heights wide.', 'Longer text wraps or is cut with an ellipsis.']),
+       keeps: 'Every width is a length the system can name.', gives: 'Long labels wrap or are cut.', breaks: 'Translated labels are twice as long.' } ] },
+
+  { id: 'prototypes', q: 'A prototypes section in the repo?',
+    why: 'I proposed a place for trial pages: a folder, a list with a status for each, a tab on the site and a light check. You have not answered.',
+    frees: 'A home for trials that are not kit yet',
+    tech: 'Next, item 1 of docs/STATE.md.',
+    aspects: 'Trials stay findable,Keeps the kit clean,Little upkeep',
+    read: 'Build it: trials now live in chat sessions and published pages that nothing lists.',
+    options: [
+     { id: 'proto-build', rec: 1, name: 'Build it', how: 'A folder, a registry with a status per prototype, a Prototypes tab, and a check that each loads without error.',
+       spec: moves(['One layer of work.', 'A prototype may break the kit\'s rules; the check only loads it.', 'A prototype that proves itself is rebuilt in the kit and marked retired.']),
+       keeps: 'Every trial has an address and a status.', gives: 'A sixth tab, and pages on the site that do not meet the kit\'s rules.', breaks: 'Prototypes pile up and nobody retires them.' },
+     { id: 'proto-outside', name: 'Keep trials outside the repo', how: 'Trials stay as published pages like this one, listed in the document registry.',
+       spec: moves(['Nothing is built.', 'A row per trial page in the registry.']),
+       keeps: 'The repo holds only what is checked.', gives: 'A trial cannot use the live kit from source.', breaks: 'A trial needs the current kit and has only a stale copy.' },
+     { id: 'proto-later', name: 'Not now', how: 'Ask again when there is a prototype to put there.',
+       spec: moves(['Nothing is built.']),
+       keeps: 'No structure without a use.', gives: 'The next trial has nowhere to go.', breaks: 'It is asked again in the middle of other work.' } ] },
+
+  { id: 'tier-setting', q: 'A Tier setting on the site, beside the new Width setting?',
+    why: 'The last unattended layer added Width to the site\'s Settings and was meant to add Tier (Interface, Content, Brand spacing). The builder did not build Tier and gave reasons.',
+    frees: 'Closing the showcase item "a visitor changes width and tier"',
+    tech: 'L-029. Page-wide it folds the sheet labels and nests inside tiers the site already sets; on specimens their inline text size beats the tier class. --tier-inner is 1 in every tier.',
+    aspects: 'Shows the tiers honestly,Does not break the pages,Worth the work',
+    read: 'Leave it out: the Three tiers story already shows the same thing truthfully.',
+    options: [
+     { id: 'tier-skip', rec: 1, name: 'No Tier setting; the story shows tiers', how: 'Width is the only new setting.',
+       spec: moves(['Settings: Theme, Text size, Width, Show grid.', 'The "Three tiers" story shows one block in the three tiers with its figures.']),
+       keeps: 'Every caption on the site stays true.', gives: 'A visitor cannot see a whole page in the Brand tier.', breaks: 'You wanted exactly that.' },
+     { id: 'tier-build', name: 'Build it anyway, page-wide', how: 'The setting applies a tier to the whole page; the sheet\'s layout is reworked to survive it.',
+       spec: moves(['The sheet\'s fold point must learn about tiers.', 'Home\'s head and the story parts stop setting their own tier.', 'Specimen captions that say "14px" need a new rule.']),
+       keeps: 'The showcase item as you worded it.', gives: 'A rework of the page layout for a setting that mostly repeats Text size.', breaks: 'The grid check\'s guarantees no longer hold at every tier.', depends: 'Assumed from the builder\'s report; I did not try it myself.' } ] },
+ ] },
+
+ { title: 'Smaller questions with a drawn answer', moments: [
+  { id: 'tier-cap', q: 'Large text and wide tier margins: is there a cap?',
+    why: 'In the widest spacing tier the page margin is two control heights. At 22 pixel text that is 124 pixels each side, which leaves a phone almost no room. Since your grid decision the site\'s own page padding no longer reads the tier.',
+    frees: 'Nothing; it has waited for real pages, which now exist',
+    tech: 'Register Q1. Page margin is H × the tier multiplier (1, 1.5, 2), H = 4F − 26. D41 moved the site\'s padding to the grid tokens.',
+    aspects: 'Usable on a phone,Every length still comes from text size,Simple to explain',
+    read: 'Retire the question: let pages take their margin from the grid, as the site does, and keep tier spacing for sections inside the page.',
+    options: [
+     { id: 'cap-none', name: 'No cap', how: 'The margin is what the formula gives, at any size.',
+       spec: phone('none') + '<p class="lede" style="font-size:13px;margin-top:8px">A 380 pixel phone in the widest tier. Grey is margin.</p>',
+       keeps: 'The formula has no exception.', gives: 'Large text on a narrow screen leaves a sliver.', breaks: '22 pixel text on a phone: 132 pixels of content.' },
+     { id: 'cap-share', name: 'Cap the margin at an eighth of the page width', how: 'The margin is the formula\'s value or an eighth of the width, whichever is less.',
+       spec: phone('share') + '<p class="lede" style="font-size:13px;margin-top:8px">The same phone with the cap.</p>',
+       keeps: 'A phone always keeps three quarters of its width.', gives: 'A second length that does not come from the text size (a grid column is the only one today).', breaks: 'You hold to "every length is a line of the text size".' },
+     { id: 'cap-retire', rec: 1, name: 'Pages take their margin from the grid; tiers space what is inside', how: 'A page\'s edge padding never reads the tier. It is at most one slot.',
+       spec: phone('grid') + '<p class="lede" style="font-size:13px;margin-top:8px">The same phone with the grid\'s margin (drawn at its larger value, one slot).</p>',
+       keeps: 'Every length still comes from the text size, and the site already works this way.', gives: 'A Brand page no longer has dramatically wide edges on a large screen unless it asks for them.', breaks: 'A brand page wants the 124 pixel edge on a desktop.' } ] },
+
+  { id: 'narrow-columns', q: 'How many grid columns on a narrow screen?',
+    why: 'The page grid has twelve columns at every width, also on a 320 pixel phone.',
+    frees: 'Nothing; it settles the grid',
+    tech: 'Register Q20, item 2. --grid-columns: 12; every folded table span is 2 or more.',
+    aspects: 'Columns stay useful when narrow,One grid to learn,Simple to explain',
+    read: 'Keep twelve: placements already span two or more when folded, and one grid is easier to reason about.',
+    options: [
+     { id: 'cols-twelve', rec: 1, name: 'Twelve at every width', how: 'As built. Narrow layouts span several columns each.', spec: cols(12),
+       keeps: 'One grid; a span of 6 is half the page at any width.', gives: 'A single column is too narrow to hold anything on a phone.', breaks: 'Someone places a thing on one column at phone width.' },
+     { id: 'cols-fewer', name: 'Four on a phone, eight in between, twelve when wide', how: 'The count steps down with the width.', spec: cols(4),
+       keeps: 'Each column can hold something at every width.', gives: 'Three grids, and every placement needs three spans.', breaks: 'A layout is designed at twelve and forgotten at four.' } ] },
+
+  { id: 'main-padding', q: 'The page\'s edge padding: also above and below the content?',
+    why: 'You set the padding at the sides of the page. I applied the same to the top and bottom of the main area.',
+    frees: 'Nothing; it confirms what is built',
+    tech: 'Register Q20, item 1. D41; the padding on main.',
+    aspects: 'Looks even,Matches what I said,Simple to explain',
+    read: 'Keep it on all four sides.',
+    options: [
+     { id: 'pad-all', rec: 1, name: 'All four sides', how: 'As built.', spec: moves(['The content starts one padding below the bar and ends one padding above the page\'s end.']),
+       keeps: 'One number for the page\'s frame.', gives: 'Nothing known.', breaks: 'You meant the sides only.' },
+     { id: 'pad-sides', name: 'Sides only', how: 'Top and bottom take the gap between sections instead.', spec: moves(['The first heading sits closer to the bar.', 'The vertical rhythm comes from the section gap alone.']),
+       keeps: 'Your words, read strictly.', gives: 'The frame is uneven.', breaks: 'The first part of a page looks cramped under the bar.' } ] },
+
+  { id: 'ring-room', q: 'The focus ring on a page\'s heading touches the sentence under it. Fix how?',
+    why: 'After a keyboard navigation the heading shows the focus ring, and its lower edge touches the summary line. The builder found no way to add room with existing tokens and changed nothing.',
+    frees: 'One known visual fault',
+    tech: 'L-029, item 2c. tokens/ has only the shorthand --focus-ring: 2px solid …, no width or offset token; the h1\'s box ends where the summary\'s starts.',
+    aspects: 'Looks right,No new input,Simple to explain',
+    read: 'Leave it: the ring shows for a moment after a keyboard jump, and a new token for one heading is poor value.',
+    options: [
+     { id: 'ring-leave', rec: 1, name: 'Leave it touching', how: 'Recorded as known.', spec: moves(['Nothing changes.', 'The ring appears only after a keyboard navigation.']),
+       keeps: 'No new input.', gives: 'A visible touch between ring and text.', breaks: 'It bothers you on screen.' },
+     { id: 'ring-gap', name: 'Put the row gap between the heading and its sentence', how: 'The existing small gap token separates them, so the ring has room.', spec: moves(['The summary moves down by one row gap on every page.', 'No new token.']),
+       keeps: 'Tokens only.', gives: 'Every page head grows slightly taller.', breaks: 'The head pattern\'s text is meant to sit on consecutive lines.', depends: 'Assumed: the builder reported that existing tokens could not do it; this route was not tried.' },
+     { id: 'ring-token', name: 'Add a ring-offset token to the system', how: 'The focus ring gains a named distance from what it surrounds.', spec: moves(['One new token, with its reason.', 'Every component\'s ring could read it later.']),
+       keeps: 'A general tool for the same problem elsewhere.', gives: 'A new input, and an offset can run a ring into its neighbours.', breaks: 'A negative offset cuts into the letters.' } ] },
+
+  { id: 'contrast', q: 'Eight colour pairs measure under your contrast thresholds. What now?',
+    why: 'Your thresholds: 75 for body text, 60 for other text, 45 for large text, 30 for a border. Under them: a control\'s edge in dark mode (29.9), dividing lines, the track of a switch and slider, the switch\'s knob on its off track, body text on the tinted ground (67 light, 75 dark), and white on the accent in dark mode (54.9).',
+    frees: 'The check stops listing them as "known"',
+    tech: 'Register Q3. APCA Lc, measured by scripts/contrast.mjs on your second colour export. Steps of the neutral scale: line 6, edge 7, track 4.',
+    aspects: 'Readable,Keeps the look I chose,Little work for me',
+    read: 'Go pair by pair on a page with real swatches: colour is your input, and one rule for all eight would be a guess.',
+    options: [
+     { id: 'contrast-accept', name: 'Accept all eight as they are', how: 'The check marks them accepted.',
+       spec: sw([{ bg: '#dfe1ea', fg: '#101119', edge: '#989aa6', label: 'light: edge, 36.4' }, { bg: '#1e1e1b', fg: '#e7e7e0', edge: '#7a7a73', label: 'dark: edge, 29.9' }]),
+       keeps: 'The look as you approved it.', gives: 'Thresholds you set are not met in eight places.', breaks: 'Someone with low vision cannot find a field\'s edge in dark mode.' },
+     { id: 'contrast-move', name: 'Move each failing colour one step darker or lighter until it passes', how: 'Edges, lines and tracks each move along the scale.',
+       spec: sw([{ bg: '#dfe1ea', fg: '#101119', edge: '#858792', label: 'light: edge one step on' }, { bg: '#1e1e1b', fg: '#e7e7e0', edge: '#8e8e87', label: 'dark: edge one step on' }]),
+       keeps: 'Every pair meets the number.', gives: 'The whole kit gets heavier outlines; the new values are not measured yet.', breaks: 'One step is not enough for the track, and two makes it look like a border.' },
+     { id: 'contrast-page', rec: 1, name: 'A page like this for the eight, each with real swatches', how: 'Each pair gets its own keep, move or redefine choice.',
+       spec: moves(['I build the page with the measured figures and the next steps drawn.', 'You judge eight pairs by eye.', 'The check is updated to your answers.']),
+       keeps: 'Each colour decision is yours and seen.', gives: 'One more round with you.', breaks: 'Nothing; it only costs time.' } ] },
+ ] },
+
+ { title: 'Housekeeping and older picks', moments: [
+  { id: 'guidance-conflicts', q: 'Sixteen guidance sentences conflict with the code or lack a "when not to". Which side gives?',
+    why: 'Four sentences disagree with what the pages actually do (for example, a heading role said to sit "under its Display" where the demo uses it alone). Twelve entries say when to use a thing and never when not to.',
+    frees: 'Treating those sixteen as yours',
+    tech: 'Register Q19. The list is in docs/loops/schema-fix/result.md under "Found".',
+    aspects: 'The words match the pages,Costs me little time,Simple to explain',
+    read: 'Redraft the sentences to match the pages, and show you the sixteen before and after.',
+    options: [
+     { id: 'guide-sentences', rec: 1, name: 'Change the sentences to match what the pages do', how: 'The pages are evidence of intended use; the sentences are redrafted and the twelve gain a "when not to".',
+       spec: moves(['Sixteen sentences are redrafted.', 'You get a before-and-after list.', 'They stand unless you object.']),
+       keeps: 'No page changes.', gives: 'If a page was the mistake, the mistake becomes the guidance.', breaks: 'The demo\'s use of a role was wrong and is now blessed.' },
+     { id: 'guide-pages', name: 'Change the pages to match the sentences', how: 'The four disagreements are fixed in the demo and the site.',
+       spec: moves(['The demo\'s headings change role.', 'Every part label on the site changes its element.', 'The twelve still need a "when not to".']),
+       keeps: 'The guidance as first written.', gives: 'Visible changes to pages you have already looked at.', breaks: 'The sentence was the mistake.' },
+     { id: 'guide-each', name: 'Show me the sixteen one by one', how: 'A page with each conflict and both readings.',
+       spec: moves(['I build the page.', 'You choose per sentence.']),
+       keeps: 'Each one decided by you.', gives: 'Sixteen small judgements.', breaks: 'Nothing; it only costs time.' } ] },
+
+  { id: 'old-picks', q: 'About 150 smaller choices made while building, never confirmed. How do you want them?',
+    why: 'Each lane and layer recorded what it picked beyond your words: names, default behaviours, small layout rules. They are listed in the register by lane. None blocks anything.',
+    frees: 'Closing eleven register entries',
+    tech: 'Register Q4, Q5, Q8, Q9, Q11 to Q16, Q18, and the rest of Q20 and Q28. The count is an estimate.',
+    aspects: 'Costs me little time,Nothing slips past me,Simple to explain',
+    read: 'Confirm them as built and object when one bothers you; it is what you did for the guidance sentences.',
+    options: [
+     { id: 'picks-stand', rec: 1, name: 'They stand as built unless I object', how: 'The entries are closed and each pick stays listed in its record.',
+       spec: moves(['Eleven register entries close.', 'The picks stay findable in each record.', 'You raise one whenever you meet it.']),
+       keeps: 'Your time.', gives: 'Choices you never read become settled.', breaks: 'A pick you would have refused is built upon.' },
+     { id: 'picks-page', name: 'Show me the ones that change behaviour', how: 'I sort them and put the behavioural ones (not names) on a page like this.',
+       spec: moves(['I sort about 150 picks; perhaps 30 change what a person sees or a control does (estimate).', 'Those come to you as a page.', 'The rest stand.']),
+       keeps: 'You see what matters.', gives: 'Another round, and my sorting is itself a judgement.', breaks: 'I sort one into "names" that mattered to you.' },
+     { id: 'picks-open', name: 'Leave them open', how: 'Nothing changes.', spec: moves(['The register stays as long as it is.']),
+       keeps: 'Nothing is closed without you.', gives: 'The register keeps growing and hides the questions that matter.', breaks: 'A new agent reads eleven open entries as blockers.' } ] },
+
+  { id: 'screenshots', q: 'Where are builders\' screenshots kept?',
+    why: 'Every "what I saw" in a record points at images in a temporary folder that a restart clears, so none can be looked at again.',
+    frees: 'Records you can re-inspect',
+    tech: 'Register Q20, item 5. The session scratchpad today.',
+    aspects: 'I can look again later,Keeps the repo small,Simple to explain',
+    read: 'A folder in the repo that git ignores: they survive a restart and do not bloat history.',
+    options: [
+     { id: 'shots-temp', name: 'The temporary folder', how: 'As today.', spec: moves(['Images vanish at a restart.', 'Records keep the words only.']),
+       keeps: 'Nothing to manage.', gives: 'No claim about a look can be re-checked.', breaks: 'You ask "show me what you saw".' },
+     { id: 'shots-ignored', rec: 1, name: 'A folder in the repo that git ignores', how: 'Each layer writes its images beside its record; they are not committed.',
+       spec: code('docs/loops/stack/L-029…/shots/   kept on this machine, not in git'),
+       keeps: 'They survive restarts and stay beside their record.', gives: 'They exist on this machine only.', breaks: 'The repo is cloned elsewhere.' },
+     { id: 'shots-commit', name: 'Committed with the record', how: 'A few chosen images per layer go into git.', spec: moves(['Three or four images per layer, a few hundred kilobytes each (estimate).', 'History grows with every layer.']),
+       keeps: 'The evidence travels with the repo.', gives: 'A steadily heavier repository.', breaks: 'A layer commits 30 images.' } ] },
+
+  { id: 'unused-pair', q: 'A measured colour pair that nothing draws: keep or remove?',
+    why: 'The contrast list measures "text-on-accent colour over a track". No part of the kit draws that; the switch\'s knob is plain white.',
+    frees: 'One fewer exception in the contrast list',
+    tech: 'Register Q20, item 6. Leaves the colour manifest\'s contrast list, its "on" list and Q3\'s count.',
+    aspects: 'The list matches what is drawn,Easy to undo,Simple to explain',
+    read: 'Remove it.',
+    options: [
+     { id: 'pair-remove', rec: 1, name: 'Remove it from the list', how: 'The list measures only what is drawn.', spec: moves(['24 measured pairs become 23.', 'One "known under" entry disappears.']),
+       keeps: 'A list that describes the kit.', gives: 'Nothing known.', breaks: 'A future component draws that pair and nobody adds it back.' },
+     { id: 'pair-keep', name: 'Keep it', how: 'It stays as a guard for a future use.', spec: moves(['Nothing changes.']),
+       keeps: 'A guard already in place.', gives: 'A failing figure for something that does not exist.', breaks: 'It keeps a false exception alive.' } ] },
+
+  { id: 'generated-files', q: 'Built files (the site, the demo, the catalog, the token sheets): keep them in git?',
+    why: 'The repo commits what the build produces. Every change then carries large generated diffs, and two pieces of work in parallel collide on them.',
+    frees: 'Parallel work without collisions',
+    tech: 'Next, item 9. tokens/tokens.*.css, kit/catalog.*, jig/dist, demo/dist, site/dist. Published pages are tracked by a hash of the built file.',
+    aspects: 'Small, readable changes,Works without running a build,Easy to undo',
+    read: 'Stop committing them, once you agree: I left this to you because it changes how the repo is used.',
+    options: [
+     { id: 'gen-keep', name: 'Keep committing them', how: 'As today.', spec: moves(['A fresh clone has every built page ready.', 'Each commit carries the built files\' diff.']),
+       keeps: 'Nothing needs building to be read or published.', gives: 'Noisy history and collisions between parallel work.', breaks: 'Two layers run side by side.' },
+     { id: 'gen-stop', rec: 1, name: 'Stop; build them when needed', how: 'Git ignores them. The build makes them; a green check tags what was built.',
+       spec: moves(['The files leave git and are ignored.', 'The check that says "is current" becomes "builds cleanly".', 'Publishing builds from a green tag first.']),
+       keeps: 'Commits show only what a person changed.', gives: 'A clone must run the build before anything can be opened, and the published-page tracking must change.', breaks: 'Something reads the catalog straight from git.', depends: 'Assumed: nothing outside this machine reads the built files from the repository.' } ] },
+
+  { id: 'settings-deny', q: 'The list of files agents may not edit is out of date. Who fixes it?',
+    why: 'It names files that no longer exist and misses most generated files. It is a permission setting, which I do not change on my own.',
+    frees: 'Generated files protected from hand edits by the tool, not only by the check',
+    tech: '.claude/settings.json: denies kit/dist/** and tokens/tokens.css (gone) and jig/dist/**; missing tokens/tokens.*.css, kit/catalog.*, demo/dist/**, site/dist/**.',
+    aspects: 'Safe,Costs me little time,Simple to explain',
+    read: 'Tell me to do it: the change only adds protection and removes dead entries.',
+    options: [
+     { id: 'deny-me', rec: 1, name: 'You do it, and show me the change', how: 'I replace the dead entries with the current generated files and show you the diff before committing.',
+       spec: code('remove   kit/dist/**, tokens/tokens.css\nadd      tokens/tokens.*.css, kit/catalog.*, demo/dist/**, site/dist/**'),
+       keeps: 'Your control: you see it first.', gives: 'An agent edits its own permission file, once.', breaks: 'Nothing known.' },
+     { id: 'deny-you', name: 'I will edit it myself', how: 'I give you the exact lines.', spec: moves(['I print the lines.', 'You paste them.']),
+       keeps: 'No agent touches permissions.', gives: 'A few minutes of yours.', breaks: 'It stays undone.' } ] },
+ ] },
+];
+
+// ---- render ----
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+const host = document.getElementById('moments'), tbody = document.querySelector('#summary tbody');
+let html = '';
+for (const g of GROUPS) {
+  html += `<div style="display:grid;gap:36px"><h2 class="group-title">${g.title}</h2>`;
+  for (const m of g.moments) {
+    const rec = m.options.find(o => o.rec);
+    tbody.insertAdjacentHTML('beforeend', `<tr><td><a href="#${m.id}">${m.q}</a></td><td>${rec.name}</td><td>${m.frees}</td></tr>`);
+    html += `<div class="moment" id="${m.id}" data-aspects="${esc(m.aspects)}" data-pick="one">
+      <div class="moment-head"><span class="kicker">Decision</span><h2>${m.q}</h2><p class="lede">${m.why}</p>
+      <p><span class="mine">My pick:</span> ${m.read}</p>
+      <details class="tech"><summary>Technical details</summary><p>${m.tech}</p></details></div>`;
+    m.options.forEach((o, i) => {
+      html += `<section class="opt" id="v-${o.id}" data-variant="${o.id}" data-moment="${m.id}">
+        <div class="opt-head"><span class="kicker">Option ${'ABCD'[i]}${o.rec ? ' · my pick' : ''}</span><h3>${o.name}</h3><p class="lede">${o.how}</p></div>
+        <div class="stage">${o.spec}</div>
+        <div class="facts"><div><b>Keeps</b><span>${o.keeps}</span></div><div><b>Gives up</b><span>${o.gives}</span></div><div><b>Breaks when</b><span>${o.breaks}</span></div>${o.depends ? `<div><b>Depends on</b><span>${o.depends}</span></div>` : ''}</div>
+      </section>`;
+    });
+    html += '</div>';
+  }
+  html += '</div>';
+}
+host.innerHTML = html;
+
+// ---- the shared text-size control ----
+function drawPhones(f) {
+  const H = 4 * f - 26, S = 2 * f - 8, W = 380;
+  document.querySelectorAll('[data-phone]').forEach(el => {
+    const k = el.dataset.phone;
+    const m = k === 'none' ? 2 * H : k === 'share' ? Math.min(2 * H, W / 8) : S;
+    const c = W - 2 * m, pct = (m / W * 100).toFixed(2);
+    el.innerHTML = `<div class="m" style="width:${pct}%">${Math.round(m)}</div><div class="c">${Math.round(c)} px of content</div><div class="m" style="width:${pct}%">${Math.round(m)}</div>`;
+  });
+}
+const buttons = document.querySelectorAll('.control button');
+function setF(f) {
+  document.documentElement.style.setProperty('--f', f + 'px');
+  buttons.forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.f) === f)));
+  drawPhones(f);
+}
+buttons.forEach(b => b.addEventListener('click', () => setF(Number(b.dataset.f))));
+setF(14);
+</script>
+<script>
+/*@begin feedback.js*/
+// Feedback capture for an exploration page. Vanilla, no dependencies.
+// Finds every `section[data-variant]`, adds a verdict, "works" and "does not work" choices and a note to each, adds an
+// overall block after the last section of `[data-explore]`, and copies one JSON object the reader pastes back in chat.
+// Reads from `[data-explore]`: data-question, data-round, data-aspects (comma list; a section or a wrapper around a
+// moment's sections may carry its own, and the nearest wins). Controls marked `data-fb-control`
+// (a width slider, a time scrubber) are recorded with their current values, so the feedback says what was on screen.
+// Compare: each section may carry data-moment (the one decision it answers) and, when kept from an earlier
+// round, its own data-round. A corner button, the key C and a "Compare all" button in each variant open a modal dialog
+// that holds every variant of one moment side by side, live: the variant's `.stage` is moved into its card and put back
+// on close, with a placeholder of the same height left in the page. Compare is a view; the JSON gains nothing.
+// Rounds: when the page holds anything marked with a data-round lower than the container's (a variant kept from an
+// earlier round, or that round's table or reading), a control above the first variant shows the current round only,
+// or all rounds. The page opens on the current round. Hidden variants stay in the JSON with the verdicts they hold.
+// The leading semicolon ends a page script's last statement, so the module is never read as a call on it.
+;(function () {
+  const root = document.querySelector('[data-explore]');
+  if (!root) return;
+  const sections = [...root.querySelectorAll('section[data-variant]')];
+  if (!sections.length) return;
+  const KEY = 'explore-variants:' + document.title + ':' + (root.dataset.round || '1');
+  const DEFAULT_VERDICTS = [['pursue', 'Pursue'], ['parts', 'Keep parts'], ['drop', 'Drop']];
+  const NEXT = [['refine', 'Refine the picks'], ['combine', 'Combine the picks'], ['more', 'Explore further'], ['build', 'Build it']];
+  const DEFAULT_ASPECTS = 'Clear,Fits the need,Worth its cost'; // a fallback only: a page names its own
+  // the nearest data-aspects wins: the variant's own, a wrapper around one moment's variants, then the container's
+  const aspectsOf = (s) => {
+    const host = s.closest('[data-aspects]');
+    return ((host && root.contains(host) ? host : root).dataset.aspects || DEFAULT_ASPECTS).split(',').map((a) => a.trim()).filter(Boolean);
+  };
+  const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  // data-verdicts on the container names the page's own verdicts: a comma list of labels, or key:Label pairs
+  // ("keep:Keep,revert:Go back"). The first is the positive one. Fewer than two leaves the default three.
+  const OWN_VERDICTS = (root.dataset.verdicts || '').split(',').map((x) => x.trim()).filter(Boolean)
+    .map((x) => { const i = x.indexOf(':'); return i < 0 ? [slug(x), x] : [slug(x.slice(0, i)), x.slice(i + 1).trim()]; });
+  const VERDICTS = OWN_VERDICTS.length >= 2 ? OWN_VERDICTS : DEFAULT_VERDICTS;
+  let state = { variants: {}, overall: {} };
+  let roundsNote = ''; // set by the rounds control: how many variants are hidden
+  try { state = JSON.parse(localStorage.getItem(KEY)) || state; } catch (e) { /* no storage: start empty */ }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* draft not kept */ } refresh(); };
+  const nameOf = (s) => s.dataset.name || (s.querySelector('h2') || {}).textContent || s.dataset.variant;
+
+  const pill = (type, name, value, label, checked) =>
+    `<label class="fb-pill"><input type="${type}" name="${name}" value="${value}" id="${name}-${slug(value)}"${checked ? ' checked' : ''}><span>${label}</span></label>`;
+
+  // data-pick="one" on the container, a wrapper or a variant (the nearest wins): in that moment the first verdict
+  // goes to one variant only. Giving it to one moves every other variant of the moment that is not judged, or that
+  // held it, to the last verdict; a middle verdict is left alone.
+  const pickOne = (s) => { const h = s.closest('[data-pick]'); return !!h && root.contains(h) && h.dataset.pick === 'one'; };
+  const FIRST = VERDICTS[0][0], LAST = VERDICTS[VERDICTS.length - 1][0];
+
+  for (const s of sections) {
+    const id = s.dataset.variant, v = (state.variants[id] = state.variants[id] || { verdict: null, works: [], doesnt: [], note: '' });
+    const ASPECTS = aspectsOf(s);
+    const f = document.createElement('form');
+    f.className = 'fb'; f.setAttribute('aria-label', 'Feedback on ' + nameOf(s));
+    f.innerHTML =
+      `<div class="fb-row"><span class="fb-l">Verdict</span><div class="fb-set">${VERDICTS.map(([k, l]) => pill('radio', `fb-${id}-verdict`, k, l, v.verdict === k)).join('')}</div></div>` +
+      `<div class="fb-row"><span class="fb-l">Works</span><div class="fb-set">${ASPECTS.map((a) => pill('checkbox', `fb-${id}-works`, a, a, v.works.includes(a))).join('')}</div></div>` +
+      `<div class="fb-row"><span class="fb-l">Does not</span><div class="fb-set">${ASPECTS.map((a) => pill('checkbox', `fb-${id}-doesnt`, a, a, v.doesnt.includes(a))).join('')}</div></div>` +
+      `<div class="fb-row"><label class="fb-l" for="fb-${id}-note">Note</label><textarea id="fb-${id}-note" rows="2" placeholder="What to change, keep or try">${(v.note || '').replace(/</g, '&lt;')}</textarea></div>`;
+    f.addEventListener('submit', (e) => e.preventDefault());
+    f.addEventListener('input', (e) => {
+      v.verdict = (f.querySelector(`[name="fb-${id}-verdict"]:checked`) || {}).value || null;
+      if (e.target.name === `fb-${id}-verdict` && v.verdict === FIRST && pickOne(s)) {
+        for (const other of sections) {
+          const oid = other.dataset.variant, ov = state.variants[oid];
+          if (other === s || (other.dataset.moment || '') !== (s.dataset.moment || '') || !pickOne(other) || !ov || (ov.verdict && ov.verdict !== FIRST)) continue;
+          ov.verdict = LAST;
+          other.querySelectorAll(`.fb [name="fb-${oid}-verdict"]`).forEach((r) => { r.checked = r.value === LAST; });
+        }
+      }
+      v.works = [...f.querySelectorAll(`[name="fb-${id}-works"]:checked`)].map((i) => i.value);
+      v.doesnt = [...f.querySelectorAll(`[name="fb-${id}-doesnt"]:checked`)].map((i) => i.value);
+      v.note = f.querySelector('textarea').value;
+      save();
+    });
+    s.appendChild(f);
+  }
+
+  const o = state.overall = Object.assign({ next: null, note: '' }, state.overall);
+  const box = document.createElement('section');
+  box.className = 'fb-overall'; box.id = 'feedback';
+  box.innerHTML =
+    `<h2>Send feedback</h2>` +
+    `<p class="fb-sum" aria-live="polite"></p>` +
+    `<form class="fb" aria-label="Overall feedback">` +
+    `<div class="fb-row"><span class="fb-l">Next</span><div class="fb-set">${NEXT.map(([k, l]) => pill('radio', 'fb-next', k, l, o.next === k)).join('')}</div></div>` +
+    `<div class="fb-row"><label class="fb-l" for="fb-overall-note">Overall</label><textarea id="fb-overall-note" rows="3" placeholder="How the picks should combine, what is missing, questions">${(o.note || '').replace(/</g, '&lt;')}</textarea></div>` +
+    `</form>` +
+    `<div class="fb-actions"><button type="button" class="fb-copy">Copy feedback JSON</button><button type="button" class="fb-clear">Clear</button><span class="fb-status" role="status"></span></div>` +
+    `<details class="fb-json"><summary>Preview the JSON</summary><textarea readonly rows="10" aria-label="Feedback JSON"></textarea></details>`;
+  // At the container's end, never inside the last variant's wrapper: from round 2 that wrapper can be an earlier
+  // round's moment, hidden while the page shows the current round, and the form would hide with it.
+  root.appendChild(box);
+  const of = box.querySelector('form'), out = box.querySelector('.fb-json textarea'), status = box.querySelector('.fb-status'), sum = box.querySelector('.fb-sum');
+  of.addEventListener('submit', (e) => e.preventDefault());
+  of.addEventListener('input', () => { o.next = (of.querySelector('[name="fb-next"]:checked') || {}).value || null; o.note = of.querySelector('textarea').value; save(); });
+
+  function payload() {
+    const controls = {};
+    document.querySelectorAll('[data-fb-control]').forEach((c) => { controls[c.dataset.fbControl || c.id] = c.type === 'checkbox' ? c.checked : c.value; });
+    document.querySelectorAll('[data-fb-control-group] [aria-pressed="true"]').forEach((b) => { controls[b.closest('[data-fb-control-group]').dataset.fbControlGroup] = b.textContent.trim(); });
+    return {
+      skill: 'explore-variants', schema: 1,
+      exploration: document.title, question: root.dataset.question || null, round: Number(root.dataset.round || 1),
+      controls,
+      ...(VERDICTS === OWN_VERDICTS ? { verdicts: VERDICTS.map(([k]) => k) } : {}), // only when the page named its own
+      // offered: the aspects this variant showed, so a reader can tell one not ticked from one never asked
+      variants: sections.map((s) => Object.assign({ id: s.dataset.variant, name: nameOf(s).trim(), offered: aspectsOf(s) }, state.variants[s.dataset.variant])),
+      overall: { next: o.next, note: o.note },
+      capturedAt: new Date().toISOString(),
+    };
+  }
+  function refresh() {
+    const p = payload(); out.value = JSON.stringify(p, null, 2);
+    const by = (k) => p.variants.filter((v) => v.verdict === k).map((v) => v.name);
+    const judged = p.variants.filter((v) => v.verdict).length;
+    sum.textContent = judged
+      ? `${judged} of ${p.variants.length} judged. ${VERDICTS.map(([k, l]) => `${l}: ${by(k).join(', ') || 'none'}`).join('. ')}.`
+      : `Give each variant a verdict above, then copy the JSON and paste it in the chat.`;
+    sum.textContent += roundsNote;
+  }
+  box.querySelector('.fb-copy').addEventListener('click', () => {
+    refresh();
+    const done = () => { status.textContent = 'Copied. Paste it in the chat.'; };
+    const fallback = () => { box.querySelector('.fb-json').open = true; out.focus(); out.select(); status.textContent = 'Copy was refused here. The JSON is selected: copy it by hand.'; };
+    try { navigator.clipboard.writeText(out.value).then(done, fallback); } catch (e) { fallback(); }
+  });
+  let armed = false;
+  box.querySelector('.fb-clear').addEventListener('click', (e) => {
+    if (!armed) { armed = true; e.target.textContent = 'Clear everything?'; setTimeout(() => { armed = false; e.target.textContent = 'Clear'; }, 3000); return; }
+    try { localStorage.removeItem(KEY); } catch (err) { /* nothing stored */ }
+    root.querySelectorAll('.fb input').forEach((i) => { i.checked = false; }); root.querySelectorAll('.fb textarea').forEach((t) => { t.value = ''; });
+    for (const k of Object.keys(state.variants)) state.variants[k] = { verdict: null, works: [], doesnt: [], note: '' };
+    o.next = null; o.note = ''; armed = false; e.target.textContent = 'Clear'; status.textContent = 'Cleared.'; refresh();
+  });
+  document.addEventListener('input', (e) => { if (e.target.matches && e.target.matches('[data-fb-control]')) refresh(); });
+  document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('[data-fb-control-group]')) setTimeout(refresh, 0); });
+  refresh();
+
+  // ---- Rounds ----
+  const curRound = Number(root.dataset.round || 1);
+  const older = [...root.querySelectorAll('[data-round]')].filter((el) => Number(el.dataset.round) < curRound);
+  if (older.length) {
+    const RKEY = KEY + ':rounds';
+    let all = false;
+    try { all = localStorage.getItem(RKEY) === 'all'; } catch (e) { /* no storage: open on the current round */ }
+    for (const el of older) el.setAttribute('data-fb-older', '');
+    const hiddenVariants = older.filter((el) => el.matches('section[data-variant]')).length;
+    const bar = document.createElement('div');
+    bar.className = 'fb-rounds'; bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'Rounds shown');
+    bar.innerHTML = `<span class="fb-l">Showing</span><div class="fb-set">${pill('radio', 'fb-rounds', 'current', `Round ${curRound}`, !all)}${pill('radio', 'fb-rounds', 'all', 'All rounds', all)}</div><span class="fb-rounds-n" aria-live="polite"></span>`;
+    let top = sections.find((s) => !older.includes(s)) || sections[0];
+    while (top.parentNode !== root && root.contains(top.parentNode)) top = top.parentNode;
+    top.parentNode.insertBefore(bar, top);
+    const show = () => {
+      root.classList.toggle('fb-this-round', !all);
+      const n = hiddenVariants === 1 ? '1 variant' : `${hiddenVariants} variants`;
+      bar.querySelector('.fb-rounds-n').textContent = all ? '' : `${n} from earlier rounds hidden.`;
+      roundsNote = all || !hiddenVariants ? '' : ` ${n} from earlier rounds ${hiddenVariants === 1 ? 'is' : 'are'} hidden and ${hiddenVariants === 1 ? 'keeps its verdict' : 'keep their verdicts'}.`;
+      refresh();
+    };
+    bar.addEventListener('change', (e) => {
+      all = e.target.value === 'all';
+      try { localStorage.setItem(RKEY, all ? 'all' : 'current'); } catch (err) { /* choice not kept */ }
+      show();
+    });
+    show();
+  }
+
+  // ---- Compare ----
+  if (sections.length < 2 || !window.HTMLDialogElement) return;
+  const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  const momentOf = (s) => s.dataset.moment || '';
+  const roundOf = (s) => s.dataset.round || root.dataset.round || '1';
+  const momentName = (m) => (m ? m.replace(/[-_]+/g, ' ') : 'All variants');
+  const moments = [...new Set(sections.map(momentOf))];
+  const rounds = [...new Set(sections.map(roundOf))].sort((a, b) => a - b);
+  const VIRTUAL = 24; // beyond this many cards, only those near the view hold their stage
+  const KEYPREF = 'explore-variants:compare-key';
+  const opt = (v, l) => `<option value="${esc(v)}">${esc(l)}</option>`;
+
+  const dlg = document.createElement('dialog');
+  dlg.className = 'fb-cmp'; dlg.setAttribute('aria-labelledby', 'fb-cmp-title');
+  dlg.innerHTML =
+    `<header class="fb-cmp-head"><h2 id="fb-cmp-title">Compare</h2>` +
+    `<label${moments.length > 1 ? '' : ' hidden'}>Moment <select class="fb-cmp-moment">${moments.map((m) => opt(m, momentName(m))).join('')}</select></label>` +
+    `<label${rounds.length > 1 ? '' : ' hidden'}>Round <select class="fb-cmp-round">${opt('', 'All')}${rounds.map((r) => opt(r, r)).join('')}</select></label>` +
+    `<label>Verdict <select class="fb-cmp-verdict">${opt('', 'All')}${VERDICTS.map(([k, l]) => opt(k, l)).join('')}${opt('none', 'Not judged')}</select></label>` +
+    `<button type="button" class="fb-cmp-fit" aria-pressed="false">Fit to width</button>` +
+    `<span class="fb-cmp-controls"></span>` +
+    `<label class="fb-cmp-key"><input type="checkbox"> Key C opens Compare</label>` +
+    `<button type="button" class="fb-cmp-close">Close</button></header>` +
+    `<p class="fb-cmp-count" role="status"></p>` +
+    `<div class="fb-cmp-track" tabindex="0" role="group" aria-label="Variants side by side"></div>`;
+  document.body.appendChild(dlg);
+  const q = (c) => dlg.querySelector(c);
+  const mSel = q('.fb-cmp-moment'), rSel = q('.fb-cmp-round'), vSel = q('.fb-cmp-verdict'), fitBtn = q('.fb-cmp-fit');
+  const track = q('.fb-cmp-track'), count = q('.fb-cmp-count'), keyBox = q('.fb-cmp-key input'), mirror = q('.fb-cmp-controls');
+
+  // One card per variant, built once. A verdict chosen on a card is written through the variant's own form.
+  const cards = sections.map((s) => {
+    const id = s.dataset.variant, el = document.createElement('article');
+    el.className = 'fb-cmp-card'; el.setAttribute('aria-label', nameOf(s).trim());
+    el.innerHTML = `<header><b>${esc(nameOf(s).trim())}</b><span class="fb-cmp-meta"></span>` +
+      `<div class="fb-set" role="group" aria-label="Verdict">${VERDICTS.map(([k, l]) => pill('radio', `cmp-${id}-verdict`, k, l, false)).join('')}</div></header><div class="fb-cmp-body"></div>`;
+    el.addEventListener('input', (e) => {
+      if (!e.target.matches('[type=radio]')) return;
+      const i = [...s.querySelectorAll('.fb [type=radio]')].find((r) => r.name === `fb-${id}-verdict` && r.value === e.target.value);
+      if (i) { i.checked = true; i.dispatchEvent(new Event('input', { bubbles: true })); }
+    });
+    track.appendChild(el);
+    return { s, id, el, body: el.querySelector('.fb-cmp-body'), meta: el.querySelector('.fb-cmp-meta'), stage: s.querySelector('.stage'), hold: null };
+  });
+  const mount = (c) => {
+    if (c.hold || !c.stage) return;
+    c.hold = document.createElement('div'); c.hold.className = 'fb-cmp-hold'; c.hold.setAttribute('aria-hidden', 'true');
+    c.hold.style.height = c.stage.getBoundingClientRect().height + 'px';
+    c.stage.replaceWith(c.hold); c.body.style.minWidth = c.body.style.minHeight = ''; c.body.appendChild(c.stage);
+  };
+  const unmount = (c) => {
+    if (!c.hold) return;
+    const r = c.body.getBoundingClientRect(); c.body.style.minWidth = r.width + 'px'; c.body.style.minHeight = r.height + 'px';
+    c.body.style.zoom = ''; c.hold.replaceWith(c.stage); c.hold = null;
+  };
+  const fitOn = () => fitBtn.getAttribute('aria-pressed') === 'true';
+  function fit() {
+    const live = cards.filter((c) => !c.el.hidden && c.hold);
+    for (const c of live) c.body.style.zoom = '';
+    const w = live.length ? Math.max(200, (track.clientWidth - 32 - 16 * (live.length - 1)) / live.length) : 0;
+    for (const c of live) {
+      const z = fitOn() ? Math.min(1, w / c.el.offsetWidth) : 1;
+      c.body.style.zoom = z < 1 ? z : '';
+      c.meta.textContent = `Round ${roundOf(c.s)}` + (z < 1 ? ` · scaled to ${Math.round(z * 100)}%` : '');
+    }
+  }
+  let io = null;
+  function show() {
+    const m = mSel.value, r = rSel.value, v = vSel.value;
+    if (io) { io.disconnect(); io = null; }
+    for (const c of cards) {
+      const verdict = (state.variants[c.id] || {}).verdict || null;
+      c.el.hidden = !(momentOf(c.s) === m && (!r || roundOf(c.s) === r) && (!v || (v === 'none' ? !verdict : verdict === v)));
+      c.el.querySelectorAll('header [type=radio]').forEach((i) => { i.checked = i.value === verdict; });
+      c.meta.textContent = `Round ${roundOf(c.s)}`;
+      if (c.el.hidden) { unmount(c); c.body.style.minWidth = c.body.style.minHeight = ''; }
+    }
+    const live = cards.filter((c) => !c.el.hidden);
+    if (live.length > VIRTUAL && window.IntersectionObserver) {
+      io = new IntersectionObserver((es) => { for (const e of es) { const c = cards.find((x) => x.el === e.target); if (e.isIntersecting) mount(c); else unmount(c); } fit(); }, { root: track, rootMargin: '50%' });
+      live.slice(0, VIRTUAL).forEach(mount); live.slice(VIRTUAL).forEach((c) => io.observe(c.el));
+    } else live.forEach(mount);
+    const all = cards.filter((c) => momentOf(c.s) === m).length;
+    count.textContent = live.length ? `${live.length} of ${all} variants${moments.length > 1 ? ' of ' + momentName(m) : ''}, at ${fitOn() ? 'fitted' : 'natural'} size.` : 'No variant matches these filters.';
+    fit();
+  }
+
+  // A copy of each shared control, bound to the page's own, so the stress applies in the dialog too.
+  const pulls = [];
+  document.querySelectorAll('[data-fb-control]').forEach((c) => {
+    if (!/^(INPUT|SELECT)$/.test(c.tagName) || c.type === 'radio') return;
+    const k = c.cloneNode(true), lab = c.id && document.querySelector(`label[for="${c.id}"]`), wrap = document.createElement('label');
+    k.removeAttribute('id'); k.removeAttribute('data-fb-control');
+    wrap.append((lab ? lab.textContent.trim() : c.dataset.fbControl || c.id) + ' ', k); mirror.appendChild(wrap);
+    const pull = () => { if (c.type === 'checkbox') k.checked = c.checked; else k.value = c.value; };
+    k.addEventListener('input', () => {
+      if (c.type === 'checkbox') c.checked = k.checked; else c.value = k.value;
+      c.dispatchEvent(new Event('input', { bubbles: true })); c.dispatchEvent(new Event('change', { bubbles: true }));
+      requestAnimationFrame(fit);
+    });
+    c.addEventListener('input', pull); pulls.push(pull);
+  });
+  document.querySelectorAll('[data-fb-control-group]').forEach((g) => {
+    const wrap = document.createElement('span'); wrap.className = 'fb-cmp-group'; wrap.setAttribute('role', 'group'); wrap.setAttribute('aria-label', g.dataset.fbControlGroup);
+    g.querySelectorAll('button').forEach((b) => {
+      const k = document.createElement('button'); k.type = 'button'; k.textContent = b.textContent.trim();
+      k.addEventListener('click', () => { b.click(); setTimeout(() => { pulls.forEach((p) => p()); fit(); }, 0); });
+      pulls.push(() => k.setAttribute('aria-pressed', b.getAttribute('aria-pressed') || 'false')); wrap.appendChild(k);
+    });
+    mirror.appendChild(wrap);
+  });
+
+  let opener = null;
+  function openCompare(moment, id) {
+    if (dlg.open) return;
+    opener = document.activeElement;
+    if (moment != null) mSel.value = moment;
+    pulls.forEach((p) => p()); dlg.showModal(); show();
+    const c = id && cards.find((x) => x.id === id);
+    if (c && !c.el.hidden) c.el.scrollIntoView({ inline: 'start', block: 'nearest' });
+  }
+  // Escape is the dialog's own (a layer open inside a variant that takes Escape first must cancel the keydown).
+  dlg.addEventListener('close', () => {
+    if (io) { io.disconnect(); io = null; }
+    for (const c of cards) { unmount(c); c.body.style.minWidth = c.body.style.minHeight = ''; }
+    if (opener && opener.focus) opener.focus();
+    refresh();
+  });
+  q('.fb-cmp-close').addEventListener('click', () => dlg.close());
+  fitBtn.addEventListener('click', () => { fitBtn.setAttribute('aria-pressed', String(!fitOn())); show(); });
+  for (const sel of [mSel, rSel, vSel]) sel.addEventListener('change', show);
+
+  const fab = document.createElement('button');
+  fab.type = 'button'; fab.className = 'fb-cmp-open'; fab.textContent = 'Compare';
+  fab.addEventListener('click', () => openCompare());
+  document.body.appendChild(fab);
+  for (const s of sections) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'fb-cmp-all'; b.textContent = 'Compare all';
+    b.setAttribute('aria-label', `Compare all variants${momentOf(s) ? ' of ' + momentName(momentOf(s)) : ''}, from ${nameOf(s).trim()}`);
+    b.addEventListener('click', () => openCompare(momentOf(s), s.dataset.variant));
+    (s.querySelector('.opt-head') || s).appendChild(b);
+  }
+  // A one-key shortcut can be turned off (WCAG 2.1.4); the choice is kept in the reader's browser.
+  let keyOn = true;
+  try { keyOn = localStorage.getItem(KEYPREF) !== 'off'; } catch (e) { /* no storage: on */ }
+  const tellKey = () => { keyBox.checked = keyOn; if (keyOn) fab.setAttribute('aria-keyshortcuts', 'C'); else fab.removeAttribute('aria-keyshortcuts'); fab.title = keyOn ? 'Compare variants side by side (C)' : 'Compare variants side by side'; };
+  keyBox.addEventListener('change', () => { keyOn = keyBox.checked; try { localStorage.setItem(KEYPREF, keyOn ? 'on' : 'off'); } catch (e) { /* not kept */ } tellKey(); });
+  tellKey();
+  document.addEventListener('keydown', (e) => {
+    if (!keyOn || dlg.open || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || (e.key || '').toLowerCase() !== 'c') return;
+    if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable], [role="textbox"]')) return;
+    e.preventDefault(); openCompare();
+  });
+})();
+/*@end feedback.js*/
+</script>
+
+</body></html>

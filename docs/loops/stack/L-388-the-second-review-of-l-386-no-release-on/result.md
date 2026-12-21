@@ -1,0 +1,14 @@
+# L-388 result: the second review of L-386, fixed (item 3 and the user's sheet question not built)
+
+Status: record.
+
+The gate's names ran in the three engines (screen unlocked).
+
+1. **The list never covers its box** (`select.css`, `combobox.css`): left to right the area keeps `position-try-order: most-height` with `flip-block`, and `max-height` is the 8-row cap or `100%` of the area less the gap (flush too), so the list takes the side with more room, scrolls inside it and never slides over the box. Measured in Chromium and Firefox in the four fixtures, the box high and low in each: the list's end is one margin from the box. WebKit ignores `position-try-order`: a least height, one row inside its padding (`--select-list-min-height`, `--select-list-flush-min-height`, the combobox's too, from existing tokens), makes a side with less room than a row not fit, so WebKit flips above there as before; with a row or more below it keeps the list below, capped to that room (65 to 115 px in the fixtures), off the box and reachable by scroll, not on the side with more room. No few-rows token exists: one row is the derived least. Right to left (anchor() insets, no area) keeps the viewport cap and the slide rules: the cap on a percentage needs an area. `popup.js`'s header still says position-try-order is "later than the floor" and describes the slide: outside this scope, to rewrite.
+2. **The pick guard is gone** (`select.js`): `#onBox`, `#pressAt` and the context's click check are removed; a release on a row picks, a release back on the box leaves the list open, as the manifest said.
+3. **One test replaces the guard tests** (`select-popup.test.js`, select and combobox, 600x300, 740x360, 1280x640, 600x260, the box high and low): the list is open, off the box and inside the viewport, and every row's centre picks on a real click and on a synthetic touch tap. Keys and scroll reach every option: the finding 2 test, now also under `[flush]` (reverting both flush caps turned its four lines red). The L-386 "unmoved click" test is dropped (its premise, a list over the box, cannot arise); `select.test.js` expects 145 (the room below) where it expected 250.
+4. **agent-demo** (L-383's `hold(showPopup)` made `settled` outlast the IntersectionObserver, which closed a list opened on a box below the fold): the observer closes only a box that was in view and left it; a test in `select-popup.test.js`.
+5. **The CSS-only rtl pin** uses a list wider than the box and the inline edge (Chromium, WebKit: the box's left edge; Firefox: left of its right edge, by no more than the overhang). The Firefox sheet pin has a bound on both sides; the Firefox zoom 2 pin is gone (the list is placed right now). Sentences: both manifests, `dialog.css`.
+
+## Not built
+- **Item 3** (the sheet's odd height) and the sheet question: whole pixels need a keyword switch the clamp cannot make, or `round()`. Pinned as it is.

@@ -1,0 +1,620 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Affine UI Picks Review</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: one reading column; a decision is a group of options, each shown as what it would do, with one text-size control shared by the drawn ones. */
+:root {
+  --bg: #eaebf1; --panel: #f6f6fa; --ink: #101119; --muted: #383a43; --quiet: #6f717c;
+  --line: #c7c9d5; --fill: #dfe1ea; --focus: #007e99; --good: #00606f; --bad: #7b0011;
+  --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --f: 14px;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #1e1e1b; --panel: #272723; --ink: #e7e7e0; --muted: #d2d2ca; --quiet: #a3a39c;
+  --line: #45443e; --fill: #35352f; --focus: #55a5ff; --good: #86beff; --bad: #ffbebb; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #1e1e1b; --panel: #272723; --ink: #e7e7e0; --muted: #d2d2ca; --quiet: #a3a39c;
+  --line: #45443e; --fill: #35352f; --focus: #55a5ff; --good: #86beff; --bad: #ffbebb; color-scheme: dark }
+
+body { background: var(--bg); color: var(--ink); font: 400 15px/1.55 var(--sans);
+  padding-block: 40px 72px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.page { max-width: 780px; margin-inline: auto; display: grid; gap: 40px; }
+h1 { font: 600 28px/1.2 var(--sans); margin: 0; text-wrap: balance; }
+h2 { font: 600 19px/1.25 var(--sans); margin: 0; text-wrap: balance; }
+h3 { font: 600 16px/1.3 var(--sans); margin: 0; }
+p { margin: 0; max-width: 66ch; }
+.lede { color: var(--muted); }
+.kicker { font: 500 12px/1.2 var(--mono); color: var(--quiet); letter-spacing: 0.06em; text-transform: uppercase; }
+header.top, .opt, .opt-head, .moment, .moment-head { display: grid; gap: 12px; }
+.opt { gap: 14px; } .opt-head { gap: 6px; }
+.moment { gap: 28px; padding-block-start: 28px; border-block-start: 2px solid var(--ink); scroll-margin-top: 12px; }
+.moment-head { gap: 8px; }
+.group-title { font: 600 22px/1.2 var(--sans); margin: 0; padding-block-start: 12px; }
+.mine { color: var(--good); font-weight: 600; }
+.control { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 12px 16px; background: var(--panel); border-radius: 14px; position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; border: 1px solid var(--line); }
+.control b { font-weight: 500; }
+.control button { font: 500 13px/1 var(--mono); padding: 8px 12px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; }
+.control button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.control span { color: var(--quiet); font-size: 13px; }
+.stage { background: var(--panel); border-radius: 16px; padding: 16px; overflow-x: auto; }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px 24px; }
+.facts div { display: grid; gap: 2px; align-content: start; }
+.facts b { font: 500 12px/1.3 var(--mono); color: var(--quiet); letter-spacing: 0.04em; text-transform: uppercase; }
+.facts span { color: var(--muted); font-size: 14px; }
+.tablewrap { overflow-x: auto; background: var(--panel); border-radius: 16px; padding: 8px 16px; }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+th, td { text-align: start; padding: 9px 12px 9px 0; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--muted); }
+tr:last-child td { border-bottom: 0; }
+th { font: 500 12px/1.3 var(--mono); color: var(--quiet); letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap; }
+td:first-child { font-weight: 500; color: var(--ink); }
+td a { color: inherit; }
+details.tech { font-size: 13px; color: var(--quiet); }
+details.tech summary { cursor: pointer; font: 500 12px/1.3 var(--mono); letter-spacing: 0.04em; text-transform: uppercase; }
+details.tech p { margin-block-start: 6px; }
+button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+ul.plain { margin: 0; padding-inline-start: 18px; color: var(--muted); display: grid; gap: 6px; }
+
+
+.pick { gap: 8px; padding-block-start: 20px; border-block-start: 1px solid var(--line); }
+.pick h3 { font-weight: 500; font-size: 16px; line-height: 1.4; max-width: 66ch; }
+.pick .alt { color: var(--quiet); font-size: 14px; max-width: 66ch; }
+.area { display: grid; gap: 20px; }
+/*@begin feedback.css*/
+/* Feedback capture. Reads --fb-panel, --fb-fill, --fb-ink, --fb-muted, --fb-quiet, --fb-focus and --fb-bg, each falling back to the page's token of the same name without the prefix. */
+.fb { display: grid; gap: 10px; padding: 14px 16px; background: var(--fb-panel, var(--panel)); border-radius: 14px; margin: 0; }
+.fb-row { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 6px 12px; align-items: start; }
+.fb-l { font: 500 12px/26px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--fb-quiet, var(--quiet)); letter-spacing: 0.04em; text-transform: uppercase; }
+.fb-set { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.fb-pill { position: relative; display: inline-flex; cursor: pointer; }
+.fb-pill input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.fb-pill span { font-family: inherit; font-weight: 500; font-size: 13px; line-height: 26px; padding: 0 10px; border-radius: 8px; background: var(--fb-fill, var(--fill)); color: var(--fb-muted, var(--muted)); white-space: nowrap; }
+.fb-pill:hover span { color: var(--fb-ink, var(--ink)); }
+.fb-pill input:checked + span { background: var(--fb-ink, var(--ink)); color: var(--fb-panel, var(--panel)); }
+.fb-pill input:focus-visible + span { outline: 2px solid var(--fb-focus, var(--focus)); outline-offset: 2px; }
+.fb textarea, .fb-json textarea { width: 100%; box-sizing: border-box; min-width: 0; font: inherit; font-size: 14px; line-height: 1.45; color: var(--fb-ink, var(--ink)); background: var(--fb-fill, var(--fill)); border: 0; border-radius: 8px; padding: 8px 10px; resize: vertical; }
+.fb textarea::placeholder { color: var(--fb-quiet, var(--quiet)); }
+.fb textarea:focus-visible, .fb-json textarea:focus-visible { outline: 2px solid var(--fb-focus, var(--focus)); outline-offset: 2px; }
+.fb-overall { display: grid; gap: 14px; }
+.fb-overall h2 { margin: 0; }
+.fb-sum { color: var(--fb-muted, var(--muted)); margin: 0; }
+.fb-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.fb-actions button { font-family: inherit; font-weight: 500; font-size: 14px; line-height: 36px; padding: 0 16px; border: 0; border-radius: 10px; cursor: pointer; background: var(--fb-fill, var(--fill)); color: var(--fb-ink, var(--ink)); }
+.fb-actions .fb-copy { background: var(--fb-ink, var(--ink)); color: var(--fb-panel, var(--panel)); }
+.fb-actions button:focus-visible { outline: 2px solid var(--fb-focus, var(--focus)); outline-offset: 2px; }
+.fb-status { color: var(--fb-muted, var(--muted)); font-size: 14px; }
+.fb-json summary { cursor: pointer; color: var(--fb-muted, var(--muted)); font-size: 14px; }
+.fb-json textarea { margin-top: 8px; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
+@media (max-width: 520px) { .fb-row { grid-template-columns: minmax(0, 1fr); } .fb-l { line-height: 1.4; } }
+
+/* Compare: every variant of one moment side by side, live, in a modal dialog. */
+.fb-cmp-open, .fb-cmp-all, .fb-cmp-head button { font-family: inherit; font-weight: 500; font-size: 13px; line-height: 28px; padding: 0 12px; border: 0; border-radius: 8px; cursor: pointer; background: var(--fb-fill, var(--fill)); color: var(--fb-ink, var(--ink)); }
+.fb-cmp-open { position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: 16px; z-index: 10; line-height: 36px; padding: 0 16px; border-radius: 10px; background: var(--fb-ink, var(--ink)); color: var(--fb-panel, var(--panel)); }
+.fb-cmp-all { justify-self: start; align-self: start; }
+.fb-cmp-head button[aria-pressed="true"] { background: var(--fb-ink, var(--ink)); color: var(--fb-panel, var(--panel)); }
+.fb-cmp-open:focus-visible, .fb-cmp-all:focus-visible, .fb-cmp :focus-visible { outline: 2px solid var(--fb-focus, var(--focus)); outline-offset: 2px; }
+.fb-cmp { width: calc(100vw - 32px); height: calc(100dvh - 32px); max-width: none; max-height: none; box-sizing: border-box; padding: 0; border: 0; border-radius: 16px; background: var(--fb-bg, var(--bg, var(--fb-fill, var(--fb-fill, var(--fill))))); color: var(--fb-ink, var(--ink)); }
+.fb-cmp[open] { display: grid; grid-template-rows: auto auto minmax(0, 1fr); }
+.fb-cmp::backdrop { background: rgb(0 0 0 / 0.5); }
+.fb-cmp [hidden] { display: none; }
+.fb-cmp-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 12px 16px 8px; }
+.fb-cmp-head h2 { margin: 0; font-size: 17px; }
+.fb-cmp-head label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--fb-muted, var(--muted)); }
+.fb-cmp-head select { font: inherit; font-size: 13px; line-height: 28px; height: 28px; padding: 0 8px; border: 0; border-radius: 8px; background: var(--fb-fill, var(--fill)); color: var(--fb-ink, var(--ink)); }
+.fb-cmp-head input[type=range] { width: 140px; accent-color: var(--fb-focus, var(--focus)); }
+.fb-cmp-controls { display: contents; }
+.fb-cmp-group { display: inline-flex; gap: 4px; }
+.fb-cmp-close { margin-inline-start: auto; }
+.fb-cmp-count { margin: 0; max-width: none; padding: 0 16px 8px; font-size: 13px; color: var(--fb-muted, var(--muted)); }
+.fb-cmp-track { display: flex; align-items: flex-start; gap: 16px; overflow: auto; padding: 4px 16px 16px; scroll-snap-type: x proximity; scroll-padding-inline: 16px; overscroll-behavior: contain; }
+.fb-cmp-card { flex: 0 0 auto; display: grid; gap: 8px; max-width: calc(100vw - 64px); scroll-snap-align: start; }
+.fb-cmp-card > header { contain: inline-size; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 14px; }
+.fb-cmp-meta { font: 500 12px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--fb-quiet, var(--quiet)); }
+.fb-cmp-body { min-width: 240px; }
+@media (max-width: 600px) { .fb-cmp-track { flex-direction: column; align-items: stretch; scroll-snap-type: none; } .fb-cmp-card { max-width: none; } }
+.fb-rounds { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.fb-rounds-n { font-size: 13px; color: var(--fb-muted, var(--muted)); }
+.fb-this-round [data-fb-older] { display: none !important; }
+/*@end feedback.css*/
+</style>
+<div class="page" data-explore data-round="1" data-question="Which of the choices made while building should change?" data-verdicts="keep:Keep,change:Change this,unsure:Not sure" data-aspects="">
+<header class="top"><span class="kicker">Affine UI · choices made while building, never confirmed · 24 November 2026</span>
+<h1>148 choices that change what a person sees or what a control does</h1>
+<p class="lede">While building, each lane and layer chose things your words did not cover. You asked to see the ones that change behaviour. Each is one sentence saying what is built, with the most plausible other way under it. The other 48 (names, internal mechanisms, test details) stand as built and are not here.</p>
+<p class="lede"><b>You do not need to judge all 148.</b> Mark only what you want changed or are unsure about, and add a note saying how. Anything you leave untouched stands as built. Then copy the feedback at the end and paste it into the chat.</p>
+<p class="lede">Nothing here is drawn: these are sentences, sorted by area and, within each, by how visible the choice is. Where the other way is my reading and not the record's, it says "assumed". Some are already overtaken by your answers today (for example, toasts will gain the new status colours).</p></header>
+<div class="area"><h2 class="group-title">Controls, colour and the rest <span class="kicker">20</span></h2>
+<section class="opt pick" id="v-on-accent-white" data-variant="on-accent-white" data-moment="on-accent-white"><div class="opt-head"><span class="kicker">1 · Text on accent-coloured buttons and marks</span><h3>Text and ticks on the accent colour are white in both light and dark mode.</h3><p class="alt">The other way: Dark text on the accent in light mode, as D26 had it (#1c2024 on Sky).</p></div></section>
+<section class="opt pick" id="v-switch-knob-white" data-variant="switch-knob-white" data-moment="switch-knob-white"><div class="opt-head"><span class="kicker">2 · Switch knob</span><h3>The switch knob is always plain white, not a colour that follows the theme.</h3><p class="alt">The other way: The knob takes a theme colour role (assumed).</p></div></section>
+<section class="opt pick" id="v-icons-bold" data-variant="icons-bold" data-moment="icons-bold"><div class="opt-head"><span class="kicker">3 · Icons</span><h3>Every icon loaded by name is drawn in the bold weight, not only the tick.</h3><p class="alt">The other way: Bold only for the kit&#x27;s own marks, and the regular weight for named icons (assumed).</p></div></section>
+<section class="opt pick" id="v-mark-default-largest" data-variant="mark-default-largest" data-moment="mark-default-largest"><div class="opt-head"><span class="kicker">4 · Check box, radio, switch and range sizes</span><h3>There are three sizes, small, medium and large, and a control with no size set is large.</h3><p class="alt">The other way: Medium is the default (assumed).</p></div></section>
+<section class="opt pick" id="v-small-controls-in-input" data-variant="small-controls-in-input" data-moment="small-controls-in-input"><div class="opt-head"><span class="kicker">5 · Switch or check box inside a text box</span><h3>A switch or check box inside a text box must be set to small, and the validator rejects one that is not, although an unsized one still fits.</h3><p class="alt">The other way: Allow the default size there (assumed).</p></div></section>
+<section class="opt pick" id="v-range-track-uneven" data-variant="range-track-uneven" data-moment="range-track-uneven"><div class="opt-head"><span class="kicker">6 · Slider and range track</span><h3>The track&#x27;s thickness comes out to a whole pixel only at 14px text and lands on fractions at 12, 16 and 18px.</h3><p class="alt">The other way: Round the track to whole pixels at every size (assumed).</p></div></section>
+<section class="opt pick" id="v-range-handle-width" data-variant="range-handle-width" data-moment="range-handle-width"><div class="opt-head"><span class="kicker">7 · Slider handle</span><h3>The handle is one inset wide, and never less than 2px, which is what it is at 10px text.</h3><p class="alt">The other way: A handle width that scales without a floor (assumed).</p></div></section>
+<section class="opt pick" id="v-radio-dot-knob-proportions" data-variant="radio-dot-knob-proportions" data-moment="radio-dot-knob-proportions"><div class="opt-head"><span class="kicker">8 · Radio dot and switch knob</span><h3>At each size, the radio&#x27;s dot and the switch&#x27;s knob keep the proportions they had before the new sizes.</h3><p class="alt">The other way: Derive them from the new size steps (assumed).</p></div></section>
+<section class="opt pick" id="v-row-follows-switch-track" data-variant="row-follows-switch-track" data-moment="row-follows-switch-track"><div class="opt-head"><span class="kicker">9 · Switch row</span><h3>A switch&#x27;s row lines up with the switch&#x27;s track, the way a check box&#x27;s row lines up with its box.</h3><p class="alt">The other way: The row follows the text slot (assumed).</p></div></section>
+<section class="opt pick" id="v-row-follows-mark-small-text" data-variant="row-follows-mark-small-text" data-moment="row-follows-mark-small-text"><div class="opt-head"><span class="kicker">10 · Check box, radio and switch below 10px text</span><h3>Below 10px text the mark is bigger than its slot, so the row grows to fit the mark. This was not measured.</h3><p class="alt">The other way: Clip the mark or shrink it to fit the slot (assumed).</p></div></section>
+<section class="opt pick" id="v-fallback-colours" data-variant="fallback-colours" data-moment="fallback-colours"><div class="opt-head"><span class="kicker">11 · Components without the token files</span><h3>Without the token files, each component falls back to the named colour closest to its role: light grey edges, gainsboro tracks, sky-blue accent, black on the accent, pale turquoise tint, crimson for errors, and a deep-sky-blue focus ring.</h3><p class="alt">The other way: Neutral system colours, or nothing drawn (assumed).</p></div></section>
+<section class="opt pick" id="v-srgb-only" data-variant="srgb-only" data-moment="srgb-only"><div class="opt-head"><span class="kicker">12 · Colour gamut</span><h3>Colours are plain sRGB, with no wider-gamut (display-p3) versions, although the source has them.</h3><p class="alt">The other way: Wide-gamut colours on screens that support them (assumed).</p></div></section>
+<section class="opt pick" id="v-palette-sets-scheme" data-variant="palette-sets-scheme" data-moment="palette-sets-scheme"><div class="opt-head"><span class="kicker">13 · Light and dark mode</span><h3>The palette file itself switches the browser&#x27;s light or dark scheme, so scrollbars and native parts follow it.</h3><p class="alt">The other way: Leave the scheme to the page (assumed).</p></div></section>
+<section class="opt pick" id="v-shell-no-roles" data-variant="shell-no-roles" data-moment="shell-no-roles"><div class="opt-head"><span class="kicker">14 · App shell</span><h3>The shell and its sidebar add no landmark roles of their own.</h3><p class="alt">The other way: Label the sidebar as navigation (assumed).</p></div></section>
+<section class="opt pick" id="v-own-click" data-variant="own-click" data-moment="own-click"><div class="opt-head"><span class="kicker">15 · Check box and switch labels</span><h3>A link, button, field or other focusable thing inside the label keeps its own click instead of toggling, while a label inside does not.</h3><p class="alt">The other way: Any click toggles (assumed).</p></div></section>
+<section class="opt pick" id="v-select-grows-join" data-variant="select-grows-join" data-moment="select-grows-join"><div class="opt-head"><span class="kicker">16 · Joined row with a select</span><h3>A select grows to fill space in a joined row.</h3><p class="alt">The other way: Keep its own width (assumed).</p></div></section>
+<section class="opt pick" id="v-join-undrawn" data-variant="join-undrawn" data-moment="join-undrawn"><div class="opt-head"><span class="kicker">17 · Joined row</span><h3>A hidden child is skipped when deciding which children get the rounded end corners, using the same list as the surfaces.</h3><p class="alt">The other way: Count every child (assumed).</p></div></section>
+<section class="opt pick" id="v-refused-change" data-variant="refused-change" data-moment="refused-change"><div class="opt-head"><span class="kicker">18 · A change a page script refuses</span><h3>In text the caret jumps to the end and undo may be lost, a select closes, and a radio leaves focus where it moved.</h3><p class="alt">The other way: Keep the caret and the list as they were (assumed).</p></div></section>
+<section class="opt pick" id="v-agent-marks-invalid" data-variant="agent-marks-invalid" data-moment="agent-marks-invalid"><div class="opt-head"><span class="kicker">19 · An agent&#x27;s actions</span><h3>An agent&#x27;s change counts as a person&#x27;s, so it can show a field&#x27;s error.</h3><p class="alt">The other way: Agent changes count as a script&#x27;s and stay quiet (assumed).</p></div></section>
+<section class="opt pick" id="v-engine-floor" data-variant="engine-floor" data-moment="engine-floor"><div class="opt-head"><span class="kicker">20 · Supported browsers</span><h3>The kit needs Chrome 129, Firefox 147 and Safari 26 or newer for anchored popups.</h3><p class="alt">The other way: A design without anchor positioning for older browsers.</p></div></section>
+</div>
+<div class="area"><h2 class="group-title">Pickers and lists <span class="kicker">13</span></h2>
+<section class="opt pick" id="v-combobox-writes-value" data-variant="combobox-writes-value" data-moment="combobox-writes-value"><div class="opt-head"><span class="kicker">21 · Combo box</span><h3>Choosing an option writes the option&#x27;s stored value into the box, or its text when it has none, as a native suggestion list does.</h3><p class="alt">The other way: Write the option&#x27;s visible label (assumed).</p></div></section>
+<section class="opt pick" id="v-combobox-filter" data-variant="combobox-filter" data-moment="combobox-filter"><div class="opt-head"><span class="kicker">22 · Combo box</span><h3>The list shows options whose text or value starts with what was typed, ignoring case, so after a choice it shows only matching ones.</h3><p class="alt">The other way: Match anywhere in the text, or show all after a choice (assumed).</p></div></section>
+<section class="opt pick" id="v-combobox-open-typing" data-variant="combobox-open-typing" data-moment="combobox-open-typing"><div class="opt-head"><span class="kicker">23 · Combo box</span><h3>Typing opens the list only when an option matches, nothing becomes active by itself, and a hover moves nothing.</h3><p class="alt">The other way: Make the first match active (assumed).</p></div></section>
+<section class="opt pick" id="v-combobox-enter-submits" data-variant="combobox-enter-submits" data-moment="combobox-enter-submits"><div class="opt-head"><span class="kicker">24 · Combo box</span><h3>Enter with no active option closes the list and submits the form.</h3><p class="alt">The other way: Enter only closes the list (assumed).</p></div></section>
+<section class="opt pick" id="v-combobox-escape-clears" data-variant="combobox-escape-clears" data-moment="combobox-escape-clears"><div class="opt-head"><span class="kicker">25 · Combo box</span><h3>Escape on a closed list clears the text.</h3><p class="alt">The other way: Escape does nothing when closed (assumed).</p></div></section>
+<section class="opt pick" id="v-combobox-readonly" data-variant="combobox-readonly" data-moment="combobox-readonly"><div class="opt-head"><span class="kicker">26 · Combo box, read-only</span><h3>A read-only combo box opens and moves through the list but choosing only closes it.</h3><p class="alt">The other way: A read-only box does not open (assumed).</p></div></section>
+<section class="opt pick" id="v-combobox-no-chevron" data-variant="combobox-no-chevron" data-moment="combobox-no-chevron"><div class="opt-head"><span class="kicker">27 · Combo box</span><h3>There is no chevron button, no multi-select and no inline completion.</h3><p class="alt">The other way: A chevron button to open the list (assumed).</p></div></section>
+<section class="opt pick" id="v-toggle-group-release" data-variant="toggle-group-release" data-moment="toggle-group-release"><div class="opt-head"><span class="kicker">28 · Toggle group, single</span><h3>Pressing the pressed button releases it, so none can be pressed.</h3><p class="alt">The other way: One always stays pressed, as a radio does (assumed).</p></div></section>
+<section class="opt pick" id="v-toggle-group-hidden" data-variant="toggle-group-hidden" data-moment="toggle-group-hidden"><div class="opt-head"><span class="kicker">29 · Toggle group, multiple</span><h3>A press keeps the values of hidden buttons.</h3><p class="alt">The other way: Drop hidden buttons&#x27; values (assumed).</p></div></section>
+<section class="opt pick" id="v-otp-any-char" data-variant="otp-any-char" data-moment="otp-any-char"><div class="opt-head"><span class="kicker">30 · One-time code</span><h3>It accepts any character, with no digit filter, no jump to the next box and no auto-submit.</h3><p class="alt">The other way: Digits only, with auto-advance (assumed).</p></div></section>
+<section class="opt pick" id="v-otp-paste" data-variant="otp-paste" data-moment="otp-paste"><div class="opt-head"><span class="kicker">31 · One-time code</span><h3>A paste drops all spaces, so &#x27;123 456&#x27; fills it.</h3><p class="alt">The other way: Paste as typed (assumed).</p></div></section>
+<section class="opt pick" id="v-otp-ltr" data-variant="otp-ltr" data-moment="otp-ltr"><div class="opt-head"><span class="kicker">32 · One-time code</span><h3>It always runs left to right and shows the placeholder in empty boxes.</h3><p class="alt">The other way: Follow the page&#x27;s direction (assumed).</p></div></section>
+<section class="opt pick" id="v-otp-ring" data-variant="otp-ring" data-moment="otp-ring"><div class="opt-head"><span class="kicker">33 · One-time code</span><h3>Its focus ring reaches past the last box to take in the caret room, which may cause a sideways scroll at a right edge.</h3><p class="alt">The other way: Ring tight to the boxes (assumed).</p></div></section>
+</div>
+<div class="area"><h2 class="group-title">Dates <span class="kicker">9</span></h2>
+<section class="opt pick" id="v-calendar-month-buttons" data-variant="calendar-month-buttons" data-moment="calendar-month-buttons"><div class="opt-head"><span class="kicker">34 · Calendar</span><h3>The month buttons are named in English (&#x27;Previous month&#x27;, &#x27;Next month&#x27;) and are disabled when the month holds no allowed day.</h3><p class="alt">The other way: Translatable names (assumed).</p></div></section>
+<section class="opt pick" id="v-calendar-other-month" data-variant="calendar-other-month" data-moment="calendar-other-month"><div class="opt-head"><span class="kicker">35 · Calendar</span><h3>Days of other months are blank, hidden cells.</h3><p class="alt">The other way: Show them dimmed (assumed).</p></div></section>
+<section class="opt pick" id="v-calendar-no-form" data-variant="calendar-no-form" data-moment="calendar-no-form"><div class="opt-head"><span class="kicker">36 · Calendar</span><h3>A calendar on its own submits no form value.</h3><p class="alt">The other way: A form control (assumed).</p></div></section>
+<section class="opt pick" id="v-calendar-limits" data-variant="calendar-limits" data-moment="calendar-limits"><div class="opt-head"><span class="kicker">37 · Calendar limits</span><h3>Keys stop at the nearest allowed day, and a value set by script outside the range is kept and shown chosen but disabled.</h3><p class="alt">The other way: Clamp the value (assumed).</p></div></section>
+<section class="opt pick" id="v-date-picker-no-button" data-variant="date-picker-no-button" data-moment="date-picker-no-button"><div class="opt-head"><span class="kicker">38 · Date picker</span><h3>There is no calendar button or icon: Down or Alt+Down opens it, and a press in the box opens it with focus staying in the text.</h3><p class="alt">The other way: A calendar icon button (assumed).</p></div></section>
+<section class="opt pick" id="v-date-picker-keys" data-variant="date-picker-keys" data-moment="date-picker-keys"><div class="opt-head"><span class="kicker">39 · Date picker</span><h3>Enter closes an open calendar before it commits, Tab enters the open calendar as three stops, and Escape on a closed picker does nothing.</h3><p class="alt">The other way: Tab closes it; Escape clears (assumed).</p></div></section>
+<section class="opt pick" id="v-date-picker-name" data-variant="date-picker-name" data-moment="date-picker-name"><div class="opt-head"><span class="kicker">40 · Date picker</span><h3>The popup is named &#x27;Choose date&#x27; in English.</h3><p class="alt">The other way: A translatable name (assumed).</p></div></section>
+<section class="opt pick" id="v-date-picker-readonly" data-variant="date-picker-readonly" data-moment="date-picker-readonly"><div class="opt-head"><span class="kicker">41 · Date picker, read-only</span><h3>A read-only picker opens a disabled calendar, and invalid text is kept and flagged.</h3><p class="alt">The other way: It does not open (assumed).</p></div></section>
+<section class="opt pick" id="v-date-picker-ring" data-variant="date-picker-ring" data-moment="date-picker-ring"><div class="opt-head"><span class="kicker">42 · Date picker focus ring</span><h3>The ring follows focus in the text part.</h3><p class="alt">The other way: Ring the whole picker (assumed).</p></div></section>
+</div>
+<div class="area"><h2 class="group-title">Popups and overlays <span class="kicker">23</span></h2>
+<section class="opt pick" id="v-tooltip-zone" data-variant="tooltip-zone" data-moment="tooltip-zone"><div class="opt-head"><span class="kicker">43 · Tooltip and hover card</span><h3>They stay open while the pointer is over the trigger or near the popup, and close once it leaves, unless focus holds them.</h3><p class="alt">The other way: Close as soon as the pointer leaves the trigger (assumed).</p></div></section>
+<section class="opt pick" id="v-tooltip-side" data-variant="tooltip-side" data-moment="tooltip-side"><div class="opt-head"><span class="kicker">44 · Tooltip</span><h3>By default the tooltip opens below, styled as the popover, at the surrounding text size.</h3><p class="alt">The other way: Above, smaller text (assumed).</p></div></section>
+<section class="opt pick" id="v-hover-card-no-scroll" data-variant="hover-card-no-scroll" data-moment="hover-card-no-scroll"><div class="opt-head"><span class="kicker">45 · Hover card</span><h3>The hover card has no height cap and never scrolls.</h3><p class="alt">The other way: Cap its height and scroll, as the popover does.</p></div></section>
+<section class="opt pick" id="v-hover-card-role" data-variant="hover-card-role" data-moment="hover-card-role"><div class="opt-head"><span class="kicker">46 · Hover card</span><h3>It has no role and is announced as the trigger&#x27;s details.</h3><p class="alt">The other way: A dialog role (assumed).</p></div></section>
+<section class="opt pick" id="v-toast-into-modal" data-variant="toast-into-modal" data-moment="toast-into-modal"><div class="opt-head"><span class="kicker">47 · Toast</span><h3>Toasts move into the topmost open modal and back when it closes.</h3><p class="alt">The other way: Toasts stay under the modal (assumed).</p></div></section>
+<section class="opt pick" id="v-toast-pause" data-variant="toast-pause" data-moment="toast-pause"><div class="opt-head"><span class="kicker">48 · Toast</span><h3>A timed toast pauses while the pointer is over it or focus is in it, and Escape dismisses the focused one.</h3><p class="alt">The other way: Time runs regardless (assumed).</p></div></section>
+<section class="opt pick" id="v-toast-tones" data-variant="toast-tones" data-moment="toast-tones"><div class="opt-head"><span class="kicker">49 · Toast</span><h3>A toast is neutral or an error (read out urgently), with no other tones.</h3><p class="alt">The other way: Success, warning and information tones too (assumed).</p></div></section>
+<section class="opt pick" id="v-toast-focus-order" data-variant="toast-focus-order" data-moment="toast-focus-order"><div class="opt-head"><span class="kicker">50 · Toast</span><h3>The newest toast is last, and focus in a removed toast returns to where it was before.</h3><p class="alt">The other way: Newest first (assumed).</p></div></section>
+<section class="opt pick" id="v-context-menu-wait" data-variant="context-menu-wait" data-moment="context-menu-wait"><div class="opt-head"><span class="kicker">51 · Context menu</span><h3>On a Mac the menu opens after the button is released, so the release does not close it.</h3><p class="alt">The other way: Open at the press (assumed).</p></div></section>
+<section class="opt pick" id="v-menubar-click" data-variant="menubar-click" data-moment="menubar-click"><div class="opt-head"><span class="kicker">52 · Menu bar</span><h3>Menus open by click only, with no switching on hover between open menus, and the bar has no box.</h3><p class="alt">The other way: Hover moves between open menus, as desktop menus do (assumed).</p></div></section>
+<section class="opt pick" id="v-command-place" data-variant="command-place" data-moment="command-place"><div class="opt-head"><span class="kicker">53 · Command palette</span><h3>The palette hangs one page margin from the top, its list capped by the room below.</h3><p class="alt">The other way: Centred (assumed).</p></div></section>
+<section class="opt pick" id="v-command-enter" data-variant="command-enter" data-moment="command-enter"><div class="opt-head"><span class="kicker">54 · Command palette</span><h3>Typing then Enter with no command active runs nothing; Down then Enter runs the first.</h3><p class="alt">The other way: Run the first match (assumed).</p></div></section>
+<section class="opt pick" id="v-command-escape" data-variant="command-escape" data-moment="command-escape"><div class="opt-head"><span class="kicker">55 · Command palette</span><h3>Escape with the list closed closes the palette, and typed text is kept until the next open.</h3><p class="alt">The other way: Escape first clears the text (assumed).</p></div></section>
+<section class="opt pick" id="v-command-held-enter" data-variant="command-held-enter" data-moment="command-held-enter"><div class="opt-head"><span class="kicker">56 · Command palette</span><h3>A held Enter that ran a command is swallowed until released, so the button focus returns to is not pressed.</h3><p class="alt">The other way: Leave key repeat alone (assumed).</p></div></section>
+<section class="opt pick" id="v-command-readonly" data-variant="command-readonly" data-moment="command-readonly"><div class="opt-head"><span class="kicker">57 · Command palette</span><h3>A read-only palette still runs commands.</h3><p class="alt">The other way: Read-only runs nothing (assumed).</p></div></section>
+<section class="opt pick" id="v-nav-menu-no-arrows" data-variant="nav-menu-no-arrows" data-moment="nav-menu-no-arrows"><div class="opt-head"><span class="kicker">58 · Navigation menu</span><h3>There are no arrow keys, only Tab and the buttons&#x27; own keys.</h3><p class="alt">The other way: Arrow keys between items (optional in APG).</p></div></section>
+<section class="opt pick" id="v-nav-menu-close" data-variant="nav-menu-close" data-moment="nav-menu-close"><div class="opt-head"><span class="kicker">59 · Navigation menu</span><h3>A link click, a modifier click too, closes the panel and the panels around it, and so does focus moving to another item.</h3><p class="alt">The other way: Close only when focus leaves the nav (assumed).</p></div></section>
+<section class="opt pick" id="v-nav-menu-resize" data-variant="nav-menu-resize" data-moment="nav-menu-resize"><div class="opt-head"><span class="kicker">60 · Navigation menu</span><h3>An open panel does not move on a window resize, and an ancestor&#x27;s overflow can clip it.</h3><p class="alt">The other way: Reposition on resize (assumed).</p></div></section>
+<section class="opt pick" id="v-trigger-panel" data-variant="trigger-panel" data-moment="trigger-panel"><div class="opt-head"><span class="kicker">61 · Floating trigger panel</span><h3>The panel is optional, closes when clicking outside, sits on the bench colour, is capped at twelve control heights across, and gets focus on open.</h3><p class="alt">The other way: Paper ground (assumed).</p></div></section>
+<section class="opt pick" id="v-trigger-modal" data-variant="trigger-modal" data-moment="trigger-modal"><div class="opt-head"><span class="kicker">62 · Floating trigger panel</span><h3>A modal dialog opened from the panel closes the panel, and focus returns to the handle.</h3><p class="alt">The other way: Keep the panel open beneath (assumed).</p></div></section>
+<section class="opt pick" id="v-trigger-rtl" data-variant="trigger-rtl" data-moment="trigger-rtl"><div class="opt-head"><span class="kicker">63 · Floating trigger panel</span><h3>Its sides are fixed for left to right and are not mirrored for right to left.</h3><p class="alt">The other way: Mirror for right to left (assumed).</p></div></section>
+<section class="opt pick" id="v-dialog-backdrop" data-variant="dialog-backdrop" data-moment="dialog-backdrop"><div class="opt-head"><span class="kicker">64 · Dialog</span><h3>A click on the backdrop does not close a dialog; focus returns to the opener.</h3><p class="alt">The other way: Backdrop click closes (assumed).</p></div></section>
+<section class="opt pick" id="v-webkit-dialog-ring" data-variant="webkit-dialog-ring" data-moment="webkit-dialog-ring"><div class="opt-head"><span class="kicker">65 · Dialogs in Safari</span><h3>Safari&#x27;s own ring after a click into a dialog is left as is.</h3><p class="alt">The other way: Suppress it (assumed).</p></div></section>
+</div>
+<div class="area"><h2 class="group-title">Views and structures <span class="kicker">15</span></h2>
+<section class="opt pick" id="v-accordion-closes-others" data-variant="accordion-closes-others" data-moment="accordion-closes-others"><div class="opt-head"><span class="kicker">66 · Accordion</span><h3>Opening one section closes the others silently, with no event for the ones it closed.</h3><p class="alt">The other way: Fire a toggle for each closed section (assumed).</p></div></section>
+<section class="opt pick" id="v-tabs-name" data-variant="tabs-name" data-moment="tabs-name"><div class="opt-head"><span class="kicker">67 · Tabs</span><h3>Tabs carry the author&#x27;s label onto the tab list for screen readers, and the tabs element has no role of its own, unlike the disclosure, which became a named group.</h3><p class="alt">The other way: A named group role, as the disclosure has.</p></div></section>
+<section class="opt pick" id="v-tab-panel-stop" data-variant="tab-panel-stop" data-moment="tab-panel-stop"><div class="opt-head"><span class="kicker">68 · Tabs</span><h3>A tab panel is a Tab stop.</h3><p class="alt">The other way: Only the tab list is a stop (assumed).</p></div></section>
+<section class="opt pick" id="v-tabs-selection-moves" data-variant="tabs-selection-moves" data-moment="tabs-selection-moves"><div class="opt-head"><span class="kicker">69 · Tabs</span><h3>Removing, hiding or disabling the selected tab moves the selection silently, and a value with no matching tab waits until one appears.</h3><p class="alt">The other way: Fire a change when the selection moves (assumed).</p></div></section>
+<section class="opt pick" id="v-grid-headers-navigable" data-variant="grid-headers-navigable" data-moment="grid-headers-navigable"><div class="opt-head"><span class="kicker">70 · Data grid and tree grid</span><h3>Header cells take keyboard focus, and there is no spanning, selection or sorting.</h3><p class="alt">The other way: Headers skipped by arrow keys (assumed).</p></div></section>
+<section class="opt pick" id="v-treegrid-cells" data-variant="treegrid-cells" data-moment="treegrid-cells"><div class="opt-head"><span class="kicker">71 · Tree grid</span><h3>Only cells take focus, never whole rows, Enter on a parent&#x27;s first cell does not open or close it, and indenting stops at level 8.</h3><p class="alt">The other way: Rows focusable, with Enter toggling (assumed).</p></div></section>
+<section class="opt pick" id="v-treegrid-close-focus" data-variant="treegrid-close-focus" data-moment="treegrid-close-focus"><div class="opt-head"><span class="kicker">72 · Tree grid</span><h3>When a parent closes while focus is inside it, focus moves to the parent&#x27;s first cell, and a script&#x27;s click toggles nothing.</h3><p class="alt">The other way: Focus moves to the parent row (assumed).</p></div></section>
+<section class="opt pick" id="v-treegrid-caret-rtl" data-variant="treegrid-caret-rtl" data-moment="treegrid-caret-rtl"><div class="opt-head"><span class="kicker">73 · Tree grid caret</span><h3>The caret&#x27;s click area follows the cell&#x27;s own reading direction.</h3><p class="alt">The other way: Follow the grid&#x27;s direction (assumed).</p></div></section>
+<section class="opt pick" id="v-css-hide-unseen" data-variant="css-hide-unseen" data-moment="css-hide-unseen"><div class="opt-head"><span class="kicker">74 · Keyboard lists (grid, carousel)</span><h3>An item hidden only by a style rule stays reachable by keys until the next key, focus or other change.</h3><p class="alt">The other way: Re-check on every focus (assumed).</p></div></section>
+<section class="opt pick" id="v-roving-resize" data-variant="roving-resize" data-moment="roving-resize"><div class="opt-head"><span class="kicker">75 · Keyboard lists</span><h3>When the list is resized and the current stop can no longer take focus, it picks a new Tab stop; when no item can take focus, the first enabled one keeps it.</h3><p class="alt">The other way: Keep the old stop until the next key (assumed).</p></div></section>
+<section class="opt pick" id="v-splitter-no-collapse" data-variant="splitter-no-collapse" data-moment="splitter-no-collapse"><div class="opt-head"><span class="kicker">76 · Splitter</span><h3>There is no Enter to collapse a pane, and panes do not scroll their own overflow.</h3><p class="alt">The other way: Enter collapses, as an optional APG key.</p></div></section>
+<section class="opt pick" id="v-splitter-keys" data-variant="splitter-keys" data-moment="splitter-keys"><div class="opt-head"><span class="kicker">77 · Splitter</span><h3>Arrows across the splitter&#x27;s direction do nothing, Home and End go to the limits, and a press alone moves nothing.</h3><p class="alt">The other way: Clicking the track jumps (assumed).</p></div></section>
+<section class="opt pick" id="v-carousel-stops" data-variant="carousel-stops" data-moment="carousel-stops"><div class="opt-head"><span class="kicker">78 · Carousel</span><h3>It stops at the first and last slides, with Previous and Next disabled there.</h3><p class="alt">The other way: Wrap round, as APG does.</p></div></section>
+<section class="opt pick" id="v-carousel-labels" data-variant="carousel-labels" data-moment="carousel-labels"><div class="opt-head"><span class="kicker">79 · Carousel</span><h3>Unlabelled slides are announced as &#x27;Slide N&#x27; in English, and slide changes are read politely.</h3><p class="alt">The other way: Translatable labels (assumed).</p></div></section>
+<section class="opt pick" id="v-carousel-no-snap-stop" data-variant="carousel-no-snap-stop" data-moment="carousel-no-snap-stop"><div class="opt-head"><span class="kicker">80 · Carousel</span><h3>A fast swipe can skip past slides.</h3><p class="alt">The other way: Stop at every slide.</p></div></section>
+</div>
+<div class="area"><h2 class="group-title">Small things <span class="kicker">7</span></h2>
+<section class="opt pick" id="v-avatar-circle" data-variant="avatar-circle" data-moment="avatar-circle"><div class="opt-head"><span class="kicker">81 · Avatar</span><h3>Avatars are circles in two sizes, small and medium (default), with initials in the text colour on the track grey.</h3><p class="alt">The other way: Rounded squares, and a large size (assumed).</p></div></section>
+<section class="opt pick" id="v-progress-indeterminate" data-variant="progress-indeterminate" data-moment="progress-indeterminate"><div class="opt-head"><span class="kicker">82 · Progress bar</span><h3>A progress bar with no value is indeterminate and shows no motion; the percentage is read aloud as a whole number.</h3><p class="alt">The other way: An animated indeterminate bar (assumed).</p></div></section>
+<section class="opt pick" id="v-spinner-speed" data-variant="spinner-speed" data-moment="spinner-speed"><div class="opt-head"><span class="kicker">83 · Spinner</span><h3>The spinner turns once a second at an even speed, a placeholder value.</h3><p class="alt">The other way: A different period, or an eased turn (assumed).</p></div></section>
+<section class="opt pick" id="v-spinner-reduced-motion" data-variant="spinner-reduced-motion" data-moment="spinner-reduced-motion"><div class="opt-head"><span class="kicker">84 · Spinner</span><h3>With reduced motion on, the spinner holds still.</h3><p class="alt">The other way: A slower turn.</p></div></section>
+<section class="opt pick" id="v-spinner-ring" data-variant="spinner-ring" data-moment="spinner-ring"><div class="opt-head"><span class="kicker">85 · Spinner</span><h3>The ring is as thick as the slider&#x27;s track at each size, in three sizes with large as the default.</h3><p class="alt">The other way: Its own thickness (assumed).</p></div></section>
+<section class="opt pick" id="v-spinner-announce" data-variant="spinner-announce" data-moment="spinner-announce"><div class="opt-head"><span class="kicker">86 · Spinner</span><h3>Screen readers hear it as a progress bar with no value, and it is not allowed inside a button.</h3><p class="alt">The other way: A status message (assumed).</p></div></section>
+<section class="opt pick" id="v-spinner-forced-colours" data-variant="spinner-forced-colours" data-moment="spinner-forced-colours"><div class="opt-head"><span class="kicker">87 · Spinner</span><h3>In high-contrast (forced colours) mode the spinner keeps the kit&#x27;s colours.</h3><p class="alt">The other way: Use the system&#x27;s high-contrast colours.</p></div></section>
+</div>
+<div class="area"><h2 class="group-title">The site <span class="kicker">52</span></h2>
+<section class="opt pick" id="v-site-width-setting" data-variant="site-width-setting" data-moment="site-width-setting"><div class="opt-head"><span class="kicker">88 · Site Settings: page width</span><h3>Settings has a Width choice with Full (listed first), 1280px, 768px and 380px; the page is centred and the choice is remembered between visits.</h3><p class="alt">The other way: No width setting; the page always fills the window (assumed).</p></div></section>
+<section class="opt pick" id="v-site-width-frame" data-variant="site-width-frame" data-moment="site-width-frame"><div class="opt-head"><span class="kicker">89 · Site: narrowed page</span><h3>Around a narrowed page the window shows the bench colour, and the page has a hairline edge.</h3><p class="alt">The other way: The area around the page stays the page&#x27;s own colour, with no edge (assumed).</p></div></section>
+<section class="opt pick" id="v-site-width-wider-than-window" data-variant="site-width-wider-than-window" data-moment="site-width-wider-than-window"><div class="opt-head"><span class="kicker">90 · Site: page width</span><h3>A chosen width wider than the window quietly shows at the window&#x27;s width, with no message.</h3><p class="alt">The other way: Say that the chosen width does not fit, or scroll sideways (assumed).</p></div></section>
+<section class="opt pick" id="v-site-width-overlays" data-variant="site-width-overlays" data-moment="site-width-overlays"><div class="opt-head"><span class="kicker">91 · Site: dialogs and popovers on a narrowed page</span><h3>Dialogs and popovers keep the window&#x27;s width, not the narrowed page&#x27;s.</h3><p class="alt">The other way: They are confined to the narrowed page (assumed).</p></div></section>
+<section class="opt pick" id="v-site-zoom-removed" data-variant="site-zoom-removed" data-moment="site-zoom-removed"><div class="opt-head"><span class="kicker">92 · Site: Zoom control</span><h3>The site&#x27;s Zoom control was removed because it broke sizes in Firefox and select lists everywhere, and nothing replaces it.</h3><p class="alt">The other way: Keep a zoom setting that works another way, such as the text size (assumed).</p></div></section>
+<section class="opt pick" id="v-site-links-ink" data-variant="site-links-ink" data-moment="site-links-ink"><div class="opt-head"><span class="kicker">93 · Site links</span><h3>Links on the site are the text colour and underlined, not blue.</h3><p class="alt">The other way: Links in the accent colour (assumed).</p></div></section>
+<section class="opt pick" id="v-system-theme-follows" data-variant="system-theme-follows" data-moment="system-theme-follows"><div class="opt-head"><span class="kicker">94 · Site theme &#x27;system&#x27;</span><h3>The site&#x27;s &#x27;system&#x27; theme follows the computer&#x27;s light or dark setting live.</h3><p class="alt">The other way: Read once at load (assumed).</p></div></section>
+<section class="opt pick" id="v-site-default-text-14" data-variant="site-default-text-14" data-moment="site-default-text-14"><div class="opt-head"><span class="kicker">95 · Site text size</span><h3>The site&#x27;s text size defaults to 14px.</h3><p class="alt">The other way: Follow the browser&#x27;s default of 16px (assumed).</p></div></section>
+<section class="opt pick" id="v-unregistered-icon-blank" data-variant="unregistered-icon-blank" data-moment="unregistered-icon-blank"><div class="opt-head"><span class="kicker">96 · Site icons</span><h3>With the online icon source switched off, an icon the site has not registered shows blank.</h3><p class="alt">The other way: Load missing icons from the online source (assumed).</p></div></section>
+<section class="opt pick" id="v-heading-ring-key-only" data-variant="heading-ring-key-only" data-moment="heading-ring-key-only"><div class="opt-head"><span class="kicker">97 · Site page heading after navigation</span><h3>After moving to a new page, the heading shows a focus ring only if the last input was a key; after a click, or Back and Forward, it shows none.</h3><p class="alt">The other way: Always show the ring, or never (assumed).</p></div></section>
+<section class="opt pick" id="v-settings-popover-place" data-variant="settings-popover-place" data-moment="settings-popover-place"><div class="opt-head"><span class="kicker">98 · Site Settings popover</span><h3>The Settings popover lines up with the right edge of the Settings button and is ten control heights wide.</h3><p class="alt">The other way: Line it up with the bar&#x27;s right edge (assumed).</p></div></section>
+<section class="opt pick" id="v-settings-popover-folded" data-variant="settings-popover-folded" data-moment="settings-popover-folded"><div class="opt-head"><span class="kicker">99 · Site Settings popover in a folded bar</span><h3>The popover moves below the bar&#x27;s last line only while the bar is folded; otherwise it stays under Settings.</h3><p class="alt">The other way: Always place it below the bar (assumed).</p></div></section>
+<section class="opt pick" id="v-bar-fold" data-variant="bar-fold" data-moment="bar-fold"><div class="opt-head"><span class="kicker">100 · Site top bar</span><h3>The bar folds its tabs onto lines of their own once the wordmark, tabs and Settings no longer fit on one line; folded tab rows are one control tall, and the wordmark and version never break.</h3><p class="alt">The other way: Let the items wrap naturally, or scroll the tabs sideways (assumed).</p></div></section>
+<section class="opt pick" id="v-bar-current-weight" data-variant="bar-current-weight" data-moment="bar-current-weight"><div class="opt-head"><span class="kicker">101 · Site top bar</span><h3>The current tab is bold (600), which makes it wider, so near the threshold the bar can fold on one page and not on another.</h3><p class="alt">The other way: Reserve the bold width so the fold is the same on every page (assumed).</p></div></section>
+<section class="opt pick" id="v-settings-no-gear" data-variant="settings-no-gear" data-moment="settings-no-gear"><div class="opt-head"><span class="kicker">102 · Site top bar</span><h3>Settings is the word &#x27;Settings&#x27;, with no gear icon.</h3><p class="alt">The other way: A gear icon (assumed).</p></div></section>
+<section class="opt pick" id="v-wordmark-current" data-variant="wordmark-current" data-moment="wordmark-current"><div class="opt-head"><span class="kicker">103 · Site wordmark on Home</span><h3>On Home the wordmark tells screen readers it is the current page, with no visible mark.</h3><p class="alt">The other way: Also mark Home as current visibly (assumed).</p></div></section>
+<section class="opt pick" id="v-version-only-in-bar" data-variant="version-only-in-bar" data-moment="version-only-in-bar"><div class="opt-head"><span class="kicker">104 · Site version number</span><h3>The version shows only in the bar, plus News&#x27;s table of versions.</h3><p class="alt">The other way: Also on each page&#x27;s head (assumed).</p></div></section>
+<section class="opt pick" id="v-head-left-edge" data-variant="head-left-edge" data-moment="head-left-edge"><div class="opt-head"><span class="kicker">105 · Site page head</span><h3>A page head&#x27;s words start on the sheet&#x27;s left text edge, not lined up with the bodies beside the labels.</h3><p class="alt">The other way: Line them up with the bodies (assumed).</p></div></section>
+<section class="opt pick" id="v-row-preview-hover-beside" data-variant="row-preview-hover-beside" data-moment="row-preview-hover-beside"><div class="opt-head"><span class="kicker">106 · Index row preview</span><h3>Hovering a row opens its preview only where the preview fits beside the row; where it folds under the row, only focus or the Preview button opens it.</h3><p class="alt">The other way: Hover opens it in both layouts.</p></div></section>
+<section class="opt pick" id="v-row-preview-in-flow" data-variant="row-preview-in-flow" data-moment="row-preview-in-flow"><div class="opt-head"><span class="kicker">107 · Index row preview, narrow</span><h3>On a narrow page the preview opens in the page flow under its row, pushing rows down, rather than floating over them.</h3><p class="alt">The other way: Float over the rows.</p></div></section>
+<section class="opt pick" id="v-row-preview-room" data-variant="row-preview-room" data-moment="row-preview-room"><div class="opt-head"><span class="kicker">108 · Index row preview, wide</span><h3>Beside the rows the preview takes the last three of twelve columns and needs at least nine control heights; Home&#x27;s index on ten columns keeps no such room.</h3><p class="alt">The other way: A fixed preview width (assumed).</p></div></section>
+<section class="opt pick" id="v-row-preview-keys" data-variant="row-preview-keys" data-moment="row-preview-keys"><div class="opt-head"><span class="kicker">109 · Index row preview</span><h3>Focus from a key opens the preview at once, a press opens nothing, and a resting mouse opens it after a delay.</h3><p class="alt">The other way: A press also opens it (assumed).</p></div></section>
+<section class="opt pick" id="v-row-preview-escape" data-variant="row-preview-escape" data-moment="row-preview-escape"><div class="opt-head"><span class="kicker">110 · Index row preview</span><h3>After Escape, the same row does not reopen until the pointer leaves it or focus moves.</h3><p class="alt">The other way: It reopens on the next hover (assumed).</p></div></section>
+<section class="opt pick" id="v-row-preview-close" data-variant="row-preview-close" data-moment="row-preview-close"><div class="opt-head"><span class="kicker">111 · Index row preview</span><h3>A second click on Preview closes it, the preview closes when its row scrolls out of view, and it never covers its own row when there is room above or below.</h3><p class="alt">The other way: It stays open until Escape or a click outside (assumed).</p></div></section>
+<section class="opt pick" id="v-row-preview-touch" data-variant="row-preview-touch" data-moment="row-preview-touch"><div class="opt-head"><span class="kicker">112 · Index row preview on touch</span><h3>A touch never opens the preview by hover, and the Preview button is drawn only on screens without hover.</h3><p class="alt">The other way: Always draw the Preview button (assumed).</p></div></section>
+<section class="opt pick" id="v-index-up-to-search" data-variant="index-up-to-search" data-moment="index-up-to-search"><div class="opt-head"><span class="kicker">113 · Index table keys</span><h3>Up on the first row moves focus back to the search field, and the filter&#x27;s count is read aloud.</h3><p class="alt">The other way: Up stops at the first row (assumed).</p></div></section>
+<section class="opt pick" id="v-components-index-table" data-variant="components-index-table" data-moment="components-index-table"><div class="opt-head"><span class="kicker">114 · Site Components page</span><h3>The Components page lists components as an index table in registry order, not as a grid of cards.</h3><p class="alt">The other way: A card grid (assumed).</p></div></section>
+<section class="opt pick" id="v-index-preview-folds-1280" data-variant="index-preview-folds-1280" data-moment="index-preview-folds-1280"><div class="opt-head"><span class="kicker">115 · Site index at 1200 to 1280px</span><h3>At 1200 to 1280px with 14px text the preview folds under its row, so hovering opens nothing there.</h3><p class="alt">The other way: Make room for the preview beside the rows at that width (assumed).</p></div></section>
+<section class="opt pick" id="v-settings-table-spans" data-variant="settings-table-spans" data-moment="settings-table-spans"><div class="opt-head"><span class="kicker">116 · Site Settings table, folded</span><h3>The folded Settings table splits its columns 3 + 2 + 2 + 5 of twelve, which leaves the Note column narrow.</h3><p class="alt">The other way: A wider Note column (assumed).</p></div></section>
+<section class="opt pick" id="v-table-scroll-not-stack" data-variant="table-scroll-not-stack" data-moment="table-scroll-not-stack"><div class="opt-head"><span class="kicker">117 · Site tables, narrow</span><h3>A table narrower than two sidebars scrolls sideways inside its body, and its rows are never stacked.</h3><p class="alt">The other way: Stack each row as a card on narrow screens (assumed).</p></div></section>
+<section class="opt pick" id="v-table-spans" data-variant="table-spans" data-moment="table-spans"><div class="opt-head"><span class="kicker">118 · Site tables</span><h3>Each kind of table has fixed column spans, side by side and folded, with every folded column at least two wide, and a column that is empty on every row is dropped.</h3><p class="alt">The other way: Columns sized to their content (assumed).</p></div></section>
+<section class="opt pick" id="v-sheet-fold-72em" data-variant="sheet-fold-72em" data-moment="sheet-fold-72em"><div class="opt-head"><span class="kicker">119 · Site sheet layout</span><h3>Labels fold above their bodies below a fixed 72em, which tracks the label&#x27;s settings only at their defaults; at 22px text a label folds even at 1280px.</h3><p class="alt">The other way: A fold that follows the label&#x27;s actual width (assumed).</p></div></section>
+<section class="opt pick" id="v-compact-padding" data-variant="compact-padding" data-moment="compact-padding"><div class="opt-head"><span class="kicker">120 · Site page padding, narrow</span><h3>Below 72em the page padding steps down to one gutter, floored at half a slot (6px at 10px text), and the header has no top or bottom padding.</h3><p class="alt">The other way: The same padding at every width (assumed).</p></div></section>
+<section class="opt pick" id="v-grid-inset-half" data-variant="grid-inset-half" data-moment="grid-inset-half"><div class="opt-head"><span class="kicker">121 · Site grid</span><h3>The inset inside each column is half the gutter, and a figure&#x27;s side padding is the inset but never less than 4px.</h3><p class="alt">The other way: A full gutter (assumed).</p></div></section>
+<section class="opt pick" id="v-show-grid-lines" data-variant="show-grid-lines" data-moment="show-grid-lines"><div class="opt-head"><span class="kicker">122 · Site &#x27;Show grid&#x27;</span><h3>Show grid draws thirteen hairlines in the edge colour.</h3><p class="alt">The other way: Shaded column bands (assumed).</p></div></section>
+<section class="opt pick" id="v-folded-specimens" data-variant="folded-specimens" data-moment="folded-specimens"><div class="opt-head"><span class="kicker">123 · Site specimens, folded</span><h3>Folded specimens sit 4 + 4 + 4 of twelve, as long as a column holds a figure&#x27;s least width; some wide specimens get a wider span, and the first row has no rule above it.</h3><p class="alt">The other way: One specimen per row when folded (assumed).</p></div></section>
+<section class="opt pick" id="v-specimens-as-code" data-variant="specimens-as-code" data-moment="specimens-as-code"><div class="opt-head"><span class="kicker">124 · Site sheets for the jig and trigger</span><h3>The jig and trigger sheets show their example as code, not live.</h3><p class="alt">The other way: Render them live in a frame (assumed).</p></div></section>
+<section class="opt pick" id="v-text-roles-quiet-faint" data-variant="text-roles-quiet-faint" data-moment="text-roles-quiet-faint"><div class="opt-head"><span class="kicker">125 · Site secondary text</span><h3>Secondary text uses two new greys, quiet (neutral step 10) and faint (step 9), with fixed rules for which text takes which.</h3><p class="alt">The other way: Muted (step 11) for all secondary text (assumed).</p></div></section>
+<section class="opt pick" id="v-rule-levels" data-variant="rule-levels" data-moment="rule-levels"><div class="opt-head"><span class="kicker">126 · Site rules</span><h3>Rows are ruled in the line colour, and a part&#x27;s or a head&#x27;s rule in the edge colour.</h3><p class="alt">The other way: One rule colour throughout (assumed).</p></div></section>
+<section class="opt pick" id="v-group-heading-no-tab" data-variant="group-heading-no-tab" data-moment="group-heading-no-tab"><div class="opt-head"><span class="kicker">127 · Site group heading links</span><h3>A group heading&#x27;s link is skipped by Tab.</h3><p class="alt">The other way: Leave it in the Tab order (assumed).</p></div></section>
+<section class="opt pick" id="v-order-and-home" data-variant="order-and-home" data-moment="order-and-home"><div class="opt-head"><span class="kicker">128 · Site order and Home</span><h3>Blocks come before shells in a group, and Home lists the stories.</h3><p class="alt">The other way: Shells first; stories only on their own tab (assumed).</p></div></section>
+<section class="opt pick" id="v-copy-button" data-variant="copy-button" data-moment="copy-button"><div class="opt-head"><span class="kicker">129 · Site Copy button</span><h3>Copy is a text button with no icon, sits in the code&#x27;s top end corner and copies the formatted markup.</h3><p class="alt">The other way: An icon button that copies the raw source (assumed).</p></div></section>
+<section class="opt pick" id="v-markup-wrap" data-variant="markup-wrap" data-moment="markup-wrap"><div class="opt-head"><span class="kicker">130 · Site markup blocks</span><h3>Markup is formatted at 80 columns and long lines wrap.</h3><p class="alt">The other way: No wrap, with sideways scroll (assumed).</p></div></section>
+<section class="opt pick" id="v-counts-layer-index" data-variant="counts-layer-index" data-moment="counts-layer-index"><div class="opt-head"><span class="kicker">131 · Site counts</span><h3>Counts show only beside a layer page&#x27;s index, and an empty cell is left blank.</h3><p class="alt">The other way: A count beside every table label, or a dash in empty cells (assumed).</p></div></section>
+<section class="opt pick" id="v-note-cell-format" data-variant="note-cell-format" data-moment="note-cell-format"><div class="opt-head"><span class="kicker">132 · Site property tables</span><h3>In the Note column each allowed value sits on its own line with &#x27;Required.&#x27; first, and a default value breaks only after a space.</h3><p class="alt">The other way: Values inline, separated by commas (assumed).</p></div></section>
+<section class="opt pick" id="v-specimens-markup-one-part" data-variant="specimens-markup-one-part" data-moment="specimens-markup-one-part"><div class="opt-head"><span class="kicker">133 · Site sheet</span><h3>Specimens and Markup are one part, and a pair&#x27;s halves sit 5 + 5 of ten (6 + 6 folded), stacked under a sidebar&#x27;s width.</h3><p class="alt">The other way: Separate parts (assumed).</p></div></section>
+<section class="opt pick" id="v-keys-wording" data-variant="keys-wording" data-moment="keys-wording"><div class="opt-head"><span class="kicker">134 · Site key tables</span><h3>Keys are written as the prose writes them (&#x27;Down&#x27;, &#x27;Page Up&#x27;, &#x27;Ctrl&#x27;, &#x27;a letter&#x27;), and a rule that a counter-example shows is not listed.</h3><p class="alt">The other way: Key symbols or code names (assumed).</p></div></section>
+<section class="opt pick" id="v-read-by-part" data-variant="read-by-part" data-moment="read-by-part"><div class="opt-head"><span class="kicker">135 · Site token sheets</span><h3>&#x27;Read by&#x27; is a part of its own after Constants, and tokens that nothing reads are left out of the table.</h3><p class="alt">The other way: A column in the token table (assumed).</p></div></section>
+<section class="opt pick" id="v-stories-14px" data-variant="stories-14px" data-moment="stories-14px"><div class="opt-head"><span class="kicker">136 · Site stories</span><h3>Story specimens are always at 14px, not at the text size chosen in Settings.</h3><p class="alt">The other way: Follow the Settings text size (assumed).</p></div></section>
+<section class="opt pick" id="v-matrix-rows" data-variant="matrix-rows" data-moment="matrix-rows"><div class="opt-head"><span class="kicker">137 · Site &#x27;Size by state&#x27; story</span><h3>A state gets a row only when an attribute sets it; size and variant values are not rows, and the base row drops the example&#x27;s states (the check box shows unchecked).</h3><p class="alt">The other way: Also show hover, press and focus, or one row per variant (assumed).</p></div></section>
+<section class="opt pick" id="v-hash-routes" data-variant="hash-routes" data-moment="hash-routes"><div class="opt-head"><span class="kicker">138 · Site addresses</span><h3>Site addresses use # routes (/#/components/select), and the demo and jig keep their old addresses.</h3><p class="alt">The other way: Plain paths such as /components/select.</p></div></section>
+<section class="opt pick" id="v-bar-380-wrap" data-variant="bar-380-wrap" data-moment="bar-380-wrap"><div class="opt-head"><span class="kicker">139 · Site bar at 380px</span><h3>At 380px the bar wraps its tabs onto lines with no sideways scroll.</h3><p class="alt">The other way: A menu button (assumed).</p></div></section>
+</div>
+<div class="area"><h2 class="group-title">The demo and the tuning panel <span class="kicker">9</span></h2>
+<section class="opt pick" id="v-demo-links-accent" data-variant="demo-links-accent" data-moment="demo-links-accent"><div class="opt-head"><span class="kicker">140 · Demo page links</span><h3>Links on the demo page use the accent&#x27;s dark step (step 11), so they differ from the site&#x27;s text-coloured links.</h3><p class="alt">The other way: Links in the text colour and underlined, as on the site (assumed).</p></div></section>
+<section class="opt pick" id="v-jig-mark-dial-gone" data-variant="jig-mark-dial-gone" data-moment="jig-mark-dial-gone"><div class="opt-head"><span class="kicker">141 · Jig</span><h3>The jig&#x27;s Mark dial is gone; it shows small, medium and large read-outs and a row of the three sizes instead.</h3><p class="alt">The other way: Keep a dial for the mark (assumed).</p></div></section>
+<section class="opt pick" id="v-demo-scheme-select" data-variant="demo-scheme-select" data-moment="demo-scheme-select"><div class="opt-head"><span class="kicker">142 · Demo page</span><h3>The demo page has a select for light, dark or system.</h3><p class="alt">The other way: The demo follows the system only (assumed).</p></div></section>
+<section class="opt pick" id="v-jig-own-palette" data-variant="jig-own-palette" data-moment="jig-own-palette"><div class="opt-head"><span class="kicker">143 · Jig</span><h3>The jig keeps its own colours rather than the kit&#x27;s palette.</h3><p class="alt">The other way: The jig uses the kit&#x27;s palette (assumed).</p></div></section>
+<section class="opt pick" id="v-demo-toast-8s" data-variant="demo-toast-8s" data-moment="demo-toast-8s"><div class="opt-head"><span class="kicker">144 · Demo toast</span><h3>The demo&#x27;s toast disappears after 8 seconds.</h3><p class="alt">The other way: A shorter time, or stay until dismissed (assumed).</p></div></section>
+<section class="opt pick" id="v-demo-splitter-horizontal" data-variant="demo-splitter-horizontal" data-moment="demo-splitter-horizontal"><div class="opt-head"><span class="kicker">145 · Demo splitter</span><h3>The demo&#x27;s splitter is side by side.</h3><p class="alt">The other way: Stacked (assumed).</p></div></section>
+<section class="opt pick" id="v-demo-ctrl-k" data-variant="demo-ctrl-k" data-moment="demo-ctrl-k"><div class="opt-head"><span class="kicker">146 · Demo page</span><h3>Ctrl+K or Cmd+K opens the command palette.</h3><p class="alt">The other way: No shortcut (assumed).</p></div></section>
+<section class="opt pick" id="v-demo-scroll-removed" data-variant="demo-scroll-removed" data-moment="demo-scroll-removed"><div class="opt-head"><span class="kicker">147 · Demo page on a phone</span><h3>Wide parts (calendar, tabs, tables, code field) overflow the page at 22px text on a 380px screen instead of scrolling in their own box.</h3><p class="alt">The other way: Their own scroll boxes, as first built.</p></div></section>
+<section class="opt pick" id="v-demo-forms" data-variant="demo-forms" data-moment="demo-forms"><div class="opt-head"><span class="kicker">148 · Demo page</span><h3>Date, code and list fields sit in their own forms with read-outs, and the navigation links to the page&#x27;s sections.</h3><p class="alt">The other way: Inside &#x27;Invite a teammate&#x27; (assumed).</p></div></section>
+</div>
+</div>
+<script>
+/*@begin feedback.js*/
+// Feedback capture for an exploration page. Vanilla, no dependencies.
+// Finds every `section[data-variant]`, adds a verdict, "works" and "does not work" choices and a note to each, adds an
+// overall block after the last section of `[data-explore]`, and copies one JSON object the reader pastes back in chat.
+// Reads from `[data-explore]`: data-question, data-round, data-aspects (comma list; a section or a wrapper around a
+// moment's sections may carry its own, and the nearest wins). Controls marked `data-fb-control`
+// (a width slider, a time scrubber) are recorded with their current values, so the feedback says what was on screen.
+// Compare: each section may carry data-moment (the one decision it answers) and, when kept from an earlier
+// round, its own data-round. A corner button, the key C and a "Compare all" button in each variant open a modal dialog
+// that holds every variant of one moment side by side, live: the variant's `.stage` is moved into its card and put back
+// on close, with a placeholder of the same height left in the page. Compare is a view; the JSON gains nothing.
+// Rounds: when the page holds anything marked with a data-round lower than the container's (a variant kept from an
+// earlier round, or that round's table or reading), a control above the first variant shows the current round only,
+// or all rounds. The page opens on the current round. Hidden variants stay in the JSON with the verdicts they hold.
+// The leading semicolon ends a page script's last statement, so the module is never read as a call on it.
+;(function () {
+  const root = document.querySelector('[data-explore]');
+  if (!root) return;
+  const sections = [...root.querySelectorAll('section[data-variant]')];
+  if (!sections.length) return;
+  const KEY = 'explore-variants:' + document.title + ':' + (root.dataset.round || '1');
+  const DEFAULT_VERDICTS = [['pursue', 'Pursue'], ['parts', 'Keep parts'], ['drop', 'Drop']];
+  const NEXT = [['refine', 'Refine the picks'], ['combine', 'Combine the picks'], ['more', 'Explore further'], ['build', 'Build it']];
+  const DEFAULT_ASPECTS = 'Clear,Fits the need,Worth its cost'; // a fallback only: a page names its own
+  // the nearest data-aspects wins: the variant's own, a wrapper around one moment's variants, then the container's
+  const aspectsOf = (s) => {
+    const host = s.closest('[data-aspects]');
+    return ((host && root.contains(host) ? host : root).dataset.aspects || DEFAULT_ASPECTS).split(',').map((a) => a.trim()).filter(Boolean);
+  };
+  const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  // data-verdicts on the container names the page's own verdicts: a comma list of labels, or key:Label pairs
+  // ("keep:Keep,revert:Go back"). The first is the positive one. Fewer than two leaves the default three.
+  const OWN_VERDICTS = (root.dataset.verdicts || '').split(',').map((x) => x.trim()).filter(Boolean)
+    .map((x) => { const i = x.indexOf(':'); return i < 0 ? [slug(x), x] : [slug(x.slice(0, i)), x.slice(i + 1).trim()]; });
+  const VERDICTS = OWN_VERDICTS.length >= 2 ? OWN_VERDICTS : DEFAULT_VERDICTS;
+  let state = { variants: {}, overall: {} };
+  let roundsNote = ''; // set by the rounds control: how many variants are hidden
+  try { state = JSON.parse(localStorage.getItem(KEY)) || state; } catch (e) { /* no storage: start empty */ }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* draft not kept */ } refresh(); };
+  const nameOf = (s) => s.dataset.name || (s.querySelector('h2') || {}).textContent || s.dataset.variant;
+
+  const pill = (type, name, value, label, checked) =>
+    `<label class="fb-pill"><input type="${type}" name="${name}" value="${value}" id="${name}-${slug(value)}"${checked ? ' checked' : ''}><span>${label}</span></label>`;
+
+  // data-pick="one" on the container, a wrapper or a variant (the nearest wins): in that moment the first verdict
+  // goes to one variant only. Giving it to one moves every other variant of the moment that is not judged, or that
+  // held it, to the last verdict; a middle verdict is left alone.
+  const pickOne = (s) => { const h = s.closest('[data-pick]'); return !!h && root.contains(h) && h.dataset.pick === 'one'; };
+  const FIRST = VERDICTS[0][0], LAST = VERDICTS[VERDICTS.length - 1][0];
+
+  for (const s of sections) {
+    const id = s.dataset.variant, v = (state.variants[id] = state.variants[id] || { verdict: null, works: [], doesnt: [], note: '' });
+    const ASPECTS = aspectsOf(s);
+    const f = document.createElement('form');
+    f.className = 'fb'; f.setAttribute('aria-label', 'Feedback on ' + nameOf(s));
+    f.innerHTML =
+      `<div class="fb-row"><span class="fb-l">Verdict</span><div class="fb-set">${VERDICTS.map(([k, l]) => pill('radio', `fb-${id}-verdict`, k, l, v.verdict === k)).join('')}</div></div>` +
+      `<div class="fb-row"><span class="fb-l">Works</span><div class="fb-set">${ASPECTS.map((a) => pill('checkbox', `fb-${id}-works`, a, a, v.works.includes(a))).join('')}</div></div>` +
+      `<div class="fb-row"><span class="fb-l">Does not</span><div class="fb-set">${ASPECTS.map((a) => pill('checkbox', `fb-${id}-doesnt`, a, a, v.doesnt.includes(a))).join('')}</div></div>` +
+      `<div class="fb-row"><label class="fb-l" for="fb-${id}-note">Note</label><textarea id="fb-${id}-note" rows="2" placeholder="What to change, keep or try">${(v.note || '').replace(/</g, '&lt;')}</textarea></div>`;
+    f.addEventListener('submit', (e) => e.preventDefault());
+    f.addEventListener('input', (e) => {
+      v.verdict = (f.querySelector(`[name="fb-${id}-verdict"]:checked`) || {}).value || null;
+      if (e.target.name === `fb-${id}-verdict` && v.verdict === FIRST && pickOne(s)) {
+        for (const other of sections) {
+          const oid = other.dataset.variant, ov = state.variants[oid];
+          if (other === s || (other.dataset.moment || '') !== (s.dataset.moment || '') || !pickOne(other) || !ov || (ov.verdict && ov.verdict !== FIRST)) continue;
+          ov.verdict = LAST;
+          other.querySelectorAll(`.fb [name="fb-${oid}-verdict"]`).forEach((r) => { r.checked = r.value === LAST; });
+        }
+      }
+      v.works = [...f.querySelectorAll(`[name="fb-${id}-works"]:checked`)].map((i) => i.value);
+      v.doesnt = [...f.querySelectorAll(`[name="fb-${id}-doesnt"]:checked`)].map((i) => i.value);
+      v.note = f.querySelector('textarea').value;
+      save();
+    });
+    s.appendChild(f);
+  }
+
+  const o = state.overall = Object.assign({ next: null, note: '' }, state.overall);
+  const box = document.createElement('section');
+  box.className = 'fb-overall'; box.id = 'feedback';
+  box.innerHTML =
+    `<h2>Send feedback</h2>` +
+    `<p class="fb-sum" aria-live="polite"></p>` +
+    `<form class="fb" aria-label="Overall feedback">` +
+    `<div class="fb-row"><span class="fb-l">Next</span><div class="fb-set">${NEXT.map(([k, l]) => pill('radio', 'fb-next', k, l, o.next === k)).join('')}</div></div>` +
+    `<div class="fb-row"><label class="fb-l" for="fb-overall-note">Overall</label><textarea id="fb-overall-note" rows="3" placeholder="How the picks should combine, what is missing, questions">${(o.note || '').replace(/</g, '&lt;')}</textarea></div>` +
+    `</form>` +
+    `<div class="fb-actions"><button type="button" class="fb-copy">Copy feedback JSON</button><button type="button" class="fb-clear">Clear</button><span class="fb-status" role="status"></span></div>` +
+    `<details class="fb-json"><summary>Preview the JSON</summary><textarea readonly rows="10" aria-label="Feedback JSON"></textarea></details>`;
+  // At the container's end, never inside the last variant's wrapper: from round 2 that wrapper can be an earlier
+  // round's moment, hidden while the page shows the current round, and the form would hide with it.
+  root.appendChild(box);
+  const of = box.querySelector('form'), out = box.querySelector('.fb-json textarea'), status = box.querySelector('.fb-status'), sum = box.querySelector('.fb-sum');
+  of.addEventListener('submit', (e) => e.preventDefault());
+  of.addEventListener('input', () => { o.next = (of.querySelector('[name="fb-next"]:checked') || {}).value || null; o.note = of.querySelector('textarea').value; save(); });
+
+  function payload() {
+    const controls = {};
+    document.querySelectorAll('[data-fb-control]').forEach((c) => { controls[c.dataset.fbControl || c.id] = c.type === 'checkbox' ? c.checked : c.value; });
+    document.querySelectorAll('[data-fb-control-group] [aria-pressed="true"]').forEach((b) => { controls[b.closest('[data-fb-control-group]').dataset.fbControlGroup] = b.textContent.trim(); });
+    return {
+      skill: 'explore-variants', schema: 1,
+      exploration: document.title, question: root.dataset.question || null, round: Number(root.dataset.round || 1),
+      controls,
+      ...(VERDICTS === OWN_VERDICTS ? { verdicts: VERDICTS.map(([k]) => k) } : {}), // only when the page named its own
+      // offered: the aspects this variant showed, so a reader can tell one not ticked from one never asked
+      variants: sections.map((s) => Object.assign({ id: s.dataset.variant, name: nameOf(s).trim(), offered: aspectsOf(s) }, state.variants[s.dataset.variant])),
+      overall: { next: o.next, note: o.note },
+      capturedAt: new Date().toISOString(),
+    };
+  }
+  function refresh() {
+    const p = payload(); out.value = JSON.stringify(p, null, 2);
+    const by = (k) => p.variants.filter((v) => v.verdict === k).map((v) => v.name);
+    const judged = p.variants.filter((v) => v.verdict).length;
+    sum.textContent = judged
+      ? `${judged} of ${p.variants.length} judged. ${VERDICTS.map(([k, l]) => `${l}: ${by(k).join(', ') || 'none'}`).join('. ')}.`
+      : `Give each variant a verdict above, then copy the JSON and paste it in the chat.`;
+    sum.textContent += roundsNote;
+  }
+  box.querySelector('.fb-copy').addEventListener('click', () => {
+    refresh();
+    const done = () => { status.textContent = 'Copied. Paste it in the chat.'; };
+    const fallback = () => { box.querySelector('.fb-json').open = true; out.focus(); out.select(); status.textContent = 'Copy was refused here. The JSON is selected: copy it by hand.'; };
+    try { navigator.clipboard.writeText(out.value).then(done, fallback); } catch (e) { fallback(); }
+  });
+  let armed = false;
+  box.querySelector('.fb-clear').addEventListener('click', (e) => {
+    if (!armed) { armed = true; e.target.textContent = 'Clear everything?'; setTimeout(() => { armed = false; e.target.textContent = 'Clear'; }, 3000); return; }
+    try { localStorage.removeItem(KEY); } catch (err) { /* nothing stored */ }
+    root.querySelectorAll('.fb input').forEach((i) => { i.checked = false; }); root.querySelectorAll('.fb textarea').forEach((t) => { t.value = ''; });
+    for (const k of Object.keys(state.variants)) state.variants[k] = { verdict: null, works: [], doesnt: [], note: '' };
+    o.next = null; o.note = ''; armed = false; e.target.textContent = 'Clear'; status.textContent = 'Cleared.'; refresh();
+  });
+  document.addEventListener('input', (e) => { if (e.target.matches && e.target.matches('[data-fb-control]')) refresh(); });
+  document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('[data-fb-control-group]')) setTimeout(refresh, 0); });
+  refresh();
+
+  // ---- Rounds ----
+  const curRound = Number(root.dataset.round || 1);
+  const older = [...root.querySelectorAll('[data-round]')].filter((el) => Number(el.dataset.round) < curRound);
+  if (older.length) {
+    const RKEY = KEY + ':rounds';
+    let all = false;
+    try { all = localStorage.getItem(RKEY) === 'all'; } catch (e) { /* no storage: open on the current round */ }
+    for (const el of older) el.setAttribute('data-fb-older', '');
+    const hiddenVariants = older.filter((el) => el.matches('section[data-variant]')).length;
+    const bar = document.createElement('div');
+    bar.className = 'fb-rounds'; bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'Rounds shown');
+    bar.innerHTML = `<span class="fb-l">Showing</span><div class="fb-set">${pill('radio', 'fb-rounds', 'current', `Round ${curRound}`, !all)}${pill('radio', 'fb-rounds', 'all', 'All rounds', all)}</div><span class="fb-rounds-n" aria-live="polite"></span>`;
+    let top = sections.find((s) => !older.includes(s)) || sections[0];
+    while (top.parentNode !== root && root.contains(top.parentNode)) top = top.parentNode;
+    top.parentNode.insertBefore(bar, top);
+    const show = () => {
+      root.classList.toggle('fb-this-round', !all);
+      const n = hiddenVariants === 1 ? '1 variant' : `${hiddenVariants} variants`;
+      bar.querySelector('.fb-rounds-n').textContent = all ? '' : `${n} from earlier rounds hidden.`;
+      roundsNote = all || !hiddenVariants ? '' : ` ${n} from earlier rounds ${hiddenVariants === 1 ? 'is' : 'are'} hidden and ${hiddenVariants === 1 ? 'keeps its verdict' : 'keep their verdicts'}.`;
+      refresh();
+    };
+    bar.addEventListener('change', (e) => {
+      all = e.target.value === 'all';
+      try { localStorage.setItem(RKEY, all ? 'all' : 'current'); } catch (err) { /* choice not kept */ }
+      show();
+    });
+    show();
+  }
+
+  // ---- Compare ----
+  if (sections.length < 2 || !window.HTMLDialogElement) return;
+  const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  const momentOf = (s) => s.dataset.moment || '';
+  const roundOf = (s) => s.dataset.round || root.dataset.round || '1';
+  const momentName = (m) => (m ? m.replace(/[-_]+/g, ' ') : 'All variants');
+  const moments = [...new Set(sections.map(momentOf))];
+  const rounds = [...new Set(sections.map(roundOf))].sort((a, b) => a - b);
+  const VIRTUAL = 24; // beyond this many cards, only those near the view hold their stage
+  const KEYPREF = 'explore-variants:compare-key';
+  const opt = (v, l) => `<option value="${esc(v)}">${esc(l)}</option>`;
+
+  const dlg = document.createElement('dialog');
+  dlg.className = 'fb-cmp'; dlg.setAttribute('aria-labelledby', 'fb-cmp-title');
+  dlg.innerHTML =
+    `<header class="fb-cmp-head"><h2 id="fb-cmp-title">Compare</h2>` +
+    `<label${moments.length > 1 ? '' : ' hidden'}>Moment <select class="fb-cmp-moment">${moments.map((m) => opt(m, momentName(m))).join('')}</select></label>` +
+    `<label${rounds.length > 1 ? '' : ' hidden'}>Round <select class="fb-cmp-round">${opt('', 'All')}${rounds.map((r) => opt(r, r)).join('')}</select></label>` +
+    `<label>Verdict <select class="fb-cmp-verdict">${opt('', 'All')}${VERDICTS.map(([k, l]) => opt(k, l)).join('')}${opt('none', 'Not judged')}</select></label>` +
+    `<button type="button" class="fb-cmp-fit" aria-pressed="false">Fit to width</button>` +
+    `<span class="fb-cmp-controls"></span>` +
+    `<label class="fb-cmp-key"><input type="checkbox"> Key C opens Compare</label>` +
+    `<button type="button" class="fb-cmp-close">Close</button></header>` +
+    `<p class="fb-cmp-count" role="status"></p>` +
+    `<div class="fb-cmp-track" tabindex="0" role="group" aria-label="Variants side by side"></div>`;
+  document.body.appendChild(dlg);
+  const q = (c) => dlg.querySelector(c);
+  const mSel = q('.fb-cmp-moment'), rSel = q('.fb-cmp-round'), vSel = q('.fb-cmp-verdict'), fitBtn = q('.fb-cmp-fit');
+  const track = q('.fb-cmp-track'), count = q('.fb-cmp-count'), keyBox = q('.fb-cmp-key input'), mirror = q('.fb-cmp-controls');
+
+  // One card per variant, built once. A verdict chosen on a card is written through the variant's own form.
+  const cards = sections.map((s) => {
+    const id = s.dataset.variant, el = document.createElement('article');
+    el.className = 'fb-cmp-card'; el.setAttribute('aria-label', nameOf(s).trim());
+    el.innerHTML = `<header><b>${esc(nameOf(s).trim())}</b><span class="fb-cmp-meta"></span>` +
+      `<div class="fb-set" role="group" aria-label="Verdict">${VERDICTS.map(([k, l]) => pill('radio', `cmp-${id}-verdict`, k, l, false)).join('')}</div></header><div class="fb-cmp-body"></div>`;
+    el.addEventListener('input', (e) => {
+      if (!e.target.matches('[type=radio]')) return;
+      const i = [...s.querySelectorAll('.fb [type=radio]')].find((r) => r.name === `fb-${id}-verdict` && r.value === e.target.value);
+      if (i) { i.checked = true; i.dispatchEvent(new Event('input', { bubbles: true })); }
+    });
+    track.appendChild(el);
+    return { s, id, el, body: el.querySelector('.fb-cmp-body'), meta: el.querySelector('.fb-cmp-meta'), stage: s.querySelector('.stage'), hold: null };
+  });
+  const mount = (c) => {
+    if (c.hold || !c.stage) return;
+    c.hold = document.createElement('div'); c.hold.className = 'fb-cmp-hold'; c.hold.setAttribute('aria-hidden', 'true');
+    c.hold.style.height = c.stage.getBoundingClientRect().height + 'px';
+    c.stage.replaceWith(c.hold); c.body.style.minWidth = c.body.style.minHeight = ''; c.body.appendChild(c.stage);
+  };
+  const unmount = (c) => {
+    if (!c.hold) return;
+    const r = c.body.getBoundingClientRect(); c.body.style.minWidth = r.width + 'px'; c.body.style.minHeight = r.height + 'px';
+    c.body.style.zoom = ''; c.hold.replaceWith(c.stage); c.hold = null;
+  };
+  const fitOn = () => fitBtn.getAttribute('aria-pressed') === 'true';
+  function fit() {
+    const live = cards.filter((c) => !c.el.hidden && c.hold);
+    for (const c of live) c.body.style.zoom = '';
+    const w = live.length ? Math.max(200, (track.clientWidth - 32 - 16 * (live.length - 1)) / live.length) : 0;
+    for (const c of live) {
+      const z = fitOn() ? Math.min(1, w / c.el.offsetWidth) : 1;
+      c.body.style.zoom = z < 1 ? z : '';
+      c.meta.textContent = `Round ${roundOf(c.s)}` + (z < 1 ? ` · scaled to ${Math.round(z * 100)}%` : '');
+    }
+  }
+  let io = null;
+  function show() {
+    const m = mSel.value, r = rSel.value, v = vSel.value;
+    if (io) { io.disconnect(); io = null; }
+    for (const c of cards) {
+      const verdict = (state.variants[c.id] || {}).verdict || null;
+      c.el.hidden = !(momentOf(c.s) === m && (!r || roundOf(c.s) === r) && (!v || (v === 'none' ? !verdict : verdict === v)));
+      c.el.querySelectorAll('header [type=radio]').forEach((i) => { i.checked = i.value === verdict; });
+      c.meta.textContent = `Round ${roundOf(c.s)}`;
+      if (c.el.hidden) { unmount(c); c.body.style.minWidth = c.body.style.minHeight = ''; }
+    }
+    const live = cards.filter((c) => !c.el.hidden);
+    if (live.length > VIRTUAL && window.IntersectionObserver) {
+      io = new IntersectionObserver((es) => { for (const e of es) { const c = cards.find((x) => x.el === e.target); if (e.isIntersecting) mount(c); else unmount(c); } fit(); }, { root: track, rootMargin: '50%' });
+      live.slice(0, VIRTUAL).forEach(mount); live.slice(VIRTUAL).forEach((c) => io.observe(c.el));
+    } else live.forEach(mount);
+    const all = cards.filter((c) => momentOf(c.s) === m).length;
+    count.textContent = live.length ? `${live.length} of ${all} variants${moments.length > 1 ? ' of ' + momentName(m) : ''}, at ${fitOn() ? 'fitted' : 'natural'} size.` : 'No variant matches these filters.';
+    fit();
+  }
+
+  // A copy of each shared control, bound to the page's own, so the stress applies in the dialog too.
+  const pulls = [];
+  document.querySelectorAll('[data-fb-control]').forEach((c) => {
+    if (!/^(INPUT|SELECT)$/.test(c.tagName) || c.type === 'radio') return;
+    const k = c.cloneNode(true), lab = c.id && document.querySelector(`label[for="${c.id}"]`), wrap = document.createElement('label');
+    k.removeAttribute('id'); k.removeAttribute('data-fb-control');
+    wrap.append((lab ? lab.textContent.trim() : c.dataset.fbControl || c.id) + ' ', k); mirror.appendChild(wrap);
+    const pull = () => { if (c.type === 'checkbox') k.checked = c.checked; else k.value = c.value; };
+    k.addEventListener('input', () => {
+      if (c.type === 'checkbox') c.checked = k.checked; else c.value = k.value;
+      c.dispatchEvent(new Event('input', { bubbles: true })); c.dispatchEvent(new Event('change', { bubbles: true }));
+      requestAnimationFrame(fit);
+    });
+    c.addEventListener('input', pull); pulls.push(pull);
+  });
+  document.querySelectorAll('[data-fb-control-group]').forEach((g) => {
+    const wrap = document.createElement('span'); wrap.className = 'fb-cmp-group'; wrap.setAttribute('role', 'group'); wrap.setAttribute('aria-label', g.dataset.fbControlGroup);
+    g.querySelectorAll('button').forEach((b) => {
+      const k = document.createElement('button'); k.type = 'button'; k.textContent = b.textContent.trim();
+      k.addEventListener('click', () => { b.click(); setTimeout(() => { pulls.forEach((p) => p()); fit(); }, 0); });
+      pulls.push(() => k.setAttribute('aria-pressed', b.getAttribute('aria-pressed') || 'false')); wrap.appendChild(k);
+    });
+    mirror.appendChild(wrap);
+  });
+
+  let opener = null;
+  function openCompare(moment, id) {
+    if (dlg.open) return;
+    opener = document.activeElement;
+    if (moment != null) mSel.value = moment;
+    pulls.forEach((p) => p()); dlg.showModal(); show();
+    const c = id && cards.find((x) => x.id === id);
+    if (c && !c.el.hidden) c.el.scrollIntoView({ inline: 'start', block: 'nearest' });
+  }
+  // Escape is the dialog's own (a layer open inside a variant that takes Escape first must cancel the keydown).
+  dlg.addEventListener('close', () => {
+    if (io) { io.disconnect(); io = null; }
+    for (const c of cards) { unmount(c); c.body.style.minWidth = c.body.style.minHeight = ''; }
+    if (opener && opener.focus) opener.focus();
+    refresh();
+  });
+  q('.fb-cmp-close').addEventListener('click', () => dlg.close());
+  fitBtn.addEventListener('click', () => { fitBtn.setAttribute('aria-pressed', String(!fitOn())); show(); });
+  for (const sel of [mSel, rSel, vSel]) sel.addEventListener('change', show);
+
+  const fab = document.createElement('button');
+  fab.type = 'button'; fab.className = 'fb-cmp-open'; fab.textContent = 'Compare';
+  fab.addEventListener('click', () => openCompare());
+  document.body.appendChild(fab);
+  for (const s of sections) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'fb-cmp-all'; b.textContent = 'Compare all';
+    b.setAttribute('aria-label', `Compare all variants${momentOf(s) ? ' of ' + momentName(momentOf(s)) : ''}, from ${nameOf(s).trim()}`);
+    b.addEventListener('click', () => openCompare(momentOf(s), s.dataset.variant));
+    (s.querySelector('.opt-head') || s).appendChild(b);
+  }
+  // A one-key shortcut can be turned off (WCAG 2.1.4); the choice is kept in the reader's browser.
+  let keyOn = true;
+  try { keyOn = localStorage.getItem(KEYPREF) !== 'off'; } catch (e) { /* no storage: on */ }
+  const tellKey = () => { keyBox.checked = keyOn; if (keyOn) fab.setAttribute('aria-keyshortcuts', 'C'); else fab.removeAttribute('aria-keyshortcuts'); fab.title = keyOn ? 'Compare variants side by side (C)' : 'Compare variants side by side'; };
+  keyBox.addEventListener('change', () => { keyOn = keyBox.checked; try { localStorage.setItem(KEYPREF, keyOn ? 'on' : 'off'); } catch (e) { /* not kept */ } tellKey(); });
+  tellKey();
+  document.addEventListener('keydown', (e) => {
+    if (!keyOn || dlg.open || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || (e.key || '').toLowerCase() !== 'c') return;
+    if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable], [role="textbox"]')) return;
+    e.preventDefault(); openCompare();
+  });
+})();
+/*@end feedback.js*/
+</script>
+
+</body></html>

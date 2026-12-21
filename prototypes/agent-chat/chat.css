@@ -1,0 +1,66 @@
+/* The page's own CSS. Sections: page, sidebar, turn, prose, code, tool call, scroll, dock, strip. */
+/* ---- page ---- */
+html { font-size: 14px; }
+body { margin: 0; }
+.stage.narrow { max-inline-size: 36em; margin-inline: auto; outline: 1px dashed var(--color-line); }
+/* The header wraps its title over the page-state strip at narrow widths, so it takes block padding: without it the wrapped lines touch its top edge and its rule. */
+shell-app > header { justify-content: space-between; flex-wrap: wrap; row-gap: 0.5em; padding-block: 0.75em; }
+.title { color: var(--color-strong); }
+/* The page scrolls, not the feed (the user, D164): the header sticks to the top and the dock with the composer to the bottom, each on the shell's ground so the feed passes under them. */
+shell-app > header { position: sticky; inset-block-start: 0; z-index: 2; background: var(--color-mid); }
+main { display: flex; flex-direction: column; gap: 0.75em; box-sizing: border-box; padding-block-end: 0; }
+.body a { color: var(--color-accent-11); }
+.muted { color: var(--color-muted); }
+.label { color: var(--color-muted); font-size: var(--type-label); margin: 0; }
+/* ---- strip ---- */
+.strip { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5em; }
+/* ---- sidebar ---- */
+.chats { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+/* ui-button is an inline-block that centres one line; a row with a title and a time needs a flex line, or the text block drops below the icon and spills out of the row. */
+.chat-row { display: flex; align-items: center; inline-size: 100%; }
+.chat-row[aria-current="page"] { background: var(--color-tint, var(--color-accent-3)); }
+.row-text { display: flex; flex: 1; min-inline-size: 0; justify-content: space-between; gap: 0.5em; text-align: start; }
+.row-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row-time { color: var(--color-muted); flex: none; }
+.account { display: flex; align-items: center; gap: 0.5em; }
+nav[data-part="body"] { display: flex; flex-direction: column; gap: 0.75em; }
+/* ---- scroll ---- */
+.feed-wrap { flex: 1; display: flex; flex-direction: column; }
+.feed { flex: 1; --list-gap: 1.25em; gap: 1.25em; padding-block-end: 1em; max-block-size: none; overflow: visible; }
+.feed[data-state="empty"] > .turn, .feed[data-state="loading"] > .turn { display: none; }
+
+/* ---- turn ---- */
+.turn { display: flex; gap: 0.75em; max-inline-size: none; }
+.turn.user { justify-content: flex-end; }
+.bubble { display: flex; flex-direction: column; align-items: flex-start; gap: 0.5em; max-inline-size: 36em; background: var(--color-over-1); border: 1px solid var(--color-line); border-radius: var(--radius-surface, 0.75em); padding: 0.75em 1em; }
+.bubble p, .body p { margin: 0; }
+.body { display: flex; flex-direction: column; align-items: flex-start; gap: 0.75em; min-inline-size: 0; max-inline-size: 44em; }
+.chip { align-self: stretch; }
+.placeholder { display: grid; place-items: center; flex: 1; }
+.loading { display: flex; flex-direction: column; gap: 0.75em; inline-size: min(100%, 30em); }
+.actions { display: flex; gap: 0.25em; }
+/* ---- prose: generated rich text has no kit part, so its lists and headings are styled here ---- */
+.body ul { margin: 0; padding-inline-start: 1.25em; display: flex; flex-direction: column; gap: 0.25em; }
+.body h3 { margin: 0; }
+.body .table { max-inline-size: 100%; display: block; overflow-x: auto; }
+/* ---- code ---- */
+.code { margin: 0; inline-size: 100%; box-sizing: border-box; overflow-x: auto; font-family: var(--font-mono, monospace); font-size: 0.9em; padding: 0.5em 0.75em; background: var(--color-under-1); border: 1px solid var(--color-line); border-radius: var(--radius-surface, 0.5em); white-space: pre; }
+/* A code block is a figure: a bar with the language and Copy over the code, one box, so Copy never covers code and a one-line block is one line plus its padding. */
+.codeblock { margin: 0; inline-size: 100%; box-sizing: border-box; border: 1px solid var(--color-line); border-radius: var(--radius-surface, 0.5em); background: var(--color-under-1); overflow: hidden; }
+.codebar { display: flex; align-items: center; justify-content: space-between; gap: var(--control-gutter); box-sizing: border-box; min-block-size: var(--control-height); padding-inline: var(--control-text-edge) var(--control-margin); border-block-end: 1px solid var(--color-line); }
+.codebar .lang { color: var(--color-muted); font-size: var(--type-label); }
+.codeblock > pre { margin: 0; padding: var(--control-text-edge); overflow-x: auto; white-space: pre; font-family: var(--font-mono, monospace); }
+/* ---- tool call: a disclosure whose summary is a row of name, status and time ---- */
+.step { inline-size: 100%; }
+/* The caret at the row's trailing end: the summary's text starts one margin in, and the end keeps the caret's slot and a gutter. Closed it points down, open up. */
+.step { --disclosure-summary-padding-inline: var(--control-margin, 0.4375em) calc(var(--control-margin, 0.4375em) + var(--control-slot, 1.5em) + var(--control-gutter, 0.4375em)); --disclosure-caret-rotate: 0deg; --disclosure-open-caret-rotate: 180deg; }
+.step > [data-part="caret"] { justify-self: end; margin-inline: 0 var(--control-margin, 0.4375em); }
+.step [data-part="summary"] { display: inline-flex; align-items: center; gap: 0.5em; }
+.step [data-part="panel"] { display: flex; flex-direction: column; gap: 0.5em; padding-block: 0.5em; }
+/* ---- dock: the composer and what sits with it ---- */
+.dock { position: sticky; inset-block-end: 0; z-index: 2; display: flex; flex-direction: column; align-items: stretch; gap: 0.5em; max-inline-size: 48em; inline-size: 100%; box-sizing: border-box; margin-inline: auto; padding-block-end: var(--levels-surface-padding, 1em); background: var(--color-mid); }
+.dock .jump { align-self: center; }
+.dock #stop { align-self: center; }
+.chips { display: flex; flex-wrap: wrap; gap: 0.5em; }
+.chips:empty { display: none; }
+.chip-file { display: inline-flex; align-items: center; gap: 0.25em; }

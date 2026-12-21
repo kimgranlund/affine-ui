@@ -16,7 +16,7 @@ const at = (v: string) => `ui-menu-item[value="${v}"]`;
 const menu = (id: string) => `ui-menu[for="k-${id}"]:state(open)`;
 const none = { [menu('file')]: false, [menu('edit')]: false, [menu('view')]: false };
 
-/** <ui-menubar>. Authoring and consuming rules: ../../CLAUDE.md */
+/** <ui-menubar>. Authoring and consuming rules: ../../CONTEXT.md */
 export default defineComponent({
   id: "menubar",
   tag: "ui-menubar",
@@ -39,13 +39,14 @@ export default defineComponent({
   states: [],
   provides: [],
   consumes: [],
-  tokens: [],
+  tokens: ["--control-text-edge"],
   colors: [],
   properties: [
     { name: "--menubar-gap", default: "0px", note: "Between bar items. 0, so the bar items touch as a menu's rows do: an input, not a derived length." },
+    { name: "--menubar-item-end-width", default: "var(--control-text-edge, 0.875em)", note: "A bar item's empty end: its text sits 2M from the item's edge, as a text control's does (D112), where a row in a menu's list sits M in beside the list's padding and border." },
   ],
   a11y: { role: "menubar (on the element); each bar item is a menuitem, and each that has a menu gets aria-haspopup=menu, aria-expanded and aria-controls from it", name: "aria-label or aria-labelledby on the element, written by the author.", keys: KEYS,
-    pattern: { name: "Menu and Menubar", url: "https://www.w3.org/WAI/ARIA/apg/patterns/menubar/" },
+    apgPattern: { name: "Menu and Menubar", url: "https://www.w3.org/WAI/ARIA/apg/patterns/menubar/" },
     tabStops: 1,
     keymap: [
       { says: KEYS[0], markup: B, start: "tab", keys: ["ArrowRight"], expect: { focus: at("edit"), active: at("edit"), states: none } },
@@ -82,7 +83,7 @@ export default defineComponent({
     "One bar item is the Tab stop: the one last focused, else the first enabled one (core/roving.js). A disabled bar item is skipped by the arrows, Home, End and typeahead, and opens nothing; a bar item that is not drawn (its own hidden, or a hidden ancestor) is never focused, typed to or moved to. When the focused bar item is removed, focus moves to the enabled bar item now at its place, else the nearest one before it.",
     "Enter and Space on a bar item click it: with a menu, the menu opens on its first item, or closes when open; without one, the page's click listener acts. A held key clicks once.",
     "Left and Right inside an open menu that no submenu took close every open menu of that bar item and move focus to the previous or next enabled bar item, wrapping, whose menu then opens on its first item; a bar item with no menu only takes focus. In a submenu Left closes the submenu, and Right on an item with a submenu opens it, as in ui-menu.",
-    "The pointer opens a bar item's menu with a click; moving over another bar item while one is open does not switch menus (no hover input is chosen). A press on another bar item closes the open menu and its click opens that item's.",
-    "Under a computed direction rtl, Left and Right on the bar and between open menus are logical, as core/roving.js reads them: Left is next. The menus are not built for right to left (their areas and their own Left and Right are physical; see menu.manifest.ts), so a right-to-left menubar is not supported.",
+    "The pointer opens a bar item's menu with a click; while one is open, the mouse moved onto another enabled bar item closes it and opens that item's, on its first item. Over a bar item with no menu, or with none open, a move does nothing; a touch or a pen never switches by moving. The first click on a bar item the mouse switched to keeps its menu open, and the next closes it. A press on another bar item closes the open menu and its click opens that item's.",
+    "Under a computed direction rtl, Left and Right on the bar and between open menus are logical, as core/roving.js reads them: Left is next. The menus are mirrored (menu.manifest.ts): each opens from its bar item's right edge, a submenu to the left, and in an open menu Left on an item with a submenu opens it and Right in the submenu closes it before the bar moves.",
   ],
 });

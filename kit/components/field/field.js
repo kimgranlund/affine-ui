@@ -7,13 +7,18 @@
  * (data-part="help") from its attributes, before and after what the author wrote; an author may write either
  * part instead. It wires them to the control inside: the label names it, the help describes it, and while the
  * control is invalid and the user is due to be told, the help shows the control's own message.
+ * `error` is a message the page knows and the control cannot (the server's "That email is already taken"): it shows in the same
+ * place from the start, and the control draws as invalid. It changes no validity and blocks no submit; the page takes it away.
+ * The control's own message comes before it.
  * The control is found by what it is: the first native input (not hidden), select or textarea inside, or the first
  * form-associated element that is not a ui-button (ui-checkbox, ui-switch, ui-radio-group, a kit text control).
  * layout puts the label above the control (stacked), beside it (inline) or out of sight (hidden: it still names
  * the control). Left at auto, a field takes the layout of the ui-field-group around it; field.css does that.
+ * An inline field less than two label columns wide is `narrow` and drawn stacked: decided by core/fit.js, read with the state off.
  */
 import { UIElement } from '../../core/element.js';
 import { signal } from '../../core/signals.js';
+import { fit, lengths } from '../../core/fit.js';
 
 const CONTROL = 'input:not([type="hidden"]), select, textarea';
 const NATIVE = 'input, select, textarea';
@@ -44,8 +49,11 @@ function settle(tag) {
 /** @param {Element} el @param {string} name @param {string | null} value */
 const put = (el, name, value) => { if (el.getAttribute(name) !== value) { if (value === null) el.removeAttribute(name); else el.setAttribute(name, value); } };
 
+/** @type {WeakMap<Element, Element>} The field that drew a control as invalid for its `error`. */
+const markedBy = new WeakMap();
+
 export class UIField extends UIElement {
-  static props = { label: String, help: String, layout: { type: String, values: ['auto', 'stacked', 'inline', 'hidden'], default: 'auto' } };
+  static props = { label: String, help: String, error: String, layout: { type: String, values: ['auto', 'stacked', 'inline', 'hidden'], default: 'auto' } };
   static parts = {
     label: { tag: 'label', at: /** @type {const} */ ('start') },
     help: { tag: 'div', at: /** @type {const} */ ('end'), attrs: { 'aria-live': 'polite' } },
@@ -60,6 +68,8 @@ export class UIField extends UIElement {
   #wrote = new WeakMap();
   /** @type {{ el: Element, value: string } | null} The control this field gave an aria-labelledby, and what it gave. */
   #given = null;
+  /** @type {any} The control this field drew as invalid for its `error`. */
+  #marked = null;
 
   /** The control this field belongs to, and not one in a field nested inside it. @returns {any} */
   get control() {
@@ -84,15 +94,53 @@ export class UIField extends UIElement {
     return told ? control.validationMessage || '' : '';
   }
 
+  /** Draws one control as invalid for this field's `error`, and the one drawn before it, if another, as it was. @param {any} control The control, or null for none. */
+  #mark(control) {
+    const before = this.#marked;
+    if (before === control) return;
+    this.#marked = null;
+    // A control moved to another field may be that field's already: only the last to mark it takes the mark off.
+    if (before && markedBy.get(before) === this) {
+      markedBy.delete(before);
+      if (typeof before.markInvalid === 'function') before.markInvalid(false);
+      else if (before.getAttribute('aria-invalid') === 'true') before.removeAttribute('aria-invalid');
+    }
+    if (!control) return;
+    if (typeof control.markInvalid === 'function') control.markInvalid(true);
+    else if (!control.hasAttribute('aria-invalid')) control.setAttribute('aria-invalid', 'true');
+    else if (!markedBy.has(control)) return; // the author's own: not the field's to take away
+    markedBy.set(control, this);
+    this.#marked = control;
+  }
+
+  /** Less than two label columns wide, so the control would get less room than its label; read while it is drawn inline. More than a pixel less: a column set to half the field is a fraction off it.
+   *  A box sized by its content (a popover, a row) may be that small with room to spare, so the private :state(asking) asks for a control as wide as the label, for the length of the read: a box that grows to give it is not narrow. */
+  #narrow() {
+    const s = getComputedStyle(this);
+    const short = () => { const width = lengths(this)?.inside.width; return width !== undefined && 2 * parseFloat(s.gridTemplateColumns) - width > 1; };
+    if (s.display !== 'grid' || !short()) return false;
+    this.state('asking', true);
+    try { return short(); } finally { this.state('asking', false); }
+  }
+
   connected() {
     const self = /** @type {any} */ (this);
+    // Inline, by its own layout or a group's: only then is the field measured. Each group around it is heard, whichever sets the layout.
+    const groups = signal(0);
+    for (let g = this.parentElement?.closest('ui-field-group'); g; g = g.parentElement?.closest('ui-field-group')) this.observe(g, { attributes: true, attributeFilter: ['layout'] }, undefined, { count: groups, shared: true });
+    const inline = this.computed(() => { groups.value; return self.layout === 'inline' || (self.layout === 'auto' && !!this.closest('ui-field-group[layout="inline"]')); });
+    this.effect(() => {
+      if (!inline.value) { this.state('narrow', false); return; }
+      return fit(this, { neutral: () => this.state('narrow', false), read: () => this.#narrow(), write: (narrow) => this.state('narrow', narrow), mutations: { attributes: true, attributeFilter: ['style', 'class'] } });
+    });
     const later = () => queueMicrotask(() => { this.#tick.value++; });
     for (const type of ['input', 'change', 'focusout']) this.listen(this, type, later);
     this.listen(this, 'invalid', later, { capture: true });
     this.listen(this.ownerDocument, 'reset', later, { capture: true });
-    const observer = new MutationObserver(later);
-    observer.observe(this, { childList: true, subtree: true });
-    this.effect(() => () => observer.disconnect());
+    this.observe(this, { childList: true, subtree: true }, later);
+
+    // The connection's end: a control the page keeps when its field goes is not left drawn as invalid. A reconnect marks it again.
+    this.effect(() => () => this.#mark(null));
 
     // The undefined elements this connection has waited for, once each. A defined tag can still hold one for a moment (the field connects before its children upgrade)
     // or for good (the upgrade threw): waiting again and again for the same one would never end.
@@ -109,7 +157,8 @@ export class UIField extends UIElement {
       if (text && label) { if (label.textContent !== text) label.textContent = text; label.hidden = false; }
       else if (label?.hasAttribute('data-created')) /** @type {HTMLElement} */ (label).hidden = true;
 
-      const error = this.#error(control);
+      const error = this.#error(control) || self.error;
+      this.#mark(self.error ? control : null);
       const said = error || self.help;
       const help = said ? this.ensurePart('help') : this.querySelector(':scope > [data-part="help"]');
       if (help) {

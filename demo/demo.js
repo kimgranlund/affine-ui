@@ -4,6 +4,7 @@ import { UIElement, define } from '../kit/core/element.js';
 import { UIFormElement } from '../kit/core/form.js';
 import { html, repeat } from '../kit/core/html.js';
 import { openDialog } from '../kit/core/dialog.js';
+import { startLens } from '../kit/core/lens.js';
 import '../kit/components/icon/icon.define.js';
 import '../kit/components/button/button.define.js';
 import '../kit/components/field/field.define.js';
@@ -17,11 +18,13 @@ import '../kit/components/slider/slider.define.js';
 import '../kit/components/checkbox/checkbox.define.js';
 import '../kit/components/switch/switch.define.js';
 import '../kit/components/radio-group/radio-group.define.js';
+import '../kit/components/checkbox-group/checkbox-group.define.js';
 import '../kit/components/radio/radio.define.js';
 import '../kit/components/stack/stack.define.js';
 import '../kit/components/card/card.define.js';
 import '../kit/components/join/join.define.js';
 import '../kit/components/tier/tier.define.js';
+import '../kit/components/locale/locale.define.js';
 import '../kit/components/popover/popover.define.js';
 import '../kit/components/tooltip/tooltip.define.js';
 import '../kit/components/hover-card/hover-card.define.js';
@@ -49,8 +52,14 @@ import '../kit/components/avatar/avatar.define.js';
 import '../kit/components/progress/progress.define.js';
 import '../kit/components/spinner/spinner.define.js';
 import '../kit/components/splitter/splitter.define.js';
+import '../kit/components/upload/upload.define.js';
+import '../kit/components/list/list.define.js';
+import '../kit/components/text/text.define.js';
+import '../kit/components/image/image.define.js';
 import '../kit/blocks/command/command.define.js';
+import '../kit/blocks/composer/composer.define.js';
 import '../kit/blocks/nav-menu/nav-menu.define.js';
+import '../kit/blocks/dialog/dialog.define.js';
 import { toast } from '../kit/core/toast.js';
 import { TierContext } from '../kit/components/tier/tier.js';
 
@@ -88,7 +97,9 @@ define('demo-rating', DemoRating);
 /* Page wiring: plain DOM, since the components are plain elements. */
 const form = document.querySelector('#signup');
 const out = document.querySelector('#out');
-const show = (note) => { out.textContent = `${note}\n${JSON.stringify(Object.fromEntries(new FormData(form)), null, 2)}`; };
+/* A file is shown by its name; several under one name make a list. */
+const shown = (f) => { const o = {}; for (const [k, v] of new FormData(f)) { const x = v instanceof File ? v.name : v; o[k] = k in o ? [].concat(o[k], x) : x; } return o; };
+const show = (note) => { out.textContent = `${note}\n${JSON.stringify(shown(form), null, 2)}`; };
 form.addEventListener('submit', (e) => { e.preventDefault(); show('Submitted:'); });
 form.addEventListener('change', () => show('Form data now:'));
 form.addEventListener('reset', () => queueMicrotask(() => show('Reset to:')));
@@ -112,7 +123,7 @@ document.querySelector('#scheme').addEventListener('change', (e) => {
   if (mode === 'system') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', mode);
 });
 
-/* The dialog recipe: openDialog resolves to the button pressed, or '' on Escape. */
+/* The dialog pattern: openDialog resolves to the button pressed, or '' on Escape. */
 document.querySelector('#open-dialog').addEventListener('click', async () => {
   const answer = await openDialog(document.querySelector('#demo-dialog'));
   document.querySelector('#dialog-answer').textContent = `Answer: ${answer || 'Escape'}`;
@@ -142,6 +153,10 @@ document.querySelector('#toast-btn').addEventListener('click', async () => {
   const how = await toast('Draft saved.', { action: 'Undo', timeout: 8000 });
   overlayOut.textContent = `The toast ended by: ${how}`;
 });
+/* Status: a toast in each tone; only the critical one is announced assertively (kit/core/toast.js). */
+document.querySelector('#tones-btn').addEventListener('click', () => {
+  for (const [tone, text] of [['critical', 'Upload failed.'], ['warning', 'Storage nearly full.'], ['success', 'Published.'], ['information', 'A new version is ready.']]) toast(text, { tone, timeout: 8000 });
+});
 document.querySelector('#open-drawer').addEventListener('click', async () => {
   const answer = await openDialog(document.querySelector('#demo-drawer'));
   overlayOut.textContent = `The drawer answered: ${answer || 'Escape'}`;
@@ -150,6 +165,10 @@ document.querySelector('#open-drawer').addEventListener('click', async () => {
 /* Pickers, dates: the tree and the calendar report what they hold. */
 document.querySelector('#files').addEventListener('change', (e) => { if (e.target.localName === 'ui-tree') document.querySelector('#tree-out').textContent = `Selected: ${e.target.value}`; });
 document.querySelector('#cal').addEventListener('change', (e) => { document.querySelector('#cal-out').textContent = `Chosen: ${e.target.value}`; });
+
+/* The composer: what it fires is written under it. */
+const composerOut = document.querySelector('#composer-out');
+for (const type of ['submit', 'tool', 'dictate', 'voice']) document.querySelector('#composer-demo').addEventListener(type, (e) => { composerOut.textContent = `${type}: ${JSON.stringify(e.detail ?? {})}`; });
 
 /* The command palette: Ctrl+K or Cmd+K opens it, and `command` says which was run. */
 const palette = document.querySelector('#palette');
@@ -162,3 +181,6 @@ palette.addEventListener('command', (e) => {
   if (value === 'dark' || value === 'light') { document.documentElement.setAttribute('data-theme', value); document.querySelector('#scheme').value = value; }
   else if (document.getElementById(value)) location.hash = value;
 });
+
+/* Liquid Glass's lens (kit/core/lens.js): where a region of the page names data-material="liquid-glass", its glass bends what is behind it at the rim, in Chromium. */
+startLens({ attribute: 'data-material', value: 'liquid-glass' });

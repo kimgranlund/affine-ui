@@ -4,7 +4,11 @@
  * <ui-menu for="file"><ui-menu-item value="new">New</ui-menu-item><hr><ui-menu-item value="close">Close</ui-menu-item></ui-menu>
  * The APG menu button and menu. The element is the menu: role menu, popover="auto", placed by CSS anchor positioning
  * (../../core/popup.js) under its trigger, the element whose id is `for`, or, for a submenu (a ui-menu inside a ui-menu-item),
- * at the end of that item. It holds ui-menu-item elements, hr separators and div role=group, and nothing in it is moved or copied.
+ * at the end of that item (mirrored under :dir(rtl): from the trigger's right edge, a submenu to the left; under rtl the place its
+ * fallbacks reach is read at the open, and again while it is open (D239), and marked :state(flush), :state(above) or :state(capped), which menu.css makes its own rule; left to right, a menu that
+ * fits neither below nor above is marked capped, and above where it has more room, L-516). It holds ui-menu-item elements, hr separators and div role=group, and nothing in it is moved or copied.
+ * A group may start with a label, a child marked data-part="label" (D166): set as a kicker, not an item (no focus, not in roving or typeahead), and it names its group
+ * (aria-labelledby, written here unless the author named the group with aria-label or aria-labelledby, and taken back when the label leaves).
  *
  * `open` is a property only, and state, not a change key: it always says whether the menu is showing. setOpen(open), close() and
  * openAt(x, y) are actions on it and fire no beforechange. items() lists its own items for an agent.
@@ -12,29 +16,45 @@
  * id it has; a trigger added or replaced in between is not found until then. It gets aria-haspopup="menu" (unless the author wrote one), aria-expanded
  * and aria-controls (../../core/disclosure.js); the menu gets aria-labelledby the trigger (unless the author named it).
  *   Activating the trigger (a click, or Enter or Space on a button) toggles the menu, open on the first item; Down opens on the
- *   first item, Up on the last. A submenu's trigger, its item: a click, Enter, Space or Right opens it on its first item.
+ *   first item, Up on the last. A submenu's trigger, its item: a click, Enter, Space or Right (Left under rtl) opens it on its first item.
  *   A trigger that is disabled (:disabled, isDisabled, disabled or aria-disabled="true") opens nothing.
- * openAt(x, y): opens at a point in viewport coordinates (the --popup-x and --popup-y channels, slid inside the viewport),
+ * openAt(x, y): opens at a point in viewport coordinates, its left edge there (its right edge under rtl), through the --popup-x and
+ *   --popup-y channels, slid inside the viewport,
  *   with no anchor; :state(point). Focus goes back on close to what held it before.
  * Open: focus is on one of its own items (../../core/roving.js, focus mode, wrap; disabled items skipped): Up and Down, Home and End,
  * typeahead (../../core/typeahead.js; each menu its own, so a submenu's keys are its own). Enter on an item clicks it; Space on a
  * checkbox or radio item clicks it and the menu stays open, on any other item it is Enter. A click on an enabled item that holds no
  * submenu closes the whole chain of menus with focus on the root's trigger, unless a listener prevented the click. Right on an item
- * with a submenu opens it; Left in a submenu closes it with focus on its item. Escape, heard on the menu (bubbling, so a control
+ * with a submenu opens it; Left in a submenu closes it with focus on its item (the two swapped under rtl, read by :dir() at each key). Escape, heard on the menu (bubbling, so a control
  * inside that handles its own Escape keeps it), closes this menu only, focus back on its trigger or item, and is prevented, so an open
  * modal dialog stays open. Tab closes the whole chain: focus goes to the root's trigger, and the Tab moves on from there.
  * A press outside, or focus leaving the menu, its trigger and its submenus, closes it (../../core/dismiss.js, escape off; the
  * browser's light dismiss of popover="auto" too). A pointer moving over an enabled item focuses it.
+ * A mouse resting on an item with a submenu opens the submenu (OPEN_AFTER) and leaves focus on the item: a click, Enter or Right then moves into it. On its way to an open
+ * submenu the pointer may cross the items between: while it is inside the triangle from where it left the submenu's item to the submenu's near side they take no focus, so it stays open; stopped there (GIVE_UP_AFTER) the item under it takes over.
  */
 import { UIElement } from '../../core/element.js';
 import { signal, untracked } from '../../core/signals.js';
-import { anchorPopup, showPopup, onToggle } from '../../core/popup.js';
-import { roving } from '../../core/roving.js';
+import { anchorPopup, showPopup, onToggle, stepWidth, followRoom } from '../../core/popup.js';
+import { roving, drawnIn, disabledOf } from '../../core/roving.js';
 import { typeahead } from '../../core/typeahead.js';
 import { disclosure } from '../../core/disclosure.js';
 import { dismissable } from '../../core/dismiss.js';
 
 let serial = 0;
+/** How long a mouse stays on an item before its submenu opens, in ms: long enough that a pointer passing down the menu opens none, short enough to feel at once. An input. */
+const OPEN_AFTER = 100;
+/** How long a pointer that was heading for an open submenu may rest on another item before that item takes over, in ms: a slow hand's pause on the way. An input. */
+const GIVE_UP_AFTER = 300;
+/** Whether going from `a` to `b` heads for the box: `a` lies beside it, and `b` inside the triangle from `a` to the two ends of the box's near side. @param {{ x: number, y: number }} a @param {{ x: number, y: number }} b @param {DOMRect} box */
+const headsFor = (a, b, box) => {
+  const side = a.x <= box.left ? box.left : a.x >= box.right ? box.right : null;
+  if (side === null || side === a.x) return false;
+  const t = (b.x - a.x) / (side - a.x); // how far across, 0 at a, 1 at the box's side
+  return t > 0 && t <= 1 && b.y >= a.y + (box.top - a.y) * t && b.y <= a.y + (box.bottom - a.y) * t;
+};
+/** The states #pin writes at the open and after, the place its fallbacks would reach (menu.css): flush and above under rtl, capped (with above) in both directions. */
+const PINS = ['flush', 'above', 'capped'];
 /** @param {Element} el @param {string} name @param {string | null} value */
 const put = (el, name, value) => { if (el.getAttribute(name) !== value) { if (value === null) el.removeAttribute(name); else el.setAttribute(name, value); } };
 /** @param {Element} t */
@@ -46,14 +66,16 @@ export class UIMenu extends UIElement {
   static role = 'menu';
   static props = {
     for: String,
+    flush: Boolean,
+    open: { type: Boolean, attribute: false },
     side: { type: String, values: ['below', 'end'], default: 'below' },
   };
   /** What an agent sees and may do (AgentDescriptor, ../../core/element.js): `open` is state, not a change key, so there is no `key`. */
   static agent = Object.freeze({ component: 'menu', state: Object.freeze(['open']), actions: Object.freeze(['setOpen', 'close']), items: 'items' });
 
   #open = signal(false);
-  /** Where focus starts when it opens: the first or the last enabled item. */
-  #start = /** @type {'first' | 'last'} */ ('first');
+  /** Where focus starts when it opens: the first or the last enabled item, or nowhere new (a submenu a resting pointer opened: focus stays on its item). */
+  #start = /** @type {'first' | 'last' | 'none'} */ ('first');
   /** A point from openAt, null when anchored. @type {{ x: number, y: number } | null} */
   #point = null;
   /** What held focus when it was opened at a point. @type {HTMLElement | null} */
@@ -70,12 +92,12 @@ export class UIMenu extends UIElement {
 
   /** Its own items, in order: children, and children of a div role=group; not a submenu's, and none that is not drawn (its own hidden, or a group's). @returns {HTMLElement[]} */
   #items() {
-    return /** @type {HTMLElement[]} */ ([...this.querySelectorAll(':scope > ui-menu-item, :scope > [role="group"] > ui-menu-item')].filter((i) => { const h = i.closest('[hidden]'); return !h || h === this || !this.contains(h); }));
+    return /** @type {HTMLElement[]} */ ([...this.querySelectorAll(':scope > ui-menu-item, :scope > [role="group"] > ui-menu-item')].filter((i) => drawnIn(this, i)));
   }
   /** The item of this menu an event is on: the nearest item or menu round the target, when it is an item of this one. A target on a submenu's own box (its padding, a separator, a group) is no item of either menu. @param {EventTarget | null} t @returns {HTMLElement | null} */
   #own(t) { const near = t instanceof Element ? t.closest('ui-menu-item, ui-menu') : null; return near && isItem(near) && near.closest('ui-menu') === this ? /** @type {HTMLElement} */ (near) : null; }
   /** @param {HTMLElement} i */
-  #off(i) { return !!(/** @type {any} */ (i).disabled ?? i.hasAttribute('disabled')); }
+  #off(i) { return disabledOf(i); }
 
   /** Whether it is showing. Setting it does nothing while its trigger is disabled. */
   get open() { return this.#open.value; }
@@ -133,6 +155,20 @@ export class UIMenu extends UIElement {
     // Its side: the attribute's, else end for a submenu.
     this.effect(() => { const side = self.side; this.state('end', this.hasAttribute('side') ? side === 'end' : !!this.parentItem); });
 
+    // A group's label names it (D166), unless the author named the group; the name is taken back when the label leaves.
+    const named = new WeakMap();
+    const nameGroups = () => {
+      for (const group of this.querySelectorAll(':scope > [role="group"]')) {
+        const label = group.querySelector(':scope > [data-part="label"]'), ours = named.get(group);
+        if (label && !group.hasAttribute('aria-label') && (!group.hasAttribute('aria-labelledby') || ours)) {
+          if (!label.id) label.id = `ui-menu-label-${++serial}`;
+          put(group, 'aria-labelledby', label.id); named.set(group, label.id);
+        } else if (ours && !label) { if (group.getAttribute('aria-labelledby') === ours) group.removeAttribute('aria-labelledby'); named.delete(group); }
+      }
+    };
+    this.effect(() => { nameGroups(); });
+    this.observe(this, { childList: true, subtree: true }, nameGroups);
+
     // The trigger and its wiring.
     this.effect(() => { self.for; untracked(() => this.#resolve()); });
     this.effect(() => {
@@ -155,14 +191,21 @@ export class UIMenu extends UIElement {
             // A press on the trigger of an open menu: the light dismiss has hidden it at the release, but `open` follows only at its
             // toggle event, a task later, so it still reads true here and the click closes, not reopens.
             const was = this.#open.peek();
-            if (sub) { if (!this.#open.peek()) this.#openOn('first'); else this.#items().find((i) => !this.#off(i))?.focus(); return; }
+            if (sub) {
+              if (!was) { this.#openOn('first'); return; }
+              // The same for an open submenu: the press on its item, outside its box, has hidden it. It is shown again where it stood (its anchor and its layer are still set).
+              if (!this.matches(':popover-open')) showPopup(this).catch(() => {});
+              this.#items().find((i) => !this.#off(i))?.focus();
+              return;
+            }
             if (was) this.#hide(); else this.#openOn('first');
           },
         });
         t.addEventListener('keydown', (/** @type {KeyboardEvent} */ event) => {
           if (event.target !== t || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || off(t)) return;
           const k = event.key;
-          if (sub ? k !== 'ArrowRight' : k !== 'ArrowDown' && k !== 'ArrowUp') return;
+          // A submenu opens on the side it is drawn: Right, or Left under rtl (its own :dir(), as its CSS reads it).
+          if (sub ? k !== (this.matches(':dir(rtl)') ? 'ArrowLeft' : 'ArrowRight') : k !== 'ArrowDown' && k !== 'ArrowUp') return;
           event.preventDefault();
           event.stopPropagation();
           this.#openOn(k === 'ArrowUp' ? 'last' : 'first');
@@ -188,22 +231,35 @@ export class UIMenu extends UIElement {
         let release = () => {};
         if (point) { this.style.setProperty('--popup-x', `${point.x}px`); this.style.setProperty('--popup-y', `${point.y}px`); this.state('point', true); }
         else if (anchor?.isConnected) release = anchorPopup(this, anchor);
+        // A submenu steps off its item by its parent menu's own padding and border (each list knows its own), read here and written for the CSS as --popup-x.
+        const parent = this.parentItem?.closest('ui-menu');
+        if (!point && parent && this.matches(':state(end)')) { const cs = getComputedStyle(parent), side = this.matches(':dir(rtl)') ? 'Right' : 'Left', v = `${parseFloat(cs[`padding${side}`]) + parseFloat(cs[`border${side}Width`])}px`; if (this.style.getPropertyValue('--popup-x') !== v) this.style.setProperty('--popup-x', v); }
         showPopup(this).catch(() => {});
         if (!this.matches(':popover-open')) { release(); this.#endPoint(); this.#open.value = false; return; }
+        stepWidth(this);
+        // Under rtl its fallbacks' place becomes its own rule (menu.css): read where they put it and mark it, so no fallback is in use.
+        // Left to right only a menu that covers its trigger is marked (capped, and above where it has more room; L-516).
+        const pinned = !point && !!anchor && !this.matches(':state(end)');
+        if (pinned) this.#pin(/** @type {HTMLElement} */ (anchor));
+        const unfollow = pinned ? followRoom(this, /** @type {HTMLElement} */ (anchor), () => this.#pin(/** @type {HTMLElement} */ (anchor))) : null;
         if (point) {
           const r = this.getBoundingClientRect(), w = document.documentElement.clientWidth, h = document.documentElement.clientHeight;
-          const x = Math.max(0, Math.min(point.x, w - r.width)), y = Math.max(0, Math.min(point.y, h - r.height));
+          // Under rtl its right edge is at the point, so it runs to the left of it (its own :dir(), as its CSS reads it).
+          const from = this.matches(':dir(rtl)') ? point.x - r.width : point.x;
+          const x = Math.max(0, Math.min(from, w - r.width)), y = Math.max(0, Math.min(point.y, h - r.height));
           if (x !== point.x) this.style.setProperty('--popup-x', `${x}px`);
           if (y !== point.y) this.style.setProperty('--popup-y', `${y}px`);
         }
         const undismiss = dismissable(this, { anchor: anchor ?? undefined, escape: false, onDismiss: () => this.#hide() });
         const on = this.#items().filter((i) => !this.#off(i));
-        const first = this.#start === 'last' ? on.at(-1) : on[0];
+        const first = this.#start === 'none' ? null : this.#start === 'last' ? on.at(-1) : on[0];
         if (first) this.#focus(first);
         return () => {
+          unfollow?.();
           undismiss();
           release();
           if (this.matches(':popover-open')) this.hidePopover();
+          if (pinned) for (const p of PINS) this.state(p, false);
           // Only the point it opened at: openAt() on an open menu has already put its own.
           if (this.#point === point) this.#endPoint();
         };
@@ -226,7 +282,7 @@ export class UIMenu extends UIElement {
       } else if (k === 'Escape') {
         event.preventDefault();
         this.#closeTo(this.#back());
-      } else if (k === 'ArrowLeft' && this.parentItem) {
+      } else if (k === (this.matches(':dir(rtl)') ? 'ArrowRight' : 'ArrowLeft') && this.parentItem) {
         event.preventDefault();
         this.#closeTo(this.parentItem);
       } else if (k === 'Tab') {
@@ -240,17 +296,38 @@ export class UIMenu extends UIElement {
       this.#closeAfterClick();
     });
     // The pointer moving over an enabled item focuses it; a press on the menu's own padding or a separator keeps focus where it is.
+    // A mouse resting on an item opens its submenu; one heading for an open submenu keeps it open across the items between (`from` is the last place an item took focus from).
+    let resting = 0, aiming = 0, waits = /** @type {HTMLElement | null} */ (null), from = /** @type {{ x: number, y: number } | null} */ (null);
+    const stop = () => { clearTimeout(resting); clearTimeout(aiming); resting = aiming = 0; waits = null; };
+    const here = (/** @type {HTMLElement} */ item) => this.#open.peek() && item.isConnected && !this.#off(item) && item.matches(':hover');
+    const rest = (/** @type {HTMLElement} */ item) => {
+      const sub = /** @type {any} */ (item).submenu;
+      if (waits === item || !(sub instanceof UIMenu) || sub.open) return;
+      waits = item;
+      resting = setTimeout(() => { waits = null; if (here(item) && document.activeElement === item && !sub.open) { sub.#point = null; sub.#start = 'none'; sub.#open.value = true; } }, OPEN_AFTER);
+    };
+    this.listen(this, 'pointerleave', () => { stop(); from = null; });
+    this.listen(this, 'keydown', stop, { capture: true });
+    this.effect(() => { if (!this.#open.value) { stop(); from = null; } });
+    this.use(() => stop);
     this.listen(this, 'pointermove', (/** @type {PointerEvent} */ event) => {
       // A mouse that did not move (the menu opened or scrolled under a resting pointer) is not a move, as for ui-option.
       if (event.pointerType === 'mouse' && event.movementX === 0 && event.movementY === 0) return;
-      const item = this.#own(event.target);
-      if (item && !this.#off(item) && document.activeElement !== item) this.#focus(item);
+      const item = this.#own(event.target), was = from, at = { x: event.clientX, y: event.clientY };
+      if (item !== waits) stop(); else clearTimeout(aiming);
+      if (!item || this.#off(item)) { from = at; return; }
+      const take = () => { from = at; if (document.activeElement !== item) this.#focus(item); if (event.pointerType === 'mouse') rest(item); };
+      if (event.pointerType === 'mouse' && was) {
+        const open = this.#items().find((i) => i !== item && /** @type {any} */ (i).submenu?.open);
+        if (open && headsFor(was, at, /** @type {any} */ (open).submenu.getBoundingClientRect())) { aiming = setTimeout(() => { if (here(item)) take(); }, GIVE_UP_AFTER); return; }
+      }
+      take();
     });
     this.listen(this, 'mousedown', (/** @type {MouseEvent} */ event) => { if (event.target instanceof Element && event.target.closest('ui-menu') === this && !this.#own(event.target)) event.preventDefault(); });
     // The focused item removed while open: focus goes to the enabled item now at its place, else the last one before it.
     let focused = /** @type {{ item: HTMLElement, at: number } | null} */ (null);
     this.listen(this, 'focusin', (/** @type {FocusEvent} */ event) => { const item = this.#own(event.target); if (item && event.target === item) focused = { item, at: this.#items().indexOf(item) }; });
-    const gone = new MutationObserver(() => {
+    this.observe(this, { childList: true, subtree: true }, () => {
       if (!focused || focused.item.isConnected && this.contains(focused.item) || !this.#open.peek()) return;
       const a = document.activeElement;
       if (a && a !== document.body && this.#root().contains(a)) return;
@@ -259,8 +336,6 @@ export class UIMenu extends UIElement {
       focused = null;
       to?.focus();
     });
-    gone.observe(this, { childList: true, subtree: true });
-    this.effect(() => () => gone.disconnect());
   }
 
   /** Opens on its first or last enabled item, or moves there when it is open already. @param {'first' | 'last'} start */
@@ -282,6 +357,21 @@ export class UIMenu extends UIElement {
   attributeChangedCallback(attribute, before, text) {
     super.attributeChangedCallback(attribute, before, text);
     if (attribute === 'for' && this.isConnected) this.#resolve();
+  }
+
+  /** At the open, and again while it is open (followRoom, D239): where its fallbacks put it against its trigger, as states (menu.css turns each into its own rule). Under rtl, flush: its right edge is not
+   * the trigger's; above: it ends above the trigger's top. In both directions, capped: it fits neither side, so a fallback slid it over its trigger; it takes
+   * the side with more room instead, above with above, running to the viewport's edge there (L-516); so does one that runs past the viewport's top or bottom. @param {HTMLElement} anchor */
+  #pin(anchor) {
+    for (const p of PINS) this.state(p, false);
+    const a = anchor.getBoundingClientRect(), m = this.getBoundingClientRect(), h = document.documentElement.clientHeight;
+    const above = m.bottom <= a.top + 0.5, below = m.top >= a.bottom - 0.5, rtl = this.matches(':dir(rtl)');
+    const seen = a.bottom > 0 && a.top < h; // a trigger scrolled out of view has no side to take
+    const capped = seen && ((!above && !below) || m.top < -0.5 || m.bottom > h + 0.5);
+    // Capped, flush is also read from its width: where no try fit, its base place runs past the left edge (L-519).
+    if (rtl) this.state('flush', Math.abs(m.right - a.right) > 0.5 || (capped && m.width > a.right + 0.5));
+    this.state('capped', capped);
+    this.state('above', capped ? a.top > h - a.bottom : rtl && above && !below);
   }
 
   #endPoint() {

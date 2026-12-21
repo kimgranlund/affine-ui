@@ -1,61 +1,190 @@
-/* <ui-button>: H tall; text two margins from an edge, an icon box one.
-   Source of this component's look. Contract: button.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
+/* <ui-button>: H tall, an end at each side and the label between them, one line of inline content (D85, D86, docs/model.md "End cells").
+   Source of this component's look. Contract: button.manifest.ts. A page links this file, after its base's; see kit/CONTEXT.md. */
 
-/* CSS cannot see a text node, so the button never learns which child is at an edge: it pads the text edge on
-   both sides, and every icon directly in it pulls in by one margin on each side of its box. The gap is the
-   gutter plus that pull, so a label still sits one gutter from an icon's box, and an icon alone makes a square. */
+/* The label is the author's children as they are, in normal inline flow (L-093): text and inline elements mixed in any order on one line,
+   the spaces between them kept, as in a paragraph. A grid or a flex box would make each text run and each element an item of its own and drop
+   the spaces beside them, so the button is a block container: the line is centred in the inline axis by text-align, and in the block axis it
+   is the content box, H less two borders tall (L-095). An end that holds nothing is an empty inline pseudo-element padded half the height less the border, on every corner (pill,
+   rounded or square): the label starts at H / 2; white space beside it is at the line's edge and not drawn. It is isolated so that bidi
+   reordering keeps it at its own end in a right-to-left line. An end that holds an icon (the class marks it, :state(icon-start) and
+   :state(icon-end), since CSS cannot see a text node) puts that icon in a cell at its end, H less two borders, a square inside the border (a start icon
+   floats; an end icon is pinned, since a float after a too-wide label drops below the line, L-094), so the label starts at H − B and the
+   glyph sits exactly on H / 2 (L-100); the icon is out of the line, so white space beside it is not drawn
+   either. One icon alone is a square, H less two borders, centred, its glyph exactly on H / 2. An icon's box is one line
+   tall and sits at the line's top, so its glyph is centred on the label's line. The button has no padding and no gap of its own. Size sm, a nested control, is the same layout at its own height (L-114).
+   A tracked label (--button-letter-spacing) adds the spacing after its last letter too, so the label starts indented by the same spacing
+   (text-indent), and its letters sit centred; never a negative margin (D42). One icon alone has no label to balance: its indent is 0, so it is the same square under any tracking. */
+/* In a join (L-141) a md button's rim layer runs 12% past each side the join squares off, so its diagonal leaves no tick at the joint. */
 @layer kit {
   /* tokens */
   ui-button {
     --_button-height: var(--button-height, var(--control-height, 2.375em));
-    --_button-padding-inline: var(--button-padding-inline, calc(var(--text-edge, 0.875em) - var(--border, 1px)));
-    --_button-gap: var(--button-gap, calc(var(--gutter, 0.4375em) + var(--margin, 0.4375em)));
-    --_button-icon-margin: var(--button-icon-margin, calc(-1 * var(--margin, 0.4375em)));
-    --_button-radius: var(--button-radius, var(--control-radius, 0.625em));
-    --_button-border-width: var(--button-border-width, var(--border, 1px));
-    --_button-border-color: var(--button-border-color, var(--color-edge, lightgray));
-    --_button-bg: var(--button-bg, var(--color-bench, white));
+    --_button-cell-width: var(--button-cell-width, calc(var(--control-end-cell-share, 1) * var(--_button-height) - 2 * var(--_button-border-width)));
+    --_button-end-width: var(--button-end-width, calc(var(--control-end-empty-share, 0.5) * var(--_button-height) - var(--_button-border-width)));
+    --_button-radius: var(--button-radius, var(--radius-control, 0.625em));
+    --_button-corner-shape: var(--button-corner-shape, var(--radius-corner-style, round));
+    --_button-border-width: var(--button-border-width, var(--control-border, 1px));
+    --_button-border-color: var(--button-border-color, var(--materials-relief-lifted-edge, var(--color-edge, lightgray)));
+    --_button-up-bg: var(--button-up-bg, light-dark(color-mix(in oklab, var(--color-fill-up, var(--color-over-1, white)) var(--materials-relief-lifted-face), transparent), color-mix(in oklab, var(--color-fill-up, var(--color-over-1, white)) var(--materials-relief-lifted-face-dark), transparent)));
+    --_button-bg: var(--button-bg, var(--_button-up-bg, var(--materials-relief-lifted-ground, var(--color-over-1, white))));
     --_button-fg: var(--button-fg, var(--color-ink, black));
-    --_button-focus-ring: var(--button-focus-ring, var(--focus-ring, 2px solid deepskyblue));
-    --_button-sm-min-width: var(--button-sm-min-width, var(--nested-height, calc(24em / 14)));
-    --_button-sm-font-size: var(--button-sm-font-size, var(--text-label, 0.875em));
-    --_button-primary-bg: var(--button-primary-bg, var(--color-accent, skyblue));
-    --_button-primary-border-color: var(--button-primary-border-color, var(--color-accent, skyblue));
+    --_button-focus-ring: var(--button-focus-ring, var(--color-focus-ring, 2px solid steelblue));
+    --_button-sm-min-width: var(--button-sm-min-width, var(--small-nested-height, calc(24em / 14)));
+    --_button-sm-font-size: var(--button-sm-font-size, var(--type-label, 0.875em));
+    --_button-primary-bg: var(--button-primary-bg, var(--color-accent, cornflowerblue));
+    --_button-primary-border-color: var(--button-primary-border-color, var(--materials-relief-lifted-solid-edge, var(--_button-primary-bg)));
     --_button-primary-fg: var(--button-primary-fg, var(--color-on-accent, black));
     --_button-quiet-bg: var(--button-quiet-bg, transparent);
     --_button-quiet-border-color: var(--button-quiet-border-color, transparent);
+    --_button-text-bg: var(--button-text-bg, transparent);
+    --_button-text-border-color: var(--button-text-border-color, transparent);
+    --_button-text-border-width: var(--button-text-border-width, 0px);
+    --_button-text-end-width: var(--button-text-end-width, 0px);
+    --_button-text-radius: var(--button-text-radius, 0px);
+    --_button-text-fg: var(--button-text-fg, var(--color-muted, dimgray));
+    --_button-text-hover-fg: var(--button-text-hover-fg, var(--color-ink, black));
     --_button-pressed-bg: var(--button-pressed-bg, var(--color-tint, paleturquoise));
-    --_button-pressed-border-color: var(--button-pressed-border-color, var(--color-ink, black));
+    --_button-pressed-border-color: var(--button-pressed-border-color, var(--materials-relief-lifted-edge, var(--_button-pressed-bg)));
     --_button-quiet-pressed-bg: var(--button-quiet-pressed-bg, transparent);
     --_button-quiet-pressed-fg: var(--button-quiet-pressed-fg, var(--color-ink, black));
-    --_button-sm-height: var(--button-sm-height, var(--nested-height, calc(24em / 14)));
-    --_button-sm-padding-inline: var(--button-sm-padding-inline, var(--margin, 0.5em));
-    --_button-sm-gap: var(--button-sm-gap, calc(var(--gutter, 0.5em) / 2 + var(--margin, 0.5em)));
-    --_button-sm-radius: var(--button-sm-radius, var(--nested-radius, calc(3em / 14)));
-    --_button-sm-icon-margin: var(--button-sm-icon-margin, calc(-1 * var(--margin, 0.5em)));
-    --_button-sm-icon-box-size: var(--button-sm-icon-box-size, var(--nested-height, calc(24em / 14)));
-    --_button-sm-icon-glyph-size: var(--button-sm-icon-glyph-size, var(--text-label, 1em));
+    --_button-quiet-pressed-border-color: var(--button-quiet-pressed-border-color, var(--color-ink, black));
+    --_button-hover-bg: var(--button-hover-bg, var(--color-hover, gainsboro));
+    --_button-press-bg: var(--button-press-bg, var(--color-press, silver));
+    --_button-primary-hover-bg: var(--button-primary-hover-bg, var(--color-accent-hover, cadetblue));
+    --_button-primary-hover-border-color: var(--button-primary-hover-border-color, var(--materials-relief-lifted-solid-edge, var(--_button-primary-hover-bg)));
+    --_button-primary-press-bg: var(--button-primary-press-bg, var(--color-accent-hover, cadetblue));
+    --_button-primary-press-border-color: var(--button-primary-press-border-color, var(--materials-relief-lifted-solid-edge, var(--_button-primary-press-bg)));
+    --_button-quiet-hover-bg: var(--button-quiet-hover-bg, var(--color-hover, gainsboro));
+    --_button-quiet-press-bg: var(--button-quiet-press-bg, var(--color-press, silver));
+    --_button-sm-height: var(--button-sm-height, var(--small-nested-height, calc(24em / 14)));
+    --_button-sm-cell-width: var(--button-sm-cell-width, calc(var(--control-end-cell-share, 1) * var(--_button-sm-height) - 2 * var(--_button-border-width)));
+    --_button-sm-end-width: var(--button-sm-end-width, calc(var(--control-end-empty-share, 0.5) * var(--_button-sm-height) - var(--_button-border-width)));
+    --_button-sm-radius: var(--button-sm-radius, var(--radius-nested, calc(7em / 14)));
+    --_button-sm-icon-glyph-size: var(--button-sm-icon-glyph-size, var(--type-label, 1em));
     --_button-font-weight: var(--button-font-weight, 500);
     --_button-line-height: var(--button-line-height, 1);
-    --_button-focus-offset: var(--button-focus-offset, 2px);
-    --_button-disabled-opacity: var(--button-disabled-opacity, 0.45);
+    --_button-letter-spacing: var(--button-letter-spacing, var(--type-label-tracking, 0em));
+    --_button-text-transform: var(--button-text-transform, var(--type-label-case, none));
+    --_button-focus-offset: var(--button-focus-offset, 0px);
+    --_button-disabled-opacity: var(--button-disabled-opacity, var(--control-disabled-opacity, 0.45));
+    --_button-shadow: var(--button-shadow, var(--materials-relief-lifted-shadow, none));
+    --_button-primary-shadow: var(--button-primary-shadow, var(--materials-relief-lifted-solid-shadow, var(--_button-shadow)));
+    --_button-filter: var(--button-filter, var(--materials-relief-lifted-filter, none));
+    --_button-rim: var(--button-rim, linear-gradient(to bottom right, var(--materials-relief-lifted-lit) calc(50% - var(--materials-relief-lifted-blend) * min(var(--radius-start, calc(var(--_button-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_button-radius))))), var(--radius-end, calc(var(--_button-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_button-radius))))), var(--_button-height) / 2)), var(--materials-relief-lifted-shade) calc(50% + var(--materials-relief-lifted-blend) * min(var(--radius-start, calc(var(--_button-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_button-radius))))), var(--radius-end, calc(var(--_button-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_button-radius))))), var(--_button-height) / 2))) border-box border-area no-repeat,);
+    --_button-primary-rim: var(--button-primary-rim, linear-gradient(to bottom right, var(--materials-relief-lifted-solid-lit) calc(50% - var(--materials-relief-lifted-blend) * min(var(--radius-start, calc(var(--_button-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_button-radius))))), var(--radius-end, calc(var(--_button-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_button-radius))))), var(--_button-height) / 2)), var(--materials-relief-lifted-solid-shade) calc(50% + var(--materials-relief-lifted-blend) * min(var(--radius-start, calc(var(--_button-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_button-radius))))), var(--radius-end, calc(var(--_button-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_button-radius))))), var(--_button-height) / 2))) border-box border-area no-repeat,);
+    --_button-sm-rim: var(--button-sm-rim, linear-gradient(to bottom right, var(--materials-relief-lifted-lit) calc(50% - var(--materials-relief-lifted-blend) * min(calc(var(--_button-sm-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_button-sm-radius)))), var(--_button-sm-height) / 2)), var(--materials-relief-lifted-shade) calc(50% + var(--materials-relief-lifted-blend) * min(calc(var(--_button-sm-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_button-sm-radius)))), var(--_button-sm-height) / 2))) border-box border-area no-repeat,);
+    --_button-sm-primary-rim: var(--button-sm-primary-rim, linear-gradient(to bottom right, var(--materials-relief-lifted-solid-lit) calc(50% - var(--materials-relief-lifted-blend) * min(calc(var(--_button-sm-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_button-sm-radius)))), var(--_button-sm-height) / 2)), var(--materials-relief-lifted-solid-shade) calc(50% + var(--materials-relief-lifted-blend) * min(calc(var(--_button-sm-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_button-sm-radius)))), var(--_button-sm-height) / 2))) border-box border-area no-repeat,);
   }
-  ui-button { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; vertical-align: middle;
-    gap: var(--_button-gap); height: var(--_button-height); padding-inline: var(--_button-padding-inline);
-    border: var(--_button-border-width) solid var(--_button-border-color);
-    border-radius: var(--radius-start, var(--_button-radius)) var(--radius-end, var(--_button-radius)) var(--radius-end, var(--_button-radius)) var(--radius-start, var(--_button-radius));
-    background: var(--_button-bg); color: var(--_button-fg); font-weight: var(--_button-font-weight); line-height: var(--_button-line-height); white-space: nowrap; cursor: pointer;
-    -webkit-user-select: none; user-select: none; flex-shrink: 0; }
+  ui-button { box-sizing: border-box; display: inline-block; align-content: center; text-align: center; vertical-align: middle; height: var(--_button-height); padding-inline: 0;
+    border: var(--_button-border-width) solid; border-color: var(--_button-border-color);
+    border-radius: var(--radius-start, var(--_button-radius)) var(--radius-end, var(--_button-radius)) var(--radius-end, var(--_button-radius)) var(--radius-start, var(--_button-radius)); corner-shape: var(--_button-corner-shape);
+    background: var(--_button-rim,) var(--_button-bg); color: var(--_button-fg); font-weight: var(--_button-font-weight); line-height: var(--_button-line-height); white-space: nowrap;
+    text-transform: var(--_button-text-transform); letter-spacing: var(--_button-letter-spacing); text-indent: var(--_button-letter-spacing); cursor: pointer;
+    -webkit-user-select: none; user-select: none; flex-shrink: 0; box-shadow: var(--_button-shadow); backdrop-filter: var(--_button-filter); }
+  /* The rim (D90): under a lit material the border is clear and the rim is a background layer of its own, clipped to the border's area, over the ground; with none (Flat, Outline) its private
+     name is unset and the ground is the one layer. So a state sets background-color alone: a shorthand without the rim would wipe it. A quiet button has none. */
+  ui-button[size="sm"] { background: var(--_button-sm-rim,) var(--_button-bg); }
   ui-button[hidden], ui-button > [data-part="submit"] { display: none !important; }
-  ui-button > ui-icon { margin-inline: var(--_button-icon-margin); }
-  ui-button[variant="primary"] { background: var(--_button-primary-bg); border-color: var(--_button-primary-border-color); color: var(--_button-primary-fg); }
-  ui-button[variant="quiet"] { background: var(--_button-quiet-bg); border-color: var(--_button-quiet-border-color); }
-  ui-button[aria-pressed="true"] { background: var(--_button-pressed-bg); border-color: var(--_button-pressed-border-color); }
-  ui-button[variant="quiet"][aria-pressed="true"] { background: var(--_button-quiet-pressed-bg); color: var(--_button-quiet-pressed-fg); }
-  ui-button[size="sm"] { height: var(--_button-sm-height); padding-inline: var(--_button-sm-padding-inline); gap: var(--_button-sm-gap);
-    min-width: var(--_button-sm-min-width); font-size: var(--_button-sm-font-size); border-radius: var(--_button-sm-radius); }
-  ui-button[size="sm"] > ui-icon { margin-inline: var(--_button-sm-icon-margin); width: var(--_button-sm-icon-box-size); height: var(--_button-sm-icon-box-size); }
+  ui-button:not([size="sm"])::before, ui-button:not([size="sm"])::after { unicode-bidi: isolate; line-height: calc(var(--_button-height) - 2 * var(--_button-border-width)); }
+  ui-button:not([size="sm"])::before { content: ""; padding-inline-start: var(--_button-end-width); }
+  ui-button:not([size="sm"])::after { content: ""; padding-inline-end: var(--_button-end-width); }
+  ui-button:not([size="sm"]):state(icon-start)::before, ui-button:not([size="sm"]):state(icon-end)::after,
+  ui-button:not(:defined, [size="sm"]):has(> ui-icon:first-child:not(:only-child))::before, ui-button:not(:defined, [size="sm"]):has(> ui-icon:last-child:not(:only-child))::after { padding-inline: 0; }
+  /* The line is the content box, H less two borders (L-095): the two ends' pseudo-elements, there on every md button (an end that holds an
+     icon keeps its pseudo-element at no width), are struts that tall, and the text, in its own line height, is centred on them by their
+     half-leading; so an inline box in the label that is taller than the text (a badge, a key) does not grow the line under it and lift the
+     text. An icon and a spinner are as tall as the line, their drawing centred in the box; a badge and a key, whose own margins make them one body line, and an avatar of any size are centred on the line by moving
+     them half the line down and half their own height up, which moves no other box (each is an inline flex box, as its pattern makes it, so
+     that one whose pattern stylesheet is missing is moved whole and not half a line down as an inline span would be). */
+  ui-button:not([size="sm"]) > :is(ui-icon, ui-spinner) { height: calc(var(--_button-height) - 2 * var(--_button-border-width)); vertical-align: top; }
+  ui-button:not([size="sm"]) > :is(span.badge, kbd.kbd, ui-avatar) { display: inline-flex; vertical-align: top; margin-block: 0; position: relative; top: 50%; translate: 0 -50%; }
+  ui-button > :is(span.badge, kbd.kbd, ui-avatar)[hidden] { display: none !important; }
+  ui-button:not([size="sm"]):state(icon-start) > ui-icon:first-of-type, ui-button:not(:defined, [size="sm"]) > ui-icon:first-child:not(:only-child) { float: inline-start; width: var(--_button-cell-width); }
+  /* The end icon is pinned to its cell, not floated (L-094): a float after the line's content has no room beside a label wider than a set
+     width and drops below the line. The button keeps the cell as its own end padding, so the label stops at H; a label too wide runs on
+     under the cell. The element's marking still counts this icon in the row (button.js). */
+  ui-button:not([size="sm"]):state(icon-end), ui-button:not(:defined, [size="sm"]):has(> ui-icon:last-child:not(:only-child)) { position: relative; padding-inline-end: var(--_button-cell-width); }
+  ui-button:not([size="sm"]):state(pinned) > ui-icon:last-of-type, ui-button:not(:defined, [size="sm"]) > ui-icon:last-child:not(:only-child) { position: absolute; inset-block: 0; inset-inline-end: 0; width: var(--_button-cell-width); height: auto; }
+  /* An icon pinned in its end cell takes the label beside it: with one icon end and a set width the label starts at its edge (H after the icon,
+     H / 2 before one), as a row's does, and the free space goes to the far side. A text-only label, and one icon alone, stay centred. */
+  ui-button:not([size="sm"]):is(:state(icon-start):not(:state(icon-end)), :state(icon-end):not(:state(icon-start))),
+  ui-button:not(:defined, [size="sm"]):is(:has(> ui-icon:first-child:not(:only-child)), :has(> ui-icon:last-child:not(:only-child))):not(:has(> ui-icon:first-child ~ ui-icon:last-child)) { text-align: start; }
+  ui-button:not([size="sm"]):state(icon-start):state(icon-end):state(icon-only) { padding-inline-end: 0; text-indent: 0; }
+  ui-button:not([size="sm"]):state(icon-start):state(icon-end):state(icon-only) > ui-icon { float: none; position: static; height: calc(var(--_button-height) - 2 * var(--_button-border-width)); width: var(--_button-cell-width); padding-inline: 0; }
+  ui-button[variant="primary"] { background: var(--_button-primary-rim,) var(--_button-primary-bg); border-color: var(--_button-primary-border-color); color: var(--_button-primary-fg); box-shadow: var(--_button-primary-shadow); }
+  ui-button[variant="primary"]:where([size="sm"]) { background: var(--_button-sm-primary-rim,) var(--_button-primary-bg); }
+  ui-button[variant="quiet"] { background: var(--_button-quiet-bg); border-color: var(--_button-quiet-border-color); box-shadow: none; backdrop-filter: none; }
+  /* The rim's diagonal runs corner to corner, so on a side with no corner (a joint, radius 0) it leaves a tick, border by the aspect, of the other tone at the end of the top or the bottom strip.
+     A side whose --radius-start or --radius-end a join sets to 0 lets the layer run past that side by the overrun (a share of the box), the other side's corner fixed, so the diagonal leaves the box
+     at that side and the strip is one tone to the joint. Set after the shorthands, at their specificity, which reset the size; a button outside a join has neither set and is drawn as before. */
+  ui-button:not([size="sm"]) { background-size: calc(100% + 12% * (2 - sign(var(--radius-start, 1px)) - sign(var(--radius-end, 1px)))) 100%; background-position: calc(50% * (1 - sign(var(--radius-start, 1px)) + sign(var(--radius-end, 1px)))) 0; }
+  /* Under the pointer (only where a pointer can hover, so a touch leaves nothing behind) and while held: the scale's hover and press steps.
+     A disabled button draws neither, and a toggle that is on (aria-pressed) keeps its tint. */
+  @media (hover: hover) {
+    ui-button:not(:state(disabled), [aria-pressed="true"]):hover { background-color: var(--_button-hover-bg); }
+    ui-button[variant="primary"]:not(:state(disabled), [aria-pressed="true"]):hover { background-color: var(--_button-primary-hover-bg); border-color: var(--_button-primary-hover-border-color); }
+    ui-button[variant="quiet"]:not(:state(disabled), [aria-pressed="true"]):hover { background: var(--_button-quiet-hover-bg); }
+  }
+  ui-button:not(:state(disabled), [aria-pressed="true"]):active { background-color: var(--_button-press-bg); }
+  ui-button[variant="primary"]:not(:state(disabled), [aria-pressed="true"]):active { background-color: var(--_button-primary-press-bg); border-color: var(--_button-primary-press-border-color); }
+  ui-button[variant="quiet"]:not(:state(disabled), [aria-pressed="true"]):active { background: var(--_button-quiet-press-bg); }
+  ui-button[aria-pressed="true"] { background-color: var(--_button-pressed-bg); border-color: var(--_button-pressed-border-color); }
+  ui-button[variant="quiet"][aria-pressed="true"] { background: var(--_button-quiet-pressed-bg); border-color: var(--_button-quiet-pressed-border-color); color: var(--_button-quiet-pressed-fg); }
+  /* Size sm is the same layout at its own height, --small-nested-height (L-114): the cell is that height less two borders, an empty end half of it
+     less the border, no padding and no gap. Its text is the label's size, so these lengths are over that height and not the button's. */
+  ui-button[size="sm"] { height: var(--_button-sm-height); min-width: var(--_button-sm-min-width); font-size: var(--_button-sm-font-size); border-radius: var(--_button-sm-radius); }
+  ui-button[size="sm"]::before, ui-button[size="sm"]::after { unicode-bidi: isolate; line-height: calc(var(--_button-sm-height) - 2 * var(--_button-border-width)); }
+  ui-button[size="sm"]::before { content: ""; padding-inline-start: var(--_button-sm-end-width); }
+  ui-button[size="sm"]::after { content: ""; padding-inline-end: var(--_button-sm-end-width); }
+  ui-button[size="sm"]:state(icon-start)::before, ui-button[size="sm"]:state(icon-end)::after,
+  ui-button[size="sm"]:not(:defined):has(> ui-icon:first-child:not(:only-child))::before, ui-button[size="sm"]:not(:defined):has(> ui-icon:last-child:not(:only-child))::after { padding-inline: 0; }
+  ui-button[size="sm"] > :is(ui-icon, ui-spinner) { height: calc(var(--_button-sm-height) - 2 * var(--_button-border-width)); vertical-align: top; }
+  ui-button[size="sm"] > :is(span.badge, kbd.kbd, ui-avatar) { display: inline-flex; vertical-align: top; margin-block: 0; position: relative; top: 50%; translate: 0 -50%; }
+  ui-button[size="sm"]:state(icon-start) > ui-icon:first-of-type, ui-button[size="sm"]:not(:defined) > ui-icon:first-child:not(:only-child) { float: inline-start; width: var(--_button-sm-cell-width); }
+  ui-button[size="sm"]:state(icon-end), ui-button[size="sm"]:not(:defined):has(> ui-icon:last-child:not(:only-child)) { position: relative; padding-inline-end: var(--_button-sm-cell-width); }
+  ui-button[size="sm"]:state(pinned) > ui-icon:last-of-type, ui-button[size="sm"]:not(:defined) > ui-icon:last-child:not(:only-child) { position: absolute; inset-block: 0; inset-inline-end: 0; width: var(--_button-sm-cell-width); height: auto; }
+  ui-button[size="sm"]:is(:state(icon-start):not(:state(icon-end)), :state(icon-end):not(:state(icon-start))),
+  ui-button[size="sm"]:not(:defined):is(:has(> ui-icon:first-child:not(:only-child)), :has(> ui-icon:last-child:not(:only-child))):not(:has(> ui-icon:first-child ~ ui-icon:last-child)) { text-align: start; }
+  ui-button[size="sm"]:state(icon-start):state(icon-end):state(icon-only) { padding-inline-end: 0; text-indent: 0; }
+  ui-button[size="sm"]:state(icon-start):state(icon-end):state(icon-only) > ui-icon { float: none; position: static; height: calc(var(--_button-sm-height) - 2 * var(--_button-border-width)); width: var(--_button-sm-cell-width); padding-inline: 0; }
   ui-button[size="sm"] > ui-icon > svg { width: var(--_button-sm-icon-glyph-size); height: var(--_button-sm-icon-glyph-size); }
+  /* Before the script: which end an icon holds, a selector tells from the elements alone: an icon beside another element is at the end it is written at (the rules above).
+     An icon that is the one element stands in its cell and is centred with the text around it, a half of the empty end on each side, since no selector sees on which side
+     the text is: the box is the size it will be. The row is a flex box, so white space beside the icon is not drawn, and its start is the strut. Named by an
+     attribute, the icon is taken to be alone: a square. */
+  ui-button:not(:defined):has(> ui-icon:only-child:not([hidden])) { display: inline-flex; justify-content: center; align-items: baseline; }
+  ui-button:not(:defined):has(> ui-icon:only-child:not([hidden]))::before { content: "\200b" / ""; flex: none; text-indent: 0; letter-spacing: 0; }
+  ui-button:not(:defined) > ui-icon:only-child:not([hidden]) { align-self: center; }
+  ui-button:not(:defined, [size="sm"]):has(> ui-icon:only-child:not([hidden]))::before { padding-inline-start: calc(var(--_button-end-width) / 2); }
+  ui-button:not(:defined, [size="sm"]):has(> ui-icon:only-child:not([hidden]))::after { padding-inline-end: calc(var(--_button-end-width) / 2); }
+  ui-button:not(:defined, [size="sm"]) > ui-icon:only-child:not([hidden]) { width: var(--_button-cell-width); }
+  ui-button[size="sm"]:not(:defined):has(> ui-icon:only-child:not([hidden]))::before { padding-inline-start: calc(var(--_button-sm-end-width) / 2); }
+  ui-button[size="sm"]:not(:defined):has(> ui-icon:only-child:not([hidden]))::after { padding-inline-end: calc(var(--_button-sm-end-width) / 2); }
+  ui-button[size="sm"]:not(:defined) > ui-icon:only-child:not([hidden]) { width: var(--_button-sm-cell-width); }
+  ui-button:is([aria-label], [aria-labelledby]):not(:defined):has(> ui-icon:only-child:not([hidden]))::before, ui-button:is([aria-label], [aria-labelledby]):not(:defined):has(> ui-icon:only-child:not([hidden]))::after { padding-inline: 0; }
+  /* The text variant (D165): the label and its icons as text in a row of text, with no ground, border, radius or end padding, and still H tall, so its target holds. Its border is 0 wide and its two ends
+     hold nothing, so a text-only label starts on the box's own start; it is set at the start, with no tracking indent, since there is no far end to balance. The line, the icon cells and the pinned end icon keep the
+     lengths they have under a border (H less two, centred in the box by align-content), so an icon alone is one square by its aspect ratio, drawn bare. At rest the text is muted; it turns to ink under the pointer
+     (where one can hover) and while held or pressed; the ground and border never change (a pressed text button keeps no tint: the variant rule and the pressed rule share a specificity, and this one comes later). Set after the size rules, which share its specificity. */
+  ui-button[variant="text"] { border-width: var(--_button-text-border-width); border-color: var(--_button-text-border-color); border-radius: var(--_button-text-radius); background: none; background-color: var(--_button-text-bg); box-shadow: none; backdrop-filter: none;
+    color: var(--_button-text-fg); text-align: start; text-indent: 0; }
+  ui-button[variant="text"]::before { padding-inline-start: var(--_button-text-end-width); }
+  ui-button[variant="text"]::after { padding-inline-end: var(--_button-text-end-width); }
+  ui-button[variant="text"]:state(icon-only) { aspect-ratio: 1; }
+  /* Before the script a lone icon element is taken for the whole row, centred between half an end each side (above); the text variant has no border to start the line one below the box's top, so the row is centred and its icon is the box's whole height, as the pinned cell is, and its ends hold nothing. */
+  ui-button[variant="text"]:not(:defined):has(> ui-icon:only-child:not([hidden])) { align-items: center; }
+  ui-button[variant="text"]:not(:defined) > ui-icon:only-child:not([hidden]) { height: var(--_button-height); }
+  ui-button[variant="text"]:not(:defined):has(> ui-icon:only-child:not([hidden]))::before { padding-inline-start: calc(var(--_button-text-end-width) / 2); }
+  ui-button[variant="text"]:not(:defined):has(> ui-icon:only-child:not([hidden]))::after { padding-inline-end: calc(var(--_button-text-end-width) / 2); }
+  @media (hover: hover) {
+    ui-button[variant="text"]:not(:state(disabled), [aria-pressed="true"]):hover { background-color: var(--_button-text-bg); color: var(--_button-text-hover-fg); }
+  }
+  ui-button[variant="text"]:not(:state(disabled), [aria-pressed="true"]):active { background-color: var(--_button-text-bg); color: var(--_button-text-hover-fg); }
+  ui-button[variant="text"][aria-pressed="true"] { color: var(--_button-text-hover-fg); }
   ui-button:focus-visible { outline: var(--_button-focus-ring); outline-offset: var(--_button-focus-offset); }
+  /* A focused button beside one that holds an end icon (positioned since L-094, so it paints over an unpositioned neighbour) is raised over
+     it, so its ring is drawn whole in a join or a row (L-095). Only there: raised everywhere, a focused button would also paint over a sticky
+     bar or a panel at the same level earlier in the page. Relative with no offset: its box does not move. */
+  ui-button:focus-visible:is(:has(+ ui-button:state(icon-end)), ui-button:state(icon-end) + *) { position: relative; z-index: 1; }
   ui-button:state(disabled) { opacity: var(--_button-disabled-opacity); cursor: default; }
 }

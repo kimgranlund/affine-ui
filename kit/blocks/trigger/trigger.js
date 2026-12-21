@@ -25,20 +25,28 @@
  * `placed` (detail { place, previous, source: 'pointer' | 'keyboard' | 'avoid' }) fires each time where it shows changes by a
  * person's move or an avoidance. The class writes an inline translate while a drag is under way, and removes it at the release.
  *
- * The panel (the `panel` part, found at connect) is an auto popover anchored to the handle (core/popup.js); trigger.css places it
- * by the place it shows at, on the side away from the nearest edge. The handle opens and closes it on click (Enter, a Space tap,
- * a press that is no drag), with aria-expanded and aria-controls (core/disclosure.js); role dialog unless the author wrote a role.
+ * The panel (the `panel` part, found at connect) is a manual popover anchored to the handle (core/popup.js), so a modal dialog's
+ * showModal() does not close it; trigger.css places it by the place it shows at, on the side away from the nearest edge (under
+ * rtl the top and bottom middles run to the left). The handle opens and closes it on click (Enter, a Space tap, a press that is
+ * no drag), with aria-expanded and aria-controls (core/disclosure.js); role dialog unless the author wrote a role.
  * On open, focus goes to the first focusable element inside; with none it stays on the handle. It closes on a second click,
- * Escape (the browser's, so an open ui-select's list inside takes the first one), a press outside, focus leaving it and its
- * handle (dismissable, `escape: false`), and at the first move of a drag. When it closes and focus was inside, focus goes back to
- * the handle unless it has moved to an element outside; when it moved into an open modal dialog, it goes back to the handle when
- * that dialog closes and leaves focus nowhere, on the panel, or in the dialog. `:state(open)` is set while it is open.
+ * Escape that no one prevented and no open auto popover inside it takes first (an open ui-select's list inside takes the first
+ * Escape, as the browser closes the topmost auto popover; heard on the document, so focus on nothing counts too, and not while a
+ * modal dialog that does not hold the panel is open), a press outside, focus leaving it and its handle
+ * (dismissable, `escape: false`), and at the first move of a drag. When it closes and focus was inside, focus goes back to the
+ * handle unless it has moved to an element outside.
+ * A modal dialog that opens while it is open (from inside it or not) leaves it open beneath, inert by the browser's rule: the
+ * focus the dialog takes and the presses on it dismiss nothing. When that dialog closes, the panel's dismissal is back, and focus
+ * goes back into the panel, to the element that last had focus there, if focus is nowhere, on the panel or still in the dialog.
+ * A dialog removed from the document, or moved in it, while open counts as closed: it is modal no more, and fires no close event.
+ * `:state(open)` is set while it is open.
  */
 import { UIElement } from '../../core/element.js';
 import { signal } from '../../core/signals.js';
 import { anchorPopup, showPopup, hidePopup, onToggle } from '../../core/popup.js';
 import { disclosure } from '../../core/disclosure.js';
 import { dismissable } from '../../core/dismiss.js';
+import { topModal } from '../../core/modal.js';
 
 /** @typedef {'top-left' | 'top' | 'top-right' | 'right' | 'bottom-right' | 'bottom' | 'bottom-left' | 'left'} Place */
 const PLACES = /** @type {Place[]} */ (['top-left', 'top', 'top-right', 'right', 'bottom-right', 'bottom', 'bottom-left', 'left']);
@@ -84,7 +92,7 @@ export class BlockTrigger extends UIElement {
   #avoid = null;
   /** @type {Place | null} The place before the first keyboard move of this Space hold. */
   #keyFrom = null;
-  /** @type {{ off: AbortController } | null} */
+  /** @type {{ down: PointerEvent, box: DOMRect, dragging: boolean } | null} The press on the handle in hand. */
   #press = null;
   #swallow = false;
   /** @type {Place | null} What the states name now. */
@@ -97,6 +105,10 @@ export class BlockTrigger extends UIElement {
   #held = false;
   /** @type {HTMLElement | null} The panel part found at connect. */
   #panelEl = null;
+  /** Bumped when a modal dialog the panel stayed open under closes: the dismissal is mounted again. */
+  #rest = signal(0);
+  /** @type {HTMLElement | null} The element inside the panel that last had focus: it takes focus back when a modal dialog over the panel closes. */
+  #lastIn = null;
 
   /** Where it shows: `place`, or the place it avoids to. @returns {Place} */
   get shown() { return this.#avoid ?? /** @type {Place} */ (this.place); }
@@ -113,31 +125,33 @@ export class BlockTrigger extends UIElement {
     this.#paint(this.shown);
     const doc = this.ownerDocument, win = /** @type {Window} */ (doc.defaultView);
 
+    // A press on the handle: the window's pointer events are heard for the whole connection and read only while a press is held (#press).
     this.listen(this, 'pointerdown', (/** @type {PointerEvent} */ down) => {
       const handle = this.#handle;
       if (!handle || down.button !== 0 || !handle.contains(/** @type {Node} */ (down.target)) || this.#press) return;
-      const box = handle.getBoundingClientRect();
-      const off = new AbortController();
-      this.#press = { off };
-      let dragging = false;
-      const end = () => { off.abort(); this.#press = null; this.style.removeProperty('translate'); this.state('dragging', false); };
-      const inside = (/** @type {PointerEvent} */ e) => e.clientX >= box.left && e.clientX <= box.right && e.clientY >= box.top && e.clientY <= box.bottom;
-      win.addEventListener('pointermove', (/** @type {PointerEvent} */ move) => {
-        if (move.pointerId !== down.pointerId || (!dragging && inside(move))) return;
-        if (!dragging) { dragging = true; this.state('dragging', true); this.#open.value = false; }
-        this.style.translate = `${move.clientX - down.clientX}px ${move.clientY - down.clientY}px`;
-      }, { signal: off.signal });
-      win.addEventListener('pointerup', (/** @type {PointerEvent} */ up) => {
-        if (up.pointerId !== down.pointerId) return;
-        end();
-        if (!dragging) { this.#dodge(); return; } // the press kept #dodge from running: the handle may have taken focus from what it covered
-        this.#swallow = true;
-        setTimeout(() => { this.#swallow = false; });
-        const root = doc.documentElement;
-        this.#move(snap(up.clientX, up.clientY, root.clientWidth, root.clientHeight), 'pointer');
-      }, { signal: off.signal });
-      win.addEventListener('pointercancel', (/** @type {PointerEvent} */ e) => { if (e.pointerId === down.pointerId) { end(); this.#dodge(); } }, { signal: off.signal });
+      this.#press = { down, box: handle.getBoundingClientRect(), dragging: false };
     });
+    const end = () => { this.#press = null; this.style.removeProperty('translate'); this.state('dragging', false); };
+    this.listen(win, 'pointermove', (/** @type {PointerEvent} */ move) => {
+      const press = this.#press;
+      if (!press || move.pointerId !== press.down.pointerId) return;
+      const { box, down } = press;
+      if (!press.dragging && move.clientX >= box.left && move.clientX <= box.right && move.clientY >= box.top && move.clientY <= box.bottom) return;
+      if (!press.dragging) { press.dragging = true; this.state('dragging', true); this.#open.value = false; }
+      this.style.translate = `${move.clientX - down.clientX}px ${move.clientY - down.clientY}px`;
+    });
+    this.listen(win, 'pointerup', (/** @type {PointerEvent} */ up) => {
+      const press = this.#press;
+      if (!press || up.pointerId !== press.down.pointerId) return;
+      const dragged = press.dragging;
+      end();
+      if (!dragged) { this.#dodge(); return; } // the press kept #dodge from running: the handle may have taken focus from what it covered
+      this.#swallow = true;
+      this.#later(() => { this.#swallow = false; });
+      const root = doc.documentElement;
+      this.#move(snap(up.clientX, up.clientY, root.clientWidth, root.clientHeight), 'pointer');
+    });
+    this.listen(win, 'pointercancel', (/** @type {PointerEvent} */ e) => { if (this.#press && e.pointerId === this.#press.down.pointerId) { end(); this.#dodge(); } });
     // The click a drag ends with is not an activation.
     this.listen(this, 'click', (/** @type {MouseEvent} */ e) => { if (!this.#swallow) return; this.#swallow = false; e.preventDefault(); e.stopImmediatePropagation(); }, { capture: true });
 
@@ -153,9 +167,16 @@ export class BlockTrigger extends UIElement {
 
     this.listen(doc, 'focusin', () => this.#dodge());
     // Focus that leaves to nothing fires no focusin: look again a task later, after any focusin of the same move.
-    this.listen(doc, 'focusout', () => { setTimeout(() => { if (this.isConnected) this.#dodge(); }); });
+    this.listen(doc, 'focusout', () => { this.#later(() => { if (this.isConnected) this.#dodge(); }); });
 
     this.#wirePanel();
+    // The connection's end: the panel closes and a press in hand is dropped.
+    this.effect(() => () => { this.#open.value = false; const panel = this.#panelEl; if (panel?.matches(':popover-open')) panel.hidePopover(); this.#press = null; this.style.removeProperty('translate'); this.state('dragging', false); });
+  }
+
+  /** Runs `run` a task later, and `settled` waits for it. @param {() => void} run */
+  #later(run) {
+    this.hold(new Promise((resolve) => { setTimeout(() => { try { run(); } finally { resolve(undefined); } }); }));
   }
 
   /** The panel: anchored to the handle, opened by it, closed by the browser and by dismissable. */
@@ -163,7 +184,8 @@ export class BlockTrigger extends UIElement {
     const panel = this.#panel, handle = this.#handle;
     this.#panelEl = panel;
     if (!panel || !handle) return;
-    if (panel.getAttribute('popover') !== 'auto') panel.setAttribute('popover', 'auto');
+    // Manual, not auto: showModal() closes every auto popover that is not the dialog's ancestor, and the panel stays open under a modal.
+    if (panel.getAttribute('popover') !== 'manual') panel.setAttribute('popover', 'manual');
     if (!panel.hasAttribute('role')) panel.setAttribute('role', 'dialog');
     const wroteHaspopup = !handle.hasAttribute('aria-haspopup');
     if (wroteHaspopup) handle.setAttribute('aria-haspopup', 'dialog');
@@ -175,7 +197,7 @@ export class BlockTrigger extends UIElement {
     this.effect(() => {
       const want = this.#open.value;
       if (want === panel.matches(':popover-open')) {
-        // Closed already, with no toggle to come: WebKit hides it for a modal dialog's showModal() and fires none.
+        // Closed already, with no toggle to come (a move to another parent in one task hides it, and Firefox and WebKit fire none).
         if (!want) this.#refocus(panel, handle);
         return;
       }
@@ -194,13 +216,60 @@ export class BlockTrigger extends UIElement {
       if (this.#open.peek() !== open) this.#open.value = open;
       if (!open) this.#refocus(panel, handle);
     }));
-    this.listen(panel, 'focusin', () => { this.#held = true; });
+    this.listen(panel, 'focusin', (/** @type {FocusEvent} */ e) => { this.#held = true; this.#lastIn = /** @type {HTMLElement} */ (e.target); });
+    // Escape: the panel's own, since a manual popover has no light dismiss; heard on the document, as the browser's was, so it also
+    // closes the panel when focus is on nothing (a press on its text). A key someone prevented (a menu inside, a held-Space move) is
+    // theirs; an open auto popover inside (a ui-select's list) is the topmost layer: the browser closes it, and the next Escape is ours;
+    // under an open modal dialog that does not hold the panel the key is the dialog's.
+    this.listen(this.ownerDocument, 'keydown', (/** @type {KeyboardEvent} */ e) => {
+      if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing || !this.#open.peek()) return;
+      if (panel.querySelector(':popover-open:not([popover="manual"])')) return;
+      const modal = topModal(this.ownerDocument);
+      if (modal && !modal.contains(panel)) return;
+      e.preventDefault();
+      this.#open.value = false;
+    });
     this.effect(() => { this.state('open', this.#open.value); });
     // A press outside, focus leaving: one layer of the document's stack while open. Escape is left to popover="auto", which closes
     // the topmost layer only and not when a control inside prevented the key (an open ui-select's list takes the first Escape).
+    // While a modal dialog that does not hold the panel is open, the panel stays open beneath it: the focus the dialog takes is no dismissal.
+    // The layer is mounted again when that dialog closes, and focus goes back into the panel.
     this.effect(() => {
+      this.#rest.value;
       if (!this.#open.value) return;
-      return dismissable(panel, { anchor: handle, escape: false, onDismiss: () => { this.#open.value = false; } });
+      return dismissable(panel, { anchor: handle, escape: false, onDismiss: () => {
+        const doc = this.ownerDocument, modal = topModal(doc);
+        if (modal && !modal.contains(panel)) { this.#under(modal, panel); return; }
+        this.#open.value = false;
+      } });
+    });
+  }
+
+  /**
+   * Runs `run` once, when an open modal dialog closes, or when it is removed from the document or moved in it, which ends its being
+   * modal with no close event. A close() is left to its event, which comes after the dialog's own focus return.
+   * @param {HTMLDialogElement} modal @param {() => void} run
+   */
+  #whenShut(modal, run) {
+    let over = false;
+    const end = () => { if (over) return; over = true; gone.stop(); run(); };
+    const gone = this.observe(this.ownerDocument, { childList: true, subtree: true }, () => { if (!modal.isConnected || (modal.open && !modal.matches(':modal'))) end(); });
+    this.listen(modal, 'close', end, { once: true });
+  }
+
+  /** The panel stayed open under a modal dialog: when it closes, the dismissal comes back and focus goes back into the panel. @param {HTMLDialogElement} modal @param {HTMLElement} panel */
+  #under(modal, panel) {
+    const doc = this.ownerDocument;
+    this.#whenShut(modal, () => {
+      // After the dialog's own focus return (a task later in WebKit), so that a return into the panel stands and only a lost focus is mended.
+      this.#later(() => {
+        if (!this.isConnected || !this.#open.peek()) return;
+        const now = doc.activeElement, back = this.#lastIn;
+        if (lost(doc) || now === panel || modal.contains(now)) {
+          if (back && panel.contains(back) && (typeof back.checkVisibility !== 'function' || back.checkVisibility())) back.focus(); else this.#focusIn(panel);
+        }
+        this.#rest.value++;
+      });
     });
   }
 
@@ -225,16 +294,14 @@ export class BlockTrigger extends UIElement {
     if (!handle.isConnected) return;
     // Under an open modal dialog the handle is inert and cannot take focus: it takes it when the dialog closes. WebKit still has
     // focus on the hidden panel's control at the toggle, and on the dialog's at its close, so neither moment can be read by focus alone.
-    const found = /** @type {HTMLDialogElement | null} */ (a?.closest('dialog:modal') ?? doc.querySelector('dialog:modal'));
+    const found = topModal(doc);
     const modal = found && !found.contains(handle) ? found : null;
     if (!modal) { if (lost(doc) || panel.contains(a)) handle.focus(); return; }
     // The dialog's own focus return aims at the element focused before it opened, which sat in the panel and is hidden now.
-    // Listened for once, through this connection: a disconnect drops it.
+    // Waited for once, through this connection: a disconnect drops it.
     if (!this.isConnected) return;
     const owed = () => { const now = doc.activeElement; return handle.isConnected && now !== handle && (lost(doc) || panel.contains(now) || modal.contains(now)); };
-    this.listen(modal, 'close', () => {
-      if (owed()) handle.focus();
-    }, { once: true });
+    this.#whenShut(modal, () => { if (owed()) handle.focus(); });
   }
 
   connectedCallback() {
@@ -245,7 +312,6 @@ export class BlockTrigger extends UIElement {
     if (this.isConnected && this.#open.peek() && !this.#panelEl?.matches(':popover-open')) this.#open.value = false;
   }
 
-  disconnected() { this.#open.value = false; const panel = this.#panelEl; if (panel?.matches(':popover-open')) panel.hidePopover(); this.#press?.off.abort(); this.#press = null; this.style.removeProperty('translate'); this.state('dragging', false); }
 
   /** @param {string} name */
   changed(name) { if (name === 'place' && this.isConnected && !this.#moving) { this.#paint(this.shown); this.#dodge(); } }

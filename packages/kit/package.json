@@ -1,0 +1,65 @@
+{
+  "name": "@affine-ui/kit",
+  "version": "__VERSION__",
+  "description": "Start at @affine-ui/catalog/index.json. Affine UI's runtime: light-DOM web components, patterns, blocks and shells, one CSS file each, with element types for TypeScript and JSX.",
+  "author": "Kim Granlund",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kimgranlund/affine-ui.git",
+    "directory": "packages/kit"
+  },
+  "homepage": "https://github.com/kimgranlund/affine-ui#readme",
+  "bugs": {
+    "url": "https://github.com/kimgranlund/affine-ui/issues"
+  },
+  "type": "module",
+  "exports": {
+    "./registry.json": "./registry.json",
+    "./core/*": "./core/*",
+    "./components/*": "./components/*",
+    "./patterns/*": "./patterns/*",
+    "./blocks/*": "./blocks/*",
+    "./shells/*": "./shells/*",
+    "./jsx-runtime.js": "./jsx-runtime.js",
+    "./jsx-dev-runtime.js": "./jsx-dev-runtime.js",
+    "./jsx-runtime": "./jsx-runtime.js",
+    "./jsx-dev-runtime": "./jsx-dev-runtime.js",
+    "./elements.d.ts": "./elements.d.ts",
+    "./react.d.ts": "./react.d.ts"
+  },
+  "sideEffects": [
+    "./**/*.define.js",
+    "**/*.css"
+  ],
+  "dependencies": {
+    "@affine-ui/tokens": "__VERSION__"
+  },
+  "peerDependencies": {
+    "@affine-ui/icons": "__VERSION__",
+    "@types/react": ">=19"
+  },
+  "peerDependenciesMeta": {
+    "@affine-ui/icons": {
+      "optional": true
+    },
+    "@types/react": {
+      "optional": true
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "llms.txt",
+    "registry.json",
+    "core",
+    "components",
+    "patterns",
+    "blocks",
+    "shells",
+    "*.js",
+    "*.d.ts",
+    "CHANGELOG.md"
+  ]
+}

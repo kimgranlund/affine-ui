@@ -2,7 +2,7 @@
 import { stage, eq, test, mount, drive, mid, wait } from './harness.js';
 import { UIElement, define } from '../core/element.js';
 import { UIFormElement } from '../core/form.js';
-import { BEFORECHANGE, withSource, sourceOf, resolveSource, lastPointerType } from '../core/change.js';
+import { BEFORECHANGE, withSource, sourceOf, resolveSource, lastPointerType, lastInputType, pressedIn, heldIn } from '../core/change.js';
 import { press } from '../components/shared.js';
 
 class TestChange extends UIElement {
@@ -295,4 +295,22 @@ await test('change: a beforechange listener that proposes for the same key super
   el.addEventListener(BEFORECHANGE, (e) => { if (e.detail.value === 'b') el.proposeChange('level', 1, { reason: 'imperative' }); });
   el.addEventListener('change', () => count++);
   eq([el.proposeChange('value', 'b', { reason: 'input-change' }), el.value, el.level, count], [true, 'b', 1, 2], 'a proposal for another key is not re-entry: both are written');
+});
+
+await test('change.js: the last input\'s type, a press in this task, and a pointer held, each read from the one capture listener', async () => {
+  const el = await mount('<div id="in" style="width: 80px; height: 40px"><span id="inner" style="display: block; width: 40px; height: 40px"></span></div><div id="out" style="width: 80px; height: 40px"></div>');
+  const inner = document.getElementById('inner'), out = document.getElementById('out');
+  const seen = [];
+  inner.addEventListener('pointerdown', () => seen.push(['down', pressedIn(el), heldIn(el), pressedIn(out), heldIn(out)]));
+  await drive([{ down: mid(inner) }]);
+  eq(seen, [['down', true, true, false, false]], 'during a trusted pointerdown on a child: the press and the hold are in the box that holds it, and in no other');
+  eq([lastInputType(), heldIn(el), heldIn(inner)], ['mouse', true, true], 'the pointer is still down: held, and the last input is the mouse');
+  await wait(20);
+  eq([pressedIn(el), heldIn(el)], [false, true], 'a task later the press is over, the hold is not');
+  await drive([{ up: mid(inner) }]);
+  eq([heldIn(el), lastInputType()], [false, 'mouse'], 'released: no hold; the last input is still the mouse');
+  await drive([{ press: 'KeyA' }]);
+  eq([lastInputType(), lastPointerType()], ['keyboard', 'mouse'], 'a key makes the last input the keyboard and leaves the last pointer type alone');
+  el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' }));
+  eq([lastInputType(), pressedIn(el), heldIn(el)], ['keyboard', false, false], 'an untrusted pointerdown moves none of the three');
 });

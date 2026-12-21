@@ -1,0 +1,15 @@
+/* Layout: The lengths of the App Shell: sidebar, collapsed rail, header, content measure and the width at which the sidebar docks.
+   Source of truth for this group. Manifest: layout.manifest.ts. Do not edit the generated tokens/tokens.*.css; run `npm run build`. */
+:root {
+  --layout-sidebar-slope: 16;
+  --layout-sidebar-offset: 16px;  /* sidebar width = slope * F + offset */
+  --layout-measure-factor: 44;  /* x F: the width of a column of text, about 44 characters wide */
+}
+
+:root, .scope, ui-tier {
+  --layout-sidebar-width: calc(var(--layout-sidebar-slope) * var(--F) + var(--layout-sidebar-offset));
+  --layout-rail-width: calc(var(--control-height) + 2 * var(--control-slot));  /* a control and a slot of room each side */
+  --layout-header-height: calc(var(--control-height) + var(--control-slot));
+  --layout-measure: calc(var(--layout-measure-factor) * var(--F));
+  --layout-dock-width: calc(var(--layout-sidebar-width) + var(--layout-measure) + 2 * var(--page-margin));  /* the page width at which the sidebar docks beside the content */
+}

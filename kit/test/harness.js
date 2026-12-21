@@ -23,7 +23,7 @@ import { html, render, repeat } from '../core/html.js';
 import { UIElement, define } from '../core/element.js';
 import { UIFormElement } from '../core/form.js';
 import { registerIcons, setIconSource } from '../components/icon/icon.js';
-import { UITextElement } from '../components/text/text.js';
+import { UITextElement } from '../components/text-field/text-field.js';
 import { icons } from './icons.js';
 
 // The tests are offline: every icon they use is registered here, and loading is off except in the test of the loader.
@@ -51,6 +51,19 @@ const show = (v) => JSON.stringify(v, (key, x) => {
 });
 export const eq = (a, b, what) => { if (show(a) !== show(b)) throw new Error(`${what}: expected ${show(b)}, got ${show(a)}`); };
 
+// A test-only clock: `fastTypeahead()` makes the 500 ms typeahead string (`timeout` of typeahead.js, `TYPEAHEAD` of select.js: every setTimeout of exactly 500 ms) last TYPEAHEAD_FAST instead,
+// until the end of the test, which puts the real setTimeout back whatever happened. `typeaheadExpired()` waits until a string that long has been forgotten.
+// Keys inside one string are a round trip apart (a few ms), so the shortened string still holds them; a test of the default itself (typeahead.test.js) does not call it.
+let undoClock = null;
+export const TYPEAHEAD_FAST = 150;
+export const fastTypeahead = () => {
+  if (undoClock) return;
+  const real = window.setTimeout;
+  window.setTimeout = (fn, ms, ...rest) => real.call(window, fn, ms === 500 ? TYPEAHEAD_FAST : ms, ...rest);
+  undoClock = () => { window.setTimeout = real; };
+};
+export const typeaheadExpired = () => new Promise((r) => setTimeout(r, TYPEAHEAD_FAST + 50));
+
 export const test = async (name, fn) => {
   // What `check` names when the suite's bound fires: the test that was running and how many had finished.
   window.running = name; window.ran = results.length; window.suiteBeat?.();
@@ -59,6 +72,7 @@ export const test = async (name, fn) => {
   stage.replaceChildren();
   const began = performance.now();
   try { await fn(); results.push({ name, ok: true }); } catch (error) { results.push({ name, ok: false, error: String(error.message ?? error) }); }
+  finally { undoClock?.(); undoClock = null; }
   results.at(-1).ms = Math.round(performance.now() - began);
 };
 
@@ -145,3 +159,68 @@ export const userInvalid = (el) => el.matches(':state(user-invalid)');
 export const raceTimer = async (promise, ms = 200) => Promise.race([promise.then(() => 'settled'), new Promise((r) => setTimeout(() => r('timer'), ms))]);
 
 export const task = () => new Promise((r) => setTimeout(r));
+
+/** The box a focus ring is drawn around: the element's border box, or, with `pseudo` ('::before'), that absolutely positioned pseudo-element's box, from its used insets and size. */
+const ringBox = (el, pseudo) => {
+  const hb = el.getBoundingClientRect();
+  if (!pseudo) return hb;
+  const s = getComputedStyle(el, pseudo), l = hb.left + parseFloat(s.left), t = hb.top + parseFloat(s.top);
+  return { left: l, top: t, right: l + parseFloat(s.width), bottom: t + parseFloat(s.height) };
+};
+/** A focus ring as drawn: its outer edge (the box, out by the outline's width and offset), or null when no outline is drawn. */
+export const ringOf = (el, pseudo = null) => {
+  const s = getComputedStyle(el, pseudo);
+  if (s.outlineStyle === 'none' || !(parseFloat(s.outlineWidth) > 0)) return null;
+  const reach = parseFloat(s.outlineWidth) + parseFloat(s.outlineOffset), b = ringBox(el, pseudo);
+  return { left: b.left - reach, top: b.top - reach, right: b.right + reach, bottom: b.bottom + reach };
+};
+/** Where a drawn focus ring is cut: each ancestor that clips (any overflow but visible; for a pseudo-element its own host too) and the px of the ring outside
+ *  its padding box on each side, the scroll bar left out; ['no ring'] when none is drawn. A cut under `slack` px is not one (WebKit floors a scroll range to whole px). */
+export const ringCuts = (el, pseudo = null, slack = 0.01) => {
+  const ring = ringOf(el, pseudo);
+  if (!ring) return ['no ring'];
+  const out = [];
+  for (let a = pseudo ? el : el.parentElement; a && a !== document.documentElement; a = a.parentElement) {
+    const s = getComputedStyle(a);
+    if (s.overflowX === 'visible' && s.overflowY === 'visible') continue;
+    const ab = a.getBoundingClientRect(), bl = parseFloat(s.borderLeftWidth), br = parseFloat(s.borderRightWidth), bt = parseFloat(s.borderTopWidth), bb = parseFloat(s.borderBottomWidth);
+    const sx = Math.max(0, Math.round(a.offsetWidth - a.clientWidth - bl - br)), sy = Math.max(0, Math.round(a.offsetHeight - a.clientHeight - bt - bb));
+    const cut = { left: ab.left + bl - ring.left, top: ab.top + bt - ring.top, right: ring.right - (ab.right - br - sx), bottom: ring.bottom - (ab.bottom - bb - sy) };
+    for (const [side, v] of Object.entries(cut)) if (v > slack) out.push(`${a.localName}${a.getAttribute('data-part') ? `[${a.getAttribute('data-part')}]` : ''} cuts its ${side} by ${Math.round(v * 100) / 100}px`);
+  }
+  return out;
+};
+/** Whether a drawn ring and a box overlap (more than `slack` px each way): a later neighbour's ground there paints over the ring. */
+export const ringOverlaps = (ring, box, slack = 0.01) => Math.min(ring.right, box.right) - Math.max(ring.left, box.left) > slack && Math.min(ring.bottom, box.bottom) - Math.max(ring.top, box.top) > slack;
+export const groundOf = ringBox;
+
+/**
+ * L-044: a popup under dir=rtl is the mirror image of the same popup under dir=ltr. `make(dir, at)` returns the markup with `at`, a
+ * fixed position for its trigger, written in; `open(stage)` opens it and returns the popup element. Each case mounts the ltr trigger at
+ * one place and the rtl trigger at its mirror (left and right swapped), and wants the rtl popup's box at the mirror of the ltr one's:
+ * left = viewport width - ltr right, right = viewport width - ltr left, the same top and bottom. The cases: from the start edge, flush at
+ * the end edge (a popup wider than the room from its trigger to the viewport's edge), and near the bottom (flipped above). Not the bottom corner
+ * at the end edge: there an ltr area slides over its trigger and does not flip, which the rtl insets do (docs/loops/stack/L-044-popups-under-rtl-logical-placement-in-th/result.md).
+ */
+export const MIRROR_CASES = Object.freeze([
+  ['top:200px;left:40px;', 'top:200px;right:40px;', 'from the start'],
+  ['top:200px;right:4px;', 'top:200px;left:4px;', 'at the end edge'],
+  ['bottom:20px;left:40px;', 'bottom:20px;right:40px;', 'near the bottom'],
+]);
+export async function mirrored(what, make, open, cases = MIRROR_CASES) {
+  const vw = document.documentElement.clientWidth;
+  const frame = () => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
+  const box = async (dir, at) => {
+    await mount(make(dir, at));
+    const popup = await open(stage);
+    const calm = async () => { await Promise.all([...stage.querySelectorAll('*')].map((e) => /** @type {any} */ (e).settled)); await settled(); };
+    await calm(); await frame(); await calm();
+    if (!popup.matches(':popover-open')) throw new Error(`${what}, ${dir} at ${at}: not open`);
+    return popup.getBoundingClientRect();
+  };
+  for (const [ltrAt, rtlAt, where] of cases) {
+    const a = await box('ltr', ltrAt), b = await box('rtl', rtlAt);
+    const want = [vw - a.right, vw - a.left, a.top, a.bottom], got = [b.left, b.right, b.top, b.bottom];
+    if (want.some((v, i) => !(Math.abs(v - got[i]) <= 0.05))) throw new Error(`${what}, ${where}: under rtl left, right, top, bottom ${got.map(r2)}, the mirror of ltr's is ${want.map(r2)}`);
+  }
+}

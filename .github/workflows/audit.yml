@@ -1,0 +1,40 @@
+name: audit
+
+# Merge first, audit later (D232): once a day, every merged pull request that `lane.yml` labelled `audit` (the deep lane, or a
+# non-Markdown path of `AUDIT` in `scripts/lane-gate.mjs`) is listed in a comment on the open issue "Daily audit", which it
+# opens when there is none; each one listed then has `audit` swapped for `audited`. The label, not the clock, marks what is
+# listed, so a late or missed run loses nothing. It only reports and swaps those labels: it never reverts, closes or merges.
+
+on:
+  schedule:
+    - cron: '23 7 * * *'
+  workflow_dispatch:
+
+permissions:
+  issues: write          # the "Daily audit" issue and its comments
+  pull-requests: write   # the audit and audited labels
+
+jobs:
+  digest:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -eu
+          gh api -X GET search/issues -f q="repo:$REPO is:pr is:merged label:audit" -f per_page=100 \
+            --jq '.items[] | "\(.number)\t\(.title)\t\(.closed_at)"' > "$RUNNER_TEMP/list.tsv"
+          if [ ! -s "$RUNNER_TEMP/list.tsv" ]; then echo "nothing to audit"; exit 0; fi
+          issue="$(gh api "repos/$REPO/issues?state=open&labels=audit&per_page=100" --jq '[.[] | select(.pull_request == null and .title == "Daily audit")][0].number // empty')"
+          if [ -z "$issue" ]; then
+            issue="$(gh api -X POST "repos/$REPO/issues" -f title='Daily audit' -f 'labels[]=audit' \
+              -f body='Merged pull requests Kim audits after the merge (D232). The audit workflow comments here once a day; a finding is a new pull request.' --jq .number)"
+          fi
+          { printf 'Merged, for audit:\n\n'; awk -F'\t' '{ printf "- #%s %s (merged %s)\n", $1, $2, $3 }' "$RUNNER_TEMP/list.tsv"; } \
+            | gh api -X POST "repos/$REPO/issues/$issue/comments" -F body=@- >/dev/null
+          cut -f1 "$RUNNER_TEMP/list.tsv" | while read -r n; do
+            gh api -X POST "repos/$REPO/issues/$n/labels" -f 'labels[]=audited' >/dev/null
+            gh api -X DELETE "repos/$REPO/issues/$n/labels/audit" >/dev/null
+          done
+          echo "listed on #$issue:"; cat "$RUNNER_TEMP/list.tsv"

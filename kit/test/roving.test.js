@@ -446,3 +446,84 @@ await test('roving: a roving root inside an item of another settles, and each ke
   eq([count - first, [...root.children].map((e) => e.tabIndex), [...inner.children].map((e) => e.tabIndex)], [0, [0, -1, -1], [0, -1]], 'no tabindex written after the first settle; one stop in each');
   mo.disconnect();
 });
+
+// L-025: roving tests whether an item can take focus when it assigns the stop.
+await test('roving: an item hidden, display: none, visibility: hidden or inside [inert] is not the tab stop; with none drawn the first enabled keeps it', async () => {
+  for (const [how, attrs] of [['hidden', ' hidden'], ['display: none', ' style="display:none"'], ['visibility: hidden', ' style="visibility:hidden"'], ['inert', ' inert']]) {
+    const root = await mount(`<div>${list(3, '', (i) => (i === 0 ? attrs : ''))}</div>`);
+    const lb = root.firstElementChild, items = () => [...lb.querySelectorAll('[role=option]')];
+    const off = roving(lb, { items });
+    await settled();
+    eq(stops(items()), ['Item 1'], `${how} on the first item: the next one is the stop`);
+    off();
+  }
+  const root = await mount(`<div>${list(3)}<span inert id="l025-in">${list(2).replace(/Item/g, 'Inert')}</span></div>`);
+  const [lb, inner] = root.querySelectorAll('[role=listbox]');
+  const items = () => [...lb.querySelectorAll('[role=option]')];
+  const off = roving(lb, { items });
+  await settled();
+  eq(stops(items()), ['Item 0'], 'the first');
+  items()[0].setAttribute('inert', '');
+  await soon();
+  eq(stops(items()), ['Item 1'], 'inert set later, by an attribute: the stop moves on');
+  items()[0].removeAttribute('inert');
+  const off2 = roving(inner, { items: () => [...inner.querySelectorAll('[role=option]')] });
+  await soon();
+  eq([stops(items()), stops([...inner.querySelectorAll('[role=option]')])], [['Item 0'], ['Inert 0']], 'inert removed: the first again; inside an inert ancestor with every item there, the first keeps the stop');
+  lb.style.display = 'none';
+  await soon();
+  eq(stops(items()), ['Item 0'], 'none drawn (a closed popup): the first enabled keeps the stop, as before');
+  off(); off2();
+});
+
+// L-027: a composite inside a closed dialog or details, its first item display: none. Closed, nothing can take focus, so the first
+// enabled item holds the stop; opening changes nothing under root, so only the root's own resize (it gains a box) re-chooses the stop.
+await test('roving: a composite in a closed dialog or details whose first item is display: none gives the stop to the first drawn item once opened, and Tab reaches it', async () => {
+  const frame = () => new Promise((r) => requestAnimationFrame(r));
+  for (const how of ['dialog', 'details']) {
+    const body = `<button id="pre">pre</button>${list(3, '', (i) => (i === 0 ? ' style="display:none"' : ''))}<button id="post">post</button>`;
+    const root = await mount(how === 'dialog' ? `<div><dialog>${body}</dialog></div>` : `<div><details><summary>more</summary>${body}</details></div>`);
+    const box = root.firstElementChild, lb = root.querySelector('[role=listbox]'), items = () => [...lb.querySelectorAll('[role=option]')];
+    const off = roving(lb, { items });
+    await settled(); await frame(); await frame();
+    eq(stops(items()), ['Item 0'], `${how} closed: nothing drawn, the first enabled keeps the stop`);
+    if (how === 'dialog') box.show(); else box.open = true;
+    await frame(); await frame(); await settled();
+    eq(stops(items()), ['Item 1'], `${how} opened: the first drawn item is the stop`);
+    root.querySelector('#pre').focus();
+    await drive([{ press: 'Tab' }]);
+    eq(document.activeElement?.textContent, 'Item 1', `${how} opened: Tab from the button before lands on the group's stop`);
+    off();
+  }
+});
+
+// L-028: the root's ResizeObserver is free unless the stop it holds cannot take focus and root is drawn. Counting the calls of items()
+// (the effect reads it once a run) shows each guard: a plain resize of a drawn composite whose stop can take focus re-walks nothing,
+// nor does root losing its box; root gaining one while the stop it holds cannot take focus does.
+await test('roving: a resize of a drawn root whose stop can take focus, or root losing its box, re-walks no item; root gaining one with an undrawn stop does', async () => {
+  const frame = () => new Promise((r) => requestAnimationFrame(r));
+  const still = async () => { await settled(); await frame(); await frame(); await settled(); };
+  const w = await mount(`<div style="width:300px"><div>${list(3, '', (i) => (i === 0 ? ' style="display:none"' : ''))}</div></div>`);
+  const box = w.firstElementChild, lb = w.querySelector('[role=listbox]');
+  let walks = 0;
+  const items = () => { walks++; return [...lb.querySelectorAll('[role=option]')]; };
+  const off = roving(lb, { items });
+  await still();
+  eq(stops(items()), ['Item 1'], 'drawn: the first item is display: none, so the next holds the stop');
+  walks = 0;
+  w.style.width = '200px';
+  await still();
+  eq([lb.getBoundingClientRect().width, walks], [200, 0], 'root resized, its stop can take focus: no item walked');
+  box.hidden = true;
+  await still();
+  eq([lb.checkVisibility(), walks], [false, 0], 'root lost its box: no item walked');
+  // A mutation under root re-runs the effect while nothing is drawn: the first enabled item, undrawn, takes the stop.
+  lb.setAttribute('class', 'x');
+  await still();
+  eq(stops([...lb.querySelectorAll('[role=option]')]), ['Item 0'], 'undrawn, a re-run gives the stop to the first enabled item');
+  walks = 0;
+  box.hidden = false;
+  await still();
+  eq([walks > 0, stops([...lb.querySelectorAll('[role=option]')])], [true, ['Item 1']], 'root gained its box with a stop that cannot take focus: walked, and the stop moved to the first drawn item');
+  off();
+});

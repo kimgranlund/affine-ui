@@ -1,7 +1,6 @@
 import { settled } from '../core/signals.js';
 /** A length to the nearest sixteenth of a pixel: engines lay out in 1/64, so a third of a pixel reads 26.33 in one and 26.34 in another. */
 const q16 = (v) => Math.round(v * 16) / 16;
-import { place } from '../components/shared.js';
 import { stage, eq, test, mount, px, soon, drive, form, data, key, mid, press, color } from './harness.js';
 
 await test('ui-slider: the element is the slider; keys step, snap and clamp; the form submits, resets and is disabled by a fieldset', async () => {
@@ -109,10 +108,11 @@ await test('geometry: ui-slider at 14px and 22px: the element, thumb and track s
     return out;
   };
   const a = q('#a'), b = q('#b');
-  eq([dims(a)[1], dims(part(a, 'thumb')), dims(part(a, 'track'))[1]], [30, [4, 10], 4], '14px: 30 tall, thumb 4 (the inset) by 10 (half the slot), track 4 ((20 - 8) / 3) thick');
-  eq([dims(b)[1], dims(part(b, 'thumb')), q16(dims(part(b, 'track'))[1])], [62, [12, 18], q16(28 / 3)], '22px: 62 tall, thumb 12 by 18, track 28 / 3 thick');
+  // The default size is md (L-039): the mark 1.5F − 4, 17 at 14px and 29 at 22px.
+  eq([dims(a)[1], dims(part(a, 'thumb')), dims(part(a, 'track'))[1]], [30, [4, 8.5], 3], '14px: 30 tall, thumb 4 (the inset) by 8.5 (half the md mark, 17), track 3 ((17 - 8) / 3) thick');
+  eq([dims(b)[1], dims(part(b, 'thumb')), q16(dims(part(b, 'track'))[1])], [62, [12, 14.5], 7], '22px: 62 tall, thumb 12 by 14.5 (half of 29), track 7 ((29 - 8) / 3) thick');
   const place = (s, p) => { const t = part(s, 'thumb').getBoundingClientRect(), k = part(s, 'track').getBoundingClientRect(), e = s.getBoundingClientRect(); return [r2(t.top - e.top), r2(e.bottom - t.bottom), r2(k.top - e.top), r2(e.bottom - k.bottom)]; };
-  eq([place(a), place(b)].map((p) => p.map(q16)), [[10, 10, 13, 13], [22, 22, 26.33, 26.33]].map((p) => p.map(q16)), 'thumb and track sit in the middle of the height (to a sixteenth of a pixel: engines lay out in 1/64)');
+  eq([place(a), place(b)].map((p) => p.map(q16)), [[10.75, 10.75, 13.5, 13.5], [23.75, 23.75, 27.5, 27.5]].map((p) => p.map(q16)), 'thumb and track sit in the middle of the height (to a sixteenth of a pixel: engines lay out in 1/64)');
   const wa = dims(a)[0], wb = dims(b)[0];
   eq([wa, wb], [168, 264], 'a slider is 12em wide');
   eq([centreOf(a), centreOf(b)], [wa / 2, wb / 2], 'unset, the thumb centre sits on the middle');
@@ -440,11 +440,11 @@ await test('geometry: ui-slider radii at 14px and 22px, and touch-action', async
   const part = (s, n) => s.querySelector(`:scope > [data-part="${n}"]`);
   const a = stage.querySelector('#a'), b = stage.querySelector('#b');
   eq([px(part(a, 'thumb'), 'borderTopLeftRadius'), px(part(b, 'thumb'), 'borderTopLeftRadius')], [2, 6], 'the thumb is a full pill: its corner is half its width');
-  eq([px(part(a, 'track'), 'borderTopLeftRadius'), px(part(b, 'track'), 'borderTopLeftRadius')], [2, 4.67], 'the track corner is half its thickness');
+  eq([px(part(a, 'track'), 'borderTopLeftRadius'), px(part(b, 'track'), 'borderTopLeftRadius')], [1.5, 3.5], 'the track corner is half its thickness (the default, md: 3 and 7)');
   eq([getComputedStyle(a).touchAction, getComputedStyle(b).touchAction], ['pan-y', 'pan-y'], 'a vertical swipe scrolls, a horizontal drag is the slider\'s');
 });
 
-await test('ui-slider: size sm, md and lg by rule N at 10, 14 and 22px: the handle half the mark, as wide as the inset (at least 2); the track (mark - 8) / 3, at least 1; lg with no attribute', async () => {
+await test('ui-slider: size sm, md and lg by rule N at 10, 14 and 22px: the handle half the mark, as wide as the inset (at least 2); the track (mark - 8) / 3, at least 1; md with no attribute', async () => {
   const r2 = (v) => Math.round(v * 100) / 100;
   for (const F of [10, 14, 22]) {
     const S = 2 * F - 8, H = 4 * F - 26, marks = { sm: F, md: 1.5 * F - 4, lg: S }, width = Math.max(F - 10, 2);
@@ -454,7 +454,7 @@ await test('ui-slider: size sm, md and lg by rule N at 10, 14 and 22px: the hand
       return [r2(t.width), r2(t.height), r2(kr.height), r2(t.top - e.top), r2(kr.top - e.top), px(el.querySelector('[data-part="thumb"]'), 'borderTopLeftRadius'), px(k, 'borderTopLeftRadius'), r2(e.height)];
     });
     const want = (m) => { const th = m / 2, tk = Math.max((m - 8) / 3, 1); return [width, r2(th), r2(tk), r2((H - th) / 2), r2((H - tk) / 2), r2(width / 2), r2(tk / 2), H]; };
-    eq(got.map((g) => g.map(q16)), [want(marks.sm), want(marks.lg), want(marks.md), want(marks.lg)].map((g) => g.map(q16)), `${F}px (to a sixteenth of a pixel): handle width and height, track, their tops, the two corners and the row, for sm, none, md and lg`);
+    eq(got.map((g) => g.map(q16)), [want(marks.sm), want(marks.md), want(marks.md), want(marks.lg)].map((g) => g.map(q16)), `${F}px (to a sixteenth of a pixel): handle width and height, track, their tops, the two corners and the row, for sm, none, md and lg`);
   }
 });
 
@@ -484,4 +484,111 @@ await test('ui-slider: at every size a press, a drag and the keys work the same:
     await settled();
     eq([log, a.value], [[`input:${at(x(90)) + 1}`, `change:${at(x(90)) + 1}`, 'input:0', 'change:0'], '0'], `${size}: the keys step and jump`);
   }
+});
+
+const ends = (el) => ['low', 'thumb'].map((p) => el.querySelector(`:scope > [data-part="${p}"]`));
+const spoken = (t) => ['role', 'aria-label', 'aria-valuemin', 'aria-valuenow', 'aria-valuemax'].map((a) => t.getAttribute(a));
+
+await test('ui-slider range: a group of two named sliders; Tab visits both, a key moves one and stops at the other, and the form submits low/high', async () => {
+  const root = await mount('<div><form><ui-slider name="p" range value="20/80" aria-label="Price"></ui-slider></form></div>'), el = root.querySelector('ui-slider');
+  await settled();
+  const [low, high] = ends(el), got = () => new FormData(root.querySelector('form')).get('p');
+  eq([el.internals.role, el.internals.ariaValueNow, spoken(low), spoken(high), got()], ['group', null, ['slider', 'Minimum', '0', '20', '80'], ['slider', 'Maximum', '20', '80', '100'], '20/80'], 'roles, names and limits');
+  el.focus();
+  eq(document.activeElement === low, true, 'focus sent to the element goes to the low end');
+  await drive([{ press: 'PageUp' }]); await settled();
+  eq([el.value, spoken(high)[2]], ['30/80', '30'], 'the low end moved, and limits the high one');
+  await drive([{ press: 'End' }]); await settled();
+  eq(el.value, '80/80', 'it stops at the high end');
+  await drive([{ press: 'Tab' }, { press: 'Home' }, { press: 'End' }]); await settled();
+  eq([document.activeElement === high, el.value], [true, '80/100'], 'Tab goes to the high end, which stops at the low one');
+  await drive([{ press: 'Shift+Tab' }]);
+  eq([document.activeElement === low, getComputedStyle(low).outlineStyle !== 'none', getComputedStyle(high).outlineStyle], [true, true, 'none'], 'back to the low end, which alone has the ring');
+  for (const [text, want] of [['60/10', '10/60'], ['', '20/80'], ['40', '40/100'], ['/70', '0/70'], ['-5/300', '0/100']]) { el.value = text; eq([text, el.value], [text, want], 'read'); }
+  el.disabled = true; await settled();
+  eq([low.tabIndex, high.tabIndex, el.hasAttribute('tabindex')], [-1, -1, false], 'disabled: no tab stop');
+  el.disabled = false; el.range = false; el.value = '40'; await settled();
+  eq([el.internals.role, el.tabIndex, el.value, ends(el)[0], high.hasAttribute('role'), high.getAttribute('aria-hidden')], ['slider', 0, '40', null, false, 'true'], 'without range it is one slider again');
+});
+
+await test('ui-slider range: a press takes the nearer handle and its focus with no ring; a drag stops at the other; two at one place part by the side pressed', async () => {
+  const { a, log, x, y, box } = await sliderRig('range value="20/80"');
+  const [low, high] = ends(a), w = box.width, n = () => a.value.split('/').map(Number);
+  await drive([{ down: [x(w * 0.3), y] }]); await settled();
+  eq([Math.abs(n()[0] - 30) <= 1, n()[1], document.activeElement === low, getComputedStyle(low).outlineStyle, log.length], [true, 80, true, 'none', 1], 'the low end comes to the press');
+  await drive([{ move: [x(w * 0.95), y] }, { up: [x(w * 0.95), y] }]); await settled();
+  eq([a.value, log.at(-1)], ['80/80', 'change:80/80'], 'dragged past the high end, it stops there; one change on release');
+  await drive([{ down: [x(w * 0.9), y] }, { up: [x(w * 0.9), y] }]); await settled();
+  eq([n()[0], Math.abs(n()[1] - 90) <= 1, document.activeElement === high, getComputedStyle(high).outlineStyle], [80, true, true, 'none'], 'from one place, a press after them moves the high end, with no ring as focus passes from the low one');
+  a.value = '50/50'; await settled();
+  await drive([{ down: [x(w * 0.1), y] }, { up: [x(w * 0.1), y] }]); await settled();
+  eq([Math.abs(n()[0] - 10) <= 1, n()[1], document.activeElement === low], [true, 50, true], 'and one before them the low end');
+  await drive([{ press: 'Tab' }]); await settled();
+  eq([document.activeElement === high, getComputedStyle(high).outlineStyle !== 'none'], [true, true], 'a key brings the ring back');
+});
+
+await test('ui-slider: right to left, one thumb and two: the mirror of left to right, in the drawing, the press and Left and Right; Up and Home are not mirrored', async () => {
+  for (const [attrs, part] of [['value="25"', 'thumb'], ['range value="25/60"', 'low']]) {
+    const root = await mount('<div>' + ['ltr', 'rtl'].map((d) => `<div dir="${d}" style="width:300px"><ui-slider id="${d}" aria-label="a" ${attrs}></ui-slider></div>`).join('') + '</div>');
+    await settled();
+    const [l, t] = ['ltr', 'rtl'].map((d) => root.querySelector(`#${d}`)), of = (el) => el.querySelector(`[data-part="${part}"]`).getBoundingClientRect(), b = (el) => el.getBoundingClientRect();
+    eq(q16(b(t).right - of(t).right), q16(of(l).left - b(l).left), 'the handle is as far from the right edge');
+    eq([t, l].map((s) => getComputedStyle(s.querySelector('[data-part="track"]')).transform), ['matrix(-1, 0, 0, 1, 0, 0)', 'none'], 'the fill runs from the right');
+    const first = () => Number(t.value.split('/')[0]);
+    t.focus();
+    await drive([{ press: 'ArrowLeft' }]); eq(first(), 26, 'Left is more');
+    await drive([{ press: 'ArrowRight' }, { press: 'ArrowRight' }]); eq(first(), 24, 'Right is less');
+    await drive([{ press: 'ArrowUp' }]); eq(first(), 25, 'Up is more');
+    await drive([{ press: 'Home' }]); eq(first(), 0, 'Home is the min');
+    await drive([{ click: [Math.round(b(t).right - b(t).width * 0.1), Math.round(b(t).top + b(t).height / 2)] }]);
+    eq(Math.abs(first() - 10) <= 1, true, 'a press a tenth from the right edge is a tenth');
+  }
+});
+
+await test('ui-slider vertical: the horizontal one on its side, at every size and 10, 14 and 22px, one handle and two, in both directions of text', async () => {
+  for (const F of [10, 14, 22]) for (const size of ['sm', 'md', 'lg']) for (const dir of ['ltr', 'rtl']) for (const more of ['value="25"', 'range value="25/60"']) {
+    const root = await mount(`<div class="scope" style="font-size:${F}px"><ui-slider size="${size}" aria-label="h" ${more}></ui-slider><div dir="${dir}"><ui-slider orientation="vertical" size="${size}" aria-label="v" ${more}></ui-slider></div></div>`);
+    await settled();
+    const [h, v] = root.querySelectorAll('ui-slider'), a = h.getBoundingClientRect(), b = v.getBoundingClientRect();
+    const parts = more.startsWith('range') ? ['track', 'thumb', 'low'] : ['track', 'thumb'], at = (el, p) => el.querySelector(`:scope > [data-part="${p}"]`).getBoundingClientRect();
+    eq([b.width, b.height], [a.height, a.width], 'one control wide, as tall as the other is wide');
+    // Along it (from the min, the length), then across it (from the edge, the thickness).
+    eq(parts.map((p) => { const r = at(v, p); return [b.bottom - r.bottom, r.height, r.left - b.left, r.width].map(q16); }), parts.map((p) => { const r = at(h, p); return [r.left - a.left, r.width, r.top - a.top, r.height].map(q16); }), `${F}px ${size} ${dir} ${more}`);
+    const paint = (el) => getComputedStyle(el.querySelector('[data-part="track"]'));
+    eq([paint(v).backgroundImage, paint(v).transform], [paint(h).backgroundImage.replace('to right', 'to top'), 'none'], 'the fill runs up');
+  }
+});
+
+await test('ui-slider vertical: a press and a drag are read up the height, the keys are not mirrored right to left, and it says it is vertical', async () => {
+  for (const dir of ['ltr', 'rtl']) {
+    const root = await mount(`<div dir="${dir}"><ui-slider orientation="vertical" value="50" aria-label="Treble"></ui-slider></div>`), el = root.firstElementChild;
+    await settled();
+    el.scrollIntoView({ block: 'center' });
+    const b = el.getBoundingClientRect(), x = Math.round(b.left + b.width / 2), y = (share) => Math.round(b.bottom - b.height * share), log = [], near = (n) => Math.abs(Number(el.value) - n) <= 2;
+    for (const type of ['input', 'change']) el.addEventListener(type, () => log.push(type));
+    eq([el.internals.ariaOrientation, getComputedStyle(el).touchAction], ['vertical', 'pan-x'], 'its orientation; a sideways swipe scrolls');
+    await drive([{ down: [x, y(0.2)] }]); await settled();
+    eq([near(20), log], [true, ['input']], `${dir}: a press a fifth up is 20: ${el.value}`);
+    await drive([{ move: [x, y(0.8)] }, { up: [x, y(0.8)] }]); await settled();
+    eq([near(80), log], [true, ['input', 'input', 'change']], `${dir}: dragged up to 80: ${el.value}`);
+    el.value = '50'; el.focus();
+    for (const [key, want] of [['ArrowUp', '51'], ['ArrowRight', '52'], ['ArrowDown', '51'], ['ArrowLeft', '50'], ['Home', '0'], ['End', '100']]) { await drive([{ press: key }]); eq([key, el.value], [key, want], dir); }
+    el.orientation = 'horizontal'; await settled();
+    eq([el.internals.ariaOrientation, getComputedStyle(el).touchAction, el.getBoundingClientRect().width > el.getBoundingClientRect().height], [null, 'pan-y', true], 'and back');
+  }
+});
+
+await test('ui-slider vertical range: each handle says it is vertical, and a press takes the nearer one', async () => {
+  const root = await mount('<div><ui-slider orientation="vertical" range value="20/80" aria-label="Band"></ui-slider></div>'), el = root.firstElementChild;
+  await settled();
+  el.scrollIntoView({ block: 'center' });
+  const [low, high] = ends(el), b = el.getBoundingClientRect(), way = () => [el.internals.ariaOrientation, ...[low, high].map((t) => t.getAttribute('aria-orientation'))];
+  eq(way(), [null, 'vertical', 'vertical'], 'the group has none, its sliders have');
+  const press = async (share) => { await drive([{ click: [Math.round(b.left + b.width / 2), Math.round(b.bottom - b.height * share)] }]); await settled(); return el.value.split('/').map(Number); };
+  const one = await press(0.3); eq([Math.abs(one[0] - 30) <= 2, one[1], document.activeElement === low], [true, 80, true], 'near the bottom, the low end');
+  const two = await press(0.95); eq([two[0], Math.abs(two[1] - 95) <= 2, document.activeElement === high], [one[0], true, true], 'near the top, the high end');
+  el.range = false; await settled();
+  eq([el.internals.ariaOrientation, high.hasAttribute('aria-orientation')], ['vertical', false], 'without range the element says it');
+  el.range = true; await settled();
+  eq(ends(el).map((t) => t.getAttribute('aria-orientation')), ['vertical', 'vertical'], 'and a handle made again says it too');
 });

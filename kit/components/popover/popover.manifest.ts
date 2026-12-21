@@ -1,6 +1,6 @@
 import { defineComponent } from '../../manifest.ts';
 
-/** <ui-popover>. Authoring and consuming rules: ../../CLAUDE.md. The pilot of the overlays family (docs/loops/parity/plan.md, F1). */
+/** <ui-popover>. Authoring and consuming rules: ../../CONTEXT.md. The pilot of the overlays family (docs/loops/parity/plan.md, F1). */
 export default defineComponent({
   id: "popover",
   tag: "ui-popover",
@@ -13,14 +13,14 @@ export default defineComponent({
   use: "Content and controls a person opens from a button and works with in place, without leaving the page: share options, a small filter form, details of a row.",
   status: "experimental",
   props: [
-    { name: "for", type: "string", default: "", required: true, note: "The id of its trigger, in the same document. The popover is anchored to it, and a click on it opens and closes the popover.", role: "id" },
-    { name: "open", type: "boolean", default: false, attribute: false, note: "A property only: true while it is showing. Writing it opens or closes it and fires no beforechange; it also follows the browser's own dismissals.", role: "state" },
-    { name: "side", type: "enum", default: "below", values: ["below", "above", "start", "end"], note: "Where it opens beside the trigger; it flips to the other side when it does not fit.", role: "config",
+    { name: "for", type: "string", default: "", required: true, note: "The id of its trigger, in the same document. The popover is anchored to it, and a click on it opens and closes the popover.", purpose: "id" },
+    { name: "open", type: "boolean", default: false, attribute: false, note: "A property only: true while it is showing. Writing it opens or closes it and fires no beforechange; it also follows the browser's own dismissals.", purpose: "state" },
+    { name: "side", type: "enum", default: "below", values: ["below", "above", "start", "end"], note: "Where it opens beside the trigger; it flips to the other side when it does not fit.", purpose: "config",
       valueNotes: {
         below: "Under the trigger, its start edge at the trigger's: the usual place, for a button in a toolbar or a row.",
         above: "Over the trigger: for a trigger near the bottom of the page, such as a footer or a composer.",
-        start: "Left of the trigger, its top at the trigger's top: for a trigger at the right edge of a panel. Not mirrored in right to left.",
-        end: "Right of the trigger, its top at the trigger's top: for a trigger in a sidebar. Not mirrored in right to left.",
+        start: "Before the trigger, its top at the trigger's top: left of it, or right of it under rtl, for a trigger at the end edge of a panel.",
+        end: "After the trigger, its top at the trigger's top: right of it, or left of it under rtl, for a trigger in a sidebar.",
       } },
   ],
   children: [
@@ -34,22 +34,30 @@ export default defineComponent({
     { name: "toggle", when: "The platform's: after it opened or closed. `event.newState` is `open` or `closed`, and `open` reads the same." },
   ],
   states: [
-    { name: "open", means: "It is showing beside its trigger.", reach: "a click on the trigger (Enter or Space on it), or the open property; closed by a click on the trigger, Escape, a press outside, focus leaving it, another auto popover opening, the open property or close()" },
+    { name: "open", means: "It is showing beside its trigger.", reach: "a click on the trigger (Enter or Space on it), or the open property; closed by a click on the trigger, Escape, a press outside, focus leaving it, another auto popover opening, the open property or close()", drive: { keys: ["Enter"] } },
+    { name: "capped", means: "It fits neither below nor above its trigger, so it takes the side with more room, one gap off its trigger, capped to the viewport's edge there, scrolling inside; never over its trigger (L-516). Read at the open, and again while it is open when the content, the trigger or the window changes size or the page scrolls (D239). Not with side start or end.", reach: "open where it is taller than the room both below and above its trigger" },
+    { name: "capped-above", means: "With capped: the room above its trigger is the larger, so it stands above it.", reach: "capped, with its trigger nearer the viewport's bottom" },
+    { name: "capped-flush", means: "With capped, under dir=\"rtl\": flush with the viewport's left edge, as its fallbacks put it.", reach: "capped under dir=\"rtl\", with its trigger nearer the left edge than its width" },
   ],
   provides: [],
   consumes: [],
-  tokens: ["--border", "--margin", "--page-margin", "--surface-padding", "--surface-radius"],
-  colors: ["--color-edge", "--color-ink", "--color-paper"],
+  tokens: ["--control-height", "--control-border", "--control-margin", "--page-margin", "--popup-cap", "--popup-step", "--levels-surface-padding", "--radius-surface", "--materials-relief-floating-ground", "--materials-relief-floating-edge", "--materials-relief-floating-shadow", "--materials-relief-floating-filter", "--materials-relief-floating-lit", "--materials-relief-floating-blend", "--materials-relief-floating-shade"],
+  colors: ["--color-edge", "--color-ink", "--color-over-2", "--color-over-1"],
   properties: [
-    { name: "--popover-padding", default: "calc(var(--surface-padding, 1.5em) - var(--border, 1px))", note: "The border is inside the padding, as on a card." },
-    { name: "--popover-border-width", default: "var(--border, 1px)" },
-    { name: "--popover-border-color", default: "var(--color-edge, lightgray)" },
-    { name: "--popover-radius", default: "var(--surface-radius, 1.0625em)" },
-    { name: "--popover-bg", default: "var(--color-paper, whitesmoke)" },
+    { name: "--popover-padding", default: "calc(var(--levels-surface-padding, 1.5em) - var(--control-border, 1px))", note: "The border is inside the padding, as on a card." },
+    { name: "--popover-border-width", default: "var(--control-border, 1px)" },
+    { name: "--popover-border-color", default: "var(--materials-relief-floating-edge, var(--color-edge, lightgray))" },
+    { name: "--popover-radius", default: "var(--radius-surface, 1.1875em)" },
+    { name: "--popover-bg", default: "var(--materials-relief-floating-ground, var(--color-over-2, white))" },
     { name: "--popover-fg", default: "var(--color-ink, black)" },
-    { name: "--popover-offset", default: "var(--margin, 0.4375em)", note: "The space between the trigger and the popover, on the side it opens." },
+    { name: "--popover-offset", default: "var(--control-margin, 0.4375em)", note: "The space between the trigger and the popover, on the side it opens." },
     { name: "--popover-max-width", default: "calc(100vw - 2 * var(--page-margin, 2.375em))" },
     { name: "--popover-max-height", default: "calc(100vh - 2 * var(--page-margin, 2.375em))", note: "Past it the content scrolls." },
+    { name: "--popover-step", default: "var(--popup-step, 2.375em)", note: "It is a whole number of these wide (its content's width rounded up to the next step), at least its trigger's width when below or above it (D59)." },
+    { name: "--popover-cap", default: "var(--popup-cap, 28.5em)", note: "The widest step; past it the content wraps." },
+    { name: "--popover-shadow", default: "var(--materials-relief-floating-shadow, none)", note: "Its shadow: the floating relief's under a material (Physical and the glass materials draw one), none under Flat." },
+    { name: "--popover-filter", default: "var(--materials-relief-floating-filter, none)", note: "Its backdrop filter: the floating relief's under a glass material, none otherwise." },
+    { name: "--popover-rim", default: "linear-gradient(to bottom right, var(--materials-relief-floating-lit) calc(50% - var(--materials-relief-floating-blend) * calc(var(--_popover-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_popover-radius))))), var(--materials-relief-floating-shade) calc(50% + var(--materials-relief-floating-blend) * calc(var(--_popover-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_popover-radius)))))) border-box border-area no-repeat,", note: "The rim, a background layer with its comma, over the ground: its whole border painted as one layer under a lit material, lit along the top and left and shaded along the bottom and right (background-clip: border-area, D90); none under Flat and Outline. Where an engine has no border-area, the border's own two tones." },
   ],
   a11y: {
     role: "dialog (on the element, not modal); the trigger gets aria-expanded, aria-controls and aria-haspopup=\"dialog\"",
@@ -59,7 +67,7 @@ export default defineComponent({
       "Escape closes it and returns focus to the trigger",
       "Tab moves through it; focus leaving it closes it",
     ],
-    pattern: { name: "Disclosure (Show/Hide)", url: "https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/" },
+    apgPattern: { name: "Disclosure (Show/Hide)", url: "https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/" },
     tabStops: 1,
     // Each row wraps the trigger and the popover in a div: the gate's root is the mount's first element, which must be or hold ui-popover,
     // and a popover sits beside its trigger, not inside it. `open` is read by selector, since the root is the div.
@@ -88,10 +96,10 @@ export default defineComponent({
   behaviour: [
     "The element is the popup: it sets popover=\"auto\" on itself and is anchored to its trigger by CSS anchor positioning (kit/core/popup.js); no script places or follows it. Under an open modal dialog it must sit inside the dialog, or it is inert.",
     "A click on the trigger toggles it; a native button or a ui-button clicks on Enter and Space. A press on the trigger while it is open closes it and does not open it again. A trigger that is disabled (its disabled property, or aria-disabled=\"true\") opens nothing.",
-    "On open, focus goes to the first focusable element inside; with none it stays where it was. Escape, a press outside, focus leaving it, its trigger and the layers opened from inside it (kit/core/dismiss.js), another auto popover opening, `open = false` and close() close it. When it closes with focus inside it, focus returns to the trigger, unless focus has already moved to an element outside (a Tab out, a press on another field).",
-    "Escape closes the topmost layer only: with a ui-select's list open inside the popover, the first Escape closes the list and the next the popover; inside an open modal dialog, Escape closes the popover and the dialog stays open, and the next Escape closes the dialog.",
-    "It opens one --margin below the trigger, its start edge at the trigger's. It flips above when it does not fit below and does fit above; when it fits neither it slides into the viewport and covers its trigger. Start and end flip to the other side; near the right edge it slides left to stay in the viewport. It is as wide as its content, at most the viewport less two page margins, and as tall, with the same cap, scrolling past it. It has the paper ground, an edge border, the surface radius and padding, and no shadow.",
+    "On open, focus goes to the first focusable element inside; with none it stays where it was. Escape, a press outside, focus leaving it, its trigger and the dismiss layers opened from inside it (kit/core/dismiss.js), another auto popover opening, `open = false` and close() close it. When it closes with focus inside it, focus returns to the trigger, unless focus has already moved to an element outside (a Tab out, a press on another field).",
+    "Escape closes the topmost dismiss layer only: with a ui-select's list open inside the popover, the first Escape closes the list and the next the popover; inside an open modal dialog, Escape closes the popover and the dialog stays open, and the next Escape closes the dialog.",
+    "It opens one --control-margin below the trigger, its start edge at the trigger's. It flips above when it does not fit below and does fit above; when it fits neither it takes the side with more room, one gap off its trigger, capped to the viewport's edge, and scrolls inside (:state(capped); never over its trigger, D236). Start and end flip to the other side; near the right edge it slides left to stay in the viewport. Below or above, it is at least as wide as its trigger; otherwise its width is its content's, measured at the open, rounded up to whole steps of the control height, at most --popup-cap (12 steps) and the viewport less two page margins, wrapping past it (D59). It is as tall as its content, at most the viewport less two page margins, scrolling past it. It has the over-2 ground (the dialog level's), an edge border, the surface radius and padding, and no shadow under Flat.",
     "The trigger is found by id when `for` changes, at connection, and once more when the document finishes parsing. A trigger whose id changes later is not followed, and a trigger added or replaced by script after the popover connected is not found; set `for` again.",
-    "Known limits: start and end are left and right in right to left too; touch and pen presses were not driven.",
+    "Under dir=\"rtl\" every side is mirrored (from the trigger's right edge, flush with the viewport's left edge where it would run past it, flipped as in ltr), placed by one anchor() inset per axis (core/popup.js); a `direction` set by CSS alone, with no dir attribute, is not seen. Known limits: touch and pen presses were not driven.",
   ],
 });
