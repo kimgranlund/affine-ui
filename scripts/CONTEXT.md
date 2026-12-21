@@ -53,6 +53,7 @@ What `check` covers, in the order it prints:
 ## Author
 
 - A new generated file is a row of `outputs()` in `build/outputs.mjs` and a line of `.gitignore`: the build, the determinism line and the ignore line read that list, and a batch keeps a published one.
+- When build code needs the index or the catalog, take its caller's (`siteData`'s `idx` and `cat`), never a fresh `index()`, `catalog()` or `loadWorld()`, because in a clean tree, with no `kit/catalog.json`, those derive again and the count of derivations fails only there, at night (issue 73).
 - A check prints `pass` or `FAIL` and one line that says what to do; it never fixes a source (it builds the generated files). When you add one, break what it guards once, run it, see it fail, then restore: a check that cannot fail hides the bug it was written for.
 - When an expectation reads a generated projection (the catalog), mutate that projection's input upstream, rebuild and see a line fail, because the build's determinism line compares the mutated code with itself and an expectation that read the same projection agrees with a wrong page.
 - When a test asserts a state after an action (focus, validity, a class), first put the element in the opposite state and assert that: an earlier step in the same test may already have produced it.
