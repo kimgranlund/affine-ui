@@ -19,16 +19,17 @@ export async function siteData({ idx, cat } = {}) {
   const { MATERIALS, RELIEFS } = await import(at('tokens/manifest.ts'));
   // L-064: the Materials and Themes tabs read the closed lists of materials and reliefs, every theme with the attributes a page sets for it, and the Theme type's own text
   const ix = idx ?? await index();
-  return { index: ix, catalog: cat ?? await catalog({ idx: ix }), components: await components(), patterns: await patterns(), blocks: await blocks(), shells: await shells(), tokens: await tokenGroups(), version: JSON.parse(await read('package.json')).version, news, stories, prototypes: await prototypes(), palettes: await colorSource(),
-    materials: [...MATERIALS], reliefs: [...RELIEFS], themes: THEMES.map((t) => ({ ...t, attrs: themeAttributes(t) })), themeType: await read('tokens/themes/theme.ts'), compose: { ...composeRegistry(JSON.parse(await read('package.json')).version), types: [await read('compose/document.js'), await read('compose/session.js')], example: await composeExample() } };
+  const made = cat ?? await catalog({ idx: ix });
+  return { index: ix, catalog: made, components: await components(), patterns: await patterns(), blocks: await blocks(), shells: await shells(), tokens: await tokenGroups(), version: JSON.parse(await read('package.json')).version, news, stories, prototypes: await prototypes(), palettes: await colorSource(),
+    materials: [...MATERIALS], reliefs: [...RELIEFS], themes: THEMES.map((t) => ({ ...t, attrs: themeAttributes(t) })), themeType: await read('tokens/themes/theme.ts'), compose: { ...composeRegistry(JSON.parse(await read('package.json')).version), types: [await read('compose/document.js'), await read('compose/session.js')], example: await composeExample(made) } };
 }
 /** The Compose page's example (COMPOSE_EXAMPLE in site/copy.mjs), run through a session over this repo: the lines, the document they make and the first screen in its first state as markup. Ids a command mints come from a fixed sequence, so the build is the same each time (D63); a refused line throws. */
-async function composeExample() {
+async function composeExample(catalog) {
   const { COMPOSE_EXAMPLE } = await import('../../site/copy.mjs');
   const { createSession } = await import('../../compose/session.js');
   const { loadWorld } = await import('../../compose/doors/world.mjs');
   let seed = 1;
-  const session = createSession({ world: await loadWorld(), random: () => ((seed = (seed * 16807) % 2147483647) / 2147483647) });
+  const session = createSession({ world: await loadWorld({ catalog }), random: () => ((seed = (seed * 16807) % 2147483647) / 2147483647) });
   for (const line of COMPOSE_EXAMPLE) { const [r] = session.run(line); if (!r.ok) throw new Error(`site/copy.mjs COMPOSE_EXAMPLE: ${line}: ${r.error?.message ?? r.kind}`); }
   const doc = session.doc, screen = doc.screens[0], state = Object.keys(screen.states)[0];
   const [shown] = session.run(`show @${screen.id}${state ? ` state=${state}` : ''}`);
