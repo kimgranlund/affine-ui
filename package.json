@@ -27,7 +27,7 @@
     "check": "node scripts/check.mjs",
     "check:static": "node scripts/check.mjs --static",
     "fix:manifests": "node scripts/fix-manifests.mjs",
-    "serve": "node scripts/serve.mjs",
+    "serve": "node --env-file-if-exists=.env scripts/serve.mjs",
     "validate": "node scripts/validate.mjs"
   },
   "devDependencies": {

@@ -26,7 +26,7 @@ test('with no key the route answers 503 and calls nothing', async () => {
   const { f, seen } = fake();
   const r = await handleModel(post(ask), { env: {}, fetch: f });
   assert.equal(r.status, 503);
-  assert.match(r.json.error.message, /AFFINE_ANTHROPIC_API_KEY is not set/);
+  assert.match(r.json.error.message, /neither AFFINE_ANTHROPIC_API_KEY nor ANTHROPIC_API_KEY is set/);
   assert.equal(seen.length, 0);
 });
 
@@ -86,4 +86,15 @@ test('Low, Medium and High are adaptive thinking at that effort, with the server
 test('tools are passed with tool_choice auto, never a forced choice', () => {
   const { body } = requestFor({ ...ask, tools: [{ name: 'read', description: 'x', input_schema: { type: 'object' } }] });
   assert.deepEqual(body.tool_choice, { type: 'auto' });
+});
+
+test('ANTHROPIC_API_KEY is read when AFFINE_ANTHROPIC_API_KEY is not set, and AFFINE_ANTHROPIC_API_KEY wins when both are (D242)', async () => {
+  const { f, seen } = fake();
+  const plain = await handleModel(post(ask), { env: { ANTHROPIC_API_KEY: KEY }, fetch: f });
+  assert.equal(plain.status, 200);
+  assert.equal(seen[0].init.headers['x-api-key'], KEY);
+  const ready = await handleModel({ method: 'GET', headers: {}, body: '' }, { env: { ANTHROPIC_API_KEY: KEY }, fetch: f });
+  assert.equal(ready.json.ready, true);
+  await handleModel(post(ask), { env: { ANTHROPIC_API_KEY: 'other', AFFINE_ANTHROPIC_API_KEY: KEY }, fetch: f });
+  assert.equal(seen[1].init.headers['x-api-key'], KEY);
 });

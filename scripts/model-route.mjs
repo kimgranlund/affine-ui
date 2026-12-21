@@ -1,5 +1,5 @@
 // model-route.mjs: `POST /api/model` for `npm run serve` (serve.mjs): one Messages API request for a page on this server, with the key added here (D215).
-// The key is AFFINE_ANTHROPIC_API_KEY, read from the server's environment at each request and never sent to the page (the user's rule, 2026-12-15:
+// The key is AFFINE_ANTHROPIC_API_KEY, else ANTHROPIC_API_KEY (D242, as Compose's chat reads it, D233), read from the server's environment at each request and never sent to the page (the user's rule, 2026-12-15:
 // a `*_API_KEY` is for the app's run-time work, read on a server route, never in a page or in development tooling). The page runs the tool loop itself
 // (its tools act on a document in the page); this route only adds the key, holds the model to MODELS, maps the page's thinking level to the API's
 // settings, and refuses a request from another origin, so another site open in the same browser cannot spend the key through this server.
@@ -14,6 +14,9 @@ export const THINKING = ['none', 'low', 'medium', 'high'];
 export const UPSTREAM = 'https://api.anthropic.com/v1/messages';
 const FALLBACK_BETA = 'server-side-fallback-2026-07-01';
 const MAX_BODY = 4 * 1024 * 1024;
+
+/** The key, by its two names (D242): AFFINE_ANTHROPIC_API_KEY first, so a machine whose shell holds another ANTHROPIC_API_KEY can give this server its own. */
+export const keyOf = (env) => env.AFFINE_ANTHROPIC_API_KEY || env.ANTHROPIC_API_KEY || null;
 
 export class RouteError extends Error {
   /** @param {number} status @param {string} message */
@@ -57,7 +60,7 @@ export function requestFor(input) {
 export async function handleModel(req, { env, fetch }) {
   try {
     // GET says whether a key is set, so a page can say which model answers before it spends anything; it never says more of the key.
-    if (req.method === 'GET') return { status: 200, json: { ready: Boolean(env.AFFINE_ANTHROPIC_API_KEY), models: MODELS, thinking: THINKING } };
+    if (req.method === 'GET') return { status: 200, json: { ready: Boolean(keyOf(env)), models: MODELS, thinking: THINKING } };
     if (req.method !== 'POST') throw new RouteError(405, 'GET or POST only');
     const origin = req.headers.origin, host = req.headers.host;
     if (origin !== undefined && origin !== `http://${host}`) throw new RouteError(403, `a request from ${origin} is refused: only a page of this server may use the route`);
@@ -65,8 +68,8 @@ export async function handleModel(req, { env, fetch }) {
     let input;
     try { input = JSON.parse(req.body); } catch { throw new RouteError(400, 'the body is not JSON'); }
     const { body, beta } = requestFor(input);
-    const key = env.AFFINE_ANTHROPIC_API_KEY;
-    if (!key) throw new RouteError(503, 'AFFINE_ANTHROPIC_API_KEY is not set in the environment of npm run serve: set it there and restart the server');
+    const key = keyOf(env);
+    if (!key) throw new RouteError(503, 'neither AFFINE_ANTHROPIC_API_KEY nor ANTHROPIC_API_KEY is set where npm run serve runs: put one in .env (npm run serve loads it) or the shell, and restart the server');
     const res = await fetch(UPSTREAM, { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', ...(beta ? { 'anthropic-beta': beta } : {}) }, body: JSON.stringify(body) });
     const text = await res.text();
     let json;

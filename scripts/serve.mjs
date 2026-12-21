@@ -1,5 +1,6 @@
 // A static file server for the demo and the browser tests, node scripts/serve.mjs [port]. It also builds the test kit, /kit/test/kit.iife.js, once per server,
-// and answers POST /api/model, one model request with the key from its environment (model-route.mjs).
+// and answers POST /api/model, one model request with the key from its environment (model-route.mjs); `npm run serve` loads .env into that environment
+// (Node's --env-file-if-exists, D242): the server process reads the file, and nothing prints from it.
 // The generated files are not in git (D63): run as a command, it builds every one first, then answers the site, the built demo and the jig from the source at each request.
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';

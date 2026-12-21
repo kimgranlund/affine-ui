@@ -18,6 +18,7 @@ import '../../kit/components/disclosure/disclosure.define.js';
 import '../../kit/blocks/composer/composer.define.js';
 import { loadWorld, makeSession, FIXTURE, FIRST_ASK, FIRST_SAY, node, nameOf, summary, descendants, siblings, touched, addedIds, SCREEN } from './doc.js';
 import { Canvas } from './canvas.js';
+import { renderProse } from '../../kit/core/prose.js';
 import { makeTree } from './tree.js';
 import { answer, NoRoute } from './model.js';
 
@@ -50,6 +51,8 @@ function turn(from, html) {
   const a = h(`<article class="turn" data-from="${from}" aria-label="${from === 'agent' ? 'Assistant said' : 'You said'}">${from === 'agent' ? '<ui-avatar data-part="avatar" aria-label="Assistant"><span data-part="fallback">A</span></ui-avatar>' : ''}<div data-part="body">${html}</div></article>`);
   feed.append(a); feed.scrollTop = feed.scrollHeight; return a;
 }
+/** An answer's words as the kit's prose (kit/core/prose.js): the model writes Markdown (lists, bold, code), which a paragraph printed as raw marks. */
+const sayProse = (from, say, tail = '') => { const a = turn(from, `<div class="prose" data-say></div>${tail}`); renderProse(a.querySelector('[data-say]'), say); feed.scrollTop = feed.scrollHeight; return a; };
 const linesHtml = (lines) => `<pre class="cc-lines">${lines.map(esc).join('\n')}</pre>`;
 const folded = (lines, label) => `<ui-disclosure class="cc-cmds"><span data-part="summary">${label ?? `${lines.length} command${lines.length === 1 ? '' : 's'}`}</span><div data-part="panel">${linesHtml(lines)}</div></ui-disclosure>`;
 const refusal = (error) => `<p class="cc-refused">${icon('warning', 'sm')} The kit refused it: ${esc(error.message)}${error.teach ? ` · try <code>${esc(error.teach)}</code>` : ''}</p>`;
@@ -211,7 +214,7 @@ async function send(text, model, thinking) {
   if (refused.length && !lines.length) tail += refusal(refused.at(-1).error);
   for (const p of fresh) tail += `<div class="cc-proposal" data-id="${p.id}"><span>${icon('warning', 'sm')} A proposal, ${esc(p.id)}: nothing changes until you accept it.</span><code>${esc(p.line)}</code><div><ui-button size="sm" variant="primary" class="ok">Accept</ui-button><ui-button size="sm" variant="quiet" class="no">Reject</ui-button></div></div>`;
   if (r.source === 'stand-in') tail += `<p class="cc-note">The stand-in answered${statusEl.title ? `: ${esc(statusEl.title)}` : ''}.</p>`;
-  turn('agent', `<p>${esc(r.say)}</p>${tail}`);
+  sayProse('agent', r.say, tail);
   if (added.length && entries) { v.ghost = added; pending = { end: v.s.history().length, entries }; }
   changed(results);
 }
@@ -231,10 +234,10 @@ try {
   const res = await fetch('/api/model');
   const json = res.ok ? await res.json() : null;
   live = Boolean(json?.ready);
-  status(json ? (live ? '' : 'AFFINE_ANTHROPIC_API_KEY is not set where npm run serve runs') : 'this server has no model route; open the page from npm run serve');
+  status(json ? (live ? '' : 'no Anthropic API key where npm run serve runs: put ANTHROPIC_API_KEY in .env and restart it') : 'this server has no model route; open the page from npm run serve');
 } catch { status('this server has no model route'); }
 turn('person', `<p>${esc(FIRST_ASK)}</p>`);
-turn('agent', `<p>${esc(FIRST_SAY)}</p>${folded(FIXTURE.split('\n'), '15 commands, one screen')}`);
+sayProse('agent', FIRST_SAY, folded(FIXTURE.split('\n'), '15 commands, one screen'));
 draw();
 // For the trial's checks: the state, and a way to drive an answer.
 window.__cc = { v, send, keep, world, get pending() { return pending; }, siblings, SCREEN };
