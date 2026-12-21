@@ -1,0 +1,78 @@
+/* <block-composer>: a chat composer, a box of a growing text area over one row of default-size buttons. Contract: composer.manifest.ts.
+   The box is a text control's: the flush ground, the edge and the ring (drawn around the whole box while the text has focus), and
+   a padding of 1.5M less the border (D118), so the row's buttons sit 1.5M from the outer edge and their corners are concentric (the box's corner is the
+   control radius plus 1.5M). The text area's text is padded M at its start, end and top, so it starts 2.5M in (D121, one step past D112's text edge): further in than the buttons' 1.5M line. The text area is the kit's, with its border, ground, ring and handle taken off: it grows with its
+   content and the box with it. The row is a flex line of default-size buttons (md, H tall, D117): the add button at the start, then from the model button the end group,
+   pushed to the end by the model button's auto margin; every icon-only button (add, dictate, send, voice, a page's own: the button's own :state(icon-only), whose row is exactly one drawn icon, D120, L-213) is round: square by its aspect ratio (a theme's end cell share can make its cell wider than H) and a half radius. The button's class decides what its row holds, so an icon hidden by any rule (an attribute, a style, a class, an ancestor's rule, out of flow) does not count, and a label beside or between icons is not icon-only: it keeps its shape. A popup the row holds
+   (a menu, the effort panel) is in the top layer, so only what it draws inside is styled here: a description after a menu item's label is quiet,
+   and the effort panel is a two-column grid of its name and reset over the slider. */
+
+@layer kit {
+  /* tokens */
+  block-composer {
+    --_block-composer-radius: var(--block-composer-radius, calc(var(--radius-control, 0.625em) + 1.5 * var(--control-margin, 0.4375em)));
+    --_block-composer-padding: var(--block-composer-padding, calc(1.5 * var(--control-margin, 0.4375em) - var(--control-border, 1px)));
+    --_block-composer-text-inset: var(--block-composer-text-inset, var(--control-margin, 0.4375em));
+    --_block-composer-text-end: var(--block-composer-text-end, var(--control-inset, 0.375em));
+    --_block-composer-border-width: var(--block-composer-border-width, var(--control-border, 1px));
+    --_block-composer-border-color: var(--block-composer-border-color, var(--materials-relief-flush-edge, transparent));
+    --_block-composer-bg: var(--block-composer-bg, var(--materials-relief-flush-ground, var(--color-field, gainsboro)));
+    --_block-composer-fg: var(--block-composer-fg, var(--color-ink, black));
+    --_block-composer-disabled-fg: var(--block-composer-disabled-fg, var(--color-disabled, lightgray));
+    --_block-composer-shadow: var(--block-composer-shadow, var(--materials-relief-flush-shadow, none));
+    --_block-composer-focus-ring: var(--block-composer-focus-ring, var(--color-focus-ring, 2px solid steelblue));
+    --_block-composer-focus-offset: var(--block-composer-focus-offset, 0px);
+    --_block-composer-round-radius: var(--block-composer-round-radius, 50%);
+    --_block-composer-bar-gap: var(--block-composer-bar-gap, var(--control-margin, 0.4375em));
+    --_block-composer-model-fg: var(--block-composer-model-fg, var(--color-ink, black));
+    --_block-composer-effort-fg: var(--block-composer-effort-fg, var(--color-muted, dimgray));
+    --_block-composer-description-gap: var(--block-composer-description-gap, var(--control-margin, 0.4375em));
+    --_block-composer-description-fg: var(--block-composer-description-fg, var(--color-muted, dimgray));
+    --_block-composer-panel-gap: var(--block-composer-panel-gap, var(--control-margin, 0.4375em));
+    --_block-composer-attachments-gap: var(--block-composer-attachments-gap, var(--control-margin, 0.4375em));
+  }
+  block-composer { box-sizing: border-box; display: flex; flex-direction: column; min-width: 0; padding: var(--_block-composer-padding);
+    border: var(--_block-composer-border-width) solid var(--_block-composer-border-color); border-radius: var(--_block-composer-radius);
+    background: var(--_block-composer-bg); color: var(--_block-composer-fg); box-shadow: var(--_block-composer-shadow); }
+  block-composer[hidden] { display: none !important; }
+  /* Disabled: the text in the role for what cannot be used, the pointer default; the text area and the row's buttons dim themselves. */
+  block-composer:state(disabled) { color: var(--_block-composer-disabled-fg); cursor: default; }
+  /* A message queued while a reply runs (D159): its text stays in the area, set in italic, until it is sent or edited. */
+  block-composer:state(queued) > ui-textarea { --textarea-text-font-style: italic; }
+  block-composer:has(> ui-textarea:focus-within) { outline: var(--_block-composer-focus-ring); outline-offset: var(--_block-composer-focus-offset); }
+
+  /* The text area: the box's, so no border, ground, ring or handle of its own. */
+  block-composer > ui-textarea, block-composer > ui-textarea:focus-within { flex: none; border: 0; border-radius: 0; background: none; box-shadow: none; outline: none; resize: none; }
+  @media (hover: hover) { block-composer > ui-textarea:where(:not(:state(disabled), :state(user-invalid))):hover { background: none; } }
+  block-composer > ui-textarea { --textarea-text-padding: var(--_block-composer-text-inset) var(--_block-composer-text-inset) var(--_block-composer-text-end); }
+
+  /* The attachments part (D160): chips the page writes, above the text. Drawn only while it holds a chip (:has, no script): empty, it takes neither height nor gap.
+     The chips wrap in rows with one gap between them, and one gap lies between the last row and the text; the part's inline padding is the text's own inset (--_block-composer-text-inset),
+     so a chip's edge and the text's first character line up (D112, D121). The box grows by the part's height and that gap; the row stays put. */
+  block-composer > [data-part="attachments"] { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: var(--_block-composer-attachments-gap);
+    margin-block-end: var(--_block-composer-attachments-gap); padding-inline: var(--_block-composer-text-inset); }
+  block-composer > [data-part="attachments"]:not(:has(> .chip)), block-composer > [data-part="attachments"][hidden] { display: none !important; }
+
+  /* The row: default-size buttons, the end group pushed to the end by the model button. */
+  block-composer > [data-part="bar"] { display: flex; flex: none; align-items: center; gap: var(--_block-composer-bar-gap); }
+  block-composer > [data-part="bar"] > [data-part="model"] { margin-inline-start: auto; flex-shrink: 1; overflow: hidden; text-overflow: ellipsis; }
+  /* The label dropped (:state(compact), D124): the caret alone, which the button's own :state(icon-only) makes square and round below; it keeps its width. */
+  block-composer:state(compact) > [data-part="bar"] > [data-part="model"] { flex-shrink: 0; }
+  /* Where the row is still too long (large text on a phone), the effort gives way next, its name cut with an ellipsis, so the send button stays in the box. */
+  block-composer:state(compact) > [data-part="bar"] > [data-part="effort"] { flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  /* A leading icon goes with the label (a pick, L-215): the dropped button is its caret alone, one cell and not two. The button's mark sees the icon leave the row. */
+  block-composer:state(compact) > [data-part="bar"] > [data-part="model"] > ui-icon:not(:last-of-type) { display: none; }
+  /* The model and effort buttons are the text variant (D165): muted at rest, ink under the pointer. The model reads at ink at rest and the effort stays the quieter of the two, each by its own colour, which the button's hover and press rules, set under a more specific selector, turn to ink. */
+  block-composer > [data-part="bar"] > [data-part="model"] { color: var(--_block-composer-model-fg); }
+  block-composer > [data-part="bar"] > [data-part="effort"] { color: var(--_block-composer-effort-fg); }
+  block-composer > [data-part="bar"] > ui-button:state(icon-only) { aspect-ratio: 1; min-width: 0; border-radius: var(--_block-composer-round-radius); }
+  /* Before the script these buttons draw the control radius and turn round when ui-button is defined (no box moves while the end cell share is 1): :state() cannot match an undefined element, and a stand-in on
+     :has(> ui-icon:only-child) would also round a button with one icon and a label, since no selector sees text (button.css). Paint only, so no preupgrade list holds it (those read boxes). */
+
+  /* A menu item's description: after its label on the same line, quiet. */
+  block-composer ui-menu-item > span:not([data-part]) { margin-inline-start: var(--_block-composer-description-gap); color: var(--_block-composer-description-fg); }
+
+  /* The effort panel: its name and the reset button over the slider. */
+  block-composer ui-popover > div { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: var(--_block-composer-panel-gap); }
+  block-composer ui-popover > div > ui-slider { grid-column: 1 / -1; }
+}

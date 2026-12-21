@@ -1,0 +1,41 @@
+/* <div class="empty">: the empty pattern. A dashed box, centred: an optional media part, the head part (a heading and a description right under it) and actions in a row, one gap apart. Shown where a list or a page has nothing yet.
+   Source of this pattern's look. Contract: empty.manifest.ts. A page links this file after the CSS of the components inside it; see kit/patterns/CONTEXT.md. */
+
+@layer kit {
+  /* tokens */
+  div.empty {
+    --_pattern-empty-padding: var(--pattern-empty-padding, calc(var(--levels-dialog-padding, 2.375em) - var(--control-border, 1px)));
+    --_pattern-empty-gap: var(--pattern-empty-gap, var(--levels-surface-padding, 1.5em));
+    --_pattern-empty-radius: var(--pattern-empty-radius, var(--radius-surface, 1.1875em));
+    --_pattern-empty-border-width: var(--pattern-empty-border-width, var(--control-border, 1px));
+    --_pattern-empty-border-color: var(--pattern-empty-border-color, var(--materials-relief-lifted-edge, var(--color-line, gainsboro)));
+    --_pattern-empty-bg: var(--pattern-empty-bg, var(--materials-relief-lifted-ground, var(--color-over-1, white)));
+    --_pattern-empty-fg: var(--pattern-empty-fg, var(--color-ink, black));
+    --_pattern-empty-heading-font-size: var(--pattern-empty-heading-font-size, var(--type-title, 1.125em));
+    --_pattern-empty-heading-line-height: var(--pattern-empty-heading-line-height, var(--type-line-title, calc(26em / 18)));
+    --_pattern-empty-heading-font-weight: var(--pattern-empty-heading-font-weight, 600);
+    --_pattern-empty-heading-fg: var(--pattern-empty-heading-fg, var(--color-strong, black));
+    --_pattern-empty-description-fg: var(--pattern-empty-description-fg, var(--color-muted, dimgray));
+    --_pattern-empty-actions-gap: var(--pattern-empty-actions-gap, var(--control-row-gap, 0.875em));
+    --_pattern-empty-shadow: var(--pattern-empty-shadow, var(--materials-relief-lifted-shadow, none));
+    --_pattern-empty-filter: var(--pattern-empty-filter, var(--materials-relief-lifted-filter, none));
+    --_pattern-empty-rim: var(--pattern-empty-rim, linear-gradient(to bottom right, var(--materials-relief-lifted-lit) calc(50% - var(--materials-relief-lifted-blend) * calc(var(--_pattern-empty-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_pattern-empty-radius))))), var(--materials-relief-lifted-shade) calc(50% + var(--materials-relief-lifted-blend) * calc(var(--_pattern-empty-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_pattern-empty-radius)))))) border-box border-area no-repeat,);
+    --_pattern-empty-media-size: var(--pattern-empty-media-size, calc(2 * var(--control-height, 2.375em)));
+    --_pattern-empty-media-fg: var(--pattern-empty-media-fg, var(--color-muted, dimgray));
+  }
+  /* Its fills, for what sits on it (D80): the surface level's rung, over-1, and the rungs one up and one down. */
+  div.empty { --color-fill: var(--color-over-1); --color-fill-up: var(--color-over-2); --color-fill-down: var(--color-mid); }
+  div.empty { box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: var(--_pattern-empty-gap); min-width: 0; text-align: center;
+    padding: var(--_pattern-empty-padding); border: var(--_pattern-empty-border-width) dashed; border-color: var(--_pattern-empty-border-color);
+    border-radius: var(--_pattern-empty-radius); background: var(--_pattern-empty-rim,) var(--_pattern-empty-bg); color: var(--_pattern-empty-fg); box-shadow: var(--_pattern-empty-shadow); backdrop-filter: var(--_pattern-empty-filter); }
+  div.empty[hidden], div.empty > [hidden], div.empty > [data-part="head"] > [hidden],
+  div.empty > [data-part="head"]:has(> [hidden]):not(:has(> :not([hidden]))) { display: none !important; }
+  /* The gap spaces the children: a p's or a heading's own margins would add to it. A popover or a dialog keeps its own, which places it. */
+  div.empty > :not([popover], dialog), div.empty > [data-part="head"] > * { margin-block: 0; }
+  /* The media is a display icon, two control heights square (2H), the glyph filling its box, in the muted role: it marks the empty place, the heading names it. */
+  div.empty > ui-icon[data-part="media"] { --icon-box-size: var(--_pattern-empty-media-size); --icon-glyph-size: var(--_pattern-empty-media-size); --icon-sm-glyph-size: var(--_pattern-empty-media-size); --icon-lg-glyph-size: var(--_pattern-empty-media-size); color: var(--_pattern-empty-media-fg); }
+  div.empty > [data-part="head"] { display: block; min-width: 0; }
+  div.empty > [data-part="head"] > [data-part="heading"] { display: block; font-size: var(--_pattern-empty-heading-font-size); line-height: var(--_pattern-empty-heading-line-height); font-weight: var(--_pattern-empty-heading-font-weight); color: var(--_pattern-empty-heading-fg); }
+  div.empty > [data-part="head"] > [data-part="description"] { color: var(--_pattern-empty-description-fg); }
+  div.empty > [data-part="actions"] { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--_pattern-empty-actions-gap); }
+}

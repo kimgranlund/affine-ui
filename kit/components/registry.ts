@@ -64,7 +64,19 @@ import splitterManifest from './splitter/splitter.manifest.ts';
 
 // parity-rest: imports begin
 import spinnerManifest from './spinner/spinner.manifest.ts';
+import uploadManifest from './upload/upload.manifest.ts';
 // parity-rest: imports end
+
+// a2ui: imports begin
+import listManifest from './list/list.manifest.ts';
+import imageManifest from './image/image.manifest.ts';
+import checkboxGroupManifest from './checkbox-group/checkbox-group.manifest.ts';
+import textManifest from './text/text.manifest.ts';
+// a2ui: imports end
+
+// locale: imports begin
+import localeManifest from './locale/locale.manifest.ts';
+// locale: imports end
 
 export const components = [
   iconManifest,
@@ -133,7 +145,19 @@ export const components = [
 
   // parity-rest: begin
   spinnerManifest,
+  uploadManifest,
   // parity-rest: end
+
+  // a2ui: begin
+  listManifest,
+  imageManifest,
+  checkboxGroupManifest,
+  textManifest,
+  // a2ui: end
+
+  // locale: begin
+  localeManifest,
+  // locale: end
 
 ];
 

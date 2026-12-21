@@ -1,23 +1,25 @@
-/* <shell-app>: the frame of a page. An optional sidebar in the first column, then an optional author <header> over the author's <main>, touching, on the paper ground.
+/* <shell-app>: the frame of a page. An optional sidebar in the first column, then an optional author <header> over the author's <main>, touching, on the mid ground.
    The sidebar's column is the docked sidebar width when the shell is wider than the dock width, and the rail at or below it: a clamp, with no query and no script.
-   Source of this shell's look. Contract: app.manifest.ts. A page links its private sidebar's CSS before this file; see kit/shells/CLAUDE.md. */
+   Source of this shell's look. Contract: app.manifest.ts. A page links its private sidebar's CSS before this file; see kit/shells/CONTEXT.md. */
 
 @layer kit {
   /* tokens */
   shell-app {
-    --_shell-app-bg: var(--shell-app-bg, var(--color-paper, whitesmoke));
+    --_shell-app-bg: var(--shell-app-bg, var(--color-mid, whitesmoke));
     --_shell-app-min-height: var(--shell-app-min-height, 100dvh);
     --_shell-app-main-padding: var(--shell-app-main-padding, var(--page-margin, 2.375em));
     --_shell-app-main-gap: var(--shell-app-main-gap, var(--page-margin, 2.375em));
-    --_shell-app-dock-width: var(--shell-app-dock-width, var(--shell-sidebar-width, 17em));
-    --_shell-app-rail-width: var(--shell-app-rail-width, var(--shell-rail-width, 5.375em));
-    --_shell-app-breakpoint: var(--shell-app-breakpoint, var(--shell-dock-width, 65.75em));
-    --_shell-app-header-height: var(--shell-app-header-height, var(--shell-header-height, 3.875em));
+    --_shell-app-dock-width: var(--shell-app-dock-width, var(--layout-sidebar-width, 17em));
+    --_shell-app-rail-width: var(--shell-app-rail-width, var(--layout-rail-width, 5.375em));
+    --_shell-app-breakpoint: var(--shell-app-breakpoint, var(--layout-dock-width, 65.75em));
+    --_shell-app-header-height: var(--shell-app-header-height, var(--layout-header-height, 3.875em));
     --_shell-app-header-padding-inline: var(--shell-app-header-padding-inline, var(--page-margin, 2.375em));
-    --_shell-app-header-gap: var(--shell-app-header-gap, var(--row-gap, 0.875em));
-    --_shell-app-header-border-width: var(--shell-app-header-border-width, var(--border, 1px));
+    --_shell-app-header-gap: var(--shell-app-header-gap, var(--control-row-gap, 0.875em));
+    --_shell-app-header-border-width: var(--shell-app-header-border-width, var(--control-border, 1px));
     --_shell-app-header-border-color: var(--shell-app-header-border-color, var(--color-line, gainsboro));
   }
+  /* Its fills, for what sits on it (D80): the page level's rung, mid, and the rungs one up and one down. */
+  shell-app { --color-fill: var(--color-mid); --color-fill-up: var(--color-over-1); --color-fill-down: var(--color-under-1); }
   shell-app { box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); min-height: var(--_shell-app-min-height); background: var(--_shell-app-bg); }
   /* Above the breakpoint the second term is at least 999 times a pixel over the rail, so the column is the docked width; at the breakpoint and below it is the rail. */
   shell-app:has(> shell-app-sidebar:not([hidden])) { grid-template-columns: clamp(var(--_shell-app-rail-width), calc(var(--_shell-app-rail-width) + (100% - var(--_shell-app-breakpoint)) * 999), var(--_shell-app-dock-width)) minmax(0, 1fr); }

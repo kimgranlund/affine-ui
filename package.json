@@ -1,8 +1,8 @@
 {
-  "name": "affine-ui",
-  "version": "0.32.0",
+  "name": "@affine-ui/kit",
+  "version": "0.47.4",
   "private": true,
-  "description": "A UI system where every length is a line of the font size: tokens, a web components kit, and a jig that tunes them.",
+  "description": "Web components and design tokens where every length derives from the font size, with no build step.",
   "type": "module",
   "engines": {
     "node": ">=22.18"
@@ -10,16 +10,11 @@
   "exports": {
     "./core/*": "./kit/core/*",
     "./components/*": "./kit/components/*",
-    "./recipes/*": "./kit/recipes/*",
+    "./patterns/*": "./kit/patterns/*",
     "./blocks/*": "./kit/blocks/*",
     "./shells/*": "./kit/shells/*",
-    "./reset.css": "./tokens/reset.css",
-    "./tokens.geometry.css": "./tokens/tokens.geometry.css",
-    "./tokens.color.css": "./tokens/tokens.color.css",
-    "./tokens.motion.css": "./tokens/tokens.motion.css",
-    "./fonts.css": "./tokens/fonts.css",
-    "./tokens.palettes.css": "./tokens/tokens.palettes.css",
-    "./catalog.json": "./kit/catalog.json"
+    "./jsx-runtime": "./kit/core/jsx-runtime.js",
+    "./jsx-runtime.js": "./kit/core/jsx-runtime.js"
   },
   "sideEffects": [
     "./kit/**/*.define.js",
@@ -27,15 +22,53 @@
     "**/*.css"
   ],
   "scripts": {
+    "prepare": "node scripts/build.mjs",
     "build": "node scripts/build.mjs",
     "check": "node scripts/check.mjs",
     "check:static": "node scripts/check.mjs --static",
-    "serve": "node scripts/serve.mjs",
+    "fix:manifests": "node scripts/fix-manifests.mjs",
+    "serve": "node --env-file-if-exists=.env scripts/serve.mjs",
     "validate": "node scripts/validate.mjs"
   },
   "devDependencies": {
-    "esbuild": "^0.25.0",
-    "playwright": "^1.50.0"
+    "@phosphor-icons/core": "2.1.1",
+    "@rollup/plugin-node-resolve": "16.0.3",
+    "@sveltejs/vite-plugin-svelte": "7.3.2",
+    "@types/react": "19.3.3",
+    "@vitejs/plugin-vue": "6.0.11",
+    "@vitest/browser-playwright": "5.1.2",
+    "astro": "7.4.13",
+    "csstype": "^3.2.4",
+    "esbuild": "0.27.7",
+    "playwright": "^1.50.0",
+    "playwright-core": "^1.65.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "rollup": "4.68.9",
+    "rollup-plugin-import-css": "4.2.1",
+    "svelte": "5.59.2",
+    "typescript": "7.0.2",
+    "vite": "8.4.0",
+    "vitest": "5.1.2",
+    "vue": "3.5.46"
   },
-  "license": "MIT"
+  "allowScripts": {
+    "esbuild@0.27.7": true,
+    "fsevents@2.3.3": true
+  },
+  "author": "Kim Granlund",
+  "license": "MIT",
+  "directories": {
+    "doc": "docs",
+    "example": "examples"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kimgranlund/affine-ui.git"
+  },
+  "keywords": [],
+  "bugs": {
+    "url": "https://github.com/kimgranlund/affine-ui/issues"
+  },
+  "homepage": "https://github.com/kimgranlund/affine-ui#readme"
 }

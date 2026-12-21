@@ -6,6 +6,7 @@ import '../blocks/trigger/trigger.define.js';
 import '../components/select/select.define.js';
 import '../components/option/option.define.js';
 import { eq, test, mount, drive, stage, wait, until, selectKit, listOf } from './harness.js';
+import { openDialog } from '../core/dialog.js';
 
 for (const href of ['../blocks/trigger/components/handle/handle.css', '../blocks/trigger/trigger.css']) {
   const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL(href, import.meta.url).href });
@@ -33,7 +34,7 @@ const forget = () => { try { localStorage.removeItem(KEY); localStorage.removeIt
 for (const size of [10, 14, 22]) {
   await test(`block-trigger at F ${size}: the handle is H square and one inset from the edges at each of the 8 places, in the top layer`, async () => {
     const { scope, t, h } = await at(size);
-    const H = token(scope, '--control-height'), S = token(scope, '--region-padding');
+    const H = token(scope, '--control-height'), S = token(scope, '--levels-region-padding');
     near(H, 4 * size - 26, 'H is 4F - 26');
     near(S, 2 * size - 8, 'S is 2F - 8');
     eq([t.matches(':popover-open'), t.getAttribute('popover'), t.place, statesOf(t)], [true, 'manual', 'bottom-right', ['bottom-right']], 'a manual popover, open, at the default place');
@@ -304,9 +305,9 @@ const SIDE = {
 for (const size of [10, 14, 22]) {
   await test(`block-trigger panel at F ${size}: from each of the 8 places it opens inside the viewport, one margin from the handle on the side away from the edge, at most 12H wide, with no shadow`, async () => {
     const { scope, t, h, panel } = await withPanel(size, `<p>${'Wide words that want one long line, '.repeat(40)}</p>`);
-    const H = token(scope, '--control-height'), M = token(scope, '--margin'), S = token(scope, '--region-padding');
-    near(M, token(t, '--margin'), 'M at the trigger');
-    eq([panel.getAttribute('popover'), panel.getAttribute('role'), h.getAttribute('aria-controls') === panel.id, shape(t, h, panel)], ['auto', 'dialog', true, [false, false, 'false']], 'closed: an auto popover, a dialog, controlled by the handle');
+    const H = token(scope, '--control-height'), M = token(scope, '--control-margin'), S = token(scope, '--levels-region-padding');
+    near(M, token(t, '--control-margin'), 'M at the trigger');
+    eq([panel.getAttribute('popover'), panel.getAttribute('role'), h.getAttribute('aria-controls') === panel.id, shape(t, h, panel)], ['manual', 'dialog', true, [false, false, 'false']], 'closed: a manual popover, a dialog, controlled by the handle');
     const [w, vh] = view();
     for (const p of PLACES) {
       t.place = p;
@@ -358,23 +359,166 @@ await test('block-trigger panel: a click opens it with focus inside; Escape clos
   eq([shape(t, h, panel), document.activeElement === h], [[false, false, 'false'], true], 'a press outside, on nothing focusable, closes it with focus on the handle');
 });
 
-await test('block-trigger panel: a modal dialog opened from inside closes the panel, and when the dialog closes focus is on the handle', async () => {
-  const { t, h, panel } = await withPanel(14, '<button id="show">Show everything</button>');
-  const dialog = stage.appendChild(Object.assign(document.createElement('dialog'), { className: 'dialog', innerHTML: '<p>Everything</p><button>Inside</button>' }));
+await test('block-trigger panel: Escape under two stacked modal dialogs, the panel in the lower one, belongs to the top dialog: it closes, and the panel stays open', async () => {
+  const A = await mount('<dialog id="A"><block-trigger storage-key=""><block-trigger-handle data-part="handle" aria-label="Open the settings">+</block-trigger-handle><div data-part="panel" popover aria-label="Settings"><button id="in">In</button></div></block-trigger></dialog><dialog id="B"><button id="b1">In B</button></dialog>');
+  const B = stage.querySelector('#B'), t = A.querySelector('block-trigger'), h = handleOf(t), panel = t.querySelector(':scope > [data-part="panel"]');
+  A.showModal();
+  h.focus();
+  await drive([{ press: 'Enter' }]);
+  await until(() => isOpen(panel), 1000);
+  B.showModal();
+  B.querySelector('#b1').focus();
+  await wait(60);
+  eq([A.open, B.open, isOpen(panel)], [true, true, true], 'both dialogs open, the panel open beneath the top one');
+  await drive([{ press: 'Escape' }]);
+  await wait(100);
+  eq([B.open, A.open, isOpen(panel)], [false, true, true], 'Escape closed the top dialog and left the panel');
+  A.close();
+});
+
+await test('block-trigger panel: a modal dialog opened from inside leaves the panel open beneath; when the dialog closes focus is back inside the panel, and the panel still closes as before', async () => {
+  const { t, h, panel } = await withPanel(14, '<button id="first">First</button><button id="show">Show everything</button>');
+  const dialog = stage.appendChild(Object.assign(document.createElement('dialog'), { className: 'dialog', innerHTML: '<p>Everything</p><button id="inside">Inside</button><button id="inside2">Also inside</button>' }));
   panel.querySelector('#show').addEventListener('click', () => dialog.showModal());
   h.focus();
   await drive([{ press: 'Enter' }]);
   await until(() => isOpen(panel), 1000);
-  eq(document.activeElement?.id, 'show', 'open, focus on its button');
+  panel.querySelector('#show').focus();
+  eq(document.activeElement?.id, 'show', 'open, focus on its second button');
   await drive([{ press: 'Enter' }]);
-  await until(() => dialog.open && !isOpen(panel), 1000);
-  await wait(30);
-  eq([dialog.open, dialog.contains(document.activeElement), shape(t, h, panel)], [true, true, [false, false, 'false']], 'the dialog is open with focus inside; the panel is closed');
+  await until(() => dialog.open, 1000);
+  await wait(60);
+  eq([dialog.open, dialog.contains(document.activeElement), shape(t, h, panel)], [true, true, [true, true, 'true']], 'the dialog is open with focus inside; the panel is still open beneath it');
+  const [w, vh] = view();
+  dialog.querySelector('#inside2').focus(); await wait(30);
+  eq([document.activeElement?.id, isOpen(panel)], ['inside2', true], 'focus moving inside the dialog dismisses nothing');
   await drive([{ press: 'Escape' }]);
   await until(() => !dialog.open, 1000);
-  await until(() => document.activeElement === h, 1000);
-  eq([dialog.open, document.activeElement === h], [false, true], 'the dialog closed: focus on the handle');
+  await until(() => document.activeElement?.id === 'show', 1000);
+  eq([dialog.open, document.activeElement?.id, isOpen(panel)], [false, 'show', true], 'the dialog closed: focus back in the panel on the button that opened it, the panel open');
+  await drive([{ press: 'Escape' }]);
+  await until(() => !isOpen(panel), 1000);
+  await wait(30);
+  eq([shape(t, h, panel), document.activeElement === h], [[false, false, 'false'], true], 'then Escape closes the panel, focus on the handle');
+  // Opened again, a dialog that a script opens and closes: focus that the dialog's close leaves on the body comes back to the panel's last control.
+  await drive([{ press: 'Enter' }]);
+  await until(() => isOpen(panel), 1000);
+  panel.querySelector('#first').focus();
+  dialog.showModal(); await wait(30);
+  eq([dialog.contains(document.activeElement), isOpen(panel)], [true, true], 'a script\'s showModal: the panel stays open');
+  // Focus coming back is no sign that the dismissal is: Chromium and Firefox return it inside close() itself, and the panel mounts its dismissal again
+  // a task after the dialog's close event (#under). A press sent before that lands on no dismiss layer (green-160, green-172, PR 34): wait for the close
+  // event, then for the block's held work, the remount among it.
+  const shut = new Promise((resolve) => dialog.addEventListener('close', resolve, { once: true }));
+  document.activeElement.blur(); dialog.close();
+  await shut;
+  await t.settled;
+  await until(() => document.activeElement?.id === 'first', 1000);
+  eq([document.activeElement?.id, isOpen(panel)], ['first', true], 'closed with focus on nothing: focus is back on the last control in the panel');
+  const [x, y] = [Math.round(w / 2), Math.round(vh / 2)];
+  await drive([{ down: [x, y] }, { up: [x, y] }]);
+  await until(() => !isOpen(panel), 1000);
+  eq(isOpen(panel), false, 'and a press outside closes it again: the dismissal is back');
+  // A backdrop click closes an openDialog() modal (L-042): the panel beneath stays open, and focus comes back to the control that opened it.
+  h.focus();
+  await drive([{ press: 'Enter' }]);
+  await until(() => isOpen(panel), 1000);
+  panel.querySelector('#show').focus();
+  const closed = openDialog(dialog);
+  await wait(30);
+  eq([dialog.open, isOpen(panel)], [true, true], 'an openDialog() modal over the open panel');
+  const box = dialog.getBoundingClientRect(), [bx, by] = [Math.round(box.left / 2), Math.round(box.top + box.height / 2)];
+  await drive([{ down: [bx, by] }, { up: [bx, by] }]);
+  await closed;
+  await until(() => document.activeElement?.id === 'show', 1000);
+  eq([dialog.open, isOpen(panel), document.activeElement?.id], [false, true, 'show'], 'a backdrop click closed the dialog; the panel is open with focus on its control');
   dialog.remove();
+});
+
+/** The panel open with focus on its second button, under a modal dialog a script opened. */
+const underModal = async () => {
+  const { t, h, panel } = await withPanel(14, '<button id="first">First</button><button id="show">Show everything</button>');
+  h.focus();
+  await drive([{ press: 'Enter' }]);
+  await until(() => isOpen(panel), 1000);
+  panel.querySelector('#show').focus();
+  const box = stage.appendChild(document.createElement('div'));
+  const dialog = box.appendChild(Object.assign(document.createElement('dialog'), { innerHTML: '<button id="inside">Inside</button>' }));
+  dialog.showModal();
+  await until(() => dialog.contains(document.activeElement), 1000);
+  await wait(30);
+  eq([dialog.contains(document.activeElement), isOpen(panel)], [true, true], 'the dialog holds focus; the panel is open beneath it');
+  return { t, h, panel, dialog };
+};
+// A dialog taken out of the document while open fires no close event.
+for (const [how, take] of /** @type {const} */ ([
+  ['removed', (dialog) => dialog.remove()],
+  ['removed with what holds it', (dialog) => dialog.parentElement.remove()],
+  ['moved, which ends its being modal', (dialog) => stage.prepend(dialog)],
+])) await test(`block-trigger panel: an open modal dialog ${how} gives the panel its focus and its dismissal back, as a close does`, async () => {
+  const { t, panel, dialog } = await underModal();
+  take(dialog);
+  await until(() => document.activeElement?.id === 'show', 1000);
+  await t.settled;
+  eq([document.activeElement?.id, isOpen(panel)], ['show', true], 'focus is back on the last control in the panel, the panel open');
+  dialog.remove();
+  const [w, vh] = view(), [x, y] = [Math.round(w / 2), Math.round(vh / 2)];
+  await drive([{ down: [x, y] }, { up: [x, y] }]);
+  await until(() => !isOpen(panel), 1000);
+  eq(isOpen(panel), false, 'a press outside closes the panel');
+});
+
+await test('block-trigger panel: closed under a modal dialog, it gives focus to the handle when that dialog is removed', async () => {
+  const { t, h, panel, dialog } = await underModal();
+  h.click();
+  await until(() => !isOpen(panel), 1000);
+  await t.settled;
+  eq([isOpen(panel), dialog.open], [false, true], 'a script closed the panel; the dialog is still open');
+  dialog.remove();
+  await until(() => document.activeElement === h, 1000);
+  eq(document.activeElement === h, true, 'the dialog is gone: focus is on the handle');
+});
+
+await test('block-trigger panel: Escape closes it with focus on nothing, after a press on its text', async () => {
+  const { t, h, panel } = await withPanel(14, '<p id="words">Words in the panel</p><button>Inside</button>');
+  h.focus();
+  await drive([{ press: 'Enter' }]);
+  await until(() => isOpen(panel), 1000);
+  const words = panel.querySelector('#words').getBoundingClientRect();
+  await drive([{ down: [Math.round(words.left + 4), Math.round(words.top + words.height / 2)] }, { up: [Math.round(words.left + 4), Math.round(words.top + words.height / 2)] }]);
+  await wait(30);
+  eq([isOpen(panel), panel.contains(document.activeElement) && document.activeElement !== panel ? 'a control' : 'nothing'], [true, 'nothing'], 'first: a press on the text, the panel open, focus on nothing in it');
+  await drive([{ press: 'Escape' }]);
+  await until(() => !isOpen(panel), 1000);
+  eq(shape(t, h, panel), [false, false, 'false'], 'Escape closed it');
+});
+
+await test('block-trigger panel: under rtl the top and bottom middles open to the left of the handle, the corners and the side middles as in ltr, in every engine', async () => {
+  for (const dir of ['ltr', 'rtl']) {
+    const { scope, t, h, panel } = await withPanel(14, `<p>${'Wide words that want one long line, '.repeat(40)}</p>`);
+    scope.setAttribute('dir', dir);
+    const M = token(scope, '--control-margin'), H = token(scope, '--control-height'), S = token(scope, '--levels-region-padding');
+    const [w, vh] = view();
+    for (const p of PLACES) {
+      t.place = p;
+      h.focus();
+      await drive([{ press: 'Enter' }]);
+      await until(() => isOpen(panel), 1000);
+      const r = panel.getBoundingClientRect(), b = h.getBoundingClientRect();
+      if (r.left < -0.5 || r.top < -0.5 || r.right > w + 0.5 || r.bottom > vh + 0.5) throw new Error(`${dir} ${p}: the panel leaves the viewport (${w}×${vh}): ${JSON.stringify(r)}`);
+      if (r.left < b.right && b.left < r.right && r.top < b.bottom && b.top < r.bottom) throw new Error(`${dir} ${p}: the panel covers the handle`);
+      const [side, edge0] = SIDE[p];
+      const edge = dir === 'rtl' && (p === 'top' || p === 'bottom') ? 'right' : edge0;
+      const gap = { below: r.top - b.bottom, above: b.top - r.bottom, 'right of': r.left - b.right, 'left of': b.left - r.right }[side];
+      near(gap, M, `${dir} ${p}: ${side} the handle, one margin from it`);
+      near({ left: r.left - b.left, right: r.right - b.right, top: r.top - b.top }[edge], 0, `${dir} ${p}: lined up with the handle's ${edge} edge`);
+      const room = { left: w - b.left - S, right: b.right - S, top: side === 'right of' ? w - b.right - M - S : b.left - M - S }[edge];
+      near(r.width, Math.min(12 * H, room), `${dir} ${p}: as wide as 12H or the room to one inset from the far edge`);
+      if (side === 'below') near(r.bottom, Math.min(vh - S, r.bottom), `${dir} ${p}: one inset from the bottom at most`);
+      await drive([{ press: 'Enter' }]);
+      await until(() => !isOpen(panel), 1000);
+    }
+  }
 });
 
 await test('block-trigger panel: a ui-select open inside keeps its Escape; the second Escape closes the panel', async () => {

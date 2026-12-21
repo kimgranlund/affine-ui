@@ -124,12 +124,12 @@ await test('ui-textarea: rows set the height (60, 110 at 14px); mono is label si
   await settled(); await new Promise((r) => requestAnimationFrame(r));
   eq([h('a'), q('a').style.getPropertyValue('--rows')], [110, '5'], 'rows follows a later write');
   const label = stage.appendChild(document.createElement('i'));
-  label.style.fontSize = 'var(--text-label)';
+  label.style.fontSize = 'var(--type-label)';
   const small = px(label, 'fontSize'); label.remove();
   const mono = px(q('m').querySelector('[data-part="text"]'), 'fontSize'), plain = px(textPart(q('b')), 'fontSize');
   eq([mono, plain, mono < plain, getComputedStyle(q('m')).fontFamily !== getComputedStyle(q('b')).fontFamily, h('m')], [small, 14, true, true, Math.round((5 * 1.5 * small + 10) * 100) / 100], 'mono sets the label size, in the monospace face, on a line and a half');
   const radius = px(q('i'), 'borderTopLeftRadius');
-  eq([px(q('a'), 'borderTopLeftRadius'), radius, px(q('a'), 'borderTopWidth'), getComputedStyle(q('a')).resize, px(textPart(q('a')), 'borderTopWidth'), px(textPart(q('a')), 'paddingLeft')], [8, 8, 1, 'vertical', 0, 9], 'the corner is the control\'s, the border and resize are on the element and the padding on the text part that fills it');
+  eq([px(q('a'), 'borderTopLeftRadius'), radius, px(q('a'), 'borderTopWidth'), getComputedStyle(q('a')).resize, px(textPart(q('a')), 'borderTopWidth'), px(textPart(q('a')), 'paddingLeft')], [8, 8, 1, 'vertical', 0, 9], 'the corner is the control\'s, the border and resize are on the element and the padding on the text part that fills it, 2M less the border inline (D112)');
   eq([getComputedStyle(q('a')).outlineStyle, getComputedStyle(textPart(q('a'))).outlineStyle], ['none', 'none'], 'no ring while not focused');
   textPart(q('a')).focus();
   eq([getComputedStyle(q('a')).outlineStyle !== 'none', getComputedStyle(textPart(q('a'))).outlineStyle], [true, 'none'], 'the focus ring is the element\'s, not the part\'s');
@@ -169,8 +169,16 @@ await test('ui-textarea: a press anywhere in the box keeps or gives focus to the
   await drive([{ type: 'F' }]);
   eq([t.value, document.activeElement === part, changes.length], ['oQneXYZEF', true, 1], 'a press on the border keeps the focus, caret at the end');
   const size = box.height;
+  // Whether a trusted drag of a native textarea's corner resizes it at all is the engine's: WebKit on Linux does not (L-397, D196). The box has to do what a native one does there.
+  const nat = Object.assign(document.createElement('textarea'), { style: 'position:fixed;left:8px;top:8px;width:200px;height:80px;resize:vertical' });
+  document.body.append(nat);
+  const nb = nat.getBoundingClientRect();
+  await drive([{ down: [nb.right - 4, nb.bottom - 4] }, { move: [nb.right - 4, nb.bottom + 36] }, { up: [nb.right - 4, nb.bottom + 36] }]);
+  const nativeDrags = nat.getBoundingClientRect().height > nb.height + 20;
+  nat.remove();
+  if (/Mac/.test(navigator.platform)) eq(nativeDrags, true, 'the native probe itself drags on macOS, so the line below is held there');
   await drive([{ down: [box.right - 4, box.bottom - 4] }, { move: [box.right - 4, box.bottom + 36] }, { up: [box.right - 4, box.bottom + 36] }]);
-  eq(t.getBoundingClientRect().height > size + 20, true, 'the resize corner still drags the box taller');
+  eq(t.getBoundingClientRect().height > size + 20, nativeDrags, 'the resize corner still drags the box taller, where a native textarea\'s does');
   t.disabled = true;
   await settled();
   part.blur();

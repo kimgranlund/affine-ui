@@ -2,7 +2,7 @@
 /**
  * <ui-otp name="code" length="6" aria-label="Verification code" inputmode="numeric"></ui-otp>
  * A one-time code: `length` slots, each one control wide and tall, filled as the person types. Grown from UITextElement (read
- * text/text.js for the value, the editing, the events and the validity): the element is the form control, and its created text part
+ * text-field/text-field.js for the value, the editing, the events and the validity): the element is the form control, and its created text part
  * is the one real textbox. The slots are drawn behind it: a created aria-hidden part, <span data-part="cells">, holding `length`
  * <span data-part="cell"> (made by this element inside it, not part of the text, so the base's one-text-node rule never sees them), each showing the
  * character at its place. The text part lies over them, its text transparent and its caret visible, set in a monospace face with
@@ -14,7 +14,11 @@
  * set (the property ignores a write; the attribute is not read). minlength, placeholder, required, readonly, disabled, name,
  * value and defaultValue are the base's. The placeholder shows in the empty slots: its character at the slot's place, or
  * the one character in every empty slot. Any character may be typed: set inputmode (numeric) and autocapitalize on the element, which are
- * copied to the part; no pattern is checked. Direction is always left to right.
+ * copied to the part; no pattern is checked.
+ * Auto-advance: a character typed with the caret before a filled slot replaces that slot's character, and the caret moves on to the next slot, as
+ * a row of one-character boxes does; at the end it is added, until `length`. No auto-submit.
+ * Direction follows the page's (:dir()): right to left, the first slot is the rightmost, the text over the slots is mirrored to match (otp.css),
+ * and Left and Right are mirrored with it, so Left moves on to the next slot.
  * Validity: valueMissing when required and empty; tooShort when the value has some but fewer than `length` characters (at once, not only after an edit);
  * tooLong when a script wrote more.
  * States: disabled, invalid, user-invalid, empty (the base's), and `complete`: the value has `length` characters.
@@ -24,13 +28,14 @@
  * shifts the characters after it off their slots, since one text node cannot give every character its own cell.
  * Events: input on each edit and change at the commit, from the change path, key `value` (reasons as ui-input's).
  */
-import { UITextElement } from '../text/text.js';
+import { UITextElement } from '../text-field/text-field.js';
 import { signal } from '../../core/signals.js';
 
 /** @param {Element} el @param {string} name @param {string | null} value */
 const put = (el, name, value) => { if (el.getAttribute(name) !== value) { if (value === null) el.removeAttribute(name); else el.setAttribute(name, value); } };
 
 export class UIOtp extends UITextElement {
+  static phrases = { otpShort: 'Please enter all {slots} characters (you have entered {count}).' };
   static props = { length: { type: Number, default: 6 } };
   static parts = {
     cells: { tag: 'span', at: /** @type {const} */ ('start'), attrs: { 'aria-hidden': 'true' } },
@@ -54,7 +59,7 @@ export class UIOtp extends UITextElement {
     if (found) return found;
     const value = /** @type {any} */ (this).value;
     if (value.length > 0 && value.length < this.slots) {
-      return { flags: { tooShort: true }, message: `Please enter all ${this.slots} characters (you have entered ${value.length}).`, anchor: this.querySelector(':scope > [data-part="text"]') ?? undefined };
+      return { flags: { tooShort: true }, message: this.phrase('otpShort', { slots: this.slots, count: value.length }), anchor: this.querySelector(':scope > [data-part="text"]') ?? undefined };
     }
     return null;
   }
@@ -72,6 +77,8 @@ export class UIOtp extends UITextElement {
       const n = this.slots;
       while (box.children.length < n) { const c = document.createElement('span'); c.setAttribute('data-part', 'cell'); box.append(c); }
       while (box.children.length > n) /** @type {Element} */ (box.lastElementChild).remove();
+      const share = String(1 / n);
+      if (this.style.getPropertyValue('--pn') !== share) this.style.setProperty('--pn', share);
     });
     this.effect(() => {
       const value = /** @type {string} */ (self.value), holder = /** @type {string} */ (self.placeholder), n = this.slots;
@@ -111,6 +118,26 @@ export class UIOtp extends UITextElement {
       const cut = text.slice(0, Math.max(0, this.slots - (self.value.length - selected)));
       if (cut) document.execCommand('insertText', false, cut);
     }, { capture: true });
+    // Auto-advance, as a row of one-character boxes does: a character typed in a filled slot replaces that slot's character, and the caret moves on
+    // to the next slot. The keydown selects the character after the caret, so the browser's own insertion replaces it (undo, beforechange and
+    // input are the base's; the base's length check sees a selection and lets it in). A caret at the end, a selection, a key with Ctrl, Alt or
+    // Meta, and a composition are left to the browser.
+    // Right to left, the text is mirrored (otp.css), so Left and Right are mirrored here: Left moves on to the next slot, as it looks.
+    this.listen(part, 'keydown', (/** @type {KeyboardEvent} */ event) => {
+      if (event.defaultPrevented || event.isComposing || event.keyCode === 229 || event.ctrlKey || event.metaKey || event.altKey || !this.editable) return;
+      const s = getSelection(), node = part.firstChild;
+      if (!s) return;
+      if ((event.key === 'ArrowLeft' || event.key === 'ArrowRight') && this.matches(':dir(rtl)')) {
+        event.preventDefault();
+        s.modify(event.shiftKey ? 'extend' : 'move', event.key === 'ArrowLeft' ? 'forward' : 'backward', 'character');
+        caret();
+        return;
+      }
+      if (!s.isCollapsed || !node || node.nodeType !== Node.TEXT_NODE || s.anchorNode !== node) return;
+      const at = s.anchorOffset, text = node.textContent ?? '';
+      if ([...event.key].length !== 1 || at >= text.length) return;
+      s.setBaseAndExtent(node, at, node, at + 1);
+    });
     this.listen(this, 'mousedown', (/** @type {MouseEvent} */ event) => {
       if (event.target === part) return;
       event.preventDefault();

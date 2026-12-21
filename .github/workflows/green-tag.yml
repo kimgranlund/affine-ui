@@ -1,0 +1,55 @@
+name: green-tag
+
+# `node scripts/stack.mjs batch` in a Claude Code session on the web cannot push a tag (the cloud proxy refuses it), so it commits its record
+# and this workflow makes the tag (L-390). The record's subject is "green-<n>: the full check at <sha>, ..."; the tag goes on <sha>, the commit
+# the check ran on, as `batch` does locally. A tag that exists on another commit fails the run; one on the same commit is left alone.
+# The npm workflow reads the tag as before: a user's v<version> on that commit.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:   # reads the last 50 commits of main, for a record pushed before this workflow existed
+
+permissions:
+  contents: write   # the tag
+
+concurrency:
+  group: green-tag
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Tag each green batch the push records
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -eu
+          if [ -n "${BEFORE:-}" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            range="$BEFORE..HEAD"
+          else
+            range="-n 50 HEAD"
+          fi
+          failed=0
+          # oldest first, so the green-<n> are made in order
+          for record in $(git log --reverse --format=%H $range); do
+            subject="$(git log -1 --format=%s "$record")"
+            if ! echo "$subject" | grep -Eq '^green-[0-9]+: the full check at [0-9a-f]{7,40}'; then continue; fi
+            tag="$(echo "$subject" | sed -E 's/^(green-[0-9]+):.*/\1/')"
+            sha="$(echo "$subject" | sed -E 's/^green-[0-9]+: the full check at ([0-9a-f]{7,40}).*/\1/')"
+            if ! target="$(git rev-parse --verify "$sha^{commit}" 2>/dev/null)"; then echo "::error::$tag names $sha, which is not in this repository"; failed=1; continue; fi
+            if ! git merge-base --is-ancestor "$target" "$record"; then echo "::error::$tag names $sha, which is not an ancestor of its record"; failed=1; continue; fi
+            if git rev-parse --verify -q "refs/tags/$tag" >/dev/null; then
+              have="$(git rev-parse "refs/tags/$tag^{commit}")"
+              if [ "$have" = "$target" ]; then echo "$tag is already on $target"; else echo "::error::$tag is on $have, not $target: refused"; failed=1; fi
+              continue
+            fi
+            git tag "$tag" "$target"
+            git push origin "refs/tags/$tag"
+            echo "$tag made on $target"
+          done
+          exit "$failed"

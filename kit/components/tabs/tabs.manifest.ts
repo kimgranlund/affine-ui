@@ -7,7 +7,7 @@ const example = tabs();
 const at = (v: string) => `ui-tab[value=${v}]`;
 const picked = (v: string) => ({ [at(v)]: { "aria-selected": "true" }, [`ui-tab-panel[value=${v}]`]: { hidden: null } });
 
-/** <ui-tabs>. Authoring and consuming rules: ../../CLAUDE.md */
+/** <ui-tabs>. Authoring and consuming rules: ../../CONTEXT.md */
 export default defineComponent({
   id: "tabs",
   tag: "ui-tabs",
@@ -19,12 +19,13 @@ export default defineComponent({
   summary: "A row of ui-tab over the ui-tab-panel of the selected one, one tab stop: the WAI-ARIA tabs pattern, with automatic activation.",
   use: "Several views of one subject, one shown at a time, where a person switches between them often: the sections of a settings page, the formats of one result.",
   avoid: [
+    { when: "The person compares the views side by side", instead: "ul.grid", why: "Tabs show one panel at a time, so two views are never in sight together." },
     { when: "The pick is one answer, held as a value of a form, and shows no panel of its own", instead: "ui-radio-group", why: "Tabs hold no form value: each tab shows its panel, and the rest are hidden." },
   ],
   status: "experimental",
   props: [
-    { name: "value", type: "string", default: "", note: "The value of the selected tab. Reads the selected tab's value: when no drawn, enabled tab has the value written, the first drawn, enabled tab is selected, and the written value is kept for a tab that later matches.", role: "state" },
-    { name: "disabled", type: "boolean", default: false, note: "No tab stop among its tabs; nothing moves or selects, and every tab reads as disabled. The shown panel stays.", role: "state" },
+    { name: "value", type: "string", default: "", note: "The value of the selected tab. Reads the selected tab's value: when no drawn, enabled tab has the value written, the first drawn, enabled tab is selected, and the written value is kept for a tab that later matches.", purpose: "state" },
+    { name: "disabled", type: "boolean", default: false, note: "No tab stop among its tabs; nothing moves or selects, and every tab reads as disabled. The shown panel stays.", purpose: "state" },
   ],
   children: [
     { part: "list", by: "author", what: "The row of ui-tab elements, first. It gets role tablist (unless it has a role) and the element's aria-label or aria-labelledby (unless it has its own).", accepts: ["option"], count: "many", order: "first" },
@@ -36,22 +37,23 @@ export default defineComponent({
   ],
   events: [
     { name: "beforechange", when: "Before each new value from a key, a click or an action. `detail: { key, value, previous, reason, source, event }`, key `value`, reason `list-navigation` (Left, Right, Home, End), `item-press` (a click on a tab, or Enter or Space on one) or `imperative` (select, setValue). Cancel it to refuse: the selected tab, its panel and the tab stop stay; after a key, focus stays on the tab the key moved to. Never for a property write.", detail: "{ key, value, previous, reason, source, event }", value: "event.detail.value" },
-    { name: "input", when: "When a tab is selected by a person, select(), setValue() or an agent." },
-    { name: "change", when: "As input." },
+    { name: "input", when: "When a tab is selected by a person, select(), setValue() or an agent; and when the selected tab is removed, hidden, disabled or given another value and another tab is selected (no beforechange: the tab is gone, so it cannot be refused)." },
+    { name: "change", when: "As input, after it." },
   ],
   states: [
     { name: "disabled", means: "Takes no key or click; every tab reads as disabled.", reach: "the disabled attribute" },
   ],
   provides: ["TabsContext"],
   consumes: [],
-  tokens: ["--border", "--gutter", "--margin"],
+  tokens: ["--control-border", "--control-gutter", "--control-margin"],
   colors: ["--color-line"],
   properties: [
-    { name: "--tabs-gap", default: "var(--margin, 0.4375em)", note: "Between the list and the shown panel." },
-    { name: "--tabs-list-gap", default: "var(--gutter, 0.4375em)", note: "Between two tabs." },
-    { name: "--tabs-list-padding-block-end", default: "var(--margin, 0.4375em)", note: "Between the tabs and the line under them." },
-    { name: "--tabs-list-border-width", default: "var(--border, 1px)", note: "The line under the list." },
+    { name: "--tabs-gap", default: "var(--control-margin, 0.4375em)", note: "Between the list and the shown panel." },
+    { name: "--tabs-list-gap", default: "var(--control-gutter, 0.4375em)", note: "Between two tabs." },
+    { name: "--tabs-list-padding-block-end", default: "var(--control-margin, 0.4375em)", note: "Between the tabs and the line under them, at least --tabs-list-ring-room." },
+    { name: "--tabs-list-border-width", default: "var(--control-border, 1px)", note: "The line under the list." },
     { name: "--tabs-list-border-color", default: "var(--color-line, gainsboro)" },
+    { name: "--tabs-list-ring-room", default: "2px", note: "The list's padding at its start and sides, and the least at its end: the focus ring's width, so a tab's ring at no offset (D66) is whole inside the list, which scrolls sideways. A pick of L-038, not a derived length." },
   ],
   a11y: {
     role: "tablist (on the list part); the element itself has none and passes its name to the list",
@@ -63,7 +65,7 @@ export default defineComponent({
       "Tab moves from the selected tab into its panel",
       "Enter and Space select a focused tab that is not selected",
     ],
-    pattern: { name: "Tabs", url: "https://www.w3.org/WAI/ARIA/apg/patterns/tabs/" },
+    apgPattern: { name: "Tabs", url: "https://www.w3.org/WAI/ARIA/apg/patterns/tabs/" },
     tabStops: 2,
     keymap: [
       { says: "Right and Left move to the next and previous enabled tab, wrapping, and select it", start: "tab", keys: ["ArrowRight"], expect: { focus: at('privacy'), attrs: { ...picked('privacy'), "ui-tab-panel[value=general]": { hidden: "" } }, changes: 1 } },
@@ -94,9 +96,10 @@ export default defineComponent({
   behaviour: [
     "Automatic activation: a key that moves focus selects the tab it lands on. Enter and Space select a focused tab that is not selected (after a refused move, or a script's focus()), as a click does, reason `item-press`.",
     "Only drawn tabs are reached: a tab that is hidden, or inside a hidden element in the list, is never focused or selected, and its panel is not shown. A disabled tab is skipped by the keys and the actions, and a click on it neither focuses nor selects it.",
-    "Tabs and panels added, removed, hidden, disabled or given another value after connect move the selection by the same rule, silently, when the element's settled resolves; the tab stop follows.",
-    "Every way the selected tab changes (a key, a click, an action, a property write, a tab removed) scrolls it into view inside the list, by the least that shows it; the element itself never scrolls the page (a key move's focus() may, as the browser does for any focus). A pointer press focuses the tab without the browser's scroll.",
+    "Tabs and panels added, removed, hidden, disabled or given another value after connect move the selection by the same rule when the element's settled resolves; the tab stop follows. When the selected tab is the one that went, another is selected and input then change fire, as for a pick; where the value named the tab that went it now names the new one, so that tab coming back does not take the selection again. A tab added, and a value that names no tab (it waits until one has it), move the selection silently.",
+    "Every way the selected tab changes (a key, a click, an action, a property write, a tab removed) scrolls it into view inside the list, by the least that shows it and room for its focus ring; the element itself never scrolls the page (a key move's focus() may, as the browser does for any focus). A pointer press focuses the tab without the browser's scroll.",
     "The list scrolls sideways when the tabs do not fit; the focus ring sits just inside the tab, so the scroll does not cut it.",
+    "Where scripting is on, only the first panel is drawn before the script runs, whatever value says; a page without scripting shows every panel.",
     "The APG pattern's optional Delete, and manual activation, are not built.",
   ],
 });

@@ -3,33 +3,45 @@
 import { results } from './harness.js';
 
 export const FILES = [
-  'templates', 'jsx', 'element', 'context', 'input', 'text', 'select', 'switch', 'tokens', 'fonts', 'type-roles', 'checkbox', 'radio-group', 'field',
-  'field-group', 'button', 'slider', 'number', 'join', 'geometry', 'icon', 'popup', 'drive', 'textarea', 'settled',
-  'recipe-dialog', 'shell-app', 'block-jig', 'block-trigger',
-  'change', 'beforechange', 'agent', 'agent-demo',
-  'recipe-table', 'recipe-badge', 'recipe-kbd', 'recipe-separator', 'recipe-sheet', 'recipe-index', 'recipe-tag', 'recipe-status', 'recipe-count', 'recipe-grid', 'recipe-story', 'recipe-specimens',
-  'popup-anchor',
+  'templates', 'jsx', 'element', 'context', 'locale-core', 'input', 'text-field', 'select', 'switch', 'tokens', 'fonts', 'type-roles', 'checkbox', 'radio-group', 'checkbox-group', 'field',
+  'field-group', 'button', 'button-theme-inputs', 'slider', 'number', 'join', 'geometry', 'icon', 'popup', 'drive', 'textarea', 'settled',
+  'pattern-dialog', 'shell-app', 'block-jig', 'block-trigger',
+  'change', 'beforechange', 'agent', 'agent-demo', 'demo-narrow',
+  'pattern-table', 'pattern-scroller', 'pattern-badge', 'pattern-kbd', 'pattern-separator', 'pattern-sheet', 'pattern-index', 'pattern-tag', 'pattern-status', 'pattern-count', 'pattern-metric', 'pattern-password', 'pattern-grid', 'pattern-story', 'pattern-specimens',
+  'popup-anchor', 'select-popup', 'popup-contract', 'popup-room',
   'roving', 'typeahead',
   'disclosure-core', 'dismiss', 'live',
   'conformance',
-  'listbox', 'combobox', 'toggle-group', 'calendar', 'otp', 'date-picker',
-  'recipe-alert', 'recipe-breadcrumb', 'recipe-pagination', 'recipe-item', 'recipe-empty', 'recipe-form', 'recipe-skeleton', 'recipe-drawer',
-  'tree', 'tree-item', 'grid', 'treegrid',
+  'listbox', 'flush', 'combobox', 'toggle-group', 'calendar', 'otp', 'date-picker',
+  'pattern-alert', 'pattern-breadcrumb', 'pattern-pagination', 'pattern-item', 'pattern-empty', 'pattern-form', 'pattern-skeleton', 'pattern-drawer', 'pattern-video', 'pattern-audio', 'pattern-nav-item', 'pattern-chip', 'pattern-code', 'pattern-turn', 'pattern-prose', 'pattern-trace', 'prose-render',
+  'tree', 'tree-item', 'grid', 'treegrid', 'carets-line',
   'popover',
-  'tooltip', 'hover-card', 'recipe-toast',
+  'tooltip', 'hover-card', 'pattern-toast',
   'disclosure',
   'menu', 'menu-item', 'context-menu', 'menubar',
   'accordion', 'tabs', 'tab', 'tab-panel',
-  'recipe-preview', 'block-index', 'block-command', 'block-nav-menu',
-  'carousel',
+  'pattern-preview', 'block-index', 'block-command', 'block-composer', 'block-nav-menu', 'block-dialog', 'block-transcript',
+  'carousel', 'primitives',
   'avatar', 'progress', 'splitter',
   'spinner',
+  'upload',
+  'list', 'fit',
+  'text', 'caret-placeholder',
+  'media', 'image',
+  'a2ui', 'loader',
+  'locale', 'validation-messages',
+  'hover-press',
+  'materials',
+  'materials-sheen',
+  'lens', 'starters', 'corner-shape', 'theme-corners', 'nested-corner',
 ];
 const only = new URLSearchParams(location.search).get('only');
 const wanted = only === null ? FILES : FILES.filter((f) => only.split(',').includes(f));
 // One after another: a test file awaits at its top level, and siblings of a static import would run side by side.
-for (const f of wanted) await import(`./${f}.test.js`);
+const ran = [];
+for (const f of wanted) { await import(`./${f}.test.js`); ran.push(f); }
 
 window.suiteFiles = FILES;
+window.suiteRan = ran; // what this page imported: scripts/check.mjs compares it with what it gave the page
 window.results = results;
 document.body.append(Object.assign(document.createElement('pre'), { textContent: results.map((r) => `${r.ok ? 'pass' : 'FAIL'}  ${r.name}${r.ok ? '' : '\n      ' + r.error}`).join('\n') }));

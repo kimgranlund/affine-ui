@@ -4,7 +4,7 @@ import '../components/tabs/tabs.define.js';
 import '../components/tab/tab.define.js';
 import '../components/tab-panel/tab-panel.define.js';
 import { BEFORECHANGE } from '../core/change.js';
-import { eq, test, mount, drive, mid, press, stage, wait } from './harness.js';
+import { eq, test, mount, drive, mid, press, stage, wait, ringCuts } from './harness.js';
 
 const abs = (path) => new URL(path, import.meta.url).href;
 
@@ -32,11 +32,15 @@ await test('ui-tabs geometry at 10, 14 and 22px: tabs a gutter apart, a line one
   for (const f of [10, 14, 22]) {
     const wrap = await mount(`<div class="scope" style="font-size:${f}px;width:40em">${tabs(' value="general"')}</div>`);
     const el = wrap.firstElementChild, list = el.querySelector('[data-part="list"]');
-    const M = token(wrap, '--margin'), G = token(wrap, '--gutter'), B = token(wrap, '--border'), H = token(wrap, '--control-height');
+    const M = token(wrap, '--control-margin'), G = token(wrap, '--control-gutter'), B = token(wrap, '--control-border'), H = token(wrap, '--control-height');
     const [a, b] = [tabOf(el, 'general'), tabOf(el, 'privacy')].map((t) => t.getBoundingClientRect()), l = list.getBoundingClientRect();
     near(b.left - a.right, G, `${f}px: a gutter between two tabs`);
     near(a.height, H, `${f}px: a tab is H tall`);
-    near(l.bottom - a.bottom, M + B, `${f}px: one margin, then the line, under the tabs`);
+    const room = parseFloat(getComputedStyle(el).getPropertyValue('--_tabs-list-ring-room'));
+    eq(room > 0, true, `${f}px: the list keeps room for a tab's ring`);
+    near(l.bottom - a.bottom, Math.max(M, room) + B, `${f}px: one margin (at least the ring room, D66), then the line, under the tabs`);
+    near(a.top - l.top, room, `${f}px: the tabs sit the ring room below the list's top`);
+    near(a.left - l.left, room, `${f}px: and the ring room in from its start`);
     near(parseFloat(getComputedStyle(list).borderBottomWidth), B, `${f}px: the line is one border wide`);
     near(panelOf(el, 'general').getBoundingClientRect().top - l.bottom, M, `${f}px: the panel one margin under the line`);
   }
@@ -186,6 +190,48 @@ await test('ui-tabs: Enter and Space select a focused tab that is not selected, 
   tabOf(el, 'general').focus();
   await press('Enter'); await press('Space'); await el.settled;
   eq(shape(el).selected, ['billing'], 'disabled: Enter and Space select nothing');
+});
+
+await test('ui-tabs: the selected tab removed, hidden, disabled or revalued fires input then change with the new value; nothing else that moves it does', async () => {
+  const heard = (el) => { const log = []; for (const t of ['input', 'change', BEFORECHANGE]) el.addEventListener(t, (e) => { if (e.target === el) log.push([t, el.value]); }); return log; };
+  for (const [how, go] of [
+    ['removed', (t) => t.remove()],
+    ['hidden', (t) => { t.hidden = true; }],
+    ['disabled', (t) => { t.disabled = true; }],
+    ['revalued', (t) => t.setAttribute('value', 'secret')],
+  ]) {
+    const el = await mount(tabs(' value="privacy"'));
+    const log = heard(el);
+    await el.settled;
+    eq(log, [], `${how}: nothing at connect`);
+    go(tabOf(el, 'privacy')); await el.settled;
+    eq([log, el.value, shape(el).selected], [[['input', 'general'], ['change', 'general']], 'general', ['general']], `${how}: input then change, once, with the new value, and no beforechange`);
+    eq(el.getAttribute('value'), 'general', `${how}: the written value now names the new tab`);
+  }
+  // The middle tab selected and removed: the first left is selected (a third tab tells this from a move to the next).
+  const el = await mount(tabs(' value="billing"'));
+  const log = heard(el);
+  tabOf(el, 'billing').remove(); await el.settled;
+  eq(log, [['input', 'general'], ['change', 'general']], 'the last tab removed: the first is announced');
+  log.length = 0;
+  el.value = 'privacy'; await el.settled;
+  eq(log, [], 'a property write fires nothing');
+  tabOf(el, 'privacy').focus();
+  await press('ArrowRight'); await el.settled;
+  eq(log.filter(([t]) => t === 'change').length, 1, 'a key move fires its one change, as before');
+  log.length = 0;
+  el.querySelector('[data-part="list"]').insertAdjacentHTML('afterbegin', '<ui-tab value="team">Team</ui-tab>');
+  await el.settled;
+  eq(log, [], 'a tab added fires nothing');
+  el.value = 'nobody'; await el.settled;
+  eq([log, el.value], [[], 'team'], 'a value no tab has fires nothing, and the first tab is selected');
+  el.querySelector('[data-part="list"]').insertAdjacentHTML('beforeend', '<ui-tab value="nobody">Nobody</ui-tab>');
+  await el.settled;
+  eq([log, el.value], [[], 'nobody'], 'its tab arriving later selects it, silently');
+  // A sort: every tab taken out and put back in one task keeps the selection, and fires nothing.
+  const list = el.querySelector('[data-part="list"]');
+  list.append(...[...list.children].reverse()); await el.settled;
+  eq([log, el.value], [[], 'nobody'], 'tabs reordered in one task fire nothing');
 });
 
 await test('ui-tabs: the actions, value with no match, and the value getter', async () => {
@@ -346,7 +392,8 @@ await test('ui-tabs: a tab or panel disabled or given another value after connec
   tabOf(el, 'privacy').disabled = true; await el.settled;
   eq([shape(el).selected, shape(el).shown, shape(el).stop], [['general'], ['general'], ['general']], 'the selected tab disabled: the first enabled is selected, shown, the stop');
   tabOf(el, 'privacy').disabled = false; await el.settled;
-  eq(shape(el).selected, ['privacy'], 'enabled again: selected again');
+  eq(shape(el).selected, ['general'], 'enabled again: the value moved with the selection, so general stays');
+  el.value = 'privacy'; await el.settled;
   tabOf(el, 'privacy').setAttribute('value', 'secret'); await el.settled;
   eq([shape(el).selected, panelOf(el, 'privacy').getAttribute('aria-labelledby')], [['general'], null], 'the selected tab revalued: the selection moves, and its old panel has no tab');
   panelOf(el, 'privacy').setAttribute('value', 'secret'); await el.settled;
@@ -397,4 +444,23 @@ await test('ui-tabs: a press focuses a tab without scrolling the list or the pag
   const down = new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0 });
   tab.dispatchEvent(down);
   eq([down.defaultPrevented, document.activeElement === tab, list.scrollLeft, window.scrollY], [true, true, before, y], 'the press focused the tab out of view, and nothing scrolled');
+});
+
+// D66: a tab's ring is drawn at no offset; the list scrolls sideways and so clips, and it pads itself by --tabs-list-ring-room, which the reveal keeps too.
+// Read as drawn, beside the selected tab and with the list scrolled to each end. WebKit floors a scroll range to whole px, so at the far end a cut under 1px is allowed.
+await test('ui-tabs: a focused tab\'s ring, at no offset, is whole inside the list: beside the selected tab and scrolled to either end, at 10, 14 and 22px', async () => {
+  const many = (n) => `<ui-tabs aria-label="S" value="t1" style="width:16em"><div data-part="list">${Array.from({ length: n }, (_, i) => `<ui-tab value="t${i}">Tab ${i}</ui-tab>`).join('')}</div>${Array.from({ length: n }, (_, i) => `<ui-tab-panel value="t${i}"><p>${i}</p></ui-tab-panel>`).join('')}</ui-tabs>`;
+  for (const f of [10, 14, 22]) {
+    for (const [n, k, want, slack] of [[2, 'ArrowLeft', 't0', 0.01], [8, 'End', 't7', 1], [8, 'Home', 't0', 0.01]]) {
+      await mount(`<div class="scope" style="font-size:${f}px"><button id="b0">before</button>${many(n)}</div>`);
+      // Focus the selected tab, as Tab does (Firefox makes a list that scrolls a Tab stop of its own, so Tab is not the path there); the keys then draw the ring.
+      stage.querySelector('ui-tab[value="t1"]').focus();
+      eq(document.activeElement?.getAttribute('value'), 't1', `${f}px, ${n} tabs: on the selected tab`);
+      if (k === 'Home') await press('End');
+      await press(k);
+      const tab = stage.querySelector(`ui-tab[value="${want}"]`);
+      eq(document.activeElement === tab, true, `${f}px: ${k} focuses ${want}`);
+      eq(ringCuts(tab, null, slack), [], `${f}px, ${n} tabs, ${k}: the ring of ${want} is whole`);
+    }
+  }
 });

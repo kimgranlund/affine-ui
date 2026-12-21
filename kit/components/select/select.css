@@ -1,60 +1,96 @@
 /* <ui-select>: the element is the select. A box with an optional icon, the chosen text and a chevron, and a list the author wrote that opens under it.
-   Source of this component's look. Contract: select.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
+   Source of this component's look. Contract: select.manifest.ts. A page links this file, after its base's; see kit/CONTEXT.md. */
 
-/* Three columns on one row: icon, nothing, chevron. The value part spans all three inside the border and pads its text
-   clear of the icon and the chevron; the icon comes first in the markup so the value paints over it. */
+/* Three columns on one row (D85, docs/model.md "End cells"): a start cell, the value, an end cell. The chevron's end is a square cell inside
+   the border (the column H less two borders, the glyph centred in it, L-100); so is the start when an
+   icon is written. A start with nothing is two margins less the border: each end column is at least that and grows to a
+   cell when one is placed in it, so no state is needed. The value has no padding and keeps its ellipsis. */
 @layer kit {
   /* tokens */
   ui-select {
     --_select-height: var(--select-height, var(--control-height, 2.375em));
-    --_select-border-width: var(--select-border-width, var(--border, 1px));
-    --_select-border-color: var(--select-border-color, var(--color-edge, lightgray));
-    --_select-radius: var(--select-radius, var(--control-radius, 0.625em));
-    --_select-bg: var(--select-bg, var(--color-paper, whitesmoke));
+    --_select-border-width: var(--select-border-width, var(--control-border, 1px));
+    --_select-border-color: var(--select-border-color, var(--materials-relief-flush-edge, transparent));
+    --_select-radius: var(--select-radius, var(--radius-control, 0.625em));
+    --_select-corner-shape: var(--select-corner-shape, var(--radius-corner-style, round));
+    --_select-bg: var(--select-bg, var(--materials-relief-flush-ground, var(--color-field, gainsboro)));
+    --_select-hover-border-color: var(--select-hover-border-color, var(--select-border-color, var(--materials-relief-flush-edge-hover, transparent)));
+    --_select-hover-bg: var(--select-hover-bg, var(--select-bg, var(--materials-relief-flush-ground-hover, var(--color-field-hover, gainsboro))));
+    --_select-press-bg: var(--select-press-bg, var(--color-press, silver));
     --_select-fg: var(--select-fg, var(--color-ink, black));
-    --_select-focus-ring: var(--select-focus-ring, var(--focus-ring, 2px solid deepskyblue));
-    --_select-value-padding-inline: var(--select-value-padding-inline, calc(var(--text-edge, 0.875em) - var(--border, 1px)) calc(var(--margin, 0.4375em) + var(--slot, 1.5em) + var(--gutter, 0.4375em) - var(--border, 1px)));
-    --_select-value-icon-padding-start: var(--select-value-icon-padding-start, calc(var(--margin, 0.4375em) + var(--slot, 1.5em) + var(--gutter, 0.4375em) - var(--border, 1px)));
-    --_select-placeholder-fg: var(--select-placeholder-fg, var(--color-muted, dimgray));
-    --_select-icon-margin: var(--select-icon-margin, var(--inset, 0.375em));
+    --_select-focus-ring: var(--select-focus-ring, var(--color-focus-ring, 2px solid steelblue));
+    --_select-cell-width: var(--select-cell-width, calc(var(--_select-height) - 2 * var(--_select-border-width)));
+    --_select-end-width: var(--select-end-width, calc(var(--control-text-edge, 0.875em) - var(--_select-border-width)));
+    --_select-placeholder-fg: var(--select-placeholder-fg, var(--color-faint, darkgray));
     --_select-icon-fg: var(--select-icon-fg, var(--color-muted, dimgray));
-    --_select-chevron-size: var(--select-chevron-size, var(--slot, 1.5em));
-    --_select-chevron-margin: var(--select-chevron-margin, var(--inset, 0.375em));
-    --_select-chevron-fg: var(--select-chevron-fg, var(--color-muted, dimgray));
-    --_select-chevron-glyph-size: var(--select-chevron-glyph-size, var(--icon-md, 1.25em));
-    --_select-list-offset: var(--select-list-offset, var(--margin, 0.4375em));
-    --_select-list-padding: var(--select-list-padding, var(--inset, 0.375em));
-    --_select-list-max-height: var(--select-list-max-height, calc(8 * var(--control-height, 2.375em) + 2 * var(--margin, 0.4375em)));
-    --_select-list-border-color: var(--select-list-border-color, var(--color-edge, lightgray));
-    --_select-list-radius: var(--select-list-radius, var(--control-radius, 0.625em));
-    --_select-list-bg: var(--select-list-bg, var(--color-paper, whitesmoke));
+    --_select-chevron-fg: var(--select-chevron-fg, var(--color-faint, darkgray));
+    --_select-chevron-glyph-size: var(--select-chevron-glyph-size, var(--control-icon-sm, 1em));
+    --_select-list-offset: var(--select-list-offset, var(--control-margin, 0.4375em));
+    --_select-list-padding: var(--select-list-padding, var(--control-inset, 0.375em));
+    --_select-list-max-height: var(--select-list-max-height, calc(8 * var(--control-height, 2.375em) + 2 * var(--control-margin, 0.4375em)));
+    --_select-list-min-height: var(--select-list-min-height, calc(var(--control-height, 2.375em) + 2 * var(--control-margin, 0.4375em)));
+    --_select-list-border-color: var(--select-list-border-color, var(--materials-relief-floating-edge, var(--color-edge, lightgray)));
+    --_select-list-radius: var(--select-list-radius, var(--radius-control, 0.625em));
+    --_select-list-bg: var(--select-list-bg, var(--materials-relief-floating-ground, var(--color-over-2, white)));
     --_select-list-fg: var(--select-list-fg, var(--color-ink, black));
-    --_select-user-invalid-border-color: var(--select-user-invalid-border-color, var(--color-bad, crimson));
-    --_select-focus-offset: var(--select-focus-offset, 2px);
-    --_select-disabled-opacity: var(--select-disabled-opacity, 0.45);
+    --_select-list-step: var(--select-list-step, var(--popup-step, 2.375em));
+    --_select-list-cap: var(--select-list-cap, var(--popup-cap, 28.5em));
+    --_select-user-invalid-border-color: var(--select-user-invalid-border-color, var(--color-critical, indianred));
+    --_select-focus-offset: var(--select-focus-offset, 0px);
+    --_select-disabled-opacity: var(--select-disabled-opacity, var(--control-disabled-opacity, 0.45));
+    --_select-shadow: var(--select-shadow, var(--materials-relief-flush-shadow, none));
+    --_select-list-flush-end-width: var(--select-list-flush-end-width, calc(var(--control-text-edge, 0.875em) - var(--_select-border-width)));
+    --_select-list-flush-max-height: var(--select-list-flush-max-height, calc(8 * var(--control-height, 2.375em) + 2 * var(--_select-border-width)));
+    --_select-list-flush-min-height: var(--select-list-flush-min-height, calc(var(--control-height, 2.375em) + 2 * var(--_select-border-width)));
+    --_select-multiple-selected-bg: var(--select-multiple-selected-bg, var(--color-track, gainsboro));
+    --_select-list-shadow: var(--select-list-shadow, var(--materials-relief-floating-shadow, none));
+    --_select-list-filter: var(--select-list-filter, var(--materials-relief-floating-filter, none));
+    --_select-list-rim: var(--select-list-rim, linear-gradient(to bottom right, var(--materials-relief-floating-lit) calc(50% - var(--materials-relief-floating-blend) * calc(var(--_select-list-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_select-list-radius))))), var(--materials-relief-floating-shade) calc(50% + var(--materials-relief-floating-blend) * calc(var(--_select-list-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_select-list-radius)))))) border-box border-area no-repeat,);
   }
   ui-select {
-    box-sizing: border-box; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; min-width: 0; height: var(--_select-height);
-    border: var(--_select-border-width) solid var(--_select-border-color); border-radius: var(--_select-radius); background: var(--_select-bg); color: var(--_select-fg); cursor: pointer; -webkit-user-select: none; user-select: none; }
+    --row-radius: calc(sign(calc(var(--_select-list-padding) + var(--_select-border-width))) * clamp(var(--_select-list-radius) / 2, max(var(--_select-list-radius) - calc(var(--_select-list-padding) + var(--_select-border-width)), calc(var(--_select-list-padding) + var(--_select-border-width))), var(--_select-list-radius)));
+    box-sizing: border-box; display: grid; grid-template-columns: minmax(var(--_select-end-width), auto) minmax(0, 1fr) minmax(var(--_select-end-width), auto); align-items: center; min-width: 0; height: var(--_select-height);
+    border: var(--_select-border-width) solid var(--_select-border-color); background: var(--_select-bg);
+    border-radius: var(--radius-start, var(--_select-radius)) var(--radius-end, var(--_select-radius)) var(--radius-end, var(--_select-radius)) var(--radius-start, var(--_select-radius)); corner-shape: var(--_select-corner-shape); color: var(--_select-fg); cursor: pointer; -webkit-user-select: none; user-select: none; box-shadow: var(--_select-shadow); }
   ui-select[hidden], ui-select > [hidden] { display: none !important; }
-  ui-select > [data-part="value"] { box-sizing: border-box; grid-column: 1 / -1; grid-row: 1; align-self: center; display: block; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
-    padding-inline: var(--_select-value-padding-inline); }
-  ui-select > ui-icon ~ [data-part="value"] { padding-inline-start: var(--_select-value-icon-padding-start); }
-  ui-select > ui-icon { grid-column: 1; grid-row: 1; margin-inline-start: var(--_select-icon-margin); color: var(--_select-icon-fg); }
-  ui-select > [data-part="chevron"] { grid-column: 3; grid-row: 1; display: grid; place-items: center; width: var(--_select-chevron-size); height: var(--_select-chevron-size); margin-inline-end: var(--_select-chevron-margin);
+  ui-select > [data-part="value"],
+  ui-select:not(:defined, :has(> [data-part="value"]))::before { box-sizing: border-box; grid-column: 2; grid-row: 1; align-self: center; display: block; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+    padding-inline: 0; }
+  ui-select > ui-icon { grid-column: 1; grid-row: 1; width: var(--_select-cell-width); color: var(--_select-icon-fg); }
+  ui-select > [data-part="chevron"] { box-sizing: border-box; grid-column: 3; grid-row: 1; align-self: stretch; display: grid; place-items: center; width: var(--_select-cell-width);
     color: var(--_select-chevron-fg); pointer-events: none; }
   ui-select > [data-part="chevron"] > svg { width: var(--_select-chevron-glyph-size); height: var(--_select-chevron-glyph-size); fill: currentColor; }
+  /* Before the script: the room of the chevron it makes, nothing drawn, and the placeholder where the value part will be. A chosen option's text only the
+     script finds. */
+  ui-select:not(:defined, :has(> [data-part="value"]))::before { content: attr(placeholder) "\200b" / ""; color: var(--_select-placeholder-fg); }
+  ui-select:not(:defined, :has(> [data-part="chevron"]))::after { content: ""; grid-column: 3; grid-row: 1; width: var(--_select-cell-width); }
   ui-select:state(placeholder) > [data-part="value"] { color: var(--_select-placeholder-fg); }
   ui-select:focus-visible { outline: var(--_select-focus-ring); outline-offset: var(--_select-focus-offset); }
+  /* Under the pointer, where one can hover: the ground takes the field hover ground under Flat and the scale's hovered border under a material that draws an edge (D145); pressed, the press step on its ground (its rule is the more specific). A disabled box draws neither; an invalid one keeps its border. */
+  @media (hover: hover) { ui-select:where(:not(:state(disabled), :state(user-invalid))):hover { border-color: var(--_select-hover-border-color); background: var(--_select-hover-bg); } }
+  ui-select:not(:state(disabled)):active { background: var(--_select-press-bg); }
   ui-select:state(user-invalid) { border-color: var(--_select-user-invalid-border-color); }
   ui-select:state(disabled) { opacity: var(--_select-disabled-opacity); cursor: default; }
 
-  /* The list: a popover placed by script (see place() in shared.js). Rows are one control tall; the padding is one margin
-     inside the border, so a row's text, one margin in, lines up with the box's text. It holds at most 8 rows, and less where there is less room.
+  /* The list: a popover in the top layer, placed by script (side.js, D194; anchorPopup, ../../core/popup.js, names the box its minimum width reads). Rows are one control tall; the padding is one margin
+     inside the border (the inset and the border), so a row's text, one margin in, sits 2M from the list's edge, on the box's text line (D112). It holds at most 8 rows, and no more than the viewport's height less one margin (max-height below), so every row is reachable where the room is short.
      The list is a child, so it reads the box's --select-border-width, which the box declares as --_select-border-width. */
   ui-select > [data-part="list"]:not(:popover-open) { display: none; }
-  ui-select > [data-part="list"] { position: fixed; inset: auto; inset-inline-start: var(--popup-x); top: var(--popup-y); box-sizing: border-box; margin: 0; margin-block-start: var(--_select-list-offset);
-    padding: var(--_select-list-padding); width: max-content; min-width: var(--popup-width); max-width: 100vw; max-height: min(var(--_select-list-max-height), var(--popup-space));
-    overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scroll-padding-block: var(--_select-list-padding); border: var(--_select-border-width) solid var(--_select-list-border-color); border-radius: var(--_select-list-radius);
-    background: var(--_select-list-bg); color: var(--_select-list-fg); cursor: default; }
+  ui-select > [data-part="list"] { position: fixed; inset: 0; box-sizing: border-box; margin: 0; margin-top: var(--_select-list-offset);
+    padding: var(--_select-list-padding); width: min(round(up, var(--popup-content, 0px), var(--_select-list-step)), var(--_select-list-cap)); min-width: anchor-size(width); max-width: 100vw; min-height: var(--_select-list-min-height); max-height: min(var(--_select-list-max-height), calc(100dvh - var(--_select-list-offset)));
+    overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scroll-padding-block: var(--_select-list-padding); border: var(--_select-border-width) solid; border-color: var(--_select-list-border-color); border-radius: var(--_select-list-radius);
+    background: var(--_select-list-rim,) var(--_select-list-bg); color: var(--_select-list-fg); cursor: default; box-shadow: var(--_select-list-shadow); backdrop-filter: var(--_select-list-filter); }
+  /* Placement (D186, D194): none here. side.js places the open list from the box's measured rectangle, in every engine and direction: below when the whole list fits, above when only there, else the roomier side, capped to its room and scrolling inside
+     (an inline top or bottom, left, max-height; popup.js). Before it runs the list holds the base rule's fixed place; the least height below is one row, so a list filtered to one row is one row tall. */
+  /* Flush (D115): the list has no padding, its square rows run from border to border with an empty end of 2M less the border (so their text stays 2M from the
+     list's outer edge), and the list's own corner clips the first and last rows' grounds. The rows' active ground is a fill, so no ring is cut. */
+  ui-select[flush] > [data-part="list"] { padding: 0; scroll-padding-block: 0; min-height: var(--_select-list-flush-min-height); max-height: min(var(--_select-list-flush-max-height), calc(100dvh - var(--_select-list-offset))); }
+  ui-select[flush] > [data-part="list"] ui-option { border-radius: 0; }
+  ui-select[flush] > [data-part="list"] ui-option:not(:state(icon-start)) { padding-inline-start: var(--_select-list-flush-end-width); }
+  ui-select[flush] > [data-part="list"] ui-option:not(:state(end)) { padding-inline-end: var(--_select-list-flush-end-width); }
+  ui-select[flush] > [data-part="list"] ui-option > [data-part="end"] { padding-inline-end: var(--_select-list-flush-end-width); }
+  /* Multiple: a chosen option keeps its own ground, as in a multiple ui-combobox; the active one keeps the tint. */
+  ui-select[multiple] > [data-part="list"] ui-option:state(selected):not(:state(active)) { background: var(--_select-multiple-selected-bg); }
+  /* Its fills, for what sits on it (D80): the dialog level's rung, over-2, and the rungs one up and one down. */
+  ui-select > [data-part="list"] { --color-fill: var(--color-over-2); --color-fill-up: var(--color-over-2); --color-fill-down: var(--color-over-1); }
 }

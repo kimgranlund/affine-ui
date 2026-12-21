@@ -1,0 +1,20 @@
+---
+import '../affine.css';
+---
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Affine UI, Astro</title>
+  </head>
+  <body>
+    <ui-field label="Name">
+      <ui-input value="Ada"></ui-input>
+    </ui-field>
+    <ui-button variant="primary">Save</ui-button>
+    <script>
+      import '@affine-ui/kit/components/button/button.define.js';
+      import '@affine-ui/kit/components/field/field.define.js';
+      import '@affine-ui/kit/components/input/input.define.js';
+    </script>
+  </body>
+</html>

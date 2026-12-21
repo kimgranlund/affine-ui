@@ -13,7 +13,7 @@ const at = (v: string) => `ui-menu-item[value="${v}"]`;
 const open = { "ui-menu:state(open)": true, "ui-menu:state(point)": true };
 const shut = { "ui-menu:state(open)": false, "ui-menu:state(point)": false };
 
-/** <ui-context-menu>. Authoring and consuming rules: ../../CLAUDE.md */
+/** <ui-context-menu>. Authoring and consuming rules: ../../CONTEXT.md */
 export default defineComponent({
   id: "context-menu",
   tag: "ui-context-menu",
@@ -42,11 +42,11 @@ export default defineComponent({
   tokens: [],
   colors: [],
   properties: [
-    { name: "--context-menu-focus-ring", default: "var(--focus-ring, 2px solid deepskyblue)", note: "On the target, while it has visible focus." },
+    { name: "--context-menu-focus-ring", default: "var(--color-focus-ring, 2px solid steelblue)", note: "On the target, while it has visible focus." },
     { name: "--context-menu-focus-offset", default: "0px" },
   ],
   a11y: { role: null, name: "None of its own: the target is the author's element, named as the author names it; the menu is a ui-menu with no trigger, so it has no name unless the author gives it aria-label.", keys: KEYS,
-    pattern: { name: "Menu and Menubar", url: "https://www.w3.org/WAI/ARIA/apg/patterns/menubar/" },
+    apgPattern: { name: "Menu and Menubar", url: "https://www.w3.org/WAI/ARIA/apg/patterns/menubar/" },
     tabStops: 1,
     keymap: [
       { says: KEYS[0], markup: C, start: "tab", keys: ["Shift+F10"], expect: { focus: at("cut"), active: at("cut"), states: open } },
@@ -70,6 +70,6 @@ export default defineComponent({
     "Shift+F10 on the target, prevented, opens the menu at the target's start edge and bottom, clamped into the viewport, on its first item. A contextmenu the browser makes from that key in the same task is ignored.",
     "Opening moves focus to the target first, without scrolling, so Escape, Tab, Shift+Tab and an item's click give focus back to the target (ui-menu's openAt), whatever held focus before the right click.",
     "The target and the menu are looked up at each event, so one added or replaced by a script is used at once; a new target gets tabindex 0 unless it has one. A contextmenu or Shift+F10 already prevented, by a context menu nested inside the target, is left alone. A right click inside the open menu is not the target's and does nothing.",
-    "The element draws nothing but the target's focus ring; the menu's look and keys are ui-menu's. Not built for right to left, as ui-menu.",
+    "The element draws nothing but the target's focus ring; the menu's look and keys are ui-menu's. Under dir=\"rtl\" the menu runs to the left of its point (ui-menu's openAt), and Shift+F10 opens it at the target's right (start) edge.",
   ],
 });

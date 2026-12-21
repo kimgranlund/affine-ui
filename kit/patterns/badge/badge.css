@@ -1,0 +1,48 @@
+/* <span class="badge">: the badge pattern, which is also a tag and a count. One nested control tall, a margin at each side, the label size.
+   data-tone="accent" colours it in the accent and tint; data-tone="critical", "warning", "success" or "information" draws that status role on the over-1 rung. Source of this pattern's look. Contract: badge.manifest.ts. A page links this file; see kit/patterns/CONTEXT.md.
+   Each fallback is over 14, the badge's own font size at 16px (as ui-input's kbd). */
+
+@layer kit {
+  /* tokens */
+  span.badge {
+    --_pattern-badge-height: var(--pattern-badge-height, var(--small-nested-height, calc(24em / 14)));
+    --_pattern-badge-padding-inline: var(--pattern-badge-padding-inline, var(--control-margin, 0.5em));
+    --_pattern-badge-radius: var(--pattern-badge-radius, min(var(--radius-control, calc(10em / 14)), var(--_pattern-badge-height) / 2));
+    --_pattern-badge-font-size: var(--pattern-badge-font-size, var(--type-label, 0.875em));
+    --_pattern-badge-font-weight: var(--pattern-badge-font-weight, 500);
+    --_pattern-badge-letter-spacing: var(--pattern-badge-letter-spacing, normal);
+    --_pattern-badge-line-height: var(--pattern-badge-line-height, 1);
+    --_pattern-badge-line-box: var(--pattern-badge-line-box, var(--type-line-body, calc(24em / 14)));
+    --_pattern-badge-border-width: var(--pattern-badge-border-width, var(--control-border, 1px));
+    --_pattern-badge-border-color: var(--pattern-badge-border-color, var(--color-line, gainsboro));
+    --_pattern-badge-bg: var(--pattern-badge-bg, var(--color-track, gainsboro));
+    --_pattern-badge-fg: var(--pattern-badge-fg, var(--color-ink, black));
+    --_pattern-badge-accent-border-color: var(--pattern-badge-accent-border-color, var(--color-accent, cornflowerblue));
+    --_pattern-badge-accent-bg: var(--pattern-badge-accent-bg, var(--color-tint, paleturquoise));
+    --_pattern-badge-accent-fg: var(--pattern-badge-accent-fg, var(--color-ink, black));
+    --_pattern-badge-critical-border-color: var(--pattern-badge-critical-border-color, var(--color-critical, indianred));
+    --_pattern-badge-critical-bg: var(--pattern-badge-critical-bg, var(--color-over-1, white));
+    --_pattern-badge-critical-fg: var(--pattern-badge-critical-fg, var(--color-critical, indianred));
+    --_pattern-badge-warning-border-color: var(--pattern-badge-warning-border-color, var(--color-warning, darkgoldenrod));
+    --_pattern-badge-warning-bg: var(--pattern-badge-warning-bg, var(--color-over-1, white));
+    --_pattern-badge-warning-fg: var(--pattern-badge-warning-fg, var(--color-warning, darkgoldenrod));
+    --_pattern-badge-success-border-color: var(--pattern-badge-success-border-color, var(--color-success, seagreen));
+    --_pattern-badge-success-bg: var(--pattern-badge-success-bg, var(--color-over-1, white));
+    --_pattern-badge-success-fg: var(--pattern-badge-success-fg, var(--color-success, seagreen));
+    --_pattern-badge-information-border-color: var(--pattern-badge-information-border-color, var(--color-information, steelblue));
+    --_pattern-badge-information-bg: var(--pattern-badge-information-bg, var(--color-over-1, white));
+    --_pattern-badge-information-fg: var(--pattern-badge-information-fg, var(--color-information, steelblue));
+  }
+  /* its own case and spacing, never a label's it sits in (a capitalised, tracked button: D96) */
+  span.badge { text-transform: none; letter-spacing: var(--_pattern-badge-letter-spacing); text-indent: 0; }
+  span.badge { box-sizing: border-box; display: inline-flex; align-items: center; vertical-align: top; white-space: nowrap;
+    height: var(--_pattern-badge-height); margin-block: calc((var(--_pattern-badge-line-box) - var(--_pattern-badge-height)) / 2); padding-inline: var(--_pattern-badge-padding-inline);
+    border: var(--_pattern-badge-border-width) solid var(--_pattern-badge-border-color); border-radius: var(--_pattern-badge-radius);
+    background: var(--_pattern-badge-bg); color: var(--_pattern-badge-fg);
+    font-size: var(--_pattern-badge-font-size); font-weight: var(--_pattern-badge-font-weight); line-height: var(--_pattern-badge-line-height); }
+  span.badge[data-tone="accent"] { border-color: var(--_pattern-badge-accent-border-color); background: var(--_pattern-badge-accent-bg); color: var(--_pattern-badge-accent-fg); }
+  span.badge[data-tone="critical"] { border-color: var(--_pattern-badge-critical-border-color); background: var(--_pattern-badge-critical-bg); color: var(--_pattern-badge-critical-fg); }
+  span.badge[data-tone="warning"] { border-color: var(--_pattern-badge-warning-border-color); background: var(--_pattern-badge-warning-bg); color: var(--_pattern-badge-warning-fg); }
+  span.badge[data-tone="success"] { border-color: var(--_pattern-badge-success-border-color); background: var(--_pattern-badge-success-bg); color: var(--_pattern-badge-success-fg); }
+  span.badge[data-tone="information"] { border-color: var(--_pattern-badge-information-border-color); background: var(--_pattern-badge-information-bg); color: var(--_pattern-badge-information-fg); }
+}

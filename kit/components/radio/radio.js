@@ -10,7 +10,7 @@ import { RadioContext } from '../radio-group/radio-group.js';
 
 export class UIRadio extends UIElement {
   static role = 'radio';
-  static props = { value: String, disabled: Boolean, size: { type: String, values: ['sm', 'md', 'lg'], default: 'lg' } };
+  static props = { value: String, disabled: Boolean, size: { type: String, values: ['sm', 'md', 'lg'], default: 'md' } };
   static parts = { mark: { tag: 'span', at: /** @type {const} */ ('start'), attrs: { 'aria-hidden': 'true' } } };
 
   /** The size as a property: a write of any value, the default too, is the radio's own size (state `sized`), which the group's rule leaves alone. */

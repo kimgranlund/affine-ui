@@ -1,14 +1,26 @@
 import { defineComponent } from '../../manifest.ts';
 
 const panes = "<div data-part=\"start\">Navigation</div><div data-part=\"end\">Content</div>";
-const example = `<ui-splitter aria-label="Sidebar">${panes}</ui-splitter>`;
+const plain = `<ui-splitter aria-label="Sidebar">${panes}</ui-splitter>`;
+// The examples' panes: kit text in a stack, nothing focusable, so the handle stays the one Tab stop.
+const stack = (...lines: string[]) => `<ui-stack gap="field">${lines.join('')}</ui-stack>`;
+const text = (words: string, variant = "") => `<ui-text${variant ? ` variant="${variant}"` : ""}>${words}</ui-text>`;
+const projects = stack(text("Projects", "label"), text("Atlas"), text("Borealis"), text("Cirrus"));
+const project = stack(text("Atlas", "title"), text("Updated today: three reviews open, one build failing."));
+const code = `<pre style="margin:0;white-space:pre-wrap"><code>function total(items) {\n  let sum = 0;\n  for (const item of items)\n    sum += item.price;\n  return sum;\n}</code></pre>`;
+const output = stack(text("Console", "label"), text("build: 42 passed, 1 failed", "caption"), text("total.test.js: expected 30, got 29", "caption"));
+const editor = (style: string) => `<ui-splitter orientation="vertical" value="70" min="30" max="90" aria-label="Editor" style="${style}"><div data-part="start">${code}</div><div data-part="end">${output}</div></ui-splitter>`;
+const files = stack(text("Files", "label"), text("total.js"), text("total.test.js"), text("README.md"));
+const source = `<pre style="margin:0;white-space:pre-wrap"><code># Release notes\n\nThe splitter takes\na min and a max.</code></pre>`;
+const preview = stack(text("Release notes", "heading"), text("The splitter takes a min and a max."));
+const example = `<ui-splitter value="30" min="15" max="60" aria-label="Projects"><div data-part="start">${projects}</div><div data-part="end">${project}</div></ui-splitter>`;
 const handle = '[data-part="handle"]';
 const now = (value: string, changes = 1) => ({ attrs: { [handle]: { "aria-valuenow": value } }, changes });
 const sideways = "Left and Right Arrow move the handle of a horizontal splitter one step, mirrored right to left";
 const upDown = "Up and Down Arrow move the handle of a vertical splitter one step";
 const ends = "Home and End move the handle to min and to the last step at or under max";
 
-/** <ui-splitter>. Authoring and consuming rules: ../../CLAUDE.md */
+/** <ui-splitter>. Authoring and consuming rules: ../../CONTEXT.md */
 export default defineComponent({
   id: "splitter",
   tag: "ui-splitter",
@@ -21,11 +33,11 @@ export default defineComponent({
   use: "Two regions whose split the person sets: a sidebar beside content, a list above its detail, a source beside its preview.",
   status: "experimental",
   props: [
-    { name: "value", type: "number", default: 50, note: "The start pane's share of the room, in percent: read snapped to a step from min and held inside min and max. A key, a drag or an action changes it through beforechange; a property write changes it silently. The attribute follows the property.", role: "state" },
-    { name: "min", type: "number", default: 0, note: "The start pane's smallest share, held inside 0 to 100.", role: "config" },
-    { name: "max", type: "number", default: 100, note: "The start pane's largest share, held inside min to 100.", role: "config" },
-    { name: "step", type: "number", default: 1, note: "What one arrow key moves; 0 or less, or not a number, reads as 1.", role: "config" },
-    { name: "orientation", type: "enum", default: "horizontal", values: ["horizontal", "vertical"], note: "Which way the panes lie. The handle's aria-orientation is the other: a handle between panes side by side is a vertical line.", role: "config", valueNotes: {
+    { name: "value", type: "number", default: 50, note: "The start pane's share of the room, in percent: read snapped to a step from min and held inside min and max. A key, a drag or an action changes it through beforechange; a property write changes it silently. The attribute follows the property.", purpose: "state" },
+    { name: "min", type: "number", default: 0, note: "The start pane's smallest share, held inside 0 to 100.", purpose: "config" },
+    { name: "max", type: "number", default: 100, note: "The start pane's largest share, held inside min to 100.", purpose: "config" },
+    { name: "step", type: "number", default: 1, note: "What one arrow key moves; 0 or less, or not a number, reads as 1.", purpose: "config" },
+    { name: "orientation", type: "enum", default: "horizontal", values: ["horizontal", "vertical"], note: "Which way the panes lie. The handle's aria-orientation is the other: a handle between panes side by side is a vertical line.", purpose: "config", valueNotes: {
       horizontal: "The panes side by side, start at the inline start: a sidebar beside content. Left and Right move the handle, mirrored in a right-to-left page.",
       vertical: "The panes stacked, start on top: a list above its detail. Up and Down move the handle. Give the splitter a height.",
     } },
@@ -44,44 +56,47 @@ export default defineComponent({
   states: [],
   provides: [],
   consumes: [],
-  tokens: ["--border", "--gutter"],
-  colors: ["--color-line"],
+  tokens: ["--control-border", "--control-gutter"],
+  colors: ["--color-edge-hover", "--color-line"],
   properties: [
-    { name: "--splitter-handle-size", default: "var(--gutter, 0.4375em)", note: "The handle's hit area across the split: one gutter." },
-    { name: "--splitter-line-width", default: "var(--border, 1px)", note: "The line drawn down the middle of the handle." },
+    { name: "--splitter-handle-size", default: "var(--control-gutter, 0.4375em)", note: "The handle's hit area across the split: one gutter." },
+    { name: "--splitter-line-width", default: "var(--control-border, 1px)", note: "The line drawn down the middle of the handle." },
     { name: "--splitter-line-color", default: "var(--color-line, gainsboro)" },
-    { name: "--splitter-focus-ring", default: "var(--focus-ring, 2px solid deepskyblue)", note: "On the handle." },
-    { name: "--splitter-focus-offset", default: "-2px", note: "Inside the handle's box, so a parent that clips its overflow does not cut the ring." },
+    { name: "--splitter-hover-line-color", default: "var(--color-edge-hover, darkgray)", note: "The handle's line under the pointer, where a pointer can hover, and while it is held or dragged (`:active`): the scale's hovered border step." },
+    { name: "--splitter-focus-ring", default: "var(--color-focus-ring, 2px solid steelblue)", note: "On the handle." },
+    { name: "--splitter-focus-offset", default: "0px", note: "On the element's own edge by default (D66); a negative value draws it inside, where a clipping ancestor or a neighbour cannot cover it." },
+    { name: "--splitter-ring-room", default: "2px", note: "How far the handle stops short of the element's edges along it: the focus ring's width, so the handle's ring at no offset (D66) stays inside the element, and a parent that clips does not cut it. The panes do not move; the handle's line is that much shorter at each end. A pick of L-038, not a derived length." },
   ],
   a11y: {
     role: "group (on the element, named by its aria-label); the created handle is a separator with aria-valuenow, aria-valuemin, aria-valuemax, aria-orientation and aria-controls",
     name: "aria-label (or aria-labelledby) on the element, naming the start pane (\"Sidebar\"); the handle is named by the same through aria-labelledby.",
     keys: [sideways, upDown, ends],
-    pattern: { name: "Window Splitter", url: "https://www.w3.org/WAI/ARIA/apg/patterns/windowsplitter/" },
+    apgPattern: { name: "Window Splitter", url: "https://www.w3.org/WAI/ARIA/apg/patterns/windowsplitter/" },
     tabStops: 1,
     keymap: [
-      { says: sideways, start: "tab", keys: ["ArrowRight"], expect: { focus: handle, ...now("51") } },
-      { says: sideways, start: handle, keys: ["ArrowLeft", "ArrowLeft"], expect: now("48", 2) },
+      { says: sideways, markup: plain, start: "tab", keys: ["ArrowRight"], expect: { focus: handle, ...now("51") } },
+      { says: sideways, markup: plain, start: handle, keys: ["ArrowLeft", "ArrowLeft"], expect: now("48", 2) },
       { says: sideways, markup: `<ui-splitter dir="rtl" aria-label="Sidebar">${panes}</ui-splitter>`, start: handle, keys: ["ArrowLeft"], expect: now("51") },
       { says: sideways, markup: `<ui-splitter orientation="vertical" aria-label="List" style="height:12em">${panes}</ui-splitter>`, start: handle, keys: ["ArrowRight", "ArrowDown"], expect: now("51") },
       { says: upDown, markup: `<ui-splitter orientation="vertical" aria-label="List" style="height:12em">${panes}</ui-splitter>`, start: handle, keys: ["ArrowDown"], expect: now("51") },
       { says: upDown, markup: `<ui-splitter orientation="vertical" aria-label="List" style="height:12em">${panes}</ui-splitter>`, start: handle, keys: ["ArrowUp"], expect: now("49") },
-      { says: upDown, start: handle, keys: ["ArrowDown", "ArrowDown", "ArrowRight"], expect: { attrs: { [handle]: { "aria-valuenow": "51", "aria-orientation": "vertical" } }, changes: 1 } },
+      { says: upDown, markup: plain, start: handle, keys: ["ArrowDown", "ArrowDown", "ArrowRight"], expect: { attrs: { [handle]: { "aria-valuenow": "51", "aria-orientation": "vertical" } }, changes: 1 } },
       { says: ends, markup: `<ui-splitter min="20" max="70" aria-label="Sidebar">${panes}</ui-splitter>`, start: handle, keys: ["Home"], expect: now("20") },
       { says: ends, markup: `<ui-splitter min="20" max="70" aria-label="Sidebar">${panes}</ui-splitter>`, start: handle, keys: ["End"], expect: now("70") },
     ],
   },
   example,
   examples: [
-    { title: "A narrower start and limits", markup: `<ui-splitter value="30" min="15" max="60" aria-label="Sidebar">${panes}</ui-splitter>` },
-    { title: "Stacked, with a height", markup: `<ui-splitter orientation="vertical" aria-label="List" style="height:20em">${panes}</ui-splitter>` },
-    { title: "A coarser step", markup: `<ui-splitter step="5" aria-label="Source">${panes}</ui-splitter>` },
+    { title: "An editor over its console: stacked, with a height, the editor kept between 30 and 90", markup: editor("height:14em") },
+    { title: "Nested: a file list beside the editor and its console", markup: `<ui-splitter value="25" min="15" max="40" aria-label="Files" style="height:14em"><div data-part="start">${files}</div><div data-part="end">${editor("height:100%")}</div></ui-splitter>` },
+    { title: "A source beside its preview, in steps of 10 between 30 and 70", markup: `<ui-splitter step="10" min="30" max="70" aria-label="Source"><div data-part="start">${source}</div><div data-part="end">${preview}</div></ui-splitter>` },
+    { title: "A sidebar that starts closed: value and min 0, its pane clipped, opened by a drag or Right Arrow", markup: `<ui-splitter value="0" min="0" max="40" step="5" aria-label="Projects"><div data-part="start" style="overflow:clip">${projects}</div><div data-part="end">${project}</div></ui-splitter>` },
   ],
   rules: [
     { id: "needs-name", text: "A splitter needs a name: give it aria-label or aria-labelledby naming its start pane; the handle is named by it." },
   ],
   counterExamples: [
-    { title: "A splitter with no name", markup: `<ui-splitter>${panes}</ui-splitter>`, breaks: "needs-name", fix: example },
+    { title: "A splitter with no name", markup: `<ui-splitter>${panes}</ui-splitter>`, breaks: "needs-name", fix: plain },
   ],
   behaviour: [
     "Its `static agent` names key `value`; the state `min`, `max`, `step` and `orientation`; the actions `setValue`, `increment` and `decrement`; and `commits: ['value']`, so an agent reports a drag once, at its change.",

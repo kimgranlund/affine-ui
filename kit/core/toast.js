@@ -1,21 +1,22 @@
 // @ts-check
 /**
- * toast.js: toast, the script of the toast recipe (kit/recipes/toast). It imports live.js.
+ * toast.js: toast, the script of the toast pattern (kit/patterns/toast). It imports live.js, locale.js and modal.js.
  *
  *   <section class="toasts" aria-label="Notifications"></section>      // the author writes it once, empty
  *   const how = await toast('Draft saved', { action: 'Undo' });       // 'action' | 'dismiss' | 'timeout'
- *   await toast('Upload failed', { tone: 'bad', timeout: 8000 });
+ *   await toast('Upload failed', { tone: 'critical', timeout: 8000 });
  *
- * toast(content, { action?, timeout?, tone?, dismiss = 'Dismiss' } = {}) → Promise<'action' | 'dismiss' | 'timeout'>
- *   - Rejects with a TypeError for a timeout that is not a number of 0 or more, a tone other than 'bad', or an action or dismiss
+ * toast(content, { action?, timeout?, tone?, dismiss } = {}) → Promise<'action' | 'dismiss' | 'timeout'>
+ *   - Rejects with a TypeError for a timeout that is not a number of 0 or more, a tone other than 'critical', 'warning', 'success' or
+ *     'information' (left out, the toast is neutral), or an action or dismiss
  *     label that is not a non-empty string; with an Error when the document holds no section.toasts.
- *   - Appends one toast to the first section.toasts of the document: a <div data-part="toast"> (data-tone="bad" with that tone) of
+ *   - Appends one toast to the first section.toasts of the document: a <div data-part="toast"> (data-tone="<tone>" with a tone) of
  *     a <div data-part="content"> (the content: a string as text, a Node as itself), a <button type="button" data-part="action">
  *     when `action` is given, and a <button type="button" data-part="dismiss"> labelled `dismiss`. Each button has tabindex="0", as a
  *     ui-button has: WebKit's Tab passes over a native button without one (macOS keeps buttons for Option+Tab). Newest last. The script makes
  *     these; the author makes only the section.
- *   - Announces the content's text through announce() (kit/core/live.js): polite, assertive with tone 'bad'. The toast itself is
- *     no live region, so it is spoken once.
+ *   - Announces the content's text through announce() (kit/core/live.js): assertive with tone 'critical', and polite otherwise:
+ *     neutral, 'warning', 'success' and 'information' wait for a pause. The toast itself is no live region, so it is spoken once.
  *   - Resolves, and removes the toast, at the first of: a click on the action ('action'); a click on the dismiss button, or
  *     Escape with focus in the toast ('dismiss'; the key is cancelled, so an open modal dialog stays open); the end of `timeout`
  *     milliseconds ('timeout'). With no timeout it stays until a person answers it. The time stands still while the pointer is
@@ -26,36 +27,38 @@
  *     the top layer over the page. Outside an open modal <dialog> everything is inert, so while one is open the region is moved
  *     to the end of the topmost (the one that holds focus, else the last), and shown again over it; it goes back to where the
  *     author wrote it, or into the next modal still open, when that dialog closes. It is placed at each call, at the `close` of
- *     the dialog it is in, and at each focus change while it holds a toast (a modal that opens moves focus into itself).
- *     A modal opened by a page that moves no focus covers the region until the next of those. While it is in a dialog, a
+ *     the dialog it is in, and while it holds a toast at each focus change and when a modal opens, whoever opens it and
+ *     whether or not focus moves (modal.js, onModalOpen). While it is in a dialog, a
  *     MutationObserver on the document brings it back where it was written if it leaves the document (the dialog removed, with or
  *     without a close, or its content rendered again: then into the dialog again while it is still open), with its toasts, whose
  *     promises settle when they are answered or time out. When the place it was written has left the document too, the page
  *     removed it: it stays out, and its toasts' promises do not settle.
  *   - It holds a timer per toast with a timeout, a `close` listener per dialog it was moved into, and one focusin listener on the
- *     document per region while it holds a toast, and one MutationObserver while the region is in a dialog; no frame.
+ *     document and one MutationObserver for a modal that opens per region while it holds a toast, and one MutationObserver while
+ *     the region is in a dialog; no frame.
  */
 import { announce } from './live.js';
+import { phraseAt } from './locale.js';
+import { onModalOpen, topModal } from './modal.js';
+
+/** The toast's words (locale.js): the page's table for the nearest lang, else this English. */
+const PHRASES = { dismiss: 'Dismiss' };
 
 /** @typedef {'action' | 'dismiss' | 'timeout'} Outcome */
+/** @typedef {'critical' | 'warning' | 'success' | 'information'} Tone */
+/** The tones a toast takes, each a status role of the colour group; only 'critical' is announced assertively. */
+const TONES = /** @type {const} */ (['critical', 'warning', 'success', 'information']);
 
 /** @type {WeakMap<HTMLElement, Comment>} where the author wrote the region, while it is moved into a dialog */
 const homes = new WeakMap();
 /** @type {WeakSet<HTMLDialogElement>} */
 const watched = new WeakSet();
-/** @type {WeakMap<HTMLElement, AbortController>} the focusin listener of each region that holds a toast */
+/** @type {WeakMap<HTMLElement, AbortController>} the focusin listener and the modal observer of each region that holds a toast */
 const watching = new WeakMap();
 /** @type {WeakMap<HTMLElement, Element>} the element that had focus before focus entered the region */
 const before = new WeakMap();
 /** @type {WeakSet<HTMLElement>} */
 const tracked = new WeakSet();
-
-/** @param {Document} doc @returns {HTMLDialogElement | null} the topmost open modal dialog */
-const modalOf = (doc) => {
-  const modals = /** @type {HTMLDialogElement[]} */ ([...doc.querySelectorAll('dialog')].filter((d) => d.matches(':modal')));
-  const focused = doc.activeElement;
-  return modals.findLast((d) => !!focused && d.contains(focused)) ?? modals.at(-1) ?? null;
-};
 
 /** @param {HTMLElement} region */
 const toastsOf = (region) => region.querySelectorAll(':scope > [data-part="toast"]');
@@ -81,7 +84,7 @@ function place(region) {
     goHome(region);
     if (!region.isConnected) { lost.get(region)?.disconnect(); lost.delete(region); watching.get(region)?.abort(); watching.delete(region); return; }
   }
-  const modal = modalOf(doc);
+  const modal = topModal(doc);
   if (modal && !modal.contains(region)) {
     if (!homes.has(region)) { const mark = doc.createComment('section.toasts'); region.before(mark); homes.set(region, mark); }
     modal.append(region);
@@ -101,16 +104,18 @@ function place(region) {
   const open = region.matches(':popover-open');
   if (any && !open) region.showPopover();
   else if (!any && open) region.hidePopover();
-  // While it holds a toast: a modal that opens takes focus, so each focus change places it again.
+  // While it holds a toast: each focus change, and each modal that opens (its focus event may not arrive), places it again.
   let off = watching.get(region);
   if (any && !off) {
     const stop = off = new AbortController();
     watching.set(region, stop);
-    doc.addEventListener('focusin', () => {
+    const follow = () => {
       if (!region.isConnected && !homes.has(region)) { stop.abort(); watching.delete(region); return; }
-      const modal = modalOf(doc);
+      const modal = topModal(doc);
       if ((modal ? !modal.contains(region) : homes.has(region)) || !region.matches(':popover-open')) place(region);
-    }, { capture: true, signal: stop.signal });
+    };
+    doc.addEventListener('focusin', follow, { capture: true, signal: stop.signal });
+    stop.signal.addEventListener('abort', onModalOpen(doc, follow), { once: true });
   } else if (!any && off) { off.abort(); watching.delete(region); }
 }
 
@@ -129,14 +134,14 @@ const checkLabel = (label, what) => { if (typeof label !== 'string' || !label.tr
 
 /**
  * @param {string | Node} content
- * @param {{ action?: string, timeout?: number, tone?: 'bad', dismiss?: string }} [options]
+ * @param {{ action?: string, timeout?: number, tone?: Tone, dismiss?: string }} [options]
  * @returns {Promise<Outcome>}
  */
-export async function toast(content, { action, timeout, tone, dismiss = 'Dismiss' } = {}) {
+export async function toast(content, { action, timeout, tone, dismiss } = {}) {
   if (timeout !== undefined && !(typeof timeout === 'number' && timeout >= 0 && Number.isFinite(timeout))) throw new TypeError('toast: timeout must be a number of milliseconds, 0 or more');
-  if (tone !== undefined && tone !== 'bad') throw new TypeError(`toast: tone must be 'bad' or left out, not ${String(tone)}`);
+  if (tone !== undefined && !TONES.includes(/** @type {Tone} */ (tone))) throw new TypeError(`toast: tone must be one of ${TONES.map((t) => `'${t}'`).join(', ')} or left out, not ${String(tone)}`);
   if (action !== undefined) checkLabel(action, 'action');
-  checkLabel(dismiss, 'dismiss');
+  if (dismiss !== undefined) checkLabel(dismiss, 'dismiss');
   const doc = document;
   let region = /** @type {HTMLElement | null} */ (doc.querySelector('section.toasts'));
   const known = regions.get(doc);
@@ -156,10 +161,11 @@ export async function toast(content, { action, timeout, tone, dismiss = 'Dismiss
   /** @param {string} part @param {string} label */
   const button = (part, label) => { const b = doc.createElement('button'); b.type = 'button'; b.tabIndex = 0; b.dataset.part = part; b.textContent = label; item.append(b); return b; };
   const act = action !== undefined ? button('action', action) : null;
-  const shut = button('dismiss', dismiss);
+  // The dismiss label: the option, else the page's phrase for the nearest lang at the section (a one-time read), else "Dismiss".
+  const shut = button('dismiss', dismiss ?? phraseAt(region, 'dismiss', undefined, PHRASES));
   region.append(item);
   place(region);
-  announce(body.textContent ?? '', { politeness: tone === 'bad' ? 'assertive' : 'polite' });
+  announce(body.textContent ?? '', { politeness: tone === 'critical' ? 'assertive' : 'polite' });
 
   return new Promise((resolve) => {
     const off = new AbortController(), on = { signal: off.signal };

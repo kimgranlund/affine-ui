@@ -1,0 +1,28 @@
+name: stale
+
+# A pull request open more than 48 hours is labelled `stale` (D226): it is merged, closed or split, not left. It only labels;
+# it never closes, merges or comments.
+
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  pull-requests: write
+
+jobs:
+  label:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -eu
+          cutoff="$(date -u -d '48 hours ago' +%s)"
+          gh api "repos/$REPO/pulls?state=open&per_page=100" --jq '.[] | "\(.number) \(.created_at)"' | while read -r n created; do
+            if [ "$(date -u -d "$created" +%s)" -lt "$cutoff" ]; then
+              gh api -X POST "repos/$REPO/issues/$n/labels" -f 'labels[]=stale' >/dev/null && echo "#$n is stale (opened $created)"
+            fi
+          done

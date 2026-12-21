@@ -14,12 +14,12 @@ await test('ui-tab geometry at 10, 14 and 22px: H tall, its text two margins fro
     const wrap = await mount(`<div class="scope" style="font-size:${f}px;width:40em">${set()}</div>`);
     const t = wrap.querySelector('ui-tab'), r = t.getBoundingClientRect();
     const range = document.createRange(); range.selectNodeContents(t); const text = range.getBoundingClientRect();
-    const H = token(wrap, '--control-height'), E = token(wrap, '--text-edge');
+    const H = token(wrap, '--control-height'), E = token(wrap, '--control-text-edge');
     near(r.height, H, `${f}px: H tall`);
     near(text.left - r.left, E, `${f}px: text from the start`);
     near(r.right - text.right, E, `${f}px: text from the end`);
-    near(parseFloat(getComputedStyle(t).borderTopLeftRadius), token(wrap, '--control-radius'), `${f}px: the radius`);
-    near(parseFloat(getComputedStyle(t).fontSize), token(wrap, '--text-body'), `${f}px: body text`);
+    near(parseFloat(getComputedStyle(t).borderTopLeftRadius), token(wrap, '--radius-control'), `${f}px: the radius`);
+    near(parseFloat(getComputedStyle(t).fontSize), token(wrap, '--type-body'), `${f}px: body text`);
   }
 });
 

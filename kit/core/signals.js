@@ -9,7 +9,11 @@
  * - A computed is lazy and cached: it recomputes only when a source really changed.
  * - An effect runs once when created, then at most once per microtask, however many sources changed.
  *   What it returns is its cleanup. There is no batch(): writes made in one task are already grouped.
- * - A scope owns every computed and effect created inside run(), and disposes them together.
+ * - A scope owns every computed and effect created inside run(), and disposes them together. dispose() disposes every node
+ *   it owns even when a cleanup throws: each error is reported (reportError, as an effect's error in a flush is), and
+ *   dispose() itself never throws. (This differs from the ui-frameworks skill's copy, which stops at the first throw.)
+ * - A computed made outside a scope is owned by nothing. It stays subscribed to its sources for as long as they live.
+ *   Make one inside a scope (an element's, or mount's).
  */
 
 /** @type {number} Up to date. */
@@ -240,7 +244,7 @@ export function scope(label) {
       owner = s;
       try { return fn(); } finally { owner = previous; }
     },
-    dispose() { for (const n of s._n.splice(0)) dispose(n); },
+    dispose() { for (const n of s._n.splice(0)) { try { dispose(n); } catch (error) { report(error); } } },
   };
   return s;
 }

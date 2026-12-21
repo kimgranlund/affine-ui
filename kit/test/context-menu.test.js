@@ -34,9 +34,9 @@ for (const f of [10, 14, 22]) {
     eq([shown(m), m.matches(':state(point)'), document.activeElement.id], [true, true, 'cut'], 'open at a point, on Cut');
     near(r(m).left, r(t).left, 'the target\'s start edge');
     near(r(m).top, r(t).bottom, 'the target\'s bottom');
-    near(parseFloat(getComputedStyle(m).paddingTop), token(w, '--inset'), 'the menu\'s padding');
+    near(parseFloat(getComputedStyle(m).paddingTop), token(w, '--control-inset'), 'the menu\'s padding');
     near(r($('cut')).height, token(w, '--control-height'), 'a row one control tall');
-    near(r($('cut')).top, r(m).top + token(w, '--border') + token(w, '--inset'), 'the first row inside the border and the padding');
+    near(r($('cut')).top, r(m).top + token(w, '--control-border') + token(w, '--control-inset'), 'the first row inside the border and the padding');
     await press('Escape');
     await settle(w);
   });
@@ -93,8 +93,9 @@ await test('ui-context-menu: a right click after the release opens the menu at t
 });
 
 // Chromium and WebKit on macOS fire a trusted contextmenu for a Control+click, at the press, with the button held (measured: pointerdown, contextmenu with
-// buttons 1, pointerup). Firefox fires none for it, so there the press and release are trusted and the contextmenu between them is dispatched.
-const trustedPress = !/Firefox/.test(navigator.userAgent);
+// buttons 1, pointerup). Firefox fires none for it, and no engine does on Linux or Windows, where Control+click is a plain click (L-397, D196): there the press and
+// release are trusted and the contextmenu between them is dispatched, the same order the engines that make one use.
+const trustedPress = !/Firefox/.test(navigator.userAgent) && /Mac/.test(navigator.platform);
 await test(`ui-context-menu: a right click with the button held (macOS order; ${trustedPress ? 'a trusted Control+click' : 'a trusted press and release around a dispatched contextmenu'}) opens after the release at the press's point, and stays open, at the viewport's four corners`, async () => {
   const w = await mount(ctx(14, 'position:fixed;inset:0'));
   const m = $('m'), t = $('t');
@@ -155,3 +156,26 @@ await test('ui-context-menu: a contextmenu the browser makes from Shift+F10 in t
   eq(shown(m), false, 'prevented on the target first: shut');
 });
 
+
+// L-044: under rtl the menu runs to the left of its point, as a right-to-left platform's context menu does: a right click puts its right edge at the
+// pointer, Shift+F10 its right edge at the target's right (start) edge, both inside the viewport.
+await test('ui-context-menu: under dir=rtl a right click opens the menu with its right edge at the pointer, and Shift+F10 with its right edge at the target\'s start (right) edge and its top at its bottom', async () => {
+  const w = await mount(`<div dir="rtl">${ctx(14, 'margin:40px 300px;width:160px;height:60px')}</div>`);
+  const m = $('m'), t = $('t');
+  const at = [Math.round(r(t).left + 120), Math.round(r(t).top + 20)];
+  await drive([{ click: at }]);
+  menuEvent(t, at, 0);
+  await settle(w);
+  eq([shown(m), Math.round(r(m).top), inside(m)], [true, at[1], true], 'open at the pointer, inside the viewport');
+  near(r(m).right, at[0], 'its right edge at the pointer');
+  await press('Escape');
+  await settle(w);
+  t.focus();
+  await press('Shift+F10');
+  await settle(w);
+  eq([shown(m), document.activeElement.id], [true, 'cut'], 'Shift+F10 opens it on Cut');
+  near(r(m).right, r(t).right, 'its right edge at the target\'s start edge');
+  near(r(m).top, r(t).bottom, 'its top at the target\'s bottom');
+  await press('Escape');
+  await settle(w);
+});
