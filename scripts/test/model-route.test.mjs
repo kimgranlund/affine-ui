@@ -1,7 +1,8 @@
 // The model route (scripts/model-route.mjs, D215), with a fake upstream: run by check's prototypes section, `node --test scripts/test/model-route.test.mjs` by hand.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { handleModel, requestFor, MODELS, UPSTREAM } from '../model-route.mjs';
+import { request } from 'node:http';
+import { handleModel, requestFor, localHost, MODELS, UPSTREAM } from '../model-route.mjs';
 
 const KEY = 'sk-test-not-a-real-key';
 /** A fake fetch that records what it was sent and answers `reply`. */
@@ -51,8 +52,8 @@ test('another origin is refused; a request with no origin (a same-origin GET-les
 
 test('a GET says whether a key is set and nothing of it', async () => {
   const { f, seen } = fake();
-  const on = await handleModel({ method: 'GET', headers: {}, body: '' }, { env: { AFFINE_ANTHROPIC_API_KEY: KEY }, fetch: f });
-  const off = await handleModel({ method: 'GET', headers: {}, body: '' }, { env: {}, fetch: f });
+  const on = await handleModel({ method: 'GET', headers: { host: '127.0.0.1:8080' }, body: '' }, { env: { AFFINE_ANTHROPIC_API_KEY: KEY }, fetch: f });
+  const off = await handleModel({ method: 'GET', headers: { host: '127.0.0.1:8080' }, body: '' }, { env: {}, fetch: f });
   assert.deepEqual([on.status, on.json.ready, off.json.ready], [200, true, false]);
   assert.ok(!JSON.stringify(on.json).includes(KEY));
   assert.equal(seen.length, 0);
@@ -60,8 +61,8 @@ test('a GET says whether a key is set and nothing of it', async () => {
 
 test('a PUT, a body that is not JSON and a thinking level off the list are refused', async () => {
   const env = { AFFINE_ANTHROPIC_API_KEY: KEY }, { f } = fake();
-  assert.equal((await handleModel({ method: 'PUT', headers: {}, body: '' }, { env, fetch: f })).status, 405);
-  assert.equal((await handleModel({ method: 'POST', headers: {}, body: '{' }, { env, fetch: f })).status, 400);
+  assert.equal((await handleModel({ method: 'PUT', headers: { host: '127.0.0.1:8080' }, body: '' }, { env, fetch: f })).status, 405);
+  assert.equal((await handleModel({ method: 'POST', headers: { host: '127.0.0.1:8080' }, body: '{' }, { env, fetch: f })).status, 400);
   assert.equal((await handleModel(post({ ...ask, thinking: 'max' }), { env, fetch: f })).status, 400);
 });
 
@@ -93,8 +94,36 @@ test('ANTHROPIC_API_KEY is read when AFFINE_ANTHROPIC_API_KEY is not set, and AF
   const plain = await handleModel(post(ask), { env: { ANTHROPIC_API_KEY: KEY }, fetch: f });
   assert.equal(plain.status, 200);
   assert.equal(seen[0].init.headers['x-api-key'], KEY);
-  const ready = await handleModel({ method: 'GET', headers: {}, body: '' }, { env: { ANTHROPIC_API_KEY: KEY }, fetch: f });
+  const ready = await handleModel({ method: 'GET', headers: { host: '127.0.0.1:8080' }, body: '' }, { env: { ANTHROPIC_API_KEY: KEY }, fetch: f });
   assert.equal(ready.json.ready, true);
   await handleModel(post(ask), { env: { ANTHROPIC_API_KEY: 'other', AFFINE_ANTHROPIC_API_KEY: KEY }, fetch: f });
   assert.equal(seen[1].init.headers['x-api-key'], KEY);
+});
+
+test('a request whose Host is not this machine is refused before anything is called (DNS rebinding sets Origin and Host alike)', async () => {
+  const { f, seen } = fake();
+  const evil = await handleModel(post(ask, { host: 'evil.example:8080', origin: 'http://evil.example:8080' }), { env: { ANTHROPIC_API_KEY: KEY }, fetch: f });
+  assert.equal(evil.status, 403);
+  assert.equal(seen.length, 0);
+  for (const host of ['127.0.0.1:8080', 'localhost:8080', '[::1]:8080', '127.0.0.1']) {
+    const ok = await handleModel(post(ask, { host, origin: `http://${host}` }), { env: { ANTHROPIC_API_KEY: KEY }, fetch: f });
+    assert.equal(ok.status, 200, host);
+  }
+  for (const host of ['127.0.0.1.evil.example', 'localhost.evil.example:80', '', undefined]) assert.equal(localHost(host), false, String(host));
+});
+
+test('the server answers no dotfile and no request for another host (the key file sits in the root it serves)', async () => {
+  const { serve } = await import('../serve.mjs');
+  const server = await serve(0, { fresh: async () => '<!doctype html>' });
+  const port = server.address().port;
+  const get = (path, host = `127.0.0.1:${port}`) => new Promise((resolve, reject) => {
+    const r = request({ host: '127.0.0.1', port, path, headers: { host } }, (res) => { res.resume(); resolve(res.statusCode); });
+    r.on('error', reject); r.end();
+  });
+  try {
+    assert.equal(await get('/package.json'), 200);
+    for (const path of ['/.gitignore', '/.git/HEAD', '/.claude/settings.json', '/%2Egitignore', '/demo/../.gitignore', '/kit/.%2e/.gitignore']) assert.equal(await get(path), 404, path);
+    assert.equal(await get('/package.json', 'evil.example'), 403);
+    assert.equal(await get('/api/model', `evil.example:${port}`), 403);
+  } finally { server.close(); }
 });
