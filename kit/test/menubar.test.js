@@ -4,7 +4,7 @@
 import '../components/menu/menu.define.js';
 import '../components/menu-item/menu-item.define.js';
 import '../components/menubar/menubar.define.js';
-import { eq, test, mount, drive, mid, press, task } from './harness.js';
+import { eq, test, mount, drive, mid, press, task, mirrored } from './harness.js';
 
 const $ = (id) => document.getElementById(id);
 const token = (at, name) => { const i = document.createElement('i'); i.style.cssText = `position:absolute;display:block;width:var(${name})`; at.append(i); const w = i.getBoundingClientRect().width; i.remove(); return w; };
@@ -30,12 +30,12 @@ for (const f of [10, 14, 22]) {
     for (const id of ['file', 'edit', 'view']) { near(r($(id)).height, ch, `${id} is one control tall`); near(r($(id)).top, r($('b')).top, `${id} in the one row`); }
     near(r($('edit')).left, r($('file')).right, 'bar items touch: no gap');
     near(r($('view')).left, r($('edit')).right, 'and the next');
-    near(textLeft($('file')) - r($('file')).left, token(w, '--margin'), 'a bar item\'s text is one margin in');
+    near(textLeft($('file')) - r($('file')).left, 2 * token(w, '--control-margin'), 'a bar item\'s text is two margins in, where a text control\'s is: the bar sets the item\'s empty end to 2M (D112)');
     $('edit').focus();
     await press('ArrowDown');
     await settle(w);
     await frames();
-    near(r($('me')).top, r($('edit')).bottom + token(w, '--margin'), 'the menu one margin under its bar item');
+    near(r($('me')).top, r($('edit')).bottom + token(w, '--control-margin'), 'the menu one margin under its bar item');
     near(r($('me')).left, r($('edit')).left, 'at its start edge');
     await press('Escape');
     await settle(w);
@@ -243,4 +243,62 @@ await test('ui-menubar: under dir=rtl Left is next, on the bar and between open 
   eq([openOnes(w), document.activeElement.id], [['mv'], 'zoom'], 'Left in Edit\'s menu: View');
   await press('Escape');
   await settle(w);
+});
+
+// L-044: the bar's menus mirror under rtl, and a submenu in one opens to the left, so Left opens it and Right closes it, before the bar's own move.
+await test('ui-menubar: under dir=rtl a bar menu is the mirror of ltr\'s (from its bar item\'s right edge, flush at the viewport\'s left, flipped near the bottom); Left on an item with a submenu opens it to the left, Right closes it, and Right again goes to the previous bar menu', async () => {
+  await mirrored('a bar menu', (dir, at) => `<div class="scope" dir="${dir}" style="font-size:14px"><ui-menubar aria-label="App" style="position:fixed;${at}"><ui-menu-item id="file">File</ui-menu-item><ui-menu id="mf" for="file"><ui-menu-item>New document</ui-menu-item><ui-menu-item>Open</ui-menu-item></ui-menu></ui-menubar></div>`,
+    async () => { $('mf').open = true; return $('mf'); });
+  const w = await mount(bar(14, { dir: ' dir="rtl"' }));
+  $('file').focus();
+  await press('ArrowDown', 'ArrowDown');
+  await settle(w);
+  eq(document.activeElement.id, 'exp', 'on Export, which holds a submenu');
+  await press('ArrowLeft');
+  await settle(w);
+  await frames();
+  eq([openOnes(w), document.activeElement.id], [['mf', 'mx'], 'pdf'], 'Left opens the submenu, not the next bar menu');
+  near(r($('mx')).right, r($('mf')).left, 'the submenu to the left of its menu, against its border');
+  await press('ArrowRight');
+  await settle(w);
+  eq([openOnes(w), document.activeElement.id], [['mf'], 'exp'], 'Right closes the submenu, back on its item');
+  await press('ArrowRight');
+  await settle(w);
+  eq([openOnes(w), document.activeElement.id], [['mv'], 'zoom'], 'Right again: the previous bar menu, View (wrapping)');
+  await press('Escape');
+  await settle(w);
+});
+
+await test('ui-menubar: the mouse over another bar item switches the open menu, from a submenu too; with none open, over a disabled one or one with no menu it does nothing', async () => {
+  const w = await mount(bar());
+  const over = async (id) => { await drive([{ move: mid($(id)) }]); await settle(w); await frames(); };
+  await over('file'); await over('edit');
+  eq(openOnes(w), [], 'none open: a move opens nothing');
+  await drive([{ click: mid($('file')) }]); await settle(w); await frames();
+  eq(openOnes(w), ['mf'], 'File open');
+  await over('edit');
+  eq([openOnes(w), document.activeElement.id], [['me'], 'cut'], 'over Edit: File shut, Edit open on its first item');
+  await over('copy');
+  eq([openOnes(w), document.activeElement.id], [['me'], 'copy'], 'into its menu: it stays');
+  await over('file');
+  eq([openOnes(w), document.activeElement.id], [['mf'], 'new'], 'and back');
+  await over('edit');
+  await drive([{ click: mid($('edit')) }]); await settle(w); await frames();
+  eq([openOnes(w), document.activeElement.id], [['me'], 'cut'], 'a click there keeps it open');
+  await drive([{ click: mid($('edit')) }]); await settle(w); await frames();
+  eq(openOnes(w), [], 'and the next closes it');
+  await drive([{ click: mid($('file')) }]); await settle(w); await frames();
+  await drive([{ press: 'ArrowDown' }, { press: 'ArrowRight' }]); await settle(w); await frames();
+  eq(openOnes(w), ['mf', 'mx'], 'a submenu open');
+  $('edit').disabled = true; await settle(w);
+  await over('edit');
+  eq(openOnes(w), ['mf', 'mx'], 'over a disabled one: no switch');
+  $('mv').remove();
+  await over('view');
+  eq(openOnes(w), ['mf', 'mx'], 'over one with no menu: no switch');
+  $('edit').disabled = false; await settle(w);
+  await over('edit');
+  eq([openOnes(w), document.activeElement.id], [['me'], 'cut'], 'the whole chain shuts');
+  await drive([{ press: 'Escape' }]); await settle(w);
+  eq([openOnes(w), document.activeElement.id], [[], 'edit'], 'Escape comes back to the bar item under the mouse');
 });

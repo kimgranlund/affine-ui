@@ -1,0 +1,56 @@
+import { defineTokens } from '../manifest.ts';
+
+/** Layout. Authoring and consuming rules: ../CONTEXT.md */
+export default defineTokens({
+  id: "layout",
+  title: "Layout",
+  summary: "The lengths of the App Shell: sidebar, collapsed rail, header, content measure and the width at which the sidebar docks.",
+  files: ["layout.css"],
+  constants: [
+    { name: "--layout-sidebar-slope", default: "16", note: "the sidebar is 16F + 16 wide: sixteen text sizes and one fixed offset (confirmed by the user, 2026-11-23, D33)" },
+    { name: "--layout-sidebar-offset", default: "16px", note: "sidebar width = slope * F + offset" },
+    { name: "--layout-measure-factor", default: "44", note: "x F: the width of a column of text, about 44 characters wide" },
+  ],
+  derived: [
+    { name: "--layout-sidebar-width", formula: "calc(var(--layout-sidebar-slope) * var(--F) + var(--layout-sidebar-offset))", line: "16F + 16" },
+    { name: "--layout-rail-width", formula: "calc(var(--control-height) + 2 * var(--control-slot))", line: "8F - 42", note: "a control and a slot of room each side" },
+    { name: "--layout-header-height", formula: "calc(var(--control-height) + var(--control-slot))", line: "6F - 34" },
+    { name: "--layout-measure", formula: "calc(var(--layout-measure-factor) * var(--F))", line: "44F" },
+    { name: "--layout-dock-width", formula: "calc(var(--layout-sidebar-width) + var(--layout-measure) + 2 * var(--page-margin))", line: "68F - 36", note: "the page width at which the sidebar docks beside the content; the line holds at the product tier, and the margin grows with the tier" },
+  ],
+  rules: [
+    "Every shell length is a line in F with whole coefficients, so it is whole at every whole F",
+    "The dock width is the sidebar, the measure and two page margins; it has no constants of its own",
+  ],
+  system: "geometry",
+  layers: [
+    { id: "primitive", name: "Constants", what: "The sidebar slope and offset, the measure factor: inputs.", setBy: ["kit"], readBy: ["tokens"] },
+    { id: "semantic", name: "Derived lengths", what: "The App Shell's lengths (D33), each a line in F.", setBy: ["nobody"], readBy: ["components", "pages"] },
+    { id: "implementation", name: "Component properties", what: "A component's own properties (D25), whose defaults read a token here. Described here only; each is in its component's manifest.", setBy: ["kit", "page"], readBy: ["components"] },
+  ],
+  guidance: [
+    { tokens: ["--layout-sidebar-slope", "--layout-measure-factor"], layer: "primitive", kind: "factor", scales: "none",
+      what: "The factors of two lines: the sidebar's slope in F and the measure's in F; inputs, each with its reason in its note.",
+      use: "Change one only to retune its length, in `layout.css` and this manifest together. No stylesheet outside this group reads them." },
+    { tokens: ["--layout-sidebar-offset"], layer: "primitive", kind: "length", scales: "fixed", decision: "D33",
+      what: "The fixed part of the sidebar's line, slope × F + offset: an input.",
+      use: "Read only by `--layout-sidebar-width`." },
+    { tokens: ["--layout-sidebar-width"], layer: "semantic", kind: "length", scales: "F", decision: "D33",
+      what: "The App Shell's sidebar: 16F + 16.",
+      use: "The width of `shell-app`'s docked sidebar, and the least width of a column that holds a name and a sentence: the index's prose column, a grid's cell, a story's side and a specimen's figure. The index block's list of names defaults to it.",
+      avoid: [{ when: "the width of a run of prose", instead: "--layout-measure", why: "the sidebar holds names; a paragraph reads at the measure" }] },
+    { tokens: ["--layout-rail-width"], layer: "semantic", kind: "length", scales: "F", decision: "D33",
+      what: "The App Shell's sidebar collapsed to a rail: H + 2S, 8F − 42.",
+      use: "The width of `shell-app`'s sidebar under the dock width: one control with a slot of room on each side." },
+    { tokens: ["--layout-header-height"], layer: "semantic", kind: "length", scales: "F", decision: "D33",
+      what: "The App Shell's header: H + S, 6F − 34.",
+      use: "The block size of `shell-app`'s header: one control with half a slot above and below it." },
+    { tokens: ["--layout-measure"], layer: "semantic", kind: "length", scales: "F", decision: "D33",
+      what: "The width of a column of text: 44F, about 44 characters.",
+      use: "The widest a run of prose stands: the sheet's and the index's measure and a story's lede; the command palette is this wide.",
+      avoid: [{ when: "a column of names beside other content", instead: "--layout-sidebar-width", why: "the measure is for prose; a list of names is a sidebar's width" }] },
+    { tokens: ["--layout-dock-width"], layer: "semantic", kind: "length", scales: "F", decision: "D33",
+      what: "The page width at which the App Shell's sidebar docks beside its content: the sidebar, the measure and two page margins, 68F − 36 at the product tier.",
+      use: "Read by `shell-app` alone, through a `clamp()`, since a media or container query cannot read a custom property; it grows with the tier through the page margin." },
+  ],
+});

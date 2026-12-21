@@ -16,7 +16,7 @@ const checked = (v: string) => `${at(v)}:state(checked)`;
 const sub = 'ui-menu-item[value="zoom"] > ui-menu:state(open)';
 const top = 'fieldset > ui-menu:state(open)';
 
-/** <ui-menu-item>. Authoring and consuming rules: ../../CLAUDE.md */
+/** <ui-menu-item>. Authoring and consuming rules: ../../CONTEXT.md */
 export default defineComponent({
   id: "menu-item",
   tag: "ui-menu-item",
@@ -29,11 +29,11 @@ export default defineComponent({
   use: "One action or setting in a ui-menu.",
   status: "experimental",
   props: [
-    { name: "type", type: "enum", default: "item", values: ["item", "checkbox", "radio"], note: "Its role.", role: "config",
+    { name: "type", type: "enum", default: "item", values: ["item", "checkbox", "radio"], note: "Its role.", purpose: "config",
       valueNotes: { item: "An action, role menuitem: a page listens for its click.", checkbox: "A setting that is on or off, role menuitemcheckbox: a click flips `checked`.", radio: "One of a set, role menuitemradio: the radio items with the same parent element (the menu, or a div role=group) are the set, and a click checks this one and unchecks the others." } },
-    { name: "checked", type: "boolean", default: false, note: "For a checkbox or radio item: whether it is checked. Changed by a click through the change path (beforechange, then input and change); a property write fires nothing. A plain item ignores it.", role: "state" },
-    { name: "value", type: "string", default: "", note: "What a page tells the items apart by; items() of the menu reports it, or the label when it is empty.", role: "id" },
-    { name: "disabled", type: "boolean", default: false, note: "Skipped by the keys and the pointer, a click does nothing and keeps the menu open; muted.", role: "state" },
+    { name: "checked", type: "boolean", default: false, note: "For a checkbox or radio item: whether it is checked. Changed by a click through the change path (beforechange, then input and change); a property write fires nothing. A plain item ignores it.", purpose: "state" },
+    { name: "value", type: "string", default: "", note: "What a page tells the items apart by; items() of the menu reports it, or the label when it is empty.", purpose: "id" },
+    { name: "disabled", type: "boolean", default: false, note: "Skipped by the keys and the pointer, a click does nothing and keeps the menu open; muted.", purpose: "state" },
   ],
   within: ["ui-menu", "ui-menubar"],
   children: [
@@ -51,29 +51,31 @@ export default defineComponent({
   states: [
     { name: "active", means: "It holds focus: the row is tinted.", reach: "its menu's keys, typeahead, the pointer moving over it, or the menu opening on it", drive: { keys: ["ArrowDown"] } },
     { name: "checked", means: "A checkbox or radio item that is checked: its mark shows.", reach: "a click, Space or Enter on it, setChecked(true), or the checked attribute", drive: { attrs: { type: "checkbox", checked: "" } } },
-    { name: "expanded", means: "Its submenu is open: the row is tinted.", reach: "Right, Enter, Space or a click on it; until the submenu closes" },
+    { name: "expanded", means: "Its submenu is open: the row is tinted.", reach: "Right, Enter, Space, a click on it or a mouse resting on it; until the submenu closes" },
     { name: "disabled", means: "Skipped and muted.", reach: "the disabled attribute", drive: { attrs: { disabled: "" } } },
+    { name: "icon-start", means: "It holds a ui-icon: a start cell, H square, holds it (after the mark's cell on a checkable item) (D85).", reach: "a ui-icon written inside" },
+    { name: "submenu", means: "It holds a submenu: the end is the chevron's cell.", reach: "a ui-menu written inside, last" },
   ],
   provides: [],
   consumes: [],
-  tokens: ["--control-height", "--gutter", "--icon-md", "--margin", "--nested-radius", "--slot"],
-  colors: ["--color-ink", "--color-muted", "--color-tint"],
+  tokens: ["--control-height", "--control-margin", "--control-icon-md", "--control-icon-sm", "--radius-nested"],
+  colors: ["--color-ink", "--color-tint", "--color-disabled", "--color-faint"],
   properties: [
     { name: "--menu-item-height", default: "var(--control-height, 2.375em)" },
-    { name: "--menu-item-gap", default: "var(--gutter, 0.4375em)", note: "Between the mark, an icon, the text and the chevron." },
-    { name: "--menu-item-padding-inline", default: "var(--margin, 0.4375em)" },
-    { name: "--menu-item-radius", default: "var(--nested-radius, 0.1875em)" },
+    { name: "--menu-item-cell-width", default: "var(--_menu-item-height)", note: "An end cell, H (a row has no border): the mark's, a leading icon's (after the mark on a checkable item) and the chevron's, each glyph centred (D85)." },
+    { name: "--menu-item-end-width", default: "var(--control-margin, 0.4375em)", note: "An end that holds nothing: one margin (D112, which replaced the half height of D85), as the row's padding (a block row keeps its ellipsis). A flush menu (D115) sets its rows' ends itself, to 2M less its border." },
+    { name: "--menu-item-radius", default: "var(--row-radius, var(--radius-nested, 0.4375em))" },
     { name: "--menu-item-fg", default: "var(--color-ink, black)" },
     { name: "--menu-item-active-bg", default: "var(--color-tint, paleturquoise)", note: "The focused row, and the row whose submenu is open." },
-    { name: "--menu-item-disabled-fg", default: "var(--color-muted, dimgray)" },
-    { name: "--menu-item-mark-size", default: "var(--slot, 1.5em)", note: "The mark's box and the chevron's." },
-    { name: "--menu-item-glyph-size", default: "var(--icon-md, 1.25em)", note: "The tick and the caret; the dot is half of it." },
-    { name: "--menu-item-chevron-fg", default: "var(--color-muted, dimgray)" },
-    { name: "--menu-item-dot-size", default: "calc(var(--icon-md, 1.25em) / 2)", note: "A checked radio item's dot, drawn in CSS as ui-radio's: half the glyph." },
+    { name: "--menu-item-disabled-fg", default: "var(--color-disabled, lightgray)" },
+    { name: "--menu-item-glyph-size", default: "var(--control-icon-md, 1.25em)", note: "The tick; the dot is half of it." },
+    { name: "--menu-item-chevron-glyph-size", default: "var(--control-icon-sm, 1em)", note: "The submenu chevron's glyph: the small icon size (sm, L-117), centred in its cell." },
+    { name: "--menu-item-chevron-fg", default: "var(--color-faint, darkgray)" },
+    { name: "--menu-item-dot-size", default: "calc(var(--control-icon-md, 1.25em) / 2)", note: "A checked radio item's dot, drawn in CSS as ui-radio's: half the glyph." },
     { name: "--menu-item-dot-radius", default: "50%" },
   ],
   a11y: { role: "menuitem, menuitemcheckbox or menuitemradio by type (on the element, with aria-checked and aria-disabled through its internals); an item with a submenu gets aria-haspopup=menu, aria-expanded and aria-controls", name: "Its text; an item with a submenu, its own text without the submenu's.", keys: KEYS,
-    pattern: { name: "Menu Button", url: "https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/" },
+    apgPattern: { name: "Menu Button", url: "https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/" },
     tabStops: 1,
     keymap: [
       { says: KEYS[0], markup: V, start: "tab", before: ["Enter"], keys: ["Space"], expect: { focus: at("grid"), states: { [checked("grid")]: true, [top]: true }, changes: 1 } },
@@ -105,7 +107,7 @@ export default defineComponent({
     "setChecked(checked) is an action: reason `imperative`, no event. It returns false for a plain item, an item with a submenu, a radio item asked to uncheck, a disabled item, no change and a refusal.",
     "press() is an action: it clicks the item as a person does, so the menu closes after it as after a click. It returns false for a disabled item, and for a checkbox or radio item whose click changed nothing or was refused. A plain item has no value, so press is the one action an agent has on it.",
     "A disabled item is silent, as a disabled ui-button is: its click (a pointer's, a key's through the menu, or a script's click()) reaches no listener of the page and not the menu, which stays open.",
-    "One control tall, its text one margin in, the nested corner; a checkbox or radio item's text sits after a slot-sized mark and a gutter, so in a menu that mixes them a plain item's text does not line up with a checkable one's. The chevron is a slot box at the end, muted. The focused row and the row with an open submenu are tinted; a disabled row is muted.",
+    "One control tall, the nested corner; its ends are cells (D85): an end with nothing is one margin (1, 5, 13 at 10, 14, 22px; D112), and a checkbox or radio item's mark, a leading icon and the chevron each fill an H-square cell, glyph centred, so a checkable item's text starts at H, and at 2H with an icon too (it was 2H less a margin); in a menu that mixes them every row's text starts where the widest start puts it (menu.css), a plain item's too. The chevron is muted. The focused row and the row with an open submenu are tinted; a disabled row is muted. Text longer than the menu is cut with an ellipsis on its one line; its name and label stay the whole text. The mark, a leading icon and the chevron are placed in their cells, so text never runs under them.",
     "It has a tab index from its menu (one of the items is 0, the others -1, core/roving.js), but the menu is not shown while closed, so the menu adds no Tab stop. The focused row draws the tint, not an outline.",
     "Keys are its menu's: see menu.manifest.ts. The rows above put the items of a menu in a fieldset only so that the gate's disabled pass disables the trigger.",
   ],

@@ -1,0 +1,269 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Affine UI Runs</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a board read top to bottom by urgency: waiting on you, now, queued, done. Rows come from the artifact's database. */
+:root {
+  --bg: #f6f7f9; --surface: #ffffff; --ink: #14181f; --muted: #5a6472; --line: #d9dee6;
+  --accent: #1f4fd8; --accent-soft: #e6ecfc;
+  --ok: #1d7a4c; --ok-soft: #e2f3ea; --warn: #a35c00; --warn-soft: #fbefd9; --bad: #b3261e; --bad-soft: #fbe6e4; --quiet-soft: #eceff3;
+  --display: "Inter Tight", "Inter", system-ui, sans-serif;
+  --body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f1218; --surface: #171b23; --ink: #e8ebf0; --muted: #9aa4b2; --line: #2a303b;
+  --accent: #8aa7ff; --accent-soft: #1c2747;
+  --ok: #6fd3a0; --ok-soft: #15301f; --warn: #f0b45a; --warn-soft: #3a2a10; --bad: #ff9a90; --bad-soft: #3d1917; --quiet-soft: #1f242d;
+  color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0f1218; --surface: #171b23; --ink: #e8ebf0; --muted: #9aa4b2; --line: #2a303b;
+  --accent: #8aa7ff; --accent-soft: #1c2747;
+  --ok: #6fd3a0; --ok-soft: #15301f; --warn: #f0b45a; --warn-soft: #3a2a10; --bad: #ff9a90; --bad-soft: #3d1917; --quiet-soft: #1f242d;
+  color-scheme: dark }
+
+body { background: var(--bg); color: var(--ink); font: 400 15px/1.55 var(--body);
+  padding-block: 32px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+main { max-width: 900px; margin: 0 auto; display: flex; flex-direction: column; gap: 36px; }
+header { display: flex; flex-direction: column; gap: 8px; }
+h1, h2, h3 { font-family: var(--display); font-weight: 600; margin: 0; line-height: 1.2; text-wrap: balance; }
+h1 { font-size: 1.9rem; }
+h2 { font-size: 1.15rem; }
+h3 { font-size: 1.02rem; }
+p { margin: 0; }
+.kicker { font: 500 0.72rem/1 var(--mono); letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); }
+.muted { color: var(--muted); }
+.mono { font-family: var(--mono); font-size: 0.86em; }
+code { font: 0.86em var(--mono); background: var(--quiet-soft); padding: 0.1em 0.35em; border-radius: 4px; overflow-wrap: anywhere; }
+section { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 12px; }
+.count { font: 0.8rem var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+
+.run { display: flex; flex-direction: column; gap: 10px; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; min-width: 0; }
+.run.waiting { border-color: var(--warn); }
+.run .top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.run .meta { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 0.86rem; color: var(--muted); }
+.run .ask { background: var(--warn-soft); color: var(--ink); padding: 10px 12px; border-radius: 8px; }
+.bar { display: flex; height: 6px; border-radius: 3px; overflow: hidden; background: var(--quiet-soft); }
+.bar i { display: block; height: 100%; }
+.bar .p { background: var(--ok); } .bar .m { background: var(--accent); } .bar .a { background: var(--warn); }
+
+.pill { display: inline-block; font: 500 0.68rem/1 var(--body); letter-spacing: 0.05em; text-transform: uppercase; padding: 4px 7px; border-radius: 999px; white-space: nowrap; }
+.pill.ok { background: var(--ok-soft); color: var(--ok); }
+.pill.go { background: var(--accent-soft); color: var(--accent); }
+.pill.warn { background: var(--warn-soft); color: var(--warn); }
+.pill.bad { background: var(--bad-soft); color: var(--bad); }
+.pill.quiet { background: var(--quiet-soft); color: var(--muted); }
+
+.rows { display: flex; flex-direction: column; }
+.row { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto auto; gap: 4px 12px; align-items: baseline; padding: 8px 0; border-top: 1px solid var(--line); }
+.row .n { font: 500 0.82rem var(--mono); color: var(--muted); }
+.row .t { min-width: 0; overflow-wrap: anywhere; }
+.row .note { grid-column: 2 / -1; font-size: 0.86rem; color: var(--muted); }
+.row .when { font: 0.76rem var(--mono); color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+details > summary { cursor: pointer; color: var(--muted); font-size: 0.88rem; padding: 4px 0; }
+details > summary:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.empty { padding: 18px; border: 1px dashed var(--line); border-radius: 10px; color: var(--muted); }
+.notice { padding: 10px 12px; border-radius: 8px; background: var(--warn-soft); }
+footer { color: var(--muted); font-size: 0.84rem; border-top: 1px solid var(--line); padding-top: 16px; display: flex; flex-direction: column; gap: 6px; }
+@media (max-width: 560px) { .row { grid-template-columns: 44px minmax(0, 1fr) auto; } .row .when { display: none; } }
+</style>
+
+<main>
+  <header>
+    <span class="kicker">Affine UI · build-loop runs</span>
+    <h1>What is being worked on</h1>
+    <p class="muted" id="status">Reading the board…</p>
+  </header>
+
+  <div id="notice" class="notice" hidden></div>
+
+  <section id="sec-waiting" hidden>
+    <div class="head"><h2>Waiting on you</h2><span class="count" id="n-waiting"></span></div>
+    <div id="waiting" style="display:flex;flex-direction:column;gap:12px"></div>
+  </section>
+
+  <section>
+    <div class="head"><h2>Now</h2><span class="count" id="n-now"></span></div>
+    <div id="now" style="display:flex;flex-direction:column;gap:12px">
+      <div class="empty">Each goal a loop is running appears here with its current node, the step in hand, and every step that is being built, in review or failed. A loop's orchestrator writes a row when it leaves a node.</div>
+    </div>
+  </section>
+
+  <section>
+    <div class="head"><h2>Queued</h2><span class="count" id="n-queued"></span></div>
+    <div id="queued" style="display:flex;flex-direction:column;gap:12px">
+      <div class="empty">Steps of a running plan that have not started, then the goals that follow, in order.</div>
+    </div>
+  </section>
+
+  <section>
+    <div class="head"><h2>Done</h2><span class="count" id="n-done"></span></div>
+    <div id="done" style="display:flex;flex-direction:column;gap:12px">
+      <div class="empty">Steps that are merged or have passed review, and finished goals.</div>
+    </div>
+  </section>
+
+  <footer>
+    <span>Rows are written by each loop's orchestrator, so the board is as current as its last write. A run with no write for 45 minutes is marked quiet.</span>
+    <span>Step states: queued, building, built, merged, in review, passed, failed, gap. The record of a run is its folder under <code>docs/loops/</code> in the repository.</span>
+  </footer>
+</main>
+
+<script>
+(function () {
+  var runs = [], steps = [], gotRuns = false, gotSteps = false, dead = false;
+  var $ = function (id) { return document.getElementById(id); };
+  var el = function (tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = String(text); return e; };
+  var str = function (v) { return typeof v === 'string' ? v : (typeof v === 'number' ? String(v) : ''); };
+  var num = function (v) { return typeof v === 'number' && isFinite(v) ? v : 0; };
+
+  // Elapsed time, from the viewer's own clock. A row's stamp is written by hand and can be ahead of this clock:
+  // then the time counts from the moment this page first saw that stamp, never from the future.
+  var seen = {};
+  function when(key, iso) {
+    var t = Date.parse(str(iso)); if (!t) return 0;
+    var k = key + '|' + str(iso); if (!seen[k]) seen[k] = Date.now();
+    return Math.min(t, seen[k]);
+  }
+  function span(ms) {
+    var s = Math.max(0, Math.floor(ms / 1000));
+    if (s < 60) return s + ' s';
+    var m = Math.floor(s / 60); if (m < 60) return m + ' min ' + (s % 60) + ' s';
+    var h = Math.floor(m / 60); if (h < 24) return h + ' h ' + (m % 60) + ' min';
+    return Math.floor(h / 24) + ' d ' + (h % 24) + ' h';
+  }
+  function agoEl(cls, t, before, after) {
+    var e = el('span', cls); e.setAttribute('data-t', String(t)); e.setAttribute('data-b', before || ''); e.setAttribute('data-a', after == null ? ' ago' : after);
+    paint(e); return e;
+  }
+  function paint(e) { var t = Number(e.getAttribute('data-t')); e.textContent = t ? e.getAttribute('data-b') + span(Date.now() - t) + e.getAttribute('data-a') : ''; }
+  function tick() { var l = document.querySelectorAll('[data-t]'); for (var i = 0; i < l.length; i++) paint(l[i]); }
+  function minutesSince(key, iso) { var t = when(key, iso); return t ? (Date.now() - t) / 60000 : 0; }
+
+  var STEP_PILL = { queued: 'quiet', building: 'go', built: 'go', merged: 'go', 'in review': 'warn', passed: 'ok', failed: 'bad', gap: 'warn' };
+  var ACTIVE = { building: 1, built: 1, 'in review': 1, failed: 1 };
+  var FINISHED = { merged: 1, passed: 1, gap: 1 };
+
+  function stepRow(s) {
+    var row = el('div', 'row');
+    row.appendChild(el('span', 'n', str(s.n)));
+    row.appendChild(el('span', 't', str(s.title) || 'Untitled step'));
+    var st = str(s.state) || 'queued';
+    var pill = el('span', 'pill ' + (STEP_PILL[st] || 'quiet'), st + (num(s.rounds) > 1 ? ' · round ' + num(s.rounds) : ''));
+    row.appendChild(pill);
+    row.appendChild(agoEl('when', when('s:' + s.id, s.updated)));
+    if (str(s.note)) row.appendChild(el('span', 'note', str(s.note)));
+    return row;
+  }
+
+  function runCard(r, list, opts) {
+    var card = el('div', 'run' + (r.state === 'waiting' ? ' waiting' : ''));
+    var top = el('div', 'top');
+    top.appendChild(el('h3', '', str(r.title) || r.id));
+    var quiet = r.state === 'running' && minutesSince('r:' + r.id, r.updated) > 45;
+    var label = r.state === 'running' ? (quiet ? 'quiet' : str(r.node) || 'running') : str(r.state);
+    var cls = r.state === 'done' ? 'ok' : r.state === 'waiting' ? 'warn' : r.state === 'queued' ? 'quiet' : quiet ? 'warn' : 'go';
+    top.appendChild(el('span', 'pill ' + cls, label));
+    card.appendChild(top);
+
+    if (r.state === 'waiting' && str(r.waiting)) card.appendChild(el('p', 'ask', str(r.waiting)));
+    if (str(r.note)) card.appendChild(el('p', '', str(r.note)));
+
+    var meta = el('div', 'meta');
+    if (str(r.branch)) meta.appendChild(el('span', 'mono', str(r.branch)));
+    if (str(r.step) && r.state !== 'done' && r.state !== 'queued') meta.appendChild(el('span', '', 'In hand: ' + str(r.step)));
+    var total = num(r.steps_total);
+    if (total) meta.appendChild(el('span', '', num(r.steps_merged) + ' of ' + total + ' steps merged, ' + num(r.steps_passed) + ' passed review'));
+    if (str(r.check)) meta.appendChild(el('span', '', 'Check: ' + str(r.check)));
+    if (str(r.updated)) meta.appendChild(quiet ? agoEl('', when('r:' + r.id, r.updated), 'No write for ', '') : agoEl('', when('r:' + r.id, r.updated), 'Updated '));
+    if (meta.childNodes.length) card.appendChild(meta);
+
+    if (total && r.state !== 'queued') {
+      var bar = el('div', 'bar'); bar.setAttribute('role', 'img');
+      var passed = Math.min(total, num(r.steps_passed)), merged = Math.max(0, Math.min(total, num(r.steps_merged)) - passed);
+      bar.setAttribute('aria-label', passed + ' passed review, ' + merged + ' merged and not yet passed, of ' + total);
+      var p = el('i', 'p'); p.style.width = (100 * passed / total) + '%'; bar.appendChild(p);
+      var m = el('i', 'm'); m.style.width = (100 * merged / total) + '%'; bar.appendChild(m);
+      card.appendChild(bar);
+    }
+
+    if (list && list.length) {
+      var rows = el('div', 'rows'); list.forEach(function (s) { rows.appendChild(stepRow(s)); });
+      if (opts && opts.fold) {
+        var d = el('details'); d.id = 'fold-' + opts.fold + '-' + r.id;
+        d.appendChild(el('summary', '', list.length + (list.length === 1 ? ' step' : ' steps')));
+        d.appendChild(rows); card.appendChild(d);
+        if (open[d.id]) d.open = true;
+        d.addEventListener('toggle', function () { open[d.id] = d.open; });
+      } else card.appendChild(rows);
+    }
+    return card;
+  }
+  var open = {};
+
+  function fill(id, cards, emptyText) {
+    var box = $(id); box.textContent = '';
+    if (!cards.length) { box.appendChild(el('div', 'empty', emptyText)); return; }
+    cards.forEach(function (c) { box.appendChild(c); });
+  }
+
+  function render() {
+    if (!gotRuns && !gotSteps) return;
+    var byRun = {};
+    steps.forEach(function (s) { (byRun[str(s.run)] = byRun[str(s.run)] || []).push(s); });
+    Object.keys(byRun).forEach(function (k) { byRun[k].sort(function (a, b) { return num(a.order) - num(b.order); }); });
+    var sorted = runs.slice().sort(function (a, b) { return num(a.order) - num(b.order); });
+    var of = function (r, pick) { return (byRun[r.id] || []).filter(pick); };
+
+    var waiting = sorted.filter(function (r) { return r.state === 'waiting'; });
+    var running = sorted.filter(function (r) { return r.state === 'running' || r.state === 'waiting'; });
+    var queuedRuns = sorted.filter(function (r) { return r.state === 'queued'; });
+    var doneRuns = sorted.filter(function (r) { return r.state === 'done'; }).reverse();
+
+    $('sec-waiting').hidden = !waiting.length;
+    $('n-waiting').textContent = waiting.length ? String(waiting.length) : '';
+    fill('waiting', waiting.map(function (r) { return runCard(r, []); }), '');
+
+    var nowSteps = 0;
+    fill('now', running.map(function (r) { var l = of(r, function (s) { return ACTIVE[str(s.state)]; }); nowSteps += l.length; return runCard(r, l); }),
+      'No loop is running. A goal appears here when its orchestrator writes its first row.');
+    $('n-now').textContent = running.length ? running.length + (running.length === 1 ? ' goal, ' : ' goals, ') + nowSteps + ' active steps' : '';
+
+    var qSteps = 0, qCards = [];
+    running.forEach(function (r) { var l = of(r, function (s) { return (str(s.state) || 'queued') === 'queued'; }); qSteps += l.length; if (l.length) qCards.push(runCard({ id: r.id, title: (str(r.title) || r.id) + ': steps not started', state: 'queued' }, l, { fold: 'q' })); });
+    queuedRuns.forEach(function (r) { qCards.push(runCard(r, [])); });
+    fill('queued', qCards, 'Nothing is queued.');
+    $('n-queued').textContent = (qSteps || queuedRuns.length) ? qSteps + ' steps, ' + queuedRuns.length + ' goals' : '';
+
+    var dSteps = 0, dCards = [];
+    running.forEach(function (r) { var l = of(r, function (s) { return FINISHED[str(s.state)]; }); dSteps += l.length; if (l.length) dCards.push(runCard({ id: r.id, title: (str(r.title) || r.id) + ': steps finished', state: 'done' }, l, { fold: 'd' })); });
+    doneRuns.forEach(function (r) { dCards.push(runCard(r, byRun[r.id] || [], { fold: 'r' })); });
+    fill('done', dCards, 'Nothing is finished yet.');
+    $('n-done').textContent = (dSteps || doneRuns.length) ? dSteps + ' steps, ' + doneRuns.length + ' goals' : '';
+
+    var latest = 0; runs.forEach(function (d) { var t = when('r:' + d.id, d.updated); if (t > latest) latest = t; }); steps.forEach(function (d) { var t = when('s:' + d.id, d.updated); if (t > latest) latest = t; });
+    if (!dead) { var st = $('status'); st.textContent = ''; if (latest) st.appendChild(agoEl('', latest, 'Last write ', ' ago. This page updates by itself.')); else st.textContent = 'The board has no rows yet.'; }
+  }
+
+  function note(text) { var n = $('notice'); n.textContent = text; n.hidden = !text; }
+
+  function start(db) {
+    if (!db) { dead = true; $('status').textContent = 'The board\'s data is not available in this view. Open the artifact signed in to see it.'; return; }
+    var timer = setTimeout(function () { note('The board\'s data cannot be reached yet. What is shown may be out of date.'); }, 10000);
+    var settle = function (snap) { if (snap && snap.metadata && snap.metadata.fromCache === false) { clearTimeout(timer); note(''); } };
+    var fail = function (e) { clearTimeout(timer); dead = true; note(''); $('status').textContent = 'The board stopped updating (' + ((e && e.code) || 'unavailable') + '). Reload the page to try again.'; };
+    var rows = function (snap) { return snap.docs.map(function (d) { var o = Object.assign({}, d.data() || {}); o.id = d.id; return o; }); };
+    db.collection('runs').onSnapshot(function (snap) { runs = rows(snap); gotRuns = true; settle(snap); render(); }, fail);
+    db.collection('steps').onSnapshot(function (snap) { steps = rows(snap); gotSteps = true; settle(snap); render(); }, fail);
+    setInterval(render, 60000); setInterval(tick, 1000);
+  }
+
+  var c = window.claude;
+  if (c && typeof c.use === 'function') c.use('db').then(start, function () { start(null); });
+  else { dead = true; $('status').textContent = 'This page shows live rows only when opened as a published artifact.'; }
+})();
+</script>
+
+</body></html>

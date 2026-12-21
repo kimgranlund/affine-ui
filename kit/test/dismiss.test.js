@@ -132,3 +132,79 @@ await test('dismissable: a child layer that sits outside its parent in the DOM (
     eq(log, ['b:focus', 'a:focus'], 'focus outside both and A\'s anchor: B, then A');
   } finally { stop(); }
 });
+
+// K3 (D126): a layer behind an open modal dialog is passed over by Escape, so the dialog takes the key.
+const twoModals = (lowerFirst) => {
+  const low = '<dialog id="low"><button id="low-b">Low</button><div id="low-layer"><button id="low-in">Item</button></div></dialog>';
+  const top = '<dialog id="top"><button id="top-b">Top</button><div id="top-layer"><button id="top-in">Item</button></div></dialog>';
+  return `<div><button id="outside">Outside</button><div id="out-layer">Layer</div>${lowerFirst ? low + top : top + low}</div>`;
+};
+const openBoth = async () => { openDialog($('low')); await settled(); openDialog($('top')); await settled(); };
+
+await test('dismissable: a layer outside a modal (focus and outside off) is not told Escape, and the dialog closes', async () => {
+  await mount('<div><button id="opener">Open</button><div id="out-layer">Layer</div><dialog id="d"><button id="in">In</button></dialog></div>');
+  const d = /** @type {HTMLDialogElement} */ ($('d'));
+  const { log, stop } = layers([['out-layer', 'opener']], { 'out-layer': { focus: false, outside: false } });
+  try {
+    const done = openDialog(d);
+    await settled();
+    $('in').focus();
+    await press('Escape');
+    await task();
+    eq([log, d.open], [[], false], 'the dialog took Escape, the layer behind it was not told');
+    await within(done);
+  } finally { stop(); if (d.open) d.close(); }
+});
+
+for (const lowerFirst of [true, false]) {
+  const order = lowerFirst ? 'lower first in the DOM' : 'lower last in the DOM';
+  await test(`dismissable: two modals (${order}), a layer in the lower one is not told Escape and the top dialog closes`, async () => {
+    await mount(twoModals(lowerFirst));
+    await openBoth();
+    const { log, stop } = layers([['low-layer', 'low-b']], { 'low-layer': { focus: false, outside: false } });
+    try {
+      $('top-in').focus();
+      await press('Escape');
+      await task();
+      eq([log, /** @type {HTMLDialogElement} */ ($('top')).open, /** @type {HTMLDialogElement} */ ($('low')).open], [[], false, true], 'the top dialog took the key');
+    } finally { stop(); for (const id of ['top', 'low']) if (/** @type {HTMLDialogElement} */ ($(id)).open) /** @type {HTMLDialogElement} */ ($(id)).close(); }
+  });
+  await test(`dismissable: two modals (${order}), a layer in the top one takes Escape and the top dialog stays open`, async () => {
+    await mount(twoModals(lowerFirst));
+    await openBoth();
+    const { log, stop } = layers([['top-layer', 'top-b']], { 'top-layer': { focus: false, outside: false } });
+    try {
+      $('top-in').focus();
+      await press('Escape');
+      await task();
+      eq([log, /** @type {HTMLDialogElement} */ ($('top')).open], [['top-layer:escape'], true], 'the layer took the key');
+    } finally { stop(); for (const id of ['top', 'low']) if (/** @type {HTMLDialogElement} */ ($(id)).open) /** @type {HTMLDialogElement} */ ($(id)).close(); }
+  });
+}
+
+await test('dismissable: with focus on the body, a layer outside every modal is still passed over, and the top dialog takes Escape', async () => {
+  await mount(twoModals(false));
+  await openBoth();
+  const { log, stop } = layers([['out-layer', 'outside']], { 'out-layer': { focus: false, outside: false } });
+  try {
+    /** @type {HTMLElement} */ (document.activeElement)?.blur();
+    eq(document.activeElement === document.body, true, 'focus is on the body');
+    await press('Escape');
+    await task();
+    eq([log, /** @type {HTMLDialogElement} */ ($('top')).open], [[], false], 'the top dialog took the key');
+  } finally { stop(); for (const id of ['top', 'low']) if (/** @type {HTMLDialogElement} */ ($(id)).open) /** @type {HTMLDialogElement} */ ($(id)).close(); }
+});
+
+// L-253: behindModal picks the innermost modal that holds focus, not the first in the document.
+await test('behindModal: with focus in a modal nested in another, an element of the outer one is behind, one of the inner is not', async () => {
+  const { behindModal } = await import('../core/modal.js');
+  await mount('<div><dialog id="outer"><button id="o-b">Outer</button><dialog id="inner"><button id="i-b">Inner</button></dialog></dialog></div>');
+  const outer = /** @type {HTMLDialogElement} */ ($('outer')), inner = /** @type {HTMLDialogElement} */ ($('inner'));
+  try {
+    outer.showModal(); inner.showModal();
+    await settled();
+    $('i-b').focus();
+    eq([outer.matches(':modal'), inner.matches(':modal'), document.activeElement === $('i-b')], [true, true, true], 'both modal, focus in the inner');
+    eq([behindModal($('o-b')), behindModal($('i-b'))], [true, false], 'the outer one is behind the inner');
+  } finally { if (inner.open) inner.close(); if (outer.open) outer.close(); }
+});

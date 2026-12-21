@@ -1,0 +1,84 @@
+# @affine-ui/compose
+
+**Start at [`@affine-ui/catalog/index.json`](https://cdn.jsdelivr.net/npm/@affine-ui/catalog@__VERSION__/index.json)**: every component, pattern, block and shell, when to use it, the files it loads, what it needs at run time, and a whole page that loads any of them with no bundler.
+
+Compose is the command kernel of Affine UI: a design is a document of screens, nodes, states, flows, sample data and a theme, and every change to it is one line of text. A person, an agent, a script and CI write the same lines, and the kit's validator (from `@affine-ui/catalog`, same version) judges each one before it is kept. It runs in Node, with a CLI and an MCP server over stdio, and in Node or a page through its typed API.
+
+## Install
+
+```bash
+npm install -D @affine-ui/compose
+```
+
+It brings `@affine-ui/catalog` (the catalog and the validator it checks against) and `@affine-ui/kit` (its A2UI adapter) at the same version.
+
+## Quick start
+
+```bash
+npx affine-ui-compose describe
+npx affine-ui-compose design.json 'screen add @home "Home" -- the first screen'
+npx affine-ui-compose design.json 'add ui-button @save "Save" in @home variant=primary -- the one action'
+npx affine-ui-compose design.json 'export @home'
+```
+
+`describe` prints every command in a line, and `describe <command>` its spelling. A line is words, `@ids`, `key=value`, `"text"`, then `--` and why. `--plan` before a line prints what it would change and keeps nothing; `-` reads lines from the standard input. `export` prints one screen as a whole page whose stylesheets and scripts are the packages' files on jsDelivr at this version. Exit 0: every line ran; 1: a line was refused, with why and a line that works on the standard error; 2: it could not run.
+
+## For an agent: the MCP server
+
+```bash
+npx affine-ui-compose design.json mcp
+```
+
+serves the file over stdio with four tools: `describe`, `read`, `plan` and `edit`. Every call is the `agent` caller: an edit gives its why, and one that touches more than 40 things, or removes a screen, becomes a proposal that a person accepts from the CLI (`proposals`, then `accept p1`).
+
+## Design by prompting: Claude Code and the live preview
+
+```bash
+claude mcp add affine-compose -- npx affine-ui-compose design.json mcp
+npx affine-ui-compose design.json preview
+```
+
+The first line gives Claude Code (or any MCP client, with its own command) the four tools on `design.json`; the second serves a page on this machine, port 4180 (it prints the address), that draws every screen of the file in every state and redraws whenever the file changes, whoever changed it. Then ask in words: "a sign-up screen with email, password and a primary button, and an error state". Each edit the agent makes is checked against the kit before it is kept, and the page shows it at once, with who made it and why. `--port=N` serves on another port; Ctrl+C stops it.
+
+Without an agent, the chat brings its own: with an Anthropic API key in the shell (`ANTHROPIC_API_KEY`), `affine-ui-compose design.json chat` serves the same page with a chat panel and takes your words in the terminal too. The model (Sonnet at medium effort; `--model=opus|haiku`, `--effort=low|high`) edits as an agent, so its large edits wait for you; a message that starts with `/` is your own line, such as `/undo` or `/accept p1`. The key is read by that process alone and never reaches the page.
+
+## For a program: the typed API
+
+```js
+import { createCompose } from '@affine-ui/compose/api.js';
+import { loadWorld } from '@affine-ui/compose/doors/world.mjs';
+
+const c = createCompose({ world: await loadWorld(), caller: 'person' });
+c.screenAdd({ id: 'home', name: 'Home' });
+c.add({ tag: 'ui-button', id: 'save', text: 'Save', parent: 'home', attrs: { variant: 'primary' } }, { why: 'the one action' });
+c.read.tree();
+```
+
+In a page, import `loadWorld` from `@affine-ui/compose/world.js` instead, with an import map that maps `@affine-ui/compose/`, `@affine-ui/catalog/` and `@affine-ui/kit/` to the packages' folders; it fetches the catalog and `world.json`.
+
+One function per command, named by its words (`screen add` is `screenAdd`; a read is under `read`), with its arguments by the names `describe <command>` prints. Each call is the same compose line the CLI and the MCP server run, and returns the same result: `ok`, `kind`, `diff`, `error` with a line that works. A refusal is returned, never thrown. `{ plan: true }` says what would change and keeps nothing.
+
+## Which file for what
+
+| File | What it is |
+|---|---|
+| `doors/cli.mjs` | The bin `affine-ui-compose`: argv becomes lines; `mcp` serves the MCP door; `preview` the live page; `chat` the page with a chat. |
+| `doors/mcp.mjs` | The MCP server over stdio, both protocol eras. |
+| `doors/chat.mjs`, `doors/model.mjs` | `chat`: the chat in the terminal and the page, and its model loop over the four tools. |
+| `doors/preview.mjs`, `doors/preview.html` | `preview`: a local page of every screen in every state, redrawn on each change of the file. |
+| `doors/store.mjs` | A document file: opened by replaying its script, saved whole. |
+| `doors/world.mjs` | What a document stands in: the catalog and the validator from `@affine-ui/catalog`, the A2UI adapter from `@affine-ui/kit`, and `world.json`. |
+| `world.json` | The token constants, the themes with their root attributes and what each sets, and the A2UI tables, generated from the repository. |
+| `api.js` | `createCompose`: the typed JS API, one function per command, generated from `registry.json`. |
+| `world.js` | `loadWorld()` for a page or a bundler: `world.json` and the catalog fetched, the validator and the A2UI adapter imported; the twin of `doors/world.mjs`. |
+| `registry.json` | Every command and primitive step as data: its words, arguments, summary and example, and the hashes a script's head carries; generated from the table the CLI and the MCP server read. |
+| `session.js` | `createSession`: run, plan, undo, redo, proposals, the script, `dispatch` for a tool call. |
+| `document.js` | The document's shape, `empty()`, `digest`, `Refusal`. |
+| `ops.js`, `commands.js`, `reads.js` | The primitive steps, the write commands and the read commands, each a table row. |
+| `spell.js`, `select.js`, `print.js`, `gate.js`, `diff.js`, `policy.js` | The line grammar, targets, printing a screen in a state, the validator's gate, the diff format, who may do what. |
+| `llms.txt` | Where to start: the catalog's index first, then this package's main files and the other packages' `llms.txt`. |
+| `CHANGELOG.md` | What changed in each version. |
+
+## More
+
+- Source, issues and the other packages: [the repository](https://github.com/kimgranlund/affine-ui); [the root README](https://github.com/kimgranlund/affine-ui#readme) has the getting-started examples and the route for coding agents.

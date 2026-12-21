@@ -1,0 +1,14 @@
+/* <div class="scroller" role="region" aria-label="…" tabindex="0">: a box as wide as its line that scrolls sideways, around something wider than it: a table of many columns. The page then keeps its width.
+   Source of this pattern's look. Contract: scroller.manifest.ts. A page links this file after the CSS of the components inside it; see kit/patterns/CONTEXT.md. */
+
+@layer kit {
+  /* tokens */
+  div.scroller {
+    --_pattern-scroller-focus-ring: var(--pattern-scroller-focus-ring, var(--color-focus-ring, 2px solid steelblue));
+    --_pattern-scroller-focus-offset: var(--pattern-scroller-focus-offset, 0px);
+  }
+  /* Never wider than what holds it, a flex or grid item included (its content's least width must not widen it). A word keeps whole inside, so a wide table scrolls and is not squeezed to one letter a line. */
+  div.scroller { box-sizing: border-box; min-inline-size: 0; max-inline-size: 100%; overflow-x: auto; overflow-y: hidden; overflow-wrap: normal; }
+  div.scroller:focus-visible { outline: var(--_pattern-scroller-focus-ring); outline-offset: var(--_pattern-scroller-focus-offset); }
+  div.scroller[hidden] { display: none; }
+}

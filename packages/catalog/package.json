@@ -1,0 +1,58 @@
+{
+  "name": "@affine-ui/catalog",
+  "version": "__VERSION__",
+  "description": "Start at @affine-ui/catalog/index.json. What agents and generators read about Affine UI: a prompt-sized index, one JSON entry and one JSON Schema per component, block and shell, the catalog, an A2UI table and a markup validator.",
+  "author": "Kim Granlund",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kimgranlund/affine-ui.git",
+    "directory": "packages/catalog"
+  },
+  "homepage": "https://github.com/kimgranlund/affine-ui#readme",
+  "bugs": {
+    "url": "https://github.com/kimgranlund/affine-ui/issues"
+  },
+  "type": "module",
+  "bin": {
+    "affine-ui-validate": "./bin/validate.mjs"
+  },
+  "exports": {
+    "./catalog.json": "./catalog.json",
+    "./catalog.md": "./catalog.md",
+    "./index.json": "./index.json",
+    "./a2ui.json": "./a2ui.json",
+    "./entries/*": "./entries/*",
+    "./schemas/*": "./schemas/*",
+    "./examples/*": "./examples/*",
+    "./jsx.d.ts": "./jsx.d.ts",
+    "./bin/validate.mjs": "./bin/validate.mjs"
+  },
+  "peerDependencies": {
+    "@affine-ui/kit": "__VERSION__"
+  },
+  "peerDependenciesMeta": {
+    "@affine-ui/kit": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=22.18"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "llms.txt",
+    "bin",
+    "entries",
+    "schemas",
+    "examples",
+    "catalog.json",
+    "catalog.md",
+    "index.json",
+    "a2ui.json",
+    "jsx.d.ts",
+    "CHANGELOG.md"
+  ]
+}

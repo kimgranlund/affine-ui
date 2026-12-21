@@ -1,26 +1,40 @@
 /* <ui-splitter>: two panes and a handle between them, one gutter wide, with a line one border thick down its middle.
-   Source of this component's look. Contract: splitter.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
+   Source of this component's look. Contract: splitter.manifest.ts. A page links this file, after its base's; see kit/CONTEXT.md. */
 
 /* --pn is value / 100; splitter.js keeps it on the element. The start track is that share of the room the handle leaves. */
 @layer kit {
   /* tokens */
   ui-splitter {
-    --_splitter-handle-size: var(--splitter-handle-size, var(--gutter, 0.4375em));
-    --_splitter-line-width: var(--splitter-line-width, var(--border, 1px));
+    --_splitter-handle-size: var(--splitter-handle-size, var(--control-gutter, 0.4375em));
+    --_splitter-line-width: var(--splitter-line-width, var(--control-border, 1px));
     --_splitter-line-color: var(--splitter-line-color, var(--color-line, gainsboro));
-    --_splitter-focus-ring: var(--splitter-focus-ring, var(--focus-ring, 2px solid deepskyblue));
-    --_splitter-focus-offset: var(--splitter-focus-offset, -2px);
+    --_splitter-hover-line-color: var(--splitter-hover-line-color, var(--color-edge-hover, darkgray));
+    --_splitter-focus-ring: var(--splitter-focus-ring, var(--color-focus-ring, 2px solid steelblue));
+    --_splitter-focus-offset: var(--splitter-focus-offset, 0px);
+    --_splitter-ring-room: var(--splitter-ring-room, 2px);
   }
   /* A grid on the element: the track sizes resolve on the element, so a pane with its own font size moves nothing, and a pane's padding stays inside its track. */
   ui-splitter { box-sizing: border-box; display: grid; min-width: 0; min-height: 0;
     grid-template-columns: calc(var(--pn, 0.5) * (100% - var(--_splitter-handle-size))) var(--_splitter-handle-size) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+  /* Before the script: the share is the value attribute's, held in min and max, where an engine reads a number from an attribute (off its step, the script moves it on). */
+  @supports (width: attr(x type(<length>))) {
+    ui-splitter:not(:defined) { --pn: calc(clamp(attr(min type(<number>), 0), attr(value type(<number>), 50), attr(max type(<number>), 100)) / 100); }
+  }
   ui-splitter[orientation="vertical"] { grid-template-columns: minmax(0, 1fr); grid-template-rows: calc(var(--pn, 0.5) * (100% - var(--_splitter-handle-size))) var(--_splitter-handle-size) minmax(0, 1fr); }
   ui-splitter > [data-part="start"] { box-sizing: border-box; grid-area: 1 / 1; min-width: 0; min-height: 0; }
   ui-splitter > [data-part="end"] { box-sizing: border-box; grid-area: 1 / 3; min-width: 0; min-height: 0; }
-  ui-splitter > [data-part="handle"] { box-sizing: border-box; display: block; grid-area: 1 / 2; cursor: col-resize; touch-action: pan-y; user-select: none; -webkit-user-select: none;
+  /* The handle stops --splitter-ring-room short of the element's two edges along it, so its focus ring, at no offset (D66), stays inside the element and a parent that clips does not cut it; the panes do not move. */
+  ui-splitter > [data-part="handle"] { box-sizing: border-box; display: block; grid-area: 1 / 2; margin-block: var(--_splitter-ring-room); cursor: col-resize; touch-action: pan-y; user-select: none; -webkit-user-select: none;
     background: linear-gradient(var(--_splitter-line-color), var(--_splitter-line-color)) center / var(--_splitter-line-width) 100% no-repeat; }
-  ui-splitter[orientation="vertical"] > [data-part="handle"] { grid-area: 2 / 1; cursor: row-resize; touch-action: pan-x; background-size: 100% var(--_splitter-line-width); }
+  ui-splitter[orientation="vertical"] > [data-part="handle"] { grid-area: 2 / 1; margin-block: 0; margin-inline: var(--_splitter-ring-room); cursor: row-resize; touch-action: pan-x; background-size: 100% var(--_splitter-line-width); }
   ui-splitter[orientation="vertical"] > [data-part="end"] { grid-area: 3 / 1; }
+  /* The handle under the pointer, where one can hover, and while it is held or dragged: its line takes the scale's hovered border step. */
+  @media (hover: hover) { ui-splitter > [data-part="handle"]:hover { background-image: linear-gradient(var(--_splitter-hover-line-color), var(--_splitter-hover-line-color)); } }
+  ui-splitter > [data-part="handle"]:active { background-image: linear-gradient(var(--_splitter-hover-line-color), var(--_splitter-hover-line-color)); }
   ui-splitter > [data-part="handle"]:focus-visible { outline: var(--_splitter-focus-ring); outline-offset: var(--_splitter-focus-offset); }
   ui-splitter[hidden], ui-splitter > [data-part][hidden] { display: none !important; }
+  /* Under forced colours the browser drops a gradient ground, so the handle's line would vanish: keep the kit's own colours on it, as ui-spinner does. */
+  @media (forced-colors: active) {
+    ui-splitter > [data-part="handle"] { forced-color-adjust: none; }
+  }
 }

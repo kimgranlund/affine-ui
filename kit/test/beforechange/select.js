@@ -3,7 +3,7 @@ import { drive, mid, listOf } from '../harness.js';
 
 /** What `static agent` must hold on each tag of this file. setOpen and close change `open`, a key under `state`, and no value: their rows say so with `changesState`. */
 export const agents = {
-  'ui-select': { component: 'select', key: 'value', state: ['open', 'placeholder', 'required'], actions: ['setValue', 'setOpen', 'close'], items: 'items' },
+  'ui-select': { component: 'select', key: 'value', state: ['open', 'placeholder', 'required', 'values', 'multiple'], actions: ['setValue', 'setValues', 'setOpen', 'close'], items: 'items' },
 };
 
 const options = '<ui-option value="eu">Europe</ui-option><ui-option value="us">United States</ui-option><ui-option value="jp">Japan</ui-option><ui-option value="de" disabled>Germany</ui-option>';
@@ -22,6 +22,7 @@ const optionClick = (value) => (el) => { el.open = true; at(el, value).click(); 
 const scriptPick = (value) => (el) => { el.open = true; at(el, value).dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); el.setValue(value); };
 // What refusing must leave as it was: the value, whether the list shows, the text the box shows and which option reads selected.
 const state = (el) => [el.value, el.open, el.querySelector(':scope > [data-part="value"]')?.textContent, [...el.querySelectorAll('ui-option')].map((o) => o.internals.ariaSelected)];
+const many = (el) => [[...el.values], ...state(el).slice(1)];
 const held = (value, text, selected) => [value, false, text, ['eu', 'us', 'jp', 'de'].map((v) => String(v === selected))];
 const to = (value, previous, reason, source) => ({ value, previous, reason, source });
 
@@ -47,6 +48,9 @@ const rows = [
   { name: 'ui-select: setValue to a disabled option is no change', markup: select(), key: 'value', state, action: ['setValue', 'de'], changes: [] },
   { name: 'ui-select: a placeholder select picks its first value', markup: select(' placeholder="Choose" value=""').replace(' value="eu"', ''), key: 'value', state: (el) => [el.value, el.open], action: ['setValue', 'Europe'], changes: [to('eu', '', 'imperative', 'agent')] },
   { name: "ui-select: items() lists the options", markup: select(), key: 'value', state, action: ['items'], as: null, returns: [{ value: 'eu', label: 'Europe' }, { value: 'us', label: 'United States' }, { value: 'jp', label: 'Japan' }, { value: 'de', label: 'Germany', disabled: true }], changes: [] },
+  // multiple: the change is of `values`, and a pick, allowed or refused, leaves the list open.
+  { name: 'ui-select multiple: Enter on the open list', markup: select(' multiple'), key: 'values', state: many, gesture: keys('Enter'), changes: [to(['eu', 'us'], ['eu'], 'item-press', 'keyboard')], refused: [['eu'], true, 'Europe', ['true', 'false', 'false', 'false']] },
+  { name: "ui-select multiple: an agent's setValues", markup: select(' multiple'), key: 'values', state: many, action: ['setValues', ['jp', 'United States']], changes: [to(['us', 'jp'], ['eu'], 'imperative', 'agent')] },
   // The list actions change no value, so no beforechange; they say whether the list changed.
   { name: 'ui-select: setOpen opens the list and fires nothing', markup: select(), key: 'value', state, action: ['setOpen', true], returns: true, changes: [], changesState: 'open' },
   { name: "ui-select: an agent's close closes the open list and fires nothing", markup: select(), key: 'value', state, setup: (el) => { el.open = true; }, action: ['close'], returns: true, changes: [], changesState: 'open' },

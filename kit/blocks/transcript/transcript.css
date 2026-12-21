@@ -1,0 +1,16 @@
+/* <block-transcript>: the conversation of a chat. Contract: transcript.manifest.ts.
+   One grid cell holds the feed (a ui-list, which spaces the turns and follows the end) and the jump button over it, so the button is out of the flow: showing it changes no scroll the block reads.
+   The button sticks to the bottom of the view, --block-transcript-jump-offset above it (a page with a dock sets it), and sits at the cell's middle. The status a stopped or failed reply ends with is visually hidden. */
+
+@layer kit {
+  /* tokens */
+  block-transcript {
+    --_block-transcript-jump-offset: var(--block-transcript-jump-offset, var(--control-margin, 0.4375em));
+  }
+  block-transcript { display: grid; grid-template-columns: minmax(0, 1fr); min-inline-size: 0; }
+  block-transcript[hidden] { display: none !important; }
+  block-transcript > [data-part="feed"] { grid-area: 1 / 1; }
+  block-transcript > [data-part="jump"] { grid-area: 1 / 1; align-self: end; justify-self: center; position: sticky; inset-block-end: var(--_block-transcript-jump-offset); z-index: 1; }
+  block-transcript > [data-part="jump"][hidden] { display: none !important; }
+  block-transcript [data-part="status"] { position: absolute; inline-size: 1px; block-size: 1px; margin: 0; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}

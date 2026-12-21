@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en" data-affine-theme="affine">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Create a project</title>
+  <script type="importmap">
+    { "imports": { "@affine-ui/kit/": "../../dist/packages/kit/" } }
+  </script>
+  <link rel="stylesheet" href="../../dist/packages/tokens/reset.css">
+  <link rel="stylesheet" href="../../dist/packages/tokens/geometry.css">
+  <link rel="stylesheet" href="../../dist/packages/tokens/color.css">
+  <link rel="stylesheet" href="../../dist/packages/tokens/themes/affine.css">
+  <script type="module">
+    import { startLoader } from '@affine-ui/kit/core/loader.js';
+    import table from '@affine-ui/kit/core/loader.data.js';
+    startLoader(table, { patterns: true });
+  </script>
+  <style>
+    body { margin: 0; }
+    main { display: grid; gap: var(--page-margin); max-inline-size: var(--layout-measure); margin-inline: auto; padding: var(--page-margin); }
+    main > * { margin: 0; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1 class="ty t-heading">Create a project</h1>
+    <form class="form" aria-label="Create a project">
+      <ui-field-group heading="Details">
+        <ui-field label="Name" help="Shown in the sidebar and in links."><ui-input name="name" required></ui-input></ui-field>
+        <ui-field label="Description"><ui-textarea name="description" rows="3"></ui-textarea></ui-field>
+        <ui-field label="Region">
+          <ui-select name="region" placeholder="Choose a region">
+            <div data-part="list">
+              <ui-option value="eu">Europe</ui-option>
+              <ui-option value="us">United States</ui-option>
+              <ui-option value="ap">Asia Pacific</ui-option>
+            </div>
+          </ui-select>
+        </ui-field>
+      </ui-field-group>
+      <ui-field-group heading="Plan">
+        <ui-field label="Plan">
+          <ui-radio-group name="plan" value="team">
+            <ui-radio value="free">Free</ui-radio>
+            <ui-radio value="team">Team</ui-radio>
+            <ui-radio value="corp">Enterprise</ui-radio>
+          </ui-radio-group>
+        </ui-field>
+        <ui-field label="Seats" help="Between 1 and 100."><ui-number name="seats" min="1" max="100" value="5"></ui-number></ui-field>
+        <ui-checkbox name="terms" required>I agree to the terms</ui-checkbox>
+      </ui-field-group>
+      <div data-part="actions">
+        <ui-button type="reset" variant="quiet">Cancel</ui-button>
+        <ui-button type="submit" variant="primary">Create project</ui-button>
+      </div>
+    </form>
+  </main>
+</body>
+</html>

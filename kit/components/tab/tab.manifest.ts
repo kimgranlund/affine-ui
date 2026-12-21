@@ -2,7 +2,7 @@ import { defineComponent } from '../../manifest.ts';
 
 const example = "<ui-tabs aria-label=\"Settings\" value=\"general\"><div data-part=\"list\"><ui-tab value=\"general\">General</ui-tab><ui-tab value=\"privacy\">Privacy</ui-tab><ui-tab value=\"billing\">Billing</ui-tab></div><ui-tab-panel value=\"general\"><p>Name and language.</p></ui-tab-panel><ui-tab-panel value=\"privacy\"><p>Who sees your profile.</p></ui-tab-panel><ui-tab-panel value=\"billing\"><p>Plan and invoices.</p></ui-tab-panel></ui-tabs>";
 
-/** <ui-tab>. Authoring and consuming rules: ../../CLAUDE.md */
+/** <ui-tab>. Authoring and consuming rules: ../../CONTEXT.md */
 export default defineComponent({
   id: "tab",
   tag: "ui-tab",
@@ -15,8 +15,8 @@ export default defineComponent({
   use: "Inside the list part of a ui-tabs, one per panel.",
   status: "experimental",
   props: [
-    { name: "value", type: "string", default: "", note: "What the tabs element's value becomes when it is selected; its panel is the ui-tab-panel with the same value.", role: "id", required: true },
-    { name: "disabled", type: "boolean", default: false, note: "Skipped by the keys, never selected or focused by a click, and dimmed.", role: "state" },
+    { name: "value", type: "string", default: "", note: "What the tabs element's value becomes when it is selected; its panel is the ui-tab-panel with the same value.", purpose: "id", required: true },
+    { name: "disabled", type: "boolean", default: false, note: "Skipped by the keys, never selected or focused by a click, and dimmed.", purpose: "state" },
   ],
   children: [
     { part: "", by: "author", what: "Its label.", accepts: ["text", "icon"], count: "many" },
@@ -30,26 +30,28 @@ export default defineComponent({
   ],
   provides: [],
   consumes: ["TabsContext"],
-  tokens: ["--control-height", "--control-radius", "--line-body", "--text-body", "--text-edge"],
-  colors: ["--color-ink", "--color-muted", "--color-tint"],
+  tokens: ["--control-height", "--radius-control", "--control-disabled-opacity", "--type-line-body", "--type-body", "--control-text-edge"],
+  colors: ["--color-hover", "--color-ink", "--color-muted", "--color-press", "--color-tint"],
   properties: [
     { name: "--tab-min-height", default: "var(--control-height, 2.375em)" },
-    { name: "--tab-font-size", default: "var(--text-body, 1em)", note: "Its text size, its own, so the context around the tabs gives no size to it." },
-    { name: "--tab-line-height", default: "var(--line-body, 1.5em)", note: "One line sits in the middle of the row." },
-    { name: "--tab-padding-inline", default: "var(--text-edge, 0.875em)", note: "Two margins from each end to the text." },
-    { name: "--tab-radius", default: "var(--control-radius, 0.625em)", note: "The corner of its ground and its focus ring." },
+    { name: "--tab-font-size", default: "var(--type-body, 1em)", note: "Its text size, its own, so the context around the tabs gives no size to it." },
+    { name: "--tab-line-height", default: "var(--type-line-body, 1.5em)", note: "One line sits in the middle of the row." },
+    { name: "--tab-padding-inline", default: "var(--control-text-edge, 0.875em)", note: "Two margins from each end to the text." },
+    { name: "--tab-radius", default: "var(--radius-control, 0.625em)", note: "The corner of its ground and its focus ring." },
     { name: "--tab-fg", default: "var(--color-muted, dimgray)", note: "A tab that is not selected." },
     { name: "--tab-selected-fg", default: "var(--color-ink, black)" },
     { name: "--tab-selected-bg", default: "var(--color-tint, paleturquoise)" },
-    { name: "--tab-focus-ring", default: "var(--focus-ring, 2px solid deepskyblue)" },
-    { name: "--tab-focus-offset", default: "-2px", note: "Inside the tab, so the list's sideways scroll does not cut it." },
-    { name: "--tab-disabled-opacity", default: "0.45" },
+    { name: "--tab-hover-bg", default: "var(--color-hover, gainsboro)", note: "The ground under the pointer, where a pointer can hover (`@media (hover: hover)`); not while selected or disabled." },
+    { name: "--tab-press-bg", default: "var(--color-press, silver)", note: "The ground while a pointer holds it (`:active`); not while selected or disabled." },
+    { name: "--tab-focus-ring", default: "var(--color-focus-ring, 2px solid steelblue)" },
+    { name: "--tab-focus-offset", default: "0px", note: "On the element's own edge by default (D66); a negative value draws it inside, where a clipping ancestor or a neighbour cannot cover it." },
+    { name: "--tab-disabled-opacity", default: "var(--control-disabled-opacity, 0.45)" },
   ],
   a11y: {
     role: "tab (on the element), owned by the list part's tablist",
     name: "Its text.",
     keys: ["A tab a key moves to takes the selection and the one tab stop"],
-    pattern: { name: "Tabs", url: "https://www.w3.org/WAI/ARIA/apg/patterns/tabs/" },
+    apgPattern: { name: "Tabs", url: "https://www.w3.org/WAI/ARIA/apg/patterns/tabs/" },
     tabStops: 2,
     keymap: [
       { says: "A tab a key moves to takes the selection and the one tab stop", start: "tab", keys: ["ArrowRight"], expect: { attrs: { "ui-tab[value=privacy]": { "aria-selected": "true", tabindex: "0" }, "ui-tab[value=general]": { "aria-selected": "false", tabindex: "-1" } }, states: { "ui-tab[value=privacy]:state(selected)": true, "ui-tab[value=general]:state(selected)": false }, changes: 1 } },

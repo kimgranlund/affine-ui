@@ -1,6 +1,6 @@
 import { defineComponent } from '../../manifest.ts';
 
-/** <ui-stack>. Authoring and consuming rules: ../../CLAUDE.md */
+/** <ui-stack>. Authoring and consuming rules: ../../CONTEXT.md */
 export default defineComponent({
   id: "stack",
   tag: "ui-stack",
@@ -13,7 +13,7 @@ export default defineComponent({
   use: "Lay out a few children in a column or a row with the system's space between them.",
   status: "stable",
   props: [
-    { name: "gap", type: "enum", default: "group", values: ["field", "group", "row", "surface", "section", "page"], role: "config", valueNotes: {
+    { name: "gap", type: "enum", default: "group", values: ["field", "group", "row", "surface", "section", "page"], purpose: "config", valueNotes: {
       field: "A label, its control and its help: the smallest space.",
       group: "Fields or controls that belong together in a form: the column's default.",
       row: "Controls that sit side by side: the space between controls in a row.",
@@ -21,7 +21,7 @@ export default defineComponent({
       section: "Sections of a page, or a heading that starts a new section of text.",
       page: "The largest space: the parts of a whole page, as wide as the page margin.",
     } },
-    { name: "row", type: "boolean", default: false, note: "A row that wraps, its children centred on the cross axis. Its gap is the row gap unless gap is set to a value other than group; gap=\"group\" on a row is still the row gap.", role: "config" },
+    { name: "row", type: "boolean", default: false, note: "A row that wraps, its children centred on the cross axis. Its gap is the row gap unless gap is set to a value other than group; gap=\"group\" on a row is still the row gap.", purpose: "config" },
   ],
   children: [
     { part: "", by: "author", what: "Anything.", count: "many" },
@@ -32,15 +32,15 @@ export default defineComponent({
   states: [],
   provides: [],
   consumes: [],
-  tokens: ["--field-gap", "--group-gap", "--page-margin", "--row-gap", "--section-gap", "--surface-padding"],
+  tokens: ["--levels-field-gap", "--levels-group-gap", "--page-margin", "--control-row-gap", "--levels-section-gap", "--levels-surface-padding"],
   colors: [],
   properties: [
-    { name: "--stack-gap", default: "var(--group-gap, 1.1875em)", note: "The space between the children with gap group, the default." },
-    { name: "--stack-row-gap", default: "var(--row-gap, 0.875em)", note: "The space between the children of a row." },
-    { name: "--stack-gap-field", default: "var(--field-gap, 0.4375em)", note: "The space at gap field; a gap value wins over row." },
-    { name: "--stack-gap-row", default: "var(--row-gap, 0.875em)" },
-    { name: "--stack-gap-surface", default: "var(--surface-padding, 1.5em)" },
-    { name: "--stack-gap-section", default: "var(--section-gap, 1.5em)" },
+    { name: "--stack-gap", default: "var(--levels-group-gap, 1.1875em)", note: "The space between the children with gap group, the default." },
+    { name: "--stack-row-gap", default: "var(--control-row-gap, 0.875em)", note: "The space between the children of a row." },
+    { name: "--stack-gap-field", default: "var(--levels-field-gap, 0.4375em)", note: "The space at gap field; a gap value wins over row." },
+    { name: "--stack-gap-row", default: "var(--control-row-gap, 0.875em)" },
+    { name: "--stack-gap-surface", default: "var(--levels-surface-padding, 1.5em)" },
+    { name: "--stack-gap-section", default: "var(--levels-section-gap, 1.5em)" },
     { name: "--stack-gap-page", default: "var(--page-margin, 2.375em)" },
   ],
   a11y: { role: null, name: "None.", keys: [] },

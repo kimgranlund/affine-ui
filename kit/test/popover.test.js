@@ -3,7 +3,7 @@
 import '../components/popover/popover.define.js';
 import '../components/select/select.define.js';
 import '../components/option/option.define.js';
-import { stage, eq, test, mount, drive, mid, press, until, wait, listOf, selectKit } from './harness.js';
+import { stage, eq, test, mount, drive, mid, press, until, wait, listOf, selectKit, mirrored, MIRROR_CASES } from './harness.js';
 
 await new Promise((resolve, reject) => {
   const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL('../components/popover/popover.css', import.meta.url).href });
@@ -21,7 +21,15 @@ const isOpen = (p) => p.matches(':popover-open');
 /** The popover's shape: the property, the platform, the custom state, the trigger's aria-expanded. */
 const shape = (p) => [p.open, isOpen(p), p.matches(':state(open)'), p.trigger?.getAttribute('aria-expanded') ?? null];
 const OPEN = [true, true, true, 'true'], SHUT = [false, false, false, 'false'];
-const calm = async (p) => { await p.settled; await frames(); await p.settled; };
+// `open` follows the browser's own close (Escape, a press outside) at its toggle, a task that may come after any number of frames
+// (WebKit, 46ms after the hide in a serial full check: L-474), so calm also waits until `open` agrees with :popover-open.
+const calm = async (p) => { await p.settled; await frames(); await p.settled; await until(() => p.open === isOpen(p), 1000); await p.settled; };
+/** Holds each trusted `toggle` of `el` for `ms` and fires it then, as WebKit did in a serial full check, 46ms after its hide (L-474). Returns the undo. */
+const lateToggle = (el, ms) => {
+  const late = (/** @type {ToggleEvent} */ e) => { if (e.target !== el || !e.isTrusted) return; e.stopImmediatePropagation(); setTimeout(() => el.dispatchEvent(new ToggleEvent('toggle', { oldState: e.oldState, newState: e.newState })), ms); };
+  window.addEventListener('toggle', late, true);
+  return () => window.removeEventListener('toggle', late, true);
+};
 const click = async (el) => { await drive([{ click: mid(el) }]); };
 
 const share = (f, extra = '', side = '') => `<div class="scope" id="w" style="font-size:${f}px"><ui-button id="t" style="position:fixed;top:60px;left:40px;${extra}">Share</ui-button>`
@@ -29,39 +37,40 @@ const share = (f, extra = '', side = '') => `<div class="scope" id="w" style="fo
   + `<ui-button id="out" style="position:fixed;top:300px;left:400px">Elsewhere</ui-button></div>`;
 
 for (const f of [10, 14, 22]) {
-  await test(`ui-popover: geometry at 10, 14 and 22px (${f}px): one --margin under its trigger at its start edge; surface padding less the border, surface radius, --border edge, capped at the viewport less two page margins`, async () => {
+  await test(`ui-popover: geometry at 10, 14 and 22px (${f}px): one --control-margin under its trigger at its start edge; surface padding less the border, surface radius, --control-border edge, capped at the viewport less two page margins`, async () => {
     await mount(share(f));
     const p = $('p'), t = $('t'), w = $('w');
     eq([...shape(p), r(p).height], [...SHUT, 0], 'closed first: not open, nothing drawn');
     p.open = true;
     await calm(p);
     eq(shape(p), OPEN, 'open after open = true');
-    const s = getComputedStyle(p), border = token(w, 'var(--border)');
-    near(r(p).top, r(t).bottom + token(w, 'var(--margin)'), 'top: one --margin under the trigger');
+    const s = getComputedStyle(p), border = token(w, 'var(--control-border)');
+    near(r(p).top, r(t).bottom + token(w, 'var(--control-margin)'), 'top: one --control-margin under the trigger');
     near(r(p).left, r(t).left, 'left: the trigger\'s start edge');
-    near(parseFloat(s.paddingTop), token(w, 'var(--surface-padding)') - border, 'padding');
-    near(parseFloat(s.paddingLeft), token(w, 'var(--surface-padding)') - border, 'padding left');
+    near(parseFloat(s.paddingTop), token(w, 'var(--levels-surface-padding)') - border, 'padding');
+    near(parseFloat(s.paddingLeft), token(w, 'var(--levels-surface-padding)') - border, 'padding left');
     near(parseFloat(s.borderTopWidth), border, 'border');
-    near(parseFloat(s.borderTopLeftRadius), token(w, 'var(--surface-radius)'), 'radius');
+    near(parseFloat(s.borderTopLeftRadius), token(w, 'var(--radius-surface)'), 'radius');
     near(parseFloat(s.maxWidth), token(w, 'calc(100vw - 2 * var(--page-margin))'), 'max width');
     const paint = (v) => { const i = document.createElement('i'); i.style.color = v; w.append(i); const c = getComputedStyle(i).color; i.remove(); return c; };
-    eq([s.boxShadow, s.backgroundColor, s.borderTopColor, s.color], ['none', paint('var(--color-paper)'), paint('var(--color-edge)'), paint('var(--color-ink)')], 'paper, edge, ink, no shadow');
+    eq([s.boxShadow, s.backgroundColor, s.borderTopColor, s.color], ['none', paint('var(--color-over-2)'), paint('var(--color-edge)'), paint('var(--color-ink)')], 'over-2, the dialog level rung; edge, ink, no shadow');
   });
 }
 
-await test('ui-popover: a long line is capped at the viewport less two page margins and wraps', async () => {
+await test('ui-popover: a long line is capped at the widest step (--popup-cap), or the viewport less two page margins, and wraps', async () => {
   await mount(share(14));
   const p = $('p'), w = $('w');
   $('txt').textContent = 'word '.repeat(600);
   p.open = true;
   await calm(p);
-  near(r(p).width, token(w, 'calc(100vw - 2 * var(--page-margin))'), 'width at the cap');
+  near(r(p).width, Math.min(token(w, 'calc(100vw - 2 * var(--page-margin))'), token(w, 'var(--popup-cap)')), 'width at the cap: the widest step, or the viewport less two page margins where that is less');
+  eq(r(p).height > 2 * token(w, 'var(--control-height)'), true, 'the line wraps');
 });
 
 await test('ui-popover: near the bottom of the viewport it flips above, the gap mirrored; side="above" opens above; side="end" opens right and flips left at the right edge', async () => {
   const view = document.documentElement;
   await mount(share(14, `top:${view.clientHeight - 50}px`));
-  let p = $('p'), t = $('t'), gap = token($('w'), 'var(--margin)');
+  let p = $('p'), t = $('t'), gap = token($('w'), 'var(--control-margin)');
   p.open = true;
   await calm(p);
   eq(r(p).top > r(t).bottom, false, 'not below: no room');
@@ -78,7 +87,7 @@ await test('ui-popover: near the bottom of the viewport it flips above, the gap 
   p.open = true;
   await calm(p);
   eq(r(p).left > r(t).left, true, 'side end: to the right');
-  near(r(p).left, r(t).right + gap, 'side end: one --margin right of the trigger');
+  near(r(p).left, r(t).right + gap, 'side end: one --control-margin right of the trigger');
   near(r(p).top, r(t).top, 'side end: tops aligned');
 
   await mount(share(14, `left:${view.clientWidth - 120}px`, 'end'));
@@ -248,20 +257,23 @@ for (const modal of [false, true]) {
     await press('Escape');
     await calm(p);
     eq([listOf(box).matches(':popover-open'), ...shape(p), document.activeElement === box, d ? d.open : null], [false, ...OPEN, true, d ? true : null], 'first Escape: the list closes only');
+    // The browser's close: its toggle is a task, which may run after any number of frames; here it is held 150ms.
+    const undo = lateToggle(p, 150);
     await press('Escape');
     await calm(p);
+    undo();
     await until(() => document.activeElement === t, 500);
-    eq([...shape(p), document.activeElement?.id, d ? d.open : null], [...SHUT, 't', d ? true : null], 'second Escape: the popover closes, focus on the trigger');
+    eq([...shape(p), document.activeElement?.id, d ? d.open : null], [...SHUT, 't', d ? true : null], 'second Escape, its toggle 150ms late: the popover closes, focus on the trigger');
   });
 }
 
-await test('ui-popover: side="start" opens left of the trigger, one --margin away, tops aligned, and flips right at the left edge', async () => {
+await test('ui-popover: side="start" opens left of the trigger, one --control-margin away, tops aligned, and flips right at the left edge', async () => {
   await mount(share(14, 'left:300px', 'start'));
   let p = $('p'), t = $('t');
-  const gap = token($('w'), 'var(--margin)');
+  const gap = token($('w'), 'var(--control-margin)');
   p.open = true;
   await calm(p);
-  near(r(p).right, r(t).left - gap, 'side start: one --margin left of the trigger');
+  near(r(p).right, r(t).left - gap, 'side start: one --control-margin left of the trigger');
   near(r(p).top, r(t).top, 'side start: tops aligned');
   await mount(share(14, 'left:0px', 'start'));
   p = $('p'); t = $('t');
@@ -277,8 +289,8 @@ await test('ui-popover: open at a 16px scope, without the tokens its offset and 
   await calm(p);
   const read = () => { const s = getComputedStyle(p); return [r(p).top - r(t).bottom, parseFloat(s.maxWidth), parseFloat(s.maxHeight), parseFloat(s.paddingTop), parseFloat(s.borderTopLeftRadius)]; };
   const withTokens = read();
-  near(withTokens[0], token(w, 'var(--margin)'), 'the offset is --margin first');
-  for (const n of ['--margin', '--page-margin', '--border', '--surface-padding', '--surface-radius']) p.style.setProperty(n, 'initial'); // not cssText: it would drop position-anchor
+  near(withTokens[0], token(w, 'var(--control-margin)'), 'the offset is --control-margin first');
+  for (const n of ['--control-margin', '--page-margin', '--control-border', '--levels-surface-padding', '--radius-surface']) p.style.setProperty(n, 'initial'); // not cssText: it would drop position-anchor
   await frames();
   const without = read();
   withTokens.forEach((x, i) => near(without[i], x, `without the tokens, measure ${i} (offset, max width, max height, padding, radius)`));
@@ -324,4 +336,40 @@ await test('ui-popover: removing an open popover closes it (open reads false) an
   host.append(p);
   await calm(p);
   eq([p.open, isOpen(p)], [false, false], 'put back: still closed');
+});
+
+for (const f of [10, 14, 22]) {
+  await test(`ui-popover: width at ${f}px: its content, measured at the open, rounded up to whole steps of the control height, at least its trigger's width below it`, async () => {
+    await mount(share(f) + `<ui-button id="wide" style="position:fixed;top:200px;left:40px;width:40em">A trigger wider than the popover</ui-button><ui-popover id="q" for="wide" aria-label="Wide"><p style="margin:0">Short.</p></ui-popover>`);
+    const p = $('p'), q = $('q'), w = $('w'), step = token(w, 'var(--popup-step)');
+    const content = (el) => parseFloat(el.style.getPropertyValue('--popup-content'));
+    p.open = true;
+    await calm(p);
+    const k = r(p).width / step;
+    eq([content(p) > r($('t')).width, Math.abs(k - Math.round(k)) < 0.001], [true, true], `wider than its trigger, whole steps (${k})`);
+    near(r(p).width, Math.min(token(w, 'var(--popup-cap)'), Math.ceil(content(p) / step - 0.001) * step), 'its content rounded up to the next step, at most the widest step');
+    p.open = false;
+    await calm(p);
+    q.open = true;
+    await calm(q);
+    eq(content(q) < r($('wide')).width, true, 'its content is narrower than its trigger');
+    near(r(q).width, r($('wide')).width, 'as wide as its trigger, exactly');
+    q.open = false;
+    await calm(q);
+  });
+}
+
+// L-044: right to left, every side mirrors ltr's placement, by one anchor() inset per axis (under rtl Firefox put an area at or past the viewport's left edge;
+// Chromium and WebKit drew it unmirrored): below and above from the trigger's right edge, flush with the viewport's left edge where it would run past it, flipped
+// near the bottom; start is the right of the trigger and end the left, each flipped to the other side when it does not fit.
+await test('ui-popover: under dir=rtl each side is the mirror of ltr\'s: below and above from the trigger\'s right edge, flush at the viewport\'s left, flipped near the bottom; start opens right of the trigger, end left of it', async () => {
+  // The text ends in a letter: a trailing full stop is a neutral that rtl puts in a run of its own, which loses the kerning before it and makes the text about 1px
+  // wider, enough to cross a whole step where a machine's font (Inter, installed) puts the width near one (L-410).
+  for (const side of ['', 'above', 'start', 'end']) {
+    // Beside the trigger, the bottom case is mid-row: at the start edge's bottom corner an ltr area slides over its trigger instead of flipping, which the
+    // rtl insets do not copy (core/popup.js).
+    const cases = side === 'start' || side === 'end' ? [MIRROR_CASES[0], MIRROR_CASES[1], ['bottom:20px;left:400px;', 'bottom:20px;right:400px;', 'near the bottom, mid-row']] : MIRROR_CASES;
+    await mirrored(`side ${side || 'below'}`, (dir, at) => `<div class="scope" dir="${dir}" style="font-size:14px"><ui-button id="t" style="position:fixed;${at}">Share</ui-button>`
+      + `<ui-popover id="p" for="t" aria-label="Share"${side ? ` side="${side}"` : ''}><p style="margin:0">Anyone with the link can view</p></ui-popover></div>`, async () => { $('p').open = true; return $('p'); }, cases);
+  }
 });

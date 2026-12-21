@@ -1,28 +1,32 @@
 /* <ui-slider>: a track that breaks around a pill handle, both drawn by the element, both the accent where filled.
-   Its size (sm, md, lg the default) follows the mark of that size by rule N: the handle half the mark tall, as wide as the inset; the track (mark - 8px) / 3.
-   Source of this component's look. Contract: slider.manifest.ts. A page links this file, after its base's; see kit/CLAUDE.md. */
+   Its size (sm, md the default, lg) follows the mark of that size by rule N: the handle half the mark tall, as wide as the inset; the track (mark - 8px) / 3.
+   Source of this component's look. Contract: slider.manifest.ts. A page links this file, after its base's; see kit/CONTEXT.md. */
 
 /* --pn is the value as a share of the range; slider.js keeps it on the element. The thumb's centre is at tw/2 + share × (100% − tw). */
 @layer kit {
   /* tokens */
   ui-slider {
     --_slider-width: var(--slider-width, 12em);
+    --_slider-vertical-height: var(--slider-vertical-height, 12em);
     --_slider-height: var(--slider-height, var(--control-height, 2.375em));
-    --_slider-thumb-width: var(--slider-thumb-width, var(--range-thumb-width, 0.375em));
-    --_slider-track-height: var(--slider-track-height, var(--range-track, calc(1em / 3)));
-    --_slider-fill: var(--slider-fill, var(--color-accent, skyblue));
-    --_slider-track-bg: var(--slider-track-bg, var(--color-track, gainsboro));
-    --_slider-thumb-height: var(--slider-thumb-height, var(--range-thumb, 0.75em));
+    --_slider-thumb-width: var(--slider-thumb-width, var(--small-range-thumb-width, 0.375em));
+    --_slider-track-height: var(--slider-track-height, var(--small-range-track-md, 0.25em));
+    --_slider-fill: var(--slider-fill, var(--color-accent, cornflowerblue));
+    --_slider-track-bg: var(--slider-track-bg, var(--materials-relief-recessed-ground, var(--color-track, gainsboro)));
+    --_slider-thumb-height: var(--slider-thumb-height, var(--small-range-thumb-md, 0.625em));
     --_slider-thumb-radius: var(--slider-thumb-radius, calc(var(--_slider-thumb-width) / 2));
-    --_slider-thumb-bg: var(--slider-thumb-bg, var(--color-accent, skyblue));
-    --_slider-sm-thumb-height: var(--slider-sm-thumb-height, var(--range-thumb-sm, 0.5em));
-    --_slider-sm-track-height: var(--slider-sm-track-height, var(--range-track-sm, calc(1em / 6)));
-    --_slider-md-thumb-height: var(--slider-md-thumb-height, var(--range-thumb-md, 0.625em));
-    --_slider-md-track-height: var(--slider-md-track-height, var(--range-track-md, 0.25em));
-    --_slider-focus-ring: var(--slider-focus-ring, var(--focus-ring, 2px solid deepskyblue));
-    --_slider-focus-radius: var(--slider-focus-radius, var(--control-radius, 0.625em));
-    --_slider-focus-offset: var(--slider-focus-offset, 2px);
-    --_slider-disabled-opacity: var(--slider-disabled-opacity, 0.45);
+    --_slider-thumb-bg: var(--slider-thumb-bg, var(--color-accent, cornflowerblue));
+    --_slider-hover-thumb-bg: var(--slider-hover-thumb-bg, var(--color-accent-hover, cadetblue));
+    --_slider-press-thumb-bg: var(--slider-press-thumb-bg, var(--color-accent-hover, cadetblue));
+    --_slider-sm-thumb-height: var(--slider-sm-thumb-height, var(--small-range-thumb-sm, 0.5em));
+    --_slider-sm-track-height: var(--slider-sm-track-height, var(--small-range-track-sm, calc(1em / 6)));
+    --_slider-lg-thumb-height: var(--slider-lg-thumb-height, var(--small-range-thumb-lg, 0.75em));
+    --_slider-lg-track-height: var(--slider-lg-track-height, var(--small-range-track-lg, calc(1em / 3)));
+    --_slider-focus-ring: var(--slider-focus-ring, var(--color-focus-ring, 2px solid steelblue));
+    --_slider-focus-radius: var(--slider-focus-radius, var(--radius-control, 0.625em));
+    --_slider-focus-offset: var(--slider-focus-offset, 0px);
+    --_slider-disabled-opacity: var(--slider-disabled-opacity, var(--control-disabled-opacity, 0.45));
+    --_slider-track-shadow: var(--slider-track-shadow, var(--materials-relief-recessed-shadow, none));
   }
   ui-slider {
     position: relative; box-sizing: border-box; display: inline-block; width: var(--_slider-width); min-width: 0; height: var(--_slider-height); vertical-align: middle; cursor: pointer; touch-action: pan-y; user-select: none; -webkit-user-select: none;
@@ -30,12 +34,45 @@
     --at: calc(var(--tw) / 2 + var(--pn, 0.5) * (100% - var(--tw))); }
   ui-slider[hidden] { display: none !important; }
   ui-slider > [data-part="track"] { position: absolute; inset-inline: 0; top: calc((var(--_slider-height) - var(--th)) / 2); height: var(--th); border-radius: calc(var(--th) / 2); pointer-events: none;
-    background: linear-gradient(to right, var(--_slider-fill) 0, var(--_slider-fill) calc(var(--at) - var(--tw)), transparent calc(var(--at) - var(--tw)), transparent calc(var(--at) + var(--tw)), var(--_slider-track-bg) calc(var(--at) + var(--tw)), var(--_slider-track-bg) 100%); }
-  ui-slider > [data-part="thumb"] { position: absolute; top: calc((var(--_slider-height) - var(--_slider-thumb-height)) / 2); left: calc(var(--pn, 0.5) * (100% - var(--tw))); width: var(--tw); height: var(--_slider-thumb-height); border-radius: var(--_slider-thumb-radius); background: var(--_slider-thumb-bg); pointer-events: none; }
+    background: linear-gradient(to right, var(--_slider-fill) 0, var(--_slider-fill) calc(var(--at) - var(--tw)), transparent calc(var(--at) - var(--tw)), transparent calc(var(--at) + var(--tw)), var(--_slider-track-bg) calc(var(--at) + var(--tw)), var(--_slider-track-bg) 100%); box-shadow: var(--_slider-track-shadow); }
+  ui-slider > :is([data-part="thumb"], [data-part="low"]) { position: absolute; top: calc((var(--_slider-height) - var(--_slider-thumb-height)) / 2); inset-inline-start: calc(var(--pn, 0.5) * (100% - var(--tw))); width: var(--tw); height: var(--_slider-thumb-height); border-radius: var(--_slider-thumb-radius); background: var(--_slider-thumb-bg); pointer-events: none; }
+  /* Right to left the fill runs from the right: the track is the mirror of itself. */
+  ui-slider:dir(rtl) > [data-part="track"] { transform: scaleX(-1); }
+  /* A range: two handles, the fill between them; the track breaks around each. */
+  ui-slider > [data-part="low"] { inset-inline-start: calc(var(--pl, 0) * (100% - var(--tw))); }
+  ui-slider[range] > [data-part="track"] { background-image: linear-gradient(to right, var(--_slider-track-bg) 0, var(--_slider-track-bg) calc(var(--tw) / 2 + var(--pl, 0) * (100% - var(--tw)) - var(--tw)), transparent calc(var(--tw) / 2 + var(--pl, 0) * (100% - var(--tw)) - var(--tw)), transparent calc(var(--tw) / 2 + var(--pl, 0) * (100% - var(--tw)) + var(--tw)), var(--_slider-fill) calc(var(--tw) / 2 + var(--pl, 0) * (100% - var(--tw)) + var(--tw)), var(--_slider-fill) calc(var(--at) - var(--tw)), transparent calc(var(--at) - var(--tw)), transparent calc(var(--at) + var(--tw)), var(--_slider-track-bg) calc(var(--at) + var(--tw)), var(--_slider-track-bg) 100%); }
+  /* The handle under the pointer, where one can hover, and while held or dragged: the accent's hover step (the scale names no pressed solid); not while disabled. */
+  @media (hover: hover) { ui-slider:not(:state(disabled)):hover > :is([data-part="thumb"], [data-part="low"]) { background: var(--_slider-hover-thumb-bg); } }
+  ui-slider:not(:state(disabled)):active > :is([data-part="thumb"], [data-part="low"]) { background: var(--_slider-press-thumb-bg); }
   ui-slider[size="sm"] > [data-part="track"] { top: calc((var(--_slider-height) - var(--_slider-sm-track-height)) / 2); height: var(--_slider-sm-track-height); border-radius: calc(var(--_slider-sm-track-height) / 2); }
-  ui-slider[size="sm"] > [data-part="thumb"] { top: calc((var(--_slider-height) - var(--_slider-sm-thumb-height)) / 2); height: var(--_slider-sm-thumb-height); }
-  ui-slider[size="md"] > [data-part="track"] { top: calc((var(--_slider-height) - var(--_slider-md-track-height)) / 2); height: var(--_slider-md-track-height); border-radius: calc(var(--_slider-md-track-height) / 2); }
-  ui-slider[size="md"] > [data-part="thumb"] { top: calc((var(--_slider-height) - var(--_slider-md-thumb-height)) / 2); height: var(--_slider-md-thumb-height); }
+  ui-slider[size="sm"] > :is([data-part="thumb"], [data-part="low"]) { top: calc((var(--_slider-height) - var(--_slider-sm-thumb-height)) / 2); height: var(--_slider-sm-thumb-height); }
+  ui-slider[size="lg"] > [data-part="track"] { top: calc((var(--_slider-height) - var(--_slider-lg-track-height)) / 2); height: var(--_slider-lg-track-height); border-radius: calc(var(--_slider-lg-track-height) / 2); }
+  ui-slider[size="lg"] > :is([data-part="thumb"], [data-part="low"]) { top: calc((var(--_slider-height) - var(--_slider-lg-thumb-height)) / 2); height: var(--_slider-lg-thumb-height); }
+  /* Standing up: the same drawing on its side, one control wide, the min at the bottom in either direction of text. */
+  ui-slider[orientation="vertical"] { width: var(--_slider-height); height: var(--_slider-vertical-height); touch-action: pan-x; }
+  ui-slider[orientation="vertical"] > [data-part="track"] { inset: 0 auto 0 calc((var(--_slider-height) - var(--th)) / 2); width: var(--th); height: auto; transform: none; background-image: linear-gradient(to top, var(--_slider-fill) 0, var(--_slider-fill) calc(var(--at) - var(--tw)), transparent calc(var(--at) - var(--tw)), transparent calc(var(--at) + var(--tw)), var(--_slider-track-bg) calc(var(--at) + var(--tw)), var(--_slider-track-bg) 100%); }
+  ui-slider[orientation="vertical"] > :is([data-part="thumb"], [data-part="low"]) { inset: auto auto calc(var(--pn, 0.5) * (100% - var(--tw))) calc((var(--_slider-height) - var(--_slider-thumb-height)) / 2); width: var(--_slider-thumb-height); height: var(--tw); }
+  ui-slider[orientation="vertical"] > [data-part="low"] { bottom: calc(var(--pl, 0) * (100% - var(--tw))); }
+  ui-slider[orientation="vertical"][range] > [data-part="track"] { background-image: linear-gradient(to top, var(--_slider-track-bg) 0, var(--_slider-track-bg) calc(var(--tw) / 2 + var(--pl, 0) * (100% - var(--tw)) - var(--tw)), transparent calc(var(--tw) / 2 + var(--pl, 0) * (100% - var(--tw)) - var(--tw)), transparent calc(var(--tw) / 2 + var(--pl, 0) * (100% - var(--tw)) + var(--tw)), var(--_slider-fill) calc(var(--tw) / 2 + var(--pl, 0) * (100% - var(--tw)) + var(--tw)), var(--_slider-fill) calc(var(--at) - var(--tw)), transparent calc(var(--at) - var(--tw)), transparent calc(var(--at) + var(--tw)), var(--_slider-track-bg) calc(var(--at) + var(--tw)), var(--_slider-track-bg) 100%); }
+  ui-slider[orientation="vertical"][size="sm"] > [data-part="track"] { left: calc((var(--_slider-height) - var(--_slider-sm-track-height)) / 2); width: var(--_slider-sm-track-height); height: auto; }
+  ui-slider[orientation="vertical"][size="sm"] > :is([data-part="thumb"], [data-part="low"]) { left: calc((var(--_slider-height) - var(--_slider-sm-thumb-height)) / 2); width: var(--_slider-sm-thumb-height); height: var(--tw); }
+  ui-slider[orientation="vertical"][size="lg"] > [data-part="track"] { left: calc((var(--_slider-height) - var(--_slider-lg-track-height)) / 2); width: var(--_slider-lg-track-height); height: auto; }
+  ui-slider[orientation="vertical"][size="lg"] > :is([data-part="thumb"], [data-part="low"]) { left: calc((var(--_slider-height) - var(--_slider-lg-thumb-height)) / 2); width: var(--_slider-lg-thumb-height); height: var(--tw); }
   ui-slider:focus-visible { outline: var(--_slider-focus-ring); outline-offset: var(--_slider-focus-offset); border-radius: var(--_slider-focus-radius); }
+  /* A range draws the ring on the handle that has focus, not after a press (a script put focus there). */
+  ui-slider > :is([data-part="thumb"], [data-part="low"]):focus { outline: none; }
+  ui-slider:not(:state(pressed)) > :is([data-part="thumb"], [data-part="low"]):focus-visible { outline: var(--_slider-focus-ring); outline-offset: var(--_slider-focus-offset); z-index: 1; }
   ui-slider:state(disabled) { opacity: var(--_slider-disabled-opacity); cursor: default; }
+  /* Under forced colours the browser replaces every ground with the page's, so the filled track (a gradient) and the thumb (a background colour) would vanish, as the table's mark would: keep their paint, in the page's text colour (CanvasText, which the parent's
+     forced colour gives currentcolor), and show the unfilled track as a rim of that colour. A thumb's hover and press rules set a ground of their own, so each is answered. */
+  @media (forced-colors: active) {
+    ui-slider > [data-part="track"] { forced-color-adjust: none; forced-color-adjust: preserve-parent-color; color: inherit; box-sizing: border-box; border: thin solid currentcolor;
+      background-image: linear-gradient(to right, currentcolor 0, currentcolor calc(var(--at) - var(--tw)), transparent calc(var(--at) - var(--tw))); }
+    ui-slider[range] > [data-part="track"] { background-image: linear-gradient(to right, transparent calc(var(--tw) / 2 + var(--pl, 0) * (100% - var(--tw)) + var(--tw)), currentcolor calc(var(--tw) / 2 + var(--pl, 0) * (100% - var(--tw)) + var(--tw)), currentcolor calc(var(--at) - var(--tw)), transparent calc(var(--at) - var(--tw))); }
+    ui-slider[orientation="vertical"] > [data-part="track"] { background-image: linear-gradient(to top, currentcolor 0, currentcolor calc(var(--at) - var(--tw)), transparent calc(var(--at) - var(--tw))); }
+    ui-slider[orientation="vertical"][range] > [data-part="track"] { background-image: linear-gradient(to top, transparent calc(var(--tw) / 2 + var(--pl, 0) * (100% - var(--tw)) + var(--tw)), currentcolor calc(var(--tw) / 2 + var(--pl, 0) * (100% - var(--tw)) + var(--tw)), currentcolor calc(var(--at) - var(--tw)), transparent calc(var(--at) - var(--tw))); }
+    ui-slider > :is([data-part="thumb"], [data-part="low"]) { forced-color-adjust: none; forced-color-adjust: preserve-parent-color; color: inherit; background: currentcolor; }
+    @media (hover: hover) { ui-slider:not(:state(disabled)):hover > :is([data-part="thumb"], [data-part="low"]) { background: currentcolor; } }
+    ui-slider:not(:state(disabled)):active > :is([data-part="thumb"], [data-part="low"]) { background: currentcolor; }
+  }
 }

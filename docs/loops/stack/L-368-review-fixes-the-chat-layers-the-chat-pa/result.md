@@ -1,0 +1,9 @@
+# L-368 result: the chat review's fixes
+
+Built in the main tree; scope as briefed. Each new test was run red with the new tests over HEAD's code (a `stack.mjs test` copy, chat files reverted by hand in a throwaway copy for the page test), in Chromium and Firefox (WebKit owed: locked screen), then green.
+
+1. Chip focus (blocking): `demo/chat.html` writes `<div data-part="attachments">` in the composer and keeps it; `demo/chat.js` no longer creates or removes it (submit empties it with `replaceChildren()`), so the block's observer is bound. Test: `block-transcript: demo/chat.html: ...` loads the page in an iframe, adds two chips by the composer's `tool` event, presses Enter (trusted) on the first remove: focus on the second's remove; Enter again: focus in the text, never the body. Red on the old page: `expected [1,true], got [1,false]` (Chromium, Firefox).
+2. D170: `--pattern-prose-code-bg` is `var(--color-field, gainsboro)` (the role that is `--neutral-a2`; the check forbids a kit stylesheet reading a scale step). Test in `pattern-prose.test.js`, both schemes: ground equals `--neutral-a2`, is not `--color-under-1`, not the prose's ground, text differs. Red: Chromium and Firefox, three sizes.
+3. D158: `busy` writes no `aria-busy`. The block keeps the turn being written privately. Manifest says a page knows by the `busy` attribute, `:state(busy)` or the `end` event. Red: `expected [[],false,true], got [[5],false,true]`.
+4. Jump by pointer: a capture `mousedown` records the control that held focus; the click returns focus to it, to the control after the block when that was in the block, and leaves it when none had it. Red in Chromium and Firefox (`expected "before", got ""`).
+5. `end('stopped'|'failed')` marks only the turn that was busy (kept if the page cleared `busy` first), none otherwise. Red: `expected [0,[...]], got [1,[...]]`.

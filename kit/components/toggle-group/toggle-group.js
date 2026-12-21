@@ -21,7 +21,7 @@
  */
 import { UIElement } from '../../core/element.js';
 import { signal, untracked } from '../../core/signals.js';
-import { roving } from '../../core/roving.js';
+import { roving, itemsOf, drawnIn } from '../../core/roving.js';
 
 /** @param {Element} el @param {string} name @param {string | null} value */
 const put = (el, name, value) => { if (el.getAttribute(name) !== value) { if (value === null) el.removeAttribute(name); else el.setAttribute(name, value); } };
@@ -44,13 +44,10 @@ export class UIToggleGroup extends UIElement {
   /** Bumped when a button is added, removed, relabelled, disabled, hidden or given a value. */
   #tick = signal(0);
 
-  /** The buttons that are drawn, in order: not hidden, in no hidden element, in no nested toggle group. Reactive. @returns {HTMLElement[]} */
+  /** The buttons that are drawn, in order (not hidden, display: none or visibility: hidden, in no hidden element), in no nested toggle group. Reactive. @returns {HTMLElement[]} */
   get buttons() {
     this.#tick.value;
-    return /** @type {HTMLElement[]} */ ([...this.querySelectorAll('ui-button')]).filter((b) => {
-      for (let el = /** @type {Element | null} */ (b); el && el !== this; el = el.parentElement) if (/** @type {HTMLElement} */ (el).hidden || (el !== b && el.localName === 'ui-toggle-group')) return false;
-      return true;
-    });
+    return itemsOf(this, 'ui-button', 'ui-toggle-group');
   }
 
   /** @param {HTMLElement} button An upgraded button reads its value property, one not upgraded its attribute; with neither, its text. */
@@ -73,11 +70,14 @@ export class UIToggleGroup extends UIElement {
     for (const b of this.buttons) { const v = this.#valueOf(b); if (kept.includes(v) && !out.includes(v)) out.push(v); }
     return Object.freeze(/** @type {any} */ (this).multiple ? out : out.slice(0, 1));
   }
-  set values(list) { this.#chosen.value = Object.freeze([...(list ?? [])].map(String)); }
+  set values(list) { this.#store([...(list ?? [])].map(String)); }
+
+  /** Stores a chosen list, keeping the stored one when its contents are equal: a write of what is already chosen notifies nobody, so a signal bound to this property settles (a fresh list each time looped to the 100-round error on a value no child matches). @param {readonly string[]} list */
+  #store(list) { const now = this.#chosen.peek(); if (!now || !same(now, list)) this.#chosen.value = Object.freeze(list); }
 
   /** The first selected value, or ''. Reactive. */
   get value() { return this.values[0] ?? ''; }
-  set value(value) { this.#chosen.value = Object.freeze([value == null ? '' : String(value)]); }
+  set value(value) { this.#store([value == null ? '' : String(value)]); }
 
   /** @param {string} attribute @param {string | null} before @param {string | null} text */
   attributeChangedCallback(attribute, before, text) {
@@ -135,25 +135,23 @@ export class UIToggleGroup extends UIElement {
     });
 
     // Disabled: every button is, as under a disabled fieldset. Only `disabled` the group wrote is taken off again.
+    /** @type {Set<Element>} */
+    const mine = new Set();
+    const apply = () => {
+      for (const b of this.querySelectorAll('ui-button')) if (b.parentElement?.closest('ui-toggle-group') === this && !b.hasAttribute('disabled')) { b.setAttribute('disabled', ''); mine.add(b); }
+      for (const b of mine) if (!this.contains(b)) { b.removeAttribute('disabled'); mine.delete(b); }
+    };
     this.effect(() => {
       if (!self.disabled) return;
-      /** @type {Set<Element>} */
-      const mine = new Set();
-      const apply = () => {
-        for (const b of this.querySelectorAll('ui-button')) if (b.parentElement?.closest('ui-toggle-group') === this && !b.hasAttribute('disabled')) { b.setAttribute('disabled', ''); mine.add(b); }
-        for (const b of mine) if (!this.contains(b)) { b.removeAttribute('disabled'); mine.delete(b); }
-      };
       apply();
-      const observer = new MutationObserver(apply);
-      observer.observe(this, { childList: true, subtree: true });
-      return () => { observer.disconnect(); for (const b of mine) b.removeAttribute('disabled'); };
+      return () => { for (const b of mine) b.removeAttribute('disabled'); mine.clear(); };
     });
+    this.observe(this, { childList: true, subtree: true }, () => { if (self.disabled) apply(); });
 
-    const observer = new MutationObserver(() => { this.#tick.value++; });
-    observer.observe(this, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['value', 'disabled', 'hidden', 'aria-label'] });
-    this.effect(() => () => observer.disconnect());
+    this.observe(this, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['value', 'disabled', 'hidden', 'aria-label'] }, undefined, { count: this.#tick });
 
-    this.use(roving, { items: () => untracked(() => this.buttons), orientation: 'horizontal', wrap: true, page: 0, disabled: (b) => this.#off(b) });
+    // Every button the group owns, an undrawn one named in `disabled`: no move lands on it and its tabindex is -1 (roving.js).
+    this.use(roving, { items: () => untracked(() => /** @type {HTMLElement[]} */ ([...this.querySelectorAll('ui-button')]).filter((b) => b.closest('ui-toggle-group') === this)), orientation: 'horizontal', wrap: true, page: 0, disabled: (b) => this.#off(b) || !drawnIn(this, b) });
 
     // A press on a button: Enter and Space on a ui-button are clicks. A disabled button stops its own click before it bubbles here.
     this.listen(this, 'click', (/** @type {MouseEvent} */ event) => {

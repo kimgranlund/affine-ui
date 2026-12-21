@@ -2,7 +2,7 @@ import { defineComponent } from '../../manifest.ts';
 
 const files = "<ui-tree aria-label=\"Files\" value=\"docs\"><ui-tree-item value=\"docs\">Docs<div data-part=\"group\"><ui-tree-item value=\"guide\">Guide</ui-tree-item><ui-tree-item value=\"api\">API</ui-tree-item></div></ui-tree-item><ui-tree-item value=\"readme\">Readme</ui-tree-item></ui-tree>";
 
-/** <ui-tree-item>. Authoring and consuming rules: ../../CLAUDE.md */
+/** <ui-tree-item>. Authoring and consuming rules: ../../CONTEXT.md */
 export default defineComponent({
   id: "tree-item",
   tag: "ui-tree-item",
@@ -15,9 +15,9 @@ export default defineComponent({
   use: "An item in a ui-tree; it is a parent when it holds a group part of further items.",
   status: "experimental",
   props: [
-    { name: "value", type: "string", default: "", note: "What the tree's value becomes when this item is selected. It is selected while the tree's value equals it.", role: "id", required: true },
-    { name: "expanded", type: "boolean", default: false, note: "A parent's group is shown. On a leaf it has no effect.", role: "state" },
-    { name: "disabled", type: "boolean", default: false, note: "Skipped by the keys, never selected or opened, and drawn in the muted colour; its child items are not disabled.", role: "state" },
+    { name: "value", type: "string", default: "", note: "What the tree's value becomes when this item is selected. It is selected while the tree's value equals it.", purpose: "id", required: true },
+    { name: "expanded", type: "boolean", default: false, note: "A parent's group is shown. On a leaf it has no effect.", purpose: "state" },
+    { name: "disabled", type: "boolean", default: false, note: "Skipped by the keys, never selected or opened, and drawn in the muted colour; its child items are not disabled.", purpose: "state" },
   ],
   children: [
     { part: "toggle", by: "element", what: "A slot-sized box at the start: a caret on a parent, empty on a leaf. A click on it opens or closes the item." },
@@ -39,24 +39,27 @@ export default defineComponent({
   ],
   provides: [],
   consumes: ["TreeContext"],
-  tokens: ["--control-height", "--control-radius", "--gutter", "--icon-sm", "--margin", "--slot"],
-  colors: ["--color-ink", "--color-muted", "--color-tint"],
+  tokens: ["--control-height", "--radius-control", "--control-gutter", "--control-icon-sm", "--control-margin", "--control-slot"],
+  colors: ["--color-hover", "--color-ink", "--color-muted", "--color-press", "--color-tint", "--color-disabled"],
   properties: [
-    { name: "--tree-item-min-height", default: "var(--control-height, 2.375em)", note: "The row's height, and its ground's." },
+    { name: "--tree-item-min-height", default: "var(--control-height, 2.375em)", note: "The row's height; its ground is this less two --tree-item-ground-inset." },
     { name: "--tree-item-line-height", default: "var(--_tree-item-min-height)", note: "The label's one line, as tall as the row, so the text is centred in it." },
     { name: "--tree-item-fg", default: "var(--color-ink, black)" },
-    { name: "--tree-item-radius", default: "var(--control-radius, 0.625em)", note: "The corner of the row's ground." },
-    { name: "--tree-item-indent", default: "calc(var(--slot, 1.5em) + var(--gutter, 0.4375em))", note: "How far the group sits in: one level." },
-    { name: "--tree-item-toggle-size", default: "var(--slot, 1.5em)" },
-    { name: "--tree-item-toggle-margin", default: "var(--margin, 0.4375em)", note: "Between the toggle box and the row's start edge, top and bottom." },
-    { name: "--tree-item-gap", default: "var(--gutter, 0.4375em)", note: "Between the toggle box and the label." },
+    { name: "--tree-item-radius", default: "var(--radius-control, 0.625em)", note: "The corner of the row: its ground's corner nests in it by D167 (0 at inset 0, else clamp(radius / 2, max(radius less the inset, the inset), radius)), so the ground and a ring on it follow the row's corner." },
+    { name: "--tree-item-ground-inset", default: "2px", note: "How far the ground (the tint and the focus ring's box) sits in from each edge of the row: the focus ring's width, so a ring at no offset (D66) lies inside the row, which clips its label, and over no neighbour's ground. A pick of L-038, not a derived length." },
+    { name: "--tree-item-indent", default: "calc(var(--control-slot, 1.5em) + var(--control-gutter, 0.4375em))", note: "How far the group sits in: one level." },
+    { name: "--tree-item-toggle-size", default: "var(--control-slot, 1.5em)" },
+    { name: "--tree-item-toggle-margin", default: "var(--control-margin, 0.4375em)", note: "Between the toggle box and the row's start edge, top and bottom." },
+    { name: "--tree-item-gap", default: "var(--control-gutter, 0.4375em)", note: "Between the toggle box and the label." },
     { name: "--tree-item-label-start", default: "calc(var(--_tree-item-toggle-margin) + var(--_tree-item-toggle-size) + var(--_tree-item-gap))", note: "Where the label starts: a longer label is cut with an ellipsis at the row's end." },
-    { name: "--tree-item-caret-size", default: "var(--icon-sm, 1em)" },
+    { name: "--tree-item-caret-size", default: "var(--control-icon-sm, 1em)" },
     { name: "--tree-item-caret-color", default: "var(--color-muted, dimgray)" },
     { name: "--tree-item-expanded-caret-rotate", default: "90deg" },
+    { name: "--tree-item-hover-bg", default: "var(--color-hover, gainsboro)", note: "The row's ground under the pointer, where a pointer can hover; not a parent's row while one of its items is under the pointer, and not while selected or disabled." },
+    { name: "--tree-item-press-bg", default: "var(--color-press, silver)", note: "The row's ground while a pointer holds it (`:active`); not while selected or disabled." },
     { name: "--tree-item-selected-bg", default: "var(--color-tint, paleturquoise)" },
     { name: "--tree-item-selected-fg", default: "var(--color-ink, black)" },
-    { name: "--tree-item-disabled-fg", default: "var(--color-muted, dimgray)" },
+    { name: "--tree-item-disabled-fg", default: "var(--color-disabled, lightgray)" },
   ],
   a11y: {
     role: "treeitem (on the element)",
@@ -65,7 +68,7 @@ export default defineComponent({
       "Right opens it when it is closed",
       "Left closes it when it is open",
     ],
-    pattern: { name: "Tree View", url: "https://www.w3.org/WAI/ARIA/apg/patterns/treeview/" },
+    apgPattern: { name: "Tree View", url: "https://www.w3.org/WAI/ARIA/apg/patterns/treeview/" },
     tabStops: 1,
     keymap: [
       { says: "Right opens it when it is closed", start: "tab", keys: ["ArrowRight"], expect: { attrs: { "ui-tree-item[value=docs]": { "aria-expanded": "true" } }, states: { "ui-tree-item[value=docs]:state(expanded)": true }, changes: 1 } },
@@ -82,8 +85,9 @@ export default defineComponent({
   ],
   behaviour: [
     "A parent is an item with a group part; only a parent carries aria-expanded and :state(expanded). The tree writes aria-level, aria-setsize and aria-posinset on it.",
-    "The row's tint and focus ring are drawn on a ::before as tall as the row, so they never cover the child items; the group is indented by one --tree-item-indent per level. Under `direction: rtl` the indent and the closed caret are mirrored.",
+    "The row's tint and focus ring are drawn on a ::before one --tree-item-ground-inset inside the row, so they never cover the child items and the ring is whole beside a tinted neighbour; the group is indented by one --tree-item-indent per level. Under `direction: rtl` the indent and the closed caret are mirrored.",
     "In Chromium's accessibility tree an open parent's name is its own label, without its child items' text (a reviewer's probe, once); Firefox's and WebKit's trees were not read, and no test reads it.",
     "A label wider than its row stays on one line and is cut with an ellipsis; the whole label is still its text and its name.",
+    "Before the script runs, a group is drawn by the `expanded` attribute, and the toggle's room is kept.",
   ],
 });

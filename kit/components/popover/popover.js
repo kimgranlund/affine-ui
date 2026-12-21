@@ -22,7 +22,7 @@
  */
 import { UIElement } from '../../core/element.js';
 import { signal } from '../../core/signals.js';
-import { anchorPopup, showPopup, hidePopup, onToggle } from '../../core/popup.js';
+import { anchorPopup, showPopup, hidePopup, onToggle, stepWidth, triggerOf, pinRoom } from '../../core/popup.js';
 import { disclosure } from '../../core/disclosure.js';
 import { dismissable } from '../../core/dismiss.js';
 
@@ -62,8 +62,7 @@ export class UIPopover extends UIElement {
     // The trigger: anchored and disclosed.
     this.effect(() => {
       this.#parsed.value;
-      const root = /** @type {Document | ShadowRoot} */ (this.getRootNode());
-      const t = this.for && typeof root.getElementById === 'function' ? /** @type {HTMLElement | null} */ (root.getElementById(this.for)) : null;
+      const t = triggerOf(this);
       this.#trigger = t;
       if (!t) return;
       const release = anchorPopup(this, t);
@@ -86,17 +85,19 @@ export class UIPopover extends UIElement {
         this.#held = false;
         this.hold(showPopup(this).catch(() => { this.open = false; }));
         // Shown at once, or not at all: a cancelled beforetoggle fires no toggle, so `open` is put back here.
-        if (this.matches(':popover-open')) this.#focusIn(); else this.open = false;
+        if (this.matches(':popover-open')) { stepWidth(this); this.#room(); this.#focusIn(); } else this.open = false;
       } else {
         this.#held ||= this.contains(this.ownerDocument.activeElement);
         this.hold(hidePopup(this).catch(() => {}));
       }
     });
+    // `for` or `side` changed while it is open: its room is read against the trigger, and at the side, it has now.
+    this.effect(() => { this.#parsed.value; this.for; this.side; if (this.matches(':popover-open')) this.#room(); });
     // The live state, not event.newState: a toggle is a task, and the state may have moved on since it was queued.
     this.use(() => onToggle(this, () => {
       const open = this.matches(':popover-open');
       if (this.open !== open) this.open = open;
-      if (!open) this.#refocus();
+      if (!open) { pinRoom(this, null); this.#refocus(); }
     }));
     this.listen(this, 'focusin', () => { this.#held = true; });
     this.effect(() => { this.state('open', this.open); });
@@ -109,7 +110,10 @@ export class UIPopover extends UIElement {
     });
   }
 
-  disconnectedCallback() { this.open = false; super.disconnectedCallback(); }
+  /** Its room read against its trigger, and followed while it is open (core/popup.js, D239); at side start or end there is no cap, so neither. */
+  #room() { pinRoom(this, ['start', 'end'].includes(this.getAttribute('side') ?? '') ? null : this, this.#trigger); }
+
+  disconnectedCallback() { pinRoom(this, null); this.open = false; super.disconnectedCallback(); }
 
   #flip() {
     const was = this.open;

@@ -42,18 +42,14 @@ export class UIAccordion extends UIElement {
       if (m.parentElement === this && m.localName === 'ui-disclosure' && m.hasAttribute('open')) this.#closeOthers(m);
     }, { capture: true });
     // Any other way a member opens (a property write, its attribute) or arrives: the `open` attribute follows the property.
-    this.use(() => {
-      const observer = new MutationObserver((records) => {
-        let opened = null;
-        for (const r of records) {
-          const t = /** @type {any} */ (r.target);
-          if (r.type === 'attributes' && t.parentElement === this && t.localName === 'ui-disclosure' && t.hasAttribute('open')) opened = t;
-        }
-        if (opened) this.#closeOthers(opened);
-        else if (records.some((r) => r.type === 'childList')) this.#one();
-      });
-      observer.observe(this, { childList: true, attributes: true, subtree: true, attributeFilter: ['open'] });
-      return () => observer.disconnect();
+    this.observe(this, { childList: true, attributes: true, subtree: true, attributeFilter: ['open'] }, (records) => {
+      let opened = null;
+      for (const r of records) {
+        const t = /** @type {any} */ (r.target);
+        if (r.type === 'attributes' && t.parentElement === this && t.localName === 'ui-disclosure' && t.hasAttribute('open')) opened = t;
+      }
+      if (opened) this.#closeOthers(opened);
+      else if (records.some((r) => r.type === 'childList')) this.#one();
     });
   }
 }
