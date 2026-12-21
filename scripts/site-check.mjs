@@ -40,7 +40,7 @@ export const HEADS = {
   casts: ['Token', '10', '14', '22', 'Layers', 'Used for'], materials: ['Material', 'Lighting', 'Transmission', 'Delineation', 'What it does'], reliefs: ['Relief', 'Shown by', 'Read by'],
   'cast-layers': ['Layer', 'Drop', 'Blur', 'Spread', 'Light', 'Dark'], paint: ['Token', 'Value', 'Note'], 'theme-sets': ['Input', 'What it sets'], 'theme-inputs': ['Theme', 'Input', 'Value', 'Reason'],
   // the Compose tab, from compose/registry.json
-  'compose-edits': ['Command', 'Function', 'Line', 'What it does'], 'compose-reads': ['Command', 'Function', 'Line', 'What it does'], 'compose-history': ['Command', 'Function', 'Line', 'What it does'], 'compose-steps': ['Step', 'Undone by', 'Arguments', 'What it does'],
+  'compose-edits': ['Command', 'Function', 'Line', 'What it does'], 'compose-reads': ['Command', 'Function', 'Line', 'What it does'], 'compose-history': ['Command', 'Function', 'Line', 'What it does'], 'compose-steps': ['Step', 'Undone by', 'Arguments', 'What it does'], 'compose-types': ['Type', 'Shape', 'What it is'],
 };
 
 /** A line such as `4F - 26` or `F - 9` at a text size F, read by a pattern of its own (the page's evaluator reads the formulas). */
@@ -340,8 +340,13 @@ export function expected({ catalog, components, patterns, blocks, shells, tokens
     };
     const fn = (c) => { const [w, ...more] = c.words; const n = w + more.map((x) => x[0].toUpperCase() + x.slice(1)).join(''); return c.effect === 'read' ? `read.${n}()` : `${n}()`; };
     const rowsOf = (id, keepIt) => compose.commands.filter(keepIt).map((c) => [c.name, fn(c), spelled(c), once(id, c.example ? `${c.summary} For example \`${c.example}\`.` : c.summary)]);
+    // the document's types: each typedef line of compose/document.js and session.js (each one line there), read by its own pattern; an import alias is not a type; Doc and Result first
+    const typeRows = (compose.types ?? []).flatMap((src) => src.split('\n').flatMap((l) => { const m = /@typedef \{(.*)\} (\w+)(.*)$/.exec(l); return m && !m[1].startsWith('import(') ? [[m[2], m[1].trim(), m[3].replace(/\*\/\s*$/, '').trim()]] : []; }));
+    const typesOf = () => [...['Doc', 'Result'].flatMap((n) => typeRows.filter((r) => r[0] === n)), ...typeRows.filter((r) => r[0] !== 'Doc' && r[0] !== 'Result')].map(([n, t, w]) => [n, t, once('compose-types', w)]);
+    const typesTable = typesOf();
+    const ex = compose.example;
     const stepsOf = () => (compose.ops ?? []).map((op) => [op.name, op.inverse ?? '', Object.keys(op.args?.properties ?? {}).map((k) => ((op.args.required ?? []).includes(k) ? k : `${k}?`)).join(', '), once('compose-steps', op.summary ?? '')]);
-    out['/compose'] = { page: info('Compose', 'Compose', LAYERS.compose), tables: keep({ 'compose-edits': rowsOf('compose-edits', (c) => c.effect === 'edit'), 'compose-reads': rowsOf('compose-reads', (c) => c.effect === 'read'), 'compose-history': rowsOf('compose-history', (c) => c.effect !== 'edit' && c.effect !== 'read'), 'compose-steps': stepsOf() }) };
+    out['/compose'] = { page: info('Compose', 'Compose', LAYERS.compose, { codes: ex ? [ex.lines.join('\n'), JSON.stringify(ex.document, null, 2), ex.show.markup] : [] }), tables: keep({ 'compose-types': typesTable, 'compose-edits': rowsOf('compose-edits', (c) => c.effect === 'edit'), 'compose-reads': rowsOf('compose-reads', (c) => c.effect === 'read'), 'compose-history': rowsOf('compose-history', (c) => c.effect !== 'edit' && c.effect !== 'read'), 'compose-steps': stepsOf() }) };
   }
   // home
   const height = tokens.find((g) => g.id === 'control')?.derived.find((d) => d.name === '--control-height');
@@ -1150,7 +1155,7 @@ export const SIZE_TWIN = {
   primitives: ['token', 'wide', 'fill'], palettes: ['name', 'fill'],
   casts: ['wide', 'hug', 'hug', 'hug', 'hug', 'fill'], materials: ['wide', 'wide', 'wide', 'wide', 'fill'], reliefs: ['name', 'name', 'fill'], 'cast-layers': ['fill', 'hug', 'hug', 'hug', 'wide', 'wide'],
   paint: ['token', 'widest', 'fill'], 'theme-sets': ['name', 'fill'], 'theme-inputs': ['name', 'name', 'wide', 'fill'],
-  'compose-edits': ['name', 'name', 'fill', 'fill'], 'compose-reads': ['name', 'name', 'fill', 'fill'], 'compose-history': ['name', 'name', 'fill', 'fill'], 'compose-steps': ['name', 'name', 'fill', 'fill'],
+  'compose-edits': ['name', 'name', 'fill', 'fill'], 'compose-reads': ['name', 'name', 'fill', 'fill'], 'compose-history': ['name', 'name', 'fill', 'fill'], 'compose-steps': ['name', 'name', 'fill', 'fill'], 'compose-types': ['name', 'fill', 'fill'],
 };
 /** A table's modes as spans, `[beside, folded]`, by the rule written a second time; a list it cannot resolve gives its problem as a string instead. */
 export const spansTwin = (modes) => {

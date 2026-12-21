@@ -33,7 +33,7 @@ import { diff, diffLines, size } from './diff.js';
 import { decide, actOf, missing, surfacesWith, SETTINGS } from './policy.js';
 
 /** @typedef {import('./document.js').Doc} Doc @typedef {import('./ops.js').Step} Step */
-/** @typedef {{ ok: boolean, line: string, kind: 'read' | 'applied' | 'proposed' | 'plan' | 'refused' | 'undone' | 'redone', text?: string, ids?: string[], data?: any, diff?: any, steps?: Step[], would?: string, reason?: string, proposal?: string, minted?: string[], error?: { code: string, message: string, teach?: string }, findings?: any[] }} Result */
+/** @typedef {{ ok: boolean, line: string, kind: 'read' | 'applied' | 'proposed' | 'plan' | 'refused' | 'undone' | 'redone', text?: string, ids?: string[], data?: any, diff?: any, steps?: Step[], would?: string, reason?: string, proposal?: string, minted?: string[], error?: { code: string, message: string, teach?: string }, findings?: any[] }} Result   what every command returns, at every door; `teach` is a line that would have worked */
 
 /** The session's own rows: they act on the history and the proposals, not on the document through a compile. */
 const OWN = [

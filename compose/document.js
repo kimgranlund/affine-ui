@@ -17,16 +17,16 @@
 
 /**
  * @typedef {{ text?: string, attrs?: Record<string, string>, each?: string }} Bind   paths into the data; `each` repeats the node per item, read below it as `$item`
- * @typedef {{ id: string, parent: string, tag: string, attrs: Record<string, string | true>, children: string[], bind?: Bind }} ElementNode
- * @typedef {{ id: string, parent: string, text: string }} TextNode
- * @typedef {ElementNode | TextNode} Node
+ * @typedef {{ id: string, parent: string, tag: string, attrs: Record<string, string | true>, children: string[], bind?: Bind }} ElementNode   an element: its tag, its attributes (`true` a bare one) and its children's ids, in order
+ * @typedef {{ id: string, parent: string, text: string }} TextNode   a run of text inside an element
+ * @typedef {ElementNode | TextNode} Node   what `nodes` holds, by id; `parent` is an element's id or its screen's
  * @typedef {{ attrs?: Record<string, string | true | null>, text?: string, hidden?: boolean }} Patch   what a screen state changes on one node
- * @typedef {{ patches: Record<string, Patch>, data: Record<string, unknown> }} State
- * @typedef {{ id: string, name: string, children: string[], states: Record<string, State> }} Screen
+ * @typedef {{ patches: Record<string, Patch>, data: Record<string, unknown> }} State   one state of a screen (error, empty, loading): a patch per node it changes, and data of its own
+ * @typedef {{ id: string, name: string, children: string[], states: Record<string, State> }} Screen   a screen: its name, its top nodes' ids in order and its states by name
  * @typedef {{ id: string, from: string, on: string, to: string, state?: string }} Flow   `from` a node, `on` its event, `to` a screen, in `state`
  * @typedef {{ id: string, tokens: Record<string, string> }} Theme   a theme of tokens/themes and the constants changed over it
- * @typedef {{ format: 1, name: string, theme: Theme, data: Record<string, unknown>, screens: Screen[], nodes: Record<string, Node>, flows: Record<string, Flow> }} Doc
- * @typedef {{ id: string, tag: string, attrs?: Record<string, string | true>, children?: Tree[], bind?: Bind } | { id: string, text: string }} Tree
+ * @typedef {{ format: 1, name: string, theme: Theme, data: Record<string, unknown>, screens: Screen[], nodes: Record<string, Node>, flows: Record<string, Flow> }} Doc   the document: plain data, never changed in place; a screen, a node and a flow share one id space
+ * @typedef {{ id: string, tag: string, attrs?: Record<string, string | true>, children?: Tree[], bind?: Bind } | { id: string, text: string }} Tree   a node with what is inside it, as `insert` and the insertTree step take it
  */
 
 export const FORMAT = 1;
