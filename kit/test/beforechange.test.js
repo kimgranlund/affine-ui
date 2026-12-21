@@ -44,7 +44,7 @@
 import { stage, eq, test, mount } from './harness.js';
 import { BEFORECHANGE, withSource } from '../core/change.js';
 import * as toggle from './beforechange/toggle.js';
-import * as text from './beforechange/text.js';
+import * as text from './beforechange/text-field.js';
 import * as slider from './beforechange/slider.js';
 import * as select from './beforechange/select.js';
 import * as radio from './beforechange/radio.js';
@@ -58,7 +58,7 @@ const families = [toggle, text, slider, select, radio];
   const registry = await (await fetch(new URL('../components/registry.ts', import.meta.url))).text();
   const covered = new Set(families.flatMap((f) => Object.keys(f.agents)));
   for (const [, id] of registry.matchAll(/from '\.\/([\w-]+)\/\1\.manifest\.ts'/g)) {
-    if (covered.has(`ui-${id}`) || ['toggle', 'text', 'slider', 'select', 'radio'].includes(id)) continue;
+    if (covered.has(`ui-${id}`) || ['toggle', 'text-field', 'slider', 'select', 'radio'].includes(id)) continue;
     const url = new URL(`./beforechange/${id}.js`, import.meta.url);
     if ((await fetch(url, { method: 'HEAD' })).ok) families.push(await import(url.href));
   }
@@ -156,8 +156,10 @@ const refused = async (row) => {
 
 for (const family of families) {
   for (const row of family.default) {
-    if (row.only !== 'refused') await test(`beforechange: ${row.name}, allowed`, () => allowed(row));
-    if (row.changes.length) await test(`beforechange: ${row.name}, refused`, () => refused(row));
+    // A family may wrap each row (`around(fn)`): the carousel's rows ask for reduced motion, so a scroll is at once and no row waits out a glide.
+    const around = family.around ?? ((fn) => fn());
+    if (row.only !== 'refused') await test(`beforechange: ${row.name}, allowed`, () => around(() => allowed(row)));
+    if (row.changes.length) await test(`beforechange: ${row.name}, refused`, () => around(() => refused(row)));
   }
   for (const [tag, expected] of Object.entries(family.agents)) {
     await test(`beforechange: ${tag}'s static agent, and an agent row for each of its actions`, async () => {
@@ -185,12 +187,12 @@ await test('beforechange: ui-radio-group: RadioContext select(value) with one ar
   await group.settled;
   eq([group.value, heard], ['free', [[BEFORECHANGE, 'free', 'team', 'imperative', 'programmatic'], ['input'], ['change']]], 'selected, through the change path');
 });
-await test('beforechange: every kit control with a static agent is in a family\'s agents', async () => {
+await test('beforechange: every kit control whose static agent has a key is in a family\'s agents', async () => {
   const registry = await (await fetch(new URL('../components/registry.ts', import.meta.url))).text();
   const ids = [...registry.matchAll(/from '\.\/([\w-]+)\/\1\.manifest\.ts'/g)].map((m) => m[1]);
   eq(ids.length > 10, true, `the registry's folders are read (${ids.length})`);
   const listed = families.flatMap((f) => Object.keys(f.agents));
-  const agents = ids.map((id) => `ui-${id}`).filter((tag) => customElements.get(tag)?.agent != null);
-  eq(agents.filter((tag) => !listed.includes(tag)), [], 'a tag whose class has a static agent and no rows family lists it');
+  const agents = ids.map((id) => `ui-${id}`).filter((tag) => customElements.get(tag)?.agent?.key != null);  // a change key: an agent with state and actions only (a popup's `open`) fires no beforechange and needs no rows
+  eq(agents.filter((tag) => !listed.includes(tag)), [], 'a tag whose class has a static agent with a key and no rows family lists it');
 });
 stage.replaceChildren();

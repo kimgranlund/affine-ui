@@ -3,7 +3,7 @@ import { defineComponent } from '../../manifest.ts';
 const files = "<ui-tree aria-label=\"Files\" value=\"docs\"><ui-tree-item value=\"docs\">Docs<div data-part=\"group\"><ui-tree-item value=\"guide\">Guide</ui-tree-item><ui-tree-item value=\"api\">API</ui-tree-item></div></ui-tree-item><ui-tree-item value=\"readme\">Readme</ui-tree-item><ui-tree-item value=\"license\">License</ui-tree-item></ui-tree>";
 const open = files.replace('<ui-tree-item value="docs">', '<ui-tree-item value="docs" expanded>');
 
-/** <ui-tree>. Authoring and consuming rules: ../../CLAUDE.md */
+/** <ui-tree>. Authoring and consuming rules: ../../CONTEXT.md */
 export default defineComponent({
   id: "tree",
   tag: "ui-tree",
@@ -16,8 +16,8 @@ export default defineComponent({
   use: "A hierarchy a person opens level by level and picks one item from: files, a table of contents, nested categories.",
   status: "experimental",
   props: [
-    { name: "value", type: "string", default: "", note: "The value of the selected item; empty selects none.", role: "state" },
-    { name: "disabled", type: "boolean", default: false, note: "No tab stop; nothing moves, opens or selects, and every item reads as disabled.", role: "state" },
+    { name: "value", type: "string", default: "", note: "The value of the selected item; empty selects none.", purpose: "state" },
+    { name: "disabled", type: "boolean", default: false, note: "No tab stop; nothing moves, opens or selects, and every item reads as disabled.", purpose: "state" },
   ],
   children: [
     { part: "", by: "author", what: "The top-level ui-tree-item elements; their children sit in each item's group part.", accepts: ["option"], count: "many" },
@@ -39,8 +39,8 @@ export default defineComponent({
   tokens: [],
   colors: [],
   properties: [
-    { name: "--tree-focus-ring", default: "var(--focus-ring, 2px solid deepskyblue)", note: "Drawn on the active item's row while the tree has visible focus." },
-    { name: "--tree-focus-offset", default: "-2px", note: "Inside the row, so a neighbour row does not cover it." },
+    { name: "--tree-focus-ring", default: "var(--color-focus-ring, 2px solid steelblue)", note: "Drawn on the active item's row while the tree has visible focus." },
+    { name: "--tree-focus-offset", default: "0px", note: "On the element's own edge by default (D66); a negative value draws it inside, where a clipping ancestor or a neighbour cannot cover it." },
   ],
   a11y: {
     role: "tree (on the element)",
@@ -53,7 +53,7 @@ export default defineComponent({
       "Enter and Space select the active item",
       "A letter moves to the first visible item whose label starts with what was typed; the same letter again steps to the next",
     ],
-    pattern: { name: "Tree View", url: "https://www.w3.org/WAI/ARIA/apg/patterns/treeview/" },
+    apgPattern: { name: "Tree View", url: "https://www.w3.org/WAI/ARIA/apg/patterns/treeview/" },
     tabStops: 1,
     keymap: [
       { says: "Down and Up move to the next and previous visible item", start: "tab", keys: ["ArrowDown"], expect: { active: "ui-tree-item[value=readme]", changes: 0 } },

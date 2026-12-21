@@ -1,0 +1,48 @@
+/* <ol class="trace">: the trace pattern (D152), the steps an agent took, one row each. A step with detail is a ui-disclosure whose summary is the row; a step with none is a row of its own (data-part="row"),
+   the same height and the same ends. A row is one control height tall, its parts centred on it: a status icon (or a spinner while it runs), the name, which ellipsizes, an outcome badge on a failed or stopped step,
+   and the time, muted, on one line, which never shrinks (its minimum width is its text). The caret is at the trailing end (D163), after the time: closed it points down, open up. It is set by plain rules on the disclosure's caret, not its public properties (the kit never sets another component's public name): its margin-inline is `auto` at the start,
+   and an auto margin beats the grid's justify-self, so the caret goes to the end. The row's end keeps the caret's slot also in a row with no caret, so every time lines up.
+   The panel's content starts at the name's text start (D112): the row's start inset, the icon's slot and the gap. A thinking step's panel holds a div.prose with data-tone="muted" (D156); this sheet sets that prose's colour.
+   The rows touch: they are controls with a ground of their own under the pointer, and the list has no gap between them.
+   Source of this pattern's look. Contract: trace.manifest.ts. A page links this file after the CSS of the components inside it; see kit/patterns/CONTEXT.md. */
+
+@layer kit {
+  /* tokens */
+  ol.trace {
+    --_pattern-trace-height: var(--pattern-trace-height, var(--control-height, 2.375em));
+    --_pattern-trace-inset: var(--pattern-trace-inset, var(--control-margin, 0.4375em));
+    --_pattern-trace-icon-size: var(--pattern-trace-icon-size, var(--control-slot, 1.5em));
+    --_pattern-trace-gap: var(--pattern-trace-gap, var(--control-gutter, 0.4375em));
+    --_pattern-trace-end: var(--pattern-trace-end, calc(var(--control-margin, 0.4375em) + var(--control-slot, 1.5em) + var(--control-gutter, 0.4375em)));
+    --_pattern-trace-name-fg: var(--pattern-trace-name-fg, var(--color-ink, black));
+    --_pattern-trace-time-fg: var(--pattern-trace-time-fg, var(--color-muted, dimgray));
+    --_pattern-trace-done-fg: var(--pattern-trace-done-fg, var(--color-faint, darkgray));
+    --_pattern-trace-failed-fg: var(--pattern-trace-failed-fg, var(--color-critical, indianred));
+    --_pattern-trace-stopped-fg: var(--pattern-trace-stopped-fg, var(--color-muted, dimgray));
+    --_pattern-trace-thinking-fg: var(--pattern-trace-thinking-fg, var(--color-muted, dimgray));
+  }
+  /* A list with no markers, its rows one under the other with no gap. */
+  ol.trace { box-sizing: border-box; display: flex; flex-direction: column; min-width: 0; margin: 0; padding: 0; list-style: none; }
+  ol.trace > li { display: block; min-width: 0; margin: 0; padding: 0; }
+  /* The disclosure's own public properties, on the disclosure: the summary's text starts one inset in and its end keeps the caret's slot; the panel's content starts under the name's text and stops one inset from the end.
+     The caret at the trailing end (D163): an auto margin at its start beats the grid's justify-self, one inset at its end. Closed it points down, open up, in both directions (under rtl the open turn is written negative, since the component mirrors it). */
+  ol.trace > li > ui-disclosure { --disclosure-summary-min-height: var(--_pattern-trace-height); --disclosure-summary-padding-inline: var(--_pattern-trace-inset) var(--_pattern-trace-end);
+    --disclosure-panel-padding-inline-start: calc(var(--_pattern-trace-inset) + var(--_pattern-trace-icon-size) + var(--_pattern-trace-gap)); --disclosure-panel-padding-inline-end: var(--_pattern-trace-inset);
+    --disclosure-caret-margin-inline: auto var(--_pattern-trace-inset); --disclosure-caret-margin-block: calc((var(--_pattern-trace-height) - var(--_pattern-trace-icon-size)) / 2);
+    --disclosure-caret-rotate: 0deg; --disclosure-open-caret-rotate: 180deg; }
+  ol.trace:dir(rtl) > li > ui-disclosure { --disclosure-open-caret-rotate: -180deg; }
+  /* The status icon's colour by progress: the spinner draws its own. */
+  ol.trace > li[data-progress="done"] :is([data-part="summary"], [data-part="row"]) > [data-part="icon"] { color: var(--_pattern-trace-done-fg); }
+  ol.trace > li[data-progress="failed"] :is([data-part="summary"], [data-part="row"]) > [data-part="icon"] { color: var(--_pattern-trace-failed-fg); }
+  ol.trace > li[data-progress="stopped"] :is([data-part="summary"], [data-part="row"]) > [data-part="icon"] { color: var(--_pattern-trace-stopped-fg); }
+  /* The row: a summary or a row of its own, a flex line one control tall, the parts centred on it. */
+  ol.trace > li > ui-disclosure > [data-part="summary"], ol.trace > li > [data-part="row"] {
+    box-sizing: border-box; display: flex; align-items: center; gap: var(--_pattern-trace-gap); min-width: 0; }
+  ol.trace > li > [data-part="row"] { min-height: var(--_pattern-trace-height); padding-inline: var(--_pattern-trace-inset) var(--_pattern-trace-end); color: var(--_pattern-trace-name-fg); }
+  ol.trace > li :is([data-part="summary"], [data-part="row"]) > [data-part="name"] { flex: 1 1 auto; min-width: 0; overflow: clip; text-overflow: ellipsis; white-space: nowrap; }
+  ol.trace > li :is([data-part="summary"], [data-part="row"]) > [data-part="time"] { color: var(--_pattern-trace-time-fg); white-space: nowrap; }
+  /* The detail: the content under the name, and a thinking step's prose, muted. */
+  ol.trace > li > ui-disclosure > [data-part="panel"] { display: flex; flex-direction: column; align-items: stretch; gap: var(--_pattern-trace-gap); min-width: 0; }
+  ol.trace > li > ui-disclosure > [data-part="panel"] > div.prose[data-tone="muted"] { color: var(--_pattern-trace-thinking-fg); }
+  ol.trace[hidden], ol.trace > li[hidden], ol.trace > li > [data-part][hidden] { display: none; }
+}

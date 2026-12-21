@@ -1,19 +1,63 @@
-/* <block-index>: an index table whose rows are one Tab stop, filtered by an optional search, each row showing a live preview beside it.
-   It lays out its regions in a column: the search, one row gap, the table; the preview is a popover in the top layer (the preview recipe).
-   The focused row has the focus ring inside its box (a negative offset), so a part that scrolls sideways around the table does not cut it.
-   The preview button is for a pointer that cannot hover: where one can, it is not drawn. No shadow anywhere. Contract: index.manifest.ts. */
+/* <block-index>: an index table whose rows are one Tab stop, filtered by an optional search, each row showing a live preview on a stage beside the list,
+   or floating over the rows where there is no room for a stage. Contract: index.manifest.ts. No shadow under Flat; a material that casts gives the stage one (L-062).
+   It is a grid of two tracks: the list (the search, one row gap, the table) and the stage beside the table. The list is --block-index-list-width (a sidebar
+   by default; the site: three page columns) and the stage the rest of the block, where the rest holds the preview's least width (9H) and the list is at
+   least --block-index-list-min; else the stage's track is 0 and the list takes the whole width: a clamp, so the switch follows the text size with no
+   query and no number to choose. The stage is the other ground, sticky and as tall as the view (a property), with the shown row at its top start: its
+   caption over its specimen, which has no box of its own, as wide as it wants between the preview's least width and the stage less its padding.
+   The block reads the stage's drawn width to decide where a preview opens (block-index.js), and while it has a stage (state staged) the list is a column
+   of names: a row draws its first cell only, the cell that holds its link, and every other cell is not drawn (its text is on the stage as the caption).
+   The focused row has the focus ring on its edge (no offset, D66); the row
+   whose preview is open is filled with the tint, as a row under the pointer is (the index pattern).
+   The preview button is for a pointer that cannot hover: where one can, it is not drawn. */
 
 @layer kit {
   /* tokens */
   block-index {
-    --_block-index-gap: var(--block-index-gap, var(--row-gap, 0.875em));
-    --_block-index-focus-ring: var(--block-index-focus-ring, var(--focus-ring, 2px solid deepskyblue));
-    --_block-index-focus-offset: var(--block-index-focus-offset, -2px);
+    --_block-index-gap: var(--block-index-gap, var(--control-row-gap, 0.875em));
+    --_block-index-focus-ring: var(--block-index-focus-ring, var(--color-focus-ring, 2px solid steelblue));
+    --_block-index-focus-offset: var(--block-index-focus-offset, 0px);
+    --_block-index-list-width: var(--block-index-list-width, var(--layout-sidebar-width, 17em));
+    --_block-index-list-min: var(--block-index-list-min, 0px);
+    --_block-index-stage-min: var(--block-index-stage-min, calc(9 * var(--control-height, 2.375em)));
+    --_block-index-stage-block-size: var(--block-index-stage-block-size, 100vh);
+    --_block-index-stage-padding: var(--block-index-stage-padding, var(--control-margin, 0.4375em));
+    --_block-index-stage-bg: var(--block-index-stage-bg, var(--materials-relief-lifted-ground, var(--color-over-1, white)));
+    --_block-index-current-bg: var(--block-index-current-bg, var(--color-tint, paleturquoise));
+    --_block-index-stage-shadow: var(--block-index-stage-shadow, var(--materials-relief-lifted-shadow, none));
+    --_block-index-stage-filter: var(--block-index-stage-filter, var(--materials-relief-lifted-filter, none));
   }
-  block-index { display: flex; flex-direction: column; gap: var(--_block-index-gap); min-width: 0; box-shadow: none; }
-  /* Only the root sets display: its parts and rows are hidden by the browser's own [hidden] rule. */
-  block-index[hidden] { display: none !important; }
-  block-index > [data-part="search"] { align-self: stretch; }
+  /* The stage's track: the rest (100% less the list) where the rest holds the stage's least width and the list its own, else 0. The list's track takes what the stage leaves. */
+  block-index { display: grid; grid-template-columns: minmax(0, 1fr) clamp(0px, calc(min(100% - var(--_block-index-list-width) - var(--_block-index-stage-min), var(--_block-index-list-width) - var(--_block-index-list-min)) * 99999), calc(100% - var(--_block-index-list-width)));
+    column-gap: 0; row-gap: var(--_block-index-gap); align-items: start; min-width: 0; box-shadow: none; }
+  /* Only the root and the stage set display: the other parts and the rows are hidden by the browser's own [hidden] rule. */
+  block-index[hidden], block-index > [data-part="stage"][hidden] { display: none !important; }
+  /* The list: the search on the first row, the table under it (on the first row with no search drawn); the stage beside the table. */
+  block-index > :not([data-part="stage"]) { grid-column: 1; min-width: 0; }
+  block-index > [data-part="search"] { grid-row: 1; }
+  block-index > :is(table[data-part="table"], [data-part="stage"]) { grid-row: 1; }
+  block-index:has(> [data-part="search"]:not([hidden])) > :is(table[data-part="table"], [data-part="stage"]) { grid-row: 2; }
+  /* Staged, the list is a column of names: each row draws its first cell (its link's) only, and the table keeps to the list's width, whatever least width its pattern gives it. */
+  /* The layout is auto while staged: WebKit keeps a fixed layout's column widths from before its cells were hidden, and reads a width from a head cell
+     that is display: none; an auto layout counts only the cells drawn, so the name column takes the list. */
+  block-index:state(staged) > table[data-part="table"] { min-inline-size: 0; table-layout: auto; }
+  block-index:state(staged) > table[data-part="table"] > :is(thead, tbody, tfoot) > tr > :not(:first-child) { display: none; }
+  /* The stage: no padding (its track may be 0, and its width tells the block whether it is drawn); what it shows keeps one stage padding from its edges. */
+  block-index > [data-part="stage"] { grid-column: 2; position: sticky; top: 0; align-self: start; box-sizing: border-box; min-width: 0;
+    block-size: min(var(--_block-index-stage-block-size), 100%); display: grid; grid-template-columns: minmax(0, 1fr); place-items: start; background: var(--_block-index-stage-bg); box-shadow: var(--_block-index-stage-shadow); backdrop-filter: var(--_block-index-stage-filter); }
+  /* Its fills, for what sits on it (D80): the region level's rung, over-1, and the rungs one up and one down. */
+  block-index > [data-part="stage"] { --color-fill: var(--color-over-1); --color-fill-up: var(--color-over-2); --color-fill-down: var(--color-mid); }
+  /* On the stage the preview is in flow (the block takes its popover attribute off while it shows): a group filling the part of the stage that is in the
+     window (and in a scrolling ancestor, as the site's modal) less one stage padding on each side, the caption at its top start and the specimen centred in the
+     rest (the user, 2026-11-30). The block's script sets the group's block size to that part at each open, scroll and resize (block-index.js); the block size
+     here is the answer for a stage that fills its view. The group is sticky, so where the stage's top is low in the view (Home, whose index comes last) it
+     starts at the stage's top, and at the list's end it stays under the view's top, inside the stage either way. The block fills it with the row's caption and
+     the specimen (the preview pattern's parts); the specimen is drawn with no box of its own (no ground, edge, radius, padding or shadow). */
+  block-index > [data-part="stage"] > .preview:not([popover]) { position: sticky; inset-block: var(--_block-index-stage-padding); margin: 0; margin-block-start: var(--_block-index-stage-padding); margin-inline-start: var(--_block-index-stage-padding);
+    inline-size: calc(100% - 2 * var(--_block-index-stage-padding)); block-size: min(100% - 2 * var(--_block-index-stage-padding), var(--_block-index-stage-block-size) - 2 * var(--_block-index-stage-padding)); grid-template-rows: auto minmax(0, 1fr); }
+  block-index > [data-part="stage"] > .preview:not([popover]) > [data-part="card"] { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; backdrop-filter: none; place-self: center; max-inline-size: 100%; }
+  /* The row whose preview is open, and the focused row (one with no preview too), are filled: every cell (:nth-child(n) matches each, and outweighs the grid table's first and last cell rule, whose background shorthand resets the colour). */
+  block-index > table[data-part="table"] > tbody > tr:is([data-previewed], :focus-within) > :is(th, td):nth-child(n) { background-color: var(--_block-index-current-bg); }
   block-index > table > tbody > tr:has(:focus-visible) { outline: var(--_block-index-focus-ring); outline-offset: var(--_block-index-focus-offset); }
   block-index > table > tbody > tr > * > a[href]:focus-visible { outline: none; }
   @media (hover: hover) { block-index > table > tbody > tr [data-part="preview-button"] { display: none; } }

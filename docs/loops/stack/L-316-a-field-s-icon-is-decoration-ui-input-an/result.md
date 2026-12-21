@@ -1,0 +1,19 @@
+# L-316 result
+
+Where: in `ui-icon` (`icon.js`), not in the controls. One rule covers every text control and any icon a page writes.
+
+Before: the host had no role and no name, and its drawn glyph was already aria-hidden, so an icon built from a registered or fetched name was ignored by the accessibility tree. Exposed: an author's own svg inside the icon without aria-hidden, and an `aria-label` on the host (a name on a role-less element). Nothing said the host was decoration.
+After: the host writes `aria-hidden="true"` on itself unless it or something inside has `aria-label`, `aria-labelledby` or `title`, or the page wrote its own `aria-hidden` (never overwritten; only its own write is removed, and follows later changes by a MutationObserver). A named icon stays exposed (no role added: a pick, not confirmed; a role of img on a named icon is not built).
+
+Manifests: field (hidden layout sentence, new example "Work email" with `envelope-simple`, registered in `demo/icons.js`), input, number, combobox icon parts, icon `a11y.name`. The date picker's manifest takes no icon, so unchanged. No new props.
+
+Tests (`kit/test/input.test.js`, `kit/test/field.test.js`): hidden in input, number, combo box and date picker; name is the label's text; named icon exposed; own aria-hidden kept; gaining and losing a name.
+Mutations (snapshot copies, `check.mjs --only input,field`), red in chromium, firefox and webkit each: hiding removed (both tests); `named` forced false (named icon exposed, both tests); `own` forced false (page's aria-hidden, field test).
+Ran: `stack.mjs test L-316 --only input,field,number,combobox,date-picker,icon,pages`: 1385 passes, green (WebKit ran, session unlocked).
+Not run: a real accessibility tree read (tests read `aria-hidden`); the full check. Validator rule: none needed, `field-needs-label` already refuses an icon-only field. Pick: the conformance gate and `npm run build` were not run here.
+
+## Review
+
+Moved unchanged from `docs/STATE.md` by L-280.
+
+- **The review of L-316 (2026-12-11, at df58de0e)** failed it; L-316 is in `green-128`, not yet released. Blocking: `ui-icon` hides itself unless an `aria-label`, `aria-labelledby` or `title` names it, so a control named by what its icon holds loses its name (Chromium's tree, base against head: a button holding an icon with svg `<text>`, a text glyph, clipped text or an `img alt` named "Tx", "×", the text or the alt, now ""; the same in Firefox and WebKit by `ariaSnapshot`; the first is the manifest's own "an svg of the author's own"). Held: the demo's 45 icons all hidden, its tree, `ariaSnapshot` and the agent's snapshot identical to the base in three engines; icon buttons named by their own or the icon's label, svg title or aria-label keep it; links, tabs, options, alerts, menus unchanged; the calendar's and carousel's marks do not use `ui-icon`. Notes: a focusable icon (`tabindex="0"` with a tooltip) is hidden yet focusable; a page's own `aria-hidden="true"` written over the kit's is removed when the icon is later named; a copy of an upgraded icon keeps the kit's `aria-hidden` with no memory (D131's kind); four lines held by nothing (the `#hid` reset, `childList` and `subtree`, three naming alternatives, `aria-hidden` in the filter); the two new tests' name cells cannot fail; at 5,000 icons mount costs 20 to 50 ms more in Chromium and Firefox; sentences in the icon manifest (40) and `icon.js` (11), `result.md`, the field test and the queue title (corrected). A named icon's role (`generic`, as before) is unchanged. Fixed in L-319: an icon stays exposed when its content, a role, a description or a tab stop can name or reach it; a page's own `aria-hidden` kept in every order; copies, a removal and a write while detached stated as limits; the four review rows keep their names in Chromium's tree; its learning in `.claude/rules/own-writes.md`. The input and field name cells still cannot fail on the icon. Not reviewed.

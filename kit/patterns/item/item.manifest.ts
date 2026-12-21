@@ -1,0 +1,52 @@
+import { definePattern } from '../../manifest.ts';
+
+/** <div class="item">. Authoring and consuming rules: ../CONTEXT.md */
+export default definePattern({
+  id: "item",
+  summary: "A row: media, a title with a description, and actions. One line of text beside an icon makes it a control height; so does a ui-button size=\"sm\" in the actions, where a default one, a control height itself, makes a one-line row taller.",
+  use: "For a row in a list of things that each have a title, a line of description and actions of their own: a member, a file, a setting.",
+  avoid: [
+    { when: "The rows are an agent's steps in one chat turn", instead: "ol.trace", why: "A trace shows each step's progress and folds its detail, in the order the agent worked." },
+    { when: "The rows are named entries a person scans in columns and opens", instead: "table.index", why: "An index lines its columns up and keeps each row one control tall." },
+  ],
+  status: "experimental",
+  element: "div",
+  selector: "div.item",
+  css: "item.css",
+  script: null,
+  exports: [],
+  children: [
+    { part: "media", by: "author", what: "An icon, an avatar or a figure marked data-part=\"media\", first. Optional." },
+    { part: "content", by: "author", what: "A div marked data-part=\"content\" holding the title and the description." },
+    { part: "title", by: "author", what: "Inside the content: an element marked data-part=\"title\"." },
+    { part: "description", by: "author", what: "Inside the content: a p marked data-part=\"description\", under the title. Optional." },
+    { part: "actions", by: "author", what: "A div marked data-part=\"actions\", last, holding ui-button elements in a row: size=\"sm\" in a row with no description, so it stays one control tall; either size beside a title and a description. Optional." },
+  ],
+  tokens: ["--control-height", "--control-margin", "--control-border", "--control-text-edge", "--control-gutter", "--radius-control", "--type-label", "--type-line-label", "--control-row-gap", "--type-line-body", "--materials-relief-lifted-ground", "--materials-relief-lifted-edge", "--materials-relief-lifted-shadow", "--materials-relief-lifted-filter", "--materials-relief-lifted-lit", "--materials-relief-lifted-blend", "--materials-relief-lifted-shade"],
+  colors: ["--color-line", "--color-over-1", "--color-ink", "--color-muted", "--color-over-2", "--color-mid"],
+  properties: [
+    { name: "--pattern-item-padding-block", default: "calc(var(--control-margin, 0.4375em) - var(--control-border, 1px))" },
+    { name: "--pattern-item-padding-inline", default: "calc(var(--control-text-edge, 0.875em) - var(--control-border, 1px))" },
+    { name: "--pattern-item-gap", default: "var(--control-gutter, 0.4375em)" },
+    { name: "--pattern-item-radius", default: "var(--radius-control, 0.625em)" },
+    { name: "--pattern-item-border-width", default: "var(--control-border, 1px)" },
+    { name: "--pattern-item-border-color", default: "var(--materials-relief-lifted-edge, var(--color-line, gainsboro))" },
+    { name: "--pattern-item-bg", default: "var(--materials-relief-lifted-ground, var(--color-over-1, white))" },
+    { name: "--pattern-item-fg", default: "var(--color-ink, black)" },
+    { name: "--pattern-item-title-line-height", default: "var(--type-line-body, 1.5em)" },
+    { name: "--pattern-item-title-font-weight", default: "600" },
+    { name: "--pattern-item-description-fg", default: "var(--color-muted, dimgray)" },
+    { name: "--pattern-item-description-font-size", default: "var(--type-label, 0.875em)" },
+    { name: "--pattern-item-description-line-height", default: "var(--type-line-label, calc(22em / 14))" },
+    { name: "--pattern-item-actions-gap", default: "var(--control-row-gap, 0.875em)" },
+    { name: "--pattern-item-shadow", default: "var(--materials-relief-lifted-shadow, none)", note: "Its shadow: the lifted relief's under a material (Physical and the glass materials draw one), none under Flat." },
+    { name: "--pattern-item-filter", default: "var(--materials-relief-lifted-filter, none)", note: "Its backdrop filter: the lifted relief's under a glass material, none otherwise." },
+    { name: "--pattern-item-rim", default: "linear-gradient(to bottom right, var(--materials-relief-lifted-lit) calc(50% - var(--materials-relief-lifted-blend) * calc(var(--_pattern-item-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_pattern-item-radius))))), var(--materials-relief-lifted-shade) calc(50% + var(--materials-relief-lifted-blend) * calc(var(--_pattern-item-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_pattern-item-radius)))))) border-box border-area no-repeat,", note: "The rim, a background layer with its comma, over the ground: its whole border painted as one layer under a lit material, lit along the top and left and shaded along the bottom and right (background-clip: border-area, D90); none under Flat and Outline. Where an engine has no border-area, the border's own two tones." },
+  ],
+  a11y: { role: null, name: "None. Put it in a list (ul or ol with li) when there are several.", keys: [] },
+  example: "<div class=\"item\"><ui-icon data-part=\"media\" name=\"file\"></ui-icon><div data-part=\"content\"><span data-part=\"title\">Report.pdf</span><p data-part=\"description\">2 pages, edited today</p></div><div data-part=\"actions\"><ui-button aria-label=\"Download report\"><ui-icon name=\"download\"></ui-icon></ui-button></div></div>",
+  examples: [
+    { title: "One line, a small button", markup: "<div class=\"item\"><ui-icon data-part=\"media\" name=\"file\"></ui-icon><div data-part=\"content\"><span data-part=\"title\">Report.pdf</span></div><div data-part=\"actions\"><ui-button size=\"sm\">Open</ui-button></div></div>" },
+  ],
+  notes: [],
+});

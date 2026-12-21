@@ -15,14 +15,17 @@
  *     are the menu's (first and last item).
  *   - Left and Right inside an open menu that no submenu took: the chain closes, focus moves to the previous or next enabled bar
  *     item, round the ends, and its menu opens on its first item (a bar item with no menu just takes focus). Left in a submenu
- *     closes the submenu and Right on an item with a submenu opens it: the menu's, as before.
+ *     closes the submenu and Right on an item with a submenu opens it (mirrored under rtl): the menu's, as before.
+ *   - The mouse moved onto another enabled bar item while a bar menu is open: that menu closes and the item's opens, as the arrows do. A bar item with no menu, a touch and a pen change nothing;
+ *     with no menu open a move does nothing: a click opens the first. The first click on a bar item the mouse switched to keeps its menu open; the next closes it.
  *   - The focused bar item removed: focus moves to the enabled item now at its place, else the nearest one before.
  *   - A bar item added or replaced by a script: the bar sets `for` again on the menu whose `for` is its id, so the menu wires to it.
  * Under a computed direction rtl the bar's Left and Right are logical (roving's rule: Left is next), and so is the move between
- * open menus; the menus themselves are not built for right to left (menu.manifest.ts).
+ * open menus; the menus mirror too (menu.manifest.ts): in an open menu Left on an item with a submenu opens it and Right in the submenu
+ * closes it, before the bar's move (the menu's key handler prevents the key).
  */
 import { UIElement } from '../../core/element.js';
-import { roving } from '../../core/roving.js';
+import { roving, drawnIn, disabledOf } from '../../core/roving.js';
 import { typeahead } from '../../core/typeahead.js';
 
 /** @param {Element} el */
@@ -34,10 +37,10 @@ export class UIMenubar extends UIElement {
 
   /** Its bar items, in order: its ui-menu-item children that are drawn. @returns {HTMLElement[]} */
   #items() {
-    return /** @type {HTMLElement[]} */ ([...this.children].filter((c) => isItem(c) && !c.closest('[hidden]')));
+    return /** @type {HTMLElement[]} */ ([...this.children].filter((c) => isItem(c) && drawnIn(this, c)));
   }
   /** @param {HTMLElement} i */
-  #off(i) { return !!(/** @type {any} */ (i).disabled ?? i.hasAttribute('disabled')); }
+  #off(i) { return disabledOf(i); }
   /** The bar's menu of a bar item, looked up at each use. @param {HTMLElement} item @returns {HTMLElement | null} */
   #menuOf(item) {
     if (!item.id) return null;
@@ -47,6 +50,19 @@ export class UIMenubar extends UIElement {
   #rootMenu(t) {
     for (let m = t instanceof Element ? t.closest('ui-menu') : null; m; m = m.parentElement?.closest('ui-menu') ?? null) if (m.parentElement === this) return /** @type {HTMLElement} */ (m);
     return null;
+  }
+
+  /** The bar item whose menu the mouse opened by moving there: its next click, the one the person was on the way to make, keeps it open. @type {HTMLElement | null} */
+  #swept = null;
+
+  /** Closes the bar's open menu and opens another bar item's, if it has one. @param {HTMLElement} menu @param {HTMLElement} to */
+  #switch(menu, to) {
+    this.#swept = null;
+    // Focus first, so the open chain closes on focus leaving it (core/dismiss.js) and focus is never on a hidden item.
+    to.focus();
+    /** @type {any} */ (menu).close();
+    const next = this.#menuOf(to);
+    if (next) /** @type {any} */ (next).open = true;
   }
 
   connected() {
@@ -72,17 +88,30 @@ export class UIMenubar extends UIElement {
       const on = items.filter((i) => !this.#off(i) || i === from), at = on.indexOf(from);
       const to = on[(at + (forward ? 1 : -1) + on.length) % on.length];
       if (!to || to === from) return;
-      // Focus first, so the open chain closes on focus leaving it (core/dismiss.js) and focus is never on a hidden item.
-      to.focus();
-      /** @type {any} */ (menu).close();
-      const next = this.#menuOf(to);
-      if (next) /** @type {any} */ (next).open = true;
+      this.#switch(menu, to);
+    });
+
+    this.listen(this, 'pointermove', (/** @type {PointerEvent} */ event) => {
+      // A bar that moved under a resting mouse is not a move, as in ui-menu.
+      if (event.pointerType !== 'mouse' || (event.movementX === 0 && event.movementY === 0)) return;
+      const t = event.target, to = t instanceof Element ? this.#items().find((i) => i.contains(t)) : undefined;
+      const open = /** @type {HTMLElement | undefined} */ ([...this.children].find((c) => c.localName === 'ui-menu' && /** @type {any} */ (c).open));
+      const next = to && !this.#off(to) ? this.#menuOf(to) : null;
+      if (to && open && next && next !== open) { this.#switch(open, to); this.#swept = to; }
+    });
+    // After the menu's own click (this one bubbles from its trigger), which closed it.
+    this.listen(this, 'click', (/** @type {MouseEvent} */ event) => {
+      const item = this.#swept;
+      if (!item || !(event.target instanceof Node)) return;
+      this.#swept = null;
+      const menu = this.#menuOf(item);
+      if (item.contains(event.target) && menu) /** @type {any} */ (menu).open = true;
     });
 
     // The focused bar item removed: focus goes to the enabled item now at its place, else the nearest one before it.
     let focused = /** @type {{ item: HTMLElement, at: number } | null} */ (null);
     this.listen(this, 'focusin', (/** @type {FocusEvent} */ event) => { const t = /** @type {HTMLElement} */ (event.target), all = this.#items(); if (all.includes(t)) focused = { item: t, at: all.indexOf(t) }; });
-    const gone = new MutationObserver((records) => {
+    this.observe(this, { childList: true }, (records) => {
       // A bar item added or replaced by a script: its menu looks its trigger up again (ui-menu does on a set of `for`, even to the id it has).
       for (const rec of records) for (const n of rec.addedNodes) if (n instanceof HTMLElement && isItem(n) && n.parentElement === this) { const m = this.#menuOf(n); if (m) m.setAttribute('for', n.id); }
       if (!focused || focused.item.isConnected && focused.item.parentElement === this) return;
@@ -93,7 +122,5 @@ export class UIMenubar extends UIElement {
       focused = null;
       to?.focus();
     });
-    gone.observe(this, { childList: true });
-    this.effect(() => () => gone.disconnect());
   }
 }

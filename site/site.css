@@ -1,54 +1,134 @@
-/* The site's own rules (site/CLAUDE.md): only what no recipe owns. In the layer `site`, after `kit`, so it beats the kit and loses to any unlayered rule.
-   It styles no recipe class (.sheet, .index, .tag, .status, .count, .grid, .story, .specimens): the recipe lanes own those. No length literal. */
+@property --site-column { syntax: '<length>'; inherits: true; initial-value: 0px; }
+/* The site's own rules (site/CONTEXT.md): only what no pattern owns. In the layer `site`, after `kit`, so it beats the kit and loses to any unlayered rule.
+   It styles no pattern class (.sheet, .index, .tag, .status, .count, .grid, .story, .specimens): the pattern lanes own those. No length literal. */
 @layer site {
   /* The page has no margin of its own: its edges are the page margin, as the grid overlay draws them (the browser's 8px body margin would shift the sheet from it). */
   body { margin: 0; }
-  /* The shell paints the paper; it takes the ink with it. reset.css colours :root, and a published artifact's frame sets `body { color: #000 }`, which every page would inherit: in dark, ink-less text on the dark paper. */
+  /* The shell paints the mid rung; it takes the ink with it. reset.css colours :root, and a published artifact's frame sets `body { color: #000 }`, which every page would inherit: in dark, ink-less text on the dark mid rung. */
   shell-app { color: var(--color-ink); }
-  /* A link is ink and underlined: the browser's own blue and purple belong to no scheme of the kit, and the sheet keeps its one accent for marks (no colour role is measured for link text). Not inside a specimen: `@layer site` beats `@layer kit`, and a recipe colours its own links (breadcrumb). */
-  shell-app a:any-link:not([data-specimen] *), dialog.site-everything a:any-link:not([data-specimen] *) { color: inherit; }
-  /* A word longer than its line (shell-app-sidebar at 22px text, ACCESSIBILITY in a folded label) breaks rather than widening the page at 380px. Inherited, so it sets no recipe's rule. */
+  /* A link in the bar is the bar's own colour (the wordmark strong, the tabs below): the browser's blue and purple belong to no scheme of the kit. */
+  shell-app > header a:any-link { color: inherit; }
+  /* A link in the content is the accent's text step, underlined as the browser draws it (L-053, the user's "Links in the accent colour"): step 11 of the accent scale, the step the demo's links read and the one a scale keeps for text; --color-accent is step 9, a fill, too light for text on the mid rung in light.
+     A name in code inside it takes it too. Not inside a specimen: `@layer site` beats `@layer kit`, and a pattern colours its own links (breadcrumb). */
+  :is(main#page, dialog.site-everything) a:any-link:not([data-specimen] *), :is(main#page, dialog.site-everything) a:any-link:not([data-specimen] *) code { color: var(--color-accent-11); }
+  /* A word longer than its line (shell-app-sidebar at 22px text, ACCESSIBILITY in a folded label) breaks rather than widening the page at 380px. Inherited, so it sets no pattern's rule. */
   main#page { overflow-wrap: anywhere; }
   /* A specimen wraps as the component does in an app: the page's rule above does not reach it. */
   main#page [data-specimen] { overflow-wrap: normal; }
   /* A name in running text, a grid cell or the index (`<code>`) is in the kit's mono face, not the browser's generic monospace, which draws a serifed face at a smaller size. */
   :is(main#page, dialog.site-everything) code:not([data-specimen] *) { font-family: var(--font-mono, ui-monospace, Menlo, monospace); }
-  /* The h1 takes focus after a navigation (site.js) so a screen reader starts at the page: it is a target, not a control. Its box is the sheet's width, so a ring would run across the page:
-     no ring from a click or a script, and from the keyboard one around the words only. */
+  /* The h1 takes focus after a navigation (site.js) so a screen reader starts at the page. After a key it draws the kit's focus ring, for a keyboard user must see where focus went;
+     after a pointer none. site.js passes focusVisible from the last input, so the engines agree; without it each drew its own default ring by its own :focus-visible guess. */
   main#page h1[tabindex="-1"] { inline-size: fit-content; max-inline-size: 100%; }
+  main#page h1[tabindex="-1"]:focus-visible { outline: var(--color-focus-ring); }
   main#page h1[tabindex="-1"]:focus:not(:focus-visible) { outline: none; }
-  /* The shell's header is a row that does not wrap, padded one page margin each side (240px of content at 380px and 22px text): its items wrap inside one bar of the site's own. */
-  /* The panel's slider is as wide as the panel's content, by the slider's own width property (its 12em default runs past a 380px viewport at 22px text). */
-  block-trigger > [data-part="panel"] ui-slider { --slider-width: 100%; }
-  /* The index leaves room beside its rows for a row's preview (9H, kit/recipes/preview, and one --margin to it), so a preview opens beside its row and not over the rows;
-     where that room would leave the index narrower than a sidebar and a measure (--shell-sidebar-width, the Name column's least width, and --shell-measure for the rest: the table's least width is 43F to 52F at 10 to 22px text, under 60F + 16),
-     the index takes the whole width and a preview folds. The second term is the switch: huge below the threshold, negative above it. */
-  dialog.site-everything > block-index {
-    max-inline-size: max(calc(100% - 9 * var(--control-height) - var(--margin)), calc((var(--shell-sidebar-width) + var(--shell-measure) + 9 * var(--control-height) + var(--margin) - 100%) * 999));
+  /* The head holds no body, so the sheet pattern's measure for prose does not reach its sentence: it keeps to the shell's measure here. */
+  main#page .site-head > p { max-inline-size: var(--layout-measure); }
+  /* The Settings popover (kit/components/popover): as wide as the slider and the select want, never past the viewport (its own max-width), under the end of the bar with its right edge on Settings' (the popover's default opens rightward from its trigger, which would slide it to the window's edge and not to the bar's). */
+  ui-popover.site-settings { inline-size: calc(10 * var(--control-height)); position-area: bottom span-left; }
+  ui-popover.site-settings ui-slider { --slider-width: 100%; }
+  /* The fields are inline (D67) in a label column of two control heights, narrower than the field's four; site.js stacks them where even that does not fit. */
+  ui-popover.site-settings { --field-label-column: calc(2 * var(--control-height)); }
+  /* Folded, the bar may take a second line where even the menu button does not fit beside the wordmark and Settings (L-029, L-053): the popover opens under the bar's last line. The bar is a named anchor; the area stays the one under Settings, and its top inset is the distance from there down to the bar's bottom (an inset's anchor() is measured in the area), so the inline side is placed as before.
+     The inset takes that room from the area, so the popover's cap gives up the bar's height (a percentage of the area, less the bar's height that site.js measures with the fold): with large text it scrolls inside itself rather than run past the window (WebKit, Chromium) or slide back over the tabs (Firefox). */
+  .site-bar { anchor-name: --site-bar; }
+  html:has(.site-bar[data-fold]) ui-popover.site-settings { top: anchor(--site-bar bottom); --popover-max-height: calc(100% - var(--site-bar-block-size, 0px)); }
+  /* Where an index sits (D72; the stage is block-index's): a column is one twelfth of the sheet part the index sits in (the container `sheet-part`, as wide as the sheet; in the modal a tenth of the dialog, as its table's spans are), registered so a descendant reads the length the block computed.
+     Staged, the list of names is the Name column's three columns and the stage the rest of the body (L-037), where the rest holds the preview's width and the three columns a sidebar's (the block's clamp); so the list ends on a column line. Unstaged, the headings take whole columns of that unit (a share of the list would not be whole), the prose column what is left. */
+  block-index { --site-column: calc(100cqw / 12); --block-index-list-width: calc(3 * var(--site-column)); --block-index-list-min: var(--layout-sidebar-width); }
+  dialog.site-everything { container: site-everything / inline-size; }
+  dialog.site-everything > block-index { --site-column: calc((100cqw - 2 * var(--control-margin)) / 10); }  /* the dialog's content box less the margin its other parts take as their own (below): the index's own width */
+  block-index > table.index[data-grid] > thead > tr > th[data-prose] { inline-size: auto; }
+  block-index > table.index[data-grid] > thead > tr > th[data-span="1"]:not([data-prose]) { inline-size: var(--site-column); }
+  block-index > table.index[data-grid] > thead > tr > th[data-span="3"]:not([data-prose]) { inline-size: calc(3 * var(--site-column)); }
+  @container sheet-part (width < 72em) {
+    main#page block-index > table.index[data-grid] > thead > tr > th[data-span-folded="2"]:not([data-prose]) { inline-size: calc(2 * var(--site-column)); }
+    main#page block-index > table.index[data-grid] > thead > tr > th[data-span-folded="3"]:not([data-prose]) { inline-size: calc(3 * var(--site-column)); }
   }
-  /* "Tune": the jig fills the dialog, which the dialog recipe keeps one inset from each edge of the viewport. */
+  /* The Preview button, drawn where the preview opens in flow, stands one margin from its link (a margin in `em` on the small button would resolve on its own, smaller size). */
+  block-index > table > tbody > tr [data-part="preview-button"] { margin-inline-start: var(--control-margin); }
+  /* "Tune": the jig fills the dialog, which the dialog pattern keeps one inset from each edge of the viewport. */
   dialog.site-tune[open] { inline-size: 100%; block-size: 100%; }
-  dialog.site-tune > iframe { flex: 1 1 auto; box-sizing: border-box; inline-size: 100%; min-block-size: 0; border: var(--border) solid var(--color-edge); border-radius: var(--control-radius); background: var(--color-paper); }
-  /* "Show everything": the index is as wide as the dialog lets it be; a wide table scrolls inside the index recipe's own box. */
+  /* A block live in a frame (FRAMED, L-056): the whole line of its specimen, the content measure tall (44F, --layout-measure, a pick: room for the jig's first screen and the trigger's eight places), ruled as Tune's frame. */
+  main#page figure[data-part="specimen"] > iframe[data-frame] { display: block; box-sizing: border-box; inline-size: 100%; block-size: var(--layout-measure); border: var(--control-border) solid var(--color-edge); border-radius: var(--radius-control); background: var(--color-mid); }
+  /* The Themes tab's bento (L-064): its frame sits under the theme tabs inside the specimen's exhibit, the whole line, ruled and as tall as a framed block's. */
+  main#page [data-specimen] > iframe[data-frame="themes"] { display: block; box-sizing: border-box; inline-size: 100%; block-size: var(--layout-measure); margin-block-start: var(--control-margin); border: var(--control-border) solid var(--color-edge); border-radius: var(--radius-control); background: var(--color-mid); }
+  dialog.site-tune > iframe { flex: 1 1 auto; box-sizing: border-box; inline-size: 100%; min-block-size: 0; border: var(--control-border) solid var(--color-edge); border-radius: var(--radius-control); background: var(--color-mid); }
+  /* "Show everything": the index is as wide as the dialog lets it be; a wide table scrolls inside the index pattern's own box. */
   dialog.site-everything[open] { inline-size: 100%; }
-  /* It scrolls inside itself; its padding, given back by the margin, keeps the focus ring of the search and the rows inside the scroll box, which would cut it. */
-  dialog.site-everything > block-index { display: block; min-block-size: 0; overflow: auto; padding: var(--margin); margin: calc(-1 * var(--margin)); }
-  /* The bar and its rule sit on the sheet's edges: the shell's header keeps no padding and no rule of its own, the bar has the page margin each side and an ink rule between, as the sheet's parts have the line colour between theirs. */
-  shell-app > header { padding-inline: 0; border-block-end: 0; }
-  .site-bar { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--row-gap); margin-inline: var(--page-margin); border-block-end: var(--border) solid var(--color-ink); overflow-wrap: anywhere; }
-  /* The tabs are plain words between hairlines: no corner, no ground; the current one is underlined in ink. */
-  .site-bar { --block-nav-menu-link-radius: 0px; --block-nav-menu-current-bg: transparent; --block-nav-menu-hover-bg: transparent; --block-nav-menu-gap: 0px; }
-  .site-bar block-nav-menu li + li { border-inline-start: var(--border) solid var(--color-line); }
-  .site-bar block-nav-menu a[href][aria-current="page"] { text-decoration: underline; text-decoration-thickness: var(--border); text-underline-offset: var(--margin); }
-  .site-bar > :is(a, .t-kicker) { white-space: nowrap; }
-  .site-bar > block-nav-menu { flex: 1 1 auto; min-width: 0; }
-  .site-bar > .t-kicker { margin-inline-start: auto; font-family: var(--font-mono, ui-monospace, Menlo, monospace); }
-  /* The twelve columns, over the page when "Show grid" is on: the page margin each side, a gutter between, each column a share of what is left (tokens/grid). */
+  /* It scrolls inside itself; its padding keeps the focus ring of the search and the rows inside the scroll box, which would cut it. The room is the dialog's: the dialog pads one margin less, its other parts take that margin back as their own, and the gap is one margin less (the dialog pattern's default, the surface padding, less the margin: the index's room above and below), so every part stays where the dialog's padding and gap put it. */
+  dialog.site-everything { --pattern-dialog-padding: calc(var(--levels-dialog-padding) - var(--control-border) - var(--control-margin)); --pattern-dialog-gap: calc(var(--levels-surface-padding) - var(--control-margin)); }
+  dialog.site-everything > * { margin-inline: var(--control-margin); }
+  dialog.site-everything > :first-child { margin-block-start: var(--control-margin); }
+  dialog.site-everything > :last-child { margin-block-end: var(--control-margin); }
+  dialog.site-everything > block-index { flex: 1 1 0; min-block-size: 0; overflow: auto; padding: var(--control-margin); margin-inline: 0; }
+  /* The modal is as tall as the dialog pattern lets it be, and the index takes what its head and Close leave: a size container, so its stage is as tall as the box it scrolls in (100cqb), as the page's is the window's.
+     Its ground is the dialog's (over-2), so the stage takes mid, a ground other than the list's. */
+  dialog.site-everything[open] { block-size: 100%; }
+  dialog.site-everything > block-index { container-type: size; --block-index-stage-block-size: 100cqb; --block-index-stage-bg: var(--color-mid); }
+  /* The bar and its rule sit on the sheet's edges: the shell's header keeps no padding and no rule of its own, the bar has the page margin each side, pads its row by the grid inset, and has an ink rule between (its full width), as the sheet's parts have the line colour between theirs. */
+  /* The page's padding is the grid's two steps (tokens/page), the same on all four sides of main: the slot where a sheet's label sits beside its body, one gutter below that. The switch is the sheet's fold: a container query at 72 text sizes (the sheet's own is on its part, sheet.css), on the page, whose em is the root's. No tier reaches it: both tokens are read on the body, which no tier scopes. The two queries differ by the page's own padding (6F - 34, 50px at 14px text): a sheet folds a little above where the page goes compact, and the limit is the sheet's (it follows only while the label's least width and span are at their defaults).
+     The rules sit on the body, not the root, since a container query styles what is inside the container. */
+  html { container: site-page / inline-size; }
+  /* Settings' Width (L-029): the root, the container the page's queries read, as wide as the width site.js writes (--site-width, from site/copy.mjs's WIDTHS) and no wider than the window, centred in it. Everything inside lays out as in a window that wide; the dialogs and popovers, in the top layer, keep the window's.
+     The window around the page keeps the page's own ground, the mid rung reset.css puts on the root (the canvas takes it), and the page draws no edge (D69, L-056: "The area around the page stays the page's own colour, with no edge"). */
+  html[data-width] { inline-size: min(var(--site-width), 100%); margin-inline: auto; }
+  html[data-width] .site-grid { box-sizing: border-box; inline-size: min(var(--site-width), 100%); margin-inline: auto; }
+  body { --site-margin: var(--page-margin-regular); --site-left: var(--site-margin); --site-right: var(--site-margin); }
+  @container site-page (width < 72em) { body { --site-margin: var(--page-margin-compact); } }
+  /* The header and the main take one padding, once: the page's, on the inline sides. The header's block padding is zero, the one difference: its height is the shell's token (--layout-header-height) and the bar fills it; main's block padding is the page's. Inside either, the article and the bar are the content box, whose columns start one inset before the text edge. */
+  shell-app > :is(header, main) { padding-inline: calc(var(--site-margin) - var(--page-inset)); }  /* the page padding less the inset: the twelve columns start one inset before the text edge, so the first column's text lands on the page padding, and no margin gives the inset back */
+  shell-app > header { padding-block: 0; }
+  shell-app > main { padding-block: var(--site-margin); }
+  /* The page's text edge is the page padding, on each side: the columns reach one inset past it, so the first column's text and the rules start on it and the last column's end less its inset is on the other. --site-left and --site-right keep their meaning: where text starts and ends. */
+  /* The sheet's inset is the page's: a story is a scope of its own text size (a tier), where --page-inset is another length, so the page hands the index and specimens patterns the page's inset, the table's least width and the figure's least width, resolved here, and their cells and figures pad to the columns' lines whatever scope they sit in. */
+  main#page > article { --pattern-index-inset: var(--page-inset); --pattern-specimens-inset: var(--page-inset); --pattern-index-min-width: calc(2 * var(--layout-sidebar-width)); --pattern-specimens-figure-min: var(--layout-sidebar-width); }
+  /* An exhibit is a scope of its own: what it holds (a nested sheet, a row of specimens) pads by its own inset, not the page's. */
+  main#page [data-specimen] { --pattern-index-inset: initial; --pattern-specimens-inset: initial; --pattern-index-min-width: initial; --pattern-specimens-figure-min: initial; }
+  shell-app > header { border-block-end: 0; }
+  /* The bar stays in view while the page scrolls (the user, 2026-11-26: "make sticky"): the header sticks to the top on the mid ground, over the page and under the top layer, and the page keeps a heading or a focused element clear of it. */
+  shell-app > header { position: sticky; inset-block-start: 0; z-index: 1; background: var(--color-mid); }
+  /* The bar and Settings are chrome: each a scope at the product tier (index.html) at the tokens' default text size (site.js writes --site-chrome-size before a stored size), so the Text size setting zooms the page and not them (the user, 2026-11-26). The header's height is read in its own scope, since the shell's resolves at the page's size. */
+  :is(shell-app > header, .site-settings) { font-size: var(--site-chrome-size, 1rem); }
+  shell-app > header { block-size: var(--layout-header-height); min-block-size: 0; }
+  html { scroll-padding-block-start: var(--layout-header-height); }
+  /* The bar (L-010): one row of the shell's header height less its rule, on one line while the wordmark, the tabs and the end group fit side by side (site.js measures it and sets [data-fold] when they do not). Nothing is indented: the wordmark's first letter, the tabs and the version's last character are on the sheet's text edges; the gaps between items are one slot.
+     The rule under it is the line role; the current tab's underline is ink, 2 borders thick, drawn inside the tab's own bottom edge, which is the row's: it sits on the rule. */
+  .site-bar { --site-bar-row: calc(var(--layout-header-height) - var(--control-border)); flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--control-slot); row-gap: 0; padding-inline: var(--page-inset); padding-block-end: var(--control-border); background: linear-gradient(var(--color-line), var(--color-line)) no-repeat var(--page-inset) 100% / calc(100% - 2 * var(--page-inset)) var(--control-border); overflow-wrap: anywhere; }
+  /* The wordmark carries `.ty`, which the tokens file sets unlayered to a block and which no layered rule beats: it is centred on the row by the bar's own alignment. */
+  .site-bar > a { align-self: center; text-decoration: none; white-space: nowrap; }
+  /* The wordmark is a heading-class link: the strong role. `shell-app > header a:any-link` (above) sets `inherit` in @layer site, which beats the type role's colour in @layer kit (L-196, L-197). */
+  .site-bar > a:any-link { color: var(--color-strong); }
+  /* The tabs are plain words: no corner, no ground, no padding, one slot between them; the others are quiet, the current one ink, 600, underlined by an inset line (not a text decoration). */
+  .site-bar:not([data-fold]) { --block-nav-menu-link-radius: 0px; --block-nav-menu-current-bg: transparent; --block-nav-menu-hover-bg: transparent; --block-nav-menu-gap: var(--control-slot); --block-nav-menu-link-padding-inline: 0px; --block-nav-menu-link-height: var(--site-bar-row); }
+  .site-bar > block-nav-menu { flex: 0 0 auto; }
+  .site-bar block-nav-menu > ul { flex-wrap: nowrap; align-items: stretch; }
+  .site-bar block-nav-menu a[href] { white-space: nowrap; }
+  .site-bar block-nav-menu > ul > li > a[href]:not([aria-current="page"]) { color: var(--color-muted); }
+  .site-bar block-nav-menu > ul > li > a[href]:hover { color: var(--color-ink); }
+  .site-bar block-nav-menu > ul > li > a[href][aria-current="page"] { box-shadow: inset 0 calc(-2 * var(--control-border)) 0 var(--color-ink); }
+  /* The end group: Settings, then the version in the faint role and the mono face, the last thing on the line. */
+  .site-bar > .site-end { margin-inline-start: auto; display: flex; align-items: center; column-gap: var(--control-slot); min-block-size: var(--site-bar-row); white-space: nowrap; }
+  /* Search and Settings are one pair of icon buttons, a margin apart: at 320px the bar is still one line. */
+  .site-bar > .site-end #site-bar-search { margin-inline-end: calc(var(--control-margin) - var(--control-slot)); }
+  .site-bar > .site-end > .site-version { color: var(--color-faint); font-family: var(--font-mono, ui-monospace, Menlo, monospace); }
+  /* Folded (L-053, the user's "A menu button"): the tabs are not drawn in the row; one menu button stands for them after the wordmark, block-nav-menu's disclosure item, whose panel lists them one a line under it in the top layer, each a link of the block's own look (the bar's overrides above are for the row only).
+     Unfolded, the menu item is not drawn. The button is the disclosure's summary, its caret at the start, in the quiet role as the tabs are. */
+  .site-bar:not([data-fold]) block-nav-menu > ul > li[data-site="menu"], .site-bar[data-fold] block-nav-menu > ul > li:not([data-site="menu"]) { display: none; }
+  .site-bar li[data-site="menu"] > ui-disclosure { --disclosure-summary-fg: var(--color-muted); }
+  .site-bar li[data-site="menu"] > ui-disclosure > [data-part="summary"] { white-space: nowrap; }
+  .site-bar li[data-site="menu"] [data-part="panel"] > li > a[href] { white-space: nowrap; }
+  /* The twelve columns, over the page when "Show grid" is on: the page margin each side, no gap, each column a share of what is left (tokens/page), drawn as one hairline of the edge role at each of the thirteen column lines. */
   .site-grid { display: none; }
-  html[data-grid] .site-grid { position: fixed; inset: 0; z-index: 1; display: grid; grid-template-columns: repeat(var(--grid-columns), minmax(0, 1fr)); column-gap: var(--grid-gutter); padding-inline: var(--page-margin); pointer-events: none; }
-  .site-grid > span { border-inline: var(--border) solid var(--color-edge); }
+  html[data-grid] .site-grid { position: fixed; inset: 0; z-index: 1; display: grid; grid-template-columns: repeat(var(--page-columns), minmax(0, 1fr)); column-gap: 0; padding-left: calc(var(--site-left) - var(--page-inset)); padding-right: calc(var(--site-right) - var(--page-inset)); pointer-events: none; }
+  .site-grid > span { border-inline-start: var(--control-border) solid var(--color-edge); }
+  .site-grid > span:last-child { border-inline-end: var(--control-border) solid var(--color-edge); }
   /* A sheet's label is mono capitals: the kicker role. A count is bare mono text after its label. */
   main#page [data-part="label"] code { font-family: var(--font-mono, ui-monospace, Menlo, monospace); }
+  /* Folded under its label, a sheet part shows one specimen a row, all twelve columns (L-053, the user's "One specimen per row when folded"): the specimens pattern's least figure width is the whole box there, so its clamp gives every figure the line. Beside the label, three a row as before. */
+  @container sheet-part (width < 72em) { main#page > article > section[data-part="part"] > [data-part="body"] { --pattern-specimens-figure-min: 100%; } }
+  /* The Materials tab's matrix (L-064): each row's exhibit, one part of each relief, lies on a striped strip so glass has something behind it to blur and a cast something to fall on; the stripes are the tint and the page's own ground, a margin wide, at the scope's size. It pads above and below only: a part's text starts on its column line, as the grid walk holds. The figure carries the row's data-material, so the nearest material is the row's whatever Settings sets. */
+  main#page figure[data-material] > [data-specimen] { display: flex; flex-wrap: wrap; align-items: center; gap: var(--control-slot); padding-block: var(--levels-surface-padding); background: repeating-linear-gradient(135deg, var(--color-tint) 0 var(--control-margin), var(--color-mid) var(--control-margin) calc(2 * var(--control-margin))); }
   /* The live scope of the geometry story: a region at the slider's size, ruled like a specimen. */
-  [data-live="scope"] { display: flex; flex-wrap: wrap; align-items: center; gap: var(--row-gap); padding-block: var(--surface-padding); }
+  [data-live="scope"] { display: flex; flex-wrap: wrap; align-items: center; gap: var(--control-row-gap); padding-block: var(--levels-surface-padding); }
 }

@@ -4,27 +4,32 @@
 
 :root {
   font-size: 14px;
-  --slot-slope: 2;
-  --slot-offset: -8px;
-  --border: 1px;
-  --mg: 1;
-  --margin-offset: -1px;
-  --gutter-factor: 1;
-  --row-gap-factor: 2;  /* x M: the gap between controls that sit side by side */
-  --row-gap-floor: 4px;  /* side-by-side controls never sit closer than this */
-  --icon-md-blend: 0.5;
+  --control-slot-slope: 2;
+  --control-slot-offset: -8px;
+  --control-border: 1px;
+  --control-mg: 1;
+  --control-margin-offset: -1px;
+  --control-gutter-factor: 1;
+  --control-row-gap-factor: 2;  /* x M: the gap between controls that sit side by side */
+  --control-row-gap-floor: 4px;  /* side-by-side controls never sit closer than this */
+  --control-icon-md-blend: 0.5;
+  --control-end-cell-share: 1;  /* x H: the width of a button's end that holds an icon or a chevron, less two borders (a cell, D85); a multiple of 0.5, since H is always even (L-135) */
+  --control-end-empty-share: 0.5;  /* x H: the width of a button's empty end, less one border; a multiple of 0.5, since H is always even (L-135) */
+  --control-disabled-opacity: 0.45;  /* a disabled control's opacity (D176): each component's --<id>-disabled-opacity falls back to it */
 }
 
 :root, .scope, ui-tier {
   --F: 1em;  /* the only token in em; registered, so it resolves to px on the scope */
-  --slot: calc(var(--slot-slope) * var(--F) + var(--slot-offset));  /* S = slot-slope * F + slot-offset */
-  --margin: max(calc(var(--mg) * (var(--slot) - var(--F) + var(--margin-offset))), var(--border));  /* M: outer edge to slot, never under the border */
-  --inset: calc(var(--margin) - var(--border));  /* I = M - B: the padding inside the border */
-  --gutter: calc(var(--gutter-factor) * var(--margin));
-  --row-gap: max(calc(var(--row-gap-factor) * var(--margin)), var(--row-gap-floor));  /* between controls side by side */
-  --control-height: calc(var(--slot) + 2 * var(--margin));  /* H = S + 2M */
-  --icon-sm: var(--F);
-  --icon-md: calc(var(--F) + var(--icon-md-blend) * (var(--slot) - var(--F)));
-  --icon-lg: var(--slot);
-  --text-edge: calc(2 * var(--margin));  /* outer edge to text, where no icon box sits */
+  --control-slot: calc(var(--control-slot-slope) * var(--F) + var(--control-slot-offset));  /* S = slot-slope * F + slot-offset */
+  --control-margin: max(calc(var(--control-mg) * (var(--control-slot) - var(--F) + var(--control-margin-offset))), var(--control-border));  /* M: outer edge to slot, never under the border */
+  --control-inset: calc(var(--control-margin) - var(--control-border));  /* I = M - B: the padding inside the border */
+  --control-gutter: calc(var(--control-gutter-factor) * var(--control-margin));
+  --control-row-gap: max(calc(var(--control-row-gap-factor) * var(--control-margin)), var(--control-row-gap-floor));  /* between controls side by side */
+  --control-height: calc(var(--control-slot) + 2 * var(--control-margin));  /* H = S + 2M */
+  --control-icon-sm: var(--F);
+  --control-icon-md: calc(var(--F) + var(--control-icon-md-blend) * (var(--control-slot) - var(--F)));
+  --control-icon-lg: var(--control-slot);
+  --control-text-edge: calc(2 * var(--control-margin));  /* outer edge to text, where no icon box sits */
+  --control-end-cell: calc(var(--control-end-cell-share) * var(--control-height));  /* a button's icon end, a share of H, before its borders */
+  --control-end-empty: calc(var(--control-end-empty-share) * var(--control-height));  /* a button's empty end, a share of H, before its border */
 }

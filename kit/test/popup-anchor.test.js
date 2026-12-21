@@ -2,13 +2,13 @@ import { anchorPopup, showPopup, hidePopup, onToggle } from '../core/popup.js';
 import { eq, test, mount, drive, press, until, raceTimer } from './harness.js';
 
 // ---- popup-anchor: kit/core/popup.js. A popover placed by CSS anchor positioning only; this fixture is the CSS its header asks for. ----
-// The gap is the token --margin, read from a probe in the same scope; the caps are this fixture's own.
+// The gap is the token --control-margin, read from a probe in the same scope; the caps are this fixture's own.
 document.head.append(Object.assign(document.createElement('style'), { textContent: `
   .pa-a { position: fixed; top: 60px; left: 40px; width: 120px; height: 30px; margin: 0; padding: 0; border: 0; }
-  .pa-p { position-area: bottom span-right; position-try-fallbacks: flip-block; inset: 0; margin: 0; margin-top: var(--margin);
+  .pa-p { position-area: bottom span-right; position-try-fallbacks: flip-block; inset: 0; margin: 0; margin-top: var(--control-margin);
     padding: 0; border: 0; width: max-content; max-height: var(--pa-cap, 100px); overflow: auto; }
   .pa-p > div { width: 50px; height: var(--pa-content, 80px); }
-  .pa-g { display: block; width: var(--margin); height: 0; }
+  .pa-g { display: block; width: var(--control-margin); height: 0; }
   .pa-s { position: fixed; top: 20px; left: 300px; width: 300px; height: 200px; overflow: auto; }
   .pa-s > div { height: 1000px; position: relative; }
   .pa-s .pa-a { position: absolute; top: 50px; left: 40px; }` }));
@@ -24,7 +24,7 @@ const fixture = async (size = 14, attr = 'manual') => {
   return { el, a: el.querySelector('.pa-a'), p: el.querySelector('.pa-p'), gap: r(el.querySelector('.pa-g')).width };
 };
 
-await test('popup-anchor: under its button at 10, 14 and 22px, one --margin below, at the start edge', async () => {
+await test('popup-anchor: under its button at 10, 14 and 22px, one --control-margin below, at the start edge', async () => {
   const seen = [];
   for (const size of [10, 14, 22]) {
     const { a, p, gap } = await fixture(size);
@@ -36,7 +36,7 @@ await test('popup-anchor: under its button at 10, 14 and 22px, one --margin belo
     release();
   }
   // M = S - F - 1 with S = 2F - 8: 1, 5 and 13.
-  eq(seen, [[10, 1, true, true], [14, 5, true, true], [22, 13, true, true]], 'gap is the probe of --margin, left edge is the anchor\'s, at each size');
+  eq(seen, [[10, 1, true, true], [14, 5, true, true], [22, 13, true, true]], 'gap is the probe of --control-margin, left edge is the anchor\'s, at each size');
 });
 
 await test('popup-anchor: near the bottom of the viewport it flips above, the gap mirrored', async () => {
@@ -51,7 +51,7 @@ await test('popup-anchor: near the bottom of the viewport it flips above, the ga
   await frames();
   eq(near(r(p).top, r(a).bottom + gap), true, 'room below again: back under it, with no script');
   // A cap of the area's height less the gap never overflows it, so it never flips: the header's reason for a length cap.
-  p.style.setProperty('--pa-cap', 'calc(100% - var(--margin))');
+  p.style.setProperty('--pa-cap', 'calc(100% - var(--control-margin))');
   p.style.setProperty('--pa-content', '400px');
   a.style.top = (view.clientHeight - 40) + 'px';
   await frames();

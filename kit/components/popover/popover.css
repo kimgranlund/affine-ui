@@ -1,30 +1,63 @@
 /* <ui-popover>: a non-modal dialog in the top layer, anchored to its trigger by CSS (kit/core/popup.js states what this file must carry).
-   Source of this component's look. Contract: popover.manifest.ts. A page links this file; see kit/CLAUDE.md.
+   Source of this component's look. Contract: popover.manifest.ts. A page links this file; see kit/CONTEXT.md.
    A sibling (tooltip, hover card) copies this file: the token block, the closed rule, one placement rule per side. */
 
 @layer kit {
   /* tokens */
   ui-popover {
-    --_popover-padding: var(--popover-padding, calc(var(--surface-padding, 1.5em) - var(--border, 1px)));
-    --_popover-border-width: var(--popover-border-width, var(--border, 1px));
-    --_popover-border-color: var(--popover-border-color, var(--color-edge, lightgray));
-    --_popover-radius: var(--popover-radius, var(--surface-radius, 1.0625em));
-    --_popover-bg: var(--popover-bg, var(--color-paper, whitesmoke));
+    --_popover-padding: var(--popover-padding, calc(var(--levels-surface-padding, 1.5em) - var(--control-border, 1px)));
+    --_popover-border-width: var(--popover-border-width, var(--control-border, 1px));
+    --_popover-border-color: var(--popover-border-color, var(--materials-relief-floating-edge, var(--color-edge, lightgray)));
+    --_popover-radius: var(--popover-radius, var(--radius-surface, 1.1875em));
+    --_popover-bg: var(--popover-bg, var(--materials-relief-floating-ground, var(--color-over-2, white)));
     --_popover-fg: var(--popover-fg, var(--color-ink, black));
-    --_popover-offset: var(--popover-offset, var(--margin, 0.4375em));
+    --_popover-offset: var(--popover-offset, var(--control-margin, 0.4375em));
     --_popover-max-width: var(--popover-max-width, calc(100vw - 2 * var(--page-margin, 2.375em)));
     --_popover-max-height: var(--popover-max-height, calc(100vh - 2 * var(--page-margin, 2.375em)));
+    --_popover-step: var(--popover-step, var(--popup-step, 2.375em));
+    --_popover-cap: var(--popover-cap, var(--popup-cap, 28.5em));
+    --_popover-shadow: var(--popover-shadow, var(--materials-relief-floating-shadow, none));
+    --_popover-filter: var(--popover-filter, var(--materials-relief-floating-filter, none));
+    --_popover-rim: var(--popover-rim, linear-gradient(to bottom right, var(--materials-relief-floating-lit) calc(50% - var(--materials-relief-floating-blend) * calc(var(--_popover-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_popover-radius))))), var(--materials-relief-floating-shade) calc(50% + var(--materials-relief-floating-blend) * calc(var(--_popover-radius) + var(--control-height, 2.375em) / 2 * (1 - sign(var(--_popover-radius)))))) border-box border-area no-repeat,);
   }
+  /* Its fills, for what sits on it (D80): the dialog level's rung, over-2, and the rungs one up and one down. */
+  ui-popover { --color-fill: var(--color-over-2); --color-fill-up: var(--color-over-2); --color-fill-down: var(--color-over-1); }
   /* Closed, and before the element has upgraded and set popover on itself: not drawn. */
   ui-popover:not(:popover-open), ui-popover[hidden] { display: none !important; }
-  /* Below, at the trigger's start edge, flipped above when it does not fit. No inset or margin is auto (popup.js). */
-  ui-popover { box-sizing: border-box; position: fixed; position-area: bottom span-right; position-try-fallbacks: flip-block;
-    inset: 0; margin: 0; margin-top: var(--_popover-offset); width: max-content; height: max-content;
+  /* Below, at the trigger's start edge, flipped above when it does not fit. No inset or margin is auto (popup.js). Left to right by an area; right to left
+     by one anchor() inset per axis, mirrored (popup.js: under rtl Firefox misplaces an area): from the trigger's right edge, flipped, else flush with the
+     viewport's left edge. */
+  ui-popover { box-sizing: border-box; position: fixed;
+    inset: 0; margin: 0; margin-top: var(--_popover-offset); height: max-content;
+    width: min(round(up, var(--popup-content, 0px), var(--_popover-step)), var(--_popover-cap));
     max-width: var(--_popover-max-width); max-height: var(--_popover-max-height); overflow: auto;
-    padding: var(--_popover-padding); border: var(--_popover-border-width) solid var(--_popover-border-color);
-    border-radius: var(--_popover-radius); background: var(--_popover-bg); color: var(--_popover-fg); }
-  ui-popover[side="above"] { position-area: top span-right; margin-top: 0; margin-bottom: var(--_popover-offset); }
-  /* start and end are left and right: position-area takes physical keywords only at the floor, so right to left is not mirrored. */
-  ui-popover[side="start"] { position-area: left span-bottom; position-try-fallbacks: flip-inline; margin-top: 0; margin-right: var(--_popover-offset); }
-  ui-popover[side="end"] { position-area: right span-bottom; position-try-fallbacks: flip-inline; margin-top: 0; margin-left: var(--_popover-offset); }
+    padding: var(--_popover-padding); border: var(--_popover-border-width) solid; border-color: var(--_popover-border-color);
+    border-radius: var(--_popover-radius); background: var(--_popover-rim,) var(--_popover-bg); color: var(--_popover-fg); box-shadow: var(--_popover-shadow); backdrop-filter: var(--_popover-filter); }
+  /* Below or above, at least as wide as its trigger (D59); beside it, its width is its content's steps alone. */
+  ui-popover:not([side="start"], [side="end"]) { min-width: anchor-size(width); }
+  ui-popover:dir(ltr) { position-area: bottom span-right; position-try-fallbacks: flip-block; }
+  ui-popover:dir(ltr)[side="above"] { position-area: top span-right; margin-top: 0; margin-bottom: var(--_popover-offset); }
+  /* start and end are the inline sides: left and right in ltr, right and left in rtl. */
+  ui-popover:dir(ltr)[side="start"] { position-area: left span-bottom; position-try-fallbacks: flip-inline; margin-top: 0; margin-right: var(--_popover-offset); }
+  ui-popover:dir(ltr)[side="end"] { position-area: right span-bottom; position-try-fallbacks: flip-inline; margin-top: 0; margin-left: var(--_popover-offset); }
+  ui-popover:dir(rtl) { inset: auto; top: anchor(bottom); right: anchor(right); position-try-fallbacks: flip-block, --ui-popover-flush, --ui-popover-flush flip-block, --ui-popover-slide, --ui-popover-slide-flush; }
+  ui-popover:dir(rtl)[side="above"] { top: auto; bottom: anchor(top); margin-top: 0; margin-bottom: var(--_popover-offset); }
+  /* Beside it, its top at the trigger's, flipped to the other side when it does not fit, and ending at the viewport's bottom when it runs past it. */
+  ui-popover:dir(rtl)[side="start"] { right: auto; top: anchor(top); left: anchor(right); margin-top: 0; margin-left: var(--_popover-offset);
+    position-try-fallbacks: flip-inline, --ui-popover-up, --ui-popover-up flip-inline; }
+  ui-popover:dir(rtl)[side="end"] { top: anchor(top); right: anchor(left); margin-top: 0; margin-right: var(--_popover-offset);
+    position-try-fallbacks: flip-inline, --ui-popover-up, --ui-popover-up flip-inline; }
+  @position-try --ui-popover-flush { right: auto; left: 0; }
+  /* Fitting neither below nor above (above nor below), it ends at the viewport's bottom, over its trigger, as the area slides it, for the read at the open and after (below). */
+  @position-try --ui-popover-slide { top: auto; bottom: 0; }
+  @position-try --ui-popover-slide-flush { top: auto; bottom: 0; right: auto; left: 0; }
+  @position-try --ui-popover-up { top: auto; bottom: 0; }
+  /* Fitting neither below nor above (L-516, core/popup.js pinRoom): read at the open, and again while it is open (D239), and marked, so no fallback slides it over its trigger. It takes the
+     side with more room, one gap off the trigger, capped to the viewport's edge there, and scrolls inside; under rtl flush with the left edge where its
+     fallbacks put it so. Not a position try: Chromium tries five fallbacks at most, and these would be the sixth and seventh under rtl. */
+  ui-popover:dir(ltr):not([side="start"], [side="end"]):state(capped) { position-try-fallbacks: none; position-area: bottom span-right; margin: var(--_popover-offset) 0 0 0; max-height: calc(100% - var(--_popover-offset)); }
+  ui-popover:dir(ltr):not([side="start"], [side="end"]):state(capped-above) { position-area: top span-right; margin: 0 0 var(--_popover-offset) 0; }
+  ui-popover:dir(rtl):not([side="start"], [side="end"]):state(capped) { position-try-fallbacks: none; inset: auto; top: anchor(bottom); bottom: 0; right: anchor(right); margin: var(--_popover-offset) 0 0 0; height: auto; max-height: none; }
+  ui-popover:dir(rtl):not([side="start"], [side="end"]):state(capped-above) { top: 0; bottom: anchor(top); margin: 0 0 var(--_popover-offset) 0; }
+  ui-popover:dir(rtl):not([side="start"], [side="end"]):state(capped-flush) { right: auto; left: 0; }
 }

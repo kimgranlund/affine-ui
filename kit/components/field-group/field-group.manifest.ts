@@ -1,6 +1,6 @@
 import { defineComponent } from '../../manifest.ts';
 
-/** <ui-field-group>. Authoring and consuming rules: ../../CLAUDE.md */
+/** <ui-field-group>. Authoring and consuming rules: ../../CONTEXT.md */
 export default defineComponent({
   id: "field-group",
   tag: "ui-field-group",
@@ -14,8 +14,8 @@ export default defineComponent({
   avoid: [],
   status: "stable",
   props: [
-    { name: "heading", type: "string", default: "", note: "The title. Without one there is no rule, and the group has no name.", role: "content" },
-    { name: "layout", type: "enum", default: "stacked", values: ["stacked", "inline", "hidden"], note: "Where its fields put their labels: above, beside, or out of sight. A field's own layout wins.", role: "config", valueNotes: {
+    { name: "heading", type: "string", default: "", note: "The title. Without one there is no rule, and the group has no name.", purpose: "content" },
+    { name: "layout", type: "enum", default: "stacked", values: ["stacked", "inline", "hidden"], note: "Where its fields put their labels: above, beside, or out of sight. A field's own layout wins.", purpose: "config", valueNotes: {
       stacked: "Every label above its control: the usual form, and the one for long labels or a narrow space.",
       inline: "Every label beside its control, in a column shared by the fields, so the controls line up: a settings form of short labels.",
       hidden: "A short, familiar form whose controls say what goes in by a placeholder or an icon: the labels are clipped out of sight and still name the controls.",
@@ -32,15 +32,15 @@ export default defineComponent({
   states: [],
   provides: [],
   consumes: [],
-  tokens: ["--border", "--field-gap", "--group-gap", "--line-label", "--text-label"],
+  tokens: ["--control-border", "--levels-field-gap", "--levels-group-gap", "--type-line-label", "--type-label"],
   colors: ["--color-ink", "--color-muted"],
   properties: [
-    { name: "--field-group-gap", default: "var(--group-gap, 1.1875em)" },
-    { name: "--field-group-rule-gap", default: "var(--field-gap, 0.4375em)", note: "Between the rule and the title." },
-    { name: "--field-group-rule-width", default: "var(--border, 1px)" },
+    { name: "--field-group-gap", default: "var(--levels-group-gap, 1.1875em)" },
+    { name: "--field-group-rule-gap", default: "var(--levels-field-gap, 0.4375em)", note: "Between the rule and the title." },
+    { name: "--field-group-rule-width", default: "var(--control-border, 1px)" },
     { name: "--field-group-rule-color", default: "var(--color-ink, black)" },
-    { name: "--field-group-heading-font-size", default: "var(--text-label, 0.875em)" },
-    { name: "--field-group-heading-line-height", default: "var(--line-label, calc(22em / 14))" },
+    { name: "--field-group-heading-font-size", default: "var(--type-label, 0.875em)" },
+    { name: "--field-group-heading-line-height", default: "var(--type-line-label, calc(22em / 14))" },
     { name: "--field-group-heading-tracking", default: "0.16em", note: "No token: the letter spacing the title always had, copied from the kicker role." },
     { name: "--field-group-heading-fg", default: "var(--color-muted, dimgray)" },
     { name: "--field-group-heading-font-weight", default: "500" },
@@ -59,5 +59,6 @@ export default defineComponent({
     "The gap between two groups belongs to their parent: put them in <ui-stack gap=\"surface\"> or a ui-card.",
     "It is a group by role, not a native fieldset: it does not disable the controls inside. Wrap it in a fieldset for that.",
     "The layout reaches its fields through field.css, by the layout attribute.",
+    "Before the script runs, its heading is drawn from its attribute, at the size the part takes.",
   ],
 });

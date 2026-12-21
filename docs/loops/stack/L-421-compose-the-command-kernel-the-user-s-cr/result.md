@@ -1,0 +1,10 @@
+Status: maintained.
+
+# L-421: Compose, the command kernel
+
+- **The audit** (the `app-as-cli` parts against the repo at 0.45.0): what is legal was built (manifests, `kit/catalog.json`, `scripts/validate.mjs`, `kit/core/agent.js`, the A2UI adapter, the jig's change set); authoring as steps was not (a document with ids, declared steps, a text spelling, an inverse, a script, a replay, a dry run, a door for writing).
+- **Built**, in `compose/`: the document and 21 primitive steps that each return their inverse (`ops.js`); 32 write commands, 15 reads and 7 of the session (undo, redo, history, script, proposals, accept, reject), each a table row the parser, `describe`, the MCP tool list and the tests read; selectors and handles; a gate that prints every touched screen in every state and reads it with the kit's validator; a policy table by caller and act; plans that keep nothing; proposals; a session script that replays to the same digest; a CLI and a hand-written MCP server over one file format. `compose/CLAUDE.md` is the guide.
+- **Checked:** 33 Node tests in `check`'s new `compose` section (`scripts/check/compose.mjs`), which fails on a test file it does not list. Nine guards were removed one at a time: eight turned tests red, and the ninth (an empty selector match) was caught only by its code, so its test now reads the message; that mutation was not run again.
+- **Picks, not confirmed by the user:** D208 to D212 (the change set as the token format, the hand-written MCP door and no script in a document, the gate judging added errors only, the policy numbers, the script as the record). D207 holds the user's three picks.
+- **Not built:** the npm package `@affine-ui/compose` and a world built from data rather than the repo; a browser check that an exported screen draws in the three engines (the gate reads markup, it draws nothing); layout and form commands above the primitives; outcome evals from recorded agent runs; the jig as a door; a module export with live data.
+- **Outside the scope, as L-422:** `docs/decisions.md` and the route trial's `author-compose` task, which `check` asked for.

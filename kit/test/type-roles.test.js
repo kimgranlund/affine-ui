@@ -1,4 +1,4 @@
-import { stage, pageSheets, eq, test } from './harness.js';
+import { stage, pageSheets, test } from './harness.js';
 import { roleSizes } from '../../scripts/token-schema.mjs';
 
 // The type roles as the browser computes them, against the type manifest (through kit/catalog.json, built from it) and the model's size rules
@@ -28,17 +28,25 @@ await test('type roles: size, line height, weight and family of each role at 10,
         kicker: (() => { const cs = w.getComputedStyle(s.querySelector(':scope > [data-m]')); return [cs.fontWeight, cs.textTransform, cs.fontFamily.replaceAll('"', '')]; })() } }));
     } finally { frame.remove(); }
   };
+  const faults = [];
+  const fault = (role, prop, mode, F, tier, scale, want, got) => { if (JSON.stringify(want) !== JSON.stringify(got)) faults.push(`${role} ${scale}: ${prop}, ${mode} fonts.css, F ${F}px, tier ${tier}: expected ${JSON.stringify(want)}, got ${JSON.stringify(got)}`); };
   for (const fonts of [false, true]) {
-    const mode = fonts ? 'fonts' : 'plain';
+    const mode = fonts ? 'with' : 'without';
     for (const { F, tier, actual } of await read(fonts)) {
-      eq(actual.px, `${F}px`, `the scope's text size (${F}px, tier ${tier})`);
-      const want = type.roles.flatMap((r) => [['sm', F - 2], ['md', F], ['lg', F + 2]].map(([k, f]) => {
+      fault('scope', 'font-size', mode, F, tier, 'md', `${F}px`, actual.px);
+      for (const r of type.roles) for (const [k, f] of [['sm', F - 2], ['md', F], ['lg', F + 2]]) {
         const size = roleSizes(f, r.tierMultiplied ? tier : 1)[r.id];
-        return [r.id, k, size, size + roleSizes(F).leading, r.weight[mode], face(r.face[mode])];
-      }));
-      eq(actual.roles, want, `${fonts ? 'with' : 'without'} fonts.css at ${F}px, tier ${tier}: [role, scale, size, line height, weight, family]`);
+        const got = actual.roles.find(([id, scale]) => id === r.id && scale === k);
+        if (!got) { faults.push(`${r.id} ${k}: not measured, ${mode} fonts.css, F ${F}px, tier ${tier}`); continue; }
+        fault(r.id, 'font-size', mode, F, tier, k, size, got[2]);
+        fault(r.id, 'line-height', mode, F, tier, k, size + roleSizes(F).leading, got[3]);
+        fault(r.id, 'font-weight', mode, F, tier, k, r.weight[fonts ? 'fonts' : 'plain'], got[4]);
+        fault(r.id, 'font-family', mode, F, tier, k, face(r.face[fonts ? 'fonts' : 'plain']), got[5]);
+      }
       const k = type.modifiers.find((m) => m.id === 'kicker');
-      eq(actual.kicker, [k.sets.weight, k.sets.transform, fonts ? face(k.sets.face) : face(type.roles.find((r) => r.id === 'label').face.plain)], `the kicker ${fonts ? 'with' : 'without'} fonts.css at ${F}px`);
+      const want = [k.sets.weight, k.sets.transform, fonts ? face(k.sets.face) : face(type.roles.find((r) => r.id === 'label').face.plain)];
+      ['font-weight', 'text-transform', 'font-family'].forEach((prop, i) => fault('kicker', prop, mode, F, tier, 'md', want[i], actual.kicker[i]));
     }
   }
+  if (faults.length) throw new Error(`${faults.length} fault${faults.length > 1 ? 's' : ''}, one per line:\n${faults.slice(0, 12).join('\n')}`);
 });

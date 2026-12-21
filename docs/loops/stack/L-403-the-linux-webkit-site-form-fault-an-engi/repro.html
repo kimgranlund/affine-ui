@@ -1,0 +1,10 @@
+<!-- WebKit on Linux (Playwright 1.65.1, WebKit 27.2): open, run document.querySelector("form").reportValidity() (or press Send), click the bordered box, type "me". Expected "me"; WebKit on Linux writes nothing while the bubble shows, and once it hides each character goes in at the start ("em"). Chromium and Firefox type "me"; so does WebKit when invalid is cancelled, with no anchor, or with a native input. No kit code. L-403, D196. -->
+<!doctype html><meta charset="utf-8">
+<form><x-in><span contenteditable="plaintext-only" style="display:inline-block;min-width:200px;border:1px solid"></span></x-in><button>Send</button></form>
+<script>
+customElements.define('x-in', class extends HTMLElement {
+  static formAssociated = true;
+  constructor() { super(); this.i = this.attachInternals(); }
+  connectedCallback() { const s = this.querySelector('span'); const up = () => this.i.setValidity(s.textContent ? {} : { valueMissing: true }, 'Fill this in', s); up(); s.addEventListener('input', up); }
+});
+</script>

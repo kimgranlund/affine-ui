@@ -18,22 +18,26 @@ const view = (f = 14) => `<div class="scope" id="w" style="font-size:${f}px;padd
   <ui-menu-item id="sub">More<ui-menu><ui-menu-item value="a">A</ui-menu-item></ui-menu></ui-menu-item></ui-menu></div>`;
 
 for (const f of [10, 14, 22]) {
-  await test(`ui-menu-item: geometry at 10, 14 and 22px (${f}px): one control tall, text one margin in; a checkable item's text after a slot mark and a gutter; the chevron a slot box one margin from the end`, async () => {
+  await test(`ui-menu-item: geometry at 10, 14 and 22px (${f}px): one control tall, its ends cells (D85): a plain item's text on the checkable ones' edge; a checkable item's mark in an H cell, its text at H; the chevron in an H cell at the end`, async () => {
     const w = await mount(view(f));
     $('m').open = true;
     await settle(w);
-    const margin = token(w, '--margin'), slot = token(w, '--slot'), gutter = token(w, '--gutter');
-    for (const id of ['plain', 'grid', 'sub']) near(r($(id)).height, token(w, '--control-height'), `${id} height`);
-    near(textLeft($('plain')) - r($('plain')).left, margin, 'a plain item\'s text is one margin in');
+    const H = token(w, '--control-height');
+    for (const id of ['plain', 'grid', 'sub']) near(r($(id)).height, H, `${id} height`);
+    near(textLeft($('plain')) - r($('plain')).left, H, 'a plain item beside checkable ones: its text on their edge (alone: one margin, menu.test.js)');
     eq(getComputedStyle(part($('plain'), 'mark')).display, 'none', 'a plain item shows no mark');
     const mark = r(part($('grid'), 'mark'));
-    near(mark.left - r($('grid')).left, margin, 'the mark is one margin in');
-    near(mark.width, slot, 'the mark is a slot wide');
-    near(textLeft($('grid')) - r($('grid')).left, margin + slot + gutter, 'a checkbox item\'s text after the mark and a gutter');
+    near(mark.left - r($('grid')).left, 0, 'the mark\'s cell starts at the row\'s edge');
+    near(mark.width, H, 'the mark\'s cell is H wide');
+    near(textLeft($('grid')) - r($('grid')).left, H, 'a checkbox item\'s text starts at H, after the cell');
     const chev = r(part($('sub'), 'chevron'));
-    near(r($('sub')).right - chev.right, margin, 'the chevron is one margin from the end');
-    near(chev.width, slot, 'the chevron is a slot wide');
-    near(parseFloat(getComputedStyle($('plain')).borderTopLeftRadius), token(w, '--nested-radius'), 'the nested corner');
+    near(r($('sub')).right - chev.right, 0, 'the chevron\'s cell ends at the row\'s edge');
+    near(chev.width, H, 'the chevron\'s cell is H wide');
+    near(parseFloat(getComputedStyle($('plain')).borderTopLeftRadius), token(w, '--radius-nested'), 'the nested corner');
+    // L-117: the chevron is the small icon size (F), centred in its cell and on the row's line. Fails on the md glyph.
+    const g = r(part($('sub'), 'chevron').querySelector('svg')), sm = token(w, '--control-icon-sm'), row = r($('sub'));
+    near(sm, f, 'the small icon is F'); near(g.width, sm, 'the chevron glyph is the small icon wide'); near(g.height, sm, 'and as tall');
+    near(g.left + g.width / 2, chev.left + chev.width / 2, 'the glyph is centred in its cell, across'); near(g.top + g.height / 2, row.top + row.height / 2, 'and on the row\'s line');
     $('m').open = false;
     await settle(w);
   });
@@ -109,6 +113,6 @@ await test('ui-menu-item: a radio item draws its dot in CSS, half the glyph, onl
   $('m').open = true;
   await settle(w);
   const dot = (id) => getComputedStyle(part($(id), 'mark'), '::before');
-  near(parseFloat(dot('md').width), token(w, '--icon-md') / 2, 'the dot is half the md glyph');
+  near(parseFloat(dot('md').width), token(w, '--control-icon-md') / 2, 'the dot is half the md glyph');
   eq([dot('md').visibility, dot('s').visibility, getComputedStyle(part($('md'), 'mark').querySelector('svg')).display], ['visible', 'hidden', 'none'], 'shown on the checked radio item, not on the others; no svg');
 });

@@ -40,7 +40,7 @@
  */
 import { UIElement } from '../../core/element.js';
 import { signal } from '../../core/signals.js';
-import { roving } from '../../core/roving.js';
+import { roving, drawnIn } from '../../core/roving.js';
 import { press, tabStop } from '../shared.js';
 import { CARET_RIGHT } from '../icon/marks.js';
 
@@ -64,9 +64,14 @@ export class UICarousel extends UIElement {
   /** What an agent sees and may do (AgentDescriptor, ../../core/element.js). */
   static agent = Object.freeze({ component: 'carousel', key: 'value', state: Object.freeze(['disabled']), actions: Object.freeze(['setValue', 'select']), items: 'items' });
   static parts = {
-    prev: { tag: 'span', at: /** @type {const} */ ('end'), attrs: { role: 'button', 'aria-label': 'Previous slide' } },
-    picker: { tag: 'span', at: /** @type {const} */ ('end'), attrs: { role: 'tablist', 'aria-label': 'Slides' } },
-    next: { tag: 'span', at: /** @type {const} */ ('end'), attrs: { role: 'button', 'aria-label': 'Next slide' } },
+    prev: { tag: 'span', at: /** @type {const} */ ('end'), attrs: { role: 'button' } },
+    picker: { tag: 'span', at: /** @type {const} */ ('end'), attrs: { role: 'tablist' } },
+    next: { tag: 'span', at: /** @type {const} */ ('end'), attrs: { role: 'button' } },
+  };
+  /** The words it says (kit/core/locale.js): English by default; a page's table for the nearest lang wins. */
+  static phrases = {
+    carouselRole: 'carousel', slideRole: 'slide', slideLabel: 'Slide {n}',
+    previousSlide: 'Previous slide', nextSlide: 'Next slide', slidePicker: 'Slides',
   };
 
   /** Bumped by the observers: slides added, removed, hidden, revalued, or the slides part replaced. */
@@ -75,6 +80,12 @@ export class UICarousel extends UIElement {
   #moving = null;
   /** Where the slides part was last left by us, or settled by a person's scroll: a settle there is nobody's scroll. */
   #rest = 0;
+  /** What the kit last wrote as each created part's aria-label; fields, so a reconnect remembers them. @type {Map<HTMLElement, string>} */
+  #partNames = new Map();
+  /** What the kit wrote as each slide's aria-label: any other text there is the author's. @type {WeakMap<HTMLElement, string>} */
+  #named = new WeakMap();
+  /** What the kit wrote as each slide's aria-roledescription: any other text there is the author's. @type {WeakMap<HTMLElement, string>} */
+  #told = new WeakMap();
 
   /** @returns {HTMLElement | null} */
   get slidesPart() { return this.querySelector(':scope > [data-part="slides"]'); }
@@ -87,10 +98,7 @@ export class UICarousel extends UIElement {
 
   /** The slides a person can reach: not hidden, not display: none, not visibility: hidden, nor the slides part. @returns {HTMLElement[]} */
   #drawn() {
-    return this.#all().filter((s) => {
-      for (let e = /** @type {HTMLElement | null} */ (s); e && e !== this; e = e.parentElement) if (e.hasAttribute('hidden') || getComputedStyle(e).display === 'none') return false;
-      return getComputedStyle(s).visibility === 'visible';
-    });
+    return this.#all().filter((s) => drawnIn(this, s));
   }
 
   /** The selected slide, by the rule in the header. Reads signals. @returns {HTMLElement | null} */
@@ -103,7 +111,7 @@ export class UICarousel extends UIElement {
   set value(value) { this._write('value', value); }
 
   /** The slides, for an agent: [{ value, label }], drawn ones only. */
-  items() { return this.#drawn().map((s, i) => ({ value: this.#valueOf(s), label: s.hasAttribute('aria-label') ? /** @type {string} */ (s.getAttribute('aria-label')) : `Slide ${i + 1}` })); }
+  items() { return this.#drawn().map((s, i) => ({ value: this.#valueOf(s), label: s.hasAttribute('aria-label') ? /** @type {string} */ (s.getAttribute('aria-label')) : this.phrase('slideLabel', { n: i + 1 }) })); }
 
   /** An action: selects the drawn slide with this value, reason `imperative`. @param {string} value @returns {boolean} True if the value changed. */
   select(value) {
@@ -184,7 +192,7 @@ export class UICarousel extends UIElement {
     const self = /** @type {any} */ (this);
     const first = { done: false };
 
-    this.internals.ariaRoleDescription = 'carousel';
+    this.effect(() => { this.internals.ariaRoleDescription = this.phrase('carouselRole'); });
     const parts = {
       prev: /** @type {HTMLElement} */ (this.ensurePart('prev')), picker: /** @type {HTMLElement} */ (this.ensurePart('picker')), next: /** @type {HTMLElement} */ (this.ensurePart('next')),
     };
@@ -196,18 +204,28 @@ export class UICarousel extends UIElement {
       if (p.hasAttribute('data-created') && !p.querySelector('svg')) p.innerHTML = `<svg viewBox="0 0 256 256"><path d="${CARET_RIGHT}"></path></svg>`;
     }
 
-    // The slides part may arrive after connect or be replaced: the observers bump the tick, the effects below follow it.
-    this.use((/** @type {HTMLElement} */ root) => {
-      const watch = new MutationObserver(() => { this.#tick.value++; });
-      watch.observe(root, { childList: true });
-      let part = this.slidesPart;
-      const inner = new MutationObserver(() => { this.#tick.value++; });
-      const attach = () => { inner.disconnect(); part = this.slidesPart; if (part) inner.observe(part, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'value', 'style', 'class', 'aria-label', 'data-part'] }); };
-      attach();
-      const swap = new MutationObserver(() => { if (this.slidesPart !== part) attach(); });
-      swap.observe(root, { childList: true });
-      return () => { watch.disconnect(); inner.disconnect(); swap.disconnect(); };
+    // A created part is named by a phrase, and named again when the locale changes; a name the page wrote over it is theirs.
+    this.effect(() => {
+      for (const [p, key] of /** @type {[HTMLElement, string][]} */ ([[parts.prev, 'previousSlide'], [parts.picker, 'slidePicker'], [parts.next, 'nextSlide']])) {
+        if (!p.hasAttribute('data-created')) continue;
+        const text = this.phrase(key), now = p.getAttribute('aria-label');
+        if (now === null || now === this.#partNames.get(p)) { attr(p, 'aria-label', text); this.#partNames.set(p, text); }
+      }
     });
+
+    // The slides part may arrive after connect or be replaced: the observers bump the tick, the effects below follow it.
+    this.observe(this, { childList: true }, undefined, { count: this.#tick });
+    /** @type {HTMLElement | null} */
+    let part = null;
+    /** @type {{ stop: () => void } | null} */
+    let inner = null;
+    const attach = () => {
+      inner?.stop();
+      part = this.slidesPart;
+      inner = part ? this.observe(part, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'value', 'style', 'class', 'aria-label', 'data-part'] }, undefined, { count: this.#tick }) : null;
+    };
+    attach();
+    this.observe(this, { childList: true }, () => { if (this.slidesPart !== part) attach(); });
 
     const selected = this.computed(() => this.#selected());
     const off = this.computed(() => !!self.disabled);
@@ -221,8 +239,7 @@ export class UICarousel extends UIElement {
       if (!part.hasAttribute('tabindex')) part.setAttribute('tabindex', '-1');
     });
 
-    /** What the kit wrote as each slide's aria-label: any other text there is the author's. @type {WeakMap<HTMLElement, string>} */
-    const named = new WeakMap();
+    const named = this.#named, told = this.#told;
     /** The label the author gave a slide: its aria-label, unless it is exactly what the kit wrote. @param {HTMLElement} slide */
     const authored = (slide) => (named.has(slide) && named.get(slide) === slide.getAttribute('aria-label') ? null : slide.getAttribute('aria-label'));
     const picks = () => /** @type {HTMLElement[]} */ ([...parts.picker.querySelectorAll(':scope > [role="tab"]')]);
@@ -242,7 +259,7 @@ export class UICarousel extends UIElement {
       if (held && !parts.picker.contains(document.activeElement)) now[on.indexOf(/** @type {HTMLElement} */ (s))]?.focus({ preventScroll: true });
       now.forEach((pick, i) => {
         attr(pick, 'aria-controls', on[i].id || null);
-        attr(pick, 'aria-label', authored(on[i]) ?? `Slide ${i + 1}`);
+        attr(pick, 'aria-label', authored(on[i]) ?? this.phrase('slideLabel', { n: i + 1 }));
         attr(pick, 'aria-selected', String(on[i] === s));
         attr(pick, 'aria-disabled', off.value ? 'true' : null);
         if (!pressed.has(pick)) { pressed.add(pick); press(pick, { disabled: () => off.value }); }
@@ -255,7 +272,8 @@ export class UICarousel extends UIElement {
       const on = this.#drawn(), s = selected.value;
       for (const slide of this.#all()) {
         if (!slide.hasAttribute('role')) slide.setAttribute('role', 'tabpanel');
-        if (!slide.hasAttribute('aria-roledescription')) slide.setAttribute('aria-roledescription', 'slide');
+        const slideRole = this.phrase('slideRole');
+        if (!slide.hasAttribute('aria-roledescription') || (told.get(slide) === slide.getAttribute('aria-roledescription'))) { attr(slide, 'aria-roledescription', slideRole); told.set(slide, slideRole); }
         const want = slide !== s;
         if (want && !slide.inert) {
           // Focus inside a slide that stops being shown goes to the new slide's pick, not to the body.
@@ -267,7 +285,7 @@ export class UICarousel extends UIElement {
         // A slide with no name of its own is named as its pick is: aria-label "Slide N", N its place among the drawn.
         const i = on.indexOf(slide);
         if (named.has(slide) && named.get(slide) !== slide.getAttribute('aria-label')) named.delete(slide);
-        if (i >= 0 && !slide.hasAttribute('aria-labelledby') && (named.has(slide) || !slide.hasAttribute('aria-label'))) { attr(slide, 'aria-label', `Slide ${i + 1}`); named.set(slide, `Slide ${i + 1}`); }
+        if (i >= 0 && !slide.hasAttribute('aria-labelledby') && (named.has(slide) || !slide.hasAttribute('aria-label'))) { const label = this.phrase('slideLabel', { n: i + 1 }); attr(slide, 'aria-label', label); named.set(slide, label); }
         else if (i < 0 && named.has(slide)) { slide.removeAttribute('aria-label'); named.delete(slide); }
       }
     });
@@ -291,13 +309,12 @@ export class UICarousel extends UIElement {
       if (again && this.#moving) return;
       this.#go(s, !first.done || again); first.done = true;
     });
-    this.use((/** @type {HTMLElement} */ root) => {
+    this.use(() => {
       const resize = new ResizeObserver(() => { if (!this.#moving) this.#go(selected.value, true); });
       const watch = () => { resize.disconnect(); const part = this.slidesPart; if (part) resize.observe(part); };
       watch();
-      const swap = new MutationObserver(watch);
-      swap.observe(root, { childList: true });
-      return () => { resize.disconnect(); swap.disconnect(); this.#stop(); };
+      this.observe(this, { childList: true }, watch);
+      return () => { resize.disconnect(); this.#stop(); };
     });
 
     // A scroll that settles: scrollend, or the quiet after the last scroll where an engine has none.

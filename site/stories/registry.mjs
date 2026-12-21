@@ -2,6 +2,10 @@
 import everyLength from './every-length.mjs';
 import manifest from './manifest.mjs';
 import start from './start.mjs';
+import colourByRole from './colour-by-role.mjs';
+import threeTiers from './three-tiers.mjs';
+import nesting from './nesting.mjs';
+import sizeByState from './size-by-state.mjs';
 
-export const stories = [everyLength, manifest, start];
+export const stories = [everyLength, manifest, start, colourByRole, threeTiers, nesting, sizeByState];
 export default stories;

@@ -1,0 +1,9 @@
+Status: maintained.
+
+# L-430: the Chat and Canvas prototype (option F)
+
+- **Asked:** "proceed": build option F of the Chat and Canvas exploration, the user's pick after two rounds and a worksheet of 16 values (D216), as one stack layer in `prototypes/chat-canvas/`, with a written exception that lets it load `compose/` (D215).
+- **Built:** the prototype (an outline with properties read from the catalog, the left-out ones disabled; a canvas that selects, drags and moves with Alt and an arrow; a chat with the live selection chip, Ask on the element, Context and Suggestions menus, the composer's model and thinking menus, dashed Keep and Discard, proposal cards; narrow windows fold the outline, then make the chat a drawer). `/api/model` on `npm run serve` (`scripts/model-route.mjs`): the key from the server's environment at each request, Opus, Sonnet and Haiku 5.5 only, no other origin, thinking None to High mapped per model. The exception in `scripts/check/prototypes.mjs` (`EXCEPTIONS`), and `compose` added to the folders that may not name a prototype.
+- **Checked:** the spec's 16 cases in Chromium, Firefox and WebKit, 30 assertions, with the stand-in model, by a scratch Playwright script outside `check`. In `check`: the exception's fixtures (chat-canvas may load compose/ and scripts/validate.mjs; another prototype may not; chat-canvas may not load another script) and 9 Node tests of the route with a fake upstream.
+- **Found** (written in the page): a Compose session has one caller, so each answer runs in an agent session over a replay of the person's script and its script is replayed back; the kit lacks a drop indicator, a draggable tree with properties, a splitter in lengths and room for the composer's model label beside two more menus; the page's world has no token constants.
+- **Not verified:** a live model call (no key in this session).

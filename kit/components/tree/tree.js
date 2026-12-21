@@ -37,7 +37,8 @@
 import { UIElement } from '../../core/element.js';
 import { createContext } from '../../core/context.js';
 import { signal } from '../../core/signals.js';
-import { roving } from '../../core/roving.js';
+import { reveal, lengths } from '../../core/fit.js';
+import { roving, drawnIn, disabledOf } from '../../core/roving.js';
 import { typeahead } from '../../core/typeahead.js';
 import { tabStop } from '../shared.js';
 
@@ -60,26 +61,7 @@ const attr = (el, name, value) => {
 export const labelOf = (item) => [...item.childNodes].filter((n) => !(n instanceof Element && n.hasAttribute('data-part'))).map((n) => n.textContent).join('').trim();
 
 /** The height of an item's own row: its ground, the ::before. @param {Element} item */
-const rowHeight = (item) => parseFloat(getComputedStyle(item, '::before').height) || item.getBoundingClientRect().height;
-
-/**
- * Scrolls each scrolling box around an item, and then the page, by the least that puts its row inside: what select.js's
- * #reveal does for its list. @param {HTMLElement} item
- */
-const reveal = (item) => {
-  const h = rowHeight(item);
-  for (let box = item.parentElement; box; box = box.parentElement) {
-    const o = getComputedStyle(box).overflowY;
-    if (box === document.documentElement || box === document.body || !['auto', 'scroll'].includes(o) || box.scrollHeight <= box.clientHeight) continue;
-    const b = box.getBoundingClientRect(), r = item.getBoundingClientRect();
-    const top = b.top + box.clientTop, bottom = top + box.clientHeight;
-    if (r.top < top) box.scrollTop += r.top - top;
-    else if (r.top + h > bottom) box.scrollTop += r.top + h - bottom;
-  }
-  const r = item.getBoundingClientRect();
-  if (r.top < 0) window.scrollBy(0, r.top);
-  else if (r.top + h > window.innerHeight) window.scrollBy(0, r.top + h - window.innerHeight);
-};
+const rowHeight = (item) => parseFloat(getComputedStyle(item, '::before').height) || lengths(item)?.height || 0;
 
 export class UITree extends UIElement {
   static role = 'tree';
@@ -101,16 +83,14 @@ export class UITree extends UIElement {
     return p && this.contains(p) ? /** @type {HTMLElement} */ (p) : null;
   }
 
-  #off(/** @type {any} */ item) { return !!item.disabled || !!(/** @type {any} */ (this).disabled); }
+  #off(/** @type {any} */ item) { return disabledOf(item) || !!(/** @type {any} */ (this).disabled); }
 
   /** The items a person can reach now: no item above is collapsed, and neither it nor anything between it and the tree (a group part) is hidden. @returns {HTMLElement[]} */
   #visible() {
     this.#tick.value;
     return this.#all().filter((i) => {
-      for (let e = /** @type {HTMLElement | null} */ (i); e && e !== this; e = e.parentElement) {
-        if (e.hidden) return false;
-        if (e !== i && e.localName === 'ui-tree-item' && !(/** @type {any} */ (e).expanded)) return false;
-      }
+      if (!drawnIn(this, i)) return false;
+      for (let e = i.parentElement; e && e !== this; e = e.parentElement) if (e.localName === 'ui-tree-item' && !(/** @type {any} */ (e).expanded)) return false;
       return true;
     });
   }
@@ -150,7 +130,7 @@ export class UITree extends UIElement {
   /** Makes an item the active one and scrolls its row into view. @param {HTMLElement} item */
   #moveTo(item) {
     this.#active.value = item;
-    reveal(item);
+    reveal(item, { axis: 'y', height: rowHeight(item) });
   }
 
   /** The visible item whose row is at this height on the screen, or null. @param {number} y */
@@ -166,12 +146,8 @@ export class UITree extends UIElement {
 
   connected() {
     const self = /** @type {any} */ (this);
-    // Items and groups added, removed or hidden re-run what reads #tick. It watches no attribute the tree or an item writes.
-    this.use((/** @type {HTMLElement} */ root) => {
-      const observer = new MutationObserver(() => { this.#tick.value++; });
-      observer.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'data-part'] });
-      return () => observer.disconnect();
-    });
+    // Items and groups added, removed or hidden re-run what reads #tick. It watches no attribute the tree or an item writes, and the class and style a page hides an item by.
+    this.observe(this, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'data-part', 'class', 'style'] }, undefined, { count: this.#tick });
 
     const current = this.computed(() => {
       const vis = this.#visible(), on = vis.filter((i) => !this.#off(i));

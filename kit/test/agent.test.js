@@ -128,6 +128,27 @@ await test('agent: past 100 components snapshot keeps the open ones, fills up in
   eq([s[98].label, s[99].label], ['F98', 'Late'], 'the open list kept, in its place');
 });
 
+await test('agent: a limit option bounds snapshot, query and act\'s values; Infinity lists all; a bad one throws a TypeError naming it', async () => {
+  const host = await mount(`<div>${Array.from({ length: 5 }, (_, i) => field(`G${i}`)).join('')}<test-agent-list aria-label="Open" open items="A"></test-agent-list></div>`);
+  const agent = createAgent({ limit: 3 });
+  const s = agent.snapshot();
+  eq(s.map((c) => c.label ?? c.component), ['G0', 'G1', 'Open', 'more'], 'the open one kept, the rest in order');
+  eq(s.at(-1), { ref: 'more', component: 'more', more: 3, use: 'query', actions: [] }, 'the more entry counts the rest');
+  const q = await agent.query({ kind: 'input' });
+  eq([q.length, q.at(-1).component, q.at(-1).more], [4, 'more', 2], 'query: three and the more entry');
+  const r = await agent.act({ steps: [{ ref: 'G0', action: 'setValue', args: ['x'] }] });
+  eq([Object.keys(r.values).length, r.values.more], [4, 2], 'values: three and more');
+  const all = createAgent({ limit: Infinity });
+  eq([all.snapshot().length, (await all.query({ kind: 'input' })).length], [6, 5], 'Infinity lists all');
+  eq(createAgent().snapshot().length, 6, 'the default is unchanged');
+  for (const bad of [0, -1, 1.5, NaN, '3', null, 'Infinity']) {
+    let thrown;
+    try { createAgent({ limit: bad }); } catch (e) { thrown = e; }
+    eq([thrown instanceof TypeError, String(thrown?.message).includes('limit')], [true, true], `limit ${String(bad)} throws`);
+  }
+  host.remove();
+});
+
 await test('agent: data-agent-hidden is never listed, queried, acted on or reported', async () => {
   const host = await mount(`<div>${field('Shown')}<section data-agent-hidden>${field('Secret plan')}<test-agent-list aria-label="Inner" items="Zed"></test-agent-list></section></div>`);
   const inner = host.querySelector('section test-agent-field');
@@ -508,6 +529,66 @@ await test('agent: an open dialog, an open popover and a control scrolled out of
   eq([out.ok, ...[...stage.querySelectorAll('test-agent-field')].map((f) => f.value)], [true, 'v', 'v', 'v'], 'each changed');
   stage.querySelector('#p').hidePopover();
   stage.querySelector('#d').close();
+});
+
+// Two modal dialogs that are not nested: the one on top of the other takes the actions, whatever their DOM order.
+for (const [order, first] of [['the later-opened one earlier in the DOM', 'b'], ['the later-opened one later in the DOM', 'a']]) {
+  await test(`agent: with two separate modals, ${order}, the top one's control acts and the lower one's and the page's read disabled`, async () => {
+    const dlg = (id) => `<dialog id="${id}"><button autofocus>${id}</button>${field('In ' + id)}</dialog>`;
+    await mount(`<div>${field('Page')}${first === 'b' ? dlg('b') + dlg('a') : dlg('a') + dlg('b')}</div>`);
+    const agent = createAgent();
+    const shape = () => agent.snapshot().map((c) => [c.label, !!c.disabled]).filter(([l]) => l.startsWith('In ') || l === 'Page');
+    stage.querySelector('#a').showModal();
+    stage.querySelector('#b').showModal();
+    eq(document.activeElement?.closest('dialog')?.id, 'b', 'focus is in the top modal');
+    eq(shape().sort().join('|'), [['In a', true], ['In b', false], ['Page', true]].join('|'), 'only the top modal acts');
+    const top = await agent.act({ steps: [{ ref: 'In b', action: 'setValue', args: ['y'] }] });
+    const low = await agent.act({ steps: [{ ref: 'In a', action: 'setValue', args: ['x'] }] });
+    eq([top.ok, low.ok, stage.querySelector('#b test-agent-field').value, stage.querySelector('#a test-agent-field').value], [true, false, 'y', ''], 'act');
+    stage.querySelector('#b').close();
+    eq(shape().sort().join('|'), [['In a', false], ['Page', true]].join('|'), 'the lower modal is the top one again');
+    stage.querySelector('#a').close();
+  });
+}
+
+await test('agent: with two modals open and focus on the body, every control reads disabled', async () => {
+  await mount(`<div>${field('Page')}<dialog id="a">${field('In a')}</dialog><dialog id="b">${field('In b')}</dialog></div>`);
+  stage.querySelector('#a').showModal();
+  stage.querySelector('#b').showModal();
+  document.activeElement?.blur();
+  eq(document.activeElement, document.body, 'focus is on the body');
+  eq(createAgent().snapshot().map((c) => [c.label, !!c.disabled]), [['Page', true], ['In a', true], ['In b', true]], 'all disabled');
+  stage.querySelector('#b').close();
+  stage.querySelector('#a').close();
+});
+
+// subscribe hears a listed element: shown, read when the beforechange is dispatched.
+await test('agent: subscribe does not hear a control in a closed dialog or under hidden, and hears one behind a modal', async () => {
+  await mount(`<div><dialog id="c">${field('Closed')}</dialog><div hidden>${field('Hid')}</div>${field('Page')}<dialog id="m"><button autofocus>x</button></dialog></div>`);
+  const heard = [];
+  const off = createAgent().subscribe((c) => heard.push(c.label));
+  const [closed, hid, page] = stage.querySelectorAll('test-agent-field');
+  await closed.setValue('a'); await hid.setValue('b');
+  await wait(20);
+  eq(heard, [], 'not shown, not heard');
+  stage.querySelector('#m').showModal();
+  await page.setValue('c');
+  await wait(20);
+  eq(heard, ['Page'], 'behind a modal it is inert, listed as disabled, and heard');
+  stage.querySelector('#m').close();
+  off();
+});
+
+await test('agent: subscribe reads reachability when the beforechange is dispatched, not at the microtask', async () => {
+  await mount(`<div><dialog id="d" open>${field('Inside')}</dialog></div>`);
+  const d = stage.querySelector('#d'), f = d.querySelector('test-agent-field');
+  f.addEventListener('input', () => d.close());
+  const heard = [];
+  const off = createAgent().subscribe((c) => heard.push(c.label));
+  await f.setValue('v');
+  await wait(20);
+  eq([d.open, heard], [false, ['Inside']], 'the dialog closed on input and the change was still heard');
+  off();
 });
 
 stage.replaceChildren();

@@ -20,17 +20,20 @@ const arrived = async (el) => {
 const shown = (el) => [el.matches(':state(fallback)'), box(partOf(el, 'image') ?? el.ownerDocument.createElement('i')), box(partOf(el, 'fallback'))];
 const markup = (size, src) => `<ui-avatar ${size ? `size="${size}" ` : ''}aria-label="Kim Ba">${src ? `<img data-part="image" src="${src}" alt="">` : ''}<span data-part="fallback">KB</span></ui-avatar>`;
 
-await test('ui-avatar geometry at 10, 14 and 22px: md one control tall, sm one slot, a circle, the fallback centred in the body and label sizes', async () => {
+await test('ui-avatar geometry at 10, 14 and 22px: md one control tall, sm one slot, lg a control and a slot, a circle, the fallback centred in the body, label and heading sizes', async () => {
   for (const f of [10, 14, 22]) {
-    const wrap = await mount(`<div class="scope" style="font-size:${f}px">${markup('', '')}${markup('sm', '')}</div>`);
-    const [md, sm] = wrap.children;
-    const H = token(wrap, '--control-height'), S = token(wrap, '--nested-height');
+    const wrap = await mount(`<div class="scope" style="font-size:${f}px">${markup('', '')}${markup('sm', '')}${markup('lg', '')}</div>`);
+    const [md, sm, lg] = wrap.children;
+    const H = token(wrap, '--control-height'), S = token(wrap, '--small-nested-height');
     near(md.getBoundingClientRect().width, H, `${f}px: md width`); near(md.getBoundingClientRect().height, H, `${f}px: md height`);
     near(sm.getBoundingClientRect().width, S, `${f}px: sm width`); near(sm.getBoundingClientRect().height, S, `${f}px: sm height`);
-    eq([getComputedStyle(md).borderTopLeftRadius, getComputedStyle(sm).borderBottomRightRadius], ['50%', '50%'], `${f}px: a circle`);
-    near(parseFloat(getComputedStyle(partOf(md, 'fallback')).fontSize), token(wrap, '--text-body'), `${f}px: md fallback in the body size`);
-    near(parseFloat(getComputedStyle(partOf(sm, 'fallback')).fontSize), token(wrap, '--text-label'), `${f}px: sm fallback in the label size`);
-    for (const el of [md, sm]) {
+    // lg (L-039, "circles, and can also be large"): H + S, the line 6F − 34: 26, 50 and 98px.
+    near(lg.getBoundingClientRect().width, 6 * f - 34, `${f}px: lg width, H + S`); near(lg.getBoundingClientRect().height, 6 * f - 34, `${f}px: lg height, H + S`);
+    eq([getComputedStyle(md).borderTopLeftRadius, getComputedStyle(sm).borderBottomRightRadius, getComputedStyle(lg).borderTopRightRadius], ['50%', '50%', '50%'], `${f}px: a circle`);
+    near(parseFloat(getComputedStyle(partOf(md, 'fallback')).fontSize), token(wrap, '--type-body'), `${f}px: md fallback in the body size`);
+    near(parseFloat(getComputedStyle(partOf(sm, 'fallback')).fontSize), token(wrap, '--type-label'), `${f}px: sm fallback in the label size`);
+    near(parseFloat(getComputedStyle(partOf(lg, 'fallback')).fontSize), token(wrap, '--type-heading'), `${f}px: lg fallback in the heading size`);
+    for (const el of [md, sm, lg]) {
       const o = el.getBoundingClientRect(), t = partOf(el, 'fallback').getBoundingClientRect();
       near(t.left - o.left, o.right - t.right, `${f}px: fallback centred across`);
       near(t.top - o.top, o.bottom - t.bottom, `${f}px: fallback centred down`);
@@ -43,7 +46,7 @@ await test('ui-avatar: shows its image once loaded, and its fallback with no ima
     const wrap = await mount(`<div class="scope" style="font-size:14px">${markup(size, '')}${markup(size, GOOD)}${markup(size, BAD)}</div>`);
     const [none, good, bad] = wrap.children;
     await arrived(good); await arrived(bad);
-    const side = token(wrap, size ? '--nested-height' : '--control-height');
+    const side = token(wrap, size ? '--small-nested-height' : '--control-height');
     eq(none.matches(':state(fallback)'), true, `${size || 'md'}: first, no image: the fallback state`);
     eq([shown(none)[1], shown(none)[2][0] > 0], [[0, 0], true], `${size || 'md'}: no image, the fallback is drawn`);
     const [state, img, fb] = shown(good);

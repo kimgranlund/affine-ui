@@ -1,7 +1,7 @@
 // @ts-check
 /**
- * dismiss.js: dismissable, the one stack of open layers (popovers, menus, tooltips) per document, and the three ways
- * a layer is dismissed: Escape, a press outside, focus leaving. It imports nothing.
+ * dismiss.js: dismissable, the one stack of open dismiss layers (popovers, menus, tooltips) per document, and the three ways
+ * a dismiss layer is dismissed: Escape, a press outside, focus leaving. It imports modal.js only.
  *
  *   this.effect(() => {
  *     if (!this.open) return;
@@ -9,28 +9,31 @@
  *   });
  *
  * dismissable(layer, { anchor?, onDismiss, escape = true, outside = true, focus = true }) → cleanup
- *   - Mounting pushes the layer on its document's stack. Its parent is the topmost layer already on the stack that
- *     contains `anchor` (or, with no anchor, the layer itself) in the DOM; a layer opened from inside another is so its
- *     child. A layer with no parent is a root. The subtree of a layer is it, its anchor, and its children's subtrees.
- *   - Dismissal: onDismiss(reason, event) with reason 'escape', 'outside' or 'focus'. A dismissed layer leaves the
+ *   - Mounting pushes the dismiss layer on its document's stack. Its parent is the topmost dismiss layer already on the stack that
+ *     contains `anchor` (or, with no anchor, the dismiss layer itself) in the DOM; a dismiss layer opened from inside another is so its
+ *     child. A dismiss layer with no parent is a root. The subtree of a dismiss layer is it, its anchor, and its children's subtrees.
+ *   - Dismissal: onDismiss(reason, event) with reason 'escape', 'outside' or 'focus'. A dismiss layer that is dismissed leaves the
  *     stack at once, its children first, each told with the same reason and event, topmost first; its cleanup then
  *     does nothing. onDismiss decides what closing means: this file hides nothing.
  *   - Escape: one keydown listener per document, in the capture phase of its window, so it runs before any listener in
- *     the page and before a modal <dialog> closes. It goes to the topmost layer whose `escape` is on (layers with
- *     `escape: false` above it are passed over, and leave with it as its children when they are), calls
+ *     the page and before a modal <dialog> closes. It goes to the topmost dismiss layer whose `escape` is on and which
+ *     is not behind an open modal dialog (`behindModal(layer)`). Dismiss layers with `escape: false` above it are passed over, and
+ *     leave with it as its children when they are; dismiss layers behind a modal are passed over, untold, so the dialog takes the key. It calls
  *     preventDefault() on the event, which keeps an open modal dialog open, and nothing else (no stopPropagation).
- *     With no such layer it does nothing, and the dialog takes the next Escape as usual. A key with isComposing is
+ *     With no such dismiss layer it does nothing, and the dialog takes the next Escape as usual. A key with isComposing is
  *     ignored.
- *   - Outside: one pointerdown listener per document, capture phase. Each layer with `outside` on whose subtree is
+ *   - Outside: one pointerdown listener per document, capture phase. Each dismiss layer with `outside` on whose subtree is
  *     not on the event's composed path is dismissed, so a press inside a parent and outside its child closes the
  *     child and its children and not the parent. Nothing is prevented.
- *   - Focus: one focusin listener per document, capture phase. Each layer with `focus` on whose subtree does not hold
+ *   - Focus: one focusin listener per document, capture phase. Each dismiss layer with `focus` on whose subtree does not hold
  *     the newly focused element is dismissed. Focus leaving the window (a blur with no focusin) dismisses nothing.
- *   - A layer no longer in its document is dropped from the stack, untold, at the next event.
- *   - cleanup takes the layer off the stack (its children stay, under no parent of theirs, so each becomes a root).
+ *   - A dismiss layer no longer in its document is dropped from the stack, untold, at the next event.
+ *   - cleanup takes the dismiss layer off the stack (its children stay, under no parent of theirs, so each becomes a root).
  *     The document's listeners go when its stack is empty, by cleanup or by dismissal. Called twice, or after a dismissal, it does nothing.
  * It holds no timer, no observer and no frame.
  */
+
+import { behindModal } from './modal.js';
 
 /** @typedef {'escape' | 'outside' | 'focus'} Reason */
 /**
@@ -74,7 +77,7 @@ function listen(doc) {
   const view = doc.defaultView ?? window;
   view.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape' || event.isComposing) return;
-    const top = [...live()].reverse().find((e) => e.escape);
+    const top = [...live()].reverse().find((e) => e.escape && !behindModal(e.layer));
     if (!top) return;
     event.preventDefault();
     dismiss(top, 'escape', event);

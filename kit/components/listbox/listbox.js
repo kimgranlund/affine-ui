@@ -5,6 +5,8 @@
  * </ui-listbox>
  * The element is the listbox (the WAI-ARIA listbox pattern): form-associated, role listbox, one tab stop, always shown. The
  * author writes ui-option elements inside it, at any depth (in a div with role group, say), and nothing is moved or copied.
+ * A group may start with a label, a child marked data-part="label" (L-440, as ui-menu's D166): set as a kicker, not an option (not in the keys, typeahead, value
+ * or items()), and it names its group (aria-labelledby, written here unless the author named the group with aria-label or aria-labelledby, and taken back when the label leaves).
  * Focus stays on the element and the active option is named by aria-activedescendant (roving, active mode, ../../core/roving.js);
  * options take no focus. The options read it through SelectContext (../option/context.js), as they read a ui-select.
  *
@@ -21,10 +23,10 @@
  *           the active option and a click selects the clicked one (reason `item-press`). A refusal leaves the selection; the active option moves.
  *   multiple: the keys above move the active option only; Space toggles it and a click toggles the clicked one (`item-press`); Shift
  *           with a move selects every enabled option from where it was to where it lands (`list-navigation`); Ctrl+A or Cmd+A selects
- *           every enabled option (`list-navigation`).
+ *           every enabled option (`list-navigation`). Each keeps a kept value whose option is hidden or absent, as in ui-toggle-group.
  *   setValue(valueOrLabel)  an action, reason `imperative`: selects that option alone (by value, else by label ignoring case).
  *   setValues(list)         an action, reason `imperative`: selects the options the list names (each by value, else by label); in single
- *                           mode the first. Both return true if the selection changed, false when disabled, naming no enabled option, no change or refused.
+ *                           mode the first, and set the whole selection. Both return true if the selection changed, false when disabled, naming no enabled option, no change or refused.
  * A property write, a form reset, the value attribute and options coming or going fire nothing. `items()` lists the options for an agent.
  * The form gets the value (single), or one entry per selected value under `name` (multiple); nothing when none is selected. Required:
  * an empty `value` in single mode (none, or an option whose value is '', as in ui-select), none selected in multiple mode, is valueMissing.
@@ -38,11 +40,14 @@
  */
 import { UIFormElement } from '../../core/form.js';
 import { signal, untracked } from '../../core/signals.js';
-import { roving } from '../../core/roving.js';
+import { roving, itemsOf, disabledOf } from '../../core/roving.js';
 import { typeahead } from '../../core/typeahead.js';
+import { reveal } from '../../core/fit.js';
+import { heldIn } from '../../core/change.js';
 import { tabStop } from '../shared.js';
-import { SelectContext } from '../option/context.js';
+import { SelectContext, optionLabel } from '../option/context.js';
 
+let serial = 0;
 /** @param {Element} el @param {string} name @param {string | null} value */
 const put = (el, name, value) => { if (el.getAttribute(name) !== value) { if (value === null) el.removeAttribute(name); else el.setAttribute(name, value); } };
 /** @param {readonly string[]} a @param {readonly string[]} b */
@@ -50,10 +55,12 @@ const same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
 
 export class UIListbox extends UIFormElement {
   static role = 'listbox';
+  static phrases = { selectItem: 'Please select an item in the list.' };
   static props = {
     value: { type: String, attribute: false },
     defaultValue: { type: String, attribute: 'value' },
     multiple: Boolean,
+    flush: Boolean,
   };
   static resets = [];
   /** What an agent sees and may do (AgentDescriptor, ../../core/element.js). In multiple mode the change key is `values`, listed under state. */
@@ -68,23 +75,19 @@ export class UIListbox extends UIFormElement {
   #tick = signal(0);
   /** The last click that reached the listbox, heard in capture: an option's click passes no event to pick. @type {Event | undefined} */
   #click;
-  /** Whether a pointer press is down on the listbox: the focus it gives must not scroll the row under it away. */
-  #pressed = false;
 
   /** The options that are drawn, in order: one that is hidden, or in a hidden element inside the listbox, is left out of the keys, the value and items(). Reactive. @returns {HTMLElement[]} */
-  get options() { this.#tick.value; return [...this.querySelectorAll('ui-option')].map((o) => /** @type {HTMLElement} */ (o)).filter((o) => this.#drawn(o)); }
-  /** An option that is not hidden itself and sits in no hidden element inside the listbox. @param {HTMLElement} option */
-  #drawn(option) { for (let el = /** @type {Element | null} */ (option); el && el !== this; el = el.parentElement) if (/** @type {HTMLElement} */ (el).hidden) return false; return true; }
+  get options() { this.#tick.value; return itemsOf(this, 'ui-option'); }
 
   /** A listbox that leaves the document has no focus: one appended again shows no active option until it is focused. */
-  disconnectedCallback() { this.#focused.value = false; this.#pressed = false; super.disconnectedCallback(); }
+  disconnectedCallback() { this.#focused.value = false; super.disconnectedCallback(); }
 
   /** @param {HTMLElement} option An option not upgraded yet reads its value attribute, else its text. */
   #valueOf(option) { const own = /** @type {any} */ (option).value; return own !== undefined ? own : option.getAttribute('value') ?? this.#labelOf(option); }
   /** @param {HTMLElement} option */
-  #labelOf(option) { return (option.textContent ?? '').replace(/\s+/g, ' ').trim(); }
+  #labelOf(option) { return optionLabel(option); }
   /** @param {HTMLElement} option */
-  #off(option) { return /** @type {any} */ (option).disabled ?? option.hasAttribute('disabled'); }
+  #off(option) { return disabledOf(option); }
 
   /** What is kept: the values written, else the value attribute's one value, else none. Reactive. @returns {readonly string[]} */
   #kept() {
@@ -101,16 +104,19 @@ export class UIListbox extends UIFormElement {
     return Object.freeze(/** @type {any} */ (this).multiple ? out : out.slice(0, 1));
   }
   set values(list) {
-    this.#chosen.value = Object.freeze([...(list ?? [])].map(String));
+    this.#store([...(list ?? [])].map(String));
     this.publish();
   }
+
+  /** Stores a chosen list, keeping the stored one when its contents are equal: a write of what is already chosen notifies nobody, so a signal bound to this property settles (a fresh list each time looped to the 100-round error on a value no child matches). @param {readonly string[]} list */
+  #store(list) { const now = this.#chosen.peek(); if (!now || !same(now, list)) this.#chosen.value = Object.freeze(list); }
 
   /** The first selected value, or ''. Reactive. */
   get value() { return this.values[0] ?? ''; }
   set value(value) {
     const text = value == null ? '' : String(value);
     // '' is a value like any other, as in ui-select: it selects an option whose value is '', and with none, nothing reads.
-    this.#chosen.value = Object.freeze([text]);
+    this.#store([text]);
     this.publish();
   }
 
@@ -135,7 +141,7 @@ export class UIListbox extends UIFormElement {
   problem() {
     // As in ui-select, an empty value is missing in single mode, the selected option whose value is '' included.
     const self = /** @type {any} */ (this);
-    return self.required && (self.multiple ? !this.values.length : this.value === '') ? { flags: { valueMissing: true }, message: 'Please select an item in the list.' } : null;
+    return self.required && (self.multiple ? !this.values.length : this.value === '') ? { flags: { valueMissing: true }, message: this.phrase('selectItem') } : null;
   }
 
   /** @param {string | File | FormData | null} state */
@@ -161,7 +167,10 @@ export class UIListbox extends UIFormElement {
     }
     const next = Object.freeze(order);
     if (same(next, this.values)) return false;
-    return this.proposeChange('values', next, { reason: /** @type {any} */ (reason), event });
+    // A person's change (a click, a key) keeps the values it did not touch whose option is hidden or absent, as in ui-toggle-group; a write
+    // by a script or an agent sets the whole selection.
+    const write = reason === 'imperative' ? undefined : () => { const drawn = new Set(this.options.map((o) => this.#valueOf(o))); this.#chosen.value = Object.freeze([...this.#kept().filter((v) => !drawn.has(v)), ...next]); };
+    return this.proposeChange('values', next, { reason: /** @type {any} */ (reason), event, write });
   }
 
   /** The option a value or a label names (a value first, a label ignoring case after), or null. @param {string} text */
@@ -210,13 +219,8 @@ export class UIListbox extends UIFormElement {
     this.#propose([...this.values, ...range], 'list-navigation', event);
   }
 
-  /** Scrolls the listbox, and only it, so that `option` lies inside it with the padding kept clear. @param {HTMLElement} option */
-  #reveal(option) {
-    const pad = parseFloat(getComputedStyle(this).paddingTop) || 0, box = this.getBoundingClientRect(), row = option.getBoundingClientRect();
-    const top = box.top + this.clientTop + pad, bottom = box.top + this.clientTop + this.clientHeight - pad;
-    if (row.top < top) this.scrollTop += row.top - top;
-    else if (row.bottom > bottom) this.scrollTop += row.bottom - bottom;
-  }
+  /** Scrolls the list, and only the list, by the least that shows `option` with the list's padding kept clear (core/fit.js reveal). @param {HTMLElement} option */
+  #reveal(option) { reveal(option, { box: this, axis: 'y', clear: 'padding' }); }
 
   connected() {
     const self = /** @type {any} */ (this);
@@ -242,9 +246,22 @@ export class UIListbox extends UIFormElement {
       if (active && (!options.includes(active) || this.#off(active))) this.#active.value = null;
     });
 
-    const observer = new MutationObserver(() => { this.#tick.value++; });
-    observer.observe(this, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['value', 'disabled', 'hidden'] });
-    this.effect(() => () => observer.disconnect());
+    this.observe(this, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['value', 'disabled', 'hidden', 'class', 'style'] }, undefined, { count: this.#tick });
+
+    // A group's label names it (L-440, as ui-menu's D166), unless the author named the group; the name is taken back when the label leaves.
+    const named = new WeakMap();
+    const nameGroups = () => {
+      for (const group of this.querySelectorAll('[role="group"]')) {
+        if (group.closest('ui-listbox') !== this) continue;
+        const label = group.querySelector(':scope > [data-part="label"]'), ours = named.get(group);
+        if (label && !group.hasAttribute('aria-label') && (!group.hasAttribute('aria-labelledby') || ours)) {
+          if (!label.id) label.id = `ui-listbox-label-${++serial}`;
+          put(group, 'aria-labelledby', label.id); named.set(group, label.id);
+        } else if (ours && !label) { if (group.getAttribute('aria-labelledby') === ours) group.removeAttribute('aria-labelledby'); named.delete(group); }
+      }
+    };
+    this.effect(() => { nameGroups(); });
+    this.observe(this, { childList: true, subtree: true }, nameGroups);
 
     const off = (/** @type {HTMLElement} */ o) => this.isDisabled || this.#off(o);
     this.use(roving, { items: () => untracked(() => this.options), mode: 'active', disabled: off,
@@ -255,8 +272,6 @@ export class UIListbox extends UIFormElement {
     this.listen(this, 'click', (event) => { this.#click = event; }, { capture: true });
     // Disabled, a press does not focus it (its tabindex is -1, which a click would still focus).
     this.listen(this, 'mousedown', (/** @type {MouseEvent} */ event) => { if (this.isDisabled) event.preventDefault(); });
-    this.listen(this, 'pointerdown', () => { this.#pressed = true; }, { capture: true });
-    for (const type of ['pointerup', 'pointercancel']) this.listen(this, type, () => { this.#pressed = false; }, { capture: true });
     this.listen(this, 'focusin', (/** @type {FocusEvent} */ event) => {
       if (event.target !== this) return;
       this.#focused.value = true;
@@ -266,7 +281,7 @@ export class UIListbox extends UIFormElement {
       const kept = this.values, start = on.find((o) => kept.includes(this.#valueOf(o))) ?? on[0] ?? null;
       this.#active.value = start;
       // Focus from a press leaves the scroll where it is: the click that follows lands on the row the press was on, and makes it active.
-      if (start && !this.#pressed) this.#reveal(start);
+      if (start && !heldIn(this)) this.#reveal(start);
     });
     this.listen(this, 'focusout', (/** @type {FocusEvent} */ event) => { if (event.target === this) this.#focused.value = false; });
     this.listen(this, 'keydown', (/** @type {KeyboardEvent} */ event) => {
