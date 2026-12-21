@@ -24,6 +24,23 @@ export const COMPOSE_WAYS = [
   'In JavaScript, `createCompose({ world, caller })` from `@affine-ui/compose/api.js` gives one function per command, named in each row\'s Function, taking the line\'s arguments as one object; a read is under `read`. `c.transaction((t) => { … }, { why })` runs several as one line and one undo.',
 ];
 
+/** The Compose page's example: a sign-up screen in ten lines, each a command of the registry, chosen so the document holds every part of its shape (two screens, a form, a field, a state with a patch, data, a binding, a flow and a changed constant). The build runs them through a session (scripts/build/site-data.mjs); a refused line fails the build. Written for this site. */
+export const COMPOSE_EXAMPLE = [
+  'screen add @signup "Sign up"',
+  'screen add @done "Done"',
+  'form add @form "Create your account" in @signup submit="Sign up"',
+  'field add email @email "Work email" in @form +required',
+  'state add @signup error',
+  'state set @signup error @email-field error="That address is taken" -- the address is taken',
+  'data set user {"email":"ada@example.com"}',
+  'bind @email value=user.email',
+  'flow add @to-done from @form-submit to @done',
+  'token set control-slot-offset -6px',
+];
+
+/** What the Compose page says before its example's lines. Written for this site. */
+export const COMPOSE_EXAMPLE_LEDE = 'Ten lines make a sign-up screen and a done screen, with an error state, sample data bound to the field, a flow from the button and one constant changed. A refused line changes nothing and says why: here `+invalid` on the input would be refused, since `ui-input` has no such setting, so the state sets the field\'s `error` instead.';
+
 /** What the Prototypes page says of its links (D60): a prototype's page is its own file beside the site, on GitHub Pages (D241) and under `npm run serve`; a copy of the site as one file cannot carry it. Written for this site. */
 export const PROTOTYPES_NOTE = 'Each name opens the prototype\'s own page, which is beside this site on GitHub Pages and under `npm run serve`. In a copy of the site as one file the page is not there: the list is what was tried and where it stands.';
 

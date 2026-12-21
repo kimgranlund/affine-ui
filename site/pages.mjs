@@ -8,7 +8,7 @@
 // A row is an array of cell texts; the HTML holds each as the text of its cell, so a cell's textContent (white space collapsed) equals the model.
 
 import { formatMarkup, isMarkup } from './format.mjs';
-import { LEDE, LAYERS, TABS, FRAMED, PROTOTYPES_NOTE, MATERIAL_SETTINGS, RELIEF_SPECIMENS, CAST_USE, TEARDOWN, BENTO, THEME_META, MATERIALS_COPY, COMPOSE_WAYS, operableSpecimens } from './copy.mjs';
+import { LEDE, LAYERS, TABS, FRAMED, PROTOTYPES_NOTE, MATERIAL_SETTINGS, RELIEF_SPECIMENS, CAST_USE, TEARDOWN, BENTO, THEME_META, MATERIALS_COPY, COMPOSE_WAYS, COMPOSE_EXAMPLE_LEDE, operableSpecimens } from './copy.mjs';
 
 const esc = (s) => String(s ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 /** A line as printed: a true minus between terms. */
@@ -57,6 +57,7 @@ export const COLUMNS = {
   'compose-reads': ['Command', 'Function', 'Line', 'What it does'],
   'compose-history': ['Command', 'Function', 'Line', 'What it does'],
   'compose-steps': ['Step', 'Undone by', 'Arguments', 'What it does'],
+  'compose-types': ['Type', 'Shape', 'What it is'],
 };
 /** The columns printed as figures: `th[data-figure]` and `td[data-figure]`, which the index pattern end-aligns, sets mono and never wraps. */
 export const FIGURES = { derived: ['10', '14', '22'], news: ['Version'], readout: ['Pixels'], 'rule-weights': ['Weight'], tiers: ['Product', 'Content', 'Brand'], casts: ['10', '14', '22', 'Layers'], 'cast-layers': ['Drop', 'Blur', 'Spread', 'Light', 'Dark'] };
@@ -82,7 +83,7 @@ export const SIZES_OF = {
   unshown: ['name', 'name', 'fill'], primitives: ['token', 'wide', 'fill'], palettes: ['name', 'fill'],
   casts: ['wide', 'hug', 'hug', 'hug', 'hug', 'fill'], materials: ['wide', 'wide', 'wide', 'wide', 'fill'], reliefs: ['name', 'name', 'fill'], 'cast-layers': ['fill', 'hug', 'hug', 'hug', 'wide', 'wide'],
   paint: ['token', 'widest', 'fill'], 'theme-sets': ['name', 'fill'], 'theme-inputs': ['name', 'name', 'wide', 'fill'],
-  'compose-edits': ['name', 'name', 'fill', 'fill'], 'compose-reads': ['name', 'name', 'fill', 'fill'], 'compose-history': ['name', 'name', 'fill', 'fill'], 'compose-steps': ['name', 'name', 'fill', 'fill'],
+  'compose-edits': ['name', 'name', 'fill', 'fill'], 'compose-reads': ['name', 'name', 'fill', 'fill'], 'compose-history': ['name', 'name', 'fill', 'fill'], 'compose-steps': ['name', 'name', 'fill', 'fill'], 'compose-types': ['name', 'fill', 'fill'],
 };
 /** A table's modes as spans, `{ beside, folded }`; throws on a mode it does not know, a table with no fill, and a fill under one column beside or two folded. */
 export function spansOf(modes) {
@@ -104,10 +105,10 @@ export const SPANS = Object.fromEntries(Object.entries(SIZES_OF).map(([id, modes
 /** The tables that drop a column no row fills. */
 export const DROPS = ['settings', 'parts', 'states', 'properties', 'regions', 'exports', 'constants', 'readers'];
 /** The columns of prose: `th[data-prose]`, at least a sidebar wide, so a table in a narrow body scrolls rather than stacking one word a line. */
-export const PROSE = { settings: ['Note'], parts: ['What'], events: ['When'], states: ['Means'], keys: ['Does'], properties: ['Note'], exports: ['What'], regions: ['What'], constants: ['Note'], index: ['What it does'], 'index-lite': ['What it does'], stories: ['What it does'], prototypes: ['What it tries'], news: ['What'], roles: ['Use'], unshown: ['How it happens'], guidance: ['Use'], casts: ['Used for'], materials: ['What it does'], paint: ['Note'], 'theme-sets': ['What it sets'], 'theme-inputs': ['Reason'], 'compose-edits': ['What it does'], 'compose-reads': ['What it does'], 'compose-history': ['What it does'], 'compose-steps': ['What it does'] };
+export const PROSE = { settings: ['Note'], parts: ['What'], events: ['When'], states: ['Means'], keys: ['Does'], properties: ['Note'], exports: ['What'], regions: ['What'], constants: ['Note'], index: ['What it does'], 'index-lite': ['What it does'], stories: ['What it does'], prototypes: ['What it tries'], news: ['What'], roles: ['Use'], unshown: ['How it happens'], guidance: ['Use'], casts: ['Used for'], materials: ['What it does'], paint: ['Note'], 'theme-sets': ['What it sets'], 'theme-inputs': ['Reason'], 'compose-edits': ['What it does'], 'compose-reads': ['What it does'], 'compose-history': ['What it does'], 'compose-steps': ['What it does'], 'compose-types': ['What it is'] };
 /** The text columns that keep to one measure: their cells hold the words in a span[data-part=text]. */
-const TEXT = { settings: ['Note'], parts: ['What'], events: ['When'], states: ['Means', 'How it happens'], keys: ['Does'], properties: ['Note'], exports: ['What'], regions: ['What'], uses: ['Components', 'Patterns'], constants: ['Note'], news: ['What'], layers: ['What it is'], index: ['What it does'], 'index-lite': ['What it does'], stories: ['What it does'], prototypes: ['What it tries'], roles: ['Use'], pairs: ['Drawn as'], 'rule-weights': ['Where'], unshown: ['How it happens'], guidance: ['What', 'Use'], casts: ['Used for'], materials: ['What it does'], paint: ['Note'], 'theme-sets': ['What it sets'], 'theme-inputs': ['Reason'], 'compose-edits': ['What it does'], 'compose-reads': ['What it does'], 'compose-history': ['What it does'], 'compose-steps': ['What it does'] };
-const TITLES = { settings: 'Settings', parts: 'Parts', events: 'Events', states: 'States', keys: 'Accessibility', properties: 'Properties', exports: 'Exports', regions: 'Regions', uses: 'Uses', constants: 'Constants', derived: 'Derived', index: 'Index', 'index-lite': 'Index', stories: 'Index', prototypes: 'Index', news: 'New', readout: 'Read-out', readers: 'Read by', guidance: 'Guidance', primitives: 'Primitives', palettes: 'Primitives', casts: 'Casts', materials: 'Materials', paint: 'Paint roles', 'theme-sets': 'What a theme sets', 'theme-inputs': 'Inputs', 'compose-edits': 'Edits', 'compose-reads': 'Reads', 'compose-history': 'History and proposals', 'compose-steps': 'Primitive steps' };
+const TEXT = { settings: ['Note'], parts: ['What'], events: ['When'], states: ['Means', 'How it happens'], keys: ['Does'], properties: ['Note'], exports: ['What'], regions: ['What'], uses: ['Components', 'Patterns'], constants: ['Note'], news: ['What'], layers: ['What it is'], index: ['What it does'], 'index-lite': ['What it does'], stories: ['What it does'], prototypes: ['What it tries'], roles: ['Use'], pairs: ['Drawn as'], 'rule-weights': ['Where'], unshown: ['How it happens'], guidance: ['What', 'Use'], casts: ['Used for'], materials: ['What it does'], paint: ['Note'], 'theme-sets': ['What it sets'], 'theme-inputs': ['Reason'], 'compose-edits': ['What it does'], 'compose-reads': ['What it does'], 'compose-history': ['What it does'], 'compose-steps': ['What it does'], 'compose-types': ['What it is'] };
+const TITLES = { settings: 'Settings', parts: 'Parts', events: 'Events', states: 'States', keys: 'Accessibility', properties: 'Properties', exports: 'Exports', regions: 'Regions', uses: 'Uses', constants: 'Constants', derived: 'Derived', index: 'Index', 'index-lite': 'Index', stories: 'Index', prototypes: 'Index', news: 'New', readout: 'Read-out', readers: 'Read by', guidance: 'Guidance', primitives: 'Primitives', palettes: 'Primitives', casts: 'Casts', materials: 'Materials', paint: 'Paint roles', 'theme-sets': 'What a theme sets', 'theme-inputs': 'Inputs', 'compose-edits': 'Edits', 'compose-reads': 'Reads', 'compose-history': 'History and proposals', 'compose-steps': 'Primitive steps', 'compose-types': 'The document' };
 
 /** Text as printed in a cell or a paragraph: escaped first, then each `backtick pair` becomes <code>. The cell's text content is the text without the backticks. */
 export const rich = (text) => esc(text).replace(/`([^`]+)`/g, '<code>$1</code>');
@@ -440,7 +441,7 @@ export function suffixIds(markup, suffix) {
 
 const cell = (text, isFigure, isText) => (text === '' ? `<td${isFigure ? ' data-figure' : ''}></td>` : isFigure ? `<td data-figure>${rich(text)}</td>` : isText ? `<td><span data-part="text">${rich(text)}</span></td>` : `<td>${rich(text)}</td>`);
 /** A name, a value or a formula is code: the first column of every table but the prose ones, and these columns by name. */
-const MONO = { settings: ['Attribute', 'Default'], parts: ['Part'], events: ['Name'], states: ['Name'], properties: ['Name', 'Default'], exports: ['Name', 'Signature'], regions: ['Part'], constants: ['Name', 'Default'], derived: ['Name', 'Line', 'Formula'], readout: ['Token', 'Line'], keys: ['Key'], readers: ['Token'], 'rule-weights': ['Property'], tiers: ['Token'], unshown: ['Component', 'State'], primitives: ['Token', 'Value'], palettes: ['Scale'], casts: ['Token'], materials: ['Material', 'Lighting', 'Transmission', 'Delineation'], reliefs: ['Relief', 'Shown by'], 'cast-layers': ['Layer'], paint: ['Token', 'Value'], 'theme-sets': ['Input'], 'theme-inputs': ['Input', 'Value'], 'compose-edits': ['Command', 'Function', 'Line'], 'compose-reads': ['Command', 'Function', 'Line'], 'compose-history': ['Command', 'Function', 'Line'], 'compose-steps': ['Step', 'Undone by', 'Arguments'] };
+const MONO = { settings: ['Attribute', 'Default'], parts: ['Part'], events: ['Name'], states: ['Name'], properties: ['Name', 'Default'], exports: ['Name', 'Signature'], regions: ['Part'], constants: ['Name', 'Default'], derived: ['Name', 'Line', 'Formula'], readout: ['Token', 'Line'], keys: ['Key'], readers: ['Token'], 'rule-weights': ['Property'], tiers: ['Token'], unshown: ['Component', 'State'], primitives: ['Token', 'Value'], palettes: ['Scale'], casts: ['Token'], materials: ['Material', 'Lighting', 'Transmission', 'Delineation'], reliefs: ['Relief', 'Shown by'], 'cast-layers': ['Layer'], paint: ['Token', 'Value'], 'theme-sets': ['Input'], 'theme-inputs': ['Input', 'Value'], 'compose-edits': ['Command', 'Function', 'Line'], 'compose-reads': ['Command', 'Function', 'Line'], 'compose-history': ['Command', 'Function', 'Line'], 'compose-steps': ['Step', 'Undone by', 'Arguments'], 'compose-types': ['Type', 'Shape'] };
 /** A default is words and tokens: each run between spaces is one box that does not break inside (a name, a call), so a line breaks only after a space, and a token wider than its cell scrolls in the cell. The text is the same. */
 const tokenSpans = (text) => esc(text).split(' ').map((w) => `<span data-token>${w}</span>`).join(' ');
 const codeCell = (text, isFigure, isDefault) => (text === '' ? `<td${isFigure ? ' data-figure' : ''}></td>` : isDefault ? `<td data-tokens><code>${tokenSpans(text)}</code></td>` : `<td${isFigure ? ' data-figure' : ''}><code>${esc(text)}</code></td>`);
@@ -709,7 +710,7 @@ export function sitePagesFrom({ index: registryIndex, catalog, components, patte
   const th = themesPage({ themes, themeType });
   if (th) routes.push(page('/themes', 'Themes', 'themes', '', head('Themes', LAYERS.themes) + th.html, th.tables, th.specimens));
   const cp = composePage(compose);
-  if (cp) routes.push(page('/compose', 'Compose', 'compose', '', head('Compose', LAYERS.compose) + cp.html, cp.tables, []));
+  if (cp) routes.push(page('/compose', 'Compose', 'compose', '', head('Compose', LAYERS.compose) + cp.html, cp.tables, [], cp.codes));
 
   // Home: the rule, the layers, the start, the news and the index of everything.
   // Home's index is one filterable table grouped by layer, each group under a heading that links to the layer's page: Components, Patterns, Blocks and shells, Tokens, Stories; each in sheet order within its layer (blocks, then shells).
@@ -831,6 +832,19 @@ export const composeLine = (c) => {
 export const composeFunction = (c) => { const n = c.words.map((w, i) => (i ? w[0].toUpperCase() + w.slice(1) : w)).join(''); return c.effect === 'read' ? `read.${n}()` : `${n}()`; };
 /** A primitive step's arguments: each property of its schema, `?` after one it does not require. */
 export const composeArgs = (op) => Object.keys(op.args?.properties ?? {}).map((k) => `${k}${(op.args.required ?? []).includes(k) ? '' : '?'}`).join(', ');
+/** Every JSDoc typedef of a source, in its order: `[name, type, note]`, the type its braces' text (matched by depth), the note the words after the name. Doc and Result are what a reader needs first, so they lead. */
+export const composeTypes = (sources) => {
+  const out = [];
+  for (const src of sources) for (let at = src.indexOf('@typedef {'); at >= 0; at = src.indexOf('@typedef {', at + 1)) {
+    let i = at + '@typedef '.length, depth = 0;
+    do { if (src[i] === '{') depth++; else if (src[i] === '}') depth--; i++; } while (depth && i < src.length);
+    const [, name, note] = /^\s*(\w+)([^\n@]*)/.exec(src.slice(i)) ?? [];
+    if (!name || /^\s*import\(/.test(src.slice(at + '@typedef {'.length))) continue;
+    out.push([name, src.slice(at + '@typedef {'.length, i - 1).replace(/\s+/g, ' ').trim(), note.replace(/\*\/.*$/, '').trim()]);
+  }
+  const first = ['Doc', 'Result'];
+  return [...first.flatMap((n) => out.filter((r) => r[0] === n)), ...out.filter((r) => !first.includes(r[0]))];
+};
 /** The Compose tab: how a line is run, then every command of the registry by what it does (edits, reads, history and proposals) and the primitive steps a command compiles to. Null without the registry. */
 function composePage(compose) {
   if (!compose?.commands?.length) return null;
@@ -842,9 +856,13 @@ function composePage(compose) {
   const reads = rows('compose-reads', compose.commands.filter((c) => c.effect === 'read'));
   const history = rows('compose-history', compose.commands.filter((c) => c.effect !== 'edit' && c.effect !== 'read'));
   const steps = table('compose-steps', (compose.ops ?? []).map((op) => [op.name, op.inverse ?? '', composeArgs(op), seen.take('compose-steps', op.summary ?? '')]));
-  const tbs = [edits, reads, history, steps].filter((tb) => tb.rows.length);
-  const html = part('ways', 'Run a line', ways.map((t) => `<p>${rich(t)}</p>`).join('')) + tbs.map((tb) => tablePart(tb)).join('');
-  return { html, tables: tbs };
+  const types = table('compose-types', composeTypes(compose.types ?? []).map(([n, t, w]) => [n, t, seen.take('compose-types', w)]));
+  // the example: its lines, the document they make, and the first screen in its first state as markup (scripts/build/site-data.mjs runs them)
+  const ex = compose.example, codeList = ex ? [ex.lines.join('\n'), JSON.stringify(ex.document, null, 2), ex.show.markup] : [];
+  const example = ex ? part('compose-example', 'An example', `<p>${rich(COMPOSE_EXAMPLE_LEDE)}</p>${code(codeList[0], 'The lines')}<p>${rich('The document they make, as the file holds it under `document`:')}</p>${code(codeList[1], 'The document')}<p>${rich(`\`${ex.show.line}\` prints the screen in that state:`)}</p>${code(codeList[2], 'The screen, shown')}`) : '';
+  const tbs = [types, edits, reads, history, steps].filter((tb) => tb.rows.length); // in the order the page draws them: the browser line reads them so
+  const html = part('ways', 'Run a line', ways.map((t) => `<p>${rich(t)}</p>`).join('')) + (types.rows.length ? tablePart(types) : '') + example + [edits, reads, history, steps].filter((tb) => tb.rows.length).map((tb) => tablePart(tb)).join('');
+  return { html, tables: tbs, codes: codeList };
 }
 
 /** The palette's commands (D241), grouped: every route of the site (its value the route's hash), each page published beside the site (its value the public address) and the scheme. The check derives them again (paletteOf in scripts/site-check.mjs). */
