@@ -12,11 +12,13 @@
  * `value` is a property only, never written to the DOM: the value of one chosen option, or '' when none is chosen. The chosen option
  * changes only at these moments. When the select first has options (at connect, or when they arrive for a select that had none; options
  * added in one task are settled together): the first option whose value is the value attribute (`defaultValue`), else none with a
- * placeholder, else the first enabled option. A pick: the picked option. A write: the first option with that value, else none with a
+ * placeholder, else the first enabled option. A pick: the first enabled option with the picked one's value (a later twin of a disabled one is chosen, never it). A write: the first option with that value, else none with a
  * placeholder, else the first enabled option. A form reset (made at once), or a change of the value attribute's text (it takes effect at once, so a write or pick after it in the same task wins; the
- * same text again is no change): as for the first options, against the list as it is then for a reset or a select out of the document, else when the observer delivers (at the next microtask checkpoint: list changes made in the same task after the attribute are seen with it). While the document is being parsed the first options wait until parsing is done, the value read
+ * same text again is no change): as for the first options, against the list as it is then for a reset or a select out of the document, else when the observer delivers (at the next microtask checkpoint: list changes made in the same task after the attribute are seen with it); the form's value follows the attribute at once. While the document is being parsed the first options wait until parsing is done, the value read
  * live against the options so far, and the next four sentences hold only from then. The chosen option leaving the list (or its own value changing): none with a placeholder, else the first enabled option
- * as the list is then. At no other moment: an option added, or enabled or disabled, changes nothing, and an option that appears later with
+ * as the list is then; but one that leaves while an option with its value arrives in the same observer delivery (a list rebuilt with fresh elements) hands
+ * the choice to it, and one whose value is its text (no value attribute) keeps the choice when relabelled. At no other moment: an option added, or enabled or disabled, changes nothing
+ * (except that when no option could be chosen and there is no placeholder, the first option that can be is chosen), and an option that appears later with
  * the value of the attribute or of an earlier write does not take the value over. With no options, a written value or the attribute is
  * the value, kept for the options to meet.
  * Its value changes through the change path (UIElement.proposeChange, ../../core/element.js), key `value`:
@@ -70,6 +72,8 @@ const same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
 const TYPEAHEAD = 500;
 /** How many options Page Up and Page Down move. */
 const PAGE = 10;
+/** The choice of none made for want of an enabled option, with no placeholder: it gives way to the first option that can be chosen. */
+const WANT = /** @type {any} */ (Object.freeze({ option: null, value: '', text: false }));
 /** @param {Element} el @param {string} name @param {string | null} value */
 const put = (el, name, value) => { if (el.getAttribute(name) !== value) { if (value === null) el.removeAttribute(name); else el.setAttribute(name, value); } };
 
@@ -95,10 +99,11 @@ export class UISelect extends UIFormElement {
   /** @type {import('../../core/signals.js').Signal<string | null>} A value written while there were no options, waiting for the first ones; null otherwise. */
   #written = signal(/** @type {string | null} */ (null));
   /**
-   * The chosen option and the value it had when it was chosen. undefined until the select first has options, null when none is chosen.
-   * @type {import('../../core/signals.js').Signal<{ option: HTMLElement, value: string } | null | undefined>}
+   * The chosen option, the value it had when it was chosen and whether that value was its text (it had no value attribute). undefined until
+   * the select first has options, null when none is chosen with a placeholder, WANT when none could be chosen without one.
+   * @type {import('../../core/signals.js').Signal<{ option: HTMLElement, value: string, text: boolean } | null | undefined>}
    */
-  #choice = signal(/** @type {{ option: HTMLElement, value: string } | null | undefined} */ (undefined));
+  #choice = signal(/** @type {{ option: HTMLElement, value: string, text: boolean } | null | undefined} */ (undefined));
   /** With `multiple`: the values written, or undefined to follow the value attribute. @type {import('../../core/signals.js').Signal<readonly string[] | undefined>} */
   #many = signal(/** @type {readonly string[] | undefined} */ (undefined));
   #open = signal(false);
@@ -144,14 +149,15 @@ export class UISelect extends UIFormElement {
   #byValue(options, value) { return options.find((o) => this.#valueOf(o) === value) ?? null; }
   /** What nothing names: none with a placeholder, else the first enabled option, else none. @param {HTMLElement[]} options */
   #fallback(options) { return /** @type {any} */ (this).placeholder ? null : options.find((o) => !this.#off(o)) ?? null; }
-  /** @param {HTMLElement | null} option */
-  #wrap(option) { return option ? { option, value: this.#valueOf(option) } : null; }
+  /** A choice of `option`; of none, null with a placeholder, else WANT (there was no enabled option). @param {HTMLElement | null} option */
+  #wrap(option) { return option ? { option, value: this.#valueOf(option), text: !option.hasAttribute('value') } : /** @type {any} */ (this).placeholder ? null : WANT; }
 
   /**
    * The chosen option now, from the choice as it stands: while the select has not had options, as it is first chosen (a value written
    * before them, else the value attribute, else the fallback); once chosen, the same option until it leaves the list or its own value
-   * changes, and then the fallback as the list is now. It changes nothing; #settle keeps it.
-   * @param {HTMLElement[]} options Not empty. @param {{ option: HTMLElement, value: string } | null | undefined} choice
+   * changes, and then the fallback as the list is now. An option whose value is its text keeps the choice when it is relabelled, with
+   * its new text as the value; a choice of none for want of an enabled option is the first enabled one once there is one. It changes nothing; #settle keeps it.
+   * @param {HTMLElement[]} options Not empty. @param {{ option: HTMLElement, value: string, text: boolean } | null | undefined} choice
    */
   #resolve(options, choice) {
     if (choice === undefined) {
@@ -159,8 +165,10 @@ export class UISelect extends UIFormElement {
       return this.#wrap((wanted === null ? null : this.#byValue(options, wanted)) ?? this.#fallback(options));
     }
     if (choice === null) return null;
-    const there = options.includes(choice.option) && this.#valueOf(choice.option) === choice.value;
-    return there ? choice : this.#wrap(this.#fallback(options));
+    if (choice === WANT) { const first = this.#fallback(options); return first ? this.#wrap(first) : choice; }
+    if (!options.includes(choice.option)) return this.#wrap(this.#fallback(options));
+    if (this.#valueOf(choice.option) === choice.value) return choice;
+    return choice.text && !choice.option.hasAttribute('value') ? this.#wrap(choice.option) : this.#wrap(this.#fallback(options));
   }
 
   get #multiple() { return !!(/** @type {any} */ (this).multiple); }
@@ -222,25 +230,39 @@ export class UISelect extends UIFormElement {
       else {
         this.#written.value = null;
         // The same option with the same value is kept, not wrapped anew: a fresh object each write notified the effects that read the choice, and a bound value no option has looped.
-        const next = this.#wrap(this.#byValue(options, text) ?? this.#fallback(options)), now = this.#choice.peek();
-        if (!(now && next && now.option === next.option && now.value === next.value)) this.#choice.value = next;
+        this.#keep(this.#wrap(this.#byValue(options, text) ?? this.#fallback(options)));
       }
     });
     this.publish();
   }
 
+  /** Makes `next` the choice, unless it is the same option with the same value. @param {{ option: HTMLElement, value: string, text: boolean } | null} next */
+  #keep(next) {
+    // The same option with the same value is kept, not wrapped anew: a fresh object each write notified the effects that read the choice, and a bound value no option has looped.
+    const now = this.#choice.peek();
+    if (!(now && next && now.option === next.option && now.value === next.value)) this.#choice.value = next;
+  }
+
   /**
    * Keeps the choice in line with the options: the first time there are options it is made, and when its option has left the list
    * or its own value changed it is made again. Nothing else moves it. With no options it waits for the first ones.
+   * A chosen option that leaves while an option with its value arrives in the same delivery of the observer (a list rebuilt with fresh
+   * elements) hands the choice to that option.
+   * @param {Set<Element>} [added] The options this delivery added.
    */
-  #settle() {
+  #settle(added) {
     untracked(() => {
       const options = this.options;
       if (!options.length) { this.#choice.value = undefined; return; }
       // While the document is still being parsed the select's markup may not be complete (the parser runs microtasks between elements): the
       // choice stays open, and the value is read live against the options so far. It is made when parsing is done.
       if (document.readyState === 'loading') return;
-      const choice = this.#choice.peek(), now = this.#resolve(options, choice);
+      const choice = this.#choice.peek();
+      let now = this.#resolve(options, choice);
+      if (added?.size && choice?.option && !options.includes(choice.option)) {
+        const again = options.find((o) => added.has(o) && this.#valueOf(o) === choice.value);
+        if (again) now = this.#wrap(again);
+      }
       if (choice === undefined || now !== choice) { this.#choice.value = now; this.#written.value = null; }
     });
   }
@@ -260,6 +282,8 @@ export class UISelect extends UIFormElement {
     this.#choice.value = undefined;
     // The observer below is stopped while the select is out of the document: one that has been connected makes the choice now.
     if (this.#seen && !this.isConnected) this.#settle();
+    // The form's value follows at once, so that it agrees with `value` in this task (the publish inside super ran before the choice was opened).
+    if (this.#seen || this.isConnected) this.publish();
   }
 
   /** What `value` reads after it is written `text`: the first option with it, else the fallback; with no options, what was written. @param {string} text */
@@ -309,13 +333,16 @@ export class UISelect extends UIFormElement {
     const text = this.#valueOf(option);
     // Toggled into or out of the values; the list stays open.
     if (this.#multiple) { const now = this.values; this.#propose(now.includes(text) ? now.filter((v) => v !== text) : [...now, text], 'item-press', event); return; }
+    // Of options with one value the first is chosen, the first enabled one: a pick never chooses a disabled twin.
+    const target = this.options.find((o) => this.#valueOf(o) === text && !this.#off(o)) ?? option;
+    const choose = () => { untracked(() => { this.#written.value = null; this.#keep(this.#wrap(target)); }); this.publish(); };
     const next = this.#resolved(text);
-    // The value it would have is the one it has: the write still makes the choice (as it always did), and nothing is proposed.
-    if (next === this.value) { this.value = text; this.#open.value = false; return; }
+    // The value it would have is the one it has: the pick still makes the choice (as it always did), and nothing is proposed.
+    if (next === this.value) { choose(); this.#open.value = false; return; }
     // The list closes inside the write, before input and change, as it always did, so their listeners may open it again. When the write
     // did not run (a refusal, or a beforechange listener that wrote a value itself) the list closes here and the value stays.
     let wrote = false;
-    this.proposeChange('value', next, { reason: 'item-press', event, write: (value) => { wrote = true; this.value = value; this.#open.value = false; } });
+    this.proposeChange('value', next, { reason: 'item-press', event, write: (value) => { wrote = true; if (value === text) choose(); else this.value = value; this.#open.value = false; } });
     if (!wrote) this.#open.value = false;
   }
 
@@ -527,7 +554,14 @@ export class UISelect extends UIFormElement {
         return false;
       };
       if (!records.some((r) => !own(r.target))) return false;
-      this.#settle();
+      /** @type {Set<Element>} */
+      const added = new Set();
+      for (const r of records) for (const node of r.addedNodes) {
+        if (!(node instanceof Element)) continue;
+        if (node.localName === 'ui-option') added.add(node);
+        for (const o of node.querySelectorAll('ui-option')) added.add(o);
+      }
+      this.#settle(added);
     }, { count: this.#tick });
     // The select's own name, which the list copies: a ui-field writes aria-labelledby after the select has connected.
     this.observe(this, { attributes: true, attributeFilter: ['aria-label', 'aria-labelledby'] }, () => this.#nameList());

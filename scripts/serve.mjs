@@ -9,7 +9,7 @@ import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { testKit } from './build/bundles.mjs';
 import { build } from './build/outputs.mjs';
-import { handleModel } from './model-route.mjs';
+import { handleModel, localHost } from './model-route.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
@@ -24,7 +24,10 @@ export const LIVE = { '/demo/dist/demo.html': 'demoHtml', '/jig/dist/jig.html': 
 /** `live`: answer LIVE's pages from the source too (the command does). `fresh(fn)` makes one; a fixture passes its own. `bundle()` makes the test kit; a fixture passes its own. */
 export function serve(port = 0, { live = false, fresh = freshPage, bundle = testKit } = {}) {
   const server = createServer(async (req, res) => {
+    // Only this machine's names (a rebinding page names another), and no dotfile or dot folder: `.env`, which `npm run serve` loads the key from, sits in the root served here (D242), beside `.git` and `.claude`.
+    if (!localHost(req.headers.host)) { res.writeHead(403); res.end('this server answers 127.0.0.1, localhost and [::1] only'); return; }
     const path = normalize(decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname)).replace(/^(\.\.[/\\])+/, '');
+    if (path.split(/[/\\]/).some((part) => part.startsWith('.'))) { res.writeHead(404); res.end('not found'); return; }
     // The root is the site, live: what `npm run build` would write to site/dist/site.html, from the source as it is now. A failure is shown, not hidden behind the last build.
     const made = path === '/' ? 'siteHtml' : live ? LIVE[path] : undefined;
     if (made) {
