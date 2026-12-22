@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Token editor · a prototype of Affine UI</title>
+<link rel="stylesheet" href="../../tokens/tokens.geometry.css">
+<link rel="stylesheet" href="../../tokens/tokens.color.css">
+<link rel="stylesheet" href="../../tokens/tokens.motion.css">
+<link rel="stylesheet" href="../../tokens/reset.css">
+<link rel="stylesheet" href="../../tokens/fonts.css">
+<link rel="stylesheet" href="editor.css">
+<script type="module" src="editor.js"></script>
+</head>
+<body>
+<header class="ed">
+  <h1>Token editor</h1>
+  <p>Every length, type size, radius, cast and duration in the kit is derived from the constants below. Change one, or paste a JSON of them, and the whole kit underneath is drawn again from it. Colour comes from a theme. Nothing here is saved to the repo: copy the JSON to keep a set.</p>
+
+  <div class="ed-bar">
+    <label>Font size F <input id="ed-f" type="number" min="8" max="40" step="1" value="14"> px</label>
+    <label>Scheme <select id="ed-scheme"><option value="">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+    <label>Theme <select id="ed-theme"><option value="">Default</option></select></label>
+    <label><input id="ed-changed" type="checkbox"> Changed only</label>
+    <button id="ed-reset" type="button">Reset all</button>
+  </div>
+
+  <div id="ed-groups" class="ed-groups" aria-live="polite">Loading the constants…</div>
+
+  <details class="ed-json">
+    <summary>JSON</summary>
+    <p>The changed constants as JSON, with <code>F</code>, <code>scheme</code> and <code>theme</code>. Paste a set and apply it; a name that is not a constant is reported and skipped.</p>
+    <textarea id="ed-json" rows="8" spellcheck="false"></textarea>
+    <div class="ed-row">
+      <button id="ed-apply" type="button">Apply JSON</button>
+      <button id="ed-copy" type="button">Copy</button>
+      <span id="ed-msg" class="ed-msg" role="status"></span>
+    </div>
+  </details>
+</header>
+
+<main id="kit" class="kit">
+  <p class="ed-msg">Loading the kit…</p>
+</main>
+</body>
+</html>
