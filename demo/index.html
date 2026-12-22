@@ -106,7 +106,7 @@
   /* The two components the demo grows itself (demo.js). A light-DOM component's look is plain CSS on its tag. */
   demo-tier-note { display: block; color: var(--color-muted); font-size: var(--type-label); line-height: var(--type-line-label); }
   demo-rating { display: inline-flex; gap: var(--control-gutter); height: var(--control-height); align-items: center; border-radius: var(--radius-control); }
-  demo-rating:focus-visible { outline: var(--color-focus-ring); outline-offset: 2px; }
+  demo-rating:focus-visible { outline: var(--color-focus-ring); outline-offset: 0; }
   demo-rating > button { all: unset; box-sizing: border-box; width: var(--control-slot); height: var(--control-slot); border-radius: 50%; border: var(--control-border) solid var(--color-edge); cursor: pointer; }
   demo-rating > button.on { background: var(--color-accent); border-color: var(--color-accent); }
   demo-rating:state(user-invalid) > button { border-color: var(--color-critical); }
