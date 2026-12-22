@@ -93,6 +93,7 @@ export default defineComponent({
     { name: "--listbox-label-tracking", default: "0.16em", note: "No token: the letter spacing the kicker role has, as --menu-label-tracking copies it." },
     { name: "--listbox-label-text-transform", default: "uppercase" },
     { name: "--listbox-label-start", default: "var(--control-margin, calc(0.4375em / 0.875))", note: "Where its text starts: a row's empty end, one margin (a flush list uses --listbox-flush-end-width)." },
+    { name: "--listbox-width", default: "max-content", note: "Its width. Unset, the element measures its widest row at the selected weight and uses that, so selecting a row never widens it; max-content until the first measure. max-width: 100% still caps it." },
   ],
   a11y: { role: "listbox (on the element, with a tab stop, aria-activedescendant, aria-multiselectable and aria-required)", name: "A ui-field around it, a label for its id, or aria-label on the element.", keys: KEYS,
     apgPattern: { name: "Listbox", url: "https://www.w3.org/WAI/ARIA/apg/patterns/listbox/" },
@@ -139,6 +140,6 @@ export default defineComponent({
     "Options may be added, removed, hidden, relabelled or disabled at any time: the keys and the value follow. An option that is hidden, or sits in a hidden element inside the listbox (a hidden group), is left out: never active, never reached by a key, not read in the value and not in `items()`. An active option that leaves or becomes disabled is dropped, and the next key starts from an end: Down and Page Down from the first enabled option, Up and Page Up from the last. A listbox removed and appended again shows no active option until it is focused. The listbox scrolls itself, never the page, to show the active option.",
     "Geometry: rows are one control tall (ui-option's own) inside one margin of padding, the border counted, so the listbox is n control heights plus two margins tall, capped at eight rows (8H + 2M) where it scrolls. It has the control's corner, a border and no shadow under Flat. A selected row has the tint ground; the active row is ringed inside its row with the focus ring, and the listbox draws the focus ring outside when it is focused by the keyboard.",
     "A disabled listbox, its own or a fieldset's, takes no key, no click and no focus by a press, and shows no active option.",
-    "A selected option that becomes disabled stays selected and is still submitted; keys and clicks cannot change it. A selected row has weight 500 and the listbox is as wide as its widest row, so its width can grow by a few pixels when the widest row is selected (picked, not confirmed: no token-only rule reserves the bold width).",
+    "A selected option that becomes disabled stays selected and is still submitted; keys and clicks cannot change it. A selected row has weight 500 and the listbox is as wide as its widest row at that weight, selected or not (measured by the element; a page's --listbox-width sets it instead), so selecting a row never widens it.",
   ],
 });

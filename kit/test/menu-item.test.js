@@ -66,6 +66,15 @@ await test('ui-menu-item: the chevron draws Phosphor\'s bold caret-right, not th
   eq([d === CARET_REGULAR, d], [false, CARET_BOLD], 'the bold path');
 });
 
+// The gap "ui-menu-item's caret lives in its own file, not icon/marks.js": its chevron is marks.js's CARET_RIGHT, imported, and the class holds no path of its own.
+await test('ui-menu-item: the chevron\'s caret comes from icon/marks.js; menu-item.js holds no copy of the path', async () => {
+  const { CARET_RIGHT } = await import('../components/icon/marks.js');
+  await mount(view());
+  eq(part($('sub'), 'chevron').querySelector('path').getAttribute('d'), CARET_RIGHT, 'the chevron draws marks.js\'s caret');
+  const src = await (await fetch(new URL('../components/menu-item/menu-item.js', import.meta.url))).text();
+  eq([/import\s*\{[^}]*\bCARET_RIGHT\b[^}]*\}\s*from\s*'\.\.\/icon\/marks\.js'/.test(src), src.includes(CARET_RIGHT)], [true, false], 'menu-item.js imports CARET_RIGHT from marks.js and writes no path of its own');
+});
+
 await test('ui-menu-item: Space on a checkbox item and on a radio item, each with a refused beforechange: nothing changes, the menu stays open; allowed, the radio set has one checked', async () => {
   const w = await mount(view());
   const m = $('m');

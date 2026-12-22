@@ -38,6 +38,7 @@
  * nearest row above that is still shown).
  */
 import { UIGrid, attr, drawn } from '../grid/grid.js';
+import { lengths } from '../../core/fit.js';
 
 /** A row's level: its aria-level, at least 1. @param {Element} row */
 const levelOf = (row) => Math.max(1, parseInt(row.getAttribute('aria-level') ?? '', 10) || 1);
@@ -136,11 +137,13 @@ export class UITreegrid extends UIGrid {
   /** An action: opens a closed parent, closes an open one. @param {string | HTMLTableRowElement} row @returns {boolean} */
   toggle(row) { const r = this.#row(row); return r ? this.#set(r, !this.#open().has(keyOf(r)), 'imperative') : false; }
 
-  /** The caret box of a parent's first cell, as the screen has it: its ::before, at the start of the content. @param {HTMLElement} cell */
+  /** The caret box of a parent's first cell, as the screen has it: its ::before, at the start of the content, by the cell's own direction (the one its
+   * content, the caret with it, is laid out in). The lengths are computed, in the cell's CSS pixels, so they are scaled to the screen's by the ratio of its rect
+   * to its border box: under an ancestor zoom or transform a rect and a computed length differ. @param {HTMLElement} cell */
   #caret(cell) {
-    const s = getComputedStyle(cell), r = cell.getBoundingClientRect();
-    const before = getComputedStyle(cell, '::before'), w = parseFloat(before.width) + parseFloat(before.marginInlineStart) + parseFloat(before.marginInlineEnd);
-    const rtl = s.direction === 'rtl', pad = parseFloat(rtl ? s.paddingRight : s.paddingLeft), border = parseFloat(rtl ? s.borderRightWidth : s.borderLeftWidth);
+    const s = getComputedStyle(cell), r = cell.getBoundingClientRect(), box = lengths(cell), k = box?.width ? r.width / box.width : 1;
+    const before = getComputedStyle(cell, '::before'), w = k * (parseFloat(before.width) + parseFloat(before.marginInlineStart) + parseFloat(before.marginInlineEnd));
+    const rtl = s.direction === 'rtl', pad = k * parseFloat(rtl ? s.paddingRight : s.paddingLeft), border = k * parseFloat(rtl ? s.borderRightWidth : s.borderLeftWidth);
     return rtl ? { left: r.right - border - pad - w, right: r.right } : { left: r.left, right: r.left + border + pad + w };
   }
 
