@@ -798,7 +798,7 @@ function jig(block, homes, themes, again) {
     });
     ctx.tab = id;
   }
-  function gotoTab(id) { showTab(id); try { if (location.hash !== "#" + ctx.tab) location.hash = ctx.tab; } catch (e) {} refreshJson(); }
+  function gotoTab(id) { showTab(id); try { if (location.hash !== "#" + ctx.tab) history.replaceState(history.state, "", location.href.split("#")[0] + "#" + ctx.tab); } catch (e) {}   /* the whole address: in a srcdoc frame a bare "#tab" resolves against the parent page and is refused */ refreshJson(); }
   listen($("tabs"), "click", function (e) { var b = e.target.closest("ui-button[data-tab]"); if (b) gotoTab(b.getAttribute("data-tab")); });
   listen($("tabs"), "keydown", function (e) {
     if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
@@ -810,12 +810,16 @@ function jig(block, homes, themes, again) {
   try { if (localStorage.getItem("jig-collapsed") === "1") { document.body.classList.add("jig-off"); } } catch (e) {}
 
   /* ---- the panel collapses to a rail ---- */
-  function setCollapsed(off) {
+  function showCollapsed(off) {
     document.body.classList.toggle("jig-off", off);
     var b = $("jig-collapse"); b.textContent = off ? "Show" : "Hide"; b.setAttribute("aria-expanded", String(!off)); b.setAttribute("aria-label", off ? "Show the panel" : "Hide the panel");
-    try { localStorage.setItem("jig-collapsed", off ? "1" : "0"); } catch (e) {}
   }
-  listen($("jig-collapse"), "click", function () { setCollapsed(!document.body.classList.contains("jig-off")); update(); });
+  listen($("jig-collapse"), "click", function () {
+    var off = !document.body.classList.contains("jig-off");
+    showCollapsed(off);
+    try { localStorage.setItem("jig-collapsed", off ? "1" : "0"); } catch (e) {}   /* only a press writes: opening leaves storage as it was */
+    update();
+  });
 
   /* ---- the theme picker: the registry's themes, Affine first; the choice is the base the dials start from ---- */
   block.use(function () { return mount(h(Options, { items: signal(themes.map(function (t) { return { id: t.id, label: t.name }; })) }), $("c-theme").querySelector('[data-part="list"]')); });
@@ -898,7 +902,7 @@ function jig(block, homes, themes, again) {
   listen($("lint-go"), "click", lint);
 
   window.jig = { changeSet: function () { return changeSet(); }, importSet: importSet };
-  setCollapsed(document.body.classList.contains("jig-off"));
+  showCollapsed(document.body.classList.contains("jig-off"));
   update(); lint();
   /* The label is measured with the page font, so redraw once it has loaded. */
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (block.isConnected) update(); });
