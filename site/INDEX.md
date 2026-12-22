@@ -9,6 +9,7 @@ site.js          the router: `#/<path>` clones `template[data-route]` into `main
 site.css         the site's own rules, in `@layer site`; no pattern class, no length literal; the bar, the popover's width and place
 pages.mjs        sitePagesFrom(data): every route with its tables as data and its HTML; pure, called by scripts/build/site-data.mjs; the indexes' entries are the index's items (`indexFrom`), the pages themselves the manifests
 copy.mjs         the words and numbers no manifest holds, each an input with its reason (D27): the lede, the layer sentences, the tabs, FRAMED, WIDTHS, the two tabs' inputs (MATERIAL_SETTINGS, RELIEF_SPECIMENS, CAST_USE, TEARDOWN, BENTO)
+functions.mjs    the Functions page's words: each command, function, format and payload input, and the roadmap; `check` fails on a name the source does not export and on a kit/core export neither listed nor left out
 frame.css        the Themes tab's frame: the bento's grid, in that document only
 format.mjs       formatMarkup(source): the markup a code sample prints, one element a line (tested in format.test.mjs; `check` holds it lossless on every sample the pages print)
 news.mjs         the last versions, each held to git or docs/decisions.md (its header says how); stories/ one file each, listed in stories/registry.mjs

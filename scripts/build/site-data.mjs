@@ -1,16 +1,17 @@
 // The site (site/dist/site.html): the data its pages are made from, the assets and frames it inlines and the file itself.
 import { PUBLIC, publicPages } from '../public-pages.mjs';
-import { themeAttributes } from '../theme.mjs';
+import { readdir } from 'node:fs/promises';
+import { themeAttributes, themeFromSetCss } from '../theme.mjs';
 import { at, read, root } from '../fs.mjs';
 import { blocks, components, elements, index, patternItems, patterns, prototypes, shells } from './registries.mjs';
 import { catalog } from './catalog.mjs';
 import { tokenFile, tokenGroups } from './tokens.mjs';
 import { colorSource } from './colour.mjs';
-import { THEMES, themeFile } from './themes.mjs';
+import { THEMES, themeData, themeFile } from './themes.mjs';
 import { work } from './work.mjs';
 import { esbuild, kitCss } from './bundles.mjs';
 import { jigHtml, registeredOnly } from './pages.mjs';
-import { composeRegistry } from './compose-api.mjs';
+import { composeApiText, composeRegistry } from './compose-api.mjs';
 
 /** Everything the site's pages are made from, read from the registries (`idx` and `cat`, an index and a catalog already made, are taken as they are); the catalog is built in memory, so a manifest change reaches the site on the same build. `index` is the index (`index()`), from whose items the pages' indexes take their entries (L-020); site-check.mjs never derives from it. */
 export async function siteData({ idx, cat } = {}) {
@@ -20,7 +21,7 @@ export async function siteData({ idx, cat } = {}) {
   // L-064: the Materials and Themes tabs read the closed lists of materials and reliefs, every theme with the attributes a page sets for it, and the Theme type's own text
   const ix = idx ?? await index(), ca = cat ?? await catalog({ idx: ix });
   return { index: ix, catalog: ca, components: await components(), patterns: await patterns(), blocks: await blocks(), shells: await shells(), tokens: await tokenGroups(), version: JSON.parse(await read('package.json')).version, news, stories, prototypes: await prototypes(), palettes: await colorSource(),
-    materials: [...MATERIALS], reliefs: [...RELIEFS], themes: THEMES.map((t) => ({ ...t, attrs: themeAttributes(t) })), themeType: await read('tokens/themes/theme.ts'), compose: { ...composeRegistry(JSON.parse(await read('package.json')).version), types: [await read('compose/document.js'), await read('compose/session.js')], example: await composeExample(ca) } };
+    materials: [...MATERIALS], reliefs: [...RELIEFS], themes: THEMES.map((t) => ({ ...t, attrs: themeAttributes(t) })), themeType: await read('tokens/themes/theme.ts'), compose: { ...composeRegistry(JSON.parse(await read('package.json')).version), types: [await read('compose/document.js'), await read('compose/session.js')], example: await composeExample(ca) }, functions: await functionsData(ca) };
 }
 /** The Compose page's example (COMPOSE_EXAMPLE in site/copy.mjs), run through a session over this repo and `cat`, the site's own catalog (a world that made or read its own would derive a third in a clean tree, or read a stale kit/catalog.json): the lines, the document they make and the first screen in its first state as markup. Ids a command mints come from a fixed sequence, so the build is the same each time (D63); a refused line throws. */
 async function composeExample(cat) {
@@ -33,6 +34,32 @@ async function composeExample(cat) {
   const doc = session.doc, screen = doc.screens[0], state = Object.keys(screen.states)[0];
   const [shown] = session.run(`show @${screen.id}${state ? ` state=${state}` : ''}`);
   return { lines: [...COMPOSE_EXAMPLE], document: doc, show: { line: shown.line, markup: shown.text } };
+}
+/** What the Functions page is made from (site/functions.mjs): its words, the text of each module it names, the tools the kit and Compose give a model, and each payload run for real over `cat`, so no output is typed by hand. Ids come from a fixed sequence, as the example's above. */
+async function functionsData(cat) {
+  const { FUNCTIONS_WAYS, COMMANDS, FUNCTION_GROUPS, FUNCTIONS_LEFT_OUT, FORMATS, PAYLOADS, ROADMAP, ROADMAP_LEDE } = await import('../../site/functions.mjs');
+  const [{ createSession, TOOLS }, { loadWorld }, { createMcp }, { agentTools }, { createA2ui }, { a2uiJson }] = await Promise.all(['../../compose/session.js', '../../compose/doors/world.mjs', '../../compose/doors/mcp.mjs', '../../kit/core/agent.js', '../../kit/core/a2ui.js', './package-schemas.mjs'].map((f) => import(f)));
+  const sources = {}, version = JSON.parse(await read('package.json')).version;
+  for (const f of new Set([...FUNCTION_GROUPS.flatMap((g) => g.modules.map((m) => m.src)), ...(await readdir(at('kit/core'))).filter((f) => f.endsWith('.js')).map((f) => `kit/core/${f}`)])) sources[f] = f === 'compose/api.js' ? composeApiText(composeRegistry(version)) : await read(f); // api.js is generated: a clean clone has none, and one on disk may be stale
+  let seed = 1;
+  const session = createSession({ world: await loadWorld({ cat }), random: () => ((seed = (seed * 16807) % 2147483647) / 2147483647) });
+  const results = PAYLOADS.lines.map((line) => session.run(line)[0]), refused = session.run(PAYLOADS.refused)[0], bad = results.find((r) => !r.ok);
+  if (bad || refused.ok) throw new Error(`site/functions.mjs PAYLOADS: ${bad ? `${bad.line}: ${bad.error?.message}` : `${refused.line} was not refused`}`);
+  const reply = createMcp({ version, call: (tool, input) => session.dispatch(tool, input) }).handle(PAYLOADS.call);
+  const set = { ...PAYLOADS.changeSet, base: { version: 'VERSION' } }; // the page names no version but the bar's
+  const css = themeFromSetCss({ ...set, base: { version } }, { id: 'mine', version, data: themeData(await tokenGroups()) }).replaceAll(version, 'VERSION');
+  const { markup } = createA2ui(await a2uiJson()).toMarkup('root', PAYLOADS.a2ui);
+  const json = (v) => JSON.stringify(v, null, 2), L = PAYLOADS.ledes;
+  return { ways: FUNCTIONS_WAYS, commands: COMMANDS, groups: FUNCTION_GROUPS, leftOut: FUNCTIONS_LEFT_OUT, formats: FORMATS, roadmap: ROADMAP, roadmapLede: ROADMAP_LEDE, sources,
+    usage: [await read('compose/doors/cli.mjs'), await read('scripts/validate.mjs'), await read('scripts/theme.mjs')].join('\n'),
+    tools: [...TOOLS.map((t) => ({ ...t, by: 'Compose, over MCP' })), ...agentTools.map((t) => ({ ...t, by: '`agentTools`, on a page' }))],
+    payloads: [
+      { lede: L.applied, texts: [{ name: 'A result, applied', text: json(results.at(-1)) }] },
+      { lede: L.refused, texts: [{ name: 'A result, refused', text: json(refused) }] },
+      { lede: L.call, texts: [{ name: 'An MCP call', text: json(PAYLOADS.call) }, { name: 'Its reply', text: json(reply) }] },
+      { lede: L.changeSet, texts: [{ name: 'A jig change set', text: json(set) }, { name: 'The theme it makes', text: css }] },
+      { lede: L.a2ui, texts: [{ name: 'A2UI components', text: json(PAYLOADS.a2ui) }, { name: 'The markup', text: markup }] },
+    ] };
 }
 /** The site's pages as data and HTML: `{ routes }` (site/pages.mjs). */
 export async function sitePages(data) {
