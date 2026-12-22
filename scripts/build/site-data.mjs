@@ -11,7 +11,7 @@ import { THEMES, themeData, themeFile } from './themes.mjs';
 import { work } from './work.mjs';
 import { esbuild, kitCss } from './bundles.mjs';
 import { jigHtml, registeredOnly } from './pages.mjs';
-import { composeRegistry } from './compose-api.mjs';
+import { composeApiText, composeRegistry } from './compose-api.mjs';
 
 /** Everything the site's pages are made from, read from the registries (`idx` and `cat`, an index and a catalog already made, are taken as they are); the catalog is built in memory, so a manifest change reaches the site on the same build. `index` is the index (`index()`), from whose items the pages' indexes take their entries (L-020); site-check.mjs never derives from it. */
 export async function siteData({ idx, cat } = {}) {
@@ -40,7 +40,7 @@ async function functionsData(cat) {
   const { FUNCTIONS_WAYS, COMMANDS, FUNCTION_GROUPS, FUNCTIONS_LEFT_OUT, FORMATS, PAYLOADS, ROADMAP, ROADMAP_LEDE } = await import('../../site/functions.mjs');
   const [{ createSession, TOOLS }, { loadWorld }, { createMcp }, { agentTools }, { createA2ui }, { a2uiJson }] = await Promise.all(['../../compose/session.js', '../../compose/doors/world.mjs', '../../compose/doors/mcp.mjs', '../../kit/core/agent.js', '../../kit/core/a2ui.js', './package-schemas.mjs'].map((f) => import(f)));
   const sources = {}, version = JSON.parse(await read('package.json')).version;
-  for (const f of new Set([...FUNCTION_GROUPS.flatMap((g) => g.modules.map((m) => m.src)), ...(await readdir(at('kit/core'))).filter((f) => f.endsWith('.js')).map((f) => `kit/core/${f}`)])) sources[f] = await read(f).catch(() => '');
+  for (const f of new Set([...FUNCTION_GROUPS.flatMap((g) => g.modules.map((m) => m.src)), ...(await readdir(at('kit/core'))).filter((f) => f.endsWith('.js')).map((f) => `kit/core/${f}`)])) sources[f] = f === 'compose/api.js' ? composeApiText(composeRegistry(version)) : await read(f); // api.js is generated: a clean clone has none, and one on disk may be stale
   let seed = 1;
   const session = createSession({ world: await loadWorld({ cat }), random: () => ((seed = (seed * 16807) % 2147483647) / 2147483647) });
   const results = PAYLOADS.lines.map((line) => session.run(line)[0]), refused = session.run(PAYLOADS.refused)[0], bad = results.find((r) => !r.ok);
