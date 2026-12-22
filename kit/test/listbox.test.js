@@ -556,7 +556,7 @@ await test('ui-listbox: inside an ancestor that writes --popup-content it never 
   near(widthOf(l), 211, 'a page\'s --listbox-width is its width');
 });
 
-// The nightly check of 2026-12-22 (issue 92): the width was read again only when the change of `flush` changed the listbox's height, and then a frame late (WebKit runs none in a frame off screen).
+// The nightly check of 2026-12-22 (issue 92): the width was read again only when the change of `flush` changed the listbox's height, and then a frame late.
 // So: at a height the page sets, where nothing else would read it again, and by its microtasks alone, before a frame.
 await test('ui-listbox: flush set or taken away reads its width again at once, at a height the page sets too', async () => {
   // A row with an icon: its start is the icon's cell in both, so flush, which takes the listbox's padding, narrows it (a row of text alone keeps its text 2M from the edge, and its width).
