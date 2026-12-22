@@ -35,7 +35,12 @@
   - The gap between fields is half of H, an odd number, so it is whole only at whole steps of spacing. The two themes that move
     the spacing had already left that gap on a whole step.
   - The instructions for an agent are written from the same limits the editor tests, so they cannot fall behind it. The names and
-    notes of the constants carry most of it; what had to be said by hand is which value wins and that colours come from a theme.
+    notes of the constants carry most of it; what had to be said by hand is which value wins and how a colour is used.
+  - One colour is enough for a scale: the nearest of the 31 families lends its lightness and chroma, step by step, turned to the
+    colour's hue. Given only a colourful family's own step 9, it rebuilds its twelve steps to within 0.04 in OKLab. The neutral
+    is the exception: text and grounds need its lightness, so it takes a tint and nothing else.
+  - The system puts white on step 9 of every scale. On amber, lime, mint, sky, yellow or any light brand colour that cannot be
+    read, so a colour set here gets black text where its lightness is over 0.7. The default warning scale keeps its white.
   - The jig block is not drawn: its example throws outside a page of its own.
 -->
 <shell-app>
@@ -66,6 +71,10 @@
     </div>
     <div data-part="body" id="ed-body">
       <ui-stack id="ed-masters" gap="field" role="group" aria-label="Whole sets"></ui-stack>
+      <ui-disclosure id="ed-colours" open>
+        <h3><span data-part="summary">Colours <span class="count"></span></span></h3>
+        <div data-part="panel"><ui-stack id="ed-colour-rows" gap="group"></ui-stack></div>
+      </ui-disclosure>
       <ui-text id="ed-none" variant="caption" hidden>Nothing is changed yet.</ui-text>
       <ui-accordion id="ed-groups" multiple aria-label="Constants by group"></ui-accordion>
       <ui-disclosure class="ed-json">
