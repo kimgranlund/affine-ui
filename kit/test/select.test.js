@@ -1678,3 +1678,33 @@ await test('ui-select multiple: written values, setValues and setValue, options 
   other.multiple = false; await soon();
   eq([other.values, boxText(other), listOf(other).hasAttribute('aria-multiselectable')], [['b'], 'B', false], 'and off: the one choice again');
 });
+
+await test('ui-select multiple: a disabled twin of a chosen value is never marked; the enabled twin is, and the box, the selected option and the list open on it; a lone disabled option an attribute names is marked', async () => {
+  const twins = (id, attrs = '', first = ' disabled') => `<ui-select id="${id}" name="${id}" aria-label="${id}" multiple${attrs}><div data-part="list"><ui-option value="a">A</ui-option><ui-option value="x"${first}>X1</ui-option><ui-option value="x">X2</ui-option></div></ui-select>`;
+  const f = await form(`${twins('m')}${twins('k')}${twins('t', ' value="x"')}${twins('g', '', '')}
+    <ui-select id="l" name="l" aria-label="l" multiple value="x"><div data-part="list"><ui-option value="a">A</ui-option><ui-option value="x" disabled>X</ui-option></div></ui-select>`);
+  const q = (id) => f.querySelector('#' + id), entries = (id) => new FormData(f).getAll(id);
+  const m = q('m');
+  m.open = true; optionsOf(m)[2].click(); await soon();
+  eq([m.values, selectedOf(m), shownOf(m), entries('m'), m.selected === optionsOf(m)[2]], [['x'], [false, false, true], 'X2', ['x'], true], 'a click on the enabled twin: it alone is marked, not the disabled first twin');
+  m.open = false; await soon();
+  m.focus(); await press('ArrowDown'); await settled();
+  eq([isOpen(m), m.getAttribute('aria-activedescendant') === optionsOf(m)[2].id], [true, true], 'the list opens on the chosen enabled twin');
+  await press('Escape');
+  const k = q('k');
+  k.focus(); await press('ArrowDown', 'End', 'Enter'); await settled();
+  eq([k.values, selectedOf(k), shownOf(k)], [['x'], [false, false, true], 'X2'], 'Enter on the enabled twin: the same');
+  await press('Escape');
+  const t = q('t');
+  eq([t.values, selectedOf(t), shownOf(t), t.selected === optionsOf(t)[2]], [['x'], [false, false, true], 'X2', true], 'the attribute names x: the enabled twin is marked, not the disabled one');
+  optionsOf(t)[2].disabled = true; await soon();
+  eq([t.values, selectedOf(t), shownOf(t)], [['x'], [false, true, false], 'X1'], 'both twins disabled: the first is marked again, as an option the attribute names');
+  optionsOf(t)[1].disabled = false; await soon();
+  eq(selectedOf(t), [false, true, false], 'the first twin enabled: it is marked, the disabled second is not');
+  const g = q('g');
+  g.open = true; optionsOf(g)[2].click(); await soon();
+  eq([g.values, selectedOf(g), shownOf(g)], [['x'], [false, true, true], 'X1'], 'both twins enabled: both are marked, as the choice is kept by value (held)');
+  g.open = false;
+  const l = q('l');
+  eq([l.values, selectedOf(l), shownOf(l)], [['x'], [false, true], 'X'], 'a lone disabled option the attribute names is marked (held)');
+});

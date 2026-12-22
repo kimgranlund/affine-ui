@@ -43,7 +43,8 @@
  * pick and close; Tab picks, closes and lets focus go on; Escape closes. Moving changes no value, only a pick does.
  * Typeahead: typed characters build a string that is cleared 500 ms after the last key (or on blur, disable and
  * disconnect: the timer is stopped each time); the same character again steps through the options that start with it.
- * `multiple` (a boolean prop and attribute): several options, the listbox multi-selectable. The choice is `values`, a frozen array in option order, each once, kept as ui-listbox keeps it: by value (a value no option has is kept and not read),
+ * `multiple` (a boolean prop and attribute): several options, the listbox multi-selectable. The choice is `values`, a frozen array in option order, each once, kept as ui-listbox keeps it: by value (a value no option has is kept and not read;
+ * every enabled option with a chosen value is marked, a disabled one only when no enabled option has its value, and that one stands for it in the box and the list),
  * from the value attribute's one value until something is chosen; `value` is its first, or ''. Nothing is chosen for the person: with no placeholder too it starts empty. A pick (click, Enter, Space, a release) toggles the option, key `values`,
  * reason `item-press`, and the list stays open; Alt+Up and Tab close it and toggle nothing. The box shows the chosen options' texts with a comma between, cut with an ellipsis. The form gets one entry per value; required means none chosen.
  * setValues(list), an action (reason `imperative`), chooses the options a list of values or labels names; setValue(text) the one it names alone.
@@ -147,6 +148,8 @@ export class UISelect extends UIFormElement {
 
   /** @param {HTMLElement[]} options @param {string} value The first option with this value, or null. */
   #byValue(options, value) { return options.find((o) => this.#valueOf(o) === value) ?? null; }
+  /** With `multiple`, the option a chosen value stands for: the first enabled one with it, else the first (a value the attribute or a write named that only a disabled option has). @param {HTMLElement[]} options @param {string} value */
+  #standing(options, value) { return options.find((o) => this.#valueOf(o) === value && !this.#off(o)) ?? this.#byValue(options, value); }
   /** What nothing names: none with a placeholder, else the first enabled option, else none. @param {HTMLElement[]} options */
   #fallback(options) { return /** @type {any} */ (this).placeholder ? null : options.find((o) => !this.#off(o)) ?? null; }
   /** A choice of `option`; of none, null with a placeholder, else WANT (there was no enabled option). @param {HTMLElement | null} option */
@@ -302,7 +305,7 @@ export class UISelect extends UIFormElement {
 
   /** The option the value names (with `multiple`, the first chosen one), or null. Reactive. @returns {HTMLElement | null} */
   get selected() {
-    if (this.#multiple) { const first = this.values[0]; return first === undefined ? null : this.#byValue(this.options, first); }
+    if (this.#multiple) { const first = this.values[0]; return first === undefined ? null : this.#standing(this.options, first); }
     const options = this.options, choice = this.#choice.value; return options.length ? this.#resolve(options, choice)?.option ?? null : null;
   }
 
@@ -485,7 +488,8 @@ export class UISelect extends UIFormElement {
 
     const selected = this.computed(() => this.selected), values = this.computed(() => this.values);
     this.provide(SelectContext, {
-      isSelected: (option) => (this.#multiple ? values.value.includes(this.#valueOf(option)) : selected.value === option),
+      // With `multiple`, by value, as ui-listbox marks: every enabled option with a chosen value, and a disabled one only when no enabled option has it, so a pick never marks a disabled twin.
+      isSelected: (option) => (this.#multiple ? values.value.includes(this.#valueOf(option)) && (!this.#off(option) || this.#standing(this.options, this.#valueOf(option)) === option) : selected.value === option),
       active: this.#active,
       disabled: this.computed(() => this.isDisabled),
       pick: (option) => this.#pick(option, this.#clicking()),
@@ -504,7 +508,7 @@ export class UISelect extends UIFormElement {
     this.effect(() => {
       const chosen = this.selected, options = this.options;
       // With `multiple`, the texts of the chosen options with a comma between.
-      const text = !chosen ? self.placeholder : this.#multiple ? this.values.map((v) => this.#labelOf(/** @type {HTMLElement} */ (this.#byValue(options, v)))).join(', ') : this.#labelOf(chosen);
+      const text = !chosen ? self.placeholder : this.#multiple ? this.values.map((v) => this.#labelOf(/** @type {HTMLElement} */ (this.#standing(options, v)))).join(', ') : this.#labelOf(chosen);
       if (valuePart.textContent !== text) valuePart.textContent = text;
       this.state('placeholder', !chosen);
       // The chosen text is the combobox's value; the placeholder is not a value and is not announced as one.

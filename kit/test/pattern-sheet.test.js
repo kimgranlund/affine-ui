@@ -171,14 +171,14 @@ await test('pattern sheet: a public --pattern-sheet-* property on an ancestor re
 
 // A frame holding a sheet, with the token files or without them; the sheet's scope is 16px either way.
 const abs = (path) => new URL(path, import.meta.url).href;
-const frameOf = async (label, { tokens, width }) => {
+const frameOf = async (label, { tokens, width, body = '<p>One</p>' }) => {
   const links = [...(tokens ? ['geometry', 'color', 'motion'].map((n) => `../../tokens/tokens.${n}.css`).concat('../../tokens/reset.css') : []), '../patterns/sheet/sheet.css'].map((h) => `<link rel="stylesheet" href="${abs(h)}">`).join('');
-  const f = Object.assign(document.createElement('iframe'), { srcdoc: `<!doctype html>${links}<body style="margin:0"><div class="scope" style="font-size:16px"><article class="sheet" id="s" aria-label="x" style="width:${width}px"><section data-part="part" id="p1"><${label} data-part="label" id="l1">Use</${label}><div data-part="body" id="b1"><p>One</p></div></section></article></div>` });
+  const f = Object.assign(document.createElement('iframe'), { srcdoc: `<!doctype html>${links}<body style="margin:0"><div class="scope" style="font-size:16px"><article class="sheet" id="s" aria-label="x" style="width:${width}px"><section data-part="part" id="p1"><${label} data-part="label" id="l1">Use</${label}><div data-part="body" id="b1">${body}</div></section></article></div>` });
   f.style.cssText = 'width:2200px;height:400px;border:0;display:block';
   await new Promise((resolve) => { f.addEventListener('load', resolve, { once: true }); stage.append(f); });
   const d = f.contentDocument, b = (id) => d.getElementById(id).getBoundingClientRect();
   const padTop = (id) => parseFloat(f.contentWindow.getComputedStyle(d.getElementById(id)).paddingTop);
-  return { label: () => b('l1'), body: () => b('b1'), sheet: () => b('s'), labelContentTop: () => b('l1').top + padTop('l1'), bodyContentTop: () => b('b1').top + padTop('b1'), text: () => d.getElementById('b1').firstElementChild.getBoundingClientRect(), width: (w) => { d.getElementById('s').style.width = `${w}px`; } };
+  return { doc: d, label: () => b('l1'), body: () => b('b1'), sheet: () => b('s'), labelContentTop: () => b('l1').top + padTop('l1'), bodyContentTop: () => b('b1').top + padTop('b1'), text: () => d.getElementById('b1').firstElementChild.getBoundingClientRect(), width: (w) => { d.getElementById('s').style.width = `${w}px`; } };
 };
 
 await test('pattern sheet: hidden hides the sheet, a part, a label and a body', async () => {
@@ -252,6 +252,28 @@ for (const label of ['h2', 'h3', 'div']) {
     eq(edge[false], [false, true], 'without them: the same');
   });
 }
+
+// A list in a body: its items one --control-row-gap apart, a probe of the token at each size; without the token files the fallback is its value at 16px (L-516's leftovers, 2026-12-21).
+const list = '<ul id="ul"><li id="li1">One</li><li id="li2">Two</li><li id="li3">Three</li></ul>';
+for (const f of [10, 14, 22]) {
+  await test(`pattern sheet at ${f}px: the items of a list in a body are one --control-row-gap apart`, async () => {
+    await mount(markup(f, `${WIDE}px`));
+    $('b1').innerHTML = list;
+    const gap = token($('w'), '--control-row-gap');
+    eq(gap > 0, true, 'the row gap is a length');
+    near(box('li2').top - box('li1').bottom, gap, 'first and second item');
+    near(box('li3').top - box('li2').bottom, gap, 'second and third item');
+  });
+}
+await test('pattern sheet: without the token files, at 16px, the items of a list in a body are as far apart as with them', async () => {
+  const gaps = {};
+  for (const tokens of [true, false]) {
+    const fr = await frameOf('h3', { tokens, width: 2000, body: list }), at = (id) => fr.doc.getElementById(id).getBoundingClientRect();
+    gaps[tokens] = [at('li2').top - at('li1').bottom, at('li3').top - at('li2').bottom];
+    stage.replaceChildren();
+  }
+  eq(gaps[false], gaps[true], 'the gaps between the items');
+});
 
 stage.replaceChildren();
 
