@@ -4,7 +4,7 @@
 // where other sessions may have uncommitted work; `land` moves main up to it when main is clean.
 //   node scripts/loop.mjs start <slug>            make the lane from main, link node_modules, open its log
 //   node scripts/loop.mjs sync <slug>             take loop/next into the lane; a conflict in the test lists keeps both sides
-//   node scripts/loop.mjs gate <slug> "<message>" in the lane: full check (it builds first), and commit only if it is green
+//   node scripts/loop.mjs gate <slug> "<message>" in the lane: the check touched.mjs plans against loop/next (D243; it builds first), and commit only if it is green
 //   node scripts/loop.mjs checkpoint <slug> "<message>"  commit with no gate, for a review of a lane that is red on purpose between steps
 //   node scripts/loop.mjs review <slug>           make a detached review worktree at the lane's tip and mark the review out
 //   node scripts/loop.mjs reported <slug>         mark the review back (its worktree is removed)
@@ -61,12 +61,18 @@ if (cmd === 'start') {
   if (unmerged) die(`the lane has an unfinished merge: ${unmerged.split('\n').join(', ')}. Settle it, commit, then gate`);
   const marked = git(['grep', '-lE', '^(<<<<<<<|>>>>>>>) ', '--', '.', ':!docs', ':!scripts/loop.mjs'], lane).stdout.trim();
   if (marked) die(`a conflict marker is in ${marked.split('\n').join(', ')}: settle it, then gate`);
+  // The lane's own touched.mjs plans what to run from what the lane changed against loop/next (D237, D243): the static check, `--only <names>`, or the full check.
+  const t = run(process.execPath, ['scripts/touched.mjs', 'loop/next', '--dry'], lane, true);
+  if (t.status) die(`touched.mjs could not plan the gate: ${(t.stdout + t.stderr).trim()}`);
+  const argv = (/^touched: node scripts\/check\.mjs(.*)$/m.exec(t.stdout)?.[1] ?? '').trim().split(/\s+/).filter(Boolean), mode = argv[0] === '--static' ? 'static' : argv[0] === '--only' ? 'only' : 'full';
+  console.log(`plan: ${(t.stdout.split('\n')[0] ?? '').replace(/^touched: /, '')}`);
   const t0 = Date.now();
-  const c = run('npm', ['run', 'check'], lane, true); // it builds the generated files first; one that does not build is a FAIL
+  const c = run(process.execPath, ['scripts/check.mjs', ...argv], lane, true); // it builds the generated files first; one that does not build is a FAIL
   const out = c.stdout + c.stderr, n = (re) => (out.match(re) ?? []).length;
   const per = ['chromium', 'firefox', 'webkit'].map((e) => n(new RegExp(`^pass  ${e}`, 'gm')));
-  const summary = `${n(/^pass/gm)} passes (Chromium ${per[0]}, Firefox ${per[1]}, WebKit ${per[2]}), ${n(/^FAIL/gm)} FAIL, ${n(/^skip/gm)} skip, ${n(/^stale/gm)} stale, ${Math.round((Date.now() - t0) / 1000)} s`;
-  const bad = c.status !== 0 || skipsIn(out).refused.length || !engineGapsOk(per, out); // Chromium over Firefox by gate.mjs's CHROMIUM_ONLY, Firefox over WebKit by its WEBKIT_ABSENT (L-417)
+  const summary = `${mode === 'full' ? 'full check' : mode === 'only' ? `--only, ${argv[1].split(',').length} names` : 'static check'}: ${n(/^pass/gm)} passes (Chromium ${per[0]}, Firefox ${per[1]}, WebKit ${per[2]}), ${n(/^FAIL/gm)} FAIL, ${n(/^skip/gm)} skip, ${n(/^stale/gm)} stale, ${Math.round((Date.now() - t0) / 1000)} s`;
+  // The engines' gap (Chromium over Firefox by gate.mjs's CHROMIUM_ONLY, Firefox over WebKit by its WEBKIT_ABSENT, L-417) is a full run's: an --only run must still pass in each engine.
+  const bad = c.status !== 0 || skipsIn(out).refused.length || (mode === 'full' ? !engineGapsOk(per, out) : mode === 'only' && per.some((x) => !x));
   if (bad) { log(lane, ['gate', `red: ${summary}`]); console.log(out.split('\n').filter((l) => /^(FAIL|skip)/.test(l) || /^ {8}/.test(l)).slice(0, 40).join('\n')); die(`the gate is red: ${summary}. Nothing was committed`); }
   log(lane, ['gate', `green: ${summary}`]);
   const files = git(['status', '--porcelain', '-z'], lane).stdout.split('\0').filter(Boolean).map((l) => l.slice(3)).filter((f) => f !== 'node_modules');
