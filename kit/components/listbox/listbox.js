@@ -42,7 +42,7 @@ import { UIFormElement } from '../../core/form.js';
 import { signal, untracked } from '../../core/signals.js';
 import { roving, itemsOf, disabledOf } from '../../core/roving.js';
 import { typeahead } from '../../core/typeahead.js';
-import { reveal } from '../../core/fit.js';
+import { reveal, fit, lengths } from '../../core/fit.js';
 import { heldIn } from '../../core/change.js';
 import { tabStop } from '../shared.js';
 import { SelectContext, optionLabel } from '../option/context.js';
@@ -262,6 +262,41 @@ export class UIListbox extends UIFormElement {
     };
     this.effect(() => { nameGroups(); });
     this.observe(this, { childList: true, subtree: true }, nameGroups);
+
+    // Its width is its widest row's at the selected weight, selected or not, so a pick never widens it: read at width max-content, uncapped, with
+    // every row at that weight (the listbox's own font-weight, which an unselected row inherits), the declarations put back before the read
+    // returns, so the width it writes never feeds the read. Written inline as its private --_listbox-width, which listbox.css makes its width (max-width still
+    // caps it); not a channel, which an ancestor popup's value would reach by inheritance. A page's --listbox-width wins: then nothing is written.
+    // fit (../../core/fit.js): no verdict while it has no box; read again on a row added, removed, retexted or hidden, a size change and a font load.
+    // A style attribute below it counts as a signal, not as fit's mutation: its own style attribute is the read's declarations, which would read again forever.
+    // Its own style attribute counts only when a page changed --listbox-width in it.
+    const restyle = signal(0);
+    let pageWidth = this.style.getPropertyValue('--listbox-width');
+    this.observe(this, { attributes: true, subtree: true, attributeFilter: ['style'] }, (records) => {
+      const own = this.style.getPropertyValue('--listbox-width'), mine = own !== pageWidth;
+      pageWidth = own;
+      if (mine || records.some((r) => r.target !== this)) restyle.value++;
+    });
+    this.use(fit, {
+      mutations: { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class', 'value', 'disabled'] },
+      when: () => restyle.value,
+      read: () => {
+        const style = this.style, option = this.querySelector('ui-option');
+        const weight = option ? getComputedStyle(option).getPropertyValue('--_option-selected-font-weight').trim() : '';
+        const keep = ['width', 'min-width', 'max-width', 'font-weight'].map((p) => /** @type {const} */ ([p, style.getPropertyValue(p), style.getPropertyPriority(p)]));
+        style.setProperty('width', 'max-content', 'important');
+        style.setProperty('min-width', '0px', 'important');
+        style.setProperty('max-width', 'none', 'important');
+        if (weight) style.setProperty('font-weight', weight, 'important');
+        // The verdict: the width, or none where a page's --listbox-width sets it (read here, so a change of it is a new verdict).
+        const page = getComputedStyle(this).getPropertyValue('--listbox-width').trim() !== '';
+        try { const width = lengths(this)?.width; return width === undefined ? undefined : page ? 'page' : width; } finally { for (const [p, value, priority] of keep) { if (value) style.setProperty(p, value, priority); else style.removeProperty(p); } }
+      },
+      write: (/** @type {number | 'page'} */ width) => {
+        const text = width === 'page' ? '' : `${width}px`;
+        if (this.style.getPropertyValue('--_listbox-width') !== text) { if (text) this.style.setProperty('--_listbox-width', text); else this.style.removeProperty('--_listbox-width'); }
+      },
+    });
 
     const off = (/** @type {HTMLElement} */ o) => this.isDisabled || this.#off(o);
     this.use(roving, { items: () => untracked(() => this.options), mode: 'active', disabled: off,
