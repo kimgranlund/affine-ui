@@ -46,6 +46,7 @@
  *     over it at its end edge, over the other rows, which do not move. Leaving the row and the preview closes one the pointer opened after
  *     `delay` ms, so the gap can be crossed; it closes when its row leaves view (checked at each scroll, against the viewport and every box
  *     that clips the row).
+ * A switch between the two while a preview is open moves the specimen's own nodes (#move): focus inside it stays on its control.
  * Either way it is one layer of the document's stack (core/dismiss.js, escape off) whose anchor is the row: a press outside the row and the
  * preview, or focus leaving both, closes it. The row whose preview is open carries data-previewed (the stylesheet fills it with the tint).
  * Escape is the block's, in the bubble phase of the document: while a layer is open inside the preview (:popover-open or dialog[open]: a
@@ -277,8 +278,27 @@ export class BlockIndex extends UIElement {
   #syncStage(/** @type {boolean} */ roomy) {
     this.state('staged', roomy);
     const row = this.#row, by = this.#by;
-    if (row && by && roomy !== this.#staged) { this.#close(null); this.#open(row, by); }
+    if (row && by && roomy !== this.#staged) this.#move(row, by);
     this.#fit();
+  }
+
+  /** Moves the open preview between the stage and the float. The specimen's own nodes go along, so what was done in it stays done, and focus
+   *  inside it returns to the control that had it; focus on what does not go along (a link in the stage's caption) goes to the row's item. */
+  #move(/** @type {HTMLTableRowElement} */ row, /** @type {'focus' | 'pointer' | 'press' | 'button'} */ by) {
+    const preview = this.#preview(false), active = /** @type {HTMLElement | null} */ (this.ownerDocument.activeElement);
+    const held = preview?.contains(active) ? active : null;
+    const from = this.#staged ? preview?.querySelector(':scope > [data-part="card"]') : preview;
+    // A row with no template has no card, and nothing to take along.
+    const kept = from && row.querySelector('template[data-part="preview"]') ? this.ownerDocument.createDocumentFragment() : null;
+    kept?.append(...from.childNodes);
+    this.#close(null);
+    this.#open(row, by, kept);
+    if (!held) return;
+    held.focus({ preventScroll: true });
+    if (this.ownerDocument.activeElement !== held) {
+      this.#refocusing = true;
+      try { this.#itemOf(row)?.focus(); } finally { this.#refocusing = false; }
+    }
   }
 
   /**
@@ -357,8 +377,9 @@ export class BlockIndex extends UIElement {
     return /** @type {HTMLElement | null} */ (from.firstElementChild);
   }
 
-  /** @param {HTMLTableRowElement} row @param {'focus' | 'pointer' | 'press' | 'button'} by */
-  #open(row, by) {
+  /** `kept` is the specimen to show in place of a new clone of the row's template (#move).
+   *  @param {HTMLTableRowElement} row @param {'focus' | 'pointer' | 'press' | 'button'} by @param {DocumentFragment | null} [kept] */
+  #open(row, by, kept) {
     if (this.#row === row) { if (by !== 'pointer') this.#by = by; this.#closeTimer?.(); return; }
     this.#close(null);
     if (!drawn(row)) return;
@@ -369,13 +390,14 @@ export class BlockIndex extends UIElement {
     const caption = staged ? this.#captionOf(row) : null;
     if (!template && !caption) return;
     const preview = /** @type {HTMLElement} */ (this.#preview(true));
+    const specimen = () => kept ?? /** @type {HTMLTemplateElement} */ (template).content.cloneNode(true);
     if (staged) {
-      const card = template ? this.#draw(Card({ content: template.content.cloneNode(true) })) : null;
+      const card = template ? this.#draw(Card({ content: specimen() })) : null;
       preview.replaceChildren(.../** @type {HTMLElement[]} */ ([caption, card].filter(Boolean)));
       // On the stage: in flow, no popover; the stylesheet draws it while the block is previewing.
       preview.removeAttribute('popover');
     } else if (template) {
-      preview.replaceChildren(template.content.cloneNode(true));
+      preview.replaceChildren(specimen());
       if (preview.getAttribute('popover') !== 'manual') preview.setAttribute('popover', 'manual');
       const release = anchorPopup(preview, row);
       try { preview.showPopover(); } catch { release(); preview.replaceChildren(); return; }

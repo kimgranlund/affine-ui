@@ -93,7 +93,7 @@ export async function catalogText(cat, groups, { packaged = false } = {}) {
     }
     L.push('', 'Inside:');
     for (const ch of m.children) L.push(`- ${ch.part ? code(`data-part="${ch.part}"`) : 'unmarked'}, by ${ch.by}: ${cell(ch.what)}`);
-    for (const w of m.within ?? []) L.push(`- Sits only inside ${code(w)}.`);
+    if (m.within?.length) L.push(`- Sits only inside ${m.within.map(code).join(' or ')}.`); // alternatives, so one sentence: the validator takes any one
     for (const n of m.needs) L.push(`- Sits under ${n.from.map(code).join(' or ')} (${n.context}).`);
     if (m.readsLocale) L.push(READS_LOCALE);
     for (const e of m.effects ?? []) L.push(`- On ${e.on === '*' ? 'everything inside' : `each ${e.on} inside`}: ${cell(e.does)}.`);

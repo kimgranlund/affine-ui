@@ -7,7 +7,7 @@ import { at, read, root } from '../fs.mjs';
 import { tokenGroups, sections, groupCss, withGenerated, tokenGroupSheets, tokenGroupIds, bareReads, ALL_CSS_PARTS } from '../build/tokens.mjs';
 import { components, manifestFolders, patterns, blocks, shells, elementsFrom, patternItemsFrom, index } from '../build/registries.mjs';
 import { paletteFile, colorSource, colorSourcePath, colorDefaults } from '../build/colour.mjs';
-import { strengthMeasure, allCssProblems } from './token-rules.mjs';
+import { strengthMeasure, allCssProblems, tokenFileProblems } from './token-rules.mjs';
 import { esbuild } from '../build/bundles.mjs';
 import { serve } from '../serve.mjs';
 import { readItems } from '../build/reads.mjs';
@@ -15,7 +15,7 @@ import { elevationCasts, themeCss, themeSelector, themeAttributes } from '../the
 import { THEMES, THEME_ERRORS, loadThemes, themeFromChangeSet, themeSource } from '../build/themes.mjs';
 import { build, GENERATED } from '../build/outputs.mjs'; // the generated files, not in git (D63)
 import { registerIds } from '../board.mjs'; // the run board's rows and the register's ids
-import { colourSourceProblems, tokenSchemaProblems, colourPairProblems, rolePairProblems, typeRoleProblems, aliasReads, taxonomyProblems, fillsFor, wholeProblems, elevationProblems, topLevel, materialProblems, shadeProblems, themeProblems, themeBuiltProblems } from '../token-schema.mjs'; // the token schema and the vocabulary
+import { colourSourceProblems, tokenSchemaProblems, colourPairProblems, rolePairProblems, typeRoleProblems, aliasReads, taxonomyProblems, fillsFor, wholeProblems, elevationProblems, topLevel, parseLine, materialProblems, shadeProblems, themeProblems, themeBuiltProblems } from '../token-schema.mjs'; // the token schema and the vocabulary
 import { fails, section, check, same, diff } from './shared.mjs';
 import { stripCss as stripComments } from '../strip.mjs';
 import { layerHelpers } from './helpers.mjs';
@@ -336,10 +336,20 @@ const colorGroup = groups.find((g) => g.id === 'color');
 const fallbackOf = Object.fromEntries(colorGroup.constants.map((c) => [c.name, /fallback: ([^;]+)/.exec(c.note ?? '')?.[1].trim()]));
 for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.color.srgb.css', 'tokens.motion.css', 'reset.css', 'tokens.palettes.css']) {
   const css = stripComments(await read('tokens', file).catch(() => ''));
-  const own = new Set([...css.matchAll(/(--[\w-]+)\s*:/g), ...css.matchAll(/@property\s+(--[\w-]+)/g)].map((m) => m[1]));
-  const bare = [...new Set([...css.matchAll(/var\(\s*(--[\w-]+)\s*\)/g)].map((m) => m[1]))].filter((n) => !own.has(n));
-  const wrong = [...css.matchAll(/var\(\s*(--color-[\w-]+)\s*,\s*([^()]*)\)/g)].filter((m) => fallbackOf[m[1]] !== m[2].trim()).map((m) => `${m[1]} falls back to ${m[2].trim()}, the manifest says ${fallbackOf[m[1]]}`);
+  const { bare, wrong } = tokenFileProblems(css, fallbackOf);
   check(css !== '' && !bare.length && !wrong.length, `tokens/${file} loads alone`, [bare.length ? `var() with no fallback names a property from another file: ${bare.join(', ')}; give it a fallback` : '', ...wrong].filter(Boolean).join('; '));
+}
+{
+  const known = { '--color-ink': 'black' };
+  const cases = [
+    ['a bare read in upper case', 'a { color: VAR(--x-y); }', '--x-y', null],
+    ['a bare read in mixed case, spaced', 'a { color: Var( --x-y ); }', '--x-y', null],
+    ['a wrong colour fallback in upper case', 'a { color: VAR(--color-ink, red); }', null, '--color-ink falls back to red'],
+    ['a sound file in upper case', 'a { --x-y: 1px; top: VAR(--x-y); color: VAR(--color-ink, black); }', null, null],
+    ['a bare read only in a comment', 'a { /* VAR(--x-y) */ top: 0; }', null, null],
+  ];
+  const missed = cases.filter(([, css, bare, wrong]) => { const got = tokenFileProblems(stripComments(css), known); return (bare ? got.bare.join() !== bare : got.bare.length > 0) || (wrong ? !got.wrong.some((w) => w.includes(wrong)) : got.wrong.length > 0); }).map(([what]) => what);
+  check(!missed.length, `tokens: a token file's var() is read in any case (${cases.length} fixtures)`, missed.join('; '));
 }
 
 // The token package's per-group files and all.css (D137): each group's file loads alone (a group that reads another's properties holds that group first; a combination of group files then resolves too, since each file holds what it needs, so no line tries pairs), and all.css is the system files and the page base concatenated, with no @import and its layers ordered.
@@ -453,7 +463,7 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.color.srg
   for (const dir of ['tokens', 'kit/components', 'demo', 'jig', 'site']) {
     for (const f of await readdir(at(dir), { recursive: true })) {
       if (/(^|\/)(dist|node_modules)\//.test(f) || !/\.(css|html|js)$/.test(f) || `${dir}/${f}` === 'tokens/fonts.css') continue;
-      if (/var\(\s*--type-font-display/.test(await read(dir, f))) reads.push(`${dir}/${f}`);
+      if (/var\(\s*--type-font-display/i.test(await read(dir, f))) reads.push(`${dir}/${f}`);
     }
   }
   const roles = stripComments(await read('tokens/type/type-roles.css').catch(() => ''));
@@ -545,7 +555,7 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.color.srg
   const retiredReads = (files) => {
     const out = [];
     for (const [f, text] of files) {
-      const plain = text.replace(/\\([0-9a-fA-F]{1,6})\s?|\\([^\n])/g, (_, hex, ch) => (hex ? String.fromCodePoint(Math.min(parseInt(hex, 16) || 0xfffd, 0x10ffff)) : ch)).toLowerCase();
+      const plain = cssUnescape(text).toLowerCase();
       for (const m of new Set(plain.match(retiredRx) ?? [])) { const [, now, why] = RETIRED.find(([o]) => o.toLowerCase() === m); out.push(`${f} names ${m}, retired (${why}): read ${now}`); }
     }
     return out;
@@ -763,6 +773,7 @@ function cssRules(css) {
         while (j < text.length && depth) { if (text[j] === '{') depth++; else if (text[j] === '}') depth--; j++; }
         const body = text.slice(k + 1, j - 1);
         if (/^@property\b/i.test(prelude)) { const name = prelude.slice(9).trim(); out.push({ selector: `@property ${name}`, property: name, decls: walk(body, null, true) }); }
+        else if (/^@(-\w+-)?keyframes\b/i.test(prelude)) { const from = out.length; walk(body, null, false); for (const r of out.slice(from)) r.frame = true; }
         else if (prelude.startsWith('@')) { const inner = walk(body, parent, parent !== null); if (inner.length) out.push({ selector: parent, decls: inner }); }
         else { const own = { selector: nestSelector(parent, prelude), decls: [] }; out.push(own); own.decls = walk(body, own.selector, true); }
         k = j; start = j; continue;
@@ -779,18 +790,24 @@ function cssRules(css) {
   walk(css, null, false);
   return out;
 }
-/** The one reader of var(): every var() in a text, nested ones too, in any case, with white space or line breaks after `var(` and around the name (comments are stripped by the caller). Its name, its fallback (null when it has none) and its whole text. */
+/** A text with its CSS escapes read, as the browser reads a name: `\62 ` is `b`. */
+function cssUnescape(css) { return css.replace(/\\([0-9a-fA-F]{1,6})\s?|\\([^\n])/g, (_, hex, ch) => (hex ? String.fromCodePoint(Math.min(parseInt(hex, 16) || 0xfffd, 0x10ffff)) : ch)); }
+/** The one reader of var(): every var() in a text, nested ones too, in any case, with white space or line breaks after `var(` and around the name (comments are stripped by the caller). Its name (CSS escapes read), its fallback (null when it has none) and its whole text. */
 function varCalls(value) {
   const calls = [];
   for (const m of value.matchAll(/(?<![\w-])var\(/gi)) {
     let depth = 1, j = m.index + 4;
     while (j < value.length && depth) { if (value[j] === '(') depth++; else if (value[j] === ')') depth--; j++; }
     const inner = value.slice(m.index + 4, j - 1), comma = inner.indexOf(',');
-    calls.push({ name: (comma < 0 ? inner : inner.slice(0, comma)).trim(), fallback: comma < 0 ? null : squash(inner.slice(comma + 1)), text: value.slice(m.index, j) });
+    calls.push({ name: cssUnescape(comma < 0 ? inner : inner.slice(0, comma)).trim(), fallback: comma < 0 ? null : squash(inner.slice(comma + 1)), text: value.slice(m.index, j) });
   }
   return calls;
 }
 const constantDefault = new Map(groups.flatMap((g) => g.constants.map((c) => [c.name, c.default])));
+// A derived token with a plain `line` (aF + b) in its manifest is that many px at the fallbacks' F of 16.
+const derivedAt16 = new Map(groups.flatMap((g) => (g.derived ?? []).flatMap((d) => { const line = parseLine(d.line); return line ? [[d.name, line.a * 16 + line.b]] : []; })));
+// The font sizes at that F: the body's (F itself, which `--type-body` is) and each token the type group calls a size. An `em` fallback resolves over the font size of the element that writes it, one of these.
+const fontsAt16 = [...new Set([16, ...groups.flatMap((g) => (g.guidance ?? []).filter((x) => x.kind === 'size').flatMap((x) => x.tokens ?? []).flatMap((n) => derivedAt16.get(n) ?? []))])];
 // A token read is a var() of a name a token group declares, or of --font-mono (no group declares it: tokens/fonts.css does, so it needs a fallback and no more).
 const isTokenRead = (name) => allTokens.has(name) || name === '--font-mono';
 /** What is wrong with the fallback of one token read, or null: a colour's is its note in the colour manifest, the focus ring's its default with named colours, a constant's its manifest default. */
@@ -803,6 +820,8 @@ function fallbackProblem(v) {
   if (v.name.startsWith('--color-')) return v.fallback !== fallbackOf[v.name] ? `${v.name} falls back to ${v.fallback}, the colour manifest's note says ${fallbackOf[v.name]}` : null;
   if (v.name === '--color-focus-ring') return v.fallback !== fallbackOf[v.name] ? `--color-focus-ring falls back to ${v.fallback}, the colour manifest's note says ${fallbackOf[v.name]}` : null;
   // a relief role (tokens/materials, L-062) is unset on the root (`initial`): a surface's fallback behind it is the surface's own value, not the token's
+  const em = /^(-?(?:\d+\.?\d*|\.\d+))em$/i.exec(v.fallback)?.[1], px = derivedAt16.get(v.name);
+  if (em !== undefined && px !== undefined && !fontsAt16.some((size) => Math.abs(Number(em) * size - px) <= 1e-9)) return `${v.name} falls back to ${v.fallback}, and it is ${px}px at 16px, which that is over no font size (${fontsAt16.join(', ')}px): write the exact ratio, ${px / 16}em over the body's (never rounded or cut short)`;
   if (constantDefault.has(v.name) && !v.name.startsWith('--type-font-') && constantDefault.get(v.name) !== 'initial' && v.fallback !== squash(constantDefault.get(v.name))) return `${v.name} falls back to ${v.fallback}, the manifest default is ${constantDefault.get(v.name)}`;
   return null;
 }
@@ -841,6 +860,25 @@ const SURFACES = [
 const FILLS = ['--color-fill', '--color-fill-up', '--color-fill-down'];
 const SURFACE_SELECTORS = new Set(SURFACES.map((x) => x.selector));
 const lookProps = new Set(['color', 'background', 'background-color', 'border-color', 'outline', 'outline-offset', 'opacity', 'font-weight', 'font-size', 'font-family', 'line-height', 'letter-spacing', 'text-transform', 'border-radius']);
+/** Every CSS named colour. */
+const NAMED = new Set(('aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue blueviolet brown burlywood cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson cyan darkblue darkcyan darkgoldenrod darkgray darkgreen darkgrey darkkhaki darkmagenta darkolivegreen darkorange darkorchid darkred darksalmon darkseagreen darkslateblue darkslategray darkslategrey darkturquoise darkviolet deeppink deepskyblue dimgray dimgrey dodgerblue firebrick floralwhite forestgreen fuchsia gainsboro ghostwhite gold goldenrod gray green greenyellow grey honeydew hotpink indianred indigo ivory khaki lavender lavenderblush lawngreen lemonchiffon lightblue lightcoral lightcyan lightgoldenrodyellow lightgray lightgreen lightgrey lightpink lightsalmon lightseagreen lightskyblue lightslategray lightslategrey lightsteelblue lightyellow lime limegreen linen magenta maroon mediumaquamarine mediumblue mediumorchid mediumpurple mediumseagreen mediumslateblue mediumspringgreen mediumturquoise mediumvioletred midnightblue mintcream mistyrose moccasin navajowhite navy oldlace olive olivedrab orange orangered orchid palegoldenrod palegreen paleturquoise palevioletred papayawhip peachpuff peru pink plum powderblue purple rebeccapurple red rosybrown royalblue saddlebrown salmon sandybrown seagreen seashell sienna silver skyblue slateblue slategray slategrey snow springgreen steelblue tan teal thistle tomato turquoise violet wheat white whitesmoke yellow yellowgreen').split(' '));
+/** A colour written out: a hex, a colour function or a named colour (`transparent` and `currentcolor` paint no look of their own). Custom property names, strings and url() are not read. */
+const colourLiteral = (value) => {
+  const v = value.replace(/"[^"]*"|'[^']*'/g, ' ').replace(/url\([^)]*\)/gi, ' ').replace(/--[\w-]+/g, ' ');
+  return /#[0-9a-f]{3,8}(?![\w-])|(?<![\w-])(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(/i.test(v) || [...v.matchAll(/(?<![\w-])([a-z]+)(?![\w(-])/gi)].some((m) => NAMED.has(m[1].toLowerCase()));
+};
+/** A value with each var() taken out: a private name is the block's and leaves nothing, any other (a channel) leaves its fallback. */
+const beyondTokens = (value) => {
+  const [v] = varCalls(value);
+  if (!v) return value;
+  const at = value.indexOf(v.text), left = v.name.startsWith('--_') ? '' : v.fallback ?? '';
+  return beyondTokens(`${value.slice(0, at)} ${left} ${value.slice(at + v.text.length)}`);
+};
+/** Whether a shorthand writes a look of its own: a border's colour, or anything of `font` but a var() and a CSS-wide keyword. */
+const literalInShorthand = (name, value) => {
+  if (/^border(-(top|right|bottom|left|(block|inline)(-(start|end))?))?$/.test(name)) return colourLiteral(beyondTokens(value));
+  return name === 'font' && beyondTokens(value).replace(/!important|(?<![\w-])(inherit|initial|unset|revert|normal)(?![\w-])|\//gi, ' ').trim() !== '';
+};
 /** An em length in a value: any sign, case or exponent (`-1em`, `1EM`, `5e-1em`, `.5em`), not a name that holds the letters (`--gap-1em`) and not rem. */
 const emIn = (value) => /(?<![\w.-])[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?em(?![\w-])/i.test(value);
 /** The channels a styling rule may declare, by stylesheet: join.css sets the two radii its members read, the slider's own rule its three. */
@@ -916,6 +954,7 @@ function blockProblems({ c, ids, own, base, all, tokenNames = allTokens, foreign
     }
     for (const v of varCalls(value)) if (!ok(v.name)) problems.push(`${at} reads ${isTok(v.name) ? 'the token ' : publics.has(v.name) ? 'the public name ' : ''}${v.name}${v.name.startsWith('--_') ? ', which the block does not declare' : ''}: a rule reads only the block's private names and the channels`);
     if (lookProps.has(name.toLowerCase()) && !/^(inherit|currentcolor|none|0)$/i.test(value) && !varCalls(value).some((v) => ok(v.name))) problems.push(`${at} is a look literal: give it a token in the block`);
+    if (literalInShorthand(name.toLowerCase(), value)) problems.push(`${at} is a look literal in a shorthand: give it a token in the block`);
     if (emIn(value)) problems.push(`${at} holds an em outside a block line: a length reads a token, with its fallback`);
   }
   for (const f of base) for (const r of cssRules(stripComments(f.raw))) for (const [name, value] of ruleDecls(r)) {
@@ -1205,7 +1244,6 @@ const RELIEF_SURFACES = [
 // A name that is not on them (crimson, deepskyblue) fails wherever it stands in a declaration: a var() fallback, a shorthand, light-dark(). The "grey" spelling of a gray name is the same colour
 // and passes. The colour manifest's `fallback: <name>` notes are held to the same lists.
 {
-  const NAMED = new Set(('aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue blueviolet brown burlywood cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson cyan darkblue darkcyan darkgoldenrod darkgray darkgreen darkgrey darkkhaki darkmagenta darkolivegreen darkorange darkorchid darkred darksalmon darkseagreen darkslateblue darkslategray darkslategrey darkturquoise darkviolet deeppink deepskyblue dimgray dimgrey dodgerblue firebrick floralwhite forestgreen fuchsia gainsboro ghostwhite gold goldenrod gray green greenyellow grey honeydew hotpink indianred indigo ivory khaki lavender lavenderblush lawngreen lemonchiffon lightblue lightcoral lightcyan lightgoldenrodyellow lightgray lightgreen lightgrey lightpink lightsalmon lightseagreen lightskyblue lightslategray lightslategrey lightsteelblue lightyellow lime limegreen linen magenta maroon mediumaquamarine mediumblue mediumorchid mediumpurple mediumseagreen mediumslateblue mediumspringgreen mediumturquoise mediumvioletred midnightblue mintcream mistyrose moccasin navajowhite navy oldlace olive olivedrab orange orangered orchid palegoldenrod palegreen paleturquoise palevioletred papayawhip peachpuff peru pink plum powderblue purple rebeccapurple red rosybrown royalblue saddlebrown salmon sandybrown seagreen seashell sienna silver skyblue slateblue slategray slategrey snow springgreen steelblue tan teal thistle tomato turquoise violet wheat white whitesmoke yellow yellowgreen').split(' '));
   const MEDIUM = 'aquamarine cadetblue cornflowerblue darkcyan darkgoldenrod darkkhaki darkolivegreen darksalmon darkseagreen darkslateblue darkturquoise goldenrod indianred khaki lightcoral lightpink lightsalmon lightseagreen lightskyblue mediumaquamarine mediumseagreen mediumturquoise midnightblue olive olivedrab palegoldenrod paleturquoise palevioletred peru pink plum saddlebrown salmon sandybrown seagreen sienna skyblue steelblue teal turquoise'.split(' ');
   const NEUTRAL = 'black darkgray dimgray gainsboro gray lightgray seashell silver snow white whitesmoke'.split(' ');
   const allowed = new Set([...MEDIUM, ...NEUTRAL].flatMap((n) => (n.includes('gray') ? [n, n.replace('gray', 'grey')] : [n])));
@@ -1329,5 +1367,5 @@ const HOVER_ONLY = /^@media\s+(?:(?:only\s+)?(?:all|screen)\s+and\s+)?(?:\([^()]
     const bad = cases.filter(([, got, want]) => (want === null ? got !== null : !(Array.isArray(got) ? got : []).some((p) => p.includes(want)))).map(([what, got, want]) => `${what}: ${want === null ? got : `wanted "${want}", got ${Array.isArray(got) ? got.join(' | ') || 'no problem' : got}`}`);
     check(!bad.length, `kit stylesheets: a token block's fallback may name the component's own listed public name and no other (${cases.length} fixtures, each refusal with its own message)`, bad.join(' ; '));
   }
-  Object.assign(S, { allTokens, blockProblems, emIn, esb, isTokenRead, line1, stripComments, varCalls, diskFs, groups, linkPages, linkProblems, negativeMarginProblems, budgetLines, layerLines, memoryFs, cssRules, stringsOf, minifiedOf, specifiersOf, tagsWritten, entryFiles, entryLayoutProblems, colorGroup });
+  Object.assign(S, { selectorList, allTokens, blockProblems, emIn, esb, isTokenRead, line1, stripComments, varCalls, diskFs, groups, linkPages, linkProblems, negativeMarginProblems, budgetLines, layerLines, memoryFs, cssRules, stringsOf, minifiedOf, specifiersOf, tagsWritten, entryFiles, entryLayoutProblems, colorGroup });
 }

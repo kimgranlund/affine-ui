@@ -4,8 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Affine Geometry Jig</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@500&display=swap" rel="stylesheet">
 
 <!-- THE HOST: the system this jig tunes, inlined from tokens/ by scripts/build.mjs. Its sha256 is the change set's base. -->
@@ -166,7 +164,8 @@ body.jig-off .jig-top { justify-content: center; }
 .jig ui-number, .jig ui-input { width: 100%; }
 .jig ui-button { flex: none; }
 .jig ui-select { width: 100%; min-width: 0; }
-:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+/* The page's own elements draw the kit's ring at no offset (D66). In `base`, named before the kit's layer, so a kit control keeps its own ring. */
+@layer base { :focus-visible { outline: var(--color-focus-ring); outline-offset: 0; } }
 
 /* One field per constant: name, slider, value box, with its hint one field gap below. Fields sit one group gap apart. */
 .k { display: grid; grid-template-columns: calc(3 * var(--control-height)) minmax(0, 1fr) calc(3 * var(--control-height)); gap: var(--levels-field-gap) var(--control-text-edge); align-items: center; }
@@ -305,7 +304,7 @@ tbody tr { cursor: pointer; }
 <aside data-part="panel" class="jig" data-jig="system" aria-label="System constants">
   <div class="jig-head">
     <div class="jig-top"><h1>Affine Geometry Jig</h1><ui-button id="jig-collapse" aria-expanded="true">Hide</ui-button></div>
-    <p>Every length is a line of the font size. Fifteen constants define the system; the rest are fine tuning, folded away below them. Move one and everything that derives from it moves. The canvas and this panel are built from the affine-ui web components.</p>
+    <p>Every length is a line of the font size. The constants at the top define the system; the rest are fine tuning, folded away below them. Move one and everything that derives from it moves. The canvas and this panel are built from the affine-ui web components.</p>
   </div>
 
   <div class="jig-body" id="jig-body">
