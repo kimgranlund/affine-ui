@@ -406,7 +406,10 @@ if (!process.argv.includes('--static')) {
     if (name === 'webkit' && locked) { report(false, 'webkit: the screen is unlocked, so its test mouse lands where it is sent', 'the macOS session is locked (CGSSessionScreenIsLocked): WebKit was not run. Unlock the screen and run the check again'); return; }
     // A part that timed out is left running on a closed browser: once it is abandoned its late lines are dropped, so they cannot read as failures of their own.
     let abandoned = false;
-    const check = (...args) => { if (!abandoned) report(...args); };
+    // The checks after the suite beat with each line they print (D244): their bound is the quiet since the last (suite-bound.mjs), so a loaded machine's slow tail passes and a call that never returns does not.
+    let tailBeat = null, tailQuiet = 0;
+    const tailStep = () => { if (tailBeat === null) return; const t = Date.now(); tailQuiet = Math.max(tailQuiet, t - tailBeat); tailBeat = t; };
+    const check = (...args) => { tailStep(); if (!abandoned) report(...args); };
     let browser;
     try { browser = await launchShared(name, engines); } catch { console.log(skipLine(name, 'not installed')); notRun.push(name); return; }
     ran++;
@@ -467,6 +470,7 @@ if (!process.argv.includes('--static')) {
       return results;
     })(); // a throw rejects kitPart, so the one line for it is "kit suite failed" with its text, and nothing runs on a page that did not load
     suiteMs = Date.now() - kitStart;
+    tailBeat = kitStart + suiteMs; // the tail's clock starts here and restarts at each of its lines
     if (shardList.length > 1) {
       const tags = layerEls.filter((e) => e.layer === 'components' && named(e)).map((e) => e.tag);
       for (const pg of shardPages.slice(1)) {
@@ -474,6 +478,7 @@ if (!process.argv.includes('--static')) {
         await pg.context().close().catch(() => {});
       }
       for (const b of ownBrowsers) await b.close().catch(() => {});
+      tailStep(); // the shard pages are closed: under load that alone can take a while, and it is progress
     }
     if (results && process.env.SUITE_TIMES) { const by = {}; for (const r of results) { const k = r.name.split(/[:,]/)[0]; by[k] = (by[k] ?? 0) + (r.ms ?? 0); } say('time', `${name}: slowest groups: ${Object.entries(by).sort((x, y) => y[1] - x[1]).slice(0, 14).map(([k, v]) => `${k} ${(v / 1000).toFixed(1)}s`).join(', ')}`, console); say('time', `${name}: slowest tests: ${[...results].sort((x, y) => (y.ms ?? 0) - (x.ms ?? 0)).slice(0, 12).map((r) => `${r.name.slice(0, 60)} ${r.ms}ms`).join(' | ')}`, console); }
     if (!results) check(false, `${name}: kit suite finished`, errors.join(' | '));
@@ -1280,11 +1285,11 @@ if (!process.argv.includes('--static')) {
     }
     await page.close();
     })();
-    // The bound, on this side (a hung page answers nothing): stalled, a page started over, or the checks after the suite past their bound (scripts/check/suite-bound.mjs).
+    // The bound, on this side (a hung page answers nothing): stalled, a page started over, or the checks after the suite quiet past their bound (scripts/check/suite-bound.mjs).
     let why = '';
     const kitEnd = await new Promise((done) => {
       const timer = setInterval(() => {
-        why = suiteStop({ now: Date.now(), beats: beats.filter((_, i) => !shardDone[i]), suiteEnd: suiteMs === null ? null : kitStart + suiteMs, loads, pages: shardList.length, maxGapMs: maxGap, scale: SUITE_SCALE });
+        why = suiteStop({ now: Date.now(), beats: beats.filter((_, i) => !shardDone[i]), suiteEnd: suiteMs === null ? null : kitStart + suiteMs, tailBeat, loads, pages: shardList.length, maxGapMs: maxGap, scale: SUITE_SCALE });
         if (why) { clearInterval(timer); done(TIMED_OUT); }
       }, 250);
       kitPart.then(() => { clearInterval(timer); done(undefined); }, (error) => { clearInterval(timer); done({ error }); });
@@ -1311,7 +1316,8 @@ if (!process.argv.includes('--static')) {
       return;
     }
     if (shardList.length > 1) say('time', `${name}: the kit suite ran in ${shardList.length} pages, each ended after ${shardMs.map((ms) => `${(ms / 1000).toFixed(1)}s`).join(', ')}`, console);
-    say('time', `${name}: the kit suite page finished in ${(suiteMs / 1000).toFixed(1)}s and its checks ${((Date.now() - kitStart - suiteMs) / 1000).toFixed(1)}s after${loads > shardList.length ? `; the pages loaded ${loads} times` : ''}`, console);
+    say('time', `${name}: the kit suite page finished in ${(suiteMs / 1000).toFixed(1)}s and its checks ${((Date.now() - kitStart - suiteMs) / 1000).toFixed(1)}s after, at most ${(tailQuiet / 1000).toFixed(1)}s between two of their lines${loads > shardList.length ? `; the pages loaded ${loads} times` : ''}`, console);
+    tailBeat = null;
 
     // the demo and the jig, bounded together by PAGES_BOUND_MS: a call on a hung page never returns
     const pagesPart = partial && !only.has('pages') ? Promise.resolve() : (async () => {

@@ -135,6 +135,13 @@ section('agents');
   const passed = /^# pass (\d+)/m.exec(t.stdout)?.[1] ?? '0';
   check(t.status === 0 && passed !== '0', `touched.mjs maps a component, a test file, a pattern, a block, a shell, the demo and the site to their --only names, records to the static check, and kit/core, tokens and the suite's harness to the full check (${passed} Node tests)`, `node --test scripts/test/touched.test.mjs: ${(t.stdout + t.stderr).split('\n').filter((l) => /not ok|Error|assert/.test(l)).slice(0, 6).join(' | ')}`);
 }
+// the gate's wait for the machine (scripts/load-wait.mjs, D244): its Node tests drive the rule and the wait on a fake clock and load
+{
+  const { spawnSync } = await import('node:child_process');
+  const w = spawnSync(process.execPath, ['--test', '--test-reporter=tap', at('scripts/test/load-wait.test.mjs')], { encoding: 'utf8' });
+  const passed = /^# pass (\d+)/m.exec(w.stdout)?.[1] ?? '0';
+  check(w.status === 0 && passed !== '0', `the gate waits before browsers while the 5-minute load is over 1.3 times the cores, says so and how long, runs anyway after 30 min, and not at all with AFFINE_NO_LOAD_WAIT=1 (${passed} Node tests)`, `node --test scripts/test/load-wait.test.mjs: ${(w.stdout + w.stderr).split('\n').filter((l) => /not ok|Error|assert/.test(l)).slice(0, 6).join(' | ')}`);
+}
 // the public pages (scripts/public-pages.mjs, D241): the folder GitHub Pages serves, laid out and walked from each page inward
 {
   const { spawnSync } = await import('node:child_process');

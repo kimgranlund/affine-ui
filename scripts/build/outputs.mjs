@@ -55,12 +55,21 @@ export async function writeIfChanged(path, text) {
   await writeFile(at(path), text);
   return true;
 }
-/** Builds every file of `make` (outputs() by default) through `write` (the disk by default). Returns `{ [path]: { text } | { error } }`: a generator that throws is reported and the others still run. */
-export async function build({ make = outputs(), write = writeIfChanged } = {}) {
+/**
+ * Builds every file of `make` (outputs() by default) through `write` (the disk by default). Returns `{ [path]: { text, cached? } | { error } }`: a generator that throws is reported and the others still run.
+ * With `cache` (`buildCache()` of build/cache.mjs, D244), a file whose inputs and bytes on disk are those its last write recorded is read back, `cached: true`, and not made; only scripts/build.mjs and the check's
+ * first build pass one. The determinism line never does: it makes every file and compares it with the disk, so a stale entry is a FAIL there.
+ */
+export async function build({ make = outputs(), write = writeIfChanged, cache = null } = {}) {
   const out = {};
   for (const [path, fn] of make) {
-    try { const text = await fn(); await write(path, text); out[path] = { text }; } catch (error) { out[path] = { error }; }
+    try {
+      const kept = cache ? await cache.fresh(path) : null;
+      if (kept !== null) { out[path] = { text: kept, cached: true }; continue; }
+      const text = await fn(); await write(path, text); if (cache) await cache.record(path, text); out[path] = { text };
+    } catch (error) { cache?.forget(path); out[path] = { error }; }
   }
+  if (cache) await cache.save();
   return out;
 }
 /** The paths of `again` (a second build, in memory) whose text is not what `left(path)` gives for the first (the file it wrote): a generator that reads the clock, a directory's order or a random number, or a write that was skipped. */

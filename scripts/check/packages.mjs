@@ -3,7 +3,7 @@ import { readFile, readdir, mkdtemp } from 'node:fs/promises';
 import { rmSync, existsSync, chmodSync, symlinkSync, lstatSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
-import { join, posix, dirname } from 'node:path';
+import { join, posix, dirname, basename } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { colorSource, colorScales } from '../build/colour.mjs';
 import { at, read, root } from '../fs.mjs';
@@ -575,9 +575,14 @@ section('packages');
         await cp(runtime.dir, join(tmp, 'node_modules/@affine-ui/kit'), { recursive: true });
         if (patch) { const f = join(tmp, 'node_modules/@affine-ui/kit/package.json'); const pk = JSON.parse(await readFile(f, 'utf8')); patch(pk); await writeFile(f, JSON.stringify(pk)); }
         const es = await esbuild();
+        // Every define file is an entry of one build, each bundled whole on its own (no splitting): 0.6 s, where a build apiece took 34 s one after another (D244). Should it fail, a build apiece names the file.
+        const pages = [];
+        for (const [k, f] of defineFiles.entries()) { pages.push(join(tmp, `page${k}.js`)); await writeFile(pages[k], `import '@affine-ui/kit/${f}';\n`); }
+        const all = await es.build({ entryPoints: pages, bundle: true, write: false, format: 'esm', logLevel: 'silent', absWorkingDir: tmp, outdir: join(tmp, 'out') }).catch(() => null);
+        const byName = new Map((all?.outputFiles ?? []).map((o) => [basename(o.path), o.text]));
         for (const [k, f] of defineFiles.entries()) {
-          await writeFile(join(tmp, `page${k}.js`), `import '@affine-ui/kit/${f}';\n`);
-          const r = await es.build({ entryPoints: [join(tmp, `page${k}.js`)], bundle: true, write: false, format: 'esm', logLevel: 'silent', absWorkingDir: tmp }).catch((e) => ({ outputFiles: [{ text: `error: ${e.message}` }] }));
+          if (all && byName.has(`page${k}.js`)) { out[f] = byName.get(`page${k}.js`); continue; }
+          const r = await es.build({ entryPoints: [pages[k]], bundle: true, write: false, format: 'esm', logLevel: 'silent', absWorkingDir: tmp }).catch((e) => ({ outputFiles: [{ text: `error: ${e.message}` }] }));
           out[f] = r.outputFiles[0].text;
         }
       } finally { rmSync(tmp, { recursive: true, force: true }); }

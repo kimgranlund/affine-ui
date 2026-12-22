@@ -727,7 +727,7 @@ check(formatTests.status === 0, 'site: the markup formatter (Node tests: real ma
 }
   // L-397 (D196): the kit suite's bounds are a rule over what was seen, not a clock over the whole part: a slow machine that keeps starting tests passes, a hang, a restart and a stuck tail do not.
   const wrongBound = suiteFixtures().filter(([, input, want]) => { const got = suiteStop(input); return want === '' ? got !== '' : !got.includes(want); }).map(([what, input]) => `${what}: ${suiteStop(input) || 'sound'}`);
-  check(!wrongBound.length, `kit: the suite's bound stops a page with no test starting, one that loaded again and a stuck tail, and lets a slow run that keeps starting tests, a longer gap and a smaller machine through (${suiteFixtures().length} fixtures)`, wrongBound.join('; '));
+  check(!wrongBound.length, `kit: the suite's bound stops a page with no test starting, one that loaded again and a tail quiet past its bound, and lets a slow run that keeps starting tests, a tail that keeps printing lines, a longer gap and a smaller machine through (${suiteFixtures().length} fixtures)`, wrongBound.join('; '));
   const browserSrc = await read('scripts/check/browser.mjs');
   check(/suiteStop\(/.test(browserSrc) && !/SUITE_CAP_MS|SUITE_STALL_MS|SUITE_BOUND_MS/.test(browserSrc) && machineScale(4) === 2 && machineScale(8) === 1 && machineScale(32) === 1, 'kit: the browser section decides a hung suite by suiteStop and holds no clock of its own over the whole part; a machine of 4 cores has twice the bounds of one of 8 or more', 'scripts/check/browser.mjs must call suiteStop (scripts/check/suite-bound.mjs) and not name SUITE_CAP_MS, SUITE_STALL_MS or SUITE_BOUND_MS; machineScale is 8 / cores, at least 1');
   Object.assign(S, { layerData, list, layerSheets });

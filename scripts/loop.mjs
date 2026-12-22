@@ -4,7 +4,8 @@
 // where other sessions may have uncommitted work; `land` moves main up to it when main is clean.
 //   node scripts/loop.mjs start <slug>            make the lane from main, link node_modules, open its log
 //   node scripts/loop.mjs sync <slug>             take loop/next into the lane; a conflict in the test lists keeps both sides
-//   node scripts/loop.mjs gate <slug> "<message>" in the lane: the check touched.mjs plans against loop/next (D243; it builds first), and commit only if it is green
+//   node scripts/loop.mjs gate <slug> "<message>" in the lane: the check touched.mjs plans against loop/next (D243; it builds first), and commit only if it is green;
+//                                                 a plan with browsers first waits for the machine (load-wait.mjs, D244; AFFINE_NO_LOAD_WAIT=1 does not)
 //   node scripts/loop.mjs checkpoint <slug> "<message>"  commit with no gate, for a review of a lane that is red on purpose between steps
 //   node scripts/loop.mjs review <slug>           make a detached review worktree at the lane's tip and mark the review out
 //   node scripts/loop.mjs reported <slug>         mark the review back (its worktree is removed)
@@ -18,6 +19,7 @@ import { existsSync, mkdirSync, appendFileSync, writeFileSync, readFileSync, sym
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { skipsIn, engineGapsOk } from './gate.mjs'; // a stated skip is not a refusal; the engines' gap allows for it
+import { waitForMachine } from './load-wait.mjs'; // a gate with browsers waits for the machine's load to fall (D244)
 
 const main = join(dirname(fileURLToPath(import.meta.url)), '..');
 const [cmd, slug, message] = process.argv.slice(2);
@@ -66,6 +68,7 @@ if (cmd === 'start') {
   if (t.status) die(`touched.mjs could not plan the gate: ${(t.stdout + t.stderr).trim()}`);
   const argv = (/^touched: node scripts\/check\.mjs(.*)$/m.exec(t.stdout)?.[1] ?? '').trim().split(/\s+/).filter(Boolean), mode = argv[0] === '--static' ? 'static' : argv[0] === '--only' ? 'only' : 'full';
   console.log(`plan: ${(t.stdout.split('\n')[0] ?? '').replace(/^touched: /, '')}`);
+  if (mode !== 'static') await waitForMachine(); // here, not in check.mjs, whose output the gate holds until it ends: its lines show as they happen
   const t0 = Date.now();
   const c = run(process.execPath, ['scripts/check.mjs', ...argv], lane, true); // it builds the generated files first; one that does not build is a FAIL
   const out = c.stdout + c.stderr, n = (re) => (out.match(re) ?? []).length;
