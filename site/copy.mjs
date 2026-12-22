@@ -71,7 +71,7 @@ export const FRAMED = {
  *  lighting: none or lit (a rim and a cast); transmission: opaque (no backdrop filter), frosted (the strongest blur) or clear (a weaker blur, bent at the rim by kit/core/lens.js in Chromium); delineation: fill (a ground) or line (a transparent ground, one line). `what` is the sentence the Materials tab prints. */
 export const MATERIAL_SETTINGS = {
   flat: { lighting: 'none', transmission: 'opaque', delineation: 'fill', what: 'Colour only: every surface draws its own ground and edge, and nothing casts.' },
-  physical: { lighting: 'lit', transmission: 'opaque', delineation: 'fill', what: 'One light from the top left: a rim, lit along the top and left, and a cast on what is lifted or floats, a well in what is flush.' },
+  physical: { lighting: 'lit', transmission: 'opaque', delineation: 'fill', what: 'One light from the top left: a rim, lit along the top and left, and a cast on what is lifted or floats, a well in what is flush; on the dark ground a faint sheen along the top edge.' },
   'liquid-glass': { lighting: 'lit', transmission: 'clear', delineation: 'fill', what: 'A clear pane lit from the top left over a slight, saturated blur on what is lifted or floats, its edge bending what is behind it where the browser draws a lens (Chromium); what holds text stays solid.' },
   'frosted-glass': { lighting: 'lit', transmission: 'frosted', delineation: 'fill', what: 'A frosted pane with a lit rim over a strong blur on what is lifted or floats; what holds text stays solid.' },
   outline: { lighting: 'none', transmission: 'opaque', delineation: 'line', what: 'No ground and no cast: one line round what is lifted or flush, and round what floats on its own ground.' },
