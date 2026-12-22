@@ -12,7 +12,7 @@ shell-app-sidebar > [data-part="head"] { --field-label-column: calc(2.75 * var(-
 #ed-body { --field-label-column: calc(3.75 * var(--control-height)); --disclosure-panel-padding-inline-start: var(--control-text-edge); --disclosure-panel-padding-inline-end: var(--control-text-edge); --disclosure-panel-padding-block-end: var(--levels-group-gap); }
 /* The caret closes the row, so a group's title starts where its rows' labels do; the row's ground reaches one text edge past them. */
 #ed-body ui-disclosure { --disclosure-caret-margin-inline: auto var(--control-margin); --disclosure-summary-padding-inline: var(--control-text-edge) calc(var(--control-margin) + var(--control-slot) + var(--control-gutter)); margin-inline: calc(-1 * var(--control-text-edge)); }
-#ed-groups [data-part="panel"] > ui-stack { padding-block-start: var(--control-margin); }
+:is(#ed-groups, #ed-colours) [data-part="panel"] > ui-stack { padding-block-start: var(--control-margin); }
 .ed-size { display: grid; grid-template-columns: minmax(0, 1fr) calc(2.75 * var(--control-height)); gap: var(--control-row-gap); align-items: center; }
 .ed-size > ui-field { min-width: 0; --slider-width: 100%; }
 #ed-body { display: grid; gap: var(--levels-group-gap); align-content: start; }
@@ -21,6 +21,14 @@ shell-app-sidebar > [data-part="head"] { --field-label-column: calc(2.75 * var(-
 .ed-row { display: grid; grid-template-columns: minmax(0, 1fr) var(--control-height); gap: var(--control-margin); align-items: start; }
 .ed-row > ui-button { visibility: hidden; }
 .ed-row[data-changed] > ui-button { visibility: visible; }
+/* A colour: its family, a swatch that takes any colour, and its reset. */
+.ed-colour { grid-template-columns: minmax(0, 1fr) var(--control-height) var(--control-height); }
+.ed-swatch { appearance: none; box-sizing: border-box; width: var(--control-height); height: var(--control-height); padding: 0; border: var(--control-border) solid var(--color-edge); border-radius: var(--radius-control); background: none; overflow: hidden; cursor: pointer; }
+.ed-swatch::-webkit-color-swatch-wrapper { padding: 0; }
+.ed-swatch::-webkit-color-swatch { border: 0; border-radius: 0; }
+.ed-swatch::-moz-color-swatch { border: 0; border-radius: 0; }
+.ed-swatch:focus-visible { outline: var(--color-focus-ring); outline-offset: 2px; }
+.ed-dot { display: inline-block; width: 1em; height: 1em; border-radius: 50%; vertical-align: middle; }
 /* A master: a slider, where it stands and its reset. */
 .ed-master { grid-template-columns: minmax(0, 1fr) calc(1.5 * var(--control-height)) var(--control-height); align-items: baseline; --field-label-column: calc(2.5 * var(--control-height)); --slider-width: 100%; }
 .ed-out { text-align: end; font-size: var(--type-label); font-variant-numeric: tabular-nums; color: var(--color-muted); }

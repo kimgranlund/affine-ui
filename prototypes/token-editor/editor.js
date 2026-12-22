@@ -1,6 +1,7 @@
 // The token editor: reads every constant from the token groups' own stylesheets and lets a reader change them on main,
 // the kit's own scope, where every example of the catalog is drawn. The sidebar, the editor itself, keeps the system's defaults.
 // Nothing is written back to the repo.
+import { GREYS, hexOf, readFamilies, readPair, scaleOf } from './colour.js';
 const ROOT = '../../';
 const F = { min: 8, max: 40, start: 14 };
 const $ = (id) => document.getElementById(id);
@@ -47,7 +48,7 @@ function kindOf(name, value) {
   return { test: (v) => (v && !/var\(|[;{}]/.test(v) && CSS.supports(property, v) ? '' : property === 'font-family' ? 'Use a list of font names.' : 'Use an easing, such as ease-out.') };
 }
 
-/** The group ids, in load order, read from tokens/registry.ts. Colour and materials come from the theme. */
+/** The group ids, in load order, read from tokens/registry.ts. Colour has inputs of its own (COLOURS) and materials come from the theme. */
 async function groupIds() {
   const src = await text(`${ROOT}tokens/registry.ts`);
   return [...src.matchAll(/[f]rom '\.\/([\w-]+)\/\1\.manifest\.ts'/g)].map((m) => m[1]).filter((id) => id !== 'color' && id !== 'materials');
@@ -103,10 +104,39 @@ const MASTERS = {
   depth: { title: 'Depth', min: 0, max: 3, step: 0.25, token: '--elevation-unit-share', to: (d) => String(0.75 * d), from: (v) => Number(v) / 0.75,
     show: (d) => (d === 0 ? 'Flat' : `${round(d)}\u00d7`), why: 'Multiplies the length of every shadow' },
 };
+/** The six colour scales. Each takes one value, a family's name or #rrggbb, and colour.js works out its steps, which sit over the theme's. */
+const COLOURS = {
+  neutral: ['Neutral', 'Grounds, lines and text. Keeps its lightness and takes a tint of the colour'],
+  accent: ['Accent', 'Primary buttons, links, what is chosen and the focus ring'],
+  critical: ['Critical', 'Errors and what cannot be undone'],
+  warning: ['Warning', 'A risk that has not failed'],
+  success: ['Success', 'Something finished as asked'],
+  information: ['Information', 'A neutral fact worth notice'],
+};
+const COLOUR_NAMES = Object.keys(COLOURS);
+const STEPS = [...Array.from({ length: 12 }, (_, i) => [`${i + 1}`, `a${i + 1}`]).flat(), 'contrast'];
+const colourRows = new Map(); // scale -> { row, select, swatch, own }
+let families = new Map(), colourDefaults = new Map(); // tokens.palettes.css's families; tokens.color.css's own declarations
+const isHex = (v) => /^#[0-9a-f]{6}$/.test(v);
+const familiesFor = (scale) => (scale === 'neutral' ? GREYS : [...families.keys()]);
+/** Why a scale cannot take a value, or ''. */
+const colourFault = (scale, v) => (isHex(v) || familiesFor(scale).includes(v) ? '' : `use #rrggbb or ${scale === 'neutral' ? `one of ${GREYS.join(', ')}` : 'the name of a family'}`);
+const worked = new Map(); // scale -> [value, its declarations], so a frame that moves something else works nothing out
+function stepsOf(scale) {
+  const v = state.colours.get(scale);
+  if (worked.get(scale)?.[0] !== v) worked.set(scale, [v, scaleOf(v, families, scale === 'neutral')]);
+  return worked.get(scale)[1];
+}
+/** The colour a scale stands at, as #rrggbb: the reader's own, else its step 9 in light. */
+function colourAt(scale) {
+  const v = state.colours.get(scale), nine = `--color-${scale}-9`;
+  if (v && isHex(v)) return v;
+  return hexOf(readPair(v ? families.get(v).css[9] : themeNow()?.values.get(nine) ?? colourDefaults.get(nine))[0]);
+}
 const masterRows = new Map(); // id -> { row, slider, out }
 
 const defaults = new Map(); // name -> the system's value
-const state = { F: F.start, scheme: '', theme: '', masters: new Map(), values: new Map() }; // masters: spacing and curvature, where moved; values: name -> the reader's value
+const state = { F: F.start, scheme: '', theme: '', colours: new Map(), masters: new Map(), values: new Map() }; // colours: scale -> a family or #rrggbb; masters: spacing and curvature, where moved; values: name -> the reader's value
 let themeList = [];
 const grids = []; // the three grids of cards
 const fields = new Map(); // name -> { row, field, input, kind, title, why, group }
@@ -180,6 +210,10 @@ const shown = (kind, value) => (kind.number ? String(parseFloat(value)) : value)
 function applyAll() {
   kit.style.fontSize = `${state.F}px`;
   for (const name of defaults.keys()) if (effective(name) !== themed(name)) kit.style.setProperty(name, effective(name)); else kit.style.removeProperty(name);
+  for (const scale of COLOUR_NAMES) {
+    const steps = state.colours.has(scale) ? stepsOf(scale) : null;
+    for (const step of STEPS) if (steps) kit.style.setProperty(`--color-${scale}-${step}`, steps[step]); else kit.style.removeProperty(`--color-${scale}-${step}`);
+  }
   if (state.scheme) kit.dataset.theme = state.scheme; else delete kit.dataset.theme;
   const t = themeNow();
   if (t) kit.dataset.affineTheme = t.id; else delete kit.dataset.affineTheme;
@@ -193,6 +227,18 @@ function applyAll() {
     const want = shown(f.kind, effective(name));
     if (!f.bad && !f.input.matches(':focus-within') && f.input.value !== want) f.input.value = want;
   }
+  for (const [scale, r] of colourRows) {
+    const v = state.colours.get(scale) ?? '', at = colourAt(scale);
+    r.row.toggleAttribute('data-changed', !!v);
+    r.row.hidden = only && !v;
+    if (r.swatch.value !== at) r.swatch.value = at;
+    // a colour that is no family is an option of its own, so the select can say it
+    if (isHex(v)) { if (r.own.value !== v) { r.own.value = v; r.own.textContent = v; } if (!r.own.isConnected) r.list.append(r.own); }
+    else r.own.remove();
+    if (r.select.value !== v) r.select.value = v;
+  }
+  $('ed-colours').hidden = only && !state.colours.size;
+  $('ed-colours').querySelector('.count').textContent = state.colours.size ? `${state.colours.size} of ${colourRows.size}` : `${colourRows.size}`;
   for (const [id, r] of masterRows) {
     const at = standing(id);
     r.row.toggleAttribute('data-changed', masterMoved(id));
@@ -204,8 +250,8 @@ function applyAll() {
     d.querySelector('.count').textContent = c ? `${c} of ${rows.length}` : `${rows.length}`;
     d.hidden = rows.every((r) => r.hidden);
   }
-  $('ed-none').hidden = !only || state.masters.size > 0 || [...$('ed-groups').children].some((d) => !d.hidden);
-  $('ed-reset').disabled = !changed.size && !state.masters.size && !state.scheme && !state.theme && state.F === F.start && ![...fields.values()].some((f) => f.bad);
+  $('ed-none').hidden = !only || state.masters.size > 0 || state.colours.size > 0 || [...$('ed-groups').children].some((d) => !d.hidden);
+  $('ed-reset').disabled = !changed.size && !state.masters.size && !state.colours.size && !state.scheme && !state.theme && state.F === F.start && ![...fields.values()].some((f) => f.bad);
   if (!$('ed-json').matches(':focus-within')) $('ed-json').value = JSON.stringify(toJson(), null, 2);
   if (!$('ed-f').matches(':focus-within')) $('ed-f').value = String(state.F);
   if ($('ed-f-slider').value !== String(state.F)) $('ed-f-slider').value = String(state.F);
@@ -221,8 +267,9 @@ function toJson() {
   const out = { F: `${state.F}px` };
   if (state.scheme) out.scheme = state.scheme;
   if (state.theme) out.theme = state.theme;
+  for (const scale of COLOUR_NAMES) if (state.colours.has(scale)) out[scale] = state.colours.get(scale);
   for (const [id, v] of state.masters) out[id] = v;
-  // every constant that moved, a master's too, so the JSON says all of it without this page
+  // a scale is said by its one colour: colour.js works out its steps. Every constant that moved, a master's too, so the JSON says all of it without this page
   for (const k of defaults.keys()) if (effective(k) !== themed(k)) out[k] = effective(k);
   return out;
 }
@@ -237,6 +284,10 @@ function fromJson(src) {
     if (k === 'F') { if (/^[\d.]+(px)?$/.test(v) && parseFloat(v) >= F.min && parseFloat(v) <= F.max) state.F = parseFloat(v); else skipped.push(`F (use ${F.min} to ${F.max}px)`); }
     else if (k === 'scheme') { if (['light', 'dark'].includes(v)) state.scheme = v; else skipped.push(`scheme ${v}`); }
     else if (k === 'theme') { if (themeList.some((t) => t.id === v)) state.theme = v; else skipped.push(`theme ${v}`); }
+    else if (Object.hasOwn(COLOURS, k)) {
+      const c = v.toLowerCase().replace(/^#(.)(.)(.)$/, '#$1$1$2$2$3$3'), wrong = colourFault(k, c);
+      if (wrong) skipped.push(`${k} (${wrong})`); else state.colours.set(k, c);
+    }
     else if (MASTERS[k]?.set) { const n = Number(v), m = MASTERS[k]; if (v && n >= m.min && n <= m.max && Number.isInteger(n / m.step)) state.masters.set(k, n); else skipped.push(`${k} (use ${m.min} to ${m.max} in steps of ${m.step})`); }
     else if (!fields.has(k)) skipped.push(`${k} (no such constant)`);
     else { const wrong = fields.get(k).kind.test(v); if (wrong) skipped.push(`${k} (${wrong.replace(/^U/, 'u').replace(/\.$/, '')})`); else state.values.set(k, v); }
@@ -285,20 +336,32 @@ The object replaces everything in the editor; it is not merged with what is ther
 - "spacing": ${master('spacing')}, default 1. Multiplies the room between fields and inside cards, dialogs, sidebars and the page. It sets ${sets('spacing')}.
 - "curvature": ${master('curvature')}, default 1. 0 is square, 2 makes every control a pill. It sets ${sets('curvature')}.
 
+## Colours
+
+Each key sets one scale of twelve steps for light and dark, and takes a colour as "#rrggbb" or the name of a family. Leave one out to keep the theme's.
+
+${COLOUR_NAMES.map((c) => `- "${c}": ${COLOURS[c][1]}. Now ${colourAt(c)}${state.colours.has(c) ? '' : ', from the theme or the default'}.`).join('\n')}
+
+Families: ${[...families].map(([id, f]) => `${id} ${hexOf(f.light[8])}`).join(', ')}.
+
+- A brand colour goes in "accent" as it is: it becomes the ground of a primary button, unchanged, with white or black text chosen for it. The other steps, for tints, hovers and text, are worked out from it. Only a colour too near the page's ground (almost white in light, very dark in dark) is moved in that scheme, so that a button still shows.
+- "neutral" takes only a tint: its lightness stays, and a strong colour is toned down. Give it a grey that leans toward the accent, or one of ${GREYS.join(', ')}. No other family fits it.
+- Leave critical red, warning amber or orange and success green unless I ask, and keep the accent clear of them.
+- Do not write a single step such as "--color-accent-9": it is skipped.
+
 ## Which value wins
 
-A constant you write wins over "spacing" and "curvature", which win over the theme, which wins over the default. So do not write a constant that "spacing" or "curvature" already sets, unless you mean to depart from it.
+A constant you write wins over "spacing" and "curvature", which win over the theme, which wins over the default. A colour you write wins over the theme's. So do not write a constant that "spacing" or "curvature" already sets, unless you mean to depart from it.
 
 ## How the sizes work
 
 At the defaults, in pixels: icon slot S = 2F - 8, margin M = F - 9, control height H = S + 2M = 4F - 26, control corner = F - 6 (never more than H / 2). At F = 14 that is S 20, M 5, H 30, corner 8.
 
-- Set the look in this order: F, theme, spacing, curvature, density, depth. Reach for a single constant only for what is still wrong.
+- Set the look in this order: F, theme, colours, spacing, curvature, density, depth. Reach for a single constant only for what is still wrong.
 - Density is --control-margin-offset: "-1px" is the default, and each pixel less takes 2px off every control's height. Stay between "-5px" (tight) and "3px" (roomy).
 - Font size and density add up: H = 4F - 24 + 2 x (--control-margin-offset in px). Work it out before you answer and keep H at 24 or more, the smallest comfortable target for a pointer. At F = 12 that means no less than "0px"; at F = 13, "-2px"; at F = 14, "-4px".
 - Depth is --elevation-unit-share: 0.75 is the default, 0 is flat, 2.25 is three times as deep.
 - Nothing is rounded. Prefer values that give whole pixels at your F. A whole step of curvature always does; a step between may leave a corner on part of a pixel.
-- Colours cannot be set: they come from the theme. Choose the theme whose colours are nearest, and do not invent colour keys.
 
 ## Themes
 
@@ -313,7 +376,7 @@ ${groups.join('\n\n')}
 ## Example
 
 \`\`\`json
-${JSON.stringify({ F: '16px', scheme: 'light', theme: themeList.at(2)?.id, spacing: 2, curvature: 0.5, '--control-margin-offset': '-3px' }, null, 2)}
+${JSON.stringify({ F: '16px', scheme: 'light', accent: '#0f766e', neutral: 'sage', spacing: 2, curvature: 0.5, '--control-margin-offset': '-3px' }, null, 2)}
 \`\`\`
 
 ## What the editor holds now
@@ -329,6 +392,7 @@ ${JSON.stringify(toJson(), null, 2)}
 function resetState() {
   Object.assign(state, { F: F.start, scheme: '', theme: '' });
   state.values.clear();
+  state.colours.clear();
   state.masters.clear();
   for (const name of fields.keys()) fault(name, '');
 }
@@ -367,6 +431,24 @@ function rowOf(id, c) {
   return row;
 }
 
+function buildColours() {
+  for (const scale of COLOUR_NAMES) {
+    const [title, why] = COLOURS[scale], own = el('ui-option', { value: '' });
+    const list = el('div', { 'data-part': 'list' }, el('ui-option', { value: '' }, 'Default'), ...familiesFor(scale).map((id) =>
+      el('ui-option', { value: id }, sentence(id), el('span', { 'data-part': 'end' }, el('span', { class: 'ed-dot', style: `background: ${hexOf(families.get(id).light[8])}` })))));
+    const select = el('ui-select', { value: '' }, list);
+    const swatch = el('input', { type: 'color', class: 'ed-swatch', 'aria-label': `${title}, any colour` });
+    const reset = el('ui-button', { variant: 'quiet', 'aria-label': `Reset ${title}` }, el('ui-icon', { name: 'arrow-counter-clockwise' }));
+    const row = el('div', { class: 'ed-row ed-colour', 'data-colour': scale }, el('ui-field', { label: title, layout: 'inline', help: why }, select), swatch, reset);
+    const put = (v) => { if (v) state.colours.set(scale, v); else state.colours.delete(scale); };
+    select.addEventListener('input', () => { put(select.value ?? ''); applyAll(); });
+    swatch.addEventListener('input', () => { put(swatch.value); applySoon(); });
+    reset.addEventListener('click', () => { put(''); applyAll(); swatch.focus(); });
+    colourRows.set(scale, { row, select, swatch, own, list });
+    $('ed-colour-rows').append(row);
+  }
+}
+
 function buildMasters() {
   for (const [id, m] of Object.entries(MASTERS)) {
     const slider = el('ui-slider', { min: m.min, max: m.max, step: m.step, value: standing(id) }), out = el('span', { class: 'ed-out' });
@@ -384,6 +466,12 @@ function buildMasters() {
 }
 
 function help(event) {
+  const scale = event.target.closest?.('.ed-colour')?.dataset.colour;
+  if (scale) {
+    $('help-name').textContent = `--color-${scale}-1 to 12`;
+    $('help-why').textContent = `${COLOURS[scale][1]}. ${state.colours.has(scale) ? 'You set' : themeNow()?.values.has(`--color-${scale}-9`) ? 'The theme sets' : 'Default'} ${colourAt(scale)}.`;
+    return;
+  }
   const master = MASTERS[event.target.closest?.('.ed-master')?.dataset.master];
   if (master) {
     $('help-name').textContent = master.token ?? Object.keys(master.set(1)).join(', ');
@@ -410,7 +498,10 @@ async function buildEditor() {
 
 async function buildThemes() {
   // the colour tokens again, moved onto main, so a theme or a scheme set there resolves there alone
-  document.head.append(scopedSheet(await text(`${ROOT}tokens/tokens.color.css`)));
+  const [colour, palettes] = await Promise.all([text(`${ROOT}tokens/tokens.color.css`), text(`${ROOT}tokens/tokens.palettes.css`)]);
+  document.head.append(scopedSheet(colour));
+  colourDefaults = new Map([...colour.matchAll(/^\s*(--[\w-]+):\s*([^;]+);/gm)].map((m) => [m[1], m[2].trim()]));
+  families = readFamilies(palettes);
   themeList = await themes();
   const list = $('ed-theme').querySelector('[data-part="list"]');
   for (const t of themeList) {
@@ -519,6 +610,7 @@ function filterKit() {
 const kitFiles = buildKit();
 await Promise.all([buildEditor(), buildThemes()]);
 buildSizes();
+buildColours();
 buildMasters();
 applyAll();
 
