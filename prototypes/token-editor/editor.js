@@ -68,11 +68,13 @@ async function constantsOf(id) {
   return out;
 }
 
+/** An @import and its address, which may hold a semicolon itself (Google Fonts' wght@500;700). */
+const IMPORT = /@import\s+(?:url\(\s*(?:"[^"]*"|'[^']*'|[^)]*)\s*\)|"[^"]*"|'[^']*')[^;]*;/g;
 /** A stylesheet whose root rules are moved onto main, so its tokens resolve there and not on the page. @imports go first. */
 function scopedSheet(css) {
-  const imports = [...css.matchAll(/@import[^;]+;/g)].map((m) => m[0]);
+  const imports = [...css.matchAll(IMPORT)].map((m) => m[0]);
   const style = document.createElement('style');
-  style.textContent = `${imports.join('\n')}\n${css.replace(/@import[^;]+;/g, '').replaceAll(':root', '#kit')}`;
+  style.textContent = `${imports.join('\n')}\n${css.replace(IMPORT, '').replaceAll(':root', '#kit')}`;
   return style;
 }
 
@@ -175,10 +177,10 @@ function casts() {
   }
   return out;
 }
-const castSheet = document.createElement('style');
+const castSheet = document.createElement('style'); // its id is doubled: a theme's casts sit under #kit[data-affine-theme], which outranks #kit
+const castsMoved = () => [...defaults.keys()].some((k) => k.startsWith('--elevation-') && effective(k) !== defaults.get(k));
 function applyCasts() {
-  const moved = [...defaults.keys()].some((k) => k.startsWith('--elevation-') && effective(k) !== defaults.get(k));
-  castSheet.textContent = moved ? `#kit, #kit .scope, #kit ui-tier { ${Object.entries(casts()).map(([k, v]) => `${k}: ${v};`).join(' ')} }` : '';
+  castSheet.textContent = castsMoved() ? `#kit#kit, #kit#kit .scope, #kit#kit ui-tier { ${Object.entries(casts()).map(([k, v]) => `${k}: ${v};`).join(' ')} }` : '';
 }
 
 /** The sizes shown above the kit, each measured at F, F + 1 and F + 2, since a line such as 4F - 26 holds only at the default constants. */
@@ -296,6 +298,28 @@ function fromJson(src) {
   return skipped;
 }
 
+/** What the page's root carries for this design: the theme's name, the base theme's material and a scheme, where one is forced. */
+const rootAttributes = (name) => Object.entries({ 'data-affine-theme': name, 'data-material': themeNow()?.material, 'data-theme': state.scheme }).filter(([, v]) => v).map(([k, v]) => `${k}="${v}"`).join(' ');
+
+/** The design as one stylesheet for a project, in the shape of the system's own theme files (scripts/theme.mjs, themeCss): everything that differs from
+    the defaults, the base theme's values too, so it needs the token files before it and nothing else. */
+function toCss(name) {
+  const root = `:root[data-affine-theme="${name}"]`, t = themeNow();
+  const own = new Map(); // every declaration but the shadows, which are worked out again
+  for (const [k, v] of t?.values ?? []) if (!defaults.has(k) && !/^--elevation-(h\d|inset-\d)$/.test(k)) own.set(k, v);
+  for (const scale of COLOUR_NAMES) if (state.colours.has(scale)) for (const step of STEPS) own.set(`--color-${scale}-${step}`, stepsOf(scale)[step]);
+  for (const k of defaults.keys()) if (effective(k) !== defaults.get(k)) own.set(k, effective(k));
+  const block = (selector, list) => (list.length ? `${selector} {\n${list.map(([k, v]) => `  ${k}: ${v};`).join('\n')}\n}\n` : '');
+  // the base theme's faces: its imports, and its rules that set no token
+  const bare = (t?.css ?? '').replace(/\/\*[\s\S]*?\*\//g, '');
+  const faces = [...bare.replace(IMPORT, '').matchAll(/[^{}]+\{[^{}]*\}/g)].map((m) => m[0].trim()).filter((rule) => !/\{\s*--/.test(rule)).map((rule) => rule.replaceAll(`"${t.id}"`, `"${name}"`));
+  return `/* ${name}: a theme for Affine UI, made in the token editor.
+   Link it after the token files and put this on the page's root: <html ${rootAttributes(name)}>
+   To change it, paste this into the editor:
+   ${JSON.stringify(toJson())} */
+${(bare.match(IMPORT) ?? []).map((i) => `${i}\n`).join('')}${block(root, [['font-size', `${state.F}px`], ...own])}${faces.map((f) => `${f}\n`).join('')}${castsMoved() ? block(`${root}, ${root} .scope, ${root} ui-tier`, Object.entries(casts())) : ''}`;
+}
+
 /** What a constant takes, in words an agent can follow; the same limits `kindOf` tests. */
 function takes(name, kind) {
   if (kind.choices) return kind.choices.map((c) => `"${c}"`).join(' or ');
@@ -399,8 +423,7 @@ function resetState() {
   for (const name of fields.keys()) fault(name, '');
 }
 
-function say(message, tone) {
-  const box = $('ed-msg');
+function say(message, tone, box = $('ed-msg')) {
   box.querySelector('[data-part="description"]').textContent = message;
   box.dataset.tone = tone;
   box.hidden = false;
@@ -645,6 +668,15 @@ $('ed-agent').addEventListener('click', async () => {
   brief.value = agentBrief();
   try { await navigator.clipboard.writeText(brief.value); brief.hidden = true; say('Instructions copied. Give them to an agent with the look you want, then paste its JSON above and apply it.', 'success'); }
   catch { brief.hidden = false; say('The clipboard was refused: select the instructions below and copy them by hand.', 'warning'); }
+});
+$('ed-css').addEventListener('click', async () => {
+  const name = String($('ed-name').value ?? '').trim(), out = $('ed-css-text'), box = $('ed-css-msg');
+  const wrong = !/^[a-z][a-z0-9-]*$/.test(name) ? 'Use small letters, digits and hyphens, starting with a letter.' : themeList.some((t) => t.id === name) ? 'A theme of the system has this name.' : '';
+  if (wrong) { $('ed-name-field').setAttribute('error', wrong); return; }
+  $('ed-name-field').removeAttribute('error');
+  out.value = toCss(name);
+  try { await navigator.clipboard.writeText(out.value); out.hidden = true; say(`Copied. Save it as ${name}.css, link it after the token files, and write <html ${rootAttributes(name)}>.`, 'success', box); }
+  catch { out.hidden = false; say(`The clipboard was refused: copy the text below by hand into ${name}.css, link it after the token files, and write <html ${rootAttributes(name)}>.`, 'warning', box); }
 });
 $('kit-filter').addEventListener('input', filterKit);
 // an example's links and forms go nowhere, and a dialog closed by its own button is drawn open again
