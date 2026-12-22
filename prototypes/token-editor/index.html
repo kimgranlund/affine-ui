@@ -30,6 +30,10 @@
     font sizes, and their lines worked out from those.
   - An open dialog or toast is placed by its containing block and gives it no height, so its example is blank in a box that
     has none; a block-trigger lives in the top layer and no box holds it, so it is shown when asked for.
+  - Five numbers move the geometry: size, density, spacing, curvature and depth. Three are one constant each; spacing is five
+    constants and curvature four, so this page works those out from one number. A constant changed by hand still wins over it.
+  - The gap between fields is half of H, an odd number, so it is whole only at whole steps of spacing. The two themes that move
+    the spacing had already left that gap on a whole step.
   - The jig block is not drawn: its example throws outside a page of its own.
 -->
 <shell-app>
@@ -59,6 +63,7 @@
       </ui-stack>
     </div>
     <div data-part="body" id="ed-body">
+      <ui-stack id="ed-masters" gap="field" role="group" aria-label="Whole sets"></ui-stack>
       <ui-text id="ed-none" variant="caption" hidden>Nothing is changed yet.</ui-text>
       <ui-accordion id="ed-groups" multiple aria-label="Constants by group"></ui-accordion>
       <ui-disclosure class="ed-json">

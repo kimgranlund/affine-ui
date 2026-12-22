@@ -21,6 +21,9 @@ shell-app-sidebar > [data-part="head"] { --field-label-column: calc(2.75 * var(-
 .ed-row { display: grid; grid-template-columns: minmax(0, 1fr) var(--control-height); gap: var(--control-margin); align-items: start; }
 .ed-row > ui-button { visibility: hidden; }
 .ed-row[data-changed] > ui-button { visibility: visible; }
+/* A master: a slider, where it stands and its reset. */
+.ed-master { grid-template-columns: minmax(0, 1fr) calc(1.5 * var(--control-height)) var(--control-height); align-items: baseline; --field-label-column: calc(2.5 * var(--control-height)); --slider-width: 100%; }
+.ed-out { text-align: end; font-size: var(--type-label); font-variant-numeric: tabular-nums; color: var(--color-muted); }
 /* The reason stays the field's description; it is shown at the foot of the sidebar, so a row keeps its height. An error is shown in place. */
 .ed-row > ui-field:not([error]) > [data-part="help"] { display: none; }
 .ed-help { display: grid; gap: var(--control-margin); align-content: start; height: calc(4 * var(--control-height)); overflow: auto; border-block-start: var(--control-border) solid var(--color-line); padding-block-start: var(--levels-group-gap); }

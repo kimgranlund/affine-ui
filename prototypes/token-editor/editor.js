@@ -86,14 +86,41 @@ async function themes() {
   }));
 }
 
+/** The controls that move a whole set at once. Density and depth are one constant each, so they are that constant under another scale.
+    Spacing and curvature have none: each works out several, which sit over the theme's values and under the reader's own. */
+const MASTERS = {
+  density: { title: 'Density', min: -4, max: 4, step: 1, token: '--control-margin-offset', to: (d) => `${-1 - d}px`, from: (v) => -1 - parseFloat(v),
+    show: (d) => (d > 0 ? `+${d}` : minus(d)), why: 'Pixels taken off the margin. It moves control heights, gutters, the gaps between controls and the shadows. Right is tighter' },
+  spacing: { title: 'Spacing', min: 0.5, max: 3, step: 0.5, lead: '--levels-surface-factor', from: Number, show: (s) => `${s}\u00d7`,
+    why: 'Multiplies the room between fields and inside cards, dialogs, sidebars and the page. The gap between fields takes whole steps, so it stays on whole pixels',
+    // half of H is odd, so the gap between fields is whole only at whole steps
+    set: (s) => ({ '--levels-group-gap-factor': 0.5 * Math.round(s), '--levels-surface-factor': s, '--levels-dialog-factor': s, '--levels-region-factor': s, '--page-factor': s }) },
+  curvature: { title: 'Curvature', min: 0, max: 2, step: 0.25, lead: '--radius-slope', from: Number, show: (c) => (c === 0 ? 'Square' : c === 2 ? 'Pill' : `${c}\u00d7`),
+    why: 'Multiplies the corners of controls, cards and dialogs. A card stops growing at 1, and 2 makes every control a pill',
+    // at 2 the offset is dropped, so a control is a pill at every density
+    set: (c) => ({ '--radius-slope': c, '--radius-offset': `${c === 2 || c === 0 ? 0 : -6 * c}px`, '--radius-surface-factor': 0.5 * Math.min(c, 1), '--radius-corner-factor': c }) },
+  depth: { title: 'Depth', min: 0, max: 3, step: 0.25, token: '--elevation-unit-share', to: (d) => String(0.75 * d), from: (v) => Number(v) / 0.75,
+    show: (d) => (d === 0 ? 'Flat' : `${round(d)}\u00d7`), why: 'Multiplies the length of every shadow' },
+};
+const masterRows = new Map(); // id -> { row, slider, out }
+
 const defaults = new Map(); // name -> the system's value
-const state = { F: F.start, scheme: '', theme: '', values: new Map() }; // values: name -> the reader's value
+const state = { F: F.start, scheme: '', theme: '', masters: new Map(), values: new Map() }; // masters: spacing and curvature, where moved; values: name -> the reader's value
 let themeList = [];
 const grids = []; // the three grids of cards
 const fields = new Map(); // name -> { row, field, input, kind, title, why, group }
 const themeNow = () => themeList.find((t) => t.id === state.theme);
-/** A constant before the reader's change: the theme's value, else the system's. */
-const base = (name) => themeNow()?.values.get(name) ?? defaults.get(name);
+/** The theme's value of a constant, else the system's. */
+const themed = (name) => themeNow()?.values.get(name) ?? defaults.get(name);
+/** The master that sets a constant now, if one does. */
+const masterOf = (name) => [...state.masters.keys()].find((id) => name in MASTERS[id].set(1));
+/** A constant before the reader's own change: a moved master's value, else the theme's, else the system's. */
+const base = (name) => { const id = masterOf(name); return id ? String(MASTERS[id].set(state.masters.get(id))[name]) : themed(name); };
+/** Keeps a reader's value only where it differs from what is under it, so a master or a theme moved later still reaches the rest. */
+const keep = (name, value) => { if (value === base(name)) state.values.delete(name); else state.values.set(name, value); };
+/** Where a master stands: where it was put, else where its constant is. */
+const standing = (id) => { const m = MASTERS[id]; return m.token ? m.from(effective(m.token)) : state.masters.get(id) ?? m.from(themed(m.lead)); };
+const masterMoved = (id) => (MASTERS[id].token ? isChanged(MASTERS[id].token) : state.masters.has(id));
 const isChanged = (name) => state.values.has(name) && state.values.get(name) !== base(name);
 const effective = (name) => state.values.get(name) ?? base(name);
 const changedNames = () => [...defaults.keys()].filter(isChanged);
@@ -151,7 +178,7 @@ const shown = (kind, value) => (kind.number ? String(parseFloat(value)) : value)
 
 function applyAll() {
   kit.style.fontSize = `${state.F}px`;
-  for (const name of defaults.keys()) if (isChanged(name)) kit.style.setProperty(name, state.values.get(name)); else kit.style.removeProperty(name);
+  for (const name of defaults.keys()) if (effective(name) !== themed(name)) kit.style.setProperty(name, effective(name)); else kit.style.removeProperty(name);
   if (state.scheme) kit.dataset.theme = state.scheme; else delete kit.dataset.theme;
   const t = themeNow();
   if (t) kit.dataset.affineTheme = t.id; else delete kit.dataset.affineTheme;
@@ -165,13 +192,19 @@ function applyAll() {
     const want = shown(f.kind, effective(name));
     if (!f.bad && !f.input.matches(':focus-within') && f.input.value !== want) f.input.value = want;
   }
+  for (const [id, r] of masterRows) {
+    const at = standing(id);
+    r.row.toggleAttribute('data-changed', masterMoved(id));
+    r.out.textContent = MASTERS[id].show(at);
+    if (Number(r.slider.value) !== at) r.slider.value = String(at);
+  }
   for (const d of $('ed-groups').children) {
     const rows = [...d.querySelectorAll('.ed-row')], c = rows.filter((r) => changed.has(r.dataset.name)).length;
     d.querySelector('.count').textContent = c ? `${c} of ${rows.length}` : `${rows.length}`;
     d.hidden = rows.every((r) => r.hidden);
   }
-  $('ed-none').hidden = !only || [...$('ed-groups').children].some((d) => !d.hidden);
-  $('ed-reset').disabled = !changed.size && !state.scheme && !state.theme && state.F === F.start && ![...fields.values()].some((f) => f.bad);
+  $('ed-none').hidden = !only || state.masters.size > 0 || [...$('ed-groups').children].some((d) => !d.hidden);
+  $('ed-reset').disabled = !changed.size && !state.masters.size && !state.scheme && !state.theme && state.F === F.start && ![...fields.values()].some((f) => f.bad);
   if (!$('ed-json').matches(':focus-within')) $('ed-json').value = JSON.stringify(toJson(), null, 2);
   if (!$('ed-f').matches(':focus-within')) $('ed-f').value = String(state.F);
   if ($('ed-f-slider').value !== String(state.F)) $('ed-f-slider').value = String(state.F);
@@ -187,7 +220,9 @@ function toJson() {
   const out = { F: `${state.F}px` };
   if (state.scheme) out.scheme = state.scheme;
   if (state.theme) out.theme = state.theme;
-  for (const k of changedNames()) out[k] = state.values.get(k);
+  for (const [id, v] of state.masters) out[id] = v;
+  // every constant that moved, a master's too, so the JSON says all of it without this page
+  for (const k of defaults.keys()) if (effective(k) !== themed(k)) out[k] = effective(k);
   return out;
 }
 
@@ -201,15 +236,18 @@ function fromJson(src) {
     if (k === 'F') { if (/^[\d.]+(px)?$/.test(v) && parseFloat(v) >= F.min && parseFloat(v) <= F.max) state.F = parseFloat(v); else skipped.push(`F (use ${F.min} to ${F.max}px)`); }
     else if (k === 'scheme') { if (['light', 'dark'].includes(v)) state.scheme = v; else skipped.push(`scheme ${v}`); }
     else if (k === 'theme') { if (themeList.some((t) => t.id === v)) state.theme = v; else skipped.push(`theme ${v}`); }
+    else if (MASTERS[k]?.set) { const n = Number(v), m = MASTERS[k]; if (v && n >= m.min && n <= m.max && Number.isInteger(n / m.step)) state.masters.set(k, n); else skipped.push(`${k} (use ${m.min} to ${m.max} in steps of ${m.step})`); }
     else if (!fields.has(k)) skipped.push(`${k} (no such constant)`);
     else { const wrong = fields.get(k).kind.test(v); if (wrong) skipped.push(`${k} (${wrong.replace(/^U/, 'u').replace(/\.$/, '')})`); else state.values.set(k, v); }
   }
+  for (const [k, v] of [...state.values]) keep(k, v); // once the theme and the masters are known, whatever their order
   return skipped;
 }
 
 function resetState() {
   Object.assign(state, { F: F.start, scheme: '', theme: '' });
   state.values.clear();
+  state.masters.clear();
   for (const name of fields.keys()) fault(name, '');
 }
 
@@ -238,7 +276,7 @@ function rowOf(id, c) {
   const read = () => {
     const typed = String(input.value ?? '').trim(), v = kind.number && typed ? typed + kind.unit : typed, wrong = kind.test(v);
     fault(c.name, wrong);
-    if (!wrong) state.values.set(c.name, v);
+    if (!wrong) keep(c.name, v);
     applySoon();
   };
   input.addEventListener('input', read);
@@ -247,11 +285,33 @@ function rowOf(id, c) {
   return row;
 }
 
+function buildMasters() {
+  for (const [id, m] of Object.entries(MASTERS)) {
+    const slider = el('ui-slider', { min: m.min, max: m.max, step: m.step, value: standing(id) }), out = el('span', { class: 'ed-out' });
+    const reset = el('ui-button', { variant: 'quiet', 'aria-label': `Reset ${m.title}` }, el('ui-icon', { name: 'arrow-counter-clockwise' }));
+    const row = el('div', { class: 'ed-row ed-master', 'data-master': id }, el('ui-field', { label: m.title, layout: 'inline', help: m.why }, slider), out, reset);
+    slider.addEventListener('input', () => {
+      const n = Number(slider.value);
+      if (m.token) { fault(m.token, ''); keep(m.token, m.to(n)); } else state.masters.set(id, n);
+      applySoon();
+    });
+    reset.addEventListener('click', () => { if (m.token) { fault(m.token, ''); state.values.delete(m.token); } else state.masters.delete(id); applyAll(); slider.focus(); });
+    masterRows.set(id, { row, slider, out });
+    $('ed-masters').append(row);
+  }
+}
+
 function help(event) {
+  const master = MASTERS[event.target.closest?.('.ed-master')?.dataset.master];
+  if (master) {
+    $('help-name').textContent = master.token ?? Object.keys(master.set(1)).join(', ');
+    $('help-why').textContent = `${master.why}.`;
+    return;
+  }
   const name = event.target.closest?.('.ed-row')?.dataset.name;
   if (!name) return;
   $('help-name').textContent = name;
-  $('help-why').textContent = `${fields.get(name).why}. ${themeNow()?.values.has(name) ? 'The theme sets' : 'Default'} ${minus(base(name))}.`.replace('..', '.');
+  $('help-why').textContent = `${fields.get(name).why}. ${masterOf(name) ? `${MASTERS[masterOf(name)].title} sets` : themeNow()?.values.has(name) ? 'The theme sets' : 'Default'} ${minus(base(name))}.`.replace('..', '.');
 }
 
 async function buildEditor() {
@@ -377,6 +437,7 @@ function filterKit() {
 const kitFiles = buildKit();
 await Promise.all([buildEditor(), buildThemes()]);
 buildSizes();
+buildMasters();
 applyAll();
 
 const setF = (value) => { const n = parseFloat(value); if (n >= F.min && n <= F.max) { state.F = n; applySoon(); } };
