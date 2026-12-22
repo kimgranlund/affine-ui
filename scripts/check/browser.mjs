@@ -26,6 +26,21 @@ import { iconCspLines } from './icon-csp.mjs'; // the icons README's page under 
 import { fromCdnText } from '../build/readme.mjs'; // a published page served offline from the built packages (L-442)
 import { composePages, composeApiPages } from './compose-pages.mjs'; // compose's exported screens drawn (L-443); the published package's typed API in a page
 
+/** GET the test kit of the server at `base`: { ok, detail }, the detail what a server whose build failed answered. The suite's pages load it and print no more than a test that found no element. */
+export async function testKitAnswer(base) {
+  try {
+    const r = await fetch(`${base}/kit/test/kit.iife.js`), body = await r.text();
+    return { ok: r.status === 200, detail: r.status === 200 ? '' : `GET /kit/test/kit.iife.js answered ${r.status}: ${body.slice(0, 1000)}` };
+  } catch (error) { return { ok: false, detail: `GET /kit/test/kit.iife.js: ${error.message}` }; }
+}
+/** The results of the kit suite's page runs, in order, or null when a page gave none. A throw on a page is thrown on, with its text, once every run has settled: a browser still launching is not yet in the list the caller closes. */
+export async function shardResults(runs) {
+  const settled = await Promise.allSettled(runs);
+  const thrown = settled.find((s) => s.status === 'rejected');
+  if (thrown) throw thrown.reason;
+  return settled.some((s) => !s.value) ? null : settled.flatMap((s) => s.value);
+}
+
 export default async function run(S) {
   const { FROZEN, PARSER_FORMS, colorGroup, cssRules, diskFs, exampleJsx, groups, kitCatalog, kitLoaderPage, layerData, list } = S;
 // ---- browser: the kit's suite, the manifests against the live classes, and the jig ----
@@ -295,6 +310,12 @@ const named = (x) => !only || (x.layer === 'components' ? only.has(x.id) : only.
 const layerEls = elementsFrom(layerData), layerPatterns = patternItemsFrom(layerData.patterns);
 /** Each tag's define file, from the root: what a frame imports for a tag in an example. */
 const defineOf = Object.fromEntries(layerEls.map((e) => [e.tag, e.define]));
+{
+  // The dev server's kit and the lines that report it, with no browser (scripts/test/serve.test.mjs).
+  const t = spawnSync(process.execPath, ['--test', '--test-force-exit', '--test-reporter=tap', at('scripts/test/serve.test.mjs')], { encoding: 'utf8', timeout: 120000 });
+  const passed = /^# pass (\d+)/m.exec(t.stdout)?.[1] ?? '0';
+  check(t.status === 0 && passed !== '0', `serve: the test kit and the jig bundle are built once and again after a source changes, a test kit that does not build is printed, and a throw on a suite page is one line with its text (${passed} Node tests)`, `node --test scripts/test/serve.test.mjs: ${(t.stdout + t.stderr).split('\n').filter((l) => /not ok|Error|assert/.test(l)).slice(0, 6).join(' | ')}`);
+}
 if (!process.argv.includes('--static')) {
   section(partial ? 'browser (partial: --only)' : 'browser');
   let pw;
@@ -303,6 +324,10 @@ if (!process.argv.includes('--static')) {
   if (!engines) { console.log('cannot run the browser checks: Playwright is not installed (npm install, then npx playwright install)'); process.exit(fails.length ? 1 : 2); }
   const server = await serve();
   const base = `http://127.0.0.1:${server.address().port}`;
+  {
+    const kit = await testKitAnswer(base);
+    check(kit.ok, 'serve: the test kit /kit/test/kit.iife.js, which the suite\'s parser and touch pages load, builds', kit.detail);
+  }
   // The server's root is the site, generated from the source at each request (scripts/serve.mjs): the same text the build writes.
   {
     const root = await fetch(`${base}/`).then(async (r) => ({ status: r.status, type: r.headers.get('content-type') ?? '', body: await r.text() })).catch((error) => ({ status: 0, type: '', body: String(error) }));
@@ -435,12 +460,12 @@ if (!process.argv.includes('--static')) {
         }
         try { return await suiteOn(pg, `?only=${files.join(',')}`, files); } finally { shardDone[i] = true; shardMs[i] = Date.now() - kitStart; }
       });
-      const parts = await Promise.all(runs.map((r) => r.catch(() => null)));
+      const results = await shardResults(runs);
       // The runs together must be every file the suite page lists: a FILES entry the reader above did not see would run nowhere, and no line would say so.
       const listed = await page.evaluate(() => window.suiteFiles).catch(() => null);
       if (listed && JSON.stringify(listed) !== JSON.stringify(shardList.flat())) { errors.push(`the suite was split by scripts/check/browser.mjs over ${shardList.flat().length} files, kit/test/suite.js lists ${listed.length}: its FILES list is read as single-quoted names only (${listed.filter((f) => !shardList.flat().includes(f)).join(', ') || 'none missing'})`); return null; }
-      return parts.some((r) => !r) ? null : parts.flat();
-    })().catch(() => null);
+      return results;
+    })(); // a throw rejects kitPart, so the one line for it is "kit suite failed" with its text, and nothing runs on a page that did not load
     suiteMs = Date.now() - kitStart;
     if (shardList.length > 1) {
       const tags = layerEls.filter((e) => e.layer === 'components' && named(e)).map((e) => e.tag);
