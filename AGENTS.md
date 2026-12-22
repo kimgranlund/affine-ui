@@ -18,7 +18,7 @@ Node 22.18 or later (it runs the `.ts` manifests directly). No framework and no 
 ## Before you say a change is done
 
 1. `npm run build`
-2. `node scripts/touched.mjs` exits 0: the static check and the tests of what you touched, in three engines, or the full check when a file no name covers changed (`kit/core/`, `tokens/`, a shared module, the harness). No batch per pull request; the full check runs nightly on main (D237). A `skip` line is a check that did not run, a `stale` line a published page behind its source (`docs/registry.ts`).
+2. `node scripts/touched.mjs` exits 0: the static check and the tests of what you touched (a shared kit module: its importers'), in three engines, or the full check for a file no name covers (`tokens/`, the harness). No batch per pull request; the full check runs nightly on main (D237). A `skip` line is a check that did not run, a `stale` line a published page behind its source (`docs/registry.ts`).
 3. Quick and Standard work: the commit message is the record (asked, scope, what ran; D238). Deep work, or anything left open: update `docs/STATE.md` (write there; only its digest, `docs/STATE.digest.md`, loads by itself, and `stack.mjs` rewrites it). A question for the user is open only in its "Open decisions" register, by id; a new document goes in `docs/registry.ts` with a status.
 
 ## Where things are
