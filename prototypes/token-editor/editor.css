@@ -9,7 +9,9 @@ shell-app {
 }
 .ed-title { justify-content: space-between; }
 shell-app-sidebar > [data-part="head"] { --field-label-column: calc(2.75 * var(--control-height)); }
-#ed-body { --field-label-column: calc(3.75 * var(--control-height)); --disclosure-panel-padding-inline-start: 0px; --disclosure-panel-padding-block-end: var(--levels-group-gap); }
+#ed-body { --field-label-column: calc(3.75 * var(--control-height)); --disclosure-panel-padding-inline-start: var(--control-text-edge); --disclosure-panel-padding-inline-end: var(--control-text-edge); --disclosure-panel-padding-block-end: var(--levels-group-gap); }
+/* The caret closes the row, so a group's title starts where its rows' labels do; the row's ground reaches one text edge past them. */
+#ed-body ui-disclosure { --disclosure-caret-margin-inline: auto var(--control-margin); --disclosure-summary-padding-inline: var(--control-text-edge) calc(var(--control-margin) + var(--control-slot) + var(--control-gutter)); margin-inline: calc(-1 * var(--control-text-edge)); }
 #ed-groups [data-part="panel"] > ui-stack { padding-block-start: var(--control-margin); }
 .ed-size { display: grid; grid-template-columns: minmax(0, 1fr) calc(2.75 * var(--control-height)); gap: var(--control-row-gap); align-items: center; }
 .ed-size > ui-field { min-width: 0; --slider-width: 100%; }
