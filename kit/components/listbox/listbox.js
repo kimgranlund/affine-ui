@@ -267,7 +267,7 @@ export class UIListbox extends UIFormElement {
     // every row at that weight (the listbox's own font-weight, which an unselected row inherits), the declarations put back before the read
     // returns, so the width it writes never feeds the read. Written inline as its private --_listbox-width, which listbox.css makes its width (max-width still
     // caps it); not a channel, which an ancestor popup's value would reach by inheritance. A page's --listbox-width wins: then nothing is written.
-    // fit (../../core/fit.js): no verdict while it has no box; read again on a row added, removed, retexted or hidden, a size change and a font load.
+    // fit (../../core/fit.js): no verdict while it has no box; read again on a row added, removed, retexted or hidden, `flush` set or taken away, a size change and a font load.
     // A style attribute below it counts as a signal, not as fit's mutation: its own style attribute is the read's declarations, which would read again forever.
     // Its own style attribute counts only when a page changed --listbox-width in it.
     const restyle = signal(0);
@@ -278,7 +278,7 @@ export class UIListbox extends UIFormElement {
       if (mine || records.some((r) => r.target !== this)) restyle.value++;
     });
     this.use(fit, {
-      mutations: { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class', 'value', 'disabled'] },
+      mutations: { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class', 'value', 'disabled', 'flush'] },
       when: () => restyle.value,
       read: () => {
         const style = this.style, option = this.querySelector('ui-option');
