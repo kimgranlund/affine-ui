@@ -800,3 +800,36 @@ await test('block-index on a stage under an ancestor scale of 0.0005 (one coordi
   await frames();
   eq([f.bi.previewRow?.id, f.bi.matches(':state(staged)'), f.pv.hasAttribute('popover'), f.pv.parentElement === f.stage], ['bi-r-button', true, false, true], 'the row opened on the stage, in flow, with no popover');
 });
+
+await test('block-index: a switch between the stage and the floating preview keeps focus on the control inside the specimen, and its state, both ways', async () => {
+  const f = await fixture({}, (n) => `<p style="margin:0">The ${n}, live.</p><ui-switch id="bi-sw-${n}" aria-label="${n} on"></ui-switch><ui-switch id="bi-two-${n}" aria-label="${n} two"></ui-switch>`, 1000);
+  const box2 = f.bi.parentElement, staged = () => f.bi.matches(':state(staged)');
+  await frames();
+  f.link('switch').focus();
+  await press('Tab'); await press('Tab');
+  const sw = f.pv.querySelector('#bi-two-switch');
+  eq([staged(), document.activeElement === sw], [true, true], 'on the stage, focus on the specimen\'s second switch');
+  sw.click();
+  eq(sw.checked, true, 'turned on');
+  for (const [width, want] of [[300, false], [1000, true], [300, false]]) {
+    box2.style.width = `${width}px`;
+    await until(() => staged() === want, 1500);
+    await frames(); await settled();
+    const now = f.pv.querySelector('#bi-two-switch');
+    eq([open(f).slice(0, 3), document.activeElement === now, now?.checked, f.pv.hasAttribute('popover')], [[true, true, 'bi-r-switch'], true, true, !want], `at ${width}px`);
+  }
+});
+
+await test('block-index: focus on a link in the stage\'s caption goes to its row when the stage goes, since the floating preview holds no caption', async () => {
+  const w = await mount(`<div class="scope" style="font-size:14px"><div style="width:1000px">${block(`${row('button')}<tr id="bi-r-select"><td><a href="#bi-select">select</a></td><td><a id="bi-more" href="#bi-more">more</a></td></tr>`)}</div></div>`);
+  const bi = w.querySelector('#bi');
+  await frames();
+  bi.querySelector('a[href="#bi-select"]').focus();
+  const more = () => bi.querySelector('[data-part="caption"] a');
+  await until(() => !!more(), 1500);
+  more().focus();
+  bi.parentElement.style.width = '300px';
+  await until(() => !bi.matches(':state(staged)'), 1500);
+  await frames(); await settled();
+  eq(focused(), '#bi-select', 'on the row');
+});

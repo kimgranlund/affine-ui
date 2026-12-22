@@ -6,7 +6,8 @@
  *
  * `type` gives the role: item → menuitem, checkbox → menuitemcheckbox, radio → menuitemradio (with aria-checked through the
  * internals). It creates a mark part at the start (a tick for a checked checkbox, a dot drawn in CSS for a checked radio, hidden on a plain
- * item) and, while it holds a ui-menu child, a chevron part at the end. Its menu owns the keys, the focus and the closing; the item
+ * item) and, while it holds a ui-menu child, a chevron part at the end, pointing to the end (left under rtl), or, while its submenu is open on its start side
+ * (moved there by the room), to that side: read at each open of the submenu and again while it is open. Its menu owns the keys, the focus and the closing; the item
  * owns its value:
  *   a click (a real one, or the one its menu makes from Enter or Space) on an enabled item that holds no submenu: a checkbox item
  *   proposes `checked` flipped, a radio item that is not checked proposes `checked` true (UIElement.proposeChange, ../../core/element.js,
@@ -26,11 +27,11 @@
  * author wrote aria-label or aria-labelledby.
  */
 import { UIElement } from '../../core/element.js';
-import { CHECK } from '../icon/marks.js';
+import { followRoom } from '../../core/popup.js';
+import { CHECK, CARET_RIGHT } from '../icon/marks.js';
 
-/** Phosphor caret-right, bold weight (MIT licence), on a 256 grid: the path of caret-right-bold.svg in @phosphor-icons/core 2.1.1
- * (cdn.jsdelivr.net/npm/@phosphor-icons/core@2.1.1/assets/bold/). Kept here until kit/components/icon/marks.js holds the bold marks. */
-const CARET_RIGHT = 'M184.49,136.49l-80,80a12,12,0,0,1-17-17L159,128,87.51,56.49a12,12,0,1,1,17-17l80,80A12,12,0,0,1,184.49,136.49Z';
+/** The caret mirrored on its 256 grid: the chevron of an item whose open submenu the room moved to its start side. */
+const MIRROR = 'matrix(-1 0 0 1 256 0)';
 const ROLES = { item: 'menuitem', checkbox: 'menuitemcheckbox', radio: 'menuitemradio' };
 
 export class UIMenuItem extends UIElement {
@@ -117,6 +118,25 @@ export class UIMenuItem extends UIElement {
     // Not its own writes: a record inside the mark or the chevron is skipped, or the observer would see itself.
     const inPart = (/** @type {Node} */ n) => { const el = n instanceof Element ? n : n.parentElement; const part = el?.closest('[data-part]'); return !!part && part.parentElement === this; };
     this.observe(this, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['aria-label', 'aria-labelledby'] }, (records) => { if (records.some((r) => !inPart(r.target) && !(r.type === 'childList' && [...r.addedNodes, ...r.removedNodes].every((n) => n instanceof Element && n.hasAttribute('data-part'))))) follow(); });
+    // The chevron points where its open submenu is drawn: its own side, the end, unless the room moved the submenu to the start side. Read from the two boxes at each
+    // open of the submenu and again while it is open (followRoom: a resize, a scroll); closed, it points to the end again. Only a chevron the item made is turned.
+    let unfollow = /** @type {null | (() => void)} */ (null);
+    const aim = () => {
+      const menu = this.submenu, chevron = this.querySelector(':scope > [data-part="chevron"][data-created]'), path = chevron?.querySelector(':scope > svg > path');
+      if (!path) return;
+      let start = false;
+      if (menu?.matches(':popover-open')) { const s = menu.getBoundingClientRect(), i = this.getBoundingClientRect(); start = this.matches(':dir(rtl)') ? s.left >= i.right - 0.5 : s.right <= i.left + 0.5; }
+      if (start !== path.hasAttribute('transform')) { if (start) path.setAttribute('transform', MIRROR); else path.removeAttribute('transform'); }
+    };
+    // A toggle does not bubble: the capture phase hears its submenu's, and one of a submenu deeper down is not its own.
+    this.listen(this, 'toggle', (/** @type {Event} */ event) => {
+      const menu = this.submenu;
+      if (!menu || event.target !== menu) return;
+      unfollow?.(); unfollow = null;
+      if (menu.matches(':popover-open')) unfollow = followRoom(menu, this, aim);
+      aim();
+    }, { capture: true });
+    this.use(() => () => { unfollow?.(); unfollow = null; });
     // Active while it holds focus.
     this.listen(this, 'focus', () => this.state('active', true));
     this.listen(this, 'blur', () => this.state('active', false));

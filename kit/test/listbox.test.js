@@ -471,3 +471,87 @@ await test('ui-listbox: a group\'s label is no option: the keys and typeahead sk
   await keys('Home'); await keys('e');
   eq(active(lb), 'ams', 'typeahead on the first letter of the label "Europe" does not move to it');
 });
+
+// The gap "a listbox grows a few pixels when its widest row is selected": its width is its widest row's at the selected weight, selected or not, so a pick never
+// resizes it. The fixture's weight is 700 so the system font draws a wider row (each case first asserts the selected row really is wider); it holds
+// in single and multiple mode, with a group's label, an end part and an icon, under an ancestor zoom and transform, shown after a hidden start, for an
+// option added or retexted, and it still never runs past a narrow container.
+const wideRows = `<div role="group"><span data-part="label">Places</span>${opts([['a', 'Oslo'], ['b', 'The widest row of them all'], ['c', 'Rome']])}</div><ui-option value="d"><span data-part="label">Lima</span><span data-part="end">⌘L</span></ui-option>`;
+const widthOf = (el) => parseFloat(getComputedStyle(el).width);
+const textWidth = (o) => { const g = document.createRange(); g.selectNodeContents(o); return g.getBoundingClientRect().width; };
+for (const [where, wrap] of [['plain', (x) => x], ['zoomed 1.5', (x) => `<div style="zoom:1.5">${x}</div>`], ['scaled 2', (x) => `<div style="transform:scale(2);transform-origin:0 0">${x}</div>`]]) for (const multiple of [false, true]) {
+  await test(`ui-listbox: selecting its widest row does not widen it (${where}, ${multiple ? 'multiple' : 'single'})`, async () => {
+    for (const F of [10, 14, 22]) {
+      const root = await mount(wrap(`<div class="scope" style="font-size:${F}px;--option-selected-font-weight:700"><ui-listbox id="l" aria-label="L"${multiple ? ' multiple' : ''}>${wideRows}</ui-listbox></div>`));
+      const l = root.querySelector('#l'), wide = l.querySelector('[value="b"]');
+      await l.settled;
+      const before = widthOf(l), plain = textWidth(wide);
+      if (multiple) l.values = ['b', 'd']; else l.value = 'b';
+      await l.settled; await wait(0); await l.settled;
+      eq(wide.matches(':state(selected)'), true, `${F}px: the widest row is selected`);
+      if (!(textWidth(wide) > plain + 0.5)) throw new Error(`${F}px: the fixture does not bite: the selected row's text is ${textWidth(wide)}px, unselected ${plain}px`);
+      near(widthOf(l), before, `${F}px: its width with the widest row selected is the width it had with none`);
+      if (multiple) l.values = []; else l.value = 'a';
+      await l.settled; await wait(0); await l.settled;
+      near(widthOf(l), before, `${F}px: and with it unselected again`);
+    }
+  });
+}
+await test('ui-listbox: a listbox shown after a hidden start, and one whose widest row is added or retexted, takes the selected weight\'s width; a narrow container still caps it', async () => {
+  const root = await mount(`<div class="scope" style="font-size:14px;--option-selected-font-weight:700"><div id="h" hidden><ui-listbox id="l" aria-label="L">${wideRows}</ui-listbox></div><div style="width:6em"><ui-listbox id="n" aria-label="N">${wideRows}</ui-listbox></div></div>`);
+  const l = root.querySelector('#l'), n = root.querySelector('#n');
+  root.querySelector('#h').hidden = false;
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); await l.settled;
+  const shown = widthOf(l);
+  l.value = 'b'; await l.settled; await wait(0); await l.settled;
+  near(widthOf(l), shown, 'shown after a hidden start: selecting the widest row does not widen it');
+  const longer = Object.assign(document.createElement('ui-option'), { textContent: 'An even wider row than the widest one' }); longer.setAttribute('value', 'e');
+  l.append(longer);
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); await l.settled;
+  const added = widthOf(l);
+  if (!(added > shown + 1)) throw new Error(`an added wider row widens it: ${added}, before ${shown}`);
+  l.value = 'e'; await l.settled; await wait(0); await l.settled;
+  near(widthOf(l), added, 'an added row, selected, does not widen it');
+  longer.textContent = 'An even wider row than the widest one, retexted';
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); await l.settled;
+  const retexted = widthOf(l);
+  l.value = 'a'; await l.settled; await wait(0); await l.settled;
+  near(widthOf(l), retexted, 'a retexted row, unselected again, keeps the width');
+  n.value = 'b'; await n.settled; await wait(0); await n.settled;
+  near(n.getBoundingClientRect().width, n.parentElement.getBoundingClientRect().width, 'in a container narrower than its rows it is the container\'s width, not wider');
+});
+
+await test('ui-listbox: more than eight rows: its widest row hidden by an inline style narrows it, shown again widens it; one hidden by visibility keeps its room', async () => {
+  const many = opts([['w', 'The widest row of them all, by far'], ...'abcdefghij'.split('').map((c) => [c, `Row ${c}`])]);
+  const root = await mount(`<div class="scope" style="font-size:14px;--option-selected-font-weight:700"><ui-listbox id="l" aria-label="L">${many}</ui-listbox></div>`);
+  const l = root.querySelector('#l'), wide = l.querySelector('[value="w"]');
+  const frames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  await frames(); await l.settled;
+  const full = widthOf(l);
+  wide.style.display = 'none'; await frames(); await l.settled;
+  const narrow = widthOf(l);
+  if (!(narrow < full - 1)) throw new Error(`the widest row hidden by a style: ${narrow}, with it ${full}`);
+  wide.style.display = ''; await frames(); await l.settled;
+  near(widthOf(l), full, 'shown again by its style: its width with the row, at the selected weight');
+  eq(wide.scrollWidth <= wide.clientWidth, true, 'and the row is not cut');
+  wide.style.visibility = 'hidden'; await frames(); await l.settled;
+  near(widthOf(l), full, 'hidden by visibility, the row keeps its room');
+});
+
+// The coordinator's finding: a channel is inherited, so a listbox inside a popup that writes --popup-content (a select's or combobox's list, a popover) took that
+// width before it wrote its own. Its width is its own private name, declared on every ui-listbox: shown inside such an ancestor, before its first measure
+// (synchronously, no frame), it is its rows' width, not the ancestor's; after the measure, its rows' width at the selected weight. A page's --listbox-width wins.
+await test('ui-listbox: inside an ancestor that writes --popup-content it never takes that width, before or after its own measure; a page\'s --listbox-width sets it', async () => {
+  const root = await mount(`<div class="scope" style="font-size:14px;--popup-content:37px;--option-selected-font-weight:700"><div id="h" hidden><ui-listbox id="l" aria-label="L">${wideRows}</ui-listbox></div></div>`);
+  const l = root.querySelector('#l');
+  root.querySelector('#h').hidden = false;
+  const first = widthOf(l);
+  if (!(first > 100)) throw new Error(`shown, before its own measure, it is its rows' width, not the ancestor's 37px: ${first}`);
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); await l.settled;
+  const measured = widthOf(l);
+  if (!(measured >= first)) throw new Error(`measured, it is at least its rows' width: ${measured}, before ${first}`);
+  l.value = 'b'; await l.settled; await wait(0); await l.settled;
+  near(widthOf(l), measured, 'and selecting its widest row does not widen it');
+  l.style.setProperty('--listbox-width', '211px'); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); await l.settled;
+  near(widthOf(l), 211, 'a page\'s --listbox-width is its width');
+});

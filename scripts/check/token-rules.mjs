@@ -86,6 +86,13 @@ export function strengthMeasure(group, src) {
   for (const x of scopes) if (!names.has(x.strength)) problems.push(`strengthScopes: ${x.strength} is not a strength`);
   return { rows, problems };
 }
+/** What is wrong with a token file's var() reads (comments already stripped): `bare`, the names read with no fallback that the file does not declare, and `wrong`, each colour fallback that is not `fallbackOf`'s. */
+export function tokenFileProblems(css, fallbackOf) {
+  const own = new Set([...css.matchAll(/(--[\w-]+)\s*:/g), ...css.matchAll(/@property\s+(--[\w-]+)/g)].map((m) => m[1]));
+  const bare = [...new Set([...css.matchAll(/var\(\s*(--[\w-]+)\s*\)/gi)].map((m) => m[1]))].filter((n) => !own.has(n));
+  const wrong = [...css.matchAll(/var\(\s*(--color-[\w-]+)\s*,\s*([^()]*)\)/gi)].filter((m) => fallbackOf[m[1]] !== m[2].trim()).map((m) => `${m[1]} falls back to ${m[2].trim()}, the manifest says ${fallbackOf[m[1]]}`);
+  return { bare, wrong };
+}
 /**
  * What is wrong with an all.css text (D137): it has no @import, holds each part's own text in order, and the first `@layer` statement names `base, kit` before any layer block (the order the kit's rules rely on: base below kit).
  * `parts` maps a part name to its text.

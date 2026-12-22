@@ -365,3 +365,23 @@ await test('ui-treegrid: a focused row removed or hidden by a script (hidden, di
   await step('model', (row) => { row.className = 'gone'; }, 'readme', 'display: none by a class: the next drawn row');
   await step('readme', (row) => row.remove(), 'core', 'the last row removed: the drawn row before it (catalog, docs and model are hidden)');
 });
+
+// The gap "the treegrid's caret hit box still reads the cell's own direction": the caret is drawn by the cell's direction (its ::before is the cell's content), so
+// the hit box reads that too. A click at the caret as drawn opens a level 2 parent, and one at the mirror place opens nothing, for each mix of a dir on the table,
+// the row and the cell, under an ancestor zoom and transform too (the box is read from the screen, the caret's lengths from the computed style).
+for (const [where, wrap] of [['plain', (x) => x], ['zoomed 1.5', (x) => `<div style="zoom:1.5">${x}</div>`], ['scaled 2', (x) => `<div style="transform:scale(2);transform-origin:0 0">${x}</div>`]]) {
+  await test(`ui-treegrid: a click on the caret as drawn opens a level 2 parent and one at its mirror place does not, whatever dir the table, row or cell has (${where})`, async () => {
+    for (const [mix, table, row, cell] of [['ltr', '', '', ''], ['rtl table', ' dir="rtl"', '', ''], ['rtl cell in an ltr table', '', '', ' dir="rtl"'], ['ltr cell in an rtl table', ' dir="rtl"', '', ' dir="ltr"'], ['rtl row, ltr cell', '', ' dir="rtl"', ' dir="ltr"']]) {
+      const markup = GRID('kit').replace('<table class="index">', `<table class="index"${table}>`).replace('<tr id="core"', `<tr id="core"${row}`).replace('<td id="core-0">', `<td id="core-0"${cell}>`);
+      await mount(wrap(`<div style="width:40em">${markup}</div>`));
+      const c = $('#core-0'), r = c.getBoundingClientRect(), k = r.width / parseFloat(getComputedStyle(c).width), b = getComputedStyle(c, '::before');
+      const g = document.createRange(); g.selectNodeContents(c.lastChild); const t = g.getBoundingClientRect();
+      const rtl = getComputedStyle(c).direction === 'rtl', w = parseFloat(b.width);
+      const x = rtl ? t.right + k * (parseFloat(b.marginLeft) + w / 2) : t.left - k * (parseFloat(b.marginRight) + w / 2), y = Math.round(r.top + r.height / 2);
+      await drive([{ click: [Math.round(r.left + r.right - x), y] }]); await tg().settled;
+      eq(tg().expanded, 'kit', `${mix}: a click at the caret's mirror place opens nothing`);
+      await drive([{ click: [Math.round(x), y] }]); await tg().settled;
+      eq(tg().expanded, 'kit core', `${mix}: a click on the caret as drawn opens it`);
+    }
+  });
+}

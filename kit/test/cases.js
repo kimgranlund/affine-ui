@@ -11,7 +11,8 @@
 //                                        reach lines of scripts/check.mjs and `paint` both read them, so each is drawn by both.
 //   apply(case, root, { drive, host })   puts the root in the case's state with trusted keys (the mouse only for hover and press, which only it makes),
 //                                        first pressing a case's own `prepare` keys (as a State.drive) when it has them, then checks the state
-//                                        is there, and throws when a driver did not produce it. `drive` is the
+//                                        is there, and throws when a driver did not produce it. An `open` case is there only when its popup is
+//                                        drawn (the root or an element in it :popover-open, or an open dialog), so no case measures a closed one. `drive` is the
 //                                        suite page's `window.drive(steps)`.
 //   letGo(host, drive)                   lets up the button a press case holds, away from the host, before the host goes.
 //   snapshot(host)                       every element under the host: its box relative to the host and every computed longhand
@@ -52,7 +53,13 @@ const STATES = {
   otp: ['user-invalid', 'focus-visible', 'hover'],
   'date-picker': ['open', 'user-invalid', 'focus-visible', 'hover'],
   upload: ['focus-visible', 'user-invalid', 'over', 'hover', 'press'],
+  tooltip: ['open'],
+  'hover-card': ['open'],
 };
+/** Popups that a key's focus on their trigger opens at once (their manifests: "focus on the trigger"): the open driver only tabs to the trigger. */
+const OPEN_ON_FOCUS = new Set(['tooltip', 'hover-card']);
+/** A popup is drawn: the root or an element in it is an open popover, or an open dialog. */
+const shows = (root) => root.matches(':popover-open, dialog[open]') || !!root.querySelector(':popover-open, dialog[open]');
 /** Where a hover or press case of a component points, by id, when it is not the first drawn link or button or the root (L-058): a part the component draws, one that takes the look. */
 const POINT = { calendar: '[data-part="day"]:not([aria-selected="true"], [aria-hidden="true"])', carousel: '[data-part="next"]', splitter: '[data-part="handle"]', upload: '[data-part="button"]', disclosure: '[data-part="summary"]' };
 /** Components that are only seen in a state: an option is not drawn until its list is open. */
@@ -217,7 +224,7 @@ const drivers = {
   pressed: async (c, root) => { root.setAttribute('aria-pressed', 'true'); },
   'user-invalid': (c, root, host) => failSubmit(host, root, true),
   invalid: (c, root, host) => failSubmit(host, root, false),
-  open: async (c, root, host, drive) => { await tab(host, drive); await drive([{ press: 'ArrowDown' }]); },
+  open: async (c, root, host, drive) => { await tab(host, drive); if (!OPEN_ON_FOCUS.has(c.id)) await drive([{ press: 'ArrowDown' }]); },
   active: async (c, root, host, drive) => { await tab(host, drive); await drive([{ press: 'ArrowDown' }, { press: 'ArrowDown' }]); },
   // Open, move the active row onto the root, pick it (which closes the list), open again: the root is the chosen option in an open list.
   selected: async (c, root, host, drive) => { await tab(host, drive); await drive([{ press: 'ArrowDown' }, { press: 'ArrowDown' }, { press: 'Enter' }, { press: 'ArrowDown' }]); },
@@ -237,7 +244,7 @@ const claims = {
   pressed: (root) => root.matches('[aria-pressed="true"]'),
   'user-invalid': (root) => root.matches(':state(user-invalid)'),
   invalid: (root) => root.matches(':state(invalid)'),
-  open: (root) => root.matches(':state(open)') && !!root.querySelector('[data-part="list"]:popover-open, [data-part="calendar"]:popover-open'),
+  open: (root) => root.matches(':state(open)') && (root.matches(':popover-open') || !!root.querySelector('[data-part="list"]:popover-open, [data-part="calendar"]:popover-open')),
   active: (root) => root.matches(':state(active)'),
   selected: (root) => root.matches(':state(selected)') && !!root.closest('ui-select')?.matches(':state(open)'),
   'focus-visible': (root) => { const f = root.ownerDocument.querySelector(':focus-visible'); return !!f && f !== root.ownerDocument.body && !f.hasAttribute('data-paint'); },
@@ -274,7 +281,8 @@ export async function apply(c, root, { drive, host = root.parentElement }) {
     await later(host);
   }
   if (c.state) {
-    const reached = () => (c.drive ? root.matches(`:state(${c.state})`) : claims[c.state]?.(root));
+    // A manifest's own `open` (ui-popover, ui-menu, the dialog blocks) must draw its popup too: a state with nothing shown would measure the popup closed.
+    const reached = () => (c.drive ? root.matches(`:state(${c.state})`) && (c.state !== 'open' || shows(root)) : claims[c.state]?.(root));
     // The pointer's states are the browser's to apply after the move or the press reaches the page, and a busy machine can make that late (L-257: three full checks, WebKit, hover and press on a check box and a switch):
     // wait for it, in timers (WebKit runs no rAF in a frame that is off screen), up to PAUSE_MS. This waits for the same move or press, it sends nothing again: a driver that produces no state still fails, a second later.
     if (!reached() && (c.state === 'hover' || c.state === 'press') && !c.drive) for (let waited = 0; waited < PAUSE_MS && !reached(); waited += 20) await new Promise((r) => setTimeout(r, 20));

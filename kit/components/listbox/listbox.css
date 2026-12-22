@@ -1,4 +1,6 @@
 /* <ui-listbox>: a list that is always shown, its ui-option rows one control tall inside one margin of padding (the border counted), at most eight rows tall.
+   As wide as its widest row at the selected weight, which listbox.js measures and writes on the element as its own --_listbox-width (declared on every listbox, so none
+   takes an ancestor's), so a pick never widens it; before that, its rows' max-content. A page's --listbox-width wins.
    Source of this component's look. Contract: listbox.manifest.ts. A page links this file, after its base's; see kit/CONTEXT.md.
    The rows are ui-option's own (option.css): this file adds the selected ground and the active ring, which a select's list has no use for. */
 
@@ -31,9 +33,10 @@
     --_listbox-label-tracking: var(--listbox-label-tracking, 0.16em);
     --_listbox-label-text-transform: var(--listbox-label-text-transform, uppercase);
     --_listbox-label-start: var(--listbox-label-start, var(--control-margin, calc(0.4375em / 0.875)));
+    --_listbox-width: var(--listbox-width, max-content);
   }
   ui-listbox {
-    box-sizing: border-box; display: block; width: max-content; min-width: 0; max-width: 100%; max-height: var(--_listbox-max-height); margin: 0; padding: var(--_listbox-padding);
+    box-sizing: border-box; display: block; width: var(--_listbox-width); min-width: 0; max-width: 100%; max-height: var(--_listbox-max-height); margin: 0; padding: var(--_listbox-padding);
     overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scroll-padding-block: var(--_listbox-padding);
     border: var(--_listbox-border-width) solid var(--_listbox-border-color); border-radius: var(--_listbox-radius); --row-radius: calc(sign(calc(var(--_listbox-padding) + var(--_listbox-border-width))) * clamp(var(--_listbox-radius) / 2, max(var(--_listbox-radius) - calc(var(--_listbox-padding) + var(--_listbox-border-width)), calc(var(--_listbox-padding) + var(--_listbox-border-width))), var(--_listbox-radius))); background: var(--_listbox-bg); color: var(--_listbox-fg);
     cursor: default; -webkit-user-select: none; user-select: none; box-shadow: var(--_listbox-shadow); }

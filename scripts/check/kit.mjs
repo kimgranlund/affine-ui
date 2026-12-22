@@ -8,12 +8,13 @@ import { at, read, root } from '../fs.mjs';
 import { components, manifestFolders, cssFiles, patterns, blocks, shells, privateComponents, elementsFrom, patternItemsFrom, registryLacksDefault, index } from '../build/registries.mjs';
 import { esbuild } from '../build/bundles.mjs';
 import { OWED, OWED_FLAG, owedLine, skipLine, skipsIn, astroLine, siteFormLine, engineGapsOk, CHROMIUM_ONLY, WEBKIT_ABSENT, countsOf, withCounts, endText, ranProblems, passCounts, fewerThan, endsPassed, exitDrained } from '../gate.mjs'; // what this check's output means to stack.mjs
+import { stripJs } from '../strip.mjs';
 import { fails, section, check, same, diff, checkSources } from './shared.mjs';
 import { worktreeProblems } from '../stack-worktree-fixtures.mjs';
 import { suiteStop, suiteFixtures, machineScale } from './suite-bound.mjs'; // when the kit suite part has hung (L-397, D196)
 
 export default async function run(S) {
-  const { allTokens, blockProblems, emIn, esb, isTokenRead, line1, specifiersOf, stripComments, varCalls } = S;
+  const { allTokens, blockProblems, cssRules, selectorList, emIn, esb, isTokenRead, line1, specifiersOf, stripComments, varCalls } = S;
   let emptyDir = null; // the kit section's own, made when it first needs one (tokens' is the tokens section's: each removes its own at exit)
 // ---- kit: each manifest matches its source, the registry is complete ----
 section('kit');
@@ -135,7 +136,25 @@ for (const c of list) {
     ['@property registers a channel', { edit: swap('ui-box[hidden] {', "@property --tw { syntax: '<length>'; inherits: true; initial-value: 0px; }\n  ui-box[hidden] {") }, 'declares a custom property: only the token block declares one; a styling rule may declare a channel only where it is set: --radius-start and --radius-end in join.css'],
     ['another stylesheet registers its public name by @property', { all: [sibling, { file: 'x/x.css', raw: "@layer kit { @property --box-gap { syntax: '*'; inherits: true; } }" }] }, 'declares the public name --box-gap of ui-box'],
   ];
+  const inRule = (decl) => ({ edit: swap('ui-box[hidden] {', `ui-box:hover { ${decl}; }\n  ui-box[hidden] {`) });
+  mutations.push(
+    // a shorthand holds a look literal as much as its longhand does
+    ...['border: 1px solid red', 'border-top: 1px solid #f00', 'BORDER: 1px solid RED', 'border-inline-start: 2px solid rgb(0 0 0)', 'border: var(--_box-pad) solid tomato', 'border: 1px solid var(--pn, red)', 'border: 1px solid light-dark(black, white)', 'font: 700 1px serif', 'font: var(--_box-weight) 1px serif', 'font: italic var(--_box-pad) var(--_box-bg)']
+      .map((d) => [`a look literal in a shorthand: ${d}`, inRule(d), 'is a look literal']),
+  );
+  // an em fallback of a derived token is exact over a font size of the kit, to the last digit; the manifest says the same, so only this rule can refuse it
+  const retyped = (from, to) => ({ edit: swap(from, to), properties: props.map((p) => ({ ...p, default: p.default.replace(from, to) })) });
+  mutations.push(
+    ['a derived token\'s em fallback a ten-thousandth off', retyped('var(--control-gutter, 0.4375em)', 'var(--control-gutter, 0.4376em)'), '--control-gutter falls back to 0.4376em'],
+    ['a derived token\'s truncated em fallback inside calc()', retyped('var(--control-margin, 0.4375em)', 'var(--control-margin, 0.4374em)'), '--control-margin falls back to 0.4374em'],
+  );
   const faults = [];
+  for (const d of ['border: 0', 'border: 1px solid transparent', 'border: 1px solid currentColor', 'border-bottom: 1px solid var(--_box-bg)', 'border: var(--_box-ring)', 'font: inherit', 'font: var(--_box-weight) var(--_box-pad) / var(--_box-gap) var(--_box-bg)', 'border-radius: var(--_box-radius)']) {
+    const got = blockProblems(make(inRule(d))); if (got.length) faults.push(`${d}: expected no problem, got ${got.join(' | ')}`);
+  }
+  // exact over the element's own font size: 7px is 0.5em of the 14px label
+  const over14 = blockProblems(make(retyped('var(--control-gutter, 0.4375em)', 'var(--control-gutter, 0.5em)')));
+  if (over14.length) faults.push(`0.5em of a 14px part: expected no problem, got ${over14.join(' | ')}`);
   // emIn itself: what is an em and what is not
   for (const [v, want] of [['-1em', true], ['1EM', true], ['5e-1em', true], ['.5em', true], ['calc(2em - 1px)', true], ['1rem', false], ['var(--gap-1em)', false], ['--x-2em', false], ['1.5', false], ['1em5', false]]) if (emIn(v) !== want) faults.push(`emIn(${JSON.stringify(v)}) is ${!want}, expected ${want}`);
   const clean = blockProblems(make());
@@ -153,6 +172,72 @@ for (const c of list) {
     ['textarea', 'ui-textarea:not(:defined) > span { --rows: 3; }', true], ['splitter', 'ui-splitter > :not(:defined) { --pn: 0.5; }', true], ['splitter', '/* :not(:defined) */ ui-splitter { --pn: 0.5; }', true], ['splitter', 'ui-splitter:not(:defined) { --rows: 2; }', true], ['splitter', 'ui-splitter:not([value]):hover { --pn: 0.5; }', true],
   ]) { const got = channelIn(id, rule); if (want ? !got.some((p) => p.includes('declares a custom property')) : got.length) faults.push(`${rule}: expected ${want ? 'a fault' : 'none'}, got ${got.join(' | ') || 'no problem'}`); }
   check(!faults.length, 'kit: the token-block rules catch each fault in their fixtures', faults.join('; '));
+}
+// A component's own stylesheet styles the component alone: every selector starts at its tag (kit/CONTEXT.md, CSS), and a base stylesheet's at a tag of a component that shares it.
+const selectorProblems = (css, tags) => {
+  const atTag = (sel) => tags.some((t) => sel.startsWith(t) && !/^[\w-]/.test(sel.slice(t.length)));
+  // the subject of a selector: its last compound, combinators inside brackets aside
+  const subject = (sel) => { let d = 0, at = 0; for (let k = 0; k < sel.length; k++) { const ch = sel[k]; if (ch === '(' || ch === '[') d++; else if (ch === ')' || ch === ']') d--; else if (!d && /[\s>+~]/.test(ch)) at = k + 1; } return sel.slice(at); };
+  // or it opens with an :is() or :where() whose every alternative is such an element
+  const startsHere = (sel) => {
+    if (atTag(sel)) return true;
+    const head = /^:(?:is|where)\(/i.exec(sel)?.[0];
+    if (!head) return false;
+    let d = 1, k = head.length;
+    while (k < sel.length && d) { if (sel[k] === '(') d++; else if (sel[k] === ')') d--; k++; }
+    return selectorList(sel.slice(head.length, k - 1)).every((s) => startsHere(subject(s)));
+  };
+  return cssRules(css).filter((r) => r.selector && !r.property && !r.frame).flatMap((r) => selectorList(r.selector).filter((sel) => !startsHere(sel)));
+};
+{
+  const sheets = new Map(); // file -> the tags of the components that link it
+  for (const c of list) for (const file of cssFiles(c)) sheets.set(file, [...(sheets.get(file) ?? []), c.tag]);
+  const problems = [];
+  for (const [file, tags] of sheets) for (const sel of selectorProblems(stripComments(await read('kit/components', file).catch(() => '')), tags)) problems.push(`${file}: \`${sel}\``);
+  check(sheets.size > 0 && !problems.length, `kit: every selector of a component's stylesheet starts at its tag (${sheets.size} stylesheets)`, `a component styles itself and its parts alone: ${problems.slice(0, 6).join('; ')}`);
+  const cases = [
+    ['a bare element', 'div { top: 0; }', ['ui-box'], 'div'],
+    ['a longer tag', 'ui-box-lid { top: 0; }', ['ui-box'], 'ui-box-lid'],
+    ['the tag second', 'main ui-box { top: 0; }', ['ui-box'], 'main ui-box'],
+    ['one of a list', 'ui-box, p { top: 0; }', ['ui-box'], 'p'],
+    ['one of an :is()', ':is(ui-box, div) { top: 0; }', ['ui-box'], ':is(ui-box, div)'],
+    ['inside @layer and @media', '@layer kit { @media print { .x { top: 0; } } }', ['ui-box'], '.x'],
+    ['`to` outside @keyframes', 'to { top: 0; }', ['ui-box'], 'to'],
+    ['keyframes', '@layer kit { @keyframes turn { from { top: 0; } 50% { top: 1px; } to { top: 0; } } }', ['ui-box'], null],
+    ['states, parts and nesting', 'ui-box:hover > [data-part="x"] { top: 0; & + p { top: 0; } } :where(ui-box) { top: 0; }', ['ui-box'], null],
+    ['an ancestor of the tag inside :is()', ':is(ui-box[a], ui-crate[a] ui-box:is([b], [c])):not([d]) > p { top: 0; }', ['ui-box', 'ui-crate'], null],
+    ['a base file\'s two tags', ':is(ui-box, ui-crate):hover { top: 0; } ui-crate > p { top: 0; }', ['ui-box', 'ui-crate'], null],
+    ['a selector only in a comment', '/* div { top: 0; } */ ui-box { top: 0; }', ['ui-box'], null],
+  ];
+  const missed = cases.filter(([, css, tags, want]) => { const got = selectorProblems(stripComments(css), tags); return want === null ? got.length : got.join() !== want; }).map(([what]) => what);
+  check(!missed.length, `kit: the component selector rule bites (${cases.length} fixtures)`, missed.join('; '));
+}
+// A native control a component makes comes through `this.ensurePart`, which marks it data-created: the browser's native-element line tells a component's element from a page's by that mark alone.
+const nativeMade = (source) => {
+  const code = stripJs(source);
+  return [...code.matchAll(/createElement(?:NS)?\s*\(\s*(?:[^,()'"`]*,\s*)?(['"`])(?:input|select|textarea|button)\1|<(?:input|select|textarea|button)(?![\w-])/gi)].map((m) => m[0]);
+};
+{
+  const problems = [];
+  for (const c of list) for (const made of nativeMade(await read('kit/components', c.id, c.file))) problems.push(`${c.id}/${c.file}: ${made}`);
+  check(!problems.length, 'kit: no component makes a native control but through ensurePart', `declare it in static parts and take it from this.ensurePart(name): ${problems.join('; ')}`);
+  const cases = [
+    ['createElement', "const i = document.createElement('input');", true],
+    ['createElement in upper case, double quotes, spaced', 'doc.createElement ( "SELECT" )', true],
+    ['createElementNS', 'document.createElementNS(XHTML, `textarea`)', true],
+    ['markup', 'this.innerHTML = \'<span><button type="button">x</button></span>\';', true],
+    ['ensurePart', "const file = this.ensurePart('file'); static parts = { file: { element: 'input' } };", false],
+    ['another element', "document.createElement('span'); document.createElement('ui-calendar'); x.innerHTML = '<svg></svg>';", false],
+    ['only in comments', "// document.createElement('input')\n/* <button> */\nconst a = 1; // <select>", false],
+  ];
+  const missed = cases.filter(([, js, bad]) => (nativeMade(js).length > 0) !== bad).map(([what]) => what);
+  check(!missed.length, `kit: the made-native rule bites (${cases.length} fixtures)`, missed.join('; '));
+}
+// A CSS escape in a name is the name (`var(--\62 order)` reads --border), so every rule that filters names by the tokens reads it so.
+{
+  const cases = [['var(--\\62 order, 1px)', '--border'], ['var(--\\63 olor-ink, black)', '--color-ink'], ['var(--\\000063olor-ink, black)', '--color-ink'], ['var(--colo\\r-ink, black)', '--color-ink'], ['var(--color-in\\6B , black)', '--color-ink']];
+  const missed = cases.filter(([v, want]) => varCalls(v)[0].name !== want).map(([v]) => `${v} reads as ${varCalls(v)[0].name}`);
+  check(!missed.length, `kit: a CSS escape in a var() name is read as the browser reads it (${cases.length} fixtures)`, missed.join('; '));
 }
 // The gate (scripts/gate.mjs, L-128): what stack.mjs reads from this check's output, and that a test page ran what it was given. `done`, `test` and `batch` are run in a throwaway repo (STACK_ROOT) whose
 // npm and check are stand-ins: a skip line of an engine that did not run is refused, WebKit's owed line is let through by `done` and `test` and marks the stack layer, and a failed git add commits nothing.
