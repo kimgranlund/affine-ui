@@ -295,6 +295,7 @@ At the defaults, in pixels: icon slot S = 2F - 8, margin M = F - 9, control heig
 
 - Set the look in this order: F, theme, spacing, curvature, density, depth. Reach for a single constant only for what is still wrong.
 - Density is --control-margin-offset: "-1px" is the default, and each pixel less takes 2px off every control's height. Stay between "-5px" (tight) and "3px" (roomy).
+- Font size and density add up: H = 4F - 24 + 2 x (--control-margin-offset in px). Work it out before you answer and keep H at 24 or more, the smallest comfortable target for a pointer. At F = 12 that means no less than "0px"; at F = 13, "-2px"; at F = 14, "-4px".
 - Depth is --elevation-unit-share: 0.75 is the default, 0 is flat, 2.25 is three times as deep.
 - Nothing is rounded. Prefer values that give whole pixels at your F. A whole step of curvature always does; a step between may leave a corner on part of a pixel.
 - Colours cannot be set: they come from the theme. Choose the theme whose colours are nearest, and do not invent colour keys.
