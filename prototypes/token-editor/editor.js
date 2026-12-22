@@ -1,18 +1,23 @@
-// The token editor: reads every constant from the token groups' own stylesheets, lets a reader change them on the root,
-// and draws every example of the catalog below, so the whole kit follows. Nothing is written back to the repo.
+// The token editor: reads every constant from the token groups' own stylesheets and lets a reader change them on main,
+// the kit's own scope, where every example of the catalog is drawn. The sidebar, the editor itself, keeps the system's defaults.
+// Nothing is written back to the repo.
 const ROOT = '../../';
-const root = document.documentElement;
 const $ = (id) => document.getElementById(id);
+const kit = $('kit');
+const text = (url) => fetch(url).then((r) => (r.ok ? r.text() : ''));
 
-/** The group ids, in load order, read from tokens/registry.ts. Colour and materials are left to the theme. */
+/** Items not drawn, with the reason. */
+const SKIP = { 'block-jig': 'the jig is a tuning panel for a whole page, and its example throws outside one' };
+
+/** The group ids, in load order, read from tokens/registry.ts. Colour and materials come from the theme. */
 async function groupIds() {
-  const text = await (await fetch(`${ROOT}tokens/registry.ts`)).text();
-  return [...text.matchAll(/[f]rom '\.\/([\w-]+)\/\1\.manifest\.ts'/g)].map((m) => m[1]).filter((id) => id !== 'color' && id !== 'materials');
+  const src = await text(`${ROOT}tokens/registry.ts`);
+  return [...src.matchAll(/[f]rom '\.\/([\w-]+)\/\1\.manifest\.ts'/g)].map((m) => m[1]).filter((id) => id !== 'color' && id !== 'materials');
 }
 
 /** A group's constants: each declaration of its first `:root {` rule whose value is a literal, with its comment as the reason. */
 async function constantsOf(id) {
-  const css = await (await fetch(`${ROOT}tokens/${id}/${id}.css`)).text();
+  const css = await text(`${ROOT}tokens/${id}/${id}.css`);
   const block = css.match(/^:root \{\n([\s\S]*?)^\}/m)?.[1] ?? '';
   const out = [];
   for (const line of block.split('\n')) {
@@ -23,45 +28,58 @@ async function constantsOf(id) {
   return out;
 }
 
-/** The themes, read from tokens/themes/registry.ts; each one's material from its built stylesheet's header. */
-async function themes() {
-  const text = await (await fetch(`${ROOT}tokens/themes/registry.ts`)).text();
-  const ids = [...text.matchAll(/[f]rom '\.\/([\w-]+)\.theme\.ts'/g)].map((m) => m[1]);
-  return Promise.all(ids.map(async (id) => {
-    const href = `${ROOT}tokens/tokens.theme-${id}.css`;
-    const css = await fetch(href).then((r) => (r.ok ? r.text() : ''));
-    return { id, href, material: css.match(/data-material="([\w-]+)"/)?.[1] ?? '' };
-  }));
+/** A stylesheet whose root rules are moved onto main, so its tokens resolve there and not on the page. @imports go first. */
+function scopedSheet(css) {
+  const imports = [...css.matchAll(/@import[^;]+;/g)].map((m) => m[0]);
+  let body = css.replace(/@import[^;]+;/g, '').replaceAll(':root', '#kit');
+  const style = document.createElement('style');
+  style.textContent = `${imports.join('\n')}\n${body}`;
+  return style;
 }
 
-/** Items not drawn, with the reason. */
-const SKIP = { 'block-jig': 'the jig is a tuning panel for a whole page, and its example throws outside one' };
+/** The themes, read from tokens/themes/registry.ts; each one's built stylesheet moved onto main, with its material. */
+async function themes() {
+  const src = await text(`${ROOT}tokens/themes/registry.ts`);
+  const ids = [...src.matchAll(/[f]rom '\.\/([\w-]+)\.theme\.ts'/g)].map((m) => m[1]);
+  return Promise.all(ids.map(async (id) => {
+    const css = await text(`${ROOT}tokens/tokens.theme-${id}.css`);
+    return { id, css, material: css.match(/data-material="([\w-]+)"/)?.[1] ?? '' };
+  }));
+}
 
 const defaults = new Map(); // name -> default value
 const state = { F: 14, scheme: '', theme: '', values: new Map() }; // values: name -> changed value
 let themeList = [];
+const fields = new Map(); // name -> { field, input, why }
 
 function applyAll() {
-  root.style.fontSize = `${state.F}px`;
+  kit.style.fontSize = `${state.F}px`;
   for (const name of defaults.keys()) {
     const v = state.values.get(name);
-    if (v === undefined) root.style.removeProperty(name); else root.style.setProperty(name, v);
+    if (v === undefined) kit.style.removeProperty(name); else kit.style.setProperty(name, v);
   }
-  if (state.scheme) root.dataset.theme = state.scheme; else delete root.dataset.theme;
+  if (state.scheme) kit.dataset.theme = state.scheme; else delete kit.dataset.theme;
   const t = themeList.find((x) => x.id === state.theme);
-  if (t) root.dataset.affineTheme = t.id; else delete root.dataset.affineTheme;
-  if (t?.material) root.dataset.material = t.material; else delete root.dataset.material;
-  for (const row of document.querySelectorAll('.ed-c')) {
-    const changed = state.values.has(row.dataset.name);
-    row.classList.toggle('changed', changed);
-    row.hidden = $('ed-changed').checked && !changed;
-    const input = row.querySelector('input');
-    if (document.activeElement !== input) input.value = state.values.get(row.dataset.name) ?? defaults.get(row.dataset.name);
+  if (t) kit.dataset.affineTheme = t.id; else delete kit.dataset.affineTheme;
+  if (t?.material) kit.dataset.material = t.material; else delete kit.dataset.material;
+  const only = $('ed-changed').checked;
+  for (const [name, f] of fields) {
+    const changed = state.values.has(name);
+    f.field.hidden = only && !changed;
+    f.field.setAttribute('help', changed ? `Changed from ${defaults.get(name)}. ${f.why}` : f.why);
+    const want = state.values.get(name) ?? defaults.get(name);
+    if (!f.input.matches(':focus-within') && f.input.value !== want) f.input.value = want;
   }
-  $('ed-json').value = JSON.stringify(toJson(), null, 2);
-  $('ed-f').value = state.F;
-  $('ed-scheme').value = state.scheme;
-  $('ed-theme').value = state.theme;
+  for (const d of $('ed-groups').children) {
+    const n = d.querySelectorAll('ui-field').length;
+    const c = [...d.querySelectorAll('ui-field')].filter((x) => state.values.has(x.dataset.name)).length;
+    d.querySelector('.count').textContent = c ? `${c} of ${n}` : `${n}`;
+  }
+  const json = JSON.stringify(toJson(), null, 2);
+  if (!$('ed-json').matches(':focus-within')) $('ed-json').value = json;
+  if (String($('ed-f').value) !== String(state.F)) $('ed-f').value = String(state.F);
+  if ($('ed-scheme').value !== state.scheme) $('ed-scheme').value = state.scheme;
+  if ($('ed-theme').value !== state.theme) $('ed-theme').value = state.theme;
 }
 
 function toJson() {
@@ -73,12 +91,12 @@ function toJson() {
 }
 
 function setValue(name, value) {
-  const v = String(value).trim();
+  const v = String(value ?? '').trim();
   if (!v || v === defaults.get(name)) state.values.delete(name); else state.values.set(name, v);
 }
 
-function fromJson(text) {
-  const obj = JSON.parse(text);
+function fromJson(src) {
+  const obj = JSON.parse(src);
   if (!obj || typeof obj !== 'object' || Array.isArray(obj)) throw new Error('expected an object of names and values');
   const skipped = [];
   state.values.clear();
@@ -92,123 +110,116 @@ function fromJson(text) {
   return skipped;
 }
 
+function say(message, tone) {
+  const box = $('ed-msg');
+  box.querySelector('[data-part="description"]').textContent = message;
+  if (tone) box.dataset.tone = tone; else delete box.dataset.tone;
+  box.hidden = false;
+}
+
+const el = (tag, attrs = {}, ...children) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) if (v !== false && v != null) e.setAttribute(k, v === true ? '' : v);
+  e.append(...children);
+  return e;
+};
+
 async function buildEditor() {
   const ids = await groupIds();
   const groups = await Promise.all(ids.map(async (id) => ({ id, constants: await constantsOf(id) })));
-  const host = $('ed-groups');
-  host.textContent = '';
+  const acc = $('ed-groups');
   for (const g of groups) {
     if (!g.constants.length) continue;
-    const d = document.createElement('details');
-    d.className = 'ed-group';
-    d.open = g.id === 'control';
-    const s = document.createElement('summary');
-    s.innerHTML = `${g.id} <span class="n">${g.constants.length}</span>`;
-    d.append(s);
+    const stack = el('ui-stack', { gap: 'field' });
     for (const c of g.constants) {
       defaults.set(c.name, c.value);
-      const row = document.createElement('div');
-      row.className = 'ed-c';
-      row.dataset.name = c.name;
-      const inputId = `c${c.name}`;
-      row.innerHTML = `<label for="${inputId}"></label><input id="${inputId}"><button type="button" title="Reset to the default">↺</button>`;
-      row.querySelector('label').textContent = c.name;
-      const input = row.querySelector('input');
-      input.value = c.value;
-      input.title = `default ${c.value}`;
+      const input = el('ui-input', { value: c.value, spellcheck: 'false', 'aria-label': c.name });
+      const reset = el('ui-button', { variant: 'quiet', 'aria-label': `Reset ${c.name}` }, el('ui-icon', { name: 'arrow-counter-clockwise' }));
+      const field = el('ui-field', { label: c.name, help: c.why || false, 'data-name': c.name }, el('ui-join', {}, input, reset));
       input.addEventListener('input', () => { setValue(c.name, input.value); applyAll(); });
-      row.querySelector('button').addEventListener('click', () => { state.values.delete(c.name); applyAll(); });
-      if (c.why) { const w = document.createElement('div'); w.className = 'why'; w.textContent = c.why; row.append(w); }
-      d.append(row);
+      reset.addEventListener('click', () => { state.values.delete(c.name); input.value = c.value; applyAll(); });
+      fields.set(c.name, { field, input, why: c.why });
+      stack.append(field);
     }
-    host.append(d);
+    acc.append(el('ui-disclosure', { open: g.id === 'control' },
+      el('h3', {}, el('span', { 'data-part': 'summary' }, `${g.id} `, el('span', { class: 'count' }, String(g.constants.length)))),
+      el('div', { 'data-part': 'panel' }, stack)));
   }
 }
 
 async function buildThemes() {
+  // the colour tokens again, moved onto main, so a theme or a scheme set there resolves there alone
+  document.head.append(scopedSheet(await text(`${ROOT}tokens/tokens.color.css`)));
   themeList = await themes();
-  const sel = $('ed-theme');
+  const list = $('ed-theme').querySelector('[data-part="list"]');
   for (const t of themeList) {
-    const link = document.createElement('link');
-    link.rel = 'stylesheet';
-    link.href = t.href;
-    document.head.append(link);
-    sel.append(new Option(t.id, t.id));
+    document.head.append(scopedSheet(t.css));
+    list.append(el('ui-option', { value: t.id }, t.id));
   }
 }
 
 /** Every example of every component, pattern and block in the catalog, with the files each one loads. */
 async function buildKit() {
-  const catalog = await (await fetch(`${ROOT}kit/catalog.json`)).json();
+  const catalog = JSON.parse(await text(`${ROOT}kit/catalog.json`));
   const layers = [['Components', catalog.components, (x) => x.tag], ['Patterns', catalog.patterns, (x) => x.selector ?? x.id], ['Blocks', catalog.blocks, (x) => x.tag]];
   const css = new Set();
   const js = new Set();
-  // the shells' files load too, since a block's example may hold one; the shells themselves are whole pages and are not drawn
+  // the shells' files load too: the page is one, and a block's example may hold one
   for (const it of [...layers.flatMap(([, items]) => items), ...(catalog.shells ?? [])]) {
     for (const f of it.load?.css ?? []) css.add(f);
     if (it.load?.define) js.add(it.load.define);
     if (it.load?.script) js.add(it.load.script);
   }
-  for (const f of css) {
-    const link = document.createElement('link');
-    link.rel = 'stylesheet';
-    link.href = ROOT + f;
-    document.head.insertBefore(link, document.querySelector('link[href="editor.css"]'));
-  }
+  const before = document.querySelector('link[href="editor.css"]');
+  for (const f of css) document.head.insertBefore(el('link', { rel: 'stylesheet', href: ROOT + f }), before);
   const failed = [];
   await Promise.all([...js].map((f) => import(ROOT + f).catch(() => failed.push(f))));
+  return { layers, failed };
+}
 
-  const kit = $('kit');
+function drawKit({ layers, failed }) {
   kit.textContent = '';
+  let total = 0;
   for (const [title, items, name] of layers) {
-    const sec = document.createElement('section');
-    sec.className = 'kit-layer';
     const shown = items.filter((it) => !SKIP[name(it)]);
-    sec.innerHTML = `<h2>${title} <small>${shown.length}</small></h2><div class="kit-grid"></div>`;
-    const grid = sec.querySelector('.kit-grid');
-    for (const it of items) {
-      if (SKIP[name(it)]) continue;
-      const card = document.createElement('article');
-      card.className = 'kit-item';
-      const h = document.createElement('h3');
-      h.textContent = name(it);
-      card.append(h);
+    total += shown.length;
+    const grid = el('div', { class: 'kit-grid' });
+    for (const it of shown) {
+      const card = el('ui-card', { heading: name(it) });
       for (const ex of it.examples ?? []) {
-        const box = document.createElement('div');
-        box.className = 'kit-ex';
-        const t = document.createElement('div');
-        t.className = 't';
-        t.textContent = ex.title;
-        const m = document.createElement('div');
-        m.className = 'm';
-        m.innerHTML = ex.markup; // the catalog's own examples, from this repo
-        box.append(t, m);
-        card.append(box);
+        const specimen = el('div', { 'data-part': 'specimen' });
+        specimen.innerHTML = ex.markup; // the catalog's own examples, from this repo
+        card.append(el('div', { class: 'kit-ex' }, el('ui-text', { variant: 'caption' }, ex.title), specimen));
       }
       grid.append(card);
     }
-    kit.append(sec);
+    kit.append(el('section', { class: 'kit-layer', 'aria-label': title },
+      el('header', {}, el('ui-text', { variant: 'heading' }, title), el('span', { class: 'count' }, String(shown.length))), grid));
   }
-  if (failed.length) $('ed-msg').textContent = `Could not load: ${failed.join(', ')}`;
+  $('kit-count').textContent = String(total);
+  if (failed.length) say(`Could not load: ${failed.join(', ')}`, 'critical');
 }
 
+const kitFiles = buildKit();
+await Promise.all([buildEditor(), buildThemes()]);
+applyAll();
+
 $('ed-f').addEventListener('input', (e) => { state.F = parseFloat(e.target.value) || 14; applyAll(); });
-$('ed-scheme').addEventListener('change', (e) => { state.scheme = e.target.value; applyAll(); });
-$('ed-theme').addEventListener('change', (e) => { state.theme = e.target.value; applyAll(); });
-$('ed-changed').addEventListener('change', applyAll);
+$('ed-scheme').addEventListener('input', (e) => { state.scheme = e.target.value ?? ''; applyAll(); });
+$('ed-theme').addEventListener('input', (e) => { state.theme = e.target.value ?? ''; applyAll(); });
+$('ed-changed').addEventListener('input', applyAll);
 $('ed-reset').addEventListener('click', () => { state.values.clear(); state.F = 14; state.scheme = ''; state.theme = ''; applyAll(); });
 $('ed-apply').addEventListener('click', () => {
   try {
     const skipped = fromJson($('ed-json').value);
     applyAll();
-    $('ed-msg').textContent = skipped.length ? `Applied; skipped ${skipped.join(', ')}` : 'Applied.';
-  } catch (err) { $('ed-msg').textContent = `Not applied: ${err.message}`; }
+    $('ed-json').value = JSON.stringify(toJson(), null, 2);
+    say(skipped.length ? `Applied; skipped ${skipped.join(', ')}.` : 'Applied.', skipped.length ? 'warning' : 'success');
+  } catch (err) { say(`Not applied: ${err.message}`, 'critical'); }
 });
 $('ed-copy').addEventListener('click', async () => {
-  try { await navigator.clipboard.writeText($('ed-json').value); $('ed-msg').textContent = 'Copied.'; }
-  catch { $('ed-json').select(); $('ed-msg').textContent = 'Selected: copy it by hand.'; }
+  try { await navigator.clipboard.writeText($('ed-json').value); say('Copied.', 'success'); }
+  catch { say('The clipboard was refused: select the text and copy it by hand.', 'warning'); }
 });
 
-await Promise.all([buildEditor(), buildThemes()]);
-applyAll();
-await buildKit();
+drawKit(await kitFiles);

@@ -13,34 +13,65 @@
 <script type="module" src="editor.js"></script>
 </head>
 <body>
-<header class="ed">
-  <h1>Token editor</h1>
-  <p>Every length, type size, radius, cast and duration in the kit is derived from the constants below. Change one, or paste a JSON of them, and the whole kit underneath is drawn again from it. Colour comes from a theme. Nothing here is saved to the repo: copy the JSON to keep a set.</p>
-
-  <div class="ed-bar">
-    <label>Font size F <input id="ed-f" type="number" min="8" max="40" step="1" value="14"> px</label>
-    <label>Scheme <select id="ed-scheme"><option value="">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
-    <label>Theme <select id="ed-theme"><option value="">Default</option></select></label>
-    <label><input id="ed-changed" type="checkbox"> Changed only</label>
-    <button id="ed-reset" type="button">Reset all</button>
-  </div>
-
-  <div id="ed-groups" class="ed-groups" aria-live="polite">Loading the constants…</div>
-
-  <details class="ed-json">
-    <summary>JSON</summary>
-    <p>The changed constants as JSON, with <code>F</code>, <code>scheme</code> and <code>theme</code>. Paste a set and apply it; a name that is not a constant is reported and skipped.</p>
-    <textarea id="ed-json" rows="8" spellcheck="false"></textarea>
-    <div class="ed-row">
-      <button id="ed-apply" type="button">Apply JSON</button>
-      <button id="ed-copy" type="button">Copy</button>
-      <span id="ed-msg" class="ed-msg" role="status"></span>
+<!--
+  What this tries: the system's constants, edited on one page, with the whole kit drawn from them beside the editor.
+  The editor is the kit itself, in the App shell: its sidebar holds the inputs at the system's defaults, and only main,
+  a scope, takes the edited constants, so the inputs never move while you change them. Colour comes from a theme and the
+  scheme, set on the root (a theme's colour roles resolve only there), so they reach the editor too.
+  Found: every geometry group derives again on a scope (`:root, .scope, ui-tier`), so a constant set on main redraws
+  everything inside it, popups too, which inherit from where they sit in the document. The jig block is not drawn: its
+  example throws outside a page of its own.
+-->
+<shell-app>
+  <shell-app-sidebar aria-label="Constants">
+    <div data-part="head" class="ed-head">
+      <ui-text variant="title">Token editor</ui-text>
+      <ui-text variant="caption">Every length, size, radius, cast and duration in the kit derives from these constants. Nothing is saved: copy the JSON to keep a set.</ui-text>
     </div>
-  </details>
-</header>
+    <div data-part="body" class="ed-body">
+      <ui-stack gap="field">
+        <ui-field label="Font size F" help="The scope's font size; every line is in F.">
+          <ui-number id="ed-f" min="8" max="40" step="1" unit="px" value="14"></ui-number>
+        </ui-field>
+        <ui-field label="Scheme">
+          <ui-radio-group id="ed-scheme" value="" aria-label="Scheme">
+            <ui-radio value="">System</ui-radio><ui-radio value="light">Light</ui-radio><ui-radio value="dark">Dark</ui-radio>
+          </ui-radio-group>
+        </ui-field>
+        <ui-field label="Theme" help="Colour, material and a theme's own constants.">
+          <ui-select id="ed-theme" value=""><div data-part="list"><ui-option value="">Default</ui-option></div></ui-select>
+        </ui-field>
+        <ui-stack row gap="row">
+          <ui-switch id="ed-changed">Changed only</ui-switch>
+          <ui-button id="ed-reset" variant="quiet"><ui-icon name="arrow-counter-clockwise"></ui-icon>Reset all</ui-button>
+        </ui-stack>
+      </ui-stack>
 
-<main id="kit" class="kit">
-  <p class="ed-msg">Loading the kit…</p>
-</main>
+      <ui-accordion id="ed-groups" multiple aria-label="Constants by group"></ui-accordion>
+
+      <ui-disclosure class="ed-json">
+        <span data-part="summary">JSON</span>
+        <div data-part="panel">
+          <ui-stack gap="field">
+            <ui-text variant="caption">The changed constants, with F, scheme and theme. Paste a set and apply it; a name that is not a constant is reported and skipped.</ui-text>
+            <ui-textarea id="ed-json" mono rows="10" aria-label="Constants as JSON"></ui-textarea>
+            <ui-stack row gap="row">
+              <ui-button id="ed-apply" variant="primary">Apply JSON</ui-button>
+              <ui-button id="ed-copy"><ui-icon name="copy"></ui-icon>Copy</ui-button>
+            </ui-stack>
+            <div id="ed-msg" class="alert" role="status" hidden><div data-part="body"><p data-part="description"></p></div></div>
+          </ui-stack>
+        </div>
+      </ui-disclosure>
+    </div>
+  </shell-app-sidebar>
+  <header>
+    <ui-text variant="subheading">The kit</ui-text>
+    <span id="kit-count" class="count">0</span>
+  </header>
+  <main id="kit" class="scope kit">
+    <ui-spinner aria-label="Loading the kit"></ui-spinner>
+  </main>
+</shell-app>
 </body>
 </html>
