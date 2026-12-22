@@ -2,7 +2,7 @@
 
 Status: maintained.
 
-One input: the font size **F** of a scope, in px. Every length is a line in F, `a·F + b`. Nothing is rounded: the constants are chosen so lengths are whole pixels at every whole F.
+One input: the font size **F** of a scope, in px. Every length is a line in F, `a·F + b`. Nothing is rounded: the constants are chosen so lengths are whole pixels at every whole F. A shadow is paint and moves no box, so a cast's offsets, blur and spread may be fractional (D82); the casts are generated from the constants of `tokens/elevation/` by `elevationCasts` in `scripts/theme.mjs`.
 
 ## The control
 
