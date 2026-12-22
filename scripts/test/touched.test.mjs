@@ -1,6 +1,10 @@
 // The check of what a pull request touched (scripts/touched.mjs, D237): each kind of path maps to its names, and a path no name covers asks for the full check.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, dirname } from 'node:path';
 import { touchedFrom } from '../touched.mjs';
 
 const names = { files: ['button', 'select', 'templates', 'beforechange', 'block-trigger'], components: ['button', 'select', 'upload'], keys: ['pattern-table', 'block-command', 'shell-app', 'block-trigger', 'block-trigger-handle'] };
@@ -25,4 +29,34 @@ test('a path no name covers asks for the full check, and says which', () => {
     const v = plan('kit/components/button/button.css', f);
     assert.deepEqual([v.mode, v.why], ['full', [f]], f);
   }
+});
+// Each script's direct importers, as `importersOf()` reads them: a shared module stands for every script that imports it, directly or through another (D243).
+const importers = {
+  'kit/core/roving.js': ['kit/components/select/select.js', 'kit/core/popup.js'],
+  'kit/core/popup.js': ['kit/patterns/table/table.js', 'kit/test/harness.js'],
+  'kit/test/harness.js': ['kit/test/button.test.js'],
+  'kit/core/lonely.js': ['kit/test/harness.js'],
+  'kit/core/solo.js': ['kit/components/button/button.js'],
+};
+test('a shared module maps to its importers, transitively; the harness is not walked through, and a module no importer maps asks for the full check', () => {
+  assert.deepEqual(touchedFrom(['kit/core/solo.js'], names, importers), { mode: 'only', names: ['button'], why: [] });
+  assert.deepEqual(touchedFrom(['kit/core/popup.js'], names, importers), { mode: 'only', names: ['pattern-table'], why: [] });
+  assert.deepEqual(touchedFrom(['kit/core/roving.js'], names, importers).names, ['pattern-table', 'select'], 'select directly, the table through popup.js');
+  for (const f of ['kit/core/lonely.js', 'kit/core/unread.js', 'kit/test/harness.js', 'tokens/geometry/geometry.css']) assert.deepEqual(touchedFrom([f], names, importers), { mode: 'full', names: [], why: [f] }, f);
+  assert.deepEqual(touchedFrom(['kit/core/popup.js'], names).why, ['kit/core/popup.js'], 'without the graph, the old rule');
+});
+test('importersOf reads imports by parsing: a commented-out one is none; relative, root-relative, package and literal import() specifiers each resolve', async () => {
+  const { importersOf } = await import('../touched.mjs');
+  const dir = mkdtempSync(join(tmpdir(), 'affine-importers-'));
+  try {
+    const put = (f, text) => { mkdirSync(dirname(join(dir, f)), { recursive: true }); writeFileSync(join(dir, f), text); };
+    put('kit/core/a.js', 'export const a = 1;\n');
+    put('kit/core/b.js', "export { a } from './a.js';\n");
+    put('kit/components/x/x.js', "import { a } from '../../core/a.js';\n// import '../../core/c.js';\n/* import('../../core/c.js') */\nconst s = \"import '../../core/c.js'\";\nexport const x = () => import('../../core/b.js');\n");
+    put('site/s.js', "import { a } from '@affine-ui/kit/core/a.js';\nimport '/kit/core/b.js';\n");
+    spawnSync('git', ['init', '-q'], { cwd: dir });
+    const g = await importersOf(dir);
+    if (!g) return; // esbuild is not installed: the static check says so
+    assert.deepEqual(Object.fromEntries(Object.entries(g).map(([k, v]) => [k, [...v].sort()]).sort()), { 'kit/core/a.js': ['kit/components/x/x.js', 'kit/core/b.js', 'site/s.js'], 'kit/core/b.js': ['kit/components/x/x.js', 'site/s.js'] });
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });
