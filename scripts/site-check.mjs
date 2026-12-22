@@ -41,10 +41,34 @@ export const HEADS = {
   'cast-layers': ['Layer', 'Drop', 'Blur', 'Spread', 'Light', 'Dark'], paint: ['Token', 'Value', 'Note'], 'theme-sets': ['Input', 'What it sets'], 'theme-inputs': ['Theme', 'Input', 'Value', 'Reason'],
   // the Compose tab, from compose/registry.json
   'compose-edits': ['Command', 'Function', 'Line', 'What it does'], 'compose-reads': ['Command', 'Function', 'Line', 'What it does'], 'compose-history': ['Command', 'Function', 'Line', 'What it does'], 'compose-steps': ['Step', 'Undone by', 'Arguments', 'What it does'], 'compose-types': ['Type', 'Shape', 'What it is'],
+  // the Functions page, from site/functions.mjs and the sources it names
+  'commands': ['Command', 'Package', 'What it does'], 'fn-state': ['Function', 'Import from', 'What it does'], 'fn-markup': ['Function', 'Import from', 'What it does'], 'fn-page': ['Function', 'Import from', 'What it does'], 'fn-agent': ['Function', 'Import from', 'What it does'], 'fn-compose': ['Function', 'Import from', 'What it does'], 'fn-check': ['Function', 'Import from', 'What it does'], 'fn-author': ['Function', 'Import from', 'What it does'], 'tools': ['Tool', 'Given by', 'Takes', 'What it does'], 'formats': ['Format', 'Where', 'What it holds', 'Read by'], 'fn-roadmap': ['Function', 'What it would do', 'Why'],
 };
 
 /** A line such as `4F - 26` or `F - 9` at a text size F, read by a pattern of its own (the page's evaluator reads the formulas). */
 export const lineAt = (line, F) => { const m = /^\s*(\d*)\s*F\s*(?:([-+])\s*(\d+))?\s*$/.exec(String(line).replace(/ − /g, ' - ')); if (!m) return null; return (m[1] === '' ? 1 : Number(m[1])) * F + (m[2] ? (m[2] === '-' ? -1 : 1) * Number(m[3]) : 0); };
+/** A function's name and parameters as the Functions page prints them, read from its header line by patterns of its own (site/pages.mjs walks the characters): a class or a constant is its name, null a name the text does not export. */
+export const headerTwin = (src, name) => {
+  const line = src.split('\n').find((l) => new RegExp(`^export (async )?(function|const|class) ${name}(?![\\w$])`).test(l));
+  if (!line) return null;
+  const bare = line.replace(/\/\*.*?\*\/ ?/g, '').replace(/([{,] \w+) = \(\w+\) => [^,}]+?(?=,| \})/g, '$1').replace(/([{,] \w+): (?:\[\w+\]|\w+)/g, '$1');
+  const m = /^export (?:async )?(?:function \w+|const \w+ = (?:async )?)(\(.*?\))(?: \{$| \{ | =>)/.exec(bare);
+  return m && !/^export class/.test(line) ? name + m[1].replace(/ = (?:\(\{\}\)|\{\}|new \w+\([^)]*\)|\w+\([^)]*\)|'[^']*'|[\w.]+)/g, '') : name;
+};
+/** What the Functions page's words (site/functions.mjs) get wrong of the source: a function its module does not export, an export of kit/core neither listed nor left out, one both, a left-out name that is gone, and a command flag no usage line names. */
+export const functionProblems = (f) => {
+  const out = [], listed = {};
+  for (const m of f.groups.flatMap((g) => g.modules)) for (const n of Object.keys(m.list)) { (listed[m.src] ??= []).push(n); if (!headerTwin(f.sources[m.src] ?? '', n)) out.push(`${m.src} exports no ${n}`); }
+  for (const [file, src] of Object.entries(f.sources)) {
+    if (!file.startsWith('kit/core/')) continue;
+    const names = [...src.matchAll(/^export (?:async )?(?:function\*?|const|class|let) ([\w$]+)/gm)].map((m) => m[1]), left = f.leftOut[file];
+    for (const n of names) { const a = (listed[file] ?? []).includes(n), b = left === true || (left ?? []).includes(n); if (a === b) out.push(`${file}: ${n} is ${a ? 'listed and left out' : 'neither listed nor left out'}`); }
+    if (Array.isArray(left)) for (const n of left) if (!names.includes(n)) out.push(`${file}: ${n} is left out and not exported`);
+  }
+  for (const file of Object.keys(f.leftOut)) if (!(file in f.sources)) out.push(`${file} is left out and not there`);
+  for (const c of f.commands) for (const [flag] of c.run.matchAll(/--[a-z]+/g)) if (!f.usage.includes(flag)) out.push(`${c.run}: no command has ${flag}`);
+  return out;
+};
 /** The first sentence of a summary, cut by its own rule. */
 const sentence = (text) => String(text ?? '').split(/(?<=[.!?])\s/)[0];
 const strip = (text) => String(text ?? '').replace(/`/g, '');
@@ -131,7 +155,7 @@ const styled = (markup, value, name = 'style') => markup.replace(/^(<[^>]*?)>/, 
 
 /** The routes and tables the manifests call for, derived here a second time: `{ path: { page, tables: { id: rows } } }`. A `null` cell is a figure the browser line probes against the live tokens.
  *  It never reads `data.index` (L-020): every index row's name, summary, status, layer and path, and each head's summary, come from the manifests and registries. It does read `data.catalog`, which is built from the index's `m`; `check` holds each item's `m` to the registry's own (L-022). */
-export function expected({ catalog, components, patterns, blocks, shells, tokens, version, news = [], stories = [], prototypes = [], palettes = {}, materials = [], reliefs = [], themes = [], themeType = '', compose = null }) {
+export function expected({ catalog, components, patterns, blocks, shells, tokens, version, news = [], stories = [], prototypes = [], palettes = {}, materials = [], reliefs = [], themes = [], themeType = '', compose = null, functions = null }) {
   const out = {};
   const keep = (o) => Object.fromEntries(Object.entries(o).filter(([, rows]) => rows.length).map(([id, rows]) => {
     const from = DROP.includes(id) ? HEADS[id].map((_, j) => j).filter((j) => !rows.every((r) => r[j] === '')) : HEADS[id].map((_, j) => j);
@@ -350,6 +374,17 @@ export function expected({ catalog, components, patterns, blocks, shells, tokens
     const ex = compose.example;
     const stepsOf = () => (compose.ops ?? []).map((op) => [op.name, op.inverse ?? '', Object.keys(op.args?.properties ?? {}).map((k) => ((op.args.required ?? []).includes(k) ? k : `${k}?`)).join(', '), once('compose-steps', op.summary ?? '')]);
     out['/compose'] = { page: info('Compose', 'Compose', LAYERS.compose, { codes: ex ? [ex.lines.join('\n'), JSON.stringify(ex.document, null, 2), ex.show.markup] : [] }), tables: keep({ 'compose-types': typesTable, 'compose-edits': rowsOf('compose-edits', (c) => c.effect === 'edit'), 'compose-reads': rowsOf('compose-reads', (c) => c.effect === 'read'), 'compose-history': rowsOf('compose-history', (c) => c.effect !== 'edit' && c.effect !== 'read'), 'compose-steps': stepsOf() }) };
+  }
+  if (functions) {
+    once = printOnce();
+    once('head', LAYERS.functions);
+    for (const t of functions.ways) once('ways', t);
+    const rows = { commands: functions.commands.map((c) => [c.run, c.from, once('commands', c.what)]) };
+    for (const g of functions.groups) rows[g.id] = g.modules.flatMap((m) => Object.keys(m.list).map((n) => [headerTwin(functions.sources[m.src], n) ?? `(${n} is not exported by ${m.src})`, m.from, once(g.id, m.list[n])]));
+    rows.tools = functions.tools.map((t) => { const need = t.inputSchema.required ?? []; return [t.name, t.by, Object.keys(t.inputSchema.properties ?? {}).map((k) => (need.includes(k) ? k : `${k}?`)).join(', '), once('tools', sentence(t.description))]; });
+    rows.formats = functions.formats.map((f) => [f.name, f.at, once('formats', f.holds), f.read]);
+    rows['fn-roadmap'] = functions.roadmap.map((r) => [r.name, once('fn-roadmap', r.does), once('fn-roadmap', r.why)]);
+    out['/functions'] = { page: info('Functions', 'Functions', LAYERS.functions, { codes: functions.payloads.flatMap((p) => p.texts.map((t) => t.text)) }), tables: keep(rows) };
   }
   // home
   const height = tokens.find((g) => g.id === 'control')?.derived.find((d) => d.name === '--control-height');
@@ -919,6 +954,12 @@ export async function siteStatic({ check, derived }) {
   };
   const sp = await storyProblems(data.stories);
   check(!sp.length, `site: every story's code, specimens and live markup pass the validator and name files that exist (${data.stories.length} stories)`, `${sp.slice(0, 4).join('; ')}. The stories are site/stories/*.mjs`);
+  const fnBad = functionProblems(data.functions), fnWith = (o) => functionProblems({ ...data.functions, ...o });
+  check(!fnBad.length, 'site: the Functions page names only functions and flags the source has, and every export of kit/core is listed or left out on purpose', `${fnBad.slice(0, 5).join('; ')}. The words are site/functions.mjs`);
+  const fnCases = [['a function that is gone', fnWith({ sources: { ...data.functions.sources, 'kit/core/toast.js': '' } }), 'exports no toast'], ['a new export', fnWith({ sources: { ...data.functions.sources, 'kit/core/toast.js': `${data.functions.sources['kit/core/toast.js']}\nexport const brandNew = 1;` } }), 'brandNew is neither'],
+    ['a left-out name that is gone', fnWith({ leftOut: { ...data.functions.leftOut, 'kit/core/jsx.js': ['Fragment', 'Gone'] } }), 'Gone is left out and not exported'], ['a listed name left out too', fnWith({ leftOut: { ...data.functions.leftOut, 'kit/core/toast.js': true } }), 'toast is listed and left out'], ['a flag no command has', fnWith({ commands: [{ run: 'x --nowhere', from: '', what: '' }] }), 'no command has --nowhere']];
+  const fnMissed = fnCases.filter(([, got, want]) => !got.some((g) => g.includes(want))).map(([w]) => w);
+  check(!fnMissed.length, `site: the Functions line catches each fault in its fixtures (${fnCases.map(([w]) => w).join(', ')})`, `not caught: ${fnMissed.join(', ')}. functionProblems in scripts/site-check.mjs`);
   const badSample = [{ slug: 'x', title: 'x', summary: 'x', parts: [{ blocks: [{ code: { kind: 'html', validate: 'fragment', title: 't', text: '<ui-button variant="huge">x</ui-button>' } }, { code: { kind: 'html', files: true, title: 'f', text: '<link rel="stylesheet" href="kit/nowhere.css">' } }] }] }];
   const badLink = await storyProblems([{ slug: 'z', title: 'z', summary: 'z', parts: [{ blocks: [{ link: { to: '/components/nothing', text: 'x' } }, { link: { to: '/components/button', text: '' } }] }] }]);
   check(badLink.length === 2 && badLink[0].includes('no page of the site') && badLink[1].includes('no words'), 'site: the story rules catch, in a fixture, a link to a page that is not a route and a link with no words', `got ${badLink.length} problems: ${badLink.join('; ')}`);
@@ -1162,6 +1203,7 @@ export const SIZE_TWIN = {
   casts: ['wide', 'hug', 'hug', 'hug', 'hug', 'fill'], materials: ['wide', 'wide', 'wide', 'wide', 'fill'], reliefs: ['name', 'name', 'fill'], 'cast-layers': ['fill', 'hug', 'hug', 'hug', 'wide', 'wide'],
   paint: ['token', 'widest', 'fill'], 'theme-sets': ['name', 'fill'], 'theme-inputs': ['name', 'name', 'wide', 'fill'],
   'compose-edits': ['name', 'name', 'fill', 'fill'], 'compose-reads': ['name', 'name', 'fill', 'fill'], 'compose-history': ['name', 'name', 'fill', 'fill'], 'compose-steps': ['name', 'name', 'fill', 'fill'], 'compose-types': ['name', 'fill', 'fill'],
+  'commands': ['fill', 'name', 'fill'], 'fn-state': ['fill', 'wider', 'fill'], 'fn-markup': ['fill', 'wider', 'fill'], 'fn-page': ['fill', 'wider', 'fill'], 'fn-agent': ['fill', 'wider', 'fill'], 'fn-compose': ['fill', 'wider', 'fill'], 'fn-check': ['fill', 'wider', 'fill'], 'fn-author': ['fill', 'wider', 'fill'], 'tools': ['hug', 'name', 'name', 'fill'], 'formats': ['name', 'fill', 'fill', 'name'], 'fn-roadmap': ['wider', 'fill', 'fill'],
 };
 /** A table's modes as spans, `[beside, folded]`, by the rule written a second time; a list it cannot resolve gives its problem as a string instead. */
 export const spansTwin = (modes) => {
@@ -1200,7 +1242,7 @@ export function spanProblems(html) {
   return out;
 }
 /** The pages the grid walk visits at every width: Home, the component index, two component sheets, a pattern, a block, the shell, a token group and each story. */
-export const GRID_PAGES = ['/', '/components', '/components/button', '/components/tabs', '/patterns/sheet', '/blocks/index', '/shells/app', '/tokens/control', '/tokens/elevation', '/materials', '/themes', '/stories/every-length', '/stories/manifest', '/stories/start', '/stories/install-and-theme', '/stories/colour-by-role', '/stories/three-tiers', '/stories/matrix', '/prototypes'];
+export const GRID_PAGES = ['/', '/components', '/components/button', '/components/tabs', '/patterns/sheet', '/blocks/index', '/shells/app', '/tokens/control', '/tokens/elevation', '/materials', '/themes', '/functions', '/stories/every-length', '/stories/manifest', '/stories/start', '/stories/install-and-theme', '/stories/colour-by-role', '/stories/three-tiers', '/stories/matrix', '/prototypes'];
 export const GRID_WIDTHS = [320, 380, 600, 768, 820, 1024, 1280, 1600, 2000];
 
 /** The page's twelve columns, computed from the live sheet and checked against what a person sees: in the page. For every route it returns `{ path, bad, n, parts }`: the places where something does not start or end where the grid says (tolerance 1/16px), how many elements it measured and in how many parts.

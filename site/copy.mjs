@@ -14,6 +14,7 @@ export const LAYERS = {
   materials: 'What a surface is made of, set by the nearest data-material: its relief takes a ground, an edge, a cast and a backdrop from it, and no box moves.',
   themes: 'Named sets of the system\'s inputs, each built into a stylesheet of its own: colour families, a material, and any constant a theme changes.',
   compose: 'A design as a document, changed one line at a time: every command of `@affine-ui/compose`, from its registry, with the function the typed API gives it.',
+  functions: 'The commands and functions the packages give, the shapes data travels in, and what could come next.',
   prototypes: 'Trials of an idea on the kit, before it is decided: none is part of the system, and nothing here depends on one.',
 };
 
@@ -53,6 +54,7 @@ export const TABS = [
   { label: 'Materials', path: '/materials', under: ['materials'] },
   { label: 'Themes', path: '/themes', under: ['themes'] },
   { label: 'Compose', path: '/compose', under: ['compose'] },
+  { label: 'Functions', path: '/functions', under: ['functions'] },
   { label: 'Stories', path: '/stories', under: ['stories'] },
   { label: 'Prototypes', path: '/prototypes', under: ['prototypes'] },
 ];
