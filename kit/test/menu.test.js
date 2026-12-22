@@ -234,6 +234,36 @@ await test('ui-menu: a submenu near the viewport\'s bottom slides up to end at i
   near(right.level, 0, 'mid-page at the right edge: its first row level with its item, not slid to the bottom');
 });
 
+// The gap "a submenu flipped to the end side keeps its chevron pointing to the start": the chevron points where its open submenu is drawn, read from the screen (the glyph's
+// own box against its svg's: the caret's ink lies on the side it points to), at its default side and flipped by the room, in both directions; closed it points to the default side again.
+const chevronPoints = (item) => { const svg = item.querySelector(':scope > [data-part="chevron"] > svg'), a = r(svg), b = r(svg.querySelector('path')), d = (b.left + b.right) / 2 - (a.left + a.right) / 2; return d > 0.1 ? 'right' : d < -0.1 ? 'left' : 'none'; };
+const subSide = (s, item) => (r(s).left >= r(item).right - 0.5 ? 'right' : r(s).right <= r(item).left + 0.5 ? 'left' : 'over');
+for (const dir of ['ltr', 'rtl']) await test(`ui-menu: ${dir}: a submenu's chevron points to the side its submenu is drawn on, at its own side and flipped by the room, and again after a resize while open`, async () => {
+  const end = dir === 'ltr' ? 'right' : 'left', start = dir === 'ltr' ? 'left' : 'right';
+  const make = (at) => `<div class="scope" dir="${dir}" style="font-size:14px"><ui-button id="t" style="position:fixed;${at}">Edit</ui-button><ui-menu id="m" for="t"><ui-menu-item>Cut the selection</ui-menu-item><ui-menu-item id="send">Send to<ui-menu id="s"><ui-menu-item>Mail</ui-menu-item><ui-menu-item>Chat</ui-menu-item></ui-menu></ui-menu-item></ui-menu></div>`;
+  const places = [[`top:200px;${start}:300px;`, end, 'mid-page'], [`top:200px;${end}:4px;`, start, 'at the end edge'], [`bottom:12px;${end}:6px;`, start, 'at the bottom corner of the end edge']];
+  for (const [at, want, where] of places) {
+    const w = await mount(make(at));
+    $('m').open = true; await settle(w);
+    eq(chevronPoints($('send')), end, `${where}: closed, the chevron points to the ${end}, the submenu's own side`);
+    $('s').open = true; await settle(w); await frames();
+    eq([subSide($('s'), $('send')), chevronPoints($('send'))], [want, want], `${where}: the submenu is drawn on the ${want} and its chevron points there`);
+    $('s').open = false; await settle(w); await frames();
+    eq(chevronPoints($('send')), end, `${where}: closed again, it points to the ${end}`);
+    $('m').open = false; await settle(w);
+  }
+  // Open mid-page, then the trigger moves to the end edge and the window says it resized: the submenu flips, and the chevron with it.
+  const w = await mount(make(`top:200px;${start}:300px;`));
+  $('m').open = true; await settle(w);
+  $('s').open = true; await settle(w); await frames();
+  eq(chevronPoints($('send')), end, 'open mid-page: it points to its own side');
+  $('t').style.removeProperty(start); $('t').style.setProperty(end, '4px'); // property by property: the trigger's inline anchor-name stays
+  window.dispatchEvent(new Event('resize'));
+  await frames(); await settle(w); await frames();
+  eq([subSide($('s'), $('send')), chevronPoints($('send'))], [start, start], `moved to the end edge while open: the submenu flipped and its chevron points to it`);
+  $('m').open = false; await settle(w);
+});
+
 await test('ui-menu: openAt places it at the point, slid inside the viewport, with no anchor; Escape gives focus back to what had it', async () => {
   const w = await mount(menu());
   const m = $('m');
