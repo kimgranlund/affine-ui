@@ -104,6 +104,20 @@ await test('conformance: what an open modal dialog hides is not shown to the gat
   host.remove();
 });
 
+// Two stacked modals (gap: the exemption took the first open modal in document order, not the top one): the lower is inert under the upper.
+await test('conformance: of two stacked modal dialogs only the top one is shown to the gate, opened in document order or against it', async () => {
+  const host = hostIn();
+  try {
+    host.innerHTML = '<dialog id="first" aria-label="First"><t-conf id="in-first"></t-conf></dialog><dialog id="second" aria-label="Second"><t-conf id="in-second"></t-conf></dialog>';
+    const [first, second] = host.querySelectorAll('dialog');
+    first.showModal(); second.showModal();
+    eq(roles(host), ['<t-conf#in-second> (button) has no name'], 'the second opened last, on top: its fault is reported, the first\'s, under it, is not');
+    second.close(); first.close();
+    second.showModal(); first.showModal();
+    eq(roles(host), ['<t-conf#in-first> (button) has no name'], 'the first opened last, on top: its fault is reported, the second\'s, under it, is not');
+  } finally { host.querySelectorAll('dialog').forEach((d) => d.close()); host.remove(); }
+});
+
 await test('conformance: tab stops are counted, and focus that draws nothing is found', async () => {
   const host = hostIn();
   host.innerHTML = '<t-conf>A</t-conf><t-conf>B</t-conf>';
@@ -113,7 +127,7 @@ await test('conformance: tab stops are counted, and focus that draws nothing is 
   host.innerHTML = '<t-conf class="bare">A</t-conf>';
   host.previousElementSibling.focus();
   await drive([{ press: 'Tab' }]);
-  eq(focusShown(host), 'focus is on <t-conf>, which draws no outline, and nothing is :state(active)', 'no outline');
+  eq(focusShown(host), 'focus is on <t-conf>, which draws no outline, and no :state(active) element is where focus is', 'no outline');
   host.innerHTML = '<t-conf>A</t-conf>';
   host.previousElementSibling.focus();
   await drive([{ press: 'Tab' }]);
@@ -121,16 +135,60 @@ await test('conformance: tab stops are counted, and focus that draws nothing is 
 });
 stage.replaceChildren();
 
-// The caret-focus exemption (L-074): a focused element that is editable, inside an element with :state(caret-focus), draws its focus as the caret.
-await test('conformance: focus shown by the caret passes only for an editable element inside :state(caret-focus)', async () => {
+// The caret-focus exemption (L-074): the field of an element with :state(caret-focus), its first text part, editable, draws its focus as the caret.
+const CARET_FAULT = (tag) => `focus is on <${tag}>, which draws no outline, and no :state(active) element is where focus is`;
+await test('conformance: focus shown by the caret passes only for the field of :state(caret-focus): its first text part, editable; another editable inside it is a fault', async () => {
   if (!customElements.get('t-caret')) customElements.define('t-caret', class extends HTMLElement { constructor() { super(); this.attachInternals().states.add('caret-focus'); } });
   const host = hostIn();
-  host.innerHTML = '<t-caret><span id="e" tabindex="0" contenteditable="plaintext-only" style="outline:none">text</span><span id="n" tabindex="0" style="outline:none">no caret</span></t-caret>';
+  host.innerHTML = '<t-caret><span><span id="e" data-part="text" tabindex="0" contenteditable="plaintext-only" style="outline:none">text</span></span><span id="s" tabindex="0" contenteditable="plaintext-only" style="outline:none">stray</span><span id="n" tabindex="0" style="outline:none">no caret</span></t-caret>';
   host.querySelector('#e').focus();
-  eq(focusShown(host), null, 'an editable element inside the state draws focus as its caret');
+  eq(focusShown(host), null, 'the field, the first text part, editable, inside the state draws focus as its caret');
+  host.querySelector('#s').focus();
+  eq(focusShown(host), CARET_FAULT('span'), 'an editable element inside the state that is not its field is a fault');
   host.querySelector('#n').focus();
-  eq(focusShown(host), 'focus is on <span>, which draws no outline, and nothing is :state(active)', 'a non-editable element inside the state is a fault');
-  host.innerHTML = '<div><span id="e" tabindex="0" contenteditable="plaintext-only" style="outline:none">text</span></div>';
+  eq(focusShown(host), CARET_FAULT('span'), 'a non-editable element inside the state is a fault');
+  host.innerHTML = '<div><span id="e" data-part="text" tabindex="0" contenteditable="plaintext-only" style="outline:none">text</span></div>';
   host.querySelector('#e').focus();
-  eq(focusShown(host), 'focus is on <span>, which draws no outline, and nothing is :state(active)', 'an editable element outside the state is a fault');
+  eq(focusShown(host), CARET_FAULT('span'), 'an editable element outside the state is a fault');
+  host.remove();
+});
+
+// The active exemption: an item with :state(active) draws focus only where focus is (gap: any :state(active) in the host passed, wherever focus was).
+await test('conformance: :state(active) shows focus only on the focused element, an ancestor of it, or what its aria-activedescendant names', async () => {
+  if (!customElements.get('t-act')) customElements.define('t-act', class extends HTMLElement { static observedAttributes = ['data-active']; #i = this.attachInternals(); attributeChangedCallback() { if (this.hasAttribute('data-active')) this.#i.states.add('active'); else this.#i.states.delete('active'); } });
+  const host = hostIn();
+  const at = (html, focus) => { host.innerHTML = html; host.querySelector(focus).focus(); return focusShown(host); };
+  const bare = 'tabindex="0" style="outline:none"';
+  eq(at(`<span id="f" ${bare}>here</span><t-act data-active>elsewhere</t-act>`, '#f'), CARET_FAULT('span'), 'an active item beside focus, not named by it, is a fault');
+  eq(at(`<span id="f" ${bare} aria-activedescendant="other">here</span><t-act id="x" data-active>elsewhere</t-act><span id="other">o</span>`, '#f'), CARET_FAULT('span'), 'an aria-activedescendant that names another element is a fault');
+  eq(at(`<t-act id="f" data-active ${bare}>here</t-act>`, '#f'), null, 'the focused element is the active one');
+  eq(at(`<t-act data-active><span id="f" ${bare}>cell</span></t-act>`, '#f'), null, 'focus is inside the active one (a row whose cell has focus)');
+  eq(at(`<div aria-activedescendant="x"><span id="f" ${bare}>text</span></div><t-act id="x" data-active>row</t-act>`, '#f'), null, 'an ancestor of focus names the active one by aria-activedescendant');
+  eq(at(`<span id="f" ${bare} aria-activedescendant="x">text</span><t-act id="x" data-active>row</t-act>`, '#f'), null, 'the focused element names the active one by aria-activedescendant');
+  host.remove();
+});
+
+// The popup cases (gap: no driver opened a popover, so a reach case measured it closed): an `open` case is reached only when its popup is drawn.
+class TPop extends HTMLElement {
+  static shows = true;
+  internals = this.attachInternals();
+  connectedCallback() {
+    this.internals.role = 'button';
+    if (!this.hasAttribute('tabindex')) this.tabIndex = 0;
+    this.addEventListener('keydown', (e) => { if (e.key !== 'Enter') return; e.preventDefault(); this.internals.states.add('open'); if (this.constructor.shows) this.querySelector('[popover]').showPopover(); });
+  }
+}
+customElements.define('t-pop', TPop);
+customElements.define('t-pop-shut', class extends TPop { static shows = false; });
+await test('conformance: an open case whose state is set but whose popup is not drawn throws; one whose popup is drawn is reached', async () => {
+  const reach = async (tag) => {
+    const m = { id: 'pop', tag, props: [], example: `<${tag}>Go<div popover="manual">Panel</div></${tag}>`, states: [{ name: 'open', means: 'open', reach: 'Enter', drive: { keys: ['Enter'] } }] };
+    const c = cases(m).find((x) => x.state === 'open');
+    const host = hostIn();
+    host.innerHTML = c.html;
+    const root = host.querySelector(c.root);
+    try { await apply(c, root, { drive, host }); return [root.matches(':state(open)'), 'reached']; } catch (e) { return [root.matches(':state(open)'), /did not produce/.test(e.message) ? 'threw' : e.message]; } finally { host.querySelectorAll(':popover-open').forEach((p) => p.hidePopover()); host.remove(); document.querySelectorAll('span[data-paint]').forEach((s) => s.remove()); }
+  };
+  eq(await reach('t-pop'), [true, 'reached'], 'the state set and the popover drawn: reached');
+  eq(await reach('t-pop-shut'), [true, 'threw'], 'the state set and the popover closed: the driver did not produce it');
 });

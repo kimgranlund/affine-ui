@@ -1,4 +1,4 @@
-// The conformance gate, as a page module (it imports nothing, like cases.js): what scripts/check.mjs runs, per engine, for every component, block and private component whose
+// The conformance gate, as a page module (it imports only the kit's own top-modal helper, kit/core/modal.js, which imports nothing): what scripts/check.mjs runs, per engine, for every component, block and private component whose
 // manifest has `a11y.keymap` (kit/manifest.ts, KeyRow), and what kit/test/conformance.test.js proves on fixtures.
 //
 //   frame(host)                              a stop before and a stop after the host (spans with tabindex 0, data-conf), made once.
@@ -15,8 +15,12 @@
 //                                            so check.mjs can read the name from Chromium's tree as well.
 //   tabStops(host, drive)                    the number of Tab stops inside the host, counted with trusted Tab from the stop before.
 //   focusShown(host)                         a fault when focus is in the host and neither it nor an ancestor inside the host draws an outline,
-//                                            and no element in the host is :state(active); else null. An editable element focused inside an
-//                                            element with :state(caret-focus) passes: that layer draws its focus as the caret (block-command's field).
+//                                            and no :state(active) element is where focus is: the focused element, an ancestor of it, or the
+//                                            element its or an ancestor's aria-activedescendant names; else null. The field of an element with
+//                                            :state(caret-focus) passes when it holds focus: its first text part ([data-part="text"], input or
+//                                            textarea), editable, draws its focus as the caret (block-command's field); any other element does not.
+
+import { topModal } from '../core/modal.js';
 
 /** Roles whose name the author must give, or that come from content (ARIA 1.2, "name required"). */
 export const NEEDS_NAME = new Set(['button', 'checkbox', 'combobox', 'dialog', 'alertdialog', 'grid', 'link', 'listbox', 'menuitem', 'menuitemcheckbox', 'menuitemradio', 'option', 'radio', 'radiogroup', 'slider', 'spinbutton', 'switch', 'tab', 'tabpanel', 'textbox', 'tree', 'treegrid', 'treeitem']);
@@ -51,8 +55,10 @@ const textOf = (el) => {
   walk(el);
   return t.replace(/\s+/g, ' ').trim();
 };
-// An element outside an open modal dialog is out of the accessibility tree (Chromium ignores it), as one in [inert] is (L-092).
-const blockedByModal = (el) => { const modal = el.ownerDocument.querySelector('dialog:modal'); return !!modal && !modal.contains(el); };
+// An element outside the top open modal dialog is out of the accessibility tree (Chromium ignores it), as one in [inert] is (L-092). The top one, not the
+// first in document order: of two stacked modals the lower is inert under the upper, so its faults are hidden and the upper's shown. topModal takes the
+// innermost open modal that holds focus (the browser moves focus into the one it opens), else the last open one in document order.
+const blockedByModal = (el) => { const modal = topModal(el.ownerDocument); return !!modal && !modal.contains(el); };
 const shown = (el) => el.checkVisibility({ visibilityProperty: true }) && !el.closest('[aria-hidden="true"], [inert]') && !blockedByModal(el);
 
 /** The accessible name, by the accname order as far as the kit needs it: aria-labelledby, aria-label, labels, then content for a role named by it. Never title. */
@@ -129,9 +135,14 @@ export function focusShown(host) {
   const a = doc.activeElement;
   if (!a || !host.contains(a)) return null;
   for (let el = a; el && host.contains(el); el = el.parentElement) { const st = getComputedStyle(el); if (st.outlineStyle !== 'none' && parseFloat(st.outlineWidth) > 0) return null; }
-  if (host.querySelector(':state(active)')) return null;
-  if ((a.isContentEditable || a.matches('input, textarea')) && a.parentElement?.closest(':state(caret-focus)') && host.contains(a.parentElement.closest(':state(caret-focus)'))) return null;
-  return `focus is on <${a.localName}>, which draws no outline, and nothing is :state(active)`;
+  // An active item draws focus only where focus is: the focused element, an ancestor of it (a row whose cell has focus), or the item an aria-activedescendant names.
+  const named = new Set();
+  for (let el = a; el && host.contains(el); el = el.parentElement) for (const id of (el.getAttribute('aria-activedescendant') ?? '').split(/\s+/).filter(Boolean)) named.add(id);
+  if ([...host.querySelectorAll(':state(active)')].some((x) => x === a || x.contains(a) || (x.id && named.has(x.id)))) return null;
+  // The caret draws the focus of the state's field only: its first text part, editable. Another editable inside the state draws nothing.
+  const caret = a.parentElement?.closest(':state(caret-focus)');
+  if (caret && host.contains(caret) && (a.isContentEditable || a.matches('input, textarea')) && caret.querySelector('[data-part="text"], input, textarea') === a) return null;
+  return `focus is on <${a.localName}>, which draws no outline, and no :state(active) element is where focus is`;
 }
 
 /** The faults of `expect` against the mount now. `changes` is the count heard during the keys. */
