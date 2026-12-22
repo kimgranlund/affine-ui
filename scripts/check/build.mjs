@@ -10,6 +10,7 @@ import { catalog } from '../build/catalog.mjs';
 import { siteData, siteAssets } from '../build/site-data.mjs';
 import { outputs, buildPackages, build, buildDiffers, GENERATED } from '../build/outputs.mjs'; // the generated files, not in git (D63)
 import { stripJs } from '../strip.mjs';
+import { jigBundle } from '../build/bundles.mjs';
 import { section, check } from './shared.mjs';
 
 /** What a build module may export that ends in Problems: a guard the build itself throws on (siteHtml refuses a page script it cannot inline), not a rule of the check. */
@@ -46,6 +47,7 @@ section('build');
   const first = await build({ make: planned }); // writes each file whose bytes differ; every later section reads what it wrote
   await buildPackages({ rows: planned, built: first }); // dist/packages/<name>/ (D123): the rows `build` just wrote, only pruned; read by the packages section
   for (const [path, r] of Object.entries(first)) if (r.error) check(false, `${path} builds`, r.error.message.split('\n')[0]);
+  jigBundle.forget(); // or the second build would compare the first one's kept bundle with itself
   const again = await build({ write: async () => {} }); // a second build, in memory
   const differs = await buildDiffers((path) => read(path).catch(() => null), again);
   check(!differs.length, `the build is deterministic: each of the ${GENERATED.length} generated files it wrote equals a second build in memory`, `${differs.join(', ')}: a generator in scripts/build/ reads something besides the source (the clock, a directory's order, a random number), or build() did not write it`);

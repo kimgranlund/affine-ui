@@ -1,4 +1,4 @@
-// A static file server for the demo and the browser tests, node scripts/serve.mjs [port]. It also builds the test kit, /kit/test/kit.iife.js, once per server,
+// A static file server for the demo and the browser tests, node scripts/serve.mjs [port]. It also builds the test kit, /kit/test/kit.iife.js, and builds it again after a source changes,
 // and answers POST /api/model, one model request with the key from its environment (model-route.mjs); `npm run serve` loads .env into that environment
 // (Node's --env-file-if-exists, D242): the server process reads the file, and nothing prints from it.
 // The generated files are not in git (D63): run as a command, it builds every one first, then answers the site, the built demo and the jig from the source at each request.
@@ -21,9 +21,8 @@ export const freshPage = (fn) => new Promise((resolve, reject) => execFile(proce
 /** The built pages a live server answers from the source at each request, by path. The root is always live; `check`'s server reads the demo and the jig from what its build wrote, since a child process per request is too slow for its bounds. */
 export const LIVE = { '/demo/dist/demo.html': 'demoHtml', '/jig/dist/jig.html': 'jigHtml' };
 
-/** `live`: answer LIVE's pages from the source too (the command does). `fresh(fn)` makes one; a fixture passes its own. */
-export function serve(port = 0, { live = false, fresh = freshPage } = {}) {
-  let kit; // built once per server, on the first request
+/** `live`: answer LIVE's pages from the source too (the command does). `fresh(fn)` makes one; a fixture passes its own. `bundle()` makes the test kit; a fixture passes its own. */
+export function serve(port = 0, { live = false, fresh = freshPage, bundle = testKit } = {}) {
   const server = createServer(async (req, res) => {
     const path = normalize(decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname)).replace(/^(\.\.[/\\])+/, '');
     // The root is the site, live: what `npm run build` would write to site/dist/site.html, from the source as it is now. A failure is shown, not hidden behind the last build.
@@ -41,8 +40,8 @@ export function serve(port = 0, { live = false, fresh = freshPage } = {}) {
       return;
     }
     if (path === '/kit/test/kit.iife.js') {
-      try { kit ??= testKit(); const body = await kit; res.writeHead(200, { 'content-type': 'text/javascript' }); res.end(body); }
-      catch (error) { kit = undefined; res.writeHead(500); res.end(String(error.message)); }
+      try { const body = await bundle(); res.writeHead(200, { 'content-type': 'text/javascript' }); res.end(body); }
+      catch (error) { res.writeHead(500); res.end(String(error.message)); }
       return;
     }
     const file = join(root, path.endsWith('/') ? path + 'index.html' : path);

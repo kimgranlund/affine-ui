@@ -1,7 +1,29 @@
 // What esbuild bundles: the kit's CSS, the jig's script and the test kit (kit/test/kit.iife.js).
+import { stat } from 'node:fs/promises';
+import { resolve } from 'node:path';
 import { elements, patternItems } from './registries.mjs';
 import { at, read, root } from '../fs.mjs';
 
+/** How often esbuild really ran for each kept bundle, for the tests. */
+export const bundleRuns = { jig: 0, testKit: 0 };
+/**
+ * A bundle built once and kept until a file it read changes (its time or size): `make()` answers `{ value, inputs }`, the inputs as absolute paths. Calls at once share one build, and a failed one is not kept. `.forget()` drops what is kept, so the next call really builds: the check's determinism line needs that.
+ * A file written while the build ran may or may not be in it, so such a result is answered and not kept. The registry is this process's (imported once): a new component needs a restart.
+ */
+export function keptUntilChanged(make) {
+  let kept, pending;
+  const stamps = (paths) => Promise.all(paths.map((p) => stat(p).then((s) => ({ at: s.mtimeMs, is: `${s.mtimeMs}:${s.size}` }), () => ({ at: 0, is: 'gone' }))));
+  const fresh = async () => {
+    if (kept && (await stamps(kept.inputs)).map((s) => s.is).join() === kept.is) return kept.value;
+    kept = undefined;
+    const started = Date.now(), { value, inputs } = await make(), now = await stamps(inputs);
+    if (now.every((s) => s.at <= started)) kept = { value, inputs, is: now.map((s) => s.is).join() };
+    return value;
+  };
+  return Object.assign(() => (pending ??= fresh().finally(() => { pending = undefined; })), { forget: () => { kept = undefined; } });
+}
+/** The files an esbuild metafile names as read, as absolute paths; `virtual` is a stdin entry's name, which is no file. */
+const filesRead = (metafile, virtual) => Object.keys(metafile.inputs).filter((k) => k !== virtual).map((k) => resolve(root, k));
 /** esbuild, from the project or from a global install. */
 export async function esbuild() {
   for (const from of ['esbuild', '/opt/npm-tools/node_modules/esbuild/lib/main.js']) {
@@ -31,8 +53,10 @@ export async function kitCss(keys) {
 /**
  * jig/kit.js as esbuild bundles it, in memory: `text` is one minified script that sets window.AffineUI, `ids` the keys (`elements`, `patternItems`) of every element whose define file, and every pattern whose script, put code in it,
  * `exports` the names the entry exports. Nothing here reads the source as text, so a comment, a string or a dead import cannot count.
+ * Kept until a source changes (`keptUntilChanged`), so one build bundles it once, for jig/dist/jig.html and for the site's copy of it.
  */
-export async function jigBundle() {
+export const jigBundle = keptUntilChanged(async () => {
+  bundleRuns.jig++;
   const es = await esbuild();
   if (!es) throw new Error('esbuild is not installed: run `npm install`');
   const options = { entryPoints: [at('jig/kit.js')], bundle: true, minify: true, target: 'es2022', write: false, logLevel: 'silent', metafile: true, absWorkingDir: root };
@@ -41,13 +65,14 @@ export async function jigBundle() {
   const inputs = Object.values(iife.metafile.outputs).flatMap((o) => Object.entries(o.inputs).filter(([, v]) => v.bytesInOutput > 0).map(([k]) => k));
   const paths = new Set(inputs.map((k) => k.replaceAll('\\', '/')));
   const ids = [...(await elements()).filter((e) => paths.has(e.define)).map((e) => e.key), ...(await patternItems()).filter((r) => r.script && paths.has(r.script)).map((r) => r.key)].sort();
-  return { text: iife.outputFiles[0].text.trim(), ids, exports: Object.values(esm.metafile.outputs).flatMap((o) => o.exports) };
-}
-/** The kit for kit/test/parse.html: every registry define file, bundled in memory as one script. Served at /kit/test/kit.iife.js. */
-export async function testKit() {
+  return { value: { text: iife.outputFiles[0].text.trim(), ids, exports: Object.values(esm.metafile.outputs).flatMap((o) => o.exports) }, inputs: filesRead(iife.metafile) };
+});
+/** The kit for kit/test/parse.html: every registry define file, bundled in memory as one script. Served at /kit/test/kit.iife.js, and kept until a source changes. */
+export const testKit = keptUntilChanged(async () => {
+  bundleRuns.testKit++;
   const es = await esbuild();
   if (!es) throw new Error('esbuild is not installed: run `npm install`');
   const contents = (await elements()).map((e) => `import './${e.define}';`).join('\n');
-  const result = await es.build({ stdin: { contents, resolveDir: root, sourcefile: 'kit-test.js' }, bundle: true, format: 'iife', minify: true, target: 'es2022', write: false, logLevel: 'silent' });
-  return result.outputFiles[0].text.trim();
-}
+  const result = await es.build({ stdin: { contents, resolveDir: root, sourcefile: 'kit-test.js' }, bundle: true, format: 'iife', minify: true, target: 'es2022', write: false, logLevel: 'silent', metafile: true, absWorkingDir: root });
+  return { value: result.outputFiles[0].text.trim(), inputs: filesRead(result.metafile, 'kit-test.js') };
+});
