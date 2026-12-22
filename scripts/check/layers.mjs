@@ -110,6 +110,7 @@ for (const l of await layerLines(diskFs, layerData)) check(l.ok, l.what, l.detai
     ['a rule outside @layer kit', edit('kit/blocks/x/x.css', '@layer kit {', 'block-x { color: red; }\n@layer kit {'), null, '`block-x` is outside @layer kit'],
     ['a block selector that is not its tag', edit('kit/blocks/x/x.css', 'block-x { display', 'block-xy { display'), null, 'the selector `block-xy` does not start at block-x'],
     ['a token read with no properties listed', edit('kit/shells/y/y.css', 'flex: 1;', 'flex: 1; padding: var(--control-margin, 0.4375em);'), null, 'reads tokens (--control-margin) and the manifest lists no properties'],
+    ['a token read with no properties listed, through a CSS escape in its name', edit('kit/shells/y/y.css', 'flex: 1;', 'flex: 1; padding: var(--\\63 ontrol-margin, 0.4375em);'), null, 'reads tokens (--control-margin) and the manifest lists no properties'],
     ['a shell class reading a token', edit('kit/shells/y/y.js', 'export class ShellY extends UIElement {}', "export class ShellY extends UIElement { connected() { this.style.gap = 'var(--control-margin)'; } }"), null, 'y.js reads a token in script'],
     ['a 4px in a private class', edit('kit/shells/y/components/bar/bar.js', '{}', "{ connected() { this.style.width = '4px'; } }"), null, 'a 4px literal in bar.js'],
     ['a shadow root in a block', edit('kit/blocks/x/x.js', 'connected() {', 'connected() { this.attachShadow({ mode: "open" });'), null, 'uses a shadow root or a slot'],
@@ -125,6 +126,14 @@ for (const l of await layerLines(diskFs, layerData)) check(l.ok, l.what, l.detai
     ['a page using the pattern without linking it', edit(html, '<link rel="stylesheet" href="../kit/patterns/note/note.css">\n', ''), null, 'demo/y.html uses the pattern aside.note and does not link kit/patterns/note/note.css'],
   ];
   const problems = [];
+  // What a page or stylesheet may write and stay green: a stylesheet link in single quotes, one only in an HTML comment (not a second link) and a @keyframes step (no selector).
+  const single = { ...files }; single[html] = single[html].replaceAll(/<link rel="stylesheet" href="([^"]*)">/g, "<link rel='stylesheet' href='$1'>");
+  const commented = { ...files }; commented[html] += '<!-- <link rel="stylesheet" href="../kit/blocks/x/x.css"> -->\n';
+  const framed = { ...files }; framed['kit/blocks/x/x.css'] = framed['kit/blocks/x/x.css'].replace('\n}\n', '\n  @keyframes x-turn { from { opacity: 0; } 50% { opacity: 1; } to { opacity: 0; } }\n}\n');
+  for (const [what, map] of [['single-quoted links', single], ['a link only in a comment', commented], ['@keyframes in a block stylesheet', framed]]) {
+    const got = await run(map, world()).catch((e) => [`threw: ${line1(e)}`]);
+    if (got.length || Object.keys(files).every((k) => map[k] === files[k])) problems.push(`${what}: expected a changed fixture and no problem, got ${got.join(' | ') || 'no change'}`);
+  }
   const clean = await run({ ...files }, world()).catch((e) => [`threw: ${line1(e)}`]);
   if (clean.length) problems.push(`the fixture itself fails: ${clean.join(' | ')}`);
   for (const [what, change, data, want] of faults) {
