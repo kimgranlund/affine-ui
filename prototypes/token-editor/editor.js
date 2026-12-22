@@ -35,7 +35,7 @@ function kindOf(name, value) {
     const [min, max] = BOUNDS[name] ?? (unit === 'px' ? (/(offset|step)$/.test(name) ? [-24, 24] : [0, 24])
       : unit === 's' ? [0, 10] : whole ? [1, Math.max(8, n * 2)] : part ? [0, /decay$/.test(name) ? 0.99 : 1] : [0, Math.max(4, n * 3)]);
     const step = unit === 'px' || whole || n >= 12 ? 1 : unit === 's' ? 0.02 : n < 0.3 ? 0.01 : 0.05;
-    return { number: true, unit, min, max, step, test: (v) => {
+    return { number: true, unit, min, max, step, whole, test: (v) => {
       const t = v.match(/^(-?(?:\d+\.?\d*|\.\d+))(px|s|em)?$/);
       if (!t || (t[2] ?? '') !== unit) return unit ? `Use a number in ${unit}.` : 'Use a number.';
       if (whole && !Number.isInteger(Number(t[1]))) return 'Use a whole number.';
@@ -80,9 +80,10 @@ async function themes() {
   const src = await text(`${ROOT}tokens/themes/registry.ts`);
   const ids = [...src.matchAll(/[f]rom '\.\/([\w-]+)\.theme\.ts'/g)].map((m) => m[1]);
   return Promise.all(ids.map(async (id) => {
-    const css = await text(`${ROOT}tokens/tokens.theme-${id}.css`);
+    const [css, manifest] = await Promise.all([text(`${ROOT}tokens/tokens.theme-${id}.css`), text(`${ROOT}tokens/themes/${id}.theme.ts`)]);
+    const about = plain((manifest.match(/sentence: (['"])((?:\\.|(?!\1).)*)\1/)?.[2] ?? '').replace(/\\(.)/g, '$1'));
     const values = new Map([...css.matchAll(/^\s*(--[\w-]+):\s*([^;]+);/gm)].map((m) => [m[1], m[2].trim()]));
-    return { id, css, values, material: css.match(/data-material="([\w-]+)"/)?.[1] ?? '' };
+    return { id, css, values, about, material: css.match(/data-material="([\w-]+)"/)?.[1] ?? '' };
   }));
 }
 
@@ -227,7 +228,7 @@ function toJson() {
 }
 
 function fromJson(src) {
-  const obj = JSON.parse(src);
+  const obj = JSON.parse(src.match(/\{[\s\S]*\}/)?.[0] ?? src); // an agent's reply often has a fence or a sentence around the object
   if (!obj || typeof obj !== 'object' || Array.isArray(obj)) throw new Error('expected an object of names and values');
   const skipped = [];
   resetState();
@@ -242,6 +243,86 @@ function fromJson(src) {
   }
   for (const [k, v] of [...state.values]) keep(k, v); // once the theme and the masters are known, whatever their order
   return skipped;
+}
+
+/** What a constant takes, in words an agent can follow; the same limits `kindOf` tests. */
+function takes(name, kind) {
+  if (kind.choices) return kind.choices.map((c) => `"${c}"`).join(' or ');
+  if (kind.number) return `${kind.whole ? 'whole number, ' : ''}${kind.min}${kind.unit} to ${kind.max}${kind.unit}`;
+  return /-shade$/.test(name) ? 'rgb(r g b), 0 to 255 each' : /easing$/.test(name) ? 'a CSS easing' : 'a CSS font-family list; no font is loaded for you, so end with a generic family';
+}
+
+/** The instructions another agent needs to write JSON that Apply takes: made from the page's own constants, limits and themes, so they cannot fall behind. */
+function agentBrief() {
+  const master = (id) => { const m = MASTERS[id]; return `${m.min} to ${m.max} in steps of ${m.step}`; };
+  const sets = (id) => Object.keys(MASTERS[id].set(1)).join(', ');
+  const themeLine = (t) => {
+    const own = [...defaults.keys()].filter((k) => t.values.has(k) && t.values.get(k) !== defaults.get(k)).map((k) => `${k}: ${t.values.get(k)}`);
+    return `- "${t.id}": ${t.about}${own.length ? ` Sets ${own.join('; ')}.` : ''}`;
+  };
+  const groups = [...$('ed-groups').children].map((d) => {
+    const rows = [...d.querySelectorAll('.ed-row')].map(({ dataset: { name } }) => {
+      const f = fields.get(name);
+      return `- ${name} (default ${defaults.get(name)}; ${takes(name, f.kind)})${f.why ? `: ${f.why}` : ''}`;
+    });
+    return `### ${d.querySelector('[data-part="summary"]').firstChild.textContent.trim()}\n${rows.join('\n')}`;
+  });
+  return `# Write a design for the Affine UI token editor
+
+Turn the design I describe (a brand, a mood, a screenshot, another design system) into one JSON object that I will paste into the token editor. If I have not described one, ask me for it first.
+
+## What to return
+
+Return one JSON object and nothing else. It is flat: every key is one listed below, and every value is a string or a number. No comments, no nesting, no other keys. Leave out whatever stays at its default.
+
+The object replaces everything in the editor; it is not merged with what is there. A key or a value that does not fit is skipped and listed on the page; if I send you that list, return the whole object again, corrected.
+
+## Keys that are not constants
+
+- "F": the font size every length derives from, ${F.min}px to ${F.max}px. Default "${F.start}px".
+- "scheme": "light" or "dark". Leave it out to follow the reader's system.
+- "theme": one of the themes below. Leave it out for the default look.
+- "spacing": ${master('spacing')}, default 1. Multiplies the room between fields and inside cards, dialogs, sidebars and the page. It sets ${sets('spacing')}.
+- "curvature": ${master('curvature')}, default 1. 0 is square, 2 makes every control a pill. It sets ${sets('curvature')}.
+
+## Which value wins
+
+A constant you write wins over "spacing" and "curvature", which win over the theme, which wins over the default. So do not write a constant that "spacing" or "curvature" already sets, unless you mean to depart from it.
+
+## How the sizes work
+
+At the defaults, in pixels: icon slot S = 2F - 8, margin M = F - 9, control height H = S + 2M = 4F - 26, control corner = F - 6 (never more than H / 2). At F = 14 that is S 20, M 5, H 30, corner 8.
+
+- Set the look in this order: F, theme, spacing, curvature, density, depth. Reach for a single constant only for what is still wrong.
+- Density is --control-margin-offset: "-1px" is the default, and each pixel less takes 2px off every control's height. Stay between "-5px" (tight) and "3px" (roomy).
+- Depth is --elevation-unit-share: 0.75 is the default, 0 is flat, 2.25 is three times as deep.
+- Nothing is rounded. Prefer values that give whole pixels at your F. A whole step of curvature always does; a step between may leave a corner on part of a pixel.
+- Colours cannot be set: they come from the theme. Choose the theme whose colours are nearest, and do not invent colour keys.
+
+## Themes
+
+${themeList.map(themeLine).join('\n')}
+
+## Constants
+
+Write each value with the unit its default has. "\u00d7" in a note means "times".
+
+${groups.join('\n\n')}
+
+## Example
+
+\`\`\`json
+${JSON.stringify({ F: '16px', scheme: 'light', theme: themeList.at(2)?.id, spacing: 2, curvature: 0.5, '--control-margin-offset': '-3px' }, null, 2)}
+\`\`\`
+
+## What the editor holds now
+
+Start from this if I ask for a change to it.
+
+\`\`\`json
+${JSON.stringify(toJson(), null, 2)}
+\`\`\`
+`;
 }
 
 function resetState() {
@@ -463,6 +544,12 @@ $('ed-apply').addEventListener('click', () => {
 $('ed-copy').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText($('ed-json').value); say('Copied.', 'success'); }
   catch { say('The clipboard was refused: select the text and copy it by hand.', 'warning'); }
+});
+$('ed-agent').addEventListener('click', async () => {
+  const brief = $('ed-brief');
+  brief.value = agentBrief();
+  try { await navigator.clipboard.writeText(brief.value); brief.hidden = true; say('Instructions copied. Give them to an agent with the look you want, then paste its JSON above and apply it.', 'success'); }
+  catch { brief.hidden = false; say('The clipboard was refused: select the instructions below and copy them by hand.', 'warning'); }
 });
 $('kit-filter').addEventListener('input', filterKit);
 // an example's links and forms go nowhere, and a dialog closed by its own button is drawn open again
