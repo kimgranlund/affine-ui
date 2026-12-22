@@ -34,6 +34,8 @@
     constants and curvature four, so this page works those out from one number. A constant changed by hand still wins over it.
   - The gap between fields is half of H, an odd number, so it is whole only at whole steps of spacing. The two themes that move
     the spacing had already left that gap on a whole step.
+  - The instructions for an agent are written from the same limits the editor tests, so they cannot fall behind it. The names and
+    notes of the constants carry most of it; what had to be said by hand is which value wins and that colours come from a theme.
   - The jig block is not drawn: its example throws outside a page of its own.
 -->
 <shell-app>
@@ -75,8 +77,10 @@
             <ui-stack row gap="row">
               <ui-button id="ed-apply" variant="primary">Apply</ui-button>
               <ui-button id="ed-copy"><ui-icon name="copy"></ui-icon>Copy</ui-button>
+              <ui-button id="ed-agent"><ui-icon name="robot"></ui-icon>Agent instructions</ui-button>
             </ui-stack>
             <div id="ed-msg" class="alert" role="status" hidden><div data-part="body"><p data-part="description"></p></div></div>
+            <ui-textarea id="ed-brief" mono readonly rows="10" aria-label="Agent instructions" hidden></ui-textarea>
           </ui-stack>
         </div>
       </ui-disclosure>
