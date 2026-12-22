@@ -40,7 +40,8 @@
  *   - Calls read() in the next frame, once however many causes, when the popup, its content or the anchor changes size, the window resizes, or anything scrolls but the popup's
  *     own content; never on a closed popup or a disconnected anchor. The popup, and each scroller inside it, keeps its scroll offset through a read. read() clears its marks, measures where
  *     the CSS then puts the popup and marks it again, in one task, so nothing between is painted. stop() removes the observers and the listeners.
- *   - The reads of one frame run outermost popup first, whoever asked first: a popup whose anchor is inside another popup is placed from where that one stands, which that one's read may change.
+ *   - The reads of one frame run outermost popup first, whoever asked first: one whose anchor is inside another waiting reader's popup runs after it, since that read may change where its own popup is placed from.
+ *     The order is not carried through a popup between them that has no read waiting (one at side start or end is not followed).
  *   - Not heard: an anchor moved by layout alone, at one size (content inserted above it): the CSS moves the popup with it, and its room is read at the next cause.
  * stepWidth(popup) → number
  *   - The one measurement of its width a popup that lists items takes (D59): call it in the task that showed it, right after showPopup (or

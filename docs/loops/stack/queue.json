@@ -14200,12 +14200,13 @@
       "after": [],
       "state": "done",
       "asked": "2026-12-22T08:03:26Z",
-      "base": "692cfc3",
-      "started": "2026-12-22T08:03:26Z",
+      "base": "845ef19",
+      "started": "2026-12-22T09:00:38Z",
       "before": [],
-      "finished": "2026-12-22T08:36:18Z",
-      "checked": "static, beforechange,block-command,block-composer,block-dialog,block-index,block-jig,block-nav-menu,block-trigger,caret-placeholder,carets-line,combobox,context-menu,date-picker,field,flush,hover-card,hover-press,join,jsx,listbox,locale,menu,menu-item,menubar,nested-corner,pages,pattern-dialog,pattern-preview,popover,popup,popup-anchor,popup-contract,popup-room,primitives,select,select-popup,text-field,tooltip,upload,validation-messages",
-      "commit": "e6afa84"
+      "finished": "2026-12-22T09:10:33Z",
+      "checked": "static, popup-room,popup,menu,listbox",
+      "commit": "f639229",
+      "note": "review: the order's sentence was too broad; a gap recorded"
     },
     {
       "id": "L-524",
@@ -14216,14 +14217,15 @@
         "kit/test/listbox.test.js"
       ],
       "after": [],
-      "state": "done",
+      "state": "active",
       "asked": "2026-12-22T08:03:26Z",
-      "base": "692cfc3",
-      "started": "2026-12-22T08:03:26Z",
+      "base": "845ef19",
+      "started": "2026-12-22T09:00:38Z",
       "before": [],
       "finished": "2026-12-22T08:36:18Z",
       "checked": "static, beforechange,block-command,block-composer,block-dialog,block-index,block-jig,block-nav-menu,block-trigger,caret-placeholder,carets-line,combobox,context-menu,date-picker,field,flush,hover-card,hover-press,join,jsx,listbox,locale,menu,menu-item,menubar,nested-corner,pages,pattern-dialog,pattern-preview,popover,popup,popup-anchor,popup-contract,popup-room,primitives,select,select-popup,text-field,tooltip,upload,validation-messages",
-      "commit": "35e7d73"
+      "commit": "35e7d73",
+      "note": "review: a test comment's claim about WebKit was not proven"
     }
   ],
   "greenCounts": {
