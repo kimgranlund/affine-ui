@@ -324,7 +324,7 @@ Turn the design I describe (a brand, a mood, a screenshot, another design system
 
 ## What to return
 
-Return one JSON object and nothing else. It is flat: every key is one listed below, and every value is a string or a number. No comments, no nesting, no other keys. Leave out whatever stays at its default.
+Return one JSON object, and after it at most three short sentences on what you chose or left out. It is flat: every key is one listed below, and every value is a string or a number. No comments, no nesting, no other keys. Leave out whatever stays at its default.
 
 The object replaces everything in the editor; it is not merged with what is there. A key or a value that does not fit is skipped and listed on the page; if I send you that list, return the whole object again, corrected.
 
@@ -345,7 +345,9 @@ ${COLOUR_NAMES.map((c) => `- "${c}": ${COLOURS[c][1]}. Now ${colourAt(c)}${state
 Families: ${[...families].map(([id, f]) => `${id} ${hexOf(f.light[8])}`).join(', ')}.
 
 - A brand colour goes in "accent" as it is: it becomes the ground of a primary button, unchanged, with white or black text chosen for it. The other steps, for tints, hovers and text, are worked out from it. Only a colour too near the page's ground (almost white in light, very dark in dark) is moved in that scheme, so that a button still shows.
-- "neutral" takes only a tint: its lightness stays, and a strong colour is toned down. Give it a grey that leans toward the accent, or one of ${GREYS.join(', ')}. No other family fits it.
+- The accent also draws thin things straight on the page: a slider's track, a progress bar, a spinner, a chosen checkbox or switch. In a light scheme a light colour (amber, lime, mint, sky, yellow, or anything as light) all but vanishes there. If the brand has a darker colour as well, put that one in "accent"; if the light colour is the only one, or has to be on the buttons, use "scheme": "dark". Say which you did.
+- There is one accent and no key for a second brand colour. Leave the second one out, or let it tint "neutral" if its hue suits the page, and say so; do not put it in "information" or another status, where it would mean something it does not.
+- "neutral" takes only a tint: its lightness stays, and a strong colour is toned down. The families that fit it are ${GREYS.join(', ')}, and all of them are close to grey. For grounds that read as warm, or as leaning toward any hue, give a colour of that hue instead: "#a16207" gives cream, "#b45309" peach. A light brand colour that is not the accent can go here, as a tint of the whole page.
 - Leave critical red, warning amber or orange and success green unless I ask, and keep the accent clear of them.
 - Do not write a single step such as "--color-accent-9": it is skipped.
 
