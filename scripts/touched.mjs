@@ -4,15 +4,17 @@
 // the static check alone when every file is one no browser test reads (`STATIC`), `--only <names>` in the three engines when each other file maps to a name,
 // a kit/core/ or other shared kit module mapping to its importers' names, direct and transitive (`importersOf`, D243), and the full check when any file maps to none
 // (a module no importer maps, tokens/, the suite's harness, the build, the check itself). The full check also runs nightly on main (D237). `loop.mjs gate` runs it against loop/next.
+// A plan with browsers first waits for the machine's load to fall (load-wait.mjs, D244; AFFINE_NO_LOAD_WAIT=1 does not).
 //   node scripts/touched.mjs [<ref>] [--dry]    --dry prints the plan and runs nothing. Exit: the check's.
 import { spawnSync } from 'node:child_process';
 import { existsSync, realpathSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 import { onlyNames } from './check/only-names.mjs';
 import { esbuild } from './build/bundles.mjs';
+import { waitForMachine } from './load-wait.mjs';
 
 /** Paths no browser test reads: records, the agents' files, GitHub's, and the scripts the static check alone runs (the stack's bookkeeping and the gates), with their Node tests. */
-export const STATIC = [/^docs\/(?!registry\.ts$)/, /\.md$/, /^artifacts\//, /^\.claude\//, /^\.github\//, /^INSTRUCTIONS\.md$/, /^scripts\/(stack|loop|lane-gate|renumber|board|state-digest|touched|stack-worktree-fixtures)\.mjs$/, /^scripts\/test\//, /^\.gitignore$/];
+export const STATIC = [/^docs\/(?!registry\.ts$)/, /\.md$/, /^artifacts\//, /^\.claude\//, /^\.github\//, /^INSTRUCTIONS\.md$/, /^scripts\/(stack|loop|lane-gate|renumber|board|state-digest|touched|load-wait|stack-worktree-fixtures)\.mjs$/, /^scripts\/test\//, /^\.gitignore$/];
 
 /** What one changed path maps to, by itself: its `check --only` names, or none. */
 function namesOf(f, names) {
@@ -108,5 +110,6 @@ if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).
   console.log(`touched: ${files.length} files against ${ref} (${base.slice(0, 7)}): ${plan.mode === 'full' ? `the full check, as no name covers ${plan.why.slice(0, 4).join(', ')}${plan.why.length > 4 ? ', …' : ''}` : plan.mode === 'only' ? `the static check and the tests of ${plan.names.join(', ')}` : 'the static check alone (no browser test reads these files)'}`);
   console.log(`touched: node scripts/check.mjs ${argv.join(' ')}`.trimEnd());
   if (dry) process.exit(0);
+  if (plan.mode !== 'static') await waitForMachine();
   process.exitCode = spawnSync(process.execPath, ['scripts/check.mjs', ...argv], { stdio: 'inherit' }).status ?? 2;
 }

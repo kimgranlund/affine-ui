@@ -28,6 +28,7 @@ The repo's rules are in the root `AGENTS.md` and load by themselves, through the
 ## Check
 
 In a batch with other builders (the brief says so) run neither of these: other files are mid-edit and the generated pages are stale on purpose. Run `npm run check:static`, read only the lines for your own files, and report in 150 words; the orchestrator gates the whole batch once.
+**In a lane** (the brief says so) run neither of these either: run `node scripts/check.mjs --only <your names>`, one browser run at a time, and `node scripts/touched.mjs` only with `--dry`. The gate is the orchestrator's (`node scripts/loop.mjs gate`), and two browser runs at once on a loaded machine fail lines that pass alone (D244).
 
 1. `npm run build`
 2. `npm run check`. Read every line. It must exit 0 with no `skip` line, Firefox two passes over WebKit (two lines WebKit lacks by design, `WEBKIT_ABSENT` in `scripts/gate.mjs`), and Chromium one over Firefox.
