@@ -8,15 +8,18 @@
 //                                        it lacks; STATES and EXTRA hold ui- components only): its example, each boolean on and each enum value, each crossed
 //                                        with the states that apply to it (STATES below). No cross product of two props. Then its fixed
 //                                        extra cases (EXTRA below): markup the example lacks, a part or a chosen, focused radio. The
-//                                        reach lines of scripts/check.mjs and `paint` both read them, so each is drawn by both.
+//                                        reach lines of scripts/check.mjs and `paint` both read them, so each is drawn by both. A component with an
+//                                        `open` state also opens each of its examples that names no state (not a disabled or time-only one), so a popup's example is measured drawn.
 //   apply(case, root, { drive, host })   puts the root in the case's state with trusted keys (the mouse only for hover and press, which only it makes),
 //                                        first pressing a case's own `prepare` keys (as a State.drive) when it has them, then checks the state
 //                                        is there, and throws when a driver did not produce it. An `open` case is there only when its popup is
 //                                        drawn (the root or an element in it :popover-open, or an open dialog), so no case measures a closed one. `drive` is the
 //                                        suite page's `window.drive(steps)`.
 //   letGo(host, drive)                   lets up the button a press case holds, away from the host, before the host goes.
-//   snapshot(host)                       every element under the host: its box relative to the host and every computed longhand
+//   snapshot(host, { drawn })            every element under the host: its box relative to the host and every computed longhand
 //                                        (custom properties left out), and the same for each ::before and ::after that generates a box.
+//                                        With `drawn` (the reach lines), an element in a closed popup (a popover not showing, a dialog not open) is
+//                                        left out, so a popup's property reaches only in a case that shows it; `paint` reads every element.
 //   standIns(manifests)                  extra, beside the three (it scans the extras' markup too): { name: pathData } for every icon name in a manifest example, to hand
 //                                        to the tree's own registerIcons, so glyphs exist with setIconSource(null).
 
@@ -163,6 +166,11 @@ export function cases(manifest) {
     out.push({ id: manifest.id, tag: manifest.tag ?? root, attrs: {}, state: e.state ?? null, root, name: `example · ${e.title}${e.state ? ` · ${e.state}` : ''}`, html: e.markup });
     // What is under the pointer can be held down too (L-058): a hover example is also a press case, on the same target.
     if (e.state === 'hover') out.push({ id: manifest.id, tag: manifest.tag ?? root, attrs: {}, state: 'press', root, name: `example · ${e.title} · press`, html: e.markup });
+    // A popup's example is drawn only open: a component with an `open` state also opens each example that names no state, by the same driver as its own open case,
+    // but not one whose root is disabled or a time-only date picker (they open nothing, as the crossed cases above skip them). Not a layer item: a block's open
+    // driver starts on a part an example may lack.
+    const shut = /^\s*<[^>]*\sdisabled[\s>=]/.test(e.markup) || (manifest.id === 'date-picker' && /\smode="time"/.test(e.markup));
+    if (component && !e.state && !shut && own.includes('open')) out.push({ id: manifest.id, tag: manifest.tag ?? root, attrs: {}, state: 'open', root, name: `example · ${e.title} · open`, html: e.markup, ...(!(component && STATES[manifest.id]) && driven.open ? { drive: driven.open } : {}) });
   }
   return out;
 }
@@ -293,7 +301,10 @@ export async function apply(c, root, { drive, host = root.parentElement }) {
 /** Every longhand of a computed style, values only, in the order of `names`. */
 const valuesOf = (st, names) => names.map((n) => st.getPropertyValue(n));
 
-export function snapshot(host) {
+/** In a closed popup: the element is, or is inside, a popover that is not showing or a dialog that is not open. Nothing of it is drawn. */
+const inClosedPopup = (el) => !!el.closest('[popover]:not(:popover-open), dialog:not([open])');
+
+export function snapshot(host, { drawn = false } = {}) {
   const doc = host.ownerDocument, win = doc.defaultView;
   const o = host.getBoundingClientRect();
   // Transitions and animations are finished first, so a value is the one the element rests at, not one a frame along the way.
@@ -303,7 +314,7 @@ export function snapshot(host) {
   const names = [];
   const probe = win.getComputedStyle(host);
   for (let i = 0; i < probe.length; i++) if (!probe[i].startsWith('--')) names.push(probe[i]);
-  const items = [...host.querySelectorAll('*')].map((el, i) => {
+  const items = [...host.querySelectorAll('*')].map((el, i) => [el, i]).filter(([el]) => !drawn || !inClosedPopup(el)).map(([el, i]) => {
     const r = el.getBoundingClientRect();
     const item = { at: `<${el.localName}>#${i}`, box: [r.left - o.left, r.top - o.top, r.width, r.height], values: valuesOf(win.getComputedStyle(el), names) };
     for (const pseudo of ['::before', '::after']) {

@@ -3,7 +3,7 @@
 // stops biting fails this file and not a component's line.
 import { stage, eq, test, drive } from './harness.js';
 import { runRow, roles, tabStops, focusShown } from './conformance.js';
-import { cases, apply } from './cases.js';
+import { cases, apply, snapshot } from './cases.js';
 
 /** A button-like fixture: Enter toggles :state(on) and fires change, unless disabled; the data-lit attribute gives :state(lit). */
 class TConf extends HTMLElement {
@@ -118,6 +118,24 @@ await test('conformance: of two stacked modal dialogs only the top one is shown 
   } finally { host.querySelectorAll('dialog').forEach((d) => d.close()); host.remove(); }
 });
 
+// With focus in no open modal (on the body), document order is not the stacking order: the top one is the one shown last (gap: the fallback took the last in document order).
+await test('conformance: with focus in no open modal, the top modal is the one shown last, not the last in document order', async () => {
+  const host = hostIn();
+  try {
+    host.innerHTML = '<dialog id="first" aria-label="First"><t-conf id="in-first"></t-conf></dialog><dialog id="second" aria-label="Second"><t-conf id="in-second"></t-conf></dialog>';
+    const [first, second] = host.querySelectorAll('dialog');
+    const blur = () => { document.activeElement?.blur(); eq([first.contains(document.activeElement), second.contains(document.activeElement)], [false, false], 'focus is in neither dialog'); };
+    second.showModal(); first.showModal(); blur();
+    eq(roles(host), ['<t-conf#in-first> (button) has no name'], 'the first shown last, against document order, is on top: its fault is reported');
+    first.close(); second.close();
+    first.showModal(); second.showModal(); blur();
+    eq(roles(host), ['<t-conf#in-second> (button) has no name'], 'the second shown last, in document order, is on top: its fault is reported');
+    second.close();
+    blur();
+    eq(roles(host), ['<t-conf#in-first> (button) has no name'], 'the top one closed: the one under it is on top again');
+  } finally { host.querySelectorAll('dialog').forEach((d) => d.close()); host.remove(); }
+});
+
 await test('conformance: tab stops are counted, and focus that draws nothing is found', async () => {
   const host = hostIn();
   host.innerHTML = '<t-conf>A</t-conf><t-conf>B</t-conf>';
@@ -191,4 +209,20 @@ await test('conformance: an open case whose state is set but whose popup is not 
   };
   eq(await reach('t-pop'), [true, 'reached'], 'the state set and the popover drawn: reached');
   eq(await reach('t-pop-shut'), [true, 'threw'], 'the state set and the popover closed: the driver did not produce it');
+});
+
+// Reach reads what is drawn (gap: snapshot() read a closed popup's computed longhands, so a property of the popup "reached" while nothing showed). With { drawn: true },
+// the reach lines' mode, an element in a closed popover or dialog is left out; the default, docs/loops/token-blocks/paint.mjs's, still reads every element.
+await test('conformance: a reach snapshot leaves out a closed popover or dialog, and reads it once it shows', async () => {
+  const host = hostIn();
+  try {
+    host.innerHTML = '<div id="pop" popover="manual" style="background-color:var(--t-face, red)"><span style="color:var(--t-face, red)">p</span></div><dialog id="dlg" style="background-color:var(--t-face, red)">d</dialog><span>x</span>';
+    const pop = host.querySelector('#pop'), dlg = host.querySelector('#dlg');
+    const moves = (opts) => { const a = JSON.stringify(snapshot(host, opts)); host.style.setProperty('--t-face', 'blue'); const b = JSON.stringify(snapshot(host, opts)); host.style.removeProperty('--t-face'); return a !== b; };
+    eq([moves(), moves({ drawn: true })], [true, false], 'closed: the default snapshot reads the popups\' styles, the reach one does not');
+    pop.showPopover();
+    eq(moves({ drawn: true }), true, 'the popover shown: the reach snapshot reads it');
+    pop.hidePopover(); dlg.show();
+    eq(moves({ drawn: true }), true, 'the dialog open: the reach snapshot reads it');
+  } finally { host.querySelectorAll('dialog').forEach((d) => d.close()); host.querySelectorAll(':popover-open').forEach((p) => p.hidePopover()); host.remove(); }
 });
