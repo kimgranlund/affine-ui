@@ -120,9 +120,9 @@ function scriptsOf(html) {
   }
   return out;
 }
-/** The stylesheet links of a page, comments removed, each href from the root. */
+/** The stylesheet links of a page, comments removed, each href from the root; a link for print alone (`media="print"`) styles no screen, so it is no link here. */
 const linksOf = (page, html) => [...html.replace(/<!--[\s\S]*?-->/g, '').matchAll(/<link\b([^>]*)>/gi)].map((m) => Object.fromEntries([...m[1].matchAll(/([^\s=/>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g)].map((a) => [a[1].toLowerCase(), a[2] ?? a[3] ?? a[4] ?? ''])))
-  .filter((a) => a.rel?.toLowerCase().split(/\s+/).includes('stylesheet') && a.href).map((a) => landsAt(page, a.href.startsWith('/') || /^\w+:/.test(a.href) ? a.href : './' + a.href.replace(/^\.\//, ''))).filter((p) => typeof p === 'string');
+  .filter((a) => a.rel?.toLowerCase().split(/\s+/).includes('stylesheet') && a.href && a.media?.trim().toLowerCase() !== 'print').map((a) => landsAt(page, a.href.startsWith('/') || /^\w+:/.test(a.href) ? a.href : './' + a.href.replace(/^\.\//, ''))).filter((p) => typeof p === 'string');
 /** Folder entry files (D230): a folder's INDEX.md (what is in it) and CONTEXT.md (how to use and change it). Only the root holds CLAUDE.md and AGENTS.md. */
 const FOLDER_ENTRIES = ['INDEX.md', 'CONTEXT.md'], ROOT_ENTRIES = ['AGENTS.md', 'CLAUDE.md'];
 /** The folders a walk of the repo's entry files enters: not node_modules, .git, dist or .claude/worktrees, where other checkouts live. */

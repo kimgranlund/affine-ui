@@ -3057,3 +3057,28 @@ await test('the built jig hints no preconnect, and still links its faces', async
     eq([doc.querySelectorAll('link[rel="preconnect"]').length, doc.querySelectorAll('link[rel="stylesheet"][href^="https://fonts.googleapis.com/"]').length], [0, 1], 'preconnect links and font stylesheet links');
   });
 });
+
+await test('the jig takes the type roles from the kit: its source declares no .ty or .t-* rule, the built page has them only from tokens/type/type-roles.css, and its text takes their sizes and colours', async () => {
+  const role = /^(?:\.host\s+)?\.(?:ty|t-[a-z]+)(?:\.(?:sm|lg))?$/;
+  const src = await (await fetch(new URL('../../jig/jig.src.html', import.meta.url).href)).text();
+  const own = [...src.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map((m) => m[1].replace(/\/\*[\s\S]*?\*\//g, ' ')).join('\n');
+  const ownRoles = [...own.matchAll(/([^{}]+)\{/g)].flatMap((m) => m[1].split(',').map((s) => s.trim())).filter((s) => role.test(s));
+  eq(ownRoles, [], 'jig/jig.src.html declares no role rule of its own');
+  const kitFile = (await (await fetch(new URL('../../tokens/type/type-roles.css', import.meta.url).href)).text()).replace(/\/\*[\s\S]*?\*\//g, ' ');
+  await onJig(async (win, doc) => {
+    /** @type {string[]} */ const where = [];
+    const walk = (/** @type {CSSRuleList} */ rules, /** @type {string} */ owner) => { for (const r of rules) { if (r instanceof win.CSSStyleRule && r.selectorText.split(',').some((s) => role.test(s.trim()))) where.push(owner); if ('cssRules' in r) walk(/** @type {any} */ (r).cssRules, owner); } };
+    // Only the page's own <style> sheets: the font host's linked sheet is cross-origin and its rules cannot be read.
+    for (const s of doc.styleSheets) if (s.ownerNode instanceof win.HTMLStyleElement) walk(s.cssRules, s.ownerNode.id || '(none)');
+    eq([where.length > 0, [...new Set(where)]], [true, ['type-roles']], 'every role rule of the built jig is in style#type-roles');
+    eq(doc.querySelector('#type-roles')?.textContent?.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/\s+/g, ' ').trim(), kitFile.replace(/\s+/g, ' ').trim(), 'style#type-roles is tokens/type/type-roles.css');
+    const probe = (/** @type {Element} */ near, /** @type {string} */ css) => { const p = doc.createElement('div'); p.style.cssText = css; near.parentElement?.append(p); const s = win.getComputedStyle(p); const v = [s.fontSize, s.color]; p.remove(); return v; };
+    for (const [sel, size, colour] of [['.ty.t-heading', '--type-heading', '--color-strong'], ['.ty.t-display', '--type-display', '--color-strong'], ['.ty.t-kicker', '--type-kicker', '--color-muted'], ['.ty.t-body.t-subtitle', '--type-body', '--color-muted']]) {
+      const el = doc.querySelector(`[data-jig-canvas] ${sel}:not(.sm, .lg)`); // the md size, which var(--type-…) names
+      eq(!!el, true, `the canvas has a ${sel}`);
+      if (!el) continue;
+      const s = win.getComputedStyle(el), want = probe(el, `font-size: var(${size}); color: var(${colour})`);
+      eq([s.fontSize, s.color], want, `${sel} takes ${size} and ${colour}`);
+    }
+  });
+});
