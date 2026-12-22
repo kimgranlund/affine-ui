@@ -2,12 +2,50 @@
 // the kit's own scope, where every example of the catalog is drawn. The sidebar, the editor itself, keeps the system's defaults.
 // Nothing is written back to the repo.
 const ROOT = '../../';
+const F = { min: 8, max: 40, start: 14 };
 const $ = (id) => document.getElementById(id);
 const kit = $('kit');
+const items = $('kit-items');
 const text = (url) => fetch(url).then((r) => (r.ok ? r.text() : ''));
+const minus = (s) => String(s).replace('-', '\u2212');
 
 /** Items not drawn, with the reason. */
 const SKIP = { 'block-jig': 'the jig is a tuning panel for a whole page, and its example throws outside one' };
+/** Examples that open in the top layer as soon as they are in the page: each is put in when asked for. */
+const onDemand = (tag, markup) => tag === 'block-trigger' || (tag === 'block-nav-menu' && /<ui-disclosure[^>]* open/.test(markup));
+
+const TITLES = { small: 'Small controls', levels: 'Container spacing', tiers: 'Page kinds', page: 'Page grid' };
+const NAMES = { '--control-mg': 'Margin factor', '--control-icon-md-blend': 'Medium icon', '--radius-slope': 'Corner slope', '--radius-offset': 'Corner offset', '--type-step': 'Size step', '--type-floor': 'Smallest text', '--tiers-base': 'Product', '--page-factor': 'Margin factor', '--elevation-unit-share': 'Unit' };
+const CHOICES = { '--radius-corner-style': ['round', 'squircle'], '--type-label-case': ['none', 'uppercase'] };
+/** Bounds where the general rule in `kindOf` is too loose or too tight. */
+const BOUNDS = { '--control-slot-slope': [1, 4], '--radius-slope': [0, 4], '--layout-sidebar-offset': [-64, 64], '--type-label-tracking': [-0.1, 0.5] };
+
+const sentence = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+const nameOf = (id, token) => NAMES[token] ?? sentence(token.slice(id.length + 3).replaceAll('-', ' ').replace(/^h(\d)/, 'height $1').replace(/^(light|dark) (.*)/, '$2, $1'));
+/** A constant's note without what only the repo's records need: decision ids, dates and who confirmed it. */
+const plain = (why) => sentence(why.replace(/ the user's input of [\d-]+ \((.*)\)$/, ' $1').replace(/\s*\([^()]*(?:rule N|\b[DL]-?\d{2,}|the user|\d{4}-\d\d)[^()]*\)/g, '').replace(/,? ?\b[DL]-?\d{2,3}\b/g, '').replace(/\s+([.,;:])/g, '$1').replace(/^x /, '\u00d7 ').trim());
+
+/** What a constant accepts, from the kind of its default: a number with or without a unit, a choice, or text the browser must read. */
+function kindOf(name, value) {
+  if (CHOICES[name]) return { choices: CHOICES[name], test: (v) => (CHOICES[name].includes(v) ? '' : `Use ${CHOICES[name].join(' or ')}.`) };
+  const m = value.match(/^(-?[\d.]+)(px|s|em)?$/);
+  if (m) {
+    const n = Number(m[1]), unit = m[2] ?? '';
+    const whole = /-(keys|columns|count|parts)$/.test(name), part = /(opacity|blend|budget|contact|decay)$/.test(name);
+    const [min, max] = BOUNDS[name] ?? (unit === 'px' ? (/(offset|step)$/.test(name) ? [-24, 24] : [0, 24])
+      : unit === 's' ? [0, 10] : whole ? [1, Math.max(8, n * 2)] : part ? [0, /decay$/.test(name) ? 0.99 : 1] : [0, Math.max(4, n * 3)]);
+    const step = unit === 'px' || whole || n >= 12 ? 1 : unit === 's' ? 0.02 : n < 0.3 ? 0.01 : 0.05;
+    return { number: true, unit, min, max, step, test: (v) => {
+      const t = v.match(/^(-?(?:\d+\.?\d*|\.\d+))(px|s|em)?$/);
+      if (!t || (t[2] ?? '') !== unit) return unit ? `Use a number in ${unit}.` : 'Use a number.';
+      if (whole && !Number.isInteger(Number(t[1]))) return 'Use a whole number.';
+      return Number(t[1]) < min || Number(t[1]) > max ? `Use ${minus(min)} to ${minus(max)}${unit}.` : '';
+    } };
+  }
+  if (/-shade$/.test(name)) return { test: (v) => (/^rgb\((\d{1,3}) (\d{1,3}) (\d{1,3})\)$/.exec(v)?.slice(1).every((x) => x <= 255) ? '' : 'Use rgb(r g b), 0 to 255 each.') };
+  const property = /easing$/.test(name) ? 'transition-timing-function' : 'font-family';
+  return { test: (v) => (v && !/var\(|[;{}]/.test(v) && CSS.supports(property, v) ? '' : property === 'font-family' ? 'Use a list of font names.' : 'Use an easing, such as ease-out.') };
+}
 
 /** The group ids, in load order, read from tokens/registry.ts. Colour and materials come from the theme. */
 async function groupIds() {
@@ -15,15 +53,16 @@ async function groupIds() {
   return [...src.matchAll(/[f]rom '\.\/([\w-]+)\/\1\.manifest\.ts'/g)].map((m) => m[1]).filter((id) => id !== 'color' && id !== 'materials');
 }
 
-/** A group's constants: each declaration of its first `:root {` rule whose value is a literal, with its comment as the reason. */
+/** A group's constants: each declaration of its first `:root {` rule whose value is a literal, with the manifest's note as the reason. */
 async function constantsOf(id) {
-  const css = await text(`${ROOT}tokens/${id}/${id}.css`);
+  const [css, manifest] = await Promise.all([text(`${ROOT}tokens/${id}/${id}.css`), text(`${ROOT}tokens/${id}/${id}.manifest.ts`)]);
+  const notes = new Map([...manifest.matchAll(/name: "(--[\w-]+)", default: .*?note: ("(?:[^"\\]|\\.)*")/g)].map((m) => [m[1], JSON.parse(m[2])]));
   const block = css.match(/^:root \{\n([\s\S]*?)^\}/m)?.[1] ?? '';
   const out = [];
   for (const line of block.split('\n')) {
-    const m = line.match(/^\s*(--[\w-]+):\s*([^;]+);\s*(?:\/\*\s*(.*?)\s*\*\/)?/);
+    const m = line.match(/^\s*(--[\w-]+):\s*([^;]+);/);
     if (!m || /var\(|calc\(|max\(|min\(|clamp\(/.test(m[2])) continue;
-    out.push({ name: m[1], value: m[2].trim(), why: m[3] ?? '' });
+    out.push({ name: m[1], value: m[2].trim(), why: plain(notes.get(m[1]) ?? '') });
   }
   return out;
 }
@@ -31,119 +70,199 @@ async function constantsOf(id) {
 /** A stylesheet whose root rules are moved onto main, so its tokens resolve there and not on the page. @imports go first. */
 function scopedSheet(css) {
   const imports = [...css.matchAll(/@import[^;]+;/g)].map((m) => m[0]);
-  let body = css.replace(/@import[^;]+;/g, '').replaceAll(':root', '#kit');
   const style = document.createElement('style');
-  style.textContent = `${imports.join('\n')}\n${body}`;
+  style.textContent = `${imports.join('\n')}\n${css.replace(/@import[^;]+;/g, '').replaceAll(':root', '#kit')}`;
   return style;
 }
 
-/** The themes, read from tokens/themes/registry.ts; each one's built stylesheet moved onto main, with its material. */
+/** The themes, read from tokens/themes/registry.ts: each one's built stylesheet, its material and the declarations it makes. */
 async function themes() {
   const src = await text(`${ROOT}tokens/themes/registry.ts`);
   const ids = [...src.matchAll(/[f]rom '\.\/([\w-]+)\.theme\.ts'/g)].map((m) => m[1]);
   return Promise.all(ids.map(async (id) => {
     const css = await text(`${ROOT}tokens/tokens.theme-${id}.css`);
-    return { id, css, material: css.match(/data-material="([\w-]+)"/)?.[1] ?? '' };
+    const values = new Map([...css.matchAll(/^\s*(--[\w-]+):\s*([^;]+);/gm)].map((m) => [m[1], m[2].trim()]));
+    return { id, css, values, material: css.match(/data-material="([\w-]+)"/)?.[1] ?? '' };
   }));
 }
 
-const defaults = new Map(); // name -> default value
-const state = { F: 14, scheme: '', theme: '', values: new Map() }; // values: name -> changed value
+const defaults = new Map(); // name -> the system's value
+const state = { F: F.start, scheme: '', theme: '', values: new Map() }; // values: name -> the reader's value
 let themeList = [];
-const fields = new Map(); // name -> { field, input, why }
+const grids = []; // the three grids of cards
+const fields = new Map(); // name -> { row, field, input, kind, title, why, group }
+const themeNow = () => themeList.find((t) => t.id === state.theme);
+/** A constant before the reader's change: the theme's value, else the system's. */
+const base = (name) => themeNow()?.values.get(name) ?? defaults.get(name);
+const isChanged = (name) => state.values.has(name) && state.values.get(name) !== base(name);
+const effective = (name) => state.values.get(name) ?? base(name);
+const changedNames = () => [...defaults.keys()].filter(isChanged);
+
+/** The shadows, worked out from the elevation constants as the build does (scripts/theme.mjs, elevationCasts), which no page can load. */
+function casts() {
+  const s = (key) => effective(`--elevation-${key}`), n = (key) => Number(s(key)), fig = (x) => Number(x.toPrecision(7));
+  const rgb = (scheme) => s(`${scheme}-shade`).slice(4, -1);
+  const len = (k) => (k === 0 ? '0' : `calc(${fig(k)} * var(--control-margin))`);
+  const layer = (inset, y, blur, spread, light, dark) => `${inset}0 ${len(y)} ${len(blur)} ${len(spread)} light-dark(rgb(${rgb('light')} / ${fig(light)}), rgb(${rgb('dark')} / ${fig(dark)}))`;
+  const alpha = (scheme, inset, i, keys) => { const d = n(`${scheme}-${inset}decay`); return (n(`${scheme}-${inset}budget`) * (1 - d) * d ** i) / (1 - d ** keys); };
+  const q = n('unit-share'), out = {};
+  for (const h of ['h1', 'h2', 'h3', 'h4', 'h5', 'inset-1', 'inset-2']) {
+    const scale = n(`${h}-scale`), keys = n(`${h}-keys`), inset = h.startsWith('inset');
+    const layers = inset ? [] : [layer('', q * n('contact-drop'), q * n('contact-blur'), 0, n('light-contact') / (1 + scale), n('dark-contact') / (1 + scale))];
+    for (let i = 0; i < keys; i++) {
+      const y = q * (inset ? 1 : 2) * scale * n('ratio') ** (i + 1 - keys), kind = inset ? 'inset-' : '';
+      layers.push(layer(inset ? 'inset ' : '', y, n('blur') * y, inset ? 0 : -n('spread') * y, alpha('light', kind, i, keys), alpha('dark', kind, i, keys)));
+    }
+    out[`--elevation-${h}`] = layers.join(', ');
+  }
+  return out;
+}
+const castSheet = document.createElement('style');
+function applyCasts() {
+  const moved = [...defaults.keys()].some((k) => k.startsWith('--elevation-') && effective(k) !== defaults.get(k));
+  castSheet.textContent = moved ? `#kit, #kit .scope, #kit ui-tier { ${Object.entries(casts()).map(([k, v]) => `${k}: ${v};`).join(' ')} }` : '';
+}
+
+/** The sizes shown above the kit, each measured at F, F + 1 and F + 2, since a line such as 4F - 26 holds only at the default constants. */
+const SIZES = [['Height H', '--control-height'], ['Slot S', '--control-slot'], ['Margin M', '--control-margin'], ['Corner', '--radius-control'], ['Field gap', '--levels-group-gap'], ['Card padding', '--levels-surface-padding'], ['Heading', '--type-heading']];
+const round = (n) => Math.round(n * 100) / 100;
+function buildSizes() {
+  for (let i = 0; i < 3; i++) $('kit-probes').append(el('div', { class: 'scope' }, ...SIZES.map(([, token]) => el('div', { style: `width: var(${token})` }))));
+  for (const [title] of SIZES) $('kit-sizes').append(el('div', {}, el('dt', {}, title), el('dd', {}, el('span', {}), el('span', { 'data-line': '' }))));
+}
+function showSizes() {
+  const probes = [...$('kit-probes').children];
+  probes.forEach((p, i) => { p.style.fontSize = `${state.F + i}px`; });
+  SIZES.forEach((_, i) => {
+    const [a, b, c] = probes.map((p) => p.children[i].getBoundingClientRect().width);
+    const slope = round(b - a), offset = round(a - slope * state.F), dd = $('kit-sizes').children[i].lastElementChild;
+    const line = `${slope === 1 ? '' : slope}F${offset ? ` ${offset < 0 ? '\u2212' : '+'} ${Math.abs(offset)}` : ''}`;
+    dd.firstElementChild.textContent = `${round(a)}px`;
+    dd.lastElementChild.textContent = Math.abs(c - b - (b - a)) > 0.05 ? 'at its limit' : slope === 0 ? 'fixed' : line;
+  });
+}
+
+function fault(name, message) {
+  const f = fields.get(name);
+  f.bad = !!message;
+  if (message) f.field.setAttribute('error', message); else f.field.removeAttribute('error');
+}
+const shown = (kind, value) => (kind.number ? String(parseFloat(value)) : value);
 
 function applyAll() {
   kit.style.fontSize = `${state.F}px`;
-  for (const name of defaults.keys()) {
-    const v = state.values.get(name);
-    if (v === undefined) kit.style.removeProperty(name); else kit.style.setProperty(name, v);
-  }
+  for (const name of defaults.keys()) if (isChanged(name)) kit.style.setProperty(name, state.values.get(name)); else kit.style.removeProperty(name);
   if (state.scheme) kit.dataset.theme = state.scheme; else delete kit.dataset.theme;
-  const t = themeList.find((x) => x.id === state.theme);
+  const t = themeNow();
   if (t) kit.dataset.affineTheme = t.id; else delete kit.dataset.affineTheme;
   if (t?.material) kit.dataset.material = t.material; else delete kit.dataset.material;
-  const only = $('ed-changed').checked;
+  applyCasts();
+
+  const changed = new Set(changedNames()), only = $('ed-changed').checked;
   for (const [name, f] of fields) {
-    const changed = state.values.has(name);
-    f.field.hidden = only && !changed;
-    f.field.setAttribute('help', changed ? `Changed from ${defaults.get(name)}. ${f.why}` : f.why);
-    const want = state.values.get(name) ?? defaults.get(name);
-    if (!f.input.matches(':focus-within') && f.input.value !== want) f.input.value = want;
+    f.row.toggleAttribute('data-changed', changed.has(name) || !!f.bad);
+    f.row.hidden = only && !changed.has(name) && !f.bad;
+    const want = shown(f.kind, effective(name));
+    if (!f.bad && !f.input.matches(':focus-within') && f.input.value !== want) f.input.value = want;
   }
   for (const d of $('ed-groups').children) {
-    const n = d.querySelectorAll('ui-field').length;
-    const c = [...d.querySelectorAll('ui-field')].filter((x) => state.values.has(x.dataset.name)).length;
-    d.querySelector('.count').textContent = c ? `${c} of ${n}` : `${n}`;
+    const rows = [...d.querySelectorAll('.ed-row')], c = rows.filter((r) => changed.has(r.dataset.name)).length;
+    d.querySelector('.count').textContent = c ? `${c} of ${rows.length}` : `${rows.length}`;
+    d.hidden = rows.every((r) => r.hidden);
   }
-  const json = JSON.stringify(toJson(), null, 2);
-  if (!$('ed-json').matches(':focus-within')) $('ed-json').value = json;
-  if (String($('ed-f').value) !== String(state.F)) $('ed-f').value = String(state.F);
-  if ($('ed-scheme').value !== state.scheme) $('ed-scheme').value = state.scheme;
+  $('ed-none').hidden = !only || [...$('ed-groups').children].some((d) => !d.hidden);
+  $('ed-reset').disabled = !changed.size && !state.scheme && !state.theme && state.F === F.start && ![...fields.values()].some((f) => f.bad);
+  if (!$('ed-json').matches(':focus-within')) $('ed-json').value = JSON.stringify(toJson(), null, 2);
+  if (!$('ed-f').matches(':focus-within')) $('ed-f').value = String(state.F);
+  if ($('ed-f-slider').value !== String(state.F)) $('ed-f-slider').value = String(state.F);
+  if ($('ed-scheme').value !== (state.scheme || 'system')) $('ed-scheme').value = state.scheme || 'system';
   if ($('ed-theme').value !== state.theme) $('ed-theme').value = state.theme;
+  showSizes();
+  grids.forEach(repack);
 }
+let frame = 0;
+const applySoon = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(applyAll); };
 
 function toJson() {
   const out = { F: `${state.F}px` };
   if (state.scheme) out.scheme = state.scheme;
   if (state.theme) out.theme = state.theme;
-  for (const [k, v] of state.values) out[k] = v;
+  for (const k of changedNames()) out[k] = state.values.get(k);
   return out;
-}
-
-function setValue(name, value) {
-  const v = String(value ?? '').trim();
-  if (!v || v === defaults.get(name)) state.values.delete(name); else state.values.set(name, v);
 }
 
 function fromJson(src) {
   const obj = JSON.parse(src);
   if (!obj || typeof obj !== 'object' || Array.isArray(obj)) throw new Error('expected an object of names and values');
   const skipped = [];
-  state.values.clear();
-  for (const [k, v] of Object.entries(obj)) {
-    if (k === 'F') state.F = parseFloat(v) || 14;
-    else if (k === 'scheme') state.scheme = ['light', 'dark'].includes(v) ? v : '';
-    else if (k === 'theme') state.theme = themeList.some((t) => t.id === v) ? v : (skipped.push(`theme ${v}`), '');
-    else if (defaults.has(k)) setValue(k, v);
-    else skipped.push(k);
+  resetState();
+  for (const [k, raw] of Object.entries(obj)) {
+    const v = String(raw).trim();
+    if (k === 'F') { if (/^[\d.]+(px)?$/.test(v) && parseFloat(v) >= F.min && parseFloat(v) <= F.max) state.F = parseFloat(v); else skipped.push(`F (use ${F.min} to ${F.max}px)`); }
+    else if (k === 'scheme') { if (['light', 'dark'].includes(v)) state.scheme = v; else skipped.push(`scheme ${v}`); }
+    else if (k === 'theme') { if (themeList.some((t) => t.id === v)) state.theme = v; else skipped.push(`theme ${v}`); }
+    else if (!fields.has(k)) skipped.push(`${k} (no such constant)`);
+    else { const wrong = fields.get(k).kind.test(v); if (wrong) skipped.push(`${k} (${wrong.replace(/^U/, 'u').replace(/\.$/, '')})`); else state.values.set(k, v); }
   }
   return skipped;
+}
+
+function resetState() {
+  Object.assign(state, { F: F.start, scheme: '', theme: '' });
+  state.values.clear();
+  for (const name of fields.keys()) fault(name, '');
 }
 
 function say(message, tone) {
   const box = $('ed-msg');
   box.querySelector('[data-part="description"]').textContent = message;
-  if (tone) box.dataset.tone = tone; else delete box.dataset.tone;
+  box.dataset.tone = tone;
   box.hidden = false;
 }
 
-const el = (tag, attrs = {}, ...children) => {
+function el(tag, attrs = {}, ...children) {
   const e = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) if (v !== false && v != null) e.setAttribute(k, v === true ? '' : v);
   e.append(...children);
   return e;
-};
+}
+
+function rowOf(id, c) {
+  const kind = kindOf(c.name, c.value), title = nameOf(id, c.name), value = shown(kind, c.value);
+  const input = kind.choices ? el('ui-select', { value }, el('div', { 'data-part': 'list' }, ...kind.choices.map((v) => el('ui-option', { value: v }, sentence(v)))))
+    : kind.number ? el('ui-number', { value, min: kind.min, max: kind.max, step: kind.step, unit: kind.unit || false })
+      : el('ui-input', { value, spellcheck: 'false' });
+  const reset = el('ui-button', { variant: 'quiet', 'aria-label': `Reset ${title}` }, el('ui-icon', { name: 'arrow-counter-clockwise' }));
+  const field = el('ui-field', { label: title, layout: 'inline', help: `${c.why} (${c.name})` }, input);
+  const row = el('div', { class: 'ed-row', 'data-name': c.name }, field, reset);
+  const read = () => {
+    const typed = String(input.value ?? '').trim(), v = kind.number && typed ? typed + kind.unit : typed, wrong = kind.test(v);
+    fault(c.name, wrong);
+    if (!wrong) state.values.set(c.name, v);
+    applySoon();
+  };
+  input.addEventListener('input', read);
+  reset.addEventListener('click', () => { state.values.delete(c.name); fault(c.name, ''); input.value = shown(kind, base(c.name)); applyAll(); input.focus(); });
+  fields.set(c.name, { row, field, input, kind, why: c.why });
+  return row;
+}
+
+function help(event) {
+  const name = event.target.closest?.('.ed-row')?.dataset.name;
+  if (!name) return;
+  $('help-name').textContent = name;
+  $('help-why').textContent = `${fields.get(name).why}. ${themeNow()?.values.has(name) ? 'The theme sets' : 'Default'} ${minus(base(name))}.`.replace('..', '.');
+}
 
 async function buildEditor() {
   const ids = await groupIds();
   const groups = await Promise.all(ids.map(async (id) => ({ id, constants: await constantsOf(id) })));
-  const acc = $('ed-groups');
   for (const g of groups) {
     if (!g.constants.length) continue;
-    const stack = el('ui-stack', { gap: 'field' });
-    for (const c of g.constants) {
-      defaults.set(c.name, c.value);
-      const input = el('ui-input', { value: c.value, spellcheck: 'false', 'aria-label': c.name });
-      const reset = el('ui-button', { variant: 'quiet', 'aria-label': `Reset ${c.name}` }, el('ui-icon', { name: 'arrow-counter-clockwise' }));
-      const field = el('ui-field', { label: c.name, help: c.why || false, 'data-name': c.name }, el('ui-join', {}, input, reset));
-      input.addEventListener('input', () => { setValue(c.name, input.value); applyAll(); });
-      reset.addEventListener('click', () => { state.values.delete(c.name); input.value = c.value; applyAll(); });
-      fields.set(c.name, { field, input, why: c.why });
-      stack.append(field);
-    }
-    acc.append(el('ui-disclosure', { open: g.id === 'control' },
-      el('h3', {}, el('span', { 'data-part': 'summary' }, `${g.id} `, el('span', { class: 'count' }, String(g.constants.length)))),
-      el('div', { 'data-part': 'panel' }, stack)));
+    for (const c of g.constants) defaults.set(c.name, c.value);
+    $('ed-groups').append(el('ui-disclosure', { open: g.id === 'control' },
+      el('h3', {}, el('span', { 'data-part': 'summary' }, `${TITLES[g.id] ?? sentence(g.id)} `, el('span', { class: 'count' }, String(g.constants.length)))),
+      el('div', { 'data-part': 'panel' }, el('ui-stack', { gap: 'group' }, ...g.constants.map((c) => rowOf(g.id, c))))));
   }
 }
 
@@ -154,21 +273,20 @@ async function buildThemes() {
   const list = $('ed-theme').querySelector('[data-part="list"]');
   for (const t of themeList) {
     document.head.append(scopedSheet(t.css));
-    list.append(el('ui-option', { value: t.id }, t.id));
+    list.append(el('ui-option', { value: t.id }, sentence(t.id.replace('-', ' '))));
   }
+  document.head.append(castSheet); // after the themes, which set casts of their own
 }
 
-/** Every example of every component, pattern and block in the catalog, with the files each one loads. */
+/** Every item of the catalog, with the files each one loads: its private parts' stylesheets first, then its own. */
 async function buildKit() {
   const catalog = JSON.parse(await text(`${ROOT}kit/catalog.json`));
   const layers = [['Components', catalog.components, (x) => x.tag], ['Patterns', catalog.patterns, (x) => x.selector ?? x.id], ['Blocks', catalog.blocks, (x) => x.tag]];
-  const css = new Set();
-  const js = new Set();
-  // the shells' files load too: the page is one, and a block's example may hold one
-  for (const it of [...layers.flatMap(([, items]) => items), ...(catalog.shells ?? [])]) {
-    for (const f of it.load?.css ?? []) css.add(f);
-    if (it.load?.define) js.add(it.load.define);
-    if (it.load?.script) js.add(it.load.script);
+  const css = new Set(), js = new Set();
+  // the shells' files load too: the page is one
+  for (const it of [...layers.flatMap(([, list]) => list), ...(catalog.shells ?? [])]) {
+    for (const f of [...(it.private ?? []).flatMap((p) => p.load?.css ?? []), ...(it.load?.css ?? [])]) css.add(f);
+    for (const f of [it.load?.define, it.load?.script]) if (f) js.add(f);
   }
   const before = document.querySelector('link[href="editor.css"]');
   for (const f of css) document.head.insertBefore(el('link', { rel: 'stylesheet', href: ROOT + f }), before);
@@ -177,49 +295,118 @@ async function buildKit() {
   return { layers, failed };
 }
 
-function drawKit({ layers, failed }) {
-  kit.textContent = '';
-  let total = 0;
-  for (const [title, items, name] of layers) {
-    const shown = items.filter((it) => !SKIP[name(it)]);
-    total += shown.length;
-    const grid = el('div', { class: 'kit-grid' });
-    for (const it of shown) {
-      const card = el('ui-card', { heading: name(it) });
-      for (const ex of it.examples ?? []) {
-        const specimen = el('div', { 'data-part': 'specimen' });
-        specimen.innerHTML = ex.markup; // the catalog's own examples, from this repo
-        card.append(el('div', { class: 'kit-ex' }, el('ui-text', { variant: 'caption' }, ex.title), specimen));
-      }
-      grid.append(card);
-    }
-    kit.append(el('section', { class: 'kit-layer', 'aria-label': title },
-      el('header', {}, el('ui-text', { variant: 'heading' }, title), el('span', { class: 'count' }, String(shown.length))), grid));
+/** One example. Its markup is the catalog's own, from this repo; autofocus goes, so no example takes the page's focus and scroll. */
+function exampleOf(tag, ex) {
+  const specimen = el('div', { 'data-part': 'specimen' });
+  const fill = () => {
+    specimen.innerHTML = ex.markup.replace(/ autofocus(="[^"]*")?(?=[\s>])/g, '');
+  };
+  const head = el('header', {}, el('ui-text', { variant: 'caption' }, ex.title));
+  if (!onDemand(tag, ex.markup)) fill();
+  else {
+    const button = el('ui-button', { size: 'sm' }, 'Show');
+    button.addEventListener('click', () => {
+      if (specimen.childElementCount) specimen.textContent = ''; else fill();
+      button.textContent = specimen.childElementCount ? 'Hide' : 'Show';
+    });
+    head.append(button);
   }
-  $('kit-count').textContent = String(total);
-  if (failed.length) say(`Could not load: ${failed.join(', ')}`, 'critical');
+  return el('div', { class: 'kit-ex' }, head, specimen);
+}
+
+/** The columns that fit, by the stylesheet's own rule (22em each): the computed list also counts a column a card was given before. */
+const columnsOf = (grid) => { const s = getComputedStyle(grid), gap = parseFloat(s.columnGap) || 0; return Math.max(1, Math.floor((grid.clientWidth + gap) / (22 * parseFloat(s.fontSize) + gap))); };
+/** Gives each shown card the column that is shortest so far. */
+function pack(grid) {
+  const columns = columnsOf(grid), tall = Array(columns).fill(0);
+  for (const card of grid.children) {
+    if (card.hidden) continue;
+    const c = tall.indexOf(Math.min(...tall));
+    card.style.gridColumn = String(c + 1);
+    tall[c] += card.offsetHeight;
+  }
+}
+const sizes = new ResizeObserver((entries) => {
+  const gap = parseFloat(getComputedStyle(grids[0]).columnGap) || 0;
+  for (const { target } of entries) target.style.gridRowEnd = `span ${Math.ceil((target.offsetHeight + gap) / 4)}`;
+});
+/** Packs a grid again when the number of columns that fit has changed: the window's width, F or a gap moved. */
+function repack(grid) {
+  const n = String(columnsOf(grid));
+  if (grid.dataset.columns !== n) { grid.dataset.columns = n; pack(grid); }
+}
+const widths = new ResizeObserver((entries) => entries.forEach((e) => repack(e.target)));
+
+function drawKit({ layers, failed }) {
+  items.textContent = '';
+  for (const [title, list, name] of layers) {
+    const drawn = list.filter((it) => !SKIP[name(it)]);
+    const grid = el('div', { class: 'kit-grid' });
+    for (const it of drawn) grid.append(el('ui-card', { heading: name(it), 'data-find': `${name(it)} ${it.id ?? ''}`.toLowerCase() }, ...(it.examples ?? []).map((ex) => exampleOf(name(it), ex))));
+    const count = el('span', { class: 'count' }, String(drawn.length));
+    const section = el('section', { class: 'kit-layer', 'aria-label': title }, el('header', {}, el('ui-text', { variant: 'heading' }, title), count), grid);
+    const jump = el('ui-button', { variant: 'quiet' }, title);
+    jump.addEventListener('click', () => section.scrollIntoView({ block: 'start' }));
+    $('kit-jump').append(jump);
+    items.append(section);
+    grids.push(grid);
+    Object.assign(grid, { section, count, jump });
+    for (const card of grid.children) sizes.observe(card);
+    widths.observe(grid);
+  }
+  items.append(el('ui-text', { id: 'kit-none', variant: 'caption', hidden: true }, 'No item has that name.'));
+  if (failed.length) { say(`Could not load: ${failed.join(', ')}`, 'critical'); document.querySelector('.ed-json').open = true; }
+}
+
+function filterKit() {
+  const want = String($('kit-filter').value ?? '').trim().toLowerCase();
+  let total = 0;
+  for (const grid of grids) {
+    let n = 0;
+    for (const card of grid.children) { card.hidden = !card.dataset.find.includes(want); n += card.hidden ? 0 : 1; }
+    grid.count.textContent = String(n);
+    grid.section.hidden = !n;
+    grid.jump.disabled = !n;
+    total += n;
+    pack(grid);
+  }
+  $('kit-none').hidden = total > 0;
+  kit.scrollTop = 0;
 }
 
 const kitFiles = buildKit();
 await Promise.all([buildEditor(), buildThemes()]);
+buildSizes();
 applyAll();
 
-$('ed-f').addEventListener('input', (e) => { state.F = parseFloat(e.target.value) || 14; applyAll(); });
-$('ed-scheme').addEventListener('input', (e) => { state.scheme = e.target.value ?? ''; applyAll(); });
-$('ed-theme').addEventListener('input', (e) => { state.theme = e.target.value ?? ''; applyAll(); });
-$('ed-changed').addEventListener('input', applyAll);
-$('ed-reset').addEventListener('click', () => { state.values.clear(); state.F = 14; state.scheme = ''; state.theme = ''; applyAll(); });
+const setF = (value) => { const n = parseFloat(value); if (n >= F.min && n <= F.max) { state.F = n; applySoon(); } };
+$('ed-f').addEventListener('input', (e) => setF(e.currentTarget.value));
+$('ed-f').addEventListener('focusout', () => requestAnimationFrame(applyAll)); // a size out of range goes back to the last good one
+$('ed-f-slider').addEventListener('input', (e) => setF(e.currentTarget.value));
+$('ed-scheme').addEventListener('beforechange', (e) => { if (!e.detail?.value) e.preventDefault(); }); // one scheme is always chosen
+$('ed-scheme').addEventListener('input', (e) => { const v = e.currentTarget.value; state.scheme = v === 'system' ? '' : v; applyAll(); });
+$('ed-theme').addEventListener('input', (e) => { state.theme = e.currentTarget.value ?? ''; applyAll(); });
+$('ed-changed').addEventListener('input', () => { if ($('ed-changed').checked) for (const d of $('ed-groups').children) if (d.querySelector('[data-changed]')) d.open = true; applyAll(); });
+$('ed-reset').addEventListener('click', () => { resetState(); applyAll(); });
+$('ed-body').addEventListener('focusin', help);
+$('ed-body').addEventListener('pointerover', help);
+$('ed-open').addEventListener('click', () => { const side = document.querySelector('shell-app-sidebar'); $('ed-open').setAttribute('aria-expanded', String(side.toggleAttribute('data-open'))); });
 $('ed-apply').addEventListener('click', () => {
   try {
     const skipped = fromJson($('ed-json').value);
     applyAll();
     $('ed-json').value = JSON.stringify(toJson(), null, 2);
-    say(skipped.length ? `Applied; skipped ${skipped.join(', ')}.` : 'Applied.', skipped.length ? 'warning' : 'success');
+    say(skipped.length ? `Applied, but skipped ${skipped.join(', ')}.` : 'Applied.', skipped.length ? 'warning' : 'success');
   } catch (err) { say(`Not applied: ${err.message}`, 'critical'); }
 });
 $('ed-copy').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText($('ed-json').value); say('Copied.', 'success'); }
   catch { say('The clipboard was refused: select the text and copy it by hand.', 'warning'); }
 });
+$('kit-filter').addEventListener('input', filterKit);
+// an example's links and forms go nowhere, and a dialog closed by its own button is drawn open again
+kit.addEventListener('click', (e) => { if (e.target.closest?.('a[href^="#"]')) e.preventDefault(); });
+kit.addEventListener('submit', (e) => { if (e.target.getAttribute('method') !== 'dialog') e.preventDefault(); });
+kit.addEventListener('close', (e) => { const d = e.target; if (d.parentElement?.dataset.part === 'specimen' && d.matches('dialog')) setTimeout(() => d.setAttribute('open', ''), 400); }, true);
 
 drawKit(await kitFiles);

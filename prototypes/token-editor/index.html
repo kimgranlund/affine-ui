@@ -16,47 +16,59 @@
 <!--
   What this tries: the system's constants, edited on one page, with the whole kit drawn from them beside the editor.
   The editor is the kit itself, in the App shell: its sidebar holds the inputs at the system's defaults, and only main,
-  a scope, takes the edited constants, so the inputs never move while you change them. Colour comes from a theme and the
-  scheme, set on the root (a theme's colour roles resolve only there), so they reach the editor too.
-  Found: every geometry group derives again on a scope (`:root, .scope, ui-tier`), so a constant set on main redraws
-  everything inside it, popups too, which inherit from where they sit in the document. The jig block is not drawn: its
-  example throws outside a page of its own.
+  a scope, takes the edited constants, the theme, the scheme and the material, so the inputs never move while you change them.
+  Found:
+  - Every geometry group derives again on a scope (`:root, .scope, ui-tier`), so a constant set on main redraws everything
+    inside it, popups too, which inherit from where they sit in the document.
+  - The shadows do not: the build writes them out from the elevation constants, so changing one on a page changes nothing.
+    This page works them out again (`casts` in editor.js), on main and on every scope inside it.
+  - A shell's and a block's private parts have stylesheets of their own (`private[].load` in the catalog). A page that
+    loads only the item's own files gets a sidebar with no ground and a trigger with no handle, and no error.
+  - A constant takes any text, and one with no unit where a length is wanted breaks every length derived from it without a
+    word. The editor checks each value by the kind of its default before it is applied.
+  - A formula such as H = 4F - 26 holds only at the default constants, so the sizes above the kit are measured, at three
+    font sizes, and their lines worked out from those.
+  - An open dialog or toast is placed by its containing block and gives it no height, so its example is blank in a box that
+    has none; a block-trigger lives in the top layer and no box holds it, so it is shown when asked for.
+  - The jig block is not drawn: its example throws outside a page of its own.
 -->
 <shell-app>
   <shell-app-sidebar aria-label="Constants">
-    <div data-part="head" class="ed-head">
-      <ui-text variant="title">Token editor</ui-text>
-      <ui-text variant="caption">Every length, size, radius, cast and duration in the kit derives from these constants. Nothing is saved: copy the JSON to keep a set.</ui-text>
-    </div>
-    <div data-part="body" class="ed-body">
-      <ui-stack gap="field">
-        <ui-field label="Font size F" help="The scope's font size; every line is in F.">
-          <ui-number id="ed-f" min="8" max="40" step="1" unit="px" value="14"></ui-number>
+    <div data-part="head">
+      <ui-stack gap="group">
+        <ui-stack row gap="row" class="ed-title">
+          <ui-text variant="title">Token editor</ui-text>
+          <ui-button id="ed-open" class="ed-narrow" aria-expanded="false" aria-controls="ed-body">Constants</ui-button>
+        </ui-stack>
+        <div class="ed-size">
+          <ui-field label="Font size" layout="inline"><ui-slider id="ed-f-slider" min="8" max="40" step="1" value="14"></ui-slider></ui-field>
+          <ui-number id="ed-f" min="8" max="40" step="1" unit="px" value="14" aria-label="Font size in pixels"></ui-number>
+        </div>
+        <ui-field label="Scheme" layout="inline">
+          <ui-toggle-group id="ed-scheme" value="system" aria-label="Scheme">
+            <ui-button value="system">System</ui-button><ui-button value="light">Light</ui-button><ui-button value="dark">Dark</ui-button>
+          </ui-toggle-group>
         </ui-field>
-        <ui-field label="Scheme">
-          <ui-radio-group id="ed-scheme" value="" aria-label="Scheme">
-            <ui-radio value="">System</ui-radio><ui-radio value="light">Light</ui-radio><ui-radio value="dark">Dark</ui-radio>
-          </ui-radio-group>
-        </ui-field>
-        <ui-field label="Theme" help="Colour, material and a theme's own constants.">
+        <ui-field label="Theme" layout="inline">
           <ui-select id="ed-theme" value=""><div data-part="list"><ui-option value="">Default</ui-option></div></ui-select>
         </ui-field>
-        <ui-stack row gap="row">
+        <ui-stack row gap="row" class="ed-title">
           <ui-switch id="ed-changed">Changed only</ui-switch>
-          <ui-button id="ed-reset" variant="quiet"><ui-icon name="arrow-counter-clockwise"></ui-icon>Reset all</ui-button>
+          <ui-button id="ed-reset" variant="quiet" disabled><ui-icon name="arrow-counter-clockwise"></ui-icon>Reset all</ui-button>
         </ui-stack>
       </ui-stack>
-
+    </div>
+    <div data-part="body" id="ed-body">
+      <ui-text id="ed-none" variant="caption" hidden>Nothing is changed yet.</ui-text>
       <ui-accordion id="ed-groups" multiple aria-label="Constants by group"></ui-accordion>
-
       <ui-disclosure class="ed-json">
-        <span data-part="summary">JSON</span>
+        <span data-part="summary">Copy or paste as JSON</span>
         <div data-part="panel">
-          <ui-stack gap="field">
-            <ui-text variant="caption">The changed constants, with F, scheme and theme. Paste a set and apply it; a name that is not a constant is reported and skipped.</ui-text>
+          <ui-stack gap="group">
+            <ui-text variant="caption">Only what you changed. Nothing is saved, so copy it to keep it. A name or a value that does not fit is skipped and listed.</ui-text>
             <ui-textarea id="ed-json" mono rows="10" aria-label="Constants as JSON"></ui-textarea>
             <ui-stack row gap="row">
-              <ui-button id="ed-apply" variant="primary">Apply JSON</ui-button>
+              <ui-button id="ed-apply" variant="primary">Apply</ui-button>
               <ui-button id="ed-copy"><ui-icon name="copy"></ui-icon>Copy</ui-button>
             </ui-stack>
             <div id="ed-msg" class="alert" role="status" hidden><div data-part="body"><p data-part="description"></p></div></div>
@@ -64,13 +76,21 @@
         </div>
       </ui-disclosure>
     </div>
+    <div data-part="foot" class="ed-help" aria-hidden="true">
+      <code id="help-name">Point at a constant</code>
+      <ui-text id="help-why" variant="caption">What it does, and its token's name, appear here.</ui-text>
+    </div>
   </shell-app-sidebar>
-  <header>
-    <ui-text variant="subheading">The kit</ui-text>
-    <span id="kit-count" class="count">0</span>
+  <header class="kit-head">
+    <dl id="kit-sizes" class="metric" aria-label="Sizes derived from the constants"></dl>
+    <div class="kit-nav">
+      <ui-input id="kit-filter" placeholder="Filter the kit" aria-label="Filter the kit"><ui-icon name="magnifying-glass"></ui-icon></ui-input>
+      <nav id="kit-jump" aria-label="Kit sections"></nav>
+    </div>
   </header>
   <main id="kit" class="scope kit">
-    <ui-spinner aria-label="Loading the kit"></ui-spinner>
+    <div id="kit-probes" class="kit-probes" aria-hidden="true"></div>
+    <div id="kit-items" class="kit-items"><ui-spinner aria-label="Loading the kit"></ui-spinner></div>
   </main>
 </shell-app>
 </body>
