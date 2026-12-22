@@ -27,3 +27,5 @@ compose/api.js
 .green/
 # An example built by its README command (examples/bundler, examples/jsx).
 examples/*/dist/
+# The build's cache (D244): the hash of each generated file's inputs, so a build that changes nothing makes nothing.
+.cache/

@@ -11,6 +11,7 @@ import { siteData, siteAssets } from '../build/site-data.mjs';
 import { outputs, buildPackages, build, buildDiffers, GENERATED } from '../build/outputs.mjs'; // the generated files, not in git (D63)
 import { stripJs } from '../strip.mjs';
 import { jigBundle } from '../build/bundles.mjs';
+import { buildCache, forgetCached } from '../build/cache.mjs';
 import { section, check } from './shared.mjs';
 
 /** What a build module may export that ends in Problems: a guard the build itself throws on (siteHtml refuses a page script it cannot inline), not a rule of the check. */
@@ -44,13 +45,14 @@ section('build');
   const idx = await index(), cat = await catalog({ idx });
   S.derived = { idx, cat, data: await siteData({ idx, cat }), assets: await siteAssets() };
   const planned = outputs(S.derived);
-  const first = await build({ make: planned }); // writes each file whose bytes differ; every later section reads what it wrote
+  const first = await build({ make: planned, cache: await buildCache() }); // writes each file whose bytes differ, and skips one whose inputs are unchanged (D244); every later section reads what is on disk
   await buildPackages({ rows: planned, built: first }); // dist/packages/<name>/ (D123): the rows `build` just wrote, only pruned; read by the packages section
   for (const [path, r] of Object.entries(first)) if (r.error) check(false, `${path} builds`, r.error.message.split('\n')[0]);
   jigBundle.forget(); // or the second build would compare the first one's kept bundle with itself
   const again = await build({ write: async () => {} }); // a second build, in memory
-  const differs = await buildDiffers((path) => read(path).catch(() => null), again);
-  check(!differs.length, `the build is deterministic: each of the ${GENERATED.length} generated files it wrote equals a second build in memory`, `${differs.join(', ')}: a generator in scripts/build/ reads something besides the source (the clock, a directory's order, a random number), or build() did not write it`);
+  const differs = await buildDiffers((path) => read(path).catch(() => null), again), cachedN = Object.values(first).filter((r) => r.cached).length;
+  await forgetCached(differs); // a file that differs is made again by the next build, whatever its cache entry said
+  check(!differs.length, `the build is deterministic: each of the ${GENERATED.length} generated files on disk (${cachedN} kept by the cache, D244) equals a second build in memory, made without the cache`, `${differs.join(', ')}: a generator in scripts/build/ reads something besides the source (the clock, a directory's order, a random number), build() did not write it, or the cache kept a file that is not what its inputs make (its entry in .cache/build/keys.json is dropped, so the next build makes it again)`);
   // Fixtures: a generator that answers differently on its second call, and a writer that skips a file, are each caught; two equal builds are not.
   const memory = (store, skip) => async (path, text) => { if (path !== skip) store[path] = text; };
   let calls = 0;

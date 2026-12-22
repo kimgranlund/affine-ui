@@ -30,7 +30,7 @@ Pick the agent by the work: a `builder` for a repeated change or a mechanical la
 
 ## The merge queue
 
-1. `node scripts/loop.mjs start <slug>` makes the lane. A lane's agent runs `npm run check:static` and `node scripts/check.mjs --only <id>` while it builds, never the full check: full checks have wall-clock bounds and run one at a time.
+1. `node scripts/loop.mjs start <slug>` makes the lane. Its agent runs only `node scripts/check.mjs --only <its names>`, one browser run at a time; `scripts/touched.mjs` only with `--dry`, never the full check: the gate is yours, it waits for the machine's load to fall (D244), and browser runs at once on a loaded machine fail lines that pass alone.
 2. When a lane reports, `node scripts/loop.mjs gate <slug> "<message>"`: the check `scripts/touched.mjs` plans against `loop/next` (D243; it builds first), and a commit only if it is green (exit 0, no `skip`; a full run's engines apart by `WEBKIT_ABSENT` and `CHROMIUM_ONLY` of `scripts/gate.mjs`). A red gate goes back to the lane's agent with the lines.
 3. Fold the result file into `docs/STATE.md` and the registries in the lane, gate again if you changed more than docs, then `node scripts/loop.mjs finish <slug>`: it merges with the undo point, runs the static check and removes the lane. Merge at the user's word; a standing word for the session counts. Never push a `loop/*` branch.
 4. Look, for what a page shows: the demo and the jig in the browser pane, both colour schemes, the console. Say it is one Chromium engine and your own eye.
