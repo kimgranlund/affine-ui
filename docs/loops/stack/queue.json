@@ -1,5 +1,5 @@
 {
-  "next": 523,
+  "next": 525,
   "green": 195,
   "layers": [
     {
@@ -14187,6 +14187,40 @@
       "commit": "d955392c",
       "note": "its independent review: the guard for an author's aria-invalid=\"true\" had no test; a manifest sentence",
       "green": "green-191"
+    },
+    {
+      "id": "L-523",
+      "slug": "popups-that-hold-popups-read-their-room-",
+      "title": "Popups that hold popups read their room outermost first, so a submenu's chevron is not read before its menu moves",
+      "files": [
+        "kit/core/popup.js",
+        "kit/test/popup-room.test.js",
+        "docs/STATE.md"
+      ],
+      "after": [],
+      "state": "done",
+      "asked": "2026-12-22T08:03:26Z",
+      "base": "692cfc3",
+      "started": "2026-12-22T08:03:26Z",
+      "before": [],
+      "finished": "2026-12-22T08:36:18Z",
+      "checked": "static, beforechange,block-command,block-composer,block-dialog,block-index,block-jig,block-nav-menu,block-trigger,caret-placeholder,carets-line,combobox,context-menu,date-picker,field,flush,hover-card,hover-press,join,jsx,listbox,locale,menu,menu-item,menubar,nested-corner,pages,pattern-dialog,pattern-preview,popover,popup,popup-anchor,popup-contract,popup-room,primitives,select,select-popup,text-field,tooltip,upload,validation-messages",
+      "commit": "af5f244"
+    },
+    {
+      "id": "L-524",
+      "slug": "a-listbox-reads-its-width-again-when-flu",
+      "title": "A listbox reads its width again when flush is set or taken away",
+      "files": [
+        "kit/components/listbox/listbox.js",
+        "kit/test/listbox.test.js"
+      ],
+      "after": [],
+      "state": "active",
+      "asked": "2026-12-22T08:03:26Z",
+      "base": "692cfc3",
+      "started": "2026-12-22T08:03:26Z",
+      "before": []
     }
   ],
   "greenCounts": {
