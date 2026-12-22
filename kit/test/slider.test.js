@@ -527,6 +527,22 @@ await test('ui-slider range: a press takes the nearer handle and its focus with 
   eq([document.activeElement === high, getComputedStyle(high).outlineStyle !== 'none'], [true, true], 'a key brings the ring back');
 });
 
+await test('ui-slider: the direction is the dir attribute\'s alone (:dir()), as the join\'s: under a style\'s direction: rtl and no dir the fill, the handles, the press and Left and Right all run left to right; dir="rtl" under a style\'s direction: ltr mirrors them all', async () => {
+  for (const [attrs, part] of [['value="25"', 'thumb'], ['range value="25/60"', 'low']]) for (const [wrap, mirrored] of [['style="direction: rtl"', false], ['dir="rtl" style="direction: ltr"', true]]) {
+    const root = await mount(`<div ${wrap}><div style="width:300px"><ui-slider aria-label="a" ${attrs}></ui-slider></div></div>`);
+    await settled();
+    const el = root.querySelector('ui-slider'), at = `${wrap}, ${part}`, b = el.getBoundingClientRect(), h = el.querySelector(`[data-part="${part}"]`).getBoundingClientRect();
+    const tw = h.width, share = 0.25, from = share * (b.width - tw);
+    eq(q16(mirrored ? b.right - h.right : h.left - b.left), q16(from), `${at}: the handle is a quarter in from the ${mirrored ? 'right' : 'left'}`);
+    eq(getComputedStyle(el.querySelector('[data-part="track"]')).transform, mirrored ? 'matrix(-1, 0, 0, 1, 0, 0)' : 'none', `${at}: the fill runs from the ${mirrored ? 'right' : 'left'}, with the handle`);
+    const first = () => Number(el.value.split('/')[0]);
+    el.focus();
+    await drive([{ press: 'ArrowRight' }]); eq(first(), mirrored ? 24 : 26, `${at}: Right is ${mirrored ? 'less' : 'more'}, as the handle moves`);
+    if (part === 'thumb') await drive([{ click: [Math.round(b.left + b.width * 0.1), Math.round(b.top + b.height / 2)] }]);
+    if (part === 'thumb') eq(Math.abs(first() - (mirrored ? 90 : 10)) <= 1, true, `${at}: a press a tenth from the left edge is ${mirrored ? 'nine tenths' : 'a tenth'}`);
+  }
+});
+
 await test('ui-slider: right to left, one thumb and two: the mirror of left to right, in the drawing, the press and Left and Right; Up and Home are not mirrored', async () => {
   for (const [attrs, part] of [['value="25"', 'thumb'], ['range value="25/60"', 'low']]) {
     const root = await mount('<div>' + ['ltr', 'rtl'].map((d) => `<div dir="${d}" style="width:300px"><ui-slider id="${d}" aria-label="a" ${attrs}></ui-slider></div>`).join('') + '</div>');

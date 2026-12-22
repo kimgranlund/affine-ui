@@ -13,7 +13,7 @@
  * number reads as the middle. A form reset returns to the attribute. Writing it fires no event.
  * The class keeps one custom property on the element, --pn: the value as a share of the range, which the track
  * and the thumb are drawn from.
- * Right to left (the computed direction) the range runs from the right edge: the track, the thumbs, the press and Left and Right are mirrored; Up, Down, the Page keys, Home and End are not.
+ * Right to left (:dir(rtl): the dir attribute on it or an ancestor, never a direction set by a style) the range runs from the right edge: the track, the thumbs, the press and Left and Right are mirrored; Up, Down, the Page keys, Home and End are not.
  * `orientation="vertical"` stands it up, the min at the bottom, in either direction of text: the press is read up the height, Up and Right are more, and touch-action is pan-x.
  * Keys: Right and Up one step more, Left and Down one less, Page Up and Page Down ten steps, Home and End the ends.
  * A press anywhere jumps the thumb there and captures the pointer; input fires on each change while moving, and
@@ -181,7 +181,7 @@ export class UISlider extends UIFormElement {
     const set = (el, attrs) => { for (const [k, v] of Object.entries(attrs)) if (v === null) el.removeAttribute(k); else if (el.getAttribute(k) !== v) el.setAttribute(k, v); };
     const upright = () => self.orientation === 'vertical';
     // Standing up, the range runs from the bottom whatever the direction of the text.
-    const rtl = () => !upright() && getComputedStyle(this).direction === 'rtl';
+    const rtl = () => !upright() && this.matches(':dir(rtl)');
     const lowThumb = () => /** @type {HTMLElement | null} */ (this.querySelector(':scope > [data-part="low"]'));
     // One thumb: the element is the slider and its tab stop. Two: it is their group, and each thumb is a slider with a tab stop.
     this.effect(() => {

@@ -103,7 +103,8 @@ await test('announce: a message written just before a modal dialog opens is writ
     gone.stop();
     d.showModal();
     await task(); await task();
-    eq(region.textContent, '', 'a stopped message is not written again');
+    // stop() empties the region, so its text alone cannot tell an ended wait from one still running: a wait still running moves the region into the dialog that opened.
+    eq([region.textContent, region.parentElement === document.body], ['', true], 'a stopped message is not written again: its wait for a modal ended, so the region stays where it was');
     d.close();
     await announce('Old').settled;
     await wait(1100);

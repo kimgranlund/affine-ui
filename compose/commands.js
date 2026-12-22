@@ -189,7 +189,10 @@ export const EDITS = [
       if (c.options && !options.length) refuse('field', `a ${a.type} field needs its options: options="First,Second"`, `field add ${a.type} @${a.id} ${JSON.stringify(a.label)} in @form options="Small,Large"`);
       if (!c.options && options.length) refuse('field', `a ${a.type} field takes no options: a choice or one-of field does`);
       if (c.inside && a.help !== undefined) refuse('field', `a ${a.type} field is its own label and has no help: write it in the label, or use a field of another kind`);
-      const attrs = { ...(c.pattern ? { class: c.pattern } : {}), name: a.id, ...('type' in c ? { type: c.type } : {}), ...(a.attrs ?? {}) }, vals = values(options);
+      // An author's class joins the pattern's, which carries the look (the pattern's stylesheet selects by it).
+      const { class: given, ...rest } = a.attrs ?? {};
+      const classes = [...new Set([...(c.pattern ? [c.pattern] : []), ...(given === undefined ? [] : String(given).split(/\s+/).filter(Boolean))])].join(' ');
+      const attrs = { ...(classes ? { class: classes } : {}), name: a.id, ...('type' in c ? { type: c.type } : {}), ...rest }, vals = values(options);
       /** @type {Tree[]} */ const children = c.inside ? [{ id: ctx.mint(), text: a.label }] : !c.options ? [] : c.options === 'ui-option'
         ? [{ id: own(ctx, `${a.id}-list`), tag: 'div', attrs: { 'data-part': 'list' }, children: options.map((o, i) => ({ id: ctx.mint(), tag: 'ui-option', attrs: { value: vals[i] }, children: [{ id: ctx.mint(), text: o }] })) }]
         : options.map((o, i) => ({ id: ctx.mint(), tag: c.options, attrs: { value: vals[i] }, children: [{ id: ctx.mint(), text: o }] }));

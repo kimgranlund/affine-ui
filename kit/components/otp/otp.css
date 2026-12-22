@@ -38,7 +38,9 @@
   ui-otp { box-sizing: border-box; position: relative; display: inline-block; inline-size: calc((var(--_otp-cell-size) + var(--_otp-gap)) / var(--pn, calc(1 / 6)) - var(--_otp-gap)); max-inline-size: 100%; container-type: inline-size; block-size: max-content; contain: paint; color: var(--_otp-fg); font-family: var(--_otp-font); font-size: var(--_otp-font-size); cursor: text; vertical-align: top; }
   ui-otp[hidden] { display: none !important; }
   ui-otp > [data-part="cells"] { display: flex; gap: var(--_otp-gap); }
-  /* Before the script: the room of the slots it makes, nothing drawn: six, length's default, or as many as `length` says where an engine reads a number from an attribute. */
+  /* Before the script: the room of the slots it makes, nothing drawn: six, length's default, or as many as `length` says where an engine reads a number from an attribute.
+     Its width is six slots', not the share's: --pn is a channel ui-splitter and ui-slider also write on themselves and it inherits, so until the script writes the element's own an ancestor's would size it. */
+  ui-otp:not(:defined) { inline-size: calc(6 * (var(--_otp-cell-size) + var(--_otp-gap)) - var(--_otp-gap)); }
   ui-otp[length]:not(:defined) { inline-size: max-content; container-type: normal; }
   ui-otp:not(:defined, :has(> [data-part="cells"]))::before { content: ""; display: block; max-width: 100%; width: calc(6 * var(--_otp-cell-size) + 5 * var(--_otp-gap)); height: var(--_otp-cell-size); }
   @supports (width: attr(x type(<length>))) {

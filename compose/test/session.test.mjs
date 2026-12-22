@@ -241,6 +241,18 @@ test('field add: a kind of answer makes its control in a labelled field, inside 
   assert.deepEqual(vals, ['été', 'hiver', '夏', '冬', 'c', 'c-2'], 'an option keeps its words in any script, and no two share a value (the review of L-510)');
 });
 
+test('field add: an author\'s class joins the pattern\'s, so a password field keeps its look; a kind with no pattern keeps the class as given (the after-merge audit of PR 54)', () => {
+  const s = createSession({ world, caller: 'person', surface: 'ci' }), ok = (line) => { const [r] = s.run(line); assert.ok(r.ok, `${line}: ${r.error?.message}`); };
+  ok('screen add @home "Home"'); ok('form add @signup "Create your account" in @home');
+  ok('field add password @pw2 "Again" in @signup class="wide"');
+  assert.equal(s.doc.nodes.pw2.attrs.class, 'password wide');
+  assert.match(s.run('show @pw2')[0].text, /<input class="password wide"/);
+  ok('field add password @pw3 "Third" in @signup class="password"');
+  assert.equal(s.doc.nodes.pw3.attrs.class, 'password', 'the pattern\'s class once');
+  ok('field add text @t "Text" in @signup class="wide"');
+  assert.equal(s.doc.nodes.t.attrs.class, 'wide');
+});
+
 test('layout app: a screen framed as an app keeps what it held in main, one undo takes the frame away, and a framed screen is refused (L-510)', () => {
   const s = createSession({ world, caller: 'person', surface: 'ci' }), ok = (line) => { const [r] = s.run(line); assert.ok(r.ok, `${line}: ${r.error?.message}`); };
   ok('screen add @orders "Orders"'); ok('add p @hello "Hello" in @orders'); ok('add ui-button @go "Go" in @orders');
