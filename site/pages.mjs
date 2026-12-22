@@ -164,8 +164,13 @@ export const keyName = (key) => {
     throw new Error(`site/pages.mjs does not know the key "${k}": add it to KEY_NAMES`);
   }).join('+');
 };
-/** The keys each line of `keys` names: those the keymap rows that prove it press (their own `keys`, never `before`), written as the prose writes them, each once. */
-const keyRows = (a, seen) => { const by = new Map(); for (const r of a?.keymap ?? []) { const list = by.get(r.says) ?? []; for (const k of r.keys.map(keyName)) if (!list.includes(k)) list.push(k); by.set(r.says, list); } return (a?.keys ?? []).map((k) => [(by.get(k) ?? []).join(' / '), seen.take('keys', k)]); };
+/** A row's own presses as its sentence's keys: one before the last that the sentence does not name only sets the row up (the Down that opens a list before Enter). A row that names none of its presses keeps all of them (typing). */
+const pressed = (keys, sentence) => {
+  const names = keys.map(keyName), said = (k) => new RegExp(`(?<![\\w+-])${k.replaceAll('+', '\\+')}(?![\\w+-])`).test(sentence);
+  return names.some(said) ? names.filter((k, i) => i === names.length - 1 || said(k)) : names;
+};
+/** The keys each line of `keys` names: those the keymap rows that prove it press (their own `keys`, never `before`, less the presses that only set a row up), written as the prose writes them, each once. */
+const keyRows = (a, seen) => { const by = new Map(); for (const r of a?.keymap ?? []) { const list = by.get(r.says) ?? []; for (const k of pressed(r.keys, r.says)) if (!list.includes(k)) list.push(k); by.set(r.says, list); } return (a?.keys ?? []).map((k) => [(by.get(k) ?? []).join(' / '), seen.take('keys', k)]); };
 /** The accessibility part's two lines and, where the manifest has key sentences but no key rows, those sentences as a list. */
 const a11yData = (a, seen) => (a ? { role: seen.take('a11y', `Role: ${a.role ?? 'none'}`), name: seen.take('a11y', `Name: ${a.name}`) } : null);
 /** A manifest's rules as sentences with their ids; a rule some counter-example breaks is shown there, so it is not listed again. */
@@ -303,7 +308,7 @@ export function tables(kind, x, { manifest, values, seen = once(), readers = nul
   };
   const covered = new Set((manifest?.counterExamples ?? []).map((c) => c.breaks));
   if (kind === 'component') { const s = settings(x.props), e = ev(x.events), k = a11y(x.a11y, manifest?.a11y ?? x.a11y); return { tables: [s, e, ...(k.table ? [k.table] : []), t('parts', x.children.map((c) => partRow(c, seen))), t('states', x.states.map((c) => stateRow(c, seen))), t('properties', (manifest?.properties ?? []).map((p) => propertyRow(p, seen)))], a11y: k, rules: ruleItems(x.rules, covered, seen) }; }
-  if (kind === 'pattern') { const k = a11y(x.a11y); return { tables: [t('exports', (x.exports ?? []).map((e) => [e.name, e.signature, e.what ?? ''])), ...(k.table ? [k.table] : []), t('parts', x.children.map((c) => partRow(c, seen))), t('properties', x.properties.map((p) => propertyRow(p, seen)))], a11y: k, rules: [] }; }
+  if (kind === 'pattern') { const k = a11y(x.a11y); return { tables: [t('exports', (x.exports ?? []).map((e) => [e.name, e.signature, e.what ?? ''])), ...(k.table ? [k.table] : []), t('parts', x.children.map((c) => partRow(c, seen))), t('properties', x.properties.map((p) => propertyRow(p, seen)))], a11y: k, rules: ruleItems(x.rules, covered, seen) }; }
   if (kind === 'block' || kind === 'shell') { const s = settings(x.props), e = ev(x.events), k = a11y(x.a11y); return { tables: [s, e, ...(k.table ? [k.table] : []), t('regions', x.regions.map((r) => [r.part || 'Its children', r.required ? 'yes' : 'no', seen.take('regions', r.what)])), t('uses', [[x.uses.components.join(', '), x.uses.patterns.join(', ')]]), t('states', x.states.map((c) => stateRow(c, seen))), t('properties', x.properties.map((p) => propertyRow(p, seen)))], a11y: k, rules: ruleItems(x.rules, covered, seen) }; }
   if (kind === 'tokens') {
     const shadows = new Set((x.guidance ?? []).filter((g) => g.kind === 'shadow').flatMap((g) => g.tokens));
