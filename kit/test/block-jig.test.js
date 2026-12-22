@@ -2970,3 +2970,90 @@ await test('a Solve row\'s Apply button sets the constant it names', async () =>
     eq(win.jig.changeSet().changes.length, 1, 'the click moved one constant');
   } finally { frame.remove(); }
 });
+
+/** Loads the built jig in a frame (by its address, or from `srcdoc` when given), runs `run(win, doc)` once the block has run, and removes the frame. */
+async function onJig(run, srcdoc) {
+  const frame = Object.assign(document.createElement('iframe'), srcdoc ? { srcdoc } : { src: new URL('../../jig/dist/jig.html', import.meta.url).href });
+  frame.style.cssText = 'position:absolute;inline-size:1280px;block-size:900px;border:0';
+  const loaded = new Promise((r) => { frame.addEventListener('load', r, { once: true }); });
+  document.body.append(frame);
+  try {
+    await loaded;
+    const win = /** @type {any} */ (frame.contentWindow), doc = /** @type {Document} */ (frame.contentDocument);
+    eq(await until(() => win.jig && doc.querySelector('#sheet svg'), 8000), true, 'the jig ran');
+    await run(win, doc);
+  } finally { frame.remove(); }
+}
+
+await test('a jig tab change adds no history entry: two changes call no pushState and fire no hashchange, and the hash names the tab', async () => {
+  await onJig(async (win, doc) => {
+    // Spies, not history.length: a long suite fills the history (50 entries), and a full one hides an added one. A hash assignment fires hashchange; replaceState does not.
+    let pushed = 0, changed = 0;
+    const push = win.history.pushState;
+    win.history.pushState = (...args) => { pushed += 1; return push.apply(win.history, args); };
+    win.addEventListener('hashchange', () => { changed += 1; });
+    const tab = (id) => /** @type {HTMLElement} */ (doc.querySelector(`#tabs ui-button[data-tab="${id}"]`));
+    tab('type').click();
+    tab('controls').click();
+    await wait(200);
+    eq([pushed, changed, win.location.hash, tab('controls').getAttribute('aria-selected')], [0, 0, '#controls', 'true'], 'pushState calls, hashchange events, the hash and the selected tab');
+  });
+});
+
+await test('a jig in a srcdoc frame, as the site\'s Tune loads it, keeps the chosen tab across a reconnect', async () => {
+  const text = await (await fetch(new URL('../../jig/dist/jig.html', import.meta.url))).text();
+  await onJig(async (win, doc) => {
+    const selected = () => doc.querySelector('#tabs [aria-selected="true"]')?.getAttribute('data-tab');
+    /** @type {HTMLElement} */ (doc.querySelector('#tabs ui-button[data-tab="type"]')).click();
+    eq(selected(), 'type', 'the chosen tab before the reconnect');
+    const block = /** @type {Element} */ (doc.querySelector('block-jig')), parent = /** @type {Node} */ (block.parentNode), next = block.nextSibling;
+    block.remove();
+    await wait(50);
+    parent.insertBefore(block, next);
+    await wait(200);
+    eq([selected(), win.location.hash], ['type', '#type'], 'the selected tab and the hash after the reconnect');
+  }, text);
+});
+
+await test('opening the jig leaves jig-collapsed out of storage; a press writes it, and a stored 1 opens collapsed', async () => {
+  const kept = localStorage.getItem('jig-collapsed');
+  try {
+    localStorage.removeItem('jig-collapsed');
+    await onJig(async (win, doc) => {
+      eq(localStorage.getItem('jig-collapsed'), null, 'storage after opening');
+      /** @type {HTMLElement} */ (doc.querySelector('#jig-collapse')).click();
+      eq([localStorage.getItem('jig-collapsed'), doc.body.classList.contains('jig-off')], ['1', true], 'a press collapses and writes');
+    });
+    await onJig(async (win, doc) => {
+      const b = /** @type {HTMLElement} */ (doc.querySelector('#jig-collapse'));
+      eq([doc.body.classList.contains('jig-off'), b.textContent, b.getAttribute('aria-expanded')], [true, 'Show', 'false'], 'a stored 1 opens collapsed');
+      b.click();
+      eq(localStorage.getItem('jig-collapsed'), '0', 'a press expands and writes');
+    });
+  } finally {
+    if (kept === null) localStorage.removeItem('jig-collapsed'); else localStorage.setItem('jig-collapsed', kept);
+  }
+});
+
+await test('on the jig page a kit button and a native control draw the kit focus ring, at no offset', async () => {
+  await onJig(async (win, doc) => {
+    const probe = doc.body.appendChild(doc.createElement('i'));
+    probe.style.outline = 'var(--color-focus-ring)';
+    const of = (el) => { const s = win.getComputedStyle(el); return [s.outlineStyle, s.outlineWidth, s.outlineColor]; };
+    const kit = of(probe);
+    probe.remove();
+    eq(kit[0], 'solid', 'the kit ring resolves on the jig page');
+    for (const sel of ['#jig-collapse', 'details.tune > summary']) {
+      const el = /** @type {HTMLElement} */ (doc.querySelector(sel));
+      el.focus();
+      eq(el.matches(':focus-visible'), true, `${sel} is focus-visible`);
+      eq([...of(el), win.getComputedStyle(el).outlineOffset], [...kit, '0px'], `${sel}: ring and offset`);
+    }
+  });
+});
+
+await test('the built jig hints no preconnect, and still links its faces', async () => {
+  await onJig(async (win, doc) => {
+    eq([doc.querySelectorAll('link[rel="preconnect"]').length, doc.querySelectorAll('link[rel="stylesheet"][href^="https://fonts.googleapis.com/"]').length], [0, 1], 'preconnect links and font stylesheet links');
+  });
+});
