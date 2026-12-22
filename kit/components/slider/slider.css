@@ -35,11 +35,14 @@
   ui-slider[hidden] { display: none !important; }
   ui-slider > [data-part="track"] { position: absolute; inset-inline: 0; top: calc((var(--_slider-height) - var(--th)) / 2); height: var(--th); border-radius: calc(var(--th) / 2); pointer-events: none;
     background: linear-gradient(to right, var(--_slider-fill) 0, var(--_slider-fill) calc(var(--at) - var(--tw)), transparent calc(var(--at) - var(--tw)), transparent calc(var(--at) + var(--tw)), var(--_slider-track-bg) calc(var(--at) + var(--tw)), var(--_slider-track-bg) 100%); box-shadow: var(--_slider-track-shadow); }
-  ui-slider > :is([data-part="thumb"], [data-part="low"]) { position: absolute; top: calc((var(--_slider-height) - var(--_slider-thumb-height)) / 2); inset-inline-start: calc(var(--pn, 0.5) * (100% - var(--tw))); width: var(--tw); height: var(--_slider-thumb-height); border-radius: var(--_slider-thumb-radius); background: var(--_slider-thumb-bg); pointer-events: none; }
-  /* Right to left the fill runs from the right: the track is the mirror of itself. */
-  ui-slider:dir(rtl) > [data-part="track"] { transform: scaleX(-1); }
+  ui-slider > :is([data-part="thumb"], [data-part="low"]) { position: absolute; top: calc((var(--_slider-height) - var(--_slider-thumb-height)) / 2); left: calc(var(--pn, 0.5) * (100% - var(--tw))); width: var(--tw); height: var(--_slider-thumb-height); border-radius: var(--_slider-thumb-radius); background: var(--_slider-thumb-bg); pointer-events: none; }
   /* A range: two handles, the fill between them; the track breaks around each. */
-  ui-slider > [data-part="low"] { inset-inline-start: calc(var(--pl, 0) * (100% - var(--tw))); }
+  ui-slider > [data-part="low"] { left: calc(var(--pl, 0) * (100% - var(--tw))); }
+  /* Right to left the fill runs from the right: the track is the mirror of itself, and the handles are set from the right edge. The direction is
+     :dir()'s (the dir attribute on it or an ancestor), never a direction set by a style, so the fill, the handles and slider.js's press and keys follow one rule. */
+  ui-slider:dir(rtl) > [data-part="track"] { transform: scaleX(-1); }
+  ui-slider:dir(rtl) > [data-part="thumb"] { left: auto; right: calc(var(--pn, 0.5) * (100% - var(--tw))); }
+  ui-slider:dir(rtl) > [data-part="low"] { left: auto; right: calc(var(--pl, 0) * (100% - var(--tw))); }
   ui-slider[range] > [data-part="track"] { background-image: linear-gradient(to right, var(--_slider-track-bg) 0, var(--_slider-track-bg) calc(var(--tw) / 2 + var(--pl, 0) * (100% - var(--tw)) - var(--tw)), transparent calc(var(--tw) / 2 + var(--pl, 0) * (100% - var(--tw)) - var(--tw)), transparent calc(var(--tw) / 2 + var(--pl, 0) * (100% - var(--tw)) + var(--tw)), var(--_slider-fill) calc(var(--tw) / 2 + var(--pl, 0) * (100% - var(--tw)) + var(--tw)), var(--_slider-fill) calc(var(--at) - var(--tw)), transparent calc(var(--at) - var(--tw)), transparent calc(var(--at) + var(--tw)), var(--_slider-track-bg) calc(var(--at) + var(--tw)), var(--_slider-track-bg) 100%); }
   /* The handle under the pointer, where one can hover, and while held or dragged: the accent's hover step (the scale names no pressed solid); not while disabled. */
   @media (hover: hover) { ui-slider:not(:state(disabled)):hover > :is([data-part="thumb"], [data-part="low"]) { background: var(--_slider-hover-thumb-bg); } }

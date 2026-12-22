@@ -115,6 +115,22 @@ await test('ui-textarea: a script write with a closing line break round-trips; a
   eq([aloneLog.length, alone.querySelector('#t').value], [0, 'a\nb'], 'a lone textarea in a form with no button: Enter does not submit it either');
 });
 
+await test('ui-textarea: one Tab stop, also when it overflows (a capped height, dragged smaller): Tab and Shift+Tab pass from the field before to the text and on to the field after, in every engine (WebKit\'s Tab passes buttons by); the text scrolls and the box keeps its height', async () => {
+  const lines = Array.from({ length: 30 }, (_, i) => `Line ${i + 1}`).join('&#10;');
+  for (const cap of ['height: 80px', 'max-height: 80px', '']) {
+    const root = await mount(`<div class="scope" style="font-size:14px;width:300px"><input id="b1" aria-label="Before"><ui-textarea id="a" aria-label="a" value="${lines}" style="${cap}"></ui-textarea><input id="b2" aria-label="After"></div>`);
+    await settled(); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const a = root.querySelector('#a'), part = textPart(a), at = cap || 'a height by its lines';
+    const scrolls = [a, part].some((n) => n.scrollHeight > n.clientHeight + 1);
+    eq([scrolls, a.getBoundingClientRect().height === 80], [!!cap, !!cap], `${at}: the lines overflow the box only when its height is capped, and the box keeps that height`);
+    root.querySelector('#b1').focus();
+    const stops = [];
+    for (let i = 0; i < 2; i++) { await drive([{ press: 'Tab' }]); stops.push(document.activeElement === part ? 'text' : document.activeElement?.id || document.activeElement?.localName); }
+    for (let i = 0; i < 2; i++) { await drive([{ press: 'Shift+Tab' }]); stops.push(document.activeElement === part ? 'text' : document.activeElement?.id || document.activeElement?.localName); }
+    eq(stops, ['text', 'b2', 'text', 'b1'], `${at}: Tab and Shift+Tab stop at the text once`);
+  }
+});
+
 await test('ui-textarea: rows set the height (60, 110 at 14px); mono is label size; the corner is the control\'s', async () => {
   const row = await mount('<div class="scope" style="font-size:14px;width:300px"><ui-input id="i" aria-label="i"></ui-input><ui-textarea id="a" aria-label="a"></ui-textarea><ui-textarea id="b" rows="5" aria-label="b"></ui-textarea><ui-textarea id="m" mono rows="5" aria-label="m"></ui-textarea></div>');
   await settled(); await new Promise((r) => requestAnimationFrame(r));

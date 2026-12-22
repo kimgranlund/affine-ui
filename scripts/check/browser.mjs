@@ -1662,15 +1662,25 @@ if (!process.argv.includes('--static')) {
       probe.remove();
       const gap = items.length > 1 ? items[1].top - items[0].bottom : null, set = getComputedStyle(region).rowGap;
       // Dismiss, not strip: a stripped toast keeps its timer, the region stays open, and the timeout lands later, in another line's walk.
+      // Each toast that ends writes how into #overlay-out (demo.js): both must end now, by their dismiss, so no timer is left to end one later.
+      // One entry per text written, not per callback: two toasts that end in one task are delivered in one callback.
+      const texts = (rs) => rs.flatMap((r) => [...r.addedNodes].map((n) => n.textContent)).concat(rs.filter((r) => r.type === 'characterData').map((r) => r.target.textContent));
+      const out = document.querySelector('#overlay-out'), ended = [], watch = new MutationObserver((rs) => ended.push(...texts(rs)));
+      watch.observe(out, { childList: true, characterData: true, subtree: true });
       for (const b of region.querySelectorAll(':scope > [data-part="toast"] [data-part="dismiss"]')) b.click();
-      await new Promise((r) => setTimeout(r));
-      const out = document.querySelector('#overlay-out'), said = out.textContent;
+      for (let t = 0; t < 50 && ended.length < items.length; t++) await new Promise((r) => setTimeout(r, 20));
+      watch.disconnect();
+      const said = out.textContent;
       out.textContent = '';
-      return { count: items.length, gap, gutter, set, open: region.matches(':popover-open'), said, out: out.textContent };
+      // From here on any write to #overlay-out is a toast's timer ending late: the line after the theme walks reads what this records.
+      const writes = window.__toastWrites = [];
+      window.__toastWatch = new MutationObserver((rs) => writes.push(...texts(rs)));
+      window.__toastWatch.observe(out, { childList: true, characterData: true, subtree: true });
+      return { count: items.length, gap, gutter, set, open: region.matches(':popover-open'), said, ended };
     });
     check(toasts.count === 2 && toasts.gap !== null && Math.abs(toasts.gap - toasts.gutter) < 0.02, `${name}: on the demo two toasts sit one gutter apart, the toast pattern's gap, and the page's own section rule does not reach them`, `${toasts.count} toasts, ${toasts.gap}px apart (the region's row gap reads ${toasts.set}), the gutter is ${toasts.gutter}px`);
     // The toasts end before the walks below (the nightly of 2026-12-19): one left to its 8 s timeout closes the region and writes #overlay-out mid-walk, which moves boxes.
-    check(!toasts.open && toasts.out === '' && toasts.said === 'The toast ended by: dismiss', `${name}: the demo's toast line leaves the page as it found it: its toasts dismissed, section.toasts closed and #overlay-out empty, so no timer ends a toast during the material and theme walks`, `section.toasts is ${toasts.open ? 'still open' : 'closed'}, the toast said "${toasts.said}", #overlay-out reads "${toasts.out}"`);
+    check(!toasts.open && toasts.said === 'The toast ended by: dismiss' && toasts.ended.length === toasts.count && toasts.ended.every((w) => w === 'The toast ended by: dismiss'), `${name}: the demo's toast line leaves the page as it found it: each of its toasts ended by its dismiss, none left to a timer, and section.toasts closed (#overlay-out is read again after the theme walks)`, `section.toasts is ${toasts.open ? 'still open' : 'closed'}; ${toasts.count} toasts, #overlay-out written ${toasts.ended.length} times: ${toasts.ended.map((w) => `"${w}"`).join(', ')}`);
     // A material never moves a box (L-062): every element of the demo, its popover open inside its card, under each material as with none; a fixture that pads a button under Outline is caught.
     {
       const { MATERIALS } = await import(at('tokens/manifest.ts'));
@@ -1749,6 +1759,9 @@ if (!process.argv.includes('--static')) {
         real.error ?? `${real.opened === 1 ? '' : 'the share popover did not open; '}${[...real.moved, ...real.colours].join(' | ')}. A theme sets inputs only (tokens/themes); a theme that changes no geometry or type constant moves no box`);
       check(swaps.length > 0 && !padded.error && !empty.error && padded.count > 0 && empty.colourCount > 0, `${name}: the theme walk bites (a theme rule that pads a button moves ${padded.count ?? 0} boxes; a theme file that sets nothing leaves ${empty.colourCount ?? 0} roles unpainted)`, padded.error ?? empty.error ?? 'a fixture passed');
     }
+    // What the toast line left: #overlay-out written by nothing during the material and theme walks, so no toast's timer ended in them (the nightly of 2026-12-19).
+    const late = await page.evaluate(() => { window.__toastWatch?.disconnect(); return { watched: !!window.__toastWatch, writes: window.__toastWrites ?? [], text: document.querySelector('#overlay-out')?.textContent ?? null }; });
+    check(late.watched && !late.writes.length && late.text === '', `${name}: no toast ends during the demo's material and theme walks: #overlay-out, emptied by the toast line, is written by nothing until they end`, late.watched ? `#overlay-out was written ${late.writes.length} times (${late.writes.map((w) => `"${w}"`).join(', ')}) and reads "${late.text}"` : 'the toast line set no watch');
 
     // A real drag on the demo's size slider resizes its scope: the opposite state first (14px text, a 30px control), then the drag.
     const demoSize = () => page.evaluate(() => { const s = document.getElementById('size'), sc = document.getElementById('scope'), b = sc?.querySelector('ui-button'); return { value: s ? s.value : null, font: sc ? sc.style.fontSize : null, height: b ? b.getBoundingClientRect().height : null, out: document.getElementById('size-out')?.textContent ?? null }; });

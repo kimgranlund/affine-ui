@@ -26,6 +26,10 @@ export class UITextarea extends UITextElement {
     // The text part fills the box inside the border and carries the padding, so a press on it is the browser's: it places the caret, drags a
     // selection, takes a drop and leaves the scrollbar and the resize corner alone. Only a press on the border itself (the element's own
     // ring, outside the scrollbars) is ours: it keeps or gives focus to the text, caret at the end, and fires no change.
+    // The element scrolls once its lines overflow, and Firefox makes a scroll container a Tab stop of its own: a second stop before the text.
+    // tabindex -1 takes it out of the order (an author's tabindex is kept), and focus that lands on the element itself goes on to the text.
+    if (!this.hasAttribute('tabindex')) this.setAttribute('tabindex', '-1');
+    this.listen(this, 'focus', () => { if (document.activeElement === this) this.focus(); });
     this.listen(this, 'mousedown', (/** @type {MouseEvent} */ event) => {
       if (this.isDisabled) { event.preventDefault(); return; }
       if (event.target !== this) return;
