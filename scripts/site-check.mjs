@@ -435,9 +435,10 @@ function pageProblems(r, w, out, routePaths, version) {
   const stray = inHead.filter((n) => n.tag === 'p' && n !== summary);
   if (stray.length) say(`the head holds a paragraph besides the summary ("${text(stray[0])}"): a kicker, a label or a sheet number`);
   if (/\bSHEET [A-Z]-\d\d\b|\b[A-Z]-\d\d\b|AFFINE UI \d/.test(text(head) ?? '')) say(`the head prints a sheet number or a kicker: "${text(head)}"`);
-  if (version) { // the version is the bar's alone; Home's News table lists versions as rows, which is what that table is
+  if (version) { // the version is the bar's alone; Home's News table lists versions as rows, which is what that table is; and a code sample pins a package's address to it (`@affine-ui/kit@0.47.4/`), which must be this version
     const inTable = new Set(els.filter((n) => n.tag === 'table').flatMap((t) => elementsIn(t.children)));
-    const hit = els.find((n) => ['p', 'li', 'h1', 'h2', 'pre'].includes(n.tag) && !inTable.has(n) && textOf(n).includes(version));
+    const hit = els.find((n) => ['p', 'li', 'h1', 'h2', 'pre'].includes(n.tag) && !inTable.has(n) && (n.tag === 'pre' ? textOf(n).replaceAll(new RegExp(`(@affine-ui/[a-z]+)@${version.replaceAll('.', '\\.')}(?=[/"\\s])`, 'g'), '$1') : textOf(n)).includes(version));
+    for (const n of els.filter((x) => x.tag === 'pre')) for (const m of textOf(n).matchAll(/@affine-ui\/[a-z]+@([\w.-]+)/g)) if (m[1] !== version) say(`a code sample pins ${m[0]}, not ${version}`);
     if (hit) say(`the version ${version} is printed outside the bar: "${squash(textOf(hit)).slice(0, 70)}"`);
   }
   if (text(h1) !== squash(w.name)) say(`h1 "${text(h1)}", expected "${w.name}"`);
@@ -962,6 +963,8 @@ export async function siteStatic({ check, derived }) {
     ['a row preview without its Preview button', swapIn('/components', (h) => h.replace(/(<\/div><\/template>)<ui-button data-part="preview-button" tabindex="-1" size="sm">Preview<\/ui-button>/, '$1')), data, 'parts', 'with no Preview button'],
     ['a sheet number back in the head', swapIn('/components/button', (h) => h.replace('<h1 ', '<p data-part="label">SHEET C-02</p><h1 ')), data, 'parts', 'a kicker, a label or a sheet number'],
     ['the version printed in a body', swapIn('/components/button', (h) => h.replace('<div data-part="body">', `<div data-part="body"><p>Affine UI ${data.version}</p>`)), data, 'parts', 'is printed outside the bar'],
+    ['the version alone in a code sample', swapIn('/stories/install-and-theme', (h) => h.replace('npm install', `${data.version} npm install`)), data, 'parts', 'is printed outside the bar'],
+    ['a package pinned to another version in a code sample', swapIn('/stories/install-and-theme', (h) => h.replaceAll(`@affine-ui/tokens@${data.version}`, '@affine-ui/tokens@0.0.1')), data, 'parts', 'a code sample pins @affine-ui/tokens@0.0.1'],
     ['a backtick printed in a note', swapIn('/components/button', (h) => h.replace('<div data-part="body">', '<div data-part="body"><p>a `broken` pair</p>')), data, 'parts', 'a backtick is printed'],
     ['the code sample of a page changed', swapIn('/components/button', (h) => h.replace(/(<pre data-part="code"[^>]*>)/, '$1x')), data, 'parts', '/components/button: 3 code samples'],
     ['the Layers on Home with a wrong count', swapIn('/', (h) => h.replace(/<td>(\d+) token groups<\/td>/, '<td>99 token groups</td>')), data, 'tables', '/ layers row 1'],
@@ -1053,7 +1056,7 @@ export async function siteStatic({ check, derived }) {
     const got = siteProblems(html, protoData)[kind];
     if (!got.some((x) => x.includes(wantText))) faults.push(`${what}: expected "${wantText}" among the ${kind} problems, got ${got.length ? got.slice(0, 3).join(' | ') : 'none'}`);
   }
-  check(!faults.length, 'site: the page rules catch each fault in their fixtures (an index item with a wrong summary, status or layer, a pattern item with its status dropped or changed, and a token group item with a status, the expectation untouched; a missing route, a dropped row, a swapped cell, a stale cell, a duplicate id, an invalid example, the head summary replaced by use, a kicker or a sheet number back in the head, the version printed in a body, the Use part dropped, another example in a specimen, an index link to #/nowhere, a pattern without its notes, a lone dash, a count on a label that is no index, one sentence in two parts, a sample letter in the Key column, a Rules part for a shown rule, a reader dropped from a Read by cell, a Read by link to another page, a row preview showing another example, a row preview without its button, every title X, a state row dropped from the size-by-state matrix, a control added to it by hand, a variant row dropped and an interaction row unmarked, a primitive row dropped, the Primitives part cut, a palette swatch drawn by another value and one labelled in ink again, and pages from a manifest whose state the matrix drops or whose kinds it would let in; a missing stylesheet and a missing define file), and suffixIds suffixes every id and reference', faults.join('; '));
+  check(!faults.length, 'site: the page rules catch each fault in their fixtures (an index item with a wrong summary, status or layer, a pattern item with its status dropped or changed, and a token group item with a status, the expectation untouched; a missing route, a dropped row, a swapped cell, a stale cell, a duplicate id, an invalid example, the head summary replaced by use, a kicker or a sheet number back in the head, the version printed in a body or alone in a code sample, a package pinned to another version, the Use part dropped, another example in a specimen, an index link to #/nowhere, a pattern without its notes, a lone dash, a count on a label that is no index, one sentence in two parts, a sample letter in the Key column, a Rules part for a shown rule, a reader dropped from a Read by cell, a Read by link to another page, a row preview showing another example, a row preview without its button, every title X, a state row dropped from the size-by-state matrix, a control added to it by hand, a variant row dropped and an interaction row unmarked, a primitive row dropped, the Primitives part cut, a palette swatch drawn by another value and one labelled in ink again, and pages from a manifest whose state the matrix drops or whose kinds it would let in; a missing stylesheet and a missing define file), and suffixIds suffixes every id and reference', faults.join('; '));
 }
 
 // ---- the browser lines ----
@@ -1197,7 +1200,7 @@ export function spanProblems(html) {
   return out;
 }
 /** The pages the grid walk visits at every width: Home, the component index, two component sheets, a pattern, a block, the shell, a token group and each story. */
-export const GRID_PAGES = ['/', '/components', '/components/button', '/components/tabs', '/patterns/sheet', '/blocks/index', '/shells/app', '/tokens/control', '/tokens/elevation', '/materials', '/themes', '/stories/every-length', '/stories/manifest', '/stories/start', '/stories/colour-by-role', '/stories/three-tiers', '/stories/matrix', '/prototypes'];
+export const GRID_PAGES = ['/', '/components', '/components/button', '/components/tabs', '/patterns/sheet', '/blocks/index', '/shells/app', '/tokens/control', '/tokens/elevation', '/materials', '/themes', '/stories/every-length', '/stories/manifest', '/stories/start', '/stories/install-and-theme', '/stories/colour-by-role', '/stories/three-tiers', '/stories/matrix', '/prototypes'];
 export const GRID_WIDTHS = [320, 380, 600, 768, 820, 1024, 1280, 1600, 2000];
 
 /** The page's twelve columns, computed from the live sheet and checked against what a person sees: in the page. For every route it returns `{ path, bad, n, parts }`: the places where something does not start or end where the grid says (tolerance 1/16px), how many elements it measured and in how many parts.

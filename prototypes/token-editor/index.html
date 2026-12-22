@@ -44,6 +44,9 @@
   - A light brand colour is fine under a button's black text, and lost everywhere the accent is drawn thin on a light page: #ffd400
     is 1.2 to 1 against a card, on a slider, a progress bar and a chosen checkbox. The instructions send it to a dark scheme, or
     put the brand's darker colour in its place. The page itself does not warn.
+  - A design leaves as one stylesheet of the shape the system's own themes have. It holds the base theme's values too, since a page
+    takes one theme at a time, and the shadows, which the build would have made. A material and a scheme are attributes, not values,
+    so the page is told what to write on its root.
   - The jig block is not drawn: its example throws outside a page of its own.
 -->
 <shell-app>
@@ -93,6 +96,18 @@
             </ui-stack>
             <div id="ed-msg" class="alert" role="status" hidden><div data-part="body"><p data-part="description"></p></div></div>
             <ui-textarea id="ed-brief" mono readonly rows="10" aria-label="Agent instructions" hidden></ui-textarea>
+          </ui-stack>
+        </div>
+      </ui-disclosure>
+      <ui-disclosure>
+        <span data-part="summary">Use it in a project</span>
+        <div data-part="panel">
+          <ui-stack gap="group">
+            <ui-text variant="caption">The whole design as one stylesheet: sizes, colours and shadows. Link it after the token files.</ui-text>
+            <ui-field id="ed-name-field" label="Theme name" layout="inline"><ui-input id="ed-name" value="mine" spellcheck="false"></ui-input></ui-field>
+            <ui-stack row gap="row"><ui-button id="ed-css" variant="primary"><ui-icon name="copy"></ui-icon>Copy theme CSS</ui-button></ui-stack>
+            <div id="ed-css-msg" class="alert" role="status" hidden><div data-part="body"><p data-part="description"></p></div></div>
+            <ui-textarea id="ed-css-text" mono readonly rows="10" aria-label="Theme CSS" hidden></ui-textarea>
           </ui-stack>
         </div>
       </ui-disclosure>
