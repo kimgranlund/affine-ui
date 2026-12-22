@@ -215,6 +215,14 @@ section('generated');
     for (const v of values) for (const [name, text] of [['kit/catalog.md', md], ['kit/catalog.json', json]]) if (holds(text, v, m.file, m.class)) leaks.push(`${name} holds ${m.id}'s "${v.slice(0, 40)}"`);
   }
   leaks.push(...layerLeaks(json, md));
+  {
+    // the places of `within` are alternatives (validate.mjs: any one of them will do), so they are one sentence joined by "or": a line each reads as "only inside A" and "only inside B"
+    const held = list.filter((m) => m.within?.length), bad = held.flatMap((m) => {
+      const got = (md.split(`\n### ${m.tag}\n`)[1]?.split('\n### ')[0] ?? '').split('\n').filter((l) => l.startsWith('- Sits only inside '));
+      return got.length === 1 && got[0] === `- Sits only inside ${m.within.map((w) => `\`${w}\``).join(' or ')}.` ? [] : [`${m.tag}: ${got.join(' ') || 'no line'}`];
+    });
+    check(held.some((m) => m.within.length > 1) && !bad.length, `kit/catalog.md: each component with a \`within\` says it in one line, its places joined by "or" (${held.length} components)`, `${bad.join('; ')}: the Inside list in scripts/build/catalog-text.mjs`);
+  }
   check(!leaks.length, 'kit/catalog.md and kit/catalog.json hold no behaviour, notes, `tokens` field, properties, file, class or view of any manifest of any layer, and a note only on a prop (built in memory)', `${leaks.slice(0, 8).join('; ')}: catalogFrom in scripts/build/catalog.mjs emits from an allow-list; keep these out of it`);
 }
 {

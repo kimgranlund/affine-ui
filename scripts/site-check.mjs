@@ -153,7 +153,9 @@ export function expected({ catalog, components, patterns, blocks, shells, tokens
   const a11y = (a, m = a) => {
     if (!a) return { lines: null, rows: [], list: [] };
     const lines = [once('a11y', `Role: ${a.role === null || a.role === undefined ? 'none' : a.role}`), once('a11y', `Name: ${a.name}`)];
-    const rows = (m?.keys ?? []).map((k) => [[...new Set((m.keymap ?? []).filter((r) => r.says === k).flatMap((r) => r.keys.map(said)))].join(' / '), once('keys', k)]);
+    // a press before a row's last one that the sentence does not name only sets the row up (the Down that opens a list before Enter): it is not the row's key. A row that names none of its presses shows all (typing)
+    const own = (keys, sentence) => { const all = keys.map(said), words = sentence.split(/[^\w+-]+/), named = (i) => all[i].split(' ').every((w) => words.includes(w)); return all.some((_, i) => named(i)) ? all.filter((_, i) => i === all.length - 1 || named(i)) : all; };
+    const rows = (m?.keys ?? []).map((k) => [[...new Set((m.keymap ?? []).filter((r) => r.says === k).flatMap((r) => own(r.keys, k)))].join(' / '), once('keys', k)]);
     const keyed = rows.some((r) => r[0] !== '');
     return { lines, rows: keyed ? rows : [], list: keyed ? [] : rows.map((r) => r[1]) };
   };
@@ -185,7 +187,8 @@ export function expected({ catalog, components, patterns, blocks, shells, tokens
     const exportRows = (r.exports || []).map((e) => [e.name, e.signature, e.what || '']), k = a11y(r.a11y), partRows = parts(r.children), propRows = props(r.properties);
     const op = operableSpecimens(r); // L-105: a dialog, a drawer and a toast are specimens of a trigger and the example (site/copy.mjs)
     const shown = op ? [...op.first, ...op.more].map(({ size, markup, caption }) => ({ size, markup, caption })) : dialog ? [] : [...atSizes(r.example), ...others(r.examples ?? [])];
-    const page = info(r.selector, r.selector, r.summary, { notes: list(r.notes ?? []), a11y: { lines: k.lines, list: k.list }, rules: [], specimens: shown, codes: dialog ? [r.example, ...(r.examples ?? []).map((e) => e.markup)] : [r.example] });
+    const ruleList = rules(r.rules, []); // a pattern's page prints no counter-examples, so it lists every rule
+    const page = info(r.selector, r.selector, r.summary, { notes: list(r.notes ?? []), a11y: { lines: k.lines, list: k.list }, rules: ruleList, specimens: shown, codes: dialog ? [r.example, ...(r.examples ?? []).map((e) => e.markup)] : [r.example] });
     out[`/patterns/${r.id}`] = { page, tables: keep({ exports: exportRows, ...keyed(k), parts: partRows, properties: propRows }) };
     index.push({ name: r.selector, summary: r.summary, kind: 'pattern', status: r.status || '', path: `/patterns/${r.id}`, layer: 'patterns', preview: dialog ? null : r.example });
   });
