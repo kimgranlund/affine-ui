@@ -77,10 +77,12 @@ export default defineComponent({
       { says: sideways, markup: plain, start: "tab", keys: ["ArrowRight"], expect: { focus: handle, ...now("51") } },
       { says: sideways, markup: plain, start: handle, keys: ["ArrowLeft", "ArrowLeft"], expect: now("48", 2) },
       { says: sideways, markup: `<ui-splitter dir="rtl" aria-label="Sidebar">${panes}</ui-splitter>`, start: handle, keys: ["ArrowLeft"], expect: now("51") },
-      { says: sideways, markup: `<ui-splitter orientation="vertical" aria-label="List" style="height:12em">${panes}</ui-splitter>`, start: handle, keys: ["ArrowRight", "ArrowDown"], expect: now("51") },
+      // A Right before the Down moves nothing on a vertical splitter: one change, the Down's. The row proves Up and Down, so the site lists only Down.
+      { says: upDown, markup: `<ui-splitter orientation="vertical" aria-label="List" style="height:12em">${panes}</ui-splitter>`, start: handle, keys: ["ArrowRight", "ArrowDown"], expect: now("51") },
       { says: upDown, markup: `<ui-splitter orientation="vertical" aria-label="List" style="height:12em">${panes}</ui-splitter>`, start: handle, keys: ["ArrowDown"], expect: now("51") },
       { says: upDown, markup: `<ui-splitter orientation="vertical" aria-label="List" style="height:12em">${panes}</ui-splitter>`, start: handle, keys: ["ArrowUp"], expect: now("49") },
-      { says: upDown, markup: plain, start: handle, keys: ["ArrowDown", "ArrowDown", "ArrowRight"], expect: { attrs: { [handle]: { "aria-valuenow": "51", "aria-orientation": "vertical" } }, changes: 1 } },
+      // Two Downs before the Right move nothing on a horizontal splitter: one change, the Right's. The row proves Left and Right, so the site lists only Right.
+      { says: sideways, markup: plain, start: handle, keys: ["ArrowDown", "ArrowDown", "ArrowRight"], expect: { attrs: { [handle]: { "aria-valuenow": "51", "aria-orientation": "vertical" } }, changes: 1 } },
       { says: ends, markup: `<ui-splitter min="20" max="70" aria-label="Sidebar">${panes}</ui-splitter>`, start: handle, keys: ["Home"], expect: now("20") },
       { says: ends, markup: `<ui-splitter min="20" max="70" aria-label="Sidebar">${panes}</ui-splitter>`, start: handle, keys: ["End"], expect: now("70") },
     ],
