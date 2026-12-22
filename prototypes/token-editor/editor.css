@@ -1,37 +1,19 @@
-/* The editor's own chrome is drawn in fixed px, so that changing the constants never moves the controls that change them. The kit below reads the tokens. */
-.ed {
-  font: 13px/1.45 system-ui, sans-serif;
-  padding: 16px max(16px, env(safe-area-inset-left, 0px));
-  border-bottom: 1px solid #8884;
-  max-width: 1200px;
+/* The page's own layout. The shell keeps its sidebar docked at every width and fills the window, so the sidebar and main scroll on their own. */
+shell-app {
+  --shell-app-breakpoint: 0px;
+  --shell-app-dock-width: calc(var(--layout-sidebar-width) * 1.5);
+  height: 100dvh;
 }
-.ed h1 { font-size: 20px; margin: 0 0 4px; }
-.ed p { margin: 0 0 12px; max-width: 70ch; }
-.ed input, .ed select, .ed button, .ed textarea { font: inherit; }
-.ed-bar, .ed-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 12px; }
-.ed-bar input[type="number"] { width: 64px; }
-.ed-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 8px; align-items: start; }
-.ed-group { border: 1px solid #8884; border-radius: 6px; padding: 4px 8px; }
-.ed-group summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
-.ed-group summary .n { font-weight: 400; opacity: 0.6; }
-.ed-c { display: grid; grid-template-columns: 1fr 110px 20px; gap: 6px; align-items: center; padding: 2px 0; }
-.ed-c label { font-family: ui-monospace, monospace; font-size: 12px; overflow-wrap: anywhere; }
-.ed-c input { width: 100%; box-sizing: border-box; font-family: ui-monospace, monospace; font-size: 12px; }
-.ed-c.changed input { outline: 2px solid #e5484d; outline-offset: -1px; }
-.ed-c button { border: 0; background: none; cursor: pointer; padding: 0; opacity: 0.6; }
-.ed-c[hidden] { display: none; }
-.ed-c .why { grid-column: 1 / -1; font-size: 11px; opacity: 0.65; margin-top: -2px; }
-.ed-json textarea { width: 100%; box-sizing: border-box; font: 12px ui-monospace, monospace; }
-.ed-msg { opacity: 0.75; }
+shell-app > shell-app-sidebar { overflow: auto; }
+.ed-head { display: grid; gap: var(--control-margin); padding: var(--page-margin) var(--page-margin) 0; }
+.ed-body { display: grid; gap: var(--page-margin); padding: var(--page-margin); }
 
-/* The kit, read from the tokens */
-.kit { padding: var(--control-height) max(var(--control-height), env(safe-area-inset-left, 0px)); display: grid; gap: var(--control-height); }
-.kit h2 { font-size: 1.4em; margin: 0; }
-.kit-layer { display: grid; gap: calc(var(--control-height) / 2); }
-.kit-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22em), 1fr)); gap: calc(var(--control-height) / 2); align-items: start; }
-.kit-item { border: 1px solid var(--color-neutral-a5, #8884); border-radius: var(--radius-surface, 8px); padding: calc(var(--control-height) / 2); display: grid; gap: calc(var(--control-height) / 3); min-width: 0; }
-.kit-item h3 { margin: 0; font: 600 0.85em ui-monospace, monospace; opacity: 0.75; }
-.kit-ex { display: grid; gap: 4px; min-width: 0; }
-.kit-ex > .t { font-size: 0.75em; opacity: 0.6; }
-/* each example is its own containing block, so an open sheet, drawer or toast stays in its card (an element in the top layer still escapes) */
-.kit-ex > .m { min-width: 0; overflow: auto; contain: layout paint; position: relative; transform: translateZ(0); max-height: 28em; }
+/* Main is the kit's own scope: it carries the edited constants, the theme, the scheme and the material, and paints its own ground.
+   editor.js gives it a copy of the colour tokens under #kit, so the colour roles resolve here and the sidebar keeps the defaults. */
+shell-app > main#kit { align-self: stretch; overflow: auto; background: var(--color-mid); color: var(--color-ink); font-family: var(--type-font-body); }
+.kit-layer { display: grid; gap: var(--control-row-gap); }
+.kit-layer > header { display: flex; align-items: center; gap: var(--control-row-gap); }
+.kit-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22em), 1fr)); gap: var(--control-row-gap); align-items: start; }
+.kit-ex { display: grid; gap: var(--control-margin); min-width: 0; }
+/* each example is its own containing block, so an open sheet, drawer or toast stays in its card (the top layer still escapes) */
+.kit-ex > [data-part="specimen"] { min-width: 0; max-height: 28em; overflow: auto; contain: layout paint; transform: translateZ(0); }
