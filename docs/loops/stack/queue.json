@@ -1,6 +1,6 @@
 {
   "next": 525,
-  "green": 197,
+  "green": 198,
   "layers": [
     {
       "id": "L-001",
@@ -14231,10 +14231,10 @@
     }
   ],
   "greenCounts": {
-    "total": 12160,
-    "chromium": 3799,
-    "firefox": 3797,
-    "webkit": 3795,
+    "total": 12180,
+    "chromium": 3805,
+    "firefox": 3803,
+    "webkit": 3801,
     "linux": {
       "total": 11607,
       "chromium": 3621,
