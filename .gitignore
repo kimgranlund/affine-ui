@@ -12,6 +12,7 @@ tokens/tokens.motion.css
 tokens/tokens.palettes.css
 tokens/tokens.theme-*.css
 tokens/scale.data.js
+tokens/theme.data.js
 kit/catalog.json
 kit/catalog.md
 jig/dist/

@@ -70,7 +70,13 @@ import './mine.css';` } },
   "curvature": 0.5
 }` } },
       { p: 'This command writes the theme file from it, so a change to the design is one line. It also takes a change set from the jig, which holds constants and no colours.' },
-      { code: { kind: 'sh', title: 'The theme file, from the design', text: 'npx -p @affine-ui/tokens affine-ui-theme design.json --id mine > mine.css' } },
+      { code: { kind: 'sh', title: 'The theme file, from the design', text: 'npx --yes -p @affine-ui/tokens affine-ui-theme design.json --id mine > mine.css' } },
+      { p: 'A build or a page can make the same theme itself, as text.' },
+      { code: { kind: 'js', title: 'The same theme, from JavaScript', text: `import { themeCss, themeAttributes } from '@affine-ui/tokens/theme.js';
+
+const design = { F: '16px', accent: '#0f766e', neutral: 'sage', curvature: 0.5 };
+const css = themeCss(design, { id: 'mine' });
+const root = themeAttributes(design, { id: 'mine' }); // what <html> carries` } },
       { link: { to: '/themes', text: 'Themes', then: 'shows the themes that ship with the tokens. Each is a file under `themes/`, linked the same way.' } },
     ] },
     { id: 'attributes', label: 'Scheme and material', blocks: [

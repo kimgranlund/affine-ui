@@ -15,7 +15,7 @@ import { dtcgFiles, dtcgDocument, dtcgTokens, DTCG_KEY, DTCG_EXCLUDES, DTCG_F } 
 import { dtcgProblems } from './dtcg-rules.mjs';
 import { declaredProps, tokenGroups } from '../build/tokens.mjs';
 import { guideOf } from '../token-schema.mjs';
-import { SCALE_FILES, THEME_BIN, packageSources, packagePlan, packageGenerated, agentKeys, PAGE_EXAMPLE } from '../build/packages.mjs';
+import { SCALE_FILES, THEME_BIN, THEME_FILES, packageSources, packagePlan, packageGenerated, agentKeys, PAGE_EXAMPLE } from '../build/packages.mjs';
 import { toCdnText, fromCdnText, CDN_BASE } from '../build/readme.mjs';
 import { entryPointProblems, expectedAdvice, adviceKey } from './readme-rules.mjs';
 /** index.json's bound (D217): a prompt's size; 64 KB until each item took its load. */
@@ -87,7 +87,7 @@ section('packages');
   {
     const bad = [];
     const ok = ['registry.json', 'core/element.js', 'components/button/button.css', 'components/button/button.define.js', 'jsx-runtime.js', 'jsx-dev-runtime.js', 'elements.d.ts', 'react.d.ts', 'package.json', 'README.md', 'CHANGELOG.md'];
-    const okTok = ['registry.json', 'reset.css', 'fonts.css', 'geometry.css', 'color.css', 'color.srgb.css', 'motion.css', 'palettes.css', 'all.css', 'themes/glass.css', 'groups/control.css', 'bin/theme.mjs', ...SCALE_FILES, 'light.tokens.json', 'dark.tokens.json', 'package.json', 'README.md', 'CHANGELOG.md'];
+    const okTok = ['registry.json', 'reset.css', 'fonts.css', 'geometry.css', 'color.css', 'color.srgb.css', 'motion.css', 'palettes.css', 'all.css', 'themes/glass.css', 'groups/control.css', 'bin/theme.mjs', ...SCALE_FILES, ...THEME_FILES, 'light.tokens.json', 'dark.tokens.json', 'package.json', 'README.md', 'CHANGELOG.md'];
     const okCat = ['catalog.json', 'catalog.md', 'index.json', 'a2ui.json', 'entries/ui-button.json', 'entries/pattern-dialog.json', 'schemas/ui-button.schema.json', 'jsx.d.ts', 'bin/validate.mjs', 'examples/app.html', 'examples/report-long.html', 'package.json', 'README.md'];
     const okIcons = ['registry.json', 'LICENSE', 'README.md', 'CHANGELOG.md', 'package.json', 'bold/user.js', 'bold/arrow-left.js', 'regular/user.js', 'light/user.js'];
     if (packageSetProblems('kit', ok).length || packageSetProblems('catalog', okCat).length || packageSetProblems('tokens', okTok).length || packageSetProblems('icons', okIcons).length) bad.push('a clean set is refused');
@@ -155,7 +155,7 @@ section('packages');
     for (const f of Object.keys(CORE_PUBLIC)) runtime.add(`core/${f}`);
     for (const c of await components()) for (const f of [`${c.id}.js`, `${c.id}.define.js`, `${c.id}.css`]) if (existsSync(at('kit/components', c.id, f))) runtime.add(`components/${c.id}/${f}`);
     // The tokens package (D137), from the token registry and the theme registry, never from the plan: the page base, the three system files, the optional files, a file per theme and per group, all.css.
-    for (const f of ['registry.json', 'reset.css', 'fonts.css', 'geometry.css', 'color.css', 'color.srgb.css', 'motion.css', 'palettes.css', 'all.css', 'CHANGELOG.md', 'llms.txt', THEME_BIN, ...SCALE_FILES, ...dtcgFiles(), ...THEMES.map((t) => `themes/${t.id}.css`), ...groups.map((g) => `groups/${g.id}.css`)]) tokenSet.add(f);
+    for (const f of ['registry.json', 'reset.css', 'fonts.css', 'geometry.css', 'color.css', 'color.srgb.css', 'motion.css', 'palettes.css', 'all.css', 'CHANGELOG.md', 'llms.txt', THEME_BIN, ...SCALE_FILES, ...THEME_FILES, ...dtcgFiles(), ...THEMES.map((t) => `themes/${t.id}.css`), ...groups.map((g) => `groups/${g.id}.css`)]) tokenSet.add(f);
     for (const f of ['jsx-runtime.js', 'jsx-dev-runtime.js', 'elements.d.ts', 'react.d.ts', 'CHANGELOG.md', 'llms.txt']) runtime.add(f);
     catalogSet.add('CHANGELOG.md'); catalogSet.add('llms.txt');
     // The catalog package (L-208) holds generated JSON and Markdown and the validator, no .ts: the files below come from the index, not from agentKeys() or the plan.
@@ -178,7 +178,7 @@ section('packages');
   // What the expected scripts import, transitively: a class file, a base or a shared helper is named by the file that needs it, never by a glob. The runtime's expected set takes it in, so each such file must exist too.
   const closureOf = {};
   const GEN = (name, p) => p === 'llms.txt' || byPackage(name, {
-    tokens: () => p === 'registry.json' || p === 'all.css' || p === 'CHANGELOG.md' || p === THEME_BIN || dtcgFiles().includes(p) || p.startsWith('groups/'),
+    tokens: () => p === 'registry.json' || p === 'all.css' || p === 'CHANGELOG.md' || p === THEME_BIN || p === 'theme.js' || dtcgFiles().includes(p) || p.startsWith('groups/'),
     kit: () => ['registry.json', 'core/loader.data.js', 'jsx-runtime.js', 'jsx-dev-runtime.js', 'elements.d.ts', 'react.d.ts', 'CHANGELOG.md'].includes(p),
     icons: () => ['registry.json', 'LICENSE', 'CHANGELOG.md'].includes(p),
     catalog: () => p !== 'bin/validate.mjs' && p !== 'package.json' && p !== 'README.md',
@@ -186,7 +186,7 @@ section('packages');
   })();
   // The repo file a package file is copied from (a generated one names package.json, a file that exists).
   const sourceFor = (name, p) => (GEN(name, p) ? 'package.json' : byPackage(name, {
-    tokens: () => (/^themes\//.test(p) ? `tokens/tokens.theme-${p.slice(7, -4)}.css` : /^(reset|fonts)\.css$/.test(p) || SCALE_FILES.includes(p) ? `tokens/${p}` : `tokens/tokens.${p}`),
+    tokens: () => (/^themes\//.test(p) ? `tokens/tokens.theme-${p.slice(7, -4)}.css` : /^(reset|fonts)\.css$/.test(p) || SCALE_FILES.includes(p) || p === 'theme.data.js' ? `tokens/${p}` : `tokens/tokens.${p}`),
     kit: () => `kit/${p}`,
     icons: () => { const m = /^([a-z]+)\/(.+)\.js$/.exec(p); if (!m) throw new Error(`${p} is no module of the icons package`); return `node_modules/@phosphor-icons/core/assets/${m[1]}/${assetFile(m[2], m[1])}`; },
     catalog: () => (p === 'bin/validate.mjs' ? 'scripts/validate.mjs' : p),
@@ -216,7 +216,7 @@ section('packages');
     const lacks = [...expected[name]].filter((p) => !disk.includes(p));
     const sourceOf = (p) => sourceFor(name, p);
     const unsourced = [...expected[name]].filter((p) => !existsSync(at(sourceOf(p))));
-    check(expected[name].size > byPackage(name, { tokens: 25, icons: 4000, kit: 200, catalog: 100, compose: 15 }) && !lacks.length && !unsourced.length, `${name}: it holds each of the ${expected[name].size} files the sources name (${byPackage(name, { tokens: 'the page base, the three system files and the optional ones, a file per registered theme and per token group, all.css, the scale function, the two DTCG files', kit: "every load path of the index, kit/core, each component's class, define file and stylesheet, the JSX runtimes, the two type files", icons: 'one module for each icon of each weight in the installed Phosphor assets, registry.json and the LICENSE', catalog: 'every registry and manifest, choices, a2ui, the two manifest type files, each theme file, the catalog and the validator', compose: 'every module of compose/, its three doors and its generated world' })}), which the plan did not choose`, lacks.length ? `missing ${lacks.slice(0, 6).join(', ')}${lacks.length > 6 ? ` and ${lacks.length - 6} more` : ''}: a path was dropped from packagePlan (scripts/build/packages.mjs)` : `the expectation names ${unsourced.slice(0, 4).join(', ') || 'too few files'}, which no source holds`);
+    check(expected[name].size > byPackage(name, { tokens: 25, icons: 4000, kit: 200, catalog: 100, compose: 15 }) && !lacks.length && !unsourced.length, `${name}: it holds each of the ${expected[name].size} files the sources name (${byPackage(name, { tokens: 'the page base, the three system files and the optional ones, a file per registered theme and per token group, all.css, the scale function, the theme function, the two DTCG files', kit: "every load path of the index, kit/core, each component's class, define file and stylesheet, the JSX runtimes, the two type files", icons: 'one module for each icon of each weight in the installed Phosphor assets, registry.json and the LICENSE', catalog: 'every registry and manifest, choices, a2ui, the two manifest type files, each theme file, the catalog and the validator', compose: 'every module of compose/, its three doors and its generated world' })}), which the plan did not choose`, lacks.length ? `missing ${lacks.slice(0, 6).join(', ')}${lacks.length > 6 ? ` and ${lacks.length - 6} more` : ''}: a path was dropped from packagePlan (scripts/build/packages.mjs)` : `the expectation names ${unsourced.slice(0, 4).join(', ') || 'too few files'}, which no source holds`);
     // The ceiling (L-212): the sources' set above is a floor; every file the package holds is also named by it or by this short list, each with its reason, so a scratch file, an unregistered theme file, a stray manifest or an unimported file in kit/core (named only by an import of a shipped file or by CORE_PUBLIC) cannot ship.
     {
       const allowed = ALLOWED_EXTRA[name];

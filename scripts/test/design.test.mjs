@@ -80,6 +80,21 @@ test('every default and every theme\'s value is one its constant takes; text tha
   for (const v of ['ease-out', 'cubic-bezier(0.2, 0, 0, 1.4)', 'steps(4, jump-end)', 'linear(0, 0.5 20%, 1)']) assert.equal(ease.test(v), '', v);
   for (const v of ['', 'fast', 'cubic-bezier(2, 0, 0, 1)', 'cubic-bezier(0, 0, 1)', 'steps(0)', 'ease; x', 'var(--e)']) assert.notEqual(ease.test(v), '', v);
 });
+test('themeCss, in the repo and in the package, writes the same file with no page and no file read, and throws what the command says', async () => {
+  const { version } = JSON.parse(await read('package.json')), pkg = await read('dist/packages/tokens/theme.js');
+  assert.deepEqual([...pkg.matchAll(/\bfrom\s*"([^"]+)"/g)].map((m) => m[1]).sort(), ['./scale.js', './theme.data.js']);
+  for (const file of ['tokens/theme.js', 'dist/packages/tokens/theme.js']) {
+    const { themeCss, themeAttributes } = await import(at(file));
+    for (const object of [{ F: 16, accent: '#0f766e', neutral: 'sage', curvature: 0.5, '--elevation-ratio': 3 }, { critical: 'ruby' }, ...THEMES.map((t) => ({ theme: t.id, spacing: 2, scheme: 'dark' }))]) {
+      const css = themeCss(object);
+      assert.equal(css.replace(`written by themeCss (@affine-ui/tokens ${version})`, 'made by a test'), made(object).css, file);
+      assert.ok(css.includes(`<html ${Object.entries(themeAttributes(object)).map(([k, v]) => `${k}="${v}"`).join(' ')}>`), file);
+    }
+    assert.ok(themeCss({ F: 16 }, { id: 'ours' }).includes(':root[data-affine-theme="ours"] {'));
+    assert.deepEqual(themeAttributes({ theme: 'glass', scheme: 'dark' }, { id: 'ours' }), { 'data-affine-theme': 'ours', 'data-material': THEMES.find((t) => t.id === 'glass').material, 'data-theme': 'dark' });
+    for (const make of [themeCss, themeAttributes]) for (const [object, id, says] of [[{ accent: 'tealish', '--no': 1 }, 'mine', /accent \(use[\s\S]*--no \(no such/], [{}, 'mine', /empty/], [{ F: 16 }, 'glass', /has this name/], [{ F: 16 }, 'No Good', /small letters/], [{ F: 16 }, '', /small letters/], [null, 'mine', /an object/], [[{ F: 16 }], 'mine', /an object/], ['{"F":16}', 'mine', /an object/]]) assert.throws(() => make(object, { id }), says);
+  }
+});
 test('the command in the package writes the same file, and refuses with nothing written', () => {
   const dir = mkdtempSync(join(tmpdir(), 'affine-design-')), file = join(dir, 'design.json');
   const run = (object, id = 'mine') => { writeFileSync(file, JSON.stringify(object)); const r = spawnSync(process.execPath, [at('dist/packages/tokens/bin/theme.mjs'), file, ...(id ? ['--id', id] : [])], { encoding: 'utf8' }); return { status: r.status, out: r.stdout, err: r.stderr }; };

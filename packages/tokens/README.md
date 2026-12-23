@@ -2,7 +2,7 @@
 
 **Start at [`@affine-ui/catalog/index.json`](https://cdn.jsdelivr.net/npm/@affine-ui/catalog@__VERSION__/index.json)**: every component, pattern, block and shell, when to use it, the files it loads, what it needs at run time, and a whole page that loads any of them with no bundler.
 
-The token stylesheets of Affine UI: every length is a line of the font size of its scope, with the colour scales, motion, seven themes and the page base. Stylesheets, the tokens as DTCG JSON, and one bin, `affine-ui-theme`, that writes a theme of your own.
+The token stylesheets of Affine UI: every length is a line of the font size of its scope, with the colour scales, motion, seven themes and the page base. Stylesheets, the tokens as DTCG JSON, and a theme of your own from a few values, by the command `affine-ui-theme` or the function `themeCss`.
 
 ## Quick start: from a CDN, no install
 
@@ -49,8 +49,9 @@ You see `dist/main.css` holding the same system. Vite, Rollup and the others res
 | `groups/<id>.css` | You want one token group alone (`control`, `radius`, `type`, `small`, `levels`, `tiers`, `layout`, `popup`, `page`, `elevation`, `color`, `materials`, `motion`). A group that reads another's properties holds that group first, so each file loads alone and any combination works in any order. Use them or the system files, not both. |
 | `registry.json` | You want what each token is for: every group (its system, layers and file), each token's value or formula and its line in F (`2F - 8`), what it is for, when not to use it and what to use instead, and every theme with the attributes its root needs and what it overrides. |
 | `scale.js`, `scale.data.js` | You want a whole scale from one colour, your brand's: `colorScale('#0f766e')` (below). The data file holds the source families it is shaped by. |
+| `theme.js`, `theme.data.js` | You want a theme of your own from JavaScript, in a build or a page: `themeCss({ accent: '#0f766e' })` (below). The data file holds the constants, families and themes it reads. |
 | `light.tokens.json`, `dark.tokens.json` | A tool reads the W3C Design Tokens format (Format and Color modules 2025.10), one file per scheme (below). |
-| `bin/theme.mjs` | You want a theme of your own, from a design as JSON or a jig change set: run it as `npx -p @affine-ui/tokens affine-ui-theme` (below). |
+| `bin/theme.mjs` | You want a theme of your own, from a design as JSON or a jig change set: run it as `npx --yes -p @affine-ui/tokens affine-ui-theme` (below). |
 | `llms.txt` | You read the CDN folder and want where to start: the catalog's index first, then this package's main files and the other packages' `llms.txt`. |
 | `CHANGELOG.md` | You want what changed in each version. |
 
@@ -95,8 +96,10 @@ A design is one flat JSON object. The token editor (on the site's Prototypes tab
 Save it as `design.json`, then:
 
 ```bash
-npx -p @affine-ui/tokens affine-ui-theme design.json --id mine > mine.css
+npx --yes -p @affine-ui/tokens affine-ui-theme design.json --id mine > mine.css
 ```
+
+`--yes` matters: without it npx asks before it installs, and the question goes into `mine.css` instead of the screen.
 
 Link `mine.css` after the token files, and put the attributes its first comment names on the root: `data-affine-theme="mine"`, and a material or a scheme where the design has one.
 
@@ -112,12 +115,24 @@ Link `mine.css` after the token files, and put the attributes its first comment 
 
 A constant wins over `spacing` and `curvature`, those win over the theme, and the theme over the default. If anything in the file does not fit, the command names each fault, writes nothing and exits 1.
 
+### From JavaScript
+
+```js
+import { themeCss, themeAttributes } from '@affine-ui/tokens/theme.js';
+
+const design = { F: '16px', accent: '#0f766e', neutral: 'sage', curvature: 0.5 };
+const css = themeCss(design, { id: 'mine' });
+const root = themeAttributes(design, { id: 'mine' }); // { 'data-affine-theme': 'mine' }
+```
+
+`themeCss(design, { id })` gives the stylesheet the command writes, but for the words in its first comment that say what wrote it. `themeAttributes(design, { id })` gives the attributes the root carries, a material and a scheme too where the design has one. `id` is `mine` when left out. It needs no browser and reads no file, so it runs in a build, on a server or in a page. A design that does not fit throws an `Error` whose message names each fault. It takes a design only: a jig change set goes to the command.
+
 ### From a jig change set
 
 You tune constants in the jig, which hands back a change set. It holds constants only, not colours:
 
 ```bash
-npx -p @affine-ui/tokens affine-ui-theme change-set.json --id mine > mine.css
+npx --yes -p @affine-ui/tokens affine-ui-theme change-set.json --id mine > mine.css
 ```
 
 Link `mine.css` after the token files and put `data-affine-theme="mine"` on the root. It holds only the constants the set moved, each with the set's note as its reason, and the elevation casts again when an elevation constant moved (the casts are generated from the constants, so a shadow follows them). The same set always gives the same file.

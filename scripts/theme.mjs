@@ -138,16 +138,12 @@ export function themeFromSet(set, { id, version, data }) {
 export const themeFromSetCss = (set, { id, version, data }) => themeCss(themeFromSet(set, { id, version, data }), { groups: data.groups, src: null, origin: binOrigin(id, version) });
 const USAGE = 'affine-ui-theme <file.json> --id <id>\n  Writes a theme as CSS to the standard output, from one of two files:\n  the token editor\'s JSON (sizes, colours, shadows, a base theme), or a jig change set (constants only).\n  Link it after the token files and put the attributes its first comment names on the root.';
 /**
- * The CSS of a design, the token editor's flat JSON (tokens/design.js): `system()` gives `designSystem` over the package's own files. The editor skips what does not fit and says so; a file for a project is whole or refused, so every fault is named and nothing is written.
+ * The CSS of a design, the token editor's flat JSON (tokens/design.js): `system()` gives `designSystem` over the package's own files. Every fault is named and nothing is written. From JavaScript it is `themeCss` of tokens/theme.js.
  */
 export function themeFromDesign(object, { id, version, system }) {
   if (!id || typeof id !== 'string') throw new Error('give the theme an id: --id <id> (lower-case words joined by hyphens), the value of data-affine-theme on your page');
-  if (!Object.keys(object).length) throw new Error('the design is empty: it names nothing to set');
-  const sys = system(), wrong = sys.nameFault(id);
-  if (wrong) throw new Error(`the id ${JSON.stringify(id)}: ${wrong}`);
-  const { design, faults } = sys.read(object);
-  if (faults.length) throw new Error(`the design holds what the tokens do not take:\n${faults.map((f) => `  ${f}`).join('\n')}`);
-  return sys.css(design, id, `written by affine-ui-theme (@affine-ui/tokens ${version})`);
+  const sys = system();
+  return sys.css(sys.whole(object, id), id, `written by affine-ui-theme (@affine-ui/tokens ${version})`);
 }
 /** A flat object is a design; a list of changes, or anything a change set carries, is a change set, so a broken one is refused as one. */
 const isDesign = (o) => !!o && typeof o === 'object' && !Array.isArray(o) && !['$schema', 'changes', 'base', 'context', 'overrides'].some((k) => k in o);

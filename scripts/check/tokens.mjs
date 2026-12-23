@@ -422,7 +422,7 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.color.srg
   const { spawnSync } = await import('node:child_process');
   const t = spawnSync(process.execPath, ['--test', '--test-reporter=tap', at('scripts/test/design.test.mjs')], { encoding: 'utf8' });
   const passed = /^# pass (\d+)/m.exec(t.stdout)?.[1] ?? '0';
-  check(t.status === 0 && passed !== '0', `tokens/design.js: a design's colours, spacing, curvature, constants, base theme and shadows become the stylesheet they should, what does not fit is named, and \`affine-ui-theme\` of the built package writes the same file or refuses with nothing written (${passed} Node tests)`, `node --test scripts/test/design.test.mjs: ${(t.stdout + t.stderr).split('\n').filter((l) => /not ok|Error|assert/.test(l)).slice(0, 6).join('; ')}`);
+  check(t.status === 0 && passed !== '0', `tokens/design.js: a design's colours, spacing, curvature, constants, base theme and shadows become the stylesheet they should, what does not fit is named, and \`affine-ui-theme\` of the built package and \`themeCss\` of its theme.js write the same file or refuse with nothing written (${passed} Node tests)`, `node --test scripts/test/design.test.mjs: ${(t.stdout + t.stderr).split('\n').filter((l) => /not ok|Error|assert/.test(l)).slice(0, 6).join('; ')}`);
 }
 // Passed through (D74): every value of tokens.palettes.css and of each semantic scale in color.css is the source file's own `css` for that step and mode, read here from the JSON
 // (not from paletteFile or colorDefaults) and compared with the files as they are on disk. The fixture changes one value of each file in memory and must be caught.
