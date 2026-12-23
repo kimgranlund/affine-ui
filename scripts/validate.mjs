@@ -2,9 +2,11 @@
 // Checks markup against the kit's catalog (kit/catalog.json, made by `catalog()` in scripts/build/catalog.mjs from the manifests, which scripts/lib.mjs re-exports; the schema is kit/manifest.ts).
 // Pure ES, no dependency: `parse` and `validate` import nothing; check.mjs runs them on every example and counter-example, and the CLI below runs them by hand.
 //
-// npm run validate -- [--fragment] [--fresh] <file|->
+// npm run validate -- [--fragment] [--fresh] [--json] <file|->
 //   reads the file (or stdin for -) and kit/catalog.json, or with --fresh, or when it is not built, the manifests in memory. Prints one `error <id>` or `advice <id>` line each, with a `fix:` line
 //   from the catalog's corrections when a counter-example of that tag broke the same rule. Exit 0: no error. 1: an error. 2: it could not run (no input, no catalog).
+//   --json prints one JSON object instead, whatever happens: { ok, file, fragment, catalog, errors, advice }, the findings as `findings` below gives them; { ok: false, failed } with exit 2.
+//   Run it through npx or `node scripts/validate.mjs`: npm run writes its own lines first.
 //
 // parse(markup) → { nodes, errors, notes }: a fragment parser for the HTML the kit is written in, read as a <template> reads it. Tags and attribute names in lower case (in an svg, the
 //   browser's camel case: viewBox, linearGradient), entities decoded (the five XML ones, &nbsp; and numeric references as the browser maps them; any other is left as written), the
@@ -347,7 +349,7 @@ export function parse(input) {
 }
 
 /** The flags the command accepts; anything else starting `--` is refused (exit 2), and `check` reads this list. */
-export const FLAGS = ['--fragment', '--fresh'];
+export const FLAGS = ['--fragment', '--fresh', '--json'];
 /** A parse as plain data, for the parity line: an element is [tag, [[name, value]…], children], a text node its text, a comment { comment }. */
 export const tree = (nodes) => nodes.map((n) => (n.type === 'element' ? [n.tag, n.attrs.map((a) => [a.name, a.value]), tree(n.children)] : n.type === 'text' ? n.text : { comment: n.text }));
 
@@ -684,6 +686,15 @@ export function validate(markup, catalog, { fragment = false, upgraded = false }
   return { errors, advice };
 }
 
+/**
+ * A result of `validate` as the CLI's --json gives it: each finding with its line as a number, and each error with the fixes the catalog's corrections know for the tag that owns the fault ([] where none).
+ * @returns {{ errors: { id: string, tag: string | null, line: number, at: string, message: string, fixes: { title: string, fix: string }[] }[], advice: { id: string, tag: string | null, line: number, at: string, message: string }[] }}
+ */
+export function findings({ errors, advice }, catalog) {
+  const row = ({ id, tag, at, message }) => ({ id, tag: tag ?? null, line: Number(/^line (\d+)/.exec(at)[1]), at, message });
+  return { errors: errors.map((e) => ({ ...row(e), fixes: (catalog.corrections?.[e.tag]?.[e.id] ?? []).map(({ title, fix }) => ({ title, fix })) })), advice: advice.map(row) };
+}
+
 /** The CLI's lines for a result: one per error, each followed by a `fix:` from the catalog's corrections of the tag that owns the fault, one per advice, and a count. */
 export function report({ errors, advice }, catalog) {
   const out = [];
@@ -705,21 +716,22 @@ const isMain = await (async () => {
 })();
 if (isMain) {
   const args = process.argv.slice(2);
-  const fragment = args.includes('--fragment'), fresh = args.includes('--fresh');
+  const fragment = args.includes('--fragment'), fresh = args.includes('--fresh'), json = args.includes('--json');
   const file = args.filter((a) => !a.startsWith('-') || a === '-').at(-1);
   const { readFile } = await import('node:fs/promises');
   // In the @affine-ui/catalog package (D123) this file is bin/validate.mjs: no lib.mjs beside it, no npm script, no --fresh.
   const packaged = !(await import('node:fs')).existsSync(new URL('./lib.mjs', import.meta.url));
-  const usage = packaged ? 'usage: affine-ui-validate [--fragment] <file|->' : 'usage: npm run validate -- [--fragment] [--fresh] <file|->';
+  const usage = packaged ? 'usage: affine-ui-validate [--fragment] [--json] <file|->' : 'usage: npm run validate -- [--fragment] [--fresh] [--json] <file|->';
+  const stop = (...lines) => { console.log(json ? JSON.stringify({ ok: false, failed: lines.join('; ') }, null, 2) : lines.join('\n')); process.exit(2); }; // it could not run
   const unknown = args.filter((a) => a.startsWith('-') && a !== '-' && !FLAGS.includes(a));
-  if (unknown.length) { console.log(`unknown flag ${unknown[0]}`); console.log(usage); process.exit(2); }
-  if (packaged && fresh) { console.log('affine-ui-validate has no --fresh: it reads catalog.json beside bin/'); process.exit(2); }
-  if (!file) { console.log(usage); process.exit(2); }
+  if (unknown.length) stop(`unknown flag ${unknown[0]}`, usage);
+  if (packaged && fresh) stop('affine-ui-validate has no --fresh: it reads catalog.json beside bin/');
+  if (!file) stop(usage);
   let markup, catalog, missing = false, from = 'kit/catalog.json';
   try {
     if (file === '-') { const chunks = []; for await (const c of process.stdin) chunks.push(c); markup = Buffer.concat(chunks).toString('utf8'); }
     else markup = await readFile(file, 'utf8');
-  } catch (e) { console.log(`cannot read ${file}: ${e.message}`); process.exit(2); }
+  } catch (e) { stop(`cannot read ${file}: ${e.message}`); }
   try {
     // kit/catalog.json is generated and not in git (D63): a clone that has not built reads the manifests, as --fresh does. In the @affine-ui/catalog package (D123) this file is bin/validate.mjs and the catalog is catalog.json beside the bin's folder.
     let text = null, unreadable = null;
@@ -730,19 +742,20 @@ if (isMain) {
     }
     missing = !fresh && text === null && !unreadable;
     const notCatalog = (c) => !c || typeof c !== 'object' || Array.isArray(c) || !Array.isArray(c.components);
-    if (packaged && unreadable) { console.log(`cannot read the catalog: catalog.json beside bin/ cannot be read (${unreadable.code}). Reinstall @affine-ui/catalog.`); process.exit(2); }
-    if (packaged && text === null) { console.log('cannot read the catalog: catalog.json is missing beside bin/. Reinstall @affine-ui/catalog.'); process.exit(2); }
+    if (packaged && unreadable) stop(`cannot read the catalog: catalog.json beside bin/ cannot be read (${unreadable.code}). Reinstall @affine-ui/catalog.`);
+    if (packaged && text === null) stop('cannot read the catalog: catalog.json is missing beside bin/. Reinstall @affine-ui/catalog.');
     if (packaged) {
-      try { catalog = JSON.parse(text); } catch { console.log('cannot read the catalog: catalog.json is not valid JSON. Reinstall @affine-ui/catalog.'); process.exit(2); }
-      if (notCatalog(catalog)) { console.log('cannot read the catalog: catalog.json is not a catalog. Reinstall @affine-ui/catalog.'); process.exit(2); }
+      try { catalog = JSON.parse(text); } catch { stop('cannot read the catalog: catalog.json is not valid JSON. Reinstall @affine-ui/catalog.'); }
+      if (notCatalog(catalog)) stop('cannot read the catalog: catalog.json is not a catalog. Reinstall @affine-ui/catalog.');
     } else {
       if (unreadable) throw new Error(`${from} cannot be read (${unreadable.code})`);
       catalog = text === null ? await (await import('./lib.mjs')).catalog() : JSON.parse(text);
       if (notCatalog(catalog)) throw new Error(`${from} is not a catalog`);
     }
-  } catch (e) { console.log(`cannot read the catalog: ${e.message.split('\n')[0]}. Run npm run build, or pass --fresh to read the manifests.`); process.exit(2); }
+  } catch (e) { stop(`cannot read the catalog: ${e.message.split('\n')[0]}. Run npm run build, or pass --fresh to read the manifests.`); }
   const result = validate(markup, catalog, { fragment });
-  for (const line of report(result, catalog)) console.log(line);
-  console.log(`(${fragment ? 'as a fragment' : 'as a document'}, ${fresh ? 'the manifests' : missing ? 'the manifests: kit/catalog.json is not built (npm run build)' : from})`);
+  const source = fresh ? 'the manifests' : missing ? 'the manifests: kit/catalog.json is not built (npm run build)' : from;
+  if (json) console.log(JSON.stringify({ ok: !result.errors.length, file, fragment, catalog: source, ...findings(result, catalog) }, null, 2));
+  else for (const line of [...report(result, catalog), `(${fragment ? 'as a fragment' : 'as a document'}, ${source})`]) console.log(line);
   process.exitCode = result.errors.length ? 1 : 0; // not process.exit(): a piped stdout is flushed before the process ends
 }

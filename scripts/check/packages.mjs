@@ -775,6 +775,12 @@ section('packages');
     let noCatalog;
     try { await mkdir(join(alone, 'bin')); await cp(join(cat.dir, 'bin/validate.mjs'), join(alone, 'bin/validate.mjs')); noCatalog = runNode(['bin/validate.mjs', '--fragment', '-'], '<ui-button>Save</ui-button>', alone); } finally { rmSync(alone, { recursive: true, force: true }); }
     check(good.status === 0 && /0 errors/.test(good.stdout) && /catalog\.json/.test(good.stdout) && badRun.status === 1 && /unknown-tag/.test(badRun.stdout) && noCatalog.status === 2, '@affine-ui/catalog: bin/validate.mjs, run from the package folder, passes a button (exit 0), refuses an unknown tag (exit 1, unknown-tag) and, with no catalog.json beside it, cannot run (exit 2)', `exits ${good.status}, ${badRun.status}, ${noCatalog.status}; ${good.stdout.split('\n')[0]}; ${badRun.stdout.split('\n')[0]}`);
+    // --json, of the repo's validator and of the bin (scripts/test/validate-json.test.mjs)
+    {
+      const t = spawnSync(process.execPath, ['--test', '--test-reporter=tap', at('scripts/test/validate-json.test.mjs')], { encoding: 'utf8' });
+      const passed = /^# pass (\d+)/m.exec(t.stdout)?.[1] ?? '0';
+      check(t.status === 0 && passed !== '0', `affine-ui-validate --json: one JSON object whatever happens: each finding with its line, tag, rule and known fixes, the exit codes of the sentences, and why it could not run (${passed} Node tests)`, `node --test scripts/test/validate-json.test.mjs: ${(t.stdout + t.stderr).split('\n').filter((l) => /not ok|Error|assert/.test(l)).slice(0, 6).join('; ')}`);
+    }
     // The installed bin's own messages (L-212): no --fresh, no lib.mjs path, a catalog that is not JSON is said so; the repo's validator is unchanged.
     {
       const alone = await mkdtemp(join(tmpdir(), 'affine-binmsg-'));

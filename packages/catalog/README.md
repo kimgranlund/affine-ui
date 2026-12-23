@@ -26,6 +26,27 @@ npx affine-ui-validate --fragment page.html
 
 It prints one `error` or `advice` line for each finding, with the element, the rule and what is wrong, then `0 errors, 0 advice` for markup that passes, and exits 0 with no error, 1 with an error, 2 if it could not run. `--fragment` reports neither `within` nor `needs-name`: validate a whole page, without it, to see those two. A document on stdin works too: `cat page.html | npx affine-ui-validate --fragment -`.
 
+For a script, `--json` prints one JSON object instead, with the same exit codes, here for a page whose button says `variant="loud"`:
+
+```bash
+npx affine-ui-validate --fragment --json page.html
+```
+
+```json
+{
+  "ok": false,
+  "file": "page.html",
+  "fragment": true,
+  "catalog": "catalog.json",
+  "errors": [
+    { "id": "enum-value", "tag": "ui-button", "line": 1, "at": "line 1 <ui-button>", "message": "variant=\"loud\" is not one of default, primary, quiet, text", "fixes": [] }
+  ],
+  "advice": []
+}
+```
+
+`ok` is true with no error; `fixes` holds `{ title, fix }` for each fix the catalog knows. Where it could not run it prints `{ "ok": false, "failed": "why" }` and exits 2. From JavaScript, `findings(validate(markup, catalog), catalog)` gives the same `errors` and `advice`.
+
 ## Which file for what
 
 | File | It answers |
@@ -38,7 +59,7 @@ It prints one `error` or `advice` line for each finding, with the element, the r
 | `catalog.md` | The same catalog as one Markdown document, to put in a prompt. |
 | `a2ui.json` | How does the A2UI basic catalog map to Affine, and which icon names exist? `@affine-ui/kit/core/a2ui.js` reads it. |
 | `jsx.d.ts` | Are my JSX tags and props right? Element types for every `ui-`, `block-` and `shell-` tag with its attributes, `prop:` and `on:` keys. Add `/// <reference types="@affine-ui/catalog/jsx.d.ts" />` beside `jsx: "react-jsx"` and `jsxImportSource: "@affine-ui/kit"` (`react-jsxdev` works too), or `jsxFactory: "h"` with `h` imported from `@affine-ui/kit/core/jsx.js`. A tag that is not in a manifest is an error; a hyphenated attribute name is not checked, since TypeScript exempts it. For React's own JSX, use `@affine-ui/kit/react.d.ts`. |
-| `bin/validate.mjs` | Is this markup valid? The validator as a module (`parse`, `validate`, `report`), pure ES for Node and a browser, and the command `affine-ui-validate`, the same file. It reads `catalog.json` beside it. |
+| `bin/validate.mjs` | Is this markup valid? The validator as a module (`parse`, `validate`, `findings`, `report`), pure ES for Node and a browser, and the command `affine-ui-validate`, the same file. It reads `catalog.json` beside it. |
 | `llms.txt` | Where do I start? The catalog's index first, then this package's main files and the other packages' `llms.txt`. |
 | `CHANGELOG.md` | What changed in each version. |
 
