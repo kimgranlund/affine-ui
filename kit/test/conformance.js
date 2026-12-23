@@ -1,4 +1,4 @@
-// The conformance gate, as a page module (it imports only the kit's own top-modal helper, kit/core/modal.js, which imports nothing): what scripts/check.mjs runs, per engine, for every component, block and private component whose
+// The conformance gate, as a page module (it imports only the kit's own top-modal helper, kit/core/modal.js, which imports nothing; it keeps its own record of the order modals were shown in, for focus in none): what scripts/check.mjs runs, per engine, for every component, block and private component whose
 // manifest has `a11y.keymap` (kit/manifest.ts, KeyRow), and what kit/test/conformance.test.js proves on fixtures.
 //
 //   frame(host)                              a stop before and a stop after the host (spans with tabindex 0, data-conf), made once.
@@ -58,7 +58,29 @@ const textOf = (el) => {
 // An element outside the top open modal dialog is out of the accessibility tree (Chromium ignores it), as one in [inert] is (L-092). The top one, not the
 // first in document order: of two stacked modals the lower is inert under the upper, so its faults are hidden and the upper's shown. topModal takes the
 // innermost open modal that holds focus (the browser moves focus into the one it opens), else the last open one in document order.
-const blockedByModal = (el) => { const modal = topModal(el.ownerDocument); return !!modal && !modal.contains(el); };
+// With focus in none of them, topModal falls back to document order, which is not the top layer's: no API reads that order, so the gate keeps its own record of the
+// order dialogs were shown in, one MutationObserver per document on `open` (an attribute added is a show, by showModal(), show() or a command), taken at every read.
+const shownOrder = new WeakMap();
+const orderOf = (doc) => {
+  let o = shownOrder.get(doc);
+  if (!o) {
+    const order = [];
+    const note = (records) => { for (const r of records) if (r.target.localName === 'dialog' && r.oldValue === null && r.target.hasAttribute('open')) { const i = order.indexOf(r.target); if (i >= 0) order.splice(i, 1); order.push(r.target); } };
+    o = { order, note, seen: new MutationObserver(note) };
+    o.seen.observe(doc, { attributes: true, attributeFilter: ['open'], attributeOldValue: true, subtree: true });
+    shownOrder.set(doc, o);
+  }
+  o.note(o.seen.takeRecords());
+  return o.order;
+};
+if (typeof document !== 'undefined') orderOf(document); // from import: a dialog shown before the first read is recorded too
+/** The top open modal: topModal's holder of focus, else the open modal shown last (by the record), else topModal's last in document order (one shown before the record began). */
+const topShown = (doc) => {
+  const top = topModal(doc);
+  if (!top || top.contains(doc.activeElement)) return top;
+  return orderOf(doc).findLast((d) => d.isConnected && d.ownerDocument === doc && d.matches(':modal')) ?? top;
+};
+const blockedByModal = (el) => { const modal = topShown(el.ownerDocument); return !!modal && !modal.contains(el); };
 const shown = (el) => el.checkVisibility({ visibilityProperty: true }) && !el.closest('[aria-hidden="true"], [inert]') && !blockedByModal(el);
 
 /** The accessible name, by the accname order as far as the kit needs it: aria-labelledby, aria-label, labels, then content for a role named by it. Never title. */

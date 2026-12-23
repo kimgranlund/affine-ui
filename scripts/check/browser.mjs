@@ -33,6 +33,15 @@ export async function testKitAnswer(base) {
     return { ok: r.status === 200, detail: r.status === 200 ? '' : `GET /kit/test/kit.iife.js answered ${r.status}: ${body.slice(0, 1000)}` };
   } catch (error) { return { ok: false, detail: `GET /kit/test/kit.iife.js: ${error.message}` }; }
 }
+/** page.goto with no timeout of its own (a page that hangs before load is the suite bound's to report), but a navigation the engine refuses fails at once: WebKit refuses a
+ *  restricted port with only a console error and its goto never settles (Chromium and Firefox reject). A console error while the page is still about:blank is that refusal. */
+export function gotoOrFail(pg, url) {
+  return new Promise((resolve, reject) => {
+    const early = (m) => { if (m.type() === 'error' && pg.url() === 'about:blank') { pg.off('console', early); reject(new Error(`page.goto: ${m.text()} (the navigation to ${url} was refused before the page loaded)`)); } };
+    pg.on('console', early);
+    pg.goto(url, { timeout: 0 }).then(resolve, reject).finally(() => pg.off('console', early));
+  });
+}
 /** The results of the kit suite's page runs, in order, or null when a page gave none. A throw on a page is thrown on, with its text, once every run has settled: a browser still launching is not yet in the list the caller closes. */
 export async function shardResults(runs) {
   const settled = await Promise.allSettled(runs);
@@ -439,7 +448,7 @@ if (!process.argv.includes('--static')) {
     page.on('load', () => { loads++; });
     // Each page's `given` (the files of its query) against what it says it imported: a file the page passed over is in no result, so no test line of its own could say so.
     const ranBad = [];
-    const suiteOn = async (pg, query, given) => { await pg.goto(`${base}/kit/test/${query}`, { timeout: 0 }); const h = await pg.waitForFunction(() => window.results, null, { timeout: 0 }); const r = await h.jsonValue(); ranBad.push(...ranProblems(given, await pg.evaluate(() => window.suiteRan))); return r; };
+    const suiteOn = async (pg, query, given) => { await gotoOrFail(pg, `${base}/kit/test/${query}`); const h = await pg.waitForFunction(() => window.results, null, { timeout: 0 }); const r = await h.jsonValue(); ranBad.push(...ranProblems(given, await pg.evaluate(() => window.suiteRan))); return r; };
     const shardTags = new Set(); // the tags a later shard defined, which the first page imports before its manifests are read against the live classes
     const kitPart = (async () => {
     const results = await (async () => {
@@ -767,7 +776,7 @@ if (!process.argv.includes('--static')) {
     // A block or a shell also links what it uses and its private components; a pattern has no tag, its root is its selector.
     const headless = [...layerEls, ...layerPatterns].filter((x) => x.m.properties?.length && named(x)).map((x) => {
       const deps = x.layer === 'blocks' || x.layer === 'shells' ? [...(x.m.uses?.components ?? []).flatMap((id) => layerEls.find((c) => c.layer === 'components' && c.id === id)?.css ?? []), ...(x.m.uses?.patterns ?? []).flatMap((id) => layerPatterns.find((r) => r.id === id)?.css ?? []), ...layerEls.filter((p) => p.owner === `${x.layer}/${x.id}`).flatMap((p) => p.css)] : [];
-      return { tag: x.tag ?? x.key, root: x.tag ?? x.m.selector, example: x.m.example, props: x.m.props ?? [], css: [...new Set([...deps, ...x.css])], defines: defineOf };
+      return { id: x.m.id, tag: x.tag ?? x.key, root: x.tag ?? x.m.selector, example: x.m.example, props: x.m.props ?? [], states: x.m.states ?? [], css: [...new Set([...deps, ...x.css])], defines: defineOf };
     });
     for (const c of headless) {
       const problem = await page.evaluate(async (c) => {
@@ -794,24 +803,43 @@ if (!process.argv.includes('--static')) {
             const icon = await win.eval(`import(${JSON.stringify(url('kit/components/icon/icon.js'))})`);
             icon.setIconSource(null);
             const out = [];
+            const boxes = (label) => { const o = host.getBoundingClientRect(); return [...host.querySelectorAll('*')].map((el, i) => {
+              const st = win.getComputedStyle(el), r = el.getBoundingClientRect();
+              return { at: `${label} <${el.localName}>#${i}`, box: [r.left - o.left, r.top - o.top, r.width, r.height], padding: [st.paddingTop, st.paddingRight, st.paddingBottom, st.paddingLeft], border: [st.borderTopWidth, st.borderRightWidth, st.borderBottomWidth, st.borderLeftWidth], radius: [st.borderTopLeftRadius, st.borderTopRightRadius, st.borderBottomRightRadius, st.borderBottomLeftRadius], gap: [st.rowGap, st.columnGap], fontSize: [st.fontSize], lineHeight: [st.lineHeight] };
+            }); };
             for (const attrs of variants) {
               host.innerHTML = c.example;
               const root = host.querySelector(c.root);
               for (const [k, v] of Object.entries(attrs)) root.setAttribute(k, v);
               for (let n = 0; n < 3; n++) await new Promise((r) => setTimeout(r, 0)); // not rAF: WebKit runs none in a frame that is off screen
-              const o = host.getBoundingClientRect();
-              out.push([...host.querySelectorAll('*')].map((el, i) => {
-                const st = win.getComputedStyle(el), r = el.getBoundingClientRect();
-                return { at: `${JSON.stringify(attrs)} <${el.localName}>#${i}`, box: [r.left - o.left, r.top - o.top, r.width, r.height], padding: [st.paddingTop, st.paddingRight, st.paddingBottom, st.paddingLeft], border: [st.borderTopWidth, st.borderRightWidth, st.borderBottomWidth, st.borderLeftWidth], radius: [st.borderTopLeftRadius, st.borderTopRightRadius, st.borderBottomRightRadius, st.borderBottomLeftRadius], gap: [st.rowGap, st.columnGap], fontSize: [st.fontSize], lineHeight: [st.lineHeight] };
-              }));
+              out.push(boxes(JSON.stringify(attrs)));
             }
+            // A popup is measured showing, not only closed (where it has no box): each `open` case of kit/test/cases.js, put in its state by its driver with trusted keys
+            // (the suite page's drive; the keys reach the frame that holds focus), its popup drawn, as the reach lines do. A case that does not open is a problem of its frame.
+            const paint = await win.eval(`import(${JSON.stringify(url('kit/test/cases.js'))})`);
+            for (const k of paint.cases({ id: c.id, tag: c.tag, root: c.root, props: c.props, example: c.example, states: c.states, examples: [] }).filter((k) => k.state === 'open')) {
+              // A case's markup may hold tags the example does not (an option's open case sits in a ui-select): their define files too.
+              for (const [, t] of k.html.matchAll(/<((?:ui|block|shell)-[a-z-]+)/g)) if (!tagsIn.includes(t) && c.defines[t]) { tagsIn.push(t); await win.eval(`import(${JSON.stringify(url(c.defines[t]))})`); }
+              host.innerHTML = k.html;
+              for (let n = 0; n < 3; n++) await new Promise((r) => setTimeout(r, 0));
+              const root = host.querySelector(k.root);
+              if (!root) { out.push({ error: `${k.name}: its markup has no ${k.root}` }); continue; }
+              for (const [a, v] of Object.entries(k.attrs)) root.setAttribute(a, v);
+              try { await paint.apply(k, root, { drive: window.drive, host }); out.push(boxes(k.name)); }
+              catch (e) { out.push({ error: `${k.name}: ${e.message ?? e}` }); }
+              finally { doc.querySelectorAll('span[data-paint]').forEach((s) => s.remove()); }
+            }
+            host.innerHTML = '';
             return out;
           } finally { frame.remove(); }
         };
         const a = await measure(frames.with), b = await measure(frames.without);
         const bad = [];
         const same = (x, y) => (typeof x === 'number' ? Math.abs(x - y) <= 0.01 : x === y || (parseFloat(x) === parseFloat(x) && String(x).endsWith('px') && Math.abs(parseFloat(x) - parseFloat(y)) <= 0.01));
+        if (a.length !== b.length) bad.push(`${a.length} cases measured with the tokens, ${b.length} without`);
         a.forEach((vs, v) => {
+          if (vs.error || b[v]?.error) { for (const [x, w] of [[vs, 'with the tokens'], [b[v], 'without']]) if (x?.error) bad.push(`${w}, ${x.error}`); return; }
+          if (!b[v]) return;
           if (vs.length !== b[v].length) { bad.push(`${vs.length} elements with the tokens, ${b[v].length} without`); return; }
           vs.forEach((e, i) => { for (const k of ['box', 'padding', 'border', 'radius', 'gap', 'fontSize', 'lineHeight']) e[k].forEach((x, j) => { if (!same(x, b[v][i][k][j])) bad.push(`${e.at} ${k}[${j}]: ${x} with the tokens, ${b[v][i][k][j]} without`); }); });
         });
@@ -2083,8 +2111,8 @@ if (!process.argv.includes('--static')) {
                 for (const [a, v] of Object.entries(k.attrs)) root.setAttribute(a, v);
                 try { await paint.apply(k, root, { drive: window.drive, host: wrap }); } catch (e) { out.drivers.push(String(e.message ?? e)); continue; }
                 // The base holds still: two snapshots a settle apart are equal, in at most three settles.
-                let base = JSON.stringify(paint.snapshot(host)), held = false;
-                for (let n = 0; n < 3 && !held; n++) { await settle(host); const s = JSON.stringify(paint.snapshot(host)); held = s === base; base = s; }
+                let base = JSON.stringify(paint.snapshot(host, { drawn: true })), held = false;
+                for (let n = 0; n < 3 && !held; n++) { await settle(host); const s = JSON.stringify(paint.snapshot(host, { drawn: true })); held = s === base; base = s; }
                 if (!held) { out.unsteady.push(k.name); continue; }
                 const found = { inline: new Set(), wrap: new Set() };
                 let steady = true;
@@ -2095,7 +2123,7 @@ if (!process.argv.includes('--static')) {
                   const left = c.names.filter((p) => !out[mode][p.name]);
                   const set = (list) => list.forEach((p) => el.style.setProperty(p.name, p.value));
                   const unset = (list) => list.forEach((p) => el.style.removeProperty(p.name));
-                  const snap = () => JSON.stringify(paint.snapshot(host));
+                  const snap = () => JSON.stringify(paint.snapshot(host, { drawn: true }));
                   if (left.length) {
                     set(left); const all = snap(); unset(left);
                     if (all !== base) for (const p of left) {
