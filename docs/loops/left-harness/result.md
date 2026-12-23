@@ -61,3 +61,10 @@ So the tighter gate is now **red on popup names** until those cases exist, and t
 
 1. `--only option,date-picker,composer,command` in three engines. It should show the two harness fixes green, and whether `block-command`'s "did not hold still" comes back.
 2. Then build the `ui-menu-item`, `block-trigger` and `block-composer` open cases, and run the whole kit again in Chromium. Until then the reach lines for those names stay red: that is the gate working, not a false positive.
+
+## Finished on 2026-12-23
+
+- **The missing open cases** (`cases.js`): two for `ui-menu-item` in its open menu (a disabled item; one with a submenu), whose `holder` is the menu that is driven and claimed, so the item stays the root; and `LAYER_EXTRA`, by tag, for `block-trigger`'s panel and `block-composer`'s effort panel. No manifest changed.
+- **`block-command` "did not hold still" in Chromium was real, and not the palette's.** `getComputedStyle` gives the `auto` margins of a shown dialog as `0px` until the next layout, then their used lengths (266px and 93px); its box does not move. A probe in the reach page named `--block-command-width` as the name that caused that layout. A drawn snapshot now leaves out the margins of a dialog out of the flow; a margin that does something moves the box, which is read.
+- **The two offset names** reach since left-offset (PR 110) made an open list follow them.
+- Ran in Chromium and Firefox, 0 FAIL: `--only block-command,block-dialog,pattern-dialog,pattern-drawer,select,combobox,menu-item,option,date-picker,block-trigger,block-composer,conformance`. WebKit was owed there (a locked screen); the gate below runs it.
