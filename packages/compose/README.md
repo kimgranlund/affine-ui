@@ -31,6 +31,15 @@ npx affine-ui-compose design.json --json 'tree @home'
 
 It holds `ok`, `file`, `digest` (the document's content in sixteen hex digits), `notes` and `results`. Each line has one result, the object the typed API returns: a write has its `diff`, a read its answer as `data` (all of it, where the text is cut short), a refused line its `error`. `show`, `export` and `script` answer in `text` alone. Where the command could not run, the object is `ok: false` with `failed`, the reason.
 
+To review a change, compare two files:
+
+```bash
+npx affine-ui-compose other.json 'screen add @home "Start"'
+npx affine-ui-compose diff design.json other.json
+```
+
+`diff` prints what differs from the first file to the second, a line each: `+` added, `-` removed, `>` moved, `~` changed. It names things by id, so it fits two versions of one design; two designs made apart share few ids. With `--json` it prints `ok`, `same`, `files` (each with its digest), `notes` and `diff`. It exits 0 whether they differ or not, and 2 where a file cannot be read. Against the last commit, in bash or zsh: `affine-ui-compose diff <(git show HEAD:design.json) design.json`.
+
 ## For an agent: the MCP server
 
 ```bash

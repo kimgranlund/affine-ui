@@ -11,7 +11,7 @@
  * The key stays in this process: no response and no page holds it.
  */
 import { createInterface } from 'node:readline';
-import { open, save } from './store.mjs';
+import { open, keep } from './store.mjs';
 import { createPreview, servePreview } from './preview.mjs';
 import { render } from '../session.js';
 import { Refusal } from '../document.js';
@@ -20,7 +20,7 @@ import { Refusal } from '../document.js';
 export function personLine(file, world, line) {
   try {
     const { session } = open(file, { world, caller: 'person', surface: 'cli' }), before = session.script(), results = session.run(line);
-    if (session.script() !== before) save(file, session);
+    keep(file, session, before);
     return { ok: results.every((r) => r.ok), text: results.map(render).join('\n') };
   } catch (e) { if (!(e instanceof Refusal)) throw e; return { ok: false, text: `refused (${e.code}): ${e.message}` }; } // a file that no longer replays: the chat goes on
 }

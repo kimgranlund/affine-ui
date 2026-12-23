@@ -7,7 +7,7 @@ import { empty, digest, Refusal, setPath } from '../document.js';
 import { OPS, apply, applyAll, registryHash, schemaFaults } from '../ops.js';
 import { print, resolve } from '../print.js';
 import { findings, added } from '../gate.js';
-import { diff, size } from '../diff.js';
+import { diff, diffLines, size } from '../diff.js';
 import { freeze, opFaults, nameFaults, writeFaults } from './rules.mjs';
 import { loadWorld } from '../doors/world.mjs';
 import { fixture } from './fixture.mjs';
@@ -126,6 +126,23 @@ test('B4 one diff format, computed from the two documents: added, removed, moved
   assert.deepEqual([d.nodes.added.map((n) => n.id), d.nodes.removed.map((n) => n.id)], [['new'], ['greeting']]);
   assert.deepEqual(d.tokens, { '--control-slot-offset': [null, '-6px'] });
   assert.equal(size(d), 4); assert.equal(size(diff(a, a)), 0);
+});
+test('two documents that differ by any one op differ in the diff, both ways: none is silent', () => {
+  let ran = 0;
+  for (const [name, op] of Object.entries(OPS)) {
+    let doc = fixture(); for (const pre of before[name] ?? []) doc = apply(doc, typeof pre === 'string' ? OPS[pre].example : pre, world).doc;
+    const next = apply(doc, op.example, world).doc; ran++;
+    assert.notDeepEqual(diffLines(diff(doc, next)), [], name); assert.notDeepEqual(diffLines(diff(next, doc)), [], `${name}, back`);
+  }
+  assert.equal(ran, Object.keys(OPS).length);
+});
+test('an id both documents hold: a flow that leads elsewhere is changed, an element that is now a text is removed and added; the lines are capped only where asked', () => {
+  const flow = (to) => apply(fixture(), { op: 'addFlow', args: { id: 'f', from: 'pay', on: 'click', to } }, world).doc, d = diff(flow('done'), flow('home'));
+  assert.deepEqual(d.flows, { added: [], removed: [], changed: [{ id: 'f', to: ['done', 'home'] }] }); assert.deepEqual(diffLines(d), ['~ flow @f to "done" → "home"']); assert.equal(size(d), 1);
+  const put = (tree) => apply(fixture(), { op: 'insertTree', args: { parent: 'home', tree } }, world).doc, k = diff(put({ id: 'x', tag: 'p' }), put({ id: 'x', text: 'Hi' }));
+  assert.deepEqual([k.nodes.added, k.nodes.removed, k.nodes.changed], [[{ id: 'x', text: 'Hi', parent: 'home' }], [{ id: 'x', tag: 'p', parent: 'home' }], []]);
+  const many = diff(fixture(), applyAll(fixture(), Array.from({ length: 50 }, (_, i) => ({ op: 'insertTree', args: { parent: 'home', tree: { id: `n${i}`, tag: 'p' } } })), world).doc);
+  assert.equal(diffLines(many).length, 41); assert.equal(diffLines(many, { cap: Infinity }).length, 50);
 });
 test('tokens and themes: only a constant is an input, written as its default is; a theme is one of the registry', () => {
   const doc = fixture();

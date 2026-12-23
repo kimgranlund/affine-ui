@@ -15,6 +15,7 @@ export const COMMANDS = [
   { run: 'affine-ui-compose <file> mcp', from: '@affine-ui/compose', what: 'Serves the file to an agent as an MCP server over standard input and output.' },
   { run: 'affine-ui-compose <file> preview [--port=N]', from: '@affine-ui/compose', what: 'Serves a local page of every screen in every state, redrawn on each change.' },
   { run: 'affine-ui-compose <file> chat [--model=M] [--effort=E] [--port=N]', from: '@affine-ui/compose', what: 'The preview with a chat that edits the design. It needs an Anthropic API key in the shell.' },
+  { run: 'affine-ui-compose diff <before> <after>', from: '@affine-ui/compose', what: 'Says what differs between two design files, by id. With `--json`: `same`, both digests and the whole diff. Exits 0 whether they differ or not, 2 where a file cannot be read.' },
   { run: 'affine-ui-compose describe [topic]', from: '@affine-ui/compose', what: 'Lists every line, or spells out one command or one element.' },
   { run: 'affine-ui-validate [--fragment] [--json] <file|->', from: '@affine-ui/catalog', what: 'Checks markup against the kit: an error or advice a line, each error with its fix where one is known. `--json` prints them as one object. Exits 1 on an error, 2 where it could not run.' },
   { run: 'affine-ui-theme <file.json> --id <id>', from: '@affine-ui/tokens', what: 'Prints a theme\'s stylesheet from the token editor\'s JSON (sizes, colours, shadows) or a jig change set (constants only). Exits 1 with a sentence where it refuses.' },
@@ -129,5 +130,4 @@ export const ROADMAP_LEDE = 'Suggestions, most useful first. None of these exist
 export const ROADMAP = [
   { name: '`import page.html`', does: 'A Compose line that turns an existing page into a screen.', why: 'The `markup` line adds a fragment to a screen; a page has to be cut up by hand.' },
   { name: '`export @screen as=module`', does: 'A screen as a JavaScript module that takes live data.', why: 'An export is a static page with its sample data written in.' },
-  { name: '`affine-ui-compose diff a.json b.json`', does: 'What changed between two design files.', why: 'A plan and a proposal show a diff; two files, as in a review, have none.' },
 ];
