@@ -5,6 +5,7 @@
  *   OPS                       { [name]: Op }, in the order `describe` lists them
  *   apply(doc, step, world?) → { doc, inverse, warnings }     never writes its input; `inverse` is the steps that, applied in order, give `doc` back
  *   applyAll(doc, steps, world?) → { doc, inverse, warnings } the steps in order; the inverse of the whole, in the order to apply it
+ *   tagOk(tag), attrOk(name, value, tag)                    throw a Refusal for a tag or an attribute a document may not hold (page.js asks them too)
  *   registryHash()            16 hex digits over each op's name and argument schema: a script made under another hash may replay differently
  *
  * A step is `{ op, args }`, plain data. An op is declared once: `summary`, `args` (a JSON Schema), `hints` (readOnly is always false here;
@@ -30,7 +31,7 @@ export const REFUSED_TAGS = ['script', 'style', 'iframe', 'object', 'embed', 'li
 const URL_ATTRS = ['href', 'src', 'action', 'formaction', 'poster', 'data', 'xlink:href'];
 
 /** @param {string} name @param {unknown} value @param {string} tag */
-function attrOk(name, value, tag) {
+export function attrOk(name, value, tag) {
   if (!ATTR.test(name)) refuse('attribute', `${JSON.stringify(name)} is not an attribute name`);
   const lower = name.toLowerCase();
   if (lower.startsWith('on')) refuse('attribute', `${name}: a document holds no event handler; say what the press leads to with a flow`, 'flow add @to-done from @pay to @done');
@@ -39,7 +40,7 @@ function attrOk(name, value, tag) {
   if (typeof value === 'string' && URL_ATTRS.includes(lower) && /^(?:javascript|vbscript|data:text\/html)/i.test(value.replace(/[\u0000- ]/g, ''))) refuse('attribute', `${name}=${JSON.stringify(value)}: a document holds no script URL`);
 }
 /** @param {string} tag */
-function tagOk(tag) {
+export function tagOk(tag) {
   if (typeof tag !== 'string' || !TAG.test(tag)) refuse('tag', `${JSON.stringify(tag)} is not a tag name: write it in lower case, such as ui-button or section`);
   if (REFUSED_TAGS.includes(tag)) refuse('tag', `<${tag}> is not content: a document holds elements of the kit and native content elements`);
 }

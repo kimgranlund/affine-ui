@@ -5,6 +5,7 @@ The command kernel (D207): a design is a compose document of screens, nodes, sta
 ```
 document.js      the document's shape, `empty()`, `digest`, the tree and path helpers, `Refusal`
 ops.js           `OPS`: the primitive steps, each with a schema, hints, an example and `run`, which returns the new document and its inverse
+page.js          a whole HTML page as what a screen can hold, and what was left out, for `import`
 commands.js      `EDITS`: the write commands, each a table row that compiles to primitive steps
 reads.js         `READS`: the read commands (tree, show, find, check, export, catalog, choose, describe, …)
 spell.js         the line grammar: `parse(text, table)` and `spell(command, args, table)`, each the other's inverse

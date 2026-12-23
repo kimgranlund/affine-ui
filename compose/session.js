@@ -2,7 +2,7 @@
 /**
  * session.js: one document being worked on, and the one facade every door calls. It imports every other module of compose/ but the doors.
  *
- *   createSession({ world?, doc?, caller?, surface?, settings?, random?, script? }) → Session
+ *   createSession({ world?, doc?, caller?, surface?, settings?, random?, script?, readFile? }) → Session
  *   TABLE                      every command row: the edits (commands.js), the reads (reads.js) and the session's own
  *   TOOLS                      the four tools a model gets: describe, read, plan, edit: { name, description, inputSchema, annotations }
  *   render(result) → string    a result as the text a person or a model reads
@@ -16,6 +16,8 @@
  * says whether this caller's act is applied, kept as a proposal, or refused. Applied, it is one history entry labelled with its why, and
  * one undo. A refused line changes nothing: no document, no history, no handle, and it is written to the script as a comment.
  * A pipe hands the ids of the stage before it to the next as `$_`; a pipeline holds at most one stage that writes.
+ * `import` reads a page that may move or change, so the script keeps what it compiled to, not its line: a replay needs no file (`keeps`, commands.js).
+ * What it left out of the page is the Result's `left`. `readFile(path)` is a door's to give; without it only a page in quotes is read.
  * `--plan` (or `run(text, { plan: true })`, the `plan` tool) runs the line the same way and keeps nothing: the result says what would
  * differ and whether it would be applied or proposed. Its diff is the applied one's: both are computed from the two documents.
  * Ids: a command that needs one takes it from `mint`, which draws from `random`; the script writes `# ids a b` ahead of the line, and a
@@ -27,13 +29,13 @@ import { empty, digest, Refusal, refuse, holds, hash, canonical } from './docume
 import { OPS, applyAll, registryHash } from './ops.js';
 import { split, parse } from './spell.js';
 import { EDITS, lineFor } from './commands.js';
-import { READS } from './reads.js';
+import { READS, clip } from './reads.js';
 import { added, findings } from './gate.js';
 import { diff, diffLines, size } from './diff.js';
 import { decide, actOf, missing, surfacesWith, SETTINGS } from './policy.js';
 
 /** @typedef {import('./document.js').Doc} Doc @typedef {import('./ops.js').Step} Step */
-/** @typedef {{ ok: boolean, line: string, kind: 'read' | 'applied' | 'proposed' | 'plan' | 'refused' | 'undone' | 'redone', text?: string, ids?: string[], data?: any, diff?: any, steps?: Step[], would?: string, reason?: string, proposal?: string, minted?: string[], error?: { code: string, message: string, teach?: string }, findings?: any[] }} Result   what every command returns, at every door; `teach` is a line that would have worked */
+/** @typedef {{ ok: boolean, line: string, kind: 'read' | 'applied' | 'proposed' | 'plan' | 'refused' | 'undone' | 'redone', text?: string, ids?: string[], data?: any, diff?: any, steps?: Step[], would?: string, reason?: string, proposal?: string, minted?: string[], left?: string[], error?: { code: string, message: string, teach?: string }, findings?: any[] }} Result   what every command returns, at every door; `teach` is a line that would have worked */
 
 /** The session's own rows: they act on the history and the proposals, not on the document through a compile. */
 const OWN = [
@@ -52,8 +54,8 @@ export const tableHash = () => hash(canonical(TABLE.map((r) => [r.name, r.words,
 export const SCRIPT_HEAD = '# affine-ui compose script 1';
 export const FILE_FORMAT = 'affine-ui.compose/1';
 
-/** @param {{ world?: any, doc?: Doc, caller?: string, surface?: string, settings?: Partial<typeof SETTINGS>, random?: () => number, script?: string }} [options] */
-export function createSession({ world = {}, doc = empty(), caller = 'person', surface = 'kernel', settings = {}, random = Math.random, script } = {}) {
+/** @param {{ world?: any, doc?: Doc, caller?: string, surface?: string, settings?: Partial<typeof SETTINGS>, random?: () => number, script?: string, readFile?: (path: string) => string }} [options] */
+export function createSession({ world = {}, doc = empty(), caller = 'person', surface = 'kernel', settings = {}, random = Math.random, script, readFile } = {}) {
   const set = { ...SETTINGS, ...settings };
   /** @type {{ line: string, why: string, by: string, steps: Step[], inverse: Step[], diff: any }[]} */ let past = [];
   /** @type {typeof past} */ let future = [];
@@ -87,10 +89,10 @@ export function createSession({ world = {}, doc = empty(), caller = 'person', su
 
     const scratch = { doc }, minted = /** @type {string[]} */ ([]), scratchHandles = { ...handles }, mint = minter(scratch, minted);
     /** @type {Step[]} */ const steps = []; /** @type {Step[]} */ let inverse = [];
-    /** @type {string[]} */ const texts = []; /** @type {string[] | undefined} */ let lastIds; let data; let named = false;
+    /** @type {string[]} */ const texts = []; /** @type {string[] | undefined} */ let lastIds; let data; let named = false; /** @type {string[]} */ const left = [];
     for (const p of parsed) {
       if (p.pipe) { if (!lastIds) refuse('pipe', `the stage before | names no nodes, so ${p.command} has no $_ to read: pipe from a find`, 'find @home >> ui-button | set $_ variant=quiet'); scratchHandles._ = lastIds; }
-      const ctx = { doc: scratch.doc, world, mint, handles: scratchHandles, table: TABLE, ops: OPS, session: api };
+      const ctx = { doc: scratch.doc, world, mint, handles: scratchHandles, table: TABLE, ops: OPS, session: api, left, readFile };
       if (p.row.effect === 'read') {
         const out = p.row.run ? p.row.run(p.args, ctx) : ownRead(p.command);
         texts.push(out.text); lastIds = out.ids; data = out.data;
@@ -111,17 +113,22 @@ export function createSession({ world = {}, doc = empty(), caller = 'person', su
     const d = diff(doc, scratch.doc), act = actOf(steps, size(d), set);
     const verdict = replaying ? { verdict: 'direct', reason: 'a replay applies what was applied' } : decide(caller, act, set);
     if (verdict.verdict === 'refuse') refuse('policy', `refused: ${verdict.reason}`);
-    if (plan) return { ok: true, line, kind: 'plan', would: verdict.verdict === 'direct' ? 'apply' : 'propose', reason: verdict.reason, diff: d, steps, text: texts.join('\n') };
+    const said = left.length ? { left } : {};
+    if (plan) return { ok: true, line, kind: 'plan', would: verdict.verdict === 'direct' ? 'apply' : 'propose', reason: verdict.reason, diff: d, steps, text: texts.join('\n'), ...said };
+    const asSteps = parsed.some((p) => p.row.keeps === 'steps'); // the line the script keeps, and the label where no reason was given
+    if (asSteps && named) refuse('parse', 'a line that imports a page names no handle: name it on a line of its own', 'find @home >> ui-button --as=$buttons');
+    const label = asSteps && !why ? stages.map((s) => (s.text.includes('<') ? s.text.split(/\s/, 1)[0] : s.text)).join(' ; ') : why;
+    const keptLine = asSteps ? `${steps.map(lineFor).join(' ; ')} -- ${label}` : line, keptIds = asSteps ? [] : minted;
     if (verdict.verdict === 'propose') {
       const id = `p${++proposalCount}`;
-      pending.set(id, { id, line, why, by: caller, steps, diff: d, minted });
-      lines.push(`# proposed ${id} by ${caller}: ${line}`);
-      return { ok: true, line, kind: 'proposed', proposal: id, reason: verdict.reason, diff: d, steps, minted };
+      pending.set(id, { id, line: keptLine, why: label, by: caller, steps, diff: d, minted: keptIds });
+      lines.push(`# proposed ${id} by ${caller}: ${keptLine}`);
+      return { ok: true, line, kind: 'proposed', proposal: id, reason: verdict.reason, diff: d, steps, minted, ...said };
     }
-    commit({ line, why, by: replaying ? author : caller, steps, inverse, diff: d }, minted);
+    commit({ line: keptLine, why: label, by: replaying ? author : caller, steps, inverse, diff: d }, keptIds);
     handles = Object.fromEntries(Object.entries(scratchHandles).filter(([k]) => k !== '_'));
     doc = scratch.doc;
-    return { ok: true, line, kind: 'applied', diff: d, steps, minted, text: texts.join('\n') };
+    return { ok: true, line, kind: 'applied', diff: d, steps, minted, text: texts.join('\n'), ...said };
   }
   /** @param {(typeof past)[number]} entry @param {string[]} minted */
   function commit(entry, minted) { past.push(entry); future = []; if (entry.by !== written) { lines.push(`# by ${entry.by}`); written = entry.by; } if (minted.length) lines.push(`# ids ${minted.join(' ')}`); lines.push(entry.line); }
@@ -151,7 +158,7 @@ export function createSession({ world = {}, doc = empty(), caller = 'person', su
   }
   /** @param {string} command */
   function ownRead(command) {
-    if (command === 'history') return { text: past.length ? past.map((e, i) => `${i + 1}. ${e.why || '(no reason given)'} [${e.by}] ${e.line.split(' -- ')[0]}`).join('\n') : 'nothing applied yet', data: past.map(({ line, why, by }) => ({ line, why, by })) };
+    if (command === 'history') return { text: past.length ? past.map((e, i) => `${i + 1}. ${e.why || '(no reason given)'} [${e.by}] ${clip(e.line.split(' -- ')[0], 160)}`).join('\n') : 'nothing applied yet', data: past.map(({ line, why, by }) => ({ line, why, by })) };
     if (command === 'script') return { text: api.script() };
     return { text: pending.size ? [...pending.values()].flatMap((p) => [`${p.id} by ${p.by}: ${p.why || p.line}`, ...diffLines(p.diff).map((l) => '  ' + l)]).join('\n') : 'no open proposal', data: [...pending.values()].map(({ id, line, why, by, diff }) => ({ id, line, why, by, diff })) };
   }
@@ -161,7 +168,7 @@ export function createSession({ world = {}, doc = empty(), caller = 'person', su
     try {
       const { stages, why } = split(line), scratch = { doc }, minted = /** @type {string[]} */ ([]), mint = minter(scratch, minted);
       /** @type {Step[]} */ const steps = [];
-      for (const st of stages) { const p = parse(st.text, TABLE), row = TABLE.find((r) => r.name === p.command); delete p.args.plan; if (row.effect !== 'edit') continue; const made = row.compile(p.args, { doc: scratch.doc, world, mint, handles, table: TABLE, ops: OPS, session: api }); scratch.doc = applyAll(scratch.doc, made, world).doc; steps.push(...made); }
+      for (const st of stages) { const p = parse(st.text, TABLE), row = TABLE.find((r) => r.name === p.command); delete p.args.plan; if (row.effect !== 'edit') continue; const made = row.compile(p.args, { doc: scratch.doc, world, mint, handles, table: TABLE, ops: OPS, session: api, left: [] }); scratch.doc = applyAll(scratch.doc, made, world).doc; steps.push(...made); }
       pending.set(id, { id, line, why, by, steps, diff: diff(doc, scratch.doc), minted });
       proposalCount = Math.max(proposalCount, Number(id.slice(1)));
       lines.push(`# proposed ${id} by ${by}: ${line}`);
@@ -245,9 +252,9 @@ export const TOOLS = [
 /** @param {Result} r @returns {string} */
 export function render(r) {
   if (!r.ok) return [`refused (${r.error?.code}): ${r.error?.message}`, ...(r.error?.teach ? [`  try: ${r.error.teach}`] : [])].join('\n');
-  const d = r.diff ? diffLines(r.diff) : [];
+  const d = [...(r.left?.length ? [`left out: ${r.left.join(', ')}`] : []), ...(r.diff ? diffLines(r.diff) : [])], n = d.length - (r.left?.length ? 1 : 0);
   if (r.kind === 'read') return r.text ?? '';
   if (r.kind === 'plan') return [`plan: it would ${r.would === 'apply' ? 'be applied' : 'become a proposal'}${r.reason ? ` (${r.reason})` : ''}; nothing was changed`, ...d].join('\n');
   if (r.kind === 'proposed') return [`proposed as ${r.proposal} (${r.reason}); nothing is changed until a person runs: accept ${r.proposal}`, ...d].join('\n');
-  return [...(r.text ? [r.text] : []), `${r.kind}: ${d.length} change${d.length === 1 ? '' : 's'}`, ...d].join('\n');
+  return [...(r.text ? [r.text] : []), `${r.kind}: ${n} change${n === 1 ? '' : 's'}`, ...d].join('\n');
 }

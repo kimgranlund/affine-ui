@@ -31,6 +31,15 @@ npx affine-ui-compose design.json --json 'tree @home'
 
 It holds `ok`, `file`, `digest` (the document's content in sixteen hex digits), `notes` and `results`. Each line has one result, the object the typed API returns: a write has its `diff`, a read its answer as `data` (all of it, where the text is cut short), a refused line its `error`. `show`, `export` and `script` answer in `text` alone. Where the command could not run, the object is `ok: false` with `failed`, the reason.
 
+To start from a page you already have, import it:
+
+```bash
+npx affine-ui-compose design.json 'export @home' > home.html
+npx affine-ui-compose pages.json 'import home.html "Start" as @start'
+```
+
+`import` makes a screen of the whole page. The name and the id are yours to give; without them (`import home.html`) both come from the page's `<title>`. A design holds no script and no style, so `<script>`, `<style>`, `style=`, `onclick=` and the like are left out, and the answer lists each with its line. Classes and addresses stay as written; what a stylesheet did to them does not come along. A page with an unclosed tag, or with an element the kit refuses, is refused whole; `affine-ui-validate`, from `@affine-ui/catalog`, lists every fault with its line. The design keeps what it made, not the page, so the page can change or go. `--plan` before `import` shows what would be added and left out.
+
 To review a change, compare two files:
 
 ```bash
@@ -92,6 +101,7 @@ One function per command, named by its words (`screen add` is `screenAdd`; a rea
 | `session.js` | `createSession`: run, plan, undo, redo, proposals, the script, `dispatch` for a tool call. |
 | `document.js` | The document's shape, `empty()`, `digest`, `Refusal`. |
 | `ops.js`, `commands.js`, `reads.js` | The primitive steps, the write commands and the read commands, each a table row. |
+| `page.js` | A whole HTML page as what a screen can hold, and what was left out: what `import` reads. |
 | `spell.js`, `select.js`, `print.js`, `gate.js`, `diff.js`, `policy.js` | The line grammar, targets, printing a screen in a state, the validator's gate, the diff format, who may do what. |
 | `llms.txt` | Where to start: the catalog's index first, then this package's main files and the other packages' `llms.txt`. |
 | `CHANGELOG.md` | What changed in each version. |

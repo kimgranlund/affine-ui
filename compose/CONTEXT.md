@@ -11,6 +11,7 @@ How to use and change what is in compose/; what is there is in `compose/INDEX.md
 - **`--plan`** on any write prints the diff and whether the line would apply or become a proposal, and keeps nothing.
 - **`--json`** on any line, a script or `describe` prints one object instead of text: each line's whole result, and a read's answer as `data`. A new read returns `data` beside its `text`, unless the text is the value (`show`, `export`, `script`).
 - **Two files:** `node compose/doors/cli.mjs diff <before> <after>` says what differs from the first document to the second, by id, whole; exit 0 whether they differ or not.
+- **A page you have:** `import page.html` makes a screen of it, named by its title. What a document may not hold is left out and listed, with its lines (`left` in the Result); its stylesheets' look is not carried over. A page that does not parse, or that the kit refuses, is refused whole. Only the CLI reads a file; elsewhere give the page itself, in quotes.
 - **The gate** refuses a transaction that adds a validator error on any screen in any state, with the kit's own fix; an error that was there before does not block (D210). `check` lists what stands.
 - **Callers** are `person`, `agent` and `ci`, set by the door, never by the line. An agent gives a why on every write; its edit that touches more than 40 things and its screen removal become proposals (`proposals`, `accept p1`), which only a person accepts (D211).
 - **A file** is `{ format: "affine-ui.compose/1", digest, document, script }`. The script is the record: opening replays it and refuses a file whose document does not match (D212). Edit a file through a door, never by hand.
@@ -29,6 +30,7 @@ How to use and change what is in compose/; what is there is in `compose/INDEX.md
 - **Only `ops.js` changes a document.** A command compiles to steps; a door calls `session.run` or `session.dispatch`. A rule a door needs goes in `policy.js` or `gate.js`, not in the door.
 - **A new command is one table row** in `commands.js` or `reads.js`: `words`, `params`, `keys`, `flags`, a `summary`, an `example` and `compile` or `run`. The parser, `describe`, the MCP tool list and the tests read the row; nothing else lists commands.
 - **A new primitive step** needs a closed schema, hints, an example and an inverse that restores the digest; `compose/test/rules.mjs` fails a row without one. Add its mirror row in `commands.js`, so that an undo prints as a line.
+- **A line that reads what may change keeps its steps** (`keeps: 'steps'`, as `import` does): the script holds what it compiled to, so a replay reads no file.
 - **Ops stay pure:** ids are minted in the session and passed in, so a replay makes the same document. No clock and no random call in `ops.js` or `commands.js`.
 - **A refusal teaches:** `refuse(code, message, teach)` names what is valid and shows a corrected line. A filter that matches nothing is a refusal, never an empty success.
 - **A document holds no script:** no `on*`, `style` or `srcdoc` attribute, no script URL, none of `REFUSED_TAGS` (D209). The kit's tokens style it.
