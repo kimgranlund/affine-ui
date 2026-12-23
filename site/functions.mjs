@@ -15,7 +15,7 @@ export const COMMANDS = [
   { run: 'affine-ui-compose <file> preview [--port=N]', from: '@affine-ui/compose', what: 'Serves a local page of every screen in every state, redrawn on each change.' },
   { run: 'affine-ui-compose <file> chat [--model=M] [--effort=E] [--port=N]', from: '@affine-ui/compose', what: 'The preview with a chat that edits the design. It needs an Anthropic API key in the shell.' },
   { run: 'affine-ui-compose describe [topic]', from: '@affine-ui/compose', what: 'Lists every line, or spells out one command or one element.' },
-  { run: 'affine-ui-validate [--fragment] <file|->', from: '@affine-ui/catalog', what: 'Checks markup against the kit: an error or advice a line, each error with its fix where one is known. Exits 1 on an error, 2 where it could not run.' },
+  { run: 'affine-ui-validate [--fragment] [--json] <file|->', from: '@affine-ui/catalog', what: 'Checks markup against the kit: an error or advice a line, each error with its fix where one is known. `--json` prints them as one object. Exits 1 on an error, 2 where it could not run.' },
   { run: 'affine-ui-theme <file.json> --id <id>', from: '@affine-ui/tokens', what: 'Prints a theme\'s stylesheet from the token editor\'s JSON (sizes, colours, shadows) or a jig change set (constants only). Exits 1 with a sentence where it refuses.' },
 ];
 
@@ -67,7 +67,7 @@ export const FUNCTION_GROUPS = [
     { ...compose('doors/preview.mjs'), list: { createPreview: 'The preview\'s pages for a file.', servePreview: 'Serves them on this machine.' } },
   ] },
   { id: 'fn-check', modules: [
-    { from: '@affine-ui/catalog/bin/validate.mjs', src: 'scripts/validate.mjs', list: { validate: 'What is wrong with markup: `{ errors, advice }`, each with its rule, place and message.', parse: 'The parse the validator reads, as a browser would build it.', report: 'The findings as the command prints them.' } },
+    { from: '@affine-ui/catalog/bin/validate.mjs', src: 'scripts/validate.mjs', list: { validate: 'What is wrong with markup: `{ errors, advice }`, each with its rule, place and message.', parse: 'The parse the validator reads, as a browser would build it.', findings: 'The findings as `--json` prints them: each with its line number, and an error with its known fixes.', report: 'The findings as the command prints them.' } },
   ] },
   { id: 'fn-author', modules: [
     { ...kit('element.js'), list: { UIElement: 'The base of every element: props as signals, parts, states, and work tied to its place in the page.', define: 'Registers a tag unless it is taken.' } },
@@ -97,6 +97,7 @@ export const FORMATS = [
   { name: 'Compose registry', at: '`@affine-ui/compose/registry.json`', holds: '`commands` and `ops`: every command and primitive step, with its arguments as JSON Schema.', read: 'A tool that builds on Compose' },
   { name: 'Design', at: 'A flat object, from the token editor, an agent or your hand', holds: '`F`, `theme`, `scheme`, the six colours, `spacing`, `curvature` and any constant.', read: '`affine-ui-theme`, `themeCss()`, the token editor' },
   { name: 'Jig change set', at: '`jig.changeset/1`, from the jig or `theme export`', holds: '`base`, `context`, `changes` (each `home`, `from` and `to`) and `note`.', read: '`affine-ui-theme`, the jig' },
+  { name: 'Validator result', at: '`affine-ui-validate --json`', holds: '`ok`, `file`, `errors` and `advice`; each finding has `id`, `tag`, `line`, `message`, and an error its `fixes`. `failed` says why it could not run.', read: 'A script, a build, an agent' },
   { name: 'Element schema', at: '`@affine-ui/catalog/schemas/<tag>.schema.json`', holds: 'JSON Schema of `{ tag, attributes, children }` for one element.', read: 'A model\'s structured output' },
   { name: 'Element entry', at: '`@affine-ui/catalog/entries/<tag>.json`', holds: 'One element whole: props, parts, events, states, rules and examples.', read: 'An agent, on demand' },
   { name: 'Catalog index', at: '`@affine-ui/catalog/index.json`', holds: '`items`, one short row each, `examples`, and a whole `page` to start from.', read: 'An agent, first' },
@@ -124,7 +125,6 @@ export const PAYLOADS = {
 /** The roadmap, in the order suggested: functions that do not exist. Each says what today's code cannot do; none is decided. A row goes when its function is listed above. */
 export const ROADMAP_LEDE = 'Suggestions, most useful first. None of these exists yet, and none is decided.';
 export const ROADMAP = [
-  { name: '`affine-ui-validate --json`', does: 'The findings as data.', why: '`validate()` returns them, but the command prints sentences a script must read back.' },
   { name: '`affine-ui-compose --json`', does: 'A line\'s whole result as data.', why: 'The command and the MCP tools answer in text; only JavaScript sees the result.' },
   { name: '`import page.html`', does: 'A Compose line that turns an existing page into a screen.', why: 'The `markup` line adds a fragment to a screen; a page has to be cut up by hand.' },
   { name: '`export @screen as=module`', does: 'A screen as a JavaScript module that takes live data.', why: 'An export is a static page with its sample data written in.' },
