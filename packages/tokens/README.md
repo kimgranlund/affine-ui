@@ -48,10 +48,23 @@ You see `dist/main.css` holding the same system. Vite, Rollup and the others res
 | `themes/<id>.css` | You want one of seven themes (`affine`, `editorial`, `glass`, `mauve-violet`, `sage-teal`, `soft-roomy`, `square-dense`), linked after the token files, with `data-affine-theme="<id>"` on the root. |
 | `groups/<id>.css` | You want one token group alone (`control`, `radius`, `type`, `small`, `levels`, `tiers`, `layout`, `popup`, `page`, `elevation`, `color`, `materials`, `motion`). A group that reads another's properties holds that group first, so each file loads alone and any combination works in any order. Use them or the system files, not both. |
 | `registry.json` | You want what each token is for: every group (its system, layers and file), each token's value or formula and its line in F (`2F - 8`), what it is for, when not to use it and what to use instead, and every theme with the attributes its root needs and what it overrides. |
+| `scale.js`, `scale.data.js` | You want a whole scale from one colour, your brand's: `colorScale('#0f766e')` (below). The data file holds the source families it is shaped by. |
 | `light.tokens.json`, `dark.tokens.json` | A tool reads the W3C Design Tokens format (Format and Color modules 2025.10), one file per scheme (below). |
 | `bin/theme.mjs` | You want a theme of your own from a jig change set: run it as `npx affine-ui-theme` (below). |
 | `llms.txt` | You read the CDN folder and want where to start: the catalog's index first, then this package's main files and the other packages' `llms.txt`. |
 | `CHANGELOG.md` | You want what changed in each version. |
+
+## A colour scale from one colour
+
+```js
+import { colorScale, scaleCss } from '@affine-ui/tokens/scale.js';
+
+const css = scaleCss('accent', colorScale('#0f766e'));
+```
+
+`colorScale(color, { neutral })` gives `{ light, dark }`, each with steps `1` to `12`, their alphas `a1` to `a12`, and `contrast`, the text on step 9. `scaleCss(name, scale)` writes them as `--color-<name>-1` and on, for a stylesheet linked after the token files; the names the system reads are `neutral`, `accent`, `critical`, `warning`, `success` and `information`. It needs no browser, so it runs in a build or in a page.
+
+Step 9 is your colour itself, except in a scheme whose page it would sink into: a deep colour is lightened in the dark scheme, a pale one darkened in the light. With `{ neutral: true }` the colour only tints a grey. Nothing measures contrast: check a text pair you depend on.
 
 ## Tokens as DTCG JSON
 
