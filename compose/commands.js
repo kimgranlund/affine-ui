@@ -1,14 +1,15 @@
 // @ts-check
 /**
  * commands.js: the commands that change a document. Each is a row of the table spell.js reads, with `compile`: its arguments, on the
- * document as it stands, as primitive steps (ops.js). It imports document.js, ops.js and select.js. A command never makes a document itself.
+ * document as it stands, as primitive steps (ops.js). It imports document.js, ops.js, select.js and page.js. A command never makes a document itself.
  *
  *   EDITS                      the rows, in the order `describe` lists them
  *   lineFor(step) → string     a primitive step as the line that compiles to exactly it (history and the inverse are shown so)
  *
  * A row: `name`, `words`, `summary`, `effect: 'edit'`, the spelling (`params`, `preps`, `keys`, `rest`, `flags`: spell.js), `example`,
  * `compile(args, ctx) → Step[]`, and, on the row that mirrors a primitive step, `op` and `from(stepArgs) → args`.
- * `ctx` is `{ doc, world, mint, handles }`: `mint()` gives an id nothing has (the session records it, so a replay makes the same ids);
+ * `keeps: 'steps'`: the script keeps the line's steps, each as a line, in place of the line, for a line that reads what a replay may not find (`import`).
+ * `ctx` is `{ doc, world, mint, handles, left, readFile? }`: `left` takes what a command left out, for the Result; `readFile(path)` is there where the door may read the disk; `mint()` gives an id nothing has (the session records it, so a replay makes the same ids);
  * `world.parse` reads markup (scripts/validate.mjs) and `world.a2ui` turns A2UI JSON into markup (kit/core/a2ui.js), where the door gives them.
  * Two kinds of row: one that mirrors a primitive step, widened to a set of targets (`remove`, `set`, `move`), and one that composes several
  * (`add`, `text`, `wrap`, `unwrap`, `duplicate`, `markup`, `a2ui`, `screen duplicate`). Both arrive as primitive steps a person can read.
@@ -17,10 +18,11 @@ import { refuse, screenOf, holds, nextSibling, treeOf } from './document.js';
 import { OPS } from './ops.js';
 import { targets } from './select.js';
 import { spell } from './spell.js';
+import { readPage } from './page.js';
 
 /** @typedef {import('./ops.js').Step} Step @typedef {import('./document.js').Doc} Doc @typedef {import('./document.js').Tree} Tree */
-/** @typedef {{ doc: Doc, world: any, mint: () => string, handles: Record<string, string[]> }} Ctx */
-/** @typedef {import('./spell.js').Row & { summary: string, effect: 'edit', op?: string, from?: (a: any) => Record<string, any>, compile: (a: any, ctx: Ctx) => Step[] }} Edit */
+/** @typedef {{ doc: Doc, world: any, mint: () => string, handles: Record<string, string[]>, left: string[], readFile?: (path: string) => string }} Ctx */
+/** @typedef {import('./spell.js').Row & { summary: string, effect: 'edit', op?: string, keeps?: 'steps', from?: (a: any) => Record<string, any>, compile: (a: any, ctx: Ctx) => Step[] }} Edit */
 
 const PLACE = { in: { name: 'parent', kind: /** @type {const} */ ('id') }, before: { name: 'before', kind: /** @type {const} */ ('id') }, after: { name: 'after', kind: /** @type {const} */ ('id') } };
 /** Where `in`, `before` and `after` say a node goes: `{ parent, before }`. @param {Ctx} ctx @param {any} a @param {string} example @param {string[]} [moving] nodes that are leaving their place */
@@ -240,6 +242,21 @@ export const EDITS = [
     params: [{ name: 'id', kind: 'id' }, { name: 'name', kind: 'text' }], preps: { before: PLACE.before }, example: 'screen add @checkout "Checkout" -- the purchase step',
     from: (s) => ({ id: s.id, name: s.name, ...(s.before ? { before: s.before } : {}) }),
     compile: (a) => [{ op: 'addScreen', args: { id: a.id, name: a.name, before: a.before ?? null } }] },
+  { name: 'import', words: ['import'], effect: 'edit', keeps: 'steps', summary: 'Make a screen of a whole HTML page: a file\'s name at the CLI, or the page itself in quotes. Scripts, styles and what else a document may not hold are left out and listed.',
+    params: [{ name: 'page', kind: 'value' }, { name: 'name', kind: 'text', optional: true }], preps: { as: { name: 'id', kind: 'id' }, before: PLACE.before },
+    example: 'import "<title>Order history</title><main><h1>Orders</h1></main>" as @order-history -- the page we have today',
+    compile(a, ctx) {
+      if (!ctx.world.parse) refuse('needs', 'this surface cannot read markup: it was given no parser');
+      const given = String(a.page), inline = given.includes('<');
+      if (!inline && !ctx.readFile) refuse('needs', `${given} is no HTML, and this door reads no files: give the page itself, in quotes`, this.example);
+      const parsed = ctx.world.parse(inline ? given : /** @type {(path: string) => string} */ (ctx.readFile)(given));
+      if (parsed.errors?.length) refuse('markup', `the page does not parse: ${parsed.errors.slice(0, 3).map((/** @type {any} */ e) => `${e.at}: ${e.message}`).join('; ')}${parsed.errors.length > 3 ? `; and ${parsed.errors.length - 3} more` : ''}`);
+      const page = readPage(parsed.nodes), name = a.name ?? (page.title || 'Untitled'), id = a.id ?? own(ctx, slug(name));
+      const trees = plantMarkup(page.nodes, ctx, new Set([id])).filter((t) => !('text' in t) || t.text.trim());
+      if (!trees.length) refuse('markup', `the page holds nothing a screen can: no element and no text${page.left.length ? `; left out: ${page.left.join(', ')}` : ''}`);
+      ctx.left.push(...page.left);
+      return [{ op: 'addScreen', args: { id, name, before: a.before ?? null } }, ...trees.map((tree) => ({ op: 'insertTree', args: { parent: id, before: null, tree } }))];
+    } },
   { name: 'screen remove', words: ['screen', 'remove'], effect: 'edit', op: 'removeScreen', summary: 'Take a screen out, with its nodes, states and flows.',
     params: [{ name: 'id', kind: 'id' }], example: 'screen remove @checkout', from: (s) => ({ id: s.id }), compile: (a) => [{ op: 'removeScreen', args: { id: a.id } }] },
   { name: 'screen rename', words: ['screen', 'rename'], effect: 'edit', op: 'renameScreen', summary: 'Change a screen\'s name; its id stays.',

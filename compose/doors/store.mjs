@@ -3,6 +3,7 @@
  * store.mjs: a document's file, for the doors that run in Node. It imports session.js and node:fs; it holds no rule about the document.
  *
  *   open(path, { world, caller, surface }) → { session, existed, notes }
+ *   text(path) → string   a file a person's line names (`import page.html`), for `readFile`; no other door gives it, so an agent names no file
  *   save(path, session)
  *   keep(path, session, before)   saves where an act changed the script since `before`; a refused line alone makes no new file
  *   compare([before, after], { world }) → { same, files: [{ file, digest }, …], notes, diff }   two files' documents; a path with no file is refused
@@ -19,16 +20,18 @@ import { createSession, FILE_FORMAT } from '../session.js';
 import { empty, Refusal } from '../document.js';
 import { diff, diffLines } from '../diff.js';
 
-/** @param {string} path @param {{ world: any, caller: string, surface: string, random?: () => number }} options */
-export function open(path, { world, caller, surface, random }) {
-  if (!existsSync(path)) return { session: createSession({ world, caller, surface, random, doc: empty() }), existed: false, notes: [] };
+/** @param {string} path @param {{ world: any, caller: string, surface: string, random?: () => number, readFile?: (path: string) => string }} options */
+export function open(path, { world, caller, surface, random, readFile }) {
+  if (!existsSync(path)) return { session: createSession({ world, caller, surface, random, readFile, doc: empty() }), existed: false, notes: [] };
   /** @type {any} */ let file;
   try { file = JSON.parse(readFileSync(path, 'utf8')); } catch (e) { throw new Refusal('file', `${path} is not JSON: ${/** @type {any} */ (e).message}`); }
   if (file?.format !== FILE_FORMAT || typeof file.script !== 'string') throw new Refusal('file', `${path} is not a compose document: its format is ${JSON.stringify(file?.format)}, not ${FILE_FORMAT}`);
-  const session = createSession({ world, caller, surface, random, doc: empty(), script: file.script });
+  const session = createSession({ world, caller, surface, random, readFile, doc: empty(), script: file.script });
   if (file.digest !== undefined && session.digest() !== file.digest) throw new Refusal('file', `${path}: its script replays to ${session.digest()} and the file says ${file.digest}; ${session.notes.length ? session.notes.join('; ') : 'the document or the script was edited by hand'}. The script is the record: restore the file, or delete "document" and "digest" to accept what the script makes`);
   return { session, existed: true, notes: session.notes };
 }
+/** @param {string} path */
+export function text(path) { try { return readFileSync(path, 'utf8'); } catch (e) { throw new Refusal('file', `${path} cannot be read: ${/** @type {any} */ (e).code ?? /** @type {any} */ (e).message}; a name with a space goes in quotes`, 'import "my page.html"'); } }
 /** @param {string} path @param {ReturnType<typeof createSession>} session */
 export function save(path, session) {
   const tmp = `${path}.tmp-${process.pid}`;

@@ -3,7 +3,7 @@
 /**
  * cli.mjs: the shell door: argv becomes lines. It imports store.mjs, mcp.mjs, world.mjs and session.js; it holds no rule about the document.
  *
- *   node compose/doors/cli.mjs <file> '<line>'        run one line on the file's document and save it (caller: person)
+ *   node compose/doors/cli.mjs <file> '<line>'        run one line on the file's document and save it (caller: person); `import page.html` reads that page
  *   node compose/doors/cli.mjs <file> --plan '<line>' say what the line would change; keep nothing
  *   node compose/doors/cli.mjs <file> -               lines from the standard input, each its own transaction; stops at the first refused
  *   node compose/doors/cli.mjs <file> mcp             serve the file to an agent over stdio (caller: agent), until the input ends
@@ -17,7 +17,7 @@
  * With --json (`<file> --json '<line>'`, a script, diff or describe too), one object on the standard output whatever happens: { ok, file, digest, notes, results }, each result whole (session.js, Result), or { ok: false, failed, code, teach } where it could not run.
  * `cli(argv, io)` is the whole door, with the world, the streams and the random source handed in, so a check runs it without a process.
  */
-import { open, keep, compare, compared } from './store.mjs';
+import { open, text as readFile, keep, compare, compared } from './store.mjs';
 import { createMcp, serveStdio } from './mcp.mjs';
 import { createPreview, servePreview } from './preview.mjs';
 import { createChat, keyFrom } from './model.mjs';
@@ -63,7 +63,7 @@ export async function cli(argv, { world, out, err, stdin, input, output, random,
       out(`preview of ${file}: ${s.url}\nit redraws whenever the file changes; stop with Ctrl+C\n`);
       return await served?.(s), 0;
     }
-    const { session, notes } = open(file, { world, caller: 'person', surface: 'cli', random }); if (!json) for (const n of notes) err(`note: ${n}\n`);
+    const { session, notes } = open(file, { world, caller: 'person', surface: 'cli', random, readFile }); if (!json) for (const n of notes) err(`note: ${n}\n`);
     const text = rest[0] === '-' && rest.length === 1 ? (stdin?.() ?? '') : rest.join(' '), before = session.script(), /** @type {import('../session.js').Result[]} */ results = [];
     for (const line of text.split('\n')) {
       for (const r of session.run(line, { plan })) { results.push(r); if (!json) (r.ok ? out : err)(render(r) + '\n'); }

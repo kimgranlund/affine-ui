@@ -26,7 +26,7 @@ const capped = (lines, what = 'lines') => (lines.length > CAP ? [...lines.slice(
 /** @param {Record<string, string | true>} attrs */
 const attrText = (attrs) => Object.entries(attrs).map(([k, v]) => (v === true ? ` +${k}` : ` ${k}=${word(v)}`)).join('');
 /** @param {string} s @param {number} n */
-const clip = (s, n = 72) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
+export const clip = (s, n = 72) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
 
 /** A screen or a node as an indented outline with every id. @param {Doc} doc @param {string} [id] @returns {string[]} */
 export function outline(doc, id) {
