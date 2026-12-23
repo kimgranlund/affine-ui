@@ -10,6 +10,7 @@ const FILES = {
   'kernel.test.mjs': 'the kernel (every op returns a new document and its inverse, a step is data, ids hold, only ops.js writes, the gate reads the kit\'s validator, print, diff, tokens)',
   'session.test.mjs': 'the session (every line parses and prints from one table, one transaction per line with its reason, the policy table, plans keep nothing, the script replays to the same digest, outcomes, describe\'s budget, pipes)',
   'import.test.mjs': 'import (a whole page as a screen: the repo\'s example pages pass the check, what a document may not hold is left out and named, the script replays without the page, only the CLI reads a file)',
+  'module.test.mjs': 'export as=module (the module draws what print writes for every state of the recorded scripts and for every kind of hole; live data, keyed rows, mount and update, flows, what it loads, what it refuses)',
   'registry.test.mjs': 'compose/registry.json (every command and primitive step of the table and OPS, in order, field for field, with both hashes; a row added and not built is a fault)',
   'api.test.mjs': 'compose/api.js (generated from the registry: one function per command and a command per function, a call returns what its compose line returns for every command\'s example, a refusal returns, TypeScript finds the wrong calls)',
   'doors.test.mjs': 'the doors (the CLI and the MCP server hold no rule, both protocol eras, the file replays to its digest)',

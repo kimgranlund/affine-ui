@@ -16,6 +16,7 @@ export const COMMANDS = [
   { run: 'affine-ui-compose <file> preview [--port=N]', from: '@affine-ui/compose', what: 'Serves a local page of every screen in every state, redrawn on each change.' },
   { run: 'affine-ui-compose <file> chat [--model=M] [--effort=E] [--port=N]', from: '@affine-ui/compose', what: 'The preview with a chat that edits the design. It needs an Anthropic API key in the shell.' },
   { run: 'affine-ui-compose <file> import <page.html>', from: '@affine-ui/compose', what: 'Makes a screen of a whole HTML page. Scripts, styles and what else a design may not hold are left out and listed, each with its line.' },
+  { run: 'affine-ui-compose <file> \'export @screen as=module\'', from: '@affine-ui/compose', what: 'Prints a screen as a JavaScript module: `mount(target, data)` draws it, `update(data, { state })` draws only what changed, and a flow calls your `go`. Without `as=module` it prints a static page with the sample data in it.' },
   { run: 'affine-ui-compose diff <before> <after>', from: '@affine-ui/compose', what: 'Says what differs between two design files, by id. With `--json`: `same`, both digests and the whole diff. Exits 0 whether they differ or not, 2 where a file cannot be read.' },
   { run: 'affine-ui-compose describe [topic]', from: '@affine-ui/compose', what: 'Lists every line, or spells out one command or one element.' },
   { run: 'affine-ui-validate [--fragment] [--json] <file|->', from: '@affine-ui/catalog', what: 'Checks markup against the kit: an error or advice a line, each error with its fix where one is known. `--json` prints them as one object. Exits 1 on an error, 2 where it could not run.' },
@@ -126,8 +127,7 @@ export const PAYLOADS = {
   },
 };
 
-/** The roadmap, in the order suggested: functions that do not exist. Each says what today's code cannot do; none is decided. A row goes when its function is listed above. */
+/** The roadmap, in the order suggested: functions that do not exist. Each says what today's code cannot do; none is decided. A row goes when its function is listed above; with no row the page has no roadmap. */
 export const ROADMAP_LEDE = 'Suggestions, most useful first. None of these exists yet, and none is decided.';
 export const ROADMAP = [
-  { name: '`export @screen as=module`', does: 'A screen as a JavaScript module that takes live data.', why: 'An export is a static page with its sample data written in.' },
 ];

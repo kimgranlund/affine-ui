@@ -20,12 +20,12 @@ import { refuse, screenOf, getPath } from './document.js';
 /** @typedef {import('./document.js').Doc} Doc */
 /** @typedef {{ id: string, tag: string, attrs: Record<string, string | true>, children: Resolved[] } | { id: string, text: string }} Resolved */
 
-const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr']);
-const KEEPS_SPACE = new Set(['pre', 'textarea']);
+export const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr']);
+export const KEEPS_SPACE = new Set(['pre', 'textarea']);
 /** @param {unknown} s */
-const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+export const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 /** @param {unknown} s */
-const escAttr = (s) => esc(s).replace(/"/g, '&quot;');
+export const escAttr = (s) => esc(s).replace(/"/g, '&quot;');
 
 /** @param {any} under @param {any} over @returns {any} */
 const merge = (under, over) => (over !== null && typeof over === 'object' && !Array.isArray(over) && under !== null && typeof under === 'object' && !Array.isArray(under)

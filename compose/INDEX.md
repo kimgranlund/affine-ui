@@ -11,6 +11,7 @@ reads.js         `READS`: the read commands (tree, show, find, check, export, ca
 spell.js         the line grammar: `parse(text, table)` and `spell(command, args, table)`, each the other's inverse
 select.js        targets: `@id`, `$handle`, `@scope >> tag[attr=value]`, joined by `+`, `&` and `-`
 print.js         a screen in a state as markup, with the line of every node
+module.js        a screen as a JavaScript module that draws live data, for `export … as=module`
 gate.js          the validator's findings on every screen and state, by node id; `added(before, after)`
 diff.js          one diff format, for a plan, a proposal and a history entry
 policy.js        who may do what (`POLICY`, `decide`), the settings, the doors and what each can do
