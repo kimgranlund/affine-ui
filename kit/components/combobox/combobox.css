@@ -127,10 +127,10 @@
   /* The list: closed, and before the element has made it a popover, it is not drawn. No inset or margin is auto (popup.js). */
   ui-combobox:not(:state(embedded)) > [data-part="list"]:not(:popover-open) { display: none; }
   ui-combobox > [data-part="list"] { box-sizing: border-box;
-    max-height: min(var(--_combobox-list-max-height), calc(100dvh - var(--_combobox-list-offset))); overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scroll-padding-block: var(--_combobox-list-padding);
+    max-height: min(var(--_combobox-list-max-height), calc(var(--popup-room, 100dvh) - var(--_combobox-list-offset))); overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scroll-padding-block: var(--_combobox-list-padding);
     padding: var(--_combobox-list-padding); border: var(--_combobox-border-width) solid; border-color: var(--_combobox-list-border-color); border-radius: var(--_combobox-list-radius);
     background: var(--_combobox-list-rim,) var(--_combobox-list-bg); color: var(--_combobox-list-fg); cursor: default; -webkit-user-select: none; user-select: none; box-shadow: var(--_combobox-list-shadow); backdrop-filter: var(--_combobox-list-filter); }
-  ui-combobox:not(:state(embedded)) > [data-part="list"] { position: fixed; inset: 0; margin: 0; margin-top: var(--_combobox-list-offset);
+  ui-combobox:not(:state(embedded)) > [data-part="list"] { position: fixed; inset: 0; top: calc(var(--popup-y, 0px) + var(--popup-shift, 0) * var(--_combobox-list-offset)); margin: 0; margin-top: var(--_combobox-list-offset);
     width: min(round(up, var(--popup-content, 0px), var(--_combobox-list-step)), var(--_combobox-list-cap)); height: max-content; min-height: var(--_combobox-list-min-height); min-width: anchor-size(width); max-width: 100vw; }
   ui-combobox[flush]:not(:state(embedded)) > [data-part="list"] { min-height: var(--_combobox-list-flush-min-height); }
   /* Embedded: no popup. The box is a positioned row and the list hangs under it, as wide, over what follows, drawn while open; a layer that
@@ -142,7 +142,7 @@
   ui-combobox:state(embedded) > [data-part="list"] { position: absolute; inset: 100% 0 auto; margin-top: var(--_combobox-list-offset); z-index: 1; }
   /* Flush (D115): the list has no padding, its square rows run from border to border with an empty end of 2M less the border (so their text stays 2M from the
      list's outer edge), and the list's own corner clips the first and last rows' grounds. The active row's ground is a fill, so no ring is cut. */
-  ui-combobox[flush] > [data-part="list"] { padding: 0; scroll-padding-block: 0; min-height: var(--_combobox-list-flush-min-height); max-height: min(var(--_combobox-list-flush-max-height), calc(100dvh - var(--_combobox-list-offset))); }
+  ui-combobox[flush] > [data-part="list"] { padding: 0; scroll-padding-block: 0; min-height: var(--_combobox-list-flush-min-height); max-height: min(var(--_combobox-list-flush-max-height), calc(var(--popup-room, 100dvh) - var(--_combobox-list-offset))); }
   ui-combobox[flush] > [data-part="list"] ui-option { border-radius: 0; }
   ui-combobox[flush] > [data-part="list"] ui-option:not(:state(icon-start)) { padding-inline-start: var(--_combobox-list-flush-end-width); }
   ui-combobox[flush] > [data-part="list"] ui-option:not(:state(end)) { padding-inline-end: var(--_combobox-list-flush-end-width); }

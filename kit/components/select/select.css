@@ -76,15 +76,16 @@
      inside the border (the inset and the border), so a row's text, one margin in, sits 2M from the list's edge, on the box's text line (D112). It holds at most 8 rows, and no more than the viewport's height less one margin (max-height below), so every row is reachable where the room is short.
      The list is a child, so it reads the box's --select-border-width, which the box declares as --_select-border-width. */
   ui-select > [data-part="list"]:not(:popover-open) { display: none; }
-  ui-select > [data-part="list"] { position: fixed; inset: 0; box-sizing: border-box; margin: 0; margin-top: var(--_select-list-offset);
-    padding: var(--_select-list-padding); width: min(round(up, var(--popup-content, 0px), var(--_select-list-step)), var(--_select-list-cap)); min-width: anchor-size(width); max-width: 100vw; min-height: var(--_select-list-min-height); max-height: min(var(--_select-list-max-height), calc(100dvh - var(--_select-list-offset)));
+  ui-select > [data-part="list"] { position: fixed; inset: 0; top: calc(var(--popup-y, 0px) + var(--popup-shift, 0) * var(--_select-list-offset)); box-sizing: border-box; margin: 0; margin-top: var(--_select-list-offset);
+    padding: var(--_select-list-padding); width: min(round(up, var(--popup-content, 0px), var(--_select-list-step)), var(--_select-list-cap)); min-width: anchor-size(width); max-width: 100vw; min-height: var(--_select-list-min-height); max-height: min(var(--_select-list-max-height), calc(var(--popup-room, 100dvh) - var(--_select-list-offset)));
     overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scroll-padding-block: var(--_select-list-padding); border: var(--_select-border-width) solid; border-color: var(--_select-list-border-color); border-radius: var(--_select-list-radius);
     background: var(--_select-list-rim,) var(--_select-list-bg); color: var(--_select-list-fg); cursor: default; box-shadow: var(--_select-list-shadow); backdrop-filter: var(--_select-list-filter); }
-  /* Placement (D186, D194): none here. side.js places the open list from the box's measured rectangle, in every engine and direction: below when the whole list fits, above when only there, else the roomier side, capped to its room and scrolling inside
-     (an inline top or bottom, left, max-height; popup.js). Before it runs the list holds the base rule's fixed place; the least height below is one row, so a list filtered to one row is one row tall. */
+  /* Placement (D186, D194): side.js places the open list from the box's measured rectangle, in every engine and direction: below when the whole list fits, above when only there, else the roomier side, capped to its room and scrolling inside
+     (an inline left, and the channels --popup-y, --popup-shift and --popup-room; popup.js). The offset is added here, not by the script: the top is --popup-y moved --popup-shift offsets (1 below, -1 above, 0 above and capped) and the cap
+     is --popup-room less one offset, so a change of --select-list-offset moves an open list in the next frame. Before it runs the list holds the base rule's fixed place; the least height below is one row, so a list filtered to one row is one row tall. */
   /* Flush (D115): the list has no padding, its square rows run from border to border with an empty end of 2M less the border (so their text stays 2M from the
      list's outer edge), and the list's own corner clips the first and last rows' grounds. The rows' active ground is a fill, so no ring is cut. */
-  ui-select[flush] > [data-part="list"] { padding: 0; scroll-padding-block: 0; min-height: var(--_select-list-flush-min-height); max-height: min(var(--_select-list-flush-max-height), calc(100dvh - var(--_select-list-offset))); }
+  ui-select[flush] > [data-part="list"] { padding: 0; scroll-padding-block: 0; min-height: var(--_select-list-flush-min-height); max-height: min(var(--_select-list-flush-max-height), calc(var(--popup-room, 100dvh) - var(--_select-list-offset))); }
   ui-select[flush] > [data-part="list"] ui-option { border-radius: 0; }
   ui-select[flush] > [data-part="list"] ui-option:not(:state(icon-start)) { padding-inline-start: var(--_select-list-flush-end-width); }
   ui-select[flush] > [data-part="list"] ui-option:not(:state(end)) { padding-inline-end: var(--_select-list-flush-end-width); }
