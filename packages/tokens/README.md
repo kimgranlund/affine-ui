@@ -51,7 +51,7 @@ You see `dist/main.css` holding the same system. Vite, Rollup and the others res
 | `scale.js`, `scale.data.js` | You want a whole scale from one colour, your brand's: `colorScale('#0f766e')` (below). The data file holds the source families it is shaped by. |
 | `theme.js`, `theme.data.js` | You want a theme of your own from JavaScript, in a build or a page: `themeCss({ accent: '#0f766e' })` (below). The data file holds the constants, families and themes it reads. |
 | `light.tokens.json`, `dark.tokens.json` | A tool reads the W3C Design Tokens format (Format and Color modules 2025.10), one file per scheme (below). |
-| `bin/theme.mjs` | You want a theme of your own, from a design as JSON or a jig change set: run it as `npx -p @affine-ui/tokens affine-ui-theme` (below). |
+| `bin/theme.mjs` | You want a theme of your own, from a design as JSON or a jig change set: run it as `npx --yes -p @affine-ui/tokens affine-ui-theme` (below). |
 | `llms.txt` | You read the CDN folder and want where to start: the catalog's index first, then this package's main files and the other packages' `llms.txt`. |
 | `CHANGELOG.md` | You want what changed in each version. |
 
@@ -96,8 +96,10 @@ A design is one flat JSON object. The token editor (on the site's Prototypes tab
 Save it as `design.json`, then:
 
 ```bash
-npx -p @affine-ui/tokens affine-ui-theme design.json --id mine > mine.css
+npx --yes -p @affine-ui/tokens affine-ui-theme design.json --id mine > mine.css
 ```
+
+`--yes` matters: without it npx asks before it installs, and the question goes into `mine.css` instead of the screen.
 
 Link `mine.css` after the token files, and put the attributes its first comment names on the root: `data-affine-theme="mine"`, and a material or a scheme where the design has one.
 
@@ -130,7 +132,7 @@ const root = themeAttributes(design, { id: 'mine' }); // { 'data-affine-theme': 
 You tune constants in the jig, which hands back a change set. It holds constants only, not colours:
 
 ```bash
-npx -p @affine-ui/tokens affine-ui-theme change-set.json --id mine > mine.css
+npx --yes -p @affine-ui/tokens affine-ui-theme change-set.json --id mine > mine.css
 ```
 
 Link `mine.css` after the token files and put `data-affine-theme="mine"` on the root. It holds only the constants the set moved, each with the set's note as its reason, and the elevation casts again when an elevation constant moved (the casts are generated from the constants, so a shadow follows them). The same set always gives the same file.
