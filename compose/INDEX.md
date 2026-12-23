@@ -18,7 +18,7 @@ api.js           generated (D63) from registry.json: `createCompose({ world, cal
 registry.json    generated (D63): every command and primitive step as data, from `TABLE` and `OPS`; the package ships it, index.json links it
 doors/world.mjs  what a session reads from the repo: the catalog, the validator, the constants, the themes
 doors/store.mjs  a document file: opened by replaying its script, saved whole
-doors/cli.mjs    `node compose/doors/cli.mjs <file> '<line>'`, `--plan`, `-` for a script on stdin, `mcp`, `describe`
+doors/cli.mjs    `node compose/doors/cli.mjs <file> '<line>'`, `--plan`, `--json`, `-` for a script on stdin, `mcp`, `describe`
 doors/mcp.mjs    the MCP server over stdio, four tools (describe, read, plan, edit), hand-written (D209)
 doors/model.mjs  the chat's model loop: words in, the Messages API's tool loop over the four tools as the agent, the key read here only (D233)
 doors/chat.mjs   `<file> chat`: the preview with a chat panel, and a prompt in the terminal; `/line` is the person's own (D233)

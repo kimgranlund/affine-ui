@@ -151,9 +151,9 @@ export function createSession({ world = {}, doc = empty(), caller = 'person', su
   }
   /** @param {string} command */
   function ownRead(command) {
-    if (command === 'history') return { text: past.length ? past.map((e, i) => `${i + 1}. ${e.why || '(no reason given)'} [${e.by}] ${e.line.split(' -- ')[0]}`).join('\n') : 'nothing applied yet' };
+    if (command === 'history') return { text: past.length ? past.map((e, i) => `${i + 1}. ${e.why || '(no reason given)'} [${e.by}] ${e.line.split(' -- ')[0]}`).join('\n') : 'nothing applied yet', data: past.map(({ line, why, by }) => ({ line, why, by })) };
     if (command === 'script') return { text: api.script() };
-    return { text: pending.size ? [...pending.values()].flatMap((p) => [`${p.id} by ${p.by}: ${p.why || p.line}`, ...diffLines(p.diff).map((l) => '  ' + l)]).join('\n') : 'no open proposal' };
+    return { text: pending.size ? [...pending.values()].flatMap((p) => [`${p.id} by ${p.by}: ${p.why || p.line}`, ...diffLines(p.diff).map((l) => '  ' + l)]).join('\n') : 'no open proposal', data: [...pending.values()].map(({ id, line, why, by, diff }) => ({ id, line, why, by, diff })) };
   }
 
   /** A proposal a replayed script holds open: compiled again on the document as it stands, under its old name. @param {string} id @param {string} by @param {string} line */

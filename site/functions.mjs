@@ -11,6 +11,7 @@ export const FUNCTIONS_WAYS = [
 export const COMMANDS = [
   { run: 'affine-ui-compose <file> \'<line>\'', from: '@affine-ui/compose', what: 'Runs one line on a design file and saves it; `-` reads lines from the standard input. Exits 1 where a line is refused, 2 where it could not run.' },
   { run: 'affine-ui-compose <file> --plan \'<line>\'', from: '@affine-ui/compose', what: 'Says what the line would change and keeps nothing.' },
+  { run: 'affine-ui-compose <file> --json \'<line>\'', from: '@affine-ui/compose', what: 'Prints one JSON object with each line\'s whole result, for a script or CI. It works with `--plan`, `-` and `describe` too, and the exit codes stay the same.' },
   { run: 'affine-ui-compose <file> mcp', from: '@affine-ui/compose', what: 'Serves the file to an agent as an MCP server over standard input and output.' },
   { run: 'affine-ui-compose <file> preview [--port=N]', from: '@affine-ui/compose', what: 'Serves a local page of every screen in every state, redrawn on each change.' },
   { run: 'affine-ui-compose <file> chat [--model=M] [--effort=E] [--port=N]', from: '@affine-ui/compose', what: 'The preview with a chat that edits the design. It needs an Anthropic API key in the shell.' },
@@ -93,7 +94,8 @@ export const FUNCTIONS_LEFT_OUT = {
 /** The shapes data travels in: the file or the call that gives it, what it holds and what reads it. */
 export const FORMATS = [
   { name: 'Compose document file', at: '`affine-ui.compose/1`, a file you name', holds: '`format`, `ops`, `commands`, `digest`, `document` and `script`. The script is the record; the document is its result.', read: '`affine-ui-compose` and `open()`' },
-  { name: 'Compose result', at: 'What each line returns', holds: '`ok`, `line` and `kind`, then `diff`, `steps` and `minted`, or `error` with a line that would have worked.', read: 'Your code, an agent' },
+  { name: 'Compose result', at: 'What each line returns', holds: '`ok`, `line` and `kind`, then `diff`, `steps` and `minted`, or `error` with a line that would have worked. A read gives its answer as `data`.', read: 'Your code, an agent' },
+  { name: 'Compose command output', at: 'What `affine-ui-compose --json` prints', holds: '`ok`, `file`, `digest`, `notes` and `results`, one Compose result per line. Where it could not run: `ok` false and `failed`.', read: 'A script, CI' },
   { name: 'Compose registry', at: '`@affine-ui/compose/registry.json`', holds: '`commands` and `ops`: every command and primitive step, with its arguments as JSON Schema.', read: 'A tool that builds on Compose' },
   { name: 'Design', at: 'A flat object, from the token editor, an agent or your hand', holds: '`F`, `theme`, `scheme`, the six colours, `spacing`, `curvature` and any constant.', read: '`affine-ui-theme`, `themeCss()`, the token editor' },
   { name: 'Jig change set', at: '`jig.changeset/1`, from the jig or `theme export`', holds: '`base`, `context`, `changes` (each `home`, `from` and `to`) and `note`.', read: '`affine-ui-theme`, the jig' },
@@ -125,7 +127,6 @@ export const PAYLOADS = {
 /** The roadmap, in the order suggested: functions that do not exist. Each says what today's code cannot do; none is decided. A row goes when its function is listed above. */
 export const ROADMAP_LEDE = 'Suggestions, most useful first. None of these exists yet, and none is decided.';
 export const ROADMAP = [
-  { name: '`affine-ui-compose --json`', does: 'A line\'s whole result as data.', why: 'The command and the MCP tools answer in text; only JavaScript sees the result.' },
   { name: '`import page.html`', does: 'A Compose line that turns an existing page into a screen.', why: 'The `markup` line adds a fragment to a screen; a page has to be cut up by hand.' },
   { name: '`export @screen as=module`', does: 'A screen as a JavaScript module that takes live data.', why: 'An export is a static page with its sample data written in.' },
   { name: '`affine-ui-compose diff a.json b.json`', does: 'What changed between two design files.', why: 'A plan and a proposal show a diff; two files, as in a review, have none.' },
