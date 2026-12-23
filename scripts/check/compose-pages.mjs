@@ -353,3 +353,102 @@ export async function composeApiPages({ context, base, name, check }) {
   const missed = fx.filter(([, faults, re]) => !faults.some((f) => re.test(f))).map(([what, faults]) => `${what}: ${faults.slice(0, 2).join('; ') || 'no fault'}`);
   check(!missed.length, `${name}: @affine-ui/compose in a page: a validator that finds nothing, the API loaded from the repo, no catalog in the import map and one argument spelled wrong each turn it red (${fx.length} fixtures)`, missed.join(' | '));
 }
+
+// ---- a screen as a module (`export @screen as=module`) ----
+// The checkout's screens and states drawn by their modules through the kit's own html.js, held to the same SHOWS as their pages; then one screen given new data and
+// another state while a person is typing in it: what they typed, the focus and each row's elements stay, and a press says where it leads.
+
+const LIVE = `screen add @list "List" ; screen add @done "Done" ; state add @list busy
+data set title "Tasks" ; data set rows [{"id":"a","label":"One"},{"id":"b","label":"Two"},{"id":"c","label":"Three"}]
+add h1 @h in @list ; bind @h text=title ; add ui-input @note in @list name=note aria-label="Note"
+add ul @ul in @list ; add li @row in @ul ; bind @row each=rows ; add span @label in @row ; bind @label text=$item.label ; add ui-button @open "Open" in @row
+add textarea @memo "first" in @list aria-label="Memo" ; state set @list busy @memo "second" ; state set @list busy @h "Saving" ; flow add @go from @open to @done`;
+
+const LIVE_MOUNT = 'window.went = []; window.screenDrawn = mount(document.body, samples.base, { go: ({ to, item }) => window.went.push([to, item.id]) });';
+
+/** A page that draws a module: the exported page's own head, its define scripts and its body gone, the module in it and `then` after. */
+const moduleHtml = (page, text, then) => page.replace(/\n\s*<script type="module" src="[^"]*"><\/script>/g, '').replace(/<body>[\s\S]*<\/body>/, '<body></body>').replace('</head>', () => `<script type="module">${text}\n${then}</script></head>`);
+
+/** The live screen driven by a person's typing and a new list. Faults, each a phrase. */
+async function driveModule(context, base, html) {
+  const pg = await context.newPage(), errs = [];
+  pg.on('pageerror', (e) => errs.push(e.message)); pg.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
+  await pg.route(`${base}/__compose/module.html`, (r) => r.fulfill({ contentType: 'text/html', body: html }));
+  try {
+    await pg.goto(`${base}/__compose/module.html`);
+    await pg.waitForFunction(() => window.screenDrawn && customElements.get('ui-input') && document.querySelectorAll('li').length === 3, null, { timeout: 8000 });
+    await pg.locator('ui-input').click(); await pg.keyboard.type('half a note');
+    const f = await pg.evaluate(async () => {
+      const out = [], tick = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))), rows = () => [...document.querySelectorAll('li')], labels = () => rows().map((r) => r.querySelector('span').textContent).join();
+      const [a, b, c] = rows(), input = document.querySelector('ui-input'), focus = document.activeElement, memo = document.querySelector('textarea').value;
+      if (!input.contains(focus) || input.value !== 'half a note') out.push(`before the update the field holds ${JSON.stringify(input.value)} and has ${input.contains(focus) ? '' : 'no '}focus`);
+      window.screenDrawn.update({ title: 'More', rows: [{ id: 'c', label: 'Three!' }, { id: 'd', label: 'Four' }, { id: 'a', label: 'One' }] }); await tick();
+      const now = rows();
+      if (labels() !== 'Three!,Four,One') out.push(`rows ${labels()}`);
+      if (now[0] !== c || now[2] !== a || b.isConnected) out.push('a row was made again, or a gone one kept');
+      if (document.querySelector('h1').textContent !== 'More') out.push('the title is not the new data\'s');
+      window.screenDrawn.update(undefined, { state: 'busy' }); await tick();
+      if (document.querySelector('h1').textContent !== 'Saving' || labels() !== 'Three!,Four,One') out.push('the state was not drawn over the data given');
+      if (document.querySelector('ui-input') !== input || input.value !== 'half a note' || document.activeElement !== focus) out.push('what was typed, or the focus, was lost');
+      now[0].querySelector('ui-button').click();
+      if (memo !== 'first' || document.querySelector('textarea').value !== 'second') out.push(`the memo reads ${memo}, then ${document.querySelector('textarea').value}`);
+      if (JSON.stringify(window.went) !== '[["done","c"]]') out.push(`the press went ${JSON.stringify(window.went)}`);
+      window.screenDrawn.remove(); if (document.body.querySelector('*')) out.push('remove left elements');
+      return out;
+    });
+    return [...errs.slice(0, 2), ...f];
+  } catch (e) { return [...errs.slice(0, 2), String(e.message).split('\n')[0]]; } finally { await pg.close(); }
+}
+
+/**
+ * The DOM a state's page parses to against the DOM its module draws in the same page, no element defined, so nothing but the two printers differs: every screen and state of
+ * `s`, as phrases. `change` alters the module's text, for a control.
+ */
+async function moduleDom(context, base, s, change = (/** @type {string} */ t) => t) {
+  const pg = await context.newPage(), out = []; let n = 0, html = '';
+  await pg.route(`${base}/__compose/dom.html`, (r) => r.fulfill({ contentType: 'text/html', body: html }));
+  pg.on('pageerror', (e) => out.push(e.message));
+  const bare = (/** @type {string} */ t) => t.replace(/\n\s*<link rel="stylesheet"[^>]*>/g, '').replace(/\n\s*<script type="module" src="[^"]*"><\/script>/g, '');
+  const read = () => pg.evaluate(() => { const go = (e) => { const kids = []; for (const c of e.childNodes) { if (c.nodeType === 1) kids.push(go(c)); else if (c.nodeType === 3 && c.data) { if (typeof kids.at(-1) === 'string') kids.push(kids.pop() + c.data); else kids.push(c.data); } }
+    return [e.localName, Object.fromEntries([...e.attributes].map((a) => [a.name, a.value]).sort()), e.localName === 'textarea' ? [e.value] : kids.filter((k) => typeof k !== 'string' || k.trim())]; }; return JSON.stringify(go(document.body)[2]); });
+  try {
+    for (const sc of s.doc.screens) for (const state of ['base', ...Object.keys(sc.states)]) {
+      const [p] = s.run(`export @${sc.id} state=${state} base=/`), [m] = s.run(`export @${sc.id} as=module base=/`); n++;
+      if (!p.ok || !m.ok) { out.push(`@${sc.id} ${state}: ${(p.error ?? m.error)?.message}`); continue; }
+      html = bare(p.text); await pg.goto(`${base}/__compose/dom.html`); const want = await read();
+      html = moduleHtml(html, change(m.text).replace(/^import "[^"]*";$/gm, ''), `mount(document.body, samples[${JSON.stringify(state)}], { state: ${JSON.stringify(state)} }); window.moduleDrawn = true;`);
+      await pg.goto(`${base}/__compose/dom.html`); await pg.waitForFunction(() => window.moduleDrawn, null, { timeout: 8000 }).catch(() => {}); const got = await read();
+      if (got !== want) { let i = 0; while (got[i] === want[i]) i++; out.push(`@${sc.id} ${state}: the page has …${want.slice(Math.max(0, i - 40), i + 60)}… and the module …${got.slice(Math.max(0, i - 40), i + 60)}…`); }
+    }
+  } finally { await pg.close(); }
+  return { n, out };
+}
+
+/** The pass or FAIL lines of the module export for one engine. */
+export async function composeModulePages({ context, base, name, check }) {
+  const world = await loadWorld(), script = await readFile(at('compose/test/checkout.script.txt'), 'utf8'), problems = [];
+  const make = (text) => { const s = createSession({ world, caller: 'ci', surface: 'ci' }); for (const r of s.run(text)) if (!r.ok) problems.push(`${r.line.slice(0, 60)}: ${r.error?.message}`); return s; };
+  const out = (s, line) => { const [r] = s.run(line); if (!r.ok) problems.push(`${line}: ${r.error?.message}`); return r.text ?? ''; };
+  const s = make(script); let drawn = 0;
+  for (const sc of s.doc.screens) for (const state of ['base', ...Object.keys(sc.states)]) {
+    const id = `${sc.id}-${state}`, m = await draw(context, base, moduleHtml(out(s, `export @${sc.id} state=${state} base=/`), out(s, `export @${sc.id} as=module base=/`), `mount(document.body, samples[${JSON.stringify(state)}], { state: ${JSON.stringify(state)} });`), SHOWS[id]); drawn++;
+    for (const [rule, why] of Object.entries(faultsOf(m, SHOWS[id]))) problems.push(`${id} (${rule}): ${why}`);
+  }
+  const l = make(LIVE), page = out(l, 'export @list base=/'), text = out(l, 'export @list as=module base=/');
+  const live = (t) => driveModule(context, base, moduleHtml(page, t, LIVE_MOUNT));
+  problems.push(...(await live(text)).map((f) => `live: ${f}`));
+  const holes = make(await readFile(at('compose/test/holes.script.txt'), 'utf8')), app = make(await readFile(at('compose/test/app.script.txt'), 'utf8'));
+  let same = 0; for (const [what, x] of [['holes', holes], ['app', app], ['checkout', s]]) { const d = await moduleDom(context, base, x); same += d.n; problems.push(...d.out.map((o) => `${what} ${o}`)); }
+  // the packages by name, as the module prints them with no base: an import map onto the built ones
+  const named = await driveModule(context, base, moduleHtml(page, out(l, 'export @list as=module'), LIVE_MOUNT).replace('<head>', '<head><script type="importmap">{"imports":{"@affine-ui/kit/":"/dist/packages/kit/"}}</script>'));
+  problems.push(...named.map((f) => `by package name: ${f}`));
+  check(drawn === 3 && same === 9 && !problems.length, `${name}: compose's module export: every state of the holes, app and checkout scripts (${same}) draws the DOM its exported page parses to; it runs from the built packages by name; the checkout's ${drawn} screens and states, each drawn by its module through the kit's html.js, show what their exported pages show; a screen given a new list and another state while a person types in it keeps the text, the focus and each row's elements, draws the new data, says where a press leads and takes itself away`, problems.slice(0, 4).join('; '));
+  const fx = [
+    ['rows keyed by their place', await live(text.replace('own ? ids[i] : i', 'i')), /a row was made again/],
+    ['a redraw from nothing', await live(text.replace('const dispose = render(', 'target.replaceChildren(); const dispose = render(')), /typed, or the focus, was lost/],
+    ['a flow that calls nothing', await live(text.replace('go({ flow', '(() => {})({ flow')), /the press went \[\]/],
+  ];
+  fx.push(['a value written as another', (await moduleDom(context, base, holes, (t) => t.replace(': String(v));\nconst attr', ": String(v) + '!');\nconst attr"))).out, /the page has/]);
+  const missed = fx.filter(([, f, re]) => !f.some((x) => re.test(x))).map(([what, f]) => `${what}: ${f.join('; ') || 'no fault'}`);
+  check(!missed.length, `${name}: compose's module export: a value written as another, rows keyed by their place, a redraw from nothing and a flow that calls nothing each turn it red (${fx.length} fixtures)`, missed.join(' | '));
+}

@@ -24,7 +24,7 @@ import { fails, notRun, onlyArg, section, checkLine, check, same, say, launchSha
 import { stripCss } from '../strip.mjs';
 import { iconCspLines } from './icon-csp.mjs'; // the icons README's page under a strict content security policy (D223)
 import { fromCdnText } from '../build/readme.mjs'; // a published page served offline from the built packages (L-442)
-import { composePages, composeApiPages } from './compose-pages.mjs'; // compose's exported screens drawn (L-443); the published package's typed API in a page
+import { composePages, composeApiPages, composeModulePages } from './compose-pages.mjs'; // compose's exported screens drawn (L-443); the published package's typed API in a page
 
 /** GET the test kit of the server at `base`: { ok, detail }, the detail what a server whose build failed answered. The suite's pages load it and print no more than a test that found no element. */
 export async function testKitAnswer(base) {
@@ -1583,6 +1583,8 @@ if (!process.argv.includes('--static')) {
     }
     // Compose's exported screens (L-443): the kernel's own export of every screen and state, drawn from this server (scripts/check/compose-pages.mjs).
     await composePages({ context, base, name, check });
+    // A screen as a module that draws live data (export as=module), through the kit's own html.js.
+    await composeModulePages({ context, base, name, check });
     // The published @affine-ui/compose in a page (the Compose pure-function API spec, step 5): its typed API on its own data, at Node's digest after every line.
     await composeApiPages({ context, base, name, check });
     // The built demo, one file: nothing it needs may come from a link or a module. Same checks as the live page, and a 30px button at 14px text.

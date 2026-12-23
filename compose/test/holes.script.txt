@@ -1,0 +1,15 @@
+# Every kind of hole a module can have, for compose/test/module.test.mjs and the browser check (scripts/check/compose-pages.mjs): the screens first, then, after the line that says so, their states.
+screen add @s "Every hole" ; screen add @other "Other" ; state add @s busy
+data set user {"name":"Ada <b>","off":false,"on":true,"obj":{"a":1}} ; data set rows [{"id":"a","label":"One","tags":["x","y"]},{"id":"b","label":"Two","tags":[]}] ; data set list-of.x-y "dashed"
+markup "<div data-node=top class=\"a ${x} `b` \\\\n\"><p data-node=who title=still>x</p><p data-node=mix>Hi <b data-node=bold>there</b> &lt;you&gt; ${no} `tick` \\\\ end</p></div>" in @s
+markup "<ul data-node=ul><li data-node=row><span data-node=cell></span> <i data-node=tag></i></li></ul>" in @s
+markup "<label>Note<textarea data-node=note>  as is</textarea></label><pre data-node=pre>  a\n  b</pre><svg viewBox=\"0 0 1 1\"><path data-node=dot d=\"M0 0\"></path></svg><img data-node=pic alt=\"\"><p data-node=dash></p><p data-node=shy hidden>shy</p>" in @s
+bind @who text=user.name title=user.obj lang=user.off data-on=user.on ; bind @row each=rows id=$item.id ; bind @cell text=$item.label title=$index ; bind @tag each=$item.tags text=$item ; bind @dash text=list-of.x-y
+flow add @f1 from @bold to @other ; flow add @f2 from @cell to @s on=dblclick state=busy
+markup "<table><tbody data-node=tb><tr data-node=tr><td data-node=td></td></tr></tbody></table><svg data-node=art viewBox=\"0 0 1 1\"></svg><p data-node=lt title=\"a < b\">c</p>" in @s ; bind @tr each=rows ; bind @td text=$item.label ; data set box "0 0 2 2" ; bind @art viewBox=box ; bind @lt lang=user.name
+# the states
+state add @s gone
+state set @s busy @who "Busy" title=now ; state set @s busy @mix "All new" ; state set @s busy @dot d="M1 1" ; state set @s busy @shy --show ; state set @s busy @note "typed" ; state set @s busy @cell "same" class=c ; state set @s busy @pic src=a.png -alt
+state set @s gone @bold --hide ; state set @s gone @ul --hide ; state set @s gone @row --hide ; state set @s gone @note --hide
+state data @s gone user.name "Nobody"
+state set @s busy @tr --hide ; state set @s gone @art viewBox="0 0 3 3"

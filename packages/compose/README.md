@@ -31,6 +31,21 @@ npx affine-ui-compose design.json --json 'tree @home'
 
 It holds `ok`, `file`, `digest` (the document's content in sixteen hex digits), `notes` and `results`. Each line has one result, the object the typed API returns: a write has its `diff`, a read its answer as `data` (all of it, where the text is cut short), a refused line its `error`. `show`, `export` and `script` answer in `text` alone. Where the command could not run, the object is `ok: false` with `failed`, the reason.
 
+To put a screen in your app with your own data, export it as a module:
+
+```bash
+npx affine-ui-compose design.json 'export @home as=module' > home.js
+```
+
+```js
+import { mount, samples } from './home.js';
+
+const screen = mount(document.querySelector('main'), samples.base, { go: ({ to, item }) => console.log(to, item) });
+screen.update({ user: { name: 'Ada' } });
+```
+
+`mount` draws the screen from the data you give, in the shape of the design's sample data (`samples`). `update` draws only what changed, so what a person has typed, the focus and each row of a list stay (a row by its item's `id`); `update(data, { state: 'empty' })` draws another state, and `remove()` takes the screen away. A path your data does not hold draws nothing. A flow of the design calls `go` with the screen it leads to, and with the row's `item` inside a list. The module imports `@affine-ui/kit` by name, for a bundler or an import map; add `base=cdn` and it imports from jsDelivr, for a page with neither. It loads no stylesheet: load what `css` lists, and give `<html>` the attributes in `root`. `view(data, { state })` is the same screen as a template of the kit's `html.js`.
+
 To start from a page you already have, import it:
 
 ```bash
@@ -101,6 +116,7 @@ One function per command, named by its words (`screen add` is `screenAdd`; a rea
 | `session.js` | `createSession`: run, plan, undo, redo, proposals, the script, `dispatch` for a tool call. |
 | `document.js` | The document's shape, `empty()`, `digest`, `Refusal`. |
 | `ops.js`, `commands.js`, `reads.js` | The primitive steps, the write commands and the read commands, each a table row. |
+| `module.js` | A screen as a JavaScript module that draws live data: what `export … as=module` prints. |
 | `page.js` | A whole HTML page as what a screen can hold, and what was left out: what `import` reads. |
 | `spell.js`, `select.js`, `print.js`, `gate.js`, `diff.js`, `policy.js` | The line grammar, targets, printing a screen in a state, the validator's gate, the diff format, who may do what. |
 | `llms.txt` | Where to start: the catalog's index first, then this package's main files and the other packages' `llms.txt`. |

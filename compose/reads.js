@@ -12,6 +12,7 @@
  * `world` gives the catalog (`describe <tag>`, `catalog`, `choose`, `check`), the constants and themes (`tokens`, `theme`), `version`.
  */
 import { refuse, screenOf, owner, subtree, getPath } from './document.js';
+import { moduleText } from './module.js';
 import { print, resolve } from './print.js';
 import { findings } from './gate.js';
 import { targets } from './select.js';
@@ -76,27 +77,54 @@ function describeTag(catalog, name) {
   return out.join('\n');
 }
 
+/** The kit's files that tags and patterns need: `used` the tags, `classes` each `tag.class`. @param {any} catalog @param {Set<string>} used @param {Set<string>} classes */
+function loads(catalog, used, classes) {
+  /** @type {string[]} */ const css = [], defines = [], scripts = [];
+  const load = (/** @type {any} */ e) => { for (const f of e.load?.css ?? []) if (!css.includes(f)) css.push(f); if (e.load?.define && !defines.includes(e.load.define)) defines.push(e.load.define); if (e.load?.script && !scripts.includes(e.load.script)) scripts.push(e.load.script); };
+  for (const layer of ['components', 'blocks', 'shells']) for (const e of catalog[layer] ?? []) { if (used.has(e.tag)) load(e); for (const p of e.private ?? []) if (used.has(p.tag)) load(p); }
+  for (const p of catalog.patterns ?? []) if (classes.has(p.selector)) load(p);
+  return { css, defines, scripts };
+}
+/** Where the files are (D225): a world that names them (an installed package: specifiers to CDN addresses) says so; else the repo's paths under base. @param {any} world @param {string} base */
+const places = (world, base) => ({
+  tokenFiles: /** @type {(id: string) => string[]} */ (world.files?.tokens ?? ((/** @type {string} */ id) => ['tokens/tokens.geometry.css', 'tokens/tokens.color.css', 'tokens/tokens.motion.css', ...(id === 'affine' ? [] : [`tokens/tokens.theme-${id}.css`]), 'tokens/reset.css'])),
+  href: /** @type {(f: string) => string} */ (world.files?.href ?? ((/** @type {string} */ f) => base + f)),
+});
+const rootOf = (/** @type {any} */ world, /** @type {string} */ theme) => world.themeAttributes?.[theme] ?? { 'data-affine-theme': theme };
+/** A repo path as the published package's specifier; a specifier as it is. @param {string} f */
+const specifier = (f) => (f.startsWith('@') ? f : `@affine-ui/${f.replace(/^tokens\/tokens\.theme-/, 'tokens/themes/').replace(/^tokens\/tokens\./, 'tokens/')}`);
+
+/** A screen as a module that draws live data (module.js). It loads what any state may draw. Without `base` it imports the packages by name, for a bundler or an import map. @param {Doc} doc @param {string} screen @param {{ state?: string, base?: string }} options @param {any} world */
+export function asModule(doc, screen, { state, base }, world) {
+  const s = /** @type {import('./document.js').Screen} */ (screenOf(doc, screen)), used = new Set(), classes = new Set();
+  const { tokenFiles, href } = places(world, base ?? '/'), name = base === undefined ? specifier : href;
+  const see = (/** @type {string} */ id) => {
+    const n = doc.nodes[id]; if (!('tag' in n)) return;
+    used.add(n.tag); for (const c of [n.attrs.class, ...Object.values(s.states).map((st) => st.patches[id]?.attrs?.class)]) if (typeof c === 'string') for (const k of c.split(/\s+/)) classes.add(`${n.tag}.${k}`);
+    n.children.forEach(see);
+  };
+  s.children.forEach(see);
+  const { css, defines, scripts } = loads(world.catalog ?? {}, used, classes), shells = new Set((world.catalog?.shells ?? []).map((/** @type {any} */ e) => e.tag));
+  return moduleText(doc, screen, { state, css: [...tokenFiles(doc.theme.id), ...css].map(name), defines: defines.map(name), scripts: scripts.map(name), html: name(world.files ? '@affine-ui/kit/core/html.js' : 'kit/core/html.js'),
+    root: rootOf(world, doc.theme.id), version: world.version, framed: s.children.some((c) => { const n = doc.nodes[c]; return 'tag' in n && shells.has(n.tag); }) });
+}
+
 /** A screen in a state as a whole page: the token files, the theme, each used tag's stylesheet and define file, then the markup. A world with `files` ({ tokens(theme), href(path) }) names the token files and the address of each; without, the repo's paths under `base`. @param {Doc} doc @param {string} screen @param {{ state?: string, base?: string }} options @param {any} world */
 export function page(doc, screen, { state = 'base', base = '/' } = {}, world) {
   const { markup, problems } = print(doc, screen, { state });
   if (problems.length) refuse('binding', `@${screen} does not print whole: ${problems[0].message}`);
   const s = /** @type {import('./document.js').Screen} */ (screenOf(doc, screen)), catalog = world.catalog ?? {};
-  const used = new Set(), classes = new Map();
-  const seen = (/** @type {string} */ html) => { for (const m of html.matchAll(/<([a-z][a-z0-9-]*)((?:\s+[^<>]*?)?)>/g)) { used.add(m[1]); const c = /\sclass="([^"]*)"/.exec(m[2]); if (c) for (const k of c[1].split(/\s+/)) classes.set(`${m[1]}.${k}`, true); } };
+  const used = new Set(), classes = new Set();
+  const seen = (/** @type {string} */ html) => { for (const m of html.matchAll(/<([a-z][a-z0-9-]*)((?:\s+[^<>]*?)?)>/g)) { used.add(m[1]); const c = /\sclass="([^"]*)"/.exec(m[2]); if (c) for (const k of c[1].split(/\s+/)) classes.add(`${m[1]}.${k}`); } };
   seen(markup);
-  /** @type {string[]} */ const css = [], defines = [], scripts = [];
-  const load = (/** @type {any} */ e) => { for (const f of e.load?.css ?? []) if (!css.includes(f)) css.push(f); if (e.load?.define && !defines.includes(e.load.define)) defines.push(e.load.define); if (e.load?.script && !scripts.includes(e.load.script)) scripts.push(e.load.script); };
-  for (const layer of ['components', 'blocks', 'shells']) for (const e of catalog[layer] ?? []) { if (used.has(e.tag)) load(e); for (const p of e.private ?? []) if (used.has(p.tag)) load(p); }
-  for (const p of catalog.patterns ?? []) if (classes.has(p.selector)) load(p);
+  const { css, defines, scripts } = loads(catalog, used, classes);
   // A shell is the frame of a page (kit/shells): a screen whose top-level node is one takes the whole viewport, so the page's body keeps no margin of
   // its own. A shell inside another element is a specimen, sized by what holds it.
   const { tree } = resolve(doc, screen, state);
   const shells = new Set((catalog.shells ?? []).map((/** @type {any} */ e) => e.tag)), framed = tree.some((n) => 'tag' in n && shells.has(n.tag));
   const esc = (/** @type {string} */ t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
-  const theme = doc.theme.id, attrs = Object.entries(world.themeAttributes?.[theme] ?? { 'data-affine-theme': theme }).map(([k, v]) => ` ${k}="${esc(String(v))}"`).join('');
-  // Where the files are (D225): a world that names them (an installed package: specifiers to CDN addresses) says so; else the repo's paths under base.
-  const tokenFiles = world.files?.tokens ?? ((/** @type {string} */ id) => ['tokens/tokens.geometry.css', 'tokens/tokens.color.css', 'tokens/tokens.motion.css', ...(id === 'affine' ? [] : [`tokens/tokens.theme-${id}.css`]), 'tokens/reset.css']);
-  const href = world.files?.href ?? ((/** @type {string} */ f) => base + f);
+  const theme = doc.theme.id, attrs = Object.entries(rootOf(world, theme)).map(([k, v]) => ` ${k}="${esc(String(v))}"`).join('');
+  const { tokenFiles, href } = places(world, base);
   const tokens = Object.entries(doc.theme.tokens);
   return ['<!doctype html>', `<html lang="en"${attrs}>`, '<head>', '  <meta charset="utf-8">', '  <meta name="viewport" content="width=device-width, initial-scale=1">', `  <title>${esc(doc.name)}: ${esc(s.name)}${state === 'base' ? '' : `, ${esc(state)}`}</title>`,
     ...[...tokenFiles(theme), ...css].map((f) => `  <link rel="stylesheet" href="${esc(href(f))}">`),
@@ -164,9 +192,9 @@ export const READS = [
       const out = all.flatMap((f) => [`${f.severity} ${f.code} ${f.node ? `@${f.node}` : ''} in @${f.screen}${f.state === 'base' ? '' : ` (${f.state})`}: ${f.message}`, ...f.fixes.slice(0, 1).map((x) => `  fix, ${x.title}: ${x.fix}`)]);
       return { text: capped([...out, `${errors.length} error${errors.length === 1 ? '' : 's'}, ${all.length - errors.length} advice`]), data: all };
     } },
-  { name: 'export', words: ['export'], effect: 'read', needs: ['catalog'], summary: 'A screen in a state as a whole HTML page: token files, theme, each used element\'s files, then the markup. base= says where tokens/ and kit/ are served.',
-    params: [{ name: 'screen', kind: 'id' }], keys: { state: 'state', base: 'base' }, example: 'export @checkout state=error base=/',
-    run(a, { doc, world }) { if (!screenOf(doc, a.screen)) refuse('unknown-id', `@${a.screen} is no screen of this document`); const bad = findings(doc, world, { screens: [a.screen] }).filter((f) => f.severity === 'error' && f.state === (a.state ?? 'base')); if (bad.length) refuse('invalid', `@${a.screen} has ${bad.length} error${bad.length === 1 ? '' : 's'}, so it is not exported: ${bad[0].message}; read them all with: check @${a.screen}`); return { text: page(doc, a.screen, { state: a.state, base: a.base }, world) }; } },
+  { name: 'export', words: ['export'], effect: 'read', needs: ['catalog'], summary: 'A screen in a state as a whole HTML page: token files, theme, each used element\'s files, then the markup. base= says where tokens/ and kit/ are served. as=module: a JavaScript module that draws every state from live data.',
+    params: [{ name: 'screen', kind: 'id' }], keys: { state: 'state', base: 'base', as: 'as' }, example: 'export @checkout state=error base=/',
+    run(a, { doc, world }) { if (!screenOf(doc, a.screen)) refuse('unknown-id', `@${a.screen} is no screen of this document`); if (a.as !== undefined && a.as !== 'module') refuse('parse', `export writes a page, or a module with as=module; it has no as=${a.as}`, 'export @checkout as=module'); const bad = findings(doc, world, { screens: [a.screen] }).filter((f) => f.severity === 'error' && (a.as === 'module' || f.state === (a.state ?? 'base'))); if (bad.length) refuse('invalid', `@${a.screen} has ${bad.length} error${bad.length === 1 ? '' : 's'}, so it is not exported: ${bad[0].message}; read them all with: check @${a.screen}`); return { text: (a.as === 'module' ? asModule : page)(doc, a.screen, { state: a.state, base: a.base }, world) }; } },
   { name: 'catalog', words: ['catalog'], effect: 'read', needs: ['catalog'], summary: 'What the kit has: every component, pattern, block and shell in a line; a word narrows by kind or name.',
     params: [{ name: 'filter', kind: 'word', optional: true }], example: 'catalog form-control',
     run(a, { world }) {

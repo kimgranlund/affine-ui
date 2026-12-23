@@ -905,10 +905,10 @@ function functionsPage(fns) {
   const tools = table('tools', fns.tools.map((t) => [t.name, t.by, Object.keys(t.inputSchema.properties ?? {}).map((k) => `${k}${(t.inputSchema.required ?? []).includes(k) ? '' : '?'}`).join(', '), seen.take('tools', firstSentence(t.description))]));
   const formats = table('formats', fns.formats.map((f) => [f.name, f.at, seen.take('formats', f.holds), f.read]));
   const payloads = part('payloads', 'Payloads', fns.payloads.map((p) => `<p>${rich(p.lede)}</p>${p.texts.map((t) => code(t.text, t.name)).join('')}`).join(''));
-  const roadmap = table('fn-roadmap', fns.roadmap.map((r) => [r.name, seen.take('fn-roadmap', r.does), seen.take('fn-roadmap', r.why)]));
-  roadmap.lede = fns.roadmapLede;
-  const html = part('ways', 'Use', ways.map((t) => `<p>${rich(t)}</p>`).join('')) + [commands, ...groups, tools, formats].map((tb) => tablePart(tb)).join('') + payloads + tablePart(roadmap);
-  return { html, tables: [commands, ...groups, tools, formats, roadmap], codes: fns.payloads.flatMap((p) => p.texts.map((t) => t.text)) };
+  const roadmap = fns.roadmap.length ? table('fn-roadmap', fns.roadmap.map((r) => [r.name, seen.take('fn-roadmap', r.does), seen.take('fn-roadmap', r.why)])) : null;
+  if (roadmap) roadmap.lede = fns.roadmapLede;
+  const html = part('ways', 'Use', ways.map((t) => `<p>${rich(t)}</p>`).join('')) + [commands, ...groups, tools, formats].map((tb) => tablePart(tb)).join('') + payloads + (roadmap ? tablePart(roadmap) : '');
+  return { html, tables: [commands, ...groups, tools, formats, ...(roadmap ? [roadmap] : [])], codes: fns.payloads.flatMap((p) => p.texts.map((t) => t.text)) };
 }
 
 /** The palette's commands (D241), grouped: every route of the site (its value the route's hash), each page published beside the site (its value the public address) and the scheme. The check derives them again (paletteOf in scripts/site-check.mjs). */

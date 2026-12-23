@@ -11,6 +11,7 @@ reads.js         `READS`: the read commands (tree, show, find, check, export, ca
 spell.js         the line grammar: `parse(text, table)` and `spell(command, args, table)`, each the other's inverse
 select.js        targets: `@id`, `$handle`, `@scope >> tag[attr=value]`, joined by `+`, `&` and `-`
 print.js         a screen in a state as markup, with the line of every node
+module.js        a screen as a JavaScript module that draws live data, for `export … as=module`
 gate.js          the validator's findings on every screen and state, by node id; `added(before, after)`
 diff.js          one diff format, for a plan, a proposal and a history entry
 policy.js        who may do what (`POLICY`, `decide`), the settings, the doors and what each can do
@@ -24,5 +25,5 @@ doors/mcp.mjs    the MCP server over stdio, four tools (describe, read, plan, ed
 doors/model.mjs  the chat's model loop: words in, the Messages API's tool loop over the four tools as the agent, the key read here only (D233)
 doors/chat.mjs   `<file> chat`: the preview with a chat panel, and a prompt in the terminal; `/line` is the person's own (D233)
 doors/preview.mjs  `<file> preview`: a local page (preview.html) of every screen in every state, redrawn when the file changes (D233)
-test/            Node tests, with `rules.mjs` (what every table row is held to) and two recorded scripts: `checkout.script.txt` (a form, two screens) and `app.script.txt` (a shell, a block and patterns), each drawn by the check in three engines
+test/            Node tests, with `rules.mjs` (what every table row is held to) and three recorded scripts: `holes.script.txt` (every kind of bind, patch and flow a module has a hole for), `checkout.script.txt` (a form, two screens) and `app.script.txt` (a shell, a block and patterns), each drawn by the check in three engines
 ```
