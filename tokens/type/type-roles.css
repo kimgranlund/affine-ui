@@ -1,5 +1,5 @@
 /* Type role classes for plain markup: <h1 class="ty t-heading">, <p class="ty t-body lg">.
-   Part of the type group. Not included in the jig build, which has its own canvas styles. */
+   Part of the type group. The jig build takes these rules at its TOKENS:type-roles mark (scripts/build/pages.mjs). */
 .ty { display: block; margin: 0; font-size: var(--_s); line-height: calc(var(--_s) + var(--type-leading)); }
 .t-display { --_s: var(--type-display); font-weight: 600; letter-spacing: -0.01em; }
 .t-display.sm { --_s: var(--type-display-sm); } .t-display.lg { --_s: var(--type-display-lg); }

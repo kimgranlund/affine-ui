@@ -7,6 +7,7 @@ import { colorSource } from './colour.mjs';
 import { THEMES } from './themes.mjs';
 import { esbuild, jigBundle, kitCss } from './bundles.mjs';
 import { at, read, sha256 } from '../fs.mjs';
+import { stripCss } from '../strip.mjs';
 
 /**
  * The jig's themes (L-163): `list` is every theme of the registry, Affine first, as `{ id, name, sentence, attrs }` (the picker's options, and `themeAttributes()`, the attributes a page puts on its root), and `css` the built theme files without their faces
@@ -37,6 +38,7 @@ export async function jigHtml() {
   out = fill(out, '/*TOKENS:themes*/', themes.css);
   out = fill(out, '/*THEMES*/[]', JSON.stringify(themes.list).replaceAll('<', '\\u003c'));
   out = fill(out, '/*TOKENS:color*/', await tokenFile('color')); // the kit's palette (L-056): the jig's colours are its roles, never its own
+  out = fill(out, '/*TOKENS:type-roles*/', stripCss(await read('tokens/type/type-roles.css')).trim()); // the kit's role classes (.ty, .t-*), the canvas's only ones
   out = fill(out, '/*KIT*/', kit);
   out = fill(out, '/*KITCSS*/', await kitCss(ids));
   out = fill(out, '/*HOMES*/{}', JSON.stringify(await tokenHomes()));

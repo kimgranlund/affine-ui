@@ -11,6 +11,8 @@
 <style id="color-tokens">/*TOKENS:color*/</style>
 <style id="host-tokens">/*TOKENS:host*/</style>
 <style id="theme-tokens">/*TOKENS:themes*/</style>
+<!-- THE TYPE ROLES: the kit's .ty and .t-* classes, tokens/type/type-roles.css, inlined by scripts/build.mjs. Before the panel's @layer base, as its layer order names base first. -->
+<style id="type-roles">/*TOKENS:type-roles*/</style>
 
 <style id="host-components">
 /* Every distance is measured from the outer edge, so padding is the distance minus the border. */
@@ -18,23 +20,6 @@
 /* A key hint sits in the slot; its corner is concentric with the control's. */
 .host .row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--control-row-gap); }
 /* Surfaces: the corner factor sets how far the corner opens beyond the control radius. */
-/* Type roles. Each class picks a size; .ty sets the size and its line height. */
-.host .ty { display: block; margin: 0; font-size: var(--_s); line-height: calc(var(--_s) + var(--type-leading)); }
-.host .t-display { --_s: var(--type-display); font-weight: 600; letter-spacing: -0.01em; }
-.host .t-display.sm { --_s: var(--type-display-sm); } .host .t-display.lg { --_s: var(--type-display-lg); }
-.host .t-heading { --_s: var(--type-heading); font-weight: 600; }
-.host .t-heading.sm { --_s: var(--type-heading-sm); } .host .t-heading.lg { --_s: var(--type-heading-lg); }
-.host .t-subheading { --_s: var(--type-subheading); font-weight: 600; }
-.host .t-subheading.sm { --_s: var(--type-subheading-sm); } .host .t-subheading.lg { --_s: var(--type-subheading-lg); }
-.host .t-title { --_s: var(--type-title); font-weight: 600; }
-.host .t-title.sm { --_s: var(--type-title-sm); } .host .t-title.lg { --_s: var(--type-title-lg); }
-.host .t-body { --_s: var(--type-body); }
-.host .t-body.sm { --_s: var(--type-body-sm); } .host .t-body.lg { --_s: var(--type-body-lg); }
-.host .t-label { --_s: var(--type-label); }
-.host .t-label.sm { --_s: var(--type-label-sm); } .host .t-label.lg { --_s: var(--type-label-lg); }
-/* Two styles that reuse a size: a subtitle is body text, a kicker is label text. */
-.host .t-subtitle { color: var(--color-muted); }
-.host .t-kicker { color: var(--color-muted); font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; }
 .host .textblock { display: flex; flex-direction: column; min-width: 0; }
 /* Reading text: paragraphs a group gap apart, a section gap above each new heading, lines kept to a readable measure. */
 .host .prose { display: flex; flex-direction: column; max-inline-size: 36em; min-width: 0; }
