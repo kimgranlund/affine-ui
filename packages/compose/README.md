@@ -23,6 +23,14 @@ npx affine-ui-compose design.json 'export @home'
 
 `describe` prints every command in a line, and `describe <command>` its spelling. A line is words, `@ids`, `key=value`, `"text"`, then `--` and why. `--plan` before a line prints what it would change and keeps nothing; `-` reads lines from the standard input. `export` prints one screen as a whole page whose stylesheets and scripts are the packages' files on jsDelivr at this version. Exit 0: every line ran; 1: a line was refused, with why and a line that works on the standard error; 2: it could not run.
 
+For a script or CI, `--json` prints one JSON object on the standard output, whatever happens, with the same exit codes:
+
+```bash
+npx affine-ui-compose design.json --json 'tree @home'
+```
+
+It holds `ok`, `file`, `digest` (the document's content in sixteen hex digits), `notes` and `results`. Each line has one result, the object the typed API returns: a write has its `diff`, a read its answer as `data` (all of it, where the text is cut short), a refused line its `error`. `show`, `export` and `script` answer in `text` alone. Where the command could not run, the object is `ok: false` with `failed`, the reason.
+
 ## For an agent: the MCP server
 
 ```bash

@@ -13,6 +13,7 @@
  *
  * Give the line as one quoted argument: a shell strips the quotes of `"Save"`, and the line needs them. Several arguments are joined by spaces.
  * Exit 0: every line ran. 1: a line was refused (its message and a line that works on the standard error). 2: it could not run.
+ * With --json (`<file> --json '<line>'`, a script or describe too), one object on the standard output whatever happens: { ok, file, digest, notes, results }, each result whole (session.js, Result), or { ok: false, failed, code, teach } where it could not run.
  * `cli(argv, io)` is the whole door, with the world, the streams and the random source handed in, so a check runs it without a process.
  */
 import { open, save } from './store.mjs';
@@ -23,15 +24,19 @@ import { startChat } from './chat.mjs';
 import { createSession, render } from '../session.js';
 import { Refusal } from '../document.js';
 
-const USAGE = 'affine-ui-compose <file> \'<line>\' | affine-ui-compose <file> --plan \'<line>\' | affine-ui-compose <file> - | affine-ui-compose <file> mcp | affine-ui-compose <file> preview [--port=N] | affine-ui-compose <file> chat [--model=M] [--effort=E] [--port=N] | affine-ui-compose describe [topic]';
+const USAGE = 'affine-ui-compose <file> \'<line>\' | affine-ui-compose <file> --plan \'<line>\' | affine-ui-compose <file> - | affine-ui-compose <file> --json \'<line>\' | affine-ui-compose <file> mcp | affine-ui-compose <file> preview [--port=N] | affine-ui-compose <file> chat [--model=M] [--effort=E] [--port=N] | affine-ui-compose describe [topic]';
 
 /** @param {string[]} argv @param {{ world: any, out: (s: string) => void, err: (s: string) => void, stdin?: () => string, input?: any, output?: any, random?: () => number, env?: Record<string, string | undefined>, fetch?: typeof fetch, served?: (s: { url: string, close: () => Promise<void> }) => any }} io @returns {Promise<number>} */
 export async function cli(argv, { world, out, err, stdin, input, output, random, env = {}, fetch, served }) {
-  const args = argv.filter((a) => a !== '--plan'), plan = args.length !== argv.length;
-  if (!args.length || args[0] === '--help' || args[0] === '-h') { (args.length ? out : err)(`${USAGE}\n`); return args.length ? 0 : 2; }
-  if (args[0] === 'describe') { const r = createSession({ world, surface: 'cli' }).run(args.join(' '))[0]; (r.ok ? out : err)(render(r) + '\n'); return r.ok ? 0 : 1; }
+  const args = argv.filter((a) => a !== '--plan' && a !== '--json'), plan = argv.includes('--plan'), json = argv.includes('--json');
+  const print = (/** @type {object} */ value) => out(`${JSON.stringify(value, null, 2)}\n`);
+  const stop = (/** @type {string} */ text, /** @type {object} */ why) => { if (json) print({ ok: false, ...why }); else err(text); return 2; };
+  if (!args.length) return stop(`${USAGE}\n`, { failed: `usage: ${USAGE}` });
+  if (args[0] === '--help' || args[0] === '-h') { out(`${USAGE}\n`); return 0; }
+  if (args[0] === 'describe') { const r = createSession({ world, surface: 'cli' }).run(args.join(' '))[0]; if (json) print({ ok: r.ok, results: [r] }); else (r.ok ? out : err)(render(r) + '\n'); return r.ok ? 0 : 1; }
   const [file, ...rest] = args;
-  if (!rest.length) { err(`give a line to run on ${file}\n${USAGE}\n`); return 2; }
+  if (!rest.length) return stop(`give a line to run on ${file}\n${USAGE}\n`, { failed: `give a line to run on ${file}` });
+  if (json && ['mcp', 'preview', 'chat'].includes(rest[0])) return stop('', { failed: `${rest[0]} serves until it is stopped, so it has no --json` });
   try {
     if (rest[0] === 'mcp' && rest.length === 1) {
       open(file, { world, caller: 'agent', surface: 'mcp', random }); // refuse a broken file before serving it
@@ -46,35 +51,30 @@ export async function cli(argv, { world, out, err, stdin, input, output, random,
       open(file, { world, caller: 'agent', surface: 'mcp', random }); // refuse a broken file before serving it
       const key = keyFrom(env);
       if (!key) { err('refused (key): the chat needs an Anthropic API key in this shell: set AFFINE_ANTHROPIC_API_KEY or ANTHROPIC_API_KEY; without one, use preview with an agent through mcp\n'); return 2; }
-      const chat = createChat({ file, world, key, model: flags.model, effort: flags.effort, fetch, random });
-      await startChat({ file, world, chat, port: flags.port ? Number(flags.port) : undefined, root, input, output: { write: out }, served });
+      await startChat({ file, world, chat: createChat({ file, world, key, model: flags.model, effort: flags.effort, fetch, random }), port: flags.port ? Number(flags.port) : undefined, root, input, output: { write: out }, served });
       return 0;
     }
     if (rest[0] === 'preview' && rest.length <= 2 && (rest.length === 1 || /^--port=\d+$/.test(rest[1]))) {
       open(file, { world, caller: 'ci', surface: 'ci', random }); // refuse a broken file before serving it
-      const port = rest[1] ? Number(rest[1].slice(7)) : 4180;
-      const s = await servePreview(createPreview({ file, world, root }), { port });
+      const s = await servePreview(createPreview({ file, world, root }), { port: rest[1] ? Number(rest[1].slice(7)) : 4180 });
       out(`preview of ${file}: ${s.url}\nit redraws whenever the file changes; stop with Ctrl+C\n`);
       await served?.(s);
       return 0;
     }
     const { session, notes } = open(file, { world, caller: 'person', surface: 'cli', random });
-    for (const n of notes) err(`note: ${n}\n`);
-    const text = rest[0] === '-' && rest.length === 1 ? (stdin?.() ?? '') : rest.join(' ');
-    const before = session.script();
-    let code = 0;
+    if (!json) for (const n of notes) err(`note: ${n}\n`);
+    const text = rest[0] === '-' && rest.length === 1 ? (stdin?.() ?? '') : rest.join(' '), before = session.script(), /** @type {import('../session.js').Result[]} */ results = [];
     for (const line of text.split('\n')) {
-      if (!line.trim()) continue;
-      const results = session.run(line, { plan });
-      for (const r of results) { (r.ok ? out : err)(render(r) + '\n'); if (!r.ok) code = 1; }
-      if (code) break;
+      for (const r of session.run(line, { plan })) { results.push(r); if (!json) (r.ok ? out : err)(render(r) + '\n'); }
+      if (results.at(-1)?.ok === false) break;
     }
+    const ok = results.every((r) => r.ok);
     if (!plan && session.script() !== before) save(file, session);
-    return code;
+    if (json) print({ ok, file, digest: session.digest(), notes, results });
+    return ok ? 0 : 1;
   } catch (e) {
     if (!(e instanceof Refusal)) throw e;
-    err(`refused (${e.code}): ${e.message}${e.teach ? `; try ${e.teach}` : ''}\n`);
-    return 2;
+    return stop(`refused (${e.code}): ${e.message}${e.teach ? `; try ${e.teach}` : ''}\n`, { failed: e.message, code: e.code, teach: e.teach });
   }
 }
 

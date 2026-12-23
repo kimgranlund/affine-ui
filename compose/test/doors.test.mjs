@@ -44,6 +44,34 @@ test('the CLI: a line in, the diff out, exit 0; a refused line exits 1 with a li
   assert.equal((await run([])).code, 2); assert.equal((await run([file])).code, 2);
   assert.ok((await run(['describe', 'wrap'])).out.startsWith('wrap: '));
 });
+test('--json: one object on the standard output whatever happens, the exit codes as without it, and each result the one the session returns', async () => {
+  const file = join(dir, 'j.json'), json = async (argv, extra) => { const r = await run([...argv, '--json'], extra); assert.equal(r.err, '', argv.join(' ')); return { exit: r.code, ...JSON.parse(r.out) }; };
+  const made = await json([file, '-'], { stdin: () => 'screen add @home "Home"\n\nadd ui-button @go "Go" in @home variant=primary -- the way on\n' });
+  assert.deepEqual([made.exit, made.ok, made.file, made.results.map((r) => r.kind)], [0, true, file, ['applied', 'applied']]);
+  assert.equal(made.digest, JSON.parse(readFileSync(file, 'utf8')).digest, 'the digest is the saved file\'s');
+  assert.deepEqual(made.results[1].diff.nodes.added[0], { id: 'go', tag: 'ui-button', parent: 'home' });
+  const plan = await json([file, '--plan', 'remove @go']); assert.deepEqual([plan.exit, plan.results[0].kind, plan.results[0].would, plan.digest], [0, 'plan', 'apply', made.digest]);
+  const bad = await json([file, '-'], { stdin: () => 'tree\nadd ui-button @x "X" in @home variant=loud\ntree' });
+  assert.deepEqual([bad.exit, bad.ok, bad.results.length, bad.results[1].error.code, bad.results[1].findings[0].code, bad.digest], [1, false, 2, 'invalid', 'enum-value', made.digest], 'it stops at the refused line, and keeps the result before it');
+  const direct = JSON.parse(JSON.stringify(open(file, { world, caller: 'person', surface: 'cli' }).session.run('tree')));
+  assert.deepEqual((await json([file, 'tree'])).results, direct);
+  assert.deepEqual([(await json(['describe', 'wrap'])).results[0].data[0].name, (await json(['describe', 'nope'])).exit], ['wrap', 1]);
+  assert.equal((await json([file])).exit, 2); assert.equal((await json([])).exit, 2);
+  for (const door of ['mcp', 'preview', 'chat']) assert.ok((await json([file, door])).failed.startsWith(`${door} serves until`));
+  writeFileSync(file, 'not json'); const broken = await json([file, 'tree']); assert.deepEqual([broken.exit, broken.ok, broken.code, broken.failed.includes('is not JSON')], [2, false, 'file', true]);
+});
+test('a read gives its answer as data: the whole of it, a copy the document does not share; one whose text is the value gives none', async () => {
+  const file = join(dir, 'r.json'); await run([file, '-'], { stdin: () => CHECKOUT });
+  const { session } = open(file, { world, caller: 'person', surface: 'cli' }), read = (line) => { const [r] = session.run(line); assert.ok(r.ok, `${line}: ${r.error?.message}`); return r; };
+  for (const line of ['tree', 'screens', 'flows', 'theme', 'tokens', 'data', 'check', 'catalog', 'choose', 'describe', 'describe ui-button', 'history', 'proposals', `states @${session.doc.screens[0].id}`, `find @${session.doc.screens[0].id} >> ui-button`]) assert.notEqual(read(line).data, undefined, line);
+  for (const line of ['script', `show @${session.doc.screens[0].id}`]) assert.equal(read(line).data, undefined, line);
+  const count = (nodes) => nodes.reduce((n, x) => n + 1 + count(x.children ?? []), 0), before = session.digest(), tree = read('tree').data;
+  assert.equal(tree.reduce((n, s) => n + count(s.children), 0), Object.keys(session.doc.nodes).length, 'every node, once');
+  assert.deepEqual(read('screens').data.map((s) => s.nodes), tree.map((s) => count(s.children)));
+  assert.equal(read('tokens').data.length, world.constants.length, 'the text is capped, the data is not');
+  tree[0].children[0].tag = 'x-changed'; read('theme').data.tokens['--x'] = '1'; for (const s of Object.values(read(`states @${session.doc.screens[0].id}`).data)) s.patches.x = {};
+  assert.equal(session.digest(), before, 'changing what a read gave changes no document');
+});
 // C1, the same lines through every door, is parity.test.mjs: the CLI, the MCP server and the typed JS API.
 test('the MCP door: both eras, a refusal a model can correct, and errors only for what it cannot', async () => {
   const file = join(dir, 'm.json');

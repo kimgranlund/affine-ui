@@ -9,6 +9,7 @@ How to use and change what is in compose/; what is there is in `compose/INDEX.md
 - **Whole pieces in a line** (D235): `field add email @email "Email" in @signup +required` makes the control a kind names in its labelled field; `form add @signup "Sign up" in @home` the form pattern with its submit; `layout app @home --sidebar` frames a screen in `shell-app`.
 - **Ids are yours to give** (`@pay`); without one the session mints it and the script records it. Address by id or by a selector, never by position.
 - **`--plan`** on any write prints the diff and whether the line would apply or become a proposal, and keeps nothing.
+- **`--json`** on any line, a script or `describe` prints one object instead of text: each line's whole result, and a read's answer as `data`. A new read returns `data` beside its `text`, unless the text is the value (`show`, `export`, `script`).
 - **The gate** refuses a transaction that adds a validator error on any screen in any state, with the kit's own fix; an error that was there before does not block (D210). `check` lists what stands.
 - **Callers** are `person`, `agent` and `ci`, set by the door, never by the line. An agent gives a why on every write; its edit that touches more than 40 things and its screen removal become proposals (`proposals`, `accept p1`), which only a person accepts (D211).
 - **A file** is `{ format: "affine-ui.compose/1", digest, document, script }`. The script is the record: opening replays it and refuses a file whose document does not match (D212). Edit a file through a door, never by hand.
