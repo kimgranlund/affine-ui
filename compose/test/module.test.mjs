@@ -46,17 +46,7 @@ async function parity(s) {
   for (const sc of s.doc.screens) { const m = await mod(s, sc.id); for (const state of ['base', ...Object.keys(sc.states)]) { assert.deepEqual(tree(m.view(m.samples[state], { state })._html), tree(print(s.doc, sc.id, { state }).markup), `@${sc.id} ${state}`); n++; } assert.deepEqual(m.states, ['base', ...Object.keys(sc.states)]); }
   return n;
 }
-const EVERY = String.raw`screen add @s "Every hole" ; screen add @other "Other" ; state add @s busy
-data set user {"name":"Ada <b>","off":false,"on":true,"obj":{"a":1}} ; data set rows [{"id":"a","label":"One","tags":["x","y"]},{"id":"b","label":"Two","tags":[]}] ; data set list-of.x-y "dashed"
-markup "<div data-node=top class=\"a ${'${'}x} ${'`'}b${'`'} \\\\n\"><p data-node=who title=still>x</p><p data-node=mix>Hi <b data-node=bold>there</b> &lt;you&gt; ${'${'}no} ${'`'}tick${'`'} \\\\ end</p></div>" in @s
-markup "<ul data-node=ul><li data-node=row><span data-node=cell></span> <i data-node=tag></i></li></ul>" in @s
-markup "<label>Note<textarea data-node=note>  as is</textarea></label><pre data-node=pre>  a\n  b</pre><svg viewBox=\"0 0 1 1\"><path data-node=dot d=\"M0 0\"></path></svg><img data-node=pic alt=\"\"><p data-node=dash></p><p data-node=shy hidden>shy</p>" in @s
-bind @who text=user.name title=user.obj lang=user.off data-on=user.on ; bind @row each=rows id=$item.id ; bind @cell text=$item.label title=$index ; bind @tag each=$item.tags text=$item ; bind @dash text=list-of.x-y
-flow add @f1 from @bold to @other ; flow add @f2 from @cell to @s on=dblclick state=busy`;
-const STATES = String.raw`state add @s gone
-state set @s busy @who "Busy" title=now ; state set @s busy @mix "All new" ; state set @s busy @dot d="M1 1" ; state set @s busy @shy --show ; state set @s busy @note "typed" ; state set @s busy @cell "same" class=c ; state set @s busy @pic src=a.png -alt
-state set @s gone @bold --hide ; state set @s gone @ul --hide ; state set @s gone @row --hide ; state set @s gone @note --hide
-state data @s gone user.name "Nobody"`;
+const HOLES = readFileSync(new URL('./holes.script.txt', import.meta.url), 'utf8'), [EVERY, STATES] = HOLES.split('# the states\n');
 
 test('the module draws what print writes, for every state of the recorded scripts', async () => {
   for (const [f, least] of [['checkout', 3], ['app', 2]]) assert.ok(await parity(session(readFileSync(new URL(`./${f}.script.txt`, import.meta.url), 'utf8'))) >= least);
@@ -83,8 +73,8 @@ test('mount and update: the data and the state each stay until given; an unknown
   assert.ok(target.html.includes('Ada'));
   screen.update({ user: { name: 'Bo' }, rows: [{ id: 'z', label: 'Zed' }] }); assert.ok(target.html.includes('Bo') && target.html.includes('Zed') && !target.html.includes('Ada'));
   screen.update(undefined, { state: 'busy' }); assert.ok(target.html.includes('Busy') && target.html.includes('id="z"'));
-  screen.update({ rows: [] }); assert.ok(target.html.includes('Busy'));
-  assert.throws(() => screen.update(undefined, { state: 'nope' }), /no state nope: base, busy, gone/);
+  assert.throws(() => screen.update({ rows: [] }, { state: 'nope' }), /no state nope: base, busy, gone/); screen.update(); assert.ok(target.html.includes('Busy') && target.html.includes('id="z"')); // a refused update changes nothing
+  screen.update({ rows: [] }); assert.ok(target.html.includes('Busy') && !target.html.includes('id="z"'));
   m.kit.events.length = 0; m.mount(target, m.samples.base, { go: (to) => went.push(to) });
   const ev = {}; for (const [type, f] of m.kit.events) f(Object.assign(ev, { type }));
   assert.deepEqual(went.map(({ event, ...to }) => to), [{ flow: 'f2', to: 's', state: 'busy', item: m.samples.base.rows[0] }, { flow: 'f2', to: 's', state: 'busy', item: m.samples.base.rows[1] }, { flow: 'f1', to: 'other' }].sort((a, b) => went.findIndex((w) => w.flow === a.flow && w.item === a.item) - went.findIndex((w) => w.flow === b.flow && w.item === b.item)));
@@ -110,4 +100,13 @@ test('refused: another as=, a state the screen lacks, an error in any state, and
   s.run('data set n 1 ; bind @p text=n'); assert.match(no('export @s as=module', 'module'), /@t is a <template>/); s.run('undo');
 const loose = createSession({ world: { parse: world.parse }, surface: 'cli' }); loose.run('screen add @s "S" ; add ui-button @b "B" in @s ; state add @s off ; state set @s off @b variant=loud'); // no validator: a fault gets in
   const strict = createSession({ world, surface: 'cli', doc: loose.doc }); assert.ok(strict.run('export @s')[0].ok); assert.equal(strict.run('export @s as=module')[0].error.code, 'invalid');
+});
+
+test('nothing a document holds runs: text that would end a comment, a string or a template, and names no op let in', async () => {
+  const evil = "\u2028\u2029\n*/`${globalThis.pwned = 1}'\\\";globalThis.pwned = 1//", s = createSession({ world: { parse: world.parse }, surface: 'cli' });
+  s.run('screen add @s "S" ; add p @p "x" in @s ; state add @s off'); const doc = structuredClone(s.doc), P = doc.nodes.p;
+  doc.name = evil; doc.screens[0].name = evil; P.attrs = { title: evil }; doc.nodes[P.children[0]].text = evil; doc.data = { [evil]: evil }; doc.theme.tokens = { '--x': evil }; doc.screens[0].states.off = { patches: { p: { text: evil, attrs: { title: evil } } }, data: { [evil]: evil } };
+  const from = (d) => createSession({ world: { parse: world.parse }, surface: 'cli', doc: d }), m = await mod(from(doc), 's');
+  for (const state of m.states) assert.equal(tree(m.view(m.samples[state], { state })._html).children[0].children[0], evil); assert.equal(globalThis.pwned, undefined);
+  for (const bad of [(d) => { d.nodes.p.tag = 'p`'; }, (d) => { d.nodes.p.attrs = { 'a=${1}': 'x' }; }, (d) => { d.data = { x: 1 }; d.nodes.p.bind = { attrs: { 'a`': 'x' } }; }, (d) => { d.flows.f = { id: 'f', from: 'p', to: 's', on: 'click=${1} x' }; }, (d) => { d.screens[0].states = { [`a${'\u2028'}b`]: { patches: {}, data: {} } }; }]) { const d = structuredClone(doc); bad(d); assert.equal(from(d).run('export @s as=module')[0].error?.code, 'module', String(bad)); }
 });

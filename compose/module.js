@@ -17,12 +17,15 @@ import { dataFor, VOID, KEEPS_SPACE, esc, escAttr } from './print.js';
 
 /** Written text inside a template literal. @param {string} s */
 const lit = (s) => s.replace(/[\\`]|\$(?=\{)/g, '\\$&');
-const js = (/** @type {unknown} */ v) => JSON.stringify(v);
-const pretty = (/** @type {unknown} */ v) => JSON.stringify(v, null, 2);
+/** A value as code. The two separators JSON leaves as they are end a line, a comment's too: a screen's name is any text, and is printed in one. @param {unknown} v @param {number} [space] */
+const js = (v, space) => JSON.stringify(v, null, space).replace(/[\u2028\u2029]/g, (c) => `\\u${c.charCodeAt(0).toString(16)}`);
+const pretty = (/** @type {unknown} */ v) => js(v, 2);
+/** A name printed as code: the ops hold each to a pattern, and a document handed in by code went through no op. @param {string} name */
+const named = (name) => (/^[A-Za-z_][\w:.-]*$/.test(name) ? name : refuse('module', `${js(name)} is no name a module may hold`));
 /** A data path as an expression that is undefined where it leads nowhere. @param {string} path @param {boolean} inEach */
 function read(path, inEach) {
   const parts = segments(path), own = inEach && (parts[0] === '$item' || parts[0] === '$index');
-  return (own ? parts[0] : 'data') + parts.slice(own ? 1 : 0).map((p) => (/^\d+$/.test(p) ? `?.[${Number(p)}]` : /^[\w$]+$/.test(p) ? `?.${p}` : `?.[${js(p)}]`)).join('');
+  return (own ? parts[0] : 'data') + parts.slice(own ? 1 : 0).map((p) => (/^(?:0|[1-9]\d*)$/.test(p) ? `?.[${p}]` : /^[A-Za-z_$][\w$]*$/.test(p) ? `?.${p}` : `?.[${js(p)}]`)).join('');
 }
 /** @param {[string, unknown][]} over what each state says, by its name @param {string} base an expression */
 const chosen = (over, base) => (over.length ? `at({ ${over.map(([st, v]) => `${js(st)}: ${js(v)}`).join(', ')} }, ${base})` : base);
@@ -55,16 +58,17 @@ function template(doc, screen) {
 
   /** @param {string} id @param {import('./document.js').ElementNode} n @param {[string, any][]} p @param {boolean} inEach @param {number} depth @param {boolean} svg @param {boolean} line @returns {string} */
   function element(id, n, p, inEach, depth, svg, line) {
-    const tag = n.tag, binds = n.bind?.attrs ?? {};
+    const tag = named(n.tag), binds = n.bind?.attrs ?? {};
     const value = (/** @type {unknown} */ v) => (v === true ? '' : v ?? null);
     let open = `<${tag}`;
     for (const name of new Set([...Object.keys(n.attrs), ...Object.keys(binds), ...p.flatMap(([, x]) => Object.keys(x.attrs ?? {}))])) {
+      named(name);
       const over = p.flatMap(([st, x]) => (x.attrs && Object.hasOwn(x.attrs, name) ? [/** @type {[string, unknown]} */ ([st, value(x.attrs[name])])] : name === 'hidden' && x.hidden === false ? [/** @type {[string, unknown]} */ ([st, null])] : []));
       const own = n.attrs[name], bound = Object.hasOwn(binds, name);
       if (!over.length && !bound) { open += own === true ? ` ${name}` : ` ${name}="${lit(escAttr(own))}"`; continue; }
       open += ` ${name}=\${${chosen(over, bound ? `attr(${read(binds[name], inEach)}${own === undefined ? '' : `, ${js(value(own))}`})` : js(value(own)))}}`;
     }
-    for (const f of flows) if (f.from === id) open += ` @${f.on}=\${(event) => go({ flow: ${js(f.id)}, to: ${js(f.to)}${f.state === undefined ? '' : `, state: ${js(f.state)}`}, event${inEach ? ', item: $item' : ''} })}`;
+    for (const f of flows) if (f.from === id) open += ` @${named(f.on)}=\${(event) => go({ flow: ${js(f.id)}, to: ${js(f.to)}${f.state === undefined ? '' : `, state: ${js(f.state)}`}, event${inEach ? ', item: $item' : ''} })}`;
     if (VOID.has(tag)) return `${open}>`;
 
     const own = texts(p), inSvg = svg || tag === 'svg';
@@ -87,7 +91,7 @@ function template(doc, screen) {
 
 /** @param {Doc} doc @param {string} screen @param {{ state?: string, css: string[], defines: string[], scripts: string[], html: string, root: Record<string, string>, version?: string, framed?: boolean }} options `html` the address of the kit's html.js @returns {string} */
 export function moduleText(doc, screen, { state = 'base', css, defines, scripts, html, root, version, framed }) {
-  const s = screenOf(doc, screen) ?? refuse('unknown-id', `@${screen} is no screen of this document`), states = ['base', ...Object.keys(s.states)];
+  const s = screenOf(doc, screen) ?? refuse('unknown-id', `@${screen} is no screen of this document`), states = ['base', ...Object.keys(s.states)].map(named);
   if (!states.includes(state)) refuse('unknown-state', `@${screen} has no state ${js(state)}: it has ${states.join(', ')}`);
   const body = template(doc, screen), uses = (/** @type {string} */ f) => body.includes(`${f}(`);
   return [
@@ -100,7 +104,7 @@ export function moduleText(doc, screen, { state = 'base', css, defines, scripts,
     '//',
     '// The page loads the stylesheets `css` lists and gives its <html> the attributes in `root`.',
     ...(framed ? ['// This screen is the frame of a page: give <body> no margin.'] : []),
-    ...(scripts.length ? [`// Pattern scripts the page's own code imports: ${scripts.join(', ')}`] : []),
+    ...(scripts.length ? [`// Pattern scripts the page's own code imports: ${scripts.map((f) => js(f)).join(', ')}`] : []),
     ...defines.map((f) => `import ${js(f)};`),
     `import { html, render${uses('each') ? ', repeat' : ''} } from ${js(html)};`,
     '',
@@ -125,8 +129,8 @@ export function moduleText(doc, screen, { state = 'base', css, defines, scripts,
     '',
     '/** Draws the screen at the end of `target`. @param {Element} target @param {Data} data what is not there yet is drawn as nothing; `samples.base` draws the design\'s own @param {{ state?: string, go?: (to: { flow: string, to: string, state?: string, event: Event, item?: any }) => void }} [options] */',
     `export function mount(target, data, { state = ${js(state)}, go } = {}) {`,
-    '  const draw = () => render(view(data, { state, go }), target), remove = draw();',
-    '  return { update(next = data, options = {}) { data = next; state = options.state ?? state; draw(); }, remove };',
+    '  const draw = (to, st) => { const dispose = render(view(to, { state: st, go }), target); data = to; state = st; return dispose; }, remove = draw(data, state);',
+    '  return { update(next = data, options = {}) { draw(next, options.state ?? state); }, remove };',
     '}',
     ''].join('\n');
 }
