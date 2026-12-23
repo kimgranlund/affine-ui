@@ -1,6 +1,6 @@
 /**
- * design.js: a design as one flat JSON object, read, checked and written as a theme's stylesheet. A page that edits designs and the command `affine-ui-theme` both use it, so they take the same JSON and write the same file.
- * It touches no page and no file. The package holds it only inside `bin/theme.mjs`.
+ * design.js: a design as one flat JSON object, read, checked and written as a theme's stylesheet. A page that edits designs, theme.js and the command `affine-ui-theme` all use it, so they take the same JSON and write the same file.
+ * It touches no page and no file. The package holds it only inside `theme.js` and `bin/theme.mjs`.
  *
  *   { "F": "16px", "scheme": "dark", "theme": "glass", "accent": "#0f766e", "neutral": "sage", "spacing": 2, "curvature": 0.5, "--control-margin-offset": "-3px" }
  *
@@ -155,9 +155,19 @@ export function designSystem({ constants, palettes, themes }) {
   }
 
   /** What the page's root carries for a design: the theme's name, the base theme's material and a scheme, where one is forced. */
-  const rootAttributes = (d, name) => Object.entries({ 'data-affine-theme': name, 'data-material': themeOf(d)?.material, 'data-theme': d.scheme }).filter(([, v]) => v).map(([k, v]) => `${k}="${v}"`).join(' ');
+  const attributes = (d, name) => Object.fromEntries(Object.entries({ 'data-affine-theme': name, 'data-material': themeOf(d)?.material, 'data-theme': d.scheme }).filter(([, v]) => v));
+  const rootAttributes = (d, name) => Object.entries(attributes(d, name)).map(([k, v]) => `${k}="${v}"`).join(' ');
   /** Why a theme of one's own cannot have this name, or ''. */
   const nameFault = (name) => (!/^[a-z][a-z0-9-]*$/.test(name) ? 'Use small letters, digits and hyphens, starting with a letter.' : themeList.some((t) => t.id === name) ? 'A theme of the system has this name.' : '');
+
+  /** An object as a design to write under a name, or an Error that names every fault: a page skips what does not fit and says so, a file for a project is whole or refused. */
+  function whole(object, name) {
+    const { design, faults } = read(object), wrong = nameFault(name);
+    if (!Object.keys(object).length) throw new Error('the design is empty: it names nothing to set');
+    if (wrong) throw new Error(`the id ${JSON.stringify(name)}: ${wrong}`);
+    if (faults.length) throw new Error(`the design holds what the tokens do not take:\n${faults.map((f) => `  ${f}`).join('\n')}`);
+    return design;
+  }
 
   /** A design as one stylesheet for a project: everything that differs from the defaults, the base theme's values too, so it needs the token files before it and nothing else. `made` says who wrote it. */
   function css(d, name, made) {
@@ -176,5 +186,5 @@ export function designSystem({ constants, palettes, themes }) {
    ${JSON.stringify(json(d)).replaceAll('*/', '*\\/')} */
 ${(bare.match(IMPORT) ?? []).map((i) => `${i}\n`).join('')}${block(root, [['font-size', `${d.F}px`], ...own])}${faces.map((f) => `${f}\n`).join('')}${castsMoved(d) ? block(`${root}, ${root} .scope, ${root} ui-tier`, casts(d)) : ''}`;
   }
-  return { defaults, kinds, families, familiesFor, themes: themeList, themeOf, themed, masterOf, base, effective, keep, stepsOf, castsMoved, casts, read, json, css, rootAttributes, nameFault };
+  return { defaults, kinds, families, familiesFor, themes: themeList, themeOf, themed, masterOf, base, effective, keep, stepsOf, castsMoved, casts, read, whole, json, css, attributes, rootAttributes, nameFault };
 }

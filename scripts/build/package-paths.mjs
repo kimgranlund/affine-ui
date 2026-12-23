@@ -10,13 +10,13 @@ export const packageName = (folder) => `@affine-ui/${folder}`;
 export const PACKAGES_DIR = 'dist/packages';
 /**
  * Where a repo file lands in the packages (D137), `[folder, path]` or null: kit/**.js and .css (not kit/test) in `kit` with the `kit/` dropped, so every relative import keeps its target; in `tokens` tokens/reset.css and tokens/fonts.css
- * and tokens/scale.js with its data at the root, each built tokens/tokens.<name>.css as `<name>.css` (geometry, color, color.srgb, motion, palettes) and each tokens/tokens.theme-<id>.css as `themes/<id>.css`. The one mapping the plan, the catalog's `load` specifiers, the prose
+ * and tokens/scale.js with its data, and tokens/theme.data.js, at the root, each built tokens/tokens.<name>.css as `<name>.css` (geometry, color, color.srgb, motion, palettes) and each tokens/tokens.theme-<id>.css as `themes/<id>.css`. The one mapping the plan, the catalog's `load` specifiers, the prose
  * of catalog.md and the loader table all take, so a path is renamed in one place.
  */
 export function packageLanding(path) {
   let m;
   if (/^kit\/.+\.(js|css)$/.test(path) && !path.startsWith('kit/test/')) return ['kit', path.slice(4)];
-  if (/^tokens\/(reset\.css|fonts\.css|scale(\.data)?\.js)$/.test(path)) return ['tokens', path.slice(7)];
+  if (/^tokens\/(reset\.css|fonts\.css|scale(\.data)?\.js|theme\.data\.js)$/.test(path)) return ['tokens', path.slice(7)];
   if ((m = /^tokens\/tokens\.theme-([\w-]+)\.css$/.exec(path))) return ['tokens', `themes/${m[1]}.css`];
   if ((m = /^tokens\/tokens\.([\w.]+)\.css$/.exec(path))) return ['tokens', `${m[1]}.css`];
   // compose (D225): the kernel at the root and its doors, all but the repo's world.mjs, whose place the package's generated world takes; never a test

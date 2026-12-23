@@ -1,7 +1,7 @@
 {
   "name": "@affine-ui/tokens",
   "version": "__VERSION__",
-  "description": "Start at @affine-ui/catalog/index.json. The Affine UI token stylesheets: every length a line of the font size, the colour scales, motion, themes and the page base. Stylesheets, the tokens as DTCG JSON (light.tokens.json and dark.tokens.json, for tools that read the W3C format), a function that makes a colour scale from one colour (scale.js), and one bin, affine-ui-theme, that turns a jig change set into a theme of your own.",
+  "description": "Start at @affine-ui/catalog/index.json. The Affine UI token stylesheets: every length a line of the font size, the colour scales, motion, themes and the page base. Stylesheets, the tokens as DTCG JSON (light.tokens.json and dark.tokens.json, for tools that read the W3C format), a function that makes a colour scale from one colour (scale.js), and a theme of your own from a design as JSON: themeCss (theme.js) in JavaScript, or the bin affine-ui-theme.",
   "author": "Kim Granlund",
   "license": "MIT",
   "repository": {
@@ -29,6 +29,8 @@
     "./all.css": "./all.css",
     "./scale.js": "./scale.js",
     "./scale.data.js": "./scale.data.js",
+    "./theme.js": "./theme.js",
+    "./theme.data.js": "./theme.data.js",
     "./light.tokens.json": "./light.tokens.json",
     "./dark.tokens.json": "./dark.tokens.json",
     "./themes/*": "./themes/*",
@@ -46,6 +48,8 @@
     "*.css",
     "scale.js",
     "scale.data.js",
+    "theme.js",
+    "theme.data.js",
     "*.tokens.json",
     "bin",
     "themes",

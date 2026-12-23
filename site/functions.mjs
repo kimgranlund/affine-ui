@@ -49,6 +49,7 @@ export const FUNCTION_GROUPS = [
   ] },
   { id: 'fn-color', modules: [
     { from: '@affine-ui/tokens/scale.js', src: 'tokens/scale.js', list: { colorScale: 'Twelve steps, their alphas and the text on step 9, for light and dark, from one colour. With `neutral`, the colour only tints a grey.', scaleCss: 'Writes a scale as the tokens the kit reads, for a stylesheet after the token files.', hexOf: 'An OKLCH colour as `#rrggbb`.' } },
+    { from: '@affine-ui/tokens/theme.js', src: 'tokens/theme.js', list: { themeCss: 'A design as a theme\'s stylesheet, the file `affine-ui-theme` writes. Throws an error that names every fault.', themeAttributes: 'What the page\'s root carries for that theme: its name, and a material or a scheme where the design has one.' } },
   ] },
   { id: 'fn-agent', modules: [
     { ...kit('agent.js'), list: { createAgent: 'Lets an agent read and operate the page\'s components, each step allowed or refused by your function.', agentTools: 'Its three tools as JSON Schema, for a model\'s API.', registerTools: 'Hands the tools to the browser\'s own agent, where it has one.' } },
@@ -93,7 +94,7 @@ export const FORMATS = [
   { name: 'Compose document file', at: '`affine-ui.compose/1`, a file you name', holds: '`format`, `ops`, `commands`, `digest`, `document` and `script`. The script is the record; the document is its result.', read: '`affine-ui-compose` and `open()`' },
   { name: 'Compose result', at: 'What each line returns', holds: '`ok`, `line` and `kind`, then `diff`, `steps` and `minted`, or `error` with a line that would have worked.', read: 'Your code, an agent' },
   { name: 'Compose registry', at: '`@affine-ui/compose/registry.json`', holds: '`commands` and `ops`: every command and primitive step, with its arguments as JSON Schema.', read: 'A tool that builds on Compose' },
-  { name: 'Design', at: 'A flat object, from the token editor, an agent or your hand', holds: '`F`, `theme`, `scheme`, the six colours, `spacing`, `curvature` and any constant.', read: '`affine-ui-theme`, the token editor' },
+  { name: 'Design', at: 'A flat object, from the token editor, an agent or your hand', holds: '`F`, `theme`, `scheme`, the six colours, `spacing`, `curvature` and any constant.', read: '`affine-ui-theme`, `themeCss()`, the token editor' },
   { name: 'Jig change set', at: '`jig.changeset/1`, from the jig or `theme export`', holds: '`base`, `context`, `changes` (each `home`, `from` and `to`) and `note`.', read: '`affine-ui-theme`, the jig' },
   { name: 'Element schema', at: '`@affine-ui/catalog/schemas/<tag>.schema.json`', holds: 'JSON Schema of `{ tag, attributes, children }` for one element.', read: 'A model\'s structured output' },
   { name: 'Element entry', at: '`@affine-ui/catalog/entries/<tag>.json`', holds: 'One element whole: props, parts, events, states, rules and examples.', read: 'An agent, on demand' },
@@ -122,7 +123,6 @@ export const PAYLOADS = {
 /** The roadmap, in the order suggested: functions that do not exist. Each says what today's code cannot do; none is decided. A row goes when its function is listed above. */
 export const ROADMAP_LEDE = 'Suggestions, most useful first. None of these exists yet, and none is decided.';
 export const ROADMAP = [
-  { name: '`themeCss(design)`', does: 'The same theme file from JavaScript.', why: '`scaleCss()` writes one scale; a whole theme is written only by the command.' },
   { name: '`tokenValues(size, constants)`', does: 'Every length as a number at a text size, with no browser.', why: 'A test, a native app or a drawing tool has to load a page to measure one.' },
   { name: '`affine-ui-validate --json`', does: 'The findings as data.', why: '`validate()` returns them, but the command prints sentences a script must read back.' },
   { name: '`affine-ui-compose --json`', does: 'A line\'s whole result as data.', why: 'The command and the MCP tools answer in text; only JavaScript sees the result.' },

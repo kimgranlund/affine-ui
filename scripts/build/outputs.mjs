@@ -10,7 +10,7 @@ import { colorSrgbFile, paletteFile, scaleDataFile } from './colour.mjs';
 import { THEMES, themeFile } from './themes.mjs';
 import { demoHtml, jigHtml } from './pages.mjs';
 import { catalogText } from './catalog-text.mjs';
-import { packageRows } from './packages.mjs';
+import { packageRows, themeDataFile } from './packages.mjs';
 import { at, read } from '../fs.mjs';
 import { PACKAGES, PACKAGES_DIR } from './package-paths.mjs';
 import { roadmapHtml, agentSystemHtml } from './record-pages.mjs';
@@ -30,6 +30,7 @@ export function outputs({ idx: haveIdx, cat: haveCat, data: haveData, assets: ha
     ['tokens/tokens.motion.css', () => tokenFile('motion')],
     ['tokens/tokens.palettes.css', () => paletteFile()],
     ['tokens/scale.data.js', () => scaleDataFile()],
+    ['tokens/theme.data.js', () => themeDataFile()],
     ...THEMES.map((t) => [`tokens/tokens.theme-${t.id}.css`, () => themeFile(t)]),
     ['jig/dist/jig.html', () => jigHtml()],
     ['demo/dist/demo.html', () => demoHtml({ registered: true })],
