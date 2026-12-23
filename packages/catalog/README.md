@@ -26,7 +26,7 @@ npx affine-ui-validate --fragment page.html
 
 It prints one `error` or `advice` line for each finding, with the element, the rule and what is wrong, then `0 errors, 0 advice` for markup that passes, and exits 0 with no error, 1 with an error, 2 if it could not run. `--fragment` reports neither `within` nor `needs-name`: validate a whole page, without it, to see those two. A document on stdin works too: `cat page.html | npx affine-ui-validate --fragment -`.
 
-For a script, `--json` prints one JSON object instead, with the same exit codes:
+For a script, `--json` prints one JSON object instead, with the same exit codes, here for a page whose button says `variant="loud"`:
 
 ```bash
 npx affine-ui-validate --fragment --json page.html

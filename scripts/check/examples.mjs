@@ -319,6 +319,7 @@ section('examples');
             if (r.status !== want) { problems.push(`${where} exits ${r.status}, not ${want}: ${(r.stderr || r.stdout).split('\n')[0]}`); continue; }
             // npm run prints its own two header lines first, which the filter drops
             if (want === 1) { const got = r.stdout.split('\n').filter((l) => !l.startsWith('> ')).join('\n').trim().replace('kit/catalog.json', 'catalog.json'); if (got !== brokenBlock) problems.push(`${where} prints other than the README's block`); }
+            else if (/ --json /.test(cmd)) { let ok = false; try { ok = JSON.parse(r.stdout).ok; } catch { /* no JSON */ } if (ok !== true) problems.push(`${where} prints no JSON object with ok: true`); }
             else if (!/^0 errors/m.test(r.stdout)) problems.push(`${where} prints ${JSON.stringify(r.stdout.split('\n').filter((l) => l && !l.startsWith('> '))[0])}, not "0 errors"`);
             else if (says) { const printed = (r.stdout.split('\n').find((l) => /^\d+ errors?, \d+ advice/.test(l)) ?? '').trim(); if (!printed || !text.includes(`\`${printed}\``)) problems.push(`${where} prints \`${printed}\` and the README quotes no such line`); }
           } else {
@@ -423,7 +424,7 @@ section('examples');
           ['a real package that is the wrong jsxImportSource (the tokens)', problemsOf('catalog', T.catalog.replace('jsxImportSource: "@affine-ui/kit"', 'jsxImportSource: "@affine-ui/tokens"')), [/jsxImportSource names @affine-ui\/tokens, which has no jsx-runtime export/]],
           ['an export the kit\'s prose gives a2ui.js that it does not have', problemsOf('kit', T.kit.replace('`createA2ui`', '`makeA2ui`')), [/says a2ui\.js exports makeA2ui/]],
           ['an export the kit\'s prose gives jsx.js that it does not have', problemsOf('kit', T.kit.replace('`For`, `mount`', '`For`, `render`')), [/says jsx\.js exports render/]],
-          ['an export the catalog\'s row gives its validator that it does not have', problemsOf('catalog', T.catalog.replace('(`parse`, `validate`, `report`)', '(`parse`, `check`, `report`)')), [/says bin\/validate\.mjs exports check/]],
+          ['an export the catalog\'s row gives its validator that it does not have', problemsOf('catalog', T.catalog.replace('(`parse`, `validate`, `findings`, `report`)', '(`parse`, `check`, `findings`, `report`)')), [/says bin\/validate\.mjs exports check/]],
           ['a file in a table\'s second cell that the package lacks', problemsOf('catalog', T.catalog.replace('`entries/ui-button.json`', '`entries/ui-buton.json`')), [/a table cell after the first names `entries\/ui-buton\.json`/]],
           ['a version written with a v that is not the package\'s', problemsOf('kit', `${T.kit}\nSince v0.39.0.\n`), [/the version v0\.39\.0 is not package\.json's/]],
           ['a count of "2 packages"', problemsOf('kit', `${T.kit}\nThe 2 packages.\n`), [/stale wording: a spelled count of packages/]],
