@@ -18,7 +18,7 @@ const STUB = `export const events = [];
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const child = (v) => v === null || v === undefined || v === false ? '' : v._html !== undefined ? v._html : v._r ? v.items.map((x, i) => child(v.row(x, i))).join('') : esc(v);
 export const html = (strings, ...values) => { let out = ''; strings.forEach((s, i) => { out += s; if (i >= values.length) return; const v = values[i], m = /\\s([.@]?[\\w:.-]+)=$/.exec(out);
-  if (!m || /<[^<>]*>[^<]*$/.test(out)) { out += child(v); return; }
+  if (!m || /<[^<>]*>[^<]*$/.test(out)) { if (/<(textarea|title|template)\\b[^>]*>(?:(?!<\\/\\1>)[^])*$/.test(out)) throw new Error('a hole where html.js has none'); out += child(v); return; }
   out = out.slice(0, -m[0].length);
   if (m[1][0] === '@') { events.push([m[1].slice(1), v]); return; }
   if (m[1] === '.defaultValue') { out += '\\u0000' + esc(v) + '\\u0000'; return; }

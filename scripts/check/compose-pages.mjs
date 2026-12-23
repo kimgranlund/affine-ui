@@ -362,7 +362,7 @@ const LIVE = `screen add @list "List" ; screen add @done "Done" ; state add @lis
 data set title "Tasks" ; data set rows [{"id":"a","label":"One"},{"id":"b","label":"Two"},{"id":"c","label":"Three"}]
 add h1 @h in @list ; bind @h text=title ; add ui-input @note in @list name=note aria-label="Note"
 add ul @ul in @list ; add li @row in @ul ; bind @row each=rows ; add span @label in @row ; bind @label text=$item.label ; add ui-button @open "Open" in @row
-state set @list busy @h "Saving" ; flow add @go from @open to @done`;
+add textarea @memo "first" in @list aria-label="Memo" ; state set @list busy @memo "second" ; state set @list busy @h "Saving" ; flow add @go from @open to @done`;
 
 /** A page that draws a module: the exported page's own head, its define scripts and its body gone, the module in it and `then` after. */
 const moduleHtml = (page, text, then) => page.replace(/\n\s*<script type="module" src="[^"]*"><\/script>/g, '').replace(/<body>[\s\S]*<\/body>/, '<body></body>').replace('</head>', () => `<script type="module">${text}\n${then}</script></head>`);
@@ -378,7 +378,7 @@ async function driveModule(context, base, html) {
     await pg.locator('ui-input').click(); await pg.keyboard.type('half a note');
     const f = await pg.evaluate(async () => {
       const out = [], tick = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))), rows = () => [...document.querySelectorAll('li')], labels = () => rows().map((r) => r.querySelector('span').textContent).join();
-      const [a, b, c] = rows(), input = document.querySelector('ui-input'), focus = document.activeElement;
+      const [a, b, c] = rows(), input = document.querySelector('ui-input'), focus = document.activeElement, memo = document.querySelector('textarea').value;
       if (!input.contains(focus) || input.value !== 'half a note') out.push(`before the update the field holds ${JSON.stringify(input.value)} and has ${input.contains(focus) ? '' : 'no '}focus`);
       window.screenDrawn.update({ title: 'More', rows: [{ id: 'c', label: 'Three!' }, { id: 'd', label: 'Four' }, { id: 'a', label: 'One' }] }); await tick();
       const now = rows();
@@ -389,6 +389,7 @@ async function driveModule(context, base, html) {
       if (document.querySelector('h1').textContent !== 'Saving' || labels() !== 'Three!,Four,One') out.push('the state was not drawn over the data given');
       if (document.querySelector('ui-input') !== input || input.value !== 'half a note' || document.activeElement !== focus) out.push('what was typed, or the focus, was lost');
       now[0].querySelector('ui-button').click();
+      if (memo !== 'first' || document.querySelector('textarea').value !== 'second') out.push(`the memo reads ${memo}, then ${document.querySelector('textarea').value}`);
       if (JSON.stringify(window.went) !== '[["done","c"]]') out.push(`the press went ${JSON.stringify(window.went)}`);
       window.screenDrawn.remove(); if (document.body.querySelector('*')) out.push('remove left elements');
       return out;
