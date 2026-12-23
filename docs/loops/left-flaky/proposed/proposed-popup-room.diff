@@ -1,0 +1,33 @@
+diff --git a/kit/test/popup-room.test.js b/kit/test/popup-room.test.js
+index f9922df3..f50647f9 100644
+--- a/kit/test/popup-room.test.js
++++ b/kit/test/popup-room.test.js
+@@ -190,14 +190,22 @@ for (const family of ['popover', 'hover-card', 'tooltip', 'menu']) {
+     const kit = (id) => new URL(`../components/${id}/${id}.define.js`, import.meta.url).href;
+     const frame = Object.assign(document.createElement('iframe'), { srcdoc: `<!doctype html>${pageSheets()}<script type="module">${['button', 'popover', 'hover-card', 'tooltip', 'menu', 'menu-item'].map((id) => `import '${kit(id)}';`).join('')} window.ready = true;</script><body><div class="scope" style="font-size:14px">${FAMILIES[family].markup('top:120px;left:40px;', 200)}</div>` });
+     frame.style.cssText = 'position:fixed;top:0;left:0;width:500px;height:520px;border:0';
++    // Each wait is on the frame's own condition, never on a time: a loaded machine took longer than the 1s the shared settle gives the open, and a closed popup's empty box read as above its anchor.
++    // The frame's load comes after its module scripts ran (the elements are defined); the open is the popup's own toggle; a new height is the frame's resize, after which the popup reads its room in the
++    // frame's next frame (core/popup.js, followRoom), so two of the frame's frames follow it.
++    const loaded = new Promise((res) => frame.addEventListener('load', res, { once: true }));
+     await mount('<div id="holder"></div>'); document.getElementById('holder').append(frame);
+-    await until(() => frame.contentWindow?.ready, 5000);
+-    const doc = frame.contentDocument, p = doc.getElementById('p'), t = doc.getElementById('t');
+-    p.open = true; await settle(p);
+-    eq(stands(p, t, 520), ['below', true], 'at 520px it fits below');
+-    frame.style.height = '300px'; await settle(p); await frames();
++    await loaded;
++    eq(frame.contentWindow.ready, true, 'the frame ran its modules');
++    const win = frame.contentWindow, doc = frame.contentDocument, p = doc.getElementById('p'), t = doc.getElementById('t');
++    const twoFrames = () => new Promise((res) => win.requestAnimationFrame(() => win.requestAnimationFrame(res)));
++    const toggled = () => new Promise((res) => p.addEventListener('toggle', res, { once: true }));
++    const resized = (h) => { const done = new Promise((res) => win.addEventListener('resize', res, { once: true })); frame.style.height = `${h}px`; return done; };
++    const opened = toggled(); p.open = true; await opened; await p.settled; await twoFrames();
++    eq([p.matches(':popover-open'), ...stands(p, t, 520)], [true, 'below', true], `at 520px it fits below (popup ${r(p).top}..${r(p).bottom}, anchor ${r(t).top}..${r(t).bottom})`);
++    await resized(300); await twoFrames(); await p.settled; await twoFrames();
+     eq([...stands(p, t, 300), p.scrollHeight > p.clientHeight], ['below', true, true], `at 300px (popup ${r(p).top}..${r(p).bottom}, anchor ${r(t).top}..${r(t).bottom})`);
+-    frame.style.height = '520px'; await settle(p); await frames();
++    await resized(520); await twoFrames(); await p.settled; await twoFrames();
+     eq([...stands(p, t, 520), p.scrollHeight > p.clientHeight, p.matches(':state(capped)')], ['below', true, false, false], 'back at 520px it is whole');
+   });
+ }
