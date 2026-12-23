@@ -158,6 +158,25 @@ await test('block-index: a mouse opens it after the delay (not at 100 ms, open b
   eq(open(f), CLOSED, 'closed after leaving both');
 });
 
+await test('block-index: a block put under a resting pointer opens nothing until the pointer moves, and keeps the focused row\'s preview', async () => {
+  const before = await fixture(), rest = mid(before.link('button'));
+  await drive([{ move: away() }, { move: rest }]);
+  before.w.remove();
+  await frames();
+  const f = await fixture();
+  eq(document.elementFromPoint(...rest)?.closest('tr')?.id, 'bi-r-button', 'the fixture: the new block\'s first row is under the pointer');
+  await wait(400);
+  eq(open(f), CLOSED, 'the page moved, not the person: nothing opens');
+  f.link('switch').focus();
+  f.w.style.paddingTop = '1px'; // the rows move under the pointer again
+  await wait(400);
+  eq(open(f), shown(f, 'switch'), 'the focused row keeps its preview');
+  await drive([{ move: [rest[0] + 3, rest[1]] }]);
+  await until(() => f.bi.previewRow?.id === 'bi-r-button', 1000);
+  eq(open(f), shown(f, 'button'), 'the first move on the row it rested on is pointing: its preview opens');
+  await drive([{ move: away() }]);
+});
+
 await test('block-index: a row hidden by visibility while a hover waits opens no preview (drawnOnPage, L-405)', async () => {
   const f = await fixture();
   await drive([{ move: away() }]);

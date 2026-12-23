@@ -52,9 +52,9 @@
  * Escape is the block's, in the bubble phase of the document: while a layer is open inside the preview (:popover-open or dialog[open]: a
  * popover, a dialog, a menu, a select's list) Escape is that layer's; with none, the first Escape closes only the preview, in a modal dialog
  * too. Opening: focus on a row's item (a key, a script or a press) at once, and reveals the whole row; a mouse or pen press on a row at once;
- * a mouse or pen resting on a row after `delay` ms, on a stage and floating alike. A pointerover made by a scroll under a resting pointer opens
- * nothing; entering the preview cancels any pending open and close. A touch opens nothing by hovering or pressing: the preview button does (a
- * click toggles it; the stylesheet draws the button only where the primary pointer cannot hover). The latest of these wins. After Escape the
+ * a mouse or pen resting on a row after `delay` ms, on a stage and floating alike. A pointerover made by a scroll, a change of layout or the
+ * block's own arrival under a resting pointer opens nothing until it moves; entering the preview cancels any pending open and close. A touch
+ * opens nothing by hovering or pressing: the preview button does (a click toggles it; the stylesheet draws the button only where the primary pointer cannot hover). The latest of these wins. After Escape the
  * next hover opens again. Closing with focus inside the preview by Escape or the button puts focus back on the row's item. Tab from the row
  * reaches the preview's controls and leaves past them: nothing traps. The controls come right after their row whatever stands between (a group
  * heading's link that is a Tab stop): Tab from the row goes to the first, Shift+Tab from the first back to the row, Tab from the last to the
@@ -122,7 +122,7 @@ export class BlockIndex extends UIElement {
   #query = '';
   /** Whether the open preview stands on the stage (true) or floats (false). */
   #staged = false;
-  /** Where the pointer last moved, in the viewport: a pointerover at the same point was made by a scroll under a resting pointer. */
+  /** Where the pointer last moved, in the viewport: a pointerover at the same point was made by the page moving under a resting pointer. '' until it moves: the block may have come under one. */
   #at = '';
   /** True while #close puts focus back on the row's item, so that focus does not open the preview again. */
   #refocusing = false;
@@ -200,7 +200,22 @@ export class BlockIndex extends UIElement {
     if (win) { this.listen(win, 'scroll', refit, { capture: true, passive: true }); this.listen(win, 'resize', refit, { passive: true }); }
     // The connection's end: the frame and the timers are dropped and the preview closes.
     this.effect(() => () => { frame?.(); this.#clearTimers(); this.#close(null); });
-    this.listen(this.ownerDocument, 'pointermove', (/** @type {PointerEvent} */ e) => { this.#at = `${e.clientX},${e.clientY}`; }, { capture: true });
+    /** The person points at something in the block: a row opens after the delay. */
+    const point = (/** @type {PointerEvent} */ e) => {
+      if (e.pointerType === 'touch') return;
+      // Into the preview: keep it, and open no row the pointer grazed on the way.
+      if (inPreview(e.target)) { this.#clearTimers(); return; }
+      const row = rowOf(e.target);
+      if (row && row === this.#row) { this.#clearTimers(); return; }
+      this.#openTimer?.();
+      if (row) this.#openTimer = this.#later(() => { if (this.isConnected && drawn(row)) this.#open(row, 'pointer'); }, this.delay);
+      else this.#leave();
+    };
+    this.listen(this.ownerDocument, 'pointermove', (/** @type {PointerEvent} */ e) => {
+      const first = !this.#at;
+      this.#at = `${e.clientX},${e.clientY}`;
+      if (first && e.target instanceof Node && this.contains(e.target)) point(e); // its pointerover came before it was known to move
+    }, { capture: true });
     // Escape in the bubble phase of the document, not dismiss.js's capture: a layer open inside the preview (a ui-select's list) takes
     // its Escape first and stops it. preventDefault keeps a modal dialog around the block open; its next Escape is the dialog's.
     this.listen(this.ownerDocument, 'keydown', (/** @type {KeyboardEvent} */ e) => {
@@ -233,16 +248,9 @@ export class BlockIndex extends UIElement {
     });
 
     this.listen(this, 'pointerover', (/** @type {PointerEvent} */ e) => {
-      if (e.pointerType === 'touch') return;
-      // Into the preview: keep it, and open no row the pointer grazed on the way.
-      if (inPreview(e.target)) { this.#clearTimers(); return; }
-      // A scroll under a resting pointer moves rows under it: that is not the person pointing (WebKit fires pointerover then).
-      if (`${e.clientX},${e.clientY}` === this.#at) return;
-      const row = rowOf(e.target);
-      if (row && row === this.#row) { this.#clearTimers(); return; }
-      this.#openTimer?.();
-      if (row) this.#openTimer = this.#later(() => { if (this.isConnected && drawn(row)) this.#open(row, 'pointer'); }, this.delay);
-      else this.#leave();
+      // A scroll or a change of layout under a resting pointer moves rows under it: that is not the person pointing (WebKit fires pointerover then).
+      if (!inPreview(e.target) && (!this.#at || `${e.clientX},${e.clientY}` === this.#at)) return;
+      point(e);
     });
     this.listen(this, 'pointerout', (/** @type {PointerEvent} */ e) => {
       if (e.pointerType === 'touch') return;
