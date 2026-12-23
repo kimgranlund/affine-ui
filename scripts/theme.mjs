@@ -1,48 +1,12 @@
 // A jig change set as a theme's stylesheet (D75, D171): the one place the repo's theme path and the tokens package's bin `affine-ui-theme` share their code.
-// It holds the elevation casts, a theme's stylesheet (`themeCss`), its faces and the change set as a theme (`themeFromChangeSet`), moved here from the old scripts/lib.mjs (L-284); and `themeFromSet`/`themeCli`,
+// It passes on the elevation casts (tokens/elevation/casts.js) and holds a theme's stylesheet (`themeCss`), its faces and the change set as a theme (`themeFromChangeSet`), moved here from the old scripts/lib.mjs (L-284); and `themeFromSet`/`themeCli`,
 // the bin's rules: the same functions over `data` (the token groups' constants, as `themeData()` in scripts/build/themes.mjs writes them), so an installed package needs no `.ts` and no repo (Node refuses a `.ts` under node_modules).
-// `build` bundles this file with token-schema.mjs into the tokens package's `bin/theme.mjs`; it imports no Node module, so the bin gives it the file reader and the two streams.
+// `build` bundles this file with token-schema.mjs into the tokens package's `bin/theme.mjs`; it imports no Node module, so the bin gives it the file reader, the two streams and `system()`, tokens/design.js over the package's files (that module reads a generated file, so a build could not import it from here).
 import { themeProblems } from './token-schema.mjs';
 import { stripCss } from './strip.mjs';
+import { elevationCasts } from '../tokens/elevation/casts.js';
 
-/**
- * The elevation group's casts (L-061, D82), after massimo-v4's packages/ui/src/shadows.ts: generated from the group's constants (`constants`, the manifest's, which `check` holds to elevation.css), never typed.
- * q = unit-share x M. A cast at height h (scale s, N key layers) is a contact layer, drop contact-drop x q, blur contact-blur x q, alpha contact / (1 + s), then key layers k = 1 to N,
- * drop y_k = 2s x q x ratio^(k - N), blur blur x y_k, spread -spread x y_k, alpha budget x (1 - decay) x decay^(k - 1) / (1 - decay^N), so the key alphas sum to the budget at every height.
- * A recess (inset-1, inset-2) is N inset layers, drop s x q x ratio^(k - N), blur blur x y_k, no spread, from the inset budget and decay. Every alpha is a light-dark() pair over the scheme's shade.
- * A length is `calc(<coefficient> * var(--control-margin))`; a coefficient and an alpha are printed at CAST_DIGITS significant digits (L-064): a shadow is paint and may be fractional (D82), and a double's own shortest form prints float noise (0.39999999999999997 for 0.4).
- *  Seven is the least that leaves every length coefficient as the formula gives it (0.03515625, 9/256, has seven), so only the alphas lose digits.
- * Returns derived entries `{ name, formula, note, layers }`, h0 to h5 then the insets; `layers` is the layer count a browser reads back. Throws on a missing or malformed constant.
- */
-/** The significant digits a cast prints each number at (L-064, D82). */
-export const CAST_DIGITS = 7;
-export function elevationCasts(constants) {
-  const c = Object.fromEntries(constants.map((k) => [k.name.replace(/^--elevation-/, ''), k.default]));
-  const num = (key) => { const v = Number(c[key]); if (c[key] === undefined || !Number.isFinite(v)) throw new Error(`the elevation group has no number --elevation-${key}`); return v; };
-  const shade = (scheme) => { const m = /^rgb\((\d+) (\d+) (\d+)\)$/.exec(c[`${scheme}-shade`] ?? ''); if (!m) throw new Error(`--elevation-${scheme}-shade is not rgb(r g b)`); return `${m[1]} ${m[2]} ${m[3]}`; };
-  const keysOf = (key) => { const n = num(key); if (!Number.isInteger(n) || n < 1) throw new Error(`--elevation-${key} is not a whole count of layers`); return n; };
-  const share = num('unit-share'), ratio = num('ratio'), blur = num('blur'), spread = num('spread');
-  const fig = (x) => Number(x.toPrecision(CAST_DIGITS));
-  const len = (k) => (k === 0 ? '0' : `calc(${fig(k)} * var(--control-margin))`);
-  const color = (a) => `light-dark(rgb(${shade('light')} / ${fig(a.light)}), rgb(${shade('dark')} / ${fig(a.dark)}))`;
-  const layer = (inset, y, b, sp, a) => `${inset ? 'inset ' : ''}0 ${len(y)} ${len(b)} ${len(sp)} ${color(a)}`;
-  const series = (scheme, budget, decay, n) => Array.from({ length: n }, (_, i) => (num(`${scheme}-${budget}`) * (1 - num(`${scheme}-${decay}`)) * num(`${scheme}-${decay}`) ** i) / (1 - num(`${scheme}-${decay}`) ** n));
-  const out = [{ name: '--elevation-h0', formula: 'none', note: 'h0 casts no shadow', layers: 0 }];
-  for (const h of ['h1', 'h2', 'h3', 'h4', 'h5']) {
-    const s = num(`${h}-scale`), n = keysOf(`${h}-keys`);
-    const light = series('light', 'budget', 'decay', n), dark = series('dark', 'budget', 'decay', n);
-    const layers = [layer(false, share * num('contact-drop'), share * num('contact-blur'), 0, { light: num('light-contact') / (1 + s), dark: num('dark-contact') / (1 + s) })];
-    for (let i = 0; i < n; i++) { const y = share * 2 * s * ratio ** (i + 1 - n); layers.push(layer(false, y, blur * y, -spread * y, { light: light[i], dark: dark[i] })); }
-    out.push({ name: `--elevation-${h}`, formula: layers.join(', '), note: `generated: a contact layer and ${n} key layers at scale ${s}`, layers: n + 1 });
-  }
-  for (const r of ['inset-1', 'inset-2']) {
-    const s = num(`${r}-scale`), n = keysOf(`${r}-keys`);
-    const light = series('light', 'inset-budget', 'inset-decay', n), dark = series('dark', 'inset-budget', 'inset-decay', n);
-    const layers = Array.from({ length: n }, (_, i) => { const y = share * s * ratio ** (i + 1 - n); return layer(true, y, blur * y, 0, { light: light[i], dark: dark[i] }); });
-    out.push({ name: `--elevation-${r}`, formula: layers.join(', '), note: `generated: ${n} inset layers at scale ${s}`, layers: n });
-  }
-  return out;
-}
+export { CAST_DIGITS, elevationCasts } from '../tokens/elevation/casts.js';
 /** The selector a theme's declarations sit under: the root only, since every colour role resolves on the root where it is declared (a role a region re-declares is not repainted). */
 export const themeSelector = (id) => `:root[data-affine-theme="${id}"]`;
 /** The steps a role scale's family sets, in color.css's order: 1 to 12, then a1 to a12; `-contrast` stays the colour group's (white on every scale, L-041). */
@@ -172,11 +136,25 @@ export function themeFromSet(set, { id, version, data }) {
 }
 /** The bin's CSS for a change set: `themeCss` of `themeFromSet`, with the bin's header. */
 export const themeFromSetCss = (set, { id, version, data }) => themeCss(themeFromSet(set, { id, version, data }), { groups: data.groups, src: null, origin: binOrigin(id, version) });
-const USAGE = 'affine-ui-theme <change-set.json> --id <id>\n  Writes the CSS of the constants a jig change set changed (and the elevation casts) to the standard output.\n  Link it after the token files and put data-affine-theme="<id>" on the root.';
+const USAGE = 'affine-ui-theme <file.json> --id <id>\n  Writes a theme as CSS to the standard output, from one of two files:\n  the token editor\'s JSON (sizes, colours, shadows, a base theme), or a jig change set (constants only).\n  Link it after the token files and put the attributes its first comment names on the root.';
 /**
- * The bin: `argv` its arguments, `io` { data, version, readText(path), out(text), err(text) }. Returns the exit code: 0 the CSS is written, 1 a refusal (a sentence on `err`).
+ * The CSS of a design, the token editor's flat JSON (tokens/design.js): `system()` gives `designSystem` over the package's own files. The editor skips what does not fit and says so; a file for a project is whole or refused, so every fault is named and nothing is written.
  */
-export function themeCli(argv, { data, version, readText, out, err }) {
+export function themeFromDesign(object, { id, version, system }) {
+  if (!id || typeof id !== 'string') throw new Error('give the theme an id: --id <id> (lower-case words joined by hyphens), the value of data-affine-theme on your page');
+  if (!Object.keys(object).length) throw new Error('the design is empty: it names nothing to set');
+  const sys = system(), wrong = sys.nameFault(id);
+  if (wrong) throw new Error(`the id ${JSON.stringify(id)}: ${wrong}`);
+  const { design, faults } = sys.read(object);
+  if (faults.length) throw new Error(`the design holds what the tokens do not take:\n${faults.map((f) => `  ${f}`).join('\n')}`);
+  return sys.css(design, id, `written by affine-ui-theme (@affine-ui/tokens ${version})`);
+}
+/** A flat object is a design; a list of changes, or anything a change set carries, is a change set, so a broken one is refused as one. */
+const isDesign = (o) => !!o && typeof o === 'object' && !Array.isArray(o) && !['$schema', 'changes', 'base', 'context', 'overrides'].some((k) => k in o);
+/**
+ * The bin: `argv` its arguments, `io` { data, version, system(), readText(path), out(text), err(text) }. Returns the exit code: 0 the CSS is written, 1 a refusal (a sentence on `err`).
+ */
+export function themeCli(argv, { data, version, system, readText, out, err }) {
   let id, file, help = false;
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -185,12 +163,12 @@ export function themeCli(argv, { data, version, readText, out, err }) {
     else if (a.startsWith('--id=')) id = a.slice(5);
     else if (a.startsWith('-') && a !== '-') { err(`affine-ui-theme has no ${a}\n${USAGE}\n`); return 1; }
     else if (file === undefined) file = a;
-    else { err(`one change set at a time: ${a} is a second file\n`); return 1; }
+    else { err(`one file at a time: ${a} is a second file\n`); return 1; }
   }
   if (help) { out(`${USAGE}\n`); return 0; }
-  if (file === undefined) { err(`give the change set's file\n${USAGE}\n`); return 1; }
+  if (file === undefined) { err(`give the design's or the change set's file\n${USAGE}\n`); return 1; }
   let set;
   try { set = JSON.parse(readText(file)); } catch (e) { err(`cannot read ${file} as JSON: ${e.code ?? e.message}\n`); return 1; }
-  try { out(themeFromSetCss(set, { id, version, data })); } catch (e) { err(`${e.message}\n`); return 1; }
+  try { out(isDesign(set) ? themeFromDesign(set, { id, version, system }) : themeFromSetCss(set, { id, version, data })); } catch (e) { err(`${e.message}\n`); return 1; }
   return 0;
 }

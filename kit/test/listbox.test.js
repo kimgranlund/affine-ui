@@ -555,3 +555,20 @@ await test('ui-listbox: inside an ancestor that writes --popup-content it never 
   l.style.setProperty('--listbox-width', '211px'); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); await l.settled;
   near(widthOf(l), 211, 'a page\'s --listbox-width is its width');
 });
+
+// The nightly check of 2026-12-22 (issue 92): the width was read again only when the change of `flush` changed the listbox's height, and then a frame late.
+// So: at a height the page sets, where nothing else would read it again, and by its microtasks alone, before a frame.
+await test('ui-listbox: flush set or taken away reads its width again at once, at a height the page sets too', async () => {
+  // A row with an icon: its start is the icon's cell in both, so flush, which takes the listbox's padding, narrows it (a row of text alone keeps its text 2M from the edge, and its width).
+  const rows = opts([['a', '<ui-icon name="check"></ui-icon>A row with an icon'], ['b', 'Row']]);
+  const root = await mount(`<div class="scope" style="font-size:14px"><ui-listbox id="l" aria-label="L" style="height:200px">${rows}</ui-listbox><ui-listbox id="f" aria-label="F" style="height:200px" flush>${rows}</ui-listbox></div>`);
+  const frames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  const l = root.querySelector('#l'), f = root.querySelector('#f');
+  await frames(); await l.settled; await f.settled;
+  const plain = widthOf(l), flush = widthOf(f);
+  if (!(Math.abs(plain - flush) > 1)) throw new Error(`the two widths differ, or this proves nothing: ${plain} and ${flush}`);
+  l.setAttribute('flush', ''); f.flush = false;
+  await l.settled; await f.settled;
+  near(widthOf(l), flush, 'flush set as an attribute: the width of a listbox made flush');
+  near(widthOf(f), plain, 'flush taken away as a property: the width of one that never was');
+});

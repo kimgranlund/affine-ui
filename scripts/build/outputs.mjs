@@ -6,7 +6,7 @@ import { index } from './registries.mjs';
 import { catalog, catalogJson } from './catalog.mjs';
 import { siteAssets, siteData, siteHtml, sitePages } from './site-data.mjs';
 import { tokenFile } from './tokens.mjs';
-import { colorSrgbFile, paletteFile } from './colour.mjs';
+import { colorSrgbFile, paletteFile, scaleDataFile } from './colour.mjs';
 import { THEMES, themeFile } from './themes.mjs';
 import { demoHtml, jigHtml } from './pages.mjs';
 import { catalogText } from './catalog-text.mjs';
@@ -29,6 +29,7 @@ export function outputs({ idx: haveIdx, cat: haveCat, data: haveData, assets: ha
     ['tokens/tokens.color.srgb.css', () => colorSrgbFile()],
     ['tokens/tokens.motion.css', () => tokenFile('motion')],
     ['tokens/tokens.palettes.css', () => paletteFile()],
+    ['tokens/scale.data.js', () => scaleDataFile()],
     ...THEMES.map((t) => [`tokens/tokens.theme-${t.id}.css`, () => themeFile(t)]),
     ['jig/dist/jig.html', () => jigHtml()],
     ['demo/dist/demo.html', () => demoHtml({ registered: true })],

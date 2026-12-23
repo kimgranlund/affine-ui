@@ -1,0 +1,72 @@
+/* The page's own layout. Wide, the shell fills the window with its sidebar docked, and the sidebar's body and main scroll on their own. */
+body { margin: 0; }
+.kit-layer[hidden], .kit-grid > [hidden], .ed-row[hidden] { display: none !important; }
+shell-app {
+  --shell-app-breakpoint: 0px;
+  --shell-app-dock-width: calc(var(--layout-sidebar-width) * 1.5);
+  --shell-app-min-height: 0;
+  height: 100dvh;
+}
+.ed-title { justify-content: space-between; }
+shell-app-sidebar > [data-part="head"] { --field-label-column: calc(2.75 * var(--control-height)); }
+#ed-body { --field-label-column: calc(3.75 * var(--control-height)); --disclosure-panel-padding-inline-start: var(--control-text-edge); --disclosure-panel-padding-inline-end: var(--control-text-edge); --disclosure-panel-padding-block-end: var(--levels-group-gap); }
+/* The caret closes the row, so a group's title starts where its rows' labels do; the row's ground reaches one text edge past them. */
+#ed-body ui-disclosure { --disclosure-caret-margin-inline: auto var(--control-margin); --disclosure-summary-padding-inline: var(--control-text-edge) calc(var(--control-margin) + var(--control-slot) + var(--control-gutter)); margin-inline: calc(-1 * var(--control-text-edge)); }
+:is(#ed-groups, #ed-colours) [data-part="panel"] > ui-stack { padding-block-start: var(--control-margin); }
+.ed-size { display: grid; grid-template-columns: minmax(0, 1fr) calc(2.75 * var(--control-height)); gap: var(--control-row-gap); align-items: center; }
+.ed-size > ui-field { min-width: 0; --slider-width: 100%; }
+#ed-body { display: grid; gap: var(--levels-group-gap); align-content: start; }
+
+/* A constant: its name and value on one row, and the reset's place held so the value never moves. */
+.ed-row { display: grid; grid-template-columns: minmax(0, 1fr) var(--control-height); gap: var(--control-margin); align-items: start; }
+.ed-row > ui-button { visibility: hidden; }
+.ed-row[data-changed] > ui-button { visibility: visible; }
+/* A colour: its family, a swatch that takes any colour, and its reset. */
+.ed-colour { grid-template-columns: minmax(0, 1fr) var(--control-height) var(--control-height); }
+.ed-swatch { appearance: none; box-sizing: border-box; width: var(--control-height); height: var(--control-height); padding: 0; border: var(--control-border) solid var(--color-edge); border-radius: var(--radius-control); background: none; overflow: hidden; cursor: pointer; }
+.ed-swatch::-webkit-color-swatch-wrapper { padding: 0; }
+.ed-swatch::-webkit-color-swatch { border: 0; border-radius: 0; }
+.ed-swatch::-moz-color-swatch { border: 0; border-radius: 0; }
+.ed-swatch:focus-visible { outline: var(--color-focus-ring); outline-offset: 2px; }
+.ed-dot { display: inline-block; width: 1em; height: 1em; border-radius: 50%; vertical-align: middle; }
+/* A master: a slider, where it stands and its reset. */
+.ed-master { grid-template-columns: minmax(0, 1fr) calc(1.5 * var(--control-height)) var(--control-height); align-items: baseline; --field-label-column: calc(2.5 * var(--control-height)); --slider-width: 100%; }
+.ed-out { text-align: end; font-size: var(--type-label); font-variant-numeric: tabular-nums; color: var(--color-muted); }
+/* The reason stays the field's description; it is shown at the foot of the sidebar, so a row keeps its height. An error is shown in place. */
+.ed-row > ui-field:not([error]) > [data-part="help"] { display: none; }
+.ed-help { display: grid; gap: var(--control-margin); align-content: start; height: calc(4 * var(--control-height)); overflow: auto; border-block-start: var(--control-border) solid var(--color-line); padding-block-start: var(--levels-group-gap); }
+.ed-help code { font-size: var(--type-label); overflow-wrap: anywhere; }
+
+shell-app > .kit-head { height: auto; padding-block: var(--levels-group-gap); display: grid; gap: var(--levels-group-gap); align-items: center; min-width: 0; }
+.kit-nav { display: flex; flex-wrap: wrap; align-items: center; gap: var(--control-row-gap); }
+.kit-nav > ui-input { flex: 0 1 16em; }
+#kit-jump { display: flex; flex-wrap: wrap; gap: var(--control-margin); }
+#kit-sizes [data-line] { display: block; font-size: var(--type-label); color: var(--color-muted); white-space: nowrap; }
+
+/* Main is the kit's own scope: it carries the edited constants, the theme, the scheme and the material, and paints its own ground.
+   editor.js gives it a copy of the colour tokens under #kit, so the colour roles resolve here and the sidebar keeps the defaults. */
+shell-app > main#kit { position: relative; align-self: stretch; overflow: auto; background: var(--color-mid); color: var(--color-ink); font-family: var(--type-font-body); }
+.kit-probes { position: absolute; inset: 0 auto auto 0; width: 0; height: 0; overflow: hidden; visibility: hidden; }
+.kit-items { display: grid; gap: var(--levels-dialog-padding); }
+.kit-layer { display: grid; gap: var(--control-row-gap); scroll-margin-block-start: var(--page-margin); }
+.kit-layer > header { display: flex; align-items: center; gap: var(--control-row-gap); }
+/* Packed columns: editor.js gives each card its column once, and as many rows of 4px as it is tall, so a card keeps its column while you edit. */
+.kit-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22em), 1fr)); column-gap: var(--control-row-gap); grid-auto-rows: 4px; grid-auto-flow: dense; align-items: start; }
+.kit-ex { display: grid; gap: var(--control-margin); min-width: 0; }
+.kit-ex > header { display: flex; align-items: center; justify-content: space-between; gap: var(--control-row-gap); }
+/* Each example is its own containing block, so an open dialog, drawer or toast stays in its card. Those give it no height of their own. */
+.kit-ex > [data-part="specimen"] { min-width: 0; max-height: 28em; overflow: auto; contain: layout paint; }
+.kit-ex > [data-part="specimen"]:has(> dialog[open]) { height: 16em; }
+.kit-ex > [data-part="specimen"]:has(> .toasts) { height: calc(var(--control-height) * 4); --pattern-toast-max-width: calc(100% - 2 * var(--page-margin)); }
+.kit-ex > [data-part="specimen"]:has(> hr) { padding-block: var(--control-margin); }
+
+/* A phone: one column that scrolls as a page, the pinned controls first and the constants behind a button. */
+@media (width < 48em) {
+  shell-app, shell-app:has(> shell-app-sidebar) { display: block; height: auto; }
+  shell-app > shell-app-sidebar { position: static; max-height: none; border-inline-end: 0; }
+  shell-app-sidebar > [data-part="head"] { padding-block-end: var(--levels-group-gap); }
+  shell-app-sidebar:not([data-open]) > #ed-body, .ed-help { display: none; }
+  shell-app > main#kit { overflow: clip; }
+}
+@media (width >= 48em) { .ed-narrow { display: none; } }
+@media (height < 40em) { .ed-help { display: none; } }
