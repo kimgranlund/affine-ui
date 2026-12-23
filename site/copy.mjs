@@ -14,6 +14,7 @@ export const LAYERS = {
   materials: 'What a surface is made of, set by the nearest data-material: its relief takes a ground, an edge, a cast and a backdrop from it, and no box moves.',
   themes: 'Named sets of the system\'s inputs, each built into a stylesheet of its own: colour families, a material, and any constant a theme changes.',
   compose: 'A design as a document, changed one line at a time: every command of `@affine-ui/compose`, from its registry, with the function the typed API gives it.',
+  functions: 'The commands and functions the packages give, the shapes data travels in, and what could come next.',
   prototypes: 'Trials of an idea on the kit, before it is decided: none is part of the system, and nothing here depends on one.',
 };
 
@@ -53,6 +54,7 @@ export const TABS = [
   { label: 'Materials', path: '/materials', under: ['materials'] },
   { label: 'Themes', path: '/themes', under: ['themes'] },
   { label: 'Compose', path: '/compose', under: ['compose'] },
+  { label: 'Functions', path: '/functions', under: ['functions'] },
   { label: 'Stories', path: '/stories', under: ['stories'] },
   { label: 'Prototypes', path: '/prototypes', under: ['prototypes'] },
 ];
@@ -71,7 +73,7 @@ export const FRAMED = {
  *  lighting: none or lit (a rim and a cast); transmission: opaque (no backdrop filter), frosted (the strongest blur) or clear (a weaker blur, bent at the rim by kit/core/lens.js in Chromium); delineation: fill (a ground) or line (a transparent ground, one line). `what` is the sentence the Materials tab prints. */
 export const MATERIAL_SETTINGS = {
   flat: { lighting: 'none', transmission: 'opaque', delineation: 'fill', what: 'Colour only: every surface draws its own ground and edge, and nothing casts.' },
-  physical: { lighting: 'lit', transmission: 'opaque', delineation: 'fill', what: 'One light from the top left: a rim, lit along the top and left, and a cast on what is lifted or floats, a well in what is flush.' },
+  physical: { lighting: 'lit', transmission: 'opaque', delineation: 'fill', what: 'One light from the top left: a rim, lit along the top and left, and a cast on what is lifted or floats, a well in what is flush; on the dark ground a faint sheen along the top edge.' },
   'liquid-glass': { lighting: 'lit', transmission: 'clear', delineation: 'fill', what: 'A clear pane lit from the top left over a slight, saturated blur on what is lifted or floats, its edge bending what is behind it where the browser draws a lens (Chromium); what holds text stays solid.' },
   'frosted-glass': { lighting: 'lit', transmission: 'frosted', delineation: 'fill', what: 'A frosted pane with a lit rim over a strong blur on what is lifted or floats; what holds text stays solid.' },
   outline: { lighting: 'none', transmission: 'opaque', delineation: 'line', what: 'No ground and no cast: one line round what is lifted or flush, and round what floats on its own ground.' },

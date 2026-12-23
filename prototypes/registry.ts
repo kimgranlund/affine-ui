@@ -76,6 +76,13 @@ export const prototypes: Prototype[] = [
     status: 'trial',
     date: '2026-12-15',
   },
+  {
+    id: 'token-editor',
+    name: 'Token editor',
+    summary: 'Every constant of the token groups in one editable list, or pasted as JSON, with a theme, a scheme and F, applied on the root, and every example of every component, pattern and block drawn below from it.',
+    status: 'trial',
+    date: '2026-12-22',
+  },
 ];
 
 export default prototypes;
