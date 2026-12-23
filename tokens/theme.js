@@ -9,7 +9,7 @@
  *   for (const [name, value] of Object.entries(themeAttributes(design))) document.documentElement.setAttribute(name, value);
  *
  * What a design holds is in design.js and the package's README. Both functions take a design whole or throw an Error that names every fault, one a line.
- * The package's copy is this file with design.js in it; theme.data.js (the constants, the color families and the themes) and scale.js stay files of their own.
+ * It reads theme.data.js, which the build writes: the constants, the color families and the themes.
  */
 import { designSystem } from './design.js';
 import { CONSTANTS, FAMILIES, THEMES, VERSION } from './theme.data.js';

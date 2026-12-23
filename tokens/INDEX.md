@@ -17,7 +17,9 @@ tokens.palettes.css        GENERATED, optional: every family of color/source/rad
 scale.js                   SOURCE: colorScale(color), a whole scale from one colour, and scaleCss, which writes it as tokens; the package ships it
 design.js                  SOURCE: a design as one flat JSON object, checked and written as a theme's CSS, for `affine-ui-theme` theme.js and a page that edits one; the package ships it inside those two
 theme.js                   SOURCE: themeCss(design), a design as a theme's CSS from JavaScript, and themeAttributes, what the root carries; the package ships it
-theme.data.js              GENERATED: the constants, families and themes theme.js reads. Never edit.
+values.js                  SOURCE: tokenValues(size, constants), every length as a number at a font size, with no browser; the package ships it
+calc.js                    SOURCE: a formula's value (calc, max, min, clamp, var), for values.js and the DTCG files
+theme.data.js              GENERATED: the constants, formulas, families and themes theme.js and values.js read. Never edit.
 scale.data.js              GENERATED: each family's steps as numbers, for scale.js. Never edit.
 themes/                    SOURCE: theme.ts (the shape), registry.ts, <id>.theme.ts; each built into tokens.theme-<id>.css, GENERATED
 ```

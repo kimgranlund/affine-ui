@@ -178,7 +178,7 @@ section('packages');
   // What the expected scripts import, transitively: a class file, a base or a shared helper is named by the file that needs it, never by a glob. The runtime's expected set takes it in, so each such file must exist too.
   const closureOf = {};
   const GEN = (name, p) => p === 'llms.txt' || byPackage(name, {
-    tokens: () => p === 'registry.json' || p === 'all.css' || p === 'CHANGELOG.md' || p === THEME_BIN || p === 'theme.js' || dtcgFiles().includes(p) || p.startsWith('groups/'),
+    tokens: () => p === 'registry.json' || p === 'all.css' || p === 'CHANGELOG.md' || p === THEME_BIN || p === 'design.js' || dtcgFiles().includes(p) || p.startsWith('groups/'),
     kit: () => ['registry.json', 'core/loader.data.js', 'jsx-runtime.js', 'jsx-dev-runtime.js', 'elements.d.ts', 'react.d.ts', 'CHANGELOG.md'].includes(p),
     icons: () => ['registry.json', 'LICENSE', 'CHANGELOG.md'].includes(p),
     catalog: () => p !== 'bin/validate.mjs' && p !== 'package.json' && p !== 'README.md',
@@ -186,7 +186,7 @@ section('packages');
   })();
   // The repo file a package file is copied from (a generated one names package.json, a file that exists).
   const sourceFor = (name, p) => (GEN(name, p) ? 'package.json' : byPackage(name, {
-    tokens: () => (/^themes\//.test(p) ? `tokens/tokens.theme-${p.slice(7, -4)}.css` : /^(reset|fonts)\.css$/.test(p) || SCALE_FILES.includes(p) || p === 'theme.data.js' ? `tokens/${p}` : `tokens/tokens.${p}`),
+    tokens: () => (/^themes\//.test(p) ? `tokens/tokens.theme-${p.slice(7, -4)}.css` : /^(reset|fonts)\.css$/.test(p) || SCALE_FILES.includes(p) || THEME_FILES.includes(p) ? `tokens/${p}` : `tokens/tokens.${p}`),
     kit: () => `kit/${p}`,
     icons: () => { const m = /^([a-z]+)\/(.+)\.js$/.exec(p); if (!m) throw new Error(`${p} is no module of the icons package`); return `node_modules/@phosphor-icons/core/assets/${m[1]}/${assetFile(m[2], m[1])}`; },
     catalog: () => (p === 'bin/validate.mjs' ? 'scripts/validate.mjs' : p),
@@ -216,7 +216,7 @@ section('packages');
     const lacks = [...expected[name]].filter((p) => !disk.includes(p));
     const sourceOf = (p) => sourceFor(name, p);
     const unsourced = [...expected[name]].filter((p) => !existsSync(at(sourceOf(p))));
-    check(expected[name].size > byPackage(name, { tokens: 25, icons: 4000, kit: 200, catalog: 100, compose: 15 }) && !lacks.length && !unsourced.length, `${name}: it holds each of the ${expected[name].size} files the sources name (${byPackage(name, { tokens: 'the page base, the three system files and the optional ones, a file per registered theme and per token group, all.css, the scale function, the theme function, the two DTCG files', kit: "every load path of the index, kit/core, each component's class, define file and stylesheet, the JSX runtimes, the two type files", icons: 'one module for each icon of each weight in the installed Phosphor assets, registry.json and the LICENSE', catalog: 'every registry and manifest, choices, a2ui, the two manifest type files, each theme file, the catalog and the validator', compose: 'every module of compose/, its three doors and its generated world' })}), which the plan did not choose`, lacks.length ? `missing ${lacks.slice(0, 6).join(', ')}${lacks.length > 6 ? ` and ${lacks.length - 6} more` : ''}: a path was dropped from packagePlan (scripts/build/packages.mjs)` : `the expectation names ${unsourced.slice(0, 4).join(', ') || 'too few files'}, which no source holds`);
+    check(expected[name].size > byPackage(name, { tokens: 25, icons: 4000, kit: 200, catalog: 100, compose: 15 }) && !lacks.length && !unsourced.length, `${name}: it holds each of the ${expected[name].size} files the sources name (${byPackage(name, { tokens: 'the page base, the three system files and the optional ones, a file per registered theme and per token group, all.css, the scale function, the theme and value functions, the two DTCG files', kit: "every load path of the index, kit/core, each component's class, define file and stylesheet, the JSX runtimes, the two type files", icons: 'one module for each icon of each weight in the installed Phosphor assets, registry.json and the LICENSE', catalog: 'every registry and manifest, choices, a2ui, the two manifest type files, each theme file, the catalog and the validator', compose: 'every module of compose/, its three doors and its generated world' })}), which the plan did not choose`, lacks.length ? `missing ${lacks.slice(0, 6).join(', ')}${lacks.length > 6 ? ` and ${lacks.length - 6} more` : ''}: a path was dropped from packagePlan (scripts/build/packages.mjs)` : `the expectation names ${unsourced.slice(0, 4).join(', ') || 'too few files'}, which no source holds`);
     // The ceiling (L-212): the sources' set above is a floor; every file the package holds is also named by it or by this short list, each with its reason, so a scratch file, an unregistered theme file, a stray manifest or an unimported file in kit/core (named only by an import of a shipped file or by CORE_PUBLIC) cannot ship.
     {
       const allowed = ALLOWED_EXTRA[name];
