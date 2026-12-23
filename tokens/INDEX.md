@@ -14,6 +14,8 @@ tokens.motion.css          GENERATED: the motion group. Never edit.
 reset.css                  SOURCE: the page base (font, background, colour, the body's line height and a scope's); loads alone
 fonts.css                  SOURCE: optional, loads Inter Tight and IBM Plex Mono from Google Fonts and wires type roles to them
 tokens.palettes.css        GENERATED, optional: every family of color/source/radix/. Never edit.
+scale.js                   SOURCE: colorScale(color), a whole scale from one colour, and scaleCss, which writes it as tokens; the package ships it
+scale.data.js              GENERATED: each family's steps as numbers, for scale.js. Never edit.
 themes/                    SOURCE: theme.ts (the shape), registry.ts, <id>.theme.ts; each built into tokens.theme-<id>.css, GENERATED
 ```
 

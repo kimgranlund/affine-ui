@@ -410,6 +410,13 @@ for (const file of ['tokens.geometry.css', 'tokens.color.css', 'tokens.color.srg
     check(scales.length === 31 && same(names, want), `tokens/tokens.palettes.css holds the ${scales.length} families of the source: 1 to 12, a1 to a12 and 050 to 950 each (${names.length} names)`, diff(names, want).slice(0, 300));
   }
 }
+// a scale from one color (tokens/scale.js): its Node tests, with color maths of their own
+{
+  const { spawnSync } = await import('node:child_process');
+  const t = spawnSync(process.execPath, ['--test', '--test-reporter=tap', at('scripts/test/scale.test.mjs')], { encoding: 'utf8' });
+  const passed = /^# pass (\d+)/m.exec(t.stdout)?.[1] ?? '0';
+  check(t.status === 0 && passed !== '0', `tokens/scale.js: step 9 is the color given, every step is inside Display P3, an alpha step lies on the ground as its step does, a family's own color gives that family back, and what is no color throws (${passed} Node tests)`, `node --test scripts/test/scale.test.mjs: ${(t.stdout + t.stderr).split('\n').filter((l) => /not ok|Error|assert/.test(l)).slice(0, 6).join('; ')}`);
+}
 // Passed through (D74): every value of tokens.palettes.css and of each semantic scale in color.css is the source file's own `css` for that step and mode, read here from the JSON
 // (not from paletteFile or colorDefaults) and compared with the files as they are on disk. The fixture changes one value of each file in memory and must be caught.
 {

@@ -47,6 +47,9 @@ export const FUNCTION_GROUPS = [
     { ...kit('lens.js'), list: { startLens: 'Draws the liquid glass bend behind surfaces of a material.', lensSupported: 'Whether this browser can draw it.' } },
     { ...kit('specimens.js'), list: { fitSpecimens: 'Marks which figures of a `div.specimens` need a whole row.' } },
   ] },
+  { id: 'fn-color', modules: [
+    { from: '@affine-ui/tokens/scale.js', src: 'tokens/scale.js', list: { colorScale: 'Twelve steps, their alphas and the text on step 9, for light and dark, from one colour. With `neutral`, the colour only tints a grey.', scaleCss: 'Writes a scale as the tokens the kit reads, for a stylesheet after the token files.', hexOf: 'An OKLCH colour as `#rrggbb`.' } },
+  ] },
   { id: 'fn-agent', modules: [
     { ...kit('agent.js'), list: { createAgent: 'Lets an agent read and operate the page\'s components, each step allowed or refused by your function.', agentTools: 'Its three tools as JSON Schema, for a model\'s API.', registerTools: 'Hands the tools to the browser\'s own agent, where it has one.' } },
     { ...kit('a2ui.js'), list: { createA2ui: 'Turns A2UI component JSON into the kit\'s markup, with a note for each thing left out.' } },
@@ -117,9 +120,8 @@ export const PAYLOADS = {
 /** The roadmap, in the order suggested: functions that do not exist. Each says what today's code cannot do; none is decided. A row goes when its function is listed above. */
 export const ROADMAP_LEDE = 'Suggestions, most useful first. None of these exists yet, and none is decided.';
 export const ROADMAP = [
-  { name: '`colorScale(color)`', does: 'Twelve steps and their alphas, light and dark, from one brand colour.', why: 'The token editor works a scale out for itself; no package gives one.' },
   { name: '`affine-ui-theme design.json`', does: 'Takes the token editor\'s JSON, colours and shadows included.', why: 'The command reads jig change sets and refuses colours, so a finished theme can only be copied from the editor.' },
-  { name: '`themeCss(design)`', does: 'The same theme file from JavaScript.', why: 'The tokens package exports files only: its theme code is reached through the command.' },
+  { name: '`themeCss(design)`', does: 'The same theme file from JavaScript.', why: '`scaleCss()` writes one scale; a whole theme is written only by the command.' },
   { name: '`tokenValues(size, constants)`', does: 'Every length as a number at a text size, with no browser.', why: 'A test, a native app or a drawing tool has to load a page to measure one.' },
   { name: '`affine-ui-validate --json`', does: 'The findings as data.', why: '`validate()` returns them, but the command prints sentences a script must read back.' },
   { name: '`affine-ui-compose --json`', does: 'A line\'s whole result as data.', why: 'The command and the MCP tools answer in text; only JavaScript sees the result.' },
