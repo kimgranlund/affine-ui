@@ -60,7 +60,7 @@ export default defineBlock({
   ],
   states: [
     { name: "open", means: "The dialog is open.", reach: "open(), the trigger, the shortcut, or the author's open attribute on the dialog; closed by close(), a command, Escape on empty text, the close part or the backdrop", drive: { keys: ["Enter", "ArrowDown"], start: "ui-button[data-part=\"trigger\"]" } },
-    { name: "caret-focus", means: "While the palette is open and its field can be typed in: the field draws no focus ring, the caret shows where focus is (the user, 2026-11-27: \"don't use focus rect on input field focus\"); the conformance gate takes a focused editable element inside it as drawn focus. A read-only field has no caret, so the state is off and the field draws the combobox's own ring.", reach: "as open", drive: { keys: ["Enter", "ArrowDown"], start: "ui-button[data-part=\"trigger\"]" } },
+    { name: "caret-focus", means: "While the palette is open and its field can be typed in: the field draws no focus ring, the caret shows where focus is (the user, 2026-11-27: \"don't use focus rect on input field focus\"); the conformance gate takes focus on the state's field, the first text part, input or textarea inside it while that is editable, as drawn focus. A read-only field has no caret, so the state is off and the field draws the combobox's own ring.", reach: "as open", drive: { keys: ["Enter", "ArrowDown"], start: "ui-button[data-part=\"trigger\"]" } },
     { name: "empty", means: "The dialog is open and no command is shown: the empty part is drawn in the list's place.", reach: "typing, or a filter, that leaves no command shown" },
   ],
   provides: [],

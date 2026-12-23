@@ -10,6 +10,7 @@ import '../components/menu/menu.define.js';
 import '../components/menu-item/menu-item.define.js';
 import '../components/calendar/calendar.define.js';
 import '../components/date-picker/date-picker.define.js';
+import { followRoom } from '../core/popup.js';
 import { eq, test, mount, until, pageSheets } from './harness.js';
 
 const r = (el) => el.getBoundingClientRect();
@@ -284,4 +285,25 @@ await test('popup-room: a list scrolled inside a capped popover keeps its place 
   const at = list.scrollTop;
   document.getElementById('n').firstChild.data = 'Two'; await frames(); await frames();
   near(list.scrollTop, at, 'the list, scrolled to its end, after a read');
+});
+
+// The nightly check of 2026-12-22 (issue 92): a submenu's chevron was read before its menu took its place. The submenu's own frame was already waiting when the window resized, so its read
+// ran first, and WebKit places a submenu by where its menu stood before the menu is marked. The followers here are made innermost first, and the popups
+// written innermost first, each elsewhere than its trigger (as a tooltip's may be), so an order by who asked first, or by the document, fails in every engine.
+await test('popup-room: popups whose triggers are inside popups are read outermost first, whoever asked first; one stopped by a read before it is not read, and one whose read throws keeps none from its own', async () => {
+  await mount('<div><i id="to-a">.</i><div id="c" popover="manual">C</div><div id="b" popover="manual">B<i id="to-c">.</i></div><div id="a" popover="manual">A<i id="to-b">.</i></div></div>');
+  const log = [], stops = {}, act = {};
+  for (const id of ['a', 'b', 'c']) document.getElementById(id).showPopover();
+  for (const id of ['c', 'b', 'a']) stops[id] = followRoom(document.getElementById(id), document.getElementById(`to-${id}`), () => { log.push(id); act[id]?.(); });
+  const read = async () => { await frames(); log.length = 0; window.dispatchEvent(new Event('resize')); await frames(); return log.join(' '); };
+  const errors = [], heard = (event) => { errors.push(event.error?.message); event.preventDefault(); event.stopImmediatePropagation(); };
+  window.addEventListener('error', heard, { capture: true });
+  try {
+    eq(await read(), 'a b c', 'a resize: each read once, the outermost first');
+    act.a = () => { throw new Error('planted'); };
+    eq([await read(), errors], ['a b c', ['planted']], 'the outermost read throws: it is reported, and the two inside are read');
+    act.a = () => stops.b();
+    eq(await read(), 'a c', 'the outermost read stops the middle one: it is not read');
+  } finally { window.removeEventListener('error', heard, { capture: true }); for (const stop of Object.values(stops)) stop(); }
+  eq(await read(), '', 'all stopped: nothing is read');
 });

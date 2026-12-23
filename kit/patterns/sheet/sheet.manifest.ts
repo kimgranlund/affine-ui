@@ -37,7 +37,7 @@ export default definePattern({
     { name: "--pattern-sheet-label-fg", default: "var(--color-muted, dimgray)", note: "A label, and the sheet number in the head laid as a part." },
     { name: "--pattern-sheet-kicker-fg", default: "var(--color-muted, dimgray)", note: "The first line of the head's body that has no data-part." },
     { name: "--pattern-sheet-count-fg", default: "var(--color-faint, darkgray)", note: "An element marked data-count inside a label: a count beside it." },
-    { name: "--pattern-sheet-list-gap", default: "var(--control-row-gap, 1em)", note: "The gap between the items of a list in a body, which has no indent and no marker." },
+    { name: "--pattern-sheet-list-gap", default: "var(--control-row-gap, 0.875em)", note: "The gap between the items of a list in a body, which has no indent and no marker." },
   ],
   a11y: { role: null, name: "An article has no name of its own: give it aria-label or aria-labelledby on the head's heading.", keys: [] },
   example: "<article class=\"sheet\" aria-label=\"Example\"><div data-part=\"head\"><h2>Select</h2><p data-part=\"summary\">Pick one of a list.</p></div><section data-part=\"part\"><h3 data-part=\"label\">Use</h3><div data-part=\"body\"><p>Use it for a list of more than five.</p></div></section><section data-part=\"part\"><h3 data-part=\"label\">Settings</h3><div data-part=\"body\"><p>Two settings.</p></div></section></article>",
