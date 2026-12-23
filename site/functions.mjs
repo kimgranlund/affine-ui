@@ -16,7 +16,7 @@ export const COMMANDS = [
   { run: 'affine-ui-compose <file> chat [--model=M] [--effort=E] [--port=N]', from: '@affine-ui/compose', what: 'The preview with a chat that edits the design. It needs an Anthropic API key in the shell.' },
   { run: 'affine-ui-compose describe [topic]', from: '@affine-ui/compose', what: 'Lists every line, or spells out one command or one element.' },
   { run: 'affine-ui-validate [--fragment] <file|->', from: '@affine-ui/catalog', what: 'Checks markup against the kit: an error or advice a line, each error with its fix where one is known. Exits 1 on an error, 2 where it could not run.' },
-  { run: 'affine-ui-theme <change-set.json> --id <id>', from: '@affine-ui/tokens', what: 'Prints a theme\'s stylesheet from a jig change set. It takes constants, not colours. Exits 1 with a sentence where it refuses.' },
+  { run: 'affine-ui-theme <file.json> --id <id>', from: '@affine-ui/tokens', what: 'Prints a theme\'s stylesheet from the token editor\'s JSON (sizes, colours, shadows) or a jig change set (constants only). Exits 1 with a sentence where it refuses.' },
 ];
 
 const kit = (file) => ({ from: `@affine-ui/kit/core/${file}`, src: `kit/core/${file}` });
@@ -93,6 +93,7 @@ export const FORMATS = [
   { name: 'Compose document file', at: '`affine-ui.compose/1`, a file you name', holds: '`format`, `ops`, `commands`, `digest`, `document` and `script`. The script is the record; the document is its result.', read: '`affine-ui-compose` and `open()`' },
   { name: 'Compose result', at: 'What each line returns', holds: '`ok`, `line` and `kind`, then `diff`, `steps` and `minted`, or `error` with a line that would have worked.', read: 'Your code, an agent' },
   { name: 'Compose registry', at: '`@affine-ui/compose/registry.json`', holds: '`commands` and `ops`: every command and primitive step, with its arguments as JSON Schema.', read: 'A tool that builds on Compose' },
+  { name: 'Design', at: 'A flat object, from the token editor, an agent or your hand', holds: '`F`, `theme`, `scheme`, the six colours, `spacing`, `curvature` and any constant.', read: '`affine-ui-theme`, the token editor' },
   { name: 'Jig change set', at: '`jig.changeset/1`, from the jig or `theme export`', holds: '`base`, `context`, `changes` (each `home`, `from` and `to`) and `note`.', read: '`affine-ui-theme`, the jig' },
   { name: 'Element schema', at: '`@affine-ui/catalog/schemas/<tag>.schema.json`', holds: 'JSON Schema of `{ tag, attributes, children }` for one element.', read: 'A model\'s structured output' },
   { name: 'Element entry', at: '`@affine-ui/catalog/entries/<tag>.json`', holds: 'One element whole: props, parts, events, states, rules and examples.', read: 'An agent, on demand' },
@@ -109,18 +110,18 @@ export const PAYLOADS = {
   lines: ['screen add @home "Home"', 'add ui-button @save "Save" in @home variant=primary -- the first action'],
   refused: 'set @save variant=huge',
   call: { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'read', arguments: { line: 'show @home' } } },
+  design: { F: '16px', accent: '#0f766e', curvature: 0.5 },
   changeSet: { $schema: 'jig.changeset/1', base: { version: '' }, context: { theme: 'affine' }, changes: [{ home: 'tokens/control/control.css --control-margin-offset', from: '-1px', to: '1px' }], note: 'Roomier controls' },
   a2ui: [{ id: 'root', component: 'Button', child: 'label', variant: 'primary' }, { id: 'label', component: 'Text', text: 'Save' }],
   ledes: {
     applied: 'A line that applied, as `run()` returns it:', refused: 'A line the kit refused. Nothing changed, and `teach` is where to look:',
-    call: 'An MCP call to the server, and its reply:', changeSet: 'A change set, and the theme `affine-ui-theme --id mine` makes of it:', a2ui: 'A2UI components, and the markup `toMarkup(\'root\', list)` gives:',
+    call: 'An MCP call to the server, and its reply:', design: 'A design, and the start of the theme `affine-ui-theme --id mine` makes of it:', changeSet: 'A change set, and the theme `affine-ui-theme --id mine` makes of it:', a2ui: 'A2UI components, and the markup `toMarkup(\'root\', list)` gives:',
   },
 };
 
 /** The roadmap, in the order suggested: functions that do not exist. Each says what today's code cannot do; none is decided. A row goes when its function is listed above. */
 export const ROADMAP_LEDE = 'Suggestions, most useful first. None of these exists yet, and none is decided.';
 export const ROADMAP = [
-  { name: '`affine-ui-theme design.json`', does: 'Takes the token editor\'s JSON, colours and shadows included.', why: 'The command reads jig change sets and refuses colours, so a finished theme can only be copied from the editor.' },
   { name: '`themeCss(design)`', does: 'The same theme file from JavaScript.', why: '`scaleCss()` writes one scale; a whole theme is written only by the command.' },
   { name: '`tokenValues(size, constants)`', does: 'Every length as a number at a text size, with no browser.', why: 'A test, a native app or a drawing tool has to load a page to measure one.' },
   { name: '`affine-ui-validate --json`', does: 'The findings as data.', why: '`validate()` returns them, but the command prints sentences a script must read back.' },

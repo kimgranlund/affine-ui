@@ -1,0 +1,97 @@
+// tokens/design.js and the command over it: what a design may hold, what wins, and the stylesheet it makes. Expected values are typed here or made by the parts it is built from.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { STEPS, designConstants, designSystem, kindOf } from '../../tokens/design.js';
+import { elevationCasts } from '../../tokens/elevation/casts.js';
+import { colorScale, scaleCss } from '../../tokens/scale.js';
+import { at, read } from '../fs.mjs';
+import { tokenGroups } from '../build/tokens.mjs';
+import { THEMES } from '../build/themes.mjs';
+
+const groups = await tokenGroups();
+const sys = designSystem({ constants: designConstants(groups), palettes: await read('tokens/tokens.palettes.css'), themes: await Promise.all(THEMES.map(async (t) => ({ id: t.id, css: await read(`tokens/tokens.theme-${t.id}.css`) }))) });
+/** The declarations of the theme's root rule, by name, and the whole text. */
+const made = (object) => {
+  const { design, faults } = sys.read(object), css = sys.css(design, 'mine', 'made by a test');
+  assert.deepEqual(faults, []);
+  const root = css.slice(css.indexOf(':root[data-affine-theme="mine"] {'));
+  return { css, root: new Map([...root.slice(0, root.indexOf('\n}')).matchAll(/^ {2}([\w-]+): (.+);$/gm)].map((m) => [m[1], m[2]])) };
+};
+const faultsOf = (object) => sys.read(object).faults;
+const decls = (css) => [...css.matchAll(/^ {2}(--[\w-]+): (.+);$/gm)].map((m) => [m[1], m[2]]).sort();
+
+test('only what was set is written, and the font size always', () => {
+  assert.deepEqual([...made({ F: 16 }).root], [['font-size', '16px']]);
+  assert.deepEqual([...made({ '--control-margin-offset': '-3px', '--control-border': '1px' }).root], [['font-size', '14px'], ['--control-margin-offset', '-3px']]);
+});
+test('a color is its whole scale, as colorScale and scaleCss give it; a family is its own steps', async () => {
+  const own = (object, scale) => [...made(object).root].filter(([k]) => k.startsWith(`--color-${scale}-`)).sort();
+  assert.deepEqual(own({ accent: '#07C' }, 'accent'), decls(scaleCss('accent', colorScale('#0077cc'))));
+  assert.deepEqual(own({ neutral: '#a16207' }, 'neutral'), decls(scaleCss('neutral', colorScale('#a16207', { neutral: true }))));
+  const palette = await read('tokens/tokens.palettes.css'), teal = own({ accent: 'teal' }, 'accent');
+  assert.equal(teal.length, STEPS.length);
+  for (const [k, v] of teal.filter(([k]) => !k.endsWith('contrast'))) assert.ok(palette.includes(`--teal-${k.slice(15)}: ${v};`), k);
+});
+test('spacing and curvature set their constants, and a constant wins over them, whatever the order', () => {
+  const r = made({ spacing: 2, curvature: 0.5 }).root;
+  assert.deepEqual(['--levels-surface-factor', '--page-factor', '--radius-slope', '--radius-offset'].map((k) => r.get(k)), ['2', '2', '0.5', '-3px']);
+  assert.equal(made({ '--radius-offset': '-9px', curvature: 0.5 }).root.get('--radius-offset'), '-9px');
+});
+test('a base theme is written out whole: its values, faces and material; the design wins, and a value moved back to the default is no declaration', () => {
+  for (const t of THEMES) {
+    const { css, root } = made({ theme: t.id });
+    for (const [k, o] of Object.entries(t.constants ?? {})) assert.equal(root.get(k), o.value, `${t.id} ${k}`);
+    assert.equal(css.includes('--color-accent-9'), !!t.colour?.accent, t.id);
+    assert.equal(css.includes(`data-material="${t.material}"`), t.material !== 'flat', t.id);
+    assert.equal(/@import|font-family/.test(css), !!t.faces, t.id);
+    assert.ok(!css.replace(/^\/\*[\s\S]*?\*\//, '').includes(`"${t.id}"`), `${t.id}: a rule keeps the base theme's name`);
+  }
+  const t = THEMES.find((x) => Object.keys(x.constants ?? {}).length), [name] = Object.keys(t.constants);
+  assert.ok(!made({ theme: t.id, [name]: sys.defaults.get(name) }).root.has(name));
+});
+test('a moved shadow constant writes every cast again, as the build does, on each scope', () => {
+  const eg = groups.find((g) => g.id === 'elevation').constants.map((c) => (c.name === '--elevation-ratio' ? { ...c, default: '3' } : c));
+  const { css } = made({ '--elevation-ratio': 3 }), rule = css.slice(css.indexOf(':root[data-affine-theme="mine"], :root[data-affine-theme="mine"] .scope, :root[data-affine-theme="mine"] ui-tier {'));
+  assert.deepEqual(decls(rule), elevationCasts(eg).filter((c) => c.name !== '--elevation-h0').map((c) => [c.name, c.formula]).sort());
+  assert.ok(!made({ F: 20 }).css.includes('.scope'));
+});
+test('the header names the root\'s attributes and holds the design, which reads back as itself and cannot end the comment', () => {
+  const name = [...sys.kinds.keys()].find((k) => sys.defaults.get(k).includes('sans-serif')); // whichever constant holds a font list
+  const { css } = made({ F: '18px', scheme: 'dark', theme: 'glass', accent: '#0f766e', spacing: 1.5, [name]: '"A*/b", serif' });
+  assert.match(css, /<html data-affine-theme="mine" data-material="[\w-]+" data-theme="dark">/);
+  const header = css.slice(0, css.indexOf('*/')), line = header.split('\n').at(-1).trim();
+  assert.equal(made(JSON.parse(line)).css, css);
+});
+test('what does not fit is named, each by its key, and the rest is read', () => {
+  const bad = { F: '99px', scheme: 'dim', theme: 'none', accent: 'tealish', neutral: 'red', spacing: 0.7, curvature: '', '--color-accent-9': '#fff', '--control-height': '3px', '--control-border': '2em', '--elevation-h1-keys': 1.5, constructor: 1 };
+  assert.deepEqual(faultsOf(bad).map((f) => f.split(' ')[0]), Object.keys(bad));
+  assert.equal(sys.read({ ...bad, success: 'jade' }).design.colors.get('success'), 'jade');
+  for (const no of [null, [], 'x', 3]) assert.throws(() => sys.read(no), /an object/);
+});
+test('every default and every theme\'s value is one its constant takes; text that could leave its declaration is not', () => {
+  for (const [name, value] of sys.defaults) { assert.equal(kindOf(name, value).test(value), '', name); for (const t of sys.themes) if (t.values.has(name)) assert.equal(kindOf(name, value).test(t.values.get(name)), '', `${t.id} ${name}`); }
+  const face = kindOf('--x-font', 'Inter, sans-serif'), ease = kindOf('--x-easing', 'ease');
+  for (const v of ['Inter', '"IBM Plex Mono", ui-monospace, monospace', "'A', serif", 'IBM Plex Sans, system-ui']) assert.equal(face.test(v), '', v);
+  for (const v of ['', 'a; b', 'a } b', 'var(--x)', '"open', 'a,,b', 'url(x)', 'a /* b', '"a{b"', '12px']) assert.notEqual(face.test(v), '', v);
+  for (const v of ['ease-out', 'cubic-bezier(0.2, 0, 0, 1.4)', 'steps(4, jump-end)', 'linear(0, 0.5 20%, 1)']) assert.equal(ease.test(v), '', v);
+  for (const v of ['', 'fast', 'cubic-bezier(2, 0, 0, 1)', 'cubic-bezier(0, 0, 1)', 'steps(0)', 'ease; x', 'var(--e)']) assert.notEqual(ease.test(v), '', v);
+});
+test('the command in the package writes the same file, and refuses with nothing written', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'affine-design-')), file = join(dir, 'design.json');
+  const run = (object, id = 'mine') => { writeFileSync(file, JSON.stringify(object)); const r = spawnSync(process.execPath, [at('dist/packages/tokens/bin/theme.mjs'), file, ...(id ? ['--id', id] : [])], { encoding: 'utf8' }); return { status: r.status, out: r.stdout, err: r.stderr }; };
+  try {
+    for (const object of [{ F: 16, accent: '#0f766e', neutral: 'sage', curvature: 0.5, '--elevation-ratio': 3 }, ...THEMES.map((t) => ({ theme: t.id, spacing: 2 }))]) {
+      const r = run(object);
+      assert.equal(r.status, 0, r.err);
+      assert.equal(r.out.replace(/written by affine-ui-theme \(@affine-ui\/tokens [\d.]+\)/, 'made by a test'), made(object).css);
+    }
+    for (const [object, id, says] of [[{ accent: 'tealish', '--no': 1 }, 'mine', /accent \(use[\s\S]*--no \(no such/], [{}, 'mine', /empty/], [{ F: 16 }, 'glass', /has this name/], [{ F: 16 }, 'No Good', /small letters/], [{ F: 16 }, '', /give the theme an id/], [[{ F: 16 }], 'mine', /not a jig change set/], [{ $schema: 'jig.changeset/1' }, 'mine', /not a jig change set/]]) {
+      const r = run(object, id);
+      assert.ok(r.status === 1 && !r.out && says.test(r.err), `${JSON.stringify(object)} ${id}: exit ${r.status} ${r.err}`);
+    }
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});

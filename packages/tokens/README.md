@@ -50,7 +50,7 @@ You see `dist/main.css` holding the same system. Vite, Rollup and the others res
 | `registry.json` | You want what each token is for: every group (its system, layers and file), each token's value or formula and its line in F (`2F - 8`), what it is for, when not to use it and what to use instead, and every theme with the attributes its root needs and what it overrides. |
 | `scale.js`, `scale.data.js` | You want a whole scale from one colour, your brand's: `colorScale('#0f766e')` (below). The data file holds the source families it is shaped by. |
 | `light.tokens.json`, `dark.tokens.json` | A tool reads the W3C Design Tokens format (Format and Color modules 2025.10), one file per scheme (below). |
-| `bin/theme.mjs` | You want a theme of your own from a jig change set: run it as `npx affine-ui-theme` (below). |
+| `bin/theme.mjs` | You want a theme of your own, from a design as JSON or a jig change set: run it as `npx -p @affine-ui/tokens affine-ui-theme` (below). |
 | `llms.txt` | You read the CDN folder and want where to start: the catalog's index first, then this package's main files and the other packages' `llms.txt`. |
 | `CHANGELOG.md` | You want what changed in each version. |
 
@@ -76,10 +76,48 @@ Step 9 is your colour itself, except in a scheme whose page it would sink into: 
 
 ## Your own theme
 
-A theme is a stylesheet of the constants you changed: the slope of a control, a radius, a motion duration. You tune them in the jig, which hands back a change set, and the bin turns that set into CSS:
+A theme is a stylesheet of what you changed: a colour, a size, a shadow. `affine-ui-theme` writes it from a file, a design or a change set.
+
+### From a design
+
+A design is one flat JSON object. The token editor (on the site's Prototypes tab) writes it, and so can you or an agent:
+
+```json
+{
+  "F": "16px",
+  "accent": "#0f766e",
+  "neutral": "sage",
+  "curvature": 0.5,
+  "--control-margin-offset": "-2px"
+}
+```
+
+Save it as `design.json`, then:
 
 ```bash
-npx affine-ui-theme change-set.json --id mine > mine.css
+npx -p @affine-ui/tokens affine-ui-theme design.json --id mine > mine.css
+```
+
+Link `mine.css` after the token files, and put the attributes its first comment names on the root: `data-affine-theme="mine"`, and a material or a scheme where the design has one.
+
+| Key | Value |
+|---|---|
+| `F` | The font size every length derives from, 8px to 40px. Left out, it is 14px. |
+| `theme` | A theme to start from, such as `glass`. |
+| `scheme` | `light` or `dark`, to force one. |
+| `neutral`, `accent`, `critical`, `warning`, `success`, `information` | A colour as `#rrggbb`, or a family's name such as `teal`. The whole scale is made from it. `neutral` takes only a tint, or a grey family. |
+| `spacing` | 0.5 to 3 in steps of 0.5: the room between fields and inside cards, dialogs and the page. |
+| `curvature` | 0 to 2 in steps of 0.25: 0 is square, 2 makes every control a pill. |
+| A constant | A value of its default's kind, within its limits. The constants are the table below, without the `materials` group. |
+
+A constant wins over `spacing` and `curvature`, those win over the theme, and the theme over the default. If anything in the file does not fit, the command names each fault, writes nothing and exits 1.
+
+### From a jig change set
+
+You tune constants in the jig, which hands back a change set. It holds constants only, not colours:
+
+```bash
+npx -p @affine-ui/tokens affine-ui-theme change-set.json --id mine > mine.css
 ```
 
 Link `mine.css` after the token files and put `data-affine-theme="mine"` on the root. It holds only the constants the set moved, each with the set's note as its reason, and the elevation casts again when an elevation constant moved (the casts are generated from the constants, so a shadow follows them). The same set always gives the same file.
@@ -100,7 +138,7 @@ The jig is not public yet; a link to it comes here once it is. Until then a chan
 
 This set makes a control 32px tall at 14px text, against 30 (measured with the bin's output linked after the token files).
 
-The bin refuses, with a sentence and exit 1: a set made against another version than `__VERSION__` (`base.version`), a set made under another theme than Affine (`context.theme`), a change with no `from` or a `from` that is not the constant's value in these tokens, a set with `overrides` (a pinned derived value is no input), a set with no `note`, a call with no `--id`, and any result the system's own theme rules refuse: a constant that does not exist, a derived token, a colour role, a value of another kind than its default. A change whose `from` equals its `to` writes nothing.
+The bin refuses a change set, with a sentence and exit 1: one made against another version than `__VERSION__` (`base.version`), a set made under another theme than Affine (`context.theme`), a change with no `from` or a `from` that is not the constant's value in these tokens, a set with `overrides` (a pinned derived value is no input), a set with no `note`, a call with no `--id`, and any result the system's own theme rules refuse: a constant that does not exist, a derived token, a colour role, a value of another kind than its default. A change whose `from` equals its `to` writes nothing.
 
 ### Theme inputs
 

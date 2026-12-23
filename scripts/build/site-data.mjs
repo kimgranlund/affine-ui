@@ -1,12 +1,12 @@
 // The site (site/dist/site.html): the data its pages are made from, the assets and frames it inlines and the file itself.
 import { PUBLIC, publicPages } from '../public-pages.mjs';
 import { readdir } from 'node:fs/promises';
-import { themeAttributes, themeFromSetCss } from '../theme.mjs';
+import { themeAttributes, themeFromDesign, themeFromSetCss } from '../theme.mjs';
 import { at, read, root } from '../fs.mjs';
 import { blocks, components, elements, index, patternItems, patterns, prototypes, shells } from './registries.mjs';
 import { catalog } from './catalog.mjs';
 import { tokenFile, tokenGroups } from './tokens.mjs';
-import { colorSource } from './colour.mjs';
+import { colorSource, paletteFile } from './colour.mjs';
 import { THEMES, themeData, themeFile } from './themes.mjs';
 import { work } from './work.mjs';
 import { esbuild, kitCss } from './bundles.mjs';
@@ -48,6 +48,9 @@ async function functionsData(cat) {
   const reply = createMcp({ version, call: (tool, input) => session.dispatch(tool, input) }).handle(PAYLOADS.call);
   const set = { ...PAYLOADS.changeSet, base: { version: 'VERSION' } }; // the page names no version but the bar's
   const css = themeFromSetCss({ ...set, base: { version } }, { id: 'mine', version, data: themeData(await tokenGroups()) }).replaceAll(version, 'VERSION');
+  const { designConstants, designSystem } = await (await import('./packages.mjs')).designModule();
+  const sys = designSystem({ constants: designConstants(await tokenGroups()), palettes: await paletteFile(), themes: [] });
+  const made = themeFromDesign(PAYLOADS.design, { id: 'mine', version: 'VERSION', system: () => sys }).split('\n').slice(0, 12).join('\n');
   const { markup } = createA2ui(await a2uiJson()).toMarkup('root', PAYLOADS.a2ui);
   const json = (v) => JSON.stringify(v, null, 2), L = PAYLOADS.ledes;
   return { ways: FUNCTIONS_WAYS, commands: COMMANDS, groups: FUNCTION_GROUPS, leftOut: FUNCTIONS_LEFT_OUT, formats: FORMATS, roadmap: ROADMAP, roadmapLede: ROADMAP_LEDE, sources,
@@ -57,6 +60,7 @@ async function functionsData(cat) {
       { lede: L.applied, texts: [{ name: 'A result, applied', text: json(results.at(-1)) }] },
       { lede: L.refused, texts: [{ name: 'A result, refused', text: json(refused) }] },
       { lede: L.call, texts: [{ name: 'An MCP call', text: json(PAYLOADS.call) }, { name: 'Its reply', text: json(reply) }] },
+      { lede: L.design, texts: [{ name: 'A design', text: json(PAYLOADS.design) }, { name: 'The start of its theme', text: made }] },
       { lede: L.changeSet, texts: [{ name: 'A jig change set', text: json(set) }, { name: 'The theme it makes', text: css }] },
       { lede: L.a2ui, texts: [{ name: 'A2UI components', text: json(PAYLOADS.a2ui) }, { name: 'The markup', text: markup }] },
     ] };
