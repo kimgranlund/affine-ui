@@ -1,0 +1,119 @@
+diff --git a/kit/test/harness.js b/kit/test/harness.js
+index 8b2e2ff9..0b4a4a1f 100644
+--- a/kit/test/harness.js
++++ b/kit/test/harness.js
+@@ -51,18 +51,21 @@ const show = (v) => JSON.stringify(v, (key, x) => {
+ });
+ export const eq = (a, b, what) => { if (show(a) !== show(b)) throw new Error(`${what}: expected ${show(b)}, got ${show(a)}`); };
+ 
+-// A test-only clock: `fastTypeahead()` makes the 500 ms typeahead string (`timeout` of typeahead.js, `TYPEAHEAD` of select.js: every setTimeout of exactly 500 ms) last TYPEAHEAD_FAST instead,
+-// until the end of the test, which puts the real setTimeout back whatever happened. `typeaheadExpired()` waits until a string that long has been forgotten.
+-// Keys inside one string are a round trip apart (a few ms), so the shortened string still holds them; a test of the default itself (typeahead.test.js) does not call it.
++// A test-only clock: `holdTypeahead()` holds every 500 ms timer (`timeout` of typeahead.js, `TYPEAHEAD` of select.js: every setTimeout of exactly 500 ms) until `typeaheadExpired()` runs the ones
++// still pending, so a typed string lasts until the test says it is gone, however slow the machine is between two keys; clearTimeout drops a held one. The end of the test puts the real
++// setTimeout and clearTimeout back whatever happened. A test of the default itself (typeahead.test.js) does not call it.
+ let undoClock = null;
+-export const TYPEAHEAD_FAST = 150;
+-export const fastTypeahead = () => {
++const heldTimers = new Map();
++export const holdTypeahead = () => {
+   if (undoClock) return;
+-  const real = window.setTimeout;
+-  window.setTimeout = (fn, ms, ...rest) => real.call(window, fn, ms === 500 ? TYPEAHEAD_FAST : ms, ...rest);
+-  undoClock = () => { window.setTimeout = real; };
++  const real = { set: window.setTimeout, clear: window.clearTimeout };
++  let serial = 0;
++  window.setTimeout = (fn, ms, ...rest) => { if (ms !== 500) return real.set.call(window, fn, ms, ...rest); const id = -++serial; heldTimers.set(id, () => fn(...rest)); return id; };
++  window.clearTimeout = (id) => { if (!heldTimers.delete(id)) real.clear.call(window, id); };
++  undoClock = () => { window.setTimeout = real.set; window.clearTimeout = real.clear; heldTimers.clear(); };
+ };
+-export const typeaheadExpired = () => new Promise((r) => setTimeout(r, TYPEAHEAD_FAST + 50));
++/** Runs the held 500 ms timers still pending, as if the time had passed, then lets what they changed settle. */
++export const typeaheadExpired = async () => { const due = [...heldTimers.values()]; heldTimers.clear(); for (const run of due) run(); await settled(); };
+ 
+ export const test = async (name, fn) => {
+   // What `check` names when the suite's bound fires: the test that was running and how many had finished.
+diff --git a/kit/test/listbox.test.js b/kit/test/listbox.test.js
+index 5594bdd3..fdec4a71 100644
+--- a/kit/test/listbox.test.js
++++ b/kit/test/listbox.test.js
+@@ -2,7 +2,7 @@
+ // Keys are trusted, through drive(). Each group asserts the opposite state first, so a driver that does nothing fails.
+ import '../components/listbox/listbox.define.js';
+ import { BEFORECHANGE } from '../core/change.js';
+-import { eq, test, mount, drive, mid, wait, form, ringCuts, fastTypeahead, typeaheadExpired } from './harness.js';
++import { eq, test, mount, drive, mid, wait, form, ringCuts, holdTypeahead, typeaheadExpired } from './harness.js';
+ 
+ const opts = (list) => list.map(([v, t, extra = '']) => `<ui-option value="${v}"${extra}>${t}</ui-option>`).join('');
+ const REGIONS = [['eu', 'Europe'], ['us', 'United States'], ['ca', 'Canada'], ['cl', 'Chile']];
+@@ -117,7 +117,7 @@ await test('ui-listbox: Page Down and Page Up move ten, clamped, and select in s
+ });
+ 
+ await test('ui-listbox: typeahead moves to a match, and the same letter steps on; a letter then Space toggles nothing', async () => {
+-  fastTypeahead();
++  holdTypeahead();
+   const el = await mount(`<ui-listbox aria-label="R" value="eu">${opts(REGIONS)}</ui-listbox>`);
+   el.focus();
+   await keys('c');
+@@ -410,7 +410,7 @@ await test('ui-listbox: the active option\'s ring, at no offset, is whole inside
+ });
+ 
+ await test('ui-listbox: an option\'s end part is not its label: typeahead matches the label alone, items() and setValue read the label', async () => {
+-  fastTypeahead();
++  holdTypeahead();
+   const el = await mount('<ui-listbox aria-label="Command"><ui-option value="new"><span data-part="label">New file</span><span data-part="end">Ctrl N</span></ui-option><ui-option value="open"><span data-part="label">Open</span><span data-part="end">Ctrl O</span></ui-option><ui-option value="save"><span data-part="label">Save</span><span data-part="end">Zed</span></ui-option></ui-listbox>');
+   el.focus();
+   await keys('z');
+diff --git a/kit/test/select.test.js b/kit/test/select.test.js
+index 12686fa9..16d82a6f 100644
+--- a/kit/test/select.test.js
++++ b/kit/test/select.test.js
+@@ -1,7 +1,7 @@
+ import { signal, settled } from '../core/signals.js';
+ import { html, render, repeat } from '../core/html.js';
+ import { icons } from './icons.js';
+-import { stage, pageSheets, eq, test, mount, px, soon, drive, form, data, key, color, mid, listOf, press, selectKit, wait, until, shape, typed, task, mirrored, fastTypeahead, typeaheadExpired } from './harness.js';
++import { stage, pageSheets, eq, test, mount, px, soon, drive, form, data, key, color, mid, listOf, press, selectKit, wait, until, shape, typed, task, mirrored, holdTypeahead, typeaheadExpired } from './harness.js';
+ 
+ const frames2 = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+ 
+@@ -362,7 +362,7 @@ await test('ui-select keys: open, move, skip a disabled option, pick, cancel', a
+ });
+ 
+ await test('ui-select typeahead and Tab', async () => {
+-  fastTypeahead();
++  holdTypeahead();
+   const fruit = [['apple', 'Apple'], ['apricot', 'Apricot'], ['banana', 'Banana'], ['black', 'Blackberry', 1], ['blue', 'Blueberry'], ['cherry', 'Cherry'], ['ny', 'New York'], ['nw', 'Newark']];
+   const row = await mount(`<div class="scope" style="font-size:14px;width:300px;margin:40px"><form id="f">${selectKit('s', 'S', fruit, 'value="banana"')}<div id="after" tabindex="0">after</div></form></div>`);
+   const f = row.querySelector('#f'), s = row.querySelector('#s'), after = row.querySelector('#after');
+@@ -1530,7 +1530,7 @@ await test('ui-select: under dir=rtl the list is the mirror of ltr\'s: under the
+ });
+ 
+ await test('ui-select: an option\'s end part is not its label: the box shows the label alone, items() and setValue read it, and typeahead matches the label and never the end part', async () => {
+-  fastTypeahead();
++  holdTypeahead();
+   const w = await mount('<div class="scope" style="font-size:14px;width:300px;margin:40px"><ui-select id="s" aria-label="Command" value="save"><div data-part="list"><ui-option value="new"><span data-part="label">New file</span><span data-part="end">Ctrl N</span></ui-option><ui-option value="save"><span data-part="label">Save</span><span data-part="end">Ctrl S</span></ui-option><ui-option value="open"><span data-part="label">Open</span><span data-part="end">Zed</span></ui-option></div></ui-select></div>');
+   const s = w.querySelector('#s');
+   await settled();
+diff --git a/kit/test/tree.test.js b/kit/test/tree.test.js
+index c7d33b5c..cbea63ac 100644
+--- a/kit/test/tree.test.js
++++ b/kit/test/tree.test.js
+@@ -3,7 +3,7 @@
+ // The beforechange rows are ./beforechange/tree.js and tree-item.js, run by beforechange.test.js.
+ import '../components/tree/tree.define.js';
+ import '../components/tree-item/tree-item.define.js';
+-import { stage, eq, test, mount, drive, mid, ringOf, ringCuts, ringOverlaps, groundOf, fastTypeahead, typeaheadExpired } from './harness.js';
++import { stage, eq, test, mount, drive, mid, ringOf, ringCuts, ringOverlaps, groundOf, holdTypeahead, typeaheadExpired } from './harness.js';
+ import { BEFORECHANGE } from '../core/change.js';
+ 
+ const FILES = '<ui-tree aria-label="Files" value="docs" id="t"><ui-tree-item value="docs">Docs<div data-part="group"><ui-tree-item value="guide">Guide<div data-part="group"><ui-tree-item value="deep">Deep</ui-tree-item></div></ui-tree-item><ui-tree-item value="api">API</ui-tree-item></div></ui-tree-item><ui-tree-item value="readme">Readme</ui-tree-item><ui-tree-item value="license">License</ui-tree-item></ui-tree>';
+@@ -96,7 +96,7 @@ await test('ui-tree: Enter and Space select the active item; the arrows do not',
+ });
+ 
+ await test('ui-tree: typeahead reaches a visible item by its own label', async () => {
+-  fastTypeahead();
++  holdTypeahead();
+   // Docs, open, holds Guide: its text is "DocsGuide…", its own label "Docs". Only the own label lets "docsg" reach Docsguard.
+   await mount(around(FILES.replace('value="docs">', 'value="docs" expanded>').replace('<ui-tree-item value="readme">', '<ui-tree-item value="docsguard">Docsguard</ui-tree-item><ui-tree-item value="readme">')));
+   await into();
