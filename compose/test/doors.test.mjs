@@ -2,7 +2,7 @@
 // through either door ends at the same document; a file that does not replay to its digest is refused.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, writeFileSync, readdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, writeFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
@@ -71,6 +71,21 @@ test('a read gives its answer as data: the whole of it, a copy the document does
   assert.equal(read('tokens').data.length, world.constants.length, 'the text is capped, the data is not');
   tree[0].children[0].tag = 'x-changed'; read('theme').data.tokens['--x'] = '1'; for (const s of Object.values(read(`states @${session.doc.screens[0].id}`).data)) s.patches.x = {};
   assert.equal(session.digest(), before, 'changing what a read gave changes no document');
+});
+test('diff: two files\' documents compared whole, exit 0 either way; it writes neither, and a file that is not there is refused, not taken as empty', async () => {
+  const a = join(dir, 'before.json'), b = join(dir, 'after.json');
+  await run([a, '-'], { stdin: () => CHECKOUT }); writeFileSync(b, readFileSync(a));
+  const same = await run(['diff', a, b]); assert.deepEqual([same.code, same.out, same.err], [0, `${a} → ${b}: the same document\n`, '']);
+  await run([b, '-'], { stdin: () => ['screen add @extra "Extra"', ...Array.from({ length: 45 }, (_, i) => `add p @p${i} in @extra`)].join('\n') });
+  const bytes = [a, b].map((f) => readFileSync(f, 'utf8')), text = await run(['diff', a, b]);
+  assert.equal(text.code, 0); assert.ok(text.out.startsWith(`${a} → ${b}: 46 changes\n+ screen @extra "Extra"\n`), text.out); assert.ok(text.out.includes('+ @p44 p in @extra') && !text.out.includes('… and'), 'no entry is cut');
+  const back = JSON.parse((await run(['diff', b, a, '--json'])).out);
+  assert.deepEqual([back.ok, back.same, back.files.map((f) => f.file), back.diff.screens.removed.map((s) => s.id), back.diff.nodes.removed.length], [true, false, [b, a], ['extra'], 45]);
+  assert.deepEqual(back.files.map((f) => f.digest), [b, a].map((f) => JSON.parse(readFileSync(f, 'utf8')).digest));
+  assert.deepEqual([a, b].map((f) => readFileSync(f, 'utf8')), bytes);
+  const none = join(dir, 'nowhere.json');
+  for (const argv of [['diff', a, none], ['diff', none, a], ['diff', a], ['diff'], ['diff', a, b, a]]) { const r = await run(argv), j = await run([...argv, '--json']); assert.deepEqual([r.code, r.out, j.code, JSON.parse(j.out).ok, j.err], [2, '', 2, false, ''], argv.join(' ')); }
+  assert.equal(existsSync(none), false);
 });
 // C1, the same lines through every door, is parity.test.mjs: the CLI, the MCP server and the typed JS API.
 test('the MCP door: both eras, a refusal a model can correct, and errors only for what it cannot', async () => {
