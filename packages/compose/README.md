@@ -38,7 +38,7 @@ npx affine-ui-compose other.json 'screen add @home "Start"'
 npx affine-ui-compose diff design.json other.json
 ```
 
-`diff` prints what differs from the first file to the second, a line each: `+` added, `-` removed, `>` moved, `~` changed. It names things by id, so it fits two versions of one design; two designs made apart share few ids. With `--json` it prints `ok`, `same`, `files` (each with its digest), `notes` and `diff`. It exits 0 whether they differ or not, and 2 where a file cannot be read. Against the last commit, in bash or zsh: `affine-ui-compose diff <(git show HEAD:design.json) design.json`.
+`diff` prints what differs from the first file to the second, a line each: `+` added, `-` removed, `>` moved, `~` changed. It names things by id, so it fits two versions of one design; two designs made apart share few ids. With `--json` it prints `ok`, `same`, `files` (each with its digest), `notes` and `diff`. It exits 0 whether they differ or not, and 2 where a file cannot be read. Against the last commit, on macOS or Linux: `git show HEAD:design.json | npx affine-ui-compose diff /dev/stdin design.json` (npx does not hand a shell's `<(…)` file on, so pipe it).
 
 ## For an agent: the MCP server
 
