@@ -61,9 +61,16 @@ import './mine.css';` } },
     ] },
     { id: 'make', label: 'Get a theme file', blocks: [
       { p: 'A whole colour scale is 24 steps and a shadow has several layers, so those are better made than typed.' },
-      { link: { to: '/prototypes', text: 'Prototypes', then: 'has a token editor: set sizes, colours and shadows against the live kit, then press Copy theme CSS for a finished file.' } },
-      { p: 'The jig hands its changes back as a change set, and this command writes the theme file from one. It takes constants, not colours.' },
-      { code: { kind: 'sh', title: 'From a jig change set', text: 'npx -p @affine-ui/tokens affine-ui-theme change-set.json --id mine > mine.css' } },
+      { link: { to: '/prototypes', text: 'Prototypes', then: 'has a token editor: set sizes, colours and shadows against the live kit, then press Copy theme CSS for a finished file, or copy its JSON.' } },
+      { p: 'That JSON is short enough to write by hand and to keep in your project. Each colour is one value, and its whole scale is made from it.' },
+      { code: { kind: 'json', title: 'design.json', text: `{
+  "F": "16px",
+  "accent": "#0f766e",
+  "neutral": "sage",
+  "curvature": 0.5
+}` } },
+      { p: 'This command writes the theme file from it, so a change to the design is one line. It also takes a change set from the jig, which holds constants and no colours.' },
+      { code: { kind: 'sh', title: 'The theme file, from the design', text: 'npx -p @affine-ui/tokens affine-ui-theme design.json --id mine > mine.css' } },
       { link: { to: '/themes', text: 'Themes', then: 'shows the themes that ship with the tokens. Each is a file under `themes/`, linked the same way.' } },
     ] },
     { id: 'attributes', label: 'Scheme and material', blocks: [

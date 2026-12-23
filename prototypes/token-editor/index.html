@@ -21,7 +21,7 @@
   - Every geometry group derives again on a scope (`:root, .scope, ui-tier`), so a constant set on main redraws everything
     inside it, popups too, which inherit from where they sit in the document.
   - The shadows do not: the build writes them out from the elevation constants, so changing one on a page changes nothing.
-    This page works them out again (`casts` in editor.js), on main and on every scope inside it.
+    This page works them out again (`casts` in tokens/design.js), on main and on every scope inside it.
   - A shell's and a block's private parts have stylesheets of their own (`private[].load` in the catalog). A page that
     loads only the item's own files gets a sidebar with no ground and a trigger with no handle, and no error.
   - A constant takes any text, and one with no unit where a length is wanted breaks every length derived from it without a

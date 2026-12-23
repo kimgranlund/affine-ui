@@ -1,9 +1,10 @@
 // The token editor: reads every constant from the token groups' own stylesheets and lets a reader change them on main,
 // the kit's own scope, where every example of the catalog is drawn. The sidebar, the editor itself, keeps the system's defaults.
 // Nothing is written back to the repo.
-import { GREYS, hexOf, readFamilies, readPair, scaleOf } from './colour.js';
+// What a design is, what it takes and the stylesheet it makes are tokens/design.js, which the command `affine-ui-theme` uses too.
+import { COLORS as COLOUR_NAMES, GREYS, IMPORT, MASTERS as SETS, SIZE as F, STEPS, designSystem, emptyDesign, isHex, readPair } from '../../tokens/design.js';
+import { hexOf } from '../../tokens/scale.js';
 const ROOT = '../../';
-const F = { min: 8, max: 40, start: 14 };
 const $ = (id) => document.getElementById(id);
 const kit = $('kit');
 const items = $('kit-items');
@@ -17,36 +18,10 @@ const onDemand = (tag, markup) => tag === 'block-trigger' || (tag === 'block-nav
 
 const TITLES = { small: 'Small controls', levels: 'Container spacing', tiers: 'Page kinds', page: 'Page grid' };
 const NAMES = { '--control-mg': 'Margin factor', '--control-icon-md-blend': 'Medium icon', '--radius-slope': 'Corner slope', '--radius-offset': 'Corner offset', '--type-step': 'Size step', '--type-floor': 'Smallest text', '--tiers-base': 'Product', '--page-factor': 'Margin factor', '--elevation-unit-share': 'Unit' };
-const CHOICES = { '--radius-corner-style': ['round', 'squircle'], '--type-label-case': ['none', 'uppercase'] };
-/** Bounds where the general rule in `kindOf` is too loose or too tight. */
-const BOUNDS = { '--control-slot-slope': [1, 4], '--radius-slope': [0, 4], '--layout-sidebar-offset': [-64, 64], '--type-label-tracking': [-0.1, 0.5] };
-
 const sentence = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const nameOf = (id, token) => NAMES[token] ?? sentence(token.slice(id.length + 3).replaceAll('-', ' ').replace(/^h(\d)/, 'height $1').replace(/^(light|dark) (.*)/, '$2, $1'));
 /** A constant's note without what only the repo's records need: decision ids, dates and who confirmed it. */
 const plain = (why) => sentence(why.replace(/ the user's input of [\d-]+ \((.*)\)$/, ' $1').replace(/\s*\([^()]*(?:rule N|\b[DL]-?\d{2,}|the user|\d{4}-\d\d)[^()]*\)/g, '').replace(/,? ?\b[DL]-?\d{2,3}\b/g, '').replace(/\s+([.,;:])/g, '$1').replace(/^x /, '\u00d7 ').trim());
-
-/** What a constant accepts, from the kind of its default: a number with or without a unit, a choice, or text the browser must read. */
-function kindOf(name, value) {
-  if (CHOICES[name]) return { choices: CHOICES[name], test: (v) => (CHOICES[name].includes(v) ? '' : `Use ${CHOICES[name].join(' or ')}.`) };
-  const m = value.match(/^(-?[\d.]+)(px|s|em)?$/);
-  if (m) {
-    const n = Number(m[1]), unit = m[2] ?? '';
-    const whole = /-(keys|columns|count|parts)$/.test(name), part = /(opacity|blend|budget|contact|decay)$/.test(name);
-    const [min, max] = BOUNDS[name] ?? (unit === 'px' ? (/(offset|step)$/.test(name) ? [-24, 24] : [0, 24])
-      : unit === 's' ? [0, 10] : whole ? [1, Math.max(8, n * 2)] : part ? [0, /decay$/.test(name) ? 0.99 : 1] : [0, Math.max(4, n * 3)]);
-    const step = unit === 'px' || whole || n >= 12 ? 1 : unit === 's' ? 0.02 : n < 0.3 ? 0.01 : 0.05;
-    return { number: true, unit, min, max, step, whole, test: (v) => {
-      const t = v.match(/^(-?(?:\d+\.?\d*|\.\d+))(px|s|em)?$/);
-      if (!t || (t[2] ?? '') !== unit) return unit ? `Use a number in ${unit}.` : 'Use a number.';
-      if (whole && !Number.isInteger(Number(t[1]))) return 'Use a whole number.';
-      return Number(t[1]) < min || Number(t[1]) > max ? `Use ${minus(min)} to ${minus(max)}${unit}.` : '';
-    } };
-  }
-  if (/-shade$/.test(name)) return { test: (v) => (/^rgb\((\d{1,3}) (\d{1,3}) (\d{1,3})\)$/.exec(v)?.slice(1).every((x) => x <= 255) ? '' : 'Use rgb(r g b), 0 to 255 each.') };
-  const property = /easing$/.test(name) ? 'transition-timing-function' : 'font-family';
-  return { test: (v) => (v && !/var\(|[;{}]/.test(v) && CSS.supports(property, v) ? '' : property === 'font-family' ? 'Use a list of font names.' : 'Use an easing, such as ease-out.') };
-}
 
 /** The group ids, in load order, read from tokens/registry.ts. Colour has inputs of its own (COLOURS) and materials come from the theme. */
 async function groupIds() {
@@ -68,8 +43,6 @@ async function constantsOf(id) {
   return out;
 }
 
-/** An @import and its address, which may hold a semicolon itself (Google Fonts' wght@500;700). */
-const IMPORT = /@import\s+(?:url\(\s*(?:"[^"]*"|'[^']*'|[^)]*)\s*\)|"[^"]*"|'[^']*')[^;]*;/g;
 /** A stylesheet whose root rules are moved onto main, so its tokens resolve there and not on the page. @imports go first. */
 function scopedSheet(css) {
   const imports = [...css.matchAll(IMPORT)].map((m) => m[0]);
@@ -78,15 +51,14 @@ function scopedSheet(css) {
   return style;
 }
 
-/** The themes, read from tokens/themes/registry.ts: each one's built stylesheet, its material and the declarations it makes. */
+/** The themes, read from tokens/themes/registry.ts: each one's built stylesheet and its sentence. */
 async function themes() {
   const src = await text(`${ROOT}tokens/themes/registry.ts`);
   const ids = [...src.matchAll(/[f]rom '\.\/([\w-]+)\.theme\.ts'/g)].map((m) => m[1]);
   return Promise.all(ids.map(async (id) => {
     const [css, manifest] = await Promise.all([text(`${ROOT}tokens/tokens.theme-${id}.css`), text(`${ROOT}tokens/themes/${id}.theme.ts`)]);
     const about = plain((manifest.match(/sentence: (['"])((?:\\.|(?!\1).)*)\1/)?.[2] ?? '').replace(/\\(.)/g, '$1'));
-    const values = new Map([...css.matchAll(/^\s*(--[\w-]+):\s*([^;]+);/gm)].map((m) => [m[1], m[2].trim()]));
-    return { id, css, values, about, material: css.match(/data-material="([\w-]+)"/)?.[1] ?? '' };
+    return { id, css, about };
   }));
 }
 
@@ -95,18 +67,14 @@ async function themes() {
 const MASTERS = {
   density: { title: 'Density', min: -4, max: 4, step: 1, token: '--control-margin-offset', to: (d) => `${-1 - d}px`, from: (v) => -1 - parseFloat(v),
     show: (d) => (d > 0 ? `+${d}` : minus(d)), why: 'Pixels taken off the margin. It moves control heights, gutters, the gaps between controls and the shadows. Right is tighter' },
-  spacing: { title: 'Spacing', min: 0.5, max: 3, step: 0.5, lead: '--levels-surface-factor', from: Number, show: (s) => `${s}\u00d7`,
-    why: 'Multiplies the room between fields and inside cards, dialogs, sidebars and the page. The gap between fields takes whole steps, so it stays on whole pixels',
-    // half of H is odd, so the gap between fields is whole only at whole steps
-    set: (s) => ({ '--levels-group-gap-factor': 0.5 * Math.round(s), '--levels-surface-factor': s, '--levels-dialog-factor': s, '--levels-region-factor': s, '--page-factor': s }) },
-  curvature: { title: 'Curvature', min: 0, max: 2, step: 0.25, lead: '--radius-slope', from: Number, show: (c) => (c === 0 ? 'Square' : c === 2 ? 'Pill' : `${c}\u00d7`),
-    why: 'Multiplies the corners of controls, cards and dialogs. A card stops growing at 1, and 2 makes every control a pill',
-    // at 2 the offset is dropped, so a control is a pill at every density
-    set: (c) => ({ '--radius-slope': c, '--radius-offset': `${c === 2 || c === 0 ? 0 : -6 * c}px`, '--radius-surface-factor': 0.5 * Math.min(c, 1), '--radius-corner-factor': c }) },
+  spacing: { ...SETS.spacing, title: 'Spacing', lead: '--levels-surface-factor', from: Number, show: (s) => `${s}\u00d7`,
+    why: 'Multiplies the room between fields and inside cards, dialogs, sidebars and the page. The gap between fields takes whole steps, so it stays on whole pixels' },
+  curvature: { ...SETS.curvature, title: 'Curvature', lead: '--radius-slope', from: Number, show: (c) => (c === 0 ? 'Square' : c === 2 ? 'Pill' : `${c}\u00d7`),
+    why: 'Multiplies the corners of controls, cards and dialogs. A card stops growing at 1, and 2 makes every control a pill' },
   depth: { title: 'Depth', min: 0, max: 3, step: 0.25, token: '--elevation-unit-share', to: (d) => String(0.75 * d), from: (v) => Number(v) / 0.75,
     show: (d) => (d === 0 ? 'Flat' : `${round(d)}\u00d7`), why: 'Multiplies the length of every shadow' },
 };
-/** The six colour scales. Each takes one value, a family's name or #rrggbb, and colour.js works out its steps, which sit over the theme's. */
+/** The six colour scales. Each takes one value, a family's name or #rrggbb, and tokens/design.js works out its steps, which sit over the theme's. */
 const COLOURS = {
   neutral: ['Neutral', 'Grounds, lines and text. Keeps its lightness and takes a tint of the colour'],
   accent: ['Accent', 'Primary buttons, links, what is chosen and the focus ring'],
@@ -115,72 +83,36 @@ const COLOURS = {
   success: ['Success', 'Something finished as asked'],
   information: ['Information', 'A neutral fact worth notice'],
 };
-const COLOUR_NAMES = Object.keys(COLOURS);
-const STEPS = [...Array.from({ length: 12 }, (_, i) => [`${i + 1}`, `a${i + 1}`]).flat(), 'contrast'];
 const colourRows = new Map(); // scale -> { row, select, swatch, own }
-let families = new Map(), colourDefaults = new Map(); // tokens.palettes.css's families; tokens.color.css's own declarations
-const isHex = (v) => /^#[0-9a-f]{6}$/.test(v);
-const familiesFor = (scale) => (scale === 'neutral' ? GREYS : [...families.keys()]);
-/** Why a scale cannot take a value, or ''. */
-const colourFault = (scale, v) => (isHex(v) || familiesFor(scale).includes(v) ? '' : `use #rrggbb or ${scale === 'neutral' ? `one of ${GREYS.join(', ')}` : 'the name of a family'}`);
-const worked = new Map(); // scale -> [value, its declarations], so a frame that moves something else works nothing out
-function stepsOf(scale) {
-  const v = state.colours.get(scale);
-  if (worked.get(scale)?.[0] !== v) worked.set(scale, [v, scaleOf(v, families, scale === 'neutral')]);
-  return worked.get(scale)[1];
-}
+let colourDefaults = new Map(); // tokens.color.css's own declarations
 /** The colour a scale stands at, as #rrggbb: the reader's own, else its step 9 in light. */
 function colourAt(scale) {
-  const v = state.colours.get(scale), nine = `--color-${scale}-9`;
+  const v = state.colors.get(scale), nine = `--color-${scale}-9`;
   if (v && isHex(v)) return v;
-  return hexOf(readPair(v ? families.get(v).css[9] : themeNow()?.values.get(nine) ?? colourDefaults.get(nine))[0]);
+  return hexOf(readPair(v ? sys.families.get(v).css[9] : themeNow()?.values.get(nine) ?? colourDefaults.get(nine))[0]);
 }
 const masterRows = new Map(); // id -> { row, slider, out }
 
-const defaults = new Map(); // name -> the system's value
-const state = { F: F.start, scheme: '', theme: '', colours: new Map(), masters: new Map(), values: new Map() }; // colours: scale -> a family or #rrggbb; masters: spacing and curvature, where moved; values: name -> the reader's value
-let themeList = [];
+let sys; // tokens/design.js over this repo's constants, palettes and themes
+let state = emptyDesign();
+const ABOUT = new Map(); // theme -> its sentence
 const grids = []; // the three grids of cards
 const fields = new Map(); // name -> { row, field, input, kind, title, why, group }
-const themeNow = () => themeList.find((t) => t.id === state.theme);
-/** The theme's value of a constant, else the system's. */
-const themed = (name) => themeNow()?.values.get(name) ?? defaults.get(name);
-/** The master that sets a constant now, if one does. */
-const masterOf = (name) => [...state.masters.keys()].find((id) => name in MASTERS[id].set(1));
-/** A constant before the reader's own change: a moved master's value, else the theme's, else the system's. */
-const base = (name) => { const id = masterOf(name); return id ? String(MASTERS[id].set(state.masters.get(id))[name]) : themed(name); };
-/** Keeps a reader's value only where it differs from what is under it, so a master or a theme moved later still reaches the rest. */
-const keep = (name, value) => { if (value === base(name)) state.values.delete(name); else state.values.set(name, value); };
+const themeNow = () => sys.themeOf(state);
+const themed = (name) => sys.themed(state, name);
+const masterOf = (name) => sys.masterOf(state, name);
+const base = (name) => sys.base(state, name);
+const effective = (name) => sys.effective(state, name);
+const keep = (name, value) => sys.keep(state, name, value);
 /** Where a master stands: where it was put, else where its constant is. */
 const standing = (id) => { const m = MASTERS[id]; return m.token ? m.from(effective(m.token)) : state.masters.get(id) ?? m.from(themed(m.lead)); };
 const masterMoved = (id) => (MASTERS[id].token ? isChanged(MASTERS[id].token) : state.masters.has(id));
 const isChanged = (name) => state.values.has(name) && state.values.get(name) !== base(name);
-const effective = (name) => state.values.get(name) ?? base(name);
-const changedNames = () => [...defaults.keys()].filter(isChanged);
+const changedNames = () => [...sys.defaults.keys()].filter(isChanged);
 
-/** The shadows, worked out from the elevation constants as the build does (scripts/theme.mjs, elevationCasts), which no page can load. */
-function casts() {
-  const s = (key) => effective(`--elevation-${key}`), n = (key) => Number(s(key)), fig = (x) => Number(x.toPrecision(7));
-  const rgb = (scheme) => s(`${scheme}-shade`).slice(4, -1);
-  const len = (k) => (k === 0 ? '0' : `calc(${fig(k)} * var(--control-margin))`);
-  const layer = (inset, y, blur, spread, light, dark) => `${inset}0 ${len(y)} ${len(blur)} ${len(spread)} light-dark(rgb(${rgb('light')} / ${fig(light)}), rgb(${rgb('dark')} / ${fig(dark)}))`;
-  const alpha = (scheme, inset, i, keys) => { const d = n(`${scheme}-${inset}decay`); return (n(`${scheme}-${inset}budget`) * (1 - d) * d ** i) / (1 - d ** keys); };
-  const q = n('unit-share'), out = {};
-  for (const h of ['h1', 'h2', 'h3', 'h4', 'h5', 'inset-1', 'inset-2']) {
-    const scale = n(`${h}-scale`), keys = n(`${h}-keys`), inset = h.startsWith('inset');
-    const layers = inset ? [] : [layer('', q * n('contact-drop'), q * n('contact-blur'), 0, n('light-contact') / (1 + scale), n('dark-contact') / (1 + scale))];
-    for (let i = 0; i < keys; i++) {
-      const y = q * (inset ? 1 : 2) * scale * n('ratio') ** (i + 1 - keys), kind = inset ? 'inset-' : '';
-      layers.push(layer(inset ? 'inset ' : '', y, n('blur') * y, inset ? 0 : -n('spread') * y, alpha('light', kind, i, keys), alpha('dark', kind, i, keys)));
-    }
-    out[`--elevation-${h}`] = layers.join(', ');
-  }
-  return out;
-}
 const castSheet = document.createElement('style'); // its id is doubled: a theme's casts sit under #kit[data-affine-theme], which outranks #kit
-const castsMoved = () => [...defaults.keys()].some((k) => k.startsWith('--elevation-') && effective(k) !== defaults.get(k));
 function applyCasts() {
-  castSheet.textContent = castsMoved() ? `#kit#kit, #kit#kit .scope, #kit#kit ui-tier { ${Object.entries(casts()).map(([k, v]) => `${k}: ${v};`).join(' ')} }` : '';
+  castSheet.textContent = sys.castsMoved(state) ? `#kit#kit, #kit#kit .scope, #kit#kit ui-tier { ${sys.casts(state).map(([k, v]) => `${k}: ${v};`).join(' ')} }` : '';
 }
 
 /** The sizes shown above the kit, each measured at F, F + 1 and F + 2, since a line such as 4F - 26 holds only at the default constants. */
@@ -211,9 +143,9 @@ const shown = (kind, value) => (kind.number ? String(parseFloat(value)) : value)
 
 function applyAll() {
   kit.style.fontSize = `${state.F}px`;
-  for (const name of defaults.keys()) if (effective(name) !== themed(name)) kit.style.setProperty(name, effective(name)); else kit.style.removeProperty(name);
+  for (const name of sys.defaults.keys()) if (effective(name) !== themed(name)) kit.style.setProperty(name, effective(name)); else kit.style.removeProperty(name);
   for (const scale of COLOUR_NAMES) {
-    const steps = state.colours.has(scale) ? stepsOf(scale) : null;
+    const steps = state.colors.has(scale) ? sys.stepsOf(state, scale) : null;
     for (const step of STEPS) if (steps) kit.style.setProperty(`--color-${scale}-${step}`, steps[step]); else kit.style.removeProperty(`--color-${scale}-${step}`);
   }
   if (state.scheme) kit.dataset.theme = state.scheme; else delete kit.dataset.theme;
@@ -230,7 +162,7 @@ function applyAll() {
     if (!f.bad && !f.input.matches(':focus-within') && f.input.value !== want) f.input.value = want;
   }
   for (const [scale, r] of colourRows) {
-    const v = state.colours.get(scale) ?? '', at = colourAt(scale);
+    const v = state.colors.get(scale) ?? '', at = colourAt(scale);
     r.row.toggleAttribute('data-changed', !!v);
     r.row.hidden = only && !v;
     if (r.swatch.value !== at) r.swatch.value = at;
@@ -239,8 +171,8 @@ function applyAll() {
     else r.own.remove();
     if (r.select.value !== v) r.select.value = v;
   }
-  $('ed-colours').hidden = only && !state.colours.size;
-  $('ed-colours').querySelector('.count').textContent = state.colours.size ? `${state.colours.size} of ${colourRows.size}` : `${colourRows.size}`;
+  $('ed-colours').hidden = only && !state.colors.size;
+  $('ed-colours').querySelector('.count').textContent = state.colors.size ? `${state.colors.size} of ${colourRows.size}` : `${colourRows.size}`;
   for (const [id, r] of masterRows) {
     const at = standing(id);
     r.row.toggleAttribute('data-changed', masterMoved(id));
@@ -252,9 +184,9 @@ function applyAll() {
     d.querySelector('.count').textContent = c ? `${c} of ${rows.length}` : `${rows.length}`;
     d.hidden = rows.every((r) => r.hidden);
   }
-  $('ed-none').hidden = !only || state.masters.size > 0 || state.colours.size > 0 || [...$('ed-groups').children].some((d) => !d.hidden);
-  $('ed-reset').disabled = !changed.size && !state.masters.size && !state.colours.size && !state.scheme && !state.theme && state.F === F.start && ![...fields.values()].some((f) => f.bad);
-  if (!$('ed-json').matches(':focus-within')) $('ed-json').value = JSON.stringify(toJson(), null, 2);
+  $('ed-none').hidden = !only || state.masters.size > 0 || state.colors.size > 0 || [...$('ed-groups').children].some((d) => !d.hidden);
+  $('ed-reset').disabled = !changed.size && !state.masters.size && !state.colors.size && !state.scheme && !state.theme && state.F === F.start && ![...fields.values()].some((f) => f.bad);
+  if (!$('ed-json').matches(':focus-within')) $('ed-json').value = JSON.stringify(sys.json(state), null, 2);
   if (!$('ed-f').matches(':focus-within')) $('ed-f').value = String(state.F);
   if ($('ed-f-slider').value !== String(state.F)) $('ed-f-slider').value = String(state.F);
   if ($('ed-scheme').value !== (state.scheme || 'system')) $('ed-scheme').value = state.scheme || 'system';
@@ -265,62 +197,15 @@ function applyAll() {
 let frame = 0;
 const applySoon = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(applyAll); };
 
-function toJson() {
-  const out = { F: `${state.F}px` };
-  if (state.scheme) out.scheme = state.scheme;
-  if (state.theme) out.theme = state.theme;
-  for (const scale of COLOUR_NAMES) if (state.colours.has(scale)) out[scale] = state.colours.get(scale);
-  for (const [id, v] of state.masters) out[id] = v;
-  // a scale is said by its one colour: colour.js works out its steps. Every constant that moved, a master's too, so the JSON says all of it without this page
-  for (const k of defaults.keys()) if (effective(k) !== themed(k)) out[k] = effective(k);
-  return out;
-}
-
+/** Reads JSON into the design, and says what did not fit. An agent's reply often has a fence or a sentence around the object. */
 function fromJson(src) {
-  const obj = JSON.parse(src.match(/\{[\s\S]*\}/)?.[0] ?? src); // an agent's reply often has a fence or a sentence around the object
-  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) throw new Error('expected an object of names and values');
-  const skipped = [];
+  const { design, faults } = sys.read(JSON.parse(src.match(/\{[\s\S]*\}/)?.[0] ?? src));
   resetState();
-  for (const [k, raw] of Object.entries(obj)) {
-    const v = String(raw).trim();
-    if (k === 'F') { if (/^[\d.]+(px)?$/.test(v) && parseFloat(v) >= F.min && parseFloat(v) <= F.max) state.F = parseFloat(v); else skipped.push(`F (use ${F.min} to ${F.max}px)`); }
-    else if (k === 'scheme') { if (['light', 'dark'].includes(v)) state.scheme = v; else skipped.push(`scheme ${v}`); }
-    else if (k === 'theme') { if (themeList.some((t) => t.id === v)) state.theme = v; else skipped.push(`theme ${v}`); }
-    else if (Object.hasOwn(COLOURS, k)) {
-      const c = v.toLowerCase().replace(/^#(.)(.)(.)$/, '#$1$1$2$2$3$3'), wrong = colourFault(k, c);
-      if (wrong) skipped.push(`${k} (${wrong})`); else state.colours.set(k, c);
-    }
-    else if (MASTERS[k]?.set) { const n = Number(v), m = MASTERS[k]; if (v && n >= m.min && n <= m.max && Number.isInteger(n / m.step)) state.masters.set(k, n); else skipped.push(`${k} (use ${m.min} to ${m.max} in steps of ${m.step})`); }
-    else if (!fields.has(k)) skipped.push(`${k} (no such constant)`);
-    else { const wrong = fields.get(k).kind.test(v); if (wrong) skipped.push(`${k} (${wrong.replace(/^U/, 'u').replace(/\.$/, '')})`); else state.values.set(k, v); }
-  }
-  for (const [k, v] of [...state.values]) keep(k, v); // once the theme and the masters are known, whatever their order
-  return skipped;
+  state = design;
+  return faults;
 }
 
-/** What the page's root carries for this design: the theme's name, the base theme's material and a scheme, where one is forced. */
-const rootAttributes = (name) => Object.entries({ 'data-affine-theme': name, 'data-material': themeNow()?.material, 'data-theme': state.scheme }).filter(([, v]) => v).map(([k, v]) => `${k}="${v}"`).join(' ');
-
-/** The design as one stylesheet for a project, in the shape of the system's own theme files (scripts/theme.mjs, themeCss): everything that differs from
-    the defaults, the base theme's values too, so it needs the token files before it and nothing else. */
-function toCss(name) {
-  const root = `:root[data-affine-theme="${name}"]`, t = themeNow();
-  const own = new Map(); // every declaration but the shadows, which are worked out again
-  for (const [k, v] of t?.values ?? []) if (!defaults.has(k) && !/^--elevation-(h\d|inset-\d)$/.test(k)) own.set(k, v);
-  for (const scale of COLOUR_NAMES) if (state.colours.has(scale)) for (const step of STEPS) own.set(`--color-${scale}-${step}`, stepsOf(scale)[step]);
-  for (const k of defaults.keys()) if (effective(k) !== defaults.get(k)) own.set(k, effective(k));
-  const block = (selector, list) => (list.length ? `${selector} {\n${list.map(([k, v]) => `  ${k}: ${v};`).join('\n')}\n}\n` : '');
-  // the base theme's faces: its imports, and its rules that set no token
-  const bare = (t?.css ?? '').replace(/\/\*[\s\S]*?\*\//g, '');
-  const faces = [...bare.replace(IMPORT, '').matchAll(/[^{}]+\{[^{}]*\}/g)].map((m) => m[0].trim()).filter((rule) => !/\{\s*--/.test(rule)).map((rule) => rule.replaceAll(`"${t.id}"`, `"${name}"`));
-  return `/* ${name}: a theme for Affine UI, made in the token editor.
-   Link it after the token files and put this on the page's root: <html ${rootAttributes(name)}>
-   To change it, paste this into the editor:
-   ${JSON.stringify(toJson())} */
-${(bare.match(IMPORT) ?? []).map((i) => `${i}\n`).join('')}${block(root, [['font-size', `${state.F}px`], ...own])}${faces.map((f) => `${f}\n`).join('')}${castsMoved() ? block(`${root}, ${root} .scope, ${root} ui-tier`, Object.entries(casts())) : ''}`;
-}
-
-/** What a constant takes, in words an agent can follow; the same limits `kindOf` tests. */
+/** What a constant takes, in words an agent can follow; the same limits the design is read by. */
 function takes(name, kind) {
   if (kind.choices) return kind.choices.map((c) => `"${c}"`).join(' or ');
   if (kind.number) return `${kind.whole ? 'whole number, ' : ''}${kind.min}${kind.unit} to ${kind.max}${kind.unit}`;
@@ -332,13 +217,13 @@ function agentBrief() {
   const master = (id) => { const m = MASTERS[id]; return `${m.min} to ${m.max} in steps of ${m.step}`; };
   const sets = (id) => Object.keys(MASTERS[id].set(1)).join(', ');
   const themeLine = (t) => {
-    const own = [...defaults.keys()].filter((k) => t.values.has(k) && t.values.get(k) !== defaults.get(k)).map((k) => `${k}: ${t.values.get(k)}`);
-    return `- "${t.id}": ${t.about}${own.length ? ` Sets ${own.join('; ')}.` : ''}`;
+    const own = [...sys.defaults.keys()].filter((k) => t.values.has(k) && t.values.get(k) !== sys.defaults.get(k)).map((k) => `${k}: ${t.values.get(k)}`);
+    return `- "${t.id}": ${ABOUT.get(t.id)}${own.length ? ` Sets ${own.join('; ')}.` : ''}`;
   };
   const groups = [...$('ed-groups').children].map((d) => {
     const rows = [...d.querySelectorAll('.ed-row')].map(({ dataset: { name } }) => {
       const f = fields.get(name);
-      return `- ${name} (default ${defaults.get(name)}; ${takes(name, f.kind)})${f.why ? `: ${f.why}` : ''}`;
+      return `- ${name} (default ${sys.defaults.get(name)}; ${takes(name, f.kind)})${f.why ? `: ${f.why}` : ''}`;
     });
     return `### ${d.querySelector('[data-part="summary"]').firstChild.textContent.trim()}\n${rows.join('\n')}`;
   });
@@ -364,9 +249,9 @@ The object replaces everything in the editor; it is not merged with what is ther
 
 Each key sets one scale of twelve steps for light and dark, and takes a colour as "#rrggbb" or the name of a family. Leave one out to keep the theme's.
 
-${COLOUR_NAMES.map((c) => `- "${c}": ${COLOURS[c][1]}. Now ${colourAt(c)}${state.colours.has(c) ? '' : ', from the theme or the default'}.`).join('\n')}
+${COLOUR_NAMES.map((c) => `- "${c}": ${COLOURS[c][1]}. Now ${colourAt(c)}${state.colors.has(c) ? '' : ', from the theme or the default'}.`).join('\n')}
 
-Families: ${[...families].map(([id, f]) => `${id} ${hexOf(f.light[8])}`).join(', ')}.
+Families: ${[...sys.families].map(([id, f]) => `${id} ${hexOf(f.light[8])}`).join(', ')}.
 
 - A brand colour goes in "accent" as it is: it becomes the ground of a primary button, unchanged, with white or black text chosen for it. The other steps, for tints, hovers and text, are worked out from it. Only a colour too near the page's ground (almost white in light, very dark in dark) is moved in that scheme, so that a button still shows.
 - The accent also draws thin things straight on the page: a slider's track, a progress bar, a spinner, a chosen checkbox or switch. In a light scheme a light colour (amber, lime, mint, sky, yellow, or anything as light) all but vanishes there. If the brand has a darker colour as well, put that one in "accent"; if the light colour is the only one, or has to be on the buttons, use "scheme": "dark". Say which you did.
@@ -391,7 +276,7 @@ At the defaults, in pixels: icon slot S = 2F - 8, margin M = F - 9, control heig
 
 ## Themes
 
-${themeList.map(themeLine).join('\n')}
+${sys.themes.map(themeLine).join('\n')}
 
 ## Constants
 
@@ -410,16 +295,13 @@ ${JSON.stringify({ F: '16px', scheme: 'light', accent: '#0f766e', neutral: 'sage
 Start from this if I ask for a change to it.
 
 \`\`\`json
-${JSON.stringify(toJson(), null, 2)}
+${JSON.stringify(sys.json(state), null, 2)}
 \`\`\`
 `;
 }
 
 function resetState() {
-  Object.assign(state, { F: F.start, scheme: '', theme: '' });
-  state.values.clear();
-  state.colours.clear();
-  state.masters.clear();
+  state = emptyDesign();
   for (const name of fields.keys()) fault(name, '');
 }
 
@@ -437,7 +319,7 @@ function el(tag, attrs = {}, ...children) {
 }
 
 function rowOf(id, c) {
-  const kind = kindOf(c.name, c.value), title = nameOf(id, c.name), value = shown(kind, c.value);
+  const kind = sys.kinds.get(c.name), title = nameOf(id, c.name), value = shown(kind, c.value);
   const input = kind.choices ? el('ui-select', { value }, el('div', { 'data-part': 'list' }, ...kind.choices.map((v) => el('ui-option', { value: v }, sentence(v)))))
     : kind.number ? el('ui-number', { value, min: kind.min, max: kind.max, step: kind.step, unit: kind.unit || false })
       : el('ui-input', { value, spellcheck: 'false' });
@@ -459,13 +341,13 @@ function rowOf(id, c) {
 function buildColours() {
   for (const scale of COLOUR_NAMES) {
     const [title, why] = COLOURS[scale], own = el('ui-option', { value: '' });
-    const list = el('div', { 'data-part': 'list' }, el('ui-option', { value: '' }, 'Default'), ...familiesFor(scale).map((id) =>
-      el('ui-option', { value: id }, sentence(id), el('span', { 'data-part': 'end' }, el('span', { class: 'ed-dot', style: `background: ${hexOf(families.get(id).light[8])}` })))));
+    const list = el('div', { 'data-part': 'list' }, el('ui-option', { value: '' }, 'Default'), ...sys.familiesFor(scale).map((id) =>
+      el('ui-option', { value: id }, sentence(id), el('span', { 'data-part': 'end' }, el('span', { class: 'ed-dot', style: `background: ${hexOf(sys.families.get(id).light[8])}` })))));
     const select = el('ui-select', { value: '' }, list);
     const swatch = el('input', { type: 'color', class: 'ed-swatch', 'aria-label': `${title}, any colour` });
     const reset = el('ui-button', { variant: 'quiet', 'aria-label': `Reset ${title}` }, el('ui-icon', { name: 'arrow-counter-clockwise' }));
     const row = el('div', { class: 'ed-row ed-colour', 'data-colour': scale }, el('ui-field', { label: title, layout: 'inline', help: why }, select), swatch, reset);
-    const put = (v) => { if (v) state.colours.set(scale, v); else state.colours.delete(scale); };
+    const put = (v) => { if (v) state.colors.set(scale, v); else state.colors.delete(scale); };
     select.addEventListener('input', () => { put(select.value ?? ''); applyAll(); });
     swatch.addEventListener('input', () => { put(swatch.value); applySoon(); });
     reset.addEventListener('click', () => { put(''); applyAll(); swatch.focus(); });
@@ -494,7 +376,7 @@ function help(event) {
   const scale = event.target.closest?.('.ed-colour')?.dataset.colour;
   if (scale) {
     $('help-name').textContent = `--color-${scale}-1 to 12`;
-    $('help-why').textContent = `${COLOURS[scale][1]}. ${state.colours.has(scale) ? 'You set' : themeNow()?.values.has(`--color-${scale}-9`) ? 'The theme sets' : 'Default'} ${colourAt(scale)}.`;
+    $('help-why').textContent = `${COLOURS[scale][1]}. ${state.colors.has(scale) ? 'You set' : themeNow()?.values.has(`--color-${scale}-9`) ? 'The theme sets' : 'Default'} ${colourAt(scale)}.`;
     return;
   }
   const master = MASTERS[event.target.closest?.('.ed-master')?.dataset.master];
@@ -509,27 +391,31 @@ function help(event) {
   $('help-why').textContent = `${fields.get(name).why}. ${masterOf(name) ? `${MASTERS[masterOf(name)].title} sets` : themeNow()?.values.has(name) ? 'The theme sets' : 'Default'} ${minus(base(name))}.`.replace('..', '.');
 }
 
-async function buildEditor() {
-  const ids = await groupIds();
-  const groups = await Promise.all(ids.map(async (id) => ({ id, constants: await constantsOf(id) })));
+/** The group ids with their constants, and the design system over them, the palettes and the themes. */
+async function loadSystem() {
+  const [groups, colour, palettes, themeList] = await Promise.all([
+    groupIds().then((ids) => Promise.all(ids.map(async (id) => ({ id, constants: await constantsOf(id) })))),
+    text(`${ROOT}tokens/tokens.color.css`), text(`${ROOT}tokens/tokens.palettes.css`), themes()]);
+  colourDefaults = new Map([...colour.matchAll(/^\s*(--[\w-]+):\s*([^;]+);/gm)].map((m) => [m[1], m[2].trim()]));
+  for (const t of themeList) ABOUT.set(t.id, t.about);
+  sys = designSystem({ constants: groups.flatMap((g) => g.constants).map((c) => ({ name: c.name, default: c.value })), palettes, themes: themeList });
+  return { groups, colour };
+}
+
+function buildEditor(groups) {
   for (const g of groups) {
     if (!g.constants.length) continue;
-    for (const c of g.constants) defaults.set(c.name, c.value);
     $('ed-groups').append(el('ui-disclosure', { open: g.id === 'control' },
       el('h3', {}, el('span', { 'data-part': 'summary' }, `${TITLES[g.id] ?? sentence(g.id)} `, el('span', { class: 'count' }, String(g.constants.length)))),
       el('div', { 'data-part': 'panel' }, el('ui-stack', { gap: 'group' }, ...g.constants.map((c) => rowOf(g.id, c))))));
   }
 }
 
-async function buildThemes() {
+function buildThemes(colour) {
   // the colour tokens again, moved onto main, so a theme or a scheme set there resolves there alone
-  const [colour, palettes] = await Promise.all([text(`${ROOT}tokens/tokens.color.css`), text(`${ROOT}tokens/tokens.palettes.css`)]);
   document.head.append(scopedSheet(colour));
-  colourDefaults = new Map([...colour.matchAll(/^\s*(--[\w-]+):\s*([^;]+);/gm)].map((m) => [m[1], m[2].trim()]));
-  families = readFamilies(palettes);
-  themeList = await themes();
   const list = $('ed-theme').querySelector('[data-part="list"]');
-  for (const t of themeList) {
+  for (const t of sys.themes) {
     document.head.append(scopedSheet(t.css));
     list.append(el('ui-option', { value: t.id }, sentence(t.id.replace('-', ' '))));
   }
@@ -633,7 +519,9 @@ function filterKit() {
 }
 
 const kitFiles = buildKit();
-await Promise.all([buildEditor(), buildThemes()]);
+const loaded = await loadSystem();
+buildEditor(loaded.groups);
+buildThemes(loaded.colour);
 buildSizes();
 buildColours();
 buildMasters();
@@ -655,7 +543,7 @@ $('ed-apply').addEventListener('click', () => {
   try {
     const skipped = fromJson($('ed-json').value);
     applyAll();
-    $('ed-json').value = JSON.stringify(toJson(), null, 2);
+    $('ed-json').value = JSON.stringify(sys.json(state), null, 2);
     say(skipped.length ? `Applied, but skipped ${skipped.join(', ')}.` : 'Applied.', skipped.length ? 'warning' : 'success');
   } catch (err) { say(`Not applied: ${err.message}`, 'critical'); }
 });
@@ -671,12 +559,12 @@ $('ed-agent').addEventListener('click', async () => {
 });
 $('ed-css').addEventListener('click', async () => {
   const name = String($('ed-name').value ?? '').trim(), out = $('ed-css-text'), box = $('ed-css-msg');
-  const wrong = !/^[a-z][a-z0-9-]*$/.test(name) ? 'Use small letters, digits and hyphens, starting with a letter.' : themeList.some((t) => t.id === name) ? 'A theme of the system has this name.' : '';
+  const wrong = sys.nameFault(name);
   if (wrong) { $('ed-name-field').setAttribute('error', wrong); return; }
   $('ed-name-field').removeAttribute('error');
-  out.value = toCss(name);
-  try { await navigator.clipboard.writeText(out.value); out.hidden = true; say(`Copied. Save it as ${name}.css, link it after the token files, and write <html ${rootAttributes(name)}>.`, 'success', box); }
-  catch { out.hidden = false; say(`The clipboard was refused: copy the text below by hand into ${name}.css, link it after the token files, and write <html ${rootAttributes(name)}>.`, 'warning', box); }
+  out.value = sys.css(state, name, 'made in the token editor');
+  try { await navigator.clipboard.writeText(out.value); out.hidden = true; say(`Copied. Save it as ${name}.css, link it after the token files, and write <html ${sys.rootAttributes(state, name)}>.`, 'success', box); }
+  catch { out.hidden = false; say(`The clipboard was refused: copy the text below by hand into ${name}.css, link it after the token files, and write <html ${sys.rootAttributes(state, name)}>.`, 'warning', box); }
 });
 $('kit-filter').addEventListener('input', filterKit);
 // an example's links and forms go nowhere, and a dialog closed by its own button is drawn open again
